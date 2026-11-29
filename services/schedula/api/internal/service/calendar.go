@@ -44,6 +44,13 @@ func academicWeek(d, termStart time.Time) int32 {
 	return int32(monday(d).Sub(monday(termStart))/(7*24*time.Hour)) + 1
 }
 
+func matchesRecurrence(d, termStart time.Time, recurrence scheduleenum.Recurrence) bool {
+	odd := academicWeek(d, termStart)%2 == 1
+	return recurrence == scheduleenum.Recurrence_RECURRENCE_WEEKLY ||
+		recurrence == scheduleenum.Recurrence_RECURRENCE_ODD && odd ||
+		recurrence == scheduleenum.Recurrence_RECURRENCE_EVEN && !odd
+}
+
 func (s *Service) weekInRange(ctx context.Context, from, to time.Time) (int32, error) {
 	term, err := s.store.FirstTermInRange(ctx, from, to)
 	if err != nil || term.DateFrom.IsZero() {
@@ -99,9 +106,7 @@ func expand(event models.Event, series *pb.Series, term models.Term) ([]models.E
 	seriesID := event.ID
 	events := make([]models.Event, 0)
 	for d := from; !d.After(to); d = d.AddDate(0, 0, 1) {
-		week := academicWeek(d, term.DateFrom)
-		if (series.Recurrence == scheduleenum.Recurrence_RECURRENCE_ODD && week%2 == 0) ||
-			(series.Recurrence == scheduleenum.Recurrence_RECURRENCE_EVEN && week%2 != 0) {
+		if !matchesRecurrence(d, term.DateFrom, series.Recurrence) {
 			continue
 		}
 		for _, slot := range series.Slots {
