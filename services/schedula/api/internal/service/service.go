@@ -42,6 +42,14 @@ type Actor struct {
 
 func (a Actor) CanSeeDrafts() bool { return a.CanEdit || a.CanPublish || a.CanViewReports }
 
+func (a Actor) personalOnly() bool {
+	return (a.Student || a.Teacher) && !a.CanSeeDrafts() && !a.CanFindSlots && !a.CanReviewChanges && !a.CanEditCatalog
+}
+
+func (a Actor) CanRequestChange() bool {
+	return a.CanReviewChanges || (a.Teacher && !a.personalOnly())
+}
+
 type Service struct {
 	store    *storage.Storage
 	location *time.Location
@@ -69,7 +77,7 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 	}
 	result := &rpc.ScheduleFetchResponse{
 		DateFrom: from.Format(time.DateOnly), DateTo: to.Format(time.DateOnly), AcademicWeek: week,
-		CanEdit: actor.CanEdit, CanSearchSlots: actor.CanFindSlots, CanRequestChange: actor.Teacher || actor.CanReviewChanges,
+		CanEdit: actor.CanEdit, CanSearchSlots: actor.CanFindSlots, CanRequestChange: actor.CanRequestChange(),
 		CanPublish: actor.CanPublish, CanReviewChanges: actor.CanReviewChanges,
 		CanViewReports: actor.CanViewReports, CanEditCatalog: actor.CanEditCatalog,
 	}

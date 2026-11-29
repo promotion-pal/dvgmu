@@ -175,7 +175,7 @@ func (h *Handler) SlotsFetch(ctx context.Context, req *connect.Request[rpc.Slots
 
 func (h *Handler) ChangeCreate(ctx context.Context, req *connect.Request[rpc.ChangeCreateRequest]) (*connect.Response[rpc.ChangeCreateResponse], error) {
 	actor := actorFromContext(ctx)
-	if err := require(actor.CanReviewChanges || actor.Teacher); err != nil {
+	if err := require(actor.CanRequestChange()); err != nil {
 		return nil, err
 	}
 	if req.Msg.Type == scheduleenum.ChangeType_CHANGE_TYPE_INSTRUCTOR {
@@ -204,7 +204,7 @@ func (h *Handler) ChangeDecide(ctx context.Context, req *connect.Request[rpc.Cha
 
 func (h *Handler) ChangeHistoryFetch(ctx context.Context, req *connect.Request[rpc.ChangeHistoryFetchRequest]) (*connect.Response[rpc.ChangeHistoryFetchResponse], error) {
 	actor := actorFromContext(ctx)
-	if err := require(actor.CanReviewChanges || actor.Teacher); err != nil {
+	if err := require(actor.CanRequestChange()); err != nil {
 		return nil, err
 	}
 	changes, err := h.service.History(ctx, req.Msg.EventId, actor)

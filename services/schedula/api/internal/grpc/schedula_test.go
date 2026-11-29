@@ -188,7 +188,7 @@ func TestScheduleLifecycle(t *testing.T) {
 	for _, user := range []string{"student", "teacher"} {
 		mine, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{Filter: filter, Personal: true, IncludeDrafts: true},
 			map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": user}))
-		if err != nil || mine.Msg.CanEdit || len(mine.Msg.Events) != 1 || mine.Msg.Events[0].Id != first.Id ||
+		if err != nil || mine.Msg.CanEdit || mine.Msg.CanRequestChange || len(mine.Msg.Events) != 1 || mine.Msg.Events[0].Id != first.Id ||
 			mine.Msg.Events[0].InstructorName != "Иванов Михаил" {
 			t.Fatalf("personal schedule for %s: %v %v", user, mine, err)
 		}
@@ -250,10 +250,16 @@ func TestScheduleLifecycle(t *testing.T) {
 	}
 
 	reason := "Внутренняя причина"
-	change, err := client.ChangeCreate(ctx, signed(&rpc.ChangeCreateRequest{
+	move := &rpc.ChangeCreateRequest{
 		EventId: first.Id, Revision: first.Revision, Type: scheduleenum.ChangeType_CHANGE_TYPE_MOVE, Reason: reason,
 		Date: "2026-11-24", StartMinute: new(int32(720)),
-	}, map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": "teacher"}))
+	}
+	for _, reader := range []string{"teacher", "student"} {
+		if _, err := client.ChangeCreate(ctx, signed(move, as(reader))); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("%s could request a change: %v", reader, err)
+		}
+	}
+	change, err := client.ChangeCreate(ctx, signed(move, admin()))
 	if err != nil || change.Msg.Change.GetId() == "" || len(change.Msg.Issues) != 0 {
 		t.Fatalf("submit change: %v %v", change, err)
 	}
@@ -272,7 +278,7 @@ func TestScheduleLifecycle(t *testing.T) {
 		t.Fatalf("read change history: %v %v", history, err)
 	}
 	entry := history.Msg.Changes[0]
-	if entry.AuthorId != "teacher" || entry.ReviewerId != "reviewer" || entry.SubmittedAt == "" || entry.DecidedAt == "" {
+	if entry.AuthorId != "admin" || entry.ReviewerId != "reviewer" || entry.SubmittedAt == "" || entry.DecidedAt == "" {
 		t.Fatalf("incomplete change history: %v", entry)
 	}
 

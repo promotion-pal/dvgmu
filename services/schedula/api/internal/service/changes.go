@@ -23,6 +23,9 @@ const (
 )
 
 func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest, actor Actor) (*rpc.ChangeCreateResponse, error) {
+	if !actor.CanRequestChange() {
+		return nil, denied()
+	}
 	result := &rpc.ChangeCreateResponse{}
 	reason := strings.TrimSpace(in.Reason)
 	if reason == "" {
@@ -193,6 +196,9 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 }
 
 func (s *Service) History(ctx context.Context, eventID string, actor Actor) ([]*pb.Change, error) {
+	if !actor.CanRequestChange() {
+		return nil, denied()
+	}
 	if !validID(eventID) {
 		return nil, invalid("некорректный идентификатор занятия")
 	}
