@@ -19,6 +19,7 @@ import { Input } from "@/shared/ui/input";
 import { SchedulaCatalog } from "./schedula-catalog.ui";
 import { SchedulaChanges } from "./schedula-changes.ui";
 import { SchedulaCompleteness } from "./schedula-completeness.ui";
+import { SchedulaWorkload } from "./schedula-workload.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
 import { useSchedula } from "./schedula.fn";
 import { addDays, changeTypes, dateLabel, eventFields, eventStatuses, eventTime, eventTypes, periodTypes, publicScheduleParams, scheduleDate, scheduleWeek, timeLabel, today } from "./schedula.utils";
@@ -62,6 +63,16 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
         const options = rows.map(({ id, name }) => ({ value: id, label: name }));
         if (selected && !options.some((item) => item.value === selected)) options.push({ value: selected, label: selected });
         return options;
+    };
+
+    const workloadParam = new URLSearchParams(search).get("workload");
+    const workloadTerm = lists?.terms.find((term) => term.id === workloadParam)
+        ?? lists?.terms.find((term) => from && term.dateFrom <= from && from <= term.dateTo) ?? lists?.terms.at(-1);
+    const showWorkload = (termId?: string) => {
+        const params = new URLSearchParams(search);
+        if (termId === undefined) params.delete("workload");
+        else params.set("workload", termId);
+        navigate({ search: params.toString(), hash }, { replace: true, state: locationState });
     };
 
     const close = () => setEditor(undefined);
@@ -181,6 +192,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                 <div className="flex flex-wrap gap-2">
                     {!reader && filter.group && <CalendarSubscription group={filter.group} title={`Группа ${filter.group}`} />}
                     {!publicView && shareUrl && <CommonShareLink url={shareUrl} label="Публичная ссылка" />}
+                    {internal?.canEdit && catalog && <Button size="sm" variant="outline" onClick={() => showWorkload(workloadTerm?.id ?? "")}>Реестр нагрузки</Button>}
                     {internal?.canSearchSlots && catalog && <Button size="sm" variant="outline" onClick={() => setEditor({ kind: "slots" })}>Подобрать слот</Button>}
                     {internal?.canEditCatalog && catalog && <Button size="sm" variant="outline" onClick={() => setEditor({ kind: "catalog" })}>Справочники</Button>}
                     {internal?.canViewReports && catalog && <Button size="sm" variant="outline" onClick={() => setEditor({ kind: "completeness" })}>Полнота расписания</Button>}
@@ -323,6 +335,8 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                 </DialogContent>
             </Dialog>
 
+            {internal?.canEdit && catalog && workloadParam !== null && <SchedulaWorkload key={workloadTerm?.id} catalog={catalog}
+                termId={workloadTerm?.id ?? ""} initialDate={from} onPlaced={reload} onTermChange={showWorkload} onClose={() => showWorkload()} />}
             {internal?.canViewReports && lists && editor?.kind === "completeness" && <SchedulaCompleteness terms={lists.terms} date={from} onClose={close}
                 onEvent={internal.canEdit || internal.canPublish ? (event) => setEditor({ kind: "event", event }) : undefined}
                 onAudience={(term, audience) => {
