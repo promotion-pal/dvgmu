@@ -143,3 +143,21 @@ type Change struct {
 	DecidedAt     *time.Time
 	Decision      string
 }
+
+type WorkloadItem struct {
+	DraftHours      int32 `gorm:"->;-:migration"`
+	PublishedHours  int32 `gorm:"->;-:migration"`
+	ID              string
+	Revision        int32
+	TermID          string
+	SubjectID       string
+	Type            scheduleenum.EventType
+	Audiences       []Audience `gorm:"serializer:json;type:jsonb"`
+	InstructorID    string
+	DateFrom        time.Time
+	DateTo          time.Time
+	PlannedHours    int32
+	HoursPerClass   int32
+	DurationMinutes int32
+	Equipment       []string `gorm:"serializer:json;type:jsonb"`
+}

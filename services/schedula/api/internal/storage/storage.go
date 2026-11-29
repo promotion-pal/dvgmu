@@ -304,5 +304,13 @@ func (s *Storage) ValidateTerm(ctx context.Context, term models.Term) error {
 	if count > 0 {
 		return gorm.ErrForeignKeyViolated
 	}
+	err = s.db.WithContext(ctx).Model(&models.WorkloadItem{}).
+		Where("term_id = ? AND (date_from < ? OR date_to > ?)", term.ID, term.DateFrom, term.DateTo).Count(&count).Error
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return gorm.ErrForeignKeyViolated
+	}
 	return nil
 }
