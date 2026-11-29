@@ -3,6 +3,8 @@ package models
 import (
 	"time"
 
+	"gorm.io/gorm"
+
 	pb "fesmu/contract/schedula/entity"
 	scheduleenum "fesmu/contract/schedula/enum"
 )
@@ -85,6 +87,7 @@ type Booking struct {
 }
 
 type Event struct {
+	DeletedAt          gorm.DeletedAt `json:"-"`
 	ID                 string
 	Revision           int32
 	Status             scheduleenum.EventStatus
