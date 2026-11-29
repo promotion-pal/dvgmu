@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -394,6 +395,74 @@ func TestScheduleLifecycle(t *testing.T) {
 		t.Fatalf("personal schedule should include both active groups and exclude the unassigned subgroup: %v %v", personal, err)
 	}
 
+	t.Run("personal timetable for two subgroups", func(t *testing.T) {
+		assignment := &rpc.SubgroupAssignment{RecordBook: "1024001", Group: "301", Subgroup: "1", DateFrom: "2026-12-01", DateTo: "2026-12-02"}
+		save := func(user string) error {
+			_, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{SubgroupAssignment: assignment}, as(user)))
+			return err
+		}
+		for _, user := range []string{"student", "teacher"} {
+			if err := save(user); connect.CodeOf(err) != connect.CodePermissionDenied {
+				t.Fatalf("%s assigned a subgroup: %v", user, err)
+			}
+		}
+		if err := save("admin"); err != nil {
+			t.Fatal(err)
+		}
+		assignment.Subgroup, assignment.DateFrom, assignment.DateTo = "2", "2026-12-02", "2026-12-04"
+		if err := save("admin"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("overlap on the last day: %v", err)
+		}
+		assignment.DateFrom = "2026-12-03"
+		if err := save("admin"); err != nil {
+			t.Fatal(err)
+		}
+		assignment.RecordBook, assignment.Subgroup, assignment.DateFrom = "1024002", "1", "2026-12-01"
+		if err := save("admin"); err != nil {
+			t.Fatal(err)
+		}
+
+		request.Details.Audiences = []*pb.Audience{{Group: "301", Subgroup: "1", Course: 3}}
+		request.Details.StartMinute = new(int32(720))
+		practice := func(day string) string {
+			t.Helper()
+			request.Details.Date = day
+			res, err := client.EventSave(ctx, signed(request, admin()))
+			if err != nil || len(res.Msg.Events) != 1 {
+				t.Fatalf("create practice: %v, %v", res, err)
+			}
+			e := res.Msg.Events[0]
+			pub, err := client.EventPublish(ctx, signed(&rpc.EventPublishRequest{Id: e.Id, Revision: e.Revision}, admin()))
+			if err != nil || len(pub.Msg.Events) != 1 {
+				t.Fatalf("publish practice: %v, %v", pub, err)
+			}
+			return e.Id
+		}
+		oldPractice, nextPractice := practice("2026-12-02"), practice("2026-12-03")
+		common := seriesPublished.Msg.Events[0].Id
+		for _, tc := range []struct {
+			user string
+			want []string
+		}{
+			{"student", []string{common, oldPractice, subgroupEvent.Id}},
+			{"student-2", []string{common, oldPractice, nextPractice}},
+		} {
+			view, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{
+				Filter: &pb.ScheduleFilter{DateFrom: "2026-12-01", DateTo: "2026-12-03"}, IncludeDrafts: true,
+			}, as(tc.user)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, e := range view.Msg.Events {
+				got = append(got, e.Id)
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("%s: got %v, want %v", tc.user, got, tc.want)
+			}
+		}
+	})
+
 	t.Run("travel norms through Connect", func(t *testing.T) {
 		otherSite := &pb.Site{Id: "second-building", Name: "Второй корпус", Address: "Другой адрес"}
 		_, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{
@@ -486,6 +555,7 @@ type testDirectory struct {
 
 func (d testDirectory) UserFetchByUUID(_ context.Context, req *connect.Request[mdm.UserFetchByUUIDRequest]) (*connect.Response[mdm.UserFetchByUUIDResponse], error) {
 	roles := map[string]mdmenum.UserRole{
+		"student-2": mdmenum.UserRole_USER_ROLE_STUDENT,
 		"admin": mdmenum.UserRole_USER_ROLE_ADMIN, "student": mdmenum.UserRole_USER_ROLE_STUDENT, "teacher": mdmenum.UserRole_USER_ROLE_TEACHER,
 	}
 	permissions := map[string][]string{
@@ -510,15 +580,24 @@ func (d testDirectory) UserFetchByUUID(_ context.Context, req *connect.Request[m
 
 func (testDirectory) UserDirectoryFetch(_ context.Context, req *connect.Request[mdm.UserDirectoryFetchRequest]) (*connect.Response[mdm.UserDirectoryFetchResponse], error) {
 	if req.Msg.ProfileKind == "student" {
-		if !req.Msg.ActiveStudentsOnly || len(req.Msg.UserUuids) != 1 || req.Msg.UserUuids[0] != "student" || req.Msg.Limit != 1 {
-			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("expected an active enrollment lookup scoped to the student"))
+		var id string
+		switch {
+		case req.Msg.Limit == 2 && req.Msg.StudentGroup == "301" && req.Msg.ActiveStudentsOnly:
+			id = map[string]string{"1024001": "student", "1024002": "student-2"}[req.Msg.RecordBook]
+		case req.Msg.Limit == 1 && len(req.Msg.UserUuids) == 1 && req.Msg.ActiveStudentsOnly:
+			id = req.Msg.UserUuids[0]
+		default:
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("expected a scoped active enrollment lookup"))
 		}
-		return connect.NewResponse(&mdm.UserDirectoryFetchResponse{ProfileKind: "student", Users: []*mdm.UserDirectoryEntry{{
-			Uuid: "student", Students: []*mdm.UserDirectoryStudent{
-				{Group: " 301 ", Status: mdmenum.UserStudentStatus_USER_STUDENT_STATUS_UNSPECIFIED},
-				{Group: "402", Status: mdmenum.UserStudentStatus_USER_STUDENT_STATUS_TRANSFERRED},
-			},
-		}}}), nil
+		result := &mdm.UserDirectoryFetchResponse{ProfileKind: "student"}
+		if id == "student" || id == "student-2" {
+			entry := &mdm.UserDirectoryEntry{Uuid: id, Students: []*mdm.UserDirectoryStudent{{Group: " 301 "}}}
+			if id == "student" && req.Msg.StudentGroup == "" {
+				entry.Students = append(entry.Students, &mdm.UserDirectoryStudent{Group: "402", Status: mdmenum.UserStudentStatus_USER_STUDENT_STATUS_TRANSFERRED})
+			}
+			result.Users = []*mdm.UserDirectoryEntry{entry}
+		}
+		return connect.NewResponse(result), nil
 	}
 	if ids := req.Msg.UserUuids; len(ids) != 1 || ids[0] != "teacher" || req.Msg.ProfileKind != "employee" ||
 		req.Msg.Role != mdmenum.UserRole_USER_ROLE_TEACHER || req.Msg.UserStatus != mdmenum.UserStatus_USER_STATUS_ACTIVE {

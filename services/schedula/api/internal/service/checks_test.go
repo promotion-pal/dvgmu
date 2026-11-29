@@ -258,3 +258,34 @@ func TestSeriesRejectsOverlappingWeeklySlots(t *testing.T) {
 		t.Fatalf("expected two adjacent slots, got %v: %v", events, err)
 	}
 }
+
+func TestPersonalSubgroupBelongsToOneActiveGroup(t *testing.T) {
+	day, _ := date("2026-12-02")
+	previous, next := day.AddDate(0, 0, -1), day.AddDate(0, 0, 1)
+	actor := Actor{Student: true, Groups: []string{"301", "402"}}
+	rows := []models.SubgroupMembership{
+		{Group: "301", Subgroup: "1", DateFrom: previous, DateTo: day},
+		{Group: "301", Subgroup: "2", DateFrom: next, DateTo: next},
+		{Group: "402", Subgroup: "2", DateFrom: day, DateTo: next},
+	}
+	for _, tc := range []struct {
+		group, subgroup string
+		day             time.Time
+		want            bool
+	}{
+		{"301", "", day, true},
+		{"301", "1", previous, true},
+		{"301", "1", day, true},
+		{"301", "2", day, false},
+		{"402", "2", day, true},
+		{"402", "1", day, false},
+		{"301", "1", next, false},
+		{"301", "2", next, true},
+		{"999", "", day, false},
+	} {
+		a := models.Audience{Group: tc.group, Subgroup: tc.subgroup}
+		if got := studentAt(actor, rows, a, &tc.day); got != tc.want {
+			t.Errorf("%s/%s on %s: got %v, want %v", tc.group, tc.subgroup, tc.day.Format(time.DateOnly), got, tc.want)
+		}
+	}
+}
