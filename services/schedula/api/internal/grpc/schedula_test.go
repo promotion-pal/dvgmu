@@ -156,6 +156,9 @@ func TestScheduleLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	first := created.Msg.Events[0]
+	if _, err := client.WorkloadUnplace(ctx, signed(&rpc.WorkloadUnplaceRequest{EventId: first.Id, Revision: first.Revision}, as("scheduler"))); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("draft created outside the workload register: %v", err)
+	}
 	filter := &pb.ScheduleFilter{DateFrom: "2026-11-24"}
 	mayPublish := &rpc.EventPublishRequest{Id: first.Id, Revision: first.Revision}
 	for _, user := range []string{"student", "teacher", "tester", "scheduler", "legacy-editor"} {
@@ -583,6 +586,133 @@ func TestScheduleLifecycle(t *testing.T) {
 			if (len(result.Events) == 1) != tc.published {
 				t.Fatalf("unexpected publication result on %s: %v", tc.day, result)
 			}
+		}
+	})
+	t.Run("place one class from workload", func(t *testing.T) {
+		work, err := saveWorkload(&rpc.WorkloadItem{
+			TermId: "term", SubjectId: "subject", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LECTURE,
+			Audiences: []*pb.Audience{{Group: "301", Course: 3}}, DateFrom: "2026-12-21", DateTo: "2026-12-25",
+			DurationMinutes: 90, PlannedHours: 100, HoursPerClass: 2,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		item := work.Msg.Item
+		day := &rpc.WorkloadDay{WorkloadId: item.Id, Revision: item.Revision, Date: "2026-12-21"}
+		gridReq := &rpc.WorkloadGridFetchRequest{Day: day}
+		place := &rpc.WorkloadPlaceRequest{
+			Day: day, RoomId: "a214", StartMinute: 540, RequestId: "b35ee517-ea8a-4cfb-8821-356d219ec49a",
+		}
+		for _, user := range []string{"teacher", "student"} {
+			if _, err := client.WorkloadGridFetch(ctx, signed(gridReq, as(user))); connect.CodeOf(err) != connect.CodePermissionDenied {
+				t.Fatalf("%s grid access: %v", user, err)
+			}
+			if _, err := client.WorkloadPlace(ctx, signed(place, as(user))); connect.CodeOf(err) != connect.CodePermissionDenied {
+				t.Fatalf("%s placement access: %v", user, err)
+			}
+		}
+		cell := func() *rpc.WorkloadCell {
+			t.Helper()
+			res, err := client.WorkloadGridFetch(ctx, signed(gridReq, as("scheduler")))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, c := range res.Msg.Cells {
+				if c.RoomId == place.RoomId && c.StartMinute == place.StartMinute {
+					return c
+				}
+			}
+			t.Fatal("room and time missing from grid")
+			return nil
+		}
+		if c := cell(); len(c.Blockers) != 0 {
+			t.Fatalf("free slot blocked: %v", c)
+		}
+		put := func() (*connect.Response[rpc.WorkloadPlaceResponse], error) {
+			return client.WorkloadPlace(ctx, signed(place, as("scheduler")))
+		}
+		created, err := put()
+		if err != nil || created.Msg.EventId == "" {
+			t.Fatalf("place workload: %v, %v", created, err)
+		}
+		id := created.Msg.EventId
+		if replay, err := put(); err != nil || replay.Msg.EventId != id {
+			t.Fatalf("repeat confirmation: %v, %v", replay, err)
+		}
+		if c := cell(); !slices.Contains(c.Blockers, "Площадка уже занята") || !slices.Contains(c.Blockers, "Преподаватель уже занят") || !slices.Contains(c.Blockers, "Группа или подгруппа уже занята") {
+			t.Fatalf("occupied slot missing conflicts: %v", c)
+		}
+		place.RequestId = "697c3889-3894-46af-a02d-a2d7df31c73a"
+		if _, err := put(); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("concurrent choice of occupied cell: %v", err)
+		}
+		balance := func(drafts, published int32) {
+			t.Helper()
+			res, err := client.WorkloadFetch(ctx, signed(fetchWorkload, as("scheduler")))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, row := range res.Msg.Items {
+				if row.Id == item.Id && row.DraftHours == drafts && row.PublishedHours == published &&
+					row.PlannedHours-row.DraftHours-row.PublishedHours == 98 {
+					return
+				}
+			}
+			t.Fatalf("incorrect workload balance: %v", res.Msg.Items)
+		}
+		balance(2, 0)
+		f := &rpc.ScheduleFetchRequest{Filter: &pb.ScheduleFilter{DateFrom: day.Date}, IncludeDrafts: true}
+		for _, user := range []string{"student", "teacher", "scheduler"} {
+			view, err := client.ScheduleFetch(ctx, signed(f, as(user)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := slices.ContainsFunc(view.Msg.Events, func(e *pb.Event) bool { return e.Id == id })
+			if found != (user == "scheduler") {
+				t.Fatalf("draft visibility for %s: %v", user, view.Msg.Events)
+			}
+		}
+		pub, err := client.EventPublish(ctx, signed(&rpc.EventPublishRequest{Id: id, Revision: 1}, admin()))
+		if err != nil || len(pub.Msg.Events) != 1 {
+			t.Fatalf("publish placement: %v, %v", pub, err)
+		}
+		balance(0, 2)
+		for _, user := range []string{"student", "teacher"} {
+			view, err := client.ScheduleFetch(ctx, signed(f, as(user)))
+			if err != nil || !slices.ContainsFunc(view.Msg.Events, func(e *pb.Event) bool { return e.Id == id }) {
+				t.Fatalf("published placement missing for %s: %v, %v", user, view, err)
+			}
+		}
+
+		// Two schedulers confirm the last pair at different times from the same preview.
+		item.PlannedHours = 4
+		saved, err := saveWorkload(item)
+		if err != nil {
+			t.Fatal(err)
+		}
+		day.Revision = saved.Msg.Item.Revision
+		results := make(chan error, 2)
+		for i, key := range []string{"3518c0ae-2165-44de-9851-14414eb45aa6", "d7baf222-7161-45f6-b87d-7fddaea720bc"} {
+			go func() {
+				_, err := client.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{
+					Day: day, RoomId: "a214", StartMinute: int32(720 + i*120), RequestId: key,
+				}, as("scheduler")))
+				results <- err
+			}()
+		}
+		var success, rejected int
+		for range 2 {
+			err := <-results
+			if err == nil {
+				success++
+			} else if connect.CodeOf(err) == connect.CodeFailedPrecondition {
+				rejected++
+			} else {
+				t.Fatalf("unexpected concurrent confirmation error: %v", err)
+			}
+		}
+		if success != 1 || rejected != 1 {
+			t.Fatalf("last pair placed incorrectly: %d saved, %d rejected", success, rejected)
 		}
 	})
 }
