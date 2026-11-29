@@ -163,6 +163,7 @@ type WorkloadItem struct {
 }
 
 type WorkloadPlacement struct {
+	Ordinal     int32
 	EventID     string `gorm:"primaryKey"`
 	WorkloadID  string
 	Hours       int32
