@@ -194,6 +194,20 @@ func TestScheduleLifecycle(t *testing.T) {
 		}
 	}
 
+	calendar := service.New(storage.New(db), time.UTC, nil)
+	for _, reader := range []service.Actor{
+		{Student: true, Groups: []string{"another-group"}},
+		{Teacher: true, ID: "another-instructor"},
+	} {
+		view, err := calendar.Schedule(ctx, &rpc.ScheduleFetchRequest{
+			Filter: &pb.ScheduleFilter{DateFrom: first.Details.Date, Group: first.Details.Audiences[0].Group},
+			IncludeDrafts: true, Personal: false,
+		}, reader)
+		if err != nil || len(view.Events) != 0 || len(view.Transfers) != 0 {
+			t.Fatalf("requested group must not widen a reader's schedule: %v %v", view, err)
+		}
+	}
+
 	free, err := client.SlotsFetch(ctx, signed(&rpc.SlotsFetchRequest{
 		Details: request.Details, DateFrom: filter.DateFrom, DateTo: filter.DateFrom,
 	}, admin()))

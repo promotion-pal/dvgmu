@@ -29,7 +29,6 @@ const (
 type Actor struct {
 	ID               string
 	Groups           []string
-	Subgroup         string
 	Student          bool
 	Teacher          bool
 	CanEdit          bool
@@ -81,15 +80,21 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 		CanPublish: actor.CanPublish, CanReviewChanges: actor.CanReviewChanges,
 		CanViewReports: actor.CanViewReports, CanEditCatalog: actor.CanEditCatalog,
 	}
-	personal := input.Personal && f.GetGroup() == "" && f.GetCourse() == 0
-	studentView := actor.Student && !actor.Teacher && !actor.CanSeeDrafts() &&
-		!actor.CanFindSlots && !actor.CanReviewChanges && !actor.CanEditCatalog
-	studentAudience := func(a models.Audience) bool { return a.Subgroup == "" || matchesStudent(a, actor) }
-	visibleEvent := func(e models.Event) (models.Event, bool) {
-		if studentView {
-			e.Audiences = slices.DeleteFunc(slices.Clone(e.Audiences), func(a models.Audience) bool { return !studentAudience(a) })
+	personal := actor.personalOnly() || (input.Personal && f.GetGroup() == "" && f.GetCourse() == 0)
+	var memberships []models.SubgroupMembership
+	if personal && actor.Student && len(actor.Groups) > 0 {
+		memberships, err = s.store.SubgroupMemberships(ctx, actor.ID, actor.Groups)
+		if err != nil {
+			return nil, err
 		}
-		return e, matchesEvent(e, f) && (!personal || matchesActor(e, actor))
+	}
+	visibleEvent := func(e models.Event) (models.Event, bool) {
+		if personal && !(actor.Teacher && e.InstructorID == actor.ID) {
+			e.Audiences = slices.DeleteFunc(slices.Clone(e.Audiences), func(a models.Audience) bool {
+				return !studentAt(actor, memberships, a, e.Date)
+			})
+		}
+		return e, matchesEvent(e, f)
 	}
 	for _, e := range events {
 		if e, visible := visibleEvent(e); visible {
@@ -115,10 +120,35 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 	}
 	for _, p := range periods {
 		a := models.Audience{Group: p.Group, Subgroup: p.Subgroup, Course: p.Course}
-		if (personal && !matchesStudent(a, actor)) || (studentView && !studentAudience(a)) || !matchesAudience(a, f) {
+		if !matchesAudience(a, f) {
 			continue
 		}
-		result.Periods = append(result.Periods, periodProto(p))
+		if !personal {
+			result.Periods = append(result.Periods, periodProto(p))
+			continue
+		}
+		if !actor.Student || !slices.Contains(actor.Groups, a.Group) {
+			continue
+		}
+		if a.Subgroup == "" {
+			result.Periods = append(result.Periods, periodProto(p))
+			continue
+		}
+		for _, m := range memberships {
+			if a.Group != m.Group || a.Subgroup != m.Subgroup {
+				continue
+			}
+			part := p
+			if m.DateFrom.After(part.DateFrom) {
+				part.DateFrom = m.DateFrom
+			}
+			if m.DateTo.Before(part.DateTo) {
+				part.DateTo = m.DateTo
+			}
+			if !part.DateTo.Before(part.DateFrom) && !part.DateFrom.After(to) && !part.DateTo.Before(from) {
+				result.Periods = append(result.Periods, periodProto(part))
+			}
+		}
 	}
 	return result, nil
 }
@@ -189,13 +219,16 @@ func matchesAudience(a models.Audience, f *pb.ScheduleFilter) bool {
 		(f.GetCourse() == 0 || f.GetCourse() == a.Course)
 }
 
-func matchesStudent(a models.Audience, actor Actor) bool {
-	return actor.Student && slices.Contains(actor.Groups, a.Group) && (a.Subgroup == "" || a.Subgroup == actor.Subgroup)
-}
-
-func matchesActor(e models.Event, actor Actor) bool {
-	return actor.Teacher && e.InstructorID == actor.ID ||
-		slices.ContainsFunc(e.Audiences, func(a models.Audience) bool { return matchesStudent(a, actor) })
+func studentAt(actor Actor, memberships []models.SubgroupMembership, a models.Audience, day *time.Time) bool {
+	if !actor.Student || !slices.Contains(actor.Groups, a.Group) {
+		return false
+	}
+	if a.Subgroup == "" {
+		return true
+	}
+	return day != nil && slices.ContainsFunc(memberships, func(m models.SubgroupMembership) bool {
+		return m.Group == a.Group && m.Subgroup == a.Subgroup && !day.Before(m.DateFrom) && !day.After(m.DateTo)
+	})
 }
 
 func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Actor) (result []*pb.Event, err error) {
