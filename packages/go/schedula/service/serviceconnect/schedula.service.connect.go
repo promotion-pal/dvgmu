@@ -69,6 +69,21 @@ const (
 	// SchedulaServiceChangeHistoryFetchProcedure is the fully-qualified name of the SchedulaService's
 	// ChangeHistoryFetch RPC.
 	SchedulaServiceChangeHistoryFetchProcedure = "/contract.schedula.service.SchedulaService/ChangeHistoryFetch"
+	// SchedulaServiceWorkloadFetchProcedure is the fully-qualified name of the SchedulaService's
+	// WorkloadFetch RPC.
+	SchedulaServiceWorkloadFetchProcedure = "/contract.schedula.service.SchedulaService/WorkloadFetch"
+	// SchedulaServiceWorkloadSaveProcedure is the fully-qualified name of the SchedulaService's
+	// WorkloadSave RPC.
+	SchedulaServiceWorkloadSaveProcedure = "/contract.schedula.service.SchedulaService/WorkloadSave"
+	// SchedulaServiceWorkloadGridFetchProcedure is the fully-qualified name of the SchedulaService's
+	// WorkloadGridFetch RPC.
+	SchedulaServiceWorkloadGridFetchProcedure = "/contract.schedula.service.SchedulaService/WorkloadGridFetch"
+	// SchedulaServiceWorkloadPlaceProcedure is the fully-qualified name of the SchedulaService's
+	// WorkloadPlace RPC.
+	SchedulaServiceWorkloadPlaceProcedure = "/contract.schedula.service.SchedulaService/WorkloadPlace"
+	// SchedulaServiceWorkloadUnplaceProcedure is the fully-qualified name of the SchedulaService's
+	// WorkloadUnplace RPC.
+	SchedulaServiceWorkloadUnplaceProcedure = "/contract.schedula.service.SchedulaService/WorkloadUnplace"
 )
 
 // SchedulaServiceClient is a client for the contract.schedula.service.SchedulaService service.
@@ -85,6 +100,11 @@ type SchedulaServiceClient interface {
 	ChangeCreate(context.Context, *connect.Request[service.ChangeCreateRequest]) (*connect.Response[service.ChangeCreateResponse], error)
 	ChangeDecide(context.Context, *connect.Request[service.ChangeDecideRequest]) (*connect.Response[service.ChangeDecideResponse], error)
 	ChangeHistoryFetch(context.Context, *connect.Request[service.ChangeHistoryFetchRequest]) (*connect.Response[service.ChangeHistoryFetchResponse], error)
+	WorkloadFetch(context.Context, *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error)
+	WorkloadSave(context.Context, *connect.Request[service.WorkloadSaveRequest]) (*connect.Response[service.WorkloadSaveResponse], error)
+	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
+	WorkloadPlace(context.Context, *connect.Request[service.WorkloadPlaceRequest]) (*connect.Response[service.WorkloadPlaceResponse], error)
+	WorkloadUnplace(context.Context, *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error)
 }
 
 // NewSchedulaServiceClient constructs a client for the contract.schedula.service.SchedulaService
@@ -170,6 +190,36 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(schedulaServiceMethods.ByName("ChangeHistoryFetch")),
 			connect.WithClientOptions(opts...),
 		),
+		workloadFetch: connect.NewClient[service.WorkloadFetchRequest, service.WorkloadFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceWorkloadFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("WorkloadFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		workloadSave: connect.NewClient[service.WorkloadSaveRequest, service.WorkloadSaveResponse](
+			httpClient,
+			baseURL+SchedulaServiceWorkloadSaveProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("WorkloadSave")),
+			connect.WithClientOptions(opts...),
+		),
+		workloadGridFetch: connect.NewClient[service.WorkloadGridFetchRequest, service.WorkloadGridFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceWorkloadGridFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("WorkloadGridFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		workloadPlace: connect.NewClient[service.WorkloadPlaceRequest, service.WorkloadPlaceResponse](
+			httpClient,
+			baseURL+SchedulaServiceWorkloadPlaceProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("WorkloadPlace")),
+			connect.WithClientOptions(opts...),
+		),
+		workloadUnplace: connect.NewClient[service.WorkloadUnplaceRequest, service.WorkloadUnplaceResponse](
+			httpClient,
+			baseURL+SchedulaServiceWorkloadUnplaceProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("WorkloadUnplace")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -187,6 +237,11 @@ type schedulaServiceClient struct {
 	changeCreate        *connect.Client[service.ChangeCreateRequest, service.ChangeCreateResponse]
 	changeDecide        *connect.Client[service.ChangeDecideRequest, service.ChangeDecideResponse]
 	changeHistoryFetch  *connect.Client[service.ChangeHistoryFetchRequest, service.ChangeHistoryFetchResponse]
+	workloadFetch       *connect.Client[service.WorkloadFetchRequest, service.WorkloadFetchResponse]
+	workloadSave        *connect.Client[service.WorkloadSaveRequest, service.WorkloadSaveResponse]
+	workloadGridFetch   *connect.Client[service.WorkloadGridFetchRequest, service.WorkloadGridFetchResponse]
+	workloadPlace       *connect.Client[service.WorkloadPlaceRequest, service.WorkloadPlaceResponse]
+	workloadUnplace     *connect.Client[service.WorkloadUnplaceRequest, service.WorkloadUnplaceResponse]
 }
 
 // ScheduleFetch calls contract.schedula.service.SchedulaService.ScheduleFetch.
@@ -249,6 +304,31 @@ func (c *schedulaServiceClient) ChangeHistoryFetch(ctx context.Context, req *con
 	return c.changeHistoryFetch.CallUnary(ctx, req)
 }
 
+// WorkloadFetch calls contract.schedula.service.SchedulaService.WorkloadFetch.
+func (c *schedulaServiceClient) WorkloadFetch(ctx context.Context, req *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error) {
+	return c.workloadFetch.CallUnary(ctx, req)
+}
+
+// WorkloadSave calls contract.schedula.service.SchedulaService.WorkloadSave.
+func (c *schedulaServiceClient) WorkloadSave(ctx context.Context, req *connect.Request[service.WorkloadSaveRequest]) (*connect.Response[service.WorkloadSaveResponse], error) {
+	return c.workloadSave.CallUnary(ctx, req)
+}
+
+// WorkloadGridFetch calls contract.schedula.service.SchedulaService.WorkloadGridFetch.
+func (c *schedulaServiceClient) WorkloadGridFetch(ctx context.Context, req *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error) {
+	return c.workloadGridFetch.CallUnary(ctx, req)
+}
+
+// WorkloadPlace calls contract.schedula.service.SchedulaService.WorkloadPlace.
+func (c *schedulaServiceClient) WorkloadPlace(ctx context.Context, req *connect.Request[service.WorkloadPlaceRequest]) (*connect.Response[service.WorkloadPlaceResponse], error) {
+	return c.workloadPlace.CallUnary(ctx, req)
+}
+
+// WorkloadUnplace calls contract.schedula.service.SchedulaService.WorkloadUnplace.
+func (c *schedulaServiceClient) WorkloadUnplace(ctx context.Context, req *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error) {
+	return c.workloadUnplace.CallUnary(ctx, req)
+}
+
 // SchedulaServiceHandler is an implementation of the contract.schedula.service.SchedulaService
 // service.
 type SchedulaServiceHandler interface {
@@ -264,6 +344,11 @@ type SchedulaServiceHandler interface {
 	ChangeCreate(context.Context, *connect.Request[service.ChangeCreateRequest]) (*connect.Response[service.ChangeCreateResponse], error)
 	ChangeDecide(context.Context, *connect.Request[service.ChangeDecideRequest]) (*connect.Response[service.ChangeDecideResponse], error)
 	ChangeHistoryFetch(context.Context, *connect.Request[service.ChangeHistoryFetchRequest]) (*connect.Response[service.ChangeHistoryFetchResponse], error)
+	WorkloadFetch(context.Context, *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error)
+	WorkloadSave(context.Context, *connect.Request[service.WorkloadSaveRequest]) (*connect.Response[service.WorkloadSaveResponse], error)
+	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
+	WorkloadPlace(context.Context, *connect.Request[service.WorkloadPlaceRequest]) (*connect.Response[service.WorkloadPlaceResponse], error)
+	WorkloadUnplace(context.Context, *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error)
 }
 
 // NewSchedulaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -345,6 +430,36 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		connect.WithSchema(schedulaServiceMethods.ByName("ChangeHistoryFetch")),
 		connect.WithHandlerOptions(opts...),
 	)
+	schedulaServiceWorkloadFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceWorkloadFetchProcedure,
+		svc.WorkloadFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("WorkloadFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceWorkloadSaveHandler := connect.NewUnaryHandler(
+		SchedulaServiceWorkloadSaveProcedure,
+		svc.WorkloadSave,
+		connect.WithSchema(schedulaServiceMethods.ByName("WorkloadSave")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceWorkloadGridFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceWorkloadGridFetchProcedure,
+		svc.WorkloadGridFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("WorkloadGridFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceWorkloadPlaceHandler := connect.NewUnaryHandler(
+		SchedulaServiceWorkloadPlaceProcedure,
+		svc.WorkloadPlace,
+		connect.WithSchema(schedulaServiceMethods.ByName("WorkloadPlace")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceWorkloadUnplaceHandler := connect.NewUnaryHandler(
+		SchedulaServiceWorkloadUnplaceProcedure,
+		svc.WorkloadUnplace,
+		connect.WithSchema(schedulaServiceMethods.ByName("WorkloadUnplace")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.schedula.service.SchedulaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SchedulaServiceScheduleFetchProcedure:
@@ -371,6 +486,16 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceChangeDecideHandler.ServeHTTP(w, r)
 		case SchedulaServiceChangeHistoryFetchProcedure:
 			schedulaServiceChangeHistoryFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceWorkloadFetchProcedure:
+			schedulaServiceWorkloadFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceWorkloadSaveProcedure:
+			schedulaServiceWorkloadSaveHandler.ServeHTTP(w, r)
+		case SchedulaServiceWorkloadGridFetchProcedure:
+			schedulaServiceWorkloadGridFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceWorkloadPlaceProcedure:
+			schedulaServiceWorkloadPlaceHandler.ServeHTTP(w, r)
+		case SchedulaServiceWorkloadUnplaceProcedure:
+			schedulaServiceWorkloadUnplaceHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -426,4 +551,24 @@ func (UnimplementedSchedulaServiceHandler) ChangeDecide(context.Context, *connec
 
 func (UnimplementedSchedulaServiceHandler) ChangeHistoryFetch(context.Context, *connect.Request[service.ChangeHistoryFetchRequest]) (*connect.Response[service.ChangeHistoryFetchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.ChangeHistoryFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) WorkloadFetch(context.Context, *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.WorkloadFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) WorkloadSave(context.Context, *connect.Request[service.WorkloadSaveRequest]) (*connect.Response[service.WorkloadSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.WorkloadSave is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.WorkloadGridFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) WorkloadPlace(context.Context, *connect.Request[service.WorkloadPlaceRequest]) (*connect.Response[service.WorkloadPlaceResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.WorkloadPlace is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) WorkloadUnplace(context.Context, *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.WorkloadUnplace is not implemented"))
 }

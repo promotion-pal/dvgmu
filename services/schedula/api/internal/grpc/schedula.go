@@ -282,3 +282,61 @@ func (h *Handler) checkInstructor(ctx context.Context, id string) error {
 	}
 	return nil
 }
+
+func (h *Handler) WorkloadFetch(ctx context.Context, req *connect.Request[rpc.WorkloadFetchRequest]) (*connect.Response[rpc.WorkloadFetchResponse], error) {
+	if err := require(actorFromContext(ctx).CanEdit); err != nil {
+		return nil, err
+	}
+	items, err := h.service.Workload(ctx, req.Msg.TermId)
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(&rpc.WorkloadFetchResponse{Items: items}), nil
+}
+
+func (h *Handler) WorkloadSave(ctx context.Context, req *connect.Request[rpc.WorkloadSaveRequest]) (*connect.Response[rpc.WorkloadSaveResponse], error) {
+	if err := require(actorFromContext(ctx).CanEdit); err != nil {
+		return nil, err
+	}
+	if err := h.checkInstructor(ctx, req.Msg.Item.GetInstructorId()); err != nil {
+		return nil, err
+	}
+	item, err := h.service.SaveWorkload(ctx, req.Msg.Item)
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(&rpc.WorkloadSaveResponse{Item: item}), nil
+}
+
+func (h *Handler) WorkloadGridFetch(ctx context.Context, req *connect.Request[rpc.WorkloadGridFetchRequest]) (*connect.Response[rpc.WorkloadGridFetchResponse], error) {
+	if err := require(actorFromContext(ctx).CanEdit); err != nil {
+		return nil, err
+	}
+	grid, err := h.service.WorkloadGrid(ctx, req.Msg)
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(grid), nil
+}
+
+func (h *Handler) WorkloadPlace(ctx context.Context, req *connect.Request[rpc.WorkloadPlaceRequest]) (*connect.Response[rpc.WorkloadPlaceResponse], error) {
+	actor := actorFromContext(ctx)
+	if err := require(actor.CanEdit); err != nil {
+		return nil, err
+	}
+	ids, err := h.service.PlaceWorkload(ctx, req.Msg, actor)
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(&rpc.WorkloadPlaceResponse{EventId: ids[0], EventIds: ids}), nil
+}
+
+func (h *Handler) WorkloadUnplace(ctx context.Context, req *connect.Request[rpc.WorkloadUnplaceRequest]) (*connect.Response[rpc.WorkloadUnplaceResponse], error) {
+	if err := require(actorFromContext(ctx).CanEdit); err != nil {
+		return nil, err
+	}
+	if err := h.service.UnplaceWorkload(ctx, req.Msg); err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(&rpc.WorkloadUnplaceResponse{}), nil
+}
