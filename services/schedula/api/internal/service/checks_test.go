@@ -9,6 +9,7 @@ import (
 	"dvgmu/schedula/internal/storage"
 	pb "fesmu/contract/schedula/entity"
 	scheduleenum "fesmu/contract/schedula/enum"
+	rpc "fesmu/contract/schedula/service"
 )
 
 func TestConflictUsesIntervalsAndAudience(t *testing.T) {
@@ -286,6 +287,32 @@ func TestPersonalSubgroupBelongsToOneActiveGroup(t *testing.T) {
 		a := models.Audience{Group: tc.group, Subgroup: tc.subgroup}
 		if got := studentAt(actor, rows, a, &tc.day); got != tc.want {
 			t.Errorf("%s/%s on %s: got %v, want %v", tc.group, tc.subgroup, tc.day.Format(time.DateOnly), got, tc.want)
+		}
+	}
+}
+
+func TestPlacementWeekParity(t *testing.T) {
+	start, _ := date("2026-09-01")
+	from, _ := date("2026-09-03")
+	to, _ := date("2026-09-28")
+	for _, tc := range []struct {
+		recurrence scheduleenum.Recurrence
+		want       []string
+	}{
+		{scheduleenum.Recurrence_RECURRENCE_WEEKLY, []string{"2026-09-07", "2026-09-14", "2026-09-21", "2026-09-28"}},
+		{scheduleenum.Recurrence_RECURRENCE_EVEN, []string{"2026-09-07", "2026-09-21"}},
+		{scheduleenum.Recurrence_RECURRENCE_ODD, []string{"2026-09-14", "2026-09-28"}},
+	} {
+		dates, err := placementDates(from, &rpc.WorkloadRepeat{DateTo: "2026-09-28", Weekday: 1, Recurrence: tc.recurrence}, models.WorkloadItem{DateTo: to}, start)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, d := range dates {
+			got = append(got, d.Format(time.DateOnly))
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Fatalf("%v: got %v, want %v", tc.recurrence, got, tc.want)
 		}
 	}
 }
