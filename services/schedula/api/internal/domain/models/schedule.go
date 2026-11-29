@@ -161,3 +161,11 @@ type WorkloadItem struct {
 	DurationMinutes int32
 	Equipment       []string `gorm:"serializer:json;type:jsonb"`
 }
+
+type WorkloadPlacement struct {
+	EventID     string `gorm:"primaryKey"`
+	WorkloadID  string
+	Hours       int32
+	RequestID   string
+	RequestHash []byte
+}
