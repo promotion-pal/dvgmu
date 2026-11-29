@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   listTaskDirections,
   listTaskPriorities,
+  listTaskQueues,
   listTaskStatuses,
   taskCallOptions,
   taskCatalog,
@@ -25,10 +26,11 @@ import { ServiceFormFields, ServiceRouteFields, selectClass } from "./service-co
 const attachmentMimeType = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/([a-z0-9][a-z0-9!#$&^_.+-]*|\*)$/;
 
 async function loadConfiguration(id: bigint | undefined, signal: AbortSignal) {
-  const [directions, statuses, priorities, configuration] = await Promise.all([
+  const [directions, statuses, priorities, queues, configuration] = await Promise.all([
     listTaskDirections(signal),
     listTaskStatuses(signal),
     listTaskPriorities(signal),
+    listTaskQueues(signal),
     id === undefined
       ? undefined
       : taskCatalog
@@ -38,7 +40,7 @@ async function loadConfiguration(id: bigint | undefined, signal: AbortSignal) {
             return undefined;
           }),
   ]);
-  return { directions, statuses, priorities, configuration };
+  return { directions, statuses, priorities, queues, configuration };
 }
 
 type EditorData = Awaited<ReturnType<typeof loadConfiguration>>;
@@ -116,6 +118,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
   const service = configuration?.service;
   const defaults = configuration?.settings;
   const [fields, setFields] = useState(configuration?.form?.fields ?? []);
+  const [queues, setQueues] = useState(data.queues);
   const [routes, setRoutes] = useState(() =>
     (configuration?.routes ?? []).map(({ applicantDepartmentId, queueId, active }, index) => ({
       key: String(index),
@@ -173,7 +176,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
       }
     }
     if (routes.some(({ queueId }) => !queueId.trim()))
-      return setError("Укажите ID каждой очереди.");
+      return setError("Выберите очередь для каждого маршрута.");
     const routeKeys = routes.map(({ queueId, applicantDepartmentId }) =>
       JSON.stringify([applicantDepartmentId.trim(), queueId.trim()]),
     );
@@ -206,8 +209,25 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
       await taskCatalog.saveServiceConfiguration(input, taskCallOptions);
       navigate(ROUTE.TASK_DICTIONARIES);
     } catch (cause) {
-      if (ConnectError.from(cause).code === Code.Aborted) setConflict(true);
-      else setError(saveError(cause));
+      const code = ConnectError.from(cause).code;
+      if (code === Code.Aborted) {
+        setConflict(true);
+      } else if (code === Code.FailedPrecondition) {
+        try {
+          const updatedQueues = await listTaskQueues(AbortSignal.timeout(15000));
+          setQueues(updatedQueues);
+          const invalidRoute = routes.some((route) =>
+            route.active && !updatedQueues.some(({ code, active }) => active && code === route.queueId),
+          );
+          setError(invalidRoute
+            ? "Выберите активную очередь для отмеченных маршрутов."
+            : "Проверьте доступность направления, начального статуса и приоритета, затем повторите сохранение.");
+        } catch {
+          setError("Не удалось обновить список очередей. Повторите сохранение, чтобы загрузить список ещё раз.");
+        }
+      } else {
+        setError(saveError(cause));
+      }
     } finally {
       setPending(null);
     }
@@ -262,7 +282,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
           </label>
         </section>
         <ServiceFormFields fields={fields} onChange={setFields} />
-        <ServiceRouteFields routes={routes} onChange={setRoutes} />
+        <ServiceRouteFields routes={routes} queues={queues} onChange={setRoutes} />
         <section className={`${dictionaryCard} grid gap-3`} aria-labelledby="task-service-defaults">
           <h2 id="task-service-defaults" className="text-lg font-semibold">
             Настройки новой заявки
@@ -350,8 +370,6 @@ function saveError(error: unknown) {
       return "В этом направлении уже есть услуга с таким кодом.";
     case Code.InvalidArgument:
       return "Проверьте основные сведения, поля формы и маршруты.";
-    case Code.FailedPrecondition:
-      return "Проверьте, что направление, начальный статус и приоритет доступны.";
     case Code.NotFound:
       return "Услуга больше недоступна. Обновите страницу.";
     default:

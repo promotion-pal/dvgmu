@@ -9,6 +9,8 @@ import {
 } from "@fesmu/contract/tasks/service/priority_service_pb";
 import { ServiceFormService } from "@fesmu/contract/tasks/service/service_form_service_pb";
 import { ServiceRoutesService } from "@fesmu/contract/tasks/service/service_routes_service_pb";
+import { QueueService } from "@fesmu/contract/tasks/service/queue_service_pb";
+import { QueueAccessService } from "@fesmu/contract/tasks/service/queue_access_service_pb";
 import { StatusService, type StatusCursor } from "@fesmu/contract/tasks/service/status_service_pb";
 import { TaskService } from "@fesmu/contract/tasks/service/task_service_pb";
 import { connectTransport } from "@/shared/config/api";
@@ -23,6 +25,9 @@ export const taskDirections = createClient(DirectionService, tasksTransport);
 export const taskPriorities = createClient(PriorityService, tasksTransport);
 export const taskStatuses = createClient(StatusService, tasksTransport);
 export const taskServiceRoutes = createClient(ServiceRoutesService, tasksTransport);
+export const queueCatalog = createClient(QueueService, tasksTransport);
+export const queueClient = createClient(QueueService, connectTransport);
+export const queueAccess = createClient(QueueAccessService, connectTransport);
 export const taskCallOptions = { timeoutMs: 5000 };
 
 const taskForms = createClient(ServiceFormService, tasksTransport);
@@ -64,6 +69,30 @@ export function listTaskDirections(signal: AbortSignal) {
       { ...taskCallOptions, signal },
     );
     return { items: page.directions, next: page.nextAfterId || undefined };
+  });
+}
+
+export function listTaskQueues(signal: AbortSignal) {
+  return collectPages(async (afterCode: string = "") => {
+    const page = await queueCatalog.listQueues({ afterCode, pageSize: 100 }, { ...taskCallOptions, signal });
+    return { items: page.queues, next: page.nextAfterCode || undefined };
+  });
+}
+
+export function listMyQueues(signal: AbortSignal) {
+  return collectPages(async (afterCode?: string) => {
+    const page = await queueClient.listMyQueues(afterCode ? { afterCode } : {}, { ...taskCallOptions, signal });
+    return { items: page.queues, next: page.nextAfterCode || undefined };
+  });
+}
+
+export function listQueueViewers(queueCode: string, signal: AbortSignal) {
+  return collectPages(async (afterUserUuid: string = "") => {
+    const page = await queueAccess.listQueueViewAccess(
+      { queueCode, afterUserUuid, pageSize: 100 },
+      { ...taskCallOptions, signal },
+    );
+    return { items: page.userUuids, next: page.nextAfterUserUuid || undefined };
   });
 }
 
