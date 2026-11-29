@@ -44,6 +44,14 @@ type Audience struct {
 	Course   int32
 }
 
+type SubgroupMembership struct {
+	StudentID string    `gorm:"primaryKey"`
+	Group     string    `gorm:"primaryKey"`
+	DateFrom  time.Time `gorm:"primaryKey"`
+	DateTo    time.Time
+	Subgroup  string
+}
+
 type AcademicPeriod struct {
 	ID       string
 	TermID   string

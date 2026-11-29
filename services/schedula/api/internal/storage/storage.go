@@ -119,6 +119,30 @@ func (s *Storage) PublishEvents(ctx context.Context, ids []string) error {
 	return result.Error
 }
 
+func (s *Storage) SubgroupMemberships(ctx context.Context, studentID string, groups []string) ([]models.SubgroupMembership, error) {
+	var rows []models.SubgroupMembership
+	err := s.db.WithContext(ctx).Where(`student_id = ? AND "group" IN ?`, studentID, groups).
+		Order("date_from").Find(&rows).Error
+	return rows, err
+}
+
+// Called inside Write so concurrent assignments see the previous committed interval.
+func (s *Storage) AssignSubgroup(ctx context.Context, row models.SubgroupMembership) (bool, error) {
+	db := s.db.WithContext(ctx)
+	var count int64
+	err := db.Model(&models.SubgroupMembership{}).
+		Where(`student_id = ? AND "group" = ? AND date_from <> ? AND date_from <= ? AND date_to >= ?`,
+			row.StudentID, row.Group, row.DateFrom, row.DateTo, row.DateFrom).Count(&count).Error
+	if err != nil || count != 0 {
+		return false, err
+	}
+	err = db.Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "student_id"}, {Name: "group"}, {Name: "date_from"}},
+		DoUpdates: clause.AssignmentColumns([]string{"subgroup", "date_to"}),
+	}).Create(&row).Error
+	return err == nil, err
+}
+
 func (s *Storage) Term(ctx context.Context, id string) (models.Term, error) {
 	var term models.Term
 	err := s.db.WithContext(ctx).Take(&term, "id = ?", id).Error
