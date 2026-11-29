@@ -13,6 +13,7 @@ import { schedulaClient } from "./schedula.api";
 import { periodTypes, readTime, today } from "./schedula.utils";
 
 const kinds = {
+    membership: "Назначить студенту подгруппу",
     term: "Семестр", subject: "Дисциплина", site: "Корпус или клиническая база", room: "Площадка",
     period: "Учебный период группы", holiday: "Праздник", travel: "Норматив перехода", booking: "Бронь",
 };
@@ -23,7 +24,7 @@ export function SchedulaCatalog({ catalog, onClose, onSaved }: { catalog?: Catal
     const [kind, setKind] = useState<Kind>("term");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
-    const hasEndDate = kind === "term" || kind === "period";
+    const hasEndDate = kind === "term" || kind === "period" || kind === "membership";
     const hasStartDate = hasEndDate || kind === "holiday" || kind === "booking";
     const startDateLabel = hasEndDate ? "Дата начала" : "Дата";
     const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -65,7 +66,13 @@ export function SchedulaCatalog({ catalog, onClose, onSaved }: { catalog?: Catal
         setBusy(true);
         setError("");
         try {
-            await schedulaClient.catalogSave({ catalog: payload });
+            if (kind === "membership") {
+                await schedulaClient.catalogSave({ subgroupAssignment: {
+                    recordBook: text("recordBook"), group: text("group"), subgroup: text("subgroup"), ...dates,
+                } });
+            } else {
+                await schedulaClient.catalogSave({ catalog: payload });
+            }
             onSaved();
         } catch (cause) {
             setError(ConnectError.from(cause).rawMessage);
@@ -83,8 +90,14 @@ export function SchedulaCatalog({ catalog, onClose, onSaved }: { catalog?: Catal
                     {Object.entries(kinds).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
                 </CatalogSelect></Field>
                 <fieldset key={kind} disabled={busy} className="grid gap-3">
-                    {kind !== "holiday" && kind !== "travel" && <Field label="Код записи"><Input name="id" required maxLength={128} /></Field>}
-                    {kind !== "period" && kind !== "travel" && <Field label="Название"><Input name="name" required /></Field>}
+                    {kind !== "membership" && kind !== "holiday" && kind !== "travel" && <Field label="Код записи"><Input name="id" required maxLength={128} /></Field>}
+                    {kind !== "membership" && kind !== "period" && kind !== "travel" && <Field label="Название"><Input name="name" required /></Field>}
+                    {kind === "membership" && <>
+                        <Field label="Номер зачётной книжки"><Input name="recordBook" inputMode="numeric" pattern="[0-9]{7}" maxLength={7} title="Семь цифр" required /></Field>
+                        <Field label="Учебная группа"><Input name="group" maxLength={128} required /></Field>
+                        <Field label="Подгруппа"><Input name="subgroup" maxLength={128} required /></Field>
+                        <p className="text-sm text-muted-foreground">Обе даты входят в период назначения. Чтобы исправить назначение, укажите ту же дату начала.</p>
+                    </>}
                     {hasStartDate && <CatalogDateField label={startDateLabel} name="from" />}
                     {hasEndDate && <CatalogDateField label="Дата окончания" name="to" />}
                     {kind === "site" && <>
