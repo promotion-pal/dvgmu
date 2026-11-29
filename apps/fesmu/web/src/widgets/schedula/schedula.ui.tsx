@@ -37,13 +37,16 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const { search, hash, state: locationState } = useLocation();
     const navigate = useNavigate();
     const mobile = useIsMobile();
-    const { filter, setFilter, personal, state, catalog, catalogError, reload } = useSchedula(publicView, !admin && (student || teacher));
+    const { filter, setFilter, personal: requestedPersonal, state, catalog, catalogError, reload } = useSchedula(publicView, !admin && (student || teacher));
     const [editor, setEditor] = useState<EditorState>();
     const cardTrigger = useRef<HTMLAnchorElement>(null);
     const internal = state?.kind === "private" ? state.result : undefined;
     const external = state?.kind === "public" ? state.result : undefined;
-    const showSubgroupFilter = !publicView && (!student || teacher || !!(internal?.canEdit || internal?.canPublish ||
-        internal?.canSearchSlots || internal?.canReviewChanges || internal?.canViewReports || internal?.canEditCatalog));
+    const managesSchedule = internal?.canEdit || internal?.canPublish || internal?.canSearchSlots ||
+        internal?.canReviewChanges || internal?.canViewReports || internal?.canEditCatalog;
+    const reader = !publicView && !admin && (student || teacher) && !managesSchedule;
+    const personal = reader || requestedPersonal;
+    const showSubgroupFilter = !publicView && (!student || teacher || managesSchedule);
     const events = internal?.events ?? external?.events ?? [];
     const transfers = internal?.transfers ?? [];
     const periods = internal?.periods ?? [];
@@ -80,7 +83,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     };
 
     const publicLink = (event?: CalendarEvent) => {
-        if (!from || !to) return undefined;
+        if (!from || !to || reader) return undefined;
         const url = new URL(ROUTE.PUBLIC.SCHEDULA, window.location.origin);
         const params = publicScheduleParams(search, from, to);
         if (personal && student && event?.$typeName === "contract.schedula.entity.Event" && event.details?.audiences.length === 1) {
@@ -105,7 +108,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
             params.set("from", from);
             params.set("to", to);
         }
-        if (!publicView) params.set("view", "all");
+        if (!publicView) params.set("view", reader ? "mine" : "all");
         params.set("back", scopeBack);
         return "?" + params.toString();
     };
@@ -134,6 +137,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
         else void navigate({ search }, { replace: true, state: locationState, preventScrollReset: true });
     };
     const editEvent = (item: Event): EditorState | undefined => {
+        if (reader) return;
         if ((internal?.canEdit || internal?.canPublish) && item.status === EventStatus.DRAFT) return { kind: "event", event: item };
         if ((internal?.canReviewChanges || (internal?.canRequestChange && item.details?.instructorId === userId)) && item.status !== EventStatus.DRAFT) {
             return { kind: "change", event: item };
@@ -175,7 +179,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                     </h1>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    {filter.group && <CalendarSubscription group={filter.group} title={`Группа ${filter.group}`} />}
+                    {!reader && filter.group && <CalendarSubscription group={filter.group} title={`Группа ${filter.group}`} />}
                     {!publicView && shareUrl && <CommonShareLink url={shareUrl} label="Публичная ссылка" />}
                     {internal?.canSearchSlots && catalog && <Button size="sm" variant="outline" onClick={() => setEditor({ kind: "slots" })}>Подобрать слот</Button>}
                     {internal?.canEditCatalog && catalog && <Button size="sm" variant="outline" onClick={() => setEditor({ kind: "catalog" })}>Справочники</Button>}
@@ -184,7 +188,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                 </div>
             </header>
 
-            {!publicView && (student || teacher) && <div className="flex flex-wrap gap-2" role="group" aria-label="Представление расписания">
+            {!publicView && !reader && (student || teacher) && <div className="flex flex-wrap gap-2" role="group" aria-label="Представление расписания">
                 <Button size="sm" variant={personal ? "secondary" : "ghost"} aria-pressed={personal} onClick={() => setFilter((f) => ({
                         ...f, view: "mine", group: undefined, subgroup: undefined, course: undefined,
                 }))}>Моё расписание</Button>
