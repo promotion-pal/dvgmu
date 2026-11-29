@@ -314,3 +314,38 @@ func (s *Storage) ValidateTerm(ctx context.Context, term models.Term) error {
 	}
 	return nil
 }
+
+func (s *Storage) workloadBalances(ctx context.Context) *gorm.DB {
+	return s.db.WithContext(ctx).Model(&models.WorkloadItem{}).
+		Select("workload_items.*, COALESCE(balance.draft_hours, 0) AS draft_hours, COALESCE(balance.published_hours, 0) AS published_hours").
+		Joins(`LEFT JOIN LATERAL (
+			SELECT SUM(p.hours) FILTER (WHERE e.status = ?) AS draft_hours,
+			       SUM(p.hours) FILTER (WHERE e.status = ?) AS published_hours
+			FROM workload_placements p JOIN events e ON e.id = p.event_id
+			WHERE p.workload_id = workload_items.id AND e.deleted_at IS NULL
+		) balance ON true`, scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED)
+}
+
+func (s *Storage) Workload(ctx context.Context, termID string) ([]models.WorkloadItem, error) {
+	var rows []models.WorkloadItem
+	err := s.workloadBalances(ctx).Where("term_id = ?", termID).Order("date_from, subject_id, id").Find(&rows).Error
+	return rows, err
+}
+
+func (s *Storage) WorkloadByID(ctx context.Context, id string) (models.WorkloadItem, error) {
+	var row models.WorkloadItem
+	err := s.workloadBalances(ctx).Take(&row, "workload_items.id = ?", id).Error
+	return row, err
+}
+
+func (s *Storage) SaveWorkload(ctx context.Context, row *models.WorkloadItem) (bool, error) {
+	db := s.db.WithContext(ctx)
+	if row.Revision == 1 {
+		result := db.Clauses(clause.OnConflict{DoNothing: true}).Create(row)
+		return result.RowsAffected == 1, result.Error
+	}
+	result := db.Model(row).Where("revision = ? AND term_id = ?", row.Revision-1, row.TermID).
+		Select("Revision", "SubjectID", "Type", "Audiences", "InstructorID", "DateFrom", "DateTo",
+			"PlannedHours", "HoursPerClass", "DurationMinutes", "Equipment").Updates(row)
+	return result.RowsAffected == 1, result.Error
+}
