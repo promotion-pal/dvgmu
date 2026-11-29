@@ -337,6 +337,16 @@ func (s *Storage) WorkloadForEvent(ctx context.Context, eventID string) (*models
 	return &rows[0], nil
 }
 
+func (s *Storage) PlacementsByRequest(ctx context.Context, key string) ([]models.WorkloadPlacement, error) {
+	var rows []models.WorkloadPlacement
+	err := s.db.WithContext(ctx).Where("request_id = ?", key).Order("ordinal").Find(&rows).Error
+	return rows, err
+}
+
+func (s *Storage) InsertPlacements(ctx context.Context, rows []models.WorkloadPlacement) error {
+	return s.db.WithContext(ctx).CreateInBatches(&rows, 100).Error
+}
+
 func (s *Storage) Workload(ctx context.Context, termID string) ([]models.WorkloadItem, error) {
 	var rows []models.WorkloadItem
 	err := s.workloadBalances(ctx).Where("term_id = ?", termID).Order("date_from, subject_id, id").Find(&rows).Error

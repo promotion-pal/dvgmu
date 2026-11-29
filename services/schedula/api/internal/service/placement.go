@@ -1,12 +1,16 @@
 package service
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
 	"gorm.io/gorm"
 
 	"dvgmu/schedula/internal/domain/models"
@@ -164,4 +168,106 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 		}
 	}
 	return result, nil
+}
+
+func (p *placementPeriod) selectedDates(in *rpc.WorkloadPlaceRequest) ([]time.Time, error) {
+	if in.Day.Repeat == nil && len(in.SelectedDates) == 0 {
+		return p.dates, nil
+	}
+	if len(in.SelectedDates) == 0 || len(in.SelectedDates) > len(p.dates) {
+		return nil, invalid("подтвердите даты из предпросмотра")
+	}
+	wanted := make(map[string]bool, len(in.SelectedDates))
+	for _, date := range in.SelectedDates {
+		wanted[date] = true
+	}
+	var selected []time.Time
+	for _, date := range p.dates {
+		if wanted[date.Format(time.DateOnly)] {
+			selected = append(selected, date)
+		}
+	}
+	if len(selected) != len(in.SelectedDates) {
+		return nil, invalid("выбранные даты повторяются или выходят за параметры серии")
+	}
+	return selected, nil
+}
+
+func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceRequest, actor Actor) ([]string, error) {
+	if !workloadUUID.MatchString(in.RequestId) || in.RoomId == "" || in.StartMinute < 0 || in.StartMinute >= 1440 {
+		return nil, invalid("выберите время и аудиторию")
+	}
+	canonical := proto.CloneOf(in)
+	slices.Sort(canonical.SelectedDates)
+	data, err := proto.MarshalOptions{Deterministic: true}.Marshal(canonical)
+	if err != nil {
+		return nil, err
+	}
+	digest := sha256.Sum256(append(append(data, 0), actor.ID...))
+	groups, err := s.groups(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var ids []string
+	err = s.store.Write(ctx, func(tx *storage.Storage) error {
+		previous, err := tx.PlacementsByRequest(ctx, in.RequestId)
+		if err != nil {
+			return err
+		}
+		if len(previous) > 0 {
+			if !bytes.Equal(previous[0].RequestHash, digest[:]) {
+				return invalid("код подтверждения уже относится к другому размещению")
+			}
+			for _, row := range previous {
+				ids = append(ids, row.EventID)
+			}
+			return nil
+		}
+		p, err := loadPlacementPeriod(ctx, tx, in.Day, groups)
+		if err != nil {
+			return err
+		}
+		room, exists := p.catalog.rooms[in.RoomId]
+		if !exists || !validTime(in.StartMinute, p.base.DurationMinutes) {
+			return invalid("выберите аудиторию и время занятия")
+		}
+		dates, err := p.selectedDates(in)
+		if err != nil {
+			return err
+		}
+		remaining := p.item.PlannedHours - p.item.DraftHours - p.item.PublishedHours
+		if len(dates) > int(remaining/p.item.HoursPerClass) {
+			return connect.NewError(connect.CodeFailedPrecondition, errors.New("остатка нагрузки недостаточно для выбранных дат"))
+		}
+		var seriesID *string
+		if in.Day.Repeat != nil {
+			id := newID()
+			seriesID = &id
+		}
+		now := time.Now()
+		var events []models.Event
+		var placements []models.WorkloadPlacement
+		for i, date := range dates {
+			e, cell := p.cell(date, room, in.StartMinute)
+			if len(cell.Blockers) > 0 {
+				return connect.NewError(connect.CodeFailedPrecondition, errors.New(date.Format(time.DateOnly)+" — "+strings.Join(cell.Blockers, ". ")))
+			}
+			e.ID, e.Status, e.Revision, e.AuthorID, e.CreatedAt, e.UpdatedAt = newID(), draft, 1, actor.ID, now, now
+			e.SeriesID = seriesID
+			events = append(events, e)
+			ids = append(ids, e.ID)
+			placements = append(placements, models.WorkloadPlacement{
+				EventID: e.ID, WorkloadID: p.item.ID, Hours: p.item.HoursPerClass,
+				RequestID: in.RequestId, RequestHash: digest[:], Ordinal: int32(i),
+			})
+		}
+		if err := tx.InsertEvents(ctx, events); err != nil {
+			return err
+		}
+		return tx.InsertPlacements(ctx, placements)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return ids, nil
 }
