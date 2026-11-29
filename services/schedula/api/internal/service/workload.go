@@ -1,0 +1,132 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"regexp"
+	"time"
+
+	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
+
+	"dvgmu/schedula/internal/domain/models"
+	"dvgmu/schedula/internal/storage"
+	pb "fesmu/contract/schedula/entity"
+	rpc "fesmu/contract/schedula/service"
+)
+
+var workloadUUID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+
+func (s *Service) Workload(ctx context.Context, termID string) ([]*rpc.WorkloadItem, error) {
+	if termID == "" {
+		return nil, invalid("выберите семестр")
+	}
+	rows, err := s.store.Workload(ctx, termID)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]*rpc.WorkloadItem, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, workloadProto(row))
+	}
+	return items, nil
+}
+
+func (s *Service) SaveWorkload(ctx context.Context, in *rpc.WorkloadItem) (*rpc.WorkloadItem, error) {
+	if in.GetPlannedHours() <= 0 || in.GetHoursPerClass() <= 0 || in.GetDurationMinutes() <= 0 {
+		return nil, invalid("укажите положительный план часов, часы за пару и длительность")
+	}
+	if in.InstructorId == "" {
+		return nil, invalid("выберите преподавателя")
+	}
+	if in.Id != "" && !validID(in.Id) && !workloadUUID.MatchString(in.Id) {
+		return nil, invalid("некорректный идентификатор позиции нагрузки")
+	}
+	if in.Revision < 0 || in.Revision > 0 && in.Id == "" {
+		return nil, invalid("проверьте номер версии позиции нагрузки")
+	}
+	from, to, err := dateRange(in.DateFrom, in.DateTo, 370)
+	if err != nil {
+		return nil, err
+	}
+	var row models.WorkloadItem
+	err = s.store.Write(ctx, func(tx *storage.Storage) error {
+		c, err := loadCatalog(ctx, tx, false)
+		if err != nil {
+			return err
+		}
+		event, err := c.event(&pb.EventInput{
+			TermId: in.TermId, SubjectId: in.SubjectId, Type: in.Type, InstructorId: in.InstructorId,
+			Audiences: in.Audiences, DurationMinutes: in.DurationMinutes, Equipment: in.Equipment,
+		})
+		if err != nil {
+			return err
+		}
+		term := c.terms[event.TermID]
+		if from.Before(term.DateFrom) || to.After(term.DateTo) {
+			return invalid("период нагрузки выходит за границы семестра")
+		}
+		for i, a := range event.Audiences {
+			for _, other := range event.Audiences[:i] {
+				if audiencesOverlap(a, other) {
+					return invalid("укажите либо всю группу, либо её отдельные подгруппы")
+				}
+			}
+		}
+		row = models.WorkloadItem{
+			ID: in.Id, Revision: in.Revision + 1, TermID: event.TermID, SubjectID: event.SubjectID,
+			Type: event.Type, InstructorID: event.InstructorID, Audiences: event.Audiences, Equipment: event.Equipment,
+			DateFrom: from, DateTo: to, PlannedHours: in.PlannedHours, HoursPerClass: in.HoursPerClass,
+			DurationMinutes: event.DurationMinutes,
+		}
+		if row.ID == "" {
+			row.ID = newID()
+		}
+		if in.Revision > 0 {
+			current, err := tx.WorkloadByID(ctx, row.ID)
+			if err != nil {
+				return err
+			}
+			row.DraftHours, row.PublishedHours = current.DraftHours, current.PublishedHours
+			if row.PlannedHours < row.DraftHours+row.PublishedHours {
+				return invalid("план меньше уже размещённой нагрузки")
+			}
+		}
+		saved, err := tx.SaveWorkload(ctx, &row)
+		if err != nil {
+			return err
+		}
+		if !saved && in.Revision == 0 {
+			existing, err := tx.WorkloadByID(ctx, row.ID)
+			if err != nil {
+				return err
+			}
+			row.DraftHours, row.PublishedHours = existing.DraftHours, existing.PublishedHours
+			if proto.Equal(workloadProto(existing), workloadProto(row)) {
+				return nil
+			}
+		}
+		if !saved {
+			return connect.NewError(connect.CodeFailedPrecondition, errors.New("позиция нагрузки изменилась, откройте её заново"))
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return workloadProto(row), nil
+}
+
+func workloadProto(row models.WorkloadItem) *rpc.WorkloadItem {
+	item := &rpc.WorkloadItem{
+		Id: row.ID, Revision: row.Revision, TermId: row.TermID, SubjectId: row.SubjectID,
+		Type: row.Type, InstructorId: row.InstructorID, Equipment: row.Equipment,
+		DateFrom: row.DateFrom.Format(time.DateOnly), DateTo: row.DateTo.Format(time.DateOnly),
+		DraftHours: row.DraftHours, PublishedHours: row.PublishedHours,
+		PlannedHours: row.PlannedHours, HoursPerClass: row.HoursPerClass, DurationMinutes: row.DurationMinutes,
+	}
+	for _, a := range row.Audiences {
+		item.Audiences = append(item.Audiences, &pb.Audience{Group: a.Group, Subgroup: a.Subgroup, Course: a.Course})
+	}
+	return item
+}
