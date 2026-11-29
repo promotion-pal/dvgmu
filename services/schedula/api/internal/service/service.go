@@ -269,6 +269,28 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 		}
 		e.ID, e.AuthorID, e.CreatedAt, e.SeriesID = current.ID, current.AuthorID, current.CreatedAt, current.SeriesID
 		e.Revision = current.Revision + 1
+		workload, err := tx.WorkloadForEvent(ctx, e.ID)
+		if err != nil {
+			return err
+		}
+		if workload != nil {
+			if e.TermID != current.TermID || e.SubjectID != current.SubjectID || e.Type != current.Type ||
+				e.InstructorID != current.InstructorID || !slices.Equal(e.Audiences, current.Audiences) {
+				return invalid("состав и дисциплина размещённой пары заданы в реестре нагрузки")
+			}
+			if !e.Timed() || e.RoomID == nil || e.Date.Before(workload.DateFrom) || e.Date.After(workload.DateTo) {
+				return invalid("выберите время и аудиторию в периоде нагрузки")
+			}
+			issues, err := check(ctx, tx, e, true)
+			if err != nil {
+				return err
+			}
+			for _, issue := range issues {
+				if issue.Type != scheduleenum.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING {
+					return connect.NewError(connect.CodeFailedPrecondition, errors.New(issue.Message))
+				}
+			}
+		}
 		if err := tx.UpdateEvent(ctx, &e); err != nil {
 			return err
 		}

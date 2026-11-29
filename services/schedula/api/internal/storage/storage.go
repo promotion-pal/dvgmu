@@ -326,6 +326,17 @@ func (s *Storage) workloadBalances(ctx context.Context) *gorm.DB {
 		) balance ON true`, scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED)
 }
 
+func (s *Storage) WorkloadForEvent(ctx context.Context, eventID string) (*models.WorkloadItem, error) {
+	var rows []models.WorkloadItem
+	err := s.db.WithContext(ctx).Model(&models.WorkloadItem{}).Select("workload_items.*").
+		Joins("JOIN workload_placements p ON p.workload_id = workload_items.id").
+		Where("p.event_id = ?", eventID).Find(&rows).Error
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	return &rows[0], nil
+}
+
 func (s *Storage) Workload(ctx context.Context, termID string) ([]models.WorkloadItem, error) {
 	var rows []models.WorkloadItem
 	err := s.workloadBalances(ctx).Where("term_id = ?", termID).Order("date_from, subject_id, id").Find(&rows).Error
