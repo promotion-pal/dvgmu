@@ -96,6 +96,45 @@ func TestScheduleLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	workload := &rpc.WorkloadItem{
+		Id: "d8aa5dfe-d9f2-4e83-b141-2a9e2d6f38f8",
+		TermId: "term", SubjectId: "subject", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LAB,
+		Audiences: []*pb.Audience{{Group: "301", Subgroup: "А", Course: 3}, {Group: "402", Course: 4}},
+		DateFrom: "2026-11-01", DateTo: "2026-12-31", PlannedHours: 8, HoursPerClass: 2, DurationMinutes: 100,
+	}
+	fetchWorkload := &rpc.WorkloadFetchRequest{TermId: "term"}
+	for _, reader := range []string{"student", "teacher"} {
+		if _, err := client.WorkloadFetch(ctx, signed(fetchWorkload, as(reader))); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("%s could read department workload: %v", reader, err)
+		}
+		if _, err := client.WorkloadSave(ctx, signed(&rpc.WorkloadSaveRequest{Item: workload}, as(reader))); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("%s could save workload: %v", reader, err)
+		}
+	}
+	saveWorkload := func(item *rpc.WorkloadItem) (*connect.Response[rpc.WorkloadSaveResponse], error) {
+		return client.WorkloadSave(ctx, signed(&rpc.WorkloadSaveRequest{Item: item}, as("scheduler")))
+	}
+	written, err := saveWorkload(workload)
+	if err != nil || written.Msg.Item.GetId() == "" || written.Msg.Item.Revision != 1 {
+		t.Fatalf("create workload: %v %v", written, err)
+	}
+	if repeated, err := saveWorkload(workload); err != nil || repeated.Msg.Item.GetId() != written.Msg.Item.Id || repeated.Msg.Item.Revision != 1 {
+		t.Fatalf("retry workload creation: %v %v", repeated, err)
+	}
+	workload = written.Msg.Item
+	workload.DurationMinutes = 90
+	if updated, err := saveWorkload(workload); err != nil || updated.Msg.Item.GetRevision() != 2 {
+		t.Fatalf("edit workload: %v %v", updated, err)
+	}
+	if _, err := saveWorkload(workload); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("stale workload edit: %v", err)
+	}
+	workload.Revision = 2
+	workload.DateFrom = "2026-08-01"
+	if _, err := saveWorkload(workload); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("workload outside term: %v", err)
+	}
+
 	for _, tc := range []struct {
 		dateTo string
 		week   int32
@@ -299,6 +338,15 @@ func TestScheduleLifecycle(t *testing.T) {
 
 	stop()
 	client, _ = start(open(t))
+	register, err := client.WorkloadFetch(ctx, signed(fetchWorkload, as("scheduler")))
+	if err != nil || len(register.Msg.Items) != 1 {
+		t.Fatalf("load saved workload after restart: %v %v", register, err)
+	}
+	position := register.Msg.Items[0]
+	if position.Id != workload.Id || position.Revision != 2 || position.PlannedHours != 8 || position.HoursPerClass != 2 ||
+		position.DurationMinutes != 90 || position.DateFrom != "2026-11-01" || len(position.Audiences) != 2 || position.Audiences[0].Subgroup != "А" {
+		t.Fatalf("incorrect workload after restart: %v", position)
+	}
 	if items := public(client); len(items) != 1 || items[0].Id != first.Id || items[0].StartMinute != 720 ||
 		items[0].Status != scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED || strings.Contains(items[0].String(), reason) {
 		t.Fatalf("public schedule after restart: %v", items)
