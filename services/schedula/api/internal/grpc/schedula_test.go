@@ -715,6 +715,177 @@ func TestScheduleLifecycle(t *testing.T) {
 			t.Fatalf("last pair placed incorrectly: %d saved, %d rejected", success, rejected)
 		}
 	})
+
+	t.Run("partial workload series", func(t *testing.T) {
+		work, err := saveWorkload(&rpc.WorkloadItem{
+			TermId: "term", SubjectId: "subject", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LECTURE,
+			Audiences: []*pb.Audience{{Group: "301", Course: 3}}, DateFrom: "2027-01-01", DateTo: "2027-01-31",
+			DurationMinutes: 90, PlannedHours: 8, HoursPerClass: 2,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		day := &rpc.WorkloadDay{WorkloadId: work.Msg.Item.Id, Revision: 1, Date: "2027-01-01", Repeat: &rpc.WorkloadRepeat{
+			DateTo: "2027-01-25", Weekday: 1, Recurrence: scheduleenum.Recurrence_RECURRENCE_WEEKLY,
+		}}
+		grid := &rpc.WorkloadGridFetchRequest{Day: day, RoomId: "a214", StartMinute: 540}
+		preview := func() []*rpc.WorkloadDate {
+			t.Helper()
+			res, err := client.WorkloadGridFetch(ctx, signed(grid, as("scheduler")))
+			if err != nil || res.Msg.DateCount != 4 {
+				t.Fatalf("preview: %v, %v", res, err)
+			}
+			return res.Msg.Dates
+		}
+		before := preview()
+		var all []string
+		for _, entry := range before {
+			if len(entry.Blockers) > 0 {
+				t.Fatalf("unexpected conflict: %v", entry)
+			}
+			all = append(all, entry.Date)
+		}
+		if !slices.Equal(all, []string{"2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"}) {
+			t.Fatal(all)
+		}
+		// A booking is added after the preview, on the third of four Mondays.
+		booking := &pb.Booking{Id: "series-conflict", RoomId: grid.RoomId, Date: all[2], StartMinute: 555, DurationMinutes: 30, Title: "Бронь"}
+		_, err = client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{Bookings: []*pb.Booking{booking}}}, admin()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req := &rpc.WorkloadPlaceRequest{Day: day, RoomId: grid.RoomId, StartMinute: grid.StartMinute,
+			RequestId: "395b1034-92ea-40c9-b20c-c1f2a3956c96", SelectedDates: all}
+		put := func() (*connect.Response[rpc.WorkloadPlaceResponse], error) {
+			return client.WorkloadPlace(ctx, signed(req, as("scheduler")))
+		}
+		if _, err := put(); connect.CodeOf(err) != connect.CodeFailedPrecondition || !strings.Contains(err.Error(), all[2]) {
+			t.Fatalf("stale preview should reject the entire selection with its conflicting date: %v", err)
+		}
+		var free []string
+		for _, entry := range preview() {
+			if len(entry.Blockers) == 0 {
+				free = append(free, entry.Date)
+			}
+		}
+		if !slices.Equal(free, []string{all[0], all[1], all[3]}) {
+			t.Fatalf("wrong available dates after rollback: %v", free)
+		}
+		for _, bad := range [][]string{nil, {free[0], free[0]}, {"2027-01-05"}} {
+			req.SelectedDates = bad
+			if _, err := put(); connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("invalid selection accepted: %v, %v", bad, err)
+			}
+		}
+		req.SelectedDates = free
+		response, err := put()
+		if err != nil || len(response.Msg.EventIds) != 3 {
+			t.Fatalf("save three free dates: %v, %v", response, err)
+		}
+		req.SelectedDates = []string{free[2], free[0], free[1]}
+		if replay, err := put(); err != nil || !slices.Equal(replay.Msg.EventIds, response.Msg.EventIds) {
+			t.Fatalf("retry changed the created drafts: %v, %v", replay, err)
+		}
+		assertBalance := func(drafts, published int32) {
+			t.Helper()
+			res, err := client.WorkloadFetch(ctx, signed(fetchWorkload, as("scheduler")))
+			if err != nil || !slices.ContainsFunc(res.Msg.Items, func(row *rpc.WorkloadItem) bool {
+				return row.Id == day.WorkloadId && row.PlannedHours == 8 && row.DraftHours == drafts && row.PublishedHours == published
+			}) {
+				t.Fatalf("unexpected workload totals: %v, %v", res, err)
+			}
+		}
+		assertBalance(6, 0)
+		removedID := response.Msg.EventIds[1]
+		unplace := func(id string, revision int32, user string) error {
+			_, err := client.WorkloadUnplace(ctx, signed(&rpc.WorkloadUnplaceRequest{EventId: id, Revision: revision}, as(user)))
+			return err
+		}
+		dateRange := &pb.ScheduleFilter{DateFrom: all[0], DateTo: all[3]}
+		beforeRemoval, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{Filter: dateRange, IncludeDrafts: true}, as("scheduler")))
+		if err != nil || !slices.Contains(beforeRemoval.Msg.WorkloadDraftIds, removedID) {
+			t.Fatalf("placed draft missing from card actions: %v, %v", beforeRemoval, err)
+		}
+		for _, user := range []string{"student", "teacher"} {
+			if err := unplace(removedID, 1, user); connect.CodeOf(err) != connect.CodePermissionDenied {
+				t.Fatalf("%s could unplace a draft: %v", user, err)
+			}
+			view, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{Filter: dateRange, IncludeDrafts: true}, as(user)))
+			if err != nil || len(view.Msg.WorkloadDraftIds) != 0 || len(view.Msg.Events) != 0 {
+				t.Fatalf("%s received drafts: %v, %v", user, view, err)
+			}
+		}
+		if err := unplace(removedID, 2, "scheduler"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("wrong revision: %v", err)
+		}
+		for range 2 {
+			if err := unplace(removedID, 1, "scheduler"); err != nil {
+				t.Fatal(err)
+			}
+			assertBalance(4, 0)
+		}
+		if replay, err := put(); err != nil || !slices.Equal(replay.Msg.EventIds, response.Msg.EventIds) {
+			t.Fatalf("placement retry after removal: %v, %v", replay, err)
+		}
+		assertBalance(4, 0)
+		for _, entry := range preview() {
+			if (len(entry.Blockers) == 0) != (entry.Date == free[1]) {
+				t.Fatalf("only the removed instance should free its slot: %v", entry)
+			}
+		}
+		replacement, err := client.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{
+			Day: &rpc.WorkloadDay{WorkloadId: day.WorkloadId, Revision: day.Revision, Date: free[1]},
+			RoomId: grid.RoomId, StartMinute: 720, RequestId: "87e49152-ce6a-4dba-ba30-bf1b4460f06e",
+		}, as("scheduler")))
+		if err != nil || replacement.Msg.EventId == removedID {
+			t.Fatalf("new placement: %v, %v", replacement, err)
+		}
+		assertBalance(6, 0)
+		req.RequestId = "d882db50-436d-45f3-8db7-e8eb35393230"
+		req.StartMinute = 720
+		if _, err := put(); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("accepted a series beyond remaining hours: %v", err)
+		}
+		req.Day = &rpc.WorkloadDay{WorkloadId: day.WorkloadId, Revision: day.Revision, Date: all[2]}
+		req.SelectedDates = nil
+		fourth, err := put()
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertBalance(8, 0)
+		for _, publication := range []*rpc.EventPublishRequest{
+			{Id: response.Msg.EventId, Revision: 1, Series: true},
+			{Id: fourth.Msg.EventId, Revision: 1},
+			{Id: replacement.Msg.EventId, Revision: 1},
+		} {
+			res, err := client.EventPublish(ctx, signed(publication, admin()))
+			if err != nil || len(res.Msg.Events) == 0 {
+				t.Fatalf("publication: %v, %v", res, err)
+			}
+		}
+		assertBalance(0, 8)
+		if err := unplace(replacement.Msg.EventId, 2, "scheduler"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("published lesson removal: %v", err)
+		}
+		want := []string{response.Msg.EventIds[0], response.Msg.EventIds[2], fourth.Msg.EventId, replacement.Msg.EventId}
+		slices.Sort(want)
+		for _, user := range []string{"teacher", "student"} {
+			view, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{Personal: true, Filter: &pb.ScheduleFilter{
+				DateFrom: all[0], DateTo: all[3],
+			}}, as(user)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, event := range view.Msg.Events {
+				got = append(got, event.Id)
+			}
+			slices.Sort(got)
+			if !slices.Equal(want, got) {
+				t.Fatalf("%s calendar: got %v, want %v", user, got, want)
+			}
+		}
+	})
 }
 
 func signed[T any](msg *T, headers map[string]string) *connect.Request[T] {
