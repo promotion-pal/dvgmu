@@ -18,6 +18,11 @@ service SchedulaService {
   rpc ChangeCreate(ChangeCreateRequest) returns (ChangeCreateResponse);
   rpc ChangeDecide(ChangeDecideRequest) returns (ChangeDecideResponse);
   rpc ChangeHistoryFetch(ChangeHistoryFetchRequest) returns (ChangeHistoryFetchResponse);
+  rpc WorkloadFetch(WorkloadFetchRequest) returns (WorkloadFetchResponse);
+  rpc WorkloadSave(WorkloadSaveRequest) returns (WorkloadSaveResponse);
+  rpc WorkloadGridFetch(WorkloadGridFetchRequest) returns (WorkloadGridFetchResponse);
+  rpc WorkloadPlace(WorkloadPlaceRequest) returns (WorkloadPlaceResponse);
+  rpc WorkloadUnplace(WorkloadUnplaceRequest) returns (WorkloadUnplaceResponse);
 }
 
 message ScheduleFetchRequest {
@@ -40,6 +45,7 @@ message ScheduleFetchResponse {
   bool can_review_changes = 11;
   bool can_view_reports = 12;
   bool can_edit_catalog = 13;
+  repeated string workload_draft_ids = 14;
 }
 
 message PublicScheduleFetchRequest {
@@ -65,6 +71,7 @@ message CatalogFetchResponse {
 
 message CatalogSaveRequest {
   contract.schedula.entity.Catalog catalog = 1;
+  SubgroupAssignment subgroup_assignment = 2;
 }
 
 message CatalogSaveResponse {}
@@ -154,3 +161,108 @@ message ChangeHistoryFetchRequest {
 message ChangeHistoryFetchResponse {
   repeated contract.schedula.entity.Change changes = 1;
 }
+
+message SubgroupAssignment {
+  string record_book = 1;
+  string group = 2;
+  string subgroup = 3;
+  string date_from = 4;
+  string date_to = 5;
+}
+
+message WorkloadItem {
+  string id = 1;
+  int32 revision = 2;
+  string term_id = 3;
+  string subject_id = 4;
+  contract.schedula.enum.EventType type = 5;
+  repeated contract.schedula.entity.Audience audiences = 6;
+  string instructor_id = 7;
+  string date_from = 8;
+  string date_to = 9;
+  int32 planned_hours = 10;
+  int32 hours_per_class = 11;
+  int32 duration_minutes = 12;
+  repeated string equipment = 13;
+  int32 draft_hours = 14;
+  int32 published_hours = 15;
+}
+
+message WorkloadFetchRequest {
+  string term_id = 1;
+}
+
+message WorkloadFetchResponse {
+  repeated WorkloadItem items = 1;
+}
+
+message WorkloadSaveRequest {
+  WorkloadItem item = 1;
+}
+
+message WorkloadSaveResponse {
+  WorkloadItem item = 1;
+}
+
+message WorkloadDay {
+  string workload_id = 1;
+  int32 revision = 2;
+  string date = 3;
+  int32 expected_attendance = 4;
+  string department = 5;
+  string meeting_point = 6;
+  WorkloadRepeat repeat = 7;
+}
+
+message WorkloadCell {
+  string room_id = 1;
+  int32 start_minute = 2;
+  repeated string blockers = 3;
+  repeated string warnings = 4;
+  int32 available_count = 5;
+}
+
+message WorkloadGridFetchRequest {
+  WorkloadDay day = 1;
+  string room_id = 2;
+  int32 start_minute = 3;
+}
+
+message WorkloadGridFetchResponse {
+  repeated WorkloadCell cells = 1;
+  WorkloadItem item = 2;
+  int32 date_count = 3;
+  repeated WorkloadDate dates = 4;
+}
+
+message WorkloadPlaceRequest {
+  WorkloadDay day = 1;
+  string room_id = 2;
+  int32 start_minute = 3;
+  string request_id = 4;
+  repeated string selected_dates = 5;
+}
+
+message WorkloadPlaceResponse {
+  string event_id = 1;
+  repeated string event_ids = 2;
+}
+
+message WorkloadRepeat {
+  string date_to = 1;
+  int32 weekday = 2;
+  contract.schedula.enum.Recurrence recurrence = 3;
+}
+
+message WorkloadDate {
+  string date = 1;
+  repeated string blockers = 2;
+  repeated string warnings = 3;
+}
+
+message WorkloadUnplaceRequest {
+  string event_id = 1;
+  int32 revision = 2;
+}
+
+message WorkloadUnplaceResponse {}
