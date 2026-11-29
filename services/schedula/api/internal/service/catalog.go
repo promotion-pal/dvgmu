@@ -13,6 +13,7 @@ import (
 	"dvgmu/schedula/internal/storage"
 	pb "fesmu/contract/schedula/entity"
 	scheduleenum "fesmu/contract/schedula/enum"
+	rpc "fesmu/contract/schedula/service"
 )
 
 type catalog struct {
@@ -145,6 +146,35 @@ func audience(in *pb.Audience) models.Audience {
 
 func validAudience(a models.Audience) bool {
 	return a.Group != "" && len(a.Group) <= 128 && len(a.Subgroup) <= 128 && a.Course >= 1 && a.Course <= 6
+}
+
+func (s *Service) AssignSubgroup(ctx context.Context, studentID, group string, in *rpc.SubgroupAssignment) error {
+	from, err := date(in.GetDateFrom())
+	if err != nil {
+		return err
+	}
+	to, err := date(in.GetDateTo())
+	if err != nil {
+		return err
+	}
+	if to.Before(from) {
+		return invalid("дата окончания раньше даты начала назначения")
+	}
+	subgroup := strings.TrimSpace(in.GetSubgroup())
+	if studentID == "" || group == "" || subgroup == "" || len(group) > 128 || len(subgroup) > 128 {
+		return invalid("укажите студента, группу и подгруппу")
+	}
+	row := models.SubgroupMembership{StudentID: studentID, Group: group, Subgroup: subgroup, DateFrom: from, DateTo: to}
+	return s.store.Write(ctx, func(tx *storage.Storage) error {
+		saved, err := tx.AssignSubgroup(ctx, row)
+		if err != nil {
+			return err
+		}
+		if !saved {
+			return invalid("период пересекается с другим назначением студента в этой группе")
+		}
+		return nil
+	})
 }
 
 func (s *Service) SaveCatalog(ctx context.Context, input *pb.Catalog) error {

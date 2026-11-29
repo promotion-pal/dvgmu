@@ -2,6 +2,8 @@ package grpc
 
 import (
 	"context"
+	"errors"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -32,6 +34,31 @@ func studentGroups(ctx context.Context, directory mdmconnect.UserDirectoryServic
 		}
 	}
 	return groups, nil
+}
+
+var recordBookNumber = regexp.MustCompile(`^[0-9]{7}$`)
+
+func enrollmentForAssignment(ctx context.Context, directory mdmconnect.UserDirectoryServiceClient, recordBook, group string) (string, string, error) {
+	recordBook, group = strings.TrimSpace(recordBook), strings.TrimSpace(group)
+	if !recordBookNumber.MatchString(recordBook) || group == "" {
+		return "", "", connect.NewError(connect.CodeInvalidArgument, errors.New("укажите группу и семь цифр номера зачётной книжки"))
+	}
+	resp, err := directory.UserDirectoryFetch(ctx, connect.NewRequest(&mdm.UserDirectoryFetchRequest{
+		ProfileKind: "student", ActiveStudentsOnly: true, RecordBook: recordBook, StudentGroup: group, Limit: 2,
+	}))
+	if err != nil || resp.Msg.GetProfileKind() != "student" {
+		return "", "", directoryUnavailable()
+	}
+	users := resp.Msg.GetUsers()
+	if len(users) == 1 && resp.Msg.GetNextOffset() == 0 && users[0].GetUuid() != "" {
+		for _, enrollment := range users[0].GetStudents() {
+			canonical := strings.TrimSpace(enrollment.GetGroup())
+			if strings.EqualFold(canonical, group) {
+				return users[0].GetUuid(), canonical, nil
+			}
+		}
+	}
+	return "", "", connect.NewError(connect.CodeInvalidArgument, errors.New("проверьте группу и номер зачётной книжки: требуется одно действующее зачисление"))
 }
 
 func Students(directory mdmconnect.UserDirectoryServiceClient) service.GroupsFetch {

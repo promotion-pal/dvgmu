@@ -85,6 +85,19 @@ func (h *Handler) CatalogSave(ctx context.Context, req *connect.Request[rpc.Cata
 	if err := require(actorFromContext(ctx).CanEditCatalog); err != nil {
 		return nil, err
 	}
+	if assignment := req.Msg.SubgroupAssignment; assignment != nil {
+		if req.Msg.Catalog != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("сохраните назначение подгруппы отдельно"))
+		}
+		id, group, err := enrollmentForAssignment(ctx, h.directory, assignment.RecordBook, assignment.Group)
+		if err != nil {
+			return nil, err
+		}
+		if err := h.service.AssignSubgroup(ctx, id, group, assignment); err != nil {
+			return nil, h.rpcError(ctx, err)
+		}
+		return connect.NewResponse(&rpc.CatalogSaveResponse{}), nil
+	}
 	if err := h.service.SaveCatalog(ctx, req.Msg.Catalog); err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
