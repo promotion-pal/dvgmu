@@ -21,7 +21,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         label: "Студенту",
         items: [
             { title: "Заказать справку", url: ROUTE.MY.CERTIFICATE, icon: FileTextIcon, roles: [...ACCESS.STUDENT] },
-            { title: "Расписание групп", url: ROUTE.MY.SCHEDULE, icon: CalendarDaysIcon, roles: [...ACCESS.STUDENT] },
+            { title: "Моё расписание", url: ROUTE.SCHEDULA, icon: CalendarDaysIcon, roles: [...ACCESS.STUDENT] },
         ],
     },
     {
@@ -40,9 +40,8 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     {
         label: "Учёба",
         items: [
-            { title: "Календарь занятий", url: ROUTE.SCHEDULA, icon: CalendarDaysIcon, roles: [...ACCESS.TEACHER, ...ACCESS.STUDENT], permissions: SCHEDULA_PERMISSIONS, anyAccess: true },
+            { title: "Календарь занятий", url: ROUTE.SCHEDULA, icon: CalendarDaysIcon, roles: [...ACCESS.TEACHER], permissions: SCHEDULA_PERMISSIONS, anyAccess: true },
             { title: "Расписание групп", url: ROUTE.STUDY.SCHEDULE, icon: CalendarDaysIcon, permissions: permsFor(PermissionSection.SCHEDULE) },
-            { title: "Передать сведения о занятии", url: ROUTE.PUBLIC.SCHEDULE_COLLECT, icon: FileTextIcon, roles: [...ACCESS.TEACHER] },
             { title: "Поступившие сведения", url: ROUTE.STUDY.SCHEDULE_INBOX, icon: ClipboardListIcon, permissions: permsFor(PermissionSection.SCHEDULE_INTAKE) },
             // Страница доступна всем вошедшим: halls.post открывает общее
             // расписание и модерацию, остальные видят форму личной заявки.
