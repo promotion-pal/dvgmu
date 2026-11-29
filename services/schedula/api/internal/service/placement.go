@@ -271,3 +271,25 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 	}
 	return ids, nil
 }
+
+func (s *Service) UnplaceWorkload(ctx context.Context, in *rpc.WorkloadUnplaceRequest) error {
+	if !validID(in.EventId) || in.Revision < 1 {
+		return invalid("укажите занятие и его ревизию")
+	}
+	return s.store.Write(ctx, func(tx *storage.Storage) error {
+		event, err := tx.PlacementEvent(ctx, in.EventId)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return connect.NewError(connect.CodeNotFound, errors.New("размещение занятия из реестра не найдено"))
+		}
+		if err != nil {
+			return err
+		}
+		if err := requireRevision(event, in.Revision, draft); err != nil {
+			return err
+		}
+		if event.DeletedAt.Valid {
+			return nil
+		}
+		return tx.RemoveDraft(ctx, event)
+	})
+}

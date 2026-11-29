@@ -114,6 +114,22 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 			result.Transfers = append(result.Transfers, eventSnapshot(e, status))
 		}
 	}
+	if actor.CanEdit && withDrafts {
+		var ids []string
+		for _, items := range [][]*pb.Event{result.Events, result.Transfers} {
+			for _, event := range items {
+				if event.Status == draft {
+					ids = append(ids, event.Id)
+				}
+			}
+		}
+		if len(ids) > 0 {
+			result.WorkloadDraftIds, err = s.store.WorkloadDraftIDs(ctx, ids)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
 	periods, err := s.store.Periods(ctx, from, to)
 	if err != nil {
 		return nil, err

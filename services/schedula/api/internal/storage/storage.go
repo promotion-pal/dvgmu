@@ -337,6 +337,30 @@ func (s *Storage) WorkloadForEvent(ctx context.Context, eventID string) (*models
 	return &rows[0], nil
 }
 
+func (s *Storage) WorkloadDraftIDs(ctx context.Context, ids []string) ([]string, error) {
+	var linked []string
+	err := s.db.WithContext(ctx).Model(&models.WorkloadPlacement{}).
+		Where("event_id IN ?", ids).Order("event_id").Pluck("event_id", &linked).Error
+	return linked, err
+}
+
+// Include removed events so retrying the same revision can return its original result.
+func (s *Storage) PlacementEvent(ctx context.Context, id string) (models.Event, error) {
+	var event models.Event
+	err := s.db.WithContext(ctx).Unscoped().Select("events.id, events.revision, events.status, events.deleted_at").
+		Joins("JOIN workload_placements p ON p.event_id = events.id").Take(&event, "events.id = ?", id).Error
+	return event, err
+}
+
+func (s *Storage) RemoveDraft(ctx context.Context, event models.Event) error {
+	result := s.db.WithContext(ctx).Where("revision = ? AND status = ?", event.Revision, scheduleenum.EventStatus_EVENT_STATUS_DRAFT).
+		Delete(&event)
+	if result.Error == nil && result.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return result.Error
+}
+
 func (s *Storage) PlacementsByRequest(ctx context.Context, key string) ([]models.WorkloadPlacement, error) {
 	var rows []models.WorkloadPlacement
 	err := s.db.WithContext(ctx).Where("request_id = ?", key).Order("ordinal").Find(&rows).Error
