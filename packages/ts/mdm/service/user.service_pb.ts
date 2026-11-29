@@ -4,9 +4,15 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import type { User } from "../entity/user.entity_pb";
+import type { User, UserFull } from "../entity/user.entity_pb";
 import { file_mdm_entity_user_entity } from "../entity/user.entity_pb";
-import type { UserRole, UserStatus } from "../enum/user.enum_pb";
+import type { Student } from "../entity/student.entity_pb";
+import { file_mdm_entity_student_entity } from "../entity/student.entity_pb";
+import type { Employee } from "../entity/employee.entity_pb";
+import { file_mdm_entity_employee_entity } from "../entity/employee.entity_pb";
+import type { Dormitory } from "../entity/dormitory.entity_pb";
+import { file_mdm_entity_dormitory_entity } from "../entity/dormitory.entity_pb";
+import type { UserDormitoryBuilding, UserEmployeeDepartment, UserEmployeeStatus, UserPermission, UserRole, UserStatus, UserStudentEducationForm, UserStudentStatus } from "../enum/user.enum_pb";
 import { file_mdm_enum_user_enum } from "../enum/user.enum_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
@@ -16,7 +22,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file mdm/service/user.service.proto.
  */
 export const file_mdm_service_user_service: GenFile = /*@__PURE__*/
-  fileDesc("Ch5tZG0vc2VydmljZS91c2VyLnNlcnZpY2UucHJvdG8SEGNvbnRyYWN0LnNlcnZpY2UiEgoQVXNlckZldGNoUmVxdWVzdCI5ChFVc2VyRmV0Y2hSZXNwb25zZRIkCgV1c2VycxgBIAMoCzIVLmNvbnRyYWN0LmVudGl0eS5Vc2VyIiIKFFVzZXJGZXRjaEJ5SURSZXF1ZXN0EgoKAmlkGAEgASgDIjwKFVVzZXJGZXRjaEJ5SURSZXNwb25zZRIjCgR1c2VyGAEgASgLMhUuY29udHJhY3QuZW50aXR5LlVzZXIizwEKEVVzZXJDcmVhdGVSZXF1ZXN0EhIKCmZpcnN0X25hbWUYASABKAkSEQoJbGFzdF9uYW1lGAIgASgJEhcKCnBhdHJvbnltaWMYAyABKAlIAIgBARINCgVlbWFpbBgEIAEoCRISCgVwaG9uZRgFIAEoCUgBiAEBEjEKCGJpcnRoZGF5GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEgCiAEBQg0KC19wYXRyb255bWljQggKBl9waG9uZUILCglfYmlydGhkYXkiOQoSVXNlckNyZWF0ZVJlc3BvbnNlEiMKBHVzZXIYASABKAsyFS5jb250cmFjdC5lbnRpdHkuVXNlciKGAgoRVXNlclVwZGF0ZVJlcXVlc3QSCgoCaWQYASABKAMSEgoKZmlyc3RfbmFtZRgCIAEoCRIRCglsYXN0X25hbWUYAyABKAkSFwoKcGF0cm9ueW1pYxgEIAEoCUgAiAEBEg0KBWVtYWlsGAUgASgJEhIKBXBob25lGAYgASgJSAGIAQESMQoIYmlydGhkYXkYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAKIAQESKQoGc3RhdHVzGAggASgOMhkuY29udHJhY3QuZW51bS5Vc2VyU3RhdHVzQg0KC19wYXRyb255bWljQggKBl9waG9uZUILCglfYmlydGhkYXkiOQoSVXNlclVwZGF0ZVJlc3BvbnNlEiMKBHVzZXIYASABKAsyFS5jb250cmFjdC5lbnRpdHkuVXNlciJJChNVc2VyUm9sZXNTZXRSZXF1ZXN0EgoKAmlkGAEgASgDEiYKBXJvbGVzGAIgAygOMhcuY29udHJhY3QuZW51bS5Vc2VyUm9sZSI7ChRVc2VyUm9sZXNTZXRSZXNwb25zZRIjCgR1c2VyGAEgASgLMhUuY29udHJhY3QuZW50aXR5LlVzZXIy1gMKC1VzZXJTZXJ2aWNlElQKCVVzZXJGZXRjaBIiLmNvbnRyYWN0LnNlcnZpY2UuVXNlckZldGNoUmVxdWVzdBojLmNvbnRyYWN0LnNlcnZpY2UuVXNlckZldGNoUmVzcG9uc2USYAoNVXNlckZldGNoQnlJRBImLmNvbnRyYWN0LnNlcnZpY2UuVXNlckZldGNoQnlJRFJlcXVlc3QaJy5jb250cmFjdC5zZXJ2aWNlLlVzZXJGZXRjaEJ5SURSZXNwb25zZRJXCgpVc2VyQ3JlYXRlEiMuY29udHJhY3Quc2VydmljZS5Vc2VyQ3JlYXRlUmVxdWVzdBokLmNvbnRyYWN0LnNlcnZpY2UuVXNlckNyZWF0ZVJlc3BvbnNlElcKClVzZXJVcGRhdGUSIy5jb250cmFjdC5zZXJ2aWNlLlVzZXJVcGRhdGVSZXF1ZXN0GiQuY29udHJhY3Quc2VydmljZS5Vc2VyVXBkYXRlUmVzcG9uc2USXQoMVXNlclJvbGVzU2V0EiUuY29udHJhY3Quc2VydmljZS5Vc2VyUm9sZXNTZXRSZXF1ZXN0GiYuY29udHJhY3Quc2VydmljZS5Vc2VyUm9sZXNTZXRSZXNwb25zZUKlAQoUY29tLmNvbnRyYWN0LnNlcnZpY2VCEFVzZXJTZXJ2aWNlUHJvdG9QAVoaZmVzbXUvY29udHJhY3QvbWRtL3NlcnZpY2WiAgNDU1iqAhBDb250cmFjdC5TZXJ2aWNlygIQQ29udHJhY3RcU2VydmljZeICHENvbnRyYWN0XFNlcnZpY2VcR1BCTWV0YWRhdGHqAhFDb250cmFjdDo6U2VydmljZWIGcHJvdG8z", [file_mdm_entity_user_entity, file_mdm_enum_user_enum, file_google_protobuf_timestamp]);
+  fileDesc("Ch5tZG0vc2VydmljZS91c2VyLnNlcnZpY2UucHJvdG8SEGNvbnRyYWN0LnNlcnZpY2UiEgoQVXNlckZldGNoUmVxdWVzdCI5ChFVc2VyRmV0Y2hSZXNwb25zZRIkCgV1c2VycxgBIAMoCzIVLmNvbnRyYWN0LmVudGl0eS5Vc2VyIiIKFFVzZXJGZXRjaEJ5SURSZXF1ZXN0EgoKAmlkGAEgASgDIjwKFVVzZXJGZXRjaEJ5SURSZXNwb25zZRIjCgR1c2VyGAEgASgLMhUuY29udHJhY3QuZW50aXR5LlVzZXIiJAoVVXNlckZldGNoQnlJRHNSZXF1ZXN0EgsKA2lkcxgBIAMoAyI+ChZVc2VyRmV0Y2hCeUlEc1Jlc3BvbnNlEiQKBXVzZXJzGAEgAygLMhUuY29udHJhY3QuZW50aXR5LlVzZXIiJgoYVXNlckZ1bGxGZXRjaEJ5SURSZXF1ZXN0EgoKAmlkGAEgASgDIkkKGVVzZXJGdWxsRmV0Y2hCeUlEUmVzcG9uc2USLAoJdXNlcl9mdWxsGAEgASgLMhkuY29udHJhY3QuZW50aXR5LlVzZXJGdWxsIjEKEVVzZXJTZWFyY2hSZXF1ZXN0Eg0KBXF1ZXJ5GAEgASgJEg0KBWxpbWl0GAIgASgFIjoKElVzZXJTZWFyY2hSZXNwb25zZRIkCgV1c2VycxgBIAMoCzIVLmNvbnRyYWN0LmVudGl0eS5Vc2VyIs8BChFVc2VyQ3JlYXRlUmVxdWVzdBISCgpmaXJzdF9uYW1lGAEgASgJEhEKCWxhc3RfbmFtZRgCIAEoCRIXCgpwYXRyb255bWljGAMgASgJSACIAQESDQoFZW1haWwYBCABKAkSEgoFcGhvbmUYBSABKAlIAYgBARIxCghiaXJ0aGRheRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBIAogBAUINCgtfcGF0cm9ueW1pY0IICgZfcGhvbmVCCwoJX2JpcnRoZGF5IjkKElVzZXJDcmVhdGVSZXNwb25zZRIjCgR1c2VyGAEgASgLMhUuY29udHJhY3QuZW50aXR5LlVzZXIihgIKEVVzZXJVcGRhdGVSZXF1ZXN0EgoKAmlkGAEgASgDEhIKCmZpcnN0X25hbWUYAiABKAkSEQoJbGFzdF9uYW1lGAMgASgJEhcKCnBhdHJvbnltaWMYBCABKAlIAIgBARINCgVlbWFpbBgFIAEoCRISCgVwaG9uZRgGIAEoCUgBiAEBEjEKCGJpcnRoZGF5GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEgCiAEBEikKBnN0YXR1cxgIIAEoDjIZLmNvbnRyYWN0LmVudW0uVXNlclN0YXR1c0INCgtfcGF0cm9ueW1pY0IICgZfcGhvbmVCCwoJX2JpcnRoZGF5IjkKElVzZXJVcGRhdGVSZXNwb25zZRIjCgR1c2VyGAEgASgLMhUuY29udHJhY3QuZW50aXR5LlVzZXIiSQoTVXNlclJvbGVzU2V0UmVxdWVzdBIKCgJpZBgBIAEoAxImCgVyb2xlcxgCIAMoDjIXLmNvbnRyYWN0LmVudW0uVXNlclJvbGUiOwoUVXNlclJvbGVzU2V0UmVzcG9uc2USIwoEdXNlchgBIAEoCzIVLmNvbnRyYWN0LmVudGl0eS5Vc2VyIlsKGVVzZXJQZXJtaXNzaW9uc1NldFJlcXVlc3QSCgoCaWQYASABKAMSMgoLcGVybWlzc2lvbnMYAiADKA4yHS5jb250cmFjdC5lbnVtLlVzZXJQZXJtaXNzaW9uIkEKGlVzZXJQZXJtaXNzaW9uc1NldFJlc3BvbnNlEiMKBHVzZXIYASABKAsyFS5jb250cmFjdC5lbnRpdHkuVXNlciIuChtTdHVkZW50RmV0Y2hCeVVzZXJJRFJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAyJKChxTdHVkZW50RmV0Y2hCeVVzZXJJRFJlc3BvbnNlEioKCHN0dWRlbnRzGAEgAygLMhguY29udHJhY3QuZW50aXR5LlN0dWRlbnQiNgofU3R1ZGVudEZldGNoQnlSZWNvcmRCb29rUmVxdWVzdBITCgtyZWNvcmRfYm9vaxgBIAEoCSJOCiBTdHVkZW50RmV0Y2hCeVJlY29yZEJvb2tSZXNwb25zZRIqCghzdHVkZW50cxgBIAMoCzIYLmNvbnRyYWN0LmVudGl0eS5TdHVkZW50IsoBChRTdHVkZW50VXBzZXJ0UmVxdWVzdBIKCgJpZBgBIAEoAxIPCgd1c2VyX2lkGAIgASgDEg0KBWdyb3VwGAMgASgJEhMKC3JlY29yZF9ib29rGAQgASgJEjAKBnN0YXR1cxgFIAEoDjIgLmNvbnRyYWN0LmVudW0uVXNlclN0dWRlbnRTdGF0dXMSPwoOZWR1Y2F0aW9uX2Zvcm0YBiABKA4yJy5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50RWR1Y2F0aW9uRm9ybSJCChVTdHVkZW50VXBzZXJ0UmVzcG9uc2USKQoHc3R1ZGVudBgBIAEoCzIYLmNvbnRyYWN0LmVudGl0eS5TdHVkZW50IoQBChZEb3JtaXRvcnlVcHNlcnRSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMSNgoIYnVpbGRpbmcYAiABKA4yJC5jb250cmFjdC5lbnVtLlVzZXJEb3JtaXRvcnlCdWlsZGluZxIMCgRyb29tGAMgASgJEhMKC2lzX3Jlc2lkZW50GAQgASgIIkgKF0Rvcm1pdG9yeVVwc2VydFJlc3BvbnNlEi0KCWRvcm1pdG9yeRgBIAEoCzIaLmNvbnRyYWN0LmVudGl0eS5Eb3JtaXRvcnkiMgoeRG9ybWl0b3J5RmV0Y2hCeVVzZXJJRHNSZXF1ZXN0EhAKCHVzZXJfaWRzGAEgAygDIlIKH0Rvcm1pdG9yeUZldGNoQnlVc2VySURzUmVzcG9uc2USLwoLZG9ybWl0b3JpZXMYASADKAsyGi5jb250cmFjdC5lbnRpdHkuRG9ybWl0b3J5Ii8KHEVtcGxveWVlRmV0Y2hCeVVzZXJJRFJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAyJMCh1FbXBsb3llZUZldGNoQnlVc2VySURSZXNwb25zZRIrCghlbXBsb3llZRgBIAEoCzIZLmNvbnRyYWN0LmVudGl0eS5FbXBsb3llZSKoAQoVRW1wbG95ZWVVcHNlcnRSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMSOQoKZGVwYXJ0bWVudBgCIAEoDjIlLmNvbnRyYWN0LmVudW0uVXNlckVtcGxveWVlRGVwYXJ0bWVudBIxCgZzdGF0dXMYAyABKA4yIS5jb250cmFjdC5lbnVtLlVzZXJFbXBsb3llZVN0YXR1cxIQCghwb3NpdGlvbhgEIAEoCSJFChZFbXBsb3llZVVwc2VydFJlc3BvbnNlEisKCGVtcGxveWVlGAEgASgLMhkuY29udHJhY3QuZW50aXR5LkVtcGxveWVlMpcNCgtVc2VyU2VydmljZRJUCglVc2VyRmV0Y2gSIi5jb250cmFjdC5zZXJ2aWNlLlVzZXJGZXRjaFJlcXVlc3QaIy5jb250cmFjdC5zZXJ2aWNlLlVzZXJGZXRjaFJlc3BvbnNlEmAKDVVzZXJGZXRjaEJ5SUQSJi5jb250cmFjdC5zZXJ2aWNlLlVzZXJGZXRjaEJ5SURSZXF1ZXN0GicuY29udHJhY3Quc2VydmljZS5Vc2VyRmV0Y2hCeUlEUmVzcG9uc2USYwoOVXNlckZldGNoQnlJRHMSJy5jb250cmFjdC5zZXJ2aWNlLlVzZXJGZXRjaEJ5SURzUmVxdWVzdBooLmNvbnRyYWN0LnNlcnZpY2UuVXNlckZldGNoQnlJRHNSZXNwb25zZRJsChFVc2VyRnVsbEZldGNoQnlJRBIqLmNvbnRyYWN0LnNlcnZpY2UuVXNlckZ1bGxGZXRjaEJ5SURSZXF1ZXN0GisuY29udHJhY3Quc2VydmljZS5Vc2VyRnVsbEZldGNoQnlJRFJlc3BvbnNlElcKClVzZXJTZWFyY2gSIy5jb250cmFjdC5zZXJ2aWNlLlVzZXJTZWFyY2hSZXF1ZXN0GiQuY29udHJhY3Quc2VydmljZS5Vc2VyU2VhcmNoUmVzcG9uc2USVwoKVXNlckNyZWF0ZRIjLmNvbnRyYWN0LnNlcnZpY2UuVXNlckNyZWF0ZVJlcXVlc3QaJC5jb250cmFjdC5zZXJ2aWNlLlVzZXJDcmVhdGVSZXNwb25zZRJXCgpVc2VyVXBkYXRlEiMuY29udHJhY3Quc2VydmljZS5Vc2VyVXBkYXRlUmVxdWVzdBokLmNvbnRyYWN0LnNlcnZpY2UuVXNlclVwZGF0ZVJlc3BvbnNlEl0KDFVzZXJSb2xlc1NldBIlLmNvbnRyYWN0LnNlcnZpY2UuVXNlclJvbGVzU2V0UmVxdWVzdBomLmNvbnRyYWN0LnNlcnZpY2UuVXNlclJvbGVzU2V0UmVzcG9uc2USbwoSVXNlclBlcm1pc3Npb25zU2V0EisuY29udHJhY3Quc2VydmljZS5Vc2VyUGVybWlzc2lvbnNTZXRSZXF1ZXN0GiwuY29udHJhY3Quc2VydmljZS5Vc2VyUGVybWlzc2lvbnNTZXRSZXNwb25zZRJ1ChRTdHVkZW50RmV0Y2hCeVVzZXJJRBItLmNvbnRyYWN0LnNlcnZpY2UuU3R1ZGVudEZldGNoQnlVc2VySURSZXF1ZXN0Gi4uY29udHJhY3Quc2VydmljZS5TdHVkZW50RmV0Y2hCeVVzZXJJRFJlc3BvbnNlEoEBChhTdHVkZW50RmV0Y2hCeVJlY29yZEJvb2sSMS5jb250cmFjdC5zZXJ2aWNlLlN0dWRlbnRGZXRjaEJ5UmVjb3JkQm9va1JlcXVlc3QaMi5jb250cmFjdC5zZXJ2aWNlLlN0dWRlbnRGZXRjaEJ5UmVjb3JkQm9va1Jlc3BvbnNlEmAKDVN0dWRlbnRVcHNlcnQSJi5jb250cmFjdC5zZXJ2aWNlLlN0dWRlbnRVcHNlcnRSZXF1ZXN0GicuY29udHJhY3Quc2VydmljZS5TdHVkZW50VXBzZXJ0UmVzcG9uc2USZgoPRG9ybWl0b3J5VXBzZXJ0EiguY29udHJhY3Quc2VydmljZS5Eb3JtaXRvcnlVcHNlcnRSZXF1ZXN0GikuY29udHJhY3Quc2VydmljZS5Eb3JtaXRvcnlVcHNlcnRSZXNwb25zZRJ+ChdEb3JtaXRvcnlGZXRjaEJ5VXNlcklEcxIwLmNvbnRyYWN0LnNlcnZpY2UuRG9ybWl0b3J5RmV0Y2hCeVVzZXJJRHNSZXF1ZXN0GjEuY29udHJhY3Quc2VydmljZS5Eb3JtaXRvcnlGZXRjaEJ5VXNlcklEc1Jlc3BvbnNlEngKFUVtcGxveWVlRmV0Y2hCeVVzZXJJRBIuLmNvbnRyYWN0LnNlcnZpY2UuRW1wbG95ZWVGZXRjaEJ5VXNlcklEUmVxdWVzdBovLmNvbnRyYWN0LnNlcnZpY2UuRW1wbG95ZWVGZXRjaEJ5VXNlcklEUmVzcG9uc2USYwoORW1wbG95ZWVVcHNlcnQSJy5jb250cmFjdC5zZXJ2aWNlLkVtcGxveWVlVXBzZXJ0UmVxdWVzdBooLmNvbnRyYWN0LnNlcnZpY2UuRW1wbG95ZWVVcHNlcnRSZXNwb25zZUKlAQoUY29tLmNvbnRyYWN0LnNlcnZpY2VCEFVzZXJTZXJ2aWNlUHJvdG9QAVoaZmVzbXUvY29udHJhY3QvbWRtL3NlcnZpY2WiAgNDU1iqAhBDb250cmFjdC5TZXJ2aWNlygIQQ29udHJhY3RcU2VydmljZeICHENvbnRyYWN0XFNlcnZpY2VcR1BCTWV0YWRhdGHqAhFDb250cmFjdDo6U2VydmljZWIGcHJvdG8z", [file_mdm_entity_user_entity, file_mdm_entity_student_entity, file_mdm_entity_employee_entity, file_mdm_entity_dormitory_entity, file_mdm_enum_user_enum, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message contract.service.UserFetchRequest
@@ -83,6 +89,113 @@ export const UserFetchByIDResponseSchema: GenMessage<UserFetchByIDResponse> = /*
   messageDesc(file_mdm_service_user_service, 3);
 
 /**
+ * @generated from message contract.service.UserFetchByIDsRequest
+ */
+export type UserFetchByIDsRequest = Message<"contract.service.UserFetchByIDsRequest"> & {
+  /**
+   * @generated from field: repeated int64 ids = 1;
+   */
+  ids: bigint[];
+};
+
+/**
+ * Describes the message contract.service.UserFetchByIDsRequest.
+ * Use `create(UserFetchByIDsRequestSchema)` to create a new message.
+ */
+export const UserFetchByIDsRequestSchema: GenMessage<UserFetchByIDsRequest> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 4);
+
+/**
+ * @generated from message contract.service.UserFetchByIDsResponse
+ */
+export type UserFetchByIDsResponse = Message<"contract.service.UserFetchByIDsResponse"> & {
+  /**
+   * @generated from field: repeated contract.entity.User users = 1;
+   */
+  users: User[];
+};
+
+/**
+ * Describes the message contract.service.UserFetchByIDsResponse.
+ * Use `create(UserFetchByIDsResponseSchema)` to create a new message.
+ */
+export const UserFetchByIDsResponseSchema: GenMessage<UserFetchByIDsResponse> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 5);
+
+/**
+ * @generated from message contract.service.UserFullFetchByIDRequest
+ */
+export type UserFullFetchByIDRequest = Message<"contract.service.UserFullFetchByIDRequest"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+};
+
+/**
+ * Describes the message contract.service.UserFullFetchByIDRequest.
+ * Use `create(UserFullFetchByIDRequestSchema)` to create a new message.
+ */
+export const UserFullFetchByIDRequestSchema: GenMessage<UserFullFetchByIDRequest> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 6);
+
+/**
+ * @generated from message contract.service.UserFullFetchByIDResponse
+ */
+export type UserFullFetchByIDResponse = Message<"contract.service.UserFullFetchByIDResponse"> & {
+  /**
+   * @generated from field: contract.entity.UserFull user_full = 1;
+   */
+  userFull?: UserFull | undefined;
+};
+
+/**
+ * Describes the message contract.service.UserFullFetchByIDResponse.
+ * Use `create(UserFullFetchByIDResponseSchema)` to create a new message.
+ */
+export const UserFullFetchByIDResponseSchema: GenMessage<UserFullFetchByIDResponse> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 7);
+
+/**
+ * @generated from message contract.service.UserSearchRequest
+ */
+export type UserSearchRequest = Message<"contract.service.UserSearchRequest"> & {
+  /**
+   * @generated from field: string query = 1;
+   */
+  query: string;
+
+  /**
+   * @generated from field: int32 limit = 2;
+   */
+  limit: number;
+};
+
+/**
+ * Describes the message contract.service.UserSearchRequest.
+ * Use `create(UserSearchRequestSchema)` to create a new message.
+ */
+export const UserSearchRequestSchema: GenMessage<UserSearchRequest> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 8);
+
+/**
+ * @generated from message contract.service.UserSearchResponse
+ */
+export type UserSearchResponse = Message<"contract.service.UserSearchResponse"> & {
+  /**
+   * @generated from field: repeated contract.entity.User users = 1;
+   */
+  users: User[];
+};
+
+/**
+ * Describes the message contract.service.UserSearchResponse.
+ * Use `create(UserSearchResponseSchema)` to create a new message.
+ */
+export const UserSearchResponseSchema: GenMessage<UserSearchResponse> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 9);
+
+/**
  * @generated from message contract.service.UserCreateRequest
  */
 export type UserCreateRequest = Message<"contract.service.UserCreateRequest"> & {
@@ -122,7 +235,7 @@ export type UserCreateRequest = Message<"contract.service.UserCreateRequest"> & 
  * Use `create(UserCreateRequestSchema)` to create a new message.
  */
 export const UserCreateRequestSchema: GenMessage<UserCreateRequest> = /*@__PURE__*/
-  messageDesc(file_mdm_service_user_service, 4);
+  messageDesc(file_mdm_service_user_service, 10);
 
 /**
  * @generated from message contract.service.UserCreateResponse
@@ -139,7 +252,7 @@ export type UserCreateResponse = Message<"contract.service.UserCreateResponse"> 
  * Use `create(UserCreateResponseSchema)` to create a new message.
  */
 export const UserCreateResponseSchema: GenMessage<UserCreateResponse> = /*@__PURE__*/
-  messageDesc(file_mdm_service_user_service, 5);
+  messageDesc(file_mdm_service_user_service, 11);
 
 /**
  * @generated from message contract.service.UserUpdateRequest
@@ -191,7 +304,7 @@ export type UserUpdateRequest = Message<"contract.service.UserUpdateRequest"> & 
  * Use `create(UserUpdateRequestSchema)` to create a new message.
  */
 export const UserUpdateRequestSchema: GenMessage<UserUpdateRequest> = /*@__PURE__*/
-  messageDesc(file_mdm_service_user_service, 6);
+  messageDesc(file_mdm_service_user_service, 12);
 
 /**
  * @generated from message contract.service.UserUpdateResponse
@@ -208,7 +321,7 @@ export type UserUpdateResponse = Message<"contract.service.UserUpdateResponse"> 
  * Use `create(UserUpdateResponseSchema)` to create a new message.
  */
 export const UserUpdateResponseSchema: GenMessage<UserUpdateResponse> = /*@__PURE__*/
-  messageDesc(file_mdm_service_user_service, 7);
+  messageDesc(file_mdm_service_user_service, 13);
 
 /**
  * @generated from message contract.service.UserRolesSetRequest
@@ -230,7 +343,7 @@ export type UserRolesSetRequest = Message<"contract.service.UserRolesSetRequest"
  * Use `create(UserRolesSetRequestSchema)` to create a new message.
  */
 export const UserRolesSetRequestSchema: GenMessage<UserRolesSetRequest> = /*@__PURE__*/
-  messageDesc(file_mdm_service_user_service, 8);
+  messageDesc(file_mdm_service_user_service, 14);
 
 /**
  * @generated from message contract.service.UserRolesSetResponse
@@ -247,7 +360,339 @@ export type UserRolesSetResponse = Message<"contract.service.UserRolesSetRespons
  * Use `create(UserRolesSetResponseSchema)` to create a new message.
  */
 export const UserRolesSetResponseSchema: GenMessage<UserRolesSetResponse> = /*@__PURE__*/
-  messageDesc(file_mdm_service_user_service, 9);
+  messageDesc(file_mdm_service_user_service, 15);
+
+/**
+ * @generated from message contract.service.UserPermissionsSetRequest
+ */
+export type UserPermissionsSetRequest = Message<"contract.service.UserPermissionsSetRequest"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: repeated contract.enum.UserPermission permissions = 2;
+   */
+  permissions: UserPermission[];
+};
+
+/**
+ * Describes the message contract.service.UserPermissionsSetRequest.
+ * Use `create(UserPermissionsSetRequestSchema)` to create a new message.
+ */
+export const UserPermissionsSetRequestSchema: GenMessage<UserPermissionsSetRequest> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 16);
+
+/**
+ * @generated from message contract.service.UserPermissionsSetResponse
+ */
+export type UserPermissionsSetResponse = Message<"contract.service.UserPermissionsSetResponse"> & {
+  /**
+   * @generated from field: contract.entity.User user = 1;
+   */
+  user?: User | undefined;
+};
+
+/**
+ * Describes the message contract.service.UserPermissionsSetResponse.
+ * Use `create(UserPermissionsSetResponseSchema)` to create a new message.
+ */
+export const UserPermissionsSetResponseSchema: GenMessage<UserPermissionsSetResponse> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 17);
+
+/**
+ * @generated from message contract.service.StudentFetchByUserIDRequest
+ */
+export type StudentFetchByUserIDRequest = Message<"contract.service.StudentFetchByUserIDRequest"> & {
+  /**
+   * @generated from field: int64 user_id = 1;
+   */
+  userId: bigint;
+};
+
+/**
+ * Describes the message contract.service.StudentFetchByUserIDRequest.
+ * Use `create(StudentFetchByUserIDRequestSchema)` to create a new message.
+ */
+export const StudentFetchByUserIDRequestSchema: GenMessage<StudentFetchByUserIDRequest> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 18);
+
+/**
+ * @generated from message contract.service.StudentFetchByUserIDResponse
+ */
+export type StudentFetchByUserIDResponse = Message<"contract.service.StudentFetchByUserIDResponse"> & {
+  /**
+   * @generated from field: repeated contract.entity.Student students = 1;
+   */
+  students: Student[];
+};
+
+/**
+ * Describes the message contract.service.StudentFetchByUserIDResponse.
+ * Use `create(StudentFetchByUserIDResponseSchema)` to create a new message.
+ */
+export const StudentFetchByUserIDResponseSchema: GenMessage<StudentFetchByUserIDResponse> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 19);
+
+/**
+ * @generated from message contract.service.StudentFetchByRecordBookRequest
+ */
+export type StudentFetchByRecordBookRequest = Message<"contract.service.StudentFetchByRecordBookRequest"> & {
+  /**
+   * @generated from field: string record_book = 1;
+   */
+  recordBook: string;
+};
+
+/**
+ * Describes the message contract.service.StudentFetchByRecordBookRequest.
+ * Use `create(StudentFetchByRecordBookRequestSchema)` to create a new message.
+ */
+export const StudentFetchByRecordBookRequestSchema: GenMessage<StudentFetchByRecordBookRequest> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 20);
+
+/**
+ * @generated from message contract.service.StudentFetchByRecordBookResponse
+ */
+export type StudentFetchByRecordBookResponse = Message<"contract.service.StudentFetchByRecordBookResponse"> & {
+  /**
+   * @generated from field: repeated contract.entity.Student students = 1;
+   */
+  students: Student[];
+};
+
+/**
+ * Describes the message contract.service.StudentFetchByRecordBookResponse.
+ * Use `create(StudentFetchByRecordBookResponseSchema)` to create a new message.
+ */
+export const StudentFetchByRecordBookResponseSchema: GenMessage<StudentFetchByRecordBookResponse> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 21);
+
+/**
+ * @generated from message contract.service.StudentUpsertRequest
+ */
+export type StudentUpsertRequest = Message<"contract.service.StudentUpsertRequest"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: int64 user_id = 2;
+   */
+  userId: bigint;
+
+  /**
+   * @generated from field: string group = 3;
+   */
+  group: string;
+
+  /**
+   * @generated from field: string record_book = 4;
+   */
+  recordBook: string;
+
+  /**
+   * @generated from field: contract.enum.UserStudentStatus status = 5;
+   */
+  status: UserStudentStatus;
+
+  /**
+   * @generated from field: contract.enum.UserStudentEducationForm education_form = 6;
+   */
+  educationForm: UserStudentEducationForm;
+};
+
+/**
+ * Describes the message contract.service.StudentUpsertRequest.
+ * Use `create(StudentUpsertRequestSchema)` to create a new message.
+ */
+export const StudentUpsertRequestSchema: GenMessage<StudentUpsertRequest> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 22);
+
+/**
+ * @generated from message contract.service.StudentUpsertResponse
+ */
+export type StudentUpsertResponse = Message<"contract.service.StudentUpsertResponse"> & {
+  /**
+   * @generated from field: contract.entity.Student student = 1;
+   */
+  student?: Student | undefined;
+};
+
+/**
+ * Describes the message contract.service.StudentUpsertResponse.
+ * Use `create(StudentUpsertResponseSchema)` to create a new message.
+ */
+export const StudentUpsertResponseSchema: GenMessage<StudentUpsertResponse> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 23);
+
+/**
+ * @generated from message contract.service.DormitoryUpsertRequest
+ */
+export type DormitoryUpsertRequest = Message<"contract.service.DormitoryUpsertRequest"> & {
+  /**
+   * @generated from field: int64 user_id = 1;
+   */
+  userId: bigint;
+
+  /**
+   * @generated from field: contract.enum.UserDormitoryBuilding building = 2;
+   */
+  building: UserDormitoryBuilding;
+
+  /**
+   * @generated from field: string room = 3;
+   */
+  room: string;
+
+  /**
+   * @generated from field: bool is_resident = 4;
+   */
+  isResident: boolean;
+};
+
+/**
+ * Describes the message contract.service.DormitoryUpsertRequest.
+ * Use `create(DormitoryUpsertRequestSchema)` to create a new message.
+ */
+export const DormitoryUpsertRequestSchema: GenMessage<DormitoryUpsertRequest> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 24);
+
+/**
+ * @generated from message contract.service.DormitoryUpsertResponse
+ */
+export type DormitoryUpsertResponse = Message<"contract.service.DormitoryUpsertResponse"> & {
+  /**
+   * @generated from field: contract.entity.Dormitory dormitory = 1;
+   */
+  dormitory?: Dormitory | undefined;
+};
+
+/**
+ * Describes the message contract.service.DormitoryUpsertResponse.
+ * Use `create(DormitoryUpsertResponseSchema)` to create a new message.
+ */
+export const DormitoryUpsertResponseSchema: GenMessage<DormitoryUpsertResponse> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 25);
+
+/**
+ * @generated from message contract.service.DormitoryFetchByUserIDsRequest
+ */
+export type DormitoryFetchByUserIDsRequest = Message<"contract.service.DormitoryFetchByUserIDsRequest"> & {
+  /**
+   * @generated from field: repeated int64 user_ids = 1;
+   */
+  userIds: bigint[];
+};
+
+/**
+ * Describes the message contract.service.DormitoryFetchByUserIDsRequest.
+ * Use `create(DormitoryFetchByUserIDsRequestSchema)` to create a new message.
+ */
+export const DormitoryFetchByUserIDsRequestSchema: GenMessage<DormitoryFetchByUserIDsRequest> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 26);
+
+/**
+ * @generated from message contract.service.DormitoryFetchByUserIDsResponse
+ */
+export type DormitoryFetchByUserIDsResponse = Message<"contract.service.DormitoryFetchByUserIDsResponse"> & {
+  /**
+   * @generated from field: repeated contract.entity.Dormitory dormitories = 1;
+   */
+  dormitories: Dormitory[];
+};
+
+/**
+ * Describes the message contract.service.DormitoryFetchByUserIDsResponse.
+ * Use `create(DormitoryFetchByUserIDsResponseSchema)` to create a new message.
+ */
+export const DormitoryFetchByUserIDsResponseSchema: GenMessage<DormitoryFetchByUserIDsResponse> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 27);
+
+/**
+ * @generated from message contract.service.EmployeeFetchByUserIDRequest
+ */
+export type EmployeeFetchByUserIDRequest = Message<"contract.service.EmployeeFetchByUserIDRequest"> & {
+  /**
+   * @generated from field: int64 user_id = 1;
+   */
+  userId: bigint;
+};
+
+/**
+ * Describes the message contract.service.EmployeeFetchByUserIDRequest.
+ * Use `create(EmployeeFetchByUserIDRequestSchema)` to create a new message.
+ */
+export const EmployeeFetchByUserIDRequestSchema: GenMessage<EmployeeFetchByUserIDRequest> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 28);
+
+/**
+ * @generated from message contract.service.EmployeeFetchByUserIDResponse
+ */
+export type EmployeeFetchByUserIDResponse = Message<"contract.service.EmployeeFetchByUserIDResponse"> & {
+  /**
+   * @generated from field: contract.entity.Employee employee = 1;
+   */
+  employee?: Employee | undefined;
+};
+
+/**
+ * Describes the message contract.service.EmployeeFetchByUserIDResponse.
+ * Use `create(EmployeeFetchByUserIDResponseSchema)` to create a new message.
+ */
+export const EmployeeFetchByUserIDResponseSchema: GenMessage<EmployeeFetchByUserIDResponse> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 29);
+
+/**
+ * @generated from message contract.service.EmployeeUpsertRequest
+ */
+export type EmployeeUpsertRequest = Message<"contract.service.EmployeeUpsertRequest"> & {
+  /**
+   * @generated from field: int64 user_id = 1;
+   */
+  userId: bigint;
+
+  /**
+   * @generated from field: contract.enum.UserEmployeeDepartment department = 2;
+   */
+  department: UserEmployeeDepartment;
+
+  /**
+   * @generated from field: contract.enum.UserEmployeeStatus status = 3;
+   */
+  status: UserEmployeeStatus;
+
+  /**
+   * @generated from field: string position = 4;
+   */
+  position: string;
+};
+
+/**
+ * Describes the message contract.service.EmployeeUpsertRequest.
+ * Use `create(EmployeeUpsertRequestSchema)` to create a new message.
+ */
+export const EmployeeUpsertRequestSchema: GenMessage<EmployeeUpsertRequest> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 30);
+
+/**
+ * @generated from message contract.service.EmployeeUpsertResponse
+ */
+export type EmployeeUpsertResponse = Message<"contract.service.EmployeeUpsertResponse"> & {
+  /**
+   * @generated from field: contract.entity.Employee employee = 1;
+   */
+  employee?: Employee | undefined;
+};
+
+/**
+ * Describes the message contract.service.EmployeeUpsertResponse.
+ * Use `create(EmployeeUpsertResponseSchema)` to create a new message.
+ */
+export const EmployeeUpsertResponseSchema: GenMessage<EmployeeUpsertResponse> = /*@__PURE__*/
+  messageDesc(file_mdm_service_user_service, 31);
 
 /**
  * @generated from service contract.service.UserService
@@ -268,6 +713,30 @@ export const UserService: GenService<{
     methodKind: "unary";
     input: typeof UserFetchByIDRequestSchema;
     output: typeof UserFetchByIDResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.service.UserService.UserFetchByIDs
+   */
+  userFetchByIDs: {
+    methodKind: "unary";
+    input: typeof UserFetchByIDsRequestSchema;
+    output: typeof UserFetchByIDsResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.service.UserService.UserFullFetchByID
+   */
+  userFullFetchByID: {
+    methodKind: "unary";
+    input: typeof UserFullFetchByIDRequestSchema;
+    output: typeof UserFullFetchByIDResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.service.UserService.UserSearch
+   */
+  userSearch: {
+    methodKind: "unary";
+    input: typeof UserSearchRequestSchema;
+    output: typeof UserSearchResponseSchema;
   },
   /**
    * @generated from rpc contract.service.UserService.UserCreate
@@ -293,5 +762,70 @@ export const UserService: GenService<{
     input: typeof UserRolesSetRequestSchema;
     output: typeof UserRolesSetResponseSchema;
   },
+  /**
+   * @generated from rpc contract.service.UserService.UserPermissionsSet
+   */
+  userPermissionsSet: {
+    methodKind: "unary";
+    input: typeof UserPermissionsSetRequestSchema;
+    output: typeof UserPermissionsSetResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.service.UserService.StudentFetchByUserID
+   */
+  studentFetchByUserID: {
+    methodKind: "unary";
+    input: typeof StudentFetchByUserIDRequestSchema;
+    output: typeof StudentFetchByUserIDResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.service.UserService.StudentFetchByRecordBook
+   */
+  studentFetchByRecordBook: {
+    methodKind: "unary";
+    input: typeof StudentFetchByRecordBookRequestSchema;
+    output: typeof StudentFetchByRecordBookResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.service.UserService.StudentUpsert
+   */
+  studentUpsert: {
+    methodKind: "unary";
+    input: typeof StudentUpsertRequestSchema;
+    output: typeof StudentUpsertResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.service.UserService.DormitoryUpsert
+   */
+  dormitoryUpsert: {
+    methodKind: "unary";
+    input: typeof DormitoryUpsertRequestSchema;
+    output: typeof DormitoryUpsertResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.service.UserService.DormitoryFetchByUserIDs
+   */
+  dormitoryFetchByUserIDs: {
+    methodKind: "unary";
+    input: typeof DormitoryFetchByUserIDsRequestSchema;
+    output: typeof DormitoryFetchByUserIDsResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.service.UserService.EmployeeFetchByUserID
+   */
+  employeeFetchByUserID: {
+    methodKind: "unary";
+    input: typeof EmployeeFetchByUserIDRequestSchema;
+    output: typeof EmployeeFetchByUserIDResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.service.UserService.EmployeeUpsert
+   */
+  employeeUpsert: {
+    methodKind: "unary";
+    input: typeof EmployeeUpsertRequestSchema;
+    output: typeof EmployeeUpsertResponseSchema;
+  },
 }> = /*@__PURE__*/
   serviceDesc(file_mdm_service_user_service, 0);
+

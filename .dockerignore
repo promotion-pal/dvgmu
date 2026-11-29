@@ -1,6 +1,8 @@
 .git
 **/.git
 **/node_modules
+**/.next
+**/db/postgres
 **/dist
 **/.DS_Store
 **/.env

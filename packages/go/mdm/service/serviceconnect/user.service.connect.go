@@ -38,6 +38,14 @@ const (
 	// UserServiceUserFetchByIDProcedure is the fully-qualified name of the UserService's UserFetchByID
 	// RPC.
 	UserServiceUserFetchByIDProcedure = "/contract.service.UserService/UserFetchByID"
+	// UserServiceUserFetchByIDsProcedure is the fully-qualified name of the UserService's
+	// UserFetchByIDs RPC.
+	UserServiceUserFetchByIDsProcedure = "/contract.service.UserService/UserFetchByIDs"
+	// UserServiceUserFullFetchByIDProcedure is the fully-qualified name of the UserService's
+	// UserFullFetchByID RPC.
+	UserServiceUserFullFetchByIDProcedure = "/contract.service.UserService/UserFullFetchByID"
+	// UserServiceUserSearchProcedure is the fully-qualified name of the UserService's UserSearch RPC.
+	UserServiceUserSearchProcedure = "/contract.service.UserService/UserSearch"
 	// UserServiceUserCreateProcedure is the fully-qualified name of the UserService's UserCreate RPC.
 	UserServiceUserCreateProcedure = "/contract.service.UserService/UserCreate"
 	// UserServiceUserUpdateProcedure is the fully-qualified name of the UserService's UserUpdate RPC.
@@ -45,15 +53,50 @@ const (
 	// UserServiceUserRolesSetProcedure is the fully-qualified name of the UserService's UserRolesSet
 	// RPC.
 	UserServiceUserRolesSetProcedure = "/contract.service.UserService/UserRolesSet"
+	// UserServiceUserPermissionsSetProcedure is the fully-qualified name of the UserService's
+	// UserPermissionsSet RPC.
+	UserServiceUserPermissionsSetProcedure = "/contract.service.UserService/UserPermissionsSet"
+	// UserServiceStudentFetchByUserIDProcedure is the fully-qualified name of the UserService's
+	// StudentFetchByUserID RPC.
+	UserServiceStudentFetchByUserIDProcedure = "/contract.service.UserService/StudentFetchByUserID"
+	// UserServiceStudentFetchByRecordBookProcedure is the fully-qualified name of the UserService's
+	// StudentFetchByRecordBook RPC.
+	UserServiceStudentFetchByRecordBookProcedure = "/contract.service.UserService/StudentFetchByRecordBook"
+	// UserServiceStudentUpsertProcedure is the fully-qualified name of the UserService's StudentUpsert
+	// RPC.
+	UserServiceStudentUpsertProcedure = "/contract.service.UserService/StudentUpsert"
+	// UserServiceDormitoryUpsertProcedure is the fully-qualified name of the UserService's
+	// DormitoryUpsert RPC.
+	UserServiceDormitoryUpsertProcedure = "/contract.service.UserService/DormitoryUpsert"
+	// UserServiceDormitoryFetchByUserIDsProcedure is the fully-qualified name of the UserService's
+	// DormitoryFetchByUserIDs RPC.
+	UserServiceDormitoryFetchByUserIDsProcedure = "/contract.service.UserService/DormitoryFetchByUserIDs"
+	// UserServiceEmployeeFetchByUserIDProcedure is the fully-qualified name of the UserService's
+	// EmployeeFetchByUserID RPC.
+	UserServiceEmployeeFetchByUserIDProcedure = "/contract.service.UserService/EmployeeFetchByUserID"
+	// UserServiceEmployeeUpsertProcedure is the fully-qualified name of the UserService's
+	// EmployeeUpsert RPC.
+	UserServiceEmployeeUpsertProcedure = "/contract.service.UserService/EmployeeUpsert"
 )
 
 // UserServiceClient is a client for the contract.service.UserService service.
 type UserServiceClient interface {
 	UserFetch(context.Context, *connect.Request[service.UserFetchRequest]) (*connect.Response[service.UserFetchResponse], error)
 	UserFetchByID(context.Context, *connect.Request[service.UserFetchByIDRequest]) (*connect.Response[service.UserFetchByIDResponse], error)
+	UserFetchByIDs(context.Context, *connect.Request[service.UserFetchByIDsRequest]) (*connect.Response[service.UserFetchByIDsResponse], error)
+	UserFullFetchByID(context.Context, *connect.Request[service.UserFullFetchByIDRequest]) (*connect.Response[service.UserFullFetchByIDResponse], error)
+	UserSearch(context.Context, *connect.Request[service.UserSearchRequest]) (*connect.Response[service.UserSearchResponse], error)
 	UserCreate(context.Context, *connect.Request[service.UserCreateRequest]) (*connect.Response[service.UserCreateResponse], error)
 	UserUpdate(context.Context, *connect.Request[service.UserUpdateRequest]) (*connect.Response[service.UserUpdateResponse], error)
 	UserRolesSet(context.Context, *connect.Request[service.UserRolesSetRequest]) (*connect.Response[service.UserRolesSetResponse], error)
+	UserPermissionsSet(context.Context, *connect.Request[service.UserPermissionsSetRequest]) (*connect.Response[service.UserPermissionsSetResponse], error)
+	StudentFetchByUserID(context.Context, *connect.Request[service.StudentFetchByUserIDRequest]) (*connect.Response[service.StudentFetchByUserIDResponse], error)
+	StudentFetchByRecordBook(context.Context, *connect.Request[service.StudentFetchByRecordBookRequest]) (*connect.Response[service.StudentFetchByRecordBookResponse], error)
+	StudentUpsert(context.Context, *connect.Request[service.StudentUpsertRequest]) (*connect.Response[service.StudentUpsertResponse], error)
+	DormitoryUpsert(context.Context, *connect.Request[service.DormitoryUpsertRequest]) (*connect.Response[service.DormitoryUpsertResponse], error)
+	DormitoryFetchByUserIDs(context.Context, *connect.Request[service.DormitoryFetchByUserIDsRequest]) (*connect.Response[service.DormitoryFetchByUserIDsResponse], error)
+	EmployeeFetchByUserID(context.Context, *connect.Request[service.EmployeeFetchByUserIDRequest]) (*connect.Response[service.EmployeeFetchByUserIDResponse], error)
+	EmployeeUpsert(context.Context, *connect.Request[service.EmployeeUpsertRequest]) (*connect.Response[service.EmployeeUpsertResponse], error)
 }
 
 // NewUserServiceClient constructs a client for the contract.service.UserService service. By
@@ -79,6 +122,24 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(userServiceMethods.ByName("UserFetchByID")),
 			connect.WithClientOptions(opts...),
 		),
+		userFetchByIDs: connect.NewClient[service.UserFetchByIDsRequest, service.UserFetchByIDsResponse](
+			httpClient,
+			baseURL+UserServiceUserFetchByIDsProcedure,
+			connect.WithSchema(userServiceMethods.ByName("UserFetchByIDs")),
+			connect.WithClientOptions(opts...),
+		),
+		userFullFetchByID: connect.NewClient[service.UserFullFetchByIDRequest, service.UserFullFetchByIDResponse](
+			httpClient,
+			baseURL+UserServiceUserFullFetchByIDProcedure,
+			connect.WithSchema(userServiceMethods.ByName("UserFullFetchByID")),
+			connect.WithClientOptions(opts...),
+		),
+		userSearch: connect.NewClient[service.UserSearchRequest, service.UserSearchResponse](
+			httpClient,
+			baseURL+UserServiceUserSearchProcedure,
+			connect.WithSchema(userServiceMethods.ByName("UserSearch")),
+			connect.WithClientOptions(opts...),
+		),
 		userCreate: connect.NewClient[service.UserCreateRequest, service.UserCreateResponse](
 			httpClient,
 			baseURL+UserServiceUserCreateProcedure,
@@ -97,16 +158,75 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(userServiceMethods.ByName("UserRolesSet")),
 			connect.WithClientOptions(opts...),
 		),
+		userPermissionsSet: connect.NewClient[service.UserPermissionsSetRequest, service.UserPermissionsSetResponse](
+			httpClient,
+			baseURL+UserServiceUserPermissionsSetProcedure,
+			connect.WithSchema(userServiceMethods.ByName("UserPermissionsSet")),
+			connect.WithClientOptions(opts...),
+		),
+		studentFetchByUserID: connect.NewClient[service.StudentFetchByUserIDRequest, service.StudentFetchByUserIDResponse](
+			httpClient,
+			baseURL+UserServiceStudentFetchByUserIDProcedure,
+			connect.WithSchema(userServiceMethods.ByName("StudentFetchByUserID")),
+			connect.WithClientOptions(opts...),
+		),
+		studentFetchByRecordBook: connect.NewClient[service.StudentFetchByRecordBookRequest, service.StudentFetchByRecordBookResponse](
+			httpClient,
+			baseURL+UserServiceStudentFetchByRecordBookProcedure,
+			connect.WithSchema(userServiceMethods.ByName("StudentFetchByRecordBook")),
+			connect.WithClientOptions(opts...),
+		),
+		studentUpsert: connect.NewClient[service.StudentUpsertRequest, service.StudentUpsertResponse](
+			httpClient,
+			baseURL+UserServiceStudentUpsertProcedure,
+			connect.WithSchema(userServiceMethods.ByName("StudentUpsert")),
+			connect.WithClientOptions(opts...),
+		),
+		dormitoryUpsert: connect.NewClient[service.DormitoryUpsertRequest, service.DormitoryUpsertResponse](
+			httpClient,
+			baseURL+UserServiceDormitoryUpsertProcedure,
+			connect.WithSchema(userServiceMethods.ByName("DormitoryUpsert")),
+			connect.WithClientOptions(opts...),
+		),
+		dormitoryFetchByUserIDs: connect.NewClient[service.DormitoryFetchByUserIDsRequest, service.DormitoryFetchByUserIDsResponse](
+			httpClient,
+			baseURL+UserServiceDormitoryFetchByUserIDsProcedure,
+			connect.WithSchema(userServiceMethods.ByName("DormitoryFetchByUserIDs")),
+			connect.WithClientOptions(opts...),
+		),
+		employeeFetchByUserID: connect.NewClient[service.EmployeeFetchByUserIDRequest, service.EmployeeFetchByUserIDResponse](
+			httpClient,
+			baseURL+UserServiceEmployeeFetchByUserIDProcedure,
+			connect.WithSchema(userServiceMethods.ByName("EmployeeFetchByUserID")),
+			connect.WithClientOptions(opts...),
+		),
+		employeeUpsert: connect.NewClient[service.EmployeeUpsertRequest, service.EmployeeUpsertResponse](
+			httpClient,
+			baseURL+UserServiceEmployeeUpsertProcedure,
+			connect.WithSchema(userServiceMethods.ByName("EmployeeUpsert")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // userServiceClient implements UserServiceClient.
 type userServiceClient struct {
-	userFetch     *connect.Client[service.UserFetchRequest, service.UserFetchResponse]
-	userFetchByID *connect.Client[service.UserFetchByIDRequest, service.UserFetchByIDResponse]
-	userCreate    *connect.Client[service.UserCreateRequest, service.UserCreateResponse]
-	userUpdate    *connect.Client[service.UserUpdateRequest, service.UserUpdateResponse]
-	userRolesSet  *connect.Client[service.UserRolesSetRequest, service.UserRolesSetResponse]
+	userFetch                *connect.Client[service.UserFetchRequest, service.UserFetchResponse]
+	userFetchByID            *connect.Client[service.UserFetchByIDRequest, service.UserFetchByIDResponse]
+	userFetchByIDs           *connect.Client[service.UserFetchByIDsRequest, service.UserFetchByIDsResponse]
+	userFullFetchByID        *connect.Client[service.UserFullFetchByIDRequest, service.UserFullFetchByIDResponse]
+	userSearch               *connect.Client[service.UserSearchRequest, service.UserSearchResponse]
+	userCreate               *connect.Client[service.UserCreateRequest, service.UserCreateResponse]
+	userUpdate               *connect.Client[service.UserUpdateRequest, service.UserUpdateResponse]
+	userRolesSet             *connect.Client[service.UserRolesSetRequest, service.UserRolesSetResponse]
+	userPermissionsSet       *connect.Client[service.UserPermissionsSetRequest, service.UserPermissionsSetResponse]
+	studentFetchByUserID     *connect.Client[service.StudentFetchByUserIDRequest, service.StudentFetchByUserIDResponse]
+	studentFetchByRecordBook *connect.Client[service.StudentFetchByRecordBookRequest, service.StudentFetchByRecordBookResponse]
+	studentUpsert            *connect.Client[service.StudentUpsertRequest, service.StudentUpsertResponse]
+	dormitoryUpsert          *connect.Client[service.DormitoryUpsertRequest, service.DormitoryUpsertResponse]
+	dormitoryFetchByUserIDs  *connect.Client[service.DormitoryFetchByUserIDsRequest, service.DormitoryFetchByUserIDsResponse]
+	employeeFetchByUserID    *connect.Client[service.EmployeeFetchByUserIDRequest, service.EmployeeFetchByUserIDResponse]
+	employeeUpsert           *connect.Client[service.EmployeeUpsertRequest, service.EmployeeUpsertResponse]
 }
 
 // UserFetch calls contract.service.UserService.UserFetch.
@@ -117,6 +237,21 @@ func (c *userServiceClient) UserFetch(ctx context.Context, req *connect.Request[
 // UserFetchByID calls contract.service.UserService.UserFetchByID.
 func (c *userServiceClient) UserFetchByID(ctx context.Context, req *connect.Request[service.UserFetchByIDRequest]) (*connect.Response[service.UserFetchByIDResponse], error) {
 	return c.userFetchByID.CallUnary(ctx, req)
+}
+
+// UserFetchByIDs calls contract.service.UserService.UserFetchByIDs.
+func (c *userServiceClient) UserFetchByIDs(ctx context.Context, req *connect.Request[service.UserFetchByIDsRequest]) (*connect.Response[service.UserFetchByIDsResponse], error) {
+	return c.userFetchByIDs.CallUnary(ctx, req)
+}
+
+// UserFullFetchByID calls contract.service.UserService.UserFullFetchByID.
+func (c *userServiceClient) UserFullFetchByID(ctx context.Context, req *connect.Request[service.UserFullFetchByIDRequest]) (*connect.Response[service.UserFullFetchByIDResponse], error) {
+	return c.userFullFetchByID.CallUnary(ctx, req)
+}
+
+// UserSearch calls contract.service.UserService.UserSearch.
+func (c *userServiceClient) UserSearch(ctx context.Context, req *connect.Request[service.UserSearchRequest]) (*connect.Response[service.UserSearchResponse], error) {
+	return c.userSearch.CallUnary(ctx, req)
 }
 
 // UserCreate calls contract.service.UserService.UserCreate.
@@ -134,13 +269,64 @@ func (c *userServiceClient) UserRolesSet(ctx context.Context, req *connect.Reque
 	return c.userRolesSet.CallUnary(ctx, req)
 }
 
+// UserPermissionsSet calls contract.service.UserService.UserPermissionsSet.
+func (c *userServiceClient) UserPermissionsSet(ctx context.Context, req *connect.Request[service.UserPermissionsSetRequest]) (*connect.Response[service.UserPermissionsSetResponse], error) {
+	return c.userPermissionsSet.CallUnary(ctx, req)
+}
+
+// StudentFetchByUserID calls contract.service.UserService.StudentFetchByUserID.
+func (c *userServiceClient) StudentFetchByUserID(ctx context.Context, req *connect.Request[service.StudentFetchByUserIDRequest]) (*connect.Response[service.StudentFetchByUserIDResponse], error) {
+	return c.studentFetchByUserID.CallUnary(ctx, req)
+}
+
+// StudentFetchByRecordBook calls contract.service.UserService.StudentFetchByRecordBook.
+func (c *userServiceClient) StudentFetchByRecordBook(ctx context.Context, req *connect.Request[service.StudentFetchByRecordBookRequest]) (*connect.Response[service.StudentFetchByRecordBookResponse], error) {
+	return c.studentFetchByRecordBook.CallUnary(ctx, req)
+}
+
+// StudentUpsert calls contract.service.UserService.StudentUpsert.
+func (c *userServiceClient) StudentUpsert(ctx context.Context, req *connect.Request[service.StudentUpsertRequest]) (*connect.Response[service.StudentUpsertResponse], error) {
+	return c.studentUpsert.CallUnary(ctx, req)
+}
+
+// DormitoryUpsert calls contract.service.UserService.DormitoryUpsert.
+func (c *userServiceClient) DormitoryUpsert(ctx context.Context, req *connect.Request[service.DormitoryUpsertRequest]) (*connect.Response[service.DormitoryUpsertResponse], error) {
+	return c.dormitoryUpsert.CallUnary(ctx, req)
+}
+
+// DormitoryFetchByUserIDs calls contract.service.UserService.DormitoryFetchByUserIDs.
+func (c *userServiceClient) DormitoryFetchByUserIDs(ctx context.Context, req *connect.Request[service.DormitoryFetchByUserIDsRequest]) (*connect.Response[service.DormitoryFetchByUserIDsResponse], error) {
+	return c.dormitoryFetchByUserIDs.CallUnary(ctx, req)
+}
+
+// EmployeeFetchByUserID calls contract.service.UserService.EmployeeFetchByUserID.
+func (c *userServiceClient) EmployeeFetchByUserID(ctx context.Context, req *connect.Request[service.EmployeeFetchByUserIDRequest]) (*connect.Response[service.EmployeeFetchByUserIDResponse], error) {
+	return c.employeeFetchByUserID.CallUnary(ctx, req)
+}
+
+// EmployeeUpsert calls contract.service.UserService.EmployeeUpsert.
+func (c *userServiceClient) EmployeeUpsert(ctx context.Context, req *connect.Request[service.EmployeeUpsertRequest]) (*connect.Response[service.EmployeeUpsertResponse], error) {
+	return c.employeeUpsert.CallUnary(ctx, req)
+}
+
 // UserServiceHandler is an implementation of the contract.service.UserService service.
 type UserServiceHandler interface {
 	UserFetch(context.Context, *connect.Request[service.UserFetchRequest]) (*connect.Response[service.UserFetchResponse], error)
 	UserFetchByID(context.Context, *connect.Request[service.UserFetchByIDRequest]) (*connect.Response[service.UserFetchByIDResponse], error)
+	UserFetchByIDs(context.Context, *connect.Request[service.UserFetchByIDsRequest]) (*connect.Response[service.UserFetchByIDsResponse], error)
+	UserFullFetchByID(context.Context, *connect.Request[service.UserFullFetchByIDRequest]) (*connect.Response[service.UserFullFetchByIDResponse], error)
+	UserSearch(context.Context, *connect.Request[service.UserSearchRequest]) (*connect.Response[service.UserSearchResponse], error)
 	UserCreate(context.Context, *connect.Request[service.UserCreateRequest]) (*connect.Response[service.UserCreateResponse], error)
 	UserUpdate(context.Context, *connect.Request[service.UserUpdateRequest]) (*connect.Response[service.UserUpdateResponse], error)
 	UserRolesSet(context.Context, *connect.Request[service.UserRolesSetRequest]) (*connect.Response[service.UserRolesSetResponse], error)
+	UserPermissionsSet(context.Context, *connect.Request[service.UserPermissionsSetRequest]) (*connect.Response[service.UserPermissionsSetResponse], error)
+	StudentFetchByUserID(context.Context, *connect.Request[service.StudentFetchByUserIDRequest]) (*connect.Response[service.StudentFetchByUserIDResponse], error)
+	StudentFetchByRecordBook(context.Context, *connect.Request[service.StudentFetchByRecordBookRequest]) (*connect.Response[service.StudentFetchByRecordBookResponse], error)
+	StudentUpsert(context.Context, *connect.Request[service.StudentUpsertRequest]) (*connect.Response[service.StudentUpsertResponse], error)
+	DormitoryUpsert(context.Context, *connect.Request[service.DormitoryUpsertRequest]) (*connect.Response[service.DormitoryUpsertResponse], error)
+	DormitoryFetchByUserIDs(context.Context, *connect.Request[service.DormitoryFetchByUserIDsRequest]) (*connect.Response[service.DormitoryFetchByUserIDsResponse], error)
+	EmployeeFetchByUserID(context.Context, *connect.Request[service.EmployeeFetchByUserIDRequest]) (*connect.Response[service.EmployeeFetchByUserIDResponse], error)
+	EmployeeUpsert(context.Context, *connect.Request[service.EmployeeUpsertRequest]) (*connect.Response[service.EmployeeUpsertResponse], error)
 }
 
 // NewUserServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -162,6 +348,24 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(userServiceMethods.ByName("UserFetchByID")),
 		connect.WithHandlerOptions(opts...),
 	)
+	userServiceUserFetchByIDsHandler := connect.NewUnaryHandler(
+		UserServiceUserFetchByIDsProcedure,
+		svc.UserFetchByIDs,
+		connect.WithSchema(userServiceMethods.ByName("UserFetchByIDs")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceUserFullFetchByIDHandler := connect.NewUnaryHandler(
+		UserServiceUserFullFetchByIDProcedure,
+		svc.UserFullFetchByID,
+		connect.WithSchema(userServiceMethods.ByName("UserFullFetchByID")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceUserSearchHandler := connect.NewUnaryHandler(
+		UserServiceUserSearchProcedure,
+		svc.UserSearch,
+		connect.WithSchema(userServiceMethods.ByName("UserSearch")),
+		connect.WithHandlerOptions(opts...),
+	)
 	userServiceUserCreateHandler := connect.NewUnaryHandler(
 		UserServiceUserCreateProcedure,
 		svc.UserCreate,
@@ -180,18 +384,88 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(userServiceMethods.ByName("UserRolesSet")),
 		connect.WithHandlerOptions(opts...),
 	)
+	userServiceUserPermissionsSetHandler := connect.NewUnaryHandler(
+		UserServiceUserPermissionsSetProcedure,
+		svc.UserPermissionsSet,
+		connect.WithSchema(userServiceMethods.ByName("UserPermissionsSet")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceStudentFetchByUserIDHandler := connect.NewUnaryHandler(
+		UserServiceStudentFetchByUserIDProcedure,
+		svc.StudentFetchByUserID,
+		connect.WithSchema(userServiceMethods.ByName("StudentFetchByUserID")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceStudentFetchByRecordBookHandler := connect.NewUnaryHandler(
+		UserServiceStudentFetchByRecordBookProcedure,
+		svc.StudentFetchByRecordBook,
+		connect.WithSchema(userServiceMethods.ByName("StudentFetchByRecordBook")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceStudentUpsertHandler := connect.NewUnaryHandler(
+		UserServiceStudentUpsertProcedure,
+		svc.StudentUpsert,
+		connect.WithSchema(userServiceMethods.ByName("StudentUpsert")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceDormitoryUpsertHandler := connect.NewUnaryHandler(
+		UserServiceDormitoryUpsertProcedure,
+		svc.DormitoryUpsert,
+		connect.WithSchema(userServiceMethods.ByName("DormitoryUpsert")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceDormitoryFetchByUserIDsHandler := connect.NewUnaryHandler(
+		UserServiceDormitoryFetchByUserIDsProcedure,
+		svc.DormitoryFetchByUserIDs,
+		connect.WithSchema(userServiceMethods.ByName("DormitoryFetchByUserIDs")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceEmployeeFetchByUserIDHandler := connect.NewUnaryHandler(
+		UserServiceEmployeeFetchByUserIDProcedure,
+		svc.EmployeeFetchByUserID,
+		connect.WithSchema(userServiceMethods.ByName("EmployeeFetchByUserID")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceEmployeeUpsertHandler := connect.NewUnaryHandler(
+		UserServiceEmployeeUpsertProcedure,
+		svc.EmployeeUpsert,
+		connect.WithSchema(userServiceMethods.ByName("EmployeeUpsert")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.service.UserService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case UserServiceUserFetchProcedure:
 			userServiceUserFetchHandler.ServeHTTP(w, r)
 		case UserServiceUserFetchByIDProcedure:
 			userServiceUserFetchByIDHandler.ServeHTTP(w, r)
+		case UserServiceUserFetchByIDsProcedure:
+			userServiceUserFetchByIDsHandler.ServeHTTP(w, r)
+		case UserServiceUserFullFetchByIDProcedure:
+			userServiceUserFullFetchByIDHandler.ServeHTTP(w, r)
+		case UserServiceUserSearchProcedure:
+			userServiceUserSearchHandler.ServeHTTP(w, r)
 		case UserServiceUserCreateProcedure:
 			userServiceUserCreateHandler.ServeHTTP(w, r)
 		case UserServiceUserUpdateProcedure:
 			userServiceUserUpdateHandler.ServeHTTP(w, r)
 		case UserServiceUserRolesSetProcedure:
 			userServiceUserRolesSetHandler.ServeHTTP(w, r)
+		case UserServiceUserPermissionsSetProcedure:
+			userServiceUserPermissionsSetHandler.ServeHTTP(w, r)
+		case UserServiceStudentFetchByUserIDProcedure:
+			userServiceStudentFetchByUserIDHandler.ServeHTTP(w, r)
+		case UserServiceStudentFetchByRecordBookProcedure:
+			userServiceStudentFetchByRecordBookHandler.ServeHTTP(w, r)
+		case UserServiceStudentUpsertProcedure:
+			userServiceStudentUpsertHandler.ServeHTTP(w, r)
+		case UserServiceDormitoryUpsertProcedure:
+			userServiceDormitoryUpsertHandler.ServeHTTP(w, r)
+		case UserServiceDormitoryFetchByUserIDsProcedure:
+			userServiceDormitoryFetchByUserIDsHandler.ServeHTTP(w, r)
+		case UserServiceEmployeeFetchByUserIDProcedure:
+			userServiceEmployeeFetchByUserIDHandler.ServeHTTP(w, r)
+		case UserServiceEmployeeUpsertProcedure:
+			userServiceEmployeeUpsertHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -209,6 +483,18 @@ func (UnimplementedUserServiceHandler) UserFetchByID(context.Context, *connect.R
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.UserFetchByID is not implemented"))
 }
 
+func (UnimplementedUserServiceHandler) UserFetchByIDs(context.Context, *connect.Request[service.UserFetchByIDsRequest]) (*connect.Response[service.UserFetchByIDsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.UserFetchByIDs is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) UserFullFetchByID(context.Context, *connect.Request[service.UserFullFetchByIDRequest]) (*connect.Response[service.UserFullFetchByIDResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.UserFullFetchByID is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) UserSearch(context.Context, *connect.Request[service.UserSearchRequest]) (*connect.Response[service.UserSearchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.UserSearch is not implemented"))
+}
+
 func (UnimplementedUserServiceHandler) UserCreate(context.Context, *connect.Request[service.UserCreateRequest]) (*connect.Response[service.UserCreateResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.UserCreate is not implemented"))
 }
@@ -219,4 +505,36 @@ func (UnimplementedUserServiceHandler) UserUpdate(context.Context, *connect.Requ
 
 func (UnimplementedUserServiceHandler) UserRolesSet(context.Context, *connect.Request[service.UserRolesSetRequest]) (*connect.Response[service.UserRolesSetResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.UserRolesSet is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) UserPermissionsSet(context.Context, *connect.Request[service.UserPermissionsSetRequest]) (*connect.Response[service.UserPermissionsSetResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.UserPermissionsSet is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) StudentFetchByUserID(context.Context, *connect.Request[service.StudentFetchByUserIDRequest]) (*connect.Response[service.StudentFetchByUserIDResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.StudentFetchByUserID is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) StudentFetchByRecordBook(context.Context, *connect.Request[service.StudentFetchByRecordBookRequest]) (*connect.Response[service.StudentFetchByRecordBookResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.StudentFetchByRecordBook is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) StudentUpsert(context.Context, *connect.Request[service.StudentUpsertRequest]) (*connect.Response[service.StudentUpsertResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.StudentUpsert is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) DormitoryUpsert(context.Context, *connect.Request[service.DormitoryUpsertRequest]) (*connect.Response[service.DormitoryUpsertResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.DormitoryUpsert is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) DormitoryFetchByUserIDs(context.Context, *connect.Request[service.DormitoryFetchByUserIDsRequest]) (*connect.Response[service.DormitoryFetchByUserIDsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.DormitoryFetchByUserIDs is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) EmployeeFetchByUserID(context.Context, *connect.Request[service.EmployeeFetchByUserIDRequest]) (*connect.Response[service.EmployeeFetchByUserIDResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.EmployeeFetchByUserID is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) EmployeeUpsert(context.Context, *connect.Request[service.EmployeeUpsertRequest]) (*connect.Response[service.EmployeeUpsertResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.EmployeeUpsert is not implemented"))
 }

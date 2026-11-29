@@ -1,7 +1,7 @@
 package gateway
 
 import (
-	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httputil"
@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"dvgmu/api-gateway/internal/utils"
 	"fesmu/contract/auth/token"
 )
 
@@ -19,6 +20,7 @@ type Config struct {
 	AuthURL        string
 	MDMURL         string
 	TicketsURL     string
+	DormitoryURL   string
 	JWTSecret      string
 	JWTIssuer      string
 	AllowedOrigins []string
@@ -34,19 +36,20 @@ type Gateway struct {
 
 func New(config Config, log *slog.Logger) (*Gateway, error) {
 	if len(config.JWTSecret) < 32 {
-		return nil, errors.New("JWT_SECRET must contain at least 32 bytes")
+		return nil, utils.ErrJWTSecretTooShort
 	}
 	if len(config.SharedSecret) < 32 {
-		return nil, errors.New("GATEWAY_SHARED_SECRET must contain at least 32 bytes")
+		return nil, utils.ErrGatewaySharedSecretTooShort
 	}
 	if config.JWTIssuer == "" {
-		return nil, errors.New("JWT_ISSUER is required")
+		return nil, utils.ErrJWTIssuerRequired
 	}
 	proxies := map[string]http.Handler{}
 	for prefix, target := range map[string]string{
-		"/api/auth/":    config.AuthURL,
-		"/api/mdm/":     config.MDMURL,
-		"/api/tickets/": config.TicketsURL,
+		"/api/auth/":      config.AuthURL,
+		"/api/mdm/":       config.MDMURL,
+		"/api/tickets/":   config.TicketsURL,
+		"/api/dormitory/": config.DormitoryURL,
 	} {
 		proxy, err := newProxy(prefix, target)
 		if err != nil {
@@ -78,7 +81,7 @@ func (g *Gateway) cors(next http.Handler) http.Handler {
 		if origin != "" {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Add("Vary", "Origin")
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Connect-Protocol-Version, Connect-Timeout-Ms, Grpc-Timeout, X-Grpc-Web, X-User-Agent")
 			w.Header().Set("Access-Control-Expose-Headers", "Grpc-Status, Grpc-Message, Grpc-Status-Details-Bin")
 			w.Header().Set("Access-Control-Allow-Credentials", "true")
@@ -139,9 +142,22 @@ func isPublicAuthRoute(r *http.Request) bool {
 func newProxy(prefix, rawTarget string) (http.Handler, error) {
 	target, err := url.Parse(rawTarget)
 	if err != nil || target.Scheme == "" || target.Host == "" {
-		return nil, errors.New("invalid upstream URL for " + prefix)
+		return nil, fmt.Errorf("%w for %s", utils.ErrInvalidUpstreamURL, prefix)
 	}
 	proxy := httputil.NewSingleHostReverseProxy(target)
+	proxy.ModifyResponse = func(response *http.Response) error {
+		for _, header := range []string{
+			"Access-Control-Allow-Origin",
+			"Access-Control-Allow-Credentials",
+			"Access-Control-Allow-Methods",
+			"Access-Control-Allow-Headers",
+			"Access-Control-Expose-Headers",
+			"Access-Control-Max-Age",
+		} {
+			response.Header.Del(header)
+		}
+		return nil
+	}
 	originalDirector := proxy.Director
 	proxy.Director = func(request *http.Request) {
 		originalDirector(request)

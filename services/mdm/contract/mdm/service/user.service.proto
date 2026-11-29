@@ -5,15 +5,29 @@ package contract.service;
 option go_package = "service;service_pb";
 
 import "mdm/entity/user.entity.proto";
+import "mdm/entity/student.entity.proto";
+import "mdm/entity/employee.entity.proto";
+import "mdm/entity/dormitory.entity.proto";
 import "mdm/enum/user.enum.proto";
 import "google/protobuf/timestamp.proto";
 
 service UserService {
   rpc UserFetch(UserFetchRequest) returns (UserFetchResponse);
   rpc UserFetchByID(UserFetchByIDRequest) returns (UserFetchByIDResponse);
+  rpc UserFetchByIDs(UserFetchByIDsRequest) returns (UserFetchByIDsResponse);
+  rpc UserFullFetchByID(UserFullFetchByIDRequest) returns (UserFullFetchByIDResponse);
+  rpc UserSearch(UserSearchRequest) returns (UserSearchResponse);
   rpc UserCreate(UserCreateRequest) returns (UserCreateResponse);
   rpc UserUpdate(UserUpdateRequest) returns (UserUpdateResponse);
   rpc UserRolesSet(UserRolesSetRequest) returns (UserRolesSetResponse);
+  rpc UserPermissionsSet(UserPermissionsSetRequest) returns (UserPermissionsSetResponse);
+  rpc StudentFetchByUserID(StudentFetchByUserIDRequest) returns (StudentFetchByUserIDResponse);
+  rpc StudentFetchByRecordBook(StudentFetchByRecordBookRequest) returns (StudentFetchByRecordBookResponse);
+  rpc StudentUpsert(StudentUpsertRequest) returns (StudentUpsertResponse);
+  rpc DormitoryUpsert(DormitoryUpsertRequest) returns (DormitoryUpsertResponse);
+  rpc DormitoryFetchByUserIDs(DormitoryFetchByUserIDsRequest) returns (DormitoryFetchByUserIDsResponse);
+  rpc EmployeeFetchByUserID(EmployeeFetchByUserIDRequest) returns (EmployeeFetchByUserIDResponse);
+  rpc EmployeeUpsert(EmployeeUpsertRequest) returns (EmployeeUpsertResponse);
 }
 
 message UserFetchRequest {}
@@ -21,6 +35,12 @@ message UserFetchResponse { repeated contract.entity.User users = 1; }
 
 message UserFetchByIDRequest { int64 id = 1; }
 message UserFetchByIDResponse { contract.entity.User user = 1; }
+message UserFetchByIDsRequest { repeated int64 ids = 1; }
+message UserFetchByIDsResponse { repeated contract.entity.User users = 1; }
+message UserFullFetchByIDRequest { int64 id = 1; }
+message UserFullFetchByIDResponse { contract.entity.UserFull user_full = 1; }
+message UserSearchRequest { string query = 1; int32 limit = 2; }
+message UserSearchResponse { repeated contract.entity.User users = 1; }
 
 message UserCreateRequest {
   string first_name = 1;
@@ -49,3 +69,40 @@ message UserRolesSetRequest {
   repeated contract.enum.UserRole roles = 2;
 }
 message UserRolesSetResponse { contract.entity.User user = 1; }
+message UserPermissionsSetRequest {
+  int64 id = 1;
+  repeated contract.enum.UserPermission permissions = 2;
+}
+message UserPermissionsSetResponse { contract.entity.User user = 1; }
+
+message StudentFetchByUserIDRequest { int64 user_id = 1; }
+message StudentFetchByUserIDResponse { repeated contract.entity.Student students = 1; }
+message StudentFetchByRecordBookRequest { string record_book = 1; }
+message StudentFetchByRecordBookResponse { repeated contract.entity.Student students = 1; }
+message StudentUpsertRequest {
+  int64 id = 1;
+  int64 user_id = 2;
+  string group = 3;
+  string record_book = 4;
+  contract.enum.UserStudentStatus status = 5;
+  contract.enum.UserStudentEducationForm education_form = 6;
+}
+message StudentUpsertResponse { contract.entity.Student student = 1; }
+message DormitoryUpsertRequest {
+  int64 user_id = 1;
+  contract.enum.UserDormitoryBuilding building = 2;
+  string room = 3;
+  bool is_resident = 4;
+}
+message DormitoryUpsertResponse { contract.entity.Dormitory dormitory = 1; }
+message DormitoryFetchByUserIDsRequest { repeated int64 user_ids = 1; }
+message DormitoryFetchByUserIDsResponse { repeated contract.entity.Dormitory dormitories = 1; }
+message EmployeeFetchByUserIDRequest { int64 user_id = 1; }
+message EmployeeFetchByUserIDResponse { contract.entity.Employee employee = 1; }
+message EmployeeUpsertRequest {
+  int64 user_id = 1;
+  contract.enum.UserEmployeeDepartment department = 2;
+  contract.enum.UserEmployeeStatus status = 3;
+  string position = 4;
+}
+message EmployeeUpsertResponse { contract.entity.Employee employee = 1; }

@@ -1,9 +1,11 @@
 import { useEffect } from "react";
-import { ArrowRight, BookOpen, ClipboardList, FileText } from "lucide-react";
+import { ArrowRight, BookOpen, Building2, ClipboardList, FileText, UsersRound } from "lucide-react";
 import { NavLink, Route, Routes } from "react-router";
 import { ROUTER } from "@/shared/config/path";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { TicketsWidget } from "@/widgets/tickets";
+import { DormitoryWidget } from "@/widgets/dormitory";
+import { UsersWidget } from "@/widgets/users";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader } from "@/shared/ui/card";
 import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
@@ -38,7 +40,9 @@ export function IndexPage() {
     <Routes>
       <Route path={ROUTER.INDEX} element={<DashboardPage />} />
       <Route path={ROUTER.PROFILE} element={<ProfilePage />} />
+      <Route path={ROUTER.USERS} element={<UsersWidget />} />
       <Route path={ROUTER.TASKS} element={<TicketsWidget />} />
+      <Route path={ROUTER.DORMITORY} element={<DormitoryWidget />} />
       <Route path={ROUTER.EDUCATION} element={<SectionPage title="Обучение" />} />
       <Route path={ROUTER.DOCUMENTS} element={<SectionPage title="Документы" />} />
       <Route path={ROUTER.NOT_FOUND} element={<SectionPage title="Страница не найдена" />} />
@@ -48,7 +52,7 @@ export function IndexPage() {
 
 function DashboardPage() {
   const { status, user } = useUserProvider();
-  const canOpenTasks = userHasPermission(user, UserPermission.USER_TASK_READ) || userHasPermission(user, UserPermission.USER_TASK_CREATE);
+  const canOpenTasks = userHasPermission(user, UserPermission.TASK_READ) || userHasPermission(user, UserPermission.TASK_CREATE);
 
   return (
     <main className="min-h-screen bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-10">
@@ -73,7 +77,7 @@ function DashboardPage() {
             {status === "error" && <span className="text-sm text-red-700">Не удалось загрузить пользователя</span>}
           </div>
           <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
-            ID: {user?.id.toString() ?? "—"}
+            UUID: {user?.uuid ?? "—"}
           </span>
           <Button asChild size="lg" className="h-10 gap-2 rounded-lg bg-blue-700 px-4 text-white hover:bg-blue-800">
             <NavLink to={ROUTER.PROFILE}>
@@ -110,6 +114,57 @@ function DashboardPage() {
             ))}
           </div>
         </section>
+
+        <section aria-labelledby="dormitory-heading">
+          <div className="mb-3">
+            <h2 className="m-0 text-lg font-semibold text-slate-900" id="dormitory-heading">Общежитие</h2>
+          </div>
+          <div className="grid gap-3 md:grid-cols-3">
+            <NavLink className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" to={ROUTER.DORMITORY}>
+              <Card variant="interactive" className="h-full p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="grid size-11 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><Building2 aria-hidden="true" className="size-5" /></span>
+                  <ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" />
+                </div>
+                <h3 className="mt-4 text-base font-semibold text-slate-900">Дежурство</h3>
+                <p className="mt-1 text-sm leading-5 text-slate-500">График и запись на дежурство</p>
+              </Card>
+            </NavLink>
+            <Card className="h-full p-5 opacity-70">
+              <div className="flex items-start justify-between gap-3">
+                <span className="grid size-11 place-items-center rounded-xl bg-slate-100 text-slate-500"><ClipboardList aria-hidden="true" className="size-5" /></span>
+                <span className="mt-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">Скоро</span>
+              </div>
+              <h3 className="mt-4 text-base font-semibold text-slate-700">Регистрация</h3>
+              <p className="mt-1 text-sm leading-5 text-slate-500">Регистрация в общежитии</p>
+            </Card>
+          </div>
+        </section>
+
+        {user?.roles.includes(UserRole.ADMIN) && (
+          <section aria-labelledby="management-heading">
+            <div className="mb-3">
+              <h2 className="m-0 text-lg font-semibold text-slate-900" id="management-heading">Управление</h2>
+            </div>
+            <div className="grid gap-3 md:grid-cols-3">
+              <NavLink
+                className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                to={ROUTER.USERS}
+              >
+                <Card variant="interactive" className="h-full p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="grid size-11 place-items-center rounded-xl bg-slate-100 text-slate-700">
+                      <UsersRound aria-hidden="true" className="size-5" />
+                    </span>
+                    <ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" />
+                  </div>
+                  <h3 className="mt-4 text-base font-semibold text-slate-900">Пользователи</h3>
+                  <p className="mt-1 text-sm leading-5 text-slate-500">Профили и роли</p>
+                </Card>
+              </NavLink>
+            </div>
+          </section>
+        )}
       </div>
     </main>
   );
@@ -136,7 +191,7 @@ function ProfilePage() {
           <CardAction>
             <div className="flex flex-col items-end gap-2">
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
-                ID: {user?.id.toString() ?? "—"}
+                UUID: {user?.uuid ?? "—"}
               </span>
               {import.meta.env.DEV && canManageUsers && (
                 <label className="flex items-center gap-2 text-xs text-slate-500">
@@ -149,7 +204,7 @@ function ProfilePage() {
                   >
                     {availableUsers.map((candidate) => (
                       <option key={candidate.id.toString()} value={candidate.id.toString()}>
-                        {candidate.firstName} {candidate.lastName} · {candidate.id.toString()}
+                        {candidate.firstName} {candidate.lastName} · {candidate.uuid}
                       </option>
                     ))}
                   </select>
@@ -182,10 +237,10 @@ function ProfilePage() {
               <ProfileField
                 label="Доступы"
                 value={user.permission?.permissions.map((permission) => ({
-                  [UserPermission.USER_TASK_READ]: "TASK_READ",
-                  [UserPermission.USER_TASK_CREATE]: "TASK_CREATE",
-                  [UserPermission.USER_TASK_UPDATE]: "TASK_UPDATE",
-                  [UserPermission.USER_TASK_DELETE]: "TASK_DELETE",
+                  [UserPermission.TASK_READ]: "TASK_READ",
+                  [UserPermission.TASK_CREATE]: "TASK_CREATE",
+                  [UserPermission.TASK_UPDATE]: "TASK_UPDATE",
+                  [UserPermission.TASK_DELETE]: "TASK_DELETE",
                 } as Record<number, string>)[permission]).filter(Boolean).join(", ") || "Не назначены"}
               />
             </dl>

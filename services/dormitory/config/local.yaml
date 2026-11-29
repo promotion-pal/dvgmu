@@ -1,0 +1,16 @@
+env: local
+
+grpc:
+  port: 4054
+  timeout: 5s
+
+database:
+  host: localhost
+  port: 5449
+  user: root
+  password: password
+  dbname: dvgmu_dormitory_db
+  sslmode: disable
+
+mdm:
+  url: http://localhost:4051

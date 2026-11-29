@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package contract.dormitory.service;
+
+option go_package = "dormitory/service;service_pb";
+
+import "dormitory/entity/registration.entity.proto";
+import "mdm/entity/user.entity.proto";
+import "mdm/entity/dormitory.entity.proto";
+import "google/protobuf/timestamp.proto";
+
+service DormitoryService {
+  rpc RegistrationCreate(RegistrationCreateRequest) returns (RegistrationCreateResponse);
+  rpc RegistrationFetch(RegistrationFetchRequest) returns (RegistrationFetchResponse);
+  rpc RegistrationCalendar(RegistrationCalendarRequest) returns (RegistrationCalendarResponse);
+  rpc RegistrationByID(RegistrationByIDRequest) returns (RegistrationByIDResponse);
+  rpc RegistrationAdminCreate(RegistrationAdminCreateRequest) returns (RegistrationCreateResponse);
+  rpc RegistrationEdit(RegistrationEditRequest) returns (RegistrationCreateResponse);
+  rpc UserSearch(UserSearchRequest) returns (UserSearchResponse);
+}
+
+message RegistrationCreateRequest { google.protobuf.Timestamp duty_date = 1; }
+message RegistrationCreateResponse {
+  int64 id = 1;
+  bool success = 2;
+  string message = 3;
+}
+message RegistrationFetchRequest {
+  optional int64 user_id = 1;
+  optional string record_book = 2;
+  optional google.protobuf.Timestamp start_date = 3;
+  optional google.protobuf.Timestamp end_date = 4;
+  bool include_all = 5;
+}
+message RegistrationView {
+  contract.dormitory.entity.Registration registration = 1;
+  contract.entity.Dormitory dormitory = 2;
+  string user_uuid = 3;
+  string user_display_name = 4;
+  string user_email = 5;
+}
+message RegistrationFetchResponse { repeated RegistrationView registrations = 1; }
+message RegistrationCalendarRequest {}
+message RegistrationCalendarResponse { repeated CalendarSlot slots = 1; }
+message CalendarSlot {
+  int32 floor = 1;
+  int32 room = 2;
+  google.protobuf.Timestamp duty_date = 3;
+}
+message RegistrationByIDRequest { int64 id = 1; }
+message RegistrationByIDResponse { RegistrationView registration = 1; }
+message RegistrationAdminCreateRequest {
+  int64 user_id = 1;
+  google.protobuf.Timestamp duty_date = 2;
+}
+message RegistrationEditRequest {
+  int64 id = 1;
+  google.protobuf.Timestamp duty_date = 2;
+}
+message UserSearchRequest { string query = 1; }
+message UserSearchResponse { repeated contract.entity.UserFull users = 1; }

@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect"
 	"dvgmu/tickets/internal/domain/models"
 	"dvgmu/tickets/internal/service"
+	"dvgmu/tickets/internal/utils"
 	entity "fesmu/contract/tickets/entity"
 	servicepb "fesmu/contract/tickets/service"
 )
@@ -53,20 +54,20 @@ func (c *TaskController) ListTasks(ctx context.Context, req *connect.Request[ser
 
 func (c *TaskController) authenticatedUserID(header http.Header) (int64, error) {
 	if c.sharedSecret == "" || subtle.ConstantTimeCompare([]byte(header.Get("X-Gateway-Secret")), []byte(c.sharedSecret)) != 1 {
-		return 0, connect.NewError(connect.CodeUnauthenticated, errors.New("trusted gateway identity required"))
+		return 0, connect.NewError(connect.CodeUnauthenticated, utils.ErrGatewayIdentityRequired)
 	}
 	userID, err := strconv.ParseInt(header.Get("X-Authenticated-User-ID"), 10, 64)
 	if err != nil || userID <= 0 {
-		return 0, connect.NewError(connect.CodeUnauthenticated, models.ErrUserIDRequired)
+		return 0, connect.NewError(connect.CodeUnauthenticated, utils.ErrUserIDRequired)
 	}
 	return userID, nil
 }
 
 func taskError(err error) error {
 	switch {
-	case errors.Is(err, models.ErrPermissionDenied):
+	case errors.Is(err, utils.ErrPermissionDenied):
 		return connect.NewError(connect.CodePermissionDenied, err)
-	case errors.Is(err, models.ErrUserIDRequired), errors.Is(err, models.ErrTitleRequired):
+	case errors.Is(err, utils.ErrUserIDRequired), errors.Is(err, utils.ErrTitleRequired):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	default:
 		return connect.NewError(connect.CodeInternal, err)

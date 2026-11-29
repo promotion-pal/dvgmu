@@ -1,6 +1,4 @@
 import type { ReactNode } from "react";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { Label } from "@/shared/ui/label";
 import type { FieldValues, Path } from "react-hook-form";
 import { useFormField } from "../prom.form";
 
@@ -23,19 +21,20 @@ export const PromFieldCheckbox = <T extends FieldValues>({
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
       <div className="flex items-start gap-2">
-        <Checkbox
+        <input
           id={name}
+          type="checkbox"
           checked={value === true}
           disabled={disabled}
           aria-invalid={Boolean(error)}
-          onCheckedChange={(checked) => setValue(checked === true)}
-          className="mt-0.5"
+          onChange={(event) => setValue(event.target.checked)}
+          className="mt-0.5 size-4 shrink-0 accent-blue-700"
         />
 
         {label && (
-          <Label htmlFor={name} className="text-sm font-normal leading-snug cursor-pointer">
+          <label htmlFor={name} className="cursor-pointer text-sm font-normal leading-snug">
             {label}
-          </Label>
+          </label>
         )}
       </div>
 

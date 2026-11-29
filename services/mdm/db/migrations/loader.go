@@ -14,6 +14,7 @@ func main() {
 		&models.User{},
 		&models.UserRole{},
 		&models.UserPermissionRecord{},
+		&models.Dormitory{},
 	)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "failed to load GORM schema: %v\n", err)

@@ -4,7 +4,7 @@ import { AnimatePresence, domAnimation, LazyMotion, MotionConfig } from "motion/
 import * as m from "motion/react-m";
 import { ROUTER } from "@/shared/config/path";
 import { useUserProvider, userHasPermission } from "@/features/provider/user.provider";
-import { UserPermission } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import {
   BookOpen,
   CircleHelp,
@@ -18,6 +18,7 @@ import {
   PanelLeftOpen,
   Settings2,
   UserRound,
+  UsersRound,
   X,
 } from "lucide-react";
 
@@ -34,7 +35,8 @@ const workspaceItems = [
 export function Sidebar({ children }: { children: ReactNode }) {
   const { user, status } = useUserProvider();
   const logout = useUserProvider((state) => state.logout);
-  const canOpenTasks = userHasPermission(user, UserPermission.USER_TASK_READ) || userHasPermission(user, UserPermission.USER_TASK_CREATE);
+  const canOpenTasks = userHasPermission(user, UserPermission.TASK_READ) || userHasPermission(user, UserPermission.TASK_CREATE);
+  const canManageUsers = user?.roles.includes(UserRole.ADMIN) ?? false;
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
@@ -148,6 +150,39 @@ export function Sidebar({ children }: { children: ReactNode }) {
                 ))}
               </SidebarSection>
 
+              <SidebarSection className="mt-7" title="Общежитие" collapsed={collapsed}>
+                    <NavLink
+                      className={({ isActive }) => `flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
+                      end
+                      to={ROUTER.DORMITORY}
+                      onClick={() => setMobileOpen(false)}
+                      title={isDesktopCollapsed ? "Дежурство" : undefined}
+                    >
+                      <ClipboardList aria-hidden="true" className="size-4 shrink-0" />
+                      <SidebarLabel collapsed={isDesktopCollapsed}>Дежурство</SidebarLabel>
+                    </NavLink>
+                    <div className={`flex h-9 cursor-not-allowed items-center gap-3 rounded-md px-2.5 text-sm text-slate-400 ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`} title="Регистрация: скоро">
+                      <UsersRound aria-hidden="true" className="size-4 shrink-0" />
+                      <SidebarLabel collapsed={isDesktopCollapsed}>Регистрация</SidebarLabel>
+                      {!isDesktopCollapsed && <span className="ml-auto text-[10px] uppercase tracking-wide">Скоро</span>}
+                    </div>
+              </SidebarSection>
+
+              {canManageUsers && (
+                <SidebarSection className="mt-7" title="Управление" collapsed={collapsed}>
+                  <NavLink
+                    className={({ isActive }) => `group flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
+                    end
+                    to={ROUTER.USERS}
+                    onClick={() => setMobileOpen(false)}
+                    title={isDesktopCollapsed ? "Пользователи" : undefined}
+                  >
+                    <UsersRound aria-hidden="true" className="size-4 shrink-0" />
+                    <SidebarLabel collapsed={isDesktopCollapsed}>Пользователи</SidebarLabel>
+                  </NavLink>
+                </SidebarSection>
+              )}
+
               <SidebarSection className="mt-7" title="Рабочая область" collapsed={collapsed}>
                 {workspaceItems.map(({ title, icon: Icon, href }) => (
                   <NavLink
@@ -180,7 +215,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
                     {user ? `${user.firstName} ${user.lastName}` : status === "loading" ? "Загружаю профиль…" : "Профиль"}
                   </span>
                   <span className="block truncate text-xs text-slate-500">
-                    ID: {user?.id.toString() ?? "—"}
+                    UUID: {user?.uuid ?? "—"}
                   </span>
                 </SidebarLabel>
               </NavLink>

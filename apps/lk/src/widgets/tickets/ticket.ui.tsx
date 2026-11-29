@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { formatTicketDate } from "./ticket.utils";
 import { useTickets } from "./ticket.fn";
 import { Card } from "@/shared/ui/card";
+import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 
 export function TicketsWidget() {
   const { tickets, loading, saving, error, refetch, createTicket, canRead, canCreate } = useTickets();
@@ -42,7 +43,11 @@ export function TicketsWidget() {
           </div>
         </form>}
 
-        {error && <p className="mt-3.5 text-sm text-red-700" role="alert">Не удалось выполнить запрос</p>}
+        {error && !canRead && (
+          <div className="mt-6">
+            <CommonServiceError service="задач" onRetry={() => void refetch()} />
+          </div>
+        )}
 
         {!canCreate && !canRead && <p className="mt-6 text-sm text-slate-500">Нет доступа к задачам</p>}
 
@@ -51,11 +56,14 @@ export function TicketsWidget() {
             <h2 className="m-0 text-[17px] font-semibold text-slate-900" id="task-list-title">Список</h2>
             <span className="grid size-6 place-items-center rounded-full bg-slate-100 px-1 text-xs text-slate-600">{tickets.length}</span>
           </div>
-          {loading ? (
-            <p className="py-6 text-sm text-slate-500">Загружаю задачи…</p>
-          ) : tickets.length === 0 ? (
-            <p className="py-6 text-sm text-slate-500">Пока нет задач. Создайте первую.</p>
-          ) : (
+          <CommonControlState
+            isLoading={loading}
+            isError={error}
+            isEmpty={tickets.length === 0}
+            error={<CommonServiceError service="задач" onRetry={() => void refetch()} />}
+            empty={<p className="py-6 text-sm text-slate-500">Пока нет задач. Создайте первую.</p>}
+            styleWrapper="min-h-0"
+          >
             <ul className="m-0 list-none p-0">
               {tickets.map((ticket) => (
                 <li className="flex min-h-[58px] items-center gap-3 border-b border-slate-100" key={ticket.id}>
@@ -67,12 +75,7 @@ export function TicketsWidget() {
                 </li>
               ))}
             </ul>
-          )}
-          {error && !loading && (
-            <button className="mt-4 rounded-md px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" type="button" onClick={() => void refetch()}>
-              Повторить загрузку
-            </button>
-          )}
+          </CommonControlState>
         </section> : canCreate && <p className="mt-6 text-sm text-slate-500">Нет доступа к списку задач</p>}
       </Card>
     </main>

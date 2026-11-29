@@ -23,24 +23,27 @@ pnpm install
 
 | Команда | Действие |
 | --- | --- |
-| `make dev` | Собирает и запускает Postgres, Tickets, MDM, Auth и API Gateway в Docker, затем запускает Vite. Фронтенд доступен на `http://localhost:5173`, Gateway — `4052`, Auth — `4053`, API задач — `4050`, MDM — `4051`. |
+| `make dev` | Собирает и запускает Postgres, Tickets, MDM, Dormitory, Auth и API Gateway в Docker, затем запускает Vite. Фронтенд доступен на `http://localhost:5173`, Gateway — `4052`, Auth — `4053`, API задач — `4050`, MDM — `4051`, Dormitory — `4054`. |
 | `make dev-stop` | Останавливает локальные контейнеры. Данные Postgres сохраняются в Docker volumes. |
-| `make prod-up` | Собирает и запускает MDM, Tickets, Auth, Gateway и LK через production Compose. Traefik делит `api.mentor.fesmu.ru`: `/api/*` идёт в Gateway, остальные маршруты — в LK. |
+| `make prod-up` | Собирает и запускает MDM, Tickets, Dormitory, Auth, Gateway и LK через production Compose. Traefik делит `api.mentor.fesmu.ru`: `/api/*` идёт в Gateway, остальные маршруты — в LK. |
 | `make prod-down` | Останавливает production сервисы без удаления данных Postgres. |
 | `make lk-prod-up` / `make lk-prod-down` | Отдельно запускает или останавливает LK за Traefik, если backend уже поднят. |
 | `make set-admin` | Интерактивно создаёт администратора в новой production-базе MDM; спрашивает имя, фамилию, необязательное отчество и email. Старую базу не использует. |
 | `make set-login` | Задаёт пароль существующему активному MDM ID; email для входа берётся из MDM, пароль вводится скрыто и хранится только в виде bcrypt-хэша в Auth. |
+| `make set-admin-dev` | Создаёт администратора в локальной dev-базе MDM. Запусти после `make dev`. |
+| `make set-login-dev` | Задаёт пароль локальному активному MDM ID для входа через dev Auth. Запусти после `make set-admin-dev`. |
 | `make panel-up` | Запускает Plane локально с публикацией портов 80/443; настройки и секреты — в `apps/panel/plane-app/plane.env`. |
 | `make panel-prod-up` | Запускает Plane за существующим Traefik на `mentor.fesmu.ru`; требует `plane.env`, `plane.prod.env` и внешнюю Docker-сеть `traefik-network`. |
 | `make panel-down` / `make panel-prod-down` | Останавливает локальный или Traefik-вариант Plane, сохраняя Docker volumes. |
 | `make panel-ps` / `make panel-logs` | Показывает состояние контейнеров или следит за логами Plane. |
-| `make proto` | Генерирует Go и TypeScript код из protobuf-контрактов в `services/tickets/contract`. |
+| `make proto` | Генерирует Go и TypeScript код из контрактов MDM, Tickets и Dormitory в `packages/go` и `packages/ts`. |
 | `make tickets-migrate-status` | Показывает состояние миграций Atlas. |
 | `make tickets-migrate-diff` | Создаёт миграцию на основе Go-моделей. |
 | `make tickets-migrate-lint` | Проверяет последние миграции. |
 | `make mdm-migrate-status` | Показывает состояние миграций MDM. |
 | `make mdm-migrate-diff` | Создаёт миграцию MDM на основе Go-моделей. |
 | `make mdm-migrate-lint` | Проверяет последние миграции MDM. |
+| `make dormitory-migrate-status` | Показывает состояние Goose-миграций Dormitory. |
 
 Для локальной разработки сервис использует настройки `services/tickets/config/local.yaml`; значения подключения к Postgres можно менять через `.env`.
 
@@ -55,21 +58,23 @@ Auth сейчас использует провайдер `auth-test-db`: про
 ## Архитектура API
 
 ```text
-Браузер → API Gateway → Auth / MDM / Tickets
+Браузер → API Gateway → Auth / MDM / Tickets / Dormitory
                           Auth → MDM
                     Tickets → MDM
+                 Dormitory → MDM (проверка permission)
 ```
 
-- Браузер обращается к единому Gateway. При `VERSION=dev` используется `http://localhost:4052`, при `VERSION=prod` — текущий домен сайта; маршруты `/api/auth/*`, `/api/mdm/*` и `/api/tickets/*` направляются в соответствующие сервисы.
-- Вход выполняет Auth. Текущий тестовый провайдер проверяет учетную запись в своей БД, связывает её с ID пользователя MDM, загружает из MDM профиль, роли и permissions и подписывает JWT.
+- Браузер обращается к единому Gateway. При `VERSION=dev` используется `http://localhost:4052`, при `VERSION=prod` — текущий домен сайта; маршруты `/api/auth/*`, `/api/mdm/*`, `/api/tickets/*` и `/api/dormitory/*` направляются в соответствующие сервисы.
+- Вход выполняет Auth. Email и профиль пользователя берутся из MDM; Auth хранит MDM ID, subject и bcrypt-хэш пароля, проверяет пароль и подписывает JWT.
 - Gateway проверяет подпись, issuer и срок JWT. Он удаляет входящие identity-заголовки клиента и сам добавляет проверенные ID, роли, permissions и межсервисный секрет.
 - Tickets получает ID из доверенного заголовка Gateway, проверяет `TASK_READ` или `TASK_CREATE` через MDM и сохраняет задачу с владельцем. ID пользователя в protobuf-запросе больше не передаётся.
 - MDM разрешает пользователю читать только собственный профиль; список пользователей и изменения доступны админу. Auth использует отдельный внутренний токен для чтения профиля перед выдачей JWT.
-- Базы разделены по сервисам: `dvgmu_tickets_db`, `dvgmu_mdm_db` и `dvgmu_auth_db`. В production Compose только Gateway публикуется во внешнюю сеть Traefik; Auth, MDM и Tickets принимают соединения из внутренней сети сервисов.
+- Dormitory получает MDM ID из проверенного Gateway-заголовка. Пользователь может создавать и читать свои записи; администрация управляет переносом и ручным созданием по permission `USER_PERMISSION_DORMITORY_MANAGE`. Календарь возвращает только занятые этажи, комнаты и даты.
+- Базы разделены по сервисам: `dvgmu_tickets_db`, `dvgmu_mdm_db`, `dvgmu_auth_db` и `dvgmu_dormitory_db`. В production Compose только Gateway публикуется во внешнюю сеть Traefik; Auth, MDM, Tickets и Dormitory принимают соединения из внутренней сети сервисов.
 
 Для production запуска используется `make prod-up`. Убедитесь, что DNS `api.mentor.fesmu.ru` указывает на сервер Traefik, доступны его entrypoint `websecure` и certificate resolver `letsencrypt`, а внешняя сеть `traefik-network` уже создана. Make создаёт сеть `dvgmu-backend`; Gateway подключён к обеим сетям, Auth, MDM и Tickets доступны только внутри backend-сети, а LK — через Traefik.
 
-Traefik маршрутизирует `https://api.mentor.fesmu.ru/api/*` в API Gateway; запросы к корню и остальным путям хоста получает LK. Под `/api` находятся `/api/auth/*`, `/api/mdm/*` и `/api/tickets/*`. Gateway router имеет больший приоритет, чем SPA-router LK. Для production в корневом `.env` задайте `VERSION=prod`; LK использует текущий домен как базовый адрес API и добавляет `/api/...`. Для локальной разработки используйте `VERSION=dev`, тогда LK обращается к Gateway на `http://localhost:4052`. В `.env` задайте `GATEWAY_DOMAIN=api.mentor.fesmu.ru`, `APP_DOMAIN=api.mentor.fesmu.ru`, `GATEWAY_PROD_ALLOWED_ORIGINS=https://api.mentor.fesmu.ru` и `MDM_ALLOWED_ORIGINS=https://api.mentor.fesmu.ru`.
+Traefik маршрутизирует `https://api.mentor.fesmu.ru/api/*` в API Gateway; запросы к корню и остальным путям хоста получает LK. Под `/api` находятся `/api/auth/*`, `/api/mdm/*`, `/api/tickets/*` и `/api/dormitory/*`. Gateway router имеет больший приоритет, чем SPA-router LK. Для production в корневом `.env` задайте `VERSION=prod`; LK использует текущий домен как базовый адрес API и добавляет `/api/...`. Для локальной разработки используйте `VERSION=dev`, тогда LK обращается к Gateway на `http://localhost:4052`. В `.env` задайте `GATEWAY_DOMAIN=api.mentor.fesmu.ru`, `APP_DOMAIN=api.mentor.fesmu.ru`, `GATEWAY_PROD_ALLOWED_ORIGINS=https://api.mentor.fesmu.ru` и `MDM_ALLOWED_ORIGINS=https://api.mentor.fesmu.ru`.
 
 Plane запускается отдельно от сервисов портала. Описание локального запуска и Traefik-варианта на `mentor.fesmu.ru` находится в `apps/panel/README.md`.
 

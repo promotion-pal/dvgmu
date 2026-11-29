@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package contract.entity;
+
+option go_package = "entity;entity_pb";
+
+import "google/protobuf/timestamp.proto";
+import "mdm/enum/user.enum.proto";
+
+message Dormitory {
+  int64 id = 1;
+  int64 user_id = 2;
+  contract.enum.UserDormitoryBuilding building = 3;
+  string room = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}

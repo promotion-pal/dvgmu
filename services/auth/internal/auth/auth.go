@@ -3,13 +3,15 @@ package auth
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
+	"dvgmu/auth/internal/utils"
 	"fesmu/contract/auth/token"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type Config struct {
@@ -37,16 +39,21 @@ type IdentityProvider interface {
 }
 
 type Service struct {
-	Port     string
-	config   Config
-	provider IdentityProvider
-	mapper   IdentityMapper
-	users    UserClient
-	log      *slog.Logger
+	Port      string
+	config    Config
+	provider  IdentityProvider
+	mapper    IdentityMapper
+	users     UserClient
+	passwords PasswordSetter
+	log       *slog.Logger
 }
 
 type UserClient interface {
-	UserFetchByID(context.Context, int64) (*User, error)
+	MDMUserFetchByID(context.Context, int64) (*User, error)
+}
+
+type PasswordSetter interface {
+	SetPassword(context.Context, int64, string, string) error
 }
 
 type tokenResponse struct {
@@ -63,14 +70,14 @@ type User struct {
 	Permissions []string
 }
 
-func New(config Config, provider IdentityProvider, mapper IdentityMapper, users UserClient, log *slog.Logger) (*Service, error) {
+func New(config Config, provider IdentityProvider, mapper IdentityMapper, users UserClient, passwords PasswordSetter, log *slog.Logger) (*Service, error) {
 	if len(config.JWTSecret) < 32 {
-		return nil, errors.New("JWT_SECRET must contain at least 32 bytes")
+		return nil, utils.ErrJWTSecretTooShort
 	}
-	if config.JWTIssuer == "" || config.TokenTTL <= 0 || provider == nil || mapper == nil || users == nil {
-		return nil, errors.New("JWT issuer, token lifetime, identity provider, identity mapper and MDM client are required")
+	if config.JWTIssuer == "" || config.TokenTTL <= 0 || provider == nil || mapper == nil || users == nil || passwords == nil {
+		return nil, utils.ErrAuthDependenciesRequired
 	}
-	return &Service{Port: config.Port, config: config, provider: provider, mapper: mapper, users: users, log: log}, nil
+	return &Service{Port: config.Port, config: config, provider: provider, mapper: mapper, users: users, passwords: passwords, log: log}, nil
 }
 
 func (s *Service) Handler() http.Handler {
@@ -81,7 +88,68 @@ func (s *Service) Handler() http.Handler {
 	s.provider.RegisterRoutes(mux, s.completeLogin)
 	mux.HandleFunc("GET /v1/auth/session", s.session)
 	mux.HandleFunc("POST /v1/auth/logout", s.logout)
+	mux.HandleFunc("PUT /v1/admin/users/{id}/password", s.setUserPassword)
 	return mux
+}
+
+func (s *Service) setUserPassword(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie(token.AccessTokenCookieName)
+	if err != nil {
+		http.Error(w, "authentication required", http.StatusUnauthorized)
+		return
+	}
+	claims, err := token.Verify(cookie.Value, []byte(s.config.JWTSecret), s.config.JWTIssuer, time.Now())
+	if err != nil {
+		http.Error(w, "authentication required", http.StatusUnauthorized)
+		return
+	}
+	actor, err := s.users.MDMUserFetchByID(r.Context(), claims.UserID)
+	if err != nil || !actor.Active || actor.UUID != claims.Subject {
+		http.Error(w, "authentication required", http.StatusUnauthorized)
+		return
+	}
+	isAdmin := false
+	for _, role := range actor.Roles {
+		if role == "USER_ROLE_ADMIN" {
+			isAdmin = true
+			break
+		}
+	}
+	if !isAdmin {
+		http.Error(w, "administrator access required", http.StatusForbidden)
+		return
+	}
+	targetID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || targetID <= 0 {
+		http.Error(w, "invalid user id", http.StatusBadRequest)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
+	var input struct {
+		Password string `json:"password"`
+	}
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if decoder.Decode(&input) != nil || len([]rune(input.Password)) < 8 {
+		http.Error(w, "password must contain at least 8 characters", http.StatusBadRequest)
+		return
+	}
+	target, err := s.users.MDMUserFetchByID(r.Context(), targetID)
+	if err != nil || !target.Active || strings.TrimSpace(target.Email) == "" {
+		http.Error(w, "active MDM user with email is required", http.StatusUnprocessableEntity)
+		return
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)
+	if err != nil {
+		http.Error(w, "could not process password", http.StatusInternalServerError)
+		return
+	}
+	if err := s.passwords.SetPassword(r.Context(), targetID, target.Email, string(hash)); err != nil {
+		s.log.Error("could not set user password", slog.Int64("user_id", targetID), slog.String("error", err.Error()))
+		http.Error(w, "could not save password", http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, external ExternalIdentity) {
@@ -90,7 +158,7 @@ func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, external
 		http.Error(w, "identity could not be linked to a local user", http.StatusUnauthorized)
 		return
 	}
-	user, err := s.users.UserFetchByID(r.Context(), userID)
+	user, err := s.users.MDMUserFetchByID(r.Context(), userID)
 	if err != nil {
 		s.log.Error("could not fetch MDM user", slog.Int64("user_id", userID), slog.String("error", err.Error()))
 		http.Error(w, "could not load user profile", http.StatusBadGateway)
@@ -115,7 +183,7 @@ func (s *Service) session(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "session expired", http.StatusUnauthorized)
 		return
 	}
-	user, err := s.users.UserFetchByID(r.Context(), claims.UserID)
+	user, err := s.users.MDMUserFetchByID(r.Context(), claims.UserID)
 	if err != nil {
 		s.log.Error("could not refresh user session", slog.Int64("user_id", claims.UserID), slog.String("error", err.Error()))
 		http.Error(w, "could not load user profile", http.StatusBadGateway)

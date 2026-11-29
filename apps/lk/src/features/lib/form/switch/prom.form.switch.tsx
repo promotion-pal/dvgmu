@@ -1,4 +1,3 @@
-import { Label } from "@/shared/ui/label";
 import type { FieldValues, Path } from "react-hook-form";
 import { useFormField } from "../prom.form";
 
@@ -39,7 +38,7 @@ export const PromFieldSwitch = <T extends FieldValues>({
         className={`
           relative inline-flex h-5 w-9 items-center rounded-full transition-colors
           focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2
-          ${currentValue ? "bg-primary" : "bg-gray-300"}
+          ${currentValue ? "bg-blue-600" : "bg-slate-300"}
           ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
           ${className}
         `}
@@ -53,9 +52,9 @@ export const PromFieldSwitch = <T extends FieldValues>({
       </button>
 
       {label && (
-        <Label htmlFor={name} className="font-medium cursor-pointer">
+        <label htmlFor={name} className="cursor-pointer font-medium text-slate-700">
           {label}
-        </Label>
+        </label>
       )}
 
       {error && <span className="text-red-500 text-sm">{error}</span>}

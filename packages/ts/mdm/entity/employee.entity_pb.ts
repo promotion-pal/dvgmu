@@ -4,6 +4,7 @@
 
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { UserEmployeeDepartment, UserEmployeeStatus } from "../enum/user.enum_pb";
 import { file_mdm_enum_user_enum } from "../enum/user.enum_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
@@ -13,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file mdm/entity/employee.entity.proto.
  */
 export const file_mdm_entity_employee_entity: GenFile = /*@__PURE__*/
-  fileDesc("CiBtZG0vZW50aXR5L2VtcGxveWVlLmVudGl0eS5wcm90bxIPY29udHJhY3QuZW50aXR5InYKCEVtcGxveWVlEgoKAmlkGAEgASgDEi4KCmNyZWF0ZWRfYXQYDSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQqIBChNjb20uY29udHJhY3QuZW50aXR5QhNFbXBsb3llZUVudGl0eVByb3RvUAFaGWZlc211L2NvbnRyYWN0L21kbS9lbnRpdHmiAgNDRViqAg9Db250cmFjdC5FbnRpdHnKAg9Db250cmFjdFxFbnRpdHniAhtDb250cmFjdFxFbnRpdHlcR1BCTWV0YWRhdGHqAhBDb250cmFjdDo6RW50aXR5YgZwcm90bzM", [file_mdm_enum_user_enum, file_google_protobuf_timestamp]);
+  fileDesc("CiBtZG0vZW50aXR5L2VtcGxveWVlLmVudGl0eS5wcm90bxIPY29udHJhY3QuZW50aXR5IocCCghFbXBsb3llZRIKCgJpZBgBIAEoAxIPCgd1c2VyX2lkGAIgASgDEjkKCmRlcGFydG1lbnQYAyABKA4yJS5jb250cmFjdC5lbnVtLlVzZXJFbXBsb3llZURlcGFydG1lbnQSMQoGc3RhdHVzGAQgASgOMiEuY29udHJhY3QuZW51bS5Vc2VyRW1wbG95ZWVTdGF0dXMSEAoIcG9zaXRpb24YBSABKAkSLgoKY3JlYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCogEKE2NvbS5jb250cmFjdC5lbnRpdHlCE0VtcGxveWVlRW50aXR5UHJvdG9QAVoZZmVzbXUvY29udHJhY3QvbWRtL2VudGl0eaICA0NFWKoCD0NvbnRyYWN0LkVudGl0ecoCD0NvbnRyYWN0XEVudGl0eeICG0NvbnRyYWN0XEVudGl0eVxHUEJNZXRhZGF0YeoCEENvbnRyYWN0OjpFbnRpdHliBnByb3RvMw", [file_mdm_enum_user_enum, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message contract.entity.Employee
@@ -25,12 +26,32 @@ export type Employee = Message<"contract.entity.Employee"> & {
   id: bigint;
 
   /**
-   * @generated from field: google.protobuf.Timestamp created_at = 13;
+   * @generated from field: int64 user_id = 2;
+   */
+  userId: bigint;
+
+  /**
+   * @generated from field: contract.enum.UserEmployeeDepartment department = 3;
+   */
+  department: UserEmployeeDepartment;
+
+  /**
+   * @generated from field: contract.enum.UserEmployeeStatus status = 4;
+   */
+  status: UserEmployeeStatus;
+
+  /**
+   * @generated from field: string position = 5;
+   */
+  position: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 6;
    */
   createdAt?: Timestamp | undefined;
 
   /**
-   * @generated from field: google.protobuf.Timestamp updated_at = 14;
+   * @generated from field: google.protobuf.Timestamp updated_at = 7;
    */
   updatedAt?: Timestamp | undefined;
 };

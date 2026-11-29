@@ -5,8 +5,8 @@ import (
 	"net/http"
 
 	"dvgmu/tickets"
-	"dvgmu/tickets/internal/access"
 	grpcapp "dvgmu/tickets/internal/app/grpc"
+	mdmclient "dvgmu/tickets/internal/clients/mdm"
 	"dvgmu/tickets/internal/config"
 	ticketgrpc "dvgmu/tickets/internal/grpc"
 	"dvgmu/tickets/internal/service"
@@ -40,7 +40,7 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 
 	taskStorage := storage.NewTaskStorage(db)
 	mdmClient := serviceconnect.NewUserServiceClient(&http.Client{Timeout: cfg.GRPC.Timeout}, cfg.MDM.URL)
-	permissionChecker := access.NewMDM(mdmClient, cfg.GatewaySharedSecret)
+	permissionChecker := mdmclient.New(mdmClient, cfg.GatewaySharedSecret)
 	taskService := service.NewTaskService(taskStorage, permissionChecker)
 	controller := ticketgrpc.NewTaskController(taskService, cfg.GatewaySharedSecret)
 	return &App{GRPCServer: grpcapp.New(log, controller, cfg.GRPC.Port)}

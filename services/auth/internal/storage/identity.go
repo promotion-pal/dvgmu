@@ -3,13 +3,13 @@ package storage
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
+	"dvgmu/auth/internal/utils"
 	"gorm.io/gorm"
 )
-
-var ErrIdentityNotFound = errors.New("auth identity not found")
 
 type AuthIdentity struct {
 	ID           int64     `gorm:"primaryKey;autoIncrement"`
@@ -33,7 +33,7 @@ func (s *IdentityStore) ByEmail(ctx context.Context, email string) (*AuthIdentit
 	var identity AuthIdentity
 	err := s.db.WithContext(ctx).Where("email = ?", strings.ToLower(strings.TrimSpace(email))).First(&identity).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, ErrIdentityNotFound
+		return nil, utils.ErrIdentityNotFound
 	}
 	return &identity, err
 }
@@ -42,7 +42,7 @@ func (s *IdentityStore) BySubject(ctx context.Context, subject string) (*AuthIde
 	var identity AuthIdentity
 	err := s.db.WithContext(ctx).Where("subject = ?", subject).First(&identity).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, ErrIdentityNotFound
+		return nil, utils.ErrIdentityNotFound
 	}
 	return &identity, err
 }
@@ -61,4 +61,17 @@ func (s *IdentityStore) Upsert(ctx context.Context, identity *AuthIdentity) erro
 		"email":         identity.Email,
 		"password_hash": identity.PasswordHash,
 	}).Error
+}
+
+func (s *IdentityStore) SetPassword(ctx context.Context, userID int64, email, passwordHash string) error {
+	var identity AuthIdentity
+	err := s.db.WithContext(ctx).Where("mdm_user_id = ?", userID).First(&identity).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		identity = AuthIdentity{MDMUserID: userID, Subject: fmt.Sprintf("auth-user-%d", userID), Email: strings.ToLower(strings.TrimSpace(email)), PasswordHash: passwordHash, CreatedAt: time.Now(), UpdatedAt: time.Now()}
+		return s.db.WithContext(ctx).Create(&identity).Error
+	}
+	if err != nil {
+		return err
+	}
+	return s.db.WithContext(ctx).Model(&identity).Updates(map[string]any{"email": strings.ToLower(strings.TrimSpace(email)), "password_hash": passwordHash, "updated_at": time.Now()}).Error
 }

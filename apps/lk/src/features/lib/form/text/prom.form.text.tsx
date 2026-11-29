@@ -2,20 +2,22 @@ import { CommonInfo } from "@/shared/components/info";
 import { cn } from "@/shared/lib/utils";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import type { ComponentProps} from "react";
+import type { InputHTMLAttributes } from "react";
 import { useState, useRef } from "react";
-import type { FieldValues, Path } from "react-hook-form";
+import type { FieldValues, Path, RegisterOptions } from "react-hook-form";
 import { useFormField } from "../prom.form";
 
-interface PromFieldInputProps<T extends FieldValues> {
+interface PromFieldInputProps<T extends FieldValues> extends Pick<InputHTMLAttributes<HTMLInputElement>, "required" | "autoComplete" | "min" | "max" | "step" | "inputMode" | "pattern" | "disabled"> {
   name: Path<T>;
   label?: string;
   className?: string;
   placeholder?: string;
   mask?: (value: string) => string;
   allowedPattern?: RegExp;
+  rules?: RegisterOptions<T, Path<T>>;
   maxLength?: number;
   info?: ComponentProps<typeof CommonInfo>;
-  type?: "text" | "email" | "tel" | "password" | "date" | "time";
+  type?: "text" | "email" | "tel" | "password" | "date" | "time" | "number";
   /** Suggestions offered while typing (a <datalist>); any other value is allowed too. */
   suggestions?: string[];
   readOnly?: boolean;
@@ -25,6 +27,7 @@ export const PromFieldInput = <T extends FieldValues>({
   name,
   mask,
   allowedPattern,
+  rules,
   maxLength,
   info,
   label,
@@ -33,8 +36,16 @@ export const PromFieldInput = <T extends FieldValues>({
   className = "border rounded-lg p-2 w-full",
   suggestions,
   readOnly = false,
+  required,
+  autoComplete,
+  min,
+  max,
+  step,
+  inputMode,
+  pattern,
+  disabled,
 }: PromFieldInputProps<T>) => {
-  const { register, error } = useFormField<T>({ name });
+  const { register, error } = useFormField<T>({ name, rules });
   const [passwordVisible, setPasswordVisible] = useState(false);
 
   const lastValidValue = useRef<string>("");
@@ -76,6 +87,14 @@ export const PromFieldInput = <T extends FieldValues>({
           type={isPassword ? (passwordVisible ? "text" : "password") : type}
           {...register}
           readOnly={readOnly}
+          required={required}
+          autoComplete={autoComplete}
+          min={min}
+          max={max}
+          step={step}
+          inputMode={inputMode}
+          pattern={pattern}
+          disabled={disabled}
           onChange={handleChange}
           placeholder={placeholder}
           className={cn(className, isPassword && "pr-10")}

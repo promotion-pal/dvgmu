@@ -9,8 +9,10 @@ import "google/protobuf/timestamp.proto";
 
 message Employee {
     int64 id = 1;
-    
-    google.protobuf.Timestamp created_at = 13;
-    google.protobuf.Timestamp updated_at = 14;
+    int64 user_id = 2;
+    contract.enum.UserEmployeeDepartment department = 3;
+    contract.enum.UserEmployeeStatus status = 4;
+    string position = 5;
+    google.protobuf.Timestamp created_at = 6;
+    google.protobuf.Timestamp updated_at = 7;
 }
-

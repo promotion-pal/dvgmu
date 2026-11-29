@@ -10,6 +10,7 @@ import (
 
 	"dvgmu/auth/internal/auth"
 	"dvgmu/auth/internal/storage"
+	"dvgmu/auth/internal/utils"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -37,7 +38,7 @@ func (p *Provider) RegisterRoutes(mux *http.ServeMux, complete auth.CompleteLogi
 			return
 		}
 		identity, err := p.identities.ByEmail(r.Context(), input.Email)
-		if errors.Is(err, storage.ErrIdentityNotFound) || err == nil && bcrypt.CompareHashAndPassword([]byte(identity.PasswordHash), []byte(input.Password)) != nil {
+		if errors.Is(err, utils.ErrIdentityNotFound) || err == nil && bcrypt.CompareHashAndPassword([]byte(identity.PasswordHash), []byte(input.Password)) != nil {
 			http.Error(w, "invalid credentials", http.StatusUnauthorized)
 			return
 		}
@@ -60,7 +61,7 @@ func NewMapper(identities *storage.IdentityStore) *Mapper {
 
 func (m *Mapper) ResolveUserID(ctx context.Context, identity auth.ExternalIdentity) (int64, error) {
 	if identity.Issuer != "auth-test-db" {
-		return 0, errors.New("identity issuer is not supported by Auth DB mapper")
+		return 0, utils.ErrUnsupportedIdentityIssuer
 	}
 	linked, err := m.identities.BySubject(ctx, identity.Subject)
 	if err != nil {

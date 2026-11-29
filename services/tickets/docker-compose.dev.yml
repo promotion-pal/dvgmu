@@ -33,7 +33,7 @@ services:
       DB_NAME: ${TICKETS_DB_NAME:-dvgmu_tickets_db}
       DB_SSLMODE: disable
       GRPC_PORT: "4050"
-      MDM_URL: ${TICKETS_DEV_MDM_URL:-http://host.docker.internal:4051}
+      MDM_URL: http://host.docker.internal:4051
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
     restart: unless-stopped
 

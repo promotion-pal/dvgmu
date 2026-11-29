@@ -17,6 +17,7 @@ func main() {
 		AuthURL:        env("GATEWAY_AUTH_URL", "http://localhost:4053"),
 		MDMURL:         env("GATEWAY_MDM_URL", "http://localhost:4051"),
 		TicketsURL:     env("GATEWAY_TICKETS_URL", "http://localhost:4050"),
+		DormitoryURL:   env("GATEWAY_DORMITORY_URL", "http://localhost:4054"),
 		JWTSecret:      os.Getenv("JWT_SECRET"),
 		SharedSecret:   os.Getenv("GATEWAY_SHARED_SECRET"),
 		JWTIssuer:      env("JWT_ISSUER", "dvgmu-auth"),

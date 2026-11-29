@@ -1,4 +1,4 @@
-import type { FieldValues, Path, PathValue} from "react-hook-form";
+import type { FieldValues, Path, PathValue, RegisterOptions} from "react-hook-form";
 import { useFormContext } from "react-hook-form";
 import { useFormField } from "../prom.form";
 
@@ -115,6 +115,7 @@ interface PromFieldSelectProps<T extends FieldValues> {
   options: PromSelectOption[];
   placeholder?: string;
   className?: string;
+  rules?: RegisterOptions<T, Path<T>>;
 }
 export const PromFieldSelect = <T extends FieldValues>({
   name,
@@ -122,8 +123,9 @@ export const PromFieldSelect = <T extends FieldValues>({
   options,
   placeholder = "Выберите значение...",
   className = "border rounded-lg p-2 w-full bg-background",
+  rules,
 }: PromFieldSelectProps<T>) => {
-  const { register, error } = useFormField<T>({ name });
+  const { register, error, value } = useFormField<T>({ name, rules });
 
   return (
     <div className="flex flex-col gap-1">
@@ -133,7 +135,12 @@ export const PromFieldSelect = <T extends FieldValues>({
         </label>
       )}
 
-      <select id={name} {...register} className={className} defaultValue="">
+      <select
+        id={name}
+        {...register}
+        className={className}
+        value={value === undefined || value === null ? "" : String(value)}
+      >
         {placeholder && (
           <option value="" disabled hidden>
             {placeholder}

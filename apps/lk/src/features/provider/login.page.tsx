@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader } from "@/shared/ui/card
 
 export function LoginPage() {
   const login = useUserProvider((state) => state.login);
+  const providerError = useUserProvider((state) => state.error);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -54,7 +55,7 @@ export function LoginPage() {
                 value={password}
               />
             </label>
-            {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
+            {(error || providerError?.message) && <p className="text-sm text-red-700" role="alert">{error || providerError?.message}</p>}
             <Button className="w-full" disabled={loading} type="submit">
               {loading ? "Вход…" : "Войти"}
             </Button>

@@ -26,6 +26,7 @@ dist-ssr/
 coverage/
 services/tickets/db/postgres/
 services/mdm/db/postgres/
+services/dormitory/db/postgres/
 
 # Local environment and machine-specific files
 .env

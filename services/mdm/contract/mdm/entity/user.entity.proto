@@ -6,6 +6,9 @@ option go_package = "entity;entity_pb";
 
 import "mdm/enum/user.enum.proto";
 import "google/protobuf/timestamp.proto";
+import "mdm/entity/student.entity.proto";
+import "mdm/entity/employee.entity.proto";
+import "mdm/entity/dormitory.entity.proto";
 
 message User {
     int64 id = 1;
@@ -28,7 +31,12 @@ message User {
     google.protobuf.Timestamp updated_at = 14;
 }
 
-message UserFull { User user = 1; }
+message UserFull {
+    User user = 1;
+    Student student = 2;
+    Employee employee = 3;
+    Dormitory dormitory = 4;
+}
 
 message UserPermission {
     string user_uuid = 1;

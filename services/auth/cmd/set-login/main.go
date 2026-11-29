@@ -11,12 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"connectrpc.com/connect"
 	authservice "dvgmu/auth"
+	mdmclient "dvgmu/auth/internal/clients/mdm"
 	"dvgmu/auth/internal/config"
 	"dvgmu/auth/internal/storage"
 	mdmenum "fesmu/contract/mdm/enum"
-	mdmservice "fesmu/contract/mdm/service"
 	"fesmu/contract/mdm/service/serviceconnect"
 	"github.com/pressly/goose/v3"
 	"golang.org/x/crypto/bcrypt"
@@ -39,18 +38,13 @@ func main() {
 	cfg := config.Load()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	mdmClient := serviceconnect.NewUserServiceClient(&http.Client{Timeout: 5 * time.Second}, cfg.MDMURL)
-	mdmRequest := connect.NewRequest(&mdmservice.UserFetchByIDRequest{Id: userID})
-	mdmRequest.Header().Set("X-Internal-Service-Token", cfg.MDMInternalToken)
-	mdmResponse, err := mdmClient.UserFetchByID(ctx, mdmRequest)
+	mdmRPC := serviceconnect.NewUserServiceClient(&http.Client{Timeout: 5 * time.Second}, cfg.MDMURL)
+	mdm := mdmclient.New(mdmRPC, cfg.MDMInternalToken)
+	user, err := mdm.MDMUserEntityByID(ctx, userID)
 	if err != nil {
 		fatal(fmt.Errorf("пользователь MDM с ID %d недоступен: %w", userID, err))
 	}
-	if mdmResponse == nil || mdmResponse.Msg == nil {
-		fatal(fmt.Errorf("MDM вернул пустой ответ для пользователя ID %d", userID))
-	}
-	user := mdmResponse.Msg.GetUser()
-	if user == nil || user.GetStatus() != mdmenum.UserStatus_USER_STATUS_ACTIVE {
+	if user.GetStatus() != mdmenum.UserStatus_USER_STATUS_ACTIVE {
 		fatal(fmt.Errorf("пользователь MDM с ID %d отсутствует или неактивен", userID))
 	}
 	email := strings.ToLower(strings.TrimSpace(user.GetEmail()))

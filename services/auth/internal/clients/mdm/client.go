@@ -1,0 +1,63 @@
+package mdmclient
+
+import (
+	"context"
+	"fmt"
+
+	"connectrpc.com/connect"
+	"dvgmu/auth/internal/auth"
+	entity "fesmu/contract/mdm/entity"
+	mdmenum "fesmu/contract/mdm/enum"
+	mdmservice "fesmu/contract/mdm/service"
+	"fesmu/contract/mdm/service/serviceconnect"
+)
+
+type Client struct {
+	client        serviceconnect.UserServiceClient
+	internalToken string
+}
+
+func New(client serviceconnect.UserServiceClient, internalToken string) *Client {
+	return &Client{client: client, internalToken: internalToken}
+}
+
+func (c *Client) MDMUserFetchByID(ctx context.Context, id int64) (*auth.User, error) {
+	user, err := c.MDMUserEntityByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return mapUser(user), nil
+}
+
+func (c *Client) MDMUserEntityByID(ctx context.Context, id int64) (*entity.User, error) {
+	request := connect.NewRequest(&mdmservice.UserFetchByIDRequest{Id: id})
+	request.Header().Set("X-Internal-Service-Token", c.internalToken)
+	response, err := c.client.UserFetchByID(ctx, request)
+	if err != nil {
+		return nil, err
+	}
+	user := response.Msg.GetUser()
+	if user == nil {
+		return nil, fmt.Errorf("MDM returned no user")
+	}
+	return user, nil
+}
+
+func mapUser(user *entity.User) *auth.User {
+	roles := make([]string, 0, len(user.GetRoles()))
+	for _, role := range user.GetRoles() {
+		if role != mdmenum.UserRole_USER_ROLE_UNSPECIFIED {
+			roles = append(roles, role.String())
+		}
+	}
+	permissions := make([]string, 0)
+	if user.GetPermission() != nil {
+		permissions = make([]string, 0, len(user.GetPermission().GetPermissions()))
+		for _, permission := range user.GetPermission().GetPermissions() {
+			if permission != mdmenum.UserPermission_USER_PERMISSION_UNSPECIFIED {
+				permissions = append(permissions, permission.String())
+			}
+		}
+	}
+	return &auth.User{ID: user.GetId(), UUID: user.GetUuid(), Email: user.GetEmail(), Active: user.GetStatus() == mdmenum.UserStatus_USER_STATUS_ACTIVE, Roles: roles, Permissions: permissions}
+}

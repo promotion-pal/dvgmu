@@ -6,8 +6,8 @@ import { UserPermission } from "@fesmu/contract/mdm/enum/user.enum_pb";
 
 export function useTickets() {
   const user = useUserProvider((state) => state.user);
-  const canRead = userHasPermission(user, UserPermission.USER_TASK_READ);
-  const canCreate = userHasPermission(user, UserPermission.USER_TASK_CREATE);
+  const canRead = userHasPermission(user, UserPermission.TASK_READ);
+  const canCreate = userHasPermission(user, UserPermission.TASK_CREATE);
   const {
     list: tickets,
     loading,

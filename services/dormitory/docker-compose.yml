@@ -1,0 +1,47 @@
+services:
+  dvgmu_dormitory_db:
+    container_name: dvgmu_dormitory_db
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${DORMITORY_DB_USER:-root}
+      POSTGRES_PASSWORD: ${DORMITORY_DB_PASSWORD:-password}
+      POSTGRES_DB: ${DORMITORY_DB_NAME:-dvgmu_dormitory_db}
+    volumes:
+      - ./db/postgres:/var/lib/postgresql/data
+    networks:
+      - dvgmu-backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  dvgmu_dormitory_api:
+    container_name: dvgmu_dormitory_api
+    build:
+      context: ../..
+      dockerfile: services/dormitory/Dockerfile
+      network: host
+    depends_on:
+      dvgmu_dormitory_db:
+        condition: service_healthy
+    environment:
+      DB_HOST: dvgmu_dormitory_db
+      DB_PORT: "5432"
+      DB_USER: ${DORMITORY_DB_USER:-root}
+      DB_PASSWORD: ${DORMITORY_DB_PASSWORD:-password}
+      DB_NAME: ${DORMITORY_DB_NAME:-dvgmu_dormitory_db}
+      DB_SSLMODE: disable
+      GRPC_PORT: "4000"
+      MDM_URL: ${DORMITORY_MDM_URL:-http://dvgmu_mdm_api:4000}
+      GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
+    networks:
+      - dvgmu-backend
+    restart: unless-stopped
+
+networks:
+  dvgmu-backend:
+    external: true
+    name: dvgmu-backend

@@ -3,22 +3,24 @@ CYAN  := $(shell tput setaf 6 2>/dev/null)
 NC    := $(shell tput sgr0 2>/dev/null)
 
 GENERATED := packages/go packages/ts
-TICKETS_COMPOSE := docker compose -f services/tickets/docker-compose.dev.yml
-MDM_COMPOSE := docker compose -f services/mdm/docker-compose.dev.yml
-AUTH_COMPOSE := docker compose -f services/auth/docker-compose.dev.yml
-GATEWAY_COMPOSE := docker compose -f services/api-gateway/docker-compose.dev.yml
+TICKETS_COMPOSE := docker compose --env-file .env -f services/tickets/docker-compose.dev.yml
+MDM_COMPOSE := docker compose --env-file .env -f services/mdm/docker-compose.dev.yml
+AUTH_COMPOSE := docker compose --env-file .env -f services/auth/docker-compose.dev.yml
+GATEWAY_COMPOSE := docker compose --env-file .env -f services/api-gateway/docker-compose.dev.yml
+DORMITORY_COMPOSE := docker compose --env-file .env -f services/dormitory/docker-compose.dev.yml
 PROD_COMPOSE := docker compose --env-file .env
 LK_PROD_COMPOSE := $(PROD_COMPOSE) -f apps/lk/docker-compose.yml
 PANEL_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml --env-file apps/panel/plane-app/plane.env
 PANEL_TRAEFIK_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml -f apps/panel/plane-app/docker-compose.traefik.yaml --env-file apps/panel/plane-app/plane.env --env-file apps/panel/plane-app/plane.prod.env
 
-.PHONY: proto dev dev-stop prod-up prod-down lk-prod-up lk-prod-down set-admin set-login panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status
+.PHONY: proto dev dev-stop prod-up prod-down lk-prod-up lk-prod-down set-admin set-login set-admin-dev set-login-dev panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status dormitory-migrate-status
 
 dev:
 	@$(TICKETS_COMPOSE) up -d --build
 	@$(MDM_COMPOSE) up -d --build
 	@$(AUTH_COMPOSE) up -d --build
 	@$(GATEWAY_COMPOSE) up -d --build
+	@$(DORMITORY_COMPOSE) up -d --build
 	@pnpm --dir apps/lk dev
 
 dev-stop:
@@ -26,12 +28,14 @@ dev-stop:
 	@$(MDM_COMPOSE) down
 	@$(AUTH_COMPOSE) down
 	@$(GATEWAY_COMPOSE) down
+	@$(DORMITORY_COMPOSE) down
 
 prod-up:
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)
 	@docker network inspect dvgmu-backend >/dev/null 2>&1 || docker network create dvgmu-backend
 	@$(PROD_COMPOSE) -f services/mdm/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/tickets/docker-compose.yml up -d --build
+	@$(PROD_COMPOSE) -f services/dormitory/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/auth/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/api-gateway/docker-compose.yml up -d --build
 	@$(LK_PROD_COMPOSE) up -d --build
@@ -41,6 +45,7 @@ prod-down:
 	@$(PROD_COMPOSE) -f services/api-gateway/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/auth/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/tickets/docker-compose.yml down
+	@$(PROD_COMPOSE) -f services/dormitory/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/mdm/docker-compose.yml down
 
 lk-prod-up:
@@ -61,6 +66,19 @@ set-login:
 		read -r -s -p "Повторите пароль: " password_confirmation; printf "\\n"; \
 		if [[ "$$password" != "$$password_confirmation" ]]; then echo "Пароли не совпадают." >&2; exit 1; fi; \
 		printf "%s\\n%s\\n" "$$mdm_user_id" "$$password" | docker exec -i dvgmu_auth ./auth-set-login; \
+		unset password password_confirmation'
+
+set-admin-dev:
+	@$(MDM_COMPOSE) exec dvgmu_mdm_api ./mdm-set-admin --config=config/local.yaml
+
+set-login-dev:
+	@bash -c '\
+		set -euo pipefail; \
+		read -r -p "ID пользователя MDM: " mdm_user_id; \
+		read -r -s -p "Пароль: " password; printf "\\n"; \
+		read -r -s -p "Повторите пароль: " password_confirmation; printf "\\n"; \
+		if [[ "$$password" != "$$password_confirmation" ]]; then echo "Пароли не совпадают." >&2; exit 1; fi; \
+		printf "%s\\n%s\\n" "$$mdm_user_id" "$$password" | $(AUTH_COMPOSE) exec -T dvgmu_auth ./auth-set-login; \
 		unset password password_confirmation'
 
 panel-up:
@@ -107,6 +125,9 @@ mdm-migrate-lint:
 
 mdm-migrate-status:
 	@cd services/mdm && atlas migrate status --env gorm
+
+dormitory-migrate-status:
+	@cd services/dormitory && go run github.com/pressly/goose/v3/cmd/goose -dir db/migrations/dormitory postgres "host=$${DORMITORY_DB_HOST:-localhost} port=$${DORMITORY_DB_PORT:-5449} user=$${DORMITORY_DB_USER:-root} password=$${DORMITORY_DB_PASSWORD:-password} dbname=$${DORMITORY_DB_NAME:-dvgmu_dormitory_db} sslmode=disable" status
 
 proto:
 	@echo "$(CYAN)📝  Generating protobuf with Buf...$(NC)"

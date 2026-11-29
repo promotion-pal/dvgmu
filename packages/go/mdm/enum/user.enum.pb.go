@@ -348,6 +348,58 @@ func (UserStudentEducationForm) EnumDescriptor() ([]byte, []int) {
 	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{5}
 }
 
+type UserDormitoryBuilding int32
+
+const (
+	UserDormitoryBuilding_USER_DORMITORY_BUILDING_UNSPECIFIED UserDormitoryBuilding = 0
+	UserDormitoryBuilding_USER_DORMITORY_BUILDING_2           UserDormitoryBuilding = 2
+	UserDormitoryBuilding_USER_DORMITORY_BUILDING_3           UserDormitoryBuilding = 3
+	UserDormitoryBuilding_USER_DORMITORY_BUILDING_4           UserDormitoryBuilding = 4
+)
+
+// Enum value maps for UserDormitoryBuilding.
+var (
+	UserDormitoryBuilding_name = map[int32]string{
+		0: "USER_DORMITORY_BUILDING_UNSPECIFIED",
+		2: "USER_DORMITORY_BUILDING_2",
+		3: "USER_DORMITORY_BUILDING_3",
+		4: "USER_DORMITORY_BUILDING_4",
+	}
+	UserDormitoryBuilding_value = map[string]int32{
+		"USER_DORMITORY_BUILDING_UNSPECIFIED": 0,
+		"USER_DORMITORY_BUILDING_2":           2,
+		"USER_DORMITORY_BUILDING_3":           3,
+		"USER_DORMITORY_BUILDING_4":           4,
+	}
+)
+
+func (x UserDormitoryBuilding) Enum() *UserDormitoryBuilding {
+	p := new(UserDormitoryBuilding)
+	*p = x
+	return p
+}
+
+func (x UserDormitoryBuilding) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (UserDormitoryBuilding) Descriptor() protoreflect.EnumDescriptor {
+	return file_mdm_enum_user_enum_proto_enumTypes[6].Descriptor()
+}
+
+func (UserDormitoryBuilding) Type() protoreflect.EnumType {
+	return &file_mdm_enum_user_enum_proto_enumTypes[6]
+}
+
+func (x UserDormitoryBuilding) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use UserDormitoryBuilding.Descriptor instead.
+func (UserDormitoryBuilding) EnumDescriptor() ([]byte, []int) {
+	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{6}
+}
+
 type UserEmployeeStatus int32
 
 const (
@@ -393,11 +445,11 @@ func (x UserEmployeeStatus) String() string {
 }
 
 func (UserEmployeeStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_mdm_enum_user_enum_proto_enumTypes[6].Descriptor()
+	return file_mdm_enum_user_enum_proto_enumTypes[7].Descriptor()
 }
 
 func (UserEmployeeStatus) Type() protoreflect.EnumType {
-	return &file_mdm_enum_user_enum_proto_enumTypes[6]
+	return &file_mdm_enum_user_enum_proto_enumTypes[7]
 }
 
 func (x UserEmployeeStatus) Number() protoreflect.EnumNumber {
@@ -406,7 +458,7 @@ func (x UserEmployeeStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UserEmployeeStatus.Descriptor instead.
 func (UserEmployeeStatus) EnumDescriptor() ([]byte, []int) {
-	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{6}
+	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{7}
 }
 
 type UserEmployeeDepartment int32
@@ -440,11 +492,11 @@ func (x UserEmployeeDepartment) String() string {
 }
 
 func (UserEmployeeDepartment) Descriptor() protoreflect.EnumDescriptor {
-	return file_mdm_enum_user_enum_proto_enumTypes[7].Descriptor()
+	return file_mdm_enum_user_enum_proto_enumTypes[8].Descriptor()
 }
 
 func (UserEmployeeDepartment) Type() protoreflect.EnumType {
-	return &file_mdm_enum_user_enum_proto_enumTypes[7]
+	return &file_mdm_enum_user_enum_proto_enumTypes[8]
 }
 
 func (x UserEmployeeDepartment) Number() protoreflect.EnumNumber {
@@ -453,7 +505,7 @@ func (x UserEmployeeDepartment) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UserEmployeeDepartment.Descriptor instead.
 func (UserEmployeeDepartment) EnumDescriptor() ([]byte, []int) {
-	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{7}
+	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{8}
 }
 
 type UserPermission int32
@@ -461,27 +513,43 @@ type UserPermission int32
 const (
 	UserPermission_USER_PERMISSION_UNSPECIFIED UserPermission = 0
 	// Task
-	UserPermission_USER_TASK_READ   UserPermission = 1
-	UserPermission_USER_TASK_CREATE UserPermission = 2
-	UserPermission_USER_TASK_UPDATE UserPermission = 3
-	UserPermission_USER_TASK_DELETE UserPermission = 4
+	UserPermission_USER_PERMISSION_TASK_READ   UserPermission = 1
+	UserPermission_USER_PERMISSION_TASK_CREATE UserPermission = 2
+	UserPermission_USER_PERMISSION_TASK_UPDATE UserPermission = 3
+	UserPermission_USER_PERMISSION_TASK_DELETE UserPermission = 4
+	// Dormitory
+	UserPermission_USER_PERMISSION_DORMITORY_MANAGE        UserPermission = 5
+	UserPermission_USER_PERMISSION_DORMITORY_EDIT          UserPermission = 6
+	UserPermission_USER_PERMISSION_DORMITORY_GENERATE_DOCS UserPermission = 7
+	UserPermission_USER_PERMISSION_DORMITORY_VIEW          UserPermission = 8
+	UserPermission_USER_PERMISSION_DORMITORY_REGISTER      UserPermission = 9
 )
 
 // Enum value maps for UserPermission.
 var (
 	UserPermission_name = map[int32]string{
 		0: "USER_PERMISSION_UNSPECIFIED",
-		1: "USER_TASK_READ",
-		2: "USER_TASK_CREATE",
-		3: "USER_TASK_UPDATE",
-		4: "USER_TASK_DELETE",
+		1: "USER_PERMISSION_TASK_READ",
+		2: "USER_PERMISSION_TASK_CREATE",
+		3: "USER_PERMISSION_TASK_UPDATE",
+		4: "USER_PERMISSION_TASK_DELETE",
+		5: "USER_PERMISSION_DORMITORY_MANAGE",
+		6: "USER_PERMISSION_DORMITORY_EDIT",
+		7: "USER_PERMISSION_DORMITORY_GENERATE_DOCS",
+		8: "USER_PERMISSION_DORMITORY_VIEW",
+		9: "USER_PERMISSION_DORMITORY_REGISTER",
 	}
 	UserPermission_value = map[string]int32{
-		"USER_PERMISSION_UNSPECIFIED": 0,
-		"USER_TASK_READ":              1,
-		"USER_TASK_CREATE":            2,
-		"USER_TASK_UPDATE":            3,
-		"USER_TASK_DELETE":            4,
+		"USER_PERMISSION_UNSPECIFIED":             0,
+		"USER_PERMISSION_TASK_READ":               1,
+		"USER_PERMISSION_TASK_CREATE":             2,
+		"USER_PERMISSION_TASK_UPDATE":             3,
+		"USER_PERMISSION_TASK_DELETE":             4,
+		"USER_PERMISSION_DORMITORY_MANAGE":        5,
+		"USER_PERMISSION_DORMITORY_EDIT":          6,
+		"USER_PERMISSION_DORMITORY_GENERATE_DOCS": 7,
+		"USER_PERMISSION_DORMITORY_VIEW":          8,
+		"USER_PERMISSION_DORMITORY_REGISTER":      9,
 	}
 )
 
@@ -496,11 +564,11 @@ func (x UserPermission) String() string {
 }
 
 func (UserPermission) Descriptor() protoreflect.EnumDescriptor {
-	return file_mdm_enum_user_enum_proto_enumTypes[8].Descriptor()
+	return file_mdm_enum_user_enum_proto_enumTypes[9].Descriptor()
 }
 
 func (UserPermission) Type() protoreflect.EnumType {
-	return &file_mdm_enum_user_enum_proto_enumTypes[8]
+	return &file_mdm_enum_user_enum_proto_enumTypes[9]
 }
 
 func (x UserPermission) Number() protoreflect.EnumNumber {
@@ -509,7 +577,7 @@ func (x UserPermission) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UserPermission.Descriptor instead.
 func (UserPermission) EnumDescriptor() ([]byte, []int) {
-	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{8}
+	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{9}
 }
 
 var File_mdm_enum_user_enum_proto protoreflect.FileDescriptor
@@ -553,7 +621,12 @@ const file_mdm_enum_user_enum_proto_rawDesc = "" +
 	"\"USER_STUDENT_EDUCATION_FORM_BUDGET\x10\x01\x12&\n" +
 	"\"USER_STUDENT_EDUCATION_FORM_TARGET\x10\x02\x12(\n" +
 	"$USER_STUDENT_EDUCATION_FORM_CONTRACT\x10\x03\x12-\n" +
-	")USER_STUDENT_EDUCATION_FORM_SPECIAL_QUOTA\x10\x04*\x9f\x02\n" +
+	")USER_STUDENT_EDUCATION_FORM_SPECIAL_QUOTA\x10\x04*\x9d\x01\n" +
+	"\x15UserDormitoryBuilding\x12'\n" +
+	"#USER_DORMITORY_BUILDING_UNSPECIFIED\x10\x00\x12\x1d\n" +
+	"\x19USER_DORMITORY_BUILDING_2\x10\x02\x12\x1d\n" +
+	"\x19USER_DORMITORY_BUILDING_3\x10\x03\x12\x1d\n" +
+	"\x19USER_DORMITORY_BUILDING_4\x10\x04*\x9f\x02\n" +
 	"\x12UserEmployeeStatus\x12$\n" +
 	" USER_PRESENCE_STATUS_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eUSER_PRESENCE_STATUS_AVAILABLE\x10\x01\x12!\n" +
@@ -564,13 +637,18 @@ const file_mdm_enum_user_enum_proto_rawDesc = "" +
 	"\"USER_PRESENCE_STATUS_BUSINESS_TRIP\x10\x06*c\n" +
 	"\x16UserEmployeeDepartment\x12(\n" +
 	"$USER_EMPLOYEE_DEPARTMENT_UNSPECIFIED\x10\x00\x12\x1f\n" +
-	"\x1bUSER_EMPLOYEE_DEPARTMENT_IT\x10\x01*\x87\x01\n" +
+	"\x1bUSER_EMPLOYEE_DEPARTMENT_IT\x10\x01*\xf6\x02\n" +
 	"\x0eUserPermission\x12\x1f\n" +
-	"\x1bUSER_PERMISSION_UNSPECIFIED\x10\x00\x12\x12\n" +
-	"\x0eUSER_TASK_READ\x10\x01\x12\x14\n" +
-	"\x10USER_TASK_CREATE\x10\x02\x12\x14\n" +
-	"\x10USER_TASK_UPDATE\x10\x03\x12\x14\n" +
-	"\x10USER_TASK_DELETE\x10\x04B\x90\x01\n" +
+	"\x1bUSER_PERMISSION_UNSPECIFIED\x10\x00\x12\x1d\n" +
+	"\x19USER_PERMISSION_TASK_READ\x10\x01\x12\x1f\n" +
+	"\x1bUSER_PERMISSION_TASK_CREATE\x10\x02\x12\x1f\n" +
+	"\x1bUSER_PERMISSION_TASK_UPDATE\x10\x03\x12\x1f\n" +
+	"\x1bUSER_PERMISSION_TASK_DELETE\x10\x04\x12$\n" +
+	" USER_PERMISSION_DORMITORY_MANAGE\x10\x05\x12\"\n" +
+	"\x1eUSER_PERMISSION_DORMITORY_EDIT\x10\x06\x12+\n" +
+	"'USER_PERMISSION_DORMITORY_GENERATE_DOCS\x10\a\x12\"\n" +
+	"\x1eUSER_PERMISSION_DORMITORY_VIEW\x10\b\x12&\n" +
+	"\"USER_PERMISSION_DORMITORY_REGISTER\x10\tB\x90\x01\n" +
 	"\x11com.contract.enumB\rUserEnumProtoP\x01Z\x17fesmu/contract/mdm/enum\xa2\x02\x03CEX\xaa\x02\rContract.Enum\xca\x02\rContract\\Enum\xe2\x02\x19Contract\\Enum\\GPBMetadata\xea\x02\x0eContract::Enumb\x06proto3"
 
 var (
@@ -585,7 +663,7 @@ func file_mdm_enum_user_enum_proto_rawDescGZIP() []byte {
 	return file_mdm_enum_user_enum_proto_rawDescData
 }
 
-var file_mdm_enum_user_enum_proto_enumTypes = make([]protoimpl.EnumInfo, 9)
+var file_mdm_enum_user_enum_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
 var file_mdm_enum_user_enum_proto_goTypes = []any{
 	(UserStatus)(0),               // 0: contract.enum.UserStatus
 	(UserRole)(0),                 // 1: contract.enum.UserRole
@@ -593,9 +671,10 @@ var file_mdm_enum_user_enum_proto_goTypes = []any{
 	(UserNationality)(0),          // 3: contract.enum.UserNationality
 	(UserStudentStatus)(0),        // 4: contract.enum.UserStudentStatus
 	(UserStudentEducationForm)(0), // 5: contract.enum.UserStudentEducationForm
-	(UserEmployeeStatus)(0),       // 6: contract.enum.UserEmployeeStatus
-	(UserEmployeeDepartment)(0),   // 7: contract.enum.UserEmployeeDepartment
-	(UserPermission)(0),           // 8: contract.enum.UserPermission
+	(UserDormitoryBuilding)(0),    // 6: contract.enum.UserDormitoryBuilding
+	(UserEmployeeStatus)(0),       // 7: contract.enum.UserEmployeeStatus
+	(UserEmployeeDepartment)(0),   // 8: contract.enum.UserEmployeeDepartment
+	(UserPermission)(0),           // 9: contract.enum.UserPermission
 }
 var file_mdm_enum_user_enum_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -615,7 +694,7 @@ func file_mdm_enum_user_enum_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mdm_enum_user_enum_proto_rawDesc), len(file_mdm_enum_user_enum_proto_rawDesc)),
-			NumEnums:      9,
+			NumEnums:      10,
 			NumMessages:   0,
 			NumExtensions: 0,
 			NumServices:   0,

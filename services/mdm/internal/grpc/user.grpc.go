@@ -11,21 +11,133 @@ import (
 	"connectrpc.com/connect"
 	"dvgmu/mdm/internal/domain/models"
 	internalservice "dvgmu/mdm/internal/service"
+	"dvgmu/mdm/internal/utils"
 	entity "fesmu/contract/mdm/entity"
+	enum "fesmu/contract/mdm/enum"
 	servicepb "fesmu/contract/mdm/service"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type UserController struct {
 	service              *internalservice.UserService
+	students             *internalservice.StudentService
+	employees            *internalservice.EmployeeService
+	dormitory            *internalservice.DormitoryService
 	internalServiceToken string
 	gatewaySharedSecret  string
 }
 
 const adminRole = "USER_ROLE_ADMIN"
 
-func NewUserController(userService *internalservice.UserService, internalServiceToken, gatewaySharedSecret string) *UserController {
-	return &UserController{service: userService, internalServiceToken: internalServiceToken, gatewaySharedSecret: gatewaySharedSecret}
+func NewUserController(userService *internalservice.UserService, studentService *internalservice.StudentService, employeeService *internalservice.EmployeeService, dormitoryService *internalservice.DormitoryService, internalServiceToken, gatewaySharedSecret string) *UserController {
+	return &UserController{service: userService, students: studentService, employees: employeeService, dormitory: dormitoryService, internalServiceToken: internalServiceToken, gatewaySharedSecret: gatewaySharedSecret}
+}
+
+func (c *UserController) EmployeeFetchByUserID(ctx context.Context, req *connect.Request[servicepb.EmployeeFetchByUserIDRequest]) (*connect.Response[servicepb.EmployeeFetchByUserIDResponse], error) {
+	if err := c.authorize(req.Header(), req.Msg.GetUserId(), false, true); err != nil {
+		return nil, err
+	}
+	employee, err := c.employees.FetchByUserID(ctx, req.Msg.GetUserId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	response := &servicepb.EmployeeFetchByUserIDResponse{}
+	if employee != nil {
+		response.Employee = employee.ToProto()
+	}
+	return connect.NewResponse(response), nil
+}
+
+func (c *UserController) EmployeeUpsert(ctx context.Context, req *connect.Request[servicepb.EmployeeUpsertRequest]) (*connect.Response[servicepb.EmployeeUpsertResponse], error) {
+	if err := c.authorize(req.Header(), 0, true, false); err != nil {
+		return nil, err
+	}
+	employee, err := c.employees.Upsert(ctx, req.Msg.GetUserId(), req.Msg.GetDepartment(), req.Msg.GetStatus(), req.Msg.GetPosition())
+	if err != nil {
+		return nil, userError(err)
+	}
+	return connect.NewResponse(&servicepb.EmployeeUpsertResponse{Employee: employee.ToProto()}), nil
+}
+
+func (c *UserController) DormitoryUpsert(ctx context.Context, req *connect.Request[servicepb.DormitoryUpsertRequest]) (*connect.Response[servicepb.DormitoryUpsertResponse], error) {
+	if err := c.authorize(req.Header(), 0, true, false); err != nil {
+		return nil, err
+	}
+	profile, err := c.dormitory.Upsert(ctx, req.Msg.GetUserId(), req.Msg.GetBuilding(), req.Msg.GetRoom(), req.Msg.GetIsResident())
+	if err != nil {
+		return nil, userError(err)
+	}
+	response := &servicepb.DormitoryUpsertResponse{}
+	if profile != nil {
+		response.Dormitory = profile.ToProto()
+	}
+	return connect.NewResponse(response), nil
+}
+
+func (c *UserController) DormitoryFetchByUserIDs(ctx context.Context, req *connect.Request[servicepb.DormitoryFetchByUserIDsRequest]) (*connect.Response[servicepb.DormitoryFetchByUserIDsResponse], error) {
+	if err := c.authorize(req.Header(), 0, false, true); err != nil {
+		return nil, err
+	}
+	profiles, err := c.dormitory.FetchByUserIDs(ctx, req.Msg.GetUserIds())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	response := &servicepb.DormitoryFetchByUserIDsResponse{Dormitories: make([]*entity.Dormitory, 0, len(profiles))}
+	for i := range profiles {
+		response.Dormitories = append(response.Dormitories, profiles[i].ToProto())
+	}
+	return connect.NewResponse(response), nil
+}
+
+func (c *UserController) StudentFetchByUserID(ctx context.Context, req *connect.Request[servicepb.StudentFetchByUserIDRequest]) (*connect.Response[servicepb.StudentFetchByUserIDResponse], error) {
+	if err := c.authorize(req.Header(), req.Msg.GetUserId(), false, true); err != nil {
+		return nil, err
+	}
+	students, err := c.students.FetchByUserID(ctx, req.Msg.GetUserId())
+	if err != nil {
+		return nil, studentError(err)
+	}
+	response := &servicepb.StudentFetchByUserIDResponse{Students: make([]*entity.Student, 0, len(students))}
+	for i := range students {
+		response.Students = append(response.Students, students[i].ToProto())
+	}
+	return connect.NewResponse(response), nil
+}
+
+func (c *UserController) StudentFetchByRecordBook(ctx context.Context, req *connect.Request[servicepb.StudentFetchByRecordBookRequest]) (*connect.Response[servicepb.StudentFetchByRecordBookResponse], error) {
+	if err := c.authorize(req.Header(), 0, false, true); err != nil {
+		return nil, err
+	}
+	students, err := c.students.FetchByRecordBook(ctx, req.Msg.GetRecordBook())
+	if err != nil {
+		return nil, studentError(err)
+	}
+	response := &servicepb.StudentFetchByRecordBookResponse{Students: make([]*entity.Student, 0, len(students))}
+	for i := range students {
+		response.Students = append(response.Students, students[i].ToProto())
+	}
+	return connect.NewResponse(response), nil
+}
+
+func (c *UserController) StudentUpsert(ctx context.Context, req *connect.Request[servicepb.StudentUpsertRequest]) (*connect.Response[servicepb.StudentUpsertResponse], error) {
+	if err := c.authorize(req.Header(), 0, true, false); err != nil {
+		return nil, err
+	}
+	student, err := c.students.Upsert(ctx, req.Msg.GetId(), req.Msg.GetUserId(), req.Msg.GetGroup(), req.Msg.GetRecordBook(), req.Msg.GetStatus(), req.Msg.GetEducationForm())
+	if err != nil {
+		return nil, studentError(err)
+	}
+	return connect.NewResponse(&servicepb.StudentUpsertResponse{Student: student.ToProto()}), nil
+}
+
+func studentError(err error) error {
+	if errors.Is(err, utils.ErrStudentNotFound) {
+		return connect.NewError(connect.CodeNotFound, err)
+	}
+	if errors.Is(err, utils.ErrInvalidUser) {
+		return connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	return connect.NewError(connect.CodeInternal, err)
 }
 
 func (c *UserController) UserFetch(ctx context.Context, req *connect.Request[servicepb.UserFetchRequest]) (*connect.Response[servicepb.UserFetchResponse], error) {
@@ -52,6 +164,72 @@ func (c *UserController) UserFetchByID(ctx context.Context, req *connect.Request
 		return nil, userError(err)
 	}
 	return connect.NewResponse(&servicepb.UserFetchByIDResponse{User: user.ToProto()}), nil
+}
+
+func (c *UserController) UserFetchByIDs(ctx context.Context, req *connect.Request[servicepb.UserFetchByIDsRequest]) (*connect.Response[servicepb.UserFetchByIDsResponse], error) {
+	if err := c.authorize(req.Header(), 0, false, true); err != nil {
+		return nil, err
+	}
+	users, err := c.service.FetchByIDs(ctx, req.Msg.GetIds())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	response := &servicepb.UserFetchByIDsResponse{Users: make([]*entity.User, 0, len(users))}
+	for i := range users {
+		response.Users = append(response.Users, users[i].ToProto())
+	}
+	return connect.NewResponse(response), nil
+}
+
+func (c *UserController) UserSearch(ctx context.Context, req *connect.Request[servicepb.UserSearchRequest]) (*connect.Response[servicepb.UserSearchResponse], error) {
+	if err := c.authorize(req.Header(), 0, false, true); err != nil {
+		return nil, err
+	}
+	users, err := c.service.Search(ctx, req.Msg.GetQuery(), int(req.Msg.GetLimit()))
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	response := &servicepb.UserSearchResponse{Users: make([]*entity.User, 0, len(users))}
+	for i := range users {
+		response.Users = append(response.Users, users[i].ToProto())
+	}
+	return connect.NewResponse(response), nil
+}
+
+func (c *UserController) UserFullFetchByID(ctx context.Context, req *connect.Request[servicepb.UserFullFetchByIDRequest]) (*connect.Response[servicepb.UserFullFetchByIDResponse], error) {
+	if err := c.authorize(req.Header(), req.Msg.GetId(), false, true); err != nil {
+		return nil, err
+	}
+	user, err := c.service.FetchByID(ctx, req.Msg.GetId())
+	if err != nil {
+		return nil, userError(err)
+	}
+	full := &entity.UserFull{User: user.ToProto()}
+	students, err := c.students.FetchByUserID(ctx, req.Msg.GetId())
+	if err != nil {
+		return nil, studentError(err)
+	}
+	for i := range students {
+		if full.Student == nil || students[i].Status == enum.UserStudentStatus_USER_STUDENT_STATUS_STUDYING {
+			full.Student = students[i].ToProto()
+			if students[i].Status == enum.UserStudentStatus_USER_STUDENT_STATUS_STUDYING {
+				break
+			}
+		}
+	}
+	employee, err := c.employees.FetchByUserID(ctx, req.Msg.GetId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	if employee != nil {
+		full.Employee = employee.ToProto()
+	}
+	if profile, fetchErr := c.dormitory.FetchByUserID(ctx, req.Msg.GetId()); fetchErr != nil {
+		return nil, connect.NewError(connect.CodeInternal, fetchErr)
+	} else if profile != nil {
+		full.Dormitory = profile.ToProto()
+	}
+	return connect.NewResponse(&servicepb.UserFullFetchByIDResponse{UserFull: full}), nil
 }
 
 func (c *UserController) UserCreate(ctx context.Context, req *connect.Request[servicepb.UserCreateRequest]) (*connect.Response[servicepb.UserCreateResponse], error) {
@@ -87,6 +265,17 @@ func (c *UserController) UserRolesSet(ctx context.Context, req *connect.Request[
 	return connect.NewResponse(&servicepb.UserRolesSetResponse{User: user.ToProto()}), nil
 }
 
+func (c *UserController) UserPermissionsSet(ctx context.Context, req *connect.Request[servicepb.UserPermissionsSetRequest]) (*connect.Response[servicepb.UserPermissionsSetResponse], error) {
+	if err := c.authorize(req.Header(), 0, true, false); err != nil {
+		return nil, err
+	}
+	user, err := c.service.PermissionsSet(ctx, req.Msg.GetId(), req.Msg.GetPermissions())
+	if err != nil {
+		return nil, userError(err)
+	}
+	return connect.NewResponse(&servicepb.UserPermissionsSetResponse{User: user.ToProto()}), nil
+}
+
 func (c *UserController) authorize(header http.Header, targetUserID int64, adminOnly, allowInternalRead bool) error {
 	internal := header.Get("X-Internal-Service-Token")
 	if allowInternalRead && c.internalServiceToken != "" && subtle.ConstantTimeCompare([]byte(internal), []byte(c.internalServiceToken)) == 1 {
@@ -94,11 +283,11 @@ func (c *UserController) authorize(header http.Header, targetUserID int64, admin
 	}
 	shared := header.Get("X-Gateway-Secret")
 	if c.gatewaySharedSecret == "" || subtle.ConstantTimeCompare([]byte(shared), []byte(c.gatewaySharedSecret)) != 1 {
-		return connect.NewError(connect.CodeUnauthenticated, errors.New("trusted gateway identity required"))
+		return connect.NewError(connect.CodeUnauthenticated, utils.ErrGatewayIdentityRequired)
 	}
 	userID, err := strconv.ParseInt(header.Get("X-Authenticated-User-ID"), 10, 64)
 	if err != nil || userID <= 0 {
-		return connect.NewError(connect.CodeUnauthenticated, errors.New("authenticated identity required"))
+		return connect.NewError(connect.CodeUnauthenticated, utils.ErrAuthenticatedIdentityRequired)
 	}
 	admin := false
 	for _, role := range strings.Split(header.Get("X-Authenticated-Roles"), ",") {
@@ -108,7 +297,7 @@ func (c *UserController) authorize(header http.Header, targetUserID int64, admin
 		}
 	}
 	if adminOnly && !admin || targetUserID > 0 && targetUserID != userID && !admin {
-		return connect.NewError(connect.CodePermissionDenied, errors.New("not allowed to access this user"))
+		return connect.NewError(connect.CodePermissionDenied, utils.ErrUserAccessDenied)
 	}
 	return nil
 }
@@ -134,13 +323,15 @@ func userParams(firstName, lastName string, patronymic *string, email string, ph
 
 func userError(err error) error {
 	switch {
-	case errors.Is(err, models.ErrUserNotFound):
+	case errors.Is(err, utils.ErrUserNotFound):
 		return connect.NewError(connect.CodeNotFound, err)
-	case errors.Is(err, models.ErrUserAlreadyExists):
+	case errors.Is(err, utils.ErrUserAlreadyExists):
 		return connect.NewError(connect.CodeAlreadyExists, err)
-	case errors.Is(err, models.ErrInvalidUser):
+	case errors.Is(err, utils.ErrInvalidUser):
 		return connect.NewError(connect.CodeInvalidArgument, err)
-	case errors.Is(err, models.ErrInvalidRole):
+	case errors.Is(err, utils.ErrInvalidRole):
+		return connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, utils.ErrInvalidPermission):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	default:
 		return connect.NewError(connect.CodeInternal, err)

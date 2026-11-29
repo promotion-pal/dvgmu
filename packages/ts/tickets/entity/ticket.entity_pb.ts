@@ -38,3 +38,4 @@ export type Task = Message<"contract.tickets.entity.Task"> & {
  */
 export const TaskSchema: GenMessage<Task> = /*@__PURE__*/
   messageDesc(file_tickets_entity_ticket_entity, 0);
+

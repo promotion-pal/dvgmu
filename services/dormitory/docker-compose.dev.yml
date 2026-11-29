@@ -1,0 +1,44 @@
+services:
+  dvgmu_dormitory_db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${DORMITORY_DB_USER:-root}
+      POSTGRES_PASSWORD: ${DORMITORY_DB_PASSWORD:-password}
+      POSTGRES_DB: ${DORMITORY_DB_NAME:-dvgmu_dormitory_db}
+    ports:
+      - "${DORMITORY_DB_PORT:-5449}:5432"
+    volumes:
+      - dormitory_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  dvgmu_dormitory_api:
+    build:
+      context: ../..
+      dockerfile: services/dormitory/Dockerfile
+    command: ["./dormitory", "--config=config/local.yaml"]
+    depends_on:
+      dvgmu_dormitory_db:
+        condition: service_healthy
+    ports:
+      - "${DORMITORY_GRPC_PORT:-4054}:4054"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      DB_HOST: dvgmu_dormitory_db
+      DB_PORT: "5432"
+      DB_USER: ${DORMITORY_DB_USER:-root}
+      DB_PASSWORD: ${DORMITORY_DB_PASSWORD:-password}
+      DB_NAME: ${DORMITORY_DB_NAME:-dvgmu_dormitory_db}
+      DB_SSLMODE: disable
+      GRPC_PORT: "4054"
+      MDM_URL: http://host.docker.internal:4051
+      GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
+    restart: unless-stopped
+
+volumes:
+  dormitory_pgdata:

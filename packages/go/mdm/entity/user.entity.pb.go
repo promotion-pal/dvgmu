@@ -174,6 +174,9 @@ func (x *User) GetUpdatedAt() *timestamppb.Timestamp {
 type UserFull struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	User          *User                  `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	Student       *Student               `protobuf:"bytes,2,opt,name=student,proto3" json:"student,omitempty"`
+	Employee      *Employee              `protobuf:"bytes,3,opt,name=employee,proto3" json:"employee,omitempty"`
+	Dormitory     *Dormitory             `protobuf:"bytes,4,opt,name=dormitory,proto3" json:"dormitory,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -211,6 +214,27 @@ func (*UserFull) Descriptor() ([]byte, []int) {
 func (x *UserFull) GetUser() *User {
 	if x != nil {
 		return x.User
+	}
+	return nil
+}
+
+func (x *UserFull) GetStudent() *Student {
+	if x != nil {
+		return x.Student
+	}
+	return nil
+}
+
+func (x *UserFull) GetEmployee() *Employee {
+	if x != nil {
+		return x.Employee
+	}
+	return nil
+}
+
+func (x *UserFull) GetDormitory() *Dormitory {
+	if x != nil {
+		return x.Dormitory
 	}
 	return nil
 }
@@ -271,7 +295,7 @@ var File_mdm_entity_user_entity_proto protoreflect.FileDescriptor
 
 const file_mdm_entity_user_entity_proto_rawDesc = "" +
 	"\n" +
-	"\x1cmdm/entity/user.entity.proto\x12\x0fcontract.entity\x1a\x18mdm/enum/user.enum.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf0\x04\n" +
+	"\x1cmdm/entity/user.entity.proto\x12\x0fcontract.entity\x1a\x18mdm/enum/user.enum.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fmdm/entity/student.entity.proto\x1a mdm/entity/employee.entity.proto\x1a!mdm/entity/dormitory.entity.proto\"\xf0\x04\n" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04uuid\x18\x02 \x01(\tR\x04uuid\x12%\n" +
@@ -299,9 +323,12 @@ const file_mdm_entity_user_entity_proto_rawDesc = "" +
 	"\r_ad_object_idB\r\n" +
 	"\v_patronymicB\b\n" +
 	"\x06_phoneB\v\n" +
-	"\t_birthday\"5\n" +
+	"\t_birthday\"\xda\x01\n" +
 	"\bUserFull\x12)\n" +
-	"\x04user\x18\x01 \x01(\v2\x15.contract.entity.UserR\x04user\"n\n" +
+	"\x04user\x18\x01 \x01(\v2\x15.contract.entity.UserR\x04user\x122\n" +
+	"\astudent\x18\x02 \x01(\v2\x18.contract.entity.StudentR\astudent\x125\n" +
+	"\bemployee\x18\x03 \x01(\v2\x19.contract.entity.EmployeeR\bemployee\x128\n" +
+	"\tdormitory\x18\x04 \x01(\v2\x1a.contract.entity.DormitoryR\tdormitory\"n\n" +
 	"\x0eUserPermission\x12\x1b\n" +
 	"\tuser_uuid\x18\x01 \x01(\tR\buserUuid\x12?\n" +
 	"\vpermissions\x18\x02 \x03(\x0e2\x1d.contract.enum.UserPermissionR\vpermissionsB\x9e\x01\n" +
@@ -327,22 +354,28 @@ var file_mdm_entity_user_entity_proto_goTypes = []any{
 	(enum.UserRole)(0),            // 3: contract.enum.UserRole
 	(enum.UserStatus)(0),          // 4: contract.enum.UserStatus
 	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
-	(enum.UserPermission)(0),      // 6: contract.enum.UserPermission
+	(*Student)(nil),               // 6: contract.entity.Student
+	(*Employee)(nil),              // 7: contract.entity.Employee
+	(*Dormitory)(nil),             // 8: contract.entity.Dormitory
+	(enum.UserPermission)(0),      // 9: contract.enum.UserPermission
 }
 var file_mdm_entity_user_entity_proto_depIdxs = []int32{
-	2, // 0: contract.entity.User.permission:type_name -> contract.entity.UserPermission
-	3, // 1: contract.entity.User.roles:type_name -> contract.enum.UserRole
-	4, // 2: contract.entity.User.status:type_name -> contract.enum.UserStatus
-	5, // 3: contract.entity.User.birthday:type_name -> google.protobuf.Timestamp
-	5, // 4: contract.entity.User.created_at:type_name -> google.protobuf.Timestamp
-	5, // 5: contract.entity.User.updated_at:type_name -> google.protobuf.Timestamp
-	0, // 6: contract.entity.UserFull.user:type_name -> contract.entity.User
-	6, // 7: contract.entity.UserPermission.permissions:type_name -> contract.enum.UserPermission
-	8, // [8:8] is the sub-list for method output_type
-	8, // [8:8] is the sub-list for method input_type
-	8, // [8:8] is the sub-list for extension type_name
-	8, // [8:8] is the sub-list for extension extendee
-	0, // [0:8] is the sub-list for field type_name
+	2,  // 0: contract.entity.User.permission:type_name -> contract.entity.UserPermission
+	3,  // 1: contract.entity.User.roles:type_name -> contract.enum.UserRole
+	4,  // 2: contract.entity.User.status:type_name -> contract.enum.UserStatus
+	5,  // 3: contract.entity.User.birthday:type_name -> google.protobuf.Timestamp
+	5,  // 4: contract.entity.User.created_at:type_name -> google.protobuf.Timestamp
+	5,  // 5: contract.entity.User.updated_at:type_name -> google.protobuf.Timestamp
+	0,  // 6: contract.entity.UserFull.user:type_name -> contract.entity.User
+	6,  // 7: contract.entity.UserFull.student:type_name -> contract.entity.Student
+	7,  // 8: contract.entity.UserFull.employee:type_name -> contract.entity.Employee
+	8,  // 9: contract.entity.UserFull.dormitory:type_name -> contract.entity.Dormitory
+	9,  // 10: contract.entity.UserPermission.permissions:type_name -> contract.enum.UserPermission
+	11, // [11:11] is the sub-list for method output_type
+	11, // [11:11] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_mdm_entity_user_entity_proto_init() }
@@ -350,6 +383,9 @@ func file_mdm_entity_user_entity_proto_init() {
 	if File_mdm_entity_user_entity_proto != nil {
 		return
 	}
+	file_mdm_entity_student_entity_proto_init()
+	file_mdm_entity_employee_entity_proto_init()
+	file_mdm_entity_dormitory_entity_proto_init()
 	file_mdm_entity_user_entity_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

@@ -39,6 +39,9 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 
 	userStorage := storage.NewUserStorage(db)
 	userService := service.NewUserService(userStorage)
-	userController := grpc.NewUserController(userService, cfg.InternalServiceToken, cfg.GatewaySharedSecret)
+	studentService := service.NewStudentService(storage.NewStudentStorage(db))
+	employeeService := service.NewEmployeeService(storage.NewEmployeeStorage(db))
+	dormitoryService := service.NewDormitoryService(storage.NewDormitoryStorage(db))
+	userController := grpc.NewUserController(userService, studentService, employeeService, dormitoryService, cfg.InternalServiceToken, cfg.GatewaySharedSecret)
 	return &App{GRPCServer: grpcapp.New(log, userController, cfg.GRPC.Port, cfg.GRPC.AllowedOrigins)}
 }

@@ -1,22 +1,15 @@
 package models
 
 import (
-	"errors"
 	"net/mail"
 	"sort"
 	"strings"
 	"time"
 
+	"dvgmu/mdm/internal/utils"
 	entity "fesmu/contract/mdm/entity"
 	enum "fesmu/contract/mdm/enum"
 	"google.golang.org/protobuf/types/known/timestamppb"
-)
-
-var (
-	ErrUserNotFound      = errors.New("user not found")
-	ErrUserAlreadyExists = errors.New("user already exists")
-	ErrInvalidUser       = errors.New("invalid user")
-	ErrInvalidRole       = errors.New("invalid user role")
 )
 
 type User struct {
@@ -96,11 +89,26 @@ func (u *User) EffectivePermissions() []enum.UserPermission {
 		}
 	}
 
-	permissions := make([]enum.UserPermission, 0, len(u.Permissions))
-	for _, permission := range u.Permissions {
-		permissions = append(permissions, permission.Permission)
+	permissions := make([]enum.UserPermission, 0, len(u.Permissions)+1)
+	if hasStudentRole(u.Roles) {
+		permissions = append(permissions, enum.UserPermission_USER_PERMISSION_DORMITORY_REGISTER)
 	}
+	for _, permission := range u.Permissions {
+		if permission.Permission != enum.UserPermission_USER_PERMISSION_DORMITORY_REGISTER {
+			permissions = append(permissions, permission.Permission)
+		}
+	}
+	permissions, _ = NormalizePermissions(permissions)
 	return permissions
+}
+
+func hasStudentRole(roles []UserRole) bool {
+	for _, role := range roles {
+		if role.Role == enum.UserRole_USER_ROLE_STUDENT {
+			return true
+		}
+	}
+	return false
 }
 
 func NormalizeRoles(roles []enum.UserRole) ([]enum.UserRole, error) {
@@ -108,7 +116,7 @@ func NormalizeRoles(roles []enum.UserRole) ([]enum.UserRole, error) {
 	normalized := make([]enum.UserRole, 0, len(roles))
 	for _, role := range roles {
 		if role != enum.UserRole_USER_ROLE_STUDENT && role != enum.UserRole_USER_ROLE_EMPLOYEE && role != enum.UserRole_USER_ROLE_ADMIN {
-			return nil, ErrInvalidRole
+			return nil, utils.ErrInvalidRole
 		}
 		if _, ok := seen[role]; ok {
 			continue
@@ -116,6 +124,26 @@ func NormalizeRoles(roles []enum.UserRole) ([]enum.UserRole, error) {
 		seen[role] = struct{}{}
 		normalized = append(normalized, role)
 	}
+	return normalized, nil
+}
+
+func NormalizePermissions(permissions []enum.UserPermission) ([]enum.UserPermission, error) {
+	seen := make(map[enum.UserPermission]struct{}, len(permissions))
+	normalized := make([]enum.UserPermission, 0, len(permissions))
+	for _, permission := range permissions {
+		if permission == enum.UserPermission_USER_PERMISSION_UNSPECIFIED {
+			return nil, utils.ErrInvalidPermission
+		}
+		if _, ok := enum.UserPermission_name[int32(permission)]; !ok {
+			return nil, utils.ErrInvalidPermission
+		}
+		if _, ok := seen[permission]; ok {
+			continue
+		}
+		seen[permission] = struct{}{}
+		normalized = append(normalized, permission)
+	}
+	sort.Slice(normalized, func(i, j int) bool { return normalized[i] < normalized[j] })
 	return normalized, nil
 }
 
@@ -146,16 +174,16 @@ func NewUser(params UserCreateParams) (*User, error) {
 
 func (u *User) Validate() error {
 	if u.FirstName == "" || u.LastName == "" {
-		return ErrInvalidUser
+		return utils.ErrInvalidUser
 	}
 	if u.Email != "" {
 		address, err := mail.ParseAddress(u.Email)
 		if err != nil || address.Address != u.Email {
-			return ErrInvalidUser
+			return utils.ErrInvalidUser
 		}
 	}
 	if u.Status != enum.UserStatus_USER_STATUS_ACTIVE && u.Status != enum.UserStatus_USER_STATUS_INACTIVE {
-		return ErrInvalidUser
+		return utils.ErrInvalidUser
 	}
 	return nil
 }

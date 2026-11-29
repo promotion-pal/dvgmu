@@ -7,7 +7,7 @@
 package entity
 
 import (
-	_ "fesmu/contract/mdm/enum"
+	enum "fesmu/contract/mdm/enum"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -24,10 +24,14 @@ const (
 )
 
 type Employee struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	state         protoimpl.MessageState      `protogen:"open.v1"`
+	Id            int64                       `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId        int64                       `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Department    enum.UserEmployeeDepartment `protobuf:"varint,3,opt,name=department,proto3,enum=contract.enum.UserEmployeeDepartment" json:"department,omitempty"`
+	Status        enum.UserEmployeeStatus     `protobuf:"varint,4,opt,name=status,proto3,enum=contract.enum.UserEmployeeStatus" json:"status,omitempty"`
+	Position      string                      `protobuf:"bytes,5,opt,name=position,proto3" json:"position,omitempty"`
+	CreatedAt     *timestamppb.Timestamp      `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp      `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -69,6 +73,34 @@ func (x *Employee) GetId() int64 {
 	return 0
 }
 
+func (x *Employee) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *Employee) GetDepartment() enum.UserEmployeeDepartment {
+	if x != nil {
+		return x.Department
+	}
+	return enum.UserEmployeeDepartment(0)
+}
+
+func (x *Employee) GetStatus() enum.UserEmployeeStatus {
+	if x != nil {
+		return x.Status
+	}
+	return enum.UserEmployeeStatus(0)
+}
+
+func (x *Employee) GetPosition() string {
+	if x != nil {
+		return x.Position
+	}
+	return ""
+}
+
 func (x *Employee) GetCreatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.CreatedAt
@@ -87,13 +119,19 @@ var File_mdm_entity_employee_entity_proto protoreflect.FileDescriptor
 
 const file_mdm_entity_employee_entity_proto_rawDesc = "" +
 	"\n" +
-	" mdm/entity/employee.entity.proto\x12\x0fcontract.entity\x1a\x18mdm/enum/user.enum.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x90\x01\n" +
+	" mdm/entity/employee.entity.proto\x12\x0fcontract.entity\x1a\x18mdm/enum/user.enum.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc7\x02\n" +
 	"\bEmployee\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x129\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12E\n" +
 	"\n" +
-	"created_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"department\x18\x03 \x01(\x0e2%.contract.enum.UserEmployeeDepartmentR\n" +
+	"department\x129\n" +
+	"\x06status\x18\x04 \x01(\x0e2!.contract.enum.UserEmployeeStatusR\x06status\x12\x1a\n" +
+	"\bposition\x18\x05 \x01(\tR\bposition\x129\n" +
 	"\n" +
-	"updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\xa2\x01\n" +
+	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"\n" +
+	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\xa2\x01\n" +
 	"\x13com.contract.entityB\x13EmployeeEntityProtoP\x01Z\x19fesmu/contract/mdm/entity\xa2\x02\x03CEX\xaa\x02\x0fContract.Entity\xca\x02\x0fContract\\Entity\xe2\x02\x1bContract\\Entity\\GPBMetadata\xea\x02\x10Contract::Entityb\x06proto3"
 
 var (
@@ -110,17 +148,21 @@ func file_mdm_entity_employee_entity_proto_rawDescGZIP() []byte {
 
 var file_mdm_entity_employee_entity_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_mdm_entity_employee_entity_proto_goTypes = []any{
-	(*Employee)(nil),              // 0: contract.entity.Employee
-	(*timestamppb.Timestamp)(nil), // 1: google.protobuf.Timestamp
+	(*Employee)(nil),                 // 0: contract.entity.Employee
+	(enum.UserEmployeeDepartment)(0), // 1: contract.enum.UserEmployeeDepartment
+	(enum.UserEmployeeStatus)(0),     // 2: contract.enum.UserEmployeeStatus
+	(*timestamppb.Timestamp)(nil),    // 3: google.protobuf.Timestamp
 }
 var file_mdm_entity_employee_entity_proto_depIdxs = []int32{
-	1, // 0: contract.entity.Employee.created_at:type_name -> google.protobuf.Timestamp
-	1, // 1: contract.entity.Employee.updated_at:type_name -> google.protobuf.Timestamp
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	1, // 0: contract.entity.Employee.department:type_name -> contract.enum.UserEmployeeDepartment
+	2, // 1: contract.entity.Employee.status:type_name -> contract.enum.UserEmployeeStatus
+	3, // 2: contract.entity.Employee.created_at:type_name -> google.protobuf.Timestamp
+	3, // 3: contract.entity.Employee.updated_at:type_name -> google.protobuf.Timestamp
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_mdm_entity_employee_entity_proto_init() }
