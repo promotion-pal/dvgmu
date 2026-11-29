@@ -1,6 +1,8 @@
 import { CalendarSubscription } from "@/shared/components/schedule/calendar-subscription";
 import { useRef, useState, type ReactNode } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
+import { Code, ConnectError } from "@connectrpc/connect";
+import { toast } from "sonner";
 import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import type { Event, PublicEvent } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
@@ -21,6 +23,7 @@ import { SchedulaChanges } from "./schedula-changes.ui";
 import { SchedulaCompleteness } from "./schedula-completeness.ui";
 import { SchedulaWorkload } from "./schedula-workload.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
+import { schedulaClient } from "./schedula.api";
 import { useSchedula } from "./schedula.fn";
 import { addDays, changeTypes, dateLabel, eventFields, eventStatuses, eventTime, eventTypes, periodTypes, publicScheduleParams, scheduleDate, scheduleWeek, timeLabel, today } from "./schedula.utils";
 
@@ -40,6 +43,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const mobile = useIsMobile();
     const { filter, setFilter, personal: requestedPersonal, state, catalog, catalogError, reload } = useSchedula(publicView, !admin && (student || teacher));
     const [editor, setEditor] = useState<EditorState>();
+    const [removing, setRemoving] = useState(false);
     const cardTrigger = useRef<HTMLAnchorElement>(null);
     const internal = state?.kind === "private" ? state.result : undefined;
     const external = state?.kind === "public" ? state.result : undefined;
@@ -147,6 +151,21 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
         if (locationState?.scheduleCardOpened) navigate(-1);
         else void navigate({ search }, { replace: true, state: locationState, preventScrollReset: true });
     };
+    const unplace = async (event: Event) => {
+        setRemoving(true);
+        try {
+            await schedulaClient.workloadUnplace({ eventId: event.id, revision: event.revision });
+            if (window.location.hash === hash) closeCard();
+            reload();
+            toast.success("Занятие снято. Часы возвращены в остаток нагрузки.");
+        } catch (cause) {
+            const error = ConnectError.from(cause);
+            toast.error(error.rawMessage);
+            if (error.code === Code.FailedPrecondition || error.code === Code.NotFound) reload();
+        } finally {
+            setRemoving(false);
+        }
+    };
     const editEvent = (item: Event): EditorState | undefined => {
         if (reader) return;
         if ((internal?.canEdit || internal?.canPublish) && item.status === EventStatus.DRAFT) return { kind: "event", event: item };
@@ -174,6 +193,8 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     }
     const selectedFields = selected && eventFields(selected);
     const selectedEdit = selected?.$typeName === "contract.schedula.entity.Event" ? editEvent(selected) : undefined;
+    const placedDraft = selected?.$typeName === "contract.schedula.entity.Event" && selected.status === EventStatus.DRAFT &&
+        internal?.canEdit && internal.workloadDraftIds.includes(selected.id) ? selected : undefined;
     const selectedShare = selected && selected.status !== EventStatus.DRAFT && selected.status !== EventStatus.TRANSFER && publicLink(selected);
     const emptySchedule = <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">По выбранным условиям занятий нет.</p>;
 
@@ -327,9 +348,13 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                     </DialogHeader>
                     {selected && <EventCard event={selected} audienceLink={audienceLink} venueLink={venueLink} />}
                     {(selectedEdit || (!publicView && selectedShare)) && <div className="flex flex-wrap gap-2">
-                        {selectedEdit && <Button size="sm" onClick={() => { closeCard(); setEditor(selectedEdit); }}>
+                        {selectedEdit && <Button size="sm" disabled={removing} onClick={() => { closeCard(); setEditor(selectedEdit); }}>
                             {selectedEdit.kind === "event" ? "Открыть черновик" : "Изменения"}
                         </Button>}
+                        {placedDraft && <Button size="sm" variant="outline" disabled={removing}
+                                onClick={() => void unplace(placedDraft)}>
+                                {removing ? "Снимаем…" : "Снять с размещения"}
+                            </Button>}
                         {!publicView && selectedShare && <CommonShareLink url={selectedShare} label="Публичная ссылка" />}
                     </div>}
                 </DialogContent>
