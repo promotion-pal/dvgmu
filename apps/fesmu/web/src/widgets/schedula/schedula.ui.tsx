@@ -271,7 +271,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                     {periods.map((period) => {
                         const audience = period.audience;
                         const label = [audience?.group, audience?.subgroup].filter(Boolean).join(" ") || (audience?.course ? `${audience.course}-й курс` : "");
-                        return <Badge key={period.id} variant="secondary" className="whitespace-normal">
+                        return <Badge key={JSON.stringify([period.id, period.dateFrom])} variant="secondary" className="whitespace-normal">
                             {[label, periodTypes[period.type], `${dateLabel(period.dateFrom)} – ${dateLabel(period.dateTo)}`].filter(Boolean).join(" · ")}
                         </Badge>;
                     })}
@@ -433,7 +433,7 @@ function EventCard({ event, audienceLink, venueLink, to, onOpen }: {
         </h3>}
         {groups.length > 0 && <div className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
             {groups.map(({ group, subgroup, course }) => <span key={`${group}/${subgroup}`} className="inline-flex flex-wrap items-center gap-x-1">
-                <Link to={audienceLink(group, course)} replace={!to} preventScrollReset className={linkStyle}>{group}</Link>
+                <Link to={audienceLink(group, course)} replace={!to} preventScrollReset className={linkStyle}>{item && !subgroup ? `Группа ${group} целиком` : group}</Link>
                 {subgroup && <Link to={audienceLink(group, course, subgroup)} replace={!to} preventScrollReset className={linkStyle}>
                     Подгруппа {subgroup}
                 </Link>}
