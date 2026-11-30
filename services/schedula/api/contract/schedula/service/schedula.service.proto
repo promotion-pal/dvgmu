@@ -23,6 +23,9 @@ service SchedulaService {
   rpc WorkloadGridFetch(WorkloadGridFetchRequest) returns (WorkloadGridFetchResponse);
   rpc WorkloadPlace(WorkloadPlaceRequest) returns (WorkloadPlaceResponse);
   rpc WorkloadUnplace(WorkloadUnplaceRequest) returns (WorkloadUnplaceResponse);
+  rpc EventMove(EventMoveRequest) returns (EventMoveResponse);
+  rpc EventCancel(EventCancelRequest) returns (EventCancelResponse);
+  rpc EventWorkloadFetch(EventWorkloadFetchRequest) returns (EventWorkloadFetchResponse);
 }
 
 message ScheduleFetchRequest {
@@ -233,6 +236,7 @@ message WorkloadGridFetchResponse {
   WorkloadItem item = 2;
   int32 date_count = 3;
   repeated WorkloadDate dates = 4;
+  int32 expected_attendance = 5;
 }
 
 message WorkloadPlaceRequest {
@@ -266,3 +270,42 @@ message WorkloadUnplaceRequest {
 }
 
 message WorkloadUnplaceResponse {}
+
+message EventMoveRequest {
+  string event_id = 1;
+  int32 revision = 2;
+  string date = 3;
+  optional int32 start_minute = 4;
+  string room_id = 5;
+  string reason = 6;
+}
+
+message EventMoveResponse {
+  contract.schedula.entity.Event event = 1;
+  repeated contract.schedula.entity.Issue issues = 2;
+}
+
+message EventCancelRequest {
+  string event_id = 1;
+  int32 revision = 2;
+  string reason = 3;
+}
+
+message EventCancelResponse {
+  contract.schedula.entity.Event event = 1;
+  EventWorkload workload = 2;
+}
+
+message EventWorkload {
+  WorkloadItem item = 1;
+  int32 placement_hours = 2;
+  int32 remaining_hours = 3;
+}
+
+message EventWorkloadFetchRequest {
+  string event_id = 1;
+}
+
+message EventWorkloadFetchResponse {
+  EventWorkload workload = 1;
+}
