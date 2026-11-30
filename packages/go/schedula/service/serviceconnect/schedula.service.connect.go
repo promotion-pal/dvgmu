@@ -84,6 +84,15 @@ const (
 	// SchedulaServiceWorkloadUnplaceProcedure is the fully-qualified name of the SchedulaService's
 	// WorkloadUnplace RPC.
 	SchedulaServiceWorkloadUnplaceProcedure = "/contract.schedula.service.SchedulaService/WorkloadUnplace"
+	// SchedulaServiceEventMoveProcedure is the fully-qualified name of the SchedulaService's
+	// EventMove RPC.
+	SchedulaServiceEventMoveProcedure = "/contract.schedula.service.SchedulaService/EventMove"
+	// SchedulaServiceEventCancelProcedure is the fully-qualified name of the SchedulaService's
+	// EventCancel RPC.
+	SchedulaServiceEventCancelProcedure = "/contract.schedula.service.SchedulaService/EventCancel"
+	// SchedulaServiceEventWorkloadFetchProcedure is the fully-qualified name of the SchedulaService's
+	// EventWorkloadFetch RPC.
+	SchedulaServiceEventWorkloadFetchProcedure = "/contract.schedula.service.SchedulaService/EventWorkloadFetch"
 )
 
 // SchedulaServiceClient is a client for the contract.schedula.service.SchedulaService service.
@@ -105,6 +114,9 @@ type SchedulaServiceClient interface {
 	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
 	WorkloadPlace(context.Context, *connect.Request[service.WorkloadPlaceRequest]) (*connect.Response[service.WorkloadPlaceResponse], error)
 	WorkloadUnplace(context.Context, *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error)
+	EventMove(context.Context, *connect.Request[service.EventMoveRequest]) (*connect.Response[service.EventMoveResponse], error)
+	EventCancel(context.Context, *connect.Request[service.EventCancelRequest]) (*connect.Response[service.EventCancelResponse], error)
+	EventWorkloadFetch(context.Context, *connect.Request[service.EventWorkloadFetchRequest]) (*connect.Response[service.EventWorkloadFetchResponse], error)
 }
 
 // NewSchedulaServiceClient constructs a client for the contract.schedula.service.SchedulaService
@@ -220,6 +232,24 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(schedulaServiceMethods.ByName("WorkloadUnplace")),
 			connect.WithClientOptions(opts...),
 		),
+		eventMove: connect.NewClient[service.EventMoveRequest, service.EventMoveResponse](
+			httpClient,
+			baseURL+SchedulaServiceEventMoveProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("EventMove")),
+			connect.WithClientOptions(opts...),
+		),
+		eventCancel: connect.NewClient[service.EventCancelRequest, service.EventCancelResponse](
+			httpClient,
+			baseURL+SchedulaServiceEventCancelProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("EventCancel")),
+			connect.WithClientOptions(opts...),
+		),
+		eventWorkloadFetch: connect.NewClient[service.EventWorkloadFetchRequest, service.EventWorkloadFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceEventWorkloadFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("EventWorkloadFetch")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -242,6 +272,9 @@ type schedulaServiceClient struct {
 	workloadGridFetch   *connect.Client[service.WorkloadGridFetchRequest, service.WorkloadGridFetchResponse]
 	workloadPlace       *connect.Client[service.WorkloadPlaceRequest, service.WorkloadPlaceResponse]
 	workloadUnplace     *connect.Client[service.WorkloadUnplaceRequest, service.WorkloadUnplaceResponse]
+	eventMove           *connect.Client[service.EventMoveRequest, service.EventMoveResponse]
+	eventCancel         *connect.Client[service.EventCancelRequest, service.EventCancelResponse]
+	eventWorkloadFetch  *connect.Client[service.EventWorkloadFetchRequest, service.EventWorkloadFetchResponse]
 }
 
 // ScheduleFetch calls contract.schedula.service.SchedulaService.ScheduleFetch.
@@ -329,6 +362,21 @@ func (c *schedulaServiceClient) WorkloadUnplace(ctx context.Context, req *connec
 	return c.workloadUnplace.CallUnary(ctx, req)
 }
 
+// EventMove calls contract.schedula.service.SchedulaService.EventMove.
+func (c *schedulaServiceClient) EventMove(ctx context.Context, req *connect.Request[service.EventMoveRequest]) (*connect.Response[service.EventMoveResponse], error) {
+	return c.eventMove.CallUnary(ctx, req)
+}
+
+// EventCancel calls contract.schedula.service.SchedulaService.EventCancel.
+func (c *schedulaServiceClient) EventCancel(ctx context.Context, req *connect.Request[service.EventCancelRequest]) (*connect.Response[service.EventCancelResponse], error) {
+	return c.eventCancel.CallUnary(ctx, req)
+}
+
+// EventWorkloadFetch calls contract.schedula.service.SchedulaService.EventWorkloadFetch.
+func (c *schedulaServiceClient) EventWorkloadFetch(ctx context.Context, req *connect.Request[service.EventWorkloadFetchRequest]) (*connect.Response[service.EventWorkloadFetchResponse], error) {
+	return c.eventWorkloadFetch.CallUnary(ctx, req)
+}
+
 // SchedulaServiceHandler is an implementation of the contract.schedula.service.SchedulaService
 // service.
 type SchedulaServiceHandler interface {
@@ -349,6 +397,9 @@ type SchedulaServiceHandler interface {
 	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
 	WorkloadPlace(context.Context, *connect.Request[service.WorkloadPlaceRequest]) (*connect.Response[service.WorkloadPlaceResponse], error)
 	WorkloadUnplace(context.Context, *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error)
+	EventMove(context.Context, *connect.Request[service.EventMoveRequest]) (*connect.Response[service.EventMoveResponse], error)
+	EventCancel(context.Context, *connect.Request[service.EventCancelRequest]) (*connect.Response[service.EventCancelResponse], error)
+	EventWorkloadFetch(context.Context, *connect.Request[service.EventWorkloadFetchRequest]) (*connect.Response[service.EventWorkloadFetchResponse], error)
 }
 
 // NewSchedulaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -460,6 +511,24 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		connect.WithSchema(schedulaServiceMethods.ByName("WorkloadUnplace")),
 		connect.WithHandlerOptions(opts...),
 	)
+	schedulaServiceEventMoveHandler := connect.NewUnaryHandler(
+		SchedulaServiceEventMoveProcedure,
+		svc.EventMove,
+		connect.WithSchema(schedulaServiceMethods.ByName("EventMove")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceEventCancelHandler := connect.NewUnaryHandler(
+		SchedulaServiceEventCancelProcedure,
+		svc.EventCancel,
+		connect.WithSchema(schedulaServiceMethods.ByName("EventCancel")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceEventWorkloadFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceEventWorkloadFetchProcedure,
+		svc.EventWorkloadFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("EventWorkloadFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.schedula.service.SchedulaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SchedulaServiceScheduleFetchProcedure:
@@ -496,6 +565,12 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceWorkloadPlaceHandler.ServeHTTP(w, r)
 		case SchedulaServiceWorkloadUnplaceProcedure:
 			schedulaServiceWorkloadUnplaceHandler.ServeHTTP(w, r)
+		case SchedulaServiceEventMoveProcedure:
+			schedulaServiceEventMoveHandler.ServeHTTP(w, r)
+		case SchedulaServiceEventCancelProcedure:
+			schedulaServiceEventCancelHandler.ServeHTTP(w, r)
+		case SchedulaServiceEventWorkloadFetchProcedure:
+			schedulaServiceEventWorkloadFetchHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -571,4 +646,16 @@ func (UnimplementedSchedulaServiceHandler) WorkloadPlace(context.Context, *conne
 
 func (UnimplementedSchedulaServiceHandler) WorkloadUnplace(context.Context, *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.WorkloadUnplace is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) EventMove(context.Context, *connect.Request[service.EventMoveRequest]) (*connect.Response[service.EventMoveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.EventMove is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) EventCancel(context.Context, *connect.Request[service.EventCancelRequest]) (*connect.Response[service.EventCancelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.EventCancel is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) EventWorkloadFetch(context.Context, *connect.Request[service.EventWorkloadFetchRequest]) (*connect.Response[service.EventWorkloadFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.EventWorkloadFetch is not implemented"))
 }

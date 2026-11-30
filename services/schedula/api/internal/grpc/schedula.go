@@ -340,3 +340,39 @@ func (h *Handler) WorkloadUnplace(ctx context.Context, req *connect.Request[rpc.
 	}
 	return connect.NewResponse(&rpc.WorkloadUnplaceResponse{}), nil
 }
+
+func (h *Handler) EventMove(ctx context.Context, req *connect.Request[rpc.EventMoveRequest]) (*connect.Response[rpc.EventMoveResponse], error) {
+	actor := actorFromContext(ctx)
+	if err := require(actor.CanPublish); err != nil {
+		return nil, err
+	}
+	result, err := h.service.MoveEvent(ctx, req.Msg, actor)
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(result), nil
+}
+
+func (h *Handler) EventCancel(ctx context.Context, req *connect.Request[rpc.EventCancelRequest]) (*connect.Response[rpc.EventCancelResponse], error) {
+	actor := actorFromContext(ctx)
+	if err := require(actor.CanPublish); err != nil {
+		return nil, err
+	}
+	result, err := h.service.CancelEvent(ctx, req.Msg, actor)
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(result), nil
+}
+
+func (h *Handler) EventWorkloadFetch(ctx context.Context, req *connect.Request[rpc.EventWorkloadFetchRequest]) (*connect.Response[rpc.EventWorkloadFetchResponse], error) {
+	actor := actorFromContext(ctx)
+	if err := require(actor.CanEdit || actor.CanPublish); err != nil {
+		return nil, err
+	}
+	workload, err := h.service.EventWorkload(ctx, req.Msg.EventId)
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(&rpc.EventWorkloadFetchResponse{Workload: workload}), nil
+}
