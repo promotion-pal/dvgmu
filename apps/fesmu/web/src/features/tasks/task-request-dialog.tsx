@@ -24,6 +24,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { getTaskServiceForm, taskClient } from "./api";
+import { maxTaskAttachmentBytes, readAttachment } from "./task-attachments";
 import { TaskRequestField } from "./task-request-fields";
 
 type FieldError = { fieldName: string; message: string };
@@ -107,12 +108,8 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
   const restoredFields =
     restored && restored.formVersion === form.current?.version ? restored.extraFields : undefined;
   const sending = submission.status === "sending";
-  const requiredAttachment = fields.some(
-    (field) => field.required && field.type === FormFieldType.ATTACHMENT,
-  );
   const canSubmit =
     form.status === "ready" &&
-    !requiredAttachment &&
     (submission.status === "idle" || submission.status === "error");
 
   function reloadForm() {
@@ -127,7 +124,7 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
     rememberRequest(input);
     setSubmission({ status: "sending" });
     // Apply the timeout locally so the portal call needs no Connect-Timeout-Ms header.
-    const signal = AbortSignal.timeout(5000);
+    const signal = AbortSignal.timeout(30000);
     try {
       const { task } = await taskClient.createTask(input, { signal });
       if (task?.number) forgetRequest(input);
@@ -150,7 +147,7 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
     if (request) void send(request);
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSubmit || form.status !== "ready" || inFlight.current) return;
 
@@ -166,7 +163,11 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
       return;
     }
 
-    const extra = readExtraFields(element, data, fields);
+    const version = form.current.version;
+    inFlight.current = true;
+    setSubmission({ status: "sending" });
+    const extra = await readExtraFields(element, data, fields);
+    inFlight.current = false;
     if ("fieldName" in extra) {
       setSubmission({ status: "error", ...extra });
       return;
@@ -177,7 +178,7 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
         serviceId,
         title,
         description: String(data.get("description") ?? "").trim(),
-        formVersion: form.current.version,
+        formVersion: version,
         extraFields: extra.values,
         idempotencyKey: crypto.randomUUID(),
       }),
@@ -266,11 +267,6 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
             </fieldset>
           )}
 
-          {requiredAttachment && (
-            <p role="alert" className="text-destructive">
-              Для этой услуги требуется вложение. Подать заявку пока нельзя.
-            </p>
-          )}
           {form.status === "loading" && <p role="status">Загружаем форму…</p>}
           {form.status === "error" && (
             <p role="alert" className="text-destructive">Не удалось загрузить форму услуги.</p>
@@ -320,14 +316,36 @@ function fieldName(field: FormField) {
   return `field-${field.code}`;
 }
 
-function readExtraFields(form: HTMLFormElement, data: FormData, fields: FormField[]): { values: JsonObject } | FieldError {
+async function readExtraFields(form: HTMLFormElement, data: FormData, fields: FormField[]): Promise<{ values: JsonObject } | FieldError> {
   const extra: JsonObject = {};
+  let attachmentBytes = 0;
   for (const field of fields) {
-    if (field.type === FormFieldType.ATTACHMENT) continue;
-
     const name = fieldName(field);
     const error = (message: string): FieldError => ({ fieldName: name, message });
     const control = form.elements.namedItem(name);
+    if (field.type === FormFieldType.ATTACHMENT) {
+      const files = data.getAll(name).filter((file): file is File => file instanceof File && !!file.name);
+      if (files.length === 0) {
+        if (field.required) return error("Прикрепите хотя бы один файл.");
+        continue;
+      }
+      if (field.settings.case !== "attachment") return error("Настройки вложения недоступны.");
+      const { maxFiles, maxFileSizeBytes } = field.settings.value;
+      if (files.length > maxFiles) return error(`Можно прикрепить не больше ${maxFiles} файлов.`);
+      for (const file of files) {
+        if (file.size === 0 || BigInt(file.size) > maxFileSizeBytes) {
+          return error(`Файл «${file.name}» пустой или превышает допустимый размер.`);
+        }
+        attachmentBytes += file.size;
+        if (attachmentBytes > maxTaskAttachmentBytes) return error("Общий размер вложений превышает 5 МБ.");
+      }
+      try {
+        extra[field.code] = await Promise.all(files.map(readAttachment));
+      } catch {
+        return error("Не удалось прочитать файлы. Выберите их заново.");
+      }
+      continue;
+    }
     if (control instanceof HTMLInputElement && control.validity.badInput) {
       return error(field.type === FormFieldType.NUMBER ? "Введите число." : "Укажите корректную дату.");
     }
@@ -399,8 +417,14 @@ function rejectedSubmission(
     case Code.InvalidArgument: {
       const fieldCode = /\bfield "([a-z0-9_-]+)"/.exec(rawMessage)?.[1];
       const field = fields.find(({ code }) => code === fieldCode);
-      if (field && field.type !== FormFieldType.ATTACHMENT) {
-        return { status: "error", fieldName: fieldName(field), message: "Проверьте значение поля." };
+      if (field) {
+        return {
+          status: "error",
+          fieldName: fieldName(field),
+          message: field.type === FormFieldType.ATTACHMENT
+            ? "Проверьте формат, размер и имена прикреплённых файлов."
+            : "Проверьте значение поля.",
+        };
       }
       return { status: "error", message: "Проверьте заголовок, описание и поля заявки." };
     }

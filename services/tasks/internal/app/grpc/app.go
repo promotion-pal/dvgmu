@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"time"
 
+	"connectrpc.com/connect"
 	"dvgmu/tasks/internal/config"
 	"fesmu/contract/tasks/service/serviceconnect"
 )
@@ -58,7 +59,7 @@ func New(
 		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateCompleteTaskTransitionProcedure, settingsHandler)
 	}
 	if tasks != nil {
-		mux.Handle(serviceconnect.NewTaskServiceHandler(tasks))
+		mux.Handle(serviceconnect.NewTaskServiceHandler(tasks, connect.WithReadMaxBytes(8<<20)))
 	}
 	if queueAccess != nil {
 		mux.Handle(serviceconnect.NewQueueAccessServiceHandler(queueAccess))

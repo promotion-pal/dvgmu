@@ -1,6 +1,6 @@
 import { PlusIcon } from "lucide-react";
 import { Tabs } from "radix-ui";
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   listTaskDirections,
@@ -19,6 +19,8 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import {
+  ActivityFilter,
+  DeleteDictionaryEntry,
   DictionaryData,
   DictionaryFields,
   DictionaryForm,
@@ -26,6 +28,7 @@ import {
   SaveButton,
   dictionaryCard,
   dictionaryPage,
+  selectClass,
   type DictionaryValues,
 } from "./dictionary-shared";
 import "./dictionaries.css";
@@ -87,10 +90,11 @@ export default function TaskDictionaries() {
             addLabel="Добавить статус"
             showTerminal
             load={listTaskStatuses}
+            remove={(id) => taskStatuses.deleteStatus({ id }, taskCallOptions)}
             save={(entry, values, fields) => {
               const input = { ...values, terminal: fields.has("terminal") };
               return entry
-                ? taskStatuses.updateStatus({ ...input, id: entry.id }, taskCallOptions)
+                ? taskStatuses.updateStatus({ ...input, id: entry.id, active: fields.has("active") }, taskCallOptions)
                 : taskStatuses.createStatus(input, taskCallOptions);
             }}
           />
@@ -100,9 +104,10 @@ export default function TaskDictionaries() {
             label="Приоритет"
             addLabel="Добавить приоритет"
             load={listTaskPriorities}
-            save={(entry, values) =>
+            remove={(id) => taskPriorities.deletePriority({ id }, taskCallOptions)}
+            save={(entry, values, fields) =>
               entry
-                ? taskPriorities.updatePriority({ ...values, id: entry.id }, taskCallOptions)
+                ? taskPriorities.updatePriority({ ...values, id: entry.id, active: fields.has("active") }, taskCallOptions)
                 : taskPriorities.createPriority(values, taskCallOptions)
             }
           />
@@ -161,12 +166,8 @@ function DictionaryTable({
 const rowLink =
   "inline-block text-left font-semibold wrap-anywhere hover:underline focus-visible:underline";
 
-async function readServices(signal: AbortSignal) {
-  const [services, directions] = await Promise.all([
-    listTaskServices(signal),
-    listTaskDirections(signal),
-  ]);
-  const names = new Map(directions.map(({ id, name }) => [id, name]));
+async function readServices(signal: AbortSignal, directionId?: bigint) {
+  const services = await listTaskServices(signal, directionId);
 
   const queues = new Map<bigint, string[]>();
   for (let start = 0; start < services.length; start += 12) {
@@ -185,44 +186,67 @@ async function readServices(signal: AbortSignal) {
 
   return services.map((service) => ({
     ...service,
-    direction: names.get(service.directionId) ?? "—",
     queues: queues.get(service.id)?.join(", ") || "Очередь разбора",
   }));
 }
 
 function Services() {
   return (
-    <DictionaryData load={readServices}>
-      {(services) => (
-        <DictionaryTable
-          headings={["Услуга", "Направление", "Очереди", "Состояние"]}
-          empty="Услуг пока нет."
-          rows={services.map((service) => ({
-            id: service.id,
-            cells: [
-              <Link
-                className={`${rowLink} task-service-link`}
-                to={ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(service.id))}
-              >
-                {service.name}
-              </Link>,
-              service.direction,
-              service.queues,
-              <Badge
-                variant="secondary"
-                className={
-                  service.active
-                    ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
-                    : undefined
-                }
-              >
-                {service.active ? "Активна" : "Отключена"}
-              </Badge>,
-            ],
-          }))}
-        />
-      )}
+    <DictionaryData load={listTaskDirections}>
+      {(directions) => <ServiceList directions={directions} />}
     </DictionaryData>
+  );
+}
+
+function ServiceList({ directions }: { directions: { id: bigint; name: string }[] }) {
+  const [directionId, setDirectionId] = useState("");
+  const load = useCallback(
+    (signal: AbortSignal) => readServices(signal, directionId ? BigInt(directionId) : undefined),
+    [directionId],
+  );
+  const names = new Map(directions.map(({ id, name }) => [id, name]));
+
+  return (
+    <div className="grid gap-3">
+      <label className="grid w-full max-w-xs gap-1.5 text-sm font-medium">
+        Направление
+        <select className={selectClass} value={directionId} onChange={({ target }) => setDirectionId(target.value)}>
+          <option value="">Все направления</option>
+          {directions.map(({ id, name }) => <option key={String(id)} value={String(id)}>{name}</option>)}
+        </select>
+      </label>
+      <DictionaryData key={directionId} load={load}>
+        {(services) => (
+          <DictionaryTable
+            headings={["Услуга", "Направление", "Очереди", "Состояние"]}
+            empty={directionId ? "В этом направлении пока нет услуг." : "Услуг пока нет."}
+            rows={services.map((service) => ({
+              id: service.id,
+              cells: [
+                <Link
+                  className={`${rowLink} task-service-link`}
+                  to={ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(service.id))}
+                >
+                  {service.name}
+                </Link>,
+                names.get(service.directionId) ?? "—",
+                service.queues,
+                <Badge
+                  variant="secondary"
+                  className={
+                    service.active
+                      ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
+                      : undefined
+                  }
+                >
+                  {service.active ? "Активна" : "Отключена"}
+                </Badge>,
+              ],
+            }))}
+          />
+        )}
+      </DictionaryData>
+    </div>
   );
 }
 
@@ -238,8 +262,9 @@ function EditDialog({
   label,
   title,
   showTerminal,
-  showDirectionActive,
+  showDirectionHint,
   save,
+  remove,
   onClose,
   onSaved,
 }: {
@@ -247,8 +272,9 @@ function EditDialog({
   label: string;
   title: string;
   showTerminal?: boolean;
-  showDirectionActive?: boolean;
+  showDirectionHint?: boolean;
   save: NamedEditor;
+  remove: (id: bigint) => Promise<unknown>;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -273,18 +299,28 @@ function EditDialog({
                   Конечный статус
                 </label>
               )}
-              {showDirectionActive && (
+              {entry && (
                 <div className="grid gap-1">
                   <label className="flex w-fit items-center gap-2 text-sm">
                     <input type="checkbox" name="active" defaultChecked={entry?.active} />
-                    Направление активно
+                    Активно
                   </label>
-                  <p className="text-sm text-muted-foreground">
-                    Услуги отключённого направления скрыты из каталога.
-                  </p>
+                  {showDirectionHint && (
+                    <p className="text-sm text-muted-foreground">
+                      Услуги отключённого направления скрыты из каталога.
+                    </p>
+                  )}
                 </div>
               )}
               <DialogFooter>
+                {entry && (
+                  <DeleteDictionaryEntry
+                    name={entry.name}
+                    disabled={saving}
+                    remove={() => remove(entry.id)}
+                    onDeleted={onSaved}
+                  />
+                )}
                 <Button type="button" variant="outline" onClick={onClose}>
                   Отмена
                 </Button>
@@ -357,7 +393,8 @@ function Directions() {
           entry={editing}
           label="Название направления"
           title="Редактировать направление"
-          showDirectionActive
+          showDirectionHint
+          remove={(id) => taskDirections.deleteDirection({ id }, taskCallOptions)}
           save={(_, values, data) =>
             taskDirections.updateDirection(
               { ...values, id: editing.id, active: data.has("active") },
@@ -381,35 +418,43 @@ function NamedDictionary({
   showTerminal,
   load,
   save,
+  remove,
 }: {
   label: string;
   addLabel: string;
   showTerminal?: boolean;
-  load: (signal: AbortSignal) => Promise<NamedEntry[]>;
+  load: (signal: AbortSignal, active?: boolean) => Promise<NamedEntry[]>;
   save: NamedEditor;
+  remove: (id: bigint) => Promise<unknown>;
 }) {
   const [version, setVersion] = useState(0);
   const [editor, setEditor] = useState<{ entry?: NamedEntry }>();
+  const [active, setActive] = useState<boolean>();
+  const loadEntries = useCallback((signal: AbortSignal) => load(signal, active), [load, active]);
 
   return (
     <div className="grid gap-3">
-      <div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <ActivityFilter value={active} onChange={setActive} />
         <Button variant="outline" onClick={() => setEditor({})}>
           <PlusIcon />
           {addLabel}
         </Button>
       </div>
-      <DictionaryData key={version} load={load}>
+      <DictionaryData key={`${version}:${active}`} load={loadEntries}>
         {(entries) => (
           <DictionaryTable
-            headings={[label]}
-            empty={showTerminal ? "Статусов пока нет." : "Приоритетов пока нет."}
+            headings={[label, "Состояние"]}
+            empty={active === undefined
+              ? (showTerminal ? "Статусов пока нет." : "Приоритетов пока нет.")
+              : "Нет записей с выбранным состоянием."}
             rows={entries.map((entry) => ({
               id: entry.id,
               cells: [
                 <button className={rowLink} type="button" onClick={() => setEditor({ entry })}>
-                  <Badge variant="secondary">{entry.name}</Badge>
+                  {entry.name}
                 </button>,
+                <Badge variant="secondary">{entry.active ? "Активно" : "Отключено"}</Badge>,
               ],
             }))}
           />
@@ -423,6 +468,7 @@ function NamedDictionary({
           title={editor.entry ? `Редактировать: ${editor.entry.name}` : addLabel}
           showTerminal={showTerminal}
           save={save}
+          remove={remove}
           onClose={() => setEditor(undefined)}
           onSaved={() => {
             setEditor((current) => (current === editor ? undefined : current));

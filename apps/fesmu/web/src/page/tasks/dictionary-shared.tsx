@@ -2,9 +2,12 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { CommonControlState, CommonError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 
 export const dictionaryPage = "w-full max-w-[1400px] min-w-0 px-3.5 py-5 min-[851px]:px-6";
+export const selectClass =
+  "h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring";
 export const dictionaryCard = "min-w-0 rounded-xl border bg-card p-4 shadow-xs";
 
 export function DictionaryHeading({
@@ -217,5 +220,95 @@ export function SaveButton({
     <Button type="submit" disabled={disabled}>
       {saving ? "Сохраняем…" : label}
     </Button>
+  );
+}
+
+export function ActivityFilter({
+  value,
+  onChange,
+}: {
+  value: boolean | undefined;
+  onChange: (active: boolean | undefined) => void;
+}) {
+  return (
+    <label className="grid w-full max-w-xs gap-1.5 text-sm font-medium">
+      Состояние
+      <select
+        className={selectClass}
+        value={value === undefined ? "" : String(value)}
+        onChange={({ target }) => onChange(target.value === "" ? undefined : target.value === "true")}
+      >
+        <option value="">Все записи</option>
+        <option value="true">Активные</option>
+        <option value="false">Неактивные</option>
+      </select>
+    </label>
+  );
+}
+
+export function DeleteDictionaryEntry({
+  name,
+  description = "Запись будет удалена из справочника.",
+  disabled,
+  remove,
+  onDeleted,
+}: {
+  name: string;
+  description?: string;
+  disabled?: boolean;
+  remove: () => Promise<unknown>;
+  onDeleted: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function confirmDelete() {
+    if (pending) return;
+    setPending(true);
+    setError("");
+    try {
+      await remove();
+    } catch (cause) {
+      const code = ConnectError.from(cause).code;
+      if (code !== Code.NotFound) {
+        setError(code === Code.FailedPrecondition
+          ? "Запись используется и не может быть удалена."
+          : "Не удалось удалить запись. Попробуйте ещё раз.");
+        setPending(false);
+        return;
+      }
+    }
+    setPending(false);
+    setOpen(false);
+    onDeleted();
+  }
+
+  return (
+    <>
+      <Button type="button" variant="destructive" disabled={disabled} onClick={() => {
+        setError("");
+        setOpen(true);
+      }}>
+        Удалить
+      </Button>
+      <Dialog open={open} onOpenChange={(next) => { if (!pending) setOpen(next); }}>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>Удалить «{name}»?</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
+          </DialogHeader>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={pending} onClick={() => setOpen(false)}>
+              Отмена
+            </Button>
+            <Button type="button" variant="destructive" disabled={pending} onClick={confirmDelete}>
+              {pending ? "Удаляем…" : "Удалить"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

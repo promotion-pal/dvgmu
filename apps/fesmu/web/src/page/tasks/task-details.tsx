@@ -2,6 +2,7 @@ import type { JsonValue } from "@bufbuild/protobuf";
 import { FormFieldType, type FormField } from "@fesmu/contract/tasks/entity/service_form_pb";
 import type { GetMyTaskResponse } from "@fesmu/contract/tasks/service/task_service_pb";
 import type { ReactNode } from "react";
+import { downloadTaskAttachment, isTaskAttachment } from "@/features/tasks/task-attachments";
 import { TaskTime } from "./task-time";
 
 export function TaskDetails({ data: { task, serviceName, statusName, priorityName, formSchema } }: { data: Pick<GetMyTaskResponse, "task" | "serviceName" | "statusName" | "priorityName" | "formSchema"> }) {
@@ -59,8 +60,27 @@ const calendarDate = new Intl.DateTimeFormat("ru-RU", {
 });
 const numberFormat = new Intl.NumberFormat("ru-RU", { maximumSignificantDigits: 21 });
 
-function formatFieldValue(field: FormField, value?: JsonValue): string | undefined {
+function formatFieldValue(field: FormField, value?: JsonValue): ReactNode {
   if (value === undefined || value === null || value === "") return undefined;
+  if (field.type === FormFieldType.ATTACHMENT) {
+    const files = Array.isArray(value) ? value.filter(isTaskAttachment) : [];
+    if (!files.length) return undefined;
+    return (
+      <ul className="space-y-1">
+        {files.map((file, index) => (
+          <li key={index}>
+            <button
+              type="button"
+              className="text-left wrap-anywhere underline"
+              onClick={() => downloadTaskAttachment(file)}
+            >
+              Скачать {file.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
+  }
   if (typeof value === "boolean") return value ? "Да" : "Нет";
   if (typeof value === "number") return numberFormat.format(value);
 

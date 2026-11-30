@@ -1,6 +1,6 @@
 import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
 import { PlusIcon } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { listTaskQueues, queueCatalog, taskCallOptions } from "@/features/tasks/api";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { DictionaryData, DictionaryForm, SaveButton, dictionaryCard } from "./dictionary-shared";
+import { ActivityFilter, DictionaryData, DictionaryForm, SaveButton, dictionaryCard } from "./dictionary-shared";
 import { QueueViewAccess } from "./queue-view-access";
 
 type QueueDialog = { kind: "edit"; queue?: Queue } | { kind: "access"; queue: Queue };
@@ -16,6 +16,8 @@ type QueueDialog = { kind: "edit"; queue?: Queue } | { kind: "access"; queue: Qu
 export function QueueDictionary() {
   const [dialog, setDialog] = useState<QueueDialog>();
   const [revision, setRevision] = useState(0);
+  const [active, setActive] = useState<boolean>();
+  const load = useCallback((signal: AbortSignal) => listTaskQueues(signal, active), [active]);
 
   return (
     <div className={`${dictionaryCard} space-y-4`}>
@@ -25,7 +27,8 @@ export function QueueDictionary() {
           <PlusIcon /> Создать очередь
         </Button>
       </div>
-      <DictionaryData key={revision} load={listTaskQueues}>
+      <ActivityFilter value={active} onChange={setActive} />
+      <DictionaryData key={`${revision}:${active}`} load={load}>
         {(queues) => queues.length ? (
           <Table>
             <TableHeader>
@@ -56,7 +59,7 @@ export function QueueDictionary() {
               ))}
             </TableBody>
           </Table>
-        ) : <p className="text-sm text-muted-foreground">Очередей пока нет.</p>}
+        ) : <p className="text-sm text-muted-foreground">{active === undefined ? "Очередей пока нет." : "Нет очередей с выбранным состоянием."}</p>}
       </DictionaryData>
 
       <Dialog open={dialog !== undefined} onOpenChange={(open) => { if (!open) setDialog(undefined); }}>

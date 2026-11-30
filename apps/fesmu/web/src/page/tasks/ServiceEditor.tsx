@@ -14,14 +14,16 @@ import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 import {
+  DeleteDictionaryEntry,
   DictionaryData,
   DictionaryFields,
   DictionaryHeading,
   SaveButton,
   dictionaryCard,
   dictionaryPage,
+  selectClass,
 } from "./dictionary-shared";
-import { ServiceFormFields, ServiceRouteFields, selectClass } from "./service-configuration-fields";
+import { ServiceFormFields, ServiceRouteFields } from "./service-configuration-fields";
 
 const attachmentMimeType = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/([a-z0-9][a-z0-9!#$&^_.+-]*|\*)$/;
 
@@ -327,7 +329,18 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
           <Button asChild variant="ghost">
             <Link to={ROUTE.TASK_DICTIONARIES}>К справочникам</Link>
           </Button>
-          <SaveButton saving={pending === "save"} label="Сохранить услугу" disabled={conflict} />
+          <div className="flex flex-wrap gap-2">
+            {service && (
+              <DeleteDictionaryEntry
+                name={service.name}
+                description="Вместе с услугой будут удалены её форма, настройки и маршруты."
+                disabled={pending !== null}
+                remove={() => taskCatalog.deleteService({ id: service.id }, taskCallOptions)}
+                onDeleted={() => navigate(ROUTE.TASK_DICTIONARIES)}
+              />
+            )}
+            <SaveButton saving={pending === "save"} label="Сохранить услугу" disabled={conflict} />
+          </div>
         </div>
       </fieldset>
     </form>

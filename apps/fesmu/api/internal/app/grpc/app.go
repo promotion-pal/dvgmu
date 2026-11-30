@@ -80,6 +80,7 @@ func New(
 		},
 		AllowedHeaders: []string{
 			"Connect-Protocol-Version",
+			"Connect-Timeout-Ms",
 			"Content-Type",
 			"Authorization",
 			"Cookie",

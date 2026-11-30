@@ -2,6 +2,7 @@ import type { JsonValue } from "@bufbuild/protobuf";
 import { FormFieldType, type FormField } from "@fesmu/contract/tasks/entity/service_form_pb";
 import { useId } from "react";
 import { Input } from "@/shared/ui/input";
+import { maxTaskAttachmentBytes } from "./task-attachments";
 import { Textarea } from "@/shared/ui/textarea";
 
 export function TaskRequestField({
@@ -46,11 +47,27 @@ export function TaskRequestField({
     );
   }
 
-  if (type === FormFieldType.ATTACHMENT) {
+  if (type === FormFieldType.ATTACHMENT && settings.case === "attachment") {
+    const { maxFiles, maxFileSizeBytes, allowedMimeTypes } = settings.value;
+    const fileLimit = Math.min(Number(maxFileSizeBytes), maxTaskAttachmentBytes);
     return (
-      <div className="grid gap-1 text-sm">
-        <p className="font-medium">{label}</p>
-        <p className="text-muted-foreground">Прикрепление файлов пока недоступно.</p>
+      <div className="grid gap-1.5 text-sm">
+        <label className="grid min-w-0 gap-1.5 font-medium">
+          {label}
+          <Input
+            name={name}
+            type="file"
+            multiple={maxFiles > 1}
+            accept={allowedMimeTypes.join(",")}
+            required={required}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={[`${id}-limits`, errorId].filter(Boolean).join(" ")}
+          />
+        </label>
+        <p id={`${id}-limits`} className="text-xs text-muted-foreground">
+          Максимум файлов: {maxFiles}. До {fileLimit.toLocaleString("ru-RU")} байт на файл, до 5 МБ на заявку.
+        </p>
+        {errorMessage}
       </div>
     );
   }

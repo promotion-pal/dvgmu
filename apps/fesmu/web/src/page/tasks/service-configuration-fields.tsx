@@ -6,6 +6,7 @@ import {
   FormFieldSchema,
   FormFieldType,
   FormNumberSettingsSchema,
+  FormTextSettingsSchema,
   type FormAttachmentSettings,
   type FormChoiceOption,
   type FormField,
@@ -15,10 +16,8 @@ import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import { dictionaryCard } from "./dictionary-shared";
+import { dictionaryCard, selectClass } from "./dictionary-shared";
 
-export const selectClass =
-  "h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring";
 const labelClass = "grid min-w-0 gap-1.5 text-sm font-medium";
 const itemClass = "grid min-w-0 gap-3 rounded-lg border bg-background p-3";
 const fieldTypes = [
@@ -94,6 +93,7 @@ function FieldEditor({
   onRemove: () => void;
 }) {
   const { settings } = field;
+  const isText = field.type === FormFieldType.SHORT_TEXT || field.type === FormFieldType.LONG_TEXT;
 
   function changeType(type: FormFieldType) {
     const isChoice = type === FormFieldType.SINGLE_CHOICE || type === FormFieldType.MULTIPLE_CHOICE;
@@ -156,6 +156,25 @@ function FieldEditor({
           }
         />
       )}
+      {isText && (
+        <label className={labelClass}>
+          Максимальная длина текста
+          <Input
+            type="number"
+            min={1}
+            max={2147483647}
+            step={1}
+            placeholder="Без ограничения"
+            value={settings.case === "text" ? settings.value.maxLength : ""}
+            onChange={({ target }) => {
+              const nextSettings: FormField["settings"] = target.value === ""
+                ? { case: undefined }
+                : { case: "text", value: create(FormTextSettingsSchema, { maxLength: target.valueAsNumber }) };
+              onChange({ ...field, settings: nextSettings });
+            }}
+          />
+        </label>
+      )}
       {field.type === FormFieldType.NUMBER && (
         <div className="grid gap-3 sm:grid-cols-2">
           {([['min', 'Минимум'], ['max', 'Максимум']] as const).map(([bound, label]) => (
@@ -182,7 +201,6 @@ function FieldEditor({
       {settings.case === "attachment" && (
         <AttachmentEditor
           settings={settings.value}
-          required={field.required ?? false}
           onChange={(value) => onChange({ ...field, settings: { case: "attachment", value } })}
         />
       )}
@@ -205,11 +223,9 @@ function FieldEditor({
 
 function AttachmentEditor({
   settings,
-  required,
   onChange,
 }: {
   settings: FormAttachmentSettings;
-  required: boolean;
   onChange: (settings: FormAttachmentSettings) => void;
 }) {
   const [mimeTypes, setMimeTypes] = useState(() => settings.allowedMimeTypes.join(", "));
@@ -262,9 +278,7 @@ function AttachmentEditor({
         </label>
       </div>
       <p className="text-sm text-muted-foreground">
-        {required
-          ? "Подача заявки по этой услуге будет недоступна до подключения загрузки файлов."
-          : "Прикрепление файлов к заявке пока недоступно."}
+        Общий размер вложений в одной заявке ограничен 5 МБ.
       </p>
     </div>
   );

@@ -7,7 +7,7 @@ import { listQueueViewers, queueAccess, taskCallOptions } from "@/features/tasks
 import { connectTransport } from "@/shared/config/api";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import { selectClass } from "./service-configuration-fields";
+import { selectClass } from "./dictionary-shared";
 
 const usersClient = createClient(UserService, connectTransport);
 

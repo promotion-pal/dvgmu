@@ -52,10 +52,10 @@ async function collectPages<Item, Cursor>(
   return items;
 }
 
-export function listTaskServices(signal: AbortSignal): Promise<Service[]> {
+export function listTaskServices(signal: AbortSignal, directionId?: bigint): Promise<Service[]> {
   return collectPages(async (afterId: bigint = 0n) => {
     const page = await taskCatalog.listServices(
-      { afterId, pageSize: 100 },
+      { afterId, pageSize: 100, directionId },
       { ...taskCallOptions, signal },
     );
     return { items: page.services, next: page.nextAfterId || undefined };
@@ -72,9 +72,9 @@ export function listTaskDirections(signal: AbortSignal) {
   });
 }
 
-export function listTaskQueues(signal: AbortSignal) {
+export function listTaskQueues(signal: AbortSignal, active?: boolean) {
   return collectPages(async (afterCode: string = "") => {
-    const page = await queueCatalog.listQueues({ afterCode, pageSize: 100 }, { ...taskCallOptions, signal });
+    const page = await queueCatalog.listQueues({ afterCode, pageSize: 100, active }, { ...taskCallOptions, signal });
     return { items: page.queues, next: page.nextAfterCode || undefined };
   });
 }
@@ -96,20 +96,20 @@ export function listQueueViewers(queueCode: string, signal: AbortSignal) {
   });
 }
 
-export function listTaskStatuses(signal: AbortSignal) {
+export function listTaskStatuses(signal: AbortSignal, active?: boolean) {
   return collectPages(async (after?: StatusCursor) => {
     const page = await taskStatuses.listStatuses(
-      { after, pageSize: 100 },
+      { after, pageSize: 100, active },
       { ...taskCallOptions, signal },
     );
     return { items: page.statuses, next: page.nextCursor };
   });
 }
 
-export function listTaskPriorities(signal: AbortSignal) {
+export function listTaskPriorities(signal: AbortSignal, active?: boolean) {
   return collectPages(async (after?: PriorityCursor) => {
     const page = await taskPriorities.listPriorities(
-      { after, pageSize: 100 },
+      { after, pageSize: 100, active },
       { ...taskCallOptions, signal },
     );
     return { items: page.priorities, next: page.nextCursor };
