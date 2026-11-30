@@ -639,9 +639,14 @@ func TestScheduleLifecycle(t *testing.T) {
 		if replay, err := put(); err != nil || replay.Msg.EventId != id {
 			t.Fatalf("repeat confirmation: %v, %v", replay, err)
 		}
-		if c := cell(); !slices.Contains(c.Blockers, "Площадка уже занята") || !slices.Contains(c.Blockers, "Преподаватель уже занят") || !slices.Contains(c.Blockers, "Группа или подгруппа уже занята") {
-			t.Fatalf("occupied slot missing conflicts: %v", c)
+		place.StartMinute = 600 // Only the last half hour overlaps the existing lesson.
+		blocked := cell()
+		for _, reason := range []string{"Площадка уже занята", "Преподаватель уже занят", "Группа или подгруппа уже занята"} {
+			if !slices.Contains(blocked.Blockers, reason+" — Внутренние болезни · группа 301 · 09:00–10:30") {
+				t.Fatalf("occupied slot missing conflict details: %v", blocked)
+			}
 		}
+		place.StartMinute = 540
 		place.RequestId = "697c3889-3894-46af-a02d-a2d7df31c73a"
 		if _, err := put(); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 			t.Fatalf("concurrent choice of occupied cell: %v", err)
@@ -764,6 +769,9 @@ func TestScheduleLifecycle(t *testing.T) {
 		}
 		var free []string
 		for _, entry := range preview() {
+			if entry.Date == all[2] && !slices.Contains(entry.Blockers, "На это время есть бронь — Бронь · 09:15–09:45") {
+				t.Fatalf("booking missing from its series date: %v", entry)
+			}
 			if len(entry.Blockers) == 0 {
 				free = append(free, entry.Date)
 			}
