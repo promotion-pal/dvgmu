@@ -4,7 +4,7 @@ import { ru } from "react-day-picker/locale";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { urlCodec, useUrlState } from "@/features/lib/url-state";
 import type { UrlStateSchema } from "@/features/lib/url-state";
-import { CommonFilterChips, CommonFilterDateRange, CommonFilterSelect } from "@/shared/components/filter";
+import { CommonFilterChips, CommonFilterSelect } from "@/shared/components/filter";
 import { ScheduleLessonCard, SchedulePeriods } from "@/shared/components/schedule";
 import { CommonShareLink } from "@/shared/components/share";
 import { ROUTE } from "@/shared/config/path";
@@ -64,6 +64,32 @@ const lessonDate = (lesson: CalendarLesson) => lesson.from === lesson.to ? dateL
 const pickerDate = (date: string) => new Date(`${date}T00:00:00`);
 const pickerDateFormat = new Intl.DateTimeFormat("sv-SE");
 
+function ScheduleDatePicker({ label, placeholder, value, min, max, reference, today, clearable, onChange }: {
+    label: string; placeholder?: string; value?: string; min: string; max: string; reference: string; today: string;
+    clearable?: boolean; onChange: (date: string) => void;
+}) {
+    const [open, setOpen] = useState(false);
+    const month = semesterDate(value || reference, { start: min, end: max });
+    const choose = (date: string) => { onChange(date); setOpen(false); };
+    return <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+            <Button type="button" variant="outline" className="justify-between gap-3 font-normal tabular-nums"
+                aria-label={value ? `${label}, выбрано ${formatDate(value)}` : label}>
+                {value ? formatDate(value) : placeholder}
+                <CalendarIcon className="text-muted-foreground" />
+            </Button>
+        </PopoverTrigger>
+        <PopoverContent align={clearable ? "start" : "end"} collisionPadding={12} className="w-auto rounded-lg p-0" aria-label={label}>
+            <Calendar mode="single" required autoFocus locale={ru} today={pickerDate(today)}
+                selected={value ? pickerDate(value) : undefined} defaultMonth={pickerDate(month)}
+                startMonth={pickerDate(min)} endMonth={pickerDate(max)}
+                disabled={[{ before: pickerDate(min) }, { after: pickerDate(max) }]}
+                onSelect={(day) => choose(pickerDateFormat.format(day))} />
+            {clearable && value && <Button type="button" variant="ghost" className="w-full" onClick={() => choose("")}>Очистить дату</Button>}
+        </PopoverContent>
+    </Popover>;
+}
+
 function useCalendar() {
     const [state, setState] = useUrlState(CALENDAR_URL, EMPTY_URL);
     const [today] = useState(todayIso);
@@ -91,7 +117,6 @@ export function ScheduleCalendar({ schedule, staff = false, showAudience = staff
     const { state, setState, today, defaultMode } = useCalendar();
     const [params, setParams] = useSearchParams();
     const [draft, setDraft] = useState<FilterDraft>();
-    const [datePickerOpen, setDatePickerOpen] = useState(false);
     const { timetable, filters, options, changeFilters, view } = schedule;
     if (!timetable || !view) return null;
 
@@ -217,32 +242,8 @@ export function ScheduleCalendar({ schedule, staff = false, showAudience = staff
                             </div>
                         )}
                         {paged && (
-                            <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
-                                <PopoverTrigger asChild>
-                                    <Button type="button" variant="outline" className="gap-3 font-normal tabular-nums" aria-label={`Перейти к дате, выбрано ${formatDate(date)}`}>
-                                        {formatDate(date)}
-                                        <CalendarIcon className="text-muted-foreground" />
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent align="end" collisionPadding={12} className="w-auto rounded-lg p-0" aria-label="Выбор даты">
-                                    <Calendar
-                                        mode="single"
-                                        required
-                                        autoFocus
-                                        locale={ru}
-                                        today={pickerDate(today)}
-                                        selected={pickerDate(date)}
-                                        defaultMonth={pickerDate(date)}
-                                        startMonth={pickerDate(semester.start)}
-                                        endMonth={pickerDate(semester.end)}
-                                        disabled={{ before: pickerDate(semester.start), after: pickerDate(semester.end) }}
-                                        onSelect={(day) => {
-                                            selectPeriod(mode, pickerDateFormat.format(day));
-                                            setDatePickerOpen(false);
-                                        }}
-                                    />
-                                </PopoverContent>
-                            </Popover>
+                            <ScheduleDatePicker label="Перейти к дате" value={date} min={semester.start} max={semester.end}
+                                reference={date} today={today} onChange={(next) => selectPeriod(mode, next)} />
                         )}
                     </div>
                 </div>}
@@ -280,7 +281,19 @@ export function ScheduleCalendar({ schedule, staff = false, showAudience = staff
                                 {!showAudience && <ScheduleFilters schedule={schedule} />}
                                 <CommonFilterSelect label="Тип события" value={draft.kind} options={Object.entries(KIND_LABELS).map(([value, label]) => ({ value, label }))} allLabel="Все типы" onChange={(value) => setDraft({ ...draft, kind: value as CalendarUrl["kind"] })} />
                                 <CommonFilterSelect label="Аудитория или площадка" value={draft.room} options={rooms.map((value) => ({ value, label: value }))} allLabel="Все площадки" onChange={(room) => setDraft({ ...draft, room })} />
-                                <CommonFilterDateRange label="Даты" from={draft.dateFrom} to={draft.dateTo} min={semester.start} max={semester.end} onChange={({ from, to }) => setDraft({ ...draft, dateFrom: from, dateTo: to })} />
+                                <fieldset className="min-w-0">
+                                    <legend className="mb-1 text-xs font-medium text-muted-foreground">Даты</legend>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        <ScheduleDatePicker label="Даты: с" placeholder="С даты" clearable value={draft.dateFrom}
+                                            min={semester.start} max={semester.end} reference={draft.dateTo || date} today={today}
+                                            onChange={(from) => setDraft({ ...draft, dateFrom: from || undefined,
+                                                dateTo: draft.dateTo && draft.dateTo < from ? from : draft.dateTo })} />
+                                        <span aria-hidden="true" className="text-muted-foreground">–</span>
+                                        <ScheduleDatePicker label="Даты: по" placeholder="По дату" clearable value={draft.dateTo}
+                                            min={draft.dateFrom || semester.start} max={semester.end} reference={draft.dateFrom || date} today={today}
+                                            onChange={(to) => setDraft({ ...draft, dateTo: to || undefined })} />
+                                    </div>
+                                </fieldset>
                                 {timetable.format === "weekly" && (
                                     <CommonFilterChips label="Дни недели" options={options.weekdays} value={draft.weekdays} onChange={(weekdays) => setDraft({ ...draft, weekdays })} />
                                 )}

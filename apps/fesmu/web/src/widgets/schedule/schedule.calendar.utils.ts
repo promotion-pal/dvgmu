@@ -7,7 +7,7 @@ export type CalendarMode = typeof CALENDAR_MODES[number];
 
 type DateRange = { from: string; to: string };
 
-export const semesterDate = (date: string, semester: ScheduleTimetable["semester"]) =>
+export const semesterDate = (date: string, semester: Pick<ScheduleTimetable["semester"], "start" | "end">) =>
     date < semester.start ? semester.start : date > semester.end ? semester.end : date;
 
 export const calendarPeriod = (mode: CalendarMode, date: string, semester: ScheduleTimetable["semester"], filters: ScheduleFilters): DateRange => {
