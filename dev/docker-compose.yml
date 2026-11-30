@@ -110,7 +110,7 @@ services:
       DB_PASSWORD: schedula
       DB_NAME: schedula
       PACKAGE_MDM: http://mdm:4000
-      SCHEDULA_PUBLIC_ARCHIVE_TERMS: "${SCHEDULA_PUBLIC_ARCHIVE_TERMS:-}"
+      SCHEDULA_PUBLIC_ARCHIVE_TERMS: "${SCHEDULA_PUBLIC_ARCHIVE_TERMS-demo-schedula-archive}"
       SCHEDULA_INTERNAL_TOKEN: dev-schedula-token
     depends_on: { schedula-db: { condition: service_healthy } }
 

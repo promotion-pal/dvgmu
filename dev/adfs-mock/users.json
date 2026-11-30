@@ -27,48 +27,48 @@
     "login": "demo-biochemistry",
     "password": "schedule-demo",
     "object_guid": "20261201-0000-4000-8000-00000000000a",
-    "email": "demo-biochemistry@fesmu.local",
-    "first_name": "Преподаватель",
-    "last_name": "Демонстрационный"
+    "email": "a.belyaev@fesmu.local",
+    "first_name": "Алексей",
+    "last_name": "Беляев"
   },
   {
     "login": "demo-student-1",
     "password": "schedule-demo",
     "object_guid": "20261201-0000-4000-8000-00000000000b",
-    "email": "demo-student-1@fesmu.local",
-    "first_name": "Первый",
-    "last_name": "Демонстрационный"
+    "email": "p.andreeva@fesmu.local",
+    "first_name": "Полина",
+    "last_name": "Андреева"
   },
   {
     "login": "demo-student-2",
     "password": "schedule-demo",
     "object_guid": "20261201-0000-4000-8000-00000000000c",
-    "email": "demo-student-2@fesmu.local",
-    "first_name": "Второй",
-    "last_name": "Демонстрационный"
+    "email": "e.smirnov@fesmu.local",
+    "first_name": "Егор",
+    "last_name": "Смирнов"
   },
   {
     "login": "demo-scheduler",
     "password": "schedule-demo",
     "object_guid": "20261201-0000-4000-8000-00000000000d",
-    "email": "demo-scheduler@fesmu.local",
-    "first_name": "Составитель",
-    "last_name": "Демонстрационный"
+    "email": "n.mikhailova@fesmu.local",
+    "first_name": "Наталья",
+    "last_name": "Михайлова"
   },
   {
     "login": "demo-instructor-2",
     "password": "schedule-demo",
     "object_guid": "20261201-0000-4000-8000-00000000000e",
-    "email": "demo-instructor-2@fesmu.local",
-    "first_name": "Другой преподаватель",
-    "last_name": "Демонстрационный"
+    "email": "i.orlova@fesmu.local",
+    "first_name": "Ирина",
+    "last_name": "Орлова"
   },
   {
     "login": "demo-student-3",
     "password": "schedule-demo",
     "object_guid": "20261201-0000-4000-8000-00000000000f",
-    "email": "demo-student-3@fesmu.local",
-    "first_name": "Студент другой группы",
-    "last_name": "Демонстрационный"
+    "email": "s.vasilieva@fesmu.local",
+    "first_name": "София",
+    "last_name": "Васильева"
   }
 ]
