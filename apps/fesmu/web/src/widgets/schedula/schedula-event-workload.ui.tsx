@@ -6,6 +6,7 @@ import type { CatalogFetchResponse, EventCancelResponse, EventWorkloadFetchRespo
 import { Button } from "@/shared/ui/button";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaCancel } from "./schedula-cancel.ui";
+import { workloadGroups, workloadRemaining } from "./schedula-lecture.utils";
 import { eventTypes } from "./schedula.utils";
 
 interface Props {
@@ -46,12 +47,13 @@ export function SchedulaEventWorkload({ event, catalog, canPublish, onRefresh }:
         eventTypes[item.type],
         item.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", "),
     ].filter(Boolean).join(" · ");
-    const effect = workload
+    const linked = workload?.items ?? [];
+    const effect = linked.length > 1 ? `В каждую из ${linked.length} позиций вернутся ${workload?.placementHours} ак. ч.` : workload
         ? `В нагрузку «${name}» вернутся ${workload.placementHours} ак. ч.`
         : "Занятие создано отдельно от реестра. При отмене остаток нагрузки сохранится.";
 
     return <section aria-label="Учебная нагрузка" className="space-y-2 rounded-md border p-3 text-sm">
-        {item && workload ? <>
+        {linked.length > 1 && workload ? <>{linked.map(row => <p key={row.id}>{workloadGroups(row)} · {cancelled ? "Возвращено" : "На занятие"} {workload.placementHours} ак. ч. · Остаток {workloadRemaining(row)} ак. ч.</p>)}</> : item && workload ? <>
             <p className="font-medium">{name}</p>
             <p>{cancelled ? `Возвращено ${workload.placementHours} ак. ч.` : `На занятие отведено ${workload.placementHours} ак. ч.`} Остаток — {workload.remainingHours} ак. ч.</p>
         </> : <p>{cancelled ? "Занятие создано отдельно от реестра. Отмена не изменила остаток нагрузки." : effect}</p>}

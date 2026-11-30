@@ -29,7 +29,7 @@ function classCount(hours: number, perClass: number) {
 }
 
 export function SchedulaWorkload() {
-    const { search } = useLocation();
+    const { search, state } = useLocation();
     const [result, setResult] = useState<{ catalog?: CatalogFetchResponse; error?: string }>();
     const [version, setVersion] = useState(0);
     useEffect(() => {
@@ -47,12 +47,14 @@ export function SchedulaWorkload() {
     const term = terms.find((item) => item.id === params.get("workload"))
         ?? terms.find((item) => item.dateFrom <= date && date <= item.dateTo) ?? terms.at(-1);
     const selectedRowId = params.get("workloadItem");
+    const returnItemId = selectedRowId ?? (state?.termId === term?.id ? state?.plannerItemId : undefined);
 
     return <main className="min-w-0 space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">Реестр нагрузки</h1>
             <Button variant="outline" size="sm" asChild>
-                <Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, term?.id, selectedRowId ?? undefined) }}>К шахматке</Link>
+                <Link state={state?.termId === term?.id && state?.plannerItemId === returnItemId ? state : undefined}
+                    to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, term?.id, returnItemId) }}>К шахматке</Link>
             </Button>
         </header>
         <CommonControlState isLoading={!result} isError={!!error} isEmpty={!term}

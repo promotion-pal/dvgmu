@@ -15,6 +15,7 @@ import StudentPage from "./page/Student";
 import EmployeePage from "./page/Employee";
 import TicketsPage from "./page/Tickets";
 import SchedulePage from "./page/Schedule";
+import SchedulaTermsPage from "./page/SchedulaTerms";
 import SchedulaPlannerPage from "./page/SchedulaPlanner";
 import SchedulaWorkloadPage from "./page/SchedulaWorkload";
 import SchedulaPage from "./page/Schedula";
@@ -80,6 +81,7 @@ function App() {
           <Route element={<AllowSection section={PermissionSection.SCHEDULE_DRAFTS} />}>
             <Route path={ROUTE.SCHEDULA_WORKLOAD} element={<SchedulaWorkloadPage />} />
           </Route>
+          <Route path={ROUTE.SCHEDULA_TERMS} element={<SchedulaTermsPage />} />
           <Route path={ROUTE.SCHEDULA_PLANNER} element={<SchedulaPlannerPage />} />
           <Route path={ROUTE.USER.PROFILE} element={<ProfilePage />} />
 

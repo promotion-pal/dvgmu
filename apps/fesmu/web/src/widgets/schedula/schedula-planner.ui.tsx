@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import type { CatalogFetchResponse } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import { EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
+import { SchedulaLecture } from "./schedula-lecture.ui";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { CalendarRangeIcon, ListFilterIcon } from "lucide-react";
 import { ROUTE } from "@/shared/config/path";
@@ -14,12 +16,15 @@ import { SchedulaPlacement, type WorkloadDrop } from "./schedula-placement.ui";
 import { eventTypes, scheduleDate, today, workloadDragType, workloadSearch } from "./schedula.utils";
 
 export function SchedulaPlanner() {
-    const { search } = useLocation();
+    const { search, state, key } = useLocation();
+    const plannerEntry: string = state?.plannerEntry ?? key;
+    const returnSubject: string | undefined = state?.subjectId;
     const navigate = useNavigate();
     const params = new URLSearchParams(search);
-    const [catalogState, setCatalogState] = useState<{ canEdit?: boolean; canPublish?: boolean; catalog?: CatalogFetchResponse; error?: string }>();
+    const [catalogState, setCatalogState] = useState<{ canEdit?: boolean; canEditCatalog?: boolean; canPublish?: boolean; catalog?: CatalogFetchResponse; error?: string }>();
     const [version, setVersion] = useState(0);
     const [busy, setBusy] = useState(false);
+    const [formVersion, setFormVersion] = useState(0);
     const [drop, setDrop] = useState<WorkloadDrop>();
     const [filterHost, setFilterHost] = useState<HTMLDivElement | null>(null);
     const [workloadFilters, setWorkloadFilters] = useState<{ termId?: string; subjectId?: string; instructorId?: string; group?: string }>({});
@@ -27,9 +32,9 @@ export function SchedulaPlanner() {
     useEffect(() => {
         const controller = new AbortController();
         const load = async () => {
-            const { canEdit, canPublish } = await schedulaClient.scheduleFetch({ personal: true, filter: { dateFrom: date } }, { signal: controller.signal });
+            const { canEdit, canPublish, canEditCatalog } = await schedulaClient.scheduleFetch({ personal: true, filter: { dateFrom: date } }, { signal: controller.signal });
             const catalog = canEdit ? await schedulaClient.catalogFetch({}, { signal: controller.signal }) : undefined;
-            if (!controller.signal.aborted) setCatalogState({ canEdit, canPublish, catalog });
+            if (!controller.signal.aborted) setCatalogState({ canEdit, canPublish, canEditCatalog, catalog });
         };
         load().catch((cause: unknown) => {
             if (!controller.signal.aborted) setCatalogState({ error: ConnectError.from(cause).rawMessage });
@@ -46,12 +51,26 @@ export function SchedulaPlanner() {
     const items = workload?.items;
     const filters = workloadFilters.termId === term?.id ? workloadFilters : { termId: term?.id };
     const filterCount = [filters.subjectId, filters.instructorId, filters.group].filter(Boolean).length;
-    const visibleItems = items?.filter((item) =>
-        (!filters.subjectId || item.subjectId === filters.subjectId) &&
-        (!filters.instructorId || item.instructorId === filters.instructorId) &&
-        (!filters.group || item.audiences.some((audience) => audience.group === filters.group)));
-    const selected = requested ? items?.find((i) => i.id === requested) :
+    const { subjectId, instructorId, group } = filters;
+    const visibleItems = useMemo(() => items?.filter((item) =>
+        (!subjectId || item.subjectId === subjectId) &&
+        (!instructorId || item.instructorId === instructorId) &&
+        (!group || item.audiences.some((audience) => audience.group === group))), [items, subjectId, instructorId, group]);
+    const disciplines = new Set<string>();
+    const displayItems = visibleItems?.filter(row => {
+        if (row.type !== EventType.LECTURE) return true;
+        if (disciplines.has(row.subjectId)) return false;
+        disciplines.add(row.subjectId);
+        return true;
+    });
+    const requestedRow = requested ? items?.find((i) => i.id === requested) :
         items?.find((i) => i.plannedHours - i.draftHours - i.publishedHours >= i.hoursPerClass) ?? items?.[0];
+    const selected = returnSubject && state?.termId === term?.id && (requestedRow?.subjectId !== returnSubject || requestedRow?.type !== EventType.LECTURE)
+        ? items?.find(row => row.type === EventType.LECTURE && row.subjectId === returnSubject)
+        : requestedRow;
+    const lectureSubject = selected?.type === EventType.LECTURE ? selected.subjectId : undefined;
+    const lectureChoices = useMemo(() => (visibleItems ?? []).filter(row =>
+        row.type === EventType.LECTURE && row.subjectId === lectureSubject), [visibleItems, lectureSubject]);
     useEffect(() => {
         if (term && selected && !requested) {
             navigate({ search: workloadSearch(search, term.id, selected.id) }, { replace: true });
@@ -59,7 +78,8 @@ export function SchedulaPlanner() {
     }, [navigate, requested, search, selected, term]);
 
     const selectItem = (id: string, target?: WorkloadDrop) => {
-        if (term && id !== requested && items?.some((i) => i.id === id)) {
+        if (term && items?.some((i) => i.id === id)) {
+            setFormVersion(v => v + 1);
             setDrop(target);
             navigate({ search: workloadSearch(search, term.id, id) }, { replace: true });
         }
@@ -102,17 +122,17 @@ export function SchedulaPlanner() {
             </div>
             <p className="text-xs text-muted-foreground">Выберите позицию и время или перетащите позицию в свободную ячейку.</p>
         </div>
-        {visibleItems?.length ? <ul className="max-h-52 space-y-1 overflow-auto p-1 lg:max-h-[60dvh]">
-            {visibleItems.map((i) => <li key={i.id}><button type="button" disabled={busy} aria-pressed={i.id === selected?.id}
+        {displayItems?.length ? <ul className="max-h-52 space-y-1 overflow-auto p-1 lg:max-h-[60dvh]">
+            {displayItems.map((i) => <li key={i.id}><button type="button" disabled={busy} aria-pressed={i.id === selected?.id || (i.type === EventType.LECTURE && selected?.type === i.type && i.subjectId === selected.subjectId)}
                 className="grid w-full gap-0.5 rounded-md border border-transparent px-3 py-2 text-left text-sm hover:bg-muted aria-pressed:border-primary/50 aria-pressed:bg-primary/10 dark:aria-pressed:bg-primary/20"
                 draggable={!busy} onDragStart={(event) => {
                     event.dataTransfer.setData(workloadDragType, i.id);
                     event.dataTransfer.effectAllowed = "copy";
                 }} onClick={() => selectItem(i.id)}>
-                <strong>{catalog?.catalog?.subjects.find((s) => s.id === i.subjectId)?.name ?? i.subjectId}</strong>
-                <span>{eventTypes[i.type]} · {i.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", ")}</span>
+                <strong>{i.type === EventType.LECTURE && "Лекция · "}{catalog?.catalog?.subjects.find((s) => s.id === i.subjectId)?.name ?? i.subjectId}</strong>
+                {i.type !== EventType.LECTURE && <><span>{eventTypes[i.type]} · {i.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", ")}</span>
                 <span className="text-muted-foreground">{catalog?.instructors.find((t) => t.id === i.instructorId)?.name ?? i.instructorId}</span>
-                <span>По {i.hoursPerClass} ак. ч. · Остаток {i.plannedHours - i.draftHours - i.publishedHours} ак. ч.</span>
+                <span>По {i.hoursPerClass} ак. ч. · Остаток {i.plannedHours - i.draftHours - i.publishedHours} ак. ч.</span></>}
             </button></li>)}
         </ul> : <p role="status" className="px-3 py-2 text-sm text-muted-foreground">По выбранным фильтрам нет позиций нагрузки.</p>}
     </section>;
@@ -120,25 +140,32 @@ export function SchedulaPlanner() {
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><CalendarRangeIcon className="size-5 text-primary" />Шахматка</h1>
             <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_WORKLOAD, search: workloadSearch(search, term?.id) }}>Реестр нагрузки</Link></Button>
+                {catalogState?.canEditCatalog && <Button variant="outline" size="sm" asChild>
+                    <Link to={{ pathname: ROUTE.SCHEDULA_TERMS, search: workloadSearch(search, term?.id, requested ?? undefined) }}>Семестры и праздники</Link>
+                </Button>}
+                <Button variant="outline" size="sm" asChild><Link state={{ plannerItemId: selected?.id, termId: term?.id, plannerEntry, subjectId: lectureSubject }} to={{ pathname: ROUTE.SCHEDULA_WORKLOAD, search: workloadSearch(search, term?.id) }}>Реестр нагрузки</Link></Button>
                 <Button variant="outline" size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA, search: workloadSearch(search) }}>К календарю</Link></Button>
             </div>
         </header>
         {catalogState?.error ? <CommonServiceError service="schedula" hint={catalogState.error} onRetry={() => setVersion((v) => v + 1)} /> :
             catalogState?.canEdit === false ? <p>Для работы с шахматкой требуется право на редактирование расписания.</p> :
             !catalog ? <p role="status">Загружаем шахматку…</p> : <>
-                {!(term && selected) && <div className="flex flex-wrap items-end gap-2">{termFilter}</div>}
+                {(!(term && selected) || selected.type === EventType.LECTURE) && <div className="flex flex-wrap items-end gap-2">{termFilter}</div>}
                 {!terms?.length ? <p>Нет настроенных семестров.</p> : !term ? <p>Выберите доступный семестр.</p> :
                     workload?.error ? <CommonServiceError service="schedula" hint={workload.error} onRetry={reloadWorkload} /> :
                     !items ? <p role="status">Загружаем нагрузку…</p> : !items.length ? <p>В этом семестре ещё нет нагрузки. Добавьте первую позицию в реестре.</p> :
                     <div className="grid min-w-0 items-start gap-x-4 gap-y-3 lg:grid-cols-[minmax(14rem,19rem)_minmax(0,1fr)]">
                         {selected && <div ref={setFilterHost} className="min-w-0 lg:col-span-2" />}
                         {workloadPanel}
-                        {selected ? <SchedulaPlacement key={selected.id} item={selected} catalog={catalog} initialDate={date}
+                        {selected?.type === EventType.LECTURE ? <SchedulaLecture key={JSON.stringify([plannerEntry, selected.id, formVersion, filters.group, filters.instructorId, filters.subjectId])}
+                            choices={lectureChoices} plannerEntry={plannerEntry} termId={term.id} subjectId={selected.subjectId}
+                            catalog={catalog} initialDate={date} filters={undefined} filterHost={filterHost} drop={drop?.itemId === selected.id ? drop : undefined}
+                            onDropItem={target => selectItem(target.itemId, target)} busy={busy} setBusy={setBusy} canPublish={!!catalogState?.canPublish} onSaved={reloadWorkload} /> :
+                        selected ? <SchedulaPlacement key={selected.id} item={selected} catalog={catalog} initialDate={date}
                             filters={termFilter} filterHost={filterHost}
                             drop={drop?.itemId === selected.id ? drop : undefined} onDropItem={(target) => selectItem(target.itemId, target)}
                             busy={busy} setBusy={setBusy} canPublish={!!catalogState?.canPublish} onSaved={reloadWorkload} /> :
-                            <p>Позиция не найдена. Выберите другую позицию нагрузки.</p>}
+                            <p>{returnSubject ? "Выбранные позиции больше недоступны для этой лекции." : "Позиция не найдена."} Выберите другую позицию нагрузки.</p>}
                     </div>}
             </>}
     </main>;

@@ -30,6 +30,7 @@ interface Props {
     drop?: WorkloadDrop;
     onDropItem: (drop: WorkloadDrop) => void;
     item: WorkloadItem;
+    additional?: WorkloadItem[];
     catalog: CatalogFetchResponse;
     initialDate?: string;
     busy: boolean;
@@ -53,9 +54,9 @@ const availabilityColors = {
     unavailable: "border-red-300 bg-red-100 text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-200",
 };
 
-export function SchedulaPlacement({ filters, filterHost, item, drop, onDropItem, catalog, initialDate, busy, canPublish, setBusy, onSaved }: Props) {
+export function SchedulaPlacement({ filters, filterHost, item, additional, drop, onDropItem, catalog, initialDate, busy, canPublish, setBusy, onSaved }: Props) {
     const userId = useUserProvider((state) => state.user?.uuid);
-    const storageKey = userId ? JSON.stringify(["schedula-placement", userId, item.termId, item.id]) : undefined;
+    const storageKey = userId ? JSON.stringify(["schedula-placement", userId, item.termId, item.id, ...(additional ?? []).map(row => row.id)]) : undefined;
     const termViewKey = userId ? JSON.stringify(["schedula-planner", userId, item.termId]) : undefined;
     const [savedView] = useState(() => {
         if (drop) return drop.view;
@@ -85,12 +86,12 @@ export function SchedulaPlacement({ filters, filterHost, item, drop, onDropItem,
     const [department, setDepartment] = useState("");
     const [meetingPoint, setMeetingPoint] = useState("");
     const [version, setVersion] = useState(0);
-    const day = useMemo(() => ({ workloadId: item.id, revision: item.revision, date,
+    const day = useMemo(() => ({ workloadId: item.id, revision: item.revision, additionalWorkloads: additional?.map(row => ({ id: row.id, revision: row.revision })), date,
         expectedAttendance, department, meetingPoint, repeat: series ? { dateTo, weekday, recurrence } : undefined }),
-        [item.id, item.revision, date, expectedAttendance, department, meetingPoint, series, dateTo, weekday, recurrence]);
+        [item.id, item.revision, additional, date, expectedAttendance, department, meetingPoint, series, dateTo, weekday, recurrence]);
     const [result, setResult] = useState<{ day: typeof day; version: number; grid?: WorkloadGridFetchResponse; error?: string }>();
     const [choice, setChoice] = useState<{ day: typeof day; roomId: string; startMinute: number; requestId: string } | undefined>(() =>
-        drop && drop.view.get("date") === date ? { day, roomId: drop.roomId, startMinute: drop.startMinute, requestId: crypto.randomUUID() } : undefined);
+        drop && item.type !== EventType.LECTURE && drop.view.get("date") === date ? { day, roomId: drop.roomId, startMinute: drop.startMinute, requestId: crypto.randomUUID() } : undefined);
     const [error, setError] = useState("");
     const validAttendance = !useManualAttendance || (Number.isInteger(expectedAttendance) && expectedAttendance >= 1 && expectedAttendance <= maxAttendance);
     const validDate = (!series || (date <= dateTo && dateTo <= item.dateTo)) && date >= item.dateFrom && date <= item.dateTo;
@@ -137,7 +138,7 @@ export function SchedulaPlacement({ filters, filterHost, item, drop, onDropItem,
     const participants = grid?.expectedAttendance ?? 0;
     const siteRooms = (catalog.catalog?.rooms ?? []).filter((room) => !siteId || room.site?.id === siteId);
     const candidateRooms = onlySuitable ? siteRooms.filter((room) =>
-        participants > 0 && room.capacity >= participants && balance.equipment.every((name) => room.equipment.includes(name))) : siteRooms;
+        participants > 0 && room.capacity >= participants && item.equipment.every((name) => room.equipment.includes(name))) : siteRooms;
     const activeRoomId = candidateRooms.some((room) => room.id === roomId) ? roomId : "";
     const rooms = activeRoomId ? candidateRooms.filter((room) => room.id === activeRoomId) : candidateRooms;
     const visibleRows = Array.from(rows).filter(([, cells]) => rooms.some((room) => cells.has(room.id)));
@@ -148,7 +149,8 @@ export function SchedulaPlacement({ filters, filterHost, item, drop, onDropItem,
         setChoice(undefined);
         setError("");
     };
-    const remaining = balance.plannedHours - balance.draftHours - balance.publishedHours;
+    const balances = grid?.selectedItems.length ? grid.selectedItems : [balance];
+    const remaining = Math.min(...balances.map(row => row.plannedHours - row.draftHours - row.publishedHours));
     const [notice, setNotice] = useState(drop && drop.view.get("date") !== date ? "Выбранная дата вне периода этой нагрузки. Выберите дату и время занятия." : "");
     const [editing, setEditing] = useState<Event>();
     const cellDrafts = selected ? grid?.drafts.filter(({ details }) => details?.roomId === selected.roomId &&
@@ -259,13 +261,18 @@ export function SchedulaPlacement({ filters, filterHost, item, drop, onDropItem,
             {grid && refreshing && <p role="status" className="text-sm">Обновляем занятость и остаток…</p>}
         </div>, filterHost)}
         <section aria-label="Время и аудитории" className="min-w-0 space-y-3">
+            {drop && item.type === EventType.LECTURE && drop.view.get("date") === date && grid &&
+                <Button variant="outline" size="sm" disabled={busy || refreshing} onClick={() => {
+                    setError("");
+                    setChoice({ day, roomId: drop.roomId, startMinute: drop.startMinute, requestId: crypto.randomUUID() });
+                }}>Проверить выбранную ячейку · {timeLabel(drop.startMinute)} · {catalog.catalog?.rooms.find(r => r.id === drop.roomId)?.name}</Button>}
             {!validAttendance ? <p role="alert">Укажите целое число участников от 1 до {maxAttendance.toLocaleString("ru-RU")}.</p> :
                 !validDate ? <p role="alert">Проверьте дату в пределах нагрузки.</p> :
                 !current ? <p role="status">Проверяем занятость…</p> :
                     current.error ? <div role="alert">{current.error} <Button variant="outline" onClick={refreshDrafts}>Обновить</Button></div> :
                         onlySuitable && !candidateRooms.length ? <div className="space-y-2" role="status">
                             <p>{!participants ? "Укажите число участников, чтобы подобрать аудиторию по вместимости." :
-                                `Подходящих аудиторий нет. Нужно мест: ${participants}.${balance.equipment.length ? ` Требуемое оборудование: ${balance.equipment.join(", ")}.` : ""}`}</p>
+                                `Подходящих аудиторий нет. Нужно мест: ${participants}.${item.equipment.length ? ` Требуемое оборудование: ${item.equipment.join(", ")}.` : ""}`}</p>
                             <Button variant="outline" size="sm" onClick={() => toggleSuitability(false)}>Снять отбор по требованиям</Button>
                         </div> :
                         !grid || !visibleRows.length ? <p>По выбранным условиям нет аудиторий с рабочим интервалом нужной длительности.</p> :
@@ -273,7 +280,7 @@ export function SchedulaPlacement({ filters, filterHost, item, drop, onDropItem,
                                 <table className="w-full border-collapse text-left text-xs">
                                     <caption className="sr-only">Время начала и доступность аудиторий</caption>
                                     <thead className="sticky top-0 z-10 bg-background"><tr><th className="p-2">Время занятия</th>{rooms.map((room) =>
-                                        <th key={room.id} className="min-w-32 border-l p-2">{room.name}<span className="block font-normal">{room.site?.name}</span></th>)}</tr></thead>
+                                        <th key={room.id} className="min-w-32 border-l p-2">{room.name}{item.type === EventType.LECTURE && <span className="block font-normal">{participants > 0 ? `${series ? "До " : ""}${participants} из ${room.capacity} мест${room.capacity >= participants && !series ? `, свободно ${room.capacity - participants}` : ""}` : `Мест: ${room.capacity}, уточните численность`}</span>}<span className="block font-normal">{room.site?.name}</span></th>)}</tr></thead>
                                     <tbody>{visibleRows.map(([start, cells]) => <tr key={start} className="border-t">
                                         <th className="sticky left-0 bg-background p-2"><span className="whitespace-nowrap">{timeLabel(start)}–{timeLabel(start + item.durationMinutes)}</span></th>
                                         {rooms.map((room) => {
@@ -293,7 +300,7 @@ export function SchedulaPlacement({ filters, filterHost, item, drop, onDropItem,
                                                     e.preventDefault();
                                                     const id = e.dataTransfer.getData(workloadDragType);
                                                     if (!id || busy) return;
-                                                    if (id !== item.id) onDropItem({ itemId: id, roomId: room.id, startMinute: start, view });
+                                                    if (id !== item.id || item.type === EventType.LECTURE) onDropItem({ itemId: id, roomId: room.id, startMinute: start, view });
                                                     else {
                                                         setError("");
                                                         setChoice({ day, roomId: room.id, startMinute: start, requestId: crypto.randomUUID() });
@@ -337,7 +344,8 @@ export function SchedulaPlacement({ filters, filterHost, item, drop, onDropItem,
             {!series && selected && !selected.blockers.length && <div className="rounded-md border p-3 text-sm" role="status">
                 <p>{dateLabel(date)} · {timeLabel(selected.startMinute)}–{timeLabel(selected.startMinute + item.durationMinutes)} · {rooms.find((room) => room.id === selected.roomId)?.name}</p>
                 {remaining < item.hoursPerClass ? <p>Недостаточно часов для ещё одного занятия.</p> :
-                    <p>В черновик перейдёт {item.hoursPerClass} ак. ч. Остаток после размещения — {remaining - item.hoursPerClass} ак. ч.</p>}
+                    <p>В черновик перейдёт {item.hoursPerClass} ак. ч. {balances.length > 1 ? "Минимальный остаток" : "Остаток после размещения"} — {remaining - item.hoursPerClass} ак. ч.</p>}
+                {balances.length > 1 && balances.map(row => <p key={row.id}>{row.audiences.map(a => a.subgroup ? a.group + "/" + a.subgroup : a.group).join(", ")} · Остаток после размещения — {row.plannedHours - row.draftHours - row.publishedHours - row.hoursPerClass} ак. ч.</p>)}
                 {selected.warnings.map((w) => <p key={w}>{w}</p>)}
             </div>}
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

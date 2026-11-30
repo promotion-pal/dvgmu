@@ -6,6 +6,7 @@ const ROUTE = {
   HOME: LK,
   SCHEDULA: `${LK}/schedula`,
   SCHEDULA_WORKLOAD: `${LK}/schedula/workload`,
+  SCHEDULA_TERMS: `${LK}/schedula/terms`,
   SCHEDULA_PLANNER: `${LK}/schedula/planner`,
   USER: {
     PROFILE: `${LK}/profile`,

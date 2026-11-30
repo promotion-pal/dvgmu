@@ -4,6 +4,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import type { WorkloadCell, WorkloadDaySchema, WorkloadGridFetchResponse } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { Button } from "@/shared/ui/button";
 import { schedulaClient } from "./schedula.api";
+import { workloadGroups, workloadRemaining } from "./schedula-lecture.utils";
 import { dateLabel, timeLabel } from "./schedula.utils";
 
 interface Props {
@@ -32,7 +33,7 @@ export function SchedulaSeriesDates({ day, cell, room, busy, setBusy, onSaved, o
             setPreview(result);
             const item = result.item;
             const free = result.dates.filter((entry) => !entry.blockers.length).map((entry) => entry.date);
-            const available = item ? item.plannedHours - item.draftHours - item.publishedHours : 0;
+            const available = result.selectedItems.length ? Math.min(...result.selectedItems.map(workloadRemaining)) : item ? workloadRemaining(item) : 0;
             const prior = selectionBeforeRefresh.current;
             setSelected(prior ? free.filter((date) => prior.includes(date)) :
                 item && free.length * item.hoursPerClass <= available ? free : []);
@@ -44,7 +45,7 @@ export function SchedulaSeriesDates({ day, cell, room, busy, setBusy, onSaved, o
 
     const item = preview?.item;
     const hours = selected.length * (item?.hoursPerClass ?? 0);
-    const remaining = item ? item.plannedHours - item.draftHours - item.publishedHours : 0;
+    const remaining = preview?.selectedItems.length ? Math.min(...preview.selectedItems.map(workloadRemaining)) : item ? workloadRemaining(item) : 0;
     const refresh = () => {
         if (preview) selectionBeforeRefresh.current = selected;
         setPreview(undefined);
@@ -90,6 +91,7 @@ export function SchedulaSeriesDates({ day, cell, room, busy, setBusy, onSaved, o
             </fieldset>
             <p aria-live="polite">Выбрано занятий: {selected.length}. В черновики: {hours} ак. ч.
                 {hours <= remaining ? ` Остаток после размещения: ${remaining - hours} ак. ч.` : ` Доступно только ${remaining} ак. ч. Снимите лишние даты.`}</p>
+            {preview.selectedItems.length > 1 && preview.selectedItems.map(row => <p key={row.id}>{workloadGroups(row)} · Остаток {workloadRemaining(row)} ак. ч., потребуется {hours}</p>)}
             <Button disabled={busy || !item || !selected.length || hours > remaining} onClick={confirm}>Разместить выбранные занятия</Button>
         </>}
     </section>;
