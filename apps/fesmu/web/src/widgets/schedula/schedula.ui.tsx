@@ -19,6 +19,7 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { SchedulaCatalog } from "./schedula-catalog.ui";
+import { SchedulaEventWorkload } from "./schedula-event-workload.ui";
 import { SchedulaMove } from "./schedula-move.ui";
 import { SchedulaChanges } from "./schedula-changes.ui";
 import { SchedulaCompleteness } from "./schedula-completeness.ui";
@@ -352,6 +353,9 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                         </DialogDescription>
                     </DialogHeader>
                     {selected && <EventCard event={selected} audienceLink={audienceLink} venueLink={venueLink} />}
+                    {selected?.$typeName === "contract.schedula.entity.Event" && (internal?.canEdit || internal?.canPublish) &&
+                        <SchedulaEventWorkload key={selected.id + ":" + selected.revision} event={selected} catalog={catalog} canPublish={internal.canPublish}
+                            openRow={internal.canEdit ? showWorkload : undefined} onRefresh={reload} />}
                     {(publishedEvent || selectedEdit || (!publicView && selectedShare)) && <div className="flex flex-wrap gap-2">
                         {publishedEvent && catalog && <Button size="sm" onClick={() => { closeCard(); setEditor({ kind: "move", event: publishedEvent }); }}>Перенести</Button>}
                         {selectedEdit && <Button size="sm" disabled={removing} onClick={() => { closeCard(); setEditor(selectedEdit); }}>
