@@ -37,8 +37,8 @@ dev-seed-students:
 	@docker compose --profile tools -f dev/docker-compose.yml run --rm seed-students
 
 dev-seed-schedule-logins:
+	@docker compose -f dev/docker-compose.yml up -d --build adfs schedula
 	@python3 dev/schedule-logins.py --seed
-	@docker compose -f dev/docker-compose.yml up -d --no-deps --build adfs
 
 # Копия боевой базы в локальный портал: make dev-import DB=analytics FILE=~/Downloads/analytics.dump
 dev-import:
