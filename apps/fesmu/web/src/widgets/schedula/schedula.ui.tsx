@@ -73,11 +73,13 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const workloadParam = new URLSearchParams(search).get("workload");
     const workloadTerm = lists?.terms.find((term) => term.id === workloadParam)
         ?? lists?.terms.find((term) => from && term.dateFrom <= from && from <= term.dateTo) ?? lists?.terms.at(-1);
-    const showWorkload = (termId?: string) => {
+    const showWorkload = (termId?: string, rowId?: string) => {
         const params = new URLSearchParams(search);
         if (termId === undefined) params.delete("workload");
         else params.set("workload", termId);
-        navigate({ search: params.toString(), hash }, { replace: true, state: locationState });
+        if (rowId) params.set("workloadItem", rowId);
+        else params.delete("workloadItem");
+        navigate({ search: params.toString(), hash: rowId ? "" : hash }, { replace: true, state: locationState });
     };
 
     const close = () => setEditor(undefined);
@@ -365,7 +367,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
             </Dialog>
 
             {internal?.canEdit && catalog && workloadParam !== null && <SchedulaWorkload key={workloadTerm?.id} catalog={catalog}
-                termId={workloadTerm?.id ?? ""} initialDate={from} onPlaced={reload} onTermChange={showWorkload} onClose={() => showWorkload()} />}
+                termId={workloadTerm?.id ?? ""} selectedRowId={new URLSearchParams(search).get("workloadItem")} initialDate={from} onPlaced={reload} onTermChange={showWorkload} onClose={() => showWorkload()} />}
             {internal?.canViewReports && lists && editor?.kind === "completeness" && <SchedulaCompleteness terms={lists.terms} date={from} onClose={close}
                 onEvent={internal.canEdit || internal.canPublish ? (event) => setEditor({ kind: "event", event }) : undefined}
                 onAudience={(term, audience) => {

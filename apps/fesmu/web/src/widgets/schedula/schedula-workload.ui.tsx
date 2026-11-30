@@ -27,12 +27,13 @@ interface RegistryProps {
     catalog: CatalogFetchResponse;
     termId: string;
     initialDate?: string;
+    selectedRowId?: string | null;
     onPlaced: () => void;
     onTermChange: (id: string) => void;
     onClose: () => void;
 }
 
-export function SchedulaWorkload({ catalog, termId, initialDate, onPlaced, onTermChange, onClose }: RegistryProps) {
+export function SchedulaWorkload({ catalog, termId, initialDate, selectedRowId, onPlaced, onTermChange, onClose }: RegistryProps) {
     const terms = catalog.catalog?.terms ?? [];
     const term = terms.find((item) => item.id === termId);
     const [editor, setEditor] = useState<WorkloadItem | "new">();
@@ -52,6 +53,7 @@ export function SchedulaWorkload({ catalog, termId, initialDate, onPlaced, onTer
         return () => controller.abort();
     }, [term, version]);
 
+    const visibleItems = selectedRowId ? state?.items?.filter((item) => item.id === selectedRowId) : state?.items;
     return <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-4xl">
             <DialogHeader><DialogTitle>{placement ? "Разместить занятия" : editor === "new" ? "Новая позиция нагрузки" : editor ? "Изменить нагрузку" : "Реестр нагрузки"}</DialogTitle></DialogHeader>
@@ -64,14 +66,15 @@ export function SchedulaWorkload({ catalog, termId, initialDate, onPlaced, onTer
                 {terms.length > 0 && <Field label="Семестр"><select className={selectStyle} value={termId} onChange={(e) => onTermChange(e.target.value)}>
                     {terms.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select></Field>}
+                {selectedRowId && <Button variant="outline" size="sm" className="w-fit" onClick={() => onTermChange(termId)}>Все позиции семестра</Button>}
                 {!term ? <p>Добавьте семестр в справочники.</p> : <>
                     {!catalog.catalog?.subjects.length ? <p>Добавьте дисциплину в справочники.</p> :
                         !catalog.instructors.length ? <p>В справочнике нет действующих преподавателей.</p> :
                             <Button className="w-fit" onClick={() => setEditor("new")}>Добавить позицию</Button>}
                     {state?.version !== version ? <p role="status">Загружаем нагрузку…</p> :
                         state.error ? <div role="alert"><p>{state.error}</p><Button variant="outline" onClick={reload}>Повторить</Button></div> :
-                            !state.items?.length ? <p className="text-muted-foreground">В этом семестре пока нет позиций нагрузки.</p> :
-                                <ul className="space-y-2">{state.items.map((item) => {
+                            !visibleItems?.length ? <p className="text-muted-foreground">{selectedRowId ? "Позиция не найдена в этом семестре." : "В этом семестре пока нет позиций нагрузки."}</p> :
+                                <ul className="space-y-2">{visibleItems.map((item) => {
                                     const remaining = item.plannedHours - item.draftHours - item.publishedHours;
                                     return <li key={item.id} className="rounded-lg border p-3">
                                     <div className="flex flex-wrap items-start justify-between gap-2">
