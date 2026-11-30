@@ -15,16 +15,18 @@ import (
 
 	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/storage"
+	pb "fesmu/contract/schedula/entity"
 	scheduleenum "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
 )
 
 type placementPeriod struct {
-	item     models.WorkloadItem
-	base     models.Event
-	catalog  catalog
-	dates    []time.Time
-	occupied map[time.Time][]models.Event
+	item          models.WorkloadItem
+	base          models.Event
+	catalog       catalog
+	dates         []time.Time
+	occupied      map[time.Time][]models.Event
+	groupsByEvent map[string]string
 }
 
 func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.WorkloadDay, groups []Group) (*placementPeriod, error) {
@@ -72,7 +74,22 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 		ExpectedAttendance: day.ExpectedAttendance, Department: strings.TrimSpace(day.Department),
 		MeetingPoint: strings.TrimSpace(day.MeetingPoint),
 	}
-	return &placementPeriod{item: item, base: attendance(base, groups), catalog: catalogFromRows(availability), dates: dates, occupied: eventsByDate(occupied)}, nil
+	groupsByEvent := make(map[string]string, len(occupied))
+	for _, lesson := range occupied {
+		var labels []string
+		for _, audience := range lesson.Audiences {
+			label := "группа " + audience.Group
+			if audience.Subgroup != "" {
+				label += " (подгр. " + audience.Subgroup + ")"
+			}
+			labels = append(labels, label)
+		}
+		groupsByEvent[lesson.ID] = strings.Join(labels, ", ")
+	}
+	return &placementPeriod{
+		item: item, base: attendance(base, groups), catalog: catalogFromRows(availability),
+		dates: dates, occupied: eventsByDate(occupied), groupsByEvent: groupsByEvent,
+	}, nil
 }
 
 func placementDates(first time.Time, repeat *rpc.WorkloadRepeat, item models.WorkloadItem, termStart time.Time) ([]time.Time, error) {
@@ -101,7 +118,22 @@ func placementDates(first time.Time, repeat *rpc.WorkloadRepeat, item models.Wor
 	return dates, nil
 }
 
-func (p *placementPeriod) cell(date time.Time, room models.Room, start int32) (models.Event, *rpc.WorkloadCell) {
+func (p *placementPeriod) conflictDescription(issue *pb.Issue) string {
+	ref := issue.ConflictingEvent
+	if ref == nil || ref.StartMinute == nil {
+		return issue.Message
+	}
+	parts := []string{ref.Title}
+	if issue.Type != scheduleenum.IssueType_ISSUE_TYPE_BOOKING {
+		if groups := p.groupsByEvent[ref.Id]; groups != "" {
+			parts = append(parts, groups)
+		}
+	}
+	parts = append(parts, clock(*ref.StartMinute)+"–"+clock(*ref.StartMinute+ref.DurationMinutes))
+	return issue.Message + " — " + strings.Join(parts, " · ")
+}
+
+func (p *placementPeriod) cell(date time.Time, room models.Room, start int32, detailed bool) (models.Event, *rpc.WorkloadCell) {
 	event := p.base
 	event.Date = &date
 	event.RoomID, event.Room, event.StartMinute = &room.ID, room, &start
@@ -113,10 +145,14 @@ func (p *placementPeriod) cell(date time.Time, room models.Room, start int32) (m
 		cell.Blockers = append(cell.Blockers, "остатка нагрузки недостаточно для пары")
 	}
 	for _, issue := range p.catalog.check(event, p.occupied[date], false) {
+		message := issue.Message
+		if detailed {
+			message = p.conflictDescription(issue)
+		}
 		if issue.Type == scheduleenum.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING {
-			cell.Warnings = append(cell.Warnings, issue.Message)
+			cell.Warnings = append(cell.Warnings, message)
 		} else {
-			cell.Blockers = append(cell.Blockers, issue.Message)
+			cell.Blockers = append(cell.Blockers, message)
 		}
 	}
 	return event, cell
@@ -138,7 +174,7 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 			return nil, invalid("выберите аудиторию и время занятия")
 		}
 		for _, date := range p.dates {
-			_, cell := p.cell(date, room, in.StartMinute)
+			_, cell := p.cell(date, room, in.StartMinute, true)
 			result.Dates = append(result.Dates, &rpc.WorkloadDate{
 				Date: date.Format(time.DateOnly), Blockers: cell.Blockers, Warnings: cell.Warnings,
 			})
@@ -150,12 +186,12 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 			if start < room.OpensAt || start+p.base.DurationMinutes > room.ClosesAt {
 				continue
 			}
-			_, cell := p.cell(p.dates[0], room, start)
+			_, cell := p.cell(p.dates[0], room, start, in.Day.Repeat == nil)
 			if len(cell.Blockers) == 0 {
 				cell.AvailableCount++
 			}
 			for _, date := range p.dates[1:] {
-				_, next := p.cell(date, room, start)
+				_, next := p.cell(date, room, start, false)
 				if len(next.Blockers) == 0 {
 					cell.AvailableCount++
 				}
@@ -248,7 +284,7 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 		var events []models.Event
 		var placements []models.WorkloadPlacement
 		for i, date := range dates {
-			e, cell := p.cell(date, room, in.StartMinute)
+			e, cell := p.cell(date, room, in.StartMinute, true)
 			if len(cell.Blockers) > 0 {
 				return connect.NewError(connect.CodeFailedPrecondition, errors.New(date.Format(time.DateOnly)+" — "+strings.Join(cell.Blockers, ". ")))
 			}
