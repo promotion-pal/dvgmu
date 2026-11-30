@@ -26,7 +26,7 @@ services:
       - ./postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "mdm"]
       interval: 2s
       retries: 30
 
@@ -79,7 +79,10 @@ services:
       AUTH_SAML_IDP_COOKIE_DOMAIN: localhost
       ALLOWED_ORIGINS: http://localhost:18300
     ports: ["127.0.0.1:18201:4000"]
-    depends_on: [postgres, mdm, adfs]
+    depends_on:
+      postgres: { condition: service_healthy }
+      mdm: { condition: service_started }
+      adfs: { condition: service_started }
 
   analytics:
     build: { context: .., dockerfile: services/analytics/api/Dockerfile }
@@ -95,7 +98,7 @@ services:
     volumes:
       - schedula-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U schedula -d schedula"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "schedula", "-d", "schedula"]
       interval: 2s
       retries: 30
 
