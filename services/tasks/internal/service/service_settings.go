@@ -31,3 +31,25 @@ func (s *ServiceSettingsService) Update(ctx context.Context, settings models.Ser
 	}
 	return s.storage.Update(ctx, settings)
 }
+
+var ErrInvalidStartTransition = errors.New("provide a positive service ID and two distinct positive status IDs")
+
+func (s *ServiceSettingsService) GetStartTransition(ctx context.Context, serviceID int64) (models.ServiceStartTransition, error) {
+	if serviceID <= 0 {
+		return models.ServiceStartTransition{}, ErrInvalidStartTransition
+	}
+	return s.storage.GetStartTransition(ctx, serviceID)
+}
+
+func (s *ServiceSettingsService) UpdateStartTransition(ctx context.Context, serviceID int64, transition *models.ServiceStartTransition) error {
+	if serviceID <= 0 {
+		return ErrInvalidStartTransition
+	}
+	if transition != nil {
+		if transition.FromStatusID <= 0 || transition.ToStatusID <= 0 || transition.FromStatusID == transition.ToStatusID {
+			return ErrInvalidStartTransition
+		}
+		transition.ServiceID = serviceID
+	}
+	return s.storage.UpdateStartTransition(ctx, serviceID, transition)
+}

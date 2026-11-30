@@ -1858,6 +1858,119 @@ func (x *GetAssignedTaskResponse) GetFormSchema() *entity.ServiceFormSchema {
 	return nil
 }
 
+type StartTaskRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Uuid  string                 `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	// Version from the task card.
+	ExpectedVersion int64 `protobuf:"varint,2,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *StartTaskRequest) Reset() {
+	*x = StartTaskRequest{}
+	mi := &file_tasks_service_task_service_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartTaskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartTaskRequest) ProtoMessage() {}
+
+func (x *StartTaskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_task_service_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartTaskRequest.ProtoReflect.Descriptor instead.
+func (*StartTaskRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *StartTaskRequest) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+func (x *StartTaskRequest) GetExpectedVersion() int64 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+type StartTaskResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	StatusId      int64                  `protobuf:"varint,1,opt,name=status_id,json=statusId,proto3" json:"status_id,omitempty"`
+	Version       int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartTaskResponse) Reset() {
+	*x = StartTaskResponse{}
+	mi := &file_tasks_service_task_service_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartTaskResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartTaskResponse) ProtoMessage() {}
+
+func (x *StartTaskResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_task_service_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartTaskResponse.ProtoReflect.Descriptor instead.
+func (*StartTaskResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *StartTaskResponse) GetStatusId() int64 {
+	if x != nil {
+		return x.StatusId
+	}
+	return 0
+}
+
+func (x *StartTaskResponse) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *StartTaskResponse) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
 var File_tasks_service_task_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_task_service_proto_rawDesc = "" +
@@ -2045,7 +2158,15 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"statusName\x12#\n" +
 	"\rpriority_name\x18\x04 \x01(\tR\fpriorityName\x12@\n" +
 	"\vform_schema\x18\x05 \x01(\v2\x1f.tasks.entity.ServiceFormSchemaR\n" +
-	"formSchema2\xb4\a\n" +
+	"formSchema\"Q\n" +
+	"\x10StartTaskRequest\x12\x12\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12)\n" +
+	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\"\x85\x01\n" +
+	"\x11StartTaskResponse\x12\x1b\n" +
+	"\tstatus_id\x18\x01 \x01(\x03R\bstatusId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion\x129\n" +
+	"\n" +
+	"updated_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt2\x84\b\n" +
 	"\vTaskService\x12Q\n" +
 	"\n" +
 	"CreateTask\x12 .tasks.service.CreateTaskRequest\x1a!.tasks.service.CreateTaskResponse\x12T\n" +
@@ -2058,7 +2179,8 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\n" +
 	"AssignTask\x12 .tasks.service.AssignTaskRequest\x1a!.tasks.service.AssignTaskResponse\x12f\n" +
 	"\x11ListAssignedTasks\x12'.tasks.service.ListAssignedTasksRequest\x1a(.tasks.service.ListAssignedTasksResponse\x12`\n" +
-	"\x0fGetAssignedTask\x12%.tasks.service.GetAssignedTaskRequest\x1a&.tasks.service.GetAssignedTaskResponseB\x98\x01\n" +
+	"\x0fGetAssignedTask\x12%.tasks.service.GetAssignedTaskRequest\x1a&.tasks.service.GetAssignedTaskResponse\x12N\n" +
+	"\tStartTask\x12\x1f.tasks.service.StartTaskRequest\x1a .tasks.service.StartTaskResponseB\x98\x01\n" +
 	"\x11com.tasks.serviceB\x10TaskServiceProtoP\x01Z\x1cfesmu/contract/tasks/service\xa2\x02\x03TSX\xaa\x02\rTasks.Service\xca\x02\rTasks\\Service\xe2\x02\x19Tasks\\Service\\GPBMetadata\xea\x02\x0eTasks::Serviceb\x06proto3"
 
 var (
@@ -2073,7 +2195,7 @@ func file_tasks_service_task_service_proto_rawDescGZIP() []byte {
 	return file_tasks_service_task_service_proto_rawDescData
 }
 
-var file_tasks_service_task_service_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_tasks_service_task_service_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_tasks_service_task_service_proto_goTypes = []any{
 	(*CreateTaskRequest)(nil),             // 0: tasks.service.CreateTaskRequest
 	(*CreateTaskResponse)(nil),            // 1: tasks.service.CreateTaskResponse
@@ -2102,68 +2224,73 @@ var file_tasks_service_task_service_proto_goTypes = []any{
 	(*ListAssignedTasksResponse)(nil),     // 24: tasks.service.ListAssignedTasksResponse
 	(*GetAssignedTaskRequest)(nil),        // 25: tasks.service.GetAssignedTaskRequest
 	(*GetAssignedTaskResponse)(nil),       // 26: tasks.service.GetAssignedTaskResponse
-	(*structpb.Struct)(nil),               // 27: google.protobuf.Struct
-	(*entity.Task)(nil),                   // 28: tasks.entity.Task
-	(*timestamppb.Timestamp)(nil),         // 29: google.protobuf.Timestamp
-	(*entity.ServiceFormSchema)(nil),      // 30: tasks.entity.ServiceFormSchema
+	(*StartTaskRequest)(nil),              // 27: tasks.service.StartTaskRequest
+	(*StartTaskResponse)(nil),             // 28: tasks.service.StartTaskResponse
+	(*structpb.Struct)(nil),               // 29: google.protobuf.Struct
+	(*entity.Task)(nil),                   // 30: tasks.entity.Task
+	(*timestamppb.Timestamp)(nil),         // 31: google.protobuf.Timestamp
+	(*entity.ServiceFormSchema)(nil),      // 32: tasks.entity.ServiceFormSchema
 }
 var file_tasks_service_task_service_proto_depIdxs = []int32{
-	27, // 0: tasks.service.CreateTaskRequest.extra_fields:type_name -> google.protobuf.Struct
-	28, // 1: tasks.service.CreateTaskResponse.task:type_name -> tasks.entity.Task
-	29, // 2: tasks.service.MyTasksCursor.created_at:type_name -> google.protobuf.Timestamp
+	29, // 0: tasks.service.CreateTaskRequest.extra_fields:type_name -> google.protobuf.Struct
+	30, // 1: tasks.service.CreateTaskResponse.task:type_name -> tasks.entity.Task
+	31, // 2: tasks.service.MyTasksCursor.created_at:type_name -> google.protobuf.Timestamp
 	2,  // 3: tasks.service.ListMyTasksRequest.after:type_name -> tasks.service.MyTasksCursor
-	29, // 4: tasks.service.ListMyTasksRequest.created_from:type_name -> google.protobuf.Timestamp
-	29, // 5: tasks.service.ListMyTasksRequest.created_before:type_name -> google.protobuf.Timestamp
-	29, // 6: tasks.service.MyTaskListItem.created_at:type_name -> google.protobuf.Timestamp
+	31, // 4: tasks.service.ListMyTasksRequest.created_from:type_name -> google.protobuf.Timestamp
+	31, // 5: tasks.service.ListMyTasksRequest.created_before:type_name -> google.protobuf.Timestamp
+	31, // 6: tasks.service.MyTaskListItem.created_at:type_name -> google.protobuf.Timestamp
 	4,  // 7: tasks.service.ListMyTasksResponse.tasks:type_name -> tasks.service.MyTaskListItem
 	2,  // 8: tasks.service.ListMyTasksResponse.next_cursor:type_name -> tasks.service.MyTasksCursor
-	28, // 9: tasks.service.GetMyTaskResponse.task:type_name -> tasks.entity.Task
-	30, // 10: tasks.service.GetMyTaskResponse.form_schema:type_name -> tasks.entity.ServiceFormSchema
-	29, // 11: tasks.service.MyTaskHistoryEvent.created_at:type_name -> google.protobuf.Timestamp
+	30, // 9: tasks.service.GetMyTaskResponse.task:type_name -> tasks.entity.Task
+	32, // 10: tasks.service.GetMyTaskResponse.form_schema:type_name -> tasks.entity.ServiceFormSchema
+	31, // 11: tasks.service.MyTaskHistoryEvent.created_at:type_name -> google.protobuf.Timestamp
 	9,  // 12: tasks.service.GetMyTaskHistoryResponse.events:type_name -> tasks.service.MyTaskHistoryEvent
-	29, // 13: tasks.service.QueueTasksCursor.created_at:type_name -> google.protobuf.Timestamp
+	31, // 13: tasks.service.QueueTasksCursor.created_at:type_name -> google.protobuf.Timestamp
 	11, // 14: tasks.service.ListQueueTasksRequest.after:type_name -> tasks.service.QueueTasksCursor
-	29, // 15: tasks.service.ListQueueTasksRequest.created_from:type_name -> google.protobuf.Timestamp
-	29, // 16: tasks.service.ListQueueTasksRequest.created_before:type_name -> google.protobuf.Timestamp
-	29, // 17: tasks.service.QueueTaskListItem.created_at:type_name -> google.protobuf.Timestamp
+	31, // 15: tasks.service.ListQueueTasksRequest.created_from:type_name -> google.protobuf.Timestamp
+	31, // 16: tasks.service.ListQueueTasksRequest.created_before:type_name -> google.protobuf.Timestamp
+	31, // 17: tasks.service.QueueTaskListItem.created_at:type_name -> google.protobuf.Timestamp
 	13, // 18: tasks.service.ListQueueTasksResponse.tasks:type_name -> tasks.service.QueueTaskListItem
 	11, // 19: tasks.service.ListQueueTasksResponse.next_cursor:type_name -> tasks.service.QueueTasksCursor
-	28, // 20: tasks.service.GetQueueTaskResponse.task:type_name -> tasks.entity.Task
-	30, // 21: tasks.service.GetQueueTaskResponse.form_schema:type_name -> tasks.entity.ServiceFormSchema
-	29, // 22: tasks.service.AssignedTasksCursor.created_at:type_name -> google.protobuf.Timestamp
+	30, // 20: tasks.service.GetQueueTaskResponse.task:type_name -> tasks.entity.Task
+	32, // 21: tasks.service.GetQueueTaskResponse.form_schema:type_name -> tasks.entity.ServiceFormSchema
+	31, // 22: tasks.service.AssignedTasksCursor.created_at:type_name -> google.protobuf.Timestamp
 	21, // 23: tasks.service.ListAssignedTasksRequest.after:type_name -> tasks.service.AssignedTasksCursor
-	29, // 24: tasks.service.ListAssignedTasksRequest.created_from:type_name -> google.protobuf.Timestamp
-	29, // 25: tasks.service.ListAssignedTasksRequest.created_before:type_name -> google.protobuf.Timestamp
-	29, // 26: tasks.service.AssignedTaskListItem.created_at:type_name -> google.protobuf.Timestamp
+	31, // 24: tasks.service.ListAssignedTasksRequest.created_from:type_name -> google.protobuf.Timestamp
+	31, // 25: tasks.service.ListAssignedTasksRequest.created_before:type_name -> google.protobuf.Timestamp
+	31, // 26: tasks.service.AssignedTaskListItem.created_at:type_name -> google.protobuf.Timestamp
 	23, // 27: tasks.service.ListAssignedTasksResponse.tasks:type_name -> tasks.service.AssignedTaskListItem
 	21, // 28: tasks.service.ListAssignedTasksResponse.next_cursor:type_name -> tasks.service.AssignedTasksCursor
-	28, // 29: tasks.service.GetAssignedTaskResponse.task:type_name -> tasks.entity.Task
-	30, // 30: tasks.service.GetAssignedTaskResponse.form_schema:type_name -> tasks.entity.ServiceFormSchema
-	0,  // 31: tasks.service.TaskService.CreateTask:input_type -> tasks.service.CreateTaskRequest
-	3,  // 32: tasks.service.TaskService.ListMyTasks:input_type -> tasks.service.ListMyTasksRequest
-	6,  // 33: tasks.service.TaskService.GetMyTask:input_type -> tasks.service.GetMyTaskRequest
-	8,  // 34: tasks.service.TaskService.GetMyTaskHistory:input_type -> tasks.service.GetMyTaskHistoryRequest
-	12, // 35: tasks.service.TaskService.ListQueueTasks:input_type -> tasks.service.ListQueueTasksRequest
-	15, // 36: tasks.service.TaskService.GetQueueTask:input_type -> tasks.service.GetQueueTaskRequest
-	17, // 37: tasks.service.TaskService.ListEligibleAssignees:input_type -> tasks.service.ListEligibleAssigneesRequest
-	19, // 38: tasks.service.TaskService.AssignTask:input_type -> tasks.service.AssignTaskRequest
-	22, // 39: tasks.service.TaskService.ListAssignedTasks:input_type -> tasks.service.ListAssignedTasksRequest
-	25, // 40: tasks.service.TaskService.GetAssignedTask:input_type -> tasks.service.GetAssignedTaskRequest
-	1,  // 41: tasks.service.TaskService.CreateTask:output_type -> tasks.service.CreateTaskResponse
-	5,  // 42: tasks.service.TaskService.ListMyTasks:output_type -> tasks.service.ListMyTasksResponse
-	7,  // 43: tasks.service.TaskService.GetMyTask:output_type -> tasks.service.GetMyTaskResponse
-	10, // 44: tasks.service.TaskService.GetMyTaskHistory:output_type -> tasks.service.GetMyTaskHistoryResponse
-	14, // 45: tasks.service.TaskService.ListQueueTasks:output_type -> tasks.service.ListQueueTasksResponse
-	16, // 46: tasks.service.TaskService.GetQueueTask:output_type -> tasks.service.GetQueueTaskResponse
-	18, // 47: tasks.service.TaskService.ListEligibleAssignees:output_type -> tasks.service.ListEligibleAssigneesResponse
-	20, // 48: tasks.service.TaskService.AssignTask:output_type -> tasks.service.AssignTaskResponse
-	24, // 49: tasks.service.TaskService.ListAssignedTasks:output_type -> tasks.service.ListAssignedTasksResponse
-	26, // 50: tasks.service.TaskService.GetAssignedTask:output_type -> tasks.service.GetAssignedTaskResponse
-	41, // [41:51] is the sub-list for method output_type
-	31, // [31:41] is the sub-list for method input_type
-	31, // [31:31] is the sub-list for extension type_name
-	31, // [31:31] is the sub-list for extension extendee
-	0,  // [0:31] is the sub-list for field type_name
+	30, // 29: tasks.service.GetAssignedTaskResponse.task:type_name -> tasks.entity.Task
+	32, // 30: tasks.service.GetAssignedTaskResponse.form_schema:type_name -> tasks.entity.ServiceFormSchema
+	31, // 31: tasks.service.StartTaskResponse.updated_at:type_name -> google.protobuf.Timestamp
+	0,  // 32: tasks.service.TaskService.CreateTask:input_type -> tasks.service.CreateTaskRequest
+	3,  // 33: tasks.service.TaskService.ListMyTasks:input_type -> tasks.service.ListMyTasksRequest
+	6,  // 34: tasks.service.TaskService.GetMyTask:input_type -> tasks.service.GetMyTaskRequest
+	8,  // 35: tasks.service.TaskService.GetMyTaskHistory:input_type -> tasks.service.GetMyTaskHistoryRequest
+	12, // 36: tasks.service.TaskService.ListQueueTasks:input_type -> tasks.service.ListQueueTasksRequest
+	15, // 37: tasks.service.TaskService.GetQueueTask:input_type -> tasks.service.GetQueueTaskRequest
+	17, // 38: tasks.service.TaskService.ListEligibleAssignees:input_type -> tasks.service.ListEligibleAssigneesRequest
+	19, // 39: tasks.service.TaskService.AssignTask:input_type -> tasks.service.AssignTaskRequest
+	22, // 40: tasks.service.TaskService.ListAssignedTasks:input_type -> tasks.service.ListAssignedTasksRequest
+	25, // 41: tasks.service.TaskService.GetAssignedTask:input_type -> tasks.service.GetAssignedTaskRequest
+	27, // 42: tasks.service.TaskService.StartTask:input_type -> tasks.service.StartTaskRequest
+	1,  // 43: tasks.service.TaskService.CreateTask:output_type -> tasks.service.CreateTaskResponse
+	5,  // 44: tasks.service.TaskService.ListMyTasks:output_type -> tasks.service.ListMyTasksResponse
+	7,  // 45: tasks.service.TaskService.GetMyTask:output_type -> tasks.service.GetMyTaskResponse
+	10, // 46: tasks.service.TaskService.GetMyTaskHistory:output_type -> tasks.service.GetMyTaskHistoryResponse
+	14, // 47: tasks.service.TaskService.ListQueueTasks:output_type -> tasks.service.ListQueueTasksResponse
+	16, // 48: tasks.service.TaskService.GetQueueTask:output_type -> tasks.service.GetQueueTaskResponse
+	18, // 49: tasks.service.TaskService.ListEligibleAssignees:output_type -> tasks.service.ListEligibleAssigneesResponse
+	20, // 50: tasks.service.TaskService.AssignTask:output_type -> tasks.service.AssignTaskResponse
+	24, // 51: tasks.service.TaskService.ListAssignedTasks:output_type -> tasks.service.ListAssignedTasksResponse
+	26, // 52: tasks.service.TaskService.GetAssignedTask:output_type -> tasks.service.GetAssignedTaskResponse
+	28, // 53: tasks.service.TaskService.StartTask:output_type -> tasks.service.StartTaskResponse
+	43, // [43:54] is the sub-list for method output_type
+	32, // [32:43] is the sub-list for method input_type
+	32, // [32:32] is the sub-list for extension type_name
+	32, // [32:32] is the sub-list for extension extendee
+	0,  // [0:32] is the sub-list for field type_name
 }
 
 func init() { file_tasks_service_task_service_proto_init() }
@@ -2181,7 +2308,7 @@ func file_tasks_service_task_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_service_task_service_proto_rawDesc), len(file_tasks_service_task_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   27,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

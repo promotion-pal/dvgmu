@@ -38,17 +38,20 @@ func New(
 ) *App {
 	mux := http.NewServeMux()
 	queuePath, queueHandler := serviceconnect.NewQueueServiceHandler(queues)
+	settingsPath, settingsHandler := serviceconnect.NewServiceSettingsServiceHandler(settings)
 	if cfg.Env == "local" {
 		mux.Handle(serviceconnect.NewDirectionServiceHandler(directions))
 		mux.Handle(serviceconnect.NewCatalogServiceHandler(catalog))
 		mux.Handle(serviceconnect.NewStatusServiceHandler(statuses))
 		mux.Handle(serviceconnect.NewPriorityServiceHandler(priorities))
 		mux.Handle(serviceconnect.NewServiceFormServiceHandler(forms))
-		mux.Handle(serviceconnect.NewServiceSettingsServiceHandler(settings))
+		mux.Handle(settingsPath, settingsHandler)
 		mux.Handle(serviceconnect.NewServiceRoutesServiceHandler(routes))
 		mux.Handle(queuePath, queueHandler)
 	} else if tasks != nil {
 		mux.Handle(serviceconnect.QueueServiceListMyQueuesProcedure, queueHandler)
+		mux.Handle(serviceconnect.ServiceSettingsServiceGetStartTaskTransitionProcedure, settingsHandler)
+		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateStartTaskTransitionProcedure, settingsHandler)
 	}
 	if tasks != nil {
 		mux.Handle(serviceconnect.NewTaskServiceHandler(tasks))

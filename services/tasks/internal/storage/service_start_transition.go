@@ -1,0 +1,54 @@
+package storage
+
+import (
+	"context"
+	"errors"
+
+	"dvgmu/tasks/internal/domain/models"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+var ErrStartStatusesUnavailable = errors.New("both start transition statuses must exist, be active and be non-terminal")
+
+func (s *ServiceSettingsStorage) GetStartTransition(ctx context.Context, serviceID int64) (models.ServiceStartTransition, error) {
+	var transition models.ServiceStartTransition
+	err := s.db.WithContext(ctx).Table("services").
+		Select("services.id AS service_id, COALESCE(t.from_status_id, 0) AS from_status_id, COALESCE(t.to_status_id, 0) AS to_status_id").
+		Joins("LEFT JOIN service_start_transitions AS t ON t.service_id = services.id").
+		Where("services.id = ?", serviceID).Take(&transition).Error
+	return transition, err
+}
+
+func (s *ServiceSettingsStorage) UpdateStartTransition(ctx context.Context, serviceID int64, transition *models.ServiceStartTransition) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var service models.Service
+		if err := tx.Select("id").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&service, serviceID).Error; err != nil {
+			return err
+		}
+		if transition == nil {
+			return tx.Delete(&models.ServiceStartTransition{}, serviceID).Error
+		}
+		if err := lockStartStatuses(tx, *transition); err != nil {
+			return err
+		}
+		return tx.Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "service_id"}},
+			DoUpdates: clause.AssignmentColumns([]string{"from_status_id", "to_status_id"}),
+		}).Create(transition).Error
+	})
+}
+
+func lockStartStatuses(tx *gorm.DB, transition models.ServiceStartTransition) error {
+	var statuses []models.Status
+	err := tx.Select("id").Clauses(clause.Locking{Strength: "SHARE"}).
+		Where("id IN ? AND active AND NOT terminal", []int64{transition.FromStatusID, transition.ToStatusID}).
+		Order("id ASC").Find(&statuses).Error
+	if err != nil {
+		return err
+	}
+	if len(statuses) != 2 {
+		return ErrStartStatusesUnavailable
+	}
+	return nil
+}

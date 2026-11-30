@@ -5,6 +5,8 @@ package tasks.service;
 service ServiceSettingsService {
   rpc GetServiceSettings(GetServiceSettingsRequest) returns (GetServiceSettingsResponse);
   rpc UpdateServiceSettings(UpdateServiceSettingsRequest) returns (UpdateServiceSettingsResponse);
+  rpc GetStartTaskTransition(GetStartTaskTransitionRequest) returns (GetStartTaskTransitionResponse);
+  rpc UpdateStartTaskTransition(UpdateStartTaskTransitionRequest) returns (UpdateStartTaskTransitionResponse);
 }
 
 message ServiceSettings {
@@ -31,4 +33,29 @@ message UpdateServiceSettingsRequest {
 message UpdateServiceSettingsResponse {
   int64 service_id = 1;
   ServiceSettings settings = 2;
+}
+
+message StartTaskTransition {
+  int64 from_status_id = 1;
+  int64 to_status_id = 2;
+}
+
+message GetStartTaskTransitionRequest {
+  int64 service_id = 1;
+}
+
+message GetStartTaskTransitionResponse {
+  int64 service_id = 1;
+  StartTaskTransition transition = 2;
+}
+
+message UpdateStartTaskTransitionRequest {
+  int64 service_id = 1;
+  // Omit to remove the configured transition.
+  StartTaskTransition transition = 2;
+}
+
+message UpdateStartTaskTransitionResponse {
+  int64 service_id = 1;
+  StartTaskTransition transition = 2;
 }

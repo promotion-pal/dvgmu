@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/http"
 
 	"connectrpc.com/connect"
 	"dvgmu/tasks/internal/domain/models"
@@ -14,12 +15,13 @@ import (
 )
 
 type ServiceSettingsController struct {
-	service *service.ServiceSettingsService
-	log     *slog.Logger
+	service      *service.ServiceSettingsService
+	log          *slog.Logger
+	requireAdmin func(context.Context, http.Header) error
 }
 
-func NewServiceSettingsController(service *service.ServiceSettingsService, log *slog.Logger) *ServiceSettingsController {
-	return &ServiceSettingsController{service: service, log: log}
+func NewServiceSettingsController(service *service.ServiceSettingsService, requireAdmin func(context.Context, http.Header) error, log *slog.Logger) *ServiceSettingsController {
+	return &ServiceSettingsController{service: service, requireAdmin: requireAdmin, log: log}
 }
 
 func (c *ServiceSettingsController) GetServiceSettings(ctx context.Context, req *connect.Request[api.GetServiceSettingsRequest]) (*connect.Response[api.GetServiceSettingsResponse], error) {
@@ -55,11 +57,11 @@ func (c *ServiceSettingsController) UpdateServiceSettings(ctx context.Context, r
 
 func (c *ServiceSettingsController) rpcError(err error) error {
 	switch {
-	case errors.Is(err, service.ErrInvalidServiceSettings):
+	case errors.Is(err, service.ErrInvalidServiceSettings), errors.Is(err, service.ErrInvalidStartTransition):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("service not found"))
-	case errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable):
+	case errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return err
@@ -67,4 +69,39 @@ func (c *ServiceSettingsController) rpcError(err error) error {
 		c.log.Error("service settings operation failed", "error", err)
 		return connect.NewError(connect.CodeInternal, errors.New("service settings operation failed"))
 	}
+}
+
+func (c *ServiceSettingsController) GetStartTaskTransition(ctx context.Context, req *connect.Request[api.GetStartTaskTransitionRequest]) (*connect.Response[api.GetStartTaskTransitionResponse], error) {
+	if c.requireAdmin == nil {
+		return nil, connect.NewError(connect.CodeUnimplemented, errors.New("session authentication is not configured"))
+	}
+	if err := c.requireAdmin(ctx, req.Header()); err != nil {
+		return nil, err
+	}
+	transition, err := c.service.GetStartTransition(ctx, req.Msg.ServiceId)
+	if err != nil {
+		return nil, c.rpcError(err)
+	}
+	response := &api.GetStartTaskTransitionResponse{ServiceId: transition.ServiceID}
+	if transition.FromStatusID != 0 {
+		response.Transition = &api.StartTaskTransition{FromStatusId: transition.FromStatusID, ToStatusId: transition.ToStatusID}
+	}
+	return connect.NewResponse(response), nil
+}
+
+func (c *ServiceSettingsController) UpdateStartTaskTransition(ctx context.Context, req *connect.Request[api.UpdateStartTaskTransitionRequest]) (*connect.Response[api.UpdateStartTaskTransitionResponse], error) {
+	if c.requireAdmin == nil {
+		return nil, connect.NewError(connect.CodeUnimplemented, errors.New("session authentication is not configured"))
+	}
+	if err := c.requireAdmin(ctx, req.Header()); err != nil {
+		return nil, err
+	}
+	var transition *models.ServiceStartTransition
+	if config := req.Msg.Transition; config != nil {
+		transition = &models.ServiceStartTransition{FromStatusID: config.FromStatusId, ToStatusID: config.ToStatusId}
+	}
+	if err := c.service.UpdateStartTransition(ctx, req.Msg.ServiceId, transition); err != nil {
+		return nil, c.rpcError(err)
+	}
+	return connect.NewResponse(&api.UpdateStartTaskTransitionResponse{ServiceId: req.Msg.ServiceId, Transition: req.Msg.Transition}), nil
 }

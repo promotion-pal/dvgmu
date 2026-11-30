@@ -275,6 +275,259 @@ func (x *UpdateServiceSettingsResponse) GetSettings() *ServiceSettings {
 	return nil
 }
 
+type StartTaskTransition struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FromStatusId  int64                  `protobuf:"varint,1,opt,name=from_status_id,json=fromStatusId,proto3" json:"from_status_id,omitempty"`
+	ToStatusId    int64                  `protobuf:"varint,2,opt,name=to_status_id,json=toStatusId,proto3" json:"to_status_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartTaskTransition) Reset() {
+	*x = StartTaskTransition{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartTaskTransition) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartTaskTransition) ProtoMessage() {}
+
+func (x *StartTaskTransition) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartTaskTransition.ProtoReflect.Descriptor instead.
+func (*StartTaskTransition) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *StartTaskTransition) GetFromStatusId() int64 {
+	if x != nil {
+		return x.FromStatusId
+	}
+	return 0
+}
+
+func (x *StartTaskTransition) GetToStatusId() int64 {
+	if x != nil {
+		return x.ToStatusId
+	}
+	return 0
+}
+
+type GetStartTaskTransitionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServiceId     int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStartTaskTransitionRequest) Reset() {
+	*x = GetStartTaskTransitionRequest{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStartTaskTransitionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStartTaskTransitionRequest) ProtoMessage() {}
+
+func (x *GetStartTaskTransitionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStartTaskTransitionRequest.ProtoReflect.Descriptor instead.
+func (*GetStartTaskTransitionRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetStartTaskTransitionRequest) GetServiceId() int64 {
+	if x != nil {
+		return x.ServiceId
+	}
+	return 0
+}
+
+type GetStartTaskTransitionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServiceId     int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
+	Transition    *StartTaskTransition   `protobuf:"bytes,2,opt,name=transition,proto3" json:"transition,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStartTaskTransitionResponse) Reset() {
+	*x = GetStartTaskTransitionResponse{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStartTaskTransitionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStartTaskTransitionResponse) ProtoMessage() {}
+
+func (x *GetStartTaskTransitionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStartTaskTransitionResponse.ProtoReflect.Descriptor instead.
+func (*GetStartTaskTransitionResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetStartTaskTransitionResponse) GetServiceId() int64 {
+	if x != nil {
+		return x.ServiceId
+	}
+	return 0
+}
+
+func (x *GetStartTaskTransitionResponse) GetTransition() *StartTaskTransition {
+	if x != nil {
+		return x.Transition
+	}
+	return nil
+}
+
+type UpdateStartTaskTransitionRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	ServiceId int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
+	// Omit to remove the configured transition.
+	Transition    *StartTaskTransition `protobuf:"bytes,2,opt,name=transition,proto3" json:"transition,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateStartTaskTransitionRequest) Reset() {
+	*x = UpdateStartTaskTransitionRequest{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateStartTaskTransitionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateStartTaskTransitionRequest) ProtoMessage() {}
+
+func (x *UpdateStartTaskTransitionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateStartTaskTransitionRequest.ProtoReflect.Descriptor instead.
+func (*UpdateStartTaskTransitionRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *UpdateStartTaskTransitionRequest) GetServiceId() int64 {
+	if x != nil {
+		return x.ServiceId
+	}
+	return 0
+}
+
+func (x *UpdateStartTaskTransitionRequest) GetTransition() *StartTaskTransition {
+	if x != nil {
+		return x.Transition
+	}
+	return nil
+}
+
+type UpdateStartTaskTransitionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServiceId     int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
+	Transition    *StartTaskTransition   `protobuf:"bytes,2,opt,name=transition,proto3" json:"transition,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateStartTaskTransitionResponse) Reset() {
+	*x = UpdateStartTaskTransitionResponse{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateStartTaskTransitionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateStartTaskTransitionResponse) ProtoMessage() {}
+
+func (x *UpdateStartTaskTransitionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateStartTaskTransitionResponse.ProtoReflect.Descriptor instead.
+func (*UpdateStartTaskTransitionResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *UpdateStartTaskTransitionResponse) GetServiceId() int64 {
+	if x != nil {
+		return x.ServiceId
+	}
+	return 0
+}
+
+func (x *UpdateStartTaskTransitionResponse) GetTransition() *StartTaskTransition {
+	if x != nil {
+		return x.Transition
+	}
+	return nil
+}
+
 var File_tasks_service_service_settings_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_service_settings_service_proto_rawDesc = "" +
@@ -297,10 +550,37 @@ const file_tasks_service_service_settings_service_proto_rawDesc = "" +
 	"\x1dUpdateServiceSettingsResponse\x12\x1d\n" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\x12:\n" +
-	"\bsettings\x18\x02 \x01(\v2\x1e.tasks.service.ServiceSettingsR\bsettings2\xf7\x01\n" +
+	"\bsettings\x18\x02 \x01(\v2\x1e.tasks.service.ServiceSettingsR\bsettings\"]\n" +
+	"\x13StartTaskTransition\x12$\n" +
+	"\x0efrom_status_id\x18\x01 \x01(\x03R\ffromStatusId\x12 \n" +
+	"\fto_status_id\x18\x02 \x01(\x03R\n" +
+	"toStatusId\">\n" +
+	"\x1dGetStartTaskTransitionRequest\x12\x1d\n" +
+	"\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\"\x83\x01\n" +
+	"\x1eGetStartTaskTransitionResponse\x12\x1d\n" +
+	"\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\x12B\n" +
+	"\n" +
+	"transition\x18\x02 \x01(\v2\".tasks.service.StartTaskTransitionR\n" +
+	"transition\"\x85\x01\n" +
+	" UpdateStartTaskTransitionRequest\x12\x1d\n" +
+	"\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\x12B\n" +
+	"\n" +
+	"transition\x18\x02 \x01(\v2\".tasks.service.StartTaskTransitionR\n" +
+	"transition\"\x86\x01\n" +
+	"!UpdateStartTaskTransitionResponse\x12\x1d\n" +
+	"\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\x12B\n" +
+	"\n" +
+	"transition\x18\x02 \x01(\v2\".tasks.service.StartTaskTransitionR\n" +
+	"transition2\xee\x03\n" +
 	"\x16ServiceSettingsService\x12i\n" +
 	"\x12GetServiceSettings\x12(.tasks.service.GetServiceSettingsRequest\x1a).tasks.service.GetServiceSettingsResponse\x12r\n" +
-	"\x15UpdateServiceSettings\x12+.tasks.service.UpdateServiceSettingsRequest\x1a,.tasks.service.UpdateServiceSettingsResponseB\xa3\x01\n" +
+	"\x15UpdateServiceSettings\x12+.tasks.service.UpdateServiceSettingsRequest\x1a,.tasks.service.UpdateServiceSettingsResponse\x12u\n" +
+	"\x16GetStartTaskTransition\x12,.tasks.service.GetStartTaskTransitionRequest\x1a-.tasks.service.GetStartTaskTransitionResponse\x12~\n" +
+	"\x19UpdateStartTaskTransition\x12/.tasks.service.UpdateStartTaskTransitionRequest\x1a0.tasks.service.UpdateStartTaskTransitionResponseB\xa3\x01\n" +
 	"\x11com.tasks.serviceB\x1bServiceSettingsServiceProtoP\x01Z\x1cfesmu/contract/tasks/service\xa2\x02\x03TSX\xaa\x02\rTasks.Service\xca\x02\rTasks\\Service\xe2\x02\x19Tasks\\Service\\GPBMetadata\xea\x02\x0eTasks::Serviceb\x06proto3"
 
 var (
@@ -315,27 +595,39 @@ func file_tasks_service_service_settings_service_proto_rawDescGZIP() []byte {
 	return file_tasks_service_service_settings_service_proto_rawDescData
 }
 
-var file_tasks_service_service_settings_service_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_tasks_service_service_settings_service_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_tasks_service_service_settings_service_proto_goTypes = []any{
-	(*ServiceSettings)(nil),               // 0: tasks.service.ServiceSettings
-	(*GetServiceSettingsRequest)(nil),     // 1: tasks.service.GetServiceSettingsRequest
-	(*GetServiceSettingsResponse)(nil),    // 2: tasks.service.GetServiceSettingsResponse
-	(*UpdateServiceSettingsRequest)(nil),  // 3: tasks.service.UpdateServiceSettingsRequest
-	(*UpdateServiceSettingsResponse)(nil), // 4: tasks.service.UpdateServiceSettingsResponse
+	(*ServiceSettings)(nil),                   // 0: tasks.service.ServiceSettings
+	(*GetServiceSettingsRequest)(nil),         // 1: tasks.service.GetServiceSettingsRequest
+	(*GetServiceSettingsResponse)(nil),        // 2: tasks.service.GetServiceSettingsResponse
+	(*UpdateServiceSettingsRequest)(nil),      // 3: tasks.service.UpdateServiceSettingsRequest
+	(*UpdateServiceSettingsResponse)(nil),     // 4: tasks.service.UpdateServiceSettingsResponse
+	(*StartTaskTransition)(nil),               // 5: tasks.service.StartTaskTransition
+	(*GetStartTaskTransitionRequest)(nil),     // 6: tasks.service.GetStartTaskTransitionRequest
+	(*GetStartTaskTransitionResponse)(nil),    // 7: tasks.service.GetStartTaskTransitionResponse
+	(*UpdateStartTaskTransitionRequest)(nil),  // 8: tasks.service.UpdateStartTaskTransitionRequest
+	(*UpdateStartTaskTransitionResponse)(nil), // 9: tasks.service.UpdateStartTaskTransitionResponse
 }
 var file_tasks_service_service_settings_service_proto_depIdxs = []int32{
-	0, // 0: tasks.service.GetServiceSettingsResponse.settings:type_name -> tasks.service.ServiceSettings
-	0, // 1: tasks.service.UpdateServiceSettingsRequest.settings:type_name -> tasks.service.ServiceSettings
-	0, // 2: tasks.service.UpdateServiceSettingsResponse.settings:type_name -> tasks.service.ServiceSettings
-	1, // 3: tasks.service.ServiceSettingsService.GetServiceSettings:input_type -> tasks.service.GetServiceSettingsRequest
-	3, // 4: tasks.service.ServiceSettingsService.UpdateServiceSettings:input_type -> tasks.service.UpdateServiceSettingsRequest
-	2, // 5: tasks.service.ServiceSettingsService.GetServiceSettings:output_type -> tasks.service.GetServiceSettingsResponse
-	4, // 6: tasks.service.ServiceSettingsService.UpdateServiceSettings:output_type -> tasks.service.UpdateServiceSettingsResponse
-	5, // [5:7] is the sub-list for method output_type
-	3, // [3:5] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	0,  // 0: tasks.service.GetServiceSettingsResponse.settings:type_name -> tasks.service.ServiceSettings
+	0,  // 1: tasks.service.UpdateServiceSettingsRequest.settings:type_name -> tasks.service.ServiceSettings
+	0,  // 2: tasks.service.UpdateServiceSettingsResponse.settings:type_name -> tasks.service.ServiceSettings
+	5,  // 3: tasks.service.GetStartTaskTransitionResponse.transition:type_name -> tasks.service.StartTaskTransition
+	5,  // 4: tasks.service.UpdateStartTaskTransitionRequest.transition:type_name -> tasks.service.StartTaskTransition
+	5,  // 5: tasks.service.UpdateStartTaskTransitionResponse.transition:type_name -> tasks.service.StartTaskTransition
+	1,  // 6: tasks.service.ServiceSettingsService.GetServiceSettings:input_type -> tasks.service.GetServiceSettingsRequest
+	3,  // 7: tasks.service.ServiceSettingsService.UpdateServiceSettings:input_type -> tasks.service.UpdateServiceSettingsRequest
+	6,  // 8: tasks.service.ServiceSettingsService.GetStartTaskTransition:input_type -> tasks.service.GetStartTaskTransitionRequest
+	8,  // 9: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:input_type -> tasks.service.UpdateStartTaskTransitionRequest
+	2,  // 10: tasks.service.ServiceSettingsService.GetServiceSettings:output_type -> tasks.service.GetServiceSettingsResponse
+	4,  // 11: tasks.service.ServiceSettingsService.UpdateServiceSettings:output_type -> tasks.service.UpdateServiceSettingsResponse
+	7,  // 12: tasks.service.ServiceSettingsService.GetStartTaskTransition:output_type -> tasks.service.GetStartTaskTransitionResponse
+	9,  // 13: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:output_type -> tasks.service.UpdateStartTaskTransitionResponse
+	10, // [10:14] is the sub-list for method output_type
+	6,  // [6:10] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_tasks_service_service_settings_service_proto_init() }
@@ -349,7 +641,7 @@ func file_tasks_service_service_settings_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_service_service_settings_service_proto_rawDesc), len(file_tasks_service_service_settings_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

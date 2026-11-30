@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/service/service_settings_service.proto.
  */
 export const file_tasks_service_service_settings_service: GenFile = /*@__PURE__*/
-  fileDesc("Cix0YXNrcy9zZXJ2aWNlL3NlcnZpY2Vfc2V0dGluZ3Nfc2VydmljZS5wcm90bxINdGFza3Muc2VydmljZSJJCg9TZXJ2aWNlU2V0dGluZ3MSGQoRaW5pdGlhbF9zdGF0dXNfaWQYASABKAMSGwoTZGVmYXVsdF9wcmlvcml0eV9pZBgCIAEoAyIvChlHZXRTZXJ2aWNlU2V0dGluZ3NSZXF1ZXN0EhIKCnNlcnZpY2VfaWQYASABKAMiYgoaR2V0U2VydmljZVNldHRpbmdzUmVzcG9uc2USEgoKc2VydmljZV9pZBgBIAEoAxIwCghzZXR0aW5ncxgCIAEoCzIeLnRhc2tzLnNlcnZpY2UuU2VydmljZVNldHRpbmdzImQKHFVwZGF0ZVNlcnZpY2VTZXR0aW5nc1JlcXVlc3QSEgoKc2VydmljZV9pZBgBIAEoAxIwCghzZXR0aW5ncxgCIAEoCzIeLnRhc2tzLnNlcnZpY2UuU2VydmljZVNldHRpbmdzImUKHVVwZGF0ZVNlcnZpY2VTZXR0aW5nc1Jlc3BvbnNlEhIKCnNlcnZpY2VfaWQYASABKAMSMAoIc2V0dGluZ3MYAiABKAsyHi50YXNrcy5zZXJ2aWNlLlNlcnZpY2VTZXR0aW5nczL3AQoWU2VydmljZVNldHRpbmdzU2VydmljZRJpChJHZXRTZXJ2aWNlU2V0dGluZ3MSKC50YXNrcy5zZXJ2aWNlLkdldFNlcnZpY2VTZXR0aW5nc1JlcXVlc3QaKS50YXNrcy5zZXJ2aWNlLkdldFNlcnZpY2VTZXR0aW5nc1Jlc3BvbnNlEnIKFVVwZGF0ZVNlcnZpY2VTZXR0aW5ncxIrLnRhc2tzLnNlcnZpY2UuVXBkYXRlU2VydmljZVNldHRpbmdzUmVxdWVzdBosLnRhc2tzLnNlcnZpY2UuVXBkYXRlU2VydmljZVNldHRpbmdzUmVzcG9uc2VCowEKEWNvbS50YXNrcy5zZXJ2aWNlQhtTZXJ2aWNlU2V0dGluZ3NTZXJ2aWNlUHJvdG9QAVocZmVzbXUvY29udHJhY3QvdGFza3Mvc2VydmljZaICA1RTWKoCDVRhc2tzLlNlcnZpY2XKAg1UYXNrc1xTZXJ2aWNl4gIZVGFza3NcU2VydmljZVxHUEJNZXRhZGF0YeoCDlRhc2tzOjpTZXJ2aWNlYgZwcm90bzM");
+  fileDesc("Cix0YXNrcy9zZXJ2aWNlL3NlcnZpY2Vfc2V0dGluZ3Nfc2VydmljZS5wcm90bxINdGFza3Muc2VydmljZSJJCg9TZXJ2aWNlU2V0dGluZ3MSGQoRaW5pdGlhbF9zdGF0dXNfaWQYASABKAMSGwoTZGVmYXVsdF9wcmlvcml0eV9pZBgCIAEoAyIvChlHZXRTZXJ2aWNlU2V0dGluZ3NSZXF1ZXN0EhIKCnNlcnZpY2VfaWQYASABKAMiYgoaR2V0U2VydmljZVNldHRpbmdzUmVzcG9uc2USEgoKc2VydmljZV9pZBgBIAEoAxIwCghzZXR0aW5ncxgCIAEoCzIeLnRhc2tzLnNlcnZpY2UuU2VydmljZVNldHRpbmdzImQKHFVwZGF0ZVNlcnZpY2VTZXR0aW5nc1JlcXVlc3QSEgoKc2VydmljZV9pZBgBIAEoAxIwCghzZXR0aW5ncxgCIAEoCzIeLnRhc2tzLnNlcnZpY2UuU2VydmljZVNldHRpbmdzImUKHVVwZGF0ZVNlcnZpY2VTZXR0aW5nc1Jlc3BvbnNlEhIKCnNlcnZpY2VfaWQYASABKAMSMAoIc2V0dGluZ3MYAiABKAsyHi50YXNrcy5zZXJ2aWNlLlNlcnZpY2VTZXR0aW5ncyJDChNTdGFydFRhc2tUcmFuc2l0aW9uEhYKDmZyb21fc3RhdHVzX2lkGAEgASgDEhQKDHRvX3N0YXR1c19pZBgCIAEoAyIzCh1HZXRTdGFydFRhc2tUcmFuc2l0aW9uUmVxdWVzdBISCgpzZXJ2aWNlX2lkGAEgASgDImwKHkdldFN0YXJ0VGFza1RyYW5zaXRpb25SZXNwb25zZRISCgpzZXJ2aWNlX2lkGAEgASgDEjYKCnRyYW5zaXRpb24YAiABKAsyIi50YXNrcy5zZXJ2aWNlLlN0YXJ0VGFza1RyYW5zaXRpb24ibgogVXBkYXRlU3RhcnRUYXNrVHJhbnNpdGlvblJlcXVlc3QSEgoKc2VydmljZV9pZBgBIAEoAxI2Cgp0cmFuc2l0aW9uGAIgASgLMiIudGFza3Muc2VydmljZS5TdGFydFRhc2tUcmFuc2l0aW9uIm8KIVVwZGF0ZVN0YXJ0VGFza1RyYW5zaXRpb25SZXNwb25zZRISCgpzZXJ2aWNlX2lkGAEgASgDEjYKCnRyYW5zaXRpb24YAiABKAsyIi50YXNrcy5zZXJ2aWNlLlN0YXJ0VGFza1RyYW5zaXRpb24y7gMKFlNlcnZpY2VTZXR0aW5nc1NlcnZpY2USaQoSR2V0U2VydmljZVNldHRpbmdzEigudGFza3Muc2VydmljZS5HZXRTZXJ2aWNlU2V0dGluZ3NSZXF1ZXN0GikudGFza3Muc2VydmljZS5HZXRTZXJ2aWNlU2V0dGluZ3NSZXNwb25zZRJyChVVcGRhdGVTZXJ2aWNlU2V0dGluZ3MSKy50YXNrcy5zZXJ2aWNlLlVwZGF0ZVNlcnZpY2VTZXR0aW5nc1JlcXVlc3QaLC50YXNrcy5zZXJ2aWNlLlVwZGF0ZVNlcnZpY2VTZXR0aW5nc1Jlc3BvbnNlEnUKFkdldFN0YXJ0VGFza1RyYW5zaXRpb24SLC50YXNrcy5zZXJ2aWNlLkdldFN0YXJ0VGFza1RyYW5zaXRpb25SZXF1ZXN0Gi0udGFza3Muc2VydmljZS5HZXRTdGFydFRhc2tUcmFuc2l0aW9uUmVzcG9uc2USfgoZVXBkYXRlU3RhcnRUYXNrVHJhbnNpdGlvbhIvLnRhc2tzLnNlcnZpY2UuVXBkYXRlU3RhcnRUYXNrVHJhbnNpdGlvblJlcXVlc3QaMC50YXNrcy5zZXJ2aWNlLlVwZGF0ZVN0YXJ0VGFza1RyYW5zaXRpb25SZXNwb25zZUKjAQoRY29tLnRhc2tzLnNlcnZpY2VCG1NlcnZpY2VTZXR0aW5nc1NlcnZpY2VQcm90b1ABWhxmZXNtdS9jb250cmFjdC90YXNrcy9zZXJ2aWNlogIDVFNYqgINVGFza3MuU2VydmljZcoCDVRhc2tzXFNlcnZpY2XiAhlUYXNrc1xTZXJ2aWNlXEdQQk1ldGFkYXRh6gIOVGFza3M6OlNlcnZpY2ViBnByb3RvMw");
 
 /**
  * @generated from message tasks.service.ServiceSettings
@@ -122,6 +122,113 @@ export const UpdateServiceSettingsResponseSchema: GenMessage<UpdateServiceSettin
   messageDesc(file_tasks_service_service_settings_service, 4);
 
 /**
+ * @generated from message tasks.service.StartTaskTransition
+ */
+export type StartTaskTransition = Message<"tasks.service.StartTaskTransition"> & {
+  /**
+   * @generated from field: int64 from_status_id = 1;
+   */
+  fromStatusId: bigint;
+
+  /**
+   * @generated from field: int64 to_status_id = 2;
+   */
+  toStatusId: bigint;
+};
+
+/**
+ * Describes the message tasks.service.StartTaskTransition.
+ * Use `create(StartTaskTransitionSchema)` to create a new message.
+ */
+export const StartTaskTransitionSchema: GenMessage<StartTaskTransition> = /*@__PURE__*/
+  messageDesc(file_tasks_service_service_settings_service, 5);
+
+/**
+ * @generated from message tasks.service.GetStartTaskTransitionRequest
+ */
+export type GetStartTaskTransitionRequest = Message<"tasks.service.GetStartTaskTransitionRequest"> & {
+  /**
+   * @generated from field: int64 service_id = 1;
+   */
+  serviceId: bigint;
+};
+
+/**
+ * Describes the message tasks.service.GetStartTaskTransitionRequest.
+ * Use `create(GetStartTaskTransitionRequestSchema)` to create a new message.
+ */
+export const GetStartTaskTransitionRequestSchema: GenMessage<GetStartTaskTransitionRequest> = /*@__PURE__*/
+  messageDesc(file_tasks_service_service_settings_service, 6);
+
+/**
+ * @generated from message tasks.service.GetStartTaskTransitionResponse
+ */
+export type GetStartTaskTransitionResponse = Message<"tasks.service.GetStartTaskTransitionResponse"> & {
+  /**
+   * @generated from field: int64 service_id = 1;
+   */
+  serviceId: bigint;
+
+  /**
+   * @generated from field: tasks.service.StartTaskTransition transition = 2;
+   */
+  transition?: StartTaskTransition | undefined;
+};
+
+/**
+ * Describes the message tasks.service.GetStartTaskTransitionResponse.
+ * Use `create(GetStartTaskTransitionResponseSchema)` to create a new message.
+ */
+export const GetStartTaskTransitionResponseSchema: GenMessage<GetStartTaskTransitionResponse> = /*@__PURE__*/
+  messageDesc(file_tasks_service_service_settings_service, 7);
+
+/**
+ * @generated from message tasks.service.UpdateStartTaskTransitionRequest
+ */
+export type UpdateStartTaskTransitionRequest = Message<"tasks.service.UpdateStartTaskTransitionRequest"> & {
+  /**
+   * @generated from field: int64 service_id = 1;
+   */
+  serviceId: bigint;
+
+  /**
+   * Omit to remove the configured transition.
+   *
+   * @generated from field: tasks.service.StartTaskTransition transition = 2;
+   */
+  transition?: StartTaskTransition | undefined;
+};
+
+/**
+ * Describes the message tasks.service.UpdateStartTaskTransitionRequest.
+ * Use `create(UpdateStartTaskTransitionRequestSchema)` to create a new message.
+ */
+export const UpdateStartTaskTransitionRequestSchema: GenMessage<UpdateStartTaskTransitionRequest> = /*@__PURE__*/
+  messageDesc(file_tasks_service_service_settings_service, 8);
+
+/**
+ * @generated from message tasks.service.UpdateStartTaskTransitionResponse
+ */
+export type UpdateStartTaskTransitionResponse = Message<"tasks.service.UpdateStartTaskTransitionResponse"> & {
+  /**
+   * @generated from field: int64 service_id = 1;
+   */
+  serviceId: bigint;
+
+  /**
+   * @generated from field: tasks.service.StartTaskTransition transition = 2;
+   */
+  transition?: StartTaskTransition | undefined;
+};
+
+/**
+ * Describes the message tasks.service.UpdateStartTaskTransitionResponse.
+ * Use `create(UpdateStartTaskTransitionResponseSchema)` to create a new message.
+ */
+export const UpdateStartTaskTransitionResponseSchema: GenMessage<UpdateStartTaskTransitionResponse> = /*@__PURE__*/
+  messageDesc(file_tasks_service_service_settings_service, 9);
+
+/**
  * @generated from service tasks.service.ServiceSettingsService
  */
 export const ServiceSettingsService: GenService<{
@@ -140,6 +247,22 @@ export const ServiceSettingsService: GenService<{
     methodKind: "unary";
     input: typeof UpdateServiceSettingsRequestSchema;
     output: typeof UpdateServiceSettingsResponseSchema;
+  },
+  /**
+   * @generated from rpc tasks.service.ServiceSettingsService.GetStartTaskTransition
+   */
+  getStartTaskTransition: {
+    methodKind: "unary";
+    input: typeof GetStartTaskTransitionRequestSchema;
+    output: typeof GetStartTaskTransitionResponseSchema;
+  },
+  /**
+   * @generated from rpc tasks.service.ServiceSettingsService.UpdateStartTaskTransition
+   */
+  updateStartTaskTransition: {
+    methodKind: "unary";
+    input: typeof UpdateStartTaskTransitionRequestSchema;
+    output: typeof UpdateStartTaskTransitionResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_tasks_service_service_settings_service, 0);
