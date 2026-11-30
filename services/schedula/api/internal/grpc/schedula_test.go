@@ -95,6 +95,13 @@ func TestScheduleLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	_, err = client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{
+		Terms: []*pb.Term{{Id: "overlap", Name: "Декабрь", DateFrom: "2026-12-01", DateTo: "2026-12-31"}},
+	}}, admin()))
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("overlapping term should be rejected as invalid input: %v", err)
+	}
+
 	workload := &rpc.WorkloadItem{
 		Id:     "d8aa5dfe-d9f2-4e83-b141-2a9e2d6f38f8",
 		TermId: "term", SubjectId: "subject", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LAB,

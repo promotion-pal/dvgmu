@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"connectrpc.com/connect"
+	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 
 	"dvgmu/schedula/internal/service"
@@ -239,6 +240,10 @@ func (h *Handler) rpcError(ctx context.Context, err error) error {
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		return connect.NewError(connect.CodeDeadlineExceeded, err)
+	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23P01" && pgErr.ConstraintName == "terms_daterange_excl" {
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("период семестра пересекается с другим семестром"))
 	}
 	if errors.Is(err, gorm.ErrDuplicatedKey) || errors.Is(err, gorm.ErrForeignKeyViolated) || errors.Is(err, gorm.ErrCheckConstraintViolated) {
 		return connect.NewError(connect.CodeFailedPrecondition, errors.New("запись нарушает ограничения справочника"))

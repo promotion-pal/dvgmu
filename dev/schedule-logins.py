@@ -292,6 +292,15 @@ def seed_planner(office, instructor):
     catalog = schedule("CatalogFetch", {}, office)
     if catalog.get("academicDurations") != [45, 100, 145, 185, 255]:
         raise ValueError("справочник не вернул пять утверждённых длительностей")
+    first, last = term["dateFrom"], term["dateTo"]
+    for stored in catalog["catalog"].get("terms", []):
+        if stored["dateFrom"] <= first and last <= stored["dateTo"]:
+            term = stored
+            break
+        if (stored["dateFrom"] <= last and first <= stored["dateTo"]) or stored["id"] == term["id"]:
+            raise ValueError(f"демо-период {first} — {last} несовместим с семестром {stored['id']}")
+    subject = next((row for row in catalog["catalog"].get("subjects", [])
+                    if row["name"].casefold() == subject["name"].casefold()), subject)
     resources = {key: [entry] for key, entry in [("terms", term), ("sites", site), ("rooms", room), ("subjects", subject)]
                  if not any(value["id"] == entry["id"] for value in catalog["catalog"].get(key, []))}
     current_room = next((entry for entry in catalog["catalog"].get("rooms", []) if entry["id"] == room["id"]), None)
@@ -307,12 +316,23 @@ def seed_planner(office, instructor):
             continue
         item = {"id": row_id, "termId": term["id"], "subjectId": subject["id"], "instructorId": instructor,
                 "type": "EVENT_TYPE_" + kind, "audiences": [{"group": group, "course": 1}],
-                "dateFrom": term["dateFrom"], "dateTo": term["dateTo"], "plannedHours": hours * 4, "hoursPerClass": hours}
+                "dateFrom": first, "dateTo": last, "plannedHours": hours * 4, "hoursPerClass": hours}
         schedule("WorkloadSave", {"item": item}, office)
     sample = str(uuid5(NAMESPACE_URL, f"{portal_url}/demo-office/CONSULTATION"))
-    if sample not in existing or existing[sample]["revision"] == 1:
+    sample_item = existing.get(sample, {})
+    if sample_item.get("revision", 1) == 1 and not sample_item.get("publishedHours"):
         day = {"workloadId": sample, "revision": 1, "date": "2026-12-02"}
-        placed = schedule("WorkloadPlace", {"day": day, "roomId": room["id"], "startMinute": 510,
+        grid = schedule("WorkloadGridFetch", {"day": day}, office)
+        starts = [cell["startMinute"] for cell in grid.get("cells", [])
+                  if cell["roomId"] == room["id"] and cell.get("availableCount", 0) > 0]
+        drafts = grid.get("drafts", [])
+        if sample_item.get("draftHours"):
+            if len(drafts) != 1 or drafts[0]["revision"] != 1 or drafts[0]["details"]["roomId"] != room["id"]:
+                raise ValueError("проверьте ранее размещённый черновик демо-консультации")
+            starts = [drafts[0]["details"]["startMinute"]]
+        if not starts:
+            raise ValueError(f"для демо-консультации нет свободного времени в аудитории {room['name']} на {day['date']}")
+        placed = schedule("WorkloadPlace", {"day": day, "roomId": room["id"], "startMinute": min(starts),
             "requestId": str(uuid5(NAMESPACE_URL, f"{portal_url}/demo-office/consultation-example"))}, office)
         view = schedule("ScheduleFetch", {"filter": {"dateFrom": day["date"]}, "includeDrafts": True}, office)
         event = next((e for e in view.get("events", []) if e["id"] == placed["eventId"]), None)
@@ -320,7 +340,7 @@ def seed_planner(office, instructor):
             publication = schedule("EventPublish", {"id": event["id"], "revision": 1}, office)
             if not publication.get("events"):
                 raise ValueError("проверочное занятие не прошло публикацию")
-    print(f"Шахматка с нагрузкой на 1–5 ак. ч.: {portal_url}/planner?workload={term['id']}&from={term['dateFrom']}")
+    print(f"Шахматка с нагрузкой на 1–5 ак. ч.: {portal_url}/planner?workload={term['id']}&from={first}")
 
 
 def main():
