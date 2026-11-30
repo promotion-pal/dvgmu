@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { listTaskPriorities, listTaskServices, listTaskStatuses } from "@/features/tasks/api";
 import { Button } from "@/shared/ui/button";
@@ -13,85 +13,102 @@ const dateFilters = [
   { name: "createdFrom", label: "Дата подачи с" },
   { name: "createdTo", label: "Дата подачи по" },
 ] as const;
+type DateFilterName = typeof dateFilters[number]["name"];
+type FilterName = typeof dictionaryFilters[number]["name"] | DateFilterName;
+type DateRange = Record<DateFilterName, string>;
 
 export function TaskFilters({ queueCode }: { queueCode?: string }) {
   const [params, setParams] = useSearchParams();
-  const [invalidRange, setInvalidRange] = useState(false);
-  const [resetCount, setResetCount] = useState(0);
-  const fieldsKey = JSON.stringify([params.toString(), resetCount]);
+  const errorId = useId();
+  const appliedDates = {
+    createdFrom: params.get("createdFrom") ?? "",
+    createdTo: params.get("createdTo") ?? "",
+  };
+  const rangeKey = JSON.stringify([queueCode, appliedDates.createdFrom, appliedDates.createdTo]);
+  const [dateDraft, setDateDraft] = useState<{ key: string; range: DateRange }>();
+  const invalidRange = dateDraft?.key === rangeKey;
+  const dates = invalidRange ? dateDraft.range : appliedDates;
 
-  function apply(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const from = String(data.get("createdFrom") ?? "");
-    const to = String(data.get("createdTo") ?? "");
-    if (from && to && from > to) {
-      setInvalidRange(true);
+  function apply(values: Partial<Record<FilterName, string>>) {
+    const next = new URLSearchParams(params);
+    for (const [name, value] of Object.entries(values)) {
+      if (value) next.set(name, value);
+      else next.delete(name);
+    }
+    if (next.toString() !== params.toString()) {
+      setParams(next, { replace: true, preventScrollReset: true });
+    }
+  }
+
+  function changeDate(name: DateFilterName, value: string) {
+    const range = { ...dates, [name]: value };
+    const { createdFrom, createdTo } = range;
+    if (createdFrom && createdTo && createdFrom > createdTo) {
+      setDateDraft({ key: rangeKey, range });
       return;
     }
-    setInvalidRange(false);
-    const next = new URLSearchParams();
-    if (queueCode) next.set("queue", queueCode);
-    for (const { name } of [...dictionaryFilters, ...dateFilters]) {
-      const value = data.get(name);
-      if (typeof value === "string" && value) next.set(name, value);
-    }
-    setParams(next);
+    setDateDraft(undefined);
+    apply(range);
   }
 
   function reset() {
-    setInvalidRange(false);
-    setResetCount((count) => count + 1);
-    setParams(queueCode ? { queue: queueCode } : {});
+    setDateDraft(undefined);
+    apply({ serviceId: "", statusId: "", priorityId: "", createdFrom: "", createdTo: "" });
   }
 
   return (
-    <form
+    <section
       aria-label="Фильтры заявок"
       className="space-y-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs"
-      onSubmit={apply}
     >
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {dictionaryFilters.map(({ name, ...filter }) => (
-          <DictionaryFilter key={name} name={name} value={params.get(name) ?? ""} fieldsKey={fieldsKey} {...filter} />
+          <DictionaryFilter
+            key={name}
+            name={name}
+            value={params.get(name) ?? ""}
+            onChange={(value) => apply({ [name]: value })}
+            {...filter}
+          />
         ))}
         {dateFilters.map(({ name, label }) => (
           <label key={name} className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
             {label}
             <Input
-              key={fieldsKey}
               type="date"
               name={name}
-              defaultValue={params.get(name) ?? ""}
+              value={dates[name]}
+              max="9999-12-31"
               aria-invalid={invalidRange || undefined}
-              aria-describedby={invalidRange ? "task-filters-date-error" : undefined}
-              onChange={() => setInvalidRange(false)}
+              aria-describedby={invalidRange ? errorId : undefined}
+              onChange={({ currentTarget }) => {
+                if (currentTarget.validity.valid) changeDate(name, currentTarget.value);
+              }}
             />
           </label>
         ))}
       </div>
       {invalidRange && (
-        <p id="task-filters-date-error" role="alert" className="text-sm text-destructive">
+        <p id={errorId} role="alert" className="text-sm text-destructive">
           Начало периода должно быть не позже его окончания.
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm">Применить</Button>
         <Button type="button" variant="ghost" size="sm" onClick={reset}>Сбросить</Button>
       </div>
-    </form>
+    </section>
   );
 }
 
 type Option = { id: bigint; name: string };
 
-function DictionaryFilter({ name, label, all, load, value, fieldsKey }: {
+function DictionaryFilter({ name, label, all, load, value, onChange }: {
   name: string;
   label: string;
   all: string;
   load: (signal: AbortSignal) => Promise<Option[]>;
   value: string;
-  fieldsKey: string;
+  onChange: (value: string) => void;
 }) {
   const [options, setOptions] = useState<Option[]>();
   const [error, setError] = useState(false);
@@ -117,7 +134,19 @@ function DictionaryFilter({ name, label, all, load, value, fieldsKey }: {
   return (
     <div className="grid min-w-0 content-start gap-1.5 text-sm">
       <label htmlFor={id} className="font-medium">{label}</label>
-      <DictionarySelect key={fieldsKey} id={id} name={name} label={label} all={all} initialValue={value} options={options} />
+      <select
+        id={id}
+        name={name}
+        value={value}
+        onChange={({ currentTarget }) => onChange(currentTarget.value)}
+        className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2.5 focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <option value="">{all}</option>
+        {value && !options?.some(({ id }) => String(id) === value) && (
+          <option value={value}>{label} № {value}</option>
+        )}
+        {options?.map(({ id, name }) => <option key={String(id)} value={String(id)}>{name}</option>)}
+      </select>
       {error && (
         <div role="alert" className="text-xs text-muted-foreground">
           Справочник недоступен.{" "}
@@ -134,32 +163,5 @@ function DictionaryFilter({ name, label, all, load, value, fieldsKey }: {
         </div>
       )}
     </div>
-  );
-}
-
-function DictionarySelect({ id, name, label, all, initialValue, options }: {
-  id: string;
-  name: string;
-  label: string;
-  all: string;
-  initialValue: string;
-  options?: Option[];
-}) {
-  const [value, setValue] = useState(initialValue);
-
-  return (
-    <select
-      id={id}
-      name={name}
-      value={value}
-      onChange={(event) => setValue(event.target.value)}
-      className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2.5 focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <option value="">{all}</option>
-      {value && !options?.some(({ id }) => String(id) === value) && (
-        <option value={value}>{label} № {value}</option>
-      )}
-      {options?.map(({ id, name }) => <option key={String(id)} value={String(id)}>{name}</option>)}
-    </select>
   );
 }

@@ -208,16 +208,18 @@ export function DictionaryForm({
 }
 
 export function SaveButton({
+  form,
   saving,
   label = "Сохранить",
   disabled,
 }: {
+  form?: string;
   saving: boolean;
   label?: string;
   disabled?: boolean;
 }) {
   return (
-    <Button type="submit" disabled={disabled}>
+    <Button type="submit" form={form} disabled={disabled}>
       {saving ? "Сохраняем…" : label}
     </Button>
   );

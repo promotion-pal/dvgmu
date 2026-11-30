@@ -1,6 +1,6 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ArrowLeftIcon } from "lucide-react";
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useId, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   listTaskDirections,
@@ -24,7 +24,14 @@ import {
   selectClass,
 } from "./dictionary-shared";
 import { ServiceFormFields, ServiceRouteFields } from "./service-configuration-fields";
-import { ServiceTransitions } from "./service-transitions";
+import {
+  prepareNewTransitions,
+  resolveNewTransitions,
+  type NewTransitionUpdate,
+  type TransitionDrafts,
+  type TransitionKind,
+} from "./service-transition-settings";
+import { NewServiceTransitions, ServiceTransitions } from "./service-transitions";
 
 const attachmentMimeType = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/([a-z0-9][a-z0-9!#$&^_.+-]*|\*)$/;
 
@@ -111,13 +118,13 @@ function LoadedEditor({
       ) : (
         <EditorForm key={snapshot.revision} data={data} reload={reload} />
       )}
-      {service && <ServiceTransitions serviceId={service.id} statuses={data.statuses} />}
     </>
   );
 }
 
 function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<void> }) {
   const navigate = useNavigate();
+  const formId = useId();
   const { directions, statuses, priorities, configuration } = data;
   const service = configuration?.service;
   const defaults = configuration?.settings;
@@ -134,10 +141,44 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
   const [pending, setPending] = useState<"save" | "reload" | null>(null);
+  const [selectedInitialStatusId, setSelectedInitialStatusId] = useState(defaults?.initialStatusId ?? 0n);
+  const [transitionDrafts, setTransitionDrafts] = useState<TransitionDrafts>({});
+  const [createdServiceId, setCreatedServiceId] = useState<bigint>();
+  const [savedTransitions, setSavedTransitions] = useState<TransitionKind[]>([]);
+  const transitionValues = resolveNewTransitions(transitionDrafts, selectedInitialStatusId);
+
+  async function finishCreation(serviceId: bigint, updates: NewTransitionUpdate[]) {
+    for (const { config, transition } of updates) {
+      try {
+        await config.update({ serviceId, transition }, taskCallOptions);
+        setSavedTransitions((saved) => [...saved, config.kind]);
+      } catch (cause) {
+        const detail = ConnectError.from(cause).code === Code.FailedPrecondition
+          ? "Откройте созданную услугу, чтобы выбрать доступные статусы."
+          : "Повторите сохранение переходов.";
+        setError(`Услуга создана. Не удалось сохранить переход «${config.title}». ${detail}`);
+        return;
+      }
+    }
+    navigate(ROUTE.TASK_DICTIONARIES);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || conflict) return;
+
+    const { updates, error: transitionError } = prepareNewTransitions(transitionValues, statuses, savedTransitions);
+    if (!updates) return setError(transitionError);
+    if (createdServiceId !== undefined) {
+      setPending("save");
+      setError("");
+      try {
+        await finishCreation(createdServiceId, updates);
+      } finally {
+        setPending(null);
+      }
+      return;
+    }
 
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name")).trim();
@@ -210,8 +251,13 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
     setPending("save");
     setError("");
     try {
-      await taskCatalog.saveServiceConfiguration(input, taskCallOptions);
-      navigate(ROUTE.TASK_DICTIONARIES);
+      const { serviceId } = await taskCatalog.saveServiceConfiguration(input, taskCallOptions);
+      if (!service && updates.length > 0) {
+        setCreatedServiceId(serviceId);
+        await finishCreation(serviceId, updates);
+      } else {
+        navigate(ROUTE.TASK_DICTIONARIES);
+      }
     } catch (cause) {
       const code = ConnectError.from(cause).code;
       if (code === Code.Aborted) {
@@ -249,103 +295,132 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
   }
 
   return (
-    <form onSubmit={submit}>
-      <fieldset className="grid min-w-0 gap-3" disabled={pending !== null}>
-        <section className={`${dictionaryCard} grid gap-3`} aria-labelledby="task-service-main">
-          <h2 id="task-service-main" className="text-lg font-semibold">
-            Основное
-          </h2>
-          <DictionaryFields entry={service} label="Название услуги">
-            <label className="grid min-w-0 gap-1.5 text-sm font-medium">
-              Направление
-              <select
-                name="directionId"
-                className={selectClass}
-                defaultValue={String(service?.directionId ?? "")}
-                required
-              >
-                <option value="" disabled>
-                  Выберите направление
-                </option>
-                {directions.map((direction) => (
-                  <option key={String(direction.id)} value={String(direction.id)}>
-                    {direction.name}
-                    {direction.active ? "" : " (отключено)"}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </DictionaryFields>
-          <label className="grid gap-1.5 text-sm font-medium">
-            Описание
-            <Textarea name="description" defaultValue={service?.description} />
-          </label>
-          <label className="flex w-fit items-center gap-2 text-sm">
-            <input type="checkbox" name="active" defaultChecked={service?.active ?? true} />
-            Услуга активна
-          </label>
-        </section>
-        <ServiceFormFields fields={fields} onChange={setFields} />
-        <ServiceRouteFields routes={routes} queues={queues} onChange={setRoutes} />
-        <section className={`${dictionaryCard} grid gap-3`} aria-labelledby="task-service-defaults">
-          <h2 id="task-service-defaults" className="text-lg font-semibold">
-            Настройки новой заявки
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <DefaultSelect
-              name="initialStatusId"
-              label="Начальный статус"
-              options={statuses}
-              selected={defaults?.initialStatusId}
-            />
-            <DefaultSelect
-              name="defaultPriorityId"
-              label="Приоритет по умолчанию"
-              options={priorities}
-              selected={defaults?.defaultPriorityId}
-            />
-          </div>
-          {!defaults && (
-            <p className="text-sm text-muted-foreground">
-              Чтобы по услуге можно было подавать заявки, задайте начальный статус и приоритет.
+    <div className="grid min-w-0 gap-3">
+      <form id={formId} onSubmit={submit}>
+        <fieldset className="grid min-w-0 gap-3" disabled={pending !== null}>
+          <fieldset className="grid min-w-0 gap-3" disabled={createdServiceId !== undefined}>
+            <section className={`${dictionaryCard} grid gap-3`} aria-labelledby="task-service-main">
+              <h2 id="task-service-main" className="text-lg font-semibold">
+                Основное
+              </h2>
+              <DictionaryFields entry={service} label="Название услуги">
+                <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+                  Направление
+                  <select
+                    name="directionId"
+                    className={selectClass}
+                    defaultValue={String(service?.directionId ?? "")}
+                    required
+                  >
+                    <option value="" disabled>
+                      Выберите направление
+                    </option>
+                    {directions.map((direction) => (
+                      <option key={String(direction.id)} value={String(direction.id)}>
+                        {direction.name}
+                        {direction.active ? "" : " (отключено)"}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </DictionaryFields>
+              <label className="grid gap-1.5 text-sm font-medium">
+                Описание
+                <Textarea name="description" defaultValue={service?.description} />
+              </label>
+              <label className="flex w-fit items-center gap-2 text-sm">
+                <input type="checkbox" name="active" defaultChecked={service?.active ?? true} />
+                Услуга активна
+              </label>
+            </section>
+            <ServiceFormFields fields={fields} onChange={setFields} />
+            <ServiceRouteFields routes={routes} queues={queues} onChange={setRoutes} />
+            <section className={`${dictionaryCard} grid gap-3`} aria-labelledby="task-service-defaults">
+              <h2 id="task-service-defaults" className="text-lg font-semibold">
+                Настройки новой заявки
+              </h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <DefaultSelect
+                  name="initialStatusId"
+                  label="Начальный статус"
+                  options={statuses}
+                  selected={defaults?.initialStatusId}
+                  onChange={setSelectedInitialStatusId}
+                />
+                <DefaultSelect
+                  name="defaultPriorityId"
+                  label="Приоритет по умолчанию"
+                  options={priorities}
+                  selected={defaults?.defaultPriorityId}
+                />
+              </div>
+              {!defaults && (
+                <p className="text-sm text-muted-foreground">
+                  Чтобы по услуге можно было подавать заявки, задайте начальный статус и приоритет.
+                </p>
+              )}
+            </section>
+          </fieldset>
+          {!service && (
+            <fieldset className="min-w-0" disabled={createdServiceId !== undefined}>
+              <NewServiceTransitions
+                statuses={statuses}
+                drafts={transitionDrafts}
+                values={transitionValues}
+                saved={savedTransitions}
+                onChange={(kind, value) => setTransitionDrafts((drafts) => ({ ...drafts, [kind]: value }))}
+              />
+            </fieldset>
+          )}
+          {conflict && (
+            <div className="grid gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4">
+              <p role="alert" className="text-sm">
+                Настройки услуги уже изменились. Загрузите актуальную версию, чтобы продолжить. При
+                обновлении несохранённые изменения будут сброшены.
+              </p>
+              <Button className="w-fit" type="button" variant="outline" onClick={refresh}>
+                {pending === "reload" ? "Обновляем…" : "Обновить настройки"}
+              </Button>
+            </div>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
             </p>
           )}
-        </section>
-        {conflict && (
-          <div className="grid gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4">
-            <p role="alert" className="text-sm">
-              Настройки услуги уже изменились. Загрузите актуальную версию, чтобы продолжить. При
-              обновлении несохранённые изменения будут сброшены.
-            </p>
-            <Button className="w-fit" type="button" variant="outline" onClick={refresh}>
-              {pending === "reload" ? "Обновляем…" : "Обновить настройки"}
+        </fieldset>
+      </form>
+      {service && <ServiceTransitions serviceId={service.id} statuses={statuses} />}
+      <div className="flex flex-wrap justify-between gap-2">
+        <Button asChild variant="ghost">
+          <Link to={ROUTE.TASK_DICTIONARIES}>К справочникам</Link>
+        </Button>
+        <div className="flex flex-wrap gap-2">
+          {service && (
+            <DeleteDictionaryEntry
+              name={service.name}
+              description="Вместе с услугой будут удалены её форма, настройки и маршруты."
+              disabled={pending !== null}
+              remove={() => taskCatalog.deleteService({ id: service.id }, taskCallOptions)}
+              onDeleted={() => navigate(ROUTE.TASK_DICTIONARIES)}
+            />
+          )}
+          {createdServiceId !== undefined && pending === null && (
+            <Button asChild variant="outline">
+              <Link to={ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(createdServiceId))}>
+                Открыть созданную услугу
+              </Link>
             </Button>
-          </div>
-        )}
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        <div className="flex flex-wrap justify-between gap-2">
-          <Button asChild variant="ghost">
-            <Link to={ROUTE.TASK_DICTIONARIES}>К справочникам</Link>
-          </Button>
-          <div className="flex flex-wrap gap-2">
-            {service && (
-              <DeleteDictionaryEntry
-                name={service.name}
-                description="Вместе с услугой будут удалены её форма, настройки и маршруты."
-                disabled={pending !== null}
-                remove={() => taskCatalog.deleteService({ id: service.id }, taskCallOptions)}
-                onDeleted={() => navigate(ROUTE.TASK_DICTIONARIES)}
-              />
-            )}
-            <SaveButton saving={pending === "save"} label="Сохранить услугу" disabled={conflict} />
-          </div>
+          )}
+          <SaveButton
+            form={formId}
+            saving={pending === "save"}
+            label={createdServiceId === undefined ? "Сохранить услугу" : "Повторить сохранение переходов"}
+            disabled={conflict || pending !== null}
+          />
         </div>
-      </fieldset>
-    </form>
+      </div>
+    </div>
   );
 }
 
@@ -354,17 +429,24 @@ function DefaultSelect({
   label,
   options,
   selected,
+  onChange,
 }: {
   name: string;
   label: string;
   options: { id: bigint; name: string; active?: boolean }[];
   selected?: bigint;
+  onChange?: (value: bigint) => void;
 }) {
   const available = options.filter(({ id, active }) => active || id === selected);
   return (
     <label className="grid min-w-0 gap-1.5 text-sm font-medium">
       {label}
-      <select name={name} className={selectClass} defaultValue={selected?.toString() ?? ""}>
+      <select
+        name={name}
+        className={selectClass}
+        defaultValue={selected?.toString() ?? ""}
+        onChange={({ target }) => onChange?.(BigInt(target.value))}
+      >
         <option value="" disabled={selected !== undefined}>
           {available.length ? "Не выбрано" : "Нет активных записей в справочнике"}
         </option>
