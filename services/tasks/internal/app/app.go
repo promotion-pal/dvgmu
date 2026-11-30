@@ -66,7 +66,7 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 		mdm := mdmconnect.NewUserServiceClient(&http.Client{Timeout: 5 * time.Second}, cfg.Auth.MDMURL)
 		applicant = access.NewApplicantResolver(verifier, mdm, log)
 		taskHandler = taskgrpc.NewTaskController(service.NewTaskService(storage.NewTaskStorage(db), numberLocation), applicant, log)
-		queueAccessHandler = taskgrpc.NewQueueViewAccessController(service.NewQueueViewAccessService(queueStore, applicant.RequireActiveUser), applicant.RequireAdmin, log)
+		queueAccessHandler = taskgrpc.NewQueueAccessController(service.NewQueueAccessService(queueStore, applicant.RequireActiveUser), applicant.RequireAdmin, log)
 	}
 	queues := taskgrpc.NewQueueController(service.NewQueueService(queueStore), applicant, log)
 	return &App{GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler)}

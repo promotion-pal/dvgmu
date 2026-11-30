@@ -313,6 +313,298 @@ func (*RevokeQueueViewAccessResponse) Descriptor() ([]byte, []int) {
 	return file_tasks_service_queue_access_service_proto_rawDescGZIP(), []int{5}
 }
 
+type GrantQueueAssignAccessRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	QueueCode string                 `protobuf:"bytes,1,opt,name=queue_code,json=queueCode,proto3" json:"queue_code,omitempty"`
+	// UUID of an active FESMU user in MDM.
+	UserUuid      string `protobuf:"bytes,2,opt,name=user_uuid,json=userUuid,proto3" json:"user_uuid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantQueueAssignAccessRequest) Reset() {
+	*x = GrantQueueAssignAccessRequest{}
+	mi := &file_tasks_service_queue_access_service_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantQueueAssignAccessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantQueueAssignAccessRequest) ProtoMessage() {}
+
+func (x *GrantQueueAssignAccessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_queue_access_service_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantQueueAssignAccessRequest.ProtoReflect.Descriptor instead.
+func (*GrantQueueAssignAccessRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_queue_access_service_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GrantQueueAssignAccessRequest) GetQueueCode() string {
+	if x != nil {
+		return x.QueueCode
+	}
+	return ""
+}
+
+func (x *GrantQueueAssignAccessRequest) GetUserUuid() string {
+	if x != nil {
+		return x.UserUuid
+	}
+	return ""
+}
+
+type GrantQueueAssignAccessResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantQueueAssignAccessResponse) Reset() {
+	*x = GrantQueueAssignAccessResponse{}
+	mi := &file_tasks_service_queue_access_service_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantQueueAssignAccessResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantQueueAssignAccessResponse) ProtoMessage() {}
+
+func (x *GrantQueueAssignAccessResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_queue_access_service_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantQueueAssignAccessResponse.ProtoReflect.Descriptor instead.
+func (*GrantQueueAssignAccessResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_service_queue_access_service_proto_rawDescGZIP(), []int{7}
+}
+
+type ListQueueAssignAccessRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	QueueCode string                 `protobuf:"bytes,1,opt,name=queue_code,json=queueCode,proto3" json:"queue_code,omitempty"`
+	// Defaults to 50 and accepts up to 100 users per page.
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// Exclusive cursor. Use next_after_user_uuid from the preceding page.
+	AfterUserUuid string `protobuf:"bytes,3,opt,name=after_user_uuid,json=afterUserUuid,proto3" json:"after_user_uuid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListQueueAssignAccessRequest) Reset() {
+	*x = ListQueueAssignAccessRequest{}
+	mi := &file_tasks_service_queue_access_service_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListQueueAssignAccessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListQueueAssignAccessRequest) ProtoMessage() {}
+
+func (x *ListQueueAssignAccessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_queue_access_service_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListQueueAssignAccessRequest.ProtoReflect.Descriptor instead.
+func (*ListQueueAssignAccessRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_queue_access_service_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ListQueueAssignAccessRequest) GetQueueCode() string {
+	if x != nil {
+		return x.QueueCode
+	}
+	return ""
+}
+
+func (x *ListQueueAssignAccessRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListQueueAssignAccessRequest) GetAfterUserUuid() string {
+	if x != nil {
+		return x.AfterUserUuid
+	}
+	return ""
+}
+
+type ListQueueAssignAccessResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Explicit grants ordered by user UUID, including grants to inactive users.
+	UserUuids         []string `protobuf:"bytes,1,rep,name=user_uuids,json=userUuids,proto3" json:"user_uuids,omitempty"`
+	NextAfterUserUuid string   `protobuf:"bytes,2,opt,name=next_after_user_uuid,json=nextAfterUserUuid,proto3" json:"next_after_user_uuid,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *ListQueueAssignAccessResponse) Reset() {
+	*x = ListQueueAssignAccessResponse{}
+	mi := &file_tasks_service_queue_access_service_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListQueueAssignAccessResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListQueueAssignAccessResponse) ProtoMessage() {}
+
+func (x *ListQueueAssignAccessResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_queue_access_service_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListQueueAssignAccessResponse.ProtoReflect.Descriptor instead.
+func (*ListQueueAssignAccessResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_service_queue_access_service_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ListQueueAssignAccessResponse) GetUserUuids() []string {
+	if x != nil {
+		return x.UserUuids
+	}
+	return nil
+}
+
+func (x *ListQueueAssignAccessResponse) GetNextAfterUserUuid() string {
+	if x != nil {
+		return x.NextAfterUserUuid
+	}
+	return ""
+}
+
+type RevokeQueueAssignAccessRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	QueueCode     string                 `protobuf:"bytes,1,opt,name=queue_code,json=queueCode,proto3" json:"queue_code,omitempty"`
+	UserUuid      string                 `protobuf:"bytes,2,opt,name=user_uuid,json=userUuid,proto3" json:"user_uuid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeQueueAssignAccessRequest) Reset() {
+	*x = RevokeQueueAssignAccessRequest{}
+	mi := &file_tasks_service_queue_access_service_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeQueueAssignAccessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeQueueAssignAccessRequest) ProtoMessage() {}
+
+func (x *RevokeQueueAssignAccessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_queue_access_service_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeQueueAssignAccessRequest.ProtoReflect.Descriptor instead.
+func (*RevokeQueueAssignAccessRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_queue_access_service_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *RevokeQueueAssignAccessRequest) GetQueueCode() string {
+	if x != nil {
+		return x.QueueCode
+	}
+	return ""
+}
+
+func (x *RevokeQueueAssignAccessRequest) GetUserUuid() string {
+	if x != nil {
+		return x.UserUuid
+	}
+	return ""
+}
+
+type RevokeQueueAssignAccessResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeQueueAssignAccessResponse) Reset() {
+	*x = RevokeQueueAssignAccessResponse{}
+	mi := &file_tasks_service_queue_access_service_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeQueueAssignAccessResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeQueueAssignAccessResponse) ProtoMessage() {}
+
+func (x *RevokeQueueAssignAccessResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_queue_access_service_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeQueueAssignAccessResponse.ProtoReflect.Descriptor instead.
+func (*RevokeQueueAssignAccessResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_service_queue_access_service_proto_rawDescGZIP(), []int{11}
+}
+
 var File_tasks_service_queue_access_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_queue_access_service_proto_rawDesc = "" +
@@ -336,11 +628,33 @@ const file_tasks_service_queue_access_service_proto_rawDesc = "" +
 	"\n" +
 	"queue_code\x18\x01 \x01(\tR\tqueueCode\x12\x1b\n" +
 	"\tuser_uuid\x18\x02 \x01(\tR\buserUuid\"\x1f\n" +
-	"\x1dRevokeQueueViewAccessResponse2\xe7\x02\n" +
+	"\x1dRevokeQueueViewAccessResponse\"[\n" +
+	"\x1dGrantQueueAssignAccessRequest\x12\x1d\n" +
+	"\n" +
+	"queue_code\x18\x01 \x01(\tR\tqueueCode\x12\x1b\n" +
+	"\tuser_uuid\x18\x02 \x01(\tR\buserUuid\" \n" +
+	"\x1eGrantQueueAssignAccessResponse\"\x82\x01\n" +
+	"\x1cListQueueAssignAccessRequest\x12\x1d\n" +
+	"\n" +
+	"queue_code\x18\x01 \x01(\tR\tqueueCode\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12&\n" +
+	"\x0fafter_user_uuid\x18\x03 \x01(\tR\rafterUserUuid\"o\n" +
+	"\x1dListQueueAssignAccessResponse\x12\x1d\n" +
+	"\n" +
+	"user_uuids\x18\x01 \x03(\tR\tuserUuids\x12/\n" +
+	"\x14next_after_user_uuid\x18\x02 \x01(\tR\x11nextAfterUserUuid\"\\\n" +
+	"\x1eRevokeQueueAssignAccessRequest\x12\x1d\n" +
+	"\n" +
+	"queue_code\x18\x01 \x01(\tR\tqueueCode\x12\x1b\n" +
+	"\tuser_uuid\x18\x02 \x01(\tR\buserUuid\"!\n" +
+	"\x1fRevokeQueueAssignAccessResponse2\xcc\x05\n" +
 	"\x12QueueAccessService\x12o\n" +
 	"\x14GrantQueueViewAccess\x12*.tasks.service.GrantQueueViewAccessRequest\x1a+.tasks.service.GrantQueueViewAccessResponse\x12l\n" +
 	"\x13ListQueueViewAccess\x12).tasks.service.ListQueueViewAccessRequest\x1a*.tasks.service.ListQueueViewAccessResponse\x12r\n" +
-	"\x15RevokeQueueViewAccess\x12+.tasks.service.RevokeQueueViewAccessRequest\x1a,.tasks.service.RevokeQueueViewAccessResponseB\x9f\x01\n" +
+	"\x15RevokeQueueViewAccess\x12+.tasks.service.RevokeQueueViewAccessRequest\x1a,.tasks.service.RevokeQueueViewAccessResponse\x12u\n" +
+	"\x16GrantQueueAssignAccess\x12,.tasks.service.GrantQueueAssignAccessRequest\x1a-.tasks.service.GrantQueueAssignAccessResponse\x12r\n" +
+	"\x15ListQueueAssignAccess\x12+.tasks.service.ListQueueAssignAccessRequest\x1a,.tasks.service.ListQueueAssignAccessResponse\x12x\n" +
+	"\x17RevokeQueueAssignAccess\x12-.tasks.service.RevokeQueueAssignAccessRequest\x1a..tasks.service.RevokeQueueAssignAccessResponseB\x9f\x01\n" +
 	"\x11com.tasks.serviceB\x17QueueAccessServiceProtoP\x01Z\x1cfesmu/contract/tasks/service\xa2\x02\x03TSX\xaa\x02\rTasks.Service\xca\x02\rTasks\\Service\xe2\x02\x19Tasks\\Service\\GPBMetadata\xea\x02\x0eTasks::Serviceb\x06proto3"
 
 var (
@@ -355,27 +669,39 @@ func file_tasks_service_queue_access_service_proto_rawDescGZIP() []byte {
 	return file_tasks_service_queue_access_service_proto_rawDescData
 }
 
-var file_tasks_service_queue_access_service_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_tasks_service_queue_access_service_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_tasks_service_queue_access_service_proto_goTypes = []any{
-	(*GrantQueueViewAccessRequest)(nil),   // 0: tasks.service.GrantQueueViewAccessRequest
-	(*GrantQueueViewAccessResponse)(nil),  // 1: tasks.service.GrantQueueViewAccessResponse
-	(*ListQueueViewAccessRequest)(nil),    // 2: tasks.service.ListQueueViewAccessRequest
-	(*ListQueueViewAccessResponse)(nil),   // 3: tasks.service.ListQueueViewAccessResponse
-	(*RevokeQueueViewAccessRequest)(nil),  // 4: tasks.service.RevokeQueueViewAccessRequest
-	(*RevokeQueueViewAccessResponse)(nil), // 5: tasks.service.RevokeQueueViewAccessResponse
+	(*GrantQueueViewAccessRequest)(nil),     // 0: tasks.service.GrantQueueViewAccessRequest
+	(*GrantQueueViewAccessResponse)(nil),    // 1: tasks.service.GrantQueueViewAccessResponse
+	(*ListQueueViewAccessRequest)(nil),      // 2: tasks.service.ListQueueViewAccessRequest
+	(*ListQueueViewAccessResponse)(nil),     // 3: tasks.service.ListQueueViewAccessResponse
+	(*RevokeQueueViewAccessRequest)(nil),    // 4: tasks.service.RevokeQueueViewAccessRequest
+	(*RevokeQueueViewAccessResponse)(nil),   // 5: tasks.service.RevokeQueueViewAccessResponse
+	(*GrantQueueAssignAccessRequest)(nil),   // 6: tasks.service.GrantQueueAssignAccessRequest
+	(*GrantQueueAssignAccessResponse)(nil),  // 7: tasks.service.GrantQueueAssignAccessResponse
+	(*ListQueueAssignAccessRequest)(nil),    // 8: tasks.service.ListQueueAssignAccessRequest
+	(*ListQueueAssignAccessResponse)(nil),   // 9: tasks.service.ListQueueAssignAccessResponse
+	(*RevokeQueueAssignAccessRequest)(nil),  // 10: tasks.service.RevokeQueueAssignAccessRequest
+	(*RevokeQueueAssignAccessResponse)(nil), // 11: tasks.service.RevokeQueueAssignAccessResponse
 }
 var file_tasks_service_queue_access_service_proto_depIdxs = []int32{
-	0, // 0: tasks.service.QueueAccessService.GrantQueueViewAccess:input_type -> tasks.service.GrantQueueViewAccessRequest
-	2, // 1: tasks.service.QueueAccessService.ListQueueViewAccess:input_type -> tasks.service.ListQueueViewAccessRequest
-	4, // 2: tasks.service.QueueAccessService.RevokeQueueViewAccess:input_type -> tasks.service.RevokeQueueViewAccessRequest
-	1, // 3: tasks.service.QueueAccessService.GrantQueueViewAccess:output_type -> tasks.service.GrantQueueViewAccessResponse
-	3, // 4: tasks.service.QueueAccessService.ListQueueViewAccess:output_type -> tasks.service.ListQueueViewAccessResponse
-	5, // 5: tasks.service.QueueAccessService.RevokeQueueViewAccess:output_type -> tasks.service.RevokeQueueViewAccessResponse
-	3, // [3:6] is the sub-list for method output_type
-	0, // [0:3] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0,  // 0: tasks.service.QueueAccessService.GrantQueueViewAccess:input_type -> tasks.service.GrantQueueViewAccessRequest
+	2,  // 1: tasks.service.QueueAccessService.ListQueueViewAccess:input_type -> tasks.service.ListQueueViewAccessRequest
+	4,  // 2: tasks.service.QueueAccessService.RevokeQueueViewAccess:input_type -> tasks.service.RevokeQueueViewAccessRequest
+	6,  // 3: tasks.service.QueueAccessService.GrantQueueAssignAccess:input_type -> tasks.service.GrantQueueAssignAccessRequest
+	8,  // 4: tasks.service.QueueAccessService.ListQueueAssignAccess:input_type -> tasks.service.ListQueueAssignAccessRequest
+	10, // 5: tasks.service.QueueAccessService.RevokeQueueAssignAccess:input_type -> tasks.service.RevokeQueueAssignAccessRequest
+	1,  // 6: tasks.service.QueueAccessService.GrantQueueViewAccess:output_type -> tasks.service.GrantQueueViewAccessResponse
+	3,  // 7: tasks.service.QueueAccessService.ListQueueViewAccess:output_type -> tasks.service.ListQueueViewAccessResponse
+	5,  // 8: tasks.service.QueueAccessService.RevokeQueueViewAccess:output_type -> tasks.service.RevokeQueueViewAccessResponse
+	7,  // 9: tasks.service.QueueAccessService.GrantQueueAssignAccess:output_type -> tasks.service.GrantQueueAssignAccessResponse
+	9,  // 10: tasks.service.QueueAccessService.ListQueueAssignAccess:output_type -> tasks.service.ListQueueAssignAccessResponse
+	11, // 11: tasks.service.QueueAccessService.RevokeQueueAssignAccess:output_type -> tasks.service.RevokeQueueAssignAccessResponse
+	6,  // [6:12] is the sub-list for method output_type
+	0,  // [0:6] is the sub-list for method input_type
+	0,  // [0:0] is the sub-list for extension type_name
+	0,  // [0:0] is the sub-list for extension extendee
+	0,  // [0:0] is the sub-list for field type_name
 }
 
 func init() { file_tasks_service_queue_access_service_proto_init() }
@@ -389,7 +715,7 @@ func file_tasks_service_queue_access_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_service_queue_access_service_proto_rawDesc), len(file_tasks_service_queue_access_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

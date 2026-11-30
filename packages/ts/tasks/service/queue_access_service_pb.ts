@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/service/queue_access_service.proto.
  */
 export const file_tasks_service_queue_access_service: GenFile = /*@__PURE__*/
-  fileDesc("Cih0YXNrcy9zZXJ2aWNlL3F1ZXVlX2FjY2Vzc19zZXJ2aWNlLnByb3RvEg10YXNrcy5zZXJ2aWNlIkQKG0dyYW50UXVldWVWaWV3QWNjZXNzUmVxdWVzdBISCgpxdWV1ZV9jb2RlGAEgASgJEhEKCXVzZXJfdXVpZBgCIAEoCSIeChxHcmFudFF1ZXVlVmlld0FjY2Vzc1Jlc3BvbnNlIlwKGkxpc3RRdWV1ZVZpZXdBY2Nlc3NSZXF1ZXN0EhIKCnF1ZXVlX2NvZGUYASABKAkSEQoJcGFnZV9zaXplGAIgASgFEhcKD2FmdGVyX3VzZXJfdXVpZBgDIAEoCSJPChtMaXN0UXVldWVWaWV3QWNjZXNzUmVzcG9uc2USEgoKdXNlcl91dWlkcxgBIAMoCRIcChRuZXh0X2FmdGVyX3VzZXJfdXVpZBgCIAEoCSJFChxSZXZva2VRdWV1ZVZpZXdBY2Nlc3NSZXF1ZXN0EhIKCnF1ZXVlX2NvZGUYASABKAkSEQoJdXNlcl91dWlkGAIgASgJIh8KHVJldm9rZVF1ZXVlVmlld0FjY2Vzc1Jlc3BvbnNlMucCChJRdWV1ZUFjY2Vzc1NlcnZpY2USbwoUR3JhbnRRdWV1ZVZpZXdBY2Nlc3MSKi50YXNrcy5zZXJ2aWNlLkdyYW50UXVldWVWaWV3QWNjZXNzUmVxdWVzdBorLnRhc2tzLnNlcnZpY2UuR3JhbnRRdWV1ZVZpZXdBY2Nlc3NSZXNwb25zZRJsChNMaXN0UXVldWVWaWV3QWNjZXNzEikudGFza3Muc2VydmljZS5MaXN0UXVldWVWaWV3QWNjZXNzUmVxdWVzdBoqLnRhc2tzLnNlcnZpY2UuTGlzdFF1ZXVlVmlld0FjY2Vzc1Jlc3BvbnNlEnIKFVJldm9rZVF1ZXVlVmlld0FjY2VzcxIrLnRhc2tzLnNlcnZpY2UuUmV2b2tlUXVldWVWaWV3QWNjZXNzUmVxdWVzdBosLnRhc2tzLnNlcnZpY2UuUmV2b2tlUXVldWVWaWV3QWNjZXNzUmVzcG9uc2VCnwEKEWNvbS50YXNrcy5zZXJ2aWNlQhdRdWV1ZUFjY2Vzc1NlcnZpY2VQcm90b1ABWhxmZXNtdS9jb250cmFjdC90YXNrcy9zZXJ2aWNlogIDVFNYqgINVGFza3MuU2VydmljZcoCDVRhc2tzXFNlcnZpY2XiAhlUYXNrc1xTZXJ2aWNlXEdQQk1ldGFkYXRh6gIOVGFza3M6OlNlcnZpY2ViBnByb3RvMw");
+  fileDesc("Cih0YXNrcy9zZXJ2aWNlL3F1ZXVlX2FjY2Vzc19zZXJ2aWNlLnByb3RvEg10YXNrcy5zZXJ2aWNlIkQKG0dyYW50UXVldWVWaWV3QWNjZXNzUmVxdWVzdBISCgpxdWV1ZV9jb2RlGAEgASgJEhEKCXVzZXJfdXVpZBgCIAEoCSIeChxHcmFudFF1ZXVlVmlld0FjY2Vzc1Jlc3BvbnNlIlwKGkxpc3RRdWV1ZVZpZXdBY2Nlc3NSZXF1ZXN0EhIKCnF1ZXVlX2NvZGUYASABKAkSEQoJcGFnZV9zaXplGAIgASgFEhcKD2FmdGVyX3VzZXJfdXVpZBgDIAEoCSJPChtMaXN0UXVldWVWaWV3QWNjZXNzUmVzcG9uc2USEgoKdXNlcl91dWlkcxgBIAMoCRIcChRuZXh0X2FmdGVyX3VzZXJfdXVpZBgCIAEoCSJFChxSZXZva2VRdWV1ZVZpZXdBY2Nlc3NSZXF1ZXN0EhIKCnF1ZXVlX2NvZGUYASABKAkSEQoJdXNlcl91dWlkGAIgASgJIh8KHVJldm9rZVF1ZXVlVmlld0FjY2Vzc1Jlc3BvbnNlIkYKHUdyYW50UXVldWVBc3NpZ25BY2Nlc3NSZXF1ZXN0EhIKCnF1ZXVlX2NvZGUYASABKAkSEQoJdXNlcl91dWlkGAIgASgJIiAKHkdyYW50UXVldWVBc3NpZ25BY2Nlc3NSZXNwb25zZSJeChxMaXN0UXVldWVBc3NpZ25BY2Nlc3NSZXF1ZXN0EhIKCnF1ZXVlX2NvZGUYASABKAkSEQoJcGFnZV9zaXplGAIgASgFEhcKD2FmdGVyX3VzZXJfdXVpZBgDIAEoCSJRCh1MaXN0UXVldWVBc3NpZ25BY2Nlc3NSZXNwb25zZRISCgp1c2VyX3V1aWRzGAEgAygJEhwKFG5leHRfYWZ0ZXJfdXNlcl91dWlkGAIgASgJIkcKHlJldm9rZVF1ZXVlQXNzaWduQWNjZXNzUmVxdWVzdBISCgpxdWV1ZV9jb2RlGAEgASgJEhEKCXVzZXJfdXVpZBgCIAEoCSIhCh9SZXZva2VRdWV1ZUFzc2lnbkFjY2Vzc1Jlc3BvbnNlMswFChJRdWV1ZUFjY2Vzc1NlcnZpY2USbwoUR3JhbnRRdWV1ZVZpZXdBY2Nlc3MSKi50YXNrcy5zZXJ2aWNlLkdyYW50UXVldWVWaWV3QWNjZXNzUmVxdWVzdBorLnRhc2tzLnNlcnZpY2UuR3JhbnRRdWV1ZVZpZXdBY2Nlc3NSZXNwb25zZRJsChNMaXN0UXVldWVWaWV3QWNjZXNzEikudGFza3Muc2VydmljZS5MaXN0UXVldWVWaWV3QWNjZXNzUmVxdWVzdBoqLnRhc2tzLnNlcnZpY2UuTGlzdFF1ZXVlVmlld0FjY2Vzc1Jlc3BvbnNlEnIKFVJldm9rZVF1ZXVlVmlld0FjY2VzcxIrLnRhc2tzLnNlcnZpY2UuUmV2b2tlUXVldWVWaWV3QWNjZXNzUmVxdWVzdBosLnRhc2tzLnNlcnZpY2UuUmV2b2tlUXVldWVWaWV3QWNjZXNzUmVzcG9uc2USdQoWR3JhbnRRdWV1ZUFzc2lnbkFjY2VzcxIsLnRhc2tzLnNlcnZpY2UuR3JhbnRRdWV1ZUFzc2lnbkFjY2Vzc1JlcXVlc3QaLS50YXNrcy5zZXJ2aWNlLkdyYW50UXVldWVBc3NpZ25BY2Nlc3NSZXNwb25zZRJyChVMaXN0UXVldWVBc3NpZ25BY2Nlc3MSKy50YXNrcy5zZXJ2aWNlLkxpc3RRdWV1ZUFzc2lnbkFjY2Vzc1JlcXVlc3QaLC50YXNrcy5zZXJ2aWNlLkxpc3RRdWV1ZUFzc2lnbkFjY2Vzc1Jlc3BvbnNlEngKF1Jldm9rZVF1ZXVlQXNzaWduQWNjZXNzEi0udGFza3Muc2VydmljZS5SZXZva2VRdWV1ZUFzc2lnbkFjY2Vzc1JlcXVlc3QaLi50YXNrcy5zZXJ2aWNlLlJldm9rZVF1ZXVlQXNzaWduQWNjZXNzUmVzcG9uc2VCnwEKEWNvbS50YXNrcy5zZXJ2aWNlQhdRdWV1ZUFjY2Vzc1NlcnZpY2VQcm90b1ABWhxmZXNtdS9jb250cmFjdC90YXNrcy9zZXJ2aWNlogIDVFNYqgINVGFza3MuU2VydmljZcoCDVRhc2tzXFNlcnZpY2XiAhlUYXNrc1xTZXJ2aWNlXEdQQk1ldGFkYXRh6gIOVGFza3M6OlNlcnZpY2ViBnByb3RvMw");
 
 /**
  * @generated from message tasks.service.GrantQueueViewAccessRequest
@@ -140,7 +140,134 @@ export const RevokeQueueViewAccessResponseSchema: GenMessage<RevokeQueueViewAcce
   messageDesc(file_tasks_service_queue_access_service, 5);
 
 /**
- * Manages explicit view grants for a queue. Requires an active FESMU administrator.
+ * @generated from message tasks.service.GrantQueueAssignAccessRequest
+ */
+export type GrantQueueAssignAccessRequest = Message<"tasks.service.GrantQueueAssignAccessRequest"> & {
+  /**
+   * @generated from field: string queue_code = 1;
+   */
+  queueCode: string;
+
+  /**
+   * UUID of an active FESMU user in MDM.
+   *
+   * @generated from field: string user_uuid = 2;
+   */
+  userUuid: string;
+};
+
+/**
+ * Describes the message tasks.service.GrantQueueAssignAccessRequest.
+ * Use `create(GrantQueueAssignAccessRequestSchema)` to create a new message.
+ */
+export const GrantQueueAssignAccessRequestSchema: GenMessage<GrantQueueAssignAccessRequest> = /*@__PURE__*/
+  messageDesc(file_tasks_service_queue_access_service, 6);
+
+/**
+ * @generated from message tasks.service.GrantQueueAssignAccessResponse
+ */
+export type GrantQueueAssignAccessResponse = Message<"tasks.service.GrantQueueAssignAccessResponse"> & {
+};
+
+/**
+ * Describes the message tasks.service.GrantQueueAssignAccessResponse.
+ * Use `create(GrantQueueAssignAccessResponseSchema)` to create a new message.
+ */
+export const GrantQueueAssignAccessResponseSchema: GenMessage<GrantQueueAssignAccessResponse> = /*@__PURE__*/
+  messageDesc(file_tasks_service_queue_access_service, 7);
+
+/**
+ * @generated from message tasks.service.ListQueueAssignAccessRequest
+ */
+export type ListQueueAssignAccessRequest = Message<"tasks.service.ListQueueAssignAccessRequest"> & {
+  /**
+   * @generated from field: string queue_code = 1;
+   */
+  queueCode: string;
+
+  /**
+   * Defaults to 50 and accepts up to 100 users per page.
+   *
+   * @generated from field: int32 page_size = 2;
+   */
+  pageSize: number;
+
+  /**
+   * Exclusive cursor. Use next_after_user_uuid from the preceding page.
+   *
+   * @generated from field: string after_user_uuid = 3;
+   */
+  afterUserUuid: string;
+};
+
+/**
+ * Describes the message tasks.service.ListQueueAssignAccessRequest.
+ * Use `create(ListQueueAssignAccessRequestSchema)` to create a new message.
+ */
+export const ListQueueAssignAccessRequestSchema: GenMessage<ListQueueAssignAccessRequest> = /*@__PURE__*/
+  messageDesc(file_tasks_service_queue_access_service, 8);
+
+/**
+ * @generated from message tasks.service.ListQueueAssignAccessResponse
+ */
+export type ListQueueAssignAccessResponse = Message<"tasks.service.ListQueueAssignAccessResponse"> & {
+  /**
+   * Explicit grants ordered by user UUID, including grants to inactive users.
+   *
+   * @generated from field: repeated string user_uuids = 1;
+   */
+  userUuids: string[];
+
+  /**
+   * @generated from field: string next_after_user_uuid = 2;
+   */
+  nextAfterUserUuid: string;
+};
+
+/**
+ * Describes the message tasks.service.ListQueueAssignAccessResponse.
+ * Use `create(ListQueueAssignAccessResponseSchema)` to create a new message.
+ */
+export const ListQueueAssignAccessResponseSchema: GenMessage<ListQueueAssignAccessResponse> = /*@__PURE__*/
+  messageDesc(file_tasks_service_queue_access_service, 9);
+
+/**
+ * @generated from message tasks.service.RevokeQueueAssignAccessRequest
+ */
+export type RevokeQueueAssignAccessRequest = Message<"tasks.service.RevokeQueueAssignAccessRequest"> & {
+  /**
+   * @generated from field: string queue_code = 1;
+   */
+  queueCode: string;
+
+  /**
+   * @generated from field: string user_uuid = 2;
+   */
+  userUuid: string;
+};
+
+/**
+ * Describes the message tasks.service.RevokeQueueAssignAccessRequest.
+ * Use `create(RevokeQueueAssignAccessRequestSchema)` to create a new message.
+ */
+export const RevokeQueueAssignAccessRequestSchema: GenMessage<RevokeQueueAssignAccessRequest> = /*@__PURE__*/
+  messageDesc(file_tasks_service_queue_access_service, 10);
+
+/**
+ * @generated from message tasks.service.RevokeQueueAssignAccessResponse
+ */
+export type RevokeQueueAssignAccessResponse = Message<"tasks.service.RevokeQueueAssignAccessResponse"> & {
+};
+
+/**
+ * Describes the message tasks.service.RevokeQueueAssignAccessResponse.
+ * Use `create(RevokeQueueAssignAccessResponseSchema)` to create a new message.
+ */
+export const RevokeQueueAssignAccessResponseSchema: GenMessage<RevokeQueueAssignAccessResponse> = /*@__PURE__*/
+  messageDesc(file_tasks_service_queue_access_service, 11);
+
+/**
+ * Manages explicit view and assignment grants for a queue. Requires an active FESMU administrator.
  *
  * @generated from service tasks.service.QueueAccessService
  */
@@ -168,6 +295,30 @@ export const QueueAccessService: GenService<{
     methodKind: "unary";
     input: typeof RevokeQueueViewAccessRequestSchema;
     output: typeof RevokeQueueViewAccessResponseSchema;
+  },
+  /**
+   * @generated from rpc tasks.service.QueueAccessService.GrantQueueAssignAccess
+   */
+  grantQueueAssignAccess: {
+    methodKind: "unary";
+    input: typeof GrantQueueAssignAccessRequestSchema;
+    output: typeof GrantQueueAssignAccessResponseSchema;
+  },
+  /**
+   * @generated from rpc tasks.service.QueueAccessService.ListQueueAssignAccess
+   */
+  listQueueAssignAccess: {
+    methodKind: "unary";
+    input: typeof ListQueueAssignAccessRequestSchema;
+    output: typeof ListQueueAssignAccessResponseSchema;
+  },
+  /**
+   * @generated from rpc tasks.service.QueueAccessService.RevokeQueueAssignAccess
+   */
+  revokeQueueAssignAccess: {
+    methodKind: "unary";
+    input: typeof RevokeQueueAssignAccessRequestSchema;
+    output: typeof RevokeQueueAssignAccessResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_tasks_service_queue_access_service, 0);

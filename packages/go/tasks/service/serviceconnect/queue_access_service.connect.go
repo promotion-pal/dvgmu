@@ -42,6 +42,15 @@ const (
 	// QueueAccessServiceRevokeQueueViewAccessProcedure is the fully-qualified name of the
 	// QueueAccessService's RevokeQueueViewAccess RPC.
 	QueueAccessServiceRevokeQueueViewAccessProcedure = "/tasks.service.QueueAccessService/RevokeQueueViewAccess"
+	// QueueAccessServiceGrantQueueAssignAccessProcedure is the fully-qualified name of the
+	// QueueAccessService's GrantQueueAssignAccess RPC.
+	QueueAccessServiceGrantQueueAssignAccessProcedure = "/tasks.service.QueueAccessService/GrantQueueAssignAccess"
+	// QueueAccessServiceListQueueAssignAccessProcedure is the fully-qualified name of the
+	// QueueAccessService's ListQueueAssignAccess RPC.
+	QueueAccessServiceListQueueAssignAccessProcedure = "/tasks.service.QueueAccessService/ListQueueAssignAccess"
+	// QueueAccessServiceRevokeQueueAssignAccessProcedure is the fully-qualified name of the
+	// QueueAccessService's RevokeQueueAssignAccess RPC.
+	QueueAccessServiceRevokeQueueAssignAccessProcedure = "/tasks.service.QueueAccessService/RevokeQueueAssignAccess"
 )
 
 // QueueAccessServiceClient is a client for the tasks.service.QueueAccessService service.
@@ -49,6 +58,9 @@ type QueueAccessServiceClient interface {
 	GrantQueueViewAccess(context.Context, *connect.Request[service.GrantQueueViewAccessRequest]) (*connect.Response[service.GrantQueueViewAccessResponse], error)
 	ListQueueViewAccess(context.Context, *connect.Request[service.ListQueueViewAccessRequest]) (*connect.Response[service.ListQueueViewAccessResponse], error)
 	RevokeQueueViewAccess(context.Context, *connect.Request[service.RevokeQueueViewAccessRequest]) (*connect.Response[service.RevokeQueueViewAccessResponse], error)
+	GrantQueueAssignAccess(context.Context, *connect.Request[service.GrantQueueAssignAccessRequest]) (*connect.Response[service.GrantQueueAssignAccessResponse], error)
+	ListQueueAssignAccess(context.Context, *connect.Request[service.ListQueueAssignAccessRequest]) (*connect.Response[service.ListQueueAssignAccessResponse], error)
+	RevokeQueueAssignAccess(context.Context, *connect.Request[service.RevokeQueueAssignAccessRequest]) (*connect.Response[service.RevokeQueueAssignAccessResponse], error)
 }
 
 // NewQueueAccessServiceClient constructs a client for the tasks.service.QueueAccessService service.
@@ -80,14 +92,35 @@ func NewQueueAccessServiceClient(httpClient connect.HTTPClient, baseURL string, 
 			connect.WithSchema(queueAccessServiceMethods.ByName("RevokeQueueViewAccess")),
 			connect.WithClientOptions(opts...),
 		),
+		grantQueueAssignAccess: connect.NewClient[service.GrantQueueAssignAccessRequest, service.GrantQueueAssignAccessResponse](
+			httpClient,
+			baseURL+QueueAccessServiceGrantQueueAssignAccessProcedure,
+			connect.WithSchema(queueAccessServiceMethods.ByName("GrantQueueAssignAccess")),
+			connect.WithClientOptions(opts...),
+		),
+		listQueueAssignAccess: connect.NewClient[service.ListQueueAssignAccessRequest, service.ListQueueAssignAccessResponse](
+			httpClient,
+			baseURL+QueueAccessServiceListQueueAssignAccessProcedure,
+			connect.WithSchema(queueAccessServiceMethods.ByName("ListQueueAssignAccess")),
+			connect.WithClientOptions(opts...),
+		),
+		revokeQueueAssignAccess: connect.NewClient[service.RevokeQueueAssignAccessRequest, service.RevokeQueueAssignAccessResponse](
+			httpClient,
+			baseURL+QueueAccessServiceRevokeQueueAssignAccessProcedure,
+			connect.WithSchema(queueAccessServiceMethods.ByName("RevokeQueueAssignAccess")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // queueAccessServiceClient implements QueueAccessServiceClient.
 type queueAccessServiceClient struct {
-	grantQueueViewAccess  *connect.Client[service.GrantQueueViewAccessRequest, service.GrantQueueViewAccessResponse]
-	listQueueViewAccess   *connect.Client[service.ListQueueViewAccessRequest, service.ListQueueViewAccessResponse]
-	revokeQueueViewAccess *connect.Client[service.RevokeQueueViewAccessRequest, service.RevokeQueueViewAccessResponse]
+	grantQueueViewAccess    *connect.Client[service.GrantQueueViewAccessRequest, service.GrantQueueViewAccessResponse]
+	listQueueViewAccess     *connect.Client[service.ListQueueViewAccessRequest, service.ListQueueViewAccessResponse]
+	revokeQueueViewAccess   *connect.Client[service.RevokeQueueViewAccessRequest, service.RevokeQueueViewAccessResponse]
+	grantQueueAssignAccess  *connect.Client[service.GrantQueueAssignAccessRequest, service.GrantQueueAssignAccessResponse]
+	listQueueAssignAccess   *connect.Client[service.ListQueueAssignAccessRequest, service.ListQueueAssignAccessResponse]
+	revokeQueueAssignAccess *connect.Client[service.RevokeQueueAssignAccessRequest, service.RevokeQueueAssignAccessResponse]
 }
 
 // GrantQueueViewAccess calls tasks.service.QueueAccessService.GrantQueueViewAccess.
@@ -105,11 +138,29 @@ func (c *queueAccessServiceClient) RevokeQueueViewAccess(ctx context.Context, re
 	return c.revokeQueueViewAccess.CallUnary(ctx, req)
 }
 
+// GrantQueueAssignAccess calls tasks.service.QueueAccessService.GrantQueueAssignAccess.
+func (c *queueAccessServiceClient) GrantQueueAssignAccess(ctx context.Context, req *connect.Request[service.GrantQueueAssignAccessRequest]) (*connect.Response[service.GrantQueueAssignAccessResponse], error) {
+	return c.grantQueueAssignAccess.CallUnary(ctx, req)
+}
+
+// ListQueueAssignAccess calls tasks.service.QueueAccessService.ListQueueAssignAccess.
+func (c *queueAccessServiceClient) ListQueueAssignAccess(ctx context.Context, req *connect.Request[service.ListQueueAssignAccessRequest]) (*connect.Response[service.ListQueueAssignAccessResponse], error) {
+	return c.listQueueAssignAccess.CallUnary(ctx, req)
+}
+
+// RevokeQueueAssignAccess calls tasks.service.QueueAccessService.RevokeQueueAssignAccess.
+func (c *queueAccessServiceClient) RevokeQueueAssignAccess(ctx context.Context, req *connect.Request[service.RevokeQueueAssignAccessRequest]) (*connect.Response[service.RevokeQueueAssignAccessResponse], error) {
+	return c.revokeQueueAssignAccess.CallUnary(ctx, req)
+}
+
 // QueueAccessServiceHandler is an implementation of the tasks.service.QueueAccessService service.
 type QueueAccessServiceHandler interface {
 	GrantQueueViewAccess(context.Context, *connect.Request[service.GrantQueueViewAccessRequest]) (*connect.Response[service.GrantQueueViewAccessResponse], error)
 	ListQueueViewAccess(context.Context, *connect.Request[service.ListQueueViewAccessRequest]) (*connect.Response[service.ListQueueViewAccessResponse], error)
 	RevokeQueueViewAccess(context.Context, *connect.Request[service.RevokeQueueViewAccessRequest]) (*connect.Response[service.RevokeQueueViewAccessResponse], error)
+	GrantQueueAssignAccess(context.Context, *connect.Request[service.GrantQueueAssignAccessRequest]) (*connect.Response[service.GrantQueueAssignAccessResponse], error)
+	ListQueueAssignAccess(context.Context, *connect.Request[service.ListQueueAssignAccessRequest]) (*connect.Response[service.ListQueueAssignAccessResponse], error)
+	RevokeQueueAssignAccess(context.Context, *connect.Request[service.RevokeQueueAssignAccessRequest]) (*connect.Response[service.RevokeQueueAssignAccessResponse], error)
 }
 
 // NewQueueAccessServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -137,6 +188,24 @@ func NewQueueAccessServiceHandler(svc QueueAccessServiceHandler, opts ...connect
 		connect.WithSchema(queueAccessServiceMethods.ByName("RevokeQueueViewAccess")),
 		connect.WithHandlerOptions(opts...),
 	)
+	queueAccessServiceGrantQueueAssignAccessHandler := connect.NewUnaryHandler(
+		QueueAccessServiceGrantQueueAssignAccessProcedure,
+		svc.GrantQueueAssignAccess,
+		connect.WithSchema(queueAccessServiceMethods.ByName("GrantQueueAssignAccess")),
+		connect.WithHandlerOptions(opts...),
+	)
+	queueAccessServiceListQueueAssignAccessHandler := connect.NewUnaryHandler(
+		QueueAccessServiceListQueueAssignAccessProcedure,
+		svc.ListQueueAssignAccess,
+		connect.WithSchema(queueAccessServiceMethods.ByName("ListQueueAssignAccess")),
+		connect.WithHandlerOptions(opts...),
+	)
+	queueAccessServiceRevokeQueueAssignAccessHandler := connect.NewUnaryHandler(
+		QueueAccessServiceRevokeQueueAssignAccessProcedure,
+		svc.RevokeQueueAssignAccess,
+		connect.WithSchema(queueAccessServiceMethods.ByName("RevokeQueueAssignAccess")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/tasks.service.QueueAccessService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case QueueAccessServiceGrantQueueViewAccessProcedure:
@@ -145,6 +214,12 @@ func NewQueueAccessServiceHandler(svc QueueAccessServiceHandler, opts ...connect
 			queueAccessServiceListQueueViewAccessHandler.ServeHTTP(w, r)
 		case QueueAccessServiceRevokeQueueViewAccessProcedure:
 			queueAccessServiceRevokeQueueViewAccessHandler.ServeHTTP(w, r)
+		case QueueAccessServiceGrantQueueAssignAccessProcedure:
+			queueAccessServiceGrantQueueAssignAccessHandler.ServeHTTP(w, r)
+		case QueueAccessServiceListQueueAssignAccessProcedure:
+			queueAccessServiceListQueueAssignAccessHandler.ServeHTTP(w, r)
+		case QueueAccessServiceRevokeQueueAssignAccessProcedure:
+			queueAccessServiceRevokeQueueAssignAccessHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -164,4 +239,16 @@ func (UnimplementedQueueAccessServiceHandler) ListQueueViewAccess(context.Contex
 
 func (UnimplementedQueueAccessServiceHandler) RevokeQueueViewAccess(context.Context, *connect.Request[service.RevokeQueueViewAccessRequest]) (*connect.Response[service.RevokeQueueViewAccessResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.QueueAccessService.RevokeQueueViewAccess is not implemented"))
+}
+
+func (UnimplementedQueueAccessServiceHandler) GrantQueueAssignAccess(context.Context, *connect.Request[service.GrantQueueAssignAccessRequest]) (*connect.Response[service.GrantQueueAssignAccessResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.QueueAccessService.GrantQueueAssignAccess is not implemented"))
+}
+
+func (UnimplementedQueueAccessServiceHandler) ListQueueAssignAccess(context.Context, *connect.Request[service.ListQueueAssignAccessRequest]) (*connect.Response[service.ListQueueAssignAccessResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.QueueAccessService.ListQueueAssignAccess is not implemented"))
+}
+
+func (UnimplementedQueueAccessServiceHandler) RevokeQueueAssignAccess(context.Context, *connect.Request[service.RevokeQueueAssignAccessRequest]) (*connect.Response[service.RevokeQueueAssignAccessResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.QueueAccessService.RevokeQueueAssignAccess is not implemented"))
 }
