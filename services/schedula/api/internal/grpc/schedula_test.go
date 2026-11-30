@@ -156,6 +156,10 @@ func TestScheduleLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	first := created.Msg.Events[0]
+	manualSource, err := client.EventWorkloadFetch(ctx, signed(&rpc.EventWorkloadFetchRequest{EventId: first.Id}, as("scheduler")))
+	if err != nil || manualSource.Msg.Workload != nil {
+		t.Fatalf("manually created lesson linked to a workload: %v, %v", manualSource, err)
+	}
 	if _, err := client.WorkloadUnplace(ctx, signed(&rpc.WorkloadUnplaceRequest{EventId: first.Id, Revision: first.Revision}, as("scheduler"))); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("draft created outside the workload register: %v", err)
 	}
@@ -798,7 +802,7 @@ func TestScheduleLifecycle(t *testing.T) {
 			t.Helper()
 			res, err := client.WorkloadFetch(ctx, signed(fetchWorkload, as("scheduler")))
 			if err != nil || !slices.ContainsFunc(res.Msg.Items, func(row *rpc.WorkloadItem) bool {
-				return row.Id == day.WorkloadId && row.PlannedHours == 8 && row.DraftHours == drafts && row.PublishedHours == published
+				return row.Id == day.WorkloadId && row.PlannedHours == work.Msg.Item.PlannedHours && row.DraftHours == drafts && row.PublishedHours == published
 			}) {
 				t.Fatalf("unexpected workload totals: %v, %v", res, err)
 			}
@@ -949,6 +953,111 @@ func TestScheduleLifecycle(t *testing.T) {
 				t.Fatalf("%s calendar: got %v, want %v", user, got, want)
 			}
 		}
+
+		t.Run("cancel the moved occurrence and release its hours once", func(t *testing.T) {
+			// The ledger keeps the original two hours even after the norm changes.
+			work.Msg.Item.PlannedHours, work.Msg.Item.HoursPerClass = 84, 3
+			updated, err := saveWorkload(work.Msg.Item)
+			if err != nil {
+				t.Fatal(err)
+			}
+			day.Revision = updated.Msg.Item.Revision
+			source := &rpc.EventWorkloadFetchRequest{EventId: move.EventId}
+			for _, user := range []string{"student", "teacher"} {
+				if _, err := client.EventWorkloadFetch(ctx, signed(source, as(user))); connect.CodeOf(err) != connect.CodePermissionDenied {
+					t.Fatalf("%s could inspect the workload: %v", user, err)
+				}
+			}
+			checkSource := func(info *rpc.EventWorkload, remaining int32) {
+				t.Helper()
+				if info.GetItem().GetId() != day.WorkloadId || info.GetPlacementHours() != 2 ||
+					info.GetRemainingHours() != remaining || info.GetItem().GetHoursPerClass() != 3 {
+					t.Fatalf("unexpected lesson workload for balance %d: %v", remaining, info)
+				}
+			}
+			before, err := client.EventWorkloadFetch(ctx, signed(source, as("publisher")))
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkSource(before.Msg.Workload, 76)
+			request := &rpc.EventCancelRequest{EventId: move.EventId, Revision: moved.Msg.Event.Revision, Reason: "Практикум отменён"}
+			cancel := func(user string) (*connect.Response[rpc.EventCancelResponse], error) {
+				return client.EventCancel(ctx, signed(request, as(user)))
+			}
+			for _, user := range []string{"teacher", "student", "scheduler", "reviewer"} {
+				if _, err := cancel(user); connect.CodeOf(err) != connect.CodePermissionDenied {
+					t.Fatalf("%s cancellation: %v", user, err)
+				}
+			}
+			request.Revision--
+			if _, err := cancel("publisher"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+				t.Fatalf("accepted a pre-move revision: %v", err)
+			}
+			request.Revision++
+			request.Reason = " "
+			if _, err := cancel("publisher"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("accepted an empty reason: %v", err)
+			}
+			assertBalance(0, 8)
+			request.Reason = "Практикум отменён"
+			for range 2 {
+				result, err := cancel("publisher")
+				if err != nil || result.Msg.Event.GetStatus() != scheduleenum.EventStatus_EVENT_STATUS_CANCELLED ||
+					result.Msg.Event.Id != move.EventId || result.Msg.Event.Revision != request.Revision+1 {
+					t.Fatalf("cancel or retry: %v, %v", result, err)
+				}
+				checkSource(result.Msg.Workload, 78)
+				assertBalance(0, 6)
+			}
+			reopened, err := client.EventWorkloadFetch(ctx, signed(source, as("scheduler")))
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkSource(reopened.Msg.Workload, 78)
+			request.Reason = "Другая причина"
+			if _, err := cancel("publisher"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+				t.Fatalf("conflicting cancellation reported as a successful retry: %v", err)
+			}
+			history, err := client.ChangeHistoryFetch(ctx, signed(&rpc.ChangeHistoryFetchRequest{EventId: move.EventId}, admin()))
+			if err != nil || len(history.Msg.Changes) != 2 {
+				t.Fatalf("expected one move and one cancellation: %v, %v", history, err)
+			}
+			action := history.Msg.Changes[1]
+			if action.Type != scheduleenum.ChangeType_CHANGE_TYPE_CANCEL || action.Reason != "Практикум отменён" ||
+				action.AuthorId != "publisher" || action.DecidedAt == "" || action.Before.Status != scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED ||
+				action.After.Status != scheduleenum.EventStatus_EVENT_STATUS_CANCELLED {
+				t.Fatal(action)
+			}
+			grid, err := client.WorkloadGridFetch(ctx, signed(&rpc.WorkloadGridFetchRequest{
+				Day: &rpc.WorkloadDay{WorkloadId: day.WorkloadId, Revision: day.Revision, Date: move.Date},
+				RoomId: move.RoomId, StartMinute: move.GetStartMinute(),
+			}, as("scheduler")))
+			if err != nil || len(grid.Msg.Dates) != 1 || len(grid.Msg.Dates[0].Blockers) != 0 {
+				t.Fatalf("cancelled slot still blocked: %v, %v", grid, err)
+			}
+			for _, user := range []string{"teacher", "student"} {
+				view, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{Personal: true, Filter: dateRange}, as(user)))
+				if err != nil {
+					t.Fatal(err)
+				}
+				var ids []string
+				for _, event := range view.Msg.Events {
+					ids = append(ids, event.Id)
+					if event.Id == move.EventId {
+						if event.Status != scheduleenum.EventStatus_EVENT_STATUS_CANCELLED || event.Details.Date != move.Date ||
+							event.Details.GetStartMinute() != move.GetStartMinute() || event.Details.RoomId != move.RoomId {
+							t.Fatalf("%s lost the cancellation at the moved slot: %v", user, event)
+						}
+					} else if event.Status != scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED || event.Revision != 2 {
+						t.Fatalf("cancellation changed another lesson: %v", event)
+					}
+				}
+				slices.Sort(ids)
+				if !slices.Equal(ids, want) {
+					t.Fatalf("%s calendar after cancellation: %v", user, ids)
+				}
+			}
+		})
 	})
 }
 
