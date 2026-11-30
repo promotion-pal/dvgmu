@@ -361,6 +361,12 @@ func (s *Storage) RemoveDraft(ctx context.Context, event models.Event) error {
 	return result.Error
 }
 
+func (s *Storage) PlacementByEvent(ctx context.Context, id string) (models.WorkloadPlacement, error) {
+	var placement models.WorkloadPlacement
+	err := s.db.WithContext(ctx).Take(&placement, "event_id = ?", id).Error
+	return placement, err
+}
+
 func (s *Storage) PlacementsByRequest(ctx context.Context, key string) ([]models.WorkloadPlacement, error) {
 	var rows []models.WorkloadPlacement
 	err := s.db.WithContext(ctx).Where("request_id = ?", key).Order("ordinal").Find(&rows).Error

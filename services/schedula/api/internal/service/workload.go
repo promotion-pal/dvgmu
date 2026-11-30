@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
+	"gorm.io/gorm"
 
 	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/storage"
@@ -129,4 +130,29 @@ func workloadProto(row models.WorkloadItem) *rpc.WorkloadItem {
 		item.Audiences = append(item.Audiences, &pb.Audience{Group: a.Group, Subgroup: a.Subgroup, Course: a.Course})
 	}
 	return item
+}
+
+func (s *Service) EventWorkload(ctx context.Context, id string) (*rpc.EventWorkload, error) {
+	if _, err := eventByID(ctx, s.store, id); err != nil {
+		return nil, err
+	}
+	return eventWorkload(ctx, s.store, id)
+}
+
+func eventWorkload(ctx context.Context, store *storage.Storage, id string) (*rpc.EventWorkload, error) {
+	placement, err := store.PlacementByEvent(ctx, id)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	row, err := store.WorkloadByID(ctx, placement.WorkloadID)
+	if err != nil {
+		return nil, err
+	}
+	return &rpc.EventWorkload{
+		Item: workloadProto(row), PlacementHours: placement.Hours,
+		RemainingHours: row.PlannedHours - row.DraftHours - row.PublishedHours,
+	}, nil
 }
