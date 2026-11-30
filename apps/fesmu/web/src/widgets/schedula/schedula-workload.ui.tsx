@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/di
 import { Input } from "@/shared/ui/input";
 import { SchedulaPlacement } from "./schedula-placement.ui";
 import { SchedulaSelect } from "./schedula-select.ui";
+import { SchedulaDateField } from "./schedula-date-field.ui";
 import { schedulaClient } from "./schedula.api";
 import { dateLabel, eventTypes } from "./schedula.utils";
 
@@ -108,6 +109,7 @@ function WorkloadForm({ catalog, term, initial, busy, setBusy, onBack }: FormPro
     const [plan, setPlan] = useState(initial?.plannedHours.toString() ?? "");
     const [perClass, setPerClass] = useState(initial?.hoursPerClass.toString() ?? "2");
     const [from, setFrom] = useState(initial?.dateFrom ?? term.dateFrom);
+    const [until, setUntil] = useState(initial?.dateTo ?? term.dateTo);
     const [error, setError] = useState("");
     const submit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -120,7 +122,7 @@ function WorkloadForm({ catalog, term, initial, busy, setBusy, onBack }: FormPro
             await schedulaClient.workloadSave({ item: {
                 id: positionId, revision: initial?.revision, termId: term.id,
                 subjectId: text("subject"), instructorId: text("instructor"), type: Number(text("type")) as EventType,
-                dateFrom: from, dateTo: text("until"), plannedHours: Number(plan), hoursPerClass: Number(perClass),
+                dateFrom: from, dateTo: until, plannedHours: Number(plan), hoursPerClass: Number(perClass),
                 durationMinutes: Number(text("duration")), equipment: text("equipment").split(",").map((s) => s.trim()).filter(Boolean),
                 audiences: groups.map(({ key }) => ({ group: text("group-" + key), subgroup: text("subgroup-" + key), course: Number(text("course-" + key)) })),
             } });
@@ -142,8 +144,9 @@ function WorkloadForm({ catalog, term, initial, busy, setBusy, onBack }: FormPro
             <SchedulaSelect label="Преподаватель" name="instructor" defaultValue={initial?.instructorId || undefined} required placeholder="Выберите преподавателя"
                 options={catalog.instructors.map((item) => ({ value: item.id, label: item.name }))} />
             <Field label="Оборудование через запятую"><Input name="equipment" defaultValue={initial?.equipment.join(", ")} /></Field>
-            <Field label="Начало периода"><Input type="date" min={term.dateFrom} max={term.dateTo} required value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-            <Field label="Конец периода"><Input type="date" name="until" min={from || term.dateFrom} max={term.dateTo} required defaultValue={initial?.dateTo ?? term.dateTo} /></Field>
+            <SchedulaDateField label="Начало периода" min={term.dateFrom} max={term.dateTo} value={from}
+                onChange={(next) => { setFrom(next); if (until < next) setUntil(next); }} />
+            <SchedulaDateField label="Конец периода" min={from} max={term.dateTo} value={until} onChange={setUntil} />
         </fieldset>
         <fieldset disabled={busy} className="space-y-2">
             <legend className="mb-1 font-medium">Группы на занятии</legend>
