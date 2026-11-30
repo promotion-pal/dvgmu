@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import type { EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { Room } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
@@ -7,6 +7,18 @@ import { urlCodec, useUrlState, type UrlStateSchema } from "@/features/lib/url-s
 import { schedulaClient } from "./schedula.api";
 import { calendarAudiencesCodec, calendarRoomIdsCodec, mobileCalendarRange, scheduleDate, type CalendarAudience } from "./schedula.utils";
 import { workloadRemaining, workloadWithRemainingFirst } from "./schedula-lecture.utils";
+
+const desktopQuery = "(min-width: 64rem)";
+
+function subscribeToWidth(onChange: () => void) {
+    const query = window.matchMedia(desktopQuery);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+}
+
+export function useSchedulaDesktop() {
+    return useSyncExternalStore(subscribeToWidth, () => window.matchMedia(desktopQuery).matches, () => false);
+}
 
 interface FilterState {
     day?: string;

@@ -3,7 +3,8 @@ import { useRef, useState, type ReactNode } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { toast } from "sonner";
-import { CalendarDaysIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, SlidersHorizontalIcon } from "lucide-react";
+import { CalendarDaysIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
+import { Popover as PopoverPrimitive } from "radix-ui";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import type { Event, PublicEvent } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
@@ -17,7 +18,7 @@ import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaEventWorkload } from "./schedula-event-workload.ui";
@@ -25,7 +26,7 @@ import { SchedulaMove } from "./schedula-move.ui";
 import { SchedulaChanges } from "./schedula-changes.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
 import { schedulaClient } from "./schedula.api";
-import { useSchedula } from "./schedula.fn";
+import { useSchedula, useSchedulaDesktop } from "./schedula.fn";
 import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarViewParams, changeTypes, dateLabel, eventFields, eventStatuses, eventTime, eventTypes, isSunday, mobileCalendarRange, publicScheduleParams, scheduleDate, scheduleDayInRange, scheduleWeek, skipSunday, timeLabel, today, workloadSearch, type CalendarAudience } from "./schedula.utils";
 
 type EditorState = { kind: "event"; event: Event } | { kind: "change" | "move"; event: Event };
@@ -51,6 +52,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const navigate = useNavigate();
     const mobile = useIsMobile();
     const calendarDay = today();
+    const desktop = useSchedulaDesktop();
     const [filtersOpen, setFiltersOpen] = useState(false);
     const [lastAudiences, setLastAudiences] = useState<CalendarAudience[]>([]);
     const [lastRoomIds, setLastRoomIds] = useState<string[]>([]);
@@ -292,7 +294,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                 {!movesView && <div className="flex flex-wrap gap-2">
                     {!reader && subscriptionGroup && (publicView || shareUrl) && <CalendarSubscription group={subscriptionGroup} title={`Группа ${subscriptionGroup}`} />}
                     {!publicView && shareUrl && <CommonShareLink url={shareUrl} label="Публичная ссылка" />}
-                    {!groupView && internal?.canEdit && catalog && <Button size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, workloadTerm?.id) }}>Открыть шахматку</Link></Button>}
+                    {desktop && !groupView && internal?.canEdit && catalog && <Button size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, workloadTerm?.id) }}>Открыть шахматку</Link></Button>}
                 </div>}
             </header>
 
@@ -407,13 +409,13 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                 empty={chooseFilters ? <p className="text-sm text-muted-foreground">{groupOptions.length || groupRoomOptions.size
                     ? "Выберите группы, курс или аудитории для просмотра расписания." : "За выбранный период расписания нет."}</p> : emptySchedule}
                 error={<CommonServiceError service="schedula" hint={state?.kind === "error" ? state.error.rawMessage : undefined} onRetry={reload} />}>
-                {showGrid && from && to ? <WeekGrid from={from} to={to} today={calendarDay} days={days} eventOpen={Boolean(selectedId)}
+                {showGrid && from && to ? <WeekGrid from={from} to={to} today={calendarDay} days={days} desktop={desktop} eventOpen={Boolean(selectedId)}
                     onDay={selectRange} renderEvent={renderEvent} /> :
                     visibleDays.length > 0 && <div className="max-w-4xl space-y-4">
                         {visibleDays.map(([day, items]) => <section key={day} className="min-w-0 space-y-2">
                             <h2 className="text-sm font-semibold">{dateLabel(day, movesView)}</h2>
                             {day ? [...calendarEventsByStart(items)].map(([start, events]) =>
-                                <CalendarEventGroup key={start ?? "untimed"} date={day} start={start} count={events.length} eventOpen={Boolean(selectedId)}>
+                                <CalendarEventGroup key={start ?? "untimed"} date={day} start={start} count={events.length} desktop={desktop} eventOpen={Boolean(selectedId)}>
                                     {events.map(renderEvent)}
                                 </CalendarEventGroup>) : items.map(renderEvent)}
                         </section>)}
@@ -505,7 +507,7 @@ function MobileCalendarNav({ from, to, day, today, days, loaded, list, onDay, on
             <Button size="sm" variant="ghost" disabled={isSunday(today)} onClick={onToday}>Сегодня</Button>
             <CollapsibleTrigger asChild><Button size="sm" variant="outline"><SlidersHorizontalIcon />Фильтры</Button></CollapsibleTrigger>
         </div>
-        <div role="group" aria-label="Выбор дня" className="grid grid-cols-6 gap-1">
+        {!list && <div role="group" aria-label="Выбор дня" className="grid grid-cols-6 gap-1">
             {Array.from({ length: 6 }, (_, index) => {
                 const date = scheduleDate(addDays(monday, index));
                 if (!date) return null;
@@ -520,7 +522,7 @@ function MobileCalendarNav({ from, to, day, today, days, loaded, list, onDay, on
                     <span className="text-xs font-normal opacity-75">{count ?? "—"}</span>
                 </Button>;
             })}
-        </div>
+        </div>}
         <div className="flex items-center justify-between gap-2">
             <Button size="icon-sm" variant="ghost" aria-label="Предыдущая неделя" disabled={!previous}
                 onClick={() => previous && onDay(previous)}><ChevronLeftIcon /></Button>
@@ -531,8 +533,8 @@ function MobileCalendarNav({ from, to, day, today, days, loaded, list, onDay, on
     </div>;
 }
 
-function WeekGrid({ from, to, today, days, eventOpen, onDay, renderEvent }: {
-    from: string; to: string; today: string; days: Map<string, CalendarEvent[]>; eventOpen: boolean;
+function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, renderEvent }: {
+    from: string; to: string; today: string; days: Map<string, CalendarEvent[]>; desktop: boolean; eventOpen: boolean;
     onDay: (date: string) => void; renderEvent: (event: CalendarEvent) => ReactNode;
 }) {
     const dayStart = 8 * 60 + 30;
@@ -579,7 +581,7 @@ function WeekGrid({ from, to, today, days, eventOpen, onDay, renderEvent }: {
                         </th>
                         {columns.map(({ date, slots }) => <td key={date} className="border-l p-1 align-top">
                             <div className="space-y-1">{slots.get(start)?.map(({ start, events }) =>
-                                <CalendarEventGroup key={start ?? "untimed"} date={date} start={start} count={events.length} eventOpen={eventOpen}>
+                                <CalendarEventGroup key={start ?? "untimed"} date={date} start={start} count={events.length} desktop={desktop} eventOpen={eventOpen}>
                                     {events.map(renderEvent)}
                                 </CalendarEventGroup>)}</div>
                         </td>)}
@@ -594,24 +596,48 @@ function WeekGrid({ from, to, today, days, eventOpen, onDay, renderEvent }: {
     </>;
 }
 
-function CalendarEventGroup({ date, start, count, eventOpen, children }: {
-    date: string; start?: number; count: number; eventOpen: boolean; children: ReactNode;
+function CalendarEventGroup({ date, start, count, desktop, eventOpen, children }: {
+    date: string; start?: number; count: number; desktop: boolean; eventOpen: boolean; children: ReactNode;
 }) {
     if (start === undefined || count < 2) return children;
     const time = timeLabel(start);
     const title = `${dateLabel(date)} · ${time}`;
+    const triggerClass = cn(calendarCardStyle, "w-full cursor-pointer text-left data-open:bg-primary/10");
+    const trigger = <>
+        <span className="flex items-center justify-between gap-1 font-mono font-semibold">
+            {time}<ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+        </span>
+        <span className="block font-semibold">На это время — {lessonCountLabel(count)}</span>
+    </>;
+    const listClass = "grid min-h-0 content-start gap-1 overflow-y-auto overscroll-contain p-0.5";
+    const closeButton = <Button type="button" variant="ghost" size={desktop ? "icon-sm" : "icon-lg"} aria-label="Закрыть список пар">
+        <XIcon aria-hidden />
+    </Button>;
+
+    if (!desktop) return <Dialog>
+        <DialogTrigger className={triggerClass}>{trigger}</DialogTrigger>
+        <DialogContent aria-describedby={undefined} showCloseButton={false}
+            className="inset-0 flex h-dvh max-h-none max-w-none translate-x-0 translate-y-0 flex-col gap-3 overflow-hidden rounded-none ring-0 sm:max-w-none [html:has(&)]:[scrollbar-gutter:auto]">
+            <DialogHeader className="flex-row items-center justify-between">
+                <DialogTitle>{title}</DialogTitle>
+                <DialogClose asChild>{closeButton}</DialogClose>
+            </DialogHeader>
+            <div className={cn(listClass, "flex-1")}>{children}</div>
+        </DialogContent>
+    </Dialog>;
+
+    const columnCount = Math.min(3, Math.ceil(count / 4));
     return <Popover>
-        <PopoverTrigger className={cn(calendarCardStyle, "w-full cursor-pointer text-left data-open:bg-primary/10")}>
-            <span className="flex items-center justify-between gap-1 font-mono font-semibold">
-                {time}<ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-            </span>
-            <span className="block font-semibold">На это время — {lessonCountLabel(count)}</span>
-        </PopoverTrigger>
+        <PopoverTrigger className={triggerClass}>{trigger}</PopoverTrigger>
         <PopoverContent align="start" collisionPadding={8} aria-label={title}
-            className="max-h-[min(24rem,var(--radix-popover-content-available-height))] w-80 max-w-(--radix-popover-content-available-width) gap-2 overflow-y-auto overscroll-contain p-2"
+            className={cn("max-h-[min(32rem,var(--radix-popover-content-available-height))] max-w-(--radix-popover-content-available-width) gap-1 p-2",
+                columnCount === 3 ? "w-[48rem]" : columnCount === 2 ? "w-[34rem]" : "w-80")}
             onInteractOutside={(event) => { if (eventOpen) event.preventDefault(); }}>
-            <p className="px-2 font-medium">{title}</p>
-            <div className="space-y-1">{children}</div>
+            <div className="flex shrink-0 items-center justify-between gap-2 pl-2">
+                <p className="font-medium">{title}</p>
+                <PopoverPrimitive.Close asChild>{closeButton}</PopoverPrimitive.Close>
+            </div>
+            <div className={cn(listClass, columnCount === 3 ? "grid-cols-3" : columnCount === 2 ? "grid-cols-2" : "grid-cols-1")}>{children}</div>
         </PopoverContent>
     </Popover>;
 }
