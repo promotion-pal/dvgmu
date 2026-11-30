@@ -5,6 +5,7 @@ import type { CatalogFetchResponse, WorkloadCell, WorkloadGridFetchResponse, Wor
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { Switch } from "@/shared/ui/switch";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaSeriesDates } from "./schedula-series-dates.ui";
@@ -29,16 +30,19 @@ const recurrenceOptions = [
 const weekdayOptions = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"]
     .map((label, index) => ({ label, value: index + 1 }));
 
-function PlacementSelect<T extends number>({ label, options, value, disabled, onChange }: {
+function PlacementSelect<T extends number | string>({ label, options, value, disabled, onChange }: {
     label: string; options: { value: T; label: string }[]; value: T; disabled: boolean; onChange: (value: T) => void;
 }) {
     const id = useId();
     return <div className="grid min-w-0 gap-1 text-sm">
         <label htmlFor={id}>{label}</label>
-        <Select value={String(value)} disabled={disabled} onValueChange={(next) => onChange(Number(next) as T)}>
+        <Select value={`value-${value}`} disabled={disabled} onValueChange={(next) => {
+            const option = options.find((entry) => `value-${entry.value}` === next);
+            if (option) onChange(option.value);
+        }}>
             <SelectTrigger id={id} className="w-full min-w-0 gap-2 px-3"><SelectValue /></SelectTrigger>
             <SelectContent position="popper" align="start">{options.map((option) =>
-                <SelectItem key={option.value} value={String(option.value)}>{option.label}</SelectItem>)}</SelectContent>
+                <SelectItem key={option.value} value={`value-${option.value}`}>{option.label}</SelectItem>)}</SelectContent>
         </Select>
     </div>;
 }
@@ -84,10 +88,25 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
         }
         return times;
     }, [grid]);
-    const rooms = catalog.catalog?.rooms ?? [];
-    const selection = choice?.day === day ? choice : undefined;
-    const selected = selection && rows.get(selection.cell.startMinute)?.get(selection.cell.roomId);
+    const [siteId, setSiteId] = useState("");
+    const [roomId, setRoomId] = useState("");
+    const [onlySuitable, setOnlySuitable] = useState(false);
+    const suitabilityId = useId();
     const balance = grid?.item ?? item;
+    const participants = grid?.expectedAttendance ?? 0;
+    const siteRooms = (catalog.catalog?.rooms ?? []).filter((room) => !siteId || room.site?.id === siteId);
+    const candidateRooms = onlySuitable ? siteRooms.filter((room) =>
+        participants > 0 && room.capacity >= participants && balance.equipment.every((name) => room.equipment.includes(name))) : siteRooms;
+    const activeRoomId = candidateRooms.some((room) => room.id === roomId) ? roomId : "";
+    const rooms = activeRoomId ? candidateRooms.filter((room) => room.id === activeRoomId) : candidateRooms;
+    const visibleRows = Array.from(rows).filter(([, cells]) => rooms.some((room) => cells.has(room.id)));
+    const selection = choice?.day === day && rooms.some((room) => room.id === choice.cell.roomId) ? choice : undefined;
+    const selected = selection && rows.get(selection.cell.startMinute)?.get(selection.cell.roomId);
+    const toggleSuitability = (enabled: boolean) => {
+        setOnlySuitable(enabled);
+        setChoice(undefined);
+        setError("");
+    };
     const remaining = balance.plannedHours - balance.draftHours - balance.publishedHours;
     const confirm = async () => {
         if (series || !choice || !selected || selected.blockers.length || busy) return;
@@ -122,7 +141,17 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
                 <PlacementSelect label="День недели" options={weekdayOptions} value={weekday} disabled={busy}
                     onChange={(value) => { setWeekday(value); setError(""); }} />
             </>}
-            <label className="grid gap-1 text-sm">Число участников<Input type="number" min={1} placeholder="По составу группы" value={attendance} onChange={(e) => setAttendance(e.target.value)} /></label>
+            <PlacementSelect label="Корпус или база" value={siteId} disabled={busy}
+                options={[{ value: "", label: "Все корпуса" }, ...(catalog.catalog?.sites ?? []).map((site) => ({ value: site.id, label: site.name }))]}
+                onChange={(value) => { setSiteId(value); setRoomId(""); setChoice(undefined); setError(""); }} />
+            <PlacementSelect label="Аудитория" value={activeRoomId} disabled={busy}
+                options={[{ value: "", label: "Все аудитории" }, ...candidateRooms.map((room) => ({ value: room.id, label: room.name }))]}
+                onChange={(value) => { setRoomId(value); setChoice(undefined); setError(""); }} />
+            <label className="grid gap-1 text-sm">Число участников<Input type="number" min={1} placeholder={participants > 0 && !attendance ? `По составу группы: ${participants}` : "По составу группы"} value={attendance} onChange={(e) => setAttendance(e.target.value)} /></label>
+            <div className="flex items-center gap-2 self-end py-2">
+                <Switch id={suitabilityId} checked={onlySuitable} disabled={busy} onCheckedChange={toggleSuitability} />
+                <label htmlFor={suitabilityId} className="cursor-pointer text-sm">Только подходящие аудитории</label>
+            </div>
             {item.type === EventType.CLINICAL_CYCLE && <>
                 <label className="grid gap-1 text-sm">Кафедра<Input value={department} onChange={(e) => setDepartment(e.target.value)} /></label>
                 <label className="grid gap-1 text-sm">Точка сбора<Input value={meetingPoint} placeholder="По выбранной площадке" onChange={(e) => setMeetingPoint(e.target.value)} /></label>
@@ -131,13 +160,18 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
         {!valid ? <p role="alert">Проверьте дату в пределах нагрузки и число участников.</p> :
             !current ? <p role="status">Проверяем занятость…</p> :
                 current.error ? <div role="alert">{current.error} <Button variant="outline" onClick={() => setVersion((v) => v + 1)}>Обновить</Button></div> :
-                    !rows.size ? <p>В этот день нет аудиторий с рабочим интервалом нужной длительности.</p> :
+                    onlySuitable && !candidateRooms.length ? <div className="space-y-2" role="status">
+                        <p>{!participants ? "Укажите число участников, чтобы подобрать аудиторию по вместимости." :
+                            `Подходящих аудиторий нет. Нужно мест: ${participants}.${balance.equipment.length ? ` Требуемое оборудование: ${balance.equipment.join(", ")}.` : ""}`}</p>
+                        <Button variant="outline" size="sm" onClick={() => toggleSuitability(false)}>Снять отбор по требованиям</Button>
+                    </div> :
+                    !visibleRows.length ? <p>По выбранным условиям нет аудиторий с рабочим интервалом нужной длительности.</p> :
                         <div className="max-h-[38dvh] overflow-auto rounded-md border">
                             <table className="w-full border-collapse text-left text-xs">
                                 <caption className="sr-only">Время начала и доступность аудиторий</caption>
                                 <thead className="sticky top-0 z-10 bg-background"><tr><th className="p-2">Начало</th>{rooms.map((room) =>
                                     <th key={room.id} className="min-w-32 border-l p-2">{room.name}<span className="block font-normal">{room.site?.name}</span></th>)}</tr></thead>
-                                <tbody>{Array.from(rows, ([start, cells]) => <tr key={start} className="border-t">
+                                <tbody>{visibleRows.map(([start, cells]) => <tr key={start} className="border-t">
                                     <th className="sticky left-0 bg-background p-2">{timeLabel(start)}</th>
                                     {rooms.map((room) => {
                                         const cell = cells.get(room.id);
