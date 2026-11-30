@@ -96,6 +96,30 @@ func (s *TaskService) ListMine(ctx context.Context, applicantID string, filter m
 	return page, next, nil
 }
 
+func (s *TaskService) GetAssigned(ctx context.Context, assigneeID, taskUUID string) (models.TaskDetails, error) {
+	id, err := validateTaskLookup(assigneeID, taskUUID)
+	if err != nil {
+		return models.TaskDetails{}, err
+	}
+	return s.storage.GetAssigned(ctx, assigneeID, id)
+}
+
+func (s *TaskService) ListAssigned(ctx context.Context, assigneeID string, filter models.TaskListFilter, after *models.TaskListCursor, pageSize int32) ([]models.TaskListItem, *models.TaskListCursor, error) {
+	if strings.TrimSpace(assigneeID) == "" {
+		return nil, nil, ErrTaskApplicantRequired
+	}
+	limit, err := taskListPageSize(filter, pageSize)
+	if err != nil {
+		return nil, nil, err
+	}
+	tasks, err := s.storage.ListAssigned(ctx, assigneeID, filter, after, limit+1)
+	if err != nil {
+		return nil, nil, fmt.Errorf("list tasks by assignee: %w", err)
+	}
+	page, next := taskListPage(tasks, limit)
+	return page, next, nil
+}
+
 func (s *TaskService) ListQueue(ctx context.Context, viewerID, queueCode string, filter models.TaskListFilter, after *models.TaskListCursor, pageSize int32) ([]models.TaskListItem, *models.TaskListCursor, error) {
 	if strings.TrimSpace(viewerID) == "" {
 		return nil, nil, ErrTaskApplicantRequired

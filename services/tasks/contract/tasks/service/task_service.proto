@@ -18,6 +18,8 @@ service TaskService {
   rpc GetQueueTask(GetQueueTaskRequest) returns (GetQueueTaskResponse);
   rpc ListEligibleAssignees(ListEligibleAssigneesRequest) returns (ListEligibleAssigneesResponse);
   rpc AssignTask(AssignTaskRequest) returns (AssignTaskResponse);
+  rpc ListAssignedTasks(ListAssignedTasksRequest) returns (ListAssignedTasksResponse);
+  rpc GetAssignedTask(GetAssignedTaskRequest) returns (GetAssignedTaskResponse);
 }
 
 message CreateTaskRequest {
@@ -176,4 +178,54 @@ message AssignTaskRequest {
 message AssignTaskResponse {
   string assignee_uuid = 1;
   int64 version = 2;
+}
+
+message AssignedTasksCursor {
+  google.protobuf.Timestamp created_at = 1;
+  string uuid = 2;
+}
+
+message ListAssignedTasksRequest {
+  // Defaults to 50 and accepts up to 100 tasks per page.
+  int32 page_size = 1;
+  // Use next_cursor from the preceding page with the same filters.
+  AssignedTasksCursor after = 2;
+  optional int64 service_id = 3;
+  optional int64 status_id = 4;
+  optional int64 priority_id = 5;
+  // Inclusive start and exclusive end of the creation period.
+  google.protobuf.Timestamp created_from = 6;
+  google.protobuf.Timestamp created_before = 7;
+}
+
+message AssignedTaskListItem {
+  string uuid = 1;
+  string number = 2;
+  string title = 3;
+  google.protobuf.Timestamp created_at = 4;
+  int64 service_id = 5;
+  string service_name = 6;
+  int64 status_id = 7;
+  string status_name = 8;
+  int64 priority_id = 9;
+  string priority_name = 10;
+}
+
+message ListAssignedTasksResponse {
+  // Ordered by creation time and UUID, newest first.
+  repeated AssignedTaskListItem tasks = 1;
+  AssignedTasksCursor next_cursor = 2;
+}
+
+message GetAssignedTaskRequest {
+  string uuid = 1;
+}
+
+message GetAssignedTaskResponse {
+  tasks.entity.Task task = 1;
+  string service_name = 2;
+  string status_name = 3;
+  string priority_name = 4;
+  // The form version recorded on the task. Absent if submitted without a saved form.
+  tasks.entity.ServiceFormSchema form_schema = 5;
 }

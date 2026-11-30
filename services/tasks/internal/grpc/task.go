@@ -71,6 +71,26 @@ func (c *TaskController) GetMyTask(ctx context.Context, req *connect.Request[api
 	}), nil
 }
 
+func (c *TaskController) GetAssignedTask(ctx context.Context, req *connect.Request[api.GetAssignedTaskRequest]) (*connect.Response[api.GetAssignedTaskResponse], error) {
+	const failureMessage = "loading assigned task failed"
+	assignee, err := c.applicant.Resolve(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	details, err := c.service.GetAssigned(ctx, assignee.ID, req.Msg.Uuid)
+	if err != nil {
+		return nil, c.taskReadError(err, failureMessage)
+	}
+	task, formSchema, err := taskDetailsMessage(details)
+	if err != nil {
+		return nil, c.rpcError(err, failureMessage)
+	}
+	return connect.NewResponse(&api.GetAssignedTaskResponse{
+		Task: task, FormSchema: formSchema,
+		ServiceName: details.ServiceName, StatusName: details.StatusName, PriorityName: details.PriorityName,
+	}), nil
+}
+
 func (c *TaskController) GetQueueTask(ctx context.Context, req *connect.Request[api.GetQueueTaskRequest]) (*connect.Response[api.GetQueueTaskResponse], error) {
 	const failureMessage = "loading queue task failed"
 	viewer, err := c.applicant.Resolve(ctx, req.Header())

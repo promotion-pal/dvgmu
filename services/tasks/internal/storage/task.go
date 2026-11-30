@@ -38,6 +38,19 @@ func (s *TaskStorage) myTasksQuery(ctx context.Context, authorID string) *gorm.D
 		Where("tasks.author_id = ?", authorID)
 }
 
+func (s *TaskStorage) assignedTasksQuery(ctx context.Context, assigneeID string) *gorm.DB {
+	return s.db.WithContext(ctx).Model(&models.Task{}).
+		Where("tasks.assignee_uuid = ?", assigneeID)
+}
+
+func (s *TaskStorage) GetAssigned(ctx context.Context, assigneeID, taskUUID string) (models.TaskDetails, error) {
+	return getTaskDetails(s.assignedTasksQuery(ctx, assigneeID), taskUUID)
+}
+
+func (s *TaskStorage) ListAssigned(ctx context.Context, assigneeID string, filter models.TaskListFilter, after *models.TaskListCursor, limit int) ([]models.TaskListItem, error) {
+	return listTasks(s.assignedTasksQuery(ctx, assigneeID), filter, after, limit)
+}
+
 func tasksWithCatalog(query *gorm.DB) *gorm.DB {
 	return query.
 		Joins("LEFT JOIN services ON services.id = tasks.service_id").

@@ -49,6 +49,42 @@ func (c *TaskController) ListMyTasks(ctx context.Context, req *connect.Request[a
 	return connect.NewResponse(response), nil
 }
 
+func (c *TaskController) ListAssignedTasks(ctx context.Context, req *connect.Request[api.ListAssignedTasksRequest]) (*connect.Response[api.ListAssignedTasksResponse], error) {
+	assignee, err := c.applicant.Resolve(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	filter, err := readTaskListFilter(req.Msg.ServiceId, req.Msg.StatusId, req.Msg.PriorityId, req.Msg.CreatedFrom, req.Msg.CreatedBefore)
+	if err != nil {
+		return nil, err
+	}
+	var after *models.TaskListCursor
+	if req.Msg.After != nil {
+		after, err = readTaskListCursor(req.Msg.After.CreatedAt, req.Msg.After.Uuid)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	tasks, next, err := c.service.ListAssigned(ctx, assignee.ID, filter, after, req.Msg.PageSize)
+	if err != nil {
+		return nil, c.rpcError(err, "listing assigned tasks failed")
+	}
+	response := &api.ListAssignedTasksResponse{Tasks: make([]*api.AssignedTaskListItem, 0, len(tasks))}
+	for _, item := range tasks {
+		response.Tasks = append(response.Tasks, &api.AssignedTaskListItem{
+			Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
+			ServiceId: item.ServiceID, ServiceName: item.ServiceName,
+			StatusId: item.StatusID, StatusName: item.StatusName,
+			PriorityId: item.PriorityID, PriorityName: item.PriorityName,
+		})
+	}
+	if next != nil {
+		response.NextCursor = &api.AssignedTasksCursor{CreatedAt: timestamppb.New(next.CreatedAt), Uuid: next.UUID}
+	}
+	return connect.NewResponse(response), nil
+}
+
 func (c *TaskController) ListQueueTasks(ctx context.Context, req *connect.Request[api.ListQueueTasksRequest]) (*connect.Response[api.ListQueueTasksResponse], error) {
 	viewer, err := c.applicant.Resolve(ctx, req.Header())
 	if err != nil {
