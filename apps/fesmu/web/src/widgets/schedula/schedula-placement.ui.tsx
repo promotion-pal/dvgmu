@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { EventType, Recurrence } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { CatalogFetchResponse, WorkloadCell, WorkloadGridFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { SchedulaSelect } from "./schedula-select.ui";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
@@ -30,23 +30,6 @@ const recurrenceOptions = [
 ];
 const weekdayOptions = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"]
     .map((label, index) => ({ label, value: index + 1 }));
-
-function PlacementSelect<T extends number | string>({ label, options, value, disabled, onChange }: {
-    label: string; options: { value: T; label: string }[]; value: T; disabled: boolean; onChange: (value: T) => void;
-}) {
-    const id = useId();
-    return <div className="grid min-w-0 gap-1 text-sm">
-        <label htmlFor={id}>{label}</label>
-        <Select value={`value-${value}`} disabled={disabled} onValueChange={(next) => {
-            const option = options.find((entry) => `value-${entry.value}` === next);
-            if (option) onChange(option.value);
-        }}>
-            <SelectTrigger id={id} className="w-full min-w-0 gap-2 px-3"><SelectValue /></SelectTrigger>
-            <SelectContent position="popper" align="start">{options.map((option) =>
-                <SelectItem key={option.value} value={`value-${option.value}`}>{option.label}</SelectItem>)}</SelectContent>
-        </Select>
-    </div>;
-}
 
 export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, onBack, onSaved }: Props) {
     const userId = useUserProvider((state) => state.user?.uuid);
@@ -160,20 +143,20 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
         </div>
         {notice && <p role="status" className="text-sm">{notice}</p>}
         <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2" onChange={() => setError("")}>
-            <PlacementSelect label="Повторение" options={recurrenceOptions} value={recurrence} disabled={busy}
+            <SchedulaSelect label="Повторение" options={recurrenceOptions} value={recurrence} disabled={busy}
                 onChange={(value) => { setRecurrence(value); setError(""); }} />
             <SchedulaDateField label={series ? "Начало периода" : "Дата занятия"} min={item.dateFrom} max={item.dateTo} value={date} disabled={busy}
                 onChange={(value) => { setDate(value); setError(""); }} />
             {series && <>
                 <SchedulaDateField label="Конец периода" min={date} max={item.dateTo} value={dateTo} disabled={busy}
                     onChange={(value) => { setDateTo(value); setError(""); }} />
-                <PlacementSelect label="День недели" options={weekdayOptions} value={weekday} disabled={busy}
+                <SchedulaSelect label="День недели" options={weekdayOptions} value={weekday} disabled={busy}
                     onChange={(value) => { setWeekday(value); setError(""); }} />
             </>}
-            <PlacementSelect label="Корпус или база" value={siteId} disabled={busy}
+            <SchedulaSelect label="Корпус или база" value={siteId} disabled={busy}
                 options={[{ value: "", label: "Все корпуса" }, ...(catalog.catalog?.sites ?? []).map((site) => ({ value: site.id, label: site.name }))]}
                 onChange={(value) => { setSiteId(value); setRoomId(""); setChoice(undefined); setError(""); }} />
-            <PlacementSelect label="Аудитория" value={activeRoomId} disabled={busy}
+            <SchedulaSelect label="Аудитория" value={activeRoomId} disabled={busy}
                 options={[{ value: "", label: "Все аудитории" }, ...candidateRooms.map((room) => ({ value: room.id, label: room.name }))]}
                 onChange={(value) => { setRoomId(value); setChoice(undefined); setError(""); }} />
             <label className="grid gap-1 text-sm">Число участников<Input type="number" min={1} placeholder={participants > 0 && !attendance ? `По составу группы: ${participants}` : "По составу группы"} value={attendance} onChange={(e) => setAttendance(e.target.value)} /></label>
