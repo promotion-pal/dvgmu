@@ -216,13 +216,19 @@ func loadPlacementAttendance(ctx context.Context, store *storage.Storage, dates 
 
 func placementDates(first time.Time, repeat *rpc.WorkloadRepeat, item models.WorkloadItem, termStart time.Time) ([]time.Time, error) {
 	if repeat == nil {
+		if first.Weekday() == time.Sunday {
+			return nil, invalid(sundayMessage)
+		}
 		return []time.Time{first}, nil
+	}
+	if repeat.Weekday == 7 {
+		return nil, invalid(sundayMessage)
 	}
 	_, last, err := dateRange(first.Format(time.DateOnly), repeat.DateTo, 370)
 	if err != nil {
 		return nil, err
 	}
-	if last.After(item.DateTo) || repeat.Weekday < 1 || repeat.Weekday > 7 ||
+	if last.After(item.DateTo) || repeat.Weekday < 1 || repeat.Weekday > 6 ||
 		repeat.Recurrence < scheduleenum.Recurrence_RECURRENCE_WEEKLY || repeat.Recurrence > scheduleenum.Recurrence_RECURRENCE_EVEN {
 		return nil, invalid("проверьте период, день недели и повторение серии")
 	}

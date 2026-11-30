@@ -3,6 +3,7 @@ package grpc_test
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -55,6 +56,7 @@ func TestPersonalUpcomingMoves(t *testing.T) {
 		approved  = scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED
 		pending   = scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING
 	)
+	dates := make(map[string]time.Time)
 	for _, row := range []struct {
 		id, term, group, subgroup, instructor string
 		offset                                int
@@ -62,6 +64,7 @@ func TestPersonalUpcomingMoves(t *testing.T) {
 		move                                  scheduleenum.ChangeStatus
 	}{
 		{"past", "term", "301", "", "teacher", -1, published, approved},
+		{"past-cancelled", "term", "301", "", "teacher", -1, cancelled, 0},
 		{"today", "term", "301", "1", "teacher", 0, published, approved},
 		{"teacher-only", "term", "402", "", "teacher", 1, published, approved},
 		{"expired-subgroup", "term", "301", "1", "other", 2, published, approved},
@@ -69,8 +72,13 @@ func TestPersonalUpcomingMoves(t *testing.T) {
 		{"pending", "term", "301", "", "teacher", 4, published, pending},
 		{"regular", "term", "301", "", "teacher", 5, published, 0},
 		{"holiday", "term", "301", "", "teacher", 6, published, approved},
+		{"holiday-cancelled", "term", "301", "", "teacher", 6, cancelled, 0},
+		{"other-group-cancelled", "term", "402", "", "teacher", 7, cancelled, 0},
+		{"expired-subgroup-cancelled", "term", "301", "1", "teacher", 8, cancelled, 0},
 		{"future", "later", "301", "", "other", 400, published, approved},
+		{"sunday", "term", "301", "", "teacher", (7 - int(today.Weekday())) % 7, published, approved},
 	} {
+		dates[row.id] = day(row.offset)
 		event := models.Event{
 			ID: row.id, Revision: 2, Status: row.status, TermID: row.term, SubjectID: "subject",
 			Type: scheduleenum.EventType_EVENT_TYPE_LECTURE, Audiences: []models.Audience{{Group: row.group, Subgroup: row.subgroup, Course: 3}},
@@ -98,7 +106,7 @@ func TestPersonalUpcomingMoves(t *testing.T) {
 		actor service.Actor
 		want  []string
 	}{
-		{service.Actor{ID: "student", Student: true, Groups: []string{"301"}}, []string{"today", "future"}},
+		{service.Actor{ID: "student", Student: true, Groups: []string{"301"}}, []string{"today", "cancelled", "holiday-cancelled", "future"}},
 		{service.Actor{ID: "teacher", Teacher: true, CanPublish: true}, []string{"today", "teacher-only"}},
 	} {
 		result, err := schedule.Schedule(ctx, input, row.actor)
@@ -108,13 +116,103 @@ func TestPersonalUpcomingMoves(t *testing.T) {
 		var ids []string
 		for _, event := range result.UpcomingMoves {
 			ids = append(ids, event.Id)
+			if (event.Id == "cancelled" || event.Id == "holiday-cancelled") && event.Status != cancelled {
+				t.Fatalf("%s status: %v; want %v", event.Id, event.Status, cancelled)
+			}
 		}
-		if !slices.Equal(ids, row.want) || len(result.Events) != 0 || len(result.Transfers) != 0 {
-			t.Fatalf("%s upcoming moves: %v; want %v", row.actor.ID, result, row.want)
+		want := slices.DeleteFunc(row.want, func(id string) bool { return dates[id].Weekday() == time.Sunday })
+		if !slices.Equal(ids, want) || len(result.Events) != 0 || len(result.Transfers) != 0 {
+			t.Fatalf("%s upcoming moves: %v; want %v", row.actor.ID, result, want)
 		}
 	}
 	if _, err := schedule.Schedule(ctx, input, service.Actor{CanPublish: true}); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("staff without a personal calendar: %v", err)
+	}
+}
+
+func TestSundayScheduling(t *testing.T) {
+	db := testDatabase(t)(t)
+	ctx := t.Context()
+	schedule := service.New(storage.New(db), time.UTC, func(context.Context) ([]service.Group, error) {
+		return []service.Group{{Code: "301", Course: 3, Count: 20}}, nil
+	}, "term")
+	actor := service.Actor{ID: "editor", CanEdit: true, CanPublish: true, CanReviewChanges: true}
+	const saturday, sunday = "2026-12-05", "2026-12-06"
+	site := &pb.Site{Id: "site", Name: "Корпус", Address: "Адрес"}
+	if err := schedule.SaveCatalog(ctx, &pb.Catalog{
+		Terms:    []*pb.Term{{Id: "term", Name: "Семестр", DateFrom: saturday, DateTo: "2026-12-31"}},
+		Subjects: []*pb.Subject{{Id: "subject", Name: "Дисциплина"}},
+		Sites:    []*pb.Site{site},
+		Rooms:    []*pb.Room{{Id: "room", Site: site, Name: "Аудитория", Capacity: 30, OpensAt: 480, ClosesAt: 1140}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	details := &pb.EventInput{
+		TermId: "term", SubjectId: "subject", Type: scheduleenum.EventType_EVENT_TYPE_CONSULTATION,
+		Audiences: []*pb.Audience{{Group: "301", Course: 3}}, InstructorId: "teacher", RoomId: "room",
+		Date: sunday, DurationMinutes: 90, ExpectedAttendance: 20,
+	}
+	if _, err := schedule.Save(ctx, &rpc.EventSaveRequest{Details: details}, actor); connect.CodeOf(err) != connect.CodeFailedPrecondition || !strings.Contains(err.Error(), "воскресенье") {
+		t.Fatalf("save a Sunday event without a start time: %v", err)
+	}
+	details.Date, details.StartMinute = saturday, new(int32(540))
+	series := &pb.Series{DateTo: sunday, Recurrence: scheduleenum.Recurrence_RECURRENCE_WEEKLY, Slots: []*pb.WeeklySlot{
+		{Weekday: 6, StartMinute: 540, DurationMinutes: 90}, {Weekday: 7, StartMinute: 540, DurationMinutes: 90},
+	}}
+	if _, err := schedule.Save(ctx, &rpc.EventSaveRequest{Details: details, Series: series}, actor); connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), "воскресенье") {
+		t.Fatalf("save a series containing Sunday: %v", err)
+	}
+	drafts, err := schedule.Save(ctx, &rpc.EventSaveRequest{Details: details}, actor)
+	if err != nil || len(drafts) != 1 {
+		t.Fatalf("save on Saturday: %v, %v", drafts, err)
+	}
+	hasSundayIssue := func(issues []*pb.Issue) bool {
+		return slices.ContainsFunc(issues, func(issue *pb.Issue) bool { return strings.Contains(issue.Message, "воскресенье") })
+	}
+	publish := &rpc.EventPublishRequest{Id: drafts[0].Id, Revision: drafts[0].Revision}
+	setStoredDate := func(date string) {
+		t.Helper()
+		if err := db.Model(&models.Event{}).Where("id = ?", publish.Id).Update("date", date).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	setStoredDate(sunday)
+	result, err := schedule.Publish(ctx, publish)
+	if err != nil || len(result.GetEvents()) != 0 || !hasSundayIssue(result.GetIssues()) {
+		t.Fatalf("publish a pre-existing Sunday draft: %v, %v", result, err)
+	}
+	setStoredDate(saturday)
+	result, err = schedule.Publish(ctx, publish)
+	if err != nil || len(result.GetEvents()) != 1 {
+		t.Fatalf("publish on Saturday: %v, %v", result, err)
+	}
+	event := result.Events[0]
+	moved, err := schedule.MoveEvent(ctx, &rpc.EventMoveRequest{
+		EventId: event.Id, Revision: event.Revision, Date: sunday, StartMinute: details.StartMinute, RoomId: details.RoomId, Reason: "Перенос",
+	}, actor)
+	if err != nil || moved.GetEvent() != nil || !hasSundayIssue(moved.GetIssues()) {
+		t.Fatalf("move to Sunday: %v, %v", moved, err)
+	}
+	change, err := schedule.CreateChange(ctx, &rpc.ChangeCreateRequest{
+		EventId: event.Id, Revision: event.Revision, Date: sunday, StartMinute: details.StartMinute,
+		Type: scheduleenum.ChangeType_CHANGE_TYPE_MOVE, Reason: "Перенос",
+	}, actor)
+	if err != nil || change.GetChange() != nil || !hasSundayIssue(change.GetIssues()) {
+		t.Fatalf("request a move to Sunday: %v, %v", change, err)
+	}
+	slots, err := schedule.Slots(ctx, &rpc.SlotsFetchRequest{Details: details, DateFrom: sunday, DateTo: sunday}, true)
+	if err != nil || len(slots.GetSlots()) != 0 || !hasSundayIssue(slots.GetIssues()) {
+		t.Fatalf("Sunday slot search: %v, %v", slots, err)
+	}
+	setStoredDate(sunday)
+	filter := &pb.ScheduleFilter{DateFrom: saturday, DateTo: sunday}
+	internal, err := schedule.Schedule(ctx, &rpc.ScheduleFetchRequest{Filter: filter, IncludeDrafts: true}, actor)
+	if err != nil || len(internal.GetEvents()) != 0 {
+		t.Fatalf("internal calendar: %v, %v", internal, err)
+	}
+	public, err := schedule.PublicSchedule(ctx, filter)
+	if err != nil || len(public.GetEvents()) != 0 || len(public.GetSubjects()) != 0 {
+		t.Fatalf("public calendar: %v, %v", public, err)
 	}
 }
 
@@ -238,6 +336,74 @@ func TestPersistedCalendarChecksAndCompleteness(t *testing.T) {
 	}) {
 		t.Fatalf("incomplete clinical day must not count as group coverage: %v", gaps)
 	}
+}
+
+func TestCalendarRoomSelection(t *testing.T) {
+	store := storage.New(testDatabase(t)(t))
+	ctx := t.Context()
+	schedule := service.New(store, time.UTC, nil)
+	site := &pb.Site{Id: "site", Name: "Корпус", Address: "Адрес"}
+	rooms := []*pb.Room{
+		{Id: "a", Site: site, Name: "Аудитория А", Capacity: 30, OpensAt: 480, ClosesAt: 1140},
+		{Id: "b", Site: site, Name: "Аудитория Б", Capacity: 30, OpensAt: 480, ClosesAt: 1140},
+		{Id: "draft", Site: site, Name: "Аудитория В", Capacity: 30, OpensAt: 480, ClosesAt: 1140},
+	}
+	if err := schedule.SaveCatalog(ctx, &pb.Catalog{
+		Terms:    []*pb.Term{{Id: "term", Name: "Семестр", DateFrom: "2026-09-01", DateTo: "2027-01-31"}},
+		Subjects: []*pb.Subject{{Id: "subject", Name: "Дисциплина"}},
+		Sites:    []*pb.Site{site},
+		Rooms:    rooms,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	day := time.Date(2026, time.December, 1, 0, 0, 0, 0, time.UTC)
+	const published = scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED
+	for i, row := range []struct {
+		room, group string
+		status      scheduleenum.EventStatus
+	}{
+		{"a", "301", published},
+		{"b", "402", published},
+		{"draft", "301", scheduleenum.EventStatus_EVENT_STATUS_DRAFT},
+	} {
+		event := models.Event{
+			ID: row.room, Revision: 1, Status: row.status, TermID: "term", SubjectID: "subject",
+			Type: scheduleenum.EventType_EVENT_TYPE_LECTURE, Audiences: []models.Audience{{Group: row.group}},
+			InstructorID: "teacher", Date: &day, StartMinute: new(int32(540 + i*60)),
+			DurationMinutes: 45, RoomID: &row.room, AuthorID: "editor",
+		}
+		if err := store.InsertEvents(ctx, []models.Event{event}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	filter := &pb.ScheduleFilter{DateFrom: day.Format(time.DateOnly)}
+	request := &rpc.ScheduleFetchRequest{ByGroup: true, IncludeDrafts: true, Filter: filter}
+	actor := service.Actor{Student: true, CanEdit: true}
+	check := func(want ...string) {
+		t.Helper()
+		result, err := schedule.Schedule(ctx, request, actor)
+		if err != nil {
+			t.Fatal(err)
+		}
+		options := result.GetRoomOptions()
+		if len(options) != 2 || options[0].Id != "a" || options[1].Id != "b" || options[1].GetSite().GetName() != site.Name {
+			t.Fatalf("room options should remain available without exposing the draft room: %v", options)
+		}
+		var ids []string
+		for _, event := range result.Events {
+			ids = append(ids, event.Id)
+		}
+		if !slices.Equal(ids, want) {
+			t.Fatalf("filter %v returned %v, want %v", filter, ids, want)
+		}
+	}
+	check()
+	filter.RoomIds = []string{"a", "b", "draft"}
+	check("a", "b")
+	filter.Group = "402"
+	check("b")
+	filter.RoomIds, filter.Group, filter.RoomId = nil, "", "a"
+	check("a")
 }
 
 func TestPublicArchiveSeparatesTerms(t *testing.T) {

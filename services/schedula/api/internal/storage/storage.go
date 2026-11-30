@@ -39,12 +39,14 @@ func (s *Storage) Events(ctx context.Context, from, to time.Time, drafts bool) (
 	return findCalendarEvents(s.events(ctx), from, to, drafts)
 }
 
-func (s *Storage) UpcomingMoves(ctx context.Context, from time.Time) ([]models.Event, error) {
+func (s *Storage) UpcomingMoves(ctx context.Context, from time.Time, includeCancelled bool) ([]models.Event, error) {
 	var events []models.Event
 	err := s.events(ctx).
-		Where("events.date >= ? AND events.status = ?", from, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED).
-		Where("NOT EXISTS (SELECT 1 FROM holidays WHERE holidays.date = events.date)").
-		Where("EXISTS (SELECT 1 FROM changes WHERE changes.event_id = events.id AND changes.type = ? AND changes.status = ?)",
+		Where("events.date >= ?", from).
+		Where(`((? AND events.status = ?) OR (events.status = ?
+			AND NOT EXISTS (SELECT 1 FROM holidays WHERE holidays.date = events.date)
+			AND EXISTS (SELECT 1 FROM changes WHERE changes.event_id = events.id AND changes.type = ? AND changes.status = ?)))`,
+			includeCancelled, scheduleenum.EventStatus_EVENT_STATUS_CANCELLED, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED,
 			scheduleenum.ChangeType_CHANGE_TYPE_MOVE, scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED).
 		Find(&events).Error
 	return events, err
@@ -230,6 +232,10 @@ func (s *Storage) Holidays(ctx context.Context, from, to time.Time) ([]models.Ho
 	var holidays []models.Holiday
 	err := s.db.WithContext(ctx).Where("date BETWEEN ? AND ?", from, to).Find(&holidays).Error
 	return holidays, err
+}
+
+func (s *Storage) DeleteHoliday(ctx context.Context, day time.Time) error {
+	return s.db.WithContext(ctx).Where("date = ?", day).Delete(&models.Holiday{}).Error
 }
 
 func (s *Storage) Availability(ctx context.Context, dates []time.Time) (Catalog, error) {
@@ -468,6 +474,17 @@ func (s *Storage) InsertPlacements(ctx context.Context, rows []models.WorkloadPl
 func (s *Storage) Workload(ctx context.Context, termID string) ([]models.WorkloadItem, error) {
 	var rows []models.WorkloadItem
 	err := s.workloadBalances(ctx).Where("term_id = ?", termID).Order("date_from, subject_id, id").Find(&rows).Error
+	return rows, err
+}
+
+func (s *Storage) LectureWorkload(ctx context.Context, termID, subjectID, instructorID string, date *time.Time) ([]models.WorkloadItem, error) {
+	var rows []models.WorkloadItem
+	query := s.workloadBalances(ctx).Where("term_id = ? AND type = ? AND subject_id = ? AND instructor_id = ?",
+		termID, scheduleenum.EventType_EVENT_TYPE_LECTURE, subjectID, instructorID)
+	if date != nil {
+		query = query.Where("date_from <= ? AND date_to >= ?", *date, *date)
+	}
+	err := query.Order("id").Find(&rows).Error
 	return rows, err
 }
 

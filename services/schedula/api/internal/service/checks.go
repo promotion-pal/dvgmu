@@ -42,6 +42,10 @@ func (c catalog) check(event models.Event, events []models.Event) []*pb.Issue {
 			}
 		}
 	}
+	if onSunday(event) {
+		add(scheduleenum.IssueType_ISSUE_TYPE_TIME, sundayMessage, nil)
+		return issues
+	}
 	if !event.Timed() {
 		return issues
 	}

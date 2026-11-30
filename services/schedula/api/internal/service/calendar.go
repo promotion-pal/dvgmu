@@ -13,6 +13,12 @@ import (
 	scheduleenum "fesmu/contract/schedula/enum"
 )
 
+const sundayMessage = "на воскресенье нельзя назначать занятия и мероприятия"
+
+func onSunday(event models.Event) bool {
+	return event.Date != nil && event.Date.Weekday() == time.Sunday
+}
+
 func date(value string) (time.Time, error) {
 	d, err := time.Parse(time.DateOnly, value)
 	if err != nil || d.Year() < 1900 || d.Year() > 9999 {
@@ -74,7 +80,7 @@ func scheduleRange(filter *pb.ScheduleFilter, now time.Time) (time.Time, time.Ti
 	if from == "" && to == "" {
 		today, _ := date(now.Format(time.DateOnly))
 		start := monday(today)
-		return start, start.AddDate(0, 0, 6), nil
+		return start, start.AddDate(0, 0, 5), nil
 	}
 	if to == "" {
 		to = from
@@ -97,7 +103,10 @@ func expand(event models.Event, series *pb.Series, term models.Term) ([]models.E
 		return nil, invalid("серия выходит за границы семестра")
 	}
 	for i, slot := range series.Slots {
-		if slot.GetWeekday() < 1 || slot.GetWeekday() > 7 || !validTime(slot.GetStartMinute(), slot.GetDurationMinutes()) {
+		if slot.GetWeekday() == 7 {
+			return nil, invalid(sundayMessage)
+		}
+		if slot.GetWeekday() < 1 || slot.GetWeekday() > 6 || !validTime(slot.GetStartMinute(), slot.GetDurationMinutes()) {
 			return nil, invalid("некорректное время в серии")
 		}
 		for _, previous := range series.Slots[:i] {

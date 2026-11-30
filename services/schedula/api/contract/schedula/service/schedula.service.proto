@@ -26,6 +26,7 @@ service SchedulaService {
   rpc EventMove(EventMoveRequest) returns (EventMoveResponse);
   rpc EventCancel(EventCancelRequest) returns (EventCancelResponse);
   rpc EventWorkloadFetch(EventWorkloadFetchRequest) returns (EventWorkloadFetchResponse);
+  rpc HolidayDelete(HolidayDeleteRequest) returns (HolidayDeleteResponse);
 }
 
 message ScheduleFetchRequest {
@@ -54,6 +55,8 @@ message ScheduleFetchResponse {
   map<string, int32> workload_hours = 15;
   repeated string group_options = 16;
   repeated contract.schedula.entity.Event upcoming_moves = 17;
+  repeated contract.schedula.entity.Audience subgroup_options = 18;
+  repeated contract.schedula.entity.Room room_options = 19;
 }
 
 message PublicScheduleFetchRequest {
@@ -196,10 +199,13 @@ message WorkloadItem {
   repeated string equipment = 13;
   int32 draft_hours = 14;
   int32 published_hours = 15;
+  int32 expected_attendance = 16;
+  repeated int32 audience_attendance = 17;
 }
 
 message WorkloadFetchRequest {
   string term_id = 1;
+  LectureWorkloadFilter lecture = 2;
 }
 
 message WorkloadFetchResponse {
@@ -331,3 +337,17 @@ message StudentGroupOption {
   repeated int32 courses = 2;
   repeated string subgroups = 3;
 }
+
+message LectureWorkloadFilter {
+  string subject_id = 1;
+  string instructor_id = 2;
+  string date = 3;
+  bool include_all_periods = 4;
+}
+
+message HolidayDeleteRequest {
+  string term_id = 1;
+  string date = 2;
+}
+
+message HolidayDeleteResponse {}

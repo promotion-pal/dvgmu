@@ -120,6 +120,16 @@ func (h *Handler) CatalogSave(ctx context.Context, req *connect.Request[rpc.Cata
 	return connect.NewResponse(&rpc.CatalogSaveResponse{}), nil
 }
 
+func (h *Handler) HolidayDelete(ctx context.Context, req *connect.Request[rpc.HolidayDeleteRequest]) (*connect.Response[rpc.HolidayDeleteResponse], error) {
+	if err := require(actorFromContext(ctx).CanEditCatalog); err != nil {
+		return nil, err
+	}
+	if err := h.service.DeleteHoliday(ctx, req.Msg.TermId, req.Msg.Date); err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(&rpc.HolidayDeleteResponse{}), nil
+}
+
 func (h *Handler) EventSave(ctx context.Context, req *connect.Request[rpc.EventSaveRequest]) (*connect.Response[rpc.EventSaveResponse], error) {
 	actor := actorFromContext(ctx)
 	if err := require(actor.CanEdit); err != nil {
@@ -307,7 +317,7 @@ func (h *Handler) WorkloadFetch(ctx context.Context, req *connect.Request[rpc.Wo
 	if err := require(actorFromContext(ctx).CanEdit); err != nil {
 		return nil, err
 	}
-	items, err := h.service.Workload(ctx, req.Msg.TermId)
+	items, err := h.service.Workload(ctx, req.Msg)
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}

@@ -318,6 +318,23 @@ func (s *Service) SaveCatalog(ctx context.Context, input *pb.Catalog) error {
 	})
 }
 
+func (s *Service) DeleteHoliday(ctx context.Context, termID, value string) error {
+	day, err := date(value)
+	if err != nil {
+		return err
+	}
+	return s.store.Write(ctx, func(tx *storage.Storage) error {
+		term, err := tx.FirstTermInRange(ctx, day, day)
+		if err != nil {
+			return err
+		}
+		if term.ID == "" || term.ID != termID {
+			return invalid("дата праздника не входит в указанный семестр")
+		}
+		return tx.DeleteHoliday(ctx, day)
+	})
+}
+
 func periodsOverlap(a, b models.AcademicPeriod) bool {
 	return a.ID != b.ID && a.TermID == b.TermID && a.Group == b.Group && a.Subgroup == b.Subgroup &&
 		!a.DateFrom.After(b.DateTo) && !b.DateFrom.After(a.DateTo)

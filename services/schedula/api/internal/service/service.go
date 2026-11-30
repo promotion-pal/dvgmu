@@ -88,14 +88,16 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 	if err != nil {
 		return nil, err
 	}
-	byGroup, group := input.GetByGroup(), f.GetGroup()
+	byGroup := input.GetByGroup()
+	hasAudience := f.GetGroup() != "" || len(f.GetAudiences()) > 0 || f.GetCourse() != 0
+	hasRoom := f.GetRoomId() != "" || len(f.GetRoomIds()) > 0
 	withDrafts := !byGroup && input.IncludeDrafts && actor.CanSeeDrafts() && !input.Personal
 	events, err := s.store.Events(ctx, from, to, withDrafts)
 	if err != nil {
 		return nil, err
 	}
 	result.DateFrom, result.DateTo, result.AcademicWeek = from.Format(time.DateOnly), to.Format(time.DateOnly), week
-	personal := !byGroup && (actor.personalOnly() || (input.Personal && group == "" && f.GetCourse() == 0))
+	personal := !byGroup && (actor.personalOnly() || (input.Personal && !hasAudience))
 	var memberships []models.SubgroupMembership
 	if personal {
 		memberships, err = s.scheduleMemberships(ctx, actor)
@@ -103,16 +105,32 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 			return nil, err
 		}
 	}
-	var groupOptions map[string]struct{}
-	if byGroup {
-		groupOptions = make(map[string]struct{})
+	groupOptions := make(map[string]map[string]struct{})
+	roomOptions := make(map[string]*pb.Room)
+	addAudienceOption := func(a models.Audience) {
+		if a.Group == "" {
+			return
+		}
+		if groupOptions[a.Group] == nil {
+			groupOptions[a.Group] = make(map[string]struct{})
+		}
+		if a.Subgroup != "" {
+			groupOptions[a.Group][a.Subgroup] = struct{}{}
+		}
 	}
 	visibleEvent := func(e models.Event) (models.Event, bool) {
+		if onSunday(e) {
+			return e, false
+		}
 		if byGroup {
 			for _, audience := range e.Audiences {
-				groupOptions[audience.Group] = struct{}{}
+				addAudienceOption(audience)
 			}
-			if group == "" && f.GetCourse() == 0 {
+			if e.Room.ID != "" && roomOptions[e.Room.ID] == nil {
+				roomOptions[e.Room.ID] = &pb.Room{Id: e.Room.ID, Name: e.Room.Name,
+					Site: &pb.Site{Id: e.Room.SiteID, Name: e.Room.Site.Name}}
+			}
+			if !hasAudience && !hasRoom {
 				return e, false
 			}
 		}
@@ -173,8 +191,8 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 	for _, p := range periods {
 		a := models.Audience{Group: p.Group, Subgroup: p.Subgroup, Course: p.Course}
 		if byGroup {
-			groupOptions[a.Group] = struct{}{}
-			if group == "" && f.GetCourse() == 0 {
+			addAudienceOption(a)
+			if !hasAudience {
 				continue
 			}
 		}
@@ -209,8 +227,13 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 		}
 	}
 	if byGroup {
-		delete(groupOptions, "")
 		result.GroupOptions = slices.Sorted(maps.Keys(groupOptions))
+		result.RoomOptions = sortedOptions(roomOptions)
+		for _, group := range result.GroupOptions {
+			for _, subgroup := range slices.Sorted(maps.Keys(groupOptions[group])) {
+				result.SubgroupOptions = append(result.SubgroupOptions, &pb.Audience{Group: group, Subgroup: subgroup})
+			}
+		}
 	}
 	return result, nil
 }
@@ -220,7 +243,7 @@ func (s *Service) upcomingMoves(ctx context.Context, actor Actor) ([]*pb.Event, 
 		return nil, denied()
 	}
 	from, _ := date(time.Now().In(s.location).Format(time.DateOnly))
-	events, err := s.store.UpcomingMoves(ctx, from)
+	events, err := s.store.UpcomingMoves(ctx, from, actor.Student && !actor.Teacher)
 	if err != nil {
 		return nil, err
 	}
@@ -230,6 +253,9 @@ func (s *Service) upcomingMoves(ctx context.Context, actor Actor) ([]*pb.Event, 
 	}
 	var moves []*pb.Event
 	for _, event := range events {
+		if onSunday(event) {
+			continue
+		}
 		event = personalEvent(event, actor, memberships)
 		if len(event.Audiences) > 0 {
 			moves = append(moves, eventSnapshot(event, event.Status))
@@ -255,7 +281,7 @@ func personalEvent(event models.Event, actor Actor, memberships []models.Subgrou
 }
 
 func (s *Service) PublicSchedule(ctx context.Context, f *pb.ScheduleFilter) (*rpc.PublicScheduleFetchResponse, error) {
-	if f.GetInstructorId() != "" || f.GetSubgroup() != "" {
+	if f.GetInstructorId() != "" || f.GetSubgroup() != "" || len(f.GetAudiences()) > 0 {
 		return nil, invalid("фильтр доступен в личном кабинете")
 	}
 	from, to, err := scheduleRange(f, time.Now().In(s.location))
@@ -274,6 +300,9 @@ func (s *Service) PublicSchedule(ctx context.Context, f *pb.ScheduleFilter) (*rp
 	subjects := make(map[string]*pb.Subject)
 	sites, rooms := make(map[string]*pb.PublicOption), make(map[string]*pb.PublicOption)
 	for _, e := range events {
+		if onSunday(e) {
+			continue
+		}
 		if subjects[e.SubjectID] == nil {
 			subjects[e.SubjectID] = subjectProto(e.Subject)
 		}
@@ -307,6 +336,7 @@ func matchesEvent(e models.Event, f *pb.ScheduleFilter) bool {
 		(f.GetSubjectId() == "" || f.GetSubjectId() == e.SubjectID) &&
 		(f.GetSiteId() == "" || f.GetSiteId() == e.Room.SiteID) &&
 		(f.GetRoomId() == "" || f.GetRoomId() == e.Room.ID) &&
+		(len(f.GetRoomIds()) == 0 || slices.Contains(f.GetRoomIds(), e.Room.ID)) &&
 		(f.GetType() == 0 || f.GetType() == e.Type) &&
 		(len(f.GetTypes()) == 0 || slices.Contains(f.GetTypes(), e.Type)) &&
 		slices.ContainsFunc(e.Audiences, func(a models.Audience) bool { return matchesAudience(a, f) })
@@ -315,7 +345,10 @@ func matchesEvent(e models.Event, f *pb.ScheduleFilter) bool {
 func matchesAudience(a models.Audience, f *pb.ScheduleFilter) bool {
 	return (f.GetGroup() == "" || f.GetGroup() == a.Group) &&
 		(f.GetSubgroup() == "" || f.GetSubgroup() == a.Subgroup) &&
-		(f.GetCourse() == 0 || f.GetCourse() == a.Course)
+		(f.GetCourse() == 0 || f.GetCourse() == a.Course) &&
+		(len(f.GetAudiences()) == 0 || slices.ContainsFunc(f.GetAudiences(), func(selected *pb.Audience) bool {
+			return selected.GetGroup() == a.Group && (selected.GetSubgroup() == "" || selected.GetSubgroup() == a.Subgroup)
+		}))
 }
 
 func studentAt(actor Actor, memberships []models.SubgroupMembership, a models.Audience, day *time.Time) bool {
@@ -351,7 +384,7 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 			if err != nil {
 				return err
 			}
-			if err := rejectHolidayDates(ctx, tx, events); err != nil {
+			if err := rejectUnavailableDates(ctx, tx, events); err != nil {
 				return err
 			}
 			if err := tx.InsertEvents(ctx, events); err != nil {
@@ -402,7 +435,7 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 				}
 			}
 		}
-		if err := rejectHolidayDates(ctx, tx, []models.Event{e}); err != nil {
+		if err := rejectUnavailableDates(ctx, tx, []models.Event{e}); err != nil {
 			return err
 		}
 		if err := tx.UpdateEvent(ctx, &e); err != nil {
@@ -415,9 +448,12 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 }
 
 // Check the expanded dates before writing any member of a draft series.
-func rejectHolidayDates(ctx context.Context, tx *storage.Storage, events []models.Event) error {
+func rejectUnavailableDates(ctx context.Context, tx *storage.Storage, events []models.Event) error {
 	var dates []time.Time
 	for _, event := range events {
+		if onSunday(event) {
+			return connect.NewError(connect.CodeFailedPrecondition, errors.New(sundayMessage))
+		}
 		if event.Date != nil {
 			dates = append(dates, *event.Date)
 		}
@@ -622,6 +658,14 @@ func (c catalog) availableSlots(details, original models.Event, from, to time.Ti
 	result := &rpc.SlotsFetchResponse{}
 	blockers := make(map[scheduleenum.IssueType]bool)
 	for day := from; !day.After(to); day = day.AddDate(0, 0, 1) {
+		if day.Weekday() == time.Sunday {
+			kind := scheduleenum.IssueType_ISSUE_TYPE_TIME
+			if !blockers[kind] {
+				blockers[kind] = true
+				result.Issues = append(result.Issues, &pb.Issue{Type: kind, Message: sundayMessage})
+			}
+			continue
+		}
 		dailyStarts := starts
 		preferredDay := preferredDate != nil && day.Equal(*preferredDate)
 		if preferredDay {

@@ -3,7 +3,9 @@ package service
 import (
 	"context"
 	"errors"
+	"maps"
 	"regexp"
+	"slices"
 	"time"
 
 	"connectrpc.com/connect"
@@ -22,17 +24,76 @@ func AcademicDurations() []int32 {
 	return []int32{45, 100, 145, 185, 255}
 }
 
-func (s *Service) Workload(ctx context.Context, termID string) ([]*rpc.WorkloadItem, error) {
-	if termID == "" {
+func (s *Service) Workload(ctx context.Context, req *rpc.WorkloadFetchRequest) ([]*rpc.WorkloadItem, error) {
+	if req.TermId == "" {
 		return nil, invalid("выберите семестр")
 	}
-	rows, err := s.store.Workload(ctx, termID)
+	if lecture := req.Lecture; lecture != nil {
+		if lecture.SubjectId == "" || lecture.InstructorId == "" {
+			return nil, invalid("выберите дисциплину и лектора")
+		}
+		on, err := date(lecture.Date)
+		if err != nil {
+			return nil, err
+		}
+		activeOn := &on
+		if lecture.IncludeAllPeriods {
+			activeOn = nil
+		}
+		rows, err := s.store.LectureWorkload(ctx, req.TermId, lecture.SubjectId, lecture.InstructorId, activeOn)
+		if err != nil || len(rows) == 0 {
+			return nil, err
+		}
+		return s.lectureAttendance(ctx, rows, on)
+	}
+	rows, err := s.store.Workload(ctx, req.TermId)
 	if err != nil {
 		return nil, err
 	}
 	items := make([]*rpc.WorkloadItem, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, workloadProto(row))
+	}
+	return items, nil
+}
+
+func (s *Service) lectureAttendance(ctx context.Context, rows []models.WorkloadItem, on time.Time) ([]*rpc.WorkloadItem, error) {
+	groups, err := s.groups(ctx)
+	if err != nil {
+		return nil, err
+	}
+	subgroupGroups := make(map[string]bool)
+	for _, row := range rows {
+		for _, a := range row.Audiences {
+			if a.Subgroup != "" {
+				subgroupGroups[a.Group] = true
+			}
+		}
+	}
+	subgroups := make(map[[2]string]int32)
+	if len(subgroupGroups) > 0 {
+		memberships, err := s.store.SubgroupMembershipsInRange(ctx, slices.Collect(maps.Keys(subgroupGroups)), on, on)
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range memberships {
+			subgroups[[2]string{m.Group, m.Subgroup}]++
+		}
+	}
+	items := make([]*rpc.WorkloadItem, 0, len(rows))
+	for _, row := range rows {
+		item := workloadProto(row)
+		unknown := false
+		for i := range row.Audiences {
+			count := audienceAttendance(row.Audiences[i:i+1], groups, subgroups)
+			item.AudienceAttendance = append(item.AudienceAttendance, count)
+			item.ExpectedAttendance += count
+			unknown = unknown || count == 0
+		}
+		if unknown {
+			item.ExpectedAttendance = 0
+		}
+		items = append(items, item)
 	}
 	return items, nil
 }

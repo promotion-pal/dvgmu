@@ -66,6 +66,8 @@ message ScheduleFilter {
   string room_id = 9;
   contract.schedula.enum.EventType type = 10;
   repeated contract.schedula.enum.EventType types = 11;
+  repeated Audience audiences = 12;
+  repeated string room_ids = 13;
 }
 
 message EventInput {

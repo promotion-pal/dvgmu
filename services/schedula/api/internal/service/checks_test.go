@@ -352,6 +352,23 @@ func TestPlacementWeekParity(t *testing.T) {
 	}
 }
 
+func TestPlacementDatesExcludeSunday(t *testing.T) {
+	sunday, _ := date("2026-12-06")
+	monday := sunday.AddDate(0, 0, 1)
+	item := models.WorkloadItem{DateTo: monday}
+	if _, err := placementDates(sunday, nil, item, sunday); err == nil {
+		t.Fatal("accepted Sunday for a single placement")
+	}
+	repeat := &rpc.WorkloadRepeat{DateTo: monday.Format(time.DateOnly), Weekday: 7, Recurrence: scheduleenum.Recurrence_RECURRENCE_WEEKLY}
+	if _, err := placementDates(sunday, repeat, item, sunday); err == nil {
+		t.Fatal("accepted Sunday for weekly placement")
+	}
+	repeat.Weekday = 1
+	if dates, err := placementDates(sunday, repeat, item, sunday); err != nil || !slices.Equal(dates, []time.Time{monday}) {
+		t.Fatalf("Monday repetition in a period beginning on Sunday: %v, %v", dates, err)
+	}
+}
+
 func TestMovedLectureAttendance(t *testing.T) {
 	for _, test := range []struct {
 		name     string

@@ -519,6 +519,8 @@ type ScheduleFilter struct {
 	RoomId        string                 `protobuf:"bytes,9,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	Type          enum.EventType         `protobuf:"varint,10,opt,name=type,proto3,enum=contract.schedula.enum.EventType" json:"type,omitempty"`
 	Types         []enum.EventType       `protobuf:"varint,11,rep,packed,name=types,proto3,enum=contract.schedula.enum.EventType" json:"types,omitempty"`
+	Audiences     []*Audience            `protobuf:"bytes,12,rep,name=audiences,proto3" json:"audiences,omitempty"`
+	RoomIds       []string               `protobuf:"bytes,13,rep,name=room_ids,json=roomIds,proto3" json:"room_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -626,6 +628,20 @@ func (x *ScheduleFilter) GetType() enum.EventType {
 func (x *ScheduleFilter) GetTypes() []enum.EventType {
 	if x != nil {
 		return x.Types
+	}
+	return nil
+}
+
+func (x *ScheduleFilter) GetAudiences() []*Audience {
+	if x != nil {
+		return x.Audiences
+	}
+	return nil
+}
+
+func (x *ScheduleFilter) GetRoomIds() []string {
+	if x != nil {
+		return x.RoomIds
 	}
 	return nil
 }
@@ -1931,7 +1947,7 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"\n" +
 	"Instructor\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\xf6\x02\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\xd3\x03\n" +
 	"\x0eScheduleFilter\x12\x1b\n" +
 	"\tdate_from\x18\x01 \x01(\tR\bdateFrom\x12\x17\n" +
 	"\adate_to\x18\x02 \x01(\tR\x06dateTo\x12\x14\n" +
@@ -1945,7 +1961,9 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"\aroom_id\x18\t \x01(\tR\x06roomId\x125\n" +
 	"\x04type\x18\n" +
 	" \x01(\x0e2!.contract.schedula.enum.EventTypeR\x04type\x127\n" +
-	"\x05types\x18\v \x03(\x0e2!.contract.schedula.enum.EventTypeR\x05types\"\x87\x04\n" +
+	"\x05types\x18\v \x03(\x0e2!.contract.schedula.enum.EventTypeR\x05types\x12@\n" +
+	"\taudiences\x18\f \x03(\v2\".contract.schedula.entity.AudienceR\taudiences\x12\x19\n" +
+	"\broom_ids\x18\r \x03(\tR\aroomIds\"\x87\x04\n" +
 	"\n" +
 	"EventInput\x12\x17\n" +
 	"\aterm_id\x18\x01 \x01(\tR\x06termId\x12\x1d\n" +
@@ -2122,43 +2140,44 @@ var file_schedula_entity_schedule_entity_proto_depIdxs = []int32{
 	23, // 2: contract.schedula.entity.AcademicPeriod.type:type_name -> contract.schedula.enum.PeriodType
 	24, // 3: contract.schedula.entity.ScheduleFilter.type:type_name -> contract.schedula.enum.EventType
 	24, // 4: contract.schedula.entity.ScheduleFilter.types:type_name -> contract.schedula.enum.EventType
-	24, // 5: contract.schedula.entity.EventInput.type:type_name -> contract.schedula.enum.EventType
-	4,  // 6: contract.schedula.entity.EventInput.audiences:type_name -> contract.schedula.entity.Audience
-	25, // 7: contract.schedula.entity.Series.recurrence:type_name -> contract.schedula.enum.Recurrence
-	9,  // 8: contract.schedula.entity.Series.slots:type_name -> contract.schedula.entity.WeeklySlot
-	26, // 9: contract.schedula.entity.Event.status:type_name -> contract.schedula.enum.EventStatus
-	8,  // 10: contract.schedula.entity.Event.details:type_name -> contract.schedula.entity.EventInput
-	1,  // 11: contract.schedula.entity.Event.subject:type_name -> contract.schedula.entity.Subject
-	3,  // 12: contract.schedula.entity.Event.room:type_name -> contract.schedula.entity.Room
-	27, // 13: contract.schedula.entity.Event.change:type_name -> contract.schedula.enum.ChangeType
-	24, // 14: contract.schedula.entity.PublicEvent.type:type_name -> contract.schedula.enum.EventType
-	26, // 15: contract.schedula.entity.PublicEvent.status:type_name -> contract.schedula.enum.EventStatus
-	1,  // 16: contract.schedula.entity.PublicEvent.subject:type_name -> contract.schedula.entity.Subject
-	27, // 17: contract.schedula.entity.PublicEvent.change:type_name -> contract.schedula.enum.ChangeType
-	28, // 18: contract.schedula.entity.Issue.type:type_name -> contract.schedula.enum.IssueType
-	14, // 19: contract.schedula.entity.Issue.event:type_name -> contract.schedula.entity.EventReference
-	14, // 20: contract.schedula.entity.Issue.conflicting_event:type_name -> contract.schedula.entity.EventReference
-	3,  // 21: contract.schedula.entity.Slot.room:type_name -> contract.schedula.entity.Room
-	27, // 22: contract.schedula.entity.Change.type:type_name -> contract.schedula.enum.ChangeType
-	29, // 23: contract.schedula.entity.Change.status:type_name -> contract.schedula.enum.ChangeStatus
-	11, // 24: contract.schedula.entity.Change.before:type_name -> contract.schedula.entity.Event
-	11, // 25: contract.schedula.entity.Change.after:type_name -> contract.schedula.entity.Event
-	30, // 26: contract.schedula.entity.CompletenessGap.type:type_name -> contract.schedula.enum.CompletenessGapType
-	4,  // 27: contract.schedula.entity.CompletenessGap.audience:type_name -> contract.schedula.entity.Audience
-	11, // 28: contract.schedula.entity.CompletenessGap.event:type_name -> contract.schedula.entity.Event
-	0,  // 29: contract.schedula.entity.Catalog.terms:type_name -> contract.schedula.entity.Term
-	1,  // 30: contract.schedula.entity.Catalog.subjects:type_name -> contract.schedula.entity.Subject
-	2,  // 31: contract.schedula.entity.Catalog.sites:type_name -> contract.schedula.entity.Site
-	3,  // 32: contract.schedula.entity.Catalog.rooms:type_name -> contract.schedula.entity.Room
-	5,  // 33: contract.schedula.entity.Catalog.periods:type_name -> contract.schedula.entity.AcademicPeriod
-	18, // 34: contract.schedula.entity.Catalog.holidays:type_name -> contract.schedula.entity.Holiday
-	19, // 35: contract.schedula.entity.Catalog.travel_times:type_name -> contract.schedula.entity.TravelTime
-	20, // 36: contract.schedula.entity.Catalog.bookings:type_name -> contract.schedula.entity.Booking
-	37, // [37:37] is the sub-list for method output_type
-	37, // [37:37] is the sub-list for method input_type
-	37, // [37:37] is the sub-list for extension type_name
-	37, // [37:37] is the sub-list for extension extendee
-	0,  // [0:37] is the sub-list for field type_name
+	4,  // 5: contract.schedula.entity.ScheduleFilter.audiences:type_name -> contract.schedula.entity.Audience
+	24, // 6: contract.schedula.entity.EventInput.type:type_name -> contract.schedula.enum.EventType
+	4,  // 7: contract.schedula.entity.EventInput.audiences:type_name -> contract.schedula.entity.Audience
+	25, // 8: contract.schedula.entity.Series.recurrence:type_name -> contract.schedula.enum.Recurrence
+	9,  // 9: contract.schedula.entity.Series.slots:type_name -> contract.schedula.entity.WeeklySlot
+	26, // 10: contract.schedula.entity.Event.status:type_name -> contract.schedula.enum.EventStatus
+	8,  // 11: contract.schedula.entity.Event.details:type_name -> contract.schedula.entity.EventInput
+	1,  // 12: contract.schedula.entity.Event.subject:type_name -> contract.schedula.entity.Subject
+	3,  // 13: contract.schedula.entity.Event.room:type_name -> contract.schedula.entity.Room
+	27, // 14: contract.schedula.entity.Event.change:type_name -> contract.schedula.enum.ChangeType
+	24, // 15: contract.schedula.entity.PublicEvent.type:type_name -> contract.schedula.enum.EventType
+	26, // 16: contract.schedula.entity.PublicEvent.status:type_name -> contract.schedula.enum.EventStatus
+	1,  // 17: contract.schedula.entity.PublicEvent.subject:type_name -> contract.schedula.entity.Subject
+	27, // 18: contract.schedula.entity.PublicEvent.change:type_name -> contract.schedula.enum.ChangeType
+	28, // 19: contract.schedula.entity.Issue.type:type_name -> contract.schedula.enum.IssueType
+	14, // 20: contract.schedula.entity.Issue.event:type_name -> contract.schedula.entity.EventReference
+	14, // 21: contract.schedula.entity.Issue.conflicting_event:type_name -> contract.schedula.entity.EventReference
+	3,  // 22: contract.schedula.entity.Slot.room:type_name -> contract.schedula.entity.Room
+	27, // 23: contract.schedula.entity.Change.type:type_name -> contract.schedula.enum.ChangeType
+	29, // 24: contract.schedula.entity.Change.status:type_name -> contract.schedula.enum.ChangeStatus
+	11, // 25: contract.schedula.entity.Change.before:type_name -> contract.schedula.entity.Event
+	11, // 26: contract.schedula.entity.Change.after:type_name -> contract.schedula.entity.Event
+	30, // 27: contract.schedula.entity.CompletenessGap.type:type_name -> contract.schedula.enum.CompletenessGapType
+	4,  // 28: contract.schedula.entity.CompletenessGap.audience:type_name -> contract.schedula.entity.Audience
+	11, // 29: contract.schedula.entity.CompletenessGap.event:type_name -> contract.schedula.entity.Event
+	0,  // 30: contract.schedula.entity.Catalog.terms:type_name -> contract.schedula.entity.Term
+	1,  // 31: contract.schedula.entity.Catalog.subjects:type_name -> contract.schedula.entity.Subject
+	2,  // 32: contract.schedula.entity.Catalog.sites:type_name -> contract.schedula.entity.Site
+	3,  // 33: contract.schedula.entity.Catalog.rooms:type_name -> contract.schedula.entity.Room
+	5,  // 34: contract.schedula.entity.Catalog.periods:type_name -> contract.schedula.entity.AcademicPeriod
+	18, // 35: contract.schedula.entity.Catalog.holidays:type_name -> contract.schedula.entity.Holiday
+	19, // 36: contract.schedula.entity.Catalog.travel_times:type_name -> contract.schedula.entity.TravelTime
+	20, // 37: contract.schedula.entity.Catalog.bookings:type_name -> contract.schedula.entity.Booking
+	38, // [38:38] is the sub-list for method output_type
+	38, // [38:38] is the sub-list for method input_type
+	38, // [38:38] is the sub-list for extension type_name
+	38, // [38:38] is the sub-list for extension extendee
+	0,  // [0:38] is the sub-list for field type_name
 }
 
 func init() { file_schedula_entity_schedule_entity_proto_init() }

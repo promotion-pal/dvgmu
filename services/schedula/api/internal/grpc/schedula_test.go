@@ -20,6 +20,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/pressly/goose/v3"
+	"google.golang.org/protobuf/proto"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -384,7 +385,8 @@ func TestScheduleLifecycle(t *testing.T) {
 	}
 
 	_, err = client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{
-		Holidays: []*pb.Holiday{{Date: filter.DateFrom, Name: "Праздник"}},
+		Terms:    []*pb.Term{{Id: "next-term", Name: "Зимний семестр", DateFrom: "2027-02-01", DateTo: "2027-06-30"}},
+		Holidays: []*pb.Holiday{{Date: filter.DateFrom, Name: "Праздник"}, {Date: "2027-02-23", Name: "Другой праздник"}},
 	}}, admin()))
 	if err != nil {
 		t.Fatal(err)
@@ -399,6 +401,34 @@ func TestScheduleLifecycle(t *testing.T) {
 		nextDay.Msg.Transfers[0].Status != scheduleenum.EventStatus_EVENT_STATUS_TRANSFER {
 		t.Fatalf("unresolved holiday transfer missing in the next period: %v %v", nextDay, err)
 	}
+	t.Run("delete holiday in the selected term", func(t *testing.T) {
+		remove := &rpc.HolidayDeleteRequest{TermId: "term", Date: filter.DateFrom}
+		if _, err := client.HolidayDelete(ctx, signed(remove, as("scheduler"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("deletion without catalog permission: %v", err)
+		}
+		other := &rpc.HolidayDeleteRequest{TermId: "next-term", Date: remove.Date}
+		if _, err := client.HolidayDelete(ctx, signed(other, admin())); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("deletion from the wrong term: %v", err)
+		}
+		if items := public(client); len(items) != 0 {
+			t.Fatalf("rejected deletion restored holiday event: %v", items)
+		}
+		for range 2 {
+			if _, err := client.HolidayDelete(ctx, signed(remove, admin())); err != nil {
+				t.Fatal(err)
+			}
+		}
+		catalog, err := client.CatalogFetch(ctx, signed(&rpc.CatalogFetchRequest{}, admin()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if holidays := catalog.Msg.GetCatalog().GetHolidays(); len(holidays) != 1 || holidays[0].Date != "2027-02-23" {
+			t.Fatalf("catalog holidays after deletion: %v", holidays)
+		}
+		if items := public(client); len(items) != 1 || items[0].Id != first.Id {
+			t.Fatalf("holiday event was not restored to the public calendar: %v", items)
+		}
+	})
 
 	request.Id, request.Revision = "", 0
 	request.Details.Date = "2026-12-01"
@@ -490,6 +520,35 @@ func TestScheduleLifecycle(t *testing.T) {
 	if err != nil || len(groupView.Msg.Events) != 1 || groupView.Msg.Events[0].Id != second.Id {
 		t.Fatalf("student could not see the selected group's published schedule: %v %v", groupView, err)
 	}
+	t.Run("multiple calendar groups and subgroups", func(t *testing.T) {
+		options := groups.Msg.SubgroupOptions
+		if len(options) != 1 || options[0].Group != "301" || options[0].Subgroup != "2" {
+			t.Fatalf("subgroup options should retain group ownership: %v", options)
+		}
+		filter := &pb.ScheduleFilter{DateFrom: "2026-12-01", DateTo: "2026-12-04",
+			Audiences: []*pb.Audience{{Group: "301", Subgroup: "2"}, {Group: "301", Subgroup: "1"}, {Group: "402"}},
+		}
+		for _, role := range []string{"student-2", "scheduler"} {
+			request := &rpc.ScheduleFetchRequest{Filter: filter, ByGroup: role == "student-2", IncludeDrafts: true}
+			result, err := client.ScheduleFetch(ctx, signed(request, as(role)))
+			if err != nil || len(result.Msg.Events) != 2 || result.Msg.Events[0].Id != subgroupEvent.Id || result.Msg.Events[1].Id != second.Id {
+				t.Fatalf("%s multi-selection did not match the selected pairs: %v %v", role, result, err)
+			}
+		}
+		personal, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{Filter: filter}, as("student")))
+		if err != nil || len(personal.Msg.Events) != 1 || personal.Msg.Events[0].Id != second.Id {
+			t.Fatalf("multi-selection bypassed personal scope: %v %v", personal, err)
+		}
+		if _, err := client.PublicScheduleFetch(ctx, signed(&rpc.PublicScheduleFetchRequest{Filter: filter}, admin())); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("public schedule accepted private audience filters: %v", err)
+		}
+		filter.Audiences = append(filter.Audiences, &pb.Audience{Group: "301"})
+		result, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{Filter: filter, ByGroup: true}, as("student-2")))
+		if err != nil || len(result.Msg.Events) != 3 || result.Msg.Events[0].Id != seriesPublished.Msg.Events[0].Id ||
+			result.Msg.Events[1].Id != subgroupEvent.Id || result.Msg.Events[2].Id != second.Id {
+			t.Fatalf("matching more than one selected audience duplicated or omitted an event: %v %v", result, err)
+		}
+	})
 
 	t.Run("personal timetable for two subgroups", func(t *testing.T) {
 		assignment := &rpc.SubgroupAssignment{RecordBook: "1024001", Group: "301", Subgroup: "1", DateFrom: "2026-12-01", DateTo: "2026-12-02"}
@@ -1234,6 +1293,59 @@ func TestScheduleLifecycle(t *testing.T) {
 		}
 		item := saved.Msg.Item
 		day := &rpc.WorkloadDay{WorkloadId: item.Id, Revision: item.Revision}
+		t.Run("lecture selection by lecturer and date", func(t *testing.T) {
+			lecture := proto.CloneOf(item)
+			lecture.Id, lecture.Revision = "", 0
+			lecture.Type = scheduleenum.EventType_EVENT_TYPE_LECTURE
+			created, err := saveWorkload(lecture)
+			if err != nil {
+				t.Fatal(err)
+			}
+			lecture.InstructorId = "teacher-2"
+			lecture.Audiences = []*pb.Audience{{Group: "301", Course: 3}}
+			second, err := saveWorkload(lecture)
+			if err != nil {
+				t.Fatal(err)
+			}
+			lectures := map[string]string{"teacher": created.Msg.Item.Id, "teacher-2": second.Msg.Item.Id}
+			for _, check := range []struct {
+				date, instructor string
+				want             int32
+				audiences        []int32
+				allPeriods       bool
+			}{
+				{"2026-12-17", "teacher", 14, []int32{2, 12}, false},
+				{"2026-12-24", "teacher", 13, []int32{1, 12}, false},
+				{"2026-12-25", "teacher", 0, []int32{0, 12}, false},
+				{"2026-12-16", "teacher", 0, nil, false},
+				{"2026-12-16", "teacher", 0, []int32{0, 12}, true},
+				{"2026-12-17", "teacher-2", 20, []int32{20}, true},
+			} {
+				filter := &rpc.LectureWorkloadFilter{SubjectId: item.SubjectId, InstructorId: check.instructor, Date: check.date, IncludeAllPeriods: check.allPeriods}
+				res, err := client.WorkloadFetch(ctx, signed(&rpc.WorkloadFetchRequest{TermId: item.TermId, Lecture: filter}, as("scheduler")))
+				if err != nil {
+					t.Fatal(err)
+				}
+				found := false
+				for _, row := range res.Msg.Items {
+					if row.Type != lecture.Type || row.InstructorId != filter.InstructorId || row.SubjectId != filter.SubjectId {
+						t.Fatalf("unexpected lecture candidate %v", row)
+					}
+					if row.Id == lectures[check.instructor] {
+						found = true
+						if row.ExpectedAttendance != check.want {
+							t.Fatalf("attendance on %s: got %d, want %d", check.date, row.ExpectedAttendance, check.want)
+						}
+						if !slices.Equal(row.AudienceAttendance, check.audiences) {
+							t.Fatalf("attendance by audience on %s: got %v, want %v", check.date, row.AudienceAttendance, check.audiences)
+						}
+					}
+				}
+				if found != (check.audiences != nil) {
+					t.Fatalf("lecture present = %t for %v", found, filter)
+				}
+			}
+		})
 		grid := func(want int32) {
 			t.Helper()
 			result, err := client.WorkloadGridFetch(ctx, signed(&rpc.WorkloadGridFetchRequest{Day: day}, as("scheduler")))
