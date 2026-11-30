@@ -7,6 +7,7 @@ import type { CatalogFetchResponse } from "@fesmu/contract/schedula/service/sche
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
+import { SchedulaSelect } from "./schedula-select.ui";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaIssues } from "./schedula-issues.ui";
 import { addDays, dateLabel, eventTime, eventTypes, readTime, timeLabel, today } from "./schedula.utils";
@@ -33,6 +34,7 @@ export function SchedulaEditor({ catalog, event, slotsOnly, canEdit, canPublish,
     const [issues, setIssues] = useState<Issue[]>([]);
     const [slots, setSlots] = useState<Slot[]>([]);
     const [audiences, setAudiences] = useState(() => initial?.audiences.map((a, id) => ({ ...a, id })) ?? [{ id: 0, group: "", subgroup: "", course: 1 }]);
+    const [teacher, setTeacher] = useState(initial?.instructorId ?? "");
     const [room, setRoom] = useState(initial?.roomId ?? (resources?.rooms.find(({ id }) => id === suggestedRoomId)?.id ?? ""));
     const [point, setPoint] = useState(initial?.meetingPoint ?? "");
     const [day, setDay] = useState(initial?.date ?? suggestedDate ?? today());
@@ -72,7 +74,7 @@ export function SchedulaEditor({ catalog, event, slotsOnly, canEdit, canPublish,
         const details = {
             termId: text("term"), subjectId: text("subject"), type: Number(text("kind")) as EventType,
             audiences: audiences.map(({ id, course }) => ({ group: text(`group-${id}`), subgroup: text(`subgroup-${id}`), course: Number(text(`course-${id}`)) || course })),
-            instructorId: text("teacher"), department: text("department"), date: slotsOnly ? undefined : day,
+            instructorId: teacher, department: text("department"), date: slotsOnly ? undefined : day,
             startMinute: start ? readTime(start) : undefined, durationMinutes: duration, roomId: room,
             meetingPoint: point.trim(), expectedAttendance: Number(text("count")),
             equipment: text("equipment").split(",").map((item) => item.trim()).filter(Boolean),
@@ -135,38 +137,30 @@ export function SchedulaEditor({ catalog, event, slotsOnly, canEdit, canPublish,
             {!resources?.terms.length || !resources.subjects.length ? <p className="text-muted-foreground">Добавьте семестр и дисциплины в справочники.</p> :
                 <form onSubmit={submit} onChange={edit} className="space-y-4">
                     <fieldset disabled={busy || !canFill} className="grid min-w-0 gap-3 sm:grid-cols-2">
-                        <Field label="Семестр"><select required className={selectStyle} name="term" defaultValue={initial?.termId ?? resources.terms.find((term) => day >= term.dateFrom && day <= term.dateTo)?.id}>
-                            {resources.terms.map((term) => <option key={term.id} value={term.id}>{term.name}</option>)}
-                        </select></Field>
-                        <Field label="Дисциплина"><select required className={selectStyle} name="subject" defaultValue={initial?.subjectId}>
-                            {resources.subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
-                        </select></Field>
-                        <Field label="Тип события"><select required name="kind" className={selectStyle} defaultValue={initial?.type ?? (slotsOnly ? EventType.EXAM : EventType.LECTURE)}>
-                            {Object.entries(eventTypes).slice(1).filter(([type]) => canEdit || !slotsOnly || allowedTypes.has(Number(type) as EventType))
-                                .map(([type, label]) => <option key={type} value={type}>{label}</option>)}
-                        </select></Field>
+                        <SchedulaSelect label="Семестр" required name="term"
+                            defaultValue={initial?.termId || resources.terms.find((term) => day >= term.dateFrom && day <= term.dateTo)?.id || resources.terms[0].id}
+                            options={resources.terms.map((term) => ({ value: term.id, label: term.name }))} />
+                        <SchedulaSelect label="Дисциплина" required name="subject" defaultValue={initial?.subjectId || resources.subjects[0].id}
+                            options={resources.subjects.map((subject) => ({ value: subject.id, label: subject.name }))} />
+                        <SchedulaSelect label="Тип события" required name="kind" defaultValue={initial?.type ?? (slotsOnly ? EventType.EXAM : EventType.LECTURE)}
+                            options={Object.entries(eventTypes).slice(1).map(([value, label]) => ({ value: Number(value) as EventType, label }))
+                                .filter(({ value }) => canEdit || !slotsOnly || allowedTypes.has(value))} />
                         <Field label="Число участников"><Input type="number" name="count" min={1} required={slotsOnly} defaultValue={initial?.expectedAttendance || undefined} /></Field>
-                        <Field label="Преподаватель или наставник"><select name="teacher" className={selectStyle} defaultValue={initial?.instructorId}>
-                            <option value="">Без назначения</option>
-                            {catalog.instructors.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                        </select></Field>
+                        <SchedulaSelect label="Преподаватель или наставник" value={teacher} onChange={setTeacher}
+                            options={[{ value: "", label: "Без назначения" }, ...catalog.instructors.map((item) => ({ value: item.id, label: item.name }))]} />
                         <Field label="Кафедра"><Input name="department" defaultValue={initial?.department} /></Field>
                         <Field label={slotsOnly ? "Начало периода" : "Дата"}><Input type="date" required={slotsOnly} value={day} onChange={(e) => setDay(e.target.value)} /></Field>
                         <Field label="Длительность, мин"><Input type="number" min={1} max={1440} required={slotsOnly} value={duration || ""} onChange={(e) => setDuration(Number(e.target.value))} /></Field>
                         {slotsOnly ? <Field label="Конец периода"><Input type="date" name="until" min={day} defaultValue={day} required /></Field>
                             : <Field label="Начало занятия"><Input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></Field>}
-                        <Field label="Площадка"><select name="room" className={selectStyle} value={room} onChange={(e) => setRoom(e.target.value)}>
-                            <option value="">{slotsOnly ? "Все площадки" : "Без площадки"}</option>
-                            {resources.rooms.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.site?.name}</option>)}
-                        </select></Field>
+                        <SchedulaSelect label="Площадка" value={room} onChange={setRoom}
+                            options={[{ value: "", label: slotsOnly ? "Все площадки" : "Без площадки" },
+                                ...resources.rooms.map((item) => ({ value: item.id, label: [item.name, item.site?.name].filter(Boolean).join(" · ") }))]} />
                         <Field label="Точка сбора"><Input value={point} onChange={(e) => setPoint(e.target.value)} /></Field>
                         <Field label="Оборудование через запятую"><Input name="equipment" defaultValue={initial?.equipment.join(", ")} /></Field>
-                        {!slotsOnly && !event && <Field label="Повторение"><select className={selectStyle} value={recurrence} onChange={(e) => setRecurrence(Number(e.target.value))}>
-                            <option value={Recurrence.UNSPECIFIED}>Однократно</option>
-                            <option value={Recurrence.WEEKLY}>Каждую неделю</option>
-                            <option value={Recurrence.ODD}>Нечётные недели</option>
-                            <option value={Recurrence.EVEN}>Чётные недели</option>
-                        </select></Field>}
+                        {!slotsOnly && !event && <SchedulaSelect label="Повторение" value={recurrence} onChange={setRecurrence}
+                            options={[{ value: Recurrence.UNSPECIFIED, label: "Однократно" }, { value: Recurrence.WEEKLY, label: "Каждую неделю" },
+                                { value: Recurrence.ODD, label: "Нечётные недели" }, { value: Recurrence.EVEN, label: "Чётные недели" }]} />}
                         {!slotsOnly && recurrence !== Recurrence.UNSPECIFIED && <Field label="Повторять до"><Input type="date" name="until" min={day} required /></Field>}
                     </fieldset>
 
@@ -219,5 +213,3 @@ export function SchedulaEditor({ catalog, event, slotsOnly, canEdit, canPublish,
 function Field({ label, children }: { label: string; children: ReactNode }) {
     return <label className="grid min-w-0 gap-1 text-sm font-medium">{label}{children}</label>;
 }
-
-const selectStyle = "h-9 w-full rounded-md border bg-background px-2 text-sm";
