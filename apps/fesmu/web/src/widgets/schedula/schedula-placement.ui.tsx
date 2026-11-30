@@ -2,14 +2,11 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { EventType, Recurrence } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { CatalogFetchResponse, WorkloadCell, WorkloadGridFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
-import { CalendarIcon } from "lucide-react";
-import { ru } from "react-day-picker/locale";
-import { Calendar } from "@/shared/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { schedulaClient } from "./schedula.api";
+import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaSeriesDates } from "./schedula-series-dates.ui";
 import { dateLabel, eventTypes, timeLabel, today } from "./schedula.utils";
 
@@ -43,33 +40,6 @@ function PlacementSelect<T extends number>({ label, options, value, disabled, on
             <SelectContent position="popper" align="start">{options.map((option) =>
                 <SelectItem key={option.value} value={String(option.value)}>{option.label}</SelectItem>)}</SelectContent>
         </Select>
-    </div>;
-}
-
-const localDate = (value: string) => new Date(value + "T00:00:00");
-const isoDateFormat = new Intl.DateTimeFormat("sv-SE");
-
-function PlacementDate({ label, value, min, max, disabled, onChange }: {
-    label: string; value: string; min: string; max: string; disabled: boolean; onChange: (value: string) => void;
-}) {
-    const id = useId();
-    const [open, setOpen] = useState(false);
-    const selected = localDate(value);
-    return <div className="grid min-w-0 gap-1 text-sm">
-        <label htmlFor={id}>{label}</label>
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-                <Button id={id} type="button" variant="outline" disabled={disabled} className="w-full justify-between gap-3 px-3 font-normal tabular-nums">
-                    {selected.toLocaleDateString("ru-RU")}<CalendarIcon className="text-muted-foreground" />
-                </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" collisionPadding={12} className="w-auto rounded-lg p-0" aria-label={label}>
-                <Calendar mode="single" required autoFocus locale={ru} today={localDate(today())}
-                    selected={selected} defaultMonth={localDate(value < min ? min : value)}
-                    startMonth={localDate(min)} endMonth={localDate(max)} disabled={[{ before: localDate(min) }, { after: localDate(max) }]}
-                    onSelect={(day) => { onChange(isoDateFormat.format(day)); setOpen(false); }} />
-            </PopoverContent>
-        </Popover>
     </div>;
 }
 
@@ -144,10 +114,10 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
         <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2" onChange={() => setError("")}>
             <PlacementSelect label="Повторение" options={recurrenceOptions} value={recurrence} disabled={busy}
                 onChange={(value) => { setRecurrence(value); setError(""); }} />
-            <PlacementDate label={series ? "Начало периода" : "Дата занятия"} min={item.dateFrom} max={item.dateTo} value={date} disabled={busy}
+            <SchedulaDateField label={series ? "Начало периода" : "Дата занятия"} min={item.dateFrom} max={item.dateTo} value={date} disabled={busy}
                 onChange={(value) => { setDate(value); setError(""); }} />
             {series && <>
-                <PlacementDate label="Конец периода" min={date} max={item.dateTo} value={dateTo} disabled={busy}
+                <SchedulaDateField label="Конец периода" min={date} max={item.dateTo} value={dateTo} disabled={busy}
                     onChange={(value) => { setDateTo(value); setError(""); }} />
                 <PlacementSelect label="День недели" options={weekdayOptions} value={weekday} disabled={busy}
                     onChange={(value) => { setWeekday(value); setError(""); }} />
