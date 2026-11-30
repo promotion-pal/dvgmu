@@ -8,7 +8,7 @@ import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import type { Event, PublicEvent } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { EventStatus, EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import { useUserProvider } from "@/features/provider/user.provider";
-import { CommonFilter, CommonFilterDateRange, CommonFilterSelect } from "@/shared/components/filter";
+import { CommonFilter, CommonFilterSelect } from "@/shared/components/filter";
 import { CommonShareLink } from "@/shared/components/share";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
@@ -18,6 +18,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
+import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaCatalog } from "./schedula-catalog.ui";
 import { SchedulaEventWorkload } from "./schedula-event-workload.ui";
 import { SchedulaMove } from "./schedula-move.ui";
@@ -260,10 +261,18 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
             </div>
 
             <CommonFilter count={state?.kind === "error" || !state ? undefined : events.length} className="w-full">
-                <CommonFilterDateRange label="Период" from={from} to={to} onChange={({ from, to }) => {
-                    if (from) selectRange(from, to && to >= from ? to : from);
-                    else setFilter((f) => ({ ...f, dateFrom: undefined, dateTo: undefined }));
-                }} />
+                <div className="flex min-w-0 flex-col gap-1">
+                    <span className="text-xs font-medium text-muted-foreground">Период</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        <SchedulaDateField label="Период: с" hideLabel clearable value={from} onChange={(next) => {
+                            if (next) selectRange(next, to && to >= next ? to : next);
+                            else setFilter((f) => ({ ...f, dateFrom: undefined, dateTo: undefined }));
+                        }} />
+                        <span aria-hidden="true" className="text-muted-foreground">–</span>
+                        <SchedulaDateField label="Период: по" hideLabel clearable value={to} min={from}
+                            onChange={(next) => { if (from || next) selectRange(from || next, next || from); }} />
+                    </div>
+                </div>
                 {!!lists?.terms.length && <CommonFilterSelect label="Семестр" value={currentTerm?.id} allLabel="Выбрать семестр"
                     options={selectOptions(lists.terms)} onChange={(id) => {
                         const term = lists.terms.find((item) => item.id === id);
