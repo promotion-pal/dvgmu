@@ -6,10 +6,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
+import { useUserProvider } from "@/features/provider/user.provider";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaSeriesDates } from "./schedula-series-dates.ui";
-import { dateLabel, eventTypes, timeLabel, today } from "./schedula.utils";
+import { dateLabel, eventTypes, scheduleDate, timeLabel, today } from "./schedula.utils";
 
 interface Props {
     item: WorkloadItem;
@@ -48,15 +49,24 @@ function PlacementSelect<T extends number | string>({ label, options, value, dis
 }
 
 export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, onBack, onSaved }: Props) {
-    const [date, setDate] = useState(() => {
-        const day = initialDate || today();
-        return day < item.dateFrom ? item.dateFrom : day > item.dateTo ? item.dateTo : day;
+    const userId = useUserProvider((state) => state.user?.uuid);
+    const storageKey = userId ? JSON.stringify(["schedula-placement", userId, item.termId, item.id]) : undefined;
+    const [savedView] = useState(() => {
+        try {
+            return new URLSearchParams(storageKey ? sessionStorage.getItem(storageKey) ?? "" : "");
+        } catch {
+            return new URLSearchParams();
+        }
     });
-    const [recurrence, setRecurrence] = useState(Recurrence.UNSPECIFIED);
-    const [dateTo, setDateTo] = useState(item.dateTo);
-    const [weekday, setWeekday] = useState(() => new Date(date + "T12:00:00Z").getUTCDay() || 7);
+    const clampDate = (value: string) => value < item.dateFrom ? item.dateFrom : value > item.dateTo ? item.dateTo : value;
+    const [date, setDate] = useState(() => clampDate(scheduleDate(savedView.get("date") ?? undefined) ?? initialDate ?? today()));
+    const [recurrence, setRecurrence] = useState(() => recurrenceOptions.find(
+        (option) => option.value === Number(savedView.get("recurrence")))?.value ?? Recurrence.UNSPECIFIED);
+    const [dateTo, setDateTo] = useState(() => clampDate(scheduleDate(savedView.get("dateTo") ?? undefined) ?? item.dateTo));
+    const [weekday, setWeekday] = useState(() => weekdayOptions.find((option) => option.value === Number(savedView.get("weekday")))?.value
+        ?? (new Date(date + "T12:00:00Z").getUTCDay() || 7));
     const series = recurrence !== Recurrence.UNSPECIFIED;
-    const [attendance, setAttendance] = useState("");
+    const [attendance, setAttendance] = useState(savedView.get("attendance") ?? "");
     const [department, setDepartment] = useState("");
     const [meetingPoint, setMeetingPoint] = useState("");
     const [version, setVersion] = useState(0);
@@ -88,9 +98,19 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
         }
         return times;
     }, [grid]);
-    const [siteId, setSiteId] = useState("");
-    const [roomId, setRoomId] = useState("");
-    const [onlySuitable, setOnlySuitable] = useState(false);
+    const [siteId, setSiteId] = useState(() => catalog.catalog?.sites.find((site) => site.id === savedView.get("site"))?.id ?? "");
+    const [roomId, setRoomId] = useState(savedView.get("room") ?? "");
+    const [onlySuitable, setOnlySuitable] = useState(savedView.get("suitable") === "1");
+    useEffect(() => {
+        if (!storageKey) return;
+        const view = new URLSearchParams({ date, dateTo, recurrence: String(recurrence), weekday: String(weekday),
+            site: siteId, room: roomId, suitable: onlySuitable ? "1" : "0", attendance });
+        try {
+            sessionStorage.setItem(storageKey, view.toString());
+        } catch {
+            // Placement still works when the browser cannot save the view.
+        }
+    }, [storageKey, date, dateTo, recurrence, weekday, siteId, roomId, onlySuitable, attendance]);
     const suitabilityId = useId();
     const balance = grid?.item ?? item;
     const participants = grid?.expectedAttendance ?? 0;
