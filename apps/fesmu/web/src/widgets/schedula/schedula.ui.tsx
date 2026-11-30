@@ -102,7 +102,8 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     };
 
     const publicLink = (event?: CalendarEvent) => {
-        if (!from || !to || reader) return undefined;
+        if (!from || !to || reader || state?.kind !== "private" || !state.publicEventIds?.size) return undefined;
+        if (event && !state.publicEventIds.has(event.id)) return undefined;
         const url = new URL(ROUTE.PUBLIC.SCHEDULA, window.location.origin);
         const params = publicScheduleParams(search, from, to);
         if (personal && student && event?.$typeName === "contract.schedula.entity.Event" && event.details?.audiences.length === 1) {

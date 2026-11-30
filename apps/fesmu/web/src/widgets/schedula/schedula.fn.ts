@@ -43,7 +43,7 @@ const filterSchema: UrlStateSchema<FilterState> = {
 const defaultFilter: FilterState = {};
 
 type ScheduleState =
-    | { key: object; personal: boolean; kind: "private"; result: ScheduleFetchResponse }
+    | { key: object; personal: boolean; kind: "private"; result: ScheduleFetchResponse; publicEventIds?: Set<string> }
     | { key: object; personal: boolean; kind: "public"; result: PublicScheduleFetchResponse }
     | { key: object; personal: boolean; kind: "error"; error: ConnectError };
 
@@ -78,7 +78,19 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean) {
                     if (!controller.signal.aborted) setState({ key: filter, personal, kind: "public", result });
                 } else {
                     const result = await schedulaClient.scheduleFetch({ filter: request, personal, includeDrafts: !personal }, { signal: controller.signal });
-                    if (!controller.signal.aborted) setState({ key: filter, personal, kind: "private", result });
+                    if (controller.signal.aborted) return;
+                    const loaded = { key: filter, personal, kind: "private" as const, result };
+                    setState(loaded);
+                    if (result.events.length && (result.canEdit || result.canPublish || result.canEditCatalog ||
+                        result.canReviewChanges || result.canSearchSlots || result.canViewReports)) {
+                        // Only offer links that resolve in the anonymous archive.
+                        const archived = await schedulaClient.publicScheduleFetch({
+                            filter: { ...request, instructorId: undefined, subgroup: undefined },
+                        }, { signal: controller.signal }).catch(() => undefined);
+                        if (archived && !controller.signal.aborted) {
+                            setState({ ...loaded, publicEventIds: new Set(archived.events.map((event) => event.id)) });
+                        }
+                    }
                 }
             } catch (cause) {
                 if (!controller.signal.aborted) setState({ key: filter, personal, kind: "error", error: ConnectError.from(cause) });
