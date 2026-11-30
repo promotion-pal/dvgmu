@@ -4,6 +4,11 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
 import { Toaster } from './shared/ui/sonner'
+import { schedulaReloadUrl } from './widgets/schedula'
+
+const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+const scheduleUrl = schedulaReloadUrl(window.location.href, navigation?.type)
+if (scheduleUrl) window.history.replaceState(window.history.state, '', scheduleUrl)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

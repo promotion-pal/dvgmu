@@ -12,7 +12,7 @@ import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaGroupFields } from "./schedula-group-fields.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
 import { SchedulaSelect } from "./schedula-select.ui";
-import { durationLabel, eventTypes, readTime, timeLabel, today } from "./schedula.utils";
+import { durationLabel, eventTypes, isSunday, readTime, timeLabel, today } from "./schedula.utils";
 
 interface Props {
     catalog: CatalogFetchResponse;
@@ -39,7 +39,10 @@ export function SchedulaEditor({ catalog, event, fromWorkload, canEdit, canPubli
     const [teacher, setTeacher] = useState(initial?.instructorId ?? "");
     const [room, setRoom] = useState(initial?.roomId ?? (resources?.rooms.find(({ id }) => id === suggestedRoomId)?.id ?? ""));
     const [point, setPoint] = useState(initial?.meetingPoint ?? "");
-    const [day, setDay] = useState(initial?.date ?? suggestedDate ?? today());
+    const [day, setDay] = useState(() => {
+        const date = initial?.date ?? suggestedDate ?? today();
+        return isSunday(date) ? "" : date;
+    });
     const [start, setStart] = useState(initial?.startMinute === undefined ? "" : timeLabel(initial.startMinute));
     const [duration, setDuration] = useState(initial?.durationMinutes ?? catalog.academicDurations[1]);
     const disabled = busy || !canEdit;
@@ -119,7 +122,7 @@ export function SchedulaEditor({ catalog, event, fromWorkload, canEdit, canPubli
                             onChange={(next) => { edit(); setTeacher(next); }}
                             options={[{ value: "", label: "Без назначения" }, ...catalog.instructors.map((item) => ({ value: item.id, label: item.name }))]} />
                         <Field label="Кафедра"><Input name="department" defaultValue={initial?.department} /></Field>
-                        <SchedulaDateField label="Дата" value={day} disabled={disabled} clearable onChange={(next) => { edit(); setDay(next); }} />
+                        <SchedulaDateField label="Дата" value={day} disabled={disabled} clearable excludeSunday onChange={(next) => { edit(); setDay(next); }} />
                         <Field label="Длительность занятия"><select className={selectStyle} disabled={!!assigned} value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
                             {initial && !catalog.academicDurations.includes(initial.durationMinutes) && <option value={initial.durationMinutes}>{durationLabel(initial.durationMinutes)} · по сохранённому расписанию</option>}
                             {catalog.academicDurations.map((minutes, i) => <option key={minutes} value={minutes}>{i + 1} ак. ч. · {durationLabel(minutes)}</option>)}

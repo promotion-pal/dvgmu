@@ -15,7 +15,7 @@ import { schedulaClient } from "./schedula.api";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
 import { SchedulaSeriesDates } from "./schedula-series-dates.ui";
-import { addDays, dateLabel, durationLabel, eventTypes, scheduleDate, timeLabel, today, workloadDragType } from "./schedula.utils";
+import { addDays, dateLabel, scheduleDate, scheduleDayInRange, timeLabel, today, workloadDragType } from "./schedula.utils";
 
 export interface WorkloadDrop {
     itemId: string;
@@ -31,8 +31,11 @@ interface Props {
     onDropItem: (drop: WorkloadDrop) => void;
     item: WorkloadItem;
     additional?: WorkloadItem[];
+    preview?: boolean;
     catalog: CatalogFetchResponse;
     initialDate?: string;
+    initialView?: URLSearchParams;
+    onViewChange?: (view: URLSearchParams) => void;
     busy: boolean;
     canPublish: boolean;
     setBusy: (value: boolean) => void;
@@ -45,8 +48,8 @@ const recurrenceOptions = [
     { value: Recurrence.ODD, label: "По нечётным неделям" },
     { value: Recurrence.EVEN, label: "По чётным неделям" },
 ];
-const weekdayOptions = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"]
-    .map((label, index) => ({ label, short: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][index], value: index + 1 }));
+const weekdayOptions = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"]
+    .map((label, index) => ({ label, short: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][index], value: index + 1 }));
 const maxAttendance = 2147483647;
 const availabilityColors = {
     all: "border-emerald-300 bg-emerald-100 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
@@ -54,11 +57,12 @@ const availabilityColors = {
     unavailable: "border-red-300 bg-red-100 text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-200",
 };
 
-export function SchedulaPlacement({ filters, filterHost, item, additional, drop, onDropItem, catalog, initialDate, busy, canPublish, setBusy, onSaved }: Props) {
+export function SchedulaPlacement({ filters, filterHost, item, additional, preview = false, drop, onDropItem, catalog, initialDate, initialView, onViewChange, busy, canPublish, setBusy, onSaved }: Props) {
     const userId = useUserProvider((state) => state.user?.uuid);
     const storageKey = userId ? JSON.stringify(["schedula-placement", userId, item.termId, item.id, ...(additional ?? []).map(row => row.id)]) : undefined;
     const termViewKey = userId ? JSON.stringify(["schedula-planner", userId, item.termId]) : undefined;
     const [savedView] = useState(() => {
+        if (initialView) return initialView;
         if (drop) return drop.view;
         try {
             return new URLSearchParams(storageKey ? sessionStorage.getItem(storageKey) ?? (termViewKey && sessionStorage.getItem(termViewKey)) ?? "" : "");
@@ -67,34 +71,35 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, drop,
         }
     });
     const clampDate = (value: string) => value < item.dateFrom ? item.dateFrom : value > item.dateTo ? item.dateTo : value;
-    const [date, setDate] = useState(() => clampDate(scheduleDate(savedView.get("date") ?? undefined) ?? initialDate ?? today()));
+    const [date, setDate] = useState(() => scheduleDayInRange(scheduleDate(savedView.get("date") ?? undefined) ?? initialDate ?? today(), item.dateFrom, item.dateTo));
+    const dateWeekday = new Date(date + "T12:00:00Z").getUTCDay() || 1;
     const [recurrence, setRecurrence] = useState(() => recurrenceOptions.find(
         (option) => option.value === Number(savedView.get("recurrence") ?? Recurrence.WEEKLY))?.value ?? Recurrence.WEEKLY);
     const [dateTo, setDateTo] = useState(() => clampDate(scheduleDate(savedView.get("dateTo") ?? undefined) ?? item.dateTo));
     const [weekday, setWeekday] = useState(() => weekdayOptions.find((option) => option.value === Number(savedView.get("weekday")))?.value
-        ?? (new Date(date + "T12:00:00Z").getUTCDay() || 7));
+        ?? dateWeekday);
     const [calendar, setCalendar] = useState<"start" | "end">();
     const trigger = useRef<HTMLButtonElement>(null);
-    const dateWeekday = new Date(date + "T12:00:00Z").getUTCDay() || 7;
     const series = recurrence !== Recurrence.UNSPECIFIED;
     const [onlySuitable, setOnlySuitable] = useState(savedView.get("suitable") === "1");
     const [attendance, setAttendance] = useState(savedView.get("attendance") ?? "");
     const [manualAttendance, setManualAttendance] = useState(() =>
         (savedView.get("attendanceMode") ?? (savedView.get("attendance") ? "manual" : "auto")) === "manual");
-    const useManualAttendance = onlySuitable && manualAttendance;
+    const filterSuitable = onlySuitable && !preview;
+    const useManualAttendance = filterSuitable && manualAttendance;
     const expectedAttendance = useManualAttendance ? Number(attendance) : 0;
     const [department, setDepartment] = useState("");
     const [meetingPoint, setMeetingPoint] = useState("");
     const [version, setVersion] = useState(0);
     const day = useMemo(() => ({ workloadId: item.id, revision: item.revision, additionalWorkloads: additional?.map(row => ({ id: row.id, revision: row.revision })), date,
-        expectedAttendance, department, meetingPoint, repeat: series ? { dateTo, weekday, recurrence } : undefined }),
-        [item.id, item.revision, additional, date, expectedAttendance, department, meetingPoint, series, dateTo, weekday, recurrence]);
+        expectedAttendance, department, meetingPoint, repeat: series && !preview ? { dateTo, weekday, recurrence } : undefined }),
+        [item.id, item.revision, additional, date, expectedAttendance, department, meetingPoint, series, preview, dateTo, weekday, recurrence]);
     const [result, setResult] = useState<{ day: typeof day; version: number; grid?: WorkloadGridFetchResponse; error?: string }>();
     const [choice, setChoice] = useState<{ day: typeof day; roomId: string; startMinute: number; requestId: string } | undefined>(() =>
         drop && item.type !== EventType.LECTURE && drop.view.get("date") === date ? { day, roomId: drop.roomId, startMinute: drop.startMinute, requestId: crypto.randomUUID() } : undefined);
     const [error, setError] = useState("");
     const validAttendance = !useManualAttendance || (Number.isInteger(expectedAttendance) && expectedAttendance >= 1 && expectedAttendance <= maxAttendance);
-    const validDate = (!series || (date <= dateTo && dateTo <= item.dateTo)) && date >= item.dateFrom && date <= item.dateTo;
+    const validDate = (!series || preview || (date <= dateTo && dateTo <= item.dateTo)) && date >= item.dateFrom && date <= item.dateTo;
     const valid = validAttendance && validDate;
     useEffect(() => {
         if (!valid) return;
@@ -121,6 +126,7 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, drop,
     const [roomId, setRoomId] = useState(savedView.get("room") ?? "");
     const view = useMemo(() => new URLSearchParams({ date, dateTo, recurrence: String(recurrence), weekday: String(weekday),
         site: siteId, room: roomId, suitable: onlySuitable ? "1" : "0" }), [date, dateTo, recurrence, weekday, siteId, roomId, onlySuitable]);
+    useEffect(() => { onViewChange?.(view); }, [onViewChange, view]);
     useEffect(() => {
         if (!storageKey) return;
         try {
@@ -137,12 +143,12 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, drop,
     const balance = grid?.item ?? item;
     const participants = grid?.expectedAttendance ?? 0;
     const siteRooms = (catalog.catalog?.rooms ?? []).filter((room) => !siteId || room.site?.id === siteId);
-    const candidateRooms = onlySuitable ? siteRooms.filter((room) =>
+    const candidateRooms = filterSuitable ? siteRooms.filter((room) =>
         participants > 0 && room.capacity >= participants && item.equipment.every((name) => room.equipment.includes(name))) : siteRooms;
     const activeRoomId = candidateRooms.some((room) => room.id === roomId) ? roomId : "";
     const rooms = activeRoomId ? candidateRooms.filter((room) => room.id === activeRoomId) : candidateRooms;
     const visibleRows = Array.from(rows).filter(([, cells]) => rooms.some((room) => cells.has(room.id)));
-    const selection = choice?.day === day && rooms.some((room) => room.id === choice.roomId) ? choice : undefined;
+    const selection = !preview && choice?.day === day && rooms.some((room) => room.id === choice.roomId) ? choice : undefined;
     const selected = selection ? rows.get(selection.startMinute)?.get(selection.roomId) : undefined;
     const toggleSuitability = (enabled: boolean) => {
         setOnlySuitable(enabled);
@@ -198,11 +204,6 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, drop,
     };
     return <>
         {filterHost && createPortal(<div className="space-y-2">
-            <div className="text-sm">
-                <p className="font-semibold">{catalog.catalog?.subjects.find((s) => s.id === item.subjectId)?.name ?? item.subjectId} · {eventTypes[item.type]}</p>
-                <p>{catalog.instructors.find((t) => t.id === item.instructorId)?.name ?? item.instructorId} · {item.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", ")}</p>
-                <p>{item.hoursPerClass} ак. ч. · {durationLabel(item.durationMinutes)} с учётом перерывов {grid && !refreshing && <>· Остаток {remaining} ак. ч.</>}</p>
-            </div>
             <fieldset disabled={busy} className="min-w-0 space-y-2" onChange={() => setError("")}>
                 <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
                     {filters}
@@ -213,10 +214,10 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, drop,
                         allLabel="Все аудитории" options={candidateRooms.map((room) => ({ value: room.id, label: room.name }))}
                         onChange={(value) => { setRoomId(value ?? ""); setChoice(undefined); setError(""); }} />
                     <div className="flex h-8 items-center gap-2">
-                        <Checkbox id={suitabilityId} checked={onlySuitable} onCheckedChange={(checked) => toggleSuitability(checked === true)} />
+                        <Checkbox id={suitabilityId} checked={filterSuitable} disabled={preview} onCheckedChange={(checked) => toggleSuitability(checked === true)} />
                         <label htmlFor={suitabilityId} className="cursor-pointer text-xs">Только подходящие аудитории</label>
                     </div>
-                    {onlySuitable && <CommonFilterSelect compact searchable label="Число участников" value={manualAttendance ? "manual" : "auto"}
+                    {filterSuitable && <CommonFilterSelect compact searchable label="Число участников" value={manualAttendance ? "manual" : "auto"}
                         disabled={busy} className="w-40" options={[
                             { value: "auto", label: !manualAttendance && participants > 0 ? `Автоматически · ${participants}` : "Автоматически" },
                             { value: "manual", label: "Вручную" },
@@ -234,7 +235,7 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, drop,
                                 onClick={() => { setRecurrence(value); setError(""); if (!series) { setWeekday(dateWeekday); if (dateTo < date) setDateTo(date); } }}>{label}</Button>)}</div>
                     </div>
                     <div className={series ? "grid w-66 max-w-full grid-cols-2 gap-2" : "w-32"}>
-                        <SchedulaDateField compact label={series ? "Начало периода" : "Дата занятия"} value={date} min={item.dateFrom} max={item.dateTo} disabled={busy}
+                        <SchedulaDateField compact excludeSunday label={series ? "Начало периода" : "Дата занятия"} value={date} min={item.dateFrom} max={item.dateTo} disabled={busy}
                             open={calendar === "start"} onOpenChange={(open) => setCalendar((v) => open ? "start" : v === "start" ? undefined : v)}
                             onChange={(value) => { setDate(value); setError(""); if (series) { if (dateTo < value) setDateTo(value); setCalendar("end"); } }} />
                         {series && <SchedulaDateField compact label="Конец периода" value={dateTo} min={date} max={item.dateTo} disabled={busy}
@@ -244,7 +245,7 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, drop,
                     <div role="group" aria-label="День недели" className="space-y-1">
                         <p className="text-xs font-medium text-muted-foreground">День недели</p>
                         <div className="flex flex-wrap gap-0.5">{weekdayOptions.map(({ value, label, short }) => {
-                            const target = addDays(date, value - dateWeekday);
+                            const target = date ? addDays(date, value - dateWeekday) : "";
                             const active = value === (series ? weekday : dateWeekday);
                             return <Button key={value} type="button" size="sm" variant={active ? "default" : "outline"} className="min-w-8 px-1 text-xs"
                                 aria-label={label} aria-pressed={active} disabled={!series && (target < item.dateFrom || target > item.dateTo)}
@@ -261,7 +262,8 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, drop,
             {grid && refreshing && <p role="status" className="text-sm">Обновляем занятость и остаток…</p>}
         </div>, filterHost)}
         <section aria-label="Время и аудитории" className="min-w-0 space-y-3">
-            {drop && item.type === EventType.LECTURE && drop.view.get("date") === date && grid &&
+            {preview && <p className="text-sm text-muted-foreground">Выберите группы в нагрузке, чтобы проверить время и аудитории.</p>}
+            {!preview && drop && item.type === EventType.LECTURE && drop.view.get("date") === date && grid &&
                 <Button variant="outline" size="sm" disabled={busy || refreshing} onClick={() => {
                     setError("");
                     setChoice({ day, roomId: drop.roomId, startMinute: drop.startMinute, requestId: crypto.randomUUID() });
@@ -270,7 +272,7 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, drop,
                 !validDate ? <p role="alert">Проверьте дату в пределах нагрузки.</p> :
                 !current ? <p role="status">Проверяем занятость…</p> :
                     current.error ? <div role="alert">{current.error} <Button variant="outline" onClick={refreshDrafts}>Обновить</Button></div> :
-                        onlySuitable && !candidateRooms.length ? <div className="space-y-2" role="status">
+                        filterSuitable && !candidateRooms.length ? <div className="space-y-2" role="status">
                             <p>{!participants ? "Укажите число участников, чтобы подобрать аудиторию по вместимости." :
                                 `Подходящих аудиторий нет. Нужно мест: ${participants}.${item.equipment.length ? ` Требуемое оборудование: ${item.equipment.join(", ")}.` : ""}`}</p>
                             <Button variant="outline" size="sm" onClick={() => toggleSuitability(false)}>Снять отбор по требованиям</Button>
@@ -280,14 +282,14 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, drop,
                                 <table className="w-full border-collapse text-left text-xs">
                                     <caption className="sr-only">Время начала и доступность аудиторий</caption>
                                     <thead className="sticky top-0 z-10 bg-background"><tr><th className="p-2">Время занятия</th>{rooms.map((room) =>
-                                        <th key={room.id} className="min-w-32 border-l p-2">{room.name}{item.type === EventType.LECTURE && <span className="block font-normal">{participants > 0 ? `${series ? "До " : ""}${participants} из ${room.capacity} мест${room.capacity >= participants && !series ? `, свободно ${room.capacity - participants}` : ""}` : `Мест: ${room.capacity}, уточните численность`}</span>}<span className="block font-normal">{room.site?.name}</span></th>)}</tr></thead>
+                                        <th key={room.id} className="min-w-32 border-l p-2">{room.name}{item.type === EventType.LECTURE && <span className="block font-normal">{preview ? `Мест: ${room.capacity}` : participants > 0 ? `${series ? "До " : ""}${participants} из ${room.capacity} мест${room.capacity >= participants && !series ? `, свободно ${room.capacity - participants}` : ""}` : `Мест: ${room.capacity}, уточните численность`}</span>}<span className="block font-normal">{room.site?.name}</span></th>)}</tr></thead>
                                     <tbody>{visibleRows.map(([start, cells]) => <tr key={start} className="border-t">
                                         <th className="sticky left-0 bg-background p-2"><span className="whitespace-nowrap">{timeLabel(start)}–{timeLabel(start + item.durationMinutes)}</span></th>
                                         {rooms.map((room) => {
                                             const cell = cells.get(room.id);
                                             const availableCount = cell?.availableCount ?? 0;
                                             const availability = availableCount === 0 ? "unavailable" : availableCount === grid.dateCount ? "all" : "partial";
-                                            const label = !cell ? "Закрыто" : series ? `Свободно дат: ${availableCount} из ${grid.dateCount}` :
+                                            const label = !cell ? "Закрыто" : preview ? "—" : series ? `Свободно дат: ${availableCount} из ${grid.dateCount}` :
                                                 cell.blockers.length ? `Недоступно · ${cell.blockers.length}` : selected === cell ? "Выбрано" : "Свободно";
                                             return <td key={room.id} className="border-l p-1"
                                                 onDragOver={(e) => {
@@ -305,7 +307,7 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, drop,
                                                         setError("");
                                                         setChoice({ day, roomId: room.id, startMinute: start, requestId: crypto.randomUUID() });
                                                     }
-                                                }}>{!cell ? <span className={cn("block rounded border p-2", availabilityColors.unavailable)}>{label}</span> :
+                                                }}>{!cell || preview ? <span className={cn("block rounded border p-2", cell ? "bg-muted text-muted-foreground" : availabilityColors.unavailable)}>{label}</span> :
                                                     <button type="button" disabled={busy || refreshing} aria-pressed={selected === cell}
                                                         aria-label={`${timeLabel(start)}, ${room.name}, ${label}`}
                                                         className={cn("w-full rounded border p-2 text-left enabled:hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:inset-ring-2 aria-pressed:inset-ring-ring dark:enabled:hover:brightness-125", availabilityColors[availability])}
@@ -349,7 +351,7 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, drop,
                 {selected.warnings.map((w) => <p key={w}>{w}</p>)}
             </div>}
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            <div className="flex flex-wrap gap-2">{!series && <Button disabled={busy || refreshing || !selected || !!selected.blockers.length || remaining < item.hoursPerClass} onClick={confirm}>Разместить занятие</Button>}</div>
+            {!preview && !series && <div className="flex flex-wrap gap-2"><Button disabled={busy || refreshing || !selected || !!selected.blockers.length || remaining < item.hoursPerClass} onClick={confirm}>Разместить занятие</Button></div>}
         </section>
     </>;
 }

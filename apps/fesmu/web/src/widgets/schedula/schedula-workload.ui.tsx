@@ -14,6 +14,8 @@ import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaGroupFields } from "./schedula-group-fields.ui";
 import { SchedulaSelect } from "./schedula-select.ui";
 import { dateLabel, durationLabel, eventTypes, scheduleDate, today, workloadSearch } from "./schedula.utils";
+import { WorkloadCompleteBadge } from "./schedula-workload-status.ui";
+import { workloadRemaining } from "./schedula-lecture.utils";
 
 const selectStyle = "h-9 w-full min-w-0 rounded-md border bg-background px-2 text-sm";
 const maxHours = 2147483647;
@@ -70,7 +72,7 @@ function WorkloadRegistry({ catalog, term, terms, selectedRowId }: { catalog: Ca
     const [busy, setBusy] = useState(false);
     const { search } = useLocation();
     const navigate = useNavigate();
-    const { state, reload } = useSchedulaWorkload(term.id);
+    const { state, complete, reload } = useSchedulaWorkload(term.id);
     const visibleItems = selectedRowId ? state?.items?.filter((item) => item.id === selectedRowId) : state?.items;
     const selectTerm = (termId: string) => navigate({ search: workloadSearch(search, termId) });
     return <div className="space-y-4">
@@ -87,11 +89,12 @@ function WorkloadRegistry({ catalog, term, terms, selectedRowId }: { catalog: Ca
                     !catalog.instructors.length ? <p>В справочнике нет действующих преподавателей.</p> :
                         <Button onClick={() => setEditor("new")}>Добавить позицию</Button>}
             </div>
+            {complete && <WorkloadCompleteBadge semester />}
             <CommonControlState isLoading={!state} isError={!!state?.error} isEmpty={!visibleItems?.length}
                 error={<CommonServiceError service="schedula" hint={state?.error} onRetry={reload} />}
                 empty={<p className="text-sm text-muted-foreground">{selectedRowId ? "Позиция не найдена в этом семестре." : "В этом семестре пока нет позиций нагрузки."}</p>}>
                 <ul className="space-y-2">{visibleItems?.map((item) => {
-                    const remaining = item.plannedHours - item.draftHours - item.publishedHours;
+                    const remaining = workloadRemaining(item);
                     return <li key={item.id} className="rounded-lg border p-3">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                             <div><h2 className="font-semibold">{catalog.catalog?.subjects.find((s) => s.id === item.subjectId)?.name ?? item.subjectId}</h2>
@@ -104,7 +107,7 @@ function WorkloadRegistry({ catalog, term, terms, selectedRowId }: { catalog: Ca
                         <p className="mt-2 text-sm">{item.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", ")} · {dateLabel(item.dateFrom)} – {dateLabel(item.dateTo)}</p>
                         <p className="text-sm">План {item.plannedHours} ак. ч. · По {item.hoursPerClass} ак. ч. за занятие · {durationLabel(item.durationMinutes)}</p>
                         <p className="text-sm">В черновиках {item.draftHours} ак. ч. · Опубликовано {item.publishedHours} ак. ч.</p>
-                        <p className="mt-1 text-sm font-medium">Остаток {remaining} ак. ч. · {classCount(remaining, item.hoursPerClass)}</p>
+                        <p className="mt-1 text-sm font-medium">{remaining === 0 ? <WorkloadCompleteBadge /> : <>Остаток {remaining} ак. ч. · {classCount(remaining, item.hoursPerClass)}</>}</p>
                     </li>;
                 })}</ul>
             </CommonControlState>

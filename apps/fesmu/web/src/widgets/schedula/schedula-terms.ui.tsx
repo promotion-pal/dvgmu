@@ -1,17 +1,20 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import type { Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
+import { Trash2Icon } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ROUTE } from "@/shared/config/path";
 import { CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { schedulaClient } from "./schedula.api";
-import { dateLabel, today, workloadSearch } from "./schedula.utils";
+import { addDays, dateLabel, today, workloadSearch } from "./schedula.utils";
 import { SchedulaSelect } from "./schedula-select.ui";
 import { productionHolidays, type HolidayDate } from "./production-calendar";
 
 type Semester = Pick<Term, "id" | "name" | "dateFrom" | "dateTo">;
+
+const semesterSeasons = ["Осенний", "Зимний"].map(season => ({ value: season, label: season }));
 
 export function SchedulaTerms() {
     const { search } = useLocation();
@@ -20,11 +23,17 @@ export function SchedulaTerms() {
     const [loadError, setLoadError] = useState("");
     const [retry, setRetry] = useState(0);
     const [creating, setCreating] = useState(false);
+    const [season, setSeason] = useState("Осенний");
+    const [dateFrom, setDateFrom] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const params = new URLSearchParams(search);
+    const lastTerm = catalog?.terms.at(-1);
     const term = catalog?.terms.find(t => t.id === params.get("workload")) ??
-        catalog?.terms.find(t => t.dateFrom <= today() && today() <= t.dateTo) ?? catalog?.terms.at(-1);
+        catalog?.terms.find(t => t.dateFrom <= today() && today() <= t.dateTo) ?? lastTerm;
+    const [year, month] = dateFrom.split("-").map(Number);
+    const academicYear = year - Number(month < 9);
+    const semesterName = dateFrom ? `${season} семестр ${academicYear}/${String(academicYear + 1).slice(-2)}` : "";
 
     useEffect(() => {
         const controller = new AbortController();
@@ -38,9 +47,7 @@ export function SchedulaTerms() {
     const create = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        const semester = { id: crypto.randomUUID(), name: String(data.get("name")).trim(),
-            dateFrom: String(data.get("from")), dateTo: String(data.get("to")) };
-        if (!semester.name) { setError("Укажите название семестра."); return; }
+        const semester = { id: crypto.randomUUID(), name: semesterName, dateFrom, dateTo: String(data.get("to")) };
         setBusy(true);
         setError("");
         try {
@@ -62,30 +69,41 @@ export function SchedulaTerms() {
                 <div className="flex flex-wrap items-end gap-3">
                     {term && <SchedulaSelect label="Семестр" value={term.id} disabled={busy}
                         options={catalog.terms.map(t => ({ value: t.id, label: t.name }))} onChange={id => { select(id); setError(""); }} />}
-                    <Button variant="outline" disabled={busy} aria-expanded={creating} onClick={() => { setCreating(!creating); setError(""); }}>
+                    <Button variant="outline" disabled={busy} aria-expanded={creating} onClick={() => {
+                        if (!creating) { setSeason("Осенний"); setDateFrom(lastTerm ? addDays(lastTerm.dateTo, 1) : ""); }
+                        setCreating(!creating);
+                        setError("");
+                    }}>
                         {creating ? "Закрыть форму" : "Новый семестр"}
                     </Button>
                 </div>
                 {creating && <form className="space-y-3 rounded-lg border p-4" onSubmit={create}>
                     <h2 className="font-semibold">Новый семестр</h2>
                     <fieldset disabled={busy} className="grid items-end gap-3 sm:grid-cols-2">
-                        <label className="grid gap-1 text-sm sm:col-span-2">Название семестра<Input name="name" required /></label>
-                        <label className="grid gap-1 text-sm">Дата начала<Input name="from" type="date" required /></label>
+                        <div className="sm:col-span-2">
+                            <SchedulaSelect label="Название семестра" value={season} options={semesterSeasons}
+                                disabled={busy} onChange={setSeason} />
+                        </div>
+                        <label className="grid gap-1 text-sm">Дата начала<Input type="date" required
+                            value={dateFrom} onChange={event => setDateFrom(event.target.value)} /></label>
                         <label className="grid gap-1 text-sm">Дата окончания<Input name="to" type="date" required /></label>
+                        {semesterName && <output className="text-sm text-muted-foreground sm:col-span-2">{semesterName}</output>}
                         <Button className="justify-self-start" type="submit">Создать семестр</Button>
                     </fieldset>
                     {error && <p role="alert">{error}</p>}
                 </form>}
                 {term ? <SemesterHolidays key={term.id} term={term} busy={busy} setBusy={setBusy}
                     holidays={catalog.holidays.filter(h => h.date >= term.dateFrom && h.date <= term.dateTo)}
-                    onAdded={days => setCatalog(prev => prev && { ...prev, holidays: [...prev.holidays, ...days] })} /> :
+                    onAdded={days => setCatalog(prev => prev && { ...prev, holidays: [...prev.holidays, ...days] })}
+                    onRemoved={date => setCatalog(prev => prev && { ...prev, holidays: prev.holidays.filter(h => h.date !== date) })} /> :
                     <p>Семестров пока нет. Создайте первый семестр, чтобы добавить праздники.</p>}
             </>}
     </main>;
 }
 
-function SemesterHolidays({ term, holidays, onAdded, busy, setBusy }: {
-    term: Semester; holidays: HolidayDate[]; onAdded: (days: HolidayDate[]) => void; busy: boolean; setBusy: (value: boolean) => void;
+function SemesterHolidays({ term, holidays, onAdded, onRemoved, busy, setBusy }: {
+    term: Semester; holidays: HolidayDate[]; onAdded: (days: HolidayDate[]) => void; onRemoved: (date: string) => void;
+    busy: boolean; setBusy: (value: boolean) => void;
 }) {
     const [suggestions, setSuggestions] = useState<{ days: HolidayDate[]; missing: number[] }>();
     const [retry, setRetry] = useState(0);
@@ -128,12 +146,26 @@ function SemesterHolidays({ term, holidays, onAdded, busy, setBusy }: {
         event.preventDefault();
         if (await add([{ date: manualDate, name: manualName.trim() }])) { setManualDate(""); setManualName(""); }
     };
+    const remove = async (holiday: HolidayDate) => {
+        if (!window.confirm(`Удалить «${holiday.name}» (${dateLabel(holiday.date, true)}) из семестра?`)) return;
+        setError("");
+        setBusy(true);
+        try {
+            await schedulaClient.holidayDelete({ termId: term.id, date: holiday.date });
+            onRemoved(holiday.date);
+        } catch (cause) { setError(ConnectError.from(cause).rawMessage); }
+        finally { setBusy(false); }
+    };
 
     return <section className="space-y-4">
         <div><h2 className="text-lg font-semibold">Праздники семестра</h2>
             <p className="text-sm text-muted-foreground">{dateLabel(term.dateFrom, true)} — {dateLabel(term.dateTo, true)}</p></div>
         {holidays.length ? <ul className="divide-y rounded-lg border px-4">{[...holidays].sort((a, b) => a.date.localeCompare(b.date)).map(h =>
-            <li className="flex flex-wrap gap-x-3 py-2 text-sm" key={h.date}><time dateTime={h.date}>{dateLabel(h.date, true)}</time>{h.name}</li>)}</ul> :
+            <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" key={h.date}>
+                <div className="flex flex-wrap gap-x-3"><time dateTime={h.date}>{dateLabel(h.date, true)}</time><span>{h.name}</span></div>
+                <Button variant="destructive" size="icon-sm" disabled={busy} aria-label={`Удалить праздник «${h.name}» ${dateLabel(h.date, true)}`}
+                    onClick={() => void remove(h)}><Trash2Icon aria-hidden="true" /></Button>
+            </li>)}</ul> :
             <p className="text-sm text-muted-foreground">В этом семестре пока нет добавленных праздников.</p>}
         {error && <p role="alert">{error}</p>}
         <div className="grid items-start gap-4 md:grid-cols-2">

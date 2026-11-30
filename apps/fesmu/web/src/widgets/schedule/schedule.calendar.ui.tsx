@@ -130,7 +130,8 @@ export function ScheduleCalendar({ schedule }: { schedule: Schedule }) {
     const periodIds = new Set(timetable.periods.filter((period) => period.from <= range.to && period.to >= range.from).map(({ id }) => id));
     const periods = view.periods.filter(({ id }) => periodIds.has(id));
     const selected = lessons.find((lesson) => lesson.id === state.event);
-    const list = (state.layout ?? (params.get("view") === "cards" ? "list" : "grid")) === "list";
+    const list = mode === "range" || (state.layout ?? (params.get("view") === "cards" ? "list" : "grid")) === "list";
+    const showGrid = mode === "week" && !list;
     const days = calendarDays(range);
     const step = mode === "week" ? 7 : 1;
     const paged = mode === "day" || mode === "week";
@@ -156,6 +157,11 @@ export function ScheduleCalendar({ schedule }: { schedule: Schedule }) {
         setDraft(undefined);
         setState({ ...state, mode: nextMode, date: semesterDate(nextDate, semester), dateFrom: undefined, dateTo: undefined, event: undefined });
     };
+    const showWeekGrid = () => {
+        if (!list) return;
+        setDraft((current) => current && { ...current, dateFrom: undefined, dateTo: undefined });
+        setState({ ...state, layout: "grid", mode: "week", dateFrom: undefined, dateTo: undefined, event: undefined });
+    };
     const applyFilters = (nextFilters: FilterDraft) => {
         setDraft(undefined);
         setParams((current) => {
@@ -165,14 +171,15 @@ export function ScheduleCalendar({ schedule }: { schedule: Schedule }) {
                 days: nextFilters.weekdays.join(","),
                 type: nextFilters.kind,
                 room: rooms.includes(nextFilters.room ?? "") ? nextFilters.room : undefined,
-                from: nextFilters.dateFrom,
-                to: nextFilters.dateTo,
+                from: list ? nextFilters.dateFrom : undefined,
+                to: list ? nextFilters.dateTo : undefined,
             };
             for (const [key, value] of Object.entries(values)) {
                 if (value) next.set(key, value);
                 else next.delete(key);
             }
-            if (nextFilters.dateFrom !== filters.dateFrom || nextFilters.dateTo !== filters.dateTo) {
+            if (list && (nextFilters.dateFrom !== filters.dateFrom || nextFilters.dateTo !== filters.dateTo)) {
+                next.set("layout", "list");
                 if (nextFilters.dateFrom || nextFilters.dateTo) next.set("period", "range");
                 else if (mode === "range") next.delete("period");
             }
@@ -230,11 +237,11 @@ export function ScheduleCalendar({ schedule }: { schedule: Schedule }) {
                     </div>
                 </div>
 
-                {paged && <div className="flex flex-wrap items-end justify-end gap-3 border-t pt-3">
+                {(paged || list) && <div className="flex flex-wrap items-end justify-end gap-3 border-t pt-3">
                     <div className="flex flex-wrap items-end gap-2">
-                        {mode === "week" && (
-                            <div className="inline-flex gap-0.5 rounded-lg bg-muted p-0.5" role="group" aria-label="Вид недели">
-                                <Button type="button" size="sm" variant={list ? "ghost" : "outline"} aria-pressed={!list} onClick={() => setState({ ...state, layout: "grid" })}>Сетка</Button>
+                        {(mode === "week" || list) && (
+                            <div className="inline-flex gap-0.5 rounded-lg bg-muted p-0.5" role="group" aria-label="Вид расписания">
+                                <Button type="button" size="sm" variant={list ? "ghost" : "outline"} aria-pressed={!list} onClick={showWeekGrid}>Сетка</Button>
                                 <Button type="button" size="sm" variant={list ? "outline" : "ghost"} aria-pressed={list} onClick={() => setState({ ...state, layout: "list" })}>Список</Button>
                             </div>
                         )}
@@ -278,7 +285,7 @@ export function ScheduleCalendar({ schedule }: { schedule: Schedule }) {
                                 <ScheduleFilters schedule={schedule} />
                                 <CommonFilterSelect searchable label="Тип события" value={draft.kind} options={Object.entries(KIND_LABELS).map(([value, label]) => ({ value, label }))} allLabel="Все типы" onChange={(value) => setDraft({ ...draft, kind: value as CalendarUrl["kind"] })} />
                                 <CommonFilterSelect searchable label="Аудитория или площадка" value={draft.room} options={rooms.map((value) => ({ value, label: value }))} allLabel="Все площадки" onChange={(room) => setDraft({ ...draft, room })} />
-                                <fieldset className="min-w-0">
+                                {list && <fieldset className="min-w-0">
                                     <legend className="mb-1 text-xs font-medium text-muted-foreground">Даты</legend>
                                     <div className="flex flex-wrap items-center gap-1.5">
                                         <ScheduleDatePicker label="Даты: с" placeholder="С даты" clearable value={draft.dateFrom}
@@ -290,7 +297,7 @@ export function ScheduleCalendar({ schedule }: { schedule: Schedule }) {
                                             min={draft.dateFrom || semester.start} max={semester.end} reference={draft.dateFrom || date} today={today}
                                             onChange={(to) => setDraft({ ...draft, dateTo: to || undefined })} />
                                     </div>
-                                </fieldset>
+                                </fieldset>}
                                 {timetable.format === "weekly" && (
                                     <CommonFilterChips label="Дни недели" options={options.weekdays} value={draft.weekdays} onChange={(weekdays) => setDraft({ ...draft, weekdays })} />
                                 )}
@@ -324,7 +331,7 @@ export function ScheduleCalendar({ schedule }: { schedule: Schedule }) {
                     </EmptyHeader>
                 </Empty>
             )}
-            {mode === "week" && !list ? (
+            {showGrid ? (
                 <WeekBoard days={days} lessons={lessons} today={today} holidays={timetable.periods.filter(({ kind }) => kind === "holiday")} onDay={(day) => selectPeriod("day", day)} renderLesson={renderLesson} />
             ) : (
                 <div className="grid max-w-4xl gap-2">

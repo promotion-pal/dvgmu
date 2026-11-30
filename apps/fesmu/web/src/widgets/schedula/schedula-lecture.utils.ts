@@ -3,6 +3,14 @@ import type { WorkloadItem } from "@fesmu/contract/schedula/service/schedula.ser
 export const workloadRemaining = (row: WorkloadItem) => row.plannedHours - row.draftHours - row.publishedHours;
 export const workloadGroups = (row: WorkloadItem) => row.audiences.map(a => a.subgroup ? `${a.group} / ${a.subgroup}` : a.group).join(", ");
 
+export function workloadWithRemainingFirst(items: WorkloadItem[]) {
+    return items.toSorted((a, b) => Number(workloadRemaining(b) > 0) - Number(workloadRemaining(a) > 0));
+}
+
+function overlaps(a: WorkloadItem["audiences"][number], b: WorkloadItem["audiences"][number]) {
+    return a.group === b.group && (!a.subgroup || !b.subgroup || a.subgroup === b.subgroup);
+}
+
 export function incompatible(row: WorkloadItem, selected: WorkloadItem[]) {
     if (row.audiences.length + selected.reduce((total, item) => total + item.audiences.length, 0) > 50) {
         return "В одном занятии допускается до 50 групп и подгрупп";
@@ -11,7 +19,7 @@ export function incompatible(row: WorkloadItem, selected: WorkloadItem[]) {
         if (other.instructorId !== row.instructorId) return "Другой преподаватель";
         if (other.hoursPerClass !== row.hoursPerClass || other.durationMinutes !== row.durationMinutes) return "Другая длительность";
         if (other.dateTo < row.dateFrom || other.dateFrom > row.dateTo) return "Периоды нагрузки не пересекаются";
-        if (other.audiences.some(a => row.audiences.some(b => a.group === b.group && (!a.subgroup || !b.subgroup || a.subgroup === b.subgroup)))) {
+        if (other.audiences.some(a => row.audiences.some(b => overlaps(a, b)))) {
             return "Группа уже выбрана";
         }
     }

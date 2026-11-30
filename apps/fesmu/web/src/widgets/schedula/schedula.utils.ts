@@ -1,5 +1,7 @@
 import { ChangeType, EventStatus, EventType, PeriodType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { Event, PublicEvent } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
+import { matchPath } from "react-router-dom";
+import { ROUTE } from "../../shared/config/path";
 
 export const eventTypes = {
     [EventType.UNSPECIFIED]: "Событие",
@@ -59,6 +61,18 @@ export const addDays = (isoDate: string, days: number) => {
     return date.toISOString().slice(0, 10);
 };
 
+export const isSunday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay() === 0;
+
+export const skipSunday = (date: string, direction: -1 | 1 = 1) => isSunday(date) ? addDays(date, direction) : date;
+
+export function scheduleDayInRange(date: string, from: string, to: string) {
+    const clamped = date < from ? from : date > to ? to : date;
+    const next = skipSunday(clamped);
+    if (next <= to) return next;
+    const previous = skipSunday(clamped, -1);
+    return previous >= from ? previous : "";
+}
+
 export const dateLabel = (isoDate: string, withYear = false) => isoDate ? new Intl.DateTimeFormat("ru-RU", {
     weekday: "short", year: withYear ? "numeric" : undefined, month: "long", day: "numeric", timeZone: "UTC",
 }).format(new Date(`${isoDate}T12:00:00Z`)) : "Дата не назначена";
@@ -72,12 +86,58 @@ export function scheduleDate(value?: string) {
 export function scheduleWeek(date: string) {
     const day = new Date(`${date}T12:00:00Z`).getUTCDay();
     const from = addDays(date, -((day + 6) % 7));
-    return { from, to: addDays(from, 6) };
+    return { from, to: addDays(from, 5) };
 }
 
 type CalendarView = "mine" | "groups" | "transfers" | "all";
 
-export function calendarViewParams(search: string, current: CalendarView, next: CalendarView, lastGroup?: string) {
+export function schedulaReloadUrl(href: string, navigationType?: PerformanceNavigationTiming["type"]) {
+    if (navigationType !== "reload") return;
+    const url = new URL(href);
+    const cabinetCalendar = matchPath(ROUTE.SCHEDULA, url.pathname) && !url.searchParams.has("workload");
+    if (!cabinetCalendar && !matchPath(ROUTE.PUBLIC.SCHEDULA, url.pathname)) return;
+
+    for (const key of ["from", "to", "day", "layout"]) {
+        if (url.searchParams.has(key)) url.searchParams.delete(key);
+    }
+    if (new URLSearchParams(url.hash.slice(1)).has("event")) url.hash = "";
+    return url.href === href ? undefined : url.href;
+}
+
+export function mobileCalendarRange(today: string, from?: string, to?: string) {
+    if (from && to && from !== to) return { dateFrom: from, dateTo: to };
+    const week = scheduleWeek(skipSunday(from ?? to ?? today));
+    return { dateFrom: week.from, dateTo: scheduleDate(week.to) ?? "9999-12-31" };
+}
+
+export type CalendarAudience = { group: string; subgroup?: string };
+
+export const calendarAudiencesCodec = {
+    parse: (value: string | null) => {
+        const audiences = [...new URLSearchParams(value ?? "")]
+            .filter(([group]) => group)
+            .map(([group, subgroup]) => ({ group, subgroup: subgroup || undefined }));
+        return audiences.length ? audiences : undefined;
+    },
+    format: (audiences: CalendarAudience[]) => new URLSearchParams(audiences.map(({ group, subgroup }) => [group, subgroup ?? ""]))
+        .toString() || undefined,
+};
+
+export function calendarAudienceFilter(audiences: CalendarAudience[]) {
+    const single = audiences.length === 1 ? audiences[0] : undefined;
+    return { group: single?.group, subgroup: single?.subgroup, audiences: audiences.length > 1 ? audiences : undefined };
+}
+
+export const calendarRoomIdsCodec = {
+    parse: (value: string | null) => {
+        const ids = new URLSearchParams(value ?? "").getAll("id").filter(Boolean);
+        return ids.length ? ids : undefined;
+    },
+    format: (ids: string[]) => new URLSearchParams(ids.map((id) => ["id", id])).toString() || undefined,
+};
+
+export function calendarViewParams(search: string, current: CalendarView, next: CalendarView,
+    lastAudiences: CalendarAudience[] = [], lastRoomIds: string[] = []) {
     let params = new URLSearchParams(search);
     if (current === "all" && next !== "all") {
         params.delete("gridBack");
@@ -88,18 +148,25 @@ export function calendarViewParams(search: string, current: CalendarView, next: 
         params.delete("gridBack");
     } else if (next !== "transfers") {
         if (current === "groups" || next === "groups") {
-            for (const key of ["teacher", "subject", "site", "room"]) params.delete(key);
+            for (const key of ["teacher", "subject", "site", "room", "rooms"]) params.delete(key);
         }
         if (current === "groups" || next === "groups" || next === "mine") {
-            for (const key of ["group", "subgroup", "course"]) params.delete(key);
+            for (const key of ["group", "subgroup", "audiences", "course"]) params.delete(key);
         }
-        if (next === "groups" && lastGroup) params.set("group", lastGroup);
+        if (next === "groups") {
+            const { group, subgroup, audiences } = calendarAudienceFilter(lastAudiences);
+            if (group) params.set("group", group);
+            if (subgroup) params.set("subgroup", subgroup);
+            if (audiences) params.set("audiences", calendarAudiencesCodec.format(audiences)!);
+            const rooms = calendarRoomIdsCodec.format(lastRoomIds);
+            if (rooms) params.set("rooms", rooms);
+        }
     }
     params.set("view", next);
     return params;
 }
 
-const PUBLIC_FILTERS = ["group", "course", "subject", "site", "room", "type", "sources", "layout"];
+const PUBLIC_FILTERS = ["group", "course", "subject", "site", "room", "type", "layout"];
 
 export function publicScheduleParams(search: string, from: string, to: string) {
     const current = new URLSearchParams(search);
@@ -134,6 +201,17 @@ export function eventFields(event: Event | PublicEvent) {
         point: event.details?.meetingPoint || event.room?.site?.meetingPoint,
         instructor: [event.instructorName, event.details?.department].filter(Boolean).join(" · "),
     };
+}
+
+export function calendarEventsByStart(events: (Event | PublicEvent)[]) {
+    const groups = new Map<number | undefined, (Event | PublicEvent)[]>();
+    for (const event of events) {
+        const { start } = eventFields(event);
+        const group = groups.get(start) ?? [];
+        group.push(event);
+        groups.set(start, group);
+    }
+    return groups;
 }
 
 export function durationLabel(minutes: number) {

@@ -38,7 +38,8 @@ interface CommonFilterSelectProps {
 
 export const CommonFilterSelect: FC<CommonFilterSelectProps> = ({ label, value, onChange, options, allLabel, className, searchable, compact, disabled }) => (
     <CommonFilterField label={label} className={className}>
-        {searchable ? <SearchableFilterSelect {...{ label, value, onChange, options, allLabel, compact, disabled }} /> : <Select value={value ?? ALL_VALUE} disabled={disabled} onValueChange={(next) => onChange(next === ALL_VALUE ? undefined : next)}>
+        {searchable ? <SearchableFilterSelect {...{ label, options, allLabel, compact, disabled }}
+            values={value === undefined ? [] : [value]} onChange={([next]) => onChange(next)} /> : <Select value={value ?? ALL_VALUE} disabled={disabled} onValueChange={(next) => onChange(next === ALL_VALUE ? undefined : next)}>
             <SelectTrigger size={compact ? "sm" : "default"} className={cn("bg-background", compact ? "w-full min-w-0 text-xs" : "h-9 min-w-40")}>
                 <SelectValue />
             </SelectTrigger>
@@ -54,23 +55,39 @@ export const CommonFilterSelect: FC<CommonFilterSelectProps> = ({ label, value, 
     </CommonFilterField>
 );
 
-function SearchableFilterSelect({ label, value, onChange, options, allLabel, compact, disabled }: CommonFilterSelectProps) {
+interface CommonFilterMultiSelectProps extends Omit<CommonFilterSelectProps, "value" | "onChange" | "searchable"> {
+    values: string[];
+    onChange: (values: string[]) => void;
+    emptyLabel?: string;
+}
+
+export const CommonFilterMultiSelect: FC<CommonFilterMultiSelectProps> = ({ className, ...props }) => (
+    <CommonFilterField label={props.label} className={className}>
+        <SearchableFilterSelect {...props} multiple />
+    </CommonFilterField>
+);
+
+function SearchableFilterSelect({ label, values, onChange, options, allLabel, emptyLabel, compact, disabled, multiple }:
+    CommonFilterMultiSelectProps & { multiple?: boolean }) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
     const query = search.trim().toLocaleLowerCase("ru");
     const matches = options.filter((option) => option.label.toLocaleLowerCase("ru").includes(query));
-    const selected = options.find((option) => option.value === value);
-    const inputLabel = selected?.label ?? value ?? allLabel ?? "Выбрать";
-    const renderOption = (text: string, next?: string) => (
-        <Button key={next} type="button" variant="ghost" size="sm" className="w-full justify-between font-normal"
-            aria-pressed={next === value} onClick={() => {
-                onChange(next);
-                setOpen(false);
+    const inputLabel = values.length ? values.map((value) => options.find((option) => option.value === value)?.label ?? value).join(", ")
+        : emptyLabel ?? allLabel ?? "Выбрать";
+    const renderOption = (text: string, next?: string) => {
+        const selected = next === undefined ? values.length === 0 : values.includes(next);
+        return <Button key={next} type="button" variant="ghost" size="sm" className="w-full justify-between font-normal"
+            aria-pressed={selected} onClick={() => {
+                if (next === undefined) onChange([]);
+                else if (!multiple) onChange([next]);
+                else onChange(selected ? values.filter((value) => value !== next) : [...values, next]);
+                if (!multiple) setOpen(false);
             }}>
             <span className="truncate">{text}</span>
-            {next === value && <CheckIcon aria-hidden="true" />}
-        </Button>
-    );
+            {selected && <CheckIcon aria-hidden="true" />}
+        </Button>;
+    };
 
     return (
         <Popover open={open} onOpenChange={(next) => {

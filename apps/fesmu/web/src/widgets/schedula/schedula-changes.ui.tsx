@@ -9,8 +9,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/di
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { schedulaClient } from "./schedula.api";
+import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
-import { changeTypes, dateLabel, eventTime, readTime, timeLabel } from "./schedula.utils";
+import { changeTypes, dateLabel, eventTime, isSunday, readTime, timeLabel } from "./schedula.utils";
 
 const statuses = {
     [ChangeStatus.UNSPECIFIED]: "",
@@ -31,6 +32,10 @@ interface Props {
 
 export function SchedulaChanges({ event, catalog, canDecide, canSubmit, onClose, onSaved }: Props) {
     const [type, setType] = useState(ChangeType.MOVE);
+    const [day, setDay] = useState(() => {
+        const date = event.details?.date ?? "";
+        return isSunday(date) ? "" : date;
+    });
     const [changes, setChanges] = useState<Change[]>([]);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
@@ -62,12 +67,13 @@ export function SchedulaChanges({ event, catalog, canDecide, canSubmit, onClose,
 
     const submit = (form: FormEvent<HTMLFormElement>) => {
         form.preventDefault();
+        if (type === ChangeType.MOVE && !day) return;
         const values = new FormData(form.currentTarget);
         const value = (key: string) => String(values.get(key) ?? "").trim();
         void perform(async () => {
             const result = await schedulaClient.changeCreate({
                 eventId: event.id, revision: event.revision, type, reason: value("reason"),
-                date: value("date"), startMinute: value("start") ? readTime(value("start")) : undefined,
+                date: type === ChangeType.MOVE ? day : undefined, startMinute: value("start") ? readTime(value("start")) : undefined,
                 instructorId: value("teacher"), roomId: value("room"), meetingPoint: value("point"),
             });
             setIssues(result.issues);
@@ -129,7 +135,7 @@ export function SchedulaChanges({ event, catalog, canDecide, canSubmit, onClose,
                         </select>
                     </label>
                     {type === ChangeType.MOVE && <div className="grid gap-2 sm:grid-cols-2">
-                        <label className="grid gap-1">Новая дата<Input name="date" type="date" required defaultValue={event.details?.date} /></label>
+                        <SchedulaDateField label="Новая дата" value={day} disabled={busy} excludeSunday onChange={setDay} />
                         <label className="grid gap-1">Новое время<Input name="start" type="time" required
                             defaultValue={event.details?.startMinute === undefined ? undefined : timeLabel(event.details.startMinute)} /></label>
                     </div>}
@@ -151,7 +157,7 @@ export function SchedulaChanges({ event, catalog, canDecide, canSubmit, onClose,
                         <label className="grid gap-1">Новая точка сбора<Input name="point" /></label>
                     </>}
                     <label className="grid gap-1">Причина<Textarea name="reason" required /></label>
-                    <Button type="submit" disabled={busy}>Подать заявку</Button>
+                    <Button type="submit" disabled={busy || (type === ChangeType.MOVE && !day)}>Подать заявку</Button>
                 </form>}
             {issues.length > 0 && <SchedulaIssues issues={issues} />}
             {error && <p role="alert" className="text-destructive">{error}</p>}

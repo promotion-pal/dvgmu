@@ -11,7 +11,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
-import { dateLabel, eventTime, readTime, timeLabel } from "./schedula.utils";
+import { dateLabel, eventTime, isSunday, readTime, timeLabel } from "./schedula.utils";
 
 interface Props {
     event: Event;
@@ -22,7 +22,10 @@ interface Props {
 
 export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
     const detail = event.details;
-    const [day, setDay] = useState(detail?.date ?? "");
+    const [day, setDay] = useState(() => {
+        const date = detail?.date ?? "";
+        return isSunday(date) ? "" : date;
+    });
     const [start, setStart] = useState(detail?.startMinute === undefined ? "" : timeLabel(detail.startMinute));
     const [roomId, setRoomId] = useState(detail?.roomId ?? "");
     const [reason, setReason] = useState("");
@@ -35,7 +38,7 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
 
     const move = async (form: FormEvent<HTMLFormElement>) => {
         form.preventDefault();
-        if (busy || !changed || !reason.trim() || !Number.isInteger(minute)) return;
+        if (busy || !day || !changed || !reason.trim() || !Number.isInteger(minute)) return;
         setBusy(true);
         setIssues([]);
         setError("");
@@ -65,7 +68,7 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
             </DialogHeader>
             <form onSubmit={move} className="grid gap-3">
                 <div className="grid gap-3 sm:grid-cols-2">
-                    {term && <SchedulaDateField label="Дата занятия" value={day} min={term.dateFrom} max={term.dateTo} disabled={busy} onChange={setDay} />}
+                    {term && <SchedulaDateField label="Дата занятия" value={day} min={term.dateFrom} max={term.dateTo} disabled={busy} excludeSunday onChange={setDay} />}
                     <label className="grid gap-1 text-sm">Время начала
                         <Input type="time" required value={start} onChange={(e) => setStart(e.target.value)} disabled={busy} />
                     </label>
@@ -85,7 +88,7 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 <DialogFooter>
                     <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Закрыть</Button>
-                    <Button type="submit" disabled={busy || !term || !changed || !start || !roomId || !reason.trim()}>
+                    <Button type="submit" disabled={busy || !term || !day || !changed || !start || !roomId || !reason.trim()}>
                         {busy ? "Переносим…" : "Перенести занятие"}
                     </Button>
                 </DialogFooter>

@@ -10,9 +10,9 @@ import { today } from "./schedula.utils";
 const localDate = (value: string) => new Date(value + "T00:00:00");
 const isoDateFormat = new Intl.DateTimeFormat("sv-SE");
 
-export function SchedulaDateField({ label, value, min, max, disabled, hideLabel, clearable, onChange, compact, open: controlledOpen, onOpenChange }: {
+export function SchedulaDateField({ label, value, min, max, disabled, excludeSunday, hideLabel, clearable, onChange, compact, open: controlledOpen, onOpenChange }: {
     label: string; value?: string; min?: string; max?: string; disabled?: boolean;
-    hideLabel?: boolean; clearable?: boolean; onChange: (value: string) => void;
+    excludeSunday?: boolean; hideLabel?: boolean; clearable?: boolean; onChange: (value: string) => void;
     compact?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void;
 }) {
     const id = useId();
@@ -38,7 +38,7 @@ export function SchedulaDateField({ label, value, min, max, disabled, hideLabel,
                 onCloseAutoFocus={(event) => { if (controlledOpen !== undefined && document.querySelector('[data-slot="popover-trigger"][data-state="open"]')) event.preventDefault(); }}>
                 <Calendar mode="single" required autoFocus locale={ru} today={localDate(today())}
                     selected={selected} defaultMonth={month} startMonth={firstMonth} endMonth={lastMonth}
-                    disabled={(day) => Boolean((firstMonth && day < firstMonth) || (lastMonth && day > lastMonth))}
+                    disabled={(day) => Boolean((excludeSunday && day.getDay() === 0) || (firstMonth && day < firstMonth) || (lastMonth && day > lastMonth))}
                     onSelect={(day) => choose(isoDateFormat.format(day))} />
                 {clearable && selected && <Button type="button" variant="ghost" className="w-full" onClick={() => choose("")}>Очистить дату</Button>}
             </PopoverContent>
