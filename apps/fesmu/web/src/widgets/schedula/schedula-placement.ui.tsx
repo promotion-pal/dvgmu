@@ -142,7 +142,12 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
                                     {rooms.map((room) => {
                                         const cell = cells.get(room.id);
                                         return <td key={room.id} className="border-l p-1">{!cell ? <span>Закрыто</span> :
-                                            !series && cell.blockers.length ? <span className="text-muted-foreground">{cell.blockers.join(". ")}</span> :
+                                            !series && cell.blockers.length ? <details key={day.date} className="min-w-32 rounded border bg-muted/40 p-2"
+                                                onToggle={(e) => { if (e.currentTarget.open) { setChoice(undefined); setError(""); } }}>
+                                                <summary className="cursor-pointer font-medium">Недоступно · {cell.blockers.length}</summary>
+                                                <ul className="mt-2 list-disc space-y-1 pl-4">{cell.blockers.map((reason, index) =>
+                                                    <li key={index}>{reason}</li>)}</ul>
+                                            </details> :
                                                 <button type="button" disabled={busy} aria-pressed={selected === cell}
                                                     aria-label={`${timeLabel(start)}, ${room.name}`}
                                                     className="w-full rounded border p-2 text-left hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground"

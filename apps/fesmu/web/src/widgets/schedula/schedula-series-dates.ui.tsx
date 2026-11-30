@@ -83,7 +83,8 @@ export function SchedulaSeriesDates({ day, cell, room, busy, setBusy, onSaved, o
                         setRequestId(crypto.randomUUID());
                         setError("");
                     }} />
-                    <span>{dateLabel(date)}{blockers.length > 0 && ` — ${blockers.join(". ")}`}
+                    <span>{dateLabel(date)}{blockers.map((reason, index) =>
+                        <span key={index} className="block text-muted-foreground">{reason}</span>)}
                         {warnings.length > 0 && <span className="block text-muted-foreground">{warnings.join(". ")}</span>}</span>
                 </label>)}
             </fieldset>
