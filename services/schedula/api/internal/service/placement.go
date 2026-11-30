@@ -167,7 +167,9 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 	if err != nil {
 		return nil, err
 	}
-	result := &rpc.WorkloadGridFetchResponse{Item: workloadProto(p.item), DateCount: int32(len(p.dates))}
+	result := &rpc.WorkloadGridFetchResponse{
+		Item: workloadProto(p.item), DateCount: int32(len(p.dates)), ExpectedAttendance: p.base.ExpectedAttendance,
+	}
 	if in.RoomId != "" {
 		room, ok := p.catalog.rooms[in.RoomId]
 		if !ok || !validTime(in.StartMinute, p.base.DurationMinutes) {

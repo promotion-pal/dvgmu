@@ -105,6 +105,9 @@ func (s *Service) Completeness(ctx context.Context, termID string) ([]*pb.Comple
 }
 
 func attendance(event models.Event, groups []Group) models.Event {
+	if event.ExpectedAttendance > 0 {
+		return event
+	}
 	if slices.ContainsFunc(event.Audiences, func(a models.Audience) bool { return a.Subgroup != "" }) {
 		return event
 	}
