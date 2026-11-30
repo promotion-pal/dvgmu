@@ -197,6 +197,8 @@ func New(
 		mux.Handle(requestserviceconnect.ServiceSettingsServiceUpdateStartTaskTransitionProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.ServiceSettingsServiceUpdateCompleteTaskTransitionProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.QueueServiceListMyQueuesProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.QueueServiceGetReviewQueueProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.QueueServiceUpdateReviewQueueProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.QueueAccessServiceGrantQueueViewAccessProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.QueueAccessServiceListQueueViewAccessProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.QueueAccessServiceRevokeQueueViewAccessProcedure, requestsProxy)

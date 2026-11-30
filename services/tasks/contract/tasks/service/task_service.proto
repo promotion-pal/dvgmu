@@ -155,6 +155,8 @@ message GetQueueTaskResponse {
   // The form version recorded on the task. Absent if submitted without a saved form.
   tasks.entity.ServiceFormSchema form_schema = 5;
   optional string assignee_uuid = 6;
+  // Original routing decision, including the reason why review was needed.
+  string routing_outcome = 7;
 }
 
 message ListEligibleAssigneesRequest {

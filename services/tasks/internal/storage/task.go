@@ -77,7 +77,7 @@ func getTaskDetails(query *gorm.DB, taskUUID string) (models.TaskDetails, error)
 	err := tasksWithCatalog(query).
 		Select(taskSummaryColumns+`, tasks.description, COALESCE(tasks.direction_id, 0) AS direction_id,
 			tasks.updated_at, tasks.version, COALESCE(tasks.form_version, 0) AS form_version,
-			tasks.extra_fields, tasks.assignee_uuid, tasks.result, tasks.completed_at, forms.schema AS form_schema`).
+			tasks.extra_fields, tasks.assignee_uuid, tasks.result, tasks.completed_at, tasks.routing_outcome, forms.schema AS form_schema`).
 		Joins("LEFT JOIN service_form_versions AS forms ON forms.service_id = tasks.service_id AND forms.version = tasks.form_version").
 		Where("tasks.uuid = CAST(? AS uuid)", taskUUID).
 		Take(&task).Error
@@ -241,6 +241,12 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		task.RoutingOutcome = resolution.Outcome
 		if resolution.Outcome == models.RouteMatched {
 			task.QueueID = &resolution.QueueID
+		} else {
+			queueID, err := activeReviewQueue(tx)
+			if err != nil {
+				return err
+			}
+			task.QueueID = queueID
 		}
 
 		var sequence int64

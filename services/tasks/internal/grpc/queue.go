@@ -9,6 +9,7 @@ import (
 	"dvgmu/tasks/internal/access"
 	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/service"
+	"dvgmu/tasks/internal/storage"
 	entity "fesmu/contract/tasks/entity"
 	api "fesmu/contract/tasks/service"
 	"gorm.io/gorm"
@@ -87,6 +88,8 @@ func (c *QueueController) rpcError(err error) error {
 	switch {
 	case errors.Is(err, service.ErrInvalidQueue):
 		return connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, storage.ErrReviewQueueInactive):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("queue not found"))
 	case errors.Is(err, gorm.ErrDuplicatedKey):

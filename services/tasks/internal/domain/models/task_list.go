@@ -16,17 +16,18 @@ type TaskListItem struct {
 }
 
 type TaskDetails struct {
-	TaskListItem `gorm:"embedded"`
-	Description  string
-	DirectionID  int64
-	UpdatedAt    time.Time
-	Version      int64
-	FormVersion  int64
-	ExtraFields  string
-	FormSchema   *string
-	AssigneeUUID *string
-	Result       *string
-	CompletedAt  *time.Time
+	TaskListItem   `gorm:"embedded"`
+	Description    string
+	DirectionID    int64
+	UpdatedAt      time.Time
+	Version        int64
+	FormVersion    int64
+	ExtraFields    string
+	FormSchema     *string
+	AssigneeUUID   *string
+	Result         *string
+	CompletedAt    *time.Time
+	RoutingOutcome RouteOutcome
 }
 
 type TaskListCursor struct {

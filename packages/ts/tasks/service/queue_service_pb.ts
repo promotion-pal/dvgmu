@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/service/queue_service.proto.
  */
 export const file_tasks_service_queue_service: GenFile = /*@__PURE__*/
-  fileDesc("CiF0YXNrcy9zZXJ2aWNlL3F1ZXVlX3NlcnZpY2UucHJvdG8SDXRhc2tzLnNlcnZpY2UiMAoSQ3JlYXRlUXVldWVSZXF1ZXN0EgwKBGNvZGUYASABKAkSDAoEbmFtZRgCIAEoCSI5ChNDcmVhdGVRdWV1ZVJlc3BvbnNlEiIKBXF1ZXVlGAEgASgLMhMudGFza3MuZW50aXR5LlF1ZXVlIh8KD0dldFF1ZXVlUmVxdWVzdBIMCgRjb2RlGAEgASgJIjYKEEdldFF1ZXVlUmVzcG9uc2USIgoFcXVldWUYASABKAsyEy50YXNrcy5lbnRpdHkuUXVldWUiWgoRTGlzdFF1ZXVlc1JlcXVlc3QSEQoJcGFnZV9zaXplGAEgASgFEhIKCmFmdGVyX2NvZGUYAiABKAkSEwoGYWN0aXZlGAMgASgISACIAQFCCQoHX2FjdGl2ZSJSChJMaXN0UXVldWVzUmVzcG9uc2USIwoGcXVldWVzGAEgAygLMhMudGFza3MuZW50aXR5LlF1ZXVlEhcKD25leHRfYWZ0ZXJfY29kZRgCIAEoCSJeChJVcGRhdGVRdWV1ZVJlcXVlc3QSDAoEY29kZRgBIAEoCRIRCgRuYW1lGAIgASgJSACIAQESEwoGYWN0aXZlGAMgASgISAGIAQFCBwoFX25hbWVCCQoHX2FjdGl2ZSI5ChNVcGRhdGVRdWV1ZVJlc3BvbnNlEiIKBXF1ZXVlGAEgASgLMhMudGFza3MuZW50aXR5LlF1ZXVlIlwKE0xpc3RNeVF1ZXVlc1JlcXVlc3QSEQoJcGFnZV9zaXplGAEgASgFEhIKCmFmdGVyX2NvZGUYAiABKAkSEwoGYWN0aXZlGAMgASgISACIAQFCCQoHX2FjdGl2ZSJUChRMaXN0TXlRdWV1ZXNSZXNwb25zZRIjCgZxdWV1ZXMYASADKAsyEy50YXNrcy5lbnRpdHkuUXVldWUSFwoPbmV4dF9hZnRlcl9jb2RlGAIgASgJMrMDCgxRdWV1ZVNlcnZpY2USVAoLQ3JlYXRlUXVldWUSIS50YXNrcy5zZXJ2aWNlLkNyZWF0ZVF1ZXVlUmVxdWVzdBoiLnRhc2tzLnNlcnZpY2UuQ3JlYXRlUXVldWVSZXNwb25zZRJLCghHZXRRdWV1ZRIeLnRhc2tzLnNlcnZpY2UuR2V0UXVldWVSZXF1ZXN0Gh8udGFza3Muc2VydmljZS5HZXRRdWV1ZVJlc3BvbnNlElEKCkxpc3RRdWV1ZXMSIC50YXNrcy5zZXJ2aWNlLkxpc3RRdWV1ZXNSZXF1ZXN0GiEudGFza3Muc2VydmljZS5MaXN0UXVldWVzUmVzcG9uc2USVAoLVXBkYXRlUXVldWUSIS50YXNrcy5zZXJ2aWNlLlVwZGF0ZVF1ZXVlUmVxdWVzdBoiLnRhc2tzLnNlcnZpY2UuVXBkYXRlUXVldWVSZXNwb25zZRJXCgxMaXN0TXlRdWV1ZXMSIi50YXNrcy5zZXJ2aWNlLkxpc3RNeVF1ZXVlc1JlcXVlc3QaIy50YXNrcy5zZXJ2aWNlLkxpc3RNeVF1ZXVlc1Jlc3BvbnNlQpkBChFjb20udGFza3Muc2VydmljZUIRUXVldWVTZXJ2aWNlUHJvdG9QAVocZmVzbXUvY29udHJhY3QvdGFza3Mvc2VydmljZaICA1RTWKoCDVRhc2tzLlNlcnZpY2XKAg1UYXNrc1xTZXJ2aWNl4gIZVGFza3NcU2VydmljZVxHUEJNZXRhZGF0YeoCDlRhc2tzOjpTZXJ2aWNlYgZwcm90bzM", [file_tasks_entity_queue]);
+  fileDesc("CiF0YXNrcy9zZXJ2aWNlL3F1ZXVlX3NlcnZpY2UucHJvdG8SDXRhc2tzLnNlcnZpY2UiMAoSQ3JlYXRlUXVldWVSZXF1ZXN0EgwKBGNvZGUYASABKAkSDAoEbmFtZRgCIAEoCSI5ChNDcmVhdGVRdWV1ZVJlc3BvbnNlEiIKBXF1ZXVlGAEgASgLMhMudGFza3MuZW50aXR5LlF1ZXVlIh8KD0dldFF1ZXVlUmVxdWVzdBIMCgRjb2RlGAEgASgJIjYKEEdldFF1ZXVlUmVzcG9uc2USIgoFcXVldWUYASABKAsyEy50YXNrcy5lbnRpdHkuUXVldWUiWgoRTGlzdFF1ZXVlc1JlcXVlc3QSEQoJcGFnZV9zaXplGAEgASgFEhIKCmFmdGVyX2NvZGUYAiABKAkSEwoGYWN0aXZlGAMgASgISACIAQFCCQoHX2FjdGl2ZSJSChJMaXN0UXVldWVzUmVzcG9uc2USIwoGcXVldWVzGAEgAygLMhMudGFza3MuZW50aXR5LlF1ZXVlEhcKD25leHRfYWZ0ZXJfY29kZRgCIAEoCSJeChJVcGRhdGVRdWV1ZVJlcXVlc3QSDAoEY29kZRgBIAEoCRIRCgRuYW1lGAIgASgJSACIAQESEwoGYWN0aXZlGAMgASgISAGIAQFCBwoFX25hbWVCCQoHX2FjdGl2ZSI5ChNVcGRhdGVRdWV1ZVJlc3BvbnNlEiIKBXF1ZXVlGAEgASgLMhMudGFza3MuZW50aXR5LlF1ZXVlIlwKE0xpc3RNeVF1ZXVlc1JlcXVlc3QSEQoJcGFnZV9zaXplGAEgASgFEhIKCmFmdGVyX2NvZGUYAiABKAkSEwoGYWN0aXZlGAMgASgISACIAQFCCQoHX2FjdGl2ZSJUChRMaXN0TXlRdWV1ZXNSZXNwb25zZRIjCgZxdWV1ZXMYASADKAsyEy50YXNrcy5lbnRpdHkuUXVldWUSFwoPbmV4dF9hZnRlcl9jb2RlGAIgASgJIhcKFUdldFJldmlld1F1ZXVlUmVxdWVzdCJAChZHZXRSZXZpZXdRdWV1ZVJlc3BvbnNlEhcKCnF1ZXVlX2NvZGUYASABKAlIAIgBAUINCgtfcXVldWVfY29kZSJCChhVcGRhdGVSZXZpZXdRdWV1ZVJlcXVlc3QSFwoKcXVldWVfY29kZRgBIAEoCUgAiAEBQg0KC19xdWV1ZV9jb2RlIkMKGVVwZGF0ZVJldmlld1F1ZXVlUmVzcG9uc2USFwoKcXVldWVfY29kZRgBIAEoCUgAiAEBQg0KC19xdWV1ZV9jb2RlMvoECgxRdWV1ZVNlcnZpY2USVAoLQ3JlYXRlUXVldWUSIS50YXNrcy5zZXJ2aWNlLkNyZWF0ZVF1ZXVlUmVxdWVzdBoiLnRhc2tzLnNlcnZpY2UuQ3JlYXRlUXVldWVSZXNwb25zZRJLCghHZXRRdWV1ZRIeLnRhc2tzLnNlcnZpY2UuR2V0UXVldWVSZXF1ZXN0Gh8udGFza3Muc2VydmljZS5HZXRRdWV1ZVJlc3BvbnNlElEKCkxpc3RRdWV1ZXMSIC50YXNrcy5zZXJ2aWNlLkxpc3RRdWV1ZXNSZXF1ZXN0GiEudGFza3Muc2VydmljZS5MaXN0UXVldWVzUmVzcG9uc2USVAoLVXBkYXRlUXVldWUSIS50YXNrcy5zZXJ2aWNlLlVwZGF0ZVF1ZXVlUmVxdWVzdBoiLnRhc2tzLnNlcnZpY2UuVXBkYXRlUXVldWVSZXNwb25zZRJXCgxMaXN0TXlRdWV1ZXMSIi50YXNrcy5zZXJ2aWNlLkxpc3RNeVF1ZXVlc1JlcXVlc3QaIy50YXNrcy5zZXJ2aWNlLkxpc3RNeVF1ZXVlc1Jlc3BvbnNlEl0KDkdldFJldmlld1F1ZXVlEiQudGFza3Muc2VydmljZS5HZXRSZXZpZXdRdWV1ZVJlcXVlc3QaJS50YXNrcy5zZXJ2aWNlLkdldFJldmlld1F1ZXVlUmVzcG9uc2USZgoRVXBkYXRlUmV2aWV3UXVldWUSJy50YXNrcy5zZXJ2aWNlLlVwZGF0ZVJldmlld1F1ZXVlUmVxdWVzdBooLnRhc2tzLnNlcnZpY2UuVXBkYXRlUmV2aWV3UXVldWVSZXNwb25zZUKZAQoRY29tLnRhc2tzLnNlcnZpY2VCEVF1ZXVlU2VydmljZVByb3RvUAFaHGZlc211L2NvbnRyYWN0L3Rhc2tzL3NlcnZpY2WiAgNUU1iqAg1UYXNrcy5TZXJ2aWNlygINVGFza3NcU2VydmljZeICGVRhc2tzXFNlcnZpY2VcR1BCTWV0YWRhdGHqAg5UYXNrczo6U2VydmljZWIGcHJvdG8z", [file_tasks_entity_queue]);
 
 /**
  * @generated from message tasks.service.CreateQueueRequest
@@ -244,6 +244,72 @@ export const ListMyQueuesResponseSchema: GenMessage<ListMyQueuesResponse> = /*@_
   messageDesc(file_tasks_service_queue_service, 9);
 
 /**
+ * @generated from message tasks.service.GetReviewQueueRequest
+ */
+export type GetReviewQueueRequest = Message<"tasks.service.GetReviewQueueRequest"> & {
+};
+
+/**
+ * Describes the message tasks.service.GetReviewQueueRequest.
+ * Use `create(GetReviewQueueRequestSchema)` to create a new message.
+ */
+export const GetReviewQueueRequestSchema: GenMessage<GetReviewQueueRequest> = /*@__PURE__*/
+  messageDesc(file_tasks_service_queue_service, 10);
+
+/**
+ * @generated from message tasks.service.GetReviewQueueResponse
+ */
+export type GetReviewQueueResponse = Message<"tasks.service.GetReviewQueueResponse"> & {
+  /**
+   * @generated from field: optional string queue_code = 1;
+   */
+  queueCode?: string | undefined;
+};
+
+/**
+ * Describes the message tasks.service.GetReviewQueueResponse.
+ * Use `create(GetReviewQueueResponseSchema)` to create a new message.
+ */
+export const GetReviewQueueResponseSchema: GenMessage<GetReviewQueueResponse> = /*@__PURE__*/
+  messageDesc(file_tasks_service_queue_service, 11);
+
+/**
+ * @generated from message tasks.service.UpdateReviewQueueRequest
+ */
+export type UpdateReviewQueueRequest = Message<"tasks.service.UpdateReviewQueueRequest"> & {
+  /**
+   * Omit to clear the review queue.
+   *
+   * @generated from field: optional string queue_code = 1;
+   */
+  queueCode?: string | undefined;
+};
+
+/**
+ * Describes the message tasks.service.UpdateReviewQueueRequest.
+ * Use `create(UpdateReviewQueueRequestSchema)` to create a new message.
+ */
+export const UpdateReviewQueueRequestSchema: GenMessage<UpdateReviewQueueRequest> = /*@__PURE__*/
+  messageDesc(file_tasks_service_queue_service, 12);
+
+/**
+ * @generated from message tasks.service.UpdateReviewQueueResponse
+ */
+export type UpdateReviewQueueResponse = Message<"tasks.service.UpdateReviewQueueResponse"> & {
+  /**
+   * @generated from field: optional string queue_code = 1;
+   */
+  queueCode?: string | undefined;
+};
+
+/**
+ * Describes the message tasks.service.UpdateReviewQueueResponse.
+ * Use `create(UpdateReviewQueueResponseSchema)` to create a new message.
+ */
+export const UpdateReviewQueueResponseSchema: GenMessage<UpdateReviewQueueResponse> = /*@__PURE__*/
+  messageDesc(file_tasks_service_queue_service, 13);
+
+/**
  * @generated from service tasks.service.QueueService
  */
 export const QueueService: GenService<{
@@ -288,6 +354,22 @@ export const QueueService: GenService<{
     methodKind: "unary";
     input: typeof ListMyQueuesRequestSchema;
     output: typeof ListMyQueuesResponseSchema;
+  },
+  /**
+   * @generated from rpc tasks.service.QueueService.GetReviewQueue
+   */
+  getReviewQueue: {
+    methodKind: "unary";
+    input: typeof GetReviewQueueRequestSchema;
+    output: typeof GetReviewQueueResponseSchema;
+  },
+  /**
+   * @generated from rpc tasks.service.QueueService.UpdateReviewQueue
+   */
+  updateReviewQueue: {
+    methodKind: "unary";
+    input: typeof UpdateReviewQueueRequestSchema;
+    output: typeof UpdateReviewQueueResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_tasks_service_queue_service, 0);

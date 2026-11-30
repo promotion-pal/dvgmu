@@ -1116,10 +1116,12 @@ type GetQueueTaskResponse struct {
 	StatusName   string                 `protobuf:"bytes,3,opt,name=status_name,json=statusName,proto3" json:"status_name,omitempty"`
 	PriorityName string                 `protobuf:"bytes,4,opt,name=priority_name,json=priorityName,proto3" json:"priority_name,omitempty"`
 	// The form version recorded on the task. Absent if submitted without a saved form.
-	FormSchema    *entity.ServiceFormSchema `protobuf:"bytes,5,opt,name=form_schema,json=formSchema,proto3" json:"form_schema,omitempty"`
-	AssigneeUuid  *string                   `protobuf:"bytes,6,opt,name=assignee_uuid,json=assigneeUuid,proto3,oneof" json:"assignee_uuid,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	FormSchema   *entity.ServiceFormSchema `protobuf:"bytes,5,opt,name=form_schema,json=formSchema,proto3" json:"form_schema,omitempty"`
+	AssigneeUuid *string                   `protobuf:"bytes,6,opt,name=assignee_uuid,json=assigneeUuid,proto3,oneof" json:"assignee_uuid,omitempty"`
+	// Original routing decision, including the reason why review was needed.
+	RoutingOutcome string `protobuf:"bytes,7,opt,name=routing_outcome,json=routingOutcome,proto3" json:"routing_outcome,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *GetQueueTaskResponse) Reset() {
@@ -1190,6 +1192,13 @@ func (x *GetQueueTaskResponse) GetFormSchema() *entity.ServiceFormSchema {
 func (x *GetQueueTaskResponse) GetAssigneeUuid() string {
 	if x != nil && x.AssigneeUuid != nil {
 		return *x.AssigneeUuid
+	}
+	return ""
+}
+
+func (x *GetQueueTaskResponse) GetRoutingOutcome() string {
+	if x != nil {
+		return x.RoutingOutcome
 	}
 	return ""
 }
@@ -2206,7 +2215,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\x13GetQueueTaskRequest\x12\x1d\n" +
 	"\n" +
 	"queue_code\x18\x01 \x01(\tR\tqueueCode\x12\x12\n" +
-	"\x04uuid\x18\x02 \x01(\tR\x04uuid\"\xa5\x02\n" +
+	"\x04uuid\x18\x02 \x01(\tR\x04uuid\"\xce\x02\n" +
 	"\x14GetQueueTaskResponse\x12&\n" +
 	"\x04task\x18\x01 \x01(\v2\x12.tasks.entity.TaskR\x04task\x12!\n" +
 	"\fservice_name\x18\x02 \x01(\tR\vserviceName\x12\x1f\n" +
@@ -2215,7 +2224,8 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\rpriority_name\x18\x04 \x01(\tR\fpriorityName\x12@\n" +
 	"\vform_schema\x18\x05 \x01(\v2\x1f.tasks.entity.ServiceFormSchemaR\n" +
 	"formSchema\x12(\n" +
-	"\rassignee_uuid\x18\x06 \x01(\tH\x00R\fassigneeUuid\x88\x01\x01B\x10\n" +
+	"\rassignee_uuid\x18\x06 \x01(\tH\x00R\fassigneeUuid\x88\x01\x01\x12'\n" +
+	"\x0frouting_outcome\x18\a \x01(\tR\x0eroutingOutcomeB\x10\n" +
 	"\x0e_assignee_uuid\"w\n" +
 	"\x1cListEligibleAssigneesRequest\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x1b\n" +

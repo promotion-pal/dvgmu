@@ -46,6 +46,12 @@ const (
 	// QueueServiceListMyQueuesProcedure is the fully-qualified name of the QueueService's ListMyQueues
 	// RPC.
 	QueueServiceListMyQueuesProcedure = "/tasks.service.QueueService/ListMyQueues"
+	// QueueServiceGetReviewQueueProcedure is the fully-qualified name of the QueueService's
+	// GetReviewQueue RPC.
+	QueueServiceGetReviewQueueProcedure = "/tasks.service.QueueService/GetReviewQueue"
+	// QueueServiceUpdateReviewQueueProcedure is the fully-qualified name of the QueueService's
+	// UpdateReviewQueue RPC.
+	QueueServiceUpdateReviewQueueProcedure = "/tasks.service.QueueService/UpdateReviewQueue"
 )
 
 // QueueServiceClient is a client for the tasks.service.QueueService service.
@@ -56,6 +62,8 @@ type QueueServiceClient interface {
 	UpdateQueue(context.Context, *connect.Request[service.UpdateQueueRequest]) (*connect.Response[service.UpdateQueueResponse], error)
 	// Lists queues with a personal view grant for the signed-in user.
 	ListMyQueues(context.Context, *connect.Request[service.ListMyQueuesRequest]) (*connect.Response[service.ListMyQueuesResponse], error)
+	GetReviewQueue(context.Context, *connect.Request[service.GetReviewQueueRequest]) (*connect.Response[service.GetReviewQueueResponse], error)
+	UpdateReviewQueue(context.Context, *connect.Request[service.UpdateReviewQueueRequest]) (*connect.Response[service.UpdateReviewQueueResponse], error)
 }
 
 // NewQueueServiceClient constructs a client for the tasks.service.QueueService service. By default,
@@ -99,16 +107,30 @@ func NewQueueServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(queueServiceMethods.ByName("ListMyQueues")),
 			connect.WithClientOptions(opts...),
 		),
+		getReviewQueue: connect.NewClient[service.GetReviewQueueRequest, service.GetReviewQueueResponse](
+			httpClient,
+			baseURL+QueueServiceGetReviewQueueProcedure,
+			connect.WithSchema(queueServiceMethods.ByName("GetReviewQueue")),
+			connect.WithClientOptions(opts...),
+		),
+		updateReviewQueue: connect.NewClient[service.UpdateReviewQueueRequest, service.UpdateReviewQueueResponse](
+			httpClient,
+			baseURL+QueueServiceUpdateReviewQueueProcedure,
+			connect.WithSchema(queueServiceMethods.ByName("UpdateReviewQueue")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // queueServiceClient implements QueueServiceClient.
 type queueServiceClient struct {
-	createQueue  *connect.Client[service.CreateQueueRequest, service.CreateQueueResponse]
-	getQueue     *connect.Client[service.GetQueueRequest, service.GetQueueResponse]
-	listQueues   *connect.Client[service.ListQueuesRequest, service.ListQueuesResponse]
-	updateQueue  *connect.Client[service.UpdateQueueRequest, service.UpdateQueueResponse]
-	listMyQueues *connect.Client[service.ListMyQueuesRequest, service.ListMyQueuesResponse]
+	createQueue       *connect.Client[service.CreateQueueRequest, service.CreateQueueResponse]
+	getQueue          *connect.Client[service.GetQueueRequest, service.GetQueueResponse]
+	listQueues        *connect.Client[service.ListQueuesRequest, service.ListQueuesResponse]
+	updateQueue       *connect.Client[service.UpdateQueueRequest, service.UpdateQueueResponse]
+	listMyQueues      *connect.Client[service.ListMyQueuesRequest, service.ListMyQueuesResponse]
+	getReviewQueue    *connect.Client[service.GetReviewQueueRequest, service.GetReviewQueueResponse]
+	updateReviewQueue *connect.Client[service.UpdateReviewQueueRequest, service.UpdateReviewQueueResponse]
 }
 
 // CreateQueue calls tasks.service.QueueService.CreateQueue.
@@ -136,6 +158,16 @@ func (c *queueServiceClient) ListMyQueues(ctx context.Context, req *connect.Requ
 	return c.listMyQueues.CallUnary(ctx, req)
 }
 
+// GetReviewQueue calls tasks.service.QueueService.GetReviewQueue.
+func (c *queueServiceClient) GetReviewQueue(ctx context.Context, req *connect.Request[service.GetReviewQueueRequest]) (*connect.Response[service.GetReviewQueueResponse], error) {
+	return c.getReviewQueue.CallUnary(ctx, req)
+}
+
+// UpdateReviewQueue calls tasks.service.QueueService.UpdateReviewQueue.
+func (c *queueServiceClient) UpdateReviewQueue(ctx context.Context, req *connect.Request[service.UpdateReviewQueueRequest]) (*connect.Response[service.UpdateReviewQueueResponse], error) {
+	return c.updateReviewQueue.CallUnary(ctx, req)
+}
+
 // QueueServiceHandler is an implementation of the tasks.service.QueueService service.
 type QueueServiceHandler interface {
 	CreateQueue(context.Context, *connect.Request[service.CreateQueueRequest]) (*connect.Response[service.CreateQueueResponse], error)
@@ -144,6 +176,8 @@ type QueueServiceHandler interface {
 	UpdateQueue(context.Context, *connect.Request[service.UpdateQueueRequest]) (*connect.Response[service.UpdateQueueResponse], error)
 	// Lists queues with a personal view grant for the signed-in user.
 	ListMyQueues(context.Context, *connect.Request[service.ListMyQueuesRequest]) (*connect.Response[service.ListMyQueuesResponse], error)
+	GetReviewQueue(context.Context, *connect.Request[service.GetReviewQueueRequest]) (*connect.Response[service.GetReviewQueueResponse], error)
+	UpdateReviewQueue(context.Context, *connect.Request[service.UpdateReviewQueueRequest]) (*connect.Response[service.UpdateReviewQueueResponse], error)
 }
 
 // NewQueueServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -183,6 +217,18 @@ func NewQueueServiceHandler(svc QueueServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(queueServiceMethods.ByName("ListMyQueues")),
 		connect.WithHandlerOptions(opts...),
 	)
+	queueServiceGetReviewQueueHandler := connect.NewUnaryHandler(
+		QueueServiceGetReviewQueueProcedure,
+		svc.GetReviewQueue,
+		connect.WithSchema(queueServiceMethods.ByName("GetReviewQueue")),
+		connect.WithHandlerOptions(opts...),
+	)
+	queueServiceUpdateReviewQueueHandler := connect.NewUnaryHandler(
+		QueueServiceUpdateReviewQueueProcedure,
+		svc.UpdateReviewQueue,
+		connect.WithSchema(queueServiceMethods.ByName("UpdateReviewQueue")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/tasks.service.QueueService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case QueueServiceCreateQueueProcedure:
@@ -195,6 +241,10 @@ func NewQueueServiceHandler(svc QueueServiceHandler, opts ...connect.HandlerOpti
 			queueServiceUpdateQueueHandler.ServeHTTP(w, r)
 		case QueueServiceListMyQueuesProcedure:
 			queueServiceListMyQueuesHandler.ServeHTTP(w, r)
+		case QueueServiceGetReviewQueueProcedure:
+			queueServiceGetReviewQueueHandler.ServeHTTP(w, r)
+		case QueueServiceUpdateReviewQueueProcedure:
+			queueServiceUpdateReviewQueueHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -222,4 +272,12 @@ func (UnimplementedQueueServiceHandler) UpdateQueue(context.Context, *connect.Re
 
 func (UnimplementedQueueServiceHandler) ListMyQueues(context.Context, *connect.Request[service.ListMyQueuesRequest]) (*connect.Response[service.ListMyQueuesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.QueueService.ListMyQueues is not implemented"))
+}
+
+func (UnimplementedQueueServiceHandler) GetReviewQueue(context.Context, *connect.Request[service.GetReviewQueueRequest]) (*connect.Response[service.GetReviewQueueResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.QueueService.GetReviewQueue is not implemented"))
+}
+
+func (UnimplementedQueueServiceHandler) UpdateReviewQueue(context.Context, *connect.Request[service.UpdateReviewQueueRequest]) (*connect.Response[service.UpdateReviewQueueResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.QueueService.UpdateReviewQueue is not implemented"))
 }

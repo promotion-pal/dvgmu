@@ -11,6 +11,8 @@ service QueueService {
   rpc UpdateQueue(UpdateQueueRequest) returns (UpdateQueueResponse);
   // Lists queues with a personal view grant for the signed-in user.
   rpc ListMyQueues(ListMyQueuesRequest) returns (ListMyQueuesResponse);
+  rpc GetReviewQueue(GetReviewQueueRequest) returns (GetReviewQueueResponse);
+  rpc UpdateReviewQueue(UpdateReviewQueueRequest) returns (UpdateReviewQueueResponse);
 }
 
 message CreateQueueRequest {
@@ -67,4 +69,19 @@ message ListMyQueuesResponse {
   // Ordered by code in ascending order.
   repeated tasks.entity.Queue queues = 1;
   string next_after_code = 2;
+}
+
+message GetReviewQueueRequest {}
+
+message GetReviewQueueResponse {
+  optional string queue_code = 1;
+}
+
+message UpdateReviewQueueRequest {
+  // Omit to clear the review queue.
+  optional string queue_code = 1;
+}
+
+message UpdateReviewQueueResponse {
+  optional string queue_code = 1;
 }
