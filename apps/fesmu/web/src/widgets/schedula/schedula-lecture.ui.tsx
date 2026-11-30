@@ -94,8 +94,7 @@ export function SchedulaLecture({ choices, groupsHost, plannerEntry, lecture, ..
                                 </span>;
                             })}
                             <span className="block text-xs text-muted-foreground">
-                                По {row.hoursPerClass} ак. ч. · Остаток {remaining} ак. ч.<br />
-                                {dateLabel(row.dateFrom, true)} – {dateLabel(row.dateTo, true)}{reason && ` · ${reason}`}
+                                По {row.hoursPerClass} ак. ч. · Остаток {remaining} ак. ч.{reason && ` · ${reason}`}
                             </span>
                             {remaining === 0 && <WorkloadCompleteBadge />}
                         </span>
