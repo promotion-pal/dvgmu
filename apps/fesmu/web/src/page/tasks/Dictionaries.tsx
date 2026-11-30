@@ -16,7 +16,7 @@ import {
 import { ROUTE } from "@/shared/config/path";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import {
   ActivityFilter,
@@ -31,6 +31,7 @@ import {
   selectClass,
   type DictionaryValues,
 } from "./dictionary-shared";
+import { DirectionAccess } from "./direction-access";
 import "./dictionaries.css";
 import { QueueDictionary } from "./queue-dictionary";
 
@@ -349,6 +350,7 @@ async function readDirections(signal: AbortSignal) {
 function Directions() {
   const [version, setVersion] = useState(0);
   const [editing, setEditing] = useState<NamedEntry>();
+  const [access, setAccess] = useState<NamedEntry>();
   const refresh = () => setVersion((previous) => previous + 1);
 
   return (
@@ -370,7 +372,7 @@ function Directions() {
       <DictionaryData key={version} load={readDirections}>
         {(directions) => (
           <DictionaryTable
-            headings={["Направление", "Услуг", "Состояние"]}
+            headings={["Направление", "Услуг", "Состояние", "Действия"]}
             empty="Направлений пока нет."
             rows={directions.map((direction) => ({
               id: direction.id,
@@ -382,11 +384,25 @@ function Directions() {
                 <Badge variant="secondary">
                   {direction.active ? "Активно" : "Отключено"}
                 </Badge>,
+                <Button variant="outline" size="sm" onClick={() => setAccess(direction)}>
+                  Доступ к назначению
+                </Button>,
               ],
             }))}
           />
         )}
       </DictionaryData>
+      <Dialog open={access !== undefined} onOpenChange={(open) => { if (!open) setAccess(undefined); }}>
+        {access && (
+          <DialogContent className="sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Доступ к назначению</DialogTitle>
+              <DialogDescription>{access.name}</DialogDescription>
+            </DialogHeader>
+            <DirectionAccess key={String(access.id)} directionId={access.id} />
+          </DialogContent>
+        )}
+      </Dialog>
       {editing && (
         <EditDialog
           key={String(editing.id)}

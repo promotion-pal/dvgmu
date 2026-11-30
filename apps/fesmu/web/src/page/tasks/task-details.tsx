@@ -5,7 +5,10 @@ import type { ReactNode } from "react";
 import { downloadTaskAttachment, isTaskAttachment } from "@/features/tasks/task-attachments";
 import { TaskTime } from "./task-time";
 
-export function TaskDetails({ data: { task, serviceName, statusName, priorityName, formSchema } }: { data: Pick<GetMyTaskResponse, "task" | "serviceName" | "statusName" | "priorityName" | "formSchema"> }) {
+export function TaskDetails({ data: { task, serviceName, statusName, priorityName, formSchema }, assigneeUuid }: {
+  data: Pick<GetMyTaskResponse, "task" | "serviceName" | "statusName" | "priorityName" | "formSchema">;
+  assigneeUuid?: string;
+}) {
   if (!task) return null;
 
   const fields = formSchema?.fields.flatMap((field) => {
@@ -24,7 +27,15 @@ export function TaskDetails({ data: { task, serviceName, statusName, priorityNam
         <Detail label="Приоритет">{priorityName}</Detail>
         <Detail label="Дата подачи"><TaskTime value={task.createdAt} /></Detail>
         <Detail label="Последнее обновление"><TaskTime value={task.updatedAt} /></Detail>
+        {assigneeUuid !== undefined && <Detail label="Исполнитель">{assigneeUuid || "Не назначен"}</Detail>}
+        {task.completedAt && <Detail label="Дата завершения"><TaskTime value={task.completedAt} /></Detail>}
       </dl>
+      {task.result && (
+        <div className="space-y-1 border-t pt-4">
+          <h2 className="text-sm font-semibold">Результат</h2>
+          <p className="text-sm whitespace-pre-wrap wrap-anywhere">{task.result}</p>
+        </div>
+      )}
       {task.description && (
         <div className="space-y-1 border-t pt-4">
           <h2 className="text-sm font-semibold">Описание</h2>

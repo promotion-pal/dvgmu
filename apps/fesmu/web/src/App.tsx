@@ -19,6 +19,8 @@ import TicketsPage from "./page/Tickets";
 import TasksPage from "./page/Tasks";
 import MyTaskPage from "./page/tasks/MyTask";
 import MyTasksPage from "./page/tasks/MyTasks";
+import AssignedTaskPage from "./page/tasks/AssignedTask";
+import AssignedTasksPage from "./page/tasks/AssignedTasks";
 import WorkQueuesPage from "./page/tasks/WorkQueues";
 import TaskDictionaries from "./page/tasks/Dictionaries";
 import TaskServiceEditor from "./page/tasks/ServiceEditor";
@@ -93,6 +95,8 @@ function App() {
               <Route path={ROUTE.TASKS} element={<TasksPage />} />
               <Route path={ROUTE.MY_TASKS} element={<MyTasksPage />} />
               <Route path={ROUTE.MY_TASK} element={<MyTaskPage />} />
+              <Route path={ROUTE.ASSIGNED_TASKS} element={<AssignedTasksPage />} />
+              <Route path={ROUTE.ASSIGNED_TASK} element={<AssignedTaskPage />} />
               <Route path={ROUTE.WORK_QUEUES} element={<WorkQueuesPage />} />
               <Route path={ROUTE.QUEUE_TASK} element={<WorkQueuesPage />} />
             </>

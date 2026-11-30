@@ -24,6 +24,7 @@ import {
   selectClass,
 } from "./dictionary-shared";
 import { ServiceFormFields, ServiceRouteFields } from "./service-configuration-fields";
+import { ServiceTransitions } from "./service-transitions";
 
 const attachmentMimeType = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/([a-z0-9][a-z0-9!#$&^_.+-]*|\*)$/;
 
@@ -110,6 +111,7 @@ function LoadedEditor({
       ) : (
         <EditorForm key={snapshot.revision} data={data} reload={reload} />
       )}
+      {service && <ServiceTransitions serviceId={service.id} statuses={data.statuses} />}
     </>
   );
 }

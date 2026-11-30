@@ -1,6 +1,5 @@
-import { Code, ConnectError } from "@connectrpc/connect";
+import type { CallOptions } from "@connectrpc/connect";
 import type { MyTaskHistoryEvent } from "@fesmu/contract/tasks/service/task_service_pb";
-import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { taskClient } from "@/features/tasks/api";
@@ -9,36 +8,7 @@ import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { TaskDetails } from "./task-details";
 import { TaskTime } from "./task-time";
-
-type LoadState<T> = { status: "loading" | "error" | "missing" } | { status: "ready"; data: T };
-
-function useTaskRequest<T>(request: (uuid: string, options: { signal: AbortSignal }) => Promise<T>, uuid: string) {
-  const [state, setState] = useState<LoadState<T>>({ status: "loading" });
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    request(uuid, { signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]) }).then(
-      (data) => {
-        if (!signal.aborted) setState({ status: "ready", data });
-      },
-      (error: unknown) => {
-        if (!signal.aborted) {
-          setState({ status: ConnectError.from(error).code === Code.NotFound ? "missing" : "error" });
-        }
-      },
-    );
-    return () => controller.abort();
-  }, [request, uuid, attempt]);
-
-  function retry() {
-    setState({ status: "loading" });
-    setAttempt((count) => count + 1);
-  }
-
-  return { state, retry };
-}
+import { useTaskRequest } from "./use-task-request";
 
 export default function MyTaskPage() {
   const { uuid = "" } = useParams<"uuid">();
@@ -55,8 +25,8 @@ export default function MyTaskPage() {
   );
 }
 
-const getTask = (uuid: string, options: { signal: AbortSignal }) => taskClient.getMyTask({ uuid }, options);
-const getHistory = (uuid: string, options: { signal: AbortSignal }) => taskClient.getMyTaskHistory({ uuid }, options);
+const getTask = (uuid: string, options: CallOptions) => taskClient.getMyTask({ uuid }, options);
+const getHistory = (uuid: string, options: CallOptions) => taskClient.getMyTaskHistory({ uuid }, options);
 
 function MyTaskContent({ uuid }: { uuid: string }) {
   const { state, retry } = useTaskRequest(getTask, uuid);
@@ -109,10 +79,17 @@ function HistoryEvents({ events }: { events: MyTaskHistoryEvent[] }) {
     <ol className="space-y-3 border-s pl-4">
       {events.map((event, index) => (
         <li key={index} className="space-y-0.5 text-sm">
-          <p className="font-medium">{event.kind === "registered" ? "Заявка зарегистрирована" : "Событие заявки"}</p>
+          <p className="font-medium">{historyLabels.get(event.kind) ?? "Событие заявки"}</p>
           <p className="text-muted-foreground"><TaskTime value={event.createdAt} /></p>
         </li>
       ))}
     </ol>
   );
 }
+
+const historyLabels = new Map([
+  ["registered", "Заявка зарегистрирована"],
+  ["assigned", "Назначен исполнитель"],
+  ["started", "Взята в работу"],
+  ["completed", "Заявка завершена"],
+]);

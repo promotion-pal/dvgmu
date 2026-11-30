@@ -10,9 +10,11 @@ import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { readTaskFilters } from "./read-task-filters";
 import { dictionaryCard, dictionaryPage, selectClass } from "./dictionary-shared";
+import { TaskAssignment } from "./task-assignment";
 import { TaskDetails } from "./task-details";
 import { TaskFilters } from "./task-filters";
 import { TaskList } from "./task-list";
+import { useTaskAction } from "./use-task-action";
 
 type QueuesState = { status: "loading" | "error" } | { status: "ready"; queues: Queue[] };
 
@@ -135,6 +137,14 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
 }) {
   const [state, setState] = useState<CardState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+
+  function refresh() {
+    setState({ status: "loading" });
+    setAttempt((count) => count + 1);
+  }
+
+  const { pending, error, run } = useTaskAction(refresh);
+
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -156,31 +166,31 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
     return () => controller.abort();
   }, [queueCode, uuid, attempt, onDenied]);
 
-  if (state.status === "loading") {
-    return <p role="status" className="text-sm text-muted-foreground">Загружаем заявку…</p>;
-  }
-  if (state.status === "denied") {
-    return <p role="alert" className="text-sm text-destructive">У вас больше нет доступа к этой очереди.</p>;
-  }
-  if (state.status === "missing") {
-    return <p role="alert" className="text-sm">Заявка больше недоступна в выбранной очереди.</p>;
-  }
-  if (state.status !== "ready" || !state.data.task) {
-    return (
-      <CommonError title="Не удалось загрузить заявку" onRetry={() => {
-        setState({ status: "loading" });
-        setAttempt((count) => count + 1);
-      }} />
-    );
-  }
-
+  const task = state.status === "ready" ? state.data.task : undefined;
   return (
     <>
-      <div className="space-y-1">
-        <p className="text-sm text-muted-foreground">Заявка № {state.data.task.number}</p>
-        <h2 className="wrap-anywhere text-2xl font-semibold">{state.data.task.title}</h2>
-      </div>
-      <TaskDetails data={state.data} />
+      {state.status === "loading" && <p role="status" className="text-sm text-muted-foreground">Загружаем заявку…</p>}
+      {state.status === "denied" && <p role="alert" className="text-sm text-destructive">У вас больше нет доступа к этой очереди.</p>}
+      {state.status === "missing" && <p role="alert" className="text-sm">Заявка больше недоступна в выбранной очереди.</p>}
+      {(state.status === "error" || (state.status === "ready" && !task)) && (
+        <CommonError title="Не удалось загрузить заявку" onRetry={refresh} />
+      )}
+      {state.status === "ready" && task && (
+        <>
+          <div className="space-y-1">
+            <p className="text-sm text-muted-foreground">Заявка № {task.number}</p>
+            <h2 className="wrap-anywhere text-2xl font-semibold">{task.title}</h2>
+          </div>
+          <TaskDetails data={state.data} assigneeUuid={state.data.assigneeUuid ?? ""} />
+        </>
+      )}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {state.status === "ready" && task && !state.data.assigneeUuid && (
+        <TaskAssignment uuid={uuid} pending={pending} onAssign={(assigneeUuid) => void run(
+          () => taskClient.assignTask({ uuid, assigneeUuid, expectedVersion: task.version }, taskCallOptions),
+          "Не удалось назначить исполнителя. Попробуйте ещё раз.",
+        )} />
+      )}
     </>
   );
 }

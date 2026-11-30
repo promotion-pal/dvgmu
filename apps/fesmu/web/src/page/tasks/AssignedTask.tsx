@@ -1,0 +1,118 @@
+import type { CallOptions } from "@connectrpc/connect";
+import { useId, useState, type FormEvent } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { useUserProvider } from "@/features/provider/user.provider";
+import { taskCallOptions, taskClient } from "@/features/tasks/api";
+import { CommonError } from "@/shared/components/state";
+import { ROUTE } from "@/shared/config/path";
+import { Button } from "@/shared/ui/button";
+import { Textarea } from "@/shared/ui/textarea";
+import { dictionaryCard, dictionaryPage } from "./dictionary-shared";
+import { TaskDetails } from "./task-details";
+import { useTaskAction } from "./use-task-action";
+import { useTaskRequest } from "./use-task-request";
+
+const getTask = (uuid: string, options: CallOptions) => taskClient.getAssignedTask({ uuid }, options);
+const resultLimit = 4000;
+
+export default function AssignedTaskPage() {
+  const { uuid = "" } = useParams<"uuid">();
+  const { search } = useLocation();
+  const userUuid = useUserProvider((state) => state.user?.uuid);
+
+  return (
+    <div className={`${dictionaryPage} space-y-5`}>
+      <Button asChild variant="outline" size="sm">
+        <Link to={{ pathname: ROUTE.ASSIGNED_TASKS, search }}>К списку «Назначено мне»</Link>
+      </Button>
+      <AssignedTaskContent key={JSON.stringify([userUuid, uuid])} uuid={uuid} />
+    </div>
+  );
+}
+
+function AssignedTaskContent({ uuid }: { uuid: string }) {
+  const { state, retry } = useTaskRequest(getTask, uuid);
+  const { pending, error, run } = useTaskAction(retry);
+  const [writingResult, setWritingResult] = useState(false);
+  const [result, setResult] = useState("");
+  const resultId = useId();
+  const resultHintId = `${resultId}-hint`;
+  const task = state.status === "ready" ? state.data.task : undefined;
+  const trimmed = result.trim();
+  const length = Array.from(trimmed).length;
+  const valid = length > 0 && length <= resultLimit && !trimmed.includes("\0");
+
+  function complete(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!task || !valid) return;
+    void run(
+      () => taskClient.completeTask({ uuid, expectedVersion: task.version, result: trimmed }, taskCallOptions),
+      "Не удалось завершить заявку. Попробуйте ещё раз.",
+    );
+  }
+
+  return (
+    <>
+      {state.status === "loading" && <p role="status" className="text-sm text-muted-foreground">Загружаем заявку…</p>}
+      {state.status === "missing" && <p role="alert" className="text-sm">Назначенная заявка не найдена.</p>}
+      {(state.status === "error" || (state.status === "ready" && !task)) && (
+        <CommonError title="Не удалось загрузить заявку" onRetry={retry} />
+      )}
+      {state.status === "ready" && task && (
+        <>
+          <div className="space-y-1">
+            <p className="text-sm text-muted-foreground">Заявка № {task.number}</p>
+            <h1 className="wrap-anywhere text-2xl font-semibold">{task.title}</h1>
+          </div>
+          <TaskDetails data={state.data} />
+        </>
+      )}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {task && !task.completedAt && (
+        <section aria-label="Обработка заявки" className={`${dictionaryCard} space-y-3`}>
+          {!writingResult ? (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                disabled={pending}
+                onClick={() => void run(
+                  () => taskClient.startTask({ uuid, expectedVersion: task.version }, taskCallOptions),
+                  "Не удалось взять заявку в работу. Попробуйте ещё раз.",
+                )}
+              >
+                Взять в работу
+              </Button>
+              <Button variant="outline" disabled={pending} onClick={() => setWritingResult(true)}>
+                Завершить
+              </Button>
+            </div>
+          ) : (
+            <form className="space-y-3" onSubmit={complete}>
+              <div className="grid gap-1.5">
+                <label htmlFor={resultId} className="text-sm font-medium">Результат</label>
+                <Textarea
+                  id={resultId}
+                  required
+                  rows={4}
+                  value={result}
+                  aria-describedby={resultHintId}
+                  aria-invalid={length > resultLimit || undefined}
+                  onChange={({ target }) => setResult(target.value)}
+                  disabled={pending}
+                />
+              </div>
+              <p id={resultHintId} className={`text-sm ${length > resultLimit ? "text-destructive" : "text-muted-foreground"}`}>
+                {length} / {resultLimit} символов
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" disabled={pending || !valid}>Завершить</Button>
+                <Button type="button" variant="outline" disabled={pending} onClick={() => setWritingResult(false)}>
+                  Отмена
+                </Button>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
