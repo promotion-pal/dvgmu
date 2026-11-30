@@ -109,6 +109,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
             items: [
                 { title: "Заявки", url: ROUTE.TASKS, icon: ListChecksIcon, exact: true },
                 { title: "Мои заявки", url: ROUTE.MY_TASKS, icon: ClipboardListIcon },
+                { title: "Рабочие очереди", url: ROUTE.WORK_QUEUES, icon: ListChecksIcon },
                 { title: "Справочники", url: ROUTE.TASK_DICTIONARIES, icon: ClipboardListIcon, roles: [...ACCESS.ADMIN] },
             ],
         }]

@@ -1,14 +1,13 @@
-import type { JsonValue } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { FormFieldType, type FormField } from "@fesmu/contract/tasks/entity/service_form_pb";
-import type { GetMyTaskResponse, MyTaskHistoryEvent } from "@fesmu/contract/tasks/service/task_service_pb";
-import { useEffect, useState, type ReactNode } from "react";
+import type { MyTaskHistoryEvent } from "@fesmu/contract/tasks/service/task_service_pb";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { taskClient } from "@/features/tasks/api";
 import { CommonError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
+import { TaskDetails } from "./task-details";
 import { TaskTime } from "./task-time";
 
 type LoadState<T> = { status: "loading" | "error" | "missing" } | { status: "ready"; data: T };
@@ -85,84 +84,6 @@ function MyTaskContent({ uuid }: { uuid: string }) {
       <MyTaskHistory uuid={uuid} />
     </>
   );
-}
-
-function TaskDetails({ data: { task, serviceName, statusName, priorityName, formSchema } }: { data: GetMyTaskResponse }) {
-  if (!task) return null;
-
-  const fields = formSchema?.fields.flatMap((field) => {
-    const value = task.extraFields && Object.hasOwn(task.extraFields, field.code)
-      ? task.extraFields[field.code]
-      : undefined;
-    const text = formatFieldValue(field, value);
-    return text === undefined ? [] : [{ code: field.code, name: field.name, text }];
-  });
-
-  return (
-    <section aria-label="Данные заявки" className="space-y-5 rounded-xl border bg-card p-4 text-card-foreground shadow-xs sm:p-5">
-      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Detail label="Услуга">{serviceName}</Detail>
-        <Detail label="Статус">{statusName}</Detail>
-        <Detail label="Приоритет">{priorityName}</Detail>
-        <Detail label="Дата подачи"><TaskTime value={task.createdAt} /></Detail>
-        <Detail label="Последнее обновление"><TaskTime value={task.updatedAt} /></Detail>
-      </dl>
-      {task.description && (
-        <div className="space-y-1 border-t pt-4">
-          <h2 className="text-sm font-semibold">Описание</h2>
-          <p className="text-sm whitespace-pre-wrap wrap-anywhere">{task.description}</p>
-        </div>
-      )}
-      {!!fields?.length && (
-        <div className="space-y-3 border-t pt-4">
-          <h2 className="text-sm font-semibold">Дополнительные поля</h2>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            {fields.map(({ code, name, text }) => <Detail key={code} label={name}>{text}</Detail>)}
-          </dl>
-        </div>
-      )}
-    </section>
-  );
-}
-
-function Detail({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0 space-y-1 text-sm wrap-anywhere">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="whitespace-pre-wrap">{children || "—"}</dd>
-    </div>
-  );
-}
-
-const calendarDate = new Intl.DateTimeFormat("ru-RU", {
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  timeZone: "UTC",
-});
-const numberFormat = new Intl.NumberFormat("ru-RU", { maximumSignificantDigits: 21 });
-
-function formatFieldValue(field: FormField, value?: JsonValue): string | undefined {
-  if (value === undefined || value === null || value === "") return undefined;
-  if (typeof value === "boolean") return value ? "Да" : "Нет";
-  if (typeof value === "number") return numberFormat.format(value);
-
-  if (field.settings.case === "choice") {
-    const options = field.settings.value.options;
-    const label = (code: string) => options.find((option) => option.code === code)?.name ?? code;
-    if (typeof value === "string") return label(value);
-    if (Array.isArray(value)) return value.filter((item) => typeof item === "string").map(label).join(", ") || undefined;
-  }
-
-  if (typeof value === "string") {
-    if (field.type === FormFieldType.DATE) {
-      const date = new Date(value + "T00:00:00Z");
-      if (!Number.isNaN(date.getTime())) return calendarDate.format(date);
-    }
-    return value;
-  }
-
-  return JSON.stringify(value);
 }
 
 function MyTaskHistory({ uuid }: { uuid: string }) {

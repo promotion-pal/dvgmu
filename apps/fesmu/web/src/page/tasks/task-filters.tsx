@@ -14,7 +14,7 @@ const dateFilters = [
   { name: "createdTo", label: "Дата подачи по" },
 ] as const;
 
-export function MyTaskFilters() {
+export function TaskFilters({ queueCode }: { queueCode?: string }) {
   const [params, setParams] = useSearchParams();
   const [invalidRange, setInvalidRange] = useState(false);
   const [resetCount, setResetCount] = useState(0);
@@ -31,6 +31,7 @@ export function MyTaskFilters() {
     }
     setInvalidRange(false);
     const next = new URLSearchParams();
+    if (queueCode) next.set("queue", queueCode);
     for (const { name } of [...dictionaryFilters, ...dateFilters]) {
       const value = data.get(name);
       if (typeof value === "string" && value) next.set(name, value);
@@ -41,7 +42,7 @@ export function MyTaskFilters() {
   function reset() {
     setInvalidRange(false);
     setResetCount((count) => count + 1);
-    setParams({});
+    setParams(queueCode ? { queue: queueCode } : {});
   }
 
   return (
@@ -63,14 +64,14 @@ export function MyTaskFilters() {
               name={name}
               defaultValue={params.get(name) ?? ""}
               aria-invalid={invalidRange || undefined}
-              aria-describedby={invalidRange ? "my-tasks-date-error" : undefined}
+              aria-describedby={invalidRange ? "task-filters-date-error" : undefined}
               onChange={() => setInvalidRange(false)}
             />
           </label>
         ))}
       </div>
       {invalidRange && (
-        <p id="my-tasks-date-error" role="alert" className="text-sm text-destructive">
+        <p id="task-filters-date-error" role="alert" className="text-sm text-destructive">
           Начало периода должно быть не позже его окончания.
         </p>
       )}

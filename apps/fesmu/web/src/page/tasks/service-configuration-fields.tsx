@@ -10,6 +10,7 @@ import {
   type FormChoiceOption,
   type FormField,
 } from "@fesmu/contract/tasks/entity/service_form_pb";
+import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
@@ -326,9 +327,11 @@ type RouteDraft = { key: string; applicantDepartmentId: string; queueId: string;
 
 export function ServiceRouteFields({
   routes,
+  queues,
   onChange,
 }: {
   routes: RouteDraft[];
+  queues: Queue[];
   onChange: (routes: RouteDraft[]) => void;
 }) {
   function updateRoute(key: string, change: Partial<RouteDraft>) {
@@ -344,48 +347,70 @@ export function ServiceRouteFields({
         Оставьте ID подразделения пустым для маршрута по умолчанию. Если подходящей очереди нет или
         их несколько, заявка попадёт в очередь разбора.
       </p>
-      {routes.map((route, index) => (
-        <div key={route.key} className={itemClass} role="group" aria-label={`Маршрут ${index + 1}`}>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className={labelClass}>
-              ID подразделения заявителя
-              <Input
-                value={route.applicantDepartmentId}
-                placeholder="Любое подразделение"
-                onChange={(event) =>
-                  updateRoute(route.key, { applicantDepartmentId: event.target.value })
-                }
-              />
-            </label>
-            <label className={labelClass}>
-              ID очереди
-              <Input
-                value={route.queueId}
-                required
-                onChange={(event) => updateRoute(route.key, { queueId: event.target.value })}
-              />
-            </label>
+      {routes.map((route, index) => {
+        const selected = queues.find(({ code }) => code === route.queueId);
+        const invalid = route.active && !!route.queueId && !selected?.active;
+        const errorId = `route-queue-error-${route.key}`;
+        return (
+          <div key={route.key} className={itemClass} role="group" aria-label={`Маршрут ${index + 1}`}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className={labelClass}>
+                ID подразделения заявителя
+                <Input
+                  value={route.applicantDepartmentId}
+                  placeholder="Любое подразделение"
+                  onChange={(event) =>
+                    updateRoute(route.key, { applicantDepartmentId: event.target.value })
+                  }
+                />
+              </label>
+              <label className={labelClass}>
+                Очередь
+                <select
+                  className={`${selectClass} aria-invalid:border-destructive`}
+                  value={route.queueId}
+                  required
+                  aria-invalid={invalid || undefined}
+                  aria-describedby={invalid ? errorId : undefined}
+                  onChange={(event) => updateRoute(route.key, { queueId: event.target.value })}
+                >
+                  <option value="" disabled>Выберите очередь</option>
+                  {route.queueId && !selected && <option value={route.queueId}>{route.queueId} (нет в справочнике)</option>}
+                  {queues.filter(({ active, code }) => active || !route.active || code === route.queueId)
+                    .map(({ code, name, active }) => (
+                      <option key={code} value={code} disabled={route.active && !active}>
+                        {name}{active ? "" : " (неактивна)"}
+                      </option>
+                    ))}
+                </select>
+                {invalid && (
+                  <span id={errorId} className="text-xs text-destructive">
+                    {selected ? "Очередь деактивирована." : "Очередь отсутствует в справочнике."}
+                  </span>
+                )}
+              </label>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="flex w-fit items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={route.active}
+                  onChange={(event) => updateRoute(route.key, { active: event.target.checked })}
+                />
+                Маршрут активен
+              </label>
+              <Button
+                variant="ghost"
+                type="button"
+                className="text-destructive"
+                onClick={() => onChange(routes.filter(({ key }) => key !== route.key))}
+              >
+                Удалить маршрут
+              </Button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="flex w-fit items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={route.active}
-                onChange={(event) => updateRoute(route.key, { active: event.target.checked })}
-              />
-              Маршрут активен
-            </label>
-            <Button
-              variant="ghost"
-              type="button"
-              className="text-destructive"
-              onClick={() => onChange(routes.filter(({ key }) => key !== route.key))}
-            >
-              Удалить маршрут
-            </Button>
-          </div>
-        </div>
-      ))}
+        );
+      })}
       <Button
         variant="outline"
         type="button"

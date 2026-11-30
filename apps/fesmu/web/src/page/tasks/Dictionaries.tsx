@@ -29,12 +29,14 @@ import {
   type DictionaryValues,
 } from "./dictionary-shared";
 import "./dictionaries.css";
+import { QueueDictionary } from "./queue-dictionary";
 
 const tabs = [
   { value: "services", label: "Услуги" },
   { value: "directions", label: "Направления" },
   { value: "statuses", label: "Статусы" },
   { value: "priorities", label: "Приоритеты" },
+  { value: "queues", label: "Очереди" },
 ];
 
 export default function TaskDictionaries() {
@@ -46,15 +48,15 @@ export default function TaskDictionaries() {
     <div className={dictionaryPage}>
       <DictionaryHeading
         title="Справочники"
-        description="Направления, услуги и статусы заявок"
-        action={
+        description="Настройки сервиса заявок"
+        action={tab === "services" && (
           <Button asChild>
             <Link to={ROUTE.TASK_SERVICE_NEW}>
               <PlusIcon />
               Создать услугу
             </Link>
           </Button>
-        }
+        )}
       />
       <Tabs.Root
         value={tab}
@@ -104,6 +106,9 @@ export default function TaskDictionaries() {
                 : taskPriorities.createPriority(values, taskCallOptions)
             }
           />
+        </Tabs.Content>
+        <Tabs.Content value="queues" className="outline-none">
+          <QueueDictionary />
         </Tabs.Content>
       </Tabs.Root>
     </div>

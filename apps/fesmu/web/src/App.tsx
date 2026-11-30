@@ -19,6 +19,7 @@ import TicketsPage from "./page/Tickets";
 import TasksPage from "./page/Tasks";
 import MyTaskPage from "./page/tasks/MyTask";
 import MyTasksPage from "./page/tasks/MyTasks";
+import WorkQueuesPage from "./page/tasks/WorkQueues";
 import TaskDictionaries from "./page/tasks/Dictionaries";
 import TaskServiceEditor from "./page/tasks/ServiceEditor";
 import { ENV } from "./shared/config/env";
@@ -92,6 +93,8 @@ function App() {
               <Route path={ROUTE.TASKS} element={<TasksPage />} />
               <Route path={ROUTE.MY_TASKS} element={<MyTasksPage />} />
               <Route path={ROUTE.MY_TASK} element={<MyTaskPage />} />
+              <Route path={ROUTE.WORK_QUEUES} element={<WorkQueuesPage />} />
+              <Route path={ROUTE.QUEUE_TASK} element={<WorkQueuesPage />} />
             </>
           )}
           {ENV.LOCAL_TASKS && (
