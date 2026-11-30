@@ -136,3 +136,65 @@ func TestPersistedCalendarChecksAndCompleteness(t *testing.T) {
 		t.Fatalf("incomplete clinical day must not count as group coverage: %v", gaps)
 	}
 }
+
+func TestPublicArchiveSeparatesTerms(t *testing.T) {
+	store := storage.New(testDatabase(t)(t))
+	groups := func(context.Context) ([]service.Group, error) {
+		return []service.Group{{Code: "301", Course: 3, Count: 20}}, nil
+	}
+	archive := service.New(store, time.UTC, groups, "archive")
+	ctx := t.Context()
+	ids := make(map[string]string)
+	for _, tc := range []struct{ term, from, to, day string }{
+		{"private", "2026-08-01", "2026-08-31", "2026-08-24"},
+		{"archive", "2026-09-01", "2026-09-30", "2026-09-08"},
+	} {
+		site := &pb.Site{Id: tc.term, Name: tc.term, Address: tc.term}
+		err := archive.SaveCatalog(ctx, &pb.Catalog{
+			Terms:    []*pb.Term{{Id: tc.term, Name: tc.term, DateFrom: tc.from, DateTo: tc.to}},
+			Subjects: []*pb.Subject{{Id: tc.term, Name: tc.term}},
+			Sites:    []*pb.Site{site},
+			Rooms:    []*pb.Room{{Id: tc.term, Name: tc.term, Site: site, Capacity: 30, OpensAt: 480, ClosesAt: 1140}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		drafts, err := archive.Save(ctx, &rpc.EventSaveRequest{Details: &pb.EventInput{
+			TermId: tc.term, SubjectId: tc.term, Type: scheduleenum.EventType_EVENT_TYPE_LECTURE,
+			Audiences: []*pb.Audience{{Group: "301", Course: 3}}, InstructorId: "teacher", RoomId: tc.term,
+			Date: tc.day, StartMinute: new(int32(540)), DurationMinutes: 90, ExpectedAttendance: 20,
+		}}, service.Actor{ID: "editor", CanEdit: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		event := drafts[0]
+		res, err := archive.Publish(ctx, &rpc.EventPublishRequest{Id: event.Id, Revision: event.Revision})
+		if err != nil || len(res.GetEvents()) != 1 {
+			t.Fatalf("publish %s: %v, %v", tc.term, res, err)
+		}
+		ids[tc.term] = event.Id
+	}
+	mixed := &pb.ScheduleFilter{DateFrom: "2026-08-24", DateTo: "2026-09-08", Group: "301"}
+	view, err := archive.PublicSchedule(ctx, mixed)
+	if err != nil || len(view.Events) != 1 || view.Events[0].Id != ids["archive"] || view.AcademicWeek != 1 ||
+		len(view.Subjects) != 1 || view.Subjects[0].Id != "archive" || len(view.Sites) != 1 || view.Sites[0].Id != "archive" ||
+		len(view.Rooms) != 1 || view.Rooms[0].Id != "archive" {
+		t.Fatalf("mixed public range: %v, %v", view, err)
+	}
+	privateDay := &pb.ScheduleFilter{DateFrom: "2026-08-24"}
+	for _, tc := range []struct {
+		svc    *service.Service
+		filter *pb.ScheduleFilter
+	}{{archive, privateDay}, {service.New(store, time.UTC, groups), mixed}} {
+		result, err := tc.svc.PublicSchedule(ctx, tc.filter)
+		if err != nil || len(result.Events)+len(result.Rooms)+len(result.Sites)+len(result.Subjects) != 0 || result.AcademicWeek != 0 {
+			t.Fatalf("expected empty public calendar: %v, %v", result, err)
+		}
+	}
+	for _, actor := range []service.Actor{{Student: true, Groups: []string{"301"}}, {Teacher: true, ID: "teacher"}} {
+		result, err := archive.Schedule(ctx, &rpc.ScheduleFetchRequest{Filter: privateDay, Personal: true}, actor)
+		if err != nil || len(result.Events) != 1 || result.Events[0].Id != ids["private"] {
+			t.Fatalf("personal calendar: %v, %v", result, err)
+		}
+	}
+}
