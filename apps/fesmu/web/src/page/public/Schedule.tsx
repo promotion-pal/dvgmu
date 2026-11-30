@@ -36,7 +36,7 @@ export default function PublicSchedulePage() {
                     </header>
                 )}
                 <CommonWrapper
-                    title={filters.groupId ? `Расписание группы ${filters.groupId}` : "Расписание занятий"}
+                    title={filters.groupId ? `Расписание группы ${filters.groupId} (легаси)` : "Расписание групп (легаси)"}
                     description={timetable ? `${timetable.course}-й курс · ${timetable.program.name}` : "Дальневосточный государственный медицинский университет"}
                     action={
                         <div className="flex flex-wrap items-center gap-2">
@@ -65,7 +65,7 @@ export default function PublicSchedulePage() {
                             </Empty>
                         }
                     >
-                        <ScheduleCalendar schedule={schedule} showAudience />
+                        <ScheduleCalendar schedule={schedule} />
                     </CommonControlState>
                 </CommonWrapper>
             </div>

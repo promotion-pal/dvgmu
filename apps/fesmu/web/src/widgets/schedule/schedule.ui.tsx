@@ -19,12 +19,14 @@ const ScheduleFilters: FC<{ schedule: Schedule }> = ({ schedule }) => {
     return (
         <>
             <CommonFilterSelect
+                searchable
                 label="Программа"
                 value={filters.programId}
                 onChange={(programId) => changeFilters({ programId })}
                 options={options.programs}
             />
             <CommonFilterSelect
+                searchable
                 label="Курс"
                 value={filters.course === undefined ? undefined : String(filters.course)}
                 onChange={(course) => changeFilters({ course: course === undefined ? undefined : Number(course) })}
@@ -32,6 +34,7 @@ const ScheduleFilters: FC<{ schedule: Schedule }> = ({ schedule }) => {
                 className="[&_button]:min-w-28"
             />
             <CommonFilterSelect
+                searchable
                 label="Группа"
                 value={filters.groupId}
                 onChange={(groupId) => changeFilters({ groupId })}
@@ -40,6 +43,7 @@ const ScheduleFilters: FC<{ schedule: Schedule }> = ({ schedule }) => {
             />
             {options.variants.length > 0 && (
                 <CommonFilterSelect
+                    searchable
                     label="Поток / семестр"
                     value={filters.timetableId}
                     onChange={(timetableId) => changeFilters({ timetableId })}

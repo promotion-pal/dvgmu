@@ -29,7 +29,7 @@ export default function SchedulePage() {
 
     return (
         <CommonWrapper
-            title="Расписание групп"
+            title="Расписание групп (легаси)"
             styleChildren="mx-auto max-w-[1400px]"
             action={
                 <div className="flex flex-wrap items-center gap-2">
@@ -88,7 +88,7 @@ export default function SchedulePage() {
                     </Empty>
                 }
             >
-                <ScheduleCalendar schedule={schedule} staff />
+                <ScheduleCalendar schedule={schedule} />
             </CommonControlState>
         </CommonWrapper>
     );

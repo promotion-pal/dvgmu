@@ -113,7 +113,7 @@ export function SchedulePublicLink({ schedule }: { schedule: Schedule }) {
     return <CommonShareLink url={url.href} label="Публичная ссылка" />;
 }
 
-export function ScheduleCalendar({ schedule, staff = false, showAudience = staff }: { schedule: Schedule; staff?: boolean; showAudience?: boolean }) {
+export function ScheduleCalendar({ schedule }: { schedule: Schedule }) {
     const { state, setState, today, defaultMode } = useCalendar();
     const [params, setParams] = useSearchParams();
     const [draft, setDraft] = useState<FilterDraft>();
@@ -144,7 +144,7 @@ export function ScheduleCalendar({ schedule, staff = false, showAudience = staff
     const week = weekOptions.findIndex((option) => option.value === weekStart) + 1;
     const rooms = [...new Set([...timetable.entries, ...timetable.lectures].flatMap((entry) => entry.room ? [entry.room] : []))].sort();
     const activeFilters = [
-        ...(!showAudience && filters.groupId ? [{ label: `Группа ${filters.groupId}`, clear: () => changeFilters({ groupId: undefined }) }] : []),
+        ...(filters.groupId ? [{ label: `Группа ${filters.groupId}`, clear: () => changeFilters({ groupId: undefined }) }] : []),
         ...options.subjects.filter(({ value }) => filters.subjectIds.includes(value)).map(({ label, value }) => ({
             label, clear: () => changeFilters({ subjectIds: filters.subjectIds.filter((id) => id !== value) }),
         })),
@@ -225,15 +225,12 @@ export function ScheduleCalendar({ schedule, staff = false, showAudience = staff
                             ))}
                         </div>
                         <Button type="button" variant="outline" size="sm" aria-expanded={Boolean(draft)} aria-controls="schedule-filters" onClick={() => setDraft(draft ? undefined : { ...filters, kind: state.kind, room: state.room })}>
-                            <SlidersHorizontalIcon /> {staff ? "Другие фильтры" : "Фильтры"}
+                            <SlidersHorizontalIcon /> Фильтры
                         </Button>
                     </div>
                 </div>
 
-                {(showAudience || paged) && <div className="flex flex-wrap items-end justify-between gap-3 border-t pt-3">
-                    {showAudience && <div className="flex flex-wrap items-end gap-2">
-                        <ScheduleFilters schedule={schedule} />
-                    </div>}
+                {paged && <div className="flex flex-wrap items-end justify-end gap-3 border-t pt-3">
                     <div className="flex flex-wrap items-end gap-2">
                         {mode === "week" && (
                             <div className="inline-flex gap-0.5 rounded-lg bg-muted p-0.5" role="group" aria-label="Вид недели">
@@ -278,9 +275,9 @@ export function ScheduleCalendar({ schedule, staff = false, showAudience = staff
                             applyFilters(draft);
                         }}>
                             <div className="flex flex-wrap items-end gap-3">
-                                {!showAudience && <ScheduleFilters schedule={schedule} />}
-                                <CommonFilterSelect label="Тип события" value={draft.kind} options={Object.entries(KIND_LABELS).map(([value, label]) => ({ value, label }))} allLabel="Все типы" onChange={(value) => setDraft({ ...draft, kind: value as CalendarUrl["kind"] })} />
-                                <CommonFilterSelect label="Аудитория или площадка" value={draft.room} options={rooms.map((value) => ({ value, label: value }))} allLabel="Все площадки" onChange={(room) => setDraft({ ...draft, room })} />
+                                <ScheduleFilters schedule={schedule} />
+                                <CommonFilterSelect searchable label="Тип события" value={draft.kind} options={Object.entries(KIND_LABELS).map(([value, label]) => ({ value, label }))} allLabel="Все типы" onChange={(value) => setDraft({ ...draft, kind: value as CalendarUrl["kind"] })} />
+                                <CommonFilterSelect searchable label="Аудитория или площадка" value={draft.room} options={rooms.map((value) => ({ value, label: value }))} allLabel="Все площадки" onChange={(room) => setDraft({ ...draft, room })} />
                                 <fieldset className="min-w-0">
                                     <legend className="mb-1 text-xs font-medium text-muted-foreground">Даты</legend>
                                     <div className="flex flex-wrap items-center gap-1.5">
