@@ -286,6 +286,15 @@ func (s *Storage) Changes(ctx context.Context, eventID string, authorID *string)
 	return changes, err
 }
 
+func (s *Storage) CancellationRecorded(ctx context.Context, eventID string, revision int32, authorID, reason string) (bool, error) {
+	var count int64
+	err := s.db.WithContext(ctx).Model(&models.Change{}).
+		Where("event_id = ? AND event_revision = ? AND author_id = ? AND reason = ?", eventID, revision, authorID, reason).
+		Where("type = ? AND status = ? AND reviewer_id = ''", scheduleenum.ChangeType_CHANGE_TYPE_CANCEL, scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED).
+		Count(&count).Error
+	return count > 0, err
+}
+
 func (s *Storage) InsertChange(ctx context.Context, change *models.Change) error {
 	return s.db.WithContext(ctx).Create(change).Error
 }

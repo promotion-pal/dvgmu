@@ -271,6 +271,46 @@ func (s *Service) MoveEvent(ctx context.Context, in *rpc.EventMoveRequest, actor
 	return result, err
 }
 
+func (s *Service) CancelEvent(ctx context.Context, in *rpc.EventCancelRequest, actor Actor) (*rpc.EventCancelResponse, error) {
+	if !actor.CanPublish {
+		return nil, denied()
+	}
+	reason := strings.TrimSpace(in.Reason)
+	if reason == "" {
+		return nil, invalid("укажите причину отмены занятия")
+	}
+	result := &rpc.EventCancelResponse{}
+	err := s.store.Write(ctx, func(tx *storage.Storage) error {
+		before, err := eventByID(ctx, tx, in.EventId)
+		if err != nil {
+			return err
+		}
+		if before.Status == cancelled && in.Revision == before.Revision-1 {
+			replay, err := tx.CancellationRecorded(ctx, before.ID, in.Revision, actor.ID, reason)
+			if err != nil {
+				return err
+			}
+			if replay {
+				result.Event = eventSnapshot(before, cancelled)
+				result.Workload, err = eventWorkload(ctx, tx, before.ID)
+				return err
+			}
+		}
+		if err := requireRevision(before, in.Revision, published); err != nil {
+			return err
+		}
+		after := before
+		after.Status, after.ChangeType = cancelled, scheduleenum.ChangeType_CHANGE_TYPE_CANCEL
+		result.Event, err = applyPublicationChange(ctx, tx, before, after, actor, reason)
+		if err != nil {
+			return err
+		}
+		result.Workload, err = eventWorkload(ctx, tx, before.ID)
+		return err
+	})
+	return result, err
+}
+
 func applyPublicationChange(ctx context.Context, tx *storage.Storage, before, after models.Event, actor Actor, reason string) (*pb.Event, error) {
 	now := time.Now()
 	after.Revision++
