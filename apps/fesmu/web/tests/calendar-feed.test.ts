@@ -36,6 +36,15 @@ test("calendar subscription preserves identity, scopes groups and reflects moves
         assert.equal(changed.body.match(/UID:.+/)?.[0], first.body.match(/UID:.+/)?.[0]);
         assert.doesNotMatch(changed.body, /DTSTART:20261124/);
 
+        upstream = {};
+        for (const path of ["group/401", "/calendar/schedule.ics?group=401"]) {
+            const empty = await read(path);
+            assert.equal(empty.status, 200);
+            assert.match(empty.body, /BEGIN:VCALENDAR/);
+            assert.doesNotMatch(empty.body, /BEGIN:VEVENT/);
+            assert.match(requests.at(-1)!, /PublicScheduleFetch.*"group":"401"/);
+        }
+
         const item = { updatedAt: "2026-11-21T12:00:00Z", id: "one", title: "Расписание", course: 1, groups: ["401", "402"],
             semester: { start: "2026-11-01", end: "2026-11-30" }, format: "SCHEDULE_FORMAT_CYCLES",
             lectures: [{ id: "lab", subjectId: "biology", dates: ["2026-11-24", "2026-11-26"], start: "10:00", end: "11:30", groupIds: ["401"] }],
