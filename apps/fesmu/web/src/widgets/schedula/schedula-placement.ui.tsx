@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { TriangleAlertIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { EventType, Recurrence } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
@@ -14,6 +15,8 @@ import { useUserProvider } from "@/features/provider/user.provider";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
+import { SchedulaPlacementIssues } from "./schedula-issues.ui";
+import { placementCellLabel } from "./schedula-placement.utils";
 import { SchedulaSeriesDates } from "./schedula-series-dates.ui";
 import { addDays, dateLabel, scheduleDate, scheduleDayInRange, timeLabel, today, workloadDragType } from "./schedula.utils";
 
@@ -272,9 +275,12 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, previ
                 !validDate ? <p role="alert">Проверьте дату в пределах нагрузки.</p> :
                 !current ? <p role="status">Проверяем занятость…</p> :
                     current.error ? <div role="alert">{current.error} <Button variant="outline" onClick={refreshDrafts}>Обновить</Button></div> :
-                        filterSuitable && !candidateRooms.length ? <div className="space-y-2" role="status">
-                            <p>{!participants ? "Укажите число участников, чтобы подобрать аудиторию по вместимости." :
-                                `Подходящих аудиторий нет. Нужно мест: ${participants}.${item.equipment.length ? ` Требуемое оборудование: ${item.equipment.join(", ")}.` : ""}`}</p>
+                        filterSuitable && !candidateRooms.length ? <div className="space-y-2 rounded-md border p-3 text-sm" role="status">
+                            <p className="font-medium">{participants ? "Нет подходящих аудиторий" : "Неизвестно число участников"}</p>
+                            {participants ? <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                                <dt className="text-muted-foreground">Нужно мест</dt><dd>{participants}</dd>
+                                {item.equipment.length > 0 && <><dt className="text-muted-foreground">Оборудование</dt><dd>{item.equipment.join(", ")}</dd></>}
+                            </dl> : <p>Выберите «Вручную» в фильтре «Число участников» и введите численность.</p>}
                             <Button variant="outline" size="sm" onClick={() => toggleSuitability(false)}>Снять отбор по требованиям</Button>
                         </div> :
                         !grid || !visibleRows.length ? <p>По выбранным условиям нет аудиторий с рабочим интервалом нужной длительности.</p> :
@@ -290,7 +296,8 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, previ
                                             const availableCount = cell?.availableCount ?? 0;
                                             const availability = availableCount === 0 ? "unavailable" : availableCount === grid.dateCount ? "all" : "partial";
                                             const label = !cell ? "Закрыто" : preview ? "—" : series ? `Свободно дат: ${availableCount} из ${grid.dateCount}` :
-                                                cell.blockers.length ? `Недоступно · ${cell.blockers.length}` : selected === cell ? "Выбрано" : "Свободно";
+                                                cell.blockers.length ? placementCellLabel(cell.blockers) : selected === cell ? "Выбрано" : "Свободно";
+                                            const hasWarning = !series && !!cell?.warnings.length;
                                             return <td key={room.id} className="border-l p-1"
                                                 onDragOver={(e) => {
                                                     if (!busy && e.dataTransfer.types.includes(workloadDragType)) {
@@ -309,10 +316,10 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, previ
                                                     }
                                                 }}>{!cell || preview ? <span className={cn("block rounded border p-2", cell ? "bg-muted text-muted-foreground" : availabilityColors.unavailable)}>{label}</span> :
                                                     <button type="button" disabled={busy || refreshing} aria-pressed={selected === cell}
-                                                        aria-label={`${timeLabel(start)}, ${room.name}, ${label}`}
+                                                        aria-label={`${timeLabel(start)}, ${room.name}, ${label}${hasWarning ? ", есть предупреждение" : ""}`}
                                                         className={cn("w-full rounded border p-2 text-left enabled:hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:inset-ring-2 aria-pressed:inset-ring-ring dark:enabled:hover:brightness-125", availabilityColors[availability])}
                                                         onClick={(event) => { trigger.current = event.currentTarget; setError(""); setChoice({ day, roomId: cell.roomId, startMinute: cell.startMinute, requestId: crypto.randomUUID() }); }}>
-                                                        {label}
+                                                        {label}{hasWarning && <TriangleAlertIcon aria-hidden="true" className="ml-1 inline size-3.5 text-amber-700 dark:text-amber-400" />}
                                                     </button>}</td>;
                                         })}
                                     </tr>)}</tbody>
@@ -320,15 +327,15 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, previ
                             </div>}
             {choice?.day === day && !refreshing && grid && !selected && <p role="status">Для этой позиции выбранные время и аудитория недоступны. Выберите другую ячейку.</p>}
             {!editing && selected && (series || selected.blockers.length > 0) && <Dialog open onOpenChange={(open) => { if (!open && !busy) setChoice(undefined); }}>
-                <DialogContent className="max-h-[85dvh] overflow-y-auto" onCloseAutoFocus={(event) => {
+                <DialogContent className="sm:max-w-lg" onCloseAutoFocus={(event) => {
                     if (trigger.current?.isConnected) { event.preventDefault(); trigger.current.focus(); }
                 }}>
-                    <DialogHeader><DialogTitle>{series ? "Размещение серии" : "Ячейка недоступна"}</DialogTitle>
+                    <DialogHeader><DialogTitle>{series ? "Размещение серии" : "Размещение недоступно"}</DialogTitle>
                         <DialogDescription>{series ? `${dateLabel(date)} – ${dateLabel(dateTo)}` : dateLabel(date)} · {timeLabel(selected.startMinute)}–{timeLabel(selected.startMinute + item.durationMinutes)} · {rooms.find((r) => r.id === selected.roomId)?.name}</DialogDescription>
                     </DialogHeader>
-                    {!series && <ul className="list-disc space-y-1 pl-5 text-sm">{selected.blockers.map((reason, index) => <li key={index}>{reason}</li>)}</ul>}
+                    {!series && <SchedulaPlacementIssues blockers={selected.blockers} warnings={selected.warnings} />}
                     {series && selection && <SchedulaSeriesDates key={selection.requestId} day={day} cell={selected}
-                        room={rooms.find((r) => r.id === selection.roomId)?.name ?? selection.roomId} busy={busy} setBusy={setBusy}
+                        busy={busy} setBusy={setBusy}
                         onSaved={placed} onConflict={() => setVersion((v) => v + 1)} />}
                     {!!cellDrafts?.length && <section className="space-y-2 rounded-md border p-3 text-sm">
                         <h3 className="font-semibold">Черновики позиции в этой ячейке</h3>
@@ -343,12 +350,12 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, previ
             </Dialog>}
             {editing && <SchedulaEditor catalog={catalog} event={editing} fromWorkload canEdit canPublish={canPublish}
                 onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); setNotice(""); refreshDrafts(); }} />}
-            {!series && selected && !selected.blockers.length && <div className="rounded-md border p-3 text-sm" role="status">
+            {!series && selected && !selected.blockers.length && <div className="space-y-1.5 rounded-md border p-3 text-sm" role="status">
                 <p>{dateLabel(date)} · {timeLabel(selected.startMinute)}–{timeLabel(selected.startMinute + item.durationMinutes)} · {rooms.find((room) => room.id === selected.roomId)?.name}</p>
                 {remaining < item.hoursPerClass ? <p>Недостаточно часов для ещё одного занятия.</p> :
                     <p>В черновик перейдёт {item.hoursPerClass} ак. ч. {balances.length > 1 ? "Минимальный остаток" : "Остаток после размещения"} — {remaining - item.hoursPerClass} ак. ч.</p>}
                 {balances.length > 1 && balances.map(row => <p key={row.id}>{row.audiences.map(a => a.subgroup ? a.group + "/" + a.subgroup : a.group).join(", ")} · Остаток после размещения — {row.plannedHours - row.draftHours - row.publishedHours - row.hoursPerClass} ак. ч.</p>)}
-                {selected.warnings.map((w) => <p key={w}>{w}</p>)}
+                <SchedulaPlacementIssues warnings={selected.warnings} />
             </div>}
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             {!preview && !series && <div className="flex flex-wrap gap-2"><Button disabled={busy || refreshing || !selected || !!selected.blockers.length || remaining < item.hoursPerClass} onClick={confirm}>Разместить занятие</Button></div>}

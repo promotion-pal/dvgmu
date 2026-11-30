@@ -4,20 +4,21 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import type { WorkloadCell, WorkloadDaySchema, WorkloadGridFetchResponse } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { Button } from "@/shared/ui/button";
 import { schedulaClient } from "./schedula.api";
+import { SchedulaPlacementIssues } from "./schedula-issues.ui";
 import { workloadGroups, workloadRemaining } from "./schedula-lecture.utils";
-import { dateLabel, timeLabel } from "./schedula.utils";
+import { placementDateGroups } from "./schedula-placement.utils";
+import { dateLabel } from "./schedula.utils";
 
 interface Props {
     day: MessageInitShape<typeof WorkloadDaySchema>;
     cell: WorkloadCell;
-    room: string;
     busy: boolean;
     setBusy: (value: boolean) => void;
     onSaved: (count: number) => void;
     onConflict: () => void;
 }
 
-export function SchedulaSeriesDates({ day, cell, room, busy, setBusy, onSaved, onConflict }: Props) {
+export function SchedulaSeriesDates({ day, cell, busy, setBusy, onSaved, onConflict }: Props) {
     const [version, setVersion] = useState(0);
     const [preview, setPreview] = useState<WorkloadGridFetchResponse>();
     const [selected, setSelected] = useState<string[]>([]);
@@ -71,23 +72,26 @@ export function SchedulaSeriesDates({ day, cell, room, busy, setBusy, onSaved, o
         }
     };
 
-    return <section aria-label="Даты серии" className="space-y-2 rounded-md border p-3 text-sm">
-        <h3 className="font-semibold">Даты серии · {room} · {timeLabel(startMinute)}{item && `–${timeLabel(startMinute + item.durationMinutes)}`}</h3>
+    return <section aria-label="Даты серии" className="min-w-0 space-y-3 text-sm">
         {error && <p role="alert" className="text-destructive">{error}</p>}
         {!preview ? error ? <Button variant="outline" onClick={() => { setError(""); refresh(); }}>Обновить даты</Button> :
             <p role="status">Проверяем даты…</p> : <>
-            <fieldset disabled={busy} className="max-h-56 space-y-1 overflow-auto">
-                <legend className="mb-1">Выберите даты для размещения</legend>
-                {preview.dates.map(({ date, blockers, warnings }) => <label key={date} className="flex items-start gap-2 py-1">
-                    <input type="checkbox" checked={selected.includes(date)} disabled={!!blockers.length} onChange={(e) => {
-                        setSelected(e.target.checked ? [...selected, date].sort() : selected.filter((d) => d !== date));
-                        setRequestId(crypto.randomUUID());
-                        setError("");
-                    }} />
-                    <span>{dateLabel(date)}{blockers.map((reason, index) =>
-                        <span key={index} className="block text-muted-foreground">{reason}</span>)}
-                        {warnings.length > 0 && <span className="block text-muted-foreground">{warnings.join(". ")}</span>}</span>
-                </label>)}
+            <fieldset disabled={busy} className="min-w-0 space-y-3">
+                <legend className="sr-only">Выберите даты для размещения</legend>
+                {placementDateGroups(preview.dates).map(({ dates, blockers, warnings }) => <section key={dates[0]} className="space-y-2">
+                    <h3 className="font-medium">{blockers.length ? "Недоступные даты" : "Доступные даты"}</h3>
+                    <div className="flex flex-wrap gap-1.5">{dates.map(date => blockers.length ?
+                        <time key={date} dateTime={date} className="rounded bg-muted px-2 py-1 text-xs">{dateLabel(date)}</time> :
+                        <label key={date} className="flex items-center gap-1.5 rounded border px-2 py-1 has-checked:border-primary/50 has-checked:bg-primary/5">
+                            <input type="checkbox" checked={selected.includes(date)} onChange={(e) => {
+                                setSelected(e.target.checked ? [...selected, date].sort() : selected.filter((d) => d !== date));
+                                setRequestId(crypto.randomUUID());
+                                setError("");
+                            }} />
+                            {dateLabel(date)}
+                        </label>)}</div>
+                    <SchedulaPlacementIssues blockers={blockers} warnings={warnings} />
+                </section>)}
             </fieldset>
             <p aria-live="polite">Выбрано занятий: {selected.length}. В черновики: {hours} ак. ч.
                 {hours <= remaining ? ` Остаток после размещения: ${remaining - hours} ак. ч.` : ` Доступно только ${remaining} ак. ч. Снимите лишние даты.`}</p>
