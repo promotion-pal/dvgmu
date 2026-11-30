@@ -216,3 +216,73 @@ func (s *Service) History(ctx context.Context, eventID string, actor Actor) ([]*
 	}
 	return result, nil
 }
+
+func (s *Service) MoveEvent(ctx context.Context, in *rpc.EventMoveRequest, actor Actor) (*rpc.EventMoveResponse, error) {
+	if !actor.CanPublish {
+		return nil, denied()
+	}
+	reason := strings.TrimSpace(in.Reason)
+	if reason == "" || in.Date == "" || in.StartMinute == nil || in.RoomId == "" {
+		return nil, invalid("укажите дату, время, аудиторию и причину переноса")
+	}
+	groups, err := s.groups(ctx)
+	if err != nil {
+		return nil, err
+	}
+	result := &rpc.EventMoveResponse{}
+	err = s.store.Write(ctx, func(tx *storage.Storage) error {
+		before, err := eventByID(ctx, tx, in.EventId)
+		if err != nil {
+			return err
+		}
+		if err := requireRevision(before, in.Revision, published); err != nil {
+			return err
+		}
+		input := eventSnapshot(before, published).Details
+		if input.Date == in.Date && input.GetStartMinute() == *in.StartMinute && input.RoomId == in.RoomId {
+			return invalid("выберите другую дату, время или аудиторию")
+		}
+		c, err := loadCatalog(ctx, tx, false)
+		if err != nil {
+			return err
+		}
+		input.Date, input.StartMinute, input.RoomId = in.Date, in.StartMinute, in.RoomId
+		slot, err := c.event(input)
+		if err != nil {
+			return err
+		}
+		workload, err := tx.WorkloadForEvent(ctx, before.ID)
+		if err != nil {
+			return err
+		}
+		if workload != nil && (slot.Date.Before(workload.DateFrom) || slot.Date.After(workload.DateTo)) {
+			return invalid("дата выходит за период нагрузки")
+		}
+		after := before
+		after.Date, after.StartMinute, after.RoomID, after.Room = slot.Date, slot.StartMinute, slot.RoomID, slot.Room
+		result.Issues, err = check(ctx, tx, attendance(after, groups), true)
+		if err != nil || hasBlockingIssue(result.Issues) {
+			return err
+		}
+		after.ChangeType = scheduleenum.ChangeType_CHANGE_TYPE_MOVE
+		result.Event, err = applyPublicationChange(ctx, tx, before, after, actor, reason)
+		return err
+	})
+	return result, err
+}
+
+func applyPublicationChange(ctx context.Context, tx *storage.Storage, before, after models.Event, actor Actor, reason string) (*pb.Event, error) {
+	now := time.Now()
+	after.Revision++
+	after.UpdatedAt = now
+	if err := tx.UpdateEvent(ctx, &after); err != nil {
+		return nil, err
+	}
+	if err := tx.InsertChange(ctx, &models.Change{
+		ID: newID(), EventID: before.ID, EventRevision: before.Revision, Type: after.ChangeType, Status: approved,
+		Before: before, After: after, Reason: reason, AuthorID: actor.ID, SubmittedAt: now, DecidedAt: &now,
+	}); err != nil {
+		return nil, err
+	}
+	return eventSnapshot(after, after.Status), nil
+}
