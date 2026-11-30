@@ -19,6 +19,7 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { SchedulaCatalog } from "./schedula-catalog.ui";
+import { SchedulaMove } from "./schedula-move.ui";
 import { SchedulaChanges } from "./schedula-changes.ui";
 import { SchedulaCompleteness } from "./schedula-completeness.ui";
 import { SchedulaWorkload } from "./schedula-workload.ui";
@@ -27,7 +28,7 @@ import { schedulaClient } from "./schedula.api";
 import { useSchedula } from "./schedula.fn";
 import { addDays, changeTypes, dateLabel, eventFields, eventStatuses, eventTime, eventTypes, periodTypes, publicScheduleParams, scheduleDate, scheduleWeek, timeLabel, today } from "./schedula.utils";
 
-type EditorState = { kind: "event"; event?: Event } | { kind: "slots" } | { kind: "catalog" } | { kind: "completeness" } | { kind: "change"; event: Event };
+type EditorState = { kind: "event"; event?: Event } | { kind: "slots" } | { kind: "catalog" } | { kind: "completeness" } | { kind: "change" | "move"; event: Event };
 type CalendarEvent = Event | PublicEvent;
 type AudienceLink = (group?: string, course?: number, subgroup?: string) => string;
 type VenueLink = (event: Event) => string;
@@ -193,6 +194,8 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     }
     const selectedFields = selected && eventFields(selected);
     const selectedEdit = selected?.$typeName === "contract.schedula.entity.Event" ? editEvent(selected) : undefined;
+    const publishedEvent = internal?.canPublish && selected?.$typeName === "contract.schedula.entity.Event" &&
+        (selected.status === EventStatus.PUBLISHED || selected.status === EventStatus.TRANSFER) ? selected : undefined;
     const placedDraft = selected?.$typeName === "contract.schedula.entity.Event" && selected.status === EventStatus.DRAFT &&
         internal?.canEdit && internal.workloadDraftIds.includes(selected.id) ? selected : undefined;
     const selectedShare = selected && selected.status !== EventStatus.DRAFT && selected.status !== EventStatus.TRANSFER && publicLink(selected);
@@ -347,7 +350,8 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                         </DialogDescription>
                     </DialogHeader>
                     {selected && <EventCard event={selected} audienceLink={audienceLink} venueLink={venueLink} />}
-                    {(selectedEdit || (!publicView && selectedShare)) && <div className="flex flex-wrap gap-2">
+                    {(publishedEvent || selectedEdit || (!publicView && selectedShare)) && <div className="flex flex-wrap gap-2">
+                        {publishedEvent && catalog && <Button size="sm" onClick={() => { closeCard(); setEditor({ kind: "move", event: publishedEvent }); }}>Перенести</Button>}
                         {selectedEdit && <Button size="sm" disabled={removing} onClick={() => { closeCard(); setEditor(selectedEdit); }}>
                             {selectedEdit.kind === "event" ? "Открыть черновик" : "Изменения"}
                         </Button>}
@@ -375,6 +379,8 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                 event={editor.kind === "event" ? editor.event : undefined} slotsOnly={editor.kind === "slots"}
                 canEdit={internal.canEdit} canPublish={internal.canPublish}
                 suggestedDate={from} suggestedRoomId={filter.roomId} onClose={close} onSaved={saved} />}
+            {internal?.canPublish && catalog && editor?.kind === "move" && <SchedulaMove event={editor.event} catalog={catalog}
+                onClose={close} onSaved={saved} />}
             {catalog && editor?.kind === "change" && <SchedulaChanges event={editor.event} catalog={catalog} canDecide={internal?.canReviewChanges ?? false}
                 canSubmit={!!internal?.canReviewChanges || (!!internal?.canRequestChange && editor.event.details?.instructorId === userId)}
                 onClose={close} onSaved={reload} />}
