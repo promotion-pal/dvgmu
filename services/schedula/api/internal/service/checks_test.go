@@ -12,6 +12,23 @@ import (
 	rpc "fesmu/contract/schedula/service"
 )
 
+func TestPlacementAttendance(t *testing.T) {
+	event := models.Event{Audiences: []models.Audience{{Group: "101", Course: 1}}}
+	groups := []Group{{Code: "101", Course: 1, Count: 30}}
+	if got := attendance(event, groups).ExpectedAttendance; got != 30 {
+		t.Fatalf("whole group: got %d, want 30", got)
+	}
+	event.ExpectedAttendance = 25
+	if got := attendance(event, groups).ExpectedAttendance; got != 25 {
+		t.Fatalf("explicit attendance: got %d, want 25", got)
+	}
+	event.Audiences[0].Subgroup = "1"
+	event.ExpectedAttendance = 0
+	if got := attendance(event, groups).ExpectedAttendance; got != 0 {
+		t.Fatalf("unknown subgroup size: got %d, want 0", got)
+	}
+}
+
 func TestConflictUsesIntervalsAndAudience(t *testing.T) {
 	day, _ := date("2026-11-24")
 	room := models.Room{ID: "a", SiteID: "main", Capacity: 30, OpensAt: 480, ClosesAt: 1140}
