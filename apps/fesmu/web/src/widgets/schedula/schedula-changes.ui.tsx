@@ -103,13 +103,13 @@ export function SchedulaChanges({ event, catalog, canDecide, canSubmit, onClose,
             {changes.map((change) => <article key={change.id} className="space-y-2 rounded-lg border p-3">
                 <h3 className="font-medium">{changeTypes[change.type]} · {statuses[change.status]}</h3>
                 <p className="text-muted-foreground">Было · {describe(change.before)}</p>
-                <p className="text-muted-foreground">{change.type === ChangeType.CANCEL ? "Предложена отмена занятия" : `Предложено · ${describe(change.after)}`}</p>
+                <p className="text-muted-foreground">{change.type === ChangeType.CANCEL ? (change.status === ChangeStatus.APPROVED ? "Занятие отменено" : "Предложена отмена занятия") : `${change.status === ChangeStatus.APPROVED ? "Стало" : "Предложено"} · ${describe(change.after)}`}</p>
                 <p className="break-words">Причина · {change.reason}</p>
                 <p className="break-words text-xs text-muted-foreground">
                     Инициатор · {names.get(change.authorId) ?? change.authorId} · {changeTime.format(new Date(change.submittedAt))}
                 </p>
                 {change.decidedAt && <p className="break-words text-xs text-muted-foreground">
-                    Согласующий · {names.get(change.reviewerId) ?? change.reviewerId} · {changeTime.format(new Date(change.decidedAt))}
+                    {change.reviewerId ? `Согласующий · ${names.get(change.reviewerId) ?? change.reviewerId}` : "Применено отделом расписания"} · {changeTime.format(new Date(change.decidedAt))}
                 </p>}
                 {change.decision && <p className="break-words">Решение · {change.decision}</p>}
                 {change.status === ChangeStatus.PENDING && canDecide && <div className="space-y-2">
