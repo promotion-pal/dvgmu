@@ -38,7 +38,6 @@ export function SchedulaWorkload({ catalog, termId, initialDate, selectedRowId, 
     const term = terms.find((item) => item.id === termId);
     const [editor, setEditor] = useState<WorkloadItem | "new">();
     const [placement, setPlacement] = useState<WorkloadItem>();
-    const [notice, setNotice] = useState("");
     const [busy, setBusy] = useState(false);
     const [version, setVersion] = useState(0);
     const [state, setState] = useState<{ version: number; items?: WorkloadItem[]; error?: string }>();
@@ -58,11 +57,8 @@ export function SchedulaWorkload({ catalog, termId, initialDate, selectedRowId, 
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-4xl">
             <DialogHeader><DialogTitle>{placement ? "Разместить занятия" : editor === "new" ? "Новая позиция нагрузки" : editor ? "Изменить нагрузку" : "Реестр нагрузки"}</DialogTitle></DialogHeader>
             {placement ? <SchedulaPlacement item={placement} catalog={catalog} initialDate={initialDate} busy={busy} setBusy={setBusy}
-                onBack={() => { setPlacement(undefined); reload(); }} onSaved={(count) => {
-                    setPlacement(undefined); setNotice(count === 1 ? "Пара сохранена в черновиках." : `Сохранено черновиков: ${count}.`); reload(); onPlaced();
-                }} /> : editor && term ? <WorkloadForm initial={editor === "new" ? undefined : editor} term={term} catalog={catalog} busy={busy}
+                onBack={() => { setPlacement(undefined); reload(); }} onSaved={onPlaced} /> : editor && term ? <WorkloadForm initial={editor === "new" ? undefined : editor} term={term} catalog={catalog} busy={busy}
                 setBusy={setBusy} onBack={() => { setEditor(undefined); reload(); }} /> : <>
-                {notice && <p role="status">{notice}</p>}
                 {terms.length > 0 && <Field label="Семестр"><select className={selectStyle} value={termId} onChange={(e) => onTermChange(e.target.value)}>
                     {terms.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select></Field>}
@@ -81,7 +77,7 @@ export function SchedulaWorkload({ catalog, termId, initialDate, selectedRowId, 
                                         <div><h3 className="font-semibold">{catalog.catalog?.subjects.find((s) => s.id === item.subjectId)?.name ?? item.subjectId}</h3>
                                             <p className="text-sm">{eventTypes[item.type]} · {catalog.instructors.find((t) => t.id === item.instructorId)?.name ?? item.instructorId}</p></div>
                                         <div className="flex flex-wrap gap-2">
-                                            <Button size="sm" disabled={remaining < item.hoursPerClass} onClick={() => { setNotice(""); setPlacement(item); }}>Разместить</Button>
+                                            <Button size="sm" disabled={remaining < item.hoursPerClass} onClick={() => { setPlacement(item); }}>Разместить</Button>
                                             <Button variant="outline" size="sm" onClick={() => setEditor(item)}>Изменить</Button>
                                         </div>
                                     </div>

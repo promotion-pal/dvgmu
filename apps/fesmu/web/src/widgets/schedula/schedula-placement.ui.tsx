@@ -19,7 +19,7 @@ interface Props {
     busy: boolean;
     setBusy: (value: boolean) => void;
     onBack: () => void;
-    onSaved: (count: number) => void;
+    onSaved: () => void;
 }
 
 const recurrenceOptions = [
@@ -87,7 +87,8 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
         );
         return () => controller.abort();
     }, [day, valid, version]);
-    const current = result?.day === day && result.version === version ? result : undefined;
+    const current = result?.day === day ? result : undefined;
+    const refreshing = current?.version !== version;
     const grid = current?.grid;
     const rows = useMemo(() => {
         const times = new Map<number, Map<string, WorkloadCell>>();
@@ -121,20 +122,27 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
     const rooms = activeRoomId ? candidateRooms.filter((room) => room.id === activeRoomId) : candidateRooms;
     const visibleRows = Array.from(rows).filter(([, cells]) => rooms.some((room) => cells.has(room.id)));
     const selection = choice?.day === day && rooms.some((room) => room.id === choice.cell.roomId) ? choice : undefined;
-    const selected = selection && rows.get(selection.cell.startMinute)?.get(selection.cell.roomId);
+    const selected = selection && !refreshing ? rows.get(selection.cell.startMinute)?.get(selection.cell.roomId) : undefined;
     const toggleSuitability = (enabled: boolean) => {
         setOnlySuitable(enabled);
         setChoice(undefined);
         setError("");
     };
     const remaining = balance.plannedHours - balance.draftHours - balance.publishedHours;
+    const [notice, setNotice] = useState("");
+    const placed = (count: number) => {
+        setChoice(undefined);
+        setNotice(count === 1 ? "Пара сохранена в черновиках." : `Сохранено черновиков: ${count}.`);
+        setVersion((v) => v + 1);
+        onSaved();
+    };
     const confirm = async () => {
         if (series || !choice || !selected || selected.blockers.length || busy) return;
         setBusy(true);
         setError("");
         try {
             await schedulaClient.workloadPlace({ day, roomId: selected.roomId, startMinute: selected.startMinute, requestId: choice.requestId });
-            onSaved(1);
+            placed(1);
         } catch (cause) {
             const failure = ConnectError.from(cause);
             setError(failure.rawMessage);
@@ -148,8 +156,9 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
         <div className="text-sm">
             <h3 className="font-semibold">{catalog.catalog?.subjects.find((s) => s.id === item.subjectId)?.name} · {eventTypes[item.type]}</h3>
             <p>{catalog.instructors.find((t) => t.id === item.instructorId)?.name ?? item.instructorId} · {item.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", ")}</p>
-            <p>{item.durationMinutes} мин · {item.hoursPerClass} ак. ч. за пару · Остаток {remaining} ак. ч.</p>
+            <p>{item.durationMinutes} мин · {item.hoursPerClass} ак. ч. за пару {grid && !refreshing && <>· Остаток {remaining} ак. ч.</>}</p>
         </div>
+        {notice && <p role="status" className="text-sm">{notice}</p>}
         <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2" onChange={() => setError("")}>
             <PlacementSelect label="Повторение" options={recurrenceOptions} value={recurrence} disabled={busy}
                 onChange={(value) => { setRecurrence(value); setError(""); }} />
@@ -177,6 +186,7 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
                 <label className="grid gap-1 text-sm">Точка сбора<Input value={meetingPoint} placeholder="По выбранной площадке" onChange={(e) => setMeetingPoint(e.target.value)} /></label>
             </>}
         </fieldset>
+        {grid && refreshing && <p role="status">Обновляем занятость и остаток…</p>}
         {!valid ? <p role="alert">Проверьте дату в пределах нагрузки и число участников.</p> :
             !current ? <p role="status">Проверяем занятость…</p> :
                 current.error ? <div role="alert">{current.error} <Button variant="outline" onClick={() => setVersion((v) => v + 1)}>Обновить</Button></div> :
@@ -186,7 +196,7 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
                         <Button variant="outline" size="sm" onClick={() => toggleSuitability(false)}>Снять отбор по требованиям</Button>
                     </div> :
                     !visibleRows.length ? <p>По выбранным условиям нет аудиторий с рабочим интервалом нужной длительности.</p> :
-                        <div className="max-h-[38dvh] overflow-auto rounded-md border">
+                        <div aria-busy={refreshing} className="max-h-[38dvh] overflow-auto rounded-md border">
                             <table className="w-full border-collapse text-left text-xs">
                                 <caption className="sr-only">Время начала и доступность аудиторий</caption>
                                 <thead className="sticky top-0 z-10 bg-background"><tr><th className="p-2">Начало</th>{rooms.map((room) =>
@@ -202,7 +212,7 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
                                                 <ul className="mt-2 list-disc space-y-1 pl-4">{cell.blockers.map((reason, index) =>
                                                     <li key={index}>{reason}</li>)}</ul>
                                             </details> :
-                                                <button type="button" disabled={busy} aria-pressed={selected === cell}
+                                                <button type="button" disabled={busy || refreshing} aria-pressed={selected === cell}
                                                     aria-label={`${timeLabel(start)}, ${room.name}`}
                                                     className="w-full rounded border p-2 text-left hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground"
                                                     onClick={() => { setError(""); setChoice({ day, cell, requestId: crypto.randomUUID() }); }}>
@@ -214,7 +224,7 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
                         </div>}
         {series && selection && <SchedulaSeriesDates key={selection.requestId} day={day} cell={selection.cell}
             room={rooms.find((r) => r.id === selection.cell.roomId)?.name ?? selection.cell.roomId} busy={busy} setBusy={setBusy}
-            onSaved={onSaved} onConflict={() => setVersion((v) => v + 1)} />}
+            onSaved={placed} onConflict={() => setVersion((v) => v + 1)} />}
         {!series && selected && !selected.blockers.length && <div className="rounded-md border p-3 text-sm" role="status">
             <p>{dateLabel(date)} · {timeLabel(selected.startMinute)}–{timeLabel(selected.startMinute + item.durationMinutes)} · {rooms.find((room) => room.id === selected.roomId)?.name}</p>
             <p>В черновик перейдёт {item.hoursPerClass} ак. ч. Остаток после размещения — {remaining - item.hoursPerClass} ак. ч.</p>
