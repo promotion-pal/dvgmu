@@ -26,6 +26,7 @@ type Task struct {
 	AuthorDepartmentIDAtCreation string             `gorm:"type:text"`
 	ExtraFields                  string             `gorm:"type:jsonb;not null;default:'{}'"`
 	QueueID                      *string            `gorm:"type:text;index:tasks_queue_created_uuid_idx,priority:1"`
+	AssigneeUUID                 *string            `gorm:"type:uuid"`
 	RoutingOutcome               RouteOutcome       `gorm:"type:text"`
 }
 

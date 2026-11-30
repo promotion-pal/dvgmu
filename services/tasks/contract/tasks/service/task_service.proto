@@ -16,6 +16,8 @@ service TaskService {
   rpc ListQueueTasks(ListQueueTasksRequest) returns (ListQueueTasksResponse);
   // Requires a personal view grant and a task currently in the requested queue.
   rpc GetQueueTask(GetQueueTaskRequest) returns (GetQueueTaskResponse);
+  rpc ListEligibleAssignees(ListEligibleAssigneesRequest) returns (ListEligibleAssigneesResponse);
+  rpc AssignTask(AssignTaskRequest) returns (AssignTaskResponse);
 }
 
 message CreateTaskRequest {
@@ -148,4 +150,30 @@ message GetQueueTaskResponse {
   string priority_name = 4;
   // The form version recorded on the task. Absent if submitted without a saved form.
   tasks.entity.ServiceFormSchema form_schema = 5;
+  optional string assignee_uuid = 6;
+}
+
+message ListEligibleAssigneesRequest {
+  string uuid = 1;
+  // Defaults to 20 and accepts up to 50 roster entries per page.
+  int32 page_size = 2;
+  string after_user_uuid = 3;
+}
+
+message ListEligibleAssigneesResponse {
+  repeated string user_uuids = 1;
+  // Continue while present, even if all users on this page were inactive.
+  string next_after_user_uuid = 2;
+}
+
+message AssignTaskRequest {
+  string uuid = 1;
+  string assignee_uuid = 2;
+  // Version from the task card.
+  int64 expected_version = 3;
+}
+
+message AssignTaskResponse {
+  string assignee_uuid = 1;
+  int64 version = 2;
 }

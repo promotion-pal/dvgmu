@@ -86,7 +86,7 @@ func (c *TaskController) GetQueueTask(ctx context.Context, req *connect.Request[
 		return nil, c.rpcError(err, failureMessage)
 	}
 	return connect.NewResponse(&api.GetQueueTaskResponse{
-		Task: task, FormSchema: formSchema,
+		Task: task, FormSchema: formSchema, AssigneeUuid: details.AssigneeUUID,
 		ServiceName: details.ServiceName, StatusName: details.StatusName, PriorityName: details.PriorityName,
 	}), nil
 }

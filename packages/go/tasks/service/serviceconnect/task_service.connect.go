@@ -48,6 +48,11 @@ const (
 	// TaskServiceGetQueueTaskProcedure is the fully-qualified name of the TaskService's GetQueueTask
 	// RPC.
 	TaskServiceGetQueueTaskProcedure = "/tasks.service.TaskService/GetQueueTask"
+	// TaskServiceListEligibleAssigneesProcedure is the fully-qualified name of the TaskService's
+	// ListEligibleAssignees RPC.
+	TaskServiceListEligibleAssigneesProcedure = "/tasks.service.TaskService/ListEligibleAssignees"
+	// TaskServiceAssignTaskProcedure is the fully-qualified name of the TaskService's AssignTask RPC.
+	TaskServiceAssignTaskProcedure = "/tasks.service.TaskService/AssignTask"
 )
 
 // TaskServiceClient is a client for the tasks.service.TaskService service.
@@ -60,6 +65,8 @@ type TaskServiceClient interface {
 	ListQueueTasks(context.Context, *connect.Request[service.ListQueueTasksRequest]) (*connect.Response[service.ListQueueTasksResponse], error)
 	// Requires a personal view grant and a task currently in the requested queue.
 	GetQueueTask(context.Context, *connect.Request[service.GetQueueTaskRequest]) (*connect.Response[service.GetQueueTaskResponse], error)
+	ListEligibleAssignees(context.Context, *connect.Request[service.ListEligibleAssigneesRequest]) (*connect.Response[service.ListEligibleAssigneesResponse], error)
+	AssignTask(context.Context, *connect.Request[service.AssignTaskRequest]) (*connect.Response[service.AssignTaskResponse], error)
 }
 
 // NewTaskServiceClient constructs a client for the tasks.service.TaskService service. By default,
@@ -109,17 +116,31 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(taskServiceMethods.ByName("GetQueueTask")),
 			connect.WithClientOptions(opts...),
 		),
+		listEligibleAssignees: connect.NewClient[service.ListEligibleAssigneesRequest, service.ListEligibleAssigneesResponse](
+			httpClient,
+			baseURL+TaskServiceListEligibleAssigneesProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("ListEligibleAssignees")),
+			connect.WithClientOptions(opts...),
+		),
+		assignTask: connect.NewClient[service.AssignTaskRequest, service.AssignTaskResponse](
+			httpClient,
+			baseURL+TaskServiceAssignTaskProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("AssignTask")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // taskServiceClient implements TaskServiceClient.
 type taskServiceClient struct {
-	createTask       *connect.Client[service.CreateTaskRequest, service.CreateTaskResponse]
-	listMyTasks      *connect.Client[service.ListMyTasksRequest, service.ListMyTasksResponse]
-	getMyTask        *connect.Client[service.GetMyTaskRequest, service.GetMyTaskResponse]
-	getMyTaskHistory *connect.Client[service.GetMyTaskHistoryRequest, service.GetMyTaskHistoryResponse]
-	listQueueTasks   *connect.Client[service.ListQueueTasksRequest, service.ListQueueTasksResponse]
-	getQueueTask     *connect.Client[service.GetQueueTaskRequest, service.GetQueueTaskResponse]
+	createTask            *connect.Client[service.CreateTaskRequest, service.CreateTaskResponse]
+	listMyTasks           *connect.Client[service.ListMyTasksRequest, service.ListMyTasksResponse]
+	getMyTask             *connect.Client[service.GetMyTaskRequest, service.GetMyTaskResponse]
+	getMyTaskHistory      *connect.Client[service.GetMyTaskHistoryRequest, service.GetMyTaskHistoryResponse]
+	listQueueTasks        *connect.Client[service.ListQueueTasksRequest, service.ListQueueTasksResponse]
+	getQueueTask          *connect.Client[service.GetQueueTaskRequest, service.GetQueueTaskResponse]
+	listEligibleAssignees *connect.Client[service.ListEligibleAssigneesRequest, service.ListEligibleAssigneesResponse]
+	assignTask            *connect.Client[service.AssignTaskRequest, service.AssignTaskResponse]
 }
 
 // CreateTask calls tasks.service.TaskService.CreateTask.
@@ -152,6 +173,16 @@ func (c *taskServiceClient) GetQueueTask(ctx context.Context, req *connect.Reque
 	return c.getQueueTask.CallUnary(ctx, req)
 }
 
+// ListEligibleAssignees calls tasks.service.TaskService.ListEligibleAssignees.
+func (c *taskServiceClient) ListEligibleAssignees(ctx context.Context, req *connect.Request[service.ListEligibleAssigneesRequest]) (*connect.Response[service.ListEligibleAssigneesResponse], error) {
+	return c.listEligibleAssignees.CallUnary(ctx, req)
+}
+
+// AssignTask calls tasks.service.TaskService.AssignTask.
+func (c *taskServiceClient) AssignTask(ctx context.Context, req *connect.Request[service.AssignTaskRequest]) (*connect.Response[service.AssignTaskResponse], error) {
+	return c.assignTask.CallUnary(ctx, req)
+}
+
 // TaskServiceHandler is an implementation of the tasks.service.TaskService service.
 type TaskServiceHandler interface {
 	CreateTask(context.Context, *connect.Request[service.CreateTaskRequest]) (*connect.Response[service.CreateTaskResponse], error)
@@ -162,6 +193,8 @@ type TaskServiceHandler interface {
 	ListQueueTasks(context.Context, *connect.Request[service.ListQueueTasksRequest]) (*connect.Response[service.ListQueueTasksResponse], error)
 	// Requires a personal view grant and a task currently in the requested queue.
 	GetQueueTask(context.Context, *connect.Request[service.GetQueueTaskRequest]) (*connect.Response[service.GetQueueTaskResponse], error)
+	ListEligibleAssignees(context.Context, *connect.Request[service.ListEligibleAssigneesRequest]) (*connect.Response[service.ListEligibleAssigneesResponse], error)
+	AssignTask(context.Context, *connect.Request[service.AssignTaskRequest]) (*connect.Response[service.AssignTaskResponse], error)
 }
 
 // NewTaskServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -207,6 +240,18 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(taskServiceMethods.ByName("GetQueueTask")),
 		connect.WithHandlerOptions(opts...),
 	)
+	taskServiceListEligibleAssigneesHandler := connect.NewUnaryHandler(
+		TaskServiceListEligibleAssigneesProcedure,
+		svc.ListEligibleAssignees,
+		connect.WithSchema(taskServiceMethods.ByName("ListEligibleAssignees")),
+		connect.WithHandlerOptions(opts...),
+	)
+	taskServiceAssignTaskHandler := connect.NewUnaryHandler(
+		TaskServiceAssignTaskProcedure,
+		svc.AssignTask,
+		connect.WithSchema(taskServiceMethods.ByName("AssignTask")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/tasks.service.TaskService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TaskServiceCreateTaskProcedure:
@@ -221,6 +266,10 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 			taskServiceListQueueTasksHandler.ServeHTTP(w, r)
 		case TaskServiceGetQueueTaskProcedure:
 			taskServiceGetQueueTaskHandler.ServeHTTP(w, r)
+		case TaskServiceListEligibleAssigneesProcedure:
+			taskServiceListEligibleAssigneesHandler.ServeHTTP(w, r)
+		case TaskServiceAssignTaskProcedure:
+			taskServiceAssignTaskHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -252,4 +301,12 @@ func (UnimplementedTaskServiceHandler) ListQueueTasks(context.Context, *connect.
 
 func (UnimplementedTaskServiceHandler) GetQueueTask(context.Context, *connect.Request[service.GetQueueTaskRequest]) (*connect.Response[service.GetQueueTaskResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.GetQueueTask is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) ListEligibleAssignees(context.Context, *connect.Request[service.ListEligibleAssigneesRequest]) (*connect.Response[service.ListEligibleAssigneesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.ListEligibleAssignees is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) AssignTask(context.Context, *connect.Request[service.AssignTaskRequest]) (*connect.Response[service.AssignTaskResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.AssignTask is not implemented"))
 }

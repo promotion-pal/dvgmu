@@ -16,7 +16,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file tasks/service/task_service.proto.
  */
 export const file_tasks_service_task_service: GenFile = /*@__PURE__*/
-  fileDesc("CiB0YXNrcy9zZXJ2aWNlL3Rhc2tfc2VydmljZS5wcm90bxINdGFza3Muc2VydmljZSKpAQoRQ3JlYXRlVGFza1JlcXVlc3QSEgoKc2VydmljZV9pZBgBIAEoAxINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIUCgxmb3JtX3ZlcnNpb24YBCABKAMSLQoMZXh0cmFfZmllbGRzGAUgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIXCg9pZGVtcG90ZW5jeV9rZXkYBiABKAkiNgoSQ3JlYXRlVGFza1Jlc3BvbnNlEiAKBHRhc2sYASABKAsyEi50YXNrcy5lbnRpdHkuVGFzayJNCg1NeVRhc2tzQ3Vyc29yEi4KCmNyZWF0ZWRfYXQYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEgwKBHV1aWQYAiABKAkisgIKEkxpc3RNeVRhc2tzUmVxdWVzdBIRCglwYWdlX3NpemUYASABKAUSKwoFYWZ0ZXIYAiABKAsyHC50YXNrcy5zZXJ2aWNlLk15VGFza3NDdXJzb3ISFwoKc2VydmljZV9pZBgDIAEoA0gAiAEBEhYKCXN0YXR1c19pZBgEIAEoA0gBiAEBEhgKC3ByaW9yaXR5X2lkGAUgASgDSAKIAQESMAoMY3JlYXRlZF9mcm9tGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIyCg5jcmVhdGVkX2JlZm9yZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCDQoLX3NlcnZpY2VfaWRCDAoKX3N0YXR1c19pZEIOCgxfcHJpb3JpdHlfaWQi6wEKDk15VGFza0xpc3RJdGVtEgwKBHV1aWQYASABKAkSDgoGbnVtYmVyGAIgASgJEg0KBXRpdGxlGAMgASgJEi4KCmNyZWF0ZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhIKCnNlcnZpY2VfaWQYBSABKAMSFAoMc2VydmljZV9uYW1lGAYgASgJEhEKCXN0YXR1c19pZBgHIAEoAxITCgtzdGF0dXNfbmFtZRgIIAEoCRITCgtwcmlvcml0eV9pZBgJIAEoAxIVCg1wcmlvcml0eV9uYW1lGAogASgJInYKE0xpc3RNeVRhc2tzUmVzcG9uc2USLAoFdGFza3MYASADKAsyHS50YXNrcy5zZXJ2aWNlLk15VGFza0xpc3RJdGVtEjEKC25leHRfY3Vyc29yGAIgASgLMhwudGFza3Muc2VydmljZS5NeVRhc2tzQ3Vyc29yIiAKEEdldE15VGFza1JlcXVlc3QSDAoEdXVpZBgBIAEoCSKtAQoRR2V0TXlUYXNrUmVzcG9uc2USIAoEdGFzaxgBIAEoCzISLnRhc2tzLmVudGl0eS5UYXNrEhQKDHNlcnZpY2VfbmFtZRgCIAEoCRITCgtzdGF0dXNfbmFtZRgDIAEoCRIVCg1wcmlvcml0eV9uYW1lGAQgASgJEjQKC2Zvcm1fc2NoZW1hGAUgASgLMh8udGFza3MuZW50aXR5LlNlcnZpY2VGb3JtU2NoZW1hIicKF0dldE15VGFza0hpc3RvcnlSZXF1ZXN0EgwKBHV1aWQYASABKAkiUgoSTXlUYXNrSGlzdG9yeUV2ZW50EgwKBGtpbmQYASABKAkSLgoKY3JlYXRlZF9hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiTQoYR2V0TXlUYXNrSGlzdG9yeVJlc3BvbnNlEjEKBmV2ZW50cxgBIAMoCzIhLnRhc2tzLnNlcnZpY2UuTXlUYXNrSGlzdG9yeUV2ZW50IlAKEFF1ZXVlVGFza3NDdXJzb3ISLgoKY3JlYXRlZF9hdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEdXVpZBgCIAEoCSLMAgoVTGlzdFF1ZXVlVGFza3NSZXF1ZXN0EhIKCnF1ZXVlX2NvZGUYASABKAkSEQoJcGFnZV9zaXplGAIgASgFEi4KBWFmdGVyGAMgASgLMh8udGFza3Muc2VydmljZS5RdWV1ZVRhc2tzQ3Vyc29yEhcKCnNlcnZpY2VfaWQYBCABKANIAIgBARIWCglzdGF0dXNfaWQYBSABKANIAYgBARIYCgtwcmlvcml0eV9pZBgGIAEoA0gCiAEBEjAKDGNyZWF0ZWRfZnJvbRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMgoOY3JlYXRlZF9iZWZvcmUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQg0KC19zZXJ2aWNlX2lkQgwKCl9zdGF0dXNfaWRCDgoMX3ByaW9yaXR5X2lkIu4BChFRdWV1ZVRhc2tMaXN0SXRlbRIMCgR1dWlkGAEgASgJEg4KBm51bWJlchgCIAEoCRINCgV0aXRsZRgDIAEoCRIuCgpjcmVhdGVkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBISCgpzZXJ2aWNlX2lkGAUgASgDEhQKDHNlcnZpY2VfbmFtZRgGIAEoCRIRCglzdGF0dXNfaWQYByABKAMSEwoLc3RhdHVzX25hbWUYCCABKAkSEwoLcHJpb3JpdHlfaWQYCSABKAMSFQoNcHJpb3JpdHlfbmFtZRgKIAEoCSJ/ChZMaXN0UXVldWVUYXNrc1Jlc3BvbnNlEi8KBXRhc2tzGAEgAygLMiAudGFza3Muc2VydmljZS5RdWV1ZVRhc2tMaXN0SXRlbRI0CgtuZXh0X2N1cnNvchgCIAEoCzIfLnRhc2tzLnNlcnZpY2UuUXVldWVUYXNrc0N1cnNvciI3ChNHZXRRdWV1ZVRhc2tSZXF1ZXN0EhIKCnF1ZXVlX2NvZGUYASABKAkSDAoEdXVpZBgCIAEoCSKwAQoUR2V0UXVldWVUYXNrUmVzcG9uc2USIAoEdGFzaxgBIAEoCzISLnRhc2tzLmVudGl0eS5UYXNrEhQKDHNlcnZpY2VfbmFtZRgCIAEoCRITCgtzdGF0dXNfbmFtZRgDIAEoCRIVCg1wcmlvcml0eV9uYW1lGAQgASgJEjQKC2Zvcm1fc2NoZW1hGAUgASgLMh8udGFza3MuZW50aXR5LlNlcnZpY2VGb3JtU2NoZW1hMqMECgtUYXNrU2VydmljZRJRCgpDcmVhdGVUYXNrEiAudGFza3Muc2VydmljZS5DcmVhdGVUYXNrUmVxdWVzdBohLnRhc2tzLnNlcnZpY2UuQ3JlYXRlVGFza1Jlc3BvbnNlElQKC0xpc3RNeVRhc2tzEiEudGFza3Muc2VydmljZS5MaXN0TXlUYXNrc1JlcXVlc3QaIi50YXNrcy5zZXJ2aWNlLkxpc3RNeVRhc2tzUmVzcG9uc2USTgoJR2V0TXlUYXNrEh8udGFza3Muc2VydmljZS5HZXRNeVRhc2tSZXF1ZXN0GiAudGFza3Muc2VydmljZS5HZXRNeVRhc2tSZXNwb25zZRJjChBHZXRNeVRhc2tIaXN0b3J5EiYudGFza3Muc2VydmljZS5HZXRNeVRhc2tIaXN0b3J5UmVxdWVzdBonLnRhc2tzLnNlcnZpY2UuR2V0TXlUYXNrSGlzdG9yeVJlc3BvbnNlEl0KDkxpc3RRdWV1ZVRhc2tzEiQudGFza3Muc2VydmljZS5MaXN0UXVldWVUYXNrc1JlcXVlc3QaJS50YXNrcy5zZXJ2aWNlLkxpc3RRdWV1ZVRhc2tzUmVzcG9uc2USVwoMR2V0UXVldWVUYXNrEiIudGFza3Muc2VydmljZS5HZXRRdWV1ZVRhc2tSZXF1ZXN0GiMudGFza3Muc2VydmljZS5HZXRRdWV1ZVRhc2tSZXNwb25zZUKYAQoRY29tLnRhc2tzLnNlcnZpY2VCEFRhc2tTZXJ2aWNlUHJvdG9QAVocZmVzbXUvY29udHJhY3QvdGFza3Mvc2VydmljZaICA1RTWKoCDVRhc2tzLlNlcnZpY2XKAg1UYXNrc1xTZXJ2aWNl4gIZVGFza3NcU2VydmljZVxHUEJNZXRhZGF0YeoCDlRhc2tzOjpTZXJ2aWNlYgZwcm90bzM", [file_google_protobuf_struct, file_google_protobuf_timestamp, file_tasks_entity_service_form, file_tasks_entity_task]);
+  fileDesc("CiB0YXNrcy9zZXJ2aWNlL3Rhc2tfc2VydmljZS5wcm90bxINdGFza3Muc2VydmljZSKpAQoRQ3JlYXRlVGFza1JlcXVlc3QSEgoKc2VydmljZV9pZBgBIAEoAxINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIUCgxmb3JtX3ZlcnNpb24YBCABKAMSLQoMZXh0cmFfZmllbGRzGAUgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIXCg9pZGVtcG90ZW5jeV9rZXkYBiABKAkiNgoSQ3JlYXRlVGFza1Jlc3BvbnNlEiAKBHRhc2sYASABKAsyEi50YXNrcy5lbnRpdHkuVGFzayJNCg1NeVRhc2tzQ3Vyc29yEi4KCmNyZWF0ZWRfYXQYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEgwKBHV1aWQYAiABKAkisgIKEkxpc3RNeVRhc2tzUmVxdWVzdBIRCglwYWdlX3NpemUYASABKAUSKwoFYWZ0ZXIYAiABKAsyHC50YXNrcy5zZXJ2aWNlLk15VGFza3NDdXJzb3ISFwoKc2VydmljZV9pZBgDIAEoA0gAiAEBEhYKCXN0YXR1c19pZBgEIAEoA0gBiAEBEhgKC3ByaW9yaXR5X2lkGAUgASgDSAKIAQESMAoMY3JlYXRlZF9mcm9tGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIyCg5jcmVhdGVkX2JlZm9yZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCDQoLX3NlcnZpY2VfaWRCDAoKX3N0YXR1c19pZEIOCgxfcHJpb3JpdHlfaWQi6wEKDk15VGFza0xpc3RJdGVtEgwKBHV1aWQYASABKAkSDgoGbnVtYmVyGAIgASgJEg0KBXRpdGxlGAMgASgJEi4KCmNyZWF0ZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhIKCnNlcnZpY2VfaWQYBSABKAMSFAoMc2VydmljZV9uYW1lGAYgASgJEhEKCXN0YXR1c19pZBgHIAEoAxITCgtzdGF0dXNfbmFtZRgIIAEoCRITCgtwcmlvcml0eV9pZBgJIAEoAxIVCg1wcmlvcml0eV9uYW1lGAogASgJInYKE0xpc3RNeVRhc2tzUmVzcG9uc2USLAoFdGFza3MYASADKAsyHS50YXNrcy5zZXJ2aWNlLk15VGFza0xpc3RJdGVtEjEKC25leHRfY3Vyc29yGAIgASgLMhwudGFza3Muc2VydmljZS5NeVRhc2tzQ3Vyc29yIiAKEEdldE15VGFza1JlcXVlc3QSDAoEdXVpZBgBIAEoCSKtAQoRR2V0TXlUYXNrUmVzcG9uc2USIAoEdGFzaxgBIAEoCzISLnRhc2tzLmVudGl0eS5UYXNrEhQKDHNlcnZpY2VfbmFtZRgCIAEoCRITCgtzdGF0dXNfbmFtZRgDIAEoCRIVCg1wcmlvcml0eV9uYW1lGAQgASgJEjQKC2Zvcm1fc2NoZW1hGAUgASgLMh8udGFza3MuZW50aXR5LlNlcnZpY2VGb3JtU2NoZW1hIicKF0dldE15VGFza0hpc3RvcnlSZXF1ZXN0EgwKBHV1aWQYASABKAkiUgoSTXlUYXNrSGlzdG9yeUV2ZW50EgwKBGtpbmQYASABKAkSLgoKY3JlYXRlZF9hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiTQoYR2V0TXlUYXNrSGlzdG9yeVJlc3BvbnNlEjEKBmV2ZW50cxgBIAMoCzIhLnRhc2tzLnNlcnZpY2UuTXlUYXNrSGlzdG9yeUV2ZW50IlAKEFF1ZXVlVGFza3NDdXJzb3ISLgoKY3JlYXRlZF9hdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEdXVpZBgCIAEoCSLMAgoVTGlzdFF1ZXVlVGFza3NSZXF1ZXN0EhIKCnF1ZXVlX2NvZGUYASABKAkSEQoJcGFnZV9zaXplGAIgASgFEi4KBWFmdGVyGAMgASgLMh8udGFza3Muc2VydmljZS5RdWV1ZVRhc2tzQ3Vyc29yEhcKCnNlcnZpY2VfaWQYBCABKANIAIgBARIWCglzdGF0dXNfaWQYBSABKANIAYgBARIYCgtwcmlvcml0eV9pZBgGIAEoA0gCiAEBEjAKDGNyZWF0ZWRfZnJvbRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMgoOY3JlYXRlZF9iZWZvcmUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQg0KC19zZXJ2aWNlX2lkQgwKCl9zdGF0dXNfaWRCDgoMX3ByaW9yaXR5X2lkIu4BChFRdWV1ZVRhc2tMaXN0SXRlbRIMCgR1dWlkGAEgASgJEg4KBm51bWJlchgCIAEoCRINCgV0aXRsZRgDIAEoCRIuCgpjcmVhdGVkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBISCgpzZXJ2aWNlX2lkGAUgASgDEhQKDHNlcnZpY2VfbmFtZRgGIAEoCRIRCglzdGF0dXNfaWQYByABKAMSEwoLc3RhdHVzX25hbWUYCCABKAkSEwoLcHJpb3JpdHlfaWQYCSABKAMSFQoNcHJpb3JpdHlfbmFtZRgKIAEoCSJ/ChZMaXN0UXVldWVUYXNrc1Jlc3BvbnNlEi8KBXRhc2tzGAEgAygLMiAudGFza3Muc2VydmljZS5RdWV1ZVRhc2tMaXN0SXRlbRI0CgtuZXh0X2N1cnNvchgCIAEoCzIfLnRhc2tzLnNlcnZpY2UuUXVldWVUYXNrc0N1cnNvciI3ChNHZXRRdWV1ZVRhc2tSZXF1ZXN0EhIKCnF1ZXVlX2NvZGUYASABKAkSDAoEdXVpZBgCIAEoCSLeAQoUR2V0UXVldWVUYXNrUmVzcG9uc2USIAoEdGFzaxgBIAEoCzISLnRhc2tzLmVudGl0eS5UYXNrEhQKDHNlcnZpY2VfbmFtZRgCIAEoCRITCgtzdGF0dXNfbmFtZRgDIAEoCRIVCg1wcmlvcml0eV9uYW1lGAQgASgJEjQKC2Zvcm1fc2NoZW1hGAUgASgLMh8udGFza3MuZW50aXR5LlNlcnZpY2VGb3JtU2NoZW1hEhoKDWFzc2lnbmVlX3V1aWQYBiABKAlIAIgBAUIQCg5fYXNzaWduZWVfdXVpZCJYChxMaXN0RWxpZ2libGVBc3NpZ25lZXNSZXF1ZXN0EgwKBHV1aWQYASABKAkSEQoJcGFnZV9zaXplGAIgASgFEhcKD2FmdGVyX3VzZXJfdXVpZBgDIAEoCSJRCh1MaXN0RWxpZ2libGVBc3NpZ25lZXNSZXNwb25zZRISCgp1c2VyX3V1aWRzGAEgAygJEhwKFG5leHRfYWZ0ZXJfdXNlcl91dWlkGAIgASgJIlIKEUFzc2lnblRhc2tSZXF1ZXN0EgwKBHV1aWQYASABKAkSFQoNYXNzaWduZWVfdXVpZBgCIAEoCRIYChBleHBlY3RlZF92ZXJzaW9uGAMgASgDIjwKEkFzc2lnblRhc2tSZXNwb25zZRIVCg1hc3NpZ25lZV91dWlkGAEgASgJEg8KB3ZlcnNpb24YAiABKAMy6gUKC1Rhc2tTZXJ2aWNlElEKCkNyZWF0ZVRhc2sSIC50YXNrcy5zZXJ2aWNlLkNyZWF0ZVRhc2tSZXF1ZXN0GiEudGFza3Muc2VydmljZS5DcmVhdGVUYXNrUmVzcG9uc2USVAoLTGlzdE15VGFza3MSIS50YXNrcy5zZXJ2aWNlLkxpc3RNeVRhc2tzUmVxdWVzdBoiLnRhc2tzLnNlcnZpY2UuTGlzdE15VGFza3NSZXNwb25zZRJOCglHZXRNeVRhc2sSHy50YXNrcy5zZXJ2aWNlLkdldE15VGFza1JlcXVlc3QaIC50YXNrcy5zZXJ2aWNlLkdldE15VGFza1Jlc3BvbnNlEmMKEEdldE15VGFza0hpc3RvcnkSJi50YXNrcy5zZXJ2aWNlLkdldE15VGFza0hpc3RvcnlSZXF1ZXN0GicudGFza3Muc2VydmljZS5HZXRNeVRhc2tIaXN0b3J5UmVzcG9uc2USXQoOTGlzdFF1ZXVlVGFza3MSJC50YXNrcy5zZXJ2aWNlLkxpc3RRdWV1ZVRhc2tzUmVxdWVzdBolLnRhc2tzLnNlcnZpY2UuTGlzdFF1ZXVlVGFza3NSZXNwb25zZRJXCgxHZXRRdWV1ZVRhc2sSIi50YXNrcy5zZXJ2aWNlLkdldFF1ZXVlVGFza1JlcXVlc3QaIy50YXNrcy5zZXJ2aWNlLkdldFF1ZXVlVGFza1Jlc3BvbnNlEnIKFUxpc3RFbGlnaWJsZUFzc2lnbmVlcxIrLnRhc2tzLnNlcnZpY2UuTGlzdEVsaWdpYmxlQXNzaWduZWVzUmVxdWVzdBosLnRhc2tzLnNlcnZpY2UuTGlzdEVsaWdpYmxlQXNzaWduZWVzUmVzcG9uc2USUQoKQXNzaWduVGFzaxIgLnRhc2tzLnNlcnZpY2UuQXNzaWduVGFza1JlcXVlc3QaIS50YXNrcy5zZXJ2aWNlLkFzc2lnblRhc2tSZXNwb25zZUKYAQoRY29tLnRhc2tzLnNlcnZpY2VCEFRhc2tTZXJ2aWNlUHJvdG9QAVocZmVzbXUvY29udHJhY3QvdGFza3Mvc2VydmljZaICA1RTWKoCDVRhc2tzLlNlcnZpY2XKAg1UYXNrc1xTZXJ2aWNl4gIZVGFza3NcU2VydmljZVxHUEJNZXRhZGF0YeoCDlRhc2tzOjpTZXJ2aWNlYgZwcm90bzM", [file_google_protobuf_struct, file_google_protobuf_timestamp, file_tasks_entity_service_form, file_tasks_entity_task]);
 
 /**
  * @generated from message tasks.service.CreateTaskRequest
@@ -576,6 +576,11 @@ export type GetQueueTaskResponse = Message<"tasks.service.GetQueueTaskResponse">
    * @generated from field: tasks.entity.ServiceFormSchema form_schema = 5;
    */
   formSchema?: ServiceFormSchema | undefined;
+
+  /**
+   * @generated from field: optional string assignee_uuid = 6;
+   */
+  assigneeUuid?: string | undefined;
 };
 
 /**
@@ -584,6 +589,110 @@ export type GetQueueTaskResponse = Message<"tasks.service.GetQueueTaskResponse">
  */
 export const GetQueueTaskResponseSchema: GenMessage<GetQueueTaskResponse> = /*@__PURE__*/
   messageDesc(file_tasks_service_task_service, 16);
+
+/**
+ * @generated from message tasks.service.ListEligibleAssigneesRequest
+ */
+export type ListEligibleAssigneesRequest = Message<"tasks.service.ListEligibleAssigneesRequest"> & {
+  /**
+   * @generated from field: string uuid = 1;
+   */
+  uuid: string;
+
+  /**
+   * Defaults to 20 and accepts up to 50 roster entries per page.
+   *
+   * @generated from field: int32 page_size = 2;
+   */
+  pageSize: number;
+
+  /**
+   * @generated from field: string after_user_uuid = 3;
+   */
+  afterUserUuid: string;
+};
+
+/**
+ * Describes the message tasks.service.ListEligibleAssigneesRequest.
+ * Use `create(ListEligibleAssigneesRequestSchema)` to create a new message.
+ */
+export const ListEligibleAssigneesRequestSchema: GenMessage<ListEligibleAssigneesRequest> = /*@__PURE__*/
+  messageDesc(file_tasks_service_task_service, 17);
+
+/**
+ * @generated from message tasks.service.ListEligibleAssigneesResponse
+ */
+export type ListEligibleAssigneesResponse = Message<"tasks.service.ListEligibleAssigneesResponse"> & {
+  /**
+   * @generated from field: repeated string user_uuids = 1;
+   */
+  userUuids: string[];
+
+  /**
+   * Continue while present, even if all users on this page were inactive.
+   *
+   * @generated from field: string next_after_user_uuid = 2;
+   */
+  nextAfterUserUuid: string;
+};
+
+/**
+ * Describes the message tasks.service.ListEligibleAssigneesResponse.
+ * Use `create(ListEligibleAssigneesResponseSchema)` to create a new message.
+ */
+export const ListEligibleAssigneesResponseSchema: GenMessage<ListEligibleAssigneesResponse> = /*@__PURE__*/
+  messageDesc(file_tasks_service_task_service, 18);
+
+/**
+ * @generated from message tasks.service.AssignTaskRequest
+ */
+export type AssignTaskRequest = Message<"tasks.service.AssignTaskRequest"> & {
+  /**
+   * @generated from field: string uuid = 1;
+   */
+  uuid: string;
+
+  /**
+   * @generated from field: string assignee_uuid = 2;
+   */
+  assigneeUuid: string;
+
+  /**
+   * Version from the task card.
+   *
+   * @generated from field: int64 expected_version = 3;
+   */
+  expectedVersion: bigint;
+};
+
+/**
+ * Describes the message tasks.service.AssignTaskRequest.
+ * Use `create(AssignTaskRequestSchema)` to create a new message.
+ */
+export const AssignTaskRequestSchema: GenMessage<AssignTaskRequest> = /*@__PURE__*/
+  messageDesc(file_tasks_service_task_service, 19);
+
+/**
+ * @generated from message tasks.service.AssignTaskResponse
+ */
+export type AssignTaskResponse = Message<"tasks.service.AssignTaskResponse"> & {
+  /**
+   * @generated from field: string assignee_uuid = 1;
+   */
+  assigneeUuid: string;
+
+  /**
+   * @generated from field: int64 version = 2;
+   */
+  version: bigint;
+};
+
+/**
+ * Describes the message tasks.service.AssignTaskResponse.
+ * Use `create(AssignTaskResponseSchema)` to create a new message.
+ */
+export const AssignTaskResponseSchema: GenMessage<AssignTaskResponse> = /*@__PURE__*/
+  messageDesc(file_tasks_service_task_service, 20);
 
 /**
  * @generated from service tasks.service.TaskService
@@ -640,6 +749,22 @@ export const TaskService: GenService<{
     methodKind: "unary";
     input: typeof GetQueueTaskRequestSchema;
     output: typeof GetQueueTaskResponseSchema;
+  },
+  /**
+   * @generated from rpc tasks.service.TaskService.ListEligibleAssignees
+   */
+  listEligibleAssignees: {
+    methodKind: "unary";
+    input: typeof ListEligibleAssigneesRequestSchema;
+    output: typeof ListEligibleAssigneesResponseSchema;
+  },
+  /**
+   * @generated from rpc tasks.service.TaskService.AssignTask
+   */
+  assignTask: {
+    methodKind: "unary";
+    input: typeof AssignTaskRequestSchema;
+    output: typeof AssignTaskResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_tasks_service_task_service, 0);

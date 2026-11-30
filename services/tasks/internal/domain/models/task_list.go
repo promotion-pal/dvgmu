@@ -24,6 +24,7 @@ type TaskDetails struct {
 	FormVersion  int64
 	ExtraFields  string
 	FormSchema   *string
+	AssigneeUUID *string
 }
 
 type TaskListCursor struct {
