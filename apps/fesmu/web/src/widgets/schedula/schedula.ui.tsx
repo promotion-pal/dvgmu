@@ -25,7 +25,7 @@ import { SchedulaChanges } from "./schedula-changes.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
 import { schedulaClient } from "./schedula.api";
 import { useSchedula } from "./schedula.fn";
-import { addDays, changeTypes, dateLabel, eventFields, eventStatuses, eventTime, eventTypes, periodTypes, publicScheduleParams, scheduleDate, scheduleWeek, timeLabel, today, workloadSearch } from "./schedula.utils";
+import { addDays, calendarViewParams, changeTypes, dateLabel, eventFields, eventStatuses, eventTime, eventTypes, periodTypes, publicScheduleParams, scheduleDate, scheduleWeek, timeLabel, today, workloadSearch } from "./schedula.utils";
 
 type EditorState = { kind: "event"; event: Event } | { kind: "change" | "move"; event: Event };
 type CalendarEvent = Event | PublicEvent;
@@ -86,16 +86,11 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const oneDay = Boolean(from && to && from === to);
     const weekRange = Boolean(from && to && to > from && to <= addDays(from, 6));
     const showGrid = !movesView && weekRange && (filter.layout === "grid" || (!mobile && filter.layout !== "list"));
-    const chooseGroup = groupView && !filter.group;
+    const chooseGroup = groupView && !filter.group && !filter.course;
     const changeView = (view: "mine" | "transfers" | "groups" | "all") => {
         if (groupView) setLastGroup(filter.group);
-        setFilter((current) => {
-            if (view === "transfers") return { ...current, view };
-            if (!groupView && view === "all") return { ...current, view };
-            if (!groupView && view === "mine") return { ...current, view, group: undefined, subgroup: undefined, course: undefined };
-            const { dateFrom, dateTo, layout, type, sources } = current;
-            return { view, dateFrom, dateTo, layout, type, sources, group: view === "groups" ? lastGroup : undefined };
-        });
+        const current = movesView ? "transfers" : groupView ? "groups" : personal ? "mine" : "all";
+        navigate({ search: calendarViewParams(search, current, view, lastGroup).toString() }, { replace: true });
     };
     const selectRange = (dateFrom: string, dateTo = dateFrom) => setFilter((f) => ({ ...f, dateFrom, dateTo }));
     const move = (step: number) => {
@@ -297,14 +292,14 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                         if (term) selectRange(term.dateFrom, term.dateTo);
                         else setFilter((f) => ({ ...f, dateFrom: undefined, dateTo: undefined }));
                     }} />}
+                {(!reader || groupView) && <CommonFilterSelect searchable label="Курс" value={filter.course?.toString()} allLabel="Все"
+                        onChange={(course) => setFilter((f) => ({ ...f, group: groupView ? undefined : f.group, subgroup: groupView ? undefined : f.subgroup, course: course ? Number(course) : undefined }))}
+                        options={Array.from({ length: 6 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}-й курс` }))} />}
                 {!reader && !groupView && <>
                     <CommonFilterSelect searchable label="Группа" value={filter.group} options={groupOptions} allLabel="Все группы"
                         onChange={(group) => setFilter((f) => ({ ...f, group, subgroup: group === f.group ? f.subgroup : undefined }))} />
                     {showSubgroupFilter && <CommonFilterSelect searchable label="Подгруппа" value={filter.subgroup} options={subgroupOptions} allLabel="Все подгруппы"
                         onChange={(subgroup) => setFilter((f) => ({ ...f, subgroup }))} />}
-                    <CommonFilterSelect searchable label="Курс" value={filter.course?.toString()} allLabel="Все"
-                        onChange={(course) => setFilter((f) => ({ ...f, course: course ? Number(course) : undefined }))}
-                        options={Array.from({ length: 6 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}-й курс` }))} />
                     {!publicView && <CommonFilterSelect searchable label="Преподаватель" allLabel="Все" value={filter.instructorId}
                         options={selectOptions(catalog?.instructors, filter.instructorId)}
                         onChange={(instructorId) => setFilter((f) => ({ ...f, instructorId }))} />}
@@ -340,7 +335,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
             <CommonControlState isLoading={!state} isError={state?.kind === "error"}
                 isEmpty={chooseGroup || (!showGrid && !events.length && !transfers.length && !periods.length)}
                 empty={chooseGroup ? <p className="text-sm text-muted-foreground">{availableGroups.length
-                    ? "Выберите группу для просмотра расписания." : "За выбранный период нет расписания по группам."}</p> : emptySchedule}
+                    ? "Выберите группу или курс для просмотра расписания." : "За выбранный период нет расписания по группам."}</p> : emptySchedule}
                 error={<CommonServiceError service="schedula" hint={state?.kind === "error" ? state.error.rawMessage : undefined} onRetry={reload} />}>
                 {periods.length > 0 && <section className="mb-4 flex flex-wrap gap-2" aria-label="Учебные периоды">
                     {periods.map((period) => {

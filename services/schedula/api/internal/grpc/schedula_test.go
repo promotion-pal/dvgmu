@@ -471,6 +471,12 @@ func TestScheduleLifecycle(t *testing.T) {
 		len(groups.Msg.Transfers) != 0 || len(groups.Msg.Periods) != 0 {
 		t.Fatalf("group view without a selection should only return group options: %v %v", groups, err)
 	}
+	groupRequest.Filter.Course = 4
+	courseView, err := client.ScheduleFetch(ctx, signed(groupRequest, as("student-2")))
+	if err != nil || len(courseView.Msg.Events) != 1 || courseView.Msg.Events[0].Id != second.Id {
+		t.Fatalf("course selection must return the published fourth-course event: %v %v", courseView, err)
+	}
+	groupRequest.Filter.Course = 0
 	groupRequest.Filter.Group = "402"
 	groupView, err = client.ScheduleFetch(ctx, signed(groupRequest, as("student-2")))
 	if err != nil || len(groupView.Msg.Events) != 1 || groupView.Msg.Events[0].Id != second.Id {

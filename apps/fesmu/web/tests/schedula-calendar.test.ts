@@ -29,3 +29,28 @@ test("Schedula resolves valid week dates and copies only public calendar filters
         await vite.close();
     }
 });
+
+test("returning from a course restores the complete grid selection, including after reload", async () => {
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)),
+        configFile: false,
+        optimizeDeps: { noDiscovery: true },
+        server: { middlewareMode: true, ws: false },
+    });
+    try {
+        const { calendarViewParams } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.utils.ts");
+        const grid = new URLSearchParams({
+            view: "all", from: "2026-12-01", to: "2026-12-07", group: "301", subgroup: "1",
+            course: "3", teacher: "lecturer", subject: "anatomy", site: "main", room: "101", layout: "grid",
+        });
+        const groups = calendarViewParams(grid.toString(), "all", "groups");
+        assert.equal(groups.has("teacher"), false);
+        assert.equal(groups.has("group"), false);
+        groups.set("course", "4");
+        groups.set("from", "2026-12-03");
+        const restored = calendarViewParams(groups.toString(), "groups", "all");
+        assert.deepEqual(Object.fromEntries(restored), Object.fromEntries(grid));
+    } finally {
+        await vite.close();
+    }
+});

@@ -75,6 +75,30 @@ export function scheduleWeek(date: string) {
     return { from, to: addDays(from, 6) };
 }
 
+type CalendarView = "mine" | "groups" | "transfers" | "all";
+
+export function calendarViewParams(search: string, current: CalendarView, next: CalendarView, lastGroup?: string) {
+    let params = new URLSearchParams(search);
+    if (current === "all" && next !== "all") {
+        params.delete("gridBack");
+        params.set("gridBack", params.toString());
+    }
+    if (next === "all" && params.has("gridBack")) {
+        params = new URLSearchParams(params.get("gridBack")!);
+        params.delete("gridBack");
+    } else if (next !== "transfers") {
+        if (current === "groups" || next === "groups") {
+            for (const key of ["teacher", "subject", "site", "room"]) params.delete(key);
+        }
+        if (current === "groups" || next === "groups" || next === "mine") {
+            for (const key of ["group", "subgroup", "course"]) params.delete(key);
+        }
+        if (next === "groups" && lastGroup) params.set("group", lastGroup);
+    }
+    params.set("view", next);
+    return params;
+}
+
 const PUBLIC_FILTERS = ["group", "course", "subject", "site", "room", "type", "sources", "layout"];
 
 export function publicScheduleParams(search: string, from: string, to: string) {

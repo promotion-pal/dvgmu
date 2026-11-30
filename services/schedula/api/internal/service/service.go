@@ -111,7 +111,7 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 			for _, audience := range e.Audiences {
 				groupOptions[audience.Group] = struct{}{}
 			}
-			if group == "" {
+			if group == "" && f.GetCourse() == 0 {
 				return e, false
 			}
 		}
@@ -173,7 +173,7 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 		a := models.Audience{Group: p.Group, Subgroup: p.Subgroup, Course: p.Course}
 		if byGroup {
 			groupOptions[a.Group] = struct{}{}
-			if group == "" {
+			if group == "" && f.GetCourse() == 0 {
 				continue
 			}
 		}
