@@ -1,5 +1,11 @@
 # Дополнение к docker-compose.yml для разработки расписания (make dev-watch).
 services:
+  adfs:
+    develop:
+      watch:
+        - action: rebuild
+          path: ./adfs-mock
+
   web:
     build:
       target: development

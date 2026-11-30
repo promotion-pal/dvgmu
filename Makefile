@@ -25,7 +25,7 @@ dev-up:
 	@echo "$(GREEN)веб http://localhost:18300 · api :18200 · auth :18201$(NC) — затем make dev-seed"
 
 dev-watch:
-	@docker compose -f dev/docker-compose.yml -f dev/docker-compose.watch.yml up --build --watch web schedula
+	@docker compose -f dev/docker-compose.yml -f dev/docker-compose.watch.yml up --build --watch web schedula adfs
 
 dev-seed:
 	@dev/seed.sh
