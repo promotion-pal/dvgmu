@@ -22,5 +22,29 @@
     "email": "nolink@fesmu.local",
     "first_name": "Нет",
     "last_name": "ВMDM"
+  },
+  {
+    "login": "demo-biochemistry",
+    "password": "schedule-demo",
+    "object_guid": "20261201-0000-4000-8000-00000000000a",
+    "email": "demo-biochemistry@fesmu.local",
+    "first_name": "Преподаватель",
+    "last_name": "Демонстрационный"
+  },
+  {
+    "login": "demo-student-1",
+    "password": "schedule-demo",
+    "object_guid": "20261201-0000-4000-8000-00000000000b",
+    "email": "demo-student-1@fesmu.local",
+    "first_name": "Первый",
+    "last_name": "Демонстрационный"
+  },
+  {
+    "login": "demo-student-2",
+    "password": "schedule-demo",
+    "object_guid": "20261201-0000-4000-8000-00000000000c",
+    "email": "demo-student-2@fesmu.local",
+    "first_name": "Второй",
+    "last_name": "Демонстрационный"
   }
 ]
