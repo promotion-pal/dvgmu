@@ -137,7 +137,7 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
         onSaved();
     };
     const confirm = async () => {
-        if (series || !choice || !selected || selected.blockers.length || busy) return;
+        if (series || !choice || !selected || selected.blockers.length || remaining < item.hoursPerClass || busy) return;
         setBusy(true);
         setError("");
         try {
@@ -227,11 +227,12 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
             onSaved={placed} onConflict={() => setVersion((v) => v + 1)} />}
         {!series && selected && !selected.blockers.length && <div className="rounded-md border p-3 text-sm" role="status">
             <p>{dateLabel(date)} · {timeLabel(selected.startMinute)}–{timeLabel(selected.startMinute + item.durationMinutes)} · {rooms.find((room) => room.id === selected.roomId)?.name}</p>
-            <p>В черновик перейдёт {item.hoursPerClass} ак. ч. Остаток после размещения — {remaining - item.hoursPerClass} ак. ч.</p>
+            {remaining < item.hoursPerClass ? <p>Недостаточно часов для ещё одной пары.</p> :
+                <p>В черновик перейдёт {item.hoursPerClass} ак. ч. Остаток после размещения — {remaining - item.hoursPerClass} ак. ч.</p>}
             {selected.warnings.map((w) => <p key={w}>{w}</p>)}
         </div>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <div className="flex flex-wrap gap-2">{!series && <Button disabled={busy || !selected || !!selected.blockers.length} onClick={confirm}>Подтвердить размещение</Button>}
+        <div className="flex flex-wrap gap-2">{!series && <Button disabled={busy || !selected || !!selected.blockers.length || remaining < item.hoursPerClass} onClick={confirm}>Подтвердить размещение</Button>}
             <Button variant="outline" disabled={busy} onClick={onBack}>К реестру</Button></div>
     </section>;
 }

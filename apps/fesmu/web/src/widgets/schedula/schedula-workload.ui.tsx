@@ -77,7 +77,7 @@ export function SchedulaWorkload({ catalog, termId, initialDate, selectedRowId, 
                                         <div><h3 className="font-semibold">{catalog.catalog?.subjects.find((s) => s.id === item.subjectId)?.name ?? item.subjectId}</h3>
                                             <p className="text-sm">{eventTypes[item.type]} · {catalog.instructors.find((t) => t.id === item.instructorId)?.name ?? item.instructorId}</p></div>
                                         <div className="flex flex-wrap gap-2">
-                                            <Button size="sm" disabled={remaining < item.hoursPerClass} onClick={() => { setPlacement(item); }}>Разместить</Button>
+                                            <Button size="sm" onClick={() => setPlacement(item)}>{remaining < item.hoursPerClass ? "Открыть шахматку" : "Разместить"}</Button>
                                             <Button variant="outline" size="sm" onClick={() => setEditor(item)}>Изменить</Button>
                                         </div>
                                     </div>
