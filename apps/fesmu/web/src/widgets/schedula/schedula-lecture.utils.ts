@@ -1,5 +1,9 @@
 import type { WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 
+export function eventAcademicHours(placementHours?: number, duration?: number, academicDurations?: number[]) {
+    return placementHours ?? ((academicDurations?.indexOf(duration ?? 0) ?? -1) + 1);
+}
+
 export const workloadRemaining = (row: WorkloadItem) => row.plannedHours - row.draftHours - row.publishedHours;
 export const workloadGroups = (row: WorkloadItem) => row.audiences.map(a => a.subgroup ? `${a.group} / ${a.subgroup}` : a.group).join(", ");
 

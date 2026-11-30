@@ -21,7 +21,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { SchedulaDateField } from "./schedula-date-field.ui";
-import { SchedulaEventWorkload } from "./schedula-event-workload.ui";
+import { SchedulaEventDetails } from "./schedula-event-details.ui";
+import { eventAcademicHours } from "./schedula-lecture.utils";
 import { SchedulaMove } from "./schedula-move.ui";
 import { SchedulaChanges } from "./schedula-changes.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
@@ -51,8 +52,8 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const { search, hash, state: locationState } = useLocation();
     const navigate = useNavigate();
     const mobile = useIsMobile();
-    const calendarDay = today();
     const desktop = useSchedulaDesktop();
+    const calendarDay = today();
     const [filtersOpen, setFiltersOpen] = useState(false);
     const [lastAudiences, setLastAudiences] = useState<CalendarAudience[]>([]);
     const [lastRoomIds, setLastRoomIds] = useState<string[]>([]);
@@ -252,7 +253,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
         const minutes = item.details?.durationMinutes ?? 0;
         const instructor = item.details?.instructorId;
         if (item.status === EventStatus.PUBLISHED && instructor && item.instructorName && minutes > 0) {
-            const hours = internal?.workloadHours[item.id] ?? ((catalog?.academicDurations.indexOf(minutes) ?? -1) + 1);
+            const hours = eventAcademicHours(internal?.workloadHours[item.id], minutes, catalog?.academicDurations);
             const total = workloads.get(instructor) ?? { name: item.instructorName, hours: 0, unknown: 0 };
             total.hours += hours;
             if (!hours) total.unknown++;
@@ -450,11 +451,10 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                                 movesView ? "Загружаем занятие." : "Загружаем выбранный период."}
                         </DialogDescription>
                     </DialogHeader>
-                    {selected && <EventCard event={selected} audienceLink={groupView || movesView ? undefined : audienceLink} venueLink={groupView || movesView ? undefined : venueLink} />}
-                    {!movesView && !groupView && selected?.$typeName === "contract.schedula.entity.Event" && (internal?.canEdit || internal?.canPublish) &&
-                        <SchedulaEventWorkload key={selected.id + ":" + selected.revision} event={selected} catalog={catalog} canPublish={internal.canPublish}
-                            onRefresh={reload} />}
-                    {(publishedEvent || selectedEdit || (!publicView && selectedShare)) && <div className="flex flex-wrap gap-2">
+                    {selected && <SchedulaEventDetails key={selected.id + ":" + ("revision" in selected ? selected.revision : "")}
+                        event={selected} audienceLink={groupView || movesView ? undefined : audienceLink} venueLink={groupView || movesView ? undefined : venueLink}
+                        withWorkload={!movesView && !groupView && !!(internal?.canEdit || internal?.canPublish)} canCancel={!!publishedEvent}
+                        academicDurations={catalog?.academicDurations} onRefresh={reload}>
                         {publishedEvent && catalog && <Button size="sm" onClick={() => { closeCard(); setEditor({ kind: "move", event: publishedEvent }); }}>Перенести</Button>}
                         {selectedEdit && <Button size="sm" disabled={removing} onClick={() => { closeCard(); setEditor(selectedEdit); }}>
                             {selectedEdit.kind === "event" ? "Открыть черновик" : "Изменения"}
@@ -464,7 +464,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                                 {removing ? "Снимаем…" : "Снять с размещения"}
                             </Button>}
                         {!publicView && selectedShare && <CommonShareLink url={selectedShare} label="Публичная ссылка" />}
-                    </div>}
+                    </SchedulaEventDetails>}
                 </DialogContent>
             </Dialog>
 
@@ -642,68 +642,34 @@ function CalendarEventGroup({ date, start, count, desktop, eventOpen, children }
     </Popover>;
 }
 
-function EventCard({ event, audienceLink, venueLink, to, onOpen, hideAudience }: {
+function EventCard({ event, to, onOpen, hideAudience }: {
     event: CalendarEvent;
-    audienceLink?: AudienceLink;
-    venueLink?: VenueLink;
-    to?: { search: string; hash: string };
+    to: { search: string; hash: string };
     onOpen?: (trigger: HTMLAnchorElement) => void;
     hideAudience?: boolean;
 }) {
-    const { date, start, duration, kind, groups, location, point, instructor } = eventFields(event);
+    const { date, start, duration, kind, groups, location } = eventFields(event);
     const item = event.$typeName === "contract.schedula.entity.Event" ? event : undefined;
     const status = eventStatuses[event.status];
-    const variant = event.status === EventStatus.CANCELLED ? "destructive" : "secondary";
     const courses = [...new Set(groups.flatMap(({ course }) => course ? [course] : []))];
-    if (to) {
-        const audience = hideAudience ? "" : [
-            ...courses.map((course) => `${course}-й курс`),
-            ...groups.map(({ group, subgroup }) => subgroup ? `${group} (${subgroup})` : group),
-        ].join(" · ");
-        const place = item ? [item.room?.name, item.room?.site?.name].filter(Boolean).join(" · ") : location;
-        const person = item?.instructorName || item?.details?.department;
-        return <Link to={to} state={{ scheduleCardOpened: true }} preventScrollReset
-            onClick={(click) => onOpen?.(click.currentTarget)}
-            className={calendarCardStyle}>
-            <div className="flex flex-wrap items-baseline gap-x-1.5 text-muted-foreground">
-                <span className="font-mono font-semibold text-foreground">{eventTime(start, duration)}</span>
-                {event.subject?.name && <span>{eventTypes[kind]}</span>}
-                {status && <span className={cn("font-medium", event.status === EventStatus.CANCELLED && "text-destructive")}>{status}</span>}
-            </div>
-            <h3 className="line-clamp-2 font-semibold">{event.subject?.name || eventTypes[kind]}</h3>
-            {audience && <p className="line-clamp-2 text-muted-foreground">{audience}</p>}
-            {(person || place) && <p className="line-clamp-2 text-muted-foreground">{[person, place].filter(Boolean).join(" · ")}</p>}
-            {event.status === EventStatus.TRANSFER && date && <p className="text-muted-foreground">{dateLabel(date)}</p>}
-            {event.change !== 0 && event.status !== EventStatus.CANCELLED && <p className="text-primary">{changeTypes[event.change]}</p>}
-        </Link>;
-    }
-    const linkStyle = "underline-offset-4 hover:underline focus-visible:underline";
-    return <div className="min-w-0 text-sm">
-        <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs font-semibold">{eventTime(start, duration)}</span>
-            <Badge variant="outline" className="whitespace-normal">{eventTypes[kind]}</Badge>
-            {status && <Badge variant={variant}>{status}</Badge>}
+    const audience = hideAudience ? "" : [
+        ...courses.map((course) => `${course}-й курс`),
+        ...groups.map(({ group, subgroup }) => subgroup ? `${group} (${subgroup})` : group),
+    ].join(" · ");
+    const place = item ? [item.room?.name, item.room?.site?.name].filter(Boolean).join(" · ") : location;
+    const person = item?.instructorName || item?.details?.department;
+    return <Link to={to} state={{ scheduleCardOpened: true }} preventScrollReset
+        onClick={(click) => onOpen?.(click.currentTarget)}
+        className={calendarCardStyle}>
+        <div className="flex flex-wrap items-baseline gap-x-1.5 text-muted-foreground">
+            <span className="font-mono font-semibold text-foreground">{eventTime(start, duration)}</span>
+            {event.subject?.name && <span>{eventTypes[kind]}</span>}
+            {status && <span className={cn("font-medium", event.status === EventStatus.CANCELLED && "text-destructive")}>{status}</span>}
         </div>
-        {groups.length > 0 && <div className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-            {groups.map(({ group, subgroup, course }) => {
-                const label = item && !subgroup ? `Группа ${group} целиком` : group;
-                return <span key={`${group}/${subgroup}`} className="inline-flex flex-wrap items-center gap-x-1">
-                    {audienceLink ? <Link to={audienceLink(group, course)} replace preventScrollReset className={linkStyle}>{label}</Link> : label}
-                    {subgroup && (audienceLink ? <Link to={audienceLink(group, course, subgroup)} replace preventScrollReset className={linkStyle}>
-                        Подгруппа {subgroup}
-                    </Link> : <span>Подгруппа {subgroup}</span>)}
-                </span>;
-            })}
-            {courses.map((course) => audienceLink ?
-                <Link key={course} to={audienceLink(undefined, course)} replace preventScrollReset className={linkStyle}>{course}-й курс</Link> :
-                <span key={course}>{course}-й курс</span>)}
-        </div>}
-        {instructor && <p className="mt-2 break-words text-xs">{instructor}</p>}
-        {location && <p className="mt-1 break-words text-xs">
-            {item?.room?.id && venueLink ? <Link to={venueLink(item)} replace preventScrollReset className={linkStyle}
-                title="Открыть расписание площадки на эту дату">{location}</Link> : location}
-        </p>}
-        {point && <p className="mt-1 break-words text-xs text-muted-foreground">Точка сбора · {point}</p>}
-        {event.change !== 0 && event.status !== EventStatus.CANCELLED && <p className="mt-1 text-xs text-primary">{changeTypes[event.change]}</p>}
-    </div>;
+        <h3 className="line-clamp-2 font-semibold">{event.subject?.name || eventTypes[kind]}</h3>
+        {audience && <p className="line-clamp-2 text-muted-foreground">{audience}</p>}
+        {(person || place) && <p className="line-clamp-2 text-muted-foreground">{[person, place].filter(Boolean).join(" · ")}</p>}
+        {event.status === EventStatus.TRANSFER && date && <p className="text-muted-foreground">{dateLabel(date)}</p>}
+        {event.change !== 0 && event.status !== EventStatus.CANCELLED && <p className="text-primary">{changeTypes[event.change]}</p>}
+    </Link>;
 }
