@@ -8,6 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { SchedulaSelect } from "./schedula-select.ui";
+import { SchedulaDateField } from "./schedula-date-field.ui";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaIssues } from "./schedula-issues.ui";
 import { addDays, dateLabel, eventTime, eventTypes, readTime, timeLabel, today } from "./schedula.utils";
@@ -38,6 +39,7 @@ export function SchedulaEditor({ catalog, event, slotsOnly, canEdit, canPublish,
     const [room, setRoom] = useState(initial?.roomId ?? (resources?.rooms.find(({ id }) => id === suggestedRoomId)?.id ?? ""));
     const [point, setPoint] = useState(initial?.meetingPoint ?? "");
     const [day, setDay] = useState(initial?.date ?? suggestedDate ?? today());
+    const [until, setUntil] = useState(slotsOnly ? day : "");
     const [start, setStart] = useState(initial?.startMinute === undefined ? "" : timeLabel(initial.startMinute));
     const [recurrence, setRecurrence] = useState(Recurrence.UNSPECIFIED);
     const [duration, setDuration] = useState(initial?.durationMinutes ?? 90);
@@ -90,7 +92,7 @@ export function SchedulaEditor({ catalog, event, slotsOnly, canEdit, canPublish,
                 const found = await schedulaClient.slotsFetch({
                     details: { ...details, date: day || undefined, startMinute: day ? details.startMinute : undefined, roomId: slotsOnly ? room : undefined },
                     dateFrom: first,
-                    dateTo: slotsOnly ? text("until") || first : term && term.dateTo < weekEnd ? term.dateTo : weekEnd,
+                    dateTo: slotsOnly ? until || first : term && term.dateTo < weekEnd ? term.dateTo : weekEnd,
                     excludeEventId: event?.id,
                 });
                 setSlots(found.slots);
@@ -98,14 +100,14 @@ export function SchedulaEditor({ catalog, event, slotsOnly, canEdit, canPublish,
                 setStatus(found.slots.length ? "" : "Подходящих слотов нет.");
                 return;
             }
-            if (recurrence && (!day || !start || !text("until"))) {
+            if (recurrence && (!day || !start || !until)) {
                 setError("Укажите начало, время и конец повторения.");
                 return;
             }
             await schedulaClient.eventSave({
                 id: event?.id, revision: event?.revision, details,
                 series: recurrence ? {
-                    recurrence, dateTo: text("until"), slots: [{
+                    recurrence, dateTo: until, slots: [{
                         weekday: (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7 + 1, startMinute: readTime(start), durationMinutes: duration,
                     }],
                 } : undefined,
@@ -149,9 +151,14 @@ export function SchedulaEditor({ catalog, event, slotsOnly, canEdit, canPublish,
                         <SchedulaSelect label="Преподаватель или наставник" value={teacher} onChange={setTeacher}
                             options={[{ value: "", label: "Без назначения" }, ...catalog.instructors.map((item) => ({ value: item.id, label: item.name }))]} />
                         <Field label="Кафедра"><Input name="department" defaultValue={initial?.department} /></Field>
-                        <Field label={slotsOnly ? "Начало периода" : "Дата"}><Input type="date" required={slotsOnly} value={day} onChange={(e) => setDay(e.target.value)} /></Field>
+                        <SchedulaDateField label={slotsOnly ? "Начало периода" : "Дата"} value={day} clearable={!slotsOnly}
+                            onChange={(next) => {
+                                edit();
+                                setDay(next);
+                                if (until && until < next) setUntil(next);
+                            }} />
                         <Field label="Длительность, мин"><Input type="number" min={1} max={1440} required={slotsOnly} value={duration || ""} onChange={(e) => setDuration(Number(e.target.value))} /></Field>
-                        {slotsOnly ? <Field label="Конец периода"><Input type="date" name="until" min={day} defaultValue={day} required /></Field>
+                        {slotsOnly ? <SchedulaDateField label="Конец периода" value={until} min={day} onChange={(next) => { edit(); setUntil(next); }} />
                             : <Field label="Начало занятия"><Input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></Field>}
                         <SchedulaSelect label="Площадка" value={room} onChange={setRoom}
                             options={[{ value: "", label: slotsOnly ? "Все площадки" : "Без площадки" },
@@ -161,7 +168,7 @@ export function SchedulaEditor({ catalog, event, slotsOnly, canEdit, canPublish,
                         {!slotsOnly && !event && <SchedulaSelect label="Повторение" value={recurrence} onChange={setRecurrence}
                             options={[{ value: Recurrence.UNSPECIFIED, label: "Однократно" }, { value: Recurrence.WEEKLY, label: "Каждую неделю" },
                                 { value: Recurrence.ODD, label: "Нечётные недели" }, { value: Recurrence.EVEN, label: "Чётные недели" }]} />}
-                        {!slotsOnly && recurrence !== Recurrence.UNSPECIFIED && <Field label="Повторять до"><Input type="date" name="until" min={day} required /></Field>}
+                        {!slotsOnly && recurrence !== Recurrence.UNSPECIFIED && <SchedulaDateField label="Повторять до" value={until} min={day} onChange={(next) => { edit(); setUntil(next); }} />}
                     </fieldset>
 
                     <fieldset disabled={busy || !canFill} className="space-y-2">
@@ -188,6 +195,7 @@ export function SchedulaEditor({ catalog, event, slotsOnly, canEdit, canPublish,
                             if (!point.trim() || site?.id !== slot.room?.site?.id) setPoint(slot.room?.site?.meetingPoint ?? "");
                             edit();
                             setDay(slot.date);
+                            if (until && until < slot.date) setUntil(slot.date);
                             setStart(timeLabel(slot.startMinute));
                             setRoom(slot.room?.id ?? "");
                         }}>Выбрать</Button>}
