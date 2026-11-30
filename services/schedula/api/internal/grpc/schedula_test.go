@@ -875,6 +875,54 @@ func TestScheduleLifecycle(t *testing.T) {
 		if err := unplace(replacement.Msg.EventId, 2, "scheduler"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 			t.Fatalf("published lesson removal: %v", err)
 		}
+		// Move one published occurrence of the original series, with no approval request.
+		move := &rpc.EventMoveRequest{EventId: response.Msg.EventIds[0], Revision: 2, Date: free[2],
+			StartMinute: new(int32(540)), RoomId: grid.RoomId, Reason: "Смена аудитории"}
+		for _, user := range []string{"student", "teacher", "scheduler", "reviewer"} {
+			if _, err := client.EventMove(ctx, signed(move, as(user))); connect.CodeOf(err) != connect.CodePermissionDenied {
+				t.Fatalf("%s could move a publication: %v", user, err)
+			}
+		}
+		blocked, err := client.EventMove(ctx, signed(move, as("publisher")))
+		if err != nil || blocked.Msg.Event != nil || len(blocked.Msg.Issues) == 0 {
+			t.Fatalf("overlapping series instance: %v, %v", blocked, err)
+		}
+		for _, kind := range []scheduleenum.IssueType{scheduleenum.IssueType_ISSUE_TYPE_ROOM, scheduleenum.IssueType_ISSUE_TYPE_INSTRUCTOR, scheduleenum.IssueType_ISSUE_TYPE_GROUP} {
+			if !slices.ContainsFunc(blocked.Msg.Issues, func(issue *pb.Issue) bool { return issue.Type == kind }) {
+				t.Fatalf("missing move conflict %v: %v", kind, blocked.Msg.Issues)
+			}
+		}
+		room := &pb.Room{Id: "move-room", Site: &pb.Site{Id: "main"}, Name: "Аудитория 215",
+			Capacity: 40, OpensAt: 480, ClosesAt: 1140}
+		if _, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{Rooms: []*pb.Room{room}}}, admin())); err != nil {
+			t.Fatal(err)
+		}
+		move.Date, move.RoomId, move.StartMinute = free[1], room.Id, new(int32(900))
+		moved, err := client.EventMove(ctx, signed(move, as("publisher")))
+		if err != nil || moved.Msg.Event.GetId() != move.EventId || moved.Msg.Event.Revision != 3 ||
+			moved.Msg.Event.SeriesId == "" || moved.Msg.Event.Details.DurationMinutes != 90 {
+			t.Fatalf("move series occurrence: %v, %v", moved, err)
+		}
+		if _, err := client.EventMove(ctx, signed(move, as("publisher"))); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("stale move accepted: %v", err)
+		}
+		history, err := client.ChangeHistoryFetch(ctx, signed(&rpc.ChangeHistoryFetchRequest{EventId: move.EventId}, admin()))
+		if err != nil || len(history.Msg.Changes) != 1 {
+			t.Fatalf("move history: %v, %v", history, err)
+		}
+		change := history.Msg.Changes[0]
+		if change.Before.Details.Date != free[0] || change.After.Details.Date != move.Date ||
+			change.Status != scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED || change.AuthorId != "publisher" ||
+			change.Reason != move.Reason || change.DecidedAt == "" {
+			t.Fatal(change)
+		}
+		assertBalance(0, 8)
+		for _, entry := range preview() {
+			occupied := slices.ContainsFunc(entry.Blockers, func(reason string) bool { return strings.HasPrefix(reason, "Площадка уже занята") })
+			if entry.Date == free[0] && occupied || entry.Date == free[2] && !occupied {
+				t.Fatalf("wrong room availability after moving one occurrence: %v", entry)
+			}
+		}
 		want := []string{response.Msg.EventIds[0], response.Msg.EventIds[2], fourth.Msg.EventId, replacement.Msg.EventId}
 		slices.Sort(want)
 		for _, user := range []string{"teacher", "student"} {
@@ -886,6 +934,14 @@ func TestScheduleLifecycle(t *testing.T) {
 			}
 			var got []string
 			for _, event := range view.Msg.Events {
+				if event.Id == move.EventId && (event.Details.Date != move.Date || event.Details.RoomId != room.Id ||
+					event.Details.GetStartMinute() != move.GetStartMinute()) {
+					t.Fatalf("%s has the wrong moved lesson: %v", user, event)
+				}
+				if event.Id == response.Msg.EventIds[2] && (event.Details.Date != free[2] || event.Revision != 2 ||
+					event.Details.RoomId != grid.RoomId || event.Details.GetStartMinute() != 540) {
+					t.Fatalf("sibling occurrence changed: %v", event)
+				}
 				got = append(got, event.Id)
 			}
 			slices.Sort(got)
