@@ -11,12 +11,27 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-var ErrTaskStartUnavailable = errors.New("start transition is unavailable for the current task status")
+var (
+	ErrTaskStartUnavailable    = errors.New("start transition is unavailable for the current task status")
+	ErrTaskCompleteUnavailable = errors.New("completion transition is unavailable for the current task status")
+)
 
 func (s *TaskStorage) Start(ctx context.Context, taskUUID, actorID string, expectedVersion int64) (models.Task, error) {
+	return s.transitionAssignedTask(ctx, taskUUID, actorID, expectedVersion, nil)
+}
+
+func (s *TaskStorage) Complete(ctx context.Context, taskUUID, actorID string, expectedVersion int64, result string) (models.Task, error) {
+	return s.transitionAssignedTask(ctx, taskUUID, actorID, expectedVersion, &result)
+}
+
+func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, actorID string, expectedVersion int64, result *string) (models.Task, error) {
+	table, eventKind, unavailable := "service_start_transitions", "started", ErrTaskStartUnavailable
+	if result != nil {
+		table, eventKind, unavailable = "service_complete_transitions", "completed", ErrTaskCompleteUnavailable
+	}
 	var task models.Task
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Select("id", "service_id", "status_id", "version").
+		if err := tx.Select("id", "service_id", "status_id", "version", "completed_at").
 			Clauses(clause.Locking{Strength: "UPDATE"}).
 			Where("uuid = ? AND assignee_uuid = ?", taskUUID, actorID).
 			Take(&task).Error; err != nil {
@@ -25,22 +40,22 @@ func (s *TaskStorage) Start(ctx context.Context, taskUUID, actorID string, expec
 		if task.Version != expectedVersion {
 			return ErrTaskVersionConflict
 		}
-		if task.ServiceID == nil || task.StatusID == nil {
-			return ErrTaskStartUnavailable
+		if task.ServiceID == nil || task.StatusID == nil || task.CompletedAt != nil {
+			return unavailable
 		}
 
 		var transition models.ServiceStartTransition
-		err := tx.Clauses(clause.Locking{Strength: "SHARE"}).Take(&transition, *task.ServiceID).Error
+		err := tx.Table(table).Clauses(clause.Locking{Strength: "SHARE"}).Take(&transition, *task.ServiceID).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return ErrTaskStartUnavailable
+			return unavailable
 		}
 		if err != nil {
 			return err
 		}
 		if transition.FromStatusID != *task.StatusID {
-			return ErrTaskStartUnavailable
+			return unavailable
 		}
-		if err := lockStartStatuses(tx, transition); err != nil {
+		if err := lockTransitionStatuses(tx, transition.FromStatusID, transition.ToStatusID, result != nil); err != nil {
 			return err
 		}
 
@@ -55,12 +70,17 @@ func (s *TaskStorage) Start(ctx context.Context, taskUUID, actorID string, expec
 		task.StatusID = &transition.ToStatusID
 		task.Version++
 		task.UpdatedAt = now
-		if err := tx.Model(&task).Updates(map[string]any{
+		changes := map[string]any{
 			"status_id": transition.ToStatusID, "version": task.Version, "updated_at": now,
-		}).Error; err != nil {
+		}
+		if result != nil {
+			task.Result, task.CompletedAt = result, &now
+			changes["result"], changes["completed_at"] = *result, now
+		}
+		if err := tx.Model(&task).Updates(changes).Error; err != nil {
 			return err
 		}
-		event := models.TaskEvent{TaskID: task.ID, Kind: "started", ActorID: &actorID, Data: string(data), CreatedAt: now}
+		event := models.TaskEvent{TaskID: task.ID, Kind: eventKind, ActorID: &actorID, Data: string(data), CreatedAt: now}
 		return tx.Create(&event).Error
 	})
 	return task, err

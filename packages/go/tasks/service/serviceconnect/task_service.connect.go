@@ -61,6 +61,9 @@ const (
 	TaskServiceGetAssignedTaskProcedure = "/tasks.service.TaskService/GetAssignedTask"
 	// TaskServiceStartTaskProcedure is the fully-qualified name of the TaskService's StartTask RPC.
 	TaskServiceStartTaskProcedure = "/tasks.service.TaskService/StartTask"
+	// TaskServiceCompleteTaskProcedure is the fully-qualified name of the TaskService's CompleteTask
+	// RPC.
+	TaskServiceCompleteTaskProcedure = "/tasks.service.TaskService/CompleteTask"
 )
 
 // TaskServiceClient is a client for the tasks.service.TaskService service.
@@ -78,6 +81,7 @@ type TaskServiceClient interface {
 	ListAssignedTasks(context.Context, *connect.Request[service.ListAssignedTasksRequest]) (*connect.Response[service.ListAssignedTasksResponse], error)
 	GetAssignedTask(context.Context, *connect.Request[service.GetAssignedTaskRequest]) (*connect.Response[service.GetAssignedTaskResponse], error)
 	StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error)
+	CompleteTask(context.Context, *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error)
 }
 
 // NewTaskServiceClient constructs a client for the tasks.service.TaskService service. By default,
@@ -157,6 +161,12 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(taskServiceMethods.ByName("StartTask")),
 			connect.WithClientOptions(opts...),
 		),
+		completeTask: connect.NewClient[service.CompleteTaskRequest, service.CompleteTaskResponse](
+			httpClient,
+			baseURL+TaskServiceCompleteTaskProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("CompleteTask")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -173,6 +183,7 @@ type taskServiceClient struct {
 	listAssignedTasks     *connect.Client[service.ListAssignedTasksRequest, service.ListAssignedTasksResponse]
 	getAssignedTask       *connect.Client[service.GetAssignedTaskRequest, service.GetAssignedTaskResponse]
 	startTask             *connect.Client[service.StartTaskRequest, service.StartTaskResponse]
+	completeTask          *connect.Client[service.CompleteTaskRequest, service.CompleteTaskResponse]
 }
 
 // CreateTask calls tasks.service.TaskService.CreateTask.
@@ -230,6 +241,11 @@ func (c *taskServiceClient) StartTask(ctx context.Context, req *connect.Request[
 	return c.startTask.CallUnary(ctx, req)
 }
 
+// CompleteTask calls tasks.service.TaskService.CompleteTask.
+func (c *taskServiceClient) CompleteTask(ctx context.Context, req *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error) {
+	return c.completeTask.CallUnary(ctx, req)
+}
+
 // TaskServiceHandler is an implementation of the tasks.service.TaskService service.
 type TaskServiceHandler interface {
 	CreateTask(context.Context, *connect.Request[service.CreateTaskRequest]) (*connect.Response[service.CreateTaskResponse], error)
@@ -245,6 +261,7 @@ type TaskServiceHandler interface {
 	ListAssignedTasks(context.Context, *connect.Request[service.ListAssignedTasksRequest]) (*connect.Response[service.ListAssignedTasksResponse], error)
 	GetAssignedTask(context.Context, *connect.Request[service.GetAssignedTaskRequest]) (*connect.Response[service.GetAssignedTaskResponse], error)
 	StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error)
+	CompleteTask(context.Context, *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error)
 }
 
 // NewTaskServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -320,6 +337,12 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(taskServiceMethods.ByName("StartTask")),
 		connect.WithHandlerOptions(opts...),
 	)
+	taskServiceCompleteTaskHandler := connect.NewUnaryHandler(
+		TaskServiceCompleteTaskProcedure,
+		svc.CompleteTask,
+		connect.WithSchema(taskServiceMethods.ByName("CompleteTask")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/tasks.service.TaskService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TaskServiceCreateTaskProcedure:
@@ -344,6 +367,8 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 			taskServiceGetAssignedTaskHandler.ServeHTTP(w, r)
 		case TaskServiceStartTaskProcedure:
 			taskServiceStartTaskHandler.ServeHTTP(w, r)
+		case TaskServiceCompleteTaskProcedure:
+			taskServiceCompleteTaskHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -395,4 +420,8 @@ func (UnimplementedTaskServiceHandler) GetAssignedTask(context.Context, *connect
 
 func (UnimplementedTaskServiceHandler) StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.StartTask is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) CompleteTask(context.Context, *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.CompleteTask is not implemented"))
 }

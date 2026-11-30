@@ -21,6 +21,7 @@ service TaskService {
   rpc ListAssignedTasks(ListAssignedTasksRequest) returns (ListAssignedTasksResponse);
   rpc GetAssignedTask(GetAssignedTaskRequest) returns (GetAssignedTaskResponse);
   rpc StartTask(StartTaskRequest) returns (StartTaskResponse);
+  rpc CompleteTask(CompleteTaskRequest) returns (CompleteTaskResponse);
 }
 
 message CreateTaskRequest {
@@ -241,4 +242,17 @@ message StartTaskResponse {
   int64 status_id = 1;
   int64 version = 2;
   google.protobuf.Timestamp updated_at = 3;
+}
+
+message CompleteTaskRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  // Required. Up to 4000 characters after trimming.
+  string result = 3;
+}
+
+message CompleteTaskResponse {
+  int64 status_id = 1;
+  int64 version = 2;
+  google.protobuf.Timestamp completed_at = 3;
 }

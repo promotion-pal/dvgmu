@@ -21,3 +21,17 @@ func (c *TaskController) StartTask(ctx context.Context, req *connect.Request[api
 		StatusId: *task.StatusID, Version: task.Version, UpdatedAt: timestamppb.New(task.UpdatedAt),
 	}), nil
 }
+
+func (c *TaskController) CompleteTask(ctx context.Context, req *connect.Request[api.CompleteTaskRequest]) (*connect.Response[api.CompleteTaskResponse], error) {
+	actor, err := c.applicant.Resolve(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	task, err := c.service.CompleteTask(ctx, actor.ID, req.Msg.Uuid, req.Msg.ExpectedVersion, req.Msg.Result)
+	if err != nil {
+		return nil, c.taskReadError(err, "completing task failed")
+	}
+	return connect.NewResponse(&api.CompleteTaskResponse{
+		StatusId: *task.StatusID, Version: task.Version, CompletedAt: timestamppb.New(*task.CompletedAt),
+	}), nil
+}

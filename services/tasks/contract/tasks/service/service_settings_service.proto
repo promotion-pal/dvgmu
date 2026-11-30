@@ -7,6 +7,8 @@ service ServiceSettingsService {
   rpc UpdateServiceSettings(UpdateServiceSettingsRequest) returns (UpdateServiceSettingsResponse);
   rpc GetStartTaskTransition(GetStartTaskTransitionRequest) returns (GetStartTaskTransitionResponse);
   rpc UpdateStartTaskTransition(UpdateStartTaskTransitionRequest) returns (UpdateStartTaskTransitionResponse);
+  rpc GetCompleteTaskTransition(GetCompleteTaskTransitionRequest) returns (GetCompleteTaskTransitionResponse);
+  rpc UpdateCompleteTaskTransition(UpdateCompleteTaskTransitionRequest) returns (UpdateCompleteTaskTransitionResponse);
 }
 
 message ServiceSettings {
@@ -58,4 +60,29 @@ message UpdateStartTaskTransitionRequest {
 message UpdateStartTaskTransitionResponse {
   int64 service_id = 1;
   StartTaskTransition transition = 2;
+}
+
+message CompleteTaskTransition {
+  int64 from_status_id = 1;
+  int64 to_status_id = 2;
+}
+
+message GetCompleteTaskTransitionRequest {
+  int64 service_id = 1;
+}
+
+message GetCompleteTaskTransitionResponse {
+  int64 service_id = 1;
+  CompleteTaskTransition transition = 2;
+}
+
+message UpdateCompleteTaskTransitionRequest {
+  int64 service_id = 1;
+  // Omit to remove the configured transition.
+  CompleteTaskTransition transition = 2;
+}
+
+message UpdateCompleteTaskTransitionResponse {
+  int64 service_id = 1;
+  CompleteTaskTransition transition = 2;
 }

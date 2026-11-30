@@ -12,7 +12,7 @@ import (
 func main() {
 	statements, err := gormschema.New("postgres").Load(
 		&models.Task{}, &models.Direction{}, &models.Service{}, &models.Status{}, &models.Priority{}, &models.Queue{},
-		&models.ServiceFormVersion{}, &models.ServiceSettings{}, &models.ServiceStartTransition{}, &models.ServiceRoutes{},
+		&models.ServiceFormVersion{}, &models.ServiceSettings{}, &models.ServiceStartTransition{}, &models.ServiceCompleteTransition{}, &models.ServiceRoutes{},
 		&models.QueueViewAccess{}, &models.QueueAssignAccess{}, &models.DirectionAccess{},
 		&models.TaskNumberCounter{}, &models.TaskEvent{}, &models.TaskRegistrationKey{},
 	)

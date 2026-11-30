@@ -51,7 +51,9 @@ func New(
 	} else if tasks != nil {
 		mux.Handle(serviceconnect.QueueServiceListMyQueuesProcedure, queueHandler)
 		mux.Handle(serviceconnect.ServiceSettingsServiceGetStartTaskTransitionProcedure, settingsHandler)
+		mux.Handle(serviceconnect.ServiceSettingsServiceGetCompleteTaskTransitionProcedure, settingsHandler)
 		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateStartTaskTransitionProcedure, settingsHandler)
+		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateCompleteTaskTransitionProcedure, settingsHandler)
 	}
 	if tasks != nil {
 		mux.Handle(serviceconnect.NewTaskServiceHandler(tasks))

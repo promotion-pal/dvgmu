@@ -38,6 +38,8 @@ type Task struct {
 	PriorityId    int64                  `protobuf:"varint,11,opt,name=priority_id,json=priorityId,proto3" json:"priority_id,omitempty"`
 	FormVersion   int64                  `protobuf:"varint,12,opt,name=form_version,json=formVersion,proto3" json:"form_version,omitempty"`
 	ExtraFields   *structpb.Struct       `protobuf:"bytes,13,opt,name=extra_fields,json=extraFields,proto3" json:"extra_fields,omitempty"`
+	Result        *string                `protobuf:"bytes,14,opt,name=result,proto3,oneof" json:"result,omitempty"`
+	CompletedAt   *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -163,11 +165,25 @@ func (x *Task) GetExtraFields() *structpb.Struct {
 	return nil
 }
 
+func (x *Task) GetResult() string {
+	if x != nil && x.Result != nil {
+		return *x.Result
+	}
+	return ""
+}
+
+func (x *Task) GetCompletedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CompletedAt
+	}
+	return nil
+}
+
 var File_tasks_entity_task_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_task_proto_rawDesc = "" +
 	"\n" +
-	"\x17tasks/entity/task.proto\x12\ftasks.entity\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xd9\x03\n" +
+	"\x17tasks/entity/task.proto\x12\ftasks.entity\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xc0\x04\n" +
 	"\x04Task\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\tR\x06number\x12\x14\n" +
@@ -186,7 +202,10 @@ const file_tasks_entity_task_proto_rawDesc = "" +
 	"\vpriority_id\x18\v \x01(\x03R\n" +
 	"priorityId\x12!\n" +
 	"\fform_version\x18\f \x01(\x03R\vformVersion\x12:\n" +
-	"\fextra_fields\x18\r \x01(\v2\x17.google.protobuf.StructR\vextraFieldsB\x8b\x01\n" +
+	"\fextra_fields\x18\r \x01(\v2\x17.google.protobuf.StructR\vextraFields\x12\x1b\n" +
+	"\x06result\x18\x0e \x01(\tH\x00R\x06result\x88\x01\x01\x12=\n" +
+	"\fcompleted_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAtB\t\n" +
+	"\a_resultB\x8b\x01\n" +
 	"\x10com.tasks.entityB\tTaskProtoP\x01Z\x1bfesmu/contract/tasks/entity\xa2\x02\x03TEX\xaa\x02\fTasks.Entity\xca\x02\fTasks\\Entity\xe2\x02\x18Tasks\\Entity\\GPBMetadata\xea\x02\rTasks::Entityb\x06proto3"
 
 var (
@@ -211,11 +230,12 @@ var file_tasks_entity_task_proto_depIdxs = []int32{
 	1, // 0: tasks.entity.Task.created_at:type_name -> google.protobuf.Timestamp
 	1, // 1: tasks.entity.Task.updated_at:type_name -> google.protobuf.Timestamp
 	2, // 2: tasks.entity.Task.extra_fields:type_name -> google.protobuf.Struct
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	1, // 3: tasks.entity.Task.completed_at:type_name -> google.protobuf.Timestamp
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_tasks_entity_task_proto_init() }
@@ -223,6 +243,7 @@ func file_tasks_entity_task_proto_init() {
 	if File_tasks_entity_task_proto != nil {
 		return
 	}
+	file_tasks_entity_task_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

@@ -12,7 +12,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file tasks/entity/task.proto.
  */
 export const file_tasks_entity_task: GenFile = /*@__PURE__*/
-  fileDesc("Chd0YXNrcy9lbnRpdHkvdGFzay5wcm90bxIMdGFza3MuZW50aXR5ItACCgRUYXNrEgwKBHV1aWQYASABKAkSDgoGbnVtYmVyGAIgASgJEg0KBXRpdGxlGAMgASgJEi4KCmNyZWF0ZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB3ZlcnNpb24YBiABKAMSEgoKc2VydmljZV9pZBgHIAEoAxIUCgxkaXJlY3Rpb25faWQYCCABKAMSEwoLZGVzY3JpcHRpb24YCSABKAkSEQoJc3RhdHVzX2lkGAogASgDEhMKC3ByaW9yaXR5X2lkGAsgASgDEhQKDGZvcm1fdmVyc2lvbhgMIAEoAxItCgxleHRyYV9maWVsZHMYDSABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0QosBChBjb20udGFza3MuZW50aXR5QglUYXNrUHJvdG9QAVobZmVzbXUvY29udHJhY3QvdGFza3MvZW50aXR5ogIDVEVYqgIMVGFza3MuRW50aXR5ygIMVGFza3NcRW50aXR54gIYVGFza3NcRW50aXR5XEdQQk1ldGFkYXRh6gINVGFza3M6OkVudGl0eWIGcHJvdG8z", [file_google_protobuf_timestamp, file_google_protobuf_struct]);
+  fileDesc("Chd0YXNrcy9lbnRpdHkvdGFzay5wcm90bxIMdGFza3MuZW50aXR5IqIDCgRUYXNrEgwKBHV1aWQYASABKAkSDgoGbnVtYmVyGAIgASgJEg0KBXRpdGxlGAMgASgJEi4KCmNyZWF0ZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB3ZlcnNpb24YBiABKAMSEgoKc2VydmljZV9pZBgHIAEoAxIUCgxkaXJlY3Rpb25faWQYCCABKAMSEwoLZGVzY3JpcHRpb24YCSABKAkSEQoJc3RhdHVzX2lkGAogASgDEhMKC3ByaW9yaXR5X2lkGAsgASgDEhQKDGZvcm1fdmVyc2lvbhgMIAEoAxItCgxleHRyYV9maWVsZHMYDSABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0EhMKBnJlc3VsdBgOIAEoCUgAiAEBEjAKDGNvbXBsZXRlZF9hdBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCQoHX3Jlc3VsdEKLAQoQY29tLnRhc2tzLmVudGl0eUIJVGFza1Byb3RvUAFaG2Zlc211L2NvbnRyYWN0L3Rhc2tzL2VudGl0eaICA1RFWKoCDFRhc2tzLkVudGl0ecoCDFRhc2tzXEVudGl0eeICGFRhc2tzXEVudGl0eVxHUEJNZXRhZGF0YeoCDVRhc2tzOjpFbnRpdHliBnByb3RvMw", [file_google_protobuf_timestamp, file_google_protobuf_struct]);
 
 /**
  * @generated from message tasks.entity.Task
@@ -82,6 +82,16 @@ export type Task = Message<"tasks.entity.Task"> & {
    * @generated from field: google.protobuf.Struct extra_fields = 13;
    */
   extraFields?: JsonObject | undefined;
+
+  /**
+   * @generated from field: optional string result = 14;
+   */
+  result?: string | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp completed_at = 15;
+   */
+  completedAt?: Timestamp | undefined;
 };
 
 /**

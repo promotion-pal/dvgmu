@@ -25,6 +25,8 @@ type TaskDetails struct {
 	ExtraFields  string
 	FormSchema   *string
 	AssigneeUUID *string
+	Result       *string
+	CompletedAt  *time.Time
 }
 
 type TaskListCursor struct {

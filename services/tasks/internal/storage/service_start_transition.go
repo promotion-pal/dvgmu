@@ -40,15 +40,22 @@ func (s *ServiceSettingsStorage) UpdateStartTransition(ctx context.Context, serv
 }
 
 func lockStartStatuses(tx *gorm.DB, transition models.ServiceStartTransition) error {
+	return lockTransitionStatuses(tx, transition.FromStatusID, transition.ToStatusID, false)
+}
+
+func lockTransitionStatuses(tx *gorm.DB, fromID, toID int64, terminalDestination bool) error {
 	var statuses []models.Status
 	err := tx.Select("id").Clauses(clause.Locking{Strength: "SHARE"}).
-		Where("id IN ? AND active AND NOT terminal", []int64{transition.FromStatusID, transition.ToStatusID}).
+		Where("active AND ((id = ? AND NOT terminal) OR (id = ? AND terminal = ?))", fromID, toID, terminalDestination).
 		Order("id ASC").Find(&statuses).Error
 	if err != nil {
 		return err
 	}
-	if len(statuses) != 2 {
-		return ErrStartStatusesUnavailable
+	if len(statuses) == 2 {
+		return nil
 	}
-	return nil
+	if terminalDestination {
+		return ErrCompleteStatusesUnavailable
+	}
+	return ErrStartStatusesUnavailable
 }

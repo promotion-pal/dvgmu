@@ -19,4 +19,6 @@ message Task {
   int64 priority_id = 11;
   int64 form_version = 12;
   google.protobuf.Struct extra_fields = 13;
+  optional string result = 14;
+  google.protobuf.Timestamp completed_at = 15;
 }

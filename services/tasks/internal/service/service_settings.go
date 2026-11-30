@@ -53,3 +53,25 @@ func (s *ServiceSettingsService) UpdateStartTransition(ctx context.Context, serv
 	}
 	return s.storage.UpdateStartTransition(ctx, serviceID, transition)
 }
+
+var ErrInvalidCompleteTransition = errors.New("provide a positive service ID and two distinct positive status IDs")
+
+func (s *ServiceSettingsService) GetCompleteTransition(ctx context.Context, serviceID int64) (models.ServiceCompleteTransition, error) {
+	if serviceID <= 0 {
+		return models.ServiceCompleteTransition{}, ErrInvalidCompleteTransition
+	}
+	return s.storage.GetCompleteTransition(ctx, serviceID)
+}
+
+func (s *ServiceSettingsService) UpdateCompleteTransition(ctx context.Context, serviceID int64, transition *models.ServiceCompleteTransition) error {
+	if serviceID <= 0 {
+		return ErrInvalidCompleteTransition
+	}
+	if transition != nil {
+		if transition.FromStatusID <= 0 || transition.ToStatusID <= 0 || transition.FromStatusID == transition.ToStatusID {
+			return ErrInvalidCompleteTransition
+		}
+		transition.ServiceID = serviceID
+	}
+	return s.storage.UpdateCompleteTransition(ctx, serviceID, transition)
+}

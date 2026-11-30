@@ -27,7 +27,9 @@ type Task struct {
 	ExtraFields                  string             `gorm:"type:jsonb;not null;default:'{}'"`
 	QueueID                      *string            `gorm:"type:text;index:tasks_queue_created_uuid_idx,priority:1"`
 	AssigneeUUID                 *string            `gorm:"type:uuid;index:tasks_assignee_created_uuid_idx,priority:1"`
-	RoutingOutcome               RouteOutcome       `gorm:"type:text"`
+	Result                       *string            `gorm:"type:text"`
+	CompletedAt                  *time.Time
+	RoutingOutcome               RouteOutcome `gorm:"type:text"`
 }
 
 type TaskNumberCounter struct {
