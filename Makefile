@@ -18,7 +18,7 @@ proto-check: proto
 		|| { git status --short -- $(GENERATED); echo "сгенерированный код отстал от схем — make proto и закоммитить" >&2; exit 1; }
 	@echo "сгенерированный код совпадает со схемами"
 
-.PHONY: dev-up dev-watch dev-seed dev-seed-students dev-seed-schedule-logins dev-down dev-logs dev-import
+.PHONY: dev-up dev-watch dev-seed dev-seed-students dev-seed-schedule-logins dev-check-schedule dev-down dev-logs dev-import
 
 dev-up:
 	@docker compose -f dev/docker-compose.yml up -d --build
@@ -39,6 +39,9 @@ dev-seed-students:
 dev-seed-schedule-logins:
 	@docker compose -f dev/docker-compose.yml up -d --build adfs schedula
 	@python3 dev/schedule-logins.py --seed
+
+dev-check-schedule:
+	@python3 dev/schedule-logins.py
 
 # Копия боевой базы в локальный портал: make dev-import DB=analytics FILE=~/Downloads/analytics.dump
 dev-import:
