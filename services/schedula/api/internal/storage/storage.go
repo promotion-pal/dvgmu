@@ -36,8 +36,12 @@ func (s *Storage) Event(ctx context.Context, id string) (models.Event, error) {
 }
 
 func (s *Storage) Events(ctx context.Context, from, to time.Time, drafts bool) ([]models.Event, error) {
+	return findCalendarEvents(s.events(ctx), from, to, drafts)
+}
+
+func findCalendarEvents(query *gorm.DB, from, to time.Time, drafts bool) ([]models.Event, error) {
 	var events []models.Event
-	query := s.events(ctx).Where(`(events.status = ? OR NOT EXISTS (SELECT 1 FROM holidays WHERE holidays.date = events.date))`,
+	query = query.Where(`(events.status = ? OR NOT EXISTS (SELECT 1 FROM holidays WHERE holidays.date = events.date))`,
 		scheduleenum.EventStatus_EVENT_STATUS_CANCELLED)
 	if drafts {
 		query = query.Where("(events.date BETWEEN ? AND ? OR (events.date IS NULL AND events.status = ?))", from, to, scheduleenum.EventStatus_EVENT_STATUS_DRAFT)
@@ -150,9 +154,22 @@ func (s *Storage) Term(ctx context.Context, id string) (models.Term, error) {
 }
 
 func (s *Storage) FirstTermInRange(ctx context.Context, from, to time.Time) (models.Term, error) {
+	return firstTermInRange(s.db.WithContext(ctx), from, to)
+}
+
+func firstTermInRange(query *gorm.DB, from, to time.Time) (models.Term, error) {
 	var term models.Term
-	err := s.db.WithContext(ctx).Where("date_from <= ? AND date_to >= ?", to, from).Order("date_from").Limit(1).Find(&term).Error
+	err := query.Where("date_from <= ? AND date_to >= ?", to, from).Order("date_from").Limit(1).Find(&term).Error
 	return term, err
+}
+
+func (s *Storage) PublicArchive(ctx context.Context, from, to time.Time, termIDs []string) (models.Term, []models.Event, error) {
+	term, err := firstTermInRange(s.db.WithContext(ctx).Where("id IN ?", termIDs), from, to)
+	if err != nil || term.ID == "" {
+		return term, nil, err
+	}
+	events, err := findCalendarEvents(s.events(ctx).Where("events.term_id IN ?", termIDs), from, to, false)
+	return term, events, err
 }
 
 func (s *Storage) Periods(ctx context.Context, from, to time.Time) ([]models.AcademicPeriod, error) {

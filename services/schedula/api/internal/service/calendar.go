@@ -53,13 +53,20 @@ func matchesRecurrence(d, termStart time.Time, recurrence scheduleenum.Recurrenc
 
 func (s *Service) weekInRange(ctx context.Context, from, to time.Time) (int32, error) {
 	term, err := s.store.FirstTermInRange(ctx, from, to)
-	if err != nil || term.DateFrom.IsZero() {
+	if err != nil {
 		return 0, err
+	}
+	return weekInTerm(from, term), nil
+}
+
+func weekInTerm(from time.Time, term models.Term) int32 {
+	if term.DateFrom.IsZero() {
+		return 0
 	}
 	if from.Before(term.DateFrom) {
 		from = term.DateFrom
 	}
-	return academicWeek(from, term.DateFrom), nil
+	return academicWeek(from, term.DateFrom)
 }
 
 func scheduleRange(filter *pb.ScheduleFilter, now time.Time) (time.Time, time.Time, error) {

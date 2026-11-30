@@ -66,7 +66,7 @@ func Run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	users := mdmconnect.NewUserServiceClient(client, cfg.MDMURL)
 	directory := mdmconnect.NewUserDirectoryServiceClient(client, cfg.MDMURL)
 	students := grpc.Students(directory)
-	controller := grpc.New(service.New(storage.New(db), location, students), users, directory, log)
+	controller := grpc.New(service.New(storage.New(db), location, students, cfg.PublicArchiveTerms...), users, directory, log)
 	path, handler := serviceconnect.NewSchedulaServiceHandler(controller,
 		connect.WithInterceptors(grpc.Authenticate(cfg.InternalToken, users, directory)),
 		connect.WithReadMaxBytes(1<<20),

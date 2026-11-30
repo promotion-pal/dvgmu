@@ -4,16 +4,18 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"strings"
 
 	"github.com/ilyakaznacheev/cleanenv"
 )
 
 type Config struct {
-	Port          int      `env:"GRPC_PORT" env-default:"4000"`
-	TimeZone      string   `env:"SCHEDULA_TIME_ZONE" env-default:"Asia/Vladivostok"`
-	InternalToken string   `env:"SCHEDULA_INTERNAL_TOKEN" yaml:"-" env-required:"true"`
-	MDMURL        string   `env:"PACKAGE_MDM" env-required:"true"`
-	Database      Database `yaml:"database"`
+	Port               int      `env:"GRPC_PORT" env-default:"4000"`
+	PublicArchiveTerms []string `env:"SCHEDULA_PUBLIC_ARCHIVE_TERMS" env-separator:","`
+	TimeZone           string   `env:"SCHEDULA_TIME_ZONE" env-default:"Asia/Vladivostok"`
+	InternalToken      string   `env:"SCHEDULA_INTERNAL_TOKEN" yaml:"-" env-required:"true"`
+	MDMURL             string   `env:"PACKAGE_MDM" env-required:"true"`
+	Database           Database `yaml:"database"`
 }
 
 type Database struct {
@@ -30,6 +32,13 @@ func Load(path string) (Config, error) {
 	if err := cleanenv.ReadConfig(path, &c); err != nil {
 		return c, err
 	}
+	terms := c.PublicArchiveTerms[:0]
+	for _, id := range c.PublicArchiveTerms {
+		if id = strings.TrimSpace(id); id != "" {
+			terms = append(terms, id)
+		}
+	}
+	c.PublicArchiveTerms = terms
 	target, err := url.Parse(c.MDMURL)
 	if err != nil || target.Host == "" || (target.Scheme != "http" && target.Scheme != "https") {
 		return c, fmt.Errorf("invalid PACKAGE_MDM")

@@ -56,7 +56,7 @@ func TestScheduleLifecycle(t *testing.T) {
 		log := slog.New(slog.NewTextHandler(io.Discard, nil))
 		svc := service.New(storage.New(db), time.UTC, func(context.Context) ([]service.Group, error) {
 			return []service.Group{{Code: "301", Course: 3, Count: 20}, {Code: "402", Course: 4, Count: 12}}, nil
-		})
+		}, "term")
 		_, handler := serviceconnect.NewSchedulaServiceHandler(grpc.New(svc, mdmClient, directoryClient, log),
 			connect.WithInterceptors(grpc.Authenticate(token, mdmClient, directoryClient)))
 		server := httptest.NewServer(handler)

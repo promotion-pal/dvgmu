@@ -50,13 +50,14 @@ func (a Actor) CanRequestChange() bool {
 }
 
 type Service struct {
-	store    *storage.Storage
-	location *time.Location
-	groups   GroupsFetch
+	publicArchiveTerms []string
+	store              *storage.Storage
+	location           *time.Location
+	groups             GroupsFetch
 }
 
-func New(store *storage.Storage, location *time.Location, groups GroupsFetch) *Service {
-	return &Service{store: store, location: location, groups: groups}
+func New(store *storage.Storage, location *time.Location, groups GroupsFetch, publicArchiveTerms ...string) *Service {
+	return &Service{store: store, location: location, groups: groups, publicArchiveTerms: publicArchiveTerms}
 }
 
 func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest, actor Actor) (*rpc.ScheduleFetchResponse, error) {
@@ -177,17 +178,15 @@ func (s *Service) PublicSchedule(ctx context.Context, f *pb.ScheduleFilter) (*rp
 	if err != nil {
 		return nil, err
 	}
-	week, err := s.weekInRange(ctx, from, to)
+	result := &rpc.PublicScheduleFetchResponse{DateFrom: from.Format(time.DateOnly), DateTo: to.Format(time.DateOnly)}
+	if len(s.publicArchiveTerms) == 0 {
+		return result, nil
+	}
+	term, events, err := s.store.PublicArchive(ctx, from, to, s.publicArchiveTerms)
 	if err != nil {
 		return nil, err
 	}
-	events, err := s.store.Events(ctx, from, to, false)
-	if err != nil {
-		return nil, err
-	}
-	result := &rpc.PublicScheduleFetchResponse{
-		DateFrom: from.Format(time.DateOnly), DateTo: to.Format(time.DateOnly), AcademicWeek: week,
-	}
+	result.AcademicWeek = weekInTerm(from, term)
 	subjects := make(map[string]*pb.Subject)
 	sites, rooms := make(map[string]*pb.PublicOption), make(map[string]*pb.PublicOption)
 	for _, e := range events {
