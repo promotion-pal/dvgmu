@@ -193,6 +193,9 @@ func New(
 		mux.Handle(requestserviceconnect.QueueAccessServiceGrantQueueAssignAccessProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.QueueAccessServiceListQueueAssignAccessProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.QueueAccessServiceRevokeQueueAssignAccessProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.DirectionAccessServiceGrantDirectionAccessProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.DirectionAccessServiceListDirectionAccessProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.DirectionAccessServiceRevokeDirectionAccessProcedure, requestsProxy)
 	}
 	mux.Handle("/"+analyticsserviceconnect.AnalyticServiceName+"/", analyticsProxy)
 	mux.Handle("/"+authv2connect.IdentityServiceName+"/", authProxy)

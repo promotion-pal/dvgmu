@@ -647,14 +647,14 @@ const file_tasks_service_queue_access_service_proto_rawDesc = "" +
 	"\n" +
 	"queue_code\x18\x01 \x01(\tR\tqueueCode\x12\x1b\n" +
 	"\tuser_uuid\x18\x02 \x01(\tR\buserUuid\"!\n" +
-	"\x1fRevokeQueueAssignAccessResponse2\xcc\x05\n" +
+	"\x1fRevokeQueueAssignAccessResponse2\xdb\x05\n" +
 	"\x12QueueAccessService\x12o\n" +
 	"\x14GrantQueueViewAccess\x12*.tasks.service.GrantQueueViewAccessRequest\x1a+.tasks.service.GrantQueueViewAccessResponse\x12l\n" +
 	"\x13ListQueueViewAccess\x12).tasks.service.ListQueueViewAccessRequest\x1a*.tasks.service.ListQueueViewAccessResponse\x12r\n" +
-	"\x15RevokeQueueViewAccess\x12+.tasks.service.RevokeQueueViewAccessRequest\x1a,.tasks.service.RevokeQueueViewAccessResponse\x12u\n" +
-	"\x16GrantQueueAssignAccess\x12,.tasks.service.GrantQueueAssignAccessRequest\x1a-.tasks.service.GrantQueueAssignAccessResponse\x12r\n" +
-	"\x15ListQueueAssignAccess\x12+.tasks.service.ListQueueAssignAccessRequest\x1a,.tasks.service.ListQueueAssignAccessResponse\x12x\n" +
-	"\x17RevokeQueueAssignAccess\x12-.tasks.service.RevokeQueueAssignAccessRequest\x1a..tasks.service.RevokeQueueAssignAccessResponseB\x9f\x01\n" +
+	"\x15RevokeQueueViewAccess\x12+.tasks.service.RevokeQueueViewAccessRequest\x1a,.tasks.service.RevokeQueueViewAccessResponse\x12z\n" +
+	"\x16GrantQueueAssignAccess\x12,.tasks.service.GrantQueueAssignAccessRequest\x1a-.tasks.service.GrantQueueAssignAccessResponse\"\x03\x88\x02\x01\x12w\n" +
+	"\x15ListQueueAssignAccess\x12+.tasks.service.ListQueueAssignAccessRequest\x1a,.tasks.service.ListQueueAssignAccessResponse\"\x03\x88\x02\x01\x12}\n" +
+	"\x17RevokeQueueAssignAccess\x12-.tasks.service.RevokeQueueAssignAccessRequest\x1a..tasks.service.RevokeQueueAssignAccessResponse\"\x03\x88\x02\x01B\x9f\x01\n" +
 	"\x11com.tasks.serviceB\x17QueueAccessServiceProtoP\x01Z\x1cfesmu/contract/tasks/service\xa2\x02\x03TSX\xaa\x02\rTasks.Service\xca\x02\rTasks\\Service\xe2\x02\x19Tasks\\Service\\GPBMetadata\xea\x02\x0eTasks::Serviceb\x06proto3"
 
 var (

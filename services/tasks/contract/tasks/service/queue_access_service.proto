@@ -7,9 +7,15 @@ service QueueAccessService {
   rpc GrantQueueViewAccess(GrantQueueViewAccessRequest) returns (GrantQueueViewAccessResponse);
   rpc ListQueueViewAccess(ListQueueViewAccessRequest) returns (ListQueueViewAccessResponse);
   rpc RevokeQueueViewAccess(RevokeQueueViewAccessRequest) returns (RevokeQueueViewAccessResponse);
-  rpc GrantQueueAssignAccess(GrantQueueAssignAccessRequest) returns (GrantQueueAssignAccessResponse);
-  rpc ListQueueAssignAccess(ListQueueAssignAccessRequest) returns (ListQueueAssignAccessResponse);
-  rpc RevokeQueueAssignAccess(RevokeQueueAssignAccessRequest) returns (RevokeQueueAssignAccessResponse);
+  rpc GrantQueueAssignAccess(GrantQueueAssignAccessRequest) returns (GrantQueueAssignAccessResponse) {
+    option deprecated = true;
+  }
+  rpc ListQueueAssignAccess(ListQueueAssignAccessRequest) returns (ListQueueAssignAccessResponse) {
+    option deprecated = true;
+  }
+  rpc RevokeQueueAssignAccess(RevokeQueueAssignAccessRequest) returns (RevokeQueueAssignAccessResponse) {
+    option deprecated = true;
+  }
 }
 
 message GrantQueueViewAccessRequest {

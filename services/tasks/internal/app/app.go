@@ -42,7 +42,8 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	}
 	log.Info("task database migrations applied")
 
-	directions := taskgrpc.NewDirectionController(service.NewDirectionService(storage.NewDirectionStorage(db)), log)
+	directionStore := storage.NewDirectionStorage(db)
+	directions := taskgrpc.NewDirectionController(service.NewDirectionService(directionStore), log)
 	catalog := taskgrpc.NewCatalogController(service.NewCatalogService(storage.NewServiceStorage(db)), log)
 	statuses := taskgrpc.NewStatusController(service.NewStatusService(storage.NewStatusStorage(db)), log)
 	priorities := taskgrpc.NewPriorityController(service.NewPriorityService(storage.NewPriorityStorage(db)), log)
@@ -56,6 +57,7 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	}
 	var taskHandler serviceconnect.TaskServiceHandler
 	var queueAccessHandler serviceconnect.QueueAccessServiceHandler
+	var directionAccessHandler serviceconnect.DirectionAccessServiceHandler
 	var applicant *access.ApplicantResolver
 	if cfg.Auth.JWKSURL != "" || cfg.Auth.MDMURL != "" {
 		if cfg.Auth.JWKSURL == "" || cfg.Auth.MDMURL == "" {
@@ -67,7 +69,8 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 		applicant = access.NewApplicantResolver(verifier, mdm, log)
 		taskHandler = taskgrpc.NewTaskController(service.NewTaskService(storage.NewTaskStorage(db), numberLocation), applicant, log)
 		queueAccessHandler = taskgrpc.NewQueueAccessController(service.NewQueueAccessService(queueStore, applicant.RequireActiveUser), applicant.RequireAdmin, log)
+		directionAccessHandler = taskgrpc.NewDirectionAccessController(service.NewDirectionAccessService(directionStore, applicant.RequireActiveUser), applicant.RequireAdmin, log)
 	}
 	queues := taskgrpc.NewQueueController(service.NewQueueService(queueStore), applicant, log)
-	return &App{GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler)}
+	return &App{GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler)}
 }

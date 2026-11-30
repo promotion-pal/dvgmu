@@ -57,3 +57,22 @@ func (s *DirectionStorage) Delete(ctx context.Context, id int64) (models.Directi
 	}
 	return direction, nil
 }
+
+func (s *DirectionStorage) GrantAccess(ctx context.Context, grant models.DirectionAccess) error {
+	return s.db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&grant).Error
+}
+
+func (s *DirectionStorage) ListAccess(ctx context.Context, directionID int64, role models.DirectionAccessRole, after string, limit int) ([]string, error) {
+	var users []string
+	query := s.db.WithContext(ctx).Model(&models.DirectionAccess{}).
+		Where("direction_id = ? AND role = ?", directionID, role)
+	if after != "" {
+		query = query.Where("user_uuid > ?", after)
+	}
+	err := query.Order("user_uuid ASC").Limit(limit).Pluck("user_uuid", &users).Error
+	return users, err
+}
+
+func (s *DirectionStorage) RevokeAccess(ctx context.Context, grant models.DirectionAccess) error {
+	return s.db.WithContext(ctx).Delete(&grant).Error
+}

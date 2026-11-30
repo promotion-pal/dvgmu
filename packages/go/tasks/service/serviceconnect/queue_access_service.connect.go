@@ -58,8 +58,11 @@ type QueueAccessServiceClient interface {
 	GrantQueueViewAccess(context.Context, *connect.Request[service.GrantQueueViewAccessRequest]) (*connect.Response[service.GrantQueueViewAccessResponse], error)
 	ListQueueViewAccess(context.Context, *connect.Request[service.ListQueueViewAccessRequest]) (*connect.Response[service.ListQueueViewAccessResponse], error)
 	RevokeQueueViewAccess(context.Context, *connect.Request[service.RevokeQueueViewAccessRequest]) (*connect.Response[service.RevokeQueueViewAccessResponse], error)
+	// Deprecated: do not use.
 	GrantQueueAssignAccess(context.Context, *connect.Request[service.GrantQueueAssignAccessRequest]) (*connect.Response[service.GrantQueueAssignAccessResponse], error)
+	// Deprecated: do not use.
 	ListQueueAssignAccess(context.Context, *connect.Request[service.ListQueueAssignAccessRequest]) (*connect.Response[service.ListQueueAssignAccessResponse], error)
+	// Deprecated: do not use.
 	RevokeQueueAssignAccess(context.Context, *connect.Request[service.RevokeQueueAssignAccessRequest]) (*connect.Response[service.RevokeQueueAssignAccessResponse], error)
 }
 
@@ -139,16 +142,22 @@ func (c *queueAccessServiceClient) RevokeQueueViewAccess(ctx context.Context, re
 }
 
 // GrantQueueAssignAccess calls tasks.service.QueueAccessService.GrantQueueAssignAccess.
+//
+// Deprecated: do not use.
 func (c *queueAccessServiceClient) GrantQueueAssignAccess(ctx context.Context, req *connect.Request[service.GrantQueueAssignAccessRequest]) (*connect.Response[service.GrantQueueAssignAccessResponse], error) {
 	return c.grantQueueAssignAccess.CallUnary(ctx, req)
 }
 
 // ListQueueAssignAccess calls tasks.service.QueueAccessService.ListQueueAssignAccess.
+//
+// Deprecated: do not use.
 func (c *queueAccessServiceClient) ListQueueAssignAccess(ctx context.Context, req *connect.Request[service.ListQueueAssignAccessRequest]) (*connect.Response[service.ListQueueAssignAccessResponse], error) {
 	return c.listQueueAssignAccess.CallUnary(ctx, req)
 }
 
 // RevokeQueueAssignAccess calls tasks.service.QueueAccessService.RevokeQueueAssignAccess.
+//
+// Deprecated: do not use.
 func (c *queueAccessServiceClient) RevokeQueueAssignAccess(ctx context.Context, req *connect.Request[service.RevokeQueueAssignAccessRequest]) (*connect.Response[service.RevokeQueueAssignAccessResponse], error) {
 	return c.revokeQueueAssignAccess.CallUnary(ctx, req)
 }
@@ -158,8 +167,11 @@ type QueueAccessServiceHandler interface {
 	GrantQueueViewAccess(context.Context, *connect.Request[service.GrantQueueViewAccessRequest]) (*connect.Response[service.GrantQueueViewAccessResponse], error)
 	ListQueueViewAccess(context.Context, *connect.Request[service.ListQueueViewAccessRequest]) (*connect.Response[service.ListQueueViewAccessResponse], error)
 	RevokeQueueViewAccess(context.Context, *connect.Request[service.RevokeQueueViewAccessRequest]) (*connect.Response[service.RevokeQueueViewAccessResponse], error)
+	// Deprecated: do not use.
 	GrantQueueAssignAccess(context.Context, *connect.Request[service.GrantQueueAssignAccessRequest]) (*connect.Response[service.GrantQueueAssignAccessResponse], error)
+	// Deprecated: do not use.
 	ListQueueAssignAccess(context.Context, *connect.Request[service.ListQueueAssignAccessRequest]) (*connect.Response[service.ListQueueAssignAccessResponse], error)
+	// Deprecated: do not use.
 	RevokeQueueAssignAccess(context.Context, *connect.Request[service.RevokeQueueAssignAccessRequest]) (*connect.Response[service.RevokeQueueAssignAccessResponse], error)
 }
 

@@ -34,6 +34,7 @@ func New(
 	queues serviceconnect.QueueServiceHandler,
 	tasks serviceconnect.TaskServiceHandler,
 	queueAccess serviceconnect.QueueAccessServiceHandler,
+	directionAccess serviceconnect.DirectionAccessServiceHandler,
 ) *App {
 	mux := http.NewServeMux()
 	queuePath, queueHandler := serviceconnect.NewQueueServiceHandler(queues)
@@ -54,6 +55,9 @@ func New(
 	}
 	if queueAccess != nil {
 		mux.Handle(serviceconnect.NewQueueAccessServiceHandler(queueAccess))
+	}
+	if directionAccess != nil {
+		mux.Handle(serviceconnect.NewDirectionAccessServiceHandler(directionAccess))
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), cfg.GRPC.Timeout)

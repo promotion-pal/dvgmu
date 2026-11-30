@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package tasks.service;
+
+enum DirectionAccessRole {
+  DIRECTION_ACCESS_ROLE_UNSPECIFIED = 0;
+  DIRECTION_ACCESS_ROLE_ASSIGNER = 1;
+  DIRECTION_ACCESS_ROLE_EXECUTOR = 2;
+}
+
+// Manages assignment rights and the executor roster for a direction.
+service DirectionAccessService {
+  rpc GrantDirectionAccess(GrantDirectionAccessRequest) returns (GrantDirectionAccessResponse);
+  rpc ListDirectionAccess(ListDirectionAccessRequest) returns (ListDirectionAccessResponse);
+  rpc RevokeDirectionAccess(RevokeDirectionAccessRequest) returns (RevokeDirectionAccessResponse);
+}
+
+message GrantDirectionAccessRequest {
+  int64 direction_id = 1;
+  DirectionAccessRole role = 2;
+  string user_uuid = 3;
+}
+
+message GrantDirectionAccessResponse {}
+
+message ListDirectionAccessRequest {
+  int64 direction_id = 1;
+  DirectionAccessRole role = 2;
+  // Defaults to 50 and accepts up to 100 users per page.
+  int32 page_size = 3;
+  // Exclusive cursor. Use next_after_user_uuid from the preceding page.
+  string after_user_uuid = 4;
+}
+
+message ListDirectionAccessResponse {
+  repeated string user_uuids = 1;
+  string next_after_user_uuid = 2;
+}
+
+message RevokeDirectionAccessRequest {
+  int64 direction_id = 1;
+  DirectionAccessRole role = 2;
+  string user_uuid = 3;
+}
+
+message RevokeDirectionAccessResponse {}
