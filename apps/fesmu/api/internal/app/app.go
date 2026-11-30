@@ -67,12 +67,6 @@ func New(
 	scheduleService := service.NewScheduleService(log, scheduleStorage, scheduleStorage)
 	scheduleHandler := grpc.ScheduleNewController(scheduleService)
 
-	// The collector page has no login — a teacher has no account in this
-	// system — so its RPC is exempted from auth below, once an interceptor exists.
-	scheduleCollectStorage := storage.ScheduleCollectStorageNew(db)
-	scheduleCollectService := service.NewScheduleCollectService(log, scheduleCollectStorage)
-	scheduleCollectHandler := grpc.ScheduleCollectNewController(scheduleCollectService)
-
 	hallStorage := storage.HallStorageNew(db)
 	hallService := service.NewHallService(log, hallStorage, hallStorage)
 	hallHandler := grpc.HallNewController(hallService)
@@ -206,10 +200,9 @@ func New(
 		// Роли — студенту и преподавателю; разделы сотрудников открывают
 		// права на раздел из доступов (Sections), роль STAFF их не открывает.
 		authInterceptor.Access = map[string][]string{
-			serviceconnect.ScheduleCollectServiceName: nil,
-			examv2connect.ExamStudentServiceName:      nil,
-			serviceconnect.UserServiceName:            nil, // UserMe — любой, кто вошёл
-			serviceconnect.CertificateServiceName:     {auth.RoleStudent},
+			examv2connect.ExamStudentServiceName:  nil,
+			serviceconnect.UserServiceName:        nil, // UserMe — любой, кто вошёл
+			serviceconnect.CertificateServiceName: {auth.RoleStudent},
 			// Каталог читает любой, кто вошёл (методички открыты и без входа —
 			// Optional выше); изменения модуль проверяет сам (library.post, manuals.post).
 			servicev2connect.LibraryServiceName: nil,
@@ -306,7 +299,6 @@ func New(
 		userImportHandler,
 		certificateHandler,
 		scheduleHandler,
-		scheduleCollectHandler,
 		hallHandler,
 		computerClassHandler,
 		testHandler,

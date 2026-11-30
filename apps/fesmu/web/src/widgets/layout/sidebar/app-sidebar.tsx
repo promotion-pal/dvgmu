@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, matchPath, useLocation } from "react-router-dom";
 import type { ComponentProps } from "react";
 import { CircleUserIcon, LogOutIcon, TerminalIcon } from "lucide-react";
 import {
@@ -18,6 +18,8 @@ import { signOut } from "@/shared/config/session";
 import { visibleGroups } from "./nav";
 import { TooltipProvider } from "@/shared/ui/tooltip";
 import { useUserProvider } from "@/features/provider/user.provider";
+
+const schedulePaths = [ROUTE.SCHEDULA, ROUTE.SCHEDULA_WORKLOAD];
 
 export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
     const location = useLocation();
@@ -56,7 +58,9 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
                         <SidebarMenu>
                             {group.items.map((item) => (
                                 <SidebarMenuItem key={item.url}>
-                                    <SidebarMenuButton asChild isActive={location.pathname === item.url || location.pathname.startsWith(`${item.url}/`)} tooltip={item.title}>
+                                    <SidebarMenuButton asChild isActive={item.url === ROUTE.SCHEDULA
+                                        ? schedulePaths.some((path) => matchPath(path, location.pathname))
+                                        : location.pathname === item.url || location.pathname.startsWith(`${item.url}/`)} tooltip={item.title}>
                                         <Link to={item.url}>
                                             <item.icon className="size-4" />
                                             <span>{item.title}</span>

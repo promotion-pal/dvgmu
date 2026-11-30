@@ -45,7 +45,6 @@ func New(
 	userImportHandler *grpc.UserImportHandler,
 	certificateHandler *grpc.CertificateHandler,
 	scheduleHandler *grpc.ScheduleHandler,
-	scheduleCollectHandler *grpc.ScheduleCollectHandler,
 	hallHandler *grpc.HallHandler,
 	computerClassHandler *grpc.ComputerClassHandler,
 	testHandler *grpc.TestHandler,
@@ -107,9 +106,6 @@ func New(
 
 	schedulePath, scheduleConnectHandler := serviceconnect.NewScheduleServiceHandler(scheduleHandler, opts...)
 	mux.Handle(schedulePath, scheduleConnectHandler)
-
-	scheduleCollectPath, scheduleCollectConnectHandler := serviceconnect.NewScheduleCollectServiceHandler(scheduleCollectHandler, opts...)
-	mux.Handle(scheduleCollectPath, scheduleCollectConnectHandler)
 
 	hallPath, hallConnectHandler := serviceconnect.NewHallServiceHandler(hallHandler, opts...)
 	mux.Handle(hallPath, hallConnectHandler)
@@ -185,7 +181,6 @@ func New(
 		serviceconnect.UserImportServiceName,
 		serviceconnect.CertificateServiceName,
 		serviceconnect.ScheduleServiceName,
-		serviceconnect.ScheduleCollectServiceName,
 		serviceconnect.HallServiceName,
 		serviceconnect.ComputerClassServiceName,
 		serviceconnect.VaccinationServiceName,

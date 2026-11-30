@@ -15,10 +15,11 @@ import StudentPage from "./page/Student";
 import EmployeePage from "./page/Employee";
 import TicketsPage from "./page/Tickets";
 import SchedulePage from "./page/Schedule";
+import SchedulaPlannerPage from "./page/SchedulaPlanner";
+import SchedulaWorkloadPage from "./page/SchedulaWorkload";
 import SchedulaPage from "./page/Schedula";
 import PublicSchedulaPage from "./page/public/Schedula";
 import ScheduleEditorPage from "./page/ScheduleEditor";
-import ScheduleInboxPage from "./page/ScheduleInbox";
 import ScheduleHallPage from "./page/ScheduleHall";
 import ComputerClassPage from "./page/ComputerClass";
 import TestBuilderPage from "./page/TestBuilder";
@@ -39,7 +40,7 @@ import AnalyticSurveyPage from "./page/analytics/Survey";
 import AnalyticReportPage from "./page/analytics/Report";
 import AnalyticReportDetailPage from "./page/analytics/ReportDetail";
 import AnalyticReportCategoryPage from "./page/analytics/ReportCategory";
-import { HallBookingPage, PublicComputerClassPage, PublicManualReadPage, PublicManualsPage, PublicSchedulePage, PublicScheduleHallPage, PublicVaccinationPage, ScheduleCollectPage, TestTakePage, QuestionPage } from "./page/public";
+import { HallBookingPage, PublicComputerClassPage, PublicManualReadPage, PublicManualsPage, PublicSchedulePage, PublicScheduleHallPage, PublicVaccinationPage, TestTakePage, QuestionPage } from "./page/public";
 import { NotFoundPage } from "./page/state";
 import StudentCabinetPage from "./page/cabinet";
 import ProfilePage from "./page/Profile";
@@ -76,6 +77,10 @@ function App() {
         <Route element={<Layout />}>
           <Route path={ROUTE.HOME} element={<HomePage />} />
           <Route path={ROUTE.SCHEDULA} element={<SchedulaPage />} />
+          <Route element={<AllowSection section={PermissionSection.SCHEDULE_DRAFTS} />}>
+            <Route path={ROUTE.SCHEDULA_WORKLOAD} element={<SchedulaWorkloadPage />} />
+          </Route>
+          <Route path={ROUTE.SCHEDULA_PLANNER} element={<SchedulaPlannerPage />} />
           <Route path={ROUTE.USER.PROFILE} element={<ProfilePage />} />
 
           {/* Библиотека и методички в кабинете — всем, кто вошёл (опубликованные открыты и на /manuals). */}
@@ -132,12 +137,6 @@ function App() {
           <Route element={<AllowSection section={PermissionSection.SCHEDULE} action={PermissionAction.POST} />}>
             <Route path={ROUTE.STUDY.SCHEDULE_NEW} element={<ScheduleEditorPage />} />
             <Route path={ROUTE.STUDY.SCHEDULE_EDIT} element={<ScheduleEditorPage />} />
-          </Route>
-          <Route element={<AllowSection section={PermissionSection.SCHEDULE_INTAKE} />}>
-            <Route path={ROUTE.STUDY.SCHEDULE_INBOX} element={<ScheduleInboxPage />} />
-          </Route>
-          <Route element={<Allow roles={ACCESS.TEACHER} />}>
-            <Route path={ROUTE.PUBLIC.SCHEDULE_COLLECT} element={<ScheduleCollectPage />} />
           </Route>
           <Route path={ROUTE.STUDY.SCHEDULE_HALL} element={<ScheduleHallPage />} />
           <Route element={<AllowSection section={PermissionSection.COMPUTER_CLASSES} />}>

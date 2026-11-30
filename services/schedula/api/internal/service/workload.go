@@ -18,6 +18,10 @@ import (
 
 var workloadUUID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
+func AcademicDurations() []int32 {
+	return []int32{45, 100, 145, 185, 255}
+}
+
 func (s *Service) Workload(ctx context.Context, termID string) ([]*rpc.WorkloadItem, error) {
 	if termID == "" {
 		return nil, invalid("выберите семестр")
@@ -34,8 +38,9 @@ func (s *Service) Workload(ctx context.Context, termID string) ([]*rpc.WorkloadI
 }
 
 func (s *Service) SaveWorkload(ctx context.Context, in *rpc.WorkloadItem) (*rpc.WorkloadItem, error) {
-	if in.GetPlannedHours() <= 0 || in.GetHoursPerClass() <= 0 || in.GetDurationMinutes() <= 0 {
-		return nil, invalid("укажите положительный план часов, часы за пару и длительность")
+	durations := AcademicDurations()
+	if in.GetPlannedHours() <= 0 || in.GetHoursPerClass() < 1 || int(in.HoursPerClass) > len(durations) {
+		return nil, invalid("укажите положительный план и от 1 до 5 академических часов за занятие")
 	}
 	if in.InstructorId == "" {
 		return nil, invalid("выберите преподавателя")
@@ -58,7 +63,7 @@ func (s *Service) SaveWorkload(ctx context.Context, in *rpc.WorkloadItem) (*rpc.
 		}
 		event, err := c.event(&pb.EventInput{
 			TermId: in.TermId, SubjectId: in.SubjectId, Type: in.Type, InstructorId: in.InstructorId,
-			Audiences: in.Audiences, DurationMinutes: in.DurationMinutes, Equipment: in.Equipment,
+			Audiences: in.Audiences, DurationMinutes: durations[in.HoursPerClass-1], Equipment: in.Equipment,
 		})
 		if err != nil {
 			return err

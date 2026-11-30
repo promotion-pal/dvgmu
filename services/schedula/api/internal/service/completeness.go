@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"errors"
-	"slices"
 
 	"gorm.io/gorm"
 
@@ -105,25 +104,29 @@ func (s *Service) Completeness(ctx context.Context, termID string) ([]*pb.Comple
 }
 
 func attendance(event models.Event, groups []Group) models.Event {
-	if event.ExpectedAttendance > 0 {
-		return event
+	if event.ExpectedAttendance == 0 {
+		event.ExpectedAttendance = audienceAttendance(event.Audiences, groups, nil)
 	}
-	if slices.ContainsFunc(event.Audiences, func(a models.Audience) bool { return a.Subgroup != "" }) {
-		return event
-	}
+	return event
+}
+
+func audienceAttendance(audiences []models.Audience, groups []Group, subgroups map[[2]string]int32) int32 {
 	var count int32
-	for _, a := range event.Audiences {
+	for _, a := range audiences {
 		var groupCount int32
-		for _, group := range groups {
-			if group.Code == a.Group && (group.Course == 0 || group.Course == a.Course) {
-				groupCount += group.Count
+		if a.Subgroup != "" {
+			groupCount = subgroups[[2]string{a.Group, a.Subgroup}]
+		} else {
+			for _, group := range groups {
+				if group.Code == a.Group && (group.Course == 0 || group.Course == a.Course) {
+					groupCount += group.Count
+				}
 			}
 		}
 		if groupCount == 0 {
-			return event
+			return 0
 		}
 		count += groupCount
 	}
-	event.ExpectedAttendance = count
-	return event
+	return count
 }

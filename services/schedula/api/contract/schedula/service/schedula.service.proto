@@ -32,6 +32,8 @@ message ScheduleFetchRequest {
   contract.schedula.entity.ScheduleFilter filter = 1;
   bool personal = 2;
   bool include_drafts = 3;
+  bool by_group = 4;
+  bool upcoming_moves = 5;
 }
 
 message ScheduleFetchResponse {
@@ -49,6 +51,9 @@ message ScheduleFetchResponse {
   bool can_view_reports = 12;
   bool can_edit_catalog = 13;
   repeated string workload_draft_ids = 14;
+  map<string, int32> workload_hours = 15;
+  repeated string group_options = 16;
+  repeated contract.schedula.entity.Event upcoming_moves = 17;
 }
 
 message PublicScheduleFetchRequest {
@@ -70,6 +75,8 @@ message CatalogFetchRequest {}
 message CatalogFetchResponse {
   contract.schedula.entity.Catalog catalog = 1;
   repeated contract.schedula.entity.Instructor instructors = 2;
+  repeated int32 academic_durations = 3;
+  repeated StudentGroupOption student_groups = 4;
 }
 
 message CatalogSaveRequest {
@@ -237,6 +244,7 @@ message WorkloadGridFetchResponse {
   int32 date_count = 3;
   repeated WorkloadDate dates = 4;
   int32 expected_attendance = 5;
+  repeated contract.schedula.entity.Event drafts = 6;
 }
 
 message WorkloadPlaceRequest {
@@ -308,4 +316,10 @@ message EventWorkloadFetchRequest {
 
 message EventWorkloadFetchResponse {
   EventWorkload workload = 1;
+}
+
+message StudentGroupOption {
+  string group = 1;
+  repeated int32 courses = 2;
+  repeated string subgroups = 3;
 }

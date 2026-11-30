@@ -4,14 +4,18 @@ import type { Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { CatalogFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
-import { SchedulaPlacement } from "./schedula-placement.ui";
-import { SchedulaSelect } from "./schedula-select.ui";
-import { SchedulaDateField } from "./schedula-date-field.ui";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { CommonControlState, CommonServiceError } from "@/shared/components/state";
+import { ROUTE } from "@/shared/config/path";
+import { useSchedulaWorkload } from "./schedula.fn";
 import { schedulaClient } from "./schedula.api";
-import { dateLabel, eventTypes } from "./schedula.utils";
+import { SchedulaDateField } from "./schedula-date-field.ui";
+import { SchedulaGroupFields } from "./schedula-group-fields.ui";
+import { SchedulaSelect } from "./schedula-select.ui";
+import { dateLabel, durationLabel, eventTypes, scheduleDate, today, workloadSearch } from "./schedula.utils";
 
+const selectStyle = "h-9 w-full min-w-0 rounded-md border bg-background px-2 text-sm";
 const maxHours = 2147483647;
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -21,75 +25,89 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function classCount(hours: number, perClass: number) {
     const full = Math.floor(hours / perClass);
     const remainder = hours % perClass;
-    return `Полных пар: ${full}` + (remainder ? ` · ещё ${remainder} ак. ч. на неполную пару` : "");
+    return `Полных занятий: ${full}` + (remainder ? ` · ещё ${remainder} ак. ч. на неполное занятие` : "");
 }
 
-interface RegistryProps {
-    catalog: CatalogFetchResponse;
-    termId: string;
-    initialDate?: string;
-    selectedRowId?: string | null;
-    onPlaced: () => void;
-    onTermChange: (id: string) => void;
-    onClose: () => void;
-}
-
-export function SchedulaWorkload({ catalog, termId, initialDate, selectedRowId, onPlaced, onTermChange, onClose }: RegistryProps) {
-    const terms = catalog.catalog?.terms ?? [];
-    const term = terms.find((item) => item.id === termId);
-    const [editor, setEditor] = useState<WorkloadItem | "new">();
-    const [placement, setPlacement] = useState<WorkloadItem>();
-    const [busy, setBusy] = useState(false);
+export function SchedulaWorkload() {
+    const { search } = useLocation();
+    const [result, setResult] = useState<{ catalog?: CatalogFetchResponse; error?: string }>();
     const [version, setVersion] = useState(0);
-    const [state, setState] = useState<{ version: number; items?: WorkloadItem[]; error?: string }>();
-    const reload = () => setVersion((value) => value + 1);
     useEffect(() => {
-        if (!term) return;
         const controller = new AbortController();
-        schedulaClient.workloadFetch({ termId: term.id }, { signal: controller.signal }).then(
-            ({ items }) => { if (!controller.signal.aborted) setState({ version, items }); },
-            (cause: unknown) => { if (!controller.signal.aborted) setState({ version, error: ConnectError.from(cause).rawMessage }); },
+        schedulaClient.catalogFetch({}, { signal: controller.signal }).then(
+            (catalog) => { if (!controller.signal.aborted) setResult({ catalog }); },
+            (cause: unknown) => { if (!controller.signal.aborted) setResult({ error: ConnectError.from(cause).rawMessage }); },
         );
         return () => controller.abort();
-    }, [term, version]);
+    }, [version]);
+    const { catalog, error } = result ?? {};
+    const params = new URLSearchParams(search);
+    const date = scheduleDate(params.get("from") ?? params.get("to") ?? undefined) ?? today();
+    const terms = catalog?.catalog?.terms ?? [];
+    const term = terms.find((item) => item.id === params.get("workload"))
+        ?? terms.find((item) => item.dateFrom <= date && date <= item.dateTo) ?? terms.at(-1);
+    const selectedRowId = params.get("workloadItem");
 
+    return <main className="min-w-0 space-y-4">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-2xl font-semibold tracking-tight">Реестр нагрузки</h1>
+            <Button variant="outline" size="sm" asChild>
+                <Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, term?.id, selectedRowId ?? undefined) }}>К шахматке</Link>
+            </Button>
+        </header>
+        <CommonControlState isLoading={!result} isError={!!error} isEmpty={!term}
+            error={<CommonServiceError service="schedula" hint={error} onRetry={() => { setResult(undefined); setVersion((v) => v + 1); }} />}
+            empty={<p className="text-sm text-muted-foreground">Нет настроенных семестров.</p>}>
+            {catalog && term && <WorkloadRegistry key={term.id} catalog={catalog} term={term} terms={terms} selectedRowId={selectedRowId} />}
+        </CommonControlState>
+    </main>;
+}
+
+function WorkloadRegistry({ catalog, term, terms, selectedRowId }: { catalog: CatalogFetchResponse; term: Term; terms: Term[]; selectedRowId: string | null }) {
+    const [editor, setEditor] = useState<WorkloadItem | "new">();
+    const [busy, setBusy] = useState(false);
+    const { search } = useLocation();
+    const navigate = useNavigate();
+    const { state, reload } = useSchedulaWorkload(term.id);
     const visibleItems = selectedRowId ? state?.items?.filter((item) => item.id === selectedRowId) : state?.items;
-    return <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-4xl">
-            <DialogHeader><DialogTitle>{placement ? "Разместить занятия" : editor === "new" ? "Новая позиция нагрузки" : editor ? "Изменить нагрузку" : "Реестр нагрузки"}</DialogTitle></DialogHeader>
-            {placement ? <SchedulaPlacement item={placement} catalog={catalog} initialDate={initialDate} busy={busy} setBusy={setBusy}
-                onBack={() => { setPlacement(undefined); reload(); }} onSaved={onPlaced} /> : editor && term ? <WorkloadForm initial={editor === "new" ? undefined : editor} term={term} catalog={catalog} busy={busy}
-                setBusy={setBusy} onBack={() => { setEditor(undefined); reload(); }} /> : <>
-                {terms.length > 0 && <SchedulaSelect label="Семестр" value={termId} onChange={onTermChange}
-                    options={terms.map((term) => ({ value: term.id, label: term.name }))} />}
-                {selectedRowId && <Button variant="outline" size="sm" className="w-fit" onClick={() => onTermChange(termId)}>Все позиции семестра</Button>}
-                {!term ? <p>Добавьте семестр в справочники.</p> : <>
-                    {!catalog.catalog?.subjects.length ? <p>Добавьте дисциплину в справочники.</p> :
-                        !catalog.instructors.length ? <p>В справочнике нет действующих преподавателей.</p> :
-                            <Button className="w-fit" onClick={() => setEditor("new")}>Добавить позицию</Button>}
-                    {state?.version !== version ? <p role="status">Загружаем нагрузку…</p> :
-                        state.error ? <div role="alert"><p>{state.error}</p><Button variant="outline" onClick={reload}>Повторить</Button></div> :
-                            !visibleItems?.length ? <p className="text-muted-foreground">{selectedRowId ? "Позиция не найдена в этом семестре." : "В этом семестре пока нет позиций нагрузки."}</p> :
-                                <ul className="space-y-2">{visibleItems.map((item) => {
-                                    const remaining = item.plannedHours - item.draftHours - item.publishedHours;
-                                    return <li key={item.id} className="rounded-lg border p-3">
-                                    <div className="flex flex-wrap items-start justify-between gap-2">
-                                        <div><h3 className="font-semibold">{catalog.catalog?.subjects.find((s) => s.id === item.subjectId)?.name ?? item.subjectId}</h3>
-                                            <p className="text-sm">{eventTypes[item.type]} · {catalog.instructors.find((t) => t.id === item.instructorId)?.name ?? item.instructorId}</p></div>
-                                        <div className="flex flex-wrap gap-2">
-                                            <Button size="sm" onClick={() => setPlacement(item)}>{remaining < item.hoursPerClass ? "Открыть шахматку" : "Разместить"}</Button>
-                                            <Button variant="outline" size="sm" onClick={() => setEditor(item)}>Изменить</Button>
-                                        </div>
-                                    </div>
-                                    <p className="mt-2 text-sm">{item.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", ")} · {dateLabel(item.dateFrom)} – {dateLabel(item.dateTo)}</p>
-                                    <p className="text-sm">План {item.plannedHours} ак. ч. · По {item.hoursPerClass} ак. ч. за пару · {item.durationMinutes} мин</p>
-                                    <p className="text-sm">В черновиках {item.draftHours} ак. ч. · Опубликовано {item.publishedHours} ак. ч.</p>
-                                    <p className="mt-1 text-sm font-medium">Остаток {remaining} ак. ч. · {classCount(remaining, item.hoursPerClass)}</p>
-                                </li>; })}</ul>}
-                </>}
-            </>}
-        </DialogContent>
-    </Dialog>;
+    const selectTerm = (termId: string) => navigate({ search: workloadSearch(search, termId) });
+    return <div className="space-y-4">
+        {editor ? <>
+            <h2 className="text-lg font-semibold">{editor === "new" ? "Новая позиция нагрузки" : "Изменить нагрузку"}</h2>
+            <WorkloadForm initial={editor === "new" ? undefined : editor} term={term} catalog={catalog} busy={busy}
+                setBusy={setBusy} onBack={() => { setEditor(undefined); reload(); }} />
+        </> : <>
+            <div className="flex flex-wrap items-end gap-2">
+                <SchedulaSelect label="Семестр" value={term.id} onChange={selectTerm}
+                    options={terms.map((item) => ({ value: item.id, label: item.name }))} />
+                {selectedRowId && <Button variant="outline" onClick={() => selectTerm(term.id)}>Все позиции семестра</Button>}
+                {!catalog.catalog?.subjects.length ? <p>Нет настроенных дисциплин.</p> :
+                    !catalog.instructors.length ? <p>В справочнике нет действующих преподавателей.</p> :
+                        <Button onClick={() => setEditor("new")}>Добавить позицию</Button>}
+            </div>
+            <CommonControlState isLoading={!state} isError={!!state?.error} isEmpty={!visibleItems?.length}
+                error={<CommonServiceError service="schedula" hint={state?.error} onRetry={reload} />}
+                empty={<p className="text-sm text-muted-foreground">{selectedRowId ? "Позиция не найдена в этом семестре." : "В этом семестре пока нет позиций нагрузки."}</p>}>
+                <ul className="space-y-2">{visibleItems?.map((item) => {
+                    const remaining = item.plannedHours - item.draftHours - item.publishedHours;
+                    return <li key={item.id} className="rounded-lg border p-3">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div><h2 className="font-semibold">{catalog.catalog?.subjects.find((s) => s.id === item.subjectId)?.name ?? item.subjectId}</h2>
+                                <p className="text-sm">{eventTypes[item.type]} · {catalog.instructors.find((t) => t.id === item.instructorId)?.name ?? item.instructorId}</p></div>
+                            <div className="flex flex-wrap gap-2">
+                                <Button size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, term.id, item.id) }}>Открыть шахматку</Link></Button>
+                                <Button variant="outline" size="sm" onClick={() => setEditor(item)}>Изменить</Button>
+                            </div>
+                        </div>
+                        <p className="mt-2 text-sm">{item.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", ")} · {dateLabel(item.dateFrom)} – {dateLabel(item.dateTo)}</p>
+                        <p className="text-sm">План {item.plannedHours} ак. ч. · По {item.hoursPerClass} ак. ч. за занятие · {durationLabel(item.durationMinutes)}</p>
+                        <p className="text-sm">В черновиках {item.draftHours} ак. ч. · Опубликовано {item.publishedHours} ак. ч.</p>
+                        <p className="mt-1 text-sm font-medium">Остаток {remaining} ак. ч. · {classCount(remaining, item.hoursPerClass)}</p>
+                    </li>;
+                })}</ul>
+            </CommonControlState>
+        </>}
+    </div>;
 }
 
 interface FormProps {
@@ -123,7 +141,7 @@ function WorkloadForm({ catalog, term, initial, busy, setBusy, onBack }: FormPro
                 id: positionId, revision: initial?.revision, termId: term.id,
                 subjectId: text("subject"), instructorId: text("instructor"), type: Number(text("type")) as EventType,
                 dateFrom: from, dateTo: until, plannedHours: Number(plan), hoursPerClass: Number(perClass),
-                durationMinutes: Number(text("duration")), equipment: text("equipment").split(",").map((s) => s.trim()).filter(Boolean),
+                equipment: text("equipment").split(",").map((s) => s.trim()).filter(Boolean),
                 audiences: groups.map(({ key }) => ({ group: text("group-" + key), subgroup: text("subgroup-" + key), course: Number(text("course-" + key)) })),
             } });
             onBack();
@@ -137,31 +155,31 @@ function WorkloadForm({ catalog, term, initial, busy, setBusy, onBack }: FormPro
     return <form onSubmit={submit} className="space-y-4">
         <p className="text-sm text-muted-foreground">{term.name}</p>
         <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
-            <SchedulaSelect label="Дисциплина" name="subject" defaultValue={initial?.subjectId || undefined} required placeholder="Выберите дисциплину"
+            <SchedulaSelect label="Дисциплина" name="subject" defaultValue={initial?.subjectId || undefined} required disabled={busy} placeholder="Выберите дисциплину"
                 options={(catalog.catalog?.subjects ?? []).map((subject) => ({ value: subject.id, label: subject.name }))} />
-            <SchedulaSelect label="Вид занятия" name="type" defaultValue={initial?.type ?? EventType.LECTURE}
+            <SchedulaSelect label="Вид занятия" name="type" defaultValue={initial?.type ?? EventType.LECTURE} disabled={busy}
                 options={Object.entries(eventTypes).slice(1).map(([value, label]) => ({ value: Number(value) as EventType, label }))} />
-            <SchedulaSelect label="Преподаватель" name="instructor" defaultValue={initial?.instructorId || undefined} required placeholder="Выберите преподавателя"
+            <SchedulaSelect label="Преподаватель" name="instructor" defaultValue={initial?.instructorId || undefined} required disabled={busy} placeholder="Выберите преподавателя"
                 options={catalog.instructors.map((item) => ({ value: item.id, label: item.name }))} />
             <Field label="Оборудование через запятую"><Input name="equipment" defaultValue={initial?.equipment.join(", ")} /></Field>
-            <SchedulaDateField label="Начало периода" min={term.dateFrom} max={term.dateTo} value={from}
+            <SchedulaDateField label="Начало периода" min={term.dateFrom} max={term.dateTo} value={from} disabled={busy}
                 onChange={(next) => { setFrom(next); if (until < next) setUntil(next); }} />
-            <SchedulaDateField label="Конец периода" min={from} max={term.dateTo} value={until} onChange={setUntil} />
+            <SchedulaDateField label="Конец периода" min={from} max={term.dateTo} value={until} disabled={busy} onChange={setUntil} />
         </fieldset>
         <fieldset disabled={busy} className="space-y-2">
             <legend className="mb-1 font-medium">Группы на занятии</legend>
             {groups.map((a) => <div key={a.key} className="grid gap-2 rounded-md border p-2 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end">
-                <Field label="Группа"><Input name={"group-" + a.key} defaultValue={a.group} required /></Field>
-                <Field label="Подгруппа"><Input name={"subgroup-" + a.key} defaultValue={a.subgroup} placeholder="Вся группа" /></Field>
-                <Field label="Курс"><Input type="number" name={"course-" + a.key} min={1} max={6} defaultValue={a.course} required /></Field>
+                <SchedulaGroupFields groups={catalog.studentGroups} initial={a} suffix={`-${a.key}`} />
                 {groups.length > 1 && <Button type="button" variant="ghost" onClick={() => setGroups(groups.filter((g) => g.key !== a.key))}>Убрать</Button>}
             </div>)}
             <Button type="button" variant="outline" size="sm" disabled={groups.length >= 50} onClick={() => setGroups([...groups, { key: nextKey.current++, group: "", subgroup: "", course: 1 }])}>Добавить группу</Button>
         </fieldset>
-        <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-3">
+        <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
             <Field label="План, ак. ч."><Input type="number" required min={1} max={maxHours} value={plan} onChange={(e) => setPlan(e.target.value)} /></Field>
-            <Field label="За пару, ак. ч."><Input type="number" required min={1} max={maxHours} value={perClass} onChange={(e) => setPerClass(e.target.value)} /></Field>
-            <Field label="Длительность, мин"><Input type="number" required name="duration" min={1} max={1440} defaultValue={initial?.durationMinutes ?? 90} /></Field>
+            <Field label="За занятие, ак. ч."><select required className={selectStyle} value={perClass} onChange={(e) => setPerClass(e.target.value)}>
+                {!catalog.academicDurations[Number(perClass) - 1] && <option value={perClass} disabled>Выберите длительность</option>}
+                {catalog.academicDurations.map((minutes, index) => <option key={minutes} value={index + 1}>{index + 1} ак. ч. · {durationLabel(minutes)}</option>)}
+            </select></Field>
         </fieldset>
         {Number(plan) > 0 && Number(perClass) > 0 && <p aria-live="polite" className="text-sm">{classCount(Number(plan), Number(perClass))}</p>}
         {error && <p role="alert" className="text-destructive">{error}</p>}

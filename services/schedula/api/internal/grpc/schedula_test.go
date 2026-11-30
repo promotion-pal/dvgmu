@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -54,9 +55,7 @@ func TestScheduleLifecycle(t *testing.T) {
 	directoryClient := mdmconnect.NewUserDirectoryServiceClient(directory.Client(), directory.URL)
 	start := func(db *gorm.DB) (serviceconnect.SchedulaServiceClient, func()) {
 		log := slog.New(slog.NewTextHandler(io.Discard, nil))
-		svc := service.New(storage.New(db), time.UTC, func(context.Context) ([]service.Group, error) {
-			return []service.Group{{Code: "301", Course: 3, Count: 20}, {Code: "402", Course: 4, Count: 12}}, nil
-		}, "term")
+		svc := service.New(storage.New(db), time.UTC, grpc.Students(directoryClient), "term")
 		_, handler := serviceconnect.NewSchedulaServiceHandler(grpc.New(svc, mdmClient, directoryClient, log),
 			connect.WithInterceptors(grpc.Authenticate(token, mdmClient, directoryClient)))
 		server := httptest.NewServer(handler)
@@ -97,13 +96,16 @@ func TestScheduleLifecycle(t *testing.T) {
 	}
 
 	workload := &rpc.WorkloadItem{
-		Id: "d8aa5dfe-d9f2-4e83-b141-2a9e2d6f38f8",
+		Id:     "d8aa5dfe-d9f2-4e83-b141-2a9e2d6f38f8",
 		TermId: "term", SubjectId: "subject", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LAB,
 		Audiences: []*pb.Audience{{Group: "301", Subgroup: "А", Course: 3}, {Group: "402", Course: 4}},
-		DateFrom: "2026-11-01", DateTo: "2026-12-31", PlannedHours: 8, HoursPerClass: 2, DurationMinutes: 100,
+		DateFrom:  "2026-11-01", DateTo: "2026-12-31", PlannedHours: 8, HoursPerClass: 2, DurationMinutes: 100,
 	}
 	fetchWorkload := &rpc.WorkloadFetchRequest{TermId: "term"}
 	for _, reader := range []string{"student", "teacher"} {
+		if _, err := client.CatalogFetch(ctx, signed(&rpc.CatalogFetchRequest{}, as(reader))); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("%s catalog access: %v", reader, err)
+		}
 		if _, err := client.WorkloadFetch(ctx, signed(fetchWorkload, as(reader))); connect.CodeOf(err) != connect.CodePermissionDenied {
 			t.Fatalf("%s could read department workload: %v", reader, err)
 		}
@@ -240,6 +242,20 @@ func TestScheduleLifecycle(t *testing.T) {
 			t.Fatalf("personal schedule for %s: %v %v", user, mine, err)
 		}
 	}
+	groupRequest := &rpc.ScheduleFetchRequest{
+		Filter: &pb.ScheduleFilter{DateFrom: first.Details.Date, Group: "301"}, ByGroup: true, IncludeDrafts: true,
+	}
+	groupView, err := client.ScheduleFetch(ctx, signed(groupRequest, as("teacher-2")))
+	if err != nil || len(groupView.Msg.Events) != 1 || groupView.Msg.Events[0].Id != first.Id ||
+		!slices.Equal(groupView.Msg.GroupOptions, []string{"301"}) {
+		t.Fatalf("group view should include the other teacher's published event and omit drafts: %v %v", groupView, err)
+	}
+	if _, err := client.ScheduleFetch(ctx, signed(groupRequest, map[string]string{"Authorization": "Bearer " + token})); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Fatalf("anonymous group view: %v", err)
+	}
+	if _, err := client.ScheduleFetch(ctx, signed(groupRequest, as("tester"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("group view without a student or teacher role: %v", err)
+	}
 
 	calendar := service.New(storage.New(db), time.UTC, nil)
 	for _, reader := range []service.Actor{
@@ -247,7 +263,7 @@ func TestScheduleLifecycle(t *testing.T) {
 		{Teacher: true, ID: "another-instructor"},
 	} {
 		view, err := calendar.Schedule(ctx, &rpc.ScheduleFetchRequest{
-			Filter: &pb.ScheduleFilter{DateFrom: first.Details.Date, Group: first.Details.Audiences[0].Group},
+			Filter:        &pb.ScheduleFilter{DateFrom: first.Details.Date, Group: first.Details.Audiences[0].Group},
 			IncludeDrafts: true, Personal: false,
 		}, reader)
 		if err != nil || len(view.Events) != 0 || len(view.Transfers) != 0 {
@@ -351,7 +367,7 @@ func TestScheduleLifecycle(t *testing.T) {
 	}
 	position := register.Msg.Items[0]
 	if position.Id != workload.Id || position.Revision != 2 || position.PlannedHours != 8 || position.HoursPerClass != 2 ||
-		position.DurationMinutes != 90 || position.DateFrom != "2026-11-01" || len(position.Audiences) != 2 || position.Audiences[0].Subgroup != "А" {
+		position.DurationMinutes != 100 || position.DateFrom != "2026-11-01" || len(position.Audiences) != 2 || position.Audiences[0].Subgroup != "А" {
 		t.Fatalf("incorrect workload after restart: %v", position)
 	}
 	if items := public(client); len(items) != 1 || items[0].Id != first.Id || items[0].StartMinute != 720 ||
@@ -449,6 +465,17 @@ func TestScheduleLifecycle(t *testing.T) {
 		personal.Msg.Events[0].Id != seriesPublished.Msg.Events[0].Id || personal.Msg.Events[1].Id != second.Id {
 		t.Fatalf("personal schedule should include both active groups and exclude the unassigned subgroup: %v %v", personal, err)
 	}
+	groupRequest.Filter = &pb.ScheduleFilter{DateFrom: "2026-12-01", DateTo: "2026-12-04"}
+	groups, err := client.ScheduleFetch(ctx, signed(groupRequest, as("student-2")))
+	if err != nil || !slices.Equal(groups.Msg.GroupOptions, []string{"301", "402"}) || len(groups.Msg.Events) != 0 ||
+		len(groups.Msg.Transfers) != 0 || len(groups.Msg.Periods) != 0 {
+		t.Fatalf("group view without a selection should only return group options: %v %v", groups, err)
+	}
+	groupRequest.Filter.Group = "402"
+	groupView, err = client.ScheduleFetch(ctx, signed(groupRequest, as("student-2")))
+	if err != nil || len(groupView.Msg.Events) != 1 || groupView.Msg.Events[0].Id != second.Id {
+		t.Fatalf("student could not see the selected group's published schedule: %v %v", groupView, err)
+	}
 
 	t.Run("personal timetable for two subgroups", func(t *testing.T) {
 		assignment := &rpc.SubgroupAssignment{RecordBook: "1024001", Group: "301", Subgroup: "1", DateFrom: "2026-12-01", DateTo: "2026-12-02"}
@@ -475,6 +502,23 @@ func TestScheduleLifecycle(t *testing.T) {
 		assignment.RecordBook, assignment.Subgroup, assignment.DateFrom = "1024002", "1", "2026-12-01"
 		if err := save("admin"); err != nil {
 			t.Fatal(err)
+		}
+
+		for _, editor := range []string{"scheduler", "admin"} {
+			catalog, err := client.CatalogFetch(ctx, signed(&rpc.CatalogFetchRequest{}, as(editor)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			groups := catalog.Msg.StudentGroups
+			if len(groups) != 2 || groups[0].Group != "301" || !slices.Equal(groups[0].Courses, []int32{3}) ||
+				!slices.Equal(groups[0].Subgroups, []string{"1", "2"}) || groups[1].Group != "402" ||
+				!slices.Equal(groups[1].Courses, []int32{4}) || len(groups[1].Subgroups) != 0 {
+				t.Fatalf("%s group options: %v", editor, groups)
+			}
+		}
+		catalog, err := client.CatalogFetch(ctx, signed(&rpc.CatalogFetchRequest{}, as("publisher")))
+		if err != nil || len(catalog.Msg.StudentGroups) != 0 {
+			t.Fatalf("publisher group options: %v %v", catalog, err)
 		}
 
 		request.Details.Audiences = []*pb.Audience{{Group: "301", Subgroup: "1", Course: 3}}
@@ -592,6 +636,63 @@ func TestScheduleLifecycle(t *testing.T) {
 			}
 		}
 	})
+	t.Run("academic workload lengths and room availability", func(t *testing.T) {
+		durations := []int32{45, 100, 145, 185, 255}
+		row := &rpc.WorkloadItem{
+			TermId: "term", SubjectId: "subject", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LECTURE,
+			Audiences: []*pb.Audience{{Group: "301", Course: 3}}, DateFrom: "2026-12-15", DateTo: "2026-12-15", PlannedHours: 10,
+		}
+		for index, duration := range durations {
+			row.HoursPerClass = int32(index + 1)
+			saved, err := saveWorkload(row)
+			if err != nil || saved.Msg.Item.DurationMinutes != duration {
+				t.Fatalf("%d hours: %v, %v", index+1, saved, err)
+			}
+			row = saved.Msg.Item
+			day := &rpc.WorkloadDay{WorkloadId: row.Id, Revision: row.Revision, Date: row.DateFrom}
+			grid, err := client.WorkloadGridFetch(ctx, signed(&rpc.WorkloadGridFetchRequest{Day: day}, as("scheduler")))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var starts []int32
+			for _, cell := range grid.Msg.Cells {
+				if cell.RoomId == "a214" {
+					starts = append(starts, cell.StartMinute)
+				}
+			}
+			var want []int32
+			for start := int32(510); start+duration <= 1140; start += 60 {
+				want = append(want, start)
+			}
+			if !slices.Equal(starts, want) {
+				t.Fatalf("%d hours: room starts %v, want %v", row.HoursPerClass, starts, want)
+			}
+			placed, err := client.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{
+				Day: day, RoomId: "a214", StartMinute: 510, RequestId: fmt.Sprintf("553cecac-2186-448c-9200-%012d", index),
+			}, as("scheduler")))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, offset := range []int32{duration - 1, duration} {
+				next, err := client.WorkloadGridFetch(ctx, signed(&rpc.WorkloadGridFetchRequest{
+					Day: day, RoomId: "a214", StartMinute: 510 + offset,
+				}, as("scheduler")))
+				if err != nil || len(next.Msg.Dates) != 1 || (len(next.Msg.Dates[0].Blockers) > 0) != (offset < duration) {
+					t.Fatalf("%d academic hours at offset %d: %v, %v", row.HoursPerClass, offset, next, err)
+				}
+			}
+			if _, err := client.WorkloadUnplace(ctx, signed(&rpc.WorkloadUnplaceRequest{
+				EventId: placed.Msg.EventId, Revision: 1,
+			}, as("scheduler"))); err != nil {
+				t.Fatal(err)
+			}
+		}
+		row.HoursPerClass = 6
+		if _, err := saveWorkload(row); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("accepted six-hour norm: %v", err)
+		}
+	})
+
 	t.Run("place one class from workload", func(t *testing.T) {
 		work, err := saveWorkload(&rpc.WorkloadItem{
 			TermId: "term", SubjectId: "subject", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LECTURE,
@@ -605,7 +706,7 @@ func TestScheduleLifecycle(t *testing.T) {
 		day := &rpc.WorkloadDay{WorkloadId: item.Id, Revision: item.Revision, Date: "2026-12-21"}
 		gridReq := &rpc.WorkloadGridFetchRequest{Day: day}
 		place := &rpc.WorkloadPlaceRequest{
-			Day: day, RoomId: "a214", StartMinute: 540, RequestId: "b35ee517-ea8a-4cfb-8821-356d219ec49a",
+			Day: day, RoomId: "a214", StartMinute: 510, RequestId: "b35ee517-ea8a-4cfb-8821-356d219ec49a",
 		}
 		for _, user := range []string{"teacher", "student"} {
 			if _, err := client.WorkloadGridFetch(ctx, signed(gridReq, as(user))); connect.CodeOf(err) != connect.CodePermissionDenied {
@@ -643,14 +744,14 @@ func TestScheduleLifecycle(t *testing.T) {
 		if replay, err := put(); err != nil || replay.Msg.EventId != id {
 			t.Fatalf("repeat confirmation: %v, %v", replay, err)
 		}
-		place.StartMinute = 600 // Only the last half hour overlaps the existing lesson.
+		place.StartMinute = 570 // The second academic start overlaps the first lesson.
 		blocked := cell()
 		for _, reason := range []string{"Площадка уже занята", "Преподаватель уже занят", "Группа или подгруппа уже занята"} {
-			if !slices.Contains(blocked.Blockers, reason+" — Внутренние болезни · группа 301 · 09:00–10:30") {
+			if !slices.Contains(blocked.Blockers, reason+" — Внутренние болезни · группа 301 · 08:30–10:10") {
 				t.Fatalf("occupied slot missing conflict details: %v", blocked)
 			}
 		}
-		place.StartMinute = 540
+		place.StartMinute = 510
 		place.RequestId = "697c3889-3894-46af-a02d-a2d7df31c73a"
 		if _, err := put(); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 			t.Fatalf("concurrent choice of occupied cell: %v", err)
@@ -663,7 +764,7 @@ func TestScheduleLifecycle(t *testing.T) {
 			}
 			for _, row := range res.Msg.Items {
 				if row.Id == item.Id && row.DraftHours == drafts && row.PublishedHours == published &&
-					row.PlannedHours-row.DraftHours-row.PublishedHours == 98 {
+					row.PlannedHours-row.DraftHours-row.PublishedHours == item.PlannedHours-drafts-published {
 					return
 				}
 			}
@@ -700,29 +801,67 @@ func TestScheduleLifecycle(t *testing.T) {
 			t.Fatal(err)
 		}
 		day.Revision = saved.Msg.Item.Revision
-		results := make(chan error, 2)
-		for i, key := range []string{"3518c0ae-2165-44de-9851-14414eb45aa6", "d7baf222-7161-45f6-b87d-7fddaea720bc"} {
-			go func() {
-				_, err := client.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{
-					Day: day, RoomId: "a214", StartMinute: int32(720 + i*120), RequestId: key,
-				}, as("scheduler")))
-				results <- err
-			}()
-		}
-		var success, rejected int
-		for range 2 {
-			err := <-results
-			if err == nil {
-				success++
-			} else if connect.CodeOf(err) == connect.CodeFailedPrecondition {
-				rejected++
-			} else {
-				t.Fatalf("unexpected concurrent confirmation error: %v", err)
+		race := func(starts [2]int32, keys [2]string) {
+			t.Helper()
+			results := make(chan error, 2)
+			for i, user := range []string{"scheduler", "scheduler-2"} {
+				go func() {
+					_, err := client.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{
+						Day: day, RoomId: "a214", StartMinute: starts[i], RequestId: keys[i],
+					}, as(user)))
+					results <- err
+				}()
+			}
+			var success, rejected int
+			for range 2 {
+				err := <-results
+				switch {
+				case err == nil:
+					success++
+				case connect.CodeOf(err) == connect.CodeFailedPrecondition:
+					rejected++
+				default:
+					t.Fatalf("unexpected concurrent confirmation error: %v", err)
+				}
+			}
+			if success != 1 || rejected != 1 {
+				t.Fatalf("concurrent placements: %d saved, %d rejected", success, rejected)
 			}
 		}
-		if success != 1 || rejected != 1 {
-			t.Fatalf("last pair placed incorrectly: %d saved, %d rejected", success, rejected)
+		race([2]int32{720, 840}, [2]string{"3518c0ae-2165-44de-9851-14414eb45aa6", "d7baf222-7161-45f6-b87d-7fddaea720bc"})
+		grid, err := client.WorkloadGridFetch(ctx, signed(gridReq, as("scheduler")))
+		if err != nil || len(grid.Msg.Drafts) != 1 || grid.Msg.Drafts[0].Details.Date != day.Date {
+			t.Fatalf("expected the remaining editable draft in the grid: %v, %v", grid, err)
 		}
+		draft := grid.Msg.Drafts[0]
+		draft.Details.DurationMinutes--
+		if _, err := client.EventSave(ctx, signed(&rpc.EventSaveRequest{
+			Id: draft.Id, Revision: draft.Revision, Details: draft.Details,
+		}, as("scheduler"))); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("changed duration of a placed class outside the register: %v", err)
+		}
+		_, err = client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{
+			Holidays: []*pb.Holiday{{Date: day.Date, Name: "Новый выходной"}},
+		}}, admin()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		publication, err := client.EventPublish(ctx, signed(&rpc.EventPublishRequest{Id: draft.Id, Revision: draft.Revision}, as("publisher")))
+		if err != nil || len(publication.Msg.Events) != 0 || !slices.ContainsFunc(publication.Msg.Issues, func(issue *pb.Issue) bool {
+			return issue.Type == scheduleenum.IssueType_ISSUE_TYPE_HOLIDAY
+		}) {
+			t.Fatalf("holiday added after placement: %v, %v", publication, err)
+		}
+		balance(2, 2)
+
+		item.PlannedHours, item.Revision = 10, day.Revision
+		saved, err = saveWorkload(item)
+		if err != nil {
+			t.Fatal(err)
+		}
+		day.Revision, day.Date = saved.Msg.Item.Revision, "2026-12-22"
+		race([2]int32{540, 540}, [2]string{"3eec879a-cb2d-4618-a9a4-6682de1fb1b1", "56b28577-ca5f-465e-968c-34a8eb04d541"})
+		balance(4, 2)
 	})
 
 	t.Run("partial workload series", func(t *testing.T) {
@@ -846,7 +985,7 @@ func TestScheduleLifecycle(t *testing.T) {
 			}
 		}
 		replacement, err := client.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{
-			Day: &rpc.WorkloadDay{WorkloadId: day.WorkloadId, Revision: day.Revision, Date: free[1]},
+			Day:    &rpc.WorkloadDay{WorkloadId: day.WorkloadId, Revision: day.Revision, Date: free[1]},
 			RoomId: grid.RoomId, StartMinute: 720, RequestId: "87e49152-ce6a-4dba-ba30-bf1b4460f06e",
 		}, as("scheduler")))
 		if err != nil || replacement.Msg.EventId == removedID {
@@ -904,7 +1043,7 @@ func TestScheduleLifecycle(t *testing.T) {
 		move.Date, move.RoomId, move.StartMinute = free[1], room.Id, new(int32(900))
 		moved, err := client.EventMove(ctx, signed(move, as("publisher")))
 		if err != nil || moved.Msg.Event.GetId() != move.EventId || moved.Msg.Event.Revision != 3 ||
-			moved.Msg.Event.SeriesId == "" || moved.Msg.Event.Details.DurationMinutes != 90 {
+			moved.Msg.Event.SeriesId == "" || moved.Msg.Event.Details.DurationMinutes != 100 {
 			t.Fatalf("move series occurrence: %v, %v", moved, err)
 		}
 		if _, err := client.EventMove(ctx, signed(move, as("publisher"))); connect.CodeOf(err) != connect.CodeFailedPrecondition {
@@ -1029,7 +1168,7 @@ func TestScheduleLifecycle(t *testing.T) {
 				t.Fatal(action)
 			}
 			grid, err := client.WorkloadGridFetch(ctx, signed(&rpc.WorkloadGridFetchRequest{
-				Day: &rpc.WorkloadDay{WorkloadId: day.WorkloadId, Revision: day.Revision, Date: move.Date},
+				Day:    &rpc.WorkloadDay{WorkloadId: day.WorkloadId, Revision: day.Revision, Date: move.Date},
 				RoomId: move.RoomId, StartMinute: move.GetStartMinute(),
 			}, as("scheduler")))
 			if err != nil || len(grid.Msg.Dates) != 1 || len(grid.Msg.Dates[0].Blockers) != 0 {
@@ -1059,6 +1198,59 @@ func TestScheduleLifecycle(t *testing.T) {
 			}
 		})
 	})
+
+	t.Run("placement attendance from dated subgroups and whole groups", func(t *testing.T) {
+		for _, student := range []struct{ recordBook, until string }{
+			{"1024001", "2026-12-17"}, {"1024002", "2026-12-24"},
+		} {
+			_, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{SubgroupAssignment: &rpc.SubgroupAssignment{
+				RecordBook: student.recordBook, Group: "301", Subgroup: "1", DateFrom: "2026-12-17", DateTo: student.until,
+			}}, as("admin")))
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		saved, err := saveWorkload(&rpc.WorkloadItem{
+			TermId: "term", SubjectId: "subject", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LAB,
+			Audiences: []*pb.Audience{{Group: "301", Subgroup: "1", Course: 3}, {Group: "402", Course: 4}},
+			DateFrom:  "2026-12-17", DateTo: "2026-12-25", PlannedHours: 4, HoursPerClass: 2,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		item := saved.Msg.Item
+		day := &rpc.WorkloadDay{WorkloadId: item.Id, Revision: item.Revision}
+		grid := func(want int32) {
+			t.Helper()
+			result, err := client.WorkloadGridFetch(ctx, signed(&rpc.WorkloadGridFetchRequest{Day: day}, as("scheduler")))
+			if err != nil || result.Msg.ExpectedAttendance != want {
+				t.Fatalf("attendance on %s: %v, %v; want %d participants", day.Date, result, err, want)
+			}
+		}
+		day.Date = "2026-12-24"
+		grid(13)
+		day.Date = "2026-12-25"
+		grid(0)
+		day.ExpectedAttendance = 15
+		grid(15)
+		day.ExpectedAttendance = 0
+		day.Date = "2026-12-17"
+		day.Repeat = &rpc.WorkloadRepeat{DateTo: "2026-12-24", Weekday: 4, Recurrence: scheduleenum.Recurrence_RECURRENCE_WEEKLY}
+		grid(14)
+		placed, err := client.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{
+			Day: day, RoomId: "a214", StartMinute: 510, RequestId: "41d4241f-87fb-479f-b547-bc14ec16b36f",
+			SelectedDates: []string{"2026-12-17", "2026-12-24"},
+		}, as("scheduler")))
+		if err != nil || len(placed.Msg.EventIds) != 2 {
+			t.Fatalf("place a series with automatic attendance: %v, %v", placed, err)
+		}
+		for i, id := range placed.Msg.EventIds {
+			event, err := storage.New(db).Event(ctx, id)
+			if want := []int32{14, 13}[i]; err != nil || event.ExpectedAttendance != want {
+				t.Fatalf("saved attendance: %d, %v; want %d", event.ExpectedAttendance, err, want)
+			}
+		}
+	})
 }
 
 func signed[T any](msg *T, headers map[string]string) *connect.Request[T] {
@@ -1078,11 +1270,13 @@ type testDirectory struct {
 func (d testDirectory) UserFetchByUUID(_ context.Context, req *connect.Request[mdm.UserFetchByUUIDRequest]) (*connect.Response[mdm.UserFetchByUUIDResponse], error) {
 	roles := map[string]mdmenum.UserRole{
 		"student-2": mdmenum.UserRole_USER_ROLE_STUDENT,
-		"admin": mdmenum.UserRole_USER_ROLE_ADMIN, "student": mdmenum.UserRole_USER_ROLE_STUDENT, "teacher": mdmenum.UserRole_USER_ROLE_TEACHER,
+		"teacher-2": mdmenum.UserRole_USER_ROLE_TEACHER,
+		"admin":     mdmenum.UserRole_USER_ROLE_ADMIN, "student": mdmenum.UserRole_USER_ROLE_STUDENT, "teacher": mdmenum.UserRole_USER_ROLE_TEACHER,
 	}
 	permissions := map[string][]string{
 		"tester":           {"schedule_testing.fetch"},
 		"scheduler":        {"schedule_drafts.post"},
+		"scheduler-2":      {"schedule_drafts.post"},
 		"publisher":        {"schedule_publication.post"},
 		"reviewer":         {"schedule_changes.post"},
 		"legacy-editor":    {"schedule.post"},
@@ -1102,6 +1296,14 @@ func (d testDirectory) UserFetchByUUID(_ context.Context, req *connect.Request[m
 
 func (testDirectory) UserDirectoryFetch(_ context.Context, req *connect.Request[mdm.UserDirectoryFetchRequest]) (*connect.Response[mdm.UserDirectoryFetchResponse], error) {
 	if req.Msg.ProfileKind == "student" {
+		if req.Msg.IncludeFacets && req.Msg.ActiveStudentsOnly && req.Msg.Limit == 1 {
+			return connect.NewResponse(&mdm.UserDirectoryFetchResponse{ProfileKind: "student", StudentFacets: []*mdm.UserDirectoryStudentFacet{
+				{Group: "402", Course: 4, Count: 12},
+				{Group: "301", Course: 3, Count: 12},
+				{Group: "301", Course: 3, Count: 8},
+				{Group: "", Count: 1},
+			}}), nil
+		}
 		var id string
 		switch {
 		case req.Msg.Limit == 2 && req.Msg.StudentGroup == "301" && req.Msg.ActiveStudentsOnly:
@@ -1121,7 +1323,7 @@ func (testDirectory) UserDirectoryFetch(_ context.Context, req *connect.Request[
 		}
 		return connect.NewResponse(result), nil
 	}
-	if ids := req.Msg.UserUuids; len(ids) != 1 || ids[0] != "teacher" || req.Msg.ProfileKind != "employee" ||
+	if ids := req.Msg.UserUuids; (len(ids) != 0 && (len(ids) != 1 || ids[0] != "teacher")) || req.Msg.ProfileKind != "employee" ||
 		req.Msg.Role != mdmenum.UserRole_USER_ROLE_TEACHER || req.Msg.UserStatus != mdmenum.UserStatus_USER_STATUS_ACTIVE {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("expected a scoped instructor lookup"))
 	}

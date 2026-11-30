@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -317,6 +318,48 @@ func named(id, name string) bool {
 
 func alreadyBooked() error {
 	return connect.NewError(connect.CodeFailedPrecondition, errors.New("площадка уже занята"))
+}
+
+func (s *Service) StudentGroupOptions(ctx context.Context) ([]*rpc.StudentGroupOption, error) {
+	groups, err := s.groups(ctx)
+	if err != nil {
+		return nil, err
+	}
+	options := make(map[string]*rpc.StudentGroupOption)
+	for _, group := range groups {
+		code := strings.TrimSpace(group.Code)
+		if code == "" {
+			continue
+		}
+		option := options[code]
+		if option == nil {
+			option = &rpc.StudentGroupOption{Group: code}
+			options[code] = option
+		}
+		if group.Course >= 1 && group.Course <= 6 && !slices.Contains(option.Courses, group.Course) {
+			option.Courses = append(option.Courses, group.Course)
+		}
+	}
+	if len(options) == 0 {
+		return nil, nil
+	}
+	codes := slices.Sorted(maps.Keys(options))
+	subgroups, err := s.store.Subgroups(ctx, codes)
+	if err != nil {
+		return nil, err
+	}
+	for _, subgroup := range subgroups {
+		option := options[subgroup.Group]
+		option.Subgroups = append(option.Subgroups, subgroup.Subgroup)
+	}
+	result := make([]*rpc.StudentGroupOption, 0, len(codes))
+	for _, code := range codes {
+		option := options[code]
+		slices.Sort(option.Courses)
+		slices.Sort(option.Subgroups)
+		result = append(result, option)
+	}
+	return result, nil
 }
 
 func (s *Service) Catalog(ctx context.Context, canEdit bool) (*pb.Catalog, error) {

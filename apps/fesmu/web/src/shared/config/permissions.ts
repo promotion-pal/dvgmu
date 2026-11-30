@@ -18,7 +18,7 @@ const POST_ONLY_SECTIONS: PermissionSection[] = [
 ];
 
 const FETCH_ONLY_SECTIONS: PermissionSection[] = [
-    PermissionSection.SCHEDULE_TESTING, PermissionSection.SCHEDULE_REPORTS, PermissionSection.SCHEDULE_INTAKE,
+    PermissionSection.SCHEDULE_TESTING, PermissionSection.SCHEDULE_REPORTS,
 ];
 
 /** Право action на раздел: "schedule.post". */
@@ -85,9 +85,8 @@ export const SECTIONS: {
     { key: PermissionSection.SCHEDULE_DRAFTS, group: "Расписание", label: "Черновики расписания", description: "Создавать, редактировать и проверять черновики, искать время и площадку", postLabel: "Подготавливать черновики" },
     { key: PermissionSection.SCHEDULE_PUBLICATION, group: "Расписание", label: "Публикация расписания", description: "Проверять и публиковать сохранённые черновики", postLabel: "Публиковать" },
     { key: PermissionSection.SCHEDULE_CHANGES, group: "Расписание", label: "Заявки на изменение расписания", description: "Рассматривать и согласовывать изменения опубликованных занятий", postLabel: "Согласовывать изменения" },
-    { key: PermissionSection.SCHEDULE_TESTING, group: "Расписание", label: "Расписание для отдела тестирования", description: "Просматривать общую сетку и подбирать свободные слоты для аттестации" },
-    { key: PermissionSection.SCHEDULE_REPORTS, group: "Расписание", label: "Отчёты по расписанию", description: "Просматривать полноту расписания и нагрузку преподавателей" },
-    { key: PermissionSection.SCHEDULE_INTAKE, group: "Расписание", label: "Поступившие сведения о занятиях", description: "Просматривать сведения о занятиях и экзаменах, переданные преподавателями" },
+    { key: PermissionSection.SCHEDULE_TESTING, group: "Расписание", label: "Расписание для отдела тестирования", description: "Просматривать общую сетку расписания" },
+    { key: PermissionSection.SCHEDULE_REPORTS, group: "Расписание", label: "Отчёты по расписанию", description: "Просматривать нагрузку преподавателей" },
     { key: PermissionSection.SCHEDULE_CATALOG, group: "Расписание", label: "Справочники расписания", description: "Настраивать семестры, периоды и ресурсы расписания", postLabel: "Настраивать справочники" },
     {
         key: PermissionSection.HALLS,

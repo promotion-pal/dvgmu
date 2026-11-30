@@ -66,7 +66,7 @@ func Students(directory mdmconnect.UserDirectoryServiceClient) service.GroupsFet
 		response, err := directory.UserDirectoryFetch(ctx, connect.NewRequest(&mdm.UserDirectoryFetchRequest{
 			ProfileKind: "student", ActiveStudentsOnly: true, IncludeFacets: true, Limit: 1,
 		}))
-		if err != nil {
+		if err != nil || response.Msg.GetProfileKind() != "student" {
 			return nil, directoryUnavailable()
 		}
 		rows := response.Msg.GetStudentFacets()

@@ -21,12 +21,13 @@ import (
 )
 
 type placementPeriod struct {
-	item          models.WorkloadItem
-	base          models.Event
-	catalog       catalog
-	dates         []time.Time
-	occupied      map[time.Time][]models.Event
-	groupsByEvent map[string]string
+	item             models.WorkloadItem
+	base             models.Event
+	catalog          catalog
+	dates            []time.Time
+	attendanceByDate map[time.Time]int32
+	occupied         map[time.Time][]models.Event
+	groupsByEvent    map[string]string
 }
 
 func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.WorkloadDay, groups []Group) (*placementPeriod, error) {
@@ -46,6 +47,9 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 	}
 	if item.Revision != day.Revision {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("позиция изменилась, откройте её заново"))
+	}
+	if item.HoursPerClass < 1 || int(item.HoursPerClass) > len(AcademicDurations()) {
+		return nil, invalid("исправьте длительность занятия в реестре нагрузки: от 1 до 5 академических часов")
 	}
 	if d.Before(item.DateFrom) || d.After(item.DateTo) {
 		return nil, invalid("дата выходит за период нагрузки")
@@ -74,6 +78,13 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 		ExpectedAttendance: day.ExpectedAttendance, Department: strings.TrimSpace(day.Department),
 		MeetingPoint: strings.TrimSpace(day.MeetingPoint),
 	}
+	var attendanceByDate map[time.Time]int32
+	if base.ExpectedAttendance == 0 {
+		attendanceByDate, err = loadPlacementAttendance(ctx, store, dates, item.Audiences, groups)
+		if err != nil {
+			return nil, err
+		}
+	}
 	groupsByEvent := make(map[string]string, len(occupied))
 	for _, lesson := range occupied {
 		var labels []string
@@ -87,9 +98,37 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 		groupsByEvent[lesson.ID] = strings.Join(labels, ", ")
 	}
 	return &placementPeriod{
-		item: item, base: attendance(base, groups), catalog: catalogFromRows(availability),
-		dates: dates, occupied: eventsByDate(occupied), groupsByEvent: groupsByEvent,
+		item: item, base: base, catalog: catalogFromRows(availability), dates: dates,
+		attendanceByDate: attendanceByDate, occupied: eventsByDate(occupied), groupsByEvent: groupsByEvent,
 	}, nil
+}
+
+func loadPlacementAttendance(ctx context.Context, store *storage.Storage, dates []time.Time, audiences []models.Audience, groups []Group) (map[time.Time]int32, error) {
+	var subgroupGroups []string
+	for _, a := range audiences {
+		if a.Subgroup != "" {
+			subgroupGroups = append(subgroupGroups, a.Group)
+		}
+	}
+	var memberships []models.SubgroupMembership
+	if len(subgroupGroups) > 0 {
+		var err error
+		memberships, err = store.SubgroupMembershipsInRange(ctx, subgroupGroups, dates[0], dates[len(dates)-1])
+		if err != nil {
+			return nil, err
+		}
+	}
+	counts := make(map[time.Time]int32, len(dates))
+	for _, date := range dates {
+		subgroups := make(map[[2]string]int32)
+		for _, m := range memberships {
+			if !date.Before(m.DateFrom) && !date.After(m.DateTo) {
+				subgroups[[2]string{m.Group, m.Subgroup}]++
+			}
+		}
+		counts[date] = audienceAttendance(audiences, groups, subgroups)
+	}
+	return counts, nil
 }
 
 func placementDates(first time.Time, repeat *rpc.WorkloadRepeat, item models.WorkloadItem, termStart time.Time) ([]time.Time, error) {
@@ -136,13 +175,16 @@ func (p *placementPeriod) conflictDescription(issue *pb.Issue) string {
 func (p *placementPeriod) cell(date time.Time, room models.Room, start int32, detailed bool) (models.Event, *rpc.WorkloadCell) {
 	event := p.base
 	event.Date = &date
+	if event.ExpectedAttendance == 0 {
+		event.ExpectedAttendance = p.attendanceByDate[date]
+	}
 	event.RoomID, event.Room, event.StartMinute = &room.ID, room, &start
 	if event.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE && event.MeetingPoint == "" {
 		event.MeetingPoint = room.Site.MeetingPoint
 	}
 	cell := &rpc.WorkloadCell{RoomId: room.ID, StartMinute: start}
 	if p.item.PlannedHours-p.item.DraftHours-p.item.PublishedHours < p.item.HoursPerClass {
-		cell.Blockers = append(cell.Blockers, "остатка нагрузки недостаточно для пары")
+		cell.Blockers = append(cell.Blockers, "остатка нагрузки недостаточно для занятия")
 	}
 	for _, issue := range p.catalog.check(event, p.occupied[date], false) {
 		message := issue.Message
@@ -170,6 +212,9 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 	result := &rpc.WorkloadGridFetchResponse{
 		Item: workloadProto(p.item), DateCount: int32(len(p.dates)), ExpectedAttendance: p.base.ExpectedAttendance,
 	}
+	for _, count := range p.attendanceByDate {
+		result.ExpectedAttendance = max(result.ExpectedAttendance, count)
+	}
 	if in.RoomId != "" {
 		room, ok := p.catalog.rooms[in.RoomId]
 		if !ok || !validTime(in.StartMinute, p.base.DurationMinutes) {
@@ -183,7 +228,14 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 		}
 		return result, nil
 	}
-	for _, start := range slotStarts(p.catalog.Rooms, p.base.DurationMinutes) {
+	drafts, err := s.store.PlacedDrafts(ctx, p.item.ID, p.dates)
+	if err != nil {
+		return nil, err
+	}
+	for _, event := range drafts {
+		result.Drafts = append(result.Drafts, eventSnapshot(event, draft))
+	}
+	for _, start := range academicStarts(p.base.DurationMinutes) {
 		for _, room := range p.catalog.Rooms {
 			if start < room.OpensAt || start+p.base.DurationMinutes > room.ClosesAt {
 				continue

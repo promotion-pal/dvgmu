@@ -5,6 +5,8 @@ const LK = "/lk";
 const ROUTE = {
   HOME: LK,
   SCHEDULA: `${LK}/schedula`,
+  SCHEDULA_WORKLOAD: `${LK}/schedula/workload`,
+  SCHEDULA_PLANNER: `${LK}/schedula/planner`,
   USER: {
     PROFILE: `${LK}/profile`,
     INFRASTRUCTURE: `${LK}/infrastructure`,
@@ -23,7 +25,6 @@ const ROUTE = {
     SCHEDULE: `${LK}/study/schedule`,
     SCHEDULE_NEW: `${LK}/study/schedule/new`,
     SCHEDULE_EDIT: `${LK}/study/schedule/:id/edit`,
-    SCHEDULE_INBOX: `${LK}/study/schedule/inbox`,
     SCHEDULE_HALL: `${LK}/study/schedule-hall`,
     COMPUTER_CLASS: `${LK}/study/computer-classes`,
   },
@@ -86,7 +87,6 @@ const ROUTE = {
     COMPUTER_CLASS: "/schedule/computer-classes",
     VACCINATION: "/vaccination",
     CABINET: "/cabinet",
-    SCHEDULE_COLLECT: "/schedule/collect",
     /** Опросник по QR (?qr=<номер>) — без входа; тот же путь, что в старых QR. */
     QUESTION: "/analytic",
     /** A student takes a test by its session link. */

@@ -3,12 +3,12 @@ import { useRef, useState, type ReactNode } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { toast } from "sonner";
-import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, SlidersHorizontalIcon } from "lucide-react";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import type { Event, PublicEvent } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { EventStatus, EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import { useUserProvider } from "@/features/provider/user.provider";
-import { CommonFilter, CommonFilterSelect } from "@/shared/components/filter";
+import { CommonFilterSelect } from "@/shared/components/filter";
 import { CommonShareLink } from "@/shared/components/share";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
@@ -16,24 +16,22 @@ import { useIsMobile } from "@/shared/hooks/use-mobile";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Input } from "@/shared/ui/input";
 import { SchedulaDateField } from "./schedula-date-field.ui";
-import { SchedulaCatalog } from "./schedula-catalog.ui";
 import { SchedulaEventWorkload } from "./schedula-event-workload.ui";
 import { SchedulaMove } from "./schedula-move.ui";
 import { SchedulaChanges } from "./schedula-changes.ui";
-import { SchedulaCompleteness } from "./schedula-completeness.ui";
-import { SchedulaWorkload } from "./schedula-workload.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
 import { schedulaClient } from "./schedula.api";
 import { useSchedula } from "./schedula.fn";
-import { addDays, changeTypes, dateLabel, eventFields, eventStatuses, eventTime, eventTypes, periodTypes, publicScheduleParams, scheduleDate, scheduleWeek, timeLabel, today } from "./schedula.utils";
+import { addDays, changeTypes, dateLabel, eventFields, eventStatuses, eventTime, eventTypes, periodTypes, publicScheduleParams, scheduleDate, scheduleWeek, timeLabel, today, workloadSearch } from "./schedula.utils";
 
-type EditorState = { kind: "event"; event?: Event } | { kind: "slots" } | { kind: "catalog" } | { kind: "completeness" } | { kind: "change" | "move"; event: Event };
+type EditorState = { kind: "event"; event: Event } | { kind: "change" | "move"; event: Event };
 type CalendarEvent = Event | PublicEvent;
 type AudienceLink = (group?: string, course?: number, subgroup?: string) => string;
 type VenueLink = (event: Event) => string;
+const audienceOrder = new Intl.Collator("ru", { numeric: true });
 
 export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const roles = useUserProvider((s) => s.user?.roles);
@@ -44,7 +42,11 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const { search, hash, state: locationState } = useLocation();
     const navigate = useNavigate();
     const mobile = useIsMobile();
-    const { filter, setFilter, personal: requestedPersonal, state, catalog, catalogError, reload } = useSchedula(publicView, !admin && (student || teacher));
+    const [filtersOpen, setFiltersOpen] = useState(false);
+    const [lastGroup, setLastGroup] = useState<string>();
+    const personalTabs = !publicView && (student || teacher);
+    const { filter, setFilter, groupView, movesView, personal: requestedPersonal, state, catalog, catalogError, reload, groups, audienceError, loadingAudiences } =
+        useSchedula(publicView, personalTabs && !admin, personalTabs, filtersOpen);
     const [editor, setEditor] = useState<EditorState>();
     const [removing, setRemoving] = useState(false);
     const cardTrigger = useRef<HTMLAnchorElement>(null);
@@ -53,11 +55,11 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const managesSchedule = internal?.canEdit || internal?.canPublish || internal?.canSearchSlots ||
         internal?.canReviewChanges || internal?.canViewReports || internal?.canEditCatalog;
     const reader = !publicView && !admin && (student || teacher) && !managesSchedule;
-    const personal = reader || requestedPersonal;
+    const personal = !groupView && (reader || requestedPersonal);
     const showSubgroupFilter = !publicView && (!student || teacher || managesSchedule);
-    const events = internal?.events ?? external?.events ?? [];
-    const transfers = internal?.transfers ?? [];
-    const periods = internal?.periods ?? [];
+    const events = (movesView ? internal?.upcomingMoves : internal?.events ?? external?.events) ?? [];
+    const transfers = (movesView ? undefined : internal?.transfers) ?? [];
+    const periods = (movesView ? undefined : internal?.periods) ?? [];
     const from = filter.dateFrom ?? filter.dateTo ?? internal?.dateFrom ?? external?.dateFrom;
     const to = filter.dateTo ?? filter.dateFrom ?? internal?.dateTo ?? external?.dateTo;
     const week = internal?.academicWeek ?? external?.academicWeek ?? 0;
@@ -71,25 +73,30 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
         if (selected && !options.some((item) => item.value === selected)) options.push({ value: selected, label: selected });
         return options;
     };
+    const groupOptions = [...(groups?.keys() ?? [])].sort(audienceOrder.compare).map((value) => ({ value, label: value }));
+    const availableGroups = internal?.groupOptions.slice().sort(audienceOrder.compare).map((value) => ({ value, label: value })) ?? [];
+    const subgroups = filter.group ? groups?.get(filter.group) ?? [] : new Set([...(groups?.values() ?? [])].flatMap((items) => [...items]));
+    const subgroupOptions = [...subgroups].sort(audienceOrder.compare).map((value) => ({ value, label: value }));
 
-    const workloadParam = new URLSearchParams(search).get("workload");
-    const workloadTerm = lists?.terms.find((term) => term.id === workloadParam)
-        ?? lists?.terms.find((term) => from && term.dateFrom <= from && from <= term.dateTo) ?? lists?.terms.at(-1);
-    const showWorkload = (termId?: string, rowId?: string) => {
-        const params = new URLSearchParams(search);
-        if (termId === undefined) params.delete("workload");
-        else params.set("workload", termId);
-        if (rowId) params.set("workloadItem", rowId);
-        else params.delete("workloadItem");
-        navigate({ search: params.toString(), hash: rowId ? "" : hash }, { replace: true, state: locationState });
-    };
+    const workloadTerm = lists?.terms.find((term) => from && term.dateFrom <= from && from <= term.dateTo) ?? lists?.terms.at(-1);
 
     const close = () => setEditor(undefined);
     const saved = () => { close(); reload(); };
     const calendarDay = today();
     const oneDay = Boolean(from && to && from === to);
     const weekRange = Boolean(from && to && to > from && to <= addDays(from, 6));
-    const showGrid = weekRange && (filter.layout === "grid" || (!mobile && filter.layout !== "list"));
+    const showGrid = !movesView && weekRange && (filter.layout === "grid" || (!mobile && filter.layout !== "list"));
+    const chooseGroup = groupView && !filter.group;
+    const changeView = (view: "mine" | "transfers" | "groups" | "all") => {
+        if (groupView) setLastGroup(filter.group);
+        setFilter((current) => {
+            if (view === "transfers") return { ...current, view };
+            if (!groupView && view === "all") return { ...current, view };
+            if (!groupView && view === "mine") return { ...current, view, group: undefined, subgroup: undefined, course: undefined };
+            const { dateFrom, dateTo, layout, type, sources } = current;
+            return { view, dateFrom, dateTo, layout, type, sources, group: view === "groups" ? lastGroup : undefined };
+        });
+    };
     const selectRange = (dateFrom: string, dateTo = dateFrom) => setFilter((f) => ({ ...f, dateFrom, dateTo }));
     const move = (step: number) => {
         if (!from || !to) return;
@@ -103,7 +110,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     };
 
     const publicLink = (event?: CalendarEvent) => {
-        if (!from || !to || reader || state?.kind !== "private" || !state.publicEventIds?.size) return undefined;
+        if (movesView || !from || !to || reader || state?.kind !== "private" || !state.publicEventIds?.size) return undefined;
         if (event && !state.publicEventIds.has(event.id)) return undefined;
         const url = new URL(ROUTE.PUBLIC.SCHEDULA, window.location.origin);
         const params = publicScheduleParams(search, from, to);
@@ -173,21 +180,25 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
         }
     };
     const editEvent = (item: Event): EditorState | undefined => {
-        if (reader) return;
+        if (movesView || reader || groupView) return;
         if ((internal?.canEdit || internal?.canPublish) && item.status === EventStatus.DRAFT) return { kind: "event", event: item };
         if ((internal?.canReviewChanges || (internal?.canRequestChange && item.details?.instructorId === userId)) && item.status !== EventStatus.DRAFT) {
             return { kind: "change", event: item };
         }
     };
 
-    const renderEvent = (event: CalendarEvent) => <EventCard key={event.id} event={event} audienceLink={audienceLink}
-        venueLink={venueLink} to={eventLink(event)} onOpen={(trigger) => { cardTrigger.current = trigger; }} />;
-    const workloads = new Map<string, { name: string; minutes: number }>();
+    const renderEvent = (event: CalendarEvent) => <EventCard key={event.id} event={event} hideAudience={personalTabs && student && !teacher}
+        to={eventLink(event)} onOpen={(trigger) => { cardTrigger.current = trigger; }} />;
+    const workloads = new Map<string, { name: string; hours: number; unknown: number }>();
     for (const item of internal?.events ?? []) {
         const minutes = item.details?.durationMinutes ?? 0;
         const instructor = item.details?.instructorId;
         if (item.status === EventStatus.PUBLISHED && instructor && item.instructorName && minutes > 0) {
-            workloads.set(instructor, { name: item.instructorName, minutes: (workloads.get(instructor)?.minutes ?? 0) + minutes });
+            const hours = internal?.workloadHours[item.id] ?? ((catalog?.academicDurations.indexOf(minutes) ?? -1) + 1);
+            const total = workloads.get(instructor) ?? { name: item.instructorName, hours: 0, unknown: 0 };
+            total.hours += hours;
+            if (!hours) total.unknown++;
+            workloads.set(instructor, total);
         }
     }
     const days = new Map<string, CalendarEvent[]>();
@@ -199,16 +210,18 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     }
     const selectedFields = selected && eventFields(selected);
     const selectedEdit = selected?.$typeName === "contract.schedula.entity.Event" ? editEvent(selected) : undefined;
-    const publishedEvent = internal?.canPublish && selected?.$typeName === "contract.schedula.entity.Event" &&
+    const publishedEvent = !movesView && !groupView && internal?.canPublish && selected?.$typeName === "contract.schedula.entity.Event" &&
         (selected.status === EventStatus.PUBLISHED || selected.status === EventStatus.TRANSFER) ? selected : undefined;
     const placedDraft = selected?.$typeName === "contract.schedula.entity.Event" && selected.status === EventStatus.DRAFT &&
         internal?.canEdit && internal.workloadDraftIds.includes(selected.id) ? selected : undefined;
     const selectedShare = selected && selected.status !== EventStatus.DRAFT && selected.status !== EventStatus.TRANSFER && publicLink(selected);
-    const emptySchedule = <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">По выбранным условиям занятий нет.</p>;
+    const emptySchedule = <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
+        {movesView ? "Перенесённых занятий нет." : "По выбранным условиям занятий нет."}
+    </p>;
 
     return (
-        <div className="min-w-0 space-y-5">
-            {back !== null && <Button asChild size="sm" variant="ghost">
+        <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen} className="min-w-0 space-y-5">
+            {!movesView && back !== null && <Button asChild size="sm" variant="ghost">
                 <Link replace to={{ search: scopeBack }}><ChevronLeftIcon />К исходной выборке</Link>
             </Button>}
             <header className="flex flex-wrap items-start justify-between gap-3">
@@ -218,27 +231,29 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                         {publicView ? "Публичное расписание" : personal ? "Моё расписание" : "Расписание"}
                     </h1>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                    {!reader && filter.group && <CalendarSubscription group={filter.group} title={`Группа ${filter.group}`} />}
+                {!movesView && <div className="flex flex-wrap gap-2">
+                    {!reader && filter.group && (publicView || shareUrl) && <CalendarSubscription group={filter.group} title={`Группа ${filter.group}`} />}
                     {!publicView && shareUrl && <CommonShareLink url={shareUrl} label="Публичная ссылка" />}
-                    {internal?.canEdit && catalog && <Button size="sm" variant="outline" onClick={() => showWorkload(workloadTerm?.id ?? "")}>Реестр нагрузки</Button>}
-                    {internal?.canSearchSlots && catalog && <Button size="sm" variant="outline" onClick={() => setEditor({ kind: "slots" })}>Подобрать слот</Button>}
-                    {internal?.canEditCatalog && catalog && <Button size="sm" variant="outline" onClick={() => setEditor({ kind: "catalog" })}>Справочники</Button>}
-                    {internal?.canViewReports && catalog && <Button size="sm" variant="outline" onClick={() => setEditor({ kind: "completeness" })}>Полнота расписания</Button>}
-                    {internal?.canEdit && catalog && <Button size="sm" onClick={() => setEditor({ kind: "event" })}>Создать черновик</Button>}
-                </div>
+                    {!groupView && internal?.canEdit && catalog && <Button size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, workloadTerm?.id) }}>Открыть шахматку</Link></Button>}
+                </div>}
             </header>
 
-            {!publicView && !reader && (student || teacher) && <div className="flex flex-wrap gap-2" role="group" aria-label="Представление расписания">
-                <Button size="sm" variant={personal ? "secondary" : "ghost"} aria-pressed={personal} onClick={() => setFilter((f) => ({
-                        ...f, view: "mine", group: undefined, subgroup: undefined, course: undefined,
-                }))}>Моё расписание</Button>
-                <Button size="sm" variant={personal ? "ghost" : "secondary"} aria-pressed={!personal} onClick={() => setFilter((f) => ({ ...f, view: "all" }))}>
-                    Общая сетка
-                </Button>
+            {personalTabs && <div className="flex flex-wrap gap-2" role="group" aria-label="Представление расписания">
+                <Button size="sm" variant={personal && !movesView ? "secondary" : "ghost"} aria-pressed={personal && !movesView}
+                    onClick={() => { if (!personal || movesView) changeView("mine"); }}>Моё расписание</Button>
+                <Button size="sm" variant={groupView ? "secondary" : "ghost"} aria-pressed={groupView}
+                    onClick={() => { if (!groupView) changeView("groups"); }}>Расписание по группам</Button>
+                <Button size="sm" variant={movesView ? "secondary" : "ghost"} aria-pressed={movesView}
+                    onClick={() => { if (!movesView) changeView("transfers"); }}>Переносы</Button>
+                {!reader && <Button size="sm" variant={personal || groupView ? "ghost" : "secondary"} aria-pressed={!personal && !groupView}
+                    onClick={() => { if (personal || groupView) changeView("all"); }}>Общая сетка</Button>}
             </div>}
 
-            <div className="flex flex-wrap items-center gap-2">
+            {groupView && <CommonFilterSelect searchable label="Группа" value={filter.group} disabled={!availableGroups.length}
+                options={availableGroups}
+                onChange={(group) => setFilter((f) => ({ ...f, group, subgroup: undefined, course: undefined }))} />}
+
+            {!movesView && <div className="flex flex-wrap items-center gap-2">
                 {(oneDay || weekRange) && <Button size="icon-sm" variant="ghost" aria-label="Предыдущий период"
                     onClick={() => move(oneDay ? -1 : -7)}><ChevronLeftIcon /></Button>}
                 {from && to && <strong className="text-sm">{oneDay ? dateLabel(from) : `${dateLabel(from)} – ${dateLabel(to)}`}</strong>}
@@ -258,11 +273,14 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                     <Button size="sm" variant={showGrid ? "ghost" : "secondary"} aria-pressed={!showGrid}
                         onClick={() => setFilter((f) => ({ ...f, layout: "list" }))}>Список</Button>
                 </div>}
-            </div>
+                <CollapsibleTrigger asChild>
+                    <Button type="button" variant="outline" size="sm"><SlidersHorizontalIcon />Фильтры</Button>
+                </CollapsibleTrigger>
+            </div>}
 
-            <CommonFilter count={state?.kind === "error" || !state ? undefined : events.length} className="w-full">
-                <div className="flex min-w-0 flex-col gap-1">
-                    <span className="text-xs font-medium text-muted-foreground">Период</span>
+            {!movesView && <CollapsibleContent className="flex flex-wrap items-end gap-3 rounded-xl border bg-muted/30 p-3">
+                <fieldset className="min-w-0">
+                    <legend className="mb-1 text-xs font-medium text-muted-foreground">Период</legend>
                     <div className="flex flex-wrap items-center gap-1.5">
                         <SchedulaDateField label="Период: с" hideLabel clearable value={from} onChange={(next) => {
                             if (next) selectRange(next, to && to >= next ? to : next);
@@ -272,36 +290,40 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                         <SchedulaDateField label="Период: по" hideLabel clearable value={to} min={from}
                             onChange={(next) => { if (from || next) selectRange(from || next, next || from); }} />
                     </div>
-                </div>
-                {!!lists?.terms.length && <CommonFilterSelect label="Семестр" value={currentTerm?.id} allLabel="Выбрать семестр"
+                </fieldset>
+                {!!lists?.terms.length && <CommonFilterSelect searchable label="Семестр" value={currentTerm?.id} allLabel="Выбрать семестр"
                     options={selectOptions(lists.terms)} onChange={(id) => {
                         const term = lists.terms.find((item) => item.id === id);
                         if (term) selectRange(term.dateFrom, term.dateTo);
                         else setFilter((f) => ({ ...f, dateFrom: undefined, dateTo: undefined }));
                     }} />}
-                <FilterText label="Группа" value={filter.group} onChange={(group) => setFilter((f) => ({ ...f, group }))} />
-                {showSubgroupFilter && <FilterText label="Подгруппа" value={filter.subgroup} onChange={(subgroup) => setFilter((f) => ({ ...f, subgroup }))} />}
-                <CommonFilterSelect label="Курс" value={filter.course?.toString()} allLabel="Все"
-                    onChange={(course) => setFilter((f) => ({ ...f, course: course ? Number(course) : undefined }))}
-                    options={Array.from({ length: 6 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}-й курс` }))} />
-                {!publicView && <CommonFilterSelect label="Преподаватель" allLabel="Все" value={filter.instructorId}
-                    options={selectOptions(catalog?.instructors, filter.instructorId)}
-                    onChange={(instructorId) => setFilter((f) => ({ ...f, instructorId }))} />}
-                <CommonFilterSelect label="Дисциплина" allLabel="Все" value={filter.subjectId}
-                    options={selectOptions(lists?.subjects ?? external?.subjects, filter.subjectId)}
-                    onChange={(subjectId) => setFilter((f) => ({ ...f, subjectId }))} />
-                <CommonFilterSelect label="Корпус или база" allLabel="Все" value={filter.siteId}
-                    options={selectOptions(sites, filter.siteId)}
-                    onChange={(siteId) => setFilter((f) => ({ ...f, siteId }))} />
-                <CommonFilterSelect label="Площадка" allLabel="Все" value={filter.roomId}
-                    options={selectOptions(rooms?.map(({ id, name, siteId }) => ({
-                        id, name: [name, siteNames.get(siteId)].filter(Boolean).join(" · "),
-                    })), filter.roomId)}
-                    onChange={(roomId) => setFilter((f) => ({ ...f, roomId }))} />
-                <CommonFilterSelect label="Тип события" allLabel="Все" value={filter.type?.toString()}
+                {!reader && !groupView && <>
+                    <CommonFilterSelect searchable label="Группа" value={filter.group} options={groupOptions} allLabel="Все группы"
+                        onChange={(group) => setFilter((f) => ({ ...f, group, subgroup: group === f.group ? f.subgroup : undefined }))} />
+                    {showSubgroupFilter && <CommonFilterSelect searchable label="Подгруппа" value={filter.subgroup} options={subgroupOptions} allLabel="Все подгруппы"
+                        onChange={(subgroup) => setFilter((f) => ({ ...f, subgroup }))} />}
+                    <CommonFilterSelect searchable label="Курс" value={filter.course?.toString()} allLabel="Все"
+                        onChange={(course) => setFilter((f) => ({ ...f, course: course ? Number(course) : undefined }))}
+                        options={Array.from({ length: 6 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}-й курс` }))} />
+                    {!publicView && <CommonFilterSelect searchable label="Преподаватель" allLabel="Все" value={filter.instructorId}
+                        options={selectOptions(catalog?.instructors, filter.instructorId)}
+                        onChange={(instructorId) => setFilter((f) => ({ ...f, instructorId }))} />}
+                    <CommonFilterSelect searchable label="Дисциплина" allLabel="Все" value={filter.subjectId}
+                        options={selectOptions(lists?.subjects ?? external?.subjects, filter.subjectId)}
+                        onChange={(subjectId) => setFilter((f) => ({ ...f, subjectId }))} />
+                    <CommonFilterSelect searchable label="Корпус или база" allLabel="Все" value={filter.siteId}
+                        options={selectOptions(sites, filter.siteId)}
+                        onChange={(siteId) => setFilter((f) => ({ ...f, siteId }))} />
+                    <CommonFilterSelect searchable label="Площадка" allLabel="Все" value={filter.roomId}
+                        options={selectOptions(rooms?.map(({ id, name, siteId }) => ({
+                            id, name: [name, siteNames.get(siteId)].filter(Boolean).join(" · "),
+                        })), filter.roomId)}
+                        onChange={(roomId) => setFilter((f) => ({ ...f, roomId }))} />
+                </>}
+                <CommonFilterSelect searchable label="Тип события" allLabel="Все" value={filter.type?.toString()}
                     options={Object.entries(eventTypes).slice(1).map(([value, label]) => ({ value, label }))}
                     onChange={(kind) => setFilter((f) => ({ ...f, type: kind ? Number(kind) : undefined }))} />
-                {!publicView && <CommonFilterSelect label="Источники" allLabel="Учёба и тестирование"
+                {!publicView && <CommonFilterSelect searchable label="Источники" allLabel="Учёба и тестирование"
                     value={filter.sources?.includes(EventType.COMPUTER_CLASS_TEST) ? "testing" : filter.sources?.length ? "study" : undefined}
                     options={[{ value: "study", label: "Учебное расписание" }, { value: "testing", label: "Компьютерные классы" }]}
                     onChange={(source) => setFilter((f) => ({
@@ -309,12 +331,16 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                         sources: source === "testing" ? [EventType.COMPUTER_CLASS_TEST]
                             : source === "study" ? Object.keys(eventTypes).map(Number).filter((type) => type > 0 && type !== EventType.COMPUTER_CLASS_TEST) : undefined,
                     }))} />}
-                <Button variant="ghost" className="self-end" onClick={() => setFilter({ view: filter.view, layout: filter.layout })}>Сбросить</Button>
-            </CommonFilter>
+                <Button variant="ghost" className="self-end" onClick={() => setFilter({ view: filter.view, layout: filter.layout, group: groupView ? filter.group : undefined })}>Сбросить</Button>
+                {loadingAudiences && <p role="status" className="basis-full text-sm text-muted-foreground">Загружаем группы…</p>}
+                {audienceError && <p role="alert" className="basis-full text-sm text-destructive">Не удалось загрузить группы. <Button variant="link" size="sm" onClick={reload}>Повторить</Button></p>}
+            </CollapsibleContent>}
 
             {catalogError && !publicView && <p role="alert" className="text-sm text-destructive">{catalogError.rawMessage}</p>}
-            <CommonControlState isLoading={!state} isError={state?.kind === "error"} isEmpty={!events.length && !transfers.length && !periods.length}
-                empty={emptySchedule}
+            <CommonControlState isLoading={!state} isError={state?.kind === "error"}
+                isEmpty={chooseGroup || (!showGrid && !events.length && !transfers.length && !periods.length)}
+                empty={chooseGroup ? <p className="text-sm text-muted-foreground">{availableGroups.length
+                    ? "Выберите группу для просмотра расписания." : "За выбранный период нет расписания по группам."}</p> : emptySchedule}
                 error={<CommonServiceError service="schedula" hint={state?.kind === "error" ? state.error.rawMessage : undefined} onRetry={reload} />}>
                 {periods.length > 0 && <section className="mb-4 flex flex-wrap gap-2" aria-label="Учебные периоды">
                     {periods.map((period) => {
@@ -325,20 +351,19 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                         </Badge>;
                     })}
                 </section>}
-                {!events.length ? emptySchedule :
-                    showGrid && from && to ? <WeekGrid from={from} to={to} today={calendarDay} days={days} onDay={selectRange} renderEvent={renderEvent} /> :
-                    <div className="max-w-4xl space-y-4">
+                {showGrid && from && to ? <WeekGrid from={from} to={to} today={calendarDay} days={days} onDay={selectRange} renderEvent={renderEvent} /> :
+                    events.length > 0 && <div className="max-w-4xl space-y-4">
                         {[...days].sort(([a], [b]) => a.localeCompare(b)).map(([day, items]) => <section key={day} className="min-w-0 space-y-2">
-                            <h2 className="text-sm font-semibold">{dateLabel(day)}</h2>
+                            <h2 className="text-sm font-semibold">{dateLabel(day, movesView)}</h2>
                             {items.map(renderEvent)}
                         </section>)}
                     </div>}
-                {internal?.canViewReports && workloads.size > 0 && weekRange && <details className="mt-4 rounded-lg border p-3">
+                {!events.length && <div className={cn(showGrid && "mt-3")}>{emptySchedule}</div>}
+                {!movesView && internal?.canViewReports && workloads.size > 0 && weekRange && <details className="mt-4 rounded-lg border p-3">
                     <summary className="cursor-pointer text-sm font-medium">Нагрузка преподавателей за выбранный период</summary>
                     <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
-                        {[...workloads].map(([id, { name, minutes }]) => <li key={id}>{name} · {new Intl.NumberFormat("ru-RU", {
-                            maximumFractionDigits: 2,
-                        }).format(minutes / 60)} ч.</li>)}
+                        {[...workloads].map(([id, { name, hours, unknown }]) => <li key={id}>{name} · {hours} ак. ч.
+                            {unknown > 0 && ` · Занятий без нормы: ${unknown}`}</li>)}
                     </ul>
                 </details>}
                 {transfers.length > 0 && <section className="mt-6 space-y-2">
@@ -359,13 +384,14 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                     <DialogHeader>
                         <DialogTitle>{selected?.subject?.name ?? (state ? "Занятие недоступно" : "Загрузка занятия")}</DialogTitle>
                         <DialogDescription>
-                            {selectedFields ? dateLabel(selectedFields.date) : state ? "Проверьте ссылку или откройте занятие из расписания." : "Загружаем выбранный период."}
+                            {selectedFields ? dateLabel(selectedFields.date, movesView) : state ? "Проверьте ссылку или откройте занятие из расписания." :
+                                movesView ? "Загружаем занятие." : "Загружаем выбранный период."}
                         </DialogDescription>
                     </DialogHeader>
-                    {selected && <EventCard event={selected} audienceLink={audienceLink} venueLink={venueLink} />}
-                    {selected?.$typeName === "contract.schedula.entity.Event" && (internal?.canEdit || internal?.canPublish) &&
+                    {selected && <EventCard event={selected} audienceLink={groupView || movesView ? undefined : audienceLink} venueLink={groupView || movesView ? undefined : venueLink} />}
+                    {!movesView && !groupView && selected?.$typeName === "contract.schedula.entity.Event" && (internal?.canEdit || internal?.canPublish) &&
                         <SchedulaEventWorkload key={selected.id + ":" + selected.revision} event={selected} catalog={catalog} canPublish={internal.canPublish}
-                            openRow={internal.canEdit ? showWorkload : undefined} onRefresh={reload} />}
+                            onRefresh={reload} />}
                     {(publishedEvent || selectedEdit || (!publicView && selectedShare)) && <div className="flex flex-wrap gap-2">
                         {publishedEvent && catalog && <Button size="sm" onClick={() => { closeCard(); setEditor({ kind: "move", event: publishedEvent }); }}>Перенести</Button>}
                         {selectedEdit && <Button size="sm" disabled={removing} onClick={() => { closeCard(); setEditor(selectedEdit); }}>
@@ -380,80 +406,63 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                 </DialogContent>
             </Dialog>
 
-            {internal?.canEdit && catalog && workloadParam !== null && <SchedulaWorkload key={workloadTerm?.id} catalog={catalog}
-                termId={workloadTerm?.id ?? ""} selectedRowId={new URLSearchParams(search).get("workloadItem")} initialDate={from} onPlaced={reload} onTermChange={showWorkload} onClose={() => showWorkload()} />}
-            {internal?.canViewReports && lists && editor?.kind === "completeness" && <SchedulaCompleteness terms={lists.terms} date={from} onClose={close}
-                onEvent={internal.canEdit || internal.canPublish ? (event) => setEditor({ kind: "event", event }) : undefined}
-                onAudience={(term, audience) => {
-                    setFilter({ view: "all", dateFrom: term.dateFrom, dateTo: term.dateTo, course: audience.course,
-                        group: audience.group || undefined, subgroup: audience.subgroup || undefined });
-                    close();
-                }} />}
-            {internal?.canEditCatalog && catalog && editor?.kind === "catalog" && <SchedulaCatalog catalog={catalog.catalog} onClose={close} onSaved={saved} />}
-            {internal && catalog && editor && ((editor.kind === "slots" && internal.canSearchSlots) ||
-                (editor.kind === "event" && (internal.canEdit || (internal.canPublish && editor.event)))) && <SchedulaEditor catalog={catalog}
-                event={editor.kind === "event" ? editor.event : undefined} slotsOnly={editor.kind === "slots"}
-                canEdit={internal.canEdit} canPublish={internal.canPublish}
+            {internal && catalog && editor?.kind === "event" && (internal.canEdit || internal.canPublish) && <SchedulaEditor catalog={catalog}
+                event={editor.event} canEdit={internal.canEdit} canPublish={internal.canPublish}
+                fromWorkload={internal.workloadDraftIds.includes(editor.event.id)}
                 suggestedDate={from} suggestedRoomId={filter.roomId} onClose={close} onSaved={saved} />}
             {internal?.canPublish && catalog && editor?.kind === "move" && <SchedulaMove event={editor.event} catalog={catalog}
                 onClose={close} onSaved={saved} />}
             {catalog && editor?.kind === "change" && <SchedulaChanges event={editor.event} catalog={catalog} canDecide={internal?.canReviewChanges ?? false}
                 canSubmit={!!internal?.canReviewChanges || (!!internal?.canRequestChange && editor.event.details?.instructorId === userId)}
                 onClose={close} onSaved={reload} />}
-        </div>
+        </Collapsible>
     );
-}
-
-function FilterText({ label, value, onChange }: { label: string; value?: string; onChange: (value: string | undefined) => void }) {
-    return <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-        {label}
-        <Input key={value} defaultValue={value} className="h-9 w-28 bg-background"
-            onBlur={(e) => {
-                const next = e.currentTarget.value.trim() || undefined;
-                if (next !== value) onChange(next);
-            }}
-            onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
-    </label>;
 }
 
 function WeekGrid({ from, to, today, days, onDay, renderEvent }: {
     from: string; to: string; today: string; days: Map<string, CalendarEvent[]>;
     onDay: (date: string) => void; renderEvent: (event: CalendarEvent) => ReactNode;
 }) {
-    const columns: { date: string; slots: Map<number | undefined, CalendarEvent[]> }[] = [];
-    const startTimes = new Set<number>();
-    let hasUntimed = false;
+    const dayStart = 8 * 60 + 30;
+    type Slot = number | "early" | "untimed";
+    const columns: { date: string; slots: Map<Slot, CalendarEvent[]> }[] = [];
+    const startTimes = new Set<Slot>([dayStart]);
     for (let date = from; date <= to; date = addDays(date, 1)) {
-        const slots = new Map<number | undefined, CalendarEvent[]>();
+        const slots = new Map<Slot, CalendarEvent[]>();
         for (const event of days.get(date) ?? []) {
             const { start } = eventFields(event);
-            if (start === undefined) hasUntimed = true;
-            else startTimes.add(start);
-            const events = slots.get(start) ?? [];
+            const slot = start === undefined ? "untimed" : start < dayStart ? "early" : start;
+            startTimes.add(slot);
+            const events = slots.get(slot) ?? [];
             events.push(event);
-            slots.set(start, events);
+            slots.set(slot, events);
         }
         columns.push({ date, slots });
     }
-    const rows: (number | undefined)[] = Array.from(startTimes).sort((a, b) => a - b);
-    if (hasUntimed) rows.push(undefined);
+    const rows: Slot[] = [...startTimes].filter((slot) => typeof slot === "number").sort((a, b) => a - b);
+    if (startTimes.has("early")) rows.push("early");
+    if (startTimes.has("untimed")) rows.push("untimed");
     const unscheduled = days.get("") ?? [];
 
     return <>
         <div className="overflow-x-auto rounded-xl border" role="region" aria-label="Недельная сетка" tabIndex={0}>
-            <table className="w-full text-left text-sm">
+            <table className="w-full table-fixed text-left text-sm" style={{ minWidth: 96 + columns.length * 160 }}>
+                <colgroup>
+                    <col className="w-24" />
+                    <col span={columns.length} />
+                </colgroup>
                 <thead>
                     <tr className="border-b bg-muted/70">
-                        <th scope="col" className="sticky left-0 min-w-20 bg-muted px-3 py-2 font-medium">Время</th>
-                        {columns.map(({ date }) => <th scope="col" key={date} className={cn("min-w-40 border-l px-1 py-1", date === today && "bg-primary/10")}>
+                        <th scope="col" className="sticky left-0 bg-muted px-3 py-2 font-medium">Время</th>
+                        {columns.map(({ date }) => <th scope="col" key={date} className={cn("border-l px-1 py-1", date === today && "bg-primary/10")}>
                             <Button size="sm" variant="ghost" onClick={() => onDay(date)}>{dateLabel(date)}</Button>
                         </th>)}
                     </tr>
                 </thead>
                 <tbody>
-                    {rows.map((start) => <tr key={start ?? "untimed"} className="border-b last:border-b-0">
+                    {rows.map((start) => <tr key={start} className="border-b last:border-b-0">
                         <th scope="row" className="sticky left-0 z-10 bg-card px-3 py-2 align-top text-xs">
-                            {start === undefined ? "Без времени" : timeLabel(start)}
+                            {start === "early" ? `До ${timeLabel(dayStart)}` : start === "untimed" ? "Без времени" : timeLabel(start)}
                         </th>
                         {columns.map(({ date, slots }) => <td key={date} className="border-l p-1 align-top">
                             <div className="space-y-1">{slots.get(start)?.map(renderEvent)}</div>
@@ -469,48 +478,68 @@ function WeekGrid({ from, to, today, days, onDay, renderEvent }: {
     </>;
 }
 
-function EventCard({ event, audienceLink, venueLink, to, onOpen }: {
+function EventCard({ event, audienceLink, venueLink, to, onOpen, hideAudience }: {
     event: CalendarEvent;
-    audienceLink: AudienceLink;
-    venueLink: VenueLink;
+    audienceLink?: AudienceLink;
+    venueLink?: VenueLink;
     to?: { search: string; hash: string };
     onOpen?: (trigger: HTMLAnchorElement) => void;
+    hideAudience?: boolean;
 }) {
     const { date, start, duration, kind, groups, location, point, instructor } = eventFields(event);
     const item = event.$typeName === "contract.schedula.entity.Event" ? event : undefined;
     const status = eventStatuses[event.status];
     const variant = event.status === EventStatus.CANCELLED ? "destructive" : "secondary";
-    const title = event.subject?.name || eventTypes[kind];
+    const courses = [...new Set(groups.flatMap(({ course }) => course ? [course] : []))];
+    if (to) {
+        const audience = hideAudience ? "" : [
+            ...courses.map((course) => `${course}-й курс`),
+            ...groups.map(({ group, subgroup }) => subgroup ? `${group} (${subgroup})` : group),
+        ].join(" · ");
+        const place = item ? [item.room?.name, item.room?.site?.name].filter(Boolean).join(" · ") : location;
+        const person = item?.instructorName || item?.details?.department;
+        return <Link to={to} state={{ scheduleCardOpened: true }} preventScrollReset
+            onClick={(click) => onOpen?.(click.currentTarget)}
+            className="block min-w-0 space-y-0.5 rounded-lg border bg-card px-2 py-1.5 text-xs leading-snug wrap-anywhere hover:border-primary/50 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+            <div className="flex flex-wrap items-baseline gap-x-1.5 text-muted-foreground">
+                <span className="font-mono font-semibold text-foreground">{eventTime(start, duration)}</span>
+                {event.subject?.name && <span>{eventTypes[kind]}</span>}
+                {status && <span className={cn("font-medium", event.status === EventStatus.CANCELLED && "text-destructive")}>{status}</span>}
+            </div>
+            <h3 className="line-clamp-2 font-semibold">{event.subject?.name || eventTypes[kind]}</h3>
+            {audience && <p className="line-clamp-2 text-muted-foreground">{audience}</p>}
+            {(person || place) && <p className="line-clamp-2 text-muted-foreground">{[person, place].filter(Boolean).join(" · ")}</p>}
+            {event.status === EventStatus.TRANSFER && date && <p className="text-muted-foreground">{dateLabel(date)}</p>}
+            {event.change !== 0 && event.status !== EventStatus.CANCELLED && <p className="text-primary">{changeTypes[event.change]}</p>}
+        </Link>;
+    }
     const linkStyle = "underline-offset-4 hover:underline focus-visible:underline";
-    const content = <>
+    return <div className="min-w-0 text-sm">
         <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs font-semibold">{eventTime(start, duration)}</span>
             <Badge variant="outline" className="whitespace-normal">{eventTypes[kind]}</Badge>
             {status && <Badge variant={variant}>{status}</Badge>}
         </div>
-        {to && <h3 className="mt-2 font-semibold break-words">
-            <Link to={to} state={{ scheduleCardOpened: true }} preventScrollReset className={linkStyle}
-                onClick={(click) => onOpen?.(click.currentTarget)}>{title}</Link>
-        </h3>}
         {groups.length > 0 && <div className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-            {groups.map(({ group, subgroup, course }) => <span key={`${group}/${subgroup}`} className="inline-flex flex-wrap items-center gap-x-1">
-                <Link to={audienceLink(group, course)} replace={!to} preventScrollReset className={linkStyle}>{item && !subgroup ? `Группа ${group} целиком` : group}</Link>
-                {subgroup && <Link to={audienceLink(group, course, subgroup)} replace={!to} preventScrollReset className={linkStyle}>
-                    Подгруппа {subgroup}
-                </Link>}
-            </span>)}
-            {[...new Set(groups.flatMap(({ course }) => course ? [course] : []))].map((course) =>
-                <Link key={course} to={audienceLink(undefined, course)} replace={!to} preventScrollReset className={linkStyle}>{course}-й курс</Link>)}
+            {groups.map(({ group, subgroup, course }) => {
+                const label = item && !subgroup ? `Группа ${group} целиком` : group;
+                return <span key={`${group}/${subgroup}`} className="inline-flex flex-wrap items-center gap-x-1">
+                    {audienceLink ? <Link to={audienceLink(group, course)} replace preventScrollReset className={linkStyle}>{label}</Link> : label}
+                    {subgroup && (audienceLink ? <Link to={audienceLink(group, course, subgroup)} replace preventScrollReset className={linkStyle}>
+                        Подгруппа {subgroup}
+                    </Link> : <span>Подгруппа {subgroup}</span>)}
+                </span>;
+            })}
+            {courses.map((course) => audienceLink ?
+                <Link key={course} to={audienceLink(undefined, course)} replace preventScrollReset className={linkStyle}>{course}-й курс</Link> :
+                <span key={course}>{course}-й курс</span>)}
         </div>}
         {instructor && <p className="mt-2 break-words text-xs">{instructor}</p>}
         {location && <p className="mt-1 break-words text-xs">
-            {item?.room?.id && !to ? <Link to={venueLink(item)} replace preventScrollReset className={linkStyle}
+            {item?.room?.id && venueLink ? <Link to={venueLink(item)} replace preventScrollReset className={linkStyle}
                 title="Открыть расписание площадки на эту дату">{location}</Link> : location}
         </p>}
-        {event.status === EventStatus.TRANSFER && date && to && <p className="mt-1 text-xs text-muted-foreground">{dateLabel(date)}</p>}
         {point && <p className="mt-1 break-words text-xs text-muted-foreground">Точка сбора · {point}</p>}
         {event.change !== 0 && event.status !== EventStatus.CANCELLED && <p className="mt-1 text-xs text-primary">{changeTypes[event.change]}</p>}
-    </>;
-    return to ? <article className="min-w-0 rounded-xl border bg-card p-3 text-sm shadow-xs">{content}</article>
-        : <div className="min-w-0 text-sm">{content}</div>;
+    </div>;
 }

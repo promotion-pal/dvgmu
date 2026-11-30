@@ -88,9 +88,9 @@ export function SchedulaSeriesDates({ day, cell, room, busy, setBusy, onSaved, o
                         {warnings.length > 0 && <span className="block text-muted-foreground">{warnings.join(". ")}</span>}</span>
                 </label>)}
             </fieldset>
-            <p aria-live="polite">Выбрано пар: {selected.length}. В черновики: {hours} ак. ч.
+            <p aria-live="polite">Выбрано занятий: {selected.length}. В черновики: {hours} ак. ч.
                 {hours <= remaining ? ` Остаток после размещения: ${remaining - hours} ак. ч.` : ` Доступно только ${remaining} ак. ч. Снимите лишние даты.`}</p>
-            <Button disabled={busy || !item || !selected.length || hours > remaining} onClick={confirm}>Подтвердить выбранные даты</Button>
+            <Button disabled={busy || !item || !selected.length || hours > remaining} onClick={confirm}>Разместить выбранные занятия</Button>
         </>}
     </section>;
 }

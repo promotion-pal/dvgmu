@@ -226,6 +226,24 @@ func TestSlotOrderUsesTimeAndOffersAlternativeRoom(t *testing.T) {
 	}
 }
 
+func TestAcademicStartsIncludeEveningSlots(t *testing.T) {
+	for _, tc := range []struct {
+		duration  int32
+		lastStart int32
+	}{
+		{45, 21*60 + 30},
+		{100, 20*60 + 30},
+		{145, 19*60 + 30},
+		{185, 18*60 + 30},
+		{255, 17*60 + 30},
+	} {
+		starts := academicStarts(tc.duration)
+		if len(starts) == 0 || starts[len(starts)-1] != tc.lastStart {
+			t.Errorf("duration %d: starts %v, want last start %d", tc.duration, starts, tc.lastStart)
+		}
+	}
+}
+
 func TestRecurrenceUsesAcademicWeek(t *testing.T) {
 	termStart, _ := date("2026-09-01")
 	from, _ := date("2026-11-23")

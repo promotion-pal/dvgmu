@@ -8,12 +8,115 @@ import (
 
 	"connectrpc.com/connect"
 
+	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/service"
 	"dvgmu/schedula/internal/storage"
 	pb "fesmu/contract/schedula/entity"
 	scheduleenum "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
 )
+
+func TestPersonalUpcomingMoves(t *testing.T) {
+	db := testDatabase(t)(t)
+	ctx := t.Context()
+	store := storage.New(db)
+	location, err := time.LoadLocation("Asia/Vladivostok")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schedule := service.New(store, location, nil)
+	today, err := time.Parse(time.DateOnly, time.Now().In(location).Format(time.DateOnly))
+	if err != nil {
+		t.Fatal(err)
+	}
+	day := func(offset int) time.Time { return today.AddDate(0, 0, offset) }
+	site := &pb.Site{Id: "main", Name: "Корпус", Address: "Адрес"}
+	if err := schedule.SaveCatalog(ctx, &pb.Catalog{
+		Terms: []*pb.Term{
+			{Id: "term", Name: "Текущий семестр", DateFrom: day(-30).Format(time.DateOnly), DateTo: day(90).Format(time.DateOnly)},
+			{Id: "later", Name: "Будущий семестр", DateFrom: day(380).Format(time.DateOnly), DateTo: day(430).Format(time.DateOnly)},
+		},
+		Subjects: []*pb.Subject{{Id: "subject", Name: "Дисциплина"}},
+		Sites:    []*pb.Site{site},
+		Rooms:    []*pb.Room{{Id: "room", Site: site, Name: "Аудитория", Capacity: 30, OpensAt: 480, ClosesAt: 1140}},
+		Holidays: []*pb.Holiday{{Date: day(6).Format(time.DateOnly), Name: "Праздник"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := store.AssignSubgroup(ctx, models.SubgroupMembership{
+		StudentID: "student", Group: "301", Subgroup: "1", DateFrom: day(-1), DateTo: today,
+	}); err != nil || !ok {
+		t.Fatalf("assign subgroup: %v %v", ok, err)
+	}
+
+	const (
+		published = scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED
+		cancelled = scheduleenum.EventStatus_EVENT_STATUS_CANCELLED
+		approved  = scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED
+		pending   = scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING
+	)
+	for _, row := range []struct {
+		id, term, group, subgroup, instructor string
+		offset                                int
+		status                                scheduleenum.EventStatus
+		move                                  scheduleenum.ChangeStatus
+	}{
+		{"past", "term", "301", "", "teacher", -1, published, approved},
+		{"today", "term", "301", "1", "teacher", 0, published, approved},
+		{"teacher-only", "term", "402", "", "teacher", 1, published, approved},
+		{"expired-subgroup", "term", "301", "1", "other", 2, published, approved},
+		{"cancelled", "term", "301", "", "teacher", 3, cancelled, approved},
+		{"pending", "term", "301", "", "teacher", 4, published, pending},
+		{"regular", "term", "301", "", "teacher", 5, published, 0},
+		{"holiday", "term", "301", "", "teacher", 6, published, approved},
+		{"future", "later", "301", "", "other", 400, published, approved},
+	} {
+		event := models.Event{
+			ID: row.id, Revision: 2, Status: row.status, TermID: row.term, SubjectID: "subject",
+			Type: scheduleenum.EventType_EVENT_TYPE_LECTURE, Audiences: []models.Audience{{Group: row.group, Subgroup: row.subgroup, Course: 3}},
+			InstructorID: row.instructor, Date: new(day(row.offset)), StartMinute: new(int32(540)), DurationMinutes: 45, RoomID: new("room"),
+			ChangeType: scheduleenum.ChangeType_CHANGE_TYPE_ROOM, AuthorID: "publisher",
+		}
+		if err := store.InsertEvents(ctx, []models.Event{event}); err != nil {
+			t.Fatal(err)
+		}
+		if row.move != 0 {
+			before := event
+			before.StartMinute = new(int32(480))
+			if err := store.InsertChange(ctx, &models.Change{
+				ID: row.id + "-move", EventID: row.id, EventRevision: 1, Type: scheduleenum.ChangeType_CHANGE_TYPE_MOVE,
+				Status: row.move, Before: before, After: event, Reason: "Изменилось время", AuthorID: "publisher", SubmittedAt: time.Now(),
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+
+	input := &rpc.ScheduleFetchRequest{UpcomingMoves: true, IncludeDrafts: true, ByGroup: true,
+		Filter: &pb.ScheduleFilter{Group: "402", DateFrom: day(-1).Format(time.DateOnly)}}
+	for _, row := range []struct {
+		actor service.Actor
+		want  []string
+	}{
+		{service.Actor{ID: "student", Student: true, Groups: []string{"301"}}, []string{"today", "future"}},
+		{service.Actor{ID: "teacher", Teacher: true, CanPublish: true}, []string{"today", "teacher-only"}},
+	} {
+		result, err := schedule.Schedule(ctx, input, row.actor)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ids []string
+		for _, event := range result.UpcomingMoves {
+			ids = append(ids, event.Id)
+		}
+		if !slices.Equal(ids, row.want) || len(result.Events) != 0 || len(result.Transfers) != 0 {
+			t.Fatalf("%s upcoming moves: %v; want %v", row.actor.ID, result, row.want)
+		}
+	}
+	if _, err := schedule.Schedule(ctx, input, service.Actor{CanPublish: true}); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("staff without a personal calendar: %v", err)
+	}
+}
 
 func TestPersistedCalendarChecksAndCompleteness(t *testing.T) {
 	db := testDatabase(t)(t)

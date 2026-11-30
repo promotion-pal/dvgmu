@@ -1,6 +1,9 @@
-import type { FC, ReactNode } from "react";
+import { useState, type FC, type ReactNode } from "react";
+import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 
 interface FieldProps {
@@ -28,12 +31,15 @@ interface CommonFilterSelectProps {
     /** Label of the "nothing chosen" option; omit to make a choice mandatory. */
     allLabel?: string;
     className?: string;
+    searchable?: boolean;
+    compact?: boolean;
+    disabled?: boolean;
 }
 
-export const CommonFilterSelect: FC<CommonFilterSelectProps> = ({ label, value, onChange, options, allLabel, className }) => (
+export const CommonFilterSelect: FC<CommonFilterSelectProps> = ({ label, value, onChange, options, allLabel, className, searchable, compact, disabled }) => (
     <CommonFilterField label={label} className={className}>
-        <Select value={value ?? ALL_VALUE} onValueChange={(next) => onChange(next === ALL_VALUE ? undefined : next)}>
-            <SelectTrigger className="h-9 min-w-40 bg-background">
+        {searchable ? <SearchableFilterSelect {...{ label, value, onChange, options, allLabel, compact, disabled }} /> : <Select value={value ?? ALL_VALUE} disabled={disabled} onValueChange={(next) => onChange(next === ALL_VALUE ? undefined : next)}>
+            <SelectTrigger size={compact ? "sm" : "default"} className={cn("bg-background", compact ? "w-full min-w-0 text-xs" : "h-9 min-w-40")}>
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -44,9 +50,51 @@ export const CommonFilterSelect: FC<CommonFilterSelectProps> = ({ label, value, 
                     </SelectItem>
                 ))}
             </SelectContent>
-        </Select>
+        </Select>}
     </CommonFilterField>
 );
+
+function SearchableFilterSelect({ label, value, onChange, options, allLabel, compact, disabled }: CommonFilterSelectProps) {
+    const [open, setOpen] = useState(false);
+    const [search, setSearch] = useState("");
+    const query = search.trim().toLocaleLowerCase("ru");
+    const matches = options.filter((option) => option.label.toLocaleLowerCase("ru").includes(query));
+    const selected = options.find((option) => option.value === value);
+    const inputLabel = selected?.label ?? value ?? allLabel ?? "Выбрать";
+    const renderOption = (text: string, next?: string) => (
+        <Button key={next} type="button" variant="ghost" size="sm" className="w-full justify-between font-normal"
+            aria-pressed={next === value} onClick={() => {
+                onChange(next);
+                setOpen(false);
+            }}>
+            <span className="truncate">{text}</span>
+            {next === value && <CheckIcon aria-hidden="true" />}
+        </Button>
+    );
+
+    return (
+        <Popover open={open} onOpenChange={(next) => {
+            setOpen(next);
+            if (next) setSearch("");
+        }}>
+            <PopoverTrigger asChild>
+                <Button type="button" variant="outline" size={compact ? "sm" : "default"} disabled={disabled}
+                    className={cn("justify-between font-normal", compact ? "w-full min-w-0 text-xs" : "min-w-40 max-w-64")} aria-label={`${label}: ${inputLabel}`}>
+                    <span className="truncate">{inputLabel}</span>
+                    <ChevronsUpDownIcon className="text-muted-foreground" />
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="max-w-[calc(100vw-2rem)] gap-2 p-2" aria-label={label}>
+                <Input type="search" aria-label={`Поиск: ${label}`} placeholder="Поиск…" value={search} onChange={(event) => setSearch(event.target.value)} />
+                <div className="max-h-56 overflow-y-auto">
+                    {allLabel && renderOption(allLabel)}
+                    {matches.map((option) => renderOption(option.label, option.value))}
+                    {!matches.length && <p className="p-2 text-sm text-muted-foreground">Ничего не найдено</p>}
+                </div>
+            </PopoverContent>
+        </Popover>
+    );
+}
 
 interface CommonFilterChipsProps<T extends string | number> {
     label: string;

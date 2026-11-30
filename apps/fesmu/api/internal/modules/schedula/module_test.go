@@ -65,6 +65,12 @@ func TestMountForwardsOnlyVerifiedScheduleIdentity(t *testing.T) {
 		{"private rejects missing session", private, "", http.StatusUnauthorized, ""},
 		{"private rejects invalid session", private, "invalid", http.StatusUnauthorized, ""},
 		{"private uses verified session identity", private, session, http.StatusNoContent, uuid},
+		{"completeness is unavailable", serviceconnect.SchedulaServiceCompletenessFetchProcedure, session, http.StatusNotFound, ""},
+		{"slot search is unavailable", serviceconnect.SchedulaServiceSlotsFetchProcedure, session, http.StatusNotFound, ""},
+		{"workload placement is forwarded", serviceconnect.SchedulaServiceWorkloadPlaceProcedure, session, http.StatusNoContent, uuid},
+		{"draft checks are forwarded", serviceconnect.SchedulaServiceEventCheckFetchProcedure, session, http.StatusNoContent, uuid},
+		{"draft edits are forwarded", serviceconnect.SchedulaServiceEventSaveProcedure, session, http.StatusNoContent, uuid},
+		{"publication is forwarded", serviceconnect.SchedulaServiceEventPublishProcedure, session, http.StatusNoContent, uuid},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequest(http.MethodPost, tc.path, nil)

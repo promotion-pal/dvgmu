@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { CalendarIcon } from "lucide-react";
 import { ru } from "react-day-picker/locale";
 import { Calendar } from "@/shared/ui/calendar";
+import { cn } from "@/shared/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Button } from "@/shared/ui/button";
 import { today } from "./schedula.utils";
@@ -9,27 +10,32 @@ import { today } from "./schedula.utils";
 const localDate = (value: string) => new Date(value + "T00:00:00");
 const isoDateFormat = new Intl.DateTimeFormat("sv-SE");
 
-export function SchedulaDateField({ label, value, min, max, disabled, hideLabel, clearable, onChange }: {
+export function SchedulaDateField({ label, value, min, max, disabled, hideLabel, clearable, onChange, compact, open: controlledOpen, onOpenChange }: {
     label: string; value?: string; min?: string; max?: string; disabled?: boolean;
     hideLabel?: boolean; clearable?: boolean; onChange: (value: string) => void;
+    compact?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void;
 }) {
     const id = useId();
-    const [open, setOpen] = useState(false);
+    const [localOpen, setLocalOpen] = useState(false);
+    const open = controlledOpen ?? localOpen;
+    const setOpen = onOpenChange ?? setLocalOpen;
     const selected = value ? localDate(value) : undefined;
     const firstMonth = min ? localDate(min) : undefined;
     const lastMonth = max ? localDate(max) : undefined;
     const reference = selected ?? localDate(today());
     const month = firstMonth && reference < firstMonth ? firstMonth : lastMonth && reference > lastMonth ? lastMonth : reference;
-    const choose = (next: string) => { onChange(next); setOpen(false); };
+    const choose = (next: string) => { setOpen(false); onChange(next); };
     return <div className="grid min-w-0 gap-1 text-sm">
-        <label htmlFor={id} className={hideLabel ? "sr-only" : undefined}>{label}</label>
+        <label htmlFor={id} className={hideLabel ? "sr-only" : compact ? "text-xs font-medium text-muted-foreground" : undefined}>{label}</label>
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button id={id} type="button" variant="outline" disabled={disabled} className="w-full justify-between gap-3 px-3 font-normal tabular-nums">
+                <Button id={id} type="button" variant="outline" size={compact ? "sm" : "default"} disabled={disabled}
+                    className={cn("w-full justify-between font-normal tabular-nums", compact ? "text-xs" : "gap-3 px-3")}>
                     {selected ? selected.toLocaleDateString("ru-RU") : "Выбрать дату"}<CalendarIcon className="text-muted-foreground" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" collisionPadding={12} className="w-auto rounded-lg p-0" aria-label={label}>
+            <PopoverContent align="start" collisionPadding={12} className="w-auto rounded-lg p-0" aria-label={label}
+                onCloseAutoFocus={(event) => { if (controlledOpen !== undefined && document.querySelector('[data-slot="popover-trigger"][data-state="open"]')) event.preventDefault(); }}>
                 <Calendar mode="single" required autoFocus locale={ru} today={localDate(today())}
                     selected={selected} defaultMonth={month} startMonth={firstMonth} endMonth={lastMonth}
                     disabled={(day) => Boolean((firstMonth && day < firstMonth) || (lastMonth && day > lastMonth))}

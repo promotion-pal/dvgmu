@@ -34,11 +34,15 @@ func New(s *service.Service, users mdmconnect.UserServiceClient, directory mdmco
 }
 
 func (h *Handler) ScheduleFetch(ctx context.Context, req *connect.Request[rpc.ScheduleFetchRequest]) (*connect.Response[rpc.ScheduleFetchResponse], error) {
-	result, err := h.service.Schedule(ctx, req.Msg, actorFromContext(ctx))
+	actor := actorFromContext(ctx)
+	if err := require(!req.Msg.GetByGroup() || actor.Student || actor.Teacher); err != nil {
+		return nil, err
+	}
+	result, err := h.service.Schedule(ctx, req.Msg, actor)
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
-	events := slices.Concat(result.Events, result.Transfers)
+	events := slices.Concat(result.Events, result.Transfers, result.UpcomingMoves)
 	instructorIDs := make(map[string]struct{})
 	for _, event := range events {
 		if id := event.GetDetails().GetInstructorId(); id != "" {
@@ -70,7 +74,11 @@ func (h *Handler) PublicScheduleFetch(ctx context.Context, req *connect.Request[
 }
 
 func (h *Handler) CatalogFetch(ctx context.Context, _ *connect.Request[rpc.CatalogFetchRequest]) (*connect.Response[rpc.CatalogFetchResponse], error) {
-	catalog, err := h.service.Catalog(ctx, actorFromContext(ctx).CanEditCatalog)
+	actor := actorFromContext(ctx)
+	if err := require(actor.CanReadCatalog()); err != nil {
+		return nil, err
+	}
+	catalog, err := h.service.Catalog(ctx, actor.CanEditCatalog)
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
@@ -78,7 +86,14 @@ func (h *Handler) CatalogFetch(ctx context.Context, _ *connect.Request[rpc.Catal
 	if err != nil {
 		return nil, err
 	}
-	return connect.NewResponse(&rpc.CatalogFetchResponse{Catalog: catalog, Instructors: instructors}), nil
+	result := &rpc.CatalogFetchResponse{Catalog: catalog, Instructors: instructors, AcademicDurations: service.AcademicDurations()}
+	if actor.CanEdit || actor.CanEditCatalog {
+		result.StudentGroups, err = h.service.StudentGroupOptions(ctx)
+		if err != nil {
+			return nil, h.rpcError(ctx, err)
+		}
+	}
+	return connect.NewResponse(result), nil
 }
 
 func (h *Handler) CatalogSave(ctx context.Context, req *connect.Request[rpc.CatalogSaveRequest]) (*connect.Response[rpc.CatalogSaveResponse], error) {

@@ -39,6 +39,17 @@ func (s *Storage) Events(ctx context.Context, from, to time.Time, drafts bool) (
 	return findCalendarEvents(s.events(ctx), from, to, drafts)
 }
 
+func (s *Storage) UpcomingMoves(ctx context.Context, from time.Time) ([]models.Event, error) {
+	var events []models.Event
+	err := s.events(ctx).
+		Where("events.date >= ? AND events.status = ?", from, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED).
+		Where("NOT EXISTS (SELECT 1 FROM holidays WHERE holidays.date = events.date)").
+		Where("EXISTS (SELECT 1 FROM changes WHERE changes.event_id = events.id AND changes.type = ? AND changes.status = ?)",
+			scheduleenum.ChangeType_CHANGE_TYPE_MOVE, scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED).
+		Find(&events).Error
+	return events, err
+}
+
 func findCalendarEvents(query *gorm.DB, from, to time.Time, drafts bool) ([]models.Event, error) {
 	var events []models.Event
 	query = query.Where(`(events.status = ? OR NOT EXISTS (SELECT 1 FROM holidays WHERE holidays.date = events.date))`,
@@ -127,6 +138,19 @@ func (s *Storage) SubgroupMemberships(ctx context.Context, studentID string, gro
 	var rows []models.SubgroupMembership
 	err := s.db.WithContext(ctx).Where(`student_id = ? AND "group" IN ?`, studentID, groups).
 		Order("date_from").Find(&rows).Error
+	return rows, err
+}
+
+func (s *Storage) Subgroups(ctx context.Context, groups []string) ([]models.SubgroupMembership, error) {
+	var rows []models.SubgroupMembership
+	err := s.db.WithContext(ctx).Distinct("group", "subgroup").
+		Where(`"group" IN ?`, groups).Find(&rows).Error
+	return rows, err
+}
+
+func (s *Storage) SubgroupMembershipsInRange(ctx context.Context, groups []string, from, to time.Time) ([]models.SubgroupMembership, error) {
+	var rows []models.SubgroupMembership
+	err := s.db.WithContext(ctx).Where(`"group" IN ? AND date_from <= ? AND date_to >= ?`, groups, to, from).Find(&rows).Error
 	return rows, err
 }
 
@@ -363,11 +387,19 @@ func (s *Storage) WorkloadForEvent(ctx context.Context, eventID string) (*models
 	return &rows[0], nil
 }
 
-func (s *Storage) WorkloadDraftIDs(ctx context.Context, ids []string) ([]string, error) {
-	var linked []string
+func (s *Storage) WorkloadPlacements(ctx context.Context, ids []string) ([]models.WorkloadPlacement, error) {
+	var linked []models.WorkloadPlacement
 	err := s.db.WithContext(ctx).Model(&models.WorkloadPlacement{}).
-		Where("event_id IN ?", ids).Order("event_id").Pluck("event_id", &linked).Error
+		Where("event_id IN ?", ids).Select("event_id, hours").Order("event_id").Find(&linked).Error
 	return linked, err
+}
+
+func (s *Storage) PlacedDrafts(ctx context.Context, workloadID string, dates []time.Time) ([]models.Event, error) {
+	var drafts []models.Event
+	err := s.events(ctx).Joins("JOIN workload_placements p ON p.event_id = events.id").
+		Where("p.workload_id = ? AND events.date IN ? AND events.status = ?", workloadID, dates, scheduleenum.EventStatus_EVENT_STATUS_DRAFT).
+		Find(&drafts).Error
+	return drafts, err
 }
 
 // Include removed events so retrying the same revision can return its original result.

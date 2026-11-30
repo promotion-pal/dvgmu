@@ -46,5 +46,29 @@
     "email": "demo-student-2@fesmu.local",
     "first_name": "Второй",
     "last_name": "Демонстрационный"
+  },
+  {
+    "login": "demo-scheduler",
+    "password": "schedule-demo",
+    "object_guid": "20261201-0000-4000-8000-00000000000d",
+    "email": "demo-scheduler@fesmu.local",
+    "first_name": "Составитель",
+    "last_name": "Демонстрационный"
+  },
+  {
+    "login": "demo-instructor-2",
+    "password": "schedule-demo",
+    "object_guid": "20261201-0000-4000-8000-00000000000e",
+    "email": "demo-instructor-2@fesmu.local",
+    "first_name": "Другой преподаватель",
+    "last_name": "Демонстрационный"
+  },
+  {
+    "login": "demo-student-3",
+    "password": "schedule-demo",
+    "object_guid": "20261201-0000-4000-8000-00000000000f",
+    "email": "demo-student-3@fesmu.local",
+    "first_name": "Студент другой группы",
+    "last_name": "Демонстрационный"
   }
 ]

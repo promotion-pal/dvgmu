@@ -12,11 +12,10 @@ interface Props {
     event: Event;
     catalog?: CatalogFetchResponse;
     canPublish: boolean;
-    openRow?: (termId: string, rowId: string) => void;
     onRefresh: () => void;
 }
 
-export function SchedulaEventWorkload({ event, catalog, canPublish, openRow, onRefresh }: Props) {
+export function SchedulaEventWorkload({ event, catalog, canPublish, onRefresh }: Props) {
     const [result, setResult] = useState<EventWorkloadFetchResponse>();
     const [error, setError] = useState("");
     const [attempt, setAttempt] = useState(0);
@@ -49,14 +48,13 @@ export function SchedulaEventWorkload({ event, catalog, canPublish, openRow, onR
     ].filter(Boolean).join(" · ");
     const effect = workload
         ? `В нагрузку «${name}» вернутся ${workload.placementHours} ак. ч.`
-        : "Пара создана отдельно от реестра. При отмене остаток нагрузки сохранится.";
+        : "Занятие создано отдельно от реестра. При отмене остаток нагрузки сохранится.";
 
     return <section aria-label="Учебная нагрузка" className="space-y-2 rounded-md border p-3 text-sm">
         {item && workload ? <>
             <p className="font-medium">{name}</p>
-            <p>{cancelled ? `Возвращено ${workload.placementHours} ак. ч.` : `На пару отведено ${workload.placementHours} ак. ч.`} Остаток — {workload.remainingHours} ак. ч.</p>
-            {openRow && <Button size="sm" variant="outline" onClick={() => openRow(item.termId, item.id)}>Открыть позицию в реестре</Button>}
-        </> : <p>{cancelled ? "Пара создана отдельно от реестра. Отмена не изменила остаток нагрузки." : effect}</p>}
+            <p>{cancelled ? `Возвращено ${workload.placementHours} ак. ч.` : `На занятие отведено ${workload.placementHours} ак. ч.`} Остаток — {workload.remainingHours} ак. ч.</p>
+        </> : <p>{cancelled ? "Занятие создано отдельно от реестра. Отмена не изменила остаток нагрузки." : effect}</p>}
         {canPublish && published && !cancelled && <Button size="sm" variant="outline" onClick={() => setConfirming(true)}>Отменить занятие</Button>}
         {confirming && <SchedulaCancel event={event} preview={effect} onClose={() => setConfirming(false)}
             onRefresh={() => { setConfirming(false); onRefresh(); }}

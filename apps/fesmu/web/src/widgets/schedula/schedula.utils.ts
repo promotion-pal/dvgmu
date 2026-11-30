@@ -59,8 +59,8 @@ export const addDays = (isoDate: string, days: number) => {
     return date.toISOString().slice(0, 10);
 };
 
-export const dateLabel = (isoDate: string) => isoDate ? new Intl.DateTimeFormat("ru-RU", {
-    weekday: "short", month: "long", day: "numeric", timeZone: "UTC",
+export const dateLabel = (isoDate: string, withYear = false) => isoDate ? new Intl.DateTimeFormat("ru-RU", {
+    weekday: "short", year: withYear ? "numeric" : undefined, month: "long", day: "numeric", timeZone: "UTC",
 }).format(new Date(`${isoDate}T12:00:00Z`)) : "Дата не назначена";
 
 export function scheduleDate(value?: string) {
@@ -110,4 +110,20 @@ export function eventFields(event: Event | PublicEvent) {
         point: event.details?.meetingPoint || event.room?.site?.meetingPoint,
         instructor: [event.instructorName, event.details?.department].filter(Boolean).join(" · "),
     };
+}
+
+export function durationLabel(minutes: number) {
+    const hours = Math.floor(minutes / 60);
+    return [hours && `${hours} ч`, minutes % 60 && `${minutes % 60} мин`].filter(Boolean).join(" ") || "0 мин";
+}
+
+export const workloadDragType = "application/x-schedula-workload";
+
+export function workloadSearch(search: string, termId?: string, itemId?: string) {
+    const params = new URLSearchParams(search);
+    if (termId) params.set("workload", termId);
+    else params.delete("workload");
+    if (itemId) params.set("workloadItem", itemId);
+    else params.delete("workloadItem");
+    return params.toString();
 }

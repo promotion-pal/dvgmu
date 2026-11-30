@@ -1,42 +1,66 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { EventType, Recurrence } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
+import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type { CatalogFetchResponse, WorkloadCell, WorkloadGridFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
-import { SchedulaSelect } from "./schedula-select.ui";
 import { Button } from "@/shared/ui/button";
+import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
-import { Switch } from "@/shared/ui/switch";
+import { CommonFilterSelect } from "@/shared/components/filter";
+import { cn } from "@/shared/lib/utils";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaDateField } from "./schedula-date-field.ui";
+import { SchedulaEditor } from "./schedula-editor.ui";
 import { SchedulaSeriesDates } from "./schedula-series-dates.ui";
-import { dateLabel, eventTypes, scheduleDate, timeLabel, today } from "./schedula.utils";
+import { addDays, dateLabel, durationLabel, eventTypes, scheduleDate, timeLabel, today, workloadDragType } from "./schedula.utils";
+
+export interface WorkloadDrop {
+    itemId: string;
+    roomId: string;
+    startMinute: number;
+    view: URLSearchParams;
+}
 
 interface Props {
+    filters: ReactNode;
+    filterHost: HTMLDivElement | null;
+    drop?: WorkloadDrop;
+    onDropItem: (drop: WorkloadDrop) => void;
     item: WorkloadItem;
     catalog: CatalogFetchResponse;
     initialDate?: string;
     busy: boolean;
+    canPublish: boolean;
     setBusy: (value: boolean) => void;
-    onBack: () => void;
     onSaved: () => void;
 }
 
 const recurrenceOptions = [
     { value: Recurrence.UNSPECIFIED, label: "Одно занятие" },
     { value: Recurrence.WEEKLY, label: "Каждую неделю" },
-    { value: Recurrence.ODD, label: "По нечётным учебным неделям" },
-    { value: Recurrence.EVEN, label: "По чётным учебным неделям" },
+    { value: Recurrence.ODD, label: "По нечётным неделям" },
+    { value: Recurrence.EVEN, label: "По чётным неделям" },
 ];
 const weekdayOptions = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"]
-    .map((label, index) => ({ label, value: index + 1 }));
+    .map((label, index) => ({ label, short: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][index], value: index + 1 }));
+const maxAttendance = 2147483647;
+const availabilityColors = {
+    all: "border-emerald-300 bg-emerald-100 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
+    partial: "border-orange-300 bg-orange-100 text-orange-950 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-200",
+    unavailable: "border-red-300 bg-red-100 text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-200",
+};
 
-export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, onBack, onSaved }: Props) {
+export function SchedulaPlacement({ filters, filterHost, item, drop, onDropItem, catalog, initialDate, busy, canPublish, setBusy, onSaved }: Props) {
     const userId = useUserProvider((state) => state.user?.uuid);
     const storageKey = userId ? JSON.stringify(["schedula-placement", userId, item.termId, item.id]) : undefined;
+    const termViewKey = userId ? JSON.stringify(["schedula-planner", userId, item.termId]) : undefined;
     const [savedView] = useState(() => {
+        if (drop) return drop.view;
         try {
-            return new URLSearchParams(storageKey ? sessionStorage.getItem(storageKey) ?? "" : "");
+            return new URLSearchParams(storageKey ? sessionStorage.getItem(storageKey) ?? (termViewKey && sessionStorage.getItem(termViewKey)) ?? "" : "");
         } catch {
             return new URLSearchParams();
         }
@@ -44,23 +68,33 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
     const clampDate = (value: string) => value < item.dateFrom ? item.dateFrom : value > item.dateTo ? item.dateTo : value;
     const [date, setDate] = useState(() => clampDate(scheduleDate(savedView.get("date") ?? undefined) ?? initialDate ?? today()));
     const [recurrence, setRecurrence] = useState(() => recurrenceOptions.find(
-        (option) => option.value === Number(savedView.get("recurrence")))?.value ?? Recurrence.UNSPECIFIED);
+        (option) => option.value === Number(savedView.get("recurrence") ?? Recurrence.WEEKLY))?.value ?? Recurrence.WEEKLY);
     const [dateTo, setDateTo] = useState(() => clampDate(scheduleDate(savedView.get("dateTo") ?? undefined) ?? item.dateTo));
     const [weekday, setWeekday] = useState(() => weekdayOptions.find((option) => option.value === Number(savedView.get("weekday")))?.value
         ?? (new Date(date + "T12:00:00Z").getUTCDay() || 7));
+    const [calendar, setCalendar] = useState<"start" | "end">();
+    const trigger = useRef<HTMLButtonElement>(null);
+    const dateWeekday = new Date(date + "T12:00:00Z").getUTCDay() || 7;
     const series = recurrence !== Recurrence.UNSPECIFIED;
+    const [onlySuitable, setOnlySuitable] = useState(savedView.get("suitable") === "1");
     const [attendance, setAttendance] = useState(savedView.get("attendance") ?? "");
+    const [manualAttendance, setManualAttendance] = useState(() =>
+        (savedView.get("attendanceMode") ?? (savedView.get("attendance") ? "manual" : "auto")) === "manual");
+    const useManualAttendance = onlySuitable && manualAttendance;
+    const expectedAttendance = useManualAttendance ? Number(attendance) : 0;
     const [department, setDepartment] = useState("");
     const [meetingPoint, setMeetingPoint] = useState("");
     const [version, setVersion] = useState(0);
     const day = useMemo(() => ({ workloadId: item.id, revision: item.revision, date,
-        expectedAttendance: Number(attendance), department, meetingPoint, repeat: series ? { dateTo, weekday, recurrence } : undefined }),
-        [item.id, item.revision, date, attendance, department, meetingPoint, series, dateTo, weekday, recurrence]);
+        expectedAttendance, department, meetingPoint, repeat: series ? { dateTo, weekday, recurrence } : undefined }),
+        [item.id, item.revision, date, expectedAttendance, department, meetingPoint, series, dateTo, weekday, recurrence]);
     const [result, setResult] = useState<{ day: typeof day; version: number; grid?: WorkloadGridFetchResponse; error?: string }>();
-    const [choice, setChoice] = useState<{ day: typeof day; cell: WorkloadCell; requestId: string }>();
+    const [choice, setChoice] = useState<{ day: typeof day; roomId: string; startMinute: number; requestId: string } | undefined>(() =>
+        drop && drop.view.get("date") === date ? { day, roomId: drop.roomId, startMinute: drop.startMinute, requestId: crypto.randomUUID() } : undefined);
     const [error, setError] = useState("");
-    const valid = (!series || (date <= dateTo && dateTo <= item.dateTo)) && date >= item.dateFrom && date <= item.dateTo && Number.isSafeInteger(day.expectedAttendance)
-        && day.expectedAttendance >= 0 && day.expectedAttendance <= 2147483647;
+    const validAttendance = !useManualAttendance || (Number.isInteger(expectedAttendance) && expectedAttendance >= 1 && expectedAttendance <= maxAttendance);
+    const validDate = (!series || (date <= dateTo && dateTo <= item.dateTo)) && date >= item.dateFrom && date <= item.dateTo;
+    const valid = validAttendance && validDate;
     useEffect(() => {
         if (!valid) return;
         const controller = new AbortController();
@@ -84,17 +118,20 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
     }, [grid]);
     const [siteId, setSiteId] = useState(() => catalog.catalog?.sites.find((site) => site.id === savedView.get("site"))?.id ?? "");
     const [roomId, setRoomId] = useState(savedView.get("room") ?? "");
-    const [onlySuitable, setOnlySuitable] = useState(savedView.get("suitable") === "1");
+    const view = useMemo(() => new URLSearchParams({ date, dateTo, recurrence: String(recurrence), weekday: String(weekday),
+        site: siteId, room: roomId, suitable: onlySuitable ? "1" : "0" }), [date, dateTo, recurrence, weekday, siteId, roomId, onlySuitable]);
     useEffect(() => {
         if (!storageKey) return;
-        const view = new URLSearchParams({ date, dateTo, recurrence: String(recurrence), weekday: String(weekday),
-            site: siteId, room: roomId, suitable: onlySuitable ? "1" : "0", attendance });
         try {
-            sessionStorage.setItem(storageKey, view.toString());
+            const itemView = new URLSearchParams(view);
+            itemView.set("attendance", attendance);
+            itemView.set("attendanceMode", manualAttendance ? "manual" : "auto");
+            sessionStorage.setItem(storageKey, itemView.toString());
+            if (termViewKey) sessionStorage.setItem(termViewKey, view.toString());
         } catch {
             // Placement still works when the browser cannot save the view.
         }
-    }, [storageKey, date, dateTo, recurrence, weekday, siteId, roomId, onlySuitable, attendance]);
+    }, [storageKey, termViewKey, view, attendance, manualAttendance]);
     const suitabilityId = useId();
     const balance = grid?.item ?? item;
     const participants = grid?.expectedAttendance ?? 0;
@@ -104,23 +141,45 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
     const activeRoomId = candidateRooms.some((room) => room.id === roomId) ? roomId : "";
     const rooms = activeRoomId ? candidateRooms.filter((room) => room.id === activeRoomId) : candidateRooms;
     const visibleRows = Array.from(rows).filter(([, cells]) => rooms.some((room) => cells.has(room.id)));
-    const selection = choice?.day === day && rooms.some((room) => room.id === choice.cell.roomId) ? choice : undefined;
-    const selected = selection && !refreshing ? rows.get(selection.cell.startMinute)?.get(selection.cell.roomId) : undefined;
+    const selection = choice?.day === day && rooms.some((room) => room.id === choice.roomId) ? choice : undefined;
+    const selected = selection ? rows.get(selection.startMinute)?.get(selection.roomId) : undefined;
     const toggleSuitability = (enabled: boolean) => {
         setOnlySuitable(enabled);
         setChoice(undefined);
         setError("");
     };
     const remaining = balance.plannedHours - balance.draftHours - balance.publishedHours;
-    const [notice, setNotice] = useState("");
-    const placed = (count: number) => {
+    const [notice, setNotice] = useState(drop && drop.view.get("date") !== date ? "Выбранная дата вне периода этой нагрузки. Выберите дату и время занятия." : "");
+    const [editing, setEditing] = useState<Event>();
+    const cellDrafts = selected ? grid?.drafts.filter(({ details }) => details?.roomId === selected.roomId &&
+        details.startMinute !== undefined && details.startMinute < selected.startMinute + item.durationMinutes &&
+        selected.startMinute < details.startMinute + details.durationMinutes) : [];
+    const refreshDrafts = () => {
         setChoice(undefined);
-        setNotice(count === 1 ? "Пара сохранена в черновиках." : `Сохранено черновиков: ${count}.`);
         setVersion((v) => v + 1);
         onSaved();
     };
+    const unplace = async (draft: Event) => {
+        setBusy(true);
+        setError("");
+        try {
+            await schedulaClient.workloadUnplace({ eventId: draft.id, revision: draft.revision });
+            setNotice("Занятие снято. Часы возвращены в остаток нагрузки.");
+            refreshDrafts();
+        } catch (cause) {
+            const failure = ConnectError.from(cause);
+            setError(failure.rawMessage);
+            if (failure.code === Code.FailedPrecondition || failure.code === Code.NotFound) refreshDrafts();
+        } finally {
+            setBusy(false);
+        }
+    };
+    const placed = (count: number) => {
+        setNotice(count === 1 ? "Занятие сохранено в черновиках." : `Сохранено черновиков: ${count}.`);
+        refreshDrafts();
+    };
     const confirm = async () => {
-        if (series || !choice || !selected || selected.blockers.length || remaining < item.hoursPerClass || busy) return;
+        if (series || refreshing || !choice || !selected || selected.blockers.length || remaining < item.hoursPerClass || busy) return;
         setBusy(true);
         setError("");
         try {
@@ -135,87 +194,154 @@ export function SchedulaPlacement({ item, catalog, initialDate, busy, setBusy, o
             setBusy(false);
         }
     };
-    return <section className="min-w-0 space-y-3">
-        <div className="text-sm">
-            <h3 className="font-semibold">{catalog.catalog?.subjects.find((s) => s.id === item.subjectId)?.name} · {eventTypes[item.type]}</h3>
-            <p>{catalog.instructors.find((t) => t.id === item.instructorId)?.name ?? item.instructorId} · {item.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", ")}</p>
-            <p>{item.durationMinutes} мин · {item.hoursPerClass} ак. ч. за пару {grid && !refreshing && <>· Остаток {remaining} ак. ч.</>}</p>
-        </div>
-        {notice && <p role="status" className="text-sm">{notice}</p>}
-        <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2" onChange={() => setError("")}>
-            <SchedulaSelect label="Повторение" options={recurrenceOptions} value={recurrence} disabled={busy}
-                onChange={(value) => { setRecurrence(value); setError(""); }} />
-            <SchedulaDateField label={series ? "Начало периода" : "Дата занятия"} min={item.dateFrom} max={item.dateTo} value={date} disabled={busy}
-                onChange={(value) => { setDate(value); setError(""); }} />
-            {series && <>
-                <SchedulaDateField label="Конец периода" min={date} max={item.dateTo} value={dateTo} disabled={busy}
-                    onChange={(value) => { setDateTo(value); setError(""); }} />
-                <SchedulaSelect label="День недели" options={weekdayOptions} value={weekday} disabled={busy}
-                    onChange={(value) => { setWeekday(value); setError(""); }} />
-            </>}
-            <SchedulaSelect label="Корпус или база" value={siteId} disabled={busy}
-                options={[{ value: "", label: "Все корпуса" }, ...(catalog.catalog?.sites ?? []).map((site) => ({ value: site.id, label: site.name }))]}
-                onChange={(value) => { setSiteId(value); setRoomId(""); setChoice(undefined); setError(""); }} />
-            <SchedulaSelect label="Аудитория" value={activeRoomId} disabled={busy}
-                options={[{ value: "", label: "Все аудитории" }, ...candidateRooms.map((room) => ({ value: room.id, label: room.name }))]}
-                onChange={(value) => { setRoomId(value); setChoice(undefined); setError(""); }} />
-            <label className="grid gap-1 text-sm">Число участников<Input type="number" min={1} placeholder={participants > 0 && !attendance ? `По составу группы: ${participants}` : "По составу группы"} value={attendance} onChange={(e) => setAttendance(e.target.value)} /></label>
-            <div className="flex items-center gap-2 self-end py-2">
-                <Switch id={suitabilityId} checked={onlySuitable} disabled={busy} onCheckedChange={toggleSuitability} />
-                <label htmlFor={suitabilityId} className="cursor-pointer text-sm">Только подходящие аудитории</label>
+    return <>
+        {filterHost && createPortal(<div className="space-y-2">
+            <div className="text-sm">
+                <p className="font-semibold">{catalog.catalog?.subjects.find((s) => s.id === item.subjectId)?.name ?? item.subjectId} · {eventTypes[item.type]}</p>
+                <p>{catalog.instructors.find((t) => t.id === item.instructorId)?.name ?? item.instructorId} · {item.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", ")}</p>
+                <p>{item.hoursPerClass} ак. ч. · {durationLabel(item.durationMinutes)} с учётом перерывов {grid && !refreshing && <>· Остаток {remaining} ак. ч.</>}</p>
             </div>
-            {item.type === EventType.CLINICAL_CYCLE && <>
-                <label className="grid gap-1 text-sm">Кафедра<Input value={department} onChange={(e) => setDepartment(e.target.value)} /></label>
-                <label className="grid gap-1 text-sm">Точка сбора<Input value={meetingPoint} placeholder="По выбранной площадке" onChange={(e) => setMeetingPoint(e.target.value)} /></label>
-            </>}
-        </fieldset>
-        {grid && refreshing && <p role="status">Обновляем занятость и остаток…</p>}
-        {!valid ? <p role="alert">Проверьте дату в пределах нагрузки и число участников.</p> :
-            !current ? <p role="status">Проверяем занятость…</p> :
-                current.error ? <div role="alert">{current.error} <Button variant="outline" onClick={() => setVersion((v) => v + 1)}>Обновить</Button></div> :
-                    onlySuitable && !candidateRooms.length ? <div className="space-y-2" role="status">
-                        <p>{!participants ? "Укажите число участников, чтобы подобрать аудиторию по вместимости." :
-                            `Подходящих аудиторий нет. Нужно мест: ${participants}.${balance.equipment.length ? ` Требуемое оборудование: ${balance.equipment.join(", ")}.` : ""}`}</p>
-                        <Button variant="outline" size="sm" onClick={() => toggleSuitability(false)}>Снять отбор по требованиям</Button>
-                    </div> :
-                    !visibleRows.length ? <p>По выбранным условиям нет аудиторий с рабочим интервалом нужной длительности.</p> :
-                        <div aria-busy={refreshing} className="max-h-[38dvh] overflow-auto rounded-md border">
-                            <table className="w-full border-collapse text-left text-xs">
-                                <caption className="sr-only">Время начала и доступность аудиторий</caption>
-                                <thead className="sticky top-0 z-10 bg-background"><tr><th className="p-2">Начало</th>{rooms.map((room) =>
-                                    <th key={room.id} className="min-w-32 border-l p-2">{room.name}<span className="block font-normal">{room.site?.name}</span></th>)}</tr></thead>
-                                <tbody>{visibleRows.map(([start, cells]) => <tr key={start} className="border-t">
-                                    <th className="sticky left-0 bg-background p-2">{timeLabel(start)}</th>
-                                    {rooms.map((room) => {
-                                        const cell = cells.get(room.id);
-                                        return <td key={room.id} className="border-l p-1">{!cell ? <span>Закрыто</span> :
-                                            !series && cell.blockers.length ? <details key={day.date} className="min-w-32 rounded border bg-muted/40 p-2"
-                                                onToggle={(e) => { if (e.currentTarget.open) { setChoice(undefined); setError(""); } }}>
-                                                <summary className="cursor-pointer font-medium">Недоступно · {cell.blockers.length}</summary>
-                                                <ul className="mt-2 list-disc space-y-1 pl-4">{cell.blockers.map((reason, index) =>
-                                                    <li key={index}>{reason}</li>)}</ul>
-                                            </details> :
-                                                <button type="button" disabled={busy || refreshing} aria-pressed={selected === cell}
-                                                    aria-label={`${timeLabel(start)}, ${room.name}`}
-                                                    className="w-full rounded border p-2 text-left hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-                                                    onClick={() => { setError(""); setChoice({ day, cell, requestId: crypto.randomUUID() }); }}>
-                                                    {series ? `Свободно дат: ${cell.availableCount} из ${grid?.dateCount}` : selected === cell ? "Выбрано" : "Свободно"}
-                                                </button>}</td>;
-                                    })}
-                                </tr>)}</tbody>
-                            </table>
-                        </div>}
-        {series && selection && <SchedulaSeriesDates key={selection.requestId} day={day} cell={selection.cell}
-            room={rooms.find((r) => r.id === selection.cell.roomId)?.name ?? selection.cell.roomId} busy={busy} setBusy={setBusy}
-            onSaved={placed} onConflict={() => setVersion((v) => v + 1)} />}
-        {!series && selected && !selected.blockers.length && <div className="rounded-md border p-3 text-sm" role="status">
-            <p>{dateLabel(date)} · {timeLabel(selected.startMinute)}–{timeLabel(selected.startMinute + item.durationMinutes)} · {rooms.find((room) => room.id === selected.roomId)?.name}</p>
-            {remaining < item.hoursPerClass ? <p>Недостаточно часов для ещё одной пары.</p> :
-                <p>В черновик перейдёт {item.hoursPerClass} ак. ч. Остаток после размещения — {remaining - item.hoursPerClass} ак. ч.</p>}
-            {selected.warnings.map((w) => <p key={w}>{w}</p>)}
-        </div>}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <div className="flex flex-wrap gap-2">{!series && <Button disabled={busy || !selected || !!selected.blockers.length || remaining < item.hoursPerClass} onClick={confirm}>Подтвердить размещение</Button>}
-            <Button variant="outline" disabled={busy} onClick={onBack}>К реестру</Button></div>
-    </section>;
+            <fieldset disabled={busy} className="min-w-0 space-y-2" onChange={() => setError("")}>
+                <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+                    {filters}
+                    <CommonFilterSelect compact searchable label="Корпус или база" value={siteId || undefined} disabled={busy} className="w-36"
+                        allLabel="Все корпуса" options={(catalog.catalog?.sites ?? []).map((site) => ({ value: site.id, label: site.name }))}
+                        onChange={(value) => { setSiteId(value ?? ""); setRoomId(""); setChoice(undefined); setError(""); }} />
+                    <CommonFilterSelect compact searchable label="Аудитория" value={activeRoomId || undefined} disabled={busy} className="w-36"
+                        allLabel="Все аудитории" options={candidateRooms.map((room) => ({ value: room.id, label: room.name }))}
+                        onChange={(value) => { setRoomId(value ?? ""); setChoice(undefined); setError(""); }} />
+                    <div className="flex h-8 items-center gap-2">
+                        <Checkbox id={suitabilityId} checked={onlySuitable} onCheckedChange={(checked) => toggleSuitability(checked === true)} />
+                        <label htmlFor={suitabilityId} className="cursor-pointer text-xs">Только подходящие аудитории</label>
+                    </div>
+                    {onlySuitable && <CommonFilterSelect compact searchable label="Число участников" value={manualAttendance ? "manual" : "auto"}
+                        disabled={busy} className="w-40" options={[
+                            { value: "auto", label: !manualAttendance && participants > 0 ? `Автоматически · ${participants}` : "Автоматически" },
+                            { value: "manual", label: "Вручную" },
+                        ]}
+                        onChange={(value) => { setManualAttendance(value === "manual"); setError(""); }} />}
+                    {useManualAttendance && <Input type="number" aria-label="Число участников вручную" min={1} max={maxAttendance}
+                        className="h-8 w-28 text-xs md:text-xs" aria-invalid={!validAttendance} placeholder="Численность"
+                        value={attendance} onChange={(e) => setAttendance(e.target.value)} />}
+                </div>
+                <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+                    <div className="space-y-1" role="group" aria-label="Повторение">
+                        <p className="text-xs font-medium text-muted-foreground">Повторение</p>
+                        <div className="flex flex-wrap gap-1">{recurrenceOptions.map(({ value, label }) =>
+                            <Button type="button" key={value} size="sm" variant={recurrence === value ? "default" : "outline"} className="text-xs" aria-pressed={recurrence === value}
+                                onClick={() => { setRecurrence(value); setError(""); if (!series) { setWeekday(dateWeekday); if (dateTo < date) setDateTo(date); } }}>{label}</Button>)}</div>
+                    </div>
+                    <div className={series ? "grid w-66 max-w-full grid-cols-2 gap-2" : "w-32"}>
+                        <SchedulaDateField compact label={series ? "Начало периода" : "Дата занятия"} value={date} min={item.dateFrom} max={item.dateTo} disabled={busy}
+                            open={calendar === "start"} onOpenChange={(open) => setCalendar((v) => open ? "start" : v === "start" ? undefined : v)}
+                            onChange={(value) => { setDate(value); setError(""); if (series) { if (dateTo < value) setDateTo(value); setCalendar("end"); } }} />
+                        {series && <SchedulaDateField compact label="Конец периода" value={dateTo} min={date} max={item.dateTo} disabled={busy}
+                            open={calendar === "end"} onOpenChange={(open) => setCalendar((v) => open ? "end" : v === "end" ? undefined : v)}
+                            onChange={(value) => { setDateTo(value); setError(""); }} />}
+                    </div>
+                    <div role="group" aria-label="День недели" className="space-y-1">
+                        <p className="text-xs font-medium text-muted-foreground">День недели</p>
+                        <div className="flex flex-wrap gap-0.5">{weekdayOptions.map(({ value, label, short }) => {
+                            const target = addDays(date, value - dateWeekday);
+                            const active = value === (series ? weekday : dateWeekday);
+                            return <Button key={value} type="button" size="sm" variant={active ? "default" : "outline"} className="min-w-8 px-1 text-xs"
+                                aria-label={label} aria-pressed={active} disabled={!series && (target < item.dateFrom || target > item.dateTo)}
+                                onClick={() => { setError(""); if (series) setWeekday(value); else setDate(target); }}>{short}</Button>;
+                        })}</div>
+                    </div>
+                    {item.type === EventType.CLINICAL_CYCLE && <>
+                        <label className="grid gap-1 text-xs font-medium text-muted-foreground">Кафедра<Input className="h-8" value={department} onChange={(e) => setDepartment(e.target.value)} /></label>
+                        <label className="grid gap-1 text-xs font-medium text-muted-foreground">Точка сбора<Input className="h-8" value={meetingPoint} placeholder="По выбранной площадке" onChange={(e) => setMeetingPoint(e.target.value)} /></label>
+                    </>}
+                </div>
+            </fieldset>
+            {notice && <p role="status" className="text-sm">{notice}</p>}
+            {grid && refreshing && <p role="status" className="text-sm">Обновляем занятость и остаток…</p>}
+        </div>, filterHost)}
+        <section aria-label="Время и аудитории" className="min-w-0 space-y-3">
+            {!validAttendance ? <p role="alert">Укажите целое число участников от 1 до {maxAttendance.toLocaleString("ru-RU")}.</p> :
+                !validDate ? <p role="alert">Проверьте дату в пределах нагрузки.</p> :
+                !current ? <p role="status">Проверяем занятость…</p> :
+                    current.error ? <div role="alert">{current.error} <Button variant="outline" onClick={refreshDrafts}>Обновить</Button></div> :
+                        onlySuitable && !candidateRooms.length ? <div className="space-y-2" role="status">
+                            <p>{!participants ? "Укажите число участников, чтобы подобрать аудиторию по вместимости." :
+                                `Подходящих аудиторий нет. Нужно мест: ${participants}.${balance.equipment.length ? ` Требуемое оборудование: ${balance.equipment.join(", ")}.` : ""}`}</p>
+                            <Button variant="outline" size="sm" onClick={() => toggleSuitability(false)}>Снять отбор по требованиям</Button>
+                        </div> :
+                        !grid || !visibleRows.length ? <p>По выбранным условиям нет аудиторий с рабочим интервалом нужной длительности.</p> :
+                            <div aria-busy={refreshing} className="max-h-[60dvh] overflow-auto rounded-md border">
+                                <table className="w-full border-collapse text-left text-xs">
+                                    <caption className="sr-only">Время начала и доступность аудиторий</caption>
+                                    <thead className="sticky top-0 z-10 bg-background"><tr><th className="p-2">Время занятия</th>{rooms.map((room) =>
+                                        <th key={room.id} className="min-w-32 border-l p-2">{room.name}<span className="block font-normal">{room.site?.name}</span></th>)}</tr></thead>
+                                    <tbody>{visibleRows.map(([start, cells]) => <tr key={start} className="border-t">
+                                        <th className="sticky left-0 bg-background p-2"><span className="whitespace-nowrap">{timeLabel(start)}–{timeLabel(start + item.durationMinutes)}</span></th>
+                                        {rooms.map((room) => {
+                                            const cell = cells.get(room.id);
+                                            const availableCount = cell?.availableCount ?? 0;
+                                            const availability = availableCount === 0 ? "unavailable" : availableCount === grid.dateCount ? "all" : "partial";
+                                            const label = !cell ? "Закрыто" : series ? `Свободно дат: ${availableCount} из ${grid.dateCount}` :
+                                                cell.blockers.length ? `Недоступно · ${cell.blockers.length}` : selected === cell ? "Выбрано" : "Свободно";
+                                            return <td key={room.id} className="border-l p-1"
+                                                onDragOver={(e) => {
+                                                    if (!busy && e.dataTransfer.types.includes(workloadDragType)) {
+                                                        e.preventDefault();
+                                                        e.dataTransfer.dropEffect = "copy";
+                                                    }
+                                                }}
+                                                onDrop={(e) => {
+                                                    e.preventDefault();
+                                                    const id = e.dataTransfer.getData(workloadDragType);
+                                                    if (!id || busy) return;
+                                                    if (id !== item.id) onDropItem({ itemId: id, roomId: room.id, startMinute: start, view });
+                                                    else {
+                                                        setError("");
+                                                        setChoice({ day, roomId: room.id, startMinute: start, requestId: crypto.randomUUID() });
+                                                    }
+                                                }}>{!cell ? <span className={cn("block rounded border p-2", availabilityColors.unavailable)}>{label}</span> :
+                                                    <button type="button" disabled={busy || refreshing} aria-pressed={selected === cell}
+                                                        aria-label={`${timeLabel(start)}, ${room.name}, ${label}`}
+                                                        className={cn("w-full rounded border p-2 text-left enabled:hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:inset-ring-2 aria-pressed:inset-ring-ring dark:enabled:hover:brightness-125", availabilityColors[availability])}
+                                                        onClick={(event) => { trigger.current = event.currentTarget; setError(""); setChoice({ day, roomId: cell.roomId, startMinute: cell.startMinute, requestId: crypto.randomUUID() }); }}>
+                                                        {label}
+                                                    </button>}</td>;
+                                        })}
+                                    </tr>)}</tbody>
+                                </table>
+                            </div>}
+            {choice?.day === day && !refreshing && grid && !selected && <p role="status">Для этой позиции выбранные время и аудитория недоступны. Выберите другую ячейку.</p>}
+            {!editing && selected && (series || selected.blockers.length > 0) && <Dialog open onOpenChange={(open) => { if (!open && !busy) setChoice(undefined); }}>
+                <DialogContent className="max-h-[85dvh] overflow-y-auto" onCloseAutoFocus={(event) => {
+                    if (trigger.current?.isConnected) { event.preventDefault(); trigger.current.focus(); }
+                }}>
+                    <DialogHeader><DialogTitle>{series ? "Размещение серии" : "Ячейка недоступна"}</DialogTitle>
+                        <DialogDescription>{series ? `${dateLabel(date)} – ${dateLabel(dateTo)}` : dateLabel(date)} · {timeLabel(selected.startMinute)}–{timeLabel(selected.startMinute + item.durationMinutes)} · {rooms.find((r) => r.id === selected.roomId)?.name}</DialogDescription>
+                    </DialogHeader>
+                    {!series && <ul className="list-disc space-y-1 pl-5 text-sm">{selected.blockers.map((reason, index) => <li key={index}>{reason}</li>)}</ul>}
+                    {series && selection && <SchedulaSeriesDates key={selection.requestId} day={day} cell={selected}
+                        room={rooms.find((r) => r.id === selection.roomId)?.name ?? selection.roomId} busy={busy} setBusy={setBusy}
+                        onSaved={placed} onConflict={() => setVersion((v) => v + 1)} />}
+                    {!!cellDrafts?.length && <section className="space-y-2 rounded-md border p-3 text-sm">
+                        <h3 className="font-semibold">Черновики позиции в этой ячейке</h3>
+                        {cellDrafts.map((draft) => <div key={draft.id} className="flex flex-wrap items-center gap-2">
+                            <span>{dateLabel(draft.details!.date)} · {timeLabel(draft.details!.startMinute!)} · {draft.room?.name}</span>
+                            <Button size="sm" variant="outline" disabled={busy} onClick={() => setEditing(draft)}>Открыть черновик</Button>
+                            <Button size="sm" variant="outline" disabled={busy} onClick={() => void unplace(draft)}>Снять с размещения</Button>
+                        </div>)}
+                    </section>}
+                    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                </DialogContent>
+            </Dialog>}
+            {editing && <SchedulaEditor catalog={catalog} event={editing} fromWorkload canEdit canPublish={canPublish}
+                onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); setNotice(""); refreshDrafts(); }} />}
+            {!series && selected && !selected.blockers.length && <div className="rounded-md border p-3 text-sm" role="status">
+                <p>{dateLabel(date)} · {timeLabel(selected.startMinute)}–{timeLabel(selected.startMinute + item.durationMinutes)} · {rooms.find((room) => room.id === selected.roomId)?.name}</p>
+                {remaining < item.hoursPerClass ? <p>Недостаточно часов для ещё одного занятия.</p> :
+                    <p>В черновик перейдёт {item.hoursPerClass} ак. ч. Остаток после размещения — {remaining - item.hoursPerClass} ак. ч.</p>}
+                {selected.warnings.map((w) => <p key={w}>{w}</p>)}
+            </div>}
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            <div className="flex flex-wrap gap-2">{!series && <Button disabled={busy || refreshing || !selected || !!selected.blockers.length || remaining < item.hoursPerClass} onClick={confirm}>Разместить занятие</Button>}</div>
+        </section>
+    </>;
 }

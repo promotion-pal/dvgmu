@@ -84,8 +84,8 @@ const (
 	// SchedulaServiceWorkloadUnplaceProcedure is the fully-qualified name of the SchedulaService's
 	// WorkloadUnplace RPC.
 	SchedulaServiceWorkloadUnplaceProcedure = "/contract.schedula.service.SchedulaService/WorkloadUnplace"
-	// SchedulaServiceEventMoveProcedure is the fully-qualified name of the SchedulaService's
-	// EventMove RPC.
+	// SchedulaServiceEventMoveProcedure is the fully-qualified name of the SchedulaService's EventMove
+	// RPC.
 	SchedulaServiceEventMoveProcedure = "/contract.schedula.service.SchedulaService/EventMove"
 	// SchedulaServiceEventCancelProcedure is the fully-qualified name of the SchedulaService's
 	// EventCancel RPC.
