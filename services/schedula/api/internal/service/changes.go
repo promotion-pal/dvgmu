@@ -62,7 +62,7 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 			return err
 		}
 		if after.Status != cancelled {
-			result.Issues, err = check(ctx, tx, attendance(after, groups), false)
+			result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, in.Type, false)
 			if err != nil || hasBlockingIssue(result.Issues) {
 				return err
 			}
@@ -120,6 +120,7 @@ func proposedEvent(before models.Event, in *rpc.ChangeCreateRequest, c catalog) 
 	if err != nil {
 		return after, err
 	}
+	after.AttendanceOverride = before.AttendanceOverride
 	after.ID, after.Status, after.SeriesID = before.ID, before.Status, before.SeriesID
 	after.CreatedAt, after.AuthorID, after.UpdatedAt = before.CreatedAt, before.AuthorID, before.UpdatedAt
 	after.ChangeType, after.Revision = in.Type, before.Revision+1
@@ -164,6 +165,7 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 				return err
 			}
 			next := change.After
+			next.AttendanceOverride = e.AttendanceOverride
 			if next.Status != cancelled {
 				c, err := loadCatalog(ctx, tx, false)
 				if err != nil {
@@ -174,7 +176,8 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 					return err
 				}
 				current.ID = next.ID
-				result.Issues, err = check(ctx, tx, attendance(current, groups), false)
+				result.Issues, err = checkChangedSlot(ctx, tx, e, &current, groups, change.Type, false)
+				next.ExpectedAttendance = current.ExpectedAttendance
 				if err != nil || hasBlockingIssue(result.Issues) {
 					return err
 				}
@@ -182,6 +185,7 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 			if err := tx.UpdateEvent(ctx, &next); err != nil {
 				return err
 			}
+			change.After = next
 			change.Status = approved
 		}
 		now := time.Now()
@@ -215,6 +219,44 @@ func (s *Service) History(ctx context.Context, eventID string, actor Actor) ([]*
 		result = append(result, changeProto(change))
 	}
 	return result, nil
+}
+
+// Check the proposed slot against the current roster and persist the same count we checked.
+func checkChangedSlot(ctx context.Context, tx *storage.Storage, before models.Event, after *models.Event, groups []Group, kind scheduleenum.ChangeType, drafts bool) ([]*pb.Issue, error) {
+	moving := kind == scheduleenum.ChangeType_CHANGE_TYPE_MOVE || kind == scheduleenum.ChangeType_CHANGE_TYPE_ROOM
+	if !moving || after.Date == nil {
+		return check(ctx, tx, attendance(*after, groups), drafts)
+	}
+	workloads, err := tx.WorkloadsForEvent(ctx, before.ID)
+	if err != nil {
+		return nil, err
+	}
+	if !withinWorkloadPeriods(*after.Date, workloads) {
+		return nil, invalid("дата выходит за период нагрузки")
+	}
+	if after.Type != scheduleenum.EventType_EVENT_TYPE_LECTURE {
+		return check(ctx, tx, attendance(*after, groups), drafts)
+	}
+	roster, err := loadPlacementAttendance(ctx, tx, []time.Time{*after.Date}, after.Audiences, groups)
+	if err != nil {
+		return nil, err
+	}
+	count := roster[*after.Date]
+	after.ExpectedAttendance = movedLectureAttendance(before, count)
+	return check(ctx, tx, *after, drafts)
+}
+
+func movedLectureAttendance(before models.Event, roster placementAttendance) int32 {
+	if before.AttendanceOverride == nil && before.ExpectedAttendance > 0 {
+		return max(before.ExpectedAttendance, roster.known)
+	}
+	if before.AttendanceOverride != nil && *before.AttendanceOverride > 0 {
+		return max(*before.AttendanceOverride, roster.known)
+	}
+	if len(roster.missing) > 0 {
+		return 0
+	}
+	return roster.known
 }
 
 func (s *Service) MoveEvent(ctx context.Context, in *rpc.EventMoveRequest, actor Actor) (*rpc.EventMoveResponse, error) {
@@ -251,16 +293,9 @@ func (s *Service) MoveEvent(ctx context.Context, in *rpc.EventMoveRequest, actor
 		if err != nil {
 			return err
 		}
-		workload, err := tx.WorkloadForEvent(ctx, before.ID)
-		if err != nil {
-			return err
-		}
-		if workload != nil && (slot.Date.Before(workload.DateFrom) || slot.Date.After(workload.DateTo)) {
-			return invalid("дата выходит за период нагрузки")
-		}
 		after := before
 		after.Date, after.StartMinute, after.RoomID, after.Room = slot.Date, slot.StartMinute, slot.RoomID, slot.Room
-		result.Issues, err = check(ctx, tx, attendance(after, groups), true)
+		result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, scheduleenum.ChangeType_CHANGE_TYPE_MOVE, true)
 		if err != nil || hasBlockingIssue(result.Issues) {
 			return err
 		}

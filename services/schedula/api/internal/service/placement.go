@@ -2,6 +2,7 @@ package service
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"errors"
@@ -20,14 +21,65 @@ import (
 	rpc "fesmu/contract/schedula/service"
 )
 
+type placementAttendance struct {
+	known   int32
+	missing []string
+}
+
 type placementPeriod struct {
+	items            []models.WorkloadItem
+	remaining        int32
 	item             models.WorkloadItem
 	base             models.Event
 	catalog          catalog
 	dates            []time.Time
-	attendanceByDate map[time.Time]int32
+	attendanceByDate map[time.Time]placementAttendance
 	occupied         map[time.Time][]models.Event
 	groupsByEvent    map[string]string
+}
+
+// The leading reference remains on the wire for pre-stream clients.
+func workloadRefs(day *rpc.WorkloadDay) []*rpc.WorkloadRef {
+	refs := []*rpc.WorkloadRef{{Id: day.GetWorkloadId(), Revision: day.GetRevision()}}
+	return append(refs, day.GetAdditionalWorkloads()...)
+}
+
+func placementItems(ctx context.Context, store *storage.Storage, day *rpc.WorkloadDay) ([]models.WorkloadItem, error) {
+	if len(day.AdditionalWorkloads) >= 50 {
+		return nil, invalid("выберите не более 50 позиций нагрузки")
+	}
+	var items []models.WorkloadItem
+	seen := make(map[string]bool)
+	for _, ref := range workloadRefs(day) {
+		if ref.GetId() == "" || ref.GetRevision() < 1 || seen[ref.Id] {
+			return nil, invalid("проверьте выбранные позиции и их версии")
+		}
+		seen[ref.Id] = true
+		item, err := store.WorkloadByID(ctx, ref.Id)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, connect.NewError(connect.CodeNotFound, errors.New("позиция нагрузки не найдена"))
+		}
+		if err != nil {
+			return nil, err
+		}
+		if item.Revision != ref.Revision {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("позиция изменилась, откройте её заново"))
+		}
+		if len(items) > 0 {
+			first := items[0]
+			if first.Type != scheduleenum.EventType_EVENT_TYPE_LECTURE || item.Type != first.Type || item.TermID != first.TermID ||
+				item.SubjectID != first.SubjectID || item.InstructorID != first.InstructorID || item.DurationMinutes != first.DurationMinutes || item.HoursPerClass != first.HoursPerClass {
+				return nil, invalid("для общей лекции нужны один семестр, дисциплина, преподаватель и длительность")
+			}
+			for _, prior := range items {
+				if sharesAudience(item.Audiences, prior.Audiences) {
+					return nil, invalid("выбранные позиции включают пересекающиеся группы")
+				}
+			}
+		}
+		items = append(items, item)
+	}
+	return items, nil
 }
 
 func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.WorkloadDay, groups []Group) (*placementPeriod, error) {
@@ -38,15 +90,31 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 	if err != nil {
 		return nil, err
 	}
-	item, err := store.WorkloadByID(ctx, day.WorkloadId)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, connect.NewError(connect.CodeNotFound, errors.New("позиция нагрузки не найдена"))
-	}
+	items, err := placementItems(ctx, store, day)
 	if err != nil {
 		return nil, err
 	}
-	if item.Revision != day.Revision {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("позиция изменилась, откройте её заново"))
+	item := items[0]
+	remaining := item.PlannedHours - item.DraftHours - item.PublishedHours
+	item.Audiences = slices.Clone(item.Audiences)
+	item.Equipment = slices.Clone(item.Equipment)
+	for _, next := range items[1:] {
+		remaining = min(remaining, next.PlannedHours-next.DraftHours-next.PublishedHours)
+		if next.DateFrom.After(item.DateFrom) {
+			item.DateFrom = next.DateFrom
+		}
+		if next.DateTo.Before(item.DateTo) {
+			item.DateTo = next.DateTo
+		}
+		item.Audiences = append(item.Audiences, next.Audiences...)
+		for _, name := range next.Equipment {
+			if !slices.Contains(item.Equipment, name) {
+				item.Equipment = append(item.Equipment, name)
+			}
+		}
+	}
+	if len(item.Audiences) > 50 {
+		return nil, invalid("в одном занятии допускается до 50 групп и подгрупп")
 	}
 	if item.HoursPerClass < 1 || int(item.HoursPerClass) > len(AcademicDurations()) {
 		return nil, invalid("исправьте длительность занятия в реестре нагрузки: от 1 до 5 академических часов")
@@ -78,8 +146,11 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 		ExpectedAttendance: day.ExpectedAttendance, Department: strings.TrimSpace(day.Department),
 		MeetingPoint: strings.TrimSpace(day.MeetingPoint),
 	}
-	var attendanceByDate map[time.Time]int32
-	if base.ExpectedAttendance == 0 {
+	if item.Type == scheduleenum.EventType_EVENT_TYPE_LECTURE {
+		base.AttendanceOverride = new(day.ExpectedAttendance)
+	}
+	var attendanceByDate map[time.Time]placementAttendance
+	if base.ExpectedAttendance == 0 || len(items) > 1 {
 		attendanceByDate, err = loadPlacementAttendance(ctx, store, dates, item.Audiences, groups)
 		if err != nil {
 			return nil, err
@@ -98,12 +169,12 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 		groupsByEvent[lesson.ID] = strings.Join(labels, ", ")
 	}
 	return &placementPeriod{
-		item: item, base: base, catalog: catalogFromRows(availability), dates: dates,
+		items: items, remaining: remaining, item: item, base: base, catalog: catalogFromRows(availability), dates: dates,
 		attendanceByDate: attendanceByDate, occupied: eventsByDate(occupied), groupsByEvent: groupsByEvent,
 	}, nil
 }
 
-func loadPlacementAttendance(ctx context.Context, store *storage.Storage, dates []time.Time, audiences []models.Audience, groups []Group) (map[time.Time]int32, error) {
+func loadPlacementAttendance(ctx context.Context, store *storage.Storage, dates []time.Time, audiences []models.Audience, groups []Group) (map[time.Time]placementAttendance, error) {
 	var subgroupGroups []string
 	for _, a := range audiences {
 		if a.Subgroup != "" {
@@ -118,7 +189,7 @@ func loadPlacementAttendance(ctx context.Context, store *storage.Storage, dates 
 			return nil, err
 		}
 	}
-	counts := make(map[time.Time]int32, len(dates))
+	counts := make(map[time.Time]placementAttendance, len(dates))
 	for _, date := range dates {
 		subgroups := make(map[[2]string]int32)
 		for _, m := range memberships {
@@ -126,7 +197,19 @@ func loadPlacementAttendance(ctx context.Context, store *storage.Storage, dates 
 				subgroups[[2]string{m.Group, m.Subgroup}]++
 			}
 		}
-		counts[date] = audienceAttendance(audiences, groups, subgroups)
+		var attendance placementAttendance
+		for _, a := range audiences {
+			count := audienceAttendance([]models.Audience{a}, groups, subgroups)
+			if count == 0 {
+				label := a.Group
+				if a.Subgroup != "" {
+					label += " / " + a.Subgroup
+				}
+				attendance.missing = append(attendance.missing, label)
+			}
+			attendance.known += count
+		}
+		counts[date] = attendance
 	}
 	return counts, nil
 }
@@ -175,21 +258,28 @@ func (p *placementPeriod) conflictDescription(issue *pb.Issue) string {
 func (p *placementPeriod) cell(date time.Time, room models.Room, start int32, detailed bool) (models.Event, *rpc.WorkloadCell) {
 	event := p.base
 	event.Date = &date
-	if event.ExpectedAttendance == 0 {
-		event.ExpectedAttendance = p.attendanceByDate[date]
+	attendance := p.attendanceByDate[date]
+	if event.ExpectedAttendance == 0 && len(attendance.missing) == 0 {
+		event.ExpectedAttendance = attendance.known
 	}
 	event.RoomID, event.Room, event.StartMinute = &room.ID, room, &start
 	if event.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE && event.MeetingPoint == "" {
 		event.MeetingPoint = room.Site.MeetingPoint
 	}
 	cell := &rpc.WorkloadCell{RoomId: room.ID, StartMinute: start}
-	if p.item.PlannedHours-p.item.DraftHours-p.item.PublishedHours < p.item.HoursPerClass {
+	if p.base.ExpectedAttendance > 0 && p.base.ExpectedAttendance < attendance.known {
+		cell.Blockers = append(cell.Blockers, "Указанная численность меньше числа студентов в выбранных группах")
+	}
+	if p.remaining < p.item.HoursPerClass {
 		cell.Blockers = append(cell.Blockers, "остатка нагрузки недостаточно для занятия")
 	}
-	for _, issue := range p.catalog.check(event, p.occupied[date], false) {
+	for _, issue := range p.catalog.check(event, p.occupied[date]) {
 		message := issue.Message
 		if detailed {
 			message = p.conflictDescription(issue)
+		}
+		if event.ExpectedAttendance == 0 && issue.Message == missingAttendanceMessage && len(attendance.missing) > 0 {
+			message += ": " + strings.Join(attendance.missing, ", ")
 		}
 		if issue.Type == scheduleenum.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING {
 			cell.Warnings = append(cell.Warnings, message)
@@ -210,10 +300,15 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 		return nil, err
 	}
 	result := &rpc.WorkloadGridFetchResponse{
-		Item: workloadProto(p.item), DateCount: int32(len(p.dates)), ExpectedAttendance: p.base.ExpectedAttendance,
+		Item: workloadProto(p.items[0]), DateCount: int32(len(p.dates)), ExpectedAttendance: p.base.ExpectedAttendance,
+	}
+	for _, row := range p.items {
+		result.SelectedItems = append(result.SelectedItems, workloadProto(row))
 	}
 	for _, count := range p.attendanceByDate {
-		result.ExpectedAttendance = max(result.ExpectedAttendance, count)
+		if len(count.missing) == 0 && p.base.ExpectedAttendance == 0 {
+			result.ExpectedAttendance = max(result.ExpectedAttendance, count.known)
+		}
 	}
 	if in.RoomId != "" {
 		room, ok := p.catalog.rooms[in.RoomId]
@@ -228,7 +323,11 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 		}
 		return result, nil
 	}
-	drafts, err := s.store.PlacedDrafts(ctx, p.item.ID, p.dates)
+	ids := make([]string, 0, len(p.items))
+	for _, row := range p.items {
+		ids = append(ids, row.ID)
+	}
+	drafts, err := s.store.PlacedDrafts(ctx, ids, p.dates)
 	if err != nil {
 		return nil, err
 	}
@@ -289,6 +388,12 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 	}
 	canonical := proto.CloneOf(in)
 	slices.Sort(canonical.SelectedDates)
+	if len(canonical.Day.GetAdditionalWorkloads()) > 0 {
+		refs := workloadRefs(canonical.Day)
+		slices.SortFunc(refs, func(a, b *rpc.WorkloadRef) int { return cmp.Compare(a.GetId(), b.GetId()) })
+		canonical.Day.WorkloadId, canonical.Day.Revision = refs[0].GetId(), refs[0].GetRevision()
+		canonical.Day.AdditionalWorkloads = refs[1:]
+	}
 	data, err := proto.MarshalOptions{Deterministic: true}.Marshal(canonical)
 	if err != nil {
 		return nil, err
@@ -325,8 +430,7 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 		if err != nil {
 			return err
 		}
-		remaining := p.item.PlannedHours - p.item.DraftHours - p.item.PublishedHours
-		if len(dates) > int(remaining/p.item.HoursPerClass) {
+		if len(dates) > int(p.remaining/p.item.HoursPerClass) {
 			return connect.NewError(connect.CodeFailedPrecondition, errors.New("остатка нагрузки недостаточно для выбранных дат"))
 		}
 		var seriesID *string
@@ -354,7 +458,7 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 		if err := tx.InsertEvents(ctx, events); err != nil {
 			return err
 		}
-		return tx.InsertPlacements(ctx, placements)
+		return tx.InsertPlacements(ctx, placements, p.items)
 	})
 	if err != nil {
 		return nil, err

@@ -43,7 +43,7 @@ func TestConflictUsesIntervalsAndAudience(t *testing.T) {
 	checks := catalog{travel: map[[2]string]int32{{"main", "clinic"}: 20}}
 	for _, start := range []int32{540, 600} {
 		other.StartMinute = &start
-		issues := checks.check(event, []models.Event{other}, false)
+		issues := checks.check(event, []models.Event{other})
 		for _, kind := range []scheduleenum.IssueType{scheduleenum.IssueType_ISSUE_TYPE_GROUP, scheduleenum.IssueType_ISSUE_TYPE_INSTRUCTOR, scheduleenum.IssueType_ISSUE_TYPE_ROOM} {
 			if !slices.ContainsFunc(issues, func(issue *pb.Issue) bool {
 				return issue.Type == kind && issue.Event.Id == event.ID && issue.ConflictingEvent.GetId() == other.ID &&
@@ -54,7 +54,7 @@ func TestConflictUsesIntervalsAndAudience(t *testing.T) {
 		}
 	}
 	other.StartMinute = new(int32(630))
-	if issues := checks.check(event, []models.Event{other}, false); len(issues) != 0 {
+	if issues := checks.check(event, []models.Event{other}); len(issues) != 0 {
 		t.Fatalf("adjacent events in one room: %v", issues)
 	}
 
@@ -63,12 +63,12 @@ func TestConflictUsesIntervalsAndAudience(t *testing.T) {
 	other.Audiences = []models.Audience{{Group: "402", Subgroup: "B", Course: 4}}
 	other.InstructorID = "another"
 	other.StartMinute = new(int32(600))
-	if issues := checks.check(event, []models.Event{other}, false); len(issues) != 0 {
+	if issues := checks.check(event, []models.Event{other}); len(issues) != 0 {
 		t.Fatalf("different subgroups and resources: %v", issues)
 	}
 	other.Audiences[0].Subgroup = ""
 	other.StartMinute = new(int32(640))
-	issues := checks.check(event, []models.Event{other}, false)
+	issues := checks.check(event, []models.Event{other})
 	if len(issues) != 1 || issues[0].Type != scheduleenum.IssueType_ISSUE_TYPE_TRAVEL {
 		t.Fatalf("expected insufficient travel time for the whole group: %v", issues)
 	}
@@ -90,7 +90,7 @@ func TestTravelOnlyBetweenConsecutiveLessons(t *testing.T) {
 	middle := lesson("middle", "b", 575, subgroup)
 	last := lesson("last", "c", 615, subgroup)
 	c := catalog{travel: map[[2]string]int32{{"a", "b"}: 5, {"b", "c"}: 10, {"a", "c"}: 60}}
-	if issues := c.check(first, []models.Event{middle, last}, false); len(issues) != 0 {
+	if issues := c.check(first, []models.Event{middle, last}); len(issues) != 0 {
 		t.Fatalf("non-consecutive lessons for both group and teacher: %v", issues)
 	}
 	otherTeacher := middle
@@ -107,7 +107,7 @@ func TestTravelOnlyBetweenConsecutiveLessons(t *testing.T) {
 		{"cancelled lesson does not interrupt travel", cancelledMiddle, last},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			issues := c.check(first, []models.Event{tc.middle, tc.last}, false)
+			issues := c.check(first, []models.Event{tc.middle, tc.last})
 			if len(issues) != 1 || issues[0].Type != scheduleenum.IssueType_ISSUE_TYPE_TRAVEL || issues[0].ConflictingEvent.GetId() != last.ID {
 				t.Fatalf("expected travel conflict with last lesson: %v", issues)
 			}
@@ -139,7 +139,7 @@ func TestTravelDistinguishesMissingNormFromZero(t *testing.T) {
 		{name: "too short", travel: map[[2]string]int32{{"main", "clinic"}: 15}, kind: scheduleenum.IssueType_ISSUE_TYPE_TRAVEL, message: "На переход 10 мин, требуется 15 мин"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			issues := (catalog{travel: tc.travel}).check(second, []models.Event{first}, false)
+			issues := (catalog{travel: tc.travel}).check(second, []models.Event{first})
 			if tc.message == "" {
 				if len(issues) != 0 {
 					t.Fatalf("unexpected issue: %v", issues)
@@ -153,7 +153,7 @@ func TestTravelDistinguishesMissingNormFromZero(t *testing.T) {
 		})
 	}
 	second.Room.SiteID = first.Room.SiteID
-	if issues := (catalog{}).check(second, []models.Event{first}, false); len(issues) != 0 {
+	if issues := (catalog{}).check(second, []models.Event{first}); len(issues) != 0 {
 		t.Fatalf("different rooms in the same site do not need a norm: %v", issues)
 	}
 }
@@ -192,7 +192,7 @@ func TestGroupPeriodRestrictsPlacementAndSupportsSubgroupOverride(t *testing.T) 
 		t.Run(tc.name, func(t *testing.T) {
 			event.Type = tc.kind
 			event.Audiences = []models.Audience{{Group: "301", Subgroup: tc.subgroup, Course: 3}}
-			issues := c.check(event, nil, false)
+			issues := c.check(event, nil)
 			if tc.problem == "" {
 				if len(issues) != 0 {
 					t.Fatalf("unexpected issue: %v", issues)
@@ -349,5 +349,29 @@ func TestPlacementWeekParity(t *testing.T) {
 		if !slices.Equal(got, tc.want) {
 			t.Fatalf("%v: got %v, want %v", tc.recurrence, got, tc.want)
 		}
+	}
+}
+
+func TestMovedLectureAttendance(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		previous int32
+		override *int32
+		roster   placementAttendance
+		want     int32
+	}{
+		{"legacy retains 30", 30, nil, placementAttendance{known: 25}, 30},
+		{"legacy grows to 35", 30, nil, placementAttendance{known: 35}, 35},
+		{"automatic can decrease", 30, new(int32(0)), placementAttendance{known: 25}, 25},
+		{"automatic requires complete roster", 30, new(int32(0)), placementAttendance{known: 25, missing: []string{"102"}}, 0},
+		{"manual floor survives a prior increase", 35, new(int32(30)), placementAttendance{known: 25}, 30},
+		{"manual cannot undercount known students", 25, new(int32(25)), placementAttendance{known: 35}, 35},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got := movedLectureAttendance(models.Event{ExpectedAttendance: test.previous, AttendanceOverride: test.override}, test.roster)
+			if got != test.want {
+				t.Fatalf("got %d, want %d", got, test.want)
+			}
+		})
 	}
 }

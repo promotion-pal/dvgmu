@@ -202,6 +202,30 @@ func (s *Storage) Periods(ctx context.Context, from, to time.Time) ([]models.Aca
 	return periods, err
 }
 
+func (s *Storage) FirstHoliday(ctx context.Context, dates []time.Time) (*models.Holiday, error) {
+	var row models.Holiday
+	result := s.db.WithContext(ctx).Where("date IN ?", dates).Order("date").Limit(1).Find(&row)
+	if result.Error != nil || result.RowsAffected == 0 {
+		return nil, result.Error
+	}
+	return &row, nil
+}
+
+// HolidaysInTerms uses the current boundaries, before a catalog update changes them.
+func (s *Storage) HolidaysInTerms(ctx context.Context, terms []models.Term) ([]models.Holiday, error) {
+	if len(terms) == 0 {
+		return nil, nil
+	}
+	ids := make([]string, 0, len(terms))
+	for _, term := range terms {
+		ids = append(ids, term.ID)
+	}
+	var holidays []models.Holiday
+	err := s.db.WithContext(ctx).Joins("JOIN terms ON holidays.date BETWEEN terms.date_from AND terms.date_to").
+		Where("terms.id IN ?", ids).Order("holidays.date").Find(&holidays).Error
+	return holidays, err
+}
+
 func (s *Storage) Holidays(ctx context.Context, from, to time.Time) ([]models.Holiday, error) {
 	var holidays []models.Holiday
 	err := s.db.WithContext(ctx).Where("date BETWEEN ? AND ?", from, to).Find(&holidays).Error
@@ -341,7 +365,7 @@ func (s *Storage) InsertChange(ctx context.Context, change *models.Change) error
 }
 
 func (s *Storage) DecideChange(ctx context.Context, change *models.Change) error {
-	return s.db.WithContext(ctx).Select("Status", "ReviewerID", "DecidedAt", "Decision").Updates(change).Error
+	return s.db.WithContext(ctx).Select("Status", "ReviewerID", "DecidedAt", "Decision", "After").Updates(change).Error
 }
 
 func (s *Storage) ValidateTerm(ctx context.Context, term models.Term) error {
@@ -371,20 +395,16 @@ func (s *Storage) workloadBalances(ctx context.Context) *gorm.DB {
 		Joins(`LEFT JOIN LATERAL (
 			SELECT SUM(p.hours) FILTER (WHERE e.status = ?) AS draft_hours,
 			       SUM(p.hours) FILTER (WHERE e.status = ?) AS published_hours
-			FROM workload_placements p JOIN events e ON e.id = p.event_id
-			WHERE p.workload_id = workload_items.id AND e.deleted_at IS NULL
+			FROM workload_charges ch JOIN workload_placements p ON p.event_id = ch.event_id JOIN events e ON e.id = p.event_id
+			WHERE ch.workload_id = workload_items.id AND e.deleted_at IS NULL
 		) balance ON true`, scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED)
 }
 
-func (s *Storage) WorkloadForEvent(ctx context.Context, eventID string) (*models.WorkloadItem, error) {
+func (s *Storage) WorkloadsForEvent(ctx context.Context, eventID string) ([]models.WorkloadItem, error) {
 	var rows []models.WorkloadItem
-	err := s.db.WithContext(ctx).Model(&models.WorkloadItem{}).Select("workload_items.*").
-		Joins("JOIN workload_placements p ON p.workload_id = workload_items.id").
-		Where("p.event_id = ?", eventID).Find(&rows).Error
-	if err != nil || len(rows) == 0 {
-		return nil, err
-	}
-	return &rows[0], nil
+	err := s.workloadBalances(ctx).Joins("JOIN workload_charges ch ON ch.workload_id = workload_items.id").
+		Where("ch.event_id = ?", eventID).Order("workload_items.id").Find(&rows).Error
+	return rows, err
 }
 
 func (s *Storage) WorkloadPlacements(ctx context.Context, ids []string) ([]models.WorkloadPlacement, error) {
@@ -394,10 +414,10 @@ func (s *Storage) WorkloadPlacements(ctx context.Context, ids []string) ([]model
 	return linked, err
 }
 
-func (s *Storage) PlacedDrafts(ctx context.Context, workloadID string, dates []time.Time) ([]models.Event, error) {
+func (s *Storage) PlacedDrafts(ctx context.Context, workloadIDs []string, dates []time.Time) ([]models.Event, error) {
 	var drafts []models.Event
-	err := s.events(ctx).Joins("JOIN workload_placements p ON p.event_id = events.id").
-		Where("p.workload_id = ? AND events.date IN ? AND events.status = ?", workloadID, dates, scheduleenum.EventStatus_EVENT_STATUS_DRAFT).
+	err := s.events(ctx).Where("EXISTS (SELECT 1 FROM workload_charges ch WHERE ch.event_id = events.id AND ch.workload_id IN ?)", workloadIDs).
+		Where("events.date IN ? AND events.status = ?", dates, scheduleenum.EventStatus_EVENT_STATUS_DRAFT).
 		Find(&drafts).Error
 	return drafts, err
 }
@@ -431,8 +451,18 @@ func (s *Storage) PlacementsByRequest(ctx context.Context, key string) ([]models
 	return rows, err
 }
 
-func (s *Storage) InsertPlacements(ctx context.Context, rows []models.WorkloadPlacement) error {
-	return s.db.WithContext(ctx).CreateInBatches(&rows, 100).Error
+func (s *Storage) InsertPlacements(ctx context.Context, rows []models.WorkloadPlacement, items []models.WorkloadItem) error {
+	db := s.db.WithContext(ctx)
+	if err := db.CreateInBatches(&rows, 100).Error; err != nil {
+		return err
+	}
+	charges := make([]models.WorkloadCharge, 0, len(rows)*len(items))
+	for _, row := range rows {
+		for _, item := range items {
+			charges = append(charges, models.WorkloadCharge{EventID: row.EventID, WorkloadID: item.ID})
+		}
+	}
+	return db.CreateInBatches(&charges, 100).Error
 }
 
 func (s *Storage) Workload(ctx context.Context, termID string) ([]models.WorkloadItem, error) {

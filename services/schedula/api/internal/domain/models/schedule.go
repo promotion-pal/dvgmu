@@ -103,6 +103,7 @@ type Event struct {
 	RoomID             *string
 	MeetingPoint       string
 	ExpectedAttendance int32
+	AttendanceOverride *int32
 	Equipment          []string `gorm:"serializer:json;type:jsonb"`
 	SeriesID           *string
 	ChangeType         scheduleenum.ChangeType
@@ -172,4 +173,9 @@ type WorkloadPlacement struct {
 	Hours       int32
 	RequestID   string
 	RequestHash []byte
+}
+
+type WorkloadCharge struct {
+	EventID    string
+	WorkloadID string
 }

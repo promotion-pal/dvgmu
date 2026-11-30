@@ -152,12 +152,27 @@ func eventWorkload(ctx context.Context, store *storage.Storage, id string) (*rpc
 	if err != nil {
 		return nil, err
 	}
-	row, err := store.WorkloadByID(ctx, placement.WorkloadID)
+	rows, err := store.WorkloadsForEvent(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	return &rpc.EventWorkload{
-		Item: workloadProto(row), PlacementHours: placement.Hours,
-		RemainingHours: row.PlannedHours - row.DraftHours - row.PublishedHours,
-	}, nil
+	result := &rpc.EventWorkload{PlacementHours: placement.Hours}
+	for _, row := range rows {
+		item := workloadProto(row)
+		result.Items = append(result.Items, item)
+		if row.ID == placement.WorkloadID {
+			result.Item = item
+			result.RemainingHours = row.PlannedHours - row.DraftHours - row.PublishedHours
+		}
+	}
+	return result, nil
+}
+
+func withinWorkloadPeriods(date time.Time, items []models.WorkloadItem) bool {
+	for _, item := range items {
+		if date.Before(item.DateFrom) || date.After(item.DateTo) {
+			return false
+		}
+	}
+	return true
 }

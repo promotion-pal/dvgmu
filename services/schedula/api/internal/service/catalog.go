@@ -256,12 +256,23 @@ func (s *Service) SaveCatalog(ctx context.Context, input *pb.Catalog) error {
 	}
 
 	return s.store.Write(ctx, func(tx *storage.Storage) error {
+		previouslyCovered, err := tx.HolidaysInTerms(ctx, rows.Terms)
+		if err != nil {
+			return err
+		}
 		if err := tx.SaveCatalog(ctx, rows); err != nil {
 			return err
 		}
 		c, err := loadCatalog(ctx, tx, true)
 		if err != nil {
 			return err
+		}
+		for _, holiday := range slices.Concat(rows.Holidays, previouslyCovered) {
+			if !slices.ContainsFunc(c.Terms, func(term models.Term) bool {
+				return !holiday.Date.Before(term.DateFrom) && !holiday.Date.After(term.DateTo)
+			}) {
+				return invalid("дата праздника " + holiday.Date.Format(time.DateOnly) + " не входит ни в один семестр")
+			}
 		}
 		for _, period := range c.Periods {
 			term := c.terms[period.TermID]

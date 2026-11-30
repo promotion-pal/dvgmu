@@ -10,7 +10,9 @@ import (
 	scheduleenum "fesmu/contract/schedula/enum"
 )
 
-func (c catalog) check(event models.Event, events []models.Event, allowTransfer bool) []*pb.Issue {
+const missingAttendanceMessage = "Не указано число участников"
+
+func (c catalog) check(event models.Event, events []models.Event) []*pb.Issue {
 	var issues []*pb.Issue
 	add := func(kind scheduleenum.IssueType, message string, other *pb.EventReference) {
 		issues = append(issues, &pb.Issue{Type: kind, Message: message, Event: event.Reference(), ConflictingEvent: other})
@@ -25,7 +27,7 @@ func (c catalog) check(event models.Event, events []models.Event, allowTransfer 
 		add(scheduleenum.IssueType_ISSUE_TYPE_AUDIENCE, "Не назначен преподаватель или наставник", nil)
 	}
 	if event.ExpectedAttendance == 0 {
-		add(scheduleenum.IssueType_ISSUE_TYPE_AUDIENCE, "Не указано число участников", nil)
+		add(scheduleenum.IssueType_ISSUE_TYPE_AUDIENCE, missingAttendanceMessage, nil)
 	}
 	if missingClinicalDetails(event) {
 		add(scheduleenum.IssueType_ISSUE_TYPE_CLINICAL_DETAILS, "Для клинического цикла укажите подгруппу, кафедру, клиническую базу с адресом и точку сбора", nil)
@@ -44,9 +46,7 @@ func (c catalog) check(event models.Event, events []models.Event, allowTransfer 
 		return issues
 	}
 	if holiday := c.holidays[*event.Date]; holiday != "" {
-		if !allowTransfer {
-			add(scheduleenum.IssueType_ISSUE_TYPE_HOLIDAY, "Требуется перенос. "+holiday, nil)
-		}
+		add(scheduleenum.IssueType_ISSUE_TYPE_HOLIDAY, "Праздничный день: "+holiday, nil)
 		return issues
 	}
 	for _, audience := range event.Audiences {

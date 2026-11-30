@@ -1887,22 +1887,75 @@ func (x *WorkloadSaveResponse) GetItem() *WorkloadItem {
 	return nil
 }
 
+type WorkloadRef struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Revision      int32                  `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkloadRef) Reset() {
+	*x = WorkloadRef{}
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkloadRef) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkloadRef) ProtoMessage() {}
+
+func (x *WorkloadRef) ProtoReflect() protoreflect.Message {
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkloadRef.ProtoReflect.Descriptor instead.
+func (*WorkloadRef) Descriptor() ([]byte, []int) {
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *WorkloadRef) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *WorkloadRef) GetRevision() int32 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
 type WorkloadDay struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	WorkloadId         string                 `protobuf:"bytes,1,opt,name=workload_id,json=workloadId,proto3" json:"workload_id,omitempty"`
-	Revision           int32                  `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
-	Date               string                 `protobuf:"bytes,3,opt,name=date,proto3" json:"date,omitempty"`
-	ExpectedAttendance int32                  `protobuf:"varint,4,opt,name=expected_attendance,json=expectedAttendance,proto3" json:"expected_attendance,omitempty"`
-	Department         string                 `protobuf:"bytes,5,opt,name=department,proto3" json:"department,omitempty"`
-	MeetingPoint       string                 `protobuf:"bytes,6,opt,name=meeting_point,json=meetingPoint,proto3" json:"meeting_point,omitempty"`
-	Repeat             *WorkloadRepeat        `protobuf:"bytes,7,opt,name=repeat,proto3" json:"repeat,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	WorkloadId          string                 `protobuf:"bytes,1,opt,name=workload_id,json=workloadId,proto3" json:"workload_id,omitempty"`
+	Revision            int32                  `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	Date                string                 `protobuf:"bytes,3,opt,name=date,proto3" json:"date,omitempty"`
+	ExpectedAttendance  int32                  `protobuf:"varint,4,opt,name=expected_attendance,json=expectedAttendance,proto3" json:"expected_attendance,omitempty"`
+	Department          string                 `protobuf:"bytes,5,opt,name=department,proto3" json:"department,omitempty"`
+	MeetingPoint        string                 `protobuf:"bytes,6,opt,name=meeting_point,json=meetingPoint,proto3" json:"meeting_point,omitempty"`
+	Repeat              *WorkloadRepeat        `protobuf:"bytes,7,opt,name=repeat,proto3" json:"repeat,omitempty"`
+	AdditionalWorkloads []*WorkloadRef         `protobuf:"bytes,8,rep,name=additional_workloads,json=additionalWorkloads,proto3" json:"additional_workloads,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *WorkloadDay) Reset() {
 	*x = WorkloadDay{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[30]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1914,7 +1967,7 @@ func (x *WorkloadDay) String() string {
 func (*WorkloadDay) ProtoMessage() {}
 
 func (x *WorkloadDay) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[30]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1927,7 +1980,7 @@ func (x *WorkloadDay) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkloadDay.ProtoReflect.Descriptor instead.
 func (*WorkloadDay) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{30}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *WorkloadDay) GetWorkloadId() string {
@@ -1979,6 +2032,13 @@ func (x *WorkloadDay) GetRepeat() *WorkloadRepeat {
 	return nil
 }
 
+func (x *WorkloadDay) GetAdditionalWorkloads() []*WorkloadRef {
+	if x != nil {
+		return x.AdditionalWorkloads
+	}
+	return nil
+}
+
 type WorkloadCell struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	RoomId         string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
@@ -1992,7 +2052,7 @@ type WorkloadCell struct {
 
 func (x *WorkloadCell) Reset() {
 	*x = WorkloadCell{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[31]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2004,7 +2064,7 @@ func (x *WorkloadCell) String() string {
 func (*WorkloadCell) ProtoMessage() {}
 
 func (x *WorkloadCell) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[31]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2017,7 +2077,7 @@ func (x *WorkloadCell) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkloadCell.ProtoReflect.Descriptor instead.
 func (*WorkloadCell) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{31}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *WorkloadCell) GetRoomId() string {
@@ -2066,7 +2126,7 @@ type WorkloadGridFetchRequest struct {
 
 func (x *WorkloadGridFetchRequest) Reset() {
 	*x = WorkloadGridFetchRequest{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[32]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2078,7 +2138,7 @@ func (x *WorkloadGridFetchRequest) String() string {
 func (*WorkloadGridFetchRequest) ProtoMessage() {}
 
 func (x *WorkloadGridFetchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[32]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2091,7 +2151,7 @@ func (x *WorkloadGridFetchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkloadGridFetchRequest.ProtoReflect.Descriptor instead.
 func (*WorkloadGridFetchRequest) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{32}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *WorkloadGridFetchRequest) GetDay() *WorkloadDay {
@@ -2123,13 +2183,14 @@ type WorkloadGridFetchResponse struct {
 	Dates              []*WorkloadDate        `protobuf:"bytes,4,rep,name=dates,proto3" json:"dates,omitempty"`
 	ExpectedAttendance int32                  `protobuf:"varint,5,opt,name=expected_attendance,json=expectedAttendance,proto3" json:"expected_attendance,omitempty"`
 	Drafts             []*entity.Event        `protobuf:"bytes,6,rep,name=drafts,proto3" json:"drafts,omitempty"`
+	SelectedItems      []*WorkloadItem        `protobuf:"bytes,7,rep,name=selected_items,json=selectedItems,proto3" json:"selected_items,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
 
 func (x *WorkloadGridFetchResponse) Reset() {
 	*x = WorkloadGridFetchResponse{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[33]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2141,7 +2202,7 @@ func (x *WorkloadGridFetchResponse) String() string {
 func (*WorkloadGridFetchResponse) ProtoMessage() {}
 
 func (x *WorkloadGridFetchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[33]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2154,7 +2215,7 @@ func (x *WorkloadGridFetchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkloadGridFetchResponse.ProtoReflect.Descriptor instead.
 func (*WorkloadGridFetchResponse) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{33}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *WorkloadGridFetchResponse) GetCells() []*WorkloadCell {
@@ -2199,6 +2260,13 @@ func (x *WorkloadGridFetchResponse) GetDrafts() []*entity.Event {
 	return nil
 }
 
+func (x *WorkloadGridFetchResponse) GetSelectedItems() []*WorkloadItem {
+	if x != nil {
+		return x.SelectedItems
+	}
+	return nil
+}
+
 type WorkloadPlaceRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Day           *WorkloadDay           `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
@@ -2212,7 +2280,7 @@ type WorkloadPlaceRequest struct {
 
 func (x *WorkloadPlaceRequest) Reset() {
 	*x = WorkloadPlaceRequest{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[34]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2224,7 +2292,7 @@ func (x *WorkloadPlaceRequest) String() string {
 func (*WorkloadPlaceRequest) ProtoMessage() {}
 
 func (x *WorkloadPlaceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[34]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2237,7 +2305,7 @@ func (x *WorkloadPlaceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkloadPlaceRequest.ProtoReflect.Descriptor instead.
 func (*WorkloadPlaceRequest) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{34}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *WorkloadPlaceRequest) GetDay() *WorkloadDay {
@@ -2285,7 +2353,7 @@ type WorkloadPlaceResponse struct {
 
 func (x *WorkloadPlaceResponse) Reset() {
 	*x = WorkloadPlaceResponse{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[35]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2297,7 +2365,7 @@ func (x *WorkloadPlaceResponse) String() string {
 func (*WorkloadPlaceResponse) ProtoMessage() {}
 
 func (x *WorkloadPlaceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[35]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2310,7 +2378,7 @@ func (x *WorkloadPlaceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkloadPlaceResponse.ProtoReflect.Descriptor instead.
 func (*WorkloadPlaceResponse) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{35}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *WorkloadPlaceResponse) GetEventId() string {
@@ -2338,7 +2406,7 @@ type WorkloadRepeat struct {
 
 func (x *WorkloadRepeat) Reset() {
 	*x = WorkloadRepeat{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[36]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2350,7 +2418,7 @@ func (x *WorkloadRepeat) String() string {
 func (*WorkloadRepeat) ProtoMessage() {}
 
 func (x *WorkloadRepeat) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[36]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2363,7 +2431,7 @@ func (x *WorkloadRepeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkloadRepeat.ProtoReflect.Descriptor instead.
 func (*WorkloadRepeat) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{36}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *WorkloadRepeat) GetDateTo() string {
@@ -2398,7 +2466,7 @@ type WorkloadDate struct {
 
 func (x *WorkloadDate) Reset() {
 	*x = WorkloadDate{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[37]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2410,7 +2478,7 @@ func (x *WorkloadDate) String() string {
 func (*WorkloadDate) ProtoMessage() {}
 
 func (x *WorkloadDate) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[37]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2423,7 +2491,7 @@ func (x *WorkloadDate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkloadDate.ProtoReflect.Descriptor instead.
 func (*WorkloadDate) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{37}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *WorkloadDate) GetDate() string {
@@ -2457,7 +2525,7 @@ type WorkloadUnplaceRequest struct {
 
 func (x *WorkloadUnplaceRequest) Reset() {
 	*x = WorkloadUnplaceRequest{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[38]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2469,7 +2537,7 @@ func (x *WorkloadUnplaceRequest) String() string {
 func (*WorkloadUnplaceRequest) ProtoMessage() {}
 
 func (x *WorkloadUnplaceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[38]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2482,7 +2550,7 @@ func (x *WorkloadUnplaceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkloadUnplaceRequest.ProtoReflect.Descriptor instead.
 func (*WorkloadUnplaceRequest) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{38}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *WorkloadUnplaceRequest) GetEventId() string {
@@ -2507,7 +2575,7 @@ type WorkloadUnplaceResponse struct {
 
 func (x *WorkloadUnplaceResponse) Reset() {
 	*x = WorkloadUnplaceResponse{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[39]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2519,7 +2587,7 @@ func (x *WorkloadUnplaceResponse) String() string {
 func (*WorkloadUnplaceResponse) ProtoMessage() {}
 
 func (x *WorkloadUnplaceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[39]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2532,7 +2600,7 @@ func (x *WorkloadUnplaceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkloadUnplaceResponse.ProtoReflect.Descriptor instead.
 func (*WorkloadUnplaceResponse) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{39}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{40}
 }
 
 type EventMoveRequest struct {
@@ -2549,7 +2617,7 @@ type EventMoveRequest struct {
 
 func (x *EventMoveRequest) Reset() {
 	*x = EventMoveRequest{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[40]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2561,7 +2629,7 @@ func (x *EventMoveRequest) String() string {
 func (*EventMoveRequest) ProtoMessage() {}
 
 func (x *EventMoveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[40]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2574,7 +2642,7 @@ func (x *EventMoveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventMoveRequest.ProtoReflect.Descriptor instead.
 func (*EventMoveRequest) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{40}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *EventMoveRequest) GetEventId() string {
@@ -2629,7 +2697,7 @@ type EventMoveResponse struct {
 
 func (x *EventMoveResponse) Reset() {
 	*x = EventMoveResponse{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[41]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2641,7 +2709,7 @@ func (x *EventMoveResponse) String() string {
 func (*EventMoveResponse) ProtoMessage() {}
 
 func (x *EventMoveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[41]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2654,7 +2722,7 @@ func (x *EventMoveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventMoveResponse.ProtoReflect.Descriptor instead.
 func (*EventMoveResponse) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{41}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *EventMoveResponse) GetEvent() *entity.Event {
@@ -2682,7 +2750,7 @@ type EventCancelRequest struct {
 
 func (x *EventCancelRequest) Reset() {
 	*x = EventCancelRequest{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[42]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2694,7 +2762,7 @@ func (x *EventCancelRequest) String() string {
 func (*EventCancelRequest) ProtoMessage() {}
 
 func (x *EventCancelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[42]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2707,7 +2775,7 @@ func (x *EventCancelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventCancelRequest.ProtoReflect.Descriptor instead.
 func (*EventCancelRequest) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{42}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *EventCancelRequest) GetEventId() string {
@@ -2741,7 +2809,7 @@ type EventCancelResponse struct {
 
 func (x *EventCancelResponse) Reset() {
 	*x = EventCancelResponse{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[43]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2753,7 +2821,7 @@ func (x *EventCancelResponse) String() string {
 func (*EventCancelResponse) ProtoMessage() {}
 
 func (x *EventCancelResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[43]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2766,7 +2834,7 @@ func (x *EventCancelResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventCancelResponse.ProtoReflect.Descriptor instead.
 func (*EventCancelResponse) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{43}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *EventCancelResponse) GetEvent() *entity.Event {
@@ -2788,13 +2856,14 @@ type EventWorkload struct {
 	Item           *WorkloadItem          `protobuf:"bytes,1,opt,name=item,proto3" json:"item,omitempty"`
 	PlacementHours int32                  `protobuf:"varint,2,opt,name=placement_hours,json=placementHours,proto3" json:"placement_hours,omitempty"`
 	RemainingHours int32                  `protobuf:"varint,3,opt,name=remaining_hours,json=remainingHours,proto3" json:"remaining_hours,omitempty"`
+	Items          []*WorkloadItem        `protobuf:"bytes,4,rep,name=items,proto3" json:"items,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *EventWorkload) Reset() {
 	*x = EventWorkload{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[44]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2806,7 +2875,7 @@ func (x *EventWorkload) String() string {
 func (*EventWorkload) ProtoMessage() {}
 
 func (x *EventWorkload) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[44]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2819,7 +2888,7 @@ func (x *EventWorkload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventWorkload.ProtoReflect.Descriptor instead.
 func (*EventWorkload) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{44}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *EventWorkload) GetItem() *WorkloadItem {
@@ -2843,6 +2912,13 @@ func (x *EventWorkload) GetRemainingHours() int32 {
 	return 0
 }
 
+func (x *EventWorkload) GetItems() []*WorkloadItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
 type EventWorkloadFetchRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	EventId       string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
@@ -2852,7 +2928,7 @@ type EventWorkloadFetchRequest struct {
 
 func (x *EventWorkloadFetchRequest) Reset() {
 	*x = EventWorkloadFetchRequest{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[45]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2864,7 +2940,7 @@ func (x *EventWorkloadFetchRequest) String() string {
 func (*EventWorkloadFetchRequest) ProtoMessage() {}
 
 func (x *EventWorkloadFetchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[45]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2877,7 +2953,7 @@ func (x *EventWorkloadFetchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventWorkloadFetchRequest.ProtoReflect.Descriptor instead.
 func (*EventWorkloadFetchRequest) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{45}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *EventWorkloadFetchRequest) GetEventId() string {
@@ -2896,7 +2972,7 @@ type EventWorkloadFetchResponse struct {
 
 func (x *EventWorkloadFetchResponse) Reset() {
 	*x = EventWorkloadFetchResponse{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[46]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2908,7 +2984,7 @@ func (x *EventWorkloadFetchResponse) String() string {
 func (*EventWorkloadFetchResponse) ProtoMessage() {}
 
 func (x *EventWorkloadFetchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[46]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2921,7 +2997,7 @@ func (x *EventWorkloadFetchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventWorkloadFetchResponse.ProtoReflect.Descriptor instead.
 func (*EventWorkloadFetchResponse) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{46}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *EventWorkloadFetchResponse) GetWorkload() *EventWorkload {
@@ -2942,7 +3018,7 @@ type StudentGroupOption struct {
 
 func (x *StudentGroupOption) Reset() {
 	*x = StudentGroupOption{}
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[47]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2954,7 +3030,7 @@ func (x *StudentGroupOption) String() string {
 func (*StudentGroupOption) ProtoMessage() {}
 
 func (x *StudentGroupOption) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_service_schedula_service_proto_msgTypes[47]
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2967,7 +3043,7 @@ func (x *StudentGroupOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StudentGroupOption.ProtoReflect.Descriptor instead.
 func (*StudentGroupOption) Descriptor() ([]byte, []int) {
-	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{47}
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *StudentGroupOption) GetGroup() string {
@@ -3133,7 +3209,10 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"\x13WorkloadSaveRequest\x12;\n" +
 	"\x04item\x18\x01 \x01(\v2'.contract.schedula.service.WorkloadItemR\x04item\"S\n" +
 	"\x14WorkloadSaveResponse\x12;\n" +
-	"\x04item\x18\x01 \x01(\v2'.contract.schedula.service.WorkloadItemR\x04item\"\x97\x02\n" +
+	"\x04item\x18\x01 \x01(\v2'.contract.schedula.service.WorkloadItemR\x04item\"9\n" +
+	"\vWorkloadRef\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
+	"\brevision\x18\x02 \x01(\x05R\brevision\"\xf2\x02\n" +
 	"\vWorkloadDay\x12\x1f\n" +
 	"\vworkload_id\x18\x01 \x01(\tR\n" +
 	"workloadId\x12\x1a\n" +
@@ -3144,7 +3223,8 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"department\x18\x05 \x01(\tR\n" +
 	"department\x12#\n" +
 	"\rmeeting_point\x18\x06 \x01(\tR\fmeetingPoint\x12A\n" +
-	"\x06repeat\x18\a \x01(\v2).contract.schedula.service.WorkloadRepeatR\x06repeat\"\xab\x01\n" +
+	"\x06repeat\x18\a \x01(\v2).contract.schedula.service.WorkloadRepeatR\x06repeat\x12Y\n" +
+	"\x14additional_workloads\x18\b \x03(\v2&.contract.schedula.service.WorkloadRefR\x13additionalWorkloads\"\xab\x01\n" +
 	"\fWorkloadCell\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12!\n" +
 	"\fstart_minute\x18\x02 \x01(\x05R\vstartMinute\x12\x1a\n" +
@@ -3154,7 +3234,7 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"\x18WorkloadGridFetchRequest\x128\n" +
 	"\x03day\x18\x01 \x01(\v2&.contract.schedula.service.WorkloadDayR\x03day\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12!\n" +
-	"\fstart_minute\x18\x03 \x01(\x05R\vstartMinute\"\xdf\x02\n" +
+	"\fstart_minute\x18\x03 \x01(\x05R\vstartMinute\"\xaf\x03\n" +
 	"\x19WorkloadGridFetchResponse\x12=\n" +
 	"\x05cells\x18\x01 \x03(\v2'.contract.schedula.service.WorkloadCellR\x05cells\x12;\n" +
 	"\x04item\x18\x02 \x01(\v2'.contract.schedula.service.WorkloadItemR\x04item\x12\x1d\n" +
@@ -3162,7 +3242,8 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"date_count\x18\x03 \x01(\x05R\tdateCount\x12=\n" +
 	"\x05dates\x18\x04 \x03(\v2'.contract.schedula.service.WorkloadDateR\x05dates\x12/\n" +
 	"\x13expected_attendance\x18\x05 \x01(\x05R\x12expectedAttendance\x127\n" +
-	"\x06drafts\x18\x06 \x03(\v2\x1f.contract.schedula.entity.EventR\x06drafts\"\xd2\x01\n" +
+	"\x06drafts\x18\x06 \x03(\v2\x1f.contract.schedula.entity.EventR\x06drafts\x12N\n" +
+	"\x0eselected_items\x18\a \x03(\v2'.contract.schedula.service.WorkloadItemR\rselectedItems\"\xd2\x01\n" +
 	"\x14WorkloadPlaceRequest\x128\n" +
 	"\x03day\x18\x01 \x01(\v2&.contract.schedula.service.WorkloadDayR\x03day\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12!\n" +
@@ -3204,11 +3285,12 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\"\x92\x01\n" +
 	"\x13EventCancelResponse\x125\n" +
 	"\x05event\x18\x01 \x01(\v2\x1f.contract.schedula.entity.EventR\x05event\x12D\n" +
-	"\bworkload\x18\x02 \x01(\v2(.contract.schedula.service.EventWorkloadR\bworkload\"\x9e\x01\n" +
+	"\bworkload\x18\x02 \x01(\v2(.contract.schedula.service.EventWorkloadR\bworkload\"\xdd\x01\n" +
 	"\rEventWorkload\x12;\n" +
 	"\x04item\x18\x01 \x01(\v2'.contract.schedula.service.WorkloadItemR\x04item\x12'\n" +
 	"\x0fplacement_hours\x18\x02 \x01(\x05R\x0eplacementHours\x12'\n" +
-	"\x0fremaining_hours\x18\x03 \x01(\x05R\x0eremainingHours\"6\n" +
+	"\x0fremaining_hours\x18\x03 \x01(\x05R\x0eremainingHours\x12=\n" +
+	"\x05items\x18\x04 \x03(\v2'.contract.schedula.service.WorkloadItemR\x05items\"6\n" +
 	"\x19EventWorkloadFetchRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\"b\n" +
 	"\x1aEventWorkloadFetchResponse\x12D\n" +
@@ -3253,7 +3335,7 @@ func file_schedula_service_schedula_service_proto_rawDescGZIP() []byte {
 	return file_schedula_service_schedula_service_proto_rawDescData
 }
 
-var file_schedula_service_schedula_service_proto_msgTypes = make([]protoimpl.MessageInfo, 49)
+var file_schedula_service_schedula_service_proto_msgTypes = make([]protoimpl.MessageInfo, 50)
 var file_schedula_service_schedula_service_proto_goTypes = []any{
 	(*ScheduleFetchRequest)(nil),        // 0: contract.schedula.service.ScheduleFetchRequest
 	(*ScheduleFetchResponse)(nil),       // 1: contract.schedula.service.ScheduleFetchResponse
@@ -3285,141 +3367,145 @@ var file_schedula_service_schedula_service_proto_goTypes = []any{
 	(*WorkloadFetchResponse)(nil),       // 27: contract.schedula.service.WorkloadFetchResponse
 	(*WorkloadSaveRequest)(nil),         // 28: contract.schedula.service.WorkloadSaveRequest
 	(*WorkloadSaveResponse)(nil),        // 29: contract.schedula.service.WorkloadSaveResponse
-	(*WorkloadDay)(nil),                 // 30: contract.schedula.service.WorkloadDay
-	(*WorkloadCell)(nil),                // 31: contract.schedula.service.WorkloadCell
-	(*WorkloadGridFetchRequest)(nil),    // 32: contract.schedula.service.WorkloadGridFetchRequest
-	(*WorkloadGridFetchResponse)(nil),   // 33: contract.schedula.service.WorkloadGridFetchResponse
-	(*WorkloadPlaceRequest)(nil),        // 34: contract.schedula.service.WorkloadPlaceRequest
-	(*WorkloadPlaceResponse)(nil),       // 35: contract.schedula.service.WorkloadPlaceResponse
-	(*WorkloadRepeat)(nil),              // 36: contract.schedula.service.WorkloadRepeat
-	(*WorkloadDate)(nil),                // 37: contract.schedula.service.WorkloadDate
-	(*WorkloadUnplaceRequest)(nil),      // 38: contract.schedula.service.WorkloadUnplaceRequest
-	(*WorkloadUnplaceResponse)(nil),     // 39: contract.schedula.service.WorkloadUnplaceResponse
-	(*EventMoveRequest)(nil),            // 40: contract.schedula.service.EventMoveRequest
-	(*EventMoveResponse)(nil),           // 41: contract.schedula.service.EventMoveResponse
-	(*EventCancelRequest)(nil),          // 42: contract.schedula.service.EventCancelRequest
-	(*EventCancelResponse)(nil),         // 43: contract.schedula.service.EventCancelResponse
-	(*EventWorkload)(nil),               // 44: contract.schedula.service.EventWorkload
-	(*EventWorkloadFetchRequest)(nil),   // 45: contract.schedula.service.EventWorkloadFetchRequest
-	(*EventWorkloadFetchResponse)(nil),  // 46: contract.schedula.service.EventWorkloadFetchResponse
-	(*StudentGroupOption)(nil),          // 47: contract.schedula.service.StudentGroupOption
-	nil,                                 // 48: contract.schedula.service.ScheduleFetchResponse.WorkloadHoursEntry
-	(*entity.ScheduleFilter)(nil),       // 49: contract.schedula.entity.ScheduleFilter
-	(*entity.Event)(nil),                // 50: contract.schedula.entity.Event
-	(*entity.AcademicPeriod)(nil),       // 51: contract.schedula.entity.AcademicPeriod
-	(*entity.PublicEvent)(nil),          // 52: contract.schedula.entity.PublicEvent
-	(*entity.Subject)(nil),              // 53: contract.schedula.entity.Subject
-	(*entity.PublicOption)(nil),         // 54: contract.schedula.entity.PublicOption
-	(*entity.Catalog)(nil),              // 55: contract.schedula.entity.Catalog
-	(*entity.Instructor)(nil),           // 56: contract.schedula.entity.Instructor
-	(*entity.EventInput)(nil),           // 57: contract.schedula.entity.EventInput
-	(*entity.Series)(nil),               // 58: contract.schedula.entity.Series
-	(*entity.CompletenessGap)(nil),      // 59: contract.schedula.entity.CompletenessGap
-	(*entity.Issue)(nil),                // 60: contract.schedula.entity.Issue
-	(*entity.Slot)(nil),                 // 61: contract.schedula.entity.Slot
-	(enum.ChangeType)(0),                // 62: contract.schedula.enum.ChangeType
-	(*entity.Change)(nil),               // 63: contract.schedula.entity.Change
-	(enum.EventType)(0),                 // 64: contract.schedula.enum.EventType
-	(*entity.Audience)(nil),             // 65: contract.schedula.entity.Audience
-	(enum.Recurrence)(0),                // 66: contract.schedula.enum.Recurrence
+	(*WorkloadRef)(nil),                 // 30: contract.schedula.service.WorkloadRef
+	(*WorkloadDay)(nil),                 // 31: contract.schedula.service.WorkloadDay
+	(*WorkloadCell)(nil),                // 32: contract.schedula.service.WorkloadCell
+	(*WorkloadGridFetchRequest)(nil),    // 33: contract.schedula.service.WorkloadGridFetchRequest
+	(*WorkloadGridFetchResponse)(nil),   // 34: contract.schedula.service.WorkloadGridFetchResponse
+	(*WorkloadPlaceRequest)(nil),        // 35: contract.schedula.service.WorkloadPlaceRequest
+	(*WorkloadPlaceResponse)(nil),       // 36: contract.schedula.service.WorkloadPlaceResponse
+	(*WorkloadRepeat)(nil),              // 37: contract.schedula.service.WorkloadRepeat
+	(*WorkloadDate)(nil),                // 38: contract.schedula.service.WorkloadDate
+	(*WorkloadUnplaceRequest)(nil),      // 39: contract.schedula.service.WorkloadUnplaceRequest
+	(*WorkloadUnplaceResponse)(nil),     // 40: contract.schedula.service.WorkloadUnplaceResponse
+	(*EventMoveRequest)(nil),            // 41: contract.schedula.service.EventMoveRequest
+	(*EventMoveResponse)(nil),           // 42: contract.schedula.service.EventMoveResponse
+	(*EventCancelRequest)(nil),          // 43: contract.schedula.service.EventCancelRequest
+	(*EventCancelResponse)(nil),         // 44: contract.schedula.service.EventCancelResponse
+	(*EventWorkload)(nil),               // 45: contract.schedula.service.EventWorkload
+	(*EventWorkloadFetchRequest)(nil),   // 46: contract.schedula.service.EventWorkloadFetchRequest
+	(*EventWorkloadFetchResponse)(nil),  // 47: contract.schedula.service.EventWorkloadFetchResponse
+	(*StudentGroupOption)(nil),          // 48: contract.schedula.service.StudentGroupOption
+	nil,                                 // 49: contract.schedula.service.ScheduleFetchResponse.WorkloadHoursEntry
+	(*entity.ScheduleFilter)(nil),       // 50: contract.schedula.entity.ScheduleFilter
+	(*entity.Event)(nil),                // 51: contract.schedula.entity.Event
+	(*entity.AcademicPeriod)(nil),       // 52: contract.schedula.entity.AcademicPeriod
+	(*entity.PublicEvent)(nil),          // 53: contract.schedula.entity.PublicEvent
+	(*entity.Subject)(nil),              // 54: contract.schedula.entity.Subject
+	(*entity.PublicOption)(nil),         // 55: contract.schedula.entity.PublicOption
+	(*entity.Catalog)(nil),              // 56: contract.schedula.entity.Catalog
+	(*entity.Instructor)(nil),           // 57: contract.schedula.entity.Instructor
+	(*entity.EventInput)(nil),           // 58: contract.schedula.entity.EventInput
+	(*entity.Series)(nil),               // 59: contract.schedula.entity.Series
+	(*entity.CompletenessGap)(nil),      // 60: contract.schedula.entity.CompletenessGap
+	(*entity.Issue)(nil),                // 61: contract.schedula.entity.Issue
+	(*entity.Slot)(nil),                 // 62: contract.schedula.entity.Slot
+	(enum.ChangeType)(0),                // 63: contract.schedula.enum.ChangeType
+	(*entity.Change)(nil),               // 64: contract.schedula.entity.Change
+	(enum.EventType)(0),                 // 65: contract.schedula.enum.EventType
+	(*entity.Audience)(nil),             // 66: contract.schedula.entity.Audience
+	(enum.Recurrence)(0),                // 67: contract.schedula.enum.Recurrence
 }
 var file_schedula_service_schedula_service_proto_depIdxs = []int32{
-	49, // 0: contract.schedula.service.ScheduleFetchRequest.filter:type_name -> contract.schedula.entity.ScheduleFilter
-	50, // 1: contract.schedula.service.ScheduleFetchResponse.events:type_name -> contract.schedula.entity.Event
-	51, // 2: contract.schedula.service.ScheduleFetchResponse.periods:type_name -> contract.schedula.entity.AcademicPeriod
-	50, // 3: contract.schedula.service.ScheduleFetchResponse.transfers:type_name -> contract.schedula.entity.Event
-	48, // 4: contract.schedula.service.ScheduleFetchResponse.workload_hours:type_name -> contract.schedula.service.ScheduleFetchResponse.WorkloadHoursEntry
-	50, // 5: contract.schedula.service.ScheduleFetchResponse.upcoming_moves:type_name -> contract.schedula.entity.Event
-	49, // 6: contract.schedula.service.PublicScheduleFetchRequest.filter:type_name -> contract.schedula.entity.ScheduleFilter
-	52, // 7: contract.schedula.service.PublicScheduleFetchResponse.events:type_name -> contract.schedula.entity.PublicEvent
-	53, // 8: contract.schedula.service.PublicScheduleFetchResponse.subjects:type_name -> contract.schedula.entity.Subject
-	54, // 9: contract.schedula.service.PublicScheduleFetchResponse.sites:type_name -> contract.schedula.entity.PublicOption
-	54, // 10: contract.schedula.service.PublicScheduleFetchResponse.rooms:type_name -> contract.schedula.entity.PublicOption
-	55, // 11: contract.schedula.service.CatalogFetchResponse.catalog:type_name -> contract.schedula.entity.Catalog
-	56, // 12: contract.schedula.service.CatalogFetchResponse.instructors:type_name -> contract.schedula.entity.Instructor
-	47, // 13: contract.schedula.service.CatalogFetchResponse.student_groups:type_name -> contract.schedula.service.StudentGroupOption
-	55, // 14: contract.schedula.service.CatalogSaveRequest.catalog:type_name -> contract.schedula.entity.Catalog
+	50, // 0: contract.schedula.service.ScheduleFetchRequest.filter:type_name -> contract.schedula.entity.ScheduleFilter
+	51, // 1: contract.schedula.service.ScheduleFetchResponse.events:type_name -> contract.schedula.entity.Event
+	52, // 2: contract.schedula.service.ScheduleFetchResponse.periods:type_name -> contract.schedula.entity.AcademicPeriod
+	51, // 3: contract.schedula.service.ScheduleFetchResponse.transfers:type_name -> contract.schedula.entity.Event
+	49, // 4: contract.schedula.service.ScheduleFetchResponse.workload_hours:type_name -> contract.schedula.service.ScheduleFetchResponse.WorkloadHoursEntry
+	51, // 5: contract.schedula.service.ScheduleFetchResponse.upcoming_moves:type_name -> contract.schedula.entity.Event
+	50, // 6: contract.schedula.service.PublicScheduleFetchRequest.filter:type_name -> contract.schedula.entity.ScheduleFilter
+	53, // 7: contract.schedula.service.PublicScheduleFetchResponse.events:type_name -> contract.schedula.entity.PublicEvent
+	54, // 8: contract.schedula.service.PublicScheduleFetchResponse.subjects:type_name -> contract.schedula.entity.Subject
+	55, // 9: contract.schedula.service.PublicScheduleFetchResponse.sites:type_name -> contract.schedula.entity.PublicOption
+	55, // 10: contract.schedula.service.PublicScheduleFetchResponse.rooms:type_name -> contract.schedula.entity.PublicOption
+	56, // 11: contract.schedula.service.CatalogFetchResponse.catalog:type_name -> contract.schedula.entity.Catalog
+	57, // 12: contract.schedula.service.CatalogFetchResponse.instructors:type_name -> contract.schedula.entity.Instructor
+	48, // 13: contract.schedula.service.CatalogFetchResponse.student_groups:type_name -> contract.schedula.service.StudentGroupOption
+	56, // 14: contract.schedula.service.CatalogSaveRequest.catalog:type_name -> contract.schedula.entity.Catalog
 	24, // 15: contract.schedula.service.CatalogSaveRequest.subgroup_assignment:type_name -> contract.schedula.service.SubgroupAssignment
-	57, // 16: contract.schedula.service.EventSaveRequest.details:type_name -> contract.schedula.entity.EventInput
-	58, // 17: contract.schedula.service.EventSaveRequest.series:type_name -> contract.schedula.entity.Series
-	50, // 18: contract.schedula.service.EventSaveResponse.events:type_name -> contract.schedula.entity.Event
-	59, // 19: contract.schedula.service.CompletenessFetchResponse.gaps:type_name -> contract.schedula.entity.CompletenessGap
-	60, // 20: contract.schedula.service.EventCheckFetchResponse.issues:type_name -> contract.schedula.entity.Issue
-	50, // 21: contract.schedula.service.EventPublishResponse.events:type_name -> contract.schedula.entity.Event
-	60, // 22: contract.schedula.service.EventPublishResponse.issues:type_name -> contract.schedula.entity.Issue
-	57, // 23: contract.schedula.service.SlotsFetchRequest.details:type_name -> contract.schedula.entity.EventInput
-	61, // 24: contract.schedula.service.SlotsFetchResponse.slots:type_name -> contract.schedula.entity.Slot
-	60, // 25: contract.schedula.service.SlotsFetchResponse.issues:type_name -> contract.schedula.entity.Issue
-	62, // 26: contract.schedula.service.ChangeCreateRequest.type:type_name -> contract.schedula.enum.ChangeType
-	63, // 27: contract.schedula.service.ChangeCreateResponse.change:type_name -> contract.schedula.entity.Change
-	60, // 28: contract.schedula.service.ChangeCreateResponse.issues:type_name -> contract.schedula.entity.Issue
-	63, // 29: contract.schedula.service.ChangeDecideResponse.change:type_name -> contract.schedula.entity.Change
-	60, // 30: contract.schedula.service.ChangeDecideResponse.issues:type_name -> contract.schedula.entity.Issue
-	63, // 31: contract.schedula.service.ChangeHistoryFetchResponse.changes:type_name -> contract.schedula.entity.Change
-	64, // 32: contract.schedula.service.WorkloadItem.type:type_name -> contract.schedula.enum.EventType
-	65, // 33: contract.schedula.service.WorkloadItem.audiences:type_name -> contract.schedula.entity.Audience
+	58, // 16: contract.schedula.service.EventSaveRequest.details:type_name -> contract.schedula.entity.EventInput
+	59, // 17: contract.schedula.service.EventSaveRequest.series:type_name -> contract.schedula.entity.Series
+	51, // 18: contract.schedula.service.EventSaveResponse.events:type_name -> contract.schedula.entity.Event
+	60, // 19: contract.schedula.service.CompletenessFetchResponse.gaps:type_name -> contract.schedula.entity.CompletenessGap
+	61, // 20: contract.schedula.service.EventCheckFetchResponse.issues:type_name -> contract.schedula.entity.Issue
+	51, // 21: contract.schedula.service.EventPublishResponse.events:type_name -> contract.schedula.entity.Event
+	61, // 22: contract.schedula.service.EventPublishResponse.issues:type_name -> contract.schedula.entity.Issue
+	58, // 23: contract.schedula.service.SlotsFetchRequest.details:type_name -> contract.schedula.entity.EventInput
+	62, // 24: contract.schedula.service.SlotsFetchResponse.slots:type_name -> contract.schedula.entity.Slot
+	61, // 25: contract.schedula.service.SlotsFetchResponse.issues:type_name -> contract.schedula.entity.Issue
+	63, // 26: contract.schedula.service.ChangeCreateRequest.type:type_name -> contract.schedula.enum.ChangeType
+	64, // 27: contract.schedula.service.ChangeCreateResponse.change:type_name -> contract.schedula.entity.Change
+	61, // 28: contract.schedula.service.ChangeCreateResponse.issues:type_name -> contract.schedula.entity.Issue
+	64, // 29: contract.schedula.service.ChangeDecideResponse.change:type_name -> contract.schedula.entity.Change
+	61, // 30: contract.schedula.service.ChangeDecideResponse.issues:type_name -> contract.schedula.entity.Issue
+	64, // 31: contract.schedula.service.ChangeHistoryFetchResponse.changes:type_name -> contract.schedula.entity.Change
+	65, // 32: contract.schedula.service.WorkloadItem.type:type_name -> contract.schedula.enum.EventType
+	66, // 33: contract.schedula.service.WorkloadItem.audiences:type_name -> contract.schedula.entity.Audience
 	25, // 34: contract.schedula.service.WorkloadFetchResponse.items:type_name -> contract.schedula.service.WorkloadItem
 	25, // 35: contract.schedula.service.WorkloadSaveRequest.item:type_name -> contract.schedula.service.WorkloadItem
 	25, // 36: contract.schedula.service.WorkloadSaveResponse.item:type_name -> contract.schedula.service.WorkloadItem
-	36, // 37: contract.schedula.service.WorkloadDay.repeat:type_name -> contract.schedula.service.WorkloadRepeat
-	30, // 38: contract.schedula.service.WorkloadGridFetchRequest.day:type_name -> contract.schedula.service.WorkloadDay
-	31, // 39: contract.schedula.service.WorkloadGridFetchResponse.cells:type_name -> contract.schedula.service.WorkloadCell
-	25, // 40: contract.schedula.service.WorkloadGridFetchResponse.item:type_name -> contract.schedula.service.WorkloadItem
-	37, // 41: contract.schedula.service.WorkloadGridFetchResponse.dates:type_name -> contract.schedula.service.WorkloadDate
-	50, // 42: contract.schedula.service.WorkloadGridFetchResponse.drafts:type_name -> contract.schedula.entity.Event
-	30, // 43: contract.schedula.service.WorkloadPlaceRequest.day:type_name -> contract.schedula.service.WorkloadDay
-	66, // 44: contract.schedula.service.WorkloadRepeat.recurrence:type_name -> contract.schedula.enum.Recurrence
-	50, // 45: contract.schedula.service.EventMoveResponse.event:type_name -> contract.schedula.entity.Event
-	60, // 46: contract.schedula.service.EventMoveResponse.issues:type_name -> contract.schedula.entity.Issue
-	50, // 47: contract.schedula.service.EventCancelResponse.event:type_name -> contract.schedula.entity.Event
-	44, // 48: contract.schedula.service.EventCancelResponse.workload:type_name -> contract.schedula.service.EventWorkload
-	25, // 49: contract.schedula.service.EventWorkload.item:type_name -> contract.schedula.service.WorkloadItem
-	44, // 50: contract.schedula.service.EventWorkloadFetchResponse.workload:type_name -> contract.schedula.service.EventWorkload
-	0,  // 51: contract.schedula.service.SchedulaService.ScheduleFetch:input_type -> contract.schedula.service.ScheduleFetchRequest
-	2,  // 52: contract.schedula.service.SchedulaService.PublicScheduleFetch:input_type -> contract.schedula.service.PublicScheduleFetchRequest
-	4,  // 53: contract.schedula.service.SchedulaService.CatalogFetch:input_type -> contract.schedula.service.CatalogFetchRequest
-	6,  // 54: contract.schedula.service.SchedulaService.CatalogSave:input_type -> contract.schedula.service.CatalogSaveRequest
-	8,  // 55: contract.schedula.service.SchedulaService.EventSave:input_type -> contract.schedula.service.EventSaveRequest
-	10, // 56: contract.schedula.service.SchedulaService.CompletenessFetch:input_type -> contract.schedula.service.CompletenessFetchRequest
-	12, // 57: contract.schedula.service.SchedulaService.EventCheckFetch:input_type -> contract.schedula.service.EventCheckFetchRequest
-	14, // 58: contract.schedula.service.SchedulaService.EventPublish:input_type -> contract.schedula.service.EventPublishRequest
-	16, // 59: contract.schedula.service.SchedulaService.SlotsFetch:input_type -> contract.schedula.service.SlotsFetchRequest
-	18, // 60: contract.schedula.service.SchedulaService.ChangeCreate:input_type -> contract.schedula.service.ChangeCreateRequest
-	20, // 61: contract.schedula.service.SchedulaService.ChangeDecide:input_type -> contract.schedula.service.ChangeDecideRequest
-	22, // 62: contract.schedula.service.SchedulaService.ChangeHistoryFetch:input_type -> contract.schedula.service.ChangeHistoryFetchRequest
-	26, // 63: contract.schedula.service.SchedulaService.WorkloadFetch:input_type -> contract.schedula.service.WorkloadFetchRequest
-	28, // 64: contract.schedula.service.SchedulaService.WorkloadSave:input_type -> contract.schedula.service.WorkloadSaveRequest
-	32, // 65: contract.schedula.service.SchedulaService.WorkloadGridFetch:input_type -> contract.schedula.service.WorkloadGridFetchRequest
-	34, // 66: contract.schedula.service.SchedulaService.WorkloadPlace:input_type -> contract.schedula.service.WorkloadPlaceRequest
-	38, // 67: contract.schedula.service.SchedulaService.WorkloadUnplace:input_type -> contract.schedula.service.WorkloadUnplaceRequest
-	40, // 68: contract.schedula.service.SchedulaService.EventMove:input_type -> contract.schedula.service.EventMoveRequest
-	42, // 69: contract.schedula.service.SchedulaService.EventCancel:input_type -> contract.schedula.service.EventCancelRequest
-	45, // 70: contract.schedula.service.SchedulaService.EventWorkloadFetch:input_type -> contract.schedula.service.EventWorkloadFetchRequest
-	1,  // 71: contract.schedula.service.SchedulaService.ScheduleFetch:output_type -> contract.schedula.service.ScheduleFetchResponse
-	3,  // 72: contract.schedula.service.SchedulaService.PublicScheduleFetch:output_type -> contract.schedula.service.PublicScheduleFetchResponse
-	5,  // 73: contract.schedula.service.SchedulaService.CatalogFetch:output_type -> contract.schedula.service.CatalogFetchResponse
-	7,  // 74: contract.schedula.service.SchedulaService.CatalogSave:output_type -> contract.schedula.service.CatalogSaveResponse
-	9,  // 75: contract.schedula.service.SchedulaService.EventSave:output_type -> contract.schedula.service.EventSaveResponse
-	11, // 76: contract.schedula.service.SchedulaService.CompletenessFetch:output_type -> contract.schedula.service.CompletenessFetchResponse
-	13, // 77: contract.schedula.service.SchedulaService.EventCheckFetch:output_type -> contract.schedula.service.EventCheckFetchResponse
-	15, // 78: contract.schedula.service.SchedulaService.EventPublish:output_type -> contract.schedula.service.EventPublishResponse
-	17, // 79: contract.schedula.service.SchedulaService.SlotsFetch:output_type -> contract.schedula.service.SlotsFetchResponse
-	19, // 80: contract.schedula.service.SchedulaService.ChangeCreate:output_type -> contract.schedula.service.ChangeCreateResponse
-	21, // 81: contract.schedula.service.SchedulaService.ChangeDecide:output_type -> contract.schedula.service.ChangeDecideResponse
-	23, // 82: contract.schedula.service.SchedulaService.ChangeHistoryFetch:output_type -> contract.schedula.service.ChangeHistoryFetchResponse
-	27, // 83: contract.schedula.service.SchedulaService.WorkloadFetch:output_type -> contract.schedula.service.WorkloadFetchResponse
-	29, // 84: contract.schedula.service.SchedulaService.WorkloadSave:output_type -> contract.schedula.service.WorkloadSaveResponse
-	33, // 85: contract.schedula.service.SchedulaService.WorkloadGridFetch:output_type -> contract.schedula.service.WorkloadGridFetchResponse
-	35, // 86: contract.schedula.service.SchedulaService.WorkloadPlace:output_type -> contract.schedula.service.WorkloadPlaceResponse
-	39, // 87: contract.schedula.service.SchedulaService.WorkloadUnplace:output_type -> contract.schedula.service.WorkloadUnplaceResponse
-	41, // 88: contract.schedula.service.SchedulaService.EventMove:output_type -> contract.schedula.service.EventMoveResponse
-	43, // 89: contract.schedula.service.SchedulaService.EventCancel:output_type -> contract.schedula.service.EventCancelResponse
-	46, // 90: contract.schedula.service.SchedulaService.EventWorkloadFetch:output_type -> contract.schedula.service.EventWorkloadFetchResponse
-	71, // [71:91] is the sub-list for method output_type
-	51, // [51:71] is the sub-list for method input_type
-	51, // [51:51] is the sub-list for extension type_name
-	51, // [51:51] is the sub-list for extension extendee
-	0,  // [0:51] is the sub-list for field type_name
+	37, // 37: contract.schedula.service.WorkloadDay.repeat:type_name -> contract.schedula.service.WorkloadRepeat
+	30, // 38: contract.schedula.service.WorkloadDay.additional_workloads:type_name -> contract.schedula.service.WorkloadRef
+	31, // 39: contract.schedula.service.WorkloadGridFetchRequest.day:type_name -> contract.schedula.service.WorkloadDay
+	32, // 40: contract.schedula.service.WorkloadGridFetchResponse.cells:type_name -> contract.schedula.service.WorkloadCell
+	25, // 41: contract.schedula.service.WorkloadGridFetchResponse.item:type_name -> contract.schedula.service.WorkloadItem
+	38, // 42: contract.schedula.service.WorkloadGridFetchResponse.dates:type_name -> contract.schedula.service.WorkloadDate
+	51, // 43: contract.schedula.service.WorkloadGridFetchResponse.drafts:type_name -> contract.schedula.entity.Event
+	25, // 44: contract.schedula.service.WorkloadGridFetchResponse.selected_items:type_name -> contract.schedula.service.WorkloadItem
+	31, // 45: contract.schedula.service.WorkloadPlaceRequest.day:type_name -> contract.schedula.service.WorkloadDay
+	67, // 46: contract.schedula.service.WorkloadRepeat.recurrence:type_name -> contract.schedula.enum.Recurrence
+	51, // 47: contract.schedula.service.EventMoveResponse.event:type_name -> contract.schedula.entity.Event
+	61, // 48: contract.schedula.service.EventMoveResponse.issues:type_name -> contract.schedula.entity.Issue
+	51, // 49: contract.schedula.service.EventCancelResponse.event:type_name -> contract.schedula.entity.Event
+	45, // 50: contract.schedula.service.EventCancelResponse.workload:type_name -> contract.schedula.service.EventWorkload
+	25, // 51: contract.schedula.service.EventWorkload.item:type_name -> contract.schedula.service.WorkloadItem
+	25, // 52: contract.schedula.service.EventWorkload.items:type_name -> contract.schedula.service.WorkloadItem
+	45, // 53: contract.schedula.service.EventWorkloadFetchResponse.workload:type_name -> contract.schedula.service.EventWorkload
+	0,  // 54: contract.schedula.service.SchedulaService.ScheduleFetch:input_type -> contract.schedula.service.ScheduleFetchRequest
+	2,  // 55: contract.schedula.service.SchedulaService.PublicScheduleFetch:input_type -> contract.schedula.service.PublicScheduleFetchRequest
+	4,  // 56: contract.schedula.service.SchedulaService.CatalogFetch:input_type -> contract.schedula.service.CatalogFetchRequest
+	6,  // 57: contract.schedula.service.SchedulaService.CatalogSave:input_type -> contract.schedula.service.CatalogSaveRequest
+	8,  // 58: contract.schedula.service.SchedulaService.EventSave:input_type -> contract.schedula.service.EventSaveRequest
+	10, // 59: contract.schedula.service.SchedulaService.CompletenessFetch:input_type -> contract.schedula.service.CompletenessFetchRequest
+	12, // 60: contract.schedula.service.SchedulaService.EventCheckFetch:input_type -> contract.schedula.service.EventCheckFetchRequest
+	14, // 61: contract.schedula.service.SchedulaService.EventPublish:input_type -> contract.schedula.service.EventPublishRequest
+	16, // 62: contract.schedula.service.SchedulaService.SlotsFetch:input_type -> contract.schedula.service.SlotsFetchRequest
+	18, // 63: contract.schedula.service.SchedulaService.ChangeCreate:input_type -> contract.schedula.service.ChangeCreateRequest
+	20, // 64: contract.schedula.service.SchedulaService.ChangeDecide:input_type -> contract.schedula.service.ChangeDecideRequest
+	22, // 65: contract.schedula.service.SchedulaService.ChangeHistoryFetch:input_type -> contract.schedula.service.ChangeHistoryFetchRequest
+	26, // 66: contract.schedula.service.SchedulaService.WorkloadFetch:input_type -> contract.schedula.service.WorkloadFetchRequest
+	28, // 67: contract.schedula.service.SchedulaService.WorkloadSave:input_type -> contract.schedula.service.WorkloadSaveRequest
+	33, // 68: contract.schedula.service.SchedulaService.WorkloadGridFetch:input_type -> contract.schedula.service.WorkloadGridFetchRequest
+	35, // 69: contract.schedula.service.SchedulaService.WorkloadPlace:input_type -> contract.schedula.service.WorkloadPlaceRequest
+	39, // 70: contract.schedula.service.SchedulaService.WorkloadUnplace:input_type -> contract.schedula.service.WorkloadUnplaceRequest
+	41, // 71: contract.schedula.service.SchedulaService.EventMove:input_type -> contract.schedula.service.EventMoveRequest
+	43, // 72: contract.schedula.service.SchedulaService.EventCancel:input_type -> contract.schedula.service.EventCancelRequest
+	46, // 73: contract.schedula.service.SchedulaService.EventWorkloadFetch:input_type -> contract.schedula.service.EventWorkloadFetchRequest
+	1,  // 74: contract.schedula.service.SchedulaService.ScheduleFetch:output_type -> contract.schedula.service.ScheduleFetchResponse
+	3,  // 75: contract.schedula.service.SchedulaService.PublicScheduleFetch:output_type -> contract.schedula.service.PublicScheduleFetchResponse
+	5,  // 76: contract.schedula.service.SchedulaService.CatalogFetch:output_type -> contract.schedula.service.CatalogFetchResponse
+	7,  // 77: contract.schedula.service.SchedulaService.CatalogSave:output_type -> contract.schedula.service.CatalogSaveResponse
+	9,  // 78: contract.schedula.service.SchedulaService.EventSave:output_type -> contract.schedula.service.EventSaveResponse
+	11, // 79: contract.schedula.service.SchedulaService.CompletenessFetch:output_type -> contract.schedula.service.CompletenessFetchResponse
+	13, // 80: contract.schedula.service.SchedulaService.EventCheckFetch:output_type -> contract.schedula.service.EventCheckFetchResponse
+	15, // 81: contract.schedula.service.SchedulaService.EventPublish:output_type -> contract.schedula.service.EventPublishResponse
+	17, // 82: contract.schedula.service.SchedulaService.SlotsFetch:output_type -> contract.schedula.service.SlotsFetchResponse
+	19, // 83: contract.schedula.service.SchedulaService.ChangeCreate:output_type -> contract.schedula.service.ChangeCreateResponse
+	21, // 84: contract.schedula.service.SchedulaService.ChangeDecide:output_type -> contract.schedula.service.ChangeDecideResponse
+	23, // 85: contract.schedula.service.SchedulaService.ChangeHistoryFetch:output_type -> contract.schedula.service.ChangeHistoryFetchResponse
+	27, // 86: contract.schedula.service.SchedulaService.WorkloadFetch:output_type -> contract.schedula.service.WorkloadFetchResponse
+	29, // 87: contract.schedula.service.SchedulaService.WorkloadSave:output_type -> contract.schedula.service.WorkloadSaveResponse
+	34, // 88: contract.schedula.service.SchedulaService.WorkloadGridFetch:output_type -> contract.schedula.service.WorkloadGridFetchResponse
+	36, // 89: contract.schedula.service.SchedulaService.WorkloadPlace:output_type -> contract.schedula.service.WorkloadPlaceResponse
+	40, // 90: contract.schedula.service.SchedulaService.WorkloadUnplace:output_type -> contract.schedula.service.WorkloadUnplaceResponse
+	42, // 91: contract.schedula.service.SchedulaService.EventMove:output_type -> contract.schedula.service.EventMoveResponse
+	44, // 92: contract.schedula.service.SchedulaService.EventCancel:output_type -> contract.schedula.service.EventCancelResponse
+	47, // 93: contract.schedula.service.SchedulaService.EventWorkloadFetch:output_type -> contract.schedula.service.EventWorkloadFetchResponse
+	74, // [74:94] is the sub-list for method output_type
+	54, // [54:74] is the sub-list for method input_type
+	54, // [54:54] is the sub-list for extension type_name
+	54, // [54:54] is the sub-list for extension extendee
+	0,  // [0:54] is the sub-list for field type_name
 }
 
 func init() { file_schedula_service_schedula_service_proto_init() }
@@ -3428,14 +3514,14 @@ func file_schedula_service_schedula_service_proto_init() {
 		return
 	}
 	file_schedula_service_schedula_service_proto_msgTypes[18].OneofWrappers = []any{}
-	file_schedula_service_schedula_service_proto_msgTypes[40].OneofWrappers = []any{}
+	file_schedula_service_schedula_service_proto_msgTypes[41].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schedula_service_schedula_service_proto_rawDesc), len(file_schedula_service_schedula_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   49,
+			NumMessages:   50,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

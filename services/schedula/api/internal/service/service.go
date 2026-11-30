@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -339,12 +340,18 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 		if err != nil {
 			return err
 		}
+		if e.Type == scheduleenum.EventType_EVENT_TYPE_LECTURE {
+			e.AttendanceOverride = new(e.ExpectedAttendance)
+		}
 		e.Status = draft
 		e.UpdatedAt = time.Now()
 		if in.Id == "" {
 			e.ID, e.AuthorID, e.CreatedAt, e.Revision = newID(), actor.ID, e.UpdatedAt, 1
 			events, err := expand(e, in.Series, c.terms[e.TermID])
 			if err != nil {
+				return err
+			}
+			if err := rejectHolidayDates(ctx, tx, events); err != nil {
 				return err
 			}
 			if err := tx.InsertEvents(ctx, events); err != nil {
@@ -366,12 +373,15 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 			return err
 		}
 		e.ID, e.AuthorID, e.CreatedAt, e.SeriesID = current.ID, current.AuthorID, current.CreatedAt, current.SeriesID
+		if e.Type == current.Type && e.ExpectedAttendance == current.ExpectedAttendance {
+			e.AttendanceOverride = current.AttendanceOverride
+		}
 		e.Revision = current.Revision + 1
-		workload, err := tx.WorkloadForEvent(ctx, e.ID)
+		workloads, err := tx.WorkloadsForEvent(ctx, e.ID)
 		if err != nil {
 			return err
 		}
-		if workload != nil {
+		if len(workloads) > 0 {
 			if e.DurationMinutes != current.DurationMinutes || !slices.Equal(e.Equipment, current.Equipment) {
 				return invalid("длительность и оборудование размещённого занятия заданы в реестре нагрузки")
 			}
@@ -379,7 +389,7 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 				e.InstructorID != current.InstructorID || !slices.Equal(e.Audiences, current.Audiences) {
 				return invalid("состав и дисциплина размещённого занятия заданы в реестре нагрузки")
 			}
-			if !e.Timed() || e.RoomID == nil || e.Date.Before(workload.DateFrom) || e.Date.After(workload.DateTo) {
+			if !e.Timed() || e.RoomID == nil || !withinWorkloadPeriods(*e.Date, workloads) {
 				return invalid("выберите время и аудиторию в периоде нагрузки")
 			}
 			issues, err := check(ctx, tx, e, true)
@@ -392,6 +402,9 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 				}
 			}
 		}
+		if err := rejectHolidayDates(ctx, tx, []models.Event{e}); err != nil {
+			return err
+		}
 		if err := tx.UpdateEvent(ctx, &e); err != nil {
 			return err
 		}
@@ -399,6 +412,24 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 		return nil
 	})
 	return result, err
+}
+
+// Check the expanded dates before writing any member of a draft series.
+func rejectHolidayDates(ctx context.Context, tx *storage.Storage, events []models.Event) error {
+	var dates []time.Time
+	for _, event := range events {
+		if event.Date != nil {
+			dates = append(dates, *event.Date)
+		}
+	}
+	if len(dates) == 0 {
+		return nil
+	}
+	day, err := tx.FirstHoliday(ctx, dates)
+	if err != nil || day == nil {
+		return err
+	}
+	return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("%s — праздничный день: %s", day.Date.Format(time.DateOnly), day.Name))
 }
 
 func (s *Service) Check(ctx context.Context, id string) ([]*pb.Issue, error) {
@@ -434,10 +465,6 @@ func (s *Service) Publish(ctx context.Context, in *rpc.EventPublishRequest) (*rp
 				return err
 			}
 		}
-		linked, err := tx.WorkloadPlacements(ctx, []string{e.ID})
-		if err != nil {
-			return err
-		}
 		var dates []time.Time
 		for _, event := range events {
 			if event.Date != nil {
@@ -460,7 +487,7 @@ func (s *Service) Publish(ctx context.Context, in *rpc.EventPublishRequest) (*rp
 			if event.Date != nil {
 				scheduled = days[*event.Date]
 			}
-			issues := c.check(attendance(event, groups), scheduled, len(linked) == 0)
+			issues := c.check(attendance(event, groups), scheduled)
 			result.Issues = append(result.Issues, issues...)
 		}
 		if hasBlockingIssue(result.Issues) {
@@ -485,7 +512,7 @@ func (s *Service) Publish(ctx context.Context, in *rpc.EventPublishRequest) (*rp
 
 func check(ctx context.Context, store *storage.Storage, e models.Event, drafts bool) ([]*pb.Issue, error) {
 	if !e.Timed() {
-		return (catalog{}).check(e, nil, false), nil
+		return (catalog{}).check(e, nil), nil
 	}
 	dates := []time.Time{*e.Date}
 	rows, err := store.Availability(ctx, dates)
@@ -496,7 +523,7 @@ func check(ctx context.Context, store *storage.Storage, e models.Event, drafts b
 	if err != nil {
 		return nil, err
 	}
-	return catalogFromRows(rows).check(e, events, false), nil
+	return catalogFromRows(rows).check(e, events), nil
 }
 
 func (s *Service) Slots(ctx context.Context, in *rpc.SlotsFetchRequest, canEdit bool) (*rpc.SlotsFetchResponse, error) {
@@ -611,7 +638,7 @@ func (c catalog) availableSlots(details, original models.Event, from, to time.Ti
 				if details.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE && (point == "" || (siteID != "" && siteID != room.SiteID)) {
 					details.MeetingPoint = room.Site.MeetingPoint
 				}
-				issues := c.check(details, days[day], false)
+				issues := c.check(details, days[day])
 				for _, issue := range issues {
 					if !blockers[issue.Type] {
 						blockers[issue.Type] = true

@@ -25,6 +25,7 @@ import (
 	"gorm.io/gorm/logger"
 
 	"dvgmu/schedula"
+	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/grpc"
 	"dvgmu/schedula/internal/service"
 	"dvgmu/schedula/internal/storage"
@@ -1263,6 +1264,313 @@ func TestScheduleLifecycle(t *testing.T) {
 				t.Fatalf("saved attendance: %d, %v; want %d", event.ExpectedAttendance, err, want)
 			}
 		}
+	})
+
+	t.Run("lecture move rechecks dated roster at submission and approval", func(t *testing.T) {
+		room := &pb.Room{Id: "move-roster", Site: &pb.Site{Id: "main"}, Name: "Проверка переноса", Capacity: 13, OpensAt: 480, ClosesAt: 1140}
+		saveRoom := func(capacity int32) {
+			room.Capacity = capacity
+			_, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{Rooms: []*pb.Room{room}}}, admin()))
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		saveRoom(13)
+		// Use the dated assignments set up explicitly for this example.
+		assign := func(book, from, to string) {
+			_, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{SubgroupAssignment: &rpc.SubgroupAssignment{
+				RecordBook: book, Group: "301", Subgroup: "move", DateFrom: from, DateTo: to,
+			}}, admin()))
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		first, target := "2027-01-18", "2027-01-19"
+		assign("1024001", first, target)
+		row := func(group, subgroup string, course int32) *rpc.WorkloadItem {
+			res, err := saveWorkload(&rpc.WorkloadItem{TermId: "term", SubjectId: "subject", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LECTURE,
+				DateFrom: first, DateTo: target, Audiences: []*pb.Audience{{Group: group, Subgroup: subgroup, Course: course}}, PlannedHours: 4, HoursPerClass: 2})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return res.Msg.Item
+		}
+		a, b := row("301", "move", 3), row("402", "", 4)
+		place, err := client.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{Day: &rpc.WorkloadDay{WorkloadId: a.Id, Revision: a.Revision, Date: first,
+			AdditionalWorkloads: []*rpc.WorkloadRef{{Id: b.Id, Revision: b.Revision}}}, RoomId: room.Id, StartMinute: 510, RequestId: "c13ac268-0e55-458d-a81a-000000000021"}, admin()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := place.Msg.EventId
+		pub, err := client.EventPublish(ctx, signed(&rpc.EventPublishRequest{Id: id, Revision: 1}, admin()))
+		if err != nil || len(pub.Msg.Events) != 1 || pub.Msg.Events[0].Details.ExpectedAttendance != 13 {
+			t.Fatalf("publish: %v %v", pub, err)
+		}
+		req := &rpc.ChangeCreateRequest{EventId: id, Revision: 2, Type: scheduleenum.ChangeType_CHANGE_TYPE_MOVE, Date: target, StartMinute: new(int32(510)), Reason: "Проверка переноса"}
+		saveRoom(12)
+		blocked, err := client.ChangeCreate(ctx, signed(req, admin()))
+		if err != nil || blocked.Msg.Change != nil || !slices.ContainsFunc(blocked.Msg.Issues, func(i *pb.Issue) bool { return i.Type == scheduleenum.IssueType_ISSUE_TYPE_CAPACITY }) {
+			t.Fatalf("submission skipped capacity: %v %v", blocked, err)
+		}
+		saveRoom(13)
+		proposal, err := client.ChangeCreate(ctx, signed(req, admin()))
+		if err != nil || proposal.Msg.GetChange().GetAfter().GetDetails().GetExpectedAttendance() != 13 {
+			t.Fatalf("proposal: %v %v", proposal, err)
+		}
+		assign("1024002", target, target)
+		decision := &rpc.ChangeDecideRequest{Id: proposal.Msg.Change.Id, Approve: true}
+		result, err := client.ChangeDecide(ctx, signed(decision, as("reviewer")))
+		if err != nil || result.Msg.Change != nil || !slices.ContainsFunc(result.Msg.Issues, func(i *pb.Issue) bool { return i.Type == scheduleenum.IssueType_ISSUE_TYPE_CAPACITY }) {
+			t.Fatalf("approval skipped new roster: %v %v", result, err)
+		}
+		persisted, err := storage.New(db).Event(ctx, id)
+		if err != nil || persisted.Revision != 2 || persisted.Date.Format(time.DateOnly) != first || persisted.ExpectedAttendance != 13 {
+			t.Fatalf("failed move changed event: %v %v", persisted, err)
+		}
+		saveRoom(14)
+		result, err = client.ChangeDecide(ctx, signed(decision, as("reviewer")))
+		if err != nil || result.Msg.GetChange().GetAfter().GetDetails().GetExpectedAttendance() != 14 {
+			t.Fatalf("approval did not update snapshot: %v %v", result, err)
+		}
+		persisted, err = storage.New(db).Event(ctx, id)
+		if err != nil || persisted.Revision != 3 || persisted.Date.Format(time.DateOnly) != target || persisted.ExpectedAttendance != 14 {
+			t.Fatalf("approved move: %v %v", persisted, err)
+		}
+		history, err := storage.New(db).Change(ctx, decision.Id)
+		if err != nil || history.After.ExpectedAttendance != 14 || history.Before.ExpectedAttendance != 13 {
+			t.Fatalf("history: %v %v", history, err)
+		}
+		t.Run("legacy lecture uses exact capacity for the larger count", func(t *testing.T) {
+			// Rows that predate migration 00010 have an estimate but no source.
+			if err := db.Model(&models.Event{}).Where("id = ?", id).Updates(map[string]any{"attendance_override": nil, "expected_attendance": 30}).Error; err != nil {
+				t.Fatal(err)
+			}
+			revision := int32(3)
+			for _, step := range []struct {
+				date     string
+				extra    int
+				required int32
+			}{{first, 12, 30}, {target, 21, 35}} {
+				date, err := time.Parse(time.DateOnly, step.date)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var extra []models.SubgroupMembership
+				for i := 0; i < step.extra; i++ {
+					extra = append(extra, models.SubgroupMembership{StudentID: fmt.Sprintf("legacy-%d", i), Group: "301", Subgroup: "move", DateFrom: date, DateTo: date})
+				}
+				if err := db.Create(&extra).Error; err != nil {
+					t.Fatal(err)
+				}
+				move := &rpc.EventMoveRequest{EventId: id, Revision: revision, Date: step.date, StartMinute: new(int32(510)), RoomId: room.Id, Reason: "Проверка старого занятия"}
+				saveRoom(step.required - 1)
+				denied, err := client.EventMove(ctx, signed(move, admin()))
+				if err != nil || denied.Msg.Event != nil || !slices.ContainsFunc(denied.Msg.Issues, func(i *pb.Issue) bool { return i.Type == scheduleenum.IssueType_ISSUE_TYPE_CAPACITY }) {
+					t.Fatalf("insufficient legacy capacity: %v %v", denied, err)
+				}
+				saveRoom(step.required)
+				moved, err := client.EventMove(ctx, signed(move, admin()))
+				if err != nil || moved.Msg.GetEvent().GetId() != id || moved.Msg.Event.Details.ExpectedAttendance != step.required {
+					t.Fatalf("exact legacy capacity: %v %v", moved, err)
+				}
+				revision = moved.Msg.Event.Revision
+			}
+		})
+	})
+
+	t.Run("holiday rejects manual drafts, series and publication", func(t *testing.T) {
+		lesson := &rpc.EventSaveRequest{Details: &pb.EventInput{
+			TermId: "term", SubjectId: "subject", Type: scheduleenum.EventType_EVENT_TYPE_LECTURE,
+			Audiences: []*pb.Audience{{Group: "301", Course: 3}}, InstructorId: "teacher",
+			Date: "2027-01-12", StartMinute: new(int32(540)), DurationMinutes: 90, RoomId: "a214", ExpectedAttendance: 20,
+		}}
+		before, err := client.EventSave(ctx, signed(lesson, admin()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		draft := before.Msg.Events[0]
+		_, err = client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{
+			Holidays: []*pb.Holiday{{Date: lesson.Details.Date, Name: "Контрольный праздник"}},
+		}}, admin()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := client.EventPublish(ctx, signed(&rpc.EventPublishRequest{Id: draft.Id, Revision: draft.Revision}, admin()))
+		if err != nil || len(result.Msg.Events) != 0 || !slices.ContainsFunc(result.Msg.Issues, func(i *pb.Issue) bool {
+			return i.Type == scheduleenum.IssueType_ISSUE_TYPE_HOLIDAY
+		}) {
+			t.Fatalf("publication on a newly added holiday: %v, %v", result, err)
+		}
+		if _, err := client.EventSave(ctx, signed(lesson, admin())); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("created manual draft on holiday: %v", err)
+		}
+		lesson.Details.Date = "2027-01-05"
+		lesson.Series = &pb.Series{Recurrence: scheduleenum.Recurrence_RECURRENCE_WEEKLY, DateTo: "2027-01-12",
+			Slots: []*pb.WeeklySlot{{Weekday: 2, StartMinute: 540, DurationMinutes: 90}},
+		}
+		if _, err := client.EventSave(ctx, signed(lesson, admin())); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("saved series containing holiday: %v", err)
+		}
+		found, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{
+			Filter: &pb.ScheduleFilter{DateFrom: lesson.Details.Date}, IncludeDrafts: true,
+		}, admin()))
+		if err != nil || len(found.Msg.Events) != 0 {
+			t.Fatalf("partial series persisted: %v, %v", found, err)
+		}
+	})
+
+	t.Run("holiday dates must belong to a semester", func(t *testing.T) {
+		save := func(c *pb.Catalog) error {
+			_, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: c}, admin()))
+			return err
+		}
+		term := &pb.Term{Id: "holiday-bounds", Name: "Тестовый семестр", DateFrom: "2028-09-01", DateTo: "2028-12-31"}
+		first := &pb.Holiday{Date: term.DateFrom, Name: "Первый день"}
+		last := &pb.Holiday{Date: term.DateTo, Name: "Последний день"}
+		if err := save(&pb.Catalog{Terms: []*pb.Term{term}, Holidays: []*pb.Holiday{first, last}}); err != nil {
+			t.Fatal(err)
+		}
+		for _, date := range []string{"2028-08-31", "2029-01-01"} {
+			err := save(&pb.Catalog{Holidays: []*pb.Holiday{
+				{Date: first.Date, Name: "Не должно сохраниться"}, {Date: date, Name: "За границей"},
+			}})
+			if connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), date) {
+				t.Fatalf("holiday outside semester %s: %v", date, err)
+			}
+		}
+		term.DateTo = "2028-12-30"
+		if err := save(&pb.Catalog{Terms: []*pb.Term{term}}); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("shrunk semester past an existing holiday: %v", err)
+		}
+		fetched, err := client.CatalogFetch(ctx, signed(&rpc.CatalogFetchRequest{}, admin()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := fetched.Msg.Catalog
+		if !slices.ContainsFunc(c.Terms, func(row *pb.Term) bool { return row.Id == term.Id && row.DateTo == last.Date }) {
+			t.Fatal("rejected date change affected semester")
+		}
+		var dates []string
+		for _, day := range c.Holidays {
+			if day.Date >= "2028-08-31" && day.Date <= "2029-01-01" {
+				dates = append(dates, day.Date+" "+day.Name)
+			}
+		}
+		if !slices.Equal(dates, []string{first.Date + " " + first.Name, last.Date + " " + last.Name}) {
+			t.Fatalf("saved holidays after rejected requests: %v", dates)
+		}
+	})
+
+	t.Run("lecture stream places one event per date and charges every workload", func(t *testing.T) {
+		makeRow := func(group string, course, planned int32) *rpc.WorkloadItem {
+			result, err := saveWorkload(&rpc.WorkloadItem{
+				TermId: "term", SubjectId: "subject", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LECTURE,
+				Audiences: []*pb.Audience{{Group: group, Course: course}}, DateFrom: "2027-01-13", DateTo: "2027-01-31",
+				PlannedHours: planned, HoursPerClass: 2,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return result.Msg.Item
+		}
+		first, second := makeRow("301", 3, 6), makeRow("402", 4, 4)
+		ref := func(row *rpc.WorkloadItem) *rpc.WorkloadRef {
+			return &rpc.WorkloadRef{Id: row.Id, Revision: row.Revision}
+		}
+		day := &rpc.WorkloadDay{WorkloadId: first.Id, Revision: first.Revision, AdditionalWorkloads: []*rpc.WorkloadRef{ref(second)},
+			Date: "2027-01-14", Repeat: &rpc.WorkloadRepeat{DateTo: "2027-01-28", Weekday: 4, Recurrence: scheduleenum.Recurrence_RECURRENCE_WEEKLY}}
+		request := &rpc.WorkloadGridFetchRequest{Day: day, RoomId: "a214", StartMinute: 510}
+		grid, err := client.WorkloadGridFetch(ctx, signed(request, admin()))
+		if err != nil || grid.Msg.ExpectedAttendance != 32 || len(grid.Msg.SelectedItems) != 2 || len(grid.Msg.Dates) != 3 || len(grid.Msg.Dates[0].Blockers) == 0 {
+			t.Fatalf("32 students cannot use a 30-seat room: %v, %v", grid, err)
+		}
+		_, err = client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{Rooms: []*pb.Room{
+			{Id: "stream-room", Site: &pb.Site{Id: "main"}, Name: "Поточная", Capacity: 32, OpensAt: 480, ClosesAt: 1140},
+		}}}, admin()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		request.RoomId = "stream-room"
+		grid, err = client.WorkloadGridFetch(ctx, signed(request, admin()))
+		if err != nil || len(grid.Msg.Dates[0].Blockers) > 0 {
+			t.Fatalf("room with exactly 32 seats: %v, %v", grid, err)
+		}
+		place := &rpc.WorkloadPlaceRequest{Day: day, RoomId: request.RoomId, StartMinute: 510,
+			SelectedDates: []string{"2027-01-14", "2027-01-21", "2027-01-28"}, RequestId: "cb2b67d3-c5aa-43d9-ba00-000000000001"}
+		if _, err := client.WorkloadPlace(ctx, signed(place, admin())); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("overspent second workload: %v", err)
+		}
+		place.SelectedDates = place.SelectedDates[:2]
+		day.AdditionalWorkloads[0].Revision++
+		if _, err := client.WorkloadPlace(ctx, signed(place, admin())); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("accepted stale workload: %v", err)
+		}
+		day.AdditionalWorkloads[0] = ref(first)
+		if _, err := client.WorkloadPlace(ctx, signed(place, admin())); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("accepted duplicate workload: %v", err)
+		}
+		day.AdditionalWorkloads[0] = ref(second)
+		// Another planner occupies only the second date after this series preview.
+		other, err := client.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{
+			Day:    &rpc.WorkloadDay{WorkloadId: second.Id, Revision: second.Revision, Date: "2027-01-21"},
+			RoomId: "a214", StartMinute: 510, RequestId: "cb2b67d3-c5aa-43d9-ba00-000000000002",
+		}, admin()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := client.WorkloadPlace(ctx, signed(place, admin())); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("accepted new conflict on second date: %v", err)
+		}
+		after, err := client.WorkloadGridFetch(ctx, signed(request, admin()))
+		if err != nil || len(after.Msg.Dates[0].Blockers) != 0 || len(after.Msg.Dates[1].Blockers) == 0 ||
+			after.Msg.SelectedItems[0].DraftHours != 0 || after.Msg.SelectedItems[1].DraftHours != 2 {
+			t.Fatalf("series failure leaked a draft or charge: %v, %v", after, err)
+		}
+		if _, err := client.WorkloadUnplace(ctx, signed(&rpc.WorkloadUnplaceRequest{EventId: other.Msg.EventId, Revision: 1}, admin())); err != nil {
+			t.Fatal(err)
+		}
+		placed, err := client.WorkloadPlace(ctx, signed(place, admin()))
+		if err != nil || len(placed.Msg.EventIds) != 2 {
+			t.Fatalf("place two common lectures: %v, %v", placed, err)
+		}
+		day.WorkloadId, day.AdditionalWorkloads[0] = second.Id, ref(first)
+		again, err := client.WorkloadPlace(ctx, signed(place, admin()))
+		if err != nil || !slices.Equal(again.Msg.EventIds, placed.Msg.EventIds) {
+			t.Fatalf("reordered replay: %v, %v", again, err)
+		}
+		checkHours := func(drafts, published int32) {
+			t.Helper()
+			reply, err := client.EventWorkloadFetch(ctx, signed(&rpc.EventWorkloadFetchRequest{EventId: placed.Msg.EventIds[1]}, admin()))
+			if err != nil || len(reply.Msg.Workload.Items) != 2 || reply.Msg.Workload.PlacementHours != 2 {
+				t.Fatalf("shared card: %v, %v", reply, err)
+			}
+			for _, row := range reply.Msg.Workload.Items {
+				if row.DraftHours != drafts || row.PublishedHours != published {
+					t.Fatalf("wrong workload balance: %v", row)
+				}
+			}
+		}
+		checkHours(4, 0)
+		if _, err := client.WorkloadUnplace(ctx, signed(&rpc.WorkloadUnplaceRequest{EventId: placed.Msg.EventIds[0], Revision: 1}, admin())); err != nil {
+			t.Fatal(err)
+		}
+		checkHours(2, 0)
+		id := placed.Msg.EventIds[1]
+		pub, err := client.EventPublish(ctx, signed(&rpc.EventPublishRequest{Id: id, Revision: 1}, admin()))
+		if err != nil || len(pub.Msg.Events) != 1 || len(pub.Msg.Events[0].Details.Audiences) != 2 {
+			t.Fatalf("publish shared event: %v, %v", pub, err)
+		}
+		checkHours(0, 2)
+		moved, err := client.EventMove(ctx, signed(&rpc.EventMoveRequest{EventId: id, Revision: 2, Date: "2027-01-22",
+			StartMinute: new(int32(510)), RoomId: request.RoomId, Reason: "Перенос"}, admin()))
+		if err != nil || moved.Msg.GetEvent().GetId() != id {
+			t.Fatalf("move: %v, %v", moved, err)
+		}
+		checkHours(0, 2)
+		if _, err := client.EventCancel(ctx, signed(&rpc.EventCancelRequest{EventId: id, Revision: 3, Reason: "Отмена"}, admin())); err != nil {
+			t.Fatal(err)
+		}
+		checkHours(0, 0)
 	})
 }
 
