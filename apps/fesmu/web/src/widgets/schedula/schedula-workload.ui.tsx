@@ -7,10 +7,10 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { SchedulaPlacement } from "./schedula-placement.ui";
+import { SchedulaSelect } from "./schedula-select.ui";
 import { schedulaClient } from "./schedula.api";
 import { dateLabel, eventTypes } from "./schedula.utils";
 
-const selectStyle = "h-9 w-full min-w-0 rounded-md border bg-background px-2 text-sm";
 const maxHours = 2147483647;
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -59,9 +59,8 @@ export function SchedulaWorkload({ catalog, termId, initialDate, selectedRowId, 
             {placement ? <SchedulaPlacement item={placement} catalog={catalog} initialDate={initialDate} busy={busy} setBusy={setBusy}
                 onBack={() => { setPlacement(undefined); reload(); }} onSaved={onPlaced} /> : editor && term ? <WorkloadForm initial={editor === "new" ? undefined : editor} term={term} catalog={catalog} busy={busy}
                 setBusy={setBusy} onBack={() => { setEditor(undefined); reload(); }} /> : <>
-                {terms.length > 0 && <Field label="Семестр"><select className={selectStyle} value={termId} onChange={(e) => onTermChange(e.target.value)}>
-                    {terms.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select></Field>}
+                {terms.length > 0 && <SchedulaSelect label="Семестр" value={termId} onChange={onTermChange}
+                    options={terms.map((term) => ({ value: term.id, label: term.name }))} />}
                 {selectedRowId && <Button variant="outline" size="sm" className="w-fit" onClick={() => onTermChange(termId)}>Все позиции семестра</Button>}
                 {!term ? <p>Добавьте семестр в справочники.</p> : <>
                     {!catalog.catalog?.subjects.length ? <p>Добавьте дисциплину в справочники.</p> :
@@ -136,15 +135,12 @@ function WorkloadForm({ catalog, term, initial, busy, setBusy, onBack }: FormPro
     return <form onSubmit={submit} className="space-y-4">
         <p className="text-sm text-muted-foreground">{term.name}</p>
         <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
-            <Field label="Дисциплина"><select name="subject" className={selectStyle} defaultValue={initial?.subjectId ?? ""} required>
-                <option value="">Выберите дисциплину</option>{catalog.catalog?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select></Field>
-            <Field label="Вид занятия"><select name="type" className={selectStyle} defaultValue={initial?.type ?? EventType.LECTURE}>
-                {Object.entries(eventTypes).slice(1).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-            </select></Field>
-            <Field label="Преподаватель"><select name="instructor" className={selectStyle} defaultValue={initial?.instructorId ?? ""} required>
-                <option value="">Выберите преподавателя</option>{catalog.instructors.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select></Field>
+            <SchedulaSelect label="Дисциплина" name="subject" defaultValue={initial?.subjectId || undefined} required placeholder="Выберите дисциплину"
+                options={(catalog.catalog?.subjects ?? []).map((subject) => ({ value: subject.id, label: subject.name }))} />
+            <SchedulaSelect label="Вид занятия" name="type" defaultValue={initial?.type ?? EventType.LECTURE}
+                options={Object.entries(eventTypes).slice(1).map(([value, label]) => ({ value: Number(value) as EventType, label }))} />
+            <SchedulaSelect label="Преподаватель" name="instructor" defaultValue={initial?.instructorId || undefined} required placeholder="Выберите преподавателя"
+                options={catalog.instructors.map((item) => ({ value: item.id, label: item.name }))} />
             <Field label="Оборудование через запятую"><Input name="equipment" defaultValue={initial?.equipment.join(", ")} /></Field>
             <Field label="Начало периода"><Input type="date" min={term.dateFrom} max={term.dateTo} required value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
             <Field label="Конец периода"><Input type="date" name="until" min={from || term.dateFrom} max={term.dateTo} required defaultValue={initial?.dateTo ?? term.dateTo} /></Field>
