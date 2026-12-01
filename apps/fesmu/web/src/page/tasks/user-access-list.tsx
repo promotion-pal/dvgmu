@@ -2,7 +2,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import type { User } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { UserStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { Popover } from "radix-ui";
-import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import type { useAccessDirectory } from "./use-access-directory";
@@ -13,6 +13,11 @@ type AccessState =
 
 function fullName(user: User) {
   return [user.lastName, user.firstName, user.patronymic].filter(Boolean).join(" ") || user.uuid;
+}
+
+function matchesSearch(uuid: string, user: User | undefined, term: string) {
+  const searchable = user ? `${fullName(user)} ${user.email ?? ""} ${uuid}` : uuid;
+  return searchable.toLocaleLowerCase("ru").includes(term);
 }
 
 export function UserAccessList({ directoryState, title, emptyMessage, load, change }: {
@@ -26,6 +31,7 @@ export function UserAccessList({ directoryState, title, emptyMessage, load, chan
   const [access, setAccess] = useState<AccessState>({ status: "loading" });
   const [revision, setRevision] = useState(0);
   const [query, setQuery] = useState("");
+  const [grantedQuery, setGrantedQuery] = useState("");
   const [selected, setSelected] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -35,6 +41,7 @@ export function UserAccessList({ directoryState, title, emptyMessage, load, chan
   const headingId = useId();
   const inputId = useId();
   const listId = useId();
+  const grantedList = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -104,8 +111,12 @@ export function UserAccessList({ directoryState, title, emptyMessage, load, chan
   const granted = new Set(access.uuids);
   const matches = term ? directory?.filter((user) =>
     user.status === UserStatus.ACTIVE && user.uuid && !granted.has(user.uuid)
-      && `${fullName(user)} ${user.email ?? ""} ${user.uuid}`.toLocaleLowerCase("ru").includes(term),
+      && matchesSearch(user.uuid, user, term),
   ) ?? [] : [];
+  const grantedTerm = grantedQuery.trim().toLocaleLowerCase("ru");
+  const visibleGrants = grantedTerm
+    ? access.uuids.filter((uuid) => matchesSearch(uuid, users.get(uuid), grantedTerm))
+    : access.uuids;
   const options = matches.slice(0, 50);
   const resultsOpen = searchOpen && Boolean(term) && !selected && !pending;
   const activeUser = options[activeIndex];
@@ -226,28 +237,47 @@ export function UserAccessList({ directoryState, title, emptyMessage, load, chan
       <section aria-labelledby={headingId} className="space-y-2 border-t pt-4">
         <h3 id={headingId} className="text-sm font-semibold">{title}</h3>
         {access.uuids.length ? (
-          <ul className="divide-y">
-            {access.uuids.map((uuid) => {
-              const user = users.get(uuid);
-              return (
-                <li key={uuid} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <div className="min-w-0 wrap-anywhere text-sm">
-                    {user && <p>{fullName(user)}{user.status !== UserStatus.ACTIVE && " (неактивен)"}</p>}
-                    <p className="text-xs text-muted-foreground">{uuid}</p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={pending}
-                    aria-label={`Отозвать доступ у ${user ? fullName(user) : uuid}`}
-                    onClick={() => void changeAccess(uuid, "revoke")}
-                  >
-                    Отозвать
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            <Input
+              type="search"
+              aria-label="Поиск среди пользователей с доступом"
+              placeholder="Поиск среди добавленных"
+              value={grantedQuery}
+              onChange={({ currentTarget }) => {
+                setGrantedQuery(currentTarget.value);
+                if (grantedList.current) grantedList.current.scrollTop = 0;
+              }}
+            />
+            {visibleGrants.length ? (
+              <ul
+                ref={grantedList}
+                aria-labelledby={headingId}
+                tabIndex={0}
+                className="max-h-[min(14rem,40dvh)] divide-y overflow-y-auto overscroll-contain pr-1 focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {visibleGrants.map((uuid) => {
+                  const user = users.get(uuid);
+                  return (
+                    <li key={uuid} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                      <div className="min-w-0 wrap-anywhere text-sm">
+                        {user && <p>{fullName(user)}{user.status !== UserStatus.ACTIVE && " (неактивен)"}</p>}
+                        <p className="text-xs text-muted-foreground">{uuid}</p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={pending}
+                        aria-label={`Отозвать доступ у ${user ? fullName(user) : uuid}`}
+                        onClick={() => void changeAccess(uuid, "revoke")}
+                      >
+                        Отозвать
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : <p role="status" className="text-sm text-muted-foreground">Среди добавленных никто не найден.</p>}
+          </>
         ) : <p className="text-sm text-muted-foreground">{emptyMessage}</p>}
       </section>
     </div>
