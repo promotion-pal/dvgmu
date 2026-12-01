@@ -66,7 +66,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
-        <div className="flex min-h-screen bg-slate-100">
+        <div className="flex min-h-screen overflow-x-hidden bg-slate-100">
           <AnimatePresence>
             {mobileOpen && (
               <m.button
@@ -88,7 +88,8 @@ export function Sidebar({ children }: { children: ReactNode }) {
             initial={false}
             animate={{
               width: sidebarWidth,
-              x: isMobile && !mobileOpen ? -280 : 0,
+              x: isMobile && !mobileOpen ? -sidebarWidth - 2 : 0,
+              visibility: isMobile && !mobileOpen ? "hidden" : "visible",
             }}
             transition={{
               width: { type: "spring", stiffness: 360, damping: 38 },
@@ -249,7 +250,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
                     {user ? `${user.firstName} ${user.lastName}` : status === "loading" ? "Загружаю профиль…" : "Профиль"}
                   </span>
                   <span className="block truncate text-xs text-slate-500">
-                    UUID: {user?.uuid ?? "—"}
+                    {user?.email || user?.phone || "Открыть профиль"}
                   </span>
                 </SidebarLabel>
               </NavLink>

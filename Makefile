@@ -15,7 +15,7 @@ LK_PROD_COMPOSE := $(PROD_COMPOSE) -f apps/lk/docker-compose.yml
 PANEL_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml --env-file apps/panel/plane-app/plane.env
 PANEL_TRAEFIK_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml -f apps/panel/plane-app/docker-compose.traefik.yaml --env-file apps/panel/plane-app/plane.env --env-file apps/panel/plane-app/plane.prod.env
 
-.PHONY: proto dev dev-stop prod-up prod-down lk-prod-up lk-prod-down set-admin set-login set-admin-dev set-login-dev panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status dormitory-migrate-status
+.PHONY: proto dev dev-stop prod-up prod-down lk-prod-up lk-prod-down set-admin set-login set-admin-dev set-login-dev panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status dormitory-migrate-status prod-db-volumes-migrate
 
 dev:
 	@$(TICKETS_COMPOSE) up -d --build
@@ -36,9 +36,13 @@ dev-stop:
 	@$(DORMITORY_COMPOSE) down
 	@$(FILE_COMPOSE) down
 
+prod-db-volumes-migrate:
+	@./scripts/migrate-postgres-to-docker-volumes.sh
+
 prod-up:
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)
 	@docker network inspect dvgmu-backend >/dev/null 2>&1 || docker network create dvgmu-backend
+	@./scripts/migrate-postgres-to-docker-volumes.sh
 	@$(PROD_COMPOSE) -f services/mdm/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/tickets/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/analytics/docker-compose.yml up -d --build

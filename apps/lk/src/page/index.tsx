@@ -177,29 +177,21 @@ function DashboardPage() {
           <h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Главная</h1>
         </header>
 
-        <Card variant="horizontal" size="sm" className="w-full" role="region" aria-label="Профиль">
-          <div className="flex min-w-0 flex-1 items-center gap-4 whitespace-nowrap">
-            <div className="min-w-0">
-              <h2 className="max-w-64 truncate text-base font-semibold text-slate-900">
-                {status === "loading" ? "Загружаю…" : user ? `${user.firstName} ${user.lastName}` : "Профиль недоступен"}
-              </h2>
-            </div>
-            {user && (
-              <>
-                <span className="hidden text-sm text-slate-600 lg:inline">{user.email || "Почта не указана"}</span>
-                <span className="hidden text-sm text-slate-600 lg:inline">{user.phone || "Телефон не указан"}</span>
-              </>
-            )}
-            {status === "error" && <span className="text-sm text-red-700">Не удалось загрузить пользователя</span>}
+        <Card className="w-full gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5" role="region" aria-label="Профиль">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><UsersRound aria-hidden="true" className="size-5" /></span>
+          <div className="min-w-0 flex-1">
+            <h2 className="m-0 truncate text-lg font-semibold text-slate-900">
+              {status === "loading" ? "Загружаю профиль…" : user ? `${user.firstName} ${user.lastName}` : "Профиль недоступен"}
+            </h2>
+            {user && <div className="mt-2 grid gap-2 text-sm min-[420px]:grid-cols-2 lg:grid-cols-3">
+              <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Электронная почта</span><span className="block truncate font-medium text-slate-700">{user.email || "Не указана"}</span></div>
+              <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Телефон</span><span className="block truncate font-medium text-slate-700">{user.phone || "Не указан"}</span></div>
+              <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Роль</span><span className="block truncate font-medium text-slate-700">{user.roles.map(userRoleTitle).join(", ") || "Пользователь"}</span></div>
+            </div>}
+            {status === "error" && <p className="mb-0 mt-2 text-sm text-red-700">Не удалось загрузить пользователя</p>}
           </div>
-          <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
-            UUID: {user?.uuid ?? "—"}
-          </span>
-          <Button asChild size="lg" className="h-10 gap-2 rounded-lg bg-blue-700 px-4 text-white hover:bg-blue-800">
-            <NavLink to={ROUTER.PROFILE}>
-              Профиль
-              <ArrowRight aria-hidden="true" />
-            </NavLink>
+          <Button asChild size="lg" className="h-10 w-full shrink-0 gap-2 rounded-lg bg-blue-700 px-4 text-white hover:bg-blue-800 sm:w-auto">
+            <NavLink to={ROUTER.PROFILE}>Профиль<ArrowRight aria-hidden="true" /></NavLink>
           </Button>
         </Card>
 
@@ -422,4 +414,11 @@ function SectionPage({ title }: { title: string }) {
       </Card>
     </main>
   );
+}
+
+function userRoleTitle(role: UserRole) {
+  if (role === UserRole.STUDENT) return "Студент";
+  if (role === UserRole.EMPLOYEE) return "Сотрудник";
+  if (role === UserRole.ADMIN) return "Администратор";
+  return "Пользователь";
 }

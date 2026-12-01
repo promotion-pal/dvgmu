@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD}
       POSTGRES_DB: ${AUTH_DB_NAME:-dvgmu_auth_db}
     volumes:
-      - auth_pgdata:/var/lib/postgresql/data
+      - dvgmu_auth_pgdata:/var/lib/postgresql/data
     networks:
       - auth-data
     healthcheck:
@@ -46,7 +46,8 @@ services:
     restart: unless-stopped
 
 volumes:
-  auth_pgdata:
+  dvgmu_auth_pgdata:
+    name: dvgmu_auth_pgdata
 
 networks:
   auth-data:

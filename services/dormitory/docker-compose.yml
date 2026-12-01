@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${DORMITORY_DB_PASSWORD:-password}
       POSTGRES_DB: ${DORMITORY_DB_NAME:-dvgmu_dormitory_db}
     volumes:
-      - ./db/postgres:/var/lib/postgresql/data
+      - dvgmu_dormitory_pgdata:/var/lib/postgresql/data
     networks:
       - dvgmu-backend
     restart: unless-stopped
@@ -45,3 +45,7 @@ networks:
   dvgmu-backend:
     external: true
     name: dvgmu-backend
+
+volumes:
+  dvgmu_dormitory_pgdata:
+    name: dvgmu_dormitory_pgdata

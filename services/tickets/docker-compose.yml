@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${TICKETS_DB_PASSWORD:-password}
       POSTGRES_DB: ${TICKETS_DB_NAME:-dvgmu_tickets_db}
     volumes:
-      - ./db/postgres:/var/lib/postgresql/data
+      - dvgmu_tickets_pgdata:/var/lib/postgresql/data
     networks:
       - dvgmu-backend
     restart: unless-stopped
@@ -46,4 +46,5 @@ networks:
     name: dvgmu-backend
 
 volumes:
-  dvgmu_apps_ticket_pgdata:
+  dvgmu_tickets_pgdata:
+    name: dvgmu_tickets_pgdata

@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${FILE_DB_PASSWORD:?Set FILE_DB_PASSWORD}
       POSTGRES_DB: ${FILE_DB_NAME:-dvgmu_file_db}
     volumes:
-      - ./db/postgres:/var/lib/postgresql/data
+      - dvgmu_file_pgdata:/var/lib/postgresql/data
     networks: [dvgmu-backend]
     restart: unless-stopped
     healthcheck:
@@ -46,3 +46,7 @@ networks:
   dvgmu-backend:
     external: true
     name: dvgmu-backend
+
+volumes:
+  dvgmu_file_pgdata:
+    name: dvgmu_file_pgdata

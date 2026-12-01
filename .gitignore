@@ -26,6 +26,8 @@ dist-ssr/
 coverage/
 services/tickets/db/postgres/
 services/mdm/db/postgres/
+services/analytics/db/postgres/
+services/auth/db/postgres/
 services/dormitory/db/postgres/
 services/file/db/postgres/
 services/file/data/
