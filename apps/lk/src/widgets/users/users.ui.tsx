@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { KeyRound, Pencil, Plus, RefreshCw, UsersRound } from "lucide-react";
+import { KeyRound, Pencil, Plus, RefreshCw, Search, UsersRound, X } from "lucide-react";
 import type { PermissionGroup, User, UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { UserDormitoryBuilding, UserEmployeeDepartment, UserEmployeeStatus, UserPermission, UserRole, UserStatus, UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { CommonModal } from "@/shared/components/modal";
@@ -78,12 +78,34 @@ export function UsersView({
   const [passwordError, setPasswordError] = useState("");
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<UserRole | "all">("all");
   const profileStats = [
-    { label: "Всего", count: users.length, color: "bg-blue-50 text-blue-700" },
-    { label: "Студенты", count: users.filter((candidate) => candidate.roles.includes(UserRole.STUDENT)).length, color: "bg-violet-50 text-violet-700" },
-    { label: "Сотрудники", count: users.filter((candidate) => candidate.roles.includes(UserRole.EMPLOYEE)).length, color: "bg-emerald-50 text-emerald-700" },
-    { label: "Администраторы", count: users.filter((candidate) => candidate.roles.includes(UserRole.ADMIN)).length, color: "bg-amber-50 text-amber-700" },
+    { label: "Всего", role: "all" as const, count: users.length, color: "bg-blue-50 text-blue-700" },
+    { label: "Студенты", role: UserRole.STUDENT, count: users.filter((candidate) => candidate.roles.includes(UserRole.STUDENT)).length, color: "bg-violet-50 text-violet-700" },
+    { label: "Сотрудники", role: UserRole.EMPLOYEE, count: users.filter((candidate) => candidate.roles.includes(UserRole.EMPLOYEE)).length, color: "bg-emerald-50 text-emerald-700" },
+    { label: "Администраторы", role: UserRole.ADMIN, count: users.filter((candidate) => candidate.roles.includes(UserRole.ADMIN)).length, color: "bg-amber-50 text-amber-700" },
   ];
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase("ru-RU");
+  const filteredUsers = users.filter((candidate) => {
+    const name = [candidate.lastName, candidate.firstName, candidate.patronymic].filter(Boolean).join(" ");
+    const matchesQuery = !normalizedQuery || [name, candidate.email, candidate.uuid].some((value) => value.toLocaleLowerCase("ru-RU").includes(normalizedQuery));
+    const matchesRole = roleFilter === "all" || candidate.roles.includes(roleFilter);
+    return matchesQuery && matchesRole;
+  });
+  const renderUserActions = (candidate: User) => <CommonPopover items={[{
+    label: "Задать пароль",
+    icon: <KeyRound aria-hidden="true" className="size-4" />,
+    onClick: () => { setPasswordUser(candidate); setNewPassword(""); setPasswordError(""); },
+  }, {
+    label: "Настроить доступы",
+    icon: <KeyRound aria-hidden="true" className="size-4" />,
+    onClick: () => { onReloadPermissionGroups(); setPermissionUser(candidate); },
+  }, {
+    label: "Подробнее",
+    icon: <UsersRound aria-hidden="true" className="size-4" />,
+    onClick: () => { setDetailsUser(candidate); onOpenDetails(candidate); },
+  }]} />;
   if (!isAdmin) {
     return (
       <main className="min-h-screen bg-slate-100 px-3 py-5 sm:px-6 sm:py-10">
@@ -106,18 +128,18 @@ export function UsersView({
               <p className="mt-0.5 text-sm text-slate-500">Профили и роли из MDM</p>
             </div>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => { onReloadPermissionGroups(); setGroupManagerOpen(true); }}>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" className="h-9 gap-1.5 px-2.5 sm:h-10 sm:px-3" aria-label="Группы доступов" onClick={() => { onReloadPermissionGroups(); setGroupManagerOpen(true); }}>
               <KeyRound aria-hidden="true" className="size-4" />
-              Группы доступов
+              <span className="hidden sm:inline">Группы доступов</span>
             </Button>
-            <Button variant="outline" onClick={onReload} disabled={loading}>
+            <Button variant="outline" className="h-9 gap-1.5 px-2.5 sm:h-10 sm:px-3" aria-label="Обновить список" onClick={onReload} disabled={loading}>
               <RefreshCw aria-hidden="true" className="size-4" />
-              Обновить
+              <span className="hidden sm:inline">Обновить</span>
             </Button>
-            <Button onClick={onOpenCreate}>
+            <Button className="h-9 gap-1.5 px-2.5 text-xs sm:h-10 sm:px-3 sm:text-sm" onClick={onOpenCreate}>
               <Plus aria-hidden="true" className="size-4" />
-              Создать пользователя
+              <span className="sm:hidden">Создать</span><span className="hidden sm:inline">Создать пользователя</span>
             </Button>
           </div>
         </header>
@@ -129,16 +151,21 @@ export function UsersView({
           <CardHeader className="border-b border-slate-100">
             <div className="flex w-full flex-wrap items-center justify-between gap-3">
               <h2 className="text-base font-semibold text-slate-900">Список профилей</h2>
-              <div className="flex flex-wrap gap-2" aria-label="Статистика профилей">
+              <div className="flex max-w-full flex-wrap gap-1.5" aria-label="Фильтр по роли">
                 {profileStats.map((stat) => (
-                  <span key={stat.label} className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium ${stat.color}`}>
+                  <button key={stat.label} type="button" aria-pressed={roleFilter === stat.role} onClick={() => setRoleFilter(stat.role)} className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium transition ${roleFilter === stat.role ? `${stat.color} ring-1 ring-current/20` : "bg-slate-50 text-slate-500 hover:bg-slate-100"}`}>
                     {stat.label}<strong className="text-sm font-semibold">{stat.count}</strong>
-                  </span>
+                  </button>
                 ))}
               </div>
             </div>
           </CardHeader>
-          <CardContent className="py-4">
+          <CardContent className="space-y-3 py-3 sm:py-4">
+            <label className="flex h-11 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
+              <Search aria-hidden="true" className="size-4 shrink-0 text-slate-400" />
+              <input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Поиск по ФИО, почте или UUID" aria-label="Поиск пользователей по ФИО, почте или UUID" className="min-w-0 flex-1 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400" />
+              {searchQuery && <button type="button" aria-label="Очистить поиск" onClick={() => setSearchQuery("")} className="grid size-7 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-slate-200 hover:text-slate-700"><X className="size-4" /></button>}
+            </label>
             <CommonControlState
               isLoading={loading}
               isError={loadError}
@@ -147,36 +174,30 @@ export function UsersView({
               empty={<p className="py-5 text-sm text-slate-500">Пользователей пока нет.</p>}
               styleWrapper="min-h-0"
             >
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[540px] border-collapse text-left text-sm">
+              {filteredUsers.length === 0 ? <p className="py-5 text-sm text-slate-500">По заданным условиям пользователи не найдены.</p> : <>
+              <div className="space-y-2 md:hidden">
+                {filteredUsers.map((candidate) => <article key={candidate.id.toString()} className="flex min-w-0 items-start gap-2 rounded-xl border border-slate-100 bg-white p-3">
+                  <div className="min-w-0 flex-1"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{[candidate.lastName, candidate.firstName, candidate.patronymic].filter(Boolean).join(" ") || "ФИО не указано"}</h3><p className="mb-0 mt-1 break-all text-xs text-slate-500">{candidate.email || "Почта не указана"}</p><div className="mt-2 flex flex-wrap gap-1">{candidate.roles.map((role) => <span key={role} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{userRoleLabel(role)}</span>)}</div></div>
+                  <div className="shrink-0">{renderUserActions(candidate)}</div>
+                </article>)}
+              </div>
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[760px] border-collapse text-left text-sm">
                   <thead><tr className="border-b border-slate-100 text-xs text-slate-500"><th className="px-2 py-2 font-medium">UUID</th><th className="px-2 py-2 font-medium">ФИО</th><th className="px-2 py-2 font-medium">Электронная почта</th><th className="px-2 py-2 font-medium">Роль</th><th className="px-2 py-2 text-center font-medium">Действия</th></tr></thead>
                   <tbody>
-                    {users.map((candidate) => (
+                    {filteredUsers.map((candidate) => (
                       <tr className="border-b border-slate-50 last:border-0" key={candidate.id.toString()}>
                         <td className="whitespace-nowrap px-2 py-3 font-mono text-xs text-slate-500">{candidate.uuid}</td>
                         <td className="whitespace-nowrap px-2 py-3 font-medium text-slate-800">{[candidate.lastName, candidate.firstName, candidate.patronymic].filter(Boolean).join(" ")}</td>
                         <td className="px-2 py-3 text-slate-600">{candidate.email || "—"}</td>
                         <td className="px-2 py-3 text-slate-600">{candidate.roles.map(userRoleLabel).join(", ") || "—"}</td>
-                        <td className="px-2 py-3 text-center">
-                          <CommonPopover items={[{
-                            label: "Задать пароль",
-                            icon: <KeyRound aria-hidden="true" className="size-4" />,
-                            onClick: () => { setPasswordUser(candidate); setNewPassword(""); setPasswordError(""); },
-                          }, {
-                            label: "Настроить доступы",
-                            icon: <KeyRound aria-hidden="true" className="size-4" />,
-                            onClick: () => { onReloadPermissionGroups(); setPermissionUser(candidate); },
-                          }, {
-                            label: "Подробнее",
-                            icon: <UsersRound aria-hidden="true" className="size-4" />,
-                            onClick: () => { setDetailsUser(candidate); onOpenDetails(candidate); },
-                          }]} />
-                        </td>
+                        <td className="px-2 py-3 text-center">{renderUserActions(candidate)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+              </>}
             </CommonControlState>
           </CardContent>
         </Card>
