@@ -3,7 +3,7 @@ name: dvgmu
 services:
   dvgmu:
     image: dvgmu:latest
-    container_name: dvgmu
+    container_name: dvgmu_lk
     build:
       context: ../..
       dockerfile: apps/lk/Dockerfile

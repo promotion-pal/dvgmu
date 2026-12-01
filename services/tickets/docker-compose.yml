@@ -1,6 +1,6 @@
 services:
-  dvgmu_apps_ticket_db:
-    container_name: dvgmu_apps_ticket_db
+  dvgmu_ticket_db:
+    container_name: dvgmu_ticket_db
     image: postgres:17
     environment:
       POSTGRES_USER: ${TICKETS_DB_USER:-root}
@@ -17,18 +17,18 @@ services:
       timeout: 3s
       retries: 10
 
-  dvgmu_apps_ticket_api:
-    container_name: "dvgmu_apps_ticket_api"
+  dvgmu_apps_api:
+    container_name: "dvgmu_apps_api"
     build:
       context: "../.."
       dockerfile: "services/tickets/Dockerfile"
       network: host
     restart: unless-stopped
     depends_on:
-      dvgmu_apps_ticket_db:
+      dvgmu_ticket_db:
         condition: service_healthy
     environment:
-      DB_HOST: ${TICKETS_DB_HOST:-dvgmu_apps_ticket_db}
+      DB_HOST: ${TICKETS_DB_HOST:-dvgmu_ticket_db}
       DB_PORT: "5432"
       DB_USER: ${TICKETS_DB_USER:-root}
       DB_PASSWORD: ${TICKETS_DB_PASSWORD:-password}

@@ -11,7 +11,7 @@ helper_image="${POSTGRES_HELPER_IMAGE:-postgres:17}"
 # dvgmu_apps_mentor_db is deliberately excluded: it is a separate service/database.
 declarations=(
   'dvgmu_mdm_db|dvgmu_mdm_pgdata|mdm|dvgmu_apps_mdm_db|'
-  'dvgmu_apps_ticket_db|dvgmu_tickets_pgdata|tickets|dvgmu_apps_ticket_db|tickets_dvgmu_apps_ticket_pgdata'
+  'dvgmu_ticket_db|dvgmu_tickets_pgdata|tickets|dvgmu_apps_ticket_db|tickets_dvgmu_apps_ticket_pgdata'
   'dvgmu_analytics_db|dvgmu_analytics_pgdata|analytics|dvgmu_apps_analytic_db|analytics_dvgmu_apps_analytic_pgdata'
   'dvgmu_dormitory_db|dvgmu_dormitory_pgdata|dormitory|dvgmu_apps_dormitory_db|dormitory_dvgmu_dormitory_pgdata'
   'dvgmu_auth_db|dvgmu_auth_pgdata|auth|dvgmu_apps_auth_db|auth_dvgmu_apps_auth_pgdata'
