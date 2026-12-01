@@ -141,7 +141,6 @@ for service in "${missing_sources[@]}"; do
 done
 if ((${#unexpected_missing[@]} > 0)); then
   printf '\nНе найдены источники данных для: %s. Ничего не переносил.\n' "${unexpected_missing[*]}" >&2
-  echo "Сначала проверьте список источников командой: make prod-db-volumes-plan" >&2
   echo "Если это действительно новые БД, разрешите пустыми только их: ALLOW_EMPTY_DATABASES=имя1,имя2 make prod-up" >&2
   exit 1
 fi
