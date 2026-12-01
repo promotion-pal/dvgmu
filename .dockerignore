@@ -12,3 +12,6 @@ apps/panel/plane-app/plane.env
 apps/panel/plane-app/plane.prod.env
 apps/panel/plane-app/plane.env.bak
 apps/panel/plane-app/plane.prod.env.bak
+
+# File API runtime uploads are not part of the image build context
+services/file/data/files/
