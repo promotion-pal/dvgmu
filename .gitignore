@@ -27,6 +27,9 @@ coverage/
 services/tickets/db/postgres/
 services/mdm/db/postgres/
 services/dormitory/db/postgres/
+services/file/db/postgres/
+services/file/data/
+services/file/storage/
 
 # Local environment and machine-specific files
 .env

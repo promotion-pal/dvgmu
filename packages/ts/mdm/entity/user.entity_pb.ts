@@ -20,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file mdm/entity/user.entity.proto.
  */
 export const file_mdm_entity_user_entity: GenFile = /*@__PURE__*/
-  fileDesc("ChxtZG0vZW50aXR5L3VzZXIuZW50aXR5LnByb3RvEg9jb250cmFjdC5lbnRpdHki8AMKBFVzZXISCgoCaWQYASABKAMSDAoEdXVpZBgCIAEoCRIZCgxhZF9vYmplY3RfaWQYAyABKAlIAIgBARIzCgpwZXJtaXNzaW9uGAQgASgLMh8uY29udHJhY3QuZW50aXR5LlVzZXJQZXJtaXNzaW9uEiYKBXJvbGVzGAUgAygOMhcuY29udHJhY3QuZW51bS5Vc2VyUm9sZRIRCglsYXN0X25hbWUYBiABKAkSEgoKZmlyc3RfbmFtZRgHIAEoCRIXCgpwYXRyb255bWljGAggASgJSAGIAQESDQoFZW1haWwYCSABKAkSEgoFcGhvbmUYCiABKAlIAogBARIpCgZzdGF0dXMYCyABKA4yGS5jb250cmFjdC5lbnVtLlVzZXJTdGF0dXMSMQoIYmlydGhkYXkYDCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAOIAQESLgoKY3JlYXRlZF9hdBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCDwoNX2FkX29iamVjdF9pZEINCgtfcGF0cm9ueW1pY0IICgZfcGhvbmVCCwoJX2JpcnRoZGF5IrYBCghVc2VyRnVsbBIjCgR1c2VyGAEgASgLMhUuY29udHJhY3QuZW50aXR5LlVzZXISKQoHc3R1ZGVudBgCIAEoCzIYLmNvbnRyYWN0LmVudGl0eS5TdHVkZW50EisKCGVtcGxveWVlGAMgASgLMhkuY29udHJhY3QuZW50aXR5LkVtcGxveWVlEi0KCWRvcm1pdG9yeRgEIAEoCzIaLmNvbnRyYWN0LmVudGl0eS5Eb3JtaXRvcnkiVwoOVXNlclBlcm1pc3Npb24SEQoJdXNlcl91dWlkGAEgASgJEjIKC3Blcm1pc3Npb25zGAIgAygOMh0uY29udHJhY3QuZW51bS5Vc2VyUGVybWlzc2lvbkKeAQoTY29tLmNvbnRyYWN0LmVudGl0eUIPVXNlckVudGl0eVByb3RvUAFaGWZlc211L2NvbnRyYWN0L21kbS9lbnRpdHmiAgNDRViqAg9Db250cmFjdC5FbnRpdHnKAg9Db250cmFjdFxFbnRpdHniAhtDb250cmFjdFxFbnRpdHlcR1BCTWV0YWRhdGHqAhBDb250cmFjdDo6RW50aXR5YgZwcm90bzM", [file_mdm_enum_user_enum, file_google_protobuf_timestamp, file_mdm_entity_student_entity, file_mdm_entity_employee_entity, file_mdm_entity_dormitory_entity]);
+  fileDesc("ChxtZG0vZW50aXR5L3VzZXIuZW50aXR5LnByb3RvEg9jb250cmFjdC5lbnRpdHki8AMKBFVzZXISCgoCaWQYASABKAMSDAoEdXVpZBgCIAEoCRIZCgxhZF9vYmplY3RfaWQYAyABKAlIAIgBARIzCgpwZXJtaXNzaW9uGAQgASgLMh8uY29udHJhY3QuZW50aXR5LlVzZXJQZXJtaXNzaW9uEiYKBXJvbGVzGAUgAygOMhcuY29udHJhY3QuZW51bS5Vc2VyUm9sZRIRCglsYXN0X25hbWUYBiABKAkSEgoKZmlyc3RfbmFtZRgHIAEoCRIXCgpwYXRyb255bWljGAggASgJSAGIAQESDQoFZW1haWwYCSABKAkSEgoFcGhvbmUYCiABKAlIAogBARIpCgZzdGF0dXMYCyABKA4yGS5jb250cmFjdC5lbnVtLlVzZXJTdGF0dXMSMQoIYmlydGhkYXkYDCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAOIAQESLgoKY3JlYXRlZF9hdBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCDwoNX2FkX29iamVjdF9pZEINCgtfcGF0cm9ueW1pY0IICgZfcGhvbmVCCwoJX2JpcnRoZGF5IrYBCghVc2VyRnVsbBIjCgR1c2VyGAEgASgLMhUuY29udHJhY3QuZW50aXR5LlVzZXISKQoHc3R1ZGVudBgCIAEoCzIYLmNvbnRyYWN0LmVudGl0eS5TdHVkZW50EisKCGVtcGxveWVlGAMgASgLMhkuY29udHJhY3QuZW50aXR5LkVtcGxveWVlEi0KCWRvcm1pdG9yeRgEIAEoCzIaLmNvbnRyYWN0LmVudGl0eS5Eb3JtaXRvcnkixAEKDlVzZXJQZXJtaXNzaW9uEhEKCXVzZXJfdXVpZBgBIAEoCRIyCgtwZXJtaXNzaW9ucxgCIAMoDjIdLmNvbnRyYWN0LmVudW0uVXNlclBlcm1pc3Npb24SMAoGZ3JvdXBzGAMgAygLMiAuY29udHJhY3QuZW50aXR5LlBlcm1pc3Npb25Hcm91cBI5ChJkaXJlY3RfcGVybWlzc2lvbnMYBCADKA4yHS5jb250cmFjdC5lbnVtLlVzZXJQZXJtaXNzaW9uInQKD1Blcm1pc3Npb25Hcm91cBIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEjIKC3Blcm1pc3Npb25zGAQgAygOMh0uY29udHJhY3QuZW51bS5Vc2VyUGVybWlzc2lvbkKeAQoTY29tLmNvbnRyYWN0LmVudGl0eUIPVXNlckVudGl0eVByb3RvUAFaGWZlc211L2NvbnRyYWN0L21kbS9lbnRpdHmiAgNDRViqAg9Db250cmFjdC5FbnRpdHnKAg9Db250cmFjdFxFbnRpdHniAhtDb250cmFjdFxFbnRpdHlcR1BCTWV0YWRhdGHqAhBDb250cmFjdDo6RW50aXR5YgZwcm90bzM", [file_mdm_enum_user_enum, file_google_protobuf_timestamp, file_mdm_entity_student_entity, file_mdm_entity_employee_entity, file_mdm_entity_dormitory_entity]);
 
 /**
  * @generated from message contract.entity.User
@@ -149,6 +149,16 @@ export type UserPermission = Message<"contract.entity.UserPermission"> & {
    * @generated from field: repeated contract.enum.UserPermission permissions = 2;
    */
   permissions: UserPermission$1[];
+
+  /**
+   * @generated from field: repeated contract.entity.PermissionGroup groups = 3;
+   */
+  groups: PermissionGroup[];
+
+  /**
+   * @generated from field: repeated contract.enum.UserPermission direct_permissions = 4;
+   */
+  directPermissions: UserPermission$1[];
 };
 
 /**
@@ -157,4 +167,36 @@ export type UserPermission = Message<"contract.entity.UserPermission"> & {
  */
 export const UserPermissionSchema: GenMessage<UserPermission> = /*@__PURE__*/
   messageDesc(file_mdm_entity_user_entity, 2);
+
+/**
+ * @generated from message contract.entity.PermissionGroup
+ */
+export type PermissionGroup = Message<"contract.entity.PermissionGroup"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string description = 3;
+   */
+  description: string;
+
+  /**
+   * @generated from field: repeated contract.enum.UserPermission permissions = 4;
+   */
+  permissions: UserPermission$1[];
+};
+
+/**
+ * Describes the message contract.entity.PermissionGroup.
+ * Use `create(PermissionGroupSchema)` to create a new message.
+ */
+export const PermissionGroupSchema: GenMessage<PermissionGroup> = /*@__PURE__*/
+  messageDesc(file_mdm_entity_user_entity, 3);
 

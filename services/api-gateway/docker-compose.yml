@@ -10,6 +10,8 @@ services:
       GATEWAY_MDM_URL: ${GATEWAY_MDM_URL:-http://dvgmu_mdm_api:4000}
       GATEWAY_TICKETS_URL: http://dvgmu_apps_ticket_api:4000
       GATEWAY_DORMITORY_URL: http://dvgmu_dormitory_api:4000
+      GATEWAY_FILE_URL: http://dvgmu_file_api:4000
+      GATEWAY_ANALYTICS_URL: http://dvgmu_analytics_api:4000
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET}
       JWT_ISSUER: dvgmu-auth

@@ -6,6 +6,7 @@
 - `/api/mdm/*` — MDM; префикс `/api/mdm` удаляется перед пересылкой.
 - `/api/tickets/*` — Tickets; префикс `/api/tickets` удаляется перед пересылкой.
 - `/api/dormitory/*` — Dormitory; префикс `/api/dormitory` удаляется перед пересылкой.
+- `/api/file/*` — File; префикс `/api/file` удаляется перед пересылкой.
 - `/api/auth/*` — Auth; префикс `/api/auth` удаляется перед пересылкой.
 - `GET /healthz` — проверка доступности Gateway.
 

@@ -13,5 +13,6 @@ message Dormitory {
   contract.enum.UserDormitoryBuilding building = 3;
   string room = 4;
   google.protobuf.Timestamp created_at = 5;
-  google.protobuf.Timestamp updated_at = 6;
+  google.protobuf.Tim
+  estamp updated_at = 6;
 }

@@ -13,20 +13,21 @@ import (
 )
 
 type User struct {
-	ID          int64           `gorm:"primaryKey;autoIncrement"`
-	UUID        string          `gorm:"type:uuid;not null;uniqueIndex;default:gen_random_uuid()"`
-	ADObjectID  *string         `gorm:"column:ad_object_id;type:uuid;uniqueIndex"`
-	FirstName   string          `gorm:"size:255;not null"`
-	LastName    string          `gorm:"size:255;not null"`
-	Patronymic  string          `gorm:"size:255;not null;default:''"`
-	Email       string          `gorm:"size:255;not null;default:''"`
-	Phone       *string         `gorm:"size:32"`
-	Status      enum.UserStatus `gorm:"type:smallint;not null;default:1"`
-	Birthday    *time.Time      `gorm:"type:timestamptz"`
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	Roles       []UserRole             `gorm:"foreignKey:UserID"`
-	Permissions []UserPermissionRecord `gorm:"foreignKey:UserID"`
+	ID               int64           `gorm:"primaryKey;autoIncrement"`
+	UUID             string          `gorm:"type:uuid;not null;uniqueIndex;default:gen_random_uuid()"`
+	ADObjectID       *string         `gorm:"column:ad_object_id;type:uuid;uniqueIndex"`
+	FirstName        string          `gorm:"size:255;not null"`
+	LastName         string          `gorm:"size:255;not null"`
+	Patronymic       string          `gorm:"size:255;not null;default:''"`
+	Email            string          `gorm:"size:255;not null;default:''"`
+	Phone            *string         `gorm:"size:32"`
+	Status           enum.UserStatus `gorm:"type:smallint;not null;default:1"`
+	Birthday         *time.Time      `gorm:"type:timestamptz"`
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	Roles            []UserRole             `gorm:"foreignKey:UserID"`
+	Permissions      []UserPermissionRecord `gorm:"foreignKey:UserID"`
+	PermissionGroups []PermissionGroup      `gorm:"many2many:user_permission_groups;joinForeignKey:UserID;joinReferences:PermissionGroupID;constraint:OnDelete:CASCADE"`
 }
 
 func (User) TableName() string { return "users" }
@@ -57,7 +58,7 @@ func (u *User) ToProto() *entity.User {
 		CreatedAt:  timestamppb.New(u.CreatedAt),
 		UpdatedAt:  timestamppb.New(u.UpdatedAt),
 		Roles:      make([]enum.UserRole, 0, len(u.Roles)),
-		Permission: &entity.UserPermission{UserUuid: u.UUID, Permissions: u.EffectivePermissions()},
+		Permission: &entity.UserPermission{UserUuid: u.UUID, Permissions: u.EffectivePermissions(), Groups: u.PermissionGroupsToProto(), DirectPermissions: u.DirectPermissions()},
 	}
 	for _, role := range u.Roles {
 		user.Roles = append(user.Roles, role.Role)
@@ -89,7 +90,7 @@ func (u *User) EffectivePermissions() []enum.UserPermission {
 		}
 	}
 
-	permissions := make([]enum.UserPermission, 0, len(u.Permissions)+1)
+	permissions := make([]enum.UserPermission, 0, len(u.Permissions)+len(u.PermissionGroups)+1)
 	if hasStudentRole(u.Roles) {
 		permissions = append(permissions, enum.UserPermission_USER_PERMISSION_DORMITORY_REGISTER)
 	}
@@ -98,9 +99,69 @@ func (u *User) EffectivePermissions() []enum.UserPermission {
 			permissions = append(permissions, permission.Permission)
 		}
 	}
+	for _, group := range u.PermissionGroups {
+		for _, permission := range group.Permissions {
+			permissions = append(permissions, permission.Permission)
+		}
+	}
 	permissions, _ = NormalizePermissions(permissions)
 	return permissions
 }
+
+func (u *User) DirectPermissions() []enum.UserPermission {
+	permissions := make([]enum.UserPermission, 0, len(u.Permissions))
+	for _, permission := range u.Permissions {
+		permissions = append(permissions, permission.Permission)
+	}
+	permissions, _ = NormalizePermissions(permissions)
+	return permissions
+}
+
+func (u *User) PermissionGroupsToProto() []*entity.PermissionGroup {
+	groups := make([]*entity.PermissionGroup, 0, len(u.PermissionGroups))
+	for _, group := range u.PermissionGroups {
+		permissions := make([]enum.UserPermission, 0, len(group.Permissions))
+		for _, permission := range group.Permissions {
+			permissions = append(permissions, permission.Permission)
+		}
+		permissions, _ = NormalizePermissions(permissions)
+		groups = append(groups, &entity.PermissionGroup{Id: group.ID, Name: group.Name, Description: group.Description, Permissions: permissions})
+	}
+	sort.Slice(groups, func(i, j int) bool { return groups[i].Name < groups[j].Name })
+	return groups
+}
+
+type PermissionGroup struct {
+	ID          int64                       `gorm:"primaryKey;autoIncrement"`
+	Name        string                      `gorm:"size:160;not null;uniqueIndex"`
+	Description string                      `gorm:"size:500;not null;default:''"`
+	Permissions []PermissionGroupPermission `gorm:"foreignKey:PermissionGroupID;constraint:OnDelete:CASCADE"`
+}
+
+func (PermissionGroup) TableName() string { return "permission_groups" }
+
+func (g *PermissionGroup) ToProto() *entity.PermissionGroup {
+	permissions := make([]enum.UserPermission, 0, len(g.Permissions))
+	for _, permission := range g.Permissions {
+		permissions = append(permissions, permission.Permission)
+	}
+	permissions, _ = NormalizePermissions(permissions)
+	return &entity.PermissionGroup{Id: g.ID, Name: g.Name, Description: g.Description, Permissions: permissions}
+}
+
+type PermissionGroupPermission struct {
+	PermissionGroupID int64               `gorm:"primaryKey;column:permission_group_id"`
+	Permission        enum.UserPermission `gorm:"primaryKey;type:smallint;column:permission"`
+}
+
+func (PermissionGroupPermission) TableName() string { return "permission_group_permissions" }
+
+type UserPermissionGroup struct {
+	UserID            int64 `gorm:"primaryKey;column:user_id"`
+	PermissionGroupID int64 `gorm:"primaryKey;column:permission_group_id"`
+}
+
+func (UserPermissionGroup) TableName() string { return "user_permission_groups" }
 
 func hasStudentRole(roles []UserRole) bool {
 	for _, role := range roles {

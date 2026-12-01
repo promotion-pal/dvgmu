@@ -1,0 +1,41 @@
+syntax = "proto3";
+package contract.file.service;
+option go_package = "service;service_pb";
+
+import "file/entity/file.entity.proto";
+import "file/enum/file.enum.proto";
+
+service FileService {
+  rpc GenerateDocument(GenerateDocumentRequest) returns (GenerateDocumentResponse);
+  rpc FetchUserDocuments(FetchUserDocumentsRequest) returns (FetchUserDocumentsResponse);
+  rpc DownloadDocument(DownloadDocumentRequest) returns (stream DownloadDocumentResponse);
+  rpc DocumentRequestCreate(DocumentRequestCreateRequest) returns (DocumentRequestCreateResponse);
+  rpc DocumentRequestFetchMine(DocumentRequestFetchMineRequest) returns (DocumentRequestFetchResponse);
+  rpc DocumentRequestFetchAll(DocumentRequestFetchAllRequest) returns (DocumentRequestFetchResponse);
+  rpc DocumentRequestSetStatus(DocumentRequestSetStatusRequest) returns (DocumentRequestSetStatusResponse);
+}
+
+message GenerateDocumentRequest {
+  int64 user_id = 1;
+  contract.file.enum.DocumentType type = 2;
+  int64 document_request_id = 3;
+}
+message GenerateDocumentResponse { contract.file.entity.File file = 1; }
+message FetchUserDocumentsRequest { int64 user_id = 1; }
+message FetchUserDocumentsResponse { repeated contract.file.entity.File files = 1; }
+message DownloadDocumentRequest { int64 id = 1; }
+message DownloadDocumentResponse { bytes chunk_content = 1; }
+
+message DocumentRequestCreateRequest {
+  contract.file.enum.DocumentType type = 1;
+  int32 quantity = 2;
+}
+message DocumentRequestCreateResponse { contract.file.entity.DocumentRequest request = 1; }
+message DocumentRequestFetchMineRequest {}
+message DocumentRequestFetchAllRequest {}
+message DocumentRequestFetchResponse { repeated contract.file.entity.DocumentRequest requests = 1; }
+message DocumentRequestSetStatusRequest {
+  int64 id = 1;
+  contract.file.enum.DocumentRequestStatus status = 2;
+}
+message DocumentRequestSetStatusResponse { contract.file.entity.DocumentRequest request = 1; }

@@ -20,6 +20,7 @@ type Student struct {
 
 	Status        enum.UserStudentStatus        `gorm:"not null"`
 	EducationForm enum.UserStudentEducationForm `gorm:"not null"`
+	Education     []StudentEducationRecord      `gorm:"serializer:json;type:jsonb;not null;default:'[]'"`
 
 	User User `gorm:"foreignKey:UserID"`
 
@@ -32,6 +33,11 @@ func (s *Student) ToProto() *entity.Student {
 	_, admissionYear, _ := s.ParseRecordBookCode()
 	course, _ := s.ParseCourse()
 	dean, _ := s.ParseDeanFaculty()
+	facultyCode, _, _ := s.ParseRecordBookCode()
+	education := make([]*entity.StudentEducationRecord, 0, len(s.Education))
+	for _, record := range s.Education {
+		education = append(education, record.ToProto())
+	}
 	return &entity.Student{
 		Id:            s.ID,
 		UserId:        s.UserID,
@@ -43,8 +49,29 @@ func (s *Student) ToProto() *entity.Student {
 		AdmissionYear: int32(admissionYear),
 		Course:        int32(course),
 		Dean:          dean,
+		FacultyCode:   enum.UserStudentFaculty(facultyCode),
+		Education:     education,
 		CreatedAt:     timestamppb.New(s.CreatedAt),
 		UpdatedAt:     timestamppb.New(s.UpdatedAt),
+	}
+}
+
+type StudentEducationRecord struct {
+	Subject       string                           `json:"subject"`
+	Teacher       string                           `json:"teacher"`
+	Semester      string                           `json:"semester"`
+	LessonDate    time.Time                        `json:"lesson_date"`
+	Grade         int32                            `json:"grade"`
+	Attendance    enum.UserStudentAttendanceStatus `json:"attendance"`
+	AbsenceReason enum.UserStudentAbsenceReason    `json:"absence_reason"`
+	Note          string                           `json:"note"`
+}
+
+func (r StudentEducationRecord) ToProto() *entity.StudentEducationRecord {
+	return &entity.StudentEducationRecord{
+		Subject: r.Subject, Teacher: r.Teacher, Semester: r.Semester,
+		LessonDate: timestamppb.New(r.LessonDate), Grade: r.Grade,
+		Attendance: r.Attendance, AbsenceReason: r.AbsenceReason, Note: r.Note,
 	}
 }
 
@@ -115,22 +142,32 @@ func (s *Student) ParseFaculty() (string, error) {
 	return FacultyName(facultyCode)
 }
 
-// FacultyName is the shared label for record-book-derived faculty codes.
+type Faculty struct {
+	Code enum.UserStudentFaculty
+	Name string
+}
+
+var facultyDirectory = []Faculty{
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_MEDICAL, Name: "Лечебный факультет"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_PEDIATRIC, Name: "Педиатрический факультет"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_DENTISTRY, Name: "Стоматологический факультет"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_PHARMACY, Name: "Фармацевтический факультет"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_MGF, Name: "МГФ"},
+}
+
+// FacultyDirectory returns the complete faculty catalog used by record-book codes.
+func FacultyDirectory() []Faculty {
+	return append([]Faculty(nil), facultyDirectory...)
+}
+
+// FacultyName resolves a record-book faculty code using the shared catalog.
 func FacultyName(facultyCode int) (string, error) {
-	switch facultyCode {
-	case 10:
-		return "Лечебный ф.", nil
-	case 20:
-		return "Педиатрический ф.", nil
-	case 30:
-		return "Стоматологический ф.", nil
-	case 40:
-		return "Фармацевтический ф.", nil
-	case 71:
-		return "МГФ", nil
-	default:
-		return "", fmt.Errorf("неизвестный код факультета: %d", facultyCode)
+	for _, faculty := range facultyDirectory {
+		if int32(faculty.Code) == int32(facultyCode) {
+			return faculty.Name, nil
+		}
 	}
+	return "", fmt.Errorf("неизвестный код факультета: %d", facultyCode)
 }
 
 func (s *Student) ParseFacultyAdjective() (string, error) {

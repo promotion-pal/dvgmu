@@ -21,6 +21,8 @@ type Config struct {
 	MDMURL         string
 	TicketsURL     string
 	DormitoryURL   string
+	FileURL        string
+	AnalyticsURL   string
 	JWTSecret      string
 	JWTIssuer      string
 	AllowedOrigins []string
@@ -50,6 +52,8 @@ func New(config Config, log *slog.Logger) (*Gateway, error) {
 		"/api/mdm/":       config.MDMURL,
 		"/api/tickets/":   config.TicketsURL,
 		"/api/dormitory/": config.DormitoryURL,
+		"/api/file/":      config.FileURL,
+		"/api/analytics/": config.AnalyticsURL,
 	} {
 		proxy, err := newProxy(prefix, target)
 		if err != nil {
@@ -96,7 +100,7 @@ func (g *Gateway) cors(next http.Handler) http.Handler {
 
 func (g *Gateway) authenticate(prefix string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if prefix == "/api/auth/" && isPublicAuthRoute(r) {
+		if (prefix == "/api/auth/" && isPublicAuthRoute(r)) || (prefix == "/api/analytics/" && isPublicAnalyticsRoute(r)) {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -124,6 +128,13 @@ func (g *Gateway) authenticate(prefix string, next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func isPublicAnalyticsRoute(r *http.Request) bool {
+	if r.Method != http.MethodPost {
+		return false
+	}
+	return strings.HasSuffix(r.URL.Path, "/AnalyticByID") || strings.HasSuffix(r.URL.Path, "/AnalyticRatingCreate")
 }
 
 func isPublicAuthRoute(r *http.Request) bool {

@@ -11,3 +11,5 @@ modules:
   - path: services/tickets/contract
   - path: services/mdm/contract
   - path: services/dormitory/contract
+  - path: services/file/contract
+  - path: services/analytics/contract

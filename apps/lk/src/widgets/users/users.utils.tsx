@@ -37,3 +37,19 @@ export const userLabelClass = "block text-sm font-medium text-slate-700";
 export function userRoleLabel(role: UserRole): string {
   return userRoles.find((option) => option.value === role)?.label ?? "Неизвестная роль";
 }
+
+const transliteration: Record<string, string> = {
+  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya",
+};
+
+function transliterate(value: string) {
+  return Array.from(value.trim().toLocaleLowerCase("ru-RU"), (character) => transliteration[character] ?? (/[a-z0-9]/.test(character) ? character : "")).join("");
+}
+
+export function suggestedFesmuEmail(lastName: string, firstName: string, patronymic: string) {
+  const last = transliterate(lastName);
+  const first = transliterate(firstName);
+  const middle = transliterate(patronymic);
+  if (!last || !first) return "";
+  return `${last}_${first[0]}${middle[0] ?? ""}@fesmu.ru`;
+}

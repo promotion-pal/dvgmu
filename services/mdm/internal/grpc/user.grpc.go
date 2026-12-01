@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 	"dvgmu/mdm/internal/domain/models"
@@ -123,7 +124,22 @@ func (c *UserController) StudentUpsert(ctx context.Context, req *connect.Request
 	if err := c.authorize(req.Header(), 0, true, false); err != nil {
 		return nil, err
 	}
-	student, err := c.students.Upsert(ctx, req.Msg.GetId(), req.Msg.GetUserId(), req.Msg.GetGroup(), req.Msg.GetRecordBook(), req.Msg.GetStatus(), req.Msg.GetEducationForm())
+	education := make([]models.StudentEducationRecord, 0, len(req.Msg.GetEducation()))
+	for _, record := range req.Msg.GetEducation() {
+		if record == nil {
+			continue
+		}
+		lessonDate := time.Time{}
+		if record.GetLessonDate() != nil {
+			lessonDate = record.GetLessonDate().AsTime()
+		}
+		education = append(education, models.StudentEducationRecord{
+			Subject: strings.TrimSpace(record.GetSubject()), Teacher: strings.TrimSpace(record.GetTeacher()),
+			Semester: strings.TrimSpace(record.GetSemester()), LessonDate: lessonDate, Grade: record.GetGrade(),
+			Attendance: record.GetAttendance(), AbsenceReason: record.GetAbsenceReason(), Note: strings.TrimSpace(record.GetNote()),
+		})
+	}
+	student, err := c.students.Upsert(ctx, req.Msg.GetId(), req.Msg.GetUserId(), req.Msg.GetGroup(), req.Msg.GetRecordBook(), req.Msg.GetStatus(), req.Msg.GetEducationForm(), education)
 	if err != nil {
 		return nil, studentError(err)
 	}
@@ -185,7 +201,7 @@ func (c *UserController) UserSearch(ctx context.Context, req *connect.Request[se
 	if err := c.authorize(req.Header(), 0, false, true); err != nil {
 		return nil, err
 	}
-	users, err := c.service.Search(ctx, req.Msg.GetQuery(), int(req.Msg.GetLimit()))
+	users, err := c.service.Search(ctx, req.Msg.GetQuery(), int(req.Msg.GetLimit()), req.Msg.GetRole())
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
@@ -194,6 +210,48 @@ func (c *UserController) UserSearch(ctx context.Context, req *connect.Request[se
 		response.Users = append(response.Users, users[i].ToProto())
 	}
 	return connect.NewResponse(response), nil
+}
+
+func (c *UserController) StudentDirectorySearch(ctx context.Context, req *connect.Request[servicepb.StudentDirectorySearchRequest]) (*connect.Response[servicepb.StudentDirectorySearchResponse], error) {
+	if err := c.authorizePermission(req.Header(), enum.UserPermission_USER_PERMISSION_DEAN_STUDENTS_VIEW); err != nil {
+		return nil, err
+	}
+	students, err := c.students.SearchDirectory(ctx, req.Msg.GetQuery(), req.Msg.GetFacultyCode(), req.Msg.GetStudentGroup(), int(req.Msg.GetLimit()))
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	groups, err := c.students.ListDirectoryGroups(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	faculties := models.FacultyDirectory()
+	response := &servicepb.StudentDirectorySearchResponse{
+		Students:  make([]*entity.UserFull, 0, len(students)),
+		Faculties: make([]*servicepb.StudentDirectoryFaculty, 0, len(faculties)),
+		Groups:    groups,
+	}
+	for _, faculty := range faculties {
+		response.Faculties = append(response.Faculties, &servicepb.StudentDirectoryFaculty{Code: faculty.Code, Name: faculty.Name})
+	}
+	for i := range students {
+		response.Students = append(response.Students, &entity.UserFull{User: students[i].User.ToProto(), Student: students[i].ToProto()})
+	}
+	return connect.NewResponse(response), nil
+}
+
+func (c *UserController) authorizePermission(header http.Header, permission enum.UserPermission) error {
+	if err := c.authorize(header, 0, false, false); err != nil {
+		return err
+	}
+	if strings.Contains(header.Get("X-Authenticated-Roles"), adminRole) {
+		return nil
+	}
+	for _, value := range strings.Split(header.Get("X-Authenticated-Permissions"), ",") {
+		if strings.TrimSpace(value) == permission.String() {
+			return nil
+		}
+	}
+	return connect.NewError(connect.CodePermissionDenied, utils.ErrUserAccessDenied)
 }
 
 func (c *UserController) UserFullFetchByID(ctx context.Context, req *connect.Request[servicepb.UserFullFetchByIDRequest]) (*connect.Response[servicepb.UserFullFetchByIDResponse], error) {
@@ -276,6 +334,53 @@ func (c *UserController) UserPermissionsSet(ctx context.Context, req *connect.Re
 	return connect.NewResponse(&servicepb.UserPermissionsSetResponse{User: user.ToProto()}), nil
 }
 
+func (c *UserController) UserPermissionGroupsSet(ctx context.Context, req *connect.Request[servicepb.UserPermissionGroupsSetRequest]) (*connect.Response[servicepb.UserPermissionGroupsSetResponse], error) {
+	if err := c.authorize(req.Header(), 0, true, false); err != nil {
+		return nil, err
+	}
+	user, err := c.service.UserPermissionGroupsSet(ctx, req.Msg.GetUserId(), req.Msg.GetGroupIds(), req.Msg.GetClearDirectPermissions())
+	if err != nil {
+		return nil, userError(err)
+	}
+	return connect.NewResponse(&servicepb.UserPermissionGroupsSetResponse{User: user.ToProto()}), nil
+}
+
+func (c *UserController) PermissionGroupsFetch(ctx context.Context, req *connect.Request[servicepb.PermissionGroupsFetchRequest]) (*connect.Response[servicepb.PermissionGroupsFetchResponse], error) {
+	if err := c.authorize(req.Header(), 0, true, false); err != nil {
+		return nil, err
+	}
+	groups, err := c.service.PermissionGroupsFetch(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	response := &servicepb.PermissionGroupsFetchResponse{Groups: make([]*entity.PermissionGroup, 0, len(groups))}
+	for i := range groups {
+		response.Groups = append(response.Groups, groups[i].ToProto())
+	}
+	return connect.NewResponse(response), nil
+}
+
+func (c *UserController) PermissionGroupSave(ctx context.Context, req *connect.Request[servicepb.PermissionGroupSaveRequest]) (*connect.Response[servicepb.PermissionGroupSaveResponse], error) {
+	if err := c.authorize(req.Header(), 0, true, false); err != nil {
+		return nil, err
+	}
+	group, err := c.service.PermissionGroupSave(ctx, req.Msg.GetId(), req.Msg.GetName(), req.Msg.GetDescription(), req.Msg.GetPermissions())
+	if err != nil {
+		return nil, userError(err)
+	}
+	return connect.NewResponse(&servicepb.PermissionGroupSaveResponse{Group: group.ToProto()}), nil
+}
+
+func (c *UserController) PermissionGroupDelete(ctx context.Context, req *connect.Request[servicepb.PermissionGroupDeleteRequest]) (*connect.Response[servicepb.PermissionGroupDeleteResponse], error) {
+	if err := c.authorize(req.Header(), 0, true, false); err != nil {
+		return nil, err
+	}
+	if err := c.service.PermissionGroupDelete(ctx, req.Msg.GetId()); err != nil {
+		return nil, userError(err)
+	}
+	return connect.NewResponse(&servicepb.PermissionGroupDeleteResponse{}), nil
+}
+
 func (c *UserController) authorize(header http.Header, targetUserID int64, adminOnly, allowInternalRead bool) error {
 	internal := header.Get("X-Internal-Service-Token")
 	if allowInternalRead && c.internalServiceToken != "" && subtle.ConstantTimeCompare([]byte(internal), []byte(c.internalServiceToken)) == 1 {
@@ -333,6 +438,12 @@ func userError(err error) error {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, utils.ErrInvalidPermission):
 		return connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, utils.ErrPermissionGroupNotFound):
+		return connect.NewError(connect.CodeNotFound, err)
+	case errors.Is(err, utils.ErrPermissionGroupAlreadyExists):
+		return connect.NewError(connect.CodeAlreadyExists, err)
+	case errors.Is(err, utils.ErrPermissionGroupAssigned):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
 	default:
 		return connect.NewError(connect.CodeInternal, err)
 	}

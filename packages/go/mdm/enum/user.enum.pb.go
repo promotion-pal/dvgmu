@@ -348,6 +348,180 @@ func (UserStudentEducationForm) EnumDescriptor() ([]byte, []int) {
 	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{5}
 }
 
+type UserStudentFaculty int32
+
+const (
+	UserStudentFaculty_USER_STUDENT_FACULTY_UNSPECIFIED UserStudentFaculty = 0
+	UserStudentFaculty_USER_STUDENT_FACULTY_MEDICAL     UserStudentFaculty = 10
+	UserStudentFaculty_USER_STUDENT_FACULTY_PEDIATRIC   UserStudentFaculty = 20
+	UserStudentFaculty_USER_STUDENT_FACULTY_DENTISTRY   UserStudentFaculty = 30
+	UserStudentFaculty_USER_STUDENT_FACULTY_PHARMACY    UserStudentFaculty = 40
+	UserStudentFaculty_USER_STUDENT_FACULTY_MGF         UserStudentFaculty = 71
+)
+
+// Enum value maps for UserStudentFaculty.
+var (
+	UserStudentFaculty_name = map[int32]string{
+		0:  "USER_STUDENT_FACULTY_UNSPECIFIED",
+		10: "USER_STUDENT_FACULTY_MEDICAL",
+		20: "USER_STUDENT_FACULTY_PEDIATRIC",
+		30: "USER_STUDENT_FACULTY_DENTISTRY",
+		40: "USER_STUDENT_FACULTY_PHARMACY",
+		71: "USER_STUDENT_FACULTY_MGF",
+	}
+	UserStudentFaculty_value = map[string]int32{
+		"USER_STUDENT_FACULTY_UNSPECIFIED": 0,
+		"USER_STUDENT_FACULTY_MEDICAL":     10,
+		"USER_STUDENT_FACULTY_PEDIATRIC":   20,
+		"USER_STUDENT_FACULTY_DENTISTRY":   30,
+		"USER_STUDENT_FACULTY_PHARMACY":    40,
+		"USER_STUDENT_FACULTY_MGF":         71,
+	}
+)
+
+func (x UserStudentFaculty) Enum() *UserStudentFaculty {
+	p := new(UserStudentFaculty)
+	*p = x
+	return p
+}
+
+func (x UserStudentFaculty) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (UserStudentFaculty) Descriptor() protoreflect.EnumDescriptor {
+	return file_mdm_enum_user_enum_proto_enumTypes[6].Descriptor()
+}
+
+func (UserStudentFaculty) Type() protoreflect.EnumType {
+	return &file_mdm_enum_user_enum_proto_enumTypes[6]
+}
+
+func (x UserStudentFaculty) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use UserStudentFaculty.Descriptor instead.
+func (UserStudentFaculty) EnumDescriptor() ([]byte, []int) {
+	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{6}
+}
+
+type UserStudentAttendanceStatus int32
+
+const (
+	UserStudentAttendanceStatus_USER_STUDENT_ATTENDANCE_STATUS_UNSPECIFIED UserStudentAttendanceStatus = 0
+	UserStudentAttendanceStatus_USER_STUDENT_ATTENDANCE_STATUS_PRESENT     UserStudentAttendanceStatus = 1
+	UserStudentAttendanceStatus_USER_STUDENT_ATTENDANCE_STATUS_ABSENT      UserStudentAttendanceStatus = 2
+	UserStudentAttendanceStatus_USER_STUDENT_ATTENDANCE_STATUS_EXCUSED     UserStudentAttendanceStatus = 3
+	UserStudentAttendanceStatus_USER_STUDENT_ATTENDANCE_STATUS_LATE        UserStudentAttendanceStatus = 4
+)
+
+// Enum value maps for UserStudentAttendanceStatus.
+var (
+	UserStudentAttendanceStatus_name = map[int32]string{
+		0: "USER_STUDENT_ATTENDANCE_STATUS_UNSPECIFIED",
+		1: "USER_STUDENT_ATTENDANCE_STATUS_PRESENT",
+		2: "USER_STUDENT_ATTENDANCE_STATUS_ABSENT",
+		3: "USER_STUDENT_ATTENDANCE_STATUS_EXCUSED",
+		4: "USER_STUDENT_ATTENDANCE_STATUS_LATE",
+	}
+	UserStudentAttendanceStatus_value = map[string]int32{
+		"USER_STUDENT_ATTENDANCE_STATUS_UNSPECIFIED": 0,
+		"USER_STUDENT_ATTENDANCE_STATUS_PRESENT":     1,
+		"USER_STUDENT_ATTENDANCE_STATUS_ABSENT":      2,
+		"USER_STUDENT_ATTENDANCE_STATUS_EXCUSED":     3,
+		"USER_STUDENT_ATTENDANCE_STATUS_LATE":        4,
+	}
+)
+
+func (x UserStudentAttendanceStatus) Enum() *UserStudentAttendanceStatus {
+	p := new(UserStudentAttendanceStatus)
+	*p = x
+	return p
+}
+
+func (x UserStudentAttendanceStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (UserStudentAttendanceStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_mdm_enum_user_enum_proto_enumTypes[7].Descriptor()
+}
+
+func (UserStudentAttendanceStatus) Type() protoreflect.EnumType {
+	return &file_mdm_enum_user_enum_proto_enumTypes[7]
+}
+
+func (x UserStudentAttendanceStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use UserStudentAttendanceStatus.Descriptor instead.
+func (UserStudentAttendanceStatus) EnumDescriptor() ([]byte, []int) {
+	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{7}
+}
+
+type UserStudentAbsenceReason int32
+
+const (
+	UserStudentAbsenceReason_USER_STUDENT_ABSENCE_REASON_UNSPECIFIED      UserStudentAbsenceReason = 0
+	UserStudentAbsenceReason_USER_STUDENT_ABSENCE_REASON_ILLNESS          UserStudentAbsenceReason = 1
+	UserStudentAbsenceReason_USER_STUDENT_ABSENCE_REASON_FAMILY           UserStudentAbsenceReason = 2
+	UserStudentAbsenceReason_USER_STUDENT_ABSENCE_REASON_UNIVERSITY_EVENT UserStudentAbsenceReason = 3
+	UserStudentAbsenceReason_USER_STUDENT_ABSENCE_REASON_TRANSPORT        UserStudentAbsenceReason = 4
+	UserStudentAbsenceReason_USER_STUDENT_ABSENCE_REASON_UNEXCUSED        UserStudentAbsenceReason = 5
+	UserStudentAbsenceReason_USER_STUDENT_ABSENCE_REASON_OTHER            UserStudentAbsenceReason = 6
+)
+
+// Enum value maps for UserStudentAbsenceReason.
+var (
+	UserStudentAbsenceReason_name = map[int32]string{
+		0: "USER_STUDENT_ABSENCE_REASON_UNSPECIFIED",
+		1: "USER_STUDENT_ABSENCE_REASON_ILLNESS",
+		2: "USER_STUDENT_ABSENCE_REASON_FAMILY",
+		3: "USER_STUDENT_ABSENCE_REASON_UNIVERSITY_EVENT",
+		4: "USER_STUDENT_ABSENCE_REASON_TRANSPORT",
+		5: "USER_STUDENT_ABSENCE_REASON_UNEXCUSED",
+		6: "USER_STUDENT_ABSENCE_REASON_OTHER",
+	}
+	UserStudentAbsenceReason_value = map[string]int32{
+		"USER_STUDENT_ABSENCE_REASON_UNSPECIFIED":      0,
+		"USER_STUDENT_ABSENCE_REASON_ILLNESS":          1,
+		"USER_STUDENT_ABSENCE_REASON_FAMILY":           2,
+		"USER_STUDENT_ABSENCE_REASON_UNIVERSITY_EVENT": 3,
+		"USER_STUDENT_ABSENCE_REASON_TRANSPORT":        4,
+		"USER_STUDENT_ABSENCE_REASON_UNEXCUSED":        5,
+		"USER_STUDENT_ABSENCE_REASON_OTHER":            6,
+	}
+)
+
+func (x UserStudentAbsenceReason) Enum() *UserStudentAbsenceReason {
+	p := new(UserStudentAbsenceReason)
+	*p = x
+	return p
+}
+
+func (x UserStudentAbsenceReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (UserStudentAbsenceReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_mdm_enum_user_enum_proto_enumTypes[8].Descriptor()
+}
+
+func (UserStudentAbsenceReason) Type() protoreflect.EnumType {
+	return &file_mdm_enum_user_enum_proto_enumTypes[8]
+}
+
+func (x UserStudentAbsenceReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use UserStudentAbsenceReason.Descriptor instead.
+func (UserStudentAbsenceReason) EnumDescriptor() ([]byte, []int) {
+	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{8}
+}
+
 type UserDormitoryBuilding int32
 
 const (
@@ -384,11 +558,11 @@ func (x UserDormitoryBuilding) String() string {
 }
 
 func (UserDormitoryBuilding) Descriptor() protoreflect.EnumDescriptor {
-	return file_mdm_enum_user_enum_proto_enumTypes[6].Descriptor()
+	return file_mdm_enum_user_enum_proto_enumTypes[9].Descriptor()
 }
 
 func (UserDormitoryBuilding) Type() protoreflect.EnumType {
-	return &file_mdm_enum_user_enum_proto_enumTypes[6]
+	return &file_mdm_enum_user_enum_proto_enumTypes[9]
 }
 
 func (x UserDormitoryBuilding) Number() protoreflect.EnumNumber {
@@ -397,7 +571,7 @@ func (x UserDormitoryBuilding) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UserDormitoryBuilding.Descriptor instead.
 func (UserDormitoryBuilding) EnumDescriptor() ([]byte, []int) {
-	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{6}
+	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{9}
 }
 
 type UserEmployeeStatus int32
@@ -445,11 +619,11 @@ func (x UserEmployeeStatus) String() string {
 }
 
 func (UserEmployeeStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_mdm_enum_user_enum_proto_enumTypes[7].Descriptor()
+	return file_mdm_enum_user_enum_proto_enumTypes[10].Descriptor()
 }
 
 func (UserEmployeeStatus) Type() protoreflect.EnumType {
-	return &file_mdm_enum_user_enum_proto_enumTypes[7]
+	return &file_mdm_enum_user_enum_proto_enumTypes[10]
 }
 
 func (x UserEmployeeStatus) Number() protoreflect.EnumNumber {
@@ -458,7 +632,7 @@ func (x UserEmployeeStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UserEmployeeStatus.Descriptor instead.
 func (UserEmployeeStatus) EnumDescriptor() ([]byte, []int) {
-	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{7}
+	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{10}
 }
 
 type UserEmployeeDepartment int32
@@ -492,11 +666,11 @@ func (x UserEmployeeDepartment) String() string {
 }
 
 func (UserEmployeeDepartment) Descriptor() protoreflect.EnumDescriptor {
-	return file_mdm_enum_user_enum_proto_enumTypes[8].Descriptor()
+	return file_mdm_enum_user_enum_proto_enumTypes[11].Descriptor()
 }
 
 func (UserEmployeeDepartment) Type() protoreflect.EnumType {
-	return &file_mdm_enum_user_enum_proto_enumTypes[8]
+	return &file_mdm_enum_user_enum_proto_enumTypes[11]
 }
 
 func (x UserEmployeeDepartment) Number() protoreflect.EnumNumber {
@@ -505,7 +679,7 @@ func (x UserEmployeeDepartment) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UserEmployeeDepartment.Descriptor instead.
 func (UserEmployeeDepartment) EnumDescriptor() ([]byte, []int) {
-	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{8}
+	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{11}
 }
 
 type UserPermission int32
@@ -523,21 +697,23 @@ const (
 	UserPermission_USER_PERMISSION_DORMITORY_GENERATE_DOCS UserPermission = 7
 	UserPermission_USER_PERMISSION_DORMITORY_VIEW          UserPermission = 8
 	UserPermission_USER_PERMISSION_DORMITORY_REGISTER      UserPermission = 9
+	UserPermission_USER_PERMISSION_DEAN_STUDENTS_VIEW      UserPermission = 10
 )
 
 // Enum value maps for UserPermission.
 var (
 	UserPermission_name = map[int32]string{
-		0: "USER_PERMISSION_UNSPECIFIED",
-		1: "USER_PERMISSION_TASK_READ",
-		2: "USER_PERMISSION_TASK_CREATE",
-		3: "USER_PERMISSION_TASK_UPDATE",
-		4: "USER_PERMISSION_TASK_DELETE",
-		5: "USER_PERMISSION_DORMITORY_MANAGE",
-		6: "USER_PERMISSION_DORMITORY_EDIT",
-		7: "USER_PERMISSION_DORMITORY_GENERATE_DOCS",
-		8: "USER_PERMISSION_DORMITORY_VIEW",
-		9: "USER_PERMISSION_DORMITORY_REGISTER",
+		0:  "USER_PERMISSION_UNSPECIFIED",
+		1:  "USER_PERMISSION_TASK_READ",
+		2:  "USER_PERMISSION_TASK_CREATE",
+		3:  "USER_PERMISSION_TASK_UPDATE",
+		4:  "USER_PERMISSION_TASK_DELETE",
+		5:  "USER_PERMISSION_DORMITORY_MANAGE",
+		6:  "USER_PERMISSION_DORMITORY_EDIT",
+		7:  "USER_PERMISSION_DORMITORY_GENERATE_DOCS",
+		8:  "USER_PERMISSION_DORMITORY_VIEW",
+		9:  "USER_PERMISSION_DORMITORY_REGISTER",
+		10: "USER_PERMISSION_DEAN_STUDENTS_VIEW",
 	}
 	UserPermission_value = map[string]int32{
 		"USER_PERMISSION_UNSPECIFIED":             0,
@@ -550,6 +726,7 @@ var (
 		"USER_PERMISSION_DORMITORY_GENERATE_DOCS": 7,
 		"USER_PERMISSION_DORMITORY_VIEW":          8,
 		"USER_PERMISSION_DORMITORY_REGISTER":      9,
+		"USER_PERMISSION_DEAN_STUDENTS_VIEW":      10,
 	}
 )
 
@@ -564,11 +741,11 @@ func (x UserPermission) String() string {
 }
 
 func (UserPermission) Descriptor() protoreflect.EnumDescriptor {
-	return file_mdm_enum_user_enum_proto_enumTypes[9].Descriptor()
+	return file_mdm_enum_user_enum_proto_enumTypes[12].Descriptor()
 }
 
 func (UserPermission) Type() protoreflect.EnumType {
-	return &file_mdm_enum_user_enum_proto_enumTypes[9]
+	return &file_mdm_enum_user_enum_proto_enumTypes[12]
 }
 
 func (x UserPermission) Number() protoreflect.EnumNumber {
@@ -577,7 +754,7 @@ func (x UserPermission) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UserPermission.Descriptor instead.
 func (UserPermission) EnumDescriptor() ([]byte, []int) {
-	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{9}
+	return file_mdm_enum_user_enum_proto_rawDescGZIP(), []int{12}
 }
 
 var File_mdm_enum_user_enum_proto protoreflect.FileDescriptor
@@ -621,7 +798,29 @@ const file_mdm_enum_user_enum_proto_rawDesc = "" +
 	"\"USER_STUDENT_EDUCATION_FORM_BUDGET\x10\x01\x12&\n" +
 	"\"USER_STUDENT_EDUCATION_FORM_TARGET\x10\x02\x12(\n" +
 	"$USER_STUDENT_EDUCATION_FORM_CONTRACT\x10\x03\x12-\n" +
-	")USER_STUDENT_EDUCATION_FORM_SPECIAL_QUOTA\x10\x04*\x9d\x01\n" +
+	")USER_STUDENT_EDUCATION_FORM_SPECIAL_QUOTA\x10\x04*\xe5\x01\n" +
+	"\x12UserStudentFaculty\x12$\n" +
+	" USER_STUDENT_FACULTY_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cUSER_STUDENT_FACULTY_MEDICAL\x10\n" +
+	"\x12\"\n" +
+	"\x1eUSER_STUDENT_FACULTY_PEDIATRIC\x10\x14\x12\"\n" +
+	"\x1eUSER_STUDENT_FACULTY_DENTISTRY\x10\x1e\x12!\n" +
+	"\x1dUSER_STUDENT_FACULTY_PHARMACY\x10(\x12\x1c\n" +
+	"\x18USER_STUDENT_FACULTY_MGF\x10G*\xf9\x01\n" +
+	"\x1bUserStudentAttendanceStatus\x12.\n" +
+	"*USER_STUDENT_ATTENDANCE_STATUS_UNSPECIFIED\x10\x00\x12*\n" +
+	"&USER_STUDENT_ATTENDANCE_STATUS_PRESENT\x10\x01\x12)\n" +
+	"%USER_STUDENT_ATTENDANCE_STATUS_ABSENT\x10\x02\x12*\n" +
+	"&USER_STUDENT_ATTENDANCE_STATUS_EXCUSED\x10\x03\x12'\n" +
+	"#USER_STUDENT_ATTENDANCE_STATUS_LATE\x10\x04*\xc7\x02\n" +
+	"\x18UserStudentAbsenceReason\x12+\n" +
+	"'USER_STUDENT_ABSENCE_REASON_UNSPECIFIED\x10\x00\x12'\n" +
+	"#USER_STUDENT_ABSENCE_REASON_ILLNESS\x10\x01\x12&\n" +
+	"\"USER_STUDENT_ABSENCE_REASON_FAMILY\x10\x02\x120\n" +
+	",USER_STUDENT_ABSENCE_REASON_UNIVERSITY_EVENT\x10\x03\x12)\n" +
+	"%USER_STUDENT_ABSENCE_REASON_TRANSPORT\x10\x04\x12)\n" +
+	"%USER_STUDENT_ABSENCE_REASON_UNEXCUSED\x10\x05\x12%\n" +
+	"!USER_STUDENT_ABSENCE_REASON_OTHER\x10\x06*\x9d\x01\n" +
 	"\x15UserDormitoryBuilding\x12'\n" +
 	"#USER_DORMITORY_BUILDING_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19USER_DORMITORY_BUILDING_2\x10\x02\x12\x1d\n" +
@@ -637,7 +836,7 @@ const file_mdm_enum_user_enum_proto_rawDesc = "" +
 	"\"USER_PRESENCE_STATUS_BUSINESS_TRIP\x10\x06*c\n" +
 	"\x16UserEmployeeDepartment\x12(\n" +
 	"$USER_EMPLOYEE_DEPARTMENT_UNSPECIFIED\x10\x00\x12\x1f\n" +
-	"\x1bUSER_EMPLOYEE_DEPARTMENT_IT\x10\x01*\xf6\x02\n" +
+	"\x1bUSER_EMPLOYEE_DEPARTMENT_IT\x10\x01*\x9e\x03\n" +
 	"\x0eUserPermission\x12\x1f\n" +
 	"\x1bUSER_PERMISSION_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19USER_PERMISSION_TASK_READ\x10\x01\x12\x1f\n" +
@@ -648,7 +847,9 @@ const file_mdm_enum_user_enum_proto_rawDesc = "" +
 	"\x1eUSER_PERMISSION_DORMITORY_EDIT\x10\x06\x12+\n" +
 	"'USER_PERMISSION_DORMITORY_GENERATE_DOCS\x10\a\x12\"\n" +
 	"\x1eUSER_PERMISSION_DORMITORY_VIEW\x10\b\x12&\n" +
-	"\"USER_PERMISSION_DORMITORY_REGISTER\x10\tB\x90\x01\n" +
+	"\"USER_PERMISSION_DORMITORY_REGISTER\x10\t\x12&\n" +
+	"\"USER_PERMISSION_DEAN_STUDENTS_VIEW\x10\n" +
+	"B\x90\x01\n" +
 	"\x11com.contract.enumB\rUserEnumProtoP\x01Z\x17fesmu/contract/mdm/enum\xa2\x02\x03CEX\xaa\x02\rContract.Enum\xca\x02\rContract\\Enum\xe2\x02\x19Contract\\Enum\\GPBMetadata\xea\x02\x0eContract::Enumb\x06proto3"
 
 var (
@@ -663,18 +864,21 @@ func file_mdm_enum_user_enum_proto_rawDescGZIP() []byte {
 	return file_mdm_enum_user_enum_proto_rawDescData
 }
 
-var file_mdm_enum_user_enum_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
+var file_mdm_enum_user_enum_proto_enumTypes = make([]protoimpl.EnumInfo, 13)
 var file_mdm_enum_user_enum_proto_goTypes = []any{
-	(UserStatus)(0),               // 0: contract.enum.UserStatus
-	(UserRole)(0),                 // 1: contract.enum.UserRole
-	(UserGender)(0),               // 2: contract.enum.UserGender
-	(UserNationality)(0),          // 3: contract.enum.UserNationality
-	(UserStudentStatus)(0),        // 4: contract.enum.UserStudentStatus
-	(UserStudentEducationForm)(0), // 5: contract.enum.UserStudentEducationForm
-	(UserDormitoryBuilding)(0),    // 6: contract.enum.UserDormitoryBuilding
-	(UserEmployeeStatus)(0),       // 7: contract.enum.UserEmployeeStatus
-	(UserEmployeeDepartment)(0),   // 8: contract.enum.UserEmployeeDepartment
-	(UserPermission)(0),           // 9: contract.enum.UserPermission
+	(UserStatus)(0),                  // 0: contract.enum.UserStatus
+	(UserRole)(0),                    // 1: contract.enum.UserRole
+	(UserGender)(0),                  // 2: contract.enum.UserGender
+	(UserNationality)(0),             // 3: contract.enum.UserNationality
+	(UserStudentStatus)(0),           // 4: contract.enum.UserStudentStatus
+	(UserStudentEducationForm)(0),    // 5: contract.enum.UserStudentEducationForm
+	(UserStudentFaculty)(0),          // 6: contract.enum.UserStudentFaculty
+	(UserStudentAttendanceStatus)(0), // 7: contract.enum.UserStudentAttendanceStatus
+	(UserStudentAbsenceReason)(0),    // 8: contract.enum.UserStudentAbsenceReason
+	(UserDormitoryBuilding)(0),       // 9: contract.enum.UserDormitoryBuilding
+	(UserEmployeeStatus)(0),          // 10: contract.enum.UserEmployeeStatus
+	(UserEmployeeDepartment)(0),      // 11: contract.enum.UserEmployeeDepartment
+	(UserPermission)(0),              // 12: contract.enum.UserPermission
 }
 var file_mdm_enum_user_enum_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -694,7 +898,7 @@ func file_mdm_enum_user_enum_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mdm_enum_user_enum_proto_rawDesc), len(file_mdm_enum_user_enum_proto_rawDesc)),
-			NumEnums:      10,
+			NumEnums:      13,
 			NumMessages:   0,
 			NumExtensions: 0,
 			NumServices:   0,

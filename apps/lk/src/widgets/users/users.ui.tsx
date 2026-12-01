@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { KeyRound, Pencil, Plus, RefreshCw, UsersRound } from "lucide-react";
-import type { User, UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
+import type { PermissionGroup, User, UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { UserDormitoryBuilding, UserEmployeeDepartment, UserEmployeeStatus, UserPermission, UserRole, UserStatus, UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { CommonModal } from "@/shared/components/modal";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
@@ -13,7 +13,7 @@ import { PromFieldSelect } from "@/features/lib/form/select/prom.form.select";
 import { PromFieldSwitch } from "@/features/lib/form/switch/prom.form.switch";
 import { promAllowedPatternEmail, promAllowedPatternNaturalNumbers, promAllowedPatternPhoneInput } from "@/features/lib/form/text/prom.form.pattern";
 import { promMaskFIO } from "@/features/lib/form/text/prom.form.mask";
-import { dormitoryBuildings, userInputClass, userRoleLabel, userRoles, type CreateUserInput } from "./users.utils";
+import { dormitoryBuildings, suggestedFesmuEmail, userInputClass, userRoleLabel, userRoles, type CreateUserInput } from "./users.utils";
 
 interface UsersViewProps {
   isAdmin: boolean;
@@ -26,7 +26,11 @@ interface UsersViewProps {
   modalOpen: boolean;
   onReload: () => void;
   onCreate: (input: CreateUserInput) => Promise<boolean>;
-  onSetPermissions: (id: bigint, permissions: UserPermission[]) => Promise<void>;
+  permissionGroups: PermissionGroup[];
+  onSetUserGroups: (id: bigint, groupIds: bigint[], clearDirectPermissions: boolean) => Promise<void>;
+  onSavePermissionGroup: (input: { id?: bigint; name: string; description: string; permissions: UserPermission[] }) => Promise<void>;
+  onDeletePermissionGroup: (id: bigint) => Promise<void>;
+  onReloadPermissionGroups: () => void;
   onSetPassword: (id: bigint, password: string) => Promise<void>;
   onUpdateProfile: (user: User, input: CreateUserInput) => Promise<boolean>;
   profileDetails?: UserFull;
@@ -50,7 +54,11 @@ export function UsersView({
   modalOpen,
   onReload,
   onCreate,
-  onSetPermissions,
+  permissionGroups,
+  onSetUserGroups,
+  onSavePermissionGroup,
+  onDeletePermissionGroup,
+  onReloadPermissionGroups,
   onSetPassword,
   onUpdateProfile,
   profileDetails,
@@ -63,6 +71,7 @@ export function UsersView({
   onModalOpenChange,
 }: UsersViewProps) {
   const [permissionUser, setPermissionUser] = useState<User | null>(null);
+  const [groupManagerOpen, setGroupManagerOpen] = useState(false);
   const [detailsUser, setDetailsUser] = useState<User | null>(null);
   const [passwordUser, setPasswordUser] = useState<User | null>(null);
   const [newPassword, setNewPassword] = useState("");
@@ -98,6 +107,10 @@ export function UsersView({
             </div>
           </div>
           <div className="flex gap-2">
+            <Button variant="outline" onClick={() => { onReloadPermissionGroups(); setGroupManagerOpen(true); }}>
+              <KeyRound aria-hidden="true" className="size-4" />
+              Группы доступов
+            </Button>
             <Button variant="outline" onClick={onReload} disabled={loading}>
               <RefreshCw aria-hidden="true" className="size-4" />
               Обновить
@@ -152,7 +165,7 @@ export function UsersView({
                           }, {
                             label: "Настроить доступы",
                             icon: <KeyRound aria-hidden="true" className="size-4" />,
-                            onClick: () => setPermissionUser(candidate),
+                            onClick: () => { onReloadPermissionGroups(); setPermissionUser(candidate); },
                           }, {
                             label: "Подробнее",
                             icon: <UsersRound aria-hidden="true" className="size-4" />,
@@ -185,7 +198,16 @@ export function UsersView({
         description={permissionUser ? `${permissionUser.lastName} ${permissionUser.firstName} · UUID ${permissionUser.uuid}` : undefined}
         className="max-w-xl"
       >
-        {permissionUser && <PermissionForm user={permissionUser} onSave={onSetPermissions} onClose={() => setPermissionUser(null)} />}
+        {permissionUser && <PermissionForm user={permissionUser} groups={permissionGroups} onSave={onSetUserGroups} onClose={() => setPermissionUser(null)} />}
+      </CommonModal>
+      <CommonModal
+        open={groupManagerOpen}
+        onOpenChange={setGroupManagerOpen}
+        title="Группы доступов"
+        description="Создавайте профили разрешений и назначайте их пользователям."
+        className="max-h-[calc(100dvh-1rem)] max-w-3xl overflow-y-auto p-4 sm:p-6"
+      >
+        <PermissionGroupManager groups={permissionGroups} onSave={onSavePermissionGroup} onDelete={onDeletePermissionGroup} />
       </CommonModal>
       <CommonModal
         open={passwordUser !== null}
@@ -258,35 +280,107 @@ const permissionOptions = [
   { value: UserPermission.DORMITORY_GENERATE_DOCS, label: "Формирование документов общежития" },
   { value: UserPermission.DORMITORY_VIEW, label: "Просмотр записавшихся на дежурство" },
   { value: UserPermission.DORMITORY_REGISTER, label: "Запись на дежурство и просмотр своих записей (студентам назначается автоматически)" },
+  { value: UserPermission.DEAN_STUDENTS_VIEW, label: "Просмотр студентов деканата" },
 ] as const;
 
-function PermissionForm({ user, onSave, onClose }: {
+function PermissionForm({ user, groups, onSave, onClose }: {
   user: User;
-  onSave: (id: bigint, permissions: UserPermission[]) => Promise<void>;
+  groups: PermissionGroup[];
+  onSave: (id: bigint, groupIds: bigint[], clearDirectPermissions: boolean) => Promise<void>;
   onClose: () => void;
 }) {
-  const [permissions, setPermissions] = useState<UserPermission[]>(user.permission?.permissions ?? []);
-  const [savingPermissions, setSavingPermissions] = useState(false);
+  const [groupIds, setGroupIds] = useState<bigint[]>(user.permission?.groups.map((group) => group.id) ?? []);
+  const [savingGroups, setSavingGroups] = useState(false);
+  const [clearDirectPermissions, setClearDirectPermissions] = useState(false);
+  const [error, setError] = useState("");
   const isAdmin = user.roles.includes(UserRole.ADMIN);
-  const togglePermission = (permission: UserPermission, checked: boolean) => {
-    setPermissions((current) => checked ? [...current, permission] : current.filter((value) => value !== permission));
+  const toggleGroup = (groupId: bigint, checked: boolean) => {
+    setGroupIds((current) => checked ? [...current, groupId] : current.filter((value) => value !== groupId));
   };
   return (
     <div className="space-y-4">
-      {isAdmin ? <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">Роль ADMIN автоматически предоставляет все разрешения.</p> : permissionOptions.map((option) => (
-        <label className="flex items-start gap-3 rounded-lg border border-slate-100 p-3 text-sm text-slate-700" key={option.value}>
-          <input className="mt-0.5 size-4 accent-blue-700" type="checkbox" checked={permissions.includes(option.value)} onChange={(event) => togglePermission(option.value, event.target.checked)} />
-          <span>{option.label}</span>
-        </label>
-      ))}
+      {isAdmin && <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">Роль ADMIN автоматически предоставляет все разрешения.</p>}
+      {!isAdmin && <>
+        {groups.length === 0 ? <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">Групп пока нет. Создайте группу через кнопку «Группы доступов».</p> : groups.map((group) => (
+          <label className="block cursor-pointer rounded-xl border border-slate-200 p-4 hover:bg-slate-50" key={group.id.toString()}>
+            <span className="flex items-start gap-3">
+              <input className="mt-1 size-4 accent-blue-700" type="checkbox" checked={groupIds.includes(group.id)} onChange={(event) => toggleGroup(group.id, event.target.checked)} />
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium text-slate-900">{group.name}</span>
+                {group.description && <span className="mt-1 block text-sm text-slate-600">{group.description}</span>}
+                <span className="mt-2 block text-xs text-slate-500">{group.permissions.map((value) => permissionOptions.find((option) => option.value === value)?.label ?? "Неизвестное разрешение").join(" · ") || "Без разрешений"}</span>
+              </span>
+            </span>
+          </label>
+        ))}
+        {(user.permission?.directPermissions.length ?? 0) > 0 && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="m-0 font-medium">Индивидуальные доступы старого формата</p>
+          <p className="m-0 mt-1">{user.permission?.directPermissions.map((value) => permissionOptions.find((option) => option.value === value)?.label ?? "Неизвестное разрешение").join(" · ")}</p>
+          <label className="mt-3 flex items-start gap-2"><input className="mt-0.5 size-4 accent-amber-700" type="checkbox" checked={clearDirectPermissions} onChange={(event) => setClearDirectPermissions(event.target.checked)} /><span>Убрать индивидуальные доступы при сохранении групп</span></label>
+        </div>}
+        <p className="m-0 text-xs text-slate-500">Новые разрешения назначайте группами. Разрешение на запись на дежурство для студентов предоставляется автоматически.</p>
+      </>}
+      {error && <p className="m-0 text-sm text-red-700" role="alert">{error}</p>}
       <div className="flex justify-end gap-2">
         <Button variant="outline" type="button" onClick={onClose}>Отмена</Button>
-        <Button type="button" disabled={savingPermissions || isAdmin} onClick={async () => { setSavingPermissions(true); await onSave(user.id, permissions); setSavingPermissions(false); onClose(); }}>
-          {savingPermissions ? "Сохраняю…" : "Сохранить доступы"}
+        <Button type="button" disabled={savingGroups || isAdmin} onClick={async () => { setSavingGroups(true); setError(""); try { await onSave(user.id, groupIds, clearDirectPermissions); onClose(); } catch (cause) { setError(permissionGroupErrorMessage(cause)); } finally { setSavingGroups(false); } }}>
+          {savingGroups ? "Сохраняю…" : "Сохранить группы"}
         </Button>
       </div>
     </div>
   );
+}
+
+function PermissionGroupManager({ groups, onSave, onDelete }: {
+  groups: PermissionGroup[];
+  onSave: (input: { id?: bigint; name: string; description: string; permissions: UserPermission[] }) => Promise<void>;
+  onDelete: (id: bigint) => Promise<void>;
+}) {
+  const [editing, setEditing] = useState<PermissionGroup | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [permissions, setPermissions] = useState<UserPermission[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const startCreate = () => { setEditing(null); setCreating(true); setName(""); setDescription(""); setPermissions([]); setError(""); };
+  const startEdit = (group: PermissionGroup) => { setEditing(group); setCreating(true); setName(group.name); setDescription(group.description); setPermissions([...group.permissions]); setError(""); };
+  const togglePermission = (permission: UserPermission, checked: boolean) => setPermissions((current) => checked ? [...current, permission] : current.filter((value) => value !== permission));
+
+  return (
+    <div className="space-y-4">
+      {!creating ? <>
+        <div className="flex justify-end"><Button onClick={startCreate}><Plus aria-hidden="true" className="size-4" />Создать группу</Button></div>
+        {groups.length === 0 ? <p className="rounded-lg bg-slate-50 px-4 py-5 text-center text-sm text-slate-600">Группы доступов ещё не созданы.</p> : <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+          {groups.map((group) => <div key={group.id.toString()} className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <div className="min-w-0"><p className="m-0 font-medium text-slate-900">{group.name}</p><p className="m-0 mt-1 text-sm text-slate-500">{group.description || "Описание не задано"}</p><p className="m-0 mt-1 text-xs text-slate-500">Разрешений: {group.permissions.length}</p></div>
+            <div className="flex gap-2"><Button type="button" variant="outline" onClick={() => startEdit(group)}><Pencil aria-hidden="true" className="size-4" />Изменить</Button><Button type="button" variant="outline" onClick={async () => { setError(""); try { await onDelete(group.id); } catch (cause) { setError(permissionGroupErrorMessage(cause)); } }}><span className="text-red-700">Удалить</span></Button></div>
+          </div>)}
+        </div>}
+      </> : <form className="space-y-4" onSubmit={async (event) => {
+        event.preventDefault(); setSaving(true); setError("");
+        try { await onSave({ id: editing?.id, name: name.trim(), description: description.trim(), permissions }); setCreating(false); }
+        catch (cause) { setError(permissionGroupErrorMessage(cause)); }
+        finally { setSaving(false); }
+      }}>
+        <label className="block text-sm font-medium text-slate-700">Название группы<input className={`${userInputClass} mt-1.5`} value={name} maxLength={160} onChange={(event) => setName(event.target.value)} placeholder="Например, Начальник отдела" required /></label>
+        <label className="block text-sm font-medium text-slate-700">Описание<input className={`${userInputClass} mt-1.5`} value={description} maxLength={500} onChange={(event) => setDescription(event.target.value)} placeholder="За что отвечает группа" /></label>
+        <fieldset className="space-y-2"><legend className="mb-2 text-sm font-medium text-slate-700">Разрешения</legend><div className="grid gap-2 sm:grid-cols-2">{permissionOptions.map((option) => <label key={option.value} className="flex items-start gap-2 rounded-lg border border-slate-100 p-3 text-sm text-slate-700"><input className="mt-0.5 size-4 accent-blue-700" type="checkbox" checked={permissions.includes(option.value)} onChange={(event) => togglePermission(option.value, event.target.checked)} /><span>{option.label}</span></label>)}</div></fieldset>
+        {error && <p className="m-0 text-sm text-red-700" role="alert">{error}</p>}
+        <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setCreating(false)}>Назад</Button><Button type="submit" disabled={saving || !name.trim()}>{saving ? "Сохраняю…" : "Сохранить группу"}</Button></div>
+      </form>}
+      {error && !creating && <p className="m-0 text-sm text-red-700" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+function permissionGroupErrorMessage(cause: unknown): string {
+  const message = cause instanceof Error ? cause.message : "";
+  if (/assigned to users/i.test(message)) return "Нельзя удалить группу, пока она назначена пользователям.";
+  if (/already exists|duplicate key|unique constraint/i.test(message)) return "Группа с таким названием уже существует.";
+  if (/permission group not found/i.test(message)) return "Группа доступов не найдена. Обновите список и попробуйте снова.";
+  return message || "Не удалось выполнить действие с группой доступов.";
 }
 
 function UserFullDetails({ profile, onEdit }: { profile: UserFull; onEdit: () => void }) {
@@ -325,6 +419,7 @@ function UserFullDetails({ profile, onEdit }: { profile: UserFull; onEdit: () =>
         <ProfileDetail label="Телефон" value={user.phone || "—"} />
         <ProfileDetail label="Дата рождения" value={formatDate(user.birthday)} />
         <ProfileDetail label="Роли" value={user.roles.map(userRoleLabel).join(", ") || "—"} />
+        <ProfileDetail label="Группы доступов" value={user.permission?.groups.map((group) => group.name).join(", ") || "Не назначены"} />
         <ProfileDetail label="Идентификатор AD" value={user.adObjectId || "—"} />
         <ProfileDetail label="Создан" value={formatTimestamp(user.createdAt)} />
         <ProfileDetail label="Обновлён" value={formatTimestamp(user.updatedAt)} />
@@ -455,10 +550,26 @@ function CreateUserForm({ saving, error, onSubmit, onSuccess, initialValues, sho
   } });
 
   const role = Number(form.watch("role")) as UserRole;
+  const lastName = form.watch("lastName");
+  const firstName = form.watch("firstName");
+  const patronymic = form.watch("patronymic");
+  const email = form.watch("email");
+  const lastSuggestedEmail = useRef("");
+
+  useEffect(() => {
+    if (initialValues) return;
+    const suggestion = suggestedFesmuEmail(lastName, firstName, patronymic);
+    if (!suggestion) return;
+    if (!email || email === lastSuggestedEmail.current) {
+      form.setValue("email", suggestion, { shouldDirty: true, shouldValidate: true });
+      lastSuggestedEmail.current = suggestion;
+    }
+  }, [email, firstName, form, initialValues, lastName, patronymic]);
 
   async function submit(values: UserFormValues) {
+    const generatedEmail = suggestedFesmuEmail(values.lastName, values.firstName, values.patronymic);
     const ok = await onSubmit({
-      firstName: values.firstName, lastName: values.lastName, patronymic: values.patronymic, email: values.email, phone: values.phone, birthday: values.birthday,
+      firstName: values.firstName, lastName: values.lastName, patronymic: values.patronymic, email: !initialValues && values.email === generatedEmail ? "" : values.email, phone: values.phone, birthday: values.birthday,
       role: Number(values.role) as UserRole, studentGroup: values.studentGroup, recordBook: values.recordBook,
       educationForm: Number(values.educationForm) as UserStudentEducationForm, needsDormitory: values.needsDormitory,
       dormitoryBuilding: Number(values.dormitoryBuilding) as UserDormitoryBuilding, dormitoryRoom: values.dormitoryRoom,
@@ -476,7 +587,7 @@ function CreateUserForm({ saving, error, onSubmit, onSuccess, initialValues, sho
         <PromFieldInput<UserFormValues> name="lastName" label="Фамилия" className={userInputClass} placeholder="Например, Иванов" required autoComplete="family-name" mask={promMaskFIO} rules={{ required: "Укажите фамилию", validate: (value) => typeof value === "string" && Boolean(value.trim()) || "Укажите фамилию" }} />
         <PromFieldInput<UserFormValues> name="firstName" label="Имя" className={userInputClass} placeholder="Например, Иван" required autoComplete="given-name" mask={promMaskFIO} rules={{ required: "Укажите имя", validate: (value) => typeof value === "string" && Boolean(value.trim()) || "Укажите имя" }} />
         <PromFieldInput<UserFormValues> name="patronymic" label="Отчество" className={userInputClass} placeholder="Например, Иванович" autoComplete="additional-name" mask={promMaskFIO} />
-        <PromFieldInput<UserFormValues> name="email" label="Электронная почта" className={userInputClass} type="email" placeholder="name@example.ru" required autoComplete="email" allowedPattern={promAllowedPatternEmail} rules={{ required: "Укажите электронную почту", pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, message: "Введите корректный адрес электронной почты" } }} />
+        <PromFieldInput<UserFormValues> name="email" label="Электронная почта" className={userInputClass} type="email" placeholder="Фамилия_ии@fesmu.ru" autoComplete="email" allowedPattern={promAllowedPatternEmail} rules={{ validate: (value) => !value || (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value)) || "Введите корректный адрес электронной почты") }} />
         <PromFieldInput<UserFormValues> name="phone" label="Телефон" className={userInputClass} type="tel" placeholder="+7 (999) 123-45-67" autoComplete="off" inputMode="tel" allowedPattern={promAllowedPatternPhoneInput} rules={{ validate: (value) => { const digits = typeof value === "string" ? value.replace(/\D/g, "") : ""; return !digits || digits.length === 10 || (digits.length === 11 && /^[78]/.test(digits)) || "Введите российский номер из 10 или 11 цифр"; } }} />
         <PromFieldInput<UserFormValues> name="birthday" label="Дата рождения" className={userInputClass} type="date" />
       </div>

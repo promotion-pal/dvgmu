@@ -240,11 +240,13 @@ func (x *UserFull) GetDormitory() *Dormitory {
 }
 
 type UserPermission struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserUuid      string                 `protobuf:"bytes,1,opt,name=user_uuid,json=userUuid,proto3" json:"user_uuid,omitempty"`
-	Permissions   []enum.UserPermission  `protobuf:"varint,2,rep,packed,name=permissions,proto3,enum=contract.enum.UserPermission" json:"permissions,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	UserUuid          string                 `protobuf:"bytes,1,opt,name=user_uuid,json=userUuid,proto3" json:"user_uuid,omitempty"`
+	Permissions       []enum.UserPermission  `protobuf:"varint,2,rep,packed,name=permissions,proto3,enum=contract.enum.UserPermission" json:"permissions,omitempty"`
+	Groups            []*PermissionGroup     `protobuf:"bytes,3,rep,name=groups,proto3" json:"groups,omitempty"`
+	DirectPermissions []enum.UserPermission  `protobuf:"varint,4,rep,packed,name=direct_permissions,json=directPermissions,proto3,enum=contract.enum.UserPermission" json:"direct_permissions,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *UserPermission) Reset() {
@@ -291,6 +293,88 @@ func (x *UserPermission) GetPermissions() []enum.UserPermission {
 	return nil
 }
 
+func (x *UserPermission) GetGroups() []*PermissionGroup {
+	if x != nil {
+		return x.Groups
+	}
+	return nil
+}
+
+func (x *UserPermission) GetDirectPermissions() []enum.UserPermission {
+	if x != nil {
+		return x.DirectPermissions
+	}
+	return nil
+}
+
+type PermissionGroup struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	Permissions   []enum.UserPermission  `protobuf:"varint,4,rep,packed,name=permissions,proto3,enum=contract.enum.UserPermission" json:"permissions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PermissionGroup) Reset() {
+	*x = PermissionGroup{}
+	mi := &file_mdm_entity_user_entity_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PermissionGroup) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PermissionGroup) ProtoMessage() {}
+
+func (x *PermissionGroup) ProtoReflect() protoreflect.Message {
+	mi := &file_mdm_entity_user_entity_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PermissionGroup.ProtoReflect.Descriptor instead.
+func (*PermissionGroup) Descriptor() ([]byte, []int) {
+	return file_mdm_entity_user_entity_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *PermissionGroup) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *PermissionGroup) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PermissionGroup) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *PermissionGroup) GetPermissions() []enum.UserPermission {
+	if x != nil {
+		return x.Permissions
+	}
+	return nil
+}
+
 var File_mdm_entity_user_entity_proto protoreflect.FileDescriptor
 
 const file_mdm_entity_user_entity_proto_rawDesc = "" +
@@ -328,10 +412,17 @@ const file_mdm_entity_user_entity_proto_rawDesc = "" +
 	"\x04user\x18\x01 \x01(\v2\x15.contract.entity.UserR\x04user\x122\n" +
 	"\astudent\x18\x02 \x01(\v2\x18.contract.entity.StudentR\astudent\x125\n" +
 	"\bemployee\x18\x03 \x01(\v2\x19.contract.entity.EmployeeR\bemployee\x128\n" +
-	"\tdormitory\x18\x04 \x01(\v2\x1a.contract.entity.DormitoryR\tdormitory\"n\n" +
+	"\tdormitory\x18\x04 \x01(\v2\x1a.contract.entity.DormitoryR\tdormitory\"\xf6\x01\n" +
 	"\x0eUserPermission\x12\x1b\n" +
 	"\tuser_uuid\x18\x01 \x01(\tR\buserUuid\x12?\n" +
-	"\vpermissions\x18\x02 \x03(\x0e2\x1d.contract.enum.UserPermissionR\vpermissionsB\x9e\x01\n" +
+	"\vpermissions\x18\x02 \x03(\x0e2\x1d.contract.enum.UserPermissionR\vpermissions\x128\n" +
+	"\x06groups\x18\x03 \x03(\v2 .contract.entity.PermissionGroupR\x06groups\x12L\n" +
+	"\x12direct_permissions\x18\x04 \x03(\x0e2\x1d.contract.enum.UserPermissionR\x11directPermissions\"\x98\x01\n" +
+	"\x0fPermissionGroup\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12?\n" +
+	"\vpermissions\x18\x04 \x03(\x0e2\x1d.contract.enum.UserPermissionR\vpermissionsB\x9e\x01\n" +
 	"\x13com.contract.entityB\x0fUserEntityProtoP\x01Z\x19fesmu/contract/mdm/entity\xa2\x02\x03CEX\xaa\x02\x0fContract.Entity\xca\x02\x0fContract\\Entity\xe2\x02\x1bContract\\Entity\\GPBMetadata\xea\x02\x10Contract::Entityb\x06proto3"
 
 var (
@@ -346,36 +437,40 @@ func file_mdm_entity_user_entity_proto_rawDescGZIP() []byte {
 	return file_mdm_entity_user_entity_proto_rawDescData
 }
 
-var file_mdm_entity_user_entity_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_mdm_entity_user_entity_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_mdm_entity_user_entity_proto_goTypes = []any{
 	(*User)(nil),                  // 0: contract.entity.User
 	(*UserFull)(nil),              // 1: contract.entity.UserFull
 	(*UserPermission)(nil),        // 2: contract.entity.UserPermission
-	(enum.UserRole)(0),            // 3: contract.enum.UserRole
-	(enum.UserStatus)(0),          // 4: contract.enum.UserStatus
-	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
-	(*Student)(nil),               // 6: contract.entity.Student
-	(*Employee)(nil),              // 7: contract.entity.Employee
-	(*Dormitory)(nil),             // 8: contract.entity.Dormitory
-	(enum.UserPermission)(0),      // 9: contract.enum.UserPermission
+	(*PermissionGroup)(nil),       // 3: contract.entity.PermissionGroup
+	(enum.UserRole)(0),            // 4: contract.enum.UserRole
+	(enum.UserStatus)(0),          // 5: contract.enum.UserStatus
+	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
+	(*Student)(nil),               // 7: contract.entity.Student
+	(*Employee)(nil),              // 8: contract.entity.Employee
+	(*Dormitory)(nil),             // 9: contract.entity.Dormitory
+	(enum.UserPermission)(0),      // 10: contract.enum.UserPermission
 }
 var file_mdm_entity_user_entity_proto_depIdxs = []int32{
 	2,  // 0: contract.entity.User.permission:type_name -> contract.entity.UserPermission
-	3,  // 1: contract.entity.User.roles:type_name -> contract.enum.UserRole
-	4,  // 2: contract.entity.User.status:type_name -> contract.enum.UserStatus
-	5,  // 3: contract.entity.User.birthday:type_name -> google.protobuf.Timestamp
-	5,  // 4: contract.entity.User.created_at:type_name -> google.protobuf.Timestamp
-	5,  // 5: contract.entity.User.updated_at:type_name -> google.protobuf.Timestamp
+	4,  // 1: contract.entity.User.roles:type_name -> contract.enum.UserRole
+	5,  // 2: contract.entity.User.status:type_name -> contract.enum.UserStatus
+	6,  // 3: contract.entity.User.birthday:type_name -> google.protobuf.Timestamp
+	6,  // 4: contract.entity.User.created_at:type_name -> google.protobuf.Timestamp
+	6,  // 5: contract.entity.User.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 6: contract.entity.UserFull.user:type_name -> contract.entity.User
-	6,  // 7: contract.entity.UserFull.student:type_name -> contract.entity.Student
-	7,  // 8: contract.entity.UserFull.employee:type_name -> contract.entity.Employee
-	8,  // 9: contract.entity.UserFull.dormitory:type_name -> contract.entity.Dormitory
-	9,  // 10: contract.entity.UserPermission.permissions:type_name -> contract.enum.UserPermission
-	11, // [11:11] is the sub-list for method output_type
-	11, // [11:11] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	7,  // 7: contract.entity.UserFull.student:type_name -> contract.entity.Student
+	8,  // 8: contract.entity.UserFull.employee:type_name -> contract.entity.Employee
+	9,  // 9: contract.entity.UserFull.dormitory:type_name -> contract.entity.Dormitory
+	10, // 10: contract.entity.UserPermission.permissions:type_name -> contract.enum.UserPermission
+	3,  // 11: contract.entity.UserPermission.groups:type_name -> contract.entity.PermissionGroup
+	10, // 12: contract.entity.UserPermission.direct_permissions:type_name -> contract.enum.UserPermission
+	10, // 13: contract.entity.PermissionGroup.permissions:type_name -> contract.enum.UserPermission
+	14, // [14:14] is the sub-list for method output_type
+	14, // [14:14] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_mdm_entity_user_entity_proto_init() }
@@ -393,7 +488,7 @@ func file_mdm_entity_user_entity_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mdm_entity_user_entity_proto_rawDesc), len(file_mdm_entity_user_entity_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

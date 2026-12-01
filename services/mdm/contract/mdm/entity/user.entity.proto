@@ -41,4 +41,13 @@ message UserFull {
 message UserPermission {
     string user_uuid = 1;
     repeated contract.enum.UserPermission permissions = 2;
+    repeated PermissionGroup groups = 3;
+    repeated contract.enum.UserPermission direct_permissions = 4;
+}
+
+message PermissionGroup {
+    int64 id = 1;
+    string name = 2;
+    string description = 3;
+    repeated contract.enum.UserPermission permissions = 4;
 }

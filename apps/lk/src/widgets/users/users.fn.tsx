@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { User } from "@fesmu/contract/mdm/entity/user.entity_pb";
+import type { PermissionGroup, User } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import type { UserPermission } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { UserRole, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
@@ -16,7 +16,10 @@ export function UsersWidget() {
   const createUser = useUserProvider((state) => state.createUser);
   const updateUser = useUserProvider((state) => state.updateUser);
   const setUserRoles = useUserProvider((state) => state.setUserRoles);
-  const setUserPermissions = useUserProvider((state) => state.setUserPermissions);
+  const fetchPermissionGroups = useUserProvider((state) => state.fetchPermissionGroups);
+  const savePermissionGroup = useUserProvider((state) => state.savePermissionGroup);
+  const deletePermissionGroup = useUserProvider((state) => state.deletePermissionGroup);
+  const setUserPermissionGroups = useUserProvider((state) => state.setUserPermissionGroups);
   const setUserPassword = useUserProvider((state) => state.setUserPassword);
   const upsertStudent = useUserProvider((state) => state.upsertStudent);
   const upsertEmployee = useUserProvider((state) => state.upsertEmployee);
@@ -43,6 +46,7 @@ export function UsersWidget() {
   const [saveError, setSaveError] = useState("");
   const [notice, setNotice] = useState("");
   const [pendingUser, setPendingUser] = useState<User | null>(null);
+  const [permissionGroups, setPermissionGroups] = useState<PermissionGroup[]>([]);
   const modal = useCommonModal({ initialType: "create" });
   const isAdmin = user?.roles.includes(UserRole.ADMIN) ?? false;
 
@@ -57,6 +61,11 @@ export function UsersWidget() {
       setLoading(false);
     }
   }, [fetchUsers, setError, setList, setLoading]);
+
+  const reloadPermissionGroups = useCallback(async () => {
+    try { setPermissionGroups(await fetchPermissionGroups()); }
+    catch (cause) { setSaveError(cause instanceof Error ? cause.message : "Не удалось загрузить группы доступов"); }
+  }, [fetchPermissionGroups]);
 
   const loadProfileDetails = useCallback(async (id: bigint) => {
     setDetailsUserId(id);
@@ -75,6 +84,10 @@ export function UsersWidget() {
   useEffect(() => {
     if (isAdmin) void reloadUsers();
   }, [isAdmin, reloadUsers]);
+
+  useEffect(() => {
+    if (isAdmin) void reloadPermissionGroups();
+  }, [isAdmin, reloadPermissionGroups]);
 
   const handleCreate = async (input: CreateUserInput): Promise<boolean> => {
     setSaving(true);
@@ -134,16 +147,27 @@ export function UsersWidget() {
     }
   };
 
-  const handlePermissions = async (id: bigint, permissions: UserPermission[]) => {
+  const handleUserPermissionGroups = async (id: bigint, groupIds: bigint[], clearDirectPermissions: boolean) => {
     setSaveError("");
     try {
-      await setUserPermissions(id, permissions);
+      const assigned = await setUserPermissionGroups(id, groupIds, clearDirectPermissions);
       const target = users.find((candidate) => candidate.id === id);
-      setNotice(`Доступы пользователя${target ? ` ${target.lastName} ${target.firstName}` : ""} сохранены${target ? ` · UUID ${target.uuid}` : ""}.`);
+      setNotice(`Группы доступов пользователя${target ? ` ${target.lastName} ${target.firstName}` : ` ${assigned.lastName} ${assigned.firstName}`} сохранены.`);
       await reloadUsers();
     } catch (cause) {
-      setSaveError(cause instanceof Error ? cause.message : "Не удалось сохранить доступы");
+      throw (cause instanceof Error ? cause : new Error("Не удалось назначить группы доступов"));
     }
+  };
+
+  const handleSavePermissionGroup = async (input: { id?: bigint; name: string; description: string; permissions: UserPermission[] }) => {
+    setSaveError("");
+    await savePermissionGroup(input);
+    await reloadPermissionGroups();
+  };
+
+  const handleDeletePermissionGroup = async (id: bigint) => {
+    await deletePermissionGroup(id);
+    await reloadPermissionGroups();
   };
 
   const handleUpdateProfile = async (target: User, input: CreateUserInput): Promise<boolean> => {
@@ -207,7 +231,11 @@ export function UsersWidget() {
       modalOpen={modal.open}
       onReload={() => void reloadUsers()}
       onCreate={handleCreate}
-      onSetPermissions={handlePermissions}
+      permissionGroups={permissionGroups}
+      onSetUserGroups={handleUserPermissionGroups}
+      onSavePermissionGroup={handleSavePermissionGroup}
+      onDeletePermissionGroup={handleDeletePermissionGroup}
+      onReloadPermissionGroups={() => void reloadPermissionGroups()}
       onSetPassword={setUserPassword}
       onUpdateProfile={handleUpdateProfile}
       profileDetails={profileDetails}

@@ -17,10 +17,15 @@ service UserService {
   rpc UserFetchByIDs(UserFetchByIDsRequest) returns (UserFetchByIDsResponse);
   rpc UserFullFetchByID(UserFullFetchByIDRequest) returns (UserFullFetchByIDResponse);
   rpc UserSearch(UserSearchRequest) returns (UserSearchResponse);
+  rpc StudentDirectorySearch(StudentDirectorySearchRequest) returns (StudentDirectorySearchResponse);
   rpc UserCreate(UserCreateRequest) returns (UserCreateResponse);
   rpc UserUpdate(UserUpdateRequest) returns (UserUpdateResponse);
   rpc UserRolesSet(UserRolesSetRequest) returns (UserRolesSetResponse);
   rpc UserPermissionsSet(UserPermissionsSetRequest) returns (UserPermissionsSetResponse);
+  rpc UserPermissionGroupsSet(UserPermissionGroupsSetRequest) returns (UserPermissionGroupsSetResponse);
+  rpc PermissionGroupsFetch(PermissionGroupsFetchRequest) returns (PermissionGroupsFetchResponse);
+  rpc PermissionGroupSave(PermissionGroupSaveRequest) returns (PermissionGroupSaveResponse);
+  rpc PermissionGroupDelete(PermissionGroupDeleteRequest) returns (PermissionGroupDeleteResponse);
   rpc StudentFetchByUserID(StudentFetchByUserIDRequest) returns (StudentFetchByUserIDResponse);
   rpc StudentFetchByRecordBook(StudentFetchByRecordBookRequest) returns (StudentFetchByRecordBookResponse);
   rpc StudentUpsert(StudentUpsertRequest) returns (StudentUpsertResponse);
@@ -39,8 +44,24 @@ message UserFetchByIDsRequest { repeated int64 ids = 1; }
 message UserFetchByIDsResponse { repeated contract.entity.User users = 1; }
 message UserFullFetchByIDRequest { int64 id = 1; }
 message UserFullFetchByIDResponse { contract.entity.UserFull user_full = 1; }
-message UserSearchRequest { string query = 1; int32 limit = 2; }
+message UserSearchRequest {
+  string query = 1;
+  int32 limit = 2;
+  contract.enum.UserRole role = 3;
+}
 message UserSearchResponse { repeated contract.entity.User users = 1; }
+message StudentDirectorySearchRequest {
+  string query = 1;
+  int32 limit = 2;
+  int32 faculty_code = 3;
+  string student_group = 4;
+}
+message StudentDirectoryFaculty { contract.enum.UserStudentFaculty code = 1; string name = 2; }
+message StudentDirectorySearchResponse {
+  repeated contract.entity.UserFull students = 1;
+  repeated StudentDirectoryFaculty faculties = 2;
+  repeated string groups = 3;
+}
 
 message UserCreateRequest {
   string first_name = 1;
@@ -74,6 +95,19 @@ message UserPermissionsSetRequest {
   repeated contract.enum.UserPermission permissions = 2;
 }
 message UserPermissionsSetResponse { contract.entity.User user = 1; }
+message UserPermissionGroupsSetRequest { int64 user_id = 1; repeated int64 group_ids = 2; bool clear_direct_permissions = 3; }
+message UserPermissionGroupsSetResponse { contract.entity.User user = 1; }
+message PermissionGroupsFetchRequest {}
+message PermissionGroupsFetchResponse { repeated contract.entity.PermissionGroup groups = 1; }
+message PermissionGroupSaveRequest {
+  int64 id = 1;
+  string name = 2;
+  string description = 3;
+  repeated contract.enum.UserPermission permissions = 4;
+}
+message PermissionGroupSaveResponse { contract.entity.PermissionGroup group = 1; }
+message PermissionGroupDeleteRequest { int64 id = 1; }
+message PermissionGroupDeleteResponse {}
 
 message StudentFetchByUserIDRequest { int64 user_id = 1; }
 message StudentFetchByUserIDResponse { repeated contract.entity.Student students = 1; }
@@ -86,6 +120,7 @@ message StudentUpsertRequest {
   string record_book = 4;
   contract.enum.UserStudentStatus status = 5;
   contract.enum.UserStudentEducationForm education_form = 6;
+  repeated contract.entity.StudentEducationRecord education = 7;
 }
 message StudentUpsertResponse { contract.entity.Student student = 1; }
 message DormitoryUpsertRequest {

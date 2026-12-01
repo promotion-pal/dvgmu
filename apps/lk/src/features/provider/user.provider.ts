@@ -1,7 +1,10 @@
 import { createClient } from "@connectrpc/connect";
 import { UserService } from "@fesmu/contract/mdm/service/user.service_pb";
-import type { User, UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
-import type { Student } from "@fesmu/contract/mdm/entity/student.entity_pb";
+import { FileService } from "@fesmu/contract/file/service/file.service_pb";
+import { DocumentRequestStatus, DocumentType } from "@fesmu/contract/file/enum/file.enum_pb";
+import type { DocumentRequest, File as StoredFile } from "@fesmu/contract/file/entity/file.entity_pb";
+import type { PermissionGroup, User, UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
+import type { Student, StudentEducationRecord } from "@fesmu/contract/mdm/entity/student.entity_pb";
 import type { Employee } from "@fesmu/contract/mdm/entity/employee.entity_pb";
 import type { Dormitory } from "@fesmu/contract/mdm/entity/dormitory.entity_pb";
 import { UserDormitoryBuilding, UserEmployeeDepartment, UserEmployeeStatus, UserPermission, UserRole, UserStatus as MDMUserStatus, UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
@@ -14,6 +17,7 @@ const userClient = createClient(
   UserService,
   createAuthenticatedTransport(ENV.MDM),
 );
+const fileClient = createClient(FileService, createAuthenticatedTransport(ENV.FILE));
 
 type UserStatus = "idle" | "checking" | "loading" | "ready" | "unauthenticated" | "error";
 
@@ -27,12 +31,24 @@ interface UserProviderState {
   fetchById: (id: bigint) => Promise<User>;
   fetchFullByID: (id: bigint) => Promise<UserFull>;
   fetchUsers: () => Promise<User[]>;
+  searchStudentProfiles: (query: string, facultyCode?: number, studentGroup?: string) => Promise<{ students: UserFull[]; faculties: { code: number; name: string }[]; groups: string[] }>;
+  generateStudentDocument: (userId: bigint, type: DocumentType, documentRequestId?: bigint) => Promise<StoredFile>;
+  createDocumentRequest: (type: DocumentType, quantity: number) => Promise<DocumentRequest>;
+  fetchMyDocumentRequests: () => Promise<DocumentRequest[]>;
+  fetchAllDocumentRequests: () => Promise<DocumentRequest[]>;
+  setDocumentRequestStatus: (id: bigint, status: DocumentRequestStatus) => Promise<DocumentRequest>;
+  fetchUserDocuments: (userId: bigint) => Promise<StoredFile[]>;
+  downloadUserDocument: (id: bigint) => Promise<Uint8Array>;
   createUser: (input: { firstName: string; lastName: string; patronymic?: string; email: string; phone?: string; birthday?: { seconds: bigint; nanos: number } }) => Promise<User>;
   updateUser: (input: { id: bigint; firstName: string; lastName: string; patronymic?: string; email: string; phone?: string; birthday?: { seconds: bigint; nanos: number }; status: MDMUserStatus }) => Promise<User>;
   setUserRoles: (id: bigint, roles: UserRole[]) => Promise<User>;
   setUserPermissions: (id: bigint, permissions: UserPermission[]) => Promise<User>;
+  fetchPermissionGroups: () => Promise<PermissionGroup[]>;
+  savePermissionGroup: (input: { id?: bigint; name: string; description: string; permissions: UserPermission[] }) => Promise<PermissionGroup>;
+  deletePermissionGroup: (id: bigint) => Promise<void>;
+  setUserPermissionGroups: (userId: bigint, groupIds: bigint[], clearDirectPermissions?: boolean) => Promise<User>;
   setUserPassword: (id: bigint, password: string) => Promise<void>;
-  upsertStudent: (input: { id?: bigint; userId: bigint; group: string; recordBook: string; status: UserStudentStatus; educationForm: UserStudentEducationForm }) => Promise<Student>;
+  upsertStudent: (input: { id?: bigint; userId: bigint; group: string; recordBook: string; status: UserStudentStatus; educationForm: UserStudentEducationForm; education?: StudentEducationRecord[] }) => Promise<Student>;
   fetchStudentsByUserID: (userId: bigint) => Promise<Student[]>;
   upsertEmployee: (input: { userId: bigint; department: UserEmployeeDepartment; status: UserEmployeeStatus; position: string }) => Promise<Employee>;
   upsertDormitory: (input: { userId: bigint; building?: UserDormitoryBuilding; room?: string; isResident: boolean }) => Promise<Dormitory | undefined>;
@@ -96,6 +112,58 @@ export const useUserProvider = create<UserProviderState>((set, get) => ({
     return response.users;
   },
 
+  searchStudentProfiles: async (query, facultyCode = 0, studentGroup = "") => {
+    const response = await userClient.studentDirectorySearch({ query, limit: 100, facultyCode, studentGroup });
+    return {
+      students: response.students,
+      faculties: response.faculties.map(({ code, name }) => ({ code, name })),
+      groups: response.groups,
+    };
+  },
+
+  generateStudentDocument: async (userId, type, documentRequestId = 0n) => {
+    const response = await fileClient.generateDocument({ userId, type, documentRequestId });
+    if (!response.file) throw new Error("Файловый сервис не вернул созданную справку");
+    return response.file;
+  },
+
+  createDocumentRequest: async (type, quantity) => {
+    const response = await fileClient.documentRequestCreate({ type, quantity });
+    if (!response.request) throw new Error("File не вернул созданную заявку");
+    return response.request;
+  },
+
+  fetchMyDocumentRequests: async () => {
+    const response = await fileClient.documentRequestFetchMine({});
+    return response.requests;
+  },
+
+  fetchAllDocumentRequests: async () => {
+    const response = await fileClient.documentRequestFetchAll({});
+    return response.requests;
+  },
+
+  setDocumentRequestStatus: async (id, status) => {
+    const response = await fileClient.documentRequestSetStatus({ id, status });
+    if (!response.request) throw new Error("File не вернул обновлённую заявку");
+    return response.request;
+  },
+
+  fetchUserDocuments: async (userId) => {
+    const response = await fileClient.fetchUserDocuments({ userId });
+    return response.files;
+  },
+
+  downloadUserDocument: async (id) => {
+    const chunks: Uint8Array[] = [];
+    for await (const response of fileClient.downloadDocument({ id })) chunks.push(response.chunkContent);
+    const size = chunks.reduce((total, chunk) => total + chunk.length, 0);
+    const result = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) { result.set(chunk, offset); offset += chunk.length; }
+    return result;
+  },
+
   createUser: async (input) => {
     const response = await userClient.userCreate(input);
     if (!response.user) throw new Error("MDM не вернул созданный профиль");
@@ -129,6 +197,22 @@ export const useUserProvider = create<UserProviderState>((set, get) => ({
     }));
     return response.user;
   },
+  fetchPermissionGroups: async () => (await userClient.permissionGroupsFetch({})).groups,
+  savePermissionGroup: async (input) => {
+    const response = await userClient.permissionGroupSave({ id: input.id ?? 0n, name: input.name, description: input.description, permissions: input.permissions });
+    if (!response.group) throw new Error("MDM не вернул группу доступов");
+    return response.group;
+  },
+  deletePermissionGroup: async (id) => { await userClient.permissionGroupDelete({ id }); },
+  setUserPermissionGroups: async (userId, groupIds, clearDirectPermissions = false) => {
+    const response = await userClient.userPermissionGroupsSet({ userId, groupIds, clearDirectPermissions });
+    if (!response.user) throw new Error("MDM не вернул пользователя с назначенными группами");
+    set((state) => ({
+      user: state.user?.id === userId ? response.user! : state.user,
+      availableUsers: state.availableUsers.map((candidate) => candidate.id === userId ? response.user! : candidate),
+    }));
+    return response.user;
+  },
   setUserPassword: async (id, password) => {
     const response = await fetch(`${ENV.AUTH}/v1/admin/users/${id}/password`, {
       method: "PUT",
@@ -143,7 +227,7 @@ export const useUserProvider = create<UserProviderState>((set, get) => ({
   },
 
   upsertStudent: async (input) => {
-    const response = await userClient.studentUpsert({ ...input, id: input.id ?? 0n });
+    const response = await userClient.studentUpsert({ ...input, education: input.education ?? [], id: input.id ?? 0n });
     if (!response.student) throw new Error("MDM не вернул профиль студента");
     return response.student;
   },

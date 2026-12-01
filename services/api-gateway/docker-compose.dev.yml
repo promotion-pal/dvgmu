@@ -13,6 +13,8 @@ services:
       GATEWAY_MDM_URL: http://host.docker.internal:4051
       GATEWAY_TICKETS_URL: ${GATEWAY_TICKETS_URL:-http://host.docker.internal:4050}
       GATEWAY_DORMITORY_URL: ${GATEWAY_DORMITORY_URL:-http://host.docker.internal:4054}
+      GATEWAY_FILE_URL: ${GATEWAY_FILE_URL:-http://host.docker.internal:4055}
+      GATEWAY_ANALYTICS_URL: ${GATEWAY_ANALYTICS_URL:-http://host.docker.internal:4056}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       JWT_ISSUER: dvgmu-auth

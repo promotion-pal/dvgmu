@@ -14,6 +14,9 @@ func main() {
 		&models.User{},
 		&models.UserRole{},
 		&models.UserPermissionRecord{},
+		&models.PermissionGroup{},
+		&models.PermissionGroupPermission{},
+		&models.UserPermissionGroup{},
 		&models.Dormitory{},
 	)
 	if err != nil {

@@ -16,8 +16,22 @@ message Student {
     contract.enum.UserStudentEducationForm education_form = 6;
     google.protobuf.Timestamp created_at = 8;
     google.protobuf.Timestamp updated_at = 9;
+    // faculty remains as a legacy display name; faculty_code is the canonical enum.
     string faculty = 10;
     int32 admission_year = 11;
     int32 course = 12;
     string dean = 13;
+    contract.enum.UserStudentFaculty faculty_code = 14;
+    repeated StudentEducationRecord education = 15;
+}
+
+message StudentEducationRecord {
+    string subject = 1;
+    string teacher = 2;
+    string semester = 3;
+    google.protobuf.Timestamp lesson_date = 4;
+    int32 grade = 5;
+    contract.enum.UserStudentAttendanceStatus attendance = 6;
+    contract.enum.UserStudentAbsenceReason absence_reason = 7;
+    string note = 8;
 }

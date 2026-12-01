@@ -1,0 +1,12 @@
+grpc:
+  port: 4055
+  timeout: 10s
+database:
+  host: localhost
+  port: "5450"
+  user: root
+  password: password
+  dbname: dvgmu_file_db
+  sslmode: disable
+storage_path: ./storage
+mdm_url: http://localhost:4051

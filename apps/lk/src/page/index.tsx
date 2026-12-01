@@ -1,15 +1,28 @@
-import { useEffect } from "react";
-import { ArrowRight, BookOpen, Building2, ClipboardList, FileText, UsersRound } from "lucide-react";
-import { NavLink, Route, Routes } from "react-router";
+import { useEffect, useState } from "react";
+import { ArrowRight, BarChart3, Building2, ClipboardCheck, ClipboardList, FileText, LoaderCircle, UsersRound } from "lucide-react";
+import { Navigate, NavLink, Route, Routes } from "react-router";
 import { ROUTER } from "@/shared/config/path";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { TicketsWidget } from "@/widgets/tickets";
+import { AnalyticsWidget } from "@/widgets/analytics";
+import { EducationWidget } from "@/widgets/education";
 import { DormitoryWidget } from "@/widgets/dormitory";
 import { UsersWidget } from "@/widgets/users";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader } from "@/shared/ui/card";
 import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { userHasPermission } from "@/features/provider/user.provider";
+import { useFetchState } from "@/features/lib/fetch";
+import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
+import { UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { CommonControlState, CommonEmpty, CommonError, CommonSkeleton } from "@/shared/components/state";
+import { CommonPopover } from "@/shared/components/menu";
+import { FilterBar, type FilterField } from "@/shared/components/filter";
+import { DocumentType } from "@fesmu/contract/file/enum/file.enum_pb";
+import type { File as StoredFile } from "@fesmu/contract/file/entity/file.entity_pb";
+import { DocumentsPage } from "./documents.page";
+import { DeanCertificatesPage } from "./dean-certificates.page";
+import { MyDocumentRequestsPage } from "./my-document-requests.page";
 
 const modules = [
   {
@@ -20,19 +33,20 @@ const modules = [
     color: "bg-blue-50 text-blue-700",
   },
   {
-    title: "Обучение",
-    description: "Учебная информация",
-    href: ROUTER.EDUCATION,
-    icon: BookOpen,
-    color: "bg-violet-50 text-violet-700",
-  },
-  {
     title: "Документы",
     description: "Справки и документы",
     href: ROUTER.DOCUMENTS,
     icon: FileText,
     color: "bg-emerald-50 text-emerald-700",
   },
+  {
+    title: "Мои справки",
+    description: "Заказать справку в деканате",
+    href: ROUTER.MY_DOCUMENT_REQUESTS,
+    icon: FileText,
+    color: "bg-violet-50 text-violet-700",
+  },
+  { title: "Аналитика", description: "Опросы и отзывы подразделений", href: ROUTER.ANALYTICS, icon: BarChart3, color: "bg-amber-50 text-amber-700" },
 ];
 
 export function IndexPage() {
@@ -42,17 +56,119 @@ export function IndexPage() {
       <Route path={ROUTER.PROFILE} element={<ProfilePage />} />
       <Route path={ROUTER.USERS} element={<UsersWidget />} />
       <Route path={ROUTER.TASKS} element={<TicketsWidget />} />
+      <Route path={ROUTER.ANALYTICS} element={<AnalyticsWidget />} />
       <Route path={ROUTER.DORMITORY} element={<DormitoryWidget />} />
-      <Route path={ROUTER.EDUCATION} element={<SectionPage title="Обучение" />} />
-      <Route path={ROUTER.DOCUMENTS} element={<SectionPage title="Документы" />} />
+      <Route path={ROUTER.DEAN_CERTIFICATES} element={<DeanProtectedPage><DeanCertificatesPage /></DeanProtectedPage>} />
+      <Route path={ROUTER.DEAN_STUDENTS} element={<DeanProtectedPage><DeanStudentsPage /></DeanProtectedPage>} />
+      <Route path={ROUTER.DEAN_EDUCATION} element={<DeanProtectedPage><EducationWidget /></DeanProtectedPage>} />
+      <Route path={ROUTER.MY_DOCUMENT_REQUESTS} element={<MyDocumentRequestsPage />} />
+      <Route path={ROUTER.EDUCATION} element={<Navigate to={ROUTER.DEAN_EDUCATION} replace />} />
+      <Route path={ROUTER.DOCUMENTS} element={<DocumentsPage />} />
+      <Route path={ROUTER.DOCUMENTS_LEGACY} element={<DocumentsPage />} />
       <Route path={ROUTER.NOT_FOUND} element={<SectionPage title="Страница не найдена" />} />
     </Routes>
   );
 }
 
+function DeanProtectedPage({ children }: { children: React.ReactNode }) {
+  const user = useUserProvider((state) => state.user);
+  return userHasPermission(user, UserPermission.DEAN_STUDENTS_VIEW) ? children : <SectionPage title="Нет доступа к разделу деканата" />;
+}
+
+function DeanStudentsPage() {
+  const searchStudents = useUserProvider((state) => state.searchStudentProfiles);
+  const { list, loading, error, setList, setLoading, setError } = useFetchState<UserFull>();
+  const [groups, setGroups] = useState<string[]>([]);
+  const [faculties, setFaculties] = useState<{ code: number; name: string }[]>([]);
+  const [errorDetails, setErrorDetails] = useState("");
+  const load = async (query = "", facultyCode = 0, group = "") => {
+    setLoading(true);
+    setError(false);
+    setErrorDetails("");
+    try {
+      const directory = await searchStudents(query.trim(), facultyCode, group);
+      setList(directory.students);
+      setFaculties(directory.faculties);
+      setGroups(directory.groups);
+    }
+    catch (cause) {
+      setError(true);
+      setErrorDetails(cause instanceof Error ? cause.message : "Неизвестная ошибка запроса MDM");
+    }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { void load(); }, []);
+
+  const filterFields: FilterField[] = [
+    { name: "name", label: "Поиск по имени", type: "text", placeholder: "Введите ФИО или почту" },
+    { name: "group", label: "Учебная группа", type: "select", placeholder: "Все группы", options: groups.map((group) => ({ value: group, label: group })) },
+    { name: "faculty", label: "Факультет", type: "select", placeholder: "Все факультеты", options: faculties.map((faculty) => ({ value: faculty.code, label: faculty.name })) },
+  ];
+
+  return (
+    <main className="min-h-screen bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-10">
+      <Card className="mx-auto w-full max-w-6xl" size="lg">
+        <CardHeader className="border-b border-slate-100">
+          <div><h1 className="text-2xl font-semibold text-slate-900">Студенты</h1><CardDescription>Студенческие профили из MDM</CardDescription></div>
+          <CardAction><span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs text-slate-600">Найдено: {list.length}</span></CardAction>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <FilterBar fields={filterFields} disabled={loading} onApply={(values) => { void load(String(values.name ?? ""), Number(values.faculty ?? 0), String(values.group ?? "")); }} onReset={() => { void load(); }} />
+          <CommonControlState isLoading={loading} isError={error} isEmpty={!loading && !error && list.length === 0} loading={<CommonSkeleton />} error={<CommonError title="Не удалось загрузить студентов" description={errorDetails || "Проверьте подключение и попробуйте снова."} onRetry={() => void load()} />} empty={<CommonEmpty />}>
+            <div className="overflow-x-auto"><table className="w-full min-w-[1050px] text-left text-sm"><thead><tr className="border-b border-slate-200 text-xs text-slate-500"><th className="px-3 py-3 font-medium">Студент</th><th className="px-3 py-3 font-medium">Группа</th><th className="px-3 py-3 font-medium">Курс</th><th className="px-3 py-3 font-medium">Зачётная книжка</th><th className="px-3 py-3 font-medium">Форма обучения</th><th className="px-3 py-3 font-medium">Статус</th><th className="w-28 px-3 py-3 text-center font-medium">Действия</th></tr></thead><tbody>{list.map((profile) => <tr className="border-b border-slate-100 last:border-0" key={profile.user?.id.toString()}><td className="px-3 py-3"><div className="font-medium text-slate-900">{[profile.user?.lastName, profile.user?.firstName, profile.user?.patronymic].filter(Boolean).join(" ")}</div><div className="mt-0.5 text-xs text-slate-500">{profile.user?.email || "Почта не указана"}</div></td><td className="px-3 py-3">{profile.student?.group || "—"}</td><td className="px-3 py-3">{profile.student?.course ? `${profile.student.course} курс` : "—"}</td><td className="px-3 py-3">{profile.student?.recordBook || "—"}</td><td className="px-3 py-3">{educationFormLabel(profile.student?.educationForm)}</td><td className="px-3 py-3">{studentStatusLabel(profile.student?.status)}</td><td className="w-28 px-3 py-3"><div className="flex justify-center"><StudentDocumentsCell userId={profile.user?.id} /></div></td></tr>)}</tbody></table></div>
+          </CommonControlState>
+        </CardContent>
+      </Card>
+    </main>
+  );
+}
+
+function StudentDocumentsCell({ userId }: { userId?: bigint }) {
+  const generate = useUserProvider((state) => state.generateStudentDocument);
+  const download = useUserProvider((state) => state.downloadUserDocument);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+
+  async function downloadFile(file: StoredFile) {
+    if (!userId) return;
+    setBusy(`download-${file.id}`); setError("");
+    try {
+      const bytes = await download(file.id);
+      const blob = new Blob([bytes.slice().buffer as ArrayBuffer], { type: file.mimeType || "application/octet-stream" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a"); link.href = url; link.download = file.fileName; link.click(); URL.revokeObjectURL(url);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Не удалось скачать документ"); }
+    finally { setBusy(""); }
+  }
+
+  async function createDocument(type: DocumentType) {
+    if (!userId) return;
+    setBusy(`create-${type}`); setError("");
+    try {
+      const created = await generate(userId, type);
+      await downloadFile(created);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Не удалось создать справку"); }
+    finally { setBusy(""); }
+  }
+
+  return <div className="min-w-8 space-y-2">
+    <div className="flex justify-center">
+      <CommonPopover items={[
+        { label: busy === `create-${DocumentType.STUDY_CERTIFICATE}` ? "Создаю справку…" : "Сформировать справку", icon: busy === `create-${DocumentType.STUDY_CERTIFICATE}` ? <LoaderCircle className="size-4 animate-spin" /> : <FileText className="size-4" />, disabled: Boolean(busy), onClick: () => void createDocument(DocumentType.STUDY_CERTIFICATE) },
+        { label: busy === `create-${DocumentType.ENROLLMENT_APPLICATION}` ? "Создаю заявление…" : "Сформировать заявление", icon: busy === `create-${DocumentType.ENROLLMENT_APPLICATION}` ? <LoaderCircle className="size-4 animate-spin" /> : <FileText className="size-4" />, disabled: Boolean(busy), onClick: () => void createDocument(DocumentType.ENROLLMENT_APPLICATION) },
+      ]} />
+    </div>
+    {error && <p className="m-0 max-w-xs text-xs text-red-700" role="alert">{error}</p>}
+  </div>;
+}
+
+function educationFormLabel(value?: UserStudentEducationForm) { return ({ [UserStudentEducationForm.BUDGET]: "Бюджет", [UserStudentEducationForm.TARGET]: "Целевое", [UserStudentEducationForm.CONTRACT]: "Договор", [UserStudentEducationForm.SPECIAL_QUOTA]: "Особая квота" } as Record<number, string>)[value ?? 0] ?? "Не указана"; }
+function studentStatusLabel(value?: UserStudentStatus) { return ({ [UserStudentStatus.STUDYING]: "Обучается", [UserStudentStatus.EXPELLED]: "Отчислен", [UserStudentStatus.ACADEMIC_LEAVE]: "Академический отпуск", [UserStudentStatus.RESTORED]: "Восстановлен", [UserStudentStatus.GRADUATED]: "Выпустился", [UserStudentStatus.TRANSFERRED]: "Переведён" } as Record<number, string>)[value ?? 0] ?? "Не указан"; }
+
 function DashboardPage() {
   const { status, user } = useUserProvider();
   const canOpenTasks = userHasPermission(user, UserPermission.TASK_READ) || userHasPermission(user, UserPermission.TASK_CREATE);
+  const canViewDeanStudents = userHasPermission(user, UserPermission.DEAN_STUDENTS_VIEW);
 
   return (
     <main className="min-h-screen bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-10">
@@ -130,7 +246,7 @@ function DashboardPage() {
                 <p className="mt-1 text-sm leading-5 text-slate-500">График и запись на дежурство</p>
               </Card>
             </NavLink>
-            <Card className="h-full p-5 opacity-70">
+            <Card className="h-full gap-0 p-5 opacity-70">
               <div className="flex items-start justify-between gap-3">
                 <span className="grid size-11 place-items-center rounded-xl bg-slate-100 text-slate-500"><ClipboardList aria-hidden="true" className="size-5" /></span>
                 <span className="mt-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">Скоро</span>
@@ -140,6 +256,40 @@ function DashboardPage() {
             </Card>
           </div>
         </section>
+
+        {canViewDeanStudents && <section aria-labelledby="dean-heading">
+          <div className="mb-3">
+            <h2 className="m-0 text-lg font-semibold text-slate-900" id="dean-heading">Деканат</h2>
+          </div>
+          <div className="grid gap-3 md:grid-cols-3">
+            <NavLink className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" to={ROUTER.DEAN_CERTIFICATES}>
+              <Card variant="interactive" className="h-full p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="grid size-11 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><FileText aria-hidden="true" className="size-5" /></span>
+                  <ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" />
+                </div>
+                <h3 className="mt-4 text-base font-semibold text-slate-900">Справки</h3>
+                <p className="mt-1 text-sm leading-5 text-slate-500">Заказ и получение справок</p>
+              </Card>
+            </NavLink>
+            <NavLink className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" to={ROUTER.DEAN_STUDENTS}>
+              <Card variant="interactive" className="h-full p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="grid size-11 place-items-center rounded-xl bg-blue-50 text-blue-700"><UsersRound aria-hidden="true" className="size-5" /></span>
+                  <ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" />
+                </div>
+                <h3 className="mt-4 text-base font-semibold text-slate-900">Студенты</h3>
+                <p className="mt-1 text-sm leading-5 text-slate-500">Список и сведения о студентах</p>
+              </Card>
+            </NavLink>
+            <NavLink className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" to={ROUTER.DEAN_EDUCATION}>
+              <Card variant="interactive" className="h-full p-5">
+                <div className="flex items-start justify-between gap-3"><span className="grid size-11 place-items-center rounded-xl bg-violet-50 text-violet-700"><ClipboardCheck aria-hidden="true" className="size-5" /></span><ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" /></div>
+                <h3 className="mt-4 text-base font-semibold text-slate-900">Ведомость</h3><p className="mt-1 text-sm leading-5 text-slate-500">Успеваемость, посещаемость и причины пропусков</p>
+              </Card>
+            </NavLink>
+          </div>
+        </section>}
 
         {user?.roles.includes(UserRole.ADMIN) && (
           <section aria-labelledby="management-heading">

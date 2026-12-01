@@ -5,7 +5,9 @@ const gateway = __APP_VERSION__ === "prod" ? window.location.origin : "http://lo
 export const ENV = {
   GATEWAY: gateway,
   API: `${gateway}/api/tickets`,
+  ANALYTICS: `${gateway}/api/analytics`,
   MDM: `${gateway}/api/mdm`,
   DORMITORY: `${gateway}/api/dormitory`,
+  FILE: `${gateway}/api/file`,
   AUTH: `${gateway}/api/auth`,
 };

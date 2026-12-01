@@ -6,7 +6,8 @@ import { ROUTER } from "@/shared/config/path";
 import { useUserProvider, userHasPermission } from "@/features/provider/user.provider";
 import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import {
-  BookOpen,
+  BarChart3,
+  ClipboardCheck,
   CircleHelp,
   ClipboardList,
   Command,
@@ -25,10 +26,11 @@ import {
 const navigation = [
   { title: "Главная", icon: House, href: ROUTER.INDEX },
   { title: "Мои задачи", icon: ClipboardList, href: ROUTER.TASKS },
+  { title: "Аналитика", icon: BarChart3, href: ROUTER.ANALYTICS },
 ];
 
 const workspaceItems = [
-  { title: "Обучение", icon: BookOpen, href: ROUTER.EDUCATION },
+  { title: "Мои справки", icon: FileText, href: ROUTER.MY_DOCUMENT_REQUESTS },
   { title: "Документы", icon: FileText, href: ROUTER.DOCUMENTS },
 ];
 
@@ -36,6 +38,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
   const { user, status } = useUserProvider();
   const logout = useUserProvider((state) => state.logout);
   const canOpenTasks = userHasPermission(user, UserPermission.TASK_READ) || userHasPermission(user, UserPermission.TASK_CREATE);
+  const canViewDeanStudents = userHasPermission(user, UserPermission.DEAN_STUDENTS_VIEW);
   const canManageUsers = user?.roles.includes(UserRole.ADMIN) ?? false;
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -164,9 +167,41 @@ export function Sidebar({ children }: { children: ReactNode }) {
                     <div className={`flex h-9 cursor-not-allowed items-center gap-3 rounded-md px-2.5 text-sm text-slate-400 ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`} title="Регистрация: скоро">
                       <UsersRound aria-hidden="true" className="size-4 shrink-0" />
                       <SidebarLabel collapsed={isDesktopCollapsed}>Регистрация</SidebarLabel>
-                      {!isDesktopCollapsed && <span className="ml-auto text-[10px] uppercase tracking-wide">Скоро</span>}
-                    </div>
+                      </div>
               </SidebarSection>
+
+              {canViewDeanStudents && <SidebarSection className="mt-7" title="Деканат" collapsed={collapsed}>
+                <NavLink
+                  className={({ isActive }) => `flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
+                  end
+                  to={ROUTER.DEAN_CERTIFICATES}
+                  onClick={() => setMobileOpen(false)}
+                  title={isDesktopCollapsed ? "Справки" : undefined}
+                >
+                  <FileText aria-hidden="true" className="size-4 shrink-0" />
+                  <SidebarLabel collapsed={isDesktopCollapsed}>Справки</SidebarLabel>
+                </NavLink>
+                <NavLink
+                  className={({ isActive }) => `flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
+                  end
+                  to={ROUTER.DEAN_STUDENTS}
+                  onClick={() => setMobileOpen(false)}
+                  title={isDesktopCollapsed ? "Студенты" : undefined}
+                >
+                  <UsersRound aria-hidden="true" className="size-4 shrink-0" />
+                  <SidebarLabel collapsed={isDesktopCollapsed}>Студенты</SidebarLabel>
+                </NavLink>
+                <NavLink
+                  className={({ isActive }) => `flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
+                  end
+                  to={ROUTER.DEAN_EDUCATION}
+                  onClick={() => setMobileOpen(false)}
+                  title={isDesktopCollapsed ? "Ведомость" : undefined}
+                >
+                  <ClipboardCheck aria-hidden="true" className="size-4 shrink-0" />
+                  <SidebarLabel collapsed={isDesktopCollapsed}>Ведомость</SidebarLabel>
+                </NavLink>
+              </SidebarSection>}
 
               {canManageUsers && (
                 <SidebarSection className="mt-7" title="Управление" collapsed={collapsed}>
@@ -190,12 +225,11 @@ export function Sidebar({ children }: { children: ReactNode }) {
                     end
                     to={href}
                     key={title}
-                    title={isDesktopCollapsed ? `${title}: скоро` : "Раздел скоро появится"}
+                    title={isDesktopCollapsed ? title : undefined}
                     onClick={() => setMobileOpen(false)}
                   >
                     <Icon aria-hidden="true" className="size-4 shrink-0" />
                     <SidebarLabel collapsed={isDesktopCollapsed}>{title}</SidebarLabel>
-                    {!isDesktopCollapsed && <span className="ml-auto text-[10px] uppercase tracking-wide">Скоро</span>}
                   </NavLink>
                 ))}
               </SidebarSection>

@@ -8,6 +8,8 @@ MDM_COMPOSE := docker compose --env-file .env -f services/mdm/docker-compose.dev
 AUTH_COMPOSE := docker compose --env-file .env -f services/auth/docker-compose.dev.yml
 GATEWAY_COMPOSE := docker compose --env-file .env -f services/api-gateway/docker-compose.dev.yml
 DORMITORY_COMPOSE := docker compose --env-file .env -f services/dormitory/docker-compose.dev.yml
+FILE_COMPOSE := docker compose --env-file .env -f services/file/docker-compose.dev.yml
+ANALYTICS_COMPOSE := docker compose --env-file .env -f services/analytics/docker-compose.dev.yml
 PROD_COMPOSE := docker compose --env-file .env
 LK_PROD_COMPOSE := $(PROD_COMPOSE) -f apps/lk/docker-compose.yml
 PANEL_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml --env-file apps/panel/plane-app/plane.env
@@ -17,25 +19,31 @@ PANEL_TRAEFIK_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.y
 
 dev:
 	@$(TICKETS_COMPOSE) up -d --build
+	@$(ANALYTICS_COMPOSE) up -d --build
 	@$(MDM_COMPOSE) up -d --build
 	@$(AUTH_COMPOSE) up -d --build
 	@$(GATEWAY_COMPOSE) up -d --build
 	@$(DORMITORY_COMPOSE) up -d --build
+	@$(FILE_COMPOSE) up -d --build
 	@pnpm --dir apps/lk dev
 
 dev-stop:
 	@$(TICKETS_COMPOSE) down
+	@$(ANALYTICS_COMPOSE) down
 	@$(MDM_COMPOSE) down
 	@$(AUTH_COMPOSE) down
 	@$(GATEWAY_COMPOSE) down
 	@$(DORMITORY_COMPOSE) down
+	@$(FILE_COMPOSE) down
 
 prod-up:
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)
 	@docker network inspect dvgmu-backend >/dev/null 2>&1 || docker network create dvgmu-backend
 	@$(PROD_COMPOSE) -f services/mdm/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/tickets/docker-compose.yml up -d --build
+	@$(PROD_COMPOSE) -f services/analytics/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/dormitory/docker-compose.yml up -d --build
+	@$(PROD_COMPOSE) -f services/file/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/auth/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/api-gateway/docker-compose.yml up -d --build
 	@$(LK_PROD_COMPOSE) up -d --build
@@ -45,7 +53,9 @@ prod-down:
 	@$(PROD_COMPOSE) -f services/api-gateway/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/auth/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/tickets/docker-compose.yml down
+	@$(PROD_COMPOSE) -f services/analytics/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/dormitory/docker-compose.yml down
+	@$(PROD_COMPOSE) -f services/file/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/mdm/docker-compose.yml down
 
 lk-prod-up:

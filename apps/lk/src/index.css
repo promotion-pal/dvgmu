@@ -15,3 +15,48 @@
     margin: 0;
   }
 }
+
+@layer components {
+  .docs-content .h4 {
+    @apply mt-4 mb-1 text-base leading-6 font-semibold text-slate-900;
+  }
+
+  .docs-content .wrapper-card {
+    @apply rounded-xl border border-slate-200 bg-slate-50 p-4;
+  }
+
+  .docs-content .wrapper-card.p-0 {
+    @apply p-0;
+  }
+
+  .docs-content {
+    overflow-wrap: anywhere;
+  }
+
+  .docs-content table {
+    width: 100%;
+    max-width: 100%;
+    table-layout: fixed;
+  }
+
+  .docs-content th,
+  .docs-content td {
+    overflow-wrap: anywhere;
+    vertical-align: top;
+  }
+
+  .docs-content img,
+  .docs-content figure {
+    max-width: 100%;
+  }
+}
+
+/* Keep horizontal filter chips swipeable without showing a scrollbar. */
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}

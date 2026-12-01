@@ -8,7 +8,7 @@ import { useCommonModal } from "@/shared/components/modal";
 import { fetchRegistrations, fetchDutyCalendar, createRegistration, adminCreateRegistration, editRegistration, searchDormitoryUsers } from "@/features/dormitory/api";
 import { useUserProvider, userHasPermission } from "@/features/provider/user.provider";
 import { DormitoryView } from "./dormitory.ui";
-import { dormitoryErrorMessage, dutyDateTimestamp, nextDutyDateRange } from "./dormitory.utils";
+import { dormitoryErrorMessage, dutyDateTimestamp } from "./dormitory.utils";
 
 export function useDormitory() {
   const user = useUserProvider((state) => state.user);
@@ -91,11 +91,10 @@ export function useDormitory() {
     else setStudentError(true);
 
     if (canViewRegistrations) {
-      const { min, max } = nextDutyDateRange();
       setManagedRegistrationsLoading(true);
       setManagedRegistrationsError(false);
       try {
-        setManagedRegistrations(await fetchRegistrations({ includeAll: true, startDate: dutyDateTimestamp(min), endDate: dutyDateTimestamp(max) }));
+        setManagedRegistrations(await fetchRegistrations({ includeAll: true }));
       } catch {
         setManagedRegistrationsError(true);
       } finally {

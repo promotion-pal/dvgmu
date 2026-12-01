@@ -8,6 +8,7 @@ export interface CommonPopoverItem {
   label: string;
   icon?: ReactNode;
   style?: string;
+  disabled?: boolean;
   onClick: () => void;
 }
 
@@ -38,7 +39,9 @@ const CommonPopover: FC<CommonPopoverProps> = ({ items }) => {
           {items.map((item, index) => (
             <DropdownMenu.Item
               key={`${item.label}-${index}`}
-              className={cn("flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-slate-100", item.style)}
+              aria-disabled={item.disabled || undefined}
+              className={cn("flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-slate-100 disabled:pointer-events-none disabled:opacity-50", item.style)}
+              disabled={item.disabled}
               onClick={(event) => event.stopPropagation()}
               onSelect={item.onClick}
             >

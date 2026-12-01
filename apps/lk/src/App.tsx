@@ -1,18 +1,33 @@
 import { useEffect } from "react";
-import { BrowserRouter } from "react-router";
+import { BrowserRouter, useLocation } from "react-router";
 import { IndexPage } from "./page";
+import { DocumentsPage } from "./page/documents.page";
+import { SupportPage } from "./page/support.page";
 import { Sidebar } from "@/widgets/layout/sidebar";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { LoginPage } from "@/features/provider/login.page";
 import { clearLegacyAuthStorage } from "@/features/provider/auth.session";
 import { AUTH_EXPIRED_EVENT } from "@/shared/lib/connect-transport";
+import { ROUTER } from "@/shared/config/path";
 
 function App() {
   return (
     <BrowserRouter>
-      <AuthenticatedApp />
+      <RoutedApp />
     </BrowserRouter>
   );
+}
+
+function RoutedApp() {
+  const { pathname } = useLocation();
+  if (pathname === ROUTER.DOCUMENTS || pathname === ROUTER.DOCUMENTS_LEGACY) return <PublicPageRoute page={<DocumentsPage />} />;
+  if (pathname === ROUTER.SUPPORT) return <PublicPageRoute page={<SupportPage />} />;
+  return <AuthenticatedApp />;
+}
+
+function PublicPageRoute({ page }: { page: React.ReactNode }) {
+  const status = useUserProvider((state) => state.status);
+  return status === "ready" ? <Sidebar>{page}</Sidebar> : page;
 }
 
 function AuthenticatedApp() {

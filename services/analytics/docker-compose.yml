@@ -1,0 +1,48 @@
+services:
+  dvgmu_analytics_db:
+    container_name: dvgmu_analytics_db
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${ANALYTICS_DB_USER:-root}
+      POSTGRES_PASSWORD: ${ANALYTICS_DB_PASSWORD:-password}
+      POSTGRES_DB: ${ANALYTICS_DB_NAME:-dvgmu_analytics_db}
+    volumes:
+      - ./db/postgres:/var/lib/postgresql/data
+    networks:
+      - dvgmu-backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  dvgmu_analytics_api:
+    container_name: dvgmu_analytics_api
+    build:
+      context: ../..
+      dockerfile: services/analytics/Dockerfile
+      network: host
+    restart: unless-stopped
+    depends_on:
+      dvgmu_analytics_db:
+        condition: service_healthy
+    environment:
+      DB_HOST: ${ANALYTICS_DB_HOST:-dvgmu_analytics_db}
+      DB_PORT: "5432"
+      DB_USER: ${ANALYTICS_DB_USER:-root}
+      DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:-password}
+      DB_NAME: ${ANALYTICS_DB_NAME:-dvgmu_analytics_db}
+      DB_SSLMODE: disable
+      GRPC_PORT: "4000"
+      REEVALUATION: ${ANALYTICS_REEVALUATION:-0}
+    networks:
+      - dvgmu-backend
+
+networks:
+  dvgmu-backend:
+    external: true
+    name: dvgmu-backend
+
+volumes:
+  dvgmu_analytics_pgdata:

@@ -4,7 +4,7 @@
 
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
-import type { UserStudentEducationForm, UserStudentStatus } from "../enum/user.enum_pb";
+import type { UserStudentAbsenceReason, UserStudentAttendanceStatus, UserStudentEducationForm, UserStudentFaculty, UserStudentStatus } from "../enum/user.enum_pb";
 import { file_mdm_enum_user_enum } from "../enum/user.enum_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file mdm/entity/student.entity.proto.
  */
 export const file_mdm_entity_student_entity: GenFile = /*@__PURE__*/
-  fileDesc("Ch9tZG0vZW50aXR5L3N0dWRlbnQuZW50aXR5LnByb3RvEg9jb250cmFjdC5lbnRpdHki5AIKB1N0dWRlbnQSCgoCaWQYASABKAMSDwoHdXNlcl9pZBgCIAEoAxINCgVncm91cBgDIAEoCRITCgtyZWNvcmRfYm9vaxgEIAEoCRIwCgZzdGF0dXMYBSABKA4yIC5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50U3RhdHVzEj8KDmVkdWNhdGlvbl9mb3JtGAYgASgOMicuY29udHJhY3QuZW51bS5Vc2VyU3R1ZGVudEVkdWNhdGlvbkZvcm0SLgoKY3JlYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHZmFjdWx0eRgKIAEoCRIWCg5hZG1pc3Npb25feWVhchgLIAEoBRIOCgZjb3Vyc2UYDCABKAUSDAoEZGVhbhgNIAEoCUKhAQoTY29tLmNvbnRyYWN0LmVudGl0eUISU3R1ZGVudEVudGl0eVByb3RvUAFaGWZlc211L2NvbnRyYWN0L21kbS9lbnRpdHmiAgNDRViqAg9Db250cmFjdC5FbnRpdHnKAg9Db250cmFjdFxFbnRpdHniAhtDb250cmFjdFxFbnRpdHlcR1BCTWV0YWRhdGHqAhBDb250cmFjdDo6RW50aXR5YgZwcm90bzM", [file_mdm_enum_user_enum, file_google_protobuf_timestamp]);
+  fileDesc("Ch9tZG0vZW50aXR5L3N0dWRlbnQuZW50aXR5LnByb3RvEg9jb250cmFjdC5lbnRpdHki2QMKB1N0dWRlbnQSCgoCaWQYASABKAMSDwoHdXNlcl9pZBgCIAEoAxINCgVncm91cBgDIAEoCRITCgtyZWNvcmRfYm9vaxgEIAEoCRIwCgZzdGF0dXMYBSABKA4yIC5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50U3RhdHVzEj8KDmVkdWNhdGlvbl9mb3JtGAYgASgOMicuY29udHJhY3QuZW51bS5Vc2VyU3R1ZGVudEVkdWNhdGlvbkZvcm0SLgoKY3JlYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHZmFjdWx0eRgKIAEoCRIWCg5hZG1pc3Npb25feWVhchgLIAEoBRIOCgZjb3Vyc2UYDCABKAUSDAoEZGVhbhgNIAEoCRI3CgxmYWN1bHR5X2NvZGUYDiABKA4yIS5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50RmFjdWx0eRI6CgllZHVjYXRpb24YDyADKAsyJy5jb250cmFjdC5lbnRpdHkuU3R1ZGVudEVkdWNhdGlvblJlY29yZCKbAgoWU3R1ZGVudEVkdWNhdGlvblJlY29yZBIPCgdzdWJqZWN0GAEgASgJEg8KB3RlYWNoZXIYAiABKAkSEAoIc2VtZXN0ZXIYAyABKAkSLwoLbGVzc29uX2RhdGUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg0KBWdyYWRlGAUgASgFEj4KCmF0dGVuZGFuY2UYBiABKA4yKi5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50QXR0ZW5kYW5jZVN0YXR1cxI/Cg5hYnNlbmNlX3JlYXNvbhgHIAEoDjInLmNvbnRyYWN0LmVudW0uVXNlclN0dWRlbnRBYnNlbmNlUmVhc29uEgwKBG5vdGUYCCABKAlCoQEKE2NvbS5jb250cmFjdC5lbnRpdHlCElN0dWRlbnRFbnRpdHlQcm90b1ABWhlmZXNtdS9jb250cmFjdC9tZG0vZW50aXR5ogIDQ0VYqgIPQ29udHJhY3QuRW50aXR5ygIPQ29udHJhY3RcRW50aXR54gIbQ29udHJhY3RcRW50aXR5XEdQQk1ldGFkYXRh6gIQQ29udHJhY3Q6OkVudGl0eWIGcHJvdG8z", [file_mdm_enum_user_enum, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message contract.entity.Student
@@ -61,6 +61,8 @@ export type Student = Message<"contract.entity.Student"> & {
   updatedAt?: Timestamp | undefined;
 
   /**
+   * faculty remains as a legacy display name; faculty_code is the canonical enum.
+   *
    * @generated from field: string faculty = 10;
    */
   faculty: string;
@@ -79,6 +81,16 @@ export type Student = Message<"contract.entity.Student"> & {
    * @generated from field: string dean = 13;
    */
   dean: string;
+
+  /**
+   * @generated from field: contract.enum.UserStudentFaculty faculty_code = 14;
+   */
+  facultyCode: UserStudentFaculty;
+
+  /**
+   * @generated from field: repeated contract.entity.StudentEducationRecord education = 15;
+   */
+  education: StudentEducationRecord[];
 };
 
 /**
@@ -87,4 +99,56 @@ export type Student = Message<"contract.entity.Student"> & {
  */
 export const StudentSchema: GenMessage<Student> = /*@__PURE__*/
   messageDesc(file_mdm_entity_student_entity, 0);
+
+/**
+ * @generated from message contract.entity.StudentEducationRecord
+ */
+export type StudentEducationRecord = Message<"contract.entity.StudentEducationRecord"> & {
+  /**
+   * @generated from field: string subject = 1;
+   */
+  subject: string;
+
+  /**
+   * @generated from field: string teacher = 2;
+   */
+  teacher: string;
+
+  /**
+   * @generated from field: string semester = 3;
+   */
+  semester: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp lesson_date = 4;
+   */
+  lessonDate?: Timestamp | undefined;
+
+  /**
+   * @generated from field: int32 grade = 5;
+   */
+  grade: number;
+
+  /**
+   * @generated from field: contract.enum.UserStudentAttendanceStatus attendance = 6;
+   */
+  attendance: UserStudentAttendanceStatus;
+
+  /**
+   * @generated from field: contract.enum.UserStudentAbsenceReason absence_reason = 7;
+   */
+  absenceReason: UserStudentAbsenceReason;
+
+  /**
+   * @generated from field: string note = 8;
+   */
+  note: string;
+};
+
+/**
+ * Describes the message contract.entity.StudentEducationRecord.
+ * Use `create(StudentEducationRecordSchema)` to create a new message.
+ */
+export const StudentEducationRecordSchema: GenMessage<StudentEducationRecord> = /*@__PURE__*/
+  messageDesc(file_mdm_entity_student_entity, 1);
 

@@ -1,0 +1,15 @@
+# Сборка идёт из корня монорепо — пускаем в контекст только analytics и packages/go.
+*
+!packages/
+!packages/go/
+!packages/go/**
+!services/
+!services/analytics/
+!services/analytics/**
+services/analytics/db/postgres
+services/analytics/*.test
+services/analytics/coverage.out
+services/analytics/coverage.html
+**/.git
+**/.env
+**/.env.*

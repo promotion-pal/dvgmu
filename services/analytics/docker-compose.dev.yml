@@ -1,0 +1,40 @@
+services:
+  dvgmu_analytics_db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${ANALYTICS_DB_USER:-root}
+      POSTGRES_PASSWORD: ${ANALYTICS_DB_PASSWORD:-password}
+      POSTGRES_DB: ${ANALYTICS_DB_NAME:-dvgmu_analytics_db}
+    ports:
+      - "${ANALYTICS_DB_PORT:-5451}:5432"
+    volumes:
+      - analytics_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  dvgmu_analytics_api:
+    build:
+      context: ../..
+      dockerfile: services/analytics/Dockerfile
+    command: ["./analytics", "--config=config/local.yaml"]
+    depends_on:
+      dvgmu_analytics_db:
+        condition: service_healthy
+    ports:
+      - "${ANALYTICS_GRPC_PORT:-4056}:4056"
+    environment:
+      DB_HOST: dvgmu_analytics_db
+      DB_PORT: "5432"
+      DB_USER: ${ANALYTICS_DB_USER:-root}
+      DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:-password}
+      DB_NAME: ${ANALYTICS_DB_NAME:-dvgmu_analytics_db}
+      DB_SSLMODE: disable
+      GRPC_PORT: "4056"
+      REEVALUATION: ${ANALYTICS_REEVALUATION:-0}
+    restart: unless-stopped
+
+volumes:
+  analytics_pgdata:
