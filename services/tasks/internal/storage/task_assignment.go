@@ -13,9 +13,10 @@ import (
 )
 
 var (
-	ErrTaskVersionConflict = errors.New("task version changed")
-	ErrTaskAlreadyAssigned = errors.New("task already has an executor")
-	ErrAssigneeIneligible  = errors.New("user is not an eligible executor for this direction")
+	ErrTaskVersionConflict         = errors.New("task version changed")
+	ErrTaskAlreadyAssigned         = errors.New("task already has an executor")
+	ErrAssigneeIneligible          = errors.New("user is not an eligible executor for this direction")
+	ErrTaskReassignmentUnavailable = errors.New("reassignment requires an open task in a queue and a different executor")
 )
 
 func (s *TaskStorage) ListAssignmentRoster(ctx context.Context, taskUUID, actorID, after string, limit int) ([]string, error) {
@@ -31,7 +32,7 @@ func (s *TaskStorage) ListAssignmentRoster(ctx context.Context, taskUUID, actorI
 	return users, err
 }
 
-func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID string, expectedVersion int64, requireActiveUser func(context.Context, string) error) (models.Task, error) {
+func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID string, expectedVersion int64, replaceExisting bool, requireActiveUser func(context.Context, string) error) (models.Task, error) {
 	var task models.Task
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		current, err := assignmentTask(tx, taskUUID, actorID, true)
@@ -41,7 +42,11 @@ func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID 
 		if current.Version != expectedVersion {
 			return ErrTaskVersionConflict
 		}
-		if current.AssigneeUUID != nil {
+		if replaceExisting {
+			if current.AssigneeUUID == nil || *current.AssigneeUUID == assigneeID || current.CompletedAt != nil || current.QueueID == nil {
+				return ErrTaskReassignmentUnavailable
+			}
+		} else if current.AssigneeUUID != nil {
 			return ErrTaskAlreadyAssigned
 		}
 		if err := directionGrant(tx, *current.DirectionID, models.DirectionExecutor, assigneeID, true); err != nil {
@@ -55,9 +60,14 @@ func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID 
 		}
 
 		now := time.Now().UTC()
+		kind := "assigned"
+		if replaceExisting {
+			kind = "reassigned"
+		}
 		data, err := json.Marshal(struct {
-			AssigneeUUID string `json:"assignee_uuid"`
-		}{AssigneeUUID: assigneeID})
+			AssigneeUUID         string  `json:"assignee_uuid"`
+			PreviousAssigneeUUID *string `json:"previous_assignee_uuid,omitempty"`
+		}{AssigneeUUID: assigneeID, PreviousAssigneeUUID: current.AssigneeUUID})
 		if err != nil {
 			return err
 		}
@@ -69,7 +79,7 @@ func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID 
 		}).Error; err != nil {
 			return err
 		}
-		event := models.TaskEvent{TaskID: current.ID, Kind: "assigned", ActorID: &actorID, Data: string(data), CreatedAt: now}
+		event := models.TaskEvent{TaskID: current.ID, Kind: kind, ActorID: &actorID, Data: string(data), CreatedAt: now}
 		if err := tx.Create(&event).Error; err != nil {
 			return err
 		}

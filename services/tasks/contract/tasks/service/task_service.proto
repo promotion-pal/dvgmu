@@ -186,6 +186,8 @@ message AssignTaskRequest {
   string assignee_uuid = 2;
   // Version from the task card.
   int64 expected_version = 3;
+  // Replace the current executor of an open task in its existing queue.
+  bool replace_existing = 4;
 }
 
 message AssignTaskResponse {

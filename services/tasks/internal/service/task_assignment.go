@@ -56,7 +56,7 @@ func (s *TaskService) ListEligibleAssignees(ctx context.Context, actorID, taskUU
 	return users, next, nil
 }
 
-func (s *TaskService) AssignTask(ctx context.Context, actorID, taskUUID, assigneeUUID string, expectedVersion int64, requireActiveUser func(context.Context, string) error) (models.Task, error) {
+func (s *TaskService) AssignTask(ctx context.Context, actorID, taskUUID, assigneeUUID string, expectedVersion int64, replaceExisting bool, requireActiveUser func(context.Context, string) error) (models.Task, error) {
 	id, err := validateTaskLookup(actorID, taskUUID)
 	if err != nil {
 		return models.Task{}, err
@@ -68,7 +68,7 @@ func (s *TaskService) AssignTask(ctx context.Context, actorID, taskUUID, assigne
 	if expectedVersion <= 0 {
 		return models.Task{}, fmt.Errorf("%w: expected_version must be positive", ErrInvalidTask)
 	}
-	return s.storage.Assign(ctx, id, actorID, assignee, expectedVersion, requireActiveUser)
+	return s.storage.Assign(ctx, id, actorID, assignee, expectedVersion, replaceExisting, requireActiveUser)
 }
 
 func assignmentUUID(value, field string) (string, error) {

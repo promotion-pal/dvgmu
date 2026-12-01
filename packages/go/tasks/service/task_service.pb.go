@@ -1383,6 +1383,8 @@ type AssignTaskRequest struct {
 	AssigneeUuid string                 `protobuf:"bytes,2,opt,name=assignee_uuid,json=assigneeUuid,proto3" json:"assignee_uuid,omitempty"`
 	// Version from the task card.
 	ExpectedVersion int64 `protobuf:"varint,3,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	// Replace the current executor of an open task in its existing queue.
+	ReplaceExisting bool `protobuf:"varint,4,opt,name=replace_existing,json=replaceExisting,proto3" json:"replace_existing,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1436,6 +1438,13 @@ func (x *AssignTaskRequest) GetExpectedVersion() int64 {
 		return x.ExpectedVersion
 	}
 	return 0
+}
+
+func (x *AssignTaskRequest) GetReplaceExisting() bool {
+	if x != nil {
+		return x.ReplaceExisting
+	}
+	return false
 }
 
 type AssignTaskResponse struct {
@@ -2531,11 +2540,12 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\tassignees\x18\x03 \x03(\v2\x1f.tasks.service.EligibleAssigneeR\tassignees\"L\n" +
 	"\x10EligibleAssignee\x12\x1b\n" +
 	"\tuser_uuid\x18\x01 \x01(\tR\buserUuid\x12\x1b\n" +
-	"\tfull_name\x18\x02 \x01(\tR\bfullName\"w\n" +
+	"\tfull_name\x18\x02 \x01(\tR\bfullName\"\xa2\x01\n" +
 	"\x11AssignTaskRequest\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12#\n" +
 	"\rassignee_uuid\x18\x02 \x01(\tR\fassigneeUuid\x12)\n" +
-	"\x10expected_version\x18\x03 \x01(\x03R\x0fexpectedVersion\"S\n" +
+	"\x10expected_version\x18\x03 \x01(\x03R\x0fexpectedVersion\x12)\n" +
+	"\x10replace_existing\x18\x04 \x01(\bR\x0freplaceExisting\"S\n" +
 	"\x12AssignTaskResponse\x12#\n" +
 	"\rassignee_uuid\x18\x01 \x01(\tR\fassigneeUuid\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\"d\n" +

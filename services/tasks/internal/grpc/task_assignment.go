@@ -31,7 +31,7 @@ func (c *TaskController) AssignTask(ctx context.Context, req *connect.Request[ap
 	if err != nil {
 		return nil, err
 	}
-	task, err := c.service.AssignTask(ctx, actor.ID, req.Msg.Uuid, req.Msg.AssigneeUuid, req.Msg.ExpectedVersion, c.applicant.RequireActiveUser)
+	task, err := c.service.AssignTask(ctx, actor.ID, req.Msg.Uuid, req.Msg.AssigneeUuid, req.Msg.ExpectedVersion, req.Msg.ReplaceExisting, c.applicant.RequireActiveUser)
 	if err != nil {
 		return nil, c.taskAssignmentError(err)
 	}
@@ -45,7 +45,7 @@ func (c *TaskController) taskAssignmentError(err error) error {
 		return rpcErr
 	case errors.Is(err, storage.ErrTaskVersionConflict):
 		return connect.NewError(connect.CodeAborted, err)
-	case errors.Is(err, storage.ErrTaskAlreadyAssigned), errors.Is(err, storage.ErrAssigneeIneligible):
+	case errors.Is(err, storage.ErrTaskAlreadyAssigned), errors.Is(err, storage.ErrAssigneeIneligible), errors.Is(err, storage.ErrTaskReassignmentUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	default:
 		return c.taskReadError(err, "task assignment operation failed")
