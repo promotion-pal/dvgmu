@@ -14,7 +14,7 @@ import { ServiceSettingsService } from "@fesmu/contract/tasks/service/service_se
 import { QueueService } from "@fesmu/contract/tasks/service/queue_service_pb";
 import { QueueAccessService } from "@fesmu/contract/tasks/service/queue_access_service_pb";
 import { StatusService, type StatusCursor } from "@fesmu/contract/tasks/service/status_service_pb";
-import { TaskService } from "@fesmu/contract/tasks/service/task_service_pb";
+import { TaskService, type EligibleAssignee } from "@fesmu/contract/tasks/service/task_service_pb";
 import { connectTransport } from "@/shared/config/api";
 
 export const tasksTransport = createConnectTransport({
@@ -110,10 +110,15 @@ export function listDirectionUsers(directionId: bigint, role: DirectionAccessRol
   });
 }
 
+export type EligibleAssigneeOption = Pick<EligibleAssignee, "userUuid" | "fullName">;
+
 export function listEligibleAssignees(uuid: string, signal: AbortSignal) {
-  return collectPages(async (afterUserUuid: string = "") => {
+  return collectPages<EligibleAssigneeOption, string>(async (afterUserUuid = "") => {
     const page = await taskClient.listEligibleAssignees({ uuid, afterUserUuid }, { ...taskCallOptions, signal });
-    return { items: page.userUuids, next: page.nextAfterUserUuid || undefined };
+    const items = page.assignees.length
+      ? page.assignees
+      : page.userUuids.map((userUuid) => ({ userUuid, fullName: "" }));
+    return { items, next: page.nextAfterUserUuid || undefined };
   });
 }
 
