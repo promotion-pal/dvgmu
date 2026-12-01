@@ -5,6 +5,7 @@ package tasks.service;
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 import "tasks/entity/service_form.proto";
+import "tasks/entity/queue.proto";
 import "tasks/entity/task.proto";
 
 service TaskService {
@@ -18,6 +19,8 @@ service TaskService {
   rpc GetQueueTask(GetQueueTaskRequest) returns (GetQueueTaskResponse);
   rpc ListEligibleAssignees(ListEligibleAssigneesRequest) returns (ListEligibleAssigneesResponse);
   rpc AssignTask(AssignTaskRequest) returns (AssignTaskResponse);
+  rpc ListTransferTargets(ListTransferTargetsRequest) returns (ListTransferTargetsResponse);
+  rpc TransferTask(TransferTaskRequest) returns (TransferTaskResponse);
   rpc ListAssignedTasks(ListAssignedTasksRequest) returns (ListAssignedTasksResponse);
   rpc GetAssignedTask(GetAssignedTaskRequest) returns (GetAssignedTaskResponse);
   rpc StartTask(StartTaskRequest) returns (StartTaskResponse);
@@ -263,4 +266,28 @@ message CompleteTaskResponse {
   int64 status_id = 1;
   int64 version = 2;
   google.protobuf.Timestamp completed_at = 3;
+}
+
+message TransferTaskRequest {
+  string uuid = 1;
+  string target_queue_code = 2;
+  int64 expected_version = 3;
+  // Required. Up to 4000 characters after trimming.
+  string reason = 4;
+}
+
+message TransferTaskResponse {
+  string queue_code = 1;
+  int64 version = 2;
+}
+
+message ListTransferTargetsRequest {
+  string uuid = 1;
+  int32 page_size = 2;
+  string after_code = 3;
+}
+
+message ListTransferTargetsResponse {
+  repeated tasks.entity.Queue queues = 1;
+  string next_after_code = 2;
 }

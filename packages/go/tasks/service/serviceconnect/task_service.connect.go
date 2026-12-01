@@ -53,6 +53,12 @@ const (
 	TaskServiceListEligibleAssigneesProcedure = "/tasks.service.TaskService/ListEligibleAssignees"
 	// TaskServiceAssignTaskProcedure is the fully-qualified name of the TaskService's AssignTask RPC.
 	TaskServiceAssignTaskProcedure = "/tasks.service.TaskService/AssignTask"
+	// TaskServiceListTransferTargetsProcedure is the fully-qualified name of the TaskService's
+	// ListTransferTargets RPC.
+	TaskServiceListTransferTargetsProcedure = "/tasks.service.TaskService/ListTransferTargets"
+	// TaskServiceTransferTaskProcedure is the fully-qualified name of the TaskService's TransferTask
+	// RPC.
+	TaskServiceTransferTaskProcedure = "/tasks.service.TaskService/TransferTask"
 	// TaskServiceListAssignedTasksProcedure is the fully-qualified name of the TaskService's
 	// ListAssignedTasks RPC.
 	TaskServiceListAssignedTasksProcedure = "/tasks.service.TaskService/ListAssignedTasks"
@@ -78,6 +84,8 @@ type TaskServiceClient interface {
 	GetQueueTask(context.Context, *connect.Request[service.GetQueueTaskRequest]) (*connect.Response[service.GetQueueTaskResponse], error)
 	ListEligibleAssignees(context.Context, *connect.Request[service.ListEligibleAssigneesRequest]) (*connect.Response[service.ListEligibleAssigneesResponse], error)
 	AssignTask(context.Context, *connect.Request[service.AssignTaskRequest]) (*connect.Response[service.AssignTaskResponse], error)
+	ListTransferTargets(context.Context, *connect.Request[service.ListTransferTargetsRequest]) (*connect.Response[service.ListTransferTargetsResponse], error)
+	TransferTask(context.Context, *connect.Request[service.TransferTaskRequest]) (*connect.Response[service.TransferTaskResponse], error)
 	ListAssignedTasks(context.Context, *connect.Request[service.ListAssignedTasksRequest]) (*connect.Response[service.ListAssignedTasksResponse], error)
 	GetAssignedTask(context.Context, *connect.Request[service.GetAssignedTaskRequest]) (*connect.Response[service.GetAssignedTaskResponse], error)
 	StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error)
@@ -143,6 +151,18 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(taskServiceMethods.ByName("AssignTask")),
 			connect.WithClientOptions(opts...),
 		),
+		listTransferTargets: connect.NewClient[service.ListTransferTargetsRequest, service.ListTransferTargetsResponse](
+			httpClient,
+			baseURL+TaskServiceListTransferTargetsProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("ListTransferTargets")),
+			connect.WithClientOptions(opts...),
+		),
+		transferTask: connect.NewClient[service.TransferTaskRequest, service.TransferTaskResponse](
+			httpClient,
+			baseURL+TaskServiceTransferTaskProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("TransferTask")),
+			connect.WithClientOptions(opts...),
+		),
 		listAssignedTasks: connect.NewClient[service.ListAssignedTasksRequest, service.ListAssignedTasksResponse](
 			httpClient,
 			baseURL+TaskServiceListAssignedTasksProcedure,
@@ -180,6 +200,8 @@ type taskServiceClient struct {
 	getQueueTask          *connect.Client[service.GetQueueTaskRequest, service.GetQueueTaskResponse]
 	listEligibleAssignees *connect.Client[service.ListEligibleAssigneesRequest, service.ListEligibleAssigneesResponse]
 	assignTask            *connect.Client[service.AssignTaskRequest, service.AssignTaskResponse]
+	listTransferTargets   *connect.Client[service.ListTransferTargetsRequest, service.ListTransferTargetsResponse]
+	transferTask          *connect.Client[service.TransferTaskRequest, service.TransferTaskResponse]
 	listAssignedTasks     *connect.Client[service.ListAssignedTasksRequest, service.ListAssignedTasksResponse]
 	getAssignedTask       *connect.Client[service.GetAssignedTaskRequest, service.GetAssignedTaskResponse]
 	startTask             *connect.Client[service.StartTaskRequest, service.StartTaskResponse]
@@ -226,6 +248,16 @@ func (c *taskServiceClient) AssignTask(ctx context.Context, req *connect.Request
 	return c.assignTask.CallUnary(ctx, req)
 }
 
+// ListTransferTargets calls tasks.service.TaskService.ListTransferTargets.
+func (c *taskServiceClient) ListTransferTargets(ctx context.Context, req *connect.Request[service.ListTransferTargetsRequest]) (*connect.Response[service.ListTransferTargetsResponse], error) {
+	return c.listTransferTargets.CallUnary(ctx, req)
+}
+
+// TransferTask calls tasks.service.TaskService.TransferTask.
+func (c *taskServiceClient) TransferTask(ctx context.Context, req *connect.Request[service.TransferTaskRequest]) (*connect.Response[service.TransferTaskResponse], error) {
+	return c.transferTask.CallUnary(ctx, req)
+}
+
 // ListAssignedTasks calls tasks.service.TaskService.ListAssignedTasks.
 func (c *taskServiceClient) ListAssignedTasks(ctx context.Context, req *connect.Request[service.ListAssignedTasksRequest]) (*connect.Response[service.ListAssignedTasksResponse], error) {
 	return c.listAssignedTasks.CallUnary(ctx, req)
@@ -258,6 +290,8 @@ type TaskServiceHandler interface {
 	GetQueueTask(context.Context, *connect.Request[service.GetQueueTaskRequest]) (*connect.Response[service.GetQueueTaskResponse], error)
 	ListEligibleAssignees(context.Context, *connect.Request[service.ListEligibleAssigneesRequest]) (*connect.Response[service.ListEligibleAssigneesResponse], error)
 	AssignTask(context.Context, *connect.Request[service.AssignTaskRequest]) (*connect.Response[service.AssignTaskResponse], error)
+	ListTransferTargets(context.Context, *connect.Request[service.ListTransferTargetsRequest]) (*connect.Response[service.ListTransferTargetsResponse], error)
+	TransferTask(context.Context, *connect.Request[service.TransferTaskRequest]) (*connect.Response[service.TransferTaskResponse], error)
 	ListAssignedTasks(context.Context, *connect.Request[service.ListAssignedTasksRequest]) (*connect.Response[service.ListAssignedTasksResponse], error)
 	GetAssignedTask(context.Context, *connect.Request[service.GetAssignedTaskRequest]) (*connect.Response[service.GetAssignedTaskResponse], error)
 	StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error)
@@ -319,6 +353,18 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(taskServiceMethods.ByName("AssignTask")),
 		connect.WithHandlerOptions(opts...),
 	)
+	taskServiceListTransferTargetsHandler := connect.NewUnaryHandler(
+		TaskServiceListTransferTargetsProcedure,
+		svc.ListTransferTargets,
+		connect.WithSchema(taskServiceMethods.ByName("ListTransferTargets")),
+		connect.WithHandlerOptions(opts...),
+	)
+	taskServiceTransferTaskHandler := connect.NewUnaryHandler(
+		TaskServiceTransferTaskProcedure,
+		svc.TransferTask,
+		connect.WithSchema(taskServiceMethods.ByName("TransferTask")),
+		connect.WithHandlerOptions(opts...),
+	)
 	taskServiceListAssignedTasksHandler := connect.NewUnaryHandler(
 		TaskServiceListAssignedTasksProcedure,
 		svc.ListAssignedTasks,
@@ -361,6 +407,10 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 			taskServiceListEligibleAssigneesHandler.ServeHTTP(w, r)
 		case TaskServiceAssignTaskProcedure:
 			taskServiceAssignTaskHandler.ServeHTTP(w, r)
+		case TaskServiceListTransferTargetsProcedure:
+			taskServiceListTransferTargetsHandler.ServeHTTP(w, r)
+		case TaskServiceTransferTaskProcedure:
+			taskServiceTransferTaskHandler.ServeHTTP(w, r)
 		case TaskServiceListAssignedTasksProcedure:
 			taskServiceListAssignedTasksHandler.ServeHTTP(w, r)
 		case TaskServiceGetAssignedTaskProcedure:
@@ -408,6 +458,14 @@ func (UnimplementedTaskServiceHandler) ListEligibleAssignees(context.Context, *c
 
 func (UnimplementedTaskServiceHandler) AssignTask(context.Context, *connect.Request[service.AssignTaskRequest]) (*connect.Response[service.AssignTaskResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.AssignTask is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) ListTransferTargets(context.Context, *connect.Request[service.ListTransferTargetsRequest]) (*connect.Response[service.ListTransferTargetsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.ListTransferTargets is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) TransferTask(context.Context, *connect.Request[service.TransferTaskRequest]) (*connect.Response[service.TransferTaskResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.TransferTask is not implemented"))
 }
 
 func (UnimplementedTaskServiceHandler) ListAssignedTasks(context.Context, *connect.Request[service.ListAssignedTasksRequest]) (*connect.Response[service.ListAssignedTasksResponse], error) {

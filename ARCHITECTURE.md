@@ -82,6 +82,7 @@
 | fesmu api | tasks | прокси `QueueAccessService` через `PACKAGE_REQUESTS` | администратор управляет правом просмотра очереди по UUID пользователя |
 | fesmu api | tasks | прокси `DirectionAccessService` через `PACKAGE_REQUESTS` | администратор настраивает, кто назначает и кто исполняет заявки по направлению |
 | fesmu api | tasks | прокси `ListEligibleAssignees`, `AssignTask` через `PACKAGE_REQUESTS` | выбор исполнителя и назначение по праву в направлении заявки |
+| fesmu api | tasks | прокси `ListTransferTargets`, `TransferTask` через `PACKAGE_REQUESTS` | диспетчер передаёт открытую заявку между очередями с указанием причины |
 | fesmu api | tasks | прокси `ListAssignedTasks`, `GetAssignedTask` через `PACKAGE_REQUESTS` | список и карточка заявок, назначенных текущему исполнителю |
 | fesmu api | tasks | прокси `GetStartTaskTransition`, `UpdateStartTaskTransition`, `StartTask` через `PACKAGE_REQUESTS` | администратор настраивает переход услуги, исполнитель применяет его к назначенной заявке |
 | fesmu api | tasks | прокси `GetCompleteTaskTransition`, `UpdateCompleteTaskTransition`, `CompleteTask` через `PACKAGE_REQUESTS` | администратор настраивает завершение услуги, исполнитель сохраняет результат и конечный статус |

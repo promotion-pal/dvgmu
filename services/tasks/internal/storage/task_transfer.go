@@ -1,0 +1,105 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"time"
+
+	"dvgmu/tasks/internal/domain/models"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+var (
+	ErrTaskTransferUnavailable  = errors.New("transfer requires an open task in a different queue")
+	ErrTransferQueueUnavailable = errors.New("target queue must exist and be active")
+)
+
+func (s *TaskStorage) Transfer(ctx context.Context, taskUUID, actorID, target, reason string, expectedVersion int64) (models.Task, error) {
+	var task models.Task
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		current, err := transferableTask(tx, taskUUID, actorID, true)
+		if err != nil {
+			return err
+		}
+		if current.Version != expectedVersion {
+			return ErrTaskVersionConflict
+		}
+		if *current.QueueID == target {
+			return ErrTaskTransferUnavailable
+		}
+		queues, err := lockRouteQueues(tx, []string{target})
+		if err != nil {
+			return err
+		}
+		if !queues[target] {
+			return ErrTransferQueueUnavailable
+		}
+		data, err := json.Marshal(struct {
+			FromQueueCode string  `json:"from_queue_code"`
+			ToQueueCode   string  `json:"to_queue_code"`
+			AssigneeUUID  *string `json:"previous_assignee_uuid,omitempty"`
+			Reason        string  `json:"reason"`
+		}{FromQueueCode: *current.QueueID, ToQueueCode: target, AssigneeUUID: current.AssigneeUUID, Reason: reason})
+		if err != nil {
+			return err
+		}
+
+		now := time.Now().UTC()
+		current.QueueID, current.AssigneeUUID = &target, nil
+		current.Version++
+		current.UpdatedAt = now
+		if err := tx.Model(&current).Updates(map[string]any{
+			"queue_id": target, "assignee_uuid": nil, "version": current.Version, "updated_at": now,
+		}).Error; err != nil {
+			return err
+		}
+		event := models.TaskEvent{TaskID: current.ID, Kind: "transferred", ActorID: &actorID, Data: string(data), CreatedAt: now}
+		if err := tx.Create(&event).Error; err != nil {
+			return err
+		}
+		task = current
+		return nil
+	})
+	return task, err
+}
+
+func (s *TaskStorage) ListTransferTargets(ctx context.Context, taskUUID, actorID, after string, limit int) ([]models.Queue, error) {
+	var queues []models.Queue
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		current, err := transferableTask(tx, taskUUID, actorID, false)
+		if err != nil {
+			return err
+		}
+		active := true
+		queues, err = listQueues(tx.Model(&models.Queue{}).Where("queues.code <> ?", *current.QueueID), after, &active, limit)
+		return err
+	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	return queues, err
+}
+
+func transferableTask(tx *gorm.DB, taskUUID, actorID string, lock bool) (models.Task, error) {
+	task, err := assignmentTask(tx, taskUUID, actorID, lock)
+	if err != nil {
+		return task, err
+	}
+	if task.QueueID == nil {
+		return task, ErrTaskTransferUnavailable
+	}
+	query := tx.Where("queue_code = ? AND user_uuid = ?", *task.QueueID, actorID)
+	if lock {
+		query = query.Clauses(clause.Locking{Strength: "SHARE"})
+	}
+	if err := query.Take(&models.QueueViewAccess{}).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return task, ErrQueueViewAccessDenied
+		}
+		return task, err
+	}
+	if task.CompletedAt != nil {
+		return task, ErrTaskTransferUnavailable
+	}
+	return task, nil
+}

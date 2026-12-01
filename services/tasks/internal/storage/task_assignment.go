@@ -81,7 +81,7 @@ func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID 
 
 func assignmentTask(tx *gorm.DB, taskUUID, actorID string, lock bool) (models.Task, error) {
 	var task models.Task
-	query := tx.Select("id", "direction_id", "assignee_uuid", "version").
+	query := tx.Select("id", "direction_id", "assignee_uuid", "version", "queue_id", "completed_at").
 		Where("uuid = ? AND direction_id IS NOT NULL", taskUUID)
 	if lock {
 		query = query.Clauses(clause.Locking{Strength: "UPDATE"})
