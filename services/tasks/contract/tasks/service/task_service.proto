@@ -170,6 +170,12 @@ message ListEligibleAssigneesResponse {
   repeated string user_uuids = 1;
   // Continue while present, even if all users on this page were inactive.
   string next_after_user_uuid = 2;
+  repeated EligibleAssignee assignees = 3;
+}
+
+message EligibleAssignee {
+  string user_uuid = 1;
+  string full_name = 2;
 }
 
 message AssignTaskRequest {

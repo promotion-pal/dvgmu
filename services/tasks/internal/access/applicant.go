@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"slices"
+	"strings"
 
 	"connectrpc.com/connect"
 	"fesmu/authsession"
@@ -54,11 +55,26 @@ func (r *ApplicantResolver) RequireAdmin(ctx context.Context, header http.Header
 }
 
 func (r *ApplicantResolver) RequireActiveUser(ctx context.Context, uuid string) error {
-	_, err := r.fetchActiveProfile(ctx, uuid)
-	if errors.Is(err, errActiveProfileRequired) {
-		return connect.NewError(connect.CodeNotFound, errors.New("active FESMU user not found"))
-	}
+	_, err := r.activeUserProfile(ctx, uuid)
 	return err
+}
+
+func (r *ApplicantResolver) ActiveUserFullName(ctx context.Context, uuid string) (string, error) {
+	profile, err := r.activeUserProfile(ctx, uuid)
+	if err != nil {
+		return "", err
+	}
+	user := profile.GetUser()
+	name := strings.Join([]string{user.GetLastName(), user.GetFirstName(), user.GetPatronymic()}, " ")
+	return strings.Join(strings.Fields(name), " "), nil
+}
+
+func (r *ApplicantResolver) activeUserProfile(ctx context.Context, uuid string) (*mdm.UserFetchByUUIDResponse, error) {
+	profile, err := r.fetchActiveProfile(ctx, uuid)
+	if errors.Is(err, errActiveProfileRequired) {
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("active FESMU user not found"))
+	}
+	return profile, err
 }
 
 func (r *ApplicantResolver) resolveActiveProfile(ctx context.Context, header http.Header) (*mdm.UserFetchByUUIDResponse, error) {

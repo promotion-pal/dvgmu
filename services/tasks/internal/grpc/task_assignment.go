@@ -14,11 +14,16 @@ func (c *TaskController) ListEligibleAssignees(ctx context.Context, req *connect
 	if err != nil {
 		return nil, err
 	}
-	users, next, err := c.service.ListEligibleAssignees(ctx, actor.ID, req.Msg.Uuid, req.Msg.AfterUserUuid, req.Msg.PageSize, c.applicant.RequireActiveUser)
+	users, next, err := c.service.ListEligibleAssignees(ctx, actor.ID, req.Msg.Uuid, req.Msg.AfterUserUuid, req.Msg.PageSize, c.applicant.ActiveUserFullName)
 	if err != nil {
 		return nil, c.taskAssignmentError(err)
 	}
-	return connect.NewResponse(&api.ListEligibleAssigneesResponse{UserUuids: users, NextAfterUserUuid: next}), nil
+	response := &api.ListEligibleAssigneesResponse{NextAfterUserUuid: next}
+	for _, user := range users {
+		response.UserUuids = append(response.UserUuids, user.UserUUID)
+		response.Assignees = append(response.Assignees, &api.EligibleAssignee{UserUuid: user.UserUUID, FullName: user.FullName})
+	}
+	return connect.NewResponse(response), nil
 }
 
 func (c *TaskController) AssignTask(ctx context.Context, req *connect.Request[api.AssignTaskRequest]) (*connect.Response[api.AssignTaskResponse], error) {

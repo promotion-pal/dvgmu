@@ -10,7 +10,12 @@ import (
 	"github.com/google/uuid"
 )
 
-func (s *TaskService) ListEligibleAssignees(ctx context.Context, actorID, taskUUID, after string, pageSize int32, requireActiveUser func(context.Context, string) error) ([]string, string, error) {
+type EligibleAssignee struct {
+	UserUUID string
+	FullName string
+}
+
+func (s *TaskService) ListEligibleAssignees(ctx context.Context, actorID, taskUUID, after string, pageSize int32, activeUserFullName func(context.Context, string) (string, error)) ([]EligibleAssignee, string, error) {
 	id, err := validateTaskLookup(actorID, taskUUID)
 	if err != nil {
 		return nil, "", err
@@ -37,16 +42,16 @@ func (s *TaskService) ListEligibleAssignees(ctx context.Context, actorID, taskUU
 		roster = roster[:limit]
 		next = roster[limit-1]
 	}
-	users := make([]string, 0, len(roster))
+	users := make([]EligibleAssignee, 0, len(roster))
 	for _, user := range roster {
-		err := requireActiveUser(ctx, user)
+		name, err := activeUserFullName(ctx, user)
 		if connect.CodeOf(err) == connect.CodeNotFound {
 			continue
 		}
 		if err != nil {
 			return nil, "", err
 		}
-		users = append(users, user)
+		users = append(users, EligibleAssignee{UserUUID: user, FullName: name})
 	}
 	return users, next, nil
 }
