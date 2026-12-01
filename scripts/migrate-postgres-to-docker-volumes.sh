@@ -28,7 +28,11 @@ volume_has_data() {
 source_has_data() {
   local kind="$1" source="$2"
   if [[ "$kind" == "bind" ]]; then
-    [[ -s "$source/PG_VERSION" ]]
+    # The host user may not have permission to read legacy PGDATA. Let Docker
+    # check it through the mounted path, as the database container does.
+    docker run --rm --entrypoint sh \
+      --mount "type=bind,src=$source,dst=/source,readonly" \
+      "$helper_image" -ec "test -s /source/PG_VERSION" >/dev/null 2>&1
     return
   fi
   if [[ "$kind" == "volume" ]]; then
