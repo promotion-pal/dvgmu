@@ -53,6 +53,7 @@ interface DormitoryViewProps {
 
 const inputClass = "mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15";
 const labelClass = "block text-sm font-medium text-slate-700";
+const scheduleMonths = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 
 export function DormitoryView({
   registrations, registrationsLoading, registrationsError,
@@ -88,6 +89,13 @@ export function DormitoryView({
     const dutyMonth = dateKey(view.registration?.dutyDate).slice(0, 7);
     return dutyMonth === scheduleMonth && Boolean(view.dormitory?.building && Number.isInteger(room) && room > 0 && (view.userDisplayName || view.userEmail));
   });
+  const [scheduleYearText, scheduleMonthNumber] = scheduleMonth.split("-");
+  const scheduleYear = Number(scheduleYearText);
+  const availableScheduleYears = Array.from(new Set([
+    ...Array.from({ length: 7 }, (_, index) => new Date().getFullYear() - 3 + index),
+    ...managedRegistrations.map((view) => Number(dateKey(view.registration?.dutyDate).slice(0, 4))).filter(Number.isInteger),
+    scheduleYear,
+  ])).sort((left, right) => right - left);
   const scheduleMonthLabel = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${scheduleMonth}-01T00:00:00Z`));
 
   useEffect(() => {
@@ -138,9 +146,21 @@ export function DormitoryView({
         {actionError && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{actionError}</p>}
 
         <Card>
-          <CardHeader className="flex w-full flex-row items-center justify-between gap-4 border-b border-slate-100">
+          <CardHeader className="flex w-full flex-col items-start justify-between gap-3 border-b border-slate-100 sm:flex-row sm:items-center sm:gap-4">
             <div className="flex min-w-0 items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700"><CalendarDays aria-hidden="true" className="size-4" /></span><div className="min-w-0"><h2 className="text-base font-semibold capitalize text-slate-900">График на {scheduleMonthLabel}</h2><p className="mt-0.5 text-xs text-slate-500">{canViewRegistrations ? "Общежитие, этаж, дата и пользователь" : "Занятые этажи и комнаты"}</p></div></div>
-            <div className="flex shrink-0 items-center gap-3">{canViewRegistrations && <label className="sr-only" htmlFor="duty-schedule-month">Месяц графика</label>}{canViewRegistrations && <input id="duty-schedule-month" type="month" value={scheduleMonth} onChange={(event) => { if (event.target.value) setScheduleMonth(event.target.value); }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700" />}<CountBadge value={canViewRegistrations ? visibleManagedRegistrations.length : calendar.length} label={pluralizeCount(canViewRegistrations ? visibleManagedRegistrations.length : calendar.length, "дежурство", "дежурства", "дежурств")} /></div>
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+              {canViewRegistrations && <>
+                <label className="sr-only" htmlFor="duty-schedule-year">Год графика</label>
+                <select id="duty-schedule-year" value={scheduleYearText} onChange={(event) => setScheduleMonth(`${event.target.value}-${scheduleMonthNumber}`)} className="h-10 min-w-24 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
+                  {availableScheduleYears.map((year) => <option key={year} value={year}>{year}</option>)}
+                </select>
+                <label className="sr-only" htmlFor="duty-schedule-month">Месяц графика</label>
+                <select id="duty-schedule-month" value={scheduleMonthNumber} onChange={(event) => setScheduleMonth(`${scheduleYearText}-${event.target.value}`)} className="h-10 min-w-36 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
+                  {scheduleMonths.map((month, index) => <option key={month} value={String(index + 1).padStart(2, "0")}>{month}</option>)}
+                </select>
+              </>}
+              <CountBadge value={canViewRegistrations ? visibleManagedRegistrations.length : calendar.length} label={pluralizeCount(canViewRegistrations ? visibleManagedRegistrations.length : calendar.length, "дежурство", "дежурства", "дежурств")} />
+            </div>
           </CardHeader>
           <CardContent className="py-4">
             <CommonControlState isLoading={calendarLoading || (canViewRegistrations && managedRegistrationsLoading)} isError={calendarError || (canViewRegistrations && managedRegistrationsError)} isEmpty={canViewRegistrations ? visibleManagedRegistrations.length === 0 : calendar.length === 0} error={<CommonServiceError service="общежития" onRetry={() => void reload()} />} empty={<p className="py-5 text-sm text-slate-500">В этом месяце пока нет записей.</p>} styleWrapper="min-h-0">
