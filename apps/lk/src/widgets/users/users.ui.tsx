@@ -118,8 +118,8 @@ export function UsersView({
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-10">
-      <div className="mx-auto w-full max-w-7xl space-y-5">
+    <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-10">
+      <div className="mx-auto w-full min-w-0 max-w-7xl space-y-5">
         <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
             <span className="grid size-11 place-items-center rounded-xl bg-blue-50 text-blue-700"><UsersRound aria-hidden="true" className="size-5" /></span>
@@ -147,20 +147,20 @@ export function UsersView({
         {notice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{notice}</p>}
         {saveError && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{saveError}</p>}
 
-        <Card>
-          <CardHeader className="border-b border-slate-100">
-            <div className="flex w-full flex-wrap items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-slate-900">Список профилей</h2>
-              <div className="flex max-w-full flex-wrap gap-1.5" aria-label="Фильтр по роли">
+        <Card className="w-full min-w-0 overflow-hidden">
+          <CardHeader className="min-w-0 border-b border-slate-100 px-3 py-3 sm:px-6 sm:py-4">
+            <div className="flex w-full min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <h2 className="m-0 text-base font-semibold text-slate-900">Список профилей</h2>
+              <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-1.5" aria-label="Фильтр по роли">
                 {profileStats.map((stat) => (
-                  <button key={stat.label} type="button" aria-pressed={roleFilter === stat.role} onClick={() => setRoleFilter(stat.role)} className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium transition ${roleFilter === stat.role ? `${stat.color} ring-1 ring-current/20` : "bg-slate-50 text-slate-500 hover:bg-slate-100"}`}>
+                  <button key={stat.label} type="button" aria-pressed={roleFilter === stat.role} onClick={() => setRoleFilter(stat.role)} className={`inline-flex w-full min-w-0 items-center justify-between gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium transition sm:w-auto sm:justify-center ${roleFilter === stat.role ? `${stat.color} ring-1 ring-current/20` : "bg-slate-50 text-slate-500 hover:bg-slate-100"}`}>
                     {stat.label}<strong className="text-sm font-semibold">{stat.count}</strong>
                   </button>
                 ))}
               </div>
             </div>
           </CardHeader>
-          <CardContent className="space-y-3 py-3 sm:py-4">
+          <CardContent className="w-full min-w-0 space-y-3 overflow-hidden px-3 py-3 sm:px-6 sm:py-4">
             <label className="flex h-11 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
               <Search aria-hidden="true" className="size-4 shrink-0 text-slate-400" />
               <input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Поиск по ФИО, почте или UUID" aria-label="Поиск пользователей по ФИО, почте или UUID" className="min-w-0 flex-1 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400" />
@@ -172,7 +172,7 @@ export function UsersView({
               isEmpty={users.length === 0}
               error={<CommonServiceError service="MDM" onRetry={onReload} />}
               empty={<p className="py-5 text-sm text-slate-500">Пользователей пока нет.</p>}
-              styleWrapper="min-h-0"
+              styleWrapper="min-h-0 w-full min-w-0 overflow-hidden"
             >
               {filteredUsers.length === 0 ? <p className="py-5 text-sm text-slate-500">По заданным условиям пользователи не найдены.</p> : <>
               <div className="space-y-2 md:hidden">
@@ -282,7 +282,7 @@ export function UsersView({
           isEmpty={!profileDetails}
           error={<CommonServiceError service="MDM" onRetry={onRetryDetails} />}
           empty={<p className="py-5 text-sm text-slate-500">Полный профиль не найден.</p>}
-          styleWrapper="min-h-0"
+          styleWrapper="min-h-0 w-full min-w-0 overflow-hidden"
         >
           {profileDetails && <UserFullDetails profile={profileDetails} onEdit={() => setEditingProfile(true)} />}
         </CommonControlState>}
