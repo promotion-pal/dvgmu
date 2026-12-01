@@ -42,7 +42,6 @@ prod-db-volumes-migrate:
 prod-up:
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)
 	@docker network inspect dvgmu-backend >/dev/null 2>&1 || docker network create dvgmu-backend
-	@./scripts/migrate-postgres-to-docker-volumes.sh
 	@$(PROD_COMPOSE) -f services/mdm/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/tickets/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/analytics/docker-compose.yml up -d --build
