@@ -42,5 +42,5 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	mdmClient := serviceconnect.NewUserServiceClient(&http.Client{Timeout: cfg.GRPC.Timeout}, cfg.MDM.URL)
 	permissionChecker := mdmclient.New(mdmClient, cfg.GatewaySharedSecret, cfg.InternalServiceToken)
 	controller := dormitorygrpc.NewRegistrationController(registrationService, permissionChecker, permissionChecker, cfg.GatewaySharedSecret)
-	return &App{GRPCServer: grpcapp.New(log, controller, cfg.GRPC.Port)}
+	return &App{GRPCServer: grpcapp.New(log, controller, cfg.GRPC.Port, cfg.GRPC.AllowedOrigins)}
 }

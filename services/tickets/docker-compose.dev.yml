@@ -1,16 +1,19 @@
 services:
   dvgmu_ticket_db:
-    image: postgres:17
+    image: ${POSTGRES_IMAGE:-postgres:17}
+    command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
+      GRPC_ALLOWED_ORIGINS: ${TICKETS_ALLOWED_ORIGINS_DEV:-http://localhost:5173,http://localhost:3000}
       POSTGRES_USER: ${TICKETS_DB_USER:-root}
       POSTGRES_PASSWORD: ${TICKETS_DB_PASSWORD:-password}
       POSTGRES_DB: ${TICKETS_DB_NAME:-dvgmu_tickets_db}
+      DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     ports:
-      - "${TICKETS_DB_PORT:-5446}:5432"
+      - "${TICKETS_DB_PORT:-5446}:${DB_INTERNAL_PORT:-5432}"
     volumes:
       - tickets_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -24,16 +27,16 @@ services:
       dvgmu_ticket_db:
         condition: service_healthy
     ports:
-      - "${TICKETS_GRPC_PORT:-4050}:4050"
+      - "${TICKETS_GRPC_PORT:-4050}:${TICKETS_GRPC_PORT:-4050}"
     environment:
-      DB_HOST: dvgmu_ticket_db
-      DB_PORT: "5432"
+      DB_HOST: ${TICKETS_DB_HOST:-dvgmu_ticket_db}
+      DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${TICKETS_DB_USER:-root}
       DB_PASSWORD: ${TICKETS_DB_PASSWORD:-password}
       DB_NAME: ${TICKETS_DB_NAME:-dvgmu_tickets_db}
-      DB_SSLMODE: disable
-      GRPC_PORT: "4050"
-      MDM_URL: http://host.docker.internal:4051
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+      GRPC_PORT: "${TICKETS_GRPC_PORT:-4050}"
+      MDM_URL: ${TICKETS_MDM_URL_DEV:-http://host.docker.internal:4051}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
     restart: unless-stopped
 

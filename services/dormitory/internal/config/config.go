@@ -18,8 +18,9 @@ type Config struct {
 }
 
 type GRPCConfig struct {
-	Port    int           `yaml:"port" env:"GRPC_PORT"`
-	Timeout time.Duration `yaml:"timeout" env:"GRPC_TIMEOUT"`
+	Port           int           `yaml:"port" env:"GRPC_PORT"`
+	Timeout        time.Duration `yaml:"timeout" env:"GRPC_TIMEOUT"`
+	AllowedOrigins []string      `yaml:"allowed_origins" env:"GRPC_ALLOWED_ORIGINS" env-separator:","`
 }
 
 type DatabaseConfig struct {

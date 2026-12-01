@@ -27,16 +27,12 @@ func New(
 	log *slog.Logger,
 	analyticHandler *grpc.AnalyticHandler,
 	port int,
+	allowedOrigins []string,
 ) *App {
 	mux := http.NewServeMux()
 
 	corsHandler := cors.New(cors.Options{
-		AllowedOrigins: []string{
-			"http://localhost:3000",
-			"http://localhost:5173",
-			"https://analytics.dvgmu.promotion-pal.ru",
-			"https://api.mentor.fesmu.ru",
-		},
+		AllowedOrigins: allowedOrigins,
 		AllowedMethods: []string{
 			"GET", "POST", "OPTIONS", "PUT", "DELETE",
 		},

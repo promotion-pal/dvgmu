@@ -5,16 +5,16 @@ services:
       context: ../..
       dockerfile: services/api-gateway/Dockerfile
     environment:
-      GATEWAY_PORT: "4000"
-      GATEWAY_AUTH_URL: http://dvgmu_auth:4000
+      GATEWAY_PORT: "${GATEWAY_INTERNAL_PORT:-4000}"
+      GATEWAY_AUTH_URL: ${GATEWAY_AUTH_URL:-http://dvgmu_auth:4000}
       GATEWAY_MDM_URL: ${GATEWAY_MDM_URL:-http://dvgmu_mdm_api:4000}
-      GATEWAY_TICKETS_URL: http://dvgmu_apps_api:4000
-      GATEWAY_DORMITORY_URL: http://dvgmu_dormitory_api:4000
-      GATEWAY_FILE_URL: http://dvgmu_file_api:4000
-      GATEWAY_ANALYTICS_URL: http://dvgmu_analytics_api:4000
+      GATEWAY_TICKETS_URL: ${GATEWAY_TICKETS_URL:-http://dvgmu_apps_api:4000}
+      GATEWAY_DORMITORY_URL: ${GATEWAY_DORMITORY_URL:-http://dvgmu_dormitory_api:4000}
+      GATEWAY_FILE_URL: ${GATEWAY_FILE_URL:-http://dvgmu_file_api:4000}
+      GATEWAY_ANALYTICS_URL: ${GATEWAY_ANALYTICS_URL:-http://dvgmu_analytics_api:4000}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET}
-      JWT_ISSUER: dvgmu-auth
+      JWT_ISSUER: ${JWT_ISSUER:-dvgmu-auth}
       GATEWAY_ALLOWED_ORIGINS: ${GATEWAY_PROD_ALLOWED_ORIGINS:-https://api.mentor.fesmu.ru}
     networks:
       - traefik-network
@@ -27,7 +27,7 @@ services:
       - traefik.http.routers.dvgmu-api.entrypoints=${TRAEFIK_ENTRYPOINTS:-websecure}
       - traefik.http.routers.dvgmu-api.tls=true
       - traefik.http.routers.dvgmu-api.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
-      - traefik.http.services.dvgmu-api.loadbalancer.server.port=4000
+      - traefik.http.services.dvgmu-api.loadbalancer.server.port=${GATEWAY_INTERNAL_PORT:-4000}
     restart: unless-stopped
 
 networks:

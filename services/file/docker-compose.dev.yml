@@ -1,16 +1,18 @@
 services:
   dvgmu_file_db:
-    image: postgres:17
+    image: ${POSTGRES_IMAGE:-postgres:17}
+    command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
       POSTGRES_USER: ${FILE_DB_USER:-root}
       POSTGRES_PASSWORD: ${FILE_DB_PASSWORD:-password}
       POSTGRES_DB: ${FILE_DB_NAME:-dvgmu_file_db}
+      DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     ports:
-      - "${FILE_DB_PORT:-5450}:5432"
+      - "${FILE_DB_PORT:-5450}:${DB_INTERNAL_PORT:-5432}"
     volumes:
       - file_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -24,20 +26,22 @@ services:
       dvgmu_file_db:
         condition: service_healthy
     ports:
-      - "${FILE_GRPC_PORT:-4055}:4055"
+      - "${FILE_GRPC_PORT:-4055}:${FILE_GRPC_PORT:-4055}"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
-      DB_HOST: dvgmu_file_db
-      DB_PORT: "5432"
+      DB_HOST: ${FILE_DB_HOST:-dvgmu_file_db}
+      DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${FILE_DB_USER:-root}
       DB_PASSWORD: ${FILE_DB_PASSWORD:-password}
       DB_NAME: ${FILE_DB_NAME:-dvgmu_file_db}
-      GRPC_PORT: "4055"
-      FILE_STORAGE_PATH: /data/files
-      FILE_MDM_URL: http://host.docker.internal:4051
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+      GRPC_PORT: "${FILE_GRPC_PORT:-4055}"
+      FILE_STORAGE_PATH: ${FILE_STORAGE_PATH:-/data/files}
+      FILE_MDM_URL: ${FILE_MDM_URL_DEV:-http://host.docker.internal:4051}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
+      TZ: ${TZ:-Asia/Vladivostok}
     volumes:
       - file_data:/data/files
     restart: unless-stopped

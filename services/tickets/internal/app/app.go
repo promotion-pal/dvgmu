@@ -43,5 +43,5 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	permissionChecker := mdmclient.New(mdmClient, cfg.GatewaySharedSecret)
 	taskService := service.NewTaskService(taskStorage, permissionChecker)
 	controller := ticketgrpc.NewTaskController(taskService, cfg.GatewaySharedSecret)
-	return &App{GRPCServer: grpcapp.New(log, controller, cfg.GRPC.Port)}
+	return &App{GRPCServer: grpcapp.New(log, controller, cfg.GRPC.Port, cfg.GRPC.AllowedOrigins)}
 }

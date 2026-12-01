@@ -23,7 +23,7 @@ type App struct {
 	port       int
 }
 
-func New(log *slog.Logger, controller *ticketgrpc.TaskController, port int) *App {
+func New(log *slog.Logger, controller *ticketgrpc.TaskController, port int, allowedOrigins []string) *App {
 	mux := http.NewServeMux()
 	path, handler := serviceconnect.NewTaskServiceHandler(controller)
 	mux.Handle(path, handler)
@@ -32,11 +32,7 @@ func New(log *slog.Logger, controller *ticketgrpc.TaskController, port int) *App
 	mux.Handle(grpcreflect.NewHandlerV1Alpha(reflector))
 
 	corsHandler := cors.New(cors.Options{
-		AllowedOrigins: []string{
-			"http://localhost:3000",
-			"http://localhost:5173",
-			"https://tickets.dvgmu.promotion-pal.ru",
-		},
+		AllowedOrigins: allowedOrigins,
 		AllowedMethods: []string{"POST", "OPTIONS"},
 		AllowedHeaders: []string{
 			"Content-Type",

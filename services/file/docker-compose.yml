@@ -1,17 +1,19 @@
 services:
   dvgmu_file_db:
     container_name: dvgmu_file_db
-    image: postgres:17
+    image: ${POSTGRES_IMAGE:-postgres:17}
+    command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
       POSTGRES_USER: ${FILE_DB_USER:-root}
       POSTGRES_PASSWORD: ${FILE_DB_PASSWORD:?Set FILE_DB_PASSWORD}
       POSTGRES_DB: ${FILE_DB_NAME:-dvgmu_file_db}
+      DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     volumes:
       - dvgmu_file_pgdata:/var/lib/postgresql/data
     networks: [dvgmu-backend]
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -26,19 +28,20 @@ services:
       dvgmu_file_db:
         condition: service_healthy
     environment:
-      DB_HOST: dvgmu_file_db
-      DB_PORT: "5432"
+      DB_HOST: ${FILE_DB_HOST:-dvgmu_file_db}
+      DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${FILE_DB_USER:-root}
       DB_PASSWORD: ${FILE_DB_PASSWORD:?Set FILE_DB_PASSWORD}
       DB_NAME: ${FILE_DB_NAME:-dvgmu_file_db}
-      GRPC_PORT: "4000"
-      FILE_STORAGE_PATH: /data/files
-      FILE_MDM_URL: http://dvgmu_mdm_api:4000
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+      GRPC_PORT: "${FILE_GRPC_INTERNAL_PORT:-4000}"
+      FILE_STORAGE_PATH: ${FILE_STORAGE_PATH:-/data/files}
+      FILE_MDM_URL: ${FILE_MDM_URL:-http://dvgmu_mdm_api:4000}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN}
-      TZ: Asia/Vladivostok
+      TZ: ${TZ:-Asia/Vladivostok}
     volumes:
-      - ./data/files:/data/files
+      - ${FILE_STORAGE_HOST_PATH:-./data/files}:${FILE_STORAGE_PATH:-/data/files}
     networks: [dvgmu-backend]
     restart: unless-stopped
 

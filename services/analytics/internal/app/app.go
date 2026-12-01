@@ -57,6 +57,7 @@ func New(
 		log,
 		analyticHandler,
 		cfg.GRPC.Port,
+		cfg.GRPC.AllowedOrigins,
 	)
 
 	return &App{

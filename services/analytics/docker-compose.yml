@@ -1,18 +1,21 @@
 services:
   dvgmu_analytics_db:
     container_name: dvgmu_analytics_db
-    image: postgres:17
+    image: ${POSTGRES_IMAGE:-postgres:17}
+    command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
+      GRPC_ALLOWED_ORIGINS: ${ANALYTICS_ALLOWED_ORIGINS:-https://api.mentor.fesmu.ru}
       POSTGRES_USER: ${ANALYTICS_DB_USER:-root}
       POSTGRES_PASSWORD: ${ANALYTICS_DB_PASSWORD:-password}
       POSTGRES_DB: ${ANALYTICS_DB_NAME:-dvgmu_analytics_db}
+      DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     volumes:
       - dvgmu_analytics_pgdata:/var/lib/postgresql/data
     networks:
       - dvgmu-backend
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -29,12 +32,12 @@ services:
         condition: service_healthy
     environment:
       DB_HOST: ${ANALYTICS_DB_HOST:-dvgmu_analytics_db}
-      DB_PORT: "5432"
+      DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${ANALYTICS_DB_USER:-root}
       DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:-password}
       DB_NAME: ${ANALYTICS_DB_NAME:-dvgmu_analytics_db}
-      DB_SSLMODE: disable
-      GRPC_PORT: "4000"
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+      GRPC_PORT: "${ANALYTICS_GRPC_INTERNAL_PORT:-4000}"
       REEVALUATION: ${ANALYTICS_REEVALUATION:-0}
     networks:
       - dvgmu-backend

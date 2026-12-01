@@ -22,7 +22,7 @@ type App struct {
 	port       int
 }
 
-func New(log *slog.Logger, controller *grpc.RegistrationController, port int) *App {
+func New(log *slog.Logger, controller *grpc.RegistrationController, port int, allowedOrigins []string) *App {
 	mux := http.NewServeMux()
 	path, handler := serviceconnect.NewDormitoryServiceHandler(controller)
 	mux.Handle(path, handler)
@@ -30,7 +30,7 @@ func New(log *slog.Logger, controller *grpc.RegistrationController, port int) *A
 	mux.Handle(grpcreflect.NewHandlerV1(reflector))
 	mux.Handle(grpcreflect.NewHandlerV1Alpha(reflector))
 	corsHandler := cors.New(cors.Options{
-		AllowedOrigins: []string{"http://localhost:5173", "https://api.mentor.fesmu.ru"},
+		AllowedOrigins: allowedOrigins,
 		AllowedMethods: []string{"POST", "OPTIONS"},
 		AllowedHeaders: []string{"Content-Type", "Connect-Protocol-Version", "Grpc-Timeout", "X-Grpc-Web", "X-User-Agent"},
 		ExposedHeaders: []string{"Grpc-Status", "Grpc-Message", "Grpc-Status-Details-Bin"},
