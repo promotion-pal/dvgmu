@@ -2,7 +2,8 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
 import type { GetQueueTaskResponse, QueueTasksCursor } from "@fesmu/contract/tasks/service/task_service_pb";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { listMyQueues, taskCallOptions, taskClient } from "@/features/tasks/api";
 import { CommonError } from "@/shared/components/state";
@@ -14,6 +15,7 @@ import { TaskAssignment } from "./task-assignment";
 import { TaskDetails } from "./task-details";
 import { TaskFilters } from "./task-filters";
 import { TaskList } from "./task-list";
+import { TaskTransfer } from "./task-transfer";
 import { useTaskAction } from "./use-task-action";
 
 type QueuesState = { status: "loading" | "error" } | { status: "ready"; queues: Queue[] };
@@ -135,6 +137,8 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
   uuid: string;
   onDenied: () => void;
 }) {
+  const navigate = useNavigate();
+  const { search } = useLocation();
   const [state, setState] = useState<CardState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -183,6 +187,18 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
           </div>
           <TaskDetails data={state.data} assigneeUuid={state.data.assigneeUuid ?? ""} />
         </>
+      )}
+      {state.status === "ready" && task && !task.completedAt && (
+        <TaskTransfer uuid={uuid} pending={pending} onTransfer={(targetQueueCode, reason) => void run(
+          async () => {
+            await taskClient.transferTask({ uuid, targetQueueCode, expectedVersion: task.version, reason }, taskCallOptions);
+          },
+          "Не удалось передать заявку. Попробуйте ещё раз.",
+          () => {
+            toast.success("Заявка передана в другую очередь.");
+            navigate({ pathname: ROUTE.WORK_QUEUES, search }, { replace: true });
+          },
+        )} />
       )}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {state.status === "ready" && task && !state.data.assigneeUuid && (

@@ -122,6 +122,13 @@ export function listEligibleAssignees(uuid: string, signal: AbortSignal) {
   });
 }
 
+export function listTransferTargets(uuid: string, signal: AbortSignal) {
+  return collectPages(async (afterCode = "") => {
+    const page = await taskClient.listTransferTargets({ uuid, afterCode }, { ...taskCallOptions, signal });
+    return { items: page.queues, next: page.nextAfterCode || undefined };
+  });
+}
+
 export function listTaskStatuses(signal: AbortSignal, active?: boolean) {
   return collectPages(async (after?: StatusCursor) => {
     const page = await taskStatuses.listStatuses(

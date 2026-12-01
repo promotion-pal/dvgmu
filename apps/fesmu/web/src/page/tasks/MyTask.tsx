@@ -90,6 +90,7 @@ function HistoryEvents({ events }: { events: MyTaskHistoryEvent[] }) {
 const historyLabels = new Map([
   ["registered", "Заявка зарегистрирована"],
   ["assigned", "Назначен исполнитель"],
+  ["transferred", "Заявка передана в другую очередь"],
   ["started", "Взята в работу"],
   ["completed", "Заявка завершена"],
 ]);
