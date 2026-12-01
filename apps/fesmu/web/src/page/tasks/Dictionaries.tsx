@@ -187,7 +187,7 @@ async function readServices(signal: AbortSignal, directionId?: bigint) {
 
   return services.map((service) => ({
     ...service,
-    queues: queues.get(service.id)?.join(", ") || "Очередь разбора",
+    queues: queues.get(service.id)?.join(", ") || "Без активного маршрута",
   }));
 }
 

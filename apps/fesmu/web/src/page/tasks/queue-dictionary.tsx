@@ -1,14 +1,15 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
 import { PlusIcon } from "lucide-react";
-import { useCallback, useState } from "react";
-import { listTaskQueues, queueCatalog, taskCallOptions } from "@/features/tasks/api";
+import { useCallback, useState, type FormEvent } from "react";
+import { listTaskQueues, queueCatalog, queueClient, taskCallOptions } from "@/features/tasks/api";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { ActivityFilter, DictionaryData, DictionaryForm, SaveButton, dictionaryCard } from "./dictionary-shared";
+import { ActivityFilter, DictionaryData, DictionaryForm, SaveButton, dictionaryCard, selectClass } from "./dictionary-shared";
 import { QueueViewAccess } from "./queue-view-access";
 
 type QueueDialog = { kind: "edit"; queue?: Queue } | { kind: "access"; queue: Queue };
@@ -27,6 +28,17 @@ export function QueueDictionary() {
           <PlusIcon /> Создать очередь
         </Button>
       </div>
+      <section aria-labelledby="review-queue-heading" className="space-y-3 rounded-lg border p-3">
+        <div className="space-y-1">
+          <h3 id="review-queue-heading" className="text-sm font-semibold">Очередь разбора</h3>
+          <p className="text-sm text-muted-foreground">
+            Сюда попадают новые заявки, для которых не удалось выбрать рабочую очередь по маршруту услуги.
+          </p>
+        </div>
+        <DictionaryData key={revision} load={loadReviewQueue}>
+          {({ queueCode, queues }) => <ReviewQueueForm queueCode={queueCode} queues={queues} />}
+        </DictionaryData>
+      </section>
       <ActivityFilter value={active} onChange={setActive} />
       <DictionaryData key={`${revision}:${active}`} load={load}>
         {(queues) => queues.length ? (
@@ -80,6 +92,78 @@ export function QueueDictionary() {
         )}
       </Dialog>
     </div>
+  );
+}
+
+async function loadReviewQueue(signal: AbortSignal) {
+  const [{ queueCode }, queues] = await Promise.all([
+    queueClient.getReviewQueue({}, { ...taskCallOptions, signal }),
+    listTaskQueues(signal),
+  ]);
+  return { queueCode, queues };
+}
+
+function ReviewQueueForm({ queueCode, queues }: { queueCode?: string; queues: Queue[] }) {
+  const [saved, setSaved] = useState(queueCode ?? "");
+  const [selected, setSelected] = useState(saved);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ text: string; error?: boolean }>();
+  const activeQueues = queues.filter((queue) => queue.active);
+  const unavailableQueue = saved && !activeQueues.some(({ code }) => code === saved);
+  const savedQueueName = queues.find(({ code }) => code === saved)?.name ?? saved;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving || selected === saved) return;
+    setSaving(true);
+    setMessage(undefined);
+    try {
+      const { queueCode } = await queueClient.updateReviewQueue(
+        { queueCode: selected || undefined },
+        taskCallOptions,
+      );
+      setSaved(queueCode ?? "");
+      setSelected(queueCode ?? "");
+      setMessage({ text: queueCode ? "Очередь разбора сохранена." : "Настройка очереди разбора сброшена." });
+    } catch (error) {
+      const { code } = ConnectError.from(error);
+      setMessage({
+        text: code === Code.FailedPrecondition || code === Code.NotFound
+          ? "Выбранная очередь недоступна. Обновите страницу и выберите активную очередь."
+          : "Не удалось сохранить очередь разбора. Попробуйте ещё раз.",
+        error: true,
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form className="space-y-2" onSubmit={submit}>
+      <fieldset className="flex min-w-0 flex-wrap items-end gap-3" disabled={saving}>
+        <label className="grid min-w-0 w-full max-w-sm gap-1.5 text-sm font-medium">
+          Очередь для разбора
+          <select
+            className={selectClass}
+            value={selected}
+            onChange={({ target }) => {
+              setSelected(target.value);
+              setMessage(undefined);
+            }}
+          >
+            <option value="">Не выбрана</option>
+            {unavailableQueue && <option value={saved} disabled>{savedQueueName} (недоступна)</option>}
+            {activeQueues.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
+          </select>
+        </label>
+        <SaveButton label="Сохранить" saving={saving} disabled={selected === saved} />
+      </fieldset>
+      {message && (
+        <p role={message.error ? "alert" : "status"} className={message.error ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
+          {message.text}
+        </p>
+      )}
+    </form>
   );
 }
 
