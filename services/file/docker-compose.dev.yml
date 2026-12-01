@@ -38,7 +38,7 @@ services:
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${FILE_GRPC_PORT:-4055}"
       FILE_STORAGE_PATH: ${FILE_STORAGE_PATH:-/data/files}
-      FILE_MDM_URL: ${FILE_MDM_URL_DEV:-http://host.docker.internal:4051}
+      FILE_MDM_URL: ${MDM_URL_DEV:-http://host.docker.internal:4051}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
       TZ: ${TZ:-Asia/Vladivostok}

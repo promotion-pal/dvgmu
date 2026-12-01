@@ -31,7 +31,7 @@ services:
       AUTH_COOKIE_SECURE: "${AUTH_COOKIE_SECURE_DEV:-false}"
       AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
       AUTH_PROVIDER: ${AUTH_PROVIDER:-auth-test-db}
-      AUTH_MDM_URL: ${AUTH_MDM_URL_DEV:-http://host.docker.internal:4051}
+      AUTH_MDM_URL: ${MDM_URL_DEV:-http://host.docker.internal:4051}
       DB_HOST: ${AUTH_DB_HOST:-dvgmu_auth_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${AUTH_DB_USER:-root}

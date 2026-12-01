@@ -3,7 +3,7 @@ services:
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
-      GRPC_ALLOWED_ORIGINS: ${ANALYTICS_ALLOWED_ORIGINS_DEV:-http://localhost:5173,http://localhost:3000}
+      GRPC_ALLOWED_ORIGINS: ${DEV_ORIGINS:-http://localhost:5173,http://localhost:3000}
       POSTGRES_USER: ${ANALYTICS_DB_USER:-root}
       POSTGRES_PASSWORD: ${ANALYTICS_DB_PASSWORD:-password}
       POSTGRES_DB: ${ANALYTICS_DB_NAME:-dvgmu_analytics_db}

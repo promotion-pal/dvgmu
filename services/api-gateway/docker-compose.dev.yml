@@ -10,7 +10,7 @@ services:
     environment:
       GATEWAY_PORT: "${GATEWAY_PORT:-4052}"
       GATEWAY_AUTH_URL: ${GATEWAY_AUTH_URL_DEV:-http://host.docker.internal:4053}
-      GATEWAY_MDM_URL: ${GATEWAY_MDM_URL_DEV:-http://host.docker.internal:4051}
+      GATEWAY_MDM_URL: ${MDM_URL_DEV:-http://host.docker.internal:4051}
       GATEWAY_TICKETS_URL: ${GATEWAY_TICKETS_URL_DEV:-http://host.docker.internal:4050}
       GATEWAY_DORMITORY_URL: ${GATEWAY_DORMITORY_URL_DEV:-http://host.docker.internal:4054}
       GATEWAY_FILE_URL: ${GATEWAY_FILE_URL_DEV:-http://host.docker.internal:4055}
@@ -18,5 +18,5 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       JWT_ISSUER: ${JWT_ISSUER:-dvgmu-auth}
-      GATEWAY_ALLOWED_ORIGINS: ${GATEWAY_ALLOWED_ORIGINS:-http://localhost:5173}
+      GATEWAY_ALLOWED_ORIGINS: ${DEV_ORIGINS:-http://localhost:5173,http://localhost:3000}
     restart: unless-stopped

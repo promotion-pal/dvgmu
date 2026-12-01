@@ -4,7 +4,7 @@ services:
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
-      GRPC_ALLOWED_ORIGINS: ${TICKETS_ALLOWED_ORIGINS:-https://api.mentor.fesmu.ru}
+      GRPC_ALLOWED_ORIGINS: https://${APP_DOMAIN:-api.mentor.fesmu.ru}
       POSTGRES_USER: ${TICKETS_DB_USER:-root}
       POSTGRES_PASSWORD: ${TICKETS_DB_PASSWORD:-password}
       POSTGRES_DB: ${TICKETS_DB_NAME:-dvgmu_tickets_db}
@@ -38,7 +38,7 @@ services:
       DB_NAME: ${TICKETS_DB_NAME:-dvgmu_tickets_db}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${TICKETS_GRPC_INTERNAL_PORT:-4000}"
-      MDM_URL: ${TICKETS_MDM_URL:-http://dvgmu_mdm_api:4000}
+      MDM_URL: ${MDM_URL:-http://dvgmu_mdm_api:4000}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
     networks:
       - dvgmu-backend

@@ -37,7 +37,7 @@ services:
       GRPC_PORT: "${MDM_GRPC_PORT:-4051}"
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
-      GRPC_ALLOWED_ORIGINS: ${MDM_ALLOWED_ORIGINS_DEV:-http://localhost:5173,http://localhost:3000}
+      GRPC_ALLOWED_ORIGINS: ${DEV_ORIGINS:-http://localhost:5173,http://localhost:3000}
     restart: unless-stopped
 
 volumes:

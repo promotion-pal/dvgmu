@@ -3,7 +3,7 @@ services:
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
-      GRPC_ALLOWED_ORIGINS: ${TICKETS_ALLOWED_ORIGINS_DEV:-http://localhost:5173,http://localhost:3000}
+      GRPC_ALLOWED_ORIGINS: ${DEV_ORIGINS:-http://localhost:5173,http://localhost:3000}
       POSTGRES_USER: ${TICKETS_DB_USER:-root}
       POSTGRES_PASSWORD: ${TICKETS_DB_PASSWORD:-password}
       POSTGRES_DB: ${TICKETS_DB_NAME:-dvgmu_tickets_db}
@@ -36,7 +36,7 @@ services:
       DB_NAME: ${TICKETS_DB_NAME:-dvgmu_tickets_db}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${TICKETS_GRPC_PORT:-4050}"
-      MDM_URL: ${TICKETS_MDM_URL_DEV:-http://host.docker.internal:4051}
+      MDM_URL: ${MDM_URL_DEV:-http://host.docker.internal:4051}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
     restart: unless-stopped
 
