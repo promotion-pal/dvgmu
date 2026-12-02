@@ -48,19 +48,29 @@ func placementItems(ctx context.Context, store *storage.Storage, day *rpc.Worklo
 	if len(day.AdditionalWorkloads) >= 50 {
 		return nil, invalid("выберите не более 50 позиций нагрузки")
 	}
-	var items []models.WorkloadItem
-	seen := make(map[string]bool)
-	for _, ref := range workloadRefs(day) {
+	refs := workloadRefs(day)
+	ids := make([]string, 0, len(refs))
+	seen := make(map[string]bool, len(refs))
+	for _, ref := range refs {
 		if ref.GetId() == "" || ref.GetRevision() < 1 || seen[ref.Id] {
 			return nil, invalid("проверьте выбранные позиции и их версии")
 		}
 		seen[ref.Id] = true
-		item, err := store.WorkloadByID(ctx, ref.Id)
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		ids = append(ids, ref.Id)
+	}
+	rows, err := store.WorkloadByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[string]models.WorkloadItem, len(rows))
+	for _, row := range rows {
+		byID[row.ID] = row
+	}
+	items := make([]models.WorkloadItem, 0, len(refs))
+	for _, ref := range refs {
+		item, ok := byID[ref.Id]
+		if !ok {
 			return nil, connect.NewError(connect.CodeNotFound, errors.New("позиция нагрузки не найдена"))
-		}
-		if err != nil {
-			return nil, err
 		}
 		if item.Revision != ref.Revision {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("позиция изменилась, откройте её заново"))
@@ -300,7 +310,7 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 	if err := s.store.RefreshRooms(ctx); err != nil {
 		return nil, err
 	}
-	groups, err := s.groups(ctx)
+	groups, err := s.placementGroups(ctx, in.Day)
 	if err != nil {
 		return nil, err
 	}
@@ -368,6 +378,14 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 	return result, nil
 }
 
+func (s *Service) placementGroups(ctx context.Context, day *rpc.WorkloadDay) ([]Group, error) {
+	if day.GetWorkloadId() == "" || day.GetRevision() < 1 || day.GetExpectedAttendance() < 0 ||
+		day.GetExpectedAttendance() > 0 && len(day.GetAdditionalWorkloads()) == 0 {
+		return nil, nil
+	}
+	return s.groups(ctx)
+}
+
 func (p *placementPeriod) selectedDates(in *rpc.WorkloadPlaceRequest) ([]time.Time, error) {
 	if in.Day.Repeat == nil && len(in.SelectedDates) == 0 {
 		return p.dates, nil
@@ -408,10 +426,7 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 		return nil, err
 	}
 	digest := sha256.Sum256(append(append(data, 0), actor.ID...))
-	groups, err := s.groups(ctx)
-	if err != nil {
-		return nil, err
-	}
+	groups, groupsErr := s.placementGroups(ctx, in.Day)
 	var ids []string
 	err = s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
 		previous, err := tx.PlacementsByRequest(ctx, in.RequestId)
@@ -426,6 +441,9 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 				ids = append(ids, row.EventID)
 			}
 			return nil
+		}
+		if groupsErr != nil {
+			return groupsErr
 		}
 		p, err := loadPlacementPeriod(ctx, tx, in.Day, groups)
 		if err != nil {

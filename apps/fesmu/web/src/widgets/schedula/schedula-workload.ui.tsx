@@ -36,7 +36,7 @@ export function SchedulaWorkload() {
     const [version, setVersion] = useState(0);
     useEffect(() => {
         const controller = new AbortController();
-        schedulaClient.catalogFetch({}, { signal: controller.signal }).then(
+        schedulaClient.catalogFetch({ summaryOnly: true }, { signal: controller.signal }).then(
             (catalog) => { if (!controller.signal.aborted) setResult({ catalog }); },
             (cause: unknown) => { if (!controller.signal.aborted) setResult({ error: ConnectError.from(cause).rawMessage }); },
         );

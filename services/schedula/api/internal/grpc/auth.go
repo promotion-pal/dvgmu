@@ -15,6 +15,7 @@ import (
 	mdmenum "fesmu/contract/mdm/enum"
 	mdm "fesmu/contract/mdm/service"
 	mdmconnect "fesmu/contract/mdm/service/serviceconnect"
+	rpc "fesmu/contract/schedula/service"
 	schedulaconnect "fesmu/contract/schedula/service/serviceconnect"
 )
 
@@ -38,7 +39,8 @@ func Authenticate(token string, users mdmconnect.UserServiceClient, directory md
 			if id == "" {
 				return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("требуется вход в личный кабинет"))
 			}
-			actor, err := actorFromMDM(ctx, users, directory, id, req.Spec().Procedure == schedulaconnect.SchedulaServiceScheduleFetchProcedure)
+			schedule, _ := req.Any().(*rpc.ScheduleFetchRequest)
+			actor, err := actorFromMDM(ctx, users, directory, id, schedule, req.Spec().Procedure)
 			if err != nil {
 				return nil, err
 			}
@@ -47,7 +49,7 @@ func Authenticate(token string, users mdmconnect.UserServiceClient, directory md
 	}
 }
 
-func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, directory mdmconnect.UserDirectoryServiceClient, id string, needStudentGroups bool) (service.Actor, error) {
+func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, directory mdmconnect.UserDirectoryServiceClient, id string, schedule *rpc.ScheduleFetchRequest, procedure string) (service.Actor, error) {
 	response, err := users.UserFetchByUUID(ctx, connect.NewRequest(&mdm.UserFetchByUUIDRequest{Uuid: id}))
 	if connect.CodeOf(err) == connect.CodeNotFound {
 		return service.Actor{}, connect.NewError(connect.CodePermissionDenied, errors.New("учётная запись недоступна"))
@@ -81,7 +83,7 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 		!actor.CanFindSlots && !can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE, false) {
 		return service.Actor{}, connect.NewError(connect.CodePermissionDenied, errors.New("недостаточно прав"))
 	}
-	if student && needStudentGroups {
+	if student && (schedule != nil && !schedule.CapabilitiesOnly && (schedule.UpcomingMoves || !schedule.ByGroup)) {
 		groups, err := studentGroups(ctx, directory, id)
 		if err != nil {
 			return service.Actor{}, err

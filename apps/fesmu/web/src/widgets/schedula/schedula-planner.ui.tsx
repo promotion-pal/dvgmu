@@ -57,15 +57,15 @@ export function SchedulaPlanner() {
     useEffect(() => {
         const controller = new AbortController();
         const load = async () => {
-            const { canEdit, canPublish, canEditCatalog } = await schedulaClient.scheduleFetch({ personal: true, filter: { dateFrom: date } }, { signal: controller.signal });
-            const catalog = canEdit ? await schedulaClient.catalogFetch({}, { signal: controller.signal }) : undefined;
+            const { canEdit, canPublish, canEditCatalog } = await schedulaClient.scheduleFetch({ capabilitiesOnly: true, personal: true }, { signal: controller.signal });
+            const catalog = canEdit ? await schedulaClient.catalogFetch({ summaryOnly: true }, { signal: controller.signal }) : undefined;
             if (!controller.signal.aborted) setCatalogState({ canEdit, canPublish, canEditCatalog, catalog });
         };
         load().catch((cause: unknown) => {
             if (!controller.signal.aborted) setCatalogState({ error: ConnectError.from(cause).rawMessage });
         });
         return () => controller.abort();
-    }, [date, version]);
+    }, [version]);
     const catalog = catalogState?.catalog;
     const terms = catalog?.catalog?.terms;
     const termParam = params.get("workload");

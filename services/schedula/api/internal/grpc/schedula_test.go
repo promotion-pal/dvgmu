@@ -118,6 +118,39 @@ func TestCalendarMetadataFetch(t *testing.T) {
 	}
 }
 
+func TestScheduleCapabilitiesOnly(t *testing.T) {
+	mdmMux := http.NewServeMux()
+	mdmMux.Handle(mdmconnect.NewUserServiceHandler(testDirectory{}))
+	directory := httptest.NewServer(mdmMux)
+	t.Cleanup(directory.Close)
+	users := mdmconnect.NewUserServiceClient(directory.Client(), directory.URL)
+	svc := service.New(nil, time.UTC, nil)
+	token := rand.Text()
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	_, handler := serviceconnect.NewSchedulaServiceHandler(grpc.New(svc, users, nil, log),
+		connect.WithInterceptors(grpc.Authenticate(token, users, nil)))
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	client := serviceconnect.NewSchedulaServiceClient(server.Client(), server.URL)
+
+	for _, tt := range []struct {
+		user string
+		want *rpc.ScheduleFetchResponse
+	}{
+		{"student", &rpc.ScheduleFetchResponse{}},
+		{"teacher", &rpc.ScheduleFetchResponse{}},
+		{"scheduler", &rpc.ScheduleFetchResponse{CanEdit: true, CanSearchSlots: true}},
+	} {
+		req := signed(&rpc.ScheduleFetchRequest{
+			CapabilitiesOnly: true, Filter: &pb.ScheduleFilter{DateFrom: "invalid"}, IncludeDrafts: true, UpcomingMoves: true,
+		}, map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": tt.user})
+		result, err := client.ScheduleFetch(t.Context(), req)
+		if err != nil || !proto.Equal(result.Msg, tt.want) {
+			t.Fatalf("capabilities for %s: %v, %v", tt.user, result, err)
+		}
+	}
+}
+
 func TestScheduleLifecycle(t *testing.T) {
 	open := testDatabase(t)
 	db := open(t)
@@ -125,8 +158,8 @@ func TestScheduleLifecycle(t *testing.T) {
 	token := rand.Text()
 
 	mdmMux := http.NewServeMux()
-	var testingRevoked atomic.Bool
-	mdm := testDirectory{testingRevoked: &testingRevoked}
+	var testingRevoked, studentFacetsUnavailable atomic.Bool
+	mdm := testDirectory{testingRevoked: &testingRevoked, studentFacetsUnavailable: &studentFacetsUnavailable}
 	mdmMux.Handle(mdmconnect.NewUserServiceHandler(mdm))
 	mdmMux.Handle(mdmconnect.NewUserDirectoryServiceHandler(mdm))
 	directory := httptest.NewServer(mdmMux)
@@ -471,6 +504,11 @@ func TestScheduleLifecycle(t *testing.T) {
 	}
 	if items := public(client); len(items) != 0 {
 		t.Fatalf("public schedule exposed a holiday event: %v", items)
+	}
+	summary, err := client.CatalogFetch(ctx, signed(&rpc.CatalogFetchRequest{SummaryOnly: true}, admin()))
+	if err != nil || len(summary.Msg.GetCatalog().GetTerms()) != 2 || len(summary.Msg.GetCatalog().GetHolidays()) != 0 ||
+		len(summary.Msg.GetCatalog().GetRooms()) == 0 || len(summary.Msg.GetInstructors()) == 0 || len(summary.Msg.GetStudentGroups()) == 0 {
+		t.Fatalf("catalog summary: %v, %v", summary, err)
 	}
 	nextDay, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{
 		Filter: &pb.ScheduleFilter{DateFrom: "2026-11-25"},
@@ -895,6 +933,22 @@ func TestScheduleLifecycle(t *testing.T) {
 		if replay, err := put(); err != nil || replay.Msg.EventId != id {
 			t.Fatalf("repeat confirmation: %v, %v", replay, err)
 		}
+		t.Run("placement with unavailable student counts", func(t *testing.T) {
+			studentFacetsUnavailable.Store(true)
+			t.Cleanup(func() { studentFacetsUnavailable.Store(false) })
+			if replay, err := put(); err != nil || replay.Msg.EventId != id {
+				t.Fatalf("repeat confirmation during MDM outage: %v, %v", replay, err)
+			}
+			if _, err := client.WorkloadGridFetch(ctx, signed(gridReq, as("scheduler"))); connect.CodeOf(err) != connect.CodeUnavailable {
+				t.Fatalf("automatic attendance during MDM outage: %v", err)
+			}
+			manual := proto.CloneOf(gridReq)
+			manual.Day.ExpectedAttendance = 20
+			grid, err := client.WorkloadGridFetch(ctx, signed(manual, as("scheduler")))
+			if err != nil || grid.Msg.ExpectedAttendance != 20 {
+				t.Fatalf("manual attendance during MDM outage: %v, %v", grid, err)
+			}
+		})
 		place.StartMinute = 570 // The second academic start overlaps the first lesson.
 		blocked := cell()
 		for _, reason := range []string{"Площадка уже занята", "Преподаватель уже занят", "Группа или подгруппа уже занята"} {
@@ -1775,7 +1829,8 @@ func signed[T any](msg *T, headers map[string]string) *connect.Request[T] {
 type testDirectory struct {
 	mdmconnect.UnimplementedUserServiceHandler
 	mdmconnect.UnimplementedUserDirectoryServiceHandler
-	testingRevoked *atomic.Bool
+	testingRevoked           *atomic.Bool
+	studentFacetsUnavailable *atomic.Bool
 }
 
 func (d testDirectory) UserFetchByUUID(_ context.Context, req *connect.Request[mdm.UserFetchByUUIDRequest]) (*connect.Response[mdm.UserFetchByUUIDResponse], error) {
@@ -1805,9 +1860,12 @@ func (d testDirectory) UserFetchByUUID(_ context.Context, req *connect.Request[m
 	}, EffectivePermissions: permissions[req.Msg.Uuid]}), nil
 }
 
-func (testDirectory) UserDirectoryFetch(_ context.Context, req *connect.Request[mdm.UserDirectoryFetchRequest]) (*connect.Response[mdm.UserDirectoryFetchResponse], error) {
+func (d testDirectory) UserDirectoryFetch(_ context.Context, req *connect.Request[mdm.UserDirectoryFetchRequest]) (*connect.Response[mdm.UserDirectoryFetchResponse], error) {
 	if req.Msg.ProfileKind == "student" {
 		if req.Msg.IncludeFacets && req.Msg.ActiveStudentsOnly && req.Msg.Limit == 1 {
+			if d.studentFacetsUnavailable != nil && d.studentFacetsUnavailable.Load() {
+				return nil, connect.NewError(connect.CodeUnavailable, errors.New("student counts unavailable"))
+			}
 			return connect.NewResponse(&mdm.UserDirectoryFetchResponse{ProfileKind: "student", StudentFacets: []*mdm.UserDirectoryStudentFacet{
 				{Group: "402", Course: 4, Count: 12},
 				{Group: "301", Course: 3, Count: 12},

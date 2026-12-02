@@ -95,7 +95,7 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
             course, instructorId: publicView ? undefined : instructorId, subjectId, siteId, roomId: roomParam ? undefined : roomId,
             roomIds: calendarRoomIdsCodec.parse(roomParam ?? null), type: type as EventType | undefined,
         },
-        personal, byGroup: groupView, includeDrafts: !personal && !groupView, upcomingMoves: movesView,
+        personal, byGroup: groupView, includeDrafts: !personal && !groupView, includeGroupOptions: !groupView, upcomingMoves: movesView,
     }), [dateFrom, dateTo, publicView, audienceParam, group, subgroup, course, instructorId, subjectId, siteId, roomId, roomParam, type, personal, groupView, movesView]);
 
     useEffect(() => {
@@ -105,18 +105,24 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
             try {
                 if (publicView) {
                     const result = await schedulaClient.publicScheduleFetch({ filter: request }, { signal: controller.signal });
-                    if (!controller.signal.aborted) setState({ key: query, personal, kind: "public", result });
+                    if (controller.signal.aborted) return;
+                    setState({ key: query, personal, kind: "public", result });
+                    if (result.groupOptions) {
+                        const groups = new Map(result.groupOptions.groups.map((group) => [group, new Set<string>()]));
+                        setAudiences({ key: audienceKey, groups });
+                    }
                 } else {
                     const result = await schedulaClient.scheduleFetch(movesView ? { upcomingMoves: true } : query, { signal: controller.signal });
                     if (controller.signal.aborted) return;
-                    const loaded = { key: query, personal, kind: "private" as const, result };
+                    const loaded = { key: query, personal, kind: "private" as const, result,
+                        publicEventIds: result.archiveLinks && new Set(result.archiveLinks.eventIds) };
                     setState(loaded);
-                    if (groupView) {
+                    if (groupView || result.groupOptionsIncluded) {
                         const groups = new Map(result.groupOptions.map((group) => [group, new Set<string>()]));
                         for (const { group, subgroup } of result.subgroupOptions) groups.get(group)?.add(subgroup);
                         setAudiences({ key: audienceKey, groups, rooms: result.roomOptions });
                     }
-                    if (!movesView && !groupView && result.events.length && canReadCatalog(result)) {
+                    if (!result.archiveLinks && !movesView && !groupView && result.events.length && canReadCatalog(result)) {
                         // Only offer links that resolve in the anonymous archive.
                         const selectedGroups = [...new Set(request.audiences?.map(({ group }) => group))];
                         const archived = await schedulaClient.publicScheduleFetch({
@@ -141,7 +147,7 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
     useEffect(() => {
         if (!loadCatalog) return;
         const controller = new AbortController();
-        schedulaClient.catalogFetch({}, { signal: controller.signal }).then(
+        schedulaClient.catalogFetch({ summaryOnly: true }, { signal: controller.signal }).then(
             (result) => {
                 if (controller.signal.aborted) return;
                 setCatalog(result);
@@ -157,7 +163,8 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
     const loadAudiences = !movesView && !groupView && filtersOpen && (publicView || !defaultPersonal || loadCatalog);
     const currentAudiences = (loadAudiences || groupView) && audiences?.key === audienceKey ? audiences : undefined;
     useEffect(() => {
-        if (!loadAudiences || currentAudiences) return;
+        if (!loadAudiences || currentAudiences || state?.key !== query || state.kind === "error") return;
+        if (state.kind === "public" ? state.result.groupOptions : state.result.groupOptionsIncluded) return;
         const controller = new AbortController();
         const options = { signal: controller.signal };
         const filter = { dateFrom, dateTo };
@@ -191,7 +198,7 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
         };
         void load();
         return () => controller.abort();
-    }, [audienceKey, currentAudiences, dateFrom, dateTo, loadAudiences, publicView]);
+    }, [audienceKey, currentAudiences, dateFrom, dateTo, loadAudiences, publicView, query, state]);
 
     return {
         filter, setFilter, dateFrom, dateTo, groupView, movesView, personal, managesSchedule, state: state?.key === query && state.personal === personal &&

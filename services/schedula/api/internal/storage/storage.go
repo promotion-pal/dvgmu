@@ -36,13 +36,27 @@ func (s *Storage) Event(ctx context.Context, id string) (models.Event, error) {
 	return event, err
 }
 
-func (s *Storage) Events(ctx context.Context, from, to time.Time, drafts bool) ([]models.Event, error) {
-	return findCalendarEvents(s.events(ctx), from, to, drafts)
+type PersonalCalendar struct {
+	InstructorID string
+	Groups       []string
 }
 
-func (s *Storage) UpcomingMoves(ctx context.Context, from time.Time, includeCancelled bool) ([]models.Event, error) {
+func (p *PersonalCalendar) filter(query *gorm.DB) *gorm.DB {
+	if p == nil {
+		return query
+	}
+	return query.Where(`(events.instructor_id = NULLIF(?, '') OR EXISTS (
+		SELECT 1 FROM jsonb_array_elements(events.audiences) a WHERE a->>'Group' IN ?
+	))`, p.InstructorID, p.Groups)
+}
+
+func (s *Storage) Events(ctx context.Context, from, to time.Time, drafts bool, personal *PersonalCalendar) ([]models.Event, error) {
+	return findCalendarEvents(personal.filter(s.events(ctx)), from, to, drafts)
+}
+
+func (s *Storage) UpcomingMoves(ctx context.Context, from time.Time, includeCancelled bool, personal *PersonalCalendar) ([]models.Event, error) {
 	var events []models.Event
-	err := s.events(ctx).
+	err := personal.filter(s.events(ctx)).
 		Where("events.date >= ?", from).
 		Where(`((? AND events.status = ?) OR (events.status = ?
 			AND NOT EXISTS (SELECT 1 FROM holidays WHERE holidays.date = events.date)
@@ -68,13 +82,13 @@ func findCalendarEvents(query *gorm.DB, from, to time.Time, drafts bool) ([]mode
 	return events, err
 }
 
-func (s *Storage) Transfers(ctx context.Context, from, to time.Time, drafts bool) ([]models.Event, error) {
+func (s *Storage) Transfers(ctx context.Context, from, to time.Time, drafts bool, personal *PersonalCalendar) ([]models.Event, error) {
 	var events []models.Event
 	statuses := []scheduleenum.EventStatus{scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED}
 	if drafts {
 		statuses = append(statuses, scheduleenum.EventStatus_EVENT_STATUS_DRAFT)
 	}
-	err := s.events(ctx).
+	err := personal.filter(s.events(ctx)).
 		Joins("JOIN holidays ON holidays.date = events.date").
 		Joins("JOIN terms ON terms.id = events.term_id").
 		Where("terms.date_from <= ? AND terms.date_to >= ? AND events.status IN ?", to, from, statuses).
@@ -515,6 +529,12 @@ func (s *Storage) WorkloadByID(ctx context.Context, id string) (models.WorkloadI
 	var row models.WorkloadItem
 	err := s.workloadBalances(ctx).Take(&row, "workload_items.id = ?", id).Error
 	return row, err
+}
+
+func (s *Storage) WorkloadByIDs(ctx context.Context, ids []string) ([]models.WorkloadItem, error) {
+	var rows []models.WorkloadItem
+	err := s.workloadBalances(ctx).Where("workload_items.id IN ?", ids).Find(&rows).Error
+	return rows, err
 }
 
 func (s *Storage) SaveWorkload(ctx context.Context, row *models.WorkloadItem) (bool, error) {

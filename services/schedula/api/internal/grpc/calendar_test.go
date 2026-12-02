@@ -428,9 +428,13 @@ func TestPublicArchiveSeparatesTerms(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		audiences := []*pb.Audience{{Group: "301", Course: 3}}
+		if tc.term == "private" {
+			audiences = append(audiences, &pb.Audience{Group: "402", Subgroup: "2", Course: 4})
+		}
 		drafts, err := archive.Save(ctx, &rpc.EventSaveRequest{Details: &pb.EventInput{
 			TermId: tc.term, SubjectId: tc.term, Type: scheduleenum.EventType_EVENT_TYPE_LECTURE,
-			Audiences: []*pb.Audience{{Group: "301", Course: 3}}, InstructorId: "teacher", RoomId: tc.term,
+			Audiences: audiences, InstructorId: "teacher", RoomId: tc.term,
 			Date: tc.day, StartMinute: new(int32(540)), DurationMinutes: 90, ExpectedAttendance: 20,
 		}}, service.Actor{ID: "editor", CanEdit: true})
 		if err != nil {
@@ -447,8 +451,24 @@ func TestPublicArchiveSeparatesTerms(t *testing.T) {
 	view, err := archive.PublicSchedule(ctx, mixed)
 	if err != nil || len(view.Events) != 1 || view.Events[0].Id != ids["archive"] || view.AcademicWeek != 1 ||
 		len(view.Subjects) != 1 || view.Subjects[0].Id != "archive" || len(view.Sites) != 1 || view.Sites[0].Id != "archive" ||
-		len(view.Rooms) != 1 || view.Rooms[0].Id != "archive" {
+		len(view.Rooms) != 1 || view.Rooms[0].Id != "archive" || !slices.Equal(view.GroupOptions.GetGroups(), []string{"301"}) {
 		t.Fatalf("mixed public range: %v, %v", view, err)
+	}
+	filtered, err := archive.PublicSchedule(ctx, &pb.ScheduleFilter{DateFrom: mixed.DateFrom, DateTo: mixed.DateTo, Group: "402"})
+	if err != nil || len(filtered.Events) != 0 || !slices.Equal(filtered.GroupOptions.GetGroups(), []string{"301"}) {
+		t.Fatalf("filtered events and unfiltered public options: %v, %v", filtered, err)
+	}
+	request := &rpc.ScheduleFetchRequest{Filter: mixed, IncludeGroupOptions: true}
+	editor, err := archive.Schedule(ctx, request, service.Actor{CanEdit: true})
+	if err != nil || len(editor.Events) != 2 || !slices.Equal(editor.ArchiveLinks.GetEventIds(), []string{ids["archive"]}) ||
+		!editor.GroupOptionsIncluded || !slices.Equal(editor.GroupOptions, []string{"301", "402"}) ||
+		len(editor.SubgroupOptions) != 1 || editor.SubgroupOptions[0].Group != "402" || editor.SubgroupOptions[0].Subgroup != "2" {
+		t.Fatalf("editor calendar metadata: %v, %v", editor, err)
+	}
+	reader, err := archive.Schedule(ctx, request, service.Actor{Student: true, Groups: []string{"301"}})
+	if err != nil || len(reader.Events) != 2 || reader.ArchiveLinks != nil || reader.GroupOptionsIncluded ||
+		len(reader.GroupOptions) != 0 || len(reader.SubgroupOptions) != 0 || len(reader.Events[0].Details.Audiences) != 1 {
+		t.Fatalf("student calendar metadata: %v, %v", reader, err)
 	}
 	privateDay := &pb.ScheduleFilter{DateFrom: "2026-08-24"}
 	for _, tc := range []struct {

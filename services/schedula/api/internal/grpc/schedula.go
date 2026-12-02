@@ -36,7 +36,7 @@ func New(s *service.Service, users mdmconnect.UserServiceClient, directory mdmco
 
 func (h *Handler) ScheduleFetch(ctx context.Context, req *connect.Request[rpc.ScheduleFetchRequest]) (*connect.Response[rpc.ScheduleFetchResponse], error) {
 	actor := actorFromContext(ctx)
-	if err := require(!req.Msg.GetByGroup() || actor.Student || actor.Teacher); err != nil {
+	if err := require(req.Msg.GetCapabilitiesOnly() || !req.Msg.GetByGroup() || actor.Student || actor.Teacher); err != nil {
 		return nil, err
 	}
 	result, err := h.service.Schedule(ctx, req.Msg, actor)
@@ -95,7 +95,7 @@ func (h *Handler) CatalogFetch(ctx context.Context, req *connect.Request[rpc.Cat
 	if err := require(actor.CanReadCatalog()); err != nil {
 		return nil, err
 	}
-	catalog, err := h.service.Catalog(ctx, actor.CanEditCatalog)
+	catalog, err := h.service.Catalog(ctx, actor.CanEditCatalog && !req.Msg.GetSummaryOnly())
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
