@@ -74,7 +74,23 @@ func (h *Handler) PublicScheduleFetch(ctx context.Context, req *connect.Request[
 	return connect.NewResponse(result), nil
 }
 
-func (h *Handler) CatalogFetch(ctx context.Context, _ *connect.Request[rpc.CatalogFetchRequest]) (*connect.Response[rpc.CatalogFetchResponse], error) {
+func (h *Handler) TermFetch(ctx context.Context, req *connect.Request[rpc.TermFetchRequest]) (*connect.Response[rpc.TermFetchResponse], error) {
+	terms, err := h.service.Terms(ctx, req.Msg.GetDate())
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(&rpc.TermFetchResponse{Terms: terms}), nil
+}
+
+func (h *Handler) HolidayFetch(ctx context.Context, req *connect.Request[rpc.HolidayFetchRequest]) (*connect.Response[rpc.HolidayFetchResponse], error) {
+	holidays, err := h.service.Holidays(ctx, req.Msg.GetDateFrom(), req.Msg.GetDateTo())
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(&rpc.HolidayFetchResponse{Holidays: holidays}), nil
+}
+
+func (h *Handler) CatalogFetch(ctx context.Context, req *connect.Request[rpc.CatalogFetchRequest]) (*connect.Response[rpc.CatalogFetchResponse], error) {
 	actor := actorFromContext(ctx)
 	if err := require(actor.CanReadCatalog()); err != nil {
 		return nil, err

@@ -40,6 +40,84 @@ import (
 	"fesmu/contract/schedula/service/serviceconnect"
 )
 
+func TestCalendarMetadataFetch(t *testing.T) {
+	open := testDatabase(t)
+	ctx := t.Context()
+	svc := service.New(storage.New(open(t)), time.UTC, nil)
+	token := rand.Text()
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	_, handler := serviceconnect.NewSchedulaServiceHandler(grpc.New(svc, nil, nil, log),
+		connect.WithInterceptors(grpc.Authenticate(token, nil, nil)))
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	client := serviceconnect.NewSchedulaServiceClient(server.Client(), server.URL)
+	serviceHeaders := map[string]string{"Authorization": "Bearer " + token}
+
+	autumn := &pb.Term{Id: "autumn", Name: "Осенний семестр", DateFrom: "2026-09-01", DateTo: "2026-12-31"}
+	spring := &pb.Term{Id: "spring", Name: "Весенний семестр", DateFrom: "2027-01-02", DateTo: "2027-06-30"}
+	last := &pb.Holiday{Date: autumn.DateTo, Name: "Последний день семестра"}
+	first := &pb.Holiday{Date: spring.DateFrom, Name: "Первый день семестра"}
+	if err := svc.SaveCatalog(ctx, &pb.Catalog{
+		Terms:    []*pb.Term{spring, autumn},
+		Holidays: []*pb.Holiday{first, last, {Date: "2027-02-23", Name: "Праздник"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, headers := range []map[string]string{nil, {"Authorization": "Bearer wrong", "X-Schedula-User": "admin"}} {
+		if _, err := client.TermFetch(ctx, signed(&rpc.TermFetchRequest{}, headers)); connect.CodeOf(err) != connect.CodeUnauthenticated {
+			t.Fatalf("TermFetch without a valid service token: %v", err)
+		}
+		query := &rpc.HolidayFetchRequest{DateFrom: last.Date, DateTo: first.Date}
+		if _, err := client.HolidayFetch(ctx, signed(query, headers)); connect.CodeOf(err) != connect.CodeUnauthenticated {
+			t.Fatalf("HolidayFetch without a valid service token: %v", err)
+		}
+	}
+
+	for _, tc := range []struct {
+		date string
+		want []*pb.Term
+	}{
+		{"", []*pb.Term{autumn, spring}},
+		{autumn.DateTo, []*pb.Term{autumn}},
+		{spring.DateFrom, []*pb.Term{spring}},
+		{"2027-01-01", nil},
+	} {
+		result, err := client.TermFetch(ctx, signed(&rpc.TermFetchRequest{Date: tc.date}, serviceHeaders))
+		if err != nil || !proto.Equal(result.Msg, &rpc.TermFetchResponse{Terms: tc.want}) {
+			t.Fatalf("TermFetch(%q): %v, %v", tc.date, result, err)
+		}
+	}
+	if _, err := client.TermFetch(ctx, signed(&rpc.TermFetchRequest{Date: "2027-02-30"}, serviceHeaders)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("TermFetch with invalid date: %v", err)
+	}
+
+	for _, tc := range []struct {
+		from, to string
+		want     []*pb.Holiday
+	}{
+		{last.Date, first.Date, []*pb.Holiday{last, first}},
+		{last.Date, last.Date, []*pb.Holiday{last}},
+		{"2027-01-01", "2027-01-01", nil},
+	} {
+		query := &rpc.HolidayFetchRequest{DateFrom: tc.from, DateTo: tc.to}
+		result, err := client.HolidayFetch(ctx, signed(query, serviceHeaders))
+		if err != nil || !proto.Equal(result.Msg, &rpc.HolidayFetchResponse{Holidays: tc.want}) {
+			t.Fatalf("HolidayFetch(%q, %q): %v, %v", tc.from, tc.to, result, err)
+		}
+	}
+	for _, query := range []*rpc.HolidayFetchRequest{
+		{DateFrom: first.Date, DateTo: last.Date},
+		{DateTo: first.Date},
+		{DateFrom: last.Date},
+		{DateFrom: last.Date, DateTo: "2027-02-30"},
+	} {
+		if _, err := client.HolidayFetch(ctx, signed(query, serviceHeaders)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("HolidayFetch(%v) with invalid range: %v", query, err)
+		}
+	}
+}
+
 func TestScheduleLifecycle(t *testing.T) {
 	open := testDatabase(t)
 	db := open(t)

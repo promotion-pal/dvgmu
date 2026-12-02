@@ -96,6 +96,12 @@ const (
 	// SchedulaServiceHolidayDeleteProcedure is the fully-qualified name of the SchedulaService's
 	// HolidayDelete RPC.
 	SchedulaServiceHolidayDeleteProcedure = "/contract.schedula.service.SchedulaService/HolidayDelete"
+	// SchedulaServiceTermFetchProcedure is the fully-qualified name of the SchedulaService's TermFetch
+	// RPC.
+	SchedulaServiceTermFetchProcedure = "/contract.schedula.service.SchedulaService/TermFetch"
+	// SchedulaServiceHolidayFetchProcedure is the fully-qualified name of the SchedulaService's
+	// HolidayFetch RPC.
+	SchedulaServiceHolidayFetchProcedure = "/contract.schedula.service.SchedulaService/HolidayFetch"
 )
 
 // SchedulaServiceClient is a client for the contract.schedula.service.SchedulaService service.
@@ -121,6 +127,8 @@ type SchedulaServiceClient interface {
 	EventCancel(context.Context, *connect.Request[service.EventCancelRequest]) (*connect.Response[service.EventCancelResponse], error)
 	EventWorkloadFetch(context.Context, *connect.Request[service.EventWorkloadFetchRequest]) (*connect.Response[service.EventWorkloadFetchResponse], error)
 	HolidayDelete(context.Context, *connect.Request[service.HolidayDeleteRequest]) (*connect.Response[service.HolidayDeleteResponse], error)
+	TermFetch(context.Context, *connect.Request[service.TermFetchRequest]) (*connect.Response[service.TermFetchResponse], error)
+	HolidayFetch(context.Context, *connect.Request[service.HolidayFetchRequest]) (*connect.Response[service.HolidayFetchResponse], error)
 }
 
 // NewSchedulaServiceClient constructs a client for the contract.schedula.service.SchedulaService
@@ -260,6 +268,18 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(schedulaServiceMethods.ByName("HolidayDelete")),
 			connect.WithClientOptions(opts...),
 		),
+		termFetch: connect.NewClient[service.TermFetchRequest, service.TermFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceTermFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("TermFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		holidayFetch: connect.NewClient[service.HolidayFetchRequest, service.HolidayFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceHolidayFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("HolidayFetch")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -286,6 +306,8 @@ type schedulaServiceClient struct {
 	eventCancel         *connect.Client[service.EventCancelRequest, service.EventCancelResponse]
 	eventWorkloadFetch  *connect.Client[service.EventWorkloadFetchRequest, service.EventWorkloadFetchResponse]
 	holidayDelete       *connect.Client[service.HolidayDeleteRequest, service.HolidayDeleteResponse]
+	termFetch           *connect.Client[service.TermFetchRequest, service.TermFetchResponse]
+	holidayFetch        *connect.Client[service.HolidayFetchRequest, service.HolidayFetchResponse]
 }
 
 // ScheduleFetch calls contract.schedula.service.SchedulaService.ScheduleFetch.
@@ -393,6 +415,16 @@ func (c *schedulaServiceClient) HolidayDelete(ctx context.Context, req *connect.
 	return c.holidayDelete.CallUnary(ctx, req)
 }
 
+// TermFetch calls contract.schedula.service.SchedulaService.TermFetch.
+func (c *schedulaServiceClient) TermFetch(ctx context.Context, req *connect.Request[service.TermFetchRequest]) (*connect.Response[service.TermFetchResponse], error) {
+	return c.termFetch.CallUnary(ctx, req)
+}
+
+// HolidayFetch calls contract.schedula.service.SchedulaService.HolidayFetch.
+func (c *schedulaServiceClient) HolidayFetch(ctx context.Context, req *connect.Request[service.HolidayFetchRequest]) (*connect.Response[service.HolidayFetchResponse], error) {
+	return c.holidayFetch.CallUnary(ctx, req)
+}
+
 // SchedulaServiceHandler is an implementation of the contract.schedula.service.SchedulaService
 // service.
 type SchedulaServiceHandler interface {
@@ -417,6 +449,8 @@ type SchedulaServiceHandler interface {
 	EventCancel(context.Context, *connect.Request[service.EventCancelRequest]) (*connect.Response[service.EventCancelResponse], error)
 	EventWorkloadFetch(context.Context, *connect.Request[service.EventWorkloadFetchRequest]) (*connect.Response[service.EventWorkloadFetchResponse], error)
 	HolidayDelete(context.Context, *connect.Request[service.HolidayDeleteRequest]) (*connect.Response[service.HolidayDeleteResponse], error)
+	TermFetch(context.Context, *connect.Request[service.TermFetchRequest]) (*connect.Response[service.TermFetchResponse], error)
+	HolidayFetch(context.Context, *connect.Request[service.HolidayFetchRequest]) (*connect.Response[service.HolidayFetchResponse], error)
 }
 
 // NewSchedulaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -552,6 +586,18 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		connect.WithSchema(schedulaServiceMethods.ByName("HolidayDelete")),
 		connect.WithHandlerOptions(opts...),
 	)
+	schedulaServiceTermFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceTermFetchProcedure,
+		svc.TermFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("TermFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceHolidayFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceHolidayFetchProcedure,
+		svc.HolidayFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("HolidayFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.schedula.service.SchedulaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SchedulaServiceScheduleFetchProcedure:
@@ -596,6 +642,10 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceEventWorkloadFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceHolidayDeleteProcedure:
 			schedulaServiceHolidayDeleteHandler.ServeHTTP(w, r)
+		case SchedulaServiceTermFetchProcedure:
+			schedulaServiceTermFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceHolidayFetchProcedure:
+			schedulaServiceHolidayFetchHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -687,4 +737,12 @@ func (UnimplementedSchedulaServiceHandler) EventWorkloadFetch(context.Context, *
 
 func (UnimplementedSchedulaServiceHandler) HolidayDelete(context.Context, *connect.Request[service.HolidayDeleteRequest]) (*connect.Response[service.HolidayDeleteResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.HolidayDelete is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) TermFetch(context.Context, *connect.Request[service.TermFetchRequest]) (*connect.Response[service.TermFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.TermFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) HolidayFetch(context.Context, *connect.Request[service.HolidayFetchRequest]) (*connect.Response[service.HolidayFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.HolidayFetch is not implemented"))
 }

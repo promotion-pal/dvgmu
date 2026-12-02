@@ -28,7 +28,10 @@ func Authenticate(token string, users mdmconnect.UserServiceClient, directory md
 			if token == "" || subtle.ConstantTimeCompare(actual[:], expected[:]) != 1 {
 				return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("требуется служебный доступ"))
 			}
-			if req.Spec().Procedure == schedulaconnect.SchedulaServicePublicScheduleFetchProcedure {
+			switch req.Spec().Procedure {
+			case schedulaconnect.SchedulaServicePublicScheduleFetchProcedure,
+				schedulaconnect.SchedulaServiceTermFetchProcedure,
+				schedulaconnect.SchedulaServiceHolidayFetchProcedure:
 				return next(ctx, req)
 			}
 			id := strings.TrimSpace(req.Header().Get("X-Schedula-User"))

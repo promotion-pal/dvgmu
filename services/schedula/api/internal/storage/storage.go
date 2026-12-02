@@ -180,6 +180,16 @@ func (s *Storage) Term(ctx context.Context, id string) (models.Term, error) {
 	return term, err
 }
 
+func (s *Storage) Terms(ctx context.Context, day time.Time) ([]models.Term, error) {
+	query := s.db.WithContext(ctx)
+	if !day.IsZero() {
+		query = query.Where("date_from <= ? AND date_to >= ?", day, day)
+	}
+	var terms []models.Term
+	err := query.Order("date_from").Find(&terms).Error
+	return terms, err
+}
+
 func (s *Storage) FirstTermInRange(ctx context.Context, from, to time.Time) (models.Term, error) {
 	return firstTermInRange(s.db.WithContext(ctx), from, to)
 }
@@ -231,7 +241,7 @@ func (s *Storage) HolidaysInTerms(ctx context.Context, terms []models.Term) ([]m
 
 func (s *Storage) Holidays(ctx context.Context, from, to time.Time) ([]models.Holiday, error) {
 	var holidays []models.Holiday
-	err := s.db.WithContext(ctx).Where("date BETWEEN ? AND ?", from, to).Find(&holidays).Error
+	err := s.db.WithContext(ctx).Where("date BETWEEN ? AND ?", from, to).Order("date").Find(&holidays).Error
 	return holidays, err
 }
 
@@ -272,11 +282,12 @@ type Catalog struct {
 }
 
 func (s *Storage) Catalog(ctx context.Context, detailed bool) (Catalog, error) {
-	var c Catalog
-	db := s.db.WithContext(ctx)
-	if err := db.Order("date_from").Find(&c.Terms).Error; err != nil {
-		return c, err
+	terms, err := s.Terms(ctx, time.Time{})
+	if err != nil {
+		return Catalog{}, err
 	}
+	c := Catalog{Terms: terms}
+	db := s.db.WithContext(ctx)
 	if err := db.Order("name, id").Find(&c.Subjects).Error; err != nil {
 		return c, err
 	}
@@ -298,7 +309,7 @@ func (s *Storage) Catalog(ctx context.Context, detailed bool) (Catalog, error) {
 	if err := db.Order("from_site_id, to_site_id").Find(&c.TravelTimes).Error; err != nil {
 		return c, err
 	}
-	err := db.Order("date, start_minute, id").Find(&c.Bookings).Error
+	err = db.Order("date, start_minute, id").Find(&c.Bookings).Error
 	return c, err
 }
 

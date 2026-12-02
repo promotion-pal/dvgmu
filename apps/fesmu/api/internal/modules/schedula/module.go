@@ -41,6 +41,8 @@ func (m *Module) Mount(mux *http.ServeMux, _ ...connect.HandlerOption) []string 
 	if m.auth != nil {
 		mux.Handle(serviceconnect.SchedulaServiceCompletenessFetchProcedure, http.NotFoundHandler())
 		mux.Handle(serviceconnect.SchedulaServiceSlotsFetchProcedure, http.NotFoundHandler())
+		mux.Handle(serviceconnect.SchedulaServiceTermFetchProcedure, http.NotFoundHandler())
+		mux.Handle(serviceconnect.SchedulaServiceHolidayFetchProcedure, http.NotFoundHandler())
 		mux.Handle("/"+serviceconnect.SchedulaServiceName+"/", m.auth.HTTPMiddleware(forward))
 	}
 	return []string{serviceconnect.SchedulaServiceName}

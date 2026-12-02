@@ -322,6 +322,41 @@ func (s *Service) SaveCatalog(ctx context.Context, input *pb.Catalog) error {
 	return err
 }
 
+func (s *Service) Terms(ctx context.Context, value string) ([]*pb.Term, error) {
+	var day time.Time
+	if value != "" {
+		var err error
+		day, err = date(value)
+		if err != nil {
+			return nil, err
+		}
+	}
+	terms, err := s.store.Terms(ctx, day)
+	if err != nil {
+		return nil, err
+	}
+	return termsProto(terms), nil
+}
+
+func (s *Service) Holidays(ctx context.Context, first, last string) ([]*pb.Holiday, error) {
+	from, err := date(first)
+	if err != nil {
+		return nil, err
+	}
+	to, err := date(last)
+	if err != nil {
+		return nil, err
+	}
+	if to.Before(from) {
+		return nil, invalid("дата окончания не может быть раньше даты начала")
+	}
+	holidays, err := s.store.Holidays(ctx, from, to)
+	if err != nil {
+		return nil, err
+	}
+	return holidaysProto(holidays), nil
+}
+
 func (s *Service) DeleteHoliday(ctx context.Context, termID, value string) error {
 	day, err := date(value)
 	if err != nil {
@@ -402,10 +437,7 @@ func (s *Service) Catalog(ctx context.Context, canEdit bool) (*pb.Catalog, error
 	if err != nil {
 		return nil, err
 	}
-	result := &pb.Catalog{}
-	for _, t := range c.Terms {
-		result.Terms = append(result.Terms, &pb.Term{Id: t.ID, Name: t.Name, DateFrom: t.DateFrom.Format(time.DateOnly), DateTo: t.DateTo.Format(time.DateOnly)})
-	}
+	result := &pb.Catalog{Terms: termsProto(c.Terms)}
 	for _, subject := range c.Subjects {
 		result.Subjects = append(result.Subjects, subjectProto(subject))
 	}
@@ -421,9 +453,7 @@ func (s *Service) Catalog(ctx context.Context, canEdit bool) (*pb.Catalog, error
 	for _, period := range c.Periods {
 		result.Periods = append(result.Periods, periodProto(period))
 	}
-	for _, holiday := range c.Holidays {
-		result.Holidays = append(result.Holidays, &pb.Holiday{Date: holiday.Date.Format(time.DateOnly), Name: holiday.Name})
-	}
+	result.Holidays = holidaysProto(c.Holidays)
 	for _, travel := range c.TravelTimes {
 		result.TravelTimes = append(result.TravelTimes, &pb.TravelTime{FromSiteId: travel.FromSiteID, ToSiteId: travel.ToSiteID, Minutes: travel.Minutes})
 	}
@@ -434,4 +464,22 @@ func (s *Service) Catalog(ctx context.Context, canEdit bool) (*pb.Catalog, error
 		})
 	}
 	return result, nil
+}
+
+func termsProto(terms []models.Term) []*pb.Term {
+	var result []*pb.Term
+	for _, term := range terms {
+		result = append(result, &pb.Term{
+			Id: term.ID, Name: term.Name, DateFrom: term.DateFrom.Format(time.DateOnly), DateTo: term.DateTo.Format(time.DateOnly),
+		})
+	}
+	return result
+}
+
+func holidaysProto(holidays []models.Holiday) []*pb.Holiday {
+	var result []*pb.Holiday
+	for _, holiday := range holidays {
+		result = append(result, &pb.Holiday{Date: holiday.Date.Format(time.DateOnly), Name: holiday.Name})
+	}
+	return result
 }

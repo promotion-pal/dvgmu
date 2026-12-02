@@ -27,6 +27,8 @@ service SchedulaService {
   rpc EventCancel(EventCancelRequest) returns (EventCancelResponse);
   rpc EventWorkloadFetch(EventWorkloadFetchRequest) returns (EventWorkloadFetchResponse);
   rpc HolidayDelete(HolidayDeleteRequest) returns (HolidayDeleteResponse);
+  rpc TermFetch(TermFetchRequest) returns (TermFetchResponse);
+  rpc HolidayFetch(HolidayFetchRequest) returns (HolidayFetchResponse);
 }
 
 message ScheduleFetchRequest {
@@ -80,6 +82,23 @@ message CatalogFetchResponse {
   repeated contract.schedula.entity.Instructor instructors = 2;
   repeated int32 academic_durations = 3;
   repeated StudentGroupOption student_groups = 4;
+}
+
+message TermFetchRequest {
+  string date = 1;
+}
+
+message TermFetchResponse {
+  repeated contract.schedula.entity.Term terms = 1;
+}
+
+message HolidayFetchRequest {
+  string date_from = 1;
+  string date_to = 2;
+}
+
+message HolidayFetchResponse {
+  repeated contract.schedula.entity.Holiday holidays = 1;
 }
 
 message CatalogSaveRequest {

@@ -67,6 +67,8 @@ func TestMountForwardsOnlyVerifiedScheduleIdentity(t *testing.T) {
 		{"private uses verified session identity", private, session, http.StatusNoContent, uuid},
 		{"completeness is unavailable", serviceconnect.SchedulaServiceCompletenessFetchProcedure, session, http.StatusNotFound, ""},
 		{"slot search is unavailable", serviceconnect.SchedulaServiceSlotsFetchProcedure, session, http.StatusNotFound, ""},
+		{"term lookup is service-only", serviceconnect.SchedulaServiceTermFetchProcedure, session, http.StatusNotFound, ""},
+		{"holiday lookup is service-only", serviceconnect.SchedulaServiceHolidayFetchProcedure, session, http.StatusNotFound, ""},
 		{"workload placement is forwarded", serviceconnect.SchedulaServiceWorkloadPlaceProcedure, session, http.StatusNoContent, uuid},
 		{"draft checks are forwarded", serviceconnect.SchedulaServiceEventCheckFetchProcedure, session, http.StatusNoContent, uuid},
 		{"draft edits are forwarded", serviceconnect.SchedulaServiceEventSaveProcedure, session, http.StatusNoContent, uuid},
