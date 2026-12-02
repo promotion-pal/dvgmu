@@ -86,7 +86,7 @@ export function TaskAssignment({ uuid, currentAssigneeUuid, pending, onAssign }:
             </select>
           </label>
           <Button type="submit" disabled={!canAssign}>
-            {pending ? "Сохраняем…" : replacing ? "Заменить исполнителя" : "Назначить"}
+            {pending ? "Сохраняем…" : replacing ? "Сменить исполнителя" : "Назначить"}
           </Button>
         </form>
       ) : (
