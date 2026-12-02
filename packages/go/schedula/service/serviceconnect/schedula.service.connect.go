@@ -102,6 +102,9 @@ const (
 	// SchedulaServiceHolidayFetchProcedure is the fully-qualified name of the SchedulaService's
 	// HolidayFetch RPC.
 	SchedulaServiceHolidayFetchProcedure = "/contract.schedula.service.SchedulaService/HolidayFetch"
+	// SchedulaServiceEventRemoteProcedure is the fully-qualified name of the SchedulaService's
+	// EventRemote RPC.
+	SchedulaServiceEventRemoteProcedure = "/contract.schedula.service.SchedulaService/EventRemote"
 )
 
 // SchedulaServiceClient is a client for the contract.schedula.service.SchedulaService service.
@@ -129,6 +132,7 @@ type SchedulaServiceClient interface {
 	HolidayDelete(context.Context, *connect.Request[service.HolidayDeleteRequest]) (*connect.Response[service.HolidayDeleteResponse], error)
 	TermFetch(context.Context, *connect.Request[service.TermFetchRequest]) (*connect.Response[service.TermFetchResponse], error)
 	HolidayFetch(context.Context, *connect.Request[service.HolidayFetchRequest]) (*connect.Response[service.HolidayFetchResponse], error)
+	EventRemote(context.Context, *connect.Request[service.EventRemoteRequest]) (*connect.Response[service.EventRemoteResponse], error)
 }
 
 // NewSchedulaServiceClient constructs a client for the contract.schedula.service.SchedulaService
@@ -280,6 +284,12 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(schedulaServiceMethods.ByName("HolidayFetch")),
 			connect.WithClientOptions(opts...),
 		),
+		eventRemote: connect.NewClient[service.EventRemoteRequest, service.EventRemoteResponse](
+			httpClient,
+			baseURL+SchedulaServiceEventRemoteProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("EventRemote")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -308,6 +318,7 @@ type schedulaServiceClient struct {
 	holidayDelete       *connect.Client[service.HolidayDeleteRequest, service.HolidayDeleteResponse]
 	termFetch           *connect.Client[service.TermFetchRequest, service.TermFetchResponse]
 	holidayFetch        *connect.Client[service.HolidayFetchRequest, service.HolidayFetchResponse]
+	eventRemote         *connect.Client[service.EventRemoteRequest, service.EventRemoteResponse]
 }
 
 // ScheduleFetch calls contract.schedula.service.SchedulaService.ScheduleFetch.
@@ -425,6 +436,11 @@ func (c *schedulaServiceClient) HolidayFetch(ctx context.Context, req *connect.R
 	return c.holidayFetch.CallUnary(ctx, req)
 }
 
+// EventRemote calls contract.schedula.service.SchedulaService.EventRemote.
+func (c *schedulaServiceClient) EventRemote(ctx context.Context, req *connect.Request[service.EventRemoteRequest]) (*connect.Response[service.EventRemoteResponse], error) {
+	return c.eventRemote.CallUnary(ctx, req)
+}
+
 // SchedulaServiceHandler is an implementation of the contract.schedula.service.SchedulaService
 // service.
 type SchedulaServiceHandler interface {
@@ -451,6 +467,7 @@ type SchedulaServiceHandler interface {
 	HolidayDelete(context.Context, *connect.Request[service.HolidayDeleteRequest]) (*connect.Response[service.HolidayDeleteResponse], error)
 	TermFetch(context.Context, *connect.Request[service.TermFetchRequest]) (*connect.Response[service.TermFetchResponse], error)
 	HolidayFetch(context.Context, *connect.Request[service.HolidayFetchRequest]) (*connect.Response[service.HolidayFetchResponse], error)
+	EventRemote(context.Context, *connect.Request[service.EventRemoteRequest]) (*connect.Response[service.EventRemoteResponse], error)
 }
 
 // NewSchedulaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -598,6 +615,12 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		connect.WithSchema(schedulaServiceMethods.ByName("HolidayFetch")),
 		connect.WithHandlerOptions(opts...),
 	)
+	schedulaServiceEventRemoteHandler := connect.NewUnaryHandler(
+		SchedulaServiceEventRemoteProcedure,
+		svc.EventRemote,
+		connect.WithSchema(schedulaServiceMethods.ByName("EventRemote")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.schedula.service.SchedulaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SchedulaServiceScheduleFetchProcedure:
@@ -646,6 +669,8 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceTermFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceHolidayFetchProcedure:
 			schedulaServiceHolidayFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceEventRemoteProcedure:
+			schedulaServiceEventRemoteHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -745,4 +770,8 @@ func (UnimplementedSchedulaServiceHandler) TermFetch(context.Context, *connect.R
 
 func (UnimplementedSchedulaServiceHandler) HolidayFetch(context.Context, *connect.Request[service.HolidayFetchRequest]) (*connect.Response[service.HolidayFetchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.HolidayFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) EventRemote(context.Context, *connect.Request[service.EventRemoteRequest]) (*connect.Response[service.EventRemoteResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.EventRemote is not implemented"))
 }

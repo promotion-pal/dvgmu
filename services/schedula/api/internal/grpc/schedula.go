@@ -411,6 +411,14 @@ func (h *Handler) EventCancel(ctx context.Context, req *connect.Request[rpc.Even
 	return connect.NewResponse(result), nil
 }
 
+func (h *Handler) EventRemote(ctx context.Context, req *connect.Request[rpc.EventRemoteRequest]) (*connect.Response[rpc.EventRemoteResponse], error) {
+	result, err := h.service.RemoteEvents(ctx, req.Msg, actorFromContext(ctx))
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(result), nil
+}
+
 func (h *Handler) EventWorkloadFetch(ctx context.Context, req *connect.Request[rpc.EventWorkloadFetchRequest]) (*connect.Response[rpc.EventWorkloadFetchResponse], error) {
 	actor := actorFromContext(ctx)
 	if err := require(actor.CanEdit || actor.CanPublish); err != nil {

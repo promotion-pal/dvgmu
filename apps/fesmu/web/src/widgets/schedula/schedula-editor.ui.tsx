@@ -12,7 +12,7 @@ import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaGroupFields } from "./schedula-group-fields.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
 import { SchedulaSelect } from "./schedula-select.ui";
-import { durationLabel, eventTypes, isSunday, readTime, timeLabel, today } from "./schedula.utils";
+import { durationLabel, eventTypes, isSunday, readTime, roomLabel, timeLabel, today } from "./schedula.utils";
 
 interface Props {
     catalog: CatalogFetchResponse;
@@ -131,7 +131,7 @@ export function SchedulaEditor({ catalog, event, fromWorkload, canEdit, canPubli
                         <SchedulaSelect label="Площадка" value={room} disabled={disabled}
                             onChange={(next) => { edit(); setRoom(next); }}
                             options={[{ value: "", label: "Без площадки" },
-                                ...resources.rooms.map((item) => ({ value: item.id, label: [item.name, item.site?.name].filter(Boolean).join(" · ") }))]} />
+                                ...resources.rooms.map((item) => ({ value: item.id, label: roomLabel(item) }))]} />
                         <Field label="Точка сбора"><Input value={point} onChange={(e) => setPoint(e.target.value)} /></Field>
                         <Field label="Оборудование через запятую"><Input readOnly={!!assigned} name="equipment" defaultValue={initial?.equipment.join(", ")} /></Field>
                     </fieldset>

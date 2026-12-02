@@ -63,6 +63,7 @@ enum ChangeType {
   CHANGE_TYPE_INSTRUCTOR = 2;
   CHANGE_TYPE_ROOM = 3;
   CHANGE_TYPE_CANCEL = 4;
+  CHANGE_TYPE_REMOTE = 5;
 }
 
 enum ChangeStatus {

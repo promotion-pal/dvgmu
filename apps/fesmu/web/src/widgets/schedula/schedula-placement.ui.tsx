@@ -37,6 +37,7 @@ interface Props {
     preview?: boolean;
     catalog: CatalogFetchResponse;
     initialDate?: string;
+    remoteVersion: number;
     initialView?: URLSearchParams;
     onViewChange?: (view: URLSearchParams) => void;
     busy: boolean;
@@ -60,7 +61,7 @@ const availabilityColors = {
     unavailable: "border-red-300 bg-red-100 text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-200",
 };
 
-export function SchedulaPlacement({ filters, filterHost, item, additional, preview = false, drop, onDropItem, catalog, initialDate, initialView, onViewChange, busy, canPublish, setBusy, onSaved }: Props) {
+export function SchedulaPlacement({ filters, filterHost, item, additional, preview = false, drop, onDropItem, catalog, initialDate, remoteVersion, initialView, onViewChange, busy, canPublish, setBusy, onSaved }: Props) {
     const userId = useUserProvider((state) => state.user?.uuid);
     const storageKey = userId ? JSON.stringify(["schedula-placement", userId, item.termId, item.id, ...(additional ?? []).map(row => row.id)]) : undefined;
     const termViewKey = userId ? JSON.stringify(["schedula-planner", userId, item.termId]) : undefined;
@@ -93,7 +94,8 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, previ
     const expectedAttendance = useManualAttendance ? Number(attendance) : 0;
     const [department, setDepartment] = useState("");
     const [meetingPoint, setMeetingPoint] = useState("");
-    const [version, setVersion] = useState(0);
+    const [localVersion, setVersion] = useState(0);
+    const version = localVersion + remoteVersion;
     const day = useMemo(() => ({ workloadId: item.id, revision: item.revision, additionalWorkloads: additional?.map(row => ({ id: row.id, revision: row.revision })), date,
         expectedAttendance, department, meetingPoint, repeat: series && !preview ? { dateTo, weekday, recurrence } : undefined }),
         [item.id, item.revision, additional, date, expectedAttendance, department, meetingPoint, series, preview, dateTo, weekday, recurrence]);
@@ -145,9 +147,10 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, previ
     const suitabilityId = useId();
     const balance = grid?.item ?? item;
     const participants = grid?.expectedAttendance ?? 0;
-    const siteRooms = (catalog.catalog?.rooms ?? []).filter((room) => !siteId || room.site?.id === siteId);
+    const siteRooms = (catalog.catalog?.rooms ?? []).filter((room) => !siteId || room.site?.id === siteId)
+        .sort((first, second) => Number(second.remote) - Number(first.remote));
     const candidateRooms = filterSuitable ? siteRooms.filter((room) =>
-        participants > 0 && room.capacity >= participants && item.equipment.every((name) => room.equipment.includes(name))) : siteRooms;
+        room.remote || participants > 0 && room.capacity >= participants && item.equipment.every((name) => room.equipment.includes(name))) : siteRooms;
     const activeRoomId = candidateRooms.some((room) => room.id === roomId) ? roomId : "";
     const rooms = activeRoomId ? candidateRooms.filter((room) => room.id === activeRoomId) : candidateRooms;
     const visibleRows = Array.from(rows).filter(([, cells]) => rooms.some((room) => cells.has(room.id)));
@@ -288,7 +291,13 @@ export function SchedulaPlacement({ filters, filterHost, item, additional, previ
                                 <table className="w-full border-collapse text-left text-xs">
                                     <caption className="sr-only">Время начала и доступность аудиторий</caption>
                                     <thead className="sticky top-0 z-10 bg-background"><tr><th className="p-2">Время занятия</th>{rooms.map((room) =>
-                                        <th key={room.id} className="min-w-32 border-l p-2">{room.name}{item.type === EventType.LECTURE && <span className="block font-normal">{room.capacity === 0 ? "Вместимость не указана" : preview ? `Мест: ${room.capacity}` : participants > 0 ? `${series ? "До " : ""}${participants} из ${room.capacity} мест${room.capacity >= participants && !series ? `, свободно ${room.capacity - participants}` : ""}` : `Мест: ${room.capacity}, уточните численность`}</span>}<span className="block font-normal">{room.site?.name}</span></th>)}</tr></thead>
+                                        <th key={room.id} className={cn("min-w-32 border-l p-2", room.remote && "bg-primary/10 text-primary")}>
+                                            {room.name}
+                                            {!room.remote && <>
+                                                {item.type === EventType.LECTURE && <span className="block font-normal">{room.capacity === 0 ? "Вместимость не указана" : preview ? `Мест: ${room.capacity}` : participants > 0 ? `${series ? "До " : ""}${participants} из ${room.capacity} мест${room.capacity >= participants && !series ? `, свободно ${room.capacity - participants}` : ""}` : `Мест: ${room.capacity}, уточните численность`}</span>}
+                                                <span className="block font-normal">{room.site?.name}</span>
+                                            </>}
+                                        </th>)}</tr></thead>
                                     <tbody>{visibleRows.map(([start, cells]) => <tr key={start} className="border-t">
                                         <th className="sticky left-0 bg-background p-2"><span className="whitespace-nowrap">{timeLabel(start)}–{timeLabel(start + item.durationMinutes)}</span></th>
                                         {rooms.map((room) => {

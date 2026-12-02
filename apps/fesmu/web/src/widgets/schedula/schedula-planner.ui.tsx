@@ -13,6 +13,7 @@ import { CommonServiceError } from "@/shared/components/state";
 import { schedulaClient } from "./schedula.api";
 import { useSchedulaWorkload } from "./schedula.fn";
 import { SchedulaPlacement, type WorkloadDrop } from "./schedula-placement.ui";
+import { SchedulaRemote } from "./schedula-remote.ui";
 import { eventTypes, scheduleDate, today, workloadDragType, workloadSearch } from "./schedula.utils";
 import { workloadRemaining } from "./schedula-lecture.utils";
 import { WorkloadCompleteBadge } from "./schedula-workload-status.ui";
@@ -45,6 +46,7 @@ export function SchedulaPlanner() {
     const params = new URLSearchParams(search);
     const [catalogState, setCatalogState] = useState<{ canEdit?: boolean; canEditCatalog?: boolean; canPublish?: boolean; catalog?: CatalogFetchResponse; error?: string }>();
     const [version, setVersion] = useState(0);
+    const [remoteVersion, setRemoteVersion] = useState(0);
     const [busy, setBusy] = useState(false);
     const [formVersion, setFormVersion] = useState(0);
     const [drop, setDrop] = useState<WorkloadDrop>();
@@ -164,6 +166,8 @@ export function SchedulaPlanner() {
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><CalendarRangeIcon className="size-5 text-primary" />Шахматка</h1>
             <div className="flex flex-wrap gap-2">
+                {catalogState?.canEdit && <SchedulaRemote initialDate={date} canPublish={!!catalogState.canPublish}
+                    disabled={busy} onSaved={() => setRemoteVersion((value) => value + 1)} />}
                 {catalogState?.canEditCatalog && <Button variant="outline" size="sm" asChild><Link to={ROUTE.FACILITIES}>Аудиторный фонд</Link></Button>}
                 {catalogState?.canEditCatalog && <Button variant="outline" size="sm" asChild>
                     <Link to={{ pathname: ROUTE.SCHEDULA_TERMS, search: workloadSearch(search, term?.id, requested ?? undefined) }}>Семестры и праздники</Link>
@@ -184,9 +188,9 @@ export function SchedulaPlanner() {
                         {workloadPanel}
                         {selected?.type === EventType.LECTURE ? <SchedulaLecture key={JSON.stringify([plannerEntry, term.id, selected.subjectId, selected.instructorId, formVersion])}
                             choices={lectureChoices} groupsHost={groupsHost} plannerEntry={plannerEntry} lecture={selected}
-                            catalog={catalog} initialDate={date} filters={undefined} filterHost={filterHost} drop={drop?.itemId === selected.id ? drop : undefined}
+                            catalog={catalog} initialDate={date} remoteVersion={remoteVersion} filters={undefined} filterHost={filterHost} drop={drop?.itemId === selected.id ? drop : undefined}
                             onDropItem={target => selectItem(target.itemId, target)} busy={busy} setBusy={setBusy} canPublish={!!catalogState?.canPublish} onSaved={reloadWorkload} /> :
-                        selected ? <SchedulaPlacement key={selected.id} item={selected} catalog={catalog} initialDate={date}
+                        selected ? <SchedulaPlacement key={selected.id} item={selected} catalog={catalog} initialDate={date} remoteVersion={remoteVersion}
                             filters={termFilter} filterHost={filterHost}
                             drop={drop?.itemId === selected.id ? drop : undefined} onDropItem={(target) => selectItem(target.itemId, target)}
                             busy={busy} setBusy={setBusy} canPublish={!!catalogState?.canPublish} onSaved={reloadWorkload} /> :

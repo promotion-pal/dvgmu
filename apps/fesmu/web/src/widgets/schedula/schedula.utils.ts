@@ -1,5 +1,5 @@
 import { ChangeType, EventStatus, EventType, PeriodType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
-import type { Event, PublicEvent } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
+import type { Event, PublicEvent, Room } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { matchPath } from "react-router-dom";
 import { ROUTE } from "../../shared/config/path";
 
@@ -40,6 +40,7 @@ export const changeTypes = {
     [ChangeType.INSTRUCTOR]: "Замена преподавателя",
     [ChangeType.ROOM]: "Замена площадки",
     [ChangeType.CANCEL]: "Отмена",
+    [ChangeType.REMOTE]: "Перевод на дистант",
 };
 
 export const timeLabel = (minute: number) =>
@@ -178,6 +179,10 @@ export function publicScheduleParams(search: string, from: string, to: string) {
     return params;
 }
 
+export function roomLabel(room?: Room, withAddress = false) {
+    return room?.remote ? room.name : [room?.name, room?.site?.name, withAddress && room?.site?.address].filter(Boolean).join(" · ");
+}
+
 export function eventFields(event: Event | PublicEvent) {
     if (event.$typeName === "contract.schedula.entity.PublicEvent") {
         return {
@@ -185,7 +190,8 @@ export function eventFields(event: Event | PublicEvent) {
             start: event.startMinute,
             duration: event.durationMinutes,
             kind: event.type,
-            location: [event.room, event.site, event.address].filter(Boolean).join(" · "),
+            remote: event.remote,
+            location: event.remote ? event.room : [event.room, event.site, event.address].filter(Boolean).join(" · "),
             groups: event.groups.map((group) => ({ group, subgroup: "", course: 0 })),
             point: "",
             instructor: "",
@@ -196,9 +202,10 @@ export function eventFields(event: Event | PublicEvent) {
         start: event.details?.startMinute,
         duration: event.details?.durationMinutes,
         kind: event.details?.type ?? EventType.UNSPECIFIED,
-        location: [event.room?.name, event.room?.site?.name, event.room?.site?.address].filter(Boolean).join(" · "),
+        remote: !!event.room?.remote,
+        location: roomLabel(event.room, true),
         groups: event.details?.audiences ?? [],
-        point: event.details?.meetingPoint || event.room?.site?.meetingPoint,
+        point: event.room?.remote ? "" : event.details?.meetingPoint || event.room?.site?.meetingPoint,
         instructor: [event.instructorName, event.details?.department].filter(Boolean).join(" · "),
     };
 }

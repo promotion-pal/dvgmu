@@ -29,6 +29,7 @@ service SchedulaService {
   rpc HolidayDelete(HolidayDeleteRequest) returns (HolidayDeleteResponse);
   rpc TermFetch(TermFetchRequest) returns (TermFetchResponse);
   rpc HolidayFetch(HolidayFetchRequest) returns (HolidayFetchResponse);
+  rpc EventRemote(EventRemoteRequest) returns (EventRemoteResponse);
 }
 
 message ScheduleFetchRequest {
@@ -349,6 +350,31 @@ message EventCancelRequest {
 message EventCancelResponse {
   contract.schedula.entity.Event event = 1;
   EventWorkload workload = 2;
+}
+
+message EventRemoteRequest {
+  oneof target {
+    RemoteEventRef event = 1;
+    RemoteDay day = 2;
+  }
+}
+
+message RemoteEventRef {
+  string id = 1;
+  int32 revision = 2;
+}
+
+message RemoteDay {
+  string date = 1;
+  bool all_groups = 2;
+  repeated string groups = 3;
+  optional int32 start_minute = 4;
+  optional int32 end_minute = 5;
+}
+
+message EventRemoteResponse {
+  int32 updated = 1;
+  int32 skipped_shared = 2;
 }
 
 message EventWorkload {

@@ -32,6 +32,7 @@ message Room {
   repeated string equipment = 5;
   int32 opens_at = 6;
   int32 closes_at = 7;
+  bool remote = 8;
 }
 
 message Audience {
@@ -129,6 +130,7 @@ message PublicEvent {
   string site = 10;
   string address = 11;
   contract.schedula.enum.ChangeType change = 12;
+  bool remote = 13;
 }
 
 message EventReference {

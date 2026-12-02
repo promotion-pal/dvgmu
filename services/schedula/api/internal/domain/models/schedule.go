@@ -29,6 +29,8 @@ type Site struct {
 	Clinical     bool
 }
 
+const RemoteRoomID = "schedula-remote"
+
 type Room struct {
 	ID                string
 	Name              string
@@ -67,6 +69,10 @@ func (r Room) Unavailable(day *time.Time) string {
 		}
 	}
 	return ""
+}
+
+func (r Room) Remote() bool {
+	return r.ID == RemoteRoomID
 }
 
 type Audience struct {

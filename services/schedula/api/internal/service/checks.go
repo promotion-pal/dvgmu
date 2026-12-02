@@ -30,9 +30,14 @@ func (c catalog) check(event models.Event, events []models.Event) []*pb.Issue {
 		add(scheduleenum.IssueType_ISSUE_TYPE_AUDIENCE, missingAttendanceMessage, nil)
 	}
 	if missingClinicalDetails(event) {
-		add(scheduleenum.IssueType_ISSUE_TYPE_CLINICAL_DETAILS, "Для клинического цикла укажите подгруппу, кафедру, клиническую базу с адресом и точку сбора", nil)
+		message := "Для клинического цикла укажите подгруппу, кафедру, клиническую базу с адресом и точку сбора"
+		if event.Room.Remote() {
+			message = "Для дистанционного клинического цикла укажите подгруппу и кафедру"
+		}
+		add(scheduleenum.IssueType_ISSUE_TYPE_CLINICAL_DETAILS, message, nil)
 	}
-	if event.RoomID != nil {
+	physicalRoom := event.RoomID != nil && !event.Room.Remote()
+		if physicalRoom {
 		if reason := event.Room.Unavailable(event.Date); reason != "" {
 			add(scheduleenum.IssueType_ISSUE_TYPE_AVAILABILITY, reason, nil)
 		}
@@ -66,7 +71,7 @@ func (c catalog) check(event models.Event, events []models.Event) []*pb.Issue {
 		}
 	}
 	start, end := *event.StartMinute, event.EndMinute()
-	if event.RoomID != nil {
+	if physicalRoom {
 		if start < event.Room.OpensAt || end > event.Room.ClosesAt {
 			add(scheduleenum.IssueType_ISSUE_TYPE_AVAILABILITY, fmt.Sprintf("Площадка доступна с %s до %s", clock(event.Room.OpensAt), clock(event.Room.ClosesAt)), nil)
 		}
@@ -93,12 +98,12 @@ func (c catalog) check(event models.Event, events []models.Event) []*pb.Issue {
 			if sameAudience {
 				add(scheduleenum.IssueType_ISSUE_TYPE_GROUP, "Группа или подгруппа уже занята", other.Reference())
 			}
-			if event.RoomID != nil && other.RoomID != nil && *event.RoomID == *other.RoomID {
+			if physicalRoom && other.RoomID != nil && *event.RoomID == *other.RoomID {
 				add(scheduleenum.IssueType_ISSUE_TYPE_ROOM, "Площадка уже занята", other.Reference())
 			}
 			continue
 		}
-		if !(sameAudience || sameInstructor) || event.Room.SiteID == "" || other.Room.SiteID == "" ||
+		if !(sameAudience || sameInstructor) || event.Room.Remote() || other.Room.Remote() || event.Room.SiteID == "" || other.Room.SiteID == "" ||
 			event.Room.SiteID == other.Room.SiteID {
 			continue
 		}
@@ -132,9 +137,9 @@ func missingInstructor(event models.Event) bool {
 
 func missingClinicalDetails(event models.Event) bool {
 	return event.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE &&
-		(event.Department == "" || event.MeetingPoint == "" || event.RoomID == nil || !event.Room.Site.Clinical ||
-			event.Room.Site.Address == "" || len(event.Audiences) == 0 ||
-			slices.ContainsFunc(event.Audiences, func(a models.Audience) bool { return a.Subgroup == "" }))
+		(event.Department == "" || len(event.Audiences) == 0 ||
+			slices.ContainsFunc(event.Audiences, func(a models.Audience) bool { return a.Subgroup == "" }) ||
+			!event.Room.Remote() && (event.MeetingPoint == "" || event.RoomID == nil || !event.Room.Site.Clinical || event.Room.Site.Address == ""))
 }
 
 func needsTravel(first, second models.Event, events []models.Event) bool {

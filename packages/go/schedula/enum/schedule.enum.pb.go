@@ -349,6 +349,7 @@ const (
 	ChangeType_CHANGE_TYPE_INSTRUCTOR  ChangeType = 2
 	ChangeType_CHANGE_TYPE_ROOM        ChangeType = 3
 	ChangeType_CHANGE_TYPE_CANCEL      ChangeType = 4
+	ChangeType_CHANGE_TYPE_REMOTE      ChangeType = 5
 )
 
 // Enum value maps for ChangeType.
@@ -359,6 +360,7 @@ var (
 		2: "CHANGE_TYPE_INSTRUCTOR",
 		3: "CHANGE_TYPE_ROOM",
 		4: "CHANGE_TYPE_CANCEL",
+		5: "CHANGE_TYPE_REMOTE",
 	}
 	ChangeType_value = map[string]int32{
 		"CHANGE_TYPE_UNSPECIFIED": 0,
@@ -366,6 +368,7 @@ var (
 		"CHANGE_TYPE_INSTRUCTOR":  2,
 		"CHANGE_TYPE_ROOM":        3,
 		"CHANGE_TYPE_CANCEL":      4,
+		"CHANGE_TYPE_REMOTE":      5,
 	}
 )
 
@@ -565,14 +568,15 @@ const file_schedula_enum_schedule_enum_proto_rawDesc = "" +
 	"\x13PERIOD_TYPE_CLASSES\x10\x01\x12\x15\n" +
 	"\x11PERIOD_TYPE_EXAMS\x10\x02\x12\x18\n" +
 	"\x14PERIOD_TYPE_PRACTICE\x10\x03\x12\x18\n" +
-	"\x14PERIOD_TYPE_HOLIDAYS\x10\x04*\x89\x01\n" +
+	"\x14PERIOD_TYPE_HOLIDAYS\x10\x04*\xa1\x01\n" +
 	"\n" +
 	"ChangeType\x12\x1b\n" +
 	"\x17CHANGE_TYPE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10CHANGE_TYPE_MOVE\x10\x01\x12\x1a\n" +
 	"\x16CHANGE_TYPE_INSTRUCTOR\x10\x02\x12\x14\n" +
 	"\x10CHANGE_TYPE_ROOM\x10\x03\x12\x16\n" +
-	"\x12CHANGE_TYPE_CANCEL\x10\x04*\x80\x01\n" +
+	"\x12CHANGE_TYPE_CANCEL\x10\x04\x12\x16\n" +
+	"\x12CHANGE_TYPE_REMOTE\x10\x05*\x80\x01\n" +
 	"\fChangeStatus\x12\x1d\n" +
 	"\x19CHANGE_STATUS_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15CHANGE_STATUS_PENDING\x10\x01\x12\x1a\n" +

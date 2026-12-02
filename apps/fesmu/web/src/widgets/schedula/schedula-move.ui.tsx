@@ -11,7 +11,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
-import { dateLabel, eventTime, isSunday, readTime, timeLabel } from "./schedula.utils";
+import { dateLabel, eventTime, isSunday, readTime, roomLabel, timeLabel } from "./schedula.utils";
 
 interface Props {
     event: Event;
@@ -78,7 +78,7 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
                     <Select value={roomId} onValueChange={setRoomId} disabled={busy}>
                         <SelectTrigger id="schedula-move-room" className="w-full min-w-0 px-3"><SelectValue /></SelectTrigger>
                         <SelectContent position="popper">{catalog.catalog?.rooms.map((room) =>
-                            <SelectItem key={room.id} value={room.id}>{room.name} · {room.site?.name}</SelectItem>)}</SelectContent>
+                            <SelectItem key={room.id} value={room.id}>{roomLabel(room)}</SelectItem>)}</SelectContent>
                     </Select>
                 </div>
                 <label className="grid gap-1 text-sm">Причина переноса

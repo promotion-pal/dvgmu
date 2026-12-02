@@ -29,6 +29,34 @@ func TestPlacementAttendance(t *testing.T) {
 	}
 }
 
+func TestRemoteRoomChecks(t *testing.T) {
+	day, _ := date("2026-11-24")
+	room := models.Room{ID: models.RemoteRoomID, SiteID: models.RemoteRoomID, Capacity: 1, OpensAt: 0, ClosesAt: 1440}
+	event := models.Event{
+		ID: "first", Date: &day, StartMinute: new(int32(540)), DurationMinutes: 45,
+		RoomID: &room.ID, Room: room, ExpectedAttendance: 30, Equipment: []string{"Проектор"},
+		InstructorID: "teacher", Audiences: []models.Audience{{Group: "301", Course: 3}},
+	}
+	other := event
+	other.ID, other.InstructorID = "second", "other-teacher"
+	other.Audiences = []models.Audience{{Group: "402", Course: 4}}
+	c := catalog{}
+	if issues := c.check(event, []models.Event{other}); len(issues) != 0 {
+		t.Fatalf("independent online classes can run in parallel: %v", issues)
+	}
+	other.InstructorID, other.Audiences = event.InstructorID, event.Audiences
+	issues := c.check(event, []models.Event{other})
+	if len(issues) != 2 || issues[0].Type != scheduleenum.IssueType_ISSUE_TYPE_INSTRUCTOR || issues[1].Type != scheduleenum.IssueType_ISSUE_TYPE_GROUP {
+		t.Fatalf("parallel online classes must still check participants: %v", issues)
+	}
+	other.Room = models.Room{ID: "physical", SiteID: "campus"}
+	other.RoomID = &other.Room.ID
+	other.StartMinute = new(int32(585))
+	if issues := c.check(event, []models.Event{other}); len(issues) != 0 {
+		t.Fatalf("online classes do not require travel to a virtual site: %v", issues)
+	}
+}
+
 func TestConflictUsesIntervalsAndAudience(t *testing.T) {
 	day, _ := date("2026-11-24")
 	room := models.Room{ID: "a", SiteID: "main", Capacity: 30, OpensAt: 480, ClosesAt: 1140}

@@ -7,7 +7,7 @@ import { CalendarDaysIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, S
 import { Popover as PopoverPrimitive } from "radix-ui";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import type { Event, PublicEvent } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
-import { EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
+import { ChangeType, EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { CommonFilterMultiSelect, CommonFilterSelect } from "@/shared/components/filter";
 import { CommonShareLink } from "@/shared/components/share";
@@ -24,11 +24,12 @@ import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaEventDetails } from "./schedula-event-details.ui";
 import { eventAcademicHours } from "./schedula-lecture.utils";
 import { SchedulaMove } from "./schedula-move.ui";
+import { SchedulaRemoteBadge } from "./schedula-remote.ui";
 import { SchedulaChanges } from "./schedula-changes.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
 import { schedulaClient } from "./schedula.api";
 import { useSchedula, useSchedulaDesktop } from "./schedula.fn";
-import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarViewParams, changeTypes, dateLabel, eventFields, eventStatuses, eventTime, eventTypes, isSunday, mobileCalendarRange, publicScheduleParams, scheduleDate, scheduleDayInRange, scheduleWeek, skipSunday, timeLabel, today, workloadSearch, type CalendarAudience } from "./schedula.utils";
+import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarViewParams, changeTypes, dateLabel, eventFields, eventStatuses, eventTime, eventTypes, isSunday, mobileCalendarRange, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, skipSunday, timeLabel, today, workloadSearch, type CalendarAudience } from "./schedula.utils";
 
 type EditorState = { kind: "event"; event: Event } | { kind: "change" | "move"; event: Event };
 type CalendarEvent = Event | PublicEvent;
@@ -105,7 +106,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const selectedSubgroups = subgroupOptions.filter(({ group, subgroup }) => selectedByGroup.get(group)?.has(subgroup))
         .map(({ value }) => value);
     const selectedRoomIds = filter.roomIds ?? (filter.roomId ? [filter.roomId] : []);
-    const groupRoomOptions = new Map(roomOptions?.map(({ id, name, site }) => [id, [name, site?.name].filter(Boolean).join(" · ")]));
+    const groupRoomOptions = new Map(roomOptions?.map((room) => [room.id, roomLabel(room)]));
     for (const id of selectedRoomIds) {
         if (!groupRoomOptions.has(id)) groupRoomOptions.set(id, id);
     }
@@ -389,7 +390,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                         onChange={(siteId) => setFilter((f) => ({ ...f, siteId }))} />
                     <CommonFilterSelect searchable label="Площадка" allLabel="Все" value={filter.roomId}
                         options={selectOptions(rooms?.map(({ id, name, siteId }) => ({
-                            id, name: [name, siteNames.get(siteId)].filter(Boolean).join(" · "),
+                            id, name: [...new Set([name, siteNames.get(siteId)])].filter(Boolean).join(" · "),
                         })), filter.roomId)}
                         onChange={(roomId) => setFilter((f) => ({ ...f, roomId }))} />
                 </>}
@@ -454,6 +455,8 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                     {selected && <SchedulaEventDetails key={selected.id + ":" + ("revision" in selected ? selected.revision : "")}
                         event={selected} audienceLink={groupView || movesView ? undefined : audienceLink} venueLink={groupView || movesView ? undefined : venueLink}
                         withWorkload={!movesView && !groupView && !!(internal?.canEdit || internal?.canPublish)} canCancel={!!publishedEvent}
+                        canGoRemote={!movesView && !groupView && (selected.status === EventStatus.DRAFT && !!internal?.canEdit ||
+                            selected.status === EventStatus.PUBLISHED && !!internal?.canPublish)}
                         academicDurations={catalog?.academicDurations} onRefresh={reload}>
                         {publishedEvent && catalog && <Button size="sm" onClick={() => { closeCard(); setEditor({ kind: "move", event: publishedEvent }); }}>Перенести</Button>}
                         {selectedEdit && <Button size="sm" disabled={removing} onClick={() => { closeCard(); setEditor(selectedEdit); }}>
@@ -648,7 +651,7 @@ function EventCard({ event, to, onOpen, hideAudience }: {
     onOpen?: (trigger: HTMLAnchorElement) => void;
     hideAudience?: boolean;
 }) {
-    const { date, start, duration, kind, groups, location } = eventFields(event);
+    const { date, start, duration, kind, groups, location, remote } = eventFields(event);
     const item = event.$typeName === "contract.schedula.entity.Event" ? event : undefined;
     const status = eventStatuses[event.status];
     const courses = [...new Set(groups.flatMap(({ course }) => course ? [course] : []))];
@@ -656,20 +659,21 @@ function EventCard({ event, to, onOpen, hideAudience }: {
         ...courses.map((course) => `${course}-й курс`),
         ...groups.map(({ group, subgroup }) => subgroup ? `${group} (${subgroup})` : group),
     ].join(" · ");
-    const place = item ? [item.room?.name, item.room?.site?.name].filter(Boolean).join(" · ") : location;
+    const place = remote ? "" : item ? roomLabel(item.room) : location;
     const person = item?.instructorName || item?.details?.department;
     return <Link to={to} state={{ scheduleCardOpened: true }} preventScrollReset
         onClick={(click) => onOpen?.(click.currentTarget)}
-        className={calendarCardStyle}>
+        className={cn(calendarCardStyle, remote && "bg-primary/5")}>
         <div className="flex flex-wrap items-baseline gap-x-1.5 text-muted-foreground">
             <span className="font-mono font-semibold text-foreground">{eventTime(start, duration)}</span>
             {event.subject?.name && <span>{eventTypes[kind]}</span>}
             {status && <span className={cn("font-medium", event.status === EventStatus.CANCELLED && "text-destructive")}>{status}</span>}
+            {remote && <SchedulaRemoteBadge />}
         </div>
         <h3 className="line-clamp-2 font-semibold">{event.subject?.name || eventTypes[kind]}</h3>
         {audience && <p className="line-clamp-2 text-muted-foreground">{audience}</p>}
         {(person || place) && <p className="line-clamp-2 text-muted-foreground">{[person, place].filter(Boolean).join(" · ")}</p>}
         {event.status === EventStatus.TRANSFER && date && <p className="text-muted-foreground">{dateLabel(date)}</p>}
-        {event.change !== 0 && event.status !== EventStatus.CANCELLED && <p className="text-primary">{changeTypes[event.change]}</p>}
+        {event.change !== ChangeType.UNSPECIFIED && event.change !== ChangeType.REMOTE && event.status !== EventStatus.CANCELLED && <p className="text-primary">{changeTypes[event.change]}</p>}
     </Link>;
 }

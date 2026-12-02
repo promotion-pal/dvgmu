@@ -227,6 +227,7 @@ type Room struct {
 	Equipment     []string               `protobuf:"bytes,5,rep,name=equipment,proto3" json:"equipment,omitempty"`
 	OpensAt       int32                  `protobuf:"varint,6,opt,name=opens_at,json=opensAt,proto3" json:"opens_at,omitempty"`
 	ClosesAt      int32                  `protobuf:"varint,7,opt,name=closes_at,json=closesAt,proto3" json:"closes_at,omitempty"`
+	Remote        bool                   `protobuf:"varint,8,opt,name=remote,proto3" json:"remote,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -308,6 +309,13 @@ func (x *Room) GetClosesAt() int32 {
 		return x.ClosesAt
 	}
 	return 0
+}
+
+func (x *Room) GetRemote() bool {
+	if x != nil {
+		return x.Remote
+	}
+	return false
 }
 
 type Audience struct {
@@ -1088,6 +1096,7 @@ type PublicEvent struct {
 	Site            string                 `protobuf:"bytes,10,opt,name=site,proto3" json:"site,omitempty"`
 	Address         string                 `protobuf:"bytes,11,opt,name=address,proto3" json:"address,omitempty"`
 	Change          enum.ChangeType        `protobuf:"varint,12,opt,name=change,proto3,enum=contract.schedula.enum.ChangeType" json:"change,omitempty"`
+	Remote          bool                   `protobuf:"varint,13,opt,name=remote,proto3" json:"remote,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1204,6 +1213,13 @@ func (x *PublicEvent) GetChange() enum.ChangeType {
 		return x.Change
 	}
 	return enum.ChangeType(0)
+}
+
+func (x *PublicEvent) GetRemote() bool {
+	if x != nil {
+		return x.Remote
+	}
+	return false
 }
 
 type EventReference struct {
@@ -1924,7 +1940,7 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
 	"\aaddress\x18\x03 \x01(\tR\aaddress\x12#\n" +
 	"\rmeeting_point\x18\x04 \x01(\tR\fmeetingPoint\x12\x1a\n" +
-	"\bclinical\x18\x05 \x01(\bR\bclinical\"\xd0\x01\n" +
+	"\bclinical\x18\x05 \x01(\bR\bclinical\"\xe8\x01\n" +
 	"\x04Room\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x122\n" +
@@ -1932,7 +1948,8 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"\bcapacity\x18\x04 \x01(\x05R\bcapacity\x12\x1c\n" +
 	"\tequipment\x18\x05 \x03(\tR\tequipment\x12\x19\n" +
 	"\bopens_at\x18\x06 \x01(\x05R\aopensAt\x12\x1b\n" +
-	"\tcloses_at\x18\a \x01(\x05R\bclosesAt\"T\n" +
+	"\tcloses_at\x18\a \x01(\x05R\bclosesAt\x12\x16\n" +
+	"\x06remote\x18\b \x01(\bR\x06remote\"T\n" +
 	"\bAudience\x12\x14\n" +
 	"\x05group\x18\x01 \x01(\tR\x05group\x12\x1a\n" +
 	"\bsubgroup\x18\x02 \x01(\tR\bsubgroup\x12\x16\n" +
@@ -2008,7 +2025,7 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"\fPublicOption\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x17\n" +
-	"\asite_id\x18\x03 \x01(\tR\x06siteId\"\xc6\x03\n" +
+	"\asite_id\x18\x03 \x01(\tR\x06siteId\"\xde\x03\n" +
 	"\vPublicEvent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x125\n" +
 	"\x04type\x18\x02 \x01(\x0e2!.contract.schedula.enum.EventTypeR\x04type\x12;\n" +
@@ -2022,7 +2039,8 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"\x04site\x18\n" +
 	" \x01(\tR\x04site\x12\x18\n" +
 	"\aaddress\x18\v \x01(\tR\aaddress\x12:\n" +
-	"\x06change\x18\f \x01(\x0e2\".contract.schedula.enum.ChangeTypeR\x06change\"\xae\x01\n" +
+	"\x06change\x18\f \x01(\x0e2\".contract.schedula.enum.ChangeTypeR\x06change\x12\x16\n" +
+	"\x06remote\x18\r \x01(\bR\x06remote\"\xae\x01\n" +
 	"\x0eEventReference\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +

@@ -140,7 +140,7 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 		if byGroup {
 			if e.Room.ID != "" && roomOptions[e.Room.ID] == nil {
 				roomOptions[e.Room.ID] = &pb.Room{Id: e.Room.ID, Name: e.Room.Name,
-					Site: &pb.Site{Id: e.Room.SiteID, Name: e.Room.Site.Name}}
+					Site: &pb.Site{Id: e.Room.SiteID, Name: e.Room.Site.Name}, Remote: e.Room.Remote()}
 			}
 			if !hasAudience && !hasRoom {
 				return e, false
@@ -678,13 +678,12 @@ func eventsByDate(events []models.Event) map[time.Time][]models.Event {
 }
 
 func (c catalog) availableSlots(details, original models.Event, from, to time.Time, days map[time.Time][]models.Event) *rpc.SlotsFetchResponse {
-	rooms := c.Rooms
+	rooms := slices.DeleteFunc(slices.Clone(c.Rooms), func(room models.Room) bool { return room.Remote() && !original.Room.Remote() })
 	if details.RoomID != nil {
 		rooms = []models.Room{details.Room}
 	} else if i := slices.IndexFunc(rooms, func(room models.Room) bool { return room.ID == original.Room.ID }); i > 0 {
-		rooms = slices.Clone(rooms)
 		preferred := rooms[i]
-		copy(rooms[1:i+1], c.Rooms[:i])
+		copy(rooms[1:i+1], rooms[:i])
 		rooms[0] = preferred
 	}
 	starts := slotStarts(rooms, details.DurationMinutes)

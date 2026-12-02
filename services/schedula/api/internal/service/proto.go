@@ -33,6 +33,9 @@ func eventSnapshot(e models.Event, status scheduleenum.EventStatus) *pb.Event {
 	if e.RoomID != nil {
 		in.RoomId = *e.RoomID
 		result.Room = roomProto(e.Room)
+		if e.Room.Remote() {
+			in.MeetingPoint = ""
+		}
 	}
 	if e.SeriesID != nil {
 		result.SeriesId = *e.SeriesID
@@ -45,7 +48,10 @@ func publicEventProto(e models.Event) *pb.PublicEvent {
 	result := &pb.PublicEvent{
 		Id: e.ID, Type: e.Type, Status: e.Status, Subject: subjectProto(e.Subject), Date: e.Date.Format(time.DateOnly),
 		StartMinute: *e.StartMinute, DurationMinutes: e.DurationMinutes, Room: e.Room.Name,
-		Site: e.Room.Site.Name, Address: e.Room.Site.Address, Change: e.ChangeType,
+		Change: e.ChangeType, Remote: e.Room.Remote(),
+	}
+	if !result.Remote {
+		result.Site, result.Address = e.Room.Site.Name, e.Room.Site.Address
 	}
 	seen := make(map[string]bool)
 	for _, a := range e.Audiences {
@@ -67,7 +73,11 @@ func siteProto(s models.Site) *pb.Site {
 
 func roomProto(r models.Room) *pb.Room {
 	r.Site.Address = roomAddress(r)
-	return &pb.Room{Id: r.ID, Name: r.Name, Capacity: r.Capacity, Equipment: r.Equipment, OpensAt: r.OpensAt, ClosesAt: r.ClosesAt, Site: siteProto(r.Site)}
+	out := &pb.Room{Id: r.ID, Name: r.Name, OpensAt: r.OpensAt, ClosesAt: r.ClosesAt, Site: siteProto(r.Site), Remote: r.Remote()}
+	if !out.Remote {
+		out.Capacity, out.Equipment = r.Capacity, r.Equipment
+	}
+	return out
 }
 
 func periodProto(p models.AcademicPeriod) *pb.AcademicPeriod {

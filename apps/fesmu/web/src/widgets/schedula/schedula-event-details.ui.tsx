@@ -2,12 +2,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import { Link } from "react-router-dom";
 import type { Event, PublicEvent } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
-import { EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
+import { ChangeType, EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { EventCancelResponse, EventWorkloadFetchResponse } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaCancel } from "./schedula-cancel.ui";
+import { SchedulaRemote, SchedulaRemoteBadge } from "./schedula-remote.ui";
 import { eventAcademicHours, workloadGroups, workloadRemaining } from "./schedula-lecture.utils";
 import { changeTypes, eventFields, eventStatuses, eventTime, eventTypes } from "./schedula.utils";
 
@@ -17,12 +18,13 @@ interface Props {
     venueLink?: (event: Event) => string;
     withWorkload: boolean;
     canCancel: boolean;
+    canGoRemote: boolean;
     academicDurations?: number[];
     children?: ReactNode;
     onRefresh: () => void;
 }
 
-export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkload, canCancel, academicDurations, children, onRefresh }: Props) {
+export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkload, canCancel, canGoRemote, academicDurations, children, onRefresh }: Props) {
     const [result, setResult] = useState<EventWorkloadFetchResponse>();
     const [error, setError] = useState("");
     const [attempt, setAttempt] = useState(0);
@@ -40,7 +42,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
     }, [withWorkload, event.id, attempt]);
 
     const item = event.$typeName === "contract.schedula.entity.Event" ? event : undefined;
-    const { start, duration, kind, groups, location, point, instructor } = eventFields(event);
+    const { start, duration, kind, groups, location, point, instructor, remote } = eventFields(event);
     const courses = [...new Set(groups.flatMap(({ course }) => course ? [course] : []))];
     const cancelled = !!receipt || event.status === EventStatus.CANCELLED;
     const status = eventStatuses[cancelled ? EventStatus.CANCELLED : event.status];
@@ -59,6 +61,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
                 {hours > 0 && <span className="text-xs text-muted-foreground">{hours} ак. ч.</span>}
                 <Badge variant="outline" className="whitespace-normal">{eventTypes[kind]}</Badge>
                 {status && <Badge variant={variant}>{status}</Badge>}
+                {remote && <SchedulaRemoteBadge />}
             </div>
             {groups.length > 0 && <div className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
                 {groups.map(({ group, subgroup, course }) => {
@@ -80,7 +83,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
                     title="Открыть расписание площадки на эту дату">{location}</Link> : location}
             </p>}
             {point && <p className="mt-1 break-words text-xs text-muted-foreground">Точка сбора · {point}</p>}
-            {event.change !== 0 && !cancelled && <p className="mt-1 text-xs text-primary">{changeTypes[event.change]}</p>}
+            {event.change !== ChangeType.UNSPECIFIED && event.change !== ChangeType.REMOTE && !cancelled && <p className="mt-1 text-xs text-primary">{changeTypes[event.change]}</p>}
             {withWorkload && <div className="mt-1 space-y-1 text-xs text-muted-foreground">
                 {error ? <div role="alert">Не удалось загрузить нагрузку. {error}{" "}
                     <Button size="sm" variant="outline" onClick={() => { setError(""); setAttempt(attempt + 1); }}>Повторить</Button>
@@ -94,6 +97,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
             </div>}
         </div>
         <div className="flex flex-wrap gap-2 empty:hidden">
+            {canGoRemote && item?.room?.id && start !== undefined && !remote && !cancelled && <SchedulaRemote event={item} onSaved={onRefresh} />}
             {canCancel && !cancelled && <Button size="sm" variant="outline" disabled={!result} onClick={() => setConfirming(true)}>Отменить занятие</Button>}
             {children}
         </div>

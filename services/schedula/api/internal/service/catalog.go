@@ -200,13 +200,20 @@ func (s *Service) SaveCatalog(ctx context.Context, input *pb.Catalog) error {
 		rows.Subjects = append(rows.Subjects, models.Subject{ID: in.Id, Name: strings.TrimSpace(in.Name)})
 	}
 	for _, in := range input.Sites {
+		if in.GetId() == models.RemoteRoomID {
+			continue
+		}
 		if !named(in.GetId(), in.GetName()) || strings.TrimSpace(in.Address) == "" {
 			return invalid("укажите код, название и адрес корпуса")
 		}
 		rows.Sites = append(rows.Sites, models.Site{ID: in.Id, Name: in.Name, Address: in.Address, MeetingPoint: in.MeetingPoint, Clinical: in.Clinical})
 	}
 	for _, in := range input.Rooms {
-		if !named(in.GetId(), in.GetName()) || in.GetSite().GetId() == "" || in.Capacity <= 0 || in.OpensAt < 0 || in.ClosesAt <= in.OpensAt || in.ClosesAt > 1440 {
+		if in.GetId() == models.RemoteRoomID {
+			continue
+		}
+		if !named(in.GetId(), in.GetName()) || in.GetSite().GetId() == "" || in.GetSite().GetId() == models.RemoteRoomID ||
+			in.Capacity <= 0 || in.OpensAt < 0 || in.ClosesAt <= in.OpensAt || in.ClosesAt > 1440 {
 			return invalid("укажите корпус, вместимость и часы работы площадки")
 		}
 		rows.Rooms = append(rows.Rooms, models.Room{ID: in.Id, Name: in.Name, SiteID: in.Site.Id, Capacity: in.Capacity, Equipment: in.Equipment, OpensAt: in.OpensAt, ClosesAt: in.ClosesAt})
@@ -248,6 +255,9 @@ func (s *Service) SaveCatalog(ctx context.Context, input *pb.Catalog) error {
 		}
 		if !named(in.Id, in.Title) || in.RoomId == "" || !validTime(in.StartMinute, in.DurationMinutes) {
 			return invalid("укажите площадку, название и время брони")
+		}
+		if in.RoomId == models.RemoteRoomID {
+			return invalid("дистанционная аудитория не требует бронирования")
 		}
 		rows.Bookings = append(rows.Bookings, models.Booking{
 			ID: in.Id, RoomID: in.RoomId, Date: d, StartMinute: in.StartMinute, DurationMinutes: in.DurationMinutes,

@@ -60,9 +60,9 @@ func (s *Storage) UpcomingMoves(ctx context.Context, from time.Time, includeCanc
 		Where("events.date >= ?", from).
 		Where(`((? AND events.status = ?) OR (events.status = ?
 			AND NOT EXISTS (SELECT 1 FROM holidays WHERE holidays.date = events.date)
-			AND EXISTS (SELECT 1 FROM changes WHERE changes.event_id = events.id AND changes.type = ? AND changes.status = ?)))`,
+			AND EXISTS (SELECT 1 FROM changes WHERE changes.event_id = events.id AND changes.type IN ? AND changes.status = ?)))`,
 			includeCancelled, scheduleenum.EventStatus_EVENT_STATUS_CANCELLED, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED,
-			scheduleenum.ChangeType_CHANGE_TYPE_MOVE, scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED).
+			[]scheduleenum.ChangeType{scheduleenum.ChangeType_CHANGE_TYPE_MOVE, scheduleenum.ChangeType_CHANGE_TYPE_REMOTE}, scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED).
 		Find(&events).Error
 	return events, err
 }
@@ -293,6 +293,12 @@ type Catalog struct {
 	Holidays    []models.Holiday
 	TravelTimes []models.TravelTime
 	Bookings    []models.Booking
+}
+
+func (s *Storage) Room(ctx context.Context, id string) (models.Room, error) {
+	var room models.Room
+	err := s.db.WithContext(ctx).Joins("Site").Take(&room, "rooms.id = ?", id).Error
+	return room, err
 }
 
 func (s *Storage) Catalog(ctx context.Context, detailed bool) (Catalog, error) {
