@@ -15,6 +15,7 @@ import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
+import { Switch } from "@/shared/ui/switch";
 import { Input } from "@/shared/ui/input";
 import { dictionaryCard, selectClass } from "./dictionary-shared";
 
@@ -406,10 +407,9 @@ export function ServiceRouteFields({
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="flex w-fit items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
+                <Switch
                   checked={route.active}
-                  onChange={(event) => updateRoute(route.key, { active: event.target.checked })}
+                  onCheckedChange={(active) => updateRoute(route.key, { active })}
                 />
                 Маршрут активен
               </label>

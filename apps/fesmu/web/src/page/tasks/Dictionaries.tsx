@@ -17,6 +17,7 @@ import {
 import { ROUTE } from "@/shared/config/path";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { Switch } from "@/shared/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import {
@@ -311,7 +312,7 @@ function EditDialog({
               {entry && (
                 <div className="grid gap-1">
                   <label className="flex w-fit items-center gap-2 text-sm">
-                    <input type="checkbox" name="active" defaultChecked={entry?.active} />
+                    <Switch name="active" defaultChecked={entry?.active} />
                     Активно
                   </label>
                   {showDirectionHint && (

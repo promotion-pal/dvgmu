@@ -12,6 +12,7 @@ import {
 } from "@/features/tasks/api";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
+import { Switch } from "@/shared/ui/switch";
 import { Textarea } from "@/shared/ui/textarea";
 import {
   DictionaryData,
@@ -328,7 +329,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
                 <Textarea name="description" defaultValue={service?.description} />
               </label>
               <label className="flex w-fit items-center gap-2 text-sm">
-                <input type="checkbox" name="active" defaultChecked={service?.active ?? true} />
+                <Switch name="active" defaultChecked={service?.active ?? true} />
                 Услуга активна
               </label>
             </section>
