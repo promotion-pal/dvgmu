@@ -1,46 +1,22 @@
-import { Code, ConnectError } from "@connectrpc/connect";
-import { useEffect, useState, type FormEvent } from "react";
-import { listEligibleAssignees, type EligibleAssigneeOption } from "@/features/tasks/api";
+import { useState, type FormEvent } from "react";
+import type { EligibleAssigneeOption } from "@/features/tasks/api";
 import { Button } from "@/shared/ui/button";
 import { dictionaryCard, selectClass } from "./dictionary-shared";
-
-type Candidates =
-  | { status: "loading" | "hidden" | "error" }
-  | { status: "ready"; assignees: EligibleAssigneeOption[] };
+import type { AssigneeCandidates } from "./use-task-assignees";
 
 function assigneeLabel({ userUuid, fullName }: EligibleAssigneeOption) {
   return fullName.trim() || userUuid;
 }
 
-export function TaskAssignment({ uuid, currentAssigneeUuid, pending, onAssign }: {
-  uuid: string;
+export function TaskAssignment({ candidates, currentAssigneeUuid, pending, onRetry, onAssign }: {
+  candidates: AssigneeCandidates;
   currentAssigneeUuid: string;
   pending: boolean;
+  onRetry: () => void;
   onAssign: (userUuid: string) => void;
 }) {
-  const [candidates, setCandidates] = useState<Candidates>({ status: "loading" });
-  const [attempt, setAttempt] = useState(0);
   const [assignee, setAssignee] = useState("");
   const canAssign = assignee !== "" && assignee !== currentAssigneeUuid && !pending;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    listEligibleAssignees(uuid, signal).then(
-      (assignees) => {
-        if (signal.aborted) return;
-        assignees.sort((a, b) => assigneeLabel(a).localeCompare(assigneeLabel(b), "ru"));
-        setCandidates({ status: "ready", assignees });
-      },
-      (cause: unknown) => {
-        if (signal.aborted) return;
-        const { code } = ConnectError.from(cause);
-        // The assignment API can return NotFound when the caller has no direction grant.
-        setCandidates({ status: code === Code.NotFound || code === Code.PermissionDenied ? "hidden" : "error" });
-      },
-    );
-    return () => controller.abort();
-  }, [uuid, attempt]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,16 +28,15 @@ export function TaskAssignment({ uuid, currentAssigneeUuid, pending, onAssign }:
     return (
       <section className={`${dictionaryCard} space-y-2`}>
         <p role="alert" className="text-sm text-destructive">Не удалось загрузить список исполнителей.</p>
-        <Button variant="outline" size="sm" onClick={() => {
-          setCandidates({ status: "loading" });
-          setAttempt((count) => count + 1);
-        }}>Повторить</Button>
+        <Button variant="outline" size="sm" onClick={onRetry}>Повторить</Button>
       </section>
     );
   }
 
   const replacing = Boolean(currentAssigneeUuid);
-  const available = candidates.assignees.filter(({ userUuid }) => userUuid !== currentAssigneeUuid);
+  const available = candidates.assignees
+    .filter(({ userUuid }) => userUuid !== currentAssigneeUuid)
+    .sort((a, b) => assigneeLabel(a).localeCompare(assigneeLabel(b), "ru"));
 
   return (
     <section aria-labelledby="queue-task-assignment" className={`${dictionaryCard} space-y-3`}>

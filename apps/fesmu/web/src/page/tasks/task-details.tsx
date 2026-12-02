@@ -5,12 +5,21 @@ import type { ReactNode } from "react";
 import { downloadTaskAttachment, isTaskAttachment } from "@/features/tasks/task-attachments";
 import { TaskTime } from "./task-time";
 
-export function TaskDetails({ data: { task, serviceName, statusName, priorityName, formSchema }, assigneeUuid }: {
+const routingIssueLabels = new Map([
+  ["no_match", "Маршрут для услуги не найден"],
+  ["ambiguous", "Подходит несколько маршрутов"],
+  ["queue_not_found", "Очередь маршрута отсутствует"],
+  ["queue_inactive", "Очередь маршрута неактивна"],
+]);
+
+export function TaskDetails({ data: { task, serviceName, statusName, priorityName, formSchema }, assignee, routingOutcome }: {
   data: Pick<GetMyTaskResponse, "task" | "serviceName" | "statusName" | "priorityName" | "formSchema">;
-  assigneeUuid?: string;
+  assignee?: string;
+  routingOutcome?: string;
 }) {
   if (!task) return null;
 
+  const routingIssue = routingOutcome && routingIssueLabels.get(routingOutcome);
   const fields = formSchema?.fields.flatMap((field) => {
     const value = task.extraFields && Object.hasOwn(task.extraFields, field.code)
       ? task.extraFields[field.code]
@@ -27,7 +36,8 @@ export function TaskDetails({ data: { task, serviceName, statusName, priorityNam
         <Detail label="Приоритет">{priorityName}</Detail>
         <Detail label="Дата подачи"><TaskTime value={task.createdAt} /></Detail>
         <Detail label="Последнее обновление"><TaskTime value={task.updatedAt} /></Detail>
-        {assigneeUuid !== undefined && <Detail label="Исполнитель">{assigneeUuid || "Не назначен"}</Detail>}
+        {assignee !== undefined && <Detail label="Исполнитель">{assignee || "Не назначен"}</Detail>}
+        {routingIssue && <Detail label="Первичная маршрутизация">{routingIssue}</Detail>}
         {task.completedAt && <Detail label="Дата завершения"><TaskTime value={task.completedAt} /></Detail>}
       </dl>
       {task.result && (

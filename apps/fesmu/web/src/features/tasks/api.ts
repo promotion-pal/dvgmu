@@ -83,9 +83,9 @@ export function listTaskQueues(signal: AbortSignal, active?: boolean) {
   });
 }
 
-export function listMyQueues(signal: AbortSignal) {
+export function listMyQueues(signal: AbortSignal, active?: boolean) {
   return collectPages(async (afterCode?: string) => {
-    const page = await queueClient.listMyQueues(afterCode ? { afterCode } : {}, { ...taskCallOptions, signal });
+    const page = await queueClient.listMyQueues({ afterCode, active }, { ...taskCallOptions, signal });
     return { items: page.queues, next: page.nextAfterCode || undefined };
   });
 }

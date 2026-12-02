@@ -228,9 +228,11 @@ export function SaveButton({
 export function ActivityFilter({
   value,
   onChange,
+  allLabel = "Все записи",
 }: {
   value: boolean | undefined;
   onChange: (active: boolean | undefined) => void;
+  allLabel?: string;
 }) {
   return (
     <label className="grid w-full max-w-xs gap-1.5 text-sm font-medium">
@@ -240,7 +242,7 @@ export function ActivityFilter({
         value={value === undefined ? "" : String(value)}
         onChange={({ target }) => onChange(target.value === "" ? undefined : target.value === "true")}
       >
-        <option value="">Все записи</option>
+        <option value="">{allLabel}</option>
         <option value="true">Активные</option>
         <option value="false">Неактивные</option>
       </select>

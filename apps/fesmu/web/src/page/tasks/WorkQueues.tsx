@@ -10,15 +10,16 @@ import { CommonError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { readTaskFilters } from "./read-task-filters";
-import { dictionaryCard, dictionaryPage, selectClass } from "./dictionary-shared";
+import { ActivityFilter, dictionaryCard, dictionaryPage, selectClass } from "./dictionary-shared";
 import { TaskAssignment } from "./task-assignment";
 import { TaskDetails } from "./task-details";
 import { TaskFilters } from "./task-filters";
 import { TaskList } from "./task-list";
 import { TaskTransfer } from "./task-transfer";
 import { useTaskAction } from "./use-task-action";
+import { useTaskAssignees } from "./use-task-assignees";
 
-type QueuesState = { status: "loading" | "error" } | { status: "ready"; queues: Queue[] };
+type QueuesResult = { active?: boolean } & ({ status: "error" } | { status: "ready"; queues: Queue[] });
 
 export default function WorkQueuesPage() {
   const userUuid = useUserProvider((state) => state.user?.uuid);
@@ -28,34 +29,52 @@ export default function WorkQueuesPage() {
 function WorkQueues() {
   const [params, setParams] = useSearchParams();
   const { uuid } = useParams<"uuid">();
-  const [state, setState] = useState<QueuesState>({ status: "loading" });
+  const [result, setResult] = useState<QueuesResult>();
   const [attempt, setAttempt] = useState(0);
   const [checkedAccess, setCheckedAccess] = useState(false);
+  const queueActivity = params.get("queueActive");
+  const active = queueActivity === "true" || queueActivity === "false" ? queueActivity === "true" : undefined;
+  const state = result && result.active === active ? result : { status: "loading" as const };
   const queueCode = params.get("queue") ?? "";
   const query = params.toString();
   const queues = state.status === "ready" ? state.queues : [];
   const selectedQueue = queues.find(({ code }) => code === queueCode);
+  const activityQuery = active === undefined ? "" : `queueActive=${active}`;
 
   const refreshQueues = useCallback(() => {
-    setState({ status: "loading" });
+    setResult(undefined);
     setAttempt((count) => count + 1);
   }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    listMyQueues(signal).then(
+    listMyQueues(signal, active).then(
       (queues) => {
         if (signal.aborted) return;
-        setState({ status: "ready", queues });
+        setResult({ status: "ready", active, queues });
         setCheckedAccess(true);
       },
       () => {
-        if (!signal.aborted) setState({ status: "error" });
+        if (!signal.aborted) setResult({ status: "error", active });
       },
     );
     return () => controller.abort();
-  }, [attempt]);
+  }, [active, attempt]);
+
+  function changeActivity(value: boolean | undefined) {
+    const keepQueue = selectedQueue && (value === undefined || selectedQueue.active === value);
+    const next = new URLSearchParams(keepQueue ? params : undefined);
+    if (value === undefined) next.delete("queueActive");
+    else next.set("queueActive", String(value));
+    setParams(next);
+  }
+
+  function changeQueue(value: string) {
+    const next = new URLSearchParams(activityQuery);
+    if (value) next.set("queue", value);
+    setParams(next);
+  }
 
   return (
     <div className={`${dictionaryPage} space-y-5`}>
@@ -70,37 +89,52 @@ function WorkQueues() {
       )}
       {uuid && (
         <Button asChild variant="outline" size="sm">
-          <Link to={{ pathname: ROUTE.WORK_QUEUES, search: selectedQueue ? query : "" }}>
+          <Link to={{ pathname: ROUTE.WORK_QUEUES, search: selectedQueue ? query : activityQuery }}>
             {selectedQueue ? "К списку заявок" : "К рабочим очередям"}
           </Link>
         </Button>
       )}
       {state.status === "ready" && !queues.length && (
         <p role="status" className={`${dictionaryCard} text-sm text-muted-foreground`}>
-          Нет доступных очередей
+          {active === undefined ? "Нет доступных очередей" : active
+            ? "Нет доступных активных очередей"
+            : "Нет доступных неактивных очередей"}
         </p>
       )}
-      {!uuid && queues.length > 0 && (
-        <label className="grid max-w-md gap-1.5 text-sm font-medium">
-          Очередь
-          <select
-            className={selectClass}
-            value={selectedQueue?.code ?? ""}
-            onChange={({ target }) => setParams(target.value ? { queue: target.value } : {})}
-          >
-            <option value="">Выберите очередь</option>
-            {queues.map(({ code, name, active }) => (
-              <option key={code} value={code}>{name}{active ? "" : " (неактивна)"}</option>
-            ))}
-          </select>
-        </label>
+      {!uuid && (
+        <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
+          <ActivityFilter value={active} onChange={changeActivity} allLabel="Все очереди" />
+          {queues.length > 0 && (
+            <label className="grid gap-1.5 text-sm font-medium">
+              Очередь
+              <select
+                className={selectClass}
+                value={selectedQueue?.code ?? ""}
+                onChange={({ target }) => changeQueue(target.value)}
+              >
+                <option value="">Выберите очередь</option>
+                {queues.map(({ code, name, active }) => (
+                  <option key={code} value={code}>{name}{active ? "" : " (неактивна)"}</option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
       )}
-      {!uuid && selectedQueue && <TaskFilters queueCode={queueCode} />}
-      {checkedAccess && queueCode && (uuid ? (
+      {checkedAccess && uuid && queueCode && (
         <QueueTaskCard key={JSON.stringify([queueCode, uuid])} queueCode={queueCode} uuid={uuid} onDenied={refreshQueues} />
-      ) : (
-        <QueueTasks key={JSON.stringify([queueCode, query])} queueCode={queueCode} query={query} onDenied={refreshQueues} />
-      ))}
+      )}
+      {!uuid && selectedQueue && (
+        <>
+          <TaskFilters queueCode={queueCode} />
+          <QueueTasks key={query} queueCode={queueCode} query={query} onDenied={refreshQueues} />
+        </>
+      )}
+      {!uuid && state.status === "ready" && queueCode && !selectedQueue && (
+        <p role="alert" className="text-sm text-destructive">
+          {active === undefined ? "У вас больше нет доступа к этой очереди." : "Выбранная очередь недоступна с текущим фильтром."}
+        </p>
+      )}
       {uuid && !queueCode && <p role="alert">В ссылке не указана очередь заявки.</p>}
     </div>
   );
@@ -115,7 +149,7 @@ function QueueTasks({ queueCode, query, onDenied }: { queueCode: string; query: 
       ),
     [queueCode, query],
   );
-  const hasFilters = [...new URLSearchParams(query).keys()].some((key) => key !== "queue");
+  const hasFilters = [...new URLSearchParams(query).keys()].some((key) => key !== "queue" && key !== "queueActive");
 
   return (
     <TaskList
@@ -141,10 +175,17 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
   const { search } = useLocation();
   const [state, setState] = useState<CardState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const task = state.status === "ready" ? state.data.task : undefined;
+  const assigneeUuid = state.status === "ready" ? state.data.assigneeUuid ?? "" : "";
+  const { candidates, reload: reloadAssignees } = useTaskAssignees(task && (!task.completedAt || assigneeUuid) ? uuid : undefined);
+  const assigneeName = candidates.status === "ready"
+    ? candidates.assignees.find(({ userUuid }) => userUuid === assigneeUuid)?.fullName.trim()
+    : undefined;
 
   function refresh() {
     setState({ status: "loading" });
     setAttempt((count) => count + 1);
+    reloadAssignees();
   }
 
   const { pending, error, run } = useTaskAction(refresh);
@@ -170,8 +211,6 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
     return () => controller.abort();
   }, [queueCode, uuid, attempt, onDenied]);
 
-  const task = state.status === "ready" ? state.data.task : undefined;
-  const assigneeUuid = state.status === "ready" ? state.data.assigneeUuid ?? "" : "";
   return (
     <>
       {state.status === "loading" && <p role="status" className="text-sm text-muted-foreground">Загружаем заявку…</p>}
@@ -186,7 +225,11 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
             <p className="text-sm text-muted-foreground">Заявка № {task.number}</p>
             <h2 className="wrap-anywhere text-2xl font-semibold">{task.title}</h2>
           </div>
-          <TaskDetails data={state.data} assigneeUuid={assigneeUuid} />
+          <TaskDetails
+            data={state.data}
+            assignee={assigneeName || assigneeUuid}
+            routingOutcome={state.data.routingOutcome}
+          />
         </>
       )}
       {state.status === "ready" && task && !task.completedAt && (
@@ -204,9 +247,10 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {task && !task.completedAt && (
         <TaskAssignment
-          uuid={uuid}
+          candidates={candidates}
           currentAssigneeUuid={assigneeUuid}
           pending={pending}
+          onRetry={reloadAssignees}
           onAssign={(userUuid) => void run(
             () => taskClient.assignTask({
               uuid,
