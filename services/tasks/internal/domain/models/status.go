@@ -6,6 +6,7 @@ type Status struct {
 	Name      string `gorm:"type:varchar(150);not null"`
 	SortOrder int32  `gorm:"not null;default:0;index:statuses_sort_order_id_idx,priority:1"`
 	Active    bool   `gorm:"not null;default:true"`
+	Color     string `gorm:"type:varchar(7);not null;default:'';check:statuses_color_check,color = '' OR color ~ '^#[0-9A-F]{6}$'"`
 	Terminal  bool   `gorm:"not null;default:false"`
 }
 

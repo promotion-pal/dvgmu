@@ -23,7 +23,7 @@ func NewStatusController(service *service.StatusService, log *slog.Logger) *Stat
 }
 
 func (c *StatusController) CreateStatus(ctx context.Context, req *connect.Request[api.CreateStatusRequest]) (*connect.Response[api.CreateStatusResponse], error) {
-	status, err := c.service.Create(ctx, req.Msg.Code, req.Msg.Name, req.Msg.SortOrder, req.Msg.Terminal)
+	status, err := c.service.Create(ctx, req.Msg.Code, req.Msg.Name, req.Msg.SortOrder, req.Msg.Terminal, req.Msg.Color)
 	if err != nil {
 		return nil, c.rpcError(err)
 	}
@@ -59,7 +59,7 @@ func (c *StatusController) ListStatuses(ctx context.Context, req *connect.Reques
 
 func (c *StatusController) UpdateStatus(ctx context.Context, req *connect.Request[api.UpdateStatusRequest]) (*connect.Response[api.UpdateStatusResponse], error) {
 	status, err := c.service.Update(ctx, req.Msg.Id, service.StatusUpdate{
-		Code: req.Msg.Code, Name: req.Msg.Name, SortOrder: req.Msg.SortOrder, Active: req.Msg.Active, Terminal: req.Msg.Terminal,
+		Code: req.Msg.Code, Name: req.Msg.Name, SortOrder: req.Msg.SortOrder, Active: req.Msg.Active, Terminal: req.Msg.Terminal, Color: req.Msg.Color,
 	})
 	if err != nil {
 		return nil, c.rpcError(err)
@@ -78,7 +78,7 @@ func (c *StatusController) DeleteStatus(ctx context.Context, req *connect.Reques
 func statusMessage(status models.Status) *entity.Status {
 	return &entity.Status{
 		Id: status.ID, Code: status.Code, Name: status.Name,
-		SortOrder: status.SortOrder, Active: &status.Active, Terminal: &status.Terminal,
+		SortOrder: status.SortOrder, Active: &status.Active, Terminal: &status.Terminal, Color: status.Color,
 	}
 }
 

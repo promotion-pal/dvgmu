@@ -4,6 +4,7 @@ import type { GetMyTaskResponse } from "@fesmu/contract/tasks/service/task_servi
 import type { ReactNode } from "react";
 import { downloadTaskAttachment, isTaskAttachment } from "@/features/tasks/task-attachments";
 import { TaskTime } from "./task-time";
+import { StatusBadge } from "./status-badge";
 
 const routingIssueLabels = new Map([
   ["no_match", "Маршрут для услуги не найден"],
@@ -12,8 +13,8 @@ const routingIssueLabels = new Map([
   ["queue_inactive", "Очередь маршрута неактивна"],
 ]);
 
-export function TaskDetails({ data: { task, serviceName, statusName, priorityName, formSchema }, assignee, routingOutcome }: {
-  data: Pick<GetMyTaskResponse, "task" | "serviceName" | "statusName" | "priorityName" | "formSchema">;
+export function TaskDetails({ data: { task, serviceName, statusName, statusColor, priorityName, formSchema }, assignee, routingOutcome }: {
+  data: Pick<GetMyTaskResponse, "task" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "formSchema">;
   assignee?: string;
   routingOutcome?: string;
 }) {
@@ -32,7 +33,7 @@ export function TaskDetails({ data: { task, serviceName, statusName, priorityNam
     <section aria-label="Данные заявки" className="space-y-5 rounded-xl border bg-card p-4 text-card-foreground shadow-xs sm:p-5">
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Detail label="Услуга">{serviceName}</Detail>
-        <Detail label="Статус">{statusName}</Detail>
+        <Detail label="Статус">{statusName && <StatusBadge name={statusName} color={statusColor} />}</Detail>
         <Detail label="Приоритет">{priorityName}</Detail>
         <Detail label="Дата подачи"><TaskTime value={task.createdAt} /></Detail>
         <Detail label="Последнее обновление"><TaskTime value={task.updatedAt} /></Detail>

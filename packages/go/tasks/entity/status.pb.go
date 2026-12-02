@@ -22,13 +22,15 @@ const (
 )
 
 type Status struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	SortOrder     int32                  `protobuf:"varint,4,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
-	Active        *bool                  `protobuf:"varint,5,opt,name=active,proto3,oneof" json:"active,omitempty"`
-	Terminal      *bool                  `protobuf:"varint,6,opt,name=terminal,proto3,oneof" json:"terminal,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Id        int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Code      string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	Name      string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	SortOrder int32                  `protobuf:"varint,4,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	Active    *bool                  `protobuf:"varint,5,opt,name=active,proto3,oneof" json:"active,omitempty"`
+	Terminal  *bool                  `protobuf:"varint,6,opt,name=terminal,proto3,oneof" json:"terminal,omitempty"`
+	// RGB hex color (#RRGGBB). Empty means the default appearance.
+	Color         string `protobuf:"bytes,7,opt,name=color,proto3" json:"color,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -105,11 +107,18 @@ func (x *Status) GetTerminal() bool {
 	return false
 }
 
+func (x *Status) GetColor() string {
+	if x != nil {
+		return x.Color
+	}
+	return ""
+}
+
 var File_tasks_entity_status_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_status_proto_rawDesc = "" +
 	"\n" +
-	"\x19tasks/entity/status.proto\x12\ftasks.entity\"\xb5\x01\n" +
+	"\x19tasks/entity/status.proto\x12\ftasks.entity\"\xcb\x01\n" +
 	"\x06Status\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x12\n" +
@@ -117,7 +126,8 @@ const file_tasks_entity_status_proto_rawDesc = "" +
 	"\n" +
 	"sort_order\x18\x04 \x01(\x05R\tsortOrder\x12\x1b\n" +
 	"\x06active\x18\x05 \x01(\bH\x00R\x06active\x88\x01\x01\x12\x1f\n" +
-	"\bterminal\x18\x06 \x01(\bH\x01R\bterminal\x88\x01\x01B\t\n" +
+	"\bterminal\x18\x06 \x01(\bH\x01R\bterminal\x88\x01\x01\x12\x14\n" +
+	"\x05color\x18\a \x01(\tR\x05colorB\t\n" +
 	"\a_activeB\v\n" +
 	"\t_terminalB\x8d\x01\n" +
 	"\x10com.tasks.entityB\vStatusProtoP\x01Z\x1bfesmu/contract/tasks/entity\xa2\x02\x03TEX\xaa\x02\fTasks.Entity\xca\x02\fTasks\\Entity\xe2\x02\x18Tasks\\Entity\\GPBMetadata\xea\x02\rTasks::Entityb\x06proto3"

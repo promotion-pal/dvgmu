@@ -313,6 +313,7 @@ type MyTaskListItem struct {
 	StatusName    string                 `protobuf:"bytes,8,opt,name=status_name,json=statusName,proto3" json:"status_name,omitempty"`
 	PriorityId    int64                  `protobuf:"varint,9,opt,name=priority_id,json=priorityId,proto3" json:"priority_id,omitempty"`
 	PriorityName  string                 `protobuf:"bytes,10,opt,name=priority_name,json=priorityName,proto3" json:"priority_name,omitempty"`
+	StatusColor   string                 `protobuf:"bytes,11,opt,name=status_color,json=statusColor,proto3" json:"status_color,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -413,6 +414,13 @@ func (x *MyTaskListItem) GetPriorityId() int64 {
 func (x *MyTaskListItem) GetPriorityName() string {
 	if x != nil {
 		return x.PriorityName
+	}
+	return ""
+}
+
+func (x *MyTaskListItem) GetStatusColor() string {
+	if x != nil {
+		return x.StatusColor
 	}
 	return ""
 }
@@ -522,6 +530,7 @@ type GetMyTaskResponse struct {
 	PriorityName string                 `protobuf:"bytes,4,opt,name=priority_name,json=priorityName,proto3" json:"priority_name,omitempty"`
 	// The form version recorded on the task. Absent if submitted without a saved form.
 	FormSchema    *entity.ServiceFormSchema `protobuf:"bytes,5,opt,name=form_schema,json=formSchema,proto3" json:"form_schema,omitempty"`
+	StatusColor   string                    `protobuf:"bytes,6,opt,name=status_color,json=statusColor,proto3" json:"status_color,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -589,6 +598,13 @@ func (x *GetMyTaskResponse) GetFormSchema() *entity.ServiceFormSchema {
 		return x.FormSchema
 	}
 	return nil
+}
+
+func (x *GetMyTaskResponse) GetStatusColor() string {
+	if x != nil {
+		return x.StatusColor
+	}
+	return ""
 }
 
 type GetMyTaskHistoryRequest struct {
@@ -900,6 +916,7 @@ type QueueTaskListItem struct {
 	StatusName    string                 `protobuf:"bytes,8,opt,name=status_name,json=statusName,proto3" json:"status_name,omitempty"`
 	PriorityId    int64                  `protobuf:"varint,9,opt,name=priority_id,json=priorityId,proto3" json:"priority_id,omitempty"`
 	PriorityName  string                 `protobuf:"bytes,10,opt,name=priority_name,json=priorityName,proto3" json:"priority_name,omitempty"`
+	StatusColor   string                 `protobuf:"bytes,11,opt,name=status_color,json=statusColor,proto3" json:"status_color,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1000,6 +1017,13 @@ func (x *QueueTaskListItem) GetPriorityId() int64 {
 func (x *QueueTaskListItem) GetPriorityName() string {
 	if x != nil {
 		return x.PriorityName
+	}
+	return ""
+}
+
+func (x *QueueTaskListItem) GetStatusColor() string {
+	if x != nil {
+		return x.StatusColor
 	}
 	return ""
 }
@@ -1120,6 +1144,7 @@ type GetQueueTaskResponse struct {
 	AssigneeUuid *string                   `protobuf:"bytes,6,opt,name=assignee_uuid,json=assigneeUuid,proto3,oneof" json:"assignee_uuid,omitempty"`
 	// Original routing decision, including the reason why review was needed.
 	RoutingOutcome string `protobuf:"bytes,7,opt,name=routing_outcome,json=routingOutcome,proto3" json:"routing_outcome,omitempty"`
+	StatusColor    string `protobuf:"bytes,8,opt,name=status_color,json=statusColor,proto3" json:"status_color,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1199,6 +1224,13 @@ func (x *GetQueueTaskResponse) GetAssigneeUuid() string {
 func (x *GetQueueTaskResponse) GetRoutingOutcome() string {
 	if x != nil {
 		return x.RoutingOutcome
+	}
+	return ""
+}
+
+func (x *GetQueueTaskResponse) GetStatusColor() string {
+	if x != nil {
+		return x.StatusColor
 	}
 	return ""
 }
@@ -1658,6 +1690,7 @@ type AssignedTaskListItem struct {
 	StatusName    string                 `protobuf:"bytes,8,opt,name=status_name,json=statusName,proto3" json:"status_name,omitempty"`
 	PriorityId    int64                  `protobuf:"varint,9,opt,name=priority_id,json=priorityId,proto3" json:"priority_id,omitempty"`
 	PriorityName  string                 `protobuf:"bytes,10,opt,name=priority_name,json=priorityName,proto3" json:"priority_name,omitempty"`
+	StatusColor   string                 `protobuf:"bytes,11,opt,name=status_color,json=statusColor,proto3" json:"status_color,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1758,6 +1791,13 @@ func (x *AssignedTaskListItem) GetPriorityId() int64 {
 func (x *AssignedTaskListItem) GetPriorityName() string {
 	if x != nil {
 		return x.PriorityName
+	}
+	return ""
+}
+
+func (x *AssignedTaskListItem) GetStatusColor() string {
+	if x != nil {
+		return x.StatusColor
 	}
 	return ""
 }
@@ -1869,6 +1909,7 @@ type GetAssignedTaskResponse struct {
 	FormSchema    *entity.ServiceFormSchema `protobuf:"bytes,5,opt,name=form_schema,json=formSchema,proto3" json:"form_schema,omitempty"`
 	CanStart      bool                      `protobuf:"varint,6,opt,name=can_start,json=canStart,proto3" json:"can_start,omitempty"`
 	CanComplete   bool                      `protobuf:"varint,7,opt,name=can_complete,json=canComplete,proto3" json:"can_complete,omitempty"`
+	StatusColor   string                    `protobuf:"bytes,8,opt,name=status_color,json=statusColor,proto3" json:"status_color,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1950,6 +1991,13 @@ func (x *GetAssignedTaskResponse) GetCanComplete() bool {
 		return x.CanComplete
 	}
 	return false
+}
+
+func (x *GetAssignedTaskResponse) GetStatusColor() string {
+	if x != nil {
+		return x.StatusColor
+	}
+	return ""
 }
 
 type StartTaskRequest struct {
@@ -2451,7 +2499,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\v_service_idB\f\n" +
 	"\n" +
 	"_status_idB\x0e\n" +
-	"\f_priority_id\"\xd3\x02\n" +
+	"\f_priority_id\"\xf6\x02\n" +
 	"\x0eMyTaskListItem\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\tR\x06number\x12\x14\n" +
@@ -2467,13 +2515,14 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\vpriority_id\x18\t \x01(\x03R\n" +
 	"priorityId\x12#\n" +
 	"\rpriority_name\x18\n" +
-	" \x01(\tR\fpriorityName\"\x89\x01\n" +
+	" \x01(\tR\fpriorityName\x12!\n" +
+	"\fstatus_color\x18\v \x01(\tR\vstatusColor\"\x89\x01\n" +
 	"\x13ListMyTasksResponse\x123\n" +
 	"\x05tasks\x18\x01 \x03(\v2\x1d.tasks.service.MyTaskListItemR\x05tasks\x12=\n" +
 	"\vnext_cursor\x18\x02 \x01(\v2\x1c.tasks.service.MyTasksCursorR\n" +
 	"nextCursor\"&\n" +
 	"\x10GetMyTaskRequest\x12\x12\n" +
-	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\xe6\x01\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\x89\x02\n" +
 	"\x11GetMyTaskResponse\x12&\n" +
 	"\x04task\x18\x01 \x01(\v2\x12.tasks.entity.TaskR\x04task\x12!\n" +
 	"\fservice_name\x18\x02 \x01(\tR\vserviceName\x12\x1f\n" +
@@ -2481,7 +2530,8 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"statusName\x12#\n" +
 	"\rpriority_name\x18\x04 \x01(\tR\fpriorityName\x12@\n" +
 	"\vform_schema\x18\x05 \x01(\v2\x1f.tasks.entity.ServiceFormSchemaR\n" +
-	"formSchema\"-\n" +
+	"formSchema\x12!\n" +
+	"\fstatus_color\x18\x06 \x01(\tR\vstatusColor\"-\n" +
 	"\x17GetMyTaskHistoryRequest\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"c\n" +
 	"\x12MyTaskHistoryEvent\x12\x12\n" +
@@ -2509,7 +2559,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\v_service_idB\f\n" +
 	"\n" +
 	"_status_idB\x0e\n" +
-	"\f_priority_id\"\xd6\x02\n" +
+	"\f_priority_id\"\xf9\x02\n" +
 	"\x11QueueTaskListItem\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\tR\x06number\x12\x14\n" +
@@ -2525,7 +2575,8 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\vpriority_id\x18\t \x01(\x03R\n" +
 	"priorityId\x12#\n" +
 	"\rpriority_name\x18\n" +
-	" \x01(\tR\fpriorityName\"\x92\x01\n" +
+	" \x01(\tR\fpriorityName\x12!\n" +
+	"\fstatus_color\x18\v \x01(\tR\vstatusColor\"\x92\x01\n" +
 	"\x16ListQueueTasksResponse\x126\n" +
 	"\x05tasks\x18\x01 \x03(\v2 .tasks.service.QueueTaskListItemR\x05tasks\x12@\n" +
 	"\vnext_cursor\x18\x02 \x01(\v2\x1f.tasks.service.QueueTasksCursorR\n" +
@@ -2533,7 +2584,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\x13GetQueueTaskRequest\x12\x1d\n" +
 	"\n" +
 	"queue_code\x18\x01 \x01(\tR\tqueueCode\x12\x12\n" +
-	"\x04uuid\x18\x02 \x01(\tR\x04uuid\"\xce\x02\n" +
+	"\x04uuid\x18\x02 \x01(\tR\x04uuid\"\xf1\x02\n" +
 	"\x14GetQueueTaskResponse\x12&\n" +
 	"\x04task\x18\x01 \x01(\v2\x12.tasks.entity.TaskR\x04task\x12!\n" +
 	"\fservice_name\x18\x02 \x01(\tR\vserviceName\x12\x1f\n" +
@@ -2543,7 +2594,8 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\vform_schema\x18\x05 \x01(\v2\x1f.tasks.entity.ServiceFormSchemaR\n" +
 	"formSchema\x12(\n" +
 	"\rassignee_uuid\x18\x06 \x01(\tH\x00R\fassigneeUuid\x88\x01\x01\x12'\n" +
-	"\x0frouting_outcome\x18\a \x01(\tR\x0eroutingOutcomeB\x10\n" +
+	"\x0frouting_outcome\x18\a \x01(\tR\x0eroutingOutcome\x12!\n" +
+	"\fstatus_color\x18\b \x01(\tR\vstatusColorB\x10\n" +
 	"\x0e_assignee_uuid\"w\n" +
 	"\x1cListEligibleAssigneesRequest\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x1b\n" +
@@ -2582,7 +2634,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\v_service_idB\f\n" +
 	"\n" +
 	"_status_idB\x0e\n" +
-	"\f_priority_id\"\xd9\x02\n" +
+	"\f_priority_id\"\xfc\x02\n" +
 	"\x14AssignedTaskListItem\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\tR\x06number\x12\x14\n" +
@@ -2598,13 +2650,14 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\vpriority_id\x18\t \x01(\x03R\n" +
 	"priorityId\x12#\n" +
 	"\rpriority_name\x18\n" +
-	" \x01(\tR\fpriorityName\"\x9b\x01\n" +
+	" \x01(\tR\fpriorityName\x12!\n" +
+	"\fstatus_color\x18\v \x01(\tR\vstatusColor\"\x9b\x01\n" +
 	"\x19ListAssignedTasksResponse\x129\n" +
 	"\x05tasks\x18\x01 \x03(\v2#.tasks.service.AssignedTaskListItemR\x05tasks\x12C\n" +
 	"\vnext_cursor\x18\x02 \x01(\v2\".tasks.service.AssignedTasksCursorR\n" +
 	"nextCursor\",\n" +
 	"\x16GetAssignedTaskRequest\x12\x12\n" +
-	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\xac\x02\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\xcf\x02\n" +
 	"\x17GetAssignedTaskResponse\x12&\n" +
 	"\x04task\x18\x01 \x01(\v2\x12.tasks.entity.TaskR\x04task\x12!\n" +
 	"\fservice_name\x18\x02 \x01(\tR\vserviceName\x12\x1f\n" +
@@ -2614,7 +2667,8 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\vform_schema\x18\x05 \x01(\v2\x1f.tasks.entity.ServiceFormSchemaR\n" +
 	"formSchema\x12\x1b\n" +
 	"\tcan_start\x18\x06 \x01(\bR\bcanStart\x12!\n" +
-	"\fcan_complete\x18\a \x01(\bR\vcanComplete\"Q\n" +
+	"\fcan_complete\x18\a \x01(\bR\vcanComplete\x12!\n" +
+	"\fstatus_color\x18\b \x01(\tR\vstatusColor\"Q\n" +
 	"\x10StartTaskRequest\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12)\n" +
 	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\"\x85\x01\n" +

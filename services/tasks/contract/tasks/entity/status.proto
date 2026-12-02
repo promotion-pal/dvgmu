@@ -9,4 +9,6 @@ message Status {
   int32 sort_order = 4;
   optional bool active = 5;
   optional bool terminal = 6;
+  // RGB hex color (#RRGGBB). Empty means the default appearance.
+  string color = 7;
 }

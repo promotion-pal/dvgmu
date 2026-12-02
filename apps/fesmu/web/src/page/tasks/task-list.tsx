@@ -3,11 +3,11 @@ import type { MyTaskListItem } from "@fesmu/contract/tasks/service/task_service_
 import { useEffect, useState } from "react";
 import { generatePath, Link } from "react-router-dom";
 import { CommonError } from "@/shared/components/state";
-import { Badge } from "@/shared/ui/badge";
+import { StatusBadge } from "./status-badge";
 import { Button } from "@/shared/ui/button";
 import { TaskTime } from "./task-time";
 
-type TaskSummary = Pick<MyTaskListItem, "uuid" | "number" | "title" | "serviceName" | "statusName" | "priorityName" | "createdAt">;
+type TaskSummary = Pick<MyTaskListItem, "uuid" | "number" | "title" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "createdAt">;
 
 type ListState<Cursor> = {
   status: "loading" | "ready" | "error" | "denied";
@@ -93,7 +93,7 @@ export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, on
               <p className="wrap-anywhere text-sm text-muted-foreground">{task.serviceName}</p>
             </div>
             <div className="grid content-start gap-1 text-sm">
-              <div><Badge variant="secondary" className="h-auto max-w-full whitespace-normal wrap-anywhere">{task.statusName}</Badge></div>
+              <div><StatusBadge name={task.statusName} color={task.statusColor} /></div>
               <p className="wrap-anywhere text-muted-foreground">Приоритет · {task.priorityName}</p>
               <p className="text-muted-foreground">Подана <TaskTime value={task.createdAt} /></p>
             </div>

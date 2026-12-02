@@ -23,11 +23,13 @@ const (
 )
 
 type CreateStatusRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	SortOrder     int32                  `protobuf:"varint,3,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
-	Terminal      bool                   `protobuf:"varint,4,opt,name=terminal,proto3" json:"terminal,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Code      string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Name      string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	SortOrder int32                  `protobuf:"varint,3,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	Terminal  bool                   `protobuf:"varint,4,opt,name=terminal,proto3" json:"terminal,omitempty"`
+	// RGB hex color (#RRGGBB), or empty for the default appearance.
+	Color         string `protobuf:"bytes,5,opt,name=color,proto3" json:"color,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -88,6 +90,13 @@ func (x *CreateStatusRequest) GetTerminal() bool {
 		return x.Terminal
 	}
 	return false
+}
+
+func (x *CreateStatusRequest) GetColor() string {
+	if x != nil {
+		return x.Color
+	}
+	return ""
 }
 
 type CreateStatusResponse struct {
@@ -387,13 +396,15 @@ func (x *ListStatusesResponse) GetNextCursor() *StatusCursor {
 }
 
 type UpdateStatusRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Code          *string                `protobuf:"bytes,2,opt,name=code,proto3,oneof" json:"code,omitempty"`
-	Name          *string                `protobuf:"bytes,3,opt,name=name,proto3,oneof" json:"name,omitempty"`
-	SortOrder     *int32                 `protobuf:"varint,4,opt,name=sort_order,json=sortOrder,proto3,oneof" json:"sort_order,omitempty"`
-	Active        *bool                  `protobuf:"varint,5,opt,name=active,proto3,oneof" json:"active,omitempty"`
-	Terminal      *bool                  `protobuf:"varint,6,opt,name=terminal,proto3,oneof" json:"terminal,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Id        int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Code      *string                `protobuf:"bytes,2,opt,name=code,proto3,oneof" json:"code,omitempty"`
+	Name      *string                `protobuf:"bytes,3,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	SortOrder *int32                 `protobuf:"varint,4,opt,name=sort_order,json=sortOrder,proto3,oneof" json:"sort_order,omitempty"`
+	Active    *bool                  `protobuf:"varint,5,opt,name=active,proto3,oneof" json:"active,omitempty"`
+	Terminal  *bool                  `protobuf:"varint,6,opt,name=terminal,proto3,oneof" json:"terminal,omitempty"`
+	// Omit to keep the current color. Send an empty string to reset it.
+	Color         *string `protobuf:"bytes,7,opt,name=color,proto3,oneof" json:"color,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -468,6 +479,13 @@ func (x *UpdateStatusRequest) GetTerminal() bool {
 		return *x.Terminal
 	}
 	return false
+}
+
+func (x *UpdateStatusRequest) GetColor() string {
+	if x != nil && x.Color != nil {
+		return *x.Color
+	}
+	return ""
 }
 
 type UpdateStatusResponse struct {
@@ -606,13 +624,14 @@ var File_tasks_service_status_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_status_service_proto_rawDesc = "" +
 	"\n" +
-	"\"tasks/service/status_service.proto\x12\rtasks.service\x1a\x19tasks/entity/status.proto\"x\n" +
+	"\"tasks/service/status_service.proto\x12\rtasks.service\x1a\x19tasks/entity/status.proto\"\x8e\x01\n" +
 	"\x13CreateStatusRequest\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
 	"sort_order\x18\x03 \x01(\x05R\tsortOrder\x12\x1a\n" +
-	"\bterminal\x18\x04 \x01(\bR\bterminal\"D\n" +
+	"\bterminal\x18\x04 \x01(\bR\bterminal\x12\x14\n" +
+	"\x05color\x18\x05 \x01(\tR\x05color\"D\n" +
 	"\x14CreateStatusResponse\x12,\n" +
 	"\x06status\x18\x01 \x01(\v2\x14.tasks.entity.StatusR\x06status\"\"\n" +
 	"\x10GetStatusRequest\x12\x0e\n" +
@@ -631,7 +650,7 @@ const file_tasks_service_status_service_proto_rawDesc = "" +
 	"\x14ListStatusesResponse\x120\n" +
 	"\bstatuses\x18\x01 \x03(\v2\x14.tasks.entity.StatusR\bstatuses\x12<\n" +
 	"\vnext_cursor\x18\x02 \x01(\v2\x1b.tasks.service.StatusCursorR\n" +
-	"nextCursor\"\xf2\x01\n" +
+	"nextCursor\"\x97\x02\n" +
 	"\x13UpdateStatusRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\x04code\x18\x02 \x01(\tH\x00R\x04code\x88\x01\x01\x12\x17\n" +
@@ -639,12 +658,14 @@ const file_tasks_service_status_service_proto_rawDesc = "" +
 	"\n" +
 	"sort_order\x18\x04 \x01(\x05H\x02R\tsortOrder\x88\x01\x01\x12\x1b\n" +
 	"\x06active\x18\x05 \x01(\bH\x03R\x06active\x88\x01\x01\x12\x1f\n" +
-	"\bterminal\x18\x06 \x01(\bH\x04R\bterminal\x88\x01\x01B\a\n" +
+	"\bterminal\x18\x06 \x01(\bH\x04R\bterminal\x88\x01\x01\x12\x19\n" +
+	"\x05color\x18\a \x01(\tH\x05R\x05color\x88\x01\x01B\a\n" +
 	"\x05_codeB\a\n" +
 	"\x05_nameB\r\n" +
 	"\v_sort_orderB\t\n" +
 	"\a_activeB\v\n" +
-	"\t_terminal\"D\n" +
+	"\t_terminalB\b\n" +
+	"\x06_color\"D\n" +
 	"\x14UpdateStatusResponse\x12,\n" +
 	"\x06status\x18\x01 \x01(\v2\x14.tasks.entity.StatusR\x06status\"%\n" +
 	"\x13DeleteStatusRequest\x12\x0e\n" +

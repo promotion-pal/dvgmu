@@ -31,6 +31,7 @@ import {
   selectClass,
   type DictionaryValues,
 } from "./dictionary-shared";
+import { StatusBadge } from "./status-badge";
 import { DirectionAccess } from "./direction-access";
 import "./dictionaries.css";
 import { QueueDictionary } from "./queue-dictionary";
@@ -93,7 +94,7 @@ export default function TaskDictionaries() {
             load={listTaskStatuses}
             remove={(id) => taskStatuses.deleteStatus({ id }, taskCallOptions)}
             save={(entry, values, fields) => {
-              const input = { ...values, terminal: fields.has("terminal") };
+              const input = { ...values, terminal: fields.has("terminal"), color: String(fields.get("color") ?? "") };
               return entry
                 ? taskStatuses.updateStatus({ ...input, id: entry.id, active: fields.has("active") }, taskCallOptions)
                 : taskStatuses.createStatus(input, taskCallOptions);
@@ -251,7 +252,7 @@ function ServiceList({ directions }: { directions: { id: bigint; name: string }[
   );
 }
 
-type NamedEntry = DictionaryValues & { id: bigint; terminal?: boolean; active?: boolean };
+type NamedEntry = DictionaryValues & { id: bigint; terminal?: boolean; color?: string; active?: boolean };
 type NamedEditor = (
   entry: NamedEntry | undefined,
   values: DictionaryValues,
@@ -300,6 +301,7 @@ function EditDialog({
                   Конечный статус
                 </label>
               )}
+              {showTerminal && <StatusColorField initialColor={entry?.color ?? ""} disabled={saving} />}
               {entry && (
                 <div className="grid gap-1">
                   <label className="flex w-fit items-center gap-2 text-sm">
@@ -428,6 +430,38 @@ function Directions() {
   );
 }
 
+function StatusColorField({ initialColor, disabled }: { initialColor: string; disabled: boolean }) {
+  const [color, setColor] = useState(initialColor);
+
+  return (
+    <fieldset className="space-y-2" disabled={disabled}>
+      <legend className="text-sm font-medium">Цвет статуса</legend>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          aria-label="Выбрать цвет"
+          type="color"
+          className="h-9 w-12 cursor-pointer rounded-md border bg-background p-1"
+          value={/^#[0-9a-f]{6}$/i.test(color) ? color : "#808080"}
+          onChange={({ target }) => setColor(target.value.toUpperCase())}
+        />
+        <input
+          aria-label="Код цвета"
+          name="color"
+          className="h-9 w-32 rounded-md border bg-background px-2 text-sm"
+          placeholder="#RRGGBB"
+          pattern="#[0-9A-Fa-f]{6}"
+          title="Цвет в формате #RRGGBB"
+          value={color}
+          onChange={({ target }) => setColor(target.value)}
+        />
+        <Button type="button" variant="outline" size="sm" disabled={!color} onClick={() => setColor("")}>
+          Сбросить цвет
+        </Button>
+      </div>
+    </fieldset>
+  );
+}
+
 function NamedDictionary({
   label,
   addLabel,
@@ -468,7 +502,7 @@ function NamedDictionary({
               id: entry.id,
               cells: [
                 <button className={rowLink} type="button" onClick={() => setEditor({ entry })}>
-                  {entry.name}
+                  {showTerminal ? <StatusBadge name={entry.name} color={entry.color} /> : entry.name}
                 </button>,
                 <Badge variant="secondary">{entry.active ? "Активно" : "Отключено"}</Badge>,
               ],

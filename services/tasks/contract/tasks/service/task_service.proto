@@ -71,6 +71,7 @@ message MyTaskListItem {
   string status_name = 8;
   int64 priority_id = 9;
   string priority_name = 10;
+  string status_color = 11;
 }
 
 message ListMyTasksResponse {
@@ -90,6 +91,7 @@ message GetMyTaskResponse {
   string priority_name = 4;
   // The form version recorded on the task. Absent if submitted without a saved form.
   tasks.entity.ServiceFormSchema form_schema = 5;
+  string status_color = 6;
 }
 
 message GetMyTaskHistoryRequest {
@@ -137,6 +139,7 @@ message QueueTaskListItem {
   string status_name = 8;
   int64 priority_id = 9;
   string priority_name = 10;
+  string status_color = 11;
 }
 
 message ListQueueTasksResponse {
@@ -160,6 +163,7 @@ message GetQueueTaskResponse {
   optional string assignee_uuid = 6;
   // Original routing decision, including the reason why review was needed.
   string routing_outcome = 7;
+  string status_color = 8;
 }
 
 message ListEligibleAssigneesRequest {
@@ -224,6 +228,7 @@ message AssignedTaskListItem {
   string status_name = 8;
   int64 priority_id = 9;
   string priority_name = 10;
+  string status_color = 11;
 }
 
 message ListAssignedTasksResponse {
@@ -245,6 +250,7 @@ message GetAssignedTaskResponse {
   tasks.entity.ServiceFormSchema form_schema = 5;
   bool can_start = 6;
   bool can_complete = 7;
+  string status_color = 8;
 }
 
 message StartTaskRequest {

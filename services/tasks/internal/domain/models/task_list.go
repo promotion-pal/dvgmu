@@ -11,6 +11,7 @@ type TaskListItem struct {
 	ServiceName  string
 	StatusID     int64
 	StatusName   string
+	StatusColor  string
 	PriorityID   int64
 	PriorityName string
 }

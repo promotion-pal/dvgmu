@@ -18,6 +18,8 @@ message CreateStatusRequest {
   string name = 2;
   int32 sort_order = 3;
   bool terminal = 4;
+  // RGB hex color (#RRGGBB), or empty for the default appearance.
+  string color = 5;
 }
 
 message CreateStatusResponse {
@@ -55,6 +57,8 @@ message UpdateStatusRequest {
   optional int32 sort_order = 4;
   optional bool active = 5;
   optional bool terminal = 6;
+  // Omit to keep the current color. Send an empty string to reset it.
+  optional string color = 7;
 }
 
 message UpdateStatusResponse {

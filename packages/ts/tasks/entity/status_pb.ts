@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/entity/status.proto.
  */
 export const file_tasks_entity_status: GenFile = /*@__PURE__*/
-  fileDesc("Chl0YXNrcy9lbnRpdHkvc3RhdHVzLnByb3RvEgx0YXNrcy5lbnRpdHkiiAEKBlN0YXR1cxIKCgJpZBgBIAEoAxIMCgRjb2RlGAIgASgJEgwKBG5hbWUYAyABKAkSEgoKc29ydF9vcmRlchgEIAEoBRITCgZhY3RpdmUYBSABKAhIAIgBARIVCgh0ZXJtaW5hbBgGIAEoCEgBiAEBQgkKB19hY3RpdmVCCwoJX3Rlcm1pbmFsQo0BChBjb20udGFza3MuZW50aXR5QgtTdGF0dXNQcm90b1ABWhtmZXNtdS9jb250cmFjdC90YXNrcy9lbnRpdHmiAgNURViqAgxUYXNrcy5FbnRpdHnKAgxUYXNrc1xFbnRpdHniAhhUYXNrc1xFbnRpdHlcR1BCTWV0YWRhdGHqAg1UYXNrczo6RW50aXR5YgZwcm90bzM");
+  fileDesc("Chl0YXNrcy9lbnRpdHkvc3RhdHVzLnByb3RvEgx0YXNrcy5lbnRpdHkilwEKBlN0YXR1cxIKCgJpZBgBIAEoAxIMCgRjb2RlGAIgASgJEgwKBG5hbWUYAyABKAkSEgoKc29ydF9vcmRlchgEIAEoBRITCgZhY3RpdmUYBSABKAhIAIgBARIVCgh0ZXJtaW5hbBgGIAEoCEgBiAEBEg0KBWNvbG9yGAcgASgJQgkKB19hY3RpdmVCCwoJX3Rlcm1pbmFsQo0BChBjb20udGFza3MuZW50aXR5QgtTdGF0dXNQcm90b1ABWhtmZXNtdS9jb250cmFjdC90YXNrcy9lbnRpdHmiAgNURViqAgxUYXNrcy5FbnRpdHnKAgxUYXNrc1xFbnRpdHniAhhUYXNrc1xFbnRpdHlcR1BCTWV0YWRhdGHqAg1UYXNrczo6RW50aXR5YgZwcm90bzM");
 
 /**
  * @generated from message tasks.entity.Status
@@ -45,6 +45,13 @@ export type Status = Message<"tasks.entity.Status"> & {
    * @generated from field: optional bool terminal = 6;
    */
   terminal?: boolean | undefined;
+
+  /**
+   * RGB hex color (#RRGGBB). Empty means the default appearance.
+   *
+   * @generated from field: string color = 7;
+   */
+  color: string;
 };
 
 /**

@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
+	"regexp"
 	"strings"
 
 	"dvgmu/tasks/internal/domain/models"
@@ -10,6 +12,16 @@ import (
 )
 
 var ErrInvalidStatus = errors.New("invalid status")
+
+var statusColorPattern = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
+
+func normalizeStatusColor(color string) (string, error) {
+	color = strings.TrimSpace(color)
+	if color != "" && !statusColorPattern.MatchString(color) {
+		return "", fmt.Errorf("%w: color must be a hex RGB value (#RRGGBB) or empty", ErrInvalidStatus)
+	}
+	return strings.ToUpper(color), nil
+}
 
 type StatusService struct {
 	storage *storage.StatusStorage
@@ -21,18 +33,23 @@ type StatusUpdate struct {
 	SortOrder *int32
 	Active    *bool
 	Terminal  *bool
+	Color     *string
 }
 
 func NewStatusService(storage *storage.StatusStorage) *StatusService {
 	return &StatusService{storage: storage}
 }
 
-func (s *StatusService) Create(ctx context.Context, code, name string, sortOrder int32, terminal bool) (models.Status, error) {
-	status := models.Status{Code: strings.TrimSpace(code), Name: strings.TrimSpace(name), SortOrder: sortOrder, Active: true, Terminal: terminal}
+func (s *StatusService) Create(ctx context.Context, code, name string, sortOrder int32, terminal bool, color string) (models.Status, error) {
+	color, err := normalizeStatusColor(color)
+	if err != nil {
+		return models.Status{}, err
+	}
+	status := models.Status{Code: strings.TrimSpace(code), Name: strings.TrimSpace(name), SortOrder: sortOrder, Active: true, Terminal: terminal, Color: color}
 	if !catalogCodePattern.MatchString(status.Code) || !validCatalogName(status.Name) {
 		return models.Status{}, ErrInvalidStatus
 	}
-	err := s.storage.Create(ctx, &status)
+	err = s.storage.Create(ctx, &status)
 	return status, err
 }
 
@@ -88,6 +105,13 @@ func (s *StatusService) Update(ctx context.Context, id int64, update StatusUpdat
 	}
 	if update.Terminal != nil {
 		changes["terminal"] = *update.Terminal
+	}
+	if update.Color != nil {
+		color, err := normalizeStatusColor(*update.Color)
+		if err != nil {
+			return models.Status{}, err
+		}
+		changes["color"] = color
 	}
 	if len(changes) == 0 {
 		return models.Status{}, ErrInvalidStatus

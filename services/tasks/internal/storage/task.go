@@ -30,7 +30,7 @@ func NewTaskStorage(db *gorm.DB) *TaskStorage {
 
 const taskSummaryColumns = `tasks.uuid, tasks.number, tasks.title, tasks.created_at,
 	COALESCE(tasks.service_id, 0) AS service_id, COALESCE(services.name, '') AS service_name,
-	COALESCE(tasks.status_id, 0) AS status_id, COALESCE(statuses.name, '') AS status_name,
+	COALESCE(tasks.status_id, 0) AS status_id, COALESCE(statuses.name, '') AS status_name, COALESCE(statuses.color, '') AS status_color,
 	COALESCE(tasks.priority_id, 0) AS priority_id, COALESCE(priorities.name, '') AS priority_name`
 
 func (s *TaskStorage) myTasksQuery(ctx context.Context, authorID string) *gorm.DB {

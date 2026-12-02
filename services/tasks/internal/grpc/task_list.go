@@ -39,7 +39,7 @@ func (c *TaskController) ListMyTasks(ctx context.Context, req *connect.Request[a
 		response.Tasks = append(response.Tasks, &api.MyTaskListItem{
 			Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
 			ServiceId: item.ServiceID, ServiceName: item.ServiceName,
-			StatusId: item.StatusID, StatusName: item.StatusName,
+			StatusId: item.StatusID, StatusName: item.StatusName, StatusColor: item.StatusColor,
 			PriorityId: item.PriorityID, PriorityName: item.PriorityName,
 		})
 	}
@@ -75,7 +75,7 @@ func (c *TaskController) ListAssignedTasks(ctx context.Context, req *connect.Req
 		response.Tasks = append(response.Tasks, &api.AssignedTaskListItem{
 			Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
 			ServiceId: item.ServiceID, ServiceName: item.ServiceName,
-			StatusId: item.StatusID, StatusName: item.StatusName,
+			StatusId: item.StatusID, StatusName: item.StatusName, StatusColor: item.StatusColor,
 			PriorityId: item.PriorityID, PriorityName: item.PriorityName,
 		})
 	}
@@ -111,7 +111,7 @@ func (c *TaskController) ListQueueTasks(ctx context.Context, req *connect.Reques
 		response.Tasks = append(response.Tasks, &api.QueueTaskListItem{
 			Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
 			ServiceId: item.ServiceID, ServiceName: item.ServiceName,
-			StatusId: item.StatusID, StatusName: item.StatusName,
+			StatusId: item.StatusID, StatusName: item.StatusName, StatusColor: item.StatusColor,
 			PriorityId: item.PriorityID, PriorityName: item.PriorityName,
 		})
 	}

@@ -67,7 +67,7 @@ func (c *TaskController) GetMyTask(ctx context.Context, req *connect.Request[api
 	}
 	return connect.NewResponse(&api.GetMyTaskResponse{
 		Task: task, FormSchema: formSchema,
-		ServiceName: details.ServiceName, StatusName: details.StatusName, PriorityName: details.PriorityName,
+		ServiceName: details.ServiceName, StatusName: details.StatusName, StatusColor: details.StatusColor, PriorityName: details.PriorityName,
 	}), nil
 }
 
@@ -87,7 +87,7 @@ func (c *TaskController) GetAssignedTask(ctx context.Context, req *connect.Reque
 	}
 	return connect.NewResponse(&api.GetAssignedTaskResponse{
 		Task: task, FormSchema: formSchema,
-		ServiceName: details.ServiceName, StatusName: details.StatusName, PriorityName: details.PriorityName,
+		ServiceName: details.ServiceName, StatusName: details.StatusName, StatusColor: details.StatusColor, PriorityName: details.PriorityName,
 		CanStart: details.CanStart, CanComplete: details.CanComplete,
 	}), nil
 }
@@ -108,7 +108,7 @@ func (c *TaskController) GetQueueTask(ctx context.Context, req *connect.Request[
 	}
 	return connect.NewResponse(&api.GetQueueTaskResponse{
 		Task: task, FormSchema: formSchema, AssigneeUuid: details.AssigneeUUID, RoutingOutcome: string(details.RoutingOutcome),
-		ServiceName: details.ServiceName, StatusName: details.StatusName, PriorityName: details.PriorityName,
+		ServiceName: details.ServiceName, StatusName: details.StatusName, StatusColor: details.StatusColor, PriorityName: details.PriorityName,
 	}), nil
 }
 
