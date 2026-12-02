@@ -69,6 +69,12 @@ const (
 	// SchedulaServiceChangeHistoryFetchProcedure is the fully-qualified name of the SchedulaService's
 	// ChangeHistoryFetch RPC.
 	SchedulaServiceChangeHistoryFetchProcedure = "/contract.schedula.service.SchedulaService/ChangeHistoryFetch"
+	// SchedulaServiceChangeQueueFetchProcedure is the fully-qualified name of the SchedulaService's
+	// ChangeQueueFetch RPC.
+	SchedulaServiceChangeQueueFetchProcedure = "/contract.schedula.service.SchedulaService/ChangeQueueFetch"
+	// SchedulaServiceChangeOptionsFetchProcedure is the fully-qualified name of the SchedulaService's
+	// ChangeOptionsFetch RPC.
+	SchedulaServiceChangeOptionsFetchProcedure = "/contract.schedula.service.SchedulaService/ChangeOptionsFetch"
 	// SchedulaServiceWorkloadFetchProcedure is the fully-qualified name of the SchedulaService's
 	// WorkloadFetch RPC.
 	SchedulaServiceWorkloadFetchProcedure = "/contract.schedula.service.SchedulaService/WorkloadFetch"
@@ -130,6 +136,8 @@ type SchedulaServiceClient interface {
 	ChangeCreate(context.Context, *connect.Request[service.ChangeCreateRequest]) (*connect.Response[service.ChangeCreateResponse], error)
 	ChangeDecide(context.Context, *connect.Request[service.ChangeDecideRequest]) (*connect.Response[service.ChangeDecideResponse], error)
 	ChangeHistoryFetch(context.Context, *connect.Request[service.ChangeHistoryFetchRequest]) (*connect.Response[service.ChangeHistoryFetchResponse], error)
+	ChangeQueueFetch(context.Context, *connect.Request[service.ChangeQueueFetchRequest]) (*connect.Response[service.ChangeQueueFetchResponse], error)
+	ChangeOptionsFetch(context.Context, *connect.Request[service.ChangeOptionsFetchRequest]) (*connect.Response[service.ChangeOptionsFetchResponse], error)
 	WorkloadFetch(context.Context, *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error)
 	WorkloadSave(context.Context, *connect.Request[service.WorkloadSaveRequest]) (*connect.Response[service.WorkloadSaveResponse], error)
 	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
@@ -228,6 +236,18 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			httpClient,
 			baseURL+SchedulaServiceChangeHistoryFetchProcedure,
 			connect.WithSchema(schedulaServiceMethods.ByName("ChangeHistoryFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		changeQueueFetch: connect.NewClient[service.ChangeQueueFetchRequest, service.ChangeQueueFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceChangeQueueFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("ChangeQueueFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		changeOptionsFetch: connect.NewClient[service.ChangeOptionsFetchRequest, service.ChangeOptionsFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceChangeOptionsFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("ChangeOptionsFetch")),
 			connect.WithClientOptions(opts...),
 		),
 		workloadFetch: connect.NewClient[service.WorkloadFetchRequest, service.WorkloadFetchResponse](
@@ -337,6 +357,8 @@ type schedulaServiceClient struct {
 	changeCreate        *connect.Client[service.ChangeCreateRequest, service.ChangeCreateResponse]
 	changeDecide        *connect.Client[service.ChangeDecideRequest, service.ChangeDecideResponse]
 	changeHistoryFetch  *connect.Client[service.ChangeHistoryFetchRequest, service.ChangeHistoryFetchResponse]
+	changeQueueFetch    *connect.Client[service.ChangeQueueFetchRequest, service.ChangeQueueFetchResponse]
+	changeOptionsFetch  *connect.Client[service.ChangeOptionsFetchRequest, service.ChangeOptionsFetchResponse]
 	workloadFetch       *connect.Client[service.WorkloadFetchRequest, service.WorkloadFetchResponse]
 	workloadSave        *connect.Client[service.WorkloadSaveRequest, service.WorkloadSaveResponse]
 	workloadGridFetch   *connect.Client[service.WorkloadGridFetchRequest, service.WorkloadGridFetchResponse]
@@ -412,6 +434,16 @@ func (c *schedulaServiceClient) ChangeDecide(ctx context.Context, req *connect.R
 // ChangeHistoryFetch calls contract.schedula.service.SchedulaService.ChangeHistoryFetch.
 func (c *schedulaServiceClient) ChangeHistoryFetch(ctx context.Context, req *connect.Request[service.ChangeHistoryFetchRequest]) (*connect.Response[service.ChangeHistoryFetchResponse], error) {
 	return c.changeHistoryFetch.CallUnary(ctx, req)
+}
+
+// ChangeQueueFetch calls contract.schedula.service.SchedulaService.ChangeQueueFetch.
+func (c *schedulaServiceClient) ChangeQueueFetch(ctx context.Context, req *connect.Request[service.ChangeQueueFetchRequest]) (*connect.Response[service.ChangeQueueFetchResponse], error) {
+	return c.changeQueueFetch.CallUnary(ctx, req)
+}
+
+// ChangeOptionsFetch calls contract.schedula.service.SchedulaService.ChangeOptionsFetch.
+func (c *schedulaServiceClient) ChangeOptionsFetch(ctx context.Context, req *connect.Request[service.ChangeOptionsFetchRequest]) (*connect.Response[service.ChangeOptionsFetchResponse], error) {
+	return c.changeOptionsFetch.CallUnary(ctx, req)
 }
 
 // WorkloadFetch calls contract.schedula.service.SchedulaService.WorkloadFetch.
@@ -504,6 +536,8 @@ type SchedulaServiceHandler interface {
 	ChangeCreate(context.Context, *connect.Request[service.ChangeCreateRequest]) (*connect.Response[service.ChangeCreateResponse], error)
 	ChangeDecide(context.Context, *connect.Request[service.ChangeDecideRequest]) (*connect.Response[service.ChangeDecideResponse], error)
 	ChangeHistoryFetch(context.Context, *connect.Request[service.ChangeHistoryFetchRequest]) (*connect.Response[service.ChangeHistoryFetchResponse], error)
+	ChangeQueueFetch(context.Context, *connect.Request[service.ChangeQueueFetchRequest]) (*connect.Response[service.ChangeQueueFetchResponse], error)
+	ChangeOptionsFetch(context.Context, *connect.Request[service.ChangeOptionsFetchRequest]) (*connect.Response[service.ChangeOptionsFetchResponse], error)
 	WorkloadFetch(context.Context, *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error)
 	WorkloadSave(context.Context, *connect.Request[service.WorkloadSaveRequest]) (*connect.Response[service.WorkloadSaveResponse], error)
 	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
@@ -598,6 +632,18 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		SchedulaServiceChangeHistoryFetchProcedure,
 		svc.ChangeHistoryFetch,
 		connect.WithSchema(schedulaServiceMethods.ByName("ChangeHistoryFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceChangeQueueFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceChangeQueueFetchProcedure,
+		svc.ChangeQueueFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("ChangeQueueFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceChangeOptionsFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceChangeOptionsFetchProcedure,
+		svc.ChangeOptionsFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("ChangeOptionsFetch")),
 		connect.WithHandlerOptions(opts...),
 	)
 	schedulaServiceWorkloadFetchHandler := connect.NewUnaryHandler(
@@ -716,6 +762,10 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceChangeDecideHandler.ServeHTTP(w, r)
 		case SchedulaServiceChangeHistoryFetchProcedure:
 			schedulaServiceChangeHistoryFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceChangeQueueFetchProcedure:
+			schedulaServiceChangeQueueFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceChangeOptionsFetchProcedure:
+			schedulaServiceChangeOptionsFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceWorkloadFetchProcedure:
 			schedulaServiceWorkloadFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceWorkloadSaveProcedure:
@@ -801,6 +851,14 @@ func (UnimplementedSchedulaServiceHandler) ChangeDecide(context.Context, *connec
 
 func (UnimplementedSchedulaServiceHandler) ChangeHistoryFetch(context.Context, *connect.Request[service.ChangeHistoryFetchRequest]) (*connect.Response[service.ChangeHistoryFetchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.ChangeHistoryFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) ChangeQueueFetch(context.Context, *connect.Request[service.ChangeQueueFetchRequest]) (*connect.Response[service.ChangeQueueFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.ChangeQueueFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) ChangeOptionsFetch(context.Context, *connect.Request[service.ChangeOptionsFetchRequest]) (*connect.Response[service.ChangeOptionsFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.ChangeOptionsFetch is not implemented"))
 }
 
 func (UnimplementedSchedulaServiceHandler) WorkloadFetch(context.Context, *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error) {

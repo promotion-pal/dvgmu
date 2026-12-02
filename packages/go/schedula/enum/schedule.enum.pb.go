@@ -515,6 +515,58 @@ func (ChangeStatus) EnumDescriptor() ([]byte, []int) {
 	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{7}
 }
 
+type ChangeStage int32
+
+const (
+	ChangeStage_CHANGE_STAGE_UNSPECIFIED ChangeStage = 0
+	ChangeStage_CHANGE_STAGE_DEPARTMENT  ChangeStage = 1
+	ChangeStage_CHANGE_STAGE_DEANERY     ChangeStage = 2
+	ChangeStage_CHANGE_STAGE_SCHEDULING  ChangeStage = 3
+)
+
+// Enum value maps for ChangeStage.
+var (
+	ChangeStage_name = map[int32]string{
+		0: "CHANGE_STAGE_UNSPECIFIED",
+		1: "CHANGE_STAGE_DEPARTMENT",
+		2: "CHANGE_STAGE_DEANERY",
+		3: "CHANGE_STAGE_SCHEDULING",
+	}
+	ChangeStage_value = map[string]int32{
+		"CHANGE_STAGE_UNSPECIFIED": 0,
+		"CHANGE_STAGE_DEPARTMENT":  1,
+		"CHANGE_STAGE_DEANERY":     2,
+		"CHANGE_STAGE_SCHEDULING":  3,
+	}
+)
+
+func (x ChangeStage) Enum() *ChangeStage {
+	p := new(ChangeStage)
+	*p = x
+	return p
+}
+
+func (x ChangeStage) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ChangeStage) Descriptor() protoreflect.EnumDescriptor {
+	return file_schedula_enum_schedule_enum_proto_enumTypes[8].Descriptor()
+}
+
+func (ChangeStage) Type() protoreflect.EnumType {
+	return &file_schedula_enum_schedule_enum_proto_enumTypes[8]
+}
+
+func (x ChangeStage) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ChangeStage.Descriptor instead.
+func (ChangeStage) EnumDescriptor() ([]byte, []int) {
+	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{8}
+}
+
 type CompletenessGapType int32
 
 const (
@@ -563,11 +615,11 @@ func (x CompletenessGapType) String() string {
 }
 
 func (CompletenessGapType) Descriptor() protoreflect.EnumDescriptor {
-	return file_schedula_enum_schedule_enum_proto_enumTypes[8].Descriptor()
+	return file_schedula_enum_schedule_enum_proto_enumTypes[9].Descriptor()
 }
 
 func (CompletenessGapType) Type() protoreflect.EnumType {
-	return &file_schedula_enum_schedule_enum_proto_enumTypes[8]
+	return &file_schedula_enum_schedule_enum_proto_enumTypes[9]
 }
 
 func (x CompletenessGapType) Number() protoreflect.EnumNumber {
@@ -576,7 +628,7 @@ func (x CompletenessGapType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CompletenessGapType.Descriptor instead.
 func (CompletenessGapType) EnumDescriptor() ([]byte, []int) {
-	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{8}
+	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{9}
 }
 
 var File_schedula_enum_schedule_enum_proto protoreflect.FileDescriptor
@@ -654,7 +706,12 @@ const file_schedula_enum_schedule_enum_proto_rawDesc = "" +
 	"\x19CHANGE_STATUS_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15CHANGE_STATUS_PENDING\x10\x01\x12\x1a\n" +
 	"\x16CHANGE_STATUS_APPROVED\x10\x02\x12\x1a\n" +
-	"\x16CHANGE_STATUS_REJECTED\x10\x03*\xb5\x02\n" +
+	"\x16CHANGE_STATUS_REJECTED\x10\x03*\x7f\n" +
+	"\vChangeStage\x12\x1c\n" +
+	"\x18CHANGE_STAGE_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17CHANGE_STAGE_DEPARTMENT\x10\x01\x12\x18\n" +
+	"\x14CHANGE_STAGE_DEANERY\x10\x02\x12\x1b\n" +
+	"\x17CHANGE_STAGE_SCHEDULING\x10\x03*\xb5\x02\n" +
 	"\x13CompletenessGapType\x12%\n" +
 	"!COMPLETENESS_GAP_TYPE_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cCOMPLETENESS_GAP_TYPE_COURSE\x10\x01\x12\x1f\n" +
@@ -678,7 +735,7 @@ func file_schedula_enum_schedule_enum_proto_rawDescGZIP() []byte {
 	return file_schedula_enum_schedule_enum_proto_rawDescData
 }
 
-var file_schedula_enum_schedule_enum_proto_enumTypes = make([]protoimpl.EnumInfo, 9)
+var file_schedula_enum_schedule_enum_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
 var file_schedula_enum_schedule_enum_proto_goTypes = []any{
 	(EventType)(0),               // 0: contract.schedula.enum.EventType
 	(EventStatus)(0),             // 1: contract.schedula.enum.EventStatus
@@ -688,7 +745,8 @@ var file_schedula_enum_schedule_enum_proto_goTypes = []any{
 	(PeriodType)(0),              // 5: contract.schedula.enum.PeriodType
 	(ChangeType)(0),              // 6: contract.schedula.enum.ChangeType
 	(ChangeStatus)(0),            // 7: contract.schedula.enum.ChangeStatus
-	(CompletenessGapType)(0),     // 8: contract.schedula.enum.CompletenessGapType
+	(ChangeStage)(0),             // 8: contract.schedula.enum.ChangeStage
+	(CompletenessGapType)(0),     // 9: contract.schedula.enum.CompletenessGapType
 }
 var file_schedula_enum_schedule_enum_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -708,7 +766,7 @@ func file_schedula_enum_schedule_enum_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schedula_enum_schedule_enum_proto_rawDesc), len(file_schedula_enum_schedule_enum_proto_rawDesc)),
-			NumEnums:      9,
+			NumEnums:      10,
 			NumMessages:   0,
 			NumExtensions: 0,
 			NumServices:   0,

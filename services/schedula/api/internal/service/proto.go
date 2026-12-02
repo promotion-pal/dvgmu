@@ -90,7 +90,7 @@ func periodProto(p models.AcademicPeriod) *pb.AcademicPeriod {
 func changeProto(c models.Change) *pb.Change {
 	result := &pb.Change{
 		Id: c.ID, Type: c.Type, Status: c.Status, Before: eventSnapshot(c.Before, c.Before.Status), After: eventSnapshot(c.After, c.After.Status),
-		Reason: c.Reason, AuthorId: c.AuthorID, SubmittedAt: c.SubmittedAt.UTC().Format(time.RFC3339),
+		Reason: c.Reason, AuthorId: c.AuthorID, AuthorName: c.AuthorName, SubmittedAt: c.SubmittedAt.UTC().Format(time.RFC3339),
 		ReviewerId: c.ReviewerID, Decision: c.Decision,
 	}
 	if c.DecidedAt != nil {

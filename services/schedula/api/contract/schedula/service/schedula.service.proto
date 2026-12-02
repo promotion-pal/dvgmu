@@ -19,6 +19,8 @@ service SchedulaService {
   rpc ChangeCreate(ChangeCreateRequest) returns (ChangeCreateResponse);
   rpc ChangeDecide(ChangeDecideRequest) returns (ChangeDecideResponse);
   rpc ChangeHistoryFetch(ChangeHistoryFetchRequest) returns (ChangeHistoryFetchResponse);
+  rpc ChangeQueueFetch(ChangeQueueFetchRequest) returns (ChangeQueueFetchResponse);
+  rpc ChangeOptionsFetch(ChangeOptionsFetchRequest) returns (ChangeOptionsFetchResponse);
   rpc WorkloadFetch(WorkloadFetchRequest) returns (WorkloadFetchResponse);
   rpc WorkloadSave(WorkloadSaveRequest) returns (WorkloadSaveResponse);
   rpc WorkloadGridFetch(WorkloadGridFetchRequest) returns (WorkloadGridFetchResponse);
@@ -119,6 +121,7 @@ message ScheduleFetchResponse {
   repeated contract.schedula.entity.Room room_options = 19;
   ScheduleArchiveLinks archive_links = 20;
   bool group_options_included = 21;
+  bool can_open_change_queue = 22;
 }
 
 message ScheduleArchiveLinks {
@@ -250,6 +253,7 @@ message ChangeDecideRequest {
   string id = 1;
   bool approve = 2;
   string decision = 3;
+  int32 review_step = 4;
 }
 
 message ChangeDecideResponse {
@@ -263,6 +267,25 @@ message ChangeHistoryFetchRequest {
 
 message ChangeHistoryFetchResponse {
   repeated contract.schedula.entity.Change changes = 1;
+}
+
+message ChangeQueueFetchRequest {
+  optional contract.schedula.enum.ChangeStatus status = 1;
+  int32 offset = 2;
+}
+
+message ChangeQueueFetchResponse {
+  repeated contract.schedula.entity.Change changes = 1;
+  bool has_more = 2;
+}
+
+message ChangeOptionsFetchRequest {
+  string date = 1;
+}
+
+message ChangeOptionsFetchResponse {
+  repeated contract.schedula.entity.Event events = 1;
+  repeated contract.schedula.entity.Room rooms = 2;
 }
 
 message SubgroupAssignment {

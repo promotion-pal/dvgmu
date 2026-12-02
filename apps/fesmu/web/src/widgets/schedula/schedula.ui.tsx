@@ -27,12 +27,14 @@ import { eventAcademicHours } from "./schedula-lecture.utils";
 import { SchedulaMove } from "./schedula-move.ui";
 import { SchedulaRemoteBadge } from "./schedula-remote.ui";
 import { SchedulaChanges } from "./schedula-changes.ui";
+import { SchedulaChangeQueue } from "./schedula-change-queue.ui";
+import { SchedulaTransferDialog } from "./schedula-transfer-request.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
 import { schedulaClient } from "./schedula.api";
 import { useSchedula, useSchedulaDesktop } from "./schedula.fn";
 import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarViewParams, changeTypes, dateLabel, eventFields, eventStatuses, eventTime, eventTypes, isSunday, mobileCalendarRange, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, skipSunday, timeLabel, today, workloadSearch, type CalendarAudience } from "./schedula.utils";
 
-type EditorState = { kind: "event"; event: Event } | { kind: "change" | "move"; event: Event };
+type EditorState = { kind: "event"; event: Event } | { kind: "change" | "move" | "request"; event: Event };
 type CalendarEvent = Event | PublicEvent;
 type AudienceLink = (group?: string, course?: number, subgroup?: string) => string;
 type VenueLink = (event: Event) => string;
@@ -67,6 +69,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const cardTrigger = useRef<HTMLAnchorElement>(null);
     const internal = state?.kind === "private" ? state.result : undefined;
     const external = state?.kind === "public" ? state.result : undefined;
+    const requestsView = !publicView && filter.tab === "requests";
     const reader = !publicView && !admin && (student || teacher) && !managesSchedule;
     const personal = !groupView && (reader || requestedPersonal);
     const studentPersonal = personal && student && !teacher;
@@ -145,7 +148,15 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
             setLastRoomIds(selectedRoomIds);
         }
         const current = movesView ? "transfers" : groupView ? "groups" : personal ? "mine" : "all";
-        navigate({ search: calendarViewParams(search, current, view, lastAudiences, lastRoomIds).toString() }, { replace: true });
+        const params = calendarViewParams(search, current, view, lastAudiences, lastRoomIds);
+        params.delete("tab");
+        navigate({ search: params.toString() }, { replace: true });
+    };
+    const changeRequestsView = (open: boolean) => {
+        const params = new URLSearchParams(search);
+        if (open) params.set("tab", "requests");
+        else params.delete("tab");
+        navigate({ search: params.toString() }, { replace: true });
     };
     const selectRange = (dateFrom: string, dateTo = dateFrom) => setFilter((f) => ({ ...f, dateFrom, dateTo, day: undefined }));
     const changeLayout = (nextList: boolean) => setFilter((f) => {
@@ -273,6 +284,8 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
         (mobileDayView ? day === activeDay : !day || day >= activeDay)).sort(([a], [b]) => a.localeCompare(b));
     const selectedFields = selected && eventFields(selected);
     const selectedEdit = selected?.$typeName === "contract.schedula.entity.Event" ? editEvent(selected) : undefined;
+    const requestEvent = teacher && internal?.canRequestChange && selected?.$typeName === "contract.schedula.entity.Event" &&
+        selected.details?.instructorId === userId && (selected.status === EventStatus.PUBLISHED || selected.status === EventStatus.TRANSFER) ? selected : undefined;
     const publishedEvent = !movesView && !groupView && internal?.canPublish && selected?.$typeName === "contract.schedula.entity.Event" &&
         (selected.status === EventStatus.PUBLISHED || selected.status === EventStatus.TRANSFER) ? selected : undefined;
     const placedDraft = selected?.$typeName === "contract.schedula.entity.Event" && selected.status === EventStatus.DRAFT &&
@@ -281,6 +294,37 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const emptySchedule = <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
         {movesView ? (studentPersonal ? "Перенесённых и отменённых занятий нет." : "Перенесённых занятий нет.") : mobileDayView && activeDay ? `${dateLabel(activeDay)} · Занятий нет.` : "По выбранным условиям занятий нет."}
     </p>;
+    const viewTabs = (personalTabs || internal?.canOpenChangeQueue || requestsView) && <div className="flex flex-wrap gap-2"
+        role="group" aria-label="Представление расписания">
+        {personalTabs ? <>
+            <Button size="sm" variant={!requestsView && personal && !movesView ? "secondary" : "ghost"}
+                aria-pressed={!requestsView && personal && !movesView} onClick={() => {
+                    if (!personal || movesView) changeView("mine");
+                    else if (requestsView) changeRequestsView(false);
+                }}>Моё расписание</Button>
+            <Button size="sm" variant={!requestsView && groupView ? "secondary" : "ghost"} aria-pressed={!requestsView && groupView}
+                onClick={() => { if (!groupView) changeView("groups"); else if (requestsView) changeRequestsView(false); }}>Расписание</Button>
+            <Button size="sm" variant={!requestsView && movesView ? "secondary" : "ghost"} aria-pressed={!requestsView && movesView}
+                onClick={() => { if (!movesView) changeView("transfers"); else if (requestsView) changeRequestsView(false); }}>Переносы</Button>
+            {!reader && <Button size="sm" variant={requestsView || personal || groupView ? "ghost" : "secondary"}
+                aria-pressed={!requestsView && !personal && !groupView}
+                onClick={() => { if (personal || groupView) changeView("all"); else if (requestsView) changeRequestsView(false); }}>Общая сетка</Button>}
+        </> : <Button size="sm" variant={requestsView ? "ghost" : "secondary"} aria-pressed={!requestsView}
+            onClick={() => { if (requestsView) changeRequestsView(false); }}>Расписание</Button>}
+        {(internal?.canOpenChangeQueue || requestsView) && <Button size="sm" variant={requestsView ? "secondary" : "ghost"}
+            aria-pressed={requestsView} onClick={() => { if (!requestsView) changeRequestsView(true); }}>Заявки на перенос</Button>}
+    </div>;
+    if (requestsView) return <div className="min-w-0 space-y-5">
+        <h1 className="text-2xl font-semibold tracking-tight">Заявки на перенос</h1>
+        {viewTabs}
+        <CommonControlState isLoading={!state} isError={state?.kind === "error"}
+            error={<CommonServiceError service="расписания" hint={state?.kind === "error" ? state.error.rawMessage : undefined} onRetry={reload} />}
+            isEmpty={!!state && !internal?.canOpenChangeQueue}
+            empty={<p className="text-sm text-muted-foreground">Заявки на перенос недоступны для вашей учётной записи.</p>}>
+            {internal?.canOpenChangeQueue && <SchedulaChangeQueue canSubmit={teacher && internal.canRequestChange}
+                initialDate={filter.day ?? initialDay} onCalendarChange={reload} />}
+        </CommonControlState>
+    </div>;
 
     return (
         <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen} className="min-w-0 space-y-5">
@@ -301,16 +345,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                 </div>}
             </header>
 
-            {personalTabs && <div className="flex flex-wrap gap-2" role="group" aria-label="Представление расписания">
-                <Button size="sm" variant={personal && !movesView ? "secondary" : "ghost"} aria-pressed={personal && !movesView}
-                    onClick={() => { if (!personal || movesView) changeView("mine"); }}>Моё расписание</Button>
-                <Button size="sm" variant={groupView ? "secondary" : "ghost"} aria-pressed={groupView}
-                    onClick={() => { if (!groupView) changeView("groups"); }}>Расписание</Button>
-                <Button size="sm" variant={movesView ? "secondary" : "ghost"} aria-pressed={movesView}
-                    onClick={() => { if (!movesView) changeView("transfers"); }}>Переносы</Button>
-                {!reader && <Button size="sm" variant={personal || groupView ? "ghost" : "secondary"} aria-pressed={!personal && !groupView}
-                    onClick={() => { if (personal || groupView) changeView("all"); }}>Общая сетка</Button>}
-            </div>}
+            {viewTabs}
 
             {groupView && <div className="flex flex-wrap items-end gap-3">
                 {audienceFilters}
@@ -460,6 +495,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                             selected.status === EventStatus.PUBLISHED && !!internal?.canPublish)}
                         academicDurations={catalog?.academicDurations} onRefresh={reload}>
                         {publishedEvent && catalog && <Button size="sm" onClick={() => { closeCard(); setEditor({ kind: "move", event: publishedEvent }); }}>Перенести</Button>}
+                        {requestEvent && <Button size="sm" variant="outline" onClick={() => { closeCard(); setEditor({ kind: "request", event: requestEvent }); }}>Запросить перенос</Button>}
                         {selectedEdit && <Button size="sm" disabled={removing} onClick={() => { closeCard(); setEditor(selectedEdit); }}>
                             {selectedEdit.kind === "event" ? "Открыть черновик" : "Изменения"}
                         </Button>}
@@ -481,7 +517,8 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                 suggestedDate={from} suggestedRoomId={filter.roomId} onClose={close} onSaved={saved} />}
             {internal?.canPublish && catalog && editor?.kind === "move" && <SchedulaMove event={editor.event} catalog={catalog}
                 onClose={close} onSaved={saved} />}
-            {catalog && editor?.kind === "change" && <SchedulaChanges event={editor.event} catalog={catalog} canDecide={internal?.canReviewChanges ?? false}
+            {editor?.kind === "request" && <SchedulaTransferDialog event={editor.event} onClose={close} onSubmitted={saved} />}
+            {catalog && editor?.kind === "change" && <SchedulaChanges event={editor.event} catalog={catalog}
                 canSubmit={!!internal?.canReviewChanges || (!!internal?.canRequestChange && editor.event.details?.instructorId === userId)}
                 onClose={close} onSaved={reload} />}
         </Collapsible>

@@ -72,7 +72,11 @@ func Students(directory mdmconnect.UserDirectoryServiceClient) service.GroupsFet
 		rows := response.Msg.GetStudentFacets()
 		groups := make([]service.Group, 0, len(rows))
 		for _, row := range rows {
-			groups = append(groups, service.Group{Code: row.Group, Course: row.Course, Count: row.Count})
+			var faculty int32
+			if row.FacultyName != "" {
+				faculty = row.FacultyCode
+			}
+			groups = append(groups, service.Group{Code: row.Group, Course: row.Course, Count: row.Count, Faculty: faculty})
 		}
 		return groups, nil
 	}

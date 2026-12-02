@@ -23,7 +23,7 @@ const (
 )
 
 func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest, actor Actor) (*rpc.ChangeCreateResponse, error) {
-	if !actor.CanRequestChange() {
+	if !actor.CanCreateChange(in.Type) {
 		return nil, denied()
 	}
 	result := &rpc.ChangeCreateResponse{}
@@ -47,6 +47,7 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 		if !actor.CanReviewChanges && (!actor.Teacher || before.InstructorID != actor.ID) {
 			return denied()
 		}
+		routed := isMove(in.Type) && actor.Teacher && before.InstructorID == actor.ID
 		if err := requireRevision(before, in.Revision, published); err != nil {
 			return err
 		}
@@ -60,6 +61,9 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 		after, err := proposedEvent(before, in, c)
 		if err != nil {
 			return err
+		}
+		if routed && after.Room.Remote() && after.Room.ID != before.Room.ID {
+			return invalid("выберите очную аудиторию")
 		}
 		if after.Status != cancelled {
 			result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, in.Type, false)
@@ -76,12 +80,15 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 		}
 		change := &models.Change{
 			ID: newID(), EventID: before.ID, EventRevision: before.Revision, Type: in.Type, Status: pending,
-			Before: before, After: after, Reason: reason, AuthorID: actor.ID, SubmittedAt: time.Now(),
+			Before: before, After: after, Reason: reason, AuthorID: actor.ID, AuthorName: actor.Name, SubmittedAt: time.Now(),
+		}
+		if routed {
+			change.ReviewRoute = transferReviewRoute(actor, before, groups)
 		}
 		if err := tx.InsertChange(ctx, change); err != nil {
 			return err
 		}
-		result.Change = changeProto(*change)
+		result.Change = accessibleChange(*change, actor)
 		return nil
 	})
 	return result, err
@@ -94,10 +101,13 @@ func proposedEvent(before models.Event, in *rpc.ChangeCreateRequest, c catalog) 
 		if in.Date == "" || in.StartMinute == nil {
 			return models.Event{}, invalid("укажите новую дату и время")
 		}
-		if in.Date == input.Date && in.GetStartMinute() == input.GetStartMinute() {
-			return models.Event{}, invalid("измените дату или время занятия")
+		if in.Date == input.Date && in.GetStartMinute() == input.GetStartMinute() && (in.RoomId == "" || in.RoomId == input.RoomId) {
+			return models.Event{}, invalid("измените дату, время или аудиторию занятия")
 		}
 		input.Date, input.StartMinute = in.Date, in.StartMinute
+		if in.RoomId != "" && in.RoomId != input.RoomId {
+			input.RoomId, input.MeetingPoint = in.RoomId, in.MeetingPoint
+		}
 	case scheduleenum.ChangeType_CHANGE_TYPE_INSTRUCTOR:
 		instructor := strings.TrimSpace(in.InstructorId)
 		if instructor == "" || instructor == input.InstructorId {
@@ -128,23 +138,35 @@ func proposedEvent(before models.Event, in *rpc.ChangeCreateRequest, c catalog) 
 }
 
 func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest, actor Actor) (*rpc.ChangeDecideResponse, error) {
+	if !actor.CanReviewChanges && !actor.CanReviewTransfers {
+		return nil, denied()
+	}
 	if !validID(in.Id) {
 		return nil, invalid("некорректный идентификатор заявки")
 	}
 	result := &rpc.ChangeDecideResponse{}
 	decision := strings.TrimSpace(in.Decision)
-	if !in.Approve && decision == "" {
+	current, err := s.store.Change(ctx, in.Id)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("заявка не найдена"))
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := requireChangeDecision(current, actor, in.ReviewStep); err != nil {
+		return nil, err
+	}
+	if len(current.ReviewRoute) == 0 && !in.Approve && decision == "" {
 		return nil, invalid("укажите причину отклонения")
 	}
 	var groups []Group
 	if in.Approve {
-		var err error
 		groups, err = s.groups(ctx)
 		if err != nil {
 			return nil, err
 		}
 	}
-	err := s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
+	err = s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
 		change, err := tx.Change(ctx, in.Id)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return connect.NewError(connect.CodeNotFound, errors.New("заявка не найдена"))
@@ -152,10 +174,13 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 		if err != nil {
 			return err
 		}
-		if change.Status != pending {
-			return connect.NewError(connect.CodeFailedPrecondition, errors.New("по заявке уже принято решение"))
+		if err := requireChangeDecision(change, actor, in.ReviewStep); err != nil {
+			return err
 		}
-		change.Status = rejected
+		step := currentReview(change)
+		forward := in.Approve && (step.Stage == departmentStage || step.Stage == deaneryStage)
+		now := time.Now()
+		status := rejected
 		if in.Approve {
 			e, err := eventByID(ctx, tx, change.EventID)
 			if err != nil {
@@ -182,49 +207,56 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 					return err
 				}
 			}
-			if err := tx.UpdateEvent(ctx, &next); err != nil {
-				return err
+			if !forward {
+				next.UpdatedAt = now
+				if err := tx.UpdateEvent(ctx, &next); err != nil {
+					return err
+				}
+				change.After = next
 			}
-			change.After = next
-			change.Status = approved
+			status = approved
 		}
-		now := time.Now()
-		change.ReviewerID, change.DecidedAt, change.Decision = actor.ID, &now, decision
+		if step.Stage != 0 {
+			change.Reviews = append(change.Reviews, models.ChangeReview{
+				Stage: step.Stage, ReviewerID: actor.ID, ReviewerName: actor.Name, DecidedAt: now, Approve: in.Approve, Comment: decision,
+			})
+		}
+		if forward {
+			change.ReviewStep++
+		} else {
+			change.Status = status
+			change.ReviewerID, change.DecidedAt, change.Decision = actor.ID, &now, decision
+		}
 		if err := tx.DecideChange(ctx, &change); err != nil {
 			return err
 		}
-		result.Change = changeProto(change)
+		result.Change = accessibleChange(change, actor)
 		return nil
 	})
 	return result, err
 }
 
 func (s *Service) History(ctx context.Context, eventID string, actor Actor) ([]*pb.Change, error) {
-	if !actor.CanRequestChange() {
+	if !actor.CanOpenChangeQueue() {
 		return nil, denied()
 	}
 	if !validID(eventID) {
 		return nil, invalid("некорректный идентификатор занятия")
 	}
-	var authorID *string
-	if !actor.CanReviewChanges {
-		authorID = &actor.ID
-	}
-	history, err := s.store.Changes(ctx, eventID, authorID)
+	history, err := s.store.Changes(ctx, eventID, changeAccess(actor))
 	if err != nil {
 		return nil, err
 	}
 	var result []*pb.Change
 	for _, change := range history {
-		result = append(result, changeProto(change))
+		result = append(result, accessibleChange(change, actor))
 	}
 	return result, nil
 }
 
 // Check the proposed slot against the current roster and persist the same count we checked.
 func checkChangedSlot(ctx context.Context, tx *storage.Storage, before models.Event, after *models.Event, groups []Group, kind scheduleenum.ChangeType, drafts bool) ([]*pb.Issue, error) {
-	moving := kind == scheduleenum.ChangeType_CHANGE_TYPE_MOVE || kind == scheduleenum.ChangeType_CHANGE_TYPE_ROOM
-	if !moving || after.Date == nil {
+	if !isMove(kind) || after.Date == nil {
 		return check(ctx, tx, attendance(*after, groups), drafts)
 	}
 	workloads, err := tx.WorkloadsForEvent(ctx, before.ID)

@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ConnectError } from "@connectrpc/connect";
-import { toast } from "sonner";
 import type { Change, Event, Issue } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { ChangeStatus, ChangeType, EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { CatalogFetchResponse } from "@fesmu/contract/schedula/service/schedula.service_pb";
@@ -11,26 +10,18 @@ import { Textarea } from "@/shared/ui/textarea";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
-import { changeTypes, dateLabel, eventTime, isSunday, readTime, timeLabel } from "./schedula.utils";
-
-const statuses = {
-    [ChangeStatus.UNSPECIFIED]: "",
-    [ChangeStatus.PENDING]: "На согласовании",
-    [ChangeStatus.APPROVED]: "Утверждено",
-    [ChangeStatus.REJECTED]: "Отклонено",
-};
-const changeTime = new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Vladivostok" });
+import { SchedulaChangeCard } from "./schedula-change-queue.ui";
+import { changeTypes, isSunday, readTime, roomLabel, timeLabel } from "./schedula.utils";
 
 interface Props {
     event: Event;
     catalog: CatalogFetchResponse;
-    canDecide: boolean;
     canSubmit: boolean;
     onClose: () => void;
     onSaved: () => void;
 }
 
-export function SchedulaChanges({ event, catalog, canDecide, canSubmit, onClose, onSaved }: Props) {
+export function SchedulaChanges({ event, catalog, canSubmit, onClose, onSaved }: Props) {
     const [type, setType] = useState(ChangeType.MOVE);
     const [day, setDay] = useState(() => {
         const date = event.details?.date ?? "";
@@ -41,7 +32,6 @@ export function SchedulaChanges({ event, catalog, canDecide, canSubmit, onClose,
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [issues, setIssues] = useState<Issue[]>([]);
-    const [decision, setDecision] = useState("");
 
     useEffect(() => {
         const controller = new AbortController();
@@ -84,54 +74,20 @@ export function SchedulaChanges({ event, catalog, canDecide, canSubmit, onClose,
         });
     };
 
-    const decide = (id: string, approve: boolean) => void perform(async () => {
-        const result = await schedulaClient.changeDecide({ id, approve, decision });
-        setIssues(result.issues);
-        if (result.change) {
-            if (result.issues.length) toast.warning("Изменение утверждено с предупреждением", { description: result.issues[0].message });
-            onSaved();
-            onClose();
-        }
-    });
     const names = new Map(catalog.instructors.map(({ id, name }) => [id, name]));
-    const describe = (item?: Event) => {
-        const detail = item?.details;
-        if (!detail) return "";
-        return [dateLabel(detail.date), eventTime(detail.startMinute, detail.durationMinutes), item.room?.name,
-            names.get(detail.instructorId), detail.meetingPoint].filter(Boolean).join(" · ");
-    };
 
     return <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
-        <DialogContent className="sm:max-w-xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
             <DialogHeader><DialogTitle>Изменения · {event.subject?.name}</DialogTitle></DialogHeader>
             {loading && <p className="text-muted-foreground">Загрузка истории</p>}
             {!loading && !error && !changes.length && <p className="text-muted-foreground">Заявок по занятию пока нет.</p>}
-            {changes.map((change) => <article key={change.id} className="space-y-2 rounded-lg border p-3">
-                <h3 className="font-medium">{changeTypes[change.type]} · {statuses[change.status]}</h3>
-                <p className="text-muted-foreground">Было · {describe(change.before)}</p>
-                <p className="text-muted-foreground">{change.type === ChangeType.CANCEL ? (change.status === ChangeStatus.APPROVED ? "Занятие отменено" : "Предложена отмена занятия") : `${change.status === ChangeStatus.APPROVED ? "Стало" : "Предложено"} · ${describe(change.after)}`}</p>
-                <p className="break-words">Причина · {change.reason}</p>
-                <p className="break-words text-xs text-muted-foreground">
-                    Инициатор · {names.get(change.authorId) ?? change.authorId} · {changeTime.format(new Date(change.submittedAt))}
-                </p>
-                {change.decidedAt && <p className="break-words text-xs text-muted-foreground">
-                    {change.reviewerId ? `Согласующий · ${names.get(change.reviewerId) ?? change.reviewerId}` : "Применено отделом расписания"} · {changeTime.format(new Date(change.decidedAt))}
-                </p>}
-                {change.decision && <p className="break-words">Решение · {change.decision}</p>}
-                {change.status === ChangeStatus.PENDING && canDecide && <div className="space-y-2">
-                    <Textarea aria-label="Причина отклонения" placeholder="Причина отклонения" value={decision}
-                        onChange={(e) => setDecision(e.target.value)} disabled={busy} />
-                    <div className="flex gap-2">
-                        <Button type="button" size="sm" disabled={busy} onClick={() => decide(change.id, true)}>Утвердить</Button>
-                        <Button type="button" size="sm" variant="outline" disabled={busy || !decision.trim()} onClick={() => decide(change.id, false)}>Отклонить</Button>
-                    </div>
-                </div>}
-            </article>)}
+            {changes.map((change) => <SchedulaChangeCard key={change.id} change={change} names={names} onChanged={() => { onSaved(); onClose(); }} />)}
             {canSubmit && !changes.some((item) => item.status === ChangeStatus.PENDING) && event.status !== EventStatus.CANCELLED && !loading &&
                 <form onSubmit={submit} className="space-y-3 border-t pt-3">
                     <label className="grid gap-1 font-medium">Что изменить
                         <select className={selectStyle} value={type} onChange={(e) => setType(Number(e.target.value))}>
-                            {Object.entries(changeTypes).slice(1).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+                            {[ChangeType.MOVE, ChangeType.INSTRUCTOR, ChangeType.ROOM, ChangeType.CANCEL].map((value) =>
+                                <option value={value} key={value}>{changeTypes[value]}</option>)}
                         </select>
                     </label>
                     {type === ChangeType.MOVE && <div className="grid gap-2 sm:grid-cols-2">
@@ -151,7 +107,7 @@ export function SchedulaChanges({ event, catalog, canDecide, canSubmit, onClose,
                             <select className={selectStyle} required name="room">
                                 <option value="">Выберите площадку</option>
                                 {catalog.catalog?.rooms.filter((item) => item.id !== event.room?.id)
-                                    .map((item) => <option key={item.id} value={item.id}>{item.name} · {item.site?.name}</option>)}
+                                    .map((item) => <option key={item.id} value={item.id}>{roomLabel(item)}</option>)}
                             </select>
                         </label>
                         <label className="grid gap-1">Новая точка сбора<Input name="point" /></label>

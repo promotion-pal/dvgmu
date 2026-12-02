@@ -13,9 +13,10 @@ import (
 )
 
 type Group struct {
-	Code   string
-	Course int32
-	Count  int32
+	Code    string
+	Course  int32
+	Count   int32
+	Faculty int32
 }
 
 type GroupsFetch func(context.Context) ([]Group, error)

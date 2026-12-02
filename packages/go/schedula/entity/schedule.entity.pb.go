@@ -1447,6 +1447,11 @@ type Change struct {
 	ReviewerId    string                 `protobuf:"bytes,9,opt,name=reviewer_id,json=reviewerId,proto3" json:"reviewer_id,omitempty"`
 	DecidedAt     string                 `protobuf:"bytes,10,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
 	Decision      string                 `protobuf:"bytes,11,opt,name=decision,proto3" json:"decision,omitempty"`
+	Stage         enum.ChangeStage       `protobuf:"varint,12,opt,name=stage,proto3,enum=contract.schedula.enum.ChangeStage" json:"stage,omitempty"`
+	ReviewStep    int32                  `protobuf:"varint,13,opt,name=review_step,json=reviewStep,proto3" json:"review_step,omitempty"`
+	Reviews       []*ChangeReview        `protobuf:"bytes,14,rep,name=reviews,proto3" json:"reviews,omitempty"`
+	CanDecide     bool                   `protobuf:"varint,15,opt,name=can_decide,json=canDecide,proto3" json:"can_decide,omitempty"`
+	AuthorName    string                 `protobuf:"bytes,16,opt,name=author_name,json=authorName,proto3" json:"author_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1558,6 +1563,125 @@ func (x *Change) GetDecision() string {
 	return ""
 }
 
+func (x *Change) GetStage() enum.ChangeStage {
+	if x != nil {
+		return x.Stage
+	}
+	return enum.ChangeStage(0)
+}
+
+func (x *Change) GetReviewStep() int32 {
+	if x != nil {
+		return x.ReviewStep
+	}
+	return 0
+}
+
+func (x *Change) GetReviews() []*ChangeReview {
+	if x != nil {
+		return x.Reviews
+	}
+	return nil
+}
+
+func (x *Change) GetCanDecide() bool {
+	if x != nil {
+		return x.CanDecide
+	}
+	return false
+}
+
+func (x *Change) GetAuthorName() string {
+	if x != nil {
+		return x.AuthorName
+	}
+	return ""
+}
+
+type ChangeReview struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Stage         enum.ChangeStage       `protobuf:"varint,1,opt,name=stage,proto3,enum=contract.schedula.enum.ChangeStage" json:"stage,omitempty"`
+	ReviewerId    string                 `protobuf:"bytes,2,opt,name=reviewer_id,json=reviewerId,proto3" json:"reviewer_id,omitempty"`
+	ReviewerName  string                 `protobuf:"bytes,3,opt,name=reviewer_name,json=reviewerName,proto3" json:"reviewer_name,omitempty"`
+	DecidedAt     string                 `protobuf:"bytes,4,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
+	Approve       bool                   `protobuf:"varint,5,opt,name=approve,proto3" json:"approve,omitempty"`
+	Comment       string                 `protobuf:"bytes,6,opt,name=comment,proto3" json:"comment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeReview) Reset() {
+	*x = ChangeReview{}
+	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeReview) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeReview) ProtoMessage() {}
+
+func (x *ChangeReview) ProtoReflect() protoreflect.Message {
+	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeReview.ProtoReflect.Descriptor instead.
+func (*ChangeReview) Descriptor() ([]byte, []int) {
+	return file_schedula_entity_schedule_entity_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ChangeReview) GetStage() enum.ChangeStage {
+	if x != nil {
+		return x.Stage
+	}
+	return enum.ChangeStage(0)
+}
+
+func (x *ChangeReview) GetReviewerId() string {
+	if x != nil {
+		return x.ReviewerId
+	}
+	return ""
+}
+
+func (x *ChangeReview) GetReviewerName() string {
+	if x != nil {
+		return x.ReviewerName
+	}
+	return ""
+}
+
+func (x *ChangeReview) GetDecidedAt() string {
+	if x != nil {
+		return x.DecidedAt
+	}
+	return ""
+}
+
+func (x *ChangeReview) GetApprove() bool {
+	if x != nil {
+		return x.Approve
+	}
+	return false
+}
+
+func (x *ChangeReview) GetComment() string {
+	if x != nil {
+		return x.Comment
+	}
+	return ""
+}
+
 type Holiday struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Date          string                 `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"`
@@ -1568,7 +1692,7 @@ type Holiday struct {
 
 func (x *Holiday) Reset() {
 	*x = Holiday{}
-	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[18]
+	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1580,7 +1704,7 @@ func (x *Holiday) String() string {
 func (*Holiday) ProtoMessage() {}
 
 func (x *Holiday) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[18]
+	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1593,7 +1717,7 @@ func (x *Holiday) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Holiday.ProtoReflect.Descriptor instead.
 func (*Holiday) Descriptor() ([]byte, []int) {
-	return file_schedula_entity_schedule_entity_proto_rawDescGZIP(), []int{18}
+	return file_schedula_entity_schedule_entity_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *Holiday) GetDate() string {
@@ -1621,7 +1745,7 @@ type TravelTime struct {
 
 func (x *TravelTime) Reset() {
 	*x = TravelTime{}
-	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[19]
+	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1633,7 +1757,7 @@ func (x *TravelTime) String() string {
 func (*TravelTime) ProtoMessage() {}
 
 func (x *TravelTime) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[19]
+	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1646,7 +1770,7 @@ func (x *TravelTime) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TravelTime.ProtoReflect.Descriptor instead.
 func (*TravelTime) Descriptor() ([]byte, []int) {
-	return file_schedula_entity_schedule_entity_proto_rawDescGZIP(), []int{19}
+	return file_schedula_entity_schedule_entity_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *TravelTime) GetFromSiteId() string {
@@ -1685,7 +1809,7 @@ type Booking struct {
 
 func (x *Booking) Reset() {
 	*x = Booking{}
-	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[20]
+	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1697,7 +1821,7 @@ func (x *Booking) String() string {
 func (*Booking) ProtoMessage() {}
 
 func (x *Booking) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[20]
+	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1710,7 +1834,7 @@ func (x *Booking) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Booking.ProtoReflect.Descriptor instead.
 func (*Booking) Descriptor() ([]byte, []int) {
-	return file_schedula_entity_schedule_entity_proto_rawDescGZIP(), []int{20}
+	return file_schedula_entity_schedule_entity_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *Booking) GetId() string {
@@ -1773,7 +1897,7 @@ type CompletenessGap struct {
 
 func (x *CompletenessGap) Reset() {
 	*x = CompletenessGap{}
-	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[21]
+	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1785,7 +1909,7 @@ func (x *CompletenessGap) String() string {
 func (*CompletenessGap) ProtoMessage() {}
 
 func (x *CompletenessGap) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[21]
+	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1798,7 +1922,7 @@ func (x *CompletenessGap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompletenessGap.ProtoReflect.Descriptor instead.
 func (*CompletenessGap) Descriptor() ([]byte, []int) {
-	return file_schedula_entity_schedule_entity_proto_rawDescGZIP(), []int{21}
+	return file_schedula_entity_schedule_entity_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CompletenessGap) GetType() enum.CompletenessGapType {
@@ -1838,7 +1962,7 @@ type Catalog struct {
 
 func (x *Catalog) Reset() {
 	*x = Catalog{}
-	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[22]
+	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1850,7 +1974,7 @@ func (x *Catalog) String() string {
 func (*Catalog) ProtoMessage() {}
 
 func (x *Catalog) ProtoReflect() protoreflect.Message {
-	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[22]
+	mi := &file_schedula_entity_schedule_entity_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1863,7 +1987,7 @@ func (x *Catalog) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Catalog.ProtoReflect.Descriptor instead.
 func (*Catalog) Descriptor() ([]byte, []int) {
-	return file_schedula_entity_schedule_entity_proto_rawDescGZIP(), []int{22}
+	return file_schedula_entity_schedule_entity_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Catalog) GetTerms() []*Term {
@@ -2057,7 +2181,7 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"\x04date\x18\x01 \x01(\tR\x04date\x12!\n" +
 	"\fstart_minute\x18\x02 \x01(\x05R\vstartMinute\x12)\n" +
 	"\x10duration_minutes\x18\x03 \x01(\x05R\x0fdurationMinutes\x122\n" +
-	"\x04room\x18\x04 \x01(\v2\x1e.contract.schedula.entity.RoomR\x04room\"\xb2\x03\n" +
+	"\x04room\x18\x04 \x01(\v2\x1e.contract.schedula.entity.RoomR\x04room\"\x90\x05\n" +
 	"\x06Change\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
 	"\x04type\x18\x02 \x01(\x0e2\".contract.schedula.enum.ChangeTypeR\x04type\x12<\n" +
@@ -2072,7 +2196,24 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"\n" +
 	"decided_at\x18\n" +
 	" \x01(\tR\tdecidedAt\x12\x1a\n" +
-	"\bdecision\x18\v \x01(\tR\bdecision\"1\n" +
+	"\bdecision\x18\v \x01(\tR\bdecision\x129\n" +
+	"\x05stage\x18\f \x01(\x0e2#.contract.schedula.enum.ChangeStageR\x05stage\x12\x1f\n" +
+	"\vreview_step\x18\r \x01(\x05R\n" +
+	"reviewStep\x12@\n" +
+	"\areviews\x18\x0e \x03(\v2&.contract.schedula.entity.ChangeReviewR\areviews\x12\x1d\n" +
+	"\n" +
+	"can_decide\x18\x0f \x01(\bR\tcanDecide\x12\x1f\n" +
+	"\vauthor_name\x18\x10 \x01(\tR\n" +
+	"authorName\"\xe2\x01\n" +
+	"\fChangeReview\x129\n" +
+	"\x05stage\x18\x01 \x01(\x0e2#.contract.schedula.enum.ChangeStageR\x05stage\x12\x1f\n" +
+	"\vreviewer_id\x18\x02 \x01(\tR\n" +
+	"reviewerId\x12#\n" +
+	"\rreviewer_name\x18\x03 \x01(\tR\freviewerName\x12\x1d\n" +
+	"\n" +
+	"decided_at\x18\x04 \x01(\tR\tdecidedAt\x12\x18\n" +
+	"\aapprove\x18\x05 \x01(\bR\aapprove\x12\x18\n" +
+	"\acomment\x18\x06 \x01(\tR\acomment\"1\n" +
 	"\aHoliday\x12\x12\n" +
 	"\x04date\x18\x01 \x01(\tR\x04date\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"f\n" +
@@ -2118,7 +2259,7 @@ func file_schedula_entity_schedule_entity_proto_rawDescGZIP() []byte {
 	return file_schedula_entity_schedule_entity_proto_rawDescData
 }
 
-var file_schedula_entity_schedule_entity_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_schedula_entity_schedule_entity_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_schedula_entity_schedule_entity_proto_goTypes = []any{
 	(*Term)(nil),                  // 0: contract.schedula.entity.Term
 	(*Subject)(nil),               // 1: contract.schedula.entity.Subject
@@ -2138,64 +2279,69 @@ var file_schedula_entity_schedule_entity_proto_goTypes = []any{
 	(*Issue)(nil),                 // 15: contract.schedula.entity.Issue
 	(*Slot)(nil),                  // 16: contract.schedula.entity.Slot
 	(*Change)(nil),                // 17: contract.schedula.entity.Change
-	(*Holiday)(nil),               // 18: contract.schedula.entity.Holiday
-	(*TravelTime)(nil),            // 19: contract.schedula.entity.TravelTime
-	(*Booking)(nil),               // 20: contract.schedula.entity.Booking
-	(*CompletenessGap)(nil),       // 21: contract.schedula.entity.CompletenessGap
-	(*Catalog)(nil),               // 22: contract.schedula.entity.Catalog
-	(enum.PeriodType)(0),          // 23: contract.schedula.enum.PeriodType
-	(enum.EventType)(0),           // 24: contract.schedula.enum.EventType
-	(enum.Recurrence)(0),          // 25: contract.schedula.enum.Recurrence
-	(enum.EventStatus)(0),         // 26: contract.schedula.enum.EventStatus
-	(enum.ChangeType)(0),          // 27: contract.schedula.enum.ChangeType
-	(enum.IssueType)(0),           // 28: contract.schedula.enum.IssueType
-	(enum.ChangeStatus)(0),        // 29: contract.schedula.enum.ChangeStatus
-	(enum.CompletenessGapType)(0), // 30: contract.schedula.enum.CompletenessGapType
+	(*ChangeReview)(nil),          // 18: contract.schedula.entity.ChangeReview
+	(*Holiday)(nil),               // 19: contract.schedula.entity.Holiday
+	(*TravelTime)(nil),            // 20: contract.schedula.entity.TravelTime
+	(*Booking)(nil),               // 21: contract.schedula.entity.Booking
+	(*CompletenessGap)(nil),       // 22: contract.schedula.entity.CompletenessGap
+	(*Catalog)(nil),               // 23: contract.schedula.entity.Catalog
+	(enum.PeriodType)(0),          // 24: contract.schedula.enum.PeriodType
+	(enum.EventType)(0),           // 25: contract.schedula.enum.EventType
+	(enum.Recurrence)(0),          // 26: contract.schedula.enum.Recurrence
+	(enum.EventStatus)(0),         // 27: contract.schedula.enum.EventStatus
+	(enum.ChangeType)(0),          // 28: contract.schedula.enum.ChangeType
+	(enum.IssueType)(0),           // 29: contract.schedula.enum.IssueType
+	(enum.ChangeStatus)(0),        // 30: contract.schedula.enum.ChangeStatus
+	(enum.ChangeStage)(0),         // 31: contract.schedula.enum.ChangeStage
+	(enum.CompletenessGapType)(0), // 32: contract.schedula.enum.CompletenessGapType
 }
 var file_schedula_entity_schedule_entity_proto_depIdxs = []int32{
 	2,  // 0: contract.schedula.entity.Room.site:type_name -> contract.schedula.entity.Site
 	4,  // 1: contract.schedula.entity.AcademicPeriod.audience:type_name -> contract.schedula.entity.Audience
-	23, // 2: contract.schedula.entity.AcademicPeriod.type:type_name -> contract.schedula.enum.PeriodType
-	24, // 3: contract.schedula.entity.ScheduleFilter.type:type_name -> contract.schedula.enum.EventType
-	24, // 4: contract.schedula.entity.ScheduleFilter.types:type_name -> contract.schedula.enum.EventType
+	24, // 2: contract.schedula.entity.AcademicPeriod.type:type_name -> contract.schedula.enum.PeriodType
+	25, // 3: contract.schedula.entity.ScheduleFilter.type:type_name -> contract.schedula.enum.EventType
+	25, // 4: contract.schedula.entity.ScheduleFilter.types:type_name -> contract.schedula.enum.EventType
 	4,  // 5: contract.schedula.entity.ScheduleFilter.audiences:type_name -> contract.schedula.entity.Audience
-	24, // 6: contract.schedula.entity.EventInput.type:type_name -> contract.schedula.enum.EventType
+	25, // 6: contract.schedula.entity.EventInput.type:type_name -> contract.schedula.enum.EventType
 	4,  // 7: contract.schedula.entity.EventInput.audiences:type_name -> contract.schedula.entity.Audience
-	25, // 8: contract.schedula.entity.Series.recurrence:type_name -> contract.schedula.enum.Recurrence
+	26, // 8: contract.schedula.entity.Series.recurrence:type_name -> contract.schedula.enum.Recurrence
 	9,  // 9: contract.schedula.entity.Series.slots:type_name -> contract.schedula.entity.WeeklySlot
-	26, // 10: contract.schedula.entity.Event.status:type_name -> contract.schedula.enum.EventStatus
+	27, // 10: contract.schedula.entity.Event.status:type_name -> contract.schedula.enum.EventStatus
 	8,  // 11: contract.schedula.entity.Event.details:type_name -> contract.schedula.entity.EventInput
 	1,  // 12: contract.schedula.entity.Event.subject:type_name -> contract.schedula.entity.Subject
 	3,  // 13: contract.schedula.entity.Event.room:type_name -> contract.schedula.entity.Room
-	27, // 14: contract.schedula.entity.Event.change:type_name -> contract.schedula.enum.ChangeType
-	24, // 15: contract.schedula.entity.PublicEvent.type:type_name -> contract.schedula.enum.EventType
-	26, // 16: contract.schedula.entity.PublicEvent.status:type_name -> contract.schedula.enum.EventStatus
+	28, // 14: contract.schedula.entity.Event.change:type_name -> contract.schedula.enum.ChangeType
+	25, // 15: contract.schedula.entity.PublicEvent.type:type_name -> contract.schedula.enum.EventType
+	27, // 16: contract.schedula.entity.PublicEvent.status:type_name -> contract.schedula.enum.EventStatus
 	1,  // 17: contract.schedula.entity.PublicEvent.subject:type_name -> contract.schedula.entity.Subject
-	27, // 18: contract.schedula.entity.PublicEvent.change:type_name -> contract.schedula.enum.ChangeType
-	28, // 19: contract.schedula.entity.Issue.type:type_name -> contract.schedula.enum.IssueType
+	28, // 18: contract.schedula.entity.PublicEvent.change:type_name -> contract.schedula.enum.ChangeType
+	29, // 19: contract.schedula.entity.Issue.type:type_name -> contract.schedula.enum.IssueType
 	14, // 20: contract.schedula.entity.Issue.event:type_name -> contract.schedula.entity.EventReference
 	14, // 21: contract.schedula.entity.Issue.conflicting_event:type_name -> contract.schedula.entity.EventReference
 	3,  // 22: contract.schedula.entity.Slot.room:type_name -> contract.schedula.entity.Room
-	27, // 23: contract.schedula.entity.Change.type:type_name -> contract.schedula.enum.ChangeType
-	29, // 24: contract.schedula.entity.Change.status:type_name -> contract.schedula.enum.ChangeStatus
+	28, // 23: contract.schedula.entity.Change.type:type_name -> contract.schedula.enum.ChangeType
+	30, // 24: contract.schedula.entity.Change.status:type_name -> contract.schedula.enum.ChangeStatus
 	11, // 25: contract.schedula.entity.Change.before:type_name -> contract.schedula.entity.Event
 	11, // 26: contract.schedula.entity.Change.after:type_name -> contract.schedula.entity.Event
-	30, // 27: contract.schedula.entity.CompletenessGap.type:type_name -> contract.schedula.enum.CompletenessGapType
-	4,  // 28: contract.schedula.entity.CompletenessGap.audience:type_name -> contract.schedula.entity.Audience
-	11, // 29: contract.schedula.entity.CompletenessGap.event:type_name -> contract.schedula.entity.Event
-	0,  // 30: contract.schedula.entity.Catalog.terms:type_name -> contract.schedula.entity.Term
-	1,  // 31: contract.schedula.entity.Catalog.subjects:type_name -> contract.schedula.entity.Subject
-	2,  // 32: contract.schedula.entity.Catalog.sites:type_name -> contract.schedula.entity.Site
-	3,  // 33: contract.schedula.entity.Catalog.rooms:type_name -> contract.schedula.entity.Room
-	5,  // 34: contract.schedula.entity.Catalog.periods:type_name -> contract.schedula.entity.AcademicPeriod
-	18, // 35: contract.schedula.entity.Catalog.holidays:type_name -> contract.schedula.entity.Holiday
-	19, // 36: contract.schedula.entity.Catalog.travel_times:type_name -> contract.schedula.entity.TravelTime
-	20, // 37: contract.schedula.entity.Catalog.bookings:type_name -> contract.schedula.entity.Booking
-	38, // [38:38] is the sub-list for method output_type
-	38, // [38:38] is the sub-list for method input_type
-	38, // [38:38] is the sub-list for extension type_name
-	38, // [38:38] is the sub-list for extension extendee
-	0,  // [0:38] is the sub-list for field type_name
+	31, // 27: contract.schedula.entity.Change.stage:type_name -> contract.schedula.enum.ChangeStage
+	18, // 28: contract.schedula.entity.Change.reviews:type_name -> contract.schedula.entity.ChangeReview
+	31, // 29: contract.schedula.entity.ChangeReview.stage:type_name -> contract.schedula.enum.ChangeStage
+	32, // 30: contract.schedula.entity.CompletenessGap.type:type_name -> contract.schedula.enum.CompletenessGapType
+	4,  // 31: contract.schedula.entity.CompletenessGap.audience:type_name -> contract.schedula.entity.Audience
+	11, // 32: contract.schedula.entity.CompletenessGap.event:type_name -> contract.schedula.entity.Event
+	0,  // 33: contract.schedula.entity.Catalog.terms:type_name -> contract.schedula.entity.Term
+	1,  // 34: contract.schedula.entity.Catalog.subjects:type_name -> contract.schedula.entity.Subject
+	2,  // 35: contract.schedula.entity.Catalog.sites:type_name -> contract.schedula.entity.Site
+	3,  // 36: contract.schedula.entity.Catalog.rooms:type_name -> contract.schedula.entity.Room
+	5,  // 37: contract.schedula.entity.Catalog.periods:type_name -> contract.schedula.entity.AcademicPeriod
+	19, // 38: contract.schedula.entity.Catalog.holidays:type_name -> contract.schedula.entity.Holiday
+	20, // 39: contract.schedula.entity.Catalog.travel_times:type_name -> contract.schedula.entity.TravelTime
+	21, // 40: contract.schedula.entity.Catalog.bookings:type_name -> contract.schedula.entity.Booking
+	41, // [41:41] is the sub-list for method output_type
+	41, // [41:41] is the sub-list for method input_type
+	41, // [41:41] is the sub-list for extension type_name
+	41, // [41:41] is the sub-list for extension extendee
+	0,  // [0:41] is the sub-list for field type_name
 }
 
 func init() { file_schedula_entity_schedule_entity_proto_init() }
@@ -2211,7 +2357,7 @@ func file_schedula_entity_schedule_entity_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schedula_entity_schedule_entity_proto_rawDesc), len(file_schedula_entity_schedule_entity_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   23,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

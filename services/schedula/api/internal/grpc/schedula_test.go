@@ -138,7 +138,8 @@ func TestScheduleCapabilitiesOnly(t *testing.T) {
 		want *rpc.ScheduleFetchResponse
 	}{
 		{"student", &rpc.ScheduleFetchResponse{}},
-		{"teacher", &rpc.ScheduleFetchResponse{}},
+		{"teacher", &rpc.ScheduleFetchResponse{CanRequestChange: true, CanOpenChangeQueue: true}},
+		{"kafedra-reviewer", &rpc.ScheduleFetchResponse{CanOpenChangeQueue: true}},
 		{"scheduler", &rpc.ScheduleFetchResponse{CanEdit: true, CanSearchSlots: true}},
 	} {
 		req := signed(&rpc.ScheduleFetchRequest{
@@ -357,7 +358,7 @@ func TestScheduleLifecycle(t *testing.T) {
 	for _, user := range []string{"student", "teacher"} {
 		mine, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{Filter: filter, Personal: true, IncludeDrafts: true},
 			map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": user}))
-		if err != nil || mine.Msg.CanEdit || mine.Msg.CanRequestChange || len(mine.Msg.Events) != 1 || mine.Msg.Events[0].Id != first.Id ||
+		if err != nil || mine.Msg.CanEdit || mine.Msg.CanRequestChange != (user == "teacher") || len(mine.Msg.Events) != 1 || mine.Msg.Events[0].Id != first.Id ||
 			mine.Msg.Events[0].InstructorName != "Иванов Михаил" {
 			t.Fatalf("personal schedule for %s: %v %v", user, mine, err)
 		}
@@ -451,7 +452,7 @@ func TestScheduleLifecycle(t *testing.T) {
 		EventId: first.Id, Revision: first.Revision, Type: scheduleenum.ChangeType_CHANGE_TYPE_MOVE, Reason: reason,
 		Date: "2026-11-24", StartMinute: new(int32(720)),
 	}
-	for _, reader := range []string{"teacher", "student"} {
+	for _, reader := range []string{"teacher-2", "student"} {
 		if _, err := client.ChangeCreate(ctx, signed(move, as(reader))); connect.CodeOf(err) != connect.CodePermissionDenied {
 			t.Fatalf("%s could request a change: %v", reader, err)
 		}
@@ -1831,6 +1832,7 @@ type testDirectory struct {
 	mdmconnect.UnimplementedUserDirectoryServiceHandler
 	testingRevoked           *atomic.Bool
 	studentFacetsUnavailable *atomic.Bool
+	transferReviewRevoked    *atomic.Bool
 }
 
 func (d testDirectory) UserFetchByUUID(_ context.Context, req *connect.Request[mdm.UserFetchByUUIDRequest]) (*connect.Response[mdm.UserFetchByUUIDResponse], error) {
@@ -1847,6 +1849,17 @@ func (d testDirectory) UserFetchByUUID(_ context.Context, req *connect.Request[m
 		"reviewer":         {"schedule_changes.post"},
 		"legacy-editor":    {"schedule.post"},
 		"classroom-editor": {"computer_classes.post"},
+		"kafedra-reviewer": {"schedule_transfer_review.post"},
+		"other-kafedra":    {"schedule_transfer_review.post"},
+		"deanery-reviewer": {"schedule_transfer_review.post"},
+		"other-deanery":    {"schedule_transfer_review.post"},
+	}
+	departments := map[string][]mdmenum.UserEmployeeDepartment{
+		"teacher":          {mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GOSPITALNOI_TERAPII},
+		"kafedra-reviewer": {mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GOSPITALNOI_TERAPII},
+		"other-kafedra":    {mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GIGIENY},
+		"deanery-reviewer": {mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_DEKANAT_LECHEBNOGO_FAKULTETA},
+		"other-deanery":    {mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_DEKANAT_PEDIATRICHESKOGO_FAKULTETA},
 	}
 	role := roles[req.Msg.Uuid]
 	if len(permissions[req.Msg.Uuid]) != 0 {
@@ -1855,9 +1868,12 @@ func (d testDirectory) UserFetchByUUID(_ context.Context, req *connect.Request[m
 	if req.Msg.Uuid == "tester" && d.testingRevoked.Load() {
 		delete(permissions, "tester")
 	}
+	if req.Msg.Uuid == "kafedra-reviewer" && d.transferReviewRevoked != nil && d.transferReviewRevoked.Load() {
+		delete(permissions, "kafedra-reviewer")
+	}
 	return connect.NewResponse(&mdm.UserFetchByUUIDResponse{User: &mdmentity.User{
 		Id: 1, Uuid: req.Msg.Uuid, Status: mdmenum.UserStatus_USER_STATUS_ACTIVE, Roles: []mdmenum.UserRole{role},
-	}, EffectivePermissions: permissions[req.Msg.Uuid]}), nil
+	}, EffectivePermissions: permissions[req.Msg.Uuid], Departments: departments[req.Msg.Uuid]}), nil
 }
 
 func (d testDirectory) UserDirectoryFetch(_ context.Context, req *connect.Request[mdm.UserDirectoryFetchRequest]) (*connect.Response[mdm.UserDirectoryFetchResponse], error) {
@@ -1867,9 +1883,9 @@ func (d testDirectory) UserDirectoryFetch(_ context.Context, req *connect.Reques
 				return nil, connect.NewError(connect.CodeUnavailable, errors.New("student counts unavailable"))
 			}
 			return connect.NewResponse(&mdm.UserDirectoryFetchResponse{ProfileKind: "student", StudentFacets: []*mdm.UserDirectoryStudentFacet{
-				{Group: "402", Course: 4, Count: 12},
-				{Group: "301", Course: 3, Count: 12},
-				{Group: "301", Course: 3, Count: 8},
+				{Group: "402", Course: 4, Count: 12, FacultyCode: 20, FacultyName: "Педиатрический ф."},
+				{Group: "301", Course: 3, Count: 12, FacultyCode: 10, FacultyName: "Лечебный ф."},
+				{Group: "301", Course: 3, Count: 8, FacultyCode: 10, FacultyName: "Лечебный ф."},
 				{Group: "", Count: 1},
 			}}), nil
 		}

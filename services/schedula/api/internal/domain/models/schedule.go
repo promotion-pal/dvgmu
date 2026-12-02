@@ -181,6 +181,24 @@ type Change struct {
 	ReviewerID    string
 	DecidedAt     *time.Time
 	Decision      string
+	ReviewRoute   []ChangeReviewStep `gorm:"serializer:json;type:jsonb;default:'[]'"`
+	ReviewStep    int32
+	Reviews       []ChangeReview `gorm:"serializer:json;type:jsonb;default:'[]'"`
+	AuthorName    string
+}
+
+type ChangeReviewStep struct {
+	Stage  scheduleenum.ChangeStage
+	Scopes []int32
+}
+
+type ChangeReview struct {
+	Stage        scheduleenum.ChangeStage
+	ReviewerID   string
+	ReviewerName string
+	DecidedAt    time.Time
+	Approve      bool
+	Comment      string
 }
 
 type WorkloadItem struct {

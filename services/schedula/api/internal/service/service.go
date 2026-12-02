@@ -28,17 +28,22 @@ const (
 )
 
 type Actor struct {
-	ID               string
-	Groups           []string
-	Student          bool
-	Teacher          bool
-	CanEdit          bool
-	CanFindSlots     bool
-	CanPublish       bool
-	CanReviewChanges bool
-	CanEditCatalog   bool
-	CanViewReports   bool
-	CanViewFeedback  bool
+	ID                 string
+	Name               string
+	Groups             []string
+	Departments        []int32
+	ReviewFaculties    []int32
+	Student            bool
+	Teacher            bool
+	CanEdit            bool
+	CanFindSlots       bool
+	CanPublish         bool
+	CanReviewChanges   bool
+	CanReviewTransfers bool
+	CanEditCatalog     bool
+	CanViewReports     bool
+	CanViewFeedback    bool
+	ChangeReviewOnly   bool
 }
 
 func (a Actor) CanSeeDrafts() bool { return a.CanEdit || a.CanPublish || a.CanViewReports }
@@ -52,7 +57,11 @@ func (a Actor) personalOnly() bool {
 }
 
 func (a Actor) CanRequestChange() bool {
-	return a.CanReviewChanges || (a.Teacher && !a.personalOnly())
+	return a.CanReviewChanges || a.Teacher
+}
+
+func (a Actor) CanOpenChangeQueue() bool {
+	return a.CanRequestChange() || a.CanReviewTransfers
 }
 
 type Service struct {
@@ -69,10 +78,10 @@ func New(store *storage.Storage, location *time.Location, groups GroupsFetch, pu
 func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest, actor Actor) (*rpc.ScheduleFetchResponse, error) {
 	result := &rpc.ScheduleFetchResponse{
 		CanEdit: actor.CanEdit, CanSearchSlots: actor.CanFindSlots, CanRequestChange: actor.CanRequestChange(),
-		CanPublish: actor.CanPublish, CanReviewChanges: actor.CanReviewChanges,
+		CanPublish: actor.CanPublish, CanReviewChanges: actor.CanReviewChanges, CanOpenChangeQueue: actor.CanOpenChangeQueue(),
 		CanViewReports: actor.CanViewReports, CanEditCatalog: actor.CanEditCatalog,
 	}
-	if input.GetCapabilitiesOnly() {
+	if input.GetCapabilitiesOnly() || actor.ChangeReviewOnly {
 		return result, nil
 	}
 	if input.GetUpcomingMoves() {

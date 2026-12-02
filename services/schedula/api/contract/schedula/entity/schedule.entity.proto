@@ -167,6 +167,20 @@ message Change {
   string reviewer_id = 9;
   string decided_at = 10;
   string decision = 11;
+  contract.schedula.enum.ChangeStage stage = 12;
+  int32 review_step = 13;
+  repeated ChangeReview reviews = 14;
+  bool can_decide = 15;
+  string author_name = 16;
+}
+
+message ChangeReview {
+  contract.schedula.enum.ChangeStage stage = 1;
+  string reviewer_id = 2;
+  string reviewer_name = 3;
+  string decided_at = 4;
+  bool approve = 5;
+  string comment = 6;
 }
 
 message Holiday {

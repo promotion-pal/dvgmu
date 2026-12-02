@@ -62,7 +62,7 @@ func (s *Storage) UpcomingMoves(ctx context.Context, from time.Time, includeCanc
 			AND NOT EXISTS (SELECT 1 FROM holidays WHERE holidays.date = events.date)
 			AND EXISTS (SELECT 1 FROM changes WHERE changes.event_id = events.id AND changes.type IN ? AND changes.status = ?)))`,
 			includeCancelled, scheduleenum.EventStatus_EVENT_STATUS_CANCELLED, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED,
-			[]scheduleenum.ChangeType{scheduleenum.ChangeType_CHANGE_TYPE_MOVE, scheduleenum.ChangeType_CHANGE_TYPE_REMOTE}, scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED).
+			[]scheduleenum.ChangeType{scheduleenum.ChangeType_CHANGE_TYPE_MOVE, scheduleenum.ChangeType_CHANGE_TYPE_ROOM, scheduleenum.ChangeType_CHANGE_TYPE_REMOTE}, scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED).
 		Find(&events).Error
 	return events, err
 }
@@ -314,7 +314,8 @@ func (s *Storage) Catalog(ctx context.Context, detailed bool) (Catalog, error) {
 	if err := db.Order("name, id").Find(&c.Sites).Error; err != nil {
 		return c, err
 	}
-	if err := db.Joins("Site").Where("NOT rooms.retired").Order("rooms.name, rooms.id").Find(&c.Rooms).Error; err != nil {
+	c.Rooms, err = s.Rooms(ctx)
+	if err != nil {
 		return c, err
 	}
 	if !detailed {
@@ -331,6 +332,12 @@ func (s *Storage) Catalog(ctx context.Context, detailed bool) (Catalog, error) {
 	}
 	err = db.Order("date, start_minute, id").Find(&c.Bookings).Error
 	return c, err
+}
+
+func (s *Storage) Rooms(ctx context.Context) ([]models.Room, error) {
+	var rooms []models.Room
+	err := s.db.WithContext(ctx).Joins("Site").Where("NOT rooms.retired").Order("rooms.name, rooms.id").Find(&rooms).Error
+	return rooms, err
 }
 
 func (s *Storage) SaveCatalog(ctx context.Context, c Catalog) error {
@@ -390,14 +397,64 @@ func (s *Storage) PendingChange(ctx context.Context, eventID string) (bool, erro
 	return exists, err
 }
 
-func (s *Storage) Changes(ctx context.Context, eventID string, authorID *string) ([]models.Change, error) {
-	var changes []models.Change
-	query := s.db.WithContext(ctx).Where("event_id = ?", eventID)
-	if authorID != nil {
-		query = query.Where("author_id = ?", *authorID)
+type ChangeAccess struct {
+	UserID      string
+	Office      bool
+	Review      bool
+	Departments []int32
+	Faculties   []int32
+}
+
+func (s *Storage) visibleChanges(ctx context.Context, access ChangeAccess) *gorm.DB {
+	db := s.db.WithContext(ctx)
+	conditions := s.db.Where("author_id = ?", access.UserID)
+	if access.Review {
+		conditions = conditions.Or("reviews @> jsonb_build_array(jsonb_build_object('ReviewerID', CAST(? AS text)))", access.UserID)
 	}
-	err := query.Order("submitted_at, id").Find(&changes).Error
+	current := "(review_route->review_step)"
+	stage := "(" + current + "->>'Stage')::integer"
+	scopes := current + "->'Scopes'"
+	if access.Office {
+		conditions = conditions.Or("jsonb_array_length(review_route) = 0").
+			Or("status = ? AND ("+stage+" = ? OR "+scopes+" = '[]'::jsonb)",
+				scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING, scheduleenum.ChangeStage_CHANGE_STAGE_SCHEDULING)
+	}
+	for _, scope := range []struct {
+		stage scheduleenum.ChangeStage
+		ids   []int32
+	}{{scheduleenum.ChangeStage_CHANGE_STAGE_DEPARTMENT, access.Departments}, {scheduleenum.ChangeStage_CHANGE_STAGE_DEANERY, access.Faculties}} {
+		if len(scope.ids) > 0 {
+			conditions = conditions.Or("status = ? AND "+stage+" = ? AND EXISTS (SELECT 1 FROM jsonb_array_elements_text("+scopes+") AS scope(id) WHERE scope.id::integer IN ?)",
+				scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING, scope.stage, scope.ids)
+		}
+	}
+	return db.Where(conditions)
+}
+
+func (s *Storage) Changes(ctx context.Context, eventID string, access ChangeAccess) ([]models.Change, error) {
+	var changes []models.Change
+	err := s.visibleChanges(ctx, access).Where("event_id = ?", eventID).Order("submitted_at, id").Find(&changes).Error
 	return changes, err
+}
+
+func (s *Storage) ChangeQueue(ctx context.Context, access ChangeAccess, status *scheduleenum.ChangeStatus, offset, limit int) ([]models.Change, error) {
+	var changes []models.Change
+	query := s.visibleChanges(ctx, access).
+		Where("type IN ? AND (status = ? OR reviewer_id <> '')", []scheduleenum.ChangeType{
+			scheduleenum.ChangeType_CHANGE_TYPE_MOVE, scheduleenum.ChangeType_CHANGE_TYPE_ROOM,
+		}, scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING)
+	if status != nil {
+		query = query.Where("status = ?", *status)
+	}
+	err := query.Order("submitted_at DESC, id DESC").Offset(offset).Limit(limit).Find(&changes).Error
+	return changes, err
+}
+
+func (s *Storage) ChangeEvents(ctx context.Context, day time.Time, instructorID string) ([]models.Event, error) {
+	var events []models.Event
+	err := s.events(ctx).Where("events.date = ? AND events.instructor_id = ? AND events.status = ?", day, instructorID,
+		scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED).Find(&events).Error
+	return events, err
 }
 
 func (s *Storage) CancellationRecorded(ctx context.Context, eventID string, revision int32, authorID, reason string) (bool, error) {
@@ -414,7 +471,11 @@ func (s *Storage) InsertChange(ctx context.Context, change *models.Change) error
 }
 
 func (s *Storage) DecideChange(ctx context.Context, change *models.Change) error {
-	return s.db.WithContext(ctx).Select("Status", "ReviewerID", "DecidedAt", "Decision", "After").Updates(change).Error
+	fields := []string{"Status", "ReviewerID", "DecidedAt", "Decision", "After"}
+	if len(change.ReviewRoute) > 0 {
+		fields = append(fields, "ReviewStep", "Reviews")
+	}
+	return s.db.WithContext(ctx).Select(fields).Updates(change).Error
 }
 
 func (s *Storage) ValidateTerm(ctx context.Context, term models.Term) error {

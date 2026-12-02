@@ -1,0 +1,261 @@
+package grpc_test
+
+import (
+	"crypto/rand"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"connectrpc.com/connect"
+
+	"dvgmu/schedula/internal/grpc"
+	"dvgmu/schedula/internal/service"
+	"dvgmu/schedula/internal/storage"
+	mdmconnect "fesmu/contract/mdm/service/serviceconnect"
+	pb "fesmu/contract/schedula/entity"
+	scheduleenum "fesmu/contract/schedula/enum"
+	rpc "fesmu/contract/schedula/service"
+	"fesmu/contract/schedula/service/serviceconnect"
+)
+
+func TestTeacherTransferReviewRoute(t *testing.T) {
+	open := testDatabase(t)
+	ctx := t.Context()
+	db := storage.New(open(t))
+	mdmMux := http.NewServeMux()
+	var reviewRevoked atomic.Bool
+	mdmMux.Handle(mdmconnect.NewUserServiceHandler(testDirectory{transferReviewRevoked: &reviewRevoked}))
+	mdmMux.Handle(mdmconnect.NewUserDirectoryServiceHandler(testDirectory{}))
+	mdm := httptest.NewServer(mdmMux)
+	t.Cleanup(mdm.Close)
+	users := mdmconnect.NewUserServiceClient(mdm.Client(), mdm.URL)
+	directory := mdmconnect.NewUserDirectoryServiceClient(mdm.Client(), mdm.URL)
+	svc := service.New(db, time.UTC, grpc.Students(directory), "term")
+	token := rand.Text()
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	_, handler := serviceconnect.NewSchedulaServiceHandler(grpc.New(svc, users, directory, log),
+		connect.WithInterceptors(grpc.Authenticate(token, users, directory)))
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	client := serviceconnect.NewSchedulaServiceClient(server.Client(), server.URL)
+	as := func(user string) map[string]string {
+		return map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": user}
+	}
+
+	const day = "2026-11-24"
+	const targetDay = "2026-11-25"
+	const initialMinute = 540
+	const targetMinute = 660
+	if err := svc.SaveCatalog(ctx, &pb.Catalog{
+		Terms:    []*pb.Term{{Id: "term", Name: "Семестр", DateFrom: "2026-09-01", DateTo: "2026-12-31"}},
+		Subjects: []*pb.Subject{{Id: "subject", Name: "Практикум"}},
+		Sites:    []*pb.Site{{Id: "site", Name: "Корпус", Address: "Адрес"}},
+		Rooms: []*pb.Room{
+			{Id: "r1", Name: "101", Site: &pb.Site{Id: "site"}, Capacity: 40, OpensAt: 480, ClosesAt: 1080},
+			{Id: "r2", Name: "102", Site: &pb.Site{Id: "site"}, Capacity: 40, OpensAt: 480, ClosesAt: 1080},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	publish := func(user, group string, course int32, date string, minute int32, room string) *pb.Event {
+		t.Helper()
+		drafts, err := svc.Save(ctx, &rpc.EventSaveRequest{Details: &pb.EventInput{
+			TermId: "term", SubjectId: "subject", Type: scheduleenum.EventType_EVENT_TYPE_LAB,
+			Audiences: []*pb.Audience{{Group: group, Course: course}}, InstructorId: user,
+			Date: date, StartMinute: &minute, DurationMinutes: 45, RoomId: room,
+		}}, service.Actor{ID: "admin", CanEdit: true})
+		if err != nil || len(drafts) != 1 {
+			t.Fatalf("setup draft: %v, %v", drafts, err)
+		}
+		result, err := svc.Publish(ctx, &rpc.EventPublishRequest{Id: drafts[0].Id, Revision: drafts[0].Revision})
+		if err != nil || len(result.GetEvents()) != 1 {
+			t.Fatalf("setup published event: %v, %v", result, err)
+		}
+		return result.Events[0]
+	}
+	event := publish("teacher", "301", 3, day, initialMinute, "r1")
+	foreign := publish("teacher-2", "402", 4, day, initialMinute, "r2")
+	options, err := client.ChangeOptionsFetch(ctx, signed(&rpc.ChangeOptionsFetchRequest{Date: day}, as("teacher")))
+	if err != nil || len(options.Msg.Events) != 1 || options.Msg.Events[0].Id != event.Id || len(options.Msg.Rooms) != 2 {
+		t.Fatalf("teacher form options: %v, %v", options, err)
+	}
+	if _, err := client.ChangeOptionsFetch(ctx, signed(&rpc.ChangeOptionsFetchRequest{Date: day}, as("student"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("student form access: %v", err)
+	}
+	if _, err := client.ChangeQueueFetch(ctx, signed(&rpc.ChangeQueueFetchRequest{}, as("student"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("student queue access: %v", err)
+	}
+	if result, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{Filter: &pb.ScheduleFilter{DateFrom: day}}, as("kafedra-reviewer"))); err != nil ||
+		!result.Msg.CanOpenChangeQueue || len(result.Msg.Events) > 0 {
+		t.Fatalf("scoped reviewer accessed full calendar: %v, %v", result, err)
+	}
+	move := &rpc.ChangeCreateRequest{
+		EventId: foreign.Id, Revision: foreign.Revision, Type: scheduleenum.ChangeType_CHANGE_TYPE_MOVE,
+		Date: targetDay, StartMinute: new(int32(targetMinute)), RoomId: "r2", Reason: "Изменение графика",
+	}
+	if _, err := client.ChangeCreate(ctx, signed(move, as("teacher"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("teacher requested change for another instructor: %v", err)
+	}
+	move.EventId, move.Revision = event.Id, event.Revision
+	expectOriginal := func() {
+		t.Helper()
+		row, err := db.Event(ctx, event.Id)
+		if err != nil || row.Revision != event.Revision || *row.StartMinute != initialMinute || row.Room.ID != "r1" {
+			t.Fatalf("publication changed before final approval: %v, %v", row, err)
+		}
+	}
+	var changeID string
+	queue := func(user string, status *scheduleenum.ChangeStatus, wantCount int, canDecide bool) *pb.Change {
+		t.Helper()
+		result, err := client.ChangeQueueFetch(ctx, signed(&rpc.ChangeQueueFetchRequest{Status: status}, as(user)))
+		if err != nil || len(result.Msg.Changes) != wantCount {
+			t.Fatalf("queue for %s: %v, %v", user, result, err)
+		}
+		if wantCount == 0 {
+			return nil
+		}
+		record := result.Msg.Changes[0]
+		if record.Id != changeID || record.CanDecide != canDecide {
+			t.Fatalf("queue access for %s: %v", user, record)
+		}
+		return record
+	}
+	submit := func() *pb.Change {
+		t.Helper()
+		result, err := client.ChangeCreate(ctx, signed(move, as("teacher")))
+		if err != nil || result.Msg.GetChange().GetStage() != scheduleenum.ChangeStage_CHANGE_STAGE_DEPARTMENT ||
+			result.Msg.Change.GetReviewStep() != 1 || result.Msg.Change.CanDecide {
+			t.Fatalf("submit transfer: %v, %v", result, err)
+		}
+		changeID = result.Msg.Change.Id
+		return result.Msg.Change
+	}
+	decide := func(user string, approve bool, step int32, comment string) (*rpc.ChangeDecideResponse, error) {
+		result, err := client.ChangeDecide(ctx, signed(&rpc.ChangeDecideRequest{Id: changeID, Approve: approve, ReviewStep: step, Decision: comment}, as(user)))
+		if result == nil {
+			return nil, err
+		}
+		return result.Msg, err
+	}
+	cancel := func(blocker *pb.Event) {
+		t.Helper()
+		_, err := svc.CancelEvent(ctx, &rpc.EventCancelRequest{EventId: blocker.Id, Revision: blocker.Revision, Reason: "Освободить аудиторию"}, service.Actor{ID: "admin", CanPublish: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	blocker := publish("teacher-2", "402", 4, targetDay, targetMinute, "r2")
+	if blocked, err := client.ChangeCreate(ctx, signed(move, as("teacher"))); err != nil || blocked.Msg.Change != nil || len(blocked.Msg.Issues) == 0 {
+		t.Fatalf("conflict at submission: %v, %v", blocked, err)
+	}
+	queue("teacher", nil, 0, false)
+	cancel(blocker)
+
+	created := submit()
+	if created.Before.Room.Id != "r1" || created.After.Room.Id != "r2" || created.After.Details.Date != targetDay ||
+		created.After.Details.GetStartMinute() != targetMinute {
+		t.Fatalf("original and proposed values: %v", created)
+	}
+	if _, err := client.ChangeCreate(ctx, signed(move, as("teacher"))); connect.CodeOf(err) != connect.CodeAlreadyExists {
+		t.Fatalf("duplicate pending transfer: %v", err)
+	}
+	queue("teacher", nil, 1, false)
+	queue("kafedra-reviewer", nil, 1, true)
+	reviewRevoked.Store(true)
+	if _, err := decide("kafedra-reviewer", true, 1, ""); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("revoked department reviewer: %v", err)
+	}
+	reviewRevoked.Store(false)
+	for _, user := range []string{"teacher-2", "other-kafedra", "other-deanery", "deanery-reviewer", "reviewer"} {
+		queue(user, new(scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING), 0, false)
+		if _, err := decide(user, true, 1, ""); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("%s acted before their stage: %v", user, err)
+		}
+	}
+	if result, err := decide("kafedra-reviewer", true, 1, "Проверено кафедрой"); err != nil ||
+		result.GetChange().GetStage() != scheduleenum.ChangeStage_CHANGE_STAGE_DEANERY || len(result.Change.Reviews) != 1 {
+		t.Fatalf("forward by department: %v, %v", result, err)
+	}
+	expectOriginal()
+	queue("kafedra-reviewer", nil, 1, false)
+	queue("other-deanery", nil, 0, false)
+	queue("deanery-reviewer", nil, 1, true)
+	if result, err := decide("deanery-reviewer", true, 2, ""); err != nil ||
+		result.GetChange().GetStage() != scheduleenum.ChangeStage_CHANGE_STAGE_SCHEDULING || len(result.Change.Reviews) != 2 {
+		t.Fatalf("forward by deanery: %v, %v", result, err)
+	}
+	if _, err := decide("reviewer", true, 2, ""); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("stale decision reached next stage: %v", err)
+	}
+	expectOriginal()
+	blocker = publish("teacher-2", "402", 4, targetDay, targetMinute, "r2")
+	if blocked, err := decide("reviewer", true, 3, ""); err != nil || blocked.Change != nil || len(blocked.Issues) == 0 {
+		t.Fatalf("conflict at final approval: %v, %v", blocked, err)
+	}
+	expectOriginal()
+	queue("reviewer", new(scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING), 1, true)
+	cancel(blocker)
+	if result, err := decide("reviewer", true, 3, ""); err != nil || result.GetChange().GetStatus() != scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED ||
+		len(result.Change.Reviews) != 3 || result.Change.After.Id != event.Id || result.Change.After.Revision != event.Revision+1 {
+		t.Fatalf("final approval: %v, %v", result, err)
+	}
+	if _, err := decide("reviewer", true, 3, ""); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("replayed final approval: %v", err)
+	}
+	public, err := client.PublicScheduleFetch(ctx, signed(&rpc.PublicScheduleFetchRequest{Filter: &pb.ScheduleFilter{DateFrom: targetDay, Group: "301"}}, map[string]string{"Authorization": "Bearer " + token}))
+	if err != nil || len(public.Msg.Events) != 1 || public.Msg.Events[0].Id != event.Id || public.Msg.Events[0].StartMinute != targetMinute ||
+		public.Msg.Events[0].Room != "102" {
+		t.Fatalf("public timetable after final approval: %v, %v", public, err)
+	}
+	for _, reader := range []string{"teacher", "student-2"} {
+		result, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{Personal: true, Filter: &pb.ScheduleFilter{DateFrom: targetDay}}, as(reader)))
+		if err != nil || len(result.Msg.Events) != 1 || result.Msg.Events[0].Id != event.Id ||
+			result.Msg.Events[0].Details.GetStartMinute() != targetMinute || result.Msg.Events[0].Room.Id != "r2" {
+			t.Fatalf("personal timetable for %s after final approval: %v, %v", reader, result, err)
+		}
+	}
+	history, err := client.ChangeHistoryFetch(ctx, signed(&rpc.ChangeHistoryFetchRequest{EventId: event.Id}, as("teacher")))
+	if err != nil || len(history.Msg.Changes) != 1 || history.Msg.Changes[0].Reviews[0].Comment != "Проверено кафедрой" ||
+		history.Msg.Changes[0].Reviews[2].ReviewerId != "reviewer" {
+		t.Fatalf("author's audit: %v, %v", history, err)
+	}
+
+	move.Revision, move.Type, move.RoomId = event.Revision+1, scheduleenum.ChangeType_CHANGE_TYPE_ROOM, "r1"
+	submit()
+	if result, err := decide("kafedra-reviewer", false, 1, ""); err != nil ||
+		result.GetChange().GetStatus() != scheduleenum.ChangeStatus_CHANGE_STATUS_REJECTED || len(result.Change.Reviews) != 1 {
+		t.Fatalf("department rejection without comment: %v, %v", result, err)
+	}
+	queue("teacher", new(scheduleenum.ChangeStatus_CHANGE_STATUS_REJECTED), 1, false)
+	submit()
+	if _, err := decide("kafedra-reviewer", true, 1, ""); err != nil {
+		t.Fatal(err)
+	}
+	const rejection = "В это время кафедра использует аудиторию"
+	if result, err := decide("deanery-reviewer", false, 2, rejection); err != nil ||
+		result.GetChange().GetStatus() != scheduleenum.ChangeStatus_CHANGE_STATUS_REJECTED {
+		t.Fatalf("deanery rejection with comment: %v, %v", result, err)
+	}
+	rejected := queue("teacher", new(scheduleenum.ChangeStatus_CHANGE_STATUS_REJECTED), 2, false)
+	if rejected.GetDecision() != rejection || rejected.Reviews[1].Comment != rejection {
+		t.Fatalf("rejection comment is missing from teacher queue: %v", rejected)
+	}
+	if row, err := db.Event(ctx, event.Id); err != nil || row.Revision != event.Revision+1 || row.Room.ID != "r2" {
+		t.Fatalf("rejected room change modified the publication: %v, %v", row, err)
+	}
+	submit()
+	for index, user := range []string{"kafedra-reviewer", "deanery-reviewer", "reviewer"} {
+		if _, err := decide(user, true, int32(index+1), ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if row, err := db.Event(ctx, event.Id); err != nil || row.Revision != event.Revision+2 || row.Room.ID != "r1" ||
+		row.Date.Format(time.DateOnly) != targetDay || *row.StartMinute != targetMinute {
+		t.Fatalf("room-only approval changed publication time: %v, %v", row, err)
+	}
+}

@@ -72,12 +72,22 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 	}
 	actor := service.Actor{
 		ID: id, Student: student, Teacher: teacher,
-		CanEdit:          can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_DRAFTS, true),
-		CanPublish:       can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_PUBLICATION, true),
-		CanReviewChanges: can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_CHANGES, true),
-		CanEditCatalog:   can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_CATALOG, true),
-		CanViewReports:   can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_REPORTS, false),
-		CanViewFeedback:  can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_FEEDBACK, false),
+		Name:               strings.TrimSpace(strings.Join([]string{user.GetLastName(), user.GetFirstName(), user.GetPatronymic()}, " ")),
+		CanEdit:            can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_DRAFTS, true),
+		CanPublish:         can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_PUBLICATION, true),
+		CanReviewChanges:   can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_CHANGES, true),
+		CanReviewTransfers: can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_TRANSFER_REVIEW, true),
+		CanEditCatalog:     can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_CATALOG, true),
+		CanViewReports:     can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_REPORTS, false),
+		CanViewFeedback:    can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_FEEDBACK, false),
+	}
+	for _, department := range response.Msg.GetDepartments() {
+		if strings.HasPrefix(department.String(), "USER_EMPLOYEE_DEPARTMENT_KAFEDRA_") {
+			actor.Departments = append(actor.Departments, int32(department))
+		}
+		if faculty, ok := deaneryFaculties[department]; ok {
+			actor.ReviewFaculties = append(actor.ReviewFaculties, faculty)
+		}
 	}
 	actor.CanFindSlots = actor.CanEdit || can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_TESTING, false)
 	if procedure == schedulaconnect.SchedulaServiceFeedbackFetchProcedure {
@@ -85,7 +95,18 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 	}
 	if !student && !teacher && !actor.CanSeeDrafts() && !actor.CanReviewChanges && !actor.CanEditCatalog &&
 		!actor.CanFindSlots && !can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE, false) {
-		return service.Actor{}, connect.NewError(connect.CodePermissionDenied, errors.New("недостаточно прав"))
+		if !actor.CanReviewTransfers {
+			return service.Actor{}, require(false)
+		}
+		switch procedure {
+		case schedulaconnect.SchedulaServiceScheduleFetchProcedure,
+			schedulaconnect.SchedulaServiceChangeQueueFetchProcedure,
+			schedulaconnect.SchedulaServiceChangeHistoryFetchProcedure,
+			schedulaconnect.SchedulaServiceChangeDecideProcedure:
+			actor.ChangeReviewOnly = true
+		default:
+			return service.Actor{}, require(false)
+		}
 	}
 	feedback := procedure == schedulaconnect.SchedulaServiceFeedbackStatusFetchProcedure ||
 		procedure == schedulaconnect.SchedulaServiceFeedbackSubmitProcedure
@@ -97,6 +118,14 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 		actor.Groups = groups
 	}
 	return actor, nil
+}
+
+var deaneryFaculties = map[mdmenum.UserEmployeeDepartment]int32{
+	mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_DEKANAT_LECHEBNOGO_FAKULTETA:               10,
+	mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_DEKANAT_PEDIATRICHESKOGO_FAKULTETA:         20,
+	mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_DEKANAT_STOMATOLOGICHESKOGO_FAKULTETA:      30,
+	mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_DEKANAT_FAKULTETA_FARMATSII_I_BIOMEDITSINY: 40,
+	mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_DEKANAT_MEDIKO_GUMANITARNOGO_FAKULTETA:     71,
 }
 
 func directoryUnavailable() error {

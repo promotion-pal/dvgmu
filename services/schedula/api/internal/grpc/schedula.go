@@ -217,7 +217,7 @@ func (h *Handler) SlotsFetch(ctx context.Context, req *connect.Request[rpc.Slots
 
 func (h *Handler) ChangeCreate(ctx context.Context, req *connect.Request[rpc.ChangeCreateRequest]) (*connect.Response[rpc.ChangeCreateResponse], error) {
 	actor := actorFromContext(ctx)
-	if err := require(actor.CanRequestChange()); err != nil {
+	if err := require(actor.CanCreateChange(req.Msg.Type)); err != nil {
 		return nil, err
 	}
 	if req.Msg.Type == scheduleenum.ChangeType_CHANGE_TYPE_INSTRUCTOR {
@@ -234,7 +234,7 @@ func (h *Handler) ChangeCreate(ctx context.Context, req *connect.Request[rpc.Cha
 
 func (h *Handler) ChangeDecide(ctx context.Context, req *connect.Request[rpc.ChangeDecideRequest]) (*connect.Response[rpc.ChangeDecideResponse], error) {
 	actor := actorFromContext(ctx)
-	if err := require(actor.CanReviewChanges); err != nil {
+	if err := require(actor.CanReviewChanges || actor.CanReviewTransfers); err != nil {
 		return nil, err
 	}
 	result, err := h.service.DecideChange(ctx, req.Msg, actor)
@@ -246,7 +246,7 @@ func (h *Handler) ChangeDecide(ctx context.Context, req *connect.Request[rpc.Cha
 
 func (h *Handler) ChangeHistoryFetch(ctx context.Context, req *connect.Request[rpc.ChangeHistoryFetchRequest]) (*connect.Response[rpc.ChangeHistoryFetchResponse], error) {
 	actor := actorFromContext(ctx)
-	if err := require(actor.CanRequestChange()); err != nil {
+	if err := require(actor.CanOpenChangeQueue()); err != nil {
 		return nil, err
 	}
 	changes, err := h.service.History(ctx, req.Msg.EventId, actor)
@@ -254,6 +254,22 @@ func (h *Handler) ChangeHistoryFetch(ctx context.Context, req *connect.Request[r
 		return nil, h.rpcError(ctx, err)
 	}
 	return connect.NewResponse(&rpc.ChangeHistoryFetchResponse{Changes: changes}), nil
+}
+
+func (h *Handler) ChangeQueueFetch(ctx context.Context, req *connect.Request[rpc.ChangeQueueFetchRequest]) (*connect.Response[rpc.ChangeQueueFetchResponse], error) {
+	result, err := h.service.ChangeQueue(ctx, req.Msg, actorFromContext(ctx))
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(result), nil
+}
+
+func (h *Handler) ChangeOptionsFetch(ctx context.Context, req *connect.Request[rpc.ChangeOptionsFetchRequest]) (*connect.Response[rpc.ChangeOptionsFetchResponse], error) {
+	result, err := h.service.ChangeOptions(ctx, req.Msg.Date, actorFromContext(ctx))
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(result), nil
 }
 
 func (h *Handler) rpcError(ctx context.Context, err error) error {
