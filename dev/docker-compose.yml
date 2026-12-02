@@ -89,6 +89,34 @@ services:
     environment: { <<: *db, DB_NAME: analytics, GRPC_PORT: "4000" }
     depends_on: { postgres: { condition: service_healthy } }
 
+  facilities-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: facilities
+      POSTGRES_PASSWORD: facilities
+      POSTGRES_DB: facilities
+    volumes:
+      - facilities-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "facilities", "-d", "facilities"]
+      interval: 2s
+      retries: 30
+
+  facilities:
+    build: { context: .., dockerfile: services/facilities/api/Dockerfile }
+    environment:
+      DB_HOST: facilities-db
+      DB_USER: facilities
+      DB_PASSWORD: facilities
+      DB_NAME: facilities
+      FACILITIES_READ_TOKEN: dev-facilities-read
+      FACILITIES_INTERNAL_TOKEN: dev-facilities-write
+    depends_on: { facilities-db: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4000/healthz"]
+      interval: 2s
+      retries: 30
+
   schedula-db:
     image: postgres:17-alpine
     environment:
@@ -111,8 +139,10 @@ services:
       DB_NAME: schedula
       PACKAGE_MDM: http://mdm:4000
       SCHEDULA_PUBLIC_ARCHIVE_TERMS: "${SCHEDULA_PUBLIC_ARCHIVE_TERMS-demo-schedula-archive}"
+      PACKAGE_FACILITIES: http://facilities:4000
+      FACILITIES_INTERNAL_TOKEN: dev-facilities-write
       SCHEDULA_INTERNAL_TOKEN: dev-schedula-token
-    depends_on: { schedula-db: { condition: service_healthy } }
+    depends_on: { schedula-db: { condition: service_healthy }, facilities: { condition: service_healthy } }
 
   file:
     build: { context: .., dockerfile: services/file/api/Dockerfile }
@@ -161,6 +191,8 @@ services:
       POSTGRES_DB_LIBRARY: fesmu_library
       PACKAGE_MDM: http://mdm:4000
       PACKAGE_SCHEDULA: http://schedula:4000
+      PACKAGE_FACILITIES: http://facilities:4000
+      FACILITIES_INTERNAL_TOKEN: dev-facilities-write
       SCHEDULA_INTERNAL_TOKEN: dev-schedula-token
       PACKAGE_AUTH: http://auth:4000
       PACKAGE_ANALYTICS: http://analytics:4000
@@ -202,4 +234,5 @@ services:
 
 volumes:
   pgdata:
+  facilities-pgdata:
   schedula-pgdata:

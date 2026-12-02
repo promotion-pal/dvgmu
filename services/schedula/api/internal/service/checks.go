@@ -33,7 +33,10 @@ func (c catalog) check(event models.Event, events []models.Event) []*pb.Issue {
 		add(scheduleenum.IssueType_ISSUE_TYPE_CLINICAL_DETAILS, "Для клинического цикла укажите подгруппу, кафедру, клиническую базу с адресом и точку сбора", nil)
 	}
 	if event.RoomID != nil {
-		if event.ExpectedAttendance > event.Room.Capacity {
+		if reason := event.Room.Unavailable(event.Date); reason != "" {
+			add(scheduleenum.IssueType_ISSUE_TYPE_AVAILABILITY, reason, nil)
+		}
+		if event.Room.Capacity > 0 && event.ExpectedAttendance > event.Room.Capacity {
 			add(scheduleenum.IssueType_ISSUE_TYPE_CAPACITY, fmt.Sprintf("Участников %d, мест %d", event.ExpectedAttendance, event.Room.Capacity), nil)
 		}
 		for _, item := range event.Equipment {

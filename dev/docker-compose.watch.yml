@@ -15,6 +15,7 @@ services:
       - ../apps/fesmu/web/server:/workspace/apps/fesmu/web/server:ro
       - ../apps/fesmu/web/index.html:/workspace/apps/fesmu/web/index.html:ro
       - ../apps/fesmu/web/vite.config.ts:/workspace/apps/fesmu/web/vite.config.ts:ro
+      - ../packages/ts/facilities:/workspace/packages/ts/facilities:ro
       - ../packages/ts/schedula:/workspace/packages/ts/schedula:ro
     develop:
       watch:

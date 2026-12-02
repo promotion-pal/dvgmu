@@ -35,6 +35,7 @@
 | **tickets** | `services/tickets` | Заявки (общежитие, здания) | да | fesmu api |
 | **file** | `services/file` | Генерация документов (справки), разбор Excel | да | fesmu api |
 | **notification** | `services/notification` | Отправка писем (SMTP) | — | сейчас в репозитории никто не вызывает |
+| **facilities** | [`services/facilities`](services/facilities/README.md) | Реестр помещений, периоды закрытия и история фонда | PostgreSQL | fesmu api, schedula |
 | **schedula** | [`services/schedula`](services/schedula/README.md) | Academic events, venues, conflict checks, and changes to the published timetable | PostgreSQL | fesmu api |
 | **sync** | `services/sync` | Сверка MDM ↔ AD: читает обе стороны и пишет расхождения в лог | — | запускается по таймеру |
 
@@ -79,6 +80,8 @@
 | fesmu api | analytics | прокси (только чтение) + модуль `survey` (запись) | опросы и отчёты |
 | fesmu api | tickets | прокси (право раздела «Заявки») | заявки |
 | fesmu api | schedula | Connect RPC with a service token and the verified session UUID | Personal timetable, editing, and public timetable |
+| fesmu api | facilities | `RoomService` | Управление фондом и отчёт по выбранным помещениям |
+| schedula | facilities | `RoomByID`, `RoomSave`, `RoomChangesFetch` | Перенос прежних аудиторий и обновление локальных данных для размещения |
 | schedula | mdm | `UserService`, `UserDirectoryService` | Effective permissions, student groups and counts, and instructor directory |
 | fesmu api | file | клиент `FilesService` | справки |
 | auth | AD FS | WS-Trust | проверка пароля → objectGUID |

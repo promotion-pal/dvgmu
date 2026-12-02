@@ -41,6 +41,7 @@ func eventSnapshot(e models.Event, status scheduleenum.EventStatus) *pb.Event {
 }
 
 func publicEventProto(e models.Event) *pb.PublicEvent {
+	e.Room.Site.Address = roomAddress(e.Room)
 	result := &pb.PublicEvent{
 		Id: e.ID, Type: e.Type, Status: e.Status, Subject: subjectProto(e.Subject), Date: e.Date.Format(time.DateOnly),
 		StartMinute: *e.StartMinute, DurationMinutes: e.DurationMinutes, Room: e.Room.Name,
@@ -65,6 +66,7 @@ func siteProto(s models.Site) *pb.Site {
 }
 
 func roomProto(r models.Room) *pb.Room {
+	r.Site.Address = roomAddress(r)
 	return &pb.Room{Id: r.ID, Name: r.Name, Capacity: r.Capacity, Equipment: r.Equipment, OpensAt: r.OpensAt, ClosesAt: r.ClosesAt, Site: siteProto(r.Site)}
 }
 
@@ -85,4 +87,11 @@ func changeProto(c models.Change) *pb.Change {
 		result.DecidedAt = c.DecidedAt.UTC().Format(time.RFC3339)
 	}
 	return result
+}
+
+func roomAddress(r models.Room) string {
+	if r.Location != "" {
+		return r.Location
+	}
+	return r.Site.Address
 }

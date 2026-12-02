@@ -1,3 +1,6 @@
+import { Link } from "react-router-dom";
+import { ROUTE } from "@/shared/config/path";
+import { Button } from "@/shared/ui/button";
 import { CommonFilterChips, CommonFilterSelect, CommonSearchInput } from "@/shared/components/filter";
 import { CommonModal } from "@/shared/components/modal";
 import { CommonWrapper } from "@/shared/components/wrapper";
@@ -48,6 +51,7 @@ export default function InfrastructurePage() {
             description="Управление помещениями и инфраструктурой"
             action={
                 <div className="flex items-center gap-3">
+                    <Button asChild size="sm" variant="outline"><Link to={ROUTE.FACILITIES}>Аудиторный фонд</Link></Button>
                     <ViewToggle view={view} onChange={(next) => setView((current) => ({ ...current, view: next }))} />
                     <PlusIcon
                         className="size-4 cursor-pointer"

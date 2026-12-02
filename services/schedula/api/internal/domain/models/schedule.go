@@ -30,14 +30,43 @@ type Site struct {
 }
 
 type Room struct {
-	ID        string
-	Name      string
-	SiteID    string
-	Capacity  int32
-	Equipment []string `gorm:"serializer:json;type:jsonb"`
-	OpensAt   int32
-	ClosesAt  int32
-	Site      Site
+	ID                string
+	Name              string
+	SiteID            string
+	Capacity          int32
+	Equipment         []string `gorm:"serializer:json;type:jsonb"`
+	OpensAt           int32
+	ClosesAt          int32
+	DirectoryRevision int64         `gorm:"->"`
+	Retired           bool          `gorm:"->"`
+	Location          string        `gorm:"->"`
+	Closures          []RoomClosure `gorm:"->;serializer:json;type:jsonb"`
+	Site              Site
+}
+
+type RoomClosure struct {
+	DateFrom string `json:"date_from"`
+	DateTo   string `json:"date_to"`
+	Reason   string `json:"reason"`
+}
+
+func (r Room) Unavailable(day *time.Time) string {
+	if r.Retired {
+		return "Помещение выведено из учебного фонда"
+	}
+	if day != nil {
+		date := day.Format(time.DateOnly)
+		for _, period := range r.Closures {
+			if period.DateFrom <= date && date <= period.DateTo {
+				message := "Помещение закрыто с " + period.DateFrom + " по " + period.DateTo
+				if period.Reason != "" {
+					message += ": " + period.Reason
+				}
+				return message
+			}
+		}
+	}
+	return ""
 }
 
 type Audience struct {

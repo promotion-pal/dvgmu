@@ -10,6 +10,8 @@ import (
 )
 
 type Config struct {
+	FacilitiesURL      string   `env:"PACKAGE_FACILITIES"`
+	FacilitiesToken    string   `env:"FACILITIES_INTERNAL_TOKEN" yaml:"-"`
 	Port               int      `env:"GRPC_PORT" env-default:"4000"`
 	PublicArchiveTerms []string `env:"SCHEDULA_PUBLIC_ARCHIVE_TERMS" env-separator:","`
 	TimeZone           string   `env:"SCHEDULA_TIME_ZONE" env-default:"Asia/Vladivostok"`
@@ -42,6 +44,9 @@ func Load(path string) (Config, error) {
 	target, err := url.Parse(c.MDMURL)
 	if err != nil || target.Host == "" || (target.Scheme != "http" && target.Scheme != "https") {
 		return c, fmt.Errorf("invalid PACKAGE_MDM")
+	}
+	if (c.FacilitiesURL == "") != (c.FacilitiesToken == "") {
+		return c, fmt.Errorf("configure PACKAGE_FACILITIES and FACILITIES_INTERNAL_TOKEN together")
 	}
 	if c.Port < 1 || c.Port > 65535 {
 		return c, fmt.Errorf("invalid GRPC_PORT")

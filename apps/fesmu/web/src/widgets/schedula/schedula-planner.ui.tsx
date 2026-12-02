@@ -164,6 +164,7 @@ export function SchedulaPlanner() {
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><CalendarRangeIcon className="size-5 text-primary" />Шахматка</h1>
             <div className="flex flex-wrap gap-2">
+                {catalogState?.canEditCatalog && <Button variant="outline" size="sm" asChild><Link to={ROUTE.FACILITIES}>Аудиторный фонд</Link></Button>}
                 {catalogState?.canEditCatalog && <Button variant="outline" size="sm" asChild>
                     <Link to={{ pathname: ROUTE.SCHEDULA_TERMS, search: workloadSearch(search, term?.id, requested ?? undefined) }}>Семестры и праздники</Link>
                 </Button>}

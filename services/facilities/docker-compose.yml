@@ -1,0 +1,51 @@
+name: dvgmu_apps${STAND:+_${STAND:-}}_facilities
+
+services:
+  facilities_db:
+    container_name: dvgmu_apps${STAND:+_${STAND:-}}_facilities_db
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-facilities}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-facilities}
+    volumes:
+      - facilities_pgdata:/var/lib/postgresql/data
+    networks: [facilities-db]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  facilities_api:
+    container_name: dvgmu_apps${STAND:+_${STAND:-}}_facilities_api
+    build:
+      context: "../.."
+      dockerfile: "services/facilities/api/Dockerfile"
+    environment:
+      DB_HOST: facilities_db
+      DB_USER: ${POSTGRES_USER:-facilities}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB:-facilities}
+      FACILITIES_READ_TOKEN: ${FACILITIES_READ_TOKEN:?set FACILITIES_READ_TOKEN}
+      FACILITIES_INTERNAL_TOKEN: ${FACILITIES_INTERNAL_TOKEN:?set FACILITIES_INTERNAL_TOKEN}
+    networks: [facilities-db, traefik-network]
+    depends_on:
+      facilities_db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4000/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+networks:
+  facilities-db:
+    internal: true
+  traefik-network:
+    external: true
+
+volumes:
+  facilities_pgdata:

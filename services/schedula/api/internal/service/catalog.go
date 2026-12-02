@@ -255,7 +255,7 @@ func (s *Service) SaveCatalog(ctx context.Context, input *pb.Catalog) error {
 		})
 	}
 
-	return s.store.Write(ctx, func(tx *storage.Storage) error {
+	err := s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
 		previouslyCovered, err := tx.HolidaysInTerms(ctx, rows.Terms)
 		if err != nil {
 			return err
@@ -300,7 +300,7 @@ func (s *Service) SaveCatalog(ctx context.Context, input *pb.Catalog) error {
 			}
 			room := c.rooms[booking.RoomID]
 			end := booking.StartMinute + booking.DurationMinutes
-			if booking.StartMinute < room.OpensAt || end > room.ClosesAt || c.holidays[booking.Date] != "" {
+			if room.ID == "" || room.Unavailable(&booking.Date) != "" || booking.StartMinute < room.OpensAt || end > room.ClosesAt || c.holidays[booking.Date] != "" {
 				return invalid("площадка недоступна во время брони")
 			}
 			for _, other := range c.bookings[booking.Date] {
@@ -316,6 +316,10 @@ func (s *Service) SaveCatalog(ctx context.Context, input *pb.Catalog) error {
 		}
 		return nil
 	})
+	if err == nil && len(rows.Rooms) > 0 {
+		return s.store.ConfirmRooms(ctx, rows.Rooms)
+	}
+	return err
 }
 
 func (s *Service) DeleteHoliday(ctx context.Context, termID, value string) error {
@@ -391,6 +395,9 @@ func (s *Service) StudentGroupOptions(ctx context.Context) ([]*rpc.StudentGroupO
 }
 
 func (s *Service) Catalog(ctx context.Context, canEdit bool) (*pb.Catalog, error) {
+	if err := s.store.RefreshRooms(ctx); err != nil {
+		return nil, err
+	}
 	c, err := s.store.Catalog(ctx, canEdit)
 	if err != nil {
 		return nil, err

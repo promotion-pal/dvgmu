@@ -39,7 +39,7 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 			return nil, err
 		}
 	}
-	err := s.store.Write(ctx, func(tx *storage.Storage) error {
+	err := s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
 		before, err := eventByID(ctx, tx, in.EventId)
 		if err != nil {
 			return err
@@ -144,7 +144,7 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 			return nil, err
 		}
 	}
-	err := s.store.Write(ctx, func(tx *storage.Storage) error {
+	err := s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
 		change, err := tx.Change(ctx, in.Id)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return connect.NewError(connect.CodeNotFound, errors.New("заявка не найдена"))
@@ -272,7 +272,7 @@ func (s *Service) MoveEvent(ctx context.Context, in *rpc.EventMoveRequest, actor
 		return nil, err
 	}
 	result := &rpc.EventMoveResponse{}
-	err = s.store.Write(ctx, func(tx *storage.Storage) error {
+	err = s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
 		before, err := eventByID(ctx, tx, in.EventId)
 		if err != nil {
 			return err

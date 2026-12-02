@@ -306,7 +306,7 @@ func (s *Service) PublicSchedule(ctx context.Context, f *pb.ScheduleFilter) (*rp
 		if subjects[e.SubjectID] == nil {
 			subjects[e.SubjectID] = subjectProto(e.Subject)
 		}
-		if sites[e.Room.SiteID] == nil {
+		if e.Room.SiteID != "" && sites[e.Room.SiteID] == nil {
 			sites[e.Room.SiteID] = &pb.PublicOption{Id: e.Room.SiteID, Name: e.Room.Site.Name}
 		}
 		if rooms[e.Room.ID] == nil {
@@ -364,7 +364,7 @@ func studentAt(actor Actor, memberships []models.SubgroupMembership, a models.Au
 }
 
 func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Actor) (result []*pb.Event, err error) {
-	err = s.store.Write(ctx, func(tx *storage.Storage) error {
+	err = s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
 		c, err := loadCatalog(ctx, tx, false)
 		if err != nil {
 			return err
@@ -384,7 +384,7 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 			if err != nil {
 				return err
 			}
-			if err := rejectUnavailableDates(ctx, tx, events); err != nil {
+			if err := validateDraftDates(ctx, tx, events); err != nil {
 				return err
 			}
 			if err := tx.InsertEvents(ctx, events); err != nil {
@@ -435,7 +435,7 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 				}
 			}
 		}
-		if err := rejectUnavailableDates(ctx, tx, []models.Event{e}); err != nil {
+		if err := validateDraftDates(ctx, tx, []models.Event{e}); err != nil {
 			return err
 		}
 		if err := tx.UpdateEvent(ctx, &e); err != nil {
@@ -445,6 +445,15 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 		return nil
 	})
 	return result, err
+}
+
+func validateDraftDates(ctx context.Context, tx *storage.Storage, events []models.Event) error {
+	for _, event := range events {
+		if reason := event.Room.Unavailable(event.Date); reason != "" {
+			return connect.NewError(connect.CodeFailedPrecondition, errors.New(reason))
+		}
+	}
+	return rejectUnavailableDates(ctx, tx, events)
 }
 
 // Check the expanded dates before writing any member of a draft series.
@@ -469,6 +478,9 @@ func rejectUnavailableDates(ctx context.Context, tx *storage.Storage, events []m
 }
 
 func (s *Service) Check(ctx context.Context, id string) ([]*pb.Issue, error) {
+	if err := s.store.RefreshRooms(ctx); err != nil {
+		return nil, err
+	}
 	event, err := eventByID(ctx, s.store, id)
 	if err != nil {
 		return nil, err
@@ -486,7 +498,7 @@ func (s *Service) Publish(ctx context.Context, in *rpc.EventPublishRequest) (*rp
 		return nil, err
 	}
 	result := &rpc.EventPublishResponse{}
-	err = s.store.Write(ctx, func(tx *storage.Storage) error {
+	err = s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
 		e, err := eventByID(ctx, tx, in.Id)
 		if err != nil {
 			return err
@@ -563,6 +575,9 @@ func check(ctx context.Context, store *storage.Storage, e models.Event, drafts b
 }
 
 func (s *Service) Slots(ctx context.Context, in *rpc.SlotsFetchRequest, canEdit bool) (*rpc.SlotsFetchResponse, error) {
+	if err := s.store.RefreshRooms(ctx); err != nil {
+		return nil, err
+	}
 	if in.ExcludeEventId != "" && !canEdit {
 		return nil, denied()
 	}

@@ -19,6 +19,7 @@ import (
 	"dvgmu/api/internal/modules/deanery"
 	"dvgmu/api/internal/modules/debtor"
 	"dvgmu/api/internal/modules/examv2"
+	"dvgmu/api/internal/modules/facilities"
 	"dvgmu/api/internal/modules/library"
 	"dvgmu/api/internal/modules/purchase"
 	"dvgmu/api/internal/modules/purchasev3"
@@ -323,6 +324,7 @@ func New(
 		questionnaire.New(log, cfg.Packages.Analytics),
 		survey.New(log, cfg.Packages.Analytics),
 		deanery.New(log, cfg.Packages.MDM, cfg.Deanery.Demo),
+		facilities.New(cfg.Packages.Facilities, cfg.Packages.FacilitiesToken, authInterceptor),
 		schedula.New(cfg.Packages.Schedula, cfg.Packages.SchedulaToken, authInterceptor),
 	)
 

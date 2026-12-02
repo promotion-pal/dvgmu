@@ -297,6 +297,9 @@ func (p *placementPeriod) cell(date time.Time, room models.Room, start int32, de
 }
 
 func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchRequest) (*rpc.WorkloadGridFetchResponse, error) {
+	if err := s.store.RefreshRooms(ctx); err != nil {
+		return nil, err
+	}
 	groups, err := s.groups(ctx)
 	if err != nil {
 		return nil, err
@@ -410,7 +413,7 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 		return nil, err
 	}
 	var ids []string
-	err = s.store.Write(ctx, func(tx *storage.Storage) error {
+	err = s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
 		previous, err := tx.PlacementsByRequest(ctx, in.RequestId)
 		if err != nil {
 			return err

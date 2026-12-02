@@ -13,7 +13,8 @@ import (
 )
 
 type Storage struct {
-	db *gorm.DB
+	db        *gorm.DB
+	directory *roomDirectory
 }
 
 func New(db *gorm.DB) *Storage {
@@ -25,7 +26,7 @@ func (s *Storage) Write(ctx context.Context, fn func(*Storage) error) error {
 		if err := tx.Exec("SELECT pg_advisory_xact_lock(731445253)").Error; err != nil {
 			return err
 		}
-		return fn(New(tx))
+		return fn(&Storage{db: tx, directory: s.directory})
 	})
 }
 
@@ -282,7 +283,7 @@ func (s *Storage) Catalog(ctx context.Context, detailed bool) (Catalog, error) {
 	if err := db.Order("name, id").Find(&c.Sites).Error; err != nil {
 		return c, err
 	}
-	if err := db.Joins("Site").Order("rooms.name, rooms.id").Find(&c.Rooms).Error; err != nil {
+	if err := db.Joins("Site").Where("NOT rooms.retired").Order("rooms.name, rooms.id").Find(&c.Rooms).Error; err != nil {
 		return c, err
 	}
 	if !detailed {
@@ -312,8 +313,19 @@ func (s *Storage) SaveCatalog(ctx context.Context, c Catalog) error {
 	if err := insertCatalog(db, c.Sites); err != nil {
 		return err
 	}
-	if err := insertCatalog(db.Omit("Site"), c.Rooms); err != nil {
-		return err
+	if len(c.Sites) > 0 {
+		if err := db.Exec("UPDATE rooms SET site_id = sites.id FROM sites WHERE rooms.site_id IS NULL AND rooms.directory_site_id = sites.id").Error; err != nil {
+			return err
+		}
+	}
+	if len(c.Rooms) > 0 {
+		updates := clause.AssignmentColumns([]string{"name", "site_id", "capacity", "equipment", "opens_at", "closes_at"})
+		updates = append(updates, clause.Assignment{Column: clause.Column{Name: "directory_pending"}, Value: true})
+		conflict := clause.OnConflict{Columns: []clause.Column{{Name: "id"}}, DoUpdates: updates, Where: clause.Where{Exprs: []clause.Expression{gorm.Expr(
+			"(rooms.name,rooms.site_id,rooms.capacity,rooms.equipment,rooms.opens_at,rooms.closes_at) IS DISTINCT FROM (excluded.name,excluded.site_id,excluded.capacity,excluded.equipment,excluded.opens_at,excluded.closes_at)")}}}
+		if err := db.Omit("Site").Clauses(conflict).CreateInBatches(&c.Rooms, 100).Error; err != nil {
+			return err
+		}
 	}
 	if err := insertCatalog(db, c.Periods); err != nil {
 		return err
