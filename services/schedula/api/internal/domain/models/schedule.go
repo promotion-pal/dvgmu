@@ -90,14 +90,15 @@ type SubgroupMembership struct {
 }
 
 type AcademicPeriod struct {
-	ID       string
-	TermID   string
-	Group    string
-	Subgroup string
-	Course   int32
-	Type     scheduleenum.PeriodType
-	DateFrom time.Time
-	DateTo   time.Time
+	CoursePlanID *string
+	ID           string
+	TermID       string
+	Group        string
+	Subgroup     string
+	Course       int32
+	Type         scheduleenum.PeriodType
+	DateFrom     time.Time
+	DateTo       time.Time
 }
 
 type Holiday struct {
@@ -202,6 +203,10 @@ type ChangeReview struct {
 }
 
 type WorkloadItem struct {
+	FacultyName     string `gorm:"->;-:migration"`
+	SeniorFrom      int32  `gorm:"->;-:migration"`
+	CoursePlanID    *string
+	DisciplineID    *string
 	DraftHours      int32 `gorm:"->;-:migration"`
 	PublishedHours  int32 `gorm:"->;-:migration"`
 	ID              string

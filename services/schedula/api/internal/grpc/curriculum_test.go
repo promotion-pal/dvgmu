@@ -1,0 +1,235 @@
+package grpc_test
+
+import (
+	"context"
+	"crypto/rand"
+	"dvgmu/schedula/internal/grpc"
+	mdmconnect "fesmu/contract/mdm/service/serviceconnect"
+	"fesmu/contract/schedula/service/serviceconnect"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
+
+	"dvgmu/schedula/internal/service"
+	"dvgmu/schedula/internal/storage"
+	pb "fesmu/contract/schedula/entity"
+	scheduleenum "fesmu/contract/schedula/enum"
+	rpc "fesmu/contract/schedula/service"
+)
+
+func TestCoursePlanPlacement(t *testing.T) {
+	store := storage.New(testDatabase(t)(t))
+	ctx := t.Context()
+	svc := service.New(store, time.UTC, func(context.Context) ([]service.Group, error) {
+		return []service.Group{{Code: "401", Course: 4, Count: 12}, {Code: "417", Course: 4, Count: 16}}, nil
+	})
+	const start, end = "2026-12-01", "2026-12-20"
+	const classes = scheduleenum.PeriodType_PERIOD_TYPE_CLASSES
+	const holidays = scheduleenum.PeriodType_PERIOD_TYPE_HOLIDAYS
+	site := &pb.Site{Id: "site", Name: "Корпус", Address: "Адрес"}
+	err := svc.SaveCatalog(ctx, &pb.Catalog{Terms: []*pb.Term{{Id: "term", Name: "Семестр", DateFrom: start, DateTo: end}}, Subjects: []*pb.Subject{{Id: "anatomy", Name: "Анатомия"}, {Id: "chem", Name: "Химия"}}, Sites: []*pb.Site{site}, Rooms: []*pb.Room{{Id: "room", Name: "101", Site: site, Capacity: 40, OpensAt: 480, ClosesAt: 1140}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	faculty, err := svc.SaveFaculty(ctx, &rpc.Faculty{Id: "medicine", Name: "Лечебное дело"})
+	if err != nil || faculty.GetSeniorFrom() != 4 {
+		t.Fatalf("default senior course %v %v", faculty, err)
+	}
+	second, err := svc.SaveFaculty(ctx, &rpc.Faculty{Id: "pediatrics", Name: "Педиатрия", SeniorFrom: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := &rpc.CoursePlan{Id: "plan", TermId: "term", FacultyId: faculty.Id, Course: 4, DateFrom: start, DateTo: end, Groups: []string{"417", "401"},
+		Disciplines: []*rpc.CourseDiscipline{
+			{Id: "a", SubjectId: "anatomy", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_CLASS, PlannedHours: 8, HoursPerClass: 2},
+			{Id: "b", SubjectId: "chem", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LECTURE, PlannedHours: 4, HoursPerClass: 1}},
+		Calendar: []*rpc.CoursePeriod{{Type: classes, DateFrom: start, DateTo: "2026-12-10"}, {Type: holidays, DateFrom: "2026-12-11", DateTo: end}}}
+	legacy := &pb.AcademicPeriod{Id: "legacy-classes", TermId: "term", Audience: &pb.Audience{Group: "401", Course: 4}, Type: classes, DateFrom: start, DateTo: "2026-12-10"}
+	if err := svc.SaveCatalog(ctx, &pb.Catalog{Periods: []*pb.AcademicPeriod{legacy}}); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := svc.SaveCoursePlan(ctx, input)
+	if err != nil || !plan.GetSenior() {
+		t.Fatalf("course plan %v %v", plan, err)
+	}
+	retry, err := svc.SaveCoursePlan(ctx, input)
+	if err != nil || !proto.Equal(plan, retry) {
+		t.Fatalf("retry %v %v", retry, err)
+	}
+	wrong := proto.CloneOf(input)
+	wrong.Id, wrong.FacultyId = "second", second.Id
+	if _, err := svc.SaveCoursePlan(ctx, wrong); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("duplicate group %v", err)
+	}
+	wrong.Groups = []string{"504"}
+	pediatric, err := svc.SaveCoursePlan(ctx, wrong)
+	if err != nil || pediatric.GetSenior() {
+		t.Fatalf("faculty-specific senior threshold %v %v", pediatric, err)
+	}
+	lookup := func() map[[2]string]*rpc.WorkloadItem {
+		t.Helper()
+		rows, err := svc.Workload(ctx, &rpc.WorkloadFetchRequest{TermId: "term"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		items := make(map[[2]string]*rpc.WorkloadItem)
+		for _, row := range rows {
+			key := [2]string{row.Audiences[0].Group, row.SubjectId}
+			if items[key] != nil {
+				t.Fatalf("duplicate workload %v", key)
+			}
+			items[key] = row
+		}
+		return items
+	}
+	all := lookup()
+	item := all[[2]string{"401", "anatomy"}]
+	if len(all) != 6 || item.GetCoursePlanId() != plan.Id || item.GetFacultyName() != faculty.Name || !item.GetSenior() || item.PlannedHours != 8 || item.DateFrom != start || item.Audiences[0].Course != 4 {
+		t.Fatalf("inherited items %v", all)
+	}
+	if _, err := svc.SaveWorkload(ctx, item); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("direct workload edit %v", err)
+	}
+	day := &rpc.WorkloadDay{WorkloadId: item.Id, Revision: item.Revision, Date: "2026-12-11"}
+	const slot = 510
+	grid, err := svc.WorkloadGrid(ctx, &rpc.WorkloadGridFetchRequest{Day: day, RoomId: "room", StartMinute: slot})
+	if err != nil || !slices.ContainsFunc(grid.GetDates(), func(day *rpc.WorkloadDate) bool {
+		return day.Date == "2026-12-11" && strings.Contains(strings.Join(day.Blockers, " "), "каникулы")
+	}) {
+		t.Fatalf("holiday grid %v %v", grid, err)
+	}
+	req := &rpc.WorkloadPlaceRequest{Day: day, RoomId: "room", StartMinute: slot, RequestId: "550e8400-e29b-41d4-a716-446655440000"}
+	if _, err := svc.PlaceWorkload(ctx, req, service.Actor{ID: "editor"}); err == nil {
+		t.Fatal("placed during holidays")
+	}
+	day.Date = "2026-12-02"
+	events, err := svc.PlaceWorkload(ctx, req, service.Actor{ID: "editor"})
+	if err != nil || len(events) != 1 {
+		t.Fatalf("place %v %v", events, err)
+	}
+	all = lookup()
+	if all[[2]string{"401", "anatomy"}].DraftHours != 2 || all[[2]string{"417", "anatomy"}].DraftHours != 0 {
+		t.Fatalf("group balances %v", all)
+	}
+	failed := proto.CloneOf(plan)
+	failed.Disciplines[0].PlannedHours = 1
+	if _, err := svc.SaveCoursePlan(ctx, failed); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("plan below placed hours %v", err)
+	}
+	failed = proto.CloneOf(plan)
+	failed.Calendar[0].Type = holidays
+	if _, err := svc.SaveCoursePlan(ctx, failed); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("calendar invalidates draft %v", err)
+	}
+	failed = proto.CloneOf(plan)
+	failed.Groups = []string{"417"}
+	if _, err := svc.SaveCoursePlan(ctx, failed); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("delete charged row %v", err)
+	}
+	failed = proto.CloneOf(plan)
+	failed.Calendar[1].DateFrom = "2026-12-12"
+	if _, err := svc.SaveCoursePlan(ctx, failed); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("calendar gap %v", err)
+	}
+	plan.Groups = []string{"401", "409"}
+	plan.Disciplines[0].PlannedHours = 10
+	updated, err := svc.SaveCoursePlan(ctx, plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale := proto.CloneOf(plan)
+	stale.Groups = []string{"401", "410"}
+	if _, err := svc.SaveCoursePlan(ctx, stale); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("stale writer %v", err)
+	}
+	all = lookup()
+	row := all[[2]string{"401", "anatomy"}]
+	if len(all) != 6 || row.Id != item.Id || row.PlannedHours != 10 || row.DraftHours != 2 || all[[2]string{"409", "anatomy"}].PlannedHours != 10 || all[[2]string{"417", "chem"}] != nil {
+		t.Fatalf("update propagation %v", all)
+	}
+	catalog, err := svc.Catalog(ctx, true)
+	if err != nil || len(catalog.Periods) != 6 {
+		t.Fatalf("periods %v %v", catalog, err)
+	}
+	if !slices.ContainsFunc(catalog.Periods, func(span *pb.AcademicPeriod) bool { return proto.Equal(span, legacy) }) {
+		t.Fatal("existing matching period lost its identity")
+	}
+	for _, span := range catalog.Periods {
+		if span.Audience.Group == "417" {
+			t.Fatal("removed group kept inherited period")
+		}
+	}
+	span := proto.CloneOf(catalog.Periods[0])
+	span.Type = 3
+	if err := svc.SaveCatalog(ctx, &pb.Catalog{Periods: []*pb.AcademicPeriod{span}}); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("direct period edit %v", err)
+	}
+	faculty.SeniorFrom = 5
+	if _, err := svc.SaveFaculty(ctx, faculty); err != nil {
+		t.Fatal(err)
+	}
+	fetched, err := svc.CoursePlans(ctx, "term")
+	if err != nil || len(fetched.Plans) != 2 {
+		t.Fatalf("fetch %v %v", fetched, err)
+	}
+	for _, p := range fetched.Plans {
+		if p.Senior || p.Id == plan.Id && p.Revision != updated.Revision {
+			t.Fatalf("plan after threshold change %v", p)
+		}
+	}
+	if lookup()[[2]string{"401", "anatomy"}].Senior {
+		t.Fatal("old senior rule in chessboard")
+	}
+}
+
+func curriculumServer(t *testing.T, store *storage.Storage) (*httptest.Server, string) {
+	t.Helper()
+	mux := http.NewServeMux()
+	mux.Handle(mdmconnect.NewUserServiceHandler(testDirectory{}))
+	mux.Handle(mdmconnect.NewUserDirectoryServiceHandler(testDirectory{}))
+	mdm := httptest.NewServer(mux)
+	t.Cleanup(mdm.Close)
+	users := mdmconnect.NewUserServiceClient(mdm.Client(), mdm.URL)
+	profiles := mdmconnect.NewUserDirectoryServiceClient(mdm.Client(), mdm.URL)
+	token := rand.Text()
+	svc := service.New(store, time.UTC, grpc.Students(profiles))
+	_, handler := serviceconnect.NewSchedulaServiceHandler(grpc.New(svc, users, profiles, slog.New(slog.NewTextHandler(io.Discard, nil))), connect.WithInterceptors(grpc.Authenticate(token, users, profiles)))
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	return server, token
+}
+
+func TestCoursePlanAccess(t *testing.T) {
+	store := storage.New(testDatabase(t)(t))
+	server, token := curriculumServer(t, store)
+	client := serviceconnect.NewSchedulaServiceClient(server.Client(), server.URL)
+	ctx := t.Context()
+	for _, user := range []string{"student", "teacher", "scheduler", "admin"} {
+		headers := map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": user}
+		out, err := client.CoursePlanFetch(ctx, signed(&rpc.CoursePlanFetchRequest{TermId: "term"}, headers))
+		if user == "student" || user == "teacher" {
+			if connect.CodeOf(err) != connect.CodePermissionDenied {
+				t.Fatalf("read curriculum as %s: %v", user, err)
+			}
+		} else if err != nil || out.Msg.CanManage != (user == "admin") {
+			t.Fatalf("read curriculum as %s: %v %v", user, out, err)
+		}
+		_, err = client.FacultySave(ctx, signed(&rpc.FacultySaveRequest{Faculty: &rpc.Faculty{Id: "f", Name: "Факультет"}}, headers))
+		_, planErr := client.CoursePlanSave(ctx, signed(&rpc.CoursePlanSaveRequest{Plan: &rpc.CoursePlan{Disciplines: []*rpc.CourseDiscipline{{InstructorId: "student"}}}}, headers))
+		if user == "admin" {
+			if err != nil || connect.CodeOf(planErr) != connect.CodeInvalidArgument {
+				t.Fatalf("faculty or teacher validation: %v %v", err, planErr)
+			}
+		} else if connect.CodeOf(err) != connect.CodePermissionDenied || connect.CodeOf(planErr) != connect.CodePermissionDenied {
+			t.Fatalf("write curriculum as %s: %v %v", user, err, planErr)
+		}
+	}
+}

@@ -11,6 +11,7 @@ import { ROUTE } from "@/shared/config/path";
 import { useSchedulaWorkload } from "./schedula.fn";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaDateField } from "./schedula-date-field.ui";
+import { SchedulaCoursePlans } from "./schedula-course-plans.ui";
 import { SchedulaGroupFields } from "./schedula-group-fields.ui";
 import { SchedulaSelect } from "./schedula-select.ui";
 import { dateLabel, durationLabel, eventTypes, scheduleDate, today, workloadSearch } from "./schedula.utils";
@@ -68,6 +69,7 @@ export function SchedulaWorkload() {
 }
 
 function WorkloadRegistry({ catalog, term, terms, selectedRowId }: { catalog: CatalogFetchResponse; term: Term; terms: Term[]; selectedRowId: string | null }) {
+    const [plans, setPlans] = useState<{ id?: string }>();
     const [editor, setEditor] = useState<WorkloadItem | "new">();
     const [busy, setBusy] = useState(false);
     const { search } = useLocation();
@@ -75,6 +77,7 @@ function WorkloadRegistry({ catalog, term, terms, selectedRowId }: { catalog: Ca
     const { state, complete, reload } = useSchedulaWorkload(term.id);
     const visibleItems = selectedRowId ? state?.items?.filter((item) => item.id === selectedRowId) : state?.items;
     const selectTerm = (termId: string) => navigate({ search: workloadSearch(search, termId) });
+    if (plans) return <SchedulaCoursePlans term={term} catalog={catalog} initialId={plans.id} onBack={() => { setPlans(undefined); reload(); }} />;
     return <div className="space-y-4">
         {editor ? <>
             <h2 className="text-lg font-semibold">{editor === "new" ? "Новая позиция нагрузки" : "Изменить нагрузку"}</h2>
@@ -84,6 +87,7 @@ function WorkloadRegistry({ catalog, term, terms, selectedRowId }: { catalog: Ca
             <div className="flex flex-wrap items-end gap-2">
                 <SchedulaSelect label="Семестр" value={term.id} onChange={selectTerm}
                     options={terms.map((item) => ({ value: item.id, label: item.name }))} />
+                <Button variant="outline" onClick={() => setPlans({})}>Учебные планы</Button>
                 {selectedRowId && <Button variant="outline" onClick={() => selectTerm(term.id)}>Все позиции семестра</Button>}
                 {!catalog.catalog?.subjects.length ? <p>Нет настроенных дисциплин.</p> :
                     !catalog.instructors.length ? <p>В справочнике нет действующих преподавателей.</p> :
@@ -101,9 +105,11 @@ function WorkloadRegistry({ catalog, term, terms, selectedRowId }: { catalog: Ca
                                 <p className="text-sm">{eventTypes[item.type]} · {catalog.instructors.find((t) => t.id === item.instructorId)?.name ?? item.instructorId}</p></div>
                             <div className="flex flex-wrap gap-2">
                                 <Button size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, term.id, item.id) }}>Открыть шахматку</Link></Button>
-                                <Button variant="outline" size="sm" onClick={() => setEditor(item)}>Изменить</Button>
+                                {item.coursePlanId ? <Button variant="outline" size="sm" onClick={() => setPlans({ id: item.coursePlanId })}>План курса</Button> :
+                                    <Button variant="outline" size="sm" onClick={() => setEditor(item)}>Изменить</Button>}
                             </div>
                         </div>
+                        {item.coursePlanId && <p className="mt-2 text-sm">{item.facultyName} · {item.audiences[0].course} курс{item.senior && " · старший курс"}</p>}
                         <p className="mt-2 text-sm">{item.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", ")} · {dateLabel(item.dateFrom)} – {dateLabel(item.dateTo)}</p>
                         <p className="text-sm">План {item.plannedHours} ак. ч. · По {item.hoursPerClass} ак. ч. за занятие · {durationLabel(item.durationMinutes)}</p>
                         <p className="text-sm">В черновиках {item.draftHours} ак. ч. · Опубликовано {item.publishedHours} ак. ч.</p>

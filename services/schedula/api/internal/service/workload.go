@@ -12,6 +12,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"gorm.io/gorm"
 
+	"dvgmu/schedula/internal/curriculum"
 	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/storage"
 	pb "fesmu/contract/schedula/entity"
@@ -154,6 +155,9 @@ func (s *Service) SaveWorkload(ctx context.Context, in *rpc.WorkloadItem) (*rpc.
 			if err != nil {
 				return err
 			}
+			if current.CoursePlanID != nil {
+				return invalid("измените наследуемую нагрузку в учебном плане курса")
+			}
 			row.DraftHours, row.PublishedHours = current.DraftHours, current.PublishedHours
 			if row.PlannedHours < row.DraftHours+row.PublishedHours {
 				return invalid("план меньше уже размещённой нагрузки")
@@ -191,6 +195,11 @@ func workloadProto(row models.WorkloadItem) *rpc.WorkloadItem {
 		DateFrom: row.DateFrom.Format(time.DateOnly), DateTo: row.DateTo.Format(time.DateOnly),
 		DraftHours: row.DraftHours, PublishedHours: row.PublishedHours,
 		PlannedHours: row.PlannedHours, HoursPerClass: row.HoursPerClass, DurationMinutes: row.DurationMinutes,
+	}
+	if row.CoursePlanID != nil {
+		item.CoursePlanId = *row.CoursePlanID
+		item.FacultyName = row.FacultyName
+		item.Senior = curriculum.IsSenior(row.Audiences[0].Course, row.SeniorFrom)
 	}
 	for _, a := range row.Audiences {
 		item.Audiences = append(item.Audiences, &pb.Audience{Group: a.Group, Subgroup: a.Subgroup, Course: a.Course})

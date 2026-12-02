@@ -90,7 +90,7 @@ export function SchedulaLecture({ choices, groupsHost, plannerEntry, lecture, ..
                             {row.audiences.map((audience, index) => {
                                 const size = count(row, index);
                                 return <span key={JSON.stringify([audience.group, audience.subgroup])} className="block">
-                                    {audience.group}{audience.subgroup && ` / ${audience.subgroup}`} · {size ? `${size} чел.` : !current && date ? "…" : "Нет данных о численности"}
+                                    {row.coursePlanId && `${row.facultyName} · ${audience.course} курс${row.senior ? " (старший)" : ""} · `}{audience.group}{audience.subgroup && ` / ${audience.subgroup}`} · {size ? `${size} чел.` : !current && date ? "…" : "Нет данных о численности"}
                                 </span>;
                             })}
                             <span className="block text-xs text-muted-foreground">

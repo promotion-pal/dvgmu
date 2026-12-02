@@ -75,6 +75,15 @@ const (
 	// SchedulaServiceChangeOptionsFetchProcedure is the fully-qualified name of the SchedulaService's
 	// ChangeOptionsFetch RPC.
 	SchedulaServiceChangeOptionsFetchProcedure = "/contract.schedula.service.SchedulaService/ChangeOptionsFetch"
+	// SchedulaServiceCoursePlanFetchProcedure is the fully-qualified name of the SchedulaService's
+	// CoursePlanFetch RPC.
+	SchedulaServiceCoursePlanFetchProcedure = "/contract.schedula.service.SchedulaService/CoursePlanFetch"
+	// SchedulaServiceFacultySaveProcedure is the fully-qualified name of the SchedulaService's
+	// FacultySave RPC.
+	SchedulaServiceFacultySaveProcedure = "/contract.schedula.service.SchedulaService/FacultySave"
+	// SchedulaServiceCoursePlanSaveProcedure is the fully-qualified name of the SchedulaService's
+	// CoursePlanSave RPC.
+	SchedulaServiceCoursePlanSaveProcedure = "/contract.schedula.service.SchedulaService/CoursePlanSave"
 	// SchedulaServiceWorkloadFetchProcedure is the fully-qualified name of the SchedulaService's
 	// WorkloadFetch RPC.
 	SchedulaServiceWorkloadFetchProcedure = "/contract.schedula.service.SchedulaService/WorkloadFetch"
@@ -138,6 +147,9 @@ type SchedulaServiceClient interface {
 	ChangeHistoryFetch(context.Context, *connect.Request[service.ChangeHistoryFetchRequest]) (*connect.Response[service.ChangeHistoryFetchResponse], error)
 	ChangeQueueFetch(context.Context, *connect.Request[service.ChangeQueueFetchRequest]) (*connect.Response[service.ChangeQueueFetchResponse], error)
 	ChangeOptionsFetch(context.Context, *connect.Request[service.ChangeOptionsFetchRequest]) (*connect.Response[service.ChangeOptionsFetchResponse], error)
+	CoursePlanFetch(context.Context, *connect.Request[service.CoursePlanFetchRequest]) (*connect.Response[service.CoursePlanFetchResponse], error)
+	FacultySave(context.Context, *connect.Request[service.FacultySaveRequest]) (*connect.Response[service.FacultySaveResponse], error)
+	CoursePlanSave(context.Context, *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error)
 	WorkloadFetch(context.Context, *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error)
 	WorkloadSave(context.Context, *connect.Request[service.WorkloadSaveRequest]) (*connect.Response[service.WorkloadSaveResponse], error)
 	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
@@ -250,6 +262,24 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(schedulaServiceMethods.ByName("ChangeOptionsFetch")),
 			connect.WithClientOptions(opts...),
 		),
+		coursePlanFetch: connect.NewClient[service.CoursePlanFetchRequest, service.CoursePlanFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceCoursePlanFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		facultySave: connect.NewClient[service.FacultySaveRequest, service.FacultySaveResponse](
+			httpClient,
+			baseURL+SchedulaServiceFacultySaveProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("FacultySave")),
+			connect.WithClientOptions(opts...),
+		),
+		coursePlanSave: connect.NewClient[service.CoursePlanSaveRequest, service.CoursePlanSaveResponse](
+			httpClient,
+			baseURL+SchedulaServiceCoursePlanSaveProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanSave")),
+			connect.WithClientOptions(opts...),
+		),
 		workloadFetch: connect.NewClient[service.WorkloadFetchRequest, service.WorkloadFetchResponse](
 			httpClient,
 			baseURL+SchedulaServiceWorkloadFetchProcedure,
@@ -359,6 +389,9 @@ type schedulaServiceClient struct {
 	changeHistoryFetch  *connect.Client[service.ChangeHistoryFetchRequest, service.ChangeHistoryFetchResponse]
 	changeQueueFetch    *connect.Client[service.ChangeQueueFetchRequest, service.ChangeQueueFetchResponse]
 	changeOptionsFetch  *connect.Client[service.ChangeOptionsFetchRequest, service.ChangeOptionsFetchResponse]
+	coursePlanFetch     *connect.Client[service.CoursePlanFetchRequest, service.CoursePlanFetchResponse]
+	facultySave         *connect.Client[service.FacultySaveRequest, service.FacultySaveResponse]
+	coursePlanSave      *connect.Client[service.CoursePlanSaveRequest, service.CoursePlanSaveResponse]
 	workloadFetch       *connect.Client[service.WorkloadFetchRequest, service.WorkloadFetchResponse]
 	workloadSave        *connect.Client[service.WorkloadSaveRequest, service.WorkloadSaveResponse]
 	workloadGridFetch   *connect.Client[service.WorkloadGridFetchRequest, service.WorkloadGridFetchResponse]
@@ -444,6 +477,21 @@ func (c *schedulaServiceClient) ChangeQueueFetch(ctx context.Context, req *conne
 // ChangeOptionsFetch calls contract.schedula.service.SchedulaService.ChangeOptionsFetch.
 func (c *schedulaServiceClient) ChangeOptionsFetch(ctx context.Context, req *connect.Request[service.ChangeOptionsFetchRequest]) (*connect.Response[service.ChangeOptionsFetchResponse], error) {
 	return c.changeOptionsFetch.CallUnary(ctx, req)
+}
+
+// CoursePlanFetch calls contract.schedula.service.SchedulaService.CoursePlanFetch.
+func (c *schedulaServiceClient) CoursePlanFetch(ctx context.Context, req *connect.Request[service.CoursePlanFetchRequest]) (*connect.Response[service.CoursePlanFetchResponse], error) {
+	return c.coursePlanFetch.CallUnary(ctx, req)
+}
+
+// FacultySave calls contract.schedula.service.SchedulaService.FacultySave.
+func (c *schedulaServiceClient) FacultySave(ctx context.Context, req *connect.Request[service.FacultySaveRequest]) (*connect.Response[service.FacultySaveResponse], error) {
+	return c.facultySave.CallUnary(ctx, req)
+}
+
+// CoursePlanSave calls contract.schedula.service.SchedulaService.CoursePlanSave.
+func (c *schedulaServiceClient) CoursePlanSave(ctx context.Context, req *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error) {
+	return c.coursePlanSave.CallUnary(ctx, req)
 }
 
 // WorkloadFetch calls contract.schedula.service.SchedulaService.WorkloadFetch.
@@ -538,6 +586,9 @@ type SchedulaServiceHandler interface {
 	ChangeHistoryFetch(context.Context, *connect.Request[service.ChangeHistoryFetchRequest]) (*connect.Response[service.ChangeHistoryFetchResponse], error)
 	ChangeQueueFetch(context.Context, *connect.Request[service.ChangeQueueFetchRequest]) (*connect.Response[service.ChangeQueueFetchResponse], error)
 	ChangeOptionsFetch(context.Context, *connect.Request[service.ChangeOptionsFetchRequest]) (*connect.Response[service.ChangeOptionsFetchResponse], error)
+	CoursePlanFetch(context.Context, *connect.Request[service.CoursePlanFetchRequest]) (*connect.Response[service.CoursePlanFetchResponse], error)
+	FacultySave(context.Context, *connect.Request[service.FacultySaveRequest]) (*connect.Response[service.FacultySaveResponse], error)
+	CoursePlanSave(context.Context, *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error)
 	WorkloadFetch(context.Context, *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error)
 	WorkloadSave(context.Context, *connect.Request[service.WorkloadSaveRequest]) (*connect.Response[service.WorkloadSaveResponse], error)
 	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
@@ -644,6 +695,24 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		SchedulaServiceChangeOptionsFetchProcedure,
 		svc.ChangeOptionsFetch,
 		connect.WithSchema(schedulaServiceMethods.ByName("ChangeOptionsFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceCoursePlanFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceCoursePlanFetchProcedure,
+		svc.CoursePlanFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceFacultySaveHandler := connect.NewUnaryHandler(
+		SchedulaServiceFacultySaveProcedure,
+		svc.FacultySave,
+		connect.WithSchema(schedulaServiceMethods.ByName("FacultySave")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceCoursePlanSaveHandler := connect.NewUnaryHandler(
+		SchedulaServiceCoursePlanSaveProcedure,
+		svc.CoursePlanSave,
+		connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanSave")),
 		connect.WithHandlerOptions(opts...),
 	)
 	schedulaServiceWorkloadFetchHandler := connect.NewUnaryHandler(
@@ -766,6 +835,12 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceChangeQueueFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceChangeOptionsFetchProcedure:
 			schedulaServiceChangeOptionsFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceCoursePlanFetchProcedure:
+			schedulaServiceCoursePlanFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceFacultySaveProcedure:
+			schedulaServiceFacultySaveHandler.ServeHTTP(w, r)
+		case SchedulaServiceCoursePlanSaveProcedure:
+			schedulaServiceCoursePlanSaveHandler.ServeHTTP(w, r)
 		case SchedulaServiceWorkloadFetchProcedure:
 			schedulaServiceWorkloadFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceWorkloadSaveProcedure:
@@ -859,6 +934,18 @@ func (UnimplementedSchedulaServiceHandler) ChangeQueueFetch(context.Context, *co
 
 func (UnimplementedSchedulaServiceHandler) ChangeOptionsFetch(context.Context, *connect.Request[service.ChangeOptionsFetchRequest]) (*connect.Response[service.ChangeOptionsFetchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.ChangeOptionsFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) CoursePlanFetch(context.Context, *connect.Request[service.CoursePlanFetchRequest]) (*connect.Response[service.CoursePlanFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.CoursePlanFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) FacultySave(context.Context, *connect.Request[service.FacultySaveRequest]) (*connect.Response[service.FacultySaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.FacultySave is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) CoursePlanSave(context.Context, *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.CoursePlanSave is not implemented"))
 }
 
 func (UnimplementedSchedulaServiceHandler) WorkloadFetch(context.Context, *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error) {

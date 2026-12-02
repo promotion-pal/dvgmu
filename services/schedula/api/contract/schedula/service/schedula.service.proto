@@ -21,6 +21,9 @@ service SchedulaService {
   rpc ChangeHistoryFetch(ChangeHistoryFetchRequest) returns (ChangeHistoryFetchResponse);
   rpc ChangeQueueFetch(ChangeQueueFetchRequest) returns (ChangeQueueFetchResponse);
   rpc ChangeOptionsFetch(ChangeOptionsFetchRequest) returns (ChangeOptionsFetchResponse);
+  rpc CoursePlanFetch(CoursePlanFetchRequest) returns (CoursePlanFetchResponse);
+  rpc FacultySave(FacultySaveRequest) returns (FacultySaveResponse);
+  rpc CoursePlanSave(CoursePlanSaveRequest) returns (CoursePlanSaveResponse);
   rpc WorkloadFetch(WorkloadFetchRequest) returns (WorkloadFetchResponse);
   rpc WorkloadSave(WorkloadSaveRequest) returns (WorkloadSaveResponse);
   rpc WorkloadGridFetch(WorkloadGridFetchRequest) returns (WorkloadGridFetchResponse);
@@ -314,6 +317,9 @@ message WorkloadItem {
   int32 published_hours = 15;
   int32 expected_attendance = 16;
   repeated int32 audience_attendance = 17;
+  string course_plan_id = 18;
+  string faculty_name = 19;
+  bool senior = 20;
 }
 
 message WorkloadFetchRequest {
@@ -489,3 +495,51 @@ message HolidayDeleteRequest {
 }
 
 message HolidayDeleteResponse {}
+
+message Faculty {
+  string id = 1;
+  string name = 2;
+  int32 senior_from = 3;
+  int32 revision = 4;
+}
+
+message CoursePlan {
+  string id = 1;
+  int32 revision = 2;
+  string term_id = 3;
+  string faculty_id = 4;
+  int32 course = 5;
+  string date_from = 6;
+  string date_to = 7;
+  repeated string groups = 8;
+  repeated CourseDiscipline disciplines = 9;
+  repeated CoursePeriod calendar = 10;
+  bool senior = 11;
+}
+
+message CourseDiscipline {
+  string id = 1;
+  string subject_id = 2;
+  contract.schedula.enum.EventType type = 3;
+  string instructor_id = 4;
+  int32 planned_hours = 5;
+  int32 hours_per_class = 6;
+  string subgroup = 7;
+}
+
+message CoursePeriod {
+  contract.schedula.enum.PeriodType type = 1;
+  string date_from = 2;
+  string date_to = 3;
+}
+
+message CoursePlanFetchRequest { string term_id = 1; }
+message CoursePlanFetchResponse {
+  repeated Faculty faculties = 1;
+  repeated CoursePlan plans = 2;
+  bool can_manage = 3;
+}
+message FacultySaveRequest { Faculty faculty = 1; }
+message FacultySaveResponse { Faculty faculty = 1; }
+message CoursePlanSaveRequest { CoursePlan plan = 1; }
+message CoursePlanSaveResponse { CoursePlan plan = 1; }

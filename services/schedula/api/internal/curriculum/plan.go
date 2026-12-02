@@ -1,0 +1,100 @@
+package curriculum
+
+import (
+	"errors"
+	"slices"
+	"strings"
+	"time"
+
+	scheduleenum "fesmu/contract/schedula/enum"
+)
+
+const DefaultSeniorFrom int32 = 4
+
+type Faculty struct {
+	ID         string
+	Name       string
+	SeniorFrom int32
+	Revision   int32
+}
+
+func IsSenior(course, seniorFrom int32) bool {
+	if seniorFrom == 0 {
+		seniorFrom = DefaultSeniorFrom
+	}
+	return course >= seniorFrom
+}
+
+type CoursePlan struct {
+	ID          string
+	Revision    int32
+	TermID      string
+	FacultyID   string
+	Course      int32
+	DateFrom    time.Time
+	DateTo      time.Time
+	Groups      []string     `gorm:"serializer:json;type:jsonb"`
+	Disciplines []Discipline `gorm:"serializer:json;type:jsonb"`
+	Calendar    []Period     `gorm:"serializer:json;type:jsonb"`
+}
+
+type Discipline struct {
+	Subgroup      string
+	ID            string
+	SubjectID     string
+	Type          scheduleenum.EventType
+	InstructorID  string
+	PlannedHours  int32
+	HoursPerClass int32
+}
+
+type Period struct {
+	Type     scheduleenum.PeriodType
+	DateFrom time.Time
+	DateTo   time.Time
+}
+
+func (p *CoursePlan) Validate(termFrom, termTo time.Time, durations int) error {
+	if p.Course < 1 || p.Course > 6 || p.DateFrom.Before(termFrom) || p.DateTo.After(termTo) || p.DateTo.Before(p.DateFrom) {
+		return errors.New("укажите курс от 1 до 6 и период обучения в пределах семестра")
+	}
+	for i, g := range p.Groups {
+		p.Groups[i] = strings.TrimSpace(g)
+		if p.Groups[i] == "" || len(p.Groups[i]) > 128 {
+			return errors.New("укажите название группы")
+		}
+	}
+	slices.Sort(p.Groups)
+	for i := 1; i < len(p.Groups); i++ {
+		if p.Groups[i] == p.Groups[i-1] {
+			return errors.New("группа указана несколько раз")
+		}
+	}
+	if len(p.Disciplines) == 0 {
+		return errors.New("добавьте дисциплину и план часов")
+	}
+	ids := make(map[string]bool)
+	for _, d := range p.Disciplines {
+		if d.ID == "" || len(d.ID) > 128 || ids[d.ID] || d.SubjectID == "" || d.InstructorID == "" ||
+			d.Type < scheduleenum.EventType_EVENT_TYPE_LECTURE || d.Type > scheduleenum.EventType_EVENT_TYPE_COMPUTER_CLASS_TEST ||
+			d.PlannedHours < 1 || d.HoursPerClass < 1 || int(d.HoursPerClass) > durations {
+			return errors.New("проверьте строки нагрузки, преподавателей и академические часы")
+		}
+		if len(d.Subgroup) > 128 || d.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE && d.Subgroup == "" {
+			return errors.New("проверьте подгруппу, для клинического цикла она обязательна")
+		}
+		ids[d.ID] = true
+	}
+	slices.SortFunc(p.Calendar, func(a, b Period) int { return a.DateFrom.Compare(b.DateFrom) })
+	next := p.DateFrom
+	for _, span := range p.Calendar {
+		if !span.DateFrom.Equal(next) || span.DateTo.Before(span.DateFrom) || span.Type < scheduleenum.PeriodType_PERIOD_TYPE_CLASSES || span.Type > scheduleenum.PeriodType_PERIOD_TYPE_HOLIDAYS {
+			return errors.New("укажите вид и последовательные даты каждого периода КУГ")
+		}
+		next = span.DateTo.AddDate(0, 0, 1)
+	}
+	if !next.Equal(p.DateTo.AddDate(0, 0, 1)) {
+		return errors.New("КУГ должен покрывать весь период обучения")
+	}
+	return nil
+}

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
 
 	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/storage"
@@ -269,6 +270,31 @@ func (s *Service) SaveCatalog(ctx context.Context, input *pb.Catalog) error {
 		previouslyCovered, err := tx.HolidaysInTerms(ctx, rows.Terms)
 		if err != nil {
 			return err
+		}
+		if len(rows.Periods) > 0 {
+			ids := make([]string, 0, len(rows.Periods))
+			for _, row := range rows.Periods {
+				ids = append(ids, row.ID)
+			}
+			owned, err := tx.InheritedPeriods(ctx, ids)
+			if err != nil {
+				return err
+			}
+			byID := make(map[string]models.AcademicPeriod, len(owned))
+			for _, row := range owned {
+				byID[row.ID] = row
+			}
+			manual := rows.Periods[:0]
+			for _, row := range rows.Periods {
+				if original, ok := byID[row.ID]; ok {
+					if !proto.Equal(periodProto(original), periodProto(row)) {
+						return invalid("измените наследуемый КУГ в учебном плане курса")
+					}
+				} else {
+					manual = append(manual, row)
+				}
+			}
+			rows.Periods = manual
 		}
 		if err := tx.SaveCatalog(ctx, rows); err != nil {
 			return err

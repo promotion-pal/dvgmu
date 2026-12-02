@@ -21,9 +21,9 @@ import { WorkloadCompleteBadge } from "./schedula-workload-status.ui";
 const workloadKey = (item: WorkloadItem) => item.type === EventType.LECTURE
     ? JSON.stringify([item.subjectId, item.instructorId]) : item.id;
 
-type WorkloadFilters = { termId?: string; subjectId?: string; instructorId?: string; group?: string };
+type WorkloadFilters = { termId?: string; subjectId?: string; instructorId?: string; group?: string; level?: string };
 
-function workloadRows(items: WorkloadItem[], { subjectId, instructorId, group }: WorkloadFilters) {
+function workloadRows(items: WorkloadItem[], { subjectId, instructorId, group, level }: WorkloadFilters) {
     const balances = new Map<string, number>();
     const rows = new Map<string, WorkloadItem>();
     for (const item of items) {
@@ -31,6 +31,7 @@ function workloadRows(items: WorkloadItem[], { subjectId, instructorId, group }:
         balances.set(key, (balances.get(key) ?? 0) + workloadRemaining(item));
         if ((subjectId && item.subjectId !== subjectId) ||
             (instructorId && item.instructorId !== instructorId) ||
+            (level && (!item.coursePlanId || item.senior !== (level === "senior"))) ||
             (group && !item.audiences.some((audience) => audience.group === group))) continue;
         if (!rows.has(key)) rows.set(key, item);
     }
@@ -77,7 +78,7 @@ export function SchedulaPlanner() {
     const requested = params.get("workloadItem");
     const items = workload?.items;
     const filters = workloadFilters.termId === term?.id ? workloadFilters : { termId: term?.id };
-    const filterCount = [filters.subjectId, filters.instructorId, filters.group].filter(Boolean).length;
+    const filterCount = [filters.subjectId, filters.instructorId, filters.group, filters.level].filter(Boolean).length;
     const displayItems = items ? workloadRows(items, filters) : [];
     const requestedRow = items?.find((i) => i.id === requested);
     const returnInstructor: string | undefined = state?.instructorId;
@@ -117,6 +118,9 @@ export function SchedulaPlanner() {
                     options={Array.from(new Set(items.map((item) => item.instructorId)), (id) =>
                         ({ value: id, label: catalog?.instructors.find((instructor) => instructor.id === id)?.name ?? id }))}
                     onChange={(instructorId) => setWorkloadFilters({ ...filters, instructorId })} />
+                {items.some((item) => item.coursePlanId) && <CommonFilterSelect compact label="Курсы учебного плана" allLabel="Все курсы" value={filters.level}
+                    options={[{ value: "junior", label: "Младшие курсы" }, { value: "senior", label: "Старшие курсы" }]}
+                    onChange={(level) => setWorkloadFilters({ ...filters, level })} />}
                 <CommonFilterSelect compact searchable label="Группа" value={filters.group} allLabel="Все группы"
                     options={Array.from(new Set(items.flatMap((item) => item.audiences.map((audience) => audience.group))), (group) => ({ value: group, label: group }))}
                     onChange={(group) => setWorkloadFilters({ ...filters, group })} />
@@ -155,6 +159,7 @@ export function SchedulaPlanner() {
                     </strong>
                     {!lecture && <span>{eventTypes[i.type]} · {i.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", ")}</span>}
                     <span className="text-muted-foreground">{lecture && "Лектор · "}{catalog?.instructors.find((t) => t.id === i.instructorId)?.name ?? i.instructorId}</span>
+                    {!lecture && i.coursePlanId && <span>{i.facultyName} · {i.audiences[0].course} курс{i.senior && " · старший курс"}</span>}
                     {!lecture && <span>По {i.hoursPerClass} ак. ч.{remaining !== 0 && ` · Остаток ${remaining} ак. ч.`}</span>}
                     {lecture && remaining !== 0 && <span>Остаток {remaining} ак. ч.</span>}
                     {remaining === 0 && <WorkloadCompleteBadge />}

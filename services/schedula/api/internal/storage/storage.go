@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"dvgmu/schedula/internal/curriculum"
 	"dvgmu/schedula/internal/domain/models"
 	scheduleenum "fesmu/contract/schedula/enum"
 )
@@ -496,12 +497,21 @@ func (s *Storage) ValidateTerm(ctx context.Context, term models.Term) error {
 	if count > 0 {
 		return gorm.ErrForeignKeyViolated
 	}
+	err = s.db.WithContext(ctx).Model(&curriculum.CoursePlan{}).
+		Where("term_id = ? AND (date_from < ? OR date_to > ?)", term.ID, term.DateFrom, term.DateTo).Count(&count).Error
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return gorm.ErrForeignKeyViolated
+	}
 	return nil
 }
 
 func (s *Storage) workloadBalances(ctx context.Context) *gorm.DB {
 	return s.db.WithContext(ctx).Model(&models.WorkloadItem{}).
-		Select("workload_items.*, COALESCE(balance.draft_hours, 0) AS draft_hours, COALESCE(balance.published_hours, 0) AS published_hours").
+		Select("workload_items.*, faculty_name, senior_from, COALESCE(balance.draft_hours, 0) AS draft_hours, COALESCE(balance.published_hours, 0) AS published_hours").
+		Joins(`LEFT JOIN (SELECT cp.id AS plan_id, f.name AS faculty_name, f.senior_from FROM course_plans cp JOIN faculties f ON cp.faculty_id = f.id) faculty ON faculty.plan_id = workload_items.course_plan_id`).
 		Joins(`LEFT JOIN LATERAL (
 			SELECT SUM(p.hours) FILTER (WHERE e.status = ?) AS draft_hours,
 			       SUM(p.hours) FILTER (WHERE e.status = ?) AS published_hours
