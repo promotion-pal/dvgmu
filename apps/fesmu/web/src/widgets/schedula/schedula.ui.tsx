@@ -32,7 +32,7 @@ import { SchedulaTransferDialog } from "./schedula-transfer-request.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
 import { schedulaClient } from "./schedula.api";
 import { useSchedula, useSchedulaDesktop } from "./schedula.fn";
-import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarViewParams, changeTypes, dateLabel, eventFields, eventStatuses, eventTime, eventTypes, isSunday, mobileCalendarRange, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, skipSunday, timeLabel, today, workloadSearch, type CalendarAudience } from "./schedula.utils";
+import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarViewParams, changeTypes, dateLabel, eventFields, eventStatuses, eventSubjectBorder, eventTime, eventTypes, isSunday, mobileCalendarRange, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, skipSunday, timeLabel, today, workloadSearch, type CalendarAudience } from "./schedula.utils";
 
 type EditorState = { kind: "event"; event: Event } | { kind: "change" | "move" | "request"; event: Event };
 type CalendarEvent = Event | PublicEvent;
@@ -40,7 +40,7 @@ type AudienceLink = (group?: string, course?: number, subgroup?: string) => stri
 type VenueLink = (event: Event) => string;
 const audienceOrder = new Intl.Collator("ru", { numeric: true });
 const lessonCountRules = new Intl.PluralRules("ru");
-const calendarCardStyle = "block min-w-0 space-y-0.5 rounded-lg border bg-card px-2 py-1.5 text-xs leading-snug wrap-anywhere hover:border-primary/50 hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring";
+const calendarCardStyle = "block min-w-0 space-y-0.5 rounded-lg border bg-card px-2 py-1.5 text-xs leading-snug wrap-anywhere hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring";
 
 function lessonCountLabel(count: number) {
     const form = lessonCountRules.select(count);
@@ -646,7 +646,7 @@ function CalendarEventGroup({ date, start, count, desktop, eventOpen, children }
     if (start === undefined || count < 2) return children;
     const time = timeLabel(start);
     const title = `${dateLabel(date)} · ${time}`;
-    const triggerClass = cn(calendarCardStyle, "w-full cursor-pointer text-left data-open:bg-primary/10");
+    const triggerClass = cn(calendarCardStyle, "w-full cursor-pointer text-left hover:border-primary/50 data-open:bg-primary/10");
     const trigger = <>
         <span className="flex items-center justify-between gap-1 font-mono font-semibold">
             {time}<ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
@@ -694,6 +694,7 @@ function EventCard({ event, to, onOpen, hideAudience }: {
 }) {
     const { date, start, duration, kind, groups, location, remote } = eventFields(event);
     const item = event.$typeName === "contract.schedula.entity.Event" ? event : undefined;
+    const subjectBorder = eventSubjectBorder(event);
     const status = eventStatuses[event.status];
     const courses = [...new Set(groups.flatMap(({ course }) => course ? [course] : []))];
     const audience = hideAudience ? "" : [
@@ -704,7 +705,7 @@ function EventCard({ event, to, onOpen, hideAudience }: {
     const person = item?.instructorName || item?.details?.department;
     return <Link to={to} state={{ scheduleCardOpened: true }} preventScrollReset
         onClick={(click) => onOpen?.(click.currentTarget)}
-        className={cn(calendarCardStyle, remote && "bg-primary/5")}>
+        className={cn(calendarCardStyle, subjectBorder ? ["border-s-3", subjectBorder] : "hover:border-primary/50", remote && "bg-primary/5")}>
         <div className="flex flex-wrap items-baseline gap-x-1.5 text-muted-foreground">
             <span className="font-mono font-semibold text-foreground">{eventTime(start, duration)}</span>
             {event.subject?.name && <span>{eventTypes[kind]}</span>}

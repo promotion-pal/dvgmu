@@ -43,6 +43,35 @@ export const changeTypes = {
     [ChangeType.REMOTE]: "Перевод на дистант",
 };
 
+const subjectBorders = [
+    "border-red-500 dark:border-red-600",
+    "border-teal-600 dark:border-teal-500",
+    "border-violet-500",
+    "border-green-900 dark:border-green-300",
+    "border-sky-600",
+    "border-fuchsia-600 dark:border-fuchsia-400",
+    "border-yellow-700 dark:border-yellow-500",
+    "border-indigo-900 dark:border-indigo-300",
+    "border-red-700 dark:border-red-400",
+    "border-cyan-800 dark:border-cyan-200",
+    "border-yellow-900 dark:border-yellow-200",
+    "border-blue-600",
+    "border-green-700 dark:border-green-500",
+    "border-violet-800 dark:border-violet-400",
+    "border-rose-900 dark:border-rose-200",
+    "border-fuchsia-900 dark:border-fuchsia-300",
+];
+
+export function eventSubjectBorder(event: Event | PublicEvent) {
+    const subjectId = event.subject?.id || (event.$typeName === "contract.schedula.entity.Event" ? event.details?.subjectId : undefined);
+    if (!subjectId) return;
+    let hash = 2166136261;
+    for (let index = 0; index < subjectId.length; index++) {
+        hash = Math.imul(hash ^ subjectId.charCodeAt(index), 16777619);
+    }
+    return subjectBorders[(hash >>> 0) % subjectBorders.length];
+}
+
 export const timeLabel = (minute: number) =>
     [Math.floor(minute / 60), minute % 60].map((part) => String(part).padStart(2, "0")).join(":");
 

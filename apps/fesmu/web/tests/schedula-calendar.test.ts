@@ -3,6 +3,35 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 
+test("Schedula uses 16 subject borders consistently across public and private events", async () => {
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)),
+        configFile: false,
+        optimizeDeps: { noDiscovery: true },
+        server: { middlewareMode: true, ws: false },
+    });
+    try {
+        const { eventSubjectBorder } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.utils.ts");
+        const lecture = { $typeName: "contract.schedula.entity.PublicEvent", type: 1, subject: { id: "anatomy", name: "Анатомия" } };
+        const practice = { $typeName: "contract.schedula.entity.Event", details: { type: 2, subjectId: "anatomy" } };
+        const border = eventSubjectBorder(lecture);
+        assert.equal(border, "border-yellow-700 dark:border-yellow-500");
+        assert.equal(eventSubjectBorder(practice), border);
+        assert.equal(eventSubjectBorder({ ...practice, subject: { id: "anatomy", name: "Анатомия человека" } }), border);
+        assert.equal(eventSubjectBorder({ ...lecture, subject: { id: "biochemistry", name: "Биохимия" } }), "border-teal-600 dark:border-teal-500");
+        assert.equal(eventSubjectBorder({ ...lecture, subject: undefined }), undefined);
+
+        const borders = Array.from({ length: 256 }, (_, index) => {
+            const subject = { ...lecture.subject, id: `subject-${index}` };
+            return eventSubjectBorder({ ...lecture, subject }).split(" ");
+        });
+        assert.equal(new Set(borders.map(([light]) => light)).size, 16);
+        assert.equal(new Set(borders.map(([light, dark]) => dark?.replace("dark:", "") ?? light)).size, 16);
+    } finally {
+        await vite.close();
+    }
+});
+
 test("Schedula resolves valid week dates and copies only public calendar filters", async () => {
     const vite = await createServer({
         root: fileURLToPath(new URL("../", import.meta.url)),
