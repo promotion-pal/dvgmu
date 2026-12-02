@@ -77,13 +77,19 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 		CanReviewChanges: can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_CHANGES, true),
 		CanEditCatalog:   can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_CATALOG, true),
 		CanViewReports:   can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_REPORTS, false),
+		CanViewFeedback:  can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_FEEDBACK, false),
 	}
 	actor.CanFindSlots = actor.CanEdit || can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_TESTING, false)
+	if procedure == schedulaconnect.SchedulaServiceFeedbackFetchProcedure {
+		return actor, require(actor.CanViewFeedback)
+	}
 	if !student && !teacher && !actor.CanSeeDrafts() && !actor.CanReviewChanges && !actor.CanEditCatalog &&
 		!actor.CanFindSlots && !can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE, false) {
 		return service.Actor{}, connect.NewError(connect.CodePermissionDenied, errors.New("недостаточно прав"))
 	}
-	if student && (schedule != nil && !schedule.CapabilitiesOnly && (schedule.UpcomingMoves || !schedule.ByGroup)) {
+	feedback := procedure == schedulaconnect.SchedulaServiceFeedbackStatusFetchProcedure ||
+		procedure == schedulaconnect.SchedulaServiceFeedbackSubmitProcedure
+	if student && (feedback || schedule != nil && !schedule.CapabilitiesOnly && (schedule.UpcomingMoves || !schedule.ByGroup)) {
 		groups, err := studentGroups(ctx, directory, id)
 		if err != nil {
 			return service.Actor{}, err

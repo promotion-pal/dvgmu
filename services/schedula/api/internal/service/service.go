@@ -38,6 +38,7 @@ type Actor struct {
 	CanReviewChanges bool
 	CanEditCatalog   bool
 	CanViewReports   bool
+	CanViewFeedback  bool
 }
 
 func (a Actor) CanSeeDrafts() bool { return a.CanEdit || a.CanPublish || a.CanViewReports }

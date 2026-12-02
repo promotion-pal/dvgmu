@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package contract.schedula.service;
 
+import "google/protobuf/timestamp.proto";
 import "schedula/entity/schedule.entity.proto";
 import "schedula/enum/schedule.enum.proto";
 
@@ -30,6 +31,60 @@ service SchedulaService {
   rpc TermFetch(TermFetchRequest) returns (TermFetchResponse);
   rpc HolidayFetch(HolidayFetchRequest) returns (HolidayFetchResponse);
   rpc EventRemote(EventRemoteRequest) returns (EventRemoteResponse);
+  rpc FeedbackStatusFetch(FeedbackStatusFetchRequest) returns (FeedbackStatusFetchResponse);
+  rpc FeedbackSubmit(FeedbackSubmitRequest) returns (FeedbackSubmitResponse);
+  rpc FeedbackFetch(FeedbackFetchRequest) returns (FeedbackFetchResponse);
+}
+
+message FeedbackStatusFetchRequest {
+  string event_id = 1;
+}
+
+message FeedbackStatusFetchResponse {
+  bool available = 1;
+  bool rating_submitted = 2;
+  bool complaint_submitted = 3;
+}
+
+message FeedbackSubmitRequest {
+  string event_id = 1;
+  int32 event_revision = 2;
+  string comment = 3;
+  oneof feedback {
+    int32 rating = 4;
+    contract.schedula.enum.FeedbackComplaintReason complaint_reason = 5;
+  }
+  bool lesson_held = 6;
+}
+
+message FeedbackSubmitResponse {}
+
+message FeedbackCursor {
+  int64 id = 1;
+  bool complaint = 2;
+}
+
+message FeedbackFetchRequest {
+  FeedbackCursor after = 1;
+  optional bool complaint = 2;
+}
+
+message FeedbackEntry {
+  int64 id = 1;
+  contract.schedula.entity.EventReference event = 2;
+  repeated string groups = 3;
+  contract.schedula.entity.Instructor instructor = 4;
+  string comment = 5;
+  oneof feedback {
+    int32 rating = 6;
+    contract.schedula.enum.FeedbackComplaintReason complaint_reason = 7;
+  }
+  google.protobuf.Timestamp submitted_at = 8;
+}
+
+message FeedbackFetchResponse {
+  repeated FeedbackEntry entries = 1;
+  FeedbackCursor next = 2;
 }
 
 message ScheduleFetchRequest {

@@ -20,6 +20,7 @@ import SchedulaTermsPage from "./page/SchedulaTerms";
 import SchedulaPlannerPage from "./page/SchedulaPlanner";
 import SchedulaWorkloadPage from "./page/SchedulaWorkload";
 import SchedulaPage from "./page/Schedula";
+import SchedulaFeedbackPage from "./page/SchedulaFeedback";
 import PublicSchedulaPage from "./page/public/Schedula";
 import ScheduleEditorPage from "./page/ScheduleEditor";
 import ScheduleHallPage from "./page/ScheduleHall";
@@ -80,6 +81,9 @@ function App() {
           <Route path={ROUTE.FACILITIES} element={<FacilitiesPage />} />
           <Route path={ROUTE.HOME} element={<HomePage />} />
           <Route path={ROUTE.SCHEDULA} element={<SchedulaPage />} />
+          <Route element={<AllowSection section={PermissionSection.SCHEDULE_FEEDBACK} />}>
+            <Route path={ROUTE.SCHEDULA_FEEDBACK} element={<SchedulaFeedbackPage />} />
+          </Route>
           <Route element={<AllowSection section={PermissionSection.SCHEDULE_DRAFTS} />}>
             <Route path={ROUTE.SCHEDULA_WORKLOAD} element={<SchedulaWorkloadPage />} />
           </Route>

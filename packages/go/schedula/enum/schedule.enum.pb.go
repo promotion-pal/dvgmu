@@ -152,6 +152,70 @@ func (EventStatus) EnumDescriptor() ([]byte, []int) {
 	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{1}
 }
 
+type FeedbackComplaintReason int32
+
+const (
+	FeedbackComplaintReason_FEEDBACK_COMPLAINT_REASON_UNSPECIFIED            FeedbackComplaintReason = 0
+	FeedbackComplaintReason_FEEDBACK_COMPLAINT_REASON_INSTRUCTOR_ABSENT      FeedbackComplaintReason = 1
+	FeedbackComplaintReason_FEEDBACK_COMPLAINT_REASON_INSTRUCTOR_LATE        FeedbackComplaintReason = 2
+	FeedbackComplaintReason_FEEDBACK_COMPLAINT_REASON_HATE_OR_DISCRIMINATION FeedbackComplaintReason = 3
+	FeedbackComplaintReason_FEEDBACK_COMPLAINT_REASON_GROUP_DISCIPLINE       FeedbackComplaintReason = 4
+	FeedbackComplaintReason_FEEDBACK_COMPLAINT_REASON_INAPPROPRIATE_CONDUCT  FeedbackComplaintReason = 5
+	FeedbackComplaintReason_FEEDBACK_COMPLAINT_REASON_UNSAFE_CONDITIONS      FeedbackComplaintReason = 6
+	FeedbackComplaintReason_FEEDBACK_COMPLAINT_REASON_OTHER                  FeedbackComplaintReason = 7
+)
+
+// Enum value maps for FeedbackComplaintReason.
+var (
+	FeedbackComplaintReason_name = map[int32]string{
+		0: "FEEDBACK_COMPLAINT_REASON_UNSPECIFIED",
+		1: "FEEDBACK_COMPLAINT_REASON_INSTRUCTOR_ABSENT",
+		2: "FEEDBACK_COMPLAINT_REASON_INSTRUCTOR_LATE",
+		3: "FEEDBACK_COMPLAINT_REASON_HATE_OR_DISCRIMINATION",
+		4: "FEEDBACK_COMPLAINT_REASON_GROUP_DISCIPLINE",
+		5: "FEEDBACK_COMPLAINT_REASON_INAPPROPRIATE_CONDUCT",
+		6: "FEEDBACK_COMPLAINT_REASON_UNSAFE_CONDITIONS",
+		7: "FEEDBACK_COMPLAINT_REASON_OTHER",
+	}
+	FeedbackComplaintReason_value = map[string]int32{
+		"FEEDBACK_COMPLAINT_REASON_UNSPECIFIED":            0,
+		"FEEDBACK_COMPLAINT_REASON_INSTRUCTOR_ABSENT":      1,
+		"FEEDBACK_COMPLAINT_REASON_INSTRUCTOR_LATE":        2,
+		"FEEDBACK_COMPLAINT_REASON_HATE_OR_DISCRIMINATION": 3,
+		"FEEDBACK_COMPLAINT_REASON_GROUP_DISCIPLINE":       4,
+		"FEEDBACK_COMPLAINT_REASON_INAPPROPRIATE_CONDUCT":  5,
+		"FEEDBACK_COMPLAINT_REASON_UNSAFE_CONDITIONS":      6,
+		"FEEDBACK_COMPLAINT_REASON_OTHER":                  7,
+	}
+)
+
+func (x FeedbackComplaintReason) Enum() *FeedbackComplaintReason {
+	p := new(FeedbackComplaintReason)
+	*p = x
+	return p
+}
+
+func (x FeedbackComplaintReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (FeedbackComplaintReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_schedula_enum_schedule_enum_proto_enumTypes[2].Descriptor()
+}
+
+func (FeedbackComplaintReason) Type() protoreflect.EnumType {
+	return &file_schedula_enum_schedule_enum_proto_enumTypes[2]
+}
+
+func (x FeedbackComplaintReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use FeedbackComplaintReason.Descriptor instead.
+func (FeedbackComplaintReason) EnumDescriptor() ([]byte, []int) {
+	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{2}
+}
+
 type Recurrence int32
 
 const (
@@ -188,11 +252,11 @@ func (x Recurrence) String() string {
 }
 
 func (Recurrence) Descriptor() protoreflect.EnumDescriptor {
-	return file_schedula_enum_schedule_enum_proto_enumTypes[2].Descriptor()
+	return file_schedula_enum_schedule_enum_proto_enumTypes[3].Descriptor()
 }
 
 func (Recurrence) Type() protoreflect.EnumType {
-	return &file_schedula_enum_schedule_enum_proto_enumTypes[2]
+	return &file_schedula_enum_schedule_enum_proto_enumTypes[3]
 }
 
 func (x Recurrence) Number() protoreflect.EnumNumber {
@@ -201,7 +265,7 @@ func (x Recurrence) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Recurrence.Descriptor instead.
 func (Recurrence) EnumDescriptor() ([]byte, []int) {
-	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{2}
+	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{3}
 }
 
 type IssueType int32
@@ -270,11 +334,11 @@ func (x IssueType) String() string {
 }
 
 func (IssueType) Descriptor() protoreflect.EnumDescriptor {
-	return file_schedula_enum_schedule_enum_proto_enumTypes[3].Descriptor()
+	return file_schedula_enum_schedule_enum_proto_enumTypes[4].Descriptor()
 }
 
 func (IssueType) Type() protoreflect.EnumType {
-	return &file_schedula_enum_schedule_enum_proto_enumTypes[3]
+	return &file_schedula_enum_schedule_enum_proto_enumTypes[4]
 }
 
 func (x IssueType) Number() protoreflect.EnumNumber {
@@ -283,7 +347,7 @@ func (x IssueType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use IssueType.Descriptor instead.
 func (IssueType) EnumDescriptor() ([]byte, []int) {
-	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{3}
+	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{4}
 }
 
 type PeriodType int32
@@ -325,11 +389,11 @@ func (x PeriodType) String() string {
 }
 
 func (PeriodType) Descriptor() protoreflect.EnumDescriptor {
-	return file_schedula_enum_schedule_enum_proto_enumTypes[4].Descriptor()
+	return file_schedula_enum_schedule_enum_proto_enumTypes[5].Descriptor()
 }
 
 func (PeriodType) Type() protoreflect.EnumType {
-	return &file_schedula_enum_schedule_enum_proto_enumTypes[4]
+	return &file_schedula_enum_schedule_enum_proto_enumTypes[5]
 }
 
 func (x PeriodType) Number() protoreflect.EnumNumber {
@@ -338,7 +402,7 @@ func (x PeriodType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PeriodType.Descriptor instead.
 func (PeriodType) EnumDescriptor() ([]byte, []int) {
-	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{4}
+	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{5}
 }
 
 type ChangeType int32
@@ -383,11 +447,11 @@ func (x ChangeType) String() string {
 }
 
 func (ChangeType) Descriptor() protoreflect.EnumDescriptor {
-	return file_schedula_enum_schedule_enum_proto_enumTypes[5].Descriptor()
+	return file_schedula_enum_schedule_enum_proto_enumTypes[6].Descriptor()
 }
 
 func (ChangeType) Type() protoreflect.EnumType {
-	return &file_schedula_enum_schedule_enum_proto_enumTypes[5]
+	return &file_schedula_enum_schedule_enum_proto_enumTypes[6]
 }
 
 func (x ChangeType) Number() protoreflect.EnumNumber {
@@ -396,7 +460,7 @@ func (x ChangeType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ChangeType.Descriptor instead.
 func (ChangeType) EnumDescriptor() ([]byte, []int) {
-	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{5}
+	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{6}
 }
 
 type ChangeStatus int32
@@ -435,11 +499,11 @@ func (x ChangeStatus) String() string {
 }
 
 func (ChangeStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_schedula_enum_schedule_enum_proto_enumTypes[6].Descriptor()
+	return file_schedula_enum_schedule_enum_proto_enumTypes[7].Descriptor()
 }
 
 func (ChangeStatus) Type() protoreflect.EnumType {
-	return &file_schedula_enum_schedule_enum_proto_enumTypes[6]
+	return &file_schedula_enum_schedule_enum_proto_enumTypes[7]
 }
 
 func (x ChangeStatus) Number() protoreflect.EnumNumber {
@@ -448,7 +512,7 @@ func (x ChangeStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ChangeStatus.Descriptor instead.
 func (ChangeStatus) EnumDescriptor() ([]byte, []int) {
-	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{6}
+	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{7}
 }
 
 type CompletenessGapType int32
@@ -499,11 +563,11 @@ func (x CompletenessGapType) String() string {
 }
 
 func (CompletenessGapType) Descriptor() protoreflect.EnumDescriptor {
-	return file_schedula_enum_schedule_enum_proto_enumTypes[7].Descriptor()
+	return file_schedula_enum_schedule_enum_proto_enumTypes[8].Descriptor()
 }
 
 func (CompletenessGapType) Type() protoreflect.EnumType {
-	return &file_schedula_enum_schedule_enum_proto_enumTypes[7]
+	return &file_schedula_enum_schedule_enum_proto_enumTypes[8]
 }
 
 func (x CompletenessGapType) Number() protoreflect.EnumNumber {
@@ -512,7 +576,7 @@ func (x CompletenessGapType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CompletenessGapType.Descriptor instead.
 func (CompletenessGapType) EnumDescriptor() ([]byte, []int) {
-	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{7}
+	return file_schedula_enum_schedule_enum_proto_rawDescGZIP(), []int{8}
 }
 
 var File_schedula_enum_schedule_enum_proto protoreflect.FileDescriptor
@@ -539,7 +603,16 @@ const file_schedula_enum_schedule_enum_proto_rawDesc = "" +
 	"\x12EVENT_STATUS_DRAFT\x10\x01\x12\x1a\n" +
 	"\x16EVENT_STATUS_PUBLISHED\x10\x02\x12\x1a\n" +
 	"\x16EVENT_STATUS_CANCELLED\x10\x03\x12\x19\n" +
-	"\x15EVENT_STATUS_TRANSFER\x10\x04*h\n" +
+	"\x15EVENT_STATUS_TRANSFER\x10\x04*\x95\x03\n" +
+	"\x17FeedbackComplaintReason\x12)\n" +
+	"%FEEDBACK_COMPLAINT_REASON_UNSPECIFIED\x10\x00\x12/\n" +
+	"+FEEDBACK_COMPLAINT_REASON_INSTRUCTOR_ABSENT\x10\x01\x12-\n" +
+	")FEEDBACK_COMPLAINT_REASON_INSTRUCTOR_LATE\x10\x02\x124\n" +
+	"0FEEDBACK_COMPLAINT_REASON_HATE_OR_DISCRIMINATION\x10\x03\x12.\n" +
+	"*FEEDBACK_COMPLAINT_REASON_GROUP_DISCIPLINE\x10\x04\x123\n" +
+	"/FEEDBACK_COMPLAINT_REASON_INAPPROPRIATE_CONDUCT\x10\x05\x12/\n" +
+	"+FEEDBACK_COMPLAINT_REASON_UNSAFE_CONDITIONS\x10\x06\x12#\n" +
+	"\x1fFEEDBACK_COMPLAINT_REASON_OTHER\x10\a*h\n" +
 	"\n" +
 	"Recurrence\x12\x1a\n" +
 	"\x16RECURRENCE_UNSPECIFIED\x10\x00\x12\x15\n" +
@@ -605,16 +678,17 @@ func file_schedula_enum_schedule_enum_proto_rawDescGZIP() []byte {
 	return file_schedula_enum_schedule_enum_proto_rawDescData
 }
 
-var file_schedula_enum_schedule_enum_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
+var file_schedula_enum_schedule_enum_proto_enumTypes = make([]protoimpl.EnumInfo, 9)
 var file_schedula_enum_schedule_enum_proto_goTypes = []any{
-	(EventType)(0),           // 0: contract.schedula.enum.EventType
-	(EventStatus)(0),         // 1: contract.schedula.enum.EventStatus
-	(Recurrence)(0),          // 2: contract.schedula.enum.Recurrence
-	(IssueType)(0),           // 3: contract.schedula.enum.IssueType
-	(PeriodType)(0),          // 4: contract.schedula.enum.PeriodType
-	(ChangeType)(0),          // 5: contract.schedula.enum.ChangeType
-	(ChangeStatus)(0),        // 6: contract.schedula.enum.ChangeStatus
-	(CompletenessGapType)(0), // 7: contract.schedula.enum.CompletenessGapType
+	(EventType)(0),               // 0: contract.schedula.enum.EventType
+	(EventStatus)(0),             // 1: contract.schedula.enum.EventStatus
+	(FeedbackComplaintReason)(0), // 2: contract.schedula.enum.FeedbackComplaintReason
+	(Recurrence)(0),              // 3: contract.schedula.enum.Recurrence
+	(IssueType)(0),               // 4: contract.schedula.enum.IssueType
+	(PeriodType)(0),              // 5: contract.schedula.enum.PeriodType
+	(ChangeType)(0),              // 6: contract.schedula.enum.ChangeType
+	(ChangeStatus)(0),            // 7: contract.schedula.enum.ChangeStatus
+	(CompletenessGapType)(0),     // 8: contract.schedula.enum.CompletenessGapType
 }
 var file_schedula_enum_schedule_enum_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -634,7 +708,7 @@ func file_schedula_enum_schedule_enum_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schedula_enum_schedule_enum_proto_rawDesc), len(file_schedula_enum_schedule_enum_proto_rawDesc)),
-			NumEnums:      8,
+			NumEnums:      9,
 			NumMessages:   0,
 			NumExtensions: 0,
 			NumServices:   0,

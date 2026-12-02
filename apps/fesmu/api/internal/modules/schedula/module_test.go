@@ -73,6 +73,11 @@ func TestMountForwardsOnlyVerifiedScheduleIdentity(t *testing.T) {
 		{"draft checks are forwarded", serviceconnect.SchedulaServiceEventCheckFetchProcedure, session, http.StatusNoContent, uuid},
 		{"draft edits are forwarded", serviceconnect.SchedulaServiceEventSaveProcedure, session, http.StatusNoContent, uuid},
 		{"publication is forwarded", serviceconnect.SchedulaServiceEventPublishProcedure, session, http.StatusNoContent, uuid},
+		{"feedback submission rejects a spoofed identity without a session", serviceconnect.SchedulaServiceFeedbackSubmitProcedure, "", http.StatusUnauthorized, ""},
+		{"feedback submission uses verified identity", serviceconnect.SchedulaServiceFeedbackSubmitProcedure, session, http.StatusNoContent, uuid},
+		{"feedback status uses verified identity", serviceconnect.SchedulaServiceFeedbackStatusFetchProcedure, session, http.StatusNoContent, uuid},
+		{"feedback journal rejects requests without a session", serviceconnect.SchedulaServiceFeedbackFetchProcedure, "", http.StatusUnauthorized, ""},
+		{"feedback journal uses verified identity", serviceconnect.SchedulaServiceFeedbackFetchProcedure, session, http.StatusNoContent, uuid},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequest(http.MethodPost, tc.path, nil)

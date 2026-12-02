@@ -18,7 +18,7 @@ const POST_ONLY_SECTIONS: PermissionSection[] = [
 ];
 
 const FETCH_ONLY_SECTIONS: PermissionSection[] = [
-    PermissionSection.SCHEDULE_TESTING, PermissionSection.SCHEDULE_REPORTS,
+    PermissionSection.SCHEDULE_TESTING, PermissionSection.SCHEDULE_REPORTS, PermissionSection.SCHEDULE_FEEDBACK,
 ];
 
 /** Право action на раздел: "schedule.post". */
@@ -88,6 +88,7 @@ export const SECTIONS: {
     { key: PermissionSection.SCHEDULE_TESTING, group: "Расписание", label: "Расписание для отдела тестирования", description: "Просматривать общую сетку расписания" },
     { key: PermissionSection.SCHEDULE_REPORTS, group: "Расписание", label: "Отчёты по расписанию", description: "Просматривать нагрузку преподавателей" },
     { key: PermissionSection.SCHEDULE_CATALOG, group: "Расписание", label: "Справочники расписания", description: "Настраивать семестры, периоды и ресурсы расписания", postLabel: "Настраивать справочники" },
+    { key: PermissionSection.SCHEDULE_FEEDBACK, group: "Расписание", label: "Отзывы о занятиях", description: "Просматривать оценки и жалобы на занятия" },
     {
         key: PermissionSection.HALLS,
         group: "Учёба",

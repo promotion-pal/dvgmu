@@ -105,6 +105,15 @@ const (
 	// SchedulaServiceEventRemoteProcedure is the fully-qualified name of the SchedulaService's
 	// EventRemote RPC.
 	SchedulaServiceEventRemoteProcedure = "/contract.schedula.service.SchedulaService/EventRemote"
+	// SchedulaServiceFeedbackStatusFetchProcedure is the fully-qualified name of the SchedulaService's
+	// FeedbackStatusFetch RPC.
+	SchedulaServiceFeedbackStatusFetchProcedure = "/contract.schedula.service.SchedulaService/FeedbackStatusFetch"
+	// SchedulaServiceFeedbackSubmitProcedure is the fully-qualified name of the SchedulaService's
+	// FeedbackSubmit RPC.
+	SchedulaServiceFeedbackSubmitProcedure = "/contract.schedula.service.SchedulaService/FeedbackSubmit"
+	// SchedulaServiceFeedbackFetchProcedure is the fully-qualified name of the SchedulaService's
+	// FeedbackFetch RPC.
+	SchedulaServiceFeedbackFetchProcedure = "/contract.schedula.service.SchedulaService/FeedbackFetch"
 )
 
 // SchedulaServiceClient is a client for the contract.schedula.service.SchedulaService service.
@@ -133,6 +142,9 @@ type SchedulaServiceClient interface {
 	TermFetch(context.Context, *connect.Request[service.TermFetchRequest]) (*connect.Response[service.TermFetchResponse], error)
 	HolidayFetch(context.Context, *connect.Request[service.HolidayFetchRequest]) (*connect.Response[service.HolidayFetchResponse], error)
 	EventRemote(context.Context, *connect.Request[service.EventRemoteRequest]) (*connect.Response[service.EventRemoteResponse], error)
+	FeedbackStatusFetch(context.Context, *connect.Request[service.FeedbackStatusFetchRequest]) (*connect.Response[service.FeedbackStatusFetchResponse], error)
+	FeedbackSubmit(context.Context, *connect.Request[service.FeedbackSubmitRequest]) (*connect.Response[service.FeedbackSubmitResponse], error)
+	FeedbackFetch(context.Context, *connect.Request[service.FeedbackFetchRequest]) (*connect.Response[service.FeedbackFetchResponse], error)
 }
 
 // NewSchedulaServiceClient constructs a client for the contract.schedula.service.SchedulaService
@@ -290,6 +302,24 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(schedulaServiceMethods.ByName("EventRemote")),
 			connect.WithClientOptions(opts...),
 		),
+		feedbackStatusFetch: connect.NewClient[service.FeedbackStatusFetchRequest, service.FeedbackStatusFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceFeedbackStatusFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("FeedbackStatusFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		feedbackSubmit: connect.NewClient[service.FeedbackSubmitRequest, service.FeedbackSubmitResponse](
+			httpClient,
+			baseURL+SchedulaServiceFeedbackSubmitProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("FeedbackSubmit")),
+			connect.WithClientOptions(opts...),
+		),
+		feedbackFetch: connect.NewClient[service.FeedbackFetchRequest, service.FeedbackFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceFeedbackFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("FeedbackFetch")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -319,6 +349,9 @@ type schedulaServiceClient struct {
 	termFetch           *connect.Client[service.TermFetchRequest, service.TermFetchResponse]
 	holidayFetch        *connect.Client[service.HolidayFetchRequest, service.HolidayFetchResponse]
 	eventRemote         *connect.Client[service.EventRemoteRequest, service.EventRemoteResponse]
+	feedbackStatusFetch *connect.Client[service.FeedbackStatusFetchRequest, service.FeedbackStatusFetchResponse]
+	feedbackSubmit      *connect.Client[service.FeedbackSubmitRequest, service.FeedbackSubmitResponse]
+	feedbackFetch       *connect.Client[service.FeedbackFetchRequest, service.FeedbackFetchResponse]
 }
 
 // ScheduleFetch calls contract.schedula.service.SchedulaService.ScheduleFetch.
@@ -441,6 +474,21 @@ func (c *schedulaServiceClient) EventRemote(ctx context.Context, req *connect.Re
 	return c.eventRemote.CallUnary(ctx, req)
 }
 
+// FeedbackStatusFetch calls contract.schedula.service.SchedulaService.FeedbackStatusFetch.
+func (c *schedulaServiceClient) FeedbackStatusFetch(ctx context.Context, req *connect.Request[service.FeedbackStatusFetchRequest]) (*connect.Response[service.FeedbackStatusFetchResponse], error) {
+	return c.feedbackStatusFetch.CallUnary(ctx, req)
+}
+
+// FeedbackSubmit calls contract.schedula.service.SchedulaService.FeedbackSubmit.
+func (c *schedulaServiceClient) FeedbackSubmit(ctx context.Context, req *connect.Request[service.FeedbackSubmitRequest]) (*connect.Response[service.FeedbackSubmitResponse], error) {
+	return c.feedbackSubmit.CallUnary(ctx, req)
+}
+
+// FeedbackFetch calls contract.schedula.service.SchedulaService.FeedbackFetch.
+func (c *schedulaServiceClient) FeedbackFetch(ctx context.Context, req *connect.Request[service.FeedbackFetchRequest]) (*connect.Response[service.FeedbackFetchResponse], error) {
+	return c.feedbackFetch.CallUnary(ctx, req)
+}
+
 // SchedulaServiceHandler is an implementation of the contract.schedula.service.SchedulaService
 // service.
 type SchedulaServiceHandler interface {
@@ -468,6 +516,9 @@ type SchedulaServiceHandler interface {
 	TermFetch(context.Context, *connect.Request[service.TermFetchRequest]) (*connect.Response[service.TermFetchResponse], error)
 	HolidayFetch(context.Context, *connect.Request[service.HolidayFetchRequest]) (*connect.Response[service.HolidayFetchResponse], error)
 	EventRemote(context.Context, *connect.Request[service.EventRemoteRequest]) (*connect.Response[service.EventRemoteResponse], error)
+	FeedbackStatusFetch(context.Context, *connect.Request[service.FeedbackStatusFetchRequest]) (*connect.Response[service.FeedbackStatusFetchResponse], error)
+	FeedbackSubmit(context.Context, *connect.Request[service.FeedbackSubmitRequest]) (*connect.Response[service.FeedbackSubmitResponse], error)
+	FeedbackFetch(context.Context, *connect.Request[service.FeedbackFetchRequest]) (*connect.Response[service.FeedbackFetchResponse], error)
 }
 
 // NewSchedulaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -621,6 +672,24 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		connect.WithSchema(schedulaServiceMethods.ByName("EventRemote")),
 		connect.WithHandlerOptions(opts...),
 	)
+	schedulaServiceFeedbackStatusFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceFeedbackStatusFetchProcedure,
+		svc.FeedbackStatusFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("FeedbackStatusFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceFeedbackSubmitHandler := connect.NewUnaryHandler(
+		SchedulaServiceFeedbackSubmitProcedure,
+		svc.FeedbackSubmit,
+		connect.WithSchema(schedulaServiceMethods.ByName("FeedbackSubmit")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceFeedbackFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceFeedbackFetchProcedure,
+		svc.FeedbackFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("FeedbackFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.schedula.service.SchedulaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SchedulaServiceScheduleFetchProcedure:
@@ -671,6 +740,12 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceHolidayFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceEventRemoteProcedure:
 			schedulaServiceEventRemoteHandler.ServeHTTP(w, r)
+		case SchedulaServiceFeedbackStatusFetchProcedure:
+			schedulaServiceFeedbackStatusFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceFeedbackSubmitProcedure:
+			schedulaServiceFeedbackSubmitHandler.ServeHTTP(w, r)
+		case SchedulaServiceFeedbackFetchProcedure:
+			schedulaServiceFeedbackFetchHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -774,4 +849,16 @@ func (UnimplementedSchedulaServiceHandler) HolidayFetch(context.Context, *connec
 
 func (UnimplementedSchedulaServiceHandler) EventRemote(context.Context, *connect.Request[service.EventRemoteRequest]) (*connect.Response[service.EventRemoteResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.EventRemote is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) FeedbackStatusFetch(context.Context, *connect.Request[service.FeedbackStatusFetchRequest]) (*connect.Response[service.FeedbackStatusFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.FeedbackStatusFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) FeedbackSubmit(context.Context, *connect.Request[service.FeedbackSubmitRequest]) (*connect.Response[service.FeedbackSubmitResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.FeedbackSubmit is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) FeedbackFetch(context.Context, *connect.Request[service.FeedbackFetchRequest]) (*connect.Response[service.FeedbackFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.FeedbackFetch is not implemented"))
 }

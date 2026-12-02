@@ -77,6 +77,7 @@ const (
 	PermissionSection_PERMISSION_SECTION_SCHEDULE_REPORTS     PermissionSection = 24
 	PermissionSection_PERMISSION_SECTION_SCHEDULE_INTAKE      PermissionSection = 25
 	PermissionSection_PERMISSION_SECTION_SCHEDULE_CATALOG     PermissionSection = 26
+	PermissionSection_PERMISSION_SECTION_SCHEDULE_FEEDBACK    PermissionSection = 27
 )
 
 // Enum value maps for PermissionSection.
@@ -109,6 +110,7 @@ var (
 		24: "PERMISSION_SECTION_SCHEDULE_REPORTS",
 		25: "PERMISSION_SECTION_SCHEDULE_INTAKE",
 		26: "PERMISSION_SECTION_SCHEDULE_CATALOG",
+		27: "PERMISSION_SECTION_SCHEDULE_FEEDBACK",
 	}
 	PermissionSection_value = map[string]int32{
 		"PERMISSION_SECTION_UNSPECIFIED":          0,
@@ -138,6 +140,7 @@ var (
 		"PERMISSION_SECTION_SCHEDULE_REPORTS":     24,
 		"PERMISSION_SECTION_SCHEDULE_INTAKE":      25,
 		"PERMISSION_SECTION_SCHEDULE_CATALOG":     26,
+		"PERMISSION_SECTION_SCHEDULE_FEEDBACK":    27,
 	}
 )
 
@@ -224,7 +227,7 @@ var File_fesmu_enum_v1_permission_enum_proto protoreflect.FileDescriptor
 
 const file_fesmu_enum_v1_permission_enum_proto_rawDesc = "" +
 	"\n" +
-	"#fesmu/enum/v1/permission.enum.proto\x12\x10contract.enum.v1*\x87\b\n" +
+	"#fesmu/enum/v1/permission.enum.proto\x12\x10contract.enum.v1*\xb1\b\n" +
 	"\x11PermissionSection\x12\"\n" +
 	"\x1ePERMISSION_SECTION_UNSPECIFIED\x10\x00\x12%\n" +
 	"!PERMISSION_SECTION_INFRASTRUCTURE\x10\x01\x12 \n" +
@@ -253,7 +256,8 @@ const file_fesmu_enum_v1_permission_enum_proto_rawDesc = "" +
 	"#PERMISSION_SECTION_SCHEDULE_TESTING\x10\x17\x12'\n" +
 	"#PERMISSION_SECTION_SCHEDULE_REPORTS\x10\x18\x12&\n" +
 	"\"PERMISSION_SECTION_SCHEDULE_INTAKE\x10\x19\x12'\n" +
-	"#PERMISSION_SECTION_SCHEDULE_CATALOG\x10\x1a*n\n" +
+	"#PERMISSION_SECTION_SCHEDULE_CATALOG\x10\x1a\x12(\n" +
+	"$PERMISSION_SECTION_SCHEDULE_FEEDBACK\x10\x1b*n\n" +
 	"\x10PermissionAction\x12!\n" +
 	"\x1dPERMISSION_ACTION_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17PERMISSION_ACTION_FETCH\x10\x01\x12\x1a\n" +

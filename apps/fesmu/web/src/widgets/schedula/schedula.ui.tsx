@@ -22,6 +22,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, Di
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaEventDetails } from "./schedula-event-details.ui";
+import { SchedulaEventFeedback } from "./schedula-event-feedback.ui";
 import { eventAcademicHours } from "./schedula-lecture.utils";
 import { SchedulaMove } from "./schedula-move.ui";
 import { SchedulaRemoteBadge } from "./schedula-remote.ui";
@@ -468,6 +469,9 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                             </Button>}
                         {!publicView && selectedShare && <CommonShareLink url={selectedShare} label="Публичная ссылка" />}
                     </SchedulaEventDetails>}
+                    {!publicView && personal && student && !movesView
+                        && selected?.$typeName === "contract.schedula.entity.Event" && selected.status === EventStatus.PUBLISHED
+                        && <SchedulaEventFeedback key={`${selected.id}:${selected.revision}`} event={selected} onRefresh={reload} />}
                 </DialogContent>
             </Dialog>
 

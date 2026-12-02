@@ -5,6 +5,7 @@ const LK = "/lk";
 const ROUTE = {
   HOME: LK,
   SCHEDULA: `${LK}/schedula`,
+  SCHEDULA_FEEDBACK: `${LK}/schedula/feedback`,
   SCHEDULA_WORKLOAD: `${LK}/schedula/workload`,
   SCHEDULA_TERMS: `${LK}/schedula/terms`,
   FACILITIES: `${LK}/infrastructure/rooms`,

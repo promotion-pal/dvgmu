@@ -41,6 +41,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         label: "Учёба",
         items: [
             { title: "Календарь занятий", url: ROUTE.SCHEDULA, icon: CalendarDaysIcon, roles: [...ACCESS.TEACHER], permissions: SCHEDULA_PERMISSIONS, anyAccess: true },
+            { title: "Отзывы о занятиях", url: ROUTE.SCHEDULA_FEEDBACK, icon: FileTextIcon, permissions: permsFor(PermissionSection.SCHEDULE_FEEDBACK) },
             { title: "Шахматка", url: ROUTE.SCHEDULA_PLANNER, icon: CalendarRangeIcon, permissions: permsFor(PermissionSection.SCHEDULE_DRAFTS) },
             { title: "Расписание групп (легаси)", url: ROUTE.STUDY.SCHEDULE, icon: CalendarDaysIcon, permissions: permsFor(PermissionSection.SCHEDULE) },
             // Страница доступна всем вошедшим: halls.post открывает общее
