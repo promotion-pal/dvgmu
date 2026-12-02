@@ -26,9 +26,9 @@ if [ ! -f "$roster_csv" ]; then
   exit 1
 fi
 
-psql_mdm_exec "TRUNCATE employee_roster_seed"
-docker compose exec -T postgres psql -U postgres -d mdm -v ON_ERROR_STOP=1 \
-  -c 'COPY employee_roster_seed(source_key,source_row,full_name,department,department_title,position,position_title,status,source_status,employment_details) FROM STDIN WITH (FORMAT csv, HEADER true)' \
+docker compose exec -T postgres psql -U postgres -d mdm -v ON_ERROR_STOP=1 --single-transaction \
+  -c 'TRUNCATE employee_roster_seed' \
+  -c 'COPY employee_roster_seed(source_key,source_row,full_name,department,department_title,position,position_title,status,source_status,employment_details) FROM STDIN WITH (FORMAT csv, HEADER true, FORCE_NOT_NULL (source_status, employment_details))' \
   < "$roster_csv"
 
 psql_mdm_exec "WITH matched AS (
@@ -40,7 +40,9 @@ psql_mdm_exec "WITH matched AS (
 )
 UPDATE employee_roster_seed r
 SET match_count = matched.match_count,
-    user_id = CASE WHEN matched.match_count = 1 THEN matched.user_id ELSE NULL END"
+    user_id = CASE WHEN matched.match_count = 1 THEN matched.user_id ELSE NULL END
+FROM matched
+WHERE r.source_key = matched.source_key"
 
 psql_mdm_exec "INSERT INTO employees(user_id,department,status,position,source_key,created_at,updated_at)
 SELECT user_id, department, status, position, source_key, now(), now()

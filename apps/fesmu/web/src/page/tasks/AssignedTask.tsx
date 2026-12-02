@@ -38,13 +38,15 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
   const resultId = useId();
   const resultHintId = `${resultId}-hint`;
   const task = state.status === "ready" ? state.data.task : undefined;
+  const canStart = state.status === "ready" && state.data.canStart;
+  const canComplete = state.status === "ready" && state.data.canComplete;
   const trimmed = result.trim();
   const length = Array.from(trimmed).length;
   const valid = length > 0 && length <= resultLimit && !trimmed.includes("\0");
 
   function complete(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!task || !valid) return;
+    if (!task || !canComplete || !valid) return;
     void run(
       () => taskClient.completeTask({ uuid, expectedVersion: task.version, result: trimmed }, taskCallOptions),
       "Не удалось завершить заявку. Попробуйте ещё раз.",
@@ -68,11 +70,11 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
         </>
       )}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {task && !task.completedAt && (
+      {task && (canStart || canComplete) && (
         <section aria-label="Обработка заявки" className={`${dictionaryCard} space-y-3`}>
-          {!writingResult ? (
+          {!(writingResult && canComplete) ? (
             <div className="flex flex-wrap gap-2">
-              <Button
+              {canStart && <Button
                 disabled={pending}
                 onClick={() => void run(
                   () => taskClient.startTask({ uuid, expectedVersion: task.version }, taskCallOptions),
@@ -80,10 +82,10 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
                 )}
               >
                 Взять в работу
-              </Button>
-              <Button variant="outline" disabled={pending} onClick={() => setWritingResult(true)}>
+              </Button>}
+              {canComplete && <Button variant="outline" disabled={pending} onClick={() => setWritingResult(true)}>
                 Завершить
-              </Button>
+              </Button>}
             </div>
           ) : (
             <form className="space-y-3" onSubmit={complete}>

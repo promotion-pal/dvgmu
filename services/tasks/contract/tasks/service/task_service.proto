@@ -243,6 +243,8 @@ message GetAssignedTaskResponse {
   string priority_name = 4;
   // The form version recorded on the task. Absent if submitted without a saved form.
   tasks.entity.ServiceFormSchema form_schema = 5;
+  bool can_start = 6;
+  bool can_complete = 7;
 }
 
 message StartTaskRequest {

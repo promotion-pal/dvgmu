@@ -1867,6 +1867,8 @@ type GetAssignedTaskResponse struct {
 	PriorityName string                 `protobuf:"bytes,4,opt,name=priority_name,json=priorityName,proto3" json:"priority_name,omitempty"`
 	// The form version recorded on the task. Absent if submitted without a saved form.
 	FormSchema    *entity.ServiceFormSchema `protobuf:"bytes,5,opt,name=form_schema,json=formSchema,proto3" json:"form_schema,omitempty"`
+	CanStart      bool                      `protobuf:"varint,6,opt,name=can_start,json=canStart,proto3" json:"can_start,omitempty"`
+	CanComplete   bool                      `protobuf:"varint,7,opt,name=can_complete,json=canComplete,proto3" json:"can_complete,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1934,6 +1936,20 @@ func (x *GetAssignedTaskResponse) GetFormSchema() *entity.ServiceFormSchema {
 		return x.FormSchema
 	}
 	return nil
+}
+
+func (x *GetAssignedTaskResponse) GetCanStart() bool {
+	if x != nil {
+		return x.CanStart
+	}
+	return false
+}
+
+func (x *GetAssignedTaskResponse) GetCanComplete() bool {
+	if x != nil {
+		return x.CanComplete
+	}
+	return false
 }
 
 type StartTaskRequest struct {
@@ -2588,7 +2604,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\vnext_cursor\x18\x02 \x01(\v2\".tasks.service.AssignedTasksCursorR\n" +
 	"nextCursor\",\n" +
 	"\x16GetAssignedTaskRequest\x12\x12\n" +
-	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\xec\x01\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\xac\x02\n" +
 	"\x17GetAssignedTaskResponse\x12&\n" +
 	"\x04task\x18\x01 \x01(\v2\x12.tasks.entity.TaskR\x04task\x12!\n" +
 	"\fservice_name\x18\x02 \x01(\tR\vserviceName\x12\x1f\n" +
@@ -2596,7 +2612,9 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"statusName\x12#\n" +
 	"\rpriority_name\x18\x04 \x01(\tR\fpriorityName\x12@\n" +
 	"\vform_schema\x18\x05 \x01(\v2\x1f.tasks.entity.ServiceFormSchemaR\n" +
-	"formSchema\"Q\n" +
+	"formSchema\x12\x1b\n" +
+	"\tcan_start\x18\x06 \x01(\bR\bcanStart\x12!\n" +
+	"\fcan_complete\x18\a \x01(\bR\vcanComplete\"Q\n" +
 	"\x10StartTaskRequest\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12)\n" +
 	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\"\x85\x01\n" +

@@ -88,6 +88,7 @@ func (c *TaskController) GetAssignedTask(ctx context.Context, req *connect.Reque
 	return connect.NewResponse(&api.GetAssignedTaskResponse{
 		Task: task, FormSchema: formSchema,
 		ServiceName: details.ServiceName, StatusName: details.StatusName, PriorityName: details.PriorityName,
+		CanStart: details.CanStart, CanComplete: details.CanComplete,
 	}), nil
 }
 

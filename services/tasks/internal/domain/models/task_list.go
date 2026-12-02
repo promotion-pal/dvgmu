@@ -28,6 +28,8 @@ type TaskDetails struct {
 	Result         *string
 	CompletedAt    *time.Time
 	RoutingOutcome RouteOutcome
+	CanStart       bool
+	CanComplete    bool
 }
 
 type TaskListCursor struct {

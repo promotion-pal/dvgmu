@@ -44,7 +44,13 @@ func (s *TaskStorage) assignedTasksQuery(ctx context.Context, assigneeID string)
 }
 
 func (s *TaskStorage) GetAssigned(ctx context.Context, assigneeID, taskUUID string) (models.TaskDetails, error) {
-	return getTaskDetails(s.assignedTasksQuery(ctx, assigneeID), taskUUID)
+	var task models.TaskDetails
+	err := taskDetailsQuery(s.assignedTasksQuery(ctx, assigneeID), taskUUID).
+		Select(taskDetailsColumns+`, `+
+			assignedTransitionAvailable("service_start_transitions")+` AS can_start, `+
+			assignedTransitionAvailable("service_complete_transitions")+` AS can_complete`, false, true).
+		Take(&task).Error
+	return task, err
 }
 
 func (s *TaskStorage) ListAssigned(ctx context.Context, assigneeID string, filter models.TaskListFilter, after *models.TaskListCursor, limit int) ([]models.TaskListItem, error) {
@@ -74,14 +80,27 @@ func (s *TaskStorage) GetInQueue(ctx context.Context, viewerID, queueCode, taskU
 
 func getTaskDetails(query *gorm.DB, taskUUID string) (models.TaskDetails, error) {
 	var task models.TaskDetails
-	err := tasksWithCatalog(query).
-		Select(taskSummaryColumns+`, tasks.description, COALESCE(tasks.direction_id, 0) AS direction_id,
-			tasks.updated_at, tasks.version, COALESCE(tasks.form_version, 0) AS form_version,
-			tasks.extra_fields, tasks.assignee_uuid, tasks.result, tasks.completed_at, tasks.routing_outcome, forms.schema AS form_schema`).
-		Joins("LEFT JOIN service_form_versions AS forms ON forms.service_id = tasks.service_id AND forms.version = tasks.form_version").
-		Where("tasks.uuid = CAST(? AS uuid)", taskUUID).
-		Take(&task).Error
+	err := taskDetailsQuery(query, taskUUID).Select(taskDetailsColumns).Take(&task).Error
 	return task, err
+}
+
+const taskDetailsColumns = taskSummaryColumns + `, tasks.description, COALESCE(tasks.direction_id, 0) AS direction_id,
+			tasks.updated_at, tasks.version, COALESCE(tasks.form_version, 0) AS form_version,
+			tasks.extra_fields, tasks.assignee_uuid, tasks.result, tasks.completed_at, tasks.routing_outcome, forms.schema AS form_schema`
+
+func taskDetailsQuery(query *gorm.DB, taskUUID string) *gorm.DB {
+	return tasksWithCatalog(query).
+		Joins("LEFT JOIN service_form_versions AS forms ON forms.service_id = tasks.service_id AND forms.version = tasks.form_version").
+		Where("tasks.uuid = CAST(? AS uuid)", taskUUID)
+}
+
+func assignedTransitionAvailable(table string) string {
+	return `(tasks.completed_at IS NULL AND statuses.active AND NOT statuses.terminal AND EXISTS (
+		SELECT 1 FROM ` + table + ` AS transition
+		JOIN statuses AS destination ON destination.id = transition.to_status_id
+		WHERE transition.service_id = tasks.service_id AND transition.from_status_id = tasks.status_id
+		  AND destination.id <> tasks.status_id AND destination.active AND destination.terminal = ?
+	)) IS TRUE`
 }
 
 func (s *TaskStorage) GetHistoryMine(ctx context.Context, authorID, taskUUID string) ([]models.MyTaskHistoryEvent, error) {
