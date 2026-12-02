@@ -1,6 +1,6 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
-import { PlusIcon } from "lucide-react";
+import { PencilIcon, PlusIcon } from "lucide-react";
 import { useCallback, useState, type FormEvent } from "react";
 import { listTaskQueues, queueCatalog, queueClient, taskCallOptions } from "@/features/tasks/api";
 import { Badge } from "@/shared/ui/badge";
@@ -48,7 +48,7 @@ export function QueueDictionary() {
                 <TableHead>Название</TableHead>
                 <TableHead>Код</TableHead>
                 <TableHead>Состояние</TableHead>
-                <TableHead>Действия</TableHead>
+                <TableHead className="text-right">Действия</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -58,12 +58,13 @@ export function QueueDictionary() {
                   <TableCell className="font-mono text-xs">{queue.code}</TableCell>
                   <TableCell><Badge variant={queue.active ? "secondary" : "outline"}>{queue.active ? "Активна" : "Неактивна"}</Badge></TableCell>
                   <TableCell>
-                    <div className="flex flex-wrap gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setDialog({ kind: "edit", queue })}>
-                        Изменить
-                      </Button>
+                    <div className="flex flex-wrap justify-end gap-2">
                       <Button variant="outline" size="sm" onClick={() => setDialog({ kind: "access", queue })}>
                         Доступ к просмотру
+                      </Button>
+                      <Button variant="outline" size="icon-sm" aria-label="Изменить очередь"
+                        title="Изменить" onClick={() => setDialog({ kind: "edit", queue })}>
+                        <PencilIcon />
                       </Button>
                     </div>
                   </TableCell>

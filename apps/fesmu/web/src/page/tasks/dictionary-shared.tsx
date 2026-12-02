@@ -1,3 +1,4 @@
+import { Trash2Icon } from "lucide-react";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { CommonControlState, CommonError } from "@/shared/components/state";
@@ -253,13 +254,11 @@ export function ActivityFilter({
 export function DeleteDictionaryEntry({
   name,
   description = "Запись будет удалена из справочника.",
-  disabled,
   remove,
   onDeleted,
 }: {
   name: string;
   description?: string;
-  disabled?: boolean;
   remove: () => Promise<unknown>;
   onDeleted: () => void;
 }) {
@@ -290,11 +289,12 @@ export function DeleteDictionaryEntry({
 
   return (
     <>
-      <Button type="button" variant="destructive" disabled={disabled} onClick={() => {
+      <Button type="button" variant="outline" size="icon-sm" className="text-destructive hover:text-destructive"
+        aria-label={`Удалить «${name}»`} title="Удалить" onClick={() => {
         setError("");
         setOpen(true);
       }}>
-        Удалить
+        <Trash2Icon />
       </Button>
       <Dialog open={open} onOpenChange={(next) => { if (!pending) setOpen(next); }}>
         <DialogContent showCloseButton={false}>

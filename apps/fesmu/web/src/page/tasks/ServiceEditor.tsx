@@ -14,7 +14,6 @@ import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 import {
-  DeleteDictionaryEntry,
   DictionaryData,
   DictionaryFields,
   DictionaryHeading,
@@ -396,15 +395,6 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
           <Link to={ROUTE.TASK_DICTIONARIES}>К справочникам</Link>
         </Button>
         <div className="flex flex-wrap gap-2">
-          {service && (
-            <DeleteDictionaryEntry
-              name={service.name}
-              description="Вместе с услугой будут удалены её форма, настройки и маршруты."
-              disabled={pending !== null}
-              remove={() => taskCatalog.deleteService({ id: service.id }, taskCallOptions)}
-              onDeleted={() => navigate(ROUTE.TASK_DICTIONARIES)}
-            />
-          )}
           {createdServiceId !== undefined && pending === null && (
             <Button asChild variant="outline">
               <Link to={ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(createdServiceId))}>

@@ -1,4 +1,4 @@
-import { PlusIcon } from "lucide-react";
+import { PencilIcon, PlusIcon } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useCallback, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -8,6 +8,7 @@ import {
   listTaskServices,
   listTaskStatuses,
   taskCallOptions,
+  taskCatalog,
   taskDirections,
   taskPriorities,
   taskServiceRoutes,
@@ -143,7 +144,7 @@ function DictionaryTable({
         <TableHeader>
           <TableRow>
             {headings.map((heading) => (
-              <TableHead key={heading} scope="col">
+              <TableHead key={heading} scope="col" className={heading === "Действия" ? "text-right" : undefined}>
                 {heading}
               </TableHead>
             ))}
@@ -164,9 +165,6 @@ function DictionaryTable({
     </div>
   );
 }
-
-const rowLink =
-  "inline-block text-left font-semibold wrap-anywhere hover:underline focus-visible:underline";
 
 async function readServices(signal: AbortSignal, directionId?: bigint) {
   const services = await listTaskServices(signal, directionId);
@@ -202,6 +200,7 @@ function Services() {
 
 function ServiceList({ directions }: { directions: { id: bigint; name: string }[] }) {
   const [directionId, setDirectionId] = useState("");
+  const [version, setVersion] = useState(0);
   const load = useCallback(
     (signal: AbortSignal) => readServices(signal, directionId ? BigInt(directionId) : undefined),
     [directionId],
@@ -217,20 +216,15 @@ function ServiceList({ directions }: { directions: { id: bigint; name: string }[
           {directions.map(({ id, name }) => <option key={String(id)} value={String(id)}>{name}</option>)}
         </select>
       </label>
-      <DictionaryData key={directionId} load={load}>
+      <DictionaryData key={`${directionId}:${version}`} load={load}>
         {(services) => (
           <DictionaryTable
-            headings={["Услуга", "Направление", "Очереди", "Состояние"]}
+            headings={["Услуга", "Направление", "Очереди", "Состояние", "Действия"]}
             empty={directionId ? "В этом направлении пока нет услуг." : "Услуг пока нет."}
             rows={services.map((service) => ({
               id: service.id,
               cells: [
-                <Link
-                  className={`${rowLink} task-service-link`}
-                  to={ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(service.id))}
-                >
-                  {service.name}
-                </Link>,
+                <span className="font-semibold">{service.name}</span>,
                 names.get(service.directionId) ?? "—",
                 service.queues,
                 <Badge
@@ -243,6 +237,20 @@ function ServiceList({ directions }: { directions: { id: bigint; name: string }[
                 >
                   {service.active ? "Активна" : "Отключена"}
                 </Badge>,
+                <div className="flex justify-end gap-2">
+                  <Button asChild variant="outline" size="icon-sm">
+                    <Link aria-label="Изменить услугу" title="Изменить"
+                      to={ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(service.id))}>
+                      <PencilIcon />
+                    </Link>
+                  </Button>
+                  <DeleteDictionaryEntry
+                    name={service.name}
+                    description="Вместе с услугой будут удалены её форма, настройки и маршруты."
+                    remove={() => taskCatalog.deleteService({ id: service.id }, taskCallOptions)}
+                    onDeleted={() => setVersion((previous) => previous + 1)}
+                  />
+                </div>,
               ],
             }))}
           />
@@ -266,7 +274,6 @@ function EditDialog({
   showTerminal,
   showDirectionHint,
   save,
-  remove,
   onClose,
   onSaved,
 }: {
@@ -276,7 +283,6 @@ function EditDialog({
   showTerminal?: boolean;
   showDirectionHint?: boolean;
   save: NamedEditor;
-  remove: (id: bigint) => Promise<unknown>;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -316,17 +322,6 @@ function EditDialog({
                 </div>
               )}
               <DialogFooter>
-                {entry && (
-                  <DeleteDictionaryEntry
-                    name={entry.name}
-                    disabled={saving}
-                    remove={() => remove(entry.id)}
-                    onDeleted={onSaved}
-                  />
-                )}
-                <Button type="button" variant="outline" onClick={onClose}>
-                  Отмена
-                </Button>
                 <SaveButton saving={saving} />
               </DialogFooter>
             </>
@@ -379,16 +374,25 @@ function Directions() {
             rows={directions.map((direction) => ({
               id: direction.id,
               cells: [
-                <button className={rowLink} type="button" onClick={() => setEditing(direction)}>
-                  {direction.name}
-                </button>,
+                <span className="font-semibold">{direction.name}</span>,
                 direction.count,
                 <Badge variant="secondary">
                   {direction.active ? "Активно" : "Отключено"}
                 </Badge>,
-                <Button variant="outline" size="sm" onClick={() => setAccess(direction)}>
-                  Доступ к назначению
-                </Button>,
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button variant="outline" size="sm" onClick={() => setAccess(direction)}>
+                    Доступ к назначению
+                  </Button>
+                  <Button variant="outline" size="icon-sm" aria-label="Изменить направление"
+                    title="Изменить" onClick={() => setEditing(direction)}>
+                    <PencilIcon />
+                  </Button>
+                  <DeleteDictionaryEntry
+                    name={direction.name}
+                    remove={() => taskDirections.deleteDirection({ id: direction.id }, taskCallOptions)}
+                    onDeleted={refresh}
+                  />
+                </div>,
               ],
             }))}
           />
@@ -412,7 +416,6 @@ function Directions() {
           label="Название направления"
           title="Редактировать направление"
           showDirectionHint
-          remove={(id) => taskDirections.deleteDirection({ id }, taskCallOptions)}
           save={(_, values, data) =>
             taskDirections.updateDirection(
               { ...values, id: editing.id, active: data.has("active") },
@@ -494,17 +497,26 @@ function NamedDictionary({
       <DictionaryData key={`${version}:${active}`} load={loadEntries}>
         {(entries) => (
           <DictionaryTable
-            headings={[label, "Состояние"]}
+            headings={[label, "Состояние", "Действия"]}
             empty={active === undefined
               ? (showTerminal ? "Статусов пока нет." : "Приоритетов пока нет.")
               : "Нет записей с выбранным состоянием."}
             rows={entries.map((entry) => ({
               id: entry.id,
               cells: [
-                <button className={rowLink} type="button" onClick={() => setEditor({ entry })}>
-                  {showTerminal ? <StatusBadge name={entry.name} color={entry.color} /> : entry.name}
-                </button>,
+                showTerminal ? <StatusBadge name={entry.name} color={entry.color} /> : <span className="font-semibold">{entry.name}</span>,
                 <Badge variant="secondary">{entry.active ? "Активно" : "Отключено"}</Badge>,
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" size="icon-sm" aria-label={`Изменить «${entry.name}»`}
+                    title="Изменить" onClick={() => setEditor({ entry })}>
+                    <PencilIcon />
+                  </Button>
+                  <DeleteDictionaryEntry
+                    name={entry.name}
+                    remove={() => remove(entry.id)}
+                    onDeleted={() => setVersion((previous) => previous + 1)}
+                  />
+                </div>,
               ],
             }))}
           />
@@ -518,7 +530,6 @@ function NamedDictionary({
           title={editor.entry ? `Редактировать: ${editor.entry.name}` : addLabel}
           showTerminal={showTerminal}
           save={save}
-          remove={remove}
           onClose={() => setEditor(undefined)}
           onSaved={() => {
             setEditor((current) => (current === editor ? undefined : current));
