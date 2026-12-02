@@ -12,14 +12,16 @@ function assigneeLabel({ userUuid, fullName }: EligibleAssigneeOption) {
   return fullName.trim() || userUuid;
 }
 
-export function TaskAssignment({ uuid, pending, onAssign }: {
+export function TaskAssignment({ uuid, currentAssigneeUuid, pending, onAssign }: {
   uuid: string;
+  currentAssigneeUuid: string;
   pending: boolean;
   onAssign: (userUuid: string) => void;
 }) {
   const [candidates, setCandidates] = useState<Candidates>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [assignee, setAssignee] = useState("");
+  const canAssign = assignee !== "" && assignee !== currentAssigneeUuid && !pending;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -42,7 +44,7 @@ export function TaskAssignment({ uuid, pending, onAssign }: {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (assignee && !pending) onAssign(assignee);
+    if (canAssign) onAssign(assignee);
   }
 
   if (candidates.status === "loading" || candidates.status === "hidden") return null;
@@ -58,13 +60,18 @@ export function TaskAssignment({ uuid, pending, onAssign }: {
     );
   }
 
+  const replacing = Boolean(currentAssigneeUuid);
+  const available = candidates.assignees.filter(({ userUuid }) => userUuid !== currentAssigneeUuid);
+
   return (
     <section aria-labelledby="queue-task-assignment" className={`${dictionaryCard} space-y-3`}>
-      <h2 id="queue-task-assignment" className="text-lg font-semibold">Назначение исполнителя</h2>
-      {candidates.assignees.length > 0 ? (
+      <h2 id="queue-task-assignment" className="text-lg font-semibold">
+        {replacing ? "Замена исполнителя" : "Назначение исполнителя"}
+      </h2>
+      {available.length > 0 ? (
         <form className="flex flex-wrap items-end gap-3" onSubmit={submit}>
           <label className="grid min-w-0 flex-1 gap-1.5 text-sm font-medium sm:max-w-sm">
-            Исполнитель
+            {replacing ? "Новый исполнитель" : "Исполнитель"}
             <select
               className={selectClass}
               value={assignee}
@@ -73,15 +80,19 @@ export function TaskAssignment({ uuid, pending, onAssign }: {
               required
             >
               <option value="">Выберите исполнителя</option>
-              {candidates.assignees.map((candidate) => (
+              {available.map((candidate) => (
                 <option key={candidate.userUuid} value={candidate.userUuid}>{assigneeLabel(candidate)}</option>
               ))}
             </select>
           </label>
-          <Button type="submit" disabled={!assignee || pending}>{pending ? "Назначаем…" : "Назначить"}</Button>
+          <Button type="submit" disabled={!canAssign}>
+            {pending ? "Сохраняем…" : replacing ? "Заменить исполнителя" : "Назначить"}
+          </Button>
         </form>
       ) : (
-        <p className="text-sm text-muted-foreground">В направлении нет доступных исполнителей.</p>
+        <p className="text-sm text-muted-foreground">
+          {replacing ? "В направлении нет других доступных исполнителей." : "В направлении нет доступных исполнителей."}
+        </p>
       )}
     </section>
   );

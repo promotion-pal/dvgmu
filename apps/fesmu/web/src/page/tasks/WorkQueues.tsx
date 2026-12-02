@@ -171,6 +171,7 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
   }, [queueCode, uuid, attempt, onDenied]);
 
   const task = state.status === "ready" ? state.data.task : undefined;
+  const assigneeUuid = state.status === "ready" ? state.data.assigneeUuid ?? "" : "";
   return (
     <>
       {state.status === "loading" && <p role="status" className="text-sm text-muted-foreground">Загружаем заявку…</p>}
@@ -185,7 +186,7 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
             <p className="text-sm text-muted-foreground">Заявка № {task.number}</p>
             <h2 className="wrap-anywhere text-2xl font-semibold">{task.title}</h2>
           </div>
-          <TaskDetails data={state.data} assigneeUuid={state.data.assigneeUuid ?? ""} />
+          <TaskDetails data={state.data} assigneeUuid={assigneeUuid} />
         </>
       )}
       {state.status === "ready" && task && !task.completedAt && (
@@ -201,11 +202,23 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
         )} />
       )}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {state.status === "ready" && task && !state.data.assigneeUuid && (
-        <TaskAssignment uuid={uuid} pending={pending} onAssign={(assigneeUuid) => void run(
-          () => taskClient.assignTask({ uuid, assigneeUuid, expectedVersion: task.version }, taskCallOptions),
-          "Не удалось назначить исполнителя. Попробуйте ещё раз.",
-        )} />
+      {task && !task.completedAt && (
+        <TaskAssignment
+          uuid={uuid}
+          currentAssigneeUuid={assigneeUuid}
+          pending={pending}
+          onAssign={(userUuid) => void run(
+            () => taskClient.assignTask({
+              uuid,
+              assigneeUuid: userUuid,
+              expectedVersion: task.version,
+              replaceExisting: Boolean(assigneeUuid),
+            }, taskCallOptions),
+            assigneeUuid
+              ? "Не удалось заменить исполнителя. Попробуйте ещё раз."
+              : "Не удалось назначить исполнителя. Попробуйте ещё раз.",
+          )}
+        />
       )}
     </>
   );

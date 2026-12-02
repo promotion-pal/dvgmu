@@ -123,7 +123,7 @@ export function listEligibleAssignees(uuid: string, signal: AbortSignal) {
 }
 
 export function listTransferTargets(uuid: string, signal: AbortSignal) {
-  return collectPages(async (afterCode = "") => {
+  return collectPages(async (afterCode: string = "") => {
     const page = await taskClient.listTransferTargets({ uuid, afterCode }, { ...taskCallOptions, signal });
     return { items: page.queues, next: page.nextAfterCode || undefined };
   });
