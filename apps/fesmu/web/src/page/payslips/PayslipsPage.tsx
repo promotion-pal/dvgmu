@@ -90,6 +90,16 @@ export default function PayslipsPage() {
     else window.scrollTo(0, 0);
   }, [month, view, target]);
 
+  useEffect(() => {
+    // Back/Forward bypass go(). Keep drafts but don't return focus to the previous view.
+    function closeOnHistoryChange() {
+      opener.current = null;
+      setPopup(null);
+    }
+    window.addEventListener("popstate", closeOnHistoryChange, true);
+    return () => window.removeEventListener("popstate", closeOnHistoryChange, true);
+  }, []);
+
   function open(value: Popup) {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setPopup(value);
@@ -238,7 +248,8 @@ export default function PayslipsPage() {
         <DialogContent
           onCloseAutoFocus={(e) => {
             e.preventDefault();
-            opener.current?.focus({ preventScroll: true });
+            if (opener.current) opener.current.focus({ preventScroll: true });
+            else if (target) focusSlip(target);
           }}
         >
           {popup === "period" && (
