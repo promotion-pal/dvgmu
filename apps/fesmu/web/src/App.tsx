@@ -43,7 +43,7 @@ import AnalyticSurveyPage from "./page/analytics/Survey";
 import AnalyticReportPage from "./page/analytics/Report";
 import AnalyticReportDetailPage from "./page/analytics/ReportDetail";
 import AnalyticReportCategoryPage from "./page/analytics/ReportCategory";
-import { HallBookingPage, PublicComputerClassPage, PublicManualReadPage, PublicManualsPage, PublicSchedulePage, PublicScheduleHallPage, PublicVaccinationPage, TestTakePage, QuestionPage } from "./page/public";
+import { HallBookingPage, PublicComputerClassPage, PublicManualReadPage, PublicManualsPage, PublicSchedulePage, PublicScheduleHallPage, PublicVaccinationPage, ScheduleCollectUnavailablePage, TestTakePage, QuestionPage } from "./page/public";
 import { NotFoundPage } from "./page/state";
 import StudentCabinetPage from "./page/cabinet";
 import ProfilePage from "./page/Profile";
@@ -197,6 +197,7 @@ function App() {
       <Route element={<Layout notViewHeader notViewSidebar />}>
         <Route path={ROUTE.DOCS.COMMON} element={<DocsPage />} />
         <Route path={ROUTE.PUBLIC.SCHEDULE} element={<PublicSchedulePage />} />
+        <Route path={ROUTE.PUBLIC.SCHEDULE_COLLECT} element={<ScheduleCollectUnavailablePage />} />
         <Route path={ROUTE.PUBLIC.SCHEDULA} element={<PublicSchedulaPage />} />
         <Route path={ROUTE.PUBLIC.SCHEDULE_HALL} element={<PublicScheduleHallPage />} />
         <Route path={ROUTE.PUBLIC.HALL_BOOKING} element={<HallBookingPage />} />

@@ -1,4 +1,5 @@
 export { default as PublicSchedulePage } from "./Schedule";
+export { ScheduleCollectUnavailablePage } from "./ScheduleCollect";
 export { default as PublicScheduleHallPage } from "./ScheduleHall";
 export { default as HallBookingPage } from "./HallBooking";
 export { default as PublicComputerClassPage } from "./ComputerClass";

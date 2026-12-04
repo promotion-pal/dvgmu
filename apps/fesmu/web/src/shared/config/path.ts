@@ -81,9 +81,10 @@ const ROUTE = {
     VACCINATION: `${LK}/admin/vaccination`,
   },
   /** Pages open without a login, meant for students/visitors: no app-sidebar.
-   * Read-only, except the forms anyone may fill in (collector, hall booking). */
+   * Read-only, except the forms anyone may fill in (hall booking). */
   PUBLIC: {
     SCHEDULE: "/schedule",
+    SCHEDULE_COLLECT: "/schedule/collect",
     SCHEDULA: "/schedula",
     SCHEDULE_HALL: "/schedule/halls",
     HALL_BOOKING: "/schedule/halls/booking",
