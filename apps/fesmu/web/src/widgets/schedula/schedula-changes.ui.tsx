@@ -12,6 +12,7 @@ import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
 import { SchedulaChangeCard } from "./schedula-change-queue.ui";
 import { changeTypes, isSunday, readTime, roomLabel, timeLabel } from "./schedula.utils";
+import { SchedulaSelect } from "./schedula-select.ui";
 
 interface Props {
     event: Event;
@@ -84,32 +85,20 @@ export function SchedulaChanges({ event, catalog, canSubmit, onClose, onSaved }:
             {changes.map((change) => <SchedulaChangeCard key={change.id} change={change} names={names} onChanged={() => { onSaved(); onClose(); }} />)}
             {canSubmit && !changes.some((item) => item.status === ChangeStatus.PENDING) && event.status !== EventStatus.CANCELLED && !loading &&
                 <form onSubmit={submit} className="space-y-3 border-t pt-3">
-                    <label className="grid gap-1 font-medium">Что изменить
-                        <select className={selectStyle} value={type} onChange={(e) => setType(Number(e.target.value))}>
-                            {[ChangeType.MOVE, ChangeType.INSTRUCTOR, ChangeType.ROOM, ChangeType.CANCEL].map((value) =>
-                                <option value={value} key={value}>{changeTypes[value]}</option>)}
-                        </select>
-                    </label>
+                    <SchedulaSelect label="Что изменить" value={type} onChange={setType} disabled={busy}
+                        options={[ChangeType.MOVE, ChangeType.INSTRUCTOR, ChangeType.ROOM, ChangeType.CANCEL].map((value) => ({ value, label: changeTypes[value] }))} />
                     {type === ChangeType.MOVE && <div className="grid gap-2 sm:grid-cols-2">
                         <SchedulaDateField label="Новая дата" value={day} disabled={busy} excludeSunday onChange={setDay} />
                         <label className="grid gap-1">Новое время<Input name="start" type="time" required
                             defaultValue={event.details?.startMinute === undefined ? undefined : timeLabel(event.details.startMinute)} /></label>
                     </div>}
-                    {type === ChangeType.INSTRUCTOR && <label className="grid gap-1">Новый преподаватель
-                        <select className={selectStyle} required name="teacher">
-                            <option value="">Выберите преподавателя</option>
-                            {catalog.instructors.filter((item) => item.id !== event.details?.instructorId)
-                                .map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                        </select>
-                    </label>}
+                    {type === ChangeType.INSTRUCTOR && <SchedulaSelect label="Новый преподаватель" name="teacher" required disabled={busy}
+                        placeholder="Выберите преподавателя" options={catalog.instructors.filter((item) => item.id !== event.details?.instructorId)
+                            .map((item) => ({ value: item.id, label: item.name }))} />}
                     {type === ChangeType.ROOM && <>
-                        <label className="grid gap-1">Новая площадка
-                            <select className={selectStyle} required name="room">
-                                <option value="">Выберите площадку</option>
-                                {catalog.catalog?.rooms.filter((item) => item.id !== event.room?.id)
-                                    .map((item) => <option key={item.id} value={item.id}>{roomLabel(item)}</option>)}
-                            </select>
-                        </label>
+                        <SchedulaSelect label="Новая площадка" name="room" required disabled={busy} placeholder="Выберите площадку"
+                            options={catalog.catalog?.rooms.filter((item) => item.id !== event.room?.id)
+                                .map((item) => ({ value: item.id, label: roomLabel(item) })) ?? []} />
                         <label className="grid gap-1">Новая точка сбора<Input name="point" /></label>
                     </>}
                     <label className="grid gap-1">Причина<Textarea name="reason" required /></label>
@@ -120,5 +109,3 @@ export function SchedulaChanges({ event, catalog, canSubmit, onClose, onSaved }:
         </DialogContent>
     </Dialog>;
 }
-
-const selectStyle = "h-9 w-full rounded-md border bg-background px-2 text-sm";

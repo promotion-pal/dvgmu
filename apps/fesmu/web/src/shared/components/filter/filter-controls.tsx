@@ -1,4 +1,4 @@
-import { useState, type FC, type ReactNode } from "react";
+import { useRef, useState, type FC, type ReactNode } from "react";
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -67,42 +67,59 @@ export const CommonFilterMultiSelect: FC<CommonFilterMultiSelectProps> = ({ clas
     </CommonFilterField>
 );
 
-function SearchableFilterSelect({ label, values, onChange, options, allLabel, emptyLabel, compact, disabled, multiple }:
-    CommonFilterMultiSelectProps & { multiple?: boolean }) {
+export function SearchableFilterSelect({
+    label, values, onChange, options, allLabel, emptyLabel, compact, disabled, multiple, id, name, required, triggerClassName,
+}: CommonFilterMultiSelectProps & { multiple?: boolean; id?: string; name?: string; required?: boolean; triggerClassName?: string }) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
+    const [invalid, setInvalid] = useState(false);
+    const searchRef = useRef<HTMLInputElement>(null);
     const query = search.trim().toLocaleLowerCase("ru");
     const matches = options.filter((option) => option.label.toLocaleLowerCase("ru").includes(query));
     const inputLabel = values.length ? values.map((value) => options.find((option) => option.value === value)?.label ?? value).join(", ")
         : emptyLabel ?? allLabel ?? "Выбрать";
     const renderOption = (text: string, next?: string) => {
         const selected = next === undefined ? values.length === 0 : values.includes(next);
-        return <Button key={next} type="button" variant="ghost" size="sm" className="w-full justify-between font-normal"
+        return <Button key={next} type="button" variant="ghost" size="sm" className="h-auto min-h-8 w-full justify-between py-1.5 text-left font-normal"
             aria-pressed={selected} onClick={() => {
+                setInvalid(false);
                 if (next === undefined) onChange([]);
                 else if (!multiple) onChange([next]);
                 else onChange(selected ? values.filter((value) => value !== next) : [...values, next]);
                 if (!multiple) setOpen(false);
             }}>
-            <span className="truncate">{text}</span>
+            <span className="min-w-0 wrap-anywhere whitespace-normal">{text}</span>
             {selected && <CheckIcon aria-hidden="true" />}
         </Button>;
     };
 
-    return (
+    return <>
+        {(name || required) && <input className="sr-only" aria-hidden="true" tabIndex={-1} name={name} disabled={disabled}
+            value={values[0] ?? ""} onChange={() => {}} required={required}
+            onInvalid={(event) => {
+                event.preventDefault();
+                if (event.currentTarget.form?.querySelector("input:invalid, select:invalid, textarea:invalid") !== event.currentTarget) return;
+                setInvalid(true);
+                setSearch("");
+                setOpen(true);
+            }} />}
         <Popover open={open} onOpenChange={(next) => {
             setOpen(next);
             if (next) setSearch("");
         }}>
             <PopoverTrigger asChild>
-                <Button type="button" variant="outline" size={compact ? "sm" : "default"} disabled={disabled}
-                    className={cn("justify-between font-normal", compact ? "w-full min-w-0 text-xs" : "min-w-40 max-w-64")} aria-label={`${label}: ${inputLabel}`}>
+                <Button id={id} type="button" variant="outline" size={compact ? "sm" : "default"} disabled={disabled}
+                    className={cn("justify-between font-normal", compact ? "w-full min-w-0 text-xs" : "min-w-40 max-w-64", triggerClassName)}
+                    aria-label={`${label}: ${inputLabel}`} aria-invalid={invalid && !values[0] || undefined}>
                     <span className="truncate">{inputLabel}</span>
                     <ChevronsUpDownIcon className="text-muted-foreground" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="max-w-[calc(100vw-2rem)] gap-2 p-2" aria-label={label}>
-                <Input type="search" aria-label={`Поиск: ${label}`} placeholder="Поиск…" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <PopoverContent align="start" className="w-[max(18rem,var(--radix-popover-trigger-width))] max-w-[calc(100vw-2rem)] gap-2 p-2" aria-label={label}
+                onOpenAutoFocus={(event) => { event.preventDefault(); searchRef.current?.focus(); }}>
+                <Input ref={searchRef} type="search" aria-label={`Поиск: ${label}`} placeholder="Поиск…" value={search} onChange={(event) => setSearch(event.target.value)}
+                    onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
+                {invalid && !values[0] && <p role="alert" className="px-2 text-sm text-destructive">Выберите значение</p>}
                 <div className="max-h-56 overflow-y-auto">
                     {allLabel && renderOption(allLabel)}
                     {matches.map((option) => renderOption(option.label, option.value))}
@@ -110,7 +127,7 @@ function SearchableFilterSelect({ label, values, onChange, options, allLabel, em
                 </div>
             </PopoverContent>
         </Popover>
-    );
+    </>;
 }
 
 interface CommonFilterChipsProps<T extends string | number> {

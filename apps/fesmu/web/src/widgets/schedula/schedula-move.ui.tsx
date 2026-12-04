@@ -6,12 +6,12 @@ import { toast } from "sonner";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Textarea } from "@/shared/ui/textarea";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
 import { dateLabel, eventTime, isSunday, readTime, roomLabel, timeLabel } from "./schedula.utils";
+import { SchedulaSelect } from "./schedula-select.ui";
 
 interface Props {
     event: Event;
@@ -73,14 +73,8 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
                         <Input type="time" required value={start} onChange={(e) => setStart(e.target.value)} disabled={busy} />
                     </label>
                 </div>
-                <div className="grid min-w-0 gap-1 text-sm">
-                    <label htmlFor="schedula-move-room">Аудитория</label>
-                    <Select value={roomId} onValueChange={setRoomId} disabled={busy}>
-                        <SelectTrigger id="schedula-move-room" className="w-full min-w-0 px-3"><SelectValue /></SelectTrigger>
-                        <SelectContent position="popper">{catalog.catalog?.rooms.map((room) =>
-                            <SelectItem key={room.id} value={room.id}>{roomLabel(room)}</SelectItem>)}</SelectContent>
-                    </Select>
-                </div>
+                <SchedulaSelect label="Аудитория" value={roomId} onChange={setRoomId} disabled={busy}
+                    options={catalog.catalog?.rooms.map((room) => ({ value: room.id, label: roomLabel(room) })) ?? []} />
                 <label className="grid gap-1 text-sm">Причина переноса
                     <Textarea required value={reason} onChange={(e) => setReason(e.target.value)} disabled={busy} />
                 </label>

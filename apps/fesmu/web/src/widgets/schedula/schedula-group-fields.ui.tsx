@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { StudentGroupOption } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { Input } from "@/shared/ui/input";
+import { SchedulaSelect } from "./schedula-select.ui";
 
 interface Props {
     groups: StudentGroupOption[];
@@ -9,7 +10,6 @@ interface Props {
 }
 
 const labelStyle = "grid min-w-0 gap-1 text-sm font-medium";
-const selectStyle = "h-9 w-full min-w-0 rounded-md border bg-background px-2 text-sm disabled:opacity-50";
 
 export function SchedulaGroupFields({ groups, initial, suffix }: Props) {
     const [group, setGroup] = useState(initial.group);
@@ -19,29 +19,20 @@ export function SchedulaGroupFields({ groups, initial, suffix }: Props) {
     const subgroups = selectedGroup?.subgroups ?? [];
 
     return <>
-        <label className={labelStyle}>
-            Группа
-            <select name={`group${suffix}`} className={selectStyle} value={group} required onChange={(event) => {
-                const value = event.target.value;
+        <SchedulaSelect label="Группа" name={`group${suffix}`} value={group || undefined} required
+            placeholder={groups.length ? "Выберите группу" : "Нет действующих групп"}
+            options={[...(group && !selectedGroup ? [{ value: group, label: group }] : []),
+                ...groups.map((option) => ({ value: option.group, label: option.group }))]}
+            onChange={(value) => {
                 const courses = groups.find((option) => option.group === value)?.courses;
                 setGroup(value);
                 setSubgroup("");
                 setCourse(courses?.length === 1 ? String(courses[0]) : "");
-            }}>
-                <option value="">{groups.length ? "Выберите группу" : "Нет действующих групп"}</option>
-                {group && !selectedGroup && <option value={group}>{group}</option>}
-                {groups.map((option) => <option key={option.group} value={option.group}>{option.group}</option>)}
-            </select>
-        </label>
-        <label className={labelStyle}>
-            Подгруппа
-            <select name={`subgroup${suffix}`} className={selectStyle} value={subgroup}
-                disabled={!group} onChange={(event) => setSubgroup(event.target.value)}>
-                <option value="">Вся группа</option>
-                {subgroup && !subgroups.includes(subgroup) && <option value={subgroup}>{subgroup}</option>}
-                {subgroups.map((option) => <option key={option} value={option}>{option}</option>)}
-            </select>
-        </label>
+            }} />
+        <SchedulaSelect label="Подгруппа" name={`subgroup${suffix}`} value={subgroup} disabled={!group} onChange={setSubgroup}
+            options={[{ value: "", label: "Вся группа" },
+                ...(subgroup && !subgroups.includes(subgroup) ? [{ value: subgroup, label: subgroup }] : []),
+                ...subgroups.map((option) => ({ value: option, label: option }))]} />
         <label className={labelStyle}>
             Курс
             <Input type="number" name={`course${suffix}`} min={1} max={6} value={course} required onChange={(event) => setCourse(event.target.value)} />

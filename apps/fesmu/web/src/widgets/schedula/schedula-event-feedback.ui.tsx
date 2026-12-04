@@ -7,6 +7,7 @@ import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 import { schedulaClient } from "./schedula.api";
 import { complaintReasons } from "./schedula-feedback.utils";
+import { SchedulaSelect } from "./schedula-select.ui";
 
 type FormKind = "rating" | "complaint";
 
@@ -104,14 +105,8 @@ export function SchedulaEventFeedback({ event, onRefresh }: { event: Event; onRe
                             onChange={(e) => setLessonHeld(e.target.checked)} />
                         Занятие состоялось
                     </label>
-                </> : <label className="block space-y-1">
-                    <span>Причина жалобы</span>
-                    <select className="w-full rounded-lg border border-input bg-background px-2.5 py-2 text-sm" required
-                        value={reason || ""} onChange={(e) => setReason(Number(e.target.value))}>
-                        <option value="" disabled>Выберите причину</option>
-                        {Object.entries(complaintReasons).map(([value, title]) => <option key={value} value={value}>{title}</option>)}
-                    </select>
-                </label>}
+                </> : <SchedulaSelect label="Причина жалобы" required value={reason || undefined} onChange={setReason} disabled={saving}
+                    placeholder="Выберите причину" options={Object.entries(complaintReasons).map(([value, label]) => ({ value: Number(value), label }))} />}
                 <label className="block space-y-1">
                     <span>Комментарий <span className="text-muted-foreground">(необязательно)</span></span>
                     <Textarea value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} rows={3} />

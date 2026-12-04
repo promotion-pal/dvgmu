@@ -1,5 +1,5 @@
-import { useId } from "react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { useId, useState } from "react";
+import { SearchableFilterSelect } from "@/shared/components/filter";
 
 interface SelectFieldProps<T extends string | number> {
     label: string;
@@ -13,25 +13,22 @@ interface SelectFieldProps<T extends string | number> {
     disabled?: boolean;
 }
 
-export function SchedulaSelect<T extends string | number>({
-    label, options, value, defaultValue, onChange, name, placeholder, required, disabled,
-}: SelectFieldProps<T>) {
+export function SchedulaSelect<T extends string | number>(props: SelectFieldProps<T>) {
+    const { label, options, value, defaultValue, onChange, name, placeholder, required, disabled } = props;
     const id = useId();
-    // Radix reserves the empty string for its placeholder. Optional filters have a selectable empty value.
-    const itemValue = (option: T) => option === "" ? id : String(option);
+    const [selection, setSelection] = useState(defaultValue);
+    const selected = "value" in props ? value : selection;
     return <div className="grid min-w-0 gap-1 text-sm">
         <label htmlFor={id}>{label}</label>
-        <Select name={name} required={required} disabled={disabled}
-            value={value === undefined ? undefined : itemValue(value)}
-            defaultValue={defaultValue === undefined ? undefined : itemValue(defaultValue)}
-            onValueChange={(next) => {
-                const option = options.find((entry) => itemValue(entry.value) === next);
-                if (option) onChange?.(option.value);
-            }}>
-            <SelectTrigger id={id} className="w-full min-w-0 gap-2 px-3"><SelectValue placeholder={placeholder} /></SelectTrigger>
-            <SelectContent position="popper" align="start" collisionPadding={8} className="w-(--radix-select-trigger-width)">
-                {options.map((option) => <SelectItem key={option.value} value={itemValue(option.value)}>{option.label}</SelectItem>)}
-            </SelectContent>
-        </Select>
+        <SearchableFilterSelect id={id} label={label} name={name} required={required} disabled={disabled} emptyLabel={placeholder}
+            values={selected === undefined ? [] : [String(selected)]} triggerClassName="w-full min-w-0 max-w-none"
+            options={options.map((option) => ({ ...option, value: String(option.value) }))}
+            onChange={([next]) => {
+                const option = options.find((entry) => String(entry.value) === next);
+                if (option) {
+                    setSelection(option.value);
+                    onChange?.(option.value);
+                }
+            }} />
     </div>;
 }

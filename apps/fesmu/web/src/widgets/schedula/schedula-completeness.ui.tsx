@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/di
 import { Button } from "@/shared/ui/button";
 import { schedulaClient } from "./schedula.api";
 import { dateLabel } from "./schedula.utils";
+import { SchedulaSelect } from "./schedula-select.ui";
 
 const gapLabel = {
     [CompletenessGapType.UNSPECIFIED]: "",
@@ -45,11 +46,8 @@ export function SchedulaCompleteness({ terms, date, onClose, onEvent, onAudience
         <DialogContent className="sm:max-w-xl">
             <DialogHeader><DialogTitle>Полнота расписания</DialogTitle></DialogHeader>
             {!terms.length ? <p className="text-muted-foreground">Добавьте семестр в справочники.</p> : <>
-                <label className="grid gap-1 font-medium">Семестр
-                    <select className="h-9 rounded-md border bg-background px-2 text-sm" value={termId} onChange={(e) => setTerm(e.target.value)}>
-                        {terms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                    </select>
-                </label>
+                <SchedulaSelect label="Семестр" value={termId} onChange={setTerm}
+                    options={terms.map((item) => ({ value: item.id, label: item.name }))} />
                 {state?.term !== termId ? <p className="text-muted-foreground">Проверяем заполнение…</p> :
                     state.error ? <p role="alert" className="text-destructive">{state.error}</p> :
                         state.gaps?.length ? <ul className="space-y-2">{state.gaps.map((gap, i) => <li key={i} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2">
