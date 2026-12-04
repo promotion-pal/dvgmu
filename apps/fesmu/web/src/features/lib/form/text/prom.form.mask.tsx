@@ -32,7 +32,7 @@ const promMaskWhatsapp = (val: string): string => {
 
     const cleaned = val.trim();
 
-    if (cleaned.match(/^[\+]?[0-9\s\-\(\)]+$/)) {
+    if (cleaned.match(/^\+?[0-9\s()-]+$/)) {
         const phone = cleaned.replace(/[^\d+]/g, "");
 
         let normalizedPhone = phone;

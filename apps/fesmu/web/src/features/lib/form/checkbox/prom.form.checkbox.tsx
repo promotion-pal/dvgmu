@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Label } from "@/shared/ui/label";
 import type { FieldValues, Path } from "react-hook-form";
-import { useFormField } from "../prom.form";
+import { useController } from "react-hook-form";
 
 interface PromFieldCheckboxProps<T extends FieldValues> {
   name: Path<T>;
@@ -18,17 +18,17 @@ export const PromFieldCheckbox = <T extends FieldValues>({
   className = "",
   disabled = false,
 }: PromFieldCheckboxProps<T>) => {
-  const { setValue, error, value } = useFormField<T>({ name });
+  const { field, fieldState: { error } } = useController<T>({ name });
 
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
       <div className="flex items-start gap-2">
         <Checkbox
           id={name}
-          checked={value === true}
+          checked={field.value === true}
           disabled={disabled}
           aria-invalid={Boolean(error)}
-          onCheckedChange={(checked) => setValue(checked === true)}
+          onCheckedChange={(checked) => field.onChange(checked === true)}
           className="mt-0.5"
         />
 
@@ -39,7 +39,7 @@ export const PromFieldCheckbox = <T extends FieldValues>({
         )}
       </div>
 
-      {error && <span className="text-red-500 text-sm">{error}</span>}
+      {error && <span className="text-red-500 text-sm">{error.message}</span>}
     </div>
   );
 };

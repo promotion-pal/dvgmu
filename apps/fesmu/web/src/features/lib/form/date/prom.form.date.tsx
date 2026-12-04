@@ -1,19 +1,9 @@
 import { cn } from "@/shared/lib/utils";
 import { Field, FieldLabel } from "@/shared/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { useEffect, useMemo, useState } from "react";
-import type { FieldValues, Path} from "react-hook-form";
-import { useFormContext } from "react-hook-form";
-
-const parseDateParts = (value: unknown) => {
-    if (typeof value === "string") {
-        const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-        if (match) {
-            return { year: match[1], month: match[2], day: match[3] };
-        }
-    }
-    return { year: "", month: "", day: "" };
-};
+import { useMemo } from "react";
+import type { FieldValues, Path } from "react-hook-form";
+import { useDateParts } from "./use-date-parts";
 
 interface PromDateFieldProps<T extends FieldValues> {
     name: Path<T>;
@@ -27,16 +17,7 @@ export const PromDateField = <T extends FieldValues>({
     description,
     required = true,
 }: PromDateFieldProps<T>) => {
-    const {
-        setValue,
-        getValues,
-        formState: { errors },
-    } = useFormContext<T>();
-    const error = errors[name]?.message as string | undefined;
-
-    const [selectedDay, setSelectedDay] = useState(() => parseDateParts(getValues(name)).day);
-    const [selectedMonth, setSelectedMonth] = useState(() => parseDateParts(getValues(name)).month);
-    const [selectedYear, setSelectedYear] = useState(() => parseDateParts(getValues(name)).year);
+    const { parts, select, error } = useDateParts<T>(name);
 
     const days = useMemo(
         () => Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0")),
@@ -52,18 +33,6 @@ export const PromDateField = <T extends FieldValues>({
             String(maxYear - i),
         );
     }, []);
-
-    useEffect(() => {
-        if (selectedDay && selectedMonth && selectedYear) {
-            const dateString = `${selectedYear}-${selectedMonth}-${selectedDay}`;
-            setValue(name, dateString as any, {
-                shouldValidate: true,
-                shouldDirty: true,
-            });
-        } else {
-            setValue(name, "" as any, { shouldValidate: true, shouldDirty: true });
-        }
-    }, [selectedDay, selectedMonth, selectedYear, name, setValue]);
 
     return (
         <Field className="w-full">
@@ -84,8 +53,8 @@ export const PromDateField = <T extends FieldValues>({
             >
                 <div className="flex-1">
                     <Select
-                        value={selectedDay || undefined}
-                        onValueChange={setSelectedDay}
+                        value={parts.day}
+                        onValueChange={value => select("day", value)}
                     >
                         <SelectTrigger className="border-none shadow-none focus:ring-0 px-2 h-9 bg-transparent">
                             <SelectValue placeholder="День" />
@@ -106,8 +75,8 @@ export const PromDateField = <T extends FieldValues>({
 
                 <div className="flex-[1.2]">
                     <Select
-                        value={selectedMonth || undefined}
-                        onValueChange={setSelectedMonth}
+                        value={parts.month}
+                        onValueChange={value => select("month", value)}
                     >
                         <SelectTrigger className="border-none shadow-none focus:ring-0 px-2 h-9 bg-transparent">
                             <SelectValue placeholder="Месяц" />
@@ -128,8 +97,8 @@ export const PromDateField = <T extends FieldValues>({
 
                 <div className="flex-1">
                     <Select
-                        value={selectedYear || undefined}
-                        onValueChange={setSelectedYear}
+                        value={parts.year}
+                        onValueChange={value => select("year", value)}
                     >
                         <SelectTrigger className="border-none shadow-none focus:ring-0 px-2 h-9 bg-transparent">
                             <SelectValue placeholder="Год" />

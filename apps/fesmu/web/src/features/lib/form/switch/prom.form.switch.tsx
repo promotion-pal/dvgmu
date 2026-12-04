@@ -1,6 +1,6 @@
 import { Label } from "@/shared/ui/label";
 import type { FieldValues, Path } from "react-hook-form";
-import { useFormField } from "../prom.form";
+import { useController } from "react-hook-form";
 
 interface PromFieldSwitchProps<T extends FieldValues> {
   name: Path<T>;
@@ -16,16 +16,16 @@ export const PromFieldSwitch = <T extends FieldValues>({
   disabled = false,
   onCheckedChange,
 }: PromFieldSwitchProps<T>) => {
-  const { setValue, error, value } = useFormField<T>({ name });
+  const { field, fieldState: { error } } = useController<T>({ name });
 
   const handleCheckedChange = (checked: boolean) => {
-    setValue(checked);
+    field.onChange(checked);
     if (onCheckedChange) {
       onCheckedChange(checked);
     }
   };
 
-  const currentValue = value ?? false;
+  const currentValue = Boolean(field.value);
 
   return (
     <div className="flex items-center gap-3">
@@ -58,7 +58,7 @@ export const PromFieldSwitch = <T extends FieldValues>({
         </Label>
       )}
 
-      {error && <span className="text-red-500 text-sm">{error}</span>}
+      {error && <span className="text-red-500 text-sm">{error.message}</span>}
     </div>
   );
 };

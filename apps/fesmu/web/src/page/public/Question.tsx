@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- схема формы выбирается по виду анкеты (mapSchema); перенесено из старого dvgmu как есть */
 import { useEffect, useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { useSearchParams } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ClipboardListIcon } from "lucide-react";
@@ -154,10 +154,10 @@ function QuestionSurvey({ analytic, submitting, errored, errorMessage, submit }:
   });
 
   // Некоторые вопросы видны только при определённых ответах (см.
-  // `visibleWhen` у ПДн-вопросов анкеты ИБ) — form.watch() переоценивает это
+  // `visibleWhen` у ПДн-вопросов анкеты ИБ) — подписка на значения формы обновляет список
   // на каждый рендер, так что страница исчезает из мастера сразу же, как
   // респондент меняет ответ на вопрос-триггер.
-  const values = form.watch();
+  const values = useWatch({ control: form.control });
   const visibleFields =
     group?.fields.filter((f) => !f.visibleWhen || f.visibleWhen(values)) ?? [];
 
