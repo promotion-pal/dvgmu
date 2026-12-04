@@ -195,9 +195,9 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
     const [confirmRemoval, setConfirmRemoval] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
+    const departmentName = departments.find(d => d.value === department)?.label;
     const day = {
-        workloadId: item.id, revision: item.revision, departmentId: department, meetingPoint, expectedAttendance,
-        department: departments.find(d => d.value === department)?.label,
+        workloadId: item.id, revision: item.revision, departmentId: department, expectedAttendance,
         date, repeat: { dateTo: upper, recurrence: rhythm, weekday: 0 },
         additionalWorkloads: members.slice(1).map(i => ({ id: i.id, revision: i.revision })),
     };
@@ -236,7 +236,7 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
         setBusy(true); setError("");
         try {
             if (preview && previewDay) {
-                await schedulaClient.workloadPlace({ day: { ...day, repeat: { ...day.repeat, weekday: preview.weekday } },
+                await schedulaClient.workloadPlace({ day: { ...day, meetingPoint, department: departmentName, repeat: { ...day.repeat, weekday: preview.weekday } },
                     startMinute: preview.start, requestId: preview.id, selectedDates });
                 toast.success("Пара передана кафедре");
             } else if (detail) {
@@ -308,7 +308,7 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
                 <div><dt>Повтор</dt><dd>{weekName(rhythm)}</dd></div>
                 {!partial && previewDates.length > 0 && <div><dt>Даты</dt><dd>{previewDates.map(placementDateLabel).join(" · ")}</dd></div>}
                 <div><dt>Время</dt><dd>{timeLabel(preview.start)}–{timeLabel(preview.start + item.durationMinutes)}</dd></div>
-                <div><dt>Кафедра</dt><dd>{day.department}</dd></div>
+                <div><dt>Кафедра</dt><dd>{departmentName}</dd></div>
                 {expectedAttendance > 0 && <div><dt>Число участников</dt><dd>{expectedAttendance}</dd></div>}
             </dl>
             {partial && slot && (!blocker || Object.keys(slot.dateBlockers).length > 0) && <fieldset className="grid gap-1">
