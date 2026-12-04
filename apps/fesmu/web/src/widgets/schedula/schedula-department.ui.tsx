@@ -1,0 +1,357 @@
+import { useState, type CSSProperties } from "react";
+import { ConnectError } from "@connectrpc/connect";
+import { ChartNoAxesGantt, Check, Clock, List, User, Users } from "lucide-react";
+import { Recurrence } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
+import type { BusyInterval, DepartmentBoardFetchResponse, DepartmentLesson, ResourceOption } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
+import { SchedulaTransferDialog } from "./schedula-transfer-request.ui";
+import { SchedulaEventDetails } from "./schedula-event-details.ui";
+import { SchedulaPlacementIssues } from "./schedula-issues.ui";
+import { Button } from "@/shared/ui/button";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { CommonServiceError } from "@/shared/components/state";
+import { schedulaClient } from "./schedula.api";
+import { usePlannerQuery } from "./schedula-planner.fn";
+import { audienceName, departments, eventTime, readRhythm, weekMatches, weekName, weekdays, weekdayOf, weeks, windowLength } from "./schedula-planner.utils";
+import { dateLabel, eventTypes, timeLabel, today } from "./schedula.utils";
+import { SchedulaSelect } from "./schedula-select.ui";
+
+type Kind = "roomId" | "instructorId";
+type Pick = { kind: Kind; id: string };
+const kinds: Kind[] = ["roomId", "instructorId"];
+const kindName = (kind: Kind) => kind === "roomId" ? "Аудитория" : "Преподаватель";
+const plural = (kind: Kind) => kind === "roomId" ? "Аудитории" : "Преподаватели";
+const options = (lesson: DepartmentLesson, kind: Kind) => kind === "roomId" ? lesson.rooms : lesson.instructors;
+const resources = (board: DepartmentBoardFetchResponse, kind: Kind) => kind === "roomId" ? board.rooms : board.instructors;
+const keyOf = (lesson: DepartmentLesson) => lesson.events[0].seriesId || lesson.events[0].id;
+const eventResources = (e: Event, kind: Kind) => {
+    const ids = kind === "roomId" ? e.roomAllocations.flatMap(a => a.room ? [a.room.id] : []) : e.assignedInstructors.map(t => t.id);
+    const primary = e.details?.[kind];
+    return ids.length ? ids : primary ? [primary] : [];
+};
+const assigned = (lesson: DepartmentLesson, kind: Kind) => [...new Set(lesson.events.flatMap(e => eventResources(e, kind)))];
+const count = (l: DepartmentLesson) => kinds.filter(k => l.events.every(e => eventResources(e, k).length)).length;
+const lessonTime = (e: Event) => (e.recurrence ? weekdays[weekdayOf(e.details!.date)] : dateLabel(e.details!.date)) + " · " + eventTime(e);
+const occupiedIds = (b: BusyInterval, k: Kind) => {
+    const ids = k === "roomId" ? b.roomIds : b.instructorIds;
+    return ids.length ? ids : b[k] ? [b[k]] : [];
+};
+const dragType = "application/x-schedula-department-resource";
+const sectionLabels = ["Без назначений", "Осталось одно назначение", "Аудитория и преподаватель назначены"];
+const toneLabels = { green: "Минимум окон", yellow: "Больше окон", red: "Недоступно" };
+
+function assessment(o: ResourceOption, kind: Kind, date?: string) {
+    const gaps = date ? o.gaps.filter(g => g.date === date) : o.gaps;
+    const values = gaps.map(g => (g.before ?? 0) + (g.after ?? 0));
+    const max = Math.max(...values);
+    const status = o.blocker || o.warning;
+    const unavailable = kind === "roomId" ? "Недоступна" : "Недоступен";
+    return {
+        blocker: o.blocker,
+        warning: o.warning,
+        score: status || !values.length ? Infinity : max,
+        reason: status || gaps.map(g => dateLabel(g.date) + " · до пары " + (g.before ?? "—") + " / после " + (g.after ?? "—") + " мин").join("\n"),
+        label: o.warning || (o.blocker ? unavailable : !values.length ? "Нет дат" : (Math.min(...values) === max ? "" : "до ") + windowLength(max)),
+    };
+}
+
+function choices(lesson: DepartmentLesson, kind: Kind, date?: string) {
+    const all = options(lesson, kind).map(o => ({ id: o.id, ...assessment(o, kind, date) }));
+    const minimum = Math.min(...all.map(o => o.score));
+    const rated = all.map(o => {
+        const tone: keyof typeof toneLabels = o.blocker ? "red" : o.score === minimum && Number.isFinite(o.score) ? "green" : "yellow";
+        const description = o.blocker || o.warning ? o.label : toneLabels[tone] + " · " + o.label;
+        return { ...o, tone, description };
+    });
+    return { all: rated, best: rated.find(o => o.tone === "green" && o.id === lesson.events[0].details?.[kind]) ?? rated.find(o => o.tone === "green") };
+}
+
+export function SchedulaDepartment({ departmentId: dep, departments: allowed, params, update }: {
+    departmentId: number; departments: number[]; params: URLSearchParams; update: (values: Record<string, string>) => void;
+}) {
+    const minBreak = [5, 10, 15, 20].find(n => n === Number(params.get("break"))) ?? 10;
+    const rhythm = readRhythm(params.get("departmentWeeks"));
+    const [metaRetry, setMetaRetry] = useState(0);
+    const [retry, setRetry] = useState(0);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+    const [picked, setPicked] = useState<Pick>();
+    const [chooser, setChooser] = useState<{ lesson: string; kind: Kind; ids: string[]; changed: boolean }>();
+    const date = params.get("chartDate") ?? "";
+    const [interval, setInterval] = useState<BusyInterval>();
+    const [detailId, setDetailId] = useState("");
+    const [transfer, setTransfer] = useState<Event>();
+    const chart = params.get("view") === "resources";
+    const termID = params.get("workload") ?? "";
+    const meta = usePlannerQuery(schedulaClient.departmentBoardFetch, { departmentId: dep, minBreak: 10 }, metaRetry);
+    const terms = meta?.data?.terms ?? [];
+    const term = terms.find(t => t.id === termID) ?? terms.find(t => t.dateFrom <= today() && today() <= t.dateTo) ?? terms.at(-1);
+    const termId = term?.id;
+    const state = usePlannerQuery(schedulaClient.departmentBoardFetch, termId ? { departmentId: dep, termId, minBreak } : undefined, retry);
+    const board = state?.data;
+    const visible = (e: Event) => weekMatches(e.details!.date, term!.dateFrom, rhythm);
+    const untimed = (board?.lessons ?? []).flatMap(l => l.events.filter(e => e.details?.startMinute === undefined));
+    const lessons = (board?.lessons ?? []).filter(l => l.events.some(e => e.details?.startMinute !== undefined && visible(e))).sort((a, b) => {
+        const first = a.events[0], second = b.events[0];
+        return weekdayOf(first.details!.date) - weekdayOf(second.details!.date) || first.details!.startMinute! - second.details!.startMinute! ||
+            (first.subject?.name ?? "").localeCompare(second.subject?.name ?? "", "ru") || keyOf(a).localeCompare(keyOf(b));
+    });
+    const current = lessons.find(l => keyOf(l) === params.get("lesson")) ?? lessons[0];
+    const dates = current ? [...new Set(current.events.map(e => e.details!.date))].sort() : [];
+    const chartDate = dates.includes(date) ? date : dates[0];
+    const selectedEvent = current?.events.find(e => e.details?.date === chartDate);
+    const published = (board?.publishedEvents ?? []).filter(visible);
+    const departmentEvents = [...(board?.publishedEvents ?? []), ...(board?.lessons.flatMap(l => l.events) ?? [])];
+    const ownEvent = (id: string) => departmentEvents.find(e => e.id === id);
+    const transferDates = transfer?.seriesId ? [...new Set(departmentEvents
+        .flatMap(e => e.seriesId === transfer.seriesId && e.details?.date ? [e.details.date] : []))].sort() : [];
+    const details = detailId ? ownEvent(detailId) : undefined;
+    const detailLesson = detailId ? lessons.find(l => l.events.some(e => e.id === detailId)) : undefined;
+    const detailEvents = detailLesson?.events ?? [];
+    const openInterval = (value: BusyInterval) => {
+        if (value.eventId && ownEvent(value.eventId)) setDetailId(value.eventId);
+        else setInterval(value);
+    };
+    const modalLesson = lessons.find(l => keyOf(l) === chooser?.lesson);
+    const name = (k: Kind, id: string) => board && resources(board, k).find(r => r.id === id)?.name || id;
+    const request = (lesson: DepartmentLesson, kind: Kind, ids: string[]) => ({
+        board: { departmentId: dep, termId, minBreak }, members: lesson.events.map(e => ({ id: e.id, revision: e.revision })),
+        resource: { case: kind === "roomId" ? "rooms" as const : "instructors" as const, value: { ids } },
+        visibleWeeks: Recurrence.WEEKLY,
+    });
+    const preview = usePlannerQuery(schedulaClient.departmentAssign, chooser?.changed && modalLesson
+        ? { ...request(modalLesson, chooser.kind, chooser.ids), preview: true } : undefined, retry);
+    const perform = async (lesson: DepartmentLesson, kind: Kind, ids: string[], suggested = false, confirmation = "") => {
+        if (busy) return;
+        setBusy(true); setError("");
+        try {
+            await schedulaClient.departmentAssign({ ...request(lesson, kind, ids), suggested, confirmation });
+            setPicked(undefined); setChooser(undefined);
+        } catch (cause) { setError(ConnectError.from(cause).rawMessage); }
+        finally { setBusy(false); setRetry(v => v + 1); }
+    };
+    const chooseInstructor = (lesson: DepartmentLesson, id: string) => {
+        const option = lesson.instructors.find(o => o.id === id);
+        if (!option || option.blocker) return;
+        if (!option.warning) {
+            void perform(lesson, "instructorId", [id]);
+        } else {
+            setError(""); setChooser({ lesson: keyOf(lesson), kind: "instructorId", ids: [id], changed: true });
+        }
+    };
+    const edit = (lesson: DepartmentLesson, kind: Kind, id?: string, toggle = false) => {
+        if (kind === "instructorId" && id) {
+            const option = lesson.instructors.find(o => o.id === id);
+            if (option?.blocker) {
+                setError(option.blocker);
+                setChooser({ lesson: keyOf(lesson), kind, ids: assigned(lesson, kind), changed: false });
+            } else {
+                chooseInstructor(lesson, id);
+            }
+            return;
+        }
+        const previous = assigned(lesson, kind);
+        const ids = !id ? previous : previous.includes(id) ? toggle ? previous.filter(v => v !== id) : previous : [...previous, id];
+        setError(""); setChooser({ lesson: keyOf(lesson), kind, ids, changed: ids !== previous });
+    };
+    const showChart = (l: DepartmentLesson, chartDate?: string) => {
+        setPicked(undefined); setChooser(undefined); setDetailId("");
+        update({ lesson: keyOf(l), view: "resources", ...(chartDate ? { chartDate } : {}) });
+    };
+    const subject = (l: DepartmentLesson) => {
+        const e = l.events[0], d = e.details!;
+        return <><strong>{e.subject?.name}</strong><small>{d.audiences.map(audienceName).join(", ")} · {eventTypes[d.type]}</small></>;
+    };
+    const palette = (kind: Kind) => <aside className="stage-panel stage-resources"><h2>{plural(kind)}</h2><div className="stage-palette">
+        {board && resources(board, kind).map(r => <button key={r.id} className="stage-choice" disabled={busy} draggable
+            aria-pressed={picked?.kind === kind && picked.id === r.id} onClick={() => setPicked(picked?.kind === kind && picked.id === r.id ? undefined : { kind, id: r.id })}
+            onDragStart={e => { e.dataTransfer.setData(dragType, JSON.stringify({ kind, id: r.id })); e.dataTransfer.effectAllowed = "copy"; }}>
+            <strong>{r.name}</strong>{"capacity" in r && <small>{r.capacity} мест</small>}</button>)}
+        {board && !resources(board, kind).length && <p>Нет ресурсов кафедры.</p>}</div></aside>;
+    const target = (l: DepartmentLesson, kind: Kind) => {
+        const selected = assigned(l, kind);
+        const opts = choices(l, kind);
+        const active = selected.length === 1 ? opts.all.find(o => o.id === selected[0]) : undefined;
+        const suggested = opts.best;
+        const complete = suggested && l.events.every(e => eventResources(e, kind).length === 1 && eventResources(e, kind)[0] === suggested.id);
+        const names = selected.map(id => name(kind, id)).join(", ");
+        return <div className="stage-target"><button disabled={busy} className={"stage-drop" + (selected.length ? " filled" : "") + (!chart && active ? " signal " + active.tone : "")}
+            aria-label={`${kindName(kind)}, ${names || "назначить"}, ${l.events[0].subject?.name}, ${lessonTime(l.events[0])}`}
+            title={active?.reason} onDragOver={e => { if (e.dataTransfer.types.includes(dragType)) e.preventDefault(); }}
+            onDrop={e => {
+                e.preventDefault();
+                const data = e.dataTransfer.getData(dragType);
+                if (!data || !board) return;
+                const match = resources(board, kind).find(r => JSON.stringify({ kind, id: r.id }) === data);
+                if (match) edit(l, kind, match.id);
+            }} onClick={() => picked?.kind === kind ? edit(l, kind, picked.id) : edit(l, kind)}>
+            <small>{kindName(kind)}</small><strong>{names || "+ Назначить"}</strong>
+            {active?.warning && <small>{active.label}</small>}</button>
+            {!chart && (selected.length > 1 ? <small>{kind === "roomId" ? "Распределение по аудиториям" : "Выберите одного преподавателя"}</small>
+                : complete ? <small className="signal green">Минимум окон · {suggested.label}</small>
+                : suggested ? <button className="signal green stage-suggestion" disabled={busy} title={suggested.reason}
+                    aria-label={`Назначить по автовыбору · ${name(kind, suggested.id)} · ${l.events[0].subject?.name}`}
+                    onClick={() => void perform(l, kind, [suggested.id], true)}><strong>{name(kind, suggested.id)}</strong><small>{suggested.label}</small></button>
+                : opts.all.every(o => o.blocker) ? <small className="signal red">{kind === "roomId" ? "Одной аудитории недостаточно или она недоступна" : "Нет одиночного автовыбора"}</small>
+                : null)}</div>;
+    };
+    const retryBoard = () => { if (meta?.error) setMetaRetry(v => v + 1); else setRetry(v => v + 1); };
+    return <>
+        <div className="stage-heading"><div><small>{term?.name}</small><h1>Шахматка</h1>
+            {board && <p>Аудитория и преподаватель назначены для {lessons.filter(l => count(l) === 2).length} из {lessons.length} занятий.</p>}</div>
+            {allowed.length > 1 && <SchedulaSelect label="Кафедра" value={dep} disabled={busy}
+                options={departments.filter(d => allowed.includes(d.value))}
+                onChange={department => { setPicked(undefined); setChooser(undefined); setError(""); update({ department: String(department), lesson: "" }); }} />}</div>
+        <div className="stage-tools stage-department-tools"><nav aria-label="Вид назначений">{[
+            { view: "list", label: "Шахматка списком", Icon: List }, { view: "resources", label: "Ресурсная диаграмма", Icon: ChartNoAxesGantt },
+        ].map(({ view, label, Icon }) =>
+            <button key={view} aria-current={(chart ? "resources" : "list") === view ? "page" : undefined}
+                onClick={() => { setPicked(undefined); update({ view }); }}><Icon aria-hidden size={16} />{label}</button>)}</nav>
+            <SchedulaSelect label="Семестр" value={termId} onChange={workload => update({ workload, lesson: "" })}
+                options={terms.map(t => ({ value: t.id, label: t.name }))} />
+            <fieldset><legend>Показать пары</legend>{weeks.map(w => <label key={w.value}><input type="radio" name="department-weeks" checked={rhythm === w.value} onChange={() => update({ departmentWeeks: String(w.value) })} /> {w.label}</label>)}</fieldset>
+            <SchedulaSelect label="Мин. перерыв ресурса" value={minBreak} onChange={value => update({ break: String(value) })}
+                options={[5, 10, 15, 20].map(value => ({ value, label: `${value} мин` }))} /></div>
+        {error && !chooser && <p role="alert">{error}</p>}
+        {state?.error || meta?.error ? <CommonServiceError service="schedula" hint={state?.error ?? meta?.error} onRetry={retryBoard} /> :
+            meta?.data && !terms.length ? <p>Нет настроенных семестров.</p> : !board ? <p role="status">Загружаем пары и занятость…</p> :
+            !chart ? <div className="stage-department">{palette("roomId")}<section className="stage-panel stage-list"><h2>Пары кафедры</h2>
+                <p>{picked ? name(picked.kind, picked.id) + " · нажмите на поле «" + kindName(picked.kind) + "» у пары." : "Выберите или перетащите ресурс. Автовыбор сравнивает окна по всем датам пары."}</p>
+                {!lessons.length && !published.length && !untimed.length && <p>На выбранных неделях у кафедры нет пар.</p>}
+                {untimed.length > 0 && <section><h3>Без назначений · ожидают времени</h3>
+                    <p>Отдел расписания указывает дату и время в календаре.</p>
+                    {untimed.map(e => <p key={e.id}>{e.subject?.name} · {e.details?.audiences.map(audienceName).join(", ")}</p>)}
+                </section>}
+                {[1, 0, 2].map(n => lessons.some(l => count(l) === n) && <section key={n}><h3>{sectionLabels[n]}</h3>
+                    {[Recurrence.EVEN, Recurrence.ODD, Recurrence.WEEKLY, Recurrence.UNSPECIFIED].map(r => {
+                        const group = lessons.filter(l => count(l) === n && l.events[0].recurrence === r);
+                        return group.length > 0 && <div key={r}><h4>{weekName(r) ?? "Разовые занятия"}</h4>{group.map(l => {
+                            const event = l.events.find(e => weekMatches(e.details!.date, term!.dateFrom, rhythm))!;
+                            return <div className="stage-assignment" key={keyOf(l)}>{target(l, "roomId")}
+                                <button className="stage-subject" title="Открыть карточку пары" onClick={() => setDetailId(event.id)}>
+                                    {subject(l)}<span>{lessonTime(event)}</span>
+                                    {l.warnings.map(w => <small className="stage-assignment-warning" key={w}>{w}</small>)}
+                                </button>
+                                {target(l, "instructorId")}</div>;
+                        })}</div>;
+                    })}</section>)}
+                {published.length > 0 && <section><h3>Опубликованные занятия</h3><div className="stage-palette">
+                    {published.map(e => <button key={e.id} className={"stage-choice" + (e.assignmentWarnings.length ? " signal red" : "")} onClick={() => setDetailId(e.id)}>
+                        <strong>{e.subject?.name}</strong><span>{dateLabel(e.details!.date)} · {eventTime(e)}</span>
+                        <small>{e.details!.audiences.map(audienceName).join(", ")}</small>{e.assignmentWarnings.map(w => <small key={w}>⚠ {w}</small>)}</button>)}</div></section>}
+                </section>{palette("instructorId")}</div> :
+            !current ? <p>{published.length ? "Опубликованные занятия доступны в шахматке списком." : "На выбранных неделях у кафедры нет пар."}</p> : <div className="stage-layout"><aside className="stage-panel"><h2>Пары кафедры</h2><div className="stage-palette">
+                {lessons.map(l => <button key={keyOf(l)} className="stage-choice" aria-pressed={l === current} onClick={() => showChart(l)}>
+                    <small>{lessonTime(l.events[0])} {weekName(l.events[0].recurrence)}</small>{subject(l)}</button>)}</div></aside>
+                <section className="stage-panel">
+                    <div className="stage-context"><div><h2>{current.events[0].subject?.name}</h2>
+                        <div className="stage-context-meta">
+                            <span>{eventTypes[current.events[0].details!.type]}</span>
+                            <span><Users aria-hidden size={14} />{current.events[0].details!.audiences.map(audienceName).join(", ")}</span>
+                            <span><Clock aria-hidden size={14} />{lessonTime(current.events[0])}</span>
+                        </div></div>
+                        <div className="stage-context-assignments">{kinds.map(k => <div key={k}>{target(current, k)}</div>)}</div>
+                    </div>
+                    <div className="stage-tools">
+                        <SchedulaSelect label="Занятость на дату" value={chartDate} onChange={value => update({ chartDate: value })}
+                            options={dates.map(value => ({ value, label: dateLabel(value) }))} />
+                        {selectedEvent && <Button variant="outline" onClick={() => setTransfer(selectedEvent)}>Запросить перенос</Button>}</div>
+                    {current.warnings.map(w => <p className="signal red" key={w}>⚠ {w}</p>)}
+                    <div className="stage-scroll" tabIndex={0} aria-label="Занятость в день пары"><div className="stage-chart">
+                        <div className="stage-lane"><strong>Время</strong><div className="stage-axis">{[510, 630, 750, 870, 990, 1110, 1230].map(t => <span key={t} style={bar(t, 0)}>{timeLabel(t)}</span>)}</div></div>
+                        <h3>Группы</h3>{selectedEvent?.details!.audiences.map(a => <div className="stage-lane" key={audienceName(a)}><strong>{audienceName(a)}</strong>
+                            <Track events={board.occupied.filter(b => b.date === chartDate && b.audiences.some(v => v.group === a.group && (!a.subgroup || !v.subgroup || a.subgroup === v.subgroup)))} event={selectedEvent} onOpen={openInterval} /></div>)}
+                        {(["instructorId", "roomId"] as Kind[]).map(k => <section key={k}><h3>{plural(k)}</h3>
+                            {selectedEvent && choices(current, k, chartDate).all.map(o => {
+                                const selectedIds = eventResources(selectedEvent, k);
+                                const selected = selectedIds.includes(o.id);
+                                const joint = selected && selectedIds.length > 1;
+                                const allocation = k === "roomId" && selectedEvent?.roomAllocations.find(a => a.room?.id === o.id);
+                                const label = joint
+                                    ? k === "instructorId" ? "Выберите одного преподавателя" : allocation ? `Распределено ${allocation.seats} из ${allocation.room?.capacity} мест` : "Распределение по аудиториям"
+                                    : o.description;
+                                const tone = joint ? undefined : o.tone;
+                                return <div className="stage-lane" key={o.id}><button className={"stage-lane-resource" + (tone ? " signal " + tone : "")}
+                                    title={joint ? label : o.reason} aria-pressed={selected} disabled={busy || k === "instructorId" && !!o.blocker && !selected}
+                                    onClick={() => edit(current, k, k === "instructorId" && selected ? undefined : o.id, true)}>
+                                    <span className="stage-resource-check"><Check aria-hidden size={14} /></span>
+                                    <span><strong>{name(k, o.id)}{selected && " · Назначено"}</strong><small>{label}</small></span></button>
+                                    <Track events={board.occupied.filter(b => b.date === chartDate && occupiedIds(b, k).includes(o.id))}
+                                        event={selectedEvent} onOpen={openInterval} room={k === "roomId" ? board.rooms.find(r => r.id === o.id) : undefined} tone={tone} /></div>;
+                            })}
+                            {!options(current, k).length && <p>Нет ресурсов кафедры.</p>}</section>)}
+                    </div></div></section></div>}
+        {details && <Dialog open onOpenChange={open => { if (!open) setDetailId(""); }}>
+            <DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>{details.subject?.name} · {dateLabel(details.details!.date)}</DialogTitle></DialogHeader>
+                {detailEvents.length > 1 && <SchedulaSelect label="Дата занятия" value={detailId} onChange={setDetailId}
+                    options={detailEvents.map(e => ({ value: e.id, label: dateLabel(e.details!.date) }))} />}
+                <SchedulaEventDetails event={details} withWorkload={false} canCancel={false} canGoRemote={false} onRefresh={retryBoard}>
+                    <Button variant="outline" onClick={() => { setDetailId(""); setTransfer(details); }}>Запросить перенос</Button>
+                    {!chart && detailLesson && <Button variant="outline" onClick={() => showChart(detailLesson, details.details!.date)}>Открыть на диаграмме</Button>}
+                </SchedulaEventDetails></DialogContent></Dialog>}
+        {transfer && <SchedulaTransferDialog event={transfer} departmentId={dep} seriesDates={transferDates} onClose={() => setTransfer(undefined)} onRefresh={retryBoard}
+            onSubmitted={() => { setTransfer(undefined); update({ tab: "transfers" }); }} />}
+        {interval && <Dialog open onOpenChange={open => {if (!open) setInterval(undefined);}}><DialogContent aria-describedby={undefined}>
+            <DialogHeader><DialogTitle>{interval.title}</DialogTitle></DialogHeader><p>{dateLabel(interval.date)} · {timeLabel(interval.start)}–{timeLabel(interval.start + interval.duration)}</p>
+            {interval.audiences.length > 0 && <p>{interval.audiences.map(audienceName).join(", ")}</p>}
+            {kinds.filter(k => occupiedIds(interval,k).length).map(k => <p key={k}>{plural(k)} · {occupiedIds(interval,k).map(id => name(k,id)).join(", ")}</p>)}</DialogContent></Dialog>}
+        {chooser && modalLesson && <Dialog open onOpenChange={open => { if (!open && !busy) { setChooser(undefined); setError(""); } }}><DialogContent aria-describedby={undefined} className="gap-3 sm:max-w-lg">
+            <DialogHeader><DialogTitle>{chooser.kind === "roomId" ? "Назначить аудитории" : "Назначить преподавателя"}</DialogTitle></DialogHeader>
+            <div className="stage-dialog-lesson">{subject(modalLesson)}<small>{lessonTime(modalLesson.events[0])}</small></div>
+            <div className="stage-resource-options">
+                {choices(modalLesson, chooser.kind).all.map(o => {
+                    const selected = chooser.ids.includes(o.id);
+                    const selectedInstructor = selected && chooser.ids.length === 1;
+                    const joint = selected && chooser.kind === "roomId" && chooser.ids.length > 1;
+                    const content = <span><strong>{name(chooser.kind, o.id)}</strong><small>{o.description}</small></span>;
+                    const className = "stage-option" + (joint ? "" : " signal " + o.tone);
+                    return chooser.kind === "roomId" ? <label key={o.id} className={className} title={o.reason}>
+                        <input type="checkbox" checked={selected} disabled={busy}
+                            onChange={e => setChooser({ ...chooser, changed: true, ids: e.target.checked ? [...chooser.ids, o.id] : chooser.ids.filter(id => id !== o.id) })} />
+                        {content}</label> : <button type="button" key={o.id} className={className} title={o.reason} aria-pressed={selectedInstructor}
+                        disabled={busy || !!o.blocker || selectedInstructor && !chooser.changed} onClick={() => chooseInstructor(modalLesson, o.id)}>
+                        {selectedInstructor ? <Check aria-hidden size={16} /> : <User aria-hidden size={16} />}{content}</button>;
+                })}
+                {!options(modalLesson, chooser.kind).length && <p>Нет ресурсов кафедры.</p>}
+            </div>
+            <div className="empty:absolute" aria-live="polite"><SchedulaPlacementIssues warnings={preview?.data?.warnings} /></div>
+            {(preview?.data?.blocker || preview?.error) && <p role="alert">{preview.data?.blocker || preview.error}</p>}
+            {!!preview?.data?.allocations.length && !preview.data.blocker && <ul className="stage-allocations">
+                {preview.data.allocations.map(a => <li key={a.date}>{dateLabel(a.date)} · {a.rooms.map(r => r.room?.name + " — " + r.seats + " чел.").join(", ")}</li>)}</ul>}
+            {error && <p role="alert">{error}</p>}
+            <DialogFooter>
+                {(chooser.kind === "roomId" ? chooser.ids.length > 0 : assigned(modalLesson, chooser.kind).length > 0) && <Button variant="outline" disabled={busy} onClick={() => chooser.kind === "roomId"
+                    ? setChooser({ ...chooser, ids: [], changed: true }) : void perform(modalLesson, chooser.kind, [])}>
+                    {chooser.kind === "roomId" ? "Очистить выбор" : "Снять назначение"}</Button>}
+                {(chooser.kind === "roomId" || chooser.changed) && <Button disabled={busy || !preview?.data || !!preview.data.blocker}
+                    onClick={() => void perform(modalLesson, chooser.kind, chooser.ids, false, preview?.data?.confirmation)}>
+                    {preview?.data?.warnings.length ? "Подтвердить назначение" : chooser.ids.length ? "Сохранить назначение" : "Снять назначение"}</Button>}
+            </DialogFooter>
+        </DialogContent></Dialog>}
+    </>;
+}
+
+function bar(start: number, duration: number): CSSProperties {
+    const left = Math.max(0, (start - 510) / 825 * 100);
+    return { left: left + "%", width: Math.max(0, Math.min(100 - left, (start + duration - 510) / 825 * 100 - left)) + "%" };
+}
+
+function Track({ events, event, room, tone, onOpen }: {
+    events: BusyInterval[]; event: Event; room?: { opensAt: number; closesAt: number };
+    tone?: keyof typeof toneLabels; onOpen: (interval: BusyInterval) => void;
+}) {
+    const detail = event.details!;
+    const ends: number[] = [];
+    const blocks = events.toSorted((a, b) => a.start - b.start || b.duration - a.duration).map(event => {
+        let lane = ends.findIndex(end => end <= event.start);
+        if (lane < 0) lane = ends.length;
+        ends[lane] = event.start + event.duration;
+        return { event, lane };
+    });
+    return <div style={{ minHeight: Math.max(1, ends.length) * 38 }} className={'stage-track ' + (tone ? 'signal ' + tone : '')}>
+        {room && room.opensAt > 510 && <i className="stage-closed" style={bar(510, room.opensAt - 510)} aria-label="Аудитория закрыта" />}
+        {room && room.closesAt < 1335 && <i className="stage-closed" style={bar(room.closesAt, 1335 - room.closesAt)} aria-label="Аудитория закрыта" />}
+        <i style={bar(detail.startMinute!, detail.durationMinutes)} aria-label="Время выбранной пары" />
+        {blocks.map(({ event: b, lane }, i) => <button key={i} style={{ ...bar(b.start, b.duration), top: 4 + lane * 38, height: 31 }} onClick={() => onOpen(b)} title={b.title + " · " + timeLabel(b.start) + "–" + timeLabel(b.start + b.duration)}>
+            {b.title}<small>{timeLabel(b.start)}–{timeLabel(b.start + b.duration)}</small></button>)}</div>;
+}

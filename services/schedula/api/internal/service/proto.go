@@ -1,6 +1,7 @@
 package service
 
 import (
+	"strings"
 	"time"
 
 	"dvgmu/schedula/internal/domain/models"
@@ -29,13 +30,19 @@ func eventSnapshot(e models.Event, status scheduleenum.EventStatus) *pb.Event {
 	for _, a := range e.Audiences {
 		in.Audiences = append(in.Audiences, &pb.Audience{Group: a.Group, Subgroup: a.Subgroup, Course: a.Course})
 	}
-	result := &pb.Event{Id: e.ID, Revision: e.Revision, Status: status, Details: in, Subject: subjectProto(e.Subject), Change: e.ChangeType}
+	result := &pb.Event{Id: e.ID, Revision: e.Revision, Status: status, DepartmentId: e.DepartmentID, Recurrence: e.Recurrence, Details: in, Subject: subjectProto(e.Subject), Change: e.ChangeType}
 	if e.RoomID != nil {
 		in.RoomId = *e.RoomID
 		result.Room = roomProto(e.Room)
 		if e.Room.Remote() {
 			in.MeetingPoint = ""
 		}
+	}
+	for _, id := range e.InstructorIDs() {
+		result.AssignedInstructors = append(result.AssignedInstructors, &pb.Instructor{Id: id})
+	}
+	for _, a := range e.Allocations {
+		result.RoomAllocations = append(result.RoomAllocations, &pb.RoomAllocation{Room: roomProto(a.Room), Seats: a.Seats})
 	}
 	if e.SeriesID != nil {
 		result.SeriesId = *e.SeriesID
@@ -52,6 +59,15 @@ func publicEventProto(e models.Event) *pb.PublicEvent {
 	}
 	if !result.Remote {
 		result.Site, result.Address = e.Room.Site.Name, e.Room.Site.Address
+	}
+	if len(e.Allocations) > 0 {
+		var rooms []string
+		for _, a := range e.Allocations {
+			rooms = append(rooms, strings.Join([]string{a.Room.Name, a.Room.Site.Name}, " · "))
+		}
+		result.Room = strings.Join(rooms, ", ")
+		result.Site = ""
+		result.Address = ""
 	}
 	seen := make(map[string]bool)
 	for _, a := range e.Audiences {
@@ -89,8 +105,8 @@ func periodProto(p models.AcademicPeriod) *pb.AcademicPeriod {
 
 func changeProto(c models.Change) *pb.Change {
 	result := &pb.Change{
-		Id: c.ID, Type: c.Type, Status: c.Status, Before: eventSnapshot(c.Before, c.Before.Status), After: eventSnapshot(c.After, c.After.Status),
-		Reason: c.Reason, AuthorId: c.AuthorID, AuthorName: c.AuthorName, SubmittedAt: c.SubmittedAt.UTC().Format(time.RFC3339),
+		Id: c.ID, RequestingDepartmentId: c.RequestingDepartmentID, Type: c.Type, Status: c.Status, Before: eventSnapshot(c.Before, c.Before.Status), After: eventSnapshot(c.After, c.After.Status),
+		SeriesDates: c.SeriesDates, Reason: c.Reason, AuthorId: c.AuthorID, AuthorName: c.AuthorName, SubmittedAt: c.SubmittedAt.UTC().Format(time.RFC3339),
 		ReviewerId: c.ReviewerID, Decision: c.Decision,
 	}
 	if c.DecidedAt != nil {

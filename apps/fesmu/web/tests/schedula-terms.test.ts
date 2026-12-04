@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { academicYearSemesters, academicYearStart, holidayTerms, semesterOnDate } from "../src/widgets/schedula/schedula-terms.utils.ts";
+import { academicYears, academicYearSemesters, academicYearStart, semesterOnDate, termsInAcademicYear } from "../src/widgets/schedula/schedula-terms.utils.ts";
 
 const defaults = academicYearSemesters(2026);
 const autumn = { ...defaults.autumn, id: "autumn", dateTo: "2027-01-15" };
@@ -16,11 +16,10 @@ test("the academic year has named autumn and spring semesters across two calenda
     });
 });
 
-test("both semester links offer holidays on the same pair of date ranges", () => {
-    const terms = [autumn, archive, spring];
-    const ranges = holidayTerms(terms, spring);
+test("holiday dates are limited to the configured semesters of the chosen academic year", () => {
+    const nextAutumn = { ...academicYearSemesters(2027).autumn, id: "next-autumn" };
+    const ranges = termsInAcademicYear([nextAutumn, spring, autumn], 2026);
     assert.deepEqual(ranges, [autumn, spring]);
-    assert.deepEqual(holidayTerms(terms, autumn), ranges);
     assert.equal(semesterOnDate(ranges, "2026-11-04"), autumn);
     assert.equal(semesterOnDate(ranges, "2027-01-15"), autumn);
     assert.equal(semesterOnDate(ranges, "2027-01-20"), undefined);
@@ -30,10 +29,12 @@ test("both semester links offer holidays on the same pair of date ranges", () =>
     assert.equal(semesterOnDate(ranges, "2027-09-01"), undefined);
 });
 
-test("historic semesters with no partner keep their own holidays and a named winter semester can pair with autumn", () => {
+test("each year is listed once and includes historic semesters regardless of their names", () => {
     const winter = { ...spring, name: "Зимний семестр 2026/27" };
     const nextAutumn = { ...academicYearSemesters(2027).autumn, id: "next-autumn" };
-    assert.deepEqual(holidayTerms([autumn, archive, nextAutumn], autumn), [autumn]);
-    assert.deepEqual(holidayTerms([autumn, archive, winter], archive), [archive]);
-    assert.deepEqual(holidayTerms([autumn, archive, winter], autumn), [autumn, winter]);
+    const terms = [winter, nextAutumn, archive, autumn];
+    assert.deepEqual(academicYears(terms), [2027, 2026]);
+    assert.deepEqual(termsInAcademicYear(terms, 2026), [autumn, archive, winter]);
+    assert.deepEqual(termsInAcademicYear(terms, 2027), [nextAutumn]);
+    assert.equal(semesterOnDate(termsInAcademicYear(terms, 2026), "2027-01-20"), archive);
 });

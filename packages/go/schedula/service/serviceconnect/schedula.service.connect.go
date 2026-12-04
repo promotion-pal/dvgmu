@@ -90,6 +90,21 @@ const (
 	// SchedulaServiceWorkloadSaveProcedure is the fully-qualified name of the SchedulaService's
 	// WorkloadSave RPC.
 	SchedulaServiceWorkloadSaveProcedure = "/contract.schedula.service.SchedulaService/WorkloadSave"
+	// SchedulaServiceGroupWeekFetchProcedure is the fully-qualified name of the SchedulaService's
+	// GroupWeekFetch RPC.
+	SchedulaServiceGroupWeekFetchProcedure = "/contract.schedula.service.SchedulaService/GroupWeekFetch"
+	// SchedulaServiceDepartmentBoardFetchProcedure is the fully-qualified name of the SchedulaService's
+	// DepartmentBoardFetch RPC.
+	SchedulaServiceDepartmentBoardFetchProcedure = "/contract.schedula.service.SchedulaService/DepartmentBoardFetch"
+	// SchedulaServiceDepartmentAssignProcedure is the fully-qualified name of the SchedulaService's
+	// DepartmentAssign RPC.
+	SchedulaServiceDepartmentAssignProcedure = "/contract.schedula.service.SchedulaService/DepartmentAssign"
+	// SchedulaServiceDepartmentRoomSaveProcedure is the fully-qualified name of the SchedulaService's
+	// DepartmentRoomSave RPC.
+	SchedulaServiceDepartmentRoomSaveProcedure = "/contract.schedula.service.SchedulaService/DepartmentRoomSave"
+	// SchedulaServiceDepartmentRoomReplaceProcedure is the fully-qualified name of the
+	// SchedulaService's DepartmentRoomReplace RPC.
+	SchedulaServiceDepartmentRoomReplaceProcedure = "/contract.schedula.service.SchedulaService/DepartmentRoomReplace"
 	// SchedulaServiceWorkloadGridFetchProcedure is the fully-qualified name of the SchedulaService's
 	// WorkloadGridFetch RPC.
 	SchedulaServiceWorkloadGridFetchProcedure = "/contract.schedula.service.SchedulaService/WorkloadGridFetch"
@@ -152,6 +167,11 @@ type SchedulaServiceClient interface {
 	CoursePlanSave(context.Context, *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error)
 	WorkloadFetch(context.Context, *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error)
 	WorkloadSave(context.Context, *connect.Request[service.WorkloadSaveRequest]) (*connect.Response[service.WorkloadSaveResponse], error)
+	GroupWeekFetch(context.Context, *connect.Request[service.GroupWeekFetchRequest]) (*connect.Response[service.GroupWeekFetchResponse], error)
+	DepartmentBoardFetch(context.Context, *connect.Request[service.DepartmentBoardFetchRequest]) (*connect.Response[service.DepartmentBoardFetchResponse], error)
+	DepartmentAssign(context.Context, *connect.Request[service.DepartmentAssignRequest]) (*connect.Response[service.DepartmentAssignResponse], error)
+	DepartmentRoomSave(context.Context, *connect.Request[service.DepartmentRoomSaveRequest]) (*connect.Response[service.DepartmentRoomSaveResponse], error)
+	DepartmentRoomReplace(context.Context, *connect.Request[service.DepartmentRoomReplaceRequest]) (*connect.Response[service.DepartmentRoomReplaceResponse], error)
 	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
 	WorkloadPlace(context.Context, *connect.Request[service.WorkloadPlaceRequest]) (*connect.Response[service.WorkloadPlaceResponse], error)
 	WorkloadUnplace(context.Context, *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error)
@@ -292,6 +312,36 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(schedulaServiceMethods.ByName("WorkloadSave")),
 			connect.WithClientOptions(opts...),
 		),
+		groupWeekFetch: connect.NewClient[service.GroupWeekFetchRequest, service.GroupWeekFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceGroupWeekFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("GroupWeekFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		departmentBoardFetch: connect.NewClient[service.DepartmentBoardFetchRequest, service.DepartmentBoardFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceDepartmentBoardFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("DepartmentBoardFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		departmentAssign: connect.NewClient[service.DepartmentAssignRequest, service.DepartmentAssignResponse](
+			httpClient,
+			baseURL+SchedulaServiceDepartmentAssignProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("DepartmentAssign")),
+			connect.WithClientOptions(opts...),
+		),
+		departmentRoomSave: connect.NewClient[service.DepartmentRoomSaveRequest, service.DepartmentRoomSaveResponse](
+			httpClient,
+			baseURL+SchedulaServiceDepartmentRoomSaveProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("DepartmentRoomSave")),
+			connect.WithClientOptions(opts...),
+		),
+		departmentRoomReplace: connect.NewClient[service.DepartmentRoomReplaceRequest, service.DepartmentRoomReplaceResponse](
+			httpClient,
+			baseURL+SchedulaServiceDepartmentRoomReplaceProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("DepartmentRoomReplace")),
+			connect.WithClientOptions(opts...),
+		),
 		workloadGridFetch: connect.NewClient[service.WorkloadGridFetchRequest, service.WorkloadGridFetchResponse](
 			httpClient,
 			baseURL+SchedulaServiceWorkloadGridFetchProcedure,
@@ -375,38 +425,43 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // schedulaServiceClient implements SchedulaServiceClient.
 type schedulaServiceClient struct {
-	scheduleFetch       *connect.Client[service.ScheduleFetchRequest, service.ScheduleFetchResponse]
-	publicScheduleFetch *connect.Client[service.PublicScheduleFetchRequest, service.PublicScheduleFetchResponse]
-	catalogFetch        *connect.Client[service.CatalogFetchRequest, service.CatalogFetchResponse]
-	catalogSave         *connect.Client[service.CatalogSaveRequest, service.CatalogSaveResponse]
-	eventSave           *connect.Client[service.EventSaveRequest, service.EventSaveResponse]
-	completenessFetch   *connect.Client[service.CompletenessFetchRequest, service.CompletenessFetchResponse]
-	eventCheckFetch     *connect.Client[service.EventCheckFetchRequest, service.EventCheckFetchResponse]
-	eventPublish        *connect.Client[service.EventPublishRequest, service.EventPublishResponse]
-	slotsFetch          *connect.Client[service.SlotsFetchRequest, service.SlotsFetchResponse]
-	changeCreate        *connect.Client[service.ChangeCreateRequest, service.ChangeCreateResponse]
-	changeDecide        *connect.Client[service.ChangeDecideRequest, service.ChangeDecideResponse]
-	changeHistoryFetch  *connect.Client[service.ChangeHistoryFetchRequest, service.ChangeHistoryFetchResponse]
-	changeQueueFetch    *connect.Client[service.ChangeQueueFetchRequest, service.ChangeQueueFetchResponse]
-	changeOptionsFetch  *connect.Client[service.ChangeOptionsFetchRequest, service.ChangeOptionsFetchResponse]
-	coursePlanFetch     *connect.Client[service.CoursePlanFetchRequest, service.CoursePlanFetchResponse]
-	facultySave         *connect.Client[service.FacultySaveRequest, service.FacultySaveResponse]
-	coursePlanSave      *connect.Client[service.CoursePlanSaveRequest, service.CoursePlanSaveResponse]
-	workloadFetch       *connect.Client[service.WorkloadFetchRequest, service.WorkloadFetchResponse]
-	workloadSave        *connect.Client[service.WorkloadSaveRequest, service.WorkloadSaveResponse]
-	workloadGridFetch   *connect.Client[service.WorkloadGridFetchRequest, service.WorkloadGridFetchResponse]
-	workloadPlace       *connect.Client[service.WorkloadPlaceRequest, service.WorkloadPlaceResponse]
-	workloadUnplace     *connect.Client[service.WorkloadUnplaceRequest, service.WorkloadUnplaceResponse]
-	eventMove           *connect.Client[service.EventMoveRequest, service.EventMoveResponse]
-	eventCancel         *connect.Client[service.EventCancelRequest, service.EventCancelResponse]
-	eventWorkloadFetch  *connect.Client[service.EventWorkloadFetchRequest, service.EventWorkloadFetchResponse]
-	holidayDelete       *connect.Client[service.HolidayDeleteRequest, service.HolidayDeleteResponse]
-	termFetch           *connect.Client[service.TermFetchRequest, service.TermFetchResponse]
-	holidayFetch        *connect.Client[service.HolidayFetchRequest, service.HolidayFetchResponse]
-	eventRemote         *connect.Client[service.EventRemoteRequest, service.EventRemoteResponse]
-	feedbackStatusFetch *connect.Client[service.FeedbackStatusFetchRequest, service.FeedbackStatusFetchResponse]
-	feedbackSubmit      *connect.Client[service.FeedbackSubmitRequest, service.FeedbackSubmitResponse]
-	feedbackFetch       *connect.Client[service.FeedbackFetchRequest, service.FeedbackFetchResponse]
+	scheduleFetch         *connect.Client[service.ScheduleFetchRequest, service.ScheduleFetchResponse]
+	publicScheduleFetch   *connect.Client[service.PublicScheduleFetchRequest, service.PublicScheduleFetchResponse]
+	catalogFetch          *connect.Client[service.CatalogFetchRequest, service.CatalogFetchResponse]
+	catalogSave           *connect.Client[service.CatalogSaveRequest, service.CatalogSaveResponse]
+	eventSave             *connect.Client[service.EventSaveRequest, service.EventSaveResponse]
+	completenessFetch     *connect.Client[service.CompletenessFetchRequest, service.CompletenessFetchResponse]
+	eventCheckFetch       *connect.Client[service.EventCheckFetchRequest, service.EventCheckFetchResponse]
+	eventPublish          *connect.Client[service.EventPublishRequest, service.EventPublishResponse]
+	slotsFetch            *connect.Client[service.SlotsFetchRequest, service.SlotsFetchResponse]
+	changeCreate          *connect.Client[service.ChangeCreateRequest, service.ChangeCreateResponse]
+	changeDecide          *connect.Client[service.ChangeDecideRequest, service.ChangeDecideResponse]
+	changeHistoryFetch    *connect.Client[service.ChangeHistoryFetchRequest, service.ChangeHistoryFetchResponse]
+	changeQueueFetch      *connect.Client[service.ChangeQueueFetchRequest, service.ChangeQueueFetchResponse]
+	changeOptionsFetch    *connect.Client[service.ChangeOptionsFetchRequest, service.ChangeOptionsFetchResponse]
+	coursePlanFetch       *connect.Client[service.CoursePlanFetchRequest, service.CoursePlanFetchResponse]
+	facultySave           *connect.Client[service.FacultySaveRequest, service.FacultySaveResponse]
+	coursePlanSave        *connect.Client[service.CoursePlanSaveRequest, service.CoursePlanSaveResponse]
+	workloadFetch         *connect.Client[service.WorkloadFetchRequest, service.WorkloadFetchResponse]
+	workloadSave          *connect.Client[service.WorkloadSaveRequest, service.WorkloadSaveResponse]
+	groupWeekFetch        *connect.Client[service.GroupWeekFetchRequest, service.GroupWeekFetchResponse]
+	departmentBoardFetch  *connect.Client[service.DepartmentBoardFetchRequest, service.DepartmentBoardFetchResponse]
+	departmentAssign      *connect.Client[service.DepartmentAssignRequest, service.DepartmentAssignResponse]
+	departmentRoomSave    *connect.Client[service.DepartmentRoomSaveRequest, service.DepartmentRoomSaveResponse]
+	departmentRoomReplace *connect.Client[service.DepartmentRoomReplaceRequest, service.DepartmentRoomReplaceResponse]
+	workloadGridFetch     *connect.Client[service.WorkloadGridFetchRequest, service.WorkloadGridFetchResponse]
+	workloadPlace         *connect.Client[service.WorkloadPlaceRequest, service.WorkloadPlaceResponse]
+	workloadUnplace       *connect.Client[service.WorkloadUnplaceRequest, service.WorkloadUnplaceResponse]
+	eventMove             *connect.Client[service.EventMoveRequest, service.EventMoveResponse]
+	eventCancel           *connect.Client[service.EventCancelRequest, service.EventCancelResponse]
+	eventWorkloadFetch    *connect.Client[service.EventWorkloadFetchRequest, service.EventWorkloadFetchResponse]
+	holidayDelete         *connect.Client[service.HolidayDeleteRequest, service.HolidayDeleteResponse]
+	termFetch             *connect.Client[service.TermFetchRequest, service.TermFetchResponse]
+	holidayFetch          *connect.Client[service.HolidayFetchRequest, service.HolidayFetchResponse]
+	eventRemote           *connect.Client[service.EventRemoteRequest, service.EventRemoteResponse]
+	feedbackStatusFetch   *connect.Client[service.FeedbackStatusFetchRequest, service.FeedbackStatusFetchResponse]
+	feedbackSubmit        *connect.Client[service.FeedbackSubmitRequest, service.FeedbackSubmitResponse]
+	feedbackFetch         *connect.Client[service.FeedbackFetchRequest, service.FeedbackFetchResponse]
 }
 
 // ScheduleFetch calls contract.schedula.service.SchedulaService.ScheduleFetch.
@@ -504,6 +559,31 @@ func (c *schedulaServiceClient) WorkloadSave(ctx context.Context, req *connect.R
 	return c.workloadSave.CallUnary(ctx, req)
 }
 
+// GroupWeekFetch calls contract.schedula.service.SchedulaService.GroupWeekFetch.
+func (c *schedulaServiceClient) GroupWeekFetch(ctx context.Context, req *connect.Request[service.GroupWeekFetchRequest]) (*connect.Response[service.GroupWeekFetchResponse], error) {
+	return c.groupWeekFetch.CallUnary(ctx, req)
+}
+
+// DepartmentBoardFetch calls contract.schedula.service.SchedulaService.DepartmentBoardFetch.
+func (c *schedulaServiceClient) DepartmentBoardFetch(ctx context.Context, req *connect.Request[service.DepartmentBoardFetchRequest]) (*connect.Response[service.DepartmentBoardFetchResponse], error) {
+	return c.departmentBoardFetch.CallUnary(ctx, req)
+}
+
+// DepartmentAssign calls contract.schedula.service.SchedulaService.DepartmentAssign.
+func (c *schedulaServiceClient) DepartmentAssign(ctx context.Context, req *connect.Request[service.DepartmentAssignRequest]) (*connect.Response[service.DepartmentAssignResponse], error) {
+	return c.departmentAssign.CallUnary(ctx, req)
+}
+
+// DepartmentRoomSave calls contract.schedula.service.SchedulaService.DepartmentRoomSave.
+func (c *schedulaServiceClient) DepartmentRoomSave(ctx context.Context, req *connect.Request[service.DepartmentRoomSaveRequest]) (*connect.Response[service.DepartmentRoomSaveResponse], error) {
+	return c.departmentRoomSave.CallUnary(ctx, req)
+}
+
+// DepartmentRoomReplace calls contract.schedula.service.SchedulaService.DepartmentRoomReplace.
+func (c *schedulaServiceClient) DepartmentRoomReplace(ctx context.Context, req *connect.Request[service.DepartmentRoomReplaceRequest]) (*connect.Response[service.DepartmentRoomReplaceResponse], error) {
+	return c.departmentRoomReplace.CallUnary(ctx, req)
+}
+
 // WorkloadGridFetch calls contract.schedula.service.SchedulaService.WorkloadGridFetch.
 func (c *schedulaServiceClient) WorkloadGridFetch(ctx context.Context, req *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error) {
 	return c.workloadGridFetch.CallUnary(ctx, req)
@@ -591,6 +671,11 @@ type SchedulaServiceHandler interface {
 	CoursePlanSave(context.Context, *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error)
 	WorkloadFetch(context.Context, *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error)
 	WorkloadSave(context.Context, *connect.Request[service.WorkloadSaveRequest]) (*connect.Response[service.WorkloadSaveResponse], error)
+	GroupWeekFetch(context.Context, *connect.Request[service.GroupWeekFetchRequest]) (*connect.Response[service.GroupWeekFetchResponse], error)
+	DepartmentBoardFetch(context.Context, *connect.Request[service.DepartmentBoardFetchRequest]) (*connect.Response[service.DepartmentBoardFetchResponse], error)
+	DepartmentAssign(context.Context, *connect.Request[service.DepartmentAssignRequest]) (*connect.Response[service.DepartmentAssignResponse], error)
+	DepartmentRoomSave(context.Context, *connect.Request[service.DepartmentRoomSaveRequest]) (*connect.Response[service.DepartmentRoomSaveResponse], error)
+	DepartmentRoomReplace(context.Context, *connect.Request[service.DepartmentRoomReplaceRequest]) (*connect.Response[service.DepartmentRoomReplaceResponse], error)
 	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
 	WorkloadPlace(context.Context, *connect.Request[service.WorkloadPlaceRequest]) (*connect.Response[service.WorkloadPlaceResponse], error)
 	WorkloadUnplace(context.Context, *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error)
@@ -727,6 +812,36 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		connect.WithSchema(schedulaServiceMethods.ByName("WorkloadSave")),
 		connect.WithHandlerOptions(opts...),
 	)
+	schedulaServiceGroupWeekFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceGroupWeekFetchProcedure,
+		svc.GroupWeekFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("GroupWeekFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceDepartmentBoardFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceDepartmentBoardFetchProcedure,
+		svc.DepartmentBoardFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("DepartmentBoardFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceDepartmentAssignHandler := connect.NewUnaryHandler(
+		SchedulaServiceDepartmentAssignProcedure,
+		svc.DepartmentAssign,
+		connect.WithSchema(schedulaServiceMethods.ByName("DepartmentAssign")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceDepartmentRoomSaveHandler := connect.NewUnaryHandler(
+		SchedulaServiceDepartmentRoomSaveProcedure,
+		svc.DepartmentRoomSave,
+		connect.WithSchema(schedulaServiceMethods.ByName("DepartmentRoomSave")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceDepartmentRoomReplaceHandler := connect.NewUnaryHandler(
+		SchedulaServiceDepartmentRoomReplaceProcedure,
+		svc.DepartmentRoomReplace,
+		connect.WithSchema(schedulaServiceMethods.ByName("DepartmentRoomReplace")),
+		connect.WithHandlerOptions(opts...),
+	)
 	schedulaServiceWorkloadGridFetchHandler := connect.NewUnaryHandler(
 		SchedulaServiceWorkloadGridFetchProcedure,
 		svc.WorkloadGridFetch,
@@ -845,6 +960,16 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceWorkloadFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceWorkloadSaveProcedure:
 			schedulaServiceWorkloadSaveHandler.ServeHTTP(w, r)
+		case SchedulaServiceGroupWeekFetchProcedure:
+			schedulaServiceGroupWeekFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceDepartmentBoardFetchProcedure:
+			schedulaServiceDepartmentBoardFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceDepartmentAssignProcedure:
+			schedulaServiceDepartmentAssignHandler.ServeHTTP(w, r)
+		case SchedulaServiceDepartmentRoomSaveProcedure:
+			schedulaServiceDepartmentRoomSaveHandler.ServeHTTP(w, r)
+		case SchedulaServiceDepartmentRoomReplaceProcedure:
+			schedulaServiceDepartmentRoomReplaceHandler.ServeHTTP(w, r)
 		case SchedulaServiceWorkloadGridFetchProcedure:
 			schedulaServiceWorkloadGridFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceWorkloadPlaceProcedure:
@@ -954,6 +1079,26 @@ func (UnimplementedSchedulaServiceHandler) WorkloadFetch(context.Context, *conne
 
 func (UnimplementedSchedulaServiceHandler) WorkloadSave(context.Context, *connect.Request[service.WorkloadSaveRequest]) (*connect.Response[service.WorkloadSaveResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.WorkloadSave is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) GroupWeekFetch(context.Context, *connect.Request[service.GroupWeekFetchRequest]) (*connect.Response[service.GroupWeekFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.GroupWeekFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) DepartmentBoardFetch(context.Context, *connect.Request[service.DepartmentBoardFetchRequest]) (*connect.Response[service.DepartmentBoardFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.DepartmentBoardFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) DepartmentAssign(context.Context, *connect.Request[service.DepartmentAssignRequest]) (*connect.Response[service.DepartmentAssignResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.DepartmentAssign is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) DepartmentRoomSave(context.Context, *connect.Request[service.DepartmentRoomSaveRequest]) (*connect.Response[service.DepartmentRoomSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.DepartmentRoomSave is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) DepartmentRoomReplace(context.Context, *connect.Request[service.DepartmentRoomReplaceRequest]) (*connect.Response[service.DepartmentRoomReplaceResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.DepartmentRoomReplace is not implemented"))
 }
 
 func (UnimplementedSchedulaServiceHandler) WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error) {

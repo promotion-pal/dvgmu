@@ -51,7 +51,7 @@ export default function InfrastructurePage() {
             description="Управление помещениями и инфраструктурой"
             action={
                 <div className="flex items-center gap-3">
-                    <Button asChild size="sm" variant="outline"><Link to={ROUTE.FACILITIES}>Аудиторный фонд</Link></Button>
+                    <Button asChild size="sm" variant="outline"><Link to={ROUTE.FACILITIES}>Реестр помещений</Link></Button>
                     <ViewToggle view={view} onChange={(next) => setView((current) => ({ ...current, view: next }))} />
                     <PlusIcon
                         className="size-4 cursor-pointer"

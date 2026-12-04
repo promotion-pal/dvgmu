@@ -51,3 +51,7 @@ export function placementDateGroups(entries: Pick<WorkloadDate, "date" | "blocke
     }
     return Array.from(groups.values()).sort((a, b) => Number(!!a.blockers.length) - Number(!!b.blockers.length));
 }
+
+export function selectedPlacementDates(dates: string[], blockers: Record<string, string>, limit: number, selection?: string[]) {
+    return dates.filter(date => !blockers[date] && (!selection || selection.includes(date))).slice(0, limit);
+}

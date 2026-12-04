@@ -39,11 +39,12 @@ type CoursePlan struct {
 }
 
 type Discipline struct {
+	InstructorID  string `json:",omitempty"`
+	DepartmentID  int32
 	Subgroup      string
 	ID            string
 	SubjectID     string
 	Type          scheduleenum.EventType
-	InstructorID  string
 	PlannedHours  int32
 	HoursPerClass int32
 }
@@ -75,10 +76,10 @@ func (p *CoursePlan) Validate(termFrom, termTo time.Time, durations int) error {
 	}
 	ids := make(map[string]bool)
 	for _, d := range p.Disciplines {
-		if d.ID == "" || len(d.ID) > 128 || ids[d.ID] || d.SubjectID == "" || d.InstructorID == "" ||
+		if d.ID == "" || len(d.ID) > 128 || ids[d.ID] || d.SubjectID == "" || (d.DepartmentID == 0 && strings.TrimSpace(d.InstructorID) == "") ||
 			d.Type < scheduleenum.EventType_EVENT_TYPE_LECTURE || d.Type > scheduleenum.EventType_EVENT_TYPE_COMPUTER_CLASS_TEST ||
 			d.PlannedHours < 1 || d.HoursPerClass < 1 || int(d.HoursPerClass) > durations {
-			return errors.New("проверьте строки нагрузки, преподавателей и академические часы")
+			return errors.New("проверьте строки нагрузки, кафедры и академические часы")
 		}
 		if len(d.Subgroup) > 128 || d.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE && d.Subgroup == "" {
 			return errors.New("проверьте подгруппу, для клинического цикла она обязательна")

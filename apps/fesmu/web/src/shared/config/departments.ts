@@ -199,3 +199,13 @@ export const DEPARTMENT_OPTIONS = (Object.keys(DEPARTMENT_LABEL).map(Number) as 
     .filter((d) => d !== UserEmployeeDepartment.UNSPECIFIED)
     .map((value) => ({ value, label: DEPARTMENT_LABEL[value] }))
     .sort((a, b) => a.label.localeCompare(b.label, "ru"));
+
+const teachingDepartments = DEPARTMENT_OPTIONS.filter(d => UserEmployeeDepartment[d.value]?.startsWith("KAFEDRA_"));
+export const TEACHING_DEPARTMENT_OPTIONS = teachingDepartments.map(({ value, label }) => ({
+    value: Number(value),
+    label: teachingDepartments.some(d => d.value !== value && d.label === label) ? `${label} (код MDM ${value})` : label,
+}));
+
+export function teachingDepartmentLabel(id: number) {
+    return TEACHING_DEPARTMENT_OPTIONS.find(d => d.value === id)?.label ?? `Кафедра (код MDM ${id})`;
+}

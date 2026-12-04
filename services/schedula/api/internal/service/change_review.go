@@ -26,7 +26,11 @@ func isMove(kind scheduleenum.ChangeType) bool {
 	return kind == scheduleenum.ChangeType_CHANGE_TYPE_MOVE || kind == scheduleenum.ChangeType_CHANGE_TYPE_ROOM
 }
 
-func (a Actor) CanCreateChange(kind scheduleenum.ChangeType) bool {
+func (a Actor) CanCreateChange(in *rpc.ChangeCreateRequest) bool {
+	if in.RequestingDepartmentId != 0 {
+		return in.Type == scheduleenum.ChangeType_CHANGE_TYPE_MOVE && slices.Contains(a.AssignmentDepartments, in.RequestingDepartmentId)
+	}
+	kind := in.Type
 	return a.CanReviewChanges || a.Teacher && (isMove(kind) || !a.personalOnly())
 }
 
@@ -123,14 +127,18 @@ func accessibleChange(change models.Change, actor Actor) *pb.Change {
 }
 
 func (s *Service) ChangeQueue(ctx context.Context, in *rpc.ChangeQueueFetchRequest, actor Actor) (*rpc.ChangeQueueFetchResponse, error) {
-	if !actor.CanOpenChangeQueue() {
+	if dep := in.RequestingDepartmentId; dep != nil {
+		if *dep == 0 && !actor.CanReviewChanges || *dep != 0 && !slices.Contains(actor.AssignmentDepartments, *dep) {
+			return nil, denied()
+		}
+	} else if !actor.CanOpenChangeQueue() {
 		return nil, denied()
 	}
 	if in.Offset < 0 || in.Status != nil && (*in.Status < pending || *in.Status > rejected) {
 		return nil, invalid("проверьте параметры списка заявок")
 	}
 	const limit = 30
-	rows, err := s.store.ChangeQueue(ctx, changeAccess(actor), in.Status, int(in.Offset), limit+1)
+	rows, err := s.store.ChangeQueue(ctx, changeAccess(actor), in.RequestingDepartmentId, in.Status, int(in.Offset), limit+1)
 	if err != nil {
 		return nil, err
 	}

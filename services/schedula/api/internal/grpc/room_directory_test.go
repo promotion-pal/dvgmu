@@ -3,9 +3,12 @@ package grpc_test
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -14,10 +17,78 @@ import (
 	"dvgmu/schedula/internal/storage"
 	fund "fesmu/contract/facilities/service"
 	api "fesmu/contract/facilities/service/serviceconnect"
+	mdm "fesmu/contract/mdm/enum"
 	pb "fesmu/contract/schedula/entity"
 	enum "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
 )
+
+type interruptedSiteDirectory struct {
+	api.UnimplementedRoomServiceHandler
+	unavailable atomic.Bool
+	saved       atomic.Pointer[fund.Site]
+}
+
+func (d *interruptedSiteDirectory) SiteFetch(context.Context, *connect.Request[fund.SiteFetchRequest]) (*connect.Response[fund.SiteFetchResponse], error) {
+	result := &fund.SiteFetchResponse{}
+	if site := d.saved.Load(); site != nil {
+		result.Sites = []*fund.Site{site}
+	}
+	return connect.NewResponse(result), nil
+}
+
+func (d *interruptedSiteDirectory) SiteSave(_ context.Context, req *connect.Request[fund.SiteSaveRequest]) (*connect.Response[fund.SiteSaveResponse], error) {
+	if d.unavailable.Load() {
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("directory offline"))
+	}
+	site := req.Msg.GetSite()
+	site.Revision = 1
+	d.saved.Store(site)
+	return connect.NewResponse(&fund.SiteSaveResponse{Site: site}), nil
+}
+
+func (*interruptedSiteDirectory) RoomChangesFetch(context.Context, *connect.Request[fund.RoomChangesFetchRequest]) (*connect.Response[fund.RoomChangesFetchResponse], error) {
+	return connect.NewResponse(&fund.RoomChangesFetchResponse{}), nil
+}
+
+func TestCatalogSaveReportsUnconfirmedFacilitiesSync(t *testing.T) {
+	ctx := t.Context()
+	db := testDatabase(t)(t)
+	store := storage.New(db)
+	s := service.New(store, time.UTC, nil)
+	directory := &interruptedSiteDirectory{}
+	directory.unavailable.Store(true)
+	_, handler := api.NewRoomServiceHandler(directory)
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	store.ConnectRooms(server.Client(), server.URL, "test")
+
+	input := &pb.Catalog{
+		Terms: []*pb.Term{{Id: "term", Name: "Осень", DateFrom: "2026-09-01", DateTo: "2026-12-31"}},
+		Sites: []*pb.Site{{Id: "main", Name: "Главный", Address: "Адрес"}},
+	}
+	result, err := s.SaveCatalogWithSync(ctx, input)
+	if err != nil || result.GetFacilitiesWarning() == "" {
+		t.Fatalf("committed catalog must report a warning, got %v, %v", result, err)
+	}
+	terms, err := s.Terms(ctx, "")
+	if err != nil || len(terms) != 1 || terms[0].GetId() != "term" {
+		t.Fatalf("saved terms: %v, %v", terms, err)
+	}
+	if directory.saved.Load() != nil {
+		t.Fatal("Facilities should still be waiting for the saved site")
+	}
+	directory.unavailable.Store(false)
+	if err := store.RefreshRooms(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if site := directory.saved.Load(); site.GetId() != "main" || site.GetAddress() != "Адрес" {
+		t.Fatalf("site was not synchronized on retry: %v", site)
+	}
+	if result, err := s.SaveCatalogWithSync(ctx, input); err != nil || result.GetFacilitiesWarning() != "" {
+		t.Fatalf("repeat save after sync: %v, %v", result, err)
+	}
+}
 
 func TestRoomDirectoryPlacement(t *testing.T) {
 	url := os.Getenv("FACILITIES_TEST_URL")
@@ -27,16 +98,35 @@ func TestRoomDirectoryPlacement(t *testing.T) {
 	}
 	ctx := t.Context()
 	headers := map[string]string{"Authorization": "Bearer " + token}
-	store := storage.New(testDatabase(t)(t))
+	db := testDatabase(t)(t)
+	store := storage.New(db)
 	s := service.New(store, time.UTC, func(context.Context) ([]service.Group, error) { return nil, nil }, "term")
 	owner := api.NewRoomServiceClient(http.DefaultClient, url)
 	id := rand.Text()
-	legacy := &pb.Room{Id: id, Name: "Аудитория", Site: &pb.Site{Id: "main"}, Capacity: 40, OpensAt: 480, ClosesAt: 1200}
+	siteID := rand.Text()
+	legacy := &pb.Room{Id: id, Name: "Аудитория", Site: &pb.Site{Id: siteID}, Capacity: 40, OpensAt: 480, ClosesAt: 1200}
 	if err := s.SaveCatalog(ctx, &pb.Catalog{
 		Terms:    []*pb.Term{{Id: "term", Name: "Осень", DateFrom: "2026-09-01", DateTo: "2026-12-31"}},
 		Subjects: []*pb.Subject{{Id: "subject", Name: "Терапия"}},
-		Sites:    []*pb.Site{{Id: "main", Name: "Главный", Address: "Адрес"}}, Rooms: []*pb.Room{legacy},
+		Sites:    []*pb.Site{{Id: siteID, Name: "Главный", Address: "Адрес"}}, Rooms: []*pb.Room{legacy},
 	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ReplaceDepartmentRoom(ctx, &rpc.DepartmentRoomReplaceRequest{RoomId: id, DepartmentId: plannerDepartment}); err != nil {
+		t.Fatal(err)
+	}
+	otherDepartment := int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_DERMATOVENEROLOGII)
+	if err := db.Exec("INSERT INTO department_rooms (room_id, department_id) VALUES (?, ?)", id, otherDepartment).Error; err != nil {
+		t.Fatal(err)
+	}
+	migrations := testMigrations(t, db)
+	if _, err := migrations.DownTo(ctx, 22); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("UPDATE room_directory_cursor SET revision = 100000 WHERE singleton").Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := migrations.Up(ctx); err != nil {
 		t.Fatal(err)
 	}
 	store.ConnectRooms(http.DefaultClient, url, token)
@@ -44,8 +134,33 @@ func TestRoomDirectoryPlacement(t *testing.T) {
 		t.Fatal(err)
 	}
 	record, err := owner.RoomByID(ctx, signed(&fund.RoomByIDRequest{Id: id}, headers))
-	if err != nil || record.Msg.Room.GetCapacity() != 40 || record.Msg.Room.SiteId != "main" {
+	if err != nil || record.Msg.Room.GetCapacity() != 40 || record.Msg.Room.SiteId != siteID ||
+		!slices.Equal(record.Msg.Room.GetDepartments().GetIds(), []int32{plannerDepartment, otherDepartment}) {
 		t.Fatal(record, err)
+	}
+	sites, err := owner.SiteFetch(ctx, signed(&fund.SiteFetchRequest{Limit: 500}, headers))
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(sites.Msg.Sites, func(site *fund.Site) bool { return site.Id == siteID })
+	if i < 0 || sites.Msg.Sites[i].Address != "Адрес" {
+		t.Fatal(sites.Msg)
+	}
+	site := sites.Msg.Sites[i]
+	site.Address = "Новый адрес"
+	if _, err := owner.SiteSave(ctx, signed(&fund.SiteSaveRequest{Site: site}, headers)); err != nil {
+		t.Fatal(err)
+	}
+	catalog, err := s.Catalog(ctx, false)
+	if err != nil || !slices.ContainsFunc(catalog.Sites, func(site *pb.Site) bool { return site.Id == siteID && site.Address == "Новый адрес" }) {
+		t.Fatal(catalog, err)
+	}
+	if err := s.SaveCatalog(ctx, &pb.Catalog{Sites: []*pb.Site{{Id: siteID, Name: "Корпус", Address: "Новый адрес"}}}); err != nil {
+		t.Fatal(err)
+	}
+	sites, err = owner.SiteFetch(ctx, signed(&fund.SiteFetchRequest{Limit: 500}, headers))
+	if err != nil || !slices.ContainsFunc(sites.Msg.Sites, func(site *fund.Site) bool { return site.Id == siteID && site.Name == "Корпус" }) {
+		t.Fatal(sites, err)
 	}
 	update := func(room *fund.Room, rev int64) *fund.RoomRecord {
 		t.Helper()
@@ -57,6 +172,18 @@ func TestRoomDirectoryPlacement(t *testing.T) {
 	}
 	room := update(&fund.Room{Id: rand.Text(), Name: "Партнёрская клиника", Ownership: fund.RoomOwnership_ROOM_OWNERSHIP_EXTERNAL, Purpose: fund.RoomPurpose_ROOM_PURPOSE_TEACHING}, 0)
 	roomID := room.Room.Id
+	if err := s.ReplaceDepartmentRoom(ctx, &rpc.DepartmentRoomReplaceRequest{RoomId: roomID, DepartmentId: plannerDepartment}); err != nil {
+		t.Fatalf("assign immediately after creation: %v", err)
+	}
+	links, err := store.DepartmentRooms(ctx, plannerDepartment)
+	if err != nil || !slices.ContainsFunc(links, func(link storage.DepartmentRoom) bool { return link.RoomID == roomID }) {
+		t.Fatalf("new room assignment: %v, %v", links, err)
+	}
+	record, err = owner.RoomByID(ctx, signed(&fund.RoomByIDRequest{Id: roomID}, headers))
+	if err != nil || !slices.Equal(record.Msg.Room.GetDepartments().GetIds(), []int32{plannerDepartment}) {
+		t.Fatal(record, err)
+	}
+	room = record.Msg
 	input := &pb.EventInput{TermId: "term", SubjectId: "subject", Type: enum.EventType_EVENT_TYPE_LECTURE, InstructorId: "teacher",
 		Audiences: []*pb.Audience{{Group: "301", Course: 3}}, ExpectedAttendance: 20, RoomId: roomID, Date: "2026-11-24", StartMinute: new(int32(600)), DurationMinutes: 45}
 	actor := service.Actor{ID: "scheduler", CanEdit: true, CanPublish: true}
@@ -78,7 +205,7 @@ func TestRoomDirectoryPlacement(t *testing.T) {
 	if err != nil || len(slots.Slots) == 0 || slices.ContainsFunc(slots.Slots, func(slot *pb.Slot) bool { return slot.Date != "2026-11-25" }) {
 		t.Fatalf("closure boundary: %v %v", slots, err)
 	}
-	work, err := s.SaveWorkload(ctx, &rpc.WorkloadItem{Id: "f9ef0165-7dcd-480a-abaf-f6b468cc812c", TermId: "term", SubjectId: "subject", Type: enum.EventType_EVENT_TYPE_LAB, InstructorId: "teacher", Audiences: input.Audiences, DateFrom: "2026-11-01", DateTo: "2026-12-15", HoursPerClass: 1, PlannedHours: 3})
+	work, err := s.SaveWorkload(ctx, &rpc.WorkloadItem{Id: "f9ef0165-7dcd-480a-abaf-f6b468cc812c", TermId: "term", SubjectId: "subject", Type: enum.EventType_EVENT_TYPE_LAB, DepartmentId: plannerDepartment, Audiences: input.Audiences, DateFrom: "2026-11-01", DateTo: "2026-12-15", HoursPerClass: 1, PlannedHours: 3})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,6 +264,9 @@ func TestRoomDirectoryPlacement(t *testing.T) {
 	room.Room.Purpose = fund.RoomPurpose_ROOM_PURPOSE_NON_TEACHING
 	update(room.Room, room.Revision)
 	visibility(false)
+	if err := s.ReplaceDepartmentRoom(ctx, &rpc.DepartmentRoomReplaceRequest{RoomId: roomID, ExpectedDepartmentIds: []int32{plannerDepartment}}); err != nil {
+		t.Fatalf("clear non-teaching room assignment: %v", err)
+	}
 	legacy.Name = "Новое название"
 	if err := s.SaveCatalog(ctx, &pb.Catalog{Rooms: []*pb.Room{legacy}}); err != nil {
 		t.Fatal(err)
@@ -144,5 +274,14 @@ func TestRoomDirectoryPlacement(t *testing.T) {
 	renamed, err := owner.RoomByID(ctx, signed(&fund.RoomByIDRequest{Id: id}, headers))
 	if err != nil || renamed.Msg.Room.Name != legacy.Name {
 		t.Fatal(renamed, err)
+	}
+	if _, err := owner.RoomDepartmentSave(ctx, signed(&fund.RoomDepartmentSaveRequest{
+		RoomId: id, DepartmentId: otherDepartment, ExpectedDepartmentIds: []int32{plannerDepartment, otherDepartment},
+	}, headers)); err != nil {
+		t.Fatal(err)
+	}
+	assignments, err := s.DepartmentRooms(ctx)
+	if err != nil || len(assignments) != 1 || assignments[0].RoomId != id || assignments[0].DepartmentId != otherDepartment {
+		t.Fatal(assignments, err)
 	}
 }

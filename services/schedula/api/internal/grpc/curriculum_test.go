@@ -49,12 +49,17 @@ func TestCoursePlanPlacement(t *testing.T) {
 	}
 	input := &rpc.CoursePlan{Id: "plan", TermId: "term", FacultyId: faculty.Id, Course: 4, DateFrom: start, DateTo: end, Groups: []string{"417", "401"},
 		Disciplines: []*rpc.CourseDiscipline{
-			{Id: "a", SubjectId: "anatomy", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_CLASS, PlannedHours: 8, HoursPerClass: 2},
-			{Id: "b", SubjectId: "chem", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LECTURE, PlannedHours: 4, HoursPerClass: 1}},
+			{Id: "a", SubjectId: "anatomy", DepartmentId: plannerDepartment, Type: scheduleenum.EventType_EVENT_TYPE_CLASS, PlannedHours: 8, HoursPerClass: 2},
+			{Id: "b", SubjectId: "chem", DepartmentId: plannerDepartment, Type: scheduleenum.EventType_EVENT_TYPE_LECTURE, PlannedHours: 4, HoursPerClass: 1}},
 		Calendar: []*rpc.CoursePeriod{{Type: classes, DateFrom: start, DateTo: "2026-12-10"}, {Type: holidays, DateFrom: "2026-12-11", DateTo: end}}}
 	legacy := &pb.AcademicPeriod{Id: "legacy-classes", TermId: "term", Audience: &pb.Audience{Group: "401", Course: 4}, Type: classes, DateFrom: start, DateTo: "2026-12-10"}
 	if err := svc.SaveCatalog(ctx, &pb.Catalog{Periods: []*pb.AcademicPeriod{legacy}}); err != nil {
 		t.Fatal(err)
+	}
+	unassigned := proto.CloneOf(input)
+	unassigned.Disciplines[0].DepartmentId = 0
+	if _, err := svc.SaveCoursePlan(ctx, unassigned); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("saved a discipline without a department: %v", err)
 	}
 	plan, err := svc.SaveCoursePlan(ctx, input)
 	if err != nil || !plan.GetSenior() {
@@ -223,10 +228,10 @@ func TestCoursePlanAccess(t *testing.T) {
 			t.Fatalf("read curriculum as %s: %v %v", user, out, err)
 		}
 		_, err = client.FacultySave(ctx, signed(&rpc.FacultySaveRequest{Faculty: &rpc.Faculty{Id: "f", Name: "Факультет"}}, headers))
-		_, planErr := client.CoursePlanSave(ctx, signed(&rpc.CoursePlanSaveRequest{Plan: &rpc.CoursePlan{Disciplines: []*rpc.CourseDiscipline{{InstructorId: "student"}}}}, headers))
+		_, planErr := client.CoursePlanSave(ctx, signed(&rpc.CoursePlanSaveRequest{Plan: &rpc.CoursePlan{}}, headers))
 		if user == "admin" {
 			if err != nil || connect.CodeOf(planErr) != connect.CodeInvalidArgument {
-				t.Fatalf("faculty or teacher validation: %v %v", err, planErr)
+				t.Fatalf("faculty or plan validation: %v %v", err, planErr)
 			}
 		} else if connect.CodeOf(err) != connect.CodePermissionDenied || connect.CodeOf(planErr) != connect.CodePermissionDenied {
 			t.Fatalf("write curriculum as %s: %v %v", user, err, planErr)

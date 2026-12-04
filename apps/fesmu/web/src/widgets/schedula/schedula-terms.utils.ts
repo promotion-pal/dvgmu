@@ -6,26 +6,25 @@ export function academicYearStart(date: string) {
     return Number(date.slice(0, 4)) - Number(date.slice(5) < "09-01");
 }
 
+export function academicYearLabel(year: number) {
+    return `${year}/${String(year + 1).slice(-2)}`;
+}
+
 export function academicYearSemesters(year: number) {
-    const label = `${year}/${String(year + 1).slice(-2)}`;
+    const label = academicYearLabel(year);
     return {
         autumn: { name: `Осенний семестр ${label}`, dateFrom: `${year}-09-01`, dateTo: `${year + 1}-01-31` },
         spring: { name: `Весенний семестр ${label}`, dateFrom: `${year + 1}-02-01`, dateTo: `${year + 1}-08-31` },
     };
 }
 
-export function termsInAcademicYear(terms: Semester[], year: number) {
-    const { autumn, spring } = academicYearSemesters(year);
-    const names = [autumn.name, spring.name, spring.name.replace("Весенний", "Зимний")];
-    return terms.filter(term => academicYearStart(term.dateFrom) === year && names.includes(term.name));
+export function academicYears(terms: Semester[]) {
+    return [...new Set(terms.map(term => academicYearStart(term.dateFrom)))].sort((a, b) => b - a);
 }
 
-export function holidayTerms(terms: Semester[], selected: Semester) {
-    const year = academicYearStart(selected.dateFrom);
-    const related = termsInAcademicYear(terms, year);
-    const { autumn } = academicYearSemesters(year);
-    return related.length === 2 && related[0].name === autumn.name && related[1].name !== autumn.name &&
-        related.some(term => term.id === selected.id) ? related : [selected];
+export function termsInAcademicYear(terms: Semester[], year: number) {
+    return terms.filter(term => academicYearStart(term.dateFrom) === year)
+        .sort((a, b) => a.dateFrom.localeCompare(b.dateFrom));
 }
 
 export function semesterOnDate(terms: Semester[], date: string) {

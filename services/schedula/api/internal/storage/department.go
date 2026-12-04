@@ -1,0 +1,157 @@
+package storage
+
+import (
+	"context"
+	"slices"
+	"time"
+
+	"connectrpc.com/connect"
+	"dvgmu/schedula/internal/domain/models"
+	facilities "fesmu/contract/facilities/service"
+	scheduleenum "fesmu/contract/schedula/enum"
+)
+
+type DepartmentRoom struct {
+	DepartmentID int32
+	RoomID       string
+}
+
+func (s *Storage) DepartmentRooms(ctx context.Context, department int32) ([]DepartmentRoom, error) {
+	var rows []DepartmentRoom
+	q := s.db.WithContext(ctx)
+	if department != 0 {
+		q = q.Where("department_id = ? AND NOT EXISTS (SELECT 1 FROM department_rooms other WHERE other.room_id = department_rooms.room_id AND other.department_id <> department_rooms.department_id)", department)
+	}
+	err := q.Order("department_id, room_id").Find(&rows).Error
+	return rows, err
+}
+
+func (s *Storage) SetDepartmentRoom(ctx context.Context, department int32, room string, assigned bool) (bool, error) {
+	db := s.db.WithContext(ctx)
+	if assigned {
+		var taken bool
+		if err := db.Raw("SELECT EXISTS (SELECT 1 FROM department_rooms WHERE room_id = ? AND department_id <> ?)", room, department).Scan(&taken).Error; err != nil || taken {
+			return false, err
+		}
+		if s.directory != nil {
+			saved, err := s.saveRoomDepartment(ctx, &facilities.RoomDepartmentSaveRequest{RoomId: room, DepartmentId: department})
+			if connect.CodeOf(err) == connect.CodeAborted {
+				return false, nil
+			}
+			return saved, err
+		}
+		return true, db.Exec("INSERT INTO department_rooms(department_id,room_id) VALUES (?,?) ON CONFLICT DO NOTHING", department, room).Error
+	}
+	if s.directory != nil {
+		return s.saveRoomDepartment(ctx, &facilities.RoomDepartmentSaveRequest{RoomId: room, DepartmentId: department, RemoveOnly: true})
+	}
+	return true, db.Where("department_id = ? AND room_id = ?", department, room).Delete(&DepartmentRoom{}).Error
+}
+
+func (s *Storage) ReplaceDepartmentRoom(ctx context.Context, room string, department int32, expected []int32) (bool, error) {
+	if s.directory != nil {
+		saved, err := s.saveRoomDepartment(ctx, &facilities.RoomDepartmentSaveRequest{RoomId: room, DepartmentId: department, ExpectedDepartmentIds: expected})
+		if connect.CodeOf(err) == connect.CodeAborted {
+			return false, nil
+		}
+		return saved, err
+	}
+	db := s.db.WithContext(ctx)
+	var current []int32
+	if err := db.Model(&DepartmentRoom{}).Where("room_id = ?", room).Order("department_id").Pluck("department_id", &current).Error; err != nil {
+		return false, err
+	}
+	if (department == 0 && len(current) == 0) || (len(current) == 1 && current[0] == department) {
+		return true, nil
+	}
+	expected = slices.Clone(expected)
+	slices.Sort(expected)
+	if !slices.Equal(current, expected) {
+		return false, nil
+	}
+	if err := db.Where("room_id = ?", room).Delete(&DepartmentRoom{}).Error; err != nil || department == 0 {
+		return err == nil, err
+	}
+	return true, db.Create(&DepartmentRoom{DepartmentID: department, RoomID: room}).Error
+}
+
+func (s *Storage) saveRoomDepartment(ctx context.Context, in *facilities.RoomDepartmentSaveRequest) (bool, error) {
+	d := s.directory
+	record, err := d.client.RoomDepartmentSave(ctx, signed(in, d.token))
+	if err != nil {
+		switch connect.CodeOf(err) {
+		case connect.CodeNotFound:
+			if in.DepartmentId == 0 || in.RemoveOnly {
+				return true, nil
+			}
+		case connect.CodeInvalidArgument:
+			return false, err
+		}
+		return false, directoryError(err)
+	}
+	return true, s.projectRoom(ctx, record.Msg.Record)
+}
+
+func (s *Storage) BindSubject(ctx context.Context, subject string, department int32) (bool, error) {
+	result := s.db.WithContext(ctx).Model(&models.Subject{}).Where("id = ? AND department_id IN (0, ?)", subject, department).Update("department_id", department)
+	return result.RowsAffected == 1, result.Error
+}
+
+func (s *Storage) ReassignSubject(ctx context.Context, subject models.Subject, expected *int32) (bool, error) {
+	db := s.db.WithContext(ctx)
+	var previous models.Subject
+	if err := db.Select("id", "department_id").Where("id = ?", subject.ID).Limit(1).Find(&previous).Error; err != nil {
+		return false, err
+	}
+	if expected != nil && previous.DepartmentID != *expected && previous.DepartmentID != subject.DepartmentID {
+		return false, nil
+	}
+	transferred := previous.ID != "" && previous.DepartmentID != subject.DepartmentID
+	if err := db.Exec(`UPDATE workload_items SET department_id = ?, instructor_id = '', revision = revision + 1
+		WHERE subject_id = ? AND (? OR department_id NOT IN (0, ?))`,
+		subject.DepartmentID, subject.ID, transferred, subject.DepartmentID).Error; err != nil {
+		return false, err
+	}
+	if err := db.Exec(`WITH updated AS (
+		SELECT p.id, jsonb_agg(CASE WHEN line->>'SubjectID' = ? AND
+			(? OR COALESCE((line->>'DepartmentID')::integer, 0) NOT IN (0, ?))
+			THEN jsonb_set(line - 'InstructorID', '{DepartmentID}', to_jsonb(?::integer)) ELSE line END ORDER BY pos) AS disciplines
+		FROM course_plans p CROSS JOIN LATERAL jsonb_array_elements(p.disciplines) WITH ORDINALITY AS d(line,pos)
+		WHERE p.disciplines @> jsonb_build_array(jsonb_build_object('SubjectID', ?::text))
+		GROUP BY p.id
+	) UPDATE course_plans p SET disciplines = u.disciplines, revision = p.revision + 1
+	FROM updated u WHERE p.id = u.id AND p.disciplines <> u.disciplines`,
+		subject.ID, transferred, subject.DepartmentID, subject.DepartmentID, subject.ID).Error; err != nil {
+		return false, err
+	}
+	err := db.Exec(`WITH moved AS (
+		UPDATE events SET department_id = ?, department = '', status = ?, instructor_id = '', other_instructors = NULL,
+			room_id = NULL, shared_resources = NULL, meeting_point = '', change_type = 0, revision = revision + 1, updated_at = now()
+		WHERE subject_id = ? AND deleted_at IS NULL AND status IN ? AND (? OR department_id NOT IN (0, ?))
+		RETURNING id
+	), released AS (
+		DELETE FROM event_rooms USING moved WHERE event_rooms.event_id = moved.id
+	) UPDATE changes SET status = ?, reviewer_id = 'schedula', decided_at = now(),
+		decision = 'Заявка закрыта при смене кафедры дисциплины' FROM moved
+		WHERE changes.event_id = moved.id AND changes.status = ?`,
+		subject.DepartmentID, scheduleenum.EventStatus_EVENT_STATUS_DRAFT, subject.ID,
+		[]scheduleenum.EventStatus{scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED},
+		transferred, subject.DepartmentID, scheduleenum.ChangeStatus_CHANGE_STATUS_REJECTED, scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING).Error
+	return err == nil, err
+}
+
+func (s *Storage) DepartmentEvents(ctx context.Context, department int32, termID string) ([]models.Event, error) {
+	var rows []models.Event
+	err := s.events(ctx).Where(`events.department_id = ? AND "Subject".department_id = events.department_id AND events.term_id = ? AND events.status IN ?`, department, termID, []scheduleenum.EventStatus{scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED}).Find(&rows).Error
+	return rows, err
+}
+
+func (s *Storage) DepartmentSeriesDates(ctx context.Context, event models.Event) ([]time.Time, error) {
+	var dates []time.Time
+	err := s.db.WithContext(ctx).Model(&models.Event{}).
+		Where("series_id = ? AND department_id = ? AND term_id = ? AND subject_id = ? AND date IS NOT NULL",
+			*event.SeriesID, event.DepartmentID, event.TermID, event.SubjectID).
+		Where("status IN ?", []scheduleenum.EventStatus{scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED}).
+		Distinct().Order("date").Pluck("date", &dates).Error
+	return dates, err
+}

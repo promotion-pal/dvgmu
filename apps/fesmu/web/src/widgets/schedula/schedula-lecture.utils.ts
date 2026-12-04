@@ -7,6 +7,17 @@ export function eventAcademicHours(placementHours?: number, duration?: number, a
 export const workloadRemaining = (row: WorkloadItem) => row.plannedHours - row.draftHours - row.publishedHours;
 export const workloadGroups = (row: WorkloadItem) => row.audiences.map(a => a.subgroup ? `${a.group} / ${a.subgroup}` : a.group).join(", ");
 
+export function selectedLectureRows(choices: WorkloadItem[], primary: WorkloadItem, stream: string | null) {
+    const ids = new Set(stream?.split(","));
+    return ids.has(primary.id) ? [primary, ...choices.filter(row => row !== primary && ids.has(row.id))] : [];
+}
+
+export function lectureAttendanceLabel(counts: number[]) {
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    if (counts.includes(0)) return total ? `${total} чел. + группы без данных` : "численность неизвестна";
+    return `${total} чел.`;
+}
+
 export function workloadWithRemainingFirst(items: WorkloadItem[]) {
     return items.toSorted((a, b) => Number(workloadRemaining(b) > 0) - Number(workloadRemaining(a) > 0));
 }
@@ -20,7 +31,6 @@ export function incompatible(row: WorkloadItem, selected: WorkloadItem[]) {
         return "В одном занятии допускается до 50 групп и подгрупп";
     }
     for (const other of selected) {
-        if (other.instructorId !== row.instructorId) return "Другой преподаватель";
         if (other.hoursPerClass !== row.hoursPerClass || other.durationMinutes !== row.durationMinutes) return "Другая длительность";
         if (other.dateTo < row.dateFrom || other.dateFrom > row.dateTo) return "Периоды нагрузки не пересекаются";
         if (other.audiences.some(a => row.audiences.some(b => overlaps(a, b)))) {

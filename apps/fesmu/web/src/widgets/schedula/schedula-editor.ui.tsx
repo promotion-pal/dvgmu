@@ -12,7 +12,7 @@ import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaGroupFields } from "./schedula-group-fields.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
 import { SchedulaSelect } from "./schedula-select.ui";
-import { durationLabel, eventTypes, isSunday, readTime, roomLabel, timeLabel, today } from "./schedula.utils";
+import { durationLabel, eventDepartment, eventTypes, isSunday, readTime, eventRoomsLabel, roomLabel, timeLabel, today } from "./schedula.utils";
 
 interface Props {
     catalog: CatalogFetchResponse;
@@ -47,6 +47,7 @@ export function SchedulaEditor({ catalog, event, fromWorkload, canEdit, canPubli
     const [duration, setDuration] = useState(initial?.durationMinutes ?? catalog.academicDurations[1]);
     const disabled = busy || !canEdit;
     const assignmentDisabled = disabled || !!assigned;
+    const fixedSubject = !!event.departmentId || !!assigned;
 
     const clearFeedback = () => {
         setError("");
@@ -75,9 +76,9 @@ export function SchedulaEditor({ catalog, event, fromWorkload, canEdit, canPubli
         const data = new FormData(e.currentTarget);
         const text = (key: string) => String(data.get(key) ?? "").trim();
         const details = {
-            termId: assigned?.termId ?? text("term"), subjectId: assigned?.subjectId ?? text("subject"), type: assigned?.type ?? Number(text("kind")) as EventType,
+            termId: fixedSubject ? initial?.termId : text("term"), subjectId: fixedSubject ? initial?.subjectId : text("subject"), type: assigned?.type ?? Number(text("kind")) as EventType,
             audiences: assigned?.audiences ?? audiences.map(({ id, course }) => ({ group: text(`group-${id}`), subgroup: text(`subgroup-${id}`), course: Number(text(`course-${id}`)) || course })),
-            instructorId: assigned?.instructorId ?? teacher, department: text("department"), date: day,
+            instructorId: teacher, department: text("department"), date: day,
             startMinute: start ? readTime(start) : undefined, durationMinutes: duration, roomId: room,
             meetingPoint: point.trim(), expectedAttendance: Number(text("count")),
             equipment: assigned?.equipment ?? text("equipment").split(",").map((item) => item.trim()).filter(Boolean),
@@ -108,30 +109,35 @@ export function SchedulaEditor({ catalog, event, fromWorkload, canEdit, canPubli
             {!resources?.terms.length || !resources.subjects.length ? <p className="text-muted-foreground">Для редактирования нужны настроенные семестры и дисциплины.</p> :
                 <form onSubmit={submit} onChange={edit} className="space-y-4">
                     <fieldset disabled={disabled} className="grid min-w-0 gap-3 sm:grid-cols-2">
-                        <SchedulaSelect label="Семестр" required name="term" disabled={assignmentDisabled} onChange={edit}
+                        <SchedulaSelect label="Семестр" required name="term" disabled={disabled || fixedSubject} onChange={edit}
                             defaultValue={initial?.termId || resources.terms.find((term) => day >= term.dateFrom && day <= term.dateTo)?.id || resources.terms[0].id}
                             options={resources.terms.map((term) => ({ value: term.id, label: term.name }))} />
-                        <SchedulaSelect label="Дисциплина" required name="subject" disabled={assignmentDisabled} onChange={edit}
+                        <SchedulaSelect label="Дисциплина" required name="subject" disabled={disabled || fixedSubject} onChange={edit}
                             defaultValue={initial?.subjectId || resources.subjects[0].id}
                             options={resources.subjects.map((subject) => ({ value: subject.id, label: subject.name }))} />
                         <SchedulaSelect label="Тип события" required name="kind" disabled={assignmentDisabled} onChange={edit}
                             defaultValue={initial?.type ?? EventType.LECTURE}
                             options={Object.entries(eventTypes).slice(1).map(([value, label]) => ({ value: Number(value) as EventType, label }))} />
                         <Field label="Число участников"><Input type="number" name="count" min={1} defaultValue={initial?.expectedAttendance || undefined} /></Field>
-                        <SchedulaSelect label="Преподаватель или наставник" value={teacher} disabled={assignmentDisabled}
+                        {event.assignedInstructors.length > 1 ? <Field label="Преподаватели"><output>{event.assignedInstructors.map(t =>
+                            t.name || catalog.instructors.find(person => person.id === t.id)?.name || t.id).join(", ")}</output></Field> :
+                        <SchedulaSelect label="Преподаватель или наставник" value={teacher} disabled={disabled || !!event.departmentId}
                             onChange={(next) => { edit(); setTeacher(next); }}
-                            options={[{ value: "", label: "Без назначения" }, ...catalog.instructors.map((item) => ({ value: item.id, label: item.name }))]} />
-                        <Field label="Кафедра"><Input name="department" defaultValue={initial?.department} /></Field>
+                            options={[{ value: "", label: "Без назначения" }, ...catalog.instructors.map((item) => ({ value: item.id, label: item.name }))]} />}
+                        <Field label="Кафедра"><Input name="department" readOnly={!!event.departmentId} defaultValue={eventDepartment(event)} /></Field>
                         <SchedulaDateField label="Дата" value={day} disabled={disabled} clearable excludeSunday onChange={(next) => { edit(); setDay(next); }} />
-                        <Field label="Длительность занятия"><select className={selectStyle} disabled={!!assigned} value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
-                            {initial && !catalog.academicDurations.includes(initial.durationMinutes) && <option value={initial.durationMinutes}>{durationLabel(initial.durationMinutes)} · по сохранённому расписанию</option>}
-                            {catalog.academicDurations.map((minutes, i) => <option key={minutes} value={minutes}>{i + 1} ак. ч. · {durationLabel(minutes)}</option>)}
-                        </select></Field>
+                        <SchedulaSelect label="Длительность занятия" disabled={!!assigned} value={duration} onChange={setDuration}
+                            options={[
+                                ...(initial && !catalog.academicDurations.includes(initial.durationMinutes) ? [{ value: initial.durationMinutes,
+                                    label: `${durationLabel(initial.durationMinutes)} · по сохранённому расписанию` }] : []),
+                                ...catalog.academicDurations.map((minutes, i) => ({ value: minutes, label: `${i + 1} ак. ч. · ${durationLabel(minutes)}` })),
+                            ]} />
                         <Field label="Начало занятия"><Input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-                        <SchedulaSelect label="Площадка" value={room} disabled={disabled}
+                        {event.roomAllocations.length > 1 ? <Field label="Аудитории"><output>{eventRoomsLabel(event)}</output></Field> :
+                        <SchedulaSelect label="Площадка" value={room} disabled={disabled || !!event.departmentId}
                             onChange={(next) => { edit(); setRoom(next); }}
                             options={[{ value: "", label: "Без площадки" },
-                                ...resources.rooms.map((item) => ({ value: item.id, label: roomLabel(item) }))]} />
+                                ...resources.rooms.map((item) => ({ value: item.id, label: roomLabel(item) }))]} />}
                         <Field label="Точка сбора"><Input value={point} onChange={(e) => setPoint(e.target.value)} /></Field>
                         <Field label="Оборудование через запятую"><Input readOnly={!!assigned} name="equipment" defaultValue={initial?.equipment.join(", ")} /></Field>
                     </fieldset>
@@ -169,5 +175,3 @@ export function SchedulaEditor({ catalog, event, fromWorkload, canEdit, canPubli
 function Field({ label, children }: { label: string; children: ReactNode }) {
     return <label className="grid min-w-0 gap-1 text-sm font-medium">{label}{children}</label>;
 }
-
-const selectStyle = "h-9 w-full rounded-md border bg-background px-2 text-sm";

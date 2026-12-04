@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -23,7 +24,7 @@ const (
 )
 
 func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest, actor Actor) (*rpc.ChangeCreateResponse, error) {
-	if !actor.CanCreateChange(in.Type) {
+	if !actor.CanCreateChange(in) {
 		return nil, denied()
 	}
 	result := &rpc.ChangeCreateResponse{}
@@ -44,11 +45,23 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 		if err != nil {
 			return err
 		}
-		if !actor.CanReviewChanges && (!actor.Teacher || before.InstructorID != actor.ID) {
+		department := in.RequestingDepartmentId != 0
+		expectedStatus := published
+		if department {
+			if before.DepartmentID != in.RequestingDepartmentId || before.Subject.DepartmentID != in.RequestingDepartmentId {
+				return denied()
+			}
+			if in.RoomId != "" || in.MeetingPoint != "" || in.InstructorId != "" {
+				return invalid("кафедра может изменить только дату и время занятия")
+			}
+			if before.Status == draft {
+				expectedStatus = draft
+			}
+		} else if !actor.CanReviewChanges && (!actor.Teacher || !before.HasInstructor(actor.ID)) {
 			return denied()
 		}
-		routed := isMove(in.Type) && actor.Teacher && before.InstructorID == actor.ID
-		if err := requireRevision(before, in.Revision, published); err != nil {
+		routed := !department && isMove(in.Type) && actor.Teacher && before.HasInstructor(actor.ID)
+		if err := requireRevision(before, in.Revision, expectedStatus); err != nil {
 			return err
 		}
 		var c catalog
@@ -65,8 +78,11 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 		if routed && after.Room.Remote() && after.Room.ID != before.Room.ID {
 			return invalid("выберите очную аудиторию")
 		}
+		if department && before.Status == draft {
+			after.SeriesID, after.Recurrence = nil, scheduleenum.Recurrence_RECURRENCE_UNSPECIFIED
+		}
 		if after.Status != cancelled {
-			result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, in.Type, false)
+			result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, in.Type, requestSlotScope(in.RequestingDepartmentId))
 			if err != nil || hasBlockingIssue(result.Issues) {
 				return err
 			}
@@ -79,8 +95,17 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 			return connect.NewError(connect.CodeAlreadyExists, errors.New("по занятию уже есть заявка на согласовании"))
 		}
 		change := &models.Change{
-			ID: newID(), EventID: before.ID, EventRevision: before.Revision, Type: in.Type, Status: pending,
+			ID: newID(), RequestingDepartmentID: in.RequestingDepartmentId, EventID: before.ID, EventRevision: before.Revision, Type: in.Type, Status: pending,
 			Before: before, After: after, Reason: reason, AuthorID: actor.ID, AuthorName: actor.Name, SubmittedAt: time.Now(),
+		}
+		if department && before.SeriesID != nil {
+			dates, err := tx.DepartmentSeriesDates(ctx, before)
+			if err != nil {
+				return err
+			}
+			for _, date := range dates {
+				change.SeriesDates = append(change.SeriesDates, date.Format(time.DateOnly))
+			}
 		}
 		if routed {
 			change.ReviewRoute = transferReviewRoute(actor, before, groups)
@@ -130,6 +155,10 @@ func proposedEvent(before models.Event, in *rpc.ChangeCreateRequest, c catalog) 
 	if err != nil {
 		return after, err
 	}
+	after.DepartmentID, after.Recurrence = before.DepartmentID, before.Recurrence
+	after.SharedResources = before.SharedResources
+	after.OtherInstructors = slices.DeleteFunc(slices.Clone(before.OtherInstructors), func(id string) bool { return id == after.InstructorID })
+	after.Allocations = replacePrimaryRoom(before, after.Room)
 	after.AttendanceOverride = before.AttendanceOverride
 	after.ID, after.Status, after.SeriesID = before.ID, before.Status, before.SeriesID
 	after.CreatedAt, after.AuthorID, after.UpdatedAt = before.CreatedAt, before.AuthorID, before.UpdatedAt
@@ -186,7 +215,7 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 			if err != nil {
 				return err
 			}
-			if err := requireRevision(e, change.EventRevision, published); err != nil {
+			if err := requireRevision(e, change.EventRevision, change.Before.Status); err != nil {
 				return err
 			}
 			next := change.After
@@ -200,8 +229,16 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 				if err != nil {
 					return err
 				}
-				current.ID = next.ID
-				result.Issues, err = checkChangedSlot(ctx, tx, e, &current, groups, change.Type, false)
+				current.ID, current.DepartmentID, current.Status = next.ID, next.DepartmentID, next.Status
+				current.OtherInstructors, current.SharedResources, current.Allocations = next.OtherInstructors, next.SharedResources, next.Allocations
+				for i, a := range current.Allocations {
+					r, ok := c.rooms[a.RoomID]
+					if !ok {
+						return invalid("аудитория больше недоступна")
+					}
+					current.Allocations[i].Room = r
+				}
+				result.Issues, err = checkChangedSlot(ctx, tx, e, &current, groups, change.Type, requestSlotScope(change.RequestingDepartmentID))
 				next.ExpectedAttendance = current.ExpectedAttendance
 				if err != nil || hasBlockingIssue(result.Issues) {
 					return err
@@ -255,9 +292,9 @@ func (s *Service) History(ctx context.Context, eventID string, actor Actor) ([]*
 }
 
 // Check the proposed slot against the current roster and persist the same count we checked.
-func checkChangedSlot(ctx context.Context, tx *storage.Storage, before models.Event, after *models.Event, groups []Group, kind scheduleenum.ChangeType, drafts bool) ([]*pb.Issue, error) {
+func checkChangedSlot(ctx context.Context, tx *storage.Storage, before models.Event, after *models.Event, groups []Group, kind scheduleenum.ChangeType, scope slotScope) ([]*pb.Issue, error) {
 	if !isMove(kind) || after.Date == nil {
-		return check(ctx, tx, attendance(*after, groups), drafts)
+		return check(ctx, tx, attendance(*after, groups), scope)
 	}
 	workloads, err := tx.WorkloadsForEvent(ctx, before.ID)
 	if err != nil {
@@ -267,7 +304,7 @@ func checkChangedSlot(ctx context.Context, tx *storage.Storage, before models.Ev
 		return nil, invalid("дата выходит за период нагрузки")
 	}
 	if after.Type != scheduleenum.EventType_EVENT_TYPE_LECTURE {
-		return check(ctx, tx, attendance(*after, groups), drafts)
+		return check(ctx, tx, attendance(*after, groups), scope)
 	}
 	roster, err := loadPlacementAttendance(ctx, tx, []time.Time{*after.Date}, after.Audiences, groups)
 	if err != nil {
@@ -275,7 +312,7 @@ func checkChangedSlot(ctx context.Context, tx *storage.Storage, before models.Ev
 	}
 	count := roster[*after.Date]
 	after.ExpectedAttendance = movedLectureAttendance(before, count)
-	return check(ctx, tx, *after, drafts)
+	return check(ctx, tx, *after, scope)
 }
 
 func movedLectureAttendance(before models.Event, roster placementAttendance) int32 {
@@ -326,8 +363,9 @@ func (s *Service) MoveEvent(ctx context.Context, in *rpc.EventMoveRequest, actor
 			return err
 		}
 		after := before
+		after.Allocations = replacePrimaryRoom(before, slot.Room)
 		after.Date, after.StartMinute, after.RoomID, after.Room = slot.Date, slot.StartMinute, slot.RoomID, slot.Room
-		result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, scheduleenum.ChangeType_CHANGE_TYPE_MOVE, true)
+		result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, scheduleenum.ChangeType_CHANGE_TYPE_MOVE, withDraftSlots)
 		if err != nil || hasBlockingIssue(result.Issues) {
 			return err
 		}

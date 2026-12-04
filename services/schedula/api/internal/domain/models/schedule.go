@@ -1,6 +1,7 @@
 package models
 
 import (
+	"slices"
 	"time"
 
 	"gorm.io/gorm"
@@ -17,16 +18,18 @@ type Term struct {
 }
 
 type Subject struct {
-	ID   string
-	Name string
+	ID           string
+	Name         string
+	DepartmentID int32
 }
 
 type Site struct {
-	ID           string
-	Name         string
-	Address      string
-	MeetingPoint string
-	Clinical     bool
+	ID                string
+	Name              string
+	Address           string
+	MeetingPoint      string
+	Clinical          bool
+	DirectoryRevision int64 `gorm:"->"`
 }
 
 const RemoteRoomID = "schedula-remote"
@@ -122,7 +125,19 @@ type Booking struct {
 	Cancelled       bool
 }
 
+type EventRoom struct {
+	EventID string `gorm:"primaryKey"`
+	RoomID  string `gorm:"primaryKey"`
+	Seats   int32
+	Room    Room
+}
+
 type Event struct {
+	OtherInstructors   []string            `gorm:"serializer:json;type:jsonb"`
+	SharedResources    map[string][]string `gorm:"serializer:json;type:jsonb"`
+	Allocations        []EventRoom         `gorm:"foreignKey:EventID"`
+	DepartmentID       int32
+	Recurrence         scheduleenum.Recurrence
 	DeletedAt          gorm.DeletedAt `json:"-"`
 	ID                 string
 	Revision           int32
@@ -150,6 +165,36 @@ type Event struct {
 	Room               Room
 }
 
+func (e Event) InstructorIDs() []string {
+	if e.InstructorID == "" {
+		return nil
+	}
+	return append([]string{e.InstructorID}, e.OtherInstructors...)
+}
+
+func (e Event) HasInstructor(id string) bool {
+	return id != "" && (id == e.InstructorID || slices.Contains(e.OtherInstructors, id))
+}
+
+func (e Event) RoomUses() []EventRoom {
+	if len(e.Allocations) > 0 {
+		return e.Allocations
+	}
+	if e.RoomID == nil {
+		return nil
+	}
+	return []EventRoom{{EventID: e.ID, RoomID: *e.RoomID, Room: e.Room, Seats: e.ExpectedAttendance}}
+}
+
+func (e Event) RoomUse(id string) (EventRoom, bool) {
+	for _, r := range e.RoomUses() {
+		if r.RoomID == id {
+			return r, true
+		}
+	}
+	return EventRoom{}, false
+}
+
 func (e Event) EndMinute() int32 {
 	return *e.StartMinute + e.DurationMinutes
 }
@@ -169,23 +214,25 @@ func (e Event) Reference() *pb.EventReference {
 }
 
 type Change struct {
-	ID            string
-	EventID       string
-	EventRevision int32
-	Type          scheduleenum.ChangeType
-	Status        scheduleenum.ChangeStatus
-	Before        Event `gorm:"serializer:json;type:jsonb"`
-	After         Event `gorm:"serializer:json;type:jsonb"`
-	Reason        string
-	AuthorID      string
-	SubmittedAt   time.Time
-	ReviewerID    string
-	DecidedAt     *time.Time
-	Decision      string
-	ReviewRoute   []ChangeReviewStep `gorm:"serializer:json;type:jsonb;default:'[]'"`
-	ReviewStep    int32
-	Reviews       []ChangeReview `gorm:"serializer:json;type:jsonb;default:'[]'"`
-	AuthorName    string
+	RequestingDepartmentID int32
+	ID                     string
+	EventID                string
+	EventRevision          int32
+	Type                   scheduleenum.ChangeType
+	Status                 scheduleenum.ChangeStatus
+	Before                 Event    `gorm:"serializer:json;type:jsonb"`
+	After                  Event    `gorm:"serializer:json;type:jsonb"`
+	SeriesDates            []string `gorm:"serializer:json;type:jsonb;default:'[]'"`
+	Reason                 string
+	AuthorID               string
+	SubmittedAt            time.Time
+	ReviewerID             string
+	DecidedAt              *time.Time
+	Decision               string
+	ReviewRoute            []ChangeReviewStep `gorm:"serializer:json;type:jsonb;default:'[]'"`
+	ReviewStep             int32
+	Reviews                []ChangeReview `gorm:"serializer:json;type:jsonb;default:'[]'"`
+	AuthorName             string
 }
 
 type ChangeReviewStep struct {
@@ -203,6 +250,8 @@ type ChangeReview struct {
 }
 
 type WorkloadItem struct {
+	InstructorID    string
+	DepartmentID    int32
 	FacultyName     string `gorm:"->;-:migration"`
 	SeniorFrom      int32  `gorm:"->;-:migration"`
 	CoursePlanID    *string
@@ -215,7 +264,6 @@ type WorkloadItem struct {
 	SubjectID       string
 	Type            scheduleenum.EventType
 	Audiences       []Audience `gorm:"serializer:json;type:jsonb"`
-	InstructorID    string
 	DateFrom        time.Time
 	DateTo          time.Time
 	PlannedHours    int32

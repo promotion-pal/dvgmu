@@ -1,3 +1,4 @@
+import { departments, departmentSubjectOptions } from "./schedula-planner.utils";
 import { useEffect, useState, type FormEvent } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import type { Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
@@ -14,8 +15,8 @@ import { dateLabel, eventTypes, periodTypes } from "./schedula.utils";
 const courses = Array.from({ length: 6 }, (_, index) => ({ value: index + 1, label: `${index + 1} курс` }));
 const field = "grid min-w-0 gap-1 text-sm";
 
-export function SchedulaCoursePlans({ catalog, term, initialId, onBack }: {
-    catalog: CatalogFetchResponse; term: Term; initialId?: string; onBack: () => void;
+export function SchedulaCoursePlans({ catalog, term, initialId, onBack, refreshCatalog }: {
+    catalog: CatalogFetchResponse; term: Term; initialId?: string; onBack: () => void; refreshCatalog: () => void;
 }) {
     const [data, setData] = useState<CoursePlanFetchResponse>();
     const [loadError, setLoadError] = useState("");
@@ -44,7 +45,7 @@ export function SchedulaCoursePlans({ catalog, term, initialId, onBack }: {
             editingFaculty ? <FacultyForm faculty={facultyId ? faculty : undefined} onCancel={() => setEditingFaculty(false)}
                 onSaved={(id) => { setFacultyId(id); setEditingFaculty(false); reload(); }} /> :
             editingPlan && faculty ? <PlanForm key={planId} plan={plan} faculty={faculty} catalog={catalog} term={term} courseOptions={plan ? courses : freeCourses}
-                onClose={() => { closePlan(); reload(); }} /> : <>
+                onClose={() => { closePlan(); reload(); refreshCatalog(); }} /> : <>
                 <div className="flex flex-wrap items-end gap-2">
                     {!!data.faculties.length && <SchedulaSelect label="Факультет" value={faculty?.id} options={data.faculties.map((f) => ({ value: f.id, label: f.name }))}
                         onChange={(id) => { setFacultyId(id); setPlanId(undefined); }} />}
@@ -92,7 +93,7 @@ function FacultyForm({ faculty, onSaved, onCancel }: { faculty?: Faculty; onSave
     </form>;
 }
 
-const newDiscipline = () => ({ id: crypto.randomUUID() as string, subjectId: "", instructorId: "", type: EventType.CLASS, subgroup: "", plannedHours: "", hoursPerClass: "2" });
+const newDiscipline = () => ({ id: crypto.randomUUID() as string, subjectId: "", departmentId: 0, type: EventType.CLASS, subgroup: "", plannedHours: "", hoursPerClass: "2" });
 
 function PlanForm({ plan, faculty, catalog, term, courseOptions, onClose }: {
     plan?: CoursePlan; faculty: Faculty; catalog: CatalogFetchResponse; term: Term; courseOptions: typeof courses; onClose: () => void;
@@ -102,7 +103,11 @@ function PlanForm({ plan, faculty, catalog, term, courseOptions, onClose }: {
     const [from, setFrom] = useState(plan?.dateFrom ?? term.dateFrom);
     const [to, setTo] = useState(plan?.dateTo ?? term.dateTo);
     const [groups, setGroups] = useState(() => plan?.groups.map((group) => ({ key: crypto.randomUUID(), group })) ?? []);
-    const [lines, setLines] = useState(() => plan?.disciplines.map((d) => ({ ...d, plannedHours: String(d.plannedHours), hoursPerClass: String(d.hoursPerClass) })) ?? [newDiscipline()]);
+    const [lines, setLines] = useState(() => plan?.disciplines.map((d) => ({
+        id: d.id, subjectId: d.subjectId, type: d.type, subgroup: d.subgroup,
+        departmentId: d.departmentId || catalog.catalog?.subjects.find((subject) => subject.id === d.subjectId)?.departmentId || 0,
+        plannedHours: String(d.plannedHours), hoursPerClass: String(d.hoursPerClass),
+    })) ?? [newDiscipline()]);
     const [calendar, setCalendar] = useState<{ key: string; type: PeriodType; dateFrom: string; dateTo: string }[]>(() => (plan?.calendar ?? [{ type: PeriodType.CLASSES, dateFrom: from, dateTo: to }]).map((p) => ({ ...p, key: crypto.randomUUID() })));
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
@@ -139,12 +144,13 @@ function PlanForm({ plan, faculty, catalog, term, courseOptions, onClose }: {
         </fieldset>
         <fieldset disabled={busy} className="space-y-2"><legend className="mb-1 font-medium">Нагрузка каждой группы</legend>
             {lines.map((d) => <div key={d.id} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-3">
-                <SchedulaSelect required label="Дисциплина" placeholder="Выберите дисциплину" options={(catalog.catalog?.subjects ?? []).map((s) => ({ value: s.id, label: s.name }))}
-                    value={d.subjectId} disabled={busy} onChange={(subjectId) => setLine(d.id, { subjectId })} />
+                <SchedulaSelect required label="Кафедра" placeholder="Выберите кафедру" options={departments}
+                    value={d.departmentId || undefined} disabled={busy} onChange={(departmentId) => setLine(d.id, { departmentId, subjectId: "" })} />
+                <SchedulaSelect key={d.departmentId} required label="Дисциплина" placeholder="Выберите дисциплину"
+                    options={departmentSubjectOptions(catalog.catalog?.subjects ?? [], d.departmentId)}
+                    value={d.subjectId || undefined} disabled={busy || !d.departmentId} onChange={(subjectId) => setLine(d.id, { subjectId })} />
                 <SchedulaSelect label="Вид занятия" options={Object.entries(eventTypes).slice(1).map(([v, label]) => ({ value: Number(v) as EventType, label }))}
                     value={d.type} disabled={busy} onChange={(type) => setLine(d.id, { type })} />
-                <SchedulaSelect required label="Преподаватель" placeholder="Выберите преподавателя" options={catalog.instructors.map((t) => ({ value: t.id, label: t.name }))}
-                    value={d.instructorId} disabled={busy} onChange={(instructorId) => setLine(d.id, { instructorId })} />
                 <label className={field}>Подгруппа<Input value={d.subgroup} required={d.type === EventType.CLINICAL_CYCLE} maxLength={128}
                     placeholder={d.type === EventType.CLINICAL_CYCLE ? "Укажите подгруппу" : "Вся группа"} onChange={(e) => setLine(d.id, { subgroup: e.target.value })} /></label>
                 <label className={field}>План на группу, ак. ч.<Input required type="number" min={1} max={2147483647} value={d.plannedHours} onChange={(e) => setLine(d.id, { plannedHours: e.target.value })} /></label>

@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file schedula/entity/schedule.entity.proto.
  */
 export const file_schedula_entity_schedule_entity: GenFile = /*@__PURE__*/
-  fileDesc("CiVzY2hlZHVsYS9lbnRpdHkvc2NoZWR1bGUuZW50aXR5LnByb3RvEhhjb250cmFjdC5zY2hlZHVsYS5lbnRpdHkiRAoEVGVybRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhEKCWRhdGVfZnJvbRgDIAEoCRIPCgdkYXRlX3RvGAQgASgJIiMKB1N1YmplY3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCSJaCgRTaXRlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDwoHYWRkcmVzcxgDIAEoCRIVCg1tZWV0aW5nX3BvaW50GAQgASgJEhAKCGNsaW5pY2FsGAUgASgIIqgBCgRSb29tEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSLAoEc2l0ZRgDIAEoCzIeLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5TaXRlEhAKCGNhcGFjaXR5GAQgASgFEhEKCWVxdWlwbWVudBgFIAMoCRIQCghvcGVuc19hdBgGIAEoBRIRCgljbG9zZXNfYXQYByABKAUSDgoGcmVtb3RlGAggASgIIjsKCEF1ZGllbmNlEg0KBWdyb3VwGAEgASgJEhAKCHN1Ymdyb3VwGAIgASgJEg4KBmNvdXJzZRgDIAEoBSK5AQoOQWNhZGVtaWNQZXJpb2QSCgoCaWQYASABKAkSDwoHdGVybV9pZBgCIAEoCRI0CghhdWRpZW5jZRgDIAEoCzIiLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5BdWRpZW5jZRIwCgR0eXBlGAQgASgOMiIuY29udHJhY3Quc2NoZWR1bGEuZW51bS5QZXJpb2RUeXBlEhEKCWRhdGVfZnJvbRgFIAEoCRIPCgdkYXRlX3RvGAYgASgJIiYKCkluc3RydWN0b3ISCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCSLeAgoOU2NoZWR1bGVGaWx0ZXISEQoJZGF0ZV9mcm9tGAEgASgJEg8KB2RhdGVfdG8YAiABKAkSDQoFZ3JvdXAYAyABKAkSEAoIc3ViZ3JvdXAYBCABKAkSDgoGY291cnNlGAUgASgFEhUKDWluc3RydWN0b3JfaWQYBiABKAkSEgoKc3ViamVjdF9pZBgHIAEoCRIPCgdzaXRlX2lkGAggASgJEg8KB3Jvb21faWQYCSABKAkSLwoEdHlwZRgKIAEoDjIhLmNvbnRyYWN0LnNjaGVkdWxhLmVudW0uRXZlbnRUeXBlEjAKBXR5cGVzGAsgAygOMiEuY29udHJhY3Quc2NoZWR1bGEuZW51bS5FdmVudFR5cGUSNQoJYXVkaWVuY2VzGAwgAygLMiIuY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LkF1ZGllbmNlEhAKCHJvb21faWRzGA0gAygJIvACCgpFdmVudElucHV0Eg8KB3Rlcm1faWQYASABKAkSEgoKc3ViamVjdF9pZBgCIAEoCRIvCgR0eXBlGAMgASgOMiEuY29udHJhY3Quc2NoZWR1bGEuZW51bS5FdmVudFR5cGUSNQoJYXVkaWVuY2VzGAQgAygLMiIuY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LkF1ZGllbmNlEhUKDWluc3RydWN0b3JfaWQYBSABKAkSEgoKZGVwYXJ0bWVudBgGIAEoCRIMCgRkYXRlGAcgASgJEhkKDHN0YXJ0X21pbnV0ZRgIIAEoBUgAiAEBEhgKEGR1cmF0aW9uX21pbnV0ZXMYCSABKAUSDwoHcm9vbV9pZBgKIAEoCRIVCg1tZWV0aW5nX3BvaW50GAsgASgJEhsKE2V4cGVjdGVkX2F0dGVuZGFuY2UYDCABKAUSEQoJZXF1aXBtZW50GA0gAygJQg8KDV9zdGFydF9taW51dGUiTQoKV2Vla2x5U2xvdBIPCgd3ZWVrZGF5GAEgASgFEhQKDHN0YXJ0X21pbnV0ZRgCIAEoBRIYChBkdXJhdGlvbl9taW51dGVzGAMgASgFIoYBCgZTZXJpZXMSNgoKcmVjdXJyZW5jZRgBIAEoDjIiLmNvbnRyYWN0LnNjaGVkdWxhLmVudW0uUmVjdXJyZW5jZRIPCgdkYXRlX3RvGAIgASgJEjMKBXNsb3RzGAMgAygLMiQuY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LldlZWtseVNsb3Qi0wIKBUV2ZW50EgoKAmlkGAEgASgJEhAKCHJldmlzaW9uGAIgASgFEjMKBnN0YXR1cxgDIAEoDjIjLmNvbnRyYWN0LnNjaGVkdWxhLmVudW0uRXZlbnRTdGF0dXMSNQoHZGV0YWlscxgEIAEoCzIkLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5FdmVudElucHV0EjIKB3N1YmplY3QYBSABKAsyIS5jb250cmFjdC5zY2hlZHVsYS5lbnRpdHkuU3ViamVjdBIsCgRyb29tGAYgASgLMh4uY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LlJvb20SEQoJc2VyaWVzX2lkGAcgASgJEjIKBmNoYW5nZRgIIAEoDjIiLmNvbnRyYWN0LnNjaGVkdWxhLmVudW0uQ2hhbmdlVHlwZRIXCg9pbnN0cnVjdG9yX25hbWUYCSABKAkiOQoMUHVibGljT3B0aW9uEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDwoHc2l0ZV9pZBgDIAEoCSLyAgoLUHVibGljRXZlbnQSCgoCaWQYASABKAkSLwoEdHlwZRgCIAEoDjIhLmNvbnRyYWN0LnNjaGVkdWxhLmVudW0uRXZlbnRUeXBlEjMKBnN0YXR1cxgDIAEoDjIjLmNvbnRyYWN0LnNjaGVkdWxhLmVudW0uRXZlbnRTdGF0dXMSMgoHc3ViamVjdBgEIAEoCzIhLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5TdWJqZWN0Eg4KBmdyb3VwcxgFIAMoCRIMCgRkYXRlGAYgASgJEhQKDHN0YXJ0X21pbnV0ZRgHIAEoBRIYChBkdXJhdGlvbl9taW51dGVzGAggASgFEgwKBHJvb20YCSABKAkSDAoEc2l0ZRgKIAEoCRIPCgdhZGRyZXNzGAsgASgJEjIKBmNoYW5nZRgMIAEoDjIiLmNvbnRyYWN0LnNjaGVkdWxhLmVudW0uQ2hhbmdlVHlwZRIOCgZyZW1vdGUYDSABKAgifwoORXZlbnRSZWZlcmVuY2USCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSDAoEZGF0ZRgDIAEoCRIZCgxzdGFydF9taW51dGUYBCABKAVIAIgBARIYChBkdXJhdGlvbl9taW51dGVzGAUgASgFQg8KDV9zdGFydF9taW51dGUixwEKBUlzc3VlEi8KBHR5cGUYASABKA4yIS5jb250cmFjdC5zY2hlZHVsYS5lbnVtLklzc3VlVHlwZRIPCgdtZXNzYWdlGAIgASgJEjcKBWV2ZW50GAMgASgLMiguY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LkV2ZW50UmVmZXJlbmNlEkMKEWNvbmZsaWN0aW5nX2V2ZW50GAQgASgLMiguY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LkV2ZW50UmVmZXJlbmNlInIKBFNsb3QSDAoEZGF0ZRgBIAEoCRIUCgxzdGFydF9taW51dGUYAiABKAUSGAoQZHVyYXRpb25fbWludXRlcxgDIAEoBRIsCgRyb29tGAQgASgLMh4uY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LlJvb20i/AMKBkNoYW5nZRIKCgJpZBgBIAEoCRIwCgR0eXBlGAIgASgOMiIuY29udHJhY3Quc2NoZWR1bGEuZW51bS5DaGFuZ2VUeXBlEjQKBnN0YXR1cxgDIAEoDjIkLmNvbnRyYWN0LnNjaGVkdWxhLmVudW0uQ2hhbmdlU3RhdHVzEi8KBmJlZm9yZRgEIAEoCzIfLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5FdmVudBIuCgVhZnRlchgFIAEoCzIfLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5FdmVudBIOCgZyZWFzb24YBiABKAkSEQoJYXV0aG9yX2lkGAcgASgJEhQKDHN1Ym1pdHRlZF9hdBgIIAEoCRITCgtyZXZpZXdlcl9pZBgJIAEoCRISCgpkZWNpZGVkX2F0GAogASgJEhAKCGRlY2lzaW9uGAsgASgJEjIKBXN0YWdlGAwgASgOMiMuY29udHJhY3Quc2NoZWR1bGEuZW51bS5DaGFuZ2VTdGFnZRITCgtyZXZpZXdfc3RlcBgNIAEoBRI3CgdyZXZpZXdzGA4gAygLMiYuY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LkNoYW5nZVJldmlldxISCgpjYW5fZGVjaWRlGA8gASgIEhMKC2F1dGhvcl9uYW1lGBAgASgJIqQBCgxDaGFuZ2VSZXZpZXcSMgoFc3RhZ2UYASABKA4yIy5jb250cmFjdC5zY2hlZHVsYS5lbnVtLkNoYW5nZVN0YWdlEhMKC3Jldmlld2VyX2lkGAIgASgJEhUKDXJldmlld2VyX25hbWUYAyABKAkSEgoKZGVjaWRlZF9hdBgEIAEoCRIPCgdhcHByb3ZlGAUgASgIEg8KB2NvbW1lbnQYBiABKAkiJQoHSG9saWRheRIMCgRkYXRlGAEgASgJEgwKBG5hbWUYAiABKAkiRwoKVHJhdmVsVGltZRIUCgxmcm9tX3NpdGVfaWQYASABKAkSEgoKdG9fc2l0ZV9pZBgCIAEoCRIPCgdtaW51dGVzGAMgASgFIoYBCgdCb29raW5nEgoKAmlkGAEgASgJEg8KB3Jvb21faWQYAiABKAkSDAoEZGF0ZRgDIAEoCRIUCgxzdGFydF9taW51dGUYBCABKAUSGAoQZHVyYXRpb25fbWludXRlcxgFIAEoBRINCgV0aXRsZRgGIAEoCRIRCgljYW5jZWxsZWQYByABKAgisgEKD0NvbXBsZXRlbmVzc0dhcBI5CgR0eXBlGAEgASgOMisuY29udHJhY3Quc2NoZWR1bGEuZW51bS5Db21wbGV0ZW5lc3NHYXBUeXBlEjQKCGF1ZGllbmNlGAIgASgLMiIuY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LkF1ZGllbmNlEi4KBWV2ZW50GAMgASgLMh8uY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LkV2ZW50IqwDCgdDYXRhbG9nEi0KBXRlcm1zGAEgAygLMh4uY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LlRlcm0SMwoIc3ViamVjdHMYAiADKAsyIS5jb250cmFjdC5zY2hlZHVsYS5lbnRpdHkuU3ViamVjdBItCgVzaXRlcxgDIAMoCzIeLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5TaXRlEi0KBXJvb21zGAQgAygLMh4uY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LlJvb20SOQoHcGVyaW9kcxgFIAMoCzIoLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5BY2FkZW1pY1BlcmlvZBIzCghob2xpZGF5cxgGIAMoCzIhLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5Ib2xpZGF5EjoKDHRyYXZlbF90aW1lcxgHIAMoCzIkLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5UcmF2ZWxUaW1lEjMKCGJvb2tpbmdzGAggAygLMiEuY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LkJvb2tpbmdC1QEKHGNvbS5jb250cmFjdC5zY2hlZHVsYS5lbnRpdHlCE1NjaGVkdWxlRW50aXR5UHJvdG9QAVoeZmVzbXUvY29udHJhY3Qvc2NoZWR1bGEvZW50aXR5ogIDQ1NFqgIYQ29udHJhY3QuU2NoZWR1bGEuRW50aXR5ygIYQ29udHJhY3RcU2NoZWR1bGFcRW50aXR54gIkQ29udHJhY3RcU2NoZWR1bGFcRW50aXR5XEdQQk1ldGFkYXRh6gIaQ29udHJhY3Q6OlNjaGVkdWxhOjpFbnRpdHliBnByb3RvMw", [file_schedula_enum_schedule_enum]);
+  fileDesc("CiVzY2hlZHVsYS9lbnRpdHkvc2NoZWR1bGUuZW50aXR5LnByb3RvEhhjb250cmFjdC5zY2hlZHVsYS5lbnRpdHkiRAoEVGVybRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhEKCWRhdGVfZnJvbRgDIAEoCRIPCgdkYXRlX3RvGAQgASgJInoKB1N1YmplY3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIVCg1kZXBhcnRtZW50X2lkGAMgASgFEiMKFmV4cGVjdGVkX2RlcGFydG1lbnRfaWQYBCABKAVIAIgBAUIZChdfZXhwZWN0ZWRfZGVwYXJ0bWVudF9pZCJaCgRTaXRlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDwoHYWRkcmVzcxgDIAEoCRIVCg1tZWV0aW5nX3BvaW50GAQgASgJEhAKCGNsaW5pY2FsGAUgASgIIqgBCgRSb29tEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSLAoEc2l0ZRgDIAEoCzIeLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5TaXRlEhAKCGNhcGFjaXR5GAQgASgFEhEKCWVxdWlwbWVudBgFIAMoCRIQCghvcGVuc19hdBgGIAEoBRIRCgljbG9zZXNfYXQYByABKAUSDgoGcmVtb3RlGAggASgIIjsKCEF1ZGllbmNlEg0KBWdyb3VwGAEgASgJEhAKCHN1Ymdyb3VwGAIgASgJEg4KBmNvdXJzZRgDIAEoBSK5AQoOQWNhZGVtaWNQZXJpb2QSCgoCaWQYASABKAkSDwoHdGVybV9pZBgCIAEoCRI0CghhdWRpZW5jZRgDIAEoCzIiLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5BdWRpZW5jZRIwCgR0eXBlGAQgASgOMiIuY29udHJhY3Quc2NoZWR1bGEuZW51bS5QZXJpb2RUeXBlEhEKCWRhdGVfZnJvbRgFIAEoCRIPCgdkYXRlX3RvGAYgASgJIiYKCkluc3RydWN0b3ISCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCSLeAgoOU2NoZWR1bGVGaWx0ZXISEQoJZGF0ZV9mcm9tGAEgASgJEg8KB2RhdGVfdG8YAiABKAkSDQoFZ3JvdXAYAyABKAkSEAoIc3ViZ3JvdXAYBCABKAkSDgoGY291cnNlGAUgASgFEhUKDWluc3RydWN0b3JfaWQYBiABKAkSEgoKc3ViamVjdF9pZBgHIAEoCRIPCgdzaXRlX2lkGAggASgJEg8KB3Jvb21faWQYCSABKAkSLwoEdHlwZRgKIAEoDjIhLmNvbnRyYWN0LnNjaGVkdWxhLmVudW0uRXZlbnRUeXBlEjAKBXR5cGVzGAsgAygOMiEuY29udHJhY3Quc2NoZWR1bGEuZW51bS5FdmVudFR5cGUSNQoJYXVkaWVuY2VzGAwgAygLMiIuY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LkF1ZGllbmNlEhAKCHJvb21faWRzGA0gAygJIvACCgpFdmVudElucHV0Eg8KB3Rlcm1faWQYASABKAkSEgoKc3ViamVjdF9pZBgCIAEoCRIvCgR0eXBlGAMgASgOMiEuY29udHJhY3Quc2NoZWR1bGEuZW51bS5FdmVudFR5cGUSNQoJYXVkaWVuY2VzGAQgAygLMiIuY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LkF1ZGllbmNlEhUKDWluc3RydWN0b3JfaWQYBSABKAkSEgoKZGVwYXJ0bWVudBgGIAEoCRIMCgRkYXRlGAcgASgJEhkKDHN0YXJ0X21pbnV0ZRgIIAEoBUgAiAEBEhgKEGR1cmF0aW9uX21pbnV0ZXMYCSABKAUSDwoHcm9vbV9pZBgKIAEoCRIVCg1tZWV0aW5nX3BvaW50GAsgASgJEhsKE2V4cGVjdGVkX2F0dGVuZGFuY2UYDCABKAUSEQoJZXF1aXBtZW50GA0gAygJQg8KDV9zdGFydF9taW51dGUiTQoKV2Vla2x5U2xvdBIPCgd3ZWVrZGF5GAEgASgFEhQKDHN0YXJ0X21pbnV0ZRgCIAEoBRIYChBkdXJhdGlvbl9taW51dGVzGAMgASgFIoYBCgZTZXJpZXMSNgoKcmVjdXJyZW5jZRgBIAEoDjIiLmNvbnRyYWN0LnNjaGVkdWxhLmVudW0uUmVjdXJyZW5jZRIPCgdkYXRlX3RvGAIgASgJEjMKBXNsb3RzGAMgAygLMiQuY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LldlZWtseVNsb3QixwQKBUV2ZW50EgoKAmlkGAEgASgJEhAKCHJldmlzaW9uGAIgASgFEjMKBnN0YXR1cxgDIAEoDjIjLmNvbnRyYWN0LnNjaGVkdWxhLmVudW0uRXZlbnRTdGF0dXMSNQoHZGV0YWlscxgEIAEoCzIkLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5FdmVudElucHV0EjIKB3N1YmplY3QYBSABKAsyIS5jb250cmFjdC5zY2hlZHVsYS5lbnRpdHkuU3ViamVjdBIsCgRyb29tGAYgASgLMh4uY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LlJvb20SEQoJc2VyaWVzX2lkGAcgASgJEjIKBmNoYW5nZRgIIAEoDjIiLmNvbnRyYWN0LnNjaGVkdWxhLmVudW0uQ2hhbmdlVHlwZRIXCg9pbnN0cnVjdG9yX25hbWUYCSABKAkSFQoNZGVwYXJ0bWVudF9pZBgKIAEoBRI2CgpyZWN1cnJlbmNlGAsgASgOMiIuY29udHJhY3Quc2NoZWR1bGEuZW51bS5SZWN1cnJlbmNlEkIKFGFzc2lnbmVkX2luc3RydWN0b3JzGAwgAygLMiQuY29udHJhY3Quc2NoZWR1bGEuZW50aXR5Lkluc3RydWN0b3ISQgoQcm9vbV9hbGxvY2F0aW9ucxgNIAMoCzIoLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5Sb29tQWxsb2NhdGlvbhIbChNhc3NpZ25tZW50X3dhcm5pbmdzGA4gAygJIk0KDlJvb21BbGxvY2F0aW9uEiwKBHJvb20YASABKAsyHi5jb250cmFjdC5zY2hlZHVsYS5lbnRpdHkuUm9vbRINCgVzZWF0cxgCIAEoBSI5CgxQdWJsaWNPcHRpb24SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgdzaXRlX2lkGAMgASgJIvICCgtQdWJsaWNFdmVudBIKCgJpZBgBIAEoCRIvCgR0eXBlGAIgASgOMiEuY29udHJhY3Quc2NoZWR1bGEuZW51bS5FdmVudFR5cGUSMwoGc3RhdHVzGAMgASgOMiMuY29udHJhY3Quc2NoZWR1bGEuZW51bS5FdmVudFN0YXR1cxIyCgdzdWJqZWN0GAQgASgLMiEuY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LlN1YmplY3QSDgoGZ3JvdXBzGAUgAygJEgwKBGRhdGUYBiABKAkSFAoMc3RhcnRfbWludXRlGAcgASgFEhgKEGR1cmF0aW9uX21pbnV0ZXMYCCABKAUSDAoEcm9vbRgJIAEoCRIMCgRzaXRlGAogASgJEg8KB2FkZHJlc3MYCyABKAkSMgoGY2hhbmdlGAwgASgOMiIuY29udHJhY3Quc2NoZWR1bGEuZW51bS5DaGFuZ2VUeXBlEg4KBnJlbW90ZRgNIAEoCCJ/Cg5FdmVudFJlZmVyZW5jZRIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIMCgRkYXRlGAMgASgJEhkKDHN0YXJ0X21pbnV0ZRgEIAEoBUgAiAEBEhgKEGR1cmF0aW9uX21pbnV0ZXMYBSABKAVCDwoNX3N0YXJ0X21pbnV0ZSLHAQoFSXNzdWUSLwoEdHlwZRgBIAEoDjIhLmNvbnRyYWN0LnNjaGVkdWxhLmVudW0uSXNzdWVUeXBlEg8KB21lc3NhZ2UYAiABKAkSNwoFZXZlbnQYAyABKAsyKC5jb250cmFjdC5zY2hlZHVsYS5lbnRpdHkuRXZlbnRSZWZlcmVuY2USQwoRY29uZmxpY3RpbmdfZXZlbnQYBCABKAsyKC5jb250cmFjdC5zY2hlZHVsYS5lbnRpdHkuRXZlbnRSZWZlcmVuY2UicgoEU2xvdBIMCgRkYXRlGAEgASgJEhQKDHN0YXJ0X21pbnV0ZRgCIAEoBRIYChBkdXJhdGlvbl9taW51dGVzGAMgASgFEiwKBHJvb20YBCABKAsyHi5jb250cmFjdC5zY2hlZHVsYS5lbnRpdHkuUm9vbSK0BAoGQ2hhbmdlEgoKAmlkGAEgASgJEjAKBHR5cGUYAiABKA4yIi5jb250cmFjdC5zY2hlZHVsYS5lbnVtLkNoYW5nZVR5cGUSNAoGc3RhdHVzGAMgASgOMiQuY29udHJhY3Quc2NoZWR1bGEuZW51bS5DaGFuZ2VTdGF0dXMSLwoGYmVmb3JlGAQgASgLMh8uY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LkV2ZW50Ei4KBWFmdGVyGAUgASgLMh8uY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LkV2ZW50Eg4KBnJlYXNvbhgGIAEoCRIRCglhdXRob3JfaWQYByABKAkSFAoMc3VibWl0dGVkX2F0GAggASgJEhMKC3Jldmlld2VyX2lkGAkgASgJEhIKCmRlY2lkZWRfYXQYCiABKAkSEAoIZGVjaXNpb24YCyABKAkSMgoFc3RhZ2UYDCABKA4yIy5jb250cmFjdC5zY2hlZHVsYS5lbnVtLkNoYW5nZVN0YWdlEhMKC3Jldmlld19zdGVwGA0gASgFEjcKB3Jldmlld3MYDiADKAsyJi5jb250cmFjdC5zY2hlZHVsYS5lbnRpdHkuQ2hhbmdlUmV2aWV3EhIKCmNhbl9kZWNpZGUYDyABKAgSEwoLYXV0aG9yX25hbWUYECABKAkSIAoYcmVxdWVzdGluZ19kZXBhcnRtZW50X2lkGBEgASgFEhQKDHNlcmllc19kYXRlcxgSIAMoCSKkAQoMQ2hhbmdlUmV2aWV3EjIKBXN0YWdlGAEgASgOMiMuY29udHJhY3Quc2NoZWR1bGEuZW51bS5DaGFuZ2VTdGFnZRITCgtyZXZpZXdlcl9pZBgCIAEoCRIVCg1yZXZpZXdlcl9uYW1lGAMgASgJEhIKCmRlY2lkZWRfYXQYBCABKAkSDwoHYXBwcm92ZRgFIAEoCBIPCgdjb21tZW50GAYgASgJIiUKB0hvbGlkYXkSDAoEZGF0ZRgBIAEoCRIMCgRuYW1lGAIgASgJIkcKClRyYXZlbFRpbWUSFAoMZnJvbV9zaXRlX2lkGAEgASgJEhIKCnRvX3NpdGVfaWQYAiABKAkSDwoHbWludXRlcxgDIAEoBSKGAQoHQm9va2luZxIKCgJpZBgBIAEoCRIPCgdyb29tX2lkGAIgASgJEgwKBGRhdGUYAyABKAkSFAoMc3RhcnRfbWludXRlGAQgASgFEhgKEGR1cmF0aW9uX21pbnV0ZXMYBSABKAUSDQoFdGl0bGUYBiABKAkSEQoJY2FuY2VsbGVkGAcgASgIIrIBCg9Db21wbGV0ZW5lc3NHYXASOQoEdHlwZRgBIAEoDjIrLmNvbnRyYWN0LnNjaGVkdWxhLmVudW0uQ29tcGxldGVuZXNzR2FwVHlwZRI0CghhdWRpZW5jZRgCIAEoCzIiLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5BdWRpZW5jZRIuCgVldmVudBgDIAEoCzIfLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5FdmVudCKsAwoHQ2F0YWxvZxItCgV0ZXJtcxgBIAMoCzIeLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5UZXJtEjMKCHN1YmplY3RzGAIgAygLMiEuY29udHJhY3Quc2NoZWR1bGEuZW50aXR5LlN1YmplY3QSLQoFc2l0ZXMYAyADKAsyHi5jb250cmFjdC5zY2hlZHVsYS5lbnRpdHkuU2l0ZRItCgVyb29tcxgEIAMoCzIeLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5Sb29tEjkKB3BlcmlvZHMYBSADKAsyKC5jb250cmFjdC5zY2hlZHVsYS5lbnRpdHkuQWNhZGVtaWNQZXJpb2QSMwoIaG9saWRheXMYBiADKAsyIS5jb250cmFjdC5zY2hlZHVsYS5lbnRpdHkuSG9saWRheRI6Cgx0cmF2ZWxfdGltZXMYByADKAsyJC5jb250cmFjdC5zY2hlZHVsYS5lbnRpdHkuVHJhdmVsVGltZRIzCghib29raW5ncxgIIAMoCzIhLmNvbnRyYWN0LnNjaGVkdWxhLmVudGl0eS5Cb29raW5nQtUBChxjb20uY29udHJhY3Quc2NoZWR1bGEuZW50aXR5QhNTY2hlZHVsZUVudGl0eVByb3RvUAFaHmZlc211L2NvbnRyYWN0L3NjaGVkdWxhL2VudGl0eaICA0NTRaoCGENvbnRyYWN0LlNjaGVkdWxhLkVudGl0ecoCGENvbnRyYWN0XFNjaGVkdWxhXEVudGl0eeICJENvbnRyYWN0XFNjaGVkdWxhXEVudGl0eVxHUEJNZXRhZGF0YeoCGkNvbnRyYWN0OjpTY2hlZHVsYTo6RW50aXR5YgZwcm90bzM", [file_schedula_enum_schedule_enum]);
 
 /**
  * @generated from message contract.schedula.entity.Term
@@ -59,6 +59,16 @@ export type Subject = Message<"contract.schedula.entity.Subject"> & {
    * @generated from field: string name = 2;
    */
   name: string;
+
+  /**
+   * @generated from field: int32 department_id = 3;
+   */
+  departmentId: number;
+
+  /**
+   * @generated from field: optional int32 expected_department_id = 4;
+   */
+  expectedDepartmentId?: number | undefined;
 };
 
 /**
@@ -504,6 +514,31 @@ export type Event = Message<"contract.schedula.entity.Event"> & {
    * @generated from field: string instructor_name = 9;
    */
   instructorName: string;
+
+  /**
+   * @generated from field: int32 department_id = 10;
+   */
+  departmentId: number;
+
+  /**
+   * @generated from field: contract.schedula.enum.Recurrence recurrence = 11;
+   */
+  recurrence: Recurrence;
+
+  /**
+   * @generated from field: repeated contract.schedula.entity.Instructor assigned_instructors = 12;
+   */
+  assignedInstructors: Instructor[];
+
+  /**
+   * @generated from field: repeated contract.schedula.entity.RoomAllocation room_allocations = 13;
+   */
+  roomAllocations: RoomAllocation[];
+
+  /**
+   * @generated from field: repeated string assignment_warnings = 14;
+   */
+  assignmentWarnings: string[];
 };
 
 /**
@@ -512,6 +547,28 @@ export type Event = Message<"contract.schedula.entity.Event"> & {
  */
 export const EventSchema: GenMessage<Event> = /*@__PURE__*/
   messageDesc(file_schedula_entity_schedule_entity, 11);
+
+/**
+ * @generated from message contract.schedula.entity.RoomAllocation
+ */
+export type RoomAllocation = Message<"contract.schedula.entity.RoomAllocation"> & {
+  /**
+   * @generated from field: contract.schedula.entity.Room room = 1;
+   */
+  room?: Room | undefined;
+
+  /**
+   * @generated from field: int32 seats = 2;
+   */
+  seats: number;
+};
+
+/**
+ * Describes the message contract.schedula.entity.RoomAllocation.
+ * Use `create(RoomAllocationSchema)` to create a new message.
+ */
+export const RoomAllocationSchema: GenMessage<RoomAllocation> = /*@__PURE__*/
+  messageDesc(file_schedula_entity_schedule_entity, 12);
 
 /**
  * @generated from message contract.schedula.entity.PublicOption
@@ -538,7 +595,7 @@ export type PublicOption = Message<"contract.schedula.entity.PublicOption"> & {
  * Use `create(PublicOptionSchema)` to create a new message.
  */
 export const PublicOptionSchema: GenMessage<PublicOption> = /*@__PURE__*/
-  messageDesc(file_schedula_entity_schedule_entity, 12);
+  messageDesc(file_schedula_entity_schedule_entity, 13);
 
 /**
  * @generated from message contract.schedula.entity.PublicEvent
@@ -615,7 +672,7 @@ export type PublicEvent = Message<"contract.schedula.entity.PublicEvent"> & {
  * Use `create(PublicEventSchema)` to create a new message.
  */
 export const PublicEventSchema: GenMessage<PublicEvent> = /*@__PURE__*/
-  messageDesc(file_schedula_entity_schedule_entity, 13);
+  messageDesc(file_schedula_entity_schedule_entity, 14);
 
 /**
  * @generated from message contract.schedula.entity.EventReference
@@ -652,7 +709,7 @@ export type EventReference = Message<"contract.schedula.entity.EventReference"> 
  * Use `create(EventReferenceSchema)` to create a new message.
  */
 export const EventReferenceSchema: GenMessage<EventReference> = /*@__PURE__*/
-  messageDesc(file_schedula_entity_schedule_entity, 14);
+  messageDesc(file_schedula_entity_schedule_entity, 15);
 
 /**
  * @generated from message contract.schedula.entity.Issue
@@ -684,7 +741,7 @@ export type Issue = Message<"contract.schedula.entity.Issue"> & {
  * Use `create(IssueSchema)` to create a new message.
  */
 export const IssueSchema: GenMessage<Issue> = /*@__PURE__*/
-  messageDesc(file_schedula_entity_schedule_entity, 15);
+  messageDesc(file_schedula_entity_schedule_entity, 16);
 
 /**
  * @generated from message contract.schedula.entity.Slot
@@ -716,7 +773,7 @@ export type Slot = Message<"contract.schedula.entity.Slot"> & {
  * Use `create(SlotSchema)` to create a new message.
  */
 export const SlotSchema: GenMessage<Slot> = /*@__PURE__*/
-  messageDesc(file_schedula_entity_schedule_entity, 16);
+  messageDesc(file_schedula_entity_schedule_entity, 17);
 
 /**
  * @generated from message contract.schedula.entity.Change
@@ -801,6 +858,16 @@ export type Change = Message<"contract.schedula.entity.Change"> & {
    * @generated from field: string author_name = 16;
    */
   authorName: string;
+
+  /**
+   * @generated from field: int32 requesting_department_id = 17;
+   */
+  requestingDepartmentId: number;
+
+  /**
+   * @generated from field: repeated string series_dates = 18;
+   */
+  seriesDates: string[];
 };
 
 /**
@@ -808,7 +875,7 @@ export type Change = Message<"contract.schedula.entity.Change"> & {
  * Use `create(ChangeSchema)` to create a new message.
  */
 export const ChangeSchema: GenMessage<Change> = /*@__PURE__*/
-  messageDesc(file_schedula_entity_schedule_entity, 17);
+  messageDesc(file_schedula_entity_schedule_entity, 18);
 
 /**
  * @generated from message contract.schedula.entity.ChangeReview
@@ -850,7 +917,7 @@ export type ChangeReview = Message<"contract.schedula.entity.ChangeReview"> & {
  * Use `create(ChangeReviewSchema)` to create a new message.
  */
 export const ChangeReviewSchema: GenMessage<ChangeReview> = /*@__PURE__*/
-  messageDesc(file_schedula_entity_schedule_entity, 18);
+  messageDesc(file_schedula_entity_schedule_entity, 19);
 
 /**
  * @generated from message contract.schedula.entity.Holiday
@@ -872,7 +939,7 @@ export type Holiday = Message<"contract.schedula.entity.Holiday"> & {
  * Use `create(HolidaySchema)` to create a new message.
  */
 export const HolidaySchema: GenMessage<Holiday> = /*@__PURE__*/
-  messageDesc(file_schedula_entity_schedule_entity, 19);
+  messageDesc(file_schedula_entity_schedule_entity, 20);
 
 /**
  * @generated from message contract.schedula.entity.TravelTime
@@ -899,7 +966,7 @@ export type TravelTime = Message<"contract.schedula.entity.TravelTime"> & {
  * Use `create(TravelTimeSchema)` to create a new message.
  */
 export const TravelTimeSchema: GenMessage<TravelTime> = /*@__PURE__*/
-  messageDesc(file_schedula_entity_schedule_entity, 20);
+  messageDesc(file_schedula_entity_schedule_entity, 21);
 
 /**
  * @generated from message contract.schedula.entity.Booking
@@ -946,7 +1013,7 @@ export type Booking = Message<"contract.schedula.entity.Booking"> & {
  * Use `create(BookingSchema)` to create a new message.
  */
 export const BookingSchema: GenMessage<Booking> = /*@__PURE__*/
-  messageDesc(file_schedula_entity_schedule_entity, 21);
+  messageDesc(file_schedula_entity_schedule_entity, 22);
 
 /**
  * @generated from message contract.schedula.entity.CompletenessGap
@@ -973,7 +1040,7 @@ export type CompletenessGap = Message<"contract.schedula.entity.CompletenessGap"
  * Use `create(CompletenessGapSchema)` to create a new message.
  */
 export const CompletenessGapSchema: GenMessage<CompletenessGap> = /*@__PURE__*/
-  messageDesc(file_schedula_entity_schedule_entity, 22);
+  messageDesc(file_schedula_entity_schedule_entity, 23);
 
 /**
  * @generated from message contract.schedula.entity.Catalog
@@ -1025,5 +1092,5 @@ export type Catalog = Message<"contract.schedula.entity.Catalog"> & {
  * Use `create(CatalogSchema)` to create a new message.
  */
 export const CatalogSchema: GenMessage<Catalog> = /*@__PURE__*/
-  messageDesc(file_schedula_entity_schedule_entity, 23);
+  messageDesc(file_schedula_entity_schedule_entity, 24);
 

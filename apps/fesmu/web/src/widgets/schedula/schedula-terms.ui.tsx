@@ -10,7 +10,7 @@ import { schedulaClient } from "./schedula.api";
 import { dateLabel, scheduleDate, today, workloadSearch } from "./schedula.utils";
 import { SchedulaSelect } from "./schedula-select.ui";
 import { productionHolidays, type HolidayDate } from "./production-calendar";
-import { academicYearSemesters, academicYearStart, holidayTerms, semesterOnDate, termsInAcademicYear, type Semester } from "./schedula-terms.utils";
+import { academicYearLabel, academicYearSemesters, academicYearStart, academicYears, semesterOnDate, termsInAcademicYear, type Semester } from "./schedula-terms.utils";
 
 export function SchedulaTerms() {
     const { search } = useLocation();
@@ -24,9 +24,19 @@ export function SchedulaTerms() {
     const params = new URLSearchParams(search);
     const lastTerm = catalog?.terms.at(-1);
     const day = today();
-    const term = catalog?.terms.find(t => t.id === params.get("workload")) ??
-        (catalog && semesterOnDate(catalog.terms, day)) ?? lastTerm;
-    const terms = term && catalog ? holidayTerms(catalog.terms, term) : [];
+    const years = academicYears(catalog?.terms ?? []);
+    const requestedYear = Number(params.get("year"));
+    const linkedTerm = catalog?.terms.find(t => t.id === params.get("workload"));
+    const activeTerm = catalog && semesterOnDate(catalog.terms, day);
+    const initialTerm = linkedTerm ?? activeTerm;
+    const initialYear = initialTerm ? academicYearStart(initialTerm.dateFrom) : academicYearStart(day);
+    const selectedYear = [requestedYear, initialYear].find(value => years.includes(value)) ?? years[0];
+    const terms = catalog && selectedYear !== undefined ? termsInAcademicYear(catalog.terms, selectedYear) : [];
+    const plannerTerm = terms.find(t => t.id === linkedTerm?.id) ?? semesterOnDate(terms, day) ?? terms[0];
+    const plannerParams = new URLSearchParams(params);
+    plannerParams.delete("year");
+    const plannerSearch = plannerTerm && plannerTerm.id !== linkedTerm?.id ?
+        workloadSearch(plannerParams.toString(), plannerTerm.id) : plannerParams.toString();
     const year = Number(yearInput);
     const defaults = year >= 1900 && year < 9999 && Number.isInteger(year) ? academicYearSemesters(year) : undefined;
 
@@ -38,7 +48,12 @@ export function SchedulaTerms() {
         return () => controller.abort();
     }, [retry]);
 
-    const select = (id: string) => navigate({ search: workloadSearch(search, id) }, { replace: true });
+    const selectYear = (value: number) => {
+        params.set("year", String(value));
+        navigate({ search: params.toString() }, { replace: true });
+        setYearInput(undefined);
+        setError("");
+    };
     const create = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (!defaults || !catalog) return;
@@ -52,8 +67,9 @@ export function SchedulaTerms() {
             setError("Укажите непересекающиеся даты осеннего и весеннего семестров в пределах учебного года.");
             return;
         }
-        if (termsInAcademicYear(catalog.terms, year).length) {
-            setError("В этом учебном году уже есть семестр. Выберите другой учебный год.");
+        const standardNames = [defaults.autumn.name, defaults.spring.name, defaults.spring.name.replace("Весенний", "Зимний")];
+        if (termsInAcademicYear(catalog.terms, year).some(term => standardNames.includes(term.name))) {
+            setError("В этом учебном году уже есть осенний или весенний семестр. Выберите другой учебный год.");
             return;
         }
         const semesters = [
@@ -65,8 +81,7 @@ export function SchedulaTerms() {
         try {
             await schedulaClient.catalogSave({ catalog: { terms: semesters } });
             setCatalog(prev => prev && { ...prev, terms: [...prev.terms, ...semesters].sort((a, b) => a.dateFrom.localeCompare(b.dateFrom)) });
-            select(semesters[0].id);
-            setYearInput(undefined);
+            selectYear(year);
         } catch (cause) { setError(ConnectError.from(cause).rawMessage); }
         finally { setBusy(false); }
     };
@@ -74,13 +89,13 @@ export function SchedulaTerms() {
     return <main className="space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">Семестры и праздники</h1>
-            <Button variant="outline" size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search }}>К шахматке</Link></Button>
+            <Button variant="outline" size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: plannerSearch }}>К шахматке</Link></Button>
         </header>
         {loadError ? <CommonServiceError service="schedula" hint={loadError} onRetry={() => { setLoadError(""); setRetry(v => v + 1); }} /> :
             !catalog ? <p role="status">Загружаем семестры…</p> : <>
                 <div className="flex flex-wrap items-end gap-3">
-                    {term && <SchedulaSelect label="Семестр" value={term.id} disabled={busy}
-                        options={catalog.terms.map(t => ({ value: t.id, label: t.name }))} onChange={id => { select(id); setError(""); }} />}
+                    {years.length > 0 && <SchedulaSelect label="Учебный год" value={selectedYear} disabled={busy}
+                        options={years.map(value => ({ value, label: academicYearLabel(value) }))} onChange={selectYear} />}
                     <Button variant="outline" disabled={busy} aria-expanded={yearInput !== undefined} onClick={() => {
                         setYearInput(yearInput === undefined ? String(lastTerm ? academicYearStart(lastTerm.dateTo) + 1 : academicYearStart(day)) : undefined);
                         setError("");
@@ -106,16 +121,89 @@ export function SchedulaTerms() {
                     </fieldset>
                     {error && <p role="alert">{error}</p>}
                 </form>}
-                {terms.length ? <SemesterHolidays key={terms.map(t => t.id).join(",")} terms={terms} busy={busy} setBusy={setBusy}
-                    savedHolidays={catalog.holidays}
-                    onAdded={days => setCatalog(prev => prev && { ...prev, holidays: [...prev.holidays, ...days] })}
-                    onRemoved={date => setCatalog(prev => prev && { ...prev, holidays: prev.holidays.filter(h => h.date !== date) })} /> :
-                    <p>Семестров пока нет. Создайте учебный год, чтобы добавить праздники.</p>}
+                {selectedYear !== undefined && terms.length > 0 ? <div key={selectedYear} className="space-y-5">
+                    <YearSemesters year={selectedYear} terms={terms} allTerms={catalog.terms} busy={busy} setBusy={setBusy}
+                        onSaved={term => setCatalog(prev => prev && { ...prev,
+                            terms: prev.terms.map(t => t.id === term.id ? term : t).sort((a, b) => a.dateFrom.localeCompare(b.dateFrom)) })} />
+                    <YearHolidays terms={terms} busy={busy} setBusy={setBusy} savedHolidays={catalog.holidays}
+                        onAdded={days => setCatalog(prev => prev && { ...prev, holidays: [...prev.holidays, ...days] })}
+                        onRemoved={date => setCatalog(prev => prev && { ...prev, holidays: prev.holidays.filter(h => h.date !== date) })} />
+                </div> : <p>Семестров пока нет. Создайте учебный год, чтобы добавить праздники.</p>}
             </>}
     </main>;
 }
 
-function SemesterHolidays({ terms, savedHolidays, onAdded, onRemoved, busy, setBusy }: {
+function YearSemesters({ year, terms, allTerms, onSaved, busy, setBusy }: {
+    year: number; terms: Semester[]; allTerms: Semester[]; onSaved: (term: Semester) => void;
+    busy: boolean; setBusy: (value: boolean) => void;
+}) {
+    const [editing, setEditing] = useState<string>();
+    const [error, setError] = useState("");
+    const { autumn, spring } = academicYearSemesters(year);
+
+    const edit = (id?: string) => {
+        setEditing(id);
+        setError("");
+    };
+    const save = async (event: FormEvent<HTMLFormElement>, term: Semester, lastDate: string) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const dateFrom = scheduleDate(String(data.get("dateFrom")));
+        const dateTo = scheduleDate(String(data.get("dateTo")));
+        if (!dateFrom || !dateTo || academicYearStart(dateFrom) !== year || dateTo < dateFrom || dateTo > lastDate) {
+            setError("Укажите начало и окончание семестра в допустимых границах.");
+            return;
+        }
+        const overlap = allTerms.find(t => t.id !== term.id && dateFrom <= t.dateTo && t.dateFrom <= dateTo);
+        if (overlap) {
+            setError(`Даты пересекаются с семестром «${overlap.name}».`);
+            return;
+        }
+        const updated = { ...term, dateFrom, dateTo };
+        setBusy(true);
+        setError("");
+        try {
+            await schedulaClient.catalogSave({ catalog: { terms: [updated] } });
+            onSaved(updated);
+            edit();
+        } catch (cause) { setError(ConnectError.from(cause).rawMessage); }
+        finally { setBusy(false); }
+    };
+
+    return <section className="space-y-3 rounded-lg border p-4">
+        <h2 className="text-lg font-semibold">Семестры</h2>
+        <ul className="divide-y">
+            {terms.map(term => {
+                const lastDate = term.dateTo > spring.dateTo ? term.dateTo : spring.dateTo;
+                return <li key={term.id} className="space-y-3 py-3 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 className="font-medium">{term.name}</h3>
+                            <p className="text-sm text-muted-foreground">{dateLabel(term.dateFrom, true)} — {dateLabel(term.dateTo, true)}</p>
+                        </div>
+                        {editing !== term.id && <Button variant="outline" size="sm" disabled={busy}
+                            aria-label={`Изменить даты семестра «${term.name}»`} onClick={() => edit(term.id)}>Изменить даты</Button>}
+                    </div>
+                    {editing === term.id && <form className="space-y-3" onSubmit={event => void save(event, term, lastDate)}>
+                        <fieldset disabled={busy} className="grid max-w-md gap-3 sm:grid-cols-2">
+                            <label className="grid gap-1 text-sm">Дата начала<Input name="dateFrom" type="date" required
+                                min={autumn.dateFrom} max={spring.dateTo} defaultValue={term.dateFrom} /></label>
+                            <label className="grid gap-1 text-sm">Дата окончания<Input name="dateTo" type="date" required
+                                min={autumn.dateFrom} max={lastDate} defaultValue={term.dateTo} /></label>
+                        </fieldset>
+                        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                        <div className="flex flex-wrap gap-2">
+                            <Button type="submit" size="sm" disabled={busy}>Сохранить даты</Button>
+                            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => edit()}>Отмена</Button>
+                        </div>
+                    </form>}
+                </li>;
+            })}
+        </ul>
+    </section>;
+}
+
+function YearHolidays({ terms, savedHolidays, onAdded, onRemoved, busy, setBusy }: {
     terms: Semester[]; savedHolidays: HolidayDate[]; onAdded: (days: HolidayDate[]) => void; onRemoved: (date: string) => void;
     busy: boolean; setBusy: (value: boolean) => void;
 }) {
@@ -127,28 +215,30 @@ function SemesterHolidays({ terms, savedHolidays, onAdded, onRemoved, busy, setB
     const [manualName, setManualName] = useState("");
     const dateFrom = terms[0].dateFrom;
     const dateTo = terms[terms.length - 1].dateTo;
-    const wholeYear = terms.length === 2;
+    const firstCalendarYear = Number(dateFrom.slice(0, 4));
+    const lastCalendarYear = Number(dateTo.slice(0, 4));
 
     useEffect(() => {
         const controller = new AbortController();
         const years: number[] = [];
-        for (let year = Number(dateFrom.slice(0, 4)); year <= Number(dateTo.slice(0, 4)); year++) years.push(year);
+        for (let year = firstCalendarYear; year <= lastCalendarYear; year++) years.push(year);
         Promise.allSettled(years.map(year => productionHolidays(year, controller.signal))).then(results => {
             if (controller.signal.aborted) return;
             setSuggestions({ days: results.flatMap(r => r.status === "fulfilled" ? r.value : []),
                 missing: years.filter((_, i) => results[i].status === "rejected") });
         });
         return () => controller.abort();
-    }, [dateFrom, dateTo, retry]);
+    }, [firstCalendarYear, lastCalendarYear, retry]);
 
     const holidays = savedHolidays.filter(h => semesterOnDate(terms, h.date));
     const saved = new Set(holidays.map(h => h.date));
     const available = suggestions?.days.filter(h => !saved.has(h.date) && semesterOnDate(terms, h.date)) ?? [];
+    const selectedDays = available.filter(h => selected.includes(h.date));
     const add = async (days: HolidayDate[]) => {
         setError("");
         if (days.some(h => saved.has(h.date))) { setError("На эту дату уже добавлен праздник."); return false; }
         if (days.some(h => !h.name || !semesterOnDate(terms, h.date))) {
-            setError(wholeYear ? "Укажите название и дату в пределах одного из семестров." : "Укажите название и дату в пределах семестра.");
+            setError("Укажите название и дату в пределах одного из семестров.");
             return false;
         }
         setBusy(true);
@@ -178,47 +268,47 @@ function SemesterHolidays({ terms, savedHolidays, onAdded, onRemoved, busy, setB
     };
 
     return <section className="space-y-4">
-        <div><h2 className="text-lg font-semibold">{wholeYear ? "Праздники учебного года" : "Праздники семестра"}</h2>
-            {terms.map(term => <p key={term.id} className="text-sm text-muted-foreground">
-                {wholeYear && <span className="font-medium">{term.name} · </span>}
-                {dateLabel(term.dateFrom, true)} — {dateLabel(term.dateTo, true)}
-            </p>)}
-        </div>
-        {holidays.length ? <ul className="divide-y rounded-lg border px-4">{[...holidays].sort((a, b) => a.date.localeCompare(b.date)).map(h =>
-            <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" key={h.date}>
-                <div className="flex flex-wrap gap-x-3"><time dateTime={h.date}>{dateLabel(h.date, true)}</time><span>{h.name}</span></div>
-                <Button variant="destructive" size="icon-sm" disabled={busy} aria-label={`Удалить праздник «${h.name}» ${dateLabel(h.date, true)}`}
-                    onClick={() => void remove(h)}><Trash2Icon aria-hidden="true" /></Button>
-            </li>)}</ul> :
-            <p className="text-sm text-muted-foreground">{wholeYear ? "В этом учебном году" : "В этом семестре"} пока нет добавленных праздников.</p>}
-        {error && <p role="alert">{error}</p>}
+        <h2 className="text-lg font-semibold">Праздники учебного года</h2>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div className="grid items-start gap-4 md:grid-cols-2">
-            <section className="space-y-3 rounded-lg border p-4">
-                <h3 className="font-semibold">Из производственного календаря РФ</h3>
-                {!suggestions ? <p role="status">Загружаем даты…</p> : <>
-                    {!!suggestions.missing.length && <div role="status" className="space-y-2 text-sm">
-                        <p>Календарь за {suggestions.missing.join(", ")} г. недоступен. Дату можно добавить вручную.</p>
-                        <Button size="sm" variant="outline" onClick={() => { setSuggestions(undefined); setRetry(v => v + 1); }}>Повторить загрузку</Button>
-                    </div>}
-                    {available.length ? <fieldset disabled={busy} className="space-y-2">
-                        {available.map(h => <label key={h.date} className="flex items-baseline gap-2 text-sm">
-                            <input type="checkbox" checked={selected.includes(h.date)} onChange={e =>
-                                setSelected(e.target.checked ? [...selected, h.date] : selected.filter(d => d !== h.date))} />
-                            <span>{dateLabel(h.date, true)} · {h.name}</span>
-                        </label>)}
-                        <Button size="sm" disabled={!selected.length} onClick={() => void add(available.filter(d => selected.includes(d.date)))}>Добавить выбранные</Button>
-                    </fieldset> : !suggestions.missing.length && <p className="text-sm">Новых дат для добавления нет.</p>}
-                </>}
+            <section className="min-w-0 space-y-3 rounded-lg border p-4">
+                <h3 className="font-semibold">Добавленные праздники</h3>
+                {holidays.length ? <ul className="divide-y">{holidays.sort((a, b) => a.date.localeCompare(b.date)).map(h =>
+                    <li className="flex items-center justify-between gap-2 py-2 text-sm first:pt-0 last:pb-0" key={h.date}>
+                        <div className="flex min-w-0 flex-wrap gap-x-3 wrap-anywhere"><time dateTime={h.date}>{dateLabel(h.date, true)}</time><span>{h.name}</span></div>
+                        <Button variant="destructive" size="icon-sm" disabled={busy} aria-label={`Удалить праздник «${h.name}» ${dateLabel(h.date, true)}`}
+                            onClick={() => void remove(h)}><Trash2Icon aria-hidden="true" /></Button>
+                    </li>)}</ul> :
+                    <p className="text-sm text-muted-foreground">В этом учебном году пока нет добавленных праздников.</p>}
             </section>
-            <form className="space-y-3 rounded-lg border p-4" onSubmit={manual}>
-                <h3 className="font-semibold">Добавить праздник вручную</h3>
-                <fieldset disabled={busy} className="grid gap-3">
-                    <label className="grid gap-1 text-sm">Дата праздника<Input type="date" min={dateFrom} max={dateTo}
-                        required value={manualDate} onChange={e => setManualDate(e.target.value)} /></label>
-                    <label className="grid gap-1 text-sm">Название праздника<Input required value={manualName} onChange={e => setManualName(e.target.value)} /></label>
-                    <Button type="submit" size="sm" className="justify-self-start">Добавить праздник</Button>
-                </fieldset>
-            </form>
+            <div className="min-w-0 space-y-4">
+                <section className="space-y-3 rounded-lg border p-4">
+                    <h3 className="font-semibold">Из производственного календаря РФ</h3>
+                    {!suggestions ? <p role="status">Загружаем даты…</p> : <>
+                        {!!suggestions.missing.length && <div role="status" className="space-y-2 text-sm">
+                            <p>Календарь за {suggestions.missing.join(", ")} г. недоступен. Дату можно добавить вручную.</p>
+                            <Button size="sm" variant="outline" onClick={() => { setSuggestions(undefined); setRetry(v => v + 1); }}>Повторить загрузку</Button>
+                        </div>}
+                        {available.length ? <fieldset disabled={busy} className="space-y-2">
+                            {available.map(h => <label key={h.date} className="flex items-baseline gap-2 text-sm">
+                                <input type="checkbox" checked={selected.includes(h.date)} onChange={e =>
+                                    setSelected(e.target.checked ? [...selected, h.date] : selected.filter(d => d !== h.date))} />
+                                <span>{dateLabel(h.date, true)} · {h.name}</span>
+                            </label>)}
+                            <Button size="sm" disabled={!selectedDays.length} onClick={() => void add(selectedDays)}>Добавить выбранные</Button>
+                        </fieldset> : !suggestions.missing.length && <p className="text-sm">Новых дат для добавления нет.</p>}
+                    </>}
+                </section>
+                <form className="space-y-3 rounded-lg border p-4" onSubmit={manual}>
+                    <h3 className="font-semibold">Добавить праздник вручную</h3>
+                    <fieldset disabled={busy} className="grid gap-3">
+                        <label className="grid gap-1 text-sm">Дата праздника<Input type="date" min={dateFrom} max={dateTo}
+                            required value={manualDate} onChange={e => setManualDate(e.target.value)} /></label>
+                        <label className="grid gap-1 text-sm">Название праздника<Input required value={manualName} onChange={e => setManualName(e.target.value)} /></label>
+                        <Button type="submit" size="sm" className="justify-self-start">Добавить праздник</Button>
+                    </fieldset>
+                </form>
+            </div>
         </div>
     </section>;
 }

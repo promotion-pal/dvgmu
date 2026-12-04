@@ -180,32 +180,60 @@ func (s *Service) AssignSubgroup(ctx context.Context, studentID, group string, i
 }
 
 func (s *Service) SaveCatalog(ctx context.Context, input *pb.Catalog) error {
+	_, err := s.SaveCatalogWithSync(ctx, input)
+	return err
+}
+
+func (s *Service) SaveCatalogWithSync(ctx context.Context, input *pb.Catalog) (*rpc.CatalogSaveResponse, error) {
+	rows, err := s.saveCatalog(ctx, input)
+	if err != nil {
+		return nil, err
+	}
+	result := &rpc.CatalogSaveResponse{}
+	if len(rows.Rooms) == 0 && len(rows.Sites) == 0 {
+		return result, nil
+	}
+	switch err := s.store.ConfirmFacilities(ctx, rows.Rooms, rows.Sites); connect.CodeOf(err) {
+	case connect.CodeAborted:
+		result.FacilitiesWarning = "Справочник сохранён. Помещение или корпус изменились в реестре. Обновите данные."
+	default:
+		if err != nil {
+			result.FacilitiesWarning = "Справочник сохранён. Синхронизация помещений и корпусов пока не подтверждена."
+		}
+	}
+	return result, nil
+}
+
+func (s *Service) saveCatalog(ctx context.Context, input *pb.Catalog) (storage.Catalog, error) {
 	if input == nil {
-		return invalid("передайте справочники")
+		return storage.Catalog{}, invalid("передайте справочники")
 	}
 	var rows storage.Catalog
 	for _, in := range input.Terms {
 		from, to, err := dateRange(in.GetDateFrom(), in.GetDateTo(), 370)
 		if err != nil {
-			return err
+			return storage.Catalog{}, err
 		}
 		if !named(in.Id, in.Name) {
-			return invalid("укажите код и название семестра")
+			return storage.Catalog{}, invalid("укажите код и название семестра")
 		}
 		rows.Terms = append(rows.Terms, models.Term{ID: in.Id, Name: in.Name, DateFrom: from, DateTo: to})
 	}
 	for _, in := range input.Subjects {
 		if !named(in.GetId(), in.GetName()) {
-			return invalid("укажите код и название дисциплины")
+			return storage.Catalog{}, invalid("укажите код и название дисциплины")
 		}
-		rows.Subjects = append(rows.Subjects, models.Subject{ID: in.Id, Name: strings.TrimSpace(in.Name)})
+		if in.DepartmentId != 0 && !IsDepartment(in.DepartmentId) {
+			return storage.Catalog{}, invalid("выберите кафедру дисциплины")
+		}
+		rows.Subjects = append(rows.Subjects, models.Subject{ID: in.Id, Name: strings.TrimSpace(in.Name), DepartmentID: in.DepartmentId})
 	}
 	for _, in := range input.Sites {
 		if in.GetId() == models.RemoteRoomID {
 			continue
 		}
 		if !named(in.GetId(), in.GetName()) || strings.TrimSpace(in.Address) == "" {
-			return invalid("укажите код, название и адрес корпуса")
+			return storage.Catalog{}, invalid("укажите код, название и адрес корпуса")
 		}
 		rows.Sites = append(rows.Sites, models.Site{ID: in.Id, Name: in.Name, Address: in.Address, MeetingPoint: in.MeetingPoint, Clinical: in.Clinical})
 	}
@@ -215,18 +243,18 @@ func (s *Service) SaveCatalog(ctx context.Context, input *pb.Catalog) error {
 		}
 		if !named(in.GetId(), in.GetName()) || in.GetSite().GetId() == "" || in.GetSite().GetId() == models.RemoteRoomID ||
 			in.Capacity <= 0 || in.OpensAt < 0 || in.ClosesAt <= in.OpensAt || in.ClosesAt > 1440 {
-			return invalid("укажите корпус, вместимость и часы работы площадки")
+			return storage.Catalog{}, invalid("укажите корпус, вместимость и часы работы площадки")
 		}
 		rows.Rooms = append(rows.Rooms, models.Room{ID: in.Id, Name: in.Name, SiteID: in.Site.Id, Capacity: in.Capacity, Equipment: in.Equipment, OpensAt: in.OpensAt, ClosesAt: in.ClosesAt})
 	}
 	for _, in := range input.Periods {
 		from, to, err := dateRange(in.GetDateFrom(), in.GetDateTo(), 370)
 		if err != nil {
-			return err
+			return storage.Catalog{}, err
 		}
 		a := audience(in.Audience)
 		if !named(in.Id, in.TermId) || !validAudience(a) || in.Type < scheduleenum.PeriodType_PERIOD_TYPE_CLASSES || in.Type > scheduleenum.PeriodType_PERIOD_TYPE_HOLIDAYS {
-			return invalid("укажите семестр, группу и тип учебного периода")
+			return storage.Catalog{}, invalid("укажите семестр, группу и тип учебного периода")
 		}
 		rows.Periods = append(rows.Periods, models.AcademicPeriod{
 			ID: in.Id, TermID: in.TermId, Group: a.Group, Subgroup: a.Subgroup, Course: a.Course,
@@ -236,29 +264,29 @@ func (s *Service) SaveCatalog(ctx context.Context, input *pb.Catalog) error {
 	for _, in := range input.Holidays {
 		d, err := date(in.GetDate())
 		if err != nil {
-			return err
+			return storage.Catalog{}, err
 		}
 		if strings.TrimSpace(in.Name) == "" {
-			return invalid("укажите название праздника")
+			return storage.Catalog{}, invalid("укажите название праздника")
 		}
 		rows.Holidays = append(rows.Holidays, models.Holiday{Date: d, Name: in.Name})
 	}
 	for _, in := range input.TravelTimes {
 		if !named(in.GetFromSiteId(), in.GetToSiteId()) || in.FromSiteId == in.ToSiteId || in.Minutes < 0 || in.Minutes > 1440 {
-			return invalid("укажите разные корпуса и время перехода")
+			return storage.Catalog{}, invalid("укажите разные корпуса и время перехода")
 		}
 		rows.TravelTimes = append(rows.TravelTimes, models.TravelTime{FromSiteID: in.FromSiteId, ToSiteID: in.ToSiteId, Minutes: in.Minutes})
 	}
 	for _, in := range input.Bookings {
 		d, err := date(in.GetDate())
 		if err != nil {
-			return err
+			return storage.Catalog{}, err
 		}
 		if !named(in.Id, in.Title) || in.RoomId == "" || !validTime(in.StartMinute, in.DurationMinutes) {
-			return invalid("укажите площадку, название и время брони")
+			return storage.Catalog{}, invalid("укажите площадку, название и время брони")
 		}
 		if in.RoomId == models.RemoteRoomID {
-			return invalid("дистанционная аудитория не требует бронирования")
+			return storage.Catalog{}, invalid("дистанционная аудитория не требует бронирования")
 		}
 		rows.Bookings = append(rows.Bookings, models.Booking{
 			ID: in.Id, RoomID: in.RoomId, Date: d, StartMinute: in.StartMinute, DurationMinutes: in.DurationMinutes,
@@ -267,6 +295,18 @@ func (s *Service) SaveCatalog(ctx context.Context, input *pb.Catalog) error {
 	}
 
 	err := s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
+		for i, subject := range rows.Subjects {
+			if subject.DepartmentID == 0 {
+				continue
+			}
+			saved, err := tx.ReassignSubject(ctx, subject, input.Subjects[i].ExpectedDepartmentId)
+			if err != nil {
+				return err
+			}
+			if !saved {
+				return planConflict("кафедра дисциплины изменилась, обновите справочник")
+			}
+		}
 		previouslyCovered, err := tx.HolidaysInTerms(ctx, rows.Terms)
 		if err != nil {
 			return err
@@ -345,17 +385,14 @@ func (s *Service) SaveCatalog(ctx context.Context, input *pb.Catalog) error {
 				}
 			}
 			for _, event := range events {
-				if event.Room.ID == booking.RoomID && intersects(booking.StartMinute, end, *event.StartMinute, event.EndMinute()) {
+				if _, used := event.RoomUse(booking.RoomID); used && intersects(booking.StartMinute, end, *event.StartMinute, event.EndMinute()) {
 					return alreadyBooked()
 				}
 			}
 		}
 		return nil
 	})
-	if err == nil && len(rows.Rooms) > 0 {
-		return s.store.ConfirmRooms(ctx, rows.Rooms)
-	}
-	return err
+	return rows, err
 }
 
 func (s *Service) Terms(ctx context.Context, value string) ([]*pb.Term, error) {
@@ -475,7 +512,7 @@ func (s *Service) Catalog(ctx context.Context, canEdit bool) (*pb.Catalog, error
 	}
 	result := &pb.Catalog{Terms: termsProto(c.Terms)}
 	for _, subject := range c.Subjects {
-		result.Subjects = append(result.Subjects, subjectProto(subject))
+		result.Subjects = append(result.Subjects, &pb.Subject{Id: subject.ID, Name: subject.Name, DepartmentId: subject.DepartmentID})
 	}
 	for _, site := range c.Sites {
 		result.Sites = append(result.Sites, siteProto(site))

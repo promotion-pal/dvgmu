@@ -1,8 +1,8 @@
 import type { ComponentType } from "react";
 import type { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
-import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListTodoIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
+import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListIcon, ListTodoIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
 import { ACCESS } from "@/shared/config/access";
-import { PermissionSection, PURCHASE_SECTIONS, SCHEDULA_PERMISSIONS, permsFor, permsForAny } from "@/shared/config/permissions";
+import { FACILITIES_PERMISSIONS, PermissionSection, PURCHASE_SECTIONS, SCHEDULA_PERMISSIONS, permsFor, permsForAny } from "@/shared/config/permissions";
 import { ROUTE } from "@/shared/config/path";
 
 interface NavItem {
@@ -29,6 +29,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         items: [
             // Разделы сотрудников открывают права из наборов доступа.
             { title: "Инфраструктура", url: ROUTE.USER.INFRASTRUCTURE, icon: Building2Icon, permissions: permsFor(PermissionSection.INFRASTRUCTURE) },
+            { title: "Реестр помещений", url: ROUTE.FACILITIES, icon: ListIcon, permissions: FACILITIES_PERMISSIONS },
             { title: "Инвентарь", url: ROUTE.USER.INVENTORY, icon: ClipboardListIcon, permissions: permsFor(PermissionSection.INVENTORY) },
             // Люди — персональные данные: только администратор.
             { title: "Пользователи", url: ROUTE.USER.USERS, icon: UsersIcon, roles: [...ACCESS.ADMIN] },
@@ -42,7 +43,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         items: [
             { title: "Календарь занятий", url: ROUTE.SCHEDULA, icon: CalendarDaysIcon, roles: [...ACCESS.TEACHER], permissions: SCHEDULA_PERMISSIONS, anyAccess: true },
             { title: "Отзывы о занятиях", url: ROUTE.SCHEDULA_FEEDBACK, icon: FileTextIcon, permissions: permsFor(PermissionSection.SCHEDULE_FEEDBACK) },
-            { title: "Шахматка", url: ROUTE.SCHEDULA_PLANNER, icon: CalendarRangeIcon, permissions: permsFor(PermissionSection.SCHEDULE_DRAFTS) },
+            { title: "Шахматка", url: ROUTE.SCHEDULA_PLANNER, icon: CalendarRangeIcon, permissions: [...permsFor(PermissionSection.SCHEDULE_DRAFTS), ...permsFor(PermissionSection.SCHEDULE_ASSIGNMENTS)] },
             { title: "Расписание групп (легаси)", url: ROUTE.STUDY.SCHEDULE, icon: CalendarDaysIcon, permissions: permsFor(PermissionSection.SCHEDULE) },
             // Страница доступна всем вошедшим: halls.post открывает общее
             // расписание и модерацию, остальные видят форму личной заявки.

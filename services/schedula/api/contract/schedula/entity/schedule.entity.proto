@@ -14,6 +14,8 @@ message Term {
 message Subject {
   string id = 1;
   string name = 2;
+  int32 department_id = 3;
+  optional int32 expected_department_id = 4;
 }
 
 message Site {
@@ -109,7 +111,14 @@ message Event {
   string series_id = 7;
   contract.schedula.enum.ChangeType change = 8;
   string instructor_name = 9;
+  int32 department_id = 10;
+  contract.schedula.enum.Recurrence recurrence = 11;
+  repeated Instructor assigned_instructors = 12;
+  repeated RoomAllocation room_allocations = 13;
+  repeated string assignment_warnings = 14;
 }
+
+message RoomAllocation { Room room = 1; int32 seats = 2; }
 
 message PublicOption {
   string id = 1;
@@ -172,6 +181,8 @@ message Change {
   repeated ChangeReview reviews = 14;
   bool can_decide = 15;
   string author_name = 16;
+  int32 requesting_department_id = 17;
+  repeated string series_dates = 18;
 }
 
 message ChangeReview {

@@ -60,7 +60,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
                                 <SidebarMenuItem key={item.url}>
                                     <SidebarMenuButton asChild isActive={item.url === ROUTE.SCHEDULA
                                         ? schedulePaths.some((path) => matchPath(path, location.pathname))
-                                        : location.pathname === item.url || location.pathname.startsWith(`${item.url}/`)} tooltip={item.title}>
+                                        : !!matchPath({ path: item.url, end: item.url === ROUTE.USER.INFRASTRUCTURE }, location.pathname)} tooltip={item.title}>
                                         <Link to={item.url}>
                                             <item.icon className="size-4" />
                                             <span>{item.title}</span>

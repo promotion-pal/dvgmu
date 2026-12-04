@@ -17,9 +17,12 @@ group = "115-ЛД"
 second_group = "116-ЛД"
 teacher = "demo-biochemistry"
 scheduler = "demo-scheduler"
+head = "demo-department-head"
+biochemistry_department = 30
 other_teacher = "demo-instructor-2"
 other_student = "demo-student-3"
 students = {"demo-student-1": ("1", "1026981"), "demo-student-2": ("2", "1026982")}
+demo_group_size = 6
 schedule_url = "http://localhost:18200/contract.schedula.service.SchedulaService"
 portal_url = "http://localhost:18300/lk/schedula"
 
@@ -80,6 +83,13 @@ def assign(subgroup, book, first, last, cookie_file, student_group=group):
     }}, cookie_file)
 
 
+def assign_event_instructor(event, instructor, office):
+    if event["revision"] != 1 or event["details"].get("instructorId"):
+        return event
+    details = {**event["details"], "instructorId": instructor}
+    return schedule("EventSave", {"id": event["id"], "revision": event["revision"], "details": details}, office)["events"][0]
+
+
 local = build_opener(ProxyHandler({}))
 
 
@@ -100,12 +110,12 @@ def update_name(user, first_name, last_name):
 def seed(directory):
     users = {u.get("email"): u for u in mdm("UserService", "UserFetch", {}).get("users", [])}
     instructors = {}
-    for login in [scheduler, teacher, *students, other_teacher, other_student]:
+    for login in [scheduler, head, teacher, *students, other_teacher, other_student]:
         _, book = students.get(login, (None, None))
         student_group = group
         if login == other_student:
             book, student_group = "1026983", second_group
-        role = "USER_ROLE_STAFF" if login == scheduler else "USER_ROLE_STUDENT" if book else "USER_ROLE_TEACHER"
+        role = "USER_ROLE_STAFF" if login in (scheduler, head) else "USER_ROLE_STUDENT" if book else "USER_ROLE_TEACHER"
         account = directory[login]
         user = users.get(account["email"])
         if user is None:
@@ -133,13 +143,16 @@ def seed(directory):
         linked = mdm("UserService", "UserFetchByADObjectID", {"adObjectId": guid})["user"]
         if linked["id"] != user["id"]:
             raise ValueError(f"{login}: идентификатор входа не совпал с профилем")
-        if login == scheduler:
+        if login in (scheduler, head):
             groups = mdm("UserService", "UserPermissionGroupFetch", {}).get("groups", [])
-            office, = [g for g in groups if g["name"] == "Расписание: отдел расписания"]
+            name = "Расписание: заведующий кафедрой" if login == head else "Расписание: отдел расписания"
+            office, = [g for g in groups if g["name"] == name]
             assigned = linked.get("permissionIds", [])
             if office["id"] not in assigned:
                 mdm("UserService", "UserPermissionGroupsSet", {"id": linked["id"], "groupIds": [*assigned, office["id"]]})
-        elif book:
+        if login == scheduler:
+            continue
+        if book:
             query = {"recordBook": book, "studentGroup": student_group, "profileKind": "student",
                      "activeStudentsOnly": True, "limit": 2}
             def enrolled():
@@ -155,10 +168,12 @@ def seed(directory):
         else:
             employee = mdm("UserService", "EmployeeCreate", {"userId": linked["id"],
                 "department": "USER_EMPLOYEE_DEPARTMENT_KAFEDRA_BIOLOGICHESKOI_KHIMII_I_KLINICHESKOI_LABORATORNOI_DIAGNOSTIKI",
-                "position": "USER_EMPLOYEE_POSITION_ASSISTENT", "status": "USER_PRESENCE_STATUS_AVAILABLE"})
+                "position": "USER_EMPLOYEE_POSITION_ZAVEDUYUSHCHIY_KAFEDROY" if login == head else "USER_EMPLOYEE_POSITION_ASSISTENT",
+                "status": "USER_PRESENCE_STATUS_AVAILABLE"})
             if not employee.get("success"):
                 raise ValueError(f"{login}: кадровое назначение не подтверждено")
-            instructors[login] = linked["uuid"]
+            if login != head:
+                instructors[login] = linked["uuid"]
         print(f"{login} — профиль и привязка готовы" +
               (f", группа {student_group}" if book else ""))
     return instructors
@@ -224,7 +239,7 @@ def run_scenario(office, sessions, instructor):
     expected = {}
     drafts = {}
     position = schedule("WorkloadSave", {"item": {"termId": term["id"], "subjectId": subject["id"],
-        "type": "EVENT_TYPE_LECTURE", "instructorId": instructor, "audiences": [{"group": group, "course": 1}],
+        "type": "EVENT_TYPE_LECTURE", "departmentId": biochemistry_department, "audiences": [{"group": group, "course": 1}],
         **period, "plannedHours": 8, "hoursPerClass": 2}}, office)["item"]
     dates = [(start + timedelta(weeks=i)).isoformat() for i in range(4)]
     schedule("CatalogSave", {"catalog": {"bookings": [{"id": uuid4().hex, "roomId": room["id"],
@@ -253,8 +268,11 @@ def run_scenario(office, sessions, instructor):
             "room": room["id"], "instructor": instructor, "type": "EVENT_TYPE_LECTURE", "subgroup": "",
             "status": "EVENT_STATUS_PUBLISHED"}
     check_calendars("Черновики нагрузки скрыты", sessions, period, {})
+    view = schedule("ScheduleFetch", {"filter": period, "includeDrafts": True}, office)
+    revisions = {event["id"]: assign_event_instructor(event, instructor, office)["revision"]
+                 for event in view.get("events", []) if event["id"] in expected}
     for event_id, publish_series in [(placed[0], True), (fourth, False)]:
-        result = schedule("EventPublish", {"id": event_id, "revision": 1, "series": publish_series}, office)
+        result = schedule("EventPublish", {"id": event_id, "revision": revisions[event_id], "series": publish_series}, office)
         if {e["id"] for e in result.get("events", [])} != set(placed if publish_series else [fourth]):
             raise ValueError("публикация нагрузки не подтверждена")
     balance(0, 8)
@@ -318,14 +336,20 @@ def seed_planner(office, instructor):
     if resources:
         schedule("CatalogSave", {"catalog": resources}, office)
     existing = {row["id"]: row for row in schedule("WorkloadFetch", {"termId": term["id"]}, office).get("items", [])}
-    kinds = ["CONSULTATION", "LECTURE", "CLASS", "LAB", "PRACTICE"]
-    for hours, kind in enumerate(kinds, start=1):
-        row_id = str(uuid5(NAMESPACE_URL, f"{portal_url}/demo-office/{kind}"))
-        if row_id in existing:
+    rows = [("CONSULTATION", group, 1), ("LECTURE", group, 2), ("CLASS", group, 3), ("LAB", group, 4),
+            ("PRACTICE", group, 5), ("LECTURE", second_group, 2)]
+    for kind, group_code, hours in rows:
+        key = kind if group_code == group else f"{kind}-{group_code}"
+        row_id = str(uuid5(NAMESPACE_URL, f"{portal_url}/demo-office/{key}"))
+        current = existing.get(row_id)
+        if current and (kind not in ("LECTURE", "CLASS") or current.get("departmentId") or
+                        current.get("draftHours") or current.get("publishedHours")):
             continue
-        item = {"id": row_id, "termId": term["id"], "subjectId": subject["id"], "instructorId": instructor,
-                "type": "EVENT_TYPE_" + kind, "audiences": [{"group": group, "course": 1}],
+        item = current.copy() if current else {"id": row_id, "termId": term["id"], "subjectId": subject["id"],
+                "type": "EVENT_TYPE_" + kind,
+                "audiences": [{"group": group_code, "course": 1}],
                 "dateFrom": first, "dateTo": last, "plannedHours": hours * 4, "hoursPerClass": hours}
+        item["departmentId"] = biochemistry_department
         schedule("WorkloadSave", {"item": item}, office)
     sample = str(uuid5(NAMESPACE_URL, f"{portal_url}/demo-office/CONSULTATION"))
     sample_item = existing.get(sample, {})
@@ -336,7 +360,7 @@ def seed_planner(office, instructor):
                   if cell["roomId"] == room["id"] and cell.get("availableCount", 0) > 0]
         drafts = grid.get("drafts", [])
         if sample_item.get("draftHours"):
-            if len(drafts) != 1 or drafts[0]["revision"] != 1 or drafts[0]["details"]["roomId"] != room["id"]:
+            if len(drafts) != 1 or drafts[0]["revision"] not in (1, 2) or drafts[0]["details"]["roomId"] != room["id"]:
                 raise ValueError("проверьте ранее размещённый черновик демо-консультации")
             starts = [drafts[0]["details"]["startMinute"]]
         if not starts:
@@ -345,12 +369,50 @@ def seed_planner(office, instructor):
             "requestId": str(uuid5(NAMESPACE_URL, f"{portal_url}/demo-office/consultation-example"))}, office)
         view = schedule("ScheduleFetch", {"filter": {"dateFrom": day["date"]}, "includeDrafts": True}, office)
         event = next((e for e in view.get("events", []) if e["id"] == placed["eventId"]), None)
-        if event and event["status"] == "EVENT_STATUS_DRAFT" and event["revision"] == 1:
-            publication = schedule("EventPublish", {"id": event["id"], "revision": 1}, office)
+        if event and event["status"] == "EVENT_STATUS_DRAFT" and event["revision"] in (1, 2):
+            event = assign_event_instructor(event, instructor, office)
+            publication = schedule("EventPublish", {"id": event["id"], "revision": event["revision"]}, office)
             if not publication.get("events"):
                 raise ValueError("проверочное занятие не прошло публикацию")
+    schedule("DepartmentRoomSave", {"room": {"departmentId": biochemistry_department, "roomId": room["id"]}, "assigned": True}, office)
     print(f"Шахматка с нагрузкой на 1–5 ак. ч.: {portal_url}/planner?workload={term['id']}&from={first}")
     return term, subject
+
+
+def seed_transfer_requests(office, department_cookie, term):
+    item_id = str(uuid5(NAMESPACE_URL, f"{portal_url}/demo-office/CLASS"))
+    item = next(row for row in schedule("WorkloadFetch", {"termId": term["id"]}, office)["items"]
+                if row["id"] == item_id)
+    requests = [
+        ("2026-12-09", "2026-12-12", "У группы выездное занятие в исходное время"),
+        ("2026-12-16", "2026-12-19", "Преподаватель участвует в заседании кафедры"),
+    ]
+    dates = [source for source, _, _ in requests]
+    day = {"workloadId": item_id, "revision": item["revision"], "date": dates[0],
+           "departmentId": biochemistry_department,
+           "repeat": {"dateTo": dates[-1], "weekday": 3, "recurrence": "RECURRENCE_WEEKLY"}}
+    placed = schedule("WorkloadPlace", {"day": day, "startMinute": 620, "selectedDates": dates,
+        "requestId": str(uuid5(NAMESPACE_URL, f"{portal_url}/demo-office/transfer-examples"))}, office)
+    event_ids = placed.get("eventIds", [])
+    if len(event_ids) != len(requests):
+        raise ValueError("не удалось разместить оба занятия для заявок на перенос")
+    view = schedule("ScheduleFetch", {"filter": {"dateFrom": dates[0], "dateTo": dates[-1], "group": group},
+                                      "includeDrafts": True}, office)
+    events = {event["id"]: event for event in view.get("events", [])}
+    for event_id, (source, target, reason) in zip(event_ids, requests):
+        history = schedule("ChangeHistoryFetch", {"eventId": event_id}, office).get("changes", [])
+        if any(change.get("requestingDepartmentId") == biochemistry_department and change.get("reason") == reason
+               for change in history):
+            continue
+        event = events.get(event_id)
+        if not event or event["details"]["date"] != source:
+            raise ValueError(f"не найдено занятие для заявки на перенос с {source}")
+        result = schedule("ChangeCreate", {"eventId": event_id, "revision": event["revision"],
+            "type": "CHANGE_TYPE_MOVE", "requestingDepartmentId": biochemistry_department,
+            "date": target, "startMinute": 840, "reason": reason}, department_cookie)
+        if not result.get("change"):
+            raise ValueError(f"заявка на перенос с {source} отклонена — {result.get('issues', [])}")
+    print(f"Заявки на перенос: {portal_url}/planner?tab=transfers")
 
 
 def seed_demo_catalog(office, term):
@@ -450,7 +512,7 @@ class DemoWorkload:
     dates: tuple[str, ...] = ()
     room: str = ""
     start: int = 0
-    instructor: str = teacher
+    instructor: str | None = teacher
     equipment: tuple[str, ...] = ()
     publish: bool = True
     department: str = ""
@@ -458,14 +520,16 @@ class DemoWorkload:
 
 def seed_demo_workload(office, instructors, term, first, last, rows, course=None):
     items = {row["id"]: row for row in schedule("WorkloadFetch", {"termId": term["id"]}, office).get("items", [])}
-    publications = {}
+    catalog = schedule("CatalogFetch", {"summaryOnly": True}, office)["catalog"]
+    department_by_subject = {row["id"]: row.get("departmentId") or biochemistry_department for row in catalog.get("subjects", [])}
+    placements = {}
     for row in rows:
         key = f"{portal_url}/demo-schedula/{row.key}"
         item_id = str(uuid5(NAMESPACE_URL, key))
         item = items.get(item_id)
         if item is None:
             item = schedule("WorkloadSave", {"item": {"id": item_id, "termId": term["id"], "subjectId": row.subject,
-                "type": "EVENT_TYPE_" + row.kind, "audiences": row.audiences, "instructorId": instructors[row.instructor],
+                "type": "EVENT_TYPE_" + row.kind, "audiences": row.audiences, "departmentId": department_by_subject[row.subject],
                 "dateFrom": first, "dateTo": last, "plannedHours": row.plan, "hoursPerClass": row.hours,
                 "equipment": row.equipment}}, office)["item"]
         if not row.dates or item["revision"] != 1:
@@ -473,38 +537,49 @@ def seed_demo_workload(office, instructors, term, first, last, rows, course=None
         day = {"workloadId": item_id, "revision": 1, "date": row.dates[0]}
         if row.department:
             day["department"] = row.department
+        if not row.room:
+            day["departmentId"] = department_by_subject[row.subject]
         slot = {"day": day, "roomId": row.room, "startMinute": row.start,
                 "requestId": str(uuid5(NAMESPACE_URL, key + "/placement"))}
-        if len(row.dates) > 1:
+        if len(row.dates) > 1 or not row.room:
             day["repeat"] = {"dateTo": row.dates[-1], "weekday": date.fromisoformat(row.dates[0]).isoweekday(),
                              "recurrence": "RECURRENCE_WEEKLY"}
             slot["selectedDates"] = row.dates
         placed = schedule("WorkloadPlace", slot, office)["eventIds"]
-        if row.publish:
-            publications[row.key] = placed
+        placements[row.key] = (row, placed)
 
     period = {"dateFrom": first, "dateTo": last}
     if course is not None:
         period["course"] = course
     view = schedule("ScheduleFetch", {"filter": period, "includeDrafts": True}, office)
     events = {event["id"]: event for event in view.get("events", [])}
-    for key, ids in publications.items():
-        untouched = [event_id for event_id in ids if event_id in events and
-                     events[event_id]["status"] == "EVENT_STATUS_DRAFT" and events[event_id]["revision"] == 1]
-        if len(ids) > 1 and untouched == ids:
-            result = schedule("EventPublish", {"id": ids[0], "revision": 1, "series": True}, office)
+    for key, (row, ids) in placements.items():
+        if row.instructor is None:
+            continue
+        instructor = instructors[row.instructor]
+        ready = []
+        for event_id in ids:
+            event = events.get(event_id)
+            if not event or event["status"] != "EVENT_STATUS_DRAFT":
+                continue
+            event = assign_event_instructor(event, instructor, office)
+            events[event_id] = event
+            if event["revision"] in (1, 2) and event["details"].get("instructorId") == instructor:
+                ready.append(event_id)
+        if not row.publish:
+            continue
+        if len(ids) > 1 and ready == ids:
+            result = schedule("EventPublish", {"id": ids[0], "revision": events[ids[0]]["revision"], "series": True}, office)
             if {event["id"] for event in result.get("events", [])} != set(ids):
                 raise ValueError(f"{key}: публикация серии отклонена — {result.get('issues', [])}")
             events.update((event["id"], event) for event in result["events"])
             continue
-        for event_id in ids:
-            event = events.get(event_id)
-            if event and event["status"] == "EVENT_STATUS_DRAFT" and event["revision"] == 1:
-                result = schedule("EventPublish", {"id": event_id, "revision": 1}, office)
-                if not result.get("events"):
-                    raise ValueError(f"{key}: публикация отклонена — {result.get('issues', [])}")
-                events[event_id] = result["events"][0]
-    return {key: events.get(ids[0]) for key, ids in publications.items()}
+        for event_id in ready:
+            result = schedule("EventPublish", {"id": event_id, "revision": events[event_id]["revision"]}, office)
+            if not result.get("events"):
+                raise ValueError(f"{key}: публикация отклонена — {result.get('issues', [])}")
+            events[event_id] = result["events"][0]
+    return {key: events.get(ids[0]) for key, (row, ids) in placements.items() if row.publish}
 
 
 def seed_demo(office, instructors, term, biochemistry):
@@ -531,7 +606,8 @@ def seed_demo(office, instructors, term, biochemistry):
         DemoWorkload("informatics", subjects["informatics"], "CLASS", (group_two,), 2, 8,
                      (first, "2026-12-07", "2026-12-14", "2026-12-21"), computer, 810,
                      instructor=other_teacher, equipment=("Компьютеры",)),
-        DemoWorkload("makeup", subjects["histology"], "MAKEUP", subgroup_one, 2, 4, ("2026-12-09",), lab, 990),
+        DemoWorkload("makeup", subjects["histology"], "MAKEUP", subgroup_one, 2, 4, ("2026-12-09",), lab, 990,
+                     instructor="thursday"),
         DemoWorkload("cancelled-lab", subjects["histology"], "LAB", (group_two,), 2, 4, (fridays[0],), lab, 810,
                      instructor=other_teacher, equipment=("Микроскопы",)),
         DemoWorkload("lab-drafts", biochemistry, "LAB", subgroup_two, 3, 12, fridays, lab, 930,
@@ -544,13 +620,13 @@ def seed_demo(office, instructors, term, biochemistry):
                      instructor=other_teacher, equipment=("Проектор",)),
     ]
     events = seed_demo_workload(office, instructors, term, first, last, rows)
-    for key, method, details in [
-        ("makeup", "EventMove", {"date": fridays[0], "roomId": lab, "startMinute": 690, "reason": "Перенос по согласованию с группой"}),
-        ("cancelled-lab", "EventCancel", {"reason": "Преподаватель участвует в заседании кафедры"}),
+    for key, source_date, method, details in [
+        ("makeup", "2026-12-09", "EventMove", {"date": fridays[0], "roomId": lab, "startMinute": 690, "reason": "Перенос по согласованию с группой"}),
+        ("cancelled-lab", fridays[0], "EventCancel", {"reason": "Преподаватель участвует в заседании кафедры"}),
     ]:
         event = events.get(key)
-        if event and event["revision"] == 2 and event["status"] == "EVENT_STATUS_PUBLISHED":
-            result = schedule(method, {"eventId": event["id"], "revision": 2, **details}, office)
+        if event and event["revision"] in (2, 3) and event["status"] == "EVENT_STATUS_PUBLISHED" and event["details"]["date"] == source_date:
+            result = schedule(method, {"eventId": event["id"], "revision": event["revision"], **details}, office)
             if not result.get("event"):
                 raise ValueError(f"{key}: {method} отклонён — {result.get('issues', [])}")
 
@@ -581,6 +657,25 @@ def semester_profile(users, key, first_name, last_name, role):
     if role not in user.get("roles", []):
         mdm("UserService", "UserRolesSet", {"id": user["id"], "roles": [*user.get("roles", []), role]})
     return user
+
+
+def seed_group_members(office, users, course, number, first, last, subgroups, original_books=(), login_count=0):
+    code = f"{course}{number:02}-ЛД"
+    names = (("Александр", "Волков"), ("Мария", "Андреева"), ("Илья", "Поляков"), ("Алина", "Смирнова"),
+             ("Никита", "Борисов"), ("Дарья", "Фролова"), ("Артём", "Макаров"), ("Виктория", "Сорокина"),
+             ("Матвей", "Рыбаков"), ("София", "Григорьева"), ("Роман", "Зайцев"), ("Елизавета", "Панина"))
+    extra_start = 900 + (number - 1) * (demo_group_size - 1)
+    extra_count = demo_group_size - len(original_books) - login_count
+    books = (*original_books, *range(extra_start, extra_start + extra_count))
+    for member, suffix in enumerate(books, login_count):
+        key = f"student-{course}-{number}-{member + 1}"
+        first_name, last_name = names[(number - 1 + member * 3 + member // 4 + course) % len(names)]
+        student = semester_profile(users, key, first_name, last_name, "USER_ROLE_STUDENT")
+        book = f"10{27 - course:02}{suffix:03}"
+        mdm("UserService", "StudentCreate", {"userId": student["id"], "group": code, "recordBook": book,
+            "status": "USER_STUDENT_STATUS_STUDYING", "educationForm": "USER_STUDENT_EDUCATION_FORM_BUDGET"})
+        if subgroups:
+            assign(str(member % subgroups + 1), book, first, last, office, code)
 
 
 def run_demo_sql(name, *variables, database="schedula"):
@@ -630,6 +725,48 @@ def seed_biochemistry(office, instructors, term, subject):
                          hours, hours * len(dates), dates, "demo-office-room", start)
             for key, kind, code, course, hours, dates, start in schedule_rows if dates and dates[0] not in holidays]
     seed_demo_workload(office, instructors, term, first.isoformat(), last.isoformat(), rows)
+
+
+def seed_department_board(office, term, subject):
+    catalog = schedule("CatalogFetch", {}, office)
+    rooms = [
+        {"id": f"demo-biochemistry-{key}", "site": {"id": "demo-office-site"}, "name": name,
+         "capacity": capacity, "equipment": equipment, "opensAt": 480, "closesAt": 1200}
+        for key, name, capacity, equipment in (
+            ("seminar", "Биохимия · семинарская 211", 24, ["Проектор"]),
+            ("lecture", "Биохимия · лекционная 212", 48, ["Проектор"]),
+            ("lab-a", "Биохимия · лаборатория 217", 16, ["Микроскопы", "Проектор"]),
+            ("lab-b", "Биохимия · лаборатория 218", 18, ["Микроскопы", "Проектор"]),
+            ("computer", "Биохимия · компьютерный класс 219", 20, ["Компьютеры", "Проектор"]),
+        )
+    ]
+    existing = {room["id"] for room in catalog["catalog"].get("rooms", [])}
+    missing = [room for room in rooms if room["id"] not in existing]
+    if missing:
+        schedule("CatalogSave", {"catalog": {"rooms": missing}}, office)
+    for room in rooms:
+        schedule("DepartmentRoomSave", {"room": {"departmentId": biochemistry_department, "roomId": room["id"]},
+                                       "assigned": True}, office)
+
+    group_one = {"group": group, "course": 1}
+    group_two = {"group": second_group, "course": 1}
+    rows = [
+        DemoWorkload(f"department-board-{key}", subject, kind, audiences, 2, 2 * len(dates), dates,
+                     start=start, instructor=None, equipment=equipment, publish=False)
+        for key, kind, audiences, dates, start, equipment in (
+            ("lecture", "LECTURE", (group_one, group_two), ("2026-12-07", "2026-12-14", "2026-12-21"),
+             960, ("Проектор",)),
+            ("lab-a", "LAB", ({**group_one, "subgroup": "1"},), ("2026-12-08", "2026-12-15", "2026-12-22"),
+             960, ("Микроскопы",)),
+            ("class", "CLASS", (group_two,), ("2026-12-09", "2026-12-16", "2026-12-23"),
+             1000, ("Компьютеры",)),
+            ("lab-b", "LAB", ({**group_one, "subgroup": "2"},),
+             ("2026-12-03", "2026-12-10", "2026-12-17", "2026-12-24"), 960, ("Микроскопы",)),
+            ("consultation", "CONSULTATION", (group_two,), ("2026-12-04", "2026-12-11", "2026-12-18", "2026-12-25"),
+             1050, ()),
+        )
+    ]
+    seed_demo_workload(office, {}, term, "2026-12-03", "2026-12-25", rows)
 
 
 def seed_semester(office, term):
@@ -703,9 +840,6 @@ def seed_semester(office, term):
         (("Юлия", "Лукина"), ("Алексей", "Котов"), ("Вера", "Мельникова")),
         (("Галина", "Беляева"), ("Сергей", "Данилов"), ("Лариса", "Егорова")),
     )
-    student_names = (("Александр", "Волков"), ("Мария", "Андреева"), ("Илья", "Поляков"), ("Алина", "Смирнова"),
-                     ("Никита", "Борисов"), ("Дарья", "Фролова"), ("Артём", "Макаров"), ("Виктория", "Сорокина"),
-                     ("Матвей", "Рыбаков"), ("София", "Григорьева"), ("Роман", "Зайцев"), ("Елизавета", "Панина"))
     for course, subjects in enumerate(courses, 1):
         instructors = {}
         for lane, (first_name, last_name) in enumerate(faculty[course - 1]):
@@ -726,16 +860,10 @@ def seed_semester(office, term):
             lane = index % 3
             start = 510 + 120 * (index // 3)
             subgroups = {0: 2, 3: 2, 6: 3}.get(index, 0)
-            for member in range(max(1, subgroups)):
-                key = f"student-{course}-{index + 1}-{member + 1}"
-                first_name, last_name = student_names[(index + member * 3 + course) % len(student_names)]
-                student = semester_profile(users, key, first_name, last_name, "USER_ROLE_STUDENT")
-                book = f"10{27 - course:02}{record_number:03}"
-                record_number += 1
-                mdm("UserService", "StudentCreate", {"userId": student["id"], "group": code, "recordBook": book,
-                    "status": "USER_STUDENT_STATUS_STUDYING", "educationForm": "USER_STUDENT_EDUCATION_FORM_BUDGET"})
-                if subgroups:
-                    assign(str(member + 1), book, first, last, office, code)
+            next_record_number = record_number + max(1, subgroups)
+            seed_group_members(office, users, course, index + 1, first, last, subgroups,
+                               original_books=range(record_number, next_record_number))
+            record_number = next_record_number
             for offset, kind in enumerate(("LECTURE", "CLASS", "LAB", "CLASS")):
                 dates_for_row = days[(index + offset) % 5]
                 rows.append(DemoWorkload(f"semester-{course}-{index}-day-{offset}", subject_by_name[subjects[offset].casefold()],
@@ -772,6 +900,11 @@ def main():
         office = Path(tmp, scheduler)
         sign_in(directory[scheduler], office)
         wait_for_schedule(office)
+        department_cookie = Path(tmp, head)
+        sign_in(directory[head], department_cookie)
+        rights = schedule("ScheduleFetch", {"capabilitiesOnly": True}, department_cookie)
+        if rights.get("assignmentDepartments") != [biochemistry_department] or rights.get("canEdit"):
+            raise ValueError("проверьте доступ заведующего к кафедре биохимии")
         sessions = {}
         for login in [teacher, *students, other_teacher, other_student]:
             cookie = Path(tmp, login)
@@ -780,15 +913,21 @@ def main():
             sessions[login] = cookie
             print(f"{login} — вход в личный календарь подтверждён")
         if args.seed or args.demo:
+            first, last = "2026-09-01", "2027-01-26"
             for subgroup, book in students.values():
-                assign(subgroup, book, "2026-09-01", "2027-01-26", office)
+                assign(subgroup, book, first, last, office)
+            users = {u.get("email"): u for u in mdm("UserService", "UserFetch", {}).get("users", [])}
+            seed_group_members(office, users, 1, 15, first, last, 2, login_count=len(students))
+            seed_group_members(office, users, 1, 16, first, last, 0, login_count=1)
             term, subject = seed_planner(office, instructors[teacher])
+            seed_transfer_requests(office, department_cookie, term)
             if args.demo:
                 run_demo_sql("schedula-archive.sql")
                 prepare_biochemistry(instructors)
                 seed_demo(office, instructors, term, subject["id"])
                 seed_semester(office, term)
                 seed_biochemistry(office, instructors, term, subject["id"])
+                seed_department_board(office, term, subject["id"])
         else:
             run_scenario(office, sessions, instructors[teacher])
 

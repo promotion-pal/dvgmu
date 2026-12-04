@@ -217,7 +217,7 @@ func TestRemoteSchedule(t *testing.T) {
 
 	workload := &rpc.WorkloadItem{
 		Id: "03c24529-d7c2-4702-b88a-cd6e716982fe", TermId: "term", SubjectId: "subject",
-		Type: scheduleenum.EventType_EVENT_TYPE_CLASS, InstructorId: "teacher",
+		Type: scheduleenum.EventType_EVENT_TYPE_CLASS, DepartmentId: plannerDepartment,
 		Audiences: []*pb.Audience{{Group: "301", Course: 3}}, DateFrom: day, DateTo: "2026-12-31",
 		PlannedHours: 4, HoursPerClass: 1,
 	}
@@ -247,11 +247,11 @@ func TestRemoteSchedule(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		revision := assignPlacedInstructor(t, client, as("admin"), placed.Msg.EventId, placementDay.Date)
 		event, err := store.Event(ctx, placed.Msg.EventId)
 		if err != nil {
 			t.Fatal(err)
 		}
-		revision := event.Revision
 		if row.room != models.RemoteRoomID {
 			if _, err := sendEvent("scheduler", event); err != nil {
 				t.Fatal(err)

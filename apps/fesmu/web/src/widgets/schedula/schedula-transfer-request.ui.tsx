@@ -12,9 +12,9 @@ import { Textarea } from "@/shared/ui/textarea";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
 import { schedulaClient } from "./schedula.api";
-import { dateLabel, eventTime, readTime, roomLabel, skipSunday, timeLabel } from "./schedula.utils";
+import { dateLabel, eventRoomsLabel, eventTime, readTime, roomLabel, skipSunday, timeLabel } from "./schedula.utils";
+import { SchedulaSelect } from "./schedula-select.ui";
 
-const selectStyle = "h-9 w-full min-w-0 rounded-md border bg-background px-2 text-sm";
 
 function originalTime(event: Event) {
     return [dateLabel(event.details?.date ?? ""), eventTime(event.details?.startMinute, event.details?.durationMinutes)].filter(Boolean).join(" · ");
@@ -43,16 +43,12 @@ export function SchedulaTransferForm({ initialDate, event, onSubmitted, onCancel
     return <div className="space-y-4">
         {!event && <>
             <SchedulaDateField label="Исходная дата занятия" value={day} excludeSunday onChange={(value) => { setDay(value); setSelectedId(""); }} />
-            {!!events?.length && <label className="grid gap-1 text-sm">Занятие
-                <select className={selectStyle} value={selectedId} onChange={(e) => setSelectedId(e.target.value)}>
-                    <option value="">Выберите занятие</option>
-                    {events.map((item) => <option key={item.id} value={item.id}>
-                        {[eventTime(item.details?.startMinute, item.details?.durationMinutes), item.subject?.name,
-                            item.details?.audiences.map(({ group, subgroup }) => [group, subgroup].filter(Boolean).join("/")).join(", "),
-                            roomLabel(item.room)].filter(Boolean).join(" · ")}
-                    </option>)}
-                </select>
-            </label>}
+            {!!events?.length && <SchedulaSelect label="Занятие" value={selectedId} onChange={setSelectedId}
+                options={[{ value: "", label: "Выберите занятие" }, ...events.map((item) => ({ value: item.id,
+                    label: [eventTime(item.details?.startMinute, item.details?.durationMinutes), item.subject?.name,
+                        item.details?.audiences.map(({ group, subgroup }) => [group, subgroup].filter(Boolean).join("/")).join(", "),
+                        eventRoomsLabel(item)].filter(Boolean).join(" · "),
+                }))]} />}
         </>}
         {!data && <CommonControlState isLoading isError={false} isEmpty={false} />}
         {data instanceof ConnectError && <CommonServiceError service="расписания" hint={data.rawMessage} onRetry={refresh} />}
@@ -65,8 +61,8 @@ export function SchedulaTransferForm({ initialDate, event, onSubmitted, onCancel
     </div>;
 }
 
-function TransferFields({ event, rooms, onSubmitted, onCancel, onRefresh }: {
-    event: Event; rooms: Room[]; onSubmitted: () => void; onCancel: () => void; onRefresh: () => void;
+function TransferFields({ event, rooms = [], departmentId, seriesDates = [], onSubmitted, onCancel, onRefresh }: {
+    event: Event; rooms?: Room[]; departmentId?: number; seriesDates?: string[]; onSubmitted: () => void; onCancel: () => void; onRefresh: () => void;
 }) {
     const details = event.details;
     const [date, setDate] = useState(details?.date ?? "");
@@ -79,7 +75,7 @@ function TransferFields({ event, rooms, onSubmitted, onCancel, onRefresh }: {
     const minute = readTime(start);
     const roomChanged = roomId !== details?.roomId;
     const timeChanged = date !== details?.date || minute !== details?.startMinute;
-    const canSubmit = !busy && date && Number.isInteger(minute) && roomId && (timeChanged || roomChanged) && reason.trim();
+    const canSubmit = !busy && date && Number.isInteger(minute) && (departmentId || roomId) && (timeChanged || roomChanged) && reason.trim();
     const roomOptions = event.room && !rooms.some(({ id }) => id === event.room?.id) ? [event.room, ...rooms] : rooms;
     const submit = async (form: FormEvent<HTMLFormElement>) => {
         form.preventDefault();
@@ -92,7 +88,7 @@ function TransferFields({ event, rooms, onSubmitted, onCancel, onRefresh }: {
             const result = await schedulaClient.changeCreate({
                 eventId: event.id, revision: event.revision, reason: reason.trim(),
                 type: timeChanged ? ChangeType.MOVE : ChangeType.ROOM,
-                date, startMinute: minute, roomId, meetingPoint,
+                date, startMinute: minute, requestingDepartmentId: departmentId, roomId: departmentId ? "" : roomId, meetingPoint,
             });
             if (result.change) {
                 toast.success("Заявка на перенос отправлена");
@@ -108,23 +104,20 @@ function TransferFields({ event, rooms, onSubmitted, onCancel, onRefresh }: {
     };
 
     return <form className="space-y-3" onSubmit={(form) => void submit(form)}>
-        <p className="text-sm text-muted-foreground">Сейчас · {originalTime(event)} · {roomLabel(event.room)}</p>
+        {seriesDates.length > 1 && <SchedulaSeriesDates dates={seriesDates} />}
+        <p className="text-sm text-muted-foreground">{seriesDates.length > 1 ? "Исходный слот" : "Сейчас"} · {originalTime(event)} · {eventRoomsLabel(event)}</p>
         <div className="grid gap-3 sm:grid-cols-2">
             <SchedulaDateField label="Новая дата" value={date} disabled={busy} excludeSunday onChange={setDate} />
             <label className="grid gap-1 text-sm">Новое время начала
                 <Input type="time" value={start} onChange={(e) => setStart(e.target.value)} disabled={busy} required />
             </label>
         </div>
-        <label className="grid gap-1 text-sm">Аудитория
-            <select className={selectStyle} value={roomId} onChange={(e) => setRoomId(e.target.value)} disabled={busy} required>
-                {!roomId && <option value="">Выберите аудиторию</option>}
-                {roomOptions.map((room) => <option key={room.id} value={room.id}>{roomLabel(room)}</option>)}
-            </select>
-        </label>
+        {!departmentId && <SchedulaSelect label="Аудитория" value={roomId || undefined} onChange={setRoomId} disabled={busy} required
+            placeholder="Выберите аудиторию" options={roomOptions.map((room) => ({ value: room.id, label: roomLabel(room) }))} />}
         {roomChanged && details?.type === EventType.CLINICAL_CYCLE && <label className="grid gap-1 text-sm">Точка сбора
             <Input name="meetingPoint" disabled={busy} required />
         </label>}
-        <label className="grid gap-1 text-sm">Причина переноса
+        <label className="grid gap-1 text-sm">{departmentId ? "Комментарий к переносу (обязательно)" : "Причина переноса"}
             <Textarea value={reason} onChange={(e) => setReason(e.target.value)} disabled={busy} required />
         </label>
         {issues.length > 0 && <SchedulaIssues issues={issues} />}
@@ -137,14 +130,22 @@ function TransferFields({ event, rooms, onSubmitted, onCancel, onRefresh }: {
     </form>;
 }
 
-export function SchedulaTransferDialog({ event, onClose, onSubmitted }: { event: Event; onClose: () => void; onSubmitted: () => void }) {
+export function SchedulaSeriesDates({ dates }: { dates: string[] }) {
+    return <p className="text-sm text-muted-foreground">Даты серии · {dates.map(date => dateLabel(date)).join(" · ")}</p>;
+}
+
+export function SchedulaTransferDialog({ event, departmentId, seriesDates, onClose, onSubmitted, onRefresh }: {
+    event: Event; departmentId?: number; seriesDates?: string[]; onRefresh?: () => void; onClose: () => void; onSubmitted: () => void;
+}) {
     return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
             <DialogHeader>
                 <DialogTitle>Запросить перенос</DialogTitle>
                 <DialogDescription>{event.subject?.name}</DialogDescription>
             </DialogHeader>
-            <SchedulaTransferForm event={event} initialDate={event.details?.date ?? ""} onCancel={onClose} onSubmitted={onSubmitted} />
+            {departmentId ? <TransferFields event={event} departmentId={departmentId} seriesDates={seriesDates} onCancel={onClose} onSubmitted={onSubmitted}
+                onRefresh={() => { onClose(); onRefresh?.(); }} /> :
+                <SchedulaTransferForm event={event} initialDate={event.details?.date ?? ""} onCancel={onClose} onSubmitted={onSubmitted} />}
         </DialogContent>
     </Dialog>;
 }

@@ -10,12 +10,12 @@ import { schedulaClient } from "./schedula.api";
 import { SchedulaCancel } from "./schedula-cancel.ui";
 import { SchedulaRemote, SchedulaRemoteBadge } from "./schedula-remote.ui";
 import { eventAcademicHours, workloadGroups, workloadRemaining } from "./schedula-lecture.utils";
-import { changeTypes, eventFields, eventStatuses, eventTime, eventTypes } from "./schedula.utils";
+import { changeTypes, eventFields, eventStatuses, eventTime, eventTypes, roomLabel } from "./schedula.utils";
 
 interface Props {
     event: Event | PublicEvent;
     audienceLink?: (group?: string, course?: number, subgroup?: string) => string;
-    venueLink?: (event: Event) => string;
+    venueLink?: (event: Event, room?: Event["room"]) => string;
     withWorkload: boolean;
     canCancel: boolean;
     canGoRemote: boolean;
@@ -79,7 +79,10 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
             </div>}
             {instructor && <p className="mt-2 break-words text-xs">{instructor}</p>}
             {location && <p className="mt-1 break-words text-xs">
-                {item?.room?.id && venueLink ? <Link to={venueLink(item)} replace preventScrollReset className={linkStyle}
+                {item && item.roomAllocations.length > 1 && venueLink ? item.roomAllocations.map(a => <Link
+                    key={a.room!.id} to={venueLink(item, a.room)} replace preventScrollReset className={linkStyle + " me-2 inline-block"}
+                    title="Открыть расписание аудитории на эту дату">{roomLabel(a.room, true)} ({a.seats} чел.)</Link>) :
+                    item?.room?.id && venueLink ? <Link to={venueLink(item)} replace preventScrollReset className={linkStyle}
                     title="Открыть расписание площадки на эту дату">{location}</Link> : location}
             </p>}
             {point && <p className="mt-1 break-words text-xs text-muted-foreground">Точка сбора · {point}</p>}

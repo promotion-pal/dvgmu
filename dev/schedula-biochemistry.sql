@@ -1,14 +1,9 @@
 BEGIN;
 SELECT pg_advisory_xact_lock(731445253);
 
-WITH reassigned AS (
-    UPDATE workload_items SET instructor_id = :'replacement', revision = revision + 1
-    WHERE id = ANY (:'workloads'::text[]) AND instructor_id = :'instructor'
-    RETURNING id
-)
 UPDATE events e SET instructor_id = :'replacement', revision = revision + 1, updated_at = now()
-FROM workload_placements p JOIN reassigned w ON w.id = p.workload_id
-WHERE e.id = p.event_id AND e.instructor_id = :'instructor';
+FROM workload_placements p
+WHERE e.id = p.event_id AND p.workload_id = ANY (:'workloads'::text[]) AND e.instructor_id = :'instructor';
 
 CREATE TEMP TABLE sunday_consultations ON COMMIT DROP AS
 SELECT e.id

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 
@@ -81,6 +82,7 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 		CanViewReports:     can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_REPORTS, false),
 		CanViewFeedback:    can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_FEEDBACK, false),
 	}
+	actor.CanReadRoomDirectory = actor.CanEdit || actor.CanEditCatalog || can(portal.PermissionSection_PERMISSION_SECTION_INFRASTRUCTURE, false)
 	for _, department := range response.Msg.GetDepartments() {
 		if strings.HasPrefix(department.String(), "USER_EMPLOYEE_DEPARTMENT_KAFEDRA_") {
 			actor.Departments = append(actor.Departments, int32(department))
@@ -89,12 +91,34 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 			actor.ReviewFaculties = append(actor.ReviewFaculties, faculty)
 		}
 	}
+	if can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_ASSIGNMENTS, true) {
+		actor.AssignmentDepartments = slices.Clone(actor.Departments)
+		if admin {
+			actor.AssignmentDepartments = nil
+			for _, dep := range slices.Sorted(maps.Keys(mdmenum.UserEmployeeDepartment_name)) {
+				if service.IsDepartment(dep) {
+					actor.AssignmentDepartments = append(actor.AssignmentDepartments, dep)
+				}
+			}
+		}
+	}
 	actor.CanFindSlots = actor.CanEdit || can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_TESTING, false)
 	if procedure == schedulaconnect.SchedulaServiceFeedbackFetchProcedure {
 		return actor, require(actor.CanViewFeedback)
 	}
+	if procedure == schedulaconnect.SchedulaServiceCatalogFetchProcedure && actor.CanReadRoomDirectory {
+		return actor, nil
+	}
 	if !student && !teacher && !actor.CanSeeDrafts() && !actor.CanReviewChanges && !actor.CanEditCatalog &&
 		!actor.CanFindSlots && !can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE, false) {
+		if len(actor.AssignmentDepartments) > 0 {
+			switch procedure {
+			case schedulaconnect.SchedulaServiceScheduleFetchProcedure, schedulaconnect.SchedulaServiceDepartmentBoardFetchProcedure, schedulaconnect.SchedulaServiceDepartmentAssignProcedure,
+				schedulaconnect.SchedulaServiceChangeCreateProcedure, schedulaconnect.SchedulaServiceChangeQueueFetchProcedure:
+				actor.ChangeReviewOnly = true
+				return actor, nil
+			}
+		}
 		if !actor.CanReviewTransfers {
 			return service.Actor{}, require(false)
 		}

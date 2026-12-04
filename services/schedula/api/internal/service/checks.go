@@ -11,25 +11,30 @@ import (
 )
 
 const missingAttendanceMessage = "Не указано число участников"
+const missingInstructorMessage = "Не назначен преподаватель или наставник"
 
-func (c catalog) check(event models.Event, events []models.Event) []*pb.Issue {
+func (c catalog) checkRoom(event models.Event, events []models.Event, departmentMove bool) []*pb.Issue {
 	var issues []*pb.Issue
 	add := func(kind scheduleenum.IssueType, message string, other *pb.EventReference) {
+		if departmentMove {
+			other = nil
+		}
 		issues = append(issues, &pb.Issue{Type: kind, Message: message, Event: event.Reference(), ConflictingEvent: other})
 	}
 	if !event.Timed() {
 		add(scheduleenum.IssueType_ISSUE_TYPE_TIME, "Не указаны дата, время или длительность", nil)
 	}
-	if event.RoomID == nil {
+	awaitingAssignments := departmentMove && event.Status == draft
+	if event.RoomID == nil && !awaitingAssignments {
 		add(scheduleenum.IssueType_ISSUE_TYPE_ROOM, "Не назначена площадка", nil)
 	}
-	if missingInstructor(event) {
-		add(scheduleenum.IssueType_ISSUE_TYPE_AUDIENCE, "Не назначен преподаватель или наставник", nil)
+	if !awaitingAssignments && missingInstructor(event) {
+		add(scheduleenum.IssueType_ISSUE_TYPE_AUDIENCE, missingInstructorMessage, nil)
 	}
 	if event.ExpectedAttendance == 0 {
 		add(scheduleenum.IssueType_ISSUE_TYPE_AUDIENCE, missingAttendanceMessage, nil)
 	}
-	if missingClinicalDetails(event) {
+	if (!awaitingAssignments || event.RoomID != nil) && missingClinicalDetails(event) {
 		message := "Для клинического цикла укажите подгруппу, кафедру, клиническую базу с адресом и точку сбора"
 		if event.Room.Remote() {
 			message = "Для дистанционного клинического цикла укажите подгруппу и кафедру"
@@ -37,9 +42,12 @@ func (c catalog) check(event models.Event, events []models.Event) []*pb.Issue {
 		add(scheduleenum.IssueType_ISSUE_TYPE_CLINICAL_DETAILS, message, nil)
 	}
 	physicalRoom := event.RoomID != nil && !event.Room.Remote()
-		if physicalRoom {
+	if physicalRoom {
 		if reason := event.Room.Unavailable(event.Date); reason != "" {
 			add(scheduleenum.IssueType_ISSUE_TYPE_AVAILABILITY, reason, nil)
+		}
+		if event.DepartmentID != 0 && len(event.Audiences) > 1 && event.Room.Capacity <= 0 {
+			add(scheduleenum.IssueType_ISSUE_TYPE_CAPACITY, "Для совместного занятия укажите вместимость аудитории", nil)
 		}
 		if event.Room.Capacity > 0 && event.ExpectedAttendance > event.Room.Capacity {
 			add(scheduleenum.IssueType_ISSUE_TYPE_CAPACITY, fmt.Sprintf("Участников %d, мест %d", event.ExpectedAttendance, event.Room.Capacity), nil)
@@ -71,6 +79,9 @@ func (c catalog) check(event models.Event, events []models.Event) []*pb.Issue {
 		}
 	}
 	start, end := *event.StartMinute, event.EndMinute()
+	if departmentMove && (start < dayStart || end > dayEnd) {
+		add(scheduleenum.IssueType_ISSUE_TYPE_TIME, "Занятие выходит за границы учебного дня", nil)
+	}
 	if physicalRoom {
 		if start < event.Room.OpensAt || end > event.Room.ClosesAt {
 			add(scheduleenum.IssueType_ISSUE_TYPE_AVAILABILITY, fmt.Sprintf("Площадка доступна с %s до %s", clock(event.Room.OpensAt), clock(event.Room.ClosesAt)), nil)
@@ -89,19 +100,27 @@ func (c catalog) check(event models.Event, events []models.Event) []*pb.Issue {
 		if (event.ID != "" && event.ID == other.ID) || other.Status == cancelled || !other.Timed() || !other.Date.Equal(*event.Date) {
 			continue
 		}
-		sameInstructor := event.InstructorID != "" && event.InstructorID == other.InstructorID
+		commonTeachers := slices.DeleteFunc(event.InstructorIDs(), func(id string) bool { return !other.HasInstructor(id) })
+		sameInstructor := len(commonTeachers) > 0
 		sameAudience := sharesAudience(event.Audiences, other.Audiences)
 		if intersects(start, end, *other.StartMinute, other.EndMinute()) {
-			if sameInstructor {
+			if slices.ContainsFunc(commonTeachers, func(id string) bool { return !approvedShare(event, other, "teacher/"+id) }) {
 				add(scheduleenum.IssueType_ISSUE_TYPE_INSTRUCTOR, "Преподаватель уже занят", other.Reference())
 			}
 			if sameAudience {
 				add(scheduleenum.IssueType_ISSUE_TYPE_GROUP, "Группа или подгруппа уже занята", other.Reference())
 			}
 			if physicalRoom && other.RoomID != nil && *event.RoomID == *other.RoomID {
-				add(scheduleenum.IssueType_ISSUE_TYPE_ROOM, "Площадка уже занята", other.Reference())
+				if !approvedShare(event, other, "room/"+*event.RoomID) {
+					add(scheduleenum.IssueType_ISSUE_TYPE_ROOM, "Площадка уже занята", other.Reference())
+				} else if free, known := freeSeats(event, event.Room, events); !known || free < event.ExpectedAttendance {
+					add(scheduleenum.IssueType_ISSUE_TYPE_CAPACITY, "Недостаточно свободных мест для совместного занятия", other.Reference())
+				}
 			}
 			continue
+		}
+		if departmentMove && sameAudience && max(start-other.EndMinute(), *other.StartMinute-end) < groupBreak {
+			add(scheduleenum.IssueType_ISSUE_TYPE_GROUP, fmt.Sprintf("Между занятиями группы требуется %d минут", groupBreak), nil)
 		}
 		if !(sameAudience || sameInstructor) || event.Room.Remote() || other.Room.Remote() || event.Room.SiteID == "" || other.Room.SiteID == "" ||
 			event.Room.SiteID == other.Room.SiteID {
@@ -132,12 +151,12 @@ func hasBlockingIssue(issues []*pb.Issue) bool {
 }
 
 func missingInstructor(event models.Event) bool {
-	return event.InstructorID == "" && event.Type != scheduleenum.EventType_EVENT_TYPE_COMPUTER_CLASS_TEST
+	return event.InstructorID == "" && (event.DepartmentID != 0 || event.Type != scheduleenum.EventType_EVENT_TYPE_COMPUTER_CLASS_TEST)
 }
 
 func missingClinicalDetails(event models.Event) bool {
 	return event.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE &&
-		(event.Department == "" || len(event.Audiences) == 0 ||
+		((event.Department == "" && event.DepartmentID == 0) || len(event.Audiences) == 0 ||
 			slices.ContainsFunc(event.Audiences, func(a models.Audience) bool { return a.Subgroup == "" }) ||
 			!event.Room.Remote() && (event.MeetingPoint == "" || event.RoomID == nil || !event.Room.Site.Clinical || event.Room.Site.Address == ""))
 }
@@ -150,9 +169,10 @@ func needsTravel(first, second models.Event, events []models.Event) bool {
 			between = append(between, event)
 		}
 	}
-	if first.InstructorID != "" && first.InstructorID == second.InstructorID &&
-		!slices.ContainsFunc(between, func(event models.Event) bool { return event.InstructorID == first.InstructorID }) {
-		return true
+	for _, id := range first.InstructorIDs() {
+		if second.HasInstructor(id) && !slices.ContainsFunc(between, func(event models.Event) bool { return event.HasInstructor(id) }) {
+			return true
+		}
 	}
 	for _, a := range first.Audiences {
 		for _, b := range second.Audiences {

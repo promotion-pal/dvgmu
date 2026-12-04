@@ -1,3 +1,4 @@
+import { teachingDepartmentLabel } from "../../shared/config/departments";
 import { ChangeType, EventStatus, EventType, PeriodType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { Event, PublicEvent, Room } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { matchPath } from "react-router-dom";
@@ -212,6 +213,18 @@ export function roomLabel(room?: Room, withAddress = false) {
     return room?.remote ? room.name : [room?.name, room?.site?.name, withAddress && room?.site?.address].filter(Boolean).join(" · ");
 }
 
+export function eventRoomsLabel(event: Event, withAddress = false) {
+    return event.roomAllocations?.length ? event.roomAllocations.map(a => roomLabel(a.room, withAddress) + " (" + a.seats + " чел.)").join(", ") : roomLabel(event.room, withAddress);
+}
+
+export function eventInstructors(event: Event) {
+    return event.assignedInstructors?.length ? event.assignedInstructors : event.details?.instructorId ? [{ id: event.details.instructorId, name: event.instructorName }] : [];
+}
+
+export function eventDepartment(event: Event) {
+    return event.departmentId ? teachingDepartmentLabel(event.departmentId) : event.details?.department;
+}
+
 export function eventFields(event: Event | PublicEvent) {
     if (event.$typeName === "contract.schedula.entity.PublicEvent") {
         return {
@@ -232,10 +245,10 @@ export function eventFields(event: Event | PublicEvent) {
         duration: event.details?.durationMinutes,
         kind: event.details?.type ?? EventType.UNSPECIFIED,
         remote: !!event.room?.remote,
-        location: roomLabel(event.room, true),
+        location: eventRoomsLabel(event, true),
         groups: event.details?.audiences ?? [],
         point: event.room?.remote ? "" : event.details?.meetingPoint || event.room?.site?.meetingPoint,
-        instructor: [event.instructorName, event.details?.department].filter(Boolean).join(" · "),
+        instructor: [event.instructorName, eventDepartment(event)].filter(Boolean).join(" · "),
     };
 }
 
@@ -257,8 +270,11 @@ export function durationLabel(minutes: number) {
 
 export const workloadDragType = "application/x-schedula-workload";
 
-export function workloadSearch(search: string, termId?: string, itemId?: string) {
+export function workloadSearch(search: string, termId?: string, itemId?: string, resetSeries = false) {
     const params = new URLSearchParams(search);
+    if (resetSeries || (termId && params.get("workload") !== termId)) {
+        for (const key of ["stream", "gridGroup", "seriesFrom", "seriesTo"]) params.delete(key);
+    }
     if (termId) params.set("workload", termId);
     else params.delete("workload");
     if (itemId) params.set("workloadItem", itemId);

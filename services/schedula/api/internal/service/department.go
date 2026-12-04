@@ -1,0 +1,546 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+	"time"
+
+	"connectrpc.com/connect"
+	"dvgmu/schedula/internal/domain/models"
+	"dvgmu/schedula/internal/storage"
+	mdm "fesmu/contract/mdm/enum"
+	pb "fesmu/contract/schedula/entity"
+	enums "fesmu/contract/schedula/enum"
+	rpc "fesmu/contract/schedula/service"
+)
+
+func IsDepartment(id int32) bool {
+	return strings.HasPrefix(mdm.UserEmployeeDepartment_name[id], "USER_EMPLOYEE_DEPARTMENT_KAFEDRA_")
+}
+
+func bindSubject(ctx context.Context, tx *storage.Storage, subject string, department int32) error {
+	if department == 0 {
+		return nil
+	}
+	bound, err := tx.BindSubject(ctx, subject, department)
+	if err != nil {
+		return err
+	}
+	if !bound {
+		return invalid("дисциплина закреплена за другой кафедрой")
+	}
+	return nil
+}
+
+func (s *Service) DepartmentRooms(ctx context.Context) ([]*rpc.DepartmentRoom, error) {
+	if err := s.store.RefreshRooms(ctx); err != nil {
+		return nil, err
+	}
+	rows, err := s.store.DepartmentRooms(ctx, 0)
+	if err != nil {
+		return nil, err
+	}
+	var out []*rpc.DepartmentRoom
+	for _, row := range rows {
+		out = append(out, &rpc.DepartmentRoom{DepartmentId: row.DepartmentID, RoomId: row.RoomID})
+	}
+	return out, nil
+}
+
+func (s *Service) SetDepartmentRoom(ctx context.Context, in *rpc.DepartmentRoomSaveRequest) error {
+	dep, id := in.Room.GetDepartmentId(), in.Room.GetRoomId()
+	if !IsDepartment(dep) || id == "" || id == models.RemoteRoomID {
+		return invalid("выберите кафедру и аудиторию")
+	}
+	return s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
+		if in.Assigned {
+			if err := ensureAssignableRoom(ctx, tx, id); err != nil {
+				return err
+			}
+		}
+		saved, err := tx.SetDepartmentRoom(ctx, dep, id, in.Assigned)
+		if err == nil && !saved {
+			return planConflict("аудитория уже закреплена за другой кафедрой")
+		}
+		return err
+	})
+}
+
+func (s *Service) ReplaceDepartmentRoom(ctx context.Context, in *rpc.DepartmentRoomReplaceRequest) error {
+	dep, id := in.GetDepartmentId(), in.GetRoomId()
+	if id == "" || id == models.RemoteRoomID || (dep != 0 && !IsDepartment(dep)) {
+		return invalid("выберите кафедру и аудиторию")
+	}
+	return s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
+		if dep != 0 {
+			if err := ensureAssignableRoom(ctx, tx, id); err != nil {
+				return err
+			}
+		}
+		saved, err := tx.ReplaceDepartmentRoom(ctx, id, dep, in.ExpectedDepartmentIds)
+		if err == nil && !saved {
+			return connect.NewError(connect.CodeAborted, errors.New("кафедра помещения изменилась, проверьте текущую привязку"))
+		}
+		return err
+	})
+}
+
+func ensureAssignableRoom(ctx context.Context, tx *storage.Storage, id string) error {
+	room, err := tx.Room(ctx, id)
+	if err != nil {
+		return err
+	}
+	if room.Retired {
+		return invalid("помещение выведено из учебного фонда")
+	}
+	return nil
+}
+
+type departmentSchedule struct {
+	catalog  catalog
+	occupied map[time.Time][]models.Event
+	rooms    []models.Room
+	teachers []*pb.Instructor
+}
+
+func loadDepartment(ctx context.Context, store *storage.Storage, dep int32, events []models.Event, teachers []*pb.Instructor) (departmentSchedule, error) {
+	state := departmentSchedule{teachers: teachers}
+	dates := map[time.Time]bool{}
+	groups := map[string]bool{}
+	for _, event := range events {
+		dates[*event.Date] = true
+		for _, a := range event.Audiences {
+			groups[a.Group] = true
+		}
+	}
+	days := slices.SortedFunc(maps.Keys(dates), time.Time.Compare)
+	rows, err := store.Availability(ctx, days)
+	if err != nil {
+		return state, err
+	}
+	state.catalog = catalogFromRows(rows)
+	links, err := store.DepartmentRooms(ctx, dep)
+	if err != nil {
+		return state, err
+	}
+	ids := map[string]bool{}
+	for _, link := range links {
+		ids[link.RoomID] = true
+	}
+	rooms, err := store.Rooms(ctx)
+	if err != nil {
+		return state, err
+	}
+	for _, r := range rooms {
+		if ids[r.ID] {
+			state.rooms = append(state.rooms, r)
+			state.catalog.rooms[r.ID] = r
+		}
+	}
+	var instructorIDs []string
+	for _, t := range teachers {
+		instructorIDs = append(instructorIDs, t.Id)
+	}
+	occupied, err := store.PlannerEvents(ctx, days, slices.Collect(maps.Keys(groups)), instructorIDs, slices.Collect(maps.Keys(ids)))
+	if err != nil {
+		return state, err
+	}
+	state.occupied = eventsByDate(occupied)
+	return state, nil
+}
+
+func setRoom(e *models.Event, room *models.Room) {
+	if e.Type == enums.EventType_EVENT_TYPE_CLINICAL_CYCLE && e.MeetingPoint == e.Room.Site.MeetingPoint {
+		e.MeetingPoint = ""
+	}
+	e.RoomID = nil
+	e.Room = models.Room{}
+	if room != nil {
+		e.RoomID = &room.ID
+		e.Room = *room
+		if e.Type == enums.EventType_EVENT_TYPE_CLINICAL_CYCLE && e.MeetingPoint == "" {
+			e.MeetingPoint = room.Site.MeetingPoint
+		}
+	}
+}
+
+func (s departmentSchedule) option(events []models.Event, id string, rooms bool, minBreak int32) *rpc.ResourceOption {
+	opt := &rpc.ResourceOption{Id: id}
+	dates := map[time.Time]bool{}
+	busy := map[time.Time]bool{}
+	shared := map[time.Time]bool{}
+	for _, e := range events {
+		day := *e.Date
+		dates[day] = true
+		_, assessment := s.assessSelection(e, []string{id}, rooms, minBreak)
+		if opt.Blocker == "" {
+			opt.Blocker = assessment.Blocker
+		}
+		opt.Gaps = append(opt.Gaps, assessment.Gaps...)
+		if rooms {
+			if assessment.Warning != "" {
+				shared[day] = true
+			} else if assessment.Blocker != "" && s.roomBusy(e, id) {
+				busy[day] = true
+			}
+		} else if assessment.Warning != "" || assessment.Blocker != "" && slices.ContainsFunc(s.occupied[day], func(other models.Event) bool {
+			return e.ID != other.ID && other.Status != cancelled && other.Timed() && other.HasInstructor(id) &&
+				intersects(*e.StartMinute, e.EndMinute(), *other.StartMinute, other.EndMinute())
+		}) {
+			busy[day] = true
+		}
+	}
+	switch {
+	case len(busy) > 0 && rooms:
+		opt.Warning = fmt.Sprintf("Занята в %d из %d дат", len(busy), len(dates))
+	case len(busy) > 0:
+		opt.Warning = fmt.Sprintf("Занят в %d из %d дат", len(busy), len(dates))
+	case len(shared) > 0:
+		opt.Warning = fmt.Sprintf("Совмещение в %d из %d дат", len(shared), len(dates))
+	}
+	return opt
+}
+
+func (s departmentSchedule) roomBusy(event models.Event, id string) bool {
+	day, start, end := *event.Date, *event.StartMinute, event.EndMinute()
+	if slices.ContainsFunc(s.catalog.bookings[day], func(b models.Booking) bool {
+		return b.RoomID == id && intersects(start, end, b.StartMinute, b.StartMinute+b.DurationMinutes)
+	}) {
+		return true
+	}
+	room, ok := s.catalog.rooms[id]
+	if !ok {
+		return false
+	}
+	free, known := freeSeats(event, room, s.occupied[day])
+	return !known || free < room.Capacity && (free < event.ExpectedAttendance || event.ExpectedAttendance <= 0)
+}
+
+func (s departmentSchedule) options(events []models.Event, isRoom bool, minBreak int32) []*rpc.ResourceOption {
+	var options []*rpc.ResourceOption
+	if isRoom {
+		for _, room := range s.rooms {
+			options = append(options, s.option(events, room.ID, true, minBreak))
+		}
+	} else {
+		for _, teacher := range s.teachers {
+			options = append(options, s.option(events, teacher.Id, false, minBreak))
+		}
+	}
+	return options
+}
+
+func validBoard(in *rpc.DepartmentBoardFetchRequest) bool {
+	return IsDepartment(in.GetDepartmentId()) && slices.Contains([]int32{5, 10, 15, 20}, in.GetMinBreak())
+}
+
+func (s *Service) DepartmentBoard(ctx context.Context, in *rpc.DepartmentBoardFetchRequest, teachers []*pb.Instructor) (*rpc.DepartmentBoardFetchResponse, error) {
+	if !validBoard(in) {
+		return nil, invalid("выберите кафедру и минимальный перерыв")
+	}
+	out := &rpc.DepartmentBoardFetchResponse{Instructors: teachers}
+	var err error
+	out.Terms, err = s.Terms(ctx, "")
+	if err != nil || in.TermId == "" {
+		return out, err
+	}
+	if err = s.store.RefreshRooms(ctx); err != nil {
+		return nil, err
+	}
+	events, err := s.store.DepartmentEvents(ctx, in.DepartmentId, in.TermId)
+	if err != nil {
+		return nil, err
+	}
+	events = slices.DeleteFunc(events, func(e models.Event) bool {
+		if e.Timed() {
+			return false
+		}
+		out.Lessons = append(out.Lessons, &rpc.DepartmentLesson{Events: []*pb.Event{eventSnapshot(e, e.Status)}})
+		return true
+	})
+	state, err := loadDepartment(ctx, s.store, in.DepartmentId, events, teachers)
+	if err != nil {
+		return nil, err
+	}
+	names := map[string]string{}
+	for _, t := range teachers {
+		names[t.Id] = t.Name
+	}
+	snapshotForBoard := func(e models.Event) *pb.Event {
+		snapshot := eventSnapshot(e, e.Status)
+		snapshot.AssignmentWarnings = resourceWarnings(e, state.occupied[*e.Date])
+		snapshot.AssignedInstructors = slices.DeleteFunc(snapshot.AssignedInstructors, func(t *pb.Instructor) bool {
+			_, own := names[t.Id]
+			return !own
+		})
+		snapshot.Details.InstructorId = ""
+		if len(snapshot.AssignedInstructors) > 0 {
+			snapshot.Details.InstructorId = snapshot.AssignedInstructors[0].Id
+		}
+		var labels []string
+		for _, instructor := range snapshot.AssignedInstructors {
+			instructor.Name = names[instructor.Id]
+			if instructor.Name != "" {
+				labels = append(labels, instructor.Name)
+			}
+		}
+		snapshot.InstructorName = strings.Join(labels, ", ")
+		snapshot.RoomAllocations = slices.DeleteFunc(snapshot.RoomAllocations, func(a *pb.RoomAllocation) bool {
+			_, own := state.catalog.rooms[a.Room.Id]
+			return !own
+		})
+		if _, own := state.catalog.rooms[snapshot.Details.RoomId]; !own && !e.Room.Remote() {
+			snapshot.Room = nil
+			snapshot.Details.RoomId = ""
+			if len(snapshot.RoomAllocations) > 0 {
+				snapshot.Room = snapshot.RoomAllocations[0].Room
+				snapshot.Details.RoomId = snapshot.Room.Id
+			}
+		}
+		return snapshot
+	}
+	draftDates := map[time.Time]bool{}
+	for _, e := range events {
+		if e.Status == published {
+			out.PublishedEvents = append(out.PublishedEvents, snapshotForBoard(e))
+		} else {
+			draftDates[*e.Date] = true
+		}
+	}
+	roomIDs, teacherIDs := map[string]bool{}, map[string]bool{}
+	for _, r := range state.rooms {
+		out.Rooms = append(out.Rooms, roomProto(r))
+		roomIDs[r.ID] = true
+	}
+	for _, t := range teachers {
+		teacherIDs[t.Id] = true
+	}
+	series := map[string][]models.Event{}
+	groups := map[string]bool{}
+	for _, e := range events {
+		if e.Status != draft {
+			continue
+		}
+		key := e.ID
+		if e.SeriesID != nil {
+			key = *e.SeriesID
+		}
+		series[key] = append(series[key], e)
+		for _, a := range e.Audiences {
+			groups[a.Group] = true
+		}
+	}
+	for _, key := range slices.Sorted(maps.Keys(series)) {
+		members := series[key]
+		lesson := &rpc.DepartmentLesson{Rooms: state.options(members, true, in.MinBreak), Instructors: state.options(members, false, in.MinBreak)}
+		for _, e := range members {
+			snapshot := snapshotForBoard(e)
+			for _, msg := range snapshot.AssignmentWarnings {
+				if !slices.Contains(lesson.Warnings, msg) {
+					lesson.Warnings = append(lesson.Warnings, msg)
+				}
+			}
+			lesson.Events = append(lesson.Events, snapshot)
+		}
+		out.Lessons = append(out.Lessons, lesson)
+	}
+	for _, d := range slices.SortedFunc(maps.Keys(draftDates), time.Time.Compare) {
+		for _, e := range state.occupied[d] {
+			interval := &rpc.BusyInterval{Date: d.Format(time.DateOnly), Start: *e.StartMinute, Duration: e.DurationMinutes, Title: "Занято"}
+			if e.DepartmentID == in.DepartmentId && e.Subject.DepartmentID == in.DepartmentId {
+				interval.Title = e.Subject.Name
+				interval.EventId = e.ID
+			}
+			for _, id := range e.InstructorIDs() {
+				if teacherIDs[id] {
+					interval.InstructorIds = append(interval.InstructorIds, id)
+				}
+			}
+			for _, r := range e.RoomUses() {
+				if roomIDs[r.RoomID] {
+					interval.RoomIds = append(interval.RoomIds, r.RoomID)
+				}
+			}
+			if len(interval.InstructorIds) > 0 {
+				interval.InstructorId = interval.InstructorIds[0]
+			}
+			if len(interval.RoomIds) > 0 {
+				interval.RoomId = interval.RoomIds[0]
+			}
+			for _, a := range e.Audiences {
+				if groups[a.Group] {
+					interval.Audiences = append(interval.Audiences, &pb.Audience{Group: a.Group, Subgroup: a.Subgroup})
+				}
+			}
+			if interval.InstructorId != "" || interval.RoomId != "" || len(interval.Audiences) > 0 {
+				out.Occupied = append(out.Occupied, interval)
+			}
+		}
+		for _, b := range state.catalog.bookings[d] {
+			if roomIDs[b.RoomID] {
+				out.Occupied = append(out.Occupied, &rpc.BusyInterval{Date: d.Format(time.DateOnly), Start: b.StartMinute, Duration: b.DurationMinutes, RoomId: b.RoomID, Title: "Бронь"})
+			}
+		}
+	}
+	return out, nil
+}
+
+func recommended(options []*rpc.ResourceOption, assigned string, visible map[string]bool) string {
+	var best string
+	var minIdle int32
+	for _, o := range options {
+		if o.Blocker != "" || o.Warning != "" {
+			continue
+		}
+		var score int32 = -1
+		for _, g := range o.Gaps {
+			if visible[g.Date] {
+				score = max(score, g.GetBefore()+g.GetAfter())
+			}
+		}
+		if score >= 0 && (best == "" || score < minIdle || score == minIdle && o.Id == assigned) {
+			best, minIdle = o.Id, score
+		}
+	}
+	return best
+}
+
+func (s *Service) AssignDepartment(ctx context.Context, in *rpc.DepartmentAssignRequest, teachers []*pb.Instructor) (*rpc.DepartmentAssignResponse, error) {
+	if !validBoard(in.Board) || len(in.Members) == 0 || len(in.Members) > 370 || in.Resource == nil {
+		return nil, invalid("выберите пару и ресурс")
+	}
+	var ids []string
+	var isRoom bool
+	switch r := in.Resource.(type) {
+	case *rpc.DepartmentAssignRequest_RoomId:
+		isRoom = true
+		if r.RoomId != "" {
+			ids = []string{r.RoomId}
+		}
+	case *rpc.DepartmentAssignRequest_InstructorId:
+		if r.InstructorId != "" {
+			ids = []string{r.InstructorId}
+		}
+	case *rpc.DepartmentAssignRequest_Rooms:
+		isRoom = true
+		ids = r.Rooms.GetIds()
+	case *rpc.DepartmentAssignRequest_Instructors:
+		ids = r.Instructors.GetIds()
+	}
+	if !isRoom && len(ids) > 1 {
+		return nil, invalid("на пару можно назначить только одного преподавателя")
+	}
+	ids = slices.Sorted(slices.Values(ids))
+	if slices.Contains(ids, "") || len(slices.Compact(slices.Clone(ids))) != len(ids) || in.Suggested && len(ids) != 1 {
+		return nil, invalid("проверьте выбранные ресурсы")
+	}
+	result := &rpc.DepartmentAssignResponse{}
+	err := s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
+		first, err := eventByID(ctx, tx, in.Members[0].GetId())
+		if err != nil {
+			return err
+		}
+		if first.DepartmentID != in.Board.DepartmentId || first.Subject.DepartmentID != in.Board.DepartmentId || first.TermID != in.Board.TermId {
+			return denied()
+		}
+		if first.Status != draft {
+			return planConflict("пара уже опубликована")
+		}
+		members := []models.Event{first}
+		if first.SeriesID != nil {
+			members, err = tx.Series(ctx, *first.SeriesID)
+			if err != nil {
+				return err
+			}
+			if slices.ContainsFunc(members, func(e models.Event) bool {
+				return e.DepartmentID != first.DepartmentID || e.Subject.DepartmentID != first.DepartmentID
+			}) {
+				return denied()
+			}
+		}
+		if slices.ContainsFunc(members, func(e models.Event) bool { return !e.Timed() }) {
+			return planConflict("сначала укажите дату и время занятия в календаре отдела")
+		}
+		if !sameMembers(members, in.Members) {
+			return planConflict("назначения изменились, обновите шахматку")
+		}
+		switch in.Resource.(type) {
+		case *rpc.DepartmentAssignRequest_RoomId, *rpc.DepartmentAssignRequest_InstructorId:
+			if slices.ContainsFunc(members, func(e models.Event) bool { return len(selectedIDs(e, isRoom)) > 1 }) {
+				return planConflict("для изменения нескольких назначений передайте полный набор ресурсов")
+			}
+		}
+		state, err := loadDepartment(ctx, tx, first.DepartmentID, members, teachers)
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			if isRoom {
+				if _, ok := state.catalog.rooms[id]; !ok {
+					return invalid("выберите аудиторию этой кафедры")
+				}
+			} else if !slices.ContainsFunc(teachers, func(t *pb.Instructor) bool { return t.Id == id }) {
+				return invalid("выберите преподавателя этой кафедры")
+			}
+		}
+		if in.Suggested {
+			term, err := tx.Term(ctx, first.TermID)
+			if err != nil {
+				return err
+			}
+			visible := map[string]bool{}
+			for _, e := range members {
+				day := e.Date.Format(time.DateOnly)
+				visible[day] = (in.VisibleDate == "" || in.VisibleDate == day) && matchesRecurrence(*e.Date, term.DateFrom, in.VisibleWeeks)
+			}
+			assigned := first.InstructorID
+			if isRoom {
+				assigned = first.Room.ID
+			}
+			if recommended(state.options(members, isRoom, in.Board.MinBreak), assigned, visible) != ids[0] {
+				return planConflict("автовыбор изменился, проверьте новое предложение")
+			}
+		}
+		for i, event := range members {
+			next, assessment := state.assessSelection(event, ids, isRoom, in.Board.MinBreak)
+			if assessment.Blocker != "" {
+				result.Blocker = assessment.Blocker
+				if in.Preview {
+					return nil
+				}
+				return planConflict(result.Blocker)
+			}
+			if assessment.Warning != "" {
+				for _, msg := range strings.Split(assessment.Warning, "\n") {
+					if !slices.Contains(result.Warnings, msg) {
+						result.Warnings = append(result.Warnings, msg)
+					}
+				}
+			}
+			if isRoom && len(next.Allocations) > 0 {
+				result.Allocations = append(result.Allocations, &rpc.DepartmentAllocation{Date: event.Date.Format(time.DateOnly), Rooms: eventSnapshot(next, next.Status).RoomAllocations})
+			}
+			members[i] = next
+		}
+		result.Confirmation = selectionConfirmation(members, result.Warnings)
+		if in.Preview {
+			return nil
+		}
+		if result.Confirmation != "" && result.Confirmation != in.Confirmation {
+			return planConflict("проверьте и подтвердите предупреждение о совместном назначении")
+		}
+		for _, e := range members {
+			e.Revision++
+			e.UpdatedAt = time.Now()
+			if err := tx.UpdateEvent(ctx, &e); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return result, err
+}

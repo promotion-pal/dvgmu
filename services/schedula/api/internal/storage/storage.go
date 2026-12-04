@@ -46,9 +46,9 @@ func (p *PersonalCalendar) filter(query *gorm.DB) *gorm.DB {
 	if p == nil {
 		return query
 	}
-	return query.Where(`(events.instructor_id = NULLIF(?, '') OR EXISTS (
+	return query.Where(`(events.instructor_id = NULLIF(?, '') OR jsonb_exists(events.other_instructors, ?) OR EXISTS (
 		SELECT 1 FROM jsonb_array_elements(events.audiences) a WHERE a->>'Group' IN ?
-	))`, p.InstructorID, p.Groups)
+	))`, p.InstructorID, p.InstructorID, p.Groups)
 }
 
 func (s *Storage) Events(ctx context.Context, from, to time.Time, drafts bool, personal *PersonalCalendar) ([]models.Event, error) {
@@ -104,16 +104,30 @@ func (s *Storage) Series(ctx context.Context, id string) ([]models.Event, error)
 	return events, err
 }
 
-func (s *Storage) OccupiedEvents(ctx context.Context, dates []time.Time, drafts bool) ([]models.Event, error) {
-	if len(dates) == 0 {
-		return nil, nil
-	}
+func (s *Storage) occupied(ctx context.Context, dates []time.Time, drafts bool) *gorm.DB {
 	statuses := []scheduleenum.EventStatus{scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED}
 	if drafts {
 		statuses = append(statuses, scheduleenum.EventStatus_EVENT_STATUS_DRAFT)
 	}
+	return s.events(ctx).Where("events.date IN ? AND events.start_minute IS NOT NULL AND events.status IN ?", dates, statuses)
+}
+
+func (s *Storage) OccupiedEvents(ctx context.Context, dates []time.Time, drafts bool) ([]models.Event, error) {
+	if len(dates) == 0 {
+		return nil, nil
+	}
 	var events []models.Event
-	err := s.events(ctx).Where("events.date IN ? AND events.start_minute IS NOT NULL AND events.status IN ?", dates, statuses).Find(&events).Error
+	err := s.occupied(ctx, dates, drafts).Find(&events).Error
+	return events, err
+}
+
+func (s *Storage) PlannerEvents(ctx context.Context, dates []time.Time, groups, instructors, rooms []string) ([]models.Event, error) {
+	if len(dates) == 0 {
+		return nil, nil
+	}
+	var events []models.Event
+	err := s.occupied(ctx, dates, true).Where(`(events.instructor_id IN ? OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(events.other_instructors) i WHERE i IN ?) OR events.room_id IN ? OR EXISTS (SELECT 1 FROM event_rooms er WHERE er.event_id=events.id AND er.room_id IN ?) OR
+        EXISTS (SELECT 1 FROM jsonb_array_elements(events.audiences) a WHERE a->>'Group' IN ?))`, instructors, instructors, rooms, rooms, groups).Find(&events).Error
 	return events, err
 }
 
@@ -127,15 +141,25 @@ func (s *Storage) TermEvents(ctx context.Context, term models.Term) ([]models.Ev
 }
 
 func (s *Storage) events(ctx context.Context) *gorm.DB {
-	return s.db.WithContext(ctx).Model(&models.Event{}).Joins("Subject").Joins("Room.Site").Order("events.date, events.start_minute, events.id")
+	return s.db.WithContext(ctx).Model(&models.Event{}).Joins("Subject").Joins("Room.Site").Preload("Allocations", func(q *gorm.DB) *gorm.DB { return q.Order("room_id") }).Preload("Allocations.Room.Site").Order("events.date, events.start_minute, events.id")
 }
 
 func (s *Storage) InsertEvents(ctx context.Context, events []models.Event) error {
-	return s.db.WithContext(ctx).Omit("Subject", "Room").CreateInBatches(&events, 100).Error
+	return s.db.WithContext(ctx).Omit("Subject", "Room", "Allocations").CreateInBatches(&events, 100).Error
 }
 
 func (s *Storage) UpdateEvent(ctx context.Context, event *models.Event) error {
-	return s.db.WithContext(ctx).Omit("Subject", "Room").Select("*").Updates(event).Error
+	db := s.db.WithContext(ctx)
+	if err := db.Omit("Subject", "Room", "Allocations").Select("*").Updates(event).Error; err != nil {
+		return err
+	}
+	if err := db.Where("event_id = ?", event.ID).Delete(&models.EventRoom{}).Error; err != nil {
+		return err
+	}
+	if len(event.Allocations) > 0 {
+		return db.Omit("Room").Create(&event.Allocations).Error
+	}
+	return nil
 }
 
 func (s *Storage) PublishEvents(ctx context.Context, ids []string) error {
@@ -346,13 +370,23 @@ func (s *Storage) SaveCatalog(ctx context.Context, c Catalog) error {
 	if err := insertCatalog(db, c.Terms); err != nil {
 		return err
 	}
-	if err := insertCatalog(db, c.Subjects); err != nil {
-		return err
-	}
-	if err := insertCatalog(db, c.Sites); err != nil {
-		return err
+	if len(c.Subjects) > 0 {
+		updates := clause.Assignments(map[string]any{
+			"name":          gorm.Expr("excluded.name"),
+			"department_id": gorm.Expr("COALESCE(NULLIF(excluded.department_id, 0), subjects.department_id)"),
+		})
+		if err := db.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "id"}}, DoUpdates: updates}).CreateInBatches(&c.Subjects, 100).Error; err != nil {
+			return err
+		}
 	}
 	if len(c.Sites) > 0 {
+		updates := clause.AssignmentColumns([]string{"name", "address", "meeting_point", "clinical"})
+		updates = append(updates, clause.Assignment{Column: clause.Column{Name: "directory_pending"}, Value: true})
+		conflict := clause.OnConflict{Columns: []clause.Column{{Name: "id"}}, DoUpdates: updates, Where: clause.Where{Exprs: []clause.Expression{gorm.Expr(
+			"(sites.name,sites.address,sites.meeting_point,sites.clinical) IS DISTINCT FROM (excluded.name,excluded.address,excluded.meeting_point,excluded.clinical)")}}}
+		if err := db.Clauses(conflict).CreateInBatches(&c.Sites, 100).Error; err != nil {
+			return err
+		}
 		if err := db.Exec("UPDATE rooms SET site_id = sites.id FROM sites WHERE rooms.site_id IS NULL AND rooms.directory_site_id = sites.id").Error; err != nil {
 			return err
 		}
@@ -434,16 +468,28 @@ func (s *Storage) visibleChanges(ctx context.Context, access ChangeAccess) *gorm
 
 func (s *Storage) Changes(ctx context.Context, eventID string, access ChangeAccess) ([]models.Change, error) {
 	var changes []models.Change
-	err := s.visibleChanges(ctx, access).Where("event_id = ?", eventID).Order("submitted_at, id").Find(&changes).Error
+	query := s.visibleChanges(ctx, access).Where("event_id = ?", eventID)
+	if !access.Office {
+		query = query.Where("requesting_department_id = 0")
+	}
+	err := query.Order("submitted_at, id").Find(&changes).Error
 	return changes, err
 }
 
-func (s *Storage) ChangeQueue(ctx context.Context, access ChangeAccess, status *scheduleenum.ChangeStatus, offset, limit int) ([]models.Change, error) {
+func (s *Storage) ChangeQueue(ctx context.Context, access ChangeAccess, department *int32, status *scheduleenum.ChangeStatus, offset, limit int) ([]models.Change, error) {
 	var changes []models.Change
-	query := s.visibleChanges(ctx, access).
-		Where("type IN ? AND (status = ? OR reviewer_id <> '')", []scheduleenum.ChangeType{
-			scheduleenum.ChangeType_CHANGE_TYPE_MOVE, scheduleenum.ChangeType_CHANGE_TYPE_ROOM,
-		}, scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING)
+	query := s.db.WithContext(ctx)
+	if department == nil {
+		query = s.visibleChanges(ctx, access).Where("requesting_department_id = 0")
+	} else {
+		query = query.Where("requesting_department_id <> 0")
+		if *department != 0 {
+			query = query.Where("requesting_department_id = ?", *department)
+		}
+	}
+	query = query.Where("type IN ? AND (status = ? OR reviewer_id <> '')", []scheduleenum.ChangeType{
+		scheduleenum.ChangeType_CHANGE_TYPE_MOVE, scheduleenum.ChangeType_CHANGE_TYPE_ROOM,
+	}, scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING)
 	if status != nil {
 		query = query.Where("status = ?", *status)
 	}
@@ -453,7 +499,7 @@ func (s *Storage) ChangeQueue(ctx context.Context, access ChangeAccess, status *
 
 func (s *Storage) ChangeEvents(ctx context.Context, day time.Time, instructorID string) ([]models.Event, error) {
 	var events []models.Event
-	err := s.events(ctx).Where("events.date = ? AND events.instructor_id = ? AND events.status = ?", day, instructorID,
+	err := s.events(ctx).Where("events.date = ? AND (events.instructor_id = ? OR jsonb_exists(events.other_instructors, ?)) AND events.status = ?", day, instructorID, instructorID,
 		scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED).Find(&events).Error
 	return events, err
 }
@@ -545,7 +591,7 @@ func (s *Storage) PlacedDrafts(ctx context.Context, workloadIDs []string, dates 
 // Include removed events so retrying the same revision can return its original result.
 func (s *Storage) PlacementEvent(ctx context.Context, id string) (models.Event, error) {
 	var event models.Event
-	err := s.db.WithContext(ctx).Unscoped().Select("events.id, events.revision, events.status, events.deleted_at").
+	err := s.db.WithContext(ctx).Unscoped().Select("events.id, events.revision, events.status, events.deleted_at, events.series_id, events.department_id").
 		Joins("JOIN workload_placements p ON p.event_id = events.id").Take(&event, "events.id = ?", id).Error
 	return event, err
 }
@@ -593,8 +639,11 @@ func (s *Storage) Workload(ctx context.Context, termID string) ([]models.Workloa
 
 func (s *Storage) LectureWorkload(ctx context.Context, termID, subjectID, instructorID string, date *time.Time) ([]models.WorkloadItem, error) {
 	var rows []models.WorkloadItem
-	query := s.workloadBalances(ctx).Where("term_id = ? AND type = ? AND subject_id = ? AND instructor_id = ?",
-		termID, scheduleenum.EventType_EVENT_TYPE_LECTURE, subjectID, instructorID)
+	query := s.workloadBalances(ctx).Where("term_id = ? AND type = ? AND subject_id = ?",
+		termID, scheduleenum.EventType_EVENT_TYPE_LECTURE, subjectID)
+	if instructorID != "" {
+		query = query.Where("instructor_id = ?", instructorID)
+	}
 	if date != nil {
 		query = query.Where("date_from <= ? AND date_to >= ?", *date, *date)
 	}
@@ -621,7 +670,7 @@ func (s *Storage) SaveWorkload(ctx context.Context, row *models.WorkloadItem) (b
 		return result.RowsAffected == 1, result.Error
 	}
 	result := db.Model(row).Where("revision = ? AND term_id = ?", row.Revision-1, row.TermID).
-		Select("Revision", "SubjectID", "Type", "Audiences", "InstructorID", "DateFrom", "DateTo",
+		Select("Revision", "DepartmentID", "InstructorID", "SubjectID", "Type", "Audiences", "DateFrom", "DateTo",
 			"PlannedHours", "HoursPerClass", "DurationMinutes", "Equipment").Updates(row)
 	return result.RowsAffected == 1, result.Error
 }

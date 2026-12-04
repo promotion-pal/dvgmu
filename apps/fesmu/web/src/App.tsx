@@ -86,6 +86,7 @@ function App() {
           </Route>
           <Route element={<AllowSection section={PermissionSection.SCHEDULE_DRAFTS} />}>
             <Route path={ROUTE.SCHEDULA_WORKLOAD} element={<SchedulaWorkloadPage />} />
+            <Route path={ROUTE.SCHEDULA_SUBJECTS} element={<SchedulaWorkloadPage />} />
           </Route>
           <Route path={ROUTE.SCHEDULA_TERMS} element={<SchedulaTermsPage />} />
           <Route path={ROUTE.SCHEDULA_PLANNER} element={<SchedulaPlannerPage />} />

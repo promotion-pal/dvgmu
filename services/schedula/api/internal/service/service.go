@@ -28,22 +28,24 @@ const (
 )
 
 type Actor struct {
-	ID                 string
-	Name               string
-	Groups             []string
-	Departments        []int32
-	ReviewFaculties    []int32
-	Student            bool
-	Teacher            bool
-	CanEdit            bool
-	CanFindSlots       bool
-	CanPublish         bool
-	CanReviewChanges   bool
-	CanReviewTransfers bool
-	CanEditCatalog     bool
-	CanViewReports     bool
-	CanViewFeedback    bool
-	ChangeReviewOnly   bool
+	AssignmentDepartments []int32
+	ID                    string
+	Name                  string
+	Groups                []string
+	Departments           []int32
+	ReviewFaculties       []int32
+	Student               bool
+	Teacher               bool
+	CanEdit               bool
+	CanFindSlots          bool
+	CanPublish            bool
+	CanReviewChanges      bool
+	CanReviewTransfers    bool
+	CanEditCatalog        bool
+	CanReadRoomDirectory  bool
+	CanViewReports        bool
+	CanViewFeedback       bool
+	ChangeReviewOnly      bool
 }
 
 func (a Actor) CanSeeDrafts() bool { return a.CanEdit || a.CanPublish || a.CanViewReports }
@@ -77,7 +79,7 @@ func New(store *storage.Storage, location *time.Location, groups GroupsFetch, pu
 
 func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest, actor Actor) (*rpc.ScheduleFetchResponse, error) {
 	result := &rpc.ScheduleFetchResponse{
-		CanEdit: actor.CanEdit, CanSearchSlots: actor.CanFindSlots, CanRequestChange: actor.CanRequestChange(),
+		AssignmentDepartments: actor.AssignmentDepartments, CanEdit: actor.CanEdit, CanSearchSlots: actor.CanFindSlots, CanRequestChange: actor.CanRequestChange(),
 		CanPublish: actor.CanPublish, CanReviewChanges: actor.CanReviewChanges, CanOpenChangeQueue: actor.CanOpenChangeQueue(),
 		CanViewReports: actor.CanViewReports, CanEditCatalog: actor.CanEditCatalog,
 	}
@@ -148,9 +150,11 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 			}
 		}
 		if byGroup {
-			if e.Room.ID != "" && roomOptions[e.Room.ID] == nil {
-				roomOptions[e.Room.ID] = &pb.Room{Id: e.Room.ID, Name: e.Room.Name,
-					Site: &pb.Site{Id: e.Room.SiteID, Name: e.Room.Site.Name}, Remote: e.Room.Remote()}
+			for _, use := range e.RoomUses() {
+				r := use.Room
+				if roomOptions[r.ID] == nil {
+					roomOptions[r.ID] = &pb.Room{Id: r.ID, Name: r.Name, Site: &pb.Site{Id: r.SiteID, Name: r.Site.Name}, Remote: r.Remote()}
+				}
 			}
 			if !hasAudience && !hasRoom {
 				return e, false
@@ -315,7 +319,7 @@ func (s *Service) scheduleMemberships(ctx context.Context, actor Actor) ([]model
 }
 
 func personalEvent(event models.Event, actor Actor, memberships []models.SubgroupMembership) models.Event {
-	if !(actor.Teacher && event.InstructorID == actor.ID) {
+	if !(actor.Teacher && event.HasInstructor(actor.ID)) {
 		event.Audiences = slices.DeleteFunc(slices.Clone(event.Audiences), func(a models.Audience) bool {
 			return !studentAt(actor, memberships, a, event.Date)
 		})
@@ -356,11 +360,14 @@ func (s *Service) PublicSchedule(ctx context.Context, f *pb.ScheduleFilter) (*rp
 		if subjects[e.SubjectID] == nil {
 			subjects[e.SubjectID] = subjectProto(e.Subject)
 		}
-		if e.Room.SiteID != "" && sites[e.Room.SiteID] == nil {
-			sites[e.Room.SiteID] = &pb.PublicOption{Id: e.Room.SiteID, Name: e.Room.Site.Name}
-		}
-		if rooms[e.Room.ID] == nil {
-			rooms[e.Room.ID] = &pb.PublicOption{Id: e.Room.ID, Name: e.Room.Name, SiteId: e.Room.SiteID}
+		for _, use := range e.RoomUses() {
+			r := use.Room
+			if r.SiteID != "" && sites[r.SiteID] == nil {
+				sites[r.SiteID] = &pb.PublicOption{Id: r.SiteID, Name: r.Site.Name}
+			}
+			if rooms[r.ID] == nil {
+				rooms[r.ID] = &pb.PublicOption{Id: r.ID, Name: r.Name, SiteId: r.SiteID}
+			}
 		}
 		if matchesEvent(e, f) {
 			result.Events = append(result.Events, publicEventProto(e))
@@ -383,11 +390,11 @@ func sortedOptions[T interface {
 }
 
 func matchesEvent(e models.Event, f *pb.ScheduleFilter) bool {
-	return (f.GetInstructorId() == "" || f.GetInstructorId() == e.InstructorID) &&
+	return (f.GetInstructorId() == "" || e.HasInstructor(f.GetInstructorId())) &&
 		(f.GetSubjectId() == "" || f.GetSubjectId() == e.SubjectID) &&
-		(f.GetSiteId() == "" || f.GetSiteId() == e.Room.SiteID) &&
-		(f.GetRoomId() == "" || f.GetRoomId() == e.Room.ID) &&
-		(len(f.GetRoomIds()) == 0 || slices.Contains(f.GetRoomIds(), e.Room.ID)) &&
+		((f.GetSiteId() == "" && f.GetRoomId() == "" && len(f.GetRoomIds()) == 0) || slices.ContainsFunc(e.RoomUses(), func(use models.EventRoom) bool {
+			return (f.GetSiteId() == "" || f.GetSiteId() == use.Room.SiteID) && (f.GetRoomId() == "" || f.GetRoomId() == use.RoomID) && (len(f.GetRoomIds()) == 0 || slices.Contains(f.GetRoomIds(), use.RoomID))
+		})) &&
 		(f.GetType() == 0 || f.GetType() == e.Type) &&
 		(len(f.GetTypes()) == 0 || slices.Contains(f.GetTypes(), e.Type)) &&
 		slices.ContainsFunc(e.Audiences, func(a models.Audience) bool { return matchesAudience(a, f) })
@@ -456,6 +463,12 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 		if err := requireRevision(current, in.Revision, draft); err != nil {
 			return err
 		}
+		if current.DepartmentID != 0 {
+			if current.Timed() || e.SubjectID != current.SubjectID || e.TermID != current.TermID || e.RoomID != nil || e.InstructorID != "" {
+				return invalid("изменяйте назначения этой пары в шахматке кафедры")
+			}
+			e.DepartmentID, e.Recurrence = current.DepartmentID, current.Recurrence
+		}
 		e.ID, e.AuthorID, e.CreatedAt, e.SeriesID = current.ID, current.AuthorID, current.CreatedAt, current.SeriesID
 		if e.Type == current.Type && e.ExpectedAttendance == current.ExpectedAttendance {
 			e.AttendanceOverride = current.AttendanceOverride
@@ -469,14 +482,16 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 			if e.DurationMinutes != current.DurationMinutes || !slices.Equal(e.Equipment, current.Equipment) {
 				return invalid("длительность и оборудование размещённого занятия заданы в реестре нагрузки")
 			}
-			if e.TermID != current.TermID || e.SubjectID != current.SubjectID || e.Type != current.Type ||
-				e.InstructorID != current.InstructorID || !slices.Equal(e.Audiences, current.Audiences) {
+			if e.InstructorID != current.InstructorID && slices.ContainsFunc(workloads, func(w models.WorkloadItem) bool { return w.InstructorID != "" }) {
+				return invalid("преподаватель размещённого занятия задан в прежней нагрузке")
+			}
+			if e.TermID != current.TermID || e.SubjectID != current.SubjectID || e.Type != current.Type || !slices.Equal(e.Audiences, current.Audiences) {
 				return invalid("состав и дисциплина размещённого занятия заданы в реестре нагрузки")
 			}
 			if !e.Timed() || e.RoomID == nil || !withinWorkloadPeriods(*e.Date, workloads) {
 				return invalid("выберите время и аудиторию в периоде нагрузки")
 			}
-			issues, err := check(ctx, tx, e, true)
+			issues, err := check(ctx, tx, e, withDraftSlots)
 			if err != nil {
 				return err
 			}
@@ -540,7 +555,7 @@ func (s *Service) Check(ctx context.Context, id string) ([]*pb.Issue, error) {
 	if err != nil {
 		return nil, err
 	}
-	return check(ctx, s.store, attendance(event, groups), true)
+	return check(ctx, s.store, attendance(event, groups), withDraftSlots)
 }
 
 func (s *Service) Publish(ctx context.Context, in *rpc.EventPublishRequest) (*rpc.EventPublishResponse, error) {
@@ -609,7 +624,22 @@ func (s *Service) Publish(ctx context.Context, in *rpc.EventPublishRequest) (*rp
 	return result, err
 }
 
-func check(ctx context.Context, store *storage.Storage, e models.Event, drafts bool) ([]*pb.Issue, error) {
+type slotScope int
+
+const (
+	publishedSlots slotScope = iota
+	withDraftSlots
+	departmentMoveSlots
+)
+
+func requestSlotScope(department int32) slotScope {
+	if department != 0 {
+		return departmentMoveSlots
+	}
+	return publishedSlots
+}
+
+func check(ctx context.Context, store *storage.Storage, e models.Event, scope slotScope) ([]*pb.Issue, error) {
 	if !e.Timed() {
 		return (catalog{}).check(e, nil), nil
 	}
@@ -618,11 +648,11 @@ func check(ctx context.Context, store *storage.Storage, e models.Event, drafts b
 	if err != nil {
 		return nil, err
 	}
-	events, err := store.OccupiedEvents(ctx, dates, drafts)
+	events, err := store.OccupiedEvents(ctx, dates, scope != publishedSlots)
 	if err != nil {
 		return nil, err
 	}
-	return catalogFromRows(rows).check(e, events), nil
+	return catalogFromRows(rows).checkSlot(e, events, scope == departmentMoveSlots), nil
 }
 
 func (s *Service) Slots(ctx context.Context, in *rpc.SlotsFetchRequest, canEdit bool) (*rpc.SlotsFetchResponse, error) {

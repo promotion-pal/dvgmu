@@ -79,6 +79,7 @@ const (
 	PermissionSection_PERMISSION_SECTION_SCHEDULE_CATALOG         PermissionSection = 26
 	PermissionSection_PERMISSION_SECTION_SCHEDULE_FEEDBACK        PermissionSection = 27
 	PermissionSection_PERMISSION_SECTION_SCHEDULE_TRANSFER_REVIEW PermissionSection = 28
+	PermissionSection_PERMISSION_SECTION_SCHEDULE_ASSIGNMENTS     PermissionSection = 29
 )
 
 // Enum value maps for PermissionSection.
@@ -113,6 +114,7 @@ var (
 		26: "PERMISSION_SECTION_SCHEDULE_CATALOG",
 		27: "PERMISSION_SECTION_SCHEDULE_FEEDBACK",
 		28: "PERMISSION_SECTION_SCHEDULE_TRANSFER_REVIEW",
+		29: "PERMISSION_SECTION_SCHEDULE_ASSIGNMENTS",
 	}
 	PermissionSection_value = map[string]int32{
 		"PERMISSION_SECTION_UNSPECIFIED":              0,
@@ -144,6 +146,7 @@ var (
 		"PERMISSION_SECTION_SCHEDULE_CATALOG":         26,
 		"PERMISSION_SECTION_SCHEDULE_FEEDBACK":        27,
 		"PERMISSION_SECTION_SCHEDULE_TRANSFER_REVIEW": 28,
+		"PERMISSION_SECTION_SCHEDULE_ASSIGNMENTS":     29,
 	}
 )
 
@@ -230,7 +233,7 @@ var File_fesmu_enum_v1_permission_enum_proto protoreflect.FileDescriptor
 
 const file_fesmu_enum_v1_permission_enum_proto_rawDesc = "" +
 	"\n" +
-	"#fesmu/enum/v1/permission.enum.proto\x12\x10contract.enum.v1*\xe2\b\n" +
+	"#fesmu/enum/v1/permission.enum.proto\x12\x10contract.enum.v1*\x8f\t\n" +
 	"\x11PermissionSection\x12\"\n" +
 	"\x1ePERMISSION_SECTION_UNSPECIFIED\x10\x00\x12%\n" +
 	"!PERMISSION_SECTION_INFRASTRUCTURE\x10\x01\x12 \n" +
@@ -261,7 +264,8 @@ const file_fesmu_enum_v1_permission_enum_proto_rawDesc = "" +
 	"\"PERMISSION_SECTION_SCHEDULE_INTAKE\x10\x19\x12'\n" +
 	"#PERMISSION_SECTION_SCHEDULE_CATALOG\x10\x1a\x12(\n" +
 	"$PERMISSION_SECTION_SCHEDULE_FEEDBACK\x10\x1b\x12/\n" +
-	"+PERMISSION_SECTION_SCHEDULE_TRANSFER_REVIEW\x10\x1c*n\n" +
+	"+PERMISSION_SECTION_SCHEDULE_TRANSFER_REVIEW\x10\x1c\x12+\n" +
+	"'PERMISSION_SECTION_SCHEDULE_ASSIGNMENTS\x10\x1d*n\n" +
 	"\x10PermissionAction\x12!\n" +
 	"\x1dPERMISSION_ACTION_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17PERMISSION_ACTION_FETCH\x10\x01\x12\x1a\n" +

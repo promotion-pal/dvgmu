@@ -5,12 +5,15 @@ import type { Change, Event, Issue } from "@fesmu/contract/schedula/entity/sched
 import { ChangeStage, ChangeStatus, ChangeType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { ChangeQueueFetchResponse } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
+import { DEPARTMENT_OPTIONS } from "@/shared/config/departments";
+import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 import { SchedulaIssues } from "./schedula-issues.ui";
-import { SchedulaTransferForm } from "./schedula-transfer-request.ui";
+import { SchedulaSeriesDates, SchedulaTransferForm } from "./schedula-transfer-request.ui";
 import { schedulaClient } from "./schedula.api";
 import { changeTypes, dateLabel, eventTime, roomLabel } from "./schedula.utils";
+import { SchedulaSelect } from "./schedula-select.ui";
 
 const stages = {
     [ChangeStage.UNSPECIFIED]: "",
@@ -26,27 +29,28 @@ const statuses = {
 };
 const changeTime = new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Vladivostok" });
 const pageSize = 30;
+const changeLabelClass = "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300";
 
-export function SchedulaChangeQueue({ canSubmit, initialDate, onCalendarChange }: {
-    canSubmit: boolean; initialDate: string; onCalendarChange: () => void;
+export function SchedulaChangeQueue({ canSubmit, initialDate, departmentId, onCalendarChange }: {
+    canSubmit?: boolean; initialDate?: string; departmentId?: number; onCalendarChange?: () => void;
 }) {
     const [creating, setCreating] = useState(false);
     const [status, setStatus] = useState<ChangeStatus>();
     const [page, setPage] = useState(0);
     const [version, setVersion] = useState(0);
     const [state, setState] = useState<{ key: string; result: ChangeQueueFetchResponse | ConnectError }>();
-    const key = JSON.stringify([status, page, version]);
+    const key = JSON.stringify([departmentId, status, page, version]);
     useEffect(() => {
         if (creating) return;
         const controller = new AbortController();
-        schedulaClient.changeQueueFetch({ status, offset: page * pageSize }, { signal: controller.signal }).then(
+        schedulaClient.changeQueueFetch({ requestingDepartmentId: departmentId, status, offset: page * pageSize }, { signal: controller.signal }).then(
             (result) => { if (!controller.signal.aborted) setState({ key, result }); },
             (cause: unknown) => { if (!controller.signal.aborted) setState({ key, result: ConnectError.from(cause) }); },
         );
         return () => controller.abort();
-    }, [creating, key, page, status]);
+    }, [creating, departmentId, key, page, status]);
     const refresh = () => setVersion((value) => value + 1);
-    if (creating) return <section className="max-w-xl space-y-3 rounded-xl border p-4">
+    if (creating && initialDate) return <section className="max-w-xl space-y-3 rounded-xl border p-4">
         <h2 className="text-lg font-semibold">Новая заявка на перенос</h2>
         <SchedulaTransferForm initialDate={initialDate} onCancel={() => setCreating(false)} onSubmitted={() => {
             setCreating(false);
@@ -61,24 +65,19 @@ export function SchedulaChangeQueue({ canSubmit, initialDate, onCalendarChange }
     const data = result instanceof ConnectError ? undefined : result;
     return <section className="space-y-4">
         <div className="flex flex-wrap items-end gap-2">
-            <label className="grid gap-1 text-sm">Статус
-                <select className="h-9 rounded-md border bg-background px-2 text-sm" value={status ?? ""}
-                    onChange={(e) => { setStatus(e.target.value ? Number(e.target.value) : undefined); setPage(0); }}>
-                    <option value="">Все заявки</option>
-                    <option value={ChangeStatus.PENDING}>На согласовании</option>
-                    <option value={ChangeStatus.APPROVED}>Утверждённые</option>
-                    <option value={ChangeStatus.REJECTED}>Отклонённые</option>
-                </select>
-            </label>
+            <SchedulaSelect label="Статус" value={status ?? ""} onChange={(value) => { setStatus(value === "" ? undefined : value); setPage(0); }}
+                options={[{ value: "", label: "Все заявки" }, { value: ChangeStatus.PENDING, label: "На согласовании" },
+                    { value: ChangeStatus.APPROVED, label: "Утверждённые" }, { value: ChangeStatus.REJECTED, label: "Отклонённые" }]} />
+            {departmentId !== undefined && <Button variant="outline" onClick={refresh}>Обновить</Button>}
             {canSubmit && <Button onClick={() => setCreating(true)}>Новая заявка на перенос</Button>}
         </div>
         <CommonControlState isLoading={!result} isError={!!error} isEmpty={!!data && !data.changes.length}
             error={<CommonServiceError service="расписания" hint={error?.rawMessage} onRetry={refresh} />}
             empty={<p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">Заявок по выбранным условиям нет.</p>}>
             <div className="max-w-3xl space-y-3">
-                {data?.changes.map((change) => <SchedulaChangeCard key={change.id} change={change}
+                {data?.changes.map((change) => <SchedulaChangeCard key={change.id} change={change} readOnly={!!departmentId}
                     onChanged={(updated) => {
-                        if (updated.status === ChangeStatus.APPROVED) onCalendarChange();
+                        if (updated.status === ChangeStatus.APPROVED) onCalendarChange?.();
                         refresh();
                     }} />)}
             </div>
@@ -90,14 +89,15 @@ export function SchedulaChangeQueue({ canSubmit, initialDate, onCalendarChange }
     </section>;
 }
 
-export function SchedulaChangeCard({ change, names, onChanged }: {
-    change: Change; names?: Map<string, string>; onChanged: (change: Change) => void;
+export function SchedulaChangeCard({ change, names, readOnly, onChanged }: {
+    change: Change; names?: Map<string, string>; readOnly?: boolean; onChanged: (change: Change) => void;
 }) {
     const [comment, setComment] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [issues, setIssues] = useState<Issue[]>([]);
     const forward = change.stage === ChangeStage.DEPARTMENT || change.stage === ChangeStage.DEANERY;
+    const departmentName = DEPARTMENT_OPTIONS.find(d => d.value === change.requestingDepartmentId)?.label ?? "Кафедра";
     const decide = async (approve: boolean) => {
         setBusy(true);
         setIssues([]);
@@ -129,11 +129,22 @@ export function SchedulaChangeCard({ change, names, onChanged }: {
     return <article className="space-y-2 rounded-lg border p-3 text-sm wrap-anywhere">
         <h3 className="font-semibold">{[change.before?.subject?.name, changeTypes[change.type], statuses[change.status], stages[change.stage]]
             .filter(Boolean).join(" · ")}</h3>
-        <p className="text-muted-foreground">Было · {describe(change.before)}</p>
-        <p className="text-muted-foreground">{change.type === ChangeType.CANCEL ? (change.status === ChangeStatus.APPROVED ? "Занятие отменено" : "Предложена отмена занятия") :
-            `${change.status === ChangeStatus.APPROVED ? "Стало" : "Предложено"} · ${describe(change.after)}`}</p>
-        <p className="whitespace-pre-wrap">Причина · {change.reason}</p>
+        {readOnly && change.seriesDates.length > 1 && <SchedulaSeriesDates dates={change.seriesDates} />}
+        <p className="flex items-start gap-2 text-muted-foreground">
+            <Badge className={changeLabelClass}>Было</Badge>
+            <span>{describe(change.before)}</span>
+        </p>
+        {change.type === ChangeType.CANCEL ? <p className="text-muted-foreground">
+            {change.status === ChangeStatus.APPROVED ? "Занятие отменено" : "Предложена отмена занятия"}</p> :
+            <p className="flex items-start gap-2 text-muted-foreground">
+                <Badge className={changeLabelClass}>{change.status === ChangeStatus.APPROVED ? "Стало" : "Предложено"}</Badge>
+                <span>{describe(change.after)}</span></p>}
+        <p className="flex items-start gap-2">
+            <Badge className={changeLabelClass}>Причина</Badge>
+            <span className="whitespace-pre-wrap">{change.reason}</span>
+        </p>
         <p className="text-xs text-muted-foreground">
+            {change.requestingDepartmentId > 0 && <>{departmentName} · </>}
             Инициатор · {change.authorName || names?.get(change.authorId) || change.authorId} · {changeTime.format(new Date(change.submittedAt))}
         </p>
         {change.reviews.length > 0 ? <ol className="space-y-1">
@@ -146,9 +157,10 @@ export function SchedulaChangeCard({ change, names, onChanged }: {
             {change.reviewerId ? `Согласующий · ${names?.get(change.reviewerId) ?? change.reviewerId}` : "Применено отделом расписания"} · {changeTime.format(new Date(change.decidedAt))}
         </p>}
         {!change.reviews.length && change.decision && <p className="whitespace-pre-wrap">Решение · {change.decision}</p>}
-        {change.canDecide && <div className="space-y-2 border-t pt-2">
+        {change.canDecide && !readOnly && <div className="space-y-2 border-t pt-2">
             <label className="grid gap-1">{change.reviewStep ? "Комментарий (необязательно)" : "Причина отклонения"}
-                <Textarea value={comment} onChange={(e) => setComment(e.target.value)} disabled={busy} />
+                <Textarea className="resize-none field-sizing-fixed" rows={2} value={comment}
+                    onChange={(e) => setComment(e.target.value)} disabled={busy} />
             </label>
             <div className="flex flex-wrap gap-2">
                 <Button type="button" size="sm" disabled={busy} onClick={() => void decide(true)}>{forward ? "Передать дальше" : "Утвердить"}</Button>

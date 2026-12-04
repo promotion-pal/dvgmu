@@ -30,7 +30,7 @@ func coursePlanProto(p curriculum.CoursePlan, faculty curriculum.Faculty) *rpc.C
 	}
 	for _, d := range p.Disciplines {
 		out.Disciplines = append(out.Disciplines, &rpc.CourseDiscipline{
-			Id: d.ID, SubjectId: d.SubjectID, Type: d.Type, InstructorId: d.InstructorID,
+			Id: d.ID, DepartmentId: d.DepartmentID, InstructorId: d.InstructorID, SubjectId: d.SubjectID, Type: d.Type,
 			Subgroup: d.Subgroup, PlannedHours: d.PlannedHours, HoursPerClass: d.HoursPerClass,
 		})
 	}
@@ -122,8 +122,11 @@ func readCoursePlan(in *rpc.CoursePlan) (curriculum.CoursePlan, error) {
 		Course: in.Course, DateFrom: from, DateTo: to, Groups: append([]string{}, in.Groups...),
 	}
 	for _, d := range in.Disciplines {
+		if (d.GetDepartmentId() != 0 || d.GetInstructorId() == "") && !IsDepartment(d.GetDepartmentId()) {
+			return p, invalid("выберите кафедру")
+		}
 		p.Disciplines = append(p.Disciplines, curriculum.Discipline{
-			ID: d.GetId(), SubjectID: d.GetSubjectId(), Type: d.GetType(), InstructorID: d.GetInstructorId(),
+			ID: d.GetId(), DepartmentID: d.GetDepartmentId(), InstructorID: d.GetInstructorId(), SubjectID: d.GetSubjectId(), Type: d.GetType(),
 			Subgroup: strings.TrimSpace(d.GetSubgroup()), PlannedHours: d.GetPlannedHours(), HoursPerClass: d.GetHoursPerClass(),
 		})
 	}
@@ -155,9 +158,17 @@ func (s *Service) SaveCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.
 		if err := p.Validate(term.DateFrom, term.DateTo, len(AcademicDurations())); err != nil {
 			return invalid(err.Error())
 		}
-		for _, d := range p.Disciplines {
-			if _, ok := c.subjects[d.SubjectID]; !ok {
+		for i := range p.Disciplines {
+			d := &p.Disciplines[i]
+			subject, ok := c.subjects[d.SubjectID]
+			if !ok {
 				return invalid("выберите дисциплину из справочника")
+			}
+			if d.DepartmentID == 0 {
+				d.DepartmentID = subject.DepartmentID
+			}
+			if err := bindSubject(ctx, tx, d.SubjectID, d.DepartmentID); err != nil {
+				return err
 			}
 		}
 		faculties, err := tx.Faculties(ctx)
@@ -182,6 +193,16 @@ func (s *Service) SaveCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.
 			if other.ID == p.ID {
 				if other.Course != p.Course || other.FacultyID != p.FacultyID {
 					return invalid("курс и факультет сохранённого плана заданы при создании")
+				}
+				instructors := make(map[[2]string]string, len(other.Disciplines))
+				for _, d := range other.Disciplines {
+					instructors[[2]string{d.ID, d.SubjectID}] = d.InstructorID
+				}
+				for i := range p.Disciplines {
+					d := &p.Disciplines[i]
+					if d.InstructorID == "" {
+						d.InstructorID = instructors[[2]string{d.ID, d.SubjectID}]
+					}
 				}
 				if proto.Equal(coursePlanProto(p, faculty), coursePlanProto(other, faculty)) {
 					return nil
@@ -229,18 +250,18 @@ func syncPlanWorkload(ctx context.Context, tx *storage.Storage, p curriculum.Cou
 		for _, group := range p.Groups {
 			key := [2]string{d.ID, group}
 			old, found := existing[key]
-			row := models.WorkloadItem{ID: old.ID, Revision: old.Revision + 1, TermID: p.TermID, SubjectID: d.SubjectID, Type: d.Type, InstructorID: d.InstructorID,
+			row := models.WorkloadItem{ID: old.ID, Revision: old.Revision + 1, TermID: p.TermID, SubjectID: d.SubjectID, Type: d.Type, DepartmentID: d.DepartmentID, InstructorID: d.InstructorID,
 				DateFrom: p.DateFrom, DateTo: p.DateTo, PlannedHours: d.PlannedHours, HoursPerClass: d.HoursPerClass, DurationMinutes: durations[d.HoursPerClass-1],
 				Audiences: []models.Audience{{Group: group, Subgroup: d.Subgroup, Course: p.Course}}, CoursePlanID: &p.ID, DisciplineID: &d.ID}
 			if found {
 				delete(existing, key)
 				used := old.PublishedHours + old.DraftHours
-				sameAssignment := old.SubjectID == row.SubjectID && old.Type == row.Type &&
-					old.InstructorID == row.InstructorID && old.Audiences[0].Subgroup == d.Subgroup
-				if used > row.PlannedHours || used > 0 && !sameAssignment {
+				sameDiscipline := old.SubjectID == row.SubjectID && old.Type == row.Type && old.Audiences[0].Subgroup == d.Subgroup
+				sameDepartment := old.DepartmentID == row.DepartmentID
+				if used > row.PlannedHours || used > 0 && (!sameDiscipline || old.InstructorID != row.InstructorID || !sameDepartment && old.DepartmentID != 0) {
 					return planConflict("у группы " + group + " уже размещены часы по этой позиции")
 				}
-				if sameAssignment && old.PlannedHours == row.PlannedHours && old.HoursPerClass == row.HoursPerClass &&
+				if sameDiscipline && sameDepartment && old.InstructorID == row.InstructorID && old.PlannedHours == row.PlannedHours && old.HoursPerClass == row.HoursPerClass &&
 					old.DateFrom.Equal(row.DateFrom) && old.DateTo.Equal(row.DateTo) {
 					continue
 				}

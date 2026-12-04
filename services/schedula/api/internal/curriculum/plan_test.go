@@ -26,7 +26,7 @@ func TestPlanRequirements(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p := CoursePlan{Course: 1, DateFrom: from, DateTo: to, Calendar: []Period{{Type: scheduleenum.PeriodType_PERIOD_TYPE_CLASSES, DateFrom: from, DateTo: to}},
-				Disciplines: []Discipline{{ID: "line", SubjectID: "biology", Type: scheduleenum.EventType_EVENT_TYPE_CLASS, InstructorID: "teacher", PlannedHours: 8, HoursPerClass: 2}}}
+				Disciplines: []Discipline{{ID: "line", SubjectID: "biology", Type: scheduleenum.EventType_EVENT_TYPE_CLASS, DepartmentID: 30, PlannedHours: 8, HoursPerClass: 2}}}
 			if err := p.Validate(from, to, 5); err != nil {
 				t.Fatalf("valid plan: %v", err)
 			}

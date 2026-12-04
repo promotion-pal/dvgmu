@@ -46,8 +46,8 @@ func (h *Handler) ScheduleFetch(ctx context.Context, req *connect.Request[rpc.Sc
 	events := slices.Concat(result.Events, result.Transfers, result.UpcomingMoves)
 	instructorIDs := make(map[string]struct{})
 	for _, event := range events {
-		if id := event.GetDetails().GetInstructorId(); id != "" {
-			instructorIDs[id] = struct{}{}
+		for _, t := range event.AssignedInstructors {
+			instructorIDs[t.Id] = struct{}{}
 		}
 	}
 	if len(instructorIDs) != 0 {
@@ -60,7 +60,14 @@ func (h *Handler) ScheduleFetch(ctx context.Context, req *connect.Request[rpc.Sc
 			names[instructor.Id] = instructor.Name
 		}
 		for _, event := range events {
-			event.InstructorName = names[event.GetDetails().GetInstructorId()]
+			var labels []string
+			for _, t := range event.AssignedInstructors {
+				t.Name = names[t.Id]
+				if t.Name != "" {
+					labels = append(labels, t.Name)
+				}
+			}
+			event.InstructorName = strings.Join(labels, ", ")
 		}
 	}
 	return connect.NewResponse(result), nil
@@ -92,6 +99,16 @@ func (h *Handler) HolidayFetch(ctx context.Context, req *connect.Request[rpc.Hol
 
 func (h *Handler) CatalogFetch(ctx context.Context, req *connect.Request[rpc.CatalogFetchRequest]) (*connect.Response[rpc.CatalogFetchResponse], error) {
 	actor := actorFromContext(ctx)
+	if req.Msg.GetDepartmentRoomsOnly() {
+		if err := require(actor.CanReadRoomDirectory); err != nil {
+			return nil, err
+		}
+		rooms, err := h.service.DepartmentRooms(ctx)
+		if err != nil {
+			return nil, h.rpcError(ctx, err)
+		}
+		return connect.NewResponse(&rpc.CatalogFetchResponse{DepartmentRooms: rooms}), nil
+	}
 	if err := require(actor.CanReadCatalog()); err != nil {
 		return nil, err
 	}
@@ -105,6 +122,10 @@ func (h *Handler) CatalogFetch(ctx context.Context, req *connect.Request[rpc.Cat
 	}
 	result := &rpc.CatalogFetchResponse{Catalog: catalog, Instructors: instructors, AcademicDurations: service.AcademicDurations()}
 	if actor.CanEdit || actor.CanEditCatalog {
+		result.DepartmentRooms, err = h.service.DepartmentRooms(ctx)
+		if err != nil {
+			return nil, h.rpcError(ctx, err)
+		}
 		result.StudentGroups, err = h.service.StudentGroupOptions(ctx)
 		if err != nil {
 			return nil, h.rpcError(ctx, err)
@@ -130,10 +151,11 @@ func (h *Handler) CatalogSave(ctx context.Context, req *connect.Request[rpc.Cata
 		}
 		return connect.NewResponse(&rpc.CatalogSaveResponse{}), nil
 	}
-	if err := h.service.SaveCatalog(ctx, req.Msg.Catalog); err != nil {
+	result, err := h.service.SaveCatalogWithSync(ctx, req.Msg.Catalog)
+	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
-	return connect.NewResponse(&rpc.CatalogSaveResponse{}), nil
+	return connect.NewResponse(result), nil
 }
 
 func (h *Handler) HolidayDelete(ctx context.Context, req *connect.Request[rpc.HolidayDeleteRequest]) (*connect.Response[rpc.HolidayDeleteResponse], error) {
@@ -217,7 +239,7 @@ func (h *Handler) SlotsFetch(ctx context.Context, req *connect.Request[rpc.Slots
 
 func (h *Handler) ChangeCreate(ctx context.Context, req *connect.Request[rpc.ChangeCreateRequest]) (*connect.Response[rpc.ChangeCreateResponse], error) {
 	actor := actorFromContext(ctx)
-	if err := require(actor.CanCreateChange(req.Msg.Type)); err != nil {
+	if err := require(actor.CanCreateChange(req.Msg)); err != nil {
 		return nil, err
 	}
 	if req.Msg.Type == scheduleenum.ChangeType_CHANGE_TYPE_INSTRUCTOR {
@@ -295,6 +317,10 @@ func (h *Handler) rpcError(ctx context.Context, err error) error {
 }
 
 func (h *Handler) instructors(ctx context.Context, ids []string) ([]*pb.Instructor, error) {
+	return h.departmentInstructors(ctx, ids, 0)
+}
+
+func (h *Handler) departmentInstructors(ctx context.Context, ids []string, department int32) ([]*pb.Instructor, error) {
 	const pageSize = 200
 	batches := slices.Collect(slices.Chunk(ids, pageSize))
 	if len(batches) == 0 {
@@ -306,13 +332,16 @@ func (h *Handler) instructors(ctx context.Context, ids []string) ([]*pb.Instruct
 		for offset := int32(0); ; {
 			resp, err := h.directory.UserDirectoryFetch(ctx, connect.NewRequest(&mdm.UserDirectoryFetchRequest{
 				Role: mdmenum.UserRole_USER_ROLE_TEACHER, UserStatus: mdmenum.UserStatus_USER_STATUS_ACTIVE,
-				ProfileKind: "employee", UserUuids: batch, Limit: pageSize, Offset: offset,
+				EmployeeDepartment: mdmenum.UserEmployeeDepartment(department), ProfileKind: "employee", UserUuids: batch, Limit: pageSize, Offset: offset,
 			}))
 			if err != nil {
 				return nil, directoryUnavailable()
 			}
 			for _, user := range resp.Msg.GetUsers() {
 				id := user.GetUuid()
+				if department != 0 && !slices.ContainsFunc(user.Employees, func(e *mdm.UserDirectoryEmployee) bool { return int32(e.GetDepartment()) == department }) {
+					continue
+				}
 				if id != "" && !seen[id] {
 					seen[id] = true
 					instructors = append(instructors, &pb.Instructor{Id: id, Name: user.GetFullName()})
@@ -359,6 +388,34 @@ func (h *Handler) WorkloadFetch(ctx context.Context, req *connect.Request[rpc.Wo
 func (h *Handler) WorkloadSave(ctx context.Context, req *connect.Request[rpc.WorkloadSaveRequest]) (*connect.Response[rpc.WorkloadSaveResponse], error) {
 	if err := require(actorFromContext(ctx).CanEdit); err != nil {
 		return nil, err
+	}
+	if inputs := req.Msg.Items; len(inputs) > 0 {
+		if req.Msg.Item != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("передайте одну позицию или список позиций"))
+		}
+		types := make(map[scheduleenum.EventType]bool)
+		ids := make(map[string]bool)
+		term := inputs[0].GetTermId()
+		for _, in := range inputs {
+			if in.GetTermId() != term || types[in.GetType()] {
+				return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("выберите один семестр и разные виды занятий"))
+			}
+			if err := h.checkInstructor(ctx, in.GetInstructorId()); err != nil {
+				return nil, err
+			}
+			types[in.GetType()] = true
+			if id := in.GetId(); id != "" {
+				if ids[id] {
+					return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("позиция нагрузки указана несколько раз"))
+				}
+				ids[id] = true
+			}
+		}
+		items, err := h.service.SaveWorkloads(ctx, inputs)
+		if err != nil {
+			return nil, h.rpcError(ctx, err)
+		}
+		return connect.NewResponse(&rpc.WorkloadSaveResponse{Items: items}), nil
 	}
 	if err := h.checkInstructor(ctx, req.Msg.Item.GetInstructorId()); err != nil {
 		return nil, err

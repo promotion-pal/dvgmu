@@ -14,7 +14,7 @@ export { PermissionAction, PermissionSection };
 
 const POST_ONLY_SECTIONS: PermissionSection[] = [
     PermissionSection.HALLS, PermissionSection.SCHEDULE_DRAFTS, PermissionSection.SCHEDULE_PUBLICATION,
-    PermissionSection.SCHEDULE_CHANGES, PermissionSection.SCHEDULE_CATALOG, PermissionSection.SCHEDULE_TRANSFER_REVIEW,
+    PermissionSection.SCHEDULE_CHANGES, PermissionSection.SCHEDULE_CATALOG, PermissionSection.SCHEDULE_TRANSFER_REVIEW, PermissionSection.SCHEDULE_ASSIGNMENTS,
 ];
 
 const FETCH_ONLY_SECTIONS: PermissionSection[] = [
@@ -40,7 +40,11 @@ export const permsForAny = (sections: readonly PermissionSection[], action: Perm
 export const SCHEDULA_PERMISSIONS = permsForAny([
     PermissionSection.SCHEDULE, PermissionSection.SCHEDULE_DRAFTS, PermissionSection.SCHEDULE_PUBLICATION,
     PermissionSection.SCHEDULE_CHANGES, PermissionSection.SCHEDULE_TESTING, PermissionSection.SCHEDULE_REPORTS,
-    PermissionSection.SCHEDULE_CATALOG, PermissionSection.SCHEDULE_TRANSFER_REVIEW,
+    PermissionSection.SCHEDULE_CATALOG, PermissionSection.SCHEDULE_TRANSFER_REVIEW, PermissionSection.SCHEDULE_ASSIGNMENTS,
+]);
+
+export const FACILITIES_PERMISSIONS = permsForAny([
+    PermissionSection.INFRASTRUCTURE, PermissionSection.SCHEDULE_CATALOG, PermissionSection.SCHEDULE_DRAFTS,
 ]);
 
 export const sectionToggleAction = (section: PermissionSection) =>
@@ -82,9 +86,10 @@ export const SECTIONS: {
     { key: PermissionSection.INVENTORY, group: "Хозяйство", label: "Инвентарь", description: "Учёт инвентаря" },
     { key: PermissionSection.TICKETS, group: "Хозяйство", label: "Заявки", description: "Заявки общежития и хозяйственные" },
     { key: PermissionSection.SCHEDULE, group: "Расписание", label: "Расписание групп", description: "Просматривать и редактировать действующие расписания групп" },
-    { key: PermissionSection.SCHEDULE_DRAFTS, group: "Расписание", label: "Черновики расписания", description: "Создавать, редактировать и проверять черновики, искать время и площадку", postLabel: "Подготавливать черновики" },
+    { key: PermissionSection.SCHEDULE_DRAFTS, group: "Расписание", label: "Отдел образования · черновики расписания", description: "Создавать, редактировать и проверять черновики, искать время и площадку", postLabel: "Подготавливать черновики" },
     { key: PermissionSection.SCHEDULE_PUBLICATION, group: "Расписание", label: "Публикация расписания", description: "Проверять и публиковать сохранённые черновики", postLabel: "Публиковать" },
     { key: PermissionSection.SCHEDULE_CHANGES, group: "Расписание", label: "Заявки на изменение расписания", description: "Рассматривать и согласовывать изменения опубликованных занятий", postLabel: "Согласовывать изменения" },
+    { key: PermissionSection.SCHEDULE_ASSIGNMENTS, group: "Расписание", label: "Заведующий кафедрой", description: "Назначать преподавателей и аудитории на пары своей кафедры", postLabel: "Назначать ресурсы" },
     { key: PermissionSection.SCHEDULE_TRANSFER_REVIEW, group: "Расписание", label: "Согласование переносов на кафедре и в деканате", description: "Передавать и отклонять заявки в пределах своего подразделения в MDM", postLabel: "Рассматривать переносы" },
     { key: PermissionSection.SCHEDULE_TESTING, group: "Расписание", label: "Расписание для отдела тестирования", description: "Просматривать общую сетку расписания" },
     { key: PermissionSection.SCHEDULE_REPORTS, group: "Расписание", label: "Отчёты по расписанию", description: "Просматривать нагрузку преподавателей" },

@@ -55,6 +55,7 @@ func (s *Service) RemoteEvents(ctx context.Context, in *rpc.EventRemoteRequest, 
 		}
 		for _, before := range events {
 			after := before
+			after.Allocations = nil
 			after.RoomID, after.Room = &room.ID, room
 			if before.Status == published {
 				after.ChangeType = scheduleenum.ChangeType_CHANGE_TYPE_REMOTE
@@ -76,7 +77,7 @@ func (s *Service) RemoteEvents(ctx context.Context, in *rpc.EventRemoteRequest, 
 }
 
 func canGoRemote(event models.Event) bool {
-	return (event.Status == draft || event.Status == published) && event.Timed() && event.RoomID != nil && !event.Room.Remote()
+	return (event.Status == draft && event.DepartmentID == 0 || event.Status == published) && event.Timed() && event.RoomID != nil && !event.Room.Remote()
 }
 
 func remoteDayEvents(ctx context.Context, tx *storage.Storage, in *rpc.RemoteDay, actor Actor) ([]models.Event, int32, error) {
