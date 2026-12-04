@@ -44,6 +44,16 @@ const (
 	RoomServiceRoomSaveProcedure = "/contract.facilities.service.RoomService/RoomSave"
 	// RoomServiceRoomArchiveProcedure is the fully-qualified name of the RoomService's RoomArchive RPC.
 	RoomServiceRoomArchiveProcedure = "/contract.facilities.service.RoomService/RoomArchive"
+	// RoomServiceRoomDepartmentSaveProcedure is the fully-qualified name of the RoomService's
+	// RoomDepartmentSave RPC.
+	RoomServiceRoomDepartmentSaveProcedure = "/contract.facilities.service.RoomService/RoomDepartmentSave"
+	// RoomServiceSiteFetchProcedure is the fully-qualified name of the RoomService's SiteFetch RPC.
+	RoomServiceSiteFetchProcedure = "/contract.facilities.service.RoomService/SiteFetch"
+	// RoomServiceSiteSaveProcedure is the fully-qualified name of the RoomService's SiteSave RPC.
+	RoomServiceSiteSaveProcedure = "/contract.facilities.service.RoomService/SiteSave"
+	// RoomServiceDirectoryImportProcedure is the fully-qualified name of the RoomService's
+	// DirectoryImport RPC.
+	RoomServiceDirectoryImportProcedure = "/contract.facilities.service.RoomService/DirectoryImport"
 )
 
 // RoomServiceClient is a client for the contract.facilities.service.RoomService service.
@@ -53,6 +63,10 @@ type RoomServiceClient interface {
 	RoomChangesFetch(context.Context, *connect.Request[service.RoomChangesFetchRequest]) (*connect.Response[service.RoomChangesFetchResponse], error)
 	RoomSave(context.Context, *connect.Request[service.RoomSaveRequest]) (*connect.Response[service.RoomRecord], error)
 	RoomArchive(context.Context, *connect.Request[service.RoomArchiveRequest]) (*connect.Response[service.RoomRecord], error)
+	RoomDepartmentSave(context.Context, *connect.Request[service.RoomDepartmentSaveRequest]) (*connect.Response[service.RoomDepartmentSaveResponse], error)
+	SiteFetch(context.Context, *connect.Request[service.SiteFetchRequest]) (*connect.Response[service.SiteFetchResponse], error)
+	SiteSave(context.Context, *connect.Request[service.SiteSaveRequest]) (*connect.Response[service.SiteSaveResponse], error)
+	DirectoryImport(context.Context, *connect.Request[service.DirectoryImportRequest]) (*connect.Response[service.DirectoryImportResponse], error)
 }
 
 // NewRoomServiceClient constructs a client for the contract.facilities.service.RoomService service.
@@ -96,16 +110,44 @@ func NewRoomServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(roomServiceMethods.ByName("RoomArchive")),
 			connect.WithClientOptions(opts...),
 		),
+		roomDepartmentSave: connect.NewClient[service.RoomDepartmentSaveRequest, service.RoomDepartmentSaveResponse](
+			httpClient,
+			baseURL+RoomServiceRoomDepartmentSaveProcedure,
+			connect.WithSchema(roomServiceMethods.ByName("RoomDepartmentSave")),
+			connect.WithClientOptions(opts...),
+		),
+		siteFetch: connect.NewClient[service.SiteFetchRequest, service.SiteFetchResponse](
+			httpClient,
+			baseURL+RoomServiceSiteFetchProcedure,
+			connect.WithSchema(roomServiceMethods.ByName("SiteFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		siteSave: connect.NewClient[service.SiteSaveRequest, service.SiteSaveResponse](
+			httpClient,
+			baseURL+RoomServiceSiteSaveProcedure,
+			connect.WithSchema(roomServiceMethods.ByName("SiteSave")),
+			connect.WithClientOptions(opts...),
+		),
+		directoryImport: connect.NewClient[service.DirectoryImportRequest, service.DirectoryImportResponse](
+			httpClient,
+			baseURL+RoomServiceDirectoryImportProcedure,
+			connect.WithSchema(roomServiceMethods.ByName("DirectoryImport")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // roomServiceClient implements RoomServiceClient.
 type roomServiceClient struct {
-	roomFetch        *connect.Client[service.RoomFetchRequest, service.RoomFetchResponse]
-	roomByID         *connect.Client[service.RoomByIDRequest, service.RoomRecord]
-	roomChangesFetch *connect.Client[service.RoomChangesFetchRequest, service.RoomChangesFetchResponse]
-	roomSave         *connect.Client[service.RoomSaveRequest, service.RoomRecord]
-	roomArchive      *connect.Client[service.RoomArchiveRequest, service.RoomRecord]
+	roomFetch          *connect.Client[service.RoomFetchRequest, service.RoomFetchResponse]
+	roomByID           *connect.Client[service.RoomByIDRequest, service.RoomRecord]
+	roomChangesFetch   *connect.Client[service.RoomChangesFetchRequest, service.RoomChangesFetchResponse]
+	roomSave           *connect.Client[service.RoomSaveRequest, service.RoomRecord]
+	roomArchive        *connect.Client[service.RoomArchiveRequest, service.RoomRecord]
+	roomDepartmentSave *connect.Client[service.RoomDepartmentSaveRequest, service.RoomDepartmentSaveResponse]
+	siteFetch          *connect.Client[service.SiteFetchRequest, service.SiteFetchResponse]
+	siteSave           *connect.Client[service.SiteSaveRequest, service.SiteSaveResponse]
+	directoryImport    *connect.Client[service.DirectoryImportRequest, service.DirectoryImportResponse]
 }
 
 // RoomFetch calls contract.facilities.service.RoomService.RoomFetch.
@@ -133,6 +175,26 @@ func (c *roomServiceClient) RoomArchive(ctx context.Context, req *connect.Reques
 	return c.roomArchive.CallUnary(ctx, req)
 }
 
+// RoomDepartmentSave calls contract.facilities.service.RoomService.RoomDepartmentSave.
+func (c *roomServiceClient) RoomDepartmentSave(ctx context.Context, req *connect.Request[service.RoomDepartmentSaveRequest]) (*connect.Response[service.RoomDepartmentSaveResponse], error) {
+	return c.roomDepartmentSave.CallUnary(ctx, req)
+}
+
+// SiteFetch calls contract.facilities.service.RoomService.SiteFetch.
+func (c *roomServiceClient) SiteFetch(ctx context.Context, req *connect.Request[service.SiteFetchRequest]) (*connect.Response[service.SiteFetchResponse], error) {
+	return c.siteFetch.CallUnary(ctx, req)
+}
+
+// SiteSave calls contract.facilities.service.RoomService.SiteSave.
+func (c *roomServiceClient) SiteSave(ctx context.Context, req *connect.Request[service.SiteSaveRequest]) (*connect.Response[service.SiteSaveResponse], error) {
+	return c.siteSave.CallUnary(ctx, req)
+}
+
+// DirectoryImport calls contract.facilities.service.RoomService.DirectoryImport.
+func (c *roomServiceClient) DirectoryImport(ctx context.Context, req *connect.Request[service.DirectoryImportRequest]) (*connect.Response[service.DirectoryImportResponse], error) {
+	return c.directoryImport.CallUnary(ctx, req)
+}
+
 // RoomServiceHandler is an implementation of the contract.facilities.service.RoomService service.
 type RoomServiceHandler interface {
 	RoomFetch(context.Context, *connect.Request[service.RoomFetchRequest]) (*connect.Response[service.RoomFetchResponse], error)
@@ -140,6 +202,10 @@ type RoomServiceHandler interface {
 	RoomChangesFetch(context.Context, *connect.Request[service.RoomChangesFetchRequest]) (*connect.Response[service.RoomChangesFetchResponse], error)
 	RoomSave(context.Context, *connect.Request[service.RoomSaveRequest]) (*connect.Response[service.RoomRecord], error)
 	RoomArchive(context.Context, *connect.Request[service.RoomArchiveRequest]) (*connect.Response[service.RoomRecord], error)
+	RoomDepartmentSave(context.Context, *connect.Request[service.RoomDepartmentSaveRequest]) (*connect.Response[service.RoomDepartmentSaveResponse], error)
+	SiteFetch(context.Context, *connect.Request[service.SiteFetchRequest]) (*connect.Response[service.SiteFetchResponse], error)
+	SiteSave(context.Context, *connect.Request[service.SiteSaveRequest]) (*connect.Response[service.SiteSaveResponse], error)
+	DirectoryImport(context.Context, *connect.Request[service.DirectoryImportRequest]) (*connect.Response[service.DirectoryImportResponse], error)
 }
 
 // NewRoomServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -179,6 +245,30 @@ func NewRoomServiceHandler(svc RoomServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(roomServiceMethods.ByName("RoomArchive")),
 		connect.WithHandlerOptions(opts...),
 	)
+	roomServiceRoomDepartmentSaveHandler := connect.NewUnaryHandler(
+		RoomServiceRoomDepartmentSaveProcedure,
+		svc.RoomDepartmentSave,
+		connect.WithSchema(roomServiceMethods.ByName("RoomDepartmentSave")),
+		connect.WithHandlerOptions(opts...),
+	)
+	roomServiceSiteFetchHandler := connect.NewUnaryHandler(
+		RoomServiceSiteFetchProcedure,
+		svc.SiteFetch,
+		connect.WithSchema(roomServiceMethods.ByName("SiteFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	roomServiceSiteSaveHandler := connect.NewUnaryHandler(
+		RoomServiceSiteSaveProcedure,
+		svc.SiteSave,
+		connect.WithSchema(roomServiceMethods.ByName("SiteSave")),
+		connect.WithHandlerOptions(opts...),
+	)
+	roomServiceDirectoryImportHandler := connect.NewUnaryHandler(
+		RoomServiceDirectoryImportProcedure,
+		svc.DirectoryImport,
+		connect.WithSchema(roomServiceMethods.ByName("DirectoryImport")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.facilities.service.RoomService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case RoomServiceRoomFetchProcedure:
@@ -191,6 +281,14 @@ func NewRoomServiceHandler(svc RoomServiceHandler, opts ...connect.HandlerOption
 			roomServiceRoomSaveHandler.ServeHTTP(w, r)
 		case RoomServiceRoomArchiveProcedure:
 			roomServiceRoomArchiveHandler.ServeHTTP(w, r)
+		case RoomServiceRoomDepartmentSaveProcedure:
+			roomServiceRoomDepartmentSaveHandler.ServeHTTP(w, r)
+		case RoomServiceSiteFetchProcedure:
+			roomServiceSiteFetchHandler.ServeHTTP(w, r)
+		case RoomServiceSiteSaveProcedure:
+			roomServiceSiteSaveHandler.ServeHTTP(w, r)
+		case RoomServiceDirectoryImportProcedure:
+			roomServiceDirectoryImportHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -218,4 +316,20 @@ func (UnimplementedRoomServiceHandler) RoomSave(context.Context, *connect.Reques
 
 func (UnimplementedRoomServiceHandler) RoomArchive(context.Context, *connect.Request[service.RoomArchiveRequest]) (*connect.Response[service.RoomRecord], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.facilities.service.RoomService.RoomArchive is not implemented"))
+}
+
+func (UnimplementedRoomServiceHandler) RoomDepartmentSave(context.Context, *connect.Request[service.RoomDepartmentSaveRequest]) (*connect.Response[service.RoomDepartmentSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.facilities.service.RoomService.RoomDepartmentSave is not implemented"))
+}
+
+func (UnimplementedRoomServiceHandler) SiteFetch(context.Context, *connect.Request[service.SiteFetchRequest]) (*connect.Response[service.SiteFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.facilities.service.RoomService.SiteFetch is not implemented"))
+}
+
+func (UnimplementedRoomServiceHandler) SiteSave(context.Context, *connect.Request[service.SiteSaveRequest]) (*connect.Response[service.SiteSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.facilities.service.RoomService.SiteSave is not implemented"))
+}
+
+func (UnimplementedRoomServiceHandler) DirectoryImport(context.Context, *connect.Request[service.DirectoryImportRequest]) (*connect.Response[service.DirectoryImportResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.facilities.service.RoomService.DirectoryImport is not implemented"))
 }

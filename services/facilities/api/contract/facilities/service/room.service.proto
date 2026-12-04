@@ -20,6 +20,10 @@ message Closure {
   string reason = 3;
 }
 
+message RoomDepartments {
+  repeated int32 ids = 1;
+}
+
 message Room {
   string id = 1;
   string name = 2;
@@ -32,6 +36,7 @@ message Room {
   optional int32 opens_at = 9;
   optional int32 closes_at = 10;
   repeated Closure closures = 11;
+  RoomDepartments departments = 12;
 }
 
 message RoomRecord {
@@ -62,6 +67,7 @@ message RoomChangesFetchResponse { repeated RoomRecord changes = 1; }
 message RoomSaveRequest {
   Room room = 1;
   int64 expected_revision = 2;
+  optional int32 department_id = 3;
 }
 message RoomArchiveRequest {
   string id = 1;
@@ -69,10 +75,52 @@ message RoomArchiveRequest {
   bool archived = 3;
 }
 
+message RoomDepartmentSaveRequest {
+  string room_id = 1;
+  int32 department_id = 2;
+  repeated int32 expected_department_ids = 3;
+  bool remove_only = 4;
+}
+message RoomDepartmentSaveResponse { RoomRecord record = 1; }
+
+message Site {
+  string id = 1;
+  string name = 2;
+  string address = 3;
+  string meeting_point = 4;
+  bool clinical = 5;
+  int64 revision = 6;
+}
+
+message SiteFetchRequest {
+  string after_id = 1;
+  int32 limit = 2;
+}
+message SiteFetchResponse {
+  repeated Site sites = 1;
+  string next_after_id = 2;
+}
+message SiteSaveRequest { Site site = 1; }
+message SiteSaveResponse { Site site = 1; }
+
+message LegacyRoomDepartments {
+  string room_id = 1;
+  repeated int32 department_ids = 2;
+}
+message DirectoryImportRequest {
+  repeated Site sites = 1;
+  repeated LegacyRoomDepartments room_departments = 2;
+}
+message DirectoryImportResponse {}
+
 service RoomService {
   rpc RoomFetch(RoomFetchRequest) returns (RoomFetchResponse);
   rpc RoomByID(RoomByIDRequest) returns (RoomRecord);
   rpc RoomChangesFetch(RoomChangesFetchRequest) returns (RoomChangesFetchResponse);
   rpc RoomSave(RoomSaveRequest) returns (RoomRecord);
   rpc RoomArchive(RoomArchiveRequest) returns (RoomRecord);
+  rpc RoomDepartmentSave(RoomDepartmentSaveRequest) returns (RoomDepartmentSaveResponse);
+  rpc SiteFetch(SiteFetchRequest) returns (SiteFetchResponse);
+  rpc SiteSave(SiteSaveRequest) returns (SiteSaveResponse);
+  rpc DirectoryImport(DirectoryImportRequest) returns (DirectoryImportResponse);
 }

@@ -9,6 +9,7 @@ import (
 
 	"connectrpc.com/connect"
 	pb "fesmu/contract/facilities/service"
+	mdm "fesmu/contract/mdm/enum"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"gorm.io/gorm"
@@ -155,50 +156,50 @@ func (s *Service) RoomChangesFetch(ctx context.Context, req *connect.Request[pb.
 	return connect.NewResponse(&pb.RoomChangesFetchResponse{Changes: rows}), nil
 }
 
-func (s *Service) save(ctx context.Context, id string, expected int64, details *pb.Room, archive *bool) (*connect.Response[pb.RoomRecord], error) {
-	var result *pb.RoomRecord
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+func (s *Service) write(ctx context.Context, fn func(*gorm.DB) error) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec("SELECT pg_advisory_xact_lock(748595201)").Error; err != nil {
 			return err
 		}
-		v, err := latest(tx, id)
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			if archive != nil {
-				return connect.NewError(connect.CodeNotFound, errors.New("помещение не найдено"))
-			}
-		} else if err != nil {
-			return err
+		return fn(tx)
+	})
+}
+
+func updateRoom(tx *gorm.DB, id string, change func(*pb.RoomRecord) error) (*pb.RoomRecord, error) {
+	v, err := latest(tx, id)
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+	previous := &pb.RoomRecord{}
+	if v.Revision != 0 {
+		previous, err = v.record()
+		if err != nil {
+			return nil, err
 		}
-		if expected != v.Revision {
-			return connect.NewError(connect.CodeAborted, errors.New("карточка уже изменилась, обновите список"))
-		}
-		if archive != nil {
-			if v.Archived == *archive {
-				result, err = v.record()
-				return err
-			}
-			v.Archived = *archive
-		} else {
-			if v.Revision != 0 {
-				previous, err := v.record()
-				if err != nil {
-					return err
-				}
-				if proto.Equal(previous.Room, details) {
-					result = previous
-					return nil
-				}
-			}
-			encoded, err := protojson.Marshal(details)
-			if err != nil {
-				return err
-			}
-			v.Details = string(encoded)
-		}
-		if err := tx.Raw("INSERT INTO room_versions (room_id, details, archived) VALUES (?, ?::jsonb, ?) RETURNING *", id, v.Details, v.Archived).Scan(&v).Error; err != nil {
-			return err
-		}
-		result, err = v.record()
+	}
+	next := proto.CloneOf(previous)
+	if err := change(next); err != nil {
+		return nil, err
+	}
+	if next.Archived == previous.Archived && proto.Equal(next.Room, previous.Room) {
+		return previous, nil
+	}
+	encoded, err := protojson.Marshal(next.Room)
+	if err != nil {
+		return nil, err
+	}
+	err = tx.Raw("INSERT INTO room_versions (room_id, details, archived) VALUES (?, ?::jsonb, ?) RETURNING *", id, string(encoded), next.Archived).Scan(&v).Error
+	if err != nil {
+		return nil, err
+	}
+	return v.record()
+}
+
+func (s *Service) changeRoom(ctx context.Context, id string, change func(*pb.RoomRecord) error) (*connect.Response[pb.RoomRecord], error) {
+	var result *pb.RoomRecord
+	err := s.write(ctx, func(tx *gorm.DB) error {
+		var err error
+		result, err = updateRoom(tx, id, change)
 		return err
 	})
 	if err != nil {
@@ -207,13 +208,87 @@ func (s *Service) save(ctx context.Context, id string, expected int64, details *
 	return connect.NewResponse(result), nil
 }
 
+func roomNotFound() error {
+	return connect.NewError(connect.CodeNotFound, errors.New("помещение не найдено"))
+}
+
+func changedRoom() error {
+	return connect.NewError(connect.CodeAborted, errors.New("карточка уже изменилась, обновите список"))
+}
+
+func setDepartment(record *pb.RoomRecord, department int32) error {
+	departments := &pb.RoomDepartments{}
+	if department != 0 {
+		if !strings.HasPrefix(mdm.UserEmployeeDepartment_name[department], "USER_EMPLOYEE_DEPARTMENT_KAFEDRA_") {
+			return invalid("выберите кафедру")
+		}
+		if record.Archived || record.Room.Purpose != pb.RoomPurpose_ROOM_PURPOSE_TEACHING {
+			return invalid("помещение выведено из учебного фонда")
+		}
+		departments.Ids = []int32{department}
+	}
+	record.Room.Departments = departments
+	return nil
+}
+
 func (s *Service) RoomSave(ctx context.Context, req *connect.Request[pb.RoomSaveRequest]) (*connect.Response[pb.RoomRecord], error) {
-	if err := validate(req.Msg.Room); err != nil {
+	in := req.Msg
+	if err := validate(in.Room); err != nil {
 		return nil, err
 	}
-	return s.save(ctx, req.Msg.Room.Id, req.Msg.ExpectedRevision, req.Msg.Room, nil)
+	return s.changeRoom(ctx, in.Room.Id, func(record *pb.RoomRecord) error {
+		if record.Revision != in.ExpectedRevision {
+			return changedRoom()
+		}
+		previous := record.Room.GetDepartments()
+		record.Room = proto.CloneOf(in.Room)
+		record.Room.Departments = previous
+		if in.DepartmentId != nil {
+			return setDepartment(record, *in.DepartmentId)
+		}
+		return nil
+	})
+}
+
+func (s *Service) RoomDepartmentSave(ctx context.Context, req *connect.Request[pb.RoomDepartmentSaveRequest]) (*connect.Response[pb.RoomDepartmentSaveResponse], error) {
+	in := req.Msg
+	expected := slices.Clone(in.ExpectedDepartmentIds)
+	slices.Sort(expected)
+	result, err := s.changeRoom(ctx, in.RoomId, func(record *pb.RoomRecord) error {
+		if record.Room == nil {
+			return roomNotFound()
+		}
+		previous := record.Room.GetDepartments().GetIds()
+		if in.RemoveOnly {
+			if slices.Contains(previous, in.DepartmentId) {
+				record.Room.Departments.Ids = slices.DeleteFunc(previous, func(id int32) bool { return id == in.DepartmentId })
+			}
+			return nil
+		}
+		if len(previous) == 1 && previous[0] == in.DepartmentId {
+			return nil
+		}
+		if !slices.Equal(previous, expected) && !(len(previous) == 0 && in.DepartmentId == 0) {
+			return connect.NewError(connect.CodeAborted, errors.New("кафедра помещения изменилась, проверьте текущую привязку"))
+		}
+		return setDepartment(record, in.DepartmentId)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&pb.RoomDepartmentSaveResponse{Record: result.Msg}), nil
 }
 
 func (s *Service) RoomArchive(ctx context.Context, req *connect.Request[pb.RoomArchiveRequest]) (*connect.Response[pb.RoomRecord], error) {
-	return s.save(ctx, req.Msg.Id, req.Msg.ExpectedRevision, nil, &req.Msg.Archived)
+	in := req.Msg
+	return s.changeRoom(ctx, in.Id, func(record *pb.RoomRecord) error {
+		if record.Room == nil {
+			return roomNotFound()
+		}
+		if record.Revision != in.ExpectedRevision {
+			return changedRoom()
+		}
+		record.Archived = in.Archived
+		return nil
+	})
 }

@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -17,6 +18,7 @@ import (
 	"dvgmu/facilities"
 	pb "fesmu/contract/facilities/service"
 	api "fesmu/contract/facilities/service/serviceconnect"
+	mdm "fesmu/contract/mdm/enum"
 )
 
 func TestRoomValidation(t *testing.T) {
@@ -162,5 +164,50 @@ func TestRoomLifecycle(t *testing.T) {
 	history, err := c.RoomChangesFetch(ctx, request(&pb.RoomChangesFetchRequest{RoomId: room.Id, AfterRevision: created.Msg.Revision}, "read"))
 	if err != nil || len(history.Msg.Changes) != 3 || !history.Msg.Changes[1].Archived {
 		t.Fatal(history, err)
+	}
+}
+
+func TestRoomDepartments(t *testing.T) {
+	_, handler := api.NewRoomServiceHandler(New(roomDB(t)), connect.WithInterceptors(Authenticate("read", "write")))
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	c := api.NewRoomServiceClient(server.Client(), server.URL)
+	ctx := t.Context()
+	department := int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GOSPITALNOI_TERAPII)
+	other := int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_DERMATOVENEROLOGII)
+	room := &pb.Room{Id: "room", Name: "Аудитория", Purpose: pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING}
+	if _, err := c.RoomSave(ctx, request(&pb.RoomSaveRequest{Room: room, DepartmentId: &department}, "write")); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatal(err)
+	}
+	if _, err := c.RoomByID(ctx, request(&pb.RoomByIDRequest{Id: room.Id}, "read")); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("failed assignment committed a room: %v", err)
+	}
+	room.Purpose = pb.RoomPurpose_ROOM_PURPOSE_TEACHING
+	created, err := c.RoomSave(ctx, request(&pb.RoomSaveRequest{Room: room, DepartmentId: &department}, "write"))
+	if err != nil || !slices.Equal(created.Msg.Room.GetDepartments().GetIds(), []int32{department}) {
+		t.Fatal(created, err)
+	}
+	room.Name = "Новое название"
+	updated, err := c.RoomSave(ctx, request(&pb.RoomSaveRequest{Room: room, ExpectedRevision: created.Msg.Revision}, "write"))
+	if err != nil || !slices.Equal(updated.Msg.Room.GetDepartments().GetIds(), []int32{department}) {
+		t.Fatal(updated, err)
+	}
+	if _, err := c.RoomDepartmentSave(ctx, request(&pb.RoomDepartmentSaveRequest{RoomId: room.Id, DepartmentId: other}, "write")); connect.CodeOf(err) != connect.CodeAborted {
+		t.Fatalf("stale assignment: %v", err)
+	}
+	cleared, err := c.RoomDepartmentSave(ctx, request(&pb.RoomDepartmentSaveRequest{RoomId: room.Id, ExpectedDepartmentIds: []int32{department}}, "write"))
+	if err != nil || cleared.Msg.Record.Room.Departments == nil || len(cleared.Msg.Record.Room.Departments.Ids) != 0 {
+		t.Fatal(cleared, err)
+	}
+	legacy := &pb.DirectoryImportRequest{RoomDepartments: []*pb.LegacyRoomDepartments{{RoomId: room.Id, DepartmentIds: []int32{department, other}}}}
+	if _, err := c.DirectoryImport(ctx, request(legacy, "read")); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatal(err)
+	}
+	if _, err := c.DirectoryImport(ctx, request(legacy, "write")); err != nil {
+		t.Fatal(err)
+	}
+	afterImport, err := c.RoomByID(ctx, request(&pb.RoomByIDRequest{Id: room.Id}, "read"))
+	if err != nil || afterImport.Msg.Revision != cleared.Msg.Record.Revision || len(afterImport.Msg.Room.GetDepartments().GetIds()) != 0 {
+		t.Fatal(afterImport, err)
 	}
 }

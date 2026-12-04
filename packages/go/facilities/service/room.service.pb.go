@@ -179,6 +179,50 @@ func (x *Closure) GetReason() string {
 	return ""
 }
 
+type RoomDepartments struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ids           []int32                `protobuf:"varint,1,rep,packed,name=ids,proto3" json:"ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RoomDepartments) Reset() {
+	*x = RoomDepartments{}
+	mi := &file_facilities_service_room_service_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RoomDepartments) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RoomDepartments) ProtoMessage() {}
+
+func (x *RoomDepartments) ProtoReflect() protoreflect.Message {
+	mi := &file_facilities_service_room_service_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RoomDepartments.ProtoReflect.Descriptor instead.
+func (*RoomDepartments) Descriptor() ([]byte, []int) {
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *RoomDepartments) GetIds() []int32 {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
 type Room struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -192,13 +236,14 @@ type Room struct {
 	OpensAt       *int32                 `protobuf:"varint,9,opt,name=opens_at,json=opensAt,proto3,oneof" json:"opens_at,omitempty"`
 	ClosesAt      *int32                 `protobuf:"varint,10,opt,name=closes_at,json=closesAt,proto3,oneof" json:"closes_at,omitempty"`
 	Closures      []*Closure             `protobuf:"bytes,11,rep,name=closures,proto3" json:"closures,omitempty"`
+	Departments   *RoomDepartments       `protobuf:"bytes,12,opt,name=departments,proto3" json:"departments,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Room) Reset() {
 	*x = Room{}
-	mi := &file_facilities_service_room_service_proto_msgTypes[1]
+	mi := &file_facilities_service_room_service_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -210,7 +255,7 @@ func (x *Room) String() string {
 func (*Room) ProtoMessage() {}
 
 func (x *Room) ProtoReflect() protoreflect.Message {
-	mi := &file_facilities_service_room_service_proto_msgTypes[1]
+	mi := &file_facilities_service_room_service_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -223,7 +268,7 @@ func (x *Room) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Room.ProtoReflect.Descriptor instead.
 func (*Room) Descriptor() ([]byte, []int) {
-	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{1}
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Room) GetId() string {
@@ -303,6 +348,13 @@ func (x *Room) GetClosures() []*Closure {
 	return nil
 }
 
+func (x *Room) GetDepartments() *RoomDepartments {
+	if x != nil {
+		return x.Departments
+	}
+	return nil
+}
+
 type RoomRecord struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Room          *Room                  `protobuf:"bytes,1,opt,name=room,proto3" json:"room,omitempty"`
@@ -315,7 +367,7 @@ type RoomRecord struct {
 
 func (x *RoomRecord) Reset() {
 	*x = RoomRecord{}
-	mi := &file_facilities_service_room_service_proto_msgTypes[2]
+	mi := &file_facilities_service_room_service_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -327,7 +379,7 @@ func (x *RoomRecord) String() string {
 func (*RoomRecord) ProtoMessage() {}
 
 func (x *RoomRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_facilities_service_room_service_proto_msgTypes[2]
+	mi := &file_facilities_service_room_service_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -340,7 +392,7 @@ func (x *RoomRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomRecord.ProtoReflect.Descriptor instead.
 func (*RoomRecord) Descriptor() ([]byte, []int) {
-	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{2}
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RoomRecord) GetRoom() *Room {
@@ -384,7 +436,7 @@ type RoomFetchRequest struct {
 
 func (x *RoomFetchRequest) Reset() {
 	*x = RoomFetchRequest{}
-	mi := &file_facilities_service_room_service_proto_msgTypes[3]
+	mi := &file_facilities_service_room_service_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -396,7 +448,7 @@ func (x *RoomFetchRequest) String() string {
 func (*RoomFetchRequest) ProtoMessage() {}
 
 func (x *RoomFetchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_facilities_service_room_service_proto_msgTypes[3]
+	mi := &file_facilities_service_room_service_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -409,7 +461,7 @@ func (x *RoomFetchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomFetchRequest.ProtoReflect.Descriptor instead.
 func (*RoomFetchRequest) Descriptor() ([]byte, []int) {
-	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{3}
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *RoomFetchRequest) GetPurpose() RoomPurpose {
@@ -457,7 +509,7 @@ type RoomFetchResponse struct {
 
 func (x *RoomFetchResponse) Reset() {
 	*x = RoomFetchResponse{}
-	mi := &file_facilities_service_room_service_proto_msgTypes[4]
+	mi := &file_facilities_service_room_service_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -469,7 +521,7 @@ func (x *RoomFetchResponse) String() string {
 func (*RoomFetchResponse) ProtoMessage() {}
 
 func (x *RoomFetchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_facilities_service_room_service_proto_msgTypes[4]
+	mi := &file_facilities_service_room_service_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -482,7 +534,7 @@ func (x *RoomFetchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomFetchResponse.ProtoReflect.Descriptor instead.
 func (*RoomFetchResponse) Descriptor() ([]byte, []int) {
-	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{4}
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RoomFetchResponse) GetRooms() []*RoomRecord {
@@ -508,7 +560,7 @@ type RoomByIDRequest struct {
 
 func (x *RoomByIDRequest) Reset() {
 	*x = RoomByIDRequest{}
-	mi := &file_facilities_service_room_service_proto_msgTypes[5]
+	mi := &file_facilities_service_room_service_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -520,7 +572,7 @@ func (x *RoomByIDRequest) String() string {
 func (*RoomByIDRequest) ProtoMessage() {}
 
 func (x *RoomByIDRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_facilities_service_room_service_proto_msgTypes[5]
+	mi := &file_facilities_service_room_service_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -533,7 +585,7 @@ func (x *RoomByIDRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomByIDRequest.ProtoReflect.Descriptor instead.
 func (*RoomByIDRequest) Descriptor() ([]byte, []int) {
-	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{5}
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RoomByIDRequest) GetId() string {
@@ -554,7 +606,7 @@ type RoomChangesFetchRequest struct {
 
 func (x *RoomChangesFetchRequest) Reset() {
 	*x = RoomChangesFetchRequest{}
-	mi := &file_facilities_service_room_service_proto_msgTypes[6]
+	mi := &file_facilities_service_room_service_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -566,7 +618,7 @@ func (x *RoomChangesFetchRequest) String() string {
 func (*RoomChangesFetchRequest) ProtoMessage() {}
 
 func (x *RoomChangesFetchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_facilities_service_room_service_proto_msgTypes[6]
+	mi := &file_facilities_service_room_service_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -579,7 +631,7 @@ func (x *RoomChangesFetchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomChangesFetchRequest.ProtoReflect.Descriptor instead.
 func (*RoomChangesFetchRequest) Descriptor() ([]byte, []int) {
-	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{6}
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *RoomChangesFetchRequest) GetAfterRevision() int64 {
@@ -612,7 +664,7 @@ type RoomChangesFetchResponse struct {
 
 func (x *RoomChangesFetchResponse) Reset() {
 	*x = RoomChangesFetchResponse{}
-	mi := &file_facilities_service_room_service_proto_msgTypes[7]
+	mi := &file_facilities_service_room_service_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -624,7 +676,7 @@ func (x *RoomChangesFetchResponse) String() string {
 func (*RoomChangesFetchResponse) ProtoMessage() {}
 
 func (x *RoomChangesFetchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_facilities_service_room_service_proto_msgTypes[7]
+	mi := &file_facilities_service_room_service_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -637,7 +689,7 @@ func (x *RoomChangesFetchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomChangesFetchResponse.ProtoReflect.Descriptor instead.
 func (*RoomChangesFetchResponse) Descriptor() ([]byte, []int) {
-	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{7}
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RoomChangesFetchResponse) GetChanges() []*RoomRecord {
@@ -651,13 +703,14 @@ type RoomSaveRequest struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Room             *Room                  `protobuf:"bytes,1,opt,name=room,proto3" json:"room,omitempty"`
 	ExpectedRevision int64                  `protobuf:"varint,2,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
+	DepartmentId     *int32                 `protobuf:"varint,3,opt,name=department_id,json=departmentId,proto3,oneof" json:"department_id,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
 
 func (x *RoomSaveRequest) Reset() {
 	*x = RoomSaveRequest{}
-	mi := &file_facilities_service_room_service_proto_msgTypes[8]
+	mi := &file_facilities_service_room_service_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -669,7 +722,7 @@ func (x *RoomSaveRequest) String() string {
 func (*RoomSaveRequest) ProtoMessage() {}
 
 func (x *RoomSaveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_facilities_service_room_service_proto_msgTypes[8]
+	mi := &file_facilities_service_room_service_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -682,7 +735,7 @@ func (x *RoomSaveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomSaveRequest.ProtoReflect.Descriptor instead.
 func (*RoomSaveRequest) Descriptor() ([]byte, []int) {
-	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{8}
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *RoomSaveRequest) GetRoom() *Room {
@@ -699,6 +752,13 @@ func (x *RoomSaveRequest) GetExpectedRevision() int64 {
 	return 0
 }
 
+func (x *RoomSaveRequest) GetDepartmentId() int32 {
+	if x != nil && x.DepartmentId != nil {
+		return *x.DepartmentId
+	}
+	return 0
+}
+
 type RoomArchiveRequest struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -710,7 +770,7 @@ type RoomArchiveRequest struct {
 
 func (x *RoomArchiveRequest) Reset() {
 	*x = RoomArchiveRequest{}
-	mi := &file_facilities_service_room_service_proto_msgTypes[9]
+	mi := &file_facilities_service_room_service_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -722,7 +782,7 @@ func (x *RoomArchiveRequest) String() string {
 func (*RoomArchiveRequest) ProtoMessage() {}
 
 func (x *RoomArchiveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_facilities_service_room_service_proto_msgTypes[9]
+	mi := &file_facilities_service_room_service_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -735,7 +795,7 @@ func (x *RoomArchiveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomArchiveRequest.ProtoReflect.Descriptor instead.
 func (*RoomArchiveRequest) Descriptor() ([]byte, []int) {
-	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{9}
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *RoomArchiveRequest) GetId() string {
@@ -759,6 +819,534 @@ func (x *RoomArchiveRequest) GetArchived() bool {
 	return false
 }
 
+type RoomDepartmentSaveRequest struct {
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	RoomId                string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	DepartmentId          int32                  `protobuf:"varint,2,opt,name=department_id,json=departmentId,proto3" json:"department_id,omitempty"`
+	ExpectedDepartmentIds []int32                `protobuf:"varint,3,rep,packed,name=expected_department_ids,json=expectedDepartmentIds,proto3" json:"expected_department_ids,omitempty"`
+	RemoveOnly            bool                   `protobuf:"varint,4,opt,name=remove_only,json=removeOnly,proto3" json:"remove_only,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *RoomDepartmentSaveRequest) Reset() {
+	*x = RoomDepartmentSaveRequest{}
+	mi := &file_facilities_service_room_service_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RoomDepartmentSaveRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RoomDepartmentSaveRequest) ProtoMessage() {}
+
+func (x *RoomDepartmentSaveRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_facilities_service_room_service_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RoomDepartmentSaveRequest.ProtoReflect.Descriptor instead.
+func (*RoomDepartmentSaveRequest) Descriptor() ([]byte, []int) {
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *RoomDepartmentSaveRequest) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *RoomDepartmentSaveRequest) GetDepartmentId() int32 {
+	if x != nil {
+		return x.DepartmentId
+	}
+	return 0
+}
+
+func (x *RoomDepartmentSaveRequest) GetExpectedDepartmentIds() []int32 {
+	if x != nil {
+		return x.ExpectedDepartmentIds
+	}
+	return nil
+}
+
+func (x *RoomDepartmentSaveRequest) GetRemoveOnly() bool {
+	if x != nil {
+		return x.RemoveOnly
+	}
+	return false
+}
+
+type RoomDepartmentSaveResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Record        *RoomRecord            `protobuf:"bytes,1,opt,name=record,proto3" json:"record,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RoomDepartmentSaveResponse) Reset() {
+	*x = RoomDepartmentSaveResponse{}
+	mi := &file_facilities_service_room_service_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RoomDepartmentSaveResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RoomDepartmentSaveResponse) ProtoMessage() {}
+
+func (x *RoomDepartmentSaveResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_facilities_service_room_service_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RoomDepartmentSaveResponse.ProtoReflect.Descriptor instead.
+func (*RoomDepartmentSaveResponse) Descriptor() ([]byte, []int) {
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *RoomDepartmentSaveResponse) GetRecord() *RoomRecord {
+	if x != nil {
+		return x.Record
+	}
+	return nil
+}
+
+type Site struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Address       string                 `protobuf:"bytes,3,opt,name=address,proto3" json:"address,omitempty"`
+	MeetingPoint  string                 `protobuf:"bytes,4,opt,name=meeting_point,json=meetingPoint,proto3" json:"meeting_point,omitempty"`
+	Clinical      bool                   `protobuf:"varint,5,opt,name=clinical,proto3" json:"clinical,omitempty"`
+	Revision      int64                  `protobuf:"varint,6,opt,name=revision,proto3" json:"revision,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Site) Reset() {
+	*x = Site{}
+	mi := &file_facilities_service_room_service_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Site) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Site) ProtoMessage() {}
+
+func (x *Site) ProtoReflect() protoreflect.Message {
+	mi := &file_facilities_service_room_service_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Site.ProtoReflect.Descriptor instead.
+func (*Site) Descriptor() ([]byte, []int) {
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *Site) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Site) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Site) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+func (x *Site) GetMeetingPoint() string {
+	if x != nil {
+		return x.MeetingPoint
+	}
+	return ""
+}
+
+func (x *Site) GetClinical() bool {
+	if x != nil {
+		return x.Clinical
+	}
+	return false
+}
+
+func (x *Site) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+type SiteFetchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AfterId       string                 `protobuf:"bytes,1,opt,name=after_id,json=afterId,proto3" json:"after_id,omitempty"`
+	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SiteFetchRequest) Reset() {
+	*x = SiteFetchRequest{}
+	mi := &file_facilities_service_room_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SiteFetchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SiteFetchRequest) ProtoMessage() {}
+
+func (x *SiteFetchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_facilities_service_room_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SiteFetchRequest.ProtoReflect.Descriptor instead.
+func (*SiteFetchRequest) Descriptor() ([]byte, []int) {
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *SiteFetchRequest) GetAfterId() string {
+	if x != nil {
+		return x.AfterId
+	}
+	return ""
+}
+
+func (x *SiteFetchRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type SiteFetchResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Sites         []*Site                `protobuf:"bytes,1,rep,name=sites,proto3" json:"sites,omitempty"`
+	NextAfterId   string                 `protobuf:"bytes,2,opt,name=next_after_id,json=nextAfterId,proto3" json:"next_after_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SiteFetchResponse) Reset() {
+	*x = SiteFetchResponse{}
+	mi := &file_facilities_service_room_service_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SiteFetchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SiteFetchResponse) ProtoMessage() {}
+
+func (x *SiteFetchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_facilities_service_room_service_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SiteFetchResponse.ProtoReflect.Descriptor instead.
+func (*SiteFetchResponse) Descriptor() ([]byte, []int) {
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *SiteFetchResponse) GetSites() []*Site {
+	if x != nil {
+		return x.Sites
+	}
+	return nil
+}
+
+func (x *SiteFetchResponse) GetNextAfterId() string {
+	if x != nil {
+		return x.NextAfterId
+	}
+	return ""
+}
+
+type SiteSaveRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Site          *Site                  `protobuf:"bytes,1,opt,name=site,proto3" json:"site,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SiteSaveRequest) Reset() {
+	*x = SiteSaveRequest{}
+	mi := &file_facilities_service_room_service_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SiteSaveRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SiteSaveRequest) ProtoMessage() {}
+
+func (x *SiteSaveRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_facilities_service_room_service_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SiteSaveRequest.ProtoReflect.Descriptor instead.
+func (*SiteSaveRequest) Descriptor() ([]byte, []int) {
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *SiteSaveRequest) GetSite() *Site {
+	if x != nil {
+		return x.Site
+	}
+	return nil
+}
+
+type SiteSaveResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Site          *Site                  `protobuf:"bytes,1,opt,name=site,proto3" json:"site,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SiteSaveResponse) Reset() {
+	*x = SiteSaveResponse{}
+	mi := &file_facilities_service_room_service_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SiteSaveResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SiteSaveResponse) ProtoMessage() {}
+
+func (x *SiteSaveResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_facilities_service_room_service_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SiteSaveResponse.ProtoReflect.Descriptor instead.
+func (*SiteSaveResponse) Descriptor() ([]byte, []int) {
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *SiteSaveResponse) GetSite() *Site {
+	if x != nil {
+		return x.Site
+	}
+	return nil
+}
+
+type LegacyRoomDepartments struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RoomId        string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	DepartmentIds []int32                `protobuf:"varint,2,rep,packed,name=department_ids,json=departmentIds,proto3" json:"department_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LegacyRoomDepartments) Reset() {
+	*x = LegacyRoomDepartments{}
+	mi := &file_facilities_service_room_service_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LegacyRoomDepartments) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LegacyRoomDepartments) ProtoMessage() {}
+
+func (x *LegacyRoomDepartments) ProtoReflect() protoreflect.Message {
+	mi := &file_facilities_service_room_service_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LegacyRoomDepartments.ProtoReflect.Descriptor instead.
+func (*LegacyRoomDepartments) Descriptor() ([]byte, []int) {
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *LegacyRoomDepartments) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *LegacyRoomDepartments) GetDepartmentIds() []int32 {
+	if x != nil {
+		return x.DepartmentIds
+	}
+	return nil
+}
+
+type DirectoryImportRequest struct {
+	state           protoimpl.MessageState   `protogen:"open.v1"`
+	Sites           []*Site                  `protobuf:"bytes,1,rep,name=sites,proto3" json:"sites,omitempty"`
+	RoomDepartments []*LegacyRoomDepartments `protobuf:"bytes,2,rep,name=room_departments,json=roomDepartments,proto3" json:"room_departments,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *DirectoryImportRequest) Reset() {
+	*x = DirectoryImportRequest{}
+	mi := &file_facilities_service_room_service_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DirectoryImportRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DirectoryImportRequest) ProtoMessage() {}
+
+func (x *DirectoryImportRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_facilities_service_room_service_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DirectoryImportRequest.ProtoReflect.Descriptor instead.
+func (*DirectoryImportRequest) Descriptor() ([]byte, []int) {
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *DirectoryImportRequest) GetSites() []*Site {
+	if x != nil {
+		return x.Sites
+	}
+	return nil
+}
+
+func (x *DirectoryImportRequest) GetRoomDepartments() []*LegacyRoomDepartments {
+	if x != nil {
+		return x.RoomDepartments
+	}
+	return nil
+}
+
+type DirectoryImportResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DirectoryImportResponse) Reset() {
+	*x = DirectoryImportResponse{}
+	mi := &file_facilities_service_room_service_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DirectoryImportResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DirectoryImportResponse) ProtoMessage() {}
+
+func (x *DirectoryImportResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_facilities_service_room_service_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DirectoryImportResponse.ProtoReflect.Descriptor instead.
+func (*DirectoryImportResponse) Descriptor() ([]byte, []int) {
+	return file_facilities_service_room_service_proto_rawDescGZIP(), []int{20}
+}
+
 var File_facilities_service_room_service_proto protoreflect.FileDescriptor
 
 const file_facilities_service_room_service_proto_rawDesc = "" +
@@ -767,7 +1355,9 @@ const file_facilities_service_room_service_proto_rawDesc = "" +
 	"\aClosure\x12\x1b\n" +
 	"\tdate_from\x18\x01 \x01(\tR\bdateFrom\x12\x17\n" +
 	"\adate_to\x18\x02 \x01(\tR\x06dateTo\x12\x16\n" +
-	"\x06reason\x18\x03 \x01(\tR\x06reason\"\xd8\x03\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\"#\n" +
+	"\x0fRoomDepartments\x12\x10\n" +
+	"\x03ids\x18\x01 \x03(\x05R\x03ids\"\xa8\x04\n" +
 	"\x04Room\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12B\n" +
@@ -780,7 +1370,8 @@ const file_facilities_service_room_service_proto_rawDesc = "" +
 	"\bopens_at\x18\t \x01(\x05H\x01R\aopensAt\x88\x01\x01\x12 \n" +
 	"\tcloses_at\x18\n" +
 	" \x01(\x05H\x02R\bclosesAt\x88\x01\x01\x12@\n" +
-	"\bclosures\x18\v \x03(\v2$.contract.facilities.service.ClosureR\bclosuresB\v\n" +
+	"\bclosures\x18\v \x03(\v2$.contract.facilities.service.ClosureR\bclosures\x12N\n" +
+	"\vdepartments\x18\f \x01(\v2,.contract.facilities.service.RoomDepartmentsR\vdepartmentsB\v\n" +
 	"\t_capacityB\v\n" +
 	"\t_opens_atB\f\n" +
 	"\n" +
@@ -809,14 +1400,48 @@ const file_facilities_service_room_service_proto_rawDesc = "" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12\x14\n" +
 	"\x05limit\x18\x03 \x01(\x05R\x05limit\"]\n" +
 	"\x18RoomChangesFetchResponse\x12A\n" +
-	"\achanges\x18\x01 \x03(\v2'.contract.facilities.service.RoomRecordR\achanges\"u\n" +
+	"\achanges\x18\x01 \x03(\v2'.contract.facilities.service.RoomRecordR\achanges\"\xb1\x01\n" +
 	"\x0fRoomSaveRequest\x125\n" +
 	"\x04room\x18\x01 \x01(\v2!.contract.facilities.service.RoomR\x04room\x12+\n" +
-	"\x11expected_revision\x18\x02 \x01(\x03R\x10expectedRevision\"m\n" +
+	"\x11expected_revision\x18\x02 \x01(\x03R\x10expectedRevision\x12(\n" +
+	"\rdepartment_id\x18\x03 \x01(\x05H\x00R\fdepartmentId\x88\x01\x01B\x10\n" +
+	"\x0e_department_id\"m\n" +
 	"\x12RoomArchiveRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12+\n" +
 	"\x11expected_revision\x18\x02 \x01(\x03R\x10expectedRevision\x12\x1a\n" +
-	"\barchived\x18\x03 \x01(\bR\barchived*e\n" +
+	"\barchived\x18\x03 \x01(\bR\barchived\"\xb2\x01\n" +
+	"\x19RoomDepartmentSaveRequest\x12\x17\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12#\n" +
+	"\rdepartment_id\x18\x02 \x01(\x05R\fdepartmentId\x126\n" +
+	"\x17expected_department_ids\x18\x03 \x03(\x05R\x15expectedDepartmentIds\x12\x1f\n" +
+	"\vremove_only\x18\x04 \x01(\bR\n" +
+	"removeOnly\"]\n" +
+	"\x1aRoomDepartmentSaveResponse\x12?\n" +
+	"\x06record\x18\x01 \x01(\v2'.contract.facilities.service.RoomRecordR\x06record\"\xa1\x01\n" +
+	"\x04Site\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
+	"\aaddress\x18\x03 \x01(\tR\aaddress\x12#\n" +
+	"\rmeeting_point\x18\x04 \x01(\tR\fmeetingPoint\x12\x1a\n" +
+	"\bclinical\x18\x05 \x01(\bR\bclinical\x12\x1a\n" +
+	"\brevision\x18\x06 \x01(\x03R\brevision\"C\n" +
+	"\x10SiteFetchRequest\x12\x19\n" +
+	"\bafter_id\x18\x01 \x01(\tR\aafterId\x12\x14\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\"p\n" +
+	"\x11SiteFetchResponse\x127\n" +
+	"\x05sites\x18\x01 \x03(\v2!.contract.facilities.service.SiteR\x05sites\x12\"\n" +
+	"\rnext_after_id\x18\x02 \x01(\tR\vnextAfterId\"H\n" +
+	"\x0fSiteSaveRequest\x125\n" +
+	"\x04site\x18\x01 \x01(\v2!.contract.facilities.service.SiteR\x04site\"I\n" +
+	"\x10SiteSaveResponse\x125\n" +
+	"\x04site\x18\x01 \x01(\v2!.contract.facilities.service.SiteR\x04site\"W\n" +
+	"\x15LegacyRoomDepartments\x12\x17\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12%\n" +
+	"\x0edepartment_ids\x18\x02 \x03(\x05R\rdepartmentIds\"\xb0\x01\n" +
+	"\x16DirectoryImportRequest\x127\n" +
+	"\x05sites\x18\x01 \x03(\v2!.contract.facilities.service.SiteR\x05sites\x12]\n" +
+	"\x10room_departments\x18\x02 \x03(\v22.contract.facilities.service.LegacyRoomDepartmentsR\x0froomDepartments\"\x19\n" +
+	"\x17DirectoryImportResponse*e\n" +
 	"\vRoomPurpose\x12\x1c\n" +
 	"\x18ROOM_PURPOSE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15ROOM_PURPOSE_TEACHING\x10\x01\x12\x1d\n" +
@@ -824,13 +1449,17 @@ const file_facilities_service_room_service_proto_rawDesc = "" +
 	"\rRoomOwnership\x12\x1e\n" +
 	"\x1aROOM_OWNERSHIP_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19ROOM_OWNERSHIP_UNIVERSITY\x10\x01\x12\x1b\n" +
-	"\x17ROOM_OWNERSHIP_EXTERNAL\x10\x022\xa9\x04\n" +
+	"\x17ROOM_OWNERSHIP_EXTERNAL\x10\x022\x84\b\n" +
 	"\vRoomService\x12j\n" +
 	"\tRoomFetch\x12-.contract.facilities.service.RoomFetchRequest\x1a..contract.facilities.service.RoomFetchResponse\x12a\n" +
 	"\bRoomByID\x12,.contract.facilities.service.RoomByIDRequest\x1a'.contract.facilities.service.RoomRecord\x12\x7f\n" +
 	"\x10RoomChangesFetch\x124.contract.facilities.service.RoomChangesFetchRequest\x1a5.contract.facilities.service.RoomChangesFetchResponse\x12a\n" +
 	"\bRoomSave\x12,.contract.facilities.service.RoomSaveRequest\x1a'.contract.facilities.service.RoomRecord\x12g\n" +
-	"\vRoomArchive\x12/.contract.facilities.service.RoomArchiveRequest\x1a'.contract.facilities.service.RoomRecordB\xe4\x01\n" +
+	"\vRoomArchive\x12/.contract.facilities.service.RoomArchiveRequest\x1a'.contract.facilities.service.RoomRecord\x12\x85\x01\n" +
+	"\x12RoomDepartmentSave\x126.contract.facilities.service.RoomDepartmentSaveRequest\x1a7.contract.facilities.service.RoomDepartmentSaveResponse\x12j\n" +
+	"\tSiteFetch\x12-.contract.facilities.service.SiteFetchRequest\x1a..contract.facilities.service.SiteFetchResponse\x12g\n" +
+	"\bSiteSave\x12,.contract.facilities.service.SiteSaveRequest\x1a-.contract.facilities.service.SiteSaveResponse\x12|\n" +
+	"\x0fDirectoryImport\x123.contract.facilities.service.DirectoryImportRequest\x1a4.contract.facilities.service.DirectoryImportResponseB\xe4\x01\n" +
 	"\x1fcom.contract.facilities.serviceB\x10RoomServiceProtoP\x01Z!fesmu/contract/facilities/service\xa2\x02\x03CFS\xaa\x02\x1bContract.Facilities.Service\xca\x02\x1bContract\\Facilities\\Service\xe2\x02'Contract\\Facilities\\Service\\GPBMetadata\xea\x02\x1dContract::Facilities::Serviceb\x06proto3"
 
 var (
@@ -846,46 +1475,72 @@ func file_facilities_service_room_service_proto_rawDescGZIP() []byte {
 }
 
 var file_facilities_service_room_service_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_facilities_service_room_service_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_facilities_service_room_service_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_facilities_service_room_service_proto_goTypes = []any{
-	(RoomPurpose)(0),                 // 0: contract.facilities.service.RoomPurpose
-	(RoomOwnership)(0),               // 1: contract.facilities.service.RoomOwnership
-	(*Closure)(nil),                  // 2: contract.facilities.service.Closure
-	(*Room)(nil),                     // 3: contract.facilities.service.Room
-	(*RoomRecord)(nil),               // 4: contract.facilities.service.RoomRecord
-	(*RoomFetchRequest)(nil),         // 5: contract.facilities.service.RoomFetchRequest
-	(*RoomFetchResponse)(nil),        // 6: contract.facilities.service.RoomFetchResponse
-	(*RoomByIDRequest)(nil),          // 7: contract.facilities.service.RoomByIDRequest
-	(*RoomChangesFetchRequest)(nil),  // 8: contract.facilities.service.RoomChangesFetchRequest
-	(*RoomChangesFetchResponse)(nil), // 9: contract.facilities.service.RoomChangesFetchResponse
-	(*RoomSaveRequest)(nil),          // 10: contract.facilities.service.RoomSaveRequest
-	(*RoomArchiveRequest)(nil),       // 11: contract.facilities.service.RoomArchiveRequest
+	(RoomPurpose)(0),                   // 0: contract.facilities.service.RoomPurpose
+	(RoomOwnership)(0),                 // 1: contract.facilities.service.RoomOwnership
+	(*Closure)(nil),                    // 2: contract.facilities.service.Closure
+	(*RoomDepartments)(nil),            // 3: contract.facilities.service.RoomDepartments
+	(*Room)(nil),                       // 4: contract.facilities.service.Room
+	(*RoomRecord)(nil),                 // 5: contract.facilities.service.RoomRecord
+	(*RoomFetchRequest)(nil),           // 6: contract.facilities.service.RoomFetchRequest
+	(*RoomFetchResponse)(nil),          // 7: contract.facilities.service.RoomFetchResponse
+	(*RoomByIDRequest)(nil),            // 8: contract.facilities.service.RoomByIDRequest
+	(*RoomChangesFetchRequest)(nil),    // 9: contract.facilities.service.RoomChangesFetchRequest
+	(*RoomChangesFetchResponse)(nil),   // 10: contract.facilities.service.RoomChangesFetchResponse
+	(*RoomSaveRequest)(nil),            // 11: contract.facilities.service.RoomSaveRequest
+	(*RoomArchiveRequest)(nil),         // 12: contract.facilities.service.RoomArchiveRequest
+	(*RoomDepartmentSaveRequest)(nil),  // 13: contract.facilities.service.RoomDepartmentSaveRequest
+	(*RoomDepartmentSaveResponse)(nil), // 14: contract.facilities.service.RoomDepartmentSaveResponse
+	(*Site)(nil),                       // 15: contract.facilities.service.Site
+	(*SiteFetchRequest)(nil),           // 16: contract.facilities.service.SiteFetchRequest
+	(*SiteFetchResponse)(nil),          // 17: contract.facilities.service.SiteFetchResponse
+	(*SiteSaveRequest)(nil),            // 18: contract.facilities.service.SiteSaveRequest
+	(*SiteSaveResponse)(nil),           // 19: contract.facilities.service.SiteSaveResponse
+	(*LegacyRoomDepartments)(nil),      // 20: contract.facilities.service.LegacyRoomDepartments
+	(*DirectoryImportRequest)(nil),     // 21: contract.facilities.service.DirectoryImportRequest
+	(*DirectoryImportResponse)(nil),    // 22: contract.facilities.service.DirectoryImportResponse
 }
 var file_facilities_service_room_service_proto_depIdxs = []int32{
 	0,  // 0: contract.facilities.service.Room.purpose:type_name -> contract.facilities.service.RoomPurpose
 	1,  // 1: contract.facilities.service.Room.ownership:type_name -> contract.facilities.service.RoomOwnership
 	2,  // 2: contract.facilities.service.Room.closures:type_name -> contract.facilities.service.Closure
-	3,  // 3: contract.facilities.service.RoomRecord.room:type_name -> contract.facilities.service.Room
-	0,  // 4: contract.facilities.service.RoomFetchRequest.purpose:type_name -> contract.facilities.service.RoomPurpose
-	1,  // 5: contract.facilities.service.RoomFetchRequest.ownership:type_name -> contract.facilities.service.RoomOwnership
-	4,  // 6: contract.facilities.service.RoomFetchResponse.rooms:type_name -> contract.facilities.service.RoomRecord
-	4,  // 7: contract.facilities.service.RoomChangesFetchResponse.changes:type_name -> contract.facilities.service.RoomRecord
-	3,  // 8: contract.facilities.service.RoomSaveRequest.room:type_name -> contract.facilities.service.Room
-	5,  // 9: contract.facilities.service.RoomService.RoomFetch:input_type -> contract.facilities.service.RoomFetchRequest
-	7,  // 10: contract.facilities.service.RoomService.RoomByID:input_type -> contract.facilities.service.RoomByIDRequest
-	8,  // 11: contract.facilities.service.RoomService.RoomChangesFetch:input_type -> contract.facilities.service.RoomChangesFetchRequest
-	10, // 12: contract.facilities.service.RoomService.RoomSave:input_type -> contract.facilities.service.RoomSaveRequest
-	11, // 13: contract.facilities.service.RoomService.RoomArchive:input_type -> contract.facilities.service.RoomArchiveRequest
-	6,  // 14: contract.facilities.service.RoomService.RoomFetch:output_type -> contract.facilities.service.RoomFetchResponse
-	4,  // 15: contract.facilities.service.RoomService.RoomByID:output_type -> contract.facilities.service.RoomRecord
-	9,  // 16: contract.facilities.service.RoomService.RoomChangesFetch:output_type -> contract.facilities.service.RoomChangesFetchResponse
-	4,  // 17: contract.facilities.service.RoomService.RoomSave:output_type -> contract.facilities.service.RoomRecord
-	4,  // 18: contract.facilities.service.RoomService.RoomArchive:output_type -> contract.facilities.service.RoomRecord
-	14, // [14:19] is the sub-list for method output_type
-	9,  // [9:14] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	3,  // 3: contract.facilities.service.Room.departments:type_name -> contract.facilities.service.RoomDepartments
+	4,  // 4: contract.facilities.service.RoomRecord.room:type_name -> contract.facilities.service.Room
+	0,  // 5: contract.facilities.service.RoomFetchRequest.purpose:type_name -> contract.facilities.service.RoomPurpose
+	1,  // 6: contract.facilities.service.RoomFetchRequest.ownership:type_name -> contract.facilities.service.RoomOwnership
+	5,  // 7: contract.facilities.service.RoomFetchResponse.rooms:type_name -> contract.facilities.service.RoomRecord
+	5,  // 8: contract.facilities.service.RoomChangesFetchResponse.changes:type_name -> contract.facilities.service.RoomRecord
+	4,  // 9: contract.facilities.service.RoomSaveRequest.room:type_name -> contract.facilities.service.Room
+	5,  // 10: contract.facilities.service.RoomDepartmentSaveResponse.record:type_name -> contract.facilities.service.RoomRecord
+	15, // 11: contract.facilities.service.SiteFetchResponse.sites:type_name -> contract.facilities.service.Site
+	15, // 12: contract.facilities.service.SiteSaveRequest.site:type_name -> contract.facilities.service.Site
+	15, // 13: contract.facilities.service.SiteSaveResponse.site:type_name -> contract.facilities.service.Site
+	15, // 14: contract.facilities.service.DirectoryImportRequest.sites:type_name -> contract.facilities.service.Site
+	20, // 15: contract.facilities.service.DirectoryImportRequest.room_departments:type_name -> contract.facilities.service.LegacyRoomDepartments
+	6,  // 16: contract.facilities.service.RoomService.RoomFetch:input_type -> contract.facilities.service.RoomFetchRequest
+	8,  // 17: contract.facilities.service.RoomService.RoomByID:input_type -> contract.facilities.service.RoomByIDRequest
+	9,  // 18: contract.facilities.service.RoomService.RoomChangesFetch:input_type -> contract.facilities.service.RoomChangesFetchRequest
+	11, // 19: contract.facilities.service.RoomService.RoomSave:input_type -> contract.facilities.service.RoomSaveRequest
+	12, // 20: contract.facilities.service.RoomService.RoomArchive:input_type -> contract.facilities.service.RoomArchiveRequest
+	13, // 21: contract.facilities.service.RoomService.RoomDepartmentSave:input_type -> contract.facilities.service.RoomDepartmentSaveRequest
+	16, // 22: contract.facilities.service.RoomService.SiteFetch:input_type -> contract.facilities.service.SiteFetchRequest
+	18, // 23: contract.facilities.service.RoomService.SiteSave:input_type -> contract.facilities.service.SiteSaveRequest
+	21, // 24: contract.facilities.service.RoomService.DirectoryImport:input_type -> contract.facilities.service.DirectoryImportRequest
+	7,  // 25: contract.facilities.service.RoomService.RoomFetch:output_type -> contract.facilities.service.RoomFetchResponse
+	5,  // 26: contract.facilities.service.RoomService.RoomByID:output_type -> contract.facilities.service.RoomRecord
+	10, // 27: contract.facilities.service.RoomService.RoomChangesFetch:output_type -> contract.facilities.service.RoomChangesFetchResponse
+	5,  // 28: contract.facilities.service.RoomService.RoomSave:output_type -> contract.facilities.service.RoomRecord
+	5,  // 29: contract.facilities.service.RoomService.RoomArchive:output_type -> contract.facilities.service.RoomRecord
+	14, // 30: contract.facilities.service.RoomService.RoomDepartmentSave:output_type -> contract.facilities.service.RoomDepartmentSaveResponse
+	17, // 31: contract.facilities.service.RoomService.SiteFetch:output_type -> contract.facilities.service.SiteFetchResponse
+	19, // 32: contract.facilities.service.RoomService.SiteSave:output_type -> contract.facilities.service.SiteSaveResponse
+	22, // 33: contract.facilities.service.RoomService.DirectoryImport:output_type -> contract.facilities.service.DirectoryImportResponse
+	25, // [25:34] is the sub-list for method output_type
+	16, // [16:25] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_facilities_service_room_service_proto_init() }
@@ -893,15 +1548,16 @@ func file_facilities_service_room_service_proto_init() {
 	if File_facilities_service_room_service_proto != nil {
 		return
 	}
-	file_facilities_service_room_service_proto_msgTypes[1].OneofWrappers = []any{}
-	file_facilities_service_room_service_proto_msgTypes[3].OneofWrappers = []any{}
+	file_facilities_service_room_service_proto_msgTypes[2].OneofWrappers = []any{}
+	file_facilities_service_room_service_proto_msgTypes[4].OneofWrappers = []any{}
+	file_facilities_service_room_service_proto_msgTypes[9].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_facilities_service_room_service_proto_rawDesc), len(file_facilities_service_room_service_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   10,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

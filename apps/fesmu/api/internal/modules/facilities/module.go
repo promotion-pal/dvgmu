@@ -23,7 +23,11 @@ func (m *Module) Mount(mux *http.ServeMux, _ ...connect.HandlerOption) []string 
 	if m.auth == nil || m.token == "" || m.url == "" {
 		return nil
 	}
-	procedures := []string{api.RoomServiceRoomFetchProcedure, api.RoomServiceRoomByIDProcedure, api.RoomServiceRoomChangesFetchProcedure, api.RoomServiceRoomSaveProcedure, api.RoomServiceRoomArchiveProcedure}
+	procedures := []string{
+		api.RoomServiceRoomFetchProcedure, api.RoomServiceRoomByIDProcedure, api.RoomServiceRoomChangesFetchProcedure,
+		api.RoomServiceRoomSaveProcedure, api.RoomServiceRoomArchiveProcedure, api.RoomServiceRoomDepartmentSaveProcedure,
+		api.RoomServiceSiteFetchProcedure, api.RoomServiceSiteSaveProcedure,
+	}
 	upstream := proxy.WithBearer(proxy.NewServicePassthrough(m.url), m.token, procedures...)
 	mux.Handle("/"+api.RoomServiceName+"/", m.auth.HTTPMiddleware(proxy.AllowProcedures(authorize(upstream), procedures...)))
 	return []string{api.RoomServiceName}
@@ -36,8 +40,12 @@ func authorize(next http.Handler) http.Handler {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
-		canListForScheduling := r.URL.Path == api.RoomServiceRoomFetchProcedure && user.Can(enum.PermissionSection_PERMISSION_SECTION_SCHEDULE_DRAFTS, auth.ActionPost)
-		if !user.Can(auth.SectionInfrastructure, auth.ActionOf(r.URL.Path)) && !user.Can(enum.PermissionSection_PERMISSION_SECTION_SCHEDULE_CATALOG, auth.ActionPost) && !canListForScheduling {
+		var canUseForScheduling bool
+		switch r.URL.Path {
+		case api.RoomServiceRoomFetchProcedure, api.RoomServiceRoomByIDProcedure, api.RoomServiceRoomDepartmentSaveProcedure, api.RoomServiceSiteFetchProcedure:
+			canUseForScheduling = user.Can(enum.PermissionSection_PERMISSION_SECTION_SCHEDULE_DRAFTS, auth.ActionPost)
+		}
+		if !user.Can(auth.SectionInfrastructure, auth.ActionOf(r.URL.Path)) && !user.Can(enum.PermissionSection_PERMISSION_SECTION_SCHEDULE_CATALOG, auth.ActionPost) && !canUseForScheduling {
 			w.WriteHeader(http.StatusForbidden)
 			return
 		}
