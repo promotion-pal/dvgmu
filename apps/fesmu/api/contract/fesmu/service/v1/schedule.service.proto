@@ -11,6 +11,8 @@ service ScheduleService {
     rpc ScheduleByID (ScheduleByIDRequest) returns (ScheduleByIDResponse);
     rpc ScheduleCreate (ScheduleCreateRequest) returns (ScheduleCreateResponse);
     rpc ScheduleUpdate (ScheduleUpdateRequest) returns (ScheduleUpdateResponse);
+    // Requires item.updated_at from the timetable that was opened for editing.
+    rpc ScheduleUpdateVersioned (ScheduleUpdateRequest) returns (ScheduleUpdateResponse);
     rpc ScheduleDelete (ScheduleDeleteRequest) returns (ScheduleDeleteResponse);
 }
 

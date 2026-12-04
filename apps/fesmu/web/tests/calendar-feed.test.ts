@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createServer } from "vite";
 
+function uidForDate(feed: string, date: string) {
+    const occurrence = feed.replaceAll("\r\n ", "").split("BEGIN:VEVENT").find((event) => event.includes("DTSTART:" + date));
+    assert.ok(occurrence, date);
+    const uid = occurrence.match(/^UID:(\S+)/m)?.[1];
+    assert.ok(uid, date);
+    return uid;
+}
+
 test("calendar subscription preserves identity, scopes groups and reflects moves and cancellations", async (t) => {
     const vite = await createServer({ cacheDir: "node_modules/.vite-calendar-feed-test", server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
     try {
@@ -62,6 +70,14 @@ test("calendar subscription preserves identity, scopes groups and reflects moves
         const moved = await read("timetable/one/group/401");
         assert.equal(group.body.match(/UID:.+/)?.[0], moved.body.match(/UID:.+/)?.[0]);
         assert.doesNotMatch(moved.body, /20261124/);
+        item.lectures[0].dates = ["2026-11-26", "2026-11-27"];
+        upstream = { item: { ...item, calendarOccurrences: [
+            { seriesId: "lecture:lab", date: "2026-11-26", key: "lecture:lab:2026-11-26" },
+            { seriesId: "lecture:lab", date: "2026-11-27", key: "lecture:lab" },
+        ] } };
+        const reordered = await read("timetable/one/group/401");
+        assert.equal(uidForDate(reordered.body, "20261126"), uidForDate(group.body, "20261126"));
+        assert.equal(uidForDate(reordered.body, "20261127"), uidForDate(group.body, "20261124"));
         assert.equal((await read("timetable/one/group/999")).status, 404);
         assert.match((await read("timetable/one")).body, /DTEND;VALUE=DATE:20261106/);
     } finally { await vite.close(); }

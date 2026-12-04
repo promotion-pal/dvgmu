@@ -61,6 +61,7 @@ func NewSchedule(t *entity.ScheduleTimetable) (*Schedule, error) {
 	body.Id = ""
 	body.CreatedAt = nil
 	body.UpdatedAt = nil
+	body.CalendarOccurrences = nil
 
 	raw, err := scheduleMarshaler.Marshal(body)
 	if err != nil {

@@ -6,10 +6,10 @@ import (
 
 	"connectrpc.com/connect"
 
-	pb "fesmu/contract/fesmu/service/v1"
 	"dvgmu/api/internal/auth"
 	"dvgmu/api/internal/domain/models"
 	"dvgmu/api/internal/service"
+	pb "fesmu/contract/fesmu/service/v1"
 )
 
 type ScheduleHandler struct {
@@ -74,10 +74,25 @@ func (h *ScheduleHandler) ScheduleUpdate(
 	ctx context.Context,
 	req *connect.Request[pb.ScheduleUpdateRequest],
 ) (*connect.Response[pb.ScheduleUpdateResponse], error) {
+	return h.scheduleUpdate(ctx, req, false)
+}
+
+func (h *ScheduleHandler) ScheduleUpdateVersioned(
+	ctx context.Context,
+	req *connect.Request[pb.ScheduleUpdateRequest],
+) (*connect.Response[pb.ScheduleUpdateResponse], error) {
+	return h.scheduleUpdate(ctx, req, true)
+}
+
+func (h *ScheduleHandler) scheduleUpdate(
+	ctx context.Context,
+	req *connect.Request[pb.ScheduleUpdateRequest],
+	requireVersion bool,
+) (*connect.Response[pb.ScheduleUpdateResponse], error) {
 	if err := auth.RequireCan(ctx, auth.SectionSchedule, auth.ActionPost); err != nil {
 		return nil, err
 	}
-	if err := h.service.ScheduleUpdate(ctx, req.Msg.GetItem()); err != nil {
+	if err := h.service.ScheduleUpdate(ctx, req.Msg.GetItem(), requireVersion); err != nil {
 		return nil, scheduleConnectError(err)
 	}
 

@@ -688,6 +688,66 @@ func (x *ScheduleCycle) GetNote() string {
 	return ""
 }
 
+type ScheduleCalendarOccurrence struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SeriesId      string                 `protobuf:"bytes,1,opt,name=series_id,json=seriesId,proto3" json:"series_id,omitempty"`
+	Date          string                 `protobuf:"bytes,2,opt,name=date,proto3" json:"date,omitempty"`
+	Key           string                 `protobuf:"bytes,3,opt,name=key,proto3" json:"key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScheduleCalendarOccurrence) Reset() {
+	*x = ScheduleCalendarOccurrence{}
+	mi := &file_fesmu_entity_v1_schedule_entity_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScheduleCalendarOccurrence) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScheduleCalendarOccurrence) ProtoMessage() {}
+
+func (x *ScheduleCalendarOccurrence) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_entity_v1_schedule_entity_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScheduleCalendarOccurrence.ProtoReflect.Descriptor instead.
+func (*ScheduleCalendarOccurrence) Descriptor() ([]byte, []int) {
+	return file_fesmu_entity_v1_schedule_entity_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ScheduleCalendarOccurrence) GetSeriesId() string {
+	if x != nil {
+		return x.SeriesId
+	}
+	return ""
+}
+
+func (x *ScheduleCalendarOccurrence) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *ScheduleCalendarOccurrence) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
 type ScheduleTimetable struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	Id         string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -711,16 +771,18 @@ type ScheduleTimetable struct {
 	CreatedAt  *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt  *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	// WEEKLY uses slots and entries; CYCLES uses lectures and cycles instead.
-	Format        v1.ScheduleFormat  `protobuf:"varint,21,opt,name=format,proto3,enum=contract.enum.v1.ScheduleFormat" json:"format,omitempty"`
-	Lectures      []*ScheduleLecture `protobuf:"bytes,22,rep,name=lectures,proto3" json:"lectures,omitempty"`
-	Cycles        []*ScheduleCycle   `protobuf:"bytes,23,rep,name=cycles,proto3" json:"cycles,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Format   v1.ScheduleFormat  `protobuf:"varint,21,opt,name=format,proto3,enum=contract.enum.v1.ScheduleFormat" json:"format,omitempty"`
+	Lectures []*ScheduleLecture `protobuf:"bytes,22,rep,name=lectures,proto3" json:"lectures,omitempty"`
+	Cycles   []*ScheduleCycle   `protobuf:"bytes,23,rep,name=cycles,proto3" json:"cycles,omitempty"`
+	// Server-managed calendar identities that differ from the original feed keys.
+	CalendarOccurrences []*ScheduleCalendarOccurrence `protobuf:"bytes,24,rep,name=calendar_occurrences,json=calendarOccurrences,proto3" json:"calendar_occurrences,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *ScheduleTimetable) Reset() {
 	*x = ScheduleTimetable{}
-	mi := &file_fesmu_entity_v1_schedule_entity_proto_msgTypes[8]
+	mi := &file_fesmu_entity_v1_schedule_entity_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -732,7 +794,7 @@ func (x *ScheduleTimetable) String() string {
 func (*ScheduleTimetable) ProtoMessage() {}
 
 func (x *ScheduleTimetable) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_entity_v1_schedule_entity_proto_msgTypes[8]
+	mi := &file_fesmu_entity_v1_schedule_entity_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -745,7 +807,7 @@ func (x *ScheduleTimetable) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleTimetable.ProtoReflect.Descriptor instead.
 func (*ScheduleTimetable) Descriptor() ([]byte, []int) {
-	return file_fesmu_entity_v1_schedule_entity_proto_rawDescGZIP(), []int{8}
+	return file_fesmu_entity_v1_schedule_entity_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ScheduleTimetable) GetId() string {
@@ -909,6 +971,13 @@ func (x *ScheduleTimetable) GetCycles() []*ScheduleCycle {
 	return nil
 }
 
+func (x *ScheduleTimetable) GetCalendarOccurrences() []*ScheduleCalendarOccurrence {
+	if x != nil {
+		return x.CalendarOccurrences
+	}
+	return nil
+}
+
 var File_fesmu_entity_v1_schedule_entity_proto protoreflect.FileDescriptor
 
 const file_fesmu_entity_v1_schedule_entity_proto_rawDesc = "" +
@@ -971,7 +1040,11 @@ const file_fesmu_entity_v1_schedule_entity_proto_rawDesc = "" +
 	"\tgroup_ids\x18\x03 \x03(\tR\bgroupIds\x12\x12\n" +
 	"\x04from\x18\x04 \x01(\tR\x04from\x12\x0e\n" +
 	"\x02to\x18\x05 \x01(\tR\x02to\x12\x12\n" +
-	"\x04note\x18\x06 \x01(\tR\x04note\"\xdf\a\n" +
+	"\x04note\x18\x06 \x01(\tR\x04note\"_\n" +
+	"\x1aScheduleCalendarOccurrence\x12\x1b\n" +
+	"\tseries_id\x18\x01 \x01(\tR\bseriesId\x12\x12\n" +
+	"\x04date\x18\x02 \x01(\tR\x04date\x12\x10\n" +
+	"\x03key\x18\x03 \x01(\tR\x03key\"\xc2\b\n" +
 	"\x11ScheduleTimetable\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
@@ -1000,7 +1073,8 @@ const file_fesmu_entity_v1_schedule_entity_proto_rawDesc = "" +
 	"updated_at\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x128\n" +
 	"\x06format\x18\x15 \x01(\x0e2 .contract.enum.v1.ScheduleFormatR\x06format\x12?\n" +
 	"\blectures\x18\x16 \x03(\v2#.contract.entity.v1.ScheduleLectureR\blectures\x129\n" +
-	"\x06cycles\x18\x17 \x03(\v2!.contract.entity.v1.ScheduleCycleR\x06cyclesB\xc0\x01\n" +
+	"\x06cycles\x18\x17 \x03(\v2!.contract.entity.v1.ScheduleCycleR\x06cycles\x12a\n" +
+	"\x14calendar_occurrences\x18\x18 \x03(\v2..contract.entity.v1.ScheduleCalendarOccurrenceR\x13calendarOccurrencesB\xc0\x01\n" +
 	"\x16com.contract.entity.v1B\x13ScheduleEntityProtoP\x01Z'fesmu/contract/fesmu/entity/v1;entityv1\xa2\x02\x03CEX\xaa\x02\x12Contract.Entity.V1\xca\x02\x12Contract\\Entity\\V1\xe2\x02\x1eContract\\Entity\\V1\\GPBMetadata\xea\x02\x14Contract::Entity::V1b\x06proto3"
 
 var (
@@ -1015,43 +1089,45 @@ func file_fesmu_entity_v1_schedule_entity_proto_rawDescGZIP() []byte {
 	return file_fesmu_entity_v1_schedule_entity_proto_rawDescData
 }
 
-var file_fesmu_entity_v1_schedule_entity_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_fesmu_entity_v1_schedule_entity_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_fesmu_entity_v1_schedule_entity_proto_goTypes = []any{
-	(*ScheduleProgram)(nil),       // 0: contract.entity.v1.ScheduleProgram
-	(*ScheduleSemester)(nil),      // 1: contract.entity.v1.ScheduleSemester
-	(*ScheduleSubject)(nil),       // 2: contract.entity.v1.ScheduleSubject
-	(*ScheduleSlot)(nil),          // 3: contract.entity.v1.ScheduleSlot
-	(*ScheduleEntry)(nil),         // 4: contract.entity.v1.ScheduleEntry
-	(*SchedulePeriod)(nil),        // 5: contract.entity.v1.SchedulePeriod
-	(*ScheduleLecture)(nil),       // 6: contract.entity.v1.ScheduleLecture
-	(*ScheduleCycle)(nil),         // 7: contract.entity.v1.ScheduleCycle
-	(*ScheduleTimetable)(nil),     // 8: contract.entity.v1.ScheduleTimetable
-	(v1.ScheduleEntryKind)(0),     // 9: contract.enum.v1.ScheduleEntryKind
-	(v1.ScheduleWeeks)(0),         // 10: contract.enum.v1.ScheduleWeeks
-	(v1.SchedulePeriodKind)(0),    // 11: contract.enum.v1.SchedulePeriodKind
-	(*timestamppb.Timestamp)(nil), // 12: google.protobuf.Timestamp
-	(v1.ScheduleFormat)(0),        // 13: contract.enum.v1.ScheduleFormat
+	(*ScheduleProgram)(nil),            // 0: contract.entity.v1.ScheduleProgram
+	(*ScheduleSemester)(nil),           // 1: contract.entity.v1.ScheduleSemester
+	(*ScheduleSubject)(nil),            // 2: contract.entity.v1.ScheduleSubject
+	(*ScheduleSlot)(nil),               // 3: contract.entity.v1.ScheduleSlot
+	(*ScheduleEntry)(nil),              // 4: contract.entity.v1.ScheduleEntry
+	(*SchedulePeriod)(nil),             // 5: contract.entity.v1.SchedulePeriod
+	(*ScheduleLecture)(nil),            // 6: contract.entity.v1.ScheduleLecture
+	(*ScheduleCycle)(nil),              // 7: contract.entity.v1.ScheduleCycle
+	(*ScheduleCalendarOccurrence)(nil), // 8: contract.entity.v1.ScheduleCalendarOccurrence
+	(*ScheduleTimetable)(nil),          // 9: contract.entity.v1.ScheduleTimetable
+	(v1.ScheduleEntryKind)(0),          // 10: contract.enum.v1.ScheduleEntryKind
+	(v1.ScheduleWeeks)(0),              // 11: contract.enum.v1.ScheduleWeeks
+	(v1.SchedulePeriodKind)(0),         // 12: contract.enum.v1.SchedulePeriodKind
+	(*timestamppb.Timestamp)(nil),      // 13: google.protobuf.Timestamp
+	(v1.ScheduleFormat)(0),             // 14: contract.enum.v1.ScheduleFormat
 }
 var file_fesmu_entity_v1_schedule_entity_proto_depIdxs = []int32{
-	9,  // 0: contract.entity.v1.ScheduleEntry.kind:type_name -> contract.enum.v1.ScheduleEntryKind
-	10, // 1: contract.entity.v1.ScheduleEntry.weeks:type_name -> contract.enum.v1.ScheduleWeeks
-	11, // 2: contract.entity.v1.SchedulePeriod.kind:type_name -> contract.enum.v1.SchedulePeriodKind
+	10, // 0: contract.entity.v1.ScheduleEntry.kind:type_name -> contract.enum.v1.ScheduleEntryKind
+	11, // 1: contract.entity.v1.ScheduleEntry.weeks:type_name -> contract.enum.v1.ScheduleWeeks
+	12, // 2: contract.entity.v1.SchedulePeriod.kind:type_name -> contract.enum.v1.SchedulePeriodKind
 	0,  // 3: contract.entity.v1.ScheduleTimetable.program:type_name -> contract.entity.v1.ScheduleProgram
 	1,  // 4: contract.entity.v1.ScheduleTimetable.semester:type_name -> contract.entity.v1.ScheduleSemester
 	3,  // 5: contract.entity.v1.ScheduleTimetable.slots:type_name -> contract.entity.v1.ScheduleSlot
 	2,  // 6: contract.entity.v1.ScheduleTimetable.subjects:type_name -> contract.entity.v1.ScheduleSubject
 	4,  // 7: contract.entity.v1.ScheduleTimetable.entries:type_name -> contract.entity.v1.ScheduleEntry
 	5,  // 8: contract.entity.v1.ScheduleTimetable.periods:type_name -> contract.entity.v1.SchedulePeriod
-	12, // 9: contract.entity.v1.ScheduleTimetable.created_at:type_name -> google.protobuf.Timestamp
-	12, // 10: contract.entity.v1.ScheduleTimetable.updated_at:type_name -> google.protobuf.Timestamp
-	13, // 11: contract.entity.v1.ScheduleTimetable.format:type_name -> contract.enum.v1.ScheduleFormat
+	13, // 9: contract.entity.v1.ScheduleTimetable.created_at:type_name -> google.protobuf.Timestamp
+	13, // 10: contract.entity.v1.ScheduleTimetable.updated_at:type_name -> google.protobuf.Timestamp
+	14, // 11: contract.entity.v1.ScheduleTimetable.format:type_name -> contract.enum.v1.ScheduleFormat
 	6,  // 12: contract.entity.v1.ScheduleTimetable.lectures:type_name -> contract.entity.v1.ScheduleLecture
 	7,  // 13: contract.entity.v1.ScheduleTimetable.cycles:type_name -> contract.entity.v1.ScheduleCycle
-	14, // [14:14] is the sub-list for method output_type
-	14, // [14:14] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	8,  // 14: contract.entity.v1.ScheduleTimetable.calendar_occurrences:type_name -> contract.entity.v1.ScheduleCalendarOccurrence
+	15, // [15:15] is the sub-list for method output_type
+	15, // [15:15] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_fesmu_entity_v1_schedule_entity_proto_init() }
@@ -1065,7 +1141,7 @@ func file_fesmu_entity_v1_schedule_entity_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_fesmu_entity_v1_schedule_entity_proto_rawDesc), len(file_fesmu_entity_v1_schedule_entity_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

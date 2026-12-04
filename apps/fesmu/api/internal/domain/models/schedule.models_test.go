@@ -44,6 +44,37 @@ func TestScheduleValidateAcceptsAWellFormedTimetable(t *testing.T) {
 	}
 }
 
+func TestScheduleCalendarKeysPreserveRecurringWeekAndSkipHoliday(t *testing.T) {
+	timetable := validTimetable()
+	timetable.Semester.End = "2026-09-30"
+	timetable.Entries[0].Weeks = enum.ScheduleWeeks_SCHEDULE_WEEKS_DENOMINATOR
+	timetable.Periods = []*entity.SchedulePeriod{{
+		Id: "holiday", Kind: enum.SchedulePeriodKind_SCHEDULE_PERIOD_KIND_HOLIDAY,
+		Label: "Праздник", From: "2026-09-07", To: "2026-09-07",
+	}}
+	before, err := NewSchedule(timetable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	timetable.Entries[0].Weekday = 4
+	after, err := NewSchedule(timetable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := after.PreserveCalendarOccurrences(before); err != nil {
+		t.Fatal(err)
+	}
+	view, err := after.ToProto()
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := view.GetCalendarOccurrences()
+	if len(keys) != 2 || keys[0].GetDate() != "2026-09-10" || keys[0].GetKey() == "weekly:e1" ||
+		keys[1].GetDate() != "2026-09-24" || keys[1].GetKey() != "weekly:e1" {
+		t.Fatalf("unexpected recurring calendar keys: %v", keys)
+	}
+}
+
 func TestScheduleValidateRejects(t *testing.T) {
 	cases := map[string]struct {
 		mutate func(*entity.ScheduleTimetable)

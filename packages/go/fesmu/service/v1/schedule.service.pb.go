@@ -537,12 +537,13 @@ const file_fesmu_service_v1_schedule_service_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"L\n" +
 	"\x16ScheduleDeleteResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage2\x9f\x04\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage2\x93\x05\n" +
 	"\x0fScheduleService\x12f\n" +
 	"\rScheduleFetch\x12).contract.service.v1.ScheduleFetchRequest\x1a*.contract.service.v1.ScheduleFetchResponse\x12c\n" +
 	"\fScheduleByID\x12(.contract.service.v1.ScheduleByIDRequest\x1a).contract.service.v1.ScheduleByIDResponse\x12i\n" +
 	"\x0eScheduleCreate\x12*.contract.service.v1.ScheduleCreateRequest\x1a+.contract.service.v1.ScheduleCreateResponse\x12i\n" +
-	"\x0eScheduleUpdate\x12*.contract.service.v1.ScheduleUpdateRequest\x1a+.contract.service.v1.ScheduleUpdateResponse\x12i\n" +
+	"\x0eScheduleUpdate\x12*.contract.service.v1.ScheduleUpdateRequest\x1a+.contract.service.v1.ScheduleUpdateResponse\x12r\n" +
+	"\x17ScheduleUpdateVersioned\x12*.contract.service.v1.ScheduleUpdateRequest\x1a+.contract.service.v1.ScheduleUpdateResponse\x12i\n" +
 	"\x0eScheduleDelete\x12*.contract.service.v1.ScheduleDeleteRequest\x1a+.contract.service.v1.ScheduleDeleteResponseB\xc8\x01\n" +
 	"\x17com.contract.service.v1B\x14ScheduleServiceProtoP\x01Z)fesmu/contract/fesmu/service/v1;servicev1\xa2\x02\x03CSX\xaa\x02\x13Contract.Service.V1\xca\x02\x13Contract\\Service\\V1\xe2\x02\x1fContract\\Service\\V1\\GPBMetadata\xea\x02\x15Contract::Service::V1b\x06proto3"
 
@@ -581,14 +582,16 @@ var file_fesmu_service_v1_schedule_service_proto_depIdxs = []int32{
 	2,  // 5: contract.service.v1.ScheduleService.ScheduleByID:input_type -> contract.service.v1.ScheduleByIDRequest
 	4,  // 6: contract.service.v1.ScheduleService.ScheduleCreate:input_type -> contract.service.v1.ScheduleCreateRequest
 	6,  // 7: contract.service.v1.ScheduleService.ScheduleUpdate:input_type -> contract.service.v1.ScheduleUpdateRequest
-	8,  // 8: contract.service.v1.ScheduleService.ScheduleDelete:input_type -> contract.service.v1.ScheduleDeleteRequest
-	1,  // 9: contract.service.v1.ScheduleService.ScheduleFetch:output_type -> contract.service.v1.ScheduleFetchResponse
-	3,  // 10: contract.service.v1.ScheduleService.ScheduleByID:output_type -> contract.service.v1.ScheduleByIDResponse
-	5,  // 11: contract.service.v1.ScheduleService.ScheduleCreate:output_type -> contract.service.v1.ScheduleCreateResponse
-	7,  // 12: contract.service.v1.ScheduleService.ScheduleUpdate:output_type -> contract.service.v1.ScheduleUpdateResponse
-	9,  // 13: contract.service.v1.ScheduleService.ScheduleDelete:output_type -> contract.service.v1.ScheduleDeleteResponse
-	9,  // [9:14] is the sub-list for method output_type
-	4,  // [4:9] is the sub-list for method input_type
+	6,  // 8: contract.service.v1.ScheduleService.ScheduleUpdateVersioned:input_type -> contract.service.v1.ScheduleUpdateRequest
+	8,  // 9: contract.service.v1.ScheduleService.ScheduleDelete:input_type -> contract.service.v1.ScheduleDeleteRequest
+	1,  // 10: contract.service.v1.ScheduleService.ScheduleFetch:output_type -> contract.service.v1.ScheduleFetchResponse
+	3,  // 11: contract.service.v1.ScheduleService.ScheduleByID:output_type -> contract.service.v1.ScheduleByIDResponse
+	5,  // 12: contract.service.v1.ScheduleService.ScheduleCreate:output_type -> contract.service.v1.ScheduleCreateResponse
+	7,  // 13: contract.service.v1.ScheduleService.ScheduleUpdate:output_type -> contract.service.v1.ScheduleUpdateResponse
+	7,  // 14: contract.service.v1.ScheduleService.ScheduleUpdateVersioned:output_type -> contract.service.v1.ScheduleUpdateResponse
+	9,  // 15: contract.service.v1.ScheduleService.ScheduleDelete:output_type -> contract.service.v1.ScheduleDeleteResponse
+	10, // [10:16] is the sub-list for method output_type
+	4,  // [4:10] is the sub-list for method input_type
 	4,  // [4:4] is the sub-list for extension type_name
 	4,  // [4:4] is the sub-list for extension extendee
 	0,  // [0:4] is the sub-list for field type_name

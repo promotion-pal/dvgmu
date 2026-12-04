@@ -8,6 +8,7 @@ import (
 	"dvgmu/api/internal/domain/models"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type ScheduleStorage struct {
@@ -56,28 +57,28 @@ func (s *ScheduleStorage) ScheduleCreate(ctx context.Context, schedule *models.S
 	return schedule.ID, nil
 }
 
-func (s *ScheduleStorage) ScheduleUpdate(ctx context.Context, schedule *models.Schedule, expectedUpdatedAt time.Time) error {
-	query := s.db.WithContext(ctx).Model(&models.Schedule{}).Where("id = ?", schedule.ID)
-	res := query.Session(&gorm.Session{}).Where("updated_at = ?", expectedUpdatedAt).
-		Updates(map[string]any{
+func (s *ScheduleStorage) ScheduleUpdate(ctx context.Context, schedule *models.Schedule, expectedUpdatedAt *time.Time) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var current models.Schedule
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&current, "id = ?", schedule.ID).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return models.ErrScheduleNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if expectedUpdatedAt != nil && !current.UpdatedAt.Equal(*expectedUpdatedAt) {
+			return models.ErrScheduleStale
+		}
+		if err := schedule.PreserveCalendarOccurrences(&current); err != nil {
+			return err
+		}
+		return tx.Model(&current).Updates(map[string]any{
 			"program_id": schedule.ProgramID, "course": schedule.Course, "title": schedule.Title,
 			"semester_start": schedule.SemesterStart, "body": schedule.Body,
 			"updated_at": gorm.Expr("GREATEST(?, updated_at + INTERVAL '1 microsecond')", schedule.UpdatedAt),
-		})
-	if res.Error != nil {
-		return res.Error
-	}
-	if res.RowsAffected == 0 {
-		var count int64
-		if err := query.Count(&count).Error; err != nil {
-			return err
-		}
-		if count == 0 {
-			return models.ErrScheduleNotFound
-		}
-		return models.ErrScheduleStale
-	}
-	return nil
+		}).Error
+	})
 }
 
 func (s *ScheduleStorage) ScheduleDelete(ctx context.Context, id string) error {

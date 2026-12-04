@@ -27,7 +27,7 @@ export const scheduleApi = {
     },
 
     async update(timetable: ScheduleTimetable, updatedAt: Timestamp | undefined): Promise<void> {
-        await client.scheduleUpdate({ item: { ...toMessage(timetable), updatedAt } });
+        await client.scheduleUpdateVersioned({ item: { ...toMessage(timetable), updatedAt } });
     },
 
     async remove(id: string): Promise<void> {

@@ -10,12 +10,12 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	entity "fesmu/contract/fesmu/entity/v1"
-	enum "fesmu/contract/fesmu/enum/v1"
-	pb "fesmu/contract/fesmu/service/v1"
 	"dvgmu/api/internal/auth"
 	"dvgmu/api/internal/domain/models"
 	"dvgmu/api/internal/service"
+	entity "fesmu/contract/fesmu/entity/v1"
+	enum "fesmu/contract/fesmu/enum/v1"
+	pb "fesmu/contract/fesmu/service/v1"
 )
 
 func validTimetable() *entity.ScheduleTimetable {
@@ -62,12 +62,12 @@ func (m *memoryScheduleStorage) ScheduleCreate(_ context.Context, r *models.Sche
 	return r.ID, nil
 }
 
-func (m *memoryScheduleStorage) ScheduleUpdate(_ context.Context, r *models.Schedule, expectedUpdatedAt time.Time) error {
+func (m *memoryScheduleStorage) ScheduleUpdate(_ context.Context, r *models.Schedule, expectedUpdatedAt *time.Time) error {
 	old, ok := m.records[r.ID]
 	if !ok {
 		return models.ErrScheduleNotFound
 	}
-	if !old.UpdatedAt.Equal(expectedUpdatedAt) {
+	if expectedUpdatedAt != nil && !old.UpdatedAt.Equal(*expectedUpdatedAt) {
 		return models.ErrScheduleStale
 	}
 	r.CreatedAt = old.CreatedAt
@@ -114,16 +114,30 @@ func TestScheduleCreateFetchUpdateDelete(t *testing.T) {
 
 	edited := list.Msg.GetList()[0]
 	edited.Title = "Новое название"
-	if _, err := h.ScheduleUpdate(editor, connect.NewRequest(&pb.ScheduleUpdateRequest{Item: edited})); err != nil {
+	if _, err := h.ScheduleUpdateVersioned(editor, connect.NewRequest(&pb.ScheduleUpdateRequest{Item: edited})); err != nil {
 		t.Fatal(err)
 	}
 	edited.Title = "Устаревшее изменение"
-	if _, err := h.ScheduleUpdate(editor, connect.NewRequest(&pb.ScheduleUpdateRequest{Item: edited})); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	if _, err := h.ScheduleUpdateVersioned(editor, connect.NewRequest(&pb.ScheduleUpdateRequest{Item: edited})); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("expected FailedPrecondition for stale edit, got %v", err)
+	}
+	if _, err := h.ScheduleUpdate(editor, connect.NewRequest(&pb.ScheduleUpdateRequest{Item: edited})); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("legacy update with a stale version: %v", err)
 	}
 	got, _ := h.ScheduleByID(ctx, connect.NewRequest(&pb.ScheduleByIDRequest{Id: id}))
 	if got.Msg.GetItem().GetTitle() != "Новое название" {
 		t.Fatalf("update not applied: %v", got.Msg.GetItem().GetTitle())
+	}
+	edited.UpdatedAt = nil
+	if _, err := h.ScheduleUpdateVersioned(editor, connect.NewRequest(&pb.ScheduleUpdateRequest{Item: edited})); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("expected the new RPC to require a version, got %v", err)
+	}
+	if _, err := h.ScheduleUpdate(editor, connect.NewRequest(&pb.ScheduleUpdateRequest{Item: edited})); err != nil {
+		t.Fatalf("legacy update without a version: %v", err)
+	}
+	got, err = h.ScheduleByID(ctx, connect.NewRequest(&pb.ScheduleByIDRequest{Id: id}))
+	if err != nil || got.Msg.GetItem().GetTitle() != edited.Title {
+		t.Fatalf("legacy update not applied: %v, %v", got, err)
 	}
 
 	if _, err := h.ScheduleDelete(editor, connect.NewRequest(&pb.ScheduleDeleteRequest{Id: id})); err != nil {
@@ -160,7 +174,7 @@ func TestScheduleHandlerMapsErrorsToStatusCodes(t *testing.T) {
 	}
 
 	missing.UpdatedAt = nil
-	_, err = h.ScheduleUpdate(ctx, connect.NewRequest(&pb.ScheduleUpdateRequest{Item: missing}))
+	_, err = h.ScheduleUpdateVersioned(ctx, connect.NewRequest(&pb.ScheduleUpdateRequest{Item: missing}))
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("update without a known version must be InvalidArgument, got %v", err)
 	}
@@ -175,8 +189,9 @@ func TestScheduleWritesRequireEditPermission(t *testing.T) {
 	}{{t.Context(), connect.CodeUnauthenticated}, {student, connect.CodePermissionDenied}} {
 		_, createErr := h.ScheduleCreate(tc.ctx, connect.NewRequest(&pb.ScheduleCreateRequest{}))
 		_, updateErr := h.ScheduleUpdate(tc.ctx, connect.NewRequest(&pb.ScheduleUpdateRequest{}))
+		_, versionedErr := h.ScheduleUpdateVersioned(tc.ctx, connect.NewRequest(&pb.ScheduleUpdateRequest{}))
 		_, deleteErr := h.ScheduleDelete(tc.ctx, connect.NewRequest(&pb.ScheduleDeleteRequest{}))
-		for _, err := range []error{createErr, updateErr, deleteErr} {
+		for _, err := range []error{createErr, updateErr, versionedErr, deleteErr} {
 			if connect.CodeOf(err) != tc.want {
 				t.Errorf("write error = %v, want %v", err, tc.want)
 			}

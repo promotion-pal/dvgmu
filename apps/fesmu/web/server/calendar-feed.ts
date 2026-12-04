@@ -78,11 +78,13 @@ export async function serveCalendar(req: IncomingMessage, res: ServerResponse, a
             if (item.updatedAt) modified = new Date(Number(item.updatedAt.seconds) * 1000);
             const lessons = calendarLessons(timetable, { groupId: group, weekdays: [], subjectIds: [] },
                 { from: timetable.semester.start, to: timetable.semester.end });
+            const occurrenceKeys = new Map(item.calendarOccurrences.map(({ seriesId, date, key }) => [seriesId + ":" + date, key]));
             // Explicit events keep every lesson visible in clients that skip RDATE-only series.
             const seen = new Set<string>();
             events = lessons.map(lesson => {
                 // Preserve the original master UID for the first occurrence of each series.
-                const key = seen.has(lesson.seriesId) ? lesson.id : lesson.seriesId;
+                const fallback = seen.has(lesson.seriesId) ? lesson.id : lesson.seriesId;
+                const key = occurrenceKeys.get(lesson.seriesId + ":" + lesson.from) ?? fallback;
                 seen.add(lesson.seriesId);
                 return {
                     id: JSON.stringify([timetableId, key]), name: lesson.title, location: lesson.location,

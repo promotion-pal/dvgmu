@@ -45,6 +45,9 @@ const (
 	// ScheduleServiceScheduleUpdateProcedure is the fully-qualified name of the ScheduleService's
 	// ScheduleUpdate RPC.
 	ScheduleServiceScheduleUpdateProcedure = "/contract.service.v1.ScheduleService/ScheduleUpdate"
+	// ScheduleServiceScheduleUpdateVersionedProcedure is the fully-qualified name of the
+	// ScheduleService's ScheduleUpdateVersioned RPC.
+	ScheduleServiceScheduleUpdateVersionedProcedure = "/contract.service.v1.ScheduleService/ScheduleUpdateVersioned"
 	// ScheduleServiceScheduleDeleteProcedure is the fully-qualified name of the ScheduleService's
 	// ScheduleDelete RPC.
 	ScheduleServiceScheduleDeleteProcedure = "/contract.service.v1.ScheduleService/ScheduleDelete"
@@ -56,6 +59,8 @@ type ScheduleServiceClient interface {
 	ScheduleByID(context.Context, *connect.Request[v1.ScheduleByIDRequest]) (*connect.Response[v1.ScheduleByIDResponse], error)
 	ScheduleCreate(context.Context, *connect.Request[v1.ScheduleCreateRequest]) (*connect.Response[v1.ScheduleCreateResponse], error)
 	ScheduleUpdate(context.Context, *connect.Request[v1.ScheduleUpdateRequest]) (*connect.Response[v1.ScheduleUpdateResponse], error)
+	// Requires item.updated_at from the timetable that was opened for editing.
+	ScheduleUpdateVersioned(context.Context, *connect.Request[v1.ScheduleUpdateRequest]) (*connect.Response[v1.ScheduleUpdateResponse], error)
 	ScheduleDelete(context.Context, *connect.Request[v1.ScheduleDeleteRequest]) (*connect.Response[v1.ScheduleDeleteResponse], error)
 }
 
@@ -94,6 +99,12 @@ func NewScheduleServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(scheduleServiceMethods.ByName("ScheduleUpdate")),
 			connect.WithClientOptions(opts...),
 		),
+		scheduleUpdateVersioned: connect.NewClient[v1.ScheduleUpdateRequest, v1.ScheduleUpdateResponse](
+			httpClient,
+			baseURL+ScheduleServiceScheduleUpdateVersionedProcedure,
+			connect.WithSchema(scheduleServiceMethods.ByName("ScheduleUpdateVersioned")),
+			connect.WithClientOptions(opts...),
+		),
 		scheduleDelete: connect.NewClient[v1.ScheduleDeleteRequest, v1.ScheduleDeleteResponse](
 			httpClient,
 			baseURL+ScheduleServiceScheduleDeleteProcedure,
@@ -105,11 +116,12 @@ func NewScheduleServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // scheduleServiceClient implements ScheduleServiceClient.
 type scheduleServiceClient struct {
-	scheduleFetch  *connect.Client[v1.ScheduleFetchRequest, v1.ScheduleFetchResponse]
-	scheduleByID   *connect.Client[v1.ScheduleByIDRequest, v1.ScheduleByIDResponse]
-	scheduleCreate *connect.Client[v1.ScheduleCreateRequest, v1.ScheduleCreateResponse]
-	scheduleUpdate *connect.Client[v1.ScheduleUpdateRequest, v1.ScheduleUpdateResponse]
-	scheduleDelete *connect.Client[v1.ScheduleDeleteRequest, v1.ScheduleDeleteResponse]
+	scheduleFetch           *connect.Client[v1.ScheduleFetchRequest, v1.ScheduleFetchResponse]
+	scheduleByID            *connect.Client[v1.ScheduleByIDRequest, v1.ScheduleByIDResponse]
+	scheduleCreate          *connect.Client[v1.ScheduleCreateRequest, v1.ScheduleCreateResponse]
+	scheduleUpdate          *connect.Client[v1.ScheduleUpdateRequest, v1.ScheduleUpdateResponse]
+	scheduleUpdateVersioned *connect.Client[v1.ScheduleUpdateRequest, v1.ScheduleUpdateResponse]
+	scheduleDelete          *connect.Client[v1.ScheduleDeleteRequest, v1.ScheduleDeleteResponse]
 }
 
 // ScheduleFetch calls contract.service.v1.ScheduleService.ScheduleFetch.
@@ -132,6 +144,11 @@ func (c *scheduleServiceClient) ScheduleUpdate(ctx context.Context, req *connect
 	return c.scheduleUpdate.CallUnary(ctx, req)
 }
 
+// ScheduleUpdateVersioned calls contract.service.v1.ScheduleService.ScheduleUpdateVersioned.
+func (c *scheduleServiceClient) ScheduleUpdateVersioned(ctx context.Context, req *connect.Request[v1.ScheduleUpdateRequest]) (*connect.Response[v1.ScheduleUpdateResponse], error) {
+	return c.scheduleUpdateVersioned.CallUnary(ctx, req)
+}
+
 // ScheduleDelete calls contract.service.v1.ScheduleService.ScheduleDelete.
 func (c *scheduleServiceClient) ScheduleDelete(ctx context.Context, req *connect.Request[v1.ScheduleDeleteRequest]) (*connect.Response[v1.ScheduleDeleteResponse], error) {
 	return c.scheduleDelete.CallUnary(ctx, req)
@@ -143,6 +160,8 @@ type ScheduleServiceHandler interface {
 	ScheduleByID(context.Context, *connect.Request[v1.ScheduleByIDRequest]) (*connect.Response[v1.ScheduleByIDResponse], error)
 	ScheduleCreate(context.Context, *connect.Request[v1.ScheduleCreateRequest]) (*connect.Response[v1.ScheduleCreateResponse], error)
 	ScheduleUpdate(context.Context, *connect.Request[v1.ScheduleUpdateRequest]) (*connect.Response[v1.ScheduleUpdateResponse], error)
+	// Requires item.updated_at from the timetable that was opened for editing.
+	ScheduleUpdateVersioned(context.Context, *connect.Request[v1.ScheduleUpdateRequest]) (*connect.Response[v1.ScheduleUpdateResponse], error)
 	ScheduleDelete(context.Context, *connect.Request[v1.ScheduleDeleteRequest]) (*connect.Response[v1.ScheduleDeleteResponse], error)
 }
 
@@ -177,6 +196,12 @@ func NewScheduleServiceHandler(svc ScheduleServiceHandler, opts ...connect.Handl
 		connect.WithSchema(scheduleServiceMethods.ByName("ScheduleUpdate")),
 		connect.WithHandlerOptions(opts...),
 	)
+	scheduleServiceScheduleUpdateVersionedHandler := connect.NewUnaryHandler(
+		ScheduleServiceScheduleUpdateVersionedProcedure,
+		svc.ScheduleUpdateVersioned,
+		connect.WithSchema(scheduleServiceMethods.ByName("ScheduleUpdateVersioned")),
+		connect.WithHandlerOptions(opts...),
+	)
 	scheduleServiceScheduleDeleteHandler := connect.NewUnaryHandler(
 		ScheduleServiceScheduleDeleteProcedure,
 		svc.ScheduleDelete,
@@ -193,6 +218,8 @@ func NewScheduleServiceHandler(svc ScheduleServiceHandler, opts ...connect.Handl
 			scheduleServiceScheduleCreateHandler.ServeHTTP(w, r)
 		case ScheduleServiceScheduleUpdateProcedure:
 			scheduleServiceScheduleUpdateHandler.ServeHTTP(w, r)
+		case ScheduleServiceScheduleUpdateVersionedProcedure:
+			scheduleServiceScheduleUpdateVersionedHandler.ServeHTTP(w, r)
 		case ScheduleServiceScheduleDeleteProcedure:
 			scheduleServiceScheduleDeleteHandler.ServeHTTP(w, r)
 		default:
@@ -218,6 +245,10 @@ func (UnimplementedScheduleServiceHandler) ScheduleCreate(context.Context, *conn
 
 func (UnimplementedScheduleServiceHandler) ScheduleUpdate(context.Context, *connect.Request[v1.ScheduleUpdateRequest]) (*connect.Response[v1.ScheduleUpdateResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.ScheduleService.ScheduleUpdate is not implemented"))
+}
+
+func (UnimplementedScheduleServiceHandler) ScheduleUpdateVersioned(context.Context, *connect.Request[v1.ScheduleUpdateRequest]) (*connect.Response[v1.ScheduleUpdateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.ScheduleService.ScheduleUpdateVersioned is not implemented"))
 }
 
 func (UnimplementedScheduleServiceHandler) ScheduleDelete(context.Context, *connect.Request[v1.ScheduleDeleteRequest]) (*connect.Response[v1.ScheduleDeleteResponse], error) {

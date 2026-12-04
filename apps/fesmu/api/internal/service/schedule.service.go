@@ -9,14 +9,14 @@ import (
 
 	"github.com/google/uuid"
 
-	entity "fesmu/contract/fesmu/entity/v1"
 	"dvgmu/api/internal/domain/models"
 	"dvgmu/api/internal/utils"
+	entity "fesmu/contract/fesmu/entity/v1"
 )
 
 type ScheduleSaver interface {
 	ScheduleCreate(ctx context.Context, schedule *models.Schedule) (string, error)
-	ScheduleUpdate(ctx context.Context, schedule *models.Schedule, expectedUpdatedAt time.Time) error
+	ScheduleUpdate(ctx context.Context, schedule *models.Schedule, expectedUpdatedAt *time.Time) error
 	ScheduleDelete(ctx context.Context, id string) error
 }
 
@@ -97,16 +97,20 @@ func (s *ScheduleService) ScheduleCreate(ctx context.Context, timetable *entity.
 	return id, nil
 }
 
-func (s *ScheduleService) ScheduleUpdate(ctx context.Context, timetable *entity.ScheduleTimetable) error {
+func (s *ScheduleService) ScheduleUpdate(ctx context.Context, timetable *entity.ScheduleTimetable, requireVersion bool) error {
 	const op = "Schedule.ScheduleUpdate"
 	log := s.log.With(slog.String("op", op), slog.String("schedule_id", timetable.GetId()))
 
 	if timetable.GetId() == "" {
 		return fmt.Errorf("%w: не указан идентификатор расписания", models.ErrScheduleInvalid)
 	}
-	expectedUpdatedAt := timetable.GetUpdatedAt()
-	if err := expectedUpdatedAt.CheckValid(); err != nil {
-		return fmt.Errorf("%w: откройте расписание заново перед сохранением", models.ErrScheduleInvalid)
+	var expectedUpdatedAt *time.Time
+	if version := timetable.GetUpdatedAt(); requireVersion || version != nil {
+		if err := version.CheckValid(); err != nil {
+			return fmt.Errorf("%w: откройте расписание заново перед сохранением", models.ErrScheduleInvalid)
+		}
+		at := version.AsTime()
+		expectedUpdatedAt = &at
 	}
 
 	schedule, err := models.NewSchedule(timetable)
@@ -115,7 +119,7 @@ func (s *ScheduleService) ScheduleUpdate(ctx context.Context, timetable *entity.
 		return err
 	}
 
-	if err := s.saver.ScheduleUpdate(ctx, schedule, expectedUpdatedAt.AsTime()); err != nil {
+	if err := s.saver.ScheduleUpdate(ctx, schedule, expectedUpdatedAt); err != nil {
 		if errors.Is(err, models.ErrScheduleStale) {
 			return err
 		}
