@@ -30,13 +30,13 @@
 | **fesmu web** | `apps/fesmu/web` | Интерфейс портала | — | браузер |
 | **fesmu api** | `apps/fesmu/api` | Логика портала: расписание, закупки, тесты, экзаменационное тестирование, справки, опросы, права. Шлюз к сервисам. | 5 баз: purchase, infrastructure, tests, exam tests, library | fesmu web |
 | **auth** | `services/auth` | Вход через AD (AD FS), токены fesmu, SAML IdP для Yandex 360, активация и смена пароля в AD | identities, refresh_tokens | браузер, fesmu api, Yandex 360 |
-| **mdm** | `services/mdm` | Главный справочник людей: пользователи, студенты, сотрудники, роли, доступы, подразделения, связка с AD (`ad_object_id`) | да | auth, fesmu api, sync |
+| **mdm** | `services/mdm` | Главный справочник людей: пользователи, студенты, сотрудники, роли, доступы, подразделения, связка с AD (`ad_object_id`) | да | auth, fesmu api, schedula, sync |
 | **analytics** | `services/analytics` | Опросы по QR и их ответы | да | fesmu api |
 | **tickets** | `services/tickets` | Заявки (общежитие, здания) | да | fesmu api |
 | **file** | `services/file` | Генерация документов (справки), разбор Excel | да | fesmu api |
 | **notification** | `services/notification` | Отправка писем (SMTP) | — | сейчас в репозитории никто не вызывает |
 | **facilities** | [`services/facilities`](services/facilities/README.md) | Помещения, корпуса, клинические базы, закрепление за кафедрами и закрытия | PostgreSQL | fesmu api, schedula |
-| **schedula** | [`services/schedula`](services/schedula/README.md) | Academic events, venues, conflict checks, and changes to the published timetable | PostgreSQL | fesmu api |
+| **schedula** | [`services/schedula`](services/schedula/README.md) | Учебная нагрузка, назначения, проверки конфликтов и публикация датированных занятий | PostgreSQL | fesmu api |
 | **sync** | `services/sync` | Сверка MDM ↔ AD: читает обе стороны и пишет расхождения в лог | — | запускается по таймеру |
 
 Продовый `apps/fesmu/docker-compose.yml` содержит API, веб и все шесть БД
@@ -79,10 +79,10 @@
 | fesmu api | mdm | прокси `contract.service.UserService` | люди, роли, доступы (только ADMIN) |
 | fesmu api | analytics | прокси (только чтение) + модуль `survey` (запись) | опросы и отчёты |
 | fesmu api | tickets | прокси (право раздела «Заявки») | заявки |
-| fesmu api | schedula | Connect RPC with a service token and the verified session UUID | Personal timetable, editing, and public timetable |
+| fesmu api | schedula | Connect RPC со служебным токеном и UUID подтверждённой сессии для закрытых RPC | Личное расписание, планирование и публичный архив |
 | fesmu api | facilities | `RoomService` | Управление фондом и отчёт по выбранным помещениям |
 | schedula | facilities | `RoomService` | Перенос прежнего фонда, обновление локальных данных для размещения и запись через совместимые RPC расписания |
-| schedula | mdm | `UserService`, `UserDirectoryService` | Effective permissions, student groups and counts, and instructor directory |
+| schedula | mdm | `UserService`, `UserDirectoryService` | Эффективные права, группы и численность студентов, справочник преподавателей |
 | fesmu api | file | клиент `FilesService` | справки |
 | auth | AD FS | WS-Trust | проверка пароля → objectGUID |
 | auth | mdm | `UserFetchByADObjectID` (служебный токен) | человек и роли по objectGUID |
@@ -149,7 +149,7 @@ make dev-seed    # тестовые люди в MDM
 make dev-down
 ```
 
-The local stack starts Schedula with its own PostgreSQL database. Open `/lk/schedula` for the signed-in timetable or `/schedula` for the public timetable. See the [Schedula developer guide](services/schedula/README.md) for gateway configuration.
+Локальный стек запускает Schedula и Facilities с отдельной PostgreSQL для каждого сервиса. В кабинете расписание открывается на `/lk/schedula`, реестр помещений — на `/lk/infrastructure/rooms`. Публичный архив доступен на `/schedula`. [Настройки шлюза и сервисов расписания](services/schedula/README.md#контейнер-и-конфигурация)
 
 **Данные.** Локальные базы новые и пустые: боевые опросы, заявки и люди лежат в базах на сервере. Чтобы работать с реальными данными, загрузите копию базы:
 
