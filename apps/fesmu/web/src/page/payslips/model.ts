@@ -1,4 +1,6 @@
-export type Money = number | null; // integer kopecks; null means the amount was not supplied
+import { money, period, type Money } from "../../features/salaria/format.ts";
+export { money, period, titles, type Money } from "../../features/salaria/format.ts";
+
 export type Group = "add" | "take" | "paid";
 export type Totals = Record<"add" | "take" | "due", Money>;
 
@@ -45,22 +47,6 @@ export interface PayslipSource {
   months: readonly number[];
   documents(month: number): Document[];
   pdf(document: Slip): string | undefined;
-}
-
-export const titles = {
-  add: "Начислено",
-  take: "Удержано",
-  due: "К выплате",
-  paid: "Выплачено",
-} as const;
-
-const rubles = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const money = (value?: Money) =>
-  value == null ? "Нет данных" : rubles.format(value / 100) + " ₽";
-
-export function period(month: number, short = false) {
-  const name = new Date(2026, month - 1).toLocaleString("ru-RU", { month: short ? "short" : "long" });
-  return (short ? name : name[0].toUpperCase() + name.slice(1)) + " 2026";
 }
 
 export const description = (d: Slip) => `${period(d.month)} · № ${d.id} · версия ${d.ver}`;

@@ -1,3 +1,4 @@
+import { ThemeButton } from "@/features/salaria/ThemeButton";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -10,8 +11,6 @@ import {
   FlaskConical,
   Layers,
   MessagesSquare,
-  Moon,
-  Sun,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useHeader } from "@/widgets/layout/header";
@@ -29,28 +28,6 @@ import s from "./payslips.module.css";
 
 type Popup = "period" | "demo" | "notice" | Question;
 type View = "docs" | "summary" | "requests";
-
-function ThemeButton() {
-  const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
-  useEffect(() => {
-    const classes = document.documentElement.classList;
-    const original = classes.contains("dark");
-    classes.toggle("dark", dark);
-    return () => {
-      classes.toggle("dark", original);
-    };
-  }, [dark]);
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label={dark ? "Светлая тема" : "Тёмная тема"}
-      onClick={() => setDark(!dark)}
-    >
-      {dark ? <Sun /> : <Moon />}
-    </Button>
-  );
-}
 
 function focusSlip(id: string) {
   const el = document.getElementById(id);

@@ -3,7 +3,7 @@ import type { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListTodoIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
 import { ACCESS, isLocalStaff } from "@/shared/config/access";
 import { PermissionSection, PURCHASE_SECTIONS, permsFor, permsForAny } from "@/shared/config/permissions";
-import { payslipsDemo, ROUTE } from "@/shared/config/path";
+import { payrollDemo, payslipsDemo, ROUTE } from "@/shared/config/path";
 
 interface NavItem {
     title: string;
@@ -122,7 +122,10 @@ export const visibleGroups = (hasRole: HasRole, hasPermission: HasPermission, ro
     if (payslipsDemo && isLocalStaff(roles)) {
         groups.unshift({
             label: "Сотруднику",
-            items: [{ title: payslipsDemo.title, url: payslipsDemo.path, icon: ReceiptTextIcon }],
+            items: [
+                { title: payslipsDemo.title, url: payslipsDemo.path, icon: ReceiptTextIcon },
+                ...(payrollDemo ? [{ title: payrollDemo.title, url: payrollDemo.path, icon: ChartColumnIcon }] : []),
+            ],
         });
     }
     return groups;

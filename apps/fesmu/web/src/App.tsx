@@ -8,7 +8,7 @@ import { PermissionAction, PermissionSection, PURCHASE_SECTIONS, permsFor, perms
 import CertificatesPage from "./page/admin/certificates/Certificates";
 import DeaneryStudentsPage from "./page/deanery/DeaneryStudents";
 import { ACCESS, isLocalStaff } from "./shared/config/access";
-import { LEGACY_LK_PREFIXES, LK, payslipsDemo, ROUTE } from "./shared/config/path";
+import { LEGACY_LK_PREFIXES, LK, payrollDemo, payslipsDemo, ROUTE } from "./shared/config/path";
 import { DocsPage } from "./page/Docs";
 import InfrastructurePage from "./page/Infrastructure";
 import InventoryPage from "./page/Inventory";
@@ -49,12 +49,14 @@ import HomePage from "./page/Home";
 
 const LocalPayslips = payslipsDemo && lazy(payslipsDemo.load);
 
-function PersonalPayslips() {
+const LocalPayroll = payrollDemo && lazy(payrollDemo.load);
+
+function LocalSalaria({ Page }: { Page: typeof LocalPayslips }) {
   const user = useUserProvider((s) => s.user);
-  if (!LocalPayslips || !user || !isLocalStaff(user.roles)) return <NotFoundPage />;
+  if (!Page || !user || !isLocalStaff(user.roles)) return <NotFoundPage />;
   return (
     <Suspense fallback={<p role="status">Загрузка…</p>}>
-      <LocalPayslips key={String(user.mdmId)} />
+      <Page key={String(user.mdmId)} />
     </Suspense>
   );
 }
@@ -87,7 +89,8 @@ function App() {
         <Route element={<Layout />}>
           <Route path={ROUTE.HOME} element={<HomePage />} />
           <Route path={ROUTE.USER.PROFILE} element={<ProfilePage />} />
-          {payslipsDemo && <Route path={payslipsDemo.path} element={<PersonalPayslips />} />}
+          {payslipsDemo && <Route path={payslipsDemo.path} element={<LocalSalaria Page={LocalPayslips} />} />}
+          {payrollDemo && <Route path={payrollDemo.path} element={<LocalSalaria Page={LocalPayroll} />} />}
 
           {/* Библиотека и методички в кабинете — всем, кто вошёл (опубликованные открыты и на /manuals). */}
           <Route path={ROUTE.LIBRARY.CATALOG} element={<LibraryPage />} />

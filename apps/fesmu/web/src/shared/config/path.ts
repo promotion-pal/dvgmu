@@ -12,6 +12,15 @@ export const payslipsDemo =
       }
     : null;
 
+export const payrollDemo =
+  import.meta.env.VITE_SALARIA_DEMO === "1" && import.meta.env.VITE_APP_VERSION === "local"
+    ? {
+        path: `${LK}/my/payroll-analytics`,
+        title: "Аналитика зарплаты",
+        load: () => import("@/page/payroll-analytics/PayrollAnalyticsPage"),
+      }
+    : null;
+
 const ROUTE = {
   HOME: LK,
   USER: {

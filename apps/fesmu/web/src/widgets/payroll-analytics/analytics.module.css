@@ -1,0 +1,505 @@
+.root,
+.dialog {
+  --accent-money: #6723d2;
+  --withheld: #a34a08;
+  --payable: #157447;
+  --tint: color-mix(in srgb, var(--accent-money) 8%, var(--card));
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+:global(.dark) :is(.root, .dialog) {
+  --accent-money: #bf9bff;
+  --withheld: #ffb570;
+  --payable: #71dca7;
+}
+.root {
+  max-width: 1250px;
+  width: 100%;
+  min-width: 0;
+  padding: 24px clamp(16px, 3vw, 42px) 48px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  container-type: inline-size;
+  scroll-margin-top: 78px;
+}
+.root h2 {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+.root button {
+  cursor: pointer;
+}
+.root button:focus-visible,
+.dialog button:focus-visible {
+  outline: 2px solid var(--accent-money);
+  outline-offset: 2px;
+}
+.root svg {
+  flex-shrink: 0;
+}
+.toolbar,
+.spread,
+.head,
+.rankLine,
+.total,
+.line,
+.part {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px 16px;
+  flex-wrap: wrap;
+}
+.head {
+  flex-wrap: nowrap;
+  margin-block: -6px;
+}
+.profile,
+.method dt {
+  font-weight: 600;
+}
+.actions,
+.date,
+.month,
+.back,
+.scope,
+.change,
+.notice,
+.tabs,
+.part,
+.readout > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.month {
+  font-size: clamp(21px, 3cqi, 28px);
+  font-weight: 680;
+  letter-spacing: -0.035em;
+}
+.date,
+.note,
+.metrics dt,
+.staffHead,
+.fieldLabel,
+.change {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  font-weight: 450;
+}
+.back,
+.add,
+.month:hover,
+.method dt,
+.change svg {
+  color: var(--accent-money);
+}
+.back {
+  width: fit-content;
+}
+.take {
+  color: var(--withheld);
+}
+.due {
+  color: var(--payable);
+}
+.unitPicker,
+.search {
+  width: min(100%, 345px);
+}
+.panel {
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: clamp(14px, 2cqi, 23px);
+  box-shadow: 0 2px 6px #00000005;
+}
+.panel h2 + p,
+.head + p {
+  margin-top: 5px;
+}
+.icon,
+.part {
+  color: var(--accent-money);
+  background: var(--tint);
+  border-radius: 10px;
+  padding: 10px;
+}
+.scope {
+  gap: 12px;
+}
+.scope > button {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.scope h2:focus {
+  outline: none;
+}
+.notice,
+.chip {
+  color: var(--withheld);
+  background: color-mix(in srgb, var(--withheld) 9%, var(--card));
+  border-radius: 7px;
+}
+.notice {
+  padding: 11px 14px;
+  margin-top: 12px;
+}
+.chip {
+  font-size: 12px;
+  display: inline-block;
+  padding: 2px 7px;
+  margin-top: 5px;
+  font-weight: 530;
+}
+.metrics {
+  margin-top: 19px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 12px;
+}
+.metrics dd,
+.readout strong {
+  font-size: clamp(17px, 1.68cqi, 22px);
+  font-weight: 670;
+  letter-spacing: -0.03em;
+  margin-top: 4px;
+}
+.metrics dd.note {
+  font-size: 15px;
+  font-weight: 530;
+}
+.panels {
+  display: grid;
+  gap: 17px;
+}
+.ranks {
+  margin: 10px -7px 0;
+}
+.rank {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  width: 100%;
+  padding: 11px 7px;
+  border-radius: 9px;
+}
+.rankLine {
+  font-size: 13px;
+  gap: 3px 10px;
+}
+.rankLine b {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.track,
+.track > span {
+  display: block;
+  border-radius: 8px;
+  height: 6px;
+}
+.track {
+  margin-top: 8px;
+  background: var(--muted);
+}
+.track > span {
+  background: color-mix(in srgb, var(--accent-money) 82%, var(--card));
+}
+.rank:hover,
+.staff:hover {
+  background: var(--tint);
+}
+.readout {
+  margin: 12px 0;
+  min-height: 58px;
+}
+.readout > div {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.readout strong {
+  font-size: 21px;
+}
+.change {
+  gap: 5px;
+}
+.change svg {
+  width: 17px;
+}
+.plot {
+  position: relative;
+  container-type: inline-size;
+  padding-bottom: 24px;
+}
+.chart {
+  width: 100%;
+  height: 188px;
+  aspect-ratio: auto;
+}
+.points {
+  position: absolute;
+  inset: 0 0 0 44px;
+  display: flex;
+}
+.points button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 5px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.points [data-current="true"] {
+  color: var(--accent-money);
+  font-weight: 650;
+}
+.tabs {
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 2px;
+  background: var(--muted);
+  border-radius: 10px;
+  padding: 4px;
+}
+.tabs [aria-pressed="true"] {
+  background: var(--card);
+  color: var(--accent-money);
+  box-shadow: 0 1px 3px #0001;
+}
+.search {
+  position: relative;
+}
+.search svg {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  color: var(--muted-foreground);
+}
+.search input {
+  padding-left: 34px;
+}
+.staff,
+.staffHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) repeat(3, 1fr) 18px;
+  gap: 12px;
+  padding: 14px 8px;
+  align-items: center;
+  text-align: right;
+}
+.staffHead {
+  margin-top: 14px;
+}
+.staff {
+  width: 100%;
+  border-top: 1px solid var(--border);
+  font-weight: 580;
+}
+.staff > span:first-child,
+.staffHead > span:first-child {
+  text-align: left;
+}
+.staff .note {
+  display: block;
+}
+.fieldLabel {
+  display: none;
+}
+.line,
+.total,
+.part {
+  padding: 11px 8px;
+}
+.line > div {
+  flex: 1;
+  min-width: min(160px, 100%);
+  overflow-wrap: anywhere;
+}
+.line > :last-child,
+.part b,
+.total b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.total {
+  font-weight: 620;
+  margin-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.line + .line {
+  border-top: 1px solid var(--border);
+}
+.part {
+  font-weight: 560;
+  font-size: 13px;
+  margin-top: 6px;
+}
+.form {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.form > div {
+  min-width: 0;
+}
+.select {
+  width: 100%;
+  text-align: left;
+  margin-top: 5px;
+}
+.select span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block !important;
+}
+.method dd {
+  margin: 5px 0 16px;
+}
+.months {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.months button {
+  font-size: 13px;
+  padding: 4px;
+}
+.months [aria-pressed="true"] {
+  color: var(--accent-money);
+  background: var(--tint);
+}
+.table {
+  border-collapse: collapse;
+  font-size: 13px;
+  width: 100%;
+}
+.table :is(td, th) {
+  padding: 9px 2px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.table :is(td, th):last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.table .chip {
+  display: block;
+  width: fit-content;
+}
+@container (min-width:980px) {
+  .metrics[data-personal="false"] {
+    grid-template-columns: repeat(3, 1.1fr) 0.72fr 1fr;
+  }
+  .panels {
+    grid-template-columns: 1fr 1.05fr;
+  }
+}
+@container (max-width:740px) {
+  .staffHead {
+    display: none;
+  }
+  .staff {
+    grid-template-columns: repeat(3, 1fr);
+    position: relative;
+    gap: 9px;
+    text-align: left;
+  }
+  .staff > span:first-child {
+    grid-column: 1/-1;
+    padding-right: 22px;
+  }
+  .staff > svg {
+    position: absolute;
+    right: 6px;
+    top: 17px;
+  }
+  .fieldLabel {
+    display: block;
+  }
+  .spread + .staffHead + .staff {
+    margin-top: 18px;
+  }
+}
+@container (max-width:580px) {
+  .metrics,
+  .staff {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .metrics > div,
+  .staff > span:not(:first-child) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 8px;
+    padding: 7px 0;
+  }
+  .metrics > div + div {
+    border-top: 1px solid var(--border);
+  }
+  .metrics dd,
+  .metrics .chip {
+    margin: 0 0 0 auto;
+  }
+  .staff > span:first-child {
+    margin-bottom: 8px;
+  }
+  .scope {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .icon {
+    padding: 7px;
+  }
+  .scope h2,
+  .root h2 {
+    font-size: 16px;
+  }
+  .readout {
+    min-height: 84px;
+  }
+  .readout > div {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .line,
+  .total {
+    padding-inline: 0;
+  }
+  .staff {
+    padding-inline: 2px;
+  }
+}
+@container (max-width:405px) {
+  .points [data-skip="true"] span {
+    visibility: hidden;
+  }
+  .tabs button {
+    padding-inline: 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .scope .icon {
+    display: none;
+  }
+}
+
+@container (max-width: 400px) {
+  .rankLine {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
