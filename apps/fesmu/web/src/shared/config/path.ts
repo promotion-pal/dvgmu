@@ -4,15 +4,19 @@ const LK = "/lk";
 
 // Keep the import inside the build-time branch so release builds omit all demo assets.
 export const payslipsDemo =
-  import.meta.env.VITE_SALARIA_DEMO === "1" && import.meta.env.VITE_APP_VERSION === "local"
+  import.meta.env.VITE_APP_VERSION === "local" &&
+  (import.meta.env.VITE_SALARIA_LOCAL === "1" || import.meta.env.VITE_SALARIA_DEMO === "1")
     ? {
         path: `${LK}/my/payslips`,
         title: "Расчётные листки",
-        load: () => import("@/page/payslips/PayslipsPage"),
+        load: import.meta.env.VITE_SALARIA_LOCAL === "1"
+          ? () => import("@/page/payslips/ServerPayslipsPage")
+          : () => import("@/page/payslips/PayslipsPage"),
       }
     : null;
 
 export const payrollDemo =
+  import.meta.env.VITE_SALARIA_LOCAL !== "1" &&
   import.meta.env.VITE_SALARIA_DEMO === "1" && import.meta.env.VITE_APP_VERSION === "local"
     ? {
         path: `${LK}/my/payroll-analytics`,

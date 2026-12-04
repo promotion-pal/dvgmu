@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { Download, FileText, MessageSquareText } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
-import { sourceTotals } from "./summary";
+import { groupEarnings, sourceTotals } from "./summary";
 import {
   money,
   period,
@@ -25,28 +25,32 @@ export function IncomePeriod({ d }: { d: Slip }) {
   return d.incomePeriod ?? <span className={s.periodMissing}>Период не указан</span>;
 }
 export function Updated({ d }: { d: Slip }) {
-  return d.updated ? <span className={s.statusChip}>Листок обновлён</span> : null;
+  return d.corrected || d.updated ? <span className={s.statusChip}>Листок обновлён</span> : null;
 }
 
 type Ask = (doc: Slip, row?: Row) => void;
 
-function LedgerBody({ d, group, ask }: { d: Slip; group: Group; ask: Ask }) {
+function LedgerBody({ d, group, ask }: { d: Slip; group: Group; ask?: Ask }) {
   const earnings = group === "add",
-    rows = d.rows[group];
+    rows = earnings ? groupEarnings(d.rows.add) : d.rows[group];
   const totals = sourceTotals(rows);
   return (
     <tbody>
       <tr className={s.band}>
         <th scope="rowgroup" colSpan={earnings ? 5 : 2}>
-          {earnings && totals.size ? "Начислено всего" : titles[group]}
+          {earnings && totals.size
+            ? "Начислено всего"
+            : group === "paid" && d.balanceDue != null
+              ? "Ранее выплачено"
+              : titles[group]}
         </th>
         <td className={s.money}>
           <Amount kind={group} value={d[group]} />
         </td>
-        <td className={s.question} />
+        {ask && <td className={s.question} />}
       </tr>
       {rows.map((row, i) => {
-        const when = row.period ?? period(d.month, true);
+        const when = row.period ?? period(d.month, true, d.year);
         const hours = String(row.hours ?? "").replace(".", ",");
         const work = [row.days != null && row.days + " дн.", hours && hours + " ч."]
           .filter(Boolean)
@@ -68,10 +72,10 @@ function LedgerBody({ d, group, ask }: { d: Slip; group: Group; ask: Ask }) {
                 <td className={s.money}>
                   <Amount kind="add" value={totals.get(row.part)} />
                 </td>
-                <td className={s.question} />
+                {ask && <td className={s.question} />}
               </tr>
             )}
-            <tr className={s.entry} onClick={() => ask(d, row)}>
+            <tr className={s.entry} onClick={ask && (() => ask(d, row))}>
               <td className={s.kind}>
                 {row.label}
                 {row.change && (
@@ -91,16 +95,18 @@ function LedgerBody({ d, group, ask }: { d: Slip; group: Group; ask: Ask }) {
                 </>
               )}
               <td className={s.money}>{money(row.amount)}</td>
-              <td className={s.question}>
-                <button
-                  title="Спросить бухгалтерию по строке"
-                  aria-label={["Задать вопрос", d.job, row.part, row.label, row.note]
-                    .filter(Boolean)
-                    .join(" · ")}
-                >
-                  <MessageSquareText />
-                </button>
-              </td>
+              {ask && (
+                <td className={s.question}>
+                  <button
+                    title="Спросить бухгалтерию по строке"
+                    aria-label={["Задать вопрос", d.job, row.part, row.label, row.note]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  >
+                    <MessageSquareText />
+                  </button>
+                </td>
+              )}
               <td className={cn(s.mobileInfo, s.note)}>{detail}</td>
             </tr>
           </Fragment>
@@ -110,11 +116,14 @@ function LedgerBody({ d, group, ask }: { d: Slip; group: Group; ask: Ask }) {
   );
 }
 
-function Ledger({ d, earnings, ask }: { d: Slip; earnings: boolean; ask: Ask }) {
+function Ledger({ d, earnings, ask }: { d: Slip; earnings: boolean; ask?: Ask }) {
   const span = earnings ? 2 : 1;
   return (
     <div className={s.ledger}>
-      <table className={s.group} aria-label={earnings ? "Начисления" : "Удержания и выплаты"}>
+      <table
+        className={cn(s.group, !ask && s.readonly)}
+        aria-label={earnings ? "Начисления" : "Удержания и выплаты"}
+      >
         <colgroup>
           <col />
           <col className={s.when} />
@@ -132,7 +141,7 @@ function Ledger({ d, earnings, ask }: { d: Slip; earnings: boolean; ask: Ask }) 
         )}
         <colgroup>
           <col className={s.amount} />
-          <col className={s.question} />
+          {ask && <col className={s.question} />}
         </colgroup>
         <thead>
           <tr>
@@ -155,7 +164,7 @@ function Ledger({ d, earnings, ask }: { d: Slip; earnings: boolean; ask: Ask }) 
             <th scope="col" className={s.money} rowSpan={span}>
               Сумма
             </th>
-            <th className={s.question} rowSpan={span} aria-label="Вопрос по строке" />
+            {ask && <th className={s.question} rowSpan={span} aria-label="Вопрос по строке" />}
           </tr>
           {earnings && (
             <tr>
@@ -182,10 +191,12 @@ interface Props {
   employee: string;
   revokeStatus: string;
   pdf?: string;
-  ask: Ask;
+  download?: () => void;
+  busy?: boolean;
+  ask?: Ask;
 }
 
-export function PayslipCard({ d, employee, revokeStatus, pdf, ask }: Props) {
+export function PayslipCard({ d, employee, revokeStatus, pdf, ask, download, busy }: Props) {
   if (d.revoked === true)
     return (
       <article id={d.id} className={s.paper} tabIndex={-1}>
@@ -193,9 +204,9 @@ export function PayslipCard({ d, employee, revokeStatus, pdf, ask }: Props) {
           <h2>{d.job}</h2>
           <p>{d.department}</p>
           <p className={s.note}>
-            {period(d.month)} · № {d.id}
+            {period(d.month, false, d.year)} · № {d.id}
           </p>
-          <p className={s.banner}>{revokeStatus}</p>
+          <p className={s.banner}>{d.revokeStatus ?? revokeStatus}</p>
         </div>
       </article>
     );
@@ -238,7 +249,10 @@ export function PayslipCard({ d, employee, revokeStatus, pdf, ask }: Props) {
           {d.formed && <span>Сформирован бухгалтерией {d.formed}</span>}
           {d.updated && <span>Обновлён бухгалтерией {d.updated}</span>}
         </div>
-        {d.add === null && <p className={s.banner}>Часть сумм ещё не поступила из 1С.</p>}
+        {([d.add, d.take, d.paid, d.due].includes(null) ||
+          Object.values(d.rows).some((rows) => rows.some((row) => row.amount === null))) && (
+          <p className={s.banner}>Часть сумм ещё не поступила из 1С.</p>
+        )}
       </div>
       <div className={s.detail}>
         <Ledger d={d} earnings ask={ask} />
@@ -256,6 +270,14 @@ export function PayslipCard({ d, employee, revokeStatus, pdf, ask }: Props) {
           </div>
         </div>
         <div className={s.balance}>
+          {d.balanceDue != null && (
+            <section>
+              <h3>Остаток к выплате</h3>
+              <b className={s.money}>
+                <Amount kind="due" value={d.balanceDue} />
+              </b>
+            </section>
+          )}
           {d.propertyDeduction != null && (
             <section>
               <h3>Имущественные вычеты</h3>
@@ -271,9 +293,17 @@ export function PayslipCard({ d, employee, revokeStatus, pdf, ask }: Props) {
           </section>
         </div>
         <div className={s.docActions}>
-          {pdf ? (
+          {download ? (
+            <Button variant="outline" className={s.outline} disabled={busy} onClick={download}>
+              <Download />
+              Скачать PDF
+            </Button>
+          ) : pdf ? (
             <Button variant="outline" asChild className={s.outline}>
-              <a href={pdf} download={`Расчётный листок ${period(d.month)} ${revision(d)}.pdf`}>
+              <a
+                href={pdf}
+                download={`Расчётный листок ${period(d.month, false, d.year)} ${revision(d)}.pdf`}
+              >
                 <Download />
                 Скачать PDF
               </a>
@@ -281,10 +311,12 @@ export function PayslipCard({ d, employee, revokeStatus, pdf, ask }: Props) {
           ) : (
             <span>PDF недоступен</span>
           )}
-          <Button variant="outline" className={s.outline} onClick={() => ask(d)}>
-            <MessageSquareText />
-            Обратиться в бухгалтерию
-          </Button>
+          {ask && (
+            <Button variant="outline" className={s.outline} onClick={() => ask(d)}>
+              <MessageSquareText />
+              Обратиться в бухгалтерию
+            </Button>
+          )}
         </div>
       </footer>
     </article>

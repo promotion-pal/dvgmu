@@ -29,3 +29,16 @@ export function sourceTotals(rows: Row[]) {
   }
   return totals;
 }
+
+// Keep the original order inside each source and never mutate the input.
+// Unassigned rows come first so they cannot appear under a named heading.
+export function groupEarnings(rows: Row[]) {
+  const groups = new Map<string, Row[]>([["", []]]);
+  for (const row of rows) {
+    const key = row.part ?? "";
+    const group = groups.get(key);
+    if (group) group.push(row);
+    else groups.set(key, [row]);
+  }
+  return [...groups.values()].flat();
+}

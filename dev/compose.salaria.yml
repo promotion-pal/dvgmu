@@ -1,0 +1,159 @@
+name: fesmu_salaria_local
+services:
+  postgres:
+    build: { context: .., dockerfile: dev/salaria/Dockerfile, target: database }
+    command: [postgres, -c, log_error_verbosity=terse, -c, log_min_error_statement=panic]
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      retries: 30
+
+  adfs:
+    build: { context: .., dockerfile: dev/salaria/Dockerfile, target: mock }
+    logging: { driver: none }
+
+  mdm:
+    logging: { driver: none }
+    build: { context: .., dockerfile: services/mdm/api/Dockerfile }
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: portal
+      POSTGRES_PASSWORD: local
+      POSTGRES_DB: mdm
+      DB_SSLMODE: disable
+      GRPC_PORT: "4000"
+      MDM_INTERNAL_TOKEN: dev-mdm-token
+      # 32 байта hex — только для локальных данных.
+      PASSPORT_ENCRYPTION_KEY: 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+      ALLOWED_ORIGINS: http://127.0.0.1:19300
+    depends_on: { postgres: { condition: service_healthy } }
+
+  auth:
+    logging: { driver: none }
+    build: { context: .., dockerfile: services/auth/api/Dockerfile }
+    environment:
+      ENV: local
+      GRPC_PORT: "4000"
+      AUTH_DB_HOST: postgres
+      AUTH_DB_PORT: "5432"
+      AUTH_DB_USER: portal
+      AUTH_DB_PASSWORD: local
+      AUTH_DB_NAME: auth
+      AUTH_DB_SSLMODE: disable
+      # Вход: пароль проверяет adfs-mock вместо AD FS; подпись не проверяется.
+      AUTH_ADFS_WSTRUST_URL: http://adfs:8080/adfs/services/trust/13/usernamemixed
+      AUTH_ADFS_RELYING_PARTY_ID: urn:fesmu:local
+      AUTH_ADFS_OBJECT_GUID_CLAIM: http://schemas.microsoft.com/identity/claims/objectguid
+      AUTH_ADFS_UPN_SUFFIX: "@fesmu.local"
+      # Человек ищется в MDM по objectGUID.
+      AUTH_MDM_SERVICE_URL: http://mdm:4000
+      AUTH_MDM_INTERNAL_TOKEN: dev-mdm-token
+      AUTH_INTERNAL_TOKEN: dev-auth-token
+      # Ключ JWT не задан — генерируется при старте (токены живут до рестарта auth).
+      AUTH_JWT_ISSUER: auth-service
+      AUTH_JWT_AUDIENCE: fesmu
+      AUTH_LOGIN_ALLOWED_RETURN_HOSTS: 127.0.0.1:19300
+      AUTH_LOGIN_DEFAULT_RETURN_URL: http://127.0.0.1:19300/
+      AUTH_SAML_IDP_BASE_URL: http://127.0.0.1:19201
+      AUTH_SAML_IDP_COOKIE_DOMAIN: 127.0.0.1
+      ALLOWED_ORIGINS: http://127.0.0.1:19300
+    ports: ["127.0.0.1:19201:4000"]
+    depends_on: [postgres, mdm, adfs]
+
+  api:
+    build: { context: .., dockerfile: apps/fesmu/api/Dockerfile }
+    environment:
+      ENV: local
+      GRPC_PORT: "4000"
+      ALLOWED_ORIGINS: http://127.0.0.1:19300
+      DB_SSLMODE: disable
+      POSTGRES_HOST_PURCHASE: postgres
+      POSTGRES_USER_PURCHASE: portal
+      POSTGRES_PASSWORD_PURCHASE: local
+      POSTGRES_DB_PURCHASE: fesmu_purchase
+      INFRASTRUCTURE_POSTGRES_HOST: postgres
+      INFRASTRUCTURE_POSTGRES_USER: portal
+      INFRASTRUCTURE_POSTGRES_PASSWORD: local
+      INFRASTRUCTURE_POSTGRES_DB: fesmu_infrastructure
+      TEST_POSTGRES_HOST: postgres
+      TEST_POSTGRES_USER: portal
+      TEST_POSTGRES_PASSWORD: local
+      TEST_POSTGRES_DB: fesmu_tests
+      EXAM_TEST_POSTGRES_HOST: postgres
+      EXAM_TEST_POSTGRES_USER: portal
+      EXAM_TEST_POSTGRES_PASSWORD: local
+      EXAM_TEST_POSTGRES_DB: fesmu_exam_tests
+      POSTGRES_HOST_LIBRARY: postgres
+      POSTGRES_USER_LIBRARY: portal
+      POSTGRES_PASSWORD_LIBRARY: local
+      POSTGRES_DB_LIBRARY: fesmu_library
+      SALARIA_LOCAL_DSN: postgres://salaria_reader:local@postgres/fesmu_salaria?sslmode=disable
+      PACKAGE_MDM: http://mdm:4000
+      PACKAGE_AUTH: http://auth:4000
+      AUTH_SERVICE_URL: http://auth:4000
+      AUTH_JWKS_URL: http://auth:4000/.well-known/jwks.json
+      AUTH_PUBLIC_URL: http://127.0.0.1:19201
+      AUTH_INTERNAL_TOKEN: dev-auth-token
+      AUTH_JWT_ISSUER: auth-service
+      AUTH_JWT_AUDIENCE: fesmu
+    ports: ["127.0.0.1:19200:4000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      mdm: { condition: service_started }
+      auth: { condition: service_started }
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/fesmu/web/Dockerfile
+      args:
+        API_URL: http://127.0.0.1:19200
+        AUTH_URL: http://127.0.0.1:19201
+        VERSION: local
+        VITE_SALARIA_LOCAL: "1"
+    ports: ["127.0.0.1:19300:3000"]
+    depends_on:
+      api: { condition: service_started }
+      profiles: { condition: service_completed_successfully }
+      exchange: { condition: service_completed_successfully }
+
+  profiles:
+    build: { context: .., dockerfile: dev/salaria/Dockerfile, target: database }
+    environment: { PGHOST: postgres, PGUSER: portal, PGPASSWORD: local, PGDATABASE: mdm }
+    depends_on: [mdm]
+    entrypoint: [sh, -ec]
+    command:
+      - |
+        for i in $$(seq 1 60); do
+          if nc -z mdm 4000; then exec psql -v ON_ERROR_STOP=1 -f /fixtures/profiles.sql; fi
+          sleep 1
+        done
+        exit 1
+
+  migrate:
+    build: { context: .., dockerfile: dev/salaria/Dockerfile, target: database }
+    environment: { PGHOST: postgres, PGUSER: postgres, PGPASSWORD: postgres, PGDATABASE: fesmu_salaria }
+    depends_on: { postgres: { condition: service_healthy } }
+    entrypoint: [psql, -X, -v, ON_ERROR_STOP=1, -f, /fixtures/migrate.sql]
+
+  exchange:
+    build: { context: .., dockerfile: dev/salaria/Dockerfile, target: exchange }
+    environment:
+      ENV: local
+      SALARIA_LOCAL_DSN: postgres://salaria_writer:local@postgres/fesmu_salaria?sslmode=disable
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  checks:
+    profiles: [check]
+    build: { context: .., dockerfile: dev/salaria/Dockerfile, target: checks }
+    environment:
+      SALARIA_TEST_DSN: host=postgres user=postgres password=postgres dbname=postgres sslmode=disable
+    depends_on: { postgres: { condition: service_healthy } }
+
+volumes:
+  pgdata:

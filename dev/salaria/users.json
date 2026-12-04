@@ -1,0 +1,42 @@
+[
+  {
+    "login": "staff",
+    "password": "local123",
+    "object_guid": "00000000-0000-4000-8000-000000000001",
+    "email": "staff@fesmu.local",
+    "last_name": "Соколова",
+    "first_name": "Анна"
+  },
+  {
+    "login": "staff2",
+    "password": "local123",
+    "object_guid": "00000000-0000-4000-8000-000000000002",
+    "email": "staff2@fesmu.local",
+    "last_name": "Орлов",
+    "first_name": "Илья"
+  },
+  {
+    "login": "monitor",
+    "password": "local123",
+    "object_guid": "00000000-0000-4000-8000-000000000003",
+    "email": "monitor@fesmu.local",
+    "last_name": "Миронова",
+    "first_name": "Вера"
+  },
+  {
+    "login": "audit",
+    "password": "local123",
+    "object_guid": "00000000-0000-4000-8000-000000000004",
+    "email": "audit@fesmu.local",
+    "last_name": "Романов",
+    "first_name": "Олег"
+  },
+  {
+    "login": "admin",
+    "password": "local123",
+    "object_guid": "00000000-0000-4000-8000-000000000005",
+    "email": "admin@fesmu.local",
+    "last_name": "Админов",
+    "first_name": "Иван"
+  }
+]

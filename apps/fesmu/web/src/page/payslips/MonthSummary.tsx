@@ -27,17 +27,19 @@ export function MonthSummary({
   docs,
   jump,
   revokeStatus,
+  pending = false,
 }: {
   docs: Document[];
   jump: (id: string) => void;
   revokeStatus: string;
+  pending?: boolean;
 }) {
   const { sums, incomplete } = summarize(docs);
   return (
     <>
       <section className={s.paper}>
         <div className={s.sumHead}>
-          {incomplete && (
+          {(incomplete || pending) && (
             <p className={s.banner}>
               Сводка неполная. В каждом итоге учтены только доступные суммы актуальных листков.
             </p>
@@ -59,7 +61,11 @@ export function MonthSummary({
                 </Button>
               )}
             </div>
-            {d.revoked === true ? <p className={s.banner}>{revokeStatus}</p> : <Metrics totals={d} />}
+            {d.revoked === true ? (
+              <p className={s.banner}>{d.revokeStatus ?? revokeStatus}</p>
+            ) : (
+              <Metrics totals={d} />
+            )}
           </section>
         ))}
       </section>

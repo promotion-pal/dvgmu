@@ -202,3 +202,10 @@
  .tools button:last-child {margin-left:auto}
  .page {padding-inline:9px}
 }
+
+.readonly .entry {cursor:default}
+.readonly .entry:hover {background:transparent}
+.readonly .money {padding-right:9px}
+@container (max-width:620px){
+ .group.readonly tr {grid-template-columns:minmax(0,1fr) auto}
+}

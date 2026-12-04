@@ -1,0 +1,198 @@
+// Package salaria exposes personal payslips on the isolated local portal.
+package salaria
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"net/http"
+	"slices"
+	"time"
+
+	"connectrpc.com/connect"
+	"dvgmu/api/internal/auth"
+	pb "fesmu/contract/fesmu/salaria/v1"
+	rpc "fesmu/contract/fesmu/salaria/v1/salariav1connect"
+	_ "github.com/jackc/pgx/v5/stdlib"
+	"google.golang.org/protobuf/proto"
+)
+
+type Module struct{ db *sql.DB }
+
+func NewLocal(env, dsn string, guard *auth.Interceptor) *Module {
+	if env != "local" || dsn == "" || guard == nil {
+		return nil
+	}
+	guard.Access[rpc.SalariaServiceName] = []string{auth.RoleStaff}
+	db, err := sql.Open("pgx", dsn)
+	if err != nil {
+		return &Module{}
+	}
+	db.SetMaxOpenConns(8)
+	return &Module{db: db}
+}
+
+func (m *Module) Mount(mux *http.ServeMux, opts ...connect.HandlerOption) []string {
+	if m == nil {
+		return nil
+	}
+	path, h := rpc.NewSalariaServiceHandler(m, opts...)
+	mux.Handle(path, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "private, no-store")
+		h.ServeHTTP(w, r)
+	}))
+	return []string{rpc.SalariaServiceName}
+}
+
+var denied = errors.New("access denied")
+var unavailable = errors.New("service unavailable")
+
+type request struct {
+	ctx            context.Context
+	tx             *sql.Tx
+	actor          string
+	monitor, audit bool
+}
+
+// A failed audit insert or commit must never return financial data.
+// No provider payloads, SQL errors or names are sent to technical logs.
+func serve[T any](ctx context.Context, m *Module, read func(request, *T) error) (*connect.Response[T], error) {
+	u, ok := auth.UserFromContext(ctx)
+	if !ok || u == nil || !slices.Contains(u.Roles, auth.RoleStaff) {
+		return nil, connect.NewError(connect.CodePermissionDenied, denied)
+	}
+	failure := connect.NewError(connect.CodeUnavailable, unavailable)
+	if m.db == nil {
+		return nil, failure
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	tx, err := m.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, failure
+	}
+	defer tx.Rollback()
+	if _, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock_shared($1)", exchangeLock); err != nil {
+		return nil, failure
+	}
+	r := request{ctx: ctx, tx: tx, actor: u.UUID}
+	err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM grants WHERE actor=p.id AND permission='monitor'),
+ EXISTS(SELECT 1 FROM grants WHERE actor=p.id AND permission='audit') FROM profiles p WHERE p.id=$1`, r.actor).Scan(&r.monitor, &r.audit)
+	if err == sql.ErrNoRows {
+		return nil, connect.NewError(connect.CodePermissionDenied, denied)
+	}
+	if err != nil {
+		return nil, failure
+	}
+	out := new(T)
+	err = read(r, out)
+	switch err {
+	case denied:
+		return nil, connect.NewError(connect.CodePermissionDenied, denied)
+	case sql.ErrNoRows:
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("document unavailable"))
+	case nil:
+	default:
+		return nil, failure
+	}
+	if tx.Commit() != nil {
+		return nil, failure
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (r request) rows(query string, each func(*sql.Rows) error, args ...any) error {
+	rows, err := r.tx.QueryContext(r.ctx, query, append([]any{r.actor}, args...)...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		if err := each(rows); err != nil {
+			return err
+		}
+	}
+	return rows.Err()
+}
+
+func (m *Module) Overview(ctx context.Context, _ *connect.Request[pb.Empty]) (*connect.Response[pb.OverviewResponse], error) {
+	return serve(ctx, m, func(r request, out *pb.OverviewResponse) error {
+		out.CanAudit = r.audit
+		out.CanMonitor = r.monitor
+		err := r.rows(`SELECT period,bool_or(active) FROM (
+ SELECT period,active FROM current_documents WHERE owner=$1 UNION ALL SELECT period,false FROM statuses WHERE owner=$1
+ ) d GROUP BY period ORDER BY period DESC`, func(rows *sql.Rows) error {
+			var period string
+			var active bool
+			if err := rows.Scan(&period, &active); err != nil {
+				return err
+			}
+			out.Periods = append(out.Periods, period)
+			if active && out.Latest == "" {
+				out.Latest = period
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+		return r.rows(`SELECT period,doc,version FROM current_documents WHERE owner=$1 AND corrected AND active ORDER BY exchange_seq DESC`, func(rows *sql.Rows) error {
+			n := new(pb.Notice)
+			out.Notices = append(out.Notices, n)
+			return rows.Scan(&n.Period, &n.Id, &n.Version)
+		})
+	})
+}
+
+func (m *Module) Month(ctx context.Context, in *connect.Request[pb.MonthRequest]) (*connect.Response[pb.MonthResponse], error) {
+	p := in.Msg.Period
+	if !validPeriod(p) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid period"))
+	}
+	return serve(ctx, m, func(r request, out *pb.MonthResponse) error {
+		err := r.rows(`SELECT document,pdf IS NOT NULL FROM current_documents WHERE owner=$1 AND period=$2 ORDER BY doc`, func(rows *sql.Rows) error {
+			var wire []byte
+			var available bool
+			if err := rows.Scan(&wire, &available); err != nil {
+				return err
+			}
+			d := new(pb.Document)
+			out.Documents = append(out.Documents, d)
+			if err := proto.Unmarshal(wire, d); err != nil {
+				return err
+			}
+			d.HasPdf = available
+			return nil
+		}, p)
+		if err != nil {
+			return err
+		}
+		if in.Msg.Id != "" && !slices.ContainsFunc(out.Documents, func(d *pb.Document) bool { return d.Id == in.Msg.Id }) {
+			return sql.ErrNoRows
+		}
+		err = r.rows(`SELECT u.name,kind,expected,job FROM statuses JOIN units u ON unit=u.id WHERE owner=$1 AND period=$2 AND kind<>'ok' ORDER BY unit,person,assignment`, func(rows *sql.Rows) error {
+			s := new(pb.Status)
+			out.Statuses = append(out.Statuses, s)
+			return rows.Scan(&s.Unit, &s.Kind, &s.Expected, &s.Job)
+		}, p)
+		if err != nil {
+			return err
+		}
+		_, err = r.tx.ExecContext(ctx, `INSERT INTO audit(actor,owner,unit,action,doc,version,period)
+ SELECT owner,owner,unit,'view',doc,version,period FROM current_documents WHERE owner=$1 AND period=$2 AND active`, r.actor, p)
+		return err
+	})
+}
+
+func (m *Module) Download(ctx context.Context, in *connect.Request[pb.DownloadRequest]) (*connect.Response[pb.DownloadResponse], error) {
+	d := in.Msg
+	return serve(ctx, m, func(r request, out *pb.DownloadResponse) error {
+		var unit string
+		err := r.tx.QueryRowContext(r.ctx, `SELECT unit,pdf FROM current_documents WHERE owner=$1 AND period=$2 AND doc=$3 AND version=$4 AND active AND octet_length(pdf)>0`, r.actor, d.Period, d.Id, d.Version).Scan(&unit, &out.Pdf)
+		if err != nil {
+			return err
+		}
+		_, err = r.tx.ExecContext(r.ctx, `INSERT INTO audit(actor,owner,unit,action,doc,version,period) VALUES ($1,$1,$2,'download',$3,$4,$5)`, r.actor, unit, d.Id, d.Version, d.Period)
+		return err
+	})
+}

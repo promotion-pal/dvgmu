@@ -1,0 +1,11 @@
+BEGIN;
+INSERT INTO users(uuid,ad_object_id,username,last_name,first_name,email,created_at,updated_at) VALUES
+('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','staff','Соколова','Анна','staff@fesmu.local',now(),now()),
+('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002','staff2','Орлов','Илья','staff2@fesmu.local',now(),now()),
+('00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000003','monitor','Миронова','Вера','monitor@fesmu.local',now(),now()),
+('00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000004','audit','Романов','Олег','audit@fesmu.local',now(),now()),
+('00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005','admin','Админов','Иван','admin@fesmu.local',now(),now())
+ON CONFLICT (uuid) DO NOTHING;
+INSERT INTO user_roles(user_id,role)
+SELECT id, CASE WHEN username='admin' THEN 4 ELSE 2 END FROM users WHERE uuid IN ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000005') ON CONFLICT DO NOTHING;
+COMMIT;

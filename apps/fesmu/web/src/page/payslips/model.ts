@@ -20,6 +20,8 @@ export interface Row {
 interface Identity {
   id: string;
   month: number;
+  year?: number;
+  revokeStatus?: string;
   job: string;
   department: string;
 }
@@ -27,6 +29,8 @@ interface Identity {
 export interface Slip extends Identity, Totals {
   revoked?: false;
   ver: number;
+  corrected?: boolean;
+  balanceDue?: Money;
   received: string;
   formed?: string;
   updated?: string;
@@ -49,7 +53,7 @@ export interface PayslipSource {
   pdf(document: Slip): string | undefined;
 }
 
-export const description = (d: Slip) => `${period(d.month)} · № ${d.id} · версия ${d.ver}`;
+export const description = (d: Slip) => `${period(d.month, false, d.year)} · № ${d.id} · версия ${d.ver}`;
 export const revision = (d: Slip) => `${d.id}-v${d.ver}${d.add === null ? "-partial" : ""}`;
 
 // Resolve against the current snapshot, including revocation and partial revisions.

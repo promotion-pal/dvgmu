@@ -1,0 +1,44 @@
+FROM postgres:17-alpine AS database
+COPY apps/fesmu/api/internal/modules/salaria/migrations/*.sql dev/salaria/migrate.sql dev/salaria/verified-pdfs.csv dev/salaria/seed.sql dev/salaria/profiles.sql /fixtures/
+COPY dev/salaria/init.sql /docker-entrypoint-initdb.d/init.sql
+
+FROM golang:1.26-alpine AS mock-build
+WORKDIR /src
+COPY dev/adfs-mock/go.mod dev/adfs-mock/main.go ./
+RUN CGO_ENABLED=0 go build -o /adfs .
+
+FROM alpine:3.20 AS mock
+WORKDIR /app
+COPY --from=mock-build /adfs /app/adfs
+COPY dev/salaria/users.json .
+CMD ["./adfs"]
+
+FROM node:22-alpine AS fixtures
+WORKDIR /src
+COPY apps/fesmu/web/src/page/payslips/demo-data.ts apps/fesmu/web/src/page/payslips/demo-data.ts
+COPY dev/salaria/events.mjs dev/salaria/events.mjs
+RUN node --experimental-strip-types dev/salaria/events.mjs > /events.json
+
+FROM golang:1.26-alpine AS build
+WORKDIR /src
+COPY packages/go packages/go
+COPY apps/fesmu/api apps/fesmu/api
+WORKDIR /src/apps/fesmu/api
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -trimpath -o /loader ./cmd/salaria-local
+
+FROM alpine:3.20 AS exchange
+WORKDIR /fixtures
+COPY --from=build /loader /loader
+COPY --from=fixtures /events.json .
+COPY apps/fesmu/web/src/page/payslips/demo-pdf/*.pdf dev/salaria/*.pdf ./
+USER nobody
+ENTRYPOINT ["/loader"]
+CMD ["seed"]
+
+FROM build AS checks
+COPY dev/salaria/seed.sql /src/dev/salaria/seed.sql
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    go vet ./... && go test ./internal/auth ./internal/config && go test -c -o /tests ./internal/modules/salaria
+WORKDIR /src/apps/fesmu/api/internal/modules/salaria
+CMD ["/tests","-test.v"]

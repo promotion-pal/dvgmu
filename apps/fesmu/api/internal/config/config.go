@@ -9,13 +9,14 @@ import (
 )
 
 type Config struct {
-	Env       string          `yaml:"env" env:"ENV" env-default:"local"`
-	GRPC      GRPCConfig      `yaml:"grpc"`
-	Databases DatabasesConfig `yaml:"databases"`
-	Packages  PackagesConfig  `yaml:"packages"`
-	Auth      AuthConfig      `yaml:"auth"`
-	OneC      OneCConfig      `yaml:"one_c"`
-	Deanery   DeaneryConfig   `yaml:"deanery"`
+	SalariaDSN string          `env:"SALARIA_LOCAL_DSN"`
+	Env        string          `yaml:"env" env:"ENV" env-default:"local"`
+	GRPC       GRPCConfig      `yaml:"grpc"`
+	Databases  DatabasesConfig `yaml:"databases"`
+	Packages   PackagesConfig  `yaml:"packages"`
+	Auth       AuthConfig      `yaml:"auth"`
+	OneC       OneCConfig      `yaml:"one_c"`
+	Deanery    DeaneryConfig   `yaml:"deanery"`
 }
 
 // DeaneryConfig — раздел «Деканат». Demo: код можно «выдать» всем студентам;
