@@ -147,10 +147,15 @@ func (s *Service) SaveCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.
 	}
 	var faculty curriculum.Faculty
 	err = s.store.Write(ctx, func(tx *storage.Storage) error {
-		c, err := loadCatalog(ctx, tx, true)
+		subjects := make([]string, 0, len(p.Disciplines))
+		for _, d := range p.Disciplines {
+			subjects = append(subjects, d.SubjectID)
+		}
+		references, err := tx.EventReferences(ctx, []string{p.TermID}, subjects, nil)
 		if err != nil {
 			return err
 		}
+		c := catalogFromRows(references)
 		term, ok := c.terms[p.TermID]
 		if !ok {
 			return invalid("выберите семестр")
@@ -228,7 +233,11 @@ func (s *Service) SaveCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.
 		if err := syncPlanWorkload(ctx, tx, p); err != nil {
 			return err
 		}
-		return syncPlanCalendar(ctx, tx, c, term, p)
+		periods, err := tx.Periods(ctx, term.DateFrom, term.DateTo)
+		if err != nil {
+			return err
+		}
+		return syncPlanCalendar(ctx, tx, catalogFromRows(storage.Catalog{Periods: periods}), term, p)
 	})
 	if err != nil {
 		return nil, err

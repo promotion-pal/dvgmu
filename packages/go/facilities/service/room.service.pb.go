@@ -1016,11 +1016,13 @@ func (x *Site) GetRevision() int64 {
 }
 
 type SiteFetchRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AfterId       string                 `protobuf:"bytes,1,opt,name=after_id,json=afterId,proto3" json:"after_id,omitempty"`
-	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	AfterId string                 `protobuf:"bytes,1,opt,name=after_id,json=afterId,proto3" json:"after_id,omitempty"`
+	Limit   int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	// On the first page, return no sites if the directory still has this revision.
+	KnownCatalogRevision int64 `protobuf:"varint,3,opt,name=known_catalog_revision,json=knownCatalogRevision,proto3" json:"known_catalog_revision,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *SiteFetchRequest) Reset() {
@@ -1067,12 +1069,20 @@ func (x *SiteFetchRequest) GetLimit() int32 {
 	return 0
 }
 
+func (x *SiteFetchRequest) GetKnownCatalogRevision() int64 {
+	if x != nil {
+		return x.KnownCatalogRevision
+	}
+	return 0
+}
+
 type SiteFetchResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Sites         []*Site                `protobuf:"bytes,1,rep,name=sites,proto3" json:"sites,omitempty"`
-	NextAfterId   string                 `protobuf:"bytes,2,opt,name=next_after_id,json=nextAfterId,proto3" json:"next_after_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Sites           []*Site                `protobuf:"bytes,1,rep,name=sites,proto3" json:"sites,omitempty"`
+	NextAfterId     string                 `protobuf:"bytes,2,opt,name=next_after_id,json=nextAfterId,proto3" json:"next_after_id,omitempty"`
+	CatalogRevision int64                  `protobuf:"varint,3,opt,name=catalog_revision,json=catalogRevision,proto3" json:"catalog_revision,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *SiteFetchResponse) Reset() {
@@ -1117,6 +1127,13 @@ func (x *SiteFetchResponse) GetNextAfterId() string {
 		return x.NextAfterId
 	}
 	return ""
+}
+
+func (x *SiteFetchResponse) GetCatalogRevision() int64 {
+	if x != nil {
+		return x.CatalogRevision
+	}
+	return 0
 }
 
 type SiteSaveRequest struct {
@@ -1424,13 +1441,15 @@ const file_facilities_service_room_service_proto_rawDesc = "" +
 	"\aaddress\x18\x03 \x01(\tR\aaddress\x12#\n" +
 	"\rmeeting_point\x18\x04 \x01(\tR\fmeetingPoint\x12\x1a\n" +
 	"\bclinical\x18\x05 \x01(\bR\bclinical\x12\x1a\n" +
-	"\brevision\x18\x06 \x01(\x03R\brevision\"C\n" +
+	"\brevision\x18\x06 \x01(\x03R\brevision\"y\n" +
 	"\x10SiteFetchRequest\x12\x19\n" +
 	"\bafter_id\x18\x01 \x01(\tR\aafterId\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\x05R\x05limit\"p\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\x124\n" +
+	"\x16known_catalog_revision\x18\x03 \x01(\x03R\x14knownCatalogRevision\"\x9b\x01\n" +
 	"\x11SiteFetchResponse\x127\n" +
 	"\x05sites\x18\x01 \x03(\v2!.contract.facilities.service.SiteR\x05sites\x12\"\n" +
-	"\rnext_after_id\x18\x02 \x01(\tR\vnextAfterId\"H\n" +
+	"\rnext_after_id\x18\x02 \x01(\tR\vnextAfterId\x12)\n" +
+	"\x10catalog_revision\x18\x03 \x01(\x03R\x0fcatalogRevision\"H\n" +
 	"\x0fSiteSaveRequest\x125\n" +
 	"\x04site\x18\x01 \x01(\v2!.contract.facilities.service.SiteR\x04site\"I\n" +
 	"\x10SiteSaveResponse\x125\n" +

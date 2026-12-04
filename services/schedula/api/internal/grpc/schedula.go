@@ -74,7 +74,7 @@ func (h *Handler) ScheduleFetch(ctx context.Context, req *connect.Request[rpc.Sc
 }
 
 func (h *Handler) PublicScheduleFetch(ctx context.Context, req *connect.Request[rpc.PublicScheduleFetchRequest]) (*connect.Response[rpc.PublicScheduleFetchResponse], error) {
-	result, err := h.service.PublicSchedule(ctx, req.Msg.Filter)
+	result, err := h.service.PublicSchedule(ctx, req.Msg)
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
@@ -112,24 +112,13 @@ func (h *Handler) CatalogFetch(ctx context.Context, req *connect.Request[rpc.Cat
 	if err := require(actor.CanReadCatalog()); err != nil {
 		return nil, err
 	}
-	catalog, err := h.service.Catalog(ctx, actor.CanEditCatalog && !req.Msg.GetSummaryOnly())
+	result, err := h.service.CatalogOptions(ctx, actor, req.Msg.GetSummaryOnly())
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
-	instructors, err := h.instructors(ctx, nil)
+	result.Instructors, err = h.instructors(ctx, nil)
 	if err != nil {
 		return nil, err
-	}
-	result := &rpc.CatalogFetchResponse{Catalog: catalog, Instructors: instructors, AcademicDurations: service.AcademicDurations()}
-	if actor.CanEdit || actor.CanEditCatalog {
-		result.DepartmentRooms, err = h.service.DepartmentRooms(ctx)
-		if err != nil {
-			return nil, h.rpcError(ctx, err)
-		}
-		result.StudentGroups, err = h.service.StudentGroupOptions(ctx)
-		if err != nil {
-			return nil, h.rpcError(ctx, err)
-		}
 	}
 	return connect.NewResponse(result), nil
 }

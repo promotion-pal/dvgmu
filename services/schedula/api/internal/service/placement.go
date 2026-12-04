@@ -96,7 +96,16 @@ func placementItems(ctx context.Context, store *storage.Storage, day *rpc.Worklo
 	return items, nil
 }
 
-func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.WorkloadDay, groups []Group, wholeWeek bool) (*placementPeriod, error) {
+type placementView int
+
+const (
+	roomPlacement placementView = iota
+	groupPlacement
+	groupWeek
+	groupDay
+)
+
+func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.WorkloadDay, groups []Group, view placementView) (*placementPeriod, error) {
 	if day.GetWorkloadId() == "" || day.GetRevision() < 1 || day.GetExpectedAttendance() < 0 {
 		return nil, invalid("проверьте позицию нагрузки и число участников")
 	}
@@ -136,19 +145,19 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 	if d.Before(item.DateFrom) || d.After(item.DateTo) {
 		return nil, invalid("дата выходит за период нагрузки")
 	}
-	c, err := loadCatalog(ctx, store, false)
+	term, err := store.Term(ctx, item.TermID)
 	if err != nil {
 		return nil, err
 	}
 	var dates []time.Time
-	termStart := c.terms[item.TermID].DateFrom
-	if wholeWeek {
+	termStart := term.DateFrom
+	if view == groupWeek || view == groupDay {
 		last, e := date(day.GetRepeat().GetDateTo())
 		if e != nil || last.Before(d) || last.After(item.DateTo) || last.Sub(d) >= 370*24*time.Hour || day.Repeat.GetRecurrence() < 1 || day.Repeat.GetRecurrence() > 3 {
 			return nil, invalid("проверьте период и повторение")
 		}
 		for t := d; !t.After(last); t = t.AddDate(0, 0, 1) {
-			if t.Weekday() != time.Sunday && matchesRecurrence(t, termStart, day.Repeat.Recurrence) {
+			if t.Weekday() != time.Sunday && (view == groupWeek || int32(t.Weekday()) == day.Repeat.Weekday) && matchesRecurrence(t, termStart, day.Repeat.Recurrence) {
 				dates = append(dates, t)
 			}
 		}
@@ -158,12 +167,24 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 	if err != nil {
 		return nil, err
 	}
-	availability, err := store.Availability(ctx, dates)
+	subject, err := store.Subject(ctx, item.SubjectID)
 	if err != nil {
 		return nil, err
 	}
+	var availability storage.Catalog
 	var occupied []models.Event
-	if wholeWeek || day.DepartmentId != 0 {
+	if view == roomPlacement {
+		availability, err = store.Availability(ctx, dates)
+		if err == nil {
+			availability.Rooms, err = store.Rooms(ctx)
+		}
+	} else {
+		availability, err = store.GroupAvailability(ctx, dates)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if view != roomPlacement {
 		var groupIDs []string
 		for _, a := range item.Audiences {
 			groupIDs = append(groupIDs, a.Group)
@@ -175,9 +196,8 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 	if err != nil {
 		return nil, err
 	}
-	availability.Rooms = c.Rooms
 	base := models.Event{
-		TermID: item.TermID, SubjectID: item.SubjectID, Subject: c.subjects[item.SubjectID],
+		TermID: item.TermID, SubjectID: item.SubjectID, Subject: subject,
 		Type: item.Type, Audiences: item.Audiences,
 		Date: &d, DurationMinutes: item.DurationMinutes, Equipment: item.Equipment,
 		ExpectedAttendance: day.ExpectedAttendance, Department: strings.TrimSpace(day.Department),
@@ -355,7 +375,7 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 	if err != nil {
 		return nil, err
 	}
-	p, err := loadPlacementPeriod(ctx, s.store, in.Day, groups, false)
+	p, err := loadPlacementPeriod(ctx, s.store, in.Day, groups, roomPlacement)
 	if err != nil {
 		return nil, err
 	}
@@ -490,7 +510,11 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 		if groupsErr != nil {
 			return groupsErr
 		}
-		p, err := loadPlacementPeriod(ctx, tx, in.Day, groups, false)
+		view := roomPlacement
+		if in.Day.GetDepartmentId() != 0 {
+			view = groupPlacement
+		}
+		p, err := loadPlacementPeriod(ctx, tx, in.Day, groups, view)
 		if err != nil {
 			return err
 		}
@@ -573,18 +597,6 @@ func (s *Service) UnplaceWorkload(ctx context.Context, in *rpc.WorkloadUnplaceRe
 		if event.DeletedAt.Valid {
 			return nil
 		}
-		if in.Series && event.DepartmentID != 0 && event.SeriesID != nil {
-			members, err := tx.Series(ctx, *event.SeriesID)
-			if err != nil {
-				return err
-			}
-			for _, e := range members {
-				if err := tx.RemoveDraft(ctx, e); err != nil {
-					return err
-				}
-			}
-			return nil
-		}
-		return tx.RemoveDraft(ctx, event)
+		return tx.RemoveDraft(ctx, event, in.Series)
 	})
 }

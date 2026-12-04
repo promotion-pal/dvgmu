@@ -66,7 +66,7 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 		}
 		var c catalog
 		if in.Type != scheduleenum.ChangeType_CHANGE_TYPE_CANCEL {
-			c, err = loadCatalog(ctx, tx, false)
+			c, err = eventCatalog(ctx, tx, before.TermID, before.SubjectID, before.Room.ID, in.RoomId)
 			if err != nil {
 				return err
 			}
@@ -221,11 +221,16 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 			next := change.After
 			next.AttendanceOverride = e.AttendanceOverride
 			if next.Status != cancelled {
-				c, err := loadCatalog(ctx, tx, false)
+				details := eventSnapshot(next, next.Status).Details
+				roomIDs := []string{details.RoomId}
+				for _, allocation := range next.Allocations {
+					roomIDs = append(roomIDs, allocation.RoomID)
+				}
+				c, err := eventCatalog(ctx, tx, next.TermID, next.SubjectID, roomIDs...)
 				if err != nil {
 					return err
 				}
-				current, err := c.event(eventSnapshot(next, next.Status).Details)
+				current, err := c.event(details)
 				if err != nil {
 					return err
 				}
@@ -353,7 +358,7 @@ func (s *Service) MoveEvent(ctx context.Context, in *rpc.EventMoveRequest, actor
 		if input.Date == in.Date && input.GetStartMinute() == *in.StartMinute && input.RoomId == in.RoomId {
 			return invalid("выберите другую дату, время или аудиторию")
 		}
-		c, err := loadCatalog(ctx, tx, false)
+		c, err := eventCatalog(ctx, tx, before.TermID, before.SubjectID, in.RoomId)
 		if err != nil {
 			return err
 		}

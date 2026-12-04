@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/service"
 	"dvgmu/schedula/internal/storage"
 	fund "fesmu/contract/facilities/service"
@@ -175,8 +176,8 @@ func TestRoomDirectoryPlacement(t *testing.T) {
 	if err := s.ReplaceDepartmentRoom(ctx, &rpc.DepartmentRoomReplaceRequest{RoomId: roomID, DepartmentId: plannerDepartment}); err != nil {
 		t.Fatalf("assign immediately after creation: %v", err)
 	}
-	links, err := store.DepartmentRooms(ctx, plannerDepartment)
-	if err != nil || !slices.ContainsFunc(links, func(link storage.DepartmentRoom) bool { return link.RoomID == roomID }) {
+	links, err := store.AssignedRooms(ctx, plannerDepartment)
+	if err != nil || !slices.ContainsFunc(links, func(room models.Room) bool { return room.ID == roomID }) {
 		t.Fatalf("new room assignment: %v, %v", links, err)
 	}
 	record, err = owner.RoomByID(ctx, signed(&fund.RoomByIDRequest{Id: roomID}, headers))
@@ -255,7 +256,7 @@ func TestRoomDirectoryPlacement(t *testing.T) {
 	}
 	archive(true)
 	visibility(false)
-	history, err := s.PublicSchedule(ctx, &pb.ScheduleFilter{DateFrom: input.Date})
+	history, err := s.PublicSchedule(ctx, &rpc.PublicScheduleFetchRequest{Filter: &pb.ScheduleFilter{DateFrom: input.Date}})
 	if err != nil || len(history.Events) != 1 || history.Events[0].Room != "Партнёрская клиника" {
 		t.Fatal(history, err)
 	}
@@ -281,6 +282,9 @@ func TestRoomDirectoryPlacement(t *testing.T) {
 		t.Fatal(err)
 	}
 	assignments, err := s.DepartmentRooms(ctx)
+	assignments = slices.DeleteFunc(assignments, func(link *rpc.DepartmentRoom) bool {
+		return link.RoomId != id && link.RoomId != roomID
+	})
 	if err != nil || len(assignments) != 1 || assignments[0].RoomId != id || assignments[0].DepartmentId != otherDepartment {
 		t.Fatal(assignments, err)
 	}

@@ -40,7 +40,11 @@ func (s *Service) DepartmentRooms(ctx context.Context) ([]*rpc.DepartmentRoom, e
 	if err := s.store.RefreshRooms(ctx); err != nil {
 		return nil, err
 	}
-	rows, err := s.store.DepartmentRooms(ctx, 0)
+	return s.departmentRoomLinks(ctx)
+}
+
+func (s *Service) departmentRoomLinks(ctx context.Context) ([]*rpc.DepartmentRoom, error) {
+	rows, err := s.store.DepartmentRooms(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -123,29 +127,20 @@ func loadDepartment(ctx context.Context, store *storage.Storage, dep int32, even
 		return state, err
 	}
 	state.catalog = catalogFromRows(rows)
-	links, err := store.DepartmentRooms(ctx, dep)
+	state.rooms, err = store.AssignedRooms(ctx, dep)
 	if err != nil {
 		return state, err
 	}
-	ids := map[string]bool{}
-	for _, link := range links {
-		ids[link.RoomID] = true
-	}
-	rooms, err := store.Rooms(ctx)
-	if err != nil {
-		return state, err
-	}
-	for _, r := range rooms {
-		if ids[r.ID] {
-			state.rooms = append(state.rooms, r)
-			state.catalog.rooms[r.ID] = r
-		}
+	var roomIDs []string
+	for _, room := range state.rooms {
+		state.catalog.rooms[room.ID] = room
+		roomIDs = append(roomIDs, room.ID)
 	}
 	var instructorIDs []string
 	for _, t := range teachers {
 		instructorIDs = append(instructorIDs, t.Id)
 	}
-	occupied, err := store.PlannerEvents(ctx, days, slices.Collect(maps.Keys(groups)), instructorIDs, slices.Collect(maps.Keys(ids)))
+	occupied, err := store.PlannerEvents(ctx, days, slices.Collect(maps.Keys(groups)), instructorIDs, roomIDs)
 	if err != nil {
 		return state, err
 	}

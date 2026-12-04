@@ -211,3 +211,45 @@ func TestRoomDepartments(t *testing.T) {
 		t.Fatal(afterImport, err)
 	}
 }
+
+func TestSiteCatalogRevision(t *testing.T) {
+	s := New(roomDB(t))
+	ctx := t.Context()
+	fetch := func(revision int64, after string) *pb.SiteFetchResponse {
+		t.Helper()
+		page, err := s.SiteFetch(ctx, connect.NewRequest(&pb.SiteFetchRequest{KnownCatalogRevision: revision, AfterId: after, Limit: 1}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return page.Msg
+	}
+	initial := fetch(0, "").CatalogRevision
+	if initial == 0 {
+		t.Fatal("empty directory requires a revision")
+	}
+	sites := []*pb.Site{{Id: "a", Name: "A", Address: "A"}, {Id: "b", Name: "B", Address: "B"}}
+	if _, err := s.DirectoryImport(ctx, connect.NewRequest(&pb.DirectoryImportRequest{Sites: sites})); err != nil {
+		t.Fatal(err)
+	}
+	first := fetch(initial, "")
+	if first.CatalogRevision <= initial || len(first.Sites) != 1 || first.NextAfterId != "a" {
+		t.Fatal(first)
+	}
+	next := fetch(first.CatalogRevision, first.NextAfterId)
+	if len(next.Sites) != 1 || next.Sites[0].Id != "b" || next.NextAfterId != "" {
+		t.Fatal(next)
+	}
+	if _, err := s.DirectoryImport(ctx, connect.NewRequest(&pb.DirectoryImportRequest{Sites: sites})); err != nil {
+		t.Fatal(err)
+	}
+	if unchanged := fetch(first.CatalogRevision, ""); len(unchanged.Sites) != 0 || unchanged.CatalogRevision != first.CatalogRevision {
+		t.Fatal(unchanged)
+	}
+	first.Sites[0].Address = "new address"
+	if _, err := s.SiteSave(ctx, connect.NewRequest(&pb.SiteSaveRequest{Site: first.Sites[0]})); err != nil {
+		t.Fatal(err)
+	}
+	if updated := fetch(first.CatalogRevision, ""); updated.CatalogRevision <= first.CatalogRevision || len(updated.Sites) != 1 || updated.Sites[0].Address != "new address" {
+		t.Fatal(updated)
+	}
+}

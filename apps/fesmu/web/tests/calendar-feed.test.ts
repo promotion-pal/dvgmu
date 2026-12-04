@@ -38,6 +38,7 @@ test("calendar subscription preserves identity, scopes groups and reflects moves
         assert.match(first.body, /DTSTART:20261124T000000Z/);
         assert.match(first.body, /Анатомия\\, практика/);
         assert.match(requests[0], /PublicScheduleFetch.*"group":"401"/);
+        assert.match(requests[0], /"omitFilterOptions":true/);
         upstream = { events: [{ ...event, date: "2026-11-25", status: "EVENT_STATUS_CANCELLED" }] };
         const changed = await read("group/401");
         assert.match(changed.body, /STATUS:CANCELLED/);

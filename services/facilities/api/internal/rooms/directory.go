@@ -27,7 +27,16 @@ func (s *Service) SiteFetch(ctx context.Context, req *connect.Request[pb.SiteFet
 		return nil, err
 	}
 	out := &pb.SiteFetchResponse{}
-	if err := s.db.WithContext(ctx).Table("sites").Where("id > ?", req.Msg.AfterId).Order("id").Limit(limit + 1).Find(&out.Sites).Error; err != nil {
+	db := s.db.WithContext(ctx)
+	if req.Msg.AfterId == "" {
+		if err := db.Table("site_catalog_revision").Select("revision").Where("singleton").Take(&out.CatalogRevision).Error; err != nil {
+			return nil, err
+		}
+		if req.Msg.KnownCatalogRevision == out.CatalogRevision {
+			return connect.NewResponse(out), nil
+		}
+	}
+	if err := db.Table("sites").Where("id > ?", req.Msg.AfterId).Order("id").Limit(limit + 1).Find(&out.Sites).Error; err != nil {
 		return nil, err
 	}
 	if len(out.Sites) > limit {

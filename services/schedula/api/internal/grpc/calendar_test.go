@@ -210,7 +210,7 @@ func TestSundayScheduling(t *testing.T) {
 	if err != nil || len(internal.GetEvents()) != 0 {
 		t.Fatalf("internal calendar: %v, %v", internal, err)
 	}
-	public, err := schedule.PublicSchedule(ctx, filter)
+	public, err := schedule.PublicSchedule(ctx, &rpc.PublicScheduleFetchRequest{Filter: filter})
 	if err != nil || len(public.GetEvents()) != 0 || len(public.GetSubjects()) != 0 {
 		t.Fatalf("public calendar: %v, %v", public, err)
 	}
@@ -448,15 +448,26 @@ func TestPublicArchiveSeparatesTerms(t *testing.T) {
 		ids[tc.term] = event.Id
 	}
 	mixed := &pb.ScheduleFilter{DateFrom: "2026-08-24", DateTo: "2026-09-08", Group: "301"}
-	view, err := archive.PublicSchedule(ctx, mixed)
+	view, err := archive.PublicSchedule(ctx, &rpc.PublicScheduleFetchRequest{Filter: mixed})
 	if err != nil || len(view.Events) != 1 || view.Events[0].Id != ids["archive"] || view.AcademicWeek != 1 ||
 		len(view.Subjects) != 1 || view.Subjects[0].Id != "archive" || len(view.Sites) != 1 || view.Sites[0].Id != "archive" ||
 		len(view.Rooms) != 1 || view.Rooms[0].Id != "archive" || !slices.Equal(view.GroupOptions.GetGroups(), []string{"301"}) {
 		t.Fatalf("mixed public range: %v, %v", view, err)
 	}
-	filtered, err := archive.PublicSchedule(ctx, &pb.ScheduleFilter{DateFrom: mixed.DateFrom, DateTo: mixed.DateTo, Group: "402"})
+	filtered, err := archive.PublicSchedule(ctx, &rpc.PublicScheduleFetchRequest{Filter: &pb.ScheduleFilter{DateFrom: mixed.DateFrom, DateTo: mixed.DateTo, Group: "402"}})
 	if err != nil || len(filtered.Events) != 0 || !slices.Equal(filtered.GroupOptions.GetGroups(), []string{"301"}) {
 		t.Fatalf("filtered events and unfiltered public options: %v, %v", filtered, err)
+	}
+	for _, group := range []string{"301", "402"} {
+		feed, err := archive.PublicSchedule(ctx, &rpc.PublicScheduleFetchRequest{
+			Filter: &pb.ScheduleFilter{DateFrom: mixed.DateFrom, DateTo: mixed.DateTo, Group: group}, OmitFilterOptions: true,
+		})
+		if err != nil || feed.GroupOptions != nil || len(feed.Subjects)+len(feed.Rooms)+len(feed.Sites) != 0 {
+			t.Fatalf("subscription metadata for %s: %v, %v", group, feed, err)
+		}
+		if group == "301" && (len(feed.Events) != 1 || feed.Events[0].Id != ids["archive"]) || group == "402" && len(feed.Events) != 0 {
+			t.Fatalf("subscription events for %s: %v", group, feed.Events)
+		}
 	}
 	request := &rpc.ScheduleFetchRequest{Filter: mixed, IncludeGroupOptions: true}
 	editor, err := archive.Schedule(ctx, request, service.Actor{CanEdit: true})
@@ -475,7 +486,7 @@ func TestPublicArchiveSeparatesTerms(t *testing.T) {
 		svc    *service.Service
 		filter *pb.ScheduleFilter
 	}{{archive, privateDay}, {service.New(store, time.UTC, groups), mixed}} {
-		result, err := tc.svc.PublicSchedule(ctx, tc.filter)
+		result, err := tc.svc.PublicSchedule(ctx, &rpc.PublicScheduleFetchRequest{Filter: tc.filter})
 		if err != nil || len(result.Events)+len(result.Rooms)+len(result.Sites)+len(result.Subjects) != 0 || result.AcademicWeek != 0 {
 			t.Fatalf("expected empty public calendar: %v, %v", result, err)
 		}

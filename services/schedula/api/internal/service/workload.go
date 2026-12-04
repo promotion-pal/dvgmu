@@ -110,10 +110,16 @@ func (s *Service) SaveWorkload(ctx context.Context, in *rpc.WorkloadItem) (*rpc.
 func (s *Service) SaveWorkloads(ctx context.Context, inputs []*rpc.WorkloadItem) ([]*rpc.WorkloadItem, error) {
 	items := make([]*rpc.WorkloadItem, 0, len(inputs))
 	err := s.store.Write(ctx, func(tx *storage.Storage) error {
-		c, err := loadCatalog(ctx, tx, false)
+		terms, subjects := make([]string, 0, len(inputs)), make([]string, 0, len(inputs))
+		for _, in := range inputs {
+			terms = append(terms, in.GetTermId())
+			subjects = append(subjects, in.GetSubjectId())
+		}
+		references, err := tx.EventReferences(ctx, terms, subjects, nil)
 		if err != nil {
 			return err
 		}
+		c := catalogFromRows(references)
 		for _, in := range inputs {
 			item, err := saveWorkload(ctx, tx, c, in)
 			if err != nil {

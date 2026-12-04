@@ -96,6 +96,7 @@ export async function serveCalendar(req: IncomingMessage, res: ServerResponse, a
         } else {
             const today = todayIso();
             const { events: published } = await createClient(SchedulaService, transport).publicScheduleFetch({
+                omitFilterOptions: true,
                 filter: { group, dateFrom: offsetDate(today, -30), dateTo: offsetDate(today, 335) },
             });
             name = "Расписание ДВГМУ · " + group;
@@ -107,9 +108,9 @@ export async function serveCalendar(req: IncomingMessage, res: ServerResponse, a
                     cancelled: event.status === EventStatus.CANCELLED };
             });
         }
-        const body = renderFeed(name, events, modified);
+        const body = req.method === "HEAD" ? undefined : renderFeed(name, events, modified);
         res.writeHead(200, { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "public, max-age=60", "X-Calendar-Events": String(events.length) });
-        res.end(req.method === "HEAD" ? undefined : body);
+        res.end(body);
     } catch (error) {
         const code = ConnectError.from(error).code;
         res.writeHead(code === Code.NotFound ? 404 : code === Code.InvalidArgument ? 400 : 502).end();

@@ -47,6 +47,7 @@ export function RoomForm({ record, canEditRoom, canAssignDepartment, onClose, on
     const [error, setError] = useState("");
     const [departmentChoice, setDepartmentChoice] = useState<number>();
     const [departmentIds, setDepartmentIds] = useState(() => room?.departments?.ids ?? []);
+    const [siteId, setSiteId] = useState(room?.siteId ?? "");
     const [sites, setSites] = useState<Site[]>([]);
     const [siteError, setSiteError] = useState("");
     const initialDepartment = departmentIds.length > 1 ? multipleDepartments : departmentIds[0] ?? 0;
@@ -77,7 +78,7 @@ export function RoomForm({ record, canEditRoom, canAssignDepartment, onClose, on
                 const details = create(RoomSchema, {
                     id, name: text("name"), ownership: Number(text("ownership")), purpose,
                     capacity: text("capacity") ? Number(text("capacity")) : undefined,
-                    siteId: text("site"), location: text("location"),
+                    siteId, location: text("location"),
                     equipment: text("equipment").split(",").map(item => item.trim()).filter(Boolean),
                     opensAt: minute(text("opens")), closesAt: closes === 0 ? 1440 : closes,
                     closures: closures.map(c => ({ dateFrom: c.dateFrom, dateTo: c.dateTo, reason: c.reason.trim() })),
@@ -135,7 +136,7 @@ export function RoomForm({ record, canEditRoom, canAssignDepartment, onClose, on
                 {canEditRoom && <>
                     <Field title="Вместимость, мест"><Input name="capacity" type="number" min={1} max={2147483647} defaultValue={room?.capacity} placeholder="Не указана" /></Field>
                     <Field title="Адрес или ориентир"><Input name="location" defaultValue={room?.location} /></Field>
-                    <Field title="Корпус или клиническая база"><select className={selectClass} name="site" defaultValue={room?.siteId ?? ""}>
+                    <Field title="Корпус или клиническая база"><select className={selectClass} name="site" value={siteId} onChange={event => setSiteId(event.target.value)}>
                         <option value="">Не указан</option>
                         {room?.siteId && !sites.some(site => site.id === room.siteId) && <option value={room.siteId}>{room.siteId}</option>}
                         {sites.map(site => <option key={site.id} value={site.id}>{site.name}</option>)}

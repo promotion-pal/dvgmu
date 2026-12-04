@@ -29,8 +29,8 @@ type catalog struct {
 	bookings map[time.Time][]models.Booking
 }
 
-func loadCatalog(ctx context.Context, store *storage.Storage, detailed bool) (catalog, error) {
-	rows, err := store.Catalog(ctx, detailed)
+func eventCatalog(ctx context.Context, store *storage.Storage, term, subject string, rooms ...string) (catalog, error) {
+	rows, err := store.EventReferences(ctx, []string{term}, []string{subject}, rooms)
 	if err != nil {
 		return catalog{}, err
 	}
@@ -339,10 +339,11 @@ func (s *Service) saveCatalog(ctx context.Context, input *pb.Catalog) (storage.C
 		if err := tx.SaveCatalog(ctx, rows); err != nil {
 			return err
 		}
-		c, err := loadCatalog(ctx, tx, true)
+		checks, err := tx.CatalogForValidation(ctx, rows)
 		if err != nil {
 			return err
 		}
+		c := catalogFromRows(checks)
 		for _, holiday := range slices.Concat(rows.Holidays, previouslyCovered) {
 			if !slices.ContainsFunc(c.Terms, func(term models.Term) bool {
 				return !holiday.Date.Before(term.DateFrom) && !holiday.Date.After(term.DateTo)
@@ -361,18 +362,23 @@ func (s *Service) saveCatalog(ctx context.Context, input *pb.Catalog) (storage.C
 				return invalid("учебные периоды одной группы или подгруппы пересекаются")
 			}
 		}
-		for _, term := range rows.Terms {
-			if err := tx.ValidateTerm(ctx, term); err != nil {
-				return err
+		if err := tx.ValidateTerms(ctx, rows.Terms); err != nil {
+			return err
+		}
+		var bookingDates []time.Time
+		for _, booking := range rows.Bookings {
+			if !booking.Cancelled {
+				bookingDates = append(bookingDates, booking.Date)
 			}
 		}
+		occupied, err := tx.OccupiedEvents(ctx, bookingDates, false)
+		if err != nil {
+			return err
+		}
+		events := eventsByDate(occupied)
 		for _, booking := range rows.Bookings {
 			if booking.Cancelled {
 				continue
-			}
-			events, err := tx.OccupiedEvents(ctx, []time.Time{booking.Date}, false)
-			if err != nil {
-				return err
 			}
 			room := c.rooms[booking.RoomID]
 			end := booking.StartMinute + booking.DurationMinutes
@@ -384,7 +390,7 @@ func (s *Service) saveCatalog(ctx context.Context, input *pb.Catalog) (storage.C
 					return alreadyBooked()
 				}
 			}
-			for _, event := range events {
+			for _, event := range events[booking.Date] {
 				if _, used := event.RoomUse(booking.RoomID); used && intersects(booking.StartMinute, end, *event.StartMinute, event.EndMinute()) {
 					return alreadyBooked()
 				}
@@ -500,6 +506,22 @@ func (s *Service) StudentGroupOptions(ctx context.Context) ([]*rpc.StudentGroupO
 		result = append(result, option)
 	}
 	return result, nil
+}
+
+func (s *Service) CatalogOptions(ctx context.Context, actor Actor, summaryOnly bool) (*rpc.CatalogFetchResponse, error) {
+	c, err := s.Catalog(ctx, actor.CanEditCatalog && !summaryOnly)
+	if err != nil {
+		return nil, err
+	}
+	out := &rpc.CatalogFetchResponse{Catalog: c, AcademicDurations: AcademicDurations()}
+	if actor.CanEdit || actor.CanEditCatalog {
+		out.DepartmentRooms, err = s.departmentRoomLinks(ctx)
+		if err != nil {
+			return nil, err
+		}
+		out.StudentGroups, err = s.StudentGroupOptions(ctx)
+	}
+	return out, err
 }
 
 func (s *Service) Catalog(ctx context.Context, canEdit bool) (*pb.Catalog, error) {

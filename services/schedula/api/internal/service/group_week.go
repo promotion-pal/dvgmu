@@ -132,11 +132,18 @@ func (p *placementPeriod) groupSlot(dates []time.Time, start int32, group string
 }
 
 func (s *Service) GroupWeek(ctx context.Context, in *rpc.GroupWeekFetchRequest) (*rpc.GroupWeekFetchResponse, error) {
+	view := groupWeek
+	if in.PreviewStart != nil {
+		if weekday := in.GetDay().GetRepeat().GetWeekday(); weekday < 1 || weekday > 6 {
+			return nil, invalid("выберите учебный день недели")
+		}
+		view = groupDay
+	}
 	groups, err := s.placementGroups(ctx, in.Day)
 	if err != nil {
 		return nil, err
 	}
-	p, err := loadPlacementPeriod(ctx, s.store, in.Day, groups, true)
+	p, err := loadPlacementPeriod(ctx, s.store, in.Day, groups, view)
 	if err != nil {
 		return nil, err
 	}

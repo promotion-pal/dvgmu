@@ -921,10 +921,11 @@ func (x *ScheduleArchiveLinks) GetEventIds() []string {
 }
 
 type PublicScheduleFetchRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Filter        *entity.ScheduleFilter `protobuf:"bytes,1,opt,name=filter,proto3" json:"filter,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Filter            *entity.ScheduleFilter `protobuf:"bytes,1,opt,name=filter,proto3" json:"filter,omitempty"`
+	OmitFilterOptions bool                   `protobuf:"varint,2,opt,name=omit_filter_options,json=omitFilterOptions,proto3" json:"omit_filter_options,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *PublicScheduleFetchRequest) Reset() {
@@ -962,6 +963,13 @@ func (x *PublicScheduleFetchRequest) GetFilter() *entity.ScheduleFilter {
 		return x.Filter
 	}
 	return nil
+}
+
+func (x *PublicScheduleFetchRequest) GetOmitFilterOptions() bool {
+	if x != nil {
+		return x.OmitFilterOptions
+	}
+	return false
 }
 
 type PublicScheduleFetchResponse struct {
@@ -6759,9 +6767,10 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\"3\n" +
 	"\x14ScheduleArchiveLinks\x12\x1b\n" +
-	"\tevent_ids\x18\x01 \x03(\tR\beventIds\"^\n" +
+	"\tevent_ids\x18\x01 \x03(\tR\beventIds\"\x8e\x01\n" +
 	"\x1aPublicScheduleFetchRequest\x12@\n" +
-	"\x06filter\x18\x01 \x01(\v2(.contract.schedula.entity.ScheduleFilterR\x06filter\"\xce\x03\n" +
+	"\x06filter\x18\x01 \x01(\v2(.contract.schedula.entity.ScheduleFilterR\x06filter\x12.\n" +
+	"\x13omit_filter_options\x18\x02 \x01(\bR\x11omitFilterOptions\"\xce\x03\n" +
 	"\x1bPublicScheduleFetchResponse\x12=\n" +
 	"\x06events\x18\x01 \x03(\v2%.contract.schedula.entity.PublicEventR\x06events\x12\x1b\n" +
 	"\tdate_from\x18\x02 \x01(\tR\bdateFrom\x12\x17\n" +

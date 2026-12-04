@@ -95,10 +95,13 @@ message Site {
 message SiteFetchRequest {
   string after_id = 1;
   int32 limit = 2;
+  // On the first page, return no sites if the directory still has this revision.
+  int64 known_catalog_revision = 3;
 }
 message SiteFetchResponse {
   repeated Site sites = 1;
   string next_after_id = 2;
+  int64 catalog_revision = 3;
 }
 message SiteSaveRequest { Site site = 1; }
 message SiteSaveResponse { Site site = 1; }

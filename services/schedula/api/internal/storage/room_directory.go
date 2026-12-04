@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
 
@@ -42,12 +43,22 @@ func (s *Storage) ConfirmFacilities(ctx context.Context, expected []models.Room,
 	if err := s.RefreshRooms(ctx); err != nil {
 		return err
 	}
-	for _, site := range sites {
-		var current models.Site
-		if err := s.db.WithContext(ctx).Take(&current, "id = ?", site.ID).Error; err != nil {
+	if len(sites) > 0 {
+		wanted := make(map[string]models.Site, len(sites))
+		for _, site := range sites {
+			wanted[site.ID] = site
+		}
+		var current []models.Site
+		if err := s.db.WithContext(ctx).Where("id IN ?", slices.Collect(maps.Keys(wanted))).Find(&current).Error; err != nil {
 			return err
 		}
-		if current.Name != site.Name || current.Address != site.Address || current.MeetingPoint != site.MeetingPoint || current.Clinical != site.Clinical {
+		for _, site := range current {
+			want := wanted[site.ID]
+			if site.Name == want.Name && site.Address == want.Address && site.MeetingPoint == want.MeetingPoint && site.Clinical == want.Clinical {
+				delete(wanted, site.ID)
+			}
+		}
+		if len(wanted) != 0 {
 			return connect.NewError(connect.CodeAborted, errors.New("корпус уже изменился, обновите справочник"))
 		}
 	}
@@ -100,10 +111,11 @@ func (s *Storage) syncRooms(ctx context.Context) error {
 		}
 	}
 	var state struct {
-		Revision       int64
-		LegacyImported bool
+		Revision            int64
+		LegacyImported      bool
+		SiteCatalogRevision int64
 	}
-	if err := db.Raw("SELECT revision, legacy_imported FROM room_directory_cursor WHERE singleton").Scan(&state).Error; err != nil {
+	if err := db.Raw("SELECT revision, legacy_imported, site_catalog_revision FROM room_directory_cursor WHERE singleton").Scan(&state).Error; err != nil {
 		return err
 	}
 	if !state.LegacyImported {
@@ -111,7 +123,7 @@ func (s *Storage) syncRooms(ctx context.Context) error {
 			return err
 		}
 	}
-	if err := s.syncSites(ctx); err != nil {
+	if err := s.syncSites(ctx, state.SiteCatalogRevision); err != nil {
 		return err
 	}
 	cursor := state.Revision

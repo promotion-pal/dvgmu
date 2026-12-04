@@ -139,6 +139,7 @@ message ScheduleArchiveLinks {
 
 message PublicScheduleFetchRequest {
   contract.schedula.entity.ScheduleFilter filter = 1;
+  bool omit_filter_options = 2;
 }
 
 message PublicScheduleFetchResponse {

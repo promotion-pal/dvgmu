@@ -16,13 +16,17 @@ type DepartmentRoom struct {
 	RoomID       string
 }
 
-func (s *Storage) DepartmentRooms(ctx context.Context, department int32) ([]DepartmentRoom, error) {
+func (s *Storage) AssignedRooms(ctx context.Context, department int32) ([]models.Room, error) {
+	var rooms []models.Room
+	err := s.activeRooms(ctx).Joins("JOIN department_rooms d ON d.room_id = rooms.id").
+		Where("d.department_id = ? AND NOT EXISTS (SELECT 1 FROM department_rooms other WHERE other.room_id = d.room_id AND other.department_id <> d.department_id)", department).
+		Find(&rooms).Error
+	return rooms, err
+}
+
+func (s *Storage) DepartmentRooms(ctx context.Context) ([]DepartmentRoom, error) {
 	var rows []DepartmentRoom
-	q := s.db.WithContext(ctx)
-	if department != 0 {
-		q = q.Where("department_id = ? AND NOT EXISTS (SELECT 1 FROM department_rooms other WHERE other.room_id = department_rooms.room_id AND other.department_id <> department_rooms.department_id)", department)
-	}
-	err := q.Order("department_id, room_id").Find(&rows).Error
+	err := s.db.WithContext(ctx).Order("department_id, room_id").Find(&rows).Error
 	return rows, err
 }
 

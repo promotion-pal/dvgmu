@@ -7,6 +7,7 @@ import (
 	"connectrpc.com/connect"
 	"dvgmu/schedula/internal/domain/models"
 	pb "fesmu/contract/facilities/service"
+	"gorm.io/gorm/clause"
 )
 
 func facilitySite(site models.Site) *pb.Site {
@@ -49,7 +50,7 @@ func (s *Storage) importFacilities(ctx context.Context) error {
 	return db.Exec("UPDATE room_directory_cursor SET legacy_imported = true WHERE singleton").Error
 }
 
-func (s *Storage) syncSites(ctx context.Context) error {
+func (s *Storage) syncSites(ctx context.Context, knownRevision int64) error {
 	db := s.db.WithContext(ctx)
 	var pending []models.Site
 	if err := db.Where("directory_pending AND id <> ?", models.RemoteRoomID).Find(&pending).Error; err != nil {
@@ -62,26 +63,52 @@ func (s *Storage) syncSites(ctx context.Context) error {
 			return directoryError(err)
 		}
 	}
-	in := &pb.SiteFetchRequest{Limit: 100}
+	in := &pb.SiteFetchRequest{Limit: 100, KnownCatalogRevision: knownRevision}
+	if len(pending) > 0 {
+		in.KnownCatalogRevision = 0
+	}
+	var revision int64
 	for {
 		res, err := d.client.SiteFetch(ctx, signed(in, d.token))
 		if err != nil {
 			return directoryError(err)
 		}
-		for _, site := range res.Msg.Sites {
-			if err := db.Exec(`INSERT INTO sites (id,name,address,meeting_point,clinical,directory_revision,directory_pending)
-				VALUES (?, ?, ?, ?, ?, ?, false) ON CONFLICT (id) DO UPDATE SET
-				name=excluded.name,address=excluded.address,meeting_point=excluded.meeting_point,clinical=excluded.clinical,
-				directory_revision=excluded.directory_revision,directory_pending=false
-				WHERE sites.directory_revision < excluded.directory_revision OR sites.directory_pending`,
-				site.Id, site.Name, site.Address, site.MeetingPoint, site.Clinical, site.Revision).Error; err != nil {
-				return err
+		if in.AfterId == "" {
+			revision = res.Msg.CatalogRevision
+			if revision != 0 && revision == in.KnownCatalogRevision {
+				return nil
 			}
+		}
+		if err := s.projectSites(ctx, res.Msg.Sites); err != nil {
+			return err
 		}
 		in.AfterId = res.Msg.NextAfterId
 		if in.AfterId == "" {
 			break
 		}
 	}
+	if revision != knownRevision {
+		if err := db.Exec("UPDATE room_directory_cursor SET site_catalog_revision = ? WHERE singleton", revision).Error; err != nil {
+			return err
+		}
+	}
 	return db.Exec("UPDATE rooms SET site_id = sites.id FROM sites WHERE rooms.site_id IS NULL AND rooms.directory_site_id = sites.id").Error
+}
+
+func (s *Storage) projectSites(ctx context.Context, sites []*pb.Site) error {
+	if len(sites) == 0 {
+		return nil
+	}
+	rows := make([]map[string]any, 0, len(sites))
+	for _, site := range sites {
+		rows = append(rows, map[string]any{
+			"id": site.Id, "name": site.Name, "address": site.Address, "meeting_point": site.MeetingPoint,
+			"clinical": site.Clinical, "directory_revision": site.Revision, "directory_pending": false,
+		})
+	}
+	return s.db.WithContext(ctx).Table("sites").Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"name", "address", "meeting_point", "clinical", "directory_revision", "directory_pending"}),
+		Where:     clause.Where{Exprs: []clause.Expression{clause.Expr{SQL: "sites.directory_revision < excluded.directory_revision OR sites.directory_pending"}}},
+	}).Create(&rows).Error
 }
