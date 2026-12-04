@@ -16,6 +16,7 @@ services:
       - ../apps/fesmu/web/index.html:/workspace/apps/fesmu/web/index.html:ro
       - ../apps/fesmu/web/vite.config.ts:/workspace/apps/fesmu/web/vite.config.ts:ro
       - ../packages/ts/facilities:/workspace/packages/ts/facilities:ro
+      - ../packages/ts/fesmu:/workspace/packages/ts/fesmu:ro
       - ../packages/ts/schedula:/workspace/packages/ts/schedula:ro
     develop:
       watch:
@@ -29,5 +30,13 @@ services:
       watch:
         - action: rebuild
           path: ../services/schedula/api
+        - action: rebuild
+          path: ../packages/go
+
+  facilities:
+    develop:
+      watch:
+        - action: rebuild
+          path: ../services/facilities/api
         - action: rebuild
           path: ../packages/go

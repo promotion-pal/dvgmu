@@ -88,6 +88,18 @@ printf '\nSTAND=3_0\nMDM_INTERNAL_TOKEN=%s\n' "$TOKEN" >> services/sync/.env
 ./stand.sh sync run --rm sync_api ./sync --config=config/prod.yaml --link-unlinked
 ```
 
+### Расписание и помещения
+
+Для отдельного стенда задайте одинаковый `STAND` в окружениях `facilities`, `schedula` и `fesmu`. Укажите внутренние адреса контейнеров этого стенда. Facilities и Schedula используют отдельные базы и служебные токены. Сначала обновите Facilities, затем Schedula, API портала и веб.
+
+```bash
+./stand.sh facilities up -d --build
+./stand.sh schedula up -d --build
+./stand.sh fesmu up -d --build core_api core_app
+```
+
+Переменные окружения и порядок проверки описаны в [реестре помещений](../services/facilities/README.md#запуск-и-проверка) и [настройках расписания](../services/schedula/README.md#контейнер-и-конфигурация).
+
 ### Проверка, что прод не тронут
 
 ```bash
