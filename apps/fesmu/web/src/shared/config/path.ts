@@ -2,6 +2,16 @@
  *  Открытые страницы (PUBLIC, DOCS) — в корне сайта. */
 const LK = "/lk";
 
+// Keep the import inside the build-time branch so release builds omit all demo assets.
+export const payslipsDemo =
+  import.meta.env.VITE_SALARIA_DEMO === "1" && import.meta.env.VITE_APP_VERSION === "local"
+    ? {
+        path: `${LK}/my/payslips`,
+        title: "Расчётные листки",
+        load: () => import("@/page/payslips/PayslipsPage"),
+      }
+    : null;
+
 const ROUTE = {
   HOME: LK,
   USER: {

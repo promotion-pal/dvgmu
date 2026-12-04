@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+import { useUserProvider } from "@/features/provider/user.provider";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { Layout, PublicLayout } from "./widgets/layout";
 import type { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
@@ -5,8 +7,8 @@ import { PermissionGate, RoleGate, UserGate } from "./widgets/user-gate";
 import { PermissionAction, PermissionSection, PURCHASE_SECTIONS, permsFor, permsForAny } from "./shared/config/permissions";
 import CertificatesPage from "./page/admin/certificates/Certificates";
 import DeaneryStudentsPage from "./page/deanery/DeaneryStudents";
-import { ACCESS } from "./shared/config/access";
-import { LEGACY_LK_PREFIXES, LK, ROUTE } from "./shared/config/path";
+import { ACCESS, isLocalStaff } from "./shared/config/access";
+import { LEGACY_LK_PREFIXES, LK, payslipsDemo, ROUTE } from "./shared/config/path";
 import { DocsPage } from "./page/Docs";
 import InfrastructurePage from "./page/Infrastructure";
 import InventoryPage from "./page/Inventory";
@@ -45,6 +47,18 @@ import DebtorAdminPage from "./page/admin/debtors";
 import VaccinationAdminPage from "./page/admin/vaccination";
 import HomePage from "./page/Home";
 
+const LocalPayslips = payslipsDemo && lazy(payslipsDemo.load);
+
+function PersonalPayslips() {
+  const user = useUserProvider((s) => s.user);
+  if (!LocalPayslips || !user || !isLocalStaff(user.roles)) return <NotFoundPage />;
+  return (
+    <Suspense fallback={<p role="status">Загрузка…</p>}>
+      <LocalPayslips key={String(user.mdmId)} />
+    </Suspense>
+  );
+}
+
 /** Группа маршрутов только для ролей (ADMIN — везде). */
 function Allow({ roles }: { roles: readonly UserRole[] }) {
   return <RoleGate roles={[...roles]}><Outlet /></RoleGate>;
@@ -73,6 +87,7 @@ function App() {
         <Route element={<Layout />}>
           <Route path={ROUTE.HOME} element={<HomePage />} />
           <Route path={ROUTE.USER.PROFILE} element={<ProfilePage />} />
+          {payslipsDemo && <Route path={payslipsDemo.path} element={<PersonalPayslips />} />}
 
           {/* Библиотека и методички в кабинете — всем, кто вошёл (опубликованные открыты и на /manuals). */}
           <Route path={ROUTE.LIBRARY.CATALOG} element={<LibraryPage />} />

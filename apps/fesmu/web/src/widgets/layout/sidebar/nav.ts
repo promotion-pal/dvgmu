@@ -1,9 +1,9 @@
 import type { ComponentType } from "react";
 import type { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListTodoIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
-import { ACCESS } from "@/shared/config/access";
+import { ACCESS, isLocalStaff } from "@/shared/config/access";
 import { PermissionSection, PURCHASE_SECTIONS, permsFor, permsForAny } from "@/shared/config/permissions";
-import { ROUTE } from "@/shared/config/path";
+import { payslipsDemo, ROUTE } from "@/shared/config/path";
 
 interface NavItem {
     title: string;
@@ -108,8 +108,8 @@ type HasRole = (...roles: UserRole[]) => boolean;
 type HasPermission = (...permissions: string[]) => boolean;
 
 /** Разделы меню, доступные пользователю с такими ролями и правами. */
-export const visibleGroups = (hasRole: HasRole, hasPermission: HasPermission) =>
-    NAV_GROUPS
+export const visibleGroups = (hasRole: HasRole, hasPermission: HasPermission, roles?: UserRole[]) => {
+    const groups = NAV_GROUPS
         .map((group) => ({
             ...group,
             items: group.items.filter(
@@ -119,6 +119,14 @@ export const visibleGroups = (hasRole: HasRole, hasPermission: HasPermission) =>
             ),
         }))
         .filter((group) => group.items.length > 0);
+    if (payslipsDemo && isLocalStaff(roles)) {
+        groups.unshift({
+            label: "Сотруднику",
+            items: [{ title: payslipsDemo.title, url: payslipsDemo.path, icon: ReceiptTextIcon }],
+        });
+    }
+    return groups;
+};
 
 /** Куда вести с главной: первый доступный раздел, без ролей — профиль. */
 export const firstAllowedUrl = (hasRole: HasRole, hasPermission: HasPermission) =>

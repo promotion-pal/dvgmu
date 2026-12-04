@@ -1,0 +1,59 @@
+import { Send } from "lucide-react";
+import { Button } from "@/shared/ui/button";
+import { DialogTitle, DialogClose, DialogDescription } from "@/shared/ui/dialog";
+import { Textarea } from "@/shared/ui/textarea";
+import type { Question } from "./model";
+
+interface Props {
+  question: Question;
+  draft: string;
+  edit: (text: string) => void;
+  submit: () => void;
+}
+
+export function QuestionDialog({ question, draft, edit, submit }: Props) {
+  return (
+    <>
+      <DialogTitle className="pr-8">Обратиться в бухгалтерию</DialogTitle>
+      <form
+        className="grid min-w-0 gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (draft.trim()) submit();
+        }}
+      >
+        <div className="rounded-lg bg-muted p-3">
+          <p className="text-xs text-muted-foreground">{question.details}</p>
+          <p className="mt-1 font-semibold">{question.title}</p>
+        </div>
+        <label htmlFor="payslip-question" className="font-medium">
+          Ваш вопрос
+        </label>
+        <Textarea
+          id="payslip-question"
+          className="min-h-26"
+          value={draft}
+          onChange={(e) => edit(e.target.value)}
+          required
+          maxLength={2000}
+          placeholder="Что вы хотите уточнить?"
+        />
+        <DialogDescription>
+          Учебная отправка. Вопрос не поступит в бухгалтерию и сохранится только до выхода из раздела или
+          перезагрузки страницы.
+        </DialogDescription>
+        <div className="grid grid-cols-2 gap-2">
+          <DialogClose asChild>
+            <Button type="button" variant="outline" className="h-11">
+              Отмена
+            </Button>
+          </DialogClose>
+          <Button type="submit" className="h-11 px-1" disabled={!draft.trim()}>
+            <Send className="hidden sm:block" />
+            Отправить
+          </Button>
+        </div>
+      </form>
+    </>
+  );
+}

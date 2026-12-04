@@ -25,7 +25,8 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
     const hasPermission = useUserProvider((s) => s.hasPermission);
     const profile = useUserProvider((s) => s.profile);
 
-    const groups = visibleGroups(hasRole, hasPermission);
+    const roles = useUserProvider((s) => s.user?.roles);
+    const groups = visibleGroups(hasRole, hasPermission, roles);
     const userName = profile ? `${profile.lastName} ${profile.firstName}`.trim() || profile.username : "";
 
     return (

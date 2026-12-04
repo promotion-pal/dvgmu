@@ -1,5 +1,10 @@
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 
+// Personal demo: ADMIN alone must not grant access through hasRole().
+export const isLocalStaff = (roles: readonly UserRole[] | undefined) =>
+  ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname) &&
+  roles?.includes(UserRole.STAFF) === true;
+
 /* Кто в какой раздел. Роли назначаются в MDM (страница «Роли»); ADMIN
  * проходит любую проверку. Та же раскладка — в api (auth.Interceptor.Access
  * в internal/app/app.go): здесь только меню и экраны, защищает api. */

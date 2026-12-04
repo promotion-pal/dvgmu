@@ -22,7 +22,7 @@ export default function HomePage() {
   const profile = useUserProvider((state) => state.profile);
   const hasRole = useUserProvider((state) => state.hasRole);
   const hasPermission = useUserProvider((state) => state.hasPermission);
-  const modules = visibleGroups(hasRole, hasPermission);
+  const modules = visibleGroups(hasRole, hasPermission, user?.roles);
   const fullName = [profile?.lastName, profile?.firstName].filter(Boolean).join(" ");
 
   return (

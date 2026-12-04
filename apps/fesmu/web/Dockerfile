@@ -28,7 +28,8 @@ RUN pnpm install --frozen-lockfile
 COPY apps/fesmu/web apps/fesmu/web
 
 WORKDIR /workspace/apps/fesmu/web
-RUN pnpm run build
+ARG VITE_SALARIA_DEMO=0
+RUN VITE_SALARIA_DEMO=${VITE_SALARIA_DEMO} pnpm run build
 
 EXPOSE 3000
 
