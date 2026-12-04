@@ -191,13 +191,9 @@ func (a actor) allowedRequest(r *Request) *entity.PurchaseAllowed {
 
 // allowedLot is what the user may do with the purchase now.
 func (a actor) allowedLot(l *Lot) *entity.PurchaseAllowed {
-	out := &entity.PurchaseAllowed{}
-	if a.can(permLotFullEdit) {
-		out.Edit, out.Mine = true, true
-		return out
-	}
-	st, err := a.actingOnLot(l)
-	if err != nil {
+	out := &entity.PurchaseAllowed{Edit: a.can(permLotFullEdit)}
+	st, _, ok := stageOf(lotRoute, l.Status)
+	if !ok || a.mayLot(st, l) != nil {
 		return out
 	}
 	if nextLot(l, st) != 0 {
@@ -206,7 +202,7 @@ func (a actor) allowedLot(l *Lot) *entity.PurchaseAllowed {
 	if st.prev != 0 {
 		out.Moves = append(out.Moves, moveReturn)
 	}
-	out.Edit = l.Status != lotCommission
+	out.Edit = out.Edit || l.Status != lotCommission
 	out.Remove = l.Status == lotForming
 	out.Mine = a.own().mayLot(st, l) == nil
 	return out

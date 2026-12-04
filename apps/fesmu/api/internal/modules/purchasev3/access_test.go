@@ -159,6 +159,10 @@ func TestAuthorDepartment(t *testing.T) {
 func TestAdminTasksAreOwnOnly(t *testing.T) {
 	l := &Lot{Status: lotApproved, ImplementingDepartment: depIT}
 	admin := actor{uuid: "adm", admin: true, perms: map[enum.PurchasePermission]bool{}}
+	editor := who("editor", nil, nil, permLotFullEdit)
+	if got := editor.allowedLot(l); !got.Edit || got.Mine || len(got.Moves) != 0 {
+		t.Errorf("full editing without a stage assignment: %v", got)
+	}
 	got := admin.allowedLot(l)
 	if len(got.Moves) == 0 || got.Mine {
 		t.Errorf("admin outside their department: moves %v, mine %v", got.Moves, got.Mine)

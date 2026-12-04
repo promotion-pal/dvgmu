@@ -10,19 +10,22 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
+	"github.com/pressly/goose/v3"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
+	"dvgmu/api"
+	"dvgmu/api/internal/auth"
+	"dvgmu/api/internal/modules/purchase"
 	entity "fesmu/contract/fesmu/entity/v3"
 	enum "fesmu/contract/fesmu/enum/v3"
 	pb "fesmu/contract/fesmu/service/v3"
-	"dvgmu/api/internal/auth"
-	"dvgmu/api/internal/modules/purchase"
 )
 
-// The whole route against a real purchase_db with migrations applied (its
+// The whole route against a disposable PostgreSQL database (its
 // own database: the v2 tests drop the schema of PURCHASE_TEST_DSN):
 //
 //	PURCHASE_V3_TEST_DSN="postgres://postgres:pw@localhost:55439/p?sslmode=disable" go test ./internal/modules/purchasev3/
@@ -38,18 +41,31 @@ func TestFlowAgainstDatabase(t *testing.T) {
 	if dsn == "" {
 		t.Skip("PURCHASE_V3_TEST_DSN is not set")
 	}
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
-	if err != nil {
-		t.Fatal(err)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	must(err)
+	pool, err := db.DB()
+	must(err)
+	t.Cleanup(func() { pool.Close() })
+	goose.SetBaseFS(api.MigrationsFS)
+	must(goose.SetDialect("postgres"))
+	must(goose.Up(pool, "migrations/purchase"))
+	db = db.Begin()
+	must(db.Error)
+	t.Cleanup(func() { db.Rollback() })
 	for _, table := range []string{"purchase_v3_logs", "purchase_v3_documents", "purchase_v3_quotations", "purchase_v3_requests", "purchase_v3_lots", "purchase_v3_protocols", "purchase_v3_visits"} {
-		db.Exec("DELETE FROM " + table)
+		must(db.Exec("DELETE FROM " + table).Error)
 	}
 	// Labs (30) and IT (1) belong to the digital direction, bound to "vr".
 	const direction = 6
-	db.Exec("UPDATE purchase_v3_curators SET user_uuid = 'vr', user_name = 'Проректор' WHERE id = ?", direction)
-	db.Exec("UPDATE purchase_v3_departments SET curator_id = ? WHERE id IN (1, 30)", direction)
-	db.Exec("INSERT INTO purchase_v3_categories (name, okpd2_prefix, implementing_department) VALUES ('Компьютеры', '26.20', 1)")
+	must(db.Exec("UPDATE purchase_v3_curators SET user_uuid = 'vr', user_name = 'Проректор' WHERE id = ?", direction).Error)
+	must(db.Exec("UPDATE purchase_v3_departments SET curator_id = ? WHERE id IN (1, 30)", direction).Error)
+	must(db.Exec("INSERT INTO purchase_v3_categories (name, okpd2_prefix, implementing_department) VALUES ('Компьютеры', '26.20', 1)").Error)
 
 	s := newService(slog.New(slog.NewTextHandler(io.Discard, nil)), &storage{db: db}, fakeProfiles{
 		{UUID: "emp", Name: "Иванов И. И.", Department: 30},
@@ -75,12 +91,6 @@ func TestFlowAgainstDatabase(t *testing.T) {
 	contract := as("ks", permContract)
 	procurement := as("oz", permProcurement, permAcceptance, permInventory)
 	other := as("other", permHeadReview)
-	must := func(err error) {
-		t.Helper()
-		if err != nil {
-			t.Fatal(err)
-		}
-	}
 
 	// Stage I: the request.
 	id, err := s.RequestCreate(emp, requestInput{title: "Ноутбук для лаборатории", quantity: 2})
@@ -96,6 +106,9 @@ func TestFlowAgainstDatabase(t *testing.T) {
 
 	lotID, err := s.LotCreate(ithead, []int64{id}, "Ноутбуки", "", 0)
 	must(err)
+	if err := s.LotMove(other, lotID, moveForward, "", "itexec"); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("head of another department signed the stage: %v", err)
+	}
 	must(s.LotMove(ithead, lotID, moveForward, "", "itexec"))
 	must(s.LotUpdate(itexec, &pb.PurchaseLotUpdateRequest{Id: lotID, Patch: &pb.PurchaseLotUpdateRequest_Content{
 		Content: &pb.PurchaseLotContentPatch{Title: "Ноутбуки", Quantity: 2, Specification: "14\", 16 ГБ, SSD 512 ГБ"}}}))
@@ -171,6 +184,9 @@ func TestFlowAgainstDatabase(t *testing.T) {
 	if l.Status != lotCompleted || l.CompletedAt == nil || !slices.Equal(l.InventoryNumbers, []string{"ИН-001", "ИН-002"}) {
 		t.Errorf("purchase ended %s, inventory %v", l.Status, l.InventoryNumbers)
 	}
+	if l.Title != "Ноутбуки" || l.TechSpec != "Техническое задание" || l.Quantity != 2 || l.Okpd2 != "26.20.11.110" {
+		t.Errorf("approved content after writing the technical assignment: %q, %q, %v, %q", l.Title, l.TechSpec, l.Quantity, l.Okpd2)
+	}
 	if l.TotalAmount != 195_000_00 || l.Nmck != 200_000_00 {
 		t.Errorf("amount %d, НМЦК %d", l.TotalAmount, l.Nmck)
 	}
@@ -180,14 +196,16 @@ func TestFlowAgainstDatabase(t *testing.T) {
 	if len(ov.Requests[0].GetAllowed().GetMoves()) != 0 {
 		t.Error("vice-rector may still move the request")
 	}
-	if ov, err := s.Overview(other, 0, false); err != nil || len(ov.Lots) != 0 || len(ov.Requests) != 0 {
-		t.Errorf("head of another department sees %d/%d (%v)", len(ov.Requests), len(ov.Lots), err)
+	otherOverview, err := s.Overview(as("no-stage-rights"), 0, false)
+	must(err)
+	if len(otherOverview.Lots) != 1 || !otherOverview.Lots[0].GetAllowed().GetEdit() || otherOverview.Lots[0].GetAllowed().GetMine() {
+		t.Error("completed purchase must be editable without becoming a task of a user without stage rights")
 	}
-	if _, err := s.Overview(as("nobody"), 0, false); !errors.Is(err, ErrForbidden) {
-		t.Errorf("a user without rights opened purchases: %v", err)
+	if _, err := s.Overview(context.Background(), 0, false); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Errorf("anonymous overview: %v", err)
 	}
-	if _, err := s.QuotationFile(other, l.Quotations[0].Id); !errors.Is(err, ErrNotFound) {
-		t.Errorf("an outsider downloaded an offer: %v", err)
+	if _, err := s.QuotationFile(context.Background(), l.Quotations[0].Id); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Errorf("anonymous offer download: %v", err)
 	}
 	if q, err := s.QuotationFile(vr, l.Quotations[0].Id); err != nil || string(q.FileContent) != "pdf" {
 		t.Errorf("vice-rector could not download the offer: %v", err)
@@ -228,7 +246,7 @@ func TestFlowAgainstDatabase(t *testing.T) {
 
 	// An administrator is not held up by an unfilled directory: АХУ (55) has
 	// no vice-rector, the administrator picks one; nobody else may.
-	db.Exec("UPDATE purchase_v3_departments SET curator_id = NULL WHERE id = 55")
+	must(db.Exec("UPDATE purchase_v3_departments SET curator_id = NULL WHERE id = 55").Error)
 	admin := auth.WithUser(context.Background(), &auth.User{UUID: "adm", Username: "adm", Roles: []string{auth.RoleAdmin}})
 	ahu, err := s.RequestCreate(admin, requestInput{title: "Стулья", quantity: 10, department: 55})
 	must(err)

@@ -229,8 +229,11 @@ func (s *Service) LotMove(ctx context.Context, id int64, move enum.PurchaseMove,
 		if err != nil {
 			return err
 		}
-		st, err := a.actingOnLot(l)
-		if err != nil {
+		st, _, ok := stageOf(lotRoute, l.Status)
+		if !ok {
+			return wrongState("закупка %s — на этом этапе с ней ничего не делают", lotStatusLabel[l.Status])
+		}
+		if err := a.mayLot(st, l); err != nil {
 			return err
 		}
 		now := s.now()
@@ -451,20 +454,7 @@ func (s *Service) LotUpdate(ctx context.Context, req *pb.PurchaseLotUpdateReques
 		switch p := req.GetPatch().(type) {
 		case *pb.PurchaseLotUpdateRequest_Content:
 			stages = append(slices.Clone(stageOne), stageTwo...)
-			if a.can(permLotFullEdit) {
-				status := l.Status
-				l.Status = lotSpecCheck
-				err = patchContent(l, p.Content, &c)
-				l.Status = status
-				tech := strings.TrimSpace(p.Content.GetTechSpec())
-				if tooLong(tech, 100000) {
-					return invalid("ТЗ слишком длинное")
-				}
-				c.text("ТЗ", l.TechSpec, tech)
-				l.TechSpec = tech
-			} else {
-				err = patchContent(l, p.Content, &c)
-			}
+			err = patchContent(l, p.Content, a.can(permLotFullEdit), &c)
 		case *pb.PurchaseLotUpdateRequest_Curator:
 			stages = []enum.PurchaseLotStatus{lotCuratorReview}
 			v := strings.TrimSpace(p.Curator.GetCuratorJustification())
@@ -588,18 +578,23 @@ func (s *Service) lotReview(ctx context.Context, tx *storage, a actor, l *Lot, p
 
 // patchContent: before the commission — the object, its characteristics and
 // codes; after it — only the description and the ТЗ (what was approved stays).
-func patchContent(l *Lot, p *pb.PurchaseLotContentPatch, c *change) error {
+func patchContent(l *Lot, p *pb.PurchaseLotContentPatch, fullEdit bool, c *change) error {
 	description, techSpec := strings.TrimSpace(p.GetDescription()), strings.TrimSpace(p.GetTechSpec())
 	if tooLong(description, 4096) || tooLong(techSpec, 100000) {
 		return invalid("описание или ТЗ слишком длинные")
 	}
 	c.text("описание", l.Description, description)
 	l.Description = description
-	if slices.Contains(stageTwo, l.Status) {
+	stageTwoContent := slices.Contains(stageTwo, l.Status)
+	if stageTwoContent || fullEdit {
 		if techSpec != l.TechSpec {
 			*c = append(*c, "ТЗ")
 		}
 		l.TechSpec = techSpec
+	}
+	hasObjectFields := p.GetTitle() != "" || p.GetQuantity() != 0 || p.GetUnit() != "" || p.GetSpecification() != "" ||
+		p.GetOkpd2() != "" || p.GetKtru() != "" || p.GetOkved() != ""
+	if stageTwoContent && (!fullEdit || !hasObjectFields) {
 		return nil
 	}
 	title, unit, spec := strings.TrimSpace(p.GetTitle()), strings.TrimSpace(p.GetUnit()), strings.TrimSpace(p.GetSpecification())
