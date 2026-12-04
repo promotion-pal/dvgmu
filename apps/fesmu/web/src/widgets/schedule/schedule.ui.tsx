@@ -5,7 +5,7 @@ import { Card } from "@/shared/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
 import { CommonFilterSelect } from "@/shared/components/filter";
 import { CommonWrapperViewMode } from "@/shared/components/wrapper";
-import type { useCommonWrapperViewMode } from "@/shared/components/wrapper";
+import type { useCommonWrapperViewMode } from "@/shared/hooks/use-view-mode";
 import { ScheduleAgenda, ScheduleGrid, SchedulePeriods } from "@/shared/components/schedule";
 import { Badge } from "@/shared/ui/badge";
 import type { useSchedule } from "./schedule.fn";

@@ -10,7 +10,7 @@ const NO_GROUP = "none";
 
 export function RoleAdmin() {
     const admin = useRoleAdmin();
-    const { fetch, users, selected } = admin;
+    const { fetch, users, selected, groupIdsForUser } = admin;
     const [search, setSearch] = useState("");
     const [roleFilter, setRoleFilter] = useState<string>(ALL);
     const [groupFilter, setGroupFilter] = useState<string>(ALL);
@@ -26,14 +26,14 @@ export function RoleAdmin() {
         return users.list.filter((user) => {
             if (roleFilter === NO_ROLE && user.roles.length > 0) return false;
             if (roleFilter !== ALL && roleFilter !== NO_ROLE && !user.roles.includes(Number(roleFilter))) return false;
-            const groupIds = admin.groupIdsForUser(user.id);
+            const groupIds = groupIdsForUser(user.id);
             if (groupFilter === NO_GROUP && groupIds.length > 0) return false;
             if (groupFilter !== ALL && groupFilter !== NO_GROUP && !groupIds.some((id) => String(id) === groupFilter)) return false;
             if (!query) return true;
             return [formatUserFullName(user), user.email.split("@")[0], user.email]
                 .some((value) => value.toLowerCase().includes(query));
         });
-    }, [users.list, query, roleFilter, groupFilter, admin.groupIdsForUser]);
+    }, [users.list, query, roleFilter, groupFilter, groupIdsForUser]);
 
     const usersPage = usePagination(filteredUsers, { resetKey: `${query}|${roleFilter}|${groupFilter}` });
     const allFoundSelected = filteredUsers.length > 0 && filteredUsers.every((user) => selected.has(user.id));
@@ -95,7 +95,7 @@ export function RoleAdmin() {
                 <RoleUserTable
                     list={usersPage.pageItems}
                     groups={admin.groups}
-                    groupIdsForUser={admin.groupIdsForUser}
+                    groupIdsForUser={groupIdsForUser}
                     saving={admin.saving}
                     locked={admin.bulkProgress !== null}
                     selected={selected}

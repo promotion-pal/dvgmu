@@ -1,6 +1,6 @@
 import { cn } from "@/shared/lib/utils";
 import type { ComponentProps, FC, PropsWithChildren, ReactNode} from "react";
-import { useState } from "react";
+import type { CommonWrapperViewModeType, useCommonWrapperViewMode } from "@/shared/hooks/use-view-mode";
 import { Badge } from "../ui/badge";
 import { CommonFilter } from "./filter";
 import { LayoutGrid, Table2 } from "lucide-react";
@@ -50,7 +50,7 @@ const CommonWrapper = ({
 };
 
 interface CommonWrapperBadgeProps {
-  data?: any[]
+  data?: readonly unknown[]
   title: string
 }
 const CommonWrapperBadge: FC<CommonWrapperBadgeProps> = ({ data, title }) => {
@@ -116,19 +116,8 @@ const CommonWrapperViewModeToggle: FC<CommonWrapperViewModeToggleProps> = ({ vie
   );
 };
 
-type CommonWrapperViewModeType = "cards" | "table";
-const useCommonWrapperViewMode = (initial: CommonWrapperViewModeType = "cards") => {
-  const [viewMode, setViewMode] = useState<CommonWrapperViewModeType>(initial);
-
-  return {
-    viewMode,
-    setViewMode
-  }
-}
 
 export {
   CommonWrapperViewMode,
-  useCommonWrapperViewMode,
   CommonWrapperViewModeToggle,
 }
-export type { CommonWrapperViewModeType };

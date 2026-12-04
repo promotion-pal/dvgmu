@@ -4,7 +4,7 @@ import { UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { UserService } from "@fesmu/contract/mdm/service/user.service_pb";
 import { connectTransport } from "@/shared/config/api";
 import { ConnectError, createClient } from "@connectrpc/connect";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { toast } from "sonner";
 
@@ -49,7 +49,7 @@ const useRoleAdmin = () => {
     // Наборы доступа — для колонки «Доступы» и массовой выдачи.
     const [groups, setGroups] = useState<UserPermissionGroup[]>([]);
     const [groupAssignments, setGroupAssignments] = useState<Map<bigint, bigint[]>>(new Map());
-    const groupIdsForUser = (userID: bigint) => groupAssignments.get(userID) ?? [];
+    const groupIdsForUser = useCallback((userID: bigint) => groupAssignments.get(userID) ?? [], [groupAssignments]);
 
     const fetchUsers = async () => {
         userState.setLoading(true);

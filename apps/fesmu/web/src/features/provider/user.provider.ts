@@ -93,9 +93,10 @@ export const useUserProvider = create<UseUserProvider>((set, get) => ({
 
 export const useLoadUser = () => {
   const provider = useUserProvider();
+  const { load } = provider;
   useEffect(() => {
-    provider.load();
-  }, []);
+    void load();
+  }, [load]);
   return provider;
 };
 

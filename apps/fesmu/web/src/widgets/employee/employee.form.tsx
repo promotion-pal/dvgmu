@@ -2,14 +2,14 @@ import { PromFieldSelect } from "@/features/lib/form";
 import { UserFieldSelect } from "@/widgets/user";
 import type { FC } from "react";
 import { FormProvider } from "react-hook-form";
-import { EMPLOYEE_DEPARTMENT_LABEL } from "./employee.fn";
+import { DEPARTMENT_LABEL } from "@/shared/config/departments";
 import { EMPLOYEE_POSITION_LABEL, EMPLOYEE_STATUS_LABEL } from "@/shared/config/employee-directory";
 import { UserEmployeePosition, UserEmployeeStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import type { useEmployeeForm } from "./employee.fn";
 import type { EmployeeSchema } from "./employee.schema";
 
 const buildDepartmentOptions = () =>
-    Object.entries(EMPLOYEE_DEPARTMENT_LABEL)
+    Object.entries(DEPARTMENT_LABEL)
         .filter(([value]) => Number(value) !== 0)
         .map(([value, label]) => ({ value: Number(value), label }));
 

@@ -8,8 +8,6 @@ import { useCommonModal } from "@/shared/components/modal";
 import type { CommonModalType } from "@/shared/components/modal";
 import type { CommonPopoverProps } from "@/shared/components/menu";
 import { connectTransport } from "@/shared/config/api";
-import { exportWordTable } from "@/shared/lib/word-export";
-import { DEFAULT_USER_PASSWORD, formatUserFullName } from "@/widgets/user";
 import { createClient } from "@connectrpc/connect";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { InfoIcon } from "lucide-react";
@@ -17,39 +15,10 @@ import type { ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { EmployeeCreateModal, EmployeeDetails } from "./employee.ui";
-import { DEPARTMENT_LABEL } from "@/shared/config/departments";
-import { EMPLOYEE_POSITION_LABEL, EMPLOYEE_STATUS_LABEL } from "@/shared/config/employee-directory";
 import { employeeSchema } from "./employee.schema";
 import type { EmployeeSchema } from "./employee.schema";
 
 const mdmClient = createClient(UserService, connectTransport);
-
-const EMPLOYEE_DEPARTMENT_LABEL: Record<UserEmployeeDepartment, string> = { ...DEPARTMENT_LABEL };
-
-const exportEmployeesToWord = async (list: EmployeeWithUser[]) => {
-    if (list.length === 0) {
-        toast.error("Нет сотрудников для экспорта");
-        return;
-    }
-
-    try {
-        await exportWordTable({
-            title: "Сотрудники",
-            fileName: "Сотрудники",
-            columns: [
-                { header: "ФИО", render: (row: EmployeeWithUser) => (row.user ? formatUserFullName(row.user) : "") },
-                { header: "Отдел", render: (row: EmployeeWithUser) => EMPLOYEE_DEPARTMENT_LABEL[row.employee?.department ?? UserEmployeeDepartment.UNSPECIFIED] },
-                { header: "Логин", render: (row: EmployeeWithUser) => row.user?.email || "" },
-                { header: "Пароль", render: () => DEFAULT_USER_PASSWORD },
-            ],
-            rows: list,
-        });
-        toast.success(`Экспортировано сотрудников: ${list.length}`);
-    } catch (error) {
-        console.error("Ошибка при экспорте сотрудников в Word:", error);
-        toast.error("Не удалось сформировать документ");
-    }
-};
 
 interface UseEmployeeFormProps {
     refresh: () => Promise<void>;
@@ -158,4 +127,4 @@ const useEmployee = () => {
     };
 };
 
-export { useEmployee, useEmployeeForm, EMPLOYEE_DEPARTMENT_LABEL, EMPLOYEE_POSITION_LABEL, EMPLOYEE_STATUS_LABEL, exportEmployeesToWord };
+export { useEmployee, useEmployeeForm };

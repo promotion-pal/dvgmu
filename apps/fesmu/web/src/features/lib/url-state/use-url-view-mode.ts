@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
-import type { CommonWrapperViewModeType } from "@/shared/components/wrapper";
+import type { CommonWrapperViewModeType } from "@/shared/hooks/use-view-mode";
 import { urlCodec } from "./url-state.codec";
 import { useUrlState } from "./use-url-state";
 import type { UrlStateSchema } from "./use-url-state";

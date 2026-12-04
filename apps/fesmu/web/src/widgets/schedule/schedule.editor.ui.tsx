@@ -3,7 +3,7 @@ import type { FC, ReactNode } from "react";
 import { CopyIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { CommonFilterChips } from "@/shared/components/filter";
 import { LESSON_TONE_STYLES } from "@/shared/components/schedule";
-import { useCommonWrapperViewMode } from "@/shared/components/wrapper";
+import { useCommonWrapperViewMode } from "@/shared/hooks/use-view-mode";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";

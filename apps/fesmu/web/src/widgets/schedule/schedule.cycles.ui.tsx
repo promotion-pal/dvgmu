@@ -9,7 +9,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { LESSON_TONE_STYLES } from "@/shared/components/schedule";
 import { CommonWrapperViewMode } from "@/shared/components/wrapper";
-import type { useCommonWrapperViewMode } from "@/shared/components/wrapper";
+import type { useCommonWrapperViewMode } from "@/shared/hooks/use-view-mode";
 import type {
     CycleLectureDay,
     CycleLectureView,

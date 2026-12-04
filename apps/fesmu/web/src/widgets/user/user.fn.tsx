@@ -86,8 +86,9 @@ const useUserForm = ({ item, refresh, onCloseModal }: UseUserFormProps) => {
         },
     });
 
+    const { reset } = form;
     useEffect(() => {
-        form.reset({
+        reset({
             lastName: item?.lastName ?? "",
             firstName: item?.firstName ?? "",
             patronymic: item?.patronymic ?? "",
@@ -95,7 +96,7 @@ const useUserForm = ({ item, refresh, onCloseModal }: UseUserFormProps) => {
             phone: item?.phone ?? "",
             birthday: timestampToDateString(item?.birthday),
         });
-    }, [item]);
+    }, [item, reset]);
 
     const parseToTimestamp = (dateString?: string) => {
         if (!dateString) return undefined;

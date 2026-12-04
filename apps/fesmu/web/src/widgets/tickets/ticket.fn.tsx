@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { createClient } from "@connectrpc/connect";
 import { toast } from "sonner";
@@ -12,47 +12,57 @@ import type { TicketStatus } from "@fesmu/contract/tickets/enum/ticket.enum_pb";
 import {
   TicketBuildService,
   TicketBuildCreateRequestSchema,
-  TicketBuildFetchRequestSchema,
+  type TicketBuildFetchRequestSchema,
   TicketDormitoryService,
   TicketDormitoryCreateRequestSchema,
-  TicketDormitoryFetchRequestSchema,
+  type TicketDormitoryFetchRequestSchema,
 } from "@fesmu/contract/tickets/service/ticket.service_pb";
 
 const dormitoryClient = createClient(TicketDormitoryService, connectTransport);
 const buildClient = createClient(TicketBuildService, connectTransport);
 
-const useDormitoryTicket = () => {
-  const listState = useFetchState<TicketDormitory>();
-  const singleState = useFetchState<TicketDormitory>();
-  const modal = useCommonModal({});
+const fetchDormitoryTickets = async (query: MessageInitShape<typeof TicketDormitoryFetchRequestSchema>, signal: AbortSignal) =>
+  (await dormitoryClient.ticketDormitoryFetch(query, { signal })).tickets;
 
-  const [filter, setFilter] = useState<
-    MessageInitShape<typeof TicketDormitoryFetchRequestSchema>
-  >({});
+const fetchBuildTickets = async (query: MessageInitShape<typeof TicketBuildFetchRequestSchema>, signal: AbortSignal) =>
+  (await buildClient.ticketBuildFetch(query, { signal })).tickets;
 
-  const fetch = async (
-    query: MessageInitShape<typeof TicketDormitoryFetchRequestSchema> = filter,
-  ) => {
-    listState.setLoading(true);
-    listState.setError(false);
+function useTicketList<Q, T>(initialFilter: Q, request: (query: Q, signal: AbortSignal) => Promise<T[]>) {
+  const [filter, setFilter] = useState(initialFilter);
+  const { list, loading, error, empty, setList, setLoading, setError } = useFetchState<T>();
+  const pending = useRef<AbortController | null>(null);
+
+  const fetch = useCallback(async (query: Q = filter) => {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    setLoading(true);
+    setError(false);
     try {
-      const res = await dormitoryClient.ticketDormitoryFetch(
-        create(TicketDormitoryFetchRequestSchema, query),
-      );
-      listState.setList(res.tickets);
+      const tickets = await request(query, controller.signal);
+      if (!controller.signal.aborted) setList(tickets);
     } catch (error) {
-      console.error("Ошибка при получении заявок по общежитиям:", error);
-      listState.setError(true);
+      if (!controller.signal.aborted) {
+        console.error("Ошибка при получении заявок:", error);
+        setError(true);
+      }
     } finally {
-      listState.setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  };
+  }, [filter, request, setList, setLoading, setError]);
 
   useEffect(() => {
-    fetch(filter);
-  }, [filter]);
+    void fetch();
+    return () => pending.current?.abort();
+  }, [fetch]);
 
-  const refetch = () => fetch(filter);
+  return { list, loading, error, empty, filter, setFilter, fetch, refetch: () => fetch() };
+}
+
+const useDormitoryTicket = () => {
+  const tickets = useTicketList({}, fetchDormitoryTickets);
+  const singleState = useFetchState<TicketDormitory>();
+  const modal = useCommonModal({});
 
   const fetchByID = async (id: bigint) => {
     singleState.setActiveId(id);
@@ -83,7 +93,7 @@ const useDormitoryTicket = () => {
     }
     toast.success("Заявка создана");
     modal.closeModal();
-    await refetch();
+    await tickets.refetch();
     return res;
   };
 
@@ -94,20 +104,12 @@ const useDormitoryTicket = () => {
       return;
     }
     toast.success("Статус обновлён");
-    await refetch();
+    await tickets.refetch();
   };
 
   return {
     ticketRes: {
-      fetch,
-      refetch,
-      filter,
-      setFilter,
-
-      list: listState.list,
-      loading: listState.loading,
-      error: listState.error,
-      empty: listState.empty,
+      ...tickets,
 
       item: singleState.item,
       activeId: singleState.activeId,
@@ -123,37 +125,9 @@ const useDormitoryTicket = () => {
 };
 
 const useBuildTicket = () => {
-  const listState = useFetchState<TicketBuild>();
+  const tickets = useTicketList({}, fetchBuildTickets);
   const singleState = useFetchState<TicketBuild>();
   const modal = useCommonModal({});
-
-  const [filter, setFilter] = useState<
-    MessageInitShape<typeof TicketBuildFetchRequestSchema>
-  >({});
-
-  const fetch = async (
-    query: MessageInitShape<typeof TicketBuildFetchRequestSchema> = filter,
-  ) => {
-    listState.setLoading(true);
-    listState.setError(false);
-    try {
-      const res = await buildClient.ticketBuildFetch(
-        create(TicketBuildFetchRequestSchema, query),
-      );
-      listState.setList(res.tickets);
-    } catch (error) {
-      console.error("Ошибка при получении заявок по корпусам:", error);
-      listState.setError(true);
-    } finally {
-      listState.setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetch(filter);
-  }, [filter]);
-
-  const refetch = () => fetch(filter);
 
   const fetchByID = async (id: bigint) => {
     singleState.setActiveId(id);
@@ -184,7 +158,7 @@ const useBuildTicket = () => {
     }
     toast.success("Заявка создана");
     modal.closeModal();
-    await refetch();
+    await tickets.refetch();
     return res;
   };
 
@@ -195,20 +169,12 @@ const useBuildTicket = () => {
       return;
     }
     toast.success("Статус обновлён");
-    await refetch();
+    await tickets.refetch();
   };
 
   return {
     ticketRes: {
-      fetch,
-      refetch,
-      filter,
-      setFilter,
-
-      list: listState.list,
-      loading: listState.loading,
-      error: listState.error,
-      empty: listState.empty,
+      ...tickets,
 
       item: singleState.item,
       activeId: singleState.activeId,

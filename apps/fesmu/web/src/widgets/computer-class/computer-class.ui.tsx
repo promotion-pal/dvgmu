@@ -13,7 +13,7 @@ import { CommonPopover } from "@/shared/components/menu";
 import { CommonModal } from "@/shared/components/modal";
 import { LESSON_TONE_STYLES, ScheduleAgenda } from "@/shared/components/schedule";
 import { CommonWrapperViewMode } from "@/shared/components/wrapper";
-import type { useCommonWrapperViewMode } from "@/shared/components/wrapper";
+import type { useCommonWrapperViewMode } from "@/shared/hooks/use-view-mode";
 import type { useComputerClass } from "./computer-class.fn";
 import { COMPUTER_CLASS_KIND_LABEL, COMPUTER_CLASS_KIND_OPTIONS, ComputerClassSessionKind } from "./computer-class.schema";
 import type { ComputerClassKindSlug, ComputerClassSessionFormInput } from "./computer-class.schema";
