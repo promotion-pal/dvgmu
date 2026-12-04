@@ -32,7 +32,7 @@ export interface TestSessionTarget {
 }
 
 /** "Hand out a test": the form, then the link to give the students. */
-const useTestSessionCreate = (api: TestSessionApi = testSessionApi, exam = false) => {
+const useTestSessionCreate = (api: TestSessionApi = testSessionApi, exam = false, onCreated?: (session: TestSession) => void) => {
     const modal = useCommonModal();
     const [target, setTarget] = useState<TestSessionTarget>();
     const [created, setCreated] = useState<TestSession>();
@@ -71,7 +71,9 @@ const useTestSessionCreate = (api: TestSessionApi = testSessionApi, exam = false
             return;
         }
         try {
-            setCreated(await api.create(target.id, target.mixed ? values : { ...values, optionCount: "" }));
+            const session = await api.create(target.id, target.mixed ? values : { ...values, optionCount: "" });
+            setCreated(session);
+            onCreated?.(session);
             toast.success(exam ? "Экзамен назначен выбранным студентам" : "Сессия создана — отправьте ссылку студентам");
         } catch (error) {
             console.error("Ошибка при создании сессии:", error);

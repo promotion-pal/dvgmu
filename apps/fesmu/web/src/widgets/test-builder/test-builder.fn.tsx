@@ -223,8 +223,8 @@ const useTestBuilder = (version: TestForm["version"] = TestVersion.V1, api: Test
             );
     }, [tests, search, department, version]);
     const grouping = exam ? groupExamByDepartment : groupByDepartment;
-    const departments = useMemo(() => grouping(visible), [visible, exam]);
-    const allDepartments = useMemo(() => grouping(tests.filter((test) => test.version === version)), [tests, version, exam]);
+    const departments = useMemo(() => grouping(visible), [visible, grouping]);
+    const allDepartments = useMemo(() => grouping(tests.filter((test) => test.version === version)), [tests, version, grouping]);
     // Radix Select can't take an empty value, so "Без кафедры" (key "") gets a sentinel.
     const departmentOptions = allDepartments.map((section) => ({ value: section.key || NO_DEPARTMENT_VALUE, label: section.title }));
     // Offered while typing the department, so one department isn't spelled ten ways.

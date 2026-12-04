@@ -66,8 +66,8 @@ export const testSessionApi = {
         return fromSession(response.session!);
     },
 
-    async fetch(): Promise<TestSession[]> {
-        const response = await client.testSessionFetch({});
+    async fetch(signal?: AbortSignal): Promise<TestSession[]> {
+        const response = await client.testSessionFetch({}, { signal });
         return response.list.map(fromSession);
     },
 

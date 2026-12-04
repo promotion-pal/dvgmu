@@ -1,5 +1,5 @@
 import { statementDocument, statementStudents } from "./exam-v2/statement";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   generationBlocker,
@@ -38,9 +38,9 @@ import {
 import type { TestSession } from "@/widgets/test-session/test-session.schema";
 import { Can } from "@/features/access";
 import { PermissionSection } from "@/shared/config/permissions";
-import { SectionEditor, sectionQuestions } from "./exam-v2/SectionEditor";
+import { SectionEditor } from "./exam-v2/SectionEditor";
 import type { SourceTest } from "./exam-v2/SectionEditor";
-import { validateImportedTopic } from "./exam-v2/question-validation";
+import { sectionQuestions, validateImportedTopic } from "./exam-v2/question-validation";
 const client = createClient(ExamBankService, connectTransport);
 const ownClient = createClient(ExamStudentService, connectTransport);
 const specialties = [
@@ -182,9 +182,10 @@ function ReportView({ report }: { report: Report }) {
   );
   const [statementGroups, setStatementGroups] = useState<string[]>(groupOptions);
   const visibleStudents = statementStudents(report.students, statementGroups);
-  useEffect(() => {
+  const changeStatementGroups = (groups: string[]) => {
+    setStatementGroups(groups);
     setSelected([]);
-  }, [statementGroups]);
+  };
 
   const protocols = () =>
     report.students
@@ -232,10 +233,10 @@ function ReportView({ report }: { report: Report }) {
                 type="checkbox"
                 checked={statementGroups.includes(group)}
                 onChange={(e) =>
-                  setStatementGroups((previous) =>
+                  changeStatementGroups(
                     e.target.checked
-                      ? [...previous, group]
-                      : previous.filter((value) => value !== group),
+                      ? [...statementGroups, group]
+                      : statementGroups.filter((value) => value !== group),
                   )
                 }
               />
@@ -243,7 +244,7 @@ function ReportView({ report }: { report: Report }) {
             </label>
           ))}
         </div>
-        <Button variant="ghost" onClick={() => setStatementGroups(groupOptions)}>
+        <Button variant="ghost" onClick={() => changeStatementGroups(groupOptions)}>
           Выбрать все группы
         </Button>
       </fieldset>
@@ -438,12 +439,14 @@ function ReportView({ report }: { report: Report }) {
 }
 export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: string}) {
   const newBank = () => ({...fresh(), assessmentKind});
-  const [banks, setBanks] = useState<Bank[]>([]),
-    [variants, setVariants] = useState<GeneratedVariant[]>([]),
-    [sessions, setSessions] = useState<TestSession[]>([]);
+  const [{ banks, variants, sessions }, setCatalog] = useState<{
+    banks: Bank[];
+    variants: GeneratedVariant[];
+    sessions: TestSession[];
+  }>({ banks: [], variants: [], sessions: [] });
   const [bank, setBank] = useState<Bank | undefined>(() => newBank()),
     [dirty, setDirty] = useState(true),
-    [busy, setBusy] = useState(false),
+    [busy, setBusy] = useState(true),
     [error, setError] = useState("");
   const [tab, setTab] = useState("create"),
     [report, setReport] = useState<Report>(),
@@ -456,7 +459,9 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
     [previewDeadline, setPreviewDeadline] = useState(0),
     [previewDone, setPreviewDone] = useState(false),
     [remaining, setRemaining] = useState(0);
-  const sessionCreate = useTestSessionCreate(examTestSessionApi, true);
+  const sessionCreate = useTestSessionCreate(examTestSessionApi, true, (created) => {
+    setCatalog((previous) => ({ ...previous, sessions: [created, ...previous.sessions] }));
+  });
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError("");
@@ -469,15 +474,31 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
       setBusy(false);
     }
   };
-  const load = async () => {
-    const [r, s] = await Promise.all([client.bankFetch({assessmentKind}), examTestSessionApi.fetch()]);
-    setBanks(r.banks);
-    setVariants(r.variants);
-    setSessions(s.filter((item) => item.examV2 && (item.assessmentKind || "") === assessmentKind));
-  };
+  const fetchCatalog = useCallback(async (signal?: AbortSignal) => {
+    const [catalog, sessions] = await Promise.all([
+      client.bankFetch({ assessmentKind }, { signal }),
+      examTestSessionApi.fetch(signal),
+    ]);
+    return {
+      banks: catalog.banks,
+      variants: catalog.variants,
+      sessions: sessions.filter((item) => item.examV2 && (item.assessmentKind || "") === assessmentKind),
+    };
+  }, [assessmentKind]);
+  const load = () => fetchCatalog().then(setCatalog);
   useEffect(() => {
-    void run(load);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    const controller = new AbortController();
+    void fetchCatalog(controller.signal).then((catalog) => {
+      if (!controller.signal.aborted) setCatalog(catalog);
+    }).catch((e) => {
+      if (controller.signal.aborted) return;
+      setError(errorText(e));
+      toast.error(errorText(e));
+    }).finally(() => {
+      if (!controller.signal.aborted) setBusy(false);
+    });
+    return () => controller.abort();
+  }, [fetchCatalog]);
   useEffect(() => {
     if (!preview || previewDone) return;
     const tick = () => {
@@ -485,13 +506,9 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
       setRemaining(left);
       if (left === 0) setPreviewDone(true);
     };
-    tick();
     const t = setInterval(tick, 1000);
     return () => clearInterval(t);
   }, [preview, previewDone, previewDeadline]);
-  useEffect(() => {
-    if (sessionCreate.created) void run(load);
-  }, [sessionCreate.created]); // eslint-disable-line react-hooks/exhaustive-deps
   const patch = (values: Partial<Bank>) => {
     setBank((b) => (b ? { ...b, ...values } : b));
     setDirty(true);
@@ -534,10 +551,13 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
       generate: async (id, revision) =>
         (await client.variantsGenerate({ bankId: id, revision })).variants,
     });
-    setVariants((previous) => [
-      ...result.variants,
-      ...previous.filter((v) => !result.variants.some((created) => created.id === v.id)),
-    ]);
+    setCatalog((previous) => ({
+      ...previous,
+      variants: [
+        ...result.variants,
+        ...previous.variants.filter((v) => !result.variants.some((created) => created.id === v.id)),
+      ],
+    }));
     setTab("variants");
     toast.success(
       `${isReadyExam(result.bank) ? `Сохранено готовых тестов: ${result.variants.length}.` : `Сформировано вариантов: ${result.variants.length}.`} Теперь можно назначить экзамен студентам.`,
@@ -565,7 +585,9 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
       ? "Сохранить и сформировать варианты"
       : "Сформировать варианты";
   const bankRef = useRef(bank);
-  bankRef.current = bank;
+  useLayoutEffect(() => {
+    bankRef.current = bank;
+  }, [bank]);
   const [sources, setSources] = useState<SourceTest[]>([]);
   const [sourcesLoaded, setSourcesLoaded] = useState(false);
   const [sectionName, setSectionName] = useState("");
@@ -1207,8 +1229,10 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
                         const p = await client.previewFetch({ testId: v.testId });
                         setPreview(p.questions);
                         setPicked({});
-                        setPreviewDone(false);
-                        setPreviewDeadline(Date.now() + v.durationMinutes * 60000);
+                        const duration = v.durationMinutes * 60000;
+                        setRemaining(duration);
+                        setPreviewDone(duration <= 0);
+                        setPreviewDeadline(Date.now() + duration);
                       })
                     }
                   >

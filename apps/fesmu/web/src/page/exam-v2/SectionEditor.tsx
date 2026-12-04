@@ -7,8 +7,9 @@ import type { TestQuestionInput } from "@fesmu/contract/fesmu/service/v1/test.se
 import { Button } from "@/shared/ui/button";
 import { Can } from "@/features/access";
 import { PermissionSection } from "@/shared/config/permissions";
+import { sectionQuestions } from "./question-validation";
+
 const field = "w-full rounded-md border bg-background p-2 text-sm";
-export const sectionQuestions = (section: BankSection) => [...section.questions, ...section.topics.flatMap(topic => topic.questions)];
 export type SourceTest = {
     id: string;
     title: string;
