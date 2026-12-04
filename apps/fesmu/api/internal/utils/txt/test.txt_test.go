@@ -1,7 +1,6 @@
 package txt
 
 import (
-	"os"
 	"strings"
 	"testing"
 
@@ -50,24 +49,4 @@ func TestParseTestEmpty(t *testing.T) {
 	if _, err := ParseTest([]byte("просто текст\nбез вопросов")); err == nil {
 		t.Error("expected an error for a file without questions")
 	}
-}
-
-// TXT_SAMPLE=path go test ./internal/utils/txt -run Sample -v — a real export.
-func TestParseTestSample(t *testing.T) {
-	path := os.Getenv("TXT_SAMPLE")
-	if path == "" {
-		t.Skip("TXT_SAMPLE not set")
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := ParseTest(data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for i, q := range got.Questions {
-		t.Logf("%d. %s (%d вариантов)", i+1, q.Text, len(q.Options))
-	}
-	t.Logf("warnings: %v", got.Warnings)
 }

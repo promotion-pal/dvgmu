@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"slices"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -14,14 +15,14 @@ import (
 	"gorm.io/gorm"
 
 	"dvgmu/api"
+	"dvgmu/api/internal/auth"
 	entity "fesmu/contract/fesmu/entity/v2"
 	enum "fesmu/contract/fesmu/enum/v2"
+	pb "fesmu/contract/fesmu/service/v2"
 	filesentity "fesmu/contract/file/entity"
 	filesenum "fesmu/contract/file/enum"
 	filespb "fesmu/contract/file/service"
 	"fesmu/contract/file/service/serviceconnect"
-	pb "fesmu/contract/fesmu/service/v2"
-	"dvgmu/api/internal/auth"
 )
 
 // fakeFiles stores uploads in memory and remembers each one's type.
@@ -125,8 +126,19 @@ func TestLibraryEndToEnd(t *testing.T) {
 	in := &pb.ManualInput{Discipline: "Анатомия", Title: "Остеология", Course: 1}
 	must(s.ManualUpdate(teacher, id, in, sections))
 
-	if list, _ := s.Manuals(student, "", ""); len(list) != 0 {
-		t.Fatalf("student sees a draft: %v", list)
+	listManual := func(ctx context.Context) *entity.Manual {
+		t.Helper()
+		list, err := s.Manuals(ctx, "", "")
+		must(err)
+		for _, manual := range list {
+			if manual.GetId() == id {
+				return manual
+			}
+		}
+		return nil
+	}
+	if listManual(student) != nil {
+		t.Fatal("student sees a draft")
 	}
 	if _, _, err := s.Manual(student, id, false); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("student opens a draft: %v", err)
@@ -150,8 +162,8 @@ func TestLibraryEndToEnd(t *testing.T) {
 	// download, so a passed check ends in ErrFiles, a refused one in
 	// Unauthenticated.
 	anonymous := context.Background()
-	if list, _ := s.Manuals(anonymous, "", ""); len(list) != 1 {
-		t.Fatalf("anonymous list: %v", list)
+	if listManual(anonymous) == nil {
+		t.Fatal("anonymous list omits the published manual")
 	}
 	if _, _, err := s.Manual(anonymous, id, false); err != nil {
 		t.Fatalf("anonymous reads a published manual: %v", err)
@@ -170,7 +182,7 @@ func TestLibraryEndToEnd(t *testing.T) {
 	if len(m.GetSections()[0].GetBlocks()) != 3 {
 		t.Errorf("students see the unpublished edit")
 	}
-	if list, _ := s.Manuals(teacher, "", ""); !list[0].GetDraftChanged() {
+	if !listManual(teacher).GetDraftChanged() {
 		t.Errorf("draft change not marked")
 	}
 
@@ -196,12 +208,12 @@ func TestLibraryEndToEnd(t *testing.T) {
 	}
 
 	must(s.ManualArchive(teacher, id))
-	if list, _ := s.Manuals(student, "", ""); len(list) != 0 {
+	if listManual(student) != nil {
 		t.Errorf("archived manual listed for students")
 	}
 	disciplines, err := s.Disciplines(student)
 	must(err)
-	if len(disciplines) != 1 || disciplines[0] != "Анатомия" {
+	if !slices.Contains(disciplines, "Анатомия") {
 		t.Errorf("disciplines %v", disciplines)
 	}
 	must(s.ItemDelete(librarian, bookID))

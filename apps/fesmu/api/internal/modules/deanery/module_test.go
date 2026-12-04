@@ -12,12 +12,12 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"dvgmu/api/internal/auth"
+	"dvgmu/api/internal/modules/deanery"
+	pb "fesmu/contract/fesmu/service/v1"
 	mdmentity "fesmu/contract/mdm/entity"
 	mdmenum "fesmu/contract/mdm/enum"
 	mdmpb "fesmu/contract/mdm/service"
-	pb "fesmu/contract/fesmu/service/v1"
-	"dvgmu/api/internal/auth"
-	"dvgmu/api/internal/modules/deanery"
 )
 
 const (
@@ -59,7 +59,7 @@ func (f *fakeMDM) ActivationIssue(_ context.Context, req *connect.Request[mdmpb.
 }
 
 func student(id int64, last, group, book string, status mdmenum.UserStudentStatus, linked bool) *mdmpb.StudentWithUser {
-	u := &mdmentity.User{Id: id, LastName: last, FirstName: "Имя"}
+	u := &mdmentity.User{Id: id, LastName: last, FirstName: "Имя", Email: "s" + book + "@fesmu.local"}
 	if linked {
 		u.AdObjectId = proto.String("guid-" + book)
 	}

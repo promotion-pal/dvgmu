@@ -29,7 +29,7 @@ func TestV2PostgresGenerateFrozenVariantsAndRevision(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer sql.Close()
+	t.Cleanup(func() { sql.Close() })
 	goose.SetBaseFS(api.MigrationsFS)
 	if err := goose.SetDialect("postgres"); err != nil {
 		t.Fatal(err)
@@ -73,11 +73,12 @@ func TestV2PostgresGenerateFrozenVariantsAndRevision(t *testing.T) {
 		}
 	}
 	// Old revision must never overwrite or regenerate from an unseen bank edit.
+	oldRevision := b.Revision
 	b.Discipline += " edited"
 	if _, err := m.BankSave(ctx, connect.NewRequest(&pb.BankSaveRequest{Bank: b})); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.VariantsGenerate(ctx, connect.NewRequest(&pb.VariantsGenerateRequest{BankId: b.Id, Revision: b.Revision})); connect.CodeOf(err) != connect.CodeAborted {
+	if _, err := m.VariantsGenerate(ctx, connect.NewRequest(&pb.VariantsGenerateRequest{BankId: b.Id, Revision: oldRevision})); connect.CodeOf(err) != connect.CodeAborted {
 		t.Fatal("stale revision accepted", err)
 	}
 	old, err := storage.TestStorageNew(db).TestByID(ctx, generated[0])
