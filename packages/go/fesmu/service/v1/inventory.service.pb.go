@@ -25,9 +25,10 @@ const (
 )
 
 type InventoryFetchRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	InfrastructureId *int64                 `protobuf:"varint,1,opt,name=infrastructure_id,json=infrastructureId,proto3,oneof" json:"infrastructure_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *InventoryFetchRequest) Reset() {
@@ -58,6 +59,13 @@ func (x *InventoryFetchRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use InventoryFetchRequest.ProtoReflect.Descriptor instead.
 func (*InventoryFetchRequest) Descriptor() ([]byte, []int) {
 	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *InventoryFetchRequest) GetInfrastructureId() int64 {
+	if x != nil && x.InfrastructureId != nil {
+		return *x.InfrastructureId
+	}
+	return 0
 }
 
 type InventoryFetchResponse struct {
@@ -644,8 +652,10 @@ var File_fesmu_service_v1_inventory_service_proto protoreflect.FileDescriptor
 
 const file_fesmu_service_v1_inventory_service_proto_rawDesc = "" +
 	"\n" +
-	"(fesmu/service/v1/inventory.service.proto\x12\x13contract.service.v1\x1a\"fesmu/enum/v1/inventory.enum.proto\x1a&fesmu/entity/v1/inventory.entity.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x17\n" +
-	"\x15InventoryFetchRequest\"K\n" +
+	"(fesmu/service/v1/inventory.service.proto\x12\x13contract.service.v1\x1a\"fesmu/enum/v1/inventory.enum.proto\x1a&fesmu/entity/v1/inventory.entity.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"_\n" +
+	"\x15InventoryFetchRequest\x120\n" +
+	"\x11infrastructure_id\x18\x01 \x01(\x03H\x00R\x10infrastructureId\x88\x01\x01B\x14\n" +
+	"\x12_infrastructure_id\"K\n" +
 	"\x16InventoryFetchResponse\x121\n" +
 	"\x04list\x18\x01 \x03(\v2\x1d.contract.entity.v1.InventoryR\x04list\"\xd5\x03\n" +
 	"\x16InventoryCreateRequest\x12\x14\n" +
@@ -757,6 +767,7 @@ func file_fesmu_service_v1_inventory_service_proto_init() {
 	if File_fesmu_service_v1_inventory_service_proto != nil {
 		return
 	}
+	file_fesmu_service_v1_inventory_service_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

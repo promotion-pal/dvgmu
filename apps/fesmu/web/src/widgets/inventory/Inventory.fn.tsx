@@ -15,6 +15,11 @@ import type { InventorySchema } from "./inventory.schema";
 
 const inventoryClient = createClient(InventoryService, connectTransport);
 
+export async function fetchRoomInventory(infrastructureId: bigint, signal: AbortSignal) {
+    const { list } = await inventoryClient.inventoryFetch({ infrastructureId }, { signal });
+    return list.filter(item => item.infrastructureId === infrastructureId);
+}
+
 const INVENTORY_TYPE_LABEL: Record<InventoryType, string> = {
     [InventoryType.UNSPECIFIED]: "Не указано",
     [InventoryType.EQUIPMENT]: "Оборудование",
@@ -83,9 +88,9 @@ const useInventoryForm = ({ refresh, onCloseModal }: UseInventoryFormProps) => {
             } else {
                 toast.error(response.message || "Не удалось добавить объект инвентаря");
             }
-        } catch (error: any) {
+        } catch (error) {
             console.error("Ошибка при создании объекта инвентаря:", error);
-            toast.error(error.message || "Произошла ошибка при добавлении объекта");
+            toast.error(error instanceof Error ? error.message : "Произошла ошибка при добавлении объекта");
         }
     });
 

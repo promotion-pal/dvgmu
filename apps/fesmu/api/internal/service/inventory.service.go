@@ -16,7 +16,7 @@ type InventorySaver interface {
 }
 
 type InventoryProvider interface {
-	InventoryFetch(ctx context.Context) ([]*models.Inventory, error)
+	InventoryFetch(ctx context.Context, infrastructureID *int64) ([]*models.Inventory, error)
 	InventoryByID(ctx context.Context, id int64) (*models.Inventory, error)
 }
 
@@ -30,11 +30,11 @@ func NewInventoryService(log *slog.Logger, saver InventorySaver, provider Invent
 	return &InventoryService{log: log, saver: saver, provider: provider}
 }
 
-func (s *InventoryService) InventoryFetch(ctx context.Context) ([]*models.Inventory, error) {
+func (s *InventoryService) InventoryFetch(ctx context.Context, infrastructureID *int64) ([]*models.Inventory, error) {
 	const op = "Inventory.InventoryFetch"
 	log := s.log.With(slog.String("op", op))
 
-	list, err := s.provider.InventoryFetch(ctx)
+	list, err := s.provider.InventoryFetch(ctx, infrastructureID)
 	if err != nil {
 		log.Error(utils.MSGFetchError("inventory", err))
 		return nil, err

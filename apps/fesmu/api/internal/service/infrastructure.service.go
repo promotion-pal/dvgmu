@@ -11,7 +11,7 @@ import (
 
 type InfrastructureSaver interface {
 	InfrastructureCreate(ctx context.Context, infrastructure *models.Infrastructure) (int64, error)
-	InfrastructureUpdate(ctx context.Context, infrastructure *models.Infrastructure) error
+	InfrastructureUpdate(ctx context.Context, id int64, params models.InfrastructureUpdateParams) error
 	InfrastructureDelete(ctx context.Context, id int64) error
 }
 
@@ -81,27 +81,11 @@ func (s *InfrastructureService) InfrastructureCreate(ctx context.Context, params
 	return id, nil
 }
 
-func (s *InfrastructureService) InfrastructureUpdate(ctx context.Context, id int64, params models.InfrastructureCreateParams) error {
+func (s *InfrastructureService) InfrastructureUpdate(ctx context.Context, id int64, params models.InfrastructureUpdateParams) error {
 	const op = "Infrastructure.InfrastructureUpdate"
 	log := s.log.With(slog.String("op", op), slog.Int64("infrastructure_id", id))
 
-	if _, err := s.provider.InfrastructureByID(ctx, id); err != nil {
-		if errors.Is(err, models.ErrInfrastructureNotFound) {
-			log.Warn(utils.MSGNotFoundError("infrastructure", id))
-			return err
-		}
-		log.Error(utils.MSGDBFetchByIDError("infrastructure", id, err))
-		return err
-	}
-
-	infrastructure, err := models.NewInfrastructure(params)
-	if err != nil {
-		log.Error(utils.MSGValidateFailed("infrastructure", err))
-		return err
-	}
-	infrastructure.ID = id
-
-	if err := s.saver.InfrastructureUpdate(ctx, infrastructure); err != nil {
+	if err := s.saver.InfrastructureUpdate(ctx, id, params); err != nil {
 		log.Error(utils.MSGDBUpdateError("infrastructure", id, err))
 		return err
 	}

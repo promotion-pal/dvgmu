@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import { ROUTE } from "@/shared/config/path";
+import { Can, useCan } from "@/features/access";
+import { PermissionAction, PermissionSection } from "@/shared/config/permissions";
 import { Button } from "@/shared/ui/button";
 import { CommonFilterChips, CommonFilterSelect, CommonSearchInput } from "@/shared/components/filter";
 import { CommonModal } from "@/shared/components/modal";
@@ -10,7 +12,7 @@ import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui/card";
 import { InfrastructureList, useInfrastructure, useInfrastructureFilter } from "@/widgets/infrastructure";
 import { LOCATION_COMMON_TYPE_LABEL } from "@/widgets/infrastructure/infrastructure.fn";
-import { useInventory } from "@/widgets/inventory";
+import { RoomInventory } from "@/widgets/inventory";
 import { LocationCommonType } from "@fesmu/contract/fesmu/enum/v1/location.enum_pb";
 import { BoxIcon, ListIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react";
 import type { FC } from "react";
@@ -37,9 +39,11 @@ export default function InfrastructurePage() {
     const { filter, setFilter, floorOptions, filtered } = useInfrastructureFilter(infrastructureRes.list);
     const [{ view, roomId }, setView] = useUrlState(VIEW_SCHEMA, VIEW_FALLBACK);
 
+    const fetchInfrastructure = infrastructureRes.fetch;
     useEffect(() => {
-        infrastructureRes.fetch();
-    }, []);
+        void fetchInfrastructure();
+    }, [fetchInfrastructure]);
+    const canEdit = useCan(PermissionSection.INFRASTRUCTURE);
 
     const highlighted = useMemo(() => new Set(filtered.map((item) => item.id)), [filtered]);
     const selectedId = roomId !== undefined ? BigInt(roomId) : undefined;
@@ -53,10 +57,7 @@ export default function InfrastructurePage() {
                 <div className="flex items-center gap-3">
                     <Button asChild size="sm" variant="outline"><Link to={ROUTE.FACILITIES}>Реестр помещений</Link></Button>
                     <ViewToggle view={view} onChange={(next) => setView((current) => ({ ...current, view: next }))} />
-                    <PlusIcon
-                        className="size-4 cursor-pointer"
-                        onClick={() => infrastructureModal.openModal("create")}
-                    />
+                    {canEdit && <Button size="icon-sm" variant="ghost" aria-label="Добавить помещение" onClick={() => infrastructureModal.openModal("create")}><PlusIcon /></Button>}
                 </div>
             }
             filter={{
@@ -93,7 +94,7 @@ export default function InfrastructurePage() {
         >
             {view === "list" ? (
                 <InfrastructureList
-                    activeMenu={activeMenu}
+                    activeMenu={canEdit ? activeMenu : undefined}
                     infrastructureModal={infrastructureModal}
                     list={filtered}
                     isEmpty={infrastructureRes.empty}
@@ -115,7 +116,7 @@ export default function InfrastructurePage() {
                     <RoomPanel
                         room={selected}
                         onClose={() => setView((current) => ({ ...current, roomId: undefined }))}
-                        onEdit={(id) => infrastructureModal.openModal("update", id)}
+                        onEdit={canEdit ? id => infrastructureModal.openModal("update", id) : undefined}
                     />
 
                     <CommonModal
@@ -160,16 +161,9 @@ const ViewToggle: FC<{ view: InfrastructureView; onChange: (view: Infrastructure
 interface RoomPanelProps {
     room?: ReturnType<typeof useInfrastructure>["infrastructureRes"]["list"][number];
     onClose: () => void;
-    onEdit: (id: bigint) => void;
+    onEdit?: (id: bigint) => void;
 }
 const RoomPanel: FC<RoomPanelProps> = ({ room, onClose, onEdit }) => {
-    const inventory = useInventory();
-
-    useEffect(() => {
-        inventory.fetch();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
     if (!room) {
         return (
             <Card className="h-fit p-4 text-sm text-muted-foreground">
@@ -177,8 +171,6 @@ const RoomPanel: FC<RoomPanelProps> = ({ room, onClose, onEdit }) => {
             </Card>
         );
     }
-
-    const items = inventory.list.filter((item) => item.infrastructureId === room.id);
 
     return (
         <Card className="h-fit p-4 flex flex-col gap-3">
@@ -192,24 +184,16 @@ const RoomPanel: FC<RoomPanelProps> = ({ room, onClose, onEdit }) => {
                     </p>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
-                    <PencilIcon className="size-4 cursor-pointer hover:text-foreground" onClick={() => onEdit(room.id)} />
+                    {onEdit && <Button size="icon-sm" variant="ghost" aria-label="Изменить помещение" onClick={() => onEdit(room.id)}><PencilIcon /></Button>}
                     <XIcon className="size-4 cursor-pointer hover:text-foreground" onClick={onClose} />
                 </div>
             </div>
 
             {room.description && <p className="text-sm text-muted-foreground">{room.description}</p>}
 
-            <div className="flex flex-col gap-1.5">
-                <p className="text-xs font-medium text-muted-foreground">Инвентарь · {items.length}</p>
-                {inventory.loading && <p className="text-xs text-muted-foreground">Загрузка…</p>}
-                {!inventory.loading && items.length === 0 && <p className="text-sm text-muted-foreground">Инвентаря нет</p>}
-                {items.map((item) => (
-                    <div key={item.id.toString()} className="flex justify-between gap-2 text-sm">
-                        <span className="truncate">{item.title}</span>
-                        <span className="shrink-0 text-xs text-muted-foreground">{item.inventoryNumber}</span>
-                    </div>
-                ))}
-            </div>
+            <Can section={PermissionSection.INVENTORY} action={PermissionAction.FETCH}>
+                <RoomInventory key={room.id.toString()} infrastructureId={room.id} />
+            </Can>
         </Card>
     );
 };

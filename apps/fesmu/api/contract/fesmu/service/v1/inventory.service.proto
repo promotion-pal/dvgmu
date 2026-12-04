@@ -17,6 +17,7 @@ service InventoryService {
 }
 
 message InventoryFetchRequest {
+    optional int64 infrastructure_id = 1;
 }
 
 message InventoryFetchResponse {

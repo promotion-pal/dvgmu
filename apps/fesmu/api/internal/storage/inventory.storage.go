@@ -17,10 +17,14 @@ func InventoryStorageNew(db *gorm.DB) *InventoryStorage {
 	return &InventoryStorage{db: db}
 }
 
-func (s *InventoryStorage) InventoryFetch(ctx context.Context) ([]*models.Inventory, error) {
+func (s *InventoryStorage) InventoryFetch(ctx context.Context, infrastructureID *int64) ([]*models.Inventory, error) {
 	var records []*models.Inventory
 
-	if err := s.db.WithContext(ctx).Find(&records).Error; err != nil {
+	query := s.db.WithContext(ctx)
+	if infrastructureID != nil {
+		query = query.Where("infrastructure_id = ?", *infrastructureID)
+	}
+	if err := query.Find(&records).Error; err != nil {
 		return nil, err
 	}
 

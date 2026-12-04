@@ -81,9 +81,10 @@ interface InfrastructureFieldSelectProps {
 const InfrastructureFieldSelect: FC<InfrastructureFieldSelectProps> = ({ name = "locationId", label = "Помещение" }) => {
     const { infrastructureRes } = useInfrastructure();
 
+    const fetchInfrastructure = infrastructureRes.fetch;
     useEffect(() => {
-        infrastructureRes.fetch();
-    }, []);
+        void fetchInfrastructure();
+    }, [fetchInfrastructure]);
 
     return (
         <PromFieldSelect

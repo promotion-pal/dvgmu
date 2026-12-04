@@ -48,8 +48,21 @@ func (s *InfrastructureStorage) InfrastructureCreate(ctx context.Context, infras
 	return infrastructure.ID, nil
 }
 
-func (s *InfrastructureStorage) InfrastructureUpdate(ctx context.Context, infrastructure *models.Infrastructure) error {
-	res := s.db.WithContext(ctx).Model(&models.Infrastructure{}).Where("id = ?", infrastructure.ID).Updates(infrastructure)
+func (s *InfrastructureStorage) InfrastructureUpdate(ctx context.Context, id int64, params models.InfrastructureUpdateParams) error {
+	updates := map[string]any{"title": params.Title}
+	if params.Description != "" {
+		updates["description"] = params.Description
+	}
+	if params.Floor != 0 {
+		updates["floor"] = params.Floor
+	}
+	if params.Room != 0 {
+		updates["room"] = params.Room
+	}
+	if params.Location != nil {
+		updates["location"] = *params.Location
+	}
+	res := s.db.WithContext(ctx).Model(&models.Infrastructure{}).Where("id = ?", id).Updates(updates)
 	if res.Error != nil {
 		return res.Error
 	}

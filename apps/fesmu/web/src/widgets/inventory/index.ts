@@ -1,4 +1,4 @@
-export { InventoryCreateModal, InventoryList } from "./inventory.ui";
+export { InventoryCreateModal, InventoryList, RoomInventory } from "./inventory.ui";
 export { InventoryForm } from "./inventory.form";
 export {
     useInventory,

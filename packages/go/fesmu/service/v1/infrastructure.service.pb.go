@@ -328,12 +328,13 @@ func (x *InfrastructureByIDResponse) GetItem() *v1.Infrastructure {
 }
 
 type InfrastructureUpdateRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	Floor         int32                  `protobuf:"varint,4,opt,name=floor,proto3" json:"floor,omitempty"`
-	Room          int32                  `protobuf:"varint,5,opt,name=room,proto3" json:"room,omitempty"`
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Id            int64                   `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Title         string                  `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Description   string                  `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	Floor         int32                   `protobuf:"varint,4,opt,name=floor,proto3" json:"floor,omitempty"`
+	Room          int32                   `protobuf:"varint,5,opt,name=room,proto3" json:"room,omitempty"`
+	Location      *v11.LocationCommonType `protobuf:"varint,6,opt,name=location,proto3,enum=contract.enum.v1.LocationCommonType,oneof" json:"location,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -401,6 +402,13 @@ func (x *InfrastructureUpdateRequest) GetRoom() int32 {
 		return x.Room
 	}
 	return 0
+}
+
+func (x *InfrastructureUpdateRequest) GetLocation() v11.LocationCommonType {
+	if x != nil && x.Location != nil {
+		return *x.Location
+	}
+	return v11.LocationCommonType(0)
 }
 
 type InfrastructureUpdateResponse struct {
@@ -572,13 +580,15 @@ const file_fesmu_service_v1_infrastructure_service_proto_rawDesc = "" +
 	"\x19InfrastructureByIDRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"T\n" +
 	"\x1aInfrastructureByIDResponse\x126\n" +
-	"\x04item\x18\x01 \x01(\v2\".contract.entity.v1.InfrastructureR\x04item\"\x8f\x01\n" +
+	"\x04item\x18\x01 \x01(\v2\".contract.entity.v1.InfrastructureR\x04item\"\xe3\x01\n" +
 	"\x1bInfrastructureUpdateRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x14\n" +
 	"\x05floor\x18\x04 \x01(\x05R\x05floor\x12\x12\n" +
-	"\x04room\x18\x05 \x01(\x05R\x04room\"R\n" +
+	"\x04room\x18\x05 \x01(\x05R\x04room\x12E\n" +
+	"\blocation\x18\x06 \x01(\x0e2$.contract.enum.v1.LocationCommonTypeH\x00R\blocation\x88\x01\x01B\v\n" +
+	"\t_location\"R\n" +
 	"\x1cInfrastructureUpdateResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\"-\n" +
@@ -626,21 +636,22 @@ var file_fesmu_service_v1_infrastructure_service_proto_depIdxs = []int32{
 	10, // 0: contract.service.v1.InfrastructureFetchResponse.list:type_name -> contract.entity.v1.Infrastructure
 	11, // 1: contract.service.v1.InfrastructureCreateRequest.location:type_name -> contract.enum.v1.LocationCommonType
 	10, // 2: contract.service.v1.InfrastructureByIDResponse.item:type_name -> contract.entity.v1.Infrastructure
-	0,  // 3: contract.service.v1.InfrastructureService.InfrastructureFetch:input_type -> contract.service.v1.InfrastructureFetchRequest
-	2,  // 4: contract.service.v1.InfrastructureService.InfrastructureCreate:input_type -> contract.service.v1.InfrastructureCreateRequest
-	4,  // 5: contract.service.v1.InfrastructureService.InfrastructureByID:input_type -> contract.service.v1.InfrastructureByIDRequest
-	6,  // 6: contract.service.v1.InfrastructureService.InfrastructureUpdate:input_type -> contract.service.v1.InfrastructureUpdateRequest
-	8,  // 7: contract.service.v1.InfrastructureService.InfrastructureDelete:input_type -> contract.service.v1.InfrastructureDeleteRequest
-	1,  // 8: contract.service.v1.InfrastructureService.InfrastructureFetch:output_type -> contract.service.v1.InfrastructureFetchResponse
-	3,  // 9: contract.service.v1.InfrastructureService.InfrastructureCreate:output_type -> contract.service.v1.InfrastructureCreateResponse
-	5,  // 10: contract.service.v1.InfrastructureService.InfrastructureByID:output_type -> contract.service.v1.InfrastructureByIDResponse
-	7,  // 11: contract.service.v1.InfrastructureService.InfrastructureUpdate:output_type -> contract.service.v1.InfrastructureUpdateResponse
-	9,  // 12: contract.service.v1.InfrastructureService.InfrastructureDelete:output_type -> contract.service.v1.InfrastructureDeleteResponse
-	8,  // [8:13] is the sub-list for method output_type
-	3,  // [3:8] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	11, // 3: contract.service.v1.InfrastructureUpdateRequest.location:type_name -> contract.enum.v1.LocationCommonType
+	0,  // 4: contract.service.v1.InfrastructureService.InfrastructureFetch:input_type -> contract.service.v1.InfrastructureFetchRequest
+	2,  // 5: contract.service.v1.InfrastructureService.InfrastructureCreate:input_type -> contract.service.v1.InfrastructureCreateRequest
+	4,  // 6: contract.service.v1.InfrastructureService.InfrastructureByID:input_type -> contract.service.v1.InfrastructureByIDRequest
+	6,  // 7: contract.service.v1.InfrastructureService.InfrastructureUpdate:input_type -> contract.service.v1.InfrastructureUpdateRequest
+	8,  // 8: contract.service.v1.InfrastructureService.InfrastructureDelete:input_type -> contract.service.v1.InfrastructureDeleteRequest
+	1,  // 9: contract.service.v1.InfrastructureService.InfrastructureFetch:output_type -> contract.service.v1.InfrastructureFetchResponse
+	3,  // 10: contract.service.v1.InfrastructureService.InfrastructureCreate:output_type -> contract.service.v1.InfrastructureCreateResponse
+	5,  // 11: contract.service.v1.InfrastructureService.InfrastructureByID:output_type -> contract.service.v1.InfrastructureByIDResponse
+	7,  // 12: contract.service.v1.InfrastructureService.InfrastructureUpdate:output_type -> contract.service.v1.InfrastructureUpdateResponse
+	9,  // 13: contract.service.v1.InfrastructureService.InfrastructureDelete:output_type -> contract.service.v1.InfrastructureDeleteResponse
+	9,  // [9:14] is the sub-list for method output_type
+	4,  // [4:9] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_fesmu_service_v1_infrastructure_service_proto_init() }
@@ -648,6 +659,7 @@ func file_fesmu_service_v1_infrastructure_service_proto_init() {
 	if File_fesmu_service_v1_infrastructure_service_proto != nil {
 		return
 	}
+	file_fesmu_service_v1_infrastructure_service_proto_msgTypes[6].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

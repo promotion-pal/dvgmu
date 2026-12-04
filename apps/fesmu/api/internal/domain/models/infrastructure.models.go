@@ -50,6 +50,14 @@ type InfrastructureCreateParams struct {
 	Location enum.LocationCommonType
 }
 
+type InfrastructureUpdateParams struct {
+	Title       string
+	Description string
+	Floor       int32
+	Room        int32
+	Location    *enum.LocationCommonType
+}
+
 func NewInfrastructure(params InfrastructureCreateParams) (*Infrastructure, error) {
 	now := time.Now()
 	i := &Infrastructure{

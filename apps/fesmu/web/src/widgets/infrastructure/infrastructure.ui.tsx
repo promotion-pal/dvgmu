@@ -11,7 +11,7 @@ import type { useInfrastructure } from "./infrastructure.fn";
 import { floorLabel, groupByFloor } from "./infrastructure.filter";
 
 interface InfrastructureProps {
-    activeMenu: ReturnType<typeof useInfrastructure>["activeMenu"]
+    activeMenu?: ReturnType<typeof useInfrastructure>["activeMenu"]
 }
 
 interface InfrastructureListProps extends ComponentProps<typeof CommonControlState>, InfrastructureProps {

@@ -24,7 +24,7 @@ type Inventory struct {
 	PurchasePrice float64
 	PurchaseDate  *time.Time
 
-	InfrastructureID  int64
+	InfrastructureID  int64 `gorm:"index:inventories_infrastructure_idx"`
 	ResponsibleUserID int64
 
 	Status enum.InventoryStatus `gorm:"type:smallint"`

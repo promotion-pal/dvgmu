@@ -54,6 +54,7 @@ message InfrastructureUpdateRequest {
 
     int32 floor = 4;
     int32 room = 5;
+    optional contract.enum.v1.LocationCommonType location = 6;
 }
 
 message InfrastructureUpdateResponse {

@@ -10,7 +10,7 @@ import { createClient } from "@connectrpc/connect";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PencilIcon, TrashIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { InfrastructureForm } from "./infrastructure.form";
@@ -47,15 +47,16 @@ const useInfrastructureForm = ({ item, refresh, onCloseModal }: UseInfrastructur
         },
     });
 
+    const { reset } = form;
     useEffect(() => {
-        form.reset({
+        reset({
             title: item?.title ?? "",
             description: item?.description ?? "",
             floor: item?.floor ?? 1,
             room: item?.room ?? 1,
             location: item?.location,
         });
-    }, [item]);
+    }, [item, reset]);
 
     const handleSubmit = form.handleSubmit(async (values: InfrastructureSchema) => {
         try {
@@ -67,6 +68,7 @@ const useInfrastructureForm = ({ item, refresh, onCloseModal }: UseInfrastructur
                         description: values.description ?? "",
                         floor: values.floor,
                         room: values.room,
+                        location: values.location ?? LocationCommonType.UNSPECIFIED,
                     })
                     : await infrastructureClient.infrastructureCreate({
                         title: values.title,
@@ -84,9 +86,9 @@ const useInfrastructureForm = ({ item, refresh, onCloseModal }: UseInfrastructur
             } else {
                 toast.error(response.message || "Не удалось сохранить помещение");
             }
-        } catch (error: any) {
+        } catch (error) {
             console.error("Ошибка при сохранении помещения:", error);
-            toast.error(error.message || "Не удалось сохранить помещение");
+            toast.error(error instanceof Error ? error.message : "Не удалось сохранить помещение");
         }
     });
 
@@ -104,20 +106,21 @@ const useInfrastructure = () => {
         },
     });
 
-    const fetch = async () => {
-        listState.setLoading(true);
-        listState.setError(false);
+    const { setLoading, setError, setList } = listState;
+    const fetch = useCallback(async () => {
+        setLoading(true);
+        setError(false);
 
         try {
             const response = await infrastructureClient.infrastructureFetch({});
-            listState.setList(response.list);
+            setList(response.list);
         } catch (error) {
             console.error("Ошибка при получении списка помещений:", error);
-            listState.setError(true);
+            setError(true);
         } finally {
-            listState.setLoading(false);
+            setLoading(false);
         }
-    };
+    }, [setLoading, setError, setList]);
 
     const closeModal = () => {
         modal.closeModal();

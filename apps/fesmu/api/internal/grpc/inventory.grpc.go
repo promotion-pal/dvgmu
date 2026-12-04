@@ -6,9 +6,9 @@ import (
 
 	"connectrpc.com/connect"
 
-	pb "fesmu/contract/fesmu/service/v1"
 	"dvgmu/api/internal/domain/models"
 	"dvgmu/api/internal/service"
+	pb "fesmu/contract/fesmu/service/v1"
 )
 
 type InventoryHandler struct {
@@ -23,7 +23,10 @@ func (h *InventoryHandler) InventoryFetch(
 	ctx context.Context,
 	req *connect.Request[pb.InventoryFetchRequest],
 ) (*connect.Response[pb.InventoryFetchResponse], error) {
-	list, err := h.service.InventoryFetch(ctx)
+	if req.Msg.InfrastructureId != nil && req.Msg.GetInfrastructureId() <= 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("infrastructure_id must be positive"))
+	}
+	list, err := h.service.InventoryFetch(ctx, req.Msg.InfrastructureId)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}

@@ -5,10 +5,11 @@ import (
 	"errors"
 
 	"connectrpc.com/connect"
+	enum "fesmu/contract/fesmu/enum/v1"
 
-	pb "fesmu/contract/fesmu/service/v1"
 	"dvgmu/api/internal/domain/models"
 	"dvgmu/api/internal/service"
+	pb "fesmu/contract/fesmu/service/v1"
 )
 
 type InfrastructureHandler struct {
@@ -93,11 +94,20 @@ func (h *InfrastructureHandler) InfrastructureUpdate(
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("id is required"))
 	}
 
-	params := models.InfrastructureCreateParams{
+	if req.Msg.GetTitle() == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("title is required"))
+	}
+	if req.Msg.Location != nil {
+		if _, ok := enum.LocationCommonType_name[int32(req.Msg.GetLocation())]; !ok {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid location type"))
+		}
+	}
+	params := models.InfrastructureUpdateParams{
 		Title:       req.Msg.GetTitle(),
 		Description: req.Msg.GetDescription(),
 		Floor:       req.Msg.GetFloor(),
 		Room:        req.Msg.GetRoom(),
+		Location:    req.Msg.Location,
 	}
 
 	if err := h.service.InfrastructureUpdate(ctx, req.Msg.GetId(), params); err != nil {

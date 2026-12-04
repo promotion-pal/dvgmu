@@ -1,13 +1,14 @@
-import type { ComponentProps, FC } from "react";
+import { useEffect, useState, type ComponentProps, type FC } from "react";
 import { BoxIcon, MapPinIcon } from "lucide-react";
 import { Card } from "@/shared/ui/card";
 import { Badge } from "@/shared/ui/badge";
 import type { Inventory } from "@fesmu/contract/fesmu/entity/v1/inventory.entity_pb";
 import { CommonControlState } from "@/shared/components/state/control-state";
+import { CommonServiceError } from "@/shared/components/state";
 import { CommonModal } from "@/shared/components/modal";
 import { formatDate } from "@/features/utils/date";
 import { formatMoney } from "@/features/utils/amount";
-import { INVENTORY_STATUS_BADGE_VARIANT, INVENTORY_STATUS_LABEL, INVENTORY_TYPE_LABEL } from "./Inventory.fn";
+import { fetchRoomInventory, INVENTORY_STATUS_BADGE_VARIANT, INVENTORY_STATUS_LABEL, INVENTORY_TYPE_LABEL } from "./Inventory.fn";
 import type { useInventory } from "./Inventory.fn";
 import { InventoryForm } from "./inventory.form";
 
@@ -97,3 +98,32 @@ const InventoryListItem: FC<InventoryListItemProps> = ({ item, locationLabel }) 
 };
 
 export { InventoryList };
+
+export function RoomInventory({ infrastructureId }: { infrastructureId: bigint }) {
+    const [items, setItems] = useState<Inventory[]>();
+    const [error, setError] = useState(false);
+    const [version, setVersion] = useState(0);
+    useEffect(() => {
+        const controller = new AbortController();
+        fetchRoomInventory(infrastructureId, controller.signal).then(result => {
+            if (!controller.signal.aborted) setItems(result);
+        }, () => {
+            if (!controller.signal.aborted) setError(true);
+        });
+        return () => controller.abort();
+    }, [infrastructureId, version]);
+
+    return <div className="flex flex-col gap-1.5">
+        <p className="text-xs font-medium text-muted-foreground">Инвентарь{items && ` · ${items.length}`}</p>
+        <CommonControlState isLoading={!items} isError={error} isEmpty={items?.length === 0}
+            error={<CommonServiceError onRetry={() => { setError(false); setVersion(v => v + 1); }} />}
+            empty={<p className="text-sm text-muted-foreground">Инвентаря нет</p>}>
+            {items?.map(item => (
+                <div key={item.id.toString()} className="flex justify-between gap-2 text-sm">
+                    <span className="truncate">{item.title}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{item.inventoryNumber}</span>
+                </div>
+            ))}
+        </CommonControlState>
+    </div>;
+}
