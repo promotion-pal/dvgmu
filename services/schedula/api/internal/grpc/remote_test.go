@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -119,6 +120,18 @@ func TestRemoteSchedule(t *testing.T) {
 	if _, err := sendDay("admin", &rpc.RemoteDay{Date: "2026-12-03", AllGroups: true}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("bulk on holiday: %v", err)
 	}
+	multiDate := httptest.NewRequestWithContext(ctx, http.MethodPost, serviceconnect.SchedulaServiceEventRemoteProcedure,
+		strings.NewReader(`{"day":{"dates":["2026-12-01","2026-12-02"],"allGroups":true}}`))
+	multiDate.Header.Set("Content-Type", "application/json")
+	multiDate.Header.Set("Connect-Protocol-Version", "1")
+	for key, value := range as("admin") {
+		multiDate.Header.Set(key, value)
+	}
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, multiDate)
+	if response.Code != http.StatusBadRequest {
+		t.Fatalf("multiple dates: HTTP %d: %s", response.Code, response.Body)
+	}
 	assertLocation := func(before models.Event, remote bool) {
 		t.Helper()
 		got, err := store.Event(ctx, before.ID)
@@ -161,6 +174,26 @@ func TestRemoteSchedule(t *testing.T) {
 	}
 	assertLocation(cancelledEvent, false)
 	assertLocation(tomorrow, false)
+
+	otherDay := makeEvent("2026-12-05", 580, published, "301")
+	lateOnWednesday := makeEvent(nextDay, 600, published, "301")
+	result, err = sendDay("admin", &rpc.RemoteDay{
+		Date: nextDay, AllGroups: true, StartMinute: new(int32(0)), EndMinute: new(int32(600)),
+	})
+	if err != nil || result.Msg.Updated != 1 {
+		t.Fatalf("from the start of day: %v, %v", result, err)
+	}
+	assertLocation(tomorrow, true)
+	assertLocation(lateOnWednesday, false)
+	assertLocation(otherDay, false)
+	result, err = sendDay("admin", &rpc.RemoteDay{
+		Date: nextDay, AllGroups: true, StartMinute: new(int32(600)), EndMinute: new(int32(1440)),
+	})
+	if err != nil || result.Msg.Updated != 1 {
+		t.Fatalf("until the end of day: %v, %v", result, err)
+	}
+	assertLocation(lateOnWednesday, true)
+	assertLocation(otherDay, false)
 
 	history, err := client.ChangeHistoryFetch(ctx, signed(&rpc.ChangeHistoryFetchRequest{EventId: first.ID}, as("admin")))
 	if err != nil || len(history.Msg.Changes) != 1 || history.Msg.Changes[0].Type != scheduleenum.ChangeType_CHANGE_TYPE_REMOTE ||
