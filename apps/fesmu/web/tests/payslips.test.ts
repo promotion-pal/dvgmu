@@ -3,7 +3,7 @@ import test from "node:test";
 import { readdirSync } from "node:fs";
 import { documents, months, scenarios, type Scenario } from "../src/page/payslips/demo-data.ts";
 import { currentFile, money, questionFor, revision } from "../src/page/payslips/model.ts";
-import { summarize, sourceTotals } from "../src/page/payslips/summary.ts";
+import { groupEarnings, summarize, sourceTotals } from "../src/page/payslips/summary.ts";
 
 function first(scenario: Scenario) {
   const d = documents(11, scenario)[0];
@@ -67,10 +67,7 @@ test("a PDF must match the latest version, including partial and corrected docum
         assert.equal(new Set(ids).size, ids.length);
       }
     }
-  assert.deepEqual(
-    files,
-    new Set(readdirSync(new URL("../src/page/payslips/demo-pdf/", import.meta.url))),
-  );
+  assert.deepEqual(files, new Set(readdirSync(new URL("../src/page/payslips/demo-pdf/", import.meta.url))));
 });
 
 test("questions distinguish identical labels and preserve their original revision", () => {
@@ -84,4 +81,69 @@ test("questions distinguish identical labels and preserve their original revisio
   assert.notEqual(q.key, questionFor(after, after.rows.add[4]).key);
   assert.match(q.details, /версия 1/);
   assert.match(q.title, /совместительству/);
+});
+
+test("server periods cross a year boundary and distinguish unknown dates", async () => {
+  const { label, expected } = await import("../src/page/payslips/source.ts");
+  assert.equal(label("2025-12"), "Декабрь 2025");
+  assert.equal(label("2026-01"), "Январь 2026");
+  assert.equal(expected(""), "Дата неизвестна");
+  assert.equal(expected("2026-01-25"), "Ожидаемая дата 25.01.2026");
+});
+
+test("server totals are authoritative and a tombstone contains no salary data", async () => {
+  const { fromServer } = await import("../src/page/payslips/source.ts");
+  const raw = {
+    $typeName: "contract.fesmu.salaria.v1.Document",
+    id: "E",
+    version: 2,
+    period: "2025-12",
+    expected: "",
+    job: "Инженер",
+    department: "Отдел",
+    received: "2026-01-10",
+    hasPdf: true,
+    corrected: true,
+    slip: {
+      $typeName: "contract.fesmu.salaria.v1.Payslip",
+      employee: "Тест",
+      employeeNumber: "",
+      add: 5500000n,
+      take: 700000n,
+      paid: 2000000n,
+      due: 2800000n,
+      balanceDue: 2800000n,
+      before: 0n,
+      formed: "",
+      updated: "",
+      incomePeriod: "",
+      earnings: [],
+      payments: [],
+      deductions: [],
+    },
+  } satisfies Parameters<typeof fromServer>[0];
+  const slip = fromServer(raw);
+  assert(!slip.revoked);
+  assert.equal(slip.year, 2025);
+  assert.equal(slip.before, 0);
+  assert.equal(slip.after, null);
+  assert.equal(slip.corrected, true);
+  assert.equal(slip.balanceDue, 2800000);
+  assert.equal(summarize([slip]).sums.due, 2800000);
+  const withdrawn = fromServer({ ...raw, hasPdf: false, slip: undefined });
+  assert(withdrawn.revoked);
+  assert(!("due" in withdrawn));
+  assert.match(withdrawn.revokeStatus!, /Дата неизвестна/);
+  assert.throws(() => fromServer({ ...raw, slip: { ...raw.slip, due: 2n ** 54n } }), RangeError);
+});
+
+test("interleaved sources have exactly one header each and preserve every row", () => {
+  const source = first("regular").rows.add;
+  const input = [source[0], source[3], source[1], source[4], source[2], source[5]];
+  const grouped = groupEarnings(input);
+  assert.deepEqual(grouped, source);
+  assert.equal(input[1], source[3]);
+  assert.deepEqual([...sourceTotals(grouped).values()], [4800000, 1200000]);
+  const unlabeled = { id: "misc", label: "Доплата", amount: null };
+  assert.deepEqual(groupEarnings([...input, unlabeled]), [unlabeled, ...source]);
 });
