@@ -19,7 +19,11 @@ func TestRoomAccess(t *testing.T) {
 		{"infrastructure.fetch", api.RoomServiceRoomArchiveProcedure, 403},
 		{"infrastructure.post", api.RoomServiceRoomSaveProcedure, 204},
 		{"schedule_catalog.post", api.RoomServiceRoomArchiveProcedure, 204},
+		{"schedule_drafts.post", api.RoomServiceRoomFetchProcedure, 204},
+		{"schedule_drafts.fetch", api.RoomServiceRoomFetchProcedure, 403},
+		{"schedule_drafts.post", api.RoomServiceRoomChangesFetchProcedure, 403},
 		{"schedule_drafts.post", api.RoomServiceRoomSaveProcedure, 403},
+		{"schedule_drafts.post", api.RoomServiceRoomArchiveProcedure, 403},
 	} {
 		r := httptest.NewRequest(http.MethodPost, tc.procedure, nil)
 		r.Header.Set("Cookie", "test=1")

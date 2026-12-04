@@ -36,7 +36,8 @@ func authorize(next http.Handler) http.Handler {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
-		if !user.Can(auth.SectionInfrastructure, auth.ActionOf(r.URL.Path)) && !user.Can(enum.PermissionSection_PERMISSION_SECTION_SCHEDULE_CATALOG, auth.ActionPost) {
+		canListForScheduling := r.URL.Path == api.RoomServiceRoomFetchProcedure && user.Can(enum.PermissionSection_PERMISSION_SECTION_SCHEDULE_DRAFTS, auth.ActionPost)
+		if !user.Can(auth.SectionInfrastructure, auth.ActionOf(r.URL.Path)) && !user.Can(enum.PermissionSection_PERMISSION_SECTION_SCHEDULE_CATALOG, auth.ActionPost) && !canListForScheduling {
 			w.WriteHeader(http.StatusForbidden)
 			return
 		}

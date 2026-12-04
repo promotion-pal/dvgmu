@@ -173,7 +173,7 @@ export function SchedulaPlanner() {
             <div className="flex flex-wrap gap-2">
                 {catalogState?.canEdit && <SchedulaRemote initialDate={date} canPublish={!!catalogState.canPublish}
                     disabled={busy} onSaved={() => setRemoteVersion((value) => value + 1)} />}
-                {catalogState?.canEditCatalog && <Button variant="outline" size="sm" asChild><Link to={ROUTE.FACILITIES}>Аудиторный фонд</Link></Button>}
+                {(catalogState?.canEdit || catalogState?.canEditCatalog) && <Button variant="outline" size="sm" asChild><Link to={ROUTE.FACILITIES}>Аудиторный фонд</Link></Button>}
                 {catalogState?.canEditCatalog && <Button variant="outline" size="sm" asChild>
                     <Link to={{ pathname: ROUTE.SCHEDULA_TERMS, search: workloadSearch(search, term?.id, requested ?? undefined) }}>Семестры и праздники</Link>
                 </Button>}
