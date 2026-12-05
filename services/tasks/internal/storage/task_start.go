@@ -44,6 +44,14 @@ func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, acto
 			return unavailable
 		}
 
+		var pending int64
+		if err := tx.Model(&models.TaskClarification{}).Where("task_id = ? AND answered_at IS NULL", task.ID).Count(&pending).Error; err != nil {
+			return err
+		}
+		if pending > 0 {
+			return unavailable
+		}
+
 		var transition models.ServiceStartTransition
 		err := tx.Table(table).Clauses(clause.Locking{Strength: "SHARE"}).Take(&transition, *task.ServiceID).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {

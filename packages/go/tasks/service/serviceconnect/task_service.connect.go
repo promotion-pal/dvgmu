@@ -65,6 +65,15 @@ const (
 	// TaskServiceGetAssignedTaskProcedure is the fully-qualified name of the TaskService's
 	// GetAssignedTask RPC.
 	TaskServiceGetAssignedTaskProcedure = "/tasks.service.TaskService/GetAssignedTask"
+	// TaskServiceListTaskClarificationsProcedure is the fully-qualified name of the TaskService's
+	// ListTaskClarifications RPC.
+	TaskServiceListTaskClarificationsProcedure = "/tasks.service.TaskService/ListTaskClarifications"
+	// TaskServiceRequestTaskClarificationProcedure is the fully-qualified name of the TaskService's
+	// RequestTaskClarification RPC.
+	TaskServiceRequestTaskClarificationProcedure = "/tasks.service.TaskService/RequestTaskClarification"
+	// TaskServiceAnswerTaskClarificationProcedure is the fully-qualified name of the TaskService's
+	// AnswerTaskClarification RPC.
+	TaskServiceAnswerTaskClarificationProcedure = "/tasks.service.TaskService/AnswerTaskClarification"
 	// TaskServiceStartTaskProcedure is the fully-qualified name of the TaskService's StartTask RPC.
 	TaskServiceStartTaskProcedure = "/tasks.service.TaskService/StartTask"
 	// TaskServiceCompleteTaskProcedure is the fully-qualified name of the TaskService's CompleteTask
@@ -88,6 +97,9 @@ type TaskServiceClient interface {
 	TransferTask(context.Context, *connect.Request[service.TransferTaskRequest]) (*connect.Response[service.TransferTaskResponse], error)
 	ListAssignedTasks(context.Context, *connect.Request[service.ListAssignedTasksRequest]) (*connect.Response[service.ListAssignedTasksResponse], error)
 	GetAssignedTask(context.Context, *connect.Request[service.GetAssignedTaskRequest]) (*connect.Response[service.GetAssignedTaskResponse], error)
+	ListTaskClarifications(context.Context, *connect.Request[service.ListTaskClarificationsRequest]) (*connect.Response[service.ListTaskClarificationsResponse], error)
+	RequestTaskClarification(context.Context, *connect.Request[service.RequestTaskClarificationRequest]) (*connect.Response[service.RequestTaskClarificationResponse], error)
+	AnswerTaskClarification(context.Context, *connect.Request[service.AnswerTaskClarificationRequest]) (*connect.Response[service.AnswerTaskClarificationResponse], error)
 	StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error)
 	CompleteTask(context.Context, *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error)
 }
@@ -175,6 +187,24 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(taskServiceMethods.ByName("GetAssignedTask")),
 			connect.WithClientOptions(opts...),
 		),
+		listTaskClarifications: connect.NewClient[service.ListTaskClarificationsRequest, service.ListTaskClarificationsResponse](
+			httpClient,
+			baseURL+TaskServiceListTaskClarificationsProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("ListTaskClarifications")),
+			connect.WithClientOptions(opts...),
+		),
+		requestTaskClarification: connect.NewClient[service.RequestTaskClarificationRequest, service.RequestTaskClarificationResponse](
+			httpClient,
+			baseURL+TaskServiceRequestTaskClarificationProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("RequestTaskClarification")),
+			connect.WithClientOptions(opts...),
+		),
+		answerTaskClarification: connect.NewClient[service.AnswerTaskClarificationRequest, service.AnswerTaskClarificationResponse](
+			httpClient,
+			baseURL+TaskServiceAnswerTaskClarificationProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("AnswerTaskClarification")),
+			connect.WithClientOptions(opts...),
+		),
 		startTask: connect.NewClient[service.StartTaskRequest, service.StartTaskResponse](
 			httpClient,
 			baseURL+TaskServiceStartTaskProcedure,
@@ -192,20 +222,23 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // taskServiceClient implements TaskServiceClient.
 type taskServiceClient struct {
-	createTask            *connect.Client[service.CreateTaskRequest, service.CreateTaskResponse]
-	listMyTasks           *connect.Client[service.ListMyTasksRequest, service.ListMyTasksResponse]
-	getMyTask             *connect.Client[service.GetMyTaskRequest, service.GetMyTaskResponse]
-	getMyTaskHistory      *connect.Client[service.GetMyTaskHistoryRequest, service.GetMyTaskHistoryResponse]
-	listQueueTasks        *connect.Client[service.ListQueueTasksRequest, service.ListQueueTasksResponse]
-	getQueueTask          *connect.Client[service.GetQueueTaskRequest, service.GetQueueTaskResponse]
-	listEligibleAssignees *connect.Client[service.ListEligibleAssigneesRequest, service.ListEligibleAssigneesResponse]
-	assignTask            *connect.Client[service.AssignTaskRequest, service.AssignTaskResponse]
-	listTransferTargets   *connect.Client[service.ListTransferTargetsRequest, service.ListTransferTargetsResponse]
-	transferTask          *connect.Client[service.TransferTaskRequest, service.TransferTaskResponse]
-	listAssignedTasks     *connect.Client[service.ListAssignedTasksRequest, service.ListAssignedTasksResponse]
-	getAssignedTask       *connect.Client[service.GetAssignedTaskRequest, service.GetAssignedTaskResponse]
-	startTask             *connect.Client[service.StartTaskRequest, service.StartTaskResponse]
-	completeTask          *connect.Client[service.CompleteTaskRequest, service.CompleteTaskResponse]
+	createTask               *connect.Client[service.CreateTaskRequest, service.CreateTaskResponse]
+	listMyTasks              *connect.Client[service.ListMyTasksRequest, service.ListMyTasksResponse]
+	getMyTask                *connect.Client[service.GetMyTaskRequest, service.GetMyTaskResponse]
+	getMyTaskHistory         *connect.Client[service.GetMyTaskHistoryRequest, service.GetMyTaskHistoryResponse]
+	listQueueTasks           *connect.Client[service.ListQueueTasksRequest, service.ListQueueTasksResponse]
+	getQueueTask             *connect.Client[service.GetQueueTaskRequest, service.GetQueueTaskResponse]
+	listEligibleAssignees    *connect.Client[service.ListEligibleAssigneesRequest, service.ListEligibleAssigneesResponse]
+	assignTask               *connect.Client[service.AssignTaskRequest, service.AssignTaskResponse]
+	listTransferTargets      *connect.Client[service.ListTransferTargetsRequest, service.ListTransferTargetsResponse]
+	transferTask             *connect.Client[service.TransferTaskRequest, service.TransferTaskResponse]
+	listAssignedTasks        *connect.Client[service.ListAssignedTasksRequest, service.ListAssignedTasksResponse]
+	getAssignedTask          *connect.Client[service.GetAssignedTaskRequest, service.GetAssignedTaskResponse]
+	listTaskClarifications   *connect.Client[service.ListTaskClarificationsRequest, service.ListTaskClarificationsResponse]
+	requestTaskClarification *connect.Client[service.RequestTaskClarificationRequest, service.RequestTaskClarificationResponse]
+	answerTaskClarification  *connect.Client[service.AnswerTaskClarificationRequest, service.AnswerTaskClarificationResponse]
+	startTask                *connect.Client[service.StartTaskRequest, service.StartTaskResponse]
+	completeTask             *connect.Client[service.CompleteTaskRequest, service.CompleteTaskResponse]
 }
 
 // CreateTask calls tasks.service.TaskService.CreateTask.
@@ -268,6 +301,21 @@ func (c *taskServiceClient) GetAssignedTask(ctx context.Context, req *connect.Re
 	return c.getAssignedTask.CallUnary(ctx, req)
 }
 
+// ListTaskClarifications calls tasks.service.TaskService.ListTaskClarifications.
+func (c *taskServiceClient) ListTaskClarifications(ctx context.Context, req *connect.Request[service.ListTaskClarificationsRequest]) (*connect.Response[service.ListTaskClarificationsResponse], error) {
+	return c.listTaskClarifications.CallUnary(ctx, req)
+}
+
+// RequestTaskClarification calls tasks.service.TaskService.RequestTaskClarification.
+func (c *taskServiceClient) RequestTaskClarification(ctx context.Context, req *connect.Request[service.RequestTaskClarificationRequest]) (*connect.Response[service.RequestTaskClarificationResponse], error) {
+	return c.requestTaskClarification.CallUnary(ctx, req)
+}
+
+// AnswerTaskClarification calls tasks.service.TaskService.AnswerTaskClarification.
+func (c *taskServiceClient) AnswerTaskClarification(ctx context.Context, req *connect.Request[service.AnswerTaskClarificationRequest]) (*connect.Response[service.AnswerTaskClarificationResponse], error) {
+	return c.answerTaskClarification.CallUnary(ctx, req)
+}
+
 // StartTask calls tasks.service.TaskService.StartTask.
 func (c *taskServiceClient) StartTask(ctx context.Context, req *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error) {
 	return c.startTask.CallUnary(ctx, req)
@@ -294,6 +342,9 @@ type TaskServiceHandler interface {
 	TransferTask(context.Context, *connect.Request[service.TransferTaskRequest]) (*connect.Response[service.TransferTaskResponse], error)
 	ListAssignedTasks(context.Context, *connect.Request[service.ListAssignedTasksRequest]) (*connect.Response[service.ListAssignedTasksResponse], error)
 	GetAssignedTask(context.Context, *connect.Request[service.GetAssignedTaskRequest]) (*connect.Response[service.GetAssignedTaskResponse], error)
+	ListTaskClarifications(context.Context, *connect.Request[service.ListTaskClarificationsRequest]) (*connect.Response[service.ListTaskClarificationsResponse], error)
+	RequestTaskClarification(context.Context, *connect.Request[service.RequestTaskClarificationRequest]) (*connect.Response[service.RequestTaskClarificationResponse], error)
+	AnswerTaskClarification(context.Context, *connect.Request[service.AnswerTaskClarificationRequest]) (*connect.Response[service.AnswerTaskClarificationResponse], error)
 	StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error)
 	CompleteTask(context.Context, *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error)
 }
@@ -377,6 +428,24 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(taskServiceMethods.ByName("GetAssignedTask")),
 		connect.WithHandlerOptions(opts...),
 	)
+	taskServiceListTaskClarificationsHandler := connect.NewUnaryHandler(
+		TaskServiceListTaskClarificationsProcedure,
+		svc.ListTaskClarifications,
+		connect.WithSchema(taskServiceMethods.ByName("ListTaskClarifications")),
+		connect.WithHandlerOptions(opts...),
+	)
+	taskServiceRequestTaskClarificationHandler := connect.NewUnaryHandler(
+		TaskServiceRequestTaskClarificationProcedure,
+		svc.RequestTaskClarification,
+		connect.WithSchema(taskServiceMethods.ByName("RequestTaskClarification")),
+		connect.WithHandlerOptions(opts...),
+	)
+	taskServiceAnswerTaskClarificationHandler := connect.NewUnaryHandler(
+		TaskServiceAnswerTaskClarificationProcedure,
+		svc.AnswerTaskClarification,
+		connect.WithSchema(taskServiceMethods.ByName("AnswerTaskClarification")),
+		connect.WithHandlerOptions(opts...),
+	)
 	taskServiceStartTaskHandler := connect.NewUnaryHandler(
 		TaskServiceStartTaskProcedure,
 		svc.StartTask,
@@ -415,6 +484,12 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 			taskServiceListAssignedTasksHandler.ServeHTTP(w, r)
 		case TaskServiceGetAssignedTaskProcedure:
 			taskServiceGetAssignedTaskHandler.ServeHTTP(w, r)
+		case TaskServiceListTaskClarificationsProcedure:
+			taskServiceListTaskClarificationsHandler.ServeHTTP(w, r)
+		case TaskServiceRequestTaskClarificationProcedure:
+			taskServiceRequestTaskClarificationHandler.ServeHTTP(w, r)
+		case TaskServiceAnswerTaskClarificationProcedure:
+			taskServiceAnswerTaskClarificationHandler.ServeHTTP(w, r)
 		case TaskServiceStartTaskProcedure:
 			taskServiceStartTaskHandler.ServeHTTP(w, r)
 		case TaskServiceCompleteTaskProcedure:
@@ -474,6 +549,18 @@ func (UnimplementedTaskServiceHandler) ListAssignedTasks(context.Context, *conne
 
 func (UnimplementedTaskServiceHandler) GetAssignedTask(context.Context, *connect.Request[service.GetAssignedTaskRequest]) (*connect.Response[service.GetAssignedTaskResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.GetAssignedTask is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) ListTaskClarifications(context.Context, *connect.Request[service.ListTaskClarificationsRequest]) (*connect.Response[service.ListTaskClarificationsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.ListTaskClarifications is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) RequestTaskClarification(context.Context, *connect.Request[service.RequestTaskClarificationRequest]) (*connect.Response[service.RequestTaskClarificationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.RequestTaskClarification is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) AnswerTaskClarification(context.Context, *connect.Request[service.AnswerTaskClarificationRequest]) (*connect.Response[service.AnswerTaskClarificationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.AnswerTaskClarification is not implemented"))
 }
 
 func (UnimplementedTaskServiceHandler) StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error) {

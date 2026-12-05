@@ -23,6 +23,9 @@ service TaskService {
   rpc TransferTask(TransferTaskRequest) returns (TransferTaskResponse);
   rpc ListAssignedTasks(ListAssignedTasksRequest) returns (ListAssignedTasksResponse);
   rpc GetAssignedTask(GetAssignedTaskRequest) returns (GetAssignedTaskResponse);
+  rpc ListTaskClarifications(ListTaskClarificationsRequest) returns (ListTaskClarificationsResponse);
+  rpc RequestTaskClarification(RequestTaskClarificationRequest) returns (RequestTaskClarificationResponse);
+  rpc AnswerTaskClarification(AnswerTaskClarificationRequest) returns (AnswerTaskClarificationResponse);
   rpc StartTask(StartTaskRequest) returns (StartTaskResponse);
   rpc CompleteTask(CompleteTaskRequest) returns (CompleteTaskResponse);
 }
@@ -250,6 +253,7 @@ message GetAssignedTaskResponse {
   tasks.entity.ServiceFormSchema form_schema = 5;
   bool can_start = 6;
   bool can_complete = 7;
+  bool can_request_clarification = 9;
   string status_color = 8;
 }
 
@@ -300,4 +304,47 @@ message ListTransferTargetsRequest {
 message ListTransferTargetsResponse {
   repeated tasks.entity.Queue queues = 1;
   string next_after_code = 2;
+}
+
+message TaskClarification {
+  int64 id = 1;
+  string question = 2;
+  string requested_by = 3;
+  google.protobuf.Timestamp requested_at = 4;
+  optional string answer = 5;
+  string answered_by = 6;
+  google.protobuf.Timestamp answered_at = 7;
+}
+
+message ListTaskClarificationsRequest {
+  string uuid = 1;
+  int64 after_id = 2;
+}
+
+message ListTaskClarificationsResponse {
+  repeated TaskClarification clarifications = 1;
+  int64 next_after_id = 2;
+}
+
+message RequestTaskClarificationRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  string question = 3;
+}
+
+message RequestTaskClarificationResponse {
+  int64 status_id = 1;
+  int64 version = 2;
+}
+
+message AnswerTaskClarificationRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  int64 clarification_id = 3;
+  string answer = 4;
+}
+
+message AnswerTaskClarificationResponse {
+  int64 status_id = 1;
+  int64 version = 2;
 }

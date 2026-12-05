@@ -47,8 +47,9 @@ func (s *TaskStorage) GetAssigned(ctx context.Context, assigneeID, taskUUID stri
 	var task models.TaskDetails
 	err := taskDetailsQuery(s.assignedTasksQuery(ctx, assigneeID), taskUUID).
 		Select(taskDetailsColumns+`, `+
-			assignedTransitionAvailable("service_start_transitions")+` AS can_start, `+
-			assignedTransitionAvailable("service_complete_transitions")+` AS can_complete`, false, true).
+			assignedTransitionAvailable("service_start_transitions", "to_status_id")+` AS can_start, `+
+			assignedTransitionAvailable("service_complete_transitions", "to_status_id")+` AS can_complete, `+
+			assignedTransitionAvailable("service_clarification_transitions", "waiting_status_id")+` AS can_request_clarification`, false, true, false).
 		Take(&task).Error
 	return task, err
 }
@@ -94,10 +95,10 @@ func taskDetailsQuery(query *gorm.DB, taskUUID string) *gorm.DB {
 		Where("tasks.uuid = CAST(? AS uuid)", taskUUID)
 }
 
-func assignedTransitionAvailable(table string) string {
-	return `(tasks.completed_at IS NULL AND statuses.active AND NOT statuses.terminal AND EXISTS (
+func assignedTransitionAvailable(table, destinationColumn string) string {
+	return `(tasks.completed_at IS NULL AND statuses.active AND NOT statuses.terminal AND ` + noPendingClarification + ` AND EXISTS (
 		SELECT 1 FROM ` + table + ` AS transition
-		JOIN statuses AS destination ON destination.id = transition.to_status_id
+		JOIN statuses AS destination ON destination.id = transition.` + destinationColumn + `
 		WHERE transition.service_id = tasks.service_id AND transition.from_status_id = tasks.status_id
 		  AND destination.id <> tasks.status_id AND destination.active AND destination.terminal = ?
 	)) IS TRUE`

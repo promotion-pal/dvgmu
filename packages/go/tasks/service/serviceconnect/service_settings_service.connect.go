@@ -45,6 +45,12 @@ const (
 	// ServiceSettingsServiceUpdateStartTaskTransitionProcedure is the fully-qualified name of the
 	// ServiceSettingsService's UpdateStartTaskTransition RPC.
 	ServiceSettingsServiceUpdateStartTaskTransitionProcedure = "/tasks.service.ServiceSettingsService/UpdateStartTaskTransition"
+	// ServiceSettingsServiceGetClarificationTransitionProcedure is the fully-qualified name of the
+	// ServiceSettingsService's GetClarificationTransition RPC.
+	ServiceSettingsServiceGetClarificationTransitionProcedure = "/tasks.service.ServiceSettingsService/GetClarificationTransition"
+	// ServiceSettingsServiceUpdateClarificationTransitionProcedure is the fully-qualified name of the
+	// ServiceSettingsService's UpdateClarificationTransition RPC.
+	ServiceSettingsServiceUpdateClarificationTransitionProcedure = "/tasks.service.ServiceSettingsService/UpdateClarificationTransition"
 	// ServiceSettingsServiceGetCompleteTaskTransitionProcedure is the fully-qualified name of the
 	// ServiceSettingsService's GetCompleteTaskTransition RPC.
 	ServiceSettingsServiceGetCompleteTaskTransitionProcedure = "/tasks.service.ServiceSettingsService/GetCompleteTaskTransition"
@@ -59,6 +65,8 @@ type ServiceSettingsServiceClient interface {
 	UpdateServiceSettings(context.Context, *connect.Request[service.UpdateServiceSettingsRequest]) (*connect.Response[service.UpdateServiceSettingsResponse], error)
 	GetStartTaskTransition(context.Context, *connect.Request[service.GetStartTaskTransitionRequest]) (*connect.Response[service.GetStartTaskTransitionResponse], error)
 	UpdateStartTaskTransition(context.Context, *connect.Request[service.UpdateStartTaskTransitionRequest]) (*connect.Response[service.UpdateStartTaskTransitionResponse], error)
+	GetClarificationTransition(context.Context, *connect.Request[service.GetClarificationTransitionRequest]) (*connect.Response[service.GetClarificationTransitionResponse], error)
+	UpdateClarificationTransition(context.Context, *connect.Request[service.UpdateClarificationTransitionRequest]) (*connect.Response[service.UpdateClarificationTransitionResponse], error)
 	GetCompleteTaskTransition(context.Context, *connect.Request[service.GetCompleteTaskTransitionRequest]) (*connect.Response[service.GetCompleteTaskTransitionResponse], error)
 	UpdateCompleteTaskTransition(context.Context, *connect.Request[service.UpdateCompleteTaskTransitionRequest]) (*connect.Response[service.UpdateCompleteTaskTransitionResponse], error)
 }
@@ -98,6 +106,18 @@ func NewServiceSettingsServiceClient(httpClient connect.HTTPClient, baseURL stri
 			connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateStartTaskTransition")),
 			connect.WithClientOptions(opts...),
 		),
+		getClarificationTransition: connect.NewClient[service.GetClarificationTransitionRequest, service.GetClarificationTransitionResponse](
+			httpClient,
+			baseURL+ServiceSettingsServiceGetClarificationTransitionProcedure,
+			connect.WithSchema(serviceSettingsServiceMethods.ByName("GetClarificationTransition")),
+			connect.WithClientOptions(opts...),
+		),
+		updateClarificationTransition: connect.NewClient[service.UpdateClarificationTransitionRequest, service.UpdateClarificationTransitionResponse](
+			httpClient,
+			baseURL+ServiceSettingsServiceUpdateClarificationTransitionProcedure,
+			connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateClarificationTransition")),
+			connect.WithClientOptions(opts...),
+		),
 		getCompleteTaskTransition: connect.NewClient[service.GetCompleteTaskTransitionRequest, service.GetCompleteTaskTransitionResponse](
 			httpClient,
 			baseURL+ServiceSettingsServiceGetCompleteTaskTransitionProcedure,
@@ -115,12 +135,14 @@ func NewServiceSettingsServiceClient(httpClient connect.HTTPClient, baseURL stri
 
 // serviceSettingsServiceClient implements ServiceSettingsServiceClient.
 type serviceSettingsServiceClient struct {
-	getServiceSettings           *connect.Client[service.GetServiceSettingsRequest, service.GetServiceSettingsResponse]
-	updateServiceSettings        *connect.Client[service.UpdateServiceSettingsRequest, service.UpdateServiceSettingsResponse]
-	getStartTaskTransition       *connect.Client[service.GetStartTaskTransitionRequest, service.GetStartTaskTransitionResponse]
-	updateStartTaskTransition    *connect.Client[service.UpdateStartTaskTransitionRequest, service.UpdateStartTaskTransitionResponse]
-	getCompleteTaskTransition    *connect.Client[service.GetCompleteTaskTransitionRequest, service.GetCompleteTaskTransitionResponse]
-	updateCompleteTaskTransition *connect.Client[service.UpdateCompleteTaskTransitionRequest, service.UpdateCompleteTaskTransitionResponse]
+	getServiceSettings            *connect.Client[service.GetServiceSettingsRequest, service.GetServiceSettingsResponse]
+	updateServiceSettings         *connect.Client[service.UpdateServiceSettingsRequest, service.UpdateServiceSettingsResponse]
+	getStartTaskTransition        *connect.Client[service.GetStartTaskTransitionRequest, service.GetStartTaskTransitionResponse]
+	updateStartTaskTransition     *connect.Client[service.UpdateStartTaskTransitionRequest, service.UpdateStartTaskTransitionResponse]
+	getClarificationTransition    *connect.Client[service.GetClarificationTransitionRequest, service.GetClarificationTransitionResponse]
+	updateClarificationTransition *connect.Client[service.UpdateClarificationTransitionRequest, service.UpdateClarificationTransitionResponse]
+	getCompleteTaskTransition     *connect.Client[service.GetCompleteTaskTransitionRequest, service.GetCompleteTaskTransitionResponse]
+	updateCompleteTaskTransition  *connect.Client[service.UpdateCompleteTaskTransitionRequest, service.UpdateCompleteTaskTransitionResponse]
 }
 
 // GetServiceSettings calls tasks.service.ServiceSettingsService.GetServiceSettings.
@@ -143,6 +165,17 @@ func (c *serviceSettingsServiceClient) UpdateStartTaskTransition(ctx context.Con
 	return c.updateStartTaskTransition.CallUnary(ctx, req)
 }
 
+// GetClarificationTransition calls tasks.service.ServiceSettingsService.GetClarificationTransition.
+func (c *serviceSettingsServiceClient) GetClarificationTransition(ctx context.Context, req *connect.Request[service.GetClarificationTransitionRequest]) (*connect.Response[service.GetClarificationTransitionResponse], error) {
+	return c.getClarificationTransition.CallUnary(ctx, req)
+}
+
+// UpdateClarificationTransition calls
+// tasks.service.ServiceSettingsService.UpdateClarificationTransition.
+func (c *serviceSettingsServiceClient) UpdateClarificationTransition(ctx context.Context, req *connect.Request[service.UpdateClarificationTransitionRequest]) (*connect.Response[service.UpdateClarificationTransitionResponse], error) {
+	return c.updateClarificationTransition.CallUnary(ctx, req)
+}
+
 // GetCompleteTaskTransition calls tasks.service.ServiceSettingsService.GetCompleteTaskTransition.
 func (c *serviceSettingsServiceClient) GetCompleteTaskTransition(ctx context.Context, req *connect.Request[service.GetCompleteTaskTransitionRequest]) (*connect.Response[service.GetCompleteTaskTransitionResponse], error) {
 	return c.getCompleteTaskTransition.CallUnary(ctx, req)
@@ -161,6 +194,8 @@ type ServiceSettingsServiceHandler interface {
 	UpdateServiceSettings(context.Context, *connect.Request[service.UpdateServiceSettingsRequest]) (*connect.Response[service.UpdateServiceSettingsResponse], error)
 	GetStartTaskTransition(context.Context, *connect.Request[service.GetStartTaskTransitionRequest]) (*connect.Response[service.GetStartTaskTransitionResponse], error)
 	UpdateStartTaskTransition(context.Context, *connect.Request[service.UpdateStartTaskTransitionRequest]) (*connect.Response[service.UpdateStartTaskTransitionResponse], error)
+	GetClarificationTransition(context.Context, *connect.Request[service.GetClarificationTransitionRequest]) (*connect.Response[service.GetClarificationTransitionResponse], error)
+	UpdateClarificationTransition(context.Context, *connect.Request[service.UpdateClarificationTransitionRequest]) (*connect.Response[service.UpdateClarificationTransitionResponse], error)
 	GetCompleteTaskTransition(context.Context, *connect.Request[service.GetCompleteTaskTransitionRequest]) (*connect.Response[service.GetCompleteTaskTransitionResponse], error)
 	UpdateCompleteTaskTransition(context.Context, *connect.Request[service.UpdateCompleteTaskTransitionRequest]) (*connect.Response[service.UpdateCompleteTaskTransitionResponse], error)
 }
@@ -196,6 +231,18 @@ func NewServiceSettingsServiceHandler(svc ServiceSettingsServiceHandler, opts ..
 		connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateStartTaskTransition")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serviceSettingsServiceGetClarificationTransitionHandler := connect.NewUnaryHandler(
+		ServiceSettingsServiceGetClarificationTransitionProcedure,
+		svc.GetClarificationTransition,
+		connect.WithSchema(serviceSettingsServiceMethods.ByName("GetClarificationTransition")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serviceSettingsServiceUpdateClarificationTransitionHandler := connect.NewUnaryHandler(
+		ServiceSettingsServiceUpdateClarificationTransitionProcedure,
+		svc.UpdateClarificationTransition,
+		connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateClarificationTransition")),
+		connect.WithHandlerOptions(opts...),
+	)
 	serviceSettingsServiceGetCompleteTaskTransitionHandler := connect.NewUnaryHandler(
 		ServiceSettingsServiceGetCompleteTaskTransitionProcedure,
 		svc.GetCompleteTaskTransition,
@@ -218,6 +265,10 @@ func NewServiceSettingsServiceHandler(svc ServiceSettingsServiceHandler, opts ..
 			serviceSettingsServiceGetStartTaskTransitionHandler.ServeHTTP(w, r)
 		case ServiceSettingsServiceUpdateStartTaskTransitionProcedure:
 			serviceSettingsServiceUpdateStartTaskTransitionHandler.ServeHTTP(w, r)
+		case ServiceSettingsServiceGetClarificationTransitionProcedure:
+			serviceSettingsServiceGetClarificationTransitionHandler.ServeHTTP(w, r)
+		case ServiceSettingsServiceUpdateClarificationTransitionProcedure:
+			serviceSettingsServiceUpdateClarificationTransitionHandler.ServeHTTP(w, r)
 		case ServiceSettingsServiceGetCompleteTaskTransitionProcedure:
 			serviceSettingsServiceGetCompleteTaskTransitionHandler.ServeHTTP(w, r)
 		case ServiceSettingsServiceUpdateCompleteTaskTransitionProcedure:
@@ -245,6 +296,14 @@ func (UnimplementedServiceSettingsServiceHandler) GetStartTaskTransition(context
 
 func (UnimplementedServiceSettingsServiceHandler) UpdateStartTaskTransition(context.Context, *connect.Request[service.UpdateStartTaskTransitionRequest]) (*connect.Response[service.UpdateStartTaskTransitionResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.UpdateStartTaskTransition is not implemented"))
+}
+
+func (UnimplementedServiceSettingsServiceHandler) GetClarificationTransition(context.Context, *connect.Request[service.GetClarificationTransitionRequest]) (*connect.Response[service.GetClarificationTransitionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.GetClarificationTransition is not implemented"))
+}
+
+func (UnimplementedServiceSettingsServiceHandler) UpdateClarificationTransition(context.Context, *connect.Request[service.UpdateClarificationTransitionRequest]) (*connect.Response[service.UpdateClarificationTransitionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.UpdateClarificationTransition is not implemented"))
 }
 
 func (UnimplementedServiceSettingsServiceHandler) GetCompleteTaskTransition(context.Context, *connect.Request[service.GetCompleteTaskTransitionRequest]) (*connect.Response[service.GetCompleteTaskTransitionResponse], error) {

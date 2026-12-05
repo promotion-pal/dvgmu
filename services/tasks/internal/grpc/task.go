@@ -88,7 +88,7 @@ func (c *TaskController) GetAssignedTask(ctx context.Context, req *connect.Reque
 	return connect.NewResponse(&api.GetAssignedTaskResponse{
 		Task: task, FormSchema: formSchema,
 		ServiceName: details.ServiceName, StatusName: details.StatusName, StatusColor: details.StatusColor, PriorityName: details.PriorityName,
-		CanStart: details.CanStart, CanComplete: details.CanComplete,
+		CanStart: details.CanStart, CanComplete: details.CanComplete, CanRequestClarification: details.CanRequestClarification,
 	}), nil
 }
 
@@ -175,7 +175,7 @@ func (c *TaskController) rpcError(err error, failureMessage string) error {
 	case errors.Is(err, storage.ErrTaskServiceUnavailable), errors.Is(err, storage.ErrTaskDefaultsMissing),
 		errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, storage.ErrTaskStartUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable),
+	case errors.Is(err, storage.ErrClarificationUnavailable), errors.Is(err, storage.ErrTaskStartUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable),
 		errors.Is(err, storage.ErrTaskCompleteUnavailable), errors.Is(err, storage.ErrCompleteStatusesUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, storage.ErrTaskFormChanged), errors.Is(err, storage.ErrTaskVersionConflict):

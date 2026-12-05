@@ -7,6 +7,8 @@ service ServiceSettingsService {
   rpc UpdateServiceSettings(UpdateServiceSettingsRequest) returns (UpdateServiceSettingsResponse);
   rpc GetStartTaskTransition(GetStartTaskTransitionRequest) returns (GetStartTaskTransitionResponse);
   rpc UpdateStartTaskTransition(UpdateStartTaskTransitionRequest) returns (UpdateStartTaskTransitionResponse);
+  rpc GetClarificationTransition(GetClarificationTransitionRequest) returns (GetClarificationTransitionResponse);
+  rpc UpdateClarificationTransition(UpdateClarificationTransitionRequest) returns (UpdateClarificationTransitionResponse);
   rpc GetCompleteTaskTransition(GetCompleteTaskTransitionRequest) returns (GetCompleteTaskTransitionResponse);
   rpc UpdateCompleteTaskTransition(UpdateCompleteTaskTransitionRequest) returns (UpdateCompleteTaskTransitionResponse);
 }
@@ -85,4 +87,28 @@ message UpdateCompleteTaskTransitionRequest {
 message UpdateCompleteTaskTransitionResponse {
   int64 service_id = 1;
   CompleteTaskTransition transition = 2;
+}
+
+message ClarificationTransition {
+  // A reply returns the task to the original status.
+  int64 from_status_id = 1;
+  int64 waiting_status_id = 2;
+}
+
+message GetClarificationTransitionRequest {
+  int64 service_id = 1;
+}
+
+message GetClarificationTransitionResponse {
+  ClarificationTransition transition = 1;
+}
+
+message UpdateClarificationTransitionRequest {
+  int64 service_id = 1;
+  // Omit to disable requests for clarification.
+  ClarificationTransition transition = 2;
+}
+
+message UpdateClarificationTransitionResponse {
+  ClarificationTransition transition = 1;
 }

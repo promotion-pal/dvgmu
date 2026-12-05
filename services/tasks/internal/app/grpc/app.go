@@ -54,6 +54,8 @@ func New(
 		mux.Handle(serviceconnect.QueueServiceGetReviewQueueProcedure, queueHandler)
 		mux.Handle(serviceconnect.QueueServiceUpdateReviewQueueProcedure, queueHandler)
 		mux.Handle(serviceconnect.ServiceSettingsServiceGetStartTaskTransitionProcedure, settingsHandler)
+		mux.Handle(serviceconnect.ServiceSettingsServiceGetClarificationTransitionProcedure, settingsHandler)
+		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateClarificationTransitionProcedure, settingsHandler)
 		mux.Handle(serviceconnect.ServiceSettingsServiceGetCompleteTaskTransitionProcedure, settingsHandler)
 		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateStartTaskTransitionProcedure, settingsHandler)
 		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateCompleteTaskTransitionProcedure, settingsHandler)
