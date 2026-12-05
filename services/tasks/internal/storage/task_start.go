@@ -31,7 +31,7 @@ func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, acto
 	}
 	var task models.Task
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Select("id", "service_id", "status_id", "version", "completed_at").
+		if err := tx.Select("id", "service_id", "status_id", "version", "completed_at", "author_id").
 			Clauses(clause.Locking{Strength: "UPDATE"}).
 			Where("uuid = ? AND assignee_uuid = ?", taskUUID, actorID).
 			Take(&task).Error; err != nil {
@@ -48,7 +48,11 @@ func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, acto
 		if err := tx.Model(&models.TaskClarification{}).Where("task_id = ? AND answered_at IS NULL", task.ID).Count(&pending).Error; err != nil {
 			return err
 		}
-		if pending > 0 {
+		var reviewPending int64
+		if err := tx.Model(&models.TaskResultReview{}).Where("task_id = ?", task.ID).Count(&reviewPending).Error; err != nil {
+			return err
+		}
+		if pending > 0 || reviewPending > 0 {
 			return unavailable
 		}
 
@@ -68,6 +72,21 @@ func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, acto
 		}
 
 		now := time.Now().UTC()
+		var review *models.TaskResultReview
+		if result != nil {
+			review, err = prepareResultReview(tx, task, transition.ToStatusID, now)
+			if err != nil {
+				return err
+			}
+			if review != nil {
+				transition.ToStatusID = review.WaitingStatusID
+				eventKind = "result_submitted"
+				task.ReviewDueAt = &review.DueAt
+				if err := tx.Create(review).Error; err != nil {
+					return err
+				}
+			}
+		}
 		data, err := json.Marshal(struct {
 			FromStatusID int64 `json:"from_status_id"`
 			ToStatusID   int64 `json:"to_status_id"`
@@ -82,8 +101,12 @@ func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, acto
 			"status_id": transition.ToStatusID, "version": task.Version, "updated_at": now,
 		}
 		if result != nil {
-			task.Result, task.CompletedAt = result, &now
-			changes["result"], changes["completed_at"] = *result, now
+			task.Result = result
+			changes["result"] = *result
+			if review == nil {
+				task.CompletedAt = &now
+				changes["completed_at"] = now
+			}
 		}
 		if err := tx.Model(&task).Updates(changes).Error; err != nil {
 			return err

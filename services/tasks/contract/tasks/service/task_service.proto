@@ -27,6 +27,8 @@ service TaskService {
   rpc RequestTaskClarification(RequestTaskClarificationRequest) returns (RequestTaskClarificationResponse);
   rpc AnswerTaskClarification(AnswerTaskClarificationRequest) returns (AnswerTaskClarificationResponse);
   rpc StartTask(StartTaskRequest) returns (StartTaskResponse);
+  rpc GetTaskResultReview(GetTaskResultReviewRequest) returns (GetTaskResultReviewResponse);
+  rpc DecideTaskResult(DecideTaskResultRequest) returns (DecideTaskResultResponse);
   rpc CompleteTask(CompleteTaskRequest) returns (CompleteTaskResponse);
 }
 
@@ -102,9 +104,10 @@ message GetMyTaskHistoryRequest {
 }
 
 message MyTaskHistoryEvent {
-  // Event type, currently "registered" for registration.
+  // Event type, such as "registered" or "result_returned".
   string kind = 1;
   google.protobuf.Timestamp created_at = 2;
+  optional string reason = 3;
 }
 
 message GetMyTaskHistoryResponse {
@@ -280,6 +283,7 @@ message CompleteTaskResponse {
   int64 status_id = 1;
   int64 version = 2;
   google.protobuf.Timestamp completed_at = 3;
+  google.protobuf.Timestamp review_due_at = 4;
 }
 
 message TransferTaskRequest {
@@ -347,4 +351,35 @@ message AnswerTaskClarificationRequest {
 message AnswerTaskClarificationResponse {
   int64 status_id = 1;
   int64 version = 2;
+}
+
+message GetTaskResultReviewRequest {
+  string uuid = 1;
+}
+
+message GetTaskResultReviewResponse {
+  string result = 1;
+  google.protobuf.Timestamp due_at = 2;
+  bool can_decide = 3;
+  int64 version = 4;
+}
+
+enum TaskResultDecision {
+  TASK_RESULT_DECISION_UNSPECIFIED = 0;
+  TASK_RESULT_DECISION_ACCEPT = 1;
+  TASK_RESULT_DECISION_RETURN = 2;
+}
+
+message DecideTaskResultRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  TaskResultDecision decision = 3;
+  // Required when returning the task for rework.
+  string reason = 4;
+}
+
+message DecideTaskResultResponse {
+  int64 status_id = 1;
+  int64 version = 2;
+  google.protobuf.Timestamp completed_at = 3;
 }

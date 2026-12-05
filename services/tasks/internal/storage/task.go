@@ -96,7 +96,7 @@ func taskDetailsQuery(query *gorm.DB, taskUUID string) *gorm.DB {
 }
 
 func assignedTransitionAvailable(table, destinationColumn string) string {
-	return `(tasks.completed_at IS NULL AND statuses.active AND NOT statuses.terminal AND ` + noPendingClarification + ` AND EXISTS (
+	return `(tasks.completed_at IS NULL AND statuses.active AND NOT statuses.terminal AND ` + noPendingClarification + ` AND ` + noPendingResultReview + ` AND EXISTS (
 		SELECT 1 FROM ` + table + ` AS transition
 		JOIN statuses AS destination ON destination.id = transition.` + destinationColumn + `
 		WHERE transition.service_id = tasks.service_id AND transition.from_status_id = tasks.status_id
@@ -111,7 +111,7 @@ func (s *TaskStorage) GetHistoryMine(ctx context.Context, authorID, taskUUID str
 	}
 	// The left join keeps the owned task visible even when it has no public events.
 	err := s.myTasksQuery(ctx, authorID).
-		Select("events.id AS event_id, events.kind, events.created_at").
+		Select("events.id AS event_id, events.kind, events.created_at, CASE WHEN events.kind = 'result_returned' THEN events.data->>'reason' END AS reason").
 		Joins("LEFT JOIN task_events AS events ON events.task_id = tasks.id AND events.internal = FALSE").
 		Where("tasks.uuid = CAST(? AS uuid)", taskUUID).
 		Order("events.created_at ASC, events.id ASC").

@@ -60,6 +60,7 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	var directionAccessHandler serviceconnect.DirectionAccessServiceHandler
 	var applicant *access.ApplicantResolver
 	var requireAdmin func(context.Context, http.Header) error
+	var requireActiveUser func(context.Context, string) error
 	if cfg.Auth.JWKSURL != "" || cfg.Auth.MDMURL != "" {
 		if cfg.Auth.JWKSURL == "" || cfg.Auth.MDMURL == "" {
 			panic("tasks authenticated APIs require both TASKS_AUTH_JWKS_URL and TASKS_MDM_URL")
@@ -69,11 +70,12 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 		mdm := mdmconnect.NewUserServiceClient(&http.Client{Timeout: 5 * time.Second}, cfg.Auth.MDMURL)
 		applicant = access.NewApplicantResolver(verifier, mdm, log)
 		requireAdmin = applicant.RequireAdmin
+		requireActiveUser = applicant.RequireActiveUser
 		taskHandler = taskgrpc.NewTaskController(service.NewTaskService(storage.NewTaskStorage(db), numberLocation), applicant, log)
 		queueAccessHandler = taskgrpc.NewQueueAccessController(service.NewQueueAccessService(queueStore, applicant.RequireActiveUser), applicant.RequireAdmin, log)
 		directionAccessHandler = taskgrpc.NewDirectionAccessController(service.NewDirectionAccessService(directionStore, applicant.RequireActiveUser), applicant.RequireAdmin, log)
 	}
-	settings := taskgrpc.NewServiceSettingsController(service.NewServiceSettingsService(storage.NewServiceSettingsStorage(db)), requireAdmin, log)
+	settings := taskgrpc.NewServiceSettingsController(service.NewServiceSettingsService(storage.NewServiceSettingsStorage(db)), requireAdmin, requireActiveUser, log)
 	queues := taskgrpc.NewQueueController(service.NewQueueService(queueStore), applicant, log)
 	return &App{GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler)}
 }

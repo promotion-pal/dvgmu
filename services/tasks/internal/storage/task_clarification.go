@@ -58,7 +58,11 @@ func (s *TaskStorage) ChangeClarification(ctx context.Context, actor, uuid strin
 		eventKind := "clarification_requested"
 		var nextStatus int64
 		if clarificationID == 0 {
-			if task.ServiceID == nil {
+			var reviewing int64
+			if err := tx.Model(&models.TaskResultReview{}).Where("task_id = ?", task.ID).Count(&reviewing).Error; err != nil {
+				return err
+			}
+			if task.ServiceID == nil || reviewing > 0 {
 				return ErrClarificationUnavailable
 			}
 			var rule models.ServiceClarificationTransition

@@ -11,6 +11,8 @@ service ServiceSettingsService {
   rpc UpdateClarificationTransition(UpdateClarificationTransitionRequest) returns (UpdateClarificationTransitionResponse);
   rpc GetCompleteTaskTransition(GetCompleteTaskTransitionRequest) returns (GetCompleteTaskTransitionResponse);
   rpc UpdateCompleteTaskTransition(UpdateCompleteTaskTransitionRequest) returns (UpdateCompleteTaskTransitionResponse);
+  rpc GetResultReviewSettings(GetResultReviewSettingsRequest) returns (GetResultReviewSettingsResponse);
+  rpc UpdateResultReviewSettings(UpdateResultReviewSettingsRequest) returns (UpdateResultReviewSettingsResponse);
 }
 
 message ServiceSettings {
@@ -111,4 +113,29 @@ message UpdateClarificationTransitionRequest {
 
 message UpdateClarificationTransitionResponse {
   ClarificationTransition transition = 1;
+}
+
+message ResultReviewSettings {
+  int64 waiting_status_id = 1;
+  int32 review_timeout_minutes = 2;
+  // Empty selects the task author. Otherwise selects a specific active user.
+  string reviewer_uuid = 3;
+}
+
+message GetResultReviewSettingsRequest {
+  int64 service_id = 1;
+}
+
+message GetResultReviewSettingsResponse {
+  ResultReviewSettings settings = 1;
+}
+
+message UpdateResultReviewSettingsRequest {
+  int64 service_id = 1;
+  // Omit to disable review for future submissions.
+  ResultReviewSettings settings = 2;
+}
+
+message UpdateResultReviewSettingsResponse {
+  ResultReviewSettings settings = 1;
 }

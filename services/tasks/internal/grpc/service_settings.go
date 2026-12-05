@@ -15,13 +15,14 @@ import (
 )
 
 type ServiceSettingsController struct {
-	service      *service.ServiceSettingsService
-	log          *slog.Logger
-	requireAdmin func(context.Context, http.Header) error
+	service           *service.ServiceSettingsService
+	log               *slog.Logger
+	requireAdmin      func(context.Context, http.Header) error
+	requireActiveUser func(context.Context, string) error
 }
 
-func NewServiceSettingsController(service *service.ServiceSettingsService, requireAdmin func(context.Context, http.Header) error, log *slog.Logger) *ServiceSettingsController {
-	return &ServiceSettingsController{service: service, requireAdmin: requireAdmin, log: log}
+func NewServiceSettingsController(service *service.ServiceSettingsService, requireAdmin func(context.Context, http.Header) error, requireActiveUser func(context.Context, string) error, log *slog.Logger) *ServiceSettingsController {
+	return &ServiceSettingsController{service: service, requireAdmin: requireAdmin, requireActiveUser: requireActiveUser, log: log}
 }
 
 func (c *ServiceSettingsController) GetServiceSettings(ctx context.Context, req *connect.Request[api.GetServiceSettingsRequest]) (*connect.Response[api.GetServiceSettingsResponse], error) {
@@ -61,7 +62,7 @@ func (c *ServiceSettingsController) rpcError(err error) error {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("service not found"))
-	case errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable), errors.Is(err, storage.ErrCompleteStatusesUnavailable):
+	case errors.Is(err, storage.ErrResultReviewUnavailable), errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable), errors.Is(err, storage.ErrCompleteStatusesUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return err

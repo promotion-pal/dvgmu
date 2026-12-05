@@ -76,6 +76,12 @@ const (
 	TaskServiceAnswerTaskClarificationProcedure = "/tasks.service.TaskService/AnswerTaskClarification"
 	// TaskServiceStartTaskProcedure is the fully-qualified name of the TaskService's StartTask RPC.
 	TaskServiceStartTaskProcedure = "/tasks.service.TaskService/StartTask"
+	// TaskServiceGetTaskResultReviewProcedure is the fully-qualified name of the TaskService's
+	// GetTaskResultReview RPC.
+	TaskServiceGetTaskResultReviewProcedure = "/tasks.service.TaskService/GetTaskResultReview"
+	// TaskServiceDecideTaskResultProcedure is the fully-qualified name of the TaskService's
+	// DecideTaskResult RPC.
+	TaskServiceDecideTaskResultProcedure = "/tasks.service.TaskService/DecideTaskResult"
 	// TaskServiceCompleteTaskProcedure is the fully-qualified name of the TaskService's CompleteTask
 	// RPC.
 	TaskServiceCompleteTaskProcedure = "/tasks.service.TaskService/CompleteTask"
@@ -101,6 +107,8 @@ type TaskServiceClient interface {
 	RequestTaskClarification(context.Context, *connect.Request[service.RequestTaskClarificationRequest]) (*connect.Response[service.RequestTaskClarificationResponse], error)
 	AnswerTaskClarification(context.Context, *connect.Request[service.AnswerTaskClarificationRequest]) (*connect.Response[service.AnswerTaskClarificationResponse], error)
 	StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error)
+	GetTaskResultReview(context.Context, *connect.Request[service.GetTaskResultReviewRequest]) (*connect.Response[service.GetTaskResultReviewResponse], error)
+	DecideTaskResult(context.Context, *connect.Request[service.DecideTaskResultRequest]) (*connect.Response[service.DecideTaskResultResponse], error)
 	CompleteTask(context.Context, *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error)
 }
 
@@ -211,6 +219,18 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(taskServiceMethods.ByName("StartTask")),
 			connect.WithClientOptions(opts...),
 		),
+		getTaskResultReview: connect.NewClient[service.GetTaskResultReviewRequest, service.GetTaskResultReviewResponse](
+			httpClient,
+			baseURL+TaskServiceGetTaskResultReviewProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("GetTaskResultReview")),
+			connect.WithClientOptions(opts...),
+		),
+		decideTaskResult: connect.NewClient[service.DecideTaskResultRequest, service.DecideTaskResultResponse](
+			httpClient,
+			baseURL+TaskServiceDecideTaskResultProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("DecideTaskResult")),
+			connect.WithClientOptions(opts...),
+		),
 		completeTask: connect.NewClient[service.CompleteTaskRequest, service.CompleteTaskResponse](
 			httpClient,
 			baseURL+TaskServiceCompleteTaskProcedure,
@@ -238,6 +258,8 @@ type taskServiceClient struct {
 	requestTaskClarification *connect.Client[service.RequestTaskClarificationRequest, service.RequestTaskClarificationResponse]
 	answerTaskClarification  *connect.Client[service.AnswerTaskClarificationRequest, service.AnswerTaskClarificationResponse]
 	startTask                *connect.Client[service.StartTaskRequest, service.StartTaskResponse]
+	getTaskResultReview      *connect.Client[service.GetTaskResultReviewRequest, service.GetTaskResultReviewResponse]
+	decideTaskResult         *connect.Client[service.DecideTaskResultRequest, service.DecideTaskResultResponse]
 	completeTask             *connect.Client[service.CompleteTaskRequest, service.CompleteTaskResponse]
 }
 
@@ -321,6 +343,16 @@ func (c *taskServiceClient) StartTask(ctx context.Context, req *connect.Request[
 	return c.startTask.CallUnary(ctx, req)
 }
 
+// GetTaskResultReview calls tasks.service.TaskService.GetTaskResultReview.
+func (c *taskServiceClient) GetTaskResultReview(ctx context.Context, req *connect.Request[service.GetTaskResultReviewRequest]) (*connect.Response[service.GetTaskResultReviewResponse], error) {
+	return c.getTaskResultReview.CallUnary(ctx, req)
+}
+
+// DecideTaskResult calls tasks.service.TaskService.DecideTaskResult.
+func (c *taskServiceClient) DecideTaskResult(ctx context.Context, req *connect.Request[service.DecideTaskResultRequest]) (*connect.Response[service.DecideTaskResultResponse], error) {
+	return c.decideTaskResult.CallUnary(ctx, req)
+}
+
 // CompleteTask calls tasks.service.TaskService.CompleteTask.
 func (c *taskServiceClient) CompleteTask(ctx context.Context, req *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error) {
 	return c.completeTask.CallUnary(ctx, req)
@@ -346,6 +378,8 @@ type TaskServiceHandler interface {
 	RequestTaskClarification(context.Context, *connect.Request[service.RequestTaskClarificationRequest]) (*connect.Response[service.RequestTaskClarificationResponse], error)
 	AnswerTaskClarification(context.Context, *connect.Request[service.AnswerTaskClarificationRequest]) (*connect.Response[service.AnswerTaskClarificationResponse], error)
 	StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error)
+	GetTaskResultReview(context.Context, *connect.Request[service.GetTaskResultReviewRequest]) (*connect.Response[service.GetTaskResultReviewResponse], error)
+	DecideTaskResult(context.Context, *connect.Request[service.DecideTaskResultRequest]) (*connect.Response[service.DecideTaskResultResponse], error)
 	CompleteTask(context.Context, *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error)
 }
 
@@ -452,6 +486,18 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(taskServiceMethods.ByName("StartTask")),
 		connect.WithHandlerOptions(opts...),
 	)
+	taskServiceGetTaskResultReviewHandler := connect.NewUnaryHandler(
+		TaskServiceGetTaskResultReviewProcedure,
+		svc.GetTaskResultReview,
+		connect.WithSchema(taskServiceMethods.ByName("GetTaskResultReview")),
+		connect.WithHandlerOptions(opts...),
+	)
+	taskServiceDecideTaskResultHandler := connect.NewUnaryHandler(
+		TaskServiceDecideTaskResultProcedure,
+		svc.DecideTaskResult,
+		connect.WithSchema(taskServiceMethods.ByName("DecideTaskResult")),
+		connect.WithHandlerOptions(opts...),
+	)
 	taskServiceCompleteTaskHandler := connect.NewUnaryHandler(
 		TaskServiceCompleteTaskProcedure,
 		svc.CompleteTask,
@@ -492,6 +538,10 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 			taskServiceAnswerTaskClarificationHandler.ServeHTTP(w, r)
 		case TaskServiceStartTaskProcedure:
 			taskServiceStartTaskHandler.ServeHTTP(w, r)
+		case TaskServiceGetTaskResultReviewProcedure:
+			taskServiceGetTaskResultReviewHandler.ServeHTTP(w, r)
+		case TaskServiceDecideTaskResultProcedure:
+			taskServiceDecideTaskResultHandler.ServeHTTP(w, r)
 		case TaskServiceCompleteTaskProcedure:
 			taskServiceCompleteTaskHandler.ServeHTTP(w, r)
 		default:
@@ -565,6 +615,14 @@ func (UnimplementedTaskServiceHandler) AnswerTaskClarification(context.Context, 
 
 func (UnimplementedTaskServiceHandler) StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.StartTask is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) GetTaskResultReview(context.Context, *connect.Request[service.GetTaskResultReviewRequest]) (*connect.Response[service.GetTaskResultReviewResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.GetTaskResultReview is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) DecideTaskResult(context.Context, *connect.Request[service.DecideTaskResultRequest]) (*connect.Response[service.DecideTaskResultResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.DecideTaskResult is not implemented"))
 }
 
 func (UnimplementedTaskServiceHandler) CompleteTask(context.Context, *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error) {

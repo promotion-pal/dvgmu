@@ -29,6 +29,7 @@ type Task struct {
 	AssigneeUUID                 *string            `gorm:"type:uuid;index:tasks_assignee_created_uuid_idx,priority:1"`
 	Result                       *string            `gorm:"type:text"`
 	CompletedAt                  *time.Time
+	ReviewDueAt                  *time.Time   `gorm:"-"`
 	RoutingOutcome               RouteOutcome `gorm:"type:text"`
 }
 
@@ -57,6 +58,7 @@ type TaskEvent struct {
 }
 
 type MyTaskHistoryEvent struct {
+	Reason    *string
 	Kind      string
 	CreatedAt time.Time
 }

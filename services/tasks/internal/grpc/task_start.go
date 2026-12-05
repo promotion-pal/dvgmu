@@ -31,7 +31,12 @@ func (c *TaskController) CompleteTask(ctx context.Context, req *connect.Request[
 	if err != nil {
 		return nil, c.taskReadError(err, "completing task failed")
 	}
-	return connect.NewResponse(&api.CompleteTaskResponse{
-		StatusId: *task.StatusID, Version: task.Version, CompletedAt: timestamppb.New(*task.CompletedAt),
-	}), nil
+	response := &api.CompleteTaskResponse{StatusId: *task.StatusID, Version: task.Version}
+	if task.CompletedAt != nil {
+		response.CompletedAt = timestamppb.New(*task.CompletedAt)
+	}
+	if task.ReviewDueAt != nil {
+		response.ReviewDueAt = timestamppb.New(*task.ReviewDueAt)
+	}
+	return connect.NewResponse(response), nil
 }

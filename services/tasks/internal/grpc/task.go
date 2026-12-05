@@ -149,7 +149,7 @@ func (c *TaskController) GetMyTaskHistory(ctx context.Context, req *connect.Requ
 	response := &api.GetMyTaskHistoryResponse{Events: make([]*api.MyTaskHistoryEvent, 0, len(events))}
 	for _, event := range events {
 		response.Events = append(response.Events, &api.MyTaskHistoryEvent{
-			Kind: event.Kind, CreatedAt: timestamppb.New(event.CreatedAt),
+			Kind: event.Kind, Reason: event.Reason, CreatedAt: timestamppb.New(event.CreatedAt),
 		})
 	}
 	return connect.NewResponse(response), nil
@@ -175,7 +175,7 @@ func (c *TaskController) rpcError(err error, failureMessage string) error {
 	case errors.Is(err, storage.ErrTaskServiceUnavailable), errors.Is(err, storage.ErrTaskDefaultsMissing),
 		errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, storage.ErrClarificationUnavailable), errors.Is(err, storage.ErrTaskStartUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable),
+	case errors.Is(err, storage.ErrResultReviewUnavailable), errors.Is(err, storage.ErrClarificationUnavailable), errors.Is(err, storage.ErrTaskStartUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable),
 		errors.Is(err, storage.ErrTaskCompleteUnavailable), errors.Is(err, storage.ErrCompleteStatusesUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, storage.ErrTaskFormChanged), errors.Is(err, storage.ErrTaskVersionConflict):

@@ -57,6 +57,12 @@ const (
 	// ServiceSettingsServiceUpdateCompleteTaskTransitionProcedure is the fully-qualified name of the
 	// ServiceSettingsService's UpdateCompleteTaskTransition RPC.
 	ServiceSettingsServiceUpdateCompleteTaskTransitionProcedure = "/tasks.service.ServiceSettingsService/UpdateCompleteTaskTransition"
+	// ServiceSettingsServiceGetResultReviewSettingsProcedure is the fully-qualified name of the
+	// ServiceSettingsService's GetResultReviewSettings RPC.
+	ServiceSettingsServiceGetResultReviewSettingsProcedure = "/tasks.service.ServiceSettingsService/GetResultReviewSettings"
+	// ServiceSettingsServiceUpdateResultReviewSettingsProcedure is the fully-qualified name of the
+	// ServiceSettingsService's UpdateResultReviewSettings RPC.
+	ServiceSettingsServiceUpdateResultReviewSettingsProcedure = "/tasks.service.ServiceSettingsService/UpdateResultReviewSettings"
 )
 
 // ServiceSettingsServiceClient is a client for the tasks.service.ServiceSettingsService service.
@@ -69,6 +75,8 @@ type ServiceSettingsServiceClient interface {
 	UpdateClarificationTransition(context.Context, *connect.Request[service.UpdateClarificationTransitionRequest]) (*connect.Response[service.UpdateClarificationTransitionResponse], error)
 	GetCompleteTaskTransition(context.Context, *connect.Request[service.GetCompleteTaskTransitionRequest]) (*connect.Response[service.GetCompleteTaskTransitionResponse], error)
 	UpdateCompleteTaskTransition(context.Context, *connect.Request[service.UpdateCompleteTaskTransitionRequest]) (*connect.Response[service.UpdateCompleteTaskTransitionResponse], error)
+	GetResultReviewSettings(context.Context, *connect.Request[service.GetResultReviewSettingsRequest]) (*connect.Response[service.GetResultReviewSettingsResponse], error)
+	UpdateResultReviewSettings(context.Context, *connect.Request[service.UpdateResultReviewSettingsRequest]) (*connect.Response[service.UpdateResultReviewSettingsResponse], error)
 }
 
 // NewServiceSettingsServiceClient constructs a client for the tasks.service.ServiceSettingsService
@@ -130,6 +138,18 @@ func NewServiceSettingsServiceClient(httpClient connect.HTTPClient, baseURL stri
 			connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateCompleteTaskTransition")),
 			connect.WithClientOptions(opts...),
 		),
+		getResultReviewSettings: connect.NewClient[service.GetResultReviewSettingsRequest, service.GetResultReviewSettingsResponse](
+			httpClient,
+			baseURL+ServiceSettingsServiceGetResultReviewSettingsProcedure,
+			connect.WithSchema(serviceSettingsServiceMethods.ByName("GetResultReviewSettings")),
+			connect.WithClientOptions(opts...),
+		),
+		updateResultReviewSettings: connect.NewClient[service.UpdateResultReviewSettingsRequest, service.UpdateResultReviewSettingsResponse](
+			httpClient,
+			baseURL+ServiceSettingsServiceUpdateResultReviewSettingsProcedure,
+			connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateResultReviewSettings")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -143,6 +163,8 @@ type serviceSettingsServiceClient struct {
 	updateClarificationTransition *connect.Client[service.UpdateClarificationTransitionRequest, service.UpdateClarificationTransitionResponse]
 	getCompleteTaskTransition     *connect.Client[service.GetCompleteTaskTransitionRequest, service.GetCompleteTaskTransitionResponse]
 	updateCompleteTaskTransition  *connect.Client[service.UpdateCompleteTaskTransitionRequest, service.UpdateCompleteTaskTransitionResponse]
+	getResultReviewSettings       *connect.Client[service.GetResultReviewSettingsRequest, service.GetResultReviewSettingsResponse]
+	updateResultReviewSettings    *connect.Client[service.UpdateResultReviewSettingsRequest, service.UpdateResultReviewSettingsResponse]
 }
 
 // GetServiceSettings calls tasks.service.ServiceSettingsService.GetServiceSettings.
@@ -187,6 +209,16 @@ func (c *serviceSettingsServiceClient) UpdateCompleteTaskTransition(ctx context.
 	return c.updateCompleteTaskTransition.CallUnary(ctx, req)
 }
 
+// GetResultReviewSettings calls tasks.service.ServiceSettingsService.GetResultReviewSettings.
+func (c *serviceSettingsServiceClient) GetResultReviewSettings(ctx context.Context, req *connect.Request[service.GetResultReviewSettingsRequest]) (*connect.Response[service.GetResultReviewSettingsResponse], error) {
+	return c.getResultReviewSettings.CallUnary(ctx, req)
+}
+
+// UpdateResultReviewSettings calls tasks.service.ServiceSettingsService.UpdateResultReviewSettings.
+func (c *serviceSettingsServiceClient) UpdateResultReviewSettings(ctx context.Context, req *connect.Request[service.UpdateResultReviewSettingsRequest]) (*connect.Response[service.UpdateResultReviewSettingsResponse], error) {
+	return c.updateResultReviewSettings.CallUnary(ctx, req)
+}
+
 // ServiceSettingsServiceHandler is an implementation of the tasks.service.ServiceSettingsService
 // service.
 type ServiceSettingsServiceHandler interface {
@@ -198,6 +230,8 @@ type ServiceSettingsServiceHandler interface {
 	UpdateClarificationTransition(context.Context, *connect.Request[service.UpdateClarificationTransitionRequest]) (*connect.Response[service.UpdateClarificationTransitionResponse], error)
 	GetCompleteTaskTransition(context.Context, *connect.Request[service.GetCompleteTaskTransitionRequest]) (*connect.Response[service.GetCompleteTaskTransitionResponse], error)
 	UpdateCompleteTaskTransition(context.Context, *connect.Request[service.UpdateCompleteTaskTransitionRequest]) (*connect.Response[service.UpdateCompleteTaskTransitionResponse], error)
+	GetResultReviewSettings(context.Context, *connect.Request[service.GetResultReviewSettingsRequest]) (*connect.Response[service.GetResultReviewSettingsResponse], error)
+	UpdateResultReviewSettings(context.Context, *connect.Request[service.UpdateResultReviewSettingsRequest]) (*connect.Response[service.UpdateResultReviewSettingsResponse], error)
 }
 
 // NewServiceSettingsServiceHandler builds an HTTP handler from the service implementation. It
@@ -255,6 +289,18 @@ func NewServiceSettingsServiceHandler(svc ServiceSettingsServiceHandler, opts ..
 		connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateCompleteTaskTransition")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serviceSettingsServiceGetResultReviewSettingsHandler := connect.NewUnaryHandler(
+		ServiceSettingsServiceGetResultReviewSettingsProcedure,
+		svc.GetResultReviewSettings,
+		connect.WithSchema(serviceSettingsServiceMethods.ByName("GetResultReviewSettings")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serviceSettingsServiceUpdateResultReviewSettingsHandler := connect.NewUnaryHandler(
+		ServiceSettingsServiceUpdateResultReviewSettingsProcedure,
+		svc.UpdateResultReviewSettings,
+		connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateResultReviewSettings")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/tasks.service.ServiceSettingsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ServiceSettingsServiceGetServiceSettingsProcedure:
@@ -273,6 +319,10 @@ func NewServiceSettingsServiceHandler(svc ServiceSettingsServiceHandler, opts ..
 			serviceSettingsServiceGetCompleteTaskTransitionHandler.ServeHTTP(w, r)
 		case ServiceSettingsServiceUpdateCompleteTaskTransitionProcedure:
 			serviceSettingsServiceUpdateCompleteTaskTransitionHandler.ServeHTTP(w, r)
+		case ServiceSettingsServiceGetResultReviewSettingsProcedure:
+			serviceSettingsServiceGetResultReviewSettingsHandler.ServeHTTP(w, r)
+		case ServiceSettingsServiceUpdateResultReviewSettingsProcedure:
+			serviceSettingsServiceUpdateResultReviewSettingsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -312,4 +362,12 @@ func (UnimplementedServiceSettingsServiceHandler) GetCompleteTaskTransition(cont
 
 func (UnimplementedServiceSettingsServiceHandler) UpdateCompleteTaskTransition(context.Context, *connect.Request[service.UpdateCompleteTaskTransitionRequest]) (*connect.Response[service.UpdateCompleteTaskTransitionResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition is not implemented"))
+}
+
+func (UnimplementedServiceSettingsServiceHandler) GetResultReviewSettings(context.Context, *connect.Request[service.GetResultReviewSettingsRequest]) (*connect.Response[service.GetResultReviewSettingsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.GetResultReviewSettings is not implemented"))
+}
+
+func (UnimplementedServiceSettingsServiceHandler) UpdateResultReviewSettings(context.Context, *connect.Request[service.UpdateResultReviewSettingsRequest]) (*connect.Response[service.UpdateResultReviewSettingsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.UpdateResultReviewSettings is not implemented"))
 }
