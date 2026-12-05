@@ -22,6 +22,8 @@ import (
 
 type App struct {
 	GRPCServer *grpcapp.App
+	taskStore  *storage.TaskStorage
+	log        *slog.Logger
 }
 
 func New(log *slog.Logger, cfg *config.Config) *App {
@@ -43,6 +45,7 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	}
 	log.Info("task database migrations applied")
 
+	taskStore := storage.NewTaskStorage(db)
 	directionStore := storage.NewDirectionStorage(db)
 	directions := taskgrpc.NewDirectionController(service.NewDirectionService(directionStore), log)
 	catalog := taskgrpc.NewCatalogController(service.NewCatalogService(storage.NewServiceStorage(db)), log)
@@ -71,11 +74,11 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 		applicant = access.NewApplicantResolver(verifier, mdm, log)
 		requireAdmin = applicant.RequireAdmin
 		requireActiveUser = applicant.RequireActiveUser
-		taskHandler = taskgrpc.NewTaskController(service.NewTaskService(storage.NewTaskStorage(db), numberLocation), applicant, log)
+		taskHandler = taskgrpc.NewTaskController(service.NewTaskService(taskStore, numberLocation), applicant, log)
 		queueAccessHandler = taskgrpc.NewQueueAccessController(service.NewQueueAccessService(queueStore, applicant.RequireActiveUser), applicant.RequireAdmin, log)
 		directionAccessHandler = taskgrpc.NewDirectionAccessController(service.NewDirectionAccessService(directionStore, applicant.RequireActiveUser), applicant.RequireAdmin, log)
 	}
 	settings := taskgrpc.NewServiceSettingsController(service.NewServiceSettingsService(storage.NewServiceSettingsStorage(db)), requireAdmin, requireActiveUser, log)
 	queues := taskgrpc.NewQueueController(service.NewQueueService(queueStore), applicant, log)
-	return &App{GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler)}
+	return &App{taskStore: taskStore, log: log, GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler)}
 }

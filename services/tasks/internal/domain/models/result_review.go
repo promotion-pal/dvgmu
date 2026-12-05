@@ -12,12 +12,12 @@ type ServiceResultReviewSettings struct {
 }
 
 type TaskResultReview struct {
-	TaskID          int64     `gorm:"primaryKey;autoIncrement:false"`
+	TaskID          int64     `gorm:"primaryKey;autoIncrement:false;index:task_result_reviews_due_idx,priority:2"`
 	FromStatusID    int64     `gorm:"not null"`
 	WaitingStatusID int64     `gorm:"not null"`
 	FinalStatusID   int64     `gorm:"not null"`
 	ReviewerUUID    string    `gorm:"type:uuid;not null"`
-	DueAt           time.Time `gorm:"not null"`
+	DueAt           time.Time `gorm:"not null;index:task_result_reviews_due_idx,priority:1"`
 	Task            Task
 	FromStatus      Status
 	WaitingStatus   Status

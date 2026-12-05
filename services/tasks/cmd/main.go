@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -19,11 +20,17 @@ func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	log.Info("starting tasks API", "version", Version)
 	application := app.New(log, cfg)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
+	reviewsDone := make(chan struct{})
+	go func() {
+		defer close(reviewsDone)
+		application.RunResultReviewWorker(ctx)
+	}()
 	go application.GRPCServer.MustRun()
 
-	stop := make(chan os.Signal, 1)
-	signal.Notify(stop, syscall.SIGTERM, syscall.SIGINT)
-	<-stop
+	<-ctx.Done()
 	application.GRPCServer.Stop()
+	<-reviewsDone
 	log.Info("server stopped")
 }

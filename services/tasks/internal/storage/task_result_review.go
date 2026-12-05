@@ -18,7 +18,7 @@ const noPendingResultReview = "NOT EXISTS (SELECT 1 FROM task_result_reviews WHE
 func (s *TaskStorage) GetResultReview(ctx context.Context, actor, uuid string) (models.TaskResultReviewDetails, error) {
 	var review models.TaskResultReviewDetails
 	err := s.db.WithContext(ctx).Table("tasks").
-		Select("tasks.result, tasks.version, review.due_at, review.reviewer_uuid = CAST(? AS uuid) AS can_decide", actor).
+		Select("tasks.result, tasks.version, review.due_at, (review.reviewer_uuid = CAST(? AS uuid) AND review.due_at > clock_timestamp()) AS can_decide", actor).
 		Joins("JOIN task_result_reviews review ON review.task_id = tasks.id").
 		Where("tasks.uuid = ? AND (tasks.author_id = ? OR tasks.assignee_uuid = ? OR review.reviewer_uuid = ?)", uuid, actor, actor, actor).
 		Take(&review).Error
@@ -42,32 +42,82 @@ func (s *TaskStorage) DecideResult(ctx context.Context, actor, uuid string, vers
 			return ErrResultReviewUnavailable
 		}
 		now := time.Now().UTC()
+		if !now.Before(review.DueAt) {
+			return ErrResultReviewUnavailable
+		}
 		statusID, kind := review.FromStatusID, "result_returned"
 		if accept {
 			statusID, kind = review.FinalStatusID, "result_accepted"
 			task.CompletedAt = &now
 		}
-		task.StatusID, task.UpdatedAt = &statusID, now
-		task.Version++
-		if err := tx.Model(&task).Updates(map[string]any{
-			"status_id": statusID, "version": task.Version, "updated_at": now, "completed_at": task.CompletedAt,
-		}).Error; err != nil {
-			return err
-		}
-		if err := tx.Delete(&review).Error; err != nil {
-			return err
-		}
-		data, err := json.Marshal(struct {
-			FromStatusID int64  `json:"from_status_id"`
-			ToStatusID   int64  `json:"to_status_id"`
-			Reason       string `json:"reason,omitempty"`
-		}{review.WaitingStatusID, statusID, reason})
-		if err != nil {
-			return err
-		}
-		return tx.Create(&models.TaskEvent{TaskID: task.ID, Kind: kind, ActorID: &actor, Data: string(data), CreatedAt: now}).Error
+		return finishResultReview(tx, &task, &review, statusID, now, kind, &actor, reason)
 	})
 	return task, err
+}
+
+// CloseExpiredResultReviews skips tasks already locked by another instance or a manual decision.
+func (s *TaskStorage) CloseExpiredResultReviews(ctx context.Context, limit int) (int, error) {
+	var closed int
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		now := time.Now().UTC()
+		var tasks []models.Task
+		if err := tx.Model(&models.Task{}).Select("tasks.id", "tasks.version").
+			Joins("JOIN task_result_reviews review ON review.task_id = tasks.id").
+			Where("review.due_at <= ? AND tasks.completed_at IS NULL AND tasks.status_id = review.waiting_status_id", now).
+			Order("review.due_at, review.task_id").
+			Limit(limit).
+			Clauses(clause.Locking{Strength: "UPDATE", Table: clause.Table{Name: "tasks"}, Options: "SKIP LOCKED"}).
+			Find(&tasks).Error; err != nil {
+			return err
+		}
+		for i := range tasks {
+			task := &tasks[i]
+			// Read the current review after locking the task, in case it was returned and resubmitted.
+			var review models.TaskResultReview
+			err := tx.Table("task_result_reviews review").Select("review.*").
+				Joins("JOIN tasks ON tasks.id = review.task_id AND tasks.status_id = review.waiting_status_id").
+				Where("review.task_id = ? AND review.due_at <= ? AND tasks.completed_at IS NULL", task.ID, now).
+				Take(&review).Error
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			task.CompletedAt = &now
+			if err := finishResultReview(tx, task, &review, review.FinalStatusID, now, "result_auto_closed", nil, ""); err != nil {
+				return err
+			}
+			closed++
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return closed, nil
+}
+
+func finishResultReview(tx *gorm.DB, task *models.Task, review *models.TaskResultReview, statusID int64, now time.Time, kind string, actor *string, reason string) error {
+	task.StatusID, task.UpdatedAt = &statusID, now
+	task.Version++
+	if err := tx.Model(task).Updates(map[string]any{
+		"status_id": statusID, "version": task.Version, "updated_at": now, "completed_at": task.CompletedAt,
+	}).Error; err != nil {
+		return err
+	}
+	if err := tx.Delete(review).Error; err != nil {
+		return err
+	}
+	data, err := json.Marshal(struct {
+		FromStatusID int64  `json:"from_status_id"`
+		ToStatusID   int64  `json:"to_status_id"`
+		Reason       string `json:"reason,omitempty"`
+	}{review.WaitingStatusID, statusID, reason})
+	if err != nil {
+		return err
+	}
+	return tx.Create(&models.TaskEvent{TaskID: task.ID, Kind: kind, ActorID: actor, Data: string(data), CreatedAt: now}).Error
 }
 
 func prepareResultReview(tx *gorm.DB, task models.Task, finalStatusID int64, now time.Time) (*models.TaskResultReview, error) {
