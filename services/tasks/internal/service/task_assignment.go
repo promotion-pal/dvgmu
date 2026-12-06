@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"connectrpc.com/connect"
 	"dvgmu/tasks/internal/domain/models"
@@ -56,7 +57,7 @@ func (s *TaskService) ListEligibleAssignees(ctx context.Context, actorID, taskUU
 	return users, next, nil
 }
 
-func (s *TaskService) AssignTask(ctx context.Context, actorID, taskUUID, assigneeUUID string, expectedVersion int64, replaceExisting bool, requireActiveUser func(context.Context, string) error) (models.Task, error) {
+func (s *TaskService) AssignTask(ctx context.Context, actorID, taskUUID, assigneeUUID string, expectedVersion int64, replaceExisting bool, reason string, requireActiveUser func(context.Context, string) error) (models.Task, error) {
 	id, err := validateTaskLookup(actorID, taskUUID)
 	if err != nil {
 		return models.Task{}, err
@@ -68,7 +69,11 @@ func (s *TaskService) AssignTask(ctx context.Context, actorID, taskUUID, assigne
 	if expectedVersion <= 0 {
 		return models.Task{}, fmt.Errorf("%w: expected_version must be positive", ErrInvalidTask)
 	}
-	return s.storage.Assign(ctx, id, actorID, assignee, expectedVersion, replaceExisting, requireActiveUser)
+	reason = strings.TrimSpace(reason)
+	if (replaceExisting && (reason == "" || strings.ContainsRune(reason, 0) || utf8.RuneCountInString(reason) > 4000)) || (!replaceExisting && reason != "") {
+		return models.Task{}, fmt.Errorf("%w: reason must contain 1–4000 characters when replacing an executor", ErrInvalidTask)
+	}
+	return s.storage.Assign(ctx, id, actorID, assignee, expectedVersion, replaceExisting, reason, requireActiveUser)
 }
 
 func assignmentUUID(value, field string) (string, error) {

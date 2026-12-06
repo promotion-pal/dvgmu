@@ -20,6 +20,7 @@ service TaskService {
   rpc ListQueueTasks(ListQueueTasksRequest) returns (ListQueueTasksResponse);
   // Requires a personal view grant and a task currently in the requested queue.
   rpc GetQueueTask(GetQueueTaskRequest) returns (GetQueueTaskResponse);
+  rpc GetQueueTaskHistory(GetQueueTaskHistoryRequest) returns (GetQueueTaskHistoryResponse);
   rpc ListEligibleAssignees(ListEligibleAssigneesRequest) returns (ListEligibleAssigneesResponse);
   rpc AssignTask(AssignTaskRequest) returns (AssignTaskResponse);
   rpc ListTransferTargets(ListTransferTargetsRequest) returns (ListTransferTargetsResponse);
@@ -204,6 +205,8 @@ message AssignTaskRequest {
   int64 expected_version = 3;
   // Replace the current executor of an open task in its existing queue.
   bool replace_existing = 4;
+  // Required when replacing the current executor.
+  string reason = 5;
 }
 
 message AssignTaskResponse {
@@ -432,4 +435,28 @@ message TaskIntake {
   string registered_by = 1;
   string channel = 2;
   google.protobuf.Timestamp received_at = 3;
+}
+
+message GetQueueTaskHistoryRequest {
+  string queue_code = 1;
+  string uuid = 2;
+  int64 after_id = 3;
+}
+
+message GetQueueTaskHistoryResponse {
+  // Assignment and queue transfer events, oldest first.
+  repeated QueueTaskHistoryEvent events = 1;
+  int64 next_after_id = 2;
+}
+
+message QueueTaskHistoryEvent {
+  int64 id = 1;
+  string kind = 2;
+  optional string actor_uuid = 3;
+  google.protobuf.Timestamp created_at = 4;
+  optional string previous_assignee_uuid = 5;
+  optional string assignee_uuid = 6;
+  optional string from_queue_code = 7;
+  optional string to_queue_code = 8;
+  optional string reason = 9;
 }

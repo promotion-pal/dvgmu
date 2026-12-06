@@ -32,7 +32,7 @@ func (s *TaskStorage) ListAssignmentRoster(ctx context.Context, taskUUID, actorI
 	return users, err
 }
 
-func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID string, expectedVersion int64, replaceExisting bool, requireActiveUser func(context.Context, string) error) (models.Task, error) {
+func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID string, expectedVersion int64, replaceExisting bool, reason string, requireActiveUser func(context.Context, string) error) (models.Task, error) {
 	var task models.Task
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		current, err := assignmentTask(tx, taskUUID, actorID, true)
@@ -67,7 +67,8 @@ func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID 
 		data, err := json.Marshal(struct {
 			AssigneeUUID         string  `json:"assignee_uuid"`
 			PreviousAssigneeUUID *string `json:"previous_assignee_uuid,omitempty"`
-		}{AssigneeUUID: assigneeID, PreviousAssigneeUUID: current.AssigneeUUID})
+			Reason               string  `json:"reason,omitempty"`
+		}{AssigneeUUID: assigneeID, PreviousAssigneeUUID: current.AssigneeUUID, Reason: reason})
 		if err != nil {
 			return err
 		}

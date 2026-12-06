@@ -31,7 +31,7 @@ func (c *TaskController) AssignTask(ctx context.Context, req *connect.Request[ap
 	if err != nil {
 		return nil, err
 	}
-	task, err := c.service.AssignTask(ctx, actor.ID, req.Msg.Uuid, req.Msg.AssigneeUuid, req.Msg.ExpectedVersion, req.Msg.ReplaceExisting, c.applicant.RequireActiveUser)
+	task, err := c.service.AssignTask(ctx, actor.ID, req.Msg.Uuid, req.Msg.AssigneeUuid, req.Msg.ExpectedVersion, req.Msg.ReplaceExisting, req.Msg.Reason, c.applicant.RequireActiveUser)
 	if err != nil {
 		return nil, c.taskAssignmentError(err)
 	}
