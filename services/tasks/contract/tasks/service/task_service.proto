@@ -13,6 +13,8 @@ service TaskService {
   rpc ListMyTasks(ListMyTasksRequest) returns (ListMyTasksResponse);
   rpc GetMyTask(GetMyTaskRequest) returns (GetMyTaskResponse);
   rpc GetMyTaskHistory(GetMyTaskHistoryRequest) returns (GetMyTaskHistoryResponse);
+  // Aggregates tasks in queues the caller has a personal view grant for.
+  rpc GetTaskSlaSummary(GetTaskSlaSummaryRequest) returns (GetTaskSlaSummaryResponse);
   // Requires a personal view grant for the requested queue.
   rpc ListQueueTasks(ListQueueTasksRequest) returns (ListQueueTasksResponse);
   // Requires a personal view grant and a task currently in the requested queue.
@@ -385,4 +387,30 @@ message DecideTaskResultResponse {
   int64 status_id = 1;
   int64 version = 2;
   google.protobuf.Timestamp completed_at = 3;
+}
+
+message GetTaskSlaSummaryRequest {
+  optional int64 service_id = 1;
+  // Inclusive lower bound on registration time.
+  google.protobuf.Timestamp created_from = 2;
+  // Exclusive upper bound on registration time.
+  google.protobuf.Timestamp created_before = 3;
+}
+
+message GetTaskSlaSummaryResponse {
+  int64 total_tasks = 1;
+  int64 open_in_time = 2;
+  int64 open_overdue = 3;
+  int64 completed_in_time = 4;
+  int64 completed_late = 5;
+  // Includes open and completed tasks without a deadline.
+  int64 without_deadline = 6;
+  // Completed in time divided by completed tasks with a deadline. Absent for an empty denominator.
+  optional double completion_on_time_ratio = 7;
+  int64 with_first_response = 8;
+  // Includes all tasks without a recorded first response.
+  int64 without_first_response = 9;
+  // Absent if no first responses are recorded in the selection.
+  optional double average_first_response_seconds = 10;
+  int64 completed_without_deadline = 11;
 }

@@ -42,6 +42,9 @@ const (
 	// TaskServiceGetMyTaskHistoryProcedure is the fully-qualified name of the TaskService's
 	// GetMyTaskHistory RPC.
 	TaskServiceGetMyTaskHistoryProcedure = "/tasks.service.TaskService/GetMyTaskHistory"
+	// TaskServiceGetTaskSlaSummaryProcedure is the fully-qualified name of the TaskService's
+	// GetTaskSlaSummary RPC.
+	TaskServiceGetTaskSlaSummaryProcedure = "/tasks.service.TaskService/GetTaskSlaSummary"
 	// TaskServiceListQueueTasksProcedure is the fully-qualified name of the TaskService's
 	// ListQueueTasks RPC.
 	TaskServiceListQueueTasksProcedure = "/tasks.service.TaskService/ListQueueTasks"
@@ -93,6 +96,8 @@ type TaskServiceClient interface {
 	ListMyTasks(context.Context, *connect.Request[service.ListMyTasksRequest]) (*connect.Response[service.ListMyTasksResponse], error)
 	GetMyTask(context.Context, *connect.Request[service.GetMyTaskRequest]) (*connect.Response[service.GetMyTaskResponse], error)
 	GetMyTaskHistory(context.Context, *connect.Request[service.GetMyTaskHistoryRequest]) (*connect.Response[service.GetMyTaskHistoryResponse], error)
+	// Aggregates tasks in queues the caller has a personal view grant for.
+	GetTaskSlaSummary(context.Context, *connect.Request[service.GetTaskSlaSummaryRequest]) (*connect.Response[service.GetTaskSlaSummaryResponse], error)
 	// Requires a personal view grant for the requested queue.
 	ListQueueTasks(context.Context, *connect.Request[service.ListQueueTasksRequest]) (*connect.Response[service.ListQueueTasksResponse], error)
 	// Requires a personal view grant and a task currently in the requested queue.
@@ -145,6 +150,12 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+TaskServiceGetMyTaskHistoryProcedure,
 			connect.WithSchema(taskServiceMethods.ByName("GetMyTaskHistory")),
+			connect.WithClientOptions(opts...),
+		),
+		getTaskSlaSummary: connect.NewClient[service.GetTaskSlaSummaryRequest, service.GetTaskSlaSummaryResponse](
+			httpClient,
+			baseURL+TaskServiceGetTaskSlaSummaryProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("GetTaskSlaSummary")),
 			connect.WithClientOptions(opts...),
 		),
 		listQueueTasks: connect.NewClient[service.ListQueueTasksRequest, service.ListQueueTasksResponse](
@@ -246,6 +257,7 @@ type taskServiceClient struct {
 	listMyTasks              *connect.Client[service.ListMyTasksRequest, service.ListMyTasksResponse]
 	getMyTask                *connect.Client[service.GetMyTaskRequest, service.GetMyTaskResponse]
 	getMyTaskHistory         *connect.Client[service.GetMyTaskHistoryRequest, service.GetMyTaskHistoryResponse]
+	getTaskSlaSummary        *connect.Client[service.GetTaskSlaSummaryRequest, service.GetTaskSlaSummaryResponse]
 	listQueueTasks           *connect.Client[service.ListQueueTasksRequest, service.ListQueueTasksResponse]
 	getQueueTask             *connect.Client[service.GetQueueTaskRequest, service.GetQueueTaskResponse]
 	listEligibleAssignees    *connect.Client[service.ListEligibleAssigneesRequest, service.ListEligibleAssigneesResponse]
@@ -281,6 +293,11 @@ func (c *taskServiceClient) GetMyTask(ctx context.Context, req *connect.Request[
 // GetMyTaskHistory calls tasks.service.TaskService.GetMyTaskHistory.
 func (c *taskServiceClient) GetMyTaskHistory(ctx context.Context, req *connect.Request[service.GetMyTaskHistoryRequest]) (*connect.Response[service.GetMyTaskHistoryResponse], error) {
 	return c.getMyTaskHistory.CallUnary(ctx, req)
+}
+
+// GetTaskSlaSummary calls tasks.service.TaskService.GetTaskSlaSummary.
+func (c *taskServiceClient) GetTaskSlaSummary(ctx context.Context, req *connect.Request[service.GetTaskSlaSummaryRequest]) (*connect.Response[service.GetTaskSlaSummaryResponse], error) {
+	return c.getTaskSlaSummary.CallUnary(ctx, req)
 }
 
 // ListQueueTasks calls tasks.service.TaskService.ListQueueTasks.
@@ -364,6 +381,8 @@ type TaskServiceHandler interface {
 	ListMyTasks(context.Context, *connect.Request[service.ListMyTasksRequest]) (*connect.Response[service.ListMyTasksResponse], error)
 	GetMyTask(context.Context, *connect.Request[service.GetMyTaskRequest]) (*connect.Response[service.GetMyTaskResponse], error)
 	GetMyTaskHistory(context.Context, *connect.Request[service.GetMyTaskHistoryRequest]) (*connect.Response[service.GetMyTaskHistoryResponse], error)
+	// Aggregates tasks in queues the caller has a personal view grant for.
+	GetTaskSlaSummary(context.Context, *connect.Request[service.GetTaskSlaSummaryRequest]) (*connect.Response[service.GetTaskSlaSummaryResponse], error)
 	// Requires a personal view grant for the requested queue.
 	ListQueueTasks(context.Context, *connect.Request[service.ListQueueTasksRequest]) (*connect.Response[service.ListQueueTasksResponse], error)
 	// Requires a personal view grant and a task currently in the requested queue.
@@ -412,6 +431,12 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		TaskServiceGetMyTaskHistoryProcedure,
 		svc.GetMyTaskHistory,
 		connect.WithSchema(taskServiceMethods.ByName("GetMyTaskHistory")),
+		connect.WithHandlerOptions(opts...),
+	)
+	taskServiceGetTaskSlaSummaryHandler := connect.NewUnaryHandler(
+		TaskServiceGetTaskSlaSummaryProcedure,
+		svc.GetTaskSlaSummary,
+		connect.WithSchema(taskServiceMethods.ByName("GetTaskSlaSummary")),
 		connect.WithHandlerOptions(opts...),
 	)
 	taskServiceListQueueTasksHandler := connect.NewUnaryHandler(
@@ -514,6 +539,8 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 			taskServiceGetMyTaskHandler.ServeHTTP(w, r)
 		case TaskServiceGetMyTaskHistoryProcedure:
 			taskServiceGetMyTaskHistoryHandler.ServeHTTP(w, r)
+		case TaskServiceGetTaskSlaSummaryProcedure:
+			taskServiceGetTaskSlaSummaryHandler.ServeHTTP(w, r)
 		case TaskServiceListQueueTasksProcedure:
 			taskServiceListQueueTasksHandler.ServeHTTP(w, r)
 		case TaskServiceGetQueueTaskProcedure:
@@ -567,6 +594,10 @@ func (UnimplementedTaskServiceHandler) GetMyTask(context.Context, *connect.Reque
 
 func (UnimplementedTaskServiceHandler) GetMyTaskHistory(context.Context, *connect.Request[service.GetMyTaskHistoryRequest]) (*connect.Response[service.GetMyTaskHistoryResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.GetMyTaskHistory is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) GetTaskSlaSummary(context.Context, *connect.Request[service.GetTaskSlaSummaryRequest]) (*connect.Response[service.GetTaskSlaSummaryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.GetTaskSlaSummary is not implemented"))
 }
 
 func (UnimplementedTaskServiceHandler) ListQueueTasks(context.Context, *connect.Request[service.ListQueueTasksRequest]) (*connect.Response[service.ListQueueTasksResponse], error) {
