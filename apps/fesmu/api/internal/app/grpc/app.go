@@ -182,6 +182,7 @@ func New(
 	if requestsURL != "" {
 		requestsProxy := proxy.NewServicePassthrough(requestsURL)
 		mux.Handle(requestserviceconnect.TaskServiceCreateTaskProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceListTaskApplicantsProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceRegisterTaskForApplicantProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceListMyTasksProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceGetMyTaskProcedure, requestsProxy)

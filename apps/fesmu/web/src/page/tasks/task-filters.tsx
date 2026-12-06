@@ -17,7 +17,7 @@ type DateFilterName = typeof dateFilters[number]["name"];
 type FilterName = typeof dictionaryFilters[number]["name"] | DateFilterName;
 type DateRange = Record<DateFilterName, string>;
 
-export function TaskFilters({ queueCode }: { queueCode?: string }) {
+export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: string; forSlaReport?: boolean }) {
   const [params, setParams] = useSearchParams();
   const errorId = useId();
   const appliedDates = {
@@ -58,11 +58,11 @@ export function TaskFilters({ queueCode }: { queueCode?: string }) {
 
   return (
     <section
-      aria-label="Фильтры заявок"
+      aria-label={forSlaReport ? "Фильтры сводки SLA" : "Фильтры заявок"}
       className="space-y-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs"
     >
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {dictionaryFilters.map(({ name, ...filter }) => (
+        {dictionaryFilters.filter(({ name }) => !forSlaReport || name === "serviceId").map(({ name, ...filter }) => (
           <DictionaryFilter
             key={name}
             name={name}
@@ -73,7 +73,7 @@ export function TaskFilters({ queueCode }: { queueCode?: string }) {
         ))}
         {dateFilters.map(({ name, label }) => (
           <label key={name} className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
-            {label}
+            {forSlaReport ? (name === "createdFrom" ? "Дата регистрации с" : "Дата регистрации по") : label}
             <Input
               type="date"
               name={name}

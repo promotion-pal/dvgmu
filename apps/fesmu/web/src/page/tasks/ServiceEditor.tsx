@@ -32,6 +32,7 @@ import {
   type TransitionKind,
 } from "./service-transition-settings";
 import { NewServiceTransitions, ServiceTransitions } from "./service-transitions";
+import { ServiceWorkflowSettings } from "./service-workflow-settings";
 
 const attachmentMimeType = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/([a-z0-9][a-z0-9!#$&^_.+-]*|\*)$/;
 
@@ -390,7 +391,12 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
           )}
         </fieldset>
       </form>
-      {service && <ServiceTransitions serviceId={service.id} statuses={statuses} />}
+      {service && (
+        <>
+          <ServiceTransitions serviceId={service.id} statuses={statuses} />
+          <ServiceWorkflowSettings serviceId={service.id} statuses={statuses} />
+        </>
+      )}
       <div className="flex flex-wrap justify-between gap-2">
         <Button asChild variant="ghost">
           <Link to={ROUTE.TASK_DICTIONARIES}>К справочникам</Link>

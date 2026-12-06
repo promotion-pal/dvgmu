@@ -6,8 +6,9 @@ import { CommonError } from "@/shared/components/state";
 import { StatusBadge } from "./status-badge";
 import { Button } from "@/shared/ui/button";
 import { TaskTime } from "./task-time";
+import { formatResponseTime, slaStateLabel } from "./task-sla";
 
-type TaskSummary = Pick<MyTaskListItem, "uuid" | "number" | "title" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "createdAt">;
+type TaskSummary = Pick<MyTaskListItem, "uuid" | "number" | "title" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "createdAt" | "sla">;
 
 type ListState<Cursor> = {
   status: "loading" | "ready" | "error" | "denied";
@@ -96,6 +97,20 @@ export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, on
               <div><StatusBadge name={task.statusName} color={task.statusColor} /></div>
               <p className="wrap-anywhere text-muted-foreground">Приоритет · {task.priorityName}</p>
               <p className="text-muted-foreground">Подана <TaskTime value={task.createdAt} /></p>
+              {task.sla && (
+                <>
+                  <p className="text-muted-foreground">
+                    {slaStateLabel(task.sla.state)}
+                    {task.sla.dueAt && <> · <TaskTime value={task.sla.dueAt} /></>}
+                  </p>
+                  {(task.sla.firstResponseAt || task.sla.firstResponseSeconds !== undefined) && (
+                    <p className="text-muted-foreground">
+                      Первый отклик · <TaskTime value={task.sla.firstResponseAt} />
+                      {task.sla.firstResponseSeconds !== undefined && ` · ${formatResponseTime(task.sla.firstResponseSeconds)}`}
+                    </p>
+                  )}
+                </>
+              )}
             </div>
           </li>
         ))}

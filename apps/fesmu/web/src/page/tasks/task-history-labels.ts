@@ -1,0 +1,16 @@
+export const historyLabels = new Map([
+  ["registered", "Заявка зарегистрирована"],
+  ["assigned", "Назначен исполнитель"],
+  ["reassigned", "Исполнитель изменён"],
+  ["transferred", "Заявка передана в другую очередь"],
+  ["started", "Взята в работу"],
+  ["completed", "Заявка завершена"],
+  ["clarification_requested", "Запрошено уточнение"],
+  ["clarification_answered", "Получен ответ на уточнение"],
+  ["result_submitted", "Результат отправлен на проверку"],
+  ["result_accepted", "Результат принят"],
+  ["result_returned", "Результат возвращён в работу"],
+  ["result_auto_closed", "Закрыта автоматически"],
+  ["result_disputed", "Результат оспорен"],
+  ["result_rated", "Результат оценён"],
+]);

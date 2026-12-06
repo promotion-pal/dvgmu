@@ -1,6 +1,7 @@
 import type { CallOptions } from "@connectrpc/connect";
 import { useId, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
+import { toast } from "sonner";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { taskCallOptions, taskClient } from "@/features/tasks/api";
 import { CommonError } from "@/shared/components/state";
@@ -8,7 +9,9 @@ import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 import { dictionaryCard, dictionaryPage } from "./dictionary-shared";
+import { TaskClarifications } from "./task-clarifications";
 import { TaskDetails } from "./task-details";
+import { TaskResultReview } from "./task-result-review";
 import { useTaskAction } from "./use-task-action";
 import { useTaskRequest } from "./use-task-request";
 
@@ -48,8 +51,18 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
     event.preventDefault();
     if (!task || !canComplete || !valid) return;
     void run(
-      () => taskClient.completeTask({ uuid, expectedVersion: task.version, result: trimmed }, taskCallOptions),
+      async () => {
+        const { reviewDueAt } = await taskClient.completeTask(
+          { uuid, expectedVersion: task.version, result: trimmed }, taskCallOptions,
+        );
+        toast.success(reviewDueAt ? "Результат отправлен. Ожидает проверки." : "Заявка завершена.");
+      },
       "Не удалось завершить заявку. Попробуйте ещё раз.",
+      () => {
+        setWritingResult(false);
+        setResult("");
+        retry();
+      },
     );
   }
 
@@ -67,6 +80,8 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
             <h1 className="wrap-anywhere text-2xl font-semibold">{task.title}</h1>
           </div>
           <TaskDetails data={state.data} />
+          <TaskResultReview uuid={uuid} resultShown={Boolean(task.result)} action={{ pending, run }} onRefresh={retry} />
+          <TaskClarifications task={task} mode="assignee" canRequest={state.data.canRequestClarification} pending={pending} run={run} />
         </>
       )}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

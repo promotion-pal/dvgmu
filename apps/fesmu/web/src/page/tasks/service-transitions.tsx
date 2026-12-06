@@ -209,7 +209,7 @@ function TransitionFields({ value, fromStatuses, toStatuses, onChange }: {
   );
 }
 
-function StatusSelect({ label, statuses, value, onChange }: {
+export function StatusSelect({ label, statuses, value, onChange }: {
   label: string;
   statuses: Status[];
   value: bigint;

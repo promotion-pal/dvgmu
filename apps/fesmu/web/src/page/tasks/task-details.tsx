@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { downloadTaskAttachment, isTaskAttachment } from "@/features/tasks/task-attachments";
 import { TaskTime } from "./task-time";
 import { StatusBadge } from "./status-badge";
+import { formatResponseTime, slaStateLabel } from "./task-sla";
 
 const routingIssueLabels = new Map([
   ["no_match", "Маршрут для услуги не найден"],
@@ -40,6 +41,16 @@ export function TaskDetails({ data: { task, serviceName, statusName, statusColor
         {assignee !== undefined && <Detail label="Исполнитель">{assignee || "Не назначен"}</Detail>}
         {routingIssue && <Detail label="Первичная маршрутизация">{routingIssue}</Detail>}
         {task.completedAt && <Detail label="Дата завершения"><TaskTime value={task.completedAt} /></Detail>}
+        {task.sla && (
+          <>
+            <Detail label="Срок выполнения"><TaskTime value={task.sla.dueAt} /></Detail>
+            <Detail label="Состояние SLA">{slaStateLabel(task.sla.state)}</Detail>
+            <Detail label="Первый отклик">
+              <TaskTime value={task.sla.firstResponseAt} />
+              {task.sla.firstResponseSeconds !== undefined && ` · ${formatResponseTime(task.sla.firstResponseSeconds)}`}
+            </Detail>
+          </>
+        )}
       </dl>
       {task.result && (
         <div className="space-y-1 border-t pt-4">

@@ -5,6 +5,7 @@ export function useTaskAction(refresh: () => void) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const mounted = useRef(false);
+  const inFlight = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
@@ -12,7 +13,8 @@ export function useTaskAction(refresh: () => void) {
   }, []);
 
   async function run(action: () => Promise<unknown>, fallback: string, onSuccess = refresh) {
-    if (pending) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setPending(true);
     setError("");
     try {
@@ -28,6 +30,7 @@ export function useTaskAction(refresh: () => void) {
         setError(rpcError.code === Code.FailedPrecondition ? rpcError.rawMessage || fallback : fallback);
       }
     } finally {
+      inFlight.current = false;
       if (mounted.current) setPending(false);
     }
   }

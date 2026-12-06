@@ -1,11 +1,9 @@
 import { create, type JsonObject } from "@bufbuild/protobuf";
+import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
 import { FormFieldType, type FormField } from "@fesmu/contract/tasks/entity/service_form_pb";
-import {
-  CreateTaskRequestSchema,
-  type CreateTaskRequest,
-} from "@fesmu/contract/tasks/service/task_service_pb";
+import { CreateTaskRequestSchema } from "@fesmu/contract/tasks/service/task_service_pb";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { generatePath, Link } from "react-router-dom";
 import { ROUTE } from "@/shared/config/path";
@@ -23,8 +21,10 @@ import {
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
-import { getTaskServiceForm, taskClient } from "./api";
+import { getTaskServiceForm, taskCallOptions, taskClient } from "./api";
+import type { TaskSubmission } from "./pending-task-submission";
 import { maxTaskAttachmentBytes, readAttachment } from "./task-attachments";
+import { TaskIntakeFields } from "./task-intake-fields";
 import { TaskRequestField } from "./task-request-fields";
 
 type FieldError = { fieldName: string; message: string };
@@ -32,7 +32,7 @@ type SubmissionState =
   | { status: "idle" | "sending" | "stale" | "signedOut" }
   | { status: "error"; message: string; fieldName?: string }
   | { status: "retry"; message: string }
-  | { status: "success"; number: string; uuid: string };
+  | { status: "success"; number: string; uuid: string; delegated: boolean };
 type ServiceForm = Awaited<ReturnType<typeof getTaskServiceForm>>;
 type FormState =
   | { status: "loading" | "error"; current?: ServiceForm }
@@ -40,9 +40,9 @@ type FormState =
 
 type TaskRequestDialogProps = {
   service: Service;
-  getPendingRequest: (serviceId: bigint) => CreateTaskRequest | undefined;
-  rememberRequest: (request: CreateTaskRequest) => void;
-  forgetRequest: (request: CreateTaskRequest) => void;
+  getPendingRequest: (serviceId: bigint) => TaskSubmission | undefined;
+  rememberRequest: (request: TaskSubmission) => void;
+  forgetRequest: (request: TaskSubmission) => void;
 };
 
 export function TaskRequestDialog(props: TaskRequestDialogProps) {
@@ -66,6 +66,8 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
   const [form, setForm] = useState<FormState>({ status: "loading" });
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [restored] = useState(() => getPendingRequest(serviceId));
+  const [delegated, setDelegated] = useState(Boolean(restored?.intake));
+  const { access: intakeAccess, retry: retryIntake } = useTaskIntakeAccess(serviceId);
   const [submission, setSubmission] = useState<SubmissionState>(() =>
     restored
       ? {
@@ -106,7 +108,7 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
 
   const fields = form.current?.schema?.fields ?? [];
   const restoredFields =
-    restored && restored.formVersion === form.current?.version ? restored.extraFields : undefined;
+    restored && restored.task.formVersion === form.current?.version ? restored.task.extraFields : undefined;
   const sending = submission.status === "sending";
   const canSubmit =
     form.status === "ready" &&
@@ -117,7 +119,7 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
     setLoadAttempt((previous) => previous + 1);
   }
 
-  async function send(input: CreateTaskRequest) {
+  async function send(input: TaskSubmission) {
     if (inFlight.current) return;
     inFlight.current = true;
     // A reload can interrupt the response after the server has already created the request.
@@ -126,13 +128,15 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
     // Apply the timeout locally so the portal call needs no Connect-Timeout-Ms header.
     const signal = AbortSignal.timeout(30000);
     try {
-      const { task } = await taskClient.createTask(input, { signal });
+      const { task } = input.intake
+        ? await taskClient.registerTaskForApplicant({ task: input.task, ...input.intake }, { signal })
+        : await taskClient.createTask(input.task, { signal });
       if (task?.number) forgetRequest(input);
       setSubmission(task?.number
-        ? { status: "success", number: task.number, uuid: task.uuid }
+        ? { status: "success", number: task.number, uuid: task.uuid, delegated: Boolean(input.intake) }
         : { status: "retry", message: "Не удалось получить номер заявки. Повторите отправку." });
     } catch (error) {
-      const result = rejectedSubmission(error, fields, signal.aborted);
+      const result = rejectedSubmission(error, fields, signal.aborted, Boolean(input.intake));
       if (result.status === "stale" || result.status === "error") {
         forgetRequest(input);
       }
@@ -162,6 +166,21 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
       });
       return;
     }
+    let intake: TaskSubmission["intake"];
+    if (delegated && intakeAccess === "allowed") {
+      const applicantUuid = String(data.get("applicantUuid") ?? "");
+      const channel = String(data.get("intakeChannel") ?? "").trim();
+      const receivedAt = new Date(String(data.get("intakeReceivedAt") ?? ""));
+      if (!applicantUuid || !channel || Array.from(channel).length > 64 || channel.includes("\0") ||
+          Number.isNaN(receivedAt.getTime()) || receivedAt.getTime() > Date.now()) {
+        setSubmission({ status: "error", message: "Выберите сотрудника и укажите канал и время приёма. Время приёма не может быть в будущем." });
+        return;
+      }
+      intake = { applicantUuid, channel, receivedAt: timestampFromDate(receivedAt) };
+    } else if (delegated) {
+      setSubmission({ status: "error", message: "Для этой услуги требуется доступ регистратора. Проверьте права или выберите подачу от своего имени." });
+      return;
+    }
 
     const version = form.current.version;
     inFlight.current = true;
@@ -173,8 +192,8 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
       return;
     }
 
-    void send(
-      create(CreateTaskRequestSchema, {
+    void send({
+      task: create(CreateTaskRequestSchema, {
         serviceId,
         title,
         description: String(data.get("description") ?? "").trim(),
@@ -182,7 +201,8 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
         extraFields: extra.values,
         idempotencyKey: crypto.randomUUID(),
       }),
-    );
+      intake,
+    });
   }
 
   return (
@@ -204,7 +224,7 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
         <>
           <p role="status">Номер заявки <strong>{submission.number}</strong></p>
           <DialogFooter>
-            {submission.uuid && (
+            {submission.uuid && !submission.delegated && (
               <Button variant="outline" asChild>
                 <Link to={generatePath(ROUTE.MY_TASK, { uuid: submission.uuid })}>Открыть заявку</Link>
               </Button>
@@ -227,12 +247,32 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
         >
           {form.current && (
             <fieldset disabled={!canSubmit} className="grid min-w-0 gap-4">
+              {(intakeAccess === "allowed" || delegated) && (
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <input type="checkbox" checked={delegated} onChange={({ target }) => setDelegated(target.checked)} />
+                  Зарегистрировать за сотрудника
+                </label>
+              )}
+              {delegated && intakeAccess === "allowed" && (
+                <TaskIntakeFields
+                  serviceId={serviceId}
+                  initialApplicantUuid={restored?.intake?.applicantUuid}
+                  initialChannel={restored?.intake?.channel}
+                  initialReceivedAt={restored?.intake?.receivedAt}
+                />
+              )}
+              {intakeAccess === "error" && (
+                <p className="text-sm text-muted-foreground">
+                  Не удалось проверить доступ регистратора.{" "}
+                  <button type="button" className="text-primary underline" onClick={retryIntake}>Повторить</button>
+                </p>
+              )}
               <div className="grid gap-1.5">
                 <label className="grid gap-1.5 font-medium">
                   Заголовок *
                   <Input
                     name="title"
-                    defaultValue={restored?.title}
+                    defaultValue={restored?.task.title}
                     required
                     aria-invalid={fieldError?.fieldName === "title" || undefined}
                     aria-describedby={fieldError?.fieldName === "title" ? titleErrorId : undefined}
@@ -244,7 +284,7 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
               </div>
               <label className="grid gap-1.5 font-medium">
                 Описание
-                <Textarea name="description" rows={3} defaultValue={restored?.description} />
+                <Textarea name="description" rows={3} defaultValue={restored?.task.description} />
               </label>
               <div key={String(form.current.version)} className="contents">
                 {fields.map((field) => {
@@ -310,6 +350,26 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
       )}
     </DialogContent>
   );
+}
+
+function useTaskIntakeAccess(serviceId: bigint) {
+  const [access, setAccess] = useState<"loading" | "allowed" | "denied" | "error">("loading");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    taskClient.listTaskApplicants({ serviceId }, { ...taskCallOptions, signal: controller.signal }).then(
+      () => { if (!controller.signal.aborted) setAccess("allowed"); },
+      (cause: unknown) => {
+        if (controller.signal.aborted) return;
+        const code = ConnectError.from(cause).code;
+        setAccess(code === Code.PermissionDenied || code === Code.Unauthenticated ? "denied" : "error");
+      },
+    );
+    return () => controller.abort();
+  }, [serviceId, attempt]);
+
+  return { access, retry: () => { setAccess("loading"); setAttempt((value) => value + 1); } };
 }
 
 function fieldName(field: FormField) {
@@ -404,6 +464,7 @@ function rejectedSubmission(
   error: unknown,
   fields: FormField[],
   timedOut: boolean,
+  delegated: boolean,
 ): SubmissionState {
   const { code, rawMessage } = ConnectError.from(error);
   switch (timedOut ? Code.DeadlineExceeded : code) {
@@ -412,7 +473,9 @@ function rejectedSubmission(
     case Code.PermissionDenied:
       return {
         status: "retry",
-        message: "Для подачи заявки нужен активный профиль в MDM. Повторите отправку после восстановления доступа.",
+        message: delegated
+          ? "Для этой услуги нужен доступ регистратора. Повторите отправку после восстановления доступа."
+          : "Для подачи заявки нужен активный профиль в MDM. Повторите отправку после восстановления доступа.",
       };
     case Code.InvalidArgument: {
       const fieldCode = /\bfield "([a-z0-9_-]+)"/.exec(rawMessage)?.[1];
@@ -441,6 +504,7 @@ function rejectedSubmission(
         message: "Услуга или направление отключены либо для услуги требуется настроить начальный статус и приоритет.",
       };
     case Code.NotFound:
+      if (delegated) return { status: "error", message: "Услуга или активный профиль сотрудника больше недоступны." };
       return { status: "error", message: "Услуга больше недоступна." };
     case Code.Unavailable:
       return {

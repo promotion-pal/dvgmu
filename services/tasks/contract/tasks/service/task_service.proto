@@ -10,6 +10,7 @@ import "tasks/entity/task.proto";
 
 service TaskService {
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
+  rpc ListTaskApplicants(ListTaskApplicantsRequest) returns (ListTaskApplicantsResponse);
   rpc RegisterTaskForApplicant(RegisterTaskForApplicantRequest) returns (RegisterTaskForApplicantResponse);
   rpc ListMyTasks(ListMyTasksRequest) returns (ListMyTasksResponse);
   rpc GetMyTask(GetMyTaskRequest) returns (GetMyTaskResponse);
@@ -423,6 +424,22 @@ message GetTaskSlaSummaryResponse {
   // Absent if no first responses are recorded in the selection.
   optional double average_first_response_seconds = 10;
   int64 completed_without_deadline = 11;
+}
+
+message ListTaskApplicantsRequest {
+  int64 service_id = 1;
+  // An empty query checks intake access for this service without returning employee records.
+  string query = 2;
+}
+
+message TaskApplicant {
+  string uuid = 1;
+  string full_name = 2;
+}
+
+message ListTaskApplicantsResponse {
+  repeated TaskApplicant applicants = 1;
+  bool has_more = 2;
 }
 
 message RegisterTaskForApplicantRequest {

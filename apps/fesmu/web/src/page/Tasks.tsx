@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Direction } from "@fesmu/contract/tasks/entity/direction_pb";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
-import type { CreateTaskRequest } from "@fesmu/contract/tasks/service/task_service_pb";
 import { Link } from "react-router-dom";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { listTaskDirections, listTaskServices } from "@/features/tasks/api";
@@ -10,6 +9,7 @@ import {
   pendingTaskKey,
   readPendingTask,
   savePendingTask,
+  type TaskSubmission,
 } from "@/features/tasks/pending-task-submission";
 import { TaskRequestDialog } from "@/features/tasks/task-request-dialog";
 import { CommonControlState, CommonError } from "@/shared/components/state";
@@ -45,7 +45,7 @@ export default function TasksPage() {
   const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState("");
   const [directionId, setDirectionId] = useState("");
-  const [pendingRequests, setPendingRequests] = useState(() => new Map<string, CreateTaskRequest>());
+  const [pendingRequests, setPendingRequests] = useState(() => new Map<string, TaskSubmission>());
   const applicantId = useUserProvider((state) => state.user?.uuid);
 
   useEffect(() => {
@@ -85,18 +85,18 @@ export default function TasksPage() {
     return pendingRequests.get(storageKey ?? String(serviceId)) ?? readPendingTask(storageKey, serviceId);
   }
 
-  function rememberRequest(request: CreateTaskRequest) {
-    const storageKey = pendingTaskKey(applicantId, request.serviceId);
-    const key = storageKey ?? String(request.serviceId);
+  function rememberRequest(request: TaskSubmission) {
+    const storageKey = pendingTaskKey(applicantId, request.task.serviceId);
+    const key = storageKey ?? String(request.task.serviceId);
     setPendingRequests((previous) => new Map(previous).set(key, request));
     savePendingTask(storageKey, request);
   }
 
-  function forgetRequest(request: CreateTaskRequest) {
-    const storageKey = pendingTaskKey(applicantId, request.serviceId);
-    const key = storageKey ?? String(request.serviceId);
+  function forgetRequest(request: TaskSubmission) {
+    const storageKey = pendingTaskKey(applicantId, request.task.serviceId);
+    const key = storageKey ?? String(request.task.serviceId);
     setPendingRequests((previous) => {
-      if (previous.get(key)?.idempotencyKey !== request.idempotencyKey) return previous;
+      if (previous.get(key)?.task.idempotencyKey !== request.task.idempotencyKey) return previous;
       const next = new Map(previous);
       next.delete(key);
       return next;

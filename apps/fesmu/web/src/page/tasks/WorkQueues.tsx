@@ -14,6 +14,7 @@ import { ActivityFilter, dictionaryCard, dictionaryPage, selectClass } from "./d
 import { TaskAssignment } from "./task-assignment";
 import { TaskDetails } from "./task-details";
 import { TaskFilters } from "./task-filters";
+import { QueueTaskHistory } from "./task-history";
 import { TaskList } from "./task-list";
 import { TaskTransfer } from "./task-transfer";
 import { useTaskAction } from "./use-task-action";
@@ -78,9 +79,12 @@ function WorkQueues() {
 
   return (
     <div className={`${dictionaryPage} space-y-5`}>
-      <h1 className="text-[clamp(1.6rem,3vw,1.875rem)] leading-tight font-semibold tracking-[-0.035em]">
-        Рабочие очереди
-      </h1>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h1 className="text-[clamp(1.6rem,3vw,1.875rem)] leading-tight font-semibold tracking-[-0.035em]">
+          Рабочие очереди
+        </h1>
+        {!uuid && queues.length > 0 && <Button asChild variant="outline"><Link to={ROUTE.TASK_SLA_REPORT}>Сводка SLA</Link></Button>}
+      </div>
       {state.status === "loading" && (
         <p role="status" className="text-sm text-muted-foreground">Загружаем доступные очереди…</p>
       )}
@@ -230,6 +234,7 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
             assignee={assigneeName || assigneeUuid}
             routingOutcome={state.data.routingOutcome}
           />
+          <QueueTaskHistory queueCode={queueCode} uuid={uuid} />
         </>
       )}
       {state.status === "ready" && task && !task.completedAt && (
@@ -251,12 +256,13 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
           currentAssigneeUuid={assigneeUuid}
           pending={pending}
           onRetry={reloadAssignees}
-          onAssign={(userUuid) => void run(
+          onAssign={(userUuid, reason) => void run(
             () => taskClient.assignTask({
               uuid,
               assigneeUuid: userUuid,
               expectedVersion: task.version,
               replaceExisting: Boolean(assigneeUuid),
+              reason,
             }, taskCallOptions),
             assigneeUuid
               ? "Не удалось заменить исполнителя. Попробуйте ещё раз."

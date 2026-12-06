@@ -21,13 +21,29 @@ type Applicant struct {
 }
 
 type ApplicantResolver struct {
-	verifier *authsession.Verifier
-	mdm      serviceconnect.UserServiceClient
-	log      *slog.Logger
+	verifier  *authsession.Verifier
+	mdm       serviceconnect.UserServiceClient
+	directory serviceconnect.UserDirectoryServiceClient
+	log       *slog.Logger
 }
 
-func NewApplicantResolver(verifier *authsession.Verifier, mdm serviceconnect.UserServiceClient, log *slog.Logger) *ApplicantResolver {
-	return &ApplicantResolver{verifier: verifier, mdm: mdm, log: log}
+func NewApplicantResolver(verifier *authsession.Verifier, mdm serviceconnect.UserServiceClient, directory serviceconnect.UserDirectoryServiceClient, log *slog.Logger) *ApplicantResolver {
+	return &ApplicantResolver{verifier: verifier, mdm: mdm, directory: directory, log: log}
+}
+
+func (r *ApplicantResolver) SearchActiveEmployees(ctx context.Context, query string) (*mdm.UserDirectoryFetchResponse, error) {
+	request := &mdm.UserDirectoryFetchRequest{
+		ProfileKind: "employee", UserStatus: mdmenum.UserStatus_USER_STATUS_ACTIVE, Query: query, Limit: 30,
+	}
+	response, err := r.directory.UserDirectoryFetch(ctx, connect.NewRequest(request))
+	if err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		r.log.Warn("could not search employees in MDM", "error", err)
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("employee directory is temporarily unavailable"))
+	}
+	return response.Msg, nil
 }
 
 func (r *ApplicantResolver) Resolve(ctx context.Context, header http.Header) (Applicant, error) {

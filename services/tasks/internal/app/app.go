@@ -70,8 +70,10 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 		}
 		keys := authsession.NewJWKS(cfg.Auth.JWKSURL)
 		verifier := authsession.NewVerifier(keys, cfg.Auth.Issuer, cfg.Auth.Audience, cfg.Auth.CookieName)
-		mdm := mdmconnect.NewUserServiceClient(&http.Client{Timeout: 5 * time.Second}, cfg.Auth.MDMURL)
-		applicant = access.NewApplicantResolver(verifier, mdm, log)
+		httpClient := &http.Client{Timeout: 5 * time.Second}
+		mdm := mdmconnect.NewUserServiceClient(httpClient, cfg.Auth.MDMURL)
+		directory := mdmconnect.NewUserDirectoryServiceClient(httpClient, cfg.Auth.MDMURL)
+		applicant = access.NewApplicantResolver(verifier, mdm, directory, log)
 		requireAdmin = applicant.RequireAdmin
 		requireActiveUser = applicant.RequireActiveUser
 		taskHandler = taskgrpc.NewTaskController(service.NewTaskService(taskStore, numberLocation), applicant, log)

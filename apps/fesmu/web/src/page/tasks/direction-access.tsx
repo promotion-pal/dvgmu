@@ -17,6 +17,12 @@ const lists = [
     description: "Доступны для назначения на заявки этого направления.",
     emptyMessage: "Исполнители ещё не добавлены.",
   },
+  {
+    role: DirectionAccessRole.REGISTRAR,
+    title: "Регистраторы",
+    description: "Могут регистрировать заявки от имени сотрудников в этом направлении.",
+    emptyMessage: "Регистраторы ещё не добавлены.",
+  },
 ];
 
 export function DirectionAccess({ directionId }: { directionId: bigint }) {

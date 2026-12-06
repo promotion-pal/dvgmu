@@ -9,6 +9,8 @@ const ROUTE = {
   MY_TASK: `${LK}/tasks/my/:uuid`,
   ASSIGNED_TASKS: `${LK}/tasks/assigned`,
   ASSIGNED_TASK: `${LK}/tasks/assigned/:uuid`,
+  TASK_REVIEW: `${LK}/tasks/review`,
+  TASK_SLA_REPORT: `${LK}/tasks/sla`,
   WORK_QUEUES: `${LK}/tasks/queues`,
   QUEUE_TASK: `${LK}/tasks/queues/:uuid`,
   TASK_DICTIONARIES: `${LK}/tasks/admin`,

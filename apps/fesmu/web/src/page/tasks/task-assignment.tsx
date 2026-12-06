@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
 import type { EligibleAssigneeOption } from "@/features/tasks/api";
 import { Button } from "@/shared/ui/button";
+import { Textarea } from "@/shared/ui/textarea";
 import { dictionaryCard, selectClass } from "./dictionary-shared";
+import { validTaskText } from "./task-text";
 import type { AssigneeCandidates } from "./use-task-assignees";
 
 function assigneeLabel({ userUuid, fullName }: EligibleAssigneeOption) {
@@ -13,14 +15,18 @@ export function TaskAssignment({ candidates, currentAssigneeUuid, pending, onRet
   currentAssigneeUuid: string;
   pending: boolean;
   onRetry: () => void;
-  onAssign: (userUuid: string) => void;
+  onAssign: (userUuid: string, reason: string) => void;
 }) {
   const [assignee, setAssignee] = useState("");
-  const canAssign = assignee !== "" && assignee !== currentAssigneeUuid && !pending;
+  const [reason, setReason] = useState("");
+  const replacing = Boolean(currentAssigneeUuid);
+  const trimmedReason = reason.trim();
+  const validReason = validTaskText(trimmedReason);
+  const canAssign = assignee !== "" && assignee !== currentAssigneeUuid && !pending && (!replacing || validReason);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (canAssign) onAssign(assignee);
+    if (canAssign) onAssign(assignee, replacing ? trimmedReason : "");
   }
 
   if (candidates.status === "loading" || candidates.status === "hidden") return null;
@@ -33,7 +39,6 @@ export function TaskAssignment({ candidates, currentAssigneeUuid, pending, onRet
     );
   }
 
-  const replacing = Boolean(currentAssigneeUuid);
   const available = candidates.assignees
     .filter(({ userUuid }) => userUuid !== currentAssigneeUuid)
     .sort((a, b) => assigneeLabel(a).localeCompare(assigneeLabel(b), "ru"));
@@ -60,6 +65,13 @@ export function TaskAssignment({ candidates, currentAssigneeUuid, pending, onRet
               ))}
             </select>
           </label>
+          {replacing && (
+            <label className="grid min-w-0 basis-full gap-1.5 text-sm font-medium">
+              Причина смены исполнителя
+              <Textarea rows={2} value={reason} onChange={({ target }) => setReason(target.value)} required disabled={pending} />
+              <span className="text-muted-foreground">До 4000 символов</span>
+            </label>
+          )}
           <Button type="submit" disabled={!canAssign}>
             {pending ? "Сохраняем…" : replacing ? "Сменить исполнителя" : "Назначить"}
           </Button>
