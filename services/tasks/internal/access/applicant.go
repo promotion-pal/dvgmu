@@ -35,12 +35,24 @@ func (r *ApplicantResolver) Resolve(ctx context.Context, header http.Header) (Ap
 	if err != nil {
 		return Applicant{}, err
 	}
+	return applicantFromProfile(profile), nil
+}
+
+func (r *ApplicantResolver) ResolveApplicant(ctx context.Context, uuid string) (Applicant, error) {
+	profile, err := r.activeUserProfile(ctx, uuid)
+	if err != nil {
+		return Applicant{}, err
+	}
+	return applicantFromProfile(profile), nil
+}
+
+func applicantFromProfile(profile *mdm.UserFetchByUUIDResponse) Applicant {
 	applicant := Applicant{ID: profile.GetUser().GetUuid()}
 	departments := profile.GetDepartments()
 	if len(departments) == 1 && departments[0] != mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_UNSPECIFIED {
 		applicant.DepartmentID = departments[0].String()
 	}
-	return applicant, nil
+	return applicant
 }
 
 func (r *ApplicantResolver) RequireAdmin(ctx context.Context, header http.Header) error {

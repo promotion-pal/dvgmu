@@ -112,7 +112,11 @@ func (s *TaskStorage) GetHistoryMine(ctx context.Context, authorID, taskUUID str
 	}
 	// The left join keeps the owned task visible even when it has no public events.
 	err := s.myTasksQuery(ctx, authorID).
-		Select("events.id AS event_id, events.kind, events.created_at, CASE WHEN events.kind = 'result_returned' THEN events.data->>'reason' END AS reason").
+		Select(`events.id AS event_id, events.kind, events.created_at,
+			CASE WHEN events.kind = 'result_returned' THEN events.data->>'reason' END AS reason,
+			CASE WHEN events.kind = 'registered' THEN events.data->>'registered_by' END AS registered_by,
+			CASE WHEN events.kind = 'registered' THEN events.data->>'channel' END AS intake_channel,
+			CASE WHEN events.kind = 'registered' THEN (events.data->>'received_at')::timestamptz END AS received_at`).
 		Joins("LEFT JOIN task_events AS events ON events.task_id = tasks.id AND events.internal = FALSE").
 		Where("tasks.uuid = CAST(? AS uuid)", taskUUID).
 		Order("events.created_at ASC, events.id ASC").
@@ -187,8 +191,13 @@ func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskL
 	return tasks, err
 }
 
-func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.TaskRegistrationKey, serviceID, formVersion int64, year int, validateForm func(string) error) (models.Task, error) {
+func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.TaskRegistrationKey, serviceID, formVersion int64, year int, intake *models.TaskIntake, validateForm func(string) error) (models.Task, error) {
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if intake != nil {
+			if err := checkIntakeGrant(tx, intake.RegisteredBy, serviceID, true); err != nil {
+				return err
+			}
+		}
 		existing, err := claimTaskRegistrationKey(tx, key)
 		if err != nil {
 			return err
@@ -285,7 +294,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		if err := tx.Create(&task).Error; err != nil {
 			return err
 		}
-		if err := recordTaskRegistration(tx, task, routes.Version); err != nil {
+		if err := recordTaskRegistration(tx, task, routes.Version, intake); err != nil {
 			return err
 		}
 		return tx.Model(&key).Update("task_id", task.ID).Error
@@ -320,7 +329,7 @@ func claimTaskRegistrationKey(tx *gorm.DB, key models.TaskRegistrationKey) (*mod
 	return &task, nil
 }
 
-func recordTaskRegistration(tx *gorm.DB, task models.Task, routeVersion int64) error {
+func recordTaskRegistration(tx *gorm.DB, task models.Task, routeVersion int64, intake *models.TaskIntake) error {
 	data, err := json.Marshal(struct {
 		Outcome      models.RouteOutcome `json:"outcome"`
 		QueueID      *string             `json:"queue_id,omitempty"`
@@ -329,8 +338,16 @@ func recordTaskRegistration(tx *gorm.DB, task models.Task, routeVersion int64) e
 	if err != nil {
 		return err
 	}
+	registration := models.TaskEvent{TaskID: task.ID, Kind: "registered", ActorID: &task.AuthorID, Data: "{}", CreatedAt: task.CreatedAt}
+	if intake != nil {
+		intakeData, err := json.Marshal(intake)
+		if err != nil {
+			return err
+		}
+		registration.ActorID, registration.Data = &intake.RegisteredBy, string(intakeData)
+	}
 	events := []models.TaskEvent{
-		{TaskID: task.ID, Kind: "registered", ActorID: &task.AuthorID, Data: "{}", CreatedAt: task.CreatedAt},
+		registration,
 		{TaskID: task.ID, Kind: "routing_decided", Internal: true, Data: string(data), CreatedAt: task.CreatedAt},
 	}
 	return tx.Create(&events).Error

@@ -6,6 +6,7 @@ enum DirectionAccessRole {
   DIRECTION_ACCESS_ROLE_UNSPECIFIED = 0;
   DIRECTION_ACCESS_ROLE_ASSIGNER = 1;
   DIRECTION_ACCESS_ROLE_EXECUTOR = 2;
+  DIRECTION_ACCESS_ROLE_REGISTRAR = 3;
 }
 
 // Manages assignment rights and the executor roster for a direction.

@@ -35,22 +35,30 @@ func (c *TaskController) CreateTask(ctx context.Context, req *connect.Request[ap
 	if err != nil {
 		return nil, err
 	}
-	input := service.TaskRegistration{
-		ServiceID: req.Msg.ServiceId, FormVersion: req.Msg.FormVersion,
-		Title: req.Msg.Title, Description: req.Msg.Description, ExtraFields: req.Msg.ExtraFields,
-		IdempotencyKey: req.Msg.IdempotencyKey,
-	}
+	input := taskRegistrationInput(req.Msg)
 	task, err := c.service.Create(ctx, input, applicant.ID, applicant.DepartmentID)
 	if err != nil {
 		return nil, c.rpcError(err, "task registration failed")
 	}
-	return connect.NewResponse(&api.CreateTaskResponse{Task: &entity.Task{
+	return connect.NewResponse(&api.CreateTaskResponse{Task: registeredTaskMessage(task, input)}), nil
+}
+
+func taskRegistrationInput(req *api.CreateTaskRequest) service.TaskRegistration {
+	return service.TaskRegistration{
+		ServiceID: req.ServiceId, FormVersion: req.FormVersion,
+		Title: req.Title, Description: req.Description, ExtraFields: req.ExtraFields,
+		IdempotencyKey: req.IdempotencyKey,
+	}
+}
+
+func registeredTaskMessage(task models.Task, input service.TaskRegistration) *entity.Task {
+	return &entity.Task{
 		Uuid: task.UUID, Number: task.Number, Title: task.Title, Description: task.Description,
 		CreatedAt: timestamppb.New(task.CreatedAt), UpdatedAt: timestamppb.New(task.UpdatedAt), Version: task.Version,
 		ServiceId: *task.ServiceID, DirectionId: *task.DirectionID, StatusId: *task.StatusID, PriorityId: *task.PriorityID,
 		FormVersion: input.FormVersion, ExtraFields: input.ExtraFields,
 		Sla: taskSLA(task.SLADueAt, task.ResultSubmittedAt, task.CompletedAt, task.FirstResponseAt, task.CreatedAt, time.Now()),
-	}}), nil
+	}
 }
 
 func (c *TaskController) GetMyTask(ctx context.Context, req *connect.Request[api.GetMyTaskRequest]) (*connect.Response[api.GetMyTaskResponse], error) {
@@ -151,9 +159,13 @@ func (c *TaskController) GetMyTaskHistory(ctx context.Context, req *connect.Requ
 	}
 	response := &api.GetMyTaskHistoryResponse{Events: make([]*api.MyTaskHistoryEvent, 0, len(events))}
 	for _, event := range events {
-		response.Events = append(response.Events, &api.MyTaskHistoryEvent{
+		item := &api.MyTaskHistoryEvent{
 			Kind: event.Kind, Reason: event.Reason, CreatedAt: timestamppb.New(event.CreatedAt),
-		})
+		}
+		if event.RegisteredBy != nil && event.IntakeChannel != nil && event.ReceivedAt != nil {
+			item.Intake = &api.TaskIntake{RegisteredBy: *event.RegisteredBy, Channel: *event.IntakeChannel, ReceivedAt: timestamppb.New(*event.ReceivedAt)}
+		}
+		response.Events = append(response.Events, item)
 	}
 	return connect.NewResponse(response), nil
 }
@@ -171,7 +183,7 @@ func (c *TaskController) rpcError(err error, failureMessage string) error {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, service.ErrTaskApplicantRequired):
 		return connect.NewError(connect.CodeUnauthenticated, err)
-	case errors.Is(err, storage.ErrQueueViewAccessDenied):
+	case errors.Is(err, storage.ErrQueueViewAccessDenied), errors.Is(err, storage.ErrTaskIntakeAccessDenied):
 		return connect.NewError(connect.CodePermissionDenied, err)
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("service not found"))

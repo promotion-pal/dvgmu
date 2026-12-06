@@ -77,6 +77,8 @@ func directionAccessRole(role api.DirectionAccessRole) models.DirectionAccessRol
 		return models.DirectionAssigner
 	case api.DirectionAccessRole_DIRECTION_ACCESS_ROLE_EXECUTOR:
 		return models.DirectionExecutor
+	case api.DirectionAccessRole_DIRECTION_ACCESS_ROLE_REGISTRAR:
+		return models.DirectionRegistrar
 	default:
 		return ""
 	}

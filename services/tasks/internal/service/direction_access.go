@@ -76,7 +76,7 @@ func (s *DirectionAccessService) requireDirection(ctx context.Context, direction
 	if directionID <= 0 {
 		return fmt.Errorf("%w: provide a positive direction_id", ErrInvalidDirection)
 	}
-	if role != models.DirectionAssigner && role != models.DirectionExecutor {
+	if role != models.DirectionAssigner && role != models.DirectionExecutor && role != models.DirectionRegistrar {
 		return fmt.Errorf("%w: provide a valid direction access role", ErrInvalidDirection)
 	}
 	_, err := s.store.Get(ctx, directionID)

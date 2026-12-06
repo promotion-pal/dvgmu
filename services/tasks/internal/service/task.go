@@ -30,6 +30,7 @@ type TaskRegistration struct {
 	Description    string
 	ExtraFields    *structpb.Struct
 	IdempotencyKey string
+	Intake         *models.TaskIntake
 }
 
 type TaskService struct {
@@ -189,6 +190,13 @@ func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applic
 		extra = &structpb.Struct{}
 	}
 	now := time.Now().UTC()
+	if intake := input.Intake; intake != nil {
+		channel := strings.TrimSpace(intake.Channel)
+		if channel == "" || strings.ContainsRune(channel, 0) || len([]rune(channel)) > 64 || intake.ReceivedAt.IsZero() || intake.ReceivedAt.After(now) {
+			return models.Task{}, fmt.Errorf("%w: provide an intake channel of 1–64 characters and a receipt time no later than registration", ErrInvalidTask)
+		}
+		input.Intake = &models.TaskIntake{RegisteredBy: intake.RegisteredBy, Channel: channel, ReceivedAt: intake.ReceivedAt.UTC()}
+	}
 	task := models.Task{
 		Title:                        title,
 		Description:                  strings.TrimSpace(input.Description),
@@ -210,8 +218,19 @@ func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applic
 	if err != nil {
 		return models.Task{}, fmt.Errorf("encode task fingerprint: %w", err)
 	}
+	if input.Intake != nil {
+		encoded, err := json.Marshal(struct {
+			Fingerprint string
+			Intake      *models.TaskIntake
+		}{fingerprint, input.Intake})
+		if err != nil {
+			return models.Task{}, fmt.Errorf("encode intake fingerprint: %w", err)
+		}
+		digest := sha256.Sum256(encoded)
+		fingerprint = hex.EncodeToString(digest[:])
+	}
 	registration := models.TaskRegistrationKey{AuthorID: applicantID, Key: key, Fingerprint: fingerprint}
-	return s.storage.Create(ctx, task, registration, input.ServiceID, input.FormVersion, now.In(s.numberLocation).Year(), validate)
+	return s.storage.Create(ctx, task, registration, input.ServiceID, input.FormVersion, now.In(s.numberLocation).Year(), input.Intake, validate)
 }
 
 func taskFingerprint(serviceID, formVersion int64, title, description string, fields *structpb.Struct) (string, error) {
@@ -233,4 +252,11 @@ func taskFingerprint(serviceID, formVersion int64, title, description string, fi
 	}
 	digest := sha256.Sum256(encoded)
 	return hex.EncodeToString(digest[:]), nil
+}
+
+func (s *TaskService) CheckIntakeGrant(ctx context.Context, actor string, serviceID int64) error {
+	if serviceID <= 0 {
+		return fmt.Errorf("%w: service_id must be positive", ErrInvalidTask)
+	}
+	return s.storage.CheckIntakeGrant(ctx, actor, serviceID)
 }

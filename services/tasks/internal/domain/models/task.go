@@ -60,8 +60,17 @@ type TaskEvent struct {
 	CreatedAt time.Time `gorm:"not null"`
 }
 
+type TaskIntake struct {
+	RegisteredBy string    `json:"registered_by"`
+	Channel      string    `json:"channel"`
+	ReceivedAt   time.Time `json:"received_at"`
+}
+
 type MyTaskHistoryEvent struct {
-	Reason    *string
-	Kind      string
-	CreatedAt time.Time
+	RegisteredBy  *string
+	IntakeChannel *string
+	ReceivedAt    *time.Time
+	Reason        *string
+	Kind          string
+	CreatedAt     time.Time
 }
