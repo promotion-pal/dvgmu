@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"dvgmu/tasks/internal/access"
 	"dvgmu/tasks/internal/config"
 	"fesmu/contract/tasks/service/serviceconnect"
 )
@@ -25,6 +26,7 @@ func New(
 	log *slog.Logger,
 	ping func(context.Context) error,
 	cfg *config.Config,
+	applicant *access.ApplicantResolver,
 	directions serviceconnect.DirectionServiceHandler,
 	catalog serviceconnect.CatalogServiceHandler,
 	statuses serviceconnect.StatusServiceHandler,
@@ -38,34 +40,19 @@ func New(
 	directionAccess serviceconnect.DirectionAccessServiceHandler,
 ) *App {
 	mux := http.NewServeMux()
-	queuePath, queueHandler := serviceconnect.NewQueueServiceHandler(queues)
-	settingsPath, settingsHandler := serviceconnect.NewServiceSettingsServiceHandler(settings)
-	if cfg.Env == "local" {
-		mux.Handle(serviceconnect.NewDirectionServiceHandler(directions))
-		mux.Handle(serviceconnect.NewCatalogServiceHandler(catalog))
-		mux.Handle(serviceconnect.NewStatusServiceHandler(statuses))
-		mux.Handle(serviceconnect.NewPriorityServiceHandler(priorities))
-		mux.Handle(serviceconnect.NewServiceFormServiceHandler(forms))
-		mux.Handle(settingsPath, settingsHandler)
-		mux.Handle(serviceconnect.NewServiceRoutesServiceHandler(routes))
-		mux.Handle(queuePath, queueHandler)
-	} else if tasks != nil {
-		mux.Handle(serviceconnect.QueueServiceListMyQueuesProcedure, queueHandler)
-		mux.Handle(serviceconnect.QueueServiceGetReviewQueueProcedure, queueHandler)
-		mux.Handle(serviceconnect.QueueServiceUpdateReviewQueueProcedure, queueHandler)
-		mux.Handle(serviceconnect.ServiceSettingsServiceGetStartTaskTransitionProcedure, settingsHandler)
-		mux.Handle(serviceconnect.ServiceSettingsServiceGetServiceSlaProcedure, settingsHandler)
-		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateServiceSlaProcedure, settingsHandler)
-		mux.Handle(serviceconnect.ServiceSettingsServiceGetResultDisputeSettingsProcedure, settingsHandler)
-		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateResultDisputeSettingsProcedure, settingsHandler)
-		mux.Handle(serviceconnect.ServiceSettingsServiceGetResultReviewSettingsProcedure, settingsHandler)
-		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateResultReviewSettingsProcedure, settingsHandler)
-		mux.Handle(serviceconnect.ServiceSettingsServiceGetClarificationTransitionProcedure, settingsHandler)
-		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateClarificationTransitionProcedure, settingsHandler)
-		mux.Handle(serviceconnect.ServiceSettingsServiceGetCompleteTaskTransitionProcedure, settingsHandler)
-		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateStartTaskTransitionProcedure, settingsHandler)
-		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateCompleteTaskTransitionProcedure, settingsHandler)
-	}
+	catalogAuth := connect.WithInterceptors(catalogAuthorization(applicant))
+	mux.Handle(serviceconnect.NewDirectionServiceHandler(directions, catalogAuth))
+	mux.Handle(serviceconnect.NewCatalogServiceHandler(catalog, catalogAuth))
+	mux.Handle(serviceconnect.NewStatusServiceHandler(statuses, catalogAuth))
+	mux.Handle(serviceconnect.NewPriorityServiceHandler(priorities, catalogAuth))
+	mux.Handle(serviceconnect.NewServiceFormServiceHandler(forms, catalogAuth))
+	mux.Handle(serviceconnect.NewServiceRoutesServiceHandler(routes, catalogAuth))
+	mux.Handle(serviceconnect.NewQueueServiceHandler(queues, catalogAuth))
+	_, protectedSettings := serviceconnect.NewServiceSettingsServiceHandler(settings, catalogAuth)
+	mux.Handle(serviceconnect.ServiceSettingsServiceGetServiceSettingsProcedure, protectedSettings)
+	mux.Handle(serviceconnect.ServiceSettingsServiceUpdateServiceSettingsProcedure, protectedSettings)
+	mux.Handle(serviceconnect.NewServiceSettingsServiceHandler(settings))
+
 	if tasks != nil {
 		mux.Handle(serviceconnect.NewTaskServiceHandler(tasks, connect.WithReadMaxBytes(8<<20)))
 	}

@@ -1,5 +1,4 @@
 import { createClient } from "@connectrpc/connect";
-import { createConnectTransport } from "@connectrpc/connect-web";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
 import { CatalogService } from "@fesmu/contract/tasks/service/catalog_service_pb";
 import { DirectionAccessService, type DirectionAccessRole } from "@fesmu/contract/tasks/service/direction_access_service_pb";
@@ -17,24 +16,19 @@ import { StatusService, type StatusCursor } from "@fesmu/contract/tasks/service/
 import { TaskService, type EligibleAssignee } from "@fesmu/contract/tasks/service/task_service_pb";
 import { connectTransport } from "@/shared/config/api";
 
-export const tasksTransport = createConnectTransport({
-  baseUrl: new URL("/tasks-api", window.location.origin).href,
-  fetch: (input, init) => globalThis.fetch(input, { ...init, credentials: "omit" }),
-});
-
-export const taskCatalog = createClient(CatalogService, tasksTransport);
-export const taskDirections = createClient(DirectionService, tasksTransport);
-export const taskPriorities = createClient(PriorityService, tasksTransport);
-export const taskStatuses = createClient(StatusService, tasksTransport);
-export const taskServiceRoutes = createClient(ServiceRoutesService, tasksTransport);
-export const queueCatalog = createClient(QueueService, tasksTransport);
+export const taskCatalog = createClient(CatalogService, connectTransport);
+export const taskDirections = createClient(DirectionService, connectTransport);
+export const taskPriorities = createClient(PriorityService, connectTransport);
+export const taskStatuses = createClient(StatusService, connectTransport);
+export const taskServiceRoutes = createClient(ServiceRoutesService, connectTransport);
+export const queueCatalog = createClient(QueueService, connectTransport);
 export const queueClient = createClient(QueueService, connectTransport);
 export const queueAccess = createClient(QueueAccessService, connectTransport);
 export const directionAccess = createClient(DirectionAccessService, connectTransport);
 export const taskServiceSettings = createClient(ServiceSettingsService, connectTransport);
 export const taskCallOptions = { timeoutMs: 5000 };
 
-const taskForms = createClient(ServiceFormService, tasksTransport);
+const taskForms = createClient(ServiceFormService, connectTransport);
 export const taskClient = createClient(TaskService, connectTransport);
 
 export function getTaskServiceForm(serviceId: bigint, signal: AbortSignal) {

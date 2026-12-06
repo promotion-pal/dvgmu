@@ -82,5 +82,5 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	}
 	settings := taskgrpc.NewServiceSettingsController(service.NewServiceSettingsService(storage.NewServiceSettingsStorage(db)), requireAdmin, requireActiveUser, log)
 	queues := taskgrpc.NewQueueController(service.NewQueueService(queueStore), applicant, log)
-	return &App{taskStore: taskStore, log: log, GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler)}
+	return &App{taskStore: taskStore, log: log, GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, applicant, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler)}
 }
