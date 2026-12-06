@@ -1265,6 +1265,192 @@ func (x *UpdateResultReviewSettingsResponse) GetSettings() *ResultReviewSettings
 	return nil
 }
 
+type GetServiceSlaRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServiceId     int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetServiceSlaRequest) Reset() {
+	*x = GetServiceSlaRequest{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetServiceSlaRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetServiceSlaRequest) ProtoMessage() {}
+
+func (x *GetServiceSlaRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetServiceSlaRequest.ProtoReflect.Descriptor instead.
+func (*GetServiceSlaRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *GetServiceSlaRequest) GetServiceId() int64 {
+	if x != nil {
+		return x.ServiceId
+	}
+	return 0
+}
+
+type GetServiceSlaResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Zero means SLA is disabled.
+	CompletionMinutes int32 `protobuf:"varint,1,opt,name=completion_minutes,json=completionMinutes,proto3" json:"completion_minutes,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *GetServiceSlaResponse) Reset() {
+	*x = GetServiceSlaResponse{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetServiceSlaResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetServiceSlaResponse) ProtoMessage() {}
+
+func (x *GetServiceSlaResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetServiceSlaResponse.ProtoReflect.Descriptor instead.
+func (*GetServiceSlaResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *GetServiceSlaResponse) GetCompletionMinutes() int32 {
+	if x != nil {
+		return x.CompletionMinutes
+	}
+	return 0
+}
+
+type UpdateServiceSlaRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	ServiceId int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
+	// Calendar minutes from registration. Zero disables SLA for future tasks.
+	CompletionMinutes int32 `protobuf:"varint,2,opt,name=completion_minutes,json=completionMinutes,proto3" json:"completion_minutes,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *UpdateServiceSlaRequest) Reset() {
+	*x = UpdateServiceSlaRequest{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateServiceSlaRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateServiceSlaRequest) ProtoMessage() {}
+
+func (x *UpdateServiceSlaRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateServiceSlaRequest.ProtoReflect.Descriptor instead.
+func (*UpdateServiceSlaRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *UpdateServiceSlaRequest) GetServiceId() int64 {
+	if x != nil {
+		return x.ServiceId
+	}
+	return 0
+}
+
+func (x *UpdateServiceSlaRequest) GetCompletionMinutes() int32 {
+	if x != nil {
+		return x.CompletionMinutes
+	}
+	return 0
+}
+
+type UpdateServiceSlaResponse struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	CompletionMinutes int32                  `protobuf:"varint,1,opt,name=completion_minutes,json=completionMinutes,proto3" json:"completion_minutes,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *UpdateServiceSlaResponse) Reset() {
+	*x = UpdateServiceSlaResponse{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateServiceSlaResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateServiceSlaResponse) ProtoMessage() {}
+
+func (x *UpdateServiceSlaResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateServiceSlaResponse.ProtoReflect.Descriptor instead.
+func (*UpdateServiceSlaResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *UpdateServiceSlaResponse) GetCompletionMinutes() int32 {
+	if x != nil {
+		return x.CompletionMinutes
+	}
+	return 0
+}
+
 var File_tasks_service_service_settings_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_service_settings_service_proto_rawDesc = "" +
@@ -1372,8 +1558,18 @@ const file_tasks_service_service_settings_service_proto_rawDesc = "" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\x12?\n" +
 	"\bsettings\x18\x02 \x01(\v2#.tasks.service.ResultReviewSettingsR\bsettings\"e\n" +
 	"\"UpdateResultReviewSettingsResponse\x12?\n" +
-	"\bsettings\x18\x01 \x01(\v2#.tasks.service.ResultReviewSettingsR\bsettings2\x87\n" +
+	"\bsettings\x18\x01 \x01(\v2#.tasks.service.ResultReviewSettingsR\bsettings\"5\n" +
+	"\x14GetServiceSlaRequest\x12\x1d\n" +
 	"\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\"F\n" +
+	"\x15GetServiceSlaResponse\x12-\n" +
+	"\x12completion_minutes\x18\x01 \x01(\x05R\x11completionMinutes\"g\n" +
+	"\x17UpdateServiceSlaRequest\x12\x1d\n" +
+	"\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\x12-\n" +
+	"\x12completion_minutes\x18\x02 \x01(\x05R\x11completionMinutes\"I\n" +
+	"\x18UpdateServiceSlaResponse\x12-\n" +
+	"\x12completion_minutes\x18\x01 \x01(\x05R\x11completionMinutes2\xc8\v\n" +
 	"\x16ServiceSettingsService\x12i\n" +
 	"\x12GetServiceSettings\x12(.tasks.service.GetServiceSettingsRequest\x1a).tasks.service.GetServiceSettingsResponse\x12r\n" +
 	"\x15UpdateServiceSettings\x12+.tasks.service.UpdateServiceSettingsRequest\x1a,.tasks.service.UpdateServiceSettingsResponse\x12u\n" +
@@ -1382,7 +1578,9 @@ const file_tasks_service_service_settings_service_proto_rawDesc = "" +
 	"\x1aGetClarificationTransition\x120.tasks.service.GetClarificationTransitionRequest\x1a1.tasks.service.GetClarificationTransitionResponse\x12\x8a\x01\n" +
 	"\x1dUpdateClarificationTransition\x123.tasks.service.UpdateClarificationTransitionRequest\x1a4.tasks.service.UpdateClarificationTransitionResponse\x12~\n" +
 	"\x19GetCompleteTaskTransition\x12/.tasks.service.GetCompleteTaskTransitionRequest\x1a0.tasks.service.GetCompleteTaskTransitionResponse\x12\x87\x01\n" +
-	"\x1cUpdateCompleteTaskTransition\x122.tasks.service.UpdateCompleteTaskTransitionRequest\x1a3.tasks.service.UpdateCompleteTaskTransitionResponse\x12x\n" +
+	"\x1cUpdateCompleteTaskTransition\x122.tasks.service.UpdateCompleteTaskTransitionRequest\x1a3.tasks.service.UpdateCompleteTaskTransitionResponse\x12Z\n" +
+	"\rGetServiceSla\x12#.tasks.service.GetServiceSlaRequest\x1a$.tasks.service.GetServiceSlaResponse\x12c\n" +
+	"\x10UpdateServiceSla\x12&.tasks.service.UpdateServiceSlaRequest\x1a'.tasks.service.UpdateServiceSlaResponse\x12x\n" +
 	"\x17GetResultReviewSettings\x12-.tasks.service.GetResultReviewSettingsRequest\x1a..tasks.service.GetResultReviewSettingsResponse\x12\x81\x01\n" +
 	"\x1aUpdateResultReviewSettings\x120.tasks.service.UpdateResultReviewSettingsRequest\x1a1.tasks.service.UpdateResultReviewSettingsResponseB\xa3\x01\n" +
 	"\x11com.tasks.serviceB\x1bServiceSettingsServiceProtoP\x01Z\x1cfesmu/contract/tasks/service\xa2\x02\x03TSX\xaa\x02\rTasks.Service\xca\x02\rTasks\\Service\xe2\x02\x19Tasks\\Service\\GPBMetadata\xea\x02\x0eTasks::Serviceb\x06proto3"
@@ -1399,7 +1597,7 @@ func file_tasks_service_service_settings_service_proto_rawDescGZIP() []byte {
 	return file_tasks_service_service_settings_service_proto_rawDescData
 }
 
-var file_tasks_service_service_settings_service_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_tasks_service_service_settings_service_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_tasks_service_service_settings_service_proto_goTypes = []any{
 	(*ServiceSettings)(nil),                       // 0: tasks.service.ServiceSettings
 	(*GetServiceSettingsRequest)(nil),             // 1: tasks.service.GetServiceSettingsRequest
@@ -1426,6 +1624,10 @@ var file_tasks_service_service_settings_service_proto_goTypes = []any{
 	(*GetResultReviewSettingsResponse)(nil),       // 22: tasks.service.GetResultReviewSettingsResponse
 	(*UpdateResultReviewSettingsRequest)(nil),     // 23: tasks.service.UpdateResultReviewSettingsRequest
 	(*UpdateResultReviewSettingsResponse)(nil),    // 24: tasks.service.UpdateResultReviewSettingsResponse
+	(*GetServiceSlaRequest)(nil),                  // 25: tasks.service.GetServiceSlaRequest
+	(*GetServiceSlaResponse)(nil),                 // 26: tasks.service.GetServiceSlaResponse
+	(*UpdateServiceSlaRequest)(nil),               // 27: tasks.service.UpdateServiceSlaRequest
+	(*UpdateServiceSlaResponse)(nil),              // 28: tasks.service.UpdateServiceSlaResponse
 }
 var file_tasks_service_service_settings_service_proto_depIdxs = []int32{
 	0,  // 0: tasks.service.GetServiceSettingsResponse.settings:type_name -> tasks.service.ServiceSettings
@@ -1451,20 +1653,24 @@ var file_tasks_service_service_settings_service_proto_depIdxs = []int32{
 	18, // 20: tasks.service.ServiceSettingsService.UpdateClarificationTransition:input_type -> tasks.service.UpdateClarificationTransitionRequest
 	11, // 21: tasks.service.ServiceSettingsService.GetCompleteTaskTransition:input_type -> tasks.service.GetCompleteTaskTransitionRequest
 	13, // 22: tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition:input_type -> tasks.service.UpdateCompleteTaskTransitionRequest
-	21, // 23: tasks.service.ServiceSettingsService.GetResultReviewSettings:input_type -> tasks.service.GetResultReviewSettingsRequest
-	23, // 24: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:input_type -> tasks.service.UpdateResultReviewSettingsRequest
-	2,  // 25: tasks.service.ServiceSettingsService.GetServiceSettings:output_type -> tasks.service.GetServiceSettingsResponse
-	4,  // 26: tasks.service.ServiceSettingsService.UpdateServiceSettings:output_type -> tasks.service.UpdateServiceSettingsResponse
-	7,  // 27: tasks.service.ServiceSettingsService.GetStartTaskTransition:output_type -> tasks.service.GetStartTaskTransitionResponse
-	9,  // 28: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:output_type -> tasks.service.UpdateStartTaskTransitionResponse
-	17, // 29: tasks.service.ServiceSettingsService.GetClarificationTransition:output_type -> tasks.service.GetClarificationTransitionResponse
-	19, // 30: tasks.service.ServiceSettingsService.UpdateClarificationTransition:output_type -> tasks.service.UpdateClarificationTransitionResponse
-	12, // 31: tasks.service.ServiceSettingsService.GetCompleteTaskTransition:output_type -> tasks.service.GetCompleteTaskTransitionResponse
-	14, // 32: tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition:output_type -> tasks.service.UpdateCompleteTaskTransitionResponse
-	22, // 33: tasks.service.ServiceSettingsService.GetResultReviewSettings:output_type -> tasks.service.GetResultReviewSettingsResponse
-	24, // 34: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:output_type -> tasks.service.UpdateResultReviewSettingsResponse
-	25, // [25:35] is the sub-list for method output_type
-	15, // [15:25] is the sub-list for method input_type
+	25, // 23: tasks.service.ServiceSettingsService.GetServiceSla:input_type -> tasks.service.GetServiceSlaRequest
+	27, // 24: tasks.service.ServiceSettingsService.UpdateServiceSla:input_type -> tasks.service.UpdateServiceSlaRequest
+	21, // 25: tasks.service.ServiceSettingsService.GetResultReviewSettings:input_type -> tasks.service.GetResultReviewSettingsRequest
+	23, // 26: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:input_type -> tasks.service.UpdateResultReviewSettingsRequest
+	2,  // 27: tasks.service.ServiceSettingsService.GetServiceSettings:output_type -> tasks.service.GetServiceSettingsResponse
+	4,  // 28: tasks.service.ServiceSettingsService.UpdateServiceSettings:output_type -> tasks.service.UpdateServiceSettingsResponse
+	7,  // 29: tasks.service.ServiceSettingsService.GetStartTaskTransition:output_type -> tasks.service.GetStartTaskTransitionResponse
+	9,  // 30: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:output_type -> tasks.service.UpdateStartTaskTransitionResponse
+	17, // 31: tasks.service.ServiceSettingsService.GetClarificationTransition:output_type -> tasks.service.GetClarificationTransitionResponse
+	19, // 32: tasks.service.ServiceSettingsService.UpdateClarificationTransition:output_type -> tasks.service.UpdateClarificationTransitionResponse
+	12, // 33: tasks.service.ServiceSettingsService.GetCompleteTaskTransition:output_type -> tasks.service.GetCompleteTaskTransitionResponse
+	14, // 34: tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition:output_type -> tasks.service.UpdateCompleteTaskTransitionResponse
+	26, // 35: tasks.service.ServiceSettingsService.GetServiceSla:output_type -> tasks.service.GetServiceSlaResponse
+	28, // 36: tasks.service.ServiceSettingsService.UpdateServiceSla:output_type -> tasks.service.UpdateServiceSlaResponse
+	22, // 37: tasks.service.ServiceSettingsService.GetResultReviewSettings:output_type -> tasks.service.GetResultReviewSettingsResponse
+	24, // 38: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:output_type -> tasks.service.UpdateResultReviewSettingsResponse
+	27, // [27:39] is the sub-list for method output_type
+	15, // [15:27] is the sub-list for method input_type
 	15, // [15:15] is the sub-list for extension type_name
 	15, // [15:15] is the sub-list for extension extendee
 	0,  // [0:15] is the sub-list for field type_name
@@ -1481,7 +1687,7 @@ func file_tasks_service_service_settings_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_service_service_settings_service_proto_rawDesc), len(file_tasks_service_service_settings_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   25,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

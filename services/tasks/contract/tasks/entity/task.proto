@@ -21,4 +21,22 @@ message Task {
   google.protobuf.Struct extra_fields = 13;
   optional string result = 14;
   google.protobuf.Timestamp completed_at = 15;
+  TaskSla sla = 16;
+}
+
+enum TaskSlaState {
+  TASK_SLA_STATE_UNSPECIFIED = 0;
+  TASK_SLA_STATE_NO_DEADLINE = 1;
+  TASK_SLA_STATE_IN_TIME = 2;
+  TASK_SLA_STATE_OVERDUE = 3;
+  TASK_SLA_STATE_COMPLETED_IN_TIME = 4;
+  TASK_SLA_STATE_COMPLETED_LATE = 5;
+}
+
+message TaskSla {
+  google.protobuf.Timestamp due_at = 1;
+  TaskSlaState state = 2;
+  google.protobuf.Timestamp first_response_at = 3;
+  // Elapsed calendar seconds from registration to the first response.
+  optional int64 first_response_seconds = 4;
 }

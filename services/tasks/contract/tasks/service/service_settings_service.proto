@@ -11,6 +11,8 @@ service ServiceSettingsService {
   rpc UpdateClarificationTransition(UpdateClarificationTransitionRequest) returns (UpdateClarificationTransitionResponse);
   rpc GetCompleteTaskTransition(GetCompleteTaskTransitionRequest) returns (GetCompleteTaskTransitionResponse);
   rpc UpdateCompleteTaskTransition(UpdateCompleteTaskTransitionRequest) returns (UpdateCompleteTaskTransitionResponse);
+  rpc GetServiceSla(GetServiceSlaRequest) returns (GetServiceSlaResponse);
+  rpc UpdateServiceSla(UpdateServiceSlaRequest) returns (UpdateServiceSlaResponse);
   rpc GetResultReviewSettings(GetResultReviewSettingsRequest) returns (GetResultReviewSettingsResponse);
   rpc UpdateResultReviewSettings(UpdateResultReviewSettingsRequest) returns (UpdateResultReviewSettingsResponse);
 }
@@ -138,4 +140,23 @@ message UpdateResultReviewSettingsRequest {
 
 message UpdateResultReviewSettingsResponse {
   ResultReviewSettings settings = 1;
+}
+
+message GetServiceSlaRequest {
+  int64 service_id = 1;
+}
+
+message GetServiceSlaResponse {
+  // Zero means SLA is disabled.
+  int32 completion_minutes = 1;
+}
+
+message UpdateServiceSlaRequest {
+  int64 service_id = 1;
+  // Calendar minutes from registration. Zero disables SLA for future tasks.
+  int32 completion_minutes = 2;
+}
+
+message UpdateServiceSlaResponse {
+  int32 completion_minutes = 1;
 }

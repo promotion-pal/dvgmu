@@ -112,9 +112,13 @@ func (s *TaskStorage) ChangeClarification(ctx context.Context, actor, uuid strin
 
 		task.StatusID, task.UpdatedAt = &nextStatus, now
 		task.Version++
-		if err := tx.Model(&task).Updates(map[string]any{
+		changes := map[string]any{
 			"status_id": nextStatus, "version": task.Version, "updated_at": now,
-		}).Error; err != nil {
+		}
+		if clarificationID == 0 {
+			changes["first_response_at"] = gorm.Expr("COALESCE(first_response_at, ?)", now)
+		}
+		if err := tx.Model(&task).Updates(changes).Error; err != nil {
 			return err
 		}
 		return tx.Create(&models.TaskEvent{TaskID: task.ID, Kind: eventKind, ActorID: &actor, CreatedAt: now}).Error

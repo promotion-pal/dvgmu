@@ -28,6 +28,9 @@ type Task struct {
 	QueueID                      *string            `gorm:"type:text;index:tasks_queue_created_uuid_idx,priority:1"`
 	AssigneeUUID                 *string            `gorm:"type:uuid;index:tasks_assignee_created_uuid_idx,priority:1"`
 	Result                       *string            `gorm:"type:text"`
+	SLADueAt                     *time.Time
+	ResultSubmittedAt            *time.Time
+	FirstResponseAt              *time.Time
 	CompletedAt                  *time.Time
 	ReviewDueAt                  *time.Time   `gorm:"-"`
 	RoutingOutcome               RouteOutcome `gorm:"type:text"`

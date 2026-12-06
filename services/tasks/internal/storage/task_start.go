@@ -99,10 +99,12 @@ func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, acto
 		task.UpdatedAt = now
 		changes := map[string]any{
 			"status_id": transition.ToStatusID, "version": task.Version, "updated_at": now,
+			"first_response_at": gorm.Expr("COALESCE(first_response_at, ?)", now),
 		}
 		if result != nil {
 			task.Result = result
 			changes["result"] = *result
+			changes["result_submitted_at"] = now
 			if review == nil {
 				task.CompletedAt = &now
 				changes["completed_at"] = now

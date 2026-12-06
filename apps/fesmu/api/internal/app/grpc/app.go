@@ -196,6 +196,8 @@ func New(
 		mux.Handle(requestserviceconnect.TaskServiceListTaskClarificationsProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceRequestTaskClarificationProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceAnswerTaskClarificationProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.ServiceSettingsServiceGetServiceSlaProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.ServiceSettingsServiceUpdateServiceSlaProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.ServiceSettingsServiceGetResultReviewSettingsProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.ServiceSettingsServiceUpdateResultReviewSettingsProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceGetTaskResultReviewProcedure, requestsProxy)

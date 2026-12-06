@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"dvgmu/tasks/internal/domain/models"
 	"gorm.io/gorm"
@@ -28,7 +29,7 @@ func NewTaskStorage(db *gorm.DB) *TaskStorage {
 	return &TaskStorage{db: db}
 }
 
-const taskSummaryColumns = `tasks.uuid, tasks.number, tasks.title, tasks.created_at,
+const taskSummaryColumns = `tasks.uuid, tasks.number, tasks.title, tasks.created_at, tasks.sla_due_at, tasks.result_submitted_at, tasks.first_response_at, tasks.completed_at,
 	COALESCE(tasks.service_id, 0) AS service_id, COALESCE(services.name, '') AS service_name,
 	COALESCE(tasks.status_id, 0) AS status_id, COALESCE(statuses.name, '') AS status_name, COALESCE(statuses.color, '') AS status_color,
 	COALESCE(tasks.priority_id, 0) AS priority_id, COALESCE(priorities.name, '') AS priority_name`
@@ -87,7 +88,7 @@ func getTaskDetails(query *gorm.DB, taskUUID string) (models.TaskDetails, error)
 
 const taskDetailsColumns = taskSummaryColumns + `, tasks.description, COALESCE(tasks.direction_id, 0) AS direction_id,
 			tasks.updated_at, tasks.version, COALESCE(tasks.form_version, 0) AS form_version,
-			tasks.extra_fields, tasks.assignee_uuid, tasks.result, tasks.completed_at, tasks.routing_outcome, forms.schema AS form_schema`
+			tasks.extra_fields, tasks.assignee_uuid, tasks.result, tasks.routing_outcome, forms.schema AS form_schema`
 
 func taskDetailsQuery(query *gorm.DB, taskUUID string) *gorm.DB {
 	return tasksWithCatalog(query).
@@ -198,7 +199,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		}
 
 		var service models.Service
-		if err := tx.Select("id", "direction_id", "active").Clauses(clause.Locking{Strength: "SHARE"}).
+		if err := tx.Select("id", "direction_id", "active", "sla_completion_minutes").Clauses(clause.Locking{Strength: "SHARE"}).
 			Take(&service, serviceID).Error; err != nil {
 			return err
 		}
@@ -277,6 +278,10 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			return err
 		}
 		task.Number = fmt.Sprintf("REQ-%04d-%05d", year, sequence)
+		if minutes := service.SLACompletionMinutes; minutes > 0 {
+			dueAt := task.CreatedAt.UTC().AddDate(0, 0, int(minutes/1440)).Add(time.Duration(minutes%1440) * time.Minute)
+			task.SLADueAt = &dueAt
+		}
 		if err := tx.Create(&task).Error; err != nil {
 			return err
 		}

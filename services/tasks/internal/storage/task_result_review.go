@@ -101,9 +101,13 @@ func (s *TaskStorage) CloseExpiredResultReviews(ctx context.Context, limit int) 
 func finishResultReview(tx *gorm.DB, task *models.Task, review *models.TaskResultReview, statusID int64, now time.Time, kind string, actor *string, reason string) error {
 	task.StatusID, task.UpdatedAt = &statusID, now
 	task.Version++
-	if err := tx.Model(task).Updates(map[string]any{
+	changes := map[string]any{
 		"status_id": statusID, "version": task.Version, "updated_at": now, "completed_at": task.CompletedAt,
-	}).Error; err != nil {
+	}
+	if task.CompletedAt == nil {
+		changes["result_submitted_at"] = nil
+	}
+	if err := tx.Model(task).Updates(changes).Error; err != nil {
 		return err
 	}
 	if err := tx.Delete(review).Error; err != nil {

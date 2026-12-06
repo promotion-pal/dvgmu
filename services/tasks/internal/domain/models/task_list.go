@@ -3,17 +3,21 @@ package models
 import "time"
 
 type TaskListItem struct {
-	UUID         string
-	Number       string
-	Title        string
-	CreatedAt    time.Time
-	ServiceID    int64
-	ServiceName  string
-	StatusID     int64
-	StatusName   string
-	StatusColor  string
-	PriorityID   int64
-	PriorityName string
+	UUID              string
+	Number            string
+	Title             string
+	CreatedAt         time.Time
+	ServiceID         int64
+	ServiceName       string
+	StatusID          int64
+	StatusName        string
+	StatusColor       string
+	PriorityID        int64
+	PriorityName      string
+	SLADueAt          *time.Time
+	ResultSubmittedAt *time.Time
+	FirstResponseAt   *time.Time
+	CompletedAt       *time.Time
 }
 
 type TaskDetails struct {
@@ -27,7 +31,6 @@ type TaskDetails struct {
 	FormSchema              *string
 	AssigneeUUID            *string
 	Result                  *string
-	CompletedAt             *time.Time
 	RoutingOutcome          RouteOutcome
 	CanStart                bool
 	CanComplete             bool

@@ -23,6 +23,64 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type TaskSlaState int32
+
+const (
+	TaskSlaState_TASK_SLA_STATE_UNSPECIFIED       TaskSlaState = 0
+	TaskSlaState_TASK_SLA_STATE_NO_DEADLINE       TaskSlaState = 1
+	TaskSlaState_TASK_SLA_STATE_IN_TIME           TaskSlaState = 2
+	TaskSlaState_TASK_SLA_STATE_OVERDUE           TaskSlaState = 3
+	TaskSlaState_TASK_SLA_STATE_COMPLETED_IN_TIME TaskSlaState = 4
+	TaskSlaState_TASK_SLA_STATE_COMPLETED_LATE    TaskSlaState = 5
+)
+
+// Enum value maps for TaskSlaState.
+var (
+	TaskSlaState_name = map[int32]string{
+		0: "TASK_SLA_STATE_UNSPECIFIED",
+		1: "TASK_SLA_STATE_NO_DEADLINE",
+		2: "TASK_SLA_STATE_IN_TIME",
+		3: "TASK_SLA_STATE_OVERDUE",
+		4: "TASK_SLA_STATE_COMPLETED_IN_TIME",
+		5: "TASK_SLA_STATE_COMPLETED_LATE",
+	}
+	TaskSlaState_value = map[string]int32{
+		"TASK_SLA_STATE_UNSPECIFIED":       0,
+		"TASK_SLA_STATE_NO_DEADLINE":       1,
+		"TASK_SLA_STATE_IN_TIME":           2,
+		"TASK_SLA_STATE_OVERDUE":           3,
+		"TASK_SLA_STATE_COMPLETED_IN_TIME": 4,
+		"TASK_SLA_STATE_COMPLETED_LATE":    5,
+	}
+)
+
+func (x TaskSlaState) Enum() *TaskSlaState {
+	p := new(TaskSlaState)
+	*p = x
+	return p
+}
+
+func (x TaskSlaState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TaskSlaState) Descriptor() protoreflect.EnumDescriptor {
+	return file_tasks_entity_task_proto_enumTypes[0].Descriptor()
+}
+
+func (TaskSlaState) Type() protoreflect.EnumType {
+	return &file_tasks_entity_task_proto_enumTypes[0]
+}
+
+func (x TaskSlaState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TaskSlaState.Descriptor instead.
+func (TaskSlaState) EnumDescriptor() ([]byte, []int) {
+	return file_tasks_entity_task_proto_rawDescGZIP(), []int{0}
+}
+
 type Task struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Uuid          string                 `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
@@ -40,6 +98,7 @@ type Task struct {
 	ExtraFields   *structpb.Struct       `protobuf:"bytes,13,opt,name=extra_fields,json=extraFields,proto3" json:"extra_fields,omitempty"`
 	Result        *string                `protobuf:"bytes,14,opt,name=result,proto3,oneof" json:"result,omitempty"`
 	CompletedAt   *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
+	Sla           *TaskSla               `protobuf:"bytes,16,opt,name=sla,proto3" json:"sla,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -179,11 +238,87 @@ func (x *Task) GetCompletedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Task) GetSla() *TaskSla {
+	if x != nil {
+		return x.Sla
+	}
+	return nil
+}
+
+type TaskSla struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	DueAt           *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=due_at,json=dueAt,proto3" json:"due_at,omitempty"`
+	State           TaskSlaState           `protobuf:"varint,2,opt,name=state,proto3,enum=tasks.entity.TaskSlaState" json:"state,omitempty"`
+	FirstResponseAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=first_response_at,json=firstResponseAt,proto3" json:"first_response_at,omitempty"`
+	// Elapsed calendar seconds from registration to the first response.
+	FirstResponseSeconds *int64 `protobuf:"varint,4,opt,name=first_response_seconds,json=firstResponseSeconds,proto3,oneof" json:"first_response_seconds,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *TaskSla) Reset() {
+	*x = TaskSla{}
+	mi := &file_tasks_entity_task_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskSla) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskSla) ProtoMessage() {}
+
+func (x *TaskSla) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_entity_task_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskSla.ProtoReflect.Descriptor instead.
+func (*TaskSla) Descriptor() ([]byte, []int) {
+	return file_tasks_entity_task_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *TaskSla) GetDueAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DueAt
+	}
+	return nil
+}
+
+func (x *TaskSla) GetState() TaskSlaState {
+	if x != nil {
+		return x.State
+	}
+	return TaskSlaState_TASK_SLA_STATE_UNSPECIFIED
+}
+
+func (x *TaskSla) GetFirstResponseAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.FirstResponseAt
+	}
+	return nil
+}
+
+func (x *TaskSla) GetFirstResponseSeconds() int64 {
+	if x != nil && x.FirstResponseSeconds != nil {
+		return *x.FirstResponseSeconds
+	}
+	return 0
+}
+
 var File_tasks_entity_task_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_task_proto_rawDesc = "" +
 	"\n" +
-	"\x17tasks/entity/task.proto\x12\ftasks.entity\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xc0\x04\n" +
+	"\x17tasks/entity/task.proto\x12\ftasks.entity\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xe9\x04\n" +
 	"\x04Task\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\tR\x06number\x12\x14\n" +
@@ -204,8 +339,22 @@ const file_tasks_entity_task_proto_rawDesc = "" +
 	"\fform_version\x18\f \x01(\x03R\vformVersion\x12:\n" +
 	"\fextra_fields\x18\r \x01(\v2\x17.google.protobuf.StructR\vextraFields\x12\x1b\n" +
 	"\x06result\x18\x0e \x01(\tH\x00R\x06result\x88\x01\x01\x12=\n" +
-	"\fcompleted_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAtB\t\n" +
-	"\a_resultB\x8b\x01\n" +
+	"\fcompleted_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\x12'\n" +
+	"\x03sla\x18\x10 \x01(\v2\x15.tasks.entity.TaskSlaR\x03slaB\t\n" +
+	"\a_result\"\x8c\x02\n" +
+	"\aTaskSla\x121\n" +
+	"\x06due_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05dueAt\x120\n" +
+	"\x05state\x18\x02 \x01(\x0e2\x1a.tasks.entity.TaskSlaStateR\x05state\x12F\n" +
+	"\x11first_response_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0ffirstResponseAt\x129\n" +
+	"\x16first_response_seconds\x18\x04 \x01(\x03H\x00R\x14firstResponseSeconds\x88\x01\x01B\x19\n" +
+	"\x17_first_response_seconds*\xcf\x01\n" +
+	"\fTaskSlaState\x12\x1e\n" +
+	"\x1aTASK_SLA_STATE_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aTASK_SLA_STATE_NO_DEADLINE\x10\x01\x12\x1a\n" +
+	"\x16TASK_SLA_STATE_IN_TIME\x10\x02\x12\x1a\n" +
+	"\x16TASK_SLA_STATE_OVERDUE\x10\x03\x12$\n" +
+	" TASK_SLA_STATE_COMPLETED_IN_TIME\x10\x04\x12!\n" +
+	"\x1dTASK_SLA_STATE_COMPLETED_LATE\x10\x05B\x8b\x01\n" +
 	"\x10com.tasks.entityB\tTaskProtoP\x01Z\x1bfesmu/contract/tasks/entity\xa2\x02\x03TEX\xaa\x02\fTasks.Entity\xca\x02\fTasks\\Entity\xe2\x02\x18Tasks\\Entity\\GPBMetadata\xea\x02\rTasks::Entityb\x06proto3"
 
 var (
@@ -220,22 +369,29 @@ func file_tasks_entity_task_proto_rawDescGZIP() []byte {
 	return file_tasks_entity_task_proto_rawDescData
 }
 
-var file_tasks_entity_task_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_tasks_entity_task_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_tasks_entity_task_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_tasks_entity_task_proto_goTypes = []any{
-	(*Task)(nil),                  // 0: tasks.entity.Task
-	(*timestamppb.Timestamp)(nil), // 1: google.protobuf.Timestamp
-	(*structpb.Struct)(nil),       // 2: google.protobuf.Struct
+	(TaskSlaState)(0),             // 0: tasks.entity.TaskSlaState
+	(*Task)(nil),                  // 1: tasks.entity.Task
+	(*TaskSla)(nil),               // 2: tasks.entity.TaskSla
+	(*timestamppb.Timestamp)(nil), // 3: google.protobuf.Timestamp
+	(*structpb.Struct)(nil),       // 4: google.protobuf.Struct
 }
 var file_tasks_entity_task_proto_depIdxs = []int32{
-	1, // 0: tasks.entity.Task.created_at:type_name -> google.protobuf.Timestamp
-	1, // 1: tasks.entity.Task.updated_at:type_name -> google.protobuf.Timestamp
-	2, // 2: tasks.entity.Task.extra_fields:type_name -> google.protobuf.Struct
-	1, // 3: tasks.entity.Task.completed_at:type_name -> google.protobuf.Timestamp
-	4, // [4:4] is the sub-list for method output_type
-	4, // [4:4] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	3, // 0: tasks.entity.Task.created_at:type_name -> google.protobuf.Timestamp
+	3, // 1: tasks.entity.Task.updated_at:type_name -> google.protobuf.Timestamp
+	4, // 2: tasks.entity.Task.extra_fields:type_name -> google.protobuf.Struct
+	3, // 3: tasks.entity.Task.completed_at:type_name -> google.protobuf.Timestamp
+	2, // 4: tasks.entity.Task.sla:type_name -> tasks.entity.TaskSla
+	3, // 5: tasks.entity.TaskSla.due_at:type_name -> google.protobuf.Timestamp
+	0, // 6: tasks.entity.TaskSla.state:type_name -> tasks.entity.TaskSlaState
+	3, // 7: tasks.entity.TaskSla.first_response_at:type_name -> google.protobuf.Timestamp
+	8, // [8:8] is the sub-list for method output_type
+	8, // [8:8] is the sub-list for method input_type
+	8, // [8:8] is the sub-list for extension type_name
+	8, // [8:8] is the sub-list for extension extendee
+	0, // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_tasks_entity_task_proto_init() }
@@ -244,18 +400,20 @@ func file_tasks_entity_task_proto_init() {
 		return
 	}
 	file_tasks_entity_task_proto_msgTypes[0].OneofWrappers = []any{}
+	file_tasks_entity_task_proto_msgTypes[1].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_entity_task_proto_rawDesc), len(file_tasks_entity_task_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   1,
+			NumEnums:      1,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_tasks_entity_task_proto_goTypes,
 		DependencyIndexes: file_tasks_entity_task_proto_depIdxs,
+		EnumInfos:         file_tasks_entity_task_proto_enumTypes,
 		MessageInfos:      file_tasks_entity_task_proto_msgTypes,
 	}.Build()
 	File_tasks_entity_task_proto = out.File

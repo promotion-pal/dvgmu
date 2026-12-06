@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"connectrpc.com/connect"
 	"dvgmu/tasks/internal/access"
@@ -48,6 +49,7 @@ func (c *TaskController) CreateTask(ctx context.Context, req *connect.Request[ap
 		CreatedAt: timestamppb.New(task.CreatedAt), UpdatedAt: timestamppb.New(task.UpdatedAt), Version: task.Version,
 		ServiceId: *task.ServiceID, DirectionId: *task.DirectionID, StatusId: *task.StatusID, PriorityId: *task.PriorityID,
 		FormVersion: input.FormVersion, ExtraFields: input.ExtraFields,
+		Sla: taskSLA(task.SLADueAt, task.ResultSubmittedAt, task.CompletedAt, task.FirstResponseAt, task.CreatedAt, time.Now()),
 	}}), nil
 }
 
@@ -134,6 +136,7 @@ func taskDetailsMessage(details models.TaskDetails) (*entity.Task, *entity.Servi
 		CreatedAt: timestamppb.New(details.CreatedAt), UpdatedAt: timestamppb.New(details.UpdatedAt), Version: details.Version,
 		ServiceId: details.ServiceID, DirectionId: details.DirectionID, StatusId: details.StatusID, PriorityId: details.PriorityID,
 		FormVersion: details.FormVersion, ExtraFields: extraFields, Result: details.Result, CompletedAt: completedAt,
+		Sla: taskSLA(details.SLADueAt, details.ResultSubmittedAt, details.CompletedAt, details.FirstResponseAt, details.CreatedAt, time.Now()),
 	}, formSchema, nil
 }
 
