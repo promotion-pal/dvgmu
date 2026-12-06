@@ -32,6 +32,9 @@ type Task struct {
 	ResultSubmittedAt            *time.Time
 	FirstResponseAt              *time.Time
 	CompletedAt                  *time.Time
+	DisputeDueAt                 *time.Time
+	DisputeReturnStatusID        *int64
+	DisputeReturnStatus          Status       `gorm:"constraint:fk_tasks_dispute_return_status"`
 	ReviewDueAt                  *time.Time   `gorm:"-"`
 	RoutingOutcome               RouteOutcome `gorm:"type:text"`
 }

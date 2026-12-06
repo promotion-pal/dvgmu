@@ -32,6 +32,7 @@ service TaskService {
   rpc AnswerTaskClarification(AnswerTaskClarificationRequest) returns (AnswerTaskClarificationResponse);
   rpc StartTask(StartTaskRequest) returns (StartTaskResponse);
   rpc GetTaskResultReview(GetTaskResultReviewRequest) returns (GetTaskResultReviewResponse);
+  rpc DisputeTaskResult(DisputeTaskResultRequest) returns (DisputeTaskResultResponse);
   rpc DecideTaskResult(DecideTaskResultRequest) returns (DecideTaskResultResponse);
   rpc CompleteTask(CompleteTaskRequest) returns (CompleteTaskResponse);
 }
@@ -294,6 +295,7 @@ message CompleteTaskResponse {
   int64 version = 2;
   google.protobuf.Timestamp completed_at = 3;
   google.protobuf.Timestamp review_due_at = 4;
+  google.protobuf.Timestamp dispute_due_at = 5;
 }
 
 message TransferTaskRequest {
@@ -459,4 +461,15 @@ message QueueTaskHistoryEvent {
   optional string from_queue_code = 7;
   optional string to_queue_code = 8;
   optional string reason = 9;
+}
+
+message DisputeTaskResultRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  string reason = 3;
+}
+
+message DisputeTaskResultResponse {
+  int64 status_id = 1;
+  int64 version = 2;
 }

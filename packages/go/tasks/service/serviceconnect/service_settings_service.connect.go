@@ -69,6 +69,12 @@ const (
 	// ServiceSettingsServiceUpdateResultReviewSettingsProcedure is the fully-qualified name of the
 	// ServiceSettingsService's UpdateResultReviewSettings RPC.
 	ServiceSettingsServiceUpdateResultReviewSettingsProcedure = "/tasks.service.ServiceSettingsService/UpdateResultReviewSettings"
+	// ServiceSettingsServiceGetResultDisputeSettingsProcedure is the fully-qualified name of the
+	// ServiceSettingsService's GetResultDisputeSettings RPC.
+	ServiceSettingsServiceGetResultDisputeSettingsProcedure = "/tasks.service.ServiceSettingsService/GetResultDisputeSettings"
+	// ServiceSettingsServiceUpdateResultDisputeSettingsProcedure is the fully-qualified name of the
+	// ServiceSettingsService's UpdateResultDisputeSettings RPC.
+	ServiceSettingsServiceUpdateResultDisputeSettingsProcedure = "/tasks.service.ServiceSettingsService/UpdateResultDisputeSettings"
 )
 
 // ServiceSettingsServiceClient is a client for the tasks.service.ServiceSettingsService service.
@@ -85,6 +91,8 @@ type ServiceSettingsServiceClient interface {
 	UpdateServiceSla(context.Context, *connect.Request[service.UpdateServiceSlaRequest]) (*connect.Response[service.UpdateServiceSlaResponse], error)
 	GetResultReviewSettings(context.Context, *connect.Request[service.GetResultReviewSettingsRequest]) (*connect.Response[service.GetResultReviewSettingsResponse], error)
 	UpdateResultReviewSettings(context.Context, *connect.Request[service.UpdateResultReviewSettingsRequest]) (*connect.Response[service.UpdateResultReviewSettingsResponse], error)
+	GetResultDisputeSettings(context.Context, *connect.Request[service.GetResultDisputeSettingsRequest]) (*connect.Response[service.GetResultDisputeSettingsResponse], error)
+	UpdateResultDisputeSettings(context.Context, *connect.Request[service.UpdateResultDisputeSettingsRequest]) (*connect.Response[service.UpdateResultDisputeSettingsResponse], error)
 }
 
 // NewServiceSettingsServiceClient constructs a client for the tasks.service.ServiceSettingsService
@@ -170,6 +178,18 @@ func NewServiceSettingsServiceClient(httpClient connect.HTTPClient, baseURL stri
 			connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateResultReviewSettings")),
 			connect.WithClientOptions(opts...),
 		),
+		getResultDisputeSettings: connect.NewClient[service.GetResultDisputeSettingsRequest, service.GetResultDisputeSettingsResponse](
+			httpClient,
+			baseURL+ServiceSettingsServiceGetResultDisputeSettingsProcedure,
+			connect.WithSchema(serviceSettingsServiceMethods.ByName("GetResultDisputeSettings")),
+			connect.WithClientOptions(opts...),
+		),
+		updateResultDisputeSettings: connect.NewClient[service.UpdateResultDisputeSettingsRequest, service.UpdateResultDisputeSettingsResponse](
+			httpClient,
+			baseURL+ServiceSettingsServiceUpdateResultDisputeSettingsProcedure,
+			connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateResultDisputeSettings")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -187,6 +207,8 @@ type serviceSettingsServiceClient struct {
 	updateServiceSla              *connect.Client[service.UpdateServiceSlaRequest, service.UpdateServiceSlaResponse]
 	getResultReviewSettings       *connect.Client[service.GetResultReviewSettingsRequest, service.GetResultReviewSettingsResponse]
 	updateResultReviewSettings    *connect.Client[service.UpdateResultReviewSettingsRequest, service.UpdateResultReviewSettingsResponse]
+	getResultDisputeSettings      *connect.Client[service.GetResultDisputeSettingsRequest, service.GetResultDisputeSettingsResponse]
+	updateResultDisputeSettings   *connect.Client[service.UpdateResultDisputeSettingsRequest, service.UpdateResultDisputeSettingsResponse]
 }
 
 // GetServiceSettings calls tasks.service.ServiceSettingsService.GetServiceSettings.
@@ -251,6 +273,17 @@ func (c *serviceSettingsServiceClient) UpdateResultReviewSettings(ctx context.Co
 	return c.updateResultReviewSettings.CallUnary(ctx, req)
 }
 
+// GetResultDisputeSettings calls tasks.service.ServiceSettingsService.GetResultDisputeSettings.
+func (c *serviceSettingsServiceClient) GetResultDisputeSettings(ctx context.Context, req *connect.Request[service.GetResultDisputeSettingsRequest]) (*connect.Response[service.GetResultDisputeSettingsResponse], error) {
+	return c.getResultDisputeSettings.CallUnary(ctx, req)
+}
+
+// UpdateResultDisputeSettings calls
+// tasks.service.ServiceSettingsService.UpdateResultDisputeSettings.
+func (c *serviceSettingsServiceClient) UpdateResultDisputeSettings(ctx context.Context, req *connect.Request[service.UpdateResultDisputeSettingsRequest]) (*connect.Response[service.UpdateResultDisputeSettingsResponse], error) {
+	return c.updateResultDisputeSettings.CallUnary(ctx, req)
+}
+
 // ServiceSettingsServiceHandler is an implementation of the tasks.service.ServiceSettingsService
 // service.
 type ServiceSettingsServiceHandler interface {
@@ -266,6 +299,8 @@ type ServiceSettingsServiceHandler interface {
 	UpdateServiceSla(context.Context, *connect.Request[service.UpdateServiceSlaRequest]) (*connect.Response[service.UpdateServiceSlaResponse], error)
 	GetResultReviewSettings(context.Context, *connect.Request[service.GetResultReviewSettingsRequest]) (*connect.Response[service.GetResultReviewSettingsResponse], error)
 	UpdateResultReviewSettings(context.Context, *connect.Request[service.UpdateResultReviewSettingsRequest]) (*connect.Response[service.UpdateResultReviewSettingsResponse], error)
+	GetResultDisputeSettings(context.Context, *connect.Request[service.GetResultDisputeSettingsRequest]) (*connect.Response[service.GetResultDisputeSettingsResponse], error)
+	UpdateResultDisputeSettings(context.Context, *connect.Request[service.UpdateResultDisputeSettingsRequest]) (*connect.Response[service.UpdateResultDisputeSettingsResponse], error)
 }
 
 // NewServiceSettingsServiceHandler builds an HTTP handler from the service implementation. It
@@ -347,6 +382,18 @@ func NewServiceSettingsServiceHandler(svc ServiceSettingsServiceHandler, opts ..
 		connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateResultReviewSettings")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serviceSettingsServiceGetResultDisputeSettingsHandler := connect.NewUnaryHandler(
+		ServiceSettingsServiceGetResultDisputeSettingsProcedure,
+		svc.GetResultDisputeSettings,
+		connect.WithSchema(serviceSettingsServiceMethods.ByName("GetResultDisputeSettings")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serviceSettingsServiceUpdateResultDisputeSettingsHandler := connect.NewUnaryHandler(
+		ServiceSettingsServiceUpdateResultDisputeSettingsProcedure,
+		svc.UpdateResultDisputeSettings,
+		connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateResultDisputeSettings")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/tasks.service.ServiceSettingsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ServiceSettingsServiceGetServiceSettingsProcedure:
@@ -373,6 +420,10 @@ func NewServiceSettingsServiceHandler(svc ServiceSettingsServiceHandler, opts ..
 			serviceSettingsServiceGetResultReviewSettingsHandler.ServeHTTP(w, r)
 		case ServiceSettingsServiceUpdateResultReviewSettingsProcedure:
 			serviceSettingsServiceUpdateResultReviewSettingsHandler.ServeHTTP(w, r)
+		case ServiceSettingsServiceGetResultDisputeSettingsProcedure:
+			serviceSettingsServiceGetResultDisputeSettingsHandler.ServeHTTP(w, r)
+		case ServiceSettingsServiceUpdateResultDisputeSettingsProcedure:
+			serviceSettingsServiceUpdateResultDisputeSettingsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -428,4 +479,12 @@ func (UnimplementedServiceSettingsServiceHandler) GetResultReviewSettings(contex
 
 func (UnimplementedServiceSettingsServiceHandler) UpdateResultReviewSettings(context.Context, *connect.Request[service.UpdateResultReviewSettingsRequest]) (*connect.Response[service.UpdateResultReviewSettingsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.UpdateResultReviewSettings is not implemented"))
+}
+
+func (UnimplementedServiceSettingsServiceHandler) GetResultDisputeSettings(context.Context, *connect.Request[service.GetResultDisputeSettingsRequest]) (*connect.Response[service.GetResultDisputeSettingsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.GetResultDisputeSettings is not implemented"))
+}
+
+func (UnimplementedServiceSettingsServiceHandler) UpdateResultDisputeSettings(context.Context, *connect.Request[service.UpdateResultDisputeSettingsRequest]) (*connect.Response[service.UpdateResultDisputeSettingsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.UpdateResultDisputeSettings is not implemented"))
 }

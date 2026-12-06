@@ -31,6 +31,7 @@ type TaskDetails struct {
 	FormSchema              *string
 	AssigneeUUID            *string
 	Result                  *string
+	DisputeDueAt            *time.Time
 	RoutingOutcome          RouteOutcome
 	CanStart                bool
 	CanComplete             bool

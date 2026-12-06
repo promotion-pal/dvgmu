@@ -56,6 +56,8 @@ func New(
 		mux.Handle(serviceconnect.ServiceSettingsServiceGetStartTaskTransitionProcedure, settingsHandler)
 		mux.Handle(serviceconnect.ServiceSettingsServiceGetServiceSlaProcedure, settingsHandler)
 		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateServiceSlaProcedure, settingsHandler)
+		mux.Handle(serviceconnect.ServiceSettingsServiceGetResultDisputeSettingsProcedure, settingsHandler)
+		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateResultDisputeSettingsProcedure, settingsHandler)
 		mux.Handle(serviceconnect.ServiceSettingsServiceGetResultReviewSettingsProcedure, settingsHandler)
 		mux.Handle(serviceconnect.ServiceSettingsServiceUpdateResultReviewSettingsProcedure, settingsHandler)
 		mux.Handle(serviceconnect.ServiceSettingsServiceGetClarificationTransitionProcedure, settingsHandler)

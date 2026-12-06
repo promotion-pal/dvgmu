@@ -88,7 +88,7 @@ func getTaskDetails(query *gorm.DB, taskUUID string) (models.TaskDetails, error)
 
 const taskDetailsColumns = taskSummaryColumns + `, tasks.description, COALESCE(tasks.direction_id, 0) AS direction_id,
 			tasks.updated_at, tasks.version, COALESCE(tasks.form_version, 0) AS form_version,
-			tasks.extra_fields, tasks.assignee_uuid, tasks.result, tasks.routing_outcome, forms.schema AS form_schema`
+			tasks.extra_fields, tasks.assignee_uuid, tasks.result, tasks.dispute_due_at, tasks.routing_outcome, forms.schema AS form_schema`
 
 func taskDetailsQuery(query *gorm.DB, taskUUID string) *gorm.DB {
 	return tasksWithCatalog(query).
@@ -113,7 +113,7 @@ func (s *TaskStorage) GetHistoryMine(ctx context.Context, authorID, taskUUID str
 	// The left join keeps the owned task visible even when it has no public events.
 	err := s.myTasksQuery(ctx, authorID).
 		Select(`events.id AS event_id, events.kind, events.created_at,
-			CASE WHEN events.kind = 'result_returned' THEN events.data->>'reason' END AS reason,
+			CASE WHEN events.kind IN ('result_returned', 'result_disputed') THEN events.data->>'reason' END AS reason,
 			CASE WHEN events.kind = 'registered' THEN events.data->>'registered_by' END AS registered_by,
 			CASE WHEN events.kind = 'registered' THEN events.data->>'channel' END AS intake_channel,
 			CASE WHEN events.kind = 'registered' THEN (events.data->>'received_at')::timestamptz END AS received_at`).

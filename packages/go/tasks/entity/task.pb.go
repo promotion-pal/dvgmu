@@ -82,23 +82,25 @@ func (TaskSlaState) EnumDescriptor() ([]byte, []int) {
 }
 
 type Task struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Uuid          string                 `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
-	Number        string                 `protobuf:"bytes,2,opt,name=number,proto3" json:"number,omitempty"`
-	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	Version       int64                  `protobuf:"varint,6,opt,name=version,proto3" json:"version,omitempty"`
-	ServiceId     int64                  `protobuf:"varint,7,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
-	DirectionId   int64                  `protobuf:"varint,8,opt,name=direction_id,json=directionId,proto3" json:"direction_id,omitempty"`
-	Description   string                 `protobuf:"bytes,9,opt,name=description,proto3" json:"description,omitempty"`
-	StatusId      int64                  `protobuf:"varint,10,opt,name=status_id,json=statusId,proto3" json:"status_id,omitempty"`
-	PriorityId    int64                  `protobuf:"varint,11,opt,name=priority_id,json=priorityId,proto3" json:"priority_id,omitempty"`
-	FormVersion   int64                  `protobuf:"varint,12,opt,name=form_version,json=formVersion,proto3" json:"form_version,omitempty"`
-	ExtraFields   *structpb.Struct       `protobuf:"bytes,13,opt,name=extra_fields,json=extraFields,proto3" json:"extra_fields,omitempty"`
-	Result        *string                `protobuf:"bytes,14,opt,name=result,proto3,oneof" json:"result,omitempty"`
-	CompletedAt   *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
-	Sla           *TaskSla               `protobuf:"bytes,16,opt,name=sla,proto3" json:"sla,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Uuid        string                 `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	Number      string                 `protobuf:"bytes,2,opt,name=number,proto3" json:"number,omitempty"`
+	Title       string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	CreatedAt   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt   *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Version     int64                  `protobuf:"varint,6,opt,name=version,proto3" json:"version,omitempty"`
+	ServiceId   int64                  `protobuf:"varint,7,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
+	DirectionId int64                  `protobuf:"varint,8,opt,name=direction_id,json=directionId,proto3" json:"direction_id,omitempty"`
+	Description string                 `protobuf:"bytes,9,opt,name=description,proto3" json:"description,omitempty"`
+	StatusId    int64                  `protobuf:"varint,10,opt,name=status_id,json=statusId,proto3" json:"status_id,omitempty"`
+	PriorityId  int64                  `protobuf:"varint,11,opt,name=priority_id,json=priorityId,proto3" json:"priority_id,omitempty"`
+	FormVersion int64                  `protobuf:"varint,12,opt,name=form_version,json=formVersion,proto3" json:"form_version,omitempty"`
+	ExtraFields *structpb.Struct       `protobuf:"bytes,13,opt,name=extra_fields,json=extraFields,proto3" json:"extra_fields,omitempty"`
+	Result      *string                `protobuf:"bytes,14,opt,name=result,proto3,oneof" json:"result,omitempty"`
+	CompletedAt *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
+	Sla         *TaskSla               `protobuf:"bytes,16,opt,name=sla,proto3" json:"sla,omitempty"`
+	// Deadline for the author to dispute a directly completed result.
+	DisputeDueAt  *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=dispute_due_at,json=disputeDueAt,proto3" json:"dispute_due_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -245,6 +247,13 @@ func (x *Task) GetSla() *TaskSla {
 	return nil
 }
 
+func (x *Task) GetDisputeDueAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DisputeDueAt
+	}
+	return nil
+}
+
 type TaskSla struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	DueAt           *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=due_at,json=dueAt,proto3" json:"due_at,omitempty"`
@@ -318,7 +327,7 @@ var File_tasks_entity_task_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_task_proto_rawDesc = "" +
 	"\n" +
-	"\x17tasks/entity/task.proto\x12\ftasks.entity\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xe9\x04\n" +
+	"\x17tasks/entity/task.proto\x12\ftasks.entity\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xab\x05\n" +
 	"\x04Task\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\tR\x06number\x12\x14\n" +
@@ -340,7 +349,8 @@ const file_tasks_entity_task_proto_rawDesc = "" +
 	"\fextra_fields\x18\r \x01(\v2\x17.google.protobuf.StructR\vextraFields\x12\x1b\n" +
 	"\x06result\x18\x0e \x01(\tH\x00R\x06result\x88\x01\x01\x12=\n" +
 	"\fcompleted_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\x12'\n" +
-	"\x03sla\x18\x10 \x01(\v2\x15.tasks.entity.TaskSlaR\x03slaB\t\n" +
+	"\x03sla\x18\x10 \x01(\v2\x15.tasks.entity.TaskSlaR\x03sla\x12@\n" +
+	"\x0edispute_due_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\fdisputeDueAtB\t\n" +
 	"\a_result\"\x8c\x02\n" +
 	"\aTaskSla\x121\n" +
 	"\x06due_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05dueAt\x120\n" +
@@ -384,14 +394,15 @@ var file_tasks_entity_task_proto_depIdxs = []int32{
 	4, // 2: tasks.entity.Task.extra_fields:type_name -> google.protobuf.Struct
 	3, // 3: tasks.entity.Task.completed_at:type_name -> google.protobuf.Timestamp
 	2, // 4: tasks.entity.Task.sla:type_name -> tasks.entity.TaskSla
-	3, // 5: tasks.entity.TaskSla.due_at:type_name -> google.protobuf.Timestamp
-	0, // 6: tasks.entity.TaskSla.state:type_name -> tasks.entity.TaskSlaState
-	3, // 7: tasks.entity.TaskSla.first_response_at:type_name -> google.protobuf.Timestamp
-	8, // [8:8] is the sub-list for method output_type
-	8, // [8:8] is the sub-list for method input_type
-	8, // [8:8] is the sub-list for extension type_name
-	8, // [8:8] is the sub-list for extension extendee
-	0, // [0:8] is the sub-list for field type_name
+	3, // 5: tasks.entity.Task.dispute_due_at:type_name -> google.protobuf.Timestamp
+	3, // 6: tasks.entity.TaskSla.due_at:type_name -> google.protobuf.Timestamp
+	0, // 7: tasks.entity.TaskSla.state:type_name -> tasks.entity.TaskSlaState
+	3, // 8: tasks.entity.TaskSla.first_response_at:type_name -> google.protobuf.Timestamp
+	9, // [9:9] is the sub-list for method output_type
+	9, // [9:9] is the sub-list for method input_type
+	9, // [9:9] is the sub-list for extension type_name
+	9, // [9:9] is the sub-list for extension extendee
+	0, // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_tasks_entity_task_proto_init() }

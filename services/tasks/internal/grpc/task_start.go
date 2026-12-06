@@ -38,5 +38,8 @@ func (c *TaskController) CompleteTask(ctx context.Context, req *connect.Request[
 	if task.ReviewDueAt != nil {
 		response.ReviewDueAt = timestamppb.New(*task.ReviewDueAt)
 	}
+	if task.DisputeDueAt != nil {
+		response.DisputeDueAt = timestamppb.New(*task.DisputeDueAt)
+	}
 	return connect.NewResponse(response), nil
 }

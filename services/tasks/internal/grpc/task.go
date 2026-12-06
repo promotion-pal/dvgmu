@@ -135,15 +135,18 @@ func taskDetailsMessage(details models.TaskDetails) (*entity.Task, *entity.Servi
 		}
 	}
 
-	var completedAt *timestamppb.Timestamp
+	var completedAt, disputeDueAt *timestamppb.Timestamp
 	if details.CompletedAt != nil {
 		completedAt = timestamppb.New(*details.CompletedAt)
+	}
+	if details.DisputeDueAt != nil {
+		disputeDueAt = timestamppb.New(*details.DisputeDueAt)
 	}
 	return &entity.Task{
 		Uuid: details.UUID, Number: details.Number, Title: details.Title, Description: details.Description,
 		CreatedAt: timestamppb.New(details.CreatedAt), UpdatedAt: timestamppb.New(details.UpdatedAt), Version: details.Version,
 		ServiceId: details.ServiceID, DirectionId: details.DirectionID, StatusId: details.StatusID, PriorityId: details.PriorityID,
-		FormVersion: details.FormVersion, ExtraFields: extraFields, Result: details.Result, CompletedAt: completedAt,
+		FormVersion: details.FormVersion, ExtraFields: extraFields, Result: details.Result, CompletedAt: completedAt, DisputeDueAt: disputeDueAt,
 		Sla: taskSLA(details.SLADueAt, details.ResultSubmittedAt, details.CompletedAt, details.FirstResponseAt, details.CreatedAt, time.Now()),
 	}, formSchema, nil
 }
@@ -190,7 +193,7 @@ func (c *TaskController) rpcError(err error, failureMessage string) error {
 	case errors.Is(err, storage.ErrTaskServiceUnavailable), errors.Is(err, storage.ErrTaskDefaultsMissing),
 		errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, storage.ErrResultReviewUnavailable), errors.Is(err, storage.ErrClarificationUnavailable), errors.Is(err, storage.ErrTaskStartUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable),
+	case errors.Is(err, storage.ErrResultDisputeUnavailable), errors.Is(err, storage.ErrResultReviewUnavailable), errors.Is(err, storage.ErrClarificationUnavailable), errors.Is(err, storage.ErrTaskStartUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable),
 		errors.Is(err, storage.ErrTaskCompleteUnavailable), errors.Is(err, storage.ErrCompleteStatusesUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, storage.ErrTaskFormChanged), errors.Is(err, storage.ErrTaskVersionConflict):

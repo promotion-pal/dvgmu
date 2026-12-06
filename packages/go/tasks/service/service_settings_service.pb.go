@@ -1451,6 +1451,244 @@ func (x *UpdateServiceSlaResponse) GetCompletionMinutes() int32 {
 	return 0
 }
 
+type ResultDisputeSettings struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ReturnStatusId int64                  `protobuf:"varint,1,opt,name=return_status_id,json=returnStatusId,proto3" json:"return_status_id,omitempty"`
+	// Calendar minutes after direct completion.
+	DisputeTimeoutMinutes int32 `protobuf:"varint,2,opt,name=dispute_timeout_minutes,json=disputeTimeoutMinutes,proto3" json:"dispute_timeout_minutes,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *ResultDisputeSettings) Reset() {
+	*x = ResultDisputeSettings{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResultDisputeSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResultDisputeSettings) ProtoMessage() {}
+
+func (x *ResultDisputeSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResultDisputeSettings.ProtoReflect.Descriptor instead.
+func (*ResultDisputeSettings) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *ResultDisputeSettings) GetReturnStatusId() int64 {
+	if x != nil {
+		return x.ReturnStatusId
+	}
+	return 0
+}
+
+func (x *ResultDisputeSettings) GetDisputeTimeoutMinutes() int32 {
+	if x != nil {
+		return x.DisputeTimeoutMinutes
+	}
+	return 0
+}
+
+type GetResultDisputeSettingsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServiceId     int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetResultDisputeSettingsRequest) Reset() {
+	*x = GetResultDisputeSettingsRequest{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetResultDisputeSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetResultDisputeSettingsRequest) ProtoMessage() {}
+
+func (x *GetResultDisputeSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetResultDisputeSettingsRequest.ProtoReflect.Descriptor instead.
+func (*GetResultDisputeSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *GetResultDisputeSettingsRequest) GetServiceId() int64 {
+	if x != nil {
+		return x.ServiceId
+	}
+	return 0
+}
+
+type GetResultDisputeSettingsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Settings      *ResultDisputeSettings `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetResultDisputeSettingsResponse) Reset() {
+	*x = GetResultDisputeSettingsResponse{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetResultDisputeSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetResultDisputeSettingsResponse) ProtoMessage() {}
+
+func (x *GetResultDisputeSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetResultDisputeSettingsResponse.ProtoReflect.Descriptor instead.
+func (*GetResultDisputeSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *GetResultDisputeSettingsResponse) GetSettings() *ResultDisputeSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+type UpdateResultDisputeSettingsRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	ServiceId int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
+	// Omit to disable disputes for future completions.
+	Settings      *ResultDisputeSettings `protobuf:"bytes,2,opt,name=settings,proto3" json:"settings,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateResultDisputeSettingsRequest) Reset() {
+	*x = UpdateResultDisputeSettingsRequest{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateResultDisputeSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateResultDisputeSettingsRequest) ProtoMessage() {}
+
+func (x *UpdateResultDisputeSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateResultDisputeSettingsRequest.ProtoReflect.Descriptor instead.
+func (*UpdateResultDisputeSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *UpdateResultDisputeSettingsRequest) GetServiceId() int64 {
+	if x != nil {
+		return x.ServiceId
+	}
+	return 0
+}
+
+func (x *UpdateResultDisputeSettingsRequest) GetSettings() *ResultDisputeSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+type UpdateResultDisputeSettingsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Settings      *ResultDisputeSettings `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateResultDisputeSettingsResponse) Reset() {
+	*x = UpdateResultDisputeSettingsResponse{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateResultDisputeSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateResultDisputeSettingsResponse) ProtoMessage() {}
+
+func (x *UpdateResultDisputeSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateResultDisputeSettingsResponse.ProtoReflect.Descriptor instead.
+func (*UpdateResultDisputeSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *UpdateResultDisputeSettingsResponse) GetSettings() *ResultDisputeSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
 var File_tasks_service_service_settings_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_service_settings_service_proto_rawDesc = "" +
@@ -1569,7 +1807,21 @@ const file_tasks_service_service_settings_service_proto_rawDesc = "" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\x12-\n" +
 	"\x12completion_minutes\x18\x02 \x01(\x05R\x11completionMinutes\"I\n" +
 	"\x18UpdateServiceSlaResponse\x12-\n" +
-	"\x12completion_minutes\x18\x01 \x01(\x05R\x11completionMinutes2\xc8\v\n" +
+	"\x12completion_minutes\x18\x01 \x01(\x05R\x11completionMinutes\"y\n" +
+	"\x15ResultDisputeSettings\x12(\n" +
+	"\x10return_status_id\x18\x01 \x01(\x03R\x0ereturnStatusId\x126\n" +
+	"\x17dispute_timeout_minutes\x18\x02 \x01(\x05R\x15disputeTimeoutMinutes\"@\n" +
+	"\x1fGetResultDisputeSettingsRequest\x12\x1d\n" +
+	"\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\"d\n" +
+	" GetResultDisputeSettingsResponse\x12@\n" +
+	"\bsettings\x18\x01 \x01(\v2$.tasks.service.ResultDisputeSettingsR\bsettings\"\x85\x01\n" +
+	"\"UpdateResultDisputeSettingsRequest\x12\x1d\n" +
+	"\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\x12@\n" +
+	"\bsettings\x18\x02 \x01(\v2$.tasks.service.ResultDisputeSettingsR\bsettings\"g\n" +
+	"#UpdateResultDisputeSettingsResponse\x12@\n" +
+	"\bsettings\x18\x01 \x01(\v2$.tasks.service.ResultDisputeSettingsR\bsettings2\xcc\r\n" +
 	"\x16ServiceSettingsService\x12i\n" +
 	"\x12GetServiceSettings\x12(.tasks.service.GetServiceSettingsRequest\x1a).tasks.service.GetServiceSettingsResponse\x12r\n" +
 	"\x15UpdateServiceSettings\x12+.tasks.service.UpdateServiceSettingsRequest\x1a,.tasks.service.UpdateServiceSettingsResponse\x12u\n" +
@@ -1582,7 +1834,9 @@ const file_tasks_service_service_settings_service_proto_rawDesc = "" +
 	"\rGetServiceSla\x12#.tasks.service.GetServiceSlaRequest\x1a$.tasks.service.GetServiceSlaResponse\x12c\n" +
 	"\x10UpdateServiceSla\x12&.tasks.service.UpdateServiceSlaRequest\x1a'.tasks.service.UpdateServiceSlaResponse\x12x\n" +
 	"\x17GetResultReviewSettings\x12-.tasks.service.GetResultReviewSettingsRequest\x1a..tasks.service.GetResultReviewSettingsResponse\x12\x81\x01\n" +
-	"\x1aUpdateResultReviewSettings\x120.tasks.service.UpdateResultReviewSettingsRequest\x1a1.tasks.service.UpdateResultReviewSettingsResponseB\xa3\x01\n" +
+	"\x1aUpdateResultReviewSettings\x120.tasks.service.UpdateResultReviewSettingsRequest\x1a1.tasks.service.UpdateResultReviewSettingsResponse\x12{\n" +
+	"\x18GetResultDisputeSettings\x12..tasks.service.GetResultDisputeSettingsRequest\x1a/.tasks.service.GetResultDisputeSettingsResponse\x12\x84\x01\n" +
+	"\x1bUpdateResultDisputeSettings\x121.tasks.service.UpdateResultDisputeSettingsRequest\x1a2.tasks.service.UpdateResultDisputeSettingsResponseB\xa3\x01\n" +
 	"\x11com.tasks.serviceB\x1bServiceSettingsServiceProtoP\x01Z\x1cfesmu/contract/tasks/service\xa2\x02\x03TSX\xaa\x02\rTasks.Service\xca\x02\rTasks\\Service\xe2\x02\x19Tasks\\Service\\GPBMetadata\xea\x02\x0eTasks::Serviceb\x06proto3"
 
 var (
@@ -1597,7 +1851,7 @@ func file_tasks_service_service_settings_service_proto_rawDescGZIP() []byte {
 	return file_tasks_service_service_settings_service_proto_rawDescData
 }
 
-var file_tasks_service_service_settings_service_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_tasks_service_service_settings_service_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_tasks_service_service_settings_service_proto_goTypes = []any{
 	(*ServiceSettings)(nil),                       // 0: tasks.service.ServiceSettings
 	(*GetServiceSettingsRequest)(nil),             // 1: tasks.service.GetServiceSettingsRequest
@@ -1628,6 +1882,11 @@ var file_tasks_service_service_settings_service_proto_goTypes = []any{
 	(*GetServiceSlaResponse)(nil),                 // 26: tasks.service.GetServiceSlaResponse
 	(*UpdateServiceSlaRequest)(nil),               // 27: tasks.service.UpdateServiceSlaRequest
 	(*UpdateServiceSlaResponse)(nil),              // 28: tasks.service.UpdateServiceSlaResponse
+	(*ResultDisputeSettings)(nil),                 // 29: tasks.service.ResultDisputeSettings
+	(*GetResultDisputeSettingsRequest)(nil),       // 30: tasks.service.GetResultDisputeSettingsRequest
+	(*GetResultDisputeSettingsResponse)(nil),      // 31: tasks.service.GetResultDisputeSettingsResponse
+	(*UpdateResultDisputeSettingsRequest)(nil),    // 32: tasks.service.UpdateResultDisputeSettingsRequest
+	(*UpdateResultDisputeSettingsResponse)(nil),   // 33: tasks.service.UpdateResultDisputeSettingsResponse
 }
 var file_tasks_service_service_settings_service_proto_depIdxs = []int32{
 	0,  // 0: tasks.service.GetServiceSettingsResponse.settings:type_name -> tasks.service.ServiceSettings
@@ -1645,35 +1904,42 @@ var file_tasks_service_service_settings_service_proto_depIdxs = []int32{
 	20, // 12: tasks.service.GetResultReviewSettingsResponse.settings:type_name -> tasks.service.ResultReviewSettings
 	20, // 13: tasks.service.UpdateResultReviewSettingsRequest.settings:type_name -> tasks.service.ResultReviewSettings
 	20, // 14: tasks.service.UpdateResultReviewSettingsResponse.settings:type_name -> tasks.service.ResultReviewSettings
-	1,  // 15: tasks.service.ServiceSettingsService.GetServiceSettings:input_type -> tasks.service.GetServiceSettingsRequest
-	3,  // 16: tasks.service.ServiceSettingsService.UpdateServiceSettings:input_type -> tasks.service.UpdateServiceSettingsRequest
-	6,  // 17: tasks.service.ServiceSettingsService.GetStartTaskTransition:input_type -> tasks.service.GetStartTaskTransitionRequest
-	8,  // 18: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:input_type -> tasks.service.UpdateStartTaskTransitionRequest
-	16, // 19: tasks.service.ServiceSettingsService.GetClarificationTransition:input_type -> tasks.service.GetClarificationTransitionRequest
-	18, // 20: tasks.service.ServiceSettingsService.UpdateClarificationTransition:input_type -> tasks.service.UpdateClarificationTransitionRequest
-	11, // 21: tasks.service.ServiceSettingsService.GetCompleteTaskTransition:input_type -> tasks.service.GetCompleteTaskTransitionRequest
-	13, // 22: tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition:input_type -> tasks.service.UpdateCompleteTaskTransitionRequest
-	25, // 23: tasks.service.ServiceSettingsService.GetServiceSla:input_type -> tasks.service.GetServiceSlaRequest
-	27, // 24: tasks.service.ServiceSettingsService.UpdateServiceSla:input_type -> tasks.service.UpdateServiceSlaRequest
-	21, // 25: tasks.service.ServiceSettingsService.GetResultReviewSettings:input_type -> tasks.service.GetResultReviewSettingsRequest
-	23, // 26: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:input_type -> tasks.service.UpdateResultReviewSettingsRequest
-	2,  // 27: tasks.service.ServiceSettingsService.GetServiceSettings:output_type -> tasks.service.GetServiceSettingsResponse
-	4,  // 28: tasks.service.ServiceSettingsService.UpdateServiceSettings:output_type -> tasks.service.UpdateServiceSettingsResponse
-	7,  // 29: tasks.service.ServiceSettingsService.GetStartTaskTransition:output_type -> tasks.service.GetStartTaskTransitionResponse
-	9,  // 30: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:output_type -> tasks.service.UpdateStartTaskTransitionResponse
-	17, // 31: tasks.service.ServiceSettingsService.GetClarificationTransition:output_type -> tasks.service.GetClarificationTransitionResponse
-	19, // 32: tasks.service.ServiceSettingsService.UpdateClarificationTransition:output_type -> tasks.service.UpdateClarificationTransitionResponse
-	12, // 33: tasks.service.ServiceSettingsService.GetCompleteTaskTransition:output_type -> tasks.service.GetCompleteTaskTransitionResponse
-	14, // 34: tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition:output_type -> tasks.service.UpdateCompleteTaskTransitionResponse
-	26, // 35: tasks.service.ServiceSettingsService.GetServiceSla:output_type -> tasks.service.GetServiceSlaResponse
-	28, // 36: tasks.service.ServiceSettingsService.UpdateServiceSla:output_type -> tasks.service.UpdateServiceSlaResponse
-	22, // 37: tasks.service.ServiceSettingsService.GetResultReviewSettings:output_type -> tasks.service.GetResultReviewSettingsResponse
-	24, // 38: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:output_type -> tasks.service.UpdateResultReviewSettingsResponse
-	27, // [27:39] is the sub-list for method output_type
-	15, // [15:27] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	29, // 15: tasks.service.GetResultDisputeSettingsResponse.settings:type_name -> tasks.service.ResultDisputeSettings
+	29, // 16: tasks.service.UpdateResultDisputeSettingsRequest.settings:type_name -> tasks.service.ResultDisputeSettings
+	29, // 17: tasks.service.UpdateResultDisputeSettingsResponse.settings:type_name -> tasks.service.ResultDisputeSettings
+	1,  // 18: tasks.service.ServiceSettingsService.GetServiceSettings:input_type -> tasks.service.GetServiceSettingsRequest
+	3,  // 19: tasks.service.ServiceSettingsService.UpdateServiceSettings:input_type -> tasks.service.UpdateServiceSettingsRequest
+	6,  // 20: tasks.service.ServiceSettingsService.GetStartTaskTransition:input_type -> tasks.service.GetStartTaskTransitionRequest
+	8,  // 21: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:input_type -> tasks.service.UpdateStartTaskTransitionRequest
+	16, // 22: tasks.service.ServiceSettingsService.GetClarificationTransition:input_type -> tasks.service.GetClarificationTransitionRequest
+	18, // 23: tasks.service.ServiceSettingsService.UpdateClarificationTransition:input_type -> tasks.service.UpdateClarificationTransitionRequest
+	11, // 24: tasks.service.ServiceSettingsService.GetCompleteTaskTransition:input_type -> tasks.service.GetCompleteTaskTransitionRequest
+	13, // 25: tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition:input_type -> tasks.service.UpdateCompleteTaskTransitionRequest
+	25, // 26: tasks.service.ServiceSettingsService.GetServiceSla:input_type -> tasks.service.GetServiceSlaRequest
+	27, // 27: tasks.service.ServiceSettingsService.UpdateServiceSla:input_type -> tasks.service.UpdateServiceSlaRequest
+	21, // 28: tasks.service.ServiceSettingsService.GetResultReviewSettings:input_type -> tasks.service.GetResultReviewSettingsRequest
+	23, // 29: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:input_type -> tasks.service.UpdateResultReviewSettingsRequest
+	30, // 30: tasks.service.ServiceSettingsService.GetResultDisputeSettings:input_type -> tasks.service.GetResultDisputeSettingsRequest
+	32, // 31: tasks.service.ServiceSettingsService.UpdateResultDisputeSettings:input_type -> tasks.service.UpdateResultDisputeSettingsRequest
+	2,  // 32: tasks.service.ServiceSettingsService.GetServiceSettings:output_type -> tasks.service.GetServiceSettingsResponse
+	4,  // 33: tasks.service.ServiceSettingsService.UpdateServiceSettings:output_type -> tasks.service.UpdateServiceSettingsResponse
+	7,  // 34: tasks.service.ServiceSettingsService.GetStartTaskTransition:output_type -> tasks.service.GetStartTaskTransitionResponse
+	9,  // 35: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:output_type -> tasks.service.UpdateStartTaskTransitionResponse
+	17, // 36: tasks.service.ServiceSettingsService.GetClarificationTransition:output_type -> tasks.service.GetClarificationTransitionResponse
+	19, // 37: tasks.service.ServiceSettingsService.UpdateClarificationTransition:output_type -> tasks.service.UpdateClarificationTransitionResponse
+	12, // 38: tasks.service.ServiceSettingsService.GetCompleteTaskTransition:output_type -> tasks.service.GetCompleteTaskTransitionResponse
+	14, // 39: tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition:output_type -> tasks.service.UpdateCompleteTaskTransitionResponse
+	26, // 40: tasks.service.ServiceSettingsService.GetServiceSla:output_type -> tasks.service.GetServiceSlaResponse
+	28, // 41: tasks.service.ServiceSettingsService.UpdateServiceSla:output_type -> tasks.service.UpdateServiceSlaResponse
+	22, // 42: tasks.service.ServiceSettingsService.GetResultReviewSettings:output_type -> tasks.service.GetResultReviewSettingsResponse
+	24, // 43: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:output_type -> tasks.service.UpdateResultReviewSettingsResponse
+	31, // 44: tasks.service.ServiceSettingsService.GetResultDisputeSettings:output_type -> tasks.service.GetResultDisputeSettingsResponse
+	33, // 45: tasks.service.ServiceSettingsService.UpdateResultDisputeSettings:output_type -> tasks.service.UpdateResultDisputeSettingsResponse
+	32, // [32:46] is the sub-list for method output_type
+	18, // [18:32] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_tasks_service_service_settings_service_proto_init() }
@@ -1687,7 +1953,7 @@ func file_tasks_service_service_settings_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_service_service_settings_service_proto_rawDesc), len(file_tasks_service_service_settings_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   29,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

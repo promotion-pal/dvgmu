@@ -108,6 +108,9 @@ func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, acto
 			if review == nil {
 				task.CompletedAt = &now
 				changes["completed_at"] = now
+				if err := openResultDisputeWindow(tx, &task, now, changes); err != nil {
+					return err
+				}
 			}
 		}
 		if err := tx.Model(&task).Updates(changes).Error; err != nil {

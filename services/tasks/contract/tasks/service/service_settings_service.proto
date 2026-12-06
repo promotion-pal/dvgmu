@@ -15,6 +15,8 @@ service ServiceSettingsService {
   rpc UpdateServiceSla(UpdateServiceSlaRequest) returns (UpdateServiceSlaResponse);
   rpc GetResultReviewSettings(GetResultReviewSettingsRequest) returns (GetResultReviewSettingsResponse);
   rpc UpdateResultReviewSettings(UpdateResultReviewSettingsRequest) returns (UpdateResultReviewSettingsResponse);
+  rpc GetResultDisputeSettings(GetResultDisputeSettingsRequest) returns (GetResultDisputeSettingsResponse);
+  rpc UpdateResultDisputeSettings(UpdateResultDisputeSettingsRequest) returns (UpdateResultDisputeSettingsResponse);
 }
 
 message ServiceSettings {
@@ -159,4 +161,28 @@ message UpdateServiceSlaRequest {
 
 message UpdateServiceSlaResponse {
   int32 completion_minutes = 1;
+}
+
+message ResultDisputeSettings {
+  int64 return_status_id = 1;
+  // Calendar minutes after direct completion.
+  int32 dispute_timeout_minutes = 2;
+}
+
+message GetResultDisputeSettingsRequest {
+  int64 service_id = 1;
+}
+
+message GetResultDisputeSettingsResponse {
+  ResultDisputeSettings settings = 1;
+}
+
+message UpdateResultDisputeSettingsRequest {
+  int64 service_id = 1;
+  // Omit to disable disputes for future completions.
+  ResultDisputeSettings settings = 2;
+}
+
+message UpdateResultDisputeSettingsResponse {
+  ResultDisputeSettings settings = 1;
 }
