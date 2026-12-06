@@ -204,6 +204,7 @@ func New(
 		mux.Handle(requestserviceconnect.ServiceSettingsServiceGetResultDisputeSettingsProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.ServiceSettingsServiceUpdateResultDisputeSettingsProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceDisputeTaskResultProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceRateTaskResultProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.ServiceSettingsServiceGetResultReviewSettingsProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.ServiceSettingsServiceUpdateResultReviewSettingsProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceGetTaskResultReviewProcedure, requestsProxy)

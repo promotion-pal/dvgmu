@@ -88,6 +88,9 @@ const (
 	// TaskServiceGetTaskResultReviewProcedure is the fully-qualified name of the TaskService's
 	// GetTaskResultReview RPC.
 	TaskServiceGetTaskResultReviewProcedure = "/tasks.service.TaskService/GetTaskResultReview"
+	// TaskServiceRateTaskResultProcedure is the fully-qualified name of the TaskService's
+	// RateTaskResult RPC.
+	TaskServiceRateTaskResultProcedure = "/tasks.service.TaskService/RateTaskResult"
 	// TaskServiceDisputeTaskResultProcedure is the fully-qualified name of the TaskService's
 	// DisputeTaskResult RPC.
 	TaskServiceDisputeTaskResultProcedure = "/tasks.service.TaskService/DisputeTaskResult"
@@ -124,6 +127,7 @@ type TaskServiceClient interface {
 	AnswerTaskClarification(context.Context, *connect.Request[service.AnswerTaskClarificationRequest]) (*connect.Response[service.AnswerTaskClarificationResponse], error)
 	StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error)
 	GetTaskResultReview(context.Context, *connect.Request[service.GetTaskResultReviewRequest]) (*connect.Response[service.GetTaskResultReviewResponse], error)
+	RateTaskResult(context.Context, *connect.Request[service.RateTaskResultRequest]) (*connect.Response[service.RateTaskResultResponse], error)
 	DisputeTaskResult(context.Context, *connect.Request[service.DisputeTaskResultRequest]) (*connect.Response[service.DisputeTaskResultResponse], error)
 	DecideTaskResult(context.Context, *connect.Request[service.DecideTaskResultRequest]) (*connect.Response[service.DecideTaskResultResponse], error)
 	CompleteTask(context.Context, *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error)
@@ -260,6 +264,12 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(taskServiceMethods.ByName("GetTaskResultReview")),
 			connect.WithClientOptions(opts...),
 		),
+		rateTaskResult: connect.NewClient[service.RateTaskResultRequest, service.RateTaskResultResponse](
+			httpClient,
+			baseURL+TaskServiceRateTaskResultProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("RateTaskResult")),
+			connect.WithClientOptions(opts...),
+		),
 		disputeTaskResult: connect.NewClient[service.DisputeTaskResultRequest, service.DisputeTaskResultResponse](
 			httpClient,
 			baseURL+TaskServiceDisputeTaskResultProcedure,
@@ -303,6 +313,7 @@ type taskServiceClient struct {
 	answerTaskClarification  *connect.Client[service.AnswerTaskClarificationRequest, service.AnswerTaskClarificationResponse]
 	startTask                *connect.Client[service.StartTaskRequest, service.StartTaskResponse]
 	getTaskResultReview      *connect.Client[service.GetTaskResultReviewRequest, service.GetTaskResultReviewResponse]
+	rateTaskResult           *connect.Client[service.RateTaskResultRequest, service.RateTaskResultResponse]
 	disputeTaskResult        *connect.Client[service.DisputeTaskResultRequest, service.DisputeTaskResultResponse]
 	decideTaskResult         *connect.Client[service.DecideTaskResultRequest, service.DecideTaskResultResponse]
 	completeTask             *connect.Client[service.CompleteTaskRequest, service.CompleteTaskResponse]
@@ -408,6 +419,11 @@ func (c *taskServiceClient) GetTaskResultReview(ctx context.Context, req *connec
 	return c.getTaskResultReview.CallUnary(ctx, req)
 }
 
+// RateTaskResult calls tasks.service.TaskService.RateTaskResult.
+func (c *taskServiceClient) RateTaskResult(ctx context.Context, req *connect.Request[service.RateTaskResultRequest]) (*connect.Response[service.RateTaskResultResponse], error) {
+	return c.rateTaskResult.CallUnary(ctx, req)
+}
+
 // DisputeTaskResult calls tasks.service.TaskService.DisputeTaskResult.
 func (c *taskServiceClient) DisputeTaskResult(ctx context.Context, req *connect.Request[service.DisputeTaskResultRequest]) (*connect.Response[service.DisputeTaskResultResponse], error) {
 	return c.disputeTaskResult.CallUnary(ctx, req)
@@ -448,6 +464,7 @@ type TaskServiceHandler interface {
 	AnswerTaskClarification(context.Context, *connect.Request[service.AnswerTaskClarificationRequest]) (*connect.Response[service.AnswerTaskClarificationResponse], error)
 	StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error)
 	GetTaskResultReview(context.Context, *connect.Request[service.GetTaskResultReviewRequest]) (*connect.Response[service.GetTaskResultReviewResponse], error)
+	RateTaskResult(context.Context, *connect.Request[service.RateTaskResultRequest]) (*connect.Response[service.RateTaskResultResponse], error)
 	DisputeTaskResult(context.Context, *connect.Request[service.DisputeTaskResultRequest]) (*connect.Response[service.DisputeTaskResultResponse], error)
 	DecideTaskResult(context.Context, *connect.Request[service.DecideTaskResultRequest]) (*connect.Response[service.DecideTaskResultResponse], error)
 	CompleteTask(context.Context, *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error)
@@ -580,6 +597,12 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(taskServiceMethods.ByName("GetTaskResultReview")),
 		connect.WithHandlerOptions(opts...),
 	)
+	taskServiceRateTaskResultHandler := connect.NewUnaryHandler(
+		TaskServiceRateTaskResultProcedure,
+		svc.RateTaskResult,
+		connect.WithSchema(taskServiceMethods.ByName("RateTaskResult")),
+		connect.WithHandlerOptions(opts...),
+	)
 	taskServiceDisputeTaskResultHandler := connect.NewUnaryHandler(
 		TaskServiceDisputeTaskResultProcedure,
 		svc.DisputeTaskResult,
@@ -640,6 +663,8 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 			taskServiceStartTaskHandler.ServeHTTP(w, r)
 		case TaskServiceGetTaskResultReviewProcedure:
 			taskServiceGetTaskResultReviewHandler.ServeHTTP(w, r)
+		case TaskServiceRateTaskResultProcedure:
+			taskServiceRateTaskResultHandler.ServeHTTP(w, r)
 		case TaskServiceDisputeTaskResultProcedure:
 			taskServiceDisputeTaskResultHandler.ServeHTTP(w, r)
 		case TaskServiceDecideTaskResultProcedure:
@@ -733,6 +758,10 @@ func (UnimplementedTaskServiceHandler) StartTask(context.Context, *connect.Reque
 
 func (UnimplementedTaskServiceHandler) GetTaskResultReview(context.Context, *connect.Request[service.GetTaskResultReviewRequest]) (*connect.Response[service.GetTaskResultReviewResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.GetTaskResultReview is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) RateTaskResult(context.Context, *connect.Request[service.RateTaskResultRequest]) (*connect.Response[service.RateTaskResultResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.RateTaskResult is not implemented"))
 }
 
 func (UnimplementedTaskServiceHandler) DisputeTaskResult(context.Context, *connect.Request[service.DisputeTaskResultRequest]) (*connect.Response[service.DisputeTaskResultResponse], error) {

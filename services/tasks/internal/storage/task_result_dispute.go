@@ -42,7 +42,7 @@ func (s *TaskStorage) DisputeResult(ctx context.Context, author, uuid string, ve
 		task.CompletedAt, task.ResultSubmittedAt, task.DisputeDueAt, task.DisputeReturnStatusID = nil, nil, nil, nil
 		if err := tx.Model(&task).Updates(map[string]any{
 			"status_id": task.StatusID, "updated_at": now, "version": task.Version,
-			"completed_at": nil, "result_submitted_at": nil, "dispute_due_at": nil, "dispute_return_status_id": nil,
+			"completed_at": nil, "result_submitted_at": nil, "result_rating": nil, "dispute_due_at": nil, "dispute_return_status_id": nil,
 		}).Error; err != nil {
 			return err
 		}

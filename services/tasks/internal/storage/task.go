@@ -67,7 +67,11 @@ func tasksWithCatalog(query *gorm.DB) *gorm.DB {
 }
 
 func (s *TaskStorage) GetMine(ctx context.Context, authorID, taskUUID string) (models.TaskDetails, error) {
-	return getTaskDetails(s.myTasksQuery(ctx, authorID), taskUUID)
+	var task models.TaskDetails
+	err := taskDetailsQuery(s.myTasksQuery(ctx, authorID), taskUUID).
+		Select(taskDetailsColumns + `, tasks.result_rating, ` + resultCanBeRated + ` AS can_rate_result`).
+		Take(&task).Error
+	return task, err
 }
 
 func (s *TaskStorage) GetInQueue(ctx context.Context, viewerID, queueCode, taskUUID string) (models.TaskDetails, error) {

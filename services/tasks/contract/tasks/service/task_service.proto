@@ -32,6 +32,7 @@ service TaskService {
   rpc AnswerTaskClarification(AnswerTaskClarificationRequest) returns (AnswerTaskClarificationResponse);
   rpc StartTask(StartTaskRequest) returns (StartTaskResponse);
   rpc GetTaskResultReview(GetTaskResultReviewRequest) returns (GetTaskResultReviewResponse);
+  rpc RateTaskResult(RateTaskResultRequest) returns (RateTaskResultResponse);
   rpc DisputeTaskResult(DisputeTaskResultRequest) returns (DisputeTaskResultResponse);
   rpc DecideTaskResult(DecideTaskResultRequest) returns (DecideTaskResultResponse);
   rpc CompleteTask(CompleteTaskRequest) returns (CompleteTaskResponse);
@@ -103,6 +104,8 @@ message GetMyTaskResponse {
   // The form version recorded on the task. Absent if submitted without a saved form.
   tasks.entity.ServiceFormSchema form_schema = 5;
   string status_color = 6;
+  optional int32 result_rating = 7;
+  bool can_rate_result = 8;
 }
 
 message GetMyTaskHistoryRequest {
@@ -471,5 +474,17 @@ message DisputeTaskResultRequest {
 
 message DisputeTaskResultResponse {
   int64 status_id = 1;
+  int64 version = 2;
+}
+
+message RateTaskResultRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  // From 1 to 5.
+  int32 rating = 3;
+}
+
+message RateTaskResultResponse {
+  int32 rating = 1;
   int64 version = 2;
 }

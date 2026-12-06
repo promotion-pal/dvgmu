@@ -27,6 +27,7 @@ type Task struct {
 	ExtraFields                  string             `gorm:"type:jsonb;not null;default:'{}'"`
 	QueueID                      *string            `gorm:"type:text;index:tasks_queue_created_uuid_idx,priority:1"`
 	AssigneeUUID                 *string            `gorm:"type:uuid;index:tasks_assignee_created_uuid_idx,priority:1"`
+	ResultRating                 *int32             `gorm:"check:tasks_result_rating_check,result_rating BETWEEN 1 AND 5"`
 	Result                       *string            `gorm:"type:text"`
 	SLADueAt                     *time.Time
 	ResultSubmittedAt            *time.Time

@@ -32,6 +32,8 @@ type TaskDetails struct {
 	AssigneeUUID            *string
 	Result                  *string
 	DisputeDueAt            *time.Time
+	ResultRating            *int32
+	CanRateResult           bool
 	RoutingOutcome          RouteOutcome
 	CanStart                bool
 	CanComplete             bool
