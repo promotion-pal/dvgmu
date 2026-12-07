@@ -5,7 +5,7 @@ services:
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
       POSTGRES_USER: ${TEST_DB_USER:-root}
-      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:?Set TEST_DB_PASSWORD}
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:-${MDM_DB_PASSWORD:-password}}
       POSTGRES_DB: ${TEST_DB_NAME:-dvgmu_test_db}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     volumes:
@@ -33,7 +33,7 @@ services:
       DB_HOST: ${TEST_DB_HOST:-dvgmu_test_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${TEST_DB_USER:-root}
-      DB_PASSWORD: ${TEST_DB_PASSWORD:?Set TEST_DB_PASSWORD}
+      DB_PASSWORD: ${TEST_DB_PASSWORD:-${MDM_DB_PASSWORD:-password}}
       DB_NAME: ${TEST_DB_NAME:-dvgmu_test_db}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"

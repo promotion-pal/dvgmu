@@ -46,4 +46,4 @@ MDM RPC `StudentGroupMembersList` отдаёт менеджеру тестиро
 
 ## Запуск
 
-`make dev` поднимает базу и API локально в сети `dvgmu-dev`. `make prod-up` включает сервис в production Compose. Конфигурация базы использует `TEST_DB_HOST`, `TEST_DB_USER`, `TEST_DB_PASSWORD` и `TEST_DB_NAME`; upstream сервиса задаётся `TEST_URL`. Для запросов к MDM используется общий `MDM_URL`.
+`make dev` поднимает базу и API локально в сети `dvgmu-dev`. `make prod-up` включает сервис в production Compose. Конфигурация базы использует `TEST_DB_HOST`, `TEST_DB_USER`, `TEST_DB_PASSWORD` и `TEST_DB_NAME`. Если `TEST_DB_PASSWORD` не задан, Compose использует `MDM_DB_PASSWORD` (или текущий стандартный пароль `password`). Upstream сервиса задаётся `TEST_URL`. Для запросов к MDM используется общий `MDM_URL`.
