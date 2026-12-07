@@ -1028,16 +1028,17 @@ function DateRangeControl({ preset, dateFrom, dateTo, onPresetChange, onDateFrom
 }) {
   return <fieldset className="m-0 min-w-0 border-0 p-0">
     <legend className="mb-1 text-xs font-medium text-slate-600">{label}</legend>
-    <div className="flex flex-wrap items-center gap-1.5">
-      {[['all', 'Весь период'], ['today', 'Сегодня'], ['tomorrow', 'Завтра'], ['week', '7 дней'], ['custom', 'Свои даты']].map(([value, title]) => <button key={value} aria-pressed={preset === value} className={`rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors ${preset === value ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`} onClick={() => onPresetChange(value as DatePreset)} type="button">{title}</button>)}
+    <div className="flex flex-wrap items-end gap-1.5">
+      <select aria-label={label} className={`${inputClass} h-9 !w-40 px-2.5 text-xs`} value={preset} onChange={(event) => onPresetChange(event.target.value as DatePreset)}>
+        <option value="all">Весь период</option><option value="today">Сегодня</option><option value="tomorrow">Завтра</option><option value="week">7 дней</option><option value="custom">Свои даты</option>
+      </select>
       {preset === "custom" && <>
-        <label className="flex items-center gap-1 text-xs text-slate-500">С <input aria-label="Дата начала периода" className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" max={dateTo || undefined} type="date" value={dateFrom} onChange={(event) => onDateFromChange(event.target.value)} /></label>
-        <label className="flex items-center gap-1 text-xs text-slate-500">По <input aria-label="Дата окончания периода" className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" min={dateFrom || undefined} type="date" value={dateTo} onChange={(event) => onDateToChange(event.target.value)} /></label>
+        <label className="flex h-9 items-center gap-1 text-xs text-slate-500">С <input aria-label="Дата начала периода" className="h-9 w-32 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" max={dateTo || undefined} type="date" value={dateFrom} onChange={(event) => onDateFromChange(event.target.value)} /></label>
+        <label className="flex h-9 items-center gap-1 text-xs text-slate-500">По <input aria-label="Дата окончания периода" className="h-9 w-32 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" min={dateFrom || undefined} type="date" value={dateTo} onChange={(event) => onDateToChange(event.target.value)} /></label>
       </>}
     </div>
   </fieldset>;
 }
-
 function SessionTimeBlock({ label, value, compact = false }: { label: string; value: string; compact?: boolean }) {
   return <div className={`rounded-lg bg-blue-50 ${compact ? "px-2 py-1" : "px-2.5 py-1.5"}`}>
     <span className="block text-[10px] font-medium uppercase tracking-wide text-blue-700">{label}</span>
