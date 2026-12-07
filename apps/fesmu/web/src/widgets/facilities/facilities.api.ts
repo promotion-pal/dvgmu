@@ -4,7 +4,7 @@ import { connectTransport } from "@/shared/config/api";
 
 export const roomClient = createClient(RoomService, connectTransport);
 
-export async function fetchRooms(filters: Pick<RoomFetchRequest, "purpose" | "ownership" | "archived" | "typeCode" | "siteId" | "floor">, signal: AbortSignal) {
+export async function fetchRooms(filters: Pick<RoomFetchRequest, "purposes" | "ownerships" | "archived" | "typeCodes" | "siteIds">, signal: AbortSignal) {
     const rooms: RoomRecord[] = [];
     let afterId = "";
     do {
@@ -22,6 +22,6 @@ export async function fetchSites(signal: AbortSignal) {
         const page = await roomClient.siteFetch({ afterId, limit: 500 }, { signal });
         sites.push(...page.sites);
         afterId = page.nextAfterId;
-    } while (afterId);
+    } while (afterId && !signal.aborted);
     return sites;
 }

@@ -40,6 +40,7 @@ message Room {
   optional string type_code = 13;
   optional int32 floor = 14;
   string room_number = 15;
+  optional string description = 16;
 }
 
 message RoomRecord {
@@ -58,16 +59,26 @@ message RoomFetchRequest {
   string type_code = 6;
   optional string site_id = 7;
   optional int32 floor = 8;
+  bool include_available_floors = 9;
+  repeated RoomOwnership ownerships = 10;
+  repeated string type_codes = 11;
+  repeated string site_ids = 12;
+  repeated int32 floors = 13;
+  repeated string room_ids = 14;
+  optional bool site_archived = 15;
+  repeated RoomPurpose purposes = 16;
 }
 message RoomFetchResponse {
   repeated RoomRecord rooms = 1;
   string next_after_id = 2;
+  repeated int32 available_floors = 3;
 }
 message RoomByIDRequest { string id = 1; }
 message RoomChangesFetchRequest {
   int64 after_revision = 1;
   string room_id = 2;
   int32 limit = 3;
+  repeated string room_ids = 4;
 }
 message RoomChangesFetchResponse { repeated RoomRecord changes = 1; }
 message RoomSaveRequest {
@@ -104,6 +115,8 @@ message Site {
   string meeting_point = 4;
   bool clinical = 5;
   int64 revision = 6;
+  SiteFloors floors = 7;
+  bool archived = 8;
 }
 
 message SiteFetchRequest {
@@ -111,6 +124,8 @@ message SiteFetchRequest {
   int32 limit = 2;
   // On the first page, return no sites if the directory still has this revision.
   int64 known_catalog_revision = 3;
+  optional bool archived = 4;
+  repeated string site_ids = 5;
 }
 message SiteFetchResponse {
   repeated Site sites = 1;
@@ -119,6 +134,15 @@ message SiteFetchResponse {
 }
 message SiteSaveRequest { Site site = 1; }
 message SiteSaveResponse { Site site = 1; }
+message SiteArchiveRequest {
+  string id = 1;
+  int64 expected_revision = 2;
+  bool archived = 3;
+}
+
+message SiteFloors {
+  repeated int32 numbers = 1;
+}
 
 message LegacyRoomDepartments {
   string room_id = 1;
@@ -159,4 +183,5 @@ service RoomService {
   rpc RoomEquipmentFetch(RoomEquipmentFetchRequest) returns (RoomEquipmentFetchResponse);
   rpc RoomEquipmentSave(RoomEquipmentSaveRequest) returns (RoomEquipmentSaveResponse);
   rpc RoomEquipmentDelete(RoomEquipmentDeleteRequest) returns (RoomEquipmentDeleteResponse);
+  rpc SiteArchive(SiteArchiveRequest) returns (Site);
 }

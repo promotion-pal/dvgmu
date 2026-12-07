@@ -116,6 +116,21 @@ func records(query *gorm.DB) ([]*pb.RoomRecord, error) {
 	return result, nil
 }
 
+func whereIn[T any](q *gorm.DB, column string, values []T) *gorm.DB {
+	if len(values) == 0 {
+		return q
+	}
+	return q.Where(column+" IN ?", values)
+}
+
+func enumNames[T interface{ String() string }](values []T) []string {
+	names := make([]string, len(values))
+	for i, value := range values {
+		names[i] = value.String()
+	}
+	return names
+}
+
 func (s *Service) RoomFetch(ctx context.Context, req *connect.Request[pb.RoomFetchRequest]) (*connect.Response[pb.RoomFetchResponse], error) {
 	in := req.Msg
 	limit, err := pageSize(in.Limit)
@@ -123,23 +138,41 @@ func (s *Service) RoomFetch(ctx context.Context, req *connect.Request[pb.RoomFet
 		return nil, err
 	}
 	q := s.db.WithContext(ctx).Table("current_rooms").Where("room_id > ?", in.AfterId)
-	if in.Purpose != 0 {
-		q = q.Where("details->>'purpose' = ?", in.Purpose.String())
+	purposes := in.Purposes
+	if len(purposes) == 0 && in.Purpose != 0 {
+		purposes = []pb.RoomPurpose{in.Purpose}
 	}
-	if in.Ownership != 0 {
-		q = q.Where("details->>'ownership' = ?", in.Ownership.String())
+	q = whereIn(q, "details->>'purpose'", enumNames(purposes))
+	ownerships := in.Ownerships
+	if len(ownerships) == 0 && in.Ownership != 0 {
+		ownerships = []pb.RoomOwnership{in.Ownership}
 	}
-	if in.TypeCode != "" {
-		q = q.Where("details->>'typeCode' = ?", in.TypeCode)
+	q = whereIn(q, "COALESCE(details->>'ownership', 'ROOM_OWNERSHIP_UNSPECIFIED')", enumNames(ownerships))
+	types := in.TypeCodes
+	if len(types) == 0 && in.TypeCode != "" {
+		types = []string{in.TypeCode}
 	}
-	if in.SiteId != nil {
-		q = q.Where("COALESCE(details->>'siteId', '') = ?", *in.SiteId)
+	q = whereIn(q, "COALESCE(details->>'typeCode', '')", types)
+	sites := in.SiteIds
+	if len(sites) == 0 && in.SiteId != nil {
+		sites = []string{*in.SiteId}
 	}
-	if in.Floor != nil {
-		q = q.Where("details->>'floor' = ?", strconv.Itoa(int(*in.Floor)))
+	q = whereIn(q, "COALESCE(details->>'siteId', '')", sites)
+	floors := in.Floors
+	if len(floors) == 0 && in.Floor != nil {
+		floors = []int32{*in.Floor}
 	}
+	floorValues := make([]string, len(floors))
+	for i, floor := range floors {
+		floorValues[i] = strconv.Itoa(int(floor))
+	}
+	q = whereIn(q, "details->>'floor'", floorValues)
+	q = whereIn(q, "room_id", in.RoomIds)
 	if in.Archived != nil {
 		q = q.Where("archived = ?", *in.Archived)
+	}
+	if in.SiteArchived != nil {
+		q = q.Where("EXISTS (SELECT 1 FROM sites WHERE id = current_rooms.details->>'siteId' AND archived) = ?", *in.SiteArchived)
 	}
 	rooms, err := records(q.Order("room_id").Limit(limit + 1))
 	if err != nil {
@@ -160,9 +193,11 @@ func (s *Service) RoomChangesFetch(ctx context.Context, req *connect.Request[pb.
 		return nil, err
 	}
 	q := s.db.WithContext(ctx).Table("room_versions").Where("revision > ?", in.AfterRevision)
-	if in.RoomId != "" {
-		q = q.Where("room_id = ?", in.RoomId)
+	ids := in.RoomIds
+	if len(ids) == 0 && in.RoomId != "" {
+		ids = []string{in.RoomId}
 	}
+	q = whereIn(q, "room_id", ids)
 	rows, err := records(q.Order("revision").Limit(limit))
 	if err != nil {
 		return nil, err
@@ -251,28 +286,39 @@ func setRoomPlacement(tx *gorm.DB, room, previous *pb.Room, placement *pb.RoomPl
 		if previous != nil && room.SiteId == previous.SiteId && (room.SiteId != "" || room.Location == previous.Location) {
 			room.Floor, room.RoomNumber = previous.Floor, previous.RoomNumber
 		}
-		return nil
-	}
-	room.SiteId, room.Location = placement.SiteId, strings.TrimSpace(placement.Address)
-	room.Floor, room.RoomNumber = placement.Floor, strings.TrimSpace(placement.RoomNumber)
-	if room.SiteId == "" {
-		if room.Location == "" && (previous == nil || previous.SiteId != "" || previous.Location != "") {
-			return invalid("укажите полный адрес помещения")
+		if room.SiteId == "" || room.SiteId == previous.GetSiteId() {
+			return nil
 		}
+	} else {
+		room.SiteId, room.Location = placement.SiteId, strings.TrimSpace(placement.Address)
+		room.Floor, room.RoomNumber = placement.Floor, strings.TrimSpace(placement.RoomNumber)
+		if room.SiteId == "" {
+			if room.Location == "" && (previous == nil || previous.SiteId != "" || previous.Location != "") {
+				return invalid("укажите полный адрес помещения")
+			}
+			return nil
+		}
+		if room.Location != "" {
+			return invalid("укажите корпус или клиническую базу либо отдельный адрес")
+		}
+	}
+	var site pb.Site
+	err := tx.Table("sites").Select("archived").Where("id = ?", room.SiteId).Take(&site).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		if placement == nil {
+			return nil
+		}
+		if room.SiteId != previous.GetSiteId() {
+			return invalid("выберите корпус или клиническую базу из справочника")
+		}
+		room.Location = previous.GetLocation()
 		return nil
 	}
-	if room.Location != "" {
-		return invalid("укажите корпус или клиническую базу либо отдельный адрес")
-	}
-	var count int64
-	if err := tx.Table("sites").Where("id = ?", room.SiteId).Count(&count).Error; err != nil {
+	if err != nil {
 		return err
 	}
-	if count == 0 && room.SiteId != previous.GetSiteId() {
-		return invalid("выберите корпус или клиническую базу из справочника")
-	}
-	if count == 0 {
-		room.Location = previous.GetLocation()
+	if site.Archived && room.SiteId != previous.GetSiteId() {
+		return connect.NewError(connect.CodeFailedPrecondition, errors.New("корпус или клиническая база находится в архиве"))
 	}
 	return nil
 }
@@ -313,6 +359,11 @@ func (s *Service) RoomSave(ctx context.Context, req *connect.Request[pb.RoomSave
 		room.Departments = record.Room.GetDepartments()
 		if room.TypeCode == nil && record.Room != nil {
 			room.TypeCode = record.Room.TypeCode
+		}
+		if room.Description != nil {
+			room.Description = new(strings.TrimSpace(*room.Description))
+		} else if record.Room != nil {
+			room.Description = record.Room.Description
 		}
 		record.Room = room
 		if in.DepartmentId != nil {

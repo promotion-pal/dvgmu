@@ -7,6 +7,7 @@ import { TEACHING_DEPARTMENT_OPTIONS, teachingDepartmentLabel } from "@/shared/c
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
+import { Textarea } from "@/shared/ui/textarea";
 import { roomClient } from "./facilities.api";
 
 import { Field, selectClass } from "./fields.ui";
@@ -81,6 +82,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                 };
                 const details = create(RoomSchema, {
                     id, name: text("name"), ownership: Number(text("ownership")), purpose,
+                    description: text("description") || (room?.description === undefined ? undefined : ""),
                     typeCode: text("typeCode") || (room?.typeCode === undefined ? undefined : ""),
                     capacity: isTeaching && text("capacity") ? Number(text("capacity")) : undefined,
                     siteId, location: siteId && !site && siteId === room?.siteId ? room.location : placement.address,
@@ -138,6 +140,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
             <form onSubmit={submit}><fieldset disabled={busy} className="grid min-w-0 gap-4">
                 {canEditRoom && <>
                     <Field title="Название"><Input name="name" defaultValue={room?.name} required autoFocus /></Field>
+                    <Field title="Описание"><Textarea name="description" defaultValue={room?.description} /></Field>
                     <Field title="Тип помещения"><select className={selectClass} name="typeCode" defaultValue={room?.typeCode ?? ""}>
                         <option value="">Не указан</option>
                         {roomTypes.map(type => <option key={type.code} value={type.code}>{type.name}</option>)}
@@ -168,7 +171,8 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                         <Field title="Корпус или клиническая база"><select className={selectClass} value={siteId} onChange={event => setSiteId(event.target.value)}>
                             <option value="">Отдельный адрес</option>
                             {room?.siteId && !sites.some(item => item.id === room.siteId) && <option value={room.siteId}>{room.siteId}</option>}
-                            {sites.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                            {sites.filter(item => !item.archived || item.id === room?.siteId).map(item =>
+                                <option key={item.id} value={item.id}>{item.name}{item.archived && " (архив)"}</option>)}
                         </select></Field>
                         {siteId ? <p className="text-sm text-muted-foreground">{site?.address ?? room?.location}</p> :
                             <Field title="Полный адрес"><Input value={address} onChange={event => setAddress(event.target.value)} autoComplete="street-address" placeholder="Город, улица, дом"

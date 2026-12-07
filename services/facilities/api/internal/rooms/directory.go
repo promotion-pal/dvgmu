@@ -10,6 +10,7 @@ import (
 	pb "fesmu/contract/facilities/service"
 	"google.golang.org/protobuf/proto"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 func (s *Service) RoomTypeFetch(ctx context.Context, _ *connect.Request[pb.RoomTypeFetchRequest]) (*connect.Response[pb.RoomTypeFetchResponse], error) {
@@ -87,12 +88,11 @@ func checkRoomEquipment(tx *gorm.DB, names []string, fromDirectory bool) error {
 		}
 		return nil
 	}
+	rows := make([]map[string]any, 0, len(names))
 	for _, name := range names {
-		if err := tx.Exec("INSERT INTO room_equipment (name) VALUES (?) ON CONFLICT DO NOTHING", name).Error; err != nil {
-			return err
-		}
+		rows = append(rows, map[string]any{"name": name})
 	}
-	return nil
+	return tx.Table("room_equipment").Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(rows, 500).Error
 }
 
 func validateSite(site *pb.Site) error {
@@ -119,7 +119,12 @@ func (s *Service) SiteFetch(ctx context.Context, req *connect.Request[pb.SiteFet
 			return connect.NewResponse(out), nil
 		}
 	}
-	if err := db.Table("sites").Where("id > ?", req.Msg.AfterId).Order("id").Limit(limit + 1).Find(&out.Sites).Error; err != nil {
+	q := db.Table("sites").Where("id > ?", req.Msg.AfterId)
+	q = whereIn(q, "id", req.Msg.SiteIds)
+	if req.Msg.Archived != nil {
+		q = q.Where("archived = ?", *req.Msg.Archived)
+	}
+	if err := q.Order("id").Limit(limit + 1).Find(&out.Sites).Error; err != nil {
 		return nil, err
 	}
 	if len(out.Sites) > limit {
@@ -132,6 +137,10 @@ func (s *Service) SiteFetch(ctx context.Context, req *connect.Request[pb.SiteFet
 func insertSite(db *gorm.DB, site *pb.Site) *gorm.DB {
 	return db.Raw(`INSERT INTO sites (id, name, address, meeting_point, clinical) VALUES (?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO NOTHING RETURNING *`, site.Id, site.Name, site.Address, site.MeetingPoint, site.Clinical)
+}
+
+func changedSite() error {
+	return connect.NewError(connect.CodeAborted, errors.New("корпус уже изменился, обновите справочник"))
 }
 
 func (s *Service) SiteSave(ctx context.Context, req *connect.Request[pb.SiteSaveRequest]) (*connect.Response[pb.SiteSaveResponse], error) {
@@ -150,11 +159,12 @@ func (s *Service) SiteSave(ctx context.Context, req *connect.Request[pb.SiteSave
 		}
 		desired := proto.CloneOf(site)
 		desired.Revision = current.Revision
+		desired.Archived = current.Archived
 		if proto.Equal(desired, &current) {
 			return nil
 		}
 		if current.Revision == 0 || current.Revision != site.Revision {
-			return connect.NewError(connect.CodeAborted, errors.New("корпус уже изменился, обновите справочник"))
+			return changedSite()
 		}
 		return tx.Raw(`UPDATE sites SET name = ?, address = ?, meeting_point = ?, clinical = ?, revision = revision + 1
 			WHERE id = ? RETURNING *`, site.Name, site.Address, site.MeetingPoint, site.Clinical, site.Id).Scan(&current).Error
@@ -163,6 +173,31 @@ func (s *Service) SiteSave(ctx context.Context, req *connect.Request[pb.SiteSave
 		return nil, err
 	}
 	return connect.NewResponse(&pb.SiteSaveResponse{Site: &current}), nil
+}
+
+func (s *Service) SiteArchive(ctx context.Context, req *connect.Request[pb.SiteArchiveRequest]) (*connect.Response[pb.Site], error) {
+	in := req.Msg
+	var site pb.Site
+	err := s.write(ctx, func(tx *gorm.DB) error {
+		err := tx.Table("sites").Where("id = ?", in.Id).Take(&site).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return connect.NewError(connect.CodeNotFound, errors.New("корпус или клиническая база не найдены"))
+		}
+		if err != nil {
+			return err
+		}
+		if site.Revision != in.ExpectedRevision {
+			return changedSite()
+		}
+		if site.Archived == in.Archived {
+			return nil
+		}
+		return tx.Raw("UPDATE sites SET archived = ?, revision = revision + 1 WHERE id = ? RETURNING *", in.Archived, in.Id).Scan(&site).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&site), nil
 }
 
 func (s *Service) DirectoryImport(ctx context.Context, req *connect.Request[pb.DirectoryImportRequest]) (*connect.Response[pb.DirectoryImportResponse], error) {

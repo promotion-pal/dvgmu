@@ -29,6 +29,7 @@ func (m *Module) Mount(mux *http.ServeMux, _ ...connect.HandlerOption) []string 
 		api.RoomServiceSiteFetchProcedure, api.RoomServiceSiteSaveProcedure, api.RoomServiceRoomTypeFetchProcedure,
 		api.RoomServiceRoomEquipmentFetchProcedure, api.RoomServiceRoomEquipmentSaveProcedure,
 		api.RoomServiceRoomEquipmentDeleteProcedure,
+		api.RoomServiceSiteArchiveProcedure,
 	}
 	upstream := proxy.WithBearer(proxy.NewServicePassthrough(m.url), m.token, procedures...)
 	mux.Handle("/"+api.RoomServiceName+"/", m.auth.HTTPMiddleware(proxy.AllowProcedures(authorize(upstream), procedures...)))
