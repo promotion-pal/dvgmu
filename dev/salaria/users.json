@@ -70,5 +70,13 @@
     "email": "head-it@fesmu.local",
     "last_name": "Смирнов",
     "first_name": "Павел"
+  },
+  {
+    "login": "accounting",
+    "password": "local123",
+    "object_guid": "00000000-0000-4000-8000-000000000010",
+    "email": "accounting@fesmu.local",
+    "last_name": "Кузнецова",
+    "first_name": "Ирина"
   }
 ]

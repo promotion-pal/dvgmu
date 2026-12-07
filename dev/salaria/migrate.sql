@@ -39,12 +39,24 @@ ON CONFLICT DO NOTHING;
 GRANT SELECT ON payroll_example_months,payroll_example_documents,payroll_example_audit TO salaria_reader;
 GRANT INSERT ON payroll_example_audit TO salaria_reader;
 \endif
+SELECT to_regclass('payslip_questions') IS NULL AS needs_payslip_questions \gset
+\if :needs_payslip_questions
+\i /fixtures/006.sql
+INSERT INTO profiles VALUES
+('00000000-0000-4000-8000-000000000010','Кузнецова Ирина')
+ON CONFLICT DO NOTHING;
+INSERT INTO grants VALUES
+('00000000-0000-4000-8000-000000000010','payslip_question','nursing')
+ON CONFLICT DO NOTHING;
+GRANT SELECT, INSERT ON payslip_questions TO salaria_reader;
+GRANT UPDATE (reply, replied, answered_by) ON payslip_questions TO salaria_reader;
+\endif
 SELECT NOT EXISTS (
     SELECT 1 FROM pg_constraint WHERE conrelid='audit'::regclass
     AND conname='audit_action_check'
-    AND obj_description(oid, 'pg_constraint')='Salaria payroll analytics audit'
+    AND obj_description(oid, 'pg_constraint')='Salaria payroll analytics and questions audit'
 ) AS needs_payroll_audit \gset
 \if :needs_payroll_audit
-\i /fixtures/006.sql
+\i /fixtures/007.sql
 \endif
 COMMIT;

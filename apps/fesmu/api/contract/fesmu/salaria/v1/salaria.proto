@@ -13,6 +13,10 @@ service SalariaService {
   rpc PayrollPermissionsFetch(Empty) returns (PayrollPermissionsResponse);
   rpc PayrollPermissionsSet(PayrollPermissionsSetRequest) returns (PayrollProfileAccess);
   rpc PayrollExampleFetch(PayrollExampleRequest) returns (PayrollExampleResponse);
+  rpc PayslipQuestionCreate(PayslipQuestionCreateRequest) returns (PayslipQuestion);
+  rpc MyPayslipQuestionsFetch(LogRequest) returns (PayslipQuestionsResponse);
+  rpc PayslipQuestionQueueFetch(LogRequest) returns (PayslipQuestionsResponse);
+  rpc PayslipQuestionReply(PayslipQuestionReplyRequest) returns (PayslipQuestion);
   rpc PayrollAnalyticsFetch(PayrollAnalyticsRequest) returns (PayrollAnalyticsResponse);
 }
 
@@ -23,6 +27,7 @@ message OverviewResponse {
   bool can_monitor = 3;
   bool can_audit = 4;
   repeated Notice notices = 5;
+  bool can_answer_questions = 6;
 }
 message Notice {
   string period = 1;
@@ -259,4 +264,38 @@ message PayrollExampleResponse {
   repeated PayrollSummaryResponse comparison = 2;
   bool can_detail = 3;
   repeated PayrollExampleDocument documents = 4;
+}
+
+message PayslipQuestionCreateRequest {
+  string period = 1;
+  string document_id = 2;
+  uint32 version = 3;
+  string row_id = 4;
+  string text = 5;
+  string request_key = 6; // UUID used to retry this submission safely
+}
+
+message PayslipQuestionReplyRequest {
+  int64 id = 1;
+  string text = 2;
+}
+
+message PayslipQuestion {
+  int64 id = 1;
+  string period = 2;
+  string document_id = 3;
+  uint32 version = 4;
+  string job = 5;
+  Row row = 6;
+  string text = 7;
+  string created_at = 8;
+  string reply = 9;
+  string replied_at = 10;
+  string unit = 11;
+  string owner = 12; // included only in the accounting queue
+}
+
+message PayslipQuestionsResponse {
+  repeated PayslipQuestion entries = 1;
+  int64 next = 2;
 }

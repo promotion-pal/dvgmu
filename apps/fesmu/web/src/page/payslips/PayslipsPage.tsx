@@ -1,4 +1,3 @@
-import { ThemeButton } from "@/features/salaria/ThemeButton";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -148,7 +147,6 @@ export default function PayslipsPage() {
               <Bell />
             </Button>
           )}
-          <ThemeButton />
         </div>
       </div>
       {!inbox && (

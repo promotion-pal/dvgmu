@@ -9,7 +9,6 @@ import {
   LockKeyhole,
   UsersRound,
 } from "lucide-react";
-import { ThemeButton } from "@/features/salaria/ThemeButton";
 import { period } from "@/features/salaria/format";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
@@ -138,7 +137,6 @@ export function PayrollAnalytics({ sample }: { sample: Sample }) {
             <FlaskConical />
             Настройки демо
           </Button>
-          <ThemeButton />
         </div>
       </div>
       {(person || (unit && rector)) && (

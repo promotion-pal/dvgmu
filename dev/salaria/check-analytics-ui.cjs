@@ -161,7 +161,7 @@ async function run(browser) {
     await text(head, "Листок № А-1126 · версия 1");
     assert.equal(await head.getByText(/Б-1126|Скачать PDF/).count(), 0);
     const card = new URL(head.url());
-    await button(head, "Тёмная тема").click();
+    await head.evaluate(() => document.documentElement.classList.add("dark"));
     await month(head, "Ноябрь 2026", "Июль 2026");
     await waitScope(head, nursing);
     await text(head, "За выбранный месяц у сотрудника нет доступного листка.");

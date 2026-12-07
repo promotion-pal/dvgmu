@@ -1,16 +1,18 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useSearchParams } from "react-router-dom";
-import { createClient } from "@connectrpc/connect";
+import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { SalariaService, type Document as Received } from "@fesmu/contract/fesmu/salaria/v1/salaria_pb";
-import { ArrowLeft, Bell, Check, ChevronDown, Layers, RefreshCw } from "lucide-react";
+import { ArrowLeft, Bell, Check, ChevronDown, Layers, MessagesSquare, RefreshCw } from "lucide-react";
 import { connectTransport } from "@/shared/config/api";
-import { ThemeButton } from "@/features/salaria/ThemeButton";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
 import { useHeader } from "@/widgets/layout/header";
 import { History } from "../salaria-monitor/History";
 import { PayslipCard } from "./PayslipCard";
 import { MonthSummary } from "./MonthSummary";
+import { QuestionDialog } from "./QuestionDialog";
+import { ServerQuestions } from "./ServerQuestions";
+import { questionFor, type Question, type Row, type Slip } from "./model";
 import { fromServer, expected, label } from "./source";
 import s from "./payslips.module.css";
 
@@ -20,18 +22,29 @@ const states: Record<string, string> = {
   awaiting: "Листок ещё не получен",
   delayed: "Обновление задерживается",
 };
+type QuestionTarget = { question: Question; document: Slip; row?: Row };
+type QuestionDrafts = Record<string, { text: string; key?: string }>;
 
 async function load(params: URLSearchParams, signal: AbortSignal) {
   const options = { signal };
   const info = await client.overview({}, options);
   const defaultView = info.periods.length
     ? "docs"
+    : info.canAnswerQuestions
+      ? "question-queue"
     : info.canMonitor
       ? "monitor"
       : info.canAudit
         ? "audit"
         : "docs";
   const view = params.get("view") || defaultView;
+  if (view === "questions" || view === "question-queue") {
+    const before = BigInt(params.get("before") || "0");
+    const questions = view === "question-queue"
+      ? await client.payslipQuestionQueueFetch({ before }, options)
+      : await client.myPayslipQuestionsFetch({ before }, options);
+    return { info, view, questions, before };
+  }
   if (view === "monitor" || view === "audit") {
     const before = BigInt(params.get("before") || "0");
     const history =
@@ -52,14 +65,20 @@ function focusSlip(id: string) {
   el?.scrollIntoView({ block: "start" });
 }
 
-function Workspace({ reload }: { reload: (message?: string) => void }) {
+function Workspace({ reload, drafts, setDrafts }: {
+  reload: (message?: string) => void;
+  drafts: QuestionDrafts;
+  setDrafts: Dispatch<SetStateAction<QuestionDrafts>>;
+}) {
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState<Snapshot>();
   const [failed, setFailed] = useState(false);
-  const [popup, setPopup] = useState<"month" | "notice">();
+  const [popup, setPopup] = useState<"month" | "notice" | QuestionTarget>();
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [questionError, setQuestionError] = useState("");
   const active = useRef<AbortController | null>(null);
-  const opener = useRef<HTMLButtonElement | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const ctl = new AbortController();
     active.current = ctl;
@@ -96,6 +115,42 @@ function Workspace({ reload }: { reload: (message?: string) => void }) {
       if (!signal.aborted) setBusy(false);
     }
   }
+  function ask(slip: Slip, row?: Row) {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setQuestionError("");
+    setPopup({ question: questionFor(slip, row), document: slip, row });
+  }
+  async function sendQuestion(target: QuestionTarget, period: string) {
+    const signal = active.current?.signal;
+    const { question, document, row } = target;
+    const draft = drafts[question.key];
+    if (!signal || sending || !draft?.text.trim()) return;
+    const key = draft.key ?? crypto.randomUUID();
+    setDrafts((all) => ({ ...all, [question.key]: { ...draft, key } }));
+    setSending(true);
+    setQuestionError("");
+    try {
+      await client.payslipQuestionCreate({
+        period, documentId: document.id, version: document.ver, rowId: row?.id,
+        text: draft.text.trim(), requestKey: key,
+      }, { signal });
+      setDrafts((all) => {
+        if (all[question.key]?.key !== key) return all;
+        const remaining = { ...all };
+        delete remaining[question.key];
+        return remaining;
+      });
+      if (!signal.aborted) setParams({ view: "questions", period });
+    } catch (failure) {
+      if (signal.aborted) return;
+      const { code } = ConnectError.from(failure);
+      setQuestionError(code === Code.NotFound
+        ? "Этот листок или строка уже недоступны. Обновите список листков."
+        : "Не удалось отправить вопрос. Попробуйте снова.");
+    } finally {
+      if (!signal.aborted) setSending(false);
+    }
+  }
   if (failed)
     return (
       <p role="alert" className={s.banner}>
@@ -105,13 +160,13 @@ function Workspace({ reload }: { reload: (message?: string) => void }) {
       </p>
     );
   if (!data) return <p role="status">Загрузка…</p>;
-  const { info, view, period, month, docs, history } = data;
+  const { info, view, period, month, docs, history, questions } = data;
   const show = (p: string, id = "") => {
     setPopup(undefined);
     setParams({ period: p, ...(id ? { slip: id } : {}) });
     if (id && period === p && view === "docs") focusSlip(id);
   };
-  const nav = (info.canMonitor || info.canAudit) && (
+  const nav = (info.canMonitor || info.canAudit || info.canAnswerQuestions) && (
     <nav className={s.bar} aria-label="Разделы">
       {info.periods.length > 0 && (
         <Button variant="ghost" onClick={() => setParams({})}>
@@ -134,8 +189,50 @@ function Workspace({ reload }: { reload: (message?: string) => void }) {
           Аудит доступа
         </Button>
       )}
+      {info.canAnswerQuestions && (
+        <Button
+          variant={view === "question-queue" ? "secondary" : "ghost"}
+          onClick={() => setParams({ view: "question-queue" })}
+        >
+          Обращения в бухгалтерию
+        </Button>
+      )}
     </nav>
   );
+  const myQuestions = (
+    <Button variant="ghost" onClick={() => setParams({ view: "questions", ...(period ? { period } : {}) })}>
+      <MessagesSquare />Мои обращения
+    </Button>
+  );
+  if (questions) {
+    return (
+      <>
+        {nav}
+        {view === "questions" && (
+          <div className={s.bar}>
+            <Button variant="outline" onClick={() => {
+              const selected = params.get("period");
+              setParams(selected ? { period: selected } : {});
+            }}><ArrowLeft />К листкам</Button>
+          </div>
+        )}
+        <ServerQuestions
+          data={questions} before={data.before} queue={view === "question-queue"}
+          open={(cursor) => {
+            const next = new URLSearchParams(params);
+            next.set("view", view);
+            if (cursor) next.set("before", String(cursor)); else next.delete("before");
+            setParams(next);
+          }}
+          reply={async (id, text) => {
+            const signal = active.current?.signal;
+            await client.payslipQuestionReply({ id, text }, { signal });
+            if (!signal?.aborted) reload("Ответ отправлен.");
+          }}
+        />
+      </>
+    );
+  }
   if (history)
     return (
       <>
@@ -147,6 +244,7 @@ function Workspace({ reload }: { reload: (message?: string) => void }) {
     return (
       <>
         {nav}
+        {myQuestions}
         <p className={s.banner}>Листок ещё не получен. Дата неизвестна.</p>
       </>
     );
@@ -168,6 +266,7 @@ function Workspace({ reload }: { reload: (message?: string) => void }) {
           <ChevronDown />
         </Button>
         <div className={s.jumps}>
+          {myQuestions}
           {info.notices.length > 0 && (
             <Button
               aria-label="Уведомления об обновлении"
@@ -236,6 +335,7 @@ function Workspace({ reload }: { reload: (message?: string) => void }) {
                   employee={raw.slip?.employee ?? ""}
                   revokeStatus=""
                   busy={busy}
+                  ask={ask}
                   download={raw.hasPdf ? () => download(raw) : undefined}
                 />
               );
@@ -246,16 +346,24 @@ function Workspace({ reload }: { reload: (message?: string) => void }) {
       <Dialog
         open={!!popup}
         onOpenChange={(open) => {
-          if (!open) setPopup(undefined);
+          if (!open && !sending) setPopup(undefined);
         }}
       >
         <DialogContent
-          aria-describedby={undefined}
+          {...(typeof popup !== "object" ? { "aria-describedby": undefined } : {})}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             opener.current?.focus();
           }}
         >
+          {typeof popup === "object" ? (
+            <QuestionDialog
+              question={popup.question} draft={drafts[popup.question.key]?.text ?? ""}
+              server sending={sending} error={questionError}
+              edit={(text) => setDrafts((all) => ({ ...all, [popup.question.key]: { text } }))}
+              submit={() => sendQuestion(popup, period)}
+            />
+          ) : <>
           <DialogTitle>{popup === "month" ? "Выберите месяц" : "Уведомления"}</DialogTitle>
           <div className="grid gap-1 max-h-[65vh] overflow-y-auto p-1">
             {popup === "month"
@@ -283,6 +391,7 @@ function Workspace({ reload }: { reload: (message?: string) => void }) {
                   </Button>
                 ))}
           </div>
+          </>}
         </DialogContent>
       </Dialog>
     </>
@@ -297,6 +406,7 @@ export default function ServerPayslipsPage() {
     return () => title("ДВГМУ");
   }, []);
   const [params] = useSearchParams();
+  const [drafts, setDrafts] = useState<QuestionDrafts>({});
   const [refresh, setRefresh] = useState({ generation: 0, message: "", url: "" });
   const reload = (message = "") =>
     setRefresh((last) => ({ generation: last.generation + 1, message, url: params.toString() }));
@@ -315,7 +425,6 @@ export default function ServerPayslipsPage() {
           <Button variant="ghost" size="icon" aria-label="Обновить данные" onClick={() => reload()}>
             <RefreshCw />
           </Button>
-          <ThemeButton />
         </div>
       </div>
       {refresh.message && refresh.url === params.toString() && (
@@ -323,7 +432,7 @@ export default function ServerPayslipsPage() {
           {refresh.message}
         </p>
       )}
-      {!hidden && <Workspace key={params.toString() + "/" + refresh.generation} reload={reload} />}
+      {!hidden && <Workspace key={params.toString() + "/" + refresh.generation} reload={reload} drafts={drafts} setDrafts={setDrafts} />}
     </section>
   );
 }

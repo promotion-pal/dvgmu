@@ -9,9 +9,12 @@ interface Props {
   draft: string;
   edit: (text: string) => void;
   submit: () => void;
+  server?: boolean;
+  sending?: boolean;
+  error?: string;
 }
 
-export function QuestionDialog({ question, draft, edit, submit }: Props) {
+export function QuestionDialog({ question, draft, edit, submit, server, sending, error }: Props) {
   return (
     <>
       <DialogTitle className="pr-8">Обратиться в бухгалтерию</DialogTitle>
@@ -19,7 +22,7 @@ export function QuestionDialog({ question, draft, edit, submit }: Props) {
         className="grid min-w-0 gap-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (draft.trim()) submit();
+          if (draft.trim() && !sending) submit();
         }}
       >
         <div className="rounded-lg bg-muted p-3">
@@ -35,22 +38,25 @@ export function QuestionDialog({ question, draft, edit, submit }: Props) {
           value={draft}
           onChange={(e) => edit(e.target.value)}
           required
+          disabled={sending}
           maxLength={2000}
           placeholder="Что вы хотите уточнить?"
         />
         <DialogDescription>
-          Учебная отправка. Вопрос не поступит в бухгалтерию и сохранится только до выхода из раздела или
-          перезагрузки страницы.
+          {server
+            ? "Вопрос поступит в закрытую очередь бухгалтерии. Ответ появится в «Моих обращениях»."
+            : "Учебная отправка. Вопрос не поступит в бухгалтерию и сохранится только до выхода из раздела или перезагрузки страницы."}
         </DialogDescription>
+        {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
         <div className="grid grid-cols-2 gap-2">
           <DialogClose asChild>
-            <Button type="button" variant="outline" className="h-11">
+            <Button type="button" variant="outline" className="h-11" disabled={sending}>
               Отмена
             </Button>
           </DialogClose>
-          <Button type="submit" className="h-11 px-1" disabled={!draft.trim()}>
+          <Button type="submit" className="h-11 px-1" disabled={!draft.trim() || sending}>
             <Send className="hidden sm:block" />
-            Отправить
+            {sending ? "Отправляем…" : "Отправить"}
           </Button>
         </div>
       </form>
