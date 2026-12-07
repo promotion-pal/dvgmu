@@ -2,6 +2,7 @@ import { createClient } from "@connectrpc/connect";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { TestService } from "@fesmu/contract/test/service/test.service_pb";
 import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType } from "@fesmu/contract/test/entity/test.entity_pb";
+import type { SessionStudentTarget } from "@fesmu/contract/test/entity/test.entity_pb";
 import { ENV } from "@/shared/config/env";
 import { createAuthenticatedTransport } from "@/shared/lib/connect-transport";
 
@@ -12,12 +13,12 @@ export type {
   Attempt,
   AttemptResult,
   SessionStatistics,
-  SessionStudentTarget,
   StudentSession,
   Test,
   TestSession,
   TestSummary,
 } from "@fesmu/contract/test/entity/test.entity_pb";
+export type { SessionStudentTarget };
 export async function listTests(type = TestType.UNSPECIFIED) {
   return (await testClient.testsList({ type })).tests;
 }

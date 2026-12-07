@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { ArrowLeft, BarChart3, BookOpen, Building2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, Eye, GraduationCap, Pencil, Plus, RefreshCw, RotateCcw, UsersRound, X } from "lucide-react";
 import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, closeTestSession, createTest, fetchSessionStatistics, fetchTest, importTestDocument, issueTestSession, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, lookupStudentByRecordBook, resetCompletedAttempt, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession } from "@/features/test.api";
 import type { Attempt, AttemptResult, SessionStatistics, SessionStudentTarget, StudentSession, Test, TestSession, TestSummary } from "@/features/test.api";
@@ -1240,7 +1240,7 @@ function AttemptRunner({ attempt, title, busy, onSubmit }: { attempt: Attempt; t
     submitAnswers();
   };
 
-  const advanceOnEnter = (event: KeyboardEvent<HTMLFormElement>) => {
+  const advanceOnEnter = (event: ReactKeyboardEvent<HTMLFormElement>) => {
     if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement) || event.target.type !== "checkbox") return;
     event.preventDefault();
     if (!busy && !timeoutSubmitting && currentIndex < totalQuestions - 1) {
