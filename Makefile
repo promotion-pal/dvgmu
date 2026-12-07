@@ -16,7 +16,7 @@ LK_PROD_COMPOSE := $(PROD_COMPOSE) -f apps/lk/docker-compose.yml
 PANEL_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml --env-file apps/panel/plane-app/plane.env
 PANEL_TRAEFIK_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml -f apps/panel/plane-app/docker-compose.traefik.yaml --env-file apps/panel/plane-app/plane.env --env-file apps/panel/plane-app/plane.prod.env
 
-.PHONY: proto dev dev-stop prod-up prod-down update lk-prod-up lk-prod-down set-admin set-login set-admin-dev set-login-dev panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status dormitory-migrate-status
+.PHONY: proto dev dev-stop prod-up prod-down prod-reset update lk-prod-up lk-prod-down set-admin set-login set-admin-dev set-login-dev panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status dormitory-migrate-status
 
 dev:
 	@docker network inspect dvgmu-dev >/dev/null 2>&1 || docker network create dvgmu-dev >/dev/null
@@ -67,6 +67,13 @@ prod-down:
 	@$(PROD_COMPOSE) -f services/dormitory/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/file/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/mdm/docker-compose.yml down
+
+prod-reset:
+	@printf "Сброс удалит данные новых production БД и пересоздаст сервисы. Legacy dvgmu_apps_* volumes, старый MDM bind-каталог и загруженные файлы останутся.\nВведите RESET для продолжения: "
+	@read -r confirmation; if [ "$$confirmation" != "RESET" ]; then echo "Сброс отменён."; exit 1; fi
+	@for container in dvgmu_lk dvgmu_api_gateway dvgmu_auth dvgmu_auth_db dvgmu_test_api dvgmu_test_db dvgmu_apps_api dvgmu_ticket_db dvgmu_analytics_api dvgmu_analytics_db dvgmu_dormitory_api dvgmu_dormitory_db dvgmu_file_api dvgmu_file_db dvgmu_mdm_api dvgmu_mdm_db; do docker rm -f "$$container" >/dev/null 2>&1 || true; done
+	@for volume in dvgmu_mdm_fresh_pgdata dvgmu_tickets_pgdata dvgmu_analytics_pgdata dvgmu_dormitory_pgdata dvgmu_auth_pgdata dvgmu_file_pgdata dvgmu_test_pgdata; do if docker volume inspect "$$volume" >/dev/null 2>&1; then docker volume rm "$$volume"; fi; done
+	@$(MAKE) prod-up
 
 lk-prod-up:
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)

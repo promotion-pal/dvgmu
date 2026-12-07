@@ -9,7 +9,7 @@ services:
       POSTGRES_DB: ${MDM_DB_NAME:-dvgmu_mdm_db}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     volumes:
-      - dvgmu_mdm_pgdata:/var/lib/postgresql/data
+      - dvgmu_mdm_fresh_pgdata:/var/lib/postgresql/data
     networks:
       - dvgmu-backend
     restart: unless-stopped
@@ -49,5 +49,5 @@ networks:
     name: dvgmu-backend
 
 volumes:
-  dvgmu_mdm_pgdata:
-    name: dvgmu_mdm_pgdata
+  dvgmu_mdm_fresh_pgdata:
+    name: dvgmu_mdm_fresh_pgdata
