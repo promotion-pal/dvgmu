@@ -79,6 +79,7 @@ const (
 	TestDiscipline_TEST_DISCIPLINE_ANATOMY         TestDiscipline = 1
 	TestDiscipline_TEST_DISCIPLINE_PATHOPHYSIOLOGY TestDiscipline = 2
 	TestDiscipline_TEST_DISCIPLINE_PHYSIOLOGY      TestDiscipline = 3
+	TestDiscipline_TEST_DISCIPLINE_PEDAGOGY        TestDiscipline = 4
 )
 
 // Enum value maps for TestDiscipline.
@@ -88,12 +89,14 @@ var (
 		1: "TEST_DISCIPLINE_ANATOMY",
 		2: "TEST_DISCIPLINE_PATHOPHYSIOLOGY",
 		3: "TEST_DISCIPLINE_PHYSIOLOGY",
+		4: "TEST_DISCIPLINE_PEDAGOGY",
 	}
 	TestDiscipline_value = map[string]int32{
 		"TEST_DISCIPLINE_UNSPECIFIED":     0,
 		"TEST_DISCIPLINE_ANATOMY":         1,
 		"TEST_DISCIPLINE_PATHOPHYSIOLOGY": 2,
 		"TEST_DISCIPLINE_PHYSIOLOGY":      3,
+		"TEST_DISCIPLINE_PEDAGOGY":        4,
 	}
 )
 
@@ -2363,12 +2366,13 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\bTestType\x12\x19\n" +
 	"\x15TEST_TYPE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11TEST_TYPE_CURRENT\x10\x01\x12\x12\n" +
-	"\x0eTEST_TYPE_EXAM\x10\x02*\x93\x01\n" +
+	"\x0eTEST_TYPE_EXAM\x10\x02*\xb1\x01\n" +
 	"\x0eTestDiscipline\x12\x1f\n" +
 	"\x1bTEST_DISCIPLINE_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17TEST_DISCIPLINE_ANATOMY\x10\x01\x12#\n" +
 	"\x1fTEST_DISCIPLINE_PATHOPHYSIOLOGY\x10\x02\x12\x1e\n" +
-	"\x1aTEST_DISCIPLINE_PHYSIOLOGY\x10\x03*a\n" +
+	"\x1aTEST_DISCIPLINE_PHYSIOLOGY\x10\x03\x12\x1c\n" +
+	"\x18TEST_DISCIPLINE_PEDAGOGY\x10\x04*a\n" +
 	"\fSessionScope\x12\x1d\n" +
 	"\x19SESSION_SCOPE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14SESSION_SCOPE_COURSE\x10\x01\x12\x18\n" +

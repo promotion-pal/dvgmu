@@ -4,7 +4,7 @@ import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, Test
 import type { Attempt, AttemptResult, SessionStatistics, StudentSession, Test, TestSession, TestSummary } from "@/features/test.api";
 import { useUserProvider, userHasPermission } from "@/features/provider/user.provider";
 import { UserPermission, UserRole, UserStudentCourse, UserStudentFaculty } from "@fesmu/contract/mdm/enum/user.enum_pb";
-import { educationCourseTitle, educationCoursesByFaculty, educationFacultyLabels, educationFacultyOptions } from "@/widgets/education/education.catalog";
+import { educationCourseTitle, educationCoursesByFaculty, educationFacultyOptionLabels, educationFacultyOptions } from "@/widgets/education/education.catalog";
 import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { CommonPopover } from "@/shared/components/menu";
@@ -481,7 +481,7 @@ function TestGroup({ title, description, tests, onIssue, onView, onEdit, onCreat
 function TestCard({ test, onIssue, onView, onEdit }: { test: TestSummary; onIssue: (test: TestSummary) => void; onView: (test: TestSummary) => void; onEdit: (test: TestSummary) => void }) {
   return <Card className="gap-1.5 rounded-lg bg-slate-50 px-3 py-2.5 shadow-none ring-0">
     <div className="flex items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700"><ClipboardCheck aria-hidden="true" className="size-4" /></span><h4 className="m-0 min-w-0 break-words text-base font-semibold text-slate-900">{test.title}</h4></div>
-    <div aria-label="Дисциплина, курс и факультет" className="flex min-w-0 flex-wrap items-center gap-1.5"><span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-violet-300 bg-white px-2.5 py-1 text-xs text-violet-700"><BookOpen aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 break-words"><span className="font-semibold">Дисциплина:</span> {disciplineTitle(test.discipline, test.subject)}</span></span><span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-violet-300 bg-white px-2.5 py-1 text-xs text-violet-700"><GraduationCap aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 break-words"><span className="font-semibold">Курс:</span> {educationCourseTitle(test.course)}</span></span><span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-violet-300 bg-white px-2.5 py-1 text-xs text-violet-700"><Building2 aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 break-words"><span className="font-semibold">Факультет:</span> {educationFacultyLabels[test.faculty] ?? "Факультет не указан"}</span></span></div>
+    <div aria-label="Дисциплина, курс и факультет" className="flex min-w-0 flex-wrap items-center gap-1.5"><span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-violet-300 bg-white px-2.5 py-1 text-xs text-violet-700"><BookOpen aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 break-words"><span className="font-semibold">Дисциплина:</span> {disciplineTitle(test.discipline, test.subject)}</span></span><span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-violet-300 bg-white px-2.5 py-1 text-xs text-violet-700"><GraduationCap aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 break-words"><span className="font-semibold">Курс:</span> {educationCourseTitle(test.course)}</span></span><span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-violet-300 bg-white px-2.5 py-1 text-xs text-violet-700"><Building2 aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 break-words"><span className="font-semibold">Факультет:</span> {educationFacultyOptionLabels[test.faculty] ?? "Факультет не указан"}</span></span></div>
     <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-xs text-slate-500"><span className="font-medium text-slate-600">Оценки:</span><span>Отлично от {test.excellentFromPercent}%</span><span>Хорошо от {test.goodFromPercent}%</span><span>Удовлетворительно от {test.satisfactoryFromPercent}%</span></div>
     <div className="flex items-center justify-between gap-3"><span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{questionCountTitle(test.questionCount)}</span><CommonPopover items={[
       { label: "Просмотр", icon: <Eye aria-hidden="true" className="size-4" />, onClick: () => onView(test) },
@@ -506,7 +506,7 @@ function TestDetails({ test, onBack, onEdit }: { test: Test; onBack: () => void;
 
     <section className="flex flex-wrap gap-1.5" aria-label="Параметры теста">
       <TestDetailChip label="Дисциплина" value={disciplineTitle(test.discipline, test.subject)} />
-      <TestDetailChip label="Факультет" value={educationFacultyLabels[test.faculty] ?? "Факультет не указан"} />
+      <TestDetailChip label="Факультет" value={educationFacultyOptionLabels[test.faculty] ?? "Факультет не указан"} />
       <TestDetailChip label="Курс" value={educationCourseTitle(test.course)} />
     </section>
 
@@ -602,7 +602,7 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
       </header>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Название"><input className={inputClass} required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Например, Анатомия: контрольная работа" /></Field>
-        <Field label="Дисциплина"><select className={inputClass} required value={discipline} onChange={(event) => setDiscipline(event.target.value === "" ? "" : Number(event.target.value) as TestDiscipline)}><option value="">Выберите дисциплину</option><option value={TestDiscipline.ANATOMY}>Анатомия</option><option value={TestDiscipline.PATHOPHYSIOLOGY}>Патофизиология</option><option value={TestDiscipline.PHYSIOLOGY}>Физиология</option></select></Field>
+        <Field label="Дисциплина"><select className={inputClass} required value={discipline} onChange={(event) => setDiscipline(event.target.value === "" ? "" : Number(event.target.value) as TestDiscipline)}><option value="">Выберите дисциплину</option><option value={TestDiscipline.ANATOMY}>Анатомия</option><option value={TestDiscipline.PATHOPHYSIOLOGY}>Патофизиология</option><option value={TestDiscipline.PHYSIOLOGY}>Физиология</option><option value={TestDiscipline.PEDAGOGY}>Педагогика и методика преподавания</option></select></Field>
         <Field label="Факультет"><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); }}><option value="">Выберите факультет</option>{educationFacultyOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></Field>
         <Field label="Курс"><select className={inputClass} required disabled={faculty === ""} value={course} onChange={(event) => setCourse(event.target.value === "" ? "" : Number(event.target.value) as UserStudentCourse)}><option value="">Выберите курс</option>{(faculty === "" ? [] : educationCoursesByFaculty[faculty] ?? []).map((value) => <option key={value} value={value}>{educationCourseTitle(value)}</option>)}</select></Field>
       </div>
@@ -698,7 +698,7 @@ function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue, onUpd
     const targets = targetScope === SessionScope.GROUPS ? selectedGroups.map((groupCode) => {
       const previous = initialSession?.targets.find((target) => target.groupCode === groupCode);
       return {
-        groupCode, faculty: previous?.faculty || educationFacultyLabels[test.faculty] || "", specialty: previous?.specialty ?? "",
+        groupCode, faculty: previous?.faculty || educationFacultyOptionLabels[test.faculty] || "", specialty: previous?.specialty ?? "",
         discipline: previous?.discipline || disciplineTitle(test.discipline, test.subject), semester: previous?.semester ?? "",
       };
     }) : [];
@@ -711,7 +711,7 @@ function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue, onUpd
 
   return <Card className="w-full overflow-visible p-4 sm:p-6">
     <form className="space-y-5" onSubmit={submit}>
-      <header className="flex items-start justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold text-slate-900">{initialSession ? "Редактировать сессию" : "Выдать тестирование"}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{test.title} · {disciplineTitle(test.discipline, test.subject)} · {educationFacultyLabels[test.faculty]} · {educationCourseTitle(test.course)}</p></div><Button aria-label="Назад к списку сессий" className="shrink-0 gap-2" type="button" variant="outline" onClick={onCancel}><ArrowLeft aria-hidden="true" className="size-4" />Назад</Button></header>
+      <header className="flex items-start justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold text-slate-900">{initialSession ? "Редактировать сессию" : "Выдать тестирование"}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{test.title} · {disciplineTitle(test.discipline, test.subject)} · {educationFacultyOptionLabels[test.faculty]} · {educationCourseTitle(test.course)}</p></div><Button aria-label="Назад к списку сессий" className="shrink-0 gap-2" type="button" variant="outline" onClick={onCancel}><ArrowLeft aria-hidden="true" className="size-4" />Назад</Button></header>
 
       <Field label="Кому назначить"><select className={inputClass} required value={targetScope} onChange={(event) => { setTargetScope(Number(event.target.value) as SessionScope); setSelectedGroups([]); setSessionDate(""); setOpeningTime(""); setClosingTime(""); }}><option value={SessionScope.UNSPECIFIED}>Выберите аудиторию</option><option value={SessionScope.COURSE}>Всему курсу</option><option value={SessionScope.GROUPS}>Отдельным группам</option></select></Field>
 
@@ -901,13 +901,13 @@ function SessionAudience({ session }: { session: TestSession }) {
   if (session.targetScope === SessionScope.COURSE) {
     return <div className="rounded-lg bg-emerald-50 px-2.5 py-1.5">
       <span className="block text-[10px] font-medium uppercase tracking-wide text-emerald-700">Назначено</span>
-      <span className="text-xs font-medium text-emerald-900">Весь курс · {educationFacultyLabels[session.faculty] ?? "Факультет не указан"} · {educationCourseTitle(session.course)}</span>
+      <span className="text-xs font-medium text-emerald-900">Весь курс · {educationFacultyOptionLabels[session.faculty] ?? "Факультет не указан"} · {educationCourseTitle(session.course)}</span>
     </div>;
   }
   return <div className="space-y-1">
     {session.targets.length === 0 ? <p className="m-0 rounded-md bg-slate-50 px-2 py-1.5 text-xs text-slate-500">Группы не указаны</p> : <div className="flex flex-wrap gap-1">
       {session.targets.map((target) => {
-        const details = [target.faculty || educationFacultyLabels[session.faculty], target.specialty, target.discipline, target.semester].filter(Boolean).join(" · ");
+        const details = [target.faculty || educationFacultyOptionLabels[session.faculty], target.specialty, target.discipline, target.semester].filter(Boolean).join(" · ");
         return <div className="min-w-0 max-w-full rounded-md bg-violet-50 px-2 py-1" key={target.id.toString()}>
           <strong className="block text-xs text-violet-900">Группа {target.groupCode}</strong>
           {details && <span className="block break-words text-[10px] leading-4 text-slate-600">{details}</span>}
@@ -993,7 +993,7 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
         <div className="min-w-0">
           <div className="flex flex-wrap gap-1.5 text-xs"><span className="rounded-full bg-violet-50 px-2.5 py-1 font-medium text-violet-800">{session ? testCategoryTitle(session.type, session.examKind) : "Сессия"}</span>{session && <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{session.mode === SessionMode.SUPERVISED ? "Под контролем" : "Самостоятельно"}</span>}</div>
           <h2 className="mb-0 mt-1 text-lg font-semibold text-slate-900">{session?.testTitle ?? "Анализ сессии"}</h2>
-          {session && <p className="mb-0 mt-0.5 text-sm text-slate-500">{disciplineTitle(session.discipline, session.subject)} · {educationFacultyLabels[session.faculty] ?? "Факультет не указан"} · {educationCourseTitle(session.course)}</p>}
+          {session && <p className="mb-0 mt-0.5 text-sm text-slate-500">{disciplineTitle(session.discipline, session.subject)} · {educationFacultyOptionLabels[session.faculty] ?? "Факультет не указан"} · {educationCourseTitle(session.course)}</p>}
         </div>
         <Button type="button" variant="outline" className="shrink-0 gap-2" onClick={onBack}><ArrowLeft aria-hidden="true" className="size-4" />К сессиям</Button>
       </header>
@@ -1410,6 +1410,7 @@ function disciplineTitle(value: TestDiscipline, fallback = "") {
   if (value === TestDiscipline.ANATOMY) return "Анатомия";
   if (value === TestDiscipline.PATHOPHYSIOLOGY) return "Патофизиология";
   if (value === TestDiscipline.PHYSIOLOGY) return "Физиология";
+  if (value === TestDiscipline.PEDAGOGY) return "Педагогика и методика преподавания";
   return fallback || "Дисциплина не указана";
 }
 function testCategoryTitle(type: TestType, examKind: ExamKind) { return type === TestType.EXAM ? examKindTitle(examKind) : "Текущий контроль"; }

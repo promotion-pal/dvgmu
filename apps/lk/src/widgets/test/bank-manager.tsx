@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type Dispatch, type FormEven
 import { Dices, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
-import { educationCourseTitle, educationFacultyLabels, educationFacultyOptions, educationCoursesByFaculty } from "@/widgets/education/education.catalog";
+import { educationCourseTitle, educationFacultyOptionLabels, educationFacultyOptions, educationCoursesByFaculty } from "@/widgets/education/education.catalog";
 import { ExamKind, TestDiscipline, TestType, deleteTestBank, generateTestBank, listTestBanks, saveTestBank } from "@/features/test.api";
 import type { TestBank, TestBankVariant } from "@/features/test.api";
 import { UserStudentCourse, UserStudentFaculty } from "@fesmu/contract/mdm/enum/user.enum_pb";
@@ -176,7 +176,7 @@ export function BankManager({ category, canManageCurrent, canManageExam }: {
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="space-y-1 text-sm font-medium text-slate-700 sm:col-span-2">Название банка<input required maxLength={255} className={inputClass} value={draft.title} onChange={(event) => updateDraft({ title: event.target.value })} placeholder="Например: Анатомия сердца" /></label>
-          <label className="space-y-1 text-sm font-medium text-slate-700">Дисциплина<select className={inputClass} value={draft.discipline} onChange={(event) => updateDraft({ discipline: Number(event.target.value) as TestDiscipline })}><option value={TestDiscipline.ANATOMY}>Анатомия</option><option value={TestDiscipline.PATHOPHYSIOLOGY}>Патофизиология</option><option value={TestDiscipline.PHYSIOLOGY}>Физиология</option></select></label>
+          <label className="space-y-1 text-sm font-medium text-slate-700">Дисциплина<select className={inputClass} value={draft.discipline} onChange={(event) => updateDraft({ discipline: Number(event.target.value) as TestDiscipline })}><option value={TestDiscipline.ANATOMY}>Анатомия</option><option value={TestDiscipline.PATHOPHYSIOLOGY}>Патофизиология</option><option value={TestDiscipline.PHYSIOLOGY}>Физиология</option><option value={TestDiscipline.PEDAGOGY}>Педагогика и методика преподавания</option></select></label>
           <label className="space-y-1 text-sm font-medium text-slate-700">Вид теста<select className={inputClass} value={draft.type} onChange={(event) => updateDraft({ type: Number(event.target.value) as TestType, examKind: Number(event.target.value) === TestType.EXAM ? ExamKind.PRE_EXAM : ExamKind.UNSPECIFIED })}>{canManageCurrent && <option value={TestType.CURRENT}>Текущее тестирование</option>}{canManageExam && <option value={TestType.EXAM}>Экзаменационный тест</option>}</select></label>
           {draft.type === TestType.EXAM && <label className="space-y-1 text-sm font-medium text-slate-700">Категория экзамена<select className={inputClass} value={draft.examKind} onChange={(event) => updateDraft({ examKind: Number(event.target.value) as ExamKind })}><option value={ExamKind.PRE_EXAM}>Предэкзаменационное тестирование</option><option value={ExamKind.GIA}>ГИА</option></select></label>}
           <label className="space-y-1 text-sm font-medium text-slate-700">Факультет / программа<select className={inputClass} value={draft.faculty} onChange={(event) => { const faculty = Number(event.target.value) as UserStudentFaculty; const courses = educationCoursesByFaculty[faculty] ?? []; updateDraft({ faculty, course: courses[0] ?? UserStudentCourse.FIRST }); }}>
@@ -218,7 +218,7 @@ export function BankManager({ category, canManageCurrent, canManageExam }: {
         const questionTotal = bank.sections.reduce((sum, section) => sum + countQuestions(section), 0);
         return <Card key={bank.id.toString()} className="space-y-3 p-4">
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0"><p className="m-0 text-xs font-semibold uppercase tracking-wide text-violet-700">{bank.type === TestType.EXAM ? bank.examKind === ExamKind.GIA ? "ГИА" : "Предэкзаменационное тестирование" : "Текущее тестирование"}</p><h3 className="mb-0 mt-1 break-words text-base font-semibold text-slate-900">{bank.title}</h3><p className="mb-0 mt-1 text-sm text-slate-500">{disciplineTitle(bank.discipline)} · {educationFacultyLabels[bank.faculty] ?? "Факультет"} · {educationCourseTitle(bank.course)}</p></div>
+            <div className="min-w-0"><p className="m-0 text-xs font-semibold uppercase tracking-wide text-violet-700">{bank.type === TestType.EXAM ? bank.examKind === ExamKind.GIA ? "ГИА" : "Предэкзаменационное тестирование" : "Текущее тестирование"}</p><h3 className="mb-0 mt-1 break-words text-base font-semibold text-slate-900">{bank.title}</h3><p className="mb-0 mt-1 text-sm text-slate-500">{disciplineTitle(bank.discipline)} · {educationFacultyOptionLabels[bank.faculty] ?? "Факультет"} · {educationCourseTitle(bank.course)}</p></div>
             <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{questionTotal} вопросов</span>
           </div>
           <div className="flex flex-wrap gap-1.5 text-xs text-violet-800"><span className="rounded-md bg-violet-50 px-2 py-1">{bank.sections.length} разделов</span><span className="rounded-md bg-violet-50 px-2 py-1">{bank.variantCount} вариантов</span><span className="rounded-md bg-violet-50 px-2 py-1">{bank.durationMinutes} мин.</span><span className="rounded-md bg-violet-50 px-2 py-1">Редакция {bank.revision.toString()}</span></div>
@@ -267,6 +267,7 @@ function countQuestions(section: { topics: { questions: unknown[] }[] }) { retur
 function disciplineTitle(discipline: TestDiscipline) {
   if (discipline === TestDiscipline.PATHOPHYSIOLOGY) return "Патофизиология";
   if (discipline === TestDiscipline.PHYSIOLOGY) return "Физиология";
+  if (discipline === TestDiscipline.PEDAGOGY) return "Педагогика и методика преподавания";
   return "Анатомия";
 }
 

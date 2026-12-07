@@ -550,6 +550,8 @@ func testDisciplineName(value entity.TestDiscipline) (string, error) {
 		return "pathophysiology", nil
 	case entity.TestDiscipline_TEST_DISCIPLINE_PHYSIOLOGY:
 		return "physiology", nil
+	case entity.TestDiscipline_TEST_DISCIPLINE_PEDAGOGY:
+		return "pedagogy", nil
 	default:
 		return "", utils.ErrInvalidTest
 	}
@@ -563,6 +565,8 @@ func testDisciplineProto(value string) entity.TestDiscipline {
 		return entity.TestDiscipline_TEST_DISCIPLINE_PATHOPHYSIOLOGY
 	case "physiology":
 		return entity.TestDiscipline_TEST_DISCIPLINE_PHYSIOLOGY
+	case "pedagogy":
+		return entity.TestDiscipline_TEST_DISCIPLINE_PEDAGOGY
 	default:
 		return entity.TestDiscipline_TEST_DISCIPLINE_UNSPECIFIED
 	}

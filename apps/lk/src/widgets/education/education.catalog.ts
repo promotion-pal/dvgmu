@@ -27,13 +27,13 @@ const educationProgramLabels: Partial<Record<UserStudentFaculty, string>> = {
   [UserStudentFaculty.COLLEGE_PHARMACY]: "33.02.01 Фармация",
   [UserStudentFaculty.COLLEGE_PREVENTIVE_DENTISTRY]: "31.02.06 Стоматология профилактическая",
   [UserStudentFaculty.COLLEGE_ORTHOPEDIC_DENTISTRY]: "31.02.05 Стоматология ортопедическая",
-  [UserStudentFaculty.MGF]: "34.03.02 Сестринское дело (очно-заочное)",
+  [UserStudentFaculty.MGF]: "34.03.02 Сестринское дело очно-заочное",
 };
 
 export const educationFacultyOptionLabels: Partial<Record<UserStudentFaculty, string>> = Object.fromEntries(
   Object.entries(educationFacultyLabels).map(([value, faculty]) => {
     const code = Number(value) as UserStudentFaculty;
-    return [code, `${faculty} · ${educationProgramLabels[code] ?? ""}`];
+    return [code, `${faculty} · ${educationProgramLabels[code] ?? "Программа не указана"} (${code})`];
   }),
 );
 

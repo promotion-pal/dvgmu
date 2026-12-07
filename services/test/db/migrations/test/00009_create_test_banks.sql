@@ -7,7 +7,7 @@ CREATE TABLE test_banks (
     test_type VARCHAR(16) NOT NULL CHECK (test_type IN ('current', 'exam')),
     exam_kind VARCHAR(20) NOT NULL DEFAULT '',
     specialty VARCHAR(255) NOT NULL DEFAULT '',
-    discipline VARCHAR(32) NOT NULL CHECK (discipline IN ('anatomy', 'pathophysiology', 'physiology')),
+    discipline VARCHAR(32) NOT NULL CHECK (discipline IN ('anatomy', 'pathophysiology', 'physiology', 'pedagogy')),
     faculty_code INTEGER NOT NULL CHECK (faculty_code IN (10, 11, 20, 30, 40, 55, 56, 57, 60, 62, 64, 71)),
     course INTEGER NOT NULL CHECK (course BETWEEN 1 AND 6),
     academic_year VARCHAR(16) NOT NULL DEFAULT '',

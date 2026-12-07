@@ -141,6 +141,8 @@ func normalizeDiscipline(value, legacySubject string) (string, string, error) {
 		return "pathophysiology", "Патофизиология", nil
 	case "physiology", "физиология":
 		return "physiology", "Физиология", nil
+	case "pedagogy", "педагогика и методика преподавания":
+		return "pedagogy", "Педагогика и методика преподавания", nil
 	default:
 		return "", "", utils.ErrInvalidTest
 	}
