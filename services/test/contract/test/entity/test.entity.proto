@@ -25,6 +25,7 @@ enum SessionScope {
   SESSION_SCOPE_UNSPECIFIED = 0;
   SESSION_SCOPE_COURSE = 1;
   SESSION_SCOPE_GROUPS = 2;
+  SESSION_SCOPE_STUDENT = 3;
 }
 
 enum ExamKind {
@@ -133,6 +134,19 @@ message TestSession {
   google.protobuf.Timestamp opens_at = 20;
   google.protobuf.Timestamp closes_at = 21;
   bool show_result = 22;
+  SessionStudentTarget student = 23;
+}
+
+message SessionStudentTarget {
+  int64 user_id = 1;
+  string full_name = 2;
+  string record_book = 3;
+  string group_code = 4;
+  string faculty = 5;
+  contract.enum.UserStudentFaculty faculty_code = 6;
+  contract.enum.UserStudentCourse course = 7;
+  string education_form = 8;
+  int32 admission_year = 9;
 }
 
 message SessionTarget {

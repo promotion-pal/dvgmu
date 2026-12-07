@@ -153,6 +153,11 @@ func (s *TestStorage) TestSessionUpdate(ctx context.Context, session *models.Ses
 		if err := tx.Model(&existing).Updates(map[string]any{
 			"mode": session.Mode, "target_scope": session.TargetScope, "duration_minutes": session.DurationMinutes,
 			"question_count": session.QuestionCount, "show_result": session.ShowResult, "status": session.Status, "opens_at": session.OpensAt, "closes_at": session.ClosesAt,
+			"student_user_id": session.StudentUserID, "student_full_name": session.StudentFullName,
+			"student_record_book": session.StudentRecordBook, "student_group_code": session.StudentGroupCode,
+			"student_faculty": session.StudentFaculty, "student_faculty_code": session.StudentFacultyCode,
+			"student_course": session.StudentCourse, "student_education_form": session.StudentEducationForm,
+			"student_admission_year": session.StudentAdmissionYear,
 		}).Error; err != nil {
 			return fmt.Errorf("update test session: %w", err)
 		}
@@ -241,6 +246,8 @@ func (s *TestStorage) StudentSessionsList(ctx context.Context, userID int64, gro
 			}
 		} else if session.TargetScope == "course" {
 			groupAllowed = true
+		} else if session.TargetScope == "student" {
+			groupAllowed = session.StudentUserID == userID
 		}
 		if groupAllowed {
 			accessible = append(accessible, *session)
@@ -315,6 +322,9 @@ func (s *TestStorage) AttemptStart(ctx context.Context, sessionID, userID int64,
 			return utils.ErrSessionNotAssigned
 		}
 		assigned := session.TargetScope == "course"
+		if session.TargetScope == "student" {
+			assigned = session.StudentUserID == userID
+		}
 		if session.TargetScope == "groups" {
 			for _, target := range session.Targets {
 				if strings.EqualFold(strings.TrimSpace(target.GroupCode), strings.TrimSpace(groupCode)) {

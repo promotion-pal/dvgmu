@@ -16,14 +16,7 @@ import (
 type MDM interface {
 	MDMCheckPermission(context.Context, int64, enum.UserPermission) error
 	MDMStudentProfile(context.Context, int64) (groupCode string, facultyCode int32, course int32, err error)
-	MDMStudentProfileByRecordBook(context.Context, string) (userID int64, groupCode string, facultyCode int32, course int32, err error)
-}
-
-type StudentAccessProfile struct {
-	UserID      int64
-	GroupCode   string
-	FacultyCode int32
-	Course      int32
+	MDMStudentProfileByRecordBook(context.Context, string) (models.StudentProfile, error)
 }
 
 type TestService struct {
@@ -74,6 +67,7 @@ type SessionInput struct {
 	DurationMinutes int32
 	QuestionCount   int32
 	ShowResult      *bool
+	RecordBook      string
 	OpensAt         time.Time
 	ClosesAt        time.Time
 	Targets         []SessionTargetInput
@@ -325,10 +319,19 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 			input.Scope = "course"
 		}
 	}
-	if input.Scope != "course" && input.Scope != "groups" ||
-		input.Scope == "course" && len(input.Targets) > 0 ||
-		input.Scope == "groups" && len(input.Targets) == 0 {
+	if input.Scope != "course" && input.Scope != "groups" && input.Scope != "student" ||
+		input.Scope != "groups" && len(input.Targets) > 0 ||
+		input.Scope == "groups" && len(input.Targets) == 0 ||
+		input.Scope == "student" && strings.TrimSpace(input.RecordBook) == "" {
 		return nil, utils.ErrInvalidTest
+	}
+	var student *models.StudentProfile
+	if input.Scope == "student" {
+		profile, err := s.studentProfileForTest(ctx, test, input.RecordBook)
+		if err != nil {
+			return nil, err
+		}
+		student = &profile
 	}
 	seen := make(map[string]struct{}, len(input.Targets))
 	showResult := true
@@ -341,6 +344,9 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 		OpensAt: opensAt, ClosesAt: closesAt,
 		Status: "open", CreatedAt: now,
 		Targets: make([]models.SessionGroup, 0, len(input.Targets)), Test: *test,
+	}
+	if student != nil {
+		applyStudentTarget(session, *student)
 	}
 	for i, targetInput := range input.Targets {
 		targetInput.GroupCode = strings.TrimSpace(targetInput.GroupCode)
@@ -390,8 +396,9 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 	now := time.Now().UTC()
 	if (input.Mode != "self" && input.Mode != "supervised") || input.DurationMinutes < 1 || input.DurationMinutes > 600 ||
 		!validSessionWindow(input.Mode, input.OpensAt, input.ClosesAt, status, now) ||
-		(input.Scope != "course" && input.Scope != "groups") || status != "open" && status != "closed" ||
-		(input.Scope == "course" && len(input.Targets) > 0) || (input.Scope == "groups" && len(input.Targets) == 0) {
+		(input.Scope != "course" && input.Scope != "groups" && input.Scope != "student") || status != "open" && status != "closed" ||
+		(input.Scope != "groups" && len(input.Targets) > 0) || (input.Scope == "groups" && len(input.Targets) == 0) ||
+		(input.Scope == "student" && strings.TrimSpace(input.RecordBook) == "") {
 		return nil, utils.ErrInvalidTest
 	}
 	if input.QuestionCount < 1 || input.QuestionCount > int32(len(test.Questions)) {
@@ -399,6 +406,14 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 	}
 	if test.Type == "exam" && input.Mode != "supervised" {
 		return nil, fmt.Errorf("%w: экзаменационные тесты проводятся под контролем", utils.ErrInvalidTest)
+	}
+	var student *models.StudentProfile
+	if input.Scope == "student" {
+		profile, err := s.studentProfileForTest(ctx, test, input.RecordBook)
+		if err != nil {
+			return nil, err
+		}
+		student = &profile
 	}
 	var opensAt, closesAt *time.Time
 	if input.Mode == "supervised" {
@@ -409,6 +424,9 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 		ID: sessionID, TestID: test.ID, Mode: input.Mode, TargetScope: input.Scope, DurationMinutes: input.DurationMinutes,
 		QuestionCount: input.QuestionCount, ShowResult: showResult, Status: status, OpensAt: opensAt, ClosesAt: closesAt,
 		Test: *test, Targets: make([]models.SessionGroup, 0, len(input.Targets)),
+	}
+	if student != nil {
+		applyStudentTarget(updated, *student)
 	}
 	seen := make(map[string]struct{}, len(input.Targets))
 	for index, target := range input.Targets {
@@ -427,6 +445,43 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 		return nil, err
 	}
 	return s.storage.SessionFetch(ctx, sessionID)
+}
+
+func (s *TestService) StudentLookupByRecordBook(ctx context.Context, userID, testID int64, recordBook string) (models.StudentProfile, error) {
+	if testID <= 0 {
+		return models.StudentProfile{}, utils.ErrInvalidTest
+	}
+	test, err := s.storage.TestFetch(ctx, testID)
+	if err != nil {
+		return models.StudentProfile{}, err
+	}
+	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+		return models.StudentProfile{}, err
+	}
+	return s.studentProfileForTest(ctx, test, recordBook)
+}
+
+func (s *TestService) studentProfileForTest(ctx context.Context, test *models.Test, recordBook string) (models.StudentProfile, error) {
+	profile, err := s.studentAccessProfile(ctx, recordBook)
+	if err != nil {
+		return models.StudentProfile{}, err
+	}
+	if test.FacultyCode != 0 && test.FacultyCode != profile.FacultyCode || test.Course != 0 && test.Course != profile.Course {
+		return models.StudentProfile{}, fmt.Errorf("%w: студент не соответствует факультету и курсу теста", utils.ErrInvalidTest)
+	}
+	return profile, nil
+}
+
+func applyStudentTarget(session *models.Session, profile models.StudentProfile) {
+	session.StudentUserID = profile.UserID
+	session.StudentFullName = profile.FullName
+	session.StudentRecordBook = profile.RecordBook
+	session.StudentGroupCode = profile.GroupCode
+	session.StudentFaculty = profile.Faculty
+	session.StudentFacultyCode = profile.FacultyCode
+	session.StudentCourse = profile.Course
+	session.StudentEducationForm = profile.EducationForm
+	session.StudentAdmissionYear = profile.AdmissionYear
 }
 
 func validSessionWindow(mode string, opensAt, closesAt time.Time, status string, now time.Time) bool {
@@ -526,21 +581,21 @@ func (s *TestService) PublicAttemptSubmit(ctx context.Context, recordBook string
 	return s.AttemptSubmit(ctx, profile.UserID, attemptID, submitted)
 }
 
-func (s *TestService) studentAccessProfile(ctx context.Context, recordBook string) (StudentAccessProfile, error) {
+func (s *TestService) studentAccessProfile(ctx context.Context, recordBook string) (models.StudentProfile, error) {
 	recordBook = strings.TrimSpace(recordBook)
 	if len(recordBook) != 7 {
-		return StudentAccessProfile{}, utils.ErrInvalidRecordBook
+		return models.StudentProfile{}, utils.ErrInvalidRecordBook
 	}
 	for _, digit := range recordBook {
 		if digit < '0' || digit > '9' {
-			return StudentAccessProfile{}, utils.ErrInvalidRecordBook
+			return models.StudentProfile{}, utils.ErrInvalidRecordBook
 		}
 	}
-	userID, groupCode, facultyCode, course, err := s.mdm.MDMStudentProfileByRecordBook(ctx, recordBook)
+	profile, err := s.mdm.MDMStudentProfileByRecordBook(ctx, recordBook)
 	if err != nil {
-		return StudentAccessProfile{}, err
+		return models.StudentProfile{}, err
 	}
-	return StudentAccessProfile{UserID: userID, GroupCode: groupCode, FacultyCode: facultyCode, Course: course}, nil
+	return profile, nil
 }
 
 func (s *TestService) AttemptStart(ctx context.Context, userID, sessionID int64) (*models.Attempt, error) {

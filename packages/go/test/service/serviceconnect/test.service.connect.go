@@ -45,6 +45,9 @@ const (
 	TestServiceTestFetchProcedure = "/contract.test.service.TestService/TestFetch"
 	// TestServiceTestImportProcedure is the fully-qualified name of the TestService's TestImport RPC.
 	TestServiceTestImportProcedure = "/contract.test.service.TestService/TestImport"
+	// TestServiceStudentLookupByRecordBookProcedure is the fully-qualified name of the TestService's
+	// StudentLookupByRecordBook RPC.
+	TestServiceStudentLookupByRecordBookProcedure = "/contract.test.service.TestService/StudentLookupByRecordBook"
 	// TestServiceTestSessionIssueProcedure is the fully-qualified name of the TestService's
 	// TestSessionIssue RPC.
 	TestServiceTestSessionIssueProcedure = "/contract.test.service.TestService/TestSessionIssue"
@@ -91,6 +94,7 @@ type TestServiceClient interface {
 	TestsList(context.Context, *connect.Request[service.TestsListRequest]) (*connect.Response[service.TestsListResponse], error)
 	TestFetch(context.Context, *connect.Request[service.TestFetchRequest]) (*connect.Response[service.TestFetchResponse], error)
 	TestImport(context.Context, *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error)
+	StudentLookupByRecordBook(context.Context, *connect.Request[service.StudentLookupByRecordBookRequest]) (*connect.Response[service.StudentLookupByRecordBookResponse], error)
 	TestSessionIssue(context.Context, *connect.Request[service.TestSessionIssueRequest]) (*connect.Response[service.TestSessionIssueResponse], error)
 	TestSessionUpdate(context.Context, *connect.Request[service.TestSessionUpdateRequest]) (*connect.Response[service.TestSessionUpdateResponse], error)
 	TestSessionsList(context.Context, *connect.Request[service.TestSessionsListRequest]) (*connect.Response[service.TestSessionsListResponse], error)
@@ -150,6 +154,12 @@ func NewTestServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+TestServiceTestImportProcedure,
 			connect.WithSchema(testServiceMethods.ByName("TestImport")),
+			connect.WithClientOptions(opts...),
+		),
+		studentLookupByRecordBook: connect.NewClient[service.StudentLookupByRecordBookRequest, service.StudentLookupByRecordBookResponse](
+			httpClient,
+			baseURL+TestServiceStudentLookupByRecordBookProcedure,
+			connect.WithSchema(testServiceMethods.ByName("StudentLookupByRecordBook")),
 			connect.WithClientOptions(opts...),
 		),
 		testSessionIssue: connect.NewClient[service.TestSessionIssueRequest, service.TestSessionIssueResponse](
@@ -235,6 +245,7 @@ type testServiceClient struct {
 	testsList                 *connect.Client[service.TestsListRequest, service.TestsListResponse]
 	testFetch                 *connect.Client[service.TestFetchRequest, service.TestFetchResponse]
 	testImport                *connect.Client[service.TestImportRequest, service.TestImportResponse]
+	studentLookupByRecordBook *connect.Client[service.StudentLookupByRecordBookRequest, service.StudentLookupByRecordBookResponse]
 	testSessionIssue          *connect.Client[service.TestSessionIssueRequest, service.TestSessionIssueResponse]
 	testSessionUpdate         *connect.Client[service.TestSessionUpdateRequest, service.TestSessionUpdateResponse]
 	testSessionsList          *connect.Client[service.TestSessionsListRequest, service.TestSessionsListResponse]
@@ -277,6 +288,11 @@ func (c *testServiceClient) TestFetch(ctx context.Context, req *connect.Request[
 // TestImport calls contract.test.service.TestService.TestImport.
 func (c *testServiceClient) TestImport(ctx context.Context, req *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error) {
 	return c.testImport.CallUnary(ctx, req)
+}
+
+// StudentLookupByRecordBook calls contract.test.service.TestService.StudentLookupByRecordBook.
+func (c *testServiceClient) StudentLookupByRecordBook(ctx context.Context, req *connect.Request[service.StudentLookupByRecordBookRequest]) (*connect.Response[service.StudentLookupByRecordBookResponse], error) {
+	return c.studentLookupByRecordBook.CallUnary(ctx, req)
 }
 
 // TestSessionIssue calls contract.test.service.TestService.TestSessionIssue.
@@ -347,6 +363,7 @@ type TestServiceHandler interface {
 	TestsList(context.Context, *connect.Request[service.TestsListRequest]) (*connect.Response[service.TestsListResponse], error)
 	TestFetch(context.Context, *connect.Request[service.TestFetchRequest]) (*connect.Response[service.TestFetchResponse], error)
 	TestImport(context.Context, *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error)
+	StudentLookupByRecordBook(context.Context, *connect.Request[service.StudentLookupByRecordBookRequest]) (*connect.Response[service.StudentLookupByRecordBookResponse], error)
 	TestSessionIssue(context.Context, *connect.Request[service.TestSessionIssueRequest]) (*connect.Response[service.TestSessionIssueResponse], error)
 	TestSessionUpdate(context.Context, *connect.Request[service.TestSessionUpdateRequest]) (*connect.Response[service.TestSessionUpdateResponse], error)
 	TestSessionsList(context.Context, *connect.Request[service.TestSessionsListRequest]) (*connect.Response[service.TestSessionsListResponse], error)
@@ -402,6 +419,12 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 		TestServiceTestImportProcedure,
 		svc.TestImport,
 		connect.WithSchema(testServiceMethods.ByName("TestImport")),
+		connect.WithHandlerOptions(opts...),
+	)
+	testServiceStudentLookupByRecordBookHandler := connect.NewUnaryHandler(
+		TestServiceStudentLookupByRecordBookProcedure,
+		svc.StudentLookupByRecordBook,
+		connect.WithSchema(testServiceMethods.ByName("StudentLookupByRecordBook")),
 		connect.WithHandlerOptions(opts...),
 	)
 	testServiceTestSessionIssueHandler := connect.NewUnaryHandler(
@@ -490,6 +513,8 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 			testServiceTestFetchHandler.ServeHTTP(w, r)
 		case TestServiceTestImportProcedure:
 			testServiceTestImportHandler.ServeHTTP(w, r)
+		case TestServiceStudentLookupByRecordBookProcedure:
+			testServiceStudentLookupByRecordBookHandler.ServeHTTP(w, r)
 		case TestServiceTestSessionIssueProcedure:
 			testServiceTestSessionIssueHandler.ServeHTTP(w, r)
 		case TestServiceTestSessionUpdateProcedure:
@@ -545,6 +570,10 @@ func (UnimplementedTestServiceHandler) TestFetch(context.Context, *connect.Reque
 
 func (UnimplementedTestServiceHandler) TestImport(context.Context, *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestImport is not implemented"))
+}
+
+func (UnimplementedTestServiceHandler) StudentLookupByRecordBook(context.Context, *connect.Request[service.StudentLookupByRecordBookRequest]) (*connect.Response[service.StudentLookupByRecordBookResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.StudentLookupByRecordBook is not implemented"))
 }
 
 func (UnimplementedTestServiceHandler) TestSessionIssue(context.Context, *connect.Request[service.TestSessionIssueRequest]) (*connect.Response[service.TestSessionIssueResponse], error) {

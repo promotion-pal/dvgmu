@@ -12,6 +12,7 @@ export type {
   Attempt,
   AttemptResult,
   SessionStatistics,
+  SessionStudentTarget,
   StudentSession,
   Test,
   TestSession,
@@ -57,6 +58,12 @@ export async function fetchTest(testId: bigint) {
   return response.test;
 }
 
+export async function lookupStudentByRecordBook(testId: bigint, recordBook: string): Promise<SessionStudentTarget> {
+  const response = await testClient.studentLookupByRecordBook({ testId, recordBook });
+  if (!response.student) throw new Error("MDM не вернул данные студента");
+  return response.student;
+}
+
 export async function issueTestSession(input: {
   testId: bigint;
   mode: SessionMode;
@@ -64,6 +71,7 @@ export async function issueTestSession(input: {
   durationMinutes: number;
   questionCount: number;
   showResult: boolean;
+  recordBook: string;
   opensAt: Date | null;
   closesAt: Date | null;
   targets: { groupCode: string; faculty: string; specialty: string; discipline: string; semester: string }[];
@@ -85,6 +93,7 @@ export async function updateTestSession(input: {
   durationMinutes: number;
   questionCount: number;
   showResult: boolean;
+  recordBook: string;
   opensAt: Date | null;
   closesAt: Date | null;
   status: SessionStatus;

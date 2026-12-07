@@ -126,6 +126,18 @@ func (c *TestController) TestImport(ctx context.Context, req *connect.Request[se
 	return connect.NewResponse(response), nil
 }
 
+func (c *TestController) StudentLookupByRecordBook(ctx context.Context, req *connect.Request[servicepb.StudentLookupByRecordBookRequest]) (*connect.Response[servicepb.StudentLookupByRecordBookResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	student, err := c.service.StudentLookupByRecordBook(ctx, userID, req.Msg.GetTestId(), req.Msg.GetRecordBook())
+	if err != nil {
+		return nil, testError(err)
+	}
+	return connect.NewResponse(&servicepb.StudentLookupByRecordBookResponse{Student: toProtoStudentTarget(student)}), nil
+}
+
 func (c *TestController) TestSessionIssue(ctx context.Context, req *connect.Request[servicepb.TestSessionIssueRequest]) (*connect.Response[servicepb.TestSessionIssueResponse], error) {
 	userID, err := c.authenticatedUserID(req.Header())
 	if err != nil {
@@ -148,7 +160,7 @@ func (c *TestController) TestSessionIssue(ctx context.Context, req *connect.Requ
 	if req.Msg.ShowResult == nil {
 		showResult = true
 	}
-	input := service.SessionInput{TestID: req.Msg.GetTestId(), Mode: mode, Scope: scope, DurationMinutes: req.Msg.GetDurationMinutes(), QuestionCount: req.Msg.GetQuestionCount(), ShowResult: &showResult, OpensAt: openTime, ClosesAt: closeTime, Targets: make([]service.SessionTargetInput, 0, len(req.Msg.GetTargets()))}
+	input := service.SessionInput{TestID: req.Msg.GetTestId(), Mode: mode, Scope: scope, DurationMinutes: req.Msg.GetDurationMinutes(), QuestionCount: req.Msg.GetQuestionCount(), ShowResult: &showResult, RecordBook: req.Msg.GetRecordBook(), OpensAt: openTime, ClosesAt: closeTime, Targets: make([]service.SessionTargetInput, 0, len(req.Msg.GetTargets()))}
 	for _, target := range req.Msg.GetTargets() {
 		if target == nil {
 			return nil, testError(utils.ErrInvalidTest)
@@ -192,7 +204,7 @@ func (c *TestController) TestSessionUpdate(ctx context.Context, req *connect.Req
 		value := req.Msg.GetShowResult()
 		showResult = &value
 	}
-	input := service.SessionInput{Mode: mode, Scope: scope, DurationMinutes: req.Msg.GetDurationMinutes(), QuestionCount: req.Msg.GetQuestionCount(), ShowResult: showResult, OpensAt: openTime, ClosesAt: closeTime, Targets: make([]service.SessionTargetInput, 0, len(req.Msg.GetTargets()))}
+	input := service.SessionInput{Mode: mode, Scope: scope, DurationMinutes: req.Msg.GetDurationMinutes(), QuestionCount: req.Msg.GetQuestionCount(), ShowResult: showResult, RecordBook: req.Msg.GetRecordBook(), OpensAt: openTime, ClosesAt: closeTime, Targets: make([]service.SessionTargetInput, 0, len(req.Msg.GetTargets()))}
 	for _, target := range req.Msg.GetTargets() {
 		if target == nil {
 			return nil, testError(utils.ErrInvalidTest)
@@ -490,6 +502,9 @@ func sessionScopeProto(value string) entity.SessionScope {
 	if value == "groups" {
 		return entity.SessionScope_SESSION_SCOPE_GROUPS
 	}
+	if value == "student" {
+		return entity.SessionScope_SESSION_SCOPE_STUDENT
+	}
 	return entity.SessionScope_SESSION_SCOPE_UNSPECIFIED
 }
 
@@ -501,6 +516,8 @@ func sessionScope(value entity.SessionScope) (string, error) {
 		return "course", nil
 	case entity.SessionScope_SESSION_SCOPE_GROUPS:
 		return "groups", nil
+	case entity.SessionScope_SESSION_SCOPE_STUDENT:
+		return "student", nil
 	default:
 		return "", utils.ErrInvalidTest
 	}
@@ -580,6 +597,13 @@ func toProtoSession(session *models.Session) *entity.TestSession {
 		OpensAt: timestampOrNil(session.OpensAt), ClosesAt: timestampOrNil(session.ClosesAt), ShowResult: session.ShowResult,
 		Targets: make([]*entity.SessionTarget, 0, len(session.Targets)),
 	}
+	if session.StudentUserID > 0 {
+		result.Student = toProtoStudentTarget(models.StudentProfile{
+			UserID: session.StudentUserID, FullName: session.StudentFullName, RecordBook: session.StudentRecordBook,
+			GroupCode: session.StudentGroupCode, Faculty: session.StudentFaculty, FacultyCode: session.StudentFacultyCode,
+			Course: session.StudentCourse, EducationForm: session.StudentEducationForm, AdmissionYear: session.StudentAdmissionYear,
+		})
+	}
 	for i := range session.Targets {
 		target := &session.Targets[i]
 		result.Targets = append(result.Targets, &entity.SessionTarget{
@@ -588,6 +612,14 @@ func toProtoSession(session *models.Session) *entity.TestSession {
 		})
 	}
 	return result
+}
+
+func toProtoStudentTarget(student models.StudentProfile) *entity.SessionStudentTarget {
+	return &entity.SessionStudentTarget{
+		UserId: student.UserID, FullName: student.FullName, RecordBook: student.RecordBook, GroupCode: student.GroupCode,
+		Faculty: student.Faculty, FacultyCode: enum.UserStudentFaculty(student.FacultyCode),
+		Course: enum.UserStudentCourse(student.Course), EducationForm: student.EducationForm, AdmissionYear: student.AdmissionYear,
+	}
 }
 
 func sessionModeProto(mode string) entity.SessionMode {

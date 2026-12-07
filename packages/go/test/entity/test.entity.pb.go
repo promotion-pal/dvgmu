@@ -133,6 +133,7 @@ const (
 	SessionScope_SESSION_SCOPE_UNSPECIFIED SessionScope = 0
 	SessionScope_SESSION_SCOPE_COURSE      SessionScope = 1
 	SessionScope_SESSION_SCOPE_GROUPS      SessionScope = 2
+	SessionScope_SESSION_SCOPE_STUDENT     SessionScope = 3
 )
 
 // Enum value maps for SessionScope.
@@ -141,11 +142,13 @@ var (
 		0: "SESSION_SCOPE_UNSPECIFIED",
 		1: "SESSION_SCOPE_COURSE",
 		2: "SESSION_SCOPE_GROUPS",
+		3: "SESSION_SCOPE_STUDENT",
 	}
 	SessionScope_value = map[string]int32{
 		"SESSION_SCOPE_UNSPECIFIED": 0,
 		"SESSION_SCOPE_COURSE":      1,
 		"SESSION_SCOPE_GROUPS":      2,
+		"SESSION_SCOPE_STUDENT":     3,
 	}
 )
 
@@ -847,6 +850,7 @@ type TestSession struct {
 	OpensAt                 *timestamppb.Timestamp  `protobuf:"bytes,20,opt,name=opens_at,json=opensAt,proto3" json:"opens_at,omitempty"`
 	ClosesAt                *timestamppb.Timestamp  `protobuf:"bytes,21,opt,name=closes_at,json=closesAt,proto3" json:"closes_at,omitempty"`
 	ShowResult              bool                    `protobuf:"varint,22,opt,name=show_result,json=showResult,proto3" json:"show_result,omitempty"`
+	Student                 *SessionStudentTarget   `protobuf:"bytes,23,opt,name=student,proto3" json:"student,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -1035,6 +1039,121 @@ func (x *TestSession) GetShowResult() bool {
 	return false
 }
 
+func (x *TestSession) GetStudent() *SessionStudentTarget {
+	if x != nil {
+		return x.Student
+	}
+	return nil
+}
+
+type SessionStudentTarget struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	UserId        int64                   `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	FullName      string                  `protobuf:"bytes,2,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
+	RecordBook    string                  `protobuf:"bytes,3,opt,name=record_book,json=recordBook,proto3" json:"record_book,omitempty"`
+	GroupCode     string                  `protobuf:"bytes,4,opt,name=group_code,json=groupCode,proto3" json:"group_code,omitempty"`
+	Faculty       string                  `protobuf:"bytes,5,opt,name=faculty,proto3" json:"faculty,omitempty"`
+	FacultyCode   enum.UserStudentFaculty `protobuf:"varint,6,opt,name=faculty_code,json=facultyCode,proto3,enum=contract.enum.UserStudentFaculty" json:"faculty_code,omitempty"`
+	Course        enum.UserStudentCourse  `protobuf:"varint,7,opt,name=course,proto3,enum=contract.enum.UserStudentCourse" json:"course,omitempty"`
+	EducationForm string                  `protobuf:"bytes,8,opt,name=education_form,json=educationForm,proto3" json:"education_form,omitempty"`
+	AdmissionYear int32                   `protobuf:"varint,9,opt,name=admission_year,json=admissionYear,proto3" json:"admission_year,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionStudentTarget) Reset() {
+	*x = SessionStudentTarget{}
+	mi := &file_test_entity_test_entity_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionStudentTarget) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionStudentTarget) ProtoMessage() {}
+
+func (x *SessionStudentTarget) ProtoReflect() protoreflect.Message {
+	mi := &file_test_entity_test_entity_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionStudentTarget.ProtoReflect.Descriptor instead.
+func (*SessionStudentTarget) Descriptor() ([]byte, []int) {
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *SessionStudentTarget) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *SessionStudentTarget) GetFullName() string {
+	if x != nil {
+		return x.FullName
+	}
+	return ""
+}
+
+func (x *SessionStudentTarget) GetRecordBook() string {
+	if x != nil {
+		return x.RecordBook
+	}
+	return ""
+}
+
+func (x *SessionStudentTarget) GetGroupCode() string {
+	if x != nil {
+		return x.GroupCode
+	}
+	return ""
+}
+
+func (x *SessionStudentTarget) GetFaculty() string {
+	if x != nil {
+		return x.Faculty
+	}
+	return ""
+}
+
+func (x *SessionStudentTarget) GetFacultyCode() enum.UserStudentFaculty {
+	if x != nil {
+		return x.FacultyCode
+	}
+	return enum.UserStudentFaculty(0)
+}
+
+func (x *SessionStudentTarget) GetCourse() enum.UserStudentCourse {
+	if x != nil {
+		return x.Course
+	}
+	return enum.UserStudentCourse(0)
+}
+
+func (x *SessionStudentTarget) GetEducationForm() string {
+	if x != nil {
+		return x.EducationForm
+	}
+	return ""
+}
+
+func (x *SessionStudentTarget) GetAdmissionYear() int32 {
+	if x != nil {
+		return x.AdmissionYear
+	}
+	return 0
+}
+
 type SessionTarget struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1049,7 +1168,7 @@ type SessionTarget struct {
 
 func (x *SessionTarget) Reset() {
 	*x = SessionTarget{}
-	mi := &file_test_entity_test_entity_proto_msgTypes[5]
+	mi := &file_test_entity_test_entity_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1061,7 +1180,7 @@ func (x *SessionTarget) String() string {
 func (*SessionTarget) ProtoMessage() {}
 
 func (x *SessionTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_test_entity_test_entity_proto_msgTypes[5]
+	mi := &file_test_entity_test_entity_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1074,7 +1193,7 @@ func (x *SessionTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionTarget.ProtoReflect.Descriptor instead.
 func (*SessionTarget) Descriptor() ([]byte, []int) {
-	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{5}
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SessionTarget) GetId() int64 {
@@ -1132,7 +1251,7 @@ type StudentSession struct {
 
 func (x *StudentSession) Reset() {
 	*x = StudentSession{}
-	mi := &file_test_entity_test_entity_proto_msgTypes[6]
+	mi := &file_test_entity_test_entity_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1144,7 +1263,7 @@ func (x *StudentSession) String() string {
 func (*StudentSession) ProtoMessage() {}
 
 func (x *StudentSession) ProtoReflect() protoreflect.Message {
-	mi := &file_test_entity_test_entity_proto_msgTypes[6]
+	mi := &file_test_entity_test_entity_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1157,7 +1276,7 @@ func (x *StudentSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StudentSession.ProtoReflect.Descriptor instead.
 func (*StudentSession) Descriptor() ([]byte, []int) {
-	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{6}
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *StudentSession) GetSession() *TestSession {
@@ -1209,7 +1328,7 @@ type Attempt struct {
 
 func (x *Attempt) Reset() {
 	*x = Attempt{}
-	mi := &file_test_entity_test_entity_proto_msgTypes[7]
+	mi := &file_test_entity_test_entity_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1221,7 +1340,7 @@ func (x *Attempt) String() string {
 func (*Attempt) ProtoMessage() {}
 
 func (x *Attempt) ProtoReflect() protoreflect.Message {
-	mi := &file_test_entity_test_entity_proto_msgTypes[7]
+	mi := &file_test_entity_test_entity_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1234,7 +1353,7 @@ func (x *Attempt) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Attempt.ProtoReflect.Descriptor instead.
 func (*Attempt) Descriptor() ([]byte, []int) {
-	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{7}
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Attempt) GetId() int64 {
@@ -1291,7 +1410,7 @@ type AttemptQuestion struct {
 
 func (x *AttemptQuestion) Reset() {
 	*x = AttemptQuestion{}
-	mi := &file_test_entity_test_entity_proto_msgTypes[8]
+	mi := &file_test_entity_test_entity_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1303,7 +1422,7 @@ func (x *AttemptQuestion) String() string {
 func (*AttemptQuestion) ProtoMessage() {}
 
 func (x *AttemptQuestion) ProtoReflect() protoreflect.Message {
-	mi := &file_test_entity_test_entity_proto_msgTypes[8]
+	mi := &file_test_entity_test_entity_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1316,7 +1435,7 @@ func (x *AttemptQuestion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttemptQuestion.ProtoReflect.Descriptor instead.
 func (*AttemptQuestion) Descriptor() ([]byte, []int) {
-	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{8}
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *AttemptQuestion) GetId() int64 {
@@ -1358,7 +1477,7 @@ type AttemptOption struct {
 
 func (x *AttemptOption) Reset() {
 	*x = AttemptOption{}
-	mi := &file_test_entity_test_entity_proto_msgTypes[9]
+	mi := &file_test_entity_test_entity_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1370,7 +1489,7 @@ func (x *AttemptOption) String() string {
 func (*AttemptOption) ProtoMessage() {}
 
 func (x *AttemptOption) ProtoReflect() protoreflect.Message {
-	mi := &file_test_entity_test_entity_proto_msgTypes[9]
+	mi := &file_test_entity_test_entity_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1383,7 +1502,7 @@ func (x *AttemptOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttemptOption.ProtoReflect.Descriptor instead.
 func (*AttemptOption) Descriptor() ([]byte, []int) {
-	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{9}
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *AttemptOption) GetId() int64 {
@@ -1420,7 +1539,7 @@ type AttemptResult struct {
 
 func (x *AttemptResult) Reset() {
 	*x = AttemptResult{}
-	mi := &file_test_entity_test_entity_proto_msgTypes[10]
+	mi := &file_test_entity_test_entity_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1432,7 +1551,7 @@ func (x *AttemptResult) String() string {
 func (*AttemptResult) ProtoMessage() {}
 
 func (x *AttemptResult) ProtoReflect() protoreflect.Message {
-	mi := &file_test_entity_test_entity_proto_msgTypes[10]
+	mi := &file_test_entity_test_entity_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1445,7 +1564,7 @@ func (x *AttemptResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttemptResult.ProtoReflect.Descriptor instead.
 func (*AttemptResult) Descriptor() ([]byte, []int) {
-	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{10}
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *AttemptResult) GetAttemptId() int64 {
@@ -1499,7 +1618,7 @@ type SessionAttemptResult struct {
 
 func (x *SessionAttemptResult) Reset() {
 	*x = SessionAttemptResult{}
-	mi := &file_test_entity_test_entity_proto_msgTypes[11]
+	mi := &file_test_entity_test_entity_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1511,7 +1630,7 @@ func (x *SessionAttemptResult) String() string {
 func (*SessionAttemptResult) ProtoMessage() {}
 
 func (x *SessionAttemptResult) ProtoReflect() protoreflect.Message {
-	mi := &file_test_entity_test_entity_proto_msgTypes[11]
+	mi := &file_test_entity_test_entity_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1524,7 +1643,7 @@ func (x *SessionAttemptResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionAttemptResult.ProtoReflect.Descriptor instead.
 func (*SessionAttemptResult) Descriptor() ([]byte, []int) {
-	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{11}
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SessionAttemptResult) GetAttemptId() int64 {
@@ -1596,7 +1715,7 @@ type SessionStatistics struct {
 
 func (x *SessionStatistics) Reset() {
 	*x = SessionStatistics{}
-	mi := &file_test_entity_test_entity_proto_msgTypes[12]
+	mi := &file_test_entity_test_entity_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1608,7 +1727,7 @@ func (x *SessionStatistics) String() string {
 func (*SessionStatistics) ProtoMessage() {}
 
 func (x *SessionStatistics) ProtoReflect() protoreflect.Message {
-	mi := &file_test_entity_test_entity_proto_msgTypes[12]
+	mi := &file_test_entity_test_entity_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1621,7 +1740,7 @@ func (x *SessionStatistics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionStatistics.ProtoReflect.Descriptor instead.
 func (*SessionStatistics) Descriptor() ([]byte, []int) {
-	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{12}
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SessionStatistics) GetSession() *TestSession {
@@ -1717,7 +1836,7 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12\x1d\n" +
 	"\n" +
-	"is_correct\x18\x04 \x01(\bR\tisCorrect\"\xd3\b\n" +
+	"is_correct\x18\x04 \x01(\bR\tisCorrect\"\x99\t\n" +
 	"\vTestSession\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\atest_id\x18\x02 \x01(\x03R\x06testId\x12\x1d\n" +
@@ -1746,7 +1865,20 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\bopens_at\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\aopensAt\x127\n" +
 	"\tcloses_at\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\bclosesAt\x12\x1f\n" +
 	"\vshow_result\x18\x16 \x01(\bR\n" +
-	"showResult\"\xb2\x01\n" +
+	"showResult\x12D\n" +
+	"\astudent\x18\x17 \x01(\v2*.contract.test.entity.SessionStudentTargetR\astudent\"\xf4\x02\n" +
+	"\x14SessionStudentTarget\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1b\n" +
+	"\tfull_name\x18\x02 \x01(\tR\bfullName\x12\x1f\n" +
+	"\vrecord_book\x18\x03 \x01(\tR\n" +
+	"recordBook\x12\x1d\n" +
+	"\n" +
+	"group_code\x18\x04 \x01(\tR\tgroupCode\x12\x18\n" +
+	"\afaculty\x18\x05 \x01(\tR\afaculty\x12D\n" +
+	"\ffaculty_code\x18\x06 \x01(\x0e2!.contract.enum.UserStudentFacultyR\vfacultyCode\x128\n" +
+	"\x06course\x18\a \x01(\x0e2 .contract.enum.UserStudentCourseR\x06course\x12%\n" +
+	"\x0eeducation_form\x18\b \x01(\tR\reducationForm\x12%\n" +
+	"\x0eadmission_year\x18\t \x01(\x05R\radmissionYear\"\xb2\x01\n" +
 	"\rSessionTarget\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
 	"\n" +
@@ -1818,11 +1950,12 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\x17TEST_DISCIPLINE_ANATOMY\x10\x01\x12#\n" +
 	"\x1fTEST_DISCIPLINE_PATHOPHYSIOLOGY\x10\x02\x12\x1e\n" +
 	"\x1aTEST_DISCIPLINE_PHYSIOLOGY\x10\x03\x12\x1c\n" +
-	"\x18TEST_DISCIPLINE_PEDAGOGY\x10\x04*a\n" +
+	"\x18TEST_DISCIPLINE_PEDAGOGY\x10\x04*|\n" +
 	"\fSessionScope\x12\x1d\n" +
 	"\x19SESSION_SCOPE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14SESSION_SCOPE_COURSE\x10\x01\x12\x18\n" +
-	"\x14SESSION_SCOPE_GROUPS\x10\x02*P\n" +
+	"\x14SESSION_SCOPE_GROUPS\x10\x02\x12\x19\n" +
+	"\x15SESSION_SCOPE_STUDENT\x10\x03*P\n" +
 	"\bExamKind\x12\x19\n" +
 	"\x15EXAM_KIND_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rEXAM_KIND_GIA\x10\x01\x12\x16\n" +
@@ -1855,7 +1988,7 @@ func file_test_entity_test_entity_proto_rawDescGZIP() []byte {
 }
 
 var file_test_entity_test_entity_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_test_entity_test_entity_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_test_entity_test_entity_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_test_entity_test_entity_proto_goTypes = []any{
 	(TestType)(0),                 // 0: contract.test.entity.TestType
 	(TestDiscipline)(0),           // 1: contract.test.entity.TestDiscipline
@@ -1869,64 +2002,68 @@ var file_test_entity_test_entity_proto_goTypes = []any{
 	(*TestQuestion)(nil),          // 9: contract.test.entity.TestQuestion
 	(*TestOption)(nil),            // 10: contract.test.entity.TestOption
 	(*TestSession)(nil),           // 11: contract.test.entity.TestSession
-	(*SessionTarget)(nil),         // 12: contract.test.entity.SessionTarget
-	(*StudentSession)(nil),        // 13: contract.test.entity.StudentSession
-	(*Attempt)(nil),               // 14: contract.test.entity.Attempt
-	(*AttemptQuestion)(nil),       // 15: contract.test.entity.AttemptQuestion
-	(*AttemptOption)(nil),         // 16: contract.test.entity.AttemptOption
-	(*AttemptResult)(nil),         // 17: contract.test.entity.AttemptResult
-	(*SessionAttemptResult)(nil),  // 18: contract.test.entity.SessionAttemptResult
-	(*SessionStatistics)(nil),     // 19: contract.test.entity.SessionStatistics
-	(*timestamppb.Timestamp)(nil), // 20: google.protobuf.Timestamp
-	(enum.UserStudentFaculty)(0),  // 21: contract.enum.UserStudentFaculty
-	(enum.UserStudentCourse)(0),   // 22: contract.enum.UserStudentCourse
+	(*SessionStudentTarget)(nil),  // 12: contract.test.entity.SessionStudentTarget
+	(*SessionTarget)(nil),         // 13: contract.test.entity.SessionTarget
+	(*StudentSession)(nil),        // 14: contract.test.entity.StudentSession
+	(*Attempt)(nil),               // 15: contract.test.entity.Attempt
+	(*AttemptQuestion)(nil),       // 16: contract.test.entity.AttemptQuestion
+	(*AttemptOption)(nil),         // 17: contract.test.entity.AttemptOption
+	(*AttemptResult)(nil),         // 18: contract.test.entity.AttemptResult
+	(*SessionAttemptResult)(nil),  // 19: contract.test.entity.SessionAttemptResult
+	(*SessionStatistics)(nil),     // 20: contract.test.entity.SessionStatistics
+	(*timestamppb.Timestamp)(nil), // 21: google.protobuf.Timestamp
+	(enum.UserStudentFaculty)(0),  // 22: contract.enum.UserStudentFaculty
+	(enum.UserStudentCourse)(0),   // 23: contract.enum.UserStudentCourse
 }
 var file_test_entity_test_entity_proto_depIdxs = []int32{
 	0,  // 0: contract.test.entity.Test.type:type_name -> contract.test.entity.TestType
 	9,  // 1: contract.test.entity.Test.questions:type_name -> contract.test.entity.TestQuestion
-	20, // 2: contract.test.entity.Test.created_at:type_name -> google.protobuf.Timestamp
-	20, // 3: contract.test.entity.Test.updated_at:type_name -> google.protobuf.Timestamp
+	21, // 2: contract.test.entity.Test.created_at:type_name -> google.protobuf.Timestamp
+	21, // 3: contract.test.entity.Test.updated_at:type_name -> google.protobuf.Timestamp
 	3,  // 4: contract.test.entity.Test.exam_kind:type_name -> contract.test.entity.ExamKind
 	1,  // 5: contract.test.entity.Test.discipline:type_name -> contract.test.entity.TestDiscipline
-	21, // 6: contract.test.entity.Test.faculty:type_name -> contract.enum.UserStudentFaculty
-	22, // 7: contract.test.entity.Test.course:type_name -> contract.enum.UserStudentCourse
+	22, // 6: contract.test.entity.Test.faculty:type_name -> contract.enum.UserStudentFaculty
+	23, // 7: contract.test.entity.Test.course:type_name -> contract.enum.UserStudentCourse
 	0,  // 8: contract.test.entity.TestSummary.type:type_name -> contract.test.entity.TestType
-	20, // 9: contract.test.entity.TestSummary.created_at:type_name -> google.protobuf.Timestamp
-	20, // 10: contract.test.entity.TestSummary.updated_at:type_name -> google.protobuf.Timestamp
+	21, // 9: contract.test.entity.TestSummary.created_at:type_name -> google.protobuf.Timestamp
+	21, // 10: contract.test.entity.TestSummary.updated_at:type_name -> google.protobuf.Timestamp
 	3,  // 11: contract.test.entity.TestSummary.exam_kind:type_name -> contract.test.entity.ExamKind
 	1,  // 12: contract.test.entity.TestSummary.discipline:type_name -> contract.test.entity.TestDiscipline
-	21, // 13: contract.test.entity.TestSummary.faculty:type_name -> contract.enum.UserStudentFaculty
-	22, // 14: contract.test.entity.TestSummary.course:type_name -> contract.enum.UserStudentCourse
+	22, // 13: contract.test.entity.TestSummary.faculty:type_name -> contract.enum.UserStudentFaculty
+	23, // 14: contract.test.entity.TestSummary.course:type_name -> contract.enum.UserStudentCourse
 	10, // 15: contract.test.entity.TestQuestion.options:type_name -> contract.test.entity.TestOption
 	0,  // 16: contract.test.entity.TestSession.type:type_name -> contract.test.entity.TestType
 	4,  // 17: contract.test.entity.TestSession.mode:type_name -> contract.test.entity.SessionMode
 	5,  // 18: contract.test.entity.TestSession.status:type_name -> contract.test.entity.SessionStatus
-	12, // 19: contract.test.entity.TestSession.targets:type_name -> contract.test.entity.SessionTarget
-	20, // 20: contract.test.entity.TestSession.created_at:type_name -> google.protobuf.Timestamp
+	13, // 19: contract.test.entity.TestSession.targets:type_name -> contract.test.entity.SessionTarget
+	21, // 20: contract.test.entity.TestSession.created_at:type_name -> google.protobuf.Timestamp
 	3,  // 21: contract.test.entity.TestSession.exam_kind:type_name -> contract.test.entity.ExamKind
 	1,  // 22: contract.test.entity.TestSession.discipline:type_name -> contract.test.entity.TestDiscipline
-	21, // 23: contract.test.entity.TestSession.faculty:type_name -> contract.enum.UserStudentFaculty
-	22, // 24: contract.test.entity.TestSession.course:type_name -> contract.enum.UserStudentCourse
+	22, // 23: contract.test.entity.TestSession.faculty:type_name -> contract.enum.UserStudentFaculty
+	23, // 24: contract.test.entity.TestSession.course:type_name -> contract.enum.UserStudentCourse
 	2,  // 25: contract.test.entity.TestSession.target_scope:type_name -> contract.test.entity.SessionScope
-	20, // 26: contract.test.entity.TestSession.opens_at:type_name -> google.protobuf.Timestamp
-	20, // 27: contract.test.entity.TestSession.closes_at:type_name -> google.protobuf.Timestamp
-	11, // 28: contract.test.entity.StudentSession.session:type_name -> contract.test.entity.TestSession
-	6,  // 29: contract.test.entity.StudentSession.attempt_status:type_name -> contract.test.entity.AttemptStatus
-	20, // 30: contract.test.entity.StudentSession.started_at:type_name -> google.protobuf.Timestamp
-	20, // 31: contract.test.entity.StudentSession.completed_at:type_name -> google.protobuf.Timestamp
-	6,  // 32: contract.test.entity.Attempt.status:type_name -> contract.test.entity.AttemptStatus
-	20, // 33: contract.test.entity.Attempt.started_at:type_name -> google.protobuf.Timestamp
-	15, // 34: contract.test.entity.Attempt.questions:type_name -> contract.test.entity.AttemptQuestion
-	16, // 35: contract.test.entity.AttemptQuestion.options:type_name -> contract.test.entity.AttemptOption
-	20, // 36: contract.test.entity.AttemptResult.completed_at:type_name -> google.protobuf.Timestamp
-	6,  // 37: contract.test.entity.SessionAttemptResult.status:type_name -> contract.test.entity.AttemptStatus
-	11, // 38: contract.test.entity.SessionStatistics.session:type_name -> contract.test.entity.TestSession
-	18, // 39: contract.test.entity.SessionStatistics.attempts:type_name -> contract.test.entity.SessionAttemptResult
-	40, // [40:40] is the sub-list for method output_type
-	40, // [40:40] is the sub-list for method input_type
-	40, // [40:40] is the sub-list for extension type_name
-	40, // [40:40] is the sub-list for extension extendee
-	0,  // [0:40] is the sub-list for field type_name
+	21, // 26: contract.test.entity.TestSession.opens_at:type_name -> google.protobuf.Timestamp
+	21, // 27: contract.test.entity.TestSession.closes_at:type_name -> google.protobuf.Timestamp
+	12, // 28: contract.test.entity.TestSession.student:type_name -> contract.test.entity.SessionStudentTarget
+	22, // 29: contract.test.entity.SessionStudentTarget.faculty_code:type_name -> contract.enum.UserStudentFaculty
+	23, // 30: contract.test.entity.SessionStudentTarget.course:type_name -> contract.enum.UserStudentCourse
+	11, // 31: contract.test.entity.StudentSession.session:type_name -> contract.test.entity.TestSession
+	6,  // 32: contract.test.entity.StudentSession.attempt_status:type_name -> contract.test.entity.AttemptStatus
+	21, // 33: contract.test.entity.StudentSession.started_at:type_name -> google.protobuf.Timestamp
+	21, // 34: contract.test.entity.StudentSession.completed_at:type_name -> google.protobuf.Timestamp
+	6,  // 35: contract.test.entity.Attempt.status:type_name -> contract.test.entity.AttemptStatus
+	21, // 36: contract.test.entity.Attempt.started_at:type_name -> google.protobuf.Timestamp
+	16, // 37: contract.test.entity.Attempt.questions:type_name -> contract.test.entity.AttemptQuestion
+	17, // 38: contract.test.entity.AttemptQuestion.options:type_name -> contract.test.entity.AttemptOption
+	21, // 39: contract.test.entity.AttemptResult.completed_at:type_name -> google.protobuf.Timestamp
+	6,  // 40: contract.test.entity.SessionAttemptResult.status:type_name -> contract.test.entity.AttemptStatus
+	11, // 41: contract.test.entity.SessionStatistics.session:type_name -> contract.test.entity.TestSession
+	19, // 42: contract.test.entity.SessionStatistics.attempts:type_name -> contract.test.entity.SessionAttemptResult
+	43, // [43:43] is the sub-list for method output_type
+	43, // [43:43] is the sub-list for method input_type
+	43, // [43:43] is the sub-list for extension type_name
+	43, // [43:43] is the sub-list for extension extendee
+	0,  // [0:43] is the sub-list for field type_name
 }
 
 func init() { file_test_entity_test_entity_proto_init() }
@@ -1940,7 +2077,7 @@ func file_test_entity_test_entity_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_test_entity_test_entity_proto_rawDesc), len(file_test_entity_test_entity_proto_rawDesc)),
 			NumEnums:      7,
-			NumMessages:   13,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

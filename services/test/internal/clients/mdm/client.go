@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"connectrpc.com/connect"
+	"dvgmu/test/internal/domain/models"
 	"dvgmu/test/internal/utils"
 	enum "fesmu/contract/mdm/enum"
 	mdmservice "fesmu/contract/mdm/service"
@@ -62,39 +63,75 @@ func (c *Client) MDMStudentProfile(ctx context.Context, userID int64) (string, i
 	return "", 0, 0, utils.ErrStudentProfileRequired
 }
 
-func (c *Client) MDMStudentProfileByRecordBook(ctx context.Context, recordBook string) (int64, string, int32, int32, error) {
+func (c *Client) MDMStudentProfileByRecordBook(ctx context.Context, recordBook string) (models.StudentProfile, error) {
+	recordBook = strings.TrimSpace(recordBook)
 	if c.internalServiceToken == "" {
-		return 0, "", 0, 0, utils.ErrStudentProfileRequired
+		return models.StudentProfile{}, utils.ErrStudentProfileRequired
 	}
 	request := connect.NewRequest(&mdmservice.StudentFetchByRecordBookRequest{RecordBook: recordBook})
 	request.Header().Set("X-Internal-Service-Token", c.internalServiceToken)
 	response, err := c.client.StudentFetchByRecordBook(ctx, request)
 	if err != nil {
-		return 0, "", 0, 0, fmt.Errorf("fetch MDM student by record book: %w", err)
+		return models.StudentProfile{}, fmt.Errorf("fetch MDM student by record book: %w", err)
 	}
-	var matchedUserID int64
-	var matchedGroup string
-	var facultyCode, course int32
+	var studentProfile *mdmStudentProfile
 	for _, student := range response.Msg.GetStudents() {
 		if student.GetStatus() != enum.UserStudentStatus_USER_STUDENT_STATUS_STUDYING ||
 			strings.TrimSpace(student.GetRecordBook()) != recordBook {
 			continue
 		}
-		userID := student.GetUserId()
-		group := strings.TrimSpace(student.GetGroup())
-		studentFaculty, studentCourse := int32(student.GetFacultyCode()), int32(student.GetCourse())
-		if matchedUserID != 0 && (matchedUserID != userID || matchedGroup != group || facultyCode != studentFaculty || course != studentCourse) {
-			return 0, "", 0, 0, utils.ErrStudentProfileRequired
+		candidate := mdmStudentProfile{userID: student.GetUserId(), groupCode: strings.TrimSpace(student.GetGroup()), faculty: strings.TrimSpace(student.GetFaculty()), facultyCode: int32(student.GetFacultyCode()), course: int32(student.GetCourse()), educationForm: educationFormTitle(student.GetEducationForm()), admissionYear: student.GetAdmissionYear(), recordBook: recordBook}
+		if studentProfile != nil && (studentProfile.userID != candidate.userID || studentProfile.groupCode != candidate.groupCode || studentProfile.facultyCode != candidate.facultyCode || studentProfile.course != candidate.course) {
+			return models.StudentProfile{}, utils.ErrStudentProfileRequired
 		}
-		matchedUserID = userID
-		matchedGroup = group
-		facultyCode = studentFaculty
-		course = studentCourse
+		studentProfile = &candidate
 	}
-	if matchedUserID <= 0 {
-		return 0, "", 0, 0, utils.ErrStudentProfileRequired
+	if studentProfile == nil || studentProfile.userID <= 0 {
+		return models.StudentProfile{}, utils.ErrStudentProfileRequired
 	}
-	return matchedUserID, matchedGroup, facultyCode, course, nil
+	userRequest := connect.NewRequest(&mdmservice.UserFetchByIDRequest{Id: studentProfile.userID})
+	userRequest.Header().Set("X-Internal-Service-Token", c.internalServiceToken)
+	userResponse, err := c.client.UserFetchByID(ctx, userRequest)
+	if err != nil {
+		return models.StudentProfile{}, fmt.Errorf("fetch MDM user for record book: %w", err)
+	}
+	user := userResponse.Msg.GetUser()
+	if user == nil {
+		return models.StudentProfile{}, utils.ErrStudentProfileRequired
+	}
+	return models.StudentProfile{
+		UserID:     studentProfile.userID,
+		FullName:   strings.TrimSpace(strings.Join([]string{user.GetLastName(), user.GetFirstName(), user.GetPatronymic()}, " ")),
+		RecordBook: studentProfile.recordBook, GroupCode: studentProfile.groupCode, Faculty: studentProfile.faculty,
+		FacultyCode: studentProfile.facultyCode, Course: studentProfile.course,
+		EducationForm: studentProfile.educationForm, AdmissionYear: studentProfile.admissionYear,
+	}, nil
+}
+
+func educationFormTitle(form enum.UserStudentEducationForm) string {
+	switch form {
+	case enum.UserStudentEducationForm_USER_STUDENT_EDUCATION_FORM_BUDGET:
+		return "Бюджет"
+	case enum.UserStudentEducationForm_USER_STUDENT_EDUCATION_FORM_TARGET:
+		return "Целевое"
+	case enum.UserStudentEducationForm_USER_STUDENT_EDUCATION_FORM_CONTRACT:
+		return "Контракт"
+	case enum.UserStudentEducationForm_USER_STUDENT_EDUCATION_FORM_SPECIAL_QUOTA:
+		return "Специальная квота"
+	default:
+		return ""
+	}
+}
+
+type mdmStudentProfile struct {
+	userID        int64
+	groupCode     string
+	faculty       string
+	facultyCode   int32
+	course        int32
+	educationForm string
+	admissionYear int32
+	recordBook    string
 }
 
 func (c *Client) addIdentity(header interface{ Set(string, string) }, userID int64) {

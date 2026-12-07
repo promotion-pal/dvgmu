@@ -44,20 +44,41 @@ type Option struct {
 func (Option) TableName() string { return "test_options" }
 
 type Session struct {
-	ID              int64          `gorm:"primaryKey"`
-	TestID          int64          `gorm:"not null;index"`
-	CreatedByUserID int64          `gorm:"not null"`
-	Mode            string         `gorm:"size:16;not null"`
-	TargetScope     string         `gorm:"size:16;not null;default:'groups'"`
-	DurationMinutes int32          `gorm:"not null;default:30"`
-	QuestionCount   int32          `gorm:"not null;default:0"`
-	ShowResult      bool           `gorm:"not null;default:true"`
-	Status          string         `gorm:"size:16;not null"`
-	CreatedAt       time.Time      `gorm:"not null"`
-	OpensAt         *time.Time     `gorm:"column:opens_at"`
-	ClosesAt        *time.Time     `gorm:"column:closes_at"`
-	Test            Test           `gorm:"foreignKey:TestID"`
-	Targets         []SessionGroup `gorm:"foreignKey:SessionID"`
+	ID                   int64          `gorm:"primaryKey"`
+	TestID               int64          `gorm:"not null;index"`
+	CreatedByUserID      int64          `gorm:"not null"`
+	Mode                 string         `gorm:"size:16;not null"`
+	TargetScope          string         `gorm:"size:16;not null;default:'groups'"`
+	DurationMinutes      int32          `gorm:"not null;default:30"`
+	QuestionCount        int32          `gorm:"not null;default:0"`
+	ShowResult           bool           `gorm:"not null;default:true"`
+	StudentUserID        int64          `gorm:"column:student_user_id"`
+	StudentFullName      string         `gorm:"column:student_full_name"`
+	StudentRecordBook    string         `gorm:"column:student_record_book"`
+	StudentGroupCode     string         `gorm:"column:student_group_code"`
+	StudentFaculty       string         `gorm:"column:student_faculty"`
+	StudentFacultyCode   int32          `gorm:"column:student_faculty_code"`
+	StudentCourse        int32          `gorm:"column:student_course"`
+	StudentEducationForm string         `gorm:"column:student_education_form"`
+	StudentAdmissionYear int32          `gorm:"column:student_admission_year"`
+	Status               string         `gorm:"size:16;not null"`
+	CreatedAt            time.Time      `gorm:"not null"`
+	OpensAt              *time.Time     `gorm:"column:opens_at"`
+	ClosesAt             *time.Time     `gorm:"column:closes_at"`
+	Test                 Test           `gorm:"foreignKey:TestID"`
+	Targets              []SessionGroup `gorm:"foreignKey:SessionID"`
+}
+
+type StudentProfile struct {
+	UserID        int64
+	FullName      string
+	RecordBook    string
+	GroupCode     string
+	Faculty       string
+	FacultyCode   int32
+	Course        int32
+	EducationForm string
+	AdmissionYear int32
 }
 
 func (Session) TableName() string { return "test_sessions" }
