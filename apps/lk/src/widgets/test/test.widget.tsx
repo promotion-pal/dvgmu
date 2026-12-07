@@ -509,7 +509,11 @@ function TestGroup({ title, description, tests, onIssue, onView, onEdit, onCreat
   headerTools?: ReactNode;
 }) {
   return <section aria-label={title} className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
-    <header className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 rounded-full bg-violet-500" />{title}</h3><p className="mb-0 mt-1 text-sm text-slate-500">{description}</p></div><div className="flex min-w-0 flex-wrap items-end justify-end gap-2">{headerTools}{onCreate && <Button className="h-9 shrink-0 gap-2 px-3 text-sm" onClick={onCreate}><Plus aria-hidden="true" className="size-4" />Создать тест</Button>}</div></header>
+    <header className={headerTools ? "grid gap-3 xl:grid-cols-[minmax(20rem,0.9fr)_minmax(0,2fr)_auto] xl:items-center" : "flex flex-wrap items-center justify-between gap-3"}>
+      <div className="min-w-0"><h3 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{title}</h3><p className="mb-0 mt-1 text-sm text-slate-500">{description}</p></div>
+      {headerTools && <div className="min-w-0">{headerTools}</div>}
+      {onCreate && <div className={headerTools ? "flex justify-start xl:justify-end" : "flex justify-end"}><Button className="h-9 shrink-0 gap-2 px-3 text-sm" onClick={onCreate}><Plus aria-hidden="true" className="size-4" />Создать тест</Button></div>}
+    </header>
     {tests.length === 0 ? <p className="m-0 rounded-lg bg-slate-50 px-3 py-3 text-sm text-slate-500">В этом блоке пока нет тестов.</p> : <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{tests.map((test) => <TestCard key={test.id.toString()} test={test} onIssue={onIssue} onView={onView} onEdit={onEdit} />)}</div>}
   </section>;
 }
