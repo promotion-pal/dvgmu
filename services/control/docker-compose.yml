@@ -32,7 +32,7 @@ services:
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
-      CONTROL_ALLOWED_ORIGINS: ${ORIGINS:?Set ORIGINS in .env}
+      CONTROL_ALLOWED_ORIGINS: ${ORIGINS:-${MDM_ALLOWED_ORIGINS:-https://api.mentor.fesmu.ru}}
     networks: [dvgmu-backend]
     restart: unless-stopped
 
