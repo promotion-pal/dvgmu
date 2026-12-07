@@ -75,10 +75,9 @@ function analyticsDocument(doc: PayrollAnalyticsDocument, month: number, unit: s
   };
 }
 
-function SummaryDetails({ year, month, end, unitId, roster, person, restoreFocus, filters, chooseMonth, chooseUnit, choosePerson, chooseTrend }: {
+function SummaryDetails({ year, month, unitId, roster, person, restoreFocus, filters, chooseMonth, chooseUnit, choosePerson, chooseTrend }: {
   year: number;
   month: number;
-  end: number;
   unitId: string;
   roster: boolean;
   person: string;
@@ -94,8 +93,8 @@ function SummaryDetails({ year, month, end, unitId, roster, person, restoreFocus
   const [popup, setPopup] = useState<"method" | "table">();
   const [query, setQuery] = useState("");
   const load = useCallback((signal: AbortSignal) =>
-    payrollClient.payrollAnalyticsFetch({ period: monthKey(year, month), unitId, endMonth: end, roster, person }, { signal }),
-  [year, month, end, unitId, roster, person]);
+    payrollClient.payrollAnalyticsFetch({ period: monthKey(year, month), unitId, endMonth: 12, roster, person }, { signal }),
+  [year, month, unitId, roster, person]);
   const state = usePayrollRequest(load);
   const ready = state.status === "ready";
   useLayoutEffect(() => {
@@ -222,8 +221,6 @@ export function ServerPayroll() {
   const allowedScope = unitId === "" ? university : units.some((unit) => unit.id === unitId);
   const requested = params.get("period") ?? defaultPeriod;
   const [year, month] = (validPeriod.test(requested) ? requested : defaultPeriod).split("-").map(Number);
-  const requestedEnd = Number(params.get("end"));
-  const end = Number.isInteger(requestedEnd) && requestedEnd <= 12 ? Math.max(month, requestedEnd) : month;
   const chooseUnit = (id: string) => {
     const updated = new URLSearchParams(params);
     updated.set("unit", id);
@@ -231,10 +228,10 @@ export function ServerPayroll() {
     updated.delete("view");
     setParams(updated);
   };
-  const chooseMonth = (next: string, range?: number) => {
+  const chooseMonth = (next: string) => {
     const updated = new URLSearchParams(params);
     updated.set("period", next);
-    if (range) updated.set("end", String(range)); else updated.delete("end");
+    updated.delete("end");
     setParams(updated);
   };
   const choosePerson = (id: string) => {
@@ -271,9 +268,9 @@ export function ServerPayroll() {
       )}
       {typeof locationState?.notice === "string" && <Warning text={locationState.notice} />}
       {allowedScope && (!person || canDetail)
-        ? <SummaryDetails key={`${key}/${access?.refreshCount}`} year={year} month={month} end={end} unitId={unitId}
+        ? <SummaryDetails key={`${key}/${access?.refreshCount}`} year={year} month={month} unitId={unitId}
             roster={roster} person={person} restoreFocus={typeof locationState?.notice === "string"} filters={filters} chooseUnit={chooseUnit}
-            choosePerson={choosePerson} chooseTrend={chooseTrend} chooseMonth={(value) => chooseMonth(monthKey(year, value), end)} />
+            choosePerson={choosePerson} chooseTrend={chooseTrend} chooseMonth={(value) => chooseMonth(monthKey(year, value))} />
         : <>{filters}<CommonError title="Сводка недоступна" description={person ? "У вашей учётной записи нет права на эту карточку." : "Выберите область, на которую у вас есть право."} /></>}
     </PayrollPage>
   );

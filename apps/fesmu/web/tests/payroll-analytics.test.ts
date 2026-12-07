@@ -23,7 +23,7 @@ import { dataset } from "../src/widgets/payroll-analytics/demo-data.ts";
 const get = (scenario: Scenario = "regular", month = 11) => dataset(month, scenario, sample);
 const docs = get().docs;
 const first = sample(11, "regular").filter(active)[0];
-const v = { month: 11, end: 11, unit: "nursing", person: "anna" };
+const v = { month: 11, unit: "nursing", person: "anna" };
 
 test("November: count people independently in each scope and use the original remaining balance", () => {
   const s = aggregate(docs);
@@ -111,6 +111,7 @@ test("URL never grants access, including after a profile switch, revocation or i
   assert.ok(!resolve(head, { ...v, unit: undefined }, docs).person);
   assert.ok(!resolve({ ...head, assigned: "unknown" }, v, docs).scoped.length);
   assert.equal(parseView(new URLSearchParams("month=0&end=55")).month, 11);
-  const graph = { month: 3, end: 11, trend: true, unit: "it", person: undefined };
+  const graph = { month: 3, trend: true, unit: "it", person: undefined };
   assert.deepEqual(parseView(new URLSearchParams(address(graph))), graph);
+  assert.deepEqual(parseView(new URLSearchParams(address(graph) + "&end=9")), graph);
 });

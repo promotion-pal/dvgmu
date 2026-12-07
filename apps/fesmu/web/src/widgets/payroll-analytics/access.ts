@@ -13,14 +13,13 @@ export const allowedUnits = (s: Settings) =>
 export function canDetail(s: Settings, unit?: string) {
   return allowedUnits(s).some((u) => u.id === unit) && (s.details === "all" || s.details === unit);
 }
-export type View = { month: number; end: number; unit?: string; person?: string; trend?: boolean };
+export type View = { month: number; unit?: string; person?: string; trend?: boolean };
 const validMonth = (text: string | null, fallback: number) =>
   text && /^(?:[1-9]|1[0-2])$/.test(text) ? Number(text) : fallback;
 export function parseView(params: URLSearchParams): View {
   const month = validMonth(params.get("month"), 11);
   return {
     month,
-    end: Math.max(month, validMonth(params.get("end"), month)),
     unit: params.get("unit") || undefined,
     person: params.get("person") || undefined,
     trend: params.get("view") === "trend",
@@ -28,7 +27,6 @@ export function parseView(params: URLSearchParams): View {
 }
 export function address(v: View) {
   const p = new URLSearchParams({ month: String(v.month) });
-  if (v.end > v.month) p.set("end", String(v.end));
   if (v.unit) p.set("unit", v.unit);
   if (v.person) p.set("person", v.person);
   else if (v.trend) p.set("view", "trend");

@@ -370,6 +370,8 @@
 .months {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(6, auto);
+  grid-auto-flow: column;
   gap: 4px;
 }
 .months button {

@@ -43,7 +43,7 @@ export function PayrollAnalytics({ sample }: { sample: Sample }) {
   const [query, setQuery] = useState("");
   const opener = useRef<HTMLElement | null>(null);
   const requested = parseView(new URLSearchParams(location.search));
-  const { month, end } = requested;
+  const { month } = requested;
   const year = useMemo(
     () => Array.from({ length: 12 }, (_, i) => dataset(i + 1, settings.scenario, sample)),
     [settings.scenario, sample],
@@ -53,12 +53,11 @@ export function PayrollAnalytics({ sample }: { sample: Sample }) {
   const rector = settings.role === "rector";
   const view: View = {
     month,
-    end,
     unit: unit?.id,
     person: person?.person,
     trend: !!unit && !person && requested.trend,
   };
-  const series = year.slice(0, end).map((d) => aggregate(restrict(d.docs, unit?.id), d.waiting));
+  const series = year.map((d) => aggregate(restrict(d.docs, unit?.id), d.waiting));
   const stats = person ? aggregate(scoped) : series[month - 1];
 
   // Discard a search or an open dialog before drawing a different scope, even on browser Back.
@@ -81,7 +80,7 @@ export function PayrollAnalytics({ sample }: { sample: Sample }) {
   }, [unit?.id, person?.person]);
 
   const go = (next: View, replace = false) => navigate({ search: address(next) }, { replace });
-  const chooseUnit = (unit?: string) => go({ month, end, unit });
+  const chooseUnit = (unit?: string) => go({ month, unit });
   function open(id: Popup) {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setPopup(id);
@@ -98,7 +97,6 @@ export function PayrollAnalytics({ sample }: { sample: Sample }) {
       go(
         {
           month: reset ? 11 : month,
-          end: reset ? 11 : end,
           unit: unitId,
           person: keep ? view.person : undefined,
           trend: keep && view.trend,
@@ -111,7 +109,7 @@ export function PayrollAnalytics({ sample }: { sample: Sample }) {
   const notice = problem || location.state?.notice;
   const chart = (
     <Trend
-      key={`${unit?.id}/${end}/${settings.scenario}`}
+      key={`${unit?.id}/${settings.scenario}`}
       series={series}
       month={month}
       select={(m) => go({ ...view, month: m })}
@@ -123,7 +121,7 @@ export function PayrollAnalytics({ sample }: { sample: Sample }) {
       {/* Keep the theme and focus target mounted while correcting the URL to the allowed scope. */}
       {problem && (
         <Navigate
-          to={{ search: address({ month, end, unit: unit?.id }) }}
+          to={{ search: address({ month, unit: unit?.id }) }}
           replace
           state={{ notice: problem }}
         />
@@ -245,7 +243,7 @@ export function PayrollAnalytics({ sample }: { sample: Sample }) {
                     aria-pressed={i + 1 === month}
                     onClick={() => {
                       setPopup(null);
-                      go({ ...view, month: i + 1, end: i + 1 });
+                      go({ ...view, month: i + 1 });
                     }}
                   >
                     {period(i + 1)}
