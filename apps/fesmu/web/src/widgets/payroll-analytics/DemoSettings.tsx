@@ -1,37 +1,11 @@
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { DialogClose, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { Picker } from "./Picker";
 import type { Settings } from "./access";
 import { scenarios, units, type Scenario } from "./model";
 import c from "./analytics.module.css";
 
-export function Picker({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: Record<string, string>;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={label} className={c.select}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent position="popper" className="max-w-[calc(100vw-2rem)]">
-        {Object.entries(options).map(([key, title]) => (
-          <SelectItem key={key} value={key} className="whitespace-normal">
-            {title}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
 const departments = Object.fromEntries(units.map((u) => [u.id, u.label]));
 export function DemoSettings({
   settings,

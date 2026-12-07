@@ -3,7 +3,8 @@ import type { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListTodoIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
 import { ACCESS, isLocalStaff } from "@/shared/config/access";
 import { PermissionSection, PURCHASE_SECTIONS, permsFor, permsForAny } from "@/shared/config/permissions";
-import { payrollDemo, payslipsDemo, ROUTE } from "@/shared/config/path";
+import { payrollDemo, payrollServer, payslipsDemo, ROUTE } from "@/shared/config/path";
+import type { PayrollAccess } from "@/features/salaria/payroll-access";
 
 interface NavItem {
     title: string;
@@ -108,7 +109,12 @@ type HasRole = (...roles: UserRole[]) => boolean;
 type HasPermission = (...permissions: string[]) => boolean;
 
 /** Разделы меню, доступные пользователю с такими ролями и правами. */
-export const visibleGroups = (hasRole: HasRole, hasPermission: HasPermission, roles?: UserRole[]) => {
+export const visibleGroups = (
+    hasRole: HasRole,
+    hasPermission: HasPermission,
+    roles?: UserRole[],
+    payroll?: Pick<PayrollAccess, "canSummarize" | "canManage"> | null,
+) => {
     const groups = NAV_GROUPS
         .map((group) => ({
             ...group,
@@ -127,6 +133,16 @@ export const visibleGroups = (hasRole: HasRole, hasPermission: HasPermission, ro
                 ...(payrollDemo ? [{ title: payrollDemo.title, url: payrollDemo.path, icon: ChartColumnIcon }] : []),
             ],
         });
+    }
+    if (payrollServer && payroll) {
+        const items: NavItem[] = [];
+        if (payroll.canSummarize) {
+            items.push({ title: payrollServer.summary.title, url: payrollServer.summary.path, icon: ChartColumnIcon });
+        }
+        if (payroll.canManage) {
+            items.push({ title: payrollServer.permissions.title, url: payrollServer.permissions.path, icon: ShieldCheckIcon });
+        }
+        if (items.length) groups.unshift({ label: "Зарплата", items });
     }
     return groups;
 };

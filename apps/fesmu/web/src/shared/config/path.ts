@@ -25,6 +25,23 @@ export const payrollDemo =
       }
     : null;
 
+export const payrollServer =
+  import.meta.env.VITE_APP_VERSION === "local" && import.meta.env.VITE_SALARIA_LOCAL === "1"
+    ? {
+        summary: {
+          path: `${LK}/my/payroll-analytics`,
+          title: "Аналитика зарплаты",
+          load: () => import("@/page/payroll-analytics/ServerPayrollPage"),
+        },
+        permissions: {
+          path: `${LK}/admin/payroll-access`,
+          title: "Доступ к аналитике",
+          load: () => import("@/page/payroll-analytics/PayrollPermissionsPage"),
+        },
+        loadProvider: () => import("@/features/salaria/PayrollAccessProvider"),
+      }
+    : null;
+
 const ROUTE = {
   HOME: LK,
   USER: {

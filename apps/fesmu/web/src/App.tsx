@@ -1,5 +1,7 @@
 import { lazy, Suspense } from "react";
 import { useUserProvider } from "@/features/provider/user.provider";
+import { usePayrollAccess } from "@/features/salaria/payroll-access";
+import { CommonServiceError } from "@/shared/components/state";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { Layout, PublicLayout } from "./widgets/layout";
 import type { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
@@ -8,7 +10,7 @@ import { PermissionAction, PermissionSection, PURCHASE_SECTIONS, permsFor, perms
 import CertificatesPage from "./page/admin/certificates/Certificates";
 import DeaneryStudentsPage from "./page/deanery/DeaneryStudents";
 import { ACCESS, isLocalStaff } from "./shared/config/access";
-import { LEGACY_LK_PREFIXES, LK, payrollDemo, payslipsDemo, ROUTE } from "./shared/config/path";
+import { LEGACY_LK_PREFIXES, LK, payrollDemo, payrollServer, payslipsDemo, ROUTE } from "./shared/config/path";
 import { DocsPage } from "./page/Docs";
 import InfrastructurePage from "./page/Infrastructure";
 import InventoryPage from "./page/Inventory";
@@ -50,6 +52,34 @@ import HomePage from "./page/Home";
 const LocalPayslips = payslipsDemo && lazy(payslipsDemo.load);
 
 const LocalPayroll = payrollDemo && lazy(payrollDemo.load);
+const ServerPayroll = payrollServer && lazy(payrollServer.summary.load);
+const PayrollPermissions = payrollServer && lazy(payrollServer.permissions.load);
+const PayrollAccessProvider = payrollServer && lazy(payrollServer.loadProvider);
+
+function CabinetLayout() {
+  if (!PayrollAccessProvider) return <Layout />;
+  return (
+    <Suspense fallback={<p role="status">Загрузка…</p>}>
+      <PayrollAccessProvider><Layout /></PayrollAccessProvider>
+    </Suspense>
+  );
+}
+
+function ServerPayrollRoute({ Page, capability }: {
+  Page: typeof ServerPayroll;
+  capability: "canSummarize" | "canManage";
+}) {
+  const access = usePayrollAccess();
+  const id = useUserProvider((state) => state.user?.mdmId);
+  if (access?.status === "loading") return <p className="p-6" role="status">Загрузка…</p>;
+  if (access?.status === "error") return <div className="w-full p-6"><CommonServiceError service="Salaria" onRetry={access.refresh} /></div>;
+  if (!access?.[capability] || !Page || id === undefined) return <NotFoundPage />;
+  return (
+    <Suspense fallback={<p role="status">Загрузка…</p>}>
+      <Page key={String(id)} />
+    </Suspense>
+  );
+}
 
 function LocalSalaria({ Page }: { Page: typeof LocalPayslips }) {
   const user = useUserProvider((s) => s.user);
@@ -86,11 +116,17 @@ function App() {
 
       {/* Личный кабинет (/lk): всё после входа. */}
       <Route element={<UserGate><Outlet /></UserGate>}>
-        <Route element={<Layout />}>
+        <Route element={<CabinetLayout />}>
           <Route path={ROUTE.HOME} element={<HomePage />} />
           <Route path={ROUTE.USER.PROFILE} element={<ProfilePage />} />
           {payslipsDemo && <Route path={payslipsDemo.path} element={<LocalSalaria Page={LocalPayslips} />} />}
           {payrollDemo && <Route path={payrollDemo.path} element={<LocalSalaria Page={LocalPayroll} />} />}
+          {payrollServer && (
+            <>
+              <Route path={payrollServer.summary.path} element={<ServerPayrollRoute Page={ServerPayroll} capability="canSummarize" />} />
+              <Route path={payrollServer.permissions.path} element={<ServerPayrollRoute Page={PayrollPermissions} capability="canManage" />} />
+            </>
+          )}
 
           {/* Библиотека и методички в кабинете — всем, кто вошёл (опубликованные открыты и на /manuals). */}
           <Route path={ROUTE.LIBRARY.CATALOG} element={<LibraryPage />} />

@@ -18,6 +18,7 @@ import { signOut } from "@/shared/config/session";
 import { visibleGroups } from "./nav";
 import { TooltipProvider } from "@/shared/ui/tooltip";
 import { useUserProvider } from "@/features/provider/user.provider";
+import { usePayrollAccess } from "@/features/salaria/payroll-access";
 
 export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
     const location = useLocation();
@@ -26,7 +27,8 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
     const profile = useUserProvider((s) => s.profile);
 
     const roles = useUserProvider((s) => s.user?.roles);
-    const groups = visibleGroups(hasRole, hasPermission, roles);
+    const payroll = usePayrollAccess();
+    const groups = visibleGroups(hasRole, hasPermission, roles, payroll);
     const userName = profile ? `${profile.lastName} ${profile.firstName}`.trim() || profile.username : "";
 
     return (

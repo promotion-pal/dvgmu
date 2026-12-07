@@ -4,12 +4,13 @@ import { Area, AreaChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from "rec
 import { ChartContainer } from "@/shared/ui/chart";
 import { Button } from "@/shared/ui/button";
 import { money, period } from "@/features/salaria/format";
-import type { Stats } from "./aggregate";
 import c from "./analytics.module.css";
 
 const short = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 const percent = new Intl.NumberFormat("ru", { maximumFractionDigits: 1, signDisplay: "exceptZero" });
-export function MonthlyTable({ series }: { series: Stats[] }) {
+export type TrendPoint = { add: number | bigint | null; partial: { add: boolean } };
+
+export function MonthlyTable({ series, year = 2026 }: { series: TrendPoint[]; year?: number }) {
   return (
     <table className={c.table}>
       <thead>
@@ -22,7 +23,7 @@ export function MonthlyTable({ series }: { series: Stats[] }) {
         {series.map((s, i) => (
           <tr key={i}>
             <td>
-              {period(i + 1)}
+              {period(i + 1, false, year)}
               {s.partial.add && <span className={c.chip}>Неполные данные</span>}
             </td>
             <td>{money(s.add)}</td>
@@ -36,11 +37,13 @@ export function MonthlyTable({ series }: { series: Stats[] }) {
 export function Trend({
   series,
   month,
+  year = 2026,
   select,
   table,
 }: {
-  series: Stats[];
+  series: TrendPoint[];
   month: number;
+  year?: number;
   select: (n: number) => void;
   table: () => void;
 }) {
@@ -51,10 +54,10 @@ export function Trend({
     prev = series[current - 2];
   const delta =
     s.add !== null && !s.partial.add && prev?.add && !prev.partial.add
-      ? ((s.add - prev.add) / prev.add) * 100
+      ? ((Number(s.add) - Number(prev.add)) / Number(prev.add)) * 100
       : null;
-  const points = series.map((v, i) => ({ month: i + 1, amount: v.add === null ? null : v.add / 100 }));
-  const max = Math.max(...points.map((p) => p.amount || 0));
+  const points = series.map((v, i) => ({ month: i + 1, amount: v.add === null ? null : Number(v.add) / 100 }));
+  const max = Math.max(0, ...points.map((p) => p.amount ?? 0));
   const scale = max >= 1e6 ? 1e6 : max >= 1e4 ? 1000 : 1;
   const min = Math.min(...points.map((p) => p.amount ?? max));
   const low = min === max ? 0 : min;
@@ -73,9 +76,9 @@ export function Trend({
           <Table2 />
         </Button>
       </div>
-      <p className={c.note}>{n === 1 ? period(n) : "Январь – " + period(n).toLowerCase()}</p>
+      <p className={c.note}>{n === 1 ? period(n, false, year) : "Январь – " + period(n, false, year).toLowerCase()}</p>
       <div className={c.readout} aria-live="polite">
-        <span className={c.note}>{period(current)}</span>
+        <span className={c.note}>{period(current, false, year)}</span>
         <div>
           <strong className={c.add}>{money(s.add)}</strong>
           {s.partial.add ? (
@@ -160,7 +163,7 @@ export function Trend({
             <button
               key={i}
               aria-pressed={month === i + 1}
-              aria-label={period(i + 1) + ", " + money(v.add) + (v.partial.add ? ", неполные данные" : "")}
+              aria-label={period(i + 1, false, year) + ", " + money(v.add) + (v.partial.add ? ", неполные данные" : "")}
               data-current={current === i + 1}
               data-skip={n > 6 && i + 1 !== current && (i % 2 === 1 || Math.abs(i + 1 - current) < 2)}
               onPointerMove={() => set(i + 1)}

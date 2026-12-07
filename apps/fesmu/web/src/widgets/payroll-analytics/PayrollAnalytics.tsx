@@ -26,7 +26,8 @@ import {
 import { aggregate, freshness, restrict } from "./aggregate";
 import { dataset } from "./demo-data";
 import type { Sample } from "./model";
-import { DemoSettings, Picker } from "./DemoSettings";
+import { DemoSettings } from "./DemoSettings";
+import { Picker } from "./Picker";
 import { Comparison, Method, Overview, Warning } from "./Overview";
 import { MonthlyTable, Trend } from "./Trend";
 import { Employees } from "./Employees";

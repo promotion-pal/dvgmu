@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 
 import { useUserProvider } from "@/features/provider/user.provider";
+import { usePayrollAccess } from "@/features/salaria/payroll-access";
 import { CommonWrapper } from "@/shared/components/wrapper";
 import { summarizePermissions } from "@/shared/config/permissions";
 import { ROUTE } from "@/shared/config/path";
@@ -22,7 +23,8 @@ export default function HomePage() {
   const profile = useUserProvider((state) => state.profile);
   const hasRole = useUserProvider((state) => state.hasRole);
   const hasPermission = useUserProvider((state) => state.hasPermission);
-  const modules = visibleGroups(hasRole, hasPermission, user?.roles);
+  const payroll = usePayrollAccess();
+  const modules = visibleGroups(hasRole, hasPermission, user?.roles, payroll);
   const fullName = [profile?.lastName, profile?.firstName].filter(Boolean).join(" ");
 
   return (

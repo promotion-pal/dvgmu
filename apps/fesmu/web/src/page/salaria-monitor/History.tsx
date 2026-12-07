@@ -43,7 +43,12 @@ export function History({
       }))
     : data.entries.map((e) => ({
         ...e,
-        message: e.action === "view" ? "Просмотр" : "Скачивание PDF",
+        message: ({
+          view: "Просмотр",
+          download: "Скачивание PDF",
+          payroll_roster: "Просмотр списка сотрудников",
+          payroll_person: "Просмотр карточки сотрудника",
+        } as Record<string, string>)[e.action] ?? e.action,
         warning: false,
         detail: e.actor + " · владелец " + e.owner,
       }));

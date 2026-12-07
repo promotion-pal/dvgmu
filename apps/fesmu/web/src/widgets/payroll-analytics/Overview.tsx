@@ -18,22 +18,28 @@ export function Overview({
   name,
   s,
   explain,
+  notice,
+  countLabel = "Численность",
+  averageUnavailable = false,
 }: {
-  unit?: Unit;
+  unit?: Pick<Unit, "name">;
   name?: string;
-  s: Stats;
+  s: Omit<Stats, "add" | "take" | "due" | "count" | "mean"> & Record<"add" | "take" | "due" | "count" | "mean", number | bigint | null>;
   explain: () => void;
+  notice?: string | null;
+  countLabel?: string;
+  averageUnavailable?: boolean;
 }) {
   const Icon = name ? CircleUserRound : unit ? Building2 : Landmark;
-  const warning = s.waiting
+  const warning = notice ?? (s.waiting
     ? "Листки за этот месяц ещё не получены. Дата неизвестна."
     : s.revoked
       ? "Листок на актуализации в бухгалтерии. В сводку вошли только доступные документы. Дата замены неизвестна."
       : s.incomplete
         ? "Часть сумм не передана. По отмеченным показателям учтены только известные суммы."
-        : null;
+        : null);
   return (
-    <section className={c.panel}>
+    <section className={c.panel} aria-labelledby="payroll-scope">
       <div className={c.scope}>
         <span className={c.icon}>
           <Icon size={23} />
@@ -61,15 +67,15 @@ export function Overview({
         {!name && (
           <>
             <div>
-              <dt>Численность</dt>
+              <dt>{countLabel}</dt>
               <dd>{s.count === null ? "Нет данных" : s.count + " чел."}</dd>
             </div>
             <div>
               <dt>Среднее начисление</dt>
               <dd className={s.mean === null ? c.note : undefined}>
-                {s.waiting || s.partial.add
+                {s.waiting || s.partial.add || averageUnavailable
                   ? "Недостаточно данных"
-                  : s.count === 0
+                  : s.count === 0 || s.count === 0n
                     ? "Не рассчитывается"
                     : money(s.mean)}
               </dd>
@@ -92,27 +98,39 @@ export function Comparison({
   const ranked = units
     .map((u) => ({ u, s: aggregate(restrict(data.docs, u.id), data.waiting) }))
     .sort((a, b) => (b.s.add ?? -1) - (a.s.add ?? -1));
-  const max = ranked[0].s.add;
+  const rows = ranked.map(({ u, s }) => ({
+    id: u.id, name: u.name, label: u.label, amount: s.add, partial: s.partial.add, updated: s.updated,
+  }));
+  return <ComparisonRows rows={rows} month={month} select={select} />;
+}
+
+export function ComparisonRows({ rows, month, year = 2026, select }: {
+  rows: { id: string; name: string; label: string; amount: number | bigint | null; partial: boolean; updated?: boolean }[];
+  month: number;
+  year?: number;
+  select: (id: string) => void;
+}) {
+  const max = Math.max(0, ...rows.map(({ amount }) => Number(amount)));
   return (
     <section className={c.panel}>
       <h2>Начисления по подразделениям</h2>
-      <p className={c.note}>{period(month)}</p>
+      <p className={c.note}>{period(month, false, year)}</p>
       <div className={c.ranks}>
-        {ranked.map(({ u, s }) => (
-          <button key={u.id} title={u.name} className={c.rank} onClick={() => select(u.id)}>
+        {rows.map(({ id, name, label, amount, partial, updated }) => (
+          <button key={id} title={name} className={c.rank} onClick={() => select(id)}>
             <span>
               <span className={c.rankLine}>
-                <span>{u.label}</span>
-                <b className={c.add}>{money(s.add)}</b>
+                <span>{label}</span>
+                <b className={c.add}>{money(amount)}</b>
               </span>
-              {s.partial.add ? (
+              {partial ? (
                 <span className={c.chip}>Неполные данные</span>
               ) : (
-                s.updated && <span className={c.chip}>Обновлено</span>
+                updated && <span className={c.chip}>Обновлено</span>
               )}
-              {s.add !== null && (
+              {amount !== null && (
                 <span className={c.track}>
-                  <span style={{ width: (max ? (100 * s.add) / max : 0) + "%" }} />
+                  <span style={{ width: (max ? Math.max(0, 100 * Number(amount) / max) : 0) + "%" }} />
                 </span>
               )}
             </span>
