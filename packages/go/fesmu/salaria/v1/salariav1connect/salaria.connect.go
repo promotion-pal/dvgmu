@@ -58,6 +58,18 @@ const (
 	// SalariaServicePayrollExampleFetchProcedure is the fully-qualified name of the SalariaService's
 	// PayrollExampleFetch RPC.
 	SalariaServicePayrollExampleFetchProcedure = "/contract.fesmu.salaria.v1.SalariaService/PayrollExampleFetch"
+	// SalariaServicePayslipQuestionCreateProcedure is the fully-qualified name of the SalariaService's
+	// PayslipQuestionCreate RPC.
+	SalariaServicePayslipQuestionCreateProcedure = "/contract.fesmu.salaria.v1.SalariaService/PayslipQuestionCreate"
+	// SalariaServiceMyPayslipQuestionsFetchProcedure is the fully-qualified name of the
+	// SalariaService's MyPayslipQuestionsFetch RPC.
+	SalariaServiceMyPayslipQuestionsFetchProcedure = "/contract.fesmu.salaria.v1.SalariaService/MyPayslipQuestionsFetch"
+	// SalariaServicePayslipQuestionQueueFetchProcedure is the fully-qualified name of the
+	// SalariaService's PayslipQuestionQueueFetch RPC.
+	SalariaServicePayslipQuestionQueueFetchProcedure = "/contract.fesmu.salaria.v1.SalariaService/PayslipQuestionQueueFetch"
+	// SalariaServicePayslipQuestionReplyProcedure is the fully-qualified name of the SalariaService's
+	// PayslipQuestionReply RPC.
+	SalariaServicePayslipQuestionReplyProcedure = "/contract.fesmu.salaria.v1.SalariaService/PayslipQuestionReply"
 )
 
 // SalariaServiceClient is a client for the contract.fesmu.salaria.v1.SalariaService service.
@@ -72,6 +84,10 @@ type SalariaServiceClient interface {
 	PayrollPermissionsFetch(context.Context, *connect.Request[v1.Empty]) (*connect.Response[v1.PayrollPermissionsResponse], error)
 	PayrollPermissionsSet(context.Context, *connect.Request[v1.PayrollPermissionsSetRequest]) (*connect.Response[v1.PayrollProfileAccess], error)
 	PayrollExampleFetch(context.Context, *connect.Request[v1.PayrollExampleRequest]) (*connect.Response[v1.PayrollExampleResponse], error)
+	PayslipQuestionCreate(context.Context, *connect.Request[v1.PayslipQuestionCreateRequest]) (*connect.Response[v1.PayslipQuestion], error)
+	MyPayslipQuestionsFetch(context.Context, *connect.Request[v1.LogRequest]) (*connect.Response[v1.PayslipQuestionsResponse], error)
+	PayslipQuestionQueueFetch(context.Context, *connect.Request[v1.LogRequest]) (*connect.Response[v1.PayslipQuestionsResponse], error)
+	PayslipQuestionReply(context.Context, *connect.Request[v1.PayslipQuestionReplyRequest]) (*connect.Response[v1.PayslipQuestion], error)
 }
 
 // NewSalariaServiceClient constructs a client for the contract.fesmu.salaria.v1.SalariaService
@@ -145,21 +161,49 @@ func NewSalariaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(salariaServiceMethods.ByName("PayrollExampleFetch")),
 			connect.WithClientOptions(opts...),
 		),
+		payslipQuestionCreate: connect.NewClient[v1.PayslipQuestionCreateRequest, v1.PayslipQuestion](
+			httpClient,
+			baseURL+SalariaServicePayslipQuestionCreateProcedure,
+			connect.WithSchema(salariaServiceMethods.ByName("PayslipQuestionCreate")),
+			connect.WithClientOptions(opts...),
+		),
+		myPayslipQuestionsFetch: connect.NewClient[v1.LogRequest, v1.PayslipQuestionsResponse](
+			httpClient,
+			baseURL+SalariaServiceMyPayslipQuestionsFetchProcedure,
+			connect.WithSchema(salariaServiceMethods.ByName("MyPayslipQuestionsFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		payslipQuestionQueueFetch: connect.NewClient[v1.LogRequest, v1.PayslipQuestionsResponse](
+			httpClient,
+			baseURL+SalariaServicePayslipQuestionQueueFetchProcedure,
+			connect.WithSchema(salariaServiceMethods.ByName("PayslipQuestionQueueFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		payslipQuestionReply: connect.NewClient[v1.PayslipQuestionReplyRequest, v1.PayslipQuestion](
+			httpClient,
+			baseURL+SalariaServicePayslipQuestionReplyProcedure,
+			connect.WithSchema(salariaServiceMethods.ByName("PayslipQuestionReply")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // salariaServiceClient implements SalariaServiceClient.
 type salariaServiceClient struct {
-	overview                *connect.Client[v1.Empty, v1.OverviewResponse]
-	month                   *connect.Client[v1.MonthRequest, v1.MonthResponse]
-	download                *connect.Client[v1.DownloadRequest, v1.DownloadResponse]
-	monitor                 *connect.Client[v1.LogRequest, v1.MonitorResponse]
-	audit                   *connect.Client[v1.LogRequest, v1.AuditResponse]
-	payrollAccessFetch      *connect.Client[v1.Empty, v1.PayrollAccessResponse]
-	payrollSummaryFetch     *connect.Client[v1.PayrollSummaryRequest, v1.PayrollSummaryResponse]
-	payrollPermissionsFetch *connect.Client[v1.Empty, v1.PayrollPermissionsResponse]
-	payrollPermissionsSet   *connect.Client[v1.PayrollPermissionsSetRequest, v1.PayrollProfileAccess]
-	payrollExampleFetch     *connect.Client[v1.PayrollExampleRequest, v1.PayrollExampleResponse]
+	overview                  *connect.Client[v1.Empty, v1.OverviewResponse]
+	month                     *connect.Client[v1.MonthRequest, v1.MonthResponse]
+	download                  *connect.Client[v1.DownloadRequest, v1.DownloadResponse]
+	monitor                   *connect.Client[v1.LogRequest, v1.MonitorResponse]
+	audit                     *connect.Client[v1.LogRequest, v1.AuditResponse]
+	payrollAccessFetch        *connect.Client[v1.Empty, v1.PayrollAccessResponse]
+	payrollSummaryFetch       *connect.Client[v1.PayrollSummaryRequest, v1.PayrollSummaryResponse]
+	payrollPermissionsFetch   *connect.Client[v1.Empty, v1.PayrollPermissionsResponse]
+	payrollPermissionsSet     *connect.Client[v1.PayrollPermissionsSetRequest, v1.PayrollProfileAccess]
+	payrollExampleFetch       *connect.Client[v1.PayrollExampleRequest, v1.PayrollExampleResponse]
+	payslipQuestionCreate     *connect.Client[v1.PayslipQuestionCreateRequest, v1.PayslipQuestion]
+	myPayslipQuestionsFetch   *connect.Client[v1.LogRequest, v1.PayslipQuestionsResponse]
+	payslipQuestionQueueFetch *connect.Client[v1.LogRequest, v1.PayslipQuestionsResponse]
+	payslipQuestionReply      *connect.Client[v1.PayslipQuestionReplyRequest, v1.PayslipQuestion]
 }
 
 // Overview calls contract.fesmu.salaria.v1.SalariaService.Overview.
@@ -212,6 +256,27 @@ func (c *salariaServiceClient) PayrollExampleFetch(ctx context.Context, req *con
 	return c.payrollExampleFetch.CallUnary(ctx, req)
 }
 
+// PayslipQuestionCreate calls contract.fesmu.salaria.v1.SalariaService.PayslipQuestionCreate.
+func (c *salariaServiceClient) PayslipQuestionCreate(ctx context.Context, req *connect.Request[v1.PayslipQuestionCreateRequest]) (*connect.Response[v1.PayslipQuestion], error) {
+	return c.payslipQuestionCreate.CallUnary(ctx, req)
+}
+
+// MyPayslipQuestionsFetch calls contract.fesmu.salaria.v1.SalariaService.MyPayslipQuestionsFetch.
+func (c *salariaServiceClient) MyPayslipQuestionsFetch(ctx context.Context, req *connect.Request[v1.LogRequest]) (*connect.Response[v1.PayslipQuestionsResponse], error) {
+	return c.myPayslipQuestionsFetch.CallUnary(ctx, req)
+}
+
+// PayslipQuestionQueueFetch calls
+// contract.fesmu.salaria.v1.SalariaService.PayslipQuestionQueueFetch.
+func (c *salariaServiceClient) PayslipQuestionQueueFetch(ctx context.Context, req *connect.Request[v1.LogRequest]) (*connect.Response[v1.PayslipQuestionsResponse], error) {
+	return c.payslipQuestionQueueFetch.CallUnary(ctx, req)
+}
+
+// PayslipQuestionReply calls contract.fesmu.salaria.v1.SalariaService.PayslipQuestionReply.
+func (c *salariaServiceClient) PayslipQuestionReply(ctx context.Context, req *connect.Request[v1.PayslipQuestionReplyRequest]) (*connect.Response[v1.PayslipQuestion], error) {
+	return c.payslipQuestionReply.CallUnary(ctx, req)
+}
+
 // SalariaServiceHandler is an implementation of the contract.fesmu.salaria.v1.SalariaService
 // service.
 type SalariaServiceHandler interface {
@@ -225,6 +290,10 @@ type SalariaServiceHandler interface {
 	PayrollPermissionsFetch(context.Context, *connect.Request[v1.Empty]) (*connect.Response[v1.PayrollPermissionsResponse], error)
 	PayrollPermissionsSet(context.Context, *connect.Request[v1.PayrollPermissionsSetRequest]) (*connect.Response[v1.PayrollProfileAccess], error)
 	PayrollExampleFetch(context.Context, *connect.Request[v1.PayrollExampleRequest]) (*connect.Response[v1.PayrollExampleResponse], error)
+	PayslipQuestionCreate(context.Context, *connect.Request[v1.PayslipQuestionCreateRequest]) (*connect.Response[v1.PayslipQuestion], error)
+	MyPayslipQuestionsFetch(context.Context, *connect.Request[v1.LogRequest]) (*connect.Response[v1.PayslipQuestionsResponse], error)
+	PayslipQuestionQueueFetch(context.Context, *connect.Request[v1.LogRequest]) (*connect.Response[v1.PayslipQuestionsResponse], error)
+	PayslipQuestionReply(context.Context, *connect.Request[v1.PayslipQuestionReplyRequest]) (*connect.Response[v1.PayslipQuestion], error)
 }
 
 // NewSalariaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -294,6 +363,30 @@ func NewSalariaServiceHandler(svc SalariaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(salariaServiceMethods.ByName("PayrollExampleFetch")),
 		connect.WithHandlerOptions(opts...),
 	)
+	salariaServicePayslipQuestionCreateHandler := connect.NewUnaryHandler(
+		SalariaServicePayslipQuestionCreateProcedure,
+		svc.PayslipQuestionCreate,
+		connect.WithSchema(salariaServiceMethods.ByName("PayslipQuestionCreate")),
+		connect.WithHandlerOptions(opts...),
+	)
+	salariaServiceMyPayslipQuestionsFetchHandler := connect.NewUnaryHandler(
+		SalariaServiceMyPayslipQuestionsFetchProcedure,
+		svc.MyPayslipQuestionsFetch,
+		connect.WithSchema(salariaServiceMethods.ByName("MyPayslipQuestionsFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	salariaServicePayslipQuestionQueueFetchHandler := connect.NewUnaryHandler(
+		SalariaServicePayslipQuestionQueueFetchProcedure,
+		svc.PayslipQuestionQueueFetch,
+		connect.WithSchema(salariaServiceMethods.ByName("PayslipQuestionQueueFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	salariaServicePayslipQuestionReplyHandler := connect.NewUnaryHandler(
+		SalariaServicePayslipQuestionReplyProcedure,
+		svc.PayslipQuestionReply,
+		connect.WithSchema(salariaServiceMethods.ByName("PayslipQuestionReply")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.fesmu.salaria.v1.SalariaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SalariaServiceOverviewProcedure:
@@ -316,6 +409,14 @@ func NewSalariaServiceHandler(svc SalariaServiceHandler, opts ...connect.Handler
 			salariaServicePayrollPermissionsSetHandler.ServeHTTP(w, r)
 		case SalariaServicePayrollExampleFetchProcedure:
 			salariaServicePayrollExampleFetchHandler.ServeHTTP(w, r)
+		case SalariaServicePayslipQuestionCreateProcedure:
+			salariaServicePayslipQuestionCreateHandler.ServeHTTP(w, r)
+		case SalariaServiceMyPayslipQuestionsFetchProcedure:
+			salariaServiceMyPayslipQuestionsFetchHandler.ServeHTTP(w, r)
+		case SalariaServicePayslipQuestionQueueFetchProcedure:
+			salariaServicePayslipQuestionQueueFetchHandler.ServeHTTP(w, r)
+		case SalariaServicePayslipQuestionReplyProcedure:
+			salariaServicePayslipQuestionReplyHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -363,4 +464,20 @@ func (UnimplementedSalariaServiceHandler) PayrollPermissionsSet(context.Context,
 
 func (UnimplementedSalariaServiceHandler) PayrollExampleFetch(context.Context, *connect.Request[v1.PayrollExampleRequest]) (*connect.Response[v1.PayrollExampleResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.fesmu.salaria.v1.SalariaService.PayrollExampleFetch is not implemented"))
+}
+
+func (UnimplementedSalariaServiceHandler) PayslipQuestionCreate(context.Context, *connect.Request[v1.PayslipQuestionCreateRequest]) (*connect.Response[v1.PayslipQuestion], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.fesmu.salaria.v1.SalariaService.PayslipQuestionCreate is not implemented"))
+}
+
+func (UnimplementedSalariaServiceHandler) MyPayslipQuestionsFetch(context.Context, *connect.Request[v1.LogRequest]) (*connect.Response[v1.PayslipQuestionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.fesmu.salaria.v1.SalariaService.MyPayslipQuestionsFetch is not implemented"))
+}
+
+func (UnimplementedSalariaServiceHandler) PayslipQuestionQueueFetch(context.Context, *connect.Request[v1.LogRequest]) (*connect.Response[v1.PayslipQuestionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.fesmu.salaria.v1.SalariaService.PayslipQuestionQueueFetch is not implemented"))
+}
+
+func (UnimplementedSalariaServiceHandler) PayslipQuestionReply(context.Context, *connect.Request[v1.PayslipQuestionReplyRequest]) (*connect.Response[v1.PayslipQuestion], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.fesmu.salaria.v1.SalariaService.PayslipQuestionReply is not implemented"))
 }

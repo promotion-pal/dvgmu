@@ -60,7 +60,7 @@ func database(t *testing.T) *sql.DB {
 	t.Cleanup(func() { db.Close() })
 	for _, file := range []string{
 		"migrations/001.sql", "../../../../../../dev/salaria/seed.sql", "migrations/002.sql",
-		"migrations/003.sql", "migrations/004.sql", "../../../../../../dev/salaria/payroll-access.sql", "migrations/005.sql",
+		"migrations/003.sql", "migrations/004.sql", "../../../../../../dev/salaria/payroll-access.sql", "migrations/005.sql", "migrations/006.sql",
 	} {
 		data, err := os.ReadFile(file)
 		if err != nil {

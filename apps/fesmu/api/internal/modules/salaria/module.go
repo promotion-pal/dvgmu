@@ -128,7 +128,12 @@ func (m *Module) Overview(ctx context.Context, _ *connect.Request[pb.Empty]) (*c
 	return serve(ctx, m, func(r request, out *pb.OverviewResponse) error {
 		out.CanAudit = r.audit
 		out.CanMonitor = r.monitor
-		err := r.rows(`SELECT period,bool_or(active) FROM (
+		var err error
+		out.CanAnswerQuestions, err = r.canAnswerQuestions()
+		if err != nil {
+			return err
+		}
+		err = r.rows(`SELECT period,bool_or(active) FROM (
  SELECT period,active FROM current_documents WHERE owner=$1 UNION ALL SELECT period,false FROM statuses WHERE owner=$1
  ) d GROUP BY period ORDER BY period DESC`, func(rows *sql.Rows) error {
 			var period string

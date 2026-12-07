@@ -77,7 +77,9 @@ async function first(p) {
   await visible(p, "Соколова Анна");
   await p.getByRole("link", { name: "Расчётные листки", exact: true }).first().waitFor();
   await p.locator("article").nth(1).waitFor();
-  assert.ok(!(await content(p)).match(/Орлов|Обратиться в бухгалтерию|Аналитика зарплаты|Тестовые данные/));
+  assert.ok(!(await content(p)).match(/Орлов|Аналитика зарплаты|Тестовые данные/));
+  assert.equal(await button(p, "Обратиться в бухгалтерию").count(), 2);
+  assert.equal(await button(p, "Мои обращения").count(), 1);
   await layouts(p, "staff");
   await pdf(p, "А-1126-v1.pdf");
   await pdf(p, "Б-1126-v1.pdf", 1);
