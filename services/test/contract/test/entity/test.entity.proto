@@ -95,6 +95,63 @@ message TestSummary {
   int32 satisfactory_from_percent = 17;
 }
 
+// TestBank keeps source questions and section quotas. Published tests are
+// independent snapshots in the regular test catalog.
+message TestBank {
+  int64 id = 1;
+  int64 revision = 2;
+  int64 owner_user_id = 3;
+  string title = 4;
+  TestType type = 5;
+  ExamKind exam_kind = 6;
+  string specialty = 7;
+  TestDiscipline discipline = 8;
+  contract.enum.UserStudentFaculty faculty = 9;
+  contract.enum.UserStudentCourse course = 10;
+  string academic_year = 11;
+  string season = 12;
+  int32 variant_count = 13;
+  int32 duration_minutes = 14;
+  int32 excellent_from_percent = 15;
+  int32 good_from_percent = 16;
+  int32 satisfactory_from_percent = 17;
+  repeated TestBankSection sections = 18;
+  google.protobuf.Timestamp created_at = 19;
+  google.protobuf.Timestamp updated_at = 20;
+}
+
+message TestBankSection {
+  string name = 1;
+  int32 quota = 2;
+  bool ready_variant = 3;
+  repeated TestBankTopic topics = 4;
+}
+
+message TestBankTopic {
+  string name = 1;
+  repeated TestBankQuestion questions = 2;
+}
+
+message TestBankQuestion {
+  string prompt = 1;
+  repeated TestBankOption options = 2;
+}
+
+message TestBankOption {
+  string text = 1;
+  bool is_correct = 2;
+}
+
+message TestBankVariant {
+  int64 id = 1;
+  int64 bank_id = 2;
+  int64 bank_revision = 3;
+  int64 test_id = 4;
+  string title = 5;
+  int32 duration_minutes = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
 message TestQuestion {
   int64 id = 1;
   int32 position = 2;

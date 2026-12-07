@@ -12,6 +12,7 @@ import { Card } from "@/shared/ui/card";
 import { CommonWrapper, CommonWrapperTitle } from "@/shared/components/common-wrapper";
 import { ROUTER } from "@/shared/config/path";
 import type { StudentGroupMember } from "@/features/provider/user.provider";
+import { BankManager } from "./bank-manager";
 
 type TestDraft = {
   title: string;
@@ -52,7 +53,7 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
   const defaultBuilderCategory: TestCategory = canManageCurrent && (!canManageExam || catalogCategory !== "exam")
     ? { type: TestType.CURRENT, examKind: ExamKind.UNSPECIFIED }
     : { type: TestType.EXAM, examKind: ExamKind.GIA };
-  const [managerTab, setManagerTab] = useState<"bank" | "builder" | "sessions">(analysisSessionId ? "sessions" : "bank");
+  const [managerTab, setManagerTab] = useState<"bank" | "builder" | "banks" | "sessions">(analysisSessionId ? "sessions" : "bank");
   const [buildingCategory, setBuildingCategory] = useState<TestCategory | null>(null);
   const [editingTest, setEditingTest] = useState<Test | null>(null);
   const [viewingTest, setViewingTest] = useState<Test | null>(null);
@@ -295,6 +296,7 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
           <>
             {canManage && !analysisSessionId && <div aria-label="Раздел тестирования" className="flex w-fit flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist">
               <TabButton active={managerTab === "bank" || managerTab === "builder"} onClick={() => { setManagerTab("bank"); setViewingTest(null); setIssuingTest(null); setEditingSession(null); setEditingSessionTest(null); }}>Банк тестов</TabButton>
+              <TabButton active={managerTab === "banks"} onClick={() => { setManagerTab("banks"); setEditingTest(null); setBuildingCategory(null); setViewingTest(null); setIssuingTest(null); setEditingSession(null); setEditingSessionTest(null); }}>Банки вопросов</TabButton>
               <TabButton active={managerTab === "sessions"} onClick={() => { setManagerTab("sessions"); setEditingTest(null); setBuildingCategory(null); setViewingTest(null); setIssuingTest(null); }}>Сессии и результаты</TabButton>
             </div>}
 
@@ -312,6 +314,8 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
                 issuingTest ? <SessionIssueForm key={issuingTest.id.toString()} test={issuingTest} busy={busy} onCancel={() => setIssuingTest(null)} onIssue={handleIssue} />
                   : viewingTest ? <TestDetails test={viewingTest} onBack={() => setViewingTest(null)} onEdit={() => { setEditingTest(viewingTest); setBuildingCategory({ type: viewingTest.type, examKind: viewingTest.examKind }); setViewingTest(null); setManagerTab("builder"); }} />
                     : <TestCatalog tests={tests} category={catalogCategory} canManageCurrent={canManageCurrent} canManageExam={canManageExam} onCreate={beginCreate} onIssue={(test) => { setActionError(""); setIssuingTest(test); }} onView={(test) => { void handleViewTest(test); }} onEdit={(test) => { void handleEditTest(test); }} />
+              ) : managerTab === "banks" ? (
+                <BankManager category={catalogCategory} canManageCurrent={canManageCurrent} canManageExam={canManageExam} />
               ) : (
                 editingSession && editingSessionTest
                   ? <SessionIssueForm key={`edit-session-${editingSession.id}`} test={editingSessionTest} initialSession={editingSession} busy={busy} onCancel={() => { setEditingSession(null); setEditingSessionTest(null); }} onIssue={handleIssue} onUpdate={handleUpdateSession} />

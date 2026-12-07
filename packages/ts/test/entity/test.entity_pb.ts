@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file test/entity/test.entity.proto.
  */
 export const file_test_entity_test_entity: GenFile = /*@__PURE__*/
-  fileDesc("Ch10ZXN0L2VudGl0eS90ZXN0LmVudGl0eS5wcm90bxIUY29udHJhY3QudGVzdC5lbnRpdHki6gQKBFRlc3QSCgoCaWQYASABKAMSFQoNb3duZXJfdXNlcl9pZBgCIAEoAxINCgV0aXRsZRgDIAEoCRIPCgdzdWJqZWN0GAQgASgJEiwKBHR5cGUYBSABKA4yHi5jb250cmFjdC50ZXN0LmVudGl0eS5UZXN0VHlwZRI1CglxdWVzdGlvbnMYByADKAsyIi5jb250cmFjdC50ZXN0LmVudGl0eS5UZXN0UXVlc3Rpb24SLgoKY3JlYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMQoJZXhhbV9raW5kGAogASgOMh4uY29udHJhY3QudGVzdC5lbnRpdHkuRXhhbUtpbmQSOAoKZGlzY2lwbGluZRgLIAEoDjIkLmNvbnRyYWN0LnRlc3QuZW50aXR5LlRlc3REaXNjaXBsaW5lEjIKB2ZhY3VsdHkYDCABKA4yIS5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50RmFjdWx0eRIwCgZjb3Vyc2UYDSABKA4yIC5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50Q291cnNlEh4KFmV4Y2VsbGVudF9mcm9tX3BlcmNlbnQYDyABKAUSGQoRZ29vZF9mcm9tX3BlcmNlbnQYECABKAUSIQoZc2F0aXNmYWN0b3J5X2Zyb21fcGVyY2VudBgRIAEoBUoECAYQB0oECA4QD1IQZHVyYXRpb25fbWludXRlc1ILZ3JvdXBfY29kZXMi0gQKC1Rlc3RTdW1tYXJ5EgoKAmlkGAEgASgDEhUKDW93bmVyX3VzZXJfaWQYAiABKAMSDQoFdGl0bGUYAyABKAkSDwoHc3ViamVjdBgEIAEoCRIsCgR0eXBlGAUgASgOMh4uY29udHJhY3QudGVzdC5lbnRpdHkuVGVzdFR5cGUSFgoOcXVlc3Rpb25fY291bnQYBiABKAUSLgoKY3JlYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMQoJZXhhbV9raW5kGAogASgOMh4uY29udHJhY3QudGVzdC5lbnRpdHkuRXhhbUtpbmQSOAoKZGlzY2lwbGluZRgLIAEoDjIkLmNvbnRyYWN0LnRlc3QuZW50aXR5LlRlc3REaXNjaXBsaW5lEjIKB2ZhY3VsdHkYDCABKA4yIS5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50RmFjdWx0eRIwCgZjb3Vyc2UYDSABKA4yIC5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50Q291cnNlEh4KFmV4Y2VsbGVudF9mcm9tX3BlcmNlbnQYDyABKAUSGQoRZ29vZF9mcm9tX3BlcmNlbnQYECABKAUSIQoZc2F0aXNmYWN0b3J5X2Zyb21fcGVyY2VudBgRIAEoBUoECAcQCEoECA4QD1IQZHVyYXRpb25fbWludXRlc1ILZ3JvdXBfY29kZXMibwoMVGVzdFF1ZXN0aW9uEgoKAmlkGAEgASgDEhAKCHBvc2l0aW9uGAIgASgFEg4KBnByb21wdBgDIAEoCRIxCgdvcHRpb25zGAQgAygLMiAuY29udHJhY3QudGVzdC5lbnRpdHkuVGVzdE9wdGlvbiJMCgpUZXN0T3B0aW9uEgoKAmlkGAEgASgDEhAKCHBvc2l0aW9uGAIgASgFEgwKBHRleHQYAyABKAkSEgoKaXNfY29ycmVjdBgEIAEoCCLDBgoLVGVzdFNlc3Npb24SCgoCaWQYASABKAMSDwoHdGVzdF9pZBgCIAEoAxISCgp0ZXN0X3RpdGxlGAMgASgJEg8KB3N1YmplY3QYBCABKAkSLAoEdHlwZRgFIAEoDjIeLmNvbnRyYWN0LnRlc3QuZW50aXR5LlRlc3RUeXBlEhYKDnF1ZXN0aW9uX2NvdW50GAYgASgFEhgKEGR1cmF0aW9uX21pbnV0ZXMYByABKAUSLwoEbW9kZRgIIAEoDjIhLmNvbnRyYWN0LnRlc3QuZW50aXR5LlNlc3Npb25Nb2RlEjMKBnN0YXR1cxgJIAEoDjIjLmNvbnRyYWN0LnRlc3QuZW50aXR5LlNlc3Npb25TdGF0dXMSNAoHdGFyZ2V0cxgKIAMoCzIjLmNvbnRyYWN0LnRlc3QuZW50aXR5LlNlc3Npb25UYXJnZXQSLgoKY3JlYXRlZF9hdBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMQoJZXhhbV9raW5kGAwgASgOMh4uY29udHJhY3QudGVzdC5lbnRpdHkuRXhhbUtpbmQSOAoKZGlzY2lwbGluZRgNIAEoDjIkLmNvbnRyYWN0LnRlc3QuZW50aXR5LlRlc3REaXNjaXBsaW5lEjIKB2ZhY3VsdHkYDiABKA4yIS5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50RmFjdWx0eRIwCgZjb3Vyc2UYDyABKA4yIC5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50Q291cnNlEjgKDHRhcmdldF9zY29wZRgQIAEoDjIiLmNvbnRyYWN0LnRlc3QuZW50aXR5LlNlc3Npb25TY29wZRIeChZleGNlbGxlbnRfZnJvbV9wZXJjZW50GBEgASgFEhkKEWdvb2RfZnJvbV9wZXJjZW50GBIgASgFEiEKGXNhdGlzZmFjdG9yeV9mcm9tX3BlcmNlbnQYEyABKAUSLAoIb3BlbnNfYXQYFCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCWNsb3Nlc19hdBgVIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAieQoNU2Vzc2lvblRhcmdldBIKCgJpZBgBIAEoAxISCgpncm91cF9jb2RlGAIgASgJEg8KB2ZhY3VsdHkYAyABKAkSEQoJc3BlY2lhbHR5GAQgASgJEhIKCmRpc2NpcGxpbmUYBSABKAkSEAoIc2VtZXN0ZXIYBiABKAki9wEKDlN0dWRlbnRTZXNzaW9uEjIKB3Nlc3Npb24YASABKAsyIS5jb250cmFjdC50ZXN0LmVudGl0eS5UZXN0U2Vzc2lvbhI7Cg5hdHRlbXB0X3N0YXR1cxgCIAEoDjIjLmNvbnRyYWN0LnRlc3QuZW50aXR5LkF0dGVtcHRTdGF0dXMSEgoKYXR0ZW1wdF9pZBgDIAEoAxIuCgpzdGFydGVkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIwCgxjb21wbGV0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIuIBCgdBdHRlbXB0EgoKAmlkGAEgASgDEhIKCnNlc3Npb25faWQYAiABKAMSMwoGc3RhdHVzGAMgASgOMiMuY29udHJhY3QudGVzdC5lbnRpdHkuQXR0ZW1wdFN0YXR1cxIuCgpzdGFydGVkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIYChBkdXJhdGlvbl9zZWNvbmRzGAUgASgFEjgKCXF1ZXN0aW9ucxgGIAMoCzIlLmNvbnRyYWN0LnRlc3QuZW50aXR5LkF0dGVtcHRRdWVzdGlvbiJ1Cg9BdHRlbXB0UXVlc3Rpb24SCgoCaWQYASABKAMSEAoIcG9zaXRpb24YAiABKAUSDgoGcHJvbXB0GAMgASgJEjQKB29wdGlvbnMYBCADKAsyIy5jb250cmFjdC50ZXN0LmVudGl0eS5BdHRlbXB0T3B0aW9uIjsKDUF0dGVtcHRPcHRpb24SCgoCaWQYASABKAMSEAoIcG9zaXRpb24YAiABKAUSDAoEdGV4dBgDIAEoCSKYAQoNQXR0ZW1wdFJlc3VsdBISCgphdHRlbXB0X2lkGAEgASgDEhUKDWNvcnJlY3RfY291bnQYAiABKAUSEwoLdG90YWxfY291bnQYAyABKAUSFQoNc2NvcmVfcGVyY2VudBgEIAEoARIwCgxjb21wbGV0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIuEBChRTZXNzaW9uQXR0ZW1wdFJlc3VsdBISCgphdHRlbXB0X2lkGAEgASgDEg8KB3VzZXJfaWQYAiABKAMSEgoKZ3JvdXBfY29kZRgDIAEoCRIzCgZzdGF0dXMYBCABKA4yIy5jb250cmFjdC50ZXN0LmVudGl0eS5BdHRlbXB0U3RhdHVzEhUKDWNvcnJlY3RfY291bnQYBSABKAUSEwoLdG90YWxfY291bnQYBiABKAUSFQoNc2NvcmVfcGVyY2VudBgHIAEoARIYChBkdXJhdGlvbl9zZWNvbmRzGAggASgDItQBChFTZXNzaW9uU3RhdGlzdGljcxIyCgdzZXNzaW9uGAEgASgLMiEuY29udHJhY3QudGVzdC5lbnRpdHkuVGVzdFNlc3Npb24SFQoNc3RhcnRlZF9jb3VudBgCIAEoBRIXCg9jb21wbGV0ZWRfY291bnQYAyABKAUSHQoVYXZlcmFnZV9zY29yZV9wZXJjZW50GAQgASgBEjwKCGF0dGVtcHRzGAUgAygLMiouY29udHJhY3QudGVzdC5lbnRpdHkuU2Vzc2lvbkF0dGVtcHRSZXN1bHQqUAoIVGVzdFR5cGUSGQoVVEVTVF9UWVBFX1VOU1BFQ0lGSUVEEAASFQoRVEVTVF9UWVBFX0NVUlJFTlQQARISCg5URVNUX1RZUEVfRVhBTRACKpMBCg5UZXN0RGlzY2lwbGluZRIfChtURVNUX0RJU0NJUExJTkVfVU5TUEVDSUZJRUQQABIbChdURVNUX0RJU0NJUExJTkVfQU5BVE9NWRABEiMKH1RFU1RfRElTQ0lQTElORV9QQVRIT1BIWVNJT0xPR1kQAhIeChpURVNUX0RJU0NJUExJTkVfUEhZU0lPTE9HWRADKmEKDFNlc3Npb25TY29wZRIdChlTRVNTSU9OX1NDT1BFX1VOU1BFQ0lGSUVEEAASGAoUU0VTU0lPTl9TQ09QRV9DT1VSU0UQARIYChRTRVNTSU9OX1NDT1BFX0dST1VQUxACKlAKCEV4YW1LaW5kEhkKFUVYQU1fS0lORF9VTlNQRUNJRklFRBAAEhEKDUVYQU1fS0lORF9HSUEQARIWChJFWEFNX0tJTkRfUFJFX0VYQU0QAipfCgtTZXNzaW9uTW9kZRIcChhTRVNTSU9OX01PREVfVU5TUEVDSUZJRUQQABIbChdTRVNTSU9OX01PREVfU1VQRVJWSVNFRBABEhUKEVNFU1NJT05fTU9ERV9TRUxGEAIqYwoNU2Vzc2lvblN0YXR1cxIeChpTRVNTSU9OX1NUQVRVU19VTlNQRUNJRklFRBAAEhcKE1NFU1NJT05fU1RBVFVTX09QRU4QARIZChVTRVNTSU9OX1NUQVRVU19DTE9TRUQQAiqJAQoNQXR0ZW1wdFN0YXR1cxIeChpBVFRFTVBUX1NUQVRVU19VTlNQRUNJRklFRBAAEh4KGkFUVEVNUFRfU1RBVFVTX0lOX1BST0dSRVNTEAESHAoYQVRURU1QVF9TVEFUVVNfQ09NUExFVEVEEAISGgoWQVRURU1QVF9TVEFUVVNfRVhQSVJFRBADQrkBChhjb20uY29udHJhY3QudGVzdC5lbnRpdHlCD1Rlc3RFbnRpdHlQcm90b1ABWhpmZXNtdS9jb250cmFjdC90ZXN0L2VudGl0eaICA0NURaoCFENvbnRyYWN0LlRlc3QuRW50aXR5ygIUQ29udHJhY3RcVGVzdFxFbnRpdHniAiBDb250cmFjdFxUZXN0XEVudGl0eVxHUEJNZXRhZGF0YeoCFkNvbnRyYWN0OjpUZXN0OjpFbnRpdHliBnByb3RvMw", [file_google_protobuf_timestamp, file_mdm_enum_user_enum]);
+  fileDesc("Ch10ZXN0L2VudGl0eS90ZXN0LmVudGl0eS5wcm90bxIUY29udHJhY3QudGVzdC5lbnRpdHki6gQKBFRlc3QSCgoCaWQYASABKAMSFQoNb3duZXJfdXNlcl9pZBgCIAEoAxINCgV0aXRsZRgDIAEoCRIPCgdzdWJqZWN0GAQgASgJEiwKBHR5cGUYBSABKA4yHi5jb250cmFjdC50ZXN0LmVudGl0eS5UZXN0VHlwZRI1CglxdWVzdGlvbnMYByADKAsyIi5jb250cmFjdC50ZXN0LmVudGl0eS5UZXN0UXVlc3Rpb24SLgoKY3JlYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMQoJZXhhbV9raW5kGAogASgOMh4uY29udHJhY3QudGVzdC5lbnRpdHkuRXhhbUtpbmQSOAoKZGlzY2lwbGluZRgLIAEoDjIkLmNvbnRyYWN0LnRlc3QuZW50aXR5LlRlc3REaXNjaXBsaW5lEjIKB2ZhY3VsdHkYDCABKA4yIS5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50RmFjdWx0eRIwCgZjb3Vyc2UYDSABKA4yIC5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50Q291cnNlEh4KFmV4Y2VsbGVudF9mcm9tX3BlcmNlbnQYDyABKAUSGQoRZ29vZF9mcm9tX3BlcmNlbnQYECABKAUSIQoZc2F0aXNmYWN0b3J5X2Zyb21fcGVyY2VudBgRIAEoBUoECAYQB0oECA4QD1IQZHVyYXRpb25fbWludXRlc1ILZ3JvdXBfY29kZXMi0gQKC1Rlc3RTdW1tYXJ5EgoKAmlkGAEgASgDEhUKDW93bmVyX3VzZXJfaWQYAiABKAMSDQoFdGl0bGUYAyABKAkSDwoHc3ViamVjdBgEIAEoCRIsCgR0eXBlGAUgASgOMh4uY29udHJhY3QudGVzdC5lbnRpdHkuVGVzdFR5cGUSFgoOcXVlc3Rpb25fY291bnQYBiABKAUSLgoKY3JlYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMQoJZXhhbV9raW5kGAogASgOMh4uY29udHJhY3QudGVzdC5lbnRpdHkuRXhhbUtpbmQSOAoKZGlzY2lwbGluZRgLIAEoDjIkLmNvbnRyYWN0LnRlc3QuZW50aXR5LlRlc3REaXNjaXBsaW5lEjIKB2ZhY3VsdHkYDCABKA4yIS5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50RmFjdWx0eRIwCgZjb3Vyc2UYDSABKA4yIC5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50Q291cnNlEh4KFmV4Y2VsbGVudF9mcm9tX3BlcmNlbnQYDyABKAUSGQoRZ29vZF9mcm9tX3BlcmNlbnQYECABKAUSIQoZc2F0aXNmYWN0b3J5X2Zyb21fcGVyY2VudBgRIAEoBUoECAcQCEoECA4QD1IQZHVyYXRpb25fbWludXRlc1ILZ3JvdXBfY29kZXMisQUKCFRlc3RCYW5rEgoKAmlkGAEgASgDEhAKCHJldmlzaW9uGAIgASgDEhUKDW93bmVyX3VzZXJfaWQYAyABKAMSDQoFdGl0bGUYBCABKAkSLAoEdHlwZRgFIAEoDjIeLmNvbnRyYWN0LnRlc3QuZW50aXR5LlRlc3RUeXBlEjEKCWV4YW1fa2luZBgGIAEoDjIeLmNvbnRyYWN0LnRlc3QuZW50aXR5LkV4YW1LaW5kEhEKCXNwZWNpYWx0eRgHIAEoCRI4CgpkaXNjaXBsaW5lGAggASgOMiQuY29udHJhY3QudGVzdC5lbnRpdHkuVGVzdERpc2NpcGxpbmUSMgoHZmFjdWx0eRgJIAEoDjIhLmNvbnRyYWN0LmVudW0uVXNlclN0dWRlbnRGYWN1bHR5EjAKBmNvdXJzZRgKIAEoDjIgLmNvbnRyYWN0LmVudW0uVXNlclN0dWRlbnRDb3Vyc2USFQoNYWNhZGVtaWNfeWVhchgLIAEoCRIOCgZzZWFzb24YDCABKAkSFQoNdmFyaWFudF9jb3VudBgNIAEoBRIYChBkdXJhdGlvbl9taW51dGVzGA4gASgFEh4KFmV4Y2VsbGVudF9mcm9tX3BlcmNlbnQYDyABKAUSGQoRZ29vZF9mcm9tX3BlcmNlbnQYECABKAUSIQoZc2F0aXNmYWN0b3J5X2Zyb21fcGVyY2VudBgRIAEoBRI3CghzZWN0aW9ucxgSIAMoCzIlLmNvbnRyYWN0LnRlc3QuZW50aXR5LlRlc3RCYW5rU2VjdGlvbhIuCgpjcmVhdGVkX2F0GBMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GBQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJ6Cg9UZXN0QmFua1NlY3Rpb24SDAoEbmFtZRgBIAEoCRINCgVxdW90YRgCIAEoBRIVCg1yZWFkeV92YXJpYW50GAMgASgIEjMKBnRvcGljcxgEIAMoCzIjLmNvbnRyYWN0LnRlc3QuZW50aXR5LlRlc3RCYW5rVG9waWMiWAoNVGVzdEJhbmtUb3BpYxIMCgRuYW1lGAEgASgJEjkKCXF1ZXN0aW9ucxgCIAMoCzImLmNvbnRyYWN0LnRlc3QuZW50aXR5LlRlc3RCYW5rUXVlc3Rpb24iWQoQVGVzdEJhbmtRdWVzdGlvbhIOCgZwcm9tcHQYASABKAkSNQoHb3B0aW9ucxgCIAMoCzIkLmNvbnRyYWN0LnRlc3QuZW50aXR5LlRlc3RCYW5rT3B0aW9uIjIKDlRlc3RCYW5rT3B0aW9uEgwKBHRleHQYASABKAkSEgoKaXNfY29ycmVjdBgCIAEoCCKvAQoPVGVzdEJhbmtWYXJpYW50EgoKAmlkGAEgASgDEg8KB2JhbmtfaWQYAiABKAMSFQoNYmFua19yZXZpc2lvbhgDIAEoAxIPCgd0ZXN0X2lkGAQgASgDEg0KBXRpdGxlGAUgASgJEhgKEGR1cmF0aW9uX21pbnV0ZXMYBiABKAUSLgoKY3JlYXRlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAibwoMVGVzdFF1ZXN0aW9uEgoKAmlkGAEgASgDEhAKCHBvc2l0aW9uGAIgASgFEg4KBnByb21wdBgDIAEoCRIxCgdvcHRpb25zGAQgAygLMiAuY29udHJhY3QudGVzdC5lbnRpdHkuVGVzdE9wdGlvbiJMCgpUZXN0T3B0aW9uEgoKAmlkGAEgASgDEhAKCHBvc2l0aW9uGAIgASgFEgwKBHRleHQYAyABKAkSEgoKaXNfY29ycmVjdBgEIAEoCCLDBgoLVGVzdFNlc3Npb24SCgoCaWQYASABKAMSDwoHdGVzdF9pZBgCIAEoAxISCgp0ZXN0X3RpdGxlGAMgASgJEg8KB3N1YmplY3QYBCABKAkSLAoEdHlwZRgFIAEoDjIeLmNvbnRyYWN0LnRlc3QuZW50aXR5LlRlc3RUeXBlEhYKDnF1ZXN0aW9uX2NvdW50GAYgASgFEhgKEGR1cmF0aW9uX21pbnV0ZXMYByABKAUSLwoEbW9kZRgIIAEoDjIhLmNvbnRyYWN0LnRlc3QuZW50aXR5LlNlc3Npb25Nb2RlEjMKBnN0YXR1cxgJIAEoDjIjLmNvbnRyYWN0LnRlc3QuZW50aXR5LlNlc3Npb25TdGF0dXMSNAoHdGFyZ2V0cxgKIAMoCzIjLmNvbnRyYWN0LnRlc3QuZW50aXR5LlNlc3Npb25UYXJnZXQSLgoKY3JlYXRlZF9hdBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMQoJZXhhbV9raW5kGAwgASgOMh4uY29udHJhY3QudGVzdC5lbnRpdHkuRXhhbUtpbmQSOAoKZGlzY2lwbGluZRgNIAEoDjIkLmNvbnRyYWN0LnRlc3QuZW50aXR5LlRlc3REaXNjaXBsaW5lEjIKB2ZhY3VsdHkYDiABKA4yIS5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50RmFjdWx0eRIwCgZjb3Vyc2UYDyABKA4yIC5jb250cmFjdC5lbnVtLlVzZXJTdHVkZW50Q291cnNlEjgKDHRhcmdldF9zY29wZRgQIAEoDjIiLmNvbnRyYWN0LnRlc3QuZW50aXR5LlNlc3Npb25TY29wZRIeChZleGNlbGxlbnRfZnJvbV9wZXJjZW50GBEgASgFEhkKEWdvb2RfZnJvbV9wZXJjZW50GBIgASgFEiEKGXNhdGlzZmFjdG9yeV9mcm9tX3BlcmNlbnQYEyABKAUSLAoIb3BlbnNfYXQYFCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCWNsb3Nlc19hdBgVIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAieQoNU2Vzc2lvblRhcmdldBIKCgJpZBgBIAEoAxISCgpncm91cF9jb2RlGAIgASgJEg8KB2ZhY3VsdHkYAyABKAkSEQoJc3BlY2lhbHR5GAQgASgJEhIKCmRpc2NpcGxpbmUYBSABKAkSEAoIc2VtZXN0ZXIYBiABKAki9wEKDlN0dWRlbnRTZXNzaW9uEjIKB3Nlc3Npb24YASABKAsyIS5jb250cmFjdC50ZXN0LmVudGl0eS5UZXN0U2Vzc2lvbhI7Cg5hdHRlbXB0X3N0YXR1cxgCIAEoDjIjLmNvbnRyYWN0LnRlc3QuZW50aXR5LkF0dGVtcHRTdGF0dXMSEgoKYXR0ZW1wdF9pZBgDIAEoAxIuCgpzdGFydGVkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIwCgxjb21wbGV0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIuIBCgdBdHRlbXB0EgoKAmlkGAEgASgDEhIKCnNlc3Npb25faWQYAiABKAMSMwoGc3RhdHVzGAMgASgOMiMuY29udHJhY3QudGVzdC5lbnRpdHkuQXR0ZW1wdFN0YXR1cxIuCgpzdGFydGVkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIYChBkdXJhdGlvbl9zZWNvbmRzGAUgASgFEjgKCXF1ZXN0aW9ucxgGIAMoCzIlLmNvbnRyYWN0LnRlc3QuZW50aXR5LkF0dGVtcHRRdWVzdGlvbiJ1Cg9BdHRlbXB0UXVlc3Rpb24SCgoCaWQYASABKAMSEAoIcG9zaXRpb24YAiABKAUSDgoGcHJvbXB0GAMgASgJEjQKB29wdGlvbnMYBCADKAsyIy5jb250cmFjdC50ZXN0LmVudGl0eS5BdHRlbXB0T3B0aW9uIjsKDUF0dGVtcHRPcHRpb24SCgoCaWQYASABKAMSEAoIcG9zaXRpb24YAiABKAUSDAoEdGV4dBgDIAEoCSKYAQoNQXR0ZW1wdFJlc3VsdBISCgphdHRlbXB0X2lkGAEgASgDEhUKDWNvcnJlY3RfY291bnQYAiABKAUSEwoLdG90YWxfY291bnQYAyABKAUSFQoNc2NvcmVfcGVyY2VudBgEIAEoARIwCgxjb21wbGV0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIuEBChRTZXNzaW9uQXR0ZW1wdFJlc3VsdBISCgphdHRlbXB0X2lkGAEgASgDEg8KB3VzZXJfaWQYAiABKAMSEgoKZ3JvdXBfY29kZRgDIAEoCRIzCgZzdGF0dXMYBCABKA4yIy5jb250cmFjdC50ZXN0LmVudGl0eS5BdHRlbXB0U3RhdHVzEhUKDWNvcnJlY3RfY291bnQYBSABKAUSEwoLdG90YWxfY291bnQYBiABKAUSFQoNc2NvcmVfcGVyY2VudBgHIAEoARIYChBkdXJhdGlvbl9zZWNvbmRzGAggASgDItQBChFTZXNzaW9uU3RhdGlzdGljcxIyCgdzZXNzaW9uGAEgASgLMiEuY29udHJhY3QudGVzdC5lbnRpdHkuVGVzdFNlc3Npb24SFQoNc3RhcnRlZF9jb3VudBgCIAEoBRIXCg9jb21wbGV0ZWRfY291bnQYAyABKAUSHQoVYXZlcmFnZV9zY29yZV9wZXJjZW50GAQgASgBEjwKCGF0dGVtcHRzGAUgAygLMiouY29udHJhY3QudGVzdC5lbnRpdHkuU2Vzc2lvbkF0dGVtcHRSZXN1bHQqUAoIVGVzdFR5cGUSGQoVVEVTVF9UWVBFX1VOU1BFQ0lGSUVEEAASFQoRVEVTVF9UWVBFX0NVUlJFTlQQARISCg5URVNUX1RZUEVfRVhBTRACKpMBCg5UZXN0RGlzY2lwbGluZRIfChtURVNUX0RJU0NJUExJTkVfVU5TUEVDSUZJRUQQABIbChdURVNUX0RJU0NJUExJTkVfQU5BVE9NWRABEiMKH1RFU1RfRElTQ0lQTElORV9QQVRIT1BIWVNJT0xPR1kQAhIeChpURVNUX0RJU0NJUExJTkVfUEhZU0lPTE9HWRADKmEKDFNlc3Npb25TY29wZRIdChlTRVNTSU9OX1NDT1BFX1VOU1BFQ0lGSUVEEAASGAoUU0VTU0lPTl9TQ09QRV9DT1VSU0UQARIYChRTRVNTSU9OX1NDT1BFX0dST1VQUxACKlAKCEV4YW1LaW5kEhkKFUVYQU1fS0lORF9VTlNQRUNJRklFRBAAEhEKDUVYQU1fS0lORF9HSUEQARIWChJFWEFNX0tJTkRfUFJFX0VYQU0QAipfCgtTZXNzaW9uTW9kZRIcChhTRVNTSU9OX01PREVfVU5TUEVDSUZJRUQQABIbChdTRVNTSU9OX01PREVfU1VQRVJWSVNFRBABEhUKEVNFU1NJT05fTU9ERV9TRUxGEAIqYwoNU2Vzc2lvblN0YXR1cxIeChpTRVNTSU9OX1NUQVRVU19VTlNQRUNJRklFRBAAEhcKE1NFU1NJT05fU1RBVFVTX09QRU4QARIZChVTRVNTSU9OX1NUQVRVU19DTE9TRUQQAiqJAQoNQXR0ZW1wdFN0YXR1cxIeChpBVFRFTVBUX1NUQVRVU19VTlNQRUNJRklFRBAAEh4KGkFUVEVNUFRfU1RBVFVTX0lOX1BST0dSRVNTEAESHAoYQVRURU1QVF9TVEFUVVNfQ09NUExFVEVEEAISGgoWQVRURU1QVF9TVEFUVVNfRVhQSVJFRBADQrkBChhjb20uY29udHJhY3QudGVzdC5lbnRpdHlCD1Rlc3RFbnRpdHlQcm90b1ABWhpmZXNtdS9jb250cmFjdC90ZXN0L2VudGl0eaICA0NURaoCFENvbnRyYWN0LlRlc3QuRW50aXR5ygIUQ29udHJhY3RcVGVzdFxFbnRpdHniAiBDb250cmFjdFxUZXN0XEVudGl0eVxHUEJNZXRhZGF0YeoCFkNvbnRyYWN0OjpUZXN0OjpFbnRpdHliBnByb3RvMw", [file_google_protobuf_timestamp, file_mdm_enum_user_enum]);
 
 /**
  * @generated from message contract.test.entity.Test
@@ -191,6 +191,266 @@ export const TestSummarySchema: GenMessage<TestSummary> = /*@__PURE__*/
   messageDesc(file_test_entity_test_entity, 1);
 
 /**
+ * TestBank keeps source questions and section quotas. Published tests are
+ * independent snapshots in the regular test catalog.
+ *
+ * @generated from message contract.test.entity.TestBank
+ */
+export type TestBank = Message<"contract.test.entity.TestBank"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: int64 revision = 2;
+   */
+  revision: bigint;
+
+  /**
+   * @generated from field: int64 owner_user_id = 3;
+   */
+  ownerUserId: bigint;
+
+  /**
+   * @generated from field: string title = 4;
+   */
+  title: string;
+
+  /**
+   * @generated from field: contract.test.entity.TestType type = 5;
+   */
+  type: TestType;
+
+  /**
+   * @generated from field: contract.test.entity.ExamKind exam_kind = 6;
+   */
+  examKind: ExamKind;
+
+  /**
+   * @generated from field: string specialty = 7;
+   */
+  specialty: string;
+
+  /**
+   * @generated from field: contract.test.entity.TestDiscipline discipline = 8;
+   */
+  discipline: TestDiscipline;
+
+  /**
+   * @generated from field: contract.enum.UserStudentFaculty faculty = 9;
+   */
+  faculty: UserStudentFaculty;
+
+  /**
+   * @generated from field: contract.enum.UserStudentCourse course = 10;
+   */
+  course: UserStudentCourse;
+
+  /**
+   * @generated from field: string academic_year = 11;
+   */
+  academicYear: string;
+
+  /**
+   * @generated from field: string season = 12;
+   */
+  season: string;
+
+  /**
+   * @generated from field: int32 variant_count = 13;
+   */
+  variantCount: number;
+
+  /**
+   * @generated from field: int32 duration_minutes = 14;
+   */
+  durationMinutes: number;
+
+  /**
+   * @generated from field: int32 excellent_from_percent = 15;
+   */
+  excellentFromPercent: number;
+
+  /**
+   * @generated from field: int32 good_from_percent = 16;
+   */
+  goodFromPercent: number;
+
+  /**
+   * @generated from field: int32 satisfactory_from_percent = 17;
+   */
+  satisfactoryFromPercent: number;
+
+  /**
+   * @generated from field: repeated contract.test.entity.TestBankSection sections = 18;
+   */
+  sections: TestBankSection[];
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 19;
+   */
+  createdAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 20;
+   */
+  updatedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message contract.test.entity.TestBank.
+ * Use `create(TestBankSchema)` to create a new message.
+ */
+export const TestBankSchema: GenMessage<TestBank> = /*@__PURE__*/
+  messageDesc(file_test_entity_test_entity, 2);
+
+/**
+ * @generated from message contract.test.entity.TestBankSection
+ */
+export type TestBankSection = Message<"contract.test.entity.TestBankSection"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: int32 quota = 2;
+   */
+  quota: number;
+
+  /**
+   * @generated from field: bool ready_variant = 3;
+   */
+  readyVariant: boolean;
+
+  /**
+   * @generated from field: repeated contract.test.entity.TestBankTopic topics = 4;
+   */
+  topics: TestBankTopic[];
+};
+
+/**
+ * Describes the message contract.test.entity.TestBankSection.
+ * Use `create(TestBankSectionSchema)` to create a new message.
+ */
+export const TestBankSectionSchema: GenMessage<TestBankSection> = /*@__PURE__*/
+  messageDesc(file_test_entity_test_entity, 3);
+
+/**
+ * @generated from message contract.test.entity.TestBankTopic
+ */
+export type TestBankTopic = Message<"contract.test.entity.TestBankTopic"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: repeated contract.test.entity.TestBankQuestion questions = 2;
+   */
+  questions: TestBankQuestion[];
+};
+
+/**
+ * Describes the message contract.test.entity.TestBankTopic.
+ * Use `create(TestBankTopicSchema)` to create a new message.
+ */
+export const TestBankTopicSchema: GenMessage<TestBankTopic> = /*@__PURE__*/
+  messageDesc(file_test_entity_test_entity, 4);
+
+/**
+ * @generated from message contract.test.entity.TestBankQuestion
+ */
+export type TestBankQuestion = Message<"contract.test.entity.TestBankQuestion"> & {
+  /**
+   * @generated from field: string prompt = 1;
+   */
+  prompt: string;
+
+  /**
+   * @generated from field: repeated contract.test.entity.TestBankOption options = 2;
+   */
+  options: TestBankOption[];
+};
+
+/**
+ * Describes the message contract.test.entity.TestBankQuestion.
+ * Use `create(TestBankQuestionSchema)` to create a new message.
+ */
+export const TestBankQuestionSchema: GenMessage<TestBankQuestion> = /*@__PURE__*/
+  messageDesc(file_test_entity_test_entity, 5);
+
+/**
+ * @generated from message contract.test.entity.TestBankOption
+ */
+export type TestBankOption = Message<"contract.test.entity.TestBankOption"> & {
+  /**
+   * @generated from field: string text = 1;
+   */
+  text: string;
+
+  /**
+   * @generated from field: bool is_correct = 2;
+   */
+  isCorrect: boolean;
+};
+
+/**
+ * Describes the message contract.test.entity.TestBankOption.
+ * Use `create(TestBankOptionSchema)` to create a new message.
+ */
+export const TestBankOptionSchema: GenMessage<TestBankOption> = /*@__PURE__*/
+  messageDesc(file_test_entity_test_entity, 6);
+
+/**
+ * @generated from message contract.test.entity.TestBankVariant
+ */
+export type TestBankVariant = Message<"contract.test.entity.TestBankVariant"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: int64 bank_id = 2;
+   */
+  bankId: bigint;
+
+  /**
+   * @generated from field: int64 bank_revision = 3;
+   */
+  bankRevision: bigint;
+
+  /**
+   * @generated from field: int64 test_id = 4;
+   */
+  testId: bigint;
+
+  /**
+   * @generated from field: string title = 5;
+   */
+  title: string;
+
+  /**
+   * @generated from field: int32 duration_minutes = 6;
+   */
+  durationMinutes: number;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 7;
+   */
+  createdAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message contract.test.entity.TestBankVariant.
+ * Use `create(TestBankVariantSchema)` to create a new message.
+ */
+export const TestBankVariantSchema: GenMessage<TestBankVariant> = /*@__PURE__*/
+  messageDesc(file_test_entity_test_entity, 7);
+
+/**
  * @generated from message contract.test.entity.TestQuestion
  */
 export type TestQuestion = Message<"contract.test.entity.TestQuestion"> & {
@@ -220,7 +480,7 @@ export type TestQuestion = Message<"contract.test.entity.TestQuestion"> & {
  * Use `create(TestQuestionSchema)` to create a new message.
  */
 export const TestQuestionSchema: GenMessage<TestQuestion> = /*@__PURE__*/
-  messageDesc(file_test_entity_test_entity, 2);
+  messageDesc(file_test_entity_test_entity, 8);
 
 /**
  * @generated from message contract.test.entity.TestOption
@@ -252,7 +512,7 @@ export type TestOption = Message<"contract.test.entity.TestOption"> & {
  * Use `create(TestOptionSchema)` to create a new message.
  */
 export const TestOptionSchema: GenMessage<TestOption> = /*@__PURE__*/
-  messageDesc(file_test_entity_test_entity, 3);
+  messageDesc(file_test_entity_test_entity, 9);
 
 /**
  * @generated from message contract.test.entity.TestSession
@@ -369,7 +629,7 @@ export type TestSession = Message<"contract.test.entity.TestSession"> & {
  * Use `create(TestSessionSchema)` to create a new message.
  */
 export const TestSessionSchema: GenMessage<TestSession> = /*@__PURE__*/
-  messageDesc(file_test_entity_test_entity, 4);
+  messageDesc(file_test_entity_test_entity, 10);
 
 /**
  * @generated from message contract.test.entity.SessionTarget
@@ -411,7 +671,7 @@ export type SessionTarget = Message<"contract.test.entity.SessionTarget"> & {
  * Use `create(SessionTargetSchema)` to create a new message.
  */
 export const SessionTargetSchema: GenMessage<SessionTarget> = /*@__PURE__*/
-  messageDesc(file_test_entity_test_entity, 5);
+  messageDesc(file_test_entity_test_entity, 11);
 
 /**
  * @generated from message contract.test.entity.StudentSession
@@ -448,7 +708,7 @@ export type StudentSession = Message<"contract.test.entity.StudentSession"> & {
  * Use `create(StudentSessionSchema)` to create a new message.
  */
 export const StudentSessionSchema: GenMessage<StudentSession> = /*@__PURE__*/
-  messageDesc(file_test_entity_test_entity, 6);
+  messageDesc(file_test_entity_test_entity, 12);
 
 /**
  * @generated from message contract.test.entity.Attempt
@@ -490,7 +750,7 @@ export type Attempt = Message<"contract.test.entity.Attempt"> & {
  * Use `create(AttemptSchema)` to create a new message.
  */
 export const AttemptSchema: GenMessage<Attempt> = /*@__PURE__*/
-  messageDesc(file_test_entity_test_entity, 7);
+  messageDesc(file_test_entity_test_entity, 13);
 
 /**
  * @generated from message contract.test.entity.AttemptQuestion
@@ -522,7 +782,7 @@ export type AttemptQuestion = Message<"contract.test.entity.AttemptQuestion"> & 
  * Use `create(AttemptQuestionSchema)` to create a new message.
  */
 export const AttemptQuestionSchema: GenMessage<AttemptQuestion> = /*@__PURE__*/
-  messageDesc(file_test_entity_test_entity, 8);
+  messageDesc(file_test_entity_test_entity, 14);
 
 /**
  * @generated from message contract.test.entity.AttemptOption
@@ -549,7 +809,7 @@ export type AttemptOption = Message<"contract.test.entity.AttemptOption"> & {
  * Use `create(AttemptOptionSchema)` to create a new message.
  */
 export const AttemptOptionSchema: GenMessage<AttemptOption> = /*@__PURE__*/
-  messageDesc(file_test_entity_test_entity, 9);
+  messageDesc(file_test_entity_test_entity, 15);
 
 /**
  * @generated from message contract.test.entity.AttemptResult
@@ -586,7 +846,7 @@ export type AttemptResult = Message<"contract.test.entity.AttemptResult"> & {
  * Use `create(AttemptResultSchema)` to create a new message.
  */
 export const AttemptResultSchema: GenMessage<AttemptResult> = /*@__PURE__*/
-  messageDesc(file_test_entity_test_entity, 10);
+  messageDesc(file_test_entity_test_entity, 16);
 
 /**
  * @generated from message contract.test.entity.SessionAttemptResult
@@ -638,7 +898,7 @@ export type SessionAttemptResult = Message<"contract.test.entity.SessionAttemptR
  * Use `create(SessionAttemptResultSchema)` to create a new message.
  */
 export const SessionAttemptResultSchema: GenMessage<SessionAttemptResult> = /*@__PURE__*/
-  messageDesc(file_test_entity_test_entity, 11);
+  messageDesc(file_test_entity_test_entity, 17);
 
 /**
  * @generated from message contract.test.entity.SessionStatistics
@@ -675,7 +935,7 @@ export type SessionStatistics = Message<"contract.test.entity.SessionStatistics"
  * Use `create(SessionStatisticsSchema)` to create a new message.
  */
 export const SessionStatisticsSchema: GenMessage<SessionStatistics> = /*@__PURE__*/
-  messageDesc(file_test_entity_test_entity, 12);
+  messageDesc(file_test_entity_test_entity, 18);
 
 /**
  * @generated from enum contract.test.entity.TestType

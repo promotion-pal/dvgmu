@@ -27,6 +27,11 @@ service TestService {
   rpc SessionStatistics(SessionStatisticsRequest) returns (SessionStatisticsResponse);
   rpc AttemptReset(AttemptResetRequest) returns (AttemptResetResponse);
   rpc SessionClose(SessionCloseRequest) returns (SessionCloseResponse);
+
+  rpc BanksList(BanksListRequest) returns (BanksListResponse);
+  rpc BankSave(BankSaveRequest) returns (BankSaveResponse);
+  rpc BankDelete(BankDeleteRequest) returns (BankDeleteResponse);
+  rpc BankGenerate(BankGenerateRequest) returns (BankGenerateResponse);
 }
 
 message TestCreateRequest {
@@ -157,3 +162,15 @@ message AttemptResetRequest {
 message AttemptResetResponse {}
 message SessionCloseRequest { int64 session_id = 1; }
 message SessionCloseResponse {}
+
+message BanksListRequest {}
+message BanksListResponse {
+  repeated contract.test.entity.TestBank banks = 1;
+  repeated contract.test.entity.TestBankVariant variants = 2;
+}
+message BankSaveRequest { contract.test.entity.TestBank bank = 1; }
+message BankSaveResponse { contract.test.entity.TestBank bank = 1; }
+message BankDeleteRequest { int64 bank_id = 1; int64 revision = 2; }
+message BankDeleteResponse {}
+message BankGenerateRequest { int64 bank_id = 1; int64 revision = 2; }
+message BankGenerateResponse { repeated contract.test.entity.TestBankVariant variants = 1; }

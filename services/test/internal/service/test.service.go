@@ -205,7 +205,7 @@ func prepareTest(input TestInput) (*models.Test, error) {
 
 func validFaculty(code int32) bool {
 	switch code {
-	case 10, 20, 30, 40, 71:
+	case 10, 11, 20, 30, 40, 55, 56, 57, 60, 62, 64, 71:
 		return true
 	default:
 		return false
@@ -217,8 +217,13 @@ func validCourse(facultyCode, course int32) bool {
 		return false
 	}
 	maxCourse := int32(6)
-	if facultyCode == 30 || facultyCode == 40 {
+	switch facultyCode {
+	case 30, 40, 57:
 		maxCourse = 5
+	case 56, 71:
+		maxCourse = 4
+	case 60, 62, 64:
+		maxCourse = 2
 	}
 	return course <= maxCourse
 }
