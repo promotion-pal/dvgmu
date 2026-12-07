@@ -23,7 +23,8 @@ func Authenticate(readToken, writeToken string) connect.UnaryInterceptorFunc {
 					return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("требуется служебный доступ"))
 				}
 				switch req.Spec().Procedure {
-				case api.RoomServiceRoomFetchProcedure, api.RoomServiceRoomByIDProcedure, api.RoomServiceRoomChangesFetchProcedure, api.RoomServiceSiteFetchProcedure:
+				case api.RoomServiceRoomFetchProcedure, api.RoomServiceRoomByIDProcedure, api.RoomServiceRoomChangesFetchProcedure,
+					api.RoomServiceSiteFetchProcedure, api.RoomServiceRoomTypeFetchProcedure, api.RoomServiceRoomEquipmentFetchProcedure:
 				default:
 					return nil, connect.NewError(connect.CodePermissionDenied, errors.New("требуется право изменения фонда"))
 				}

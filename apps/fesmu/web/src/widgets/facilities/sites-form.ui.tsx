@@ -7,7 +7,7 @@ import { Input } from "@/shared/ui/input";
 import { fetchSites, roomClient } from "./facilities.api";
 import { Field, selectClass } from "./fields.ui";
 
-export function SitesForm({ onClose }: { onClose: () => void }) {
+export function SitesForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
     const [sites, setSites] = useState<Site[]>();
     const [selected, setSelected] = useState("");
     const [busy, setBusy] = useState(false);
@@ -35,7 +35,7 @@ export function SitesForm({ onClose }: { onClose: () => void }) {
                 id: site?.id ?? text("id"), name: text("name"), address: text("address"),
                 meetingPoint: text("meetingPoint"), clinical: data.has("clinical"), revision: site?.revision ?? 0n,
             } });
-            onClose();
+            onSaved();
         } catch (cause) {
             setError(ConnectError.from(cause).rawMessage);
         } finally {

@@ -167,6 +167,230 @@ func TestRoomLifecycle(t *testing.T) {
 	}
 }
 
+func TestRoomTypes(t *testing.T) {
+	_, handler := api.NewRoomServiceHandler(New(roomDB(t)), connect.WithInterceptors(Authenticate("read", "write")))
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	c := api.NewRoomServiceClient(server.Client(), server.URL, connect.WithProtoJSON())
+	ctx := t.Context()
+	catalog, err := c.RoomTypeFetch(ctx, request(&pb.RoomTypeFetchRequest{}, "read"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, entry := range catalog.Msg.Types {
+		names = append(names, entry.Code+"="+entry.Name)
+	}
+	if !slices.Equal(names, []string{"classroom=Аудитория", "laboratory=Лаборатория", "office=Кабинет", "restroom=Санузел", "technical=Техническое помещение"}) {
+		t.Fatal(names)
+	}
+
+	teaching := pb.RoomPurpose_ROOM_PURPOSE_TEACHING
+	room := &pb.Room{Id: "lab-1", Name: "Учебная лаборатория", Purpose: teaching}
+	save := &pb.RoomSaveRequest{Room: room}
+	legacy, err := c.RoomSave(ctx, request(save, "write"))
+	if err != nil || legacy.Msg.Room.TypeCode != nil {
+		t.Fatal(legacy, err)
+	}
+	save.ExpectedRevision = legacy.Msg.Revision
+	room.TypeCode = new("unknown")
+	if _, err := c.RoomSave(ctx, request(save, "write")); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatal(err)
+	}
+	room.TypeCode = new("laboratory")
+	assigned, err := c.RoomSave(ctx, request(save, "write"))
+	if err != nil || assigned.Msg.Room.GetTypeCode() != "laboratory" || assigned.Msg.Room.Purpose != teaching {
+		t.Fatal(assigned, err)
+	}
+	room.TypeCode = nil
+	room.Name = "Лаборатория № 1"
+	save.ExpectedRevision = assigned.Msg.Revision
+	updated, err := c.RoomSave(ctx, request(save, "write"))
+	if err != nil || updated.Msg.Room.GetTypeCode() != "laboratory" || updated.Msg.Room.Name != room.Name {
+		t.Fatal(updated, err)
+	}
+
+	nonTeaching := &pb.Room{Id: "lab-2", Name: "Лаборатория № 2", Purpose: pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING, TypeCode: new("laboratory")}
+	if _, err := c.RoomSave(ctx, request(&pb.RoomSaveRequest{Room: nonTeaching}, "write")); err != nil {
+		t.Fatal(err)
+	}
+	filter := &pb.RoomFetchRequest{TypeCode: "laboratory"}
+	list, err := c.RoomFetch(ctx, request(filter, "read"))
+	if err != nil || len(list.Msg.Rooms) != 2 {
+		t.Fatal(list, err)
+	}
+	filter.Purpose = teaching
+	list, err = c.RoomFetch(ctx, request(filter, "read"))
+	if err != nil || len(list.Msg.Rooms) != 1 || list.Msg.Rooms[0].Room.Id != room.Id {
+		t.Fatal(list, err)
+	}
+
+	room.TypeCode = new("")
+	save.ExpectedRevision = updated.Msg.Revision
+	cleared, err := c.RoomSave(ctx, request(save, "write"))
+	if err != nil || cleared.Msg.Room.GetTypeCode() != "" || cleared.Msg.Room.Purpose != teaching {
+		t.Fatal(cleared, err)
+	}
+	list, err = c.RoomFetch(ctx, request(filter, "read"))
+	if err != nil || len(list.Msg.Rooms) != 0 {
+		t.Fatal(list, err)
+	}
+}
+
+func TestRoomPlacementAndEquipment(t *testing.T) {
+	_, handler := api.NewRoomServiceHandler(New(roomDB(t)), connect.WithInterceptors(Authenticate("read", "write")))
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	c := api.NewRoomServiceClient(server.Client(), server.URL, connect.WithProtoJSON())
+	ctx := t.Context()
+	site := &pb.Site{Id: "building-1", Name: "Корпус № 1", Address: "Владивосток, ул. Учебная, 1"}
+	if _, err := c.SiteSave(ctx, request(&pb.SiteSaveRequest{Site: site}, "write")); err != nil {
+		t.Fatal(err)
+	}
+	equipment := &pb.RoomEquipmentSaveRequest{Name: "Электронное пианино"}
+	if _, err := c.RoomEquipmentSave(ctx, request(equipment, "read")); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatal(err)
+	}
+	if _, err := c.RoomEquipmentSave(ctx, request(equipment, "write")); err != nil {
+		t.Fatal(err)
+	}
+	room := &pb.Room{Id: "room", Name: "Кабинет", Purpose: pb.RoomPurpose_ROOM_PURPOSE_TEACHING,
+		Ownership: pb.RoomOwnership_ROOM_OWNERSHIP_UNIVERSITY, Capacity: new(int32(24)), OpensAt: new(int32(0)), ClosesAt: new(int32(1440))}
+	save := &pb.RoomSaveRequest{Room: room, Placement: &pb.RoomPlacement{Floor: new(int32(0)), RoomNumber: " 014А "},
+		Equipment: &pb.RoomEquipmentSelection{Names: []string{equipment.Name}}}
+	if _, err := c.RoomSave(ctx, request(save, "write")); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("room without a site or address: %v", err)
+	}
+	save.Placement.SiteId = "unknown"
+	if _, err := c.RoomSave(ctx, request(save, "write")); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("unknown site: %v", err)
+	}
+	save.Placement.SiteId = site.Id
+	save.Equipment.Names = []string{"unknown equipment"}
+	if _, err := c.RoomSave(ctx, request(save, "write")); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("unknown equipment: %v", err)
+	}
+	save.Equipment.Names = []string{equipment.Name}
+	created, err := c.RoomSave(ctx, request(save, "write"))
+	if err != nil || created.Msg.Room.SiteId != site.Id || created.Msg.Room.Floor == nil || created.Msg.Room.GetFloor() != 0 ||
+		created.Msg.Room.RoomNumber != "014А" || created.Msg.Room.GetCapacity() != 24 || !slices.Equal(created.Msg.Room.Equipment, save.Equipment.Names) ||
+		created.Msg.Room.OpensAt == nil || created.Msg.Room.GetOpensAt() != 0 || created.Msg.Room.GetClosesAt() != 1440 {
+		t.Fatal(created, err)
+	}
+	list, err := c.RoomFetch(ctx, request(&pb.RoomFetchRequest{SiteId: &site.Id, Floor: new(int32(0))}, "read"))
+	if err != nil || len(list.Msg.Rooms) != 1 || list.Msg.Rooms[0].Room.Id != room.Id {
+		t.Fatal(list, err)
+	}
+	room.SiteId, room.Location = site.Id, site.Address
+	room.Equipment = []string{"Старинный проигрыватель"}
+	legacy, err := c.RoomSave(ctx, request(&pb.RoomSaveRequest{Room: room, ExpectedRevision: created.Msg.Revision}, "write"))
+	if err != nil || legacy.Msg.Room.Floor == nil || legacy.Msg.Room.RoomNumber != "014А" {
+		t.Fatal(legacy, err)
+	}
+	catalog, err := c.RoomEquipmentFetch(ctx, request(&pb.RoomEquipmentFetchRequest{}, "read"))
+	if err != nil || !slices.Contains(catalog.Msg.Names, room.Equipment[0]) || !slices.Contains(catalog.Msg.Names, equipment.Name) {
+		t.Fatal(catalog, err)
+	}
+	save.ExpectedRevision = legacy.Msg.Revision
+	linked, err := c.RoomSave(ctx, request(save, "write"))
+	if err != nil || linked.Msg.Room.SiteId != site.Id || linked.Msg.Room.Location != "" {
+		t.Fatal(linked, err)
+	}
+	room.Purpose = pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING
+	room.OpensAt, room.ClosesAt = nil, nil
+	address := "Владивосток, ул. Учебная, 12"
+	save.Placement = &pb.RoomPlacement{Address: address, Floor: new(int32(-1)), RoomNumber: "Б-2"}
+	save.Equipment.Names = nil
+	save.ExpectedRevision = linked.Msg.Revision
+	updated, err := c.RoomSave(ctx, request(save, "write"))
+	if err != nil || updated.Msg.Room.SiteId != "" || updated.Msg.Room.Location != address || updated.Msg.Room.GetFloor() != -1 ||
+		updated.Msg.Room.Capacity != nil || len(updated.Msg.Room.Equipment) != 0 || updated.Msg.Room.OpensAt != nil || updated.Msg.Room.ClosesAt != nil {
+		t.Fatal(updated, err)
+	}
+	list, err = c.RoomFetch(ctx, request(&pb.RoomFetchRequest{SiteId: new(""), Floor: new(int32(-1))}, "read"))
+	if err != nil || len(list.Msg.Rooms) != 1 || list.Msg.Rooms[0].Room.Location != address || list.Msg.Rooms[0].Room.Capacity != nil {
+		t.Fatal(list, err)
+	}
+}
+
+func TestEditLegacyRoom(t *testing.T) {
+	db := roomDB(t)
+	details := `{"id":"legacy","name":"Старая аудитория","purpose":"ROOM_PURPOSE_TEACHING","siteId":"missing","location":"Старый адрес","equipment":["Проектор","Проектор"," "]}`
+	if err := db.Exec("INSERT INTO room_versions (room_id, details, archived) VALUES ('legacy', ?::jsonb, false)", details).Error; err != nil {
+		t.Fatal(err)
+	}
+	s := New(db)
+	ctx := t.Context()
+	current, err := s.RoomByID(ctx, connect.NewRequest(&pb.RoomByIDRequest{Id: "legacy"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	room := current.Msg.Room
+	if !slices.Equal(room.Equipment, []string{"Проектор"}) {
+		t.Fatal(room.Equipment)
+	}
+	room.Name = "Новое название"
+	saved, err := s.RoomSave(ctx, connect.NewRequest(&pb.RoomSaveRequest{
+		Room: room, ExpectedRevision: current.Msg.Revision, Placement: &pb.RoomPlacement{SiteId: room.SiteId},
+		Equipment: &pb.RoomEquipmentSelection{Names: room.Equipment},
+	}))
+	if err != nil || saved.Msg.Room.Name != room.Name || saved.Msg.Room.GetLocation() != "Старый адрес" {
+		t.Fatal(saved, err)
+	}
+}
+
+func TestRoomEquipmentDelete(t *testing.T) {
+	_, handler := api.NewRoomServiceHandler(New(roomDB(t)), connect.WithInterceptors(Authenticate("read", "write")))
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	c := api.NewRoomServiceClient(server.Client(), server.URL)
+	ctx := t.Context()
+	name := "Проектор"
+	remove := &pb.RoomEquipmentDeleteRequest{Name: name}
+	if _, err := c.RoomEquipmentDelete(ctx, request(remove, "read")); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatal(err)
+	}
+	save := &pb.RoomSaveRequest{
+		Room:      &pb.Room{Id: "room-with-projector", Name: "Аудитория", Purpose: pb.RoomPurpose_ROOM_PURPOSE_TEACHING},
+		Placement: &pb.RoomPlacement{Address: "Учебная, 1"},
+		Equipment: &pb.RoomEquipmentSelection{Names: []string{name}},
+	}
+	created, err := c.RoomSave(ctx, request(save, "write"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.RoomEquipmentDelete(ctx, request(remove, "write")); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatal(err)
+	}
+	archived, err := c.RoomArchive(ctx, request(&pb.RoomArchiveRequest{Id: save.Room.Id, ExpectedRevision: created.Msg.Revision, Archived: true}, "write"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.RoomEquipmentDelete(ctx, request(remove, "write")); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatal(err)
+	}
+	save.ExpectedRevision = archived.Msg.Revision
+	save.Equipment.Names = nil
+	cleared, err := c.RoomSave(ctx, request(save, "write"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if _, err := c.RoomEquipmentDelete(ctx, request(remove, "write")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	catalog, err := c.RoomEquipmentFetch(ctx, request(&pb.RoomEquipmentFetchRequest{}, "read"))
+	if err != nil || slices.Contains(catalog.Msg.Names, name) {
+		t.Fatal(catalog, err)
+	}
+	save.ExpectedRevision = cleared.Msg.Revision
+	save.Equipment.Names = []string{name}
+	if _, err := c.RoomSave(ctx, request(save, "write")); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatal(err)
+	}
+}
+
 func TestRoomDepartments(t *testing.T) {
 	_, handler := api.NewRoomServiceHandler(New(roomDB(t)), connect.WithInterceptors(Authenticate("read", "write")))
 	server := httptest.NewServer(handler)
@@ -175,14 +399,13 @@ func TestRoomDepartments(t *testing.T) {
 	ctx := t.Context()
 	department := int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GOSPITALNOI_TERAPII)
 	other := int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_DERMATOVENEROLOGII)
-	room := &pb.Room{Id: "room", Name: "Аудитория", Purpose: pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING}
-	if _, err := c.RoomSave(ctx, request(&pb.RoomSaveRequest{Room: room, DepartmentId: &department}, "write")); connect.CodeOf(err) != connect.CodeInvalidArgument {
+	room := &pb.Room{Id: "room", Name: "Кабинет", Purpose: pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING}
+	if _, err := c.RoomSave(ctx, request(&pb.RoomSaveRequest{Room: room, DepartmentId: new(int32(-1))}, "write")); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatal(err)
 	}
 	if _, err := c.RoomByID(ctx, request(&pb.RoomByIDRequest{Id: room.Id}, "read")); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("failed assignment committed a room: %v", err)
 	}
-	room.Purpose = pb.RoomPurpose_ROOM_PURPOSE_TEACHING
 	created, err := c.RoomSave(ctx, request(&pb.RoomSaveRequest{Room: room, DepartmentId: &department}, "write"))
 	if err != nil || !slices.Equal(created.Msg.Room.GetDepartments().GetIds(), []int32{department}) {
 		t.Fatal(created, err)
@@ -195,7 +418,11 @@ func TestRoomDepartments(t *testing.T) {
 	if _, err := c.RoomDepartmentSave(ctx, request(&pb.RoomDepartmentSaveRequest{RoomId: room.Id, DepartmentId: other}, "write")); connect.CodeOf(err) != connect.CodeAborted {
 		t.Fatalf("stale assignment: %v", err)
 	}
-	cleared, err := c.RoomDepartmentSave(ctx, request(&pb.RoomDepartmentSaveRequest{RoomId: room.Id, ExpectedDepartmentIds: []int32{department}}, "write"))
+	reassigned, err := c.RoomDepartmentSave(ctx, request(&pb.RoomDepartmentSaveRequest{RoomId: room.Id, DepartmentId: other, ExpectedDepartmentIds: []int32{department}}, "write"))
+	if err != nil || !slices.Equal(reassigned.Msg.Record.Room.GetDepartments().GetIds(), []int32{other}) {
+		t.Fatal(reassigned, err)
+	}
+	cleared, err := c.RoomDepartmentSave(ctx, request(&pb.RoomDepartmentSaveRequest{RoomId: room.Id, ExpectedDepartmentIds: []int32{other}}, "write"))
 	if err != nil || cleared.Msg.Record.Room.Departments == nil || len(cleared.Msg.Record.Room.Departments.Ids) != 0 {
 		t.Fatal(cleared, err)
 	}

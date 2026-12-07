@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -32,6 +33,10 @@ func (v version) record() (*pb.RoomRecord, error) {
 	if err := protojson.Unmarshal([]byte(v.Details), r); err != nil {
 		return nil, err
 	}
+	if r.Purpose == pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING {
+		r.Capacity = nil
+	}
+	r.Equipment = legacyEquipment(r.Equipment)
 	return &pb.RoomRecord{Room: r, Revision: v.Revision, Archived: v.Archived, ChangedAt: v.ChangedAt.UTC().Format(time.RFC3339Nano)}, nil
 }
 
@@ -124,6 +129,15 @@ func (s *Service) RoomFetch(ctx context.Context, req *connect.Request[pb.RoomFet
 	if in.Ownership != 0 {
 		q = q.Where("details->>'ownership' = ?", in.Ownership.String())
 	}
+	if in.TypeCode != "" {
+		q = q.Where("details->>'typeCode' = ?", in.TypeCode)
+	}
+	if in.SiteId != nil {
+		q = q.Where("COALESCE(details->>'siteId', '') = ?", *in.SiteId)
+	}
+	if in.Floor != nil {
+		q = q.Where("details->>'floor' = ?", strconv.Itoa(int(*in.Floor)))
+	}
 	if in.Archived != nil {
 		q = q.Where("archived = ?", *in.Archived)
 	}
@@ -195,11 +209,11 @@ func updateRoom(tx *gorm.DB, id string, change func(*pb.RoomRecord) error) (*pb.
 	return v.record()
 }
 
-func (s *Service) changeRoom(ctx context.Context, id string, change func(*pb.RoomRecord) error) (*connect.Response[pb.RoomRecord], error) {
+func (s *Service) changeRoom(ctx context.Context, id string, change func(*gorm.DB, *pb.RoomRecord) error) (*connect.Response[pb.RoomRecord], error) {
 	var result *pb.RoomRecord
 	err := s.write(ctx, func(tx *gorm.DB) error {
 		var err error
-		result, err = updateRoom(tx, id, change)
+		result, err = updateRoom(tx, id, func(record *pb.RoomRecord) error { return change(tx, record) })
 		return err
 	})
 	if err != nil {
@@ -222,8 +236,8 @@ func setDepartment(record *pb.RoomRecord, department int32) error {
 		if !strings.HasPrefix(mdm.UserEmployeeDepartment_name[department], "USER_EMPLOYEE_DEPARTMENT_KAFEDRA_") {
 			return invalid("выберите кафедру")
 		}
-		if record.Archived || record.Room.Purpose != pb.RoomPurpose_ROOM_PURPOSE_TEACHING {
-			return invalid("помещение выведено из учебного фонда")
+		if record.Archived {
+			return invalid("помещение находится в архиве")
 		}
 		departments.Ids = []int32{department}
 	}
@@ -231,18 +245,76 @@ func setDepartment(record *pb.RoomRecord, department int32) error {
 	return nil
 }
 
+func setRoomPlacement(tx *gorm.DB, room, previous *pb.Room, placement *pb.RoomPlacement) error {
+	if placement == nil {
+		room.Floor, room.RoomNumber = nil, ""
+		if previous != nil && room.SiteId == previous.SiteId && (room.SiteId != "" || room.Location == previous.Location) {
+			room.Floor, room.RoomNumber = previous.Floor, previous.RoomNumber
+		}
+		return nil
+	}
+	room.SiteId, room.Location = placement.SiteId, strings.TrimSpace(placement.Address)
+	room.Floor, room.RoomNumber = placement.Floor, strings.TrimSpace(placement.RoomNumber)
+	if room.SiteId == "" {
+		if room.Location == "" && (previous == nil || previous.SiteId != "" || previous.Location != "") {
+			return invalid("укажите полный адрес помещения")
+		}
+		return nil
+	}
+	if room.Location != "" {
+		return invalid("укажите корпус или клиническую базу либо отдельный адрес")
+	}
+	var count int64
+	if err := tx.Table("sites").Where("id = ?", room.SiteId).Count(&count).Error; err != nil {
+		return err
+	}
+	if count == 0 && room.SiteId != previous.GetSiteId() {
+		return invalid("выберите корпус или клиническую базу из справочника")
+	}
+	if count == 0 {
+		room.Location = previous.GetLocation()
+	}
+	return nil
+}
+
 func (s *Service) RoomSave(ctx context.Context, req *connect.Request[pb.RoomSaveRequest]) (*connect.Response[pb.RoomRecord], error) {
 	in := req.Msg
-	if err := validate(in.Room); err != nil {
+	room := proto.CloneOf(in.Room)
+	if room.GetPurpose() == pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING {
+		room.Capacity = nil
+	}
+	if err := validate(room); err != nil {
 		return nil, err
 	}
-	return s.changeRoom(ctx, in.Room.Id, func(record *pb.RoomRecord) error {
+	if code := in.Room.GetTypeCode(); code != "" {
+		var count int64
+		if err := s.db.WithContext(ctx).Table("room_types").Where("code = ?", code).Count(&count).Error; err != nil {
+			return nil, err
+		}
+		if count == 0 {
+			return nil, invalid("выберите тип помещения из справочника")
+		}
+	}
+	return s.changeRoom(ctx, room.Id, func(tx *gorm.DB, record *pb.RoomRecord) error {
 		if record.Revision != in.ExpectedRevision {
 			return changedRoom()
 		}
-		previous := record.Room.GetDepartments()
-		record.Room = proto.CloneOf(in.Room)
-		record.Room.Departments = previous
+		if err := setRoomPlacement(tx, room, record.Room, in.Placement); err != nil {
+			return err
+		}
+		if in.Equipment != nil {
+			room.Equipment = slices.Clone(in.Equipment.Names)
+		} else {
+			room.Equipment = legacyEquipment(room.Equipment)
+		}
+		if err := checkRoomEquipment(tx, room.Equipment, in.Equipment != nil); err != nil {
+			return err
+		}
+		room.Departments = record.Room.GetDepartments()
+		if room.TypeCode == nil && record.Room != nil {
+			room.TypeCode = record.Room.TypeCode
+		}
+		record.Room = room
 		if in.DepartmentId != nil {
 			return setDepartment(record, *in.DepartmentId)
 		}
@@ -254,7 +326,7 @@ func (s *Service) RoomDepartmentSave(ctx context.Context, req *connect.Request[p
 	in := req.Msg
 	expected := slices.Clone(in.ExpectedDepartmentIds)
 	slices.Sort(expected)
-	result, err := s.changeRoom(ctx, in.RoomId, func(record *pb.RoomRecord) error {
+	result, err := s.changeRoom(ctx, in.RoomId, func(_ *gorm.DB, record *pb.RoomRecord) error {
 		if record.Room == nil {
 			return roomNotFound()
 		}
@@ -281,7 +353,7 @@ func (s *Service) RoomDepartmentSave(ctx context.Context, req *connect.Request[p
 
 func (s *Service) RoomArchive(ctx context.Context, req *connect.Request[pb.RoomArchiveRequest]) (*connect.Response[pb.RoomRecord], error) {
 	in := req.Msg
-	return s.changeRoom(ctx, in.Id, func(record *pb.RoomRecord) error {
+	return s.changeRoom(ctx, in.Id, func(_ *gorm.DB, record *pb.RoomRecord) error {
 		if record.Room == nil {
 			return roomNotFound()
 		}

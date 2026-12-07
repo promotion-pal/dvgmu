@@ -12,6 +12,89 @@ import (
 	"gorm.io/gorm"
 )
 
+func (s *Service) RoomTypeFetch(ctx context.Context, _ *connect.Request[pb.RoomTypeFetchRequest]) (*connect.Response[pb.RoomTypeFetchResponse], error) {
+	out := &pb.RoomTypeFetchResponse{}
+	if err := s.db.WithContext(ctx).Table("room_types").Order("code").Find(&out.Types).Error; err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (s *Service) RoomEquipmentFetch(ctx context.Context, _ *connect.Request[pb.RoomEquipmentFetchRequest]) (*connect.Response[pb.RoomEquipmentFetchResponse], error) {
+	out := &pb.RoomEquipmentFetchResponse{}
+	if err := s.db.WithContext(ctx).Table("room_equipment").Order("name").Pluck("name", &out.Names).Error; err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (s *Service) RoomEquipmentSave(ctx context.Context, req *connect.Request[pb.RoomEquipmentSaveRequest]) (*connect.Response[pb.RoomEquipmentSaveResponse], error) {
+	name := strings.TrimSpace(req.Msg.Name)
+	if name == "" {
+		return nil, invalid("укажите название оборудования")
+	}
+	if err := s.write(ctx, func(tx *gorm.DB) error {
+		return tx.Exec("INSERT INTO room_equipment (name) VALUES (?) ON CONFLICT DO NOTHING", name).Error
+	}); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&pb.RoomEquipmentSaveResponse{}), nil
+}
+
+func (s *Service) RoomEquipmentDelete(ctx context.Context, req *connect.Request[pb.RoomEquipmentDeleteRequest]) (*connect.Response[pb.RoomEquipmentDeleteResponse], error) {
+	name := req.Msg.Name
+	if strings.TrimSpace(name) == "" {
+		return nil, invalid("укажите название оборудования")
+	}
+	if err := s.write(ctx, func(tx *gorm.DB) error {
+		var used bool
+		if err := tx.Raw("SELECT EXISTS (SELECT 1 FROM current_rooms WHERE details->'equipment' @> jsonb_build_array(?::text))", name).Scan(&used).Error; err != nil {
+			return err
+		}
+		if used {
+			return connect.NewError(connect.CodeFailedPrecondition, errors.New("оборудование указано в карточках помещений, включая архивные. Сначала уберите его из карточек"))
+		}
+		return tx.Exec("DELETE FROM room_equipment WHERE name = ?", name).Error
+	}); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&pb.RoomEquipmentDeleteResponse{}), nil
+}
+
+func legacyEquipment(names []string) []string {
+	result := make([]string, 0, len(names))
+	seen := make(map[string]bool, len(names))
+	for _, name := range names {
+		if strings.TrimSpace(name) != "" && !seen[name] {
+			result = append(result, name)
+			seen[name] = true
+		}
+	}
+	return result
+}
+
+func checkRoomEquipment(tx *gorm.DB, names []string, fromDirectory bool) error {
+	if len(names) == 0 {
+		return nil
+	}
+	if fromDirectory {
+		var count int64
+		if err := tx.Table("room_equipment").Where("name IN ?", names).Count(&count).Error; err != nil {
+			return err
+		}
+		if count != int64(len(names)) {
+			return invalid("выберите оборудование из справочника без повторов")
+		}
+		return nil
+	}
+	for _, name := range names {
+		if err := tx.Exec("INSERT INTO room_equipment (name) VALUES (?) ON CONFLICT DO NOTHING", name).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func validateSite(site *pb.Site) error {
 	id := site.GetId()
 	if id == "" || id != strings.TrimSpace(id) || id == "schedula-remote" ||

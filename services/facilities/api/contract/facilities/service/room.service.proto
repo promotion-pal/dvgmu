@@ -37,6 +37,9 @@ message Room {
   optional int32 closes_at = 10;
   repeated Closure closures = 11;
   RoomDepartments departments = 12;
+  optional string type_code = 13;
+  optional int32 floor = 14;
+  string room_number = 15;
 }
 
 message RoomRecord {
@@ -52,6 +55,9 @@ message RoomFetchRequest {
   optional bool archived = 3;
   string after_id = 4;
   int32 limit = 5;
+  string type_code = 6;
+  optional string site_id = 7;
+  optional int32 floor = 8;
 }
 message RoomFetchResponse {
   repeated RoomRecord rooms = 1;
@@ -68,6 +74,14 @@ message RoomSaveRequest {
   Room room = 1;
   int64 expected_revision = 2;
   optional int32 department_id = 3;
+  RoomPlacement placement = 4;
+  RoomEquipmentSelection equipment = 5;
+}
+message RoomPlacement {
+  string site_id = 1;
+  string address = 2;
+  optional int32 floor = 3;
+  string room_number = 4;
 }
 message RoomArchiveRequest {
   string id = 1;
@@ -116,6 +130,21 @@ message DirectoryImportRequest {
 }
 message DirectoryImportResponse {}
 
+message RoomType {
+  string code = 1;
+  string name = 2;
+}
+message RoomTypeFetchRequest {}
+message RoomTypeFetchResponse { repeated RoomType types = 1; }
+
+message RoomEquipmentFetchRequest {}
+message RoomEquipmentFetchResponse { repeated string names = 1; }
+message RoomEquipmentSelection { repeated string names = 1; }
+message RoomEquipmentSaveRequest { string name = 1; }
+message RoomEquipmentSaveResponse {}
+message RoomEquipmentDeleteRequest { string name = 1; }
+message RoomEquipmentDeleteResponse {}
+
 service RoomService {
   rpc RoomFetch(RoomFetchRequest) returns (RoomFetchResponse);
   rpc RoomByID(RoomByIDRequest) returns (RoomRecord);
@@ -126,4 +155,8 @@ service RoomService {
   rpc SiteFetch(SiteFetchRequest) returns (SiteFetchResponse);
   rpc SiteSave(SiteSaveRequest) returns (SiteSaveResponse);
   rpc DirectoryImport(DirectoryImportRequest) returns (DirectoryImportResponse);
+  rpc RoomTypeFetch(RoomTypeFetchRequest) returns (RoomTypeFetchResponse);
+  rpc RoomEquipmentFetch(RoomEquipmentFetchRequest) returns (RoomEquipmentFetchResponse);
+  rpc RoomEquipmentSave(RoomEquipmentSaveRequest) returns (RoomEquipmentSaveResponse);
+  rpc RoomEquipmentDelete(RoomEquipmentDeleteRequest) returns (RoomEquipmentDeleteResponse);
 }

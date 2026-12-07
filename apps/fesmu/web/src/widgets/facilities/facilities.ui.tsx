@@ -1,19 +1,29 @@
 import { useEffect, useState } from "react";
 import { ConnectError } from "@connectrpc/connect";
-import { RoomOwnership, RoomPurpose, type RoomRecord } from "@fesmu/contract/facilities/service/room.service_pb";
+import { RoomOwnership, RoomPurpose, type RoomRecord, type RoomType, type Site } from "@fesmu/contract/facilities/service/room.service_pb";
 import { useCan } from "@/features/access";
 import { teachingDepartmentLabel } from "@/shared/config/departments";
 import { PermissionSection } from "@/shared/config/permissions";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
-import { roomClient } from "./facilities.api";
+import { Input } from "@/shared/ui/input";
+import { fetchRooms, fetchSites, roomClient } from "./facilities.api";
+import { EquipmentForm } from "./equipment-form.ui";
 import { RoomForm } from "./room-form.ui";
 import { SitesForm } from "./sites-form.ui";
 import { Field, selectClass } from "./fields.ui";
 
 export function RoomDirectory() {
     const [purpose, setPurpose] = useState(RoomPurpose.UNSPECIFIED);
+    const [typeCode, setTypeCode] = useState("");
+    const [roomTypes, setRoomTypes] = useState<RoomType[]>();
+    const [sites, setSites] = useState<Site[]>([]);
+    const [equipmentNames, setEquipmentNames] = useState<string[]>();
+    const [equipmentError, setEquipmentError] = useState("");
+    const [equipmentVersion, setEquipmentVersion] = useState(0);
+    const [siteId, setSiteId] = useState<string>();
+    const [floor, setFloor] = useState<number>();
     const [ownership, setOwnership] = useState(RoomOwnership.UNSPECIFIED);
     const [archived, setArchived] = useState(false);
     const [rows, setRows] = useState<RoomRecord[]>();
@@ -22,6 +32,7 @@ export function RoomDirectory() {
     const [version, setVersion] = useState(0);
     const [editing, setEditing] = useState<RoomRecord | "new">();
     const [editingSites, setEditingSites] = useState(false);
+    const [editingEquipment, setEditingEquipment] = useState(false);
     const [busy, setBusy] = useState(false);
     const infra = useCan(PermissionSection.INFRASTRUCTURE);
     const catalog = useCan(PermissionSection.SCHEDULE_CATALOG);
@@ -33,18 +44,39 @@ export function RoomDirectory() {
         const load = async () => {
             setError("");
             setRows(undefined);
-            const result: RoomRecord[] = [];
-            let afterId = "";
-            do {
-                const page = await roomClient.roomFetch({ purpose, ownership, archived, afterId, limit: 500 }, { signal: controller.signal });
-                result.push(...page.rooms);
-                afterId = page.nextAfterId;
-            } while (afterId && !controller.signal.aborted);
-            if (!controller.signal.aborted) setRows(result.sort((a,b) => (a.room?.name ?? "").localeCompare(b.room?.name ?? "", "ru", { numeric: true })));
+            const { signal } = controller;
+            const [result, catalog, siteList] = await Promise.all([
+                fetchRooms({ purpose, ownership, archived, typeCode, siteId, floor }, signal),
+                roomClient.roomTypeFetch({}, { signal }),
+                fetchSites(signal),
+            ]);
+            if (signal.aborted) return;
+            setRoomTypes(catalog.types);
+            setSites(siteList);
+            setRows(result.sort((a,b) => (a.room?.name ?? "").localeCompare(b.room?.name ?? "", "ru", { numeric: true })));
         };
         load().catch(e => { if (!controller.signal.aborted) setError(ConnectError.from(e).rawMessage); });
         return () => controller.abort();
-    }, [purpose, ownership, archived, version]);
+    }, [purpose, ownership, archived, typeCode, siteId, floor, version]);
+    useEffect(() => {
+        if (!canEditRoom) return;
+        const controller = new AbortController();
+        const { signal } = controller;
+        roomClient.roomEquipmentFetch({}, { signal }).then(result => {
+            if (signal.aborted) return;
+            setEquipmentNames(result.names);
+            setEquipmentError("");
+        }, cause => {
+            if (signal.aborted) return;
+            setEquipmentNames(undefined);
+            setEquipmentError(ConnectError.from(cause).rawMessage);
+        });
+        return () => controller.abort();
+    }, [canEditRoom, equipmentVersion]);
+    const refreshEquipment = () => {
+        setEquipmentError("");
+        setEquipmentVersion(v => v + 1);
+    };
     const refresh = () => setVersion(v => v + 1);
     async function archive(record: RoomRecord) {
         setActionError("");
@@ -59,40 +91,61 @@ export function RoomDirectory() {
             setBusy(false);
         }
     }
-    const known = rows?.filter(r => r.room?.capacity !== undefined) ?? [];
+    const teachingRooms = rows?.filter(record => record.room?.purpose === RoomPurpose.TEACHING) ?? [];
+    const known = teachingRooms.filter(record => record.room?.capacity !== undefined);
     return <main className="mx-auto grid w-full max-w-5xl gap-5 p-4 sm:p-6">
         <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-semibold">Реестр помещений</h1>
             {canEditRoom && <div className="flex flex-wrap gap-2">
                 <Button variant="outline" onClick={() => setEditingSites(true)}>Корпуса и базы</Button>
-                <Button onClick={() => setEditing("new")}>Добавить помещение</Button>
+                <Button variant="outline" onClick={() => setEditingEquipment(true)}>Справочник оборудования</Button>
+                <Button disabled={!roomTypes} onClick={() => setEditing("new")}>Добавить помещение</Button>
             </div>}
         </header>
         <div className="flex flex-wrap gap-3">
             <Field title="Назначение"><select className={selectClass} value={purpose} onChange={e => setPurpose(Number(e.target.value))}>
                 <option value={0}>Все помещения</option><option value={RoomPurpose.TEACHING}>Учебные</option><option value={RoomPurpose.NON_TEACHING}>Неучебные</option>
             </select></Field>
+            <Field title="Тип помещения"><select className={selectClass} value={typeCode} onChange={e => setTypeCode(e.target.value)}>
+                <option value="">Все типы</option>
+                {roomTypes?.map(type => <option key={type.code} value={type.code}>{type.name}</option>)}
+            </select></Field>
             <Field title="Принадлежность"><select className={selectClass} value={ownership} onChange={e => setOwnership(Number(e.target.value))}>
                 <option value={0}>Все площадки</option><option value={RoomOwnership.UNIVERSITY}>ДВГМУ</option><option value={RoomOwnership.EXTERNAL}>Внешние</option>
             </select></Field>
+            <Field title="Корпус или клиническая база"><select className={selectClass} value={siteId === undefined ? "" : `:${siteId}`} onChange={e => {
+                setSiteId(e.target.value === "" ? undefined : e.target.value.slice(1));
+            }}>
+                <option value="">Все корпуса и базы</option><option value=":">Без корпуса или базы</option>
+                {sites.map(site => <option key={site.id} value={`:${site.id}`}>{site.name}</option>)}
+            </select></Field>
+            <Field title="Этаж"><Input className="w-20" type="number" value={floor ?? ""} min={-2147483648} max={2147483647} onChange={e => {
+                const value = e.currentTarget.valueAsNumber;
+                if (e.currentTarget.validity.valid) setFloor(Number.isNaN(value) ? undefined : value);
+            }} /></Field>
             <Field title="Состояние"><select className={selectClass} value={archived ? "archive" : "active"} onChange={e => setArchived(e.target.value === "archive")}>
                 <option value="active">Действующие</option><option value="archive">Архив</option>
             </select></Field>
         </div>
-        {rows && <p className="text-sm text-muted-foreground">Помещений {rows.length} · Известных мест {known.reduce((n,r) => n + r.room!.capacity!, 0)}
-            {known.length < rows.length && ` · Вместимость не указана у ${rows.length - known.length}`}</p>}
+        {rows && <p className="text-sm text-muted-foreground">Помещений {rows.length}
+            {teachingRooms.length > 0 && ` · Известных мест ${known.reduce((sum, record) => sum + (record.room?.capacity ?? 0), 0)}`}
+            {known.length < teachingRooms.length && ` · Вместимость не указана у ${teachingRooms.length - known.length} учебных помещений`}</p>}
         {actionError && <p role="alert" className="text-destructive">{actionError}</p>}
         <CommonControlState isLoading={!rows} isError={!!error} isEmpty={rows?.length === 0}
             error={<CommonServiceError hint={error} onRetry={refresh} />} empty={<p>По выбранным фильтрам помещений нет.</p>}>
             <div className="grid gap-3">{rows?.map(record => {
                 const room = record.room!;
                 const labels = room.departments?.ids.map(teachingDepartmentLabel) ?? [];
+                const typeName = roomTypes?.find(type => type.code === room.typeCode)?.name;
+                const site = sites.find(item => item.id === room.siteId);
+                const place = [site?.name ?? room.siteId, site?.address || room.location,
+                    room.floor !== undefined && `${room.floor} этаж`, room.roomNumber && `№ ${room.roomNumber}`].filter(Boolean).join(" · ");
                 return <Card className="flex flex-wrap items-start justify-between gap-3 p-4" key={room.id}>
                     <div className="min-w-0 space-y-1 break-words"><h2 className="font-semibold">{room.name}</h2>
-                        <p className="text-sm">{room.purpose === RoomPurpose.TEACHING ? "Учебное" : "Неучебное"} · {room.ownership === RoomOwnership.EXTERNAL ? "Внешняя площадка" : room.ownership === RoomOwnership.UNIVERSITY ? "ДВГМУ" : "Принадлежность не уточнена"}
-                            {" · "}{room.capacity === undefined ? "Вместимость не указана" : `Мест: ${room.capacity}`}</p>
+                        <p className="text-sm">{typeName && `${typeName} · `}{room.purpose === RoomPurpose.TEACHING ? "Учебное" : "Неучебное"} · {room.ownership === RoomOwnership.EXTERNAL ? "Внешняя площадка" : room.ownership === RoomOwnership.UNIVERSITY ? "ДВГМУ" : "Принадлежность не уточнена"}
+                            {room.purpose === RoomPurpose.TEACHING && (room.capacity === undefined ? " · Вместимость не указана" : ` · Мест: ${room.capacity}`)}</p>
                         {labels.length > 0 ? <p className="text-sm text-muted-foreground">{labels.join(" · ")}</p> :
                             room.purpose === RoomPurpose.TEACHING && <p className="text-sm text-muted-foreground">За кафедрой не закреплено</p>}
-                        {room.location && <p className="text-sm text-muted-foreground">{room.location}</p>}
+                        {place && <p className="text-sm text-muted-foreground">{place}</p>}
                         {room.closures.map(c => <p key={c.dateFrom} className="text-sm">Закрыто с {c.dateFrom} по {c.dateTo}{c.reason && ` · ${c.reason}`}</p>)}
                     </div>
                     {(canEditRoom || canAssignDepartment) && <div className="flex flex-wrap gap-2">
@@ -102,8 +155,13 @@ export function RoomDirectory() {
                 </Card>;
             })}</div>
         </CommonControlState>
-        {editing && <RoomForm record={editing === "new" ? undefined : editing} canEditRoom={canEditRoom} canAssignDepartment={canAssignDepartment}
+        {editing && roomTypes && <RoomForm key={editing === "new" ? "new" : `${editing.room?.id}:${editing.revision}`}
+            record={editing === "new" ? undefined : editing} roomTypes={roomTypes} sites={sites} equipmentNames={equipmentNames} equipmentError={equipmentError}
+            canEditRoom={canEditRoom} canAssignDepartment={canAssignDepartment} onConflict={refresh} onReload={setEditing} onRetryEquipment={refreshEquipment}
             onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); refresh(); }} />}
-        {editingSites && <SitesForm onClose={() => setEditingSites(false)} />}
+        {editingSites && <SitesForm onClose={() => setEditingSites(false)} onSaved={() => { setEditingSites(false); refresh(); }} />}
+        {editingEquipment && <EquipmentForm names={equipmentNames} loadError={equipmentError} onRetry={refreshEquipment}
+            onClose={() => setEditingEquipment(false)} onSaved={() => { setEditingEquipment(false); refreshEquipment(); }}
+            onDeleted={name => { setEquipmentNames(names => names?.filter(item => item !== name)); refreshEquipment(); }} />}
     </main>;
 }

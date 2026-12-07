@@ -1,12 +1,13 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { create, equals } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { RoomOwnership, RoomPurpose, RoomSchema, type Room, type RoomRecord, type Site } from "@fesmu/contract/facilities/service/room.service_pb";
+import { RoomOwnership, RoomPurpose, RoomSchema, type Room, type RoomPlacement, type RoomRecord, type RoomType, type Site } from "@fesmu/contract/facilities/service/room.service_pb";
+import { SearchableFilterSelect } from "@/shared/components/filter";
 import { TEACHING_DEPARTMENT_OPTIONS, teachingDepartmentLabel } from "@/shared/config/departments";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
-import { fetchSites, roomClient } from "./facilities.api";
+import { roomClient } from "./facilities.api";
 
 import { Field, selectClass } from "./fields.ui";
 
@@ -21,53 +22,52 @@ function minute(value: string) {
     return hour * 60 + min;
 }
 
-async function saveRoom(room: Room, expectedRevision: bigint, departmentId?: number) {
+async function saveRoom(room: Room, placement: Pick<RoomPlacement, "siteId" | "address" | "floor" | "roomNumber">, record?: RoomRecord, departmentId?: number) {
     try {
-        return await roomClient.roomSave({ room, expectedRevision, departmentId });
+        await roomClient.roomSave({ room, placement, equipment: { names: room.equipment }, expectedRevision: record?.revision ?? 0n, departmentId });
+        return true;
     } catch (cause) {
         if (ConnectError.from(cause).code !== Code.Aborted) throw cause;
-        const latest = await roomClient.roomByID({ id: room.id });
-        const ids = latest.room?.departments?.ids ?? [];
+        const latest = await roomClient.roomByID({ id: room.id }).catch(() => undefined);
+        if (!latest?.room) return false;
+        const ids = latest.room.departments?.ids ?? [];
         const sameDepartment = departmentId === undefined || (departmentId === 0 ? ids.length === 0 : ids.length === 1 && ids[0] === departmentId);
-        if (latest.room && sameDepartment && equals(RoomSchema, create(RoomSchema, { ...latest.room, departments: undefined }), room)) return latest;
-        throw cause;
+        return latest.archived === (record?.archived ?? false) && sameDepartment &&
+            equals(RoomSchema, create(RoomSchema, { ...latest.room, departments: undefined }), room);
     }
 }
 
 const multipleDepartments = -1;
 
-export function RoomForm({ record, canEditRoom, canAssignDepartment, onClose, onSaved }: {
-    record?: RoomRecord; canEditRoom: boolean; canAssignDepartment: boolean; onClose: () => void; onSaved: () => void;
+export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentError, canEditRoom, canAssignDepartment, onClose, onSaved, onConflict, onReload, onRetryEquipment }: {
+    record?: RoomRecord; roomTypes: RoomType[]; sites: Site[]; equipmentNames?: string[]; equipmentError: string;
+    canEditRoom: boolean; canAssignDepartment: boolean; onClose: () => void; onSaved: () => void;
+    onConflict: () => void; onReload: (record: RoomRecord) => void; onRetryEquipment: () => void;
 }) {
     const room = record?.room;
+    const equipmentId = useId();
     const [id] = useState(() => room?.id ?? crypto.randomUUID());
     const [purpose, setPurpose] = useState(room?.purpose ?? RoomPurpose.TEACHING);
+    const [equipment, setEquipment] = useState(() => room?.equipment ?? []);
+    const [hasWorkingHours, setHasWorkingHours] = useState(room?.opensAt !== undefined && room.closesAt !== undefined);
     const [closures, setClosures] = useState(() => (room?.closures ?? []).map(c => ({ dateFrom: c.dateFrom, dateTo: c.dateTo, reason: c.reason, key: crypto.randomUUID() })));
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
+    const [conflict, setConflict] = useState(false);
     const [departmentChoice, setDepartmentChoice] = useState<number>();
     const [departmentIds, setDepartmentIds] = useState(() => room?.departments?.ids ?? []);
     const [siteId, setSiteId] = useState(room?.siteId ?? "");
-    const [sites, setSites] = useState<Site[]>([]);
-    const [siteError, setSiteError] = useState("");
+    const [address, setAddress] = useState(room?.siteId ? "" : room?.location ?? "");
+    const site = sites.find(item => item.id === siteId);
+    const isTeaching = purpose === RoomPurpose.TEACHING;
     const initialDepartment = departmentIds.length > 1 ? multipleDepartments : departmentIds[0] ?? 0;
-    const canAttach = !record?.archived && purpose === RoomPurpose.TEACHING;
+    const canAttach = !record?.archived;
     const department = canAttach || departmentChoice === 0 ? departmentChoice ?? initialDepartment : initialDepartment;
     const departmentChanged = canAssignDepartment && department !== initialDepartment;
 
-    useEffect(() => {
-        if (!canEditRoom) return;
-        const controller = new AbortController();
-        fetchSites(controller.signal).then(result => {
-            if (!controller.signal.aborted) setSites(result);
-        }, cause => {
-            if (!controller.signal.aborted) setSiteError(ConnectError.from(cause).rawMessage);
-        });
-        return () => controller.abort();
-    }, [canEditRoom]);
-
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (conflict) return;
         const data = new FormData(event.currentTarget);
         const text = (key: string) => String(data.get(key) ?? "").trim();
         const closes = minute(text("closes"));
@@ -75,15 +75,26 @@ export function RoomForm({ record, canEditRoom, canAssignDepartment, onClose, on
         setError("");
         try {
             if (canEditRoom) {
+                const placement = {
+                    siteId, address: siteId ? "" : address.trim(),
+                    floor: text("floor") === "" ? undefined : Number(text("floor")), roomNumber: text("roomNumber"),
+                };
                 const details = create(RoomSchema, {
                     id, name: text("name"), ownership: Number(text("ownership")), purpose,
-                    capacity: text("capacity") ? Number(text("capacity")) : undefined,
-                    siteId, location: text("location"),
-                    equipment: text("equipment").split(",").map(item => item.trim()).filter(Boolean),
+                    typeCode: text("typeCode") || (room?.typeCode === undefined ? undefined : ""),
+                    capacity: isTeaching && text("capacity") ? Number(text("capacity")) : undefined,
+                    siteId, location: siteId && !site && siteId === room?.siteId ? room.location : placement.address,
+                    floor: placement.floor, roomNumber: placement.roomNumber,
+                    equipment,
                     opensAt: minute(text("opens")), closesAt: closes === 0 ? 1440 : closes,
                     closures: closures.map(c => ({ dateFrom: c.dateFrom, dateTo: c.dateTo, reason: c.reason.trim() })),
                 });
-                await saveRoom(details, record?.revision ?? 0n, departmentChanged ? department : undefined);
+                const saved = await saveRoom(details, placement, record, departmentChanged ? department : undefined);
+                if (!saved) {
+                    setConflict(true);
+                    onConflict();
+                    return;
+                }
             } else if (departmentChanged) {
                 await roomClient.roomDepartmentSave({ roomId: id, departmentId: department, expectedDepartmentIds: departmentIds });
             }
@@ -95,6 +106,7 @@ export function RoomForm({ record, canEditRoom, canAssignDepartment, onClose, on
                     const latest = await roomClient.roomByID({ id });
                     setDepartmentChoice(undefined);
                     setDepartmentIds(latest.room?.departments?.ids ?? []);
+                    onConflict();
                 } catch (loadError) {
                     setError(ConnectError.from(loadError).rawMessage);
                     return;
@@ -105,6 +117,19 @@ export function RoomForm({ record, canEditRoom, canAssignDepartment, onClose, on
             setBusy(false);
         }
     }
+
+    async function reload() {
+        setBusy(true);
+        setError("");
+        try {
+            onReload(await roomClient.roomByID({ id }));
+        } catch (cause) {
+            setError(ConnectError.from(cause).rawMessage);
+        } finally {
+            setBusy(false);
+        }
+    }
+
     return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto" {...(!room && { "aria-describedby": undefined })}>
             <DialogHeader><DialogTitle>{room ? "Изменить помещение" : "Новое помещение"}</DialogTitle>
@@ -113,6 +138,10 @@ export function RoomForm({ record, canEditRoom, canAssignDepartment, onClose, on
             <form onSubmit={submit}><fieldset disabled={busy} className="grid min-w-0 gap-4">
                 {canEditRoom && <>
                     <Field title="Название"><Input name="name" defaultValue={room?.name} required autoFocus /></Field>
+                    <Field title="Тип помещения"><select className={selectClass} name="typeCode" defaultValue={room?.typeCode ?? ""}>
+                        <option value="">Не указан</option>
+                        {roomTypes.map(type => <option key={type.code} value={type.code}>{type.name}</option>)}
+                    </select></Field>
                     <div className="grid gap-3 sm:grid-cols-2">
                         <Field title="Назначение"><select className={selectClass} value={purpose} onChange={event => setPurpose(Number(event.target.value))}>
                             <option value={RoomPurpose.TEACHING}>Учебное</option><option value={RoomPurpose.NON_TEACHING}>Неучебное</option>
@@ -134,19 +163,43 @@ export function RoomForm({ record, canEditRoom, canAssignDepartment, onClose, on
                     {department === multipleDepartments && <p className="text-sm text-muted-foreground">{departmentIds.map(teachingDepartmentLabel).join(", ")}</p>}
                 </div>}
                 {canEditRoom && <>
-                    <Field title="Вместимость, мест"><Input name="capacity" type="number" min={1} max={2147483647} defaultValue={room?.capacity} placeholder="Не указана" /></Field>
-                    <Field title="Адрес или ориентир"><Input name="location" defaultValue={room?.location} /></Field>
-                    <Field title="Корпус или клиническая база"><select className={selectClass} name="site" value={siteId} onChange={event => setSiteId(event.target.value)}>
-                        <option value="">Не указан</option>
-                        {room?.siteId && !sites.some(site => site.id === room.siteId) && <option value={room.siteId}>{room.siteId}</option>}
-                        {sites.map(site => <option key={site.id} value={site.id}>{site.name}</option>)}
-                    </select></Field>
-                    {siteError && <p role="alert" className="text-sm text-destructive">{siteError}</p>}
-                    <Field title="Оборудование через запятую"><Input name="equipment" defaultValue={room?.equipment.join(", ")} /></Field>
-                    <div className="grid grid-cols-2 gap-3">
-                        <Field title="Открытие"><Input name="opens" type="time" defaultValue={clock(room?.opensAt)} /></Field>
-                        <Field title="Закрытие"><Input name="closes" type="time" defaultValue={clock(room?.closesAt)} /></Field>
+                    {isTeaching && <Field title="Вместимость, мест"><Input name="capacity" type="number" min={1} max={2147483647} defaultValue={room?.capacity} placeholder="Не указана" /></Field>}
+                    <div className="grid min-w-0 gap-3">
+                        <Field title="Корпус или клиническая база"><select className={selectClass} value={siteId} onChange={event => setSiteId(event.target.value)}>
+                            <option value="">Отдельный адрес</option>
+                            {room?.siteId && !sites.some(item => item.id === room.siteId) && <option value={room.siteId}>{room.siteId}</option>}
+                            {sites.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                        </select></Field>
+                        {siteId ? <p className="text-sm text-muted-foreground">{site?.address ?? room?.location}</p> :
+                            <Field title="Полный адрес"><Input value={address} onChange={event => setAddress(event.target.value)} autoComplete="street-address" placeholder="Город, улица, дом"
+                                required={!room || !!room.siteId || !!room.location} /></Field>}
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field title="Этаж"><Input name="floor" type="number" min={-2147483648} max={2147483647} defaultValue={room?.floor} /></Field>
+                            <Field title="Номер помещения"><Input name="roomNumber" defaultValue={room?.roomNumber} /></Field>
+                        </div>
                     </div>
+                    <div className="grid min-w-0 gap-1 text-sm font-medium">
+                        <label htmlFor={equipmentId}>Оборудование</label>
+                        <SearchableFilterSelect id={equipmentId} label="Оборудование" multiple values={equipment} onChange={setEquipment}
+                            options={equipmentNames?.map(name => ({ label: name, value: name })) ?? []} emptyLabel="Выбрать оборудование"
+                            allLabel="Очистить выбор" disabled={busy || !equipmentNames} triggerClassName="w-full min-w-0 max-w-none" />
+                        {equipmentError && <div className="flex flex-wrap items-center gap-2">
+                            <p role="status" className="text-muted-foreground">Справочник оборудования недоступен.</p>
+                            <Button type="button" variant="outline" size="sm" onClick={onRetryEquipment}>Повторить</Button>
+                        </div>}
+                    </div>
+                    <fieldset className="grid gap-3">
+                        <legend className="mb-2 font-medium">Время работы</legend>
+                        <label className="flex items-center gap-2 text-sm">
+                            <input type="checkbox" checked={hasWorkingHours} onChange={event => setHasWorkingHours(event.target.checked)} />Есть время работы
+                        </label>
+                        <fieldset hidden={!hasWorkingHours} disabled={!hasWorkingHours}>
+                            <div className="grid grid-cols-2 gap-3">
+                                <Field title="С"><Input name="opens" type="time" required defaultValue={clock(room?.opensAt)} /></Field>
+                                <Field title="До"><Input name="closes" type="time" required defaultValue={clock(room?.closesAt)} /></Field>
+                            </div>
+                        </fieldset>
+                    </fieldset>
                     <section className="grid gap-2"><h3 className="font-medium">Временное закрытие</h3>
                         {closures.map(c => <div key={c.key} className="grid gap-2 rounded-md border p-3">
                             {(["dateFrom", "dateTo", "reason"] as const).map((field, i) => <Field key={field} title={["С даты", "По дату включительно", "Причина"][i]}>
@@ -161,7 +214,11 @@ export function RoomForm({ record, canEditRoom, canAssignDepartment, onClose, on
                     </section>
                 </>}
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-                <Button type="submit" disabled={!canEditRoom && !departmentChanged}>Сохранить</Button>
+                {conflict && <div className="grid gap-2">
+                    <p role="alert" className="text-sm text-destructive">Карточку изменили. При открытии актуальной версии ваши несохранённые правки будут сброшены.</p>
+                    <Button type="button" variant="outline" onClick={() => void reload()}>Открыть актуальную карточку</Button>
+                </div>}
+                <Button type="submit" disabled={!!conflict || (!canEditRoom && !departmentChanged)}>Сохранить</Button>
             </fieldset></form>
         </DialogContent>
     </Dialog>;
