@@ -18,6 +18,8 @@ type StudentRepository interface {
 	FetchByRecordBook(context.Context, string) ([]models.Student, error)
 	SearchDirectory(context.Context, string, int32, string, int) ([]models.Student, error)
 	ListDirectoryGroups(context.Context) ([]string, error)
+	ListGroupsByFacultyCourse(context.Context, int32, int32) ([]string, error)
+	ListGroupMembers(context.Context, int32, int32, []string) ([]models.Student, error)
 	Upsert(context.Context, *models.Student) error
 }
 
@@ -48,6 +50,34 @@ func (s *StudentService) SearchDirectory(ctx context.Context, query string, facu
 
 func (s *StudentService) ListDirectoryGroups(ctx context.Context) ([]string, error) {
 	return s.repository.ListDirectoryGroups(ctx)
+}
+
+func (s *StudentService) ListGroupsByFacultyCourse(ctx context.Context, facultyCode, course int32) ([]string, error) {
+	if facultyCode <= 0 || course <= 0 {
+		return nil, utils.ErrInvalidUser
+	}
+	return s.repository.ListGroupsByFacultyCourse(ctx, facultyCode, course)
+}
+
+func (s *StudentService) ListGroupMembers(ctx context.Context, facultyCode, course int32, groupCodes []string) ([]models.Student, error) {
+	if facultyCode <= 0 || course <= 0 || len(groupCodes) > 300 {
+		return nil, utils.ErrInvalidUser
+	}
+	normalized := make([]string, 0, len(groupCodes))
+	seen := make(map[string]struct{}, len(groupCodes))
+	for _, group := range groupCodes {
+		group = strings.TrimSpace(group)
+		key := strings.ToLower(group)
+		if group == "" {
+			return nil, utils.ErrInvalidUser
+		}
+		if _, exists := seen[key]; exists {
+			continue
+		}
+		seen[key] = struct{}{}
+		normalized = append(normalized, group)
+	}
+	return s.repository.ListGroupMembers(ctx, facultyCode, course, normalized)
 }
 
 func (s *StudentService) Upsert(ctx context.Context, id, userID int64, group, recordBook string, status enum.UserStudentStatus, form enum.UserStudentEducationForm, education []models.StudentEducationRecord) (*models.Student, error) {

@@ -20,7 +20,9 @@
     "./file/service/file.service_pb": "./file/service/file.service_pb.ts",
     "./analytics/entity/analytic.entity_pb": "./analytics/entity/analytic.entity_pb.ts",
     "./analytics/enum/analytic.enum_pb": "./analytics/enum/analytic.enum_pb.ts",
-    "./analytics/service/analytic.service_pb": "./analytics/service/analytic.service_pb.ts"
+    "./analytics/service/analytic.service_pb": "./analytics/service/analytic.service_pb.ts",
+    "./test/entity/test.entity_pb": "./test/entity/test.entity_pb.ts",
+    "./test/service/test.service_pb": "./test/service/test.service_pb.ts"
   },
   "dependencies": {
     "@bufbuild/protobuf": "2.12.1"

@@ -17,6 +17,7 @@ func main() {
 		AuthURL:        env("GATEWAY_AUTH_URL", "http://localhost:4053"),
 		MDMURL:         env("GATEWAY_MDM_URL", "http://localhost:4051"),
 		TicketsURL:     env("GATEWAY_TICKETS_URL", "http://localhost:4050"),
+		TestURL:        env("TEST_URL", "http://dvgmu_test_api:4000"),
 		DormitoryURL:   env("GATEWAY_DORMITORY_URL", "http://localhost:4054"),
 		FileURL:        env("GATEWAY_FILE_URL", "http://localhost:4055"),
 		AnalyticsURL:   env("GATEWAY_ANALYTICS_URL", "http://localhost:4056"),

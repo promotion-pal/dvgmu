@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/shared/ui/card";
@@ -60,6 +61,9 @@ export function LoginPage() {
               {loading ? "Вход…" : "Войти"}
             </Button>
           </form>
+          <p className="mb-0 mt-5 border-t border-slate-100 pt-4 text-center text-sm text-slate-600">
+            Студентам: <Link className="font-medium text-blue-700 underline-offset-2 hover:underline" to="/exam-test">открыть экзаменационный тест по номеру зачётной книжки</Link>
+          </p>
         </CardContent>
       </Card>
     </main>

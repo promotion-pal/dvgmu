@@ -1,0 +1,1399 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowLeft, BarChart3, BookOpen, Building2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, Eye, GraduationCap, Pencil, Plus, RefreshCw, RotateCcw, UsersRound, X } from "lucide-react";
+import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, closeTestSession, createTest, fetchSessionStatistics, fetchTest, issueTestSession, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, resetCompletedAttempt, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession } from "@/features/test.api";
+import type { Attempt, AttemptResult, SessionStatistics, StudentSession, Test, TestSession, TestSummary } from "@/features/test.api";
+import { useUserProvider, userHasPermission } from "@/features/provider/user.provider";
+import { UserPermission, UserRole, UserStudentCourse, UserStudentFaculty } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { educationCourseTitle, educationCoursesByFaculty, educationFacultyLabels, educationFacultyOptions } from "@/widgets/education/education.catalog";
+import { useNavigate, useSearchParams } from "react-router";
+import { Button } from "@/shared/ui/button";
+import { CommonPopover } from "@/shared/components/menu";
+import { Card } from "@/shared/ui/card";
+import { CommonWrapper, CommonWrapperTitle } from "@/shared/components/common-wrapper";
+import { ROUTER } from "@/shared/config/path";
+import type { StudentGroupMember } from "@/features/provider/user.provider";
+
+type TestDraft = {
+  title: string;
+  discipline: TestDiscipline;
+  faculty: UserStudentFaculty;
+  course: UserStudentCourse;
+  excellentFromPercent: number;
+  goodFromPercent: number;
+  satisfactoryFromPercent: number;
+  type: TestType;
+  examKind: ExamKind;
+  questions: { prompt: string; options: { text: string; isCorrect: boolean }[] }[];
+};
+
+type TestCategory = { type: TestType; examKind: ExamKind };
+type CatalogCategory = "all" | "current" | "exam";
+type SessionTargetDraft = { groupCode: string; faculty: string; specialty: string; discipline: string; semester: string };
+
+export function TestWidget({ initialCategory, analysisSessionId }: { initialCategory?: CatalogCategory; analysisSessionId?: bigint } = {}) {
+  const user = useUserProvider((state) => state.user);
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const categoryParam = searchParams.get("category");
+  const catalogCategory: CatalogCategory = initialCategory ?? (categoryParam === "current" || categoryParam === "exam" ? categoryParam : "all");
+  const isStudent = user?.roles.includes(UserRole.STUDENT) === true;
+  const canManageCurrent = userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
+  const canManageExam = userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
+  const canManage = !isStudent && (canManageCurrent || canManageExam);
+  const [tests, setTests] = useState<TestSummary[]>([]);
+  const [sessions, setSessions] = useState<TestSession[]>([]);
+  const [studentSessions, setStudentSessions] = useState<StudentSession[]>([]);
+  const visibleStudentSessions = studentSessions.filter((item) => catalogCategory === "all" || (catalogCategory === "current" ? item.session?.type === TestType.CURRENT : item.session?.type === TestType.EXAM));
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [notice, setNotice] = useState("");
+  const defaultBuilderCategory: TestCategory = canManageCurrent && (!canManageExam || catalogCategory !== "exam")
+    ? { type: TestType.CURRENT, examKind: ExamKind.UNSPECIFIED }
+    : { type: TestType.EXAM, examKind: ExamKind.GIA };
+  const [managerTab, setManagerTab] = useState<"bank" | "builder" | "sessions">(analysisSessionId ? "sessions" : "bank");
+  const [buildingCategory, setBuildingCategory] = useState<TestCategory | null>(null);
+  const [editingTest, setEditingTest] = useState<Test | null>(null);
+  const [viewingTest, setViewingTest] = useState<Test | null>(null);
+  const [issuingTest, setIssuingTest] = useState<TestSummary | null>(null);
+  const [editingSession, setEditingSession] = useState<TestSession | null>(null);
+  const [editingSessionTest, setEditingSessionTest] = useState<Test | null>(null);
+  const [activeAttempt, setActiveAttempt] = useState<Attempt | null>(null);
+  const [lastResult, setLastResult] = useState<AttemptResult | null>(null);
+  const [lastResultGrade, setLastResultGrade] = useState("");
+  const [analysisReloadKey, setAnalysisReloadKey] = useState(0);
+
+  const reload = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      if (canManage) {
+        const [catalog, issued] = await Promise.all([listTests(), listTestSessions()]);
+        setTests(catalog);
+        setSessions(issued);
+      } else {
+        const assigned = await listStudentSessions();
+        setStudentSessions(assigned);
+      }
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setLoading(false);
+    }
+  }, [canManage]);
+
+  useEffect(() => { void reload(); }, [reload]);
+
+  const handleSave = async (input: TestDraft) => {
+    setBusy(true);
+    setActionError("");
+    try {
+      if (editingTest) {
+        await updateTest(editingTest.id, input);
+        setNotice("Изменения теста сохранены.");
+      } else {
+        await createTest(input);
+        setNotice("Тест создан и добавлен в банк.");
+      }
+      setEditingTest(null);
+      setBuildingCategory(null);
+      setManagerTab("bank");
+      await reload();
+    } catch (cause) {
+      setActionError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const beginCreate = (category: TestCategory) => {
+    setBuildingCategory(category);
+    setEditingTest(null);
+    setViewingTest(null);
+    setIssuingTest(null);
+    setManagerTab("builder");
+  };
+
+  const handleViewTest = async (summary: TestSummary) => {
+    setBusy(true);
+    setActionError("");
+    try {
+      setViewingTest(await fetchTest(summary.id));
+      setIssuingTest(null);
+      setManagerTab("bank");
+    } catch (cause) {
+      setActionError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleEditTest = async (summary: TestSummary) => {
+    setBusy(true);
+    setActionError("");
+    try {
+      const test = await fetchTest(summary.id);
+      setEditingTest(test);
+      setBuildingCategory({ type: test.type, examKind: test.examKind });
+      setViewingTest(null);
+      setIssuingTest(null);
+      setManagerTab("builder");
+    } catch (cause) {
+      setActionError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleIssue = async (test: TestSummary, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null) => {
+    setBusy(true);
+    setActionError("");
+    try {
+      await issueTestSession({ testId: test.id, mode, targetScope, targets, durationMinutes, questionCount, opensAt, closesAt });
+      setIssuingTest(null);
+      setManagerTab("sessions");
+      setNotice(targetScope === SessionScope.COURSE ? "Сессия тестирования выдана всему курсу." : `Сессия тестирования выдана ${targets.length} групп${targets.length === 1 ? "е" : "ам"}.`);
+      await reload();
+    } catch (cause) {
+      setActionError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUpdateSession = async (sessionId: bigint, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, status: SessionStatus) => {
+    setBusy(true);
+    setActionError("");
+    try {
+      await updateTestSession({ sessionId, mode, targetScope, targets, durationMinutes, questionCount, opensAt, closesAt, status });
+      setEditingSession(null);
+      setEditingSessionTest(null);
+      setNotice("Параметры сессии сохранены.");
+      await reload();
+    } catch (cause) {
+      setActionError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCloseSession = async (session: TestSession) => {
+    if (!window.confirm("Закрыть сессию? Новые попытки начинать будет нельзя.")) return;
+    setBusy(true);
+    setActionError("");
+    try {
+      await closeTestSession(session.id);
+      setNotice("Сессия закрыта.");
+      await reload();
+    } catch (cause) {
+      setActionError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleStatistics = (session: TestSession) => {
+    const path = ROUTER.TEST_SESSION_ANALYSIS.replace(":sessionId", session.id.toString());
+    navigate(`${path}?category=${catalogCategory}`);
+  };
+
+  const handleSessionTestAction = async (session: TestSession, action: "view" | "edit") => {
+    setBusy(true);
+    setActionError("");
+    try {
+      const test = await fetchTest(session.testId);
+      setIssuingTest(null);
+      if (action === "view") {
+        setEditingTest(null);
+        setBuildingCategory(null);
+        setViewingTest(test);
+        setManagerTab("bank");
+      } else {
+        setEditingTest(test);
+        setBuildingCategory({ type: test.type, examKind: test.examKind });
+        setViewingTest(null);
+        setManagerTab("builder");
+      }
+    } catch (cause) {
+      setActionError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleEditSession = async (session: TestSession) => {
+    setBusy(true);
+    setActionError("");
+    try {
+      const test = await fetchTest(session.testId);
+      setEditingSession(session);
+      setEditingSessionTest(test);
+      setIssuingTest(null);
+      setEditingTest(null);
+      setViewingTest(null);
+      setManagerTab("sessions");
+    } catch (cause) {
+      setActionError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleStartAttempt = async (sessionId: bigint) => {
+    setBusy(true);
+    setActionError("");
+    setLastResult(null);
+    setLastResultGrade("");
+    try {
+      setActiveAttempt(await startAttempt(sessionId));
+    } catch (cause) {
+      setActionError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSubmitAttempt = async (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[]) => {
+    setBusy(true);
+    setActionError("");
+    try {
+      const result = await submitAttempt({ attemptId: attempt.id, answers });
+      setLastResult(result);
+      const resultSession = visibleStudentSessions.find((item) => item.session?.id === attempt.sessionId)?.session;
+      setLastResultGrade(resultSession ? gradeTitle(result.scorePercent, resultSession) : "");
+      setActiveAttempt(null);
+      setNotice("Ответы отправлены. Результат рассчитан.");
+      await reload();
+    } catch (cause) {
+      if (isAttemptExpired(cause) || remainingSeconds(attempt) === 0) {
+        setActiveAttempt(null);
+        setNotice("Время вышло. Попытка завершена.");
+        await reload();
+      } else {
+        setActionError(errorMessage(cause));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <CommonWrapper>
+        <CommonWrapperTitle
+          title={analysisSessionId ? "Анализ сессии" : catalogCategory === "exam" ? "Экзаменационные тесты" : "Тестирование"}
+          description={analysisSessionId ? "Студенты, статусы и результаты прохождения." : catalogCategory === "exam" ? "Банк, выдача сессий и результаты экзаменационных тестов." : "Банк тестов, назначенные сессии и результаты."}
+          actions={<Button aria-label="Обновить" variant="outline" size="icon" onClick={() => analysisSessionId ? setAnalysisReloadKey((value) => value + 1) : void reload()}><RefreshCw aria-hidden="true" className="size-4" /></Button>}
+        />
+
+        {notice && <Notice tone="success" onClose={() => setNotice("")}>{notice}</Notice>}
+        {actionError && <Notice tone="error" onClose={() => setActionError("")}>{actionError}</Notice>}
+
+        {activeAttempt ? (
+          <AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={visibleStudentSessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session?.testTitle ?? "Тестирование"} busy={busy} onSubmit={handleSubmitAttempt} />
+        ) : (
+          <>
+            {canManage && !analysisSessionId && <div aria-label="Раздел тестирования" className="flex w-fit flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist">
+              <TabButton active={managerTab === "bank" || managerTab === "builder"} onClick={() => { setManagerTab("bank"); setViewingTest(null); setIssuingTest(null); setEditingSession(null); setEditingSessionTest(null); }}>Банк тестов</TabButton>
+              <TabButton active={managerTab === "sessions"} onClick={() => { setManagerTab("sessions"); setEditingTest(null); setBuildingCategory(null); setViewingTest(null); setIssuingTest(null); }}>Сессии и результаты</TabButton>
+            </div>}
+
+
+            {error ? (
+              <Card className="border border-red-200 p-5"><p className="m-0 text-sm text-red-700">{error}</p><Button className="mt-3" variant="outline" size="sm" onClick={() => void reload()}>Повторить</Button></Card>
+            ) : loading ? (
+              <Card className="p-6"><p className="m-0 text-sm text-slate-500">Загружаю тесты…</p></Card>
+            ) : canManage ? (
+              analysisSessionId ? (
+                <SessionAnalysisPage key={`${analysisSessionId}:${analysisReloadKey}`} sessionId={analysisSessionId} onBack={() => navigate(categoryPath(catalogCategory))} />
+              ) : managerTab === "builder" ? (
+                <TestBuilder key={editingTest?.id.toString() ?? "new-test"} category={buildingCategory ?? defaultBuilderCategory} initialTest={editingTest ?? undefined} busy={busy} onCancel={() => { setEditingTest(null); setBuildingCategory(null); setManagerTab("bank"); }} onCreate={handleSave} />
+              ) : managerTab === "bank" ? (
+                issuingTest ? <SessionIssueForm key={issuingTest.id.toString()} test={issuingTest} busy={busy} onCancel={() => setIssuingTest(null)} onIssue={handleIssue} />
+                  : viewingTest ? <TestDetails test={viewingTest} onBack={() => setViewingTest(null)} onEdit={() => { setEditingTest(viewingTest); setBuildingCategory({ type: viewingTest.type, examKind: viewingTest.examKind }); setViewingTest(null); setManagerTab("builder"); }} />
+                    : <TestCatalog tests={tests} category={catalogCategory} canManageCurrent={canManageCurrent} canManageExam={canManageExam} onCreate={beginCreate} onIssue={(test) => { setActionError(""); setIssuingTest(test); }} onView={(test) => { void handleViewTest(test); }} onEdit={(test) => { void handleEditTest(test); }} />
+              ) : (
+                editingSession && editingSessionTest
+                  ? <SessionIssueForm key={`edit-session-${editingSession.id}`} test={editingSessionTest} initialSession={editingSession} busy={busy} onCancel={() => { setEditingSession(null); setEditingSessionTest(null); }} onIssue={handleIssue} onUpdate={handleUpdateSession} />
+                  : <ManagerSessions category={catalogCategory} sessions={sessions} busy={busy} onClose={handleCloseSession} onStatistics={handleStatistics} onEditSession={(session) => { void handleEditSession(session); }} onViewTest={(session) => { void handleSessionTestAction(session, "view"); }} onEditTest={(session) => { void handleSessionTestAction(session, "edit"); }} />
+              )
+            ) : (
+              <StudentSessions sessions={visibleStudentSessions} busy={busy} result={lastResult} gradeLabel={lastResultGrade} onStart={handleStartAttempt} />
+            )}
+          </>
+        )}
+    </CommonWrapper>
+  );
+}
+
+export function PublicExamTestWidget() {
+  const [recordBook, setRecordBook] = useState("");
+  const [sessions, setSessions] = useState<StudentSession[]>([]);
+  const [searched, setSearched] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [activeAttempt, setActiveAttempt] = useState<Attempt | null>(null);
+  const [lastResult, setLastResult] = useState<AttemptResult | null>(null);
+  const [lastResultGrade, setLastResultGrade] = useState("");
+
+  const search = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!/^\d{7}$/.test(recordBook)) return;
+    setLoading(true);
+    setError("");
+    setLastResult(null);
+    setActiveAttempt(null);
+    try {
+      setSessions(await listPublicExamSessions(recordBook));
+      setSearched(true);
+    } catch (cause) {
+      setSearched(false);
+      setError(publicExamError(cause));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const beginAttempt = async (sessionId: bigint) => {
+    setBusy(true);
+    setError("");
+    try {
+      setActiveAttempt(await startPublicExamAttempt(recordBook, sessionId));
+    } catch (cause) {
+      setError(publicExamError(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const finishAttempt = async (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[]) => {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await submitPublicExamAttempt({ recordBook, attemptId: attempt.id, answers });
+      const resultSession = sessions.find((item) => item.session?.id === attempt.sessionId)?.session;
+      setLastResult(result);
+      setLastResultGrade(resultSession ? gradeTitle(result.scorePercent, resultSession) : "");
+      setActiveAttempt(null);
+      setSessions(await listPublicExamSessions(recordBook));
+    } catch (cause) {
+      if (isAttemptExpired(cause) || remainingSeconds(attempt) === 0) {
+        setActiveAttempt(null);
+        setError("Время вышло. Попытка завершена.");
+        try {
+          setSessions(await listPublicExamSessions(recordBook));
+        } catch {
+          // Keep the expired attempt closed even if refreshing the public list fails.
+        }
+      } else {
+        setError(publicExamError(cause));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <CommonWrapper>
+    <CommonWrapperTitle title="Экзаменационное тестирование" />
+    {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
+    {activeAttempt ? <AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={sessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session?.testTitle ?? "Экзаменационное тестирование"} busy={busy} onSubmit={finishAttempt} /> : <>
+      <Card className="max-w-3xl gap-4 p-4 sm:p-5">
+        <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={search}>
+          <label className="min-w-0 flex-1 space-y-1.5 text-sm font-medium text-slate-700">
+            Номер зачётной книжки
+            <input autoComplete="off" className={inputClass} inputMode="numeric" maxLength={7} onChange={(event) => { setRecordBook(event.target.value.replace(/\D/g, "").slice(0, 7)); setSearched(false); setSessions([]); setLastResult(null); }} pattern="[0-9]{7}" placeholder="7 цифр" required value={recordBook} />
+          </label>
+          <Button className="shrink-0 bg-blue-700 text-white hover:bg-blue-800" disabled={loading || recordBook.length !== 7} type="submit">{loading ? "Ищу тесты…" : "Найти мои тесты"}</Button>
+        </form>
+      </Card>
+      {searched && <StudentSessions sessions={sessions} busy={busy} result={lastResult} gradeLabel={lastResultGrade} onStart={(sessionId) => void beginAttempt(sessionId)} />}
+    </>}
+  </CommonWrapper>;
+}
+
+function publicExamError(cause: unknown) {
+  const message = errorMessage(cause);
+  if (message.includes("active student profile is required")) return "Не найден активный студенческий профиль с таким номером зачётной книжки.";
+  if (message.includes("record book number must contain")) return "Введите номер зачётной книжки из 7 цифр.";
+  return message;
+}
+
+function TestCatalog({ tests, category, canManageCurrent, canManageExam, onCreate, onIssue, onView, onEdit }: {
+  tests: TestSummary[];
+  category: CatalogCategory;
+  canManageCurrent: boolean;
+  canManageExam: boolean;
+  onCreate: (category: TestCategory) => void;
+  onIssue: (test: TestSummary) => void;
+  onView: (test: TestSummary) => void;
+  onEdit: (test: TestSummary) => void;
+}) {
+  const currentTests = tests.filter((test) => test.type === TestType.CURRENT);
+  const giaTests = tests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.GIA);
+  const preExamTests = tests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.PRE_EXAM);
+  const legacyExamTests = tests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.UNSPECIFIED);
+  const showCurrent = canManageCurrent && (category === "all" || category === "current");
+  const showExam = canManageExam && (category === "all" || category === "exam");
+
+  return <div aria-label="Банк тестов" className="space-y-6">
+    {showCurrent && <TestGroup title="Текущий контроль" description="Самостоятельное тестирование или прохождение под контролем преподавателя." tests={currentTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onCreate={() => onCreate({ type: TestType.CURRENT, examKind: ExamKind.UNSPECIFIED })} />}
+    {showExam && <section aria-label="Экзаменационные тесты" className="space-y-6">
+      {category !== "exam" && <header><h2 className="m-0 text-lg font-semibold text-slate-900">Экзаменационные тесты</h2><p className="mb-0 mt-1 text-sm text-slate-500">Создание и выдача тестов для ГИА и предэкзаменационного тестирования.</p></header>}
+      <TestGroup title="ГИА" description="Государственная итоговая аттестация." tests={giaTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onCreate={() => onCreate({ type: TestType.EXAM, examKind: ExamKind.GIA })} />
+      <TestGroup title="Предэкзаменационное тестирование" description="Тесты для подготовки к экзамену и итоговой аттестации." tests={preExamTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onCreate={() => onCreate({ type: TestType.EXAM, examKind: ExamKind.PRE_EXAM })} />
+      {legacyExamTests.length > 0 && <TestGroup title="Не классифицированы" description="У старых экзаменационных тестов пока не выбран вид." tests={legacyExamTests} onIssue={onIssue} onView={onView} onEdit={onEdit} />}
+    </section>}
+    {!showCurrent && !showExam && <EmptyPanel title="Нет доступа к разделу" description="Для этого раздела тестирования не назначено право доступа." />}
+  </div>;
+}
+
+function TestGroup({ title, description, tests, onIssue, onView, onEdit, onCreate }: {
+  title: string;
+  description: string;
+  tests: TestSummary[];
+  onIssue: (test: TestSummary) => void;
+  onView: (test: TestSummary) => void;
+  onEdit: (test: TestSummary) => void;
+  onCreate?: () => void;
+}) {
+  return <section aria-label={title} className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+    <header className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 rounded-full bg-violet-500" />{title}</h3><p className="mb-0 mt-1 text-sm text-slate-500">{description}</p></div>{onCreate && <Button className="shrink-0 gap-2" size="lg" onClick={onCreate}><Plus aria-hidden="true" />Создать тест</Button>}</header>
+    {tests.length === 0 ? <p className="m-0 rounded-lg bg-slate-50 px-3 py-3 text-sm text-slate-500">В этом блоке пока нет тестов.</p> : <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{tests.map((test) => <TestCard key={test.id.toString()} test={test} onIssue={onIssue} onView={onView} onEdit={onEdit} />)}</div>}
+  </section>;
+}
+
+function TestCard({ test, onIssue, onView, onEdit }: { test: TestSummary; onIssue: (test: TestSummary) => void; onView: (test: TestSummary) => void; onEdit: (test: TestSummary) => void }) {
+  return <Card className="gap-1.5 rounded-lg bg-slate-50 px-3 py-2.5 shadow-none ring-0">
+    <div className="flex items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700"><ClipboardCheck aria-hidden="true" className="size-4" /></span><h4 className="m-0 min-w-0 break-words text-base font-semibold text-slate-900">{test.title}</h4></div>
+    <div aria-label="Дисциплина, курс и факультет" className="flex min-w-0 flex-wrap items-center gap-1.5"><span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-violet-300 bg-white px-2.5 py-1 text-xs text-violet-700"><BookOpen aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 break-words"><span className="font-semibold">Дисциплина:</span> {disciplineTitle(test.discipline, test.subject)}</span></span><span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-violet-300 bg-white px-2.5 py-1 text-xs text-violet-700"><GraduationCap aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 break-words"><span className="font-semibold">Курс:</span> {educationCourseTitle(test.course)}</span></span><span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-violet-300 bg-white px-2.5 py-1 text-xs text-violet-700"><Building2 aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 break-words"><span className="font-semibold">Факультет:</span> {educationFacultyLabels[test.faculty] ?? "Факультет не указан"}</span></span></div>
+    <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-xs text-slate-500"><span className="font-medium text-slate-600">Оценки:</span><span>Отлично от {test.excellentFromPercent}%</span><span>Хорошо от {test.goodFromPercent}%</span><span>Удовлетворительно от {test.satisfactoryFromPercent}%</span></div>
+    <div className="flex items-center justify-between gap-3"><span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{questionCountTitle(test.questionCount)}</span><CommonPopover items={[
+      { label: "Просмотр", icon: <Eye aria-hidden="true" className="size-4" />, onClick: () => onView(test) },
+      { label: "Редактировать", icon: <Pencil aria-hidden="true" className="size-4" />, onClick: () => onEdit(test) },
+      { label: "Выдать", icon: <UsersRound aria-hidden="true" className="size-4" />, onClick: () => onIssue(test) },
+    ]} /></div>
+  </Card>;
+}
+function TestDetails({ test, onBack, onEdit }: { test: Test; onBack: () => void; onEdit: () => void }) {
+  return <Card className="gap-4 p-4 sm:p-5">
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex min-w-0 items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700"><ClipboardCheck aria-hidden="true" className="size-5" /></span>
+        <div className="min-w-0">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-violet-700">{testCategoryTitle(test.type, test.examKind)}</span>
+          <h2 className="m-0 mt-1 break-words text-xl font-semibold leading-6 text-slate-900">{test.title}</h2>
+          <p className="mb-0 mt-1 text-sm text-slate-500">Банк тестов · {questionCountTitle(test.questions.length)}</p>
+        </div>
+      </div>
+      <div className="flex shrink-0 gap-2"><Button variant="outline" onClick={onBack}>К банку</Button><Button className="bg-blue-700 text-white hover:bg-blue-800" onClick={onEdit}><Pencil aria-hidden="true" className="size-4" />Редактировать</Button></div>
+    </header>
+
+    <section className="flex flex-wrap gap-1.5" aria-label="Параметры теста">
+      <TestDetailChip label="Дисциплина" value={disciplineTitle(test.discipline, test.subject)} />
+      <TestDetailChip label="Факультет" value={educationFacultyLabels[test.faculty] ?? "Факультет не указан"} />
+      <TestDetailChip label="Курс" value={educationCourseTitle(test.course)} />
+    </section>
+
+    <section className="space-y-1.5" aria-label="Пороги оценок">
+      <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-slate-500">Пороги оценок</h3>
+      <div className="grid gap-1.5 sm:grid-cols-3">
+        <GradeThreshold label="Отлично" value={test.excellentFromPercent} tone="emerald" />
+        <GradeThreshold label="Хорошо" value={test.goodFromPercent} tone="blue" />
+        <GradeThreshold label="Удовлетворительно" value={test.satisfactoryFromPercent} tone="amber" />
+      </div>
+    </section>
+
+    <section className="space-y-3" aria-label="Вопросы теста">
+      <div className="flex items-center justify-between gap-3"><div><h3 className="m-0 text-base font-semibold text-slate-900">Вопросы</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">Содержание и правильные ответы</p></div><span className="shrink-0 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">{questionCountTitle(test.questions.length)}</span></div>
+      <div className="space-y-3">
+        {test.questions.map((question, index) => <article key={question.id.toString()} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+          <div className="flex items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-violet-100 text-sm font-semibold text-violet-800 ring-1 ring-inset ring-violet-200">{index + 1}</span><h4 className="m-0 min-w-0 break-words pt-1 text-base font-semibold leading-6 text-slate-900">{question.prompt}</h4></div>
+          <ul className="mb-0 mt-4 grid list-none gap-2 pl-0 sm:grid-cols-2">
+            {question.options.map((option, optionIndex) => <li key={option.id.toString()} className={`flex min-h-14 min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm sm:px-4 sm:text-base ${option.isCorrect ? "border-emerald-200 bg-emerald-50/80 text-emerald-900" : "border-slate-200 bg-white text-slate-700"}`}>
+              <span className={`grid size-7 shrink-0 place-items-center rounded-lg text-xs font-semibold ${option.isCorrect ? "bg-white text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{optionIndex + 1}</span>
+              <span className="min-w-0 flex-1 break-words">{option.text}</span>
+              {option.isCorrect && <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-700"><CheckCircle2 aria-hidden="true" className="size-3.5" />Верный ответ</span>}
+            </li>)}
+          </ul>
+        </article>)}
+      </div>
+    </section>
+  </Card>;
+}
+
+function TestDetailChip({ label, value }: { label: string; value: string }) {
+  return <div className="min-w-36 rounded-lg bg-violet-50/80 px-2.5 py-1.5"><span className="block text-[9px] font-medium uppercase tracking-wide text-slate-500">{label}</span><span className="block text-sm font-medium text-violet-800">{value}</span></div>;
+}
+
+function GradeThreshold({ label, value, tone }: { label: string; value: number; tone: "emerald" | "blue" | "amber" }) {
+  const styles = {
+    emerald: "border-emerald-100 bg-emerald-50 text-emerald-900",
+    blue: "border-blue-100 bg-blue-50 text-blue-900",
+    amber: "border-amber-100 bg-amber-50 text-amber-900",
+  };
+  return <div className={`flex min-h-12 items-center justify-between gap-3 rounded-xl border px-3.5 py-2 text-sm ${styles[tone]}`}><span className="font-medium">{label}</span><strong className="shrink-0 text-base">от {value}%</strong></div>;
+}
+
+function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { category: TestCategory; initialTest?: Test; busy: boolean; onCancel: () => void; onCreate: (input: TestDraft) => Promise<void> }) {
+  const [title, setTitle] = useState(() => initialTest?.title ?? "");
+  const [discipline, setDiscipline] = useState<TestDiscipline | "">(() => initialTest?.discipline ?? "");
+  const [faculty, setFaculty] = useState<UserStudentFaculty | "">(() => initialTest?.faculty ?? "");
+  const [course, setCourse] = useState<UserStudentCourse | "">(() => initialTest?.course ?? "");
+  const [excellentFromPercent, setExcellentFromPercent] = useState(() => initialTest?.excellentFromPercent ?? 90);
+  const [goodFromPercent, setGoodFromPercent] = useState(() => initialTest?.goodFromPercent ?? 80);
+  const [satisfactoryFromPercent, setSatisfactoryFromPercent] = useState(() => initialTest?.satisfactoryFromPercent ?? 70);
+  const [gradeError, setGradeError] = useState("");
+  const [questions, setQuestions] = useState(() => initialTest?.questions.length ? initialTest.questions.map((question) => ({ prompt: question.prompt, options: question.options.map((option) => ({ text: option.text, isCorrect: option.isCorrect })) })) : [{ prompt: "", options: [{ text: "", isCorrect: true }, { text: "", isCorrect: false }] }]);
+
+  const updateQuestion = (index: number, patch: Partial<(typeof questions)[number]>) => setQuestions((current) => current.map((question, i) => i === index ? { ...question, ...patch } : question));
+  const updateOption = (questionIndex: number, optionIndex: number, text: string) => setQuestions((current) => current.map((question, i) => i === questionIndex ? { ...question, options: question.options.map((option, j) => j === optionIndex ? { ...option, text } : option) } : question));
+  const toggleCorrect = (questionIndex: number, optionIndex: number) => setQuestions((current) => current.map((question, i) => {
+    if (i !== questionIndex) return question;
+    if (question.options[optionIndex]?.isCorrect && question.options.filter((option) => option.isCorrect).length === 1) return question;
+    return { ...question, options: question.options.map((option, j) => j === optionIndex ? { ...option, isCorrect: !option.isCorrect } : option) };
+  }));
+  const addQuestion = () => setQuestions((current) => [...current, { prompt: "", options: [{ text: "", isCorrect: true }, { text: "", isCorrect: false }] }]);
+  const addOption = (questionIndex: number) => setQuestions((current) => current.map((question, i) => i === questionIndex ? { ...question, options: [...question.options, { text: "", isCorrect: false }] } : question));
+  const removeQuestion = (index: number) => setQuestions((current) => current.length > 1 ? current.filter((_, i) => i !== index) : current);
+  const removeOption = (questionIndex: number, optionIndex: number) => setQuestions((current) => current.map((question, i) => {
+    if (i !== questionIndex || question.options.length <= 2) return question;
+    const removedCorrect = question.options[optionIndex]?.isCorrect;
+    const options = question.options.filter((_, j) => j !== optionIndex);
+    if (removedCorrect && !options.some((option) => option.isCorrect)) options[0] = { ...options[0], isCorrect: true };
+    return { ...question, options };
+  }));
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (discipline === "" || faculty === "" || course === "") return;
+    if (excellentFromPercent <= goodFromPercent || goodFromPercent <= satisfactoryFromPercent) {
+      setGradeError("Пороги должны идти по убыванию: отлично, хорошо, удовлетворительно.");
+      return;
+    }
+    setGradeError("");
+    void onCreate({
+      title: title.trim(), discipline, faculty, course, ...category,
+      excellentFromPercent, goodFromPercent, satisfactoryFromPercent,
+      questions: questions.map((question) => ({ prompt: question.prompt.trim(), options: question.options.map((option) => ({ text: option.text.trim(), isCorrect: option.isCorrect })) })),
+    });
+  };
+
+  return <Card className="w-full p-4 sm:p-6">
+    <form className="space-y-5" onSubmit={submit}>
+      <header className="flex items-start justify-between gap-3">
+        <div><h2 className="m-0 text-lg font-semibold text-slate-900">{initialTest ? "Редактирование теста" : category.type === TestType.CURRENT ? "Новый тест текущего контроля" : `Новый экзаменационный тест · ${examKindTitle(category.examKind)}`}</h2><p className="mb-0 mt-1 text-sm text-slate-500">Для каждого вопроса отметьте один или несколько правильных ответов. Группу указывайте при выдаче сессии.</p></div>
+        <Button aria-label="Назад к выбору теста" className="shrink-0 gap-2" type="button" variant="outline" onClick={onCancel}><ArrowLeft aria-hidden="true" className="size-4" />Назад</Button>
+      </header>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Название"><input className={inputClass} required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Например, Анатомия: контрольная работа" /></Field>
+        <Field label="Дисциплина"><select className={inputClass} required value={discipline} onChange={(event) => setDiscipline(event.target.value === "" ? "" : Number(event.target.value) as TestDiscipline)}><option value="">Выберите дисциплину</option><option value={TestDiscipline.ANATOMY}>Анатомия</option><option value={TestDiscipline.PATHOPHYSIOLOGY}>Патофизиология</option><option value={TestDiscipline.PHYSIOLOGY}>Физиология</option></select></Field>
+        <Field label="Факультет"><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); }}><option value="">Выберите факультет</option>{educationFacultyOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></Field>
+        <Field label="Курс"><select className={inputClass} required disabled={faculty === ""} value={course} onChange={(event) => setCourse(event.target.value === "" ? "" : Number(event.target.value) as UserStudentCourse)}><option value="">Выберите курс</option>{(faculty === "" ? [] : educationCoursesByFaculty[faculty] ?? []).map((value) => <option key={value} value={value}>{educationCourseTitle(value)}</option>)}</select></Field>
+      </div>
+      <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <header><h3 className="m-0 text-sm font-semibold text-slate-800">Пороги оценок</h3><p className="mb-0 mt-1 text-xs text-slate-500">Минимальный процент правильных ответов для каждой оценки.</p></header>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="Отлично, от %"><input className={inputClass} type="number" min={1} max={100} required value={excellentFromPercent} onChange={(event) => setExcellentFromPercent(Number(event.target.value))} /></Field>
+          <Field label="Хорошо, от %"><input className={inputClass} type="number" min={1} max={100} required value={goodFromPercent} onChange={(event) => setGoodFromPercent(Number(event.target.value))} /></Field>
+          <Field label="Удовлетворительно, от %"><input className={inputClass} type="number" min={1} max={100} required value={satisfactoryFromPercent} onChange={(event) => setSatisfactoryFromPercent(Number(event.target.value))} /></Field>
+        </div>
+        {gradeError && <p className="m-0 text-sm text-red-700" role="alert">{gradeError}</p>}
+      </section>
+      <div className="space-y-4">
+        {questions.map((question, index) => (
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-4" key={index}>
+            <div className="mb-3 flex items-center justify-between gap-3"><h3 className="m-0 text-sm font-semibold text-slate-800">Вопрос {index + 1}</h3><Button className="h-8 px-2 text-slate-500" variant="ghost" type="button" onClick={() => removeQuestion(index)} disabled={questions.length <= 1}>Удалить</Button></div>
+            <Field label="Текст вопроса"><textarea className={`${inputClass} h-auto min-h-20 resize-y py-2`} required value={question.prompt} onChange={(event) => updateQuestion(index, { prompt: event.target.value })} /></Field>
+            <fieldset className="mt-4 space-y-2">
+              <legend className="mb-2 text-xs font-medium text-slate-600">Варианты ответа · отметьте все правильные</legend>
+              {question.options.map((option, optionIndex) => (
+                <div className="flex items-center gap-2" key={optionIndex}>
+                  <input aria-label={`Вариант ${optionIndex + 1} правильный`} checked={option.isCorrect} className="size-4 accent-blue-700" onChange={() => toggleCorrect(index, optionIndex)} type="checkbox" />
+                  <input className={`${inputClass} flex-1`} required value={option.text} onChange={(event) => updateOption(index, optionIndex, event.target.value)} placeholder={`Вариант ${optionIndex + 1}`} />
+                  <Button aria-label={`Удалить вариант ${optionIndex + 1}`} className="size-8 p-0 text-slate-500" disabled={question.options.length <= 2} type="button" variant="ghost" onClick={() => removeOption(index, optionIndex)}><X className="size-4" /></Button>
+                </div>
+              ))}
+              <Button className="h-8 px-2 text-blue-700" type="button" variant="ghost" onClick={() => addOption(index)}><Plus className="size-4" />Добавить вариант</Button>
+            </fieldset>
+          </section>
+        ))}
+      </div>
+      <div className="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-4">
+        <Button type="button" variant="outline" onClick={addQuestion}><Plus className="size-4" />Добавить вопрос</Button>
+        <div className="flex gap-2"><Button type="button" variant="outline" onClick={onCancel}>Отмена</Button><Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy}>{busy ? "Сохраняю…" : initialTest ? "Сохранить изменения" : "Сохранить тест"}</Button></div>
+      </div>
+    </form>
+  </Card>;
+}
+
+function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue, onUpdate }: { test: TestSummary | Test; initialSession?: TestSession; busy: boolean; onCancel: () => void; onIssue: (test: TestSummary, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null) => Promise<void>; onUpdate?: (sessionId: bigint, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, status: SessionStatus) => Promise<void> }) {
+  const listStudentGroups = useUserProvider((state) => state.listStudentGroups);
+  const isExam = test.type === TestType.EXAM;
+  const testQuestionCount = "questions" in test ? test.questions.length : test.questionCount;
+  const initialOpen = timestampDate(initialSession?.opensAt);
+  const initialClose = timestampDate(initialSession?.closesAt);
+  const [mode, setMode] = useState<SessionMode>(initialSession?.mode ?? (isExam ? SessionMode.SUPERVISED : SessionMode.SELF));
+  const initialHasWindow = initialSession?.mode === SessionMode.SUPERVISED;
+  const [targetScope, setTargetScope] = useState<SessionScope>(initialSession?.targetScope ?? SessionScope.UNSPECIFIED);
+  const [durationMinutes, setDurationMinutes] = useState(initialSession?.durationMinutes ?? 20);
+  const [questionCount, setQuestionCount] = useState(initialSession?.questionCount ?? testQuestionCount);
+  const [sessionDate, setSessionDate] = useState(initialHasWindow && initialOpen ? dateInputValue(initialOpen) : "");
+  const [openingTime, setOpeningTime] = useState(initialHasWindow && initialOpen ? timeInputValue(initialOpen) : "");
+  const [closingTime, setClosingTime] = useState(initialHasWindow && initialClose ? timeInputValue(initialClose) : "");
+  const [status, setStatus] = useState<SessionStatus>(initialSession?.status ?? SessionStatus.OPEN);
+  const [availableGroups, setAvailableGroups] = useState<string[]>([]);
+  const [selectedGroups, setSelectedGroups] = useState<string[]>(initialSession?.targets.map((target) => target.groupCode) ?? []);
+  const [groupsLoading, setGroupsLoading] = useState(false);
+  const [groupsError, setGroupsError] = useState("");
+  const hasAudience = targetScope === SessionScope.COURSE || (targetScope === SessionScope.GROUPS && selectedGroups.length > 0);
+  const validTargetSelection = hasAudience;
+  const needsAvailabilityWindow = isExam || mode === SessionMode.SUPERVISED;
+  const opensAt = needsAvailabilityWindow ? localDateTimeValue(sessionDate, openingTime) : null;
+  const closesAt = needsAvailabilityWindow ? localDateTimeValue(sessionDate, closingTime) : null;
+  const validWindow = !needsAvailabilityWindow || Boolean(opensAt && closesAt && opensAt < closesAt && (status === SessionStatus.CLOSED || closesAt > new Date()));
+  const validQuestionCount = Number.isInteger(questionCount) && questionCount >= 1 && questionCount <= testQuestionCount;
+  const canShowOpening = validTargetSelection && needsAvailabilityWindow && Boolean(sessionDate);
+  const canShowClosing = canShowOpening && Boolean(openingTime);
+  const canShowAttemptSettings = validTargetSelection && (!needsAvailabilityWindow || Boolean(sessionDate && openingTime && closingTime));
+
+  useEffect(() => {
+    if (targetScope !== SessionScope.GROUPS) return;
+    let cancelled = false;
+    setGroupsLoading(true);
+    setGroupsError("");
+    setAvailableGroups([]);
+    void listStudentGroups(test.faculty, test.course)
+      .then((groups) => { if (!cancelled) setAvailableGroups([...new Set([...groups, ...(initialSession?.targets.map((target) => target.groupCode) ?? [])])]); })
+      .catch((cause) => { if (!cancelled) setGroupsError(errorMessage(cause)); })
+      .finally(() => { if (!cancelled) setGroupsLoading(false); });
+    return () => { cancelled = true; };
+  }, [targetScope, test.faculty, test.course, listStudentGroups, initialSession]);
+
+  const changeMode = (nextMode: SessionMode) => {
+    setMode(nextMode);
+    setSessionDate("");
+    setOpeningTime("");
+    setClosingTime("");
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!validWindow || !validQuestionCount || !validTargetSelection || groupsLoading) return;
+    const targets = targetScope === SessionScope.GROUPS ? selectedGroups.map((groupCode) => {
+      const previous = initialSession?.targets.find((target) => target.groupCode === groupCode);
+      return {
+        groupCode, faculty: previous?.faculty || educationFacultyLabels[test.faculty] || "", specialty: previous?.specialty ?? "",
+        discipline: previous?.discipline || disciplineTitle(test.discipline, test.subject), semester: previous?.semester ?? "",
+      };
+    }) : [];
+    if (initialSession && onUpdate) {
+      void onUpdate(initialSession.id, mode, targetScope, targets, durationMinutes, questionCount, opensAt, closesAt, status);
+    } else if (!("questions" in test)) {
+      void onIssue(test, mode, targetScope, targets, durationMinutes, questionCount, opensAt, closesAt);
+    }
+  };
+
+  return <Card className="w-full overflow-visible p-4 sm:p-6">
+    <form className="space-y-5" onSubmit={submit}>
+      <header className="flex items-start justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold text-slate-900">{initialSession ? "Редактировать сессию" : "Выдать тестирование"}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{test.title} · {disciplineTitle(test.discipline, test.subject)} · {educationFacultyLabels[test.faculty]} · {educationCourseTitle(test.course)}</p></div><Button aria-label="Назад к списку сессий" className="shrink-0 gap-2" type="button" variant="outline" onClick={onCancel}><ArrowLeft aria-hidden="true" className="size-4" />Назад</Button></header>
+
+      <Field label="Кому назначить"><select className={inputClass} required value={targetScope} onChange={(event) => { setTargetScope(Number(event.target.value) as SessionScope); setSelectedGroups([]); setSessionDate(""); setOpeningTime(""); setClosingTime(""); }}><option value={SessionScope.UNSPECIFIED}>Выберите аудиторию</option><option value={SessionScope.COURSE}>Всему курсу</option><option value={SessionScope.GROUPS}>Отдельным группам</option></select></Field>
+
+      {targetScope === SessionScope.GROUPS && <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <header className="flex flex-wrap items-center justify-between gap-2"><h3 className="m-0 text-sm font-semibold text-slate-800">Выберите группы</h3><span className="rounded-full bg-white px-2.5 py-1 text-xs text-slate-600">Выбрано: {selectedGroups.length}</span></header>
+        {groupsLoading ? <p className="m-0 text-sm text-slate-500">Загружаю группы из MDM…</p>
+          : groupsError ? <p className="m-0 text-sm text-red-700" role="alert">{groupsError}</p>
+            : availableGroups.length === 0 ? <p className="m-0 text-sm text-slate-500">Для этого факультета и курса группы не найдены.</p>
+              : <div className="grid max-h-56 gap-1.5 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+                {availableGroups.map((group) => <label className="flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm text-slate-700" key={group}>
+                  <input checked={selectedGroups.includes(group)} className="size-4 accent-blue-700" onChange={(event) => setSelectedGroups((current) => event.target.checked ? [...current, group] : current.filter((item) => item !== group))} type="checkbox" />
+                  <span>{group}</span>
+                </label>)}
+              </div>}
+      </section>}
+
+      {validTargetSelection && !isExam && <section className="space-y-2.5" aria-labelledby="session-mode-title">
+        <div><h3 className="m-0 text-sm font-semibold text-slate-800" id="session-mode-title">Как проходит тестирование</h3><p className="mb-0 mt-1 text-xs text-slate-500">Выберите формат для студентов выбранной аудитории.</p></div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button aria-pressed={mode === SessionMode.SELF} className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${mode === SessionMode.SELF ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:bg-slate-50"}`} onClick={() => changeMode(SessionMode.SELF)} type="button">
+            <span className="block text-sm font-semibold text-slate-900">Самостоятельно</span><span className="mt-1 block text-xs leading-5 text-slate-600">Тест появится в личном кабинете назначенных студентов и будет доступен в любое время.</span>
+          </button>
+          <button aria-pressed={mode === SessionMode.SUPERVISED} className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${mode === SessionMode.SUPERVISED ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:bg-slate-50"}`} onClick={() => changeMode(SessionMode.SUPERVISED)} type="button">
+            <span className="block text-sm font-semibold text-slate-900">Под контролем преподавателя</span><span className="mt-1 block text-xs leading-5 text-slate-600">Укажите дату и время, когда студентам будет разрешено начать тест.</span>
+          </button>
+        </div>
+      </section>}
+
+      {validTargetSelection && needsAvailabilityWindow && <div className="grid items-start gap-3 md:grid-cols-3">
+        <SessionDatePicker label="Дата сессии" value={sessionDate} min={!initialSession ? dateInputValue(new Date()) : undefined} onChange={(value) => { setSessionDate(value); setOpeningTime(""); setClosingTime(""); }} />
+        {canShowOpening && <TimePicker label="Время открытия" value={openingTime} onChange={(value) => { setOpeningTime(value); setClosingTime(""); }} />}
+        {canShowClosing && <TimePicker label="Время закрытия" value={closingTime} onChange={setClosingTime} />}
+      </div>}
+
+      {canShowAttemptSettings && needsAvailabilityWindow && !validWindow && <p className="m-0 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Время закрытия должно быть позже времени открытия и не должно быть в прошлом.</p>}
+
+      {canShowAttemptSettings && <div className="grid items-start gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5"><label className="block h-5 text-xs font-medium leading-5 text-slate-600" htmlFor="session-duration">Время на попытку, минут</label><input className={inputClass} id="session-duration" type="number" min={1} max={600} required value={durationMinutes} onChange={(event) => setDurationMinutes(Number(event.target.value))} /></div>
+        <div className="space-y-1.5">
+          <div className="flex h-5 items-center justify-between gap-2 text-xs font-medium leading-5 text-slate-600"><label htmlFor="session-question-count">Вопросов в одной попытке</label><span className="h-5 rounded-full bg-slate-100 px-2 text-[10px] leading-5 text-slate-500">Всего: {questionCountTitle(testQuestionCount)}</span></div>
+          <input aria-invalid={!validQuestionCount} className={inputClass} id="session-question-count" type="number" min={1} max={testQuestionCount} required value={questionCount} onChange={(event) => setQuestionCount(Number(event.target.value))} />
+        </div>
+      </div>}
+
+      {canShowAttemptSettings && mode === SessionMode.SELF && !isExam && <p className="m-0 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Назначенные студенты увидят тест в личном кабинете. Дата открытия и закрытия не задаются.</p>}
+      {canShowAttemptSettings && initialSession && <Field label="Статус сессии"><select className={inputClass} value={status} onChange={(event) => setStatus(Number(event.target.value) as SessionStatus)}><option value={SessionStatus.OPEN}>Открыта</option><option value={SessionStatus.CLOSED}>Закрыта</option></select></Field>}
+      {canShowAttemptSettings && <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><Button type="button" variant="outline" onClick={onCancel}>Отмена</Button><Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy || !validWindow || !validQuestionCount || !validTargetSelection || groupsLoading}>{busy ? "Сохраняю…" : initialSession ? "Сохранить сессию" : "Выдать сессию"}</Button></div>}
+    </form>
+  </Card>;
+}
+
+function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEditSession, onViewTest, onEditTest }: { category: CatalogCategory; sessions: TestSession[]; busy: boolean; onClose: (session: TestSession) => void; onStatistics: (session: TestSession) => void; onEditSession: (session: TestSession) => void; onViewTest: (session: TestSession) => void; onEditTest: (session: TestSession) => void }) {
+  const [datePreset, setDatePreset] = useState<"all" | "today" | "tomorrow" | "week" | "custom">("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const categorySessions = sessions.filter((session) => category === "all" || (category === "current" ? session.type === TestType.CURRENT : session.type === TestType.EXAM));
+  const visibleSessions = categorySessions.filter((session) => sessionMatchesDateRange(session, datePreset, dateFrom, dateTo));
+  const dateGroups = groupSessionsByDate(visibleSessions);
+
+  return <div className="space-y-5" aria-label="Выданные сессии">
+    <section aria-label="Период сессий" className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <h2 className="m-0 shrink-0 text-sm font-semibold text-slate-900">Период сессий</h2>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {[["all", "Весь период"], ["today", "Сегодня"], ["tomorrow", "Завтра"], ["week", "7 дней"], ["custom", "Свои даты"]].map(([value, label]) => <button key={value} aria-pressed={datePreset === value} className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${datePreset === value ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`} onClick={() => setDatePreset(value as typeof datePreset)} type="button">{label}</button>)}
+        {datePreset === "custom" && <>
+          <label className="flex items-center gap-1 text-xs text-slate-500">С <input aria-label="Дата начала периода" className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" max={dateTo || undefined} type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
+          <label className="flex items-center gap-1 text-xs text-slate-500">По <input aria-label="Дата окончания периода" className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" min={dateFrom || undefined} type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
+        </>}
+      </div>
+    </section>
+    {!sessions.length ? <EmptyPanel title="Сессий пока нет" description="Создайте тест и выдайте его курсу или выбранным группам." />
+      : !categorySessions.length ? <EmptyPanel title="В этой категории сессий пока нет" description="Выберите другую категорию или посмотрите все сессии." />
+        : !visibleSessions.length ? <EmptyPanel title="За этот период сессий нет" description="Измените период или выберите «Весь период»." />
+          : dateGroups.map((group) => <section key={group.key} className="space-y-2">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="m-0 text-base font-semibold capitalize text-slate-900">{group.date ? formatSessionDate(group.date) : "Дата не указана"}</h2>
+        <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700">{sessionCountTitle(group.sessions.length)}</span>
+      </header>
+      <div className="space-y-2">
+        {group.sessions.map((session) => {
+          const windowState = sessionWindowState(session);
+          const statusLabel = windowState === "scheduled" ? "Запланирована" : windowState === "open" ? "Открыта" : "Закрыта";
+          const statusClass = windowState === "open"
+            ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200"
+            : windowState === "scheduled"
+              ? "bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200"
+              : "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200";
+          const targetCount = session.targets.length;
+          return <Card key={session.id.toString()} className="gap-0 p-3 shadow-none sm:p-3.5">
+            <header className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="m-0 break-words text-base font-semibold leading-5 text-slate-900">{session.testTitle}</h3>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5">{testCategoryTitle(session.type, session.examKind)}</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5">{session.mode === SessionMode.SUPERVISED ? "Под контролем" : "Самостоятельно"}</span>
+                  <span className="rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-800">{questionCountTitle(session.questionCount)}</span>
+                  <span className="rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-800">{session.durationMinutes} мин. на попытку</span>
+                  <span className="rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-800">{session.targetScope === SessionScope.COURSE ? "Весь курс" : groupCountTitle(targetCount)}</span>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass}`}>
+                  <span aria-hidden="true" className={`size-1.5 rounded-full ${windowState === "open" ? "bg-emerald-500" : windowState === "scheduled" ? "bg-blue-500" : "bg-slate-400"}`} />
+                  {statusLabel}
+                </span>
+                <CommonPopover items={[
+                  { label: "Результаты", icon: <BarChart3 aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onStatistics(session) },
+                  { label: "Редактировать сессию", icon: <Pencil aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onEditSession(session) },
+                  { label: "Просмотр теста", icon: <Eye aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onViewTest(session) },
+                  { label: "Редактировать тест", icon: <BookOpen aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onEditTest(session) },
+                  ...(session.status === SessionStatus.OPEN ? [{ label: "Закрыть сессию", icon: <X aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: busy, onClick: () => onClose(session) }] : []),
+                ]} />
+              </div>
+            </header>
+
+            <div className="mt-2.5 grid gap-2.5 border-t border-slate-100 pt-2.5 sm:grid-cols-2">
+              <section className="min-w-0">
+                <h4 className="mb-1 mt-0 text-[10px] font-semibold uppercase tracking-wide text-slate-500">{session.mode === SessionMode.SUPERVISED ? "Окно прохождения" : "Доступность"}</h4>
+                {session.mode === SessionMode.SUPERVISED
+                  ? <div className="grid grid-cols-2 gap-1.5"><SessionTimeBlock compact label="Открытие" value={formatSessionClock(session.opensAt)} /><SessionTimeBlock compact label="Закрытие" value={formatSessionClock(session.closesAt)} /></div>
+                  : <div className="rounded-lg bg-emerald-50 px-3 py-2 text-xs leading-5 text-emerald-800">Личный кабинет студентов · без временного окна</div>}
+              </section>
+
+              <section className="min-w-0">
+                <h4 className="mb-1 mt-0 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Кому назначено</h4>
+                <SessionAudience session={session} />
+              </section>
+            </div>
+          </Card>;
+        })}
+      </div>
+    </section>)}
+  </div>;
+}
+
+function SessionTimeBlock({ label, value, compact = false }: { label: string; value: string; compact?: boolean }) {
+  return <div className={`rounded-lg bg-blue-50 ${compact ? "px-2 py-1" : "px-2.5 py-1.5"}`}>
+    <span className="block text-[10px] font-medium uppercase tracking-wide text-blue-700">{label}</span>
+    <strong className={`${compact ? "text-xs" : "text-sm"} mt-0.5 block leading-5 text-slate-900`}>{value}</strong>
+  </div>;
+}
+
+function SessionAudience({ session }: { session: TestSession }) {
+  if (session.targetScope === SessionScope.COURSE) {
+    return <div className="rounded-lg bg-emerald-50 px-2.5 py-1.5">
+      <span className="block text-[10px] font-medium uppercase tracking-wide text-emerald-700">Назначено</span>
+      <span className="text-xs font-medium text-emerald-900">Весь курс · {educationFacultyLabels[session.faculty] ?? "Факультет не указан"} · {educationCourseTitle(session.course)}</span>
+    </div>;
+  }
+  return <div className="space-y-1">
+    {session.targets.length === 0 ? <p className="m-0 rounded-md bg-slate-50 px-2 py-1.5 text-xs text-slate-500">Группы не указаны</p> : <div className="flex flex-wrap gap-1">
+      {session.targets.map((target) => {
+        const details = [target.faculty || educationFacultyLabels[session.faculty], target.specialty, target.discipline, target.semester].filter(Boolean).join(" · ");
+        return <div className="min-w-0 max-w-full rounded-md bg-violet-50 px-2 py-1" key={target.id.toString()}>
+          <strong className="block text-xs text-violet-900">Группа {target.groupCode}</strong>
+          {details && <span className="block break-words text-[10px] leading-4 text-slate-600">{details}</span>}
+        </div>;
+      })}
+    </div>}
+  </div>;
+}
+
+type SessionAttempt = SessionStatistics["attempts"][number];
+type SessionLearner = { userId: bigint; fullName: string; groupCode: string; attempt?: SessionAttempt };
+
+function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack: () => void }) {
+  const listStudentGroupMembers = useUserProvider((state) => state.listStudentGroupMembers);
+  const [statistics, setStatistics] = useState<SessionStatistics | null>(null);
+  const [students, setStudents] = useState<StudentGroupMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [rosterError, setRosterError] = useState("");
+  const [resetError, setResetError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [resettingUserId, setResettingUserId] = useState<bigint | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    setRosterError("");
+    try {
+      const nextStatistics = await fetchSessionStatistics(sessionId);
+      setStatistics(nextStatistics);
+      const session = nextStatistics.session;
+      if (!session) throw new Error("Сервис тестирования не вернул сессию");
+      const groupCodes = session.targetScope === SessionScope.GROUPS ? session.targets.map((target) => target.groupCode) : [];
+      try {
+        setStudents(await listStudentGroupMembers(Number(session.faculty), Number(session.course), groupCodes));
+      } catch (cause) {
+        setStudents([]);
+        setRosterError(errorMessage(cause));
+      }
+    } catch (cause) {
+      setError(errorMessage(cause));
+      setStatistics(null);
+      setStudents([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [listStudentGroupMembers, sessionId]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const rows = new Map<string, SessionLearner>();
+  for (const student of students) rows.set(student.userId.toString(), { ...student });
+  for (const attempt of statistics?.attempts ?? []) {
+    const key = attempt.userId.toString();
+    const row = rows.get(key);
+    if (row) row.attempt = attempt;
+    else rows.set(key, { userId: attempt.userId, fullName: `Студент · ID ${key}`, groupCode: attempt.groupCode, attempt });
+  }
+  const learners = [...rows.values()].sort((a, b) => a.groupCode.localeCompare(b.groupCode, "ru") || a.fullName.localeCompare(b.fullName, "ru"));
+  const session = statistics?.session;
+
+  async function resetAttempt(learner: SessionLearner) {
+    if (!learner.attempt || learner.attempt.status !== AttemptStatus.COMPLETED) return;
+    const confirmed = window.confirm(`Удалить результат студента «${learner.fullName}»? Ответы и оценка будут удалены. Он сможет начать заново, пока сессия доступна.`);
+    if (!confirmed) return;
+    setResettingUserId(learner.userId);
+    setResetError("");
+    setNotice("");
+    try {
+      await resetCompletedAttempt(sessionId, learner.userId);
+      setNotice(`Результат студента «${learner.fullName}» удалён. Попытку можно начать заново, пока сессия открыта.`);
+      await load();
+    } catch (cause) {
+      setResetError(errorMessage(cause));
+    } finally {
+      setResettingUserId(null);
+    }
+  }
+
+  return <div className="space-y-3">
+    <Card className="space-y-2 p-3 sm:p-4">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap gap-1.5 text-xs"><span className="rounded-full bg-violet-50 px-2.5 py-1 font-medium text-violet-800">{session ? testCategoryTitle(session.type, session.examKind) : "Сессия"}</span>{session && <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{session.mode === SessionMode.SUPERVISED ? "Под контролем" : "Самостоятельно"}</span>}</div>
+          <h2 className="mb-0 mt-1 text-lg font-semibold text-slate-900">{session?.testTitle ?? "Анализ сессии"}</h2>
+          {session && <p className="mb-0 mt-0.5 text-sm text-slate-500">{disciplineTitle(session.discipline, session.subject)} · {educationFacultyLabels[session.faculty] ?? "Факультет не указан"} · {educationCourseTitle(session.course)}</p>}
+        </div>
+        <Button type="button" variant="outline" className="shrink-0 gap-2" onClick={onBack}><ArrowLeft aria-hidden="true" className="size-4" />К сессиям</Button>
+      </header>
+      {session && <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2 text-xs">
+        <span className="rounded-lg bg-blue-50 px-2.5 py-1.5 font-medium text-blue-800">Окно: {formatSessionClock(session.opensAt)} — {formatSessionClock(session.closesAt)}</span>
+        <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{questionCountTitle(session.questionCount)}</span>
+        <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{session.durationMinutes} мин. на попытку</span>
+        <SessionAudience session={session} />
+      </div>}
+    </Card>
+
+    {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
+    {rosterError && <Notice tone="error" onClose={() => setRosterError("")}>{`Не удалось получить список студентов MDM. Показаны сохранённые попытки: ${rosterError}`}</Notice>}
+    {resetError && <Notice tone="error" onClose={() => setResetError("")}>{resetError}</Notice>}
+    {notice && <Notice tone="success" onClose={() => setNotice("")}>{notice}</Notice>}
+
+    {loading ? <Card className="p-5"><p className="m-0 text-sm text-slate-500">Загружаю студентов и результаты…</p></Card> : statistics && <>
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <KPI label="Назначено студентам" value={String(learners.length)} />
+        <KPI label="Начали" value={String(statistics.startedCount)} />
+        <KPI label="Завершили" value={String(statistics.completedCount)} />
+        <KPI label="Средний результат" value={`${Math.round(statistics.averageScorePercent)}%`} />
+      </div>
+      <Card className="overflow-hidden p-0">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
+          <div><h3 className="m-0 text-base font-semibold text-slate-900">Студенты и попытки</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">Завершённую попытку можно сбросить, чтобы студент прошёл сессию повторно.</p></div>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{learners.length}</span>
+        </header>
+        {learners.length ? <div className="overflow-x-auto"><table className="w-full min-w-[780px] text-left text-sm">
+          <thead><tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><th className="px-4 py-2.5 sm:px-5">Студент</th><th className="px-4 py-2.5">Группа</th><th className="px-4 py-2.5">Статус</th><th className="px-4 py-2.5">Результат</th><th className="w-14 px-4 py-2.5"><span className="sr-only">Действия</span></th></tr></thead>
+          <tbody>{learners.map((learner) => {
+            const status = attemptStatusPresentation(learner.attempt?.status);
+            const completed = learner.attempt?.status === AttemptStatus.COMPLETED;
+            return <tr className="border-b border-slate-50 last:border-0" key={learner.userId.toString()}>
+              <td className="px-4 py-3 sm:px-5"><span className="block font-medium text-slate-900">{learner.fullName}</span><span className="block text-xs text-slate-500">Студент</span></td>
+              <td className="px-4 py-3 text-slate-600">{learner.groupCode || "—"}</td>
+              <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}>{status.title}</span></td>
+              <td className="px-4 py-3 text-slate-600">{completed && learner.attempt ? <><strong className="text-slate-800">{learner.attempt.correctCount}/{learner.attempt.totalCount} · {Math.round(learner.attempt.scorePercent)}%</strong><span className="ml-1 text-xs">{gradeTitle(learner.attempt.scorePercent, statistics.session)}</span></> : learner.attempt?.status === AttemptStatus.IN_PROGRESS ? `В процессе · ${durationTitle(Number(learner.attempt.durationSeconds))}` : learner.attempt?.status === AttemptStatus.EXPIRED ? "Время попытки истекло" : "—"}</td>
+              <td className="px-3 py-2 text-right">{completed && learner.attempt && <CommonPopover items={[{ label: resettingUserId === learner.userId ? "Сбрасываю…" : "Сбросить попытку", icon: <RotateCcw aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: resettingUserId !== null, onClick: () => void resetAttempt(learner) }]} />}</td>
+            </tr>;
+          })}</tbody>
+        </table></div> : <p className="m-0 px-4 py-6 text-sm text-slate-500 sm:px-5">В назначенных группах пока нет активных студентов.</p>}
+      </Card>
+    </>}
+  </div>;
+}
+
+function StudentSessions({ sessions, busy, result, gradeLabel, onStart }: { sessions: StudentSession[]; busy: boolean; result: AttemptResult | null; gradeLabel: string; onStart: (sessionId: bigint) => void }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const availableSessions = sessions.filter((item) => studentSessionIsAvailable(item, now));
+  const current = availableSessions.filter((item) => item.session?.type === TestType.CURRENT);
+  const exam = availableSessions.filter((item) => item.session?.type === TestType.EXAM);
+  return <div className="space-y-5">
+    {result && <Card className="border border-emerald-200 bg-emerald-50 p-5"><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-full bg-white text-emerald-700"><CheckCircle2 className="size-5" /></span><div><h2 className="m-0 text-base font-semibold text-emerald-900">Результат сохранён</h2><p className="mb-0 mt-1 text-sm text-emerald-800">Верно {result.correctCount} из {result.totalCount} · {Math.round(result.scorePercent)}%{gradeLabel ? ` · Оценка: ${gradeLabel}` : ""}</p></div></div></Card>}
+    {availableSessions.length === 0 ? <EmptyPanel title="Нет доступных тестов" description="Сейчас нет тестов, которые можно начать или продолжить." /> : <>
+      {current.length > 0 && <StudentSessionGroup title="Текущий контроль" sessions={current} busy={busy} now={now} onStart={onStart} />}
+      {exam.length > 0 && <StudentSessionGroup title="Экзаменационные тесты" sessions={exam} busy={busy} now={now} onStart={onStart} />}
+    </>}
+  </div>;
+}
+
+function StudentSessionGroup({ title, sessions, busy, now, onStart }: { title: string; sessions: StudentSession[]; busy: boolean; now: Date; onStart: (sessionId: bigint) => void }) {
+  return <section aria-label={title} className="space-y-2.5">
+    <h2 className="m-0 text-lg font-semibold text-slate-900">{title}</h2>
+    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      {sessions.map((item) => {
+        const session = item.session;
+        if (!session) return null;
+        const completed = item.attemptStatus === AttemptStatus.COMPLETED;
+        const expired = item.attemptStatus === AttemptStatus.EXPIRED;
+        const inProgress = item.attemptStatus === AttemptStatus.IN_PROGRESS;
+        const availability = sessionWindowState(session, now);
+        return <Card className="gap-2.5 p-3 sm:p-4" key={session.id.toString()}>
+          <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{session.testTitle}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{disciplineTitle(session.discipline, session.subject)} · {educationCourseTitle(session.course)}</p></div><span className="shrink-0 rounded-full bg-blue-50 px-2 py-1 text-[11px] text-blue-700">{session.mode === SessionMode.SUPERVISED ? "Под контролем" : "Самостоятельно"}</span></div>
+          {session.mode === SessionMode.SUPERVISED
+            ? <div className="grid grid-cols-2 gap-1.5"><SessionTimeBlock label="Открытие" value={formatSessionDateTime(session.opensAt)} /><SessionTimeBlock label="Закрытие" value={formatSessionDateTime(session.closesAt)} /></div>
+            : <p className="m-0 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">Доступно в личном кабинете в любое время, пока сессия открыта.</p>}
+          <div className="flex flex-wrap gap-1.5 text-xs text-slate-600"><span className="rounded-md bg-violet-50 px-2 py-1">{questionCountTitle(session.questionCount)}</span><span className="rounded-md bg-violet-50 px-2 py-1">{session.durationMinutes} мин. на попытку</span>{session.type === TestType.EXAM && <span className="rounded-md bg-violet-50 px-2 py-1">1 попытка</span>}</div>
+          {completed ? <p className="m-0 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">Попытка завершена — повторное прохождение недоступно</p> : expired ? <p className="m-0 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Время попытки истекло — повторное прохождение недоступно</p> : inProgress ? <Button className="w-full bg-blue-700 text-white hover:bg-blue-800" disabled={busy} onClick={() => onStart(session.id)}>Продолжить попытку</Button> : availability === "scheduled" ? <p className="m-0 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">Откроется {formatSessionDateTime(session.opensAt)}</p> : availability === "finished" || availability === "closed" ? <p className="m-0 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600">Окно прохождения закрыто</p> : <Button className="w-full bg-blue-700 text-white hover:bg-blue-800" disabled={busy} onClick={() => onStart(session.id)}>Начать тест</Button>}
+        </Card>;
+      })}
+    </div>
+  </section>;
+}
+
+function AttemptRunner({ attempt, title, busy, onSubmit }: { attempt: Attempt; title: string; busy: boolean; onSubmit: (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[]) => void }) {
+  const [answers, setAnswers] = useState<Record<string, bigint[]>>({});
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(() => remainingSeconds(attempt));
+  const [timeoutSubmitting, setTimeoutSubmitting] = useState(false);
+  const timeoutHandled = useRef(false);
+  const questions = attempt.questions;
+  const totalQuestions = questions.length;
+  const currentQuestion = questions[currentIndex];
+  const answeredCount = questions.filter((question) => (answers[question.id.toString()]?.length ?? 0) > 0).length;
+  const allAnswered = totalQuestions > 0 && answeredCount === totalQuestions;
+  const progressPercent = totalQuestions ? Math.round(((currentIndex + 1) / totalQuestions) * 100) : 0;
+
+  useEffect(() => {
+    const update = () => setSecondsLeft(remainingSeconds(attempt));
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [attempt]);
+
+  const submitAnswers = useCallback(() => {
+    const selected = attempt.questions.flatMap((question) =>
+      (answers[question.id.toString()] ?? []).map((optionId) => ({ questionId: question.id, optionId })),
+    );
+    onSubmit(attempt, selected);
+  }, [answers, attempt, onSubmit]);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    submitAnswers();
+  };
+
+  useEffect(() => {
+    if (secondsLeft > 0 || timeoutHandled.current) return;
+    timeoutHandled.current = true;
+    setTimeoutSubmitting(true);
+    submitAnswers();
+  }, [secondsLeft, submitAnswers]);
+
+  return <Card className="p-3.5 sm:p-5"><form className="space-y-4" onSubmit={submit}>
+    <header className="space-y-3 border-b border-slate-100 pb-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0"><p className="m-0 text-xs font-semibold uppercase tracking-wide text-blue-700">Прохождение теста</p><h1 className="mt-1 break-words text-xl font-semibold text-slate-900">{title}</h1></div>
+        <span className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold tabular-nums ${secondsLeft < 60 ? "bg-red-50 text-red-700" : "bg-blue-50 text-blue-700"}`}><Clock3 aria-hidden="true" className="size-4" />{formatRemaining(secondsLeft)}</span>
+      </div>
+      <div className="space-y-1.5" aria-label="Прогресс прохождения">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span className="font-medium text-slate-700">Вопрос {totalQuestions ? currentIndex + 1 : 0} из {totalQuestions}</span><span className="text-slate-500">Отвечено {answeredCount} из {totalQuestions}</span></div>
+        <div aria-valuemax={100} aria-valuemin={0} aria-valuenow={progressPercent} className="h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar"><div className="h-full rounded-full bg-blue-700 transition-[width] duration-300 ease-out" style={{ width: `${progressPercent}%` }} /></div>
+      </div>
+    </header>
+
+    {currentQuestion ? <div className="space-y-2.5">
+      <aside aria-label="Навигация по вопросам" className="space-y-2">
+        <div className="flex items-center justify-between gap-2"><h2 className="m-0 text-sm font-semibold text-slate-900">Вопросы</h2><span className="text-xs text-slate-500">{answeredCount}/{totalQuestions}</span></div>
+        <div className="flex flex-nowrap gap-1 overflow-x-auto pb-1">
+          {questions.map((question, index) => {
+            const answered = (answers[question.id.toString()]?.length ?? 0) > 0;
+            const current = index === currentIndex;
+            return <button aria-current={current ? "step" : undefined} aria-label={`Вопрос ${index + 1}${answered ? ", отвечен" : ", без ответа"}`} className={`flex size-8 shrink-0 items-center justify-center gap-0.5 rounded-md border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${current ? "border-blue-700 bg-blue-700 text-white" : answered ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"}`} key={question.id.toString()} disabled={busy || timeoutSubmitting} onClick={() => setCurrentIndex(index)} type="button">{index + 1}{answered && !current && <CheckCircle2 aria-hidden="true" className="size-3 shrink-0 text-emerald-600" />}</button>;
+          })}
+        </div>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-slate-100 pt-2 text-xs text-slate-500"><span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-blue-700" />Текущий</span><span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-500" />Отвечен</span><span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-slate-300" />Без ответа</span></div>
+      </aside>
+
+      <section aria-label={`Вопрос ${currentIndex + 1}`} className="min-w-0 rounded-xl bg-slate-50 p-3.5 sm:p-5">
+        <div className="mb-3 flex items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-sm font-semibold text-blue-700 shadow-sm">{currentIndex + 1}</span><h2 className="m-0 whitespace-pre-wrap break-words pt-1 text-base font-semibold leading-6 text-slate-900 sm:text-lg">{currentQuestion.prompt}</h2></div>
+        <fieldset className="min-w-0 space-y-2">
+          <legend className="mb-2 text-xs font-medium text-slate-500">Можно выбрать несколько вариантов</legend>
+          {currentQuestion.options.map((option, optionIndex) => {
+            const selected = answers[currentQuestion.id.toString()]?.includes(option.id) ?? false;
+            return <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-sm transition-colors sm:px-4 ${selected ? "border-blue-300 bg-blue-50 text-slate-900 ring-1 ring-blue-100" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`} key={option.id.toString()}>
+              <input checked={selected} className="size-4 shrink-0 accent-blue-700" disabled={busy || timeoutSubmitting} onChange={(event) => setAnswers((current) => {
+                const key = currentQuestion.id.toString();
+                const selectedOptions = current[key] ?? [];
+                const nextOptions = event.target.checked ? [...selectedOptions, option.id] : selectedOptions.filter((id) => id !== option.id);
+                return { ...current, [key]: nextOptions };
+              })} type="checkbox" />
+              <span className="min-w-0 whitespace-pre-wrap break-words">{option.text}</span>
+              <span className="ml-auto shrink-0 text-xs text-slate-400">{String.fromCharCode(65 + optionIndex)}</span>
+            </label>;
+          })}
+        </fieldset>
+      </section>
+    </div> : <p className="m-0 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">В этой попытке нет доступных вопросов. Вернитесь к списку тестов.</p>}
+
+    <footer className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-3">
+      <Button disabled={busy || timeoutSubmitting || currentIndex === 0 || !currentQuestion} type="button" variant="outline" onClick={() => setCurrentIndex((index) => Math.max(0, index - 1))}><ChevronLeft aria-hidden="true" className="mr-1 size-4" />Назад</Button>
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        {currentIndex < totalQuestions - 1 ? <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy || timeoutSubmitting || !currentQuestion} type="button" onClick={() => setCurrentIndex((index) => Math.min(totalQuestions - 1, index + 1))}>Далее<ChevronRight aria-hidden="true" className="ml-1 size-4" /></Button> : <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy || timeoutSubmitting || !allAnswered || !currentQuestion}>{busy ? "Отправляю…" : "Завершить тест"}</Button>}
+      </div>
+    </footer>
+    {timeoutSubmitting ? <p className="m-0 text-right text-xs font-medium text-red-700">Время вышло. Попытка завершается…</p> : !allAnswered && totalQuestions > 0 && currentIndex === totalQuestions - 1 && <p className="m-0 text-right text-xs text-slate-500">Чтобы завершить тест, ответьте на все вопросы.</p>}
+  </form></Card>;
+}
+
+function TabButton({ active, children, onClick }: { active: boolean; children: ReactNode; onClick: () => void }) {
+  return <button aria-selected={active} className={`rounded-lg px-3 py-2 text-sm font-medium transition ${active ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50"}`} onClick={onClick} role="tab" type="button">{children}</button>;
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="block min-w-0"><span className="mb-1.5 block text-xs font-medium text-slate-600">{label}</span>{children}</label>;
+}
+
+function TimePicker({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const hourListRef = useRef<HTMLDivElement>(null);
+  const minuteListRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const selectedHour = value ? Number(value.slice(0, 2)) : null;
+  const selectedMinute = value ? Number(value.slice(3, 5)) : null;
+  const initialHour = selectedHour ?? new Date().getHours();
+  const initialMinute = selectedMinute ?? 0;
+  const hours = Array.from({ length: 24 }, (_, index) => index);
+  const minutes = Array.from({ length: 60 }, (_, index) => index);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    const frame = requestAnimationFrame(() => {
+      const center = (list: HTMLDivElement | null, index: number) => {
+        if (!list) return;
+        const rowHeight = 36;
+        list.scrollTop = Math.max(0, index * rowHeight - (list.clientHeight - rowHeight) / 2);
+      };
+      center(hourListRef.current, initialHour);
+      center(minuteListRef.current, initialMinute);
+    });
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open, initialHour, initialMinute]);
+
+  const selectHour = (hour: number) => onChange(`${String(hour).padStart(2, "0")}:${String(selectedMinute ?? 0).padStart(2, "0")}`);
+  const selectMinute = (minute: number) => onChange(`${String(selectedHour ?? initialHour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`);
+  const optionClass = (selected: boolean) => `flex h-9 w-full shrink-0 items-center justify-center rounded-md text-sm tabular-nums transition ${selected ? "bg-blue-700 font-semibold text-white" : "text-slate-700 hover:bg-blue-50"}`;
+
+  return <div className="relative min-w-0" ref={rootRef}>
+    <span className="mb-1.5 block text-xs font-medium text-slate-600">{label}</span>
+    <button aria-expanded={open} aria-haspopup="dialog" aria-label={`${label}${value ? `: ${value}` : ": выберите время"}`} className={`${inputClass} flex items-center justify-between text-left`} type="button" onClick={() => setOpen((current) => !current)}>
+      <span className={value ? "text-slate-800 tabular-nums" : "text-slate-500"}>{value || "Выберите время"}</span>
+      <span aria-hidden="true" className="ml-3 text-slate-400">▾</span>
+    </button>
+    {open && <div aria-label={`${label}: выбор времени`} className="absolute left-0 top-[calc(100%+0.5rem)] z-50 w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-3 shadow-lg" role="dialog">
+      <div className="mb-2 grid grid-cols-2 gap-2 text-center text-xs font-medium text-slate-500"><span>Часы</span><span>Минуты</span></div>
+      <div className="grid grid-cols-2 gap-2">
+        <div aria-label="Часы" className="h-40 snap-y overflow-y-auto rounded-lg bg-slate-50 p-1" ref={hourListRef} role="listbox">
+          {hours.map((hour) => <button aria-label={`${String(hour).padStart(2, "0")} часов`} aria-selected={selectedHour === hour} className={optionClass((selectedHour ?? initialHour) === hour)} key={hour} role="option" type="button" onClick={() => selectHour(hour)}>{String(hour).padStart(2, "0")}</button>)}
+        </div>
+        <div aria-label="Минуты" className="h-40 snap-y overflow-y-auto rounded-lg bg-slate-50 p-1" ref={minuteListRef} role="listbox">
+          {minutes.map((minute) => <button aria-label={`${String(minute).padStart(2, "0")} минут`} aria-selected={selectedMinute === minute} className={optionClass((selectedMinute ?? initialMinute) === minute)} key={minute} role="option" type="button" onClick={() => selectMinute(minute)}>{String(minute).padStart(2, "0")}</button>)}
+        </div>
+      </div>
+    </div>}
+  </div>;
+}
+function SessionDatePicker({ label, value, min, onChange }: { label: string; value: string; min?: string; onChange: (value: string) => void }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [month, setMonth] = useState(() => startOfCalendarMonth(parseCalendarDate(value) ?? parseCalendarDate(min) ?? new Date()));
+  const today = dateInputValue(new Date());
+  const tomorrowDate = new Date();
+  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+  const tomorrow = dateInputValue(tomorrowDate);
+  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
+  const leadingDays = (firstDay.getDay() + 6) % 7;
+  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const calendarDays = Array.from({ length: leadingDays + daysInMonth }, (_, index) => index < leadingDays ? null : new Date(month.getFullYear(), month.getMonth(), index - leadingDays + 1));
+  const monthLabel = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric" }).format(month);
+  const currentMonthKey = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
+  const minMonthKey = min?.slice(0, 7);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  const selectDate = (date: Date) => {
+    onChange(dateInputValue(date));
+    setMonth(startOfCalendarMonth(date));
+    setOpen(false);
+  };
+
+  return <Field label={label}>
+    <div className="relative" ref={rootRef}>
+      <Button aria-expanded={open} aria-haspopup="dialog" className={`${inputClass} justify-start gap-2 text-left font-normal`} type="button" variant="outline" onClick={() => setOpen((current) => !current)}>
+        <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-slate-500" />
+        <span className={value ? "truncate text-slate-800" : "truncate text-slate-500"}>{value ? formatSessionDate(parseCalendarDate(value) ?? new Date()) : "Выберите дату"}</span>
+      </Button>
+      {open && <div aria-label="Выбор даты сессии" className="absolute left-0 top-[calc(100%+0.5rem)] z-40 w-[min(20rem,calc(100vw-2.5rem))] rounded-xl border border-slate-200 bg-white p-3 shadow-lg" role="dialog">
+        <div className="mb-3 flex gap-2">
+          <Button className={`h-8 flex-1 ${value === today ? "border-blue-200 bg-blue-50 text-blue-700" : "text-slate-700"}`} size="sm" type="button" variant="outline" onClick={() => selectDate(parseCalendarDate(today) ?? new Date())}>Сегодня</Button>
+          <Button className={`h-8 flex-1 ${value === tomorrow ? "border-blue-200 bg-blue-50 text-blue-700" : "text-slate-700"}`} size="sm" type="button" variant="outline" onClick={() => selectDate(parseCalendarDate(tomorrow) ?? tomorrowDate)}>Завтра</Button>
+        </div>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <Button aria-label="Предыдущий месяц" className="size-8" disabled={Boolean(minMonthKey && currentMonthKey <= minMonthKey)} size="icon-sm" type="button" variant="ghost" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft aria-hidden="true" className="size-4" /></Button>
+          <h4 className="m-0 text-sm font-semibold capitalize text-slate-800">{monthLabel}</h4>
+          <Button aria-label="Следующий месяц" className="size-8" size="icon-sm" type="button" variant="ghost" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight aria-hidden="true" className="size-4" /></Button>
+        </div>
+        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-slate-500">{["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((weekday) => <span className="py-1" key={weekday}>{weekday}</span>)}</div>
+        <div className="grid grid-cols-7 gap-1">
+          {calendarDays.map((date, index) => {
+            if (!date) return <span aria-hidden="true" className="h-9" key={`blank-${index}`} />;
+            const key = dateInputValue(date);
+            const selected = key === value;
+            return <button aria-pressed={selected} className={`grid h-9 place-items-center rounded-lg text-sm transition focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:text-slate-300 ${selected ? "bg-blue-700 font-semibold text-white" : "text-slate-700 hover:bg-blue-50"}`} disabled={Boolean(min && key < min)} key={key} onClick={() => selectDate(date)} type="button">{date.getDate()}</button>;
+          })}
+        </div>
+      </div>}
+    </div>
+  </Field>;
+}
+
+function parseCalendarDate(value?: string) {
+  if (!value) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+function startOfCalendarMonth(date: Date) { return new Date(date.getFullYear(), date.getMonth(), 1); }
+function KPI({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-lg bg-white px-3 py-2"><span className="block text-xs text-slate-500">{label}</span><strong className="mt-1 block text-base text-slate-900">{value}</strong></div>;
+}
+
+function EmptyPanel({ title, description }: { title: string; description: string }) {
+  return <Card className="p-8 text-center"><span className="mx-auto grid size-11 place-items-center rounded-xl bg-slate-100 text-slate-500"><UsersRound className="size-5" /></span><h2 className="mb-0 mt-3 text-base font-semibold text-slate-900">{title}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{description}</p></Card>;
+}
+
+function Notice({ tone, children, onClose }: { tone: "success" | "error"; children: string; onClose: () => void }) {
+  return <div className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${tone === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-800"}`} role="status"><span>{children}</span><button aria-label="Закрыть сообщение" className="opacity-70 hover:opacity-100" onClick={onClose} type="button"><X className="size-4" /></button></div>;
+}
+
+const inputClass = "h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:opacity-50";
+
+type SessionWindowState = "scheduled" | "open" | "finished" | "closed";
+function timestampDate(value?: { seconds: bigint; nanos: number }) {
+  return value ? new Date(Number(value.seconds) * 1000 + value.nanos / 1_000_000) : null;
+}
+function sessionDate(session: TestSession) { return timestampDate(session.opensAt) ?? timestampDate(session.createdAt); }
+function localDateKey(value: Date) { return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`; }
+function groupSessionsByDate(sessions: TestSession[]) {
+  const groups = new Map<string, { key: string; date: Date | null; sessions: TestSession[] }>();
+  const ordered = [...sessions].sort((a, b) => (sessionDate(b)?.getTime() ?? Number.NEGATIVE_INFINITY) - (sessionDate(a)?.getTime() ?? Number.NEGATIVE_INFINITY));
+  for (const session of ordered) {
+    const date = sessionDate(session);
+    const key = date ? localDateKey(date) : "undated";
+    const group = groups.get(key) ?? { key, date, sessions: [] };
+    group.sessions.push(session);
+    groups.set(key, group);
+  }
+  return [...groups.values()].sort((a, b) => {
+    if (!a.date) return b.date ? 1 : 0;
+    if (!b.date) return -1;
+    return b.date.getTime() - a.date.getTime();
+  });
+}
+function sessionMatchesDateRange(session: TestSession, preset: "all" | "today" | "tomorrow" | "week" | "custom", dateFrom: string, dateTo: string, now = new Date()) {
+  if (preset === "all") return true;
+  const date = sessionDate(session);
+  if (!date) return false;
+  let from: Date | null = null;
+  let until: Date | null = null;
+  if (preset === "today" || preset === "tomorrow" || preset === "week") {
+    const offset = preset === "tomorrow" ? 1 : 0;
+    from = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset - (preset === "week" ? 6 : 0));
+    until = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset + 1);
+  } else {
+    from = dateFrom ? new Date(`${dateFrom}T00:00:00`) : null;
+    until = dateTo ? new Date(`${dateTo}T00:00:00`) : null;
+    if (until) until.setDate(until.getDate() + 1);
+    if (!from && !until) return true;
+  }
+  return (!from || date >= from) && (!until || date < until);
+}
+function formatSessionDate(value: Date) { return value.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+function formatSessionClock(value?: { seconds: bigint; nanos: number }) { const date = timestampDate(value); return date ? date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) : "—"; }
+function formatSessionDateTime(value?: { seconds: bigint; nanos: number }) { const date = timestampDate(value); return date ? date.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"; }
+function sessionWindowState(session: TestSession, now = new Date()): SessionWindowState {
+  if (session.status === SessionStatus.CLOSED) return "closed";
+  const opensAt = timestampDate(session.opensAt);
+  const closesAt = timestampDate(session.closesAt);
+  if (opensAt && now < opensAt) return "scheduled";
+  if (closesAt && now >= closesAt) return "finished";
+  return "open";
+}
+function studentSessionIsAvailable(item: StudentSession, now = new Date()) {
+  const session = item.session;
+  if (!session || item.attemptStatus === AttemptStatus.COMPLETED || item.attemptStatus === AttemptStatus.EXPIRED) return false;
+  if (item.attemptStatus === AttemptStatus.IN_PROGRESS) {
+    const startedAt = timestampDate(item.startedAt);
+    return Boolean(startedAt && now.getTime() < startedAt.getTime() + session.durationMinutes * 60_000);
+  }
+  return sessionWindowState(session, now) === "open";
+}
+function sessionCountTitle(count: number) { const n = Math.abs(count) % 100; const last = n % 10; return `${count} ${n > 10 && n < 20 ? "сессий" : last === 1 ? "сессия" : last >= 2 && last <= 4 ? "сессии" : "сессий"}`; }
+function groupCountTitle(count: number) { const n = Math.abs(count) % 100; const last = n % 10; return `${count} ${n > 10 && n < 20 ? "групп" : last === 1 ? "группа" : last >= 2 && last <= 4 ? "группы" : "групп"}`; }
+
+function examKindTitle(kind: ExamKind) {
+  if (kind === ExamKind.GIA) return "ГИА";
+  if (kind === ExamKind.PRE_EXAM) return "Предэкзаменационное тестирование";
+  return "Вид экзамена не указан";
+}
+function disciplineTitle(value: TestDiscipline, fallback = "") {
+  if (value === TestDiscipline.ANATOMY) return "Анатомия";
+  if (value === TestDiscipline.PATHOPHYSIOLOGY) return "Патофизиология";
+  if (value === TestDiscipline.PHYSIOLOGY) return "Физиология";
+  return fallback || "Дисциплина не указана";
+}
+function testCategoryTitle(type: TestType, examKind: ExamKind) { return type === TestType.EXAM ? examKindTitle(examKind) : "Текущий контроль"; }
+function questionCountTitle(count: number) {
+  const lastTwoDigits = count % 100;
+  const lastDigit = count % 10;
+  const noun = lastTwoDigits >= 11 && lastTwoDigits <= 14 ? "вопросов" : lastDigit === 1 ? "вопрос" : lastDigit >= 2 && lastDigit <= 4 ? "вопроса" : "вопросов";
+  return `${count} ${noun}`;
+}
+function gradeTitle(scorePercent: number, thresholds?: Pick<TestSession, "excellentFromPercent" | "goodFromPercent" | "satisfactoryFromPercent">) {
+  if (!thresholds) return "";
+  if (scorePercent >= thresholds.excellentFromPercent) return "Отлично";
+  if (scorePercent >= thresholds.goodFromPercent) return "Хорошо";
+  if (scorePercent >= thresholds.satisfactoryFromPercent) return "Удовлетворительно";
+  return "Неудовлетворительно";
+}
+function categoryPath(category: CatalogCategory) {
+  if (category === "exam") return ROUTER.EXAM_TEST;
+  if (category === "current") return `${ROUTER.TESTING}?category=current`;
+  return ROUTER.TESTING;
+}
+
+function attemptStatusPresentation(status?: AttemptStatus) {
+  if (status === AttemptStatus.IN_PROGRESS) return { title: "Проходит", className: "bg-blue-50 text-blue-700" };
+  if (status === AttemptStatus.COMPLETED) return { title: "Завершил", className: "bg-emerald-50 text-emerald-700" };
+  if (status === AttemptStatus.EXPIRED) return { title: "Время истекло", className: "bg-amber-50 text-amber-800" };
+  return { title: "Не начинал", className: "bg-slate-100 text-slate-600" };
+}
+
+function durationTitle(seconds: number) {
+  const safeSeconds = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(safeSeconds / 60);
+  const rest = safeSeconds % 60;
+  return minutes ? `${minutes} мин. ${rest} сек.` : `${rest} сек.`;
+}
+
+function errorMessage(cause: unknown) { return cause instanceof Error ? cause.message : "Не удалось выполнить запрос к сервису тестирования."; }
+function isAttemptExpired(cause: unknown) { return errorMessage(cause).toLowerCase().includes("test attempt time has expired"); }
+function remainingSeconds(attempt: Attempt) {
+  const start = attempt.startedAt;
+  if (!start) return attempt.durationSeconds;
+  const startedAtMs = Number(start.seconds) * 1000 + start.nanos / 1_000_000;
+  return Math.max(0, Math.ceil((startedAtMs + attempt.durationSeconds * 1000 - Date.now()) / 1000));
+}
+function formatRemaining(seconds: number) { return `${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`; }
+function dateInputValue(value: Date) { return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`; }
+function timeInputValue(value: Date) { return `${String(value.getHours()).padStart(2, "0")}:${String(value.getMinutes()).padStart(2, "0")}`; }
+function localDateTimeValue(date: string, time: string) {
+  if (!date || !time) return null;
+  const value = new Date(`${date}T${time}:00`);
+  return Number.isNaN(value.getTime()) ? null : value;
+}

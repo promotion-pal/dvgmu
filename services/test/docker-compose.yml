@@ -1,0 +1,55 @@
+services:
+  dvgmu_test_db:
+    container_name: dvgmu_test_db
+    image: ${POSTGRES_IMAGE:-postgres:17}
+    command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
+    environment:
+      POSTGRES_USER: ${TEST_DB_USER:-root}
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:?Set TEST_DB_PASSWORD}
+      POSTGRES_DB: ${TEST_DB_NAME:-dvgmu_test_db}
+      DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
+    volumes:
+      - dvgmu_test_pgdata:/var/lib/postgresql/data
+    networks:
+      - dvgmu-backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  dvgmu_test_api:
+    container_name: dvgmu_test_api
+    build:
+      context: ../..
+      dockerfile: services/test/Dockerfile
+      network: host
+    command: ["./test", "--config=config/prod.yaml"]
+    depends_on:
+      dvgmu_test_db:
+        condition: service_healthy
+    environment:
+      DB_HOST: ${TEST_DB_HOST:-dvgmu_test_db}
+      DB_PORT: "${DB_INTERNAL_PORT:-5432}"
+      DB_USER: ${TEST_DB_USER:-root}
+      DB_PASSWORD: ${TEST_DB_PASSWORD:?Set TEST_DB_PASSWORD}
+      DB_NAME: ${TEST_DB_NAME:-dvgmu_test_db}
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+      GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
+      GRPC_ALLOWED_ORIGINS: ${ORIGINS:-https://api.mentor.fesmu.ru}
+      MDM_URL: ${MDM_URL:-http://dvgmu_mdm_api:4000}
+      GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN}
+    networks:
+      - dvgmu-backend
+    restart: unless-stopped
+
+networks:
+  dvgmu-backend:
+    external: true
+    name: dvgmu-backend
+
+volumes:
+  dvgmu_test_pgdata:
+    name: dvgmu_test_pgdata

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, useLocation } from "react-router";
 import { IndexPage } from "./page";
 import { DocumentsPage } from "./page/documents.page";
@@ -10,6 +10,8 @@ import { clearLegacyAuthStorage } from "@/features/provider/auth.session";
 import { AUTH_EXPIRED_EVENT } from "@/shared/lib/connect-transport";
 import { ROUTER } from "@/shared/config/path";
 
+const PublicExamTestWidget = lazy(() => import("@/widgets/test").then(({ PublicExamTestWidget: widget }) => ({ default: widget })));
+
 function App() {
   return (
     <BrowserRouter>
@@ -20,6 +22,7 @@ function App() {
 
 function RoutedApp() {
   const { pathname } = useLocation();
+  if (pathname === ROUTER.EXAM_ACCESS) return <Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-100 text-sm text-slate-500">Загружаю тесты…</main>}><PublicExamTestWidget /></Suspense>;
   if (pathname === ROUTER.DOCUMENTS || pathname === ROUTER.DOCUMENTS_LEGACY) return <PublicPageRoute page={<DocumentsPage />} />;
   if (pathname === ROUTER.SUPPORT) return <PublicPageRoute page={<SupportPage />} />;
   return <AuthenticatedApp />;

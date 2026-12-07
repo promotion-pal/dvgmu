@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { ArrowRight, BarChart3, Building2, ClipboardCheck, ClipboardList, FileText, LoaderCircle, UsersRound } from "lucide-react";
-import { Navigate, NavLink, Route, Routes } from "react-router";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { ArrowRight, BarChart3, Building2, ClipboardCheck, ClipboardList, FileText, GraduationCap, LoaderCircle, UsersRound } from "lucide-react";
+import { Navigate, NavLink, Route, Routes, useParams, useSearchParams } from "react-router";
 import { ROUTER } from "@/shared/config/path";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { TicketsWidget } from "@/widgets/tickets";
@@ -23,6 +23,8 @@ import type { File as StoredFile } from "@fesmu/contract/file/entity/file.entity
 import { DocumentsPage } from "./documents.page";
 import { DeanCertificatesPage } from "./dean-certificates.page";
 import { MyDocumentRequestsPage } from "./my-document-requests.page";
+
+const TestWidget = lazy(() => import("@/widgets/test").then(({ TestWidget: widget }) => ({ default: widget })));
 
 const modules = [
   {
@@ -49,6 +51,11 @@ const modules = [
   { title: "Аналитика", description: "Опросы и отзывы подразделений", href: ROUTER.ANALYTICS, icon: BarChart3, color: "bg-amber-50 text-amber-700" },
 ];
 
+const learningModules = [
+  { title: "Текущий контроль", description: "Самостоятельное тестирование или прохождение под контролем преподавателя.", category: "current", icon: ClipboardCheck, color: "bg-blue-50 text-blue-700" },
+  { title: "Экзаменационные тесты", description: "Создание и прохождение тестов ГИА и предэкзаменационной подготовки.", category: "exam", icon: GraduationCap, color: "bg-violet-50 text-violet-700" },
+];
+
 export function IndexPage() {
   return (
     <Routes>
@@ -57,6 +64,9 @@ export function IndexPage() {
       <Route path={ROUTER.USERS} element={<UsersWidget />} />
       <Route path={ROUTER.TASKS} element={<TicketsWidget />} />
       <Route path={ROUTER.ANALYTICS} element={<AnalyticsWidget />} />
+      <Route path={ROUTER.TESTING} element={<TestProtectedPage><Suspense fallback={<SectionPage title="Загружаю тестирование…" />}><TestWidget /></Suspense></TestProtectedPage>} />
+      <Route path={ROUTER.TEST_SESSION_ANALYSIS} element={<TestProtectedPage><SessionAnalysisRoute /></TestProtectedPage>} />
+      <Route path={ROUTER.EXAM_TEST} element={<TestProtectedPage><Suspense fallback={<SectionPage title="Загружаю экзамены…" />}><TestWidget initialCategory="exam" /></Suspense></TestProtectedPage>} />
       <Route path={ROUTER.DORMITORY} element={<DormitoryWidget />} />
       <Route path={ROUTER.DEAN_CERTIFICATES} element={<DeanProtectedPage><DeanCertificatesPage /></DeanProtectedPage>} />
       <Route path={ROUTER.DEAN_STUDENTS} element={<DeanProtectedPage><DeanStudentsPage /></DeanProtectedPage>} />
@@ -73,6 +83,22 @@ export function IndexPage() {
 function DeanProtectedPage({ children }: { children: React.ReactNode }) {
   const user = useUserProvider((state) => state.user);
   return userHasPermission(user, UserPermission.DEAN_STUDENTS_VIEW) ? children : <SectionPage title="Нет доступа к разделу деканата" />;
+}
+
+function SessionAnalysisRoute() {
+  const { sessionId } = useParams();
+  const [searchParams] = useSearchParams();
+  const categoryParam = searchParams.get("category");
+  const category = categoryParam === "current" || categoryParam === "exam" ? categoryParam : "all";
+  if (!sessionId || !/^[1-9]\d*$/.test(sessionId)) return <SectionPage title="Сессия не найдена" />;
+  return <Suspense fallback={<SectionPage title="Загружаю анализ сессии…" />}><TestWidget initialCategory={category} analysisSessionId={BigInt(sessionId)} /></Suspense>;
+}
+
+function TestProtectedPage({ children }: { children: React.ReactNode }) {
+  const user = useUserProvider((state) => state.user);
+  const isStudent = user?.roles.includes(UserRole.STUDENT) === true;
+  const canUseTesting = isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
+  return canUseTesting ? children : <SectionPage title="Нет доступа к тестированию" />;
 }
 
 function DeanStudentsPage() {
@@ -168,6 +194,10 @@ function studentStatusLabel(value?: UserStudentStatus) { return ({ [UserStudentS
 function DashboardPage() {
   const { status, user } = useUserProvider();
   const canOpenTasks = userHasPermission(user, UserPermission.TASK_READ) || userHasPermission(user, UserPermission.TASK_CREATE);
+  const isStudent = user?.roles.includes(UserRole.STUDENT) === true;
+  const canUseCurrentTesting = isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
+  const canUseExamTesting = isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
+  const visibleLearningModules = learningModules.filter(({ category }) => category === "current" ? canUseCurrentTesting : canUseExamTesting);
   const canViewDeanStudents = userHasPermission(user, UserPermission.DEAN_STUDENTS_VIEW);
 
   return (
@@ -222,6 +252,15 @@ function DashboardPage() {
             ))}
           </div>
         </section>
+
+        {visibleLearningModules.length > 0 && <section aria-labelledby="learning-heading">
+          <div className="mb-3"><h2 className="m-0 text-lg font-semibold text-slate-900" id="learning-heading">Обучение</h2></div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {visibleLearningModules.map(({ title, description, category, icon: Icon, color }) => <NavLink className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" key={category} to={category === "exam" ? (isStudent ? ROUTER.EXAM_ACCESS : ROUTER.EXAM_TEST) : `${ROUTER.TESTING}?category=${category}`}>
+              <Card variant="interactive" className="h-full p-5"><div className="flex items-start justify-between gap-3"><span className={`grid size-11 place-items-center rounded-xl ${color}`}><Icon aria-hidden="true" className="size-5" /></span><ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" /></div><h3 className="mt-4 text-base font-semibold text-slate-900">{title}</h3><p className="mt-1 text-sm leading-5 text-slate-500">{description}</p></Card>
+            </NavLink>)}
+          </div>
+        </section>}
 
         <section aria-labelledby="dormitory-heading">
           <div className="mb-3">
@@ -383,6 +422,7 @@ function ProfilePage() {
                   [UserPermission.TASK_CREATE]: "TASK_CREATE",
                   [UserPermission.TASK_UPDATE]: "TASK_UPDATE",
                   [UserPermission.TASK_DELETE]: "TASK_DELETE",
+                  [UserPermission.TEST_MANAGE]: "TEST_MANAGE",
                 } as Record<number, string>)[permission]).filter(Boolean).join(", ") || "Не назначены"}
               />
             </dl>

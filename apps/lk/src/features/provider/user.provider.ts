@@ -21,6 +21,8 @@ const fileClient = createClient(FileService, createAuthenticatedTransport(ENV.FI
 
 type UserStatus = "idle" | "checking" | "loading" | "ready" | "unauthenticated" | "error";
 
+export type StudentGroupMember = { userId: bigint; fullName: string; groupCode: string };
+
 interface UserProviderState {
   status: UserStatus;
   user: User | null;
@@ -32,6 +34,8 @@ interface UserProviderState {
   fetchFullByID: (id: bigint) => Promise<UserFull>;
   fetchUsers: () => Promise<User[]>;
   searchStudentProfiles: (query: string, facultyCode?: number, studentGroup?: string) => Promise<{ students: UserFull[]; faculties: { code: number; name: string }[]; groups: string[] }>;
+  listStudentGroups: (facultyCode: number, course: number) => Promise<string[]>;
+  listStudentGroupMembers: (facultyCode: number, course: number, groupCodes?: string[]) => Promise<StudentGroupMember[]>;
   generateStudentDocument: (userId: bigint, type: DocumentType, documentRequestId?: bigint) => Promise<StoredFile>;
   createDocumentRequest: (type: DocumentType, quantity: number) => Promise<DocumentRequest>;
   fetchMyDocumentRequests: () => Promise<DocumentRequest[]>;
@@ -120,6 +124,9 @@ export const useUserProvider = create<UserProviderState>((set, get) => ({
       groups: response.groups,
     };
   },
+
+  listStudentGroups: async (facultyCode, course) => (await userClient.studentGroupsList({ faculty: facultyCode, course })).groups,
+  listStudentGroupMembers: async (facultyCode, course, groupCodes = []) => (await userClient.studentGroupMembersList({ faculty: facultyCode, course, groupCodes })).students.map(({ userId, fullName, groupCode }) => ({ userId, fullName, groupCode })),
 
   generateStudentDocument: async (userId, type, documentRequestId = 0n) => {
     const response = await fileClient.generateDocument({ userId, type, documentRequestId });

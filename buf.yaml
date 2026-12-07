@@ -12,4 +12,5 @@ modules:
   - path: services/mdm/contract
   - path: services/dormitory/contract
   - path: services/file/contract
+  - path: services/test/contract
   - path: services/analytics/contract

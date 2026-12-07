@@ -19,7 +19,7 @@ message Student {
     // faculty remains as a legacy display name; faculty_code is the canonical enum.
     string faculty = 10;
     int32 admission_year = 11;
-    int32 course = 12;
+    contract.enum.UserStudentCourse course = 12;
     string dean = 13;
     contract.enum.UserStudentFaculty faculty_code = 14;
     repeated StudentEducationRecord education = 15;

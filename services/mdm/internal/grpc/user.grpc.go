@@ -239,6 +239,55 @@ func (c *UserController) StudentDirectorySearch(ctx context.Context, req *connec
 	return connect.NewResponse(response), nil
 }
 
+func (c *UserController) StudentGroupsList(ctx context.Context, req *connect.Request[servicepb.StudentGroupsListRequest]) (*connect.Response[servicepb.StudentGroupsListResponse], error) {
+	if err := c.authorizeAnyPermission(req.Header(), enum.UserPermission_USER_PERMISSION_DEAN_STUDENTS_VIEW, enum.UserPermission_USER_PERMISSION_TEST_MANAGE, enum.UserPermission_USER_PERMISSION_TEST_CURRENT_MANAGE, enum.UserPermission_USER_PERMISSION_TEST_EXAM_MANAGE); err != nil {
+		return nil, err
+	}
+	groups, err := c.students.ListGroupsByFacultyCourse(ctx, int32(req.Msg.GetFaculty()), int32(req.Msg.GetCourse()))
+	if err != nil {
+		return nil, userError(err)
+	}
+	return connect.NewResponse(&servicepb.StudentGroupsListResponse{Groups: groups}), nil
+}
+
+func (c *UserController) StudentGroupMembersList(ctx context.Context, req *connect.Request[servicepb.StudentGroupMembersListRequest]) (*connect.Response[servicepb.StudentGroupMembersListResponse], error) {
+	if err := c.authorizeAnyPermission(req.Header(), enum.UserPermission_USER_PERMISSION_DEAN_STUDENTS_VIEW, enum.UserPermission_USER_PERMISSION_TEST_MANAGE, enum.UserPermission_USER_PERMISSION_TEST_CURRENT_MANAGE, enum.UserPermission_USER_PERMISSION_TEST_EXAM_MANAGE); err != nil {
+		return nil, err
+	}
+	students, err := c.students.ListGroupMembers(ctx, int32(req.Msg.GetFaculty()), int32(req.Msg.GetCourse()), req.Msg.GetGroupCodes())
+	if err != nil {
+		return nil, userError(err)
+	}
+	response := &servicepb.StudentGroupMembersListResponse{Students: make([]*servicepb.StudentGroupMember, 0, len(students))}
+	for i := range students {
+		user := students[i].User
+		fullName := strings.TrimSpace(strings.Join([]string{user.LastName, user.FirstName, user.Patronymic}, " "))
+		response.Students = append(response.Students, &servicepb.StudentGroupMember{UserId: students[i].UserID, FullName: fullName, GroupCode: strings.TrimSpace(students[i].Group)})
+	}
+	return connect.NewResponse(response), nil
+}
+
+func (c *UserController) authorizeAnyPermission(header http.Header, permissions ...enum.UserPermission) error {
+	if err := c.authorize(header, 0, false, false); err != nil {
+		return err
+	}
+	for _, role := range strings.Split(header.Get("X-Authenticated-Roles"), ",") {
+		if strings.TrimSpace(role) == adminRole {
+			return nil
+		}
+	}
+	granted := make(map[string]struct{})
+	for _, value := range strings.Split(header.Get("X-Authenticated-Permissions"), ",") {
+		granted[strings.TrimSpace(value)] = struct{}{}
+	}
+	for _, permission := range permissions {
+		if _, ok := granted[permission.String()]; ok {
+			return nil
+		}
+	}
+	return connect.NewError(connect.CodePermissionDenied, utils.ErrUserAccessDenied)
+}
+
 func (c *UserController) authorizePermission(header http.Header, permission enum.UserPermission) error {
 	if err := c.authorize(header, 0, false, false); err != nil {
 		return err

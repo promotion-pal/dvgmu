@@ -18,6 +18,8 @@ service UserService {
   rpc UserFullFetchByID(UserFullFetchByIDRequest) returns (UserFullFetchByIDResponse);
   rpc UserSearch(UserSearchRequest) returns (UserSearchResponse);
   rpc StudentDirectorySearch(StudentDirectorySearchRequest) returns (StudentDirectorySearchResponse);
+  rpc StudentGroupsList(StudentGroupsListRequest) returns (StudentGroupsListResponse);
+  rpc StudentGroupMembersList(StudentGroupMembersListRequest) returns (StudentGroupMembersListResponse);
   rpc UserCreate(UserCreateRequest) returns (UserCreateResponse);
   rpc UserUpdate(UserUpdateRequest) returns (UserUpdateResponse);
   rpc UserRolesSet(UserRolesSetRequest) returns (UserRolesSetResponse);
@@ -62,6 +64,22 @@ message StudentDirectorySearchResponse {
   repeated StudentDirectoryFaculty faculties = 2;
   repeated string groups = 3;
 }
+message StudentGroupsListRequest {
+  contract.enum.UserStudentFaculty faculty = 1;
+  contract.enum.UserStudentCourse course = 2;
+}
+message StudentGroupsListResponse { repeated string groups = 1; }
+message StudentGroupMembersListRequest {
+  contract.enum.UserStudentFaculty faculty = 1;
+  contract.enum.UserStudentCourse course = 2;
+  repeated string group_codes = 3;
+}
+message StudentGroupMember {
+  int64 user_id = 1;
+  string full_name = 2;
+  string group_code = 3;
+}
+message StudentGroupMembersListResponse { repeated StudentGroupMember students = 1; }
 
 message UserCreateRequest {
   string first_name = 1;

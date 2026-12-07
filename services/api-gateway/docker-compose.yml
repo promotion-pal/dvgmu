@@ -9,6 +9,7 @@ services:
       GATEWAY_AUTH_URL: ${GATEWAY_AUTH_URL:-http://dvgmu_auth:4000}
       GATEWAY_MDM_URL: ${MDM_URL:-http://dvgmu_mdm_api:4000}
       GATEWAY_TICKETS_URL: ${GATEWAY_TICKETS_URL:-http://dvgmu_apps_api:4000}
+      TEST_URL: ${TEST_URL:-http://dvgmu_test_api:4000}
       GATEWAY_DORMITORY_URL: ${GATEWAY_DORMITORY_URL:-http://dvgmu_dormitory_api:4000}
       GATEWAY_FILE_URL: ${GATEWAY_FILE_URL:-http://dvgmu_file_api:4000}
       GATEWAY_ANALYTICS_URL: ${GATEWAY_ANALYTICS_URL:-http://dvgmu_analytics_api:4000}

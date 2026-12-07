@@ -1,7 +1,7 @@
 env: local
 
 grpc:
-  port: 4051
+  port: 4000
   timeout: 5s
   allowed_origins:
     - http://localhost:5173

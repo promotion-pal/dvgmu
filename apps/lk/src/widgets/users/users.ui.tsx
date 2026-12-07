@@ -302,6 +302,9 @@ const permissionOptions = [
   { value: UserPermission.DORMITORY_VIEW, label: "Просмотр записавшихся на дежурство" },
   { value: UserPermission.DORMITORY_REGISTER, label: "Запись на дежурство и просмотр своих записей (студентам назначается автоматически)" },
   { value: UserPermission.DEAN_STUDENTS_VIEW, label: "Просмотр студентов деканата" },
+  { value: UserPermission.TEST_CURRENT_MANAGE, label: "Управление тестами текущего контроля" },
+  { value: UserPermission.TEST_EXAM_MANAGE, label: "Управление экзаменационными тестами" },
+  { value: UserPermission.TEST_MANAGE, label: "Управление всеми тестами (совместимость)" },
 ] as const;
 
 function PermissionForm({ user, groups, onSave, onClose }: {

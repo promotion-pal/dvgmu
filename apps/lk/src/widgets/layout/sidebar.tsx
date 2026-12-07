@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { NavLink } from "react-router";
+import { NavLink, useLocation } from "react-router";
 import { AnimatePresence, domAnimation, LazyMotion, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
 import { ROUTER } from "@/shared/config/path";
@@ -36,8 +36,12 @@ const workspaceItems = [
 
 export function Sidebar({ children }: { children: ReactNode }) {
   const { user, status } = useUserProvider();
+  const location = useLocation();
   const logout = useUserProvider((state) => state.logout);
   const canOpenTasks = userHasPermission(user, UserPermission.TASK_READ) || userHasPermission(user, UserPermission.TASK_CREATE);
+  const isStudent = user?.roles.includes(UserRole.STUDENT) === true;
+  const canUseCurrentTesting = isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
+  const canUseExamTesting = isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
   const canViewDeanStudents = userHasPermission(user, UserPermission.DEAN_STUDENTS_VIEW);
   const canManageUsers = user?.roles.includes(UserRole.ADMIN) ?? false;
   const [collapsed, setCollapsed] = useState(false);
@@ -46,6 +50,14 @@ export function Sidebar({ children }: { children: ReactNode }) {
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
   const isDesktopCollapsed = collapsed && !isMobile;
   const sidebarWidth = isDesktopCollapsed ? 72 : isMobile ? Math.min(288, viewportWidth - 16) : 256;
+  const activeTestingCategory = new URLSearchParams(location.search).get("category");
+  const examPath = isStudent ? ROUTER.EXAM_ACCESS : ROUTER.EXAM_TEST;
+  const testingNavClass = (category: string) => {
+    const active = category === "exam"
+      ? location.pathname === examPath || location.pathname === ROUTER.EXAM_TEST || (location.pathname === ROUTER.TESTING && activeTestingCategory === "exam")
+      : location.pathname === ROUTER.TESTING && activeTestingCategory === category;
+    return `group flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${active ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`;
+  };
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");
@@ -153,6 +165,15 @@ export function Sidebar({ children }: { children: ReactNode }) {
                   </NavLink>
                 ))}
               </SidebarSection>
+
+              {(canUseCurrentTesting || canUseExamTesting) && <SidebarSection className="mt-7" title="Обучение" collapsed={collapsed}>
+                {canUseCurrentTesting && <NavLink className={testingNavClass("current")} end to={`${ROUTER.TESTING}?category=current`} onClick={() => setMobileOpen(false)} title={isDesktopCollapsed ? "Текущий контроль" : undefined}>
+                  <ClipboardList aria-hidden="true" className="size-4 shrink-0" /><SidebarLabel collapsed={isDesktopCollapsed}>Текущий контроль</SidebarLabel>
+                </NavLink>}
+                {canUseExamTesting && <NavLink className={testingNavClass("exam")} end to={examPath} onClick={() => setMobileOpen(false)} title={isDesktopCollapsed ? "Экзамены" : undefined}>
+                  <ClipboardCheck aria-hidden="true" className="size-4 shrink-0" /><SidebarLabel collapsed={isDesktopCollapsed}>Экзамены</SidebarLabel>
+                </NavLink>}
+              </SidebarSection>}
 
               <SidebarSection className="mt-7" title="Общежитие" collapsed={collapsed}>
                     <NavLink

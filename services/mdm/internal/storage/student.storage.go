@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 
 	"dvgmu/mdm/internal/domain/models"
+	enum "fesmu/contract/mdm/enum"
 	"gorm.io/gorm"
 )
 
@@ -60,6 +62,69 @@ func (s *StudentStorage) ListDirectoryGroups(ctx context.Context) ([]string, err
 		return nil, fmt.Errorf("list student directory groups: %w", err)
 	}
 	return groups, nil
+}
+
+func (s *StudentStorage) ListGroupsByFacultyCourse(ctx context.Context, facultyCode, course int32) ([]string, error) {
+	var students []models.Student
+	if err := s.db.WithContext(ctx).
+		Select(`"group", record_book`).
+		Where(`status = ? AND btrim("group") <> '' AND btrim(record_book) ~ '^[0-9]{7}$' AND substring(btrim(record_book), 1, 2)::int = ?`, enum.UserStudentStatus_USER_STUDENT_STATUS_STUDYING, facultyCode).
+		Find(&students).Error; err != nil {
+		return nil, fmt.Errorf("list active student groups by faculty: %w", err)
+	}
+	seen := make(map[string]struct{})
+	groups := make([]string, 0)
+	for i := range students {
+		currentCourse, err := students[i].ParseCourse()
+		if err != nil || int32(currentCourse) != course {
+			continue
+		}
+		group := strings.TrimSpace(students[i].Group)
+		key := strings.ToLower(group)
+		if group == "" {
+			continue
+		}
+		if _, exists := seen[key]; exists {
+			continue
+		}
+		seen[key] = struct{}{}
+		groups = append(groups, group)
+	}
+	sort.Strings(groups)
+	return groups, nil
+}
+
+func (s *StudentStorage) ListGroupMembers(ctx context.Context, facultyCode, course int32, groupCodes []string) ([]models.Student, error) {
+	db := s.db.WithContext(ctx).
+		Preload("User").
+		Joins("JOIN users ON users.id = students.user_id").
+		Where("students.status = ? AND users.status = ?", enum.UserStudentStatus_USER_STUDENT_STATUS_STUDYING, enum.UserStatus_USER_STATUS_ACTIVE).
+		Where(`btrim(students.record_book) ~ '^[0-9]{7}$' AND substring(btrim(students.record_book), 1, 2)::int = ?`, facultyCode)
+	if len(groupCodes) > 0 {
+		normalized := make([]string, 0, len(groupCodes))
+		for _, group := range groupCodes {
+			normalized = append(normalized, strings.ToLower(strings.TrimSpace(group)))
+		}
+		db = db.Where(`lower(btrim(students."group")) IN ?`, normalized)
+	}
+	var candidates []models.Student
+	if err := db.Order(`students."group", users.last_name, users.first_name, students.id`).Find(&candidates).Error; err != nil {
+		return nil, fmt.Errorf("list students in test audience: %w", err)
+	}
+	result := make([]models.Student, 0, len(candidates))
+	seenUsers := make(map[int64]struct{}, len(candidates))
+	for i := range candidates {
+		currentCourse, err := candidates[i].ParseCourse()
+		if err != nil || int32(currentCourse) != course {
+			continue
+		}
+		if _, exists := seenUsers[candidates[i].UserID]; exists {
+			continue
+		}
+		seenUsers[candidates[i].UserID] = struct{}{}
+		result = append(result, candidates[i])
+	}
+	return result, nil
 }
 
 func (s *StudentStorage) Upsert(ctx context.Context, student *models.Student) error {

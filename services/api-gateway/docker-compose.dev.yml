@@ -12,6 +12,7 @@ services:
       GATEWAY_AUTH_URL: ${GATEWAY_AUTH_URL_DEV:-http://host.docker.internal:4053}
       GATEWAY_MDM_URL: ${MDM_URL_DEV:-http://host.docker.internal:4051}
       GATEWAY_TICKETS_URL: ${GATEWAY_TICKETS_URL_DEV:-http://host.docker.internal:4050}
+      TEST_URL: ${TEST_URL:-http://dvgmu_test_api:4000}
       GATEWAY_DORMITORY_URL: ${GATEWAY_DORMITORY_URL_DEV:-http://host.docker.internal:4054}
       GATEWAY_FILE_URL: ${GATEWAY_FILE_URL_DEV:-http://host.docker.internal:4055}
       GATEWAY_ANALYTICS_URL: ${GATEWAY_ANALYTICS_URL_DEV:-http://host.docker.internal:4056}
@@ -19,4 +20,11 @@ services:
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       JWT_ISSUER: ${JWT_ISSUER:-dvgmu-auth}
       GATEWAY_ALLOWED_ORIGINS: ${DEV_ORIGINS:-http://localhost:5173,http://localhost:3000}
+    networks:
+      - dvgmu-dev
     restart: unless-stopped
+
+networks:
+  dvgmu-dev:
+    external: true
+    name: dvgmu-dev

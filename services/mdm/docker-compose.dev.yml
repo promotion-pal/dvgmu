@@ -7,6 +7,8 @@ services:
       POSTGRES_PASSWORD: ${MDM_DB_PASSWORD:-password}
       POSTGRES_DB: ${MDM_DB_NAME:-dvgmu_mdm_db}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
+    networks:
+      - dvgmu-dev
     ports:
       - "${MDM_DB_PORT:-5447}:${DB_INTERNAL_PORT:-5432}"
     volumes:
@@ -26,7 +28,7 @@ services:
       dvgmu_mdm_db:
         condition: service_healthy
     ports:
-      - "${MDM_GRPC_PORT:-4051}:${MDM_GRPC_PORT:-4051}"
+      - "${MDM_GRPC_PORT:-4051}:${API_INTERNAL_PORT:-4000}"
     environment:
       DB_HOST: ${MDM_DB_HOST:-dvgmu_mdm_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
@@ -34,11 +36,18 @@ services:
       DB_PASSWORD: ${MDM_DB_PASSWORD:-password}
       DB_NAME: ${MDM_DB_NAME:-dvgmu_mdm_db}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
-      GRPC_PORT: "${MDM_GRPC_PORT:-4051}"
+      GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
       GRPC_ALLOWED_ORIGINS: ${DEV_ORIGINS:-http://localhost:5173,http://localhost:3000}
+    networks:
+      - dvgmu-dev
     restart: unless-stopped
+
+networks:
+  dvgmu-dev:
+    external: true
+    name: dvgmu-dev
 
 volumes:
   mdm_pgdata:

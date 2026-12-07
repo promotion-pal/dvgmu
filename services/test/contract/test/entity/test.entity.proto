@@ -1,0 +1,200 @@
+syntax = "proto3";
+
+package contract.test.entity;
+
+option go_package = "entity;entity_pb";
+
+import "google/protobuf/timestamp.proto";
+import "mdm/enum/user.enum.proto";
+
+enum TestType {
+  TEST_TYPE_UNSPECIFIED = 0;
+  TEST_TYPE_CURRENT = 1;
+  TEST_TYPE_EXAM = 2;
+}
+
+enum TestDiscipline {
+  TEST_DISCIPLINE_UNSPECIFIED = 0;
+  TEST_DISCIPLINE_ANATOMY = 1;
+  TEST_DISCIPLINE_PATHOPHYSIOLOGY = 2;
+  TEST_DISCIPLINE_PHYSIOLOGY = 3;
+}
+
+enum SessionScope {
+  SESSION_SCOPE_UNSPECIFIED = 0;
+  SESSION_SCOPE_COURSE = 1;
+  SESSION_SCOPE_GROUPS = 2;
+}
+
+enum ExamKind {
+  EXAM_KIND_UNSPECIFIED = 0;
+  EXAM_KIND_GIA = 1;
+  EXAM_KIND_PRE_EXAM = 2;
+}
+
+enum SessionMode {
+  SESSION_MODE_UNSPECIFIED = 0;
+  SESSION_MODE_SUPERVISED = 1;
+  SESSION_MODE_SELF = 2;
+}
+
+enum SessionStatus {
+  SESSION_STATUS_UNSPECIFIED = 0;
+  SESSION_STATUS_OPEN = 1;
+  SESSION_STATUS_CLOSED = 2;
+}
+
+enum AttemptStatus {
+  ATTEMPT_STATUS_UNSPECIFIED = 0;
+  ATTEMPT_STATUS_IN_PROGRESS = 1;
+  ATTEMPT_STATUS_COMPLETED = 2;
+  ATTEMPT_STATUS_EXPIRED = 3;
+}
+
+message Test {
+  int64 id = 1;
+  int64 owner_user_id = 2;
+  string title = 3;
+  string subject = 4;
+  TestType type = 5;
+  reserved 6;
+  reserved "duration_minutes";
+  repeated TestQuestion questions = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+  ExamKind exam_kind = 10;
+  TestDiscipline discipline = 11;
+  contract.enum.UserStudentFaculty faculty = 12;
+  contract.enum.UserStudentCourse course = 13;
+  reserved 14;
+  reserved "group_codes";
+  int32 excellent_from_percent = 15;
+  int32 good_from_percent = 16;
+  int32 satisfactory_from_percent = 17;
+}
+
+message TestSummary {
+  int64 id = 1;
+  int64 owner_user_id = 2;
+  string title = 3;
+  string subject = 4;
+  TestType type = 5;
+  int32 question_count = 6;
+  reserved 7;
+  reserved "duration_minutes";
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+  ExamKind exam_kind = 10;
+  TestDiscipline discipline = 11;
+  contract.enum.UserStudentFaculty faculty = 12;
+  contract.enum.UserStudentCourse course = 13;
+  reserved 14;
+  reserved "group_codes";
+  int32 excellent_from_percent = 15;
+  int32 good_from_percent = 16;
+  int32 satisfactory_from_percent = 17;
+}
+
+message TestQuestion {
+  int64 id = 1;
+  int32 position = 2;
+  string prompt = 3;
+  repeated TestOption options = 4;
+}
+
+message TestOption {
+  int64 id = 1;
+  int32 position = 2;
+  string text = 3;
+  bool is_correct = 4;
+}
+
+message TestSession {
+  int64 id = 1;
+  int64 test_id = 2;
+  string test_title = 3;
+  string subject = 4;
+  TestType type = 5;
+  int32 question_count = 6;
+  int32 duration_minutes = 7;
+  SessionMode mode = 8;
+  SessionStatus status = 9;
+  repeated SessionTarget targets = 10;
+  google.protobuf.Timestamp created_at = 11;
+  ExamKind exam_kind = 12;
+  TestDiscipline discipline = 13;
+  contract.enum.UserStudentFaculty faculty = 14;
+  contract.enum.UserStudentCourse course = 15;
+  SessionScope target_scope = 16;
+  int32 excellent_from_percent = 17;
+  int32 good_from_percent = 18;
+  int32 satisfactory_from_percent = 19;
+  google.protobuf.Timestamp opens_at = 20;
+  google.protobuf.Timestamp closes_at = 21;
+}
+
+message SessionTarget {
+  int64 id = 1;
+  string group_code = 2;
+  string faculty = 3;
+  string specialty = 4;
+  string discipline = 5;
+  string semester = 6;
+}
+
+message StudentSession {
+  TestSession session = 1;
+  AttemptStatus attempt_status = 2;
+  int64 attempt_id = 3;
+  google.protobuf.Timestamp started_at = 4;
+  google.protobuf.Timestamp completed_at = 5;
+}
+
+message Attempt {
+  int64 id = 1;
+  int64 session_id = 2;
+  AttemptStatus status = 3;
+  google.protobuf.Timestamp started_at = 4;
+  int32 duration_seconds = 5;
+  repeated AttemptQuestion questions = 6;
+}
+
+message AttemptQuestion {
+  int64 id = 1;
+  int32 position = 2;
+  string prompt = 3;
+  repeated AttemptOption options = 4;
+}
+
+message AttemptOption {
+  int64 id = 1;
+  int32 position = 2;
+  string text = 3;
+}
+
+message AttemptResult {
+  int64 attempt_id = 1;
+  int32 correct_count = 2;
+  int32 total_count = 3;
+  double score_percent = 4;
+  google.protobuf.Timestamp completed_at = 5;
+}
+
+message SessionAttemptResult {
+  int64 attempt_id = 1;
+  int64 user_id = 2;
+  string group_code = 3;
+  AttemptStatus status = 4;
+  int32 correct_count = 5;
+  int32 total_count = 6;
+  double score_percent = 7;
+  int64 duration_seconds = 8;
+}
+
+message SessionStatistics {
+  TestSession session = 1;
+  int32 started_count = 2;
+  int32 completed_count = 3;
+  double average_score_percent = 4;
+  repeated SessionAttemptResult attempts = 5;
+}

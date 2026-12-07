@@ -47,7 +47,7 @@ func (s *Student) ToProto() *entity.Student {
 		EducationForm: s.EducationForm,
 		Faculty:       faculty,
 		AdmissionYear: int32(admissionYear),
-		Course:        int32(course),
+		Course:        enum.UserStudentCourse(course),
 		Dean:          dean,
 		FacultyCode:   enum.UserStudentFaculty(facultyCode),
 		Education:     education,
@@ -230,7 +230,7 @@ func (s *Student) ParseDeanFaculty() (string, error) {
 }
 
 func (s *Student) ParseCourse() (int, error) {
-	_, admissionYear, err := s.ParseRecordBookCode()
+	facultyCode, admissionYear, err := s.ParseRecordBookCode()
 	if err != nil {
 		return 0, err
 	}
@@ -239,8 +239,12 @@ func (s *Student) ParseCourse() (int, error) {
 	if course < 1 {
 		course = 1
 	}
-	if course > 6 {
-		course = 6
+	maxCourse := 6
+	if facultyCode == 30 || facultyCode == 40 {
+		maxCourse = 5
+	}
+	if course > maxCourse {
+		course = maxCourse
 	}
 
 	return course, nil

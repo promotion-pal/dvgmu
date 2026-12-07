@@ -49,6 +49,12 @@ const (
 	// UserServiceStudentDirectorySearchProcedure is the fully-qualified name of the UserService's
 	// StudentDirectorySearch RPC.
 	UserServiceStudentDirectorySearchProcedure = "/contract.service.UserService/StudentDirectorySearch"
+	// UserServiceStudentGroupsListProcedure is the fully-qualified name of the UserService's
+	// StudentGroupsList RPC.
+	UserServiceStudentGroupsListProcedure = "/contract.service.UserService/StudentGroupsList"
+	// UserServiceStudentGroupMembersListProcedure is the fully-qualified name of the UserService's
+	// StudentGroupMembersList RPC.
+	UserServiceStudentGroupMembersListProcedure = "/contract.service.UserService/StudentGroupMembersList"
 	// UserServiceUserCreateProcedure is the fully-qualified name of the UserService's UserCreate RPC.
 	UserServiceUserCreateProcedure = "/contract.service.UserService/UserCreate"
 	// UserServiceUserUpdateProcedure is the fully-qualified name of the UserService's UserUpdate RPC.
@@ -102,6 +108,8 @@ type UserServiceClient interface {
 	UserFullFetchByID(context.Context, *connect.Request[service.UserFullFetchByIDRequest]) (*connect.Response[service.UserFullFetchByIDResponse], error)
 	UserSearch(context.Context, *connect.Request[service.UserSearchRequest]) (*connect.Response[service.UserSearchResponse], error)
 	StudentDirectorySearch(context.Context, *connect.Request[service.StudentDirectorySearchRequest]) (*connect.Response[service.StudentDirectorySearchResponse], error)
+	StudentGroupsList(context.Context, *connect.Request[service.StudentGroupsListRequest]) (*connect.Response[service.StudentGroupsListResponse], error)
+	StudentGroupMembersList(context.Context, *connect.Request[service.StudentGroupMembersListRequest]) (*connect.Response[service.StudentGroupMembersListResponse], error)
 	UserCreate(context.Context, *connect.Request[service.UserCreateRequest]) (*connect.Response[service.UserCreateResponse], error)
 	UserUpdate(context.Context, *connect.Request[service.UserUpdateRequest]) (*connect.Response[service.UserUpdateResponse], error)
 	UserRolesSet(context.Context, *connect.Request[service.UserRolesSetRequest]) (*connect.Response[service.UserRolesSetResponse], error)
@@ -164,6 +172,18 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+UserServiceStudentDirectorySearchProcedure,
 			connect.WithSchema(userServiceMethods.ByName("StudentDirectorySearch")),
+			connect.WithClientOptions(opts...),
+		),
+		studentGroupsList: connect.NewClient[service.StudentGroupsListRequest, service.StudentGroupsListResponse](
+			httpClient,
+			baseURL+UserServiceStudentGroupsListProcedure,
+			connect.WithSchema(userServiceMethods.ByName("StudentGroupsList")),
+			connect.WithClientOptions(opts...),
+		),
+		studentGroupMembersList: connect.NewClient[service.StudentGroupMembersListRequest, service.StudentGroupMembersListResponse](
+			httpClient,
+			baseURL+UserServiceStudentGroupMembersListProcedure,
+			connect.WithSchema(userServiceMethods.ByName("StudentGroupMembersList")),
 			connect.WithClientOptions(opts...),
 		),
 		userCreate: connect.NewClient[service.UserCreateRequest, service.UserCreateResponse](
@@ -267,6 +287,8 @@ type userServiceClient struct {
 	userFullFetchByID        *connect.Client[service.UserFullFetchByIDRequest, service.UserFullFetchByIDResponse]
 	userSearch               *connect.Client[service.UserSearchRequest, service.UserSearchResponse]
 	studentDirectorySearch   *connect.Client[service.StudentDirectorySearchRequest, service.StudentDirectorySearchResponse]
+	studentGroupsList        *connect.Client[service.StudentGroupsListRequest, service.StudentGroupsListResponse]
+	studentGroupMembersList  *connect.Client[service.StudentGroupMembersListRequest, service.StudentGroupMembersListResponse]
 	userCreate               *connect.Client[service.UserCreateRequest, service.UserCreateResponse]
 	userUpdate               *connect.Client[service.UserUpdateRequest, service.UserUpdateResponse]
 	userRolesSet             *connect.Client[service.UserRolesSetRequest, service.UserRolesSetResponse]
@@ -312,6 +334,16 @@ func (c *userServiceClient) UserSearch(ctx context.Context, req *connect.Request
 // StudentDirectorySearch calls contract.service.UserService.StudentDirectorySearch.
 func (c *userServiceClient) StudentDirectorySearch(ctx context.Context, req *connect.Request[service.StudentDirectorySearchRequest]) (*connect.Response[service.StudentDirectorySearchResponse], error) {
 	return c.studentDirectorySearch.CallUnary(ctx, req)
+}
+
+// StudentGroupsList calls contract.service.UserService.StudentGroupsList.
+func (c *userServiceClient) StudentGroupsList(ctx context.Context, req *connect.Request[service.StudentGroupsListRequest]) (*connect.Response[service.StudentGroupsListResponse], error) {
+	return c.studentGroupsList.CallUnary(ctx, req)
+}
+
+// StudentGroupMembersList calls contract.service.UserService.StudentGroupMembersList.
+func (c *userServiceClient) StudentGroupMembersList(ctx context.Context, req *connect.Request[service.StudentGroupMembersListRequest]) (*connect.Response[service.StudentGroupMembersListResponse], error) {
+	return c.studentGroupMembersList.CallUnary(ctx, req)
 }
 
 // UserCreate calls contract.service.UserService.UserCreate.
@@ -397,6 +429,8 @@ type UserServiceHandler interface {
 	UserFullFetchByID(context.Context, *connect.Request[service.UserFullFetchByIDRequest]) (*connect.Response[service.UserFullFetchByIDResponse], error)
 	UserSearch(context.Context, *connect.Request[service.UserSearchRequest]) (*connect.Response[service.UserSearchResponse], error)
 	StudentDirectorySearch(context.Context, *connect.Request[service.StudentDirectorySearchRequest]) (*connect.Response[service.StudentDirectorySearchResponse], error)
+	StudentGroupsList(context.Context, *connect.Request[service.StudentGroupsListRequest]) (*connect.Response[service.StudentGroupsListResponse], error)
+	StudentGroupMembersList(context.Context, *connect.Request[service.StudentGroupMembersListRequest]) (*connect.Response[service.StudentGroupMembersListResponse], error)
 	UserCreate(context.Context, *connect.Request[service.UserCreateRequest]) (*connect.Response[service.UserCreateResponse], error)
 	UserUpdate(context.Context, *connect.Request[service.UserUpdateRequest]) (*connect.Response[service.UserUpdateResponse], error)
 	UserRolesSet(context.Context, *connect.Request[service.UserRolesSetRequest]) (*connect.Response[service.UserRolesSetResponse], error)
@@ -455,6 +489,18 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		UserServiceStudentDirectorySearchProcedure,
 		svc.StudentDirectorySearch,
 		connect.WithSchema(userServiceMethods.ByName("StudentDirectorySearch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceStudentGroupsListHandler := connect.NewUnaryHandler(
+		UserServiceStudentGroupsListProcedure,
+		svc.StudentGroupsList,
+		connect.WithSchema(userServiceMethods.ByName("StudentGroupsList")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceStudentGroupMembersListHandler := connect.NewUnaryHandler(
+		UserServiceStudentGroupMembersListProcedure,
+		svc.StudentGroupMembersList,
+		connect.WithSchema(userServiceMethods.ByName("StudentGroupMembersList")),
 		connect.WithHandlerOptions(opts...),
 	)
 	userServiceUserCreateHandler := connect.NewUnaryHandler(
@@ -561,6 +607,10 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 			userServiceUserSearchHandler.ServeHTTP(w, r)
 		case UserServiceStudentDirectorySearchProcedure:
 			userServiceStudentDirectorySearchHandler.ServeHTTP(w, r)
+		case UserServiceStudentGroupsListProcedure:
+			userServiceStudentGroupsListHandler.ServeHTTP(w, r)
+		case UserServiceStudentGroupMembersListProcedure:
+			userServiceStudentGroupMembersListHandler.ServeHTTP(w, r)
 		case UserServiceUserCreateProcedure:
 			userServiceUserCreateHandler.ServeHTTP(w, r)
 		case UserServiceUserUpdateProcedure:
@@ -622,6 +672,14 @@ func (UnimplementedUserServiceHandler) UserSearch(context.Context, *connect.Requ
 
 func (UnimplementedUserServiceHandler) StudentDirectorySearch(context.Context, *connect.Request[service.StudentDirectorySearchRequest]) (*connect.Response[service.StudentDirectorySearchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.StudentDirectorySearch is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) StudentGroupsList(context.Context, *connect.Request[service.StudentGroupsListRequest]) (*connect.Response[service.StudentGroupsListResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.StudentGroupsList is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) StudentGroupMembersList(context.Context, *connect.Request[service.StudentGroupMembersListRequest]) (*connect.Response[service.StudentGroupMembersListResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.StudentGroupMembersList is not implemented"))
 }
 
 func (UnimplementedUserServiceHandler) UserCreate(context.Context, *connect.Request[service.UserCreateRequest]) (*connect.Response[service.UserCreateResponse], error) {

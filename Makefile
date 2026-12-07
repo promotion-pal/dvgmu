@@ -4,6 +4,7 @@ NC    := $(shell tput sgr0 2>/dev/null)
 
 GENERATED := packages/go packages/ts
 TICKETS_COMPOSE := docker compose --env-file .env -f services/tickets/docker-compose.dev.yml
+TEST_COMPOSE := docker compose --env-file .env -f services/test/docker-compose.dev.yml
 MDM_COMPOSE := docker compose --env-file .env -f services/mdm/docker-compose.dev.yml
 AUTH_COMPOSE := docker compose --env-file .env -f services/auth/docker-compose.dev.yml
 GATEWAY_COMPOSE := docker compose --env-file .env -f services/api-gateway/docker-compose.dev.yml
@@ -15,12 +16,14 @@ LK_PROD_COMPOSE := $(PROD_COMPOSE) -f apps/lk/docker-compose.yml
 PANEL_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml --env-file apps/panel/plane-app/plane.env
 PANEL_TRAEFIK_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml -f apps/panel/plane-app/docker-compose.traefik.yaml --env-file apps/panel/plane-app/plane.env --env-file apps/panel/plane-app/plane.prod.env
 
-.PHONY: proto dev dev-stop prod-up prod-down lk-prod-up lk-prod-down set-admin set-login set-admin-dev set-login-dev panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status dormitory-migrate-status
+.PHONY: proto dev dev-stop prod-up prod-down update lk-prod-up lk-prod-down set-admin set-login set-admin-dev set-login-dev panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status dormitory-migrate-status
 
 dev:
+	@docker network inspect dvgmu-dev >/dev/null 2>&1 || docker network create dvgmu-dev >/dev/null
 	@$(TICKETS_COMPOSE) up -d --build
 	@$(ANALYTICS_COMPOSE) up -d --build
 	@$(MDM_COMPOSE) up -d --build
+	@$(TEST_COMPOSE) up -d --build
 	@$(AUTH_COMPOSE) up -d --build
 	@$(GATEWAY_COMPOSE) up -d --build
 	@$(DORMITORY_COMPOSE) up -d --build
@@ -31,6 +34,7 @@ dev-stop:
 	@$(TICKETS_COMPOSE) down
 	@$(ANALYTICS_COMPOSE) down
 	@$(MDM_COMPOSE) down
+	@$(TEST_COMPOSE) down
 	@$(AUTH_COMPOSE) down
 	@$(GATEWAY_COMPOSE) down
 	@$(DORMITORY_COMPOSE) down
@@ -40,6 +44,7 @@ prod-up:
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)
 	@docker network inspect dvgmu-backend >/dev/null 2>&1 || docker network create dvgmu-backend
 	@$(PROD_COMPOSE) -f services/mdm/docker-compose.yml up -d --build
+	@$(PROD_COMPOSE) -f services/test/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/tickets/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/analytics/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/dormitory/docker-compose.yml up -d --build
@@ -48,10 +53,15 @@ prod-up:
 	@$(PROD_COMPOSE) -f services/api-gateway/docker-compose.yml up -d --build
 	@$(LK_PROD_COMPOSE) up -d --build
 
+update:
+	@git pull --ff-only
+	@$(MAKE) prod-up
+
 prod-down:
 	@$(LK_PROD_COMPOSE) down
 	@$(PROD_COMPOSE) -f services/api-gateway/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/auth/docker-compose.yml down
+	@$(PROD_COMPOSE) -f services/test/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/tickets/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/analytics/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/dormitory/docker-compose.yml down

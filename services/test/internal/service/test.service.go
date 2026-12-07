@@ -1,0 +1,743 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"dvgmu/test/internal/domain/models"
+	"dvgmu/test/internal/storage"
+	"dvgmu/test/internal/utils"
+	enum "fesmu/contract/mdm/enum"
+)
+
+type MDM interface {
+	MDMCheckPermission(context.Context, int64, enum.UserPermission) error
+	MDMStudentProfile(context.Context, int64) (groupCode string, facultyCode int32, course int32, err error)
+	MDMStudentProfileByRecordBook(context.Context, string) (userID int64, groupCode string, facultyCode int32, course int32, err error)
+}
+
+type StudentAccessProfile struct {
+	UserID      int64
+	GroupCode   string
+	FacultyCode int32
+	Course      int32
+}
+
+type TestService struct {
+	storage *storage.TestStorage
+	mdm     MDM
+}
+
+func NewTestService(testStorage *storage.TestStorage, mdm MDM) *TestService {
+	return &TestService{storage: testStorage, mdm: mdm}
+}
+
+type OptionInput struct {
+	Text      string
+	IsCorrect bool
+}
+
+type QuestionInput struct {
+	Prompt  string
+	Options []OptionInput
+}
+
+type TestInput struct {
+	Title                   string
+	Subject                 string
+	Discipline              string
+	FacultyCode             int32
+	Course                  int32
+	ExcellentFromPercent    int32
+	GoodFromPercent         int32
+	SatisfactoryFromPercent int32
+	Type                    string
+	ExamKind                string
+	Questions               []QuestionInput
+}
+
+type SessionTargetInput struct {
+	GroupCode  string
+	Faculty    string
+	Specialty  string
+	Discipline string
+	Semester   string
+}
+
+type SessionInput struct {
+	TestID          int64
+	Mode            string
+	Scope           string
+	DurationMinutes int32
+	QuestionCount   int32
+	OpensAt         time.Time
+	ClosesAt        time.Time
+	Targets         []SessionTargetInput
+}
+
+type AnswerInput struct {
+	QuestionID int64
+	OptionID   int64
+}
+
+func (s *TestService) Create(ctx context.Context, userID int64, input TestInput) (*models.Test, error) {
+	test, err := prepareTest(input)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+		return nil, err
+	}
+	now := time.Now().UTC()
+	test.OwnerUserID = userID
+	test.CreatedAt = now
+	test.UpdatedAt = now
+	if err := s.storage.CreateTest(ctx, test); err != nil {
+		return nil, err
+	}
+	return test, nil
+}
+
+func (s *TestService) Update(ctx context.Context, userID, testID int64, input TestInput) (*models.Test, error) {
+	if testID <= 0 {
+		return nil, utils.ErrInvalidTest
+	}
+	existing, err := s.storage.TestFetch(ctx, testID)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.requireTestManager(ctx, userID, existing.Type); err != nil {
+		return nil, err
+	}
+	test, err := prepareTest(input)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+		return nil, err
+	}
+	test.ID = testID
+	test.OwnerUserID = existing.OwnerUserID
+	test.CreatedAt = existing.CreatedAt
+	test.UpdatedAt = time.Now().UTC()
+	if err := s.storage.UpdateTest(ctx, test); err != nil {
+		return nil, err
+	}
+	return s.storage.TestFetch(ctx, testID)
+}
+
+func normalizeDiscipline(value, legacySubject string) (string, string, error) {
+	value = strings.TrimSpace(strings.ToLower(value))
+	if value == "" || value == "unspecified" {
+		value = strings.TrimSpace(strings.ToLower(legacySubject))
+	}
+	switch value {
+	case "anatomy", "анатомия":
+		return "anatomy", "Анатомия", nil
+	case "pathophysiology", "патофизиология":
+		return "pathophysiology", "Патофизиология", nil
+	case "physiology", "физиология":
+		return "physiology", "Физиология", nil
+	default:
+		return "", "", utils.ErrInvalidTest
+	}
+}
+
+func prepareTest(input TestInput) (*models.Test, error) {
+	input.Title = strings.TrimSpace(input.Title)
+	input.Type = strings.TrimSpace(strings.ToLower(input.Type))
+	input.ExamKind = strings.TrimSpace(strings.ToLower(input.ExamKind))
+	discipline, subject, err := normalizeDiscipline(input.Discipline, input.Subject)
+	if err != nil {
+		return nil, err
+	}
+	if input.ExcellentFromPercent == 0 && input.GoodFromPercent == 0 && input.SatisfactoryFromPercent == 0 {
+		input.ExcellentFromPercent, input.GoodFromPercent, input.SatisfactoryFromPercent = 90, 80, 70
+	}
+	if input.Title == "" ||
+		input.ExcellentFromPercent < 1 || input.ExcellentFromPercent > 100 ||
+		input.GoodFromPercent < 1 || input.GoodFromPercent > 100 ||
+		input.SatisfactoryFromPercent < 1 || input.SatisfactoryFromPercent > 100 ||
+		input.ExcellentFromPercent <= input.GoodFromPercent || input.GoodFromPercent <= input.SatisfactoryFromPercent ||
+		(input.Type != "current" && input.Type != "exam") || len(input.Questions) == 0 ||
+		!validCourse(input.FacultyCode, input.Course) {
+		return nil, utils.ErrInvalidTest
+	}
+	if input.Type == "current" && input.ExamKind != "" ||
+		input.Type == "exam" && input.ExamKind != "gia" && input.ExamKind != "pre_exam" {
+		return nil, utils.ErrInvalidTest
+	}
+	test := &models.Test{
+		Title: input.Title, Subject: subject, Discipline: discipline, FacultyCode: input.FacultyCode,
+		Course: input.Course, ExcellentFromPercent: input.ExcellentFromPercent, GoodFromPercent: input.GoodFromPercent,
+		SatisfactoryFromPercent: input.SatisfactoryFromPercent, Type: input.Type, ExamKind: input.ExamKind,
+		Questions: make([]models.Question, 0, len(input.Questions)),
+	}
+	for i, questionInput := range input.Questions {
+		prompt := strings.TrimSpace(questionInput.Prompt)
+		if prompt == "" || len(questionInput.Options) < 2 {
+			return nil, fmt.Errorf("%w: question %d needs text and at least two options", utils.ErrInvalidTest, i+1)
+		}
+		correctCount := 0
+		question := models.Question{Position: int32(i + 1), Prompt: prompt, Options: make([]models.Option, 0, len(questionInput.Options))}
+		for j, optionInput := range questionInput.Options {
+			optionText := strings.TrimSpace(optionInput.Text)
+			if optionText == "" {
+				return nil, fmt.Errorf("%w: option %d in question %d is empty", utils.ErrInvalidTest, j+1, i+1)
+			}
+			if optionInput.IsCorrect {
+				correctCount++
+			}
+			question.Options = append(question.Options, models.Option{
+				Position: int32(j + 1), Text: optionText, IsCorrect: optionInput.IsCorrect,
+			})
+		}
+		if correctCount == 0 {
+			return nil, fmt.Errorf("%w: question %d must have at least one correct option", utils.ErrInvalidTest, i+1)
+		}
+		test.Questions = append(test.Questions, question)
+	}
+	return test, nil
+}
+
+func validFaculty(code int32) bool {
+	switch code {
+	case 10, 20, 30, 40, 71:
+		return true
+	default:
+		return false
+	}
+}
+
+func validCourse(facultyCode, course int32) bool {
+	if !validFaculty(facultyCode) || course < 1 {
+		return false
+	}
+	maxCourse := int32(6)
+	if facultyCode == 30 || facultyCode == 40 {
+		maxCourse = 5
+	}
+	return course <= maxCourse
+}
+
+func (s *TestService) Fetch(ctx context.Context, userID, testID int64) (*models.Test, error) {
+	if testID <= 0 {
+		return nil, utils.ErrInvalidTest
+	}
+	test, err := s.storage.TestFetch(ctx, testID)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+		return nil, err
+	}
+	return test, nil
+}
+
+func (s *TestService) List(ctx context.Context, userID int64, testType string) ([]models.Test, error) {
+	if testType != "" && testType != "exam" && testType != "current" {
+		return nil, utils.ErrInvalidTest
+	}
+	if testType != "" {
+		if err := s.requireTestManager(ctx, userID, testType); err != nil {
+			return nil, err
+		}
+		return s.storage.TestsList(ctx, testType)
+	}
+	types, err := s.managedTestTypes(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	var result []models.Test
+	for _, kind := range types {
+		tests, err := s.storage.TestsList(ctx, kind)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, tests...)
+	}
+	return result, nil
+}
+
+func (s *TestService) Delete(ctx context.Context, userID, testID int64) error {
+	if testID <= 0 {
+		return utils.ErrInvalidTest
+	}
+	test, err := s.storage.TestFetch(ctx, testID)
+	if err != nil {
+		return err
+	}
+	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+		return err
+	}
+	return s.storage.DeleteTest(ctx, testID)
+}
+
+func (s *TestService) IssueSession(ctx context.Context, userID int64, input SessionInput) (*models.Session, error) {
+	if input.TestID <= 0 || (input.Mode != "self" && input.Mode != "supervised") || input.DurationMinutes < 1 || input.DurationMinutes > 600 ||
+		!validSessionWindow(input.Mode, input.OpensAt, input.ClosesAt, "open", time.Now().UTC()) {
+		return nil, utils.ErrInvalidTest
+	}
+	now := time.Now().UTC()
+	var opensAt, closesAt *time.Time
+	if input.Mode == "supervised" {
+		openTime, closeTime := input.OpensAt.UTC(), input.ClosesAt.UTC()
+		opensAt, closesAt = &openTime, &closeTime
+	}
+	test, err := s.storage.TestFetch(ctx, input.TestID)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+		return nil, err
+	}
+	if input.QuestionCount == 0 {
+		input.QuestionCount = int32(len(test.Questions))
+	}
+	if input.QuestionCount < 1 || input.QuestionCount > int32(len(test.Questions)) {
+		return nil, utils.ErrInvalidTest
+	}
+	if test.Type == "exam" && input.Mode != "supervised" {
+		return nil, fmt.Errorf("%w: экзаменационные тесты проводятся под контролем", utils.ErrInvalidTest)
+	}
+	if input.Scope == "" {
+		if len(input.Targets) > 0 {
+			input.Scope = "groups"
+		} else {
+			input.Scope = "course"
+		}
+	}
+	if input.Scope != "course" && input.Scope != "groups" ||
+		input.Scope == "course" && len(input.Targets) > 0 ||
+		input.Scope == "groups" && len(input.Targets) == 0 {
+		return nil, utils.ErrInvalidTest
+	}
+	seen := make(map[string]struct{}, len(input.Targets))
+	session := &models.Session{
+		TestID: input.TestID, CreatedByUserID: userID, Mode: input.Mode, TargetScope: input.Scope,
+		DurationMinutes: input.DurationMinutes, QuestionCount: input.QuestionCount,
+		OpensAt: opensAt, ClosesAt: closesAt,
+		Status: "open", CreatedAt: now,
+		Targets: make([]models.SessionGroup, 0, len(input.Targets)), Test: *test,
+	}
+	for i, targetInput := range input.Targets {
+		targetInput.GroupCode = strings.TrimSpace(targetInput.GroupCode)
+		key := strings.ToLower(targetInput.GroupCode)
+		if key == "" {
+			return nil, fmt.Errorf("%w: target %d has no group code", utils.ErrInvalidTest, i+1)
+		}
+		if _, exists := seen[key]; exists {
+			return nil, fmt.Errorf("%w: group %q is selected more than once", utils.ErrInvalidTest, targetInput.GroupCode)
+		}
+		seen[key] = struct{}{}
+		session.Targets = append(session.Targets, models.SessionGroup{
+			GroupCode: targetInput.GroupCode, Faculty: strings.TrimSpace(targetInput.Faculty),
+			Specialty: strings.TrimSpace(targetInput.Specialty), Discipline: strings.TrimSpace(targetInput.Discipline),
+			Semester: strings.TrimSpace(targetInput.Semester),
+		})
+	}
+	if err := s.storage.TestSessionIssue(ctx, session); err != nil {
+		return nil, err
+	}
+	return session, nil
+}
+
+func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64, input SessionInput, status string) (*models.Session, error) {
+	if sessionID <= 0 {
+		return nil, utils.ErrSessionNotFound
+	}
+	test, err := s.storage.SessionTestFetch(ctx, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+		return nil, err
+	}
+	test, err = s.storage.TestFetch(ctx, test.ID)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now().UTC()
+	if (input.Mode != "self" && input.Mode != "supervised") || input.DurationMinutes < 1 || input.DurationMinutes > 600 ||
+		!validSessionWindow(input.Mode, input.OpensAt, input.ClosesAt, status, now) ||
+		(input.Scope != "course" && input.Scope != "groups") || status != "open" && status != "closed" ||
+		(input.Scope == "course" && len(input.Targets) > 0) || (input.Scope == "groups" && len(input.Targets) == 0) {
+		return nil, utils.ErrInvalidTest
+	}
+	if input.QuestionCount < 1 || input.QuestionCount > int32(len(test.Questions)) {
+		return nil, utils.ErrInvalidTest
+	}
+	if test.Type == "exam" && input.Mode != "supervised" {
+		return nil, fmt.Errorf("%w: экзаменационные тесты проводятся под контролем", utils.ErrInvalidTest)
+	}
+	var opensAt, closesAt *time.Time
+	if input.Mode == "supervised" {
+		openTime, closeTime := input.OpensAt.UTC(), input.ClosesAt.UTC()
+		opensAt, closesAt = &openTime, &closeTime
+	}
+	updated := &models.Session{
+		ID: sessionID, TestID: test.ID, Mode: input.Mode, TargetScope: input.Scope, DurationMinutes: input.DurationMinutes,
+		QuestionCount: input.QuestionCount, Status: status, OpensAt: opensAt, ClosesAt: closesAt,
+		Test: *test, Targets: make([]models.SessionGroup, 0, len(input.Targets)),
+	}
+	seen := make(map[string]struct{}, len(input.Targets))
+	for index, target := range input.Targets {
+		target.GroupCode = strings.TrimSpace(target.GroupCode)
+		key := strings.ToLower(target.GroupCode)
+		if key == "" {
+			return nil, fmt.Errorf("%w: target %d has no group code", utils.ErrInvalidTest, index+1)
+		}
+		if _, exists := seen[key]; exists {
+			return nil, fmt.Errorf("%w: group %q is selected more than once", utils.ErrInvalidTest, target.GroupCode)
+		}
+		seen[key] = struct{}{}
+		updated.Targets = append(updated.Targets, models.SessionGroup{GroupCode: target.GroupCode, Faculty: strings.TrimSpace(target.Faculty), Specialty: strings.TrimSpace(target.Specialty), Discipline: strings.TrimSpace(target.Discipline), Semester: strings.TrimSpace(target.Semester)})
+	}
+	if err := s.storage.TestSessionUpdate(ctx, updated); err != nil {
+		return nil, err
+	}
+	return s.storage.SessionFetch(ctx, sessionID)
+}
+
+func validSessionWindow(mode string, opensAt, closesAt time.Time, status string, now time.Time) bool {
+	if mode == "self" {
+		return opensAt.IsZero() && closesAt.IsZero()
+	}
+	if mode != "supervised" || opensAt.IsZero() || closesAt.IsZero() || !opensAt.Before(closesAt) {
+		return false
+	}
+	return status != "open" || closesAt.After(now)
+}
+
+func (s *TestService) SessionsList(ctx context.Context, userID int64, testType string) ([]models.Session, error) {
+	if testType != "" && testType != "exam" && testType != "current" {
+		return nil, utils.ErrInvalidTest
+	}
+	if testType != "" {
+		if err := s.requireTestManager(ctx, userID, testType); err != nil {
+			return nil, err
+		}
+		return s.storage.TestSessionsList(ctx, testType)
+	}
+	types, err := s.managedTestTypes(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	var result []models.Session
+	for _, kind := range types {
+		sessions, err := s.storage.TestSessionsList(ctx, kind)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, sessions...)
+	}
+	return result, nil
+}
+
+func (s *TestService) StudentSessionsList(ctx context.Context, userID int64) ([]models.StudentSession, error) {
+	groupCode, facultyCode, course, err := s.mdm.MDMStudentProfile(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	return s.storage.StudentSessionsList(ctx, userID, groupCode, facultyCode, course)
+}
+
+func (s *TestService) PublicStudentSessionsList(ctx context.Context, recordBook string) ([]models.StudentSession, error) {
+	profile, err := s.studentAccessProfile(ctx, recordBook)
+	if err != nil {
+		return nil, err
+	}
+	sessions, err := s.storage.StudentSessionsList(ctx, profile.UserID, profile.GroupCode, profile.FacultyCode, profile.Course)
+	if err != nil {
+		return nil, err
+	}
+	examSessions := make([]models.StudentSession, 0, len(sessions))
+	for i := range sessions {
+		if sessions[i].Session.Test.Type == "exam" {
+			examSessions = append(examSessions, sessions[i])
+		}
+	}
+	return examSessions, nil
+}
+
+func (s *TestService) PublicAttemptStart(ctx context.Context, recordBook string, sessionID int64) (*models.Attempt, error) {
+	profile, err := s.studentAccessProfile(ctx, recordBook)
+	if err != nil {
+		return nil, err
+	}
+	if sessionID <= 0 {
+		return nil, utils.ErrSessionNotFound
+	}
+	session, err := s.storage.SessionFetch(ctx, sessionID)
+	if err != nil || session.Test.Type != "exam" {
+		if err != nil {
+			return nil, err
+		}
+		return nil, utils.ErrSessionNotFound
+	}
+	return s.storage.AttemptStart(ctx, sessionID, profile.UserID, profile.GroupCode, profile.FacultyCode, profile.Course, time.Now().UTC())
+}
+
+func (s *TestService) PublicAttemptSubmit(ctx context.Context, recordBook string, attemptID int64, submitted []AnswerInput) (*models.Attempt, error) {
+	profile, err := s.studentAccessProfile(ctx, recordBook)
+	if err != nil {
+		return nil, err
+	}
+	if attemptID <= 0 {
+		return nil, utils.ErrAttemptNotFound
+	}
+	attempt, err := s.storage.AttemptFetch(ctx, attemptID)
+	if err != nil {
+		return nil, err
+	}
+	if attempt.Session.Test.Type != "exam" {
+		return nil, utils.ErrAttemptNotFound
+	}
+	return s.AttemptSubmit(ctx, profile.UserID, attemptID, submitted)
+}
+
+func (s *TestService) studentAccessProfile(ctx context.Context, recordBook string) (StudentAccessProfile, error) {
+	recordBook = strings.TrimSpace(recordBook)
+	if len(recordBook) != 7 {
+		return StudentAccessProfile{}, utils.ErrInvalidRecordBook
+	}
+	for _, digit := range recordBook {
+		if digit < '0' || digit > '9' {
+			return StudentAccessProfile{}, utils.ErrInvalidRecordBook
+		}
+	}
+	userID, groupCode, facultyCode, course, err := s.mdm.MDMStudentProfileByRecordBook(ctx, recordBook)
+	if err != nil {
+		return StudentAccessProfile{}, err
+	}
+	return StudentAccessProfile{UserID: userID, GroupCode: groupCode, FacultyCode: facultyCode, Course: course}, nil
+}
+
+func (s *TestService) AttemptStart(ctx context.Context, userID, sessionID int64) (*models.Attempt, error) {
+	groupCode, facultyCode, course, err := s.mdm.MDMStudentProfile(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if sessionID <= 0 {
+		return nil, utils.ErrSessionNotFound
+	}
+	return s.storage.AttemptStart(ctx, sessionID, userID, groupCode, facultyCode, course, time.Now().UTC())
+}
+
+func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64, submitted []AnswerInput) (*models.Attempt, error) {
+	if attemptID <= 0 {
+		return nil, utils.ErrAttemptNotFound
+	}
+	attempt, err := s.storage.AttemptFetch(ctx, attemptID)
+	if err != nil {
+		return nil, err
+	}
+	if attempt.UserID != userID {
+		return nil, utils.ErrPermissionDenied
+	}
+	if attempt.Status == "completed" {
+		return nil, utils.ErrAttemptCompleted
+	}
+	if attempt.Status == "expired" {
+		return nil, utils.ErrAttemptExpired
+	}
+	now := time.Now().UTC()
+	deadline := attempt.StartedAt.Add(time.Duration(attempt.DurationMinutes) * time.Minute)
+	if !now.Before(deadline) {
+		_ = s.storage.ExpireAttempt(ctx, attemptID, userID, now)
+		return nil, utils.ErrAttemptExpired
+	}
+	questions := make(map[int64]models.Question, len(attempt.Session.Test.Questions))
+	for _, question := range attempt.Session.Test.Questions {
+		questions[question.ID] = question
+	}
+	selectedByQuestion := make(map[int64]map[int64]struct{}, len(submitted))
+	answers := make([]models.Answer, 0, len(submitted))
+	for _, input := range submitted {
+		question, exists := questions[input.QuestionID]
+		if !exists {
+			return nil, utils.ErrInvalidAnswer
+		}
+		selectedOptions := selectedByQuestion[input.QuestionID]
+		if selectedOptions == nil {
+			selectedOptions = make(map[int64]struct{})
+			selectedByQuestion[input.QuestionID] = selectedOptions
+		}
+		if _, duplicate := selectedOptions[input.OptionID]; duplicate {
+			return nil, utils.ErrInvalidAnswer
+		}
+		optionFound := false
+		for _, option := range question.Options {
+			if option.ID == input.OptionID {
+				optionFound = true
+				break
+			}
+		}
+		if !optionFound {
+			return nil, utils.ErrInvalidAnswer
+		}
+		selectedOptions[input.OptionID] = struct{}{}
+		answers = append(answers, models.Answer{QuestionID: input.QuestionID, OptionID: input.OptionID})
+	}
+	var correctCount int32
+	for questionID, question := range questions {
+		selectedOptions := selectedByQuestion[questionID]
+		correctOptions := make(map[int64]struct{})
+		for _, option := range question.Options {
+			if option.IsCorrect {
+				correctOptions[option.ID] = struct{}{}
+			}
+		}
+		if len(selectedOptions) != len(correctOptions) || len(correctOptions) == 0 {
+			continue
+		}
+		allCorrectSelected := true
+		for optionID := range correctOptions {
+			if _, selected := selectedOptions[optionID]; !selected {
+				allCorrectSelected = false
+				break
+			}
+		}
+		if allCorrectSelected {
+			correctCount++
+		}
+	}
+	totalCount := int32(len(questions))
+	scorePercent := 0.0
+	if totalCount > 0 {
+		scorePercent = float64(correctCount) * 100 / float64(totalCount)
+	}
+	return s.storage.CompleteAttempt(ctx, attemptID, userID, answers, correctCount, totalCount, scorePercent, now)
+}
+
+func (s *TestService) SessionStatistics(ctx context.Context, userID, sessionID int64) (*models.SessionStatistics, int32, int32, float64, error) {
+	if sessionID <= 0 {
+		return nil, 0, 0, 0, utils.ErrSessionNotFound
+	}
+	test, err := s.storage.SessionTestFetch(ctx, sessionID)
+	if err != nil {
+		return nil, 0, 0, 0, err
+	}
+	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+		return nil, 0, 0, 0, err
+	}
+	statistics, err := s.storage.SessionStatistics(ctx, sessionID)
+	if err != nil {
+		return nil, 0, 0, 0, err
+	}
+	started := int32(len(statistics.Attempts))
+	var completed int32
+	var scoreTotal float64
+	for _, attempt := range statistics.Attempts {
+		if attempt.Status == "completed" {
+			completed++
+			scoreTotal += attempt.ScorePercent
+		}
+	}
+	average := 0.0
+	if completed > 0 {
+		average = scoreTotal / float64(completed)
+	}
+	return statistics, started, completed, average, nil
+}
+
+func (s *TestService) ResetCompletedAttempt(ctx context.Context, userID, sessionID, studentUserID int64) error {
+	if sessionID <= 0 || studentUserID <= 0 {
+		return utils.ErrInvalidTest
+	}
+	test, err := s.storage.SessionTestFetch(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+		return err
+	}
+	return s.storage.ResetCompletedAttempt(ctx, sessionID, studentUserID)
+}
+
+func (s *TestService) SessionClose(ctx context.Context, userID, sessionID int64) error {
+	if sessionID <= 0 {
+		return utils.ErrSessionNotFound
+	}
+	test, err := s.storage.SessionTestFetch(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+		return err
+	}
+	return s.storage.SessionClose(ctx, sessionID)
+}
+
+func (s *TestService) requireTestManager(ctx context.Context, userID int64, testType string) error {
+	if testType != "current" && testType != "exam" {
+		return utils.ErrInvalidTest
+	}
+	allowed, err := s.hasPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_MANAGE)
+	if err != nil {
+		return err
+	}
+	if allowed {
+		return nil
+	}
+	required := enum.UserPermission_USER_PERMISSION_TEST_CURRENT_MANAGE
+	if testType == "exam" {
+		required = enum.UserPermission_USER_PERMISSION_TEST_EXAM_MANAGE
+	}
+	allowed, err = s.hasPermission(ctx, userID, required)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return utils.ErrPermissionDenied
+	}
+	return nil
+}
+
+func (s *TestService) managedTestTypes(ctx context.Context, userID int64) ([]string, error) {
+	legacyAllowed, err := s.hasPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_MANAGE)
+	if err != nil {
+		return nil, err
+	}
+	if legacyAllowed {
+		return []string{"current", "exam"}, nil
+	}
+	allowed := make([]string, 0, 2)
+	for _, item := range []struct {
+		name       string
+		permission enum.UserPermission
+	}{
+		{name: "current", permission: enum.UserPermission_USER_PERMISSION_TEST_CURRENT_MANAGE},
+		{name: "exam", permission: enum.UserPermission_USER_PERMISSION_TEST_EXAM_MANAGE},
+	} {
+		ok, err := s.hasPermission(ctx, userID, item.permission)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			allowed = append(allowed, item.name)
+		}
+	}
+	if len(allowed) == 0 {
+		return nil, utils.ErrPermissionDenied
+	}
+	return allowed, nil
+}
+
+func (s *TestService) hasPermission(ctx context.Context, userID int64, permission enum.UserPermission) (bool, error) {
+	err := s.mdm.MDMCheckPermission(ctx, userID, permission)
+	if err == nil {
+		return true, nil
+	}
+	if errors.Is(err, utils.ErrPermissionDenied) {
+		return false, nil
+	}
+	return false, err
+}
+
+func (s *TestService) requireManager(ctx context.Context, userID int64) error {
+	return s.mdm.MDMCheckPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_MANAGE)
+}

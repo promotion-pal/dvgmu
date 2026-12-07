@@ -1,0 +1,159 @@
+syntax = "proto3";
+
+package contract.test.service;
+
+option go_package = "service;service_pb";
+
+import "test/entity/test.entity.proto";
+import "mdm/enum/user.enum.proto";
+import "google/protobuf/timestamp.proto";
+
+service TestService {
+  rpc TestCreate(TestCreateRequest) returns (TestCreateResponse);
+  rpc TestUpdate(TestUpdateRequest) returns (TestUpdateResponse);
+  rpc TestDelete(TestDeleteRequest) returns (TestDeleteResponse);
+  rpc TestsList(TestsListRequest) returns (TestsListResponse);
+  rpc TestFetch(TestFetchRequest) returns (TestFetchResponse);
+
+  rpc TestSessionIssue(TestSessionIssueRequest) returns (TestSessionIssueResponse);
+  rpc TestSessionUpdate(TestSessionUpdateRequest) returns (TestSessionUpdateResponse);
+  rpc TestSessionsList(TestSessionsListRequest) returns (TestSessionsListResponse);
+  rpc StudentSessionsList(StudentSessionsListRequest) returns (StudentSessionsListResponse);
+  rpc AttemptStart(AttemptStartRequest) returns (AttemptStartResponse);
+  rpc AttemptSubmit(AttemptSubmitRequest) returns (AttemptSubmitResponse);
+  rpc PublicStudentSessionsList(PublicStudentSessionsListRequest) returns (PublicStudentSessionsListResponse);
+  rpc PublicAttemptStart(PublicAttemptStartRequest) returns (AttemptStartResponse);
+  rpc PublicAttemptSubmit(PublicAttemptSubmitRequest) returns (AttemptSubmitResponse);
+  rpc SessionStatistics(SessionStatisticsRequest) returns (SessionStatisticsResponse);
+  rpc AttemptReset(AttemptResetRequest) returns (AttemptResetResponse);
+  rpc SessionClose(SessionCloseRequest) returns (SessionCloseResponse);
+}
+
+message TestCreateRequest {
+  string title = 1;
+  string subject = 2;
+  contract.test.entity.TestType type = 3;
+  reserved 4;
+  reserved "duration_minutes";
+  repeated TestQuestionInput questions = 5;
+  contract.test.entity.ExamKind exam_kind = 6;
+  contract.test.entity.TestDiscipline discipline = 7;
+  contract.enum.UserStudentFaculty faculty = 8;
+  contract.enum.UserStudentCourse course = 9;
+  reserved 10;
+  reserved "group_codes";
+  int32 excellent_from_percent = 11;
+  int32 good_from_percent = 12;
+  int32 satisfactory_from_percent = 13;
+}
+
+message TestQuestionInput {
+  string prompt = 1;
+  repeated TestOptionInput options = 2;
+}
+
+message TestOptionInput {
+  string text = 1;
+  bool is_correct = 2;
+}
+
+message TestCreateResponse { contract.test.entity.Test test = 1; }
+
+message TestUpdateRequest {
+  int64 test_id = 1;
+  string title = 2;
+  string subject = 3;
+  contract.test.entity.TestType type = 4;
+  reserved 5;
+  reserved "duration_minutes";
+  repeated TestQuestionInput questions = 6;
+  contract.test.entity.ExamKind exam_kind = 7;
+  contract.test.entity.TestDiscipline discipline = 8;
+  contract.enum.UserStudentFaculty faculty = 9;
+  contract.enum.UserStudentCourse course = 10;
+  reserved 11;
+  reserved "group_codes";
+  int32 excellent_from_percent = 12;
+  int32 good_from_percent = 13;
+  int32 satisfactory_from_percent = 14;
+}
+
+message TestUpdateResponse { contract.test.entity.Test test = 1; }
+message TestDeleteRequest { int64 test_id = 1; }
+message TestDeleteResponse {}
+
+message TestsListRequest { contract.test.entity.TestType type = 1; }
+message TestsListResponse { repeated contract.test.entity.TestSummary tests = 1; }
+message TestFetchRequest { int64 test_id = 1; }
+message TestFetchResponse { contract.test.entity.Test test = 1; }
+
+message TestSessionIssueRequest {
+  int64 test_id = 1;
+  contract.test.entity.SessionMode mode = 2;
+  repeated SessionTargetInput targets = 3;
+  contract.test.entity.SessionScope target_scope = 4;
+  int32 duration_minutes = 5;
+  google.protobuf.Timestamp opens_at = 6;
+  google.protobuf.Timestamp closes_at = 7;
+  int32 question_count = 8;
+}
+
+message SessionTargetInput {
+  string group_code = 1;
+  string faculty = 2;
+  string specialty = 3;
+  string discipline = 4;
+  string semester = 5;
+}
+
+message TestSessionIssueResponse { contract.test.entity.TestSession session = 1; }
+message TestSessionUpdateRequest {
+  int64 session_id = 1;
+  contract.test.entity.SessionMode mode = 2;
+  repeated SessionTargetInput targets = 3;
+  contract.test.entity.SessionScope target_scope = 4;
+  int32 duration_minutes = 5;
+  google.protobuf.Timestamp opens_at = 6;
+  google.protobuf.Timestamp closes_at = 7;
+  int32 question_count = 8;
+  contract.test.entity.SessionStatus status = 9;
+}
+message TestSessionUpdateResponse { contract.test.entity.TestSession session = 1; }
+message TestSessionsListRequest { contract.test.entity.TestType type = 1; }
+message TestSessionsListResponse { repeated contract.test.entity.TestSession sessions = 1; }
+message StudentSessionsListRequest {}
+message StudentSessionsListResponse { repeated contract.test.entity.StudentSession sessions = 1; }
+message PublicStudentSessionsListRequest { string record_book = 1; }
+message PublicStudentSessionsListResponse { repeated contract.test.entity.StudentSession sessions = 1; }
+message AttemptStartRequest { int64 session_id = 1; }
+message AttemptStartResponse { contract.test.entity.Attempt attempt = 1; }
+message PublicAttemptStartRequest {
+  string record_book = 1;
+  int64 session_id = 2;
+}
+
+message AttemptSubmitRequest {
+  int64 attempt_id = 1;
+  repeated AttemptAnswerInput answers = 2;
+}
+
+message AttemptAnswerInput {
+  int64 question_id = 1;
+  int64 option_id = 2;
+}
+
+message AttemptSubmitResponse { contract.test.entity.AttemptResult result = 1; }
+message PublicAttemptSubmitRequest {
+  string record_book = 1;
+  int64 attempt_id = 2;
+  repeated AttemptAnswerInput answers = 3;
+}
+message SessionStatisticsRequest { int64 session_id = 1; }
+message SessionStatisticsResponse { contract.test.entity.SessionStatistics statistics = 1; }
+message AttemptResetRequest {
+  int64 session_id = 1;
+  int64 user_id = 2;
+}
+message AttemptResetResponse {}
+message SessionCloseRequest { int64 session_id = 1; }
+message SessionCloseResponse {}

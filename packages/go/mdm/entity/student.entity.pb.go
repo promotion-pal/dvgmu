@@ -36,7 +36,7 @@ type Student struct {
 	// faculty remains as a legacy display name; faculty_code is the canonical enum.
 	Faculty       string                    `protobuf:"bytes,10,opt,name=faculty,proto3" json:"faculty,omitempty"`
 	AdmissionYear int32                     `protobuf:"varint,11,opt,name=admission_year,json=admissionYear,proto3" json:"admission_year,omitempty"`
-	Course        int32                     `protobuf:"varint,12,opt,name=course,proto3" json:"course,omitempty"`
+	Course        enum.UserStudentCourse    `protobuf:"varint,12,opt,name=course,proto3,enum=contract.enum.UserStudentCourse" json:"course,omitempty"`
 	Dean          string                    `protobuf:"bytes,13,opt,name=dean,proto3" json:"dean,omitempty"`
 	FacultyCode   enum.UserStudentFaculty   `protobuf:"varint,14,opt,name=faculty_code,json=facultyCode,proto3,enum=contract.enum.UserStudentFaculty" json:"faculty_code,omitempty"`
 	Education     []*StudentEducationRecord `protobuf:"bytes,15,rep,name=education,proto3" json:"education,omitempty"`
@@ -144,11 +144,11 @@ func (x *Student) GetAdmissionYear() int32 {
 	return 0
 }
 
-func (x *Student) GetCourse() int32 {
+func (x *Student) GetCourse() enum.UserStudentCourse {
 	if x != nil {
 		return x.Course
 	}
-	return 0
+	return enum.UserStudentCourse(0)
 }
 
 func (x *Student) GetDean() string {
@@ -276,7 +276,7 @@ var File_mdm_entity_student_entity_proto protoreflect.FileDescriptor
 
 const file_mdm_entity_student_entity_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmdm/entity/student.entity.proto\x12\x0fcontract.entity\x1a\x18mdm/enum/user.enum.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe3\x04\n" +
+	"\x1fmdm/entity/student.entity.proto\x12\x0fcontract.entity\x1a\x18mdm/enum/user.enum.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x85\x05\n" +
 	"\aStudent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x14\n" +
@@ -291,8 +291,8 @@ const file_mdm_entity_student_entity_proto_rawDesc = "" +
 	"updated_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x18\n" +
 	"\afaculty\x18\n" +
 	" \x01(\tR\afaculty\x12%\n" +
-	"\x0eadmission_year\x18\v \x01(\x05R\radmissionYear\x12\x16\n" +
-	"\x06course\x18\f \x01(\x05R\x06course\x12\x12\n" +
+	"\x0eadmission_year\x18\v \x01(\x05R\radmissionYear\x128\n" +
+	"\x06course\x18\f \x01(\x0e2 .contract.enum.UserStudentCourseR\x06course\x12\x12\n" +
 	"\x04dean\x18\r \x01(\tR\x04dean\x12D\n" +
 	"\ffaculty_code\x18\x0e \x01(\x0e2!.contract.enum.UserStudentFacultyR\vfacultyCode\x12E\n" +
 	"\teducation\x18\x0f \x03(\v2'.contract.entity.StudentEducationRecordR\teducation\"\xeb\x02\n" +
@@ -329,25 +329,27 @@ var file_mdm_entity_student_entity_proto_goTypes = []any{
 	(enum.UserStudentStatus)(0),           // 2: contract.enum.UserStudentStatus
 	(enum.UserStudentEducationForm)(0),    // 3: contract.enum.UserStudentEducationForm
 	(*timestamppb.Timestamp)(nil),         // 4: google.protobuf.Timestamp
-	(enum.UserStudentFaculty)(0),          // 5: contract.enum.UserStudentFaculty
-	(enum.UserStudentAttendanceStatus)(0), // 6: contract.enum.UserStudentAttendanceStatus
-	(enum.UserStudentAbsenceReason)(0),    // 7: contract.enum.UserStudentAbsenceReason
+	(enum.UserStudentCourse)(0),           // 5: contract.enum.UserStudentCourse
+	(enum.UserStudentFaculty)(0),          // 6: contract.enum.UserStudentFaculty
+	(enum.UserStudentAttendanceStatus)(0), // 7: contract.enum.UserStudentAttendanceStatus
+	(enum.UserStudentAbsenceReason)(0),    // 8: contract.enum.UserStudentAbsenceReason
 }
 var file_mdm_entity_student_entity_proto_depIdxs = []int32{
-	2, // 0: contract.entity.Student.status:type_name -> contract.enum.UserStudentStatus
-	3, // 1: contract.entity.Student.education_form:type_name -> contract.enum.UserStudentEducationForm
-	4, // 2: contract.entity.Student.created_at:type_name -> google.protobuf.Timestamp
-	4, // 3: contract.entity.Student.updated_at:type_name -> google.protobuf.Timestamp
-	5, // 4: contract.entity.Student.faculty_code:type_name -> contract.enum.UserStudentFaculty
-	1, // 5: contract.entity.Student.education:type_name -> contract.entity.StudentEducationRecord
-	4, // 6: contract.entity.StudentEducationRecord.lesson_date:type_name -> google.protobuf.Timestamp
-	6, // 7: contract.entity.StudentEducationRecord.attendance:type_name -> contract.enum.UserStudentAttendanceStatus
-	7, // 8: contract.entity.StudentEducationRecord.absence_reason:type_name -> contract.enum.UserStudentAbsenceReason
-	9, // [9:9] is the sub-list for method output_type
-	9, // [9:9] is the sub-list for method input_type
-	9, // [9:9] is the sub-list for extension type_name
-	9, // [9:9] is the sub-list for extension extendee
-	0, // [0:9] is the sub-list for field type_name
+	2,  // 0: contract.entity.Student.status:type_name -> contract.enum.UserStudentStatus
+	3,  // 1: contract.entity.Student.education_form:type_name -> contract.enum.UserStudentEducationForm
+	4,  // 2: contract.entity.Student.created_at:type_name -> google.protobuf.Timestamp
+	4,  // 3: contract.entity.Student.updated_at:type_name -> google.protobuf.Timestamp
+	5,  // 4: contract.entity.Student.course:type_name -> contract.enum.UserStudentCourse
+	6,  // 5: contract.entity.Student.faculty_code:type_name -> contract.enum.UserStudentFaculty
+	1,  // 6: contract.entity.Student.education:type_name -> contract.entity.StudentEducationRecord
+	4,  // 7: contract.entity.StudentEducationRecord.lesson_date:type_name -> google.protobuf.Timestamp
+	7,  // 8: contract.entity.StudentEducationRecord.attendance:type_name -> contract.enum.UserStudentAttendanceStatus
+	8,  // 9: contract.entity.StudentEducationRecord.absence_reason:type_name -> contract.enum.UserStudentAbsenceReason
+	10, // [10:10] is the sub-list for method output_type
+	10, // [10:10] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_mdm_entity_student_entity_proto_init() }
