@@ -4,6 +4,7 @@ const LK = "/lk";
 
 const ROUTE = {
   HOME: LK,
+  FACILITIES: `${LK}/infrastructure/rooms`,
   USER: {
     PROFILE: `${LK}/profile`,
     INFRASTRUCTURE: `${LK}/infrastructure`,

@@ -1,0 +1,6 @@
+*
+!packages/go
+!services/facilities/api
+**/.git
+**/.env
+**/.env.*

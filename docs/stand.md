@@ -88,6 +88,17 @@ printf '\nSTAND=3_0\nMDM_INTERNAL_TOKEN=%s\n' "$TOKEN" >> services/sync/.env
 ./stand.sh sync run --rm sync_api ./sync --config=config/prod.yaml --link-unlinked
 ```
 
+### Расписание и помещения
+
+Для отдельного стенда задайте одинаковый `STAND` в окружениях `facilities` и `fesmu`. Укажите внутренний адрес контейнера Facilities в `PACKAGE_FACILITIES` у API портала. Facilities использует отдельную PostgreSQL. Сначала обновите Facilities, затем API портала и веб.
+
+```bash
+./stand.sh facilities up -d --build
+./stand.sh fesmu up -d --build core_api core_app
+```
+
+Переменные окружения и порядок проверки описаны в [реестре помещений](../services/facilities/README.md#запуск-и-проверка).
+
 ### Проверка, что прод не тронут
 
 ```bash

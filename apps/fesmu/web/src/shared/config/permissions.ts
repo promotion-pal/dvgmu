@@ -12,13 +12,17 @@ import { PurchasePermission } from "@fesmu/contract/fesmu/enum/v3/purchase.enum_
 
 export { PermissionAction, PermissionSection };
 
+const POST_ONLY_SECTIONS: PermissionSection[] = [
+    PermissionSection.HALLS, PermissionSection.SCHEDULE_DRAFTS, PermissionSection.SCHEDULE_CATALOG,
+];
+
 /** Право action на раздел: "schedule.post". */
 export const perm = (section: PermissionSection, action: PermissionAction) =>
     `${PermissionSection[section].toLowerCase()}.${PermissionAction[action].toLowerCase()}`;
 
 /** Права, с которыми действие доступно: просмотр — fetch или post, изменение — post. */
 export const permsFor = (section: PermissionSection, action: PermissionAction = PermissionAction.FETCH) =>
-    section === PermissionSection.HALLS
+    POST_ONLY_SECTIONS.includes(section)
         ? [perm(section, PermissionAction.POST)]
         : action === PermissionAction.FETCH
         ? [perm(section, PermissionAction.FETCH), perm(section, PermissionAction.POST)]
@@ -27,6 +31,10 @@ export const permsFor = (section: PermissionSection, action: PermissionAction = 
 /** Права, с которыми действие доступно хотя бы в одном из разделов. */
 export const permsForAny = (sections: readonly PermissionSection[], action: PermissionAction = PermissionAction.FETCH) =>
     sections.flatMap((section) => permsFor(section, action));
+
+export const FACILITIES_PERMISSIONS = permsForAny([
+    PermissionSection.INFRASTRUCTURE, PermissionSection.SCHEDULE_CATALOG, PermissionSection.SCHEDULE_DRAFTS,
+]);
 
 /** Разделы закупок v2 — по разделу на роль в процессе; просмотр любого открывает страницу. */
 export const PURCHASE_SECTIONS = [
@@ -63,6 +71,8 @@ export const SECTIONS: {
     { key: PermissionSection.INVENTORY, group: "Хозяйство", label: "Инвентарь", description: "Учёт инвентаря" },
     { key: PermissionSection.TICKETS, group: "Хозяйство", label: "Заявки", description: "Заявки общежития и хозяйственные" },
     { key: PermissionSection.SCHEDULE, group: "Учёба", label: "Расписание", description: "Расписание групп, сбор пожеланий" },
+    { key: PermissionSection.SCHEDULE_DRAFTS, group: "Учёба", label: "Отдел образования · черновики расписания", description: "Создавать, редактировать и проверять черновики, искать время и площадку", postLabel: "Подготавливать черновики", manageOnly: true },
+    { key: PermissionSection.SCHEDULE_CATALOG, group: "Учёба", label: "Справочники расписания", description: "Настраивать семестры, периоды и ресурсы расписания", postLabel: "Настраивать справочники", manageOnly: true },
     {
         key: PermissionSection.HALLS,
         group: "Учёба",

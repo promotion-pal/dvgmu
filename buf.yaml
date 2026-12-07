@@ -12,6 +12,7 @@ modules:
   - path: services/analytics/api/contract
   - path: services/auth/api/contract
   - path: services/dormitory/api/contract
+  - path: services/facilities/api/contract
   - path: services/file/api/contract
   - path: services/mdm/api/contract
   - path: services/mentor/api/contract

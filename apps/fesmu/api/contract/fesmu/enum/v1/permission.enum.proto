@@ -61,6 +61,8 @@ enum PermissionSection {
   PERMISSION_SECTION_DEANERY = 18;
   // Экзаменационный банк, сессии экзаменов и результаты — отдельный доступ.
   PERMISSION_SECTION_EXAM_TESTS = 19;
+  PERMISSION_SECTION_SCHEDULE_DRAFTS = 20;
+  PERMISSION_SECTION_SCHEDULE_CATALOG = 26;
 }
 
 // PermissionAction — что можно в разделе.

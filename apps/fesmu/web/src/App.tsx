@@ -8,6 +8,7 @@ import DeaneryStudentsPage from "./page/deanery/DeaneryStudents";
 import { ACCESS } from "./shared/config/access";
 import { LEGACY_LK_PREFIXES, LK, ROUTE } from "./shared/config/path";
 import { DocsPage } from "./page/Docs";
+import FacilitiesPage from "./page/Facilities";
 import InfrastructurePage from "./page/Infrastructure";
 import InventoryPage from "./page/Inventory";
 import UserPage from "./page/User";
@@ -71,6 +72,7 @@ function App() {
       {/* Личный кабинет (/lk): всё после входа. */}
       <Route element={<UserGate><Outlet /></UserGate>}>
         <Route element={<Layout />}>
+          <Route path={ROUTE.FACILITIES} element={<FacilitiesPage />} />
           <Route path={ROUTE.HOME} element={<HomePage />} />
           <Route path={ROUTE.USER.PROFILE} element={<ProfilePage />} />
 

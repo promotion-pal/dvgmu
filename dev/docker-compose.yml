@@ -86,6 +86,34 @@ services:
     environment: { <<: *db, DB_NAME: analytics, GRPC_PORT: "4000" }
     depends_on: { postgres: { condition: service_healthy } }
 
+  facilities-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: facilities
+      POSTGRES_PASSWORD: facilities
+      POSTGRES_DB: facilities
+    volumes:
+      - facilities-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "facilities", "-d", "facilities"]
+      interval: 2s
+      retries: 30
+
+  facilities:
+    build: { context: .., dockerfile: services/facilities/api/Dockerfile }
+    environment:
+      DB_HOST: facilities-db
+      DB_USER: facilities
+      DB_PASSWORD: facilities
+      DB_NAME: facilities
+      FACILITIES_READ_TOKEN: dev-facilities-read
+      FACILITIES_INTERNAL_TOKEN: dev-facilities-write
+    depends_on: { facilities-db: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4000/healthz"]
+      interval: 2s
+      retries: 30
+
   file:
     build: { context: .., dockerfile: services/file/api/Dockerfile }
     environment: { <<: *db, DB_NAME: file, GRPC_PORT: "4000", STORAGE_BASE_PATH: /tmp/storage }
@@ -132,6 +160,8 @@ services:
       POSTGRES_PASSWORD_LIBRARY: postgres
       POSTGRES_DB_LIBRARY: fesmu_library
       PACKAGE_MDM: http://mdm:4000
+      PACKAGE_FACILITIES: http://facilities:4000
+      FACILITIES_INTERNAL_TOKEN: dev-facilities-write
       PACKAGE_AUTH: http://auth:4000
       PACKAGE_ANALYTICS: http://analytics:4000
       PACKAGE_FILES: http://file:4000
@@ -143,7 +173,14 @@ services:
       AUTH_JWT_ISSUER: auth-service
       AUTH_JWT_AUDIENCE: fesmu
     ports: ["127.0.0.1:18200:4000"]
-    depends_on: [postgres, mdm, auth, analytics, file, tickets]
+    depends_on:
+      postgres: { condition: service_started }
+      mdm: { condition: service_started }
+      auth: { condition: service_started }
+      analytics: { condition: service_started }
+      file: { condition: service_started }
+      tickets: { condition: service_started }
+      facilities: { condition: service_healthy }
 
   seed-students:
     profiles: [tools]
@@ -170,3 +207,4 @@ services:
 
 volumes:
   pgdata:
+  facilities-pgdata:
