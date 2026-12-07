@@ -76,13 +76,13 @@ async function setDetail(manager, control, enabled) {
 async function run(browser) {
   const head = await login(browser, "head", analytics, 390);
   await waitScope(head, nursing);
-  await text(head, "60\u00a0000,00\u00a0₽");
+  await text(head, "361\u00a0500,00\u00a0₽");
   assert.equal(await head.getByText(/Соколова|Орлов|Отдел ИТ-сопровождения/).count(), 0);
   const request = { period: "2026-11", unitId: "nursing" };
   const summary = await rpc(head, "PayrollAnalyticsFetch", request);
   assert.equal(summary.status, 200);
   assert.equal(summary.cache, "private, no-store");
-  assert.equal(summary.data.series[10].add, "6000000");
+  assert.equal(summary.data.series[10].add, "36150000");
   assert.equal(summary.data.documents, undefined);
   for (const body of [{ ...request, unitId: "it" }, { period: request.period }, { ...request, roster: true }]) {
     assert.equal((await rpc(head, "PayrollAnalyticsFetch", body)).data.code, "permission_denied");
@@ -98,14 +98,22 @@ async function run(browser) {
 
   const rector = await login(browser, "rector", analytics);
   await waitScope(rector, "Весь университет");
-  for (const value of ["81\u00a0150,55\u00a0₽", "Неполные данные", "Учтено сотрудников", "1 чел.", "Недостаточно данных"]) await text(rector, value);
+  for (const value of ["751\u00a0150,55\u00a0₽", "12 чел."]) await text(rector, value);
+  const annual = await rpc(rector, "PayrollAnalyticsFetch", { period: request.period });
+  assert.equal(annual.status, 200);
+  assert.deepEqual(annual.data.series.slice(0, 11).map(({ add, partialAdd }) => [Number(add), Boolean(partialAdd)]), [
+    67890000, 69450000, 70700000, 72360000, 73935000, 71050000,
+    67980000, 69090000, 70700000, 72100000, 75115055,
+  ].map((total) => [total, false]));
   assert.equal(await rector.getByText(/Соколова|Орлов/).count(), 0);
-  await month(rector, "Ноябрь 2026", "Декабрь 2026");
+  await month(rector, "Ноябрь 2026", "Январь 2026");
+  await text(rector, "Январь – декабрь 2026");
   await rector.getByRole("group", { name: "Начисления по месяцам" }).getByRole("button", { name: "Декабрь 2026, Нет данных" }).waitFor();
   await button(rector, "Все суммы по месяцам").click();
   const table = rector.getByRole("table");
-  assert.match(await table.getByRole("row", { name: /Июнь 2026/ }).innerText(), /Нет данных/);
-  assert.match(await table.getByRole("row", { name: /Июль 2026/ }).innerText(), /0,00/);
+  assert.equal(await table.locator("tbody tr").count(), 12);
+  assert.match(await table.getByRole("row", { name: /Февраль 2026/ }).innerText(), /694\s500,00/);
+  assert.match(await table.getByRole("row", { name: /Май 2026/ }).innerText(), /739\s350,00/);
   assert.match(await table.getByRole("row", { name: /Декабрь 2026/ }).innerText(), /Ожидаются листки/);
   await rector.keyboard.press("Escape");
 
@@ -162,7 +170,7 @@ async function run(browser) {
     assert.equal(await head.getByText(/Б-1126|Скачать PDF/).count(), 0);
     const card = new URL(head.url());
     await head.evaluate(() => document.documentElement.classList.add("dark"));
-    await month(head, "Ноябрь 2026", "Июль 2026");
+    await month(head, "Ноябрь 2026", "Декабрь 2026");
     await waitScope(head, nursing);
     await text(head, "За выбранный месяц у сотрудника нет доступного листка.");
     await head.waitForFunction(() => document.activeElement?.id === "payroll-scope" && document.documentElement.classList.contains("dark"));

@@ -135,14 +135,15 @@ async function first(p) {
   await pdf(p, "А-1126-v1.pdf");
   await month(p, "Ноябрь 2026", "Август 2026");
   await visible(p, "Доцент · Ожидаемая дата 15.09.2026");
-  const headings = (await p.locator("article tr").allInnerTexts())
+  const regressionSlip = p.locator("article#Тест-08");
+  const headings = (await regressionSlip.locator("tr").allInnerTexts())
     .filter((s) => /Основная работа|совместительству/.test(s))
     .map((s) => s.replace(/\s+/g, " ").trim());
   assert.deepEqual(headings, [
     "Основная работа 48 000,00 ₽",
     "Работа по совместительству в ДВГМУ 12 000,00 ₽",
   ]);
-  assert.equal(await p.locator('table[aria-label="Начисления"] tbody tr').count(), 9);
+  assert.equal(await regressionSlip.locator('table[aria-label="Начисления"] tbody tr').count(), 9);
   await month(p, "Август 2026", "Ноябрь 2026");
   assert.deepEqual(feed("correct"), ["corrected"]);
   await button(p, "Скачать PDF").first().click();
@@ -170,6 +171,7 @@ async function first(p) {
   await visible(p, "PDF недоступен");
 }
 async function second(p) {
+  await month(p, "Ноябрь 2026", "Октябрь 2026");
   await visible(p, "Остаток к выплате");
   assert.ok((await content(p)).includes("28 000,00 ₽"));
   assert.ok(!(await content(p)).includes("Соколова"));
@@ -178,7 +180,7 @@ async function second(p) {
   await month(p, "Октябрь 2026", "Ноябрь 2026");
   await visible(p, "08.12.2026");
   await month(p, "Ноябрь 2026", "Январь 2026");
-  await visible(p, "Нет данных");
+  await visible(p, "версия 2");
   await month(p, "Январь 2026", "Декабрь 2025");
   await visible(p, "дек. 2025");
   assert.ok((await content(p)).includes("0,00 ₽"));

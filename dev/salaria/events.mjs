@@ -96,7 +96,89 @@ const novemberOrlov = {
     slip: { ...orlov.Document.slip, formed: "2026-12-07" },
   },
 };
-const archived = [archive("2025-12"), archive("2026-01")];
+const januaryArchive = archive("2026-01");
+const archived = [archive("2025-12"), januaryArchive];
+function fictionalSlip(employee, formed, salary, bonus = 0) {
+  const add = (salary + bonus) * 100;
+  const take = Math.round((salary + bonus) * 0.13) * 100;
+  const paid = Math.round((salary + bonus) * 0.4) * 100;
+  const earnings = [{ id: "salary", label: "Должностной оклад", amount: salary * 100 }];
+  if (bonus) earnings.push({ id: "bonus", label: "Стимулирующая выплата", amount: bonus * 100 });
+  return {
+    employee, formed, salary: salary * 100, add, take, paid,
+    due: add - take - paid, before: 0, after: 0, earnings,
+    deductions: [{ id: "tax", label: "НДФЛ", amount: take }],
+    payments: [{ id: "advance", label: "За первую половину месяца", amount: paid }],
+  };
+}
+
+// Separate profile IDs keep the roster independent of the portal login fixtures.
+const additionalStaff = [
+  [101, "nursing", "Киселёва Марина", "Доцент", 68000],
+  [102, "nursing", "Павлова Елена", "Ассистент", 48000],
+  [103, "nursing", "Морозова Ирина", "Старший преподаватель", 56000],
+  [104, "nursing", "Никитин Андрей", "Лаборант", 38000],
+  [105, "nursing", "Тихонова Ольга", "Преподаватель", 52000],
+  [106, "it", "Фомин Максим", "Системный администратор", 69000],
+  [107, "it", "Котова Дарья", "Программист", 65000],
+  [108, "it", "Савельев Дмитрий", "Инженер", 54000],
+  [109, "it", "Андреева Юлия", "Специалист поддержки", 46000],
+  [110, "it", "Егоров Иван", "Оператор ЭВМ", 40000],
+].map(([number, unit, name, job, salary]) => ({
+  number, unit, name, job, salary,
+  owner: "00000000-0000-4000-8000-" + String(number).padStart(12, "0"),
+  person: "local-payroll-" + number,
+}));
+const staffPayroll = additionalStaff.flatMap(({ number, unit, name, job, salary, person }) =>
+  [2500, 3600, 4100, 5300, 6200, 4000, 1600, 2200, 4900, 5700, 7200].map((monthlyBonus, index) => {
+    const period = "2026-" + String(index + 1).padStart(2, "0");
+    const received = "2026-" + String(index + 2).padStart(2, "0") + "-05";
+    const id = "Л-" + number + "-" + period;
+    const department = unit === "nursing" ? regular[0].Document.department : orlov.Document.department;
+    return {
+      Key: id + "-1", Person: person, Assignment: "main", Unit: unit, Approved: true, Kind: "publish", File: "",
+      Document: {
+        id, version: 1, period, received, job, department,
+        slip: fictionalSlip(name, received, salary, monthlyBonus + (number % 5) * 350),
+      },
+    };
+  }),
+);
+const historicalPayroll = [
+  // Month, assistant, computer operator, engineer. Amounts are in rubles.
+  ["01", 51000, 16400, 43500],
+  ["02", 54000, 17500, 44000],
+  ["03", 57000, 18000, 48000],
+  ["04", 58400, 19200, 50000],
+  ["05", 62000, 20350, 52000],
+  ["06", 60000, 19000, 48500],
+  ["07", 56000, 17800, 47000],
+  ["08", 58000, 18200, 49700],
+  ["09", null, null, 55000],
+].flatMap(([month, ...salaries]) => {
+  const period = "2026-" + month;
+  const received = "2026-" + String(Number(month) + 1).padStart(2, "0") + "-05";
+  const templates = [regular[0], regular.at(-1), month === "01" ? januaryArchive : orlov];
+  return salaries.flatMap((salary, index) => {
+    if (salary === null) return [];
+    const template = templates[index];
+    const isCorrection = template === januaryArchive;
+    const id = isCorrection ? template.Document.id : template.Document.id[0] + "-" + month + "26";
+    return [{
+      ...template,
+      Key: "historical-" + id,
+      File: "",
+      Document: {
+        ...template.Document,
+        id,
+        version: isCorrection ? 2 : 1,
+        period,
+        received,
+        slip: fictionalSlip(template.Document.slip.employee, received, salary),
+      },
+    }];
+  });
+});
 const decemberAnna = {
   ...correction,
   Document: { id: "А-1226", period: "2026-12" },
@@ -134,7 +216,7 @@ const replace = {
     slip: { ...correction.Document.slip, updated: "2026-12-05" },
   },
 };
-// Only used by the disposable browser test. Ordinary seed data is unchanged.
+// Only used by the disposable browser test.
 const sample = regular[2];
 const august = {
   ...sample,
@@ -172,8 +254,11 @@ const batches = {
   seed: [
     ...regular,
     ...archived,
+    ...historicalPayroll,
+    ...staffPayroll,
     orlov,
     status(novemberOrlov, "awaiting", "2026-11", 1, "2026-12-08"),
+    novemberOrlov,
     status(decemberAnna, "pending", "2026-12"),
     reject("unknown"),
     reject("ambiguous"),
@@ -190,20 +275,18 @@ const batches = {
 };
 
 // Coverage is defined by the fixture source, independent of delivery and approval.
-// In July both units confirm an empty list. June is deliberately unconfirmed.
-const expected = [...regular, ...archived, orlov, novemberOrlov, decemberAnna];
+const expected = [...regular, archived[0], ...historicalPayroll, ...staffPayroll, orlov, novemberOrlov, decemberAnna];
 const expectedRows = expected.map(({ Unit, Person, Assignment, Document }) => [
   Unit, Document.period, Person, Assignment, Document.id,
 ]);
-const periodKeys = new Set([
-  ...expectedRows.map(([unit, period]) => `${unit}/${period}`),
-  "nursing/2026-07",
-  "it/2026-07",
-]);
+const periodKeys = new Set(expectedRows.map(([unit, period]) => `${unit}/${period}`));
 const csv = (rows) =>
   rows.map((row) => row.map((field) => '"' + field.replaceAll('"', '""') + '"').join(",")).join("\n");
 
 switch (process.argv[2]) {
+  case "--staff":
+    console.log(csv(additionalStaff.map(({ owner, name, person, unit }) => [owner, name, person, unit])));
+    break;
   case "--expected-periods":
     console.log(csv([...periodKeys].sort().map((key) => key.split("/"))));
     break;

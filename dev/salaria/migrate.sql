@@ -1,6 +1,11 @@
 -- Apply migration to both existing and newly initialized local volumes.
 BEGIN;
 SELECT pg_advisory_xact_lock(705162);
+CREATE TEMP TABLE fixture_staff (owner uuid, name text, person text, unit text) ON COMMIT DROP;
+\copy fixture_staff (owner, name, person, unit) FROM '/fixtures/staff.csv' WITH (FORMAT CSV)
+INSERT INTO profiles (id, name) SELECT owner, name FROM fixture_staff ON CONFLICT (id) DO NOTHING;
+INSERT INTO mappings (person, assignment, unit, owner)
+SELECT person, 'main', unit, owner FROM fixture_staff ON CONFLICT (person, assignment, unit, owner) DO NOTHING;
 SELECT to_regclass('verified_pdfs') IS NULL AS needs_upgrade \gset
 \if :needs_upgrade
 \i /fixtures/002.sql
@@ -10,10 +15,16 @@ GRANT SELECT ON verified_pdfs TO salaria_reader, salaria_writer;
 SELECT to_regclass('expected_payroll_periods') IS NULL AS needs_expected_payroll \gset
 \if :needs_expected_payroll
 \i /fixtures/003.sql
-\copy expected_payroll_periods (unit, period) FROM '/fixtures/expected-periods.csv' WITH (FORMAT CSV)
-\copy expected_payroll_documents (unit, period, person, assignment, doc) FROM '/fixtures/expected-documents.csv' WITH (FORMAT CSV)
 GRANT SELECT ON expected_payroll_periods, expected_payroll_documents TO salaria_reader;
 \endif
+-- Add fixture coverage to existing local volumes without replacing their lists.
+CREATE TEMP TABLE fixture_periods (LIKE expected_payroll_periods) ON COMMIT DROP;
+CREATE TEMP TABLE fixture_documents (LIKE expected_payroll_documents) ON COMMIT DROP;
+\copy fixture_periods (unit, period) FROM '/fixtures/expected-periods.csv' WITH (FORMAT CSV)
+\copy fixture_documents (unit, period, person, assignment, doc) FROM '/fixtures/expected-documents.csv' WITH (FORMAT CSV)
+INSERT INTO expected_payroll_periods SELECT unit, period FROM fixture_periods ON CONFLICT (unit, period) DO NOTHING;
+INSERT INTO expected_payroll_documents (unit, period, person, assignment, doc)
+SELECT unit, period, person, assignment, doc FROM fixture_documents ON CONFLICT (doc) DO NOTHING;
 SELECT to_regclass('payroll_access_changes') IS NULL AS needs_payroll_access \gset
 \if :needs_payroll_access
 \i /fixtures/004.sql
