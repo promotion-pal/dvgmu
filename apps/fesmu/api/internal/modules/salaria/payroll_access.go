@@ -69,7 +69,7 @@ func (r request) hasPayrollGrant(permission pb.PayrollPermission, unit string) (
 }
 
 func (r request) payrollUnits() ([]*pb.PayrollUnit, error) {
-	rows, err := r.tx.QueryContext(r.ctx, "SELECT id,name FROM units ORDER BY name,id")
+	rows, err := r.tx.QueryContext(r.ctx, "SELECT id,name FROM units WHERE NOT example_only ORDER BY name,id")
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +96,8 @@ func (g payrollGrant) message() *pb.PayrollGrant {
 
 func (r request) payrollGrants(actor string) ([]payrollGrant, error) {
 	rows, err := r.tx.QueryContext(r.ctx, `SELECT permission,coalesce(unit,'') FROM payroll_analytics_grants
- WHERE actor=$1 ORDER BY permission,unit COLLATE "C"`, actor)
+ WHERE actor=$1 AND (unit IS NULL OR unit IN (SELECT id FROM units WHERE NOT example_only))
+ ORDER BY permission,unit COLLATE "C"`, actor)
 	if err != nil {
 		return nil, err
 	}
@@ -162,6 +163,7 @@ func (m *Module) PayrollPermissionsFetch(ctx context.Context, _ *connect.Request
  FROM profiles p
  LEFT JOIN LATERAL (SELECT seq FROM payroll_access_changes WHERE subject=p.id ORDER BY seq DESC LIMIT 1) c ON true
  LEFT JOIN payroll_analytics_grants g ON g.actor=p.id
+   AND (g.unit IS NULL OR g.unit IN (SELECT id FROM units WHERE NOT example_only))
  WHERE p.id<>$1 ORDER BY p.name,p.id,g.permission,g.unit`, func(rows *sql.Rows) error {
 			var profile pb.PayrollProfileAccess
 			var permission sql.NullInt32
@@ -225,7 +227,8 @@ func validatePayrollGrants(grants []*pb.PayrollGrant, units []*pb.PayrollUnit) (
 }
 
 func (r request) replacePayrollGrants(out *pb.PayrollProfileAccess, before, after []payrollGrant) error {
-	if _, err := r.tx.ExecContext(r.ctx, "DELETE FROM payroll_analytics_grants WHERE actor=$1", out.ProfileId); err != nil {
+	if _, err := r.tx.ExecContext(r.ctx, `DELETE FROM payroll_analytics_grants WHERE actor=$1
+ AND (unit IS NULL OR unit IN (SELECT id FROM units WHERE NOT example_only))`, out.ProfileId); err != nil {
 		return err
 	}
 	for _, grant := range after {

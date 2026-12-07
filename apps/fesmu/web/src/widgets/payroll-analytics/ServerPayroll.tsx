@@ -1,10 +1,10 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ChartLine, ChevronDown, Clock3, FlaskConical, LockKeyhole, UsersRound } from "lucide-react";
+import { ArrowLeft, ChartLine, ChevronDown, Clock3, LockKeyhole, UsersRound } from "lucide-react";
 import {
   PayrollCoverage,
   PayrollPermission,
-  type PayrollExampleDocument,
+  type PayrollAnalyticsDocument,
   type PayrollSummaryResponse,
 } from "@fesmu/contract/fesmu/salaria/v1/salaria_pb";
 import { usePayrollAccess } from "@/features/salaria/payroll-access";
@@ -12,28 +12,32 @@ import { payrollClient, usePayrollRequest } from "@/features/salaria/payroll-api
 import { period } from "@/features/salaria/format";
 import { CommonControlState, CommonError, CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Picker } from "./Picker";
 import { ComparisonRows, Method, Overview, Warning } from "./Overview";
 import { MonthlyTable, Trend } from "./Trend";
 import { EmployeeDetail } from "./EmployeeDetail";
 import { Employees } from "./Employees";
 import { active, aggregate } from "./aggregate";
-import { scenarios, type RecordVersion, type Scenario } from "./model";
+import type { RecordVersion } from "./model";
 import { PayrollPage } from "./PayrollPage";
 import c from "./analytics.module.css";
 
 const defaultPeriod = "2026-11";
-const validPeriod = /^2026-(0[1-9]|1[0-2])$/;
+const validPeriod = /^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$/;
 const updatedOn = new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short" });
 
 const monthKey = (year: number, month: number) => `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`;
 const isPartial = (data: PayrollSummaryResponse) => data.coverage === PayrollCoverage.PARTIAL;
-const trendPoint = (data: PayrollSummaryResponse) => ({ add: data.add ?? null, partial: { add: data.partialAdd } });
+const isWaiting = (data: PayrollSummaryResponse) => data.coverage === PayrollCoverage.WAITING && !data.hasRevoked;
+const trendPoint = (data: PayrollSummaryResponse) => ({
+  add: data.add ?? null,
+  partial: { add: data.partialAdd },
+  awaitingSlips: isWaiting(data),
+});
 
 function ServerOverview({ data, explain }: { data: PayrollSummaryResponse; explain: () => void }) {
   const partial = isPartial(data);
-  const waiting = data.coverage === PayrollCoverage.WAITING;
   const notice = data.coverage === PayrollCoverage.NO_DATA ? "За этот месяц нет подтверждённых данных." : undefined;
   return (
     <Overview
@@ -51,20 +55,19 @@ function ServerOverview({ data, explain }: { data: PayrollSummaryResponse; expla
         partial: { add: data.partialAdd, take: data.partialTake, due: data.partialDue },
         revoked: data.hasRevoked,
         updated: data.hasCorrections,
-        waiting,
+        waiting: isWaiting(data),
         incomplete: partial,
       }}
     />
   );
 }
 
-function documentFromExample(doc: PayrollExampleDocument, month: number, unit: string): RecordVersion {
+function analyticsDocument(doc: PayrollAnalyticsDocument, month: number, unit: string): RecordVersion {
   const identity = { month, unit, id: doc.id, ver: doc.version, person: doc.person, name: doc.name, job: doc.job };
-  if (doc.revoked) return { ...identity, revoked: true };
   const amount = (value?: bigint) => value === undefined ? null : Number(value);
   return {
     ...identity,
-    updated: doc.updated,
+    updated: doc.corrected,
     add: amount(doc.add), take: amount(doc.take), due: amount(doc.due),
     items: doc.items.map((row) => ({
       label: row.label, amount: amount(row.amount), part: row.part, note: row.note, change: row.change,
@@ -72,14 +75,14 @@ function documentFromExample(doc: PayrollExampleDocument, month: number, unit: s
   };
 }
 
-function SummaryDetails({ year, month, end, unitId, scenario, roster, person, filters, chooseMonth, chooseUnit, choosePerson, chooseTrend }: {
+function SummaryDetails({ year, month, end, unitId, roster, person, restoreFocus, filters, chooseMonth, chooseUnit, choosePerson, chooseTrend }: {
   year: number;
   month: number;
   end: number;
   unitId: string;
-  scenario: Scenario;
   roster: boolean;
   person: string;
+  restoreFocus: boolean;
   filters: ReactNode;
   chooseMonth: (month: number) => void;
   chooseUnit: (unitId: string) => void;
@@ -91,9 +94,13 @@ function SummaryDetails({ year, month, end, unitId, scenario, roster, person, fi
   const [popup, setPopup] = useState<"method" | "table">();
   const [query, setQuery] = useState("");
   const load = useCallback((signal: AbortSignal) =>
-    payrollClient.payrollExampleFetch({ period: monthKey(year, month), unitId, endMonth: end, scenario, roster, person }, { signal }),
-  [year, month, end, unitId, scenario, roster, person]);
+    payrollClient.payrollAnalyticsFetch({ period: monthKey(year, month), unitId, endMonth: end, roster, person }, { signal }),
+  [year, month, end, unitId, roster, person]);
   const state = usePayrollRequest(load);
+  const ready = state.status === "ready";
+  useLayoutEffect(() => {
+    if (restoreFocus && ready) document.getElementById("payroll-scope")?.focus({ preventScroll: true });
+  }, [ready, restoreFocus]);
   if (state.status === "missing" && person) {
     const updated = new URLSearchParams(search);
     updated.delete("person");
@@ -115,7 +122,7 @@ function SummaryDetails({ year, month, end, unitId, scenario, roster, person, fi
   const { series: months, comparison: units, documents, canDetail } = state.data;
   const selected = months[month - 1];
   const series = months.map(trendPoint);
-  const docs = documents.map((doc) => documentFromExample(doc, month, unitId));
+  const docs = documents.map((doc) => analyticsDocument(doc, month, unitId));
   const owner = person ? docs.find(active)?.name : undefined;
   const updated = selected.updatedAt ? Date.parse(selected.updatedAt) : NaN;
   const rows = units.flatMap((data) => data?.unit ? [{
@@ -135,6 +142,7 @@ function SummaryDetails({ year, month, end, unitId, scenario, roster, person, fi
           {Number.isNaN(updated) ? "Дата обновления неизвестна" : <>Обновлено <time dateTime={selected.updatedAt}>{updatedOn.format(updated)}</time></>}
         </p>
       </div>
+      {selected.hasDelay && <Warning text="Передача листков за выбранный месяц задерживается." />}
       {owner
         ? <Overview name={owner} unit={selected.unit} s={aggregate(docs)} explain={() => setPopup("method")} />
         : <ServerOverview data={selected} explain={() => setPopup("method")} />}
@@ -197,39 +205,6 @@ function MonthPicker({ year, month, choose }: { year: number; month: number; cho
   );
 }
 
-function ScenarioSettings({ scenario, apply }: { scenario: Scenario; apply: (next: Scenario) => void }) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(scenario);
-  return (
-    <Dialog open={open} onOpenChange={(next) => {
-      if (next) setDraft(scenario);
-      setOpen(next);
-    }}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm"><FlaskConical />Настройки демо</Button>
-      </DialogTrigger>
-      <DialogContent className={c.dialog}>
-        <DialogTitle>Настройки демо</DialogTitle>
-        <DialogDescription>Сценарий меняет вымышленные данные аналитики для этой страницы.</DialogDescription>
-        <form className={c.form} onSubmit={(event) => {
-          event.preventDefault();
-          setOpen(false);
-          apply(draft);
-        }}>
-          <div>
-            Данные за ноябрь
-            <Picker label="Данные за ноябрь" value={draft} options={scenarios} onChange={(value) => setDraft(value as Scenario)} />
-          </div>
-          <div className="flex justify-end gap-2">
-            <DialogClose asChild><Button type="button" variant="outline">Отмена</Button></DialogClose>
-            <Button type="submit">Применить</Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 export function ServerPayroll() {
   const access = usePayrollAccess();
   const [params, setParams] = useSearchParams();
@@ -244,8 +219,6 @@ export function ServerPayroll() {
   const person = params.get("person") ?? "";
   const canDetail = !!unitId && info?.grants.some((grant) => grant.permission === PayrollPermission.UNIT_DETAIL && grant.unitId === unitId);
   const roster = !person && !!canDetail && params.get("view") !== "trend";
-  const selectedScenario = params.get("scenario") ?? "regular";
-  const scenario = Object.hasOwn(scenarios, selectedScenario) ? selectedScenario as Scenario : "regular";
   const allowedScope = unitId === "" ? university : units.some((unit) => unit.id === unitId);
   const requested = params.get("period") ?? defaultPeriod;
   const [year, month] = (validPeriod.test(requested) ? requested : defaultPeriod).split("-").map(Number);
@@ -274,15 +247,6 @@ export function ServerPayroll() {
     if (trend) updated.set("view", "trend"); else updated.delete("view");
     setParams(updated);
   };
-  const changeScenario = (next: Scenario) => {
-    if (next === scenario) return;
-    const updated = new URLSearchParams(params);
-    updated.set("scenario", next);
-    updated.set("period", defaultPeriod);
-    updated.delete("end");
-    updated.delete("person");
-    setParams(updated, { replace: true });
-  };
   const scopes = {
     ...(university ? { university: "Весь университет" } : {}),
     ...Object.fromEntries(units.map((unit) => ["unit:" + unit.id, unit.name])),
@@ -300,8 +264,7 @@ export function ServerPayroll() {
   );
   return (
     <PayrollPage title="Аналитика зарплаты"
-      profile={university ? "Ректор" : "Руководитель подразделения"}
-      action={<ScenarioSettings scenario={scenario} apply={changeScenario} />}>
+      profile={university ? "Ректор" : "Руководитель подразделения"}>
       {person && <button type="button" className={c.back} onClick={() => choosePerson("")}><ArrowLeft size={16} />К подразделению</button>}
       {!person && university && !!unitId && (
         <button type="button" className={c.back} onClick={() => chooseUnit("")}><ArrowLeft size={16} />К университету</button>
@@ -309,7 +272,7 @@ export function ServerPayroll() {
       {typeof locationState?.notice === "string" && <Warning text={locationState.notice} />}
       {allowedScope && (!person || canDetail)
         ? <SummaryDetails key={`${key}/${access?.refreshCount}`} year={year} month={month} end={end} unitId={unitId}
-            scenario={scenario} roster={roster} person={person} filters={filters} chooseUnit={chooseUnit}
+            roster={roster} person={person} restoreFocus={typeof locationState?.notice === "string"} filters={filters} chooseUnit={chooseUnit}
             choosePerson={choosePerson} chooseTrend={chooseTrend} chooseMonth={(value) => chooseMonth(monthKey(year, value), end)} />
         : <>{filters}<CommonError title="Сводка недоступна" description={person ? "У вашей учётной записи нет права на эту карточку." : "Выберите область, на которую у вас есть право."} /></>}
     </PayrollPage>

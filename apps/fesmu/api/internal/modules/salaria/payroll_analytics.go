@@ -1,0 +1,114 @@
+package salaria
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"strconv"
+
+	"connectrpc.com/connect"
+	pb "fesmu/contract/fesmu/salaria/v1"
+	"google.golang.org/protobuf/proto"
+)
+
+func (m *Module) PayrollAnalyticsFetch(ctx context.Context, in *connect.Request[pb.PayrollAnalyticsRequest]) (*connect.Response[pb.PayrollAnalyticsResponse], error) {
+	return servePayroll(ctx, m, false, func(r request, _ bool, out *pb.PayrollAnalyticsResponse) error {
+		p := in.Msg
+		if err := r.requirePayrollSummary(p.UnitId); err != nil {
+			return err
+		}
+		if !validPeriod(p.Period) || p.EndMonth > 12 || (p.Roster && p.Person != "") {
+			return invalidPayrollRequest("invalid payroll analytics request")
+		}
+		if p.UnitId != "" {
+			allowed, err := r.hasPayrollGrant(unitDetail, p.UnitId)
+			if err != nil {
+				return err
+			}
+			out.CanDetail = allowed
+		}
+		if (p.Roster || p.Person != "") && !out.CanDetail {
+			return denied
+		}
+		units, err := r.payrollSummaryScopes(p.UnitId, false)
+		if err != nil {
+			return err
+		}
+		var scope *pb.PayrollUnit
+		if p.UnitId != "" {
+			scope = units[0]
+		}
+		month, _ := strconv.Atoi(p.Period[5:])
+		end := max(month, int(p.EndMonth))
+		for i := 1; i <= end; i++ {
+			period := fmt.Sprintf("%s-%02d", p.Period[:4], i)
+			summary := &pb.PayrollSummaryResponse{Period: period, Unit: scope}
+			if err := r.summarizePayroll(period, p.UnitId, summary); err != nil {
+				return err
+			}
+			out.Series = append(out.Series, summary)
+		}
+		if scope == nil {
+			for _, unit := range units {
+				summary := &pb.PayrollSummaryResponse{Period: p.Period, Unit: unit}
+				if err := r.summarizePayroll(p.Period, unit.Id, summary); err != nil {
+					return err
+				}
+				out.Comparison = append(out.Comparison, summary)
+			}
+		}
+		if p.Roster || p.Person != "" {
+			return r.payrollPeople(out, p)
+		}
+		return nil
+	})
+}
+
+func (r request) payrollPeople(out *pb.PayrollAnalyticsResponse, p *pb.PayrollAnalyticsRequest) error {
+	action := "payroll_roster"
+	if p.Person != "" {
+		action = "payroll_person"
+	}
+	// The rows returned here are exactly the revisions recorded in the audit.
+	// transact holds the exchange and access locks through the commit.
+	err := r.rows(`WITH seen AS (
+ INSERT INTO audit(actor,owner,unit,action,doc,version,period)
+ SELECT $1,d.owner,d.unit,$5,d.doc,d.version,d.period
+ FROM current_documents d
+ WHERE d.period=$2 AND d.unit=$3 AND ($4='' OR d.person=$4) AND d.active
+ RETURNING doc,version
+ )
+ SELECT d.person,d.document FROM seen JOIN current_documents d USING (doc,version)
+ ORDER BY d.person,d.doc`, func(rows *sql.Rows) error {
+		var person string
+		var wire []byte
+		if err := rows.Scan(&person, &wire); err != nil {
+			return err
+		}
+		var doc pb.Document
+		if err := proto.Unmarshal(wire, &doc); err != nil {
+			return err
+		}
+		slip := doc.Slip
+		if slip == nil {
+			return errors.New("active payroll document has no payslip")
+		}
+		item := &pb.PayrollAnalyticsDocument{
+			Id: doc.Id, Version: doc.Version, Person: person, Name: slip.Employee, Job: doc.Job,
+			Corrected: doc.Corrected, Add: slip.Add, Take: slip.Take, Due: slip.Due,
+		}
+		if p.Person != "" {
+			item.Items = slip.Earnings
+		}
+		out.Documents = append(out.Documents, item)
+		return nil
+	}, p.Period, p.UnitId, p.Person, action)
+	if err != nil {
+		return err
+	}
+	if p.Person != "" && len(out.Documents) == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}

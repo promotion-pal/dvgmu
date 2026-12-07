@@ -58,6 +58,9 @@ const (
 	// SalariaServicePayrollExampleFetchProcedure is the fully-qualified name of the SalariaService's
 	// PayrollExampleFetch RPC.
 	SalariaServicePayrollExampleFetchProcedure = "/contract.fesmu.salaria.v1.SalariaService/PayrollExampleFetch"
+	// SalariaServicePayrollAnalyticsFetchProcedure is the fully-qualified name of the SalariaService's
+	// PayrollAnalyticsFetch RPC.
+	SalariaServicePayrollAnalyticsFetchProcedure = "/contract.fesmu.salaria.v1.SalariaService/PayrollAnalyticsFetch"
 )
 
 // SalariaServiceClient is a client for the contract.fesmu.salaria.v1.SalariaService service.
@@ -72,6 +75,7 @@ type SalariaServiceClient interface {
 	PayrollPermissionsFetch(context.Context, *connect.Request[v1.Empty]) (*connect.Response[v1.PayrollPermissionsResponse], error)
 	PayrollPermissionsSet(context.Context, *connect.Request[v1.PayrollPermissionsSetRequest]) (*connect.Response[v1.PayrollProfileAccess], error)
 	PayrollExampleFetch(context.Context, *connect.Request[v1.PayrollExampleRequest]) (*connect.Response[v1.PayrollExampleResponse], error)
+	PayrollAnalyticsFetch(context.Context, *connect.Request[v1.PayrollAnalyticsRequest]) (*connect.Response[v1.PayrollAnalyticsResponse], error)
 }
 
 // NewSalariaServiceClient constructs a client for the contract.fesmu.salaria.v1.SalariaService
@@ -145,6 +149,12 @@ func NewSalariaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(salariaServiceMethods.ByName("PayrollExampleFetch")),
 			connect.WithClientOptions(opts...),
 		),
+		payrollAnalyticsFetch: connect.NewClient[v1.PayrollAnalyticsRequest, v1.PayrollAnalyticsResponse](
+			httpClient,
+			baseURL+SalariaServicePayrollAnalyticsFetchProcedure,
+			connect.WithSchema(salariaServiceMethods.ByName("PayrollAnalyticsFetch")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -160,6 +170,7 @@ type salariaServiceClient struct {
 	payrollPermissionsFetch *connect.Client[v1.Empty, v1.PayrollPermissionsResponse]
 	payrollPermissionsSet   *connect.Client[v1.PayrollPermissionsSetRequest, v1.PayrollProfileAccess]
 	payrollExampleFetch     *connect.Client[v1.PayrollExampleRequest, v1.PayrollExampleResponse]
+	payrollAnalyticsFetch   *connect.Client[v1.PayrollAnalyticsRequest, v1.PayrollAnalyticsResponse]
 }
 
 // Overview calls contract.fesmu.salaria.v1.SalariaService.Overview.
@@ -212,6 +223,11 @@ func (c *salariaServiceClient) PayrollExampleFetch(ctx context.Context, req *con
 	return c.payrollExampleFetch.CallUnary(ctx, req)
 }
 
+// PayrollAnalyticsFetch calls contract.fesmu.salaria.v1.SalariaService.PayrollAnalyticsFetch.
+func (c *salariaServiceClient) PayrollAnalyticsFetch(ctx context.Context, req *connect.Request[v1.PayrollAnalyticsRequest]) (*connect.Response[v1.PayrollAnalyticsResponse], error) {
+	return c.payrollAnalyticsFetch.CallUnary(ctx, req)
+}
+
 // SalariaServiceHandler is an implementation of the contract.fesmu.salaria.v1.SalariaService
 // service.
 type SalariaServiceHandler interface {
@@ -225,6 +241,7 @@ type SalariaServiceHandler interface {
 	PayrollPermissionsFetch(context.Context, *connect.Request[v1.Empty]) (*connect.Response[v1.PayrollPermissionsResponse], error)
 	PayrollPermissionsSet(context.Context, *connect.Request[v1.PayrollPermissionsSetRequest]) (*connect.Response[v1.PayrollProfileAccess], error)
 	PayrollExampleFetch(context.Context, *connect.Request[v1.PayrollExampleRequest]) (*connect.Response[v1.PayrollExampleResponse], error)
+	PayrollAnalyticsFetch(context.Context, *connect.Request[v1.PayrollAnalyticsRequest]) (*connect.Response[v1.PayrollAnalyticsResponse], error)
 }
 
 // NewSalariaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -294,6 +311,12 @@ func NewSalariaServiceHandler(svc SalariaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(salariaServiceMethods.ByName("PayrollExampleFetch")),
 		connect.WithHandlerOptions(opts...),
 	)
+	salariaServicePayrollAnalyticsFetchHandler := connect.NewUnaryHandler(
+		SalariaServicePayrollAnalyticsFetchProcedure,
+		svc.PayrollAnalyticsFetch,
+		connect.WithSchema(salariaServiceMethods.ByName("PayrollAnalyticsFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.fesmu.salaria.v1.SalariaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SalariaServiceOverviewProcedure:
@@ -316,6 +339,8 @@ func NewSalariaServiceHandler(svc SalariaServiceHandler, opts ...connect.Handler
 			salariaServicePayrollPermissionsSetHandler.ServeHTTP(w, r)
 		case SalariaServicePayrollExampleFetchProcedure:
 			salariaServicePayrollExampleFetchHandler.ServeHTTP(w, r)
+		case SalariaServicePayrollAnalyticsFetchProcedure:
+			salariaServicePayrollAnalyticsFetchHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -363,4 +388,8 @@ func (UnimplementedSalariaServiceHandler) PayrollPermissionsSet(context.Context,
 
 func (UnimplementedSalariaServiceHandler) PayrollExampleFetch(context.Context, *connect.Request[v1.PayrollExampleRequest]) (*connect.Response[v1.PayrollExampleResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.fesmu.salaria.v1.SalariaService.PayrollExampleFetch is not implemented"))
+}
+
+func (UnimplementedSalariaServiceHandler) PayrollAnalyticsFetch(context.Context, *connect.Request[v1.PayrollAnalyticsRequest]) (*connect.Response[v1.PayrollAnalyticsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.fesmu.salaria.v1.SalariaService.PayrollAnalyticsFetch is not implemented"))
 }

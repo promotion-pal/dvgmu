@@ -14,29 +14,37 @@ import (
 func (m *Module) PayrollSummaryFetch(ctx context.Context, in *connect.Request[pb.PayrollSummaryRequest]) (*connect.Response[pb.PayrollSummaryResponse], error) {
 	return servePayroll(ctx, m, false, func(r request, _ bool, out *pb.PayrollSummaryResponse) error {
 		period, unit := in.Msg.Period, in.Msg.UnitId
-		permission := universitySummary
-		if unit != "" {
-			permission = unitSummary
-		}
-		allowed, err := r.hasPayrollGrant(permission, unit)
-		if err != nil {
+		if err := r.requirePayrollSummary(unit); err != nil {
 			return err
-		}
-		if !allowed {
-			return denied
 		}
 		if !validPeriod(period) {
 			return invalidPayrollRequest("invalid period")
 		}
 		out.Period = period
 		if unit != "" {
-			out.Unit = &pb.PayrollUnit{Id: unit}
-			if err := r.tx.QueryRowContext(r.ctx, "SELECT name FROM units WHERE id=$1", unit).Scan(&out.Unit.Name); err != nil {
+			units, err := r.payrollSummaryScopes(unit, false)
+			if err != nil {
 				return err
 			}
+			out.Unit = units[0]
 		}
 		return r.summarizePayroll(period, unit, out)
 	})
+}
+
+func (r request) requirePayrollSummary(unit string) error {
+	permission := universitySummary
+	if unit != "" {
+		permission = unitSummary
+	}
+	allowed, err := r.hasPayrollGrant(permission, unit)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return denied
+	}
+	return nil
 }
 
 type payrollAmount struct {
@@ -74,7 +82,11 @@ func (r request) payrollCoverage(period, unit string) (confirmed, missing bool, 
    WHERE NOT u.example_only AND ($2='' OR u.id=$2) AND p.unit IS NULL),
  EXISTS (SELECT 1 FROM expected_payroll_documents e
    LEFT JOIN current_documents d USING (doc,period,unit,person,assignment)
-   WHERE e.period=$1 AND ($2='' OR e.unit=$2) AND d.active IS DISTINCT FROM true)`, period, unit).Scan(&confirmed, &missing)
+   WHERE e.period=$1 AND ($2='' OR e.unit=$2) AND d.active IS DISTINCT FROM true)
+ OR EXISTS (SELECT 1 FROM statuses s
+   WHERE s.period=$1 AND ($2='' OR s.unit=$2) AND s.kind<>'ok'
+   AND NOT EXISTS (SELECT 1 FROM current_documents d WHERE d.period=s.period AND d.unit=s.unit
+      AND d.owner=s.owner AND d.person=s.person AND d.assignment=s.assignment AND d.active))`, period, unit).Scan(&confirmed, &missing)
 	return
 }
 
@@ -84,9 +96,12 @@ func (r request) summarizePayroll(period, unit string, out *pb.PayrollSummaryRes
 		return err
 	}
 	var updated sql.NullTime
-	if err := r.tx.QueryRowContext(r.ctx, `SELECT max(e.recorded)
+	if err := r.tx.QueryRowContext(r.ctx, `SELECT max(e.recorded),coalesce(bool_or(NOT d.active),false),
+ coalesce(bool_or(d.active AND d.corrected),false),
+ EXISTS (SELECT 1 FROM statuses WHERE period=$1 AND ($2='' OR unit=$2) AND kind='delayed')
  FROM current_documents d JOIN exchange e ON e.seq=d.exchange_seq
- WHERE d.period=$1 AND ($2='' OR d.unit=$2)`, period, unit).Scan(&updated); err != nil {
+ WHERE d.period=$1 AND ($2='' OR d.unit=$2)`, period, unit).
+		Scan(&updated, &out.HasRevoked, &out.HasCorrections, &out.HasDelay); err != nil {
 		return err
 	}
 	out.UpdatedAt = stamp(updated)
@@ -126,7 +141,7 @@ func (r request) summarizePayroll(period, unit string, out *pb.PayrollSummaryRes
 	}
 	if len(people) == 0 {
 		switch {
-		case missing:
+		case missing || out.HasRevoked:
 			out.Coverage = pb.PayrollCoverage_PAYROLL_COVERAGE_WAITING
 		case confirmed:
 			out.Coverage = pb.PayrollCoverage_PAYROLL_COVERAGE_COMPLETE
@@ -139,10 +154,14 @@ func (r request) summarizePayroll(period, unit string, out *pb.PayrollSummaryRes
 	count := int64(len(people))
 	out.Employees = proto.Int64(count)
 	out.Add, out.Take, out.Due = add.value(), take.value(), due.value()
-	if confirmed && !missing && !add.unknown {
+	incomplete := !confirmed || missing
+	out.PartialAdd = add.present && (incomplete || add.unknown)
+	out.PartialTake = take.present && (incomplete || take.unknown)
+	out.PartialDue = due.present && (incomplete || due.unknown)
+	if !incomplete && !add.unknown {
 		out.AverageAdd = proto.Int64(roundedMean(add.sum, count))
 	}
-	if confirmed && !missing && !add.unknown && !take.unknown && !due.unknown {
+	if !incomplete && !add.unknown && !take.unknown && !due.unknown {
 		out.Coverage = pb.PayrollCoverage_PAYROLL_COVERAGE_COMPLETE
 	} else {
 		out.Coverage = pb.PayrollCoverage_PAYROLL_COVERAGE_PARTIAL

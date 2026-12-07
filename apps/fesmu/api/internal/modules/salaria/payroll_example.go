@@ -71,7 +71,7 @@ func (m *Module) PayrollExampleFetch(ctx context.Context, in *connect.Request[pb
 		if err != nil {
 			return err
 		}
-		units, err := r.exampleScopes(p.UnitId)
+		units, err := r.payrollSummaryScopes(p.UnitId, true)
 		if err != nil {
 			return err
 		}
@@ -150,18 +150,18 @@ func (r request) exampleMonths(scenario, unit string, end int) ([]exampleMonth, 
 	return result, nil
 }
 
-func (r request) exampleScopes(unit string) ([]*pb.PayrollUnit, error) {
+func (r request) payrollSummaryScopes(unit string, includeExample bool) ([]*pb.PayrollUnit, error) {
 	var units []*pb.PayrollUnit
 	err := r.rows(`SELECT u.id,u.name FROM units u
  JOIN payroll_analytics_grants g ON g.actor=$1 AND g.unit=u.id AND g.permission=$3
- WHERE ($2='' OR u.id=$2) ORDER BY u.id`, func(rows *sql.Rows) error {
+ WHERE ($2='' OR u.id=$2) AND ($4 OR NOT u.example_only) ORDER BY u.id`, func(rows *sql.Rows) error {
 		u := new(pb.PayrollUnit)
 		if err := rows.Scan(&u.Id, &u.Name); err != nil {
 			return err
 		}
 		units = append(units, u)
 		return nil
-	}, unit, unitSummary)
+	}, unit, unitSummary, includeExample)
 	if err == nil && unit != "" && len(units) != 1 {
 		return nil, denied
 	}

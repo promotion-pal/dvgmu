@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"sync"
 	"testing"
@@ -13,6 +14,7 @@ import (
 	"connectrpc.com/connect"
 	"dvgmu/api/internal/auth"
 	pb "fesmu/contract/fesmu/salaria/v1"
+	"fesmu/contract/fesmu/salaria/v1/salariav1connect"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -61,6 +63,7 @@ func database(t *testing.T) *sql.DB {
 	for _, file := range []string{
 		"migrations/001.sql", "../../../../../../dev/salaria/seed.sql", "migrations/002.sql",
 		"migrations/003.sql", "migrations/004.sql", "../../../../../../dev/salaria/payroll-access.sql", "migrations/005.sql",
+		"migrations/006.sql",
 	} {
 		data, err := os.ReadFile(file)
 		if err != nil {
@@ -139,6 +142,34 @@ func TestOwnershipAndRevisions(t *testing.T) {
 	docs := month(1).Documents
 	if len(docs) != 2 || docs[0].Version != 2 || docs[1].Version != 1 || docs[0].Slip.GetAdd()+docs[1].Slip.GetAdd() != 6500000 || docs[0].Slip.Due != nil || docs[0].Slip.Take == nil {
 		t.Fatal("changed totals or optional values")
+	}
+	_, analytics := salariav1connect.NewSalariaServiceHandler(m)
+	for _, scope := range []struct {
+		name, unit string
+		actor      int
+		add        int64
+	}{
+		{"university", "", 7, 6500000},
+		{"department", "nursing", 8, 4500000},
+	} {
+		t.Run(scope.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				analytics.ServeHTTP(w, r.WithContext(profile(scope.actor)))
+			}))
+			defer server.Close()
+			client := salariav1connect.NewSalariaServiceClient(server.Client(), server.URL)
+			result, err := client.PayrollAnalyticsFetch(context.Background(), connect.NewRequest(&pb.PayrollAnalyticsRequest{
+				Period: "2026-11", UnitId: scope.unit,
+			}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			november := result.Msg.Series[len(result.Msg.Series)-1]
+			if november.Period != "2026-11" || november.GetUnit().GetId() != scope.unit ||
+				november.GetAdd() != scope.add || november.GetEmployees() != 1 || len(result.Msg.Documents) != 0 {
+				t.Fatalf("unexpected analytics after correction and stale replay: %v", result.Msg)
+			}
+		})
 	}
 	overview, err := m.Overview(profile(1), nil)
 	if err != nil || len(overview.Msg.Notices) != 1 {

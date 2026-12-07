@@ -1,0 +1,200 @@
+// Use a disposable local stack. The access screen temporarily grants test permissions.
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const fixtures = require("./users.json");
+
+const origin = new URL(process.env.SALARIA_WEB_URL ?? "http://127.0.0.1:19300");
+assert.equal(origin.origin, `http://127.0.0.1:${origin.port}`, "the check requires the local fixture stack");
+const api = new URL(process.env.SALARIA_API_URL ?? "http://127.0.0.1:19200");
+assert.equal(api.origin, `http://127.0.0.1:${api.port}`);
+const analytics = "/lk/my/payroll-analytics";
+const permissions = "/lk/admin/payroll-access";
+const nursing = "Кафедра сестринского дела";
+const it = "Отдел ИТ-сопровождения";
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const scope = (page) => page.locator("#payroll-scope");
+const text = (page, value) => page.getByText(value, { exact: true }).first().waitFor();
+const url = (path) => new URL(path, origin).href;
+
+async function submitLogin(page, username, path) {
+  await page.locator("#username").fill(username);
+  await page.locator("#password").fill(fixtures.find((fixture) => fixture.login === username).password);
+  await page.locator("button[type=submit]").click();
+  await page.waitForURL(url(path));
+}
+
+async function login(browser, username, path, width = 1440) {
+  const page = await browser.newPage({ viewport: { width, height: 930 } });
+  page.setDefaultTimeout(15000);
+  await page.goto(url(path));
+  await button(page, "Войти").first().click();
+  await submitLogin(page, username, path);
+  return page;
+}
+
+async function rpc(page, method, body = {}) {
+  const endpoint = new URL(`/contract.fesmu.salaria.v1.SalariaService/${method}`, api).href;
+  return page.evaluate(async ({ endpoint, body }) => {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json", "Connect-Protocol-Version": "1" },
+      body: JSON.stringify(body),
+    });
+    return { status: response.status, cache: response.headers.get("cache-control"), data: await response.json() };
+  }, { endpoint, body });
+}
+
+async function waitScope(page, title) {
+  await page.getByRole("heading", { name: title, exact: true }).first().waitFor();
+  assert.equal(await scope(page).innerText(), title);
+}
+
+async function month(page, current, next) {
+  await button(page, current).press("Enter");
+  await button(page.getByRole("dialog"), next).click();
+  await button(page, next).waitFor();
+}
+
+async function detailControl(manager, name) {
+  await manager.getByRole("combobox", { name: "Пользователь" }).click();
+  await manager.getByRole("option", { name, exact: true }).click();
+  return manager.getByRole("group", { name: nursing }).getByRole("checkbox", { name: "Персональная детализация" });
+}
+
+async function setDetail(manager, control, enabled) {
+  await control.setChecked(enabled);
+  const [response] = await Promise.all([
+    manager.waitForResponse((response) => response.url().endsWith("/PayrollPermissionsSet") && response.request().method() === "POST"),
+    button(manager, "Сохранить права").click(),
+  ]);
+  assert.equal(response.status(), 200);
+  await text(manager, "Права сохранены.");
+  await control.waitFor();
+}
+
+async function run(browser) {
+  const head = await login(browser, "head", analytics, 390);
+  await waitScope(head, nursing);
+  await text(head, "60\u00a0000,00\u00a0₽");
+  assert.equal(await head.getByText(/Соколова|Орлов|Отдел ИТ-сопровождения/).count(), 0);
+  const request = { period: "2026-11", unitId: "nursing" };
+  const summary = await rpc(head, "PayrollAnalyticsFetch", request);
+  assert.equal(summary.status, 200);
+  assert.equal(summary.cache, "private, no-store");
+  assert.equal(summary.data.series[10].add, "6000000");
+  assert.equal(summary.data.documents, undefined);
+  for (const body of [{ ...request, unitId: "it" }, { period: request.period }, { ...request, roster: true }]) {
+    assert.equal((await rpc(head, "PayrollAnalyticsFetch", body)).data.code, "permission_denied");
+  }
+  await head.goto(url(analytics + "?unit=it&period=2026-11"));
+  await text(head, "Сводка недоступна");
+  assert.equal(await scope(head).count(), 0);
+  const headIt = await login(browser, "head-it", analytics);
+  await waitScope(headIt, it);
+  assert.equal((await rpc(headIt, "PayrollAnalyticsFetch", request)).data.code, "permission_denied");
+  await headIt.close();
+  console.log("head and head-it / department scope, direct URL and RPC");
+
+  const rector = await login(browser, "rector", analytics);
+  await waitScope(rector, "Весь университет");
+  for (const value of ["81\u00a0150,55\u00a0₽", "Неполные данные", "Учтено сотрудников", "1 чел.", "Недостаточно данных"]) await text(rector, value);
+  assert.equal(await rector.getByText(/Соколова|Орлов/).count(), 0);
+  await month(rector, "Ноябрь 2026", "Декабрь 2026");
+  await rector.getByRole("group", { name: "Начисления по месяцам" }).getByRole("button", { name: "Декабрь 2026, Нет данных" }).waitFor();
+  await button(rector, "Все суммы по месяцам").click();
+  const table = rector.getByRole("table");
+  assert.match(await table.getByRole("row", { name: /Июнь 2026/ }).innerText(), /Нет данных/);
+  assert.match(await table.getByRole("row", { name: /Июль 2026/ }).innerText(), /0,00/);
+  assert.match(await table.getByRole("row", { name: /Декабрь 2026/ }).innerText(), /Ожидаются листки/);
+  await rector.keyboard.press("Escape");
+
+  for (const user of ["staff", "monitor", "audit", "admin"]) {
+    const page = await login(browser, user, analytics);
+    assert.equal((await rpc(page, "PayrollAnalyticsFetch", request)).data.code, "permission_denied");
+    assert.equal((await rpc(page, "PayrollPermissionsFetch")).data.code, "permission_denied");
+    await page.close();
+  }
+  const manager = await login(browser, "payroll-manager", permissions);
+  assert.equal((await rpc(manager, "PayrollAnalyticsFetch", request)).data.code, "permission_denied");
+  assert.equal((await rpc(manager, "Audit")).data.code, "permission_denied");
+  await button(manager, "Настроить доступ").click();
+  const rectorGrant = await detailControl(manager, "Громов Алексей");
+  assert.equal(await rectorGrant.isChecked(), false);
+  try {
+    await setDetail(manager, rectorGrant, true);
+    await rector.goto(url(analytics + "?period=2026-11"));
+    await waitScope(rector, "Весь университет");
+    await rector.getByRole("button", { name: new RegExp(nursing) }).first().click();
+    await waitScope(rector, nursing);
+    await rector.getByRole("button", { name: /Соколова Анна/ }).click();
+    await waitScope(rector, "Соколова Анна");
+    await text(rector, "Листок № А-1126 · версия 1");
+    await button(rector, "Ноябрь 2026").waitFor();
+    const savedCard = new URL(rector.url());
+    assert.equal(savedCard.searchParams.get("period"), request.period);
+    assert.equal(savedCard.searchParams.get("unit"), request.unitId);
+
+    await button(rector, "Выйти").click();
+    await submitLogin(rector, "head-it", "/");
+    await rector.goto(url(analytics));
+    await waitScope(rector, it);
+    await rector.goto(savedCard.href);
+    await text(rector, "Сводка недоступна");
+    assert.equal(await rector.getByText(/Соколова Анна|А-1126/).count(), 0);
+    const otherScope = await rpc(rector, "PayrollAnalyticsFetch", { ...request, person: savedCard.searchParams.get("person") });
+    assert.equal(otherScope.data.code, "permission_denied");
+    console.log("rector / waiting table, scoped detail, preserved period and account switch in the same tab");
+  } finally {
+    if (await rectorGrant.isChecked().catch(() => false)) await setDetail(manager, rectorGrant, false);
+    await rector.close();
+  }
+
+  const grant = await detailControl(manager, "Лебедева Вера");
+  assert.equal(await grant.isChecked(), false);
+  try {
+    await setDetail(manager, grant, true);
+    await head.goto(url(analytics));
+    await head.getByRole("searchbox", { name: "Поиск по ФИО или должности" }).fill("соколова");
+    await head.getByRole("button", { name: /Соколова Анна/ }).click();
+    await waitScope(head, "Соколова Анна");
+    await text(head, "Листок № А-1126 · версия 1");
+    assert.equal(await head.getByText(/Б-1126|Скачать PDF/).count(), 0);
+    const card = new URL(head.url());
+    await button(head, "Тёмная тема").click();
+    await month(head, "Ноябрь 2026", "Июль 2026");
+    await waitScope(head, nursing);
+    await text(head, "За выбранный месяц у сотрудника нет доступного листка.");
+    await head.waitForFunction(() => document.activeElement?.id === "payroll-scope" && document.documentElement.classList.contains("dark"));
+    await head.goBack();
+    await waitScope(head, "Соколова Анна");
+    await head.goForward();
+    await waitScope(head, nursing);
+    await head.waitForFunction(() => document.documentElement.classList.contains("dark"));
+    await setDetail(manager, grant, false);
+    assert.equal((await rpc(head, "PayrollAnalyticsFetch", { ...request, person: card.searchParams.get("person") })).data.code, "permission_denied");
+    await head.goBack();
+    await text(head, "Сводка недоступна");
+    assert.equal(await head.getByText("Листок № А-1126 · версия 1").count(), 0);
+    const audit = await login(browser, "audit", "/lk/my/payslips");
+    const log = await rpc(audit, "Audit");
+    assert.ok(log.data.entries.some((row) => row.action === "payroll_roster" && row.id === "А-1126" && row.version === 1));
+    assert.ok(log.data.entries.some((row) => row.action === "payroll_person" && row.period === "2026-11" && row.unit === nursing));
+    console.log("access manager, staff, monitor, auditor and admin / permission, detail, theme, focus and audit");
+  } finally {
+    if (await grant.isChecked().catch(() => false)) await setDetail(manager, grant, false);
+  }
+}
+
+async function main() {
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    await run(browser);
+  } finally {
+    await browser.close();
+  }
+}
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -125,12 +125,22 @@ services:
   profiles:
     build: { context: .., dockerfile: dev/salaria/Dockerfile, target: database }
     environment: { PGHOST: postgres, PGUSER: portal, PGPASSWORD: local, PGDATABASE: mdm }
-    depends_on: [mdm]
+    depends_on:
+      mdm: { condition: service_started }
+      migrate: { condition: service_completed_successfully }
     entrypoint: [sh, -ec]
     command:
       - |
         for i in $$(seq 1 60); do
-          if nc -z mdm 4000; then exec psql -v ON_ERROR_STOP=1 -f /fixtures/profiles.sql; fi
+          if nc -z mdm 4000; then
+            offset=$$(
+              PGDATABASE=fesmu_salaria PGUSER=salaria_reader psql -XAt -v ON_ERROR_STOP=1 -c "
+                SELECT CASE WHEN EXISTS (
+                  SELECT 1 FROM profiles WHERE id='00000000-0000-4000-8000-000000000016' AND name='Волкова Мария'
+                ) THEN 10 ELSE 0 END"
+            )
+            exec psql -v ON_ERROR_STOP=1 -v payroll_offset="$$offset" -f /fixtures/profiles.sql
+          fi
           sleep 1
         done
         exit 1

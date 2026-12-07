@@ -31,11 +31,20 @@ INSERT INTO units(id,name,example_only) SELECT id,name,true FROM example_units O
 \copy payroll_example_months FROM '/fixtures/example-months.csv' WITH (FORMAT CSV)
 \copy payroll_example_documents (scenario,period,unit,doc,person,document) FROM '/fixtures/example-documents.csv' WITH (FORMAT CSV)
 INSERT INTO payroll_analytics_grants
-SELECT g.actor,2,u.id FROM payroll_analytics_grants g CROSS JOIN example_units u
-WHERE g.actor='00000000-0000-4000-8000-000000000007' AND g.permission=1
+SELECT g.actor,2,u.id FROM payroll_analytics_grants g JOIN profiles p ON p.id=g.actor CROSS JOIN units u
+WHERE p.name='Громов Алексей' AND p.id IN ('00000000-0000-4000-8000-000000000007','00000000-0000-4000-8000-000000000017')
+AND g.permission=1 AND NOT u.example_only
 AND NOT EXISTS (SELECT 1 FROM payroll_access_changes c WHERE c.subject=g.actor)
 ON CONFLICT DO NOTHING;
 GRANT SELECT ON payroll_example_months,payroll_example_documents,payroll_example_audit TO salaria_reader;
 GRANT INSERT ON payroll_example_audit TO salaria_reader;
+\endif
+SELECT NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conrelid='audit'::regclass
+    AND conname='audit_action_check'
+    AND obj_description(oid, 'pg_constraint')='Salaria payroll analytics audit'
+) AS needs_payroll_audit \gset
+\if :needs_payroll_audit
+\i /fixtures/006.sql
 \endif
 COMMIT;

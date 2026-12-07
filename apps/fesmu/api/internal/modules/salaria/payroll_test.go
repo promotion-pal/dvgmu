@@ -224,3 +224,127 @@ func TestPayrollExampleScopesAndAudit(t *testing.T) {
 	_, err = m.PayrollExampleFetch(profile(8), connect.NewRequest(scope))
 	code(t, err, connect.CodePermissionDenied)
 }
+
+func TestPayrollAnalyticsUsesCurrentDocumentsAndAuditsDetail(t *testing.T) {
+	db := database(t)
+	m := &Module{db}
+	if _, err := db.Exec(`INSERT INTO expected_payroll_periods VALUES
+ ('nursing','2026-07'),('it','2026-07'),('nursing','2026-11'),('it','2026-11');
+ INSERT INTO expected_payroll_documents (doc,unit,period,person,assignment) VALUES
+ ('A','nursing','2026-11','person-a','main'),('B','it','2026-11','person-a','second'),
+ ('C','it','2026-11','person-b','main');`); err != nil {
+		t.Fatal(err)
+	}
+	a, b := publish("A", 1, 6000000), publish("B", 1, 2115055)
+	a.Document.Slip.Employee = "Specific employee"
+	a.Document.Slip.Due = proto.Int64(3220000)
+	a.Document.Slip.Earnings = []*pb.Row{{Id: "salary", Label: "Salary", Note: "Explanation", Amount: proto.Int64(6000000)}}
+	b.Unit, b.Assignment = "it", "second"
+	accept(t, db, a, "published")
+	accept(t, db, b, "published")
+	fetch := func(actor int, request *pb.PayrollAnalyticsRequest) (*connect.Response[pb.PayrollAnalyticsResponse], error) {
+		return m.PayrollAnalyticsFetch(profile(actor), connect.NewRequest(request))
+	}
+	unit := &pb.PayrollAnalyticsRequest{Period: "2026-11", UnitId: "nursing", EndMonth: 12}
+	result, err := fetch(8, unit)
+	if err != nil || len(result.Msg.Series) != 12 || len(result.Msg.Documents) != 0 || result.Msg.CanDetail ||
+		len(result.Msg.Comparison) != 0 || result.Msg.Series[10].GetAdd() != 6000000 {
+		t.Fatalf("expected own aggregate with no personal details: %v, %v", result, err)
+	}
+	for _, forbidden := range []string{"", "it", "missing"} {
+		_, err := fetch(8, &pb.PayrollAnalyticsRequest{Period: unit.Period, UnitId: forbidden})
+		code(t, err, connect.CodePermissionDenied)
+	}
+	_, err = fetch(9, unit)
+	code(t, err, connect.CodePermissionDenied)
+	university := &pb.PayrollAnalyticsRequest{Period: unit.Period}
+	result, err = fetch(7, university)
+	if err != nil || len(result.Msg.Documents) != 0 || len(result.Msg.Comparison) != 0 {
+		t.Fatalf("university response included ungranted scopes or documents: %v, %v", result, err)
+	}
+	partial := result.Msg.Series[10]
+	if partial.GetAdd() != 8115055 || !partial.PartialAdd || partial.GetEmployees() != 1 || partial.AverageAdd != nil ||
+		partial.Coverage != pb.PayrollCoverage_PAYROLL_COVERAGE_PARTIAL || result.Msg.Series[5].Add != nil ||
+		result.Msg.Series[6].Add == nil || result.Msg.Series[6].GetAdd() != 0 {
+		t.Fatalf("unexpected coverage or known amounts: %v", result.Msg.Series)
+	}
+	unit.Roster = true
+	_, err = fetch(8, unit)
+	code(t, err, connect.CodePermissionDenied)
+	headID := "00000000-0000-4000-8000-000000000008"
+	summary := &pb.PayrollGrant{Permission: unitSummary, UnitId: unit.UnitId}
+	added, err := m.PayrollPermissionsSet(profile(6), connect.NewRequest(&pb.PayrollPermissionsSetRequest{
+		ProfileId: headID, ExpectedRevision: proto.Int64(0),
+		Grants: []*pb.PayrollGrant{summary, {Permission: unitDetail, UnitId: unit.UnitId}},
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err = fetch(8, unit)
+	if err != nil || len(result.Msg.Documents) != 1 || result.Msg.Documents[0].Name != a.Document.Slip.Employee || len(result.Msg.Documents[0].Items) != 0 {
+		t.Fatalf("roster returned wrong personal data: %v, %v", result, err)
+	}
+	unit.Roster, unit.Person = false, "person-a"
+	result, err = fetch(8, unit)
+	if err != nil || len(result.Msg.Documents) != 1 || result.Msg.Documents[0].Id != "A" ||
+		len(result.Msg.Documents[0].Items) != 1 || result.Msg.Documents[0].Items[0].Note != "Explanation" {
+		t.Fatalf("card returned wrong scope or breakdown: %v, %v", result, err)
+	}
+	_, err = m.Download(profile(8), connect.NewRequest(&pb.DownloadRequest{Period: unit.Period, Id: "A", Version: 1}))
+	code(t, err, connect.CodeNotFound)
+	log, err := m.Audit(profile(4), connect.NewRequest(&pb.LogRequest{}))
+	if err != nil || len(log.Msg.Entries) != 2 || log.Msg.Entries[0].Action != "payroll_person" ||
+		log.Msg.Entries[0].Id != "A" || log.Msg.Entries[0].Version != 1 || log.Msg.Entries[1].Action != "payroll_roster" {
+		t.Fatalf("missing actual revision audit: %v, %v", log, err)
+	}
+
+	if _, err := db.Exec(`ALTER TABLE audit ADD CONSTRAINT block_card CHECK (action<>'payroll_person') NOT VALID`); err != nil {
+		t.Fatal(err)
+	}
+	result, err = fetch(8, unit)
+	code(t, err, connect.CodeUnavailable)
+	if result != nil {
+		t.Fatal("an unaudited read returned a response")
+	}
+	if _, err := db.Exec(`ALTER TABLE audit DROP CONSTRAINT block_card`); err != nil {
+		t.Fatal(err)
+	}
+
+	change := publish("A", 2, 6500000)
+	change.Document.Slip.Due = proto.Int64(3500000)
+	accept(t, db, change, "corrected")
+	status := publish("", 1, 0)
+	status.Kind = "delayed"
+	status.Document.Slip = nil
+	accept(t, db, status, "delayed")
+	a.Key = "replay-old-a"
+	accept(t, db, a, "stale")
+	result, err = fetch(8, unit)
+	if err != nil || len(result.Msg.Documents) != 1 || result.Msg.Documents[0].Version != 2 ||
+		!result.Msg.Documents[0].Corrected || result.Msg.Series[10].GetAdd() != 6500000 || !result.Msg.Series[10].HasDelay {
+		t.Fatalf("analytics did not reflect the latest approved version and delay: %v, %v", result, err)
+	}
+	withdrawal := publish("A", 3, 0)
+	withdrawal.Kind, withdrawal.Document.Slip = "revoke", nil
+	accept(t, db, withdrawal, "revoked")
+	_, err = fetch(8, unit)
+	code(t, err, connect.CodeNotFound)
+	c := publish("C", 1, 5500000)
+	c.Unit, c.Person = "it", "person-b"
+	b.Document.Slip.Due, c.Document.Slip.Due = proto.Int64(1000000), proto.Int64(2500000)
+	b.Document.Version, b.Key = 2, "B-complete"
+	accept(t, db, b, "corrected")
+	accept(t, db, c, "published")
+	result, err = fetch(7, university)
+	if err != nil || result.Msg.Series[10].GetAdd() != 7615055 || result.Msg.Series[10].GetEmployees() != 2 || !result.Msg.Series[10].HasRevoked {
+		t.Fatalf("withdrawal affected another appointment or receipt: %v, %v", result, err)
+	}
+	_, err = m.PayrollPermissionsSet(profile(6), connect.NewRequest(&pb.PayrollPermissionsSetRequest{
+		ProfileId: headID, ExpectedRevision: &added.Msg.Revision, Grants: []*pb.PayrollGrant{summary},
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = fetch(8, unit)
+	code(t, err, connect.CodePermissionDenied)
+}

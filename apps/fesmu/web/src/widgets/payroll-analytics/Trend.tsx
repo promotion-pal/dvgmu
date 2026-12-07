@@ -8,7 +8,7 @@ import c from "./analytics.module.css";
 
 const short = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 const percent = new Intl.NumberFormat("ru", { maximumFractionDigits: 1, signDisplay: "exceptZero" });
-export type TrendPoint = { add: number | bigint | null; partial: { add: boolean } };
+export type TrendPoint = { add: number | bigint | null; partial: { add: boolean }; awaitingSlips?: boolean };
 
 export function MonthlyTable({ series, year = 2026 }: { series: TrendPoint[]; year?: number }) {
   return (
@@ -26,7 +26,7 @@ export function MonthlyTable({ series, year = 2026 }: { series: TrendPoint[]; ye
               {period(i + 1, false, year)}
               {s.partial.add && <span className={c.chip}>Неполные данные</span>}
             </td>
-            <td>{money(s.add)}</td>
+            <td>{s.awaitingSlips ? "Ожидаются листки" : money(s.add)}</td>
           </tr>
         ))}
       </tbody>

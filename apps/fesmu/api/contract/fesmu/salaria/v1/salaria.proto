@@ -13,6 +13,7 @@ service SalariaService {
   rpc PayrollPermissionsFetch(Empty) returns (PayrollPermissionsResponse);
   rpc PayrollPermissionsSet(PayrollPermissionsSetRequest) returns (PayrollProfileAccess);
   rpc PayrollExampleFetch(PayrollExampleRequest) returns (PayrollExampleResponse);
+  rpc PayrollAnalyticsFetch(PayrollAnalyticsRequest) returns (PayrollAnalyticsResponse);
 }
 
 message Empty {}
@@ -199,6 +200,35 @@ message PayrollSummaryResponse {
   bool partial_due = 12;
   bool has_revoked = 13;
   bool has_corrections = 14;
+  bool has_delay = 15;
+}
+
+message PayrollAnalyticsRequest {
+  string period = 1; // YYYY-MM
+  string unit_id = 2;
+  uint32 end_month = 3; // same year as period, zero defaults to the selected month
+  string person = 4;
+  bool roster = 5;
+}
+
+message PayrollAnalyticsDocument {
+  string id = 1;
+  uint32 version = 2;
+  string person = 3;
+  string name = 4;
+  string job = 5;
+  bool corrected = 6;
+  optional int64 add = 7;
+  optional int64 take = 8;
+  optional int64 due = 9;
+  repeated Row items = 10; // only returned in the employee card
+}
+
+message PayrollAnalyticsResponse {
+  repeated PayrollSummaryResponse series = 1;
+  repeated PayrollSummaryResponse comparison = 2;
+  bool can_detail = 3;
+  repeated PayrollAnalyticsDocument documents = 4;
 }
 
 message PayrollExampleRequest {
