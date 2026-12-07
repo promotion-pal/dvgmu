@@ -255,11 +255,14 @@ func (c *TestController) StudentSessionsList(ctx context.Context, req *connect.R
 }
 
 func (c *TestController) PublicStudentSessionsList(ctx context.Context, req *connect.Request[servicepb.PublicStudentSessionsListRequest]) (*connect.Response[servicepb.PublicStudentSessionsListResponse], error) {
-	sessions, err := c.service.PublicStudentSessionsList(ctx, req.Msg.GetRecordBook())
+	sessions, student, err := c.service.PublicStudentSessionsList(ctx, req.Msg.GetRecordBook())
 	if err != nil {
 		return nil, testError(err)
 	}
-	response := &servicepb.PublicStudentSessionsListResponse{Sessions: make([]*entity.StudentSession, 0, len(sessions))}
+	response := &servicepb.PublicStudentSessionsListResponse{
+		Sessions: make([]*entity.StudentSession, 0, len(sessions)),
+		Student:  toProtoPublicStudentProfile(student),
+	}
 	for i := range sessions {
 		studentSession := sessions[i]
 		studentSession.Session.Targets = nil
@@ -617,6 +620,14 @@ func toProtoSession(session *models.Session) *entity.TestSession {
 func toProtoStudentTarget(student models.StudentProfile) *entity.SessionStudentTarget {
 	return &entity.SessionStudentTarget{
 		UserId: student.UserID, FullName: student.FullName, RecordBook: student.RecordBook, GroupCode: student.GroupCode,
+		Faculty: student.Faculty, FacultyCode: enum.UserStudentFaculty(student.FacultyCode),
+		Course: enum.UserStudentCourse(student.Course), EducationForm: student.EducationForm, AdmissionYear: student.AdmissionYear,
+	}
+}
+
+func toProtoPublicStudentProfile(student models.StudentProfile) *entity.PublicStudentProfile {
+	return &entity.PublicStudentProfile{
+		FullName: student.FullName, RecordBook: student.RecordBook, GroupCode: student.GroupCode,
 		Faculty: student.Faculty, FacultyCode: enum.UserStudentFaculty(student.FacultyCode),
 		Course: enum.UserStudentCourse(student.Course), EducationForm: student.EducationForm, AdmissionYear: student.AdmissionYear,
 	}

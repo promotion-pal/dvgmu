@@ -133,7 +133,10 @@ message TestSessionsListResponse { repeated contract.test.entity.TestSession ses
 message StudentSessionsListRequest {}
 message StudentSessionsListResponse { repeated contract.test.entity.StudentSession sessions = 1; }
 message PublicStudentSessionsListRequest { string record_book = 1; }
-message PublicStudentSessionsListResponse { repeated contract.test.entity.StudentSession sessions = 1; }
+message PublicStudentSessionsListResponse {
+  repeated contract.test.entity.StudentSession sessions = 1;
+  contract.test.entity.PublicStudentProfile student = 2;
+}
 message AttemptStartRequest { int64 session_id = 1; }
 message AttemptStartResponse { contract.test.entity.Attempt attempt = 1; }
 message PublicAttemptStartRequest {

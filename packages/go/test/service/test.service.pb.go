@@ -1441,8 +1441,9 @@ func (x *PublicStudentSessionsListRequest) GetRecordBook() string {
 }
 
 type PublicStudentSessionsListResponse struct {
-	state         protoimpl.MessageState   `protogen:"open.v1"`
-	Sessions      []*entity.StudentSession `protobuf:"bytes,1,rep,name=sessions,proto3" json:"sessions,omitempty"`
+	state         protoimpl.MessageState       `protogen:"open.v1"`
+	Sessions      []*entity.StudentSession     `protobuf:"bytes,1,rep,name=sessions,proto3" json:"sessions,omitempty"`
+	Student       *entity.PublicStudentProfile `protobuf:"bytes,2,opt,name=student,proto3" json:"student,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1480,6 +1481,13 @@ func (*PublicStudentSessionsListResponse) Descriptor() ([]byte, []int) {
 func (x *PublicStudentSessionsListResponse) GetSessions() []*entity.StudentSession {
 	if x != nil {
 		return x.Sessions
+	}
+	return nil
+}
+
+func (x *PublicStudentSessionsListResponse) GetStudent() *entity.PublicStudentProfile {
+	if x != nil {
+		return x.Student
 	}
 	return nil
 }
@@ -2318,9 +2326,10 @@ const file_test_service_test_service_proto_rawDesc = "" +
 	"\bsessions\x18\x01 \x03(\v2$.contract.test.entity.StudentSessionR\bsessions\"C\n" +
 	" PublicStudentSessionsListRequest\x12\x1f\n" +
 	"\vrecord_book\x18\x01 \x01(\tR\n" +
-	"recordBook\"e\n" +
+	"recordBook\"\xab\x01\n" +
 	"!PublicStudentSessionsListResponse\x12@\n" +
-	"\bsessions\x18\x01 \x03(\v2$.contract.test.entity.StudentSessionR\bsessions\"4\n" +
+	"\bsessions\x18\x01 \x03(\v2$.contract.test.entity.StudentSessionR\bsessions\x12D\n" +
+	"\astudent\x18\x02 \x01(\v2*.contract.test.entity.PublicStudentProfileR\astudent\"4\n" +
 	"\x13AttemptStartRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\x03R\tsessionId\"O\n" +
@@ -2464,9 +2473,10 @@ var file_test_service_test_service_proto_goTypes = []any{
 	(entity.SessionStatus)(0),                 // 51: contract.test.entity.SessionStatus
 	(*entity.SessionStudentTarget)(nil),       // 52: contract.test.entity.SessionStudentTarget
 	(*entity.StudentSession)(nil),             // 53: contract.test.entity.StudentSession
-	(*entity.Attempt)(nil),                    // 54: contract.test.entity.Attempt
-	(*entity.AttemptResult)(nil),              // 55: contract.test.entity.AttemptResult
-	(*entity.SessionStatistics)(nil),          // 56: contract.test.entity.SessionStatistics
+	(*entity.PublicStudentProfile)(nil),       // 54: contract.test.entity.PublicStudentProfile
+	(*entity.Attempt)(nil),                    // 55: contract.test.entity.Attempt
+	(*entity.AttemptResult)(nil),              // 56: contract.test.entity.AttemptResult
+	(*entity.SessionStatistics)(nil),          // 57: contract.test.entity.SessionStatistics
 }
 var file_test_service_test_service_proto_depIdxs = []int32{
 	40, // 0: contract.test.service.TestCreateRequest.type:type_name -> contract.test.entity.TestType
@@ -2505,56 +2515,57 @@ var file_test_service_test_service_proto_depIdxs = []int32{
 	50, // 33: contract.test.service.TestSessionsListResponse.sessions:type_name -> contract.test.entity.TestSession
 	53, // 34: contract.test.service.StudentSessionsListResponse.sessions:type_name -> contract.test.entity.StudentSession
 	53, // 35: contract.test.service.PublicStudentSessionsListResponse.sessions:type_name -> contract.test.entity.StudentSession
-	54, // 36: contract.test.service.AttemptStartResponse.attempt:type_name -> contract.test.entity.Attempt
-	29, // 37: contract.test.service.AttemptSubmitRequest.answers:type_name -> contract.test.service.AttemptAnswerInput
-	55, // 38: contract.test.service.AttemptSubmitResponse.result:type_name -> contract.test.entity.AttemptResult
-	29, // 39: contract.test.service.PublicAttemptSubmitRequest.answers:type_name -> contract.test.service.AttemptAnswerInput
-	56, // 40: contract.test.service.SessionStatisticsResponse.statistics:type_name -> contract.test.entity.SessionStatistics
-	40, // 41: contract.test.service.TestImportRequest.type:type_name -> contract.test.entity.TestType
-	1,  // 42: contract.test.service.TestImportResponse.questions:type_name -> contract.test.service.TestQuestionInput
-	0,  // 43: contract.test.service.TestService.TestCreate:input_type -> contract.test.service.TestCreateRequest
-	4,  // 44: contract.test.service.TestService.TestUpdate:input_type -> contract.test.service.TestUpdateRequest
-	6,  // 45: contract.test.service.TestService.TestDelete:input_type -> contract.test.service.TestDeleteRequest
-	8,  // 46: contract.test.service.TestService.TestsList:input_type -> contract.test.service.TestsListRequest
-	10, // 47: contract.test.service.TestService.TestFetch:input_type -> contract.test.service.TestFetchRequest
-	38, // 48: contract.test.service.TestService.TestImport:input_type -> contract.test.service.TestImportRequest
-	17, // 49: contract.test.service.TestService.StudentLookupByRecordBook:input_type -> contract.test.service.StudentLookupByRecordBookRequest
-	12, // 50: contract.test.service.TestService.TestSessionIssue:input_type -> contract.test.service.TestSessionIssueRequest
-	15, // 51: contract.test.service.TestService.TestSessionUpdate:input_type -> contract.test.service.TestSessionUpdateRequest
-	19, // 52: contract.test.service.TestService.TestSessionsList:input_type -> contract.test.service.TestSessionsListRequest
-	21, // 53: contract.test.service.TestService.StudentSessionsList:input_type -> contract.test.service.StudentSessionsListRequest
-	25, // 54: contract.test.service.TestService.AttemptStart:input_type -> contract.test.service.AttemptStartRequest
-	28, // 55: contract.test.service.TestService.AttemptSubmit:input_type -> contract.test.service.AttemptSubmitRequest
-	23, // 56: contract.test.service.TestService.PublicStudentSessionsList:input_type -> contract.test.service.PublicStudentSessionsListRequest
-	27, // 57: contract.test.service.TestService.PublicAttemptStart:input_type -> contract.test.service.PublicAttemptStartRequest
-	31, // 58: contract.test.service.TestService.PublicAttemptSubmit:input_type -> contract.test.service.PublicAttemptSubmitRequest
-	32, // 59: contract.test.service.TestService.SessionStatistics:input_type -> contract.test.service.SessionStatisticsRequest
-	34, // 60: contract.test.service.TestService.AttemptReset:input_type -> contract.test.service.AttemptResetRequest
-	36, // 61: contract.test.service.TestService.SessionClose:input_type -> contract.test.service.SessionCloseRequest
-	3,  // 62: contract.test.service.TestService.TestCreate:output_type -> contract.test.service.TestCreateResponse
-	5,  // 63: contract.test.service.TestService.TestUpdate:output_type -> contract.test.service.TestUpdateResponse
-	7,  // 64: contract.test.service.TestService.TestDelete:output_type -> contract.test.service.TestDeleteResponse
-	9,  // 65: contract.test.service.TestService.TestsList:output_type -> contract.test.service.TestsListResponse
-	11, // 66: contract.test.service.TestService.TestFetch:output_type -> contract.test.service.TestFetchResponse
-	39, // 67: contract.test.service.TestService.TestImport:output_type -> contract.test.service.TestImportResponse
-	18, // 68: contract.test.service.TestService.StudentLookupByRecordBook:output_type -> contract.test.service.StudentLookupByRecordBookResponse
-	14, // 69: contract.test.service.TestService.TestSessionIssue:output_type -> contract.test.service.TestSessionIssueResponse
-	16, // 70: contract.test.service.TestService.TestSessionUpdate:output_type -> contract.test.service.TestSessionUpdateResponse
-	20, // 71: contract.test.service.TestService.TestSessionsList:output_type -> contract.test.service.TestSessionsListResponse
-	22, // 72: contract.test.service.TestService.StudentSessionsList:output_type -> contract.test.service.StudentSessionsListResponse
-	26, // 73: contract.test.service.TestService.AttemptStart:output_type -> contract.test.service.AttemptStartResponse
-	30, // 74: contract.test.service.TestService.AttemptSubmit:output_type -> contract.test.service.AttemptSubmitResponse
-	24, // 75: contract.test.service.TestService.PublicStudentSessionsList:output_type -> contract.test.service.PublicStudentSessionsListResponse
-	26, // 76: contract.test.service.TestService.PublicAttemptStart:output_type -> contract.test.service.AttemptStartResponse
-	30, // 77: contract.test.service.TestService.PublicAttemptSubmit:output_type -> contract.test.service.AttemptSubmitResponse
-	33, // 78: contract.test.service.TestService.SessionStatistics:output_type -> contract.test.service.SessionStatisticsResponse
-	35, // 79: contract.test.service.TestService.AttemptReset:output_type -> contract.test.service.AttemptResetResponse
-	37, // 80: contract.test.service.TestService.SessionClose:output_type -> contract.test.service.SessionCloseResponse
-	62, // [62:81] is the sub-list for method output_type
-	43, // [43:62] is the sub-list for method input_type
-	43, // [43:43] is the sub-list for extension type_name
-	43, // [43:43] is the sub-list for extension extendee
-	0,  // [0:43] is the sub-list for field type_name
+	54, // 36: contract.test.service.PublicStudentSessionsListResponse.student:type_name -> contract.test.entity.PublicStudentProfile
+	55, // 37: contract.test.service.AttemptStartResponse.attempt:type_name -> contract.test.entity.Attempt
+	29, // 38: contract.test.service.AttemptSubmitRequest.answers:type_name -> contract.test.service.AttemptAnswerInput
+	56, // 39: contract.test.service.AttemptSubmitResponse.result:type_name -> contract.test.entity.AttemptResult
+	29, // 40: contract.test.service.PublicAttemptSubmitRequest.answers:type_name -> contract.test.service.AttemptAnswerInput
+	57, // 41: contract.test.service.SessionStatisticsResponse.statistics:type_name -> contract.test.entity.SessionStatistics
+	40, // 42: contract.test.service.TestImportRequest.type:type_name -> contract.test.entity.TestType
+	1,  // 43: contract.test.service.TestImportResponse.questions:type_name -> contract.test.service.TestQuestionInput
+	0,  // 44: contract.test.service.TestService.TestCreate:input_type -> contract.test.service.TestCreateRequest
+	4,  // 45: contract.test.service.TestService.TestUpdate:input_type -> contract.test.service.TestUpdateRequest
+	6,  // 46: contract.test.service.TestService.TestDelete:input_type -> contract.test.service.TestDeleteRequest
+	8,  // 47: contract.test.service.TestService.TestsList:input_type -> contract.test.service.TestsListRequest
+	10, // 48: contract.test.service.TestService.TestFetch:input_type -> contract.test.service.TestFetchRequest
+	38, // 49: contract.test.service.TestService.TestImport:input_type -> contract.test.service.TestImportRequest
+	17, // 50: contract.test.service.TestService.StudentLookupByRecordBook:input_type -> contract.test.service.StudentLookupByRecordBookRequest
+	12, // 51: contract.test.service.TestService.TestSessionIssue:input_type -> contract.test.service.TestSessionIssueRequest
+	15, // 52: contract.test.service.TestService.TestSessionUpdate:input_type -> contract.test.service.TestSessionUpdateRequest
+	19, // 53: contract.test.service.TestService.TestSessionsList:input_type -> contract.test.service.TestSessionsListRequest
+	21, // 54: contract.test.service.TestService.StudentSessionsList:input_type -> contract.test.service.StudentSessionsListRequest
+	25, // 55: contract.test.service.TestService.AttemptStart:input_type -> contract.test.service.AttemptStartRequest
+	28, // 56: contract.test.service.TestService.AttemptSubmit:input_type -> contract.test.service.AttemptSubmitRequest
+	23, // 57: contract.test.service.TestService.PublicStudentSessionsList:input_type -> contract.test.service.PublicStudentSessionsListRequest
+	27, // 58: contract.test.service.TestService.PublicAttemptStart:input_type -> contract.test.service.PublicAttemptStartRequest
+	31, // 59: contract.test.service.TestService.PublicAttemptSubmit:input_type -> contract.test.service.PublicAttemptSubmitRequest
+	32, // 60: contract.test.service.TestService.SessionStatistics:input_type -> contract.test.service.SessionStatisticsRequest
+	34, // 61: contract.test.service.TestService.AttemptReset:input_type -> contract.test.service.AttemptResetRequest
+	36, // 62: contract.test.service.TestService.SessionClose:input_type -> contract.test.service.SessionCloseRequest
+	3,  // 63: contract.test.service.TestService.TestCreate:output_type -> contract.test.service.TestCreateResponse
+	5,  // 64: contract.test.service.TestService.TestUpdate:output_type -> contract.test.service.TestUpdateResponse
+	7,  // 65: contract.test.service.TestService.TestDelete:output_type -> contract.test.service.TestDeleteResponse
+	9,  // 66: contract.test.service.TestService.TestsList:output_type -> contract.test.service.TestsListResponse
+	11, // 67: contract.test.service.TestService.TestFetch:output_type -> contract.test.service.TestFetchResponse
+	39, // 68: contract.test.service.TestService.TestImport:output_type -> contract.test.service.TestImportResponse
+	18, // 69: contract.test.service.TestService.StudentLookupByRecordBook:output_type -> contract.test.service.StudentLookupByRecordBookResponse
+	14, // 70: contract.test.service.TestService.TestSessionIssue:output_type -> contract.test.service.TestSessionIssueResponse
+	16, // 71: contract.test.service.TestService.TestSessionUpdate:output_type -> contract.test.service.TestSessionUpdateResponse
+	20, // 72: contract.test.service.TestService.TestSessionsList:output_type -> contract.test.service.TestSessionsListResponse
+	22, // 73: contract.test.service.TestService.StudentSessionsList:output_type -> contract.test.service.StudentSessionsListResponse
+	26, // 74: contract.test.service.TestService.AttemptStart:output_type -> contract.test.service.AttemptStartResponse
+	30, // 75: contract.test.service.TestService.AttemptSubmit:output_type -> contract.test.service.AttemptSubmitResponse
+	24, // 76: contract.test.service.TestService.PublicStudentSessionsList:output_type -> contract.test.service.PublicStudentSessionsListResponse
+	26, // 77: contract.test.service.TestService.PublicAttemptStart:output_type -> contract.test.service.AttemptStartResponse
+	30, // 78: contract.test.service.TestService.PublicAttemptSubmit:output_type -> contract.test.service.AttemptSubmitResponse
+	33, // 79: contract.test.service.TestService.SessionStatistics:output_type -> contract.test.service.SessionStatisticsResponse
+	35, // 80: contract.test.service.TestService.AttemptReset:output_type -> contract.test.service.AttemptResetResponse
+	37, // 81: contract.test.service.TestService.SessionClose:output_type -> contract.test.service.SessionCloseResponse
+	63, // [63:82] is the sub-list for method output_type
+	44, // [44:63] is the sub-list for method input_type
+	44, // [44:44] is the sub-list for extension type_name
+	44, // [44:44] is the sub-list for extension extendee
+	0,  // [0:44] is the sub-list for field type_name
 }
 
 func init() { file_test_service_test_service_proto_init() }

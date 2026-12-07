@@ -12,6 +12,7 @@ export { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, Test
 export type {
   Attempt,
   AttemptResult,
+  PublicStudentProfile,
   SessionStatistics,
   StudentSession,
   Test,
@@ -119,7 +120,9 @@ export async function listStudentSessions() {
 }
 
 export async function listPublicExamSessions(recordBook: string) {
-  return (await testClient.publicStudentSessionsList({ recordBook })).sessions;
+  const response = await testClient.publicStudentSessionsList({ recordBook });
+  if (!response.student) throw new Error("Сервис тестирования не вернул данные студента");
+  return { sessions: response.sessions, student: response.student };
 }
 
 export async function startPublicExamAttempt(recordBook: string, sessionId: bigint) {

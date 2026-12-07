@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { ArrowLeft, BarChart3, BookOpen, Building2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, Eye, GraduationCap, Pencil, Plus, RefreshCw, RotateCcw, UsersRound, X } from "lucide-react";
 import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, closeTestSession, createTest, fetchSessionStatistics, fetchTest, importTestDocument, issueTestSession, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, lookupStudentByRecordBook, resetCompletedAttempt, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession } from "@/features/test.api";
-import type { Attempt, AttemptResult, SessionStatistics, SessionStudentTarget, StudentSession, Test, TestSession, TestSummary } from "@/features/test.api";
+import type { Attempt, AttemptResult, PublicStudentProfile, SessionStatistics, SessionStudentTarget, StudentSession, Test, TestSession, TestSummary } from "@/features/test.api";
 import { useUserProvider, userHasPermission } from "@/features/provider/user.provider";
 import { UserPermission, UserRole, UserStudentCourse, UserStudentFaculty } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { educationCourseTitle, educationCoursesByFaculty, educationFacultyOptionLabels, educationFacultyOptions } from "@/widgets/education/education.catalog";
@@ -334,6 +334,7 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
 export function PublicExamTestWidget() {
   const [recordBook, setRecordBook] = useState("");
   const [sessions, setSessions] = useState<StudentSession[]>([]);
+  const [studentProfile, setStudentProfile] = useState<PublicStudentProfile>();
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -349,8 +350,11 @@ export function PublicExamTestWidget() {
     setError("");
     setLastResult(null);
     setActiveAttempt(null);
+    setStudentProfile(undefined);
     try {
-      setSessions(await listPublicExamSessions(recordBook));
+      const result = await listPublicExamSessions(recordBook);
+      setSessions(result.sessions);
+      setStudentProfile(result.student);
       setSearched(true);
     } catch (cause) {
       setSearched(false);
@@ -386,13 +390,17 @@ export function PublicExamTestWidget() {
         setLastResultGrade("");
       }
       setActiveAttempt(null);
-      setSessions(await listPublicExamSessions(recordBook));
+      const refreshed = await listPublicExamSessions(recordBook);
+      setSessions(refreshed.sessions);
+      setStudentProfile(refreshed.student);
     } catch (cause) {
       if (isAttemptExpired(cause) || remainingSeconds(attempt) === 0) {
         setActiveAttempt(null);
         setError("Время вышло. Попытка завершена.");
         try {
-          setSessions(await listPublicExamSessions(recordBook));
+          const refreshed = await listPublicExamSessions(recordBook);
+          setSessions(refreshed.sessions);
+          setStudentProfile(refreshed.student);
         } catch {
           // Keep the expired attempt closed even if refreshing the public list fails.
         }
@@ -407,16 +415,17 @@ export function PublicExamTestWidget() {
   return <CommonWrapper>
     <CommonWrapperTitle title="Экзаменационное тестирование" />
     {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
-    {activeAttempt ? <AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={sessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session?.testTitle ?? "Экзаменационное тестирование"} busy={busy} onSubmit={finishAttempt} /> : <>
+    {activeAttempt ? <><PublicStudentIdentity student={studentProfile} /><AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={sessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session?.testTitle ?? "Экзаменационное тестирование"} busy={busy} onSubmit={finishAttempt} /></> : <>
       <Card className="max-w-3xl gap-4 p-4 sm:p-5">
         <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={search}>
           <label className="min-w-0 flex-1 space-y-1.5 text-sm font-medium text-slate-700">
             Номер зачётной книжки
-            <input autoComplete="off" className={inputClass} inputMode="numeric" maxLength={7} onChange={(event) => { setRecordBook(event.target.value.replace(/\D/g, "").slice(0, 7)); setSearched(false); setSessions([]); setLastResult(null); }} pattern="[0-9]{7}" placeholder="7 цифр" required value={recordBook} />
+            <input autoComplete="off" className={inputClass} inputMode="numeric" maxLength={7} onChange={(event) => { setRecordBook(event.target.value.replace(/\D/g, "").slice(0, 7)); setSearched(false); setSessions([]); setStudentProfile(undefined); setLastResult(null); }} pattern="[0-9]{7}" placeholder="7 цифр" required value={recordBook} />
           </label>
           <Button className="shrink-0 bg-blue-700 text-white hover:bg-blue-800" disabled={loading || recordBook.length !== 7} type="submit">{loading ? "Ищу тесты…" : "Найти мои тесты"}</Button>
         </form>
       </Card>
+      {searched && studentProfile && <PublicStudentIdentity student={studentProfile} />}
       {searched && <StudentSessions sessions={sessions} busy={busy} result={lastResult} gradeLabel={lastResultGrade} onStart={(sessionId) => void beginAttempt(sessionId)} />}
     </>}
   </CommonWrapper>;
@@ -427,6 +436,23 @@ function publicExamError(cause: unknown) {
   if (message.includes("active student profile is required")) return "Не найден активный студенческий профиль с таким номером зачётной книжки.";
   if (message.includes("record book number must contain")) return "Введите номер зачётной книжки из 7 цифр.";
   return message;
+}
+
+function PublicStudentIdentity({ student }: { student?: PublicStudentProfile }) {
+  if (!student) return null;
+  const details = [
+    `Зачётная книжка ${student.recordBook}`,
+    student.groupCode ? `группа ${student.groupCode}` : "",
+    student.faculty,
+    educationCourseTitle(student.course),
+    student.educationForm,
+    student.admissionYear ? `поступление ${student.admissionYear}` : "",
+  ].filter(Boolean).join(" · ");
+  return <Card className="mt-3 max-w-3xl gap-1 border-emerald-200 bg-emerald-50 p-4 shadow-none">
+    <p className="m-0 text-xs font-medium uppercase tracking-wide text-emerald-700">Студент</p>
+    <h2 className="m-0 text-base font-semibold text-emerald-950">{student.fullName}</h2>
+    <p className="m-0 break-words text-sm text-emerald-900">{details}</p>
+  </Card>;
 }
 
 function TestCatalog({ tests, category, canManageCurrent, canManageExam, onCreate, onIssue, onView, onEdit }: {

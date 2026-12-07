@@ -527,14 +527,14 @@ func (s *TestService) StudentSessionsList(ctx context.Context, userID int64) ([]
 	return s.storage.StudentSessionsList(ctx, userID, groupCode, facultyCode, course)
 }
 
-func (s *TestService) PublicStudentSessionsList(ctx context.Context, recordBook string) ([]models.StudentSession, error) {
+func (s *TestService) PublicStudentSessionsList(ctx context.Context, recordBook string) ([]models.StudentSession, models.StudentProfile, error) {
 	profile, err := s.studentAccessProfile(ctx, recordBook)
 	if err != nil {
-		return nil, err
+		return nil, models.StudentProfile{}, err
 	}
 	sessions, err := s.storage.StudentSessionsList(ctx, profile.UserID, profile.GroupCode, profile.FacultyCode, profile.Course)
 	if err != nil {
-		return nil, err
+		return nil, models.StudentProfile{}, err
 	}
 	examSessions := make([]models.StudentSession, 0, len(sessions))
 	for i := range sessions {
@@ -542,7 +542,7 @@ func (s *TestService) PublicStudentSessionsList(ctx context.Context, recordBook 
 			examSessions = append(examSessions, sessions[i])
 		}
 	}
-	return examSessions, nil
+	return examSessions, profile, nil
 }
 
 func (s *TestService) PublicAttemptStart(ctx context.Context, recordBook string, sessionID int64) (*models.Attempt, error) {
