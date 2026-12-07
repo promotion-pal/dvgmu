@@ -76,19 +76,20 @@ func validate(r *pb.Room) error {
 	return nil
 }
 
-func currentRoomQuery(db *gorm.DB) *gorm.DB {
-	return db.Table("current_rooms").Select("current_rooms.*, COALESCE(sites.clinical, FALSE) AS clinical").
-		Joins("LEFT JOIN sites ON sites.id = details->>'siteId'")
-}
-
 func latest(db *gorm.DB, id string) (version, error) {
 	var v version
-	err := currentRoomQuery(db).Where("room_id = ?", id).Take(&v).Error
+	err := db.Table("current_rooms").Where("room_id = ?", id).Take(&v).Error
 	return v, err
 }
 
+func currentRoomQuery(db *gorm.DB) *gorm.DB {
+	return db.Table("current_rooms").Select("current_rooms.*, COALESCE(sites.clinical, FALSE) AS clinical").
+		Joins("LEFT JOIN sites ON sites.id = COALESCE(details->>'siteId', '')")
+}
+
 func (s *Service) RoomByID(ctx context.Context, req *connect.Request[pb.RoomByIDRequest]) (*connect.Response[pb.RoomRecord], error) {
-	v, err := latest(s.db.WithContext(ctx), req.Msg.Id)
+	var v version
+	err := currentRoomQuery(s.db.WithContext(ctx)).Where("room_id = ?", req.Msg.Id).Take(&v).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("помещение не найдено"))
 	}

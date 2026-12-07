@@ -62,7 +62,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
     const [address, setAddress] = useState(room?.siteId ? "" : room?.location ?? "");
     const [floor, setFloor] = useState(room?.floor?.toString() ?? "");
     const site = sites.find(item => item.id === siteId);
-    const useSiteFloors = !!site && !site.clinical && ownership === RoomOwnership.UNIVERSITY;
+    const siteFloors = ownership === RoomOwnership.UNIVERSITY ? site?.floors?.numbers : undefined;
     const isTeaching = purpose === RoomPurpose.TEACHING;
     const initialDepartment = departmentIds.length > 1 ? multipleDepartments : departmentIds[0] ?? 0;
     const canAttach = !record?.archived;
@@ -155,7 +155,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                         <Field title="Принадлежность"><select className={selectClass} value={ownership} onChange={event => {
                             const value = Number(event.target.value);
                             setOwnership(value);
-                            if (value === RoomOwnership.UNIVERSITY && site && !site.floors?.numbers.includes(Number(floor))) setFloor("");
+                            if (value === RoomOwnership.UNIVERSITY && site?.floors && !site.floors.numbers.includes(Number(floor))) setFloor("");
                         }}>
                             <option value={RoomOwnership.UNSPECIFIED}>Не уточнена</option><option value={RoomOwnership.UNIVERSITY}>ДВГМУ</option><option value={RoomOwnership.EXTERNAL}>Внешняя площадка</option>
                         </select></Field>
@@ -188,10 +188,10 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                             <Field title="Полный адрес"><Input value={address} onChange={event => setAddress(event.target.value)} autoComplete="street-address" placeholder="Город, улица, дом"
                                 required={!room || !!room.siteId || !!room.location} /></Field>}
                         <div className="grid grid-cols-2 gap-3">
-                            {!site?.clinical && <Field title="Этаж">{useSiteFloors ?
+                            {!site?.clinical && <Field title="Этаж">{siteFloors ?
                                 <select className={selectClass} name="floor" value={floor} onChange={event => setFloor(event.target.value)}>
                                     <option value="">Не указан</option>
-                                    {site.floors?.numbers.map(number => <option key={number} value={number}>{number}</option>)}
+                                    {siteFloors.map(number => <option key={number} value={number}>{number}</option>)}
                                 </select> :
                                 <Input name="floor" type="number" min={-2147483648} max={2147483647} value={floor} onChange={event => setFloor(event.target.value)} />}
                             </Field>}
