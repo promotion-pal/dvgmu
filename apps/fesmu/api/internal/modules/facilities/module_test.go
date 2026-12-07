@@ -41,6 +41,10 @@ func TestRoomAccess(t *testing.T) {
 		{"infrastructure.fetch", api.RoomServiceSiteFetchProcedure, 204},
 		{"infrastructure.fetch", api.RoomServiceSiteSaveProcedure, 403},
 		{"schedule_catalog.post", api.RoomServiceSiteSaveProcedure, 204},
+		{"infrastructure.fetch", api.RoomServiceSiteArchiveProcedure, 403},
+		{"schedule_drafts.post", api.RoomServiceSiteArchiveProcedure, 403},
+		{"infrastructure.post", api.RoomServiceSiteArchiveProcedure, 204},
+		{"schedule_catalog.post", api.RoomServiceSiteArchiveProcedure, 204},
 	} {
 		r := httptest.NewRequest(http.MethodPost, tc.procedure, nil)
 		r.Header.Set("Cookie", "test=1")
@@ -62,7 +66,7 @@ func TestRoomModuleRequiresSession(t *testing.T) {
 	mux := http.NewServeMux()
 	interceptor := auth.NewInterceptor(nil, "issuer", "audience", "session")
 	New("http://unused.invalid", "test-token", interceptor).Mount(mux)
-	for _, path := range []string{api.RoomServiceRoomFetchProcedure, api.RoomServiceRoomTypeFetchProcedure, api.RoomServiceRoomArchiveProcedure} {
+	for _, path := range []string{api.RoomServiceRoomFetchProcedure, api.RoomServiceRoomTypeFetchProcedure, api.RoomServiceRoomArchiveProcedure, api.RoomServiceSiteArchiveProcedure} {
 		r := httptest.NewRequest(http.MethodPost, path, nil)
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, r)

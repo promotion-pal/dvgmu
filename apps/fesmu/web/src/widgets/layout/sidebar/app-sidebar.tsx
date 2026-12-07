@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, matchPath, useLocation } from "react-router-dom";
 import type { ComponentProps } from "react";
 import { CircleUserIcon, LogOutIcon, TerminalIcon } from "lucide-react";
 import {
@@ -20,7 +20,7 @@ import { TooltipProvider } from "@/shared/ui/tooltip";
 import { useUserProvider } from "@/features/provider/user.provider";
 
 export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
-    const location = useLocation();
+    const { pathname } = useLocation();
     const hasRole = useUserProvider((s) => s.hasRole);
     const hasPermission = useUserProvider((s) => s.hasPermission);
     const profile = useUserProvider((s) => s.profile);
@@ -56,7 +56,11 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
                         <SidebarMenu>
                             {group.items.map((item) => (
                                 <SidebarMenuItem key={item.url}>
-                                    <SidebarMenuButton asChild isActive={location.pathname === item.url || location.pathname.startsWith(`${item.url}/`)} tooltip={item.title}>
+                                    <SidebarMenuButton
+                                        asChild
+                                        isActive={!!matchPath({ path: item.url, caseSensitive: true, end: item.end ?? false }, pathname)}
+                                        tooltip={item.title}
+                                    >
                                         <Link to={item.url}>
                                             <item.icon className="size-4" />
                                             <span>{item.title}</span>
@@ -72,7 +76,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
             <SidebarFooter>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton asChild isActive={location.pathname === ROUTE.USER.PROFILE} tooltip="Профиль">
+                        <SidebarMenuButton asChild isActive={pathname === ROUTE.USER.PROFILE} tooltip="Профиль">
                             <Link to={ROUTE.USER.PROFILE}>
                                 <CircleUserIcon className="size-4" />
                                 <span className="truncate">{userName || "Профиль"}</span>

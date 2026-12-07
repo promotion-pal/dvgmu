@@ -26,6 +26,7 @@ type version struct {
 	Details   string
 	Archived  bool
 	ChangedAt time.Time
+	Clinical  bool
 }
 
 func (v version) record() (*pb.RoomRecord, error) {
@@ -35,6 +36,9 @@ func (v version) record() (*pb.RoomRecord, error) {
 	}
 	if r.Purpose == pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING {
 		r.Capacity = nil
+	}
+	if v.Clinical {
+		r.Floor = nil
 	}
 	r.Equipment = legacyEquipment(r.Equipment)
 	return &pb.RoomRecord{Room: r, Revision: v.Revision, Archived: v.Archived, ChangedAt: v.ChangedAt.UTC().Format(time.RFC3339Nano)}, nil
@@ -72,9 +76,14 @@ func validate(r *pb.Room) error {
 	return nil
 }
 
+func currentRoomQuery(db *gorm.DB) *gorm.DB {
+	return db.Table("current_rooms").Select("current_rooms.*, COALESCE(sites.clinical, FALSE) AS clinical").
+		Joins("LEFT JOIN sites ON sites.id = details->>'siteId'")
+}
+
 func latest(db *gorm.DB, id string) (version, error) {
 	var v version
-	err := db.Table("current_rooms").Where("room_id = ?", id).Take(&v).Error
+	err := currentRoomQuery(db).Where("room_id = ?", id).Take(&v).Error
 	return v, err
 }
 
@@ -116,36 +125,79 @@ func records(query *gorm.DB) ([]*pb.RoomRecord, error) {
 	return result, nil
 }
 
+func whereIn[T any](q *gorm.DB, column string, values []T) *gorm.DB {
+	if len(values) == 0 {
+		return q
+	}
+	return q.Where(column+" IN ?", values)
+}
+
+func enumNames[T interface{ String() string }](values []T) []string {
+	names := make([]string, len(values))
+	for i, value := range values {
+		names[i] = value.String()
+	}
+	return names
+}
+
 func (s *Service) RoomFetch(ctx context.Context, req *connect.Request[pb.RoomFetchRequest]) (*connect.Response[pb.RoomFetchResponse], error) {
 	in := req.Msg
 	limit, err := pageSize(in.Limit)
 	if err != nil {
 		return nil, err
 	}
-	q := s.db.WithContext(ctx).Table("current_rooms").Where("room_id > ?", in.AfterId)
-	if in.Purpose != 0 {
-		q = q.Where("details->>'purpose' = ?", in.Purpose.String())
+	q := currentRoomQuery(s.db.WithContext(ctx)).Where("room_id > ?", in.AfterId)
+	purposes := in.Purposes
+	if len(purposes) == 0 && in.Purpose != 0 {
+		purposes = []pb.RoomPurpose{in.Purpose}
 	}
-	if in.Ownership != 0 {
-		q = q.Where("details->>'ownership' = ?", in.Ownership.String())
+	q = whereIn(q, "details->>'purpose'", enumNames(purposes))
+	ownerships := in.Ownerships
+	if len(ownerships) == 0 && in.Ownership != 0 {
+		ownerships = []pb.RoomOwnership{in.Ownership}
 	}
-	if in.TypeCode != "" {
-		q = q.Where("details->>'typeCode' = ?", in.TypeCode)
+	q = whereIn(q, "COALESCE(details->>'ownership', 'ROOM_OWNERSHIP_UNSPECIFIED')", enumNames(ownerships))
+	types := in.TypeCodes
+	if len(types) == 0 && in.TypeCode != "" {
+		types = []string{in.TypeCode}
 	}
-	if in.SiteId != nil {
-		q = q.Where("COALESCE(details->>'siteId', '') = ?", *in.SiteId)
+	q = whereIn(q, "COALESCE(details->>'typeCode', '')", types)
+	sites := in.SiteIds
+	if len(sites) == 0 && in.SiteId != nil {
+		sites = []string{*in.SiteId}
 	}
-	if in.Floor != nil {
-		q = q.Where("details->>'floor' = ?", strconv.Itoa(int(*in.Floor)))
-	}
+	q = whereIn(q, "COALESCE(details->>'siteId', '')", sites)
+	q = whereIn(q, "room_id", in.RoomIds)
 	if in.Archived != nil {
-		q = q.Where("archived = ?", *in.Archived)
+		q = q.Where("current_rooms.archived = ?", *in.Archived)
+	}
+	if in.SiteArchived != nil {
+		q = q.Where("COALESCE(sites.archived, FALSE) = ?", *in.SiteArchived)
+	}
+	out := &pb.RoomFetchResponse{}
+	if in.IncludeAvailableFloors && in.AfterId == "" {
+		floor := "(details->>'floor')::integer"
+		if err := q.Session(&gorm.Session{}).Where("sites.clinical IS NOT TRUE AND details->>'floor' IS NOT NULL").
+			Distinct(floor).Order(floor).Pluck(floor, &out.AvailableFloors).Error; err != nil {
+			return nil, err
+		}
+	}
+	floors := in.Floors
+	if len(floors) == 0 && in.Floor != nil {
+		floors = []int32{*in.Floor}
+	}
+	floorValues := make([]string, len(floors))
+	for i, floor := range floors {
+		floorValues[i] = strconv.Itoa(int(floor))
+	}
+	if len(floorValues) != 0 {
+		q = whereIn(q.Where("sites.clinical IS NOT TRUE"), "details->>'floor'", floorValues)
 	}
 	rooms, err := records(q.Order("room_id").Limit(limit + 1))
 	if err != nil {
 		return nil, err
 	}
-	out := &pb.RoomFetchResponse{Rooms: rooms}
+	out.Rooms = rooms
 	if len(rooms) > limit {
 		out.Rooms = rooms[:limit]
 		out.NextAfterId = rooms[limit-1].Room.Id
@@ -160,9 +212,11 @@ func (s *Service) RoomChangesFetch(ctx context.Context, req *connect.Request[pb.
 		return nil, err
 	}
 	q := s.db.WithContext(ctx).Table("room_versions").Where("revision > ?", in.AfterRevision)
-	if in.RoomId != "" {
-		q = q.Where("room_id = ?", in.RoomId)
+	ids := in.RoomIds
+	if len(ids) == 0 && in.RoomId != "" {
+		ids = []string{in.RoomId}
 	}
+	q = whereIn(q, "room_id", ids)
 	rows, err := records(q.Order("revision").Limit(limit))
 	if err != nil {
 		return nil, err
@@ -202,11 +256,12 @@ func updateRoom(tx *gorm.DB, id string, change func(*pb.RoomRecord) error) (*pb.
 	if err != nil {
 		return nil, err
 	}
-	err = tx.Raw("INSERT INTO room_versions (room_id, details, archived) VALUES (?, ?::jsonb, ?) RETURNING *", id, string(encoded), next.Archived).Scan(&v).Error
+	var saved version
+	err = tx.Raw("INSERT INTO room_versions (room_id, details, archived) VALUES (?, ?::jsonb, ?) RETURNING *", id, string(encoded), next.Archived).Scan(&saved).Error
 	if err != nil {
 		return nil, err
 	}
-	return v.record()
+	return saved.record()
 }
 
 func (s *Service) changeRoom(ctx context.Context, id string, change func(*gorm.DB, *pb.RoomRecord) error) (*connect.Response[pb.RoomRecord], error) {
@@ -251,28 +306,47 @@ func setRoomPlacement(tx *gorm.DB, room, previous *pb.Room, placement *pb.RoomPl
 		if previous != nil && room.SiteId == previous.SiteId && (room.SiteId != "" || room.Location == previous.Location) {
 			room.Floor, room.RoomNumber = previous.Floor, previous.RoomNumber
 		}
-		return nil
-	}
-	room.SiteId, room.Location = placement.SiteId, strings.TrimSpace(placement.Address)
-	room.Floor, room.RoomNumber = placement.Floor, strings.TrimSpace(placement.RoomNumber)
-	if room.SiteId == "" {
-		if room.Location == "" && (previous == nil || previous.SiteId != "" || previous.Location != "") {
-			return invalid("укажите полный адрес помещения")
+		if room.SiteId == "" || room.SiteId == previous.GetSiteId() {
+			return nil
 		}
+	} else {
+		room.SiteId, room.Location = placement.SiteId, strings.TrimSpace(placement.Address)
+		room.Floor, room.RoomNumber = placement.Floor, strings.TrimSpace(placement.RoomNumber)
+		if room.SiteId == "" {
+			if room.Location == "" && (previous == nil || previous.SiteId != "" || previous.Location != "") {
+				return invalid("укажите полный адрес помещения")
+			}
+			return nil
+		}
+		if room.Location != "" {
+			return invalid("укажите корпус или клиническую базу либо отдельный адрес")
+		}
+	}
+	var site siteRow
+	err := tx.Table("sites").Where("id = ?", room.SiteId).Take(&site).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		if placement == nil {
+			return nil
+		}
+		if room.SiteId != previous.GetSiteId() {
+			return invalid("выберите корпус или клиническую базу из справочника")
+		}
+		room.Location = previous.GetLocation()
 		return nil
 	}
-	if room.Location != "" {
-		return invalid("укажите корпус или клиническую базу либо отдельный адрес")
-	}
-	var count int64
-	if err := tx.Table("sites").Where("id = ?", room.SiteId).Count(&count).Error; err != nil {
+	if err != nil {
 		return err
 	}
-	if count == 0 && room.SiteId != previous.GetSiteId() {
-		return invalid("выберите корпус или клиническую базу из справочника")
+	if site.Archived && room.SiteId != previous.GetSiteId() {
+		return connect.NewError(connect.CodeFailedPrecondition, errors.New("корпус или клиническая база находится в архиве"))
 	}
-	if count == 0 {
-		room.Location = previous.GetLocation()
+	if room.Floor != nil {
+		if site.Clinical {
+			return invalid("для клинической базы этаж не указывается")
+		}
+		if room.Ownership == pb.RoomOwnership_ROOM_OWNERSHIP_UNIVERSITY && !slices.Contains(site.Floors, *room.Floor) {
+			return invalid("выберите этаж из справочника корпуса")
+		}
 	}
 	return nil
 }
@@ -313,6 +387,11 @@ func (s *Service) RoomSave(ctx context.Context, req *connect.Request[pb.RoomSave
 		room.Departments = record.Room.GetDepartments()
 		if room.TypeCode == nil && record.Room != nil {
 			room.TypeCode = record.Room.TypeCode
+		}
+		if room.Description != nil {
+			room.Description = new(strings.TrimSpace(*room.Description))
+		} else if record.Room != nil {
+			room.Description = record.Room.Description
 		}
 		record.Room = room
 		if in.DepartmentId != nil {

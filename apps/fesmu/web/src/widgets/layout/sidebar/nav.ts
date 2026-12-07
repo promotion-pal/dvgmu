@@ -13,6 +13,7 @@ interface NavItem {
     roles?: UserRole[];
     /** And/or only with one of these rights (ADMIN has all). */
     permissions?: string[];
+    end?: boolean;
 }
 
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
@@ -27,14 +28,19 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         label: "Навигация",
         items: [
             // Разделы сотрудников открывают права из наборов доступа.
-            { title: "Инфраструктура", url: ROUTE.USER.INFRASTRUCTURE, icon: Building2Icon, permissions: permsFor(PermissionSection.INFRASTRUCTURE) },
-            { title: "Реестр помещений", url: ROUTE.FACILITIES, icon: ListIcon, permissions: FACILITIES_PERMISSIONS },
             { title: "Инвентарь", url: ROUTE.USER.INVENTORY, icon: ClipboardListIcon, permissions: permsFor(PermissionSection.INVENTORY) },
             // Люди — персональные данные: только администратор.
             { title: "Пользователи", url: ROUTE.USER.USERS, icon: UsersIcon, roles: [...ACCESS.ADMIN] },
             { title: "Студенты", url: ROUTE.USER.STUDENTS, icon: GraduationCapIcon, roles: [...ACCESS.ADMIN] },
             { title: "Сотрудники", url: ROUTE.USER.EMPLOYEES, icon: BriefcaseIcon, roles: [...ACCESS.ADMIN] },
             { title: "Заявки", url: ROUTE.USER.TICKETS, icon: TicketIcon, permissions: permsFor(PermissionSection.TICKETS) },
+        ],
+    },
+    {
+        label: "Инфраструктура",
+        items: [
+            { title: "Реестр помещений", url: ROUTE.FACILITIES, icon: ListIcon, permissions: FACILITIES_PERMISSIONS },
+            { title: "Инфраструктура", url: ROUTE.USER.INFRASTRUCTURE, icon: Building2Icon, permissions: permsFor(PermissionSection.INFRASTRUCTURE), end: true },
         ],
     },
     {
