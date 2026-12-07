@@ -482,7 +482,6 @@ function UserFullDetails({ profile, onEdit }: { profile: UserFull; onEdit: () =>
         <ProfileDetail label="Создан" value={formatTimestamp(profile.dormitory.createdAt)} />
         <ProfileDetail label="Обновлён" value={formatTimestamp(profile.dormitory.updatedAt)} />
       </ProfileDetailSection>}
-      {!profile.dormitory && hasStudentRole && <ProfileDetailSection title="Проживание в общежитии"><ProfileNotice>Данные о проживании в MDM отсутствуют.</ProfileNotice></ProfileDetailSection>}
       {!profile.student && !profile.employee && !hasStudentRole && !hasEmployeeRole && <ProfileNotice>Дополнительные профили не заполнены.</ProfileNotice>}
     </div>
   );
