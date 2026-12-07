@@ -12,6 +12,99 @@ import (
 	rpc "fesmu/contract/schedula/service"
 )
 
+func TestDirectMoveGroupBreak(t *testing.T) {
+	client := newWorkloadFixture(t)
+	ctx := t.Context()
+	const targetDay = "2026-12-01"
+	publish := func(day string, start int32) *pb.Event {
+		t.Helper()
+		draft, err := client.EventSave(ctx, signed(&rpc.EventSaveRequest{Details: &pb.EventInput{
+			TermId: "term", SubjectId: "subject", Type: scheduleenum.EventType_EVENT_TYPE_LAB,
+			Audiences: []*pb.Audience{{Group: "301", Course: 3}}, InstructorId: "teacher", RoomId: "a214",
+			Date: day, StartMinute: &start, DurationMinutes: 45,
+		}}, client.as("scheduler")))
+		if err != nil || len(draft.Msg.Events) != 1 {
+			t.Fatalf("draft: %v, %v", draft, err)
+		}
+		event := draft.Msg.Events[0]
+		result, err := client.EventPublish(ctx, signed(&rpc.EventPublishRequest{Id: event.Id, Revision: event.Revision}, client.as("publisher")))
+		if err != nil || len(result.Msg.Events) != 1 {
+			t.Fatalf("publish: %v, %v", result, err)
+		}
+		return result.Msg.Events[0]
+	}
+	first := publish(targetDay, 540)
+	second := publish("2026-12-02", 540)
+	move := &rpc.EventMoveRequest{EventId: second.Id, Revision: second.Revision, Date: targetDay, StartMinute: new(int32(590)), RoomId: "a214", Reason: "Перенос"}
+	blocked, err := client.EventMove(ctx, signed(move, client.as("publisher")))
+	if err != nil || blocked.Msg.Event != nil || !slices.ContainsFunc(blocked.Msg.Issues, func(issue *pb.Issue) bool {
+		return issue.Type == scheduleenum.IssueType_ISSUE_TYPE_GROUP && issue.ConflictingEvent.GetId() == first.Id
+	}) {
+		t.Fatalf("five-minute break accepted: %v, %v", blocked, err)
+	}
+	*move.StartMinute = 595
+	moved, err := client.EventMove(ctx, signed(move, client.as("publisher")))
+	if err != nil || moved.Msg.Event.GetId() != second.Id || moved.Msg.Event.GetDetails().GetStartMinute() != 595 {
+		t.Fatalf("ten-minute break blocked: %v, %v", moved, err)
+	}
+	if _, err := client.EventMove(ctx, signed(move, client.as("publisher"))); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("stale revision accepted: %v", err)
+	}
+}
+
+func TestDirectClinicalMoveMeetingPoint(t *testing.T) {
+	client := newWorkloadFixture(t)
+	ctx := t.Context()
+	base1 := &pb.Site{Id: "clinic-1", Name: "Клиническая база 1", Address: "Адрес 1", MeetingPoint: "Вход базы 1", Clinical: true}
+	base2 := &pb.Site{Id: "clinic-2", Name: "Клиническая база 2", Address: "Адрес 2", MeetingPoint: "Вход базы 2", Clinical: true}
+	base3 := &pb.Site{Id: "clinic-3", Name: "Клиническая база 3", Address: "Адрес 3", Clinical: true}
+	if _, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{
+		Sites: []*pb.Site{base1, base2, base3},
+		Rooms: []*pb.Room{
+			{Id: "clinic-1a", Name: "Аудитория 1А", Site: base1, Capacity: 30, ClosesAt: 1140},
+			{Id: "clinic-1b", Name: "Аудитория 1Б", Site: base1, Capacity: 30, ClosesAt: 1140},
+			{Id: "clinic-2a", Name: "Аудитория 2А", Site: base2, Capacity: 30, ClosesAt: 1140},
+			{Id: "clinic-3a", Name: "Аудитория 3А", Site: base3, Capacity: 30, ClosesAt: 1140},
+		},
+	}}, client.as("admin"))); err != nil {
+		t.Fatal(err)
+	}
+	const day, originalPoint = "2026-12-01", "Приёмное отделение базы 1"
+	drafts, err := client.EventSave(ctx, signed(&rpc.EventSaveRequest{Details: &pb.EventInput{
+		TermId: "term", SubjectId: "subject", Type: scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE,
+		Audiences: []*pb.Audience{{Group: "301", Subgroup: "1", Course: 3}}, Department: "Терапия", ExpectedAttendance: 10,
+		InstructorId: "teacher", Date: day, StartMinute: new(int32(540)), DurationMinutes: 45, RoomId: "clinic-1a", MeetingPoint: originalPoint,
+	}}, client.as("scheduler")))
+	if err != nil || len(drafts.Msg.Events) != 1 {
+		t.Fatalf("draft: %v, %v", drafts, err)
+	}
+	draft := drafts.Msg.Events[0]
+	pub, err := client.EventPublish(ctx, signed(&rpc.EventPublishRequest{Id: draft.Id, Revision: draft.Revision}, client.as("publisher")))
+	if err != nil || len(pub.Msg.Events) != 1 {
+		t.Fatalf("publish: %v, %v", pub, err)
+	}
+	e := pub.Msg.Events[0]
+	move := &rpc.EventMoveRequest{EventId: e.Id, Revision: e.Revision, Date: day, StartMinute: new(int32(540)), RoomId: "clinic-1b", Reason: "Смена аудитории"}
+	sameBase, err := client.EventMove(ctx, signed(move, client.as("publisher")))
+	if err != nil || sameBase.Msg.Event.GetDetails().GetMeetingPoint() != originalPoint {
+		t.Fatalf("original meeting point lost within the same base: %v, %v", sameBase, err)
+	}
+	move.Revision, move.RoomId = sameBase.Msg.Event.Revision, "clinic-3a"
+	if _, err := client.EventMove(ctx, signed(move, client.as("publisher"))); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("move to a base with no meeting point: %v", err)
+	}
+	move.RoomId = "clinic-2a"
+	otherBase, err := client.EventMove(ctx, signed(move, client.as("publisher")))
+	if err != nil || otherBase.Msg.Event.GetId() != e.Id || otherBase.Msg.Event.GetRoom().GetSite().GetId() != base2.Id ||
+		otherBase.Msg.Event.GetDetails().GetMeetingPoint() != base2.MeetingPoint {
+		t.Fatalf("meeting point did not follow the base: %v, %v", otherBase, err)
+	}
+	personal, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{Personal: true, Filter: &pb.ScheduleFilter{DateFrom: day}}, client.as("teacher")))
+	if err != nil || len(personal.Msg.Events) != 1 || personal.Msg.Events[0].Details.MeetingPoint != base2.MeetingPoint {
+		t.Fatalf("personal calendar has the wrong meeting point: %v, %v", personal, err)
+	}
+}
+
 func TestTravelNorms(t *testing.T) {
 	client := newWorkloadFixture(t)
 	ctx := t.Context()

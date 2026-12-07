@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"dvgmu/schedula/internal/domain/models"
-	pb "fesmu/contract/schedula/entity"
 	enums "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
 )
@@ -65,10 +64,10 @@ func resourceWarnings(event models.Event, occupied []models.Event) []string {
 	return warnings
 }
 
-func (s departmentSchedule) assessSelection(event models.Event, ids []string, rooms bool, minBreak int32) (models.Event, *rpc.ResourceOption) {
+func (s *departmentSchedule) assessSelection(event models.Event, ids []string, rooms bool, minBreak int32) (models.Event, *rpc.ResourceOption) {
 	day := event.Date.Format(time.DateOnly)
 	opt := &rpc.ResourceOption{}
-	occupied := s.occupied[*event.Date]
+	occupied := s.days[*event.Date]
 	prefix := "teacher/"
 	if rooms {
 		prefix = "room/"
@@ -99,6 +98,7 @@ func (s departmentSchedule) assessSelection(event models.Event, ids []string, ro
 	gap := &rpc.DayGap{Date: day}
 	for _, id := range ids {
 		var label string
+		positions := occupied.instructors[id]
 		if rooms {
 			r, ok := s.catalog.rooms[id]
 			if !ok {
@@ -106,7 +106,9 @@ func (s departmentSchedule) assessSelection(event models.Event, ids []string, ro
 				return event, opt
 			}
 			label = r.Name
-			free, known := freeSeats(event, r, occupied)
+			positions = occupied.rooms[id]
+			s.eventBuffer = occupied.selectEvents(positions, s.eventBuffer)
+			free, known := freeSeats(event, r, s.eventBuffer)
 			needsCapacity := free < r.Capacity || len(ids) > 1 || len(event.Audiences) > 1
 			if !known || needsCapacity && (r.Capacity <= 0 || event.ExpectedAttendance <= 0) {
 				opt.Blocker = "Для распределения укажите вместимость и численность групп"
@@ -124,15 +126,16 @@ func (s departmentSchedule) assessSelection(event models.Event, ids []string, ro
 				}
 			}
 		} else {
-			pos := slices.IndexFunc(s.teachers, func(t *pb.Instructor) bool { return t.Id == id })
-			if pos < 0 {
+			name, ok := s.teacherNames[id]
+			if !ok {
 				opt.Blocker = "Выберите преподавателя своей кафедры"
 				return event, opt
 			}
-			label = s.teachers[pos].Name
+			label = name
 		}
-		for _, other := range occupied {
-			if other.ID == event.ID || other.Status == cancelled || !other.Timed() || !slices.Contains(selectedIDs(other, rooms), id) {
+		for _, i := range positions {
+			other := occupied.events[i]
+			if other.ID == event.ID || other.Status == cancelled || !other.Timed() {
 				continue
 			}
 			space := max(*event.StartMinute-other.EndMinute(), *other.StartMinute-event.EndMinute())
@@ -182,7 +185,8 @@ func (s departmentSchedule) assessSelection(event models.Event, ids []string, ro
 	if !rooms {
 		checkEvent.Audiences = nil
 	}
-	for _, issue := range s.catalog.check(checkEvent, occupied) {
+	s.eventBuffer = occupied.relatedEvents(checkEvent, s.eventBuffer)
+	for _, issue := range s.catalog.check(checkEvent, s.eventBuffer) {
 		switch issue.Type {
 		case enums.IssueType_ISSUE_TYPE_TIME, enums.IssueType_ISSUE_TYPE_TRAVEL, enums.IssueType_ISSUE_TYPE_HOLIDAY:
 		case enums.IssueType_ISSUE_TYPE_AVAILABILITY, enums.IssueType_ISSUE_TYPE_EQUIPMENT, enums.IssueType_ISSUE_TYPE_ROOM, enums.IssueType_ISSUE_TYPE_CAPACITY, enums.IssueType_ISSUE_TYPE_CLINICAL_DETAILS:

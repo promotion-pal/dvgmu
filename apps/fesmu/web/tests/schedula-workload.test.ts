@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import type { WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { createServer } from "vite";
 import { eventAcademicHours, lectureAttendanceLabel, selectedLectureRows, workloadWithRemainingFirst } from "../src/widgets/schedula/schedula-lecture.utils.ts";
 
@@ -20,6 +23,57 @@ test("the planner restores only an explicit lecture selection", () => {
     assert.deepEqual(selectedLectureRows(choices, first, "b"), []);
     assert.deepEqual(selectedLectureRows(choices, first, "a"), [first]);
     assert.deepEqual(selectedLectureRows(choices, first, "a,b,removed"), [first, second]);
+});
+
+test("the planner previews a multi-group lecture with its original workload ID and balance", async (t) => {
+    const dateFrom = "2026-09-01";
+    const dateTo = "2027-01-31";
+    const primary = {
+        id: "shared", revision: 3, termId: "term", subjectId: "biochem", departmentId: 30, type: 1,
+        audiences: [{ group: "301", course: 3 }, { group: "302", course: 3 }],
+        dateFrom, dateTo, hoursPerClass: 2, durationMinutes: 100, plannedHours: 8, draftHours: 2, publishedHours: 0,
+    };
+    const single = { ...primary, id: "single", revision: 1, audiences: primary.audiences.slice(0, 1) };
+    const catalog = { terms: [{ id: "term", name: "Семестр", dateFrom, dateTo }],
+        subjects: [{ id: "biochem", name: "Биохимия", departmentId: 30 }] };
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
+        optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
+        plugins: [{
+            name: "schedula-planner-test-data",
+            enforce: "pre",
+            transform(_, id) {
+                if (id.endsWith("/schedula.fn.ts")) return `
+                    const items = ${JSON.stringify([single, primary])};
+                    export const useSchedulaWorkload = () => ({ state: { items }, version: 0, loading: false, reload() {} });
+                `;
+                if (id.endsWith("/schedula-planner.fn.ts")) return `
+                    import { schedulaClient } from "./schedula.api";
+                    export const gridRequests = [];
+                    export function usePlannerQuery(method, request) {
+                        if (method === schedulaClient.catalogFetch) return { data: { catalog: ${JSON.stringify(catalog)} } };
+                        if (method === schedulaClient.groupWeekFetch && request) {
+                            gridRequests.push(request);
+                            return { data: { days: [] } };
+                        }
+                    }
+                `;
+            },
+        }],
+    });
+    t.after(() => vite.close());
+    const { SchedulaEducation } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-education.ui.tsx");
+    const { gridRequests } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.fn.ts");
+    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaEducation, {
+        allowed: [], params: new URLSearchParams("workload=term&workloadItem=shared&stream=shared"),
+        update() {}, canPublish: false, canEditCatalog: false,
+    })));
+    assert.match(html, /301, 302/);
+    assert.match(html, /Остаток 6 ак\. ч\./);
+    assert.equal(gridRequests.length, 1);
+    assert.equal(gridRequests[0].day.workloadId, primary.id);
+    assert.equal(gridRequests[0].day.revision, primary.revision);
+    assert.deepEqual(gridRequests[0].day.additionalWorkloads, []);
 });
 
 test("returning to the planner keeps the lecture selection", async (t) => {

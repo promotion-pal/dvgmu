@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -61,7 +62,7 @@ func TestTeacherTransferReviewRoute(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	publish := func(user, group string, course int32, date string, minute int32, room string) *pb.Event {
+	save := func(user, group string, course int32, date string, minute int32, room string) *pb.Event {
 		t.Helper()
 		drafts, err := svc.Save(ctx, &rpc.EventSaveRequest{Details: &pb.EventInput{
 			TermId: "term", SubjectId: "subject", Type: scheduleenum.EventType_EVENT_TYPE_LAB,
@@ -71,14 +72,18 @@ func TestTeacherTransferReviewRoute(t *testing.T) {
 		if err != nil || len(drafts) != 1 {
 			t.Fatalf("setup draft: %v, %v", drafts, err)
 		}
-		result, err := svc.Publish(ctx, &rpc.EventPublishRequest{Id: drafts[0].Id, Revision: drafts[0].Revision})
+		return drafts[0]
+	}
+	publish := func(draft *pb.Event) *pb.Event {
+		t.Helper()
+		result, err := svc.Publish(ctx, &rpc.EventPublishRequest{Id: draft.Id, Revision: draft.Revision})
 		if err != nil || len(result.GetEvents()) != 1 {
 			t.Fatalf("setup published event: %v, %v", result, err)
 		}
 		return result.Events[0]
 	}
-	event := publish("teacher", "301", 3, day, initialMinute, "r1")
-	foreign := publish("teacher-2", "402", 4, day, initialMinute, "r2")
+	event := publish(save("teacher", "301", 3, day, initialMinute, "r1"))
+	foreign := publish(save("teacher-2", "402", 4, day, initialMinute, "r2"))
 	options, err := client.ChangeOptionsFetch(ctx, signed(&rpc.ChangeOptionsFetchRequest{Date: day}, as("teacher")))
 	if err != nil || len(options.Msg.Events) != 1 || options.Msg.Events[0].Id != event.Id || len(options.Msg.Rooms) != 2 {
 		t.Fatalf("teacher form options: %v, %v", options, err)
@@ -149,12 +154,13 @@ func TestTeacherTransferReviewRoute(t *testing.T) {
 		}
 	}
 
-	blocker := publish("teacher-2", "402", 4, targetDay, targetMinute, "r2")
+	blocker := publish(save("teacher-2", "402", 4, targetDay, targetMinute, "r2"))
 	if blocked, err := client.ChangeCreate(ctx, signed(move, as("teacher"))); err != nil || blocked.Msg.Change != nil || len(blocked.Msg.Issues) == 0 {
 		t.Fatalf("conflict at submission: %v, %v", blocked, err)
 	}
 	queue("teacher", nil, 0, false)
 	cancel(blocker)
+	draftBlocker := save("teacher-2", "402", 4, targetDay, targetMinute, "r2")
 
 	created := submit()
 	if created.Before.Room.Id != "r1" || created.After.Room.Id != "r2" || created.After.Details.Date != targetDay ||
@@ -193,7 +199,12 @@ func TestTeacherTransferReviewRoute(t *testing.T) {
 		t.Fatalf("stale decision reached next stage: %v", err)
 	}
 	expectOriginal()
-	blocker = publish("teacher-2", "402", 4, targetDay, targetMinute, "r2")
+	if blocked, err := decide("reviewer", true, 3, ""); err != nil || blocked.Change != nil || !slices.ContainsFunc(blocked.Issues, func(issue *pb.Issue) bool {
+		return issue.Type == scheduleenum.IssueType_ISSUE_TYPE_ROOM && issue.ConflictingEvent == nil
+	}) {
+		t.Fatalf("draft conflict at final approval without draft details: %v, %v", blocked, err)
+	}
+	blocker = publish(draftBlocker)
 	if blocked, err := decide("reviewer", true, 3, ""); err != nil || blocked.Change != nil || len(blocked.Issues) == 0 {
 		t.Fatalf("conflict at final approval: %v, %v", blocked, err)
 	}
@@ -257,5 +268,17 @@ func TestTeacherTransferReviewRoute(t *testing.T) {
 	if row, err := db.Event(ctx, event.Id); err != nil || row.Revision != event.Revision+2 || row.Room.ID != "r1" ||
 		row.Date.Format(time.DateOnly) != targetDay || *row.StartMinute != targetMinute {
 		t.Fatalf("room-only approval changed publication time: %v, %v", row, err)
+	}
+	move.Revision, move.RoomId = event.Revision+2, "r2"
+	submit()
+	var directoryCalls atomic.Int32
+	facilities := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		directoryCalls.Add(1)
+		http.Error(w, "directory offline", http.StatusServiceUnavailable)
+	}))
+	t.Cleanup(facilities.Close)
+	db.ConnectRooms(facilities.Client(), facilities.URL, "test")
+	if result, err := decide("kafedra-reviewer", false, 1, rejection); err != nil || result.GetChange().GetStatus() != scheduleenum.ChangeStatus_CHANGE_STATUS_REJECTED || directoryCalls.Load() != 0 {
+		t.Fatalf("rejection should not depend on Facilities: %v, %v, calls=%d", result, err, directoryCalls.Load())
 	}
 }

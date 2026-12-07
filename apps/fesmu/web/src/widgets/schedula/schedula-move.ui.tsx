@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import type { Event, Issue } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
+import { EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { CatalogFetchResponse } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui/button";
@@ -33,6 +34,10 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
     const [issues, setIssues] = useState<Issue[]>([]);
     const [error, setError] = useState("");
     const term = catalog.catalog?.terms.find((row) => row.id === detail?.termId);
+    const rooms = catalog.catalog?.rooms ?? [];
+    const targetRoom = rooms.find((room) => room.id === roomId);
+    const newBase = detail?.type === EventType.CLINICAL_CYCLE && targetRoom && !targetRoom.remote &&
+        targetRoom.site?.clinical && targetRoom.site.id !== event.room?.site?.id ? targetRoom.site : undefined;
     const minute = readTime(start);
     const changed = day !== detail?.date || minute !== detail?.startMinute || roomId !== detail?.roomId;
 
@@ -74,7 +79,10 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
                     </label>
                 </div>
                 <SchedulaSelect label="Аудитория" value={roomId} onChange={setRoomId} disabled={busy}
-                    options={catalog.catalog?.rooms.map((room) => ({ value: room.id, label: roomLabel(room) })) ?? []} />
+                    options={rooms.map((room) => ({ value: room.id, label: roomLabel(room) }))} />
+                {newBase && <p className="text-sm text-muted-foreground">{newBase.meetingPoint.trim() ?
+                    `Точка сбора на новой базе · ${newBase.meetingPoint}` :
+                    "Добавьте точку сбора новой базы в справочнике площадок."}</p>}
                 <label className="grid gap-1 text-sm">Причина переноса
                     <Textarea required value={reason} onChange={(e) => setReason(e.target.value)} disabled={busy} />
                 </label>

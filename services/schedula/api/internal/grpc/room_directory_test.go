@@ -30,6 +30,82 @@ type interruptedSiteDirectory struct {
 	saved       atomic.Pointer[fund.Site]
 }
 
+type delayedProjection struct {
+	api.UnimplementedRoomServiceHandler
+	siteFetches atomic.Int64
+	roomFetches atomic.Int64
+	waiting     chan struct{}
+	release     chan struct{}
+}
+
+func (d *delayedProjection) SiteFetch(context.Context, *connect.Request[fund.SiteFetchRequest]) (*connect.Response[fund.SiteFetchResponse], error) {
+	rev := d.siteFetches.Add(1)
+	return connect.NewResponse(&fund.SiteFetchResponse{
+		CatalogRevision: rev,
+		Sites:           []*fund.Site{{Id: "main", Name: "Главный", Address: "Адрес", Revision: rev}},
+	}), nil
+}
+
+func (d *delayedProjection) RoomChangesFetch(ctx context.Context, _ *connect.Request[fund.RoomChangesFetchRequest]) (*connect.Response[fund.RoomChangesFetchResponse], error) {
+	rev := d.roomFetches.Add(1)
+	name := "Учебная аудитория"
+	if rev == 1 {
+		name = "Старое название"
+		close(d.waiting)
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-d.release:
+		}
+	}
+	return connect.NewResponse(&fund.RoomChangesFetchResponse{Changes: []*fund.RoomRecord{{
+		Revision: rev, Room: &fund.Room{Id: "a", Name: name, SiteId: "main", Purpose: fund.RoomPurpose_ROOM_PURPOSE_TEACHING},
+	}}}), nil
+}
+
+func TestRoomRefreshProjectsOnlyNewerVersionsWithoutHoldingScheduleLockOnNetwork(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	db := testDatabase(t)(t)
+	if err := db.Exec("UPDATE room_directory_cursor SET legacy_imported = true WHERE singleton").Error; err != nil {
+		t.Fatal(err)
+	}
+	directory := &delayedProjection{waiting: make(chan struct{}), release: make(chan struct{})}
+	_, handler := api.NewRoomServiceHandler(directory)
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	store := storage.New(db)
+	store.ConnectRooms(server.Client(), server.URL, "test")
+
+	slow := make(chan error, 1)
+	go func() { slow <- store.RefreshRooms(ctx) }()
+	select {
+	case <-directory.waiting:
+	case <-ctx.Done():
+		t.Fatal("first refresh did not reach Facilities")
+	}
+	writeCtx, stopWrite := context.WithTimeout(ctx, time.Second)
+	writeErr := store.Write(writeCtx, func(tx *storage.Storage) error {
+		_, err := tx.Terms(writeCtx, time.Time{})
+		return err
+	})
+	stopWrite()
+	if writeErr != nil {
+		t.Fatal("schedule transaction waited for the network call:", writeErr)
+	}
+	if err := store.RefreshRooms(ctx); err != nil {
+		t.Fatal("newer directory state waited for the older fetch:", err)
+	}
+	close(directory.release)
+	if err := <-slow; err != nil {
+		t.Fatal(err)
+	}
+	room, err := store.Room(ctx, "a")
+	if err != nil || room.Name != "Учебная аудитория" || room.DirectoryRevision != 2 || room.Site.DirectoryRevision != 2 {
+		t.Fatalf("older response overwrote newer data: %+v, %v", room, err)
+	}
+}
+
 func (d *interruptedSiteDirectory) SiteFetch(context.Context, *connect.Request[fund.SiteFetchRequest]) (*connect.Response[fund.SiteFetchResponse], error) {
 	result := &fund.SiteFetchResponse{}
 	if site := d.saved.Load(); site != nil {
@@ -156,6 +232,11 @@ func TestRoomDirectoryPlacement(t *testing.T) {
 	if err != nil || !slices.ContainsFunc(catalog.Sites, func(site *pb.Site) bool { return site.Id == siteID && site.Address == "Новый адрес" }) {
 		t.Fatal(catalog, err)
 	}
+	if !slices.ContainsFunc(catalog.Rooms, func(room *pb.Room) bool {
+		return room.Id == id && room.GetSite().GetAddress() == "Новый адрес"
+	}) {
+		t.Fatalf("room uses an outdated site address: %v", catalog.Rooms)
+	}
 	if err := s.SaveCatalog(ctx, &pb.Catalog{Sites: []*pb.Site{{Id: siteID, Name: "Корпус", Address: "Новый адрес"}}}); err != nil {
 		t.Fatal(err)
 	}
@@ -264,8 +345,18 @@ func TestRoomDirectoryPlacement(t *testing.T) {
 	visibility(true)
 	room.Room.Purpose = fund.RoomPurpose_ROOM_PURPOSE_NON_TEACHING
 	update(room.Room, room.Revision)
+	assigned, err := owner.RoomDepartmentSave(ctx, signed(&fund.RoomDepartmentSaveRequest{
+		RoomId: roomID, DepartmentId: otherDepartment, ExpectedDepartmentIds: []int32{plannerDepartment},
+	}, headers))
+	if err != nil || !slices.Equal(assigned.Msg.Record.Room.GetDepartments().GetIds(), []int32{otherDepartment}) {
+		t.Fatal(assigned, err)
+	}
 	visibility(false)
-	if err := s.ReplaceDepartmentRoom(ctx, &rpc.DepartmentRoomReplaceRequest{RoomId: roomID, ExpectedDepartmentIds: []int32{plannerDepartment}}); err != nil {
+	board, err := s.DepartmentBoard(ctx, &rpc.DepartmentBoardFetchRequest{DepartmentId: otherDepartment, TermId: "term", MinBreak: 10}, nil)
+	if err != nil || slices.ContainsFunc(board.Rooms, func(r *pb.Room) bool { return r.Id == roomID }) {
+		t.Fatalf("non-teaching room in department board: %v, %v", board, err)
+	}
+	if err := s.ReplaceDepartmentRoom(ctx, &rpc.DepartmentRoomReplaceRequest{RoomId: roomID, ExpectedDepartmentIds: []int32{otherDepartment}}); err != nil {
 		t.Fatalf("clear non-teaching room assignment: %v", err)
 	}
 	legacy.Name = "Новое название"

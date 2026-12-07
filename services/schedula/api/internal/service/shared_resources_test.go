@@ -58,6 +58,7 @@ func TestDepartmentRoomOptionCountsBusyDates(t *testing.T) {
 			},
 		},
 	}
+	state.indexResources()
 	if opt := state.option(lesson, room.ID, true, 10); opt.Warning != "Занята в 1 из 3 дат" || opt.Blocker == "" {
 		t.Fatalf("room blocked by a booking on the first date: %v", opt)
 	}
@@ -104,6 +105,7 @@ func TestDepartmentInstructorOptionCountsBusyDates(t *testing.T) {
 			},
 		},
 	}
+	state.indexResources()
 	if opt := state.option(lesson, "teacher", false, 10); opt.Warning != "Занят в 2 из 3 дат" || opt.Blocker != "" {
 		t.Fatalf("count distinct overlapping dates without cancelled or current lessons: %v", opt)
 	}
@@ -113,7 +115,32 @@ func TestDepartmentInstructorOptionCountsBusyDates(t *testing.T) {
 	}
 	near := models.Event{ID: "near", Date: &first, StartMinute: new(int32(560)), DurationMinutes: 35, InstructorID: "teacher"}
 	state.occupied[first] = append([]models.Event{near}, state.occupied[first]...)
+	state.indexResources()
 	if opt := state.option(lesson, "teacher", false, 10); opt.Warning != "Занят в 2 из 3 дат" || opt.Blocker == "" {
 		t.Fatalf("keep the overlap count alongside a break blocker: %v", opt)
+	}
+}
+
+func TestDepartmentOptionKeepsTravelForSecondaryInstructor(t *testing.T) {
+	day := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
+	from := models.Room{ID: "from", SiteID: "campus-a", Capacity: 40, ClosesAt: 1335}
+	to := models.Room{ID: "to", SiteID: "campus-b", Capacity: 40, ClosesAt: 1335}
+	state := departmentSchedule{
+		catalog: catalog{
+			rooms:  map[string]models.Room{to.ID: to},
+			travel: map[[2]string]int32{{from.SiteID, to.SiteID}: 30},
+		},
+		occupied: map[time.Time][]models.Event{day: {
+			{ID: "earlier", Date: &day, StartMinute: new(int32(550)), DurationMinutes: 50, RoomID: &from.ID, Room: from,
+				InstructorID: "guest", OtherInstructors: []string{"shared"}},
+			{ID: "unrelated", Date: &day, StartMinute: new(int32(600)), DurationMinutes: 20, InstructorID: "other"},
+		}},
+	}
+	state.indexResources()
+	target := models.Event{ID: "target", Date: &day, StartMinute: new(int32(620)), DurationMinutes: 45,
+		ExpectedAttendance: 10, InstructorID: "teacher", OtherInstructors: []string{"shared"}}
+	_, assessment := state.assessSelection(target, []string{to.ID}, true, 10)
+	if assessment.Blocker != "2026-12-07 · На переход 20 мин, требуется 30 мин" {
+		t.Fatalf("secondary instructor travel was not retained: %v", assessment)
 	}
 }

@@ -1,11 +1,14 @@
 package grpc_test
 
 import (
+	"context"
 	"crypto/rand"
 	"slices"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
+	"dvgmu/schedula/internal/storage"
 	mdm "fesmu/contract/mdm/enum"
 	pb "fesmu/contract/schedula/entity"
 	enums "fesmu/contract/schedula/enum"
@@ -62,6 +65,19 @@ func TestDepartmentPlanner(t *testing.T) {
 	caps, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{CapabilitiesOnly: true}, as("head")))
 	if err != nil || !slices.Equal(caps.Msg.AssignmentDepartments, []int32{plannerDepartment}) || caps.Msg.CanEdit || caps.Msg.CanPublish {
 		t.Fatalf("head capabilities: %v %v", caps, err)
+	}
+	meta := &rpc.DepartmentBoardFetchRequest{DepartmentId: plannerDepartment, MinBreak: 10, TermsOnly: true}
+	terms, err := client.DepartmentBoardFetch(ctx, signed(meta, as("head")))
+	if err != nil || len(terms.Msg.Terms) != 1 || len(terms.Msg.Instructors) != 0 {
+		t.Fatalf("department terms only: %v, %v", terms, err)
+	}
+	if _, err := client.DepartmentBoardFetch(ctx, signed(meta, as("foreign-head"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("foreign department terms: %v", err)
+	}
+	meta.TermsOnly = false
+	legacyMeta, err := client.DepartmentBoardFetch(ctx, signed(meta, as("head")))
+	if err != nil || len(legacyMeta.Msg.Terms) != 1 || len(legacyMeta.Msg.Instructors) == 0 {
+		t.Fatalf("legacy department bootstrap: %v, %v", legacyMeta, err)
 	}
 	for _, user := range []string{"scheduler", "teacher", "student", "foreign-head"} {
 		if _, err := client.DepartmentBoardFetch(ctx, signed(board, as(user))); connect.CodeOf(err) != connect.CodePermissionDenied {
@@ -137,6 +153,31 @@ func TestDepartmentPlanner(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	lean, err := client.DepartmentBoardFetch(ctx, signed(&rpc.DepartmentBoardFetchRequest{
+		DepartmentId: plannerDepartment, TermId: "term", MinBreak: 10, OmitOccupied: true,
+	}, as("head")))
+	if err != nil || len(lean.Msg.Lessons) != 2 || len(lean.Msg.Lessons[0].Rooms) == 0 || len(lean.Msg.Occupied) != 0 {
+		t.Fatalf("lean department list: %v, %v", lean, err)
+	}
+	focus := &rpc.DepartmentBoardFetchRequest{
+		DepartmentId: plannerDepartment, TermId: "term", MinBreak: 15, LessonId: placed.Msg.EventId,
+	}
+	details, err := client.DepartmentBoardFetch(ctx, signed(focus, as("head")))
+	if err != nil || len(details.Msg.Lessons) != 1 || len(details.Msg.Lessons[0].Events) != 2 ||
+		len(details.Msg.Lessons[0].Rooms) != 2 || len(details.Msg.Occupied) == 0 ||
+		slices.ContainsFunc(details.Msg.Occupied, func(b *rpc.BusyInterval) bool { return !slices.Contains(mon.Dates, b.Date) }) {
+		t.Fatalf("selected series details and occupancy: %v, %v", details, err)
+	}
+	focus.LessonId = details.Msg.Lessons[0].Events[0].SeriesId
+	details, err = client.DepartmentBoardFetch(ctx, signed(focus, as("head")))
+	if err != nil || len(details.Msg.Lessons) != 1 || details.Msg.Lessons[0].Events[0].SeriesId != focus.LessonId {
+		t.Fatalf("department board by series id: %v, %v", details, err)
+	}
+	focus.DepartmentId = int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GIGIENY)
+	foreign, err := client.DepartmentBoardFetch(ctx, signed(focus, as("foreign-head")))
+	if err != nil || len(foreign.Msg.Lessons) != 0 || len(foreign.Msg.Occupied) != 0 {
+		t.Fatalf("series from another department: %v, %v", foreign, err)
+	}
 	balance := func(drafts, published int32) {
 		t.Helper()
 		r, err := client.WorkloadFetch(ctx, signed(&rpc.WorkloadFetchRequest{TermId: "term"}, as("scheduler")))
@@ -201,6 +242,19 @@ func TestDepartmentPlanner(t *testing.T) {
 	assign.Resource = &rpc.DepartmentAssignRequest_RoomId{RoomId: "a"}
 	assign.Suggested = true
 	assign.VisibleWeeks = enums.Recurrence_RECURRENCE_WEEKLY
+	assign.Preview = true
+	if err := storage.New(db).Write(ctx, func(_ *storage.Storage) error {
+		previewCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		defer cancel()
+		result, err := client.DepartmentAssign(previewCtx, signed(assign, as("head")))
+		if err == nil && result.Msg.Blocker != "" {
+			t.Errorf("available assignment was blocked in preview: %v", result.Msg)
+		}
+		return err
+	}); err != nil {
+		t.Fatal("preview waited for the schedule writer:", err)
+	}
+	assign.Preview = false
 	if _, err := client.DepartmentAssign(ctx, signed(assign, as("head"))); err != nil {
 		t.Fatal(err)
 	}

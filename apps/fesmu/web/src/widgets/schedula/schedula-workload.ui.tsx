@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { ConnectError } from "@connectrpc/connect";
 import type { Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
-import type { CatalogFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import { CatalogProjection, type CatalogFetchResponse, type WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { ArrowLeftIcon, PlusIcon } from "lucide-react";
@@ -38,33 +38,36 @@ function classCount(hours: number, perClass: number) {
 export function SchedulaWorkload() {
     const { search, state } = useLocation();
     const subjectsPage = !!useMatch(ROUTE.SCHEDULA_SUBJECTS);
-    const [result, setResult] = useState<{ catalog?: CatalogFetchResponse; error?: string }>();
+    const projection = subjectsPage ? CatalogProjection.SUBJECTS : CatalogProjection.WORKLOAD;
+    const [loaded, setResult] = useState<{ projection: CatalogProjection; catalog?: CatalogFetchResponse; error?: string }>();
     const [version, setVersion] = useState(0);
     useEffect(() => {
         const controller = new AbortController();
-        schedulaClient.catalogFetch({ summaryOnly: true }, { signal: controller.signal }).then(
-            (catalog) => { if (!controller.signal.aborted) setResult({ catalog }); },
-            (cause: unknown) => { if (!controller.signal.aborted) setResult({ error: ConnectError.from(cause).rawMessage }); },
+        schedulaClient.catalogFetch({ summaryOnly: true, projection }, { signal: controller.signal }).then(
+            (catalog) => { if (!controller.signal.aborted) setResult({ projection, catalog }); },
+            (cause: unknown) => { if (!controller.signal.aborted) setResult({ projection, error: ConnectError.from(cause).rawMessage }); },
         );
         return () => controller.abort();
-    }, [version]);
+    }, [projection, version]);
+    const result = loaded?.projection === projection ? loaded : undefined;
     const { catalog, error } = result ?? {};
     const params = new URLSearchParams(search);
     const date = scheduleDate(params.get("from") ?? params.get("to") ?? undefined) ?? today();
     const terms = catalog?.catalog?.terms ?? [];
     const term = terms.find((item) => item.id === params.get("workload"))
         ?? terms.find((item) => item.dateFrom <= date && date <= item.dateTo) ?? terms.at(-1);
+    const termId = term?.id ?? params.get("workload") ?? state?.termId;
     const selectedRowId = params.get("workloadItem");
-    const returnItemId = selectedRowId ?? (state?.termId === term?.id ? state?.plannerItemId : undefined);
+    const returnItemId = selectedRowId ?? (state?.termId === termId ? state?.plannerItemId : undefined);
 
-    const registrySearch = workloadSearch(search, term?.id, selectedRowId ?? undefined);
+    const registrySearch = workloadSearch(search, termId, selectedRowId ?? undefined);
     const refreshCatalog = () => setVersion((value) => value + 1);
     return <main className="min-w-0 space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">{subjectsPage ? "Дисциплины кафедр" : "Реестр нагрузки"}</h1>
             <Button variant="outline" size="sm" asChild>
-                <Link state={state?.termId === term?.id && state?.plannerItemId === returnItemId ? state : undefined}
-                    to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, term?.id, returnItemId) }}><ArrowLeftIcon />К шахматке</Link>
+                <Link state={state?.termId === termId && state?.plannerItemId === returnItemId ? state : undefined}
+                    to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, termId, returnItemId) }}><ArrowLeftIcon />К шахматке</Link>
             </Button>
         </header>
         <nav aria-label="Реестр нагрузки" className="flex flex-wrap gap-x-4 border-b">

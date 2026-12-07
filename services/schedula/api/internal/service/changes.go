@@ -82,7 +82,7 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 			after.SeriesID, after.Recurrence = nil, scheduleenum.Recurrence_RECURRENCE_UNSPECIFIED
 		}
 		if after.Status != cancelled {
-			result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, in.Type, requestSlotScope(in.RequestingDepartmentId))
+			result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, in.Type, requestSlotScope(in.RequestingDepartmentId, false))
 			if err != nil || hasBlockingIssue(result.Issues) {
 				return err
 			}
@@ -91,8 +91,13 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 		if err != nil {
 			return err
 		}
-		if alreadyPending {
-			return connect.NewError(connect.CodeAlreadyExists, errors.New("по занятию уже есть заявка на согласовании"))
+		if alreadyPending != nil {
+			if alreadyPending.EventRevision == before.Revision {
+				return connect.NewError(connect.CodeAlreadyExists, errors.New("по занятию уже есть заявка на согласовании"))
+			}
+			if err := tx.RejectStaleChange(ctx, alreadyPending.ID); err != nil {
+				return err
+			}
 		}
 		change := &models.Change{
 			ID: newID(), RequestingDepartmentID: in.RequestingDepartmentId, EventID: before.ID, EventRevision: before.Revision, Type: in.Type, Status: pending,
@@ -189,13 +194,15 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 		return nil, invalid("укажите причину отклонения")
 	}
 	var groups []Group
-	if in.Approve {
+	write := s.store.Write
+	if in.Approve && current.After.Status != cancelled {
 		groups, err = s.groups(ctx)
 		if err != nil {
 			return nil, err
 		}
+		write = s.store.WriteWithRooms
 	}
-	err = s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
+	err = write(ctx, func(tx *storage.Storage) error {
 		change, err := tx.Change(ctx, in.Id)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return connect.NewError(connect.CodeNotFound, errors.New("заявка не найдена"))
@@ -243,7 +250,9 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 					}
 					current.Allocations[i].Room = r
 				}
-				result.Issues, err = checkChangedSlot(ctx, tx, e, &current, groups, change.Type, requestSlotScope(change.RequestingDepartmentID))
+				scope := requestSlotScope(change.RequestingDepartmentID, !forward)
+				scope.hideDraftConflicts = !actor.CanSeeDrafts()
+				result.Issues, err = checkChangedSlot(ctx, tx, e, &current, groups, change.Type, scope)
 				next.ExpectedAttendance = current.ExpectedAttendance
 				if err != nil || hasBlockingIssue(result.Issues) {
 					return err
@@ -300,6 +309,9 @@ func (s *Service) History(ctx context.Context, eventID string, actor Actor) ([]*
 func checkChangedSlot(ctx context.Context, tx *storage.Storage, before models.Event, after *models.Event, groups []Group, kind scheduleenum.ChangeType, scope slotScope) ([]*pb.Issue, error) {
 	if !isMove(kind) || after.Date == nil {
 		return check(ctx, tx, attendance(*after, groups), scope)
+	}
+	if kind == scheduleenum.ChangeType_CHANGE_TYPE_MOVE {
+		scope.groupBreak = true
 	}
 	workloads, err := tx.WorkloadsForEvent(ctx, before.ID)
 	if err != nil {
@@ -370,6 +382,12 @@ func (s *Service) MoveEvent(ctx context.Context, in *rpc.EventMoveRequest, actor
 		after := before
 		after.Allocations = replacePrimaryRoom(before, slot.Room)
 		after.Date, after.StartMinute, after.RoomID, after.Room = slot.Date, slot.StartMinute, slot.RoomID, slot.Room
+		if after.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE && before.Room.SiteID != after.Room.SiteID {
+			after.MeetingPoint = strings.TrimSpace(after.Room.Site.MeetingPoint)
+			if after.Room.Site.Clinical && after.MeetingPoint == "" {
+				return invalid("укажите точку сбора новой клинической базы в справочнике площадок")
+			}
+		}
 		result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, scheduleenum.ChangeType_CHANGE_TYPE_MOVE, withDraftSlots)
 		if err != nil || hasBlockingIssue(result.Issues) {
 			return err

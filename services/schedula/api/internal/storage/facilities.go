@@ -63,32 +63,58 @@ func (s *Storage) syncSites(ctx context.Context, knownRevision int64) error {
 			return directoryError(err)
 		}
 	}
-	in := &pb.SiteFetchRequest{Limit: 100, KnownCatalogRevision: knownRevision}
+	fetchRevision := knownRevision
 	if len(pending) > 0 {
-		in.KnownCatalogRevision = 0
+		fetchRevision = 0
 	}
-	var revision int64
+	update, err := s.fetchSites(ctx, fetchRevision)
+	if err != nil {
+		return err
+	}
+	return s.applySites(ctx, update, knownRevision)
+}
+
+type siteRefresh struct {
+	revision int64
+	changed  bool
+	sites    []*pb.Site
+}
+
+func (s *Storage) fetchSites(ctx context.Context, knownRevision int64) (siteRefresh, error) {
+	in := &pb.SiteFetchRequest{Limit: 100, KnownCatalogRevision: knownRevision}
+	var update siteRefresh
 	for {
-		res, err := d.client.SiteFetch(ctx, signed(in, d.token))
+		res, err := s.directory.client.SiteFetch(ctx, signed(in, s.directory.token))
 		if err != nil {
-			return directoryError(err)
+			return update, directoryError(err)
 		}
 		if in.AfterId == "" {
-			revision = res.Msg.CatalogRevision
-			if revision != 0 && revision == in.KnownCatalogRevision {
-				return nil
+			update.revision = res.Msg.CatalogRevision
+			update.changed = update.revision == 0 || update.revision != knownRevision
+			if !update.changed {
+				return update, nil
 			}
 		}
-		if err := s.projectSites(ctx, res.Msg.Sites); err != nil {
-			return err
-		}
+		update.sites = append(update.sites, res.Msg.Sites...)
 		in.AfterId = res.Msg.NextAfterId
 		if in.AfterId == "" {
-			break
+			return update, nil
 		}
 	}
-	if revision != knownRevision {
-		if err := db.Exec("UPDATE room_directory_cursor SET site_catalog_revision = ? WHERE singleton", revision).Error; err != nil {
+}
+
+func (s *Storage) applySites(ctx context.Context, update siteRefresh, knownRevision int64) error {
+	if !update.changed {
+		return nil
+	}
+	for batch := range slices.Chunk(update.sites, 100) {
+		if err := s.projectSites(ctx, batch); err != nil {
+			return err
+		}
+	}
+	db := s.db.WithContext(ctx)
+	if update.revision != knownRevision {
+		if err := db.Exec("UPDATE room_directory_cursor SET site_catalog_revision = ? WHERE singleton", update.revision).Error; err != nil {
 			return err
 		}
 	}

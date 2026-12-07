@@ -103,6 +103,50 @@ func TestCalendarMetadataFetch(t *testing.T) {
 	}
 }
 
+func TestCatalogProjections(t *testing.T) {
+	db := testDatabase(t)(t)
+	ctx := t.Context()
+	var facetsUnavailable atomic.Bool
+	token := rand.Text()
+	client, _ := startScheduleServer(t, db, testDirectory{studentFacetsUnavailable: &facetsUnavailable}, token)
+	staff := map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": "scheduler"}
+	student := map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": "student"}
+	catalog := baseTestCatalog()
+	catalog.Subjects[0].DepartmentId = plannerDepartment
+	if err := service.New(storage.New(db), time.UTC, nil).SaveCatalog(ctx, catalog); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		projection          rpc.CatalogProjection
+		terms, groups, norm int
+	}{
+		{rpc.CatalogProjection_CATALOG_PROJECTION_SUBJECTS, 0, 0, 0},
+		{rpc.CatalogProjection_CATALOG_PROJECTION_PLANNER, 1, 0, 0},
+		{rpc.CatalogProjection_CATALOG_PROJECTION_WORKLOAD, 1, 2, 5},
+	} {
+		request := &rpc.CatalogFetchRequest{SummaryOnly: true, Projection: tc.projection}
+		response, err := client.CatalogFetch(ctx, signed(request, staff))
+		if err != nil {
+			t.Fatalf("%s: %v", tc.projection, err)
+		}
+		out, catalog := response.Msg, response.Msg.GetCatalog()
+		if len(catalog.GetSubjects()) != 1 || catalog.GetSubjects()[0].GetId() != "subject" || catalog.GetSubjects()[0].GetDepartmentId() != plannerDepartment ||
+			len(catalog.GetTerms()) != tc.terms || len(out.GetStudentGroups()) != tc.groups || len(out.GetAcademicDurations()) != tc.norm ||
+			len(catalog.GetSites())+len(catalog.GetRooms())+len(out.GetInstructors())+len(out.GetDepartmentRooms()) != 0 {
+			t.Fatalf("%s: %v", tc.projection, out)
+		}
+		if _, err := client.CatalogFetch(ctx, signed(request, student)); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("%s for student: %v", tc.projection, err)
+		}
+	}
+	facetsUnavailable.Store(true)
+	for _, projection := range []rpc.CatalogProjection{rpc.CatalogProjection_CATALOG_PROJECTION_SUBJECTS, rpc.CatalogProjection_CATALOG_PROJECTION_PLANNER} {
+		if _, err := client.CatalogFetch(ctx, signed(&rpc.CatalogFetchRequest{Projection: projection}, staff)); err != nil {
+			t.Fatalf("%s should work without student facets: %v", projection, err)
+		}
+	}
+}
+
 func TestScheduleCapabilitiesOnly(t *testing.T) {
 	mdmMux := http.NewServeMux()
 	mdmMux.Handle(mdmconnect.NewUserServiceHandler(testDirectory{}))
@@ -412,9 +456,10 @@ func TestScheduleLifecycle(t *testing.T) {
 	}
 
 	reason := "Внутренняя причина"
+	const freeStart int32 = 745
 	move := &rpc.ChangeCreateRequest{
 		EventId: first.Id, Revision: first.Revision, Type: scheduleenum.ChangeType_CHANGE_TYPE_MOVE, Reason: reason,
-		Date: "2026-11-24", StartMinute: new(int32(720)),
+		Date: "2026-11-24", StartMinute: new(freeStart),
 	}
 	for _, reader := range []string{"teacher-2", "student"} {
 		if _, err := client.ChangeCreate(ctx, signed(move, as(reader))); connect.CodeOf(err) != connect.CodePermissionDenied {
@@ -455,7 +500,7 @@ func TestScheduleLifecycle(t *testing.T) {
 		position.DurationMinutes != 100 || position.DateFrom != "2026-11-01" || len(position.Audiences) != 2 || position.Audiences[0].Subgroup != "А" {
 		t.Fatalf("incorrect workload after restart: %v", position)
 	}
-	if items := public(client); len(items) != 1 || items[0].Id != first.Id || items[0].StartMinute != 720 ||
+	if items := public(client); len(items) != 1 || items[0].Id != first.Id || items[0].StartMinute != freeStart ||
 		items[0].Status != scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED || strings.Contains(items[0].String(), reason) {
 		t.Fatalf("public schedule after restart: %v", items)
 	}

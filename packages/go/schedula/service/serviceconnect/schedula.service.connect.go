@@ -36,6 +36,9 @@ const (
 	// SchedulaServiceScheduleFetchProcedure is the fully-qualified name of the SchedulaService's
 	// ScheduleFetch RPC.
 	SchedulaServiceScheduleFetchProcedure = "/contract.schedula.service.SchedulaService/ScheduleFetch"
+	// SchedulaServiceCalendarEventFetchProcedure is the fully-qualified name of the SchedulaService's
+	// CalendarEventFetch RPC.
+	SchedulaServiceCalendarEventFetchProcedure = "/contract.schedula.service.SchedulaService/CalendarEventFetch"
 	// SchedulaServicePublicScheduleFetchProcedure is the fully-qualified name of the SchedulaService's
 	// PublicScheduleFetch RPC.
 	SchedulaServicePublicScheduleFetchProcedure = "/contract.schedula.service.SchedulaService/PublicScheduleFetch"
@@ -149,6 +152,7 @@ const (
 // SchedulaServiceClient is a client for the contract.schedula.service.SchedulaService service.
 type SchedulaServiceClient interface {
 	ScheduleFetch(context.Context, *connect.Request[service.ScheduleFetchRequest]) (*connect.Response[service.ScheduleFetchResponse], error)
+	CalendarEventFetch(context.Context, *connect.Request[service.CalendarEventFetchRequest]) (*connect.Response[service.CalendarEventFetchResponse], error)
 	PublicScheduleFetch(context.Context, *connect.Request[service.PublicScheduleFetchRequest]) (*connect.Response[service.PublicScheduleFetchResponse], error)
 	CatalogFetch(context.Context, *connect.Request[service.CatalogFetchRequest]) (*connect.Response[service.CatalogFetchResponse], error)
 	CatalogSave(context.Context, *connect.Request[service.CatalogSaveRequest]) (*connect.Response[service.CatalogSaveResponse], error)
@@ -202,6 +206,12 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			httpClient,
 			baseURL+SchedulaServiceScheduleFetchProcedure,
 			connect.WithSchema(schedulaServiceMethods.ByName("ScheduleFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		calendarEventFetch: connect.NewClient[service.CalendarEventFetchRequest, service.CalendarEventFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceCalendarEventFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("CalendarEventFetch")),
 			connect.WithClientOptions(opts...),
 		),
 		publicScheduleFetch: connect.NewClient[service.PublicScheduleFetchRequest, service.PublicScheduleFetchResponse](
@@ -426,6 +436,7 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 // schedulaServiceClient implements SchedulaServiceClient.
 type schedulaServiceClient struct {
 	scheduleFetch         *connect.Client[service.ScheduleFetchRequest, service.ScheduleFetchResponse]
+	calendarEventFetch    *connect.Client[service.CalendarEventFetchRequest, service.CalendarEventFetchResponse]
 	publicScheduleFetch   *connect.Client[service.PublicScheduleFetchRequest, service.PublicScheduleFetchResponse]
 	catalogFetch          *connect.Client[service.CatalogFetchRequest, service.CatalogFetchResponse]
 	catalogSave           *connect.Client[service.CatalogSaveRequest, service.CatalogSaveResponse]
@@ -467,6 +478,11 @@ type schedulaServiceClient struct {
 // ScheduleFetch calls contract.schedula.service.SchedulaService.ScheduleFetch.
 func (c *schedulaServiceClient) ScheduleFetch(ctx context.Context, req *connect.Request[service.ScheduleFetchRequest]) (*connect.Response[service.ScheduleFetchResponse], error) {
 	return c.scheduleFetch.CallUnary(ctx, req)
+}
+
+// CalendarEventFetch calls contract.schedula.service.SchedulaService.CalendarEventFetch.
+func (c *schedulaServiceClient) CalendarEventFetch(ctx context.Context, req *connect.Request[service.CalendarEventFetchRequest]) (*connect.Response[service.CalendarEventFetchResponse], error) {
+	return c.calendarEventFetch.CallUnary(ctx, req)
 }
 
 // PublicScheduleFetch calls contract.schedula.service.SchedulaService.PublicScheduleFetch.
@@ -653,6 +669,7 @@ func (c *schedulaServiceClient) FeedbackFetch(ctx context.Context, req *connect.
 // service.
 type SchedulaServiceHandler interface {
 	ScheduleFetch(context.Context, *connect.Request[service.ScheduleFetchRequest]) (*connect.Response[service.ScheduleFetchResponse], error)
+	CalendarEventFetch(context.Context, *connect.Request[service.CalendarEventFetchRequest]) (*connect.Response[service.CalendarEventFetchResponse], error)
 	PublicScheduleFetch(context.Context, *connect.Request[service.PublicScheduleFetchRequest]) (*connect.Response[service.PublicScheduleFetchResponse], error)
 	CatalogFetch(context.Context, *connect.Request[service.CatalogFetchRequest]) (*connect.Response[service.CatalogFetchResponse], error)
 	CatalogSave(context.Context, *connect.Request[service.CatalogSaveRequest]) (*connect.Response[service.CatalogSaveResponse], error)
@@ -702,6 +719,12 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		SchedulaServiceScheduleFetchProcedure,
 		svc.ScheduleFetch,
 		connect.WithSchema(schedulaServiceMethods.ByName("ScheduleFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceCalendarEventFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceCalendarEventFetchProcedure,
+		svc.CalendarEventFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("CalendarEventFetch")),
 		connect.WithHandlerOptions(opts...),
 	)
 	schedulaServicePublicScheduleFetchHandler := connect.NewUnaryHandler(
@@ -924,6 +947,8 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		switch r.URL.Path {
 		case SchedulaServiceScheduleFetchProcedure:
 			schedulaServiceScheduleFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceCalendarEventFetchProcedure:
+			schedulaServiceCalendarEventFetchHandler.ServeHTTP(w, r)
 		case SchedulaServicePublicScheduleFetchProcedure:
 			schedulaServicePublicScheduleFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceCatalogFetchProcedure:
@@ -1007,6 +1032,10 @@ type UnimplementedSchedulaServiceHandler struct{}
 
 func (UnimplementedSchedulaServiceHandler) ScheduleFetch(context.Context, *connect.Request[service.ScheduleFetchRequest]) (*connect.Response[service.ScheduleFetchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.ScheduleFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) CalendarEventFetch(context.Context, *connect.Request[service.CalendarEventFetchRequest]) (*connect.Response[service.CalendarEventFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.CalendarEventFetch is not implemented"))
 }
 
 func (UnimplementedSchedulaServiceHandler) PublicScheduleFetch(context.Context, *connect.Request[service.PublicScheduleFetchRequest]) (*connect.Response[service.PublicScheduleFetchResponse], error) {

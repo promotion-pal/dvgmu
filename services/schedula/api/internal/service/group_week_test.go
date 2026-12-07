@@ -1,13 +1,97 @@
 package service
 
 import (
+	"context"
+	"errors"
 	"testing"
 	"time"
+
+	"google.golang.org/protobuf/proto"
 
 	"dvgmu/schedula/internal/domain/models"
 	enums "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
 )
+
+func TestGroupWeekScoresMatchPlacementAtEveryMinute(t *testing.T) {
+	first := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
+	var dates []time.Time
+	for i := range 7 {
+		dates = append(dates, first.AddDate(0, 0, 7*i))
+	}
+	firstGroup := models.Audience{Group: "301", Subgroup: "1"}
+	secondGroup := models.Audience{Group: "301", Subgroup: "2"}
+	thirdGroup := models.Audience{Group: "302"}
+	wholeGroup := models.Audience{Group: "301"}
+	lesson := func(start, duration int32, a models.Audience) models.Event {
+		return models.Event{StartMinute: &start, DurationMinutes: duration, Audiences: []models.Audience{a}}
+	}
+	p := placementPeriod{
+		base: models.Event{TermID: "term", DurationMinutes: 100, Audiences: []models.Audience{firstGroup, secondGroup, thirdGroup}},
+		item: models.WorkloadItem{HoursPerClass: 2},
+		occupied: map[time.Time][]models.Event{
+			dates[0]: {lesson(745, 20, firstGroup), lesson(570, 65, wholeGroup), lesson(580, 10, firstGroup), lesson(640, 50, secondGroup), lesson(934, 46, thirdGroup)},
+			dates[1]: {lesson(1000, 330, secondGroup), lesson(400, 180, thirdGroup)},
+			dates[6]: {lesson(610, 30, thirdGroup)},
+		},
+		attendanceByDate: map[time.Time]placementAttendance{dates[4]: {missing: []string{"301 / 1"}}},
+		catalog: catalog{
+			holidays: map[time.Time]string{dates[3]: "праздник"},
+			periods: map[[3]string][]models.AcademicPeriod{
+				{"term", "302", ""}: {{Type: enums.PeriodType_PERIOD_TYPE_PRACTICE, DateFrom: dates[5], DateTo: dates[5]}},
+			},
+		},
+	}
+	for _, tc := range []struct {
+		name      string
+		group     string
+		dates     []time.Time
+		remaining int32
+		partial   bool
+	}{
+		{"поток с частичным размещением и лимитом дат", "301", dates, 4, true},
+		{"окна другой группы", "302", dates, 10, true},
+		{"окна всех групп", "", dates, 6, true},
+		{"целая серия без праздника", "301", dates[:3], 8, false},
+		{"целая серия с праздником", "301", dates, 14, false},
+		{"недостаточно часов для целой серии", "301", dates, 4, false},
+		{"недостаточно часов для одной даты", "301", dates, 1, true},
+		{"нет дат", "301", nil, 4, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p.remaining = tc.remaining
+			scores, err := p.groupStartScores(t.Context(), tc.dates, tc.group, tc.partial)
+			if err != nil {
+				t.Fatal(err)
+			}
+			capacity := min(int32(len(tc.dates)), p.remaining/p.item.HoursPerClass)
+			required := int32(len(tc.dates))
+			if tc.partial {
+				required = 1
+			}
+			var expectedBest *rpc.GroupSlot
+			for start := dayStart - 1; start+p.base.DurationMinutes <= dayEnd+1; start++ {
+				expected := p.groupSlot(tc.dates, start, tc.group, false, tc.partial)
+				if got := p.groupWeekSlot(tc.dates, start, tc.group, tc.partial, scores); !proto.Equal(got, expected) {
+					t.Fatalf("старт %d: получили %v, ожидали %v", start, got, expected)
+				}
+				count := min(capacity, expected.AvailableCount)
+				if expected.Blocker == "" && (expectedBest == nil || count > min(capacity, expectedBest.AvailableCount) ||
+					count == min(capacity, expectedBest.AvailableCount) && expected.Idle < expectedBest.Idle) {
+					expectedBest = expected
+				}
+			}
+			if best := bestGroupStart(scores, capacity, required); (best == nil) != (expectedBest == nil) || best != nil && *best != expectedBest.Start {
+				t.Fatalf("лучший старт %v, ожидали %v", best, expectedBest)
+			}
+		})
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := p.groupStartScores(ctx, dates, "301", true); !errors.Is(err, context.Canceled) {
+		t.Fatalf("отмена не обнаружена: %v", err)
+	}
+}
 
 func TestGroupSlotUsesVisibleGroupAndChecksWholeStream(t *testing.T) {
 	first := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
@@ -74,12 +158,12 @@ func TestDepartmentMoveChecksSecondaryResources(t *testing.T) {
 	event := models.Event{ID: "moving", Status: draft, Date: &day, StartMinute: &start, DurationMinutes: 100,
 		RoomID: &roomA.ID, Room: roomA, ExpectedAttendance: 30, InstructorID: "first", OtherInstructors: []string{"second"},
 		Allocations: []models.EventRoom{{RoomID: roomA.ID, Room: roomA, Seats: 15}, {RoomID: roomB.ID, Room: roomB, Seats: 15}}}
-	if issues := (catalog{}).checkSlot(event, nil, true); len(issues) != 0 {
+	if issues := (catalog{}).checkSlot(event, nil, departmentMoveSlots); len(issues) != 0 {
 		t.Fatalf("valid split: %v", issues)
 	}
 	other := models.Event{ID: "occupied", Date: &day, StartMinute: &start, DurationMinutes: 45,
 		RoomID: &roomB.ID, Room: roomB, InstructorID: "second"}
-	issues := (catalog{}).checkSlot(event, []models.Event{other}, true)
+	issues := (catalog{}).checkSlot(event, []models.Event{other}, departmentMoveSlots)
 	found := map[enums.IssueType]bool{}
 	for _, issue := range issues {
 		found[issue.Type] = true

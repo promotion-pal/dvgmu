@@ -43,7 +43,24 @@ func (h *Handler) ScheduleFetch(ctx context.Context, req *connect.Request[rpc.Sc
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
-	events := slices.Concat(result.Events, result.Transfers, result.UpcomingMoves)
+	if err := h.nameCalendarInstructors(ctx, slices.Concat(result.Events, result.Transfers, result.UpcomingMoves)); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(result), nil
+}
+
+func (h *Handler) CalendarEventFetch(ctx context.Context, req *connect.Request[rpc.CalendarEventFetchRequest]) (*connect.Response[rpc.CalendarEventFetchResponse], error) {
+	event, err := h.service.CalendarEvent(ctx, req.Msg.GetEventId(), actorFromContext(ctx))
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	if err := h.nameCalendarInstructors(ctx, []*pb.Event{event}); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&rpc.CalendarEventFetchResponse{Event: event}), nil
+}
+
+func (h *Handler) nameCalendarInstructors(ctx context.Context, events []*pb.Event) error {
 	instructorIDs := make(map[string]struct{})
 	for _, event := range events {
 		for _, t := range event.AssignedInstructors {
@@ -53,7 +70,7 @@ func (h *Handler) ScheduleFetch(ctx context.Context, req *connect.Request[rpc.Sc
 	if len(instructorIDs) != 0 {
 		instructors, err := h.instructors(ctx, slices.Sorted(maps.Keys(instructorIDs)))
 		if err != nil {
-			return nil, err
+			return err
 		}
 		names := make(map[string]string, len(instructors))
 		for _, instructor := range instructors {
@@ -70,7 +87,7 @@ func (h *Handler) ScheduleFetch(ctx context.Context, req *connect.Request[rpc.Sc
 			event.InstructorName = strings.Join(labels, ", ")
 		}
 	}
-	return connect.NewResponse(result), nil
+	return nil
 }
 
 func (h *Handler) PublicScheduleFetch(ctx context.Context, req *connect.Request[rpc.PublicScheduleFetchRequest]) (*connect.Response[rpc.PublicScheduleFetchResponse], error) {
@@ -111,6 +128,13 @@ func (h *Handler) CatalogFetch(ctx context.Context, req *connect.Request[rpc.Cat
 	}
 	if err := require(actor.CanReadCatalog()); err != nil {
 		return nil, err
+	}
+	if projection := req.Msg.GetProjection(); projection != rpc.CatalogProjection_CATALOG_PROJECTION_UNSPECIFIED {
+		result, err := h.service.ProjectCatalog(ctx, actor, projection)
+		if err != nil {
+			return nil, h.rpcError(ctx, err)
+		}
+		return connect.NewResponse(result), nil
 	}
 	result, err := h.service.CatalogOptions(ctx, actor, req.Msg.GetSummaryOnly())
 	if err != nil {

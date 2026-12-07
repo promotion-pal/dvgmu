@@ -524,6 +524,33 @@ func (s *Service) CatalogOptions(ctx context.Context, actor Actor, summaryOnly b
 	return out, err
 }
 
+func (s *Service) ProjectCatalog(ctx context.Context, actor Actor, projection rpc.CatalogProjection) (*rpc.CatalogFetchResponse, error) {
+	switch projection {
+	case rpc.CatalogProjection_CATALOG_PROJECTION_SUBJECTS, rpc.CatalogProjection_CATALOG_PROJECTION_WORKLOAD, rpc.CatalogProjection_CATALOG_PROJECTION_PLANNER:
+	default:
+		return nil, invalid("неизвестный состав справочника")
+	}
+	subjects, err := s.store.Subjects(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &rpc.CatalogFetchResponse{Catalog: &pb.Catalog{Subjects: catalogSubjects(subjects)}}
+	if projection == rpc.CatalogProjection_CATALOG_PROJECTION_SUBJECTS {
+		return out, nil
+	}
+	out.Catalog.Terms, err = s.Terms(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	if projection == rpc.CatalogProjection_CATALOG_PROJECTION_WORKLOAD {
+		out.AcademicDurations = AcademicDurations()
+		if actor.CanEdit || actor.CanEditCatalog {
+			out.StudentGroups, err = s.StudentGroupOptions(ctx)
+		}
+	}
+	return out, err
+}
+
 func (s *Service) Catalog(ctx context.Context, canEdit bool) (*pb.Catalog, error) {
 	if err := s.store.RefreshRooms(ctx); err != nil {
 		return nil, err
@@ -532,10 +559,7 @@ func (s *Service) Catalog(ctx context.Context, canEdit bool) (*pb.Catalog, error
 	if err != nil {
 		return nil, err
 	}
-	result := &pb.Catalog{Terms: termsProto(c.Terms)}
-	for _, subject := range c.Subjects {
-		result.Subjects = append(result.Subjects, &pb.Subject{Id: subject.ID, Name: subject.Name, DepartmentId: subject.DepartmentID})
-	}
+	result := &pb.Catalog{Terms: termsProto(c.Terms), Subjects: catalogSubjects(c.Subjects)}
 	for _, site := range c.Sites {
 		result.Sites = append(result.Sites, siteProto(site))
 	}
@@ -559,6 +583,14 @@ func (s *Service) Catalog(ctx context.Context, canEdit bool) (*pb.Catalog, error
 		})
 	}
 	return result, nil
+}
+
+func catalogSubjects(subjects []models.Subject) []*pb.Subject {
+	var result []*pb.Subject
+	for _, subject := range subjects {
+		result = append(result, &pb.Subject{Id: subject.ID, Name: subject.Name, DepartmentId: subject.DepartmentID})
+	}
+	return result
 }
 
 func termsProto(terms []models.Term) []*pb.Term {

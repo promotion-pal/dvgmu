@@ -7,7 +7,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { toast } from "sonner";
 import { EventStatus, EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
-import type { GroupDay, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import { CatalogProjection, type GroupDay, type WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { CommonError, CommonServiceError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogOverlay, DialogPortal, DialogTitle } from "@/shared/ui/dialog";
@@ -38,12 +38,12 @@ function filterOptions(values: string[]) {
 
 export function SchedulaEducation({ allowed, params, update, canPublish, canEditCatalog, openDepartment }: Props) {
     const [version, setVersion] = useState(0);
-    const catalog = usePlannerQuery(schedulaClient.catalogFetch, { summaryOnly: true }, version);
+    const catalog = usePlannerQuery(schedulaClient.catalogFetch, { summaryOnly: true, projection: CatalogProjection.PLANNER }, version);
     const terms = catalog?.data?.catalog?.terms ?? [];
     const referenceDate = scheduleDate(params.get("from") ?? undefined) ?? today();
     const term = terms.find(t => t.id === params.get("workload")) ??
         terms.find(t => t.dateFrom <= referenceDate && referenceDate <= t.dateTo) ?? terms.at(-1);
-    const { state, reload } = useSchedulaWorkload(term?.id);
+    const { state, loading, version: workloadVersion, reload } = useSchedulaWorkload(term?.id);
     const [subject, setSubject] = useState("");
     const [collapsed, setCollapsed] = useState("");
     const groupsId = useId();
@@ -55,8 +55,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     const label = (item: WorkloadItem) => subjects.get(item.subjectId)?.name ?? item.subjectId;
     const departmentFor = (item: WorkloadItem) => item.departmentId || subjects.get(item.subjectId)?.departmentId || 0;
     const workloadKey = (item: WorkloadItem) => item.type === EventType.LECTURE ? JSON.stringify([item.subjectId, departmentFor(item)]) : item.id;
-    const workloads = state?.items ?? [];
-    const items = workloads.filter(row => row.type !== EventType.LECTURE || row.audiences.length === 1);
+    const items = state?.items ?? [];
     const facultyRows = items.filter(i => !faculty || i.facultyName === faculty);
     const courseRows = facultyRows.filter(i => !course || i.audiences.some(a => a.course === Number(course)));
     const rows = courseRows.filter(i => (!subject || i.subjectId === subject) &&
@@ -66,9 +65,8 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
         const key = workloadKey(row);
         if (!palette.has(key)) palette.set(key, row);
     }
-    const requested = workloads.find(i => i.id === params.get("workloadItem"));
-    const requestedChoice = requested && palette.get(workloadKey(requested));
-    const selected = requested && requestedChoice && items.includes(requested) ? requested : requestedChoice ?? rows[0];
+    const requested = items.find(i => i.id === params.get("workloadItem"));
+    const selected = requested && palette.has(workloadKey(requested)) ? requested : rows[0];
     const lecture = selected?.type === EventType.LECTURE;
     const choices = lecture ? items.filter(i => workloadKey(i) === workloadKey(selected)) : [];
     const selectedRows = !selected ? [] : !lecture ? [selected] :
@@ -103,7 +101,8 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                 <SchedulaRemote initialDate={params.get("from") ?? today()} canPublish={canPublish} onSaved={reload} />
                 <Link state={{ termId: term?.id, plannerItemId: selected?.id }} to={{ pathname: ROUTE.SCHEDULA_WORKLOAD, search: workloadSearch(params.toString(), term?.id) }}>Реестр нагрузки</Link>
             </div></div>
-        {catalog?.error || state?.error ? <CommonServiceError service="schedula" hint={catalog?.error ?? state?.error} onRetry={() => { setVersion(v => v + 1); reload(); }} /> :
+        {catalog?.error || state?.error ? <CommonServiceError service="schedula" hint={catalog?.error ?? state?.error}
+            onRetry={catalog?.error ? () => setVersion(v => v + 1) : reload} /> :
             !catalog?.data ? <p role="status">Загружаем справочники…</p> : !term ? <p>Нет настроенных семестров.</p> :
             <div className="stage-layout"><aside className="stage-panel">
                 <h2>Нагрузка семестра</h2>
@@ -145,7 +144,8 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                 item={gridItem} members={members} hasSelection={!!selectedRows.length} upper={upper} date={startDate} selectedDate={date} termStart={term.dateFrom}
                 title={label(gridItem)} params={params} update={update} department={departmentFor(gridItem)} firstGroup={groupFilter}
                 drop={drop?.id === gridItem.id ? drop : undefined} onDrop={onDrop}
-                onSaved={() => { setDrop(undefined); reload(); setVersion(v => v + 1); }} openDepartment={openDepartment} allowed={allowed} /> :
+                loadingWorkload={loading} workloadVersion={workloadVersion} reloadWorkload={reload}
+                onSaved={() => { setDrop(undefined); reload(); }} openDepartment={openDepartment} allowed={allowed} /> :
                 <p role="status">{state ? "Нет позиций нагрузки по выбранным условиям." : "Загружаем нагрузку…"}</p>}</div>}
     </>;
 }
@@ -170,11 +170,12 @@ function groupBlocks(day: GroupDay) {
     return lanes;
 }
 
-function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, termStart, title, firstGroup, department, drop, onDrop, onSaved, openDepartment, allowed, params, update }: {
+function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, termStart, title, firstGroup, department, drop, onDrop, onSaved, openDepartment, allowed, params, update, loadingWorkload, workloadVersion, reloadWorkload }: {
     params: URLSearchParams; update: Props["update"];
     allowed: number[];
     item: WorkloadItem; members: WorkloadItem[]; hasSelection: boolean; upper: string; date: string; selectedDate: string; termStart: string;
     title: string; firstGroup: string; department: number;
+    loadingWorkload: boolean; workloadVersion: number; reloadWorkload: () => void;
     drop?: Drop; onDrop: (id: string, weekday: number, start: number) => void; onSaved: () => void; openDepartment: Props["openDepartment"];
 }) {
     const audiences = members.flatMap(i => i.audiences);
@@ -189,7 +190,6 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
     const rhythm = readRhythm(params.get("weeks"));
     const [meetingPoint, setMeetingPoint] = useState("");
     const [custom, setCustom] = useState("");
-    const [retry, setRetry] = useState(0);
     const [preview, setPreview] = useState<{ weekday: number; start: number; id: string; dates?: string[] } | undefined>(canPlace && drop ? { weekday: drop.weekday, start: drop.start, id: drop.token } : undefined);
     const [detail, setDetail] = useState<Event[]>();
     const [confirmRemoval, setConfirmRemoval] = useState(false);
@@ -201,18 +201,21 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
         date, repeat: { dateTo: upper, recurrence: rhythm, weekday: 0 },
         additionalWorkloads: members.slice(1).map(i => ({ id: i.id, revision: i.revision })),
     };
-    const grid = usePlannerQuery(schedulaClient.groupWeekFetch, gridAvailable ? { day, group, allowPartial: true, customStart: custom ? readTime(custom) : undefined } : undefined, retry);
-    const previewData = usePlannerQuery(schedulaClient.groupWeekFetch, preview && canPlace ? {
+    const grid = usePlannerQuery(schedulaClient.groupWeekFetch, !loadingWorkload && gridAvailable ? {
+        day, group, allowPartial: true, customStart: custom ? readTime(custom) : undefined,
+    } : undefined, workloadVersion);
+    const previewData = usePlannerQuery(schedulaClient.groupWeekFetch, !loadingWorkload && preview && canPlace ? {
         day: { ...day, repeat: { ...day.repeat, weekday: preview.weekday } }, group, allowPartial: true, previewStart: preview.start,
-    } : undefined, retry);
-    const previewDay = previewData?.data?.days.find(d => d.weekday === preview?.weekday);
-    const slot = previewData?.version === retry ? previewDay?.slots[0] : undefined;
+    } : undefined, workloadVersion);
+    const previewResult = previewData?.version === workloadVersion ? previewData.data : undefined;
+    const previewDay = previewResult?.days.find(d => d.weekday === preview?.weekday);
+    const slot = previewDay?.slots[0];
     const blocker = previewData?.error || slot?.blocker;
     const gridRemaining = grid?.data?.remainingHours ?? Math.min(...members.map(workloadRemaining));
-    const remaining = previewData?.data?.remainingHours ?? gridRemaining;
+    const remaining = previewResult?.remainingHours ?? gridRemaining;
     const days = grid?.data?.days ?? [];
     const previewDates = previewDay?.dates ?? days.find(d => d.weekday === preview?.weekday)?.dates ?? [];
-    const partial = previewData?.data?.remainingHours !== undefined;
+    const partial = previewResult?.remainingHours !== undefined;
     const limit = Math.max(0, Math.floor(remaining / item.hoursPerClass));
     const selectedDates = selectedPlacementDates(previewDates, slot?.dateBlockers ?? {}, limit, preview?.dates);
     const hoursLeft = remaining - selectedDates.length * item.hoursPerClass;
@@ -243,11 +246,17 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
                 await schedulaClient.workloadUnplace({ eventId: detail[0].id, revision: detail[0].revision, series: true });
                 toast.success("Черновики серии сняты, часы возвращены в реестр");
             }
-            clearDialog(); setRetry(v => v + 1); onSaved();
+            clearDialog(); onSaved();
         } catch (cause) {
             const failure = ConnectError.from(cause);
             setError(failure.rawMessage);
-            if (failure.code === Code.Aborted || failure.code === Code.FailedPrecondition) setRetry(v => v + 1);
+            if ([Code.Aborted, Code.FailedPrecondition, Code.NotFound].includes(failure.code)) {
+                if (detail) {
+                    clearDialog();
+                    toast.error(failure.rawMessage);
+                }
+                reloadWorkload();
+            }
         }
         finally { setBusy(false); }
     };
@@ -281,7 +290,7 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
         {!department ? <p role="status">Закрепите дисциплину за кафедрой в справочнике, чтобы поставить занятие.</p> :
             date > upper ? <p role="status">С выбранной даты занятий по этой нагрузке нет.</p> :
             !validAttendance ? <p role="alert">Введите целое число от 1 до 2 147 483 647 или очистите поле для автоматического расчёта.</p> :
-            grid?.error ? <CommonError title="Не удалось рассчитать сетку" description={grid.error} onRetry={() => setRetry(v => v + 1)} /> : !grid?.data ? <p role="status">Рассчитываем сетку…</p> :
+            grid?.error ? <CommonError title="Не удалось рассчитать сетку" description={grid.error} onRetry={reloadWorkload} /> : !grid?.data ? <p role="status">Рассчитываем сетку…</p> :
             <div className="stage-scroll" tabIndex={0} aria-label="Сетка группы на неделю"><table className="stage-week" style={{ minWidth: 90 + layout.reduce((sum, d) => sum + Math.max(145, d.columns * 96), 0) }}>
                 <colgroup><col style={{ width: 90 }} />{layout.map((d, i) => <col key={i} span={d.columns} />)}</colgroup><thead><tr><th>Время</th>{days.map((d, i) => <th key={d.weekday} colSpan={layout[i].columns}>{weekdays[d.weekday]}</th>)}</tr></thead>
                 <tbody><tr><th>Автовыбор</th>{days.map((d, i) => slotCell(d, d.bestStart, layout[i].columns, true))}</tr>
@@ -323,7 +332,8 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
                         <span>{placementDateLabel(date)}{reason && ` · ${reason}`}</span></label>;
                 })}
             </fieldset>}
-            {blocker ? <p role="alert">{blocker.replace(/^\d{4}-\d{2}-\d{2}(?= · )/, placementDateLabel)}</p> :
+            {previewData?.error ? <CommonError title="Не удалось проверить даты" description={previewData.error} onRetry={reloadWorkload} /> :
+                blocker ? <p role="alert">{blocker.replace(/^\d{4}-\d{2}-\d{2}(?= · )/, placementDateLabel)}</p> :
                 !slot ? <p role="status" className="stage-placement-muted">Проверяем даты…</p> : <>
                 <table className="stage-placement-gaps"><caption>Окна между соседними парами</caption>
                     <thead><tr><th scope="col">Недели / дата</th><th scope="col">Группа</th><th scope="col">До пары</th><th scope="col">После пары</th></tr></thead>

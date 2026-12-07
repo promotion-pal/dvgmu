@@ -81,12 +81,12 @@ func roomParts(event models.Event) []models.Event {
 }
 
 func (c catalog) check(event models.Event, occupied []models.Event) []*pb.Issue {
-	return c.checkSlot(event, occupied, false)
+	return c.checkSlot(event, occupied, slotScope{})
 }
 
-func (c catalog) checkSlot(event models.Event, occupied []models.Event, departmentMove bool) []*pb.Issue {
+func (c catalog) checkSlot(event models.Event, occupied []models.Event, scope slotScope) []*pb.Issue {
 	if len(event.Allocations) == 0 && !slices.ContainsFunc(occupied, func(e models.Event) bool { return len(e.Allocations) > 0 }) {
-		return c.checkRoom(event, occupied, departmentMove)
+		return c.checkRoom(event, occupied, scope)
 	}
 	var others []models.Event
 	for _, e := range occupied {
@@ -100,7 +100,7 @@ func (c catalog) checkSlot(event models.Event, occupied []models.Event, departme
 		if len(event.Allocations) > 0 && part.Room.Capacity <= 0 {
 			issues = append(issues, &pb.Issue{Type: enums.IssueType_ISSUE_TYPE_CAPACITY, Event: event.Reference(), Message: "Неизвестна вместимость аудитории " + part.Room.Name})
 		}
-		for _, issue := range c.checkRoom(part, others, departmentMove) {
+		for _, issue := range c.checkRoom(part, others, scope) {
 			key := [3]string{issue.Type.String(), issue.Message, issue.ConflictingEvent.GetId()}
 			if !seen[key] {
 				issues = append(issues, issue)

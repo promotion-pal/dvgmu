@@ -128,17 +128,42 @@ export function schedulaReloadUrl(href: string, navigationType?: PerformanceNavi
     const cabinetCalendar = matchPath(ROUTE.SCHEDULA, url.pathname) && !url.searchParams.has("workload");
     if (!cabinetCalendar && !matchPath(ROUTE.PUBLIC.SCHEDULA, url.pathname)) return;
 
-    for (const key of ["from", "to", "day", "layout"]) {
+    for (const key of ["from", "to", "week", "day", "layout"]) {
         if (url.searchParams.has(key)) url.searchParams.delete(key);
     }
     if (new URLSearchParams(url.hash.slice(1)).has("event")) url.hash = "";
     return url.href === href ? undefined : url.href;
 }
 
-export function mobileCalendarRange(today: string, from?: string, to?: string) {
+export function mobileCalendarRange(today: string, from?: string, to?: string, list = false) {
+    const first = from ?? to;
+    if (list && first) return { dateFrom: first, dateTo: to ?? first };
     if (from && to && from !== to) return { dateFrom: from, dateTo: to };
-    const week = scheduleWeek(skipSunday(from ?? to ?? today));
+    const week = scheduleWeek(skipSunday(first ?? today));
     return { dateFrom: week.from, dateTo: scheduleDate(week.to) ?? "9999-12-31" };
+}
+
+export function calendarWeekPage(day: string, from?: string, to?: string, week?: string) {
+    const first = from ?? to ?? scheduleWeek(day).from;
+    const requestedEnd = to ?? from ?? scheduleWeek(day).to;
+    const last = requestedEnd < first ? first : requestedEnd;
+    const focus = week ?? (first <= day && day <= last ? day : first);
+    const selected = scheduleWeek(focus < first ? first : focus > last ? last : focus);
+    const start = scheduleDate(selected.from) ?? "1900-01-01";
+    const end = scheduleDate(addDays(start, 6)) ?? "9999-12-31";
+    const next = scheduleDate(addDays(start, 7));
+    return {
+        start,
+        dateFrom: first > start ? first : start,
+        dateTo: last < end ? last : end,
+        previous: first < start ? addDays(start, -7) : undefined,
+        next: next && next <= last ? next : undefined,
+        paged: first < start || last > end,
+    };
+}
+
+export function calendarWeekDates(start: string) {
+    return { dateFrom: start, dateTo: scheduleDate(scheduleWeek(start).to) ?? "9999-12-31" };
 }
 
 export type CalendarAudience = { group: string; subgroup?: string };
@@ -194,6 +219,26 @@ export function calendarViewParams(search: string, current: CalendarView, next: 
         }
     }
     params.set("view", next);
+    return params;
+}
+
+export function calendarScopeParams(search: string, view: "groups" | "all" | undefined, filters: Record<string, string | undefined>,
+    from?: string, to?: string) {
+    const params = new URLSearchParams(search);
+    const back = new URLSearchParams(params.get("back") ?? search);
+    back.delete("back");
+    for (const key of ["group", "subgroup", "audiences", "course", "teacher", "subject", "site", "room", "rooms", "type"]) params.delete(key);
+    for (const [key, value] of Object.entries(filters)) {
+        if (value) params.set(key, value);
+        else params.delete(key);
+    }
+    if (from && to) {
+        params.set("from", from);
+        params.set("to", to);
+        params.delete("week");
+    }
+    if (view) params.set("view", view);
+    params.set("back", back.toString());
     return params;
 }
 

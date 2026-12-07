@@ -18,11 +18,16 @@ func eventProto(e models.Event, c catalog) *pb.Event {
 }
 
 func eventSnapshot(e models.Event, status scheduleenum.EventStatus) *pb.Event {
+	return makeEventSnapshot(e, status, false)
+}
+
+func calendarEventSnapshot(e models.Event, status scheduleenum.EventStatus) *pb.Event {
+	return makeEventSnapshot(e, status, true)
+}
+
+func makeEventSnapshot(e models.Event, status scheduleenum.EventStatus, compact bool) *pb.Event {
 	in := &pb.EventInput{
-		TermId: e.TermID, SubjectId: e.SubjectID, Type: e.Type,
-		InstructorId: e.InstructorID, Department: e.Department, StartMinute: e.StartMinute,
-		DurationMinutes: e.DurationMinutes, MeetingPoint: e.MeetingPoint,
-		ExpectedAttendance: e.ExpectedAttendance, Equipment: e.Equipment,
+		Type: e.Type, Department: e.Department, StartMinute: e.StartMinute, DurationMinutes: e.DurationMinutes,
 	}
 	if e.Date != nil {
 		in.Date = e.Date.Format(time.DateOnly)
@@ -30,24 +35,41 @@ func eventSnapshot(e models.Event, status scheduleenum.EventStatus) *pb.Event {
 	for _, a := range e.Audiences {
 		in.Audiences = append(in.Audiences, &pb.Audience{Group: a.Group, Subgroup: a.Subgroup, Course: a.Course})
 	}
-	result := &pb.Event{Id: e.ID, Revision: e.Revision, Status: status, DepartmentId: e.DepartmentID, Recurrence: e.Recurrence, Details: in, Subject: subjectProto(e.Subject), Change: e.ChangeType}
+	result := &pb.Event{Id: e.ID, Status: status, DepartmentId: e.DepartmentID, Details: in, Subject: subjectProto(e.Subject), Change: e.ChangeType}
+	room := calendarRoomProto
+	if !compact {
+		room = roomProto
+		in.TermId, in.SubjectId, in.InstructorId = e.TermID, e.SubjectID, e.InstructorID
+		in.MeetingPoint, in.ExpectedAttendance, in.Equipment = e.MeetingPoint, e.ExpectedAttendance, e.Equipment
+		result.Revision, result.Recurrence = e.Revision, e.Recurrence
+		if e.SeriesID != nil {
+			result.SeriesId = *e.SeriesID
+		}
+	}
 	if e.RoomID != nil {
-		in.RoomId = *e.RoomID
-		result.Room = roomProto(e.Room)
-		if e.Room.Remote() {
-			in.MeetingPoint = ""
+		result.Room = room(e.Room)
+		if !compact {
+			in.RoomId = *e.RoomID
+			if e.Room.Remote() {
+				in.MeetingPoint = ""
+			}
 		}
 	}
 	for _, id := range e.InstructorIDs() {
 		result.AssignedInstructors = append(result.AssignedInstructors, &pb.Instructor{Id: id})
 	}
 	for _, a := range e.Allocations {
-		result.RoomAllocations = append(result.RoomAllocations, &pb.RoomAllocation{Room: roomProto(a.Room), Seats: a.Seats})
-	}
-	if e.SeriesID != nil {
-		result.SeriesId = *e.SeriesID
+		result.RoomAllocations = append(result.RoomAllocations, &pb.RoomAllocation{Room: room(a.Room), Seats: a.Seats})
 	}
 	return result
+}
+
+func calendarRoomProto(r models.Room) *pb.Room {
+	out := &pb.Room{Name: r.Name, Remote: r.Remote()}
+	if !out.Remote {
+		out.Site = &pb.Site{Name: r.Site.Name}
+	}
+	return out
 }
 
 func publicEventProto(e models.Event) *pb.PublicEvent {
@@ -116,8 +138,8 @@ func changeProto(c models.Change) *pb.Change {
 }
 
 func roomAddress(r models.Room) string {
-	if r.Location != "" {
-		return r.Location
+	if r.Site.Address != "" {
+		return r.Site.Address
 	}
-	return r.Site.Address
+	return r.Location
 }

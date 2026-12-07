@@ -8,6 +8,7 @@ import "schedula/enum/schedule.enum.proto";
 
 service SchedulaService {
   rpc ScheduleFetch(ScheduleFetchRequest) returns (ScheduleFetchResponse);
+  rpc CalendarEventFetch(CalendarEventFetchRequest) returns (CalendarEventFetchResponse);
   rpc PublicScheduleFetch(PublicScheduleFetchRequest) returns (PublicScheduleFetchResponse);
   rpc CatalogFetch(CatalogFetchRequest) returns (CatalogFetchResponse);
   rpc CatalogSave(CatalogSaveRequest) returns (CatalogSaveResponse);
@@ -105,6 +106,8 @@ message ScheduleFetchRequest {
   bool upcoming_moves = 5;
   bool capabilities_only = 6;
   bool include_group_options = 7;
+  bool compact_calendar = 8;
+  bool transfers_in_range = 9;
 }
 
 message ScheduleFetchResponse {
@@ -131,6 +134,15 @@ message ScheduleFetchResponse {
   bool group_options_included = 21;
   bool can_open_change_queue = 22;
   repeated int32 assignment_departments = 23;
+  bool compact_calendar = 24;
+}
+
+message CalendarEventFetchRequest {
+  string event_id = 1;
+}
+
+message CalendarEventFetchResponse {
+  contract.schedula.entity.Event event = 1;
 }
 
 message ScheduleArchiveLinks {
@@ -140,6 +152,7 @@ message ScheduleArchiveLinks {
 message PublicScheduleFetchRequest {
   contract.schedula.entity.ScheduleFilter filter = 1;
   bool omit_filter_options = 2;
+  bool filter_options_only = 3;
 }
 
 message PublicScheduleFetchResponse {
@@ -157,9 +170,17 @@ message PublicScheduleGroupOptions {
   repeated string groups = 1;
 }
 
+enum CatalogProjection {
+  CATALOG_PROJECTION_UNSPECIFIED = 0;
+  CATALOG_PROJECTION_SUBJECTS = 1;
+  CATALOG_PROJECTION_WORKLOAD = 2;
+  CATALOG_PROJECTION_PLANNER = 3;
+}
+
 message CatalogFetchRequest {
   bool summary_only = 1;
   bool department_rooms_only = 2;
+  CatalogProjection projection = 3;
 }
 
 message CatalogFetchResponse {
@@ -611,7 +632,14 @@ message DepartmentRoomReplaceRequest {
 }
 message DepartmentRoomReplaceResponse {}
 
-message DepartmentBoardFetchRequest { int32 department_id = 1; string term_id = 2; int32 min_break = 3; }
+message DepartmentBoardFetchRequest {
+  int32 department_id = 1;
+  string term_id = 2;
+  int32 min_break = 3;
+  bool terms_only = 4;
+  bool omit_occupied = 5;
+  string lesson_id = 6;
+}
 
 message ResourceOption {
   string id = 1;

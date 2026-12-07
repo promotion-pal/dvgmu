@@ -13,19 +13,26 @@ import (
 	rpc "fesmu/contract/schedula/service"
 )
 
-type slotScope int
+type slotScope struct {
+	includeDrafts      bool
+	departmentMove     bool
+	groupBreak         bool
+	hideDraftConflicts bool
+}
 
-const (
-	publishedSlots slotScope = iota
-	withDraftSlots
-	departmentMoveSlots
+var (
+	withDraftSlots      = slotScope{includeDrafts: true}
+	departmentMoveSlots = slotScope{includeDrafts: true, departmentMove: true, groupBreak: true}
 )
 
-func requestSlotScope(department int32) slotScope {
+func requestSlotScope(department int32, finalApproval bool) slotScope {
 	if department != 0 {
 		return departmentMoveSlots
 	}
-	return publishedSlots
+	if finalApproval {
+		return withDraftSlots
+	}
+	return slotScope{}
 }
 
 func check(ctx context.Context, store *storage.Storage, e models.Event, scope slotScope) ([]*pb.Issue, error) {
@@ -37,11 +44,11 @@ func check(ctx context.Context, store *storage.Storage, e models.Event, scope sl
 	if err != nil {
 		return nil, err
 	}
-	events, err := store.OccupiedEvents(ctx, dates, scope != publishedSlots)
+	events, err := store.OccupiedEvents(ctx, dates, scope.includeDrafts)
 	if err != nil {
 		return nil, err
 	}
-	return catalogFromRows(rows).checkSlot(e, events, scope == departmentMoveSlots), nil
+	return catalogFromRows(rows).checkSlot(e, events, scope), nil
 }
 
 func (s *Service) Slots(ctx context.Context, in *rpc.SlotsFetchRequest, canEdit bool) (*rpc.SlotsFetchResponse, error) {

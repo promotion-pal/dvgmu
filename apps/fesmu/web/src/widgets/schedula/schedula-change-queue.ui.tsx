@@ -129,7 +129,7 @@ export function SchedulaChangeCard({ change, names, readOnly, onChanged }: {
     return <article className="space-y-2 rounded-lg border p-3 text-sm wrap-anywhere">
         <h3 className="font-semibold">{[change.before?.subject?.name, changeTypes[change.type], statuses[change.status], stages[change.stage]]
             .filter(Boolean).join(" · ")}</h3>
-        {readOnly && change.seriesDates.length > 1 && <SchedulaSeriesDates dates={change.seriesDates} />}
+        {change.seriesDates.length > 0 && <SchedulaSeriesDates dates={change.seriesDates} />}
         <p className="flex items-start gap-2 text-muted-foreground">
             <Badge className={changeLabelClass}>Было</Badge>
             <span>{describe(change.before)}</span>

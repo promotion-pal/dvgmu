@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"maps"
@@ -12,6 +13,7 @@ import (
 	"dvgmu/schedula/internal/domain/models"
 	pb "fesmu/contract/facilities/service"
 	api "fesmu/contract/facilities/service/serviceconnect"
+	"gorm.io/gorm"
 )
 
 type roomDirectory struct {
@@ -33,7 +35,23 @@ func (s *Storage) RefreshRooms(ctx context.Context) error {
 	if s.directory == nil {
 		return nil
 	}
-	return s.Write(ctx, func(tx *Storage) error { return tx.syncRooms(ctx) })
+	refresh, err := s.fetchRoomRefresh(ctx)
+	if err != nil {
+		return err
+	}
+	if !refresh.legacy && !refresh.sites.changed && len(refresh.rooms) == 0 {
+		return nil
+	}
+	return s.Write(ctx, func(tx *Storage) error { return tx.applyRoomRefresh(ctx, refresh) })
+}
+
+func (s *Storage) ReadWithRooms(ctx context.Context, fn func(*Storage) error) error {
+	if err := s.RefreshRooms(ctx); err != nil {
+		return err
+	}
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		return fn(&Storage{db: tx, directory: s.directory})
+	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 }
 
 func (s *Storage) ConfirmFacilities(ctx context.Context, expected []models.Room, sites []models.Site) error {
@@ -88,18 +106,90 @@ func (s *Storage) ConfirmFacilities(ctx context.Context, expected []models.Room,
 }
 
 func (s *Storage) WriteWithRooms(ctx context.Context, fn func(*Storage) error) error {
+	if s.directory == nil {
+		return s.Write(ctx, fn)
+	}
+	refresh, err := s.fetchRoomRefresh(ctx)
+	if err != nil {
+		return err
+	}
 	return s.Write(ctx, func(tx *Storage) error {
-		if err := tx.syncRooms(ctx); err != nil {
+		if err := tx.applyRoomRefresh(ctx, refresh); err != nil {
 			return err
 		}
 		return fn(tx)
 	})
 }
 
-func (s *Storage) syncRooms(ctx context.Context) error {
-	if s.directory == nil {
-		return nil
+type roomDirectoryState struct {
+	Revision            int64
+	LegacyImported      bool
+	SiteCatalogRevision int64
+	Pending             bool
+}
+
+func (s *Storage) roomDirectoryState(ctx context.Context) (roomDirectoryState, error) {
+	var state roomDirectoryState
+	err := s.db.WithContext(ctx).Raw(`SELECT revision, legacy_imported, site_catalog_revision,
+		EXISTS (SELECT 1 FROM rooms WHERE directory_pending AND id <> ?) OR
+		EXISTS (SELECT 1 FROM sites WHERE directory_pending AND id <> ?) AS pending
+		FROM room_directory_cursor WHERE singleton`, models.RemoteRoomID, models.RemoteRoomID).Scan(&state).Error
+	return state, err
+}
+
+type roomRefresh struct {
+	legacy bool
+	sites  siteRefresh
+	rooms  []*pb.RoomRecord
+}
+
+func (s *Storage) fetchRoomRefresh(ctx context.Context) (roomRefresh, error) {
+	var refresh roomRefresh
+	state, err := s.roomDirectoryState(ctx)
+	if err != nil {
+		return refresh, err
 	}
+	refresh.legacy = !state.LegacyImported || state.Pending
+	if refresh.legacy {
+		return refresh, nil
+	}
+	refresh.sites, err = s.fetchSites(ctx, state.SiteCatalogRevision)
+	if err != nil {
+		return refresh, err
+	}
+	_, err = s.scanRoomChanges(ctx, state.Revision, func(record *pb.RoomRecord) error {
+		refresh.rooms = append(refresh.rooms, record)
+		return nil
+	})
+	return refresh, err
+}
+
+func (s *Storage) applyRoomRefresh(ctx context.Context, refresh roomRefresh) error {
+	state, err := s.roomDirectoryState(ctx)
+	if err != nil {
+		return err
+	}
+	if !state.LegacyImported || state.Pending {
+		return s.syncLegacyRooms(ctx, state)
+	}
+	if refresh.sites.changed && (refresh.sites.revision > state.SiteCatalogRevision || refresh.sites.revision == 0 && state.SiteCatalogRevision == 0) {
+		if err := s.applySites(ctx, refresh.sites, state.SiteCatalogRevision); err != nil {
+			return err
+		}
+	}
+	cursor := state.Revision
+	for _, record := range refresh.rooms {
+		if record.Revision > cursor {
+			if err := s.projectRoom(ctx, record); err != nil {
+				return err
+			}
+			cursor = record.Revision
+		}
+	}
+	return s.advanceRoomCursor(ctx, state.Revision, cursor)
+}
+
+func (s *Storage) syncLegacyRooms(ctx context.Context, state roomDirectoryState) error {
 	db := s.db.WithContext(ctx)
 	var pending []models.Room
 	if err := db.Joins("Site").Where("rooms.directory_pending AND rooms.id <> ?", models.RemoteRoomID).Find(&pending).Error; err != nil {
@@ -110,14 +200,6 @@ func (s *Storage) syncRooms(ctx context.Context) error {
 			return err
 		}
 	}
-	var state struct {
-		Revision            int64
-		LegacyImported      bool
-		SiteCatalogRevision int64
-	}
-	if err := db.Raw("SELECT revision, legacy_imported, site_catalog_revision FROM room_directory_cursor WHERE singleton").Scan(&state).Error; err != nil {
-		return err
-	}
 	if !state.LegacyImported {
 		if err := s.importFacilities(ctx); err != nil {
 			return err
@@ -126,28 +208,39 @@ func (s *Storage) syncRooms(ctx context.Context) error {
 	if err := s.syncSites(ctx, state.SiteCatalogRevision); err != nil {
 		return err
 	}
-	cursor := state.Revision
+	cursor, err := s.scanRoomChanges(ctx, state.Revision, func(record *pb.RoomRecord) error {
+		return s.projectRoom(ctx, record)
+	})
+	if err != nil {
+		return err
+	}
+	return s.advanceRoomCursor(ctx, state.Revision, cursor)
+}
+
+func (s *Storage) scanRoomChanges(ctx context.Context, cursor int64, visit func(*pb.RoomRecord) error) (int64, error) {
 	const limit = 100
 	for {
 		res, err := s.directory.client.RoomChangesFetch(ctx, signed(&pb.RoomChangesFetchRequest{AfterRevision: cursor, Limit: limit}, s.directory.token))
 		if err != nil {
-			return directoryError(err)
+			return cursor, directoryError(err)
 		}
 		for _, record := range res.Msg.Changes {
-			if err := s.projectRoom(ctx, record); err != nil {
-				return err
+			if err := visit(record); err != nil {
+				return cursor, err
 			}
 			cursor = record.Revision
 		}
-		if len(res.Msg.Changes) > 0 {
-			if err := db.Exec("UPDATE room_directory_cursor SET revision = ? WHERE singleton", cursor).Error; err != nil {
-				return err
-			}
-		}
 		if len(res.Msg.Changes) < limit {
-			return nil
+			return cursor, nil
 		}
 	}
+}
+
+func (s *Storage) advanceRoomCursor(ctx context.Context, previous, cursor int64) error {
+	if cursor == previous {
+		return nil
+	}
+	return s.db.WithContext(ctx).Exec("UPDATE room_directory_cursor SET revision = ? WHERE singleton", cursor).Error
 }
 
 func directoryError(err error) error {

@@ -74,17 +74,53 @@ func firstTermInRange(query *gorm.DB, from, to time.Time) (models.Term, error) {
 	return term, err
 }
 
-func (s *Storage) PublicArchive(ctx context.Context, from, to time.Time, termIDs []string, group string) (models.Term, []models.Event, error) {
-	term, err := firstTermInRange(s.db.WithContext(ctx).Where("id IN ?", termIDs), from, to)
-	if err != nil || term.ID == "" {
-		return term, nil, err
-	}
-	query := s.events(ctx).Where("events.term_id IN ?", termIDs)
+func (s *Storage) PublicArchiveTerm(ctx context.Context, from, to time.Time, termIDs []string) (models.Term, error) {
+	return firstTermInRange(s.db.WithContext(ctx).Where("id IN ?", termIDs), from, to)
+}
+
+func publicArchiveWindow(query *gorm.DB, from, to time.Time, termIDs []string) *gorm.DB {
+	return calendarEventsInRange(query, from, to, false).
+		Where("events.term_id IN ? AND events.start_minute IS NOT NULL AND events.duration_minutes > 0 AND EXTRACT(ISODOW FROM events.date) <> 7", termIDs)
+}
+
+func (s *Storage) PublicArchiveEvents(ctx context.Context, from, to time.Time, termIDs []string, group string) ([]models.Event, error) {
+	query := publicArchiveWindow(s.events(ctx), from, to, termIDs)
 	if group != "" {
 		query = query.Where(audienceContainsGroup, group)
 	}
-	events, err := findCalendarEvents(query, from, to, false)
-	return term, events, err
+	var events []models.Event
+	err := query.Find(&events).Error
+	return events, err
+}
+
+type ArchiveRoomOption struct {
+	ID, Name, SiteID, SiteName string
+}
+
+type ArchiveOptions struct {
+	Groups   []string
+	Subjects []models.Subject
+	Rooms    []ArchiveRoomOption
+}
+
+func (s *Storage) PublicArchiveOptions(ctx context.Context, from, to time.Time, termIDs []string) (ArchiveOptions, error) {
+	var options ArchiveOptions
+	window := func() *gorm.DB {
+		return publicArchiveWindow(s.db.WithContext(ctx).Table("events").Where("events.deleted_at IS NULL"), from, to, termIDs)
+	}
+	if err := window().Joins("CROSS JOIN LATERAL jsonb_array_elements(NULLIF(events.audiences, 'null'::jsonb)) AS audience(value)").
+		Select("DISTINCT COALESCE(audience.value ->> 'Group', '')").Scan(&options.Groups).Error; err != nil {
+		return options, err
+	}
+	if err := window().Joins("JOIN subjects ON subjects.id = events.subject_id").
+		Select("DISTINCT subjects.id, subjects.name, subjects.department_id").Scan(&options.Subjects).Error; err != nil {
+		return options, err
+	}
+	err := window().Joins("LEFT JOIN event_rooms ON event_rooms.event_id = events.id").
+		Joins("JOIN rooms ON rooms.id = COALESCE(event_rooms.room_id, events.room_id)").
+		Joins("LEFT JOIN sites ON sites.id = rooms.site_id").
+		Select("DISTINCT rooms.id, rooms.name, rooms.site_id, sites.name AS site_name").Scan(&options.Rooms).Error
+	return options, err
 }
 
 func (s *Storage) Periods(ctx context.Context, from, to time.Time) ([]models.AcademicPeriod, error) {
@@ -183,7 +219,8 @@ func (s *Storage) Catalog(ctx context.Context, detailed bool) (Catalog, error) {
 	}
 	c := Catalog{Terms: terms}
 	db := s.db.WithContext(ctx)
-	if err := db.Order("name, id").Find(&c.Subjects).Error; err != nil {
+	c.Subjects, err = s.Subjects(ctx)
+	if err != nil {
 		return c, err
 	}
 	if err := db.Order("name, id").Find(&c.Sites).Error; err != nil {
@@ -207,6 +244,12 @@ func (s *Storage) Catalog(ctx context.Context, detailed bool) (Catalog, error) {
 	}
 	err = db.Order("date, start_minute, id").Find(&c.Bookings).Error
 	return c, err
+}
+
+func (s *Storage) Subjects(ctx context.Context) ([]models.Subject, error) {
+	var subjects []models.Subject
+	err := s.db.WithContext(ctx).Order("name, id").Find(&subjects).Error
+	return subjects, err
 }
 
 func (s *Storage) EventReferences(ctx context.Context, termIDs, subjectIDs, roomIDs []string) (Catalog, error) {

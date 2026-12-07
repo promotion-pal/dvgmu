@@ -24,9 +24,10 @@ function lessonCountLabel(count: number) {
 const mobileWeekday = new Intl.DateTimeFormat("ru-RU", { weekday: "short", timeZone: "UTC" });
 const mobileWeekLabel = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-export function MobileCalendarNav({ from, to, day, today, days, loaded, list, onDay, onList, onToday, canLeaveRange }: {
+export function MobileCalendarNav({ from, to, day, today, days, loaded, list, onDay, onList, onToday, canLeaveRange, paging }: {
     from: string; to: string; day?: string; today: string; days: Map<string, CalendarEvent[]>; loaded: boolean; list: boolean;
     onDay: (day: string) => void; onList: (list: boolean) => void; onToday: () => void; canLeaveRange: boolean;
+    paging?: { previous?: string; next?: string };
 }) {
     const { dateFrom: monday, dateTo: saturday } = mobileCalendarRange(day || from);
     const adjacentDay = (offset: number) => {
@@ -36,8 +37,8 @@ export function MobileCalendarNav({ from, to, day, today, days, loaded, list, on
         if (bounded && (bounded < monday || bounded > saturday)) return bounded;
         return canLeaveRange ? target : undefined;
     };
-    const previous = adjacentDay(-7);
-    const next = adjacentDay(7);
+    const previous = paging ? paging.previous : adjacentDay(-7);
+    const next = paging ? paging.next : adjacentDay(7);
     return <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
             <div role="group" aria-label="Вид расписания" className="flex rounded-lg bg-muted p-0.5">

@@ -13,10 +13,10 @@ import (
 const missingAttendanceMessage = "Не указано число участников"
 const missingInstructorMessage = "Не назначен преподаватель или наставник"
 
-func (c catalog) checkRoom(event models.Event, events []models.Event, departmentMove bool) []*pb.Issue {
+func (c catalog) checkRoom(event models.Event, events []models.Event, scope slotScope) []*pb.Issue {
 	var issues []*pb.Issue
 	add := func(kind scheduleenum.IssueType, message string, other *pb.EventReference) {
-		if departmentMove {
+		if scope.departmentMove {
 			other = nil
 		}
 		issues = append(issues, &pb.Issue{Type: kind, Message: message, Event: event.Reference(), ConflictingEvent: other})
@@ -24,7 +24,7 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, department
 	if !event.Timed() {
 		add(scheduleenum.IssueType_ISSUE_TYPE_TIME, "Не указаны дата, время или длительность", nil)
 	}
-	awaitingAssignments := departmentMove && event.Status == draft
+	awaitingAssignments := scope.departmentMove && event.Status == draft
 	if event.RoomID == nil && !awaitingAssignments {
 		add(scheduleenum.IssueType_ISSUE_TYPE_ROOM, "Не назначена площадка", nil)
 	}
@@ -79,7 +79,7 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, department
 		}
 	}
 	start, end := *event.StartMinute, event.EndMinute()
-	if departmentMove && (start < dayStart || end > dayEnd) {
+	if scope.departmentMove && (start < dayStart || end > dayEnd) {
 		add(scheduleenum.IssueType_ISSUE_TYPE_TIME, "Занятие выходит за границы учебного дня", nil)
 	}
 	if physicalRoom {
@@ -100,27 +100,33 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, department
 		if (event.ID != "" && event.ID == other.ID) || other.Status == cancelled || !other.Timed() || !other.Date.Equal(*event.Date) {
 			continue
 		}
+		otherReference := func() *pb.EventReference {
+			if scope.hideDraftConflicts && other.Status == draft {
+				return nil
+			}
+			return other.Reference()
+		}
 		commonTeachers := slices.DeleteFunc(event.InstructorIDs(), func(id string) bool { return !other.HasInstructor(id) })
 		sameInstructor := len(commonTeachers) > 0
 		sameAudience := sharesAudience(event.Audiences, other.Audiences)
 		if intersects(start, end, *other.StartMinute, other.EndMinute()) {
 			if slices.ContainsFunc(commonTeachers, func(id string) bool { return !approvedShare(event, other, "teacher/"+id) }) {
-				add(scheduleenum.IssueType_ISSUE_TYPE_INSTRUCTOR, "Преподаватель уже занят", other.Reference())
+				add(scheduleenum.IssueType_ISSUE_TYPE_INSTRUCTOR, "Преподаватель уже занят", otherReference())
 			}
 			if sameAudience {
-				add(scheduleenum.IssueType_ISSUE_TYPE_GROUP, "Группа или подгруппа уже занята", other.Reference())
+				add(scheduleenum.IssueType_ISSUE_TYPE_GROUP, "Группа или подгруппа уже занята", otherReference())
 			}
 			if physicalRoom && other.RoomID != nil && *event.RoomID == *other.RoomID {
 				if !approvedShare(event, other, "room/"+*event.RoomID) {
-					add(scheduleenum.IssueType_ISSUE_TYPE_ROOM, "Площадка уже занята", other.Reference())
+					add(scheduleenum.IssueType_ISSUE_TYPE_ROOM, "Площадка уже занята", otherReference())
 				} else if free, known := freeSeats(event, event.Room, events); !known || free < event.ExpectedAttendance {
-					add(scheduleenum.IssueType_ISSUE_TYPE_CAPACITY, "Недостаточно свободных мест для совместного занятия", other.Reference())
+					add(scheduleenum.IssueType_ISSUE_TYPE_CAPACITY, "Недостаточно свободных мест для совместного занятия", otherReference())
 				}
 			}
 			continue
 		}
-		if departmentMove && sameAudience && max(start-other.EndMinute(), *other.StartMinute-end) < groupBreak {
-			add(scheduleenum.IssueType_ISSUE_TYPE_GROUP, fmt.Sprintf("Между занятиями группы требуется %d минут", groupBreak), nil)
+		if scope.groupBreak && sameAudience && max(start-other.EndMinute(), *other.StartMinute-end) < groupBreak {
+			add(scheduleenum.IssueType_ISSUE_TYPE_GROUP, fmt.Sprintf("Между занятиями группы требуется %d минут", groupBreak), otherReference())
 		}
 		if !(sameAudience || sameInstructor) || event.Room.Remote() || other.Room.Remote() || event.Room.SiteID == "" || other.Room.SiteID == "" ||
 			event.Room.SiteID == other.Room.SiteID {
@@ -136,9 +142,9 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, department
 			continue
 		}
 		if known {
-			add(scheduleenum.IssueType_ISSUE_TYPE_TRAVEL, fmt.Sprintf("На переход %d мин, требуется %d мин", gap, minutes), other.Reference())
+			add(scheduleenum.IssueType_ISSUE_TYPE_TRAVEL, fmt.Sprintf("На переход %d мин, требуется %d мин", gap, minutes), otherReference())
 		} else {
-			add(scheduleenum.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING, fmt.Sprintf("Переход не проверен: между площадками не указан норматив, доступно %d мин", gap), other.Reference())
+			add(scheduleenum.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING, fmt.Sprintf("Переход не проверен: между площадками не указан норматив, доступно %d мин", gap), otherReference())
 		}
 	}
 	return issues

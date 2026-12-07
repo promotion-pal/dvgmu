@@ -70,6 +70,7 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
     departmentId: number; departments: number[]; params: URLSearchParams; update: (values: Record<string, string>) => void;
 }) {
     const minBreak = [5, 10, 15, 20].find(n => n === Number(params.get("break"))) ?? 10;
+    const [listBreak, setListBreak] = useState(minBreak);
     const rhythm = readRhythm(params.get("departmentWeeks"));
     const [metaRetry, setMetaRetry] = useState(0);
     const [retry, setRetry] = useState(0);
@@ -83,11 +84,12 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
     const [transfer, setTransfer] = useState<Event>();
     const chart = params.get("view") === "resources";
     const termID = params.get("workload") ?? "";
-    const meta = usePlannerQuery(schedulaClient.departmentBoardFetch, { departmentId: dep, minBreak: 10 }, metaRetry);
+    const meta = usePlannerQuery(schedulaClient.departmentBoardFetch, { departmentId: dep, minBreak: 10, termsOnly: true }, metaRetry);
     const terms = meta?.data?.terms ?? [];
     const term = terms.find(t => t.id === termID) ?? terms.find(t => t.dateFrom <= today() && today() <= t.dateTo) ?? terms.at(-1);
     const termId = term?.id;
-    const state = usePlannerQuery(schedulaClient.departmentBoardFetch, termId ? { departmentId: dep, termId, minBreak } : undefined, retry);
+    const state = usePlannerQuery(schedulaClient.departmentBoardFetch, termId
+        ? { departmentId: dep, termId, minBreak: chart ? listBreak : minBreak, omitOccupied: true } : undefined, retry);
     const board = state?.data;
     const visible = (e: Event) => weekMatches(e.details!.date, term!.dateFrom, rhythm);
     const untimed = (board?.lessons ?? []).flatMap(l => l.events.filter(e => e.details?.startMinute === undefined));
@@ -97,12 +99,17 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
             (first.subject?.name ?? "").localeCompare(second.subject?.name ?? "", "ru") || keyOf(a).localeCompare(keyOf(b));
     });
     const current = lessons.find(l => keyOf(l) === params.get("lesson")) ?? lessons[0];
-    const dates = current ? [...new Set(current.events.map(e => e.details!.date))].sort() : [];
+    const focused = usePlannerQuery(schedulaClient.departmentBoardFetch, chart && termId && current
+        ? { departmentId: dep, termId, minBreak, lessonId: keyOf(current) } : undefined, retry);
+    const chartBoard = focused?.version === retry ? focused.data : undefined;
+    const chartLesson = current && chartBoard?.lessons.find(l => keyOf(l) === keyOf(current));
+    const activeBoard = chartBoard ?? board;
+    const dates = [...new Set((chartLesson ?? current)?.events.map(e => e.details!.date))].sort();
     const chartDate = dates.includes(date) ? date : dates[0];
-    const selectedEvent = current?.events.find(e => e.details?.date === chartDate);
+    const selectedEvent = chartLesson?.events.find(e => e.details?.date === chartDate);
     const published = (board?.publishedEvents ?? []).filter(visible);
     const departmentEvents = [...(board?.publishedEvents ?? []), ...(board?.lessons.flatMap(l => l.events) ?? [])];
-    const ownEvent = (id: string) => departmentEvents.find(e => e.id === id);
+    const ownEvent = (id: string) => chartLesson?.events.find(e => e.id === id) ?? departmentEvents.find(e => e.id === id);
     const transferDates = transfer?.seriesId ? [...new Set(departmentEvents
         .flatMap(e => e.seriesId === transfer.seriesId && e.details?.date ? [e.details.date] : []))].sort() : [];
     const details = detailId ? ownEvent(detailId) : undefined;
@@ -112,8 +119,8 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
         if (value.eventId && ownEvent(value.eventId)) setDetailId(value.eventId);
         else setInterval(value);
     };
-    const modalLesson = lessons.find(l => keyOf(l) === chooser?.lesson);
-    const name = (k: Kind, id: string) => board && resources(board, k).find(r => r.id === id)?.name || id;
+    const modalLesson = (chart ? chartBoard?.lessons : lessons)?.find(l => keyOf(l) === chooser?.lesson);
+    const name = (k: Kind, id: string) => activeBoard && resources(activeBoard, k).find(r => r.id === id)?.name || id;
     const request = (lesson: DepartmentLesson, kind: Kind, ids: string[]) => ({
         board: { departmentId: dep, termId, minBreak }, members: lesson.events.map(e => ({ id: e.id, revision: e.revision })),
         resource: { case: kind === "roomId" ? "rooms" as const : "instructors" as const, value: { ids } },
@@ -156,6 +163,7 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
     };
     const showChart = (l: DepartmentLesson, chartDate?: string) => {
         setPicked(undefined); setChooser(undefined); setDetailId("");
+        if (!chart) setListBreak(minBreak);
         update({ lesson: keyOf(l), view: "resources", ...(chartDate ? { chartDate } : {}) });
     };
     const subject = (l: DepartmentLesson) => {
@@ -181,8 +189,8 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
             onDrop={e => {
                 e.preventDefault();
                 const data = e.dataTransfer.getData(dragType);
-                if (!data || !board) return;
-                const match = resources(board, kind).find(r => JSON.stringify({ kind, id: r.id }) === data);
+                if (!data || !activeBoard) return;
+                const match = resources(activeBoard, kind).find(r => JSON.stringify({ kind, id: r.id }) === data);
                 if (match) edit(l, kind, match.id);
             }} onClick={() => picked?.kind === kind ? edit(l, kind, picked.id) : edit(l, kind)}>
             <small>{kindName(kind)}</small><strong>{names || "+ Назначить"}</strong>
@@ -206,7 +214,7 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
             { view: "list", label: "Шахматка списком", Icon: List }, { view: "resources", label: "Ресурсная диаграмма", Icon: ChartNoAxesGantt },
         ].map(({ view, label, Icon }) =>
             <button key={view} aria-current={(chart ? "resources" : "list") === view ? "page" : undefined}
-                onClick={() => { setPicked(undefined); update({ view }); }}><Icon aria-hidden size={16} />{label}</button>)}</nav>
+                onClick={() => { setPicked(undefined); if (!chart) setListBreak(minBreak); update({ view }); }}><Icon aria-hidden size={16} />{label}</button>)}</nav>
             <SchedulaSelect label="Семестр" value={termId} onChange={workload => update({ workload, lesson: "" })}
                 options={terms.map(t => ({ value: t.id, label: t.name }))} />
             <fieldset><legend>Показать пары</legend>{weeks.map(w => <label key={w.value}><input type="radio" name="department-weeks" checked={rhythm === w.value} onChange={() => update({ departmentWeeks: String(w.value) })} /> {w.label}</label>)}</fieldset>
@@ -250,19 +258,22 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                             <span><Users aria-hidden size={14} />{current.events[0].details!.audiences.map(audienceName).join(", ")}</span>
                             <span><Clock aria-hidden size={14} />{lessonTime(current.events[0])}</span>
                         </div></div>
-                        <div className="stage-context-assignments">{kinds.map(k => <div key={k}>{target(current, k)}</div>)}</div>
+                        {chartLesson && <div className="stage-context-assignments">{kinds.map(k => <div key={k}>{target(chartLesson, k)}</div>)}</div>}
                     </div>
                     <div className="stage-tools">
                         <SchedulaSelect label="Занятость на дату" value={chartDate} onChange={value => update({ chartDate: value })}
                             options={dates.map(value => ({ value, label: dateLabel(value) }))} />
                         {selectedEvent && <Button variant="outline" onClick={() => setTransfer(selectedEvent)}>Запросить перенос</Button>}</div>
-                    {current.warnings.map(w => <p className="signal red" key={w}>⚠ {w}</p>)}
-                    <div className="stage-scroll" tabIndex={0} aria-label="Занятость в день пары"><div className="stage-chart">
+                    {focused?.error || (chartBoard && !chartLesson) ? <CommonServiceError service="schedula"
+                        hint={focused?.error ?? "Пара изменилась. Обновите шахматку."} onRetry={retryBoard} /> :
+                        !chartLesson || !chartBoard ? <p role="status">Загружаем занятость пары…</p> :
+                        <>{chartLesson.warnings.map(w => <p className="signal red" key={w}>⚠ {w}</p>)}
+                        <div className="stage-scroll" tabIndex={0} aria-label="Занятость в день пары"><div className="stage-chart">
                         <div className="stage-lane"><strong>Время</strong><div className="stage-axis">{[510, 630, 750, 870, 990, 1110, 1230].map(t => <span key={t} style={bar(t, 0)}>{timeLabel(t)}</span>)}</div></div>
                         <h3>Группы</h3>{selectedEvent?.details!.audiences.map(a => <div className="stage-lane" key={audienceName(a)}><strong>{audienceName(a)}</strong>
-                            <Track events={board.occupied.filter(b => b.date === chartDate && b.audiences.some(v => v.group === a.group && (!a.subgroup || !v.subgroup || a.subgroup === v.subgroup)))} event={selectedEvent} onOpen={openInterval} /></div>)}
+                            <Track events={chartBoard.occupied.filter(b => b.date === chartDate && b.audiences.some(v => v.group === a.group && (!a.subgroup || !v.subgroup || a.subgroup === v.subgroup)))} event={selectedEvent} onOpen={openInterval} /></div>)}
                         {(["instructorId", "roomId"] as Kind[]).map(k => <section key={k}><h3>{plural(k)}</h3>
-                            {selectedEvent && choices(current, k, chartDate).all.map(o => {
+                            {selectedEvent && choices(chartLesson, k, chartDate).all.map(o => {
                                 const selectedIds = eventResources(selectedEvent, k);
                                 const selected = selectedIds.includes(o.id);
                                 const joint = selected && selectedIds.length > 1;
@@ -273,14 +284,14 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                                 const tone = joint ? undefined : o.tone;
                                 return <div className="stage-lane" key={o.id}><button className={"stage-lane-resource" + (tone ? " signal " + tone : "")}
                                     title={joint ? label : o.reason} aria-pressed={selected} disabled={busy || k === "instructorId" && !!o.blocker && !selected}
-                                    onClick={() => edit(current, k, k === "instructorId" && selected ? undefined : o.id, true)}>
+                                    onClick={() => edit(chartLesson, k, k === "instructorId" && selected ? undefined : o.id, true)}>
                                     <span className="stage-resource-check"><Check aria-hidden size={14} /></span>
                                     <span><strong>{name(k, o.id)}{selected && " · Назначено"}</strong><small>{label}</small></span></button>
-                                    <Track events={board.occupied.filter(b => b.date === chartDate && occupiedIds(b, k).includes(o.id))}
-                                        event={selectedEvent} onOpen={openInterval} room={k === "roomId" ? board.rooms.find(r => r.id === o.id) : undefined} tone={tone} /></div>;
+                                    <Track events={chartBoard.occupied.filter(b => b.date === chartDate && occupiedIds(b, k).includes(o.id))}
+                                        event={selectedEvent} onOpen={openInterval} room={k === "roomId" ? chartBoard.rooms.find(r => r.id === o.id) : undefined} tone={tone} /></div>;
                             })}
-                            {!options(current, k).length && <p>Нет ресурсов кафедры.</p>}</section>)}
-                    </div></div></section></div>}
+                            {!options(chartLesson, k).length && <p>Нет ресурсов кафедры.</p>}</section>)}
+                    </div></div></>}</section></div>}
         {details && <Dialog open onOpenChange={open => { if (!open) setDetailId(""); }}>
             <DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>{details.subject?.name} · {dateLabel(details.details!.date)}</DialogTitle></DialogHeader>
                 {detailEvents.length > 1 && <SchedulaSelect label="Дата занятия" value={detailId} onChange={setDetailId}

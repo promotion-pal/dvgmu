@@ -16,11 +16,25 @@ func (s *Storage) Change(ctx context.Context, id string) (models.Change, error) 
 	return change, err
 }
 
-func (s *Storage) PendingChange(ctx context.Context, eventID string) (bool, error) {
-	var exists bool
-	err := s.db.WithContext(ctx).Raw("SELECT EXISTS (SELECT 1 FROM changes WHERE event_id = ? AND status = ?)",
-		eventID, scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING).Scan(&exists).Error
-	return exists, err
+func (s *Storage) PendingChange(ctx context.Context, eventID string) (*models.Change, error) {
+	var change models.Change
+	result := s.db.WithContext(ctx).Select("id", "event_revision").
+		Where("event_id = ? AND status = ?", eventID, scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING).Limit(1).Find(&change)
+	if result.Error != nil || result.RowsAffected == 0 {
+		return nil, result.Error
+	}
+	return &change, nil
+}
+
+func (s *Storage) RejectStaleChange(ctx context.Context, changeID string) error {
+	return s.db.WithContext(ctx).Model(&models.Change{}).
+		Where("id = ? AND status = ?", changeID, scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING).
+		Updates(map[string]any{
+			"status":      scheduleenum.ChangeStatus_CHANGE_STATUS_REJECTED,
+			"reviewer_id": "schedula",
+			"decided_at":  time.Now(),
+			"decision":    "Заявка закрыта, потому что занятие изменилось",
+		}).Error
 }
 
 type ChangeAccess struct {

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 
 test("Schedula uses 16 subject borders consistently across public and private events", async () => {
@@ -55,6 +57,8 @@ test("Schedula resolves valid week dates and copies only public calendar filters
         assert.deepEqual(mobileCalendarRange("2027-01-03"), { dateFrom: "2027-01-04", dateTo: "2027-01-09" });
         assert.deepEqual(mobileCalendarRange("2027-01-03", "2026-12-30", "2026-12-30"), { dateFrom: "2026-12-28", dateTo: "2027-01-02" });
         assert.deepEqual(mobileCalendarRange("2027-01-03", "2026-12-01", "2026-12-31"), { dateFrom: "2026-12-01", dateTo: "2026-12-31" });
+        assert.deepEqual(mobileCalendarRange("2027-01-03", "2026-12-30", "2026-12-30", true), { dateFrom: "2026-12-30", dateTo: "2026-12-30" });
+        assert.deepEqual(mobileCalendarRange("2027-01-03", "2026-12-01", "2026-12-31", true), { dateFrom: "2026-12-01", dateTo: "2026-12-31" });
         const params = publicScheduleParams(
             "?from=2026-01-01&group=401&subject=anatomy&type=1&layout=list&teacher=private&subgroup=2&sources=1,2&view=mine&back=private&x=unknown",
             "2026-12-28",
@@ -66,6 +70,82 @@ test("Schedula resolves valid week dates and copies only public calendar filters
     } finally {
         await vite.close();
     }
+});
+
+test("personal event links open a full group, course or room scope and restore the original query", async (t) => {
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)), configFile: false,
+        optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
+    });
+    t.after(() => vite.close());
+    const { calendarScopeParams } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.utils.ts");
+    const search = "view=mine&day=2026-12-09&layout=list&teacher=mine&rooms=id%3Dold&subject=old&type=2";
+    const from = "2026-12-07";
+    const to = "2026-12-12";
+    const group = calendarScopeParams(search, "groups", { group: "301", subgroup: "2", course: "3" }, from, to);
+    assert.deepEqual(Object.fromEntries(group), {
+        view: "groups", day: "2026-12-09", layout: "list", group: "301", subgroup: "2", course: "3", from, to, back: search,
+    });
+    const course = calendarScopeParams(group.toString(), "groups", { course: "3" }, from, to);
+    assert.deepEqual(Object.fromEntries(course), {
+        view: "groups", day: "2026-12-09", layout: "list", course: "3", from, to, back: search,
+    });
+    const room = calendarScopeParams(course.toString(), "groups", { site: "clinic", room: "307", day: undefined }, "2026-12-09", "2026-12-09");
+    assert.deepEqual(Object.fromEntries(room), {
+        view: "groups", layout: "list", site: "clinic", room: "307", from: "2026-12-09", to: "2026-12-09", back: search,
+    });
+});
+
+test("cabinet calendar keeps a selected semester and opens one week of it at a time", async (t) => {
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)), configFile: false,
+        optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
+    });
+    t.after(() => vite.close());
+    const { calendarWeekPage, calendarWeekDates } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.utils.ts");
+    const day = "2026-12-07";
+    assert.deepEqual(calendarWeekPage(day), {
+        start: day, dateFrom: day, dateTo: "2026-12-12", previous: undefined, next: undefined, paged: false,
+    });
+    assert.deepEqual(calendarWeekPage(day, "2026-11-01", "2027-01-31"), {
+        start: day, dateFrom: day, dateTo: "2026-12-13", previous: "2026-11-30", next: "2026-12-14", paged: true,
+    });
+    assert.deepEqual(calendarWeekPage(day, "2026-11-03", "2027-01-29", "2026-11-02"), {
+        start: "2026-11-02", dateFrom: "2026-11-03", dateTo: "2026-11-08", previous: undefined, next: "2026-11-09", paged: true,
+    });
+    assert.deepEqual(calendarWeekPage(day, "2026-11-03", "2027-01-29", "2027-02-01"), {
+        start: "2027-01-25", dateFrom: "2027-01-25", dateTo: "2027-01-29", previous: "2027-01-18", next: undefined, paged: true,
+    });
+    assert.deepEqual(calendarWeekDates("2026-12-28"), { dateFrom: "2026-12-28", dateTo: "2027-01-02" });
+    assert.deepEqual(calendarWeekPage(day, "2027-01-03"), {
+        start: "2026-12-28", dateFrom: "2027-01-03", dateTo: "2027-01-03", previous: undefined, next: undefined, paged: false,
+    });
+});
+
+test("transfer cards show the saved series dates before and after the decision", async (t) => {
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
+        optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
+    });
+    t.after(() => vite.close());
+    const { SchedulaChangeCard } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-change-queue.ui.tsx");
+    const { ChangeStatus } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb");
+    const render = (status: number, canDecide: boolean, seriesDates: string[], readOnly = false) => renderToStaticMarkup(
+        createElement(SchedulaChangeCard, { change: { status, canDecide, seriesDates, reviews: [], submittedAt: "2026-12-07T04:30:00Z" },
+            readOnly, onChanged() {} }),
+    );
+    const dates = ["2026-12-07", "2026-12-14"];
+    const pending = render(ChangeStatus.PENDING, true, dates);
+    assert.match(pending, /Даты серии · пн, 7 декабря · пн, 14 декабря/);
+    assert.match(pending, /Утвердить/);
+    assert.match(render(ChangeStatus.PENDING, false, dates, true), /Даты серии/);
+    for (const status of [ChangeStatus.APPROVED, ChangeStatus.REJECTED]) {
+        const decided = render(status, false, dates);
+        assert.match(decided, /Даты серии/);
+        assert.doesNotMatch(decided, /Утвердить/);
+    }
+    assert.match(render(ChangeStatus.APPROVED, false, dates.slice(0, 1)), /Даты серии/);
+    assert.doesNotMatch(render(ChangeStatus.APPROVED, false, []), /Даты серии/);
 });
 
 test("reloading Schedula resets the period and display mode while keeping calendar filters", async () => {

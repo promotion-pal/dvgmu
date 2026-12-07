@@ -27,9 +27,17 @@ func (h *Handler) boardInstructors(ctx context.Context, dep int32) ([]*pb.Instru
 }
 
 func (h *Handler) DepartmentBoardFetch(ctx context.Context, req *connect.Request[rpc.DepartmentBoardFetchRequest]) (*connect.Response[rpc.DepartmentBoardFetchResponse], error) {
-	teachers, err := h.boardInstructors(ctx, req.Msg.DepartmentId)
-	if err != nil {
+	department := req.Msg.DepartmentId
+	if err := require(slices.Contains(actorFromContext(ctx).AssignmentDepartments, department)); err != nil {
 		return nil, err
+	}
+	var teachers []*pb.Instructor
+	if !req.Msg.GetTermsOnly() {
+		var err error
+		teachers, err = h.departmentInstructors(ctx, nil, department)
+		if err != nil {
+			return nil, err
+		}
 	}
 	out, err := h.service.DepartmentBoard(ctx, req.Msg, teachers)
 	if err != nil {

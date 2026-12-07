@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	"dvgmu/schedula/internal/domain/models"
 	facilities "fesmu/contract/facilities/service"
 	scheduleenum "fesmu/contract/schedula/enum"
+	"gorm.io/gorm"
 )
 
 type DepartmentRoom struct {
@@ -144,9 +146,15 @@ func (s *Storage) ReassignSubject(ctx context.Context, subject models.Subject, e
 	return err == nil, err
 }
 
-func (s *Storage) DepartmentEvents(ctx context.Context, department int32, termID string) ([]models.Event, error) {
+func (s *Storage) DepartmentEvents(ctx context.Context, department int32, termID, lessonID string) ([]models.Event, error) {
 	var rows []models.Event
-	err := s.events(ctx).Where(`events.department_id = ? AND "Subject".department_id = events.department_id AND events.term_id = ? AND events.status IN ?`, department, termID, []scheduleenum.EventStatus{scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED}).Find(&rows).Error
+	query := s.events(ctx).Where(`events.department_id = ? AND "Subject".department_id = events.department_id AND events.term_id = ? AND events.status IN ?`, department, termID, []scheduleenum.EventStatus{scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED})
+	if lessonID != "" {
+		series := s.db.WithContext(ctx).Model(&models.Event{}).Select("series_id").
+			Where("id = ? AND department_id = ? AND term_id = ?", lessonID, department, termID)
+		query = query.Where("events.id = ? OR events.series_id IN (?, (?))", lessonID, lessonID, series)
+	}
+	err := query.Find(&rows).Error
 	return rows, err
 }
 
@@ -158,4 +166,55 @@ func (s *Storage) DepartmentSeriesDates(ctx context.Context, event models.Event)
 		Where("status IN ?", []scheduleenum.EventStatus{scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED}).
 		Distinct().Order("date").Pluck("date", &dates).Error
 	return dates, err
+}
+
+func (s *Storage) AssignDepartmentResources(ctx context.Context, events []models.Event, rooms bool) error {
+	type assignment struct {
+		ID               string              `json:"id"`
+		Revision         int32               `json:"revision"`
+		InstructorID     string              `json:"instructor_id"`
+		OtherInstructors []string            `json:"other_instructors"`
+		RoomID           *string             `json:"room_id"`
+		MeetingPoint     string              `json:"meeting_point"`
+		SharedResources  map[string][]string `json:"shared_resources"`
+	}
+	rows := make([]assignment, 0, len(events))
+	ids := make([]string, 0, len(events))
+	var allocations []models.EventRoom
+	for _, event := range events {
+		rows = append(rows, assignment{ID: event.ID, Revision: event.Revision,
+			InstructorID: event.InstructorID, OtherInstructors: event.OtherInstructors,
+			RoomID: event.RoomID, MeetingPoint: event.MeetingPoint, SharedResources: event.SharedResources})
+		if rooms {
+			ids = append(ids, event.ID)
+			allocations = append(allocations, event.Allocations...)
+		}
+	}
+	data, err := json.Marshal(rows)
+	if err != nil {
+		return err
+	}
+	db := s.db.WithContext(ctx)
+	result := db.Exec(`UPDATE events e SET revision = e.revision + 1, updated_at = ?,
+		instructor_id = a.instructor_id, other_instructors = a.other_instructors, room_id = a.room_id,
+		meeting_point = a.meeting_point, shared_resources = a.shared_resources
+		FROM jsonb_to_recordset(?::jsonb) a(id text, revision integer, instructor_id text,
+			other_instructors jsonb, room_id text, meeting_point text, shared_resources jsonb)
+		WHERE e.id = a.id AND e.deleted_at IS NULL AND e.status = ? AND e.revision = a.revision`,
+		time.Now(), string(data), scheduleenum.EventStatus_EVENT_STATUS_DRAFT)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != int64(len(rows)) {
+		return gorm.ErrRecordNotFound
+	}
+	if rooms {
+		if err := db.Where("event_id IN ?", ids).Delete(&models.EventRoom{}).Error; err != nil {
+			return err
+		}
+	}
+	if len(allocations) > 0 {
+		return db.Omit("Room").CreateInBatches(&allocations, 500).Error
+	}
+	return nil
 }

@@ -134,10 +134,12 @@ def check_calendars(stage, sessions, period, expected):
         visible = {key: value for key, value in expected.items()
                    if login not in (other_teacher, other_student) and
                    (not subgroup or not value["subgroup"] or value["subgroup"] == subgroup)}
+        allowed = {"canRequestChange", "canOpenChangeQueue"} if login in (teacher, other_teacher) else set()
         for personal in (True, False):
             data = schedule("ScheduleFetch", {"filter": period, "personal": personal, "includeDrafts": True}, cookie)
-            if any(value for key, value in data.items() if key.startswith("can")) or data.get("workloadDraftIds"):
-                raise ValueError(f"{stage}, {login}: доступны рабочие действия отдела")
+            capabilities = {key for key, value in data.items() if key.startswith("can") and value}
+            if capabilities != allowed or data.get("workloadDraftIds"):
+                raise ValueError(f"{stage}, {login}: неверные действия календаря {sorted(capabilities)}")
             events = data.get("events", [])
             if data.get("transfers") or len(events) != len(visible) or {e["id"] for e in events} != visible.keys():
                 raise ValueError(f"{stage}, {login}: состав личного календаря расходится с ожидаемым")

@@ -182,6 +182,20 @@ func TestDepartmentTransferRequests(t *testing.T) {
 	if _, err := decide("reviewer"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("stale move: %v", err)
 	}
+	deniedCreate("head", connect.CodeFailedPrecondition)
+	move.Revision = 2
+	replacement := create("head")
+	if replacement.Id == stale.Id || replacement.Before.Revision != 2 || !slices.ContainsFunc(queue("head", plannerDepartment, 5), func(c *pb.Change) bool {
+		return c.Id == stale.Id && c.Status == enums.ChangeStatus_CHANGE_STATUS_REJECTED && c.ReviewerId == "schedula" &&
+			c.DecidedAt != "" && c.Decision != "" && c.Before.Revision == 1 && c.After.Details.GetStartMinute() == start
+	}) {
+		t.Fatalf("stale move was not archived on resubmission: %v", replacement)
+	}
+	deniedCreate("head", connect.CodeAlreadyExists)
+	if _, err := decide("reviewer"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("superseded move was reopened: %v", err)
+	}
+	decision.Id = replacement.Id
 	decision.Approve, decision.Decision = false, "Назначения изменились"
 	if _, err := decide("reviewer"); err != nil {
 		t.Fatal(err)
@@ -216,7 +230,7 @@ func TestDepartmentTransferRequests(t *testing.T) {
 	if _, err := migrations.Up(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.ContainsFunc(queue("head", plannerDepartment, 5), func(c *pb.Change) bool {
+	if !slices.ContainsFunc(queue("head", plannerDepartment, 6), func(c *pb.Change) bool {
 		return c.Id == approved.Change.Id && slices.Equal(c.SeriesDates, dates)
 	}) {
 		t.Fatal("original and remaining dates were not restored for the legacy request")

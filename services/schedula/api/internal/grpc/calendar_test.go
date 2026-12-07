@@ -2,12 +2,14 @@ package grpc_test
 
 import (
 	"context"
+	"crypto/rand"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
 
 	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/service"
@@ -16,6 +18,112 @@ import (
 	scheduleenum "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
 )
+
+func TestCompactOfficeCalendar(t *testing.T) {
+	db := testDatabase(t)(t)
+	ctx := t.Context()
+	store := storage.New(db)
+	svc := service.New(store, time.UTC, nil)
+	site := &pb.Site{Id: "site", Name: "Корпус", Address: "Адрес", MeetingPoint: "Вход"}
+	if err := svc.SaveCatalog(ctx, &pb.Catalog{
+		Terms:    []*pb.Term{{Id: "term", Name: "Семестр", DateFrom: "2026-12-01", DateTo: "2026-12-31"}},
+		Subjects: []*pb.Subject{{Id: "subject", Name: "Дисциплина"}},
+		Sites:    []*pb.Site{site},
+		Rooms:    []*pb.Room{{Id: "room", Site: site, Name: "Аудитория", Capacity: 30, OpensAt: 480, ClosesAt: 1140}},
+		Holidays: []*pb.Holiday{{Date: "2026-12-09", Name: "Праздник"}, {Date: "2026-12-16", Name: "Праздник"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	lessonID, transferID, nextTransferID, draftID := rand.Text(), rand.Text(), rand.Text(), rand.Text()
+	for _, row := range []struct {
+		id    string
+		day   int
+		draft bool
+	}{{lessonID, 8, false}, {transferID, 9, false}, {nextTransferID, 16, false}, {draftID, 10, true}} {
+		status := scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED
+		if row.draft {
+			status = scheduleenum.EventStatus_EVENT_STATUS_DRAFT
+		}
+		if err := store.InsertEvents(ctx, []models.Event{{
+			ID: row.id, Revision: 5, Status: status, TermID: "term", SubjectID: "subject",
+			Type: scheduleenum.EventType_EVENT_TYPE_LECTURE, Audiences: []models.Audience{{Group: "301", Course: 3}},
+			InstructorID: "teacher", Date: new(time.Date(2026, 12, row.day, 0, 0, 0, 0, time.UTC)), StartMinute: new(int32(540)),
+			DurationMinutes: 45, RoomID: new("room"), MeetingPoint: "Кабинет", ExpectedAttendance: 20,
+		}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	token := rand.Text()
+	client, _ := startScheduleServer(t, db, testDirectory{}, token)
+	as := func(id string) map[string]string {
+		return map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": id}
+	}
+	filter := &pb.ScheduleFilter{DateFrom: "2026-12-07", DateTo: "2026-12-12"}
+	full, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{Filter: filter, IncludeDrafts: true}, as("scheduler")))
+	if err != nil || len(full.Msg.GetTransfers()) != 2 || len(full.Msg.GetEvents()) != 2 || full.Msg.GetCompactCalendar() {
+		t.Fatalf("full calendar: %v, %v", full, err)
+	}
+	getCalendar := func(user string, filter *pb.ScheduleFilter, byGroup bool) *rpc.ScheduleFetchResponse {
+		t.Helper()
+		result, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{
+			Filter: filter, IncludeDrafts: true, CompactCalendar: true, TransfersInRange: true, ByGroup: byGroup,
+		}, as(user)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result.Msg
+	}
+	compact := getCalendar("scheduler", filter, false)
+	if !compact.GetCompactCalendar() || len(compact.GetEvents()) != 2 || len(compact.GetTransfers()) != 1 || compact.Transfers[0].Id != transferID {
+		t.Fatalf("compact calendar: %v", compact)
+	}
+	summary, lesson := compact.Events[0], full.Msg.Events[0]
+	if summary.GetId() != lessonID || !proto.Equal(summary.GetSubject(), lesson.GetSubject()) ||
+		summary.GetRoom().GetName() != "Аудитория" || summary.GetRoom().GetSite().GetName() != "Корпус" ||
+		summary.GetDetails().GetTermId() != "" || summary.GetDetails().GetMeetingPoint() != "" ||
+		summary.GetRoom().GetSite().GetAddress() != "" || summary.GetRoom().GetCapacity() != 0 ||
+		summary.GetInstructorName() != lesson.GetInstructorName() {
+		t.Fatalf("compact event: %v", summary)
+	}
+	for _, event := range append(full.Msg.Events, full.Msg.Transfers...) {
+		response, err := client.CalendarEventFetch(ctx, signed(&rpc.CalendarEventFetchRequest{EventId: event.Id}, as("scheduler")))
+		if err != nil || !proto.Equal(response.Msg.GetEvent(), event) {
+			t.Fatalf("detail %s: %v, %v; want %v", event.Id, response, err, event)
+		}
+	}
+	for _, user := range []string{"student", "teacher", "reviewer", "head"} {
+		if _, err := client.CalendarEventFetch(ctx, signed(&rpc.CalendarEventFetchRequest{EventId: draftID}, as(user))); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("detail access for %s: %v", user, err)
+		}
+	}
+	if _, err := client.CalendarEventFetch(ctx, signed(&rpc.CalendarEventFetchRequest{EventId: rand.Text()}, as("scheduler"))); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("missing event: %v", err)
+	}
+	for _, tt := range []struct {
+		user    string
+		byGroup bool
+		set     func(*pb.ScheduleFilter)
+	}{
+		{"student", false, nil},
+		{"teacher", false, nil},
+		{"student", true, func(f *pb.ScheduleFilter) { f.Group = "301" }},
+		{"scheduler", false, func(f *pb.ScheduleFilter) { f.Group = "301" }},
+		{"scheduler", false, func(f *pb.ScheduleFilter) { f.Audiences = []*pb.Audience{{Group: "301"}} }},
+		{"scheduler", false, func(f *pb.ScheduleFilter) { f.Course = 3 }},
+		{"scheduler", false, func(f *pb.ScheduleFilter) { f.SiteId = "site" }},
+		{"scheduler", false, func(f *pb.ScheduleFilter) { f.RoomId = "room" }},
+		{"scheduler", false, func(f *pb.ScheduleFilter) { f.RoomIds = []string{"room"} }},
+	} {
+		query := proto.CloneOf(filter)
+		if tt.set != nil {
+			tt.set(query)
+		}
+		result := getCalendar(tt.user, query, tt.byGroup)
+		if result.CompactCalendar || len(result.Events) == 0 || !proto.Equal(result.Events[0], lesson) {
+			t.Fatalf("full event for %s (%v): %v", tt.user, query, result)
+		}
+	}
+}
 
 func TestPersonalUpcomingMoves(t *testing.T) {
 	db := testDatabase(t)(t)
@@ -457,6 +565,17 @@ func TestPublicArchiveSeparatesTerms(t *testing.T) {
 	filtered, err := archive.PublicSchedule(ctx, &rpc.PublicScheduleFetchRequest{Filter: &pb.ScheduleFilter{DateFrom: mixed.DateFrom, DateTo: mixed.DateTo, Group: "402"}})
 	if err != nil || len(filtered.Events) != 0 || !slices.Equal(filtered.GroupOptions.GetGroups(), []string{"301"}) {
 		t.Fatalf("filtered events and unfiltered public options: %v, %v", filtered, err)
+	}
+	options, err := archive.PublicSchedule(ctx, &rpc.PublicScheduleFetchRequest{
+		Filter: &pb.ScheduleFilter{DateFrom: mixed.DateFrom, DateTo: mixed.DateTo, Group: "402"}, FilterOptionsOnly: true,
+	})
+	if err != nil || len(options.Events) != 0 || options.AcademicWeek != view.AcademicWeek ||
+		!slices.Equal(options.GroupOptions.GetGroups(), []string{"301"}) || len(options.Subjects) != 1 || options.Subjects[0].Id != "archive" ||
+		len(options.Sites) != 1 || options.Sites[0].Id != "archive" || len(options.Rooms) != 1 || options.Rooms[0].SiteId != "archive" {
+		t.Fatalf("public options without events: %v, %v", options, err)
+	}
+	if _, err := archive.PublicSchedule(ctx, &rpc.PublicScheduleFetchRequest{Filter: mixed, FilterOptionsOnly: true, OmitFilterOptions: true}); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("contradictory archive projections: %v", err)
 	}
 	for _, group := range []string{"301", "402"} {
 		feed, err := archive.PublicSchedule(ctx, &rpc.PublicScheduleFetchRequest{

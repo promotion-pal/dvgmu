@@ -28,8 +28,8 @@ import { SchedulaChangeQueue } from "./schedula-change-queue.ui";
 import { SchedulaTransferDialog } from "./schedula-transfer-request.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
 import { schedulaClient } from "./schedula.api";
-import { useSchedula, useSchedulaDesktop } from "./schedula.fn";
-import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarViewParams, dateLabel, eventFields, eventInstructors, eventTypes, isSunday, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, skipSunday, today, workloadSearch, type CalendarAudience } from "./schedula.utils";
+import { useCalendarEvent, useSchedula, useSchedulaDesktop } from "./schedula.fn";
+import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarScopeParams, calendarViewParams, dateLabel, eventFields, eventInstructors, eventTypes, isSunday, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, skipSunday, today, workloadSearch, type CalendarAudience } from "./schedula.utils";
 import { CalendarEventGroup, EventCard, MobileCalendarNav, WeekGrid, type CalendarEvent } from "./schedula-calendar-grid.ui";
 
 type EditorState = { kind: "event"; event: Event } | { kind: "change" | "move" | "request" | "departmentRequest"; event: Event };
@@ -42,7 +42,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const teacher = roles?.includes(UserRole.TEACHER) ?? false;
     const student = roles?.includes(UserRole.STUDENT) ?? false;
     const admin = roles?.includes(UserRole.ADMIN) ?? false;
-    const { search, hash, state: locationState } = useLocation();
+    const { search, hash, state: locationState, key: locationKey } = useLocation();
     const navigate = useNavigate();
     const mobile = useIsMobile();
     const desktop = useSchedulaDesktop();
@@ -51,8 +51,8 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const [lastAudiences, setLastAudiences] = useState<CalendarAudience[]>([]);
     const [lastRoomIds, setLastRoomIds] = useState<string[]>([]);
     const personalTabs = !publicView && (student || teacher);
-    const { filter, setFilter, dateFrom, dateTo, groupView, movesView, personal: requestedPersonal, managesSchedule, state, catalog, catalogError, reload, groups, roomOptions, selectedAudiences, audienceError, loadingAudiences } =
-        useSchedula(publicView, personalTabs && !admin, personalTabs, filtersOpen, mobile ? calendarDay : undefined);
+    const { filter, setFilter, dateFrom, dateTo, range, page, version, groupView, movesView, personal: requestedPersonal, managesSchedule, state, catalog, catalogError, reload, groups, roomOptions, publicOptions, selectedAudiences, audienceError, loadingAudiences } =
+        useSchedula(publicView, personalTabs && !admin, personalTabs, filtersOpen, calendarDay, mobile, userId);
     const [editor, setEditor] = useState<EditorState>();
     const [departmentRequests, setDepartmentRequests] = useState(false);
     const [removing, setRemoving] = useState(false);
@@ -76,10 +76,12 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const lastDay = to && skipSunday(to, -1);
     const week = internal?.academicWeek ?? external?.academicWeek ?? 0;
     const lists = catalog?.catalog;
-    const currentTerm = lists?.terms.find((term) => term.dateFrom === from && term.dateTo === to);
-    const sites = lists?.sites ?? external?.sites;
+    const rangeFrom = range.dateFrom ?? from;
+    const rangeTo = range.dateTo ?? to;
+    const currentTerm = lists?.terms.find((term) => term.dateFrom === rangeFrom && term.dateTo === rangeTo);
+    const sites = lists?.sites ?? publicOptions?.sites;
     const siteNames = new Map(sites?.map(({ id, name }) => [id, name]));
-    const rooms = lists?.rooms.map(({ id, name, site }) => ({ id, name, siteId: site?.id ?? "" })) ?? external?.rooms;
+    const rooms = lists?.rooms.map(({ id, name, site }) => ({ id, name, siteId: site?.id ?? "" })) ?? publicOptions?.rooms;
     const selectOptions = (rows: { id: string; name: string }[] = [], selected?: string) => {
         const options = rows.map(({ id, name }) => ({ value: id, label: name }));
         if (selected && !options.some((item) => item.value === selected)) options.push({ value: selected, label: selected });
@@ -129,7 +131,10 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const oneDay = Boolean(from && to && from === to);
     const weekRange = Boolean(from && to && to > from && to <= addDays(from, 6));
     const showGrid = !mobile && !movesView && weekRange && !list;
-    const initialDay = filter.dateFrom ?? filter.dateTo ?? skipSunday(calendarDay);
+    const selectedWeekIncludesToday = from && to && from <= calendarDay && calendarDay <= to;
+    const initialDay = page?.paged
+        ? (selectedWeekIncludesToday ? skipSunday(calendarDay) : page.dateFrom)
+        : (filter.dateFrom ?? filter.dateTo ?? skipSunday(calendarDay));
     const activeDay = from && to ? scheduleDayInRange(filter.day && from <= filter.day && filter.day <= to ? filter.day : initialDay, from, to) : from;
     const chooseFilters = groupView && !selectedGroups.length && !filter.course && !selectedRoomIds.length;
     const changeView = (view: "mine" | "transfers" | "groups" | "all") => {
@@ -148,11 +153,14 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
         else params.delete("tab");
         navigate({ search: params.toString() }, { replace: true });
     };
-    const selectRange = (dateFrom: string, dateTo = dateFrom) => setFilter((f) => ({ ...f, dateFrom, dateTo, day: undefined }));
+    const selectRange = (dateFrom: string, dateTo = dateFrom) => setFilter((f) => ({ ...f, dateFrom, dateTo, day: undefined, week: undefined }));
+    const selectPage = (week?: string) => {
+        if (week) setFilter((f) => ({ ...f, week, day: undefined }));
+    };
     const changeLayout = (nextList: boolean) => setFilter((f) => {
         if (nextList) return { ...f, layout: "list" };
         const layout = mobile ? undefined : "grid";
-        if (f.layout === "list") return { ...f, layout, dateFrom: undefined, dateTo: undefined, day: undefined };
+        if (f.layout === "list") return { ...f, layout, dateFrom: undefined, dateTo: undefined, day: undefined, week: undefined };
         return { ...f, layout };
     });
     const move = (step: number) => {
@@ -184,40 +192,24 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     };
     const shareUrl = publicLink();
     const back = new URLSearchParams(search).get("back");
-    const backParams = new URLSearchParams(back ?? search);
+    const backParams = new URLSearchParams(back ?? "");
     backParams.delete("back");
-    const scopeBack = backParams.toString();
-    const scopeLink = (filters: Record<string, string | undefined>) => {
-        const params = new URLSearchParams(search);
-        for (const [key, value] of Object.entries(filters)) {
-            if (value) params.set(key, value);
-            else params.delete(key);
-        }
-        if (from && to) {
-            params.set("from", from);
-            params.set("to", to);
-        }
-        if (!publicView) params.set("view", reader ? "mine" : "all");
-        params.set("back", scopeBack);
-        return "?" + params.toString();
-    };
-    const audienceLink: AudienceLink = (group, course, subgroup) => scopeLink({
-        group, course: course ? String(course) : undefined, subgroup: publicView ? undefined : subgroup, audiences: undefined,
-    });
+    const scopeView = publicView ? undefined : reader ? "groups" : "all";
+    const audienceLink: AudienceLink = (group, course, subgroup) => "?" + calendarScopeParams(search, scopeView, {
+        group, course: course ? String(course) : undefined, subgroup: publicView ? undefined : subgroup,
+    }, from, to).toString();
     const venueLink: VenueLink = (event, room = event.room) => {
-        const params = new URLSearchParams(scopeLink({
-            site: room?.site?.id, room: room?.id,
-            group: undefined, subgroup: undefined, audiences: undefined, course: undefined, teacher: undefined, subject: undefined, type: undefined,
-        }));
-        if (event.details?.date) {
-            params.delete("day");
-            params.set("from", event.details.date);
-            params.set("to", event.details.date);
-        }
-        return "?" + params.toString();
+        const date = event.details?.date;
+        return "?" + calendarScopeParams(search, scopeView, {
+            site: room?.site?.id, room: room?.id, ...(date ? { day: undefined } : {}),
+        }, date || from, date || to).toString();
     };
     const selectedId = new URLSearchParams(hash.slice(1)).get("event");
-    const selected = selectedId ? (events.find(({ id }) => id === selectedId) ?? transfers.find(({ id }) => id === selectedId)) : undefined;
+    const listedEvent = selectedId ? (events.find(({ id }) => id === selectedId) ?? transfers.find(({ id }) => id === selectedId)) : undefined;
+    const loadDetails = !!(internal?.compactCalendar && listedEvent);
+    const detail = useCalendarEvent(loadDetails ? selectedId ?? undefined : undefined, locationKey, version, userId);
+    const selected = loadDetails ? detail.current?.event : listedEvent;
+    const loadingDetails = !state || loadDetails && !detail.current;
     const eventLink = (event: CalendarEvent) => ({
         search,
         hash: new URLSearchParams({ event: event.id }).toString(),
@@ -270,7 +262,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
         bucket.push(item);
         days.set(date, bucket);
     }
-    const visibleDays = [...days].filter(([day]) => !mobile || movesView || !activeDay ||
+    const visibleDays = [...days].filter(([day]) => !mobile || movesView || page?.paged && list || !activeDay ||
         (mobileDayView ? day === activeDay : !day || day >= activeDay)).sort(([a], [b]) => a.localeCompare(b));
     const selectedFields = selected && eventFields(selected);
     const selectedEdit = selected?.$typeName === "contract.schedula.entity.Event" ? editEvent(selected) : undefined;
@@ -329,7 +321,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     return (
         <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen} className="min-w-0 space-y-5">
             {!movesView && back !== null && <Button asChild size="sm" variant="ghost">
-                <Link replace to={{ search: scopeBack }}><ChevronLeftIcon />К исходной выборке</Link>
+                <Link replace to={{ search: backParams.toString() }}><ChevronLeftIcon />К исходной выборке</Link>
             </Button>}
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -358,19 +350,24 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
             {mobile && !movesView && from && to && <MobileCalendarNav from={from} to={to} day={activeDay}
                 today={calendarDay} days={days} loaded={!!(internal || external) && !chooseFilters} list={list}
                 onDay={(day) => {
-                    if (day < from || day > to) selectRange(day);
+                    if (page?.paged) {
+                        if (day < from || day > to) selectPage(day);
+                        else setFilter((f) => ({ ...f, day, week: page.start }));
+                    } else if (day < from || day > to) selectRange(day);
                     else setFilter((f) => ({ ...f, dateFrom: from, dateTo: to, day }));
                 }}
-                onList={changeLayout}
+                onList={changeLayout} paging={page?.paged ? page : undefined}
                 onToday={() => selectRange(calendarDay)} canLeaveRange={oneDay || weekRange} />}
             {!mobile && !movesView && <div className="flex flex-wrap items-center gap-2">
-                {(oneDay || weekRange) && <Button size="icon-sm" variant="ghost" aria-label="Предыдущий период"
-                    onClick={() => move(oneDay ? -1 : -7)}><ChevronLeftIcon /></Button>}
+                {(page?.paged || oneDay || weekRange) && <Button size="icon-sm" variant="ghost" aria-label="Предыдущий период"
+                    disabled={page?.paged && !page.previous}
+                    onClick={() => page?.paged ? selectPage(page.previous) : move(oneDay ? -1 : -7)}><ChevronLeftIcon /></Button>}
                 {firstDay && lastDay && firstDay <= lastDay && <strong className="text-sm">
                     {firstDay === lastDay ? dateLabel(firstDay) : `${dateLabel(firstDay)} – ${dateLabel(lastDay)}`}
                 </strong>}
-                {(oneDay || weekRange) && <Button size="icon-sm" variant="ghost" aria-label="Следующий период"
-                    onClick={() => move(oneDay ? 1 : 7)}><ChevronRightIcon /></Button>}
+                {(page?.paged || oneDay || weekRange) && <Button size="icon-sm" variant="ghost" aria-label="Следующий период"
+                    disabled={page?.paged && !page.next}
+                    onClick={() => page?.paged ? selectPage(page.next) : move(oneDay ? 1 : 7)}><ChevronRightIcon /></Button>}
                 <Button size="sm" variant="ghost" disabled={isSunday(calendarDay)} onClick={() => selectRange(calendarDay)}>Сегодня</Button>
                 <div className="flex flex-wrap gap-1" role="group" aria-label="Масштаб расписания">
                     <Button size="sm" variant={oneDay ? "secondary" : "ghost"} aria-pressed={oneDay}
@@ -394,20 +391,20 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                 {list && <fieldset className="min-w-0">
                     <legend className="mb-1 text-xs font-medium text-muted-foreground">Период</legend>
                     <div className="flex flex-wrap items-center gap-1.5">
-                        <SchedulaDateField label="Период: с" hideLabel clearable excludeSunday value={from} onChange={(next) => {
-                            if (next) selectRange(next, to && to >= next ? to : next);
-                            else setFilter((f) => ({ ...f, dateFrom: undefined, dateTo: undefined, day: undefined }));
+                        <SchedulaDateField label="Период: с" hideLabel clearable excludeSunday value={rangeFrom} onChange={(next) => {
+                            if (next) selectRange(next, rangeTo && rangeTo >= next ? rangeTo : next);
+                            else setFilter((f) => ({ ...f, dateFrom: undefined, dateTo: undefined, day: undefined, week: undefined }));
                         }} />
                         <span aria-hidden="true" className="text-muted-foreground">–</span>
-                        <SchedulaDateField label="Период: по" hideLabel clearable excludeSunday value={to} min={from}
-                            onChange={(next) => { if (from || next) selectRange(from || next, next || from); }} />
+                        <SchedulaDateField label="Период: по" hideLabel clearable excludeSunday value={rangeTo} min={rangeFrom}
+                            onChange={(next) => { if (rangeFrom || next) selectRange(rangeFrom || next, next || rangeFrom); }} />
                     </div>
                 </fieldset>}
                 {list && !!lists?.terms.length && <CommonFilterSelect searchable label="Семестр" value={currentTerm?.id} allLabel="Выбрать семестр"
                     options={selectOptions(lists.terms)} onChange={(id) => {
                         const term = lists.terms.find((item) => item.id === id);
                         if (term) selectRange(term.dateFrom, term.dateTo);
-                        else setFilter((f) => ({ ...f, dateFrom: undefined, dateTo: undefined, day: undefined }));
+                        else setFilter((f) => ({ ...f, dateFrom: undefined, dateTo: undefined, day: undefined, week: undefined }));
                     }} />}
                 {(!reader || groupView) && <CommonFilterSelect searchable label="Курс" value={filter.course?.toString()} allLabel="Все"
                         onChange={(course) => setFilter((f) => ({ ...f, ...(groupView ? calendarAudienceFilter([]) : {}), course: course ? Number(course) : undefined }))}
@@ -419,7 +416,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                         options={selectOptions(catalog?.instructors, filter.instructorId)}
                         onChange={(instructorId) => setFilter((f) => ({ ...f, instructorId }))} />}
                     <CommonFilterSelect searchable label="Дисциплина" allLabel="Все" value={filter.subjectId}
-                        options={selectOptions(lists?.subjects ?? external?.subjects, filter.subjectId)}
+                        options={selectOptions(lists?.subjects ?? publicOptions?.subjects, filter.subjectId)}
                         onChange={(subjectId) => setFilter((f) => ({ ...f, subjectId }))} />
                     <CommonFilterSelect searchable label="Корпус или база" allLabel="Все" value={filter.siteId}
                         options={selectOptions(sites, filter.siteId)}
@@ -482,12 +479,13 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                     }
                 }}>
                     <DialogHeader>
-                        <DialogTitle>{selected?.subject?.name ?? (state ? "Занятие недоступно" : "Загрузка занятия")}</DialogTitle>
+                        <DialogTitle>{selected?.subject?.name || listedEvent?.subject?.name || (loadingDetails ? "Загрузка занятия" : "Занятие недоступно")}</DialogTitle>
                         <DialogDescription>
-                            {selectedFields ? dateLabel(selectedFields.date, movesView) : state ? "Проверьте ссылку или откройте занятие из расписания." :
-                                movesView ? "Загружаем занятие." : "Загружаем выбранный период."}
+                            {selectedFields ? dateLabel(selectedFields.date, movesView) : loadingDetails ? "Загружаем занятие." :
+                                detail.current?.error ? "Не удалось загрузить занятие." : "Проверьте ссылку или откройте занятие из расписания."}
                         </DialogDescription>
                     </DialogHeader>
+                    {detail.current?.error && <CommonServiceError service="schedula" hint={detail.current.error.rawMessage} onRetry={detail.retry} />}
                     {selected && <SchedulaEventDetails key={selected.id + ":" + ("revision" in selected ? selected.revision : "")}
                         event={selected} audienceLink={groupView || movesView ? undefined : audienceLink} venueLink={groupView || movesView ? undefined : venueLink}
                         withWorkload={!movesView && !groupView && !!(internal?.canEdit || internal?.canPublish)} canCancel={!!publishedEvent}

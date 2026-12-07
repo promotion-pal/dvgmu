@@ -3,10 +3,13 @@ package service
 import (
 	"cmp"
 	"context"
+	"errors"
 	"maps"
 	"slices"
 	"strings"
 	"time"
+
+	"connectrpc.com/connect"
 
 	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/storage"
@@ -46,6 +49,12 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 	result.GroupOptionsIncluded = groupOptionsIncluded
 	hasAudience := f.GetGroup() != "" || len(f.GetAudiences()) > 0 || f.GetCourse() != 0
 	hasRoom := f.GetRoomId() != "" || len(f.GetRoomIds()) > 0
+	result.CompactCalendar = input.GetCompactCalendar() && compactCalendarAllowed(actor) &&
+		!input.GetPersonal() && !byGroup && !hasAudience && !hasRoom && f.GetSiteId() == "" && f.GetSubgroup() == ""
+	snapshot := eventSnapshot
+	if result.CompactCalendar {
+		snapshot = calendarEventSnapshot
+	}
 	withDrafts := !byGroup && input.IncludeDrafts && actor.CanSeeDrafts() && !input.Personal
 	loadDrafts := withDrafts || !byGroup && groupOptionsIncluded && actor.CanSeeDrafts()
 	personal := !byGroup && (actor.personalOnly() || (input.Personal && !hasAudience))
@@ -111,14 +120,14 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 	}
 	for _, e := range events {
 		if e, visible := visibleEvent(e); visible {
-			result.Events = append(result.Events, eventSnapshot(e, e.Status))
+			result.Events = append(result.Events, snapshot(e, e.Status))
 			if result.ArchiveLinks != nil && e.Timed() && (e.Status == published || e.Status == cancelled) &&
 				slices.Contains(s.publicArchiveTerms, e.TermID) {
 				result.ArchiveLinks.EventIds = append(result.ArchiveLinks.EventIds, e.ID)
 			}
 		}
 	}
-	transfers, err := s.store.Transfers(ctx, from, to, loadDrafts, scope)
+	transfers, err := s.store.Transfers(ctx, from, to, loadDrafts, scope, input.GetTransfersInRange())
 	if err != nil {
 		return nil, err
 	}
@@ -128,7 +137,7 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 			if status == published {
 				status = scheduleenum.EventStatus_EVENT_STATUS_TRANSFER
 			}
-			result.Transfers = append(result.Transfers, eventSnapshot(e, status))
+			result.Transfers = append(result.Transfers, snapshot(e, status))
 		}
 	}
 	if !byGroup && (actor.CanEdit && withDrafts || actor.CanViewReports) {
@@ -212,6 +221,34 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 	return result, nil
 }
 
+func compactCalendarAllowed(actor Actor) bool {
+	return actor.CanSeeDrafts() && !actor.Student && !actor.Teacher
+}
+
+func (s *Service) CalendarEvent(ctx context.Context, id string, actor Actor) (*pb.Event, error) {
+	if !compactCalendarAllowed(actor) {
+		return nil, denied()
+	}
+	event, err := eventByID(ctx, s.store, id)
+	if err != nil {
+		return nil, err
+	}
+	if onSunday(event) || (event.Status != draft && event.Status != published && event.Status != cancelled) {
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("занятие не найдено"))
+	}
+	status := event.Status
+	if status == published && event.Date != nil {
+		holiday, err := s.store.FirstHoliday(ctx, []time.Time{*event.Date})
+		if err != nil {
+			return nil, err
+		}
+		if holiday != nil {
+			status = scheduleenum.EventStatus_EVENT_STATUS_TRANSFER
+		}
+	}
+	return eventSnapshot(event, status), nil
+}
+
 func (s *Service) upcomingMoves(ctx context.Context, actor Actor) ([]*pb.Event, error) {
 	if !actor.Student && !actor.Teacher {
 		return nil, denied()
@@ -277,55 +314,57 @@ func (s *Service) PublicSchedule(ctx context.Context, in *rpc.PublicScheduleFetc
 	result := &rpc.PublicScheduleFetchResponse{
 		DateFrom: from.Format(time.DateOnly), DateTo: to.Format(time.DateOnly),
 	}
-	var group string
-	if in.GetOmitFilterOptions() {
-		group = f.GetGroup()
-	} else {
+	if in.GetFilterOptionsOnly() && in.GetOmitFilterOptions() {
+		return nil, invalid("выберите один режим загрузки фильтров")
+	}
+	if !in.GetOmitFilterOptions() {
 		result.GroupOptions = &rpc.PublicScheduleGroupOptions{}
 	}
 	if len(s.publicArchiveTerms) == 0 {
 		return result, nil
 	}
-	term, events, err := s.store.PublicArchive(ctx, from, to, s.publicArchiveTerms, group)
+	term, err := s.store.PublicArchiveTerm(ctx, from, to, s.publicArchiveTerms)
 	if err != nil {
 		return nil, err
 	}
+	if term.ID == "" {
+		return result, nil
+	}
 	result.AcademicWeek = weekInTerm(from, term)
+	if !in.GetFilterOptionsOnly() {
+		events, err := s.store.PublicArchiveEvents(ctx, from, to, s.publicArchiveTerms, f.GetGroup())
+		if err != nil {
+			return nil, err
+		}
+		for _, e := range events {
+			if matchesEvent(e, f) {
+				result.Events = append(result.Events, publicEventProto(e))
+			}
+		}
+	}
+	if result.GroupOptions == nil {
+		return result, nil
+	}
+	options, err := s.store.PublicArchiveOptions(ctx, from, to, s.publicArchiveTerms)
+	if err != nil {
+		return nil, err
+	}
 	subjects := make(map[string]*pb.Subject)
 	sites, rooms := make(map[string]*pb.PublicOption), make(map[string]*pb.PublicOption)
-	groups := make(map[string]struct{})
-	for _, e := range events {
-		if onSunday(e) || !e.Timed() {
-			continue
-		}
-		if matchesEvent(e, f) {
-			result.Events = append(result.Events, publicEventProto(e))
-		}
-		if in.GetOmitFilterOptions() {
-			continue
-		}
-		for _, a := range e.Audiences {
-			groups[a.Group] = struct{}{}
-		}
-		if subjects[e.SubjectID] == nil {
-			subjects[e.SubjectID] = subjectProto(e.Subject)
-		}
-		for _, use := range e.RoomUses() {
-			r := use.Room
-			if r.SiteID != "" && sites[r.SiteID] == nil {
-				sites[r.SiteID] = &pb.PublicOption{Id: r.SiteID, Name: r.Site.Name}
-			}
-			if rooms[r.ID] == nil {
-				rooms[r.ID] = &pb.PublicOption{Id: r.ID, Name: r.Name, SiteId: r.SiteID}
-			}
+	for _, subject := range options.Subjects {
+		subjects[subject.ID] = subjectProto(subject)
+	}
+	for _, room := range options.Rooms {
+		rooms[room.ID] = &pb.PublicOption{Id: room.ID, Name: room.Name, SiteId: room.SiteID}
+		if room.SiteID != "" && sites[room.SiteID] == nil {
+			sites[room.SiteID] = &pb.PublicOption{Id: room.SiteID, Name: room.SiteName}
 		}
 	}
 	result.Subjects = sortedOptions(subjects)
 	result.Sites = sortedOptions(sites)
 	result.Rooms = sortedOptions(rooms)
-	if result.GroupOptions != nil {
-		result.GroupOptions.Groups = slices.Sorted(maps.Keys(groups))
-	}
+	slices.Sort(options.Groups)
+	result.GroupOptions.Groups = options.Groups
 	return result, nil
 }
 

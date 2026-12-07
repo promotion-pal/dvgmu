@@ -90,30 +90,37 @@ func (s *Storage) UpcomingMoves(ctx context.Context, from time.Time, includeCanc
 
 func findCalendarEvents(query *gorm.DB, from, to time.Time, drafts bool) ([]models.Event, error) {
 	var events []models.Event
-	query = query.Where(`(events.status = ? OR NOT EXISTS (SELECT 1 FROM holidays WHERE holidays.date = events.date))`,
-		scheduleenum.EventStatus_EVENT_STATUS_CANCELLED)
-	if drafts {
-		query = query.Where("(events.date BETWEEN ? AND ? OR (events.date IS NULL AND events.status = ?))", from, to, scheduleenum.EventStatus_EVENT_STATUS_DRAFT)
-	} else {
-		query = query.Where("events.date BETWEEN ? AND ? AND events.status IN ?", from, to, []scheduleenum.EventStatus{
-			scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED, scheduleenum.EventStatus_EVENT_STATUS_CANCELLED,
-		})
-	}
-	err := query.Find(&events).Error
+	err := calendarEventsInRange(query, from, to, drafts).Find(&events).Error
 	return events, err
 }
 
-func (s *Storage) Transfers(ctx context.Context, from, to time.Time, drafts bool, personal *PersonalCalendar) ([]models.Event, error) {
+func calendarEventsInRange(query *gorm.DB, from, to time.Time, drafts bool) *gorm.DB {
+	query = query.Where(`(events.status = ? OR NOT EXISTS (SELECT 1 FROM holidays WHERE holidays.date = events.date))`,
+		scheduleenum.EventStatus_EVENT_STATUS_CANCELLED)
+	if drafts {
+		return query.Where("(events.date BETWEEN ? AND ? OR (events.date IS NULL AND events.status = ?))", from, to, scheduleenum.EventStatus_EVENT_STATUS_DRAFT)
+	}
+	return query.Where("events.date BETWEEN ? AND ? AND events.status IN ?", from, to, []scheduleenum.EventStatus{
+		scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED, scheduleenum.EventStatus_EVENT_STATUS_CANCELLED,
+	})
+}
+
+func (s *Storage) Transfers(ctx context.Context, from, to time.Time, drafts bool, personal *PersonalCalendar, inRange bool) ([]models.Event, error) {
 	var events []models.Event
 	statuses := []scheduleenum.EventStatus{scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED}
 	if drafts {
 		statuses = append(statuses, scheduleenum.EventStatus_EVENT_STATUS_DRAFT)
 	}
-	err := personal.filter(s.events(ctx)).
+	query := personal.filter(s.events(ctx)).
 		Joins("JOIN holidays ON holidays.date = events.date").
-		Joins("JOIN terms ON terms.id = events.term_id").
-		Where("terms.date_from <= ? AND terms.date_to >= ? AND events.status IN ?", to, from, statuses).
-		Find(&events).Error
+		Where("events.status IN ?", statuses)
+	if inRange {
+		query = query.Where("events.date BETWEEN ? AND ?", from, to)
+	} else {
+		query = query.Joins("JOIN terms ON terms.id = events.term_id").
+			Where("terms.date_from <= ? AND terms.date_to >= ?", to, from)
+	}
+	err := query.Find(&events).Error
 	return events, err
 }
 
