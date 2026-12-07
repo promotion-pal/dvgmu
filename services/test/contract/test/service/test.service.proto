@@ -98,6 +98,7 @@ message TestSessionIssueRequest {
   google.protobuf.Timestamp opens_at = 6;
   google.protobuf.Timestamp closes_at = 7;
   int32 question_count = 8;
+  optional bool show_result = 9;
 }
 
 message SessionTargetInput {
@@ -119,6 +120,7 @@ message TestSessionUpdateRequest {
   google.protobuf.Timestamp closes_at = 7;
   int32 question_count = 8;
   contract.test.entity.SessionStatus status = 9;
+  optional bool show_result = 10;
 }
 message TestSessionUpdateResponse { contract.test.entity.TestSession session = 1; }
 message TestSessionsListRequest { contract.test.entity.TestType type = 1; }

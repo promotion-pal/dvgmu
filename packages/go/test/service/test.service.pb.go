@@ -738,6 +738,7 @@ type TestSessionIssueRequest struct {
 	OpensAt         *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=opens_at,json=opensAt,proto3" json:"opens_at,omitempty"`
 	ClosesAt        *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=closes_at,json=closesAt,proto3" json:"closes_at,omitempty"`
 	QuestionCount   int32                  `protobuf:"varint,8,opt,name=question_count,json=questionCount,proto3" json:"question_count,omitempty"`
+	ShowResult      *bool                  `protobuf:"varint,9,opt,name=show_result,json=showResult,proto3,oneof" json:"show_result,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -826,6 +827,13 @@ func (x *TestSessionIssueRequest) GetQuestionCount() int32 {
 		return x.QuestionCount
 	}
 	return 0
+}
+
+func (x *TestSessionIssueRequest) GetShowResult() bool {
+	if x != nil && x.ShowResult != nil {
+		return *x.ShowResult
+	}
+	return false
 }
 
 type SessionTargetInput struct {
@@ -959,6 +967,7 @@ type TestSessionUpdateRequest struct {
 	ClosesAt        *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=closes_at,json=closesAt,proto3" json:"closes_at,omitempty"`
 	QuestionCount   int32                  `protobuf:"varint,8,opt,name=question_count,json=questionCount,proto3" json:"question_count,omitempty"`
 	Status          entity.SessionStatus   `protobuf:"varint,9,opt,name=status,proto3,enum=contract.test.entity.SessionStatus" json:"status,omitempty"`
+	ShowResult      *bool                  `protobuf:"varint,10,opt,name=show_result,json=showResult,proto3,oneof" json:"show_result,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1054,6 +1063,13 @@ func (x *TestSessionUpdateRequest) GetStatus() entity.SessionStatus {
 		return x.Status
 	}
 	return entity.SessionStatus(0)
+}
+
+func (x *TestSessionUpdateRequest) GetShowResult() bool {
+	if x != nil && x.ShowResult != nil {
+		return *x.ShowResult
+	}
+	return false
 }
 
 type TestSessionUpdateResponse struct {
@@ -2129,7 +2145,7 @@ const file_test_service_test_service_proto_rawDesc = "" +
 	"\x10TestFetchRequest\x12\x17\n" +
 	"\atest_id\x18\x01 \x01(\x03R\x06testId\"C\n" +
 	"\x11TestFetchResponse\x12.\n" +
-	"\x04test\x18\x01 \x01(\v2\x1a.contract.test.entity.TestR\x04test\"\xb7\x03\n" +
+	"\x04test\x18\x01 \x01(\v2\x1a.contract.test.entity.TestR\x04test\"\xed\x03\n" +
 	"\x17TestSessionIssueRequest\x12\x17\n" +
 	"\atest_id\x18\x01 \x01(\x03R\x06testId\x125\n" +
 	"\x04mode\x18\x02 \x01(\x0e2!.contract.test.entity.SessionModeR\x04mode\x12C\n" +
@@ -2138,7 +2154,10 @@ const file_test_service_test_service_proto_rawDesc = "" +
 	"\x10duration_minutes\x18\x05 \x01(\x05R\x0fdurationMinutes\x125\n" +
 	"\bopens_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\aopensAt\x127\n" +
 	"\tcloses_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bclosesAt\x12%\n" +
-	"\x0equestion_count\x18\b \x01(\x05R\rquestionCount\"\xa7\x01\n" +
+	"\x0equestion_count\x18\b \x01(\x05R\rquestionCount\x12$\n" +
+	"\vshow_result\x18\t \x01(\bH\x00R\n" +
+	"showResult\x88\x01\x01B\x0e\n" +
+	"\f_show_result\"\xa7\x01\n" +
 	"\x12SessionTargetInput\x12\x1d\n" +
 	"\n" +
 	"group_code\x18\x01 \x01(\tR\tgroupCode\x12\x18\n" +
@@ -2149,7 +2168,7 @@ const file_test_service_test_service_proto_rawDesc = "" +
 	"discipline\x12\x1a\n" +
 	"\bsemester\x18\x05 \x01(\tR\bsemester\"W\n" +
 	"\x18TestSessionIssueResponse\x12;\n" +
-	"\asession\x18\x01 \x01(\v2!.contract.test.entity.TestSessionR\asession\"\xfb\x03\n" +
+	"\asession\x18\x01 \x01(\v2!.contract.test.entity.TestSessionR\asession\"\xb1\x04\n" +
 	"\x18TestSessionUpdateRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\x03R\tsessionId\x125\n" +
@@ -2160,7 +2179,11 @@ const file_test_service_test_service_proto_rawDesc = "" +
 	"\bopens_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\aopensAt\x127\n" +
 	"\tcloses_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bclosesAt\x12%\n" +
 	"\x0equestion_count\x18\b \x01(\x05R\rquestionCount\x12;\n" +
-	"\x06status\x18\t \x01(\x0e2#.contract.test.entity.SessionStatusR\x06status\"X\n" +
+	"\x06status\x18\t \x01(\x0e2#.contract.test.entity.SessionStatusR\x06status\x12$\n" +
+	"\vshow_result\x18\n" +
+	" \x01(\bH\x00R\n" +
+	"showResult\x88\x01\x01B\x0e\n" +
+	"\f_show_result\"X\n" +
 	"\x19TestSessionUpdateResponse\x12;\n" +
 	"\asession\x18\x01 \x01(\v2!.contract.test.entity.TestSessionR\asession\"M\n" +
 	"\x17TestSessionsListRequest\x122\n" +
@@ -2409,6 +2432,8 @@ func file_test_service_test_service_proto_init() {
 	if File_test_service_test_service_proto != nil {
 		return
 	}
+	file_test_service_test_service_proto_msgTypes[12].OneofWrappers = []any{}
+	file_test_service_test_service_proto_msgTypes[15].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

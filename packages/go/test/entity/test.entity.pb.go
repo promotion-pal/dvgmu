@@ -846,6 +846,7 @@ type TestSession struct {
 	SatisfactoryFromPercent int32                   `protobuf:"varint,19,opt,name=satisfactory_from_percent,json=satisfactoryFromPercent,proto3" json:"satisfactory_from_percent,omitempty"`
 	OpensAt                 *timestamppb.Timestamp  `protobuf:"bytes,20,opt,name=opens_at,json=opensAt,proto3" json:"opens_at,omitempty"`
 	ClosesAt                *timestamppb.Timestamp  `protobuf:"bytes,21,opt,name=closes_at,json=closesAt,proto3" json:"closes_at,omitempty"`
+	ShowResult              bool                    `protobuf:"varint,22,opt,name=show_result,json=showResult,proto3" json:"show_result,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -1025,6 +1026,13 @@ func (x *TestSession) GetClosesAt() *timestamppb.Timestamp {
 		return x.ClosesAt
 	}
 	return nil
+}
+
+func (x *TestSession) GetShowResult() bool {
+	if x != nil {
+		return x.ShowResult
+	}
+	return false
 }
 
 type SessionTarget struct {
@@ -1709,7 +1717,7 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12\x1d\n" +
 	"\n" +
-	"is_correct\x18\x04 \x01(\bR\tisCorrect\"\xb2\b\n" +
+	"is_correct\x18\x04 \x01(\bR\tisCorrect\"\xd3\b\n" +
 	"\vTestSession\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\atest_id\x18\x02 \x01(\x03R\x06testId\x12\x1d\n" +
@@ -1736,7 +1744,9 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\x11good_from_percent\x18\x12 \x01(\x05R\x0fgoodFromPercent\x12:\n" +
 	"\x19satisfactory_from_percent\x18\x13 \x01(\x05R\x17satisfactoryFromPercent\x125\n" +
 	"\bopens_at\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\aopensAt\x127\n" +
-	"\tcloses_at\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\bclosesAt\"\xb2\x01\n" +
+	"\tcloses_at\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\bclosesAt\x12\x1f\n" +
+	"\vshow_result\x18\x16 \x01(\bR\n" +
+	"showResult\"\xb2\x01\n" +
 	"\rSessionTarget\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
 	"\n" +

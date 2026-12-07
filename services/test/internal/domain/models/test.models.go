@@ -51,6 +51,7 @@ type Session struct {
 	TargetScope     string         `gorm:"size:16;not null;default:'groups'"`
 	DurationMinutes int32          `gorm:"not null;default:30"`
 	QuestionCount   int32          `gorm:"not null;default:0"`
+	ShowResult      bool           `gorm:"not null;default:true"`
 	Status          string         `gorm:"size:16;not null"`
 	CreatedAt       time.Time      `gorm:"not null"`
 	OpensAt         *time.Time     `gorm:"column:opens_at"`

@@ -132,6 +132,7 @@ message TestSession {
   int32 satisfactory_from_percent = 19;
   google.protobuf.Timestamp opens_at = 20;
   google.protobuf.Timestamp closes_at = 21;
+  bool show_result = 22;
 }
 
 message SessionTarget {

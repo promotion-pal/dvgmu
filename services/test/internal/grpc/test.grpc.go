@@ -144,7 +144,11 @@ func (c *TestController) TestSessionIssue(ctx context.Context, req *connect.Requ
 	if err != nil {
 		return nil, testError(utils.ErrInvalidTest)
 	}
-	input := service.SessionInput{TestID: req.Msg.GetTestId(), Mode: mode, Scope: scope, DurationMinutes: req.Msg.GetDurationMinutes(), QuestionCount: req.Msg.GetQuestionCount(), OpensAt: openTime, ClosesAt: closeTime, Targets: make([]service.SessionTargetInput, 0, len(req.Msg.GetTargets()))}
+	showResult := req.Msg.GetShowResult()
+	if req.Msg.ShowResult == nil {
+		showResult = true
+	}
+	input := service.SessionInput{TestID: req.Msg.GetTestId(), Mode: mode, Scope: scope, DurationMinutes: req.Msg.GetDurationMinutes(), QuestionCount: req.Msg.GetQuestionCount(), ShowResult: &showResult, OpensAt: openTime, ClosesAt: closeTime, Targets: make([]service.SessionTargetInput, 0, len(req.Msg.GetTargets()))}
 	for _, target := range req.Msg.GetTargets() {
 		if target == nil {
 			return nil, testError(utils.ErrInvalidTest)
@@ -183,7 +187,12 @@ func (c *TestController) TestSessionUpdate(ctx context.Context, req *connect.Req
 	if err != nil {
 		return nil, testError(utils.ErrInvalidTest)
 	}
-	input := service.SessionInput{Mode: mode, Scope: scope, DurationMinutes: req.Msg.GetDurationMinutes(), QuestionCount: req.Msg.GetQuestionCount(), OpensAt: openTime, ClosesAt: closeTime, Targets: make([]service.SessionTargetInput, 0, len(req.Msg.GetTargets()))}
+	var showResult *bool
+	if req.Msg.ShowResult != nil {
+		value := req.Msg.GetShowResult()
+		showResult = &value
+	}
+	input := service.SessionInput{Mode: mode, Scope: scope, DurationMinutes: req.Msg.GetDurationMinutes(), QuestionCount: req.Msg.GetQuestionCount(), ShowResult: showResult, OpensAt: openTime, ClosesAt: closeTime, Targets: make([]service.SessionTargetInput, 0, len(req.Msg.GetTargets()))}
 	for _, target := range req.Msg.GetTargets() {
 		if target == nil {
 			return nil, testError(utils.ErrInvalidTest)
@@ -568,7 +577,7 @@ func toProtoSession(session *models.Session) *entity.TestSession {
 		ExcellentFromPercent: session.Test.ExcellentFromPercent, GoodFromPercent: session.Test.GoodFromPercent, SatisfactoryFromPercent: session.Test.SatisfactoryFromPercent,
 		DurationMinutes: session.DurationMinutes, Mode: sessionModeProto(session.Mode),
 		Status: sessionStatus(session.Status), CreatedAt: timestamppb.New(session.CreatedAt),
-		OpensAt: timestampOrNil(session.OpensAt), ClosesAt: timestampOrNil(session.ClosesAt),
+		OpensAt: timestampOrNil(session.OpensAt), ClosesAt: timestampOrNil(session.ClosesAt), ShowResult: session.ShowResult,
 		Targets: make([]*entity.SessionTarget, 0, len(session.Targets)),
 	}
 	for i := range session.Targets {

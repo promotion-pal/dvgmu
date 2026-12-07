@@ -152,7 +152,7 @@ func (s *TestStorage) TestSessionUpdate(ctx context.Context, session *models.Ses
 		}
 		if err := tx.Model(&existing).Updates(map[string]any{
 			"mode": session.Mode, "target_scope": session.TargetScope, "duration_minutes": session.DurationMinutes,
-			"question_count": session.QuestionCount, "status": session.Status, "opens_at": session.OpensAt, "closes_at": session.ClosesAt,
+			"question_count": session.QuestionCount, "show_result": session.ShowResult, "status": session.Status, "opens_at": session.OpensAt, "closes_at": session.ClosesAt,
 		}).Error; err != nil {
 			return fmt.Errorf("update test session: %w", err)
 		}

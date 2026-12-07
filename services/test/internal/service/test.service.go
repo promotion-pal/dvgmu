@@ -73,6 +73,7 @@ type SessionInput struct {
 	Scope           string
 	DurationMinutes int32
 	QuestionCount   int32
+	ShowResult      *bool
 	OpensAt         time.Time
 	ClosesAt        time.Time
 	Targets         []SessionTargetInput
@@ -330,9 +331,13 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 		return nil, utils.ErrInvalidTest
 	}
 	seen := make(map[string]struct{}, len(input.Targets))
+	showResult := true
+	if input.ShowResult != nil {
+		showResult = *input.ShowResult
+	}
 	session := &models.Session{
 		TestID: input.TestID, CreatedByUserID: userID, Mode: input.Mode, TargetScope: input.Scope,
-		DurationMinutes: input.DurationMinutes, QuestionCount: input.QuestionCount,
+		DurationMinutes: input.DurationMinutes, QuestionCount: input.QuestionCount, ShowResult: showResult,
 		OpensAt: opensAt, ClosesAt: closesAt,
 		Status: "open", CreatedAt: now,
 		Targets: make([]models.SessionGroup, 0, len(input.Targets)), Test: *test,
@@ -374,6 +379,14 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 	if err != nil {
 		return nil, err
 	}
+	existingSession, err := s.storage.SessionFetch(ctx, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	showResult := existingSession.ShowResult
+	if input.ShowResult != nil {
+		showResult = *input.ShowResult
+	}
 	now := time.Now().UTC()
 	if (input.Mode != "self" && input.Mode != "supervised") || input.DurationMinutes < 1 || input.DurationMinutes > 600 ||
 		!validSessionWindow(input.Mode, input.OpensAt, input.ClosesAt, status, now) ||
@@ -394,7 +407,7 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 	}
 	updated := &models.Session{
 		ID: sessionID, TestID: test.ID, Mode: input.Mode, TargetScope: input.Scope, DurationMinutes: input.DurationMinutes,
-		QuestionCount: input.QuestionCount, Status: status, OpensAt: opensAt, ClosesAt: closesAt,
+		QuestionCount: input.QuestionCount, ShowResult: showResult, Status: status, OpensAt: opensAt, ClosesAt: closesAt,
 		Test: *test, Targets: make([]models.SessionGroup, 0, len(input.Targets)),
 	}
 	seen := make(map[string]struct{}, len(input.Targets))
