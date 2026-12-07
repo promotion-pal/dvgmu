@@ -1,0 +1,226 @@
+package salaria
+
+import (
+	"fmt"
+	"testing"
+
+	"connectrpc.com/connect"
+	"dvgmu/api/internal/auth"
+	pb "fesmu/contract/fesmu/salaria/v1"
+	"google.golang.org/protobuf/proto"
+)
+
+func TestPayrollPermissions(t *testing.T) {
+	db := database(t)
+	m := &Module{db}
+	manager, head := profile(6), profile(8)
+	headID := "00000000-0000-4000-8000-000000000008"
+	managerID := "00000000-0000-4000-8000-000000000006"
+	empty := connect.NewRequest(&pb.Empty{})
+	noAdmin := auth.WithUser(manager, &auth.User{UUID: managerID, Roles: []string{auth.RoleStaff}})
+	for _, ctx := range []int{1, 5, 7, 8} {
+		_, err := m.PayrollPermissionsFetch(profile(ctx), empty)
+		code(t, err, connect.CodePermissionDenied)
+	}
+	_, err := m.PayrollPermissionsFetch(noAdmin, empty)
+	code(t, err, connect.CodePermissionDenied)
+	list, err := m.PayrollPermissionsFetch(manager, empty)
+	if err != nil || len(list.Msg.Profiles) != 8 || len(list.Msg.Units) != 2 {
+		t.Fatalf("unexpected management directory: %v, %v", list, err)
+	}
+	for _, subject := range list.Msg.Profiles {
+		if subject.ProfileId == managerID {
+			t.Fatal("management directory includes the caller")
+		}
+	}
+	access, err := m.PayrollAccessFetch(manager, empty)
+	if err != nil || !access.Msg.CanManage || len(access.Msg.Grants) != 0 {
+		t.Fatalf("management must grant no financial access: %v, %v", access, err)
+	}
+	_, err = m.Audit(manager, connect.NewRequest(&pb.LogRequest{}))
+	code(t, err, connect.CodePermissionDenied)
+
+	summary := &pb.PayrollGrant{Permission: unitSummary, UnitId: "nursing"}
+	detail := &pb.PayrollGrant{Permission: unitDetail, UnitId: "nursing"}
+	input := &pb.PayrollPermissionsSetRequest{ProfileId: headID, ExpectedRevision: proto.Int64(0), Grants: []*pb.PayrollGrant{detail, summary}}
+	for _, ctx := range []int{1, 5, 8} {
+		_, err = m.PayrollPermissionsSet(profile(ctx), connect.NewRequest(input))
+		code(t, err, connect.CodePermissionDenied)
+	}
+	_, err = m.PayrollPermissionsSet(noAdmin, connect.NewRequest(input))
+	code(t, err, connect.CodePermissionDenied)
+	_, err = m.PayrollPermissionsSet(manager, connect.NewRequest(&pb.PayrollPermissionsSetRequest{
+		ProfileId: managerID, ExpectedRevision: proto.Int64(0),
+	}))
+	code(t, err, connect.CodePermissionDenied)
+	_, err = m.PayrollPermissionsSet(manager, connect.NewRequest(&pb.PayrollPermissionsSetRequest{
+		ProfileId: headID, ExpectedRevision: proto.Int64(0), Grants: []*pb.PayrollGrant{{Permission: unitDetail, UnitId: "missing"}},
+	}))
+	code(t, err, connect.CodeInvalidArgument)
+
+	added, err := m.PayrollPermissionsSet(manager, connect.NewRequest(input))
+	if err != nil || len(added.Msg.Grants) != 2 || added.Msg.Revision == 0 {
+		t.Fatalf("grant detail: %v, %v", added, err)
+	}
+	access, err = m.PayrollAccessFetch(head, empty)
+	if err != nil || len(access.Msg.Grants) != 2 || len(access.Msg.Units) != 1 {
+		t.Fatalf("recheck grant in same session: %v, %v", access, err)
+	}
+	retain := &pb.PayrollPermissionsSetRequest{ProfileId: headID, ExpectedRevision: &added.Msg.Revision, Grants: []*pb.PayrollGrant{summary}}
+	revoked, err := m.PayrollPermissionsSet(manager, connect.NewRequest(retain))
+	if err != nil || len(revoked.Msg.Grants) != 1 || revoked.Msg.Revision <= added.Msg.Revision {
+		t.Fatalf("revoke detail: %v, %v", revoked, err)
+	}
+	_, err = m.PayrollPermissionsSet(manager, connect.NewRequest(input))
+	code(t, err, connect.CodeAborted)
+	access, err = m.PayrollAccessFetch(head, empty)
+	if err != nil || len(access.Msg.Grants) != 1 || !proto.Equal(access.Msg.Grants[0], summary) {
+		t.Fatalf("revoked right must disappear while summary remains: %v, %v", access, err)
+	}
+	if _, err := m.PayrollSummaryFetch(head, connect.NewRequest(&pb.PayrollSummaryRequest{Period: "2026-11", UnitId: "nursing"})); err != nil {
+		t.Fatal("summary was lost:", err)
+	}
+	var changes int
+	if err := db.QueryRow(`SELECT count(*) FROM payroll_access_changes
+ WHERE actor=$1 AND subject=$2 AND jsonb_array_length(before_grants)<>jsonb_array_length(after_grants)`, managerID, headID).Scan(&changes); err != nil || changes != 2 {
+		t.Fatalf("unexpected access log: %d, %v", changes, err)
+	}
+	if _, err := db.Exec("ALTER TABLE payroll_access_changes ADD CONSTRAINT block_university CHECK (jsonb_array_length(after_grants) < 2) NOT VALID"); err != nil {
+		t.Fatal(err)
+	}
+	input.ExpectedRevision = &revoked.Msg.Revision
+	_, err = m.PayrollPermissionsSet(manager, connect.NewRequest(input))
+	code(t, err, connect.CodeUnavailable)
+	access, err = m.PayrollAccessFetch(head, empty)
+	if err != nil || len(access.Msg.Grants) != 1 || !proto.Equal(access.Msg.Grants[0], summary) {
+		t.Fatalf("failed log did not roll back the permission change: %v, %v", access, err)
+	}
+}
+
+func TestPayrollSummary(t *testing.T) {
+	db := database(t)
+	m := &Module{db}
+	if _, err := db.Exec(`INSERT INTO expected_payroll_periods VALUES
+ ('nursing','2026-07'),('it','2026-07'),('nursing','2026-11'),('it','2026-11'),('nursing','2026-12');
+ INSERT INTO expected_payroll_documents (doc,unit,period,person,assignment) VALUES
+ ('A','nursing','2026-11','person-a','main'),('B','it','2026-11','person-a','second'),
+ ('C','it','2026-11','person-b','main'),('D','nursing','2026-12','person-a','main')`); err != nil {
+		t.Fatal(err)
+	}
+	a, b := publish("A", 1, 6000000), publish("B", 1, 2115055)
+	a.Document.Slip.Due = proto.Int64(3220000)
+	b.Assignment, b.Unit = "second", "it"
+	accept(t, db, a, "published")
+	accept(t, db, b, "published")
+
+	fetch := func(actor int, period, unit string) *pb.PayrollSummaryResponse {
+		t.Helper()
+		result, err := m.PayrollSummaryFetch(profile(actor), connect.NewRequest(&pb.PayrollSummaryRequest{Period: period, UnitId: unit}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result.Msg
+	}
+	for _, match := range []struct {
+		actor int
+		unit  string
+	}{{1, "nursing"}, {5, ""}, {6, ""}, {9, "nursing"}, {8, "it"}, {8, ""}, {7, "nursing"}, {8, "unknown"}} {
+		t.Run(fmt.Sprintf("denied_%d_%s", match.actor, match.unit), func(t *testing.T) {
+			_, err := m.PayrollSummaryFetch(profile(match.actor), connect.NewRequest(&pb.PayrollSummaryRequest{Period: "2026-11", UnitId: match.unit}))
+			code(t, err, connect.CodePermissionDenied)
+		})
+	}
+	_, err := m.PayrollSummaryFetch(profile(8), connect.NewRequest(&pb.PayrollSummaryRequest{Period: "2026-00", UnitId: "nursing"}))
+	code(t, err, connect.CodeInvalidArgument)
+
+	unit := fetch(8, "2026-11", "nursing")
+	if unit.Unit.GetId() != "nursing" || unit.Unit.GetName() == "" || unit.Coverage != pb.PayrollCoverage_PAYROLL_COVERAGE_COMPLETE ||
+		unit.GetAdd() != 6000000 || unit.Take == nil || unit.GetTake() != 0 || unit.GetDue() != 3220000 ||
+		unit.GetEmployees() != 1 || unit.GetAverageAdd() != 6000000 || unit.UpdatedAt == "" {
+		t.Fatalf("incorrect department summary: %v", unit)
+	}
+	university := fetch(7, "2026-11", "")
+	if university.Unit != nil || university.Coverage != pb.PayrollCoverage_PAYROLL_COVERAGE_PARTIAL ||
+		university.GetAdd() != 8115055 || university.GetDue() != 3220000 || university.GetEmployees() != 1 || university.AverageAdd != nil {
+		t.Fatalf("incorrect partial university summary: %v", university)
+	}
+	if july := fetch(7, "2026-07", ""); july.Coverage != pb.PayrollCoverage_PAYROLL_COVERAGE_COMPLETE ||
+		july.Add == nil || july.GetAdd() != 0 || july.Employees == nil || july.GetEmployees() != 0 || july.AverageAdd != nil {
+		t.Fatalf("incorrect confirmed empty month: %v", july)
+	}
+	if june := fetch(7, "2026-06", ""); june.Coverage != pb.PayrollCoverage_PAYROLL_COVERAGE_NO_DATA || june.Add != nil || june.Employees != nil {
+		t.Fatalf("incorrect unconfirmed month: %v", june)
+	}
+	if dec := fetch(8, "2026-12", "nursing"); dec.Coverage != pb.PayrollCoverage_PAYROLL_COVERAGE_WAITING || dec.Add != nil || dec.Employees != nil {
+		t.Fatalf("incorrect waiting month: %v", dec)
+	}
+
+	corrected := publish("A", 2, 4500000)
+	corrected.Document.Slip.Due = proto.Int64(2000000)
+	accept(t, db, corrected, "corrected")
+	a.Key = "replay-old"
+	accept(t, db, a, "stale")
+	if unit := fetch(8, "2026-11", "nursing"); unit.GetAdd() != 4500000 {
+		t.Fatalf("stale event changed the total: %v", unit)
+	}
+	revoked := publish("A", 3, 0)
+	revoked.Kind = "revoke"
+	revoked.Document.Slip = nil
+	accept(t, db, revoked, "revoked")
+	if unit := fetch(8, "2026-11", "nursing"); unit.Add != nil || unit.Employees != nil || unit.UpdatedAt == "" {
+		t.Fatalf("revoked payroll leaked into summary: %v", unit)
+	}
+}
+
+func TestPayrollExampleScopesAndAudit(t *testing.T) {
+	db := database(t)
+	m := &Module{db}
+	if _, err := db.Exec(`INSERT INTO payroll_example_months
+ SELECT 'regular', '2026-'||lpad(i::text,2,'0'), false FROM generate_series(1,11) i;
+ INSERT INTO payroll_example_documents VALUES
+ ('regular','2026-11','nursing','A','person-a','{"id":"A","ver":1,"person":"person-a","name":"Example A","job":"Assistant","add":6000000,"take":780000,"due":3220000,"items":[{"label":"Salary","amount":6000000}]}'),
+ ('regular','2026-11','it','B','person-a','{"id":"B","ver":1,"person":"person-a","name":"Example A","job":"Engineer","add":2115055,"take":275000,"due":1032055}');`); err != nil {
+		t.Fatal(err)
+	}
+	scope := &pb.PayrollExampleRequest{Period: "2026-11", Scenario: "regular"}
+	result, err := m.PayrollExampleFetch(profile(7), connect.NewRequest(scope))
+	if err != nil || len(result.Msg.Series) != 11 || result.Msg.Series[10].GetAdd() != 8115055 ||
+		result.Msg.Series[10].GetEmployees() != 1 || len(result.Msg.Documents) != 0 || len(result.Msg.Comparison) != 0 {
+		t.Fatalf("university summary returned wrong data: %v, %v", result, err)
+	}
+	scope.UnitId, scope.Roster = "nursing", true
+	_, err = m.PayrollExampleFetch(profile(8), connect.NewRequest(scope))
+	code(t, err, connect.CodePermissionDenied)
+	headID := "00000000-0000-4000-8000-000000000008"
+	_, err = m.PayrollPermissionsSet(profile(6), connect.NewRequest(&pb.PayrollPermissionsSetRequest{
+		ProfileId: headID, ExpectedRevision: proto.Int64(0),
+		Grants: []*pb.PayrollGrant{{Permission: unitSummary, UnitId: "nursing"}, {Permission: unitDetail, UnitId: "nursing"}},
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err = m.PayrollExampleFetch(profile(8), connect.NewRequest(scope))
+	if err != nil || len(result.Msg.Documents) != 1 || len(result.Msg.Documents[0].Items) != 0 {
+		t.Fatalf("roster returned wrong data: %v, %v", result, err)
+	}
+	scope.Person, scope.Roster = "person-a", false
+	result, err = m.PayrollExampleFetch(profile(8), connect.NewRequest(scope))
+	if err != nil || len(result.Msg.Documents) != 1 || len(result.Msg.Documents[0].Items) != 1 ||
+		result.Msg.Documents[0].GetAdd() != 6000000 {
+		t.Fatalf("card returned wrong scope or amounts: %v, %v", result, err)
+	}
+	scope.UnitId = "it"
+	_, err = m.PayrollExampleFetch(profile(8), connect.NewRequest(scope))
+	code(t, err, connect.CodePermissionDenied)
+	log, err := m.Audit(profile(4), connect.NewRequest(&pb.LogRequest{}))
+	if err != nil || len(log.Msg.Entries) != 2 || log.Msg.Entries[0].Action != "payroll_person" ||
+		log.Msg.Entries[1].Action != "payroll_roster" || log.Msg.Entries[0].Owner != "Example A" {
+		t.Fatalf("unexpected analytics audit: %v, %v", log, err)
+	}
+	if _, err := db.Exec("DELETE FROM payroll_analytics_grants WHERE actor=$1 AND permission=3", headID); err != nil {
+		t.Fatal(err)
+	}
+	scope.UnitId = "nursing"
+	_, err = m.PayrollExampleFetch(profile(8), connect.NewRequest(scope))
+	code(t, err, connect.CodePermissionDenied)
+}

@@ -1,4 +1,4 @@
-// Package salaria exposes personal payslips on the isolated local portal.
+// Package salaria exposes personal payslips and payroll analytics on the isolated local portal.
 package salaria
 
 import (
@@ -23,7 +23,7 @@ func NewLocal(env, dsn string, guard *auth.Interceptor) *Module {
 	if env != "local" || dsn == "" || guard == nil {
 		return nil
 	}
-	guard.Access[rpc.SalariaServiceName] = []string{auth.RoleStaff}
+	guard.Access[rpc.SalariaServiceName] = []string{auth.RoleStaff, auth.RoleAdmin}
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
 		return &Module{}
@@ -54,13 +54,27 @@ type request struct {
 	monitor, audit bool
 }
 
-// A failed audit insert or commit must never return financial data.
-// No provider payloads, SQL errors or names are sent to technical logs.
 func serve[T any](ctx context.Context, m *Module, read func(request, *T) error) (*connect.Response[T], error) {
 	u, ok := auth.UserFromContext(ctx)
 	if !ok || u == nil || !slices.Contains(u.Roles, auth.RoleStaff) {
 		return nil, connect.NewError(connect.CodePermissionDenied, denied)
 	}
+	return transact(ctx, m, u.UUID, func(r request, out *T) error {
+		err := r.tx.QueryRowContext(r.ctx, `SELECT EXISTS(SELECT 1 FROM grants WHERE actor=p.id AND permission='monitor'),
+ EXISTS(SELECT 1 FROM grants WHERE actor=p.id AND permission='audit') FROM profiles p WHERE p.id=$1`, r.actor).Scan(&r.monitor, &r.audit)
+		if err == sql.ErrNoRows {
+			return denied
+		}
+		if err != nil {
+			return err
+		}
+		return read(r, out)
+	})
+}
+
+// A failed audit insert or commit must never return financial data.
+// No provider payloads, SQL errors or names are sent to technical logs.
+func transact[T any](ctx context.Context, m *Module, actor string, run func(request, *T) error) (*connect.Response[T], error) {
 	failure := connect.NewError(connect.CodeUnavailable, unavailable)
 	if m.db == nil {
 		return nil, failure
@@ -75,17 +89,9 @@ func serve[T any](ctx context.Context, m *Module, read func(request, *T) error) 
 	if _, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock_shared($1)", exchangeLock); err != nil {
 		return nil, failure
 	}
-	r := request{ctx: ctx, tx: tx, actor: u.UUID}
-	err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM grants WHERE actor=p.id AND permission='monitor'),
- EXISTS(SELECT 1 FROM grants WHERE actor=p.id AND permission='audit') FROM profiles p WHERE p.id=$1`, r.actor).Scan(&r.monitor, &r.audit)
-	if err == sql.ErrNoRows {
-		return nil, connect.NewError(connect.CodePermissionDenied, denied)
-	}
-	if err != nil {
-		return nil, failure
-	}
+	r := request{ctx: ctx, tx: tx, actor: actor}
 	out := new(T)
-	err = read(r, out)
+	err = run(r, out)
 	switch err {
 	case denied:
 		return nil, connect.NewError(connect.CodePermissionDenied, denied)
@@ -93,6 +99,9 @@ func serve[T any](ctx context.Context, m *Module, read func(request, *T) error) 
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("document unavailable"))
 	case nil:
 	default:
+		if rpcError, ok := err.(*connect.Error); ok {
+			return nil, rpcError
+		}
 		return nil, failure
 	}
 	if tx.Commit() != nil {

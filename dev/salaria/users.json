@@ -38,5 +38,37 @@
     "email": "admin@fesmu.local",
     "last_name": "Админов",
     "first_name": "Иван"
+  },
+  {
+    "login": "payroll-manager",
+    "password": "local123",
+    "object_guid": "00000000-0000-4000-8000-000000000006",
+    "email": "payroll-manager@fesmu.local",
+    "last_name": "Волкова",
+    "first_name": "Мария"
+  },
+  {
+    "login": "rector",
+    "password": "local123",
+    "object_guid": "00000000-0000-4000-8000-000000000007",
+    "email": "rector@fesmu.local",
+    "last_name": "Громов",
+    "first_name": "Алексей"
+  },
+  {
+    "login": "head",
+    "password": "local123",
+    "object_guid": "00000000-0000-4000-8000-000000000008",
+    "email": "head@fesmu.local",
+    "last_name": "Лебедева",
+    "first_name": "Вера"
+  },
+  {
+    "login": "head-it",
+    "password": "local123",
+    "object_guid": "00000000-0000-4000-8000-000000000009",
+    "email": "head-it@fesmu.local",
+    "last_name": "Смирнов",
+    "first_name": "Павел"
   }
 ]

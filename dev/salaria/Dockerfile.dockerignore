@@ -21,3 +21,5 @@ apps/fesmu/api/coverage.html
 !dev/salaria/**
 !apps/fesmu/web/src/page/payslips/demo-data.ts
 !apps/fesmu/web/src/page/payslips/demo-pdf/*.pdf
+!apps/fesmu/web/src/page/payroll-analytics/sample.ts
+!apps/fesmu/web/src/widgets/payroll-analytics/*.ts

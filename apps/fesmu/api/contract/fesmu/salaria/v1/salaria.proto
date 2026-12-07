@@ -2,13 +2,17 @@ syntax = "proto3";
 
 package contract.fesmu.salaria.v1;
 
-// No caller-selected owner, scope, or upload operation.
 service SalariaService {
   rpc Overview(Empty) returns (OverviewResponse);
   rpc Month(MonthRequest) returns (MonthResponse);
   rpc Download(DownloadRequest) returns (DownloadResponse);
   rpc Monitor(LogRequest) returns (MonitorResponse);
   rpc Audit(LogRequest) returns (AuditResponse);
+  rpc PayrollAccessFetch(Empty) returns (PayrollAccessResponse);
+  rpc PayrollSummaryFetch(PayrollSummaryRequest) returns (PayrollSummaryResponse);
+  rpc PayrollPermissionsFetch(Empty) returns (PayrollPermissionsResponse);
+  rpc PayrollPermissionsSet(PayrollPermissionsSetRequest) returns (PayrollProfileAccess);
+  rpc PayrollExampleFetch(PayrollExampleRequest) returns (PayrollExampleResponse);
 }
 
 message Empty {}
@@ -124,4 +128,105 @@ message AuditRow {
 message AuditResponse {
   repeated AuditRow entries = 1;
   int64 next = 2;
+}
+
+enum PayrollPermission {
+  PAYROLL_PERMISSION_UNSPECIFIED = 0;
+  PAYROLL_PERMISSION_UNIVERSITY_SUMMARY = 1;
+  PAYROLL_PERMISSION_UNIT_SUMMARY = 2;
+  PAYROLL_PERMISSION_UNIT_DETAIL = 3;
+}
+
+message PayrollGrant {
+  PayrollPermission permission = 1;
+  string unit_id = 2; // empty for the university summary only
+}
+
+message PayrollUnit {
+  string id = 1;
+  string name = 2;
+}
+
+message PayrollAccessResponse {
+  repeated PayrollGrant grants = 1;
+  bool can_manage = 2;
+  repeated PayrollUnit units = 3;
+}
+
+message PayrollProfileAccess {
+  string profile_id = 1;
+  string name = 2;
+  repeated PayrollGrant grants = 3;
+  int64 revision = 4;
+}
+
+message PayrollPermissionsResponse {
+  repeated PayrollProfileAccess profiles = 1;
+  repeated PayrollUnit units = 2;
+}
+
+message PayrollPermissionsSetRequest {
+  string profile_id = 1;
+  repeated PayrollGrant grants = 2; // replacement; an empty list revokes all analytics grants
+  optional int64 expected_revision = 3;
+}
+
+enum PayrollCoverage {
+  PAYROLL_COVERAGE_UNSPECIFIED = 0;
+  PAYROLL_COVERAGE_NO_DATA = 1;
+  PAYROLL_COVERAGE_WAITING = 2;
+  PAYROLL_COVERAGE_PARTIAL = 3;
+  PAYROLL_COVERAGE_COMPLETE = 4;
+}
+
+message PayrollSummaryRequest {
+  string period = 1; // YYYY-MM
+  string unit_id = 2; // empty for the university summary
+}
+
+message PayrollSummaryResponse {
+  string period = 1;
+  PayrollUnit unit = 2; // absent for the university summary
+  PayrollCoverage coverage = 3;
+  optional int64 add = 4; // all amounts are in kopecks
+  optional int64 take = 5;
+  optional int64 due = 6;
+  optional int64 employees = 7; // unique people whose documents are included
+  optional int64 average_add = 8;
+  string updated_at = 9; // last successful change to a document in this period and scope
+  bool partial_add = 10;
+  bool partial_take = 11;
+  bool partial_due = 12;
+  bool has_revoked = 13;
+  bool has_corrections = 14;
+}
+
+message PayrollExampleRequest {
+  string period = 1;
+  string unit_id = 2;
+  string scenario = 3;
+  uint32 end_month = 4;
+  string person = 5;
+  bool roster = 6;
+}
+
+message PayrollExampleDocument {
+  string id = 1;
+  uint32 version = 2;
+  string person = 3;
+  string name = 4;
+  string job = 5;
+  bool revoked = 6;
+  bool updated = 7;
+  optional int64 add = 8;
+  optional int64 take = 9;
+  optional int64 due = 10;
+  repeated Row items = 11;
+}
+
+message PayrollExampleResponse {
+  repeated PayrollSummaryResponse series = 1;
+  repeated PayrollSummaryResponse comparison = 2;
+  bool can_detail = 3;
+  repeated PayrollExampleDocument documents = 4;
 }

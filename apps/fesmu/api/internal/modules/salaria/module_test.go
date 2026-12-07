@@ -26,8 +26,8 @@ func TestGate(t *testing.T) {
 
 func profile(i int) context.Context {
 	role := auth.RoleStaff
-	if i == 5 {
-		role = "ADMIN"
+	if i == 5 || i == 6 {
+		role = auth.RoleAdmin
 	}
 	return auth.WithUser(context.Background(), &auth.User{UUID: fmt.Sprintf("00000000-0000-4000-8000-%012d", i), Roles: []string{role}})
 }
@@ -58,7 +58,10 @@ func database(t *testing.T) *sql.DB {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Close() })
-	for _, file := range []string{"migrations/001.sql", "../../../../../../dev/salaria/seed.sql", "migrations/002.sql"} {
+	for _, file := range []string{
+		"migrations/001.sql", "../../../../../../dev/salaria/seed.sql", "migrations/002.sql",
+		"migrations/003.sql", "migrations/004.sql", "../../../../../../dev/salaria/payroll-access.sql", "migrations/005.sql",
+	} {
 		data, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)

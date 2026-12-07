@@ -14,4 +14,28 @@ SELECT to_regclass('expected_payroll_periods') IS NULL AS needs_expected_payroll
 \copy expected_payroll_documents (unit, period, person, assignment, doc) FROM '/fixtures/expected-documents.csv' WITH (FORMAT CSV)
 GRANT SELECT ON expected_payroll_periods, expected_payroll_documents TO salaria_reader;
 \endif
+SELECT to_regclass('payroll_access_changes') IS NULL AS needs_payroll_access \gset
+\if :needs_payroll_access
+\i /fixtures/004.sql
+\i /fixtures/payroll-access.sql
+GRANT SELECT ON payroll_access_managers, payroll_analytics_grants, payroll_access_changes TO salaria_reader;
+GRANT INSERT, DELETE ON payroll_analytics_grants TO salaria_reader;
+GRANT INSERT ON payroll_access_changes TO salaria_reader;
+\endif
+SELECT to_regclass('payroll_example_months') IS NULL AS needs_payroll_example \gset
+\if :needs_payroll_example
+\i /fixtures/005.sql
+CREATE TEMP TABLE example_units (id text, name text) ON COMMIT DROP;
+\copy example_units FROM '/fixtures/example-units.csv' WITH (FORMAT CSV)
+INSERT INTO units(id,name,example_only) SELECT id,name,true FROM example_units ON CONFLICT (id) DO NOTHING;
+\copy payroll_example_months FROM '/fixtures/example-months.csv' WITH (FORMAT CSV)
+\copy payroll_example_documents (scenario,period,unit,doc,person,document) FROM '/fixtures/example-documents.csv' WITH (FORMAT CSV)
+INSERT INTO payroll_analytics_grants
+SELECT g.actor,2,u.id FROM payroll_analytics_grants g CROSS JOIN example_units u
+WHERE g.actor='00000000-0000-4000-8000-000000000007' AND g.permission=1
+AND NOT EXISTS (SELECT 1 FROM payroll_access_changes c WHERE c.subject=g.actor)
+ON CONFLICT DO NOTHING;
+GRANT SELECT ON payroll_example_months,payroll_example_documents,payroll_example_audit TO salaria_reader;
+GRANT INSERT ON payroll_example_audit TO salaria_reader;
+\endif
 COMMIT;

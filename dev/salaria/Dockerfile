@@ -2,13 +2,18 @@ FROM node:22-alpine AS fixtures
 WORKDIR /src
 COPY apps/fesmu/web/src/page/payslips/demo-data.ts apps/fesmu/web/src/page/payslips/demo-data.ts
 COPY dev/salaria/events.mjs dev/salaria/events.mjs
+COPY apps/fesmu/web/src/page/payroll-analytics/sample.ts apps/fesmu/web/src/page/payroll-analytics/sample.ts
+COPY apps/fesmu/web/src/widgets/payroll-analytics/model.ts apps/fesmu/web/src/widgets/payroll-analytics/aggregate.ts apps/fesmu/web/src/widgets/payroll-analytics/demo-data.ts apps/fesmu/web/src/widgets/payroll-analytics/
+COPY dev/salaria/payroll-example.mjs dev/salaria/payroll-example.mjs
 RUN node --experimental-strip-types dev/salaria/events.mjs > /events.json \
     && node --experimental-strip-types dev/salaria/events.mjs --expected-periods > /expected-periods.csv \
     && node --experimental-strip-types dev/salaria/events.mjs --expected-documents > /expected-documents.csv
+RUN for part in units months documents; do node --experimental-strip-types dev/salaria/payroll-example.mjs "$part" > "/example-$part.csv" || exit; done
 
 FROM postgres:17-alpine AS database
-COPY apps/fesmu/api/internal/modules/salaria/migrations/*.sql dev/salaria/migrate.sql dev/salaria/verified-pdfs.csv dev/salaria/seed.sql dev/salaria/profiles.sql /fixtures/
+COPY apps/fesmu/api/internal/modules/salaria/migrations/*.sql dev/salaria/migrate.sql dev/salaria/verified-pdfs.csv dev/salaria/seed.sql dev/salaria/profiles.sql dev/salaria/payroll-access.sql /fixtures/
 COPY --from=fixtures /expected-periods.csv /expected-documents.csv /fixtures/
+COPY --from=fixtures /example-units.csv /example-months.csv /example-documents.csv /fixtures/
 COPY dev/salaria/init.sql /docker-entrypoint-initdb.d/init.sql
 
 FROM golang:1.26-alpine AS mock-build
@@ -40,7 +45,7 @@ ENTRYPOINT ["/loader"]
 CMD ["seed"]
 
 FROM build AS checks
-COPY dev/salaria/seed.sql /src/dev/salaria/seed.sql
+COPY dev/salaria/seed.sql dev/salaria/payroll-access.sql /src/dev/salaria/
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     go vet ./... && go test ./internal/auth ./internal/config && go test -c -o /tests ./internal/modules/salaria
 WORKDIR /src/apps/fesmu/api/internal/modules/salaria

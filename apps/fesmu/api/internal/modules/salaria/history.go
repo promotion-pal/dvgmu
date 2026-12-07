@@ -67,9 +67,15 @@ func (m *Module) Audit(ctx context.Context, in *connect.Request[pb.LogRequest]) 
 			return denied
 		}
 		var last int64
-		return r.rows(`SELECT seq,recorded,a.name,p.name,action,period,doc,version,u.name
- FROM audit e JOIN grants g ON e.unit=g.unit JOIN units u ON u.id=e.unit JOIN profiles p ON owner=p.id JOIN profiles a ON e.actor=a.id
- WHERE g.actor=$1 AND g.permission='audit' AND ($2::bigint=0 OR seq<$2) ORDER BY seq DESC LIMIT $3`, func(rows *sql.Rows) error {
+		return r.rows(`SELECT e.seq,e.recorded,a.name,e.owner_name,e.action,e.period,e.doc,e.version,u.name
+ FROM (
+   SELECT e.seq,e.recorded,e.actor,p.name AS owner_name,e.action,e.period,e.doc,e.version,e.unit
+   FROM audit e JOIN profiles p ON e.owner=p.id
+   UNION ALL
+   SELECT e.seq,e.recorded,e.actor,d.document->>'name',e.action,e.period,e.doc,e.version,e.unit
+   FROM payroll_example_audit e JOIN payroll_example_documents d USING (scenario,period,unit,doc)
+ ) e JOIN grants g ON e.unit=g.unit JOIN units u ON u.id=e.unit JOIN profiles a ON e.actor=a.id
+ WHERE g.actor=$1 AND g.permission='audit' AND ($2::bigint=0 OR e.seq<$2) ORDER BY e.seq DESC LIMIT $3`, func(rows *sql.Rows) error {
 			if len(out.Entries) == pageSize {
 				out.Next = last
 				return nil
