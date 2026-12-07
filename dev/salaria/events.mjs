@@ -84,6 +84,23 @@ const archive = (period) => ({
     },
   },
 });
+const novemberOrlov = {
+  ...orlov,
+  Key: "analytics-november-orlov",
+  File: "",
+  Document: {
+    ...orlov.Document,
+    id: "В-1126",
+    period: "2026-11",
+    received: "2026-12-08",
+    slip: { ...orlov.Document.slip, formed: "2026-12-07" },
+  },
+};
+const archived = [archive("2025-12"), archive("2026-01")];
+const decemberAnna = {
+  ...correction,
+  Document: { id: "А-1226", period: "2026-12" },
+};
 const status = (e, kind, period, version = 1, expected = "") => ({
   ...e,
   Key: kind + period,
@@ -150,25 +167,52 @@ const regression = [
   { ...august, Key: "reg-no-file", File: "missing.pdf" },
   august,
 ];
-console.log(
-  JSON.stringify({
-    seed: [
-      ...regular,
-      archive("2025-12"),
-      archive("2026-01"),
-      orlov,
-      status(orlov, "awaiting", "2026-11", 1, "2026-12-08"),
-      status(correction, "pending", "2026-12"),
-      reject("unknown"),
-      reject("ambiguous"),
-      reject("person-a", false),
-    ],
-    regression,
-    correct: [correction],
-    revoke: [revoke],
-    replace: [replace],
-    delay: [status(correction, "delayed", "2026-11")],
-    recover: [status(correction, "ok", "2026-11", 2)],
-    replay: [{ ...regular[2], Key: "old-replay" }],
-  }),
-);
+
+const batches = {
+  seed: [
+    ...regular,
+    ...archived,
+    orlov,
+    status(novemberOrlov, "awaiting", "2026-11", 1, "2026-12-08"),
+    status(decemberAnna, "pending", "2026-12"),
+    reject("unknown"),
+    reject("ambiguous"),
+    reject("person-a", false),
+  ],
+  regression,
+  correct: [correction],
+  revoke: [revoke],
+  replace: [replace],
+  delay: [status(correction, "delayed", "2026-11")],
+  recover: [status(correction, "ok", "2026-11", 2)],
+  replay: [{ ...regular[2], Key: "old-replay" }],
+  "analytics-receive": [novemberOrlov],
+};
+
+// Coverage is defined by the fixture source, independent of delivery and approval.
+// In July both units confirm an empty list. June is deliberately unconfirmed.
+const expected = [...regular, ...archived, orlov, novemberOrlov, decemberAnna];
+const expectedRows = expected.map(({ Unit, Person, Assignment, Document }) => [
+  Unit, Document.period, Person, Assignment, Document.id,
+]);
+const periodKeys = new Set([
+  ...expectedRows.map(([unit, period]) => `${unit}/${period}`),
+  "nursing/2026-07",
+  "it/2026-07",
+]);
+const csv = (rows) =>
+  rows.map((row) => row.map((field) => '"' + field.replaceAll('"', '""') + '"').join(",")).join("\n");
+
+switch (process.argv[2]) {
+  case "--expected-periods":
+    console.log(csv([...periodKeys].sort().map((key) => key.split("/"))));
+    break;
+  case "--expected-documents":
+    console.log(csv(expectedRows));
+    break;
+  case undefined:
+    console.log(JSON.stringify(batches));
+    break;
+  default:
+    throw new Error("Unknown output format");
+}
