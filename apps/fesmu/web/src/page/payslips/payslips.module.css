@@ -6,8 +6,8 @@
 .jobIcon svg {width:22px;height:22px}
 .department {color:var(--secondary-text);margin-top:4px}
 .meta {display:flex;align-items:center;gap:5px 18px;flex-wrap:wrap;margin-top:16px}
-.docActions {justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px;margin-top:15px}
-.docActions .outline {font-size:13px;min-height:35px;padding:7px 11px}
+.docActions {justify-content:flex-start}
+.docActions .outline {min-height:35px;padding:7px 11px}
 .docActions .outline svg {width:16px;height:16px}
 .salary {color:var(--secondary-text);font-size:13px;margin-top:10px}
 .salary b {color:var(--text);margin-left:4px;font-weight:550}
@@ -32,19 +32,24 @@
 .detail {border-top:1px solid var(--line)}
 .ledger {min-width:0;padding:0 calc(var(--pad) - 9px) 12px}
 .ledger+.ledger,.debt .after {border-left:1px solid var(--line)}
-.group {border-spacing:0;width:100%;table-layout:fixed;font-size:14px}
+.group {--work-gap:24px;--cell-pad:5px;border-spacing:0;width:100%;table-layout:fixed;font-size:14px}
 .group col.when {width:83px}
-.group col.days {width:40px}
-.group col.hours {width:48px}
+.group col.days {width:calc(40px + var(--work-gap))}
+.group col.hours {width:calc(48px + var(--work-gap))}
 .group col.paidTime {width:75px}
 .group col.amount {width:112px}
 .group col.question {width:33px}
-.group td,.group th {text-align:left;padding:0 5px;vertical-align:middle}
+.group td,.group th {text-align:left;padding:0 var(--cell-pad);vertical-align:middle}
+.group .workStart {padding-inline-start:calc(var(--cell-pad) + var(--work-gap))}
+.group .workEnd {padding-inline-end:calc(var(--cell-pad) + var(--work-gap))}
 .group .money {text-align:right}
 .group thead {height:54px;font-size:12px;color:var(--secondary-text)}
 .group thead th {white-space:nowrap;font-weight:520;text-align:center}
 .group thead tr:first-child th:first-child {text-align:left;padding-left:9px}
-.group thead th[colspan] {border-bottom:1px solid var(--line)}
+.group thead th[colspan] {
+ border-bottom:1px solid transparent;
+ background:linear-gradient(var(--line),var(--line)) center bottom / calc(100% - 2 * var(--work-gap)) 1px no-repeat;
+}
 .group thead tr+tr th {font-size:11px}
 .group .band>* {background:var(--shade);padding-block:10px;font-size:15px;font-weight:635}
 .group .subhead>* {background:var(--tint);color:var(--violet);font-size:13px;font-weight:570;padding-block:8px;border-top:6px solid var(--surface);background-clip:padding-box}
@@ -69,18 +74,21 @@
 .debt {font-size:13px;color:var(--secondary-text);border-bottom:1px solid var(--line)}
 .debt>div {display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px var(--pad)}
 .docFooter b {font-weight:560;color:var(--text);font-size:14px}
-.balance {display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;padding:14px var(--pad) 0}
+.balance {display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;padding:14px var(--pad) 0}
+.balanceDetails {display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;flex-basis:100%}
 .balance section {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 .balance h3 {font-size:13px;font-weight:560}
+.balance :is(.docActions,.income)>* {font-size:13px;font-weight:560}
 .income {margin-left:auto}
-.slip .docActions {margin:12px var(--pad) 0;padding-top:12px}
 @container (max-width:1120px){
- .group {font-size:13px}
+ .group {--cell-pad:3px;font-size:13px}
  .group col.amount {width:101px}
  .group col.when {width:76px}
  .group col.paidTime {width:66px}
- .group td,.group th {padding-inline:3px}
  .group .band>* {font-size:14px}
+}
+@container (max-width:980px){
+ .group {--work-gap:16px}
 }
 @container (max-width:870px){
  .detail {display:block}
