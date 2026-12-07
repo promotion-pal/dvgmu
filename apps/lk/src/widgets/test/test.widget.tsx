@@ -429,14 +429,25 @@ function TestCatalog({ tests, category, canManageCurrent, canManageExam, onCreat
   onView: (test: TestSummary) => void;
   onEdit: (test: TestSummary) => void;
 }) {
-  const currentTests = tests.filter((test) => test.type === TestType.CURRENT);
-  const giaTests = tests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.GIA);
-  const preExamTests = tests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.PRE_EXAM);
-  const legacyExamTests = tests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.UNSPECIFIED);
+  const [facultyFilter, setFacultyFilter] = useState("all");
+  const [courseFilter, setCourseFilter] = useState("all");
+  const [createdSort, setCreatedSort] = useState<"newest" | "oldest">("newest");
+  const filteredTests = tests.filter((test) =>
+    (facultyFilter === "all" || String(test.faculty) === facultyFilter) &&
+    (courseFilter === "all" || String(test.course) === courseFilter),
+  ).sort((a, b) => {
+    const difference = (timestampDate(a.createdAt)?.getTime() ?? 0) - (timestampDate(b.createdAt)?.getTime() ?? 0);
+    return createdSort === "newest" ? -difference : difference;
+  });
+  const currentTests = filteredTests.filter((test) => test.type === TestType.CURRENT);
+  const giaTests = filteredTests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.GIA);
+  const preExamTests = filteredTests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.PRE_EXAM);
+  const legacyExamTests = filteredTests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.UNSPECIFIED);
   const showCurrent = canManageCurrent && (category === "all" || category === "current");
   const showExam = canManageExam && (category === "all" || category === "exam");
 
   return <div aria-label="Банк тестов" className="space-y-6">
+    <TestListFilters faculty={facultyFilter} course={courseFilter} sort={createdSort} onFacultyChange={setFacultyFilter} onCourseChange={setCourseFilter} onSortChange={setCreatedSort} />
     {showCurrent && <TestGroup title="Текущий контроль" description="Самостоятельное тестирование или прохождение под контролем преподавателя." tests={currentTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onCreate={() => onCreate({ type: TestType.CURRENT, examKind: ExamKind.UNSPECIFIED })} />}
     {showExam && <section aria-label="Экзаменационные тесты" className="space-y-6">
       {category !== "exam" && <header><h2 className="m-0 text-lg font-semibold text-slate-900">Экзаменационные тесты</h2><p className="mb-0 mt-1 text-sm text-slate-500">Создание и выдача тестов для ГИА и предэкзаменационного тестирования.</p></header>}
@@ -752,11 +763,22 @@ function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEd
   const [datePreset, setDatePreset] = useState<"all" | "today" | "tomorrow" | "week" | "custom">("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [facultyFilter, setFacultyFilter] = useState("all");
+  const [courseFilter, setCourseFilter] = useState("all");
+  const [createdSort, setCreatedSort] = useState<"newest" | "oldest">("newest");
   const categorySessions = sessions.filter((session) => category === "all" || (category === "current" ? session.type === TestType.CURRENT : session.type === TestType.EXAM));
-  const visibleSessions = categorySessions.filter((session) => sessionMatchesDateRange(session, datePreset, dateFrom, dateTo));
-  const dateGroups = groupSessionsByDate(visibleSessions);
+  const filteredSessions = categorySessions.filter((session) =>
+    (facultyFilter === "all" || String(session.faculty) === facultyFilter) &&
+    (courseFilter === "all" || String(session.course) === courseFilter),
+  ).sort((a, b) => {
+    const difference = (timestampDate(a.createdAt)?.getTime() ?? 0) - (timestampDate(b.createdAt)?.getTime() ?? 0);
+    return createdSort === "newest" ? -difference : difference;
+  });
+  const visibleSessions = filteredSessions.filter((session) => sessionMatchesDateRange(session, datePreset, dateFrom, dateTo));
+  const dateGroups = groupSessionsByDate(visibleSessions, createdSort);
 
   return <div className="space-y-5" aria-label="Выданные сессии">
+    <TestListFilters faculty={facultyFilter} course={courseFilter} sort={createdSort} onFacultyChange={setFacultyFilter} onCourseChange={setCourseFilter} onSortChange={setCreatedSort} />
     <section aria-label="Период сессий" className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
       <h2 className="m-0 shrink-0 text-sm font-semibold text-slate-900">Период сессий</h2>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -830,6 +852,38 @@ function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEd
       </div>
     </section>)}
   </div>;
+}
+
+function TestListFilters({ faculty, course, sort, onFacultyChange, onCourseChange, onSortChange }: {
+  faculty: string;
+  course: string;
+  sort: "newest" | "oldest";
+  onFacultyChange: (value: string) => void;
+  onCourseChange: (value: string) => void;
+  onSortChange: (value: "newest" | "oldest") => void;
+}) {
+  const availableCourses = faculty === "all"
+    ? [...new Set(Object.values(educationCoursesByFaculty).flatMap((values) => values ?? []))]
+    : educationCoursesByFaculty[Number(faculty) as UserStudentFaculty] ?? [];
+  return <section aria-label="Фильтры тестов" className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3">
+    <label className="space-y-1 text-xs font-medium text-slate-600">Факультет
+      <select aria-label="Фильтр по факультету" className={inputClass} value={faculty} onChange={(event) => { onFacultyChange(event.target.value); onCourseChange("all"); }}>
+        <option value="all">Все факультеты</option>
+        {educationFacultyOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </label>
+    <label className="space-y-1 text-xs font-medium text-slate-600">Курс
+      <select aria-label="Фильтр по курсу" className={inputClass} value={course} onChange={(event) => onCourseChange(event.target.value)}>
+        <option value="all">Все курсы</option>
+        {availableCourses.map((value) => <option key={value} value={value}>{educationCourseTitle(value)}</option>)}
+      </select>
+    </label>
+    <label className="space-y-1 text-xs font-medium text-slate-600">Создание
+      <select aria-label="Сортировка по дате создания" className={inputClass} value={sort} onChange={(event) => onSortChange(event.target.value as "newest" | "oldest")}>
+        <option value="newest">Сначала новые</option><option value="oldest">Сначала старые</option>
+      </select>
+    </label>
+  </section>;
 }
 
 function SessionTimeBlock({ label, value, compact = false }: { label: string; value: string; compact?: boolean }) {
@@ -1279,9 +1333,11 @@ function timestampDate(value?: { seconds: bigint; nanos: number }) {
 }
 function sessionDate(session: TestSession) { return timestampDate(session.opensAt) ?? timestampDate(session.createdAt); }
 function localDateKey(value: Date) { return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`; }
-function groupSessionsByDate(sessions: TestSession[]) {
+function groupSessionsByDate(sessions: TestSession[], createdSort: "newest" | "oldest" = "newest") {
   const groups = new Map<string, { key: string; date: Date | null; sessions: TestSession[] }>();
-  const ordered = [...sessions].sort((a, b) => (sessionDate(b)?.getTime() ?? Number.NEGATIVE_INFINITY) - (sessionDate(a)?.getTime() ?? Number.NEGATIVE_INFINITY));
+  const createdTime = (session: TestSession) => timestampDate(session.createdAt)?.getTime() ?? 0;
+  const createdDifference = (a: TestSession, b: TestSession) => createdSort === "newest" ? createdTime(b) - createdTime(a) : createdTime(a) - createdTime(b);
+  const ordered = [...sessions].sort(createdDifference);
   for (const session of ordered) {
     const date = sessionDate(session);
     const key = date ? localDateKey(date) : "undated";
@@ -1289,10 +1345,15 @@ function groupSessionsByDate(sessions: TestSession[]) {
     group.sessions.push(session);
     groups.set(key, group);
   }
-  return [...groups.values()].sort((a, b) => {
+  return [...groups.values()].map((group) => ({
+    ...group,
+    sessions: [...group.sessions].sort(createdDifference),
+    sortTime: group.sessions.reduce((value, session) => createdSort === "newest" ? Math.max(value, createdTime(session)) : Math.min(value, createdTime(session)), createdSort === "newest" ? 0 : Number.POSITIVE_INFINITY),
+  })).sort((a, b) => {
+    if (a.sortTime !== b.sortTime) return createdSort === "newest" ? b.sortTime - a.sortTime : a.sortTime - b.sortTime;
     if (!a.date) return b.date ? 1 : 0;
     if (!b.date) return -1;
-    return b.date.getTime() - a.date.getTime();
+    return createdSort === "newest" ? b.date.getTime() - a.date.getTime() : a.date.getTime() - b.date.getTime();
   });
 }
 function sessionMatchesDateRange(session: TestSession, preset: "all" | "today" | "tomorrow" | "week" | "custom", dateFrom: string, dateTo: string, now = new Date()) {
