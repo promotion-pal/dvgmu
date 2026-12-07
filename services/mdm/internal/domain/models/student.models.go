@@ -148,11 +148,18 @@ type Faculty struct {
 }
 
 var facultyDirectory = []Faculty{
-	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_MEDICAL, Name: "Лечебный факультет"},
-	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_PEDIATRIC, Name: "Педиатрический факультет"},
-	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_DENTISTRY, Name: "Стоматологический факультет"},
-	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_PHARMACY, Name: "Фармацевтический факультет"},
-	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_MGF, Name: "МГФ"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_MEDICAL, Name: "Лечебный факультет · 31.05.01 Лечебное дело"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_MEDICAL_BIOCHEMISTRY, Name: "Факультет фармации и биомедицины · 30.05.01 Медицинская биохимия"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_PEDIATRIC, Name: "Педиатрический факультет · 31.05.02 Педиатрия"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_DENTISTRY, Name: "Стоматологический факультет · 31.05.03 Стоматология"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_PHARMACY, Name: "Фармацевтический факультет · 33.05.01 Фармация"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_CLINICAL_PSYCHOLOGY, Name: "Медико-гуманитарный факультет · 37.05.01 Клиническая психология"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_SOCIAL_WORK_FULL_TIME, Name: "Медико-гуманитарный факультет · 39.03.02 Социальная работа (очное)"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_SOCIAL_WORK_DISTANCE, Name: "Медико-гуманитарный факультет · 39.03.02 Социальная работа (заочное)"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_COLLEGE_PHARMACY, Name: "Медико-фармацевтический колледж · 33.02.01 Фармация"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_COLLEGE_PREVENTIVE_DENTISTRY, Name: "Медико-фармацевтический колледж · 31.02.06 Стоматология профилактическая"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_COLLEGE_ORTHOPEDIC_DENTISTRY, Name: "Медико-фармацевтический колледж · 31.02.05 Стоматология ортопедическая"},
+	{Code: enum.UserStudentFaculty_USER_STUDENT_FACULTY_MGF, Name: "Медико-гуманитарный факультет · 34.03.02 Сестринское дело (очно-заочное)"},
 }
 
 // FacultyDirectory returns the complete faculty catalog used by record-book codes.
@@ -179,14 +186,18 @@ func (s *Student) ParseFacultyAdjective() (string, error) {
 	switch facultyCode {
 	case 10:
 		return "Лечебного", nil
+	case 11:
+		return "Факультета фармации и биомедицины", nil
 	case 20:
 		return "Педиатрического ф.", nil
 	case 30:
 		return "Стоматологического ф.", nil
 	case 40:
 		return "Фармацевтического ф.", nil
-	case 71:
-		return "МГФ", nil
+	case 55, 56, 57, 71:
+		return "Медико-гуманитарного ф.", nil
+	case 60, 62, 64:
+		return "Медико-фармацевтического колледжа", nil
 	default:
 		return "", fmt.Errorf("неизвестный код факультета: %d", facultyCode)
 	}
@@ -222,7 +233,7 @@ func (s *Student) ParseDeanFaculty() (string, error) {
 		return "Юркевич А. В.", nil
 	case 40:
 		return "Слободенюк Е. В.", nil
-	case 71:
+	case 55, 56, 57, 71:
 		return "Витько Е. В.", nil
 	default:
 		return "", fmt.Errorf("неизвестный код факультета: %d", facultyCode)
@@ -240,8 +251,15 @@ func (s *Student) ParseCourse() (int, error) {
 		course = 1
 	}
 	maxCourse := 6
-	if facultyCode == 30 || facultyCode == 40 {
+	switch facultyCode {
+	case 30, 40:
 		maxCourse = 5
+	case 56, 71:
+		maxCourse = 4
+	case 57:
+		maxCourse = 5
+	case 60, 62, 64:
+		maxCourse = 2
 	}
 	if course > maxCourse {
 		course = maxCourse

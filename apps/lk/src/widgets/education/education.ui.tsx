@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, BookOpenCheck, CalendarDays, ChevronDown, RefreshCw, Search, UserRound } from "lucide-react";
 import { UserStudentAbsenceReason, UserStudentAttendanceStatus, UserStudentFaculty } from "@fesmu/contract/mdm/enum/user.enum_pb";
-import { educationFacultyLabels } from "./education.catalog";
+import { educationFacultyLabels, educationFacultyOptionLabels } from "./education.catalog";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { Card } from "@/shared/ui/card";
@@ -130,7 +130,7 @@ export function EducationWidget() {
               <div className="mb-3 flex items-center justify-between gap-3"><div><h2 className="m-0 text-base font-semibold text-slate-900">Студенты</h2><p className="mb-0 mt-1 hidden text-xs text-slate-500 sm:block">Выберите студента, чтобы увидеть оценки и пропуски</p></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{filtered.length}</span></div>
               <div className="grid gap-2 sm:grid-cols-3">
                 <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3"><Search className="size-4 shrink-0 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Фамилия студента" aria-label="Поиск по фамилии студента" className="min-w-0 flex-1 bg-transparent text-sm outline-none" /></label>
-                <select value={facultyFilter} onChange={(event) => setFacultyFilter(event.target.value)} aria-label="Фильтр по факультету" className="h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700"><option value="all">Все факультеты</option>{facultyOptions.map((code) => <option key={code} value={code}>{faculties[code] ?? "Факультет"}</option>)}</select>
+                <select value={facultyFilter} onChange={(event) => setFacultyFilter(event.target.value)} aria-label="Фильтр по факультету" className="h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700"><option value="all">Все факультеты</option>{facultyOptions.map((code) => <option key={code} value={code}>{educationFacultyOptionLabels[code] ?? faculties[code] ?? "Факультет"}</option>)}</select>
                 <select value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)} aria-label="Фильтр по группе" className="h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700"><option value="all">Все группы</option>{groups.map((group) => <option key={group}>{group}</option>)}</select>
               </div>
             </div>
