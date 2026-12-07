@@ -22,7 +22,11 @@ const button = (page, name) => page.getByRole("button", { name, exact: true });
 const visible = (p, t) => p.getByText(t, { exact: false }).first().waitFor();
 const content = async (p) => (await p.locator("body").innerText()).replaceAll("\u00a0", " ");
 async function layouts(p, profile) {
+  const section = p.locator('section[aria-label="Расчётные листки"]');
+  assert.equal(await section.getByRole("button", { name: /^(Тёмная|Светлая) тема$/ }).count(), 0);
+  const originalTheme = await p.evaluate(() => document.documentElement.classList.contains("dark"));
   for (let i = 0; i < 2; i++) {
+    await p.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), i === 1);
     for (const width of [1440, 768, 390, 320]) {
       await p.setViewportSize({ width, height: 930 });
       await p.waitForTimeout(180);
@@ -47,8 +51,8 @@ async function layouts(p, profile) {
         });
       }
     }
-    await button(p, i ? "Светлая тема" : "Тёмная тема").click();
   }
+  await p.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), originalTheme);
   await p.setViewportSize({ width: 1440, height: 930 });
 }
 async function pdf(p, filename, idx = 0) {

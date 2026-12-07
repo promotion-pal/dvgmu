@@ -1,12 +1,10 @@
 import { useEffectEvent, useLayoutEffect, type ReactNode } from "react";
-import { ThemeButton } from "@/features/salaria/ThemeButton";
 import { useHeader } from "@/widgets/layout/header";
 import c from "./analytics.module.css";
 
-export function PayrollPage({ title, profile, action, children }: {
+export function PayrollPage({ title, profile, children }: {
   title: string;
   profile?: string;
-  action?: ReactNode;
   children: ReactNode;
 }) {
   const { setHeader } = useHeader();
@@ -17,13 +15,10 @@ export function PayrollPage({ title, profile, action, children }: {
   }, [title]);
   return (
     <section className={c.root} aria-label={title}>
-      <div className={c.toolbar}>
-        <p className={c.profile}>
-          {profile && <>{profile} <span aria-hidden>· </span></>}
-          <span className={c.note}>Локальный стенд</span>
-        </p>
-        <div className={c.actions}>{action}<ThemeButton /></div>
-      </div>
+      <p className={c.profile}>
+        {profile && <>{profile} <span aria-hidden>· </span></>}
+        <span className={c.note}>Локальный стенд</span>
+      </p>
       {children}
     </section>
   );

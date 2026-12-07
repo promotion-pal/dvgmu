@@ -4,7 +4,6 @@ import { createClient } from "@connectrpc/connect";
 import { SalariaService, type Document as Received } from "@fesmu/contract/fesmu/salaria/v1/salaria_pb";
 import { ArrowLeft, Bell, Check, ChevronDown, Layers, RefreshCw } from "lucide-react";
 import { connectTransport } from "@/shared/config/api";
-import { ThemeButton } from "@/features/salaria/ThemeButton";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
 import { useHeader } from "@/widgets/layout/header";
@@ -315,7 +314,6 @@ export default function ServerPayslipsPage() {
           <Button variant="ghost" size="icon" aria-label="Обновить данные" onClick={() => reload()}>
             <RefreshCw />
           </Button>
-          <ThemeButton />
         </div>
       </div>
       {refresh.message && refresh.url === params.toString() && (
