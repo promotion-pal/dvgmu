@@ -89,8 +89,8 @@ function LedgerBody({ d, group, ask }: { d: Slip; group: Group; ask?: Ask }) {
               <td className={s.aux}>{when}</td>
               {earnings && (
                 <>
-                  <td className={s.aux}>{row.days}</td>
-                  <td className={s.aux}>{hours}</td>
+                  <td className={cn(s.aux, s.workStart)}>{row.days}</td>
+                  <td className={cn(s.aux, s.workEnd)}>{hours}</td>
                   <td className={s.aux}>{row.paid}</td>
                 </>
               )}
@@ -168,8 +168,8 @@ function Ledger({ d, earnings, ask }: { d: Slip; earnings: boolean; ask?: Ask })
           </tr>
           {earnings && (
             <tr>
-              <th scope="col">Дни</th>
-              <th scope="col">Часы</th>
+              <th scope="col" className={s.workStart}>Дни</th>
+              <th scope="col" className={s.workEnd}>Часы</th>
             </tr>
           )}
         </thead>
@@ -270,20 +270,50 @@ export function PayslipCard({ d, employee, revokeStatus, pdf, ask, download, bus
           </div>
         </div>
         <div className={s.balance}>
-          {d.balanceDue != null && (
-            <section>
-              <h3>Остаток к выплате</h3>
-              <b className={s.money}>
-                <Amount kind="due" value={d.balanceDue} />
-              </b>
-            </section>
+          {(d.balanceDue != null || d.propertyDeduction != null) && (
+            <div className={s.balanceDetails}>
+              {d.balanceDue != null && (
+                <section>
+                  <h3>Остаток к выплате</h3>
+                  <b className={s.money}>
+                    <Amount kind="due" value={d.balanceDue} />
+                  </b>
+                </section>
+              )}
+              {d.propertyDeduction != null && (
+                <section>
+                  <h3>Имущественные вычеты</h3>
+                  <b className={s.money}>{money(d.propertyDeduction)}</b>
+                </section>
+              )}
+            </div>
           )}
-          {d.propertyDeduction != null && (
-            <section>
-              <h3>Имущественные вычеты</h3>
-              <b className={s.money}>{money(d.propertyDeduction)}</b>
-            </section>
-          )}
+          <div className={s.docActions}>
+            {download ? (
+              <Button variant="outline" className={s.outline} disabled={busy} onClick={download}>
+                <Download />
+                Скачать PDF
+              </Button>
+            ) : pdf ? (
+              <Button variant="outline" asChild className={s.outline}>
+                <a
+                  href={pdf}
+                  download={`Расчётный листок ${period(d.month, false, d.year)} ${revision(d)}.pdf`}
+                >
+                  <Download />
+                  Скачать PDF
+                </a>
+              </Button>
+            ) : (
+              <span>PDF недоступен</span>
+            )}
+            {ask && (
+              <Button variant="outline" className={s.outline} onClick={() => ask(d)}>
+                <MessageSquareText />
+                Обратиться в бухгалтерию
+              </Button>
+            )}
+          </div>
           <section className={s.income}>
             <h3>Общий облагаемый доход</h3>
             <span className={s.note}>
@@ -291,32 +321,6 @@ export function PayslipCard({ d, employee, revokeStatus, pdf, ask, download, bus
             </span>
             <b className={s.money}>{money(d.income)}</b>
           </section>
-        </div>
-        <div className={s.docActions}>
-          {download ? (
-            <Button variant="outline" className={s.outline} disabled={busy} onClick={download}>
-              <Download />
-              Скачать PDF
-            </Button>
-          ) : pdf ? (
-            <Button variant="outline" asChild className={s.outline}>
-              <a
-                href={pdf}
-                download={`Расчётный листок ${period(d.month, false, d.year)} ${revision(d)}.pdf`}
-              >
-                <Download />
-                Скачать PDF
-              </a>
-            </Button>
-          ) : (
-            <span>PDF недоступен</span>
-          )}
-          {ask && (
-            <Button variant="outline" className={s.outline} onClick={() => ask(d)}>
-              <MessageSquareText />
-              Обратиться в бухгалтерию
-            </Button>
-          )}
         </div>
       </footer>
     </article>
