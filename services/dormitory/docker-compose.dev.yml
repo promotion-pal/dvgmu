@@ -3,13 +3,13 @@ services:
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
-      GRPC_ALLOWED_ORIGINS: ${DEV_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      GRPC_ALLOWED_ORIGINS: ${ORIGINS:-http://localhost:5173,http://localhost:3000}
       POSTGRES_USER: ${DORMITORY_DB_USER:-root}
       POSTGRES_PASSWORD: ${DORMITORY_DB_PASSWORD:-password}
       POSTGRES_DB: ${DORMITORY_DB_NAME:-dvgmu_dormitory_db}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
-    ports:
-      - "${DORMITORY_DB_PORT:-5449}:${DB_INTERNAL_PORT:-5432}"
+    networks:
+      - dvgmu-dev
     volumes:
       - dormitory_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -26,10 +26,6 @@ services:
     depends_on:
       dvgmu_dormitory_db:
         condition: service_healthy
-    ports:
-      - "${DORMITORY_GRPC_PORT:-4054}:${DORMITORY_GRPC_PORT:-4054}"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     environment:
       DB_HOST: ${DORMITORY_DB_HOST:-dvgmu_dormitory_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
@@ -37,11 +33,18 @@ services:
       DB_PASSWORD: ${DORMITORY_DB_PASSWORD:-password}
       DB_NAME: ${DORMITORY_DB_NAME:-dvgmu_dormitory_db}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
-      GRPC_PORT: "${DORMITORY_GRPC_PORT:-4054}"
-      MDM_URL: ${MDM_URL_DEV:-http://host.docker.internal:4051}
+      GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
+      MDM_URL: ${MDM_URL:-http://dvgmu_mdm_api:4000}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
+    networks:
+      - dvgmu-dev
     restart: unless-stopped
+
+networks:
+  dvgmu-dev:
+    external: true
+    name: dvgmu-dev
 
 volumes:
   dormitory_pgdata:

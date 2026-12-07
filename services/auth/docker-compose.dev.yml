@@ -7,8 +7,8 @@ services:
       POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:-password}
       POSTGRES_DB: ${AUTH_DB_NAME:-dvgmu_auth_db}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
-    ports:
-      - "${AUTH_DB_PORT:-5448}:${DB_INTERNAL_PORT:-5432}"
+    networks:
+      - dvgmu-dev
     volumes:
       - auth_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -21,17 +21,15 @@ services:
     build:
       context: ../..
       dockerfile: services/auth/Dockerfile
-    ports:
-      - "${AUTH_PORT:-4053}:${AUTH_PORT:-4053}"
     depends_on:
       dvgmu_auth_db:
         condition: service_healthy
     environment:
-      AUTH_PORT: "${AUTH_PORT:-4053}"
-      AUTH_COOKIE_SECURE: "${AUTH_COOKIE_SECURE_DEV:-false}"
+      AUTH_PORT: "${API_INTERNAL_PORT:-4000}"
+      AUTH_COOKIE_SECURE: "${AUTH_COOKIE_SECURE:-false}"
       AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
       AUTH_PROVIDER: ${AUTH_PROVIDER:-auth-test-db}
-      AUTH_MDM_URL: ${MDM_URL_DEV:-http://host.docker.internal:4051}
+      AUTH_MDM_URL: ${MDM_URL:-http://dvgmu_mdm_api:4000}
       DB_HOST: ${AUTH_DB_HOST:-dvgmu_auth_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${AUTH_DB_USER:-root}
@@ -41,9 +39,14 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       JWT_ISSUER: ${JWT_ISSUER:-dvgmu-auth}
       AUTH_MDM_INTERNAL_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    networks:
+      - dvgmu-dev
     restart: unless-stopped
+
+networks:
+  dvgmu-dev:
+    external: true
+    name: dvgmu-dev
 
 volumes:
   auth_pgdata:

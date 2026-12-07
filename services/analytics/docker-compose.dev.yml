@@ -3,13 +3,13 @@ services:
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
-      GRPC_ALLOWED_ORIGINS: ${DEV_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      GRPC_ALLOWED_ORIGINS: ${ORIGINS:-http://localhost:5173,http://localhost:3000}
       POSTGRES_USER: ${ANALYTICS_DB_USER:-root}
       POSTGRES_PASSWORD: ${ANALYTICS_DB_PASSWORD:-password}
       POSTGRES_DB: ${ANALYTICS_DB_NAME:-dvgmu_analytics_db}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
-    ports:
-      - "${ANALYTICS_DB_PORT:-5451}:${DB_INTERNAL_PORT:-5432}"
+    networks:
+      - dvgmu-dev
     volumes:
       - analytics_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -26,8 +26,6 @@ services:
     depends_on:
       dvgmu_analytics_db:
         condition: service_healthy
-    ports:
-      - "${ANALYTICS_GRPC_PORT:-4056}:${ANALYTICS_GRPC_PORT:-4056}"
     environment:
       DB_HOST: ${ANALYTICS_DB_HOST:-dvgmu_analytics_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
@@ -35,9 +33,16 @@ services:
       DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:-password}
       DB_NAME: ${ANALYTICS_DB_NAME:-dvgmu_analytics_db}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
-      GRPC_PORT: "${ANALYTICS_GRPC_PORT:-4056}"
+      GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       REEVALUATION: ${ANALYTICS_REEVALUATION:-0}
+    networks:
+      - dvgmu-dev
     restart: unless-stopped
+
+networks:
+  dvgmu-dev:
+    external: true
+    name: dvgmu-dev
 
 volumes:
   analytics_pgdata:

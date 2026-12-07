@@ -114,3 +114,4 @@ export type DocumentRequest = Message<"contract.file.entity.DocumentRequest"> & 
  */
 export const DocumentRequestSchema: GenMessage<DocumentRequest> = /*@__PURE__*/
   messageDesc(file_file_entity_file_entity, 1);
+

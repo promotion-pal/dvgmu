@@ -11,6 +11,7 @@ import { CommonControlState, CommonServiceError } from "@/shared/components/stat
 import { CommonModal } from "@/shared/components/modal";
 import { CommonPopover } from "@/shared/components/menu";
 import { CalendarPicker } from "@/shared/components/calendar";
+import { CommonWrapper, CommonWrapperTitle } from "@/shared/components/common-wrapper";
 import { dateKey, formatDutyDate, nextDutyDateRange, roomFloor } from "./dormitory.utils";
 
 interface DormitoryViewProps {
@@ -74,20 +75,19 @@ export function DormitoryView({
   const [editDate, setEditDate] = useState("");
   const room = Number(residence?.room);
   const floor = roomFloor(room);
-  const occupiedDutyDates = calendar.filter((slot) => slot.floor === floor).map((slot) => dateKey(slot.dutyDate));
+  const occupiedDutyDates = calendar.filter((slot) => slot.floor === floor && slot.building === residence?.building).map((slot) => dateKey(slot.dutyDate));
   const floorIsTaken = occupiedDutyDates.includes(dutyDate);
   const occupiedDutyDatesKey = occupiedDutyDates.join("|");
   const managedFloor = roomFloor(Number(selectedUser?.dormitory?.room));
-  const managedOccupiedDates = calendar.filter((slot) => slot.floor === managedFloor).map((slot) => dateKey(slot.dutyDate));
+  const managedOccupiedDates = calendar.filter((slot) => slot.floor === managedFloor && slot.building === selectedUser?.dormitory?.building).map((slot) => dateKey(slot.dutyDate));
   const editFloor = roomFloor(Number(editingRegistration?.dormitory?.room));
   const currentEditDate = dateKey(editingRegistration?.registration?.dutyDate);
-  const editOccupiedDates = calendar.filter((slot) => slot.floor === editFloor).map((slot) => dateKey(slot.dutyDate)).filter((key) => key !== currentEditDate);
+  const editOccupiedDates = calendar.filter((slot) => slot.floor === editFloor && slot.building === editingRegistration?.dormitory?.building).map((slot) => dateKey(slot.dutyDate)).filter((key) => key !== currentEditDate);
   const canBookDuty = canRegisterDuty && student?.status === UserStudentStatus.STUDYING && Boolean(residence);
   const hasPersonalDutiesCard = registrationsLoading || registrationsError || registrations.length > 0;
   const visibleManagedRegistrations = managedRegistrations.filter((view) => {
-    const room = Number(view.dormitory?.room);
     const dutyMonth = dateKey(view.registration?.dutyDate).slice(0, 7);
-    return dutyMonth === scheduleMonth && Boolean(view.dormitory?.building && Number.isInteger(room) && room > 0 && (view.userDisplayName || view.userEmail));
+    return dutyMonth === scheduleMonth;
   });
   const [scheduleYearText, scheduleMonthNumber] = scheduleMonth.split("-");
   const scheduleYear = Number(scheduleYearText);
@@ -120,6 +120,7 @@ export function DormitoryView({
     if (!selectedUser) return;
     const userId = selectedUser?.user?.id;
     if (userId !== undefined && await createManagedDuty({ userId, dutyDate: managedDate })) {
+      setScheduleMonth(managedDate.slice(0, 7));
       setSelectedUser(null);
       setUserQuery("");
     }
@@ -132,15 +133,14 @@ export function DormitoryView({
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-10">
-      <div className="mx-auto w-full max-w-7xl space-y-5">
-        <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><Building2 aria-hidden="true" className="size-5" /></span>
-            <div><h1 className="text-2xl font-semibold tracking-tight text-slate-900">Дежурства</h1><p className="mt-0.5 text-sm text-slate-500">Расписание и запись на дежурство</p></div>
-          </div>
-          <Button variant="outline" onClick={() => void reload()} disabled={calendarLoading || registrationsLoading}><RefreshCw aria-hidden="true" className="size-4" />Обновить</Button>
-        </header>
+    <CommonWrapper>
+        <CommonWrapperTitle
+          icon={<Building2 aria-hidden="true" className="size-5" />}
+          iconClassName="bg-emerald-50 text-emerald-700"
+          title="Дежурства"
+          description="Расписание и запись на дежурство"
+          actions={<Button variant="outline" onClick={() => void reload()} disabled={calendarLoading || registrationsLoading}><RefreshCw aria-hidden="true" className="size-4" />Обновить</Button>}
+        />
 
         {notice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{notice}</p>}
         {actionError && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{actionError}</p>}
@@ -165,7 +165,7 @@ export function DormitoryView({
           <CardContent className="py-4">
             <CommonControlState isLoading={calendarLoading || (canViewRegistrations && managedRegistrationsLoading)} isError={calendarError || (canViewRegistrations && managedRegistrationsError)} isEmpty={canViewRegistrations ? visibleManagedRegistrations.length === 0 : calendar.length === 0} error={<CommonServiceError service="общежития" onRetry={() => void reload()} />} empty={<p className="py-5 text-sm text-slate-500">В этом месяце пока нет записей.</p>} styleWrapper="min-h-0">
               {canViewRegistrations ? <DutyScheduleTable registrations={visibleManagedRegistrations} canEdit={canEdit} canGenerateDocs={canGenerateDocs} openEdit={(value) => { setEditDate(dateKey(value.registration?.dutyDate)); openEdit(value); }} /> :
-                <div className="divide-y divide-slate-100">{calendar.map((slot) => <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0" key={`${dateKey(slot.dutyDate)}-${slot.floor}`}><span className="text-sm font-medium text-slate-800">{formatDutyDate(slot.dutyDate)}</span><span className="text-sm text-slate-500">Этаж {slot.floor} · комната {slot.room}</span></div>)}</div>}
+                <div className="divide-y divide-slate-100">{calendar.map((slot) => <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0" key={`${slot.building}-${dateKey(slot.dutyDate)}-${slot.floor}`}><span className="text-sm font-medium text-slate-800">{formatDutyDate(slot.dutyDate)}</span><span className="text-sm text-slate-500">Общежитие {slot.building} · этаж {slot.floor} · комната {slot.room}</span></div>)}</div>}
             </CommonControlState>
           </CardContent>
         </Card>
@@ -249,8 +249,6 @@ export function DormitoryView({
           </CardContent>
         </Card>}
 
-      </div>
-
       <CommonModal open={editModalOpen} onOpenChange={onEditModalOpenChange} title="Редактировать дежурство" description="Комната и корпус берутся из профиля MDM." className="sm:max-w-lg">
         <form className="space-y-4" onSubmit={submitEdit}>
           <div className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-600">{editingRegistration?.dormitory ? `Корпус ${editingRegistration.dormitory.building}, комната ${editingRegistration.dormitory.room}` : "Место проживания пользователя не заполнено в MDM"}</div>
@@ -258,7 +256,7 @@ export function DormitoryView({
           <div className="flex justify-end gap-2"><Button variant="outline" type="button" onClick={closeEdit}>Отмена</Button><Button type="submit" disabled={saving || !editDate}>{saving ? "Сохраняю…" : "Сохранить"}</Button></div>
         </form>
       </CommonModal>
-    </main>
+    </CommonWrapper>
   );
 }
 
@@ -289,10 +287,9 @@ function DutyScheduleTable({ registrations, canEdit, canGenerateDocs, openEdit }
 }) {
   const buildings = new Map<string, Map<number, RegistrationView[]>>();
   for (const view of registrations) {
-    const building = view.dormitory?.building.toString();
+    const building = view.dormitory?.building ? view.dormitory.building.toString() : "—";
     const room = Number(view.dormitory?.room);
-    if (!building || !Number.isInteger(room) || room <= 0) continue;
-    const floor = roomFloor(room);
+    const floor = Number.isInteger(room) && room > 0 ? roomFloor(room) : 0;
     const floors = buildings.get(building) ?? new Map<number, RegistrationView[]>();
     const floorRegistrations = floors.get(floor) ?? [];
     floorRegistrations.push(view);
@@ -304,7 +301,7 @@ function DutyScheduleTable({ registrations, canEdit, canGenerateDocs, openEdit }
   return <div className="space-y-3">
     {sortedBuildings.map(([building, floors]) => <details className="group" key={building}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-b border-slate-200 px-1 py-2 text-sm font-semibold text-slate-900 marker:hidden">
-        <span className="flex items-center gap-2"><ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />Общежитие {building}</span>
+        <span className="flex items-center gap-2"><ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />{building === "—" ? "Общежитие не указано" : `Общежитие ${building}`}</span>
         <span className="text-xs font-normal text-slate-500">{[...floors.values()].reduce((count, items) => count + items.length, 0)} дежурств</span>
       </summary>
       <div className="divide-y divide-slate-100">
@@ -312,7 +309,7 @@ function DutyScheduleTable({ registrations, canEdit, canGenerateDocs, openEdit }
           const title = `Общежитие ${building} · ${floor} этаж`;
           return <section className="min-w-0 py-1.5 first:pt-0" key={`${building}-${floor}`}>
             <header className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5">
-              <h4 className="m-0 text-sm font-medium text-slate-800">{floor} этаж</h4>
+              <h4 className="m-0 text-sm font-medium text-slate-800">{floor > 0 ? `${floor} этаж` : "Этаж не определён"}</h4>
               <div className="flex items-center gap-3">
                 <span className="text-xs text-slate-500">{floorRegistrations.length} {pluralizeCount(floorRegistrations.length, "дежурство", "дежурства", "дежурств")}</span>
                 {canGenerateDocs && <Button type="button" size="sm" variant="outline" onClick={() => printDutyFloor(title, floorRegistrations)} title="Печать графика этажа"><Printer aria-hidden="true" className="size-4" /><span className="sr-only">Печать этажа</span></Button>}
@@ -323,8 +320,8 @@ function DutyScheduleTable({ registrations, canEdit, canGenerateDocs, openEdit }
                 <thead><tr className="border-b border-slate-100 text-xs text-slate-500"><th className="px-2 py-2 font-medium">Дата</th><th className="px-2 py-2 font-medium">Пользователь</th><th className="px-2 py-2 font-medium">Комната</th><th className="w-24 px-2 py-2 text-center font-medium">Действия</th></tr></thead>
                 <tbody>{floorRegistrations.sort((a, b) => dateKey(a.registration?.dutyDate).localeCompare(dateKey(b.registration?.dutyDate))).map((view) => <tr className="border-b border-slate-50 last:border-0" key={view.registration?.id.toString()}>
                   <td className="whitespace-nowrap px-2 py-3 font-medium text-slate-800">{formatDutyDate(view.registration?.dutyDate)}</td>
-                  <td className="px-2 py-3">{view.userDisplayName && <p className="m-0 font-medium text-slate-800">{view.userDisplayName}</p>}{view.userEmail && <p className={`m-0 break-all text-xs text-slate-500 ${view.userDisplayName ? "mt-0.5" : "font-medium text-slate-700"}`}>{view.userEmail}</p>}</td>
-                  <td className="whitespace-nowrap px-2 py-3 text-slate-600">{view.dormitory?.room}</td>
+                  <td className="px-2 py-3">{view.userDisplayName && <p className="m-0 font-medium text-slate-800">{view.userDisplayName}</p>}{view.userEmail && <p className={`m-0 break-all text-xs text-slate-500 ${view.userDisplayName ? "mt-0.5" : "font-medium text-slate-700"}`}>{view.userEmail}</p>}{!view.userDisplayName && !view.userEmail && <span className="text-slate-500">Пользователь #{view.registration?.userId.toString()}</span>}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-slate-600">{view.dormitory?.room || "—"}</td>
                   <td className="px-2 py-3 text-center">{canEdit && <CommonPopover items={[{ label: "Редактировать дежурство", icon: <Pencil aria-hidden="true" className="size-4" />, onClick: () => openEdit(view) }]} />}</td>
                 </tr>)}</tbody>
               </table>

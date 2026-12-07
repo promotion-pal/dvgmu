@@ -19,9 +19,9 @@ services:
       - traefik.docker.network=traefik-network
       - traefik.http.routers.dvgmu-secure.rule=Host(`${APP_DOMAIN:-api.mentor.fesmu.ru}`) && !PathPrefix(`/api`)
       - traefik.http.routers.dvgmu-secure.priority=50
-      - traefik.http.routers.dvgmu-secure.entrypoints=${TRAEFIK_ENTRYPOINTS:-websecure}
+      - traefik.http.routers.dvgmu-secure.entrypoints=websecure
       - traefik.http.routers.dvgmu-secure.tls=true
-      - traefik.http.routers.dvgmu-secure.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.dvgmu-secure.tls.certresolver=letsencrypt
       - traefik.http.routers.dvgmu-secure.service=dvgmu
       - traefik.http.services.dvgmu.loadbalancer.server.port=80
 

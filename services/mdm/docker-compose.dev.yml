@@ -9,8 +9,6 @@ services:
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     networks:
       - dvgmu-dev
-    ports:
-      - "${MDM_DB_PORT:-5447}:${DB_INTERNAL_PORT:-5432}"
     volumes:
       - mdm_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -27,8 +25,6 @@ services:
     depends_on:
       dvgmu_mdm_db:
         condition: service_healthy
-    ports:
-      - "${MDM_GRPC_PORT:-4051}:${API_INTERNAL_PORT:-4000}"
     environment:
       DB_HOST: ${MDM_DB_HOST:-dvgmu_mdm_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
@@ -39,7 +35,7 @@ services:
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
-      GRPC_ALLOWED_ORIGINS: ${DEV_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      GRPC_ALLOWED_ORIGINS: ${ORIGINS:-http://localhost:5173,http://localhost:3000}
     networks:
       - dvgmu-dev
     restart: unless-stopped

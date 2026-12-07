@@ -50,3 +50,4 @@ export type IpEntry = Message<"contract.analytics.entity.IpEntry"> & {
  */
 export const IpEntrySchema: GenMessage<IpEntry> = /*@__PURE__*/
   messageDesc(file_analytics_entity_ip_entity, 0);
+

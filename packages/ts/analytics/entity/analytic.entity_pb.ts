@@ -448,3 +448,4 @@ export type AnalyticRating = Message<"contract.analytics.entity.AnalyticRating">
  */
 export const AnalyticRatingSchema: GenMessage<AnalyticRating> = /*@__PURE__*/
   messageDesc(file_analytics_entity_analytic_entity, 1);
+

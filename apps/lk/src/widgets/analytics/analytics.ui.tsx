@@ -3,6 +3,7 @@ import { Activity, BarChart3, ClipboardList, MessageSquareText, RefreshCw, Searc
 import { AnalyticType, InformationSecurityInfoType, InformationSecurityOs, InformationSecurityResource, type AnalyticType as AnalyticTypeValue } from "@fesmu/contract/analytics/enum/analytic.enum_pb";
 import type { Analytic, AnalyticRating } from "@fesmu/contract/analytics/entity/analytic.entity_pb";
 import { Card } from "@/shared/ui/card";
+import { CommonWrapper, CommonWrapperTitle } from "@/shared/components/common-wrapper";
 import { useAnalytics } from "./analytics.fn";
 
 const typeInfo: Record<number, { label: string; short: string; color: string }> = {
@@ -69,19 +70,13 @@ export function AnalyticsWidget() {
   });
 
   return (
-    <main className="min-h-screen bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-9">
-      <div className="mx-auto w-full max-w-7xl space-y-5">
-        <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="mb-1 text-sm font-medium text-blue-700">ДВГМУ · Личный кабинет</p>
-            <h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Аналитика</h1>
-            <p className="mb-0 mt-2 max-w-2xl text-sm leading-6 text-slate-500">Опросы университета и ответы респондентов в одном месте.</p>
-          </div>
-          <button onClick={() => void refetch()} type="button" disabled={loading} className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60 sm:self-auto">
-            <RefreshCw aria-hidden="true" className={`size-4 ${loading ? "animate-spin" : ""}`} />
-            Обновить данные
-          </button>
-        </header>
+    <CommonWrapper>
+        <CommonWrapperTitle
+          eyebrow="ДВГМУ · Личный кабинет"
+          title="Аналитика"
+          description="Опросы университета и ответы респондентов в одном месте."
+          actions={<button onClick={() => void refetch()} type="button" disabled={loading} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"><RefreshCw aria-hidden="true" className={`size-4 ${loading ? "animate-spin" : ""}`} />Обновить данные</button>}
+        />
 
         <section className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))" }} aria-label="Сводка по опросам">
           <SummaryCard icon={ClipboardList} label="Всего анкет" value={loading ? "—" : String(analytics.length)} tone="blue" />
@@ -100,15 +95,23 @@ export function AnalyticsWidget() {
 
         <section aria-labelledby="analytics-directions-title">
           <div className="mb-3"><h2 id="analytics-directions-title" className="m-0 text-lg font-semibold text-slate-900">Итоги по разделам</h2><p className="mb-0 mt-1 text-sm text-slate-500">Общие результаты всех анкет раздела за выбранный период.</p></div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {typeSummaries.map((summary) => <Card key={summary.type} className="min-w-0 p-4 sm:p-5">
+          <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {typeSummaries.map((summary) => <Card key={summary.type} className="min-w-0 gap-0 p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="m-0 text-base font-semibold text-slate-900">{summary.label}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{summary.formCount} анкет · {summary.ratings.length} ответов</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${summary.color}`}>{summary.short}</span></div>
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                <div><p className="m-0 text-xs text-slate-500">Общая средняя оценка</p><p className="mb-0 mt-1 text-xl font-semibold text-slate-900">{summary.average === null ? <span className="text-sm font-medium text-slate-500">Нет оценок по шкале 1–5</span> : <span className={`inline-flex rounded-full px-2.5 py-1 text-base ring-1 ring-inset ${averageTone(summary.average)}`}>{summary.average.toFixed(1)} / 5</span>}</p></div>
-                <div><p className="m-0 text-xs text-slate-500">{summary.issueSummary.title}</p><p className="mb-0 mt-1 text-xl font-semibold text-rose-700">{summary.issueResponses}</p></div>
+              {summary.ratings.length > 0 && <>
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                  <div className="flex items-center justify-between gap-2"><p className="m-0 text-xs text-slate-600">Средняя оценка</p>{summary.average === null ? <span className="text-xs text-slate-400">—</span> : <span className={`shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold ring-1 ring-inset ${averageTone(summary.average)}`}>{summary.average.toFixed(1)} / 5</span>}</div>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Средняя оценка по шкале от 1 до 5" aria-valuemin={0} aria-valuemax={5} aria-valuenow={summary.average ?? 0}><div className={`h-full rounded-full ${summary.average === null ? "bg-slate-300" : summary.average <= 2 ? "bg-rose-500" : summary.average <= 3 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${summary.average === null ? 0 : Math.min(100, Math.max(0, summary.average / 5 * 100))}%` }} /></div>
+                </div>
+                <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                  <div className="flex items-center justify-between gap-2"><p className="m-0 text-xs text-slate-600">{summary.issueSummary.title}</p><span className="shrink-0 text-sm font-semibold text-rose-700">{summary.issueResponses} <span className="font-normal text-slate-400">/ {summary.ratings.length}</span></span></div>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Доля проблемных ответов" aria-valuemin={0} aria-valuemax={summary.ratings.length} aria-valuenow={summary.issueResponses}><div className="h-full rounded-full bg-rose-500" style={{ width: `${summary.ratings.length ? Math.min(100, summary.issueResponses / summary.ratings.length * 100) : 0}%` }} /></div>
+                </div>
               </div>
               {summary.metrics.length > 0 && <div className="mt-4 border-t border-slate-100 pt-3"><h4 className="m-0 text-xs font-semibold text-slate-700">Оценки по каждому пункту</h4><dl className="mb-0 mt-2 grid gap-2 sm:grid-cols-2">{summary.metrics.map((metric) => <div key={metric.label} className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-2"><dt className="min-w-0 text-xs text-slate-600">{metric.label}</dt><dd className="mb-0 shrink-0 text-right"><span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${metric.tone}`}>{metric.value}</span><span className="mt-0.5 block text-[10px] text-slate-400">{metric.detail}</span></dd></div>)}</dl></div>}
               <p className="mb-0 mt-3 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-600">{summary.issueSummary.description}</p>
+              </>}
             </Card>)}
           </div>
         </section>
@@ -159,8 +162,7 @@ export function AnalyticsWidget() {
             )}
           </div>
         </section>
-      </div>
-    </main>
+    </CommonWrapper>
   );
 }
 
@@ -194,7 +196,7 @@ function SurveyDetails({ analytic }: { analytic: Analytic }) {
 
   return (
     <>
-      <Card className="overflow-hidden p-0">
+      <Card className="gap-0 overflow-hidden p-0">
         <div className="border-b border-slate-100 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
@@ -205,9 +207,9 @@ function SurveyDetails({ analytic }: { analytic: Analytic }) {
               <h2 className="m-0 text-xl font-semibold tracking-tight text-slate-900">{analytic.name}</h2>
               {analytic.transcript && <p className="mb-0 mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-500">{analytic.transcript}</p>}
             </div>
-            <span className="rounded-xl bg-slate-50 px-3 py-2 text-right">
-              <span className="block text-2xl font-semibold leading-7 text-slate-900">{analytic.ratings.length}</span>
-              <span className="text-[11px] uppercase tracking-wide text-slate-500">ответов</span>
+            <span className="inline-flex shrink-0 items-baseline gap-1.5 rounded-full bg-slate-50 px-3 py-2">
+              <span className="text-xl font-semibold leading-none text-slate-900">{analytic.ratings.length}</span>
+              <span className="text-xs text-slate-500">{responseWord(analytic.ratings.length)}</span>
             </span>
           </div>
           <div className="mt-5 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-3">
@@ -215,10 +217,13 @@ function SurveyDetails({ analytic }: { analytic: Analytic }) {
             <Meta label="Период ответов" value={firstTimestamp === null ? "В выбранный период ответов нет" : formatDateRange(firstTimestamp, lastTimestamp ?? firstTimestamp)} />
             <Meta label="Средняя оценка" value={average === null ? "Нет шкалы оценок" : `${average.toFixed(1)} / 5`} tone={average === null ? undefined : averageTone(average)} />
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3">
-            <span className="text-sm font-semibold text-slate-800">{issueSummary.title}: {issueResponses}</span>
-            <span className="text-sm text-slate-600">из {analytic.ratings.length} ответов</span>
-            <span className="basis-full text-xs leading-5 text-slate-500">{issueSummary.description}</span>
+          <div className="mt-4 rounded-xl border border-rose-100 bg-rose-50/60 p-3">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="text-sm font-medium text-slate-700">{issueSummary.title}</span>
+              <span className="text-base font-semibold text-rose-700">{issueResponses}</span>
+              <span className="text-xs text-slate-500">из {analytic.ratings.length} ответов</span>
+            </div>
+            <p className="mb-0 mt-1 text-xs leading-5 text-slate-600">{issueSummary.description}</p>
           </div>
         </div>
 
@@ -243,6 +248,15 @@ function SurveyDetails({ analytic }: { analytic: Analytic }) {
   );
 }
 
+function responseWord(count: number): string {
+  const lastTwo = count % 100;
+  if (lastTwo >= 11 && lastTwo <= 14) return "ответов";
+  const last = count % 10;
+  if (last === 1) return "ответ";
+  if (last >= 2 && last <= 4) return "ответа";
+  return "ответов";
+}
+
 function RatingCard({ rating, type }: { rating: AnalyticRating; type: AnalyticTypeValue }) {
   const details = ratingDetails(rating, type);
   const respondent = [rating.respondentLastName, rating.respondentFirstName, rating.respondentMiddleName].filter(Boolean).join(" ");
@@ -256,8 +270,8 @@ function RatingCard({ rating, type }: { rating: AnalyticRating; type: AnalyticTy
         </div>
         <time className="whitespace-nowrap text-xs text-slate-400">{formatTimestamp(rating.createdAt?.seconds)}</time>
       </header>
-      {details.length > 0 && <dl className="grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2">{details.map(([label, value]) => { const tone = ratingTone(type, label, value); return <div className="min-w-0" key={label}><dt className="text-[11px] text-slate-400">{label}</dt><dd className="mb-0 mt-0.5 break-words text-sm text-slate-700">{tone ? <span className={`inline-flex min-w-8 justify-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${tone}`}>{value}</span> : value}</dd></div>; })}</dl>}
-      {rating.comment && <blockquote className="mb-0 mt-3 border-l-2 border-blue-200 pl-3 text-sm leading-6 text-slate-700">{rating.comment}</blockquote>}
+      {details.length > 0 && <dl className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">{details.map(([label, value]) => { const tone = ratingTone(type, label, value); return <div className="flex min-w-0 items-center gap-2 rounded-lg bg-slate-50 px-3 py-2" key={label}><dt className="shrink-0 text-xs text-slate-500">{label}</dt><dd className="mb-0 min-w-0 break-words text-sm text-slate-700">{tone ? <span className={`inline-flex min-w-8 justify-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${tone}`}>{value}</span> : value}</dd></div>; })}</dl>}
+      {rating.comment && <blockquote className="mb-0 mt-2 border-l-2 border-blue-200 pl-3 text-sm leading-6 text-slate-700">{rating.comment}</blockquote>}
       {details.length === 0 && !rating.comment && <p className="mb-0 mt-2 text-sm text-slate-400">Дополнительных полей в ответе нет.</p>}
     </article>
   );
@@ -326,11 +340,11 @@ function resourceLabel(value: InformationSecurityResource): string {
 }
 
 function getIssueSummary(type: AnalyticTypeValue): { title: string; description: string } {
-  if (type === AnalyticType.TOILET) return { title: "Ответов, требующих внимания", description: "Учитываются ответы с оценкой чистоты или запаха 1–2, а также ответы, где не хватает туалетной бумаги или мыла." };
-  if (type === AnalyticType.LECTURE) return { title: "Ответов, требующих внимания", description: "Учитываются ответы, где комфорт, оборудование или чистота получили оценку 1–2." };
-  if (type === AnalyticType.WORKPLACE) return { title: "Ответов, требующих внимания", description: "Учитываются ответы с оценкой любого пункта рабочего места 1–2 или без доступа к интернету." };
-  if (type === AnalyticType.TECHNICAL_SUPPLY) return { title: "Ответов, где чего-то не хватает", description: "Учитываются ответы, где нет хотя бы одного пункта: компьютера, интернета, рабочего места и другого необходимого оснащения." };
-  return { title: "Ответов с личным использованием почты", description: "Показано число респондентов, которые указали, что используют корпоративную почту в личных целях. В этом разделе нет оценок по шкале 1–5." };
+  if (type === AnalyticType.TOILET) return { title: "Ответы с замечаниями", description: "Сигнал: чистота или запах ≤ 2, нет бумаги или мыла." };
+  if (type === AnalyticType.LECTURE) return { title: "Ответы с замечаниями", description: "Сигнал: комфорт, оборудование или чистота ≤ 2." };
+  if (type === AnalyticType.WORKPLACE) return { title: "Ответы с замечаниями", description: "Сигнал: оценка любого пункта ≤ 2 или нет интернета." };
+  if (type === AnalyticType.TECHNICAL_SUPPLY) return { title: "Не хватает оснащения", description: "Сигнал: нет компьютера, интернета или рабочего места." };
+  return { title: "Личное использование почты", description: "Количество ответов «Да»." };
 }
 
 function getIssueLabels(rating: AnalyticRating, type: AnalyticTypeValue): string[] {

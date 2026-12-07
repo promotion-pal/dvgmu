@@ -24,6 +24,7 @@ type Config struct {
 	DormitoryURL   string
 	FileURL        string
 	AnalyticsURL   string
+	ControlURL     string
 	JWTSecret      string
 	JWTIssuer      string
 	AllowedOrigins []string
@@ -56,6 +57,7 @@ func New(config Config, log *slog.Logger) (*Gateway, error) {
 		"/api/dormitory/": config.DormitoryURL,
 		"/api/file/":      config.FileURL,
 		"/api/analytics/": config.AnalyticsURL,
+		"/api/control/":   config.ControlURL,
 	} {
 		proxy, err := newProxy(prefix, target)
 		if err != nil {
@@ -104,6 +106,7 @@ func (g *Gateway) authenticate(prefix string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if (prefix == "/api/auth/" && isPublicAuthRoute(r)) ||
 			(prefix == "/api/analytics/" && isPublicAnalyticsRoute(r)) ||
+			(prefix == "/api/control/" && isPublicControlRoute(r)) ||
 			(prefix == "/api/test/" && isPublicTestRoute(r)) {
 			next.ServeHTTP(w, r)
 			return
@@ -134,11 +137,17 @@ func (g *Gateway) authenticate(prefix string, next http.Handler) http.Handler {
 	})
 }
 
-func isPublicAnalyticsRoute(r *http.Request) bool {
+func isPublicControlRoute(r *http.Request) bool {
 	if r.Method != http.MethodPost {
 		return false
 	}
-	return strings.HasSuffix(r.URL.Path, "/AnalyticByID") || strings.HasSuffix(r.URL.Path, "/AnalyticRatingCreate")
+	switch r.URL.Path {
+	case "/api/control/contract.control.service.ContentService/PublicContentList",
+		"/api/control/contract.control.service.ContentService/PublicContentFetchBySlug":
+		return true
+	default:
+		return false
+	}
 }
 
 func isPublicTestRoute(r *http.Request) bool {
@@ -153,6 +162,13 @@ func isPublicTestRoute(r *http.Request) bool {
 	default:
 		return false
 	}
+}
+
+func isPublicAnalyticsRoute(r *http.Request) bool {
+	if r.Method != http.MethodPost {
+		return false
+	}
+	return strings.HasSuffix(r.URL.Path, "/AnalyticByID") || strings.HasSuffix(r.URL.Path, "/AnalyticRatingCreate")
 }
 
 func isPublicAuthRoute(r *http.Request) bool {

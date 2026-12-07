@@ -12,5 +12,5 @@ FROM alpine:3.20
 RUN apk add --no-cache ca-certificates
 WORKDIR /app
 COPY --from=build /out/api-gateway ./api-gateway
-EXPOSE 4052
+EXPOSE 4000
 CMD ["./api-gateway"]

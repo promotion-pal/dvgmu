@@ -10,7 +10,6 @@ import {
   ClipboardCheck,
   CircleHelp,
   ClipboardList,
-  Command,
   FileText,
   House,
   LogOut,
@@ -78,7 +77,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
-        <div className="flex min-h-screen overflow-x-hidden bg-slate-100">
+        <div className="flex min-h-screen overflow-x-clip bg-slate-100">
           <AnimatePresence>
             {mobileOpen && (
               <m.button
@@ -110,8 +109,8 @@ export function Sidebar({ children }: { children: ReactNode }) {
           >
             <header className={`relative flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-3 ${isDesktopCollapsed ? "md:justify-center md:px-0" : ""}`}>
               <div className={`flex min-w-0 flex-1 items-center gap-3 p-1.5 text-left ${isDesktopCollapsed ? "md:flex-none md:justify-center md:gap-0 md:p-0" : ""}`}>
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-700 text-white">
-                  <Command aria-hidden="true" className="size-5 shrink-0" />
+                <span className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-blue-700">
+                  <img aria-hidden="true" alt="" src="/brand-mark.png" className="absolute size-16 max-w-none mix-blend-screen" />
                 </span>
                 <SidebarLabel collapsed={isDesktopCollapsed} className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-slate-900">ДВГМУ</span>
@@ -151,7 +150,10 @@ export function Sidebar({ children }: { children: ReactNode }) {
 
             <nav aria-label="Основная навигация" className="flex-1 overflow-y-auto px-3 py-4">
               <SidebarSection title="Платформа" collapsed={collapsed}>
-                {navigation.filter((item) => item.href !== ROUTER.TASKS || canOpenTasks).map(({ title, icon: Icon, href }) => (
+                {navigation.filter((item) => {
+                  if (item.href === ROUTER.TASKS) return canOpenTasks;
+                  return true;
+                }).map(({ title, icon: Icon, href }) => (
                   <NavLink
                     className={({ isActive }) => `group flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
                     end

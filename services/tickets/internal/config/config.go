@@ -17,7 +17,7 @@ type Config struct {
 }
 
 type MDMConfig struct {
-	URL string `yaml:"url" env:"MDM_URL" env-default:"http://localhost:4051"`
+	URL string `yaml:"url" env:"MDM_URL" env-default:"http://dvgmu_mdm_api:4000"`
 }
 
 type GRPCConfig struct {
@@ -27,7 +27,7 @@ type GRPCConfig struct {
 }
 
 type DatabaseConfig struct {
-	Host     string `yaml:"host" env:"DB_HOST" env-default:"localhost"`
+	Host     string `yaml:"host" env:"DB_HOST" env-default:"dvgmu_ticket_db"`
 	Port     string `yaml:"port" env:"DB_PORT" env-default:"5432"`
 	User     string `yaml:"user" env:"DB_USER" env-default:"postgres"`
 	Password string `yaml:"password" env:"DB_PASSWORD"`

@@ -1,20 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, BookOpenCheck, CalendarDays, ChevronDown, RefreshCw, Search, UserRound } from "lucide-react";
 import { UserStudentAbsenceReason, UserStudentAttendanceStatus, UserStudentFaculty } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { educationFacultyLabels } from "./education.catalog";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { Card } from "@/shared/ui/card";
+import { CommonWrapper, CommonWrapperTitle } from "@/shared/components/common-wrapper";
 
 type Lesson = { subject: string; teacher: string; semester: string; date: Date; grade: number; attendance: UserStudentAttendanceStatus; reason: UserStudentAbsenceReason; note: string };
 type StudentRow = { id: string; name: string; group: string; facultyCode: UserStudentFaculty; faculty: string; recordBook: string; records: Lesson[] };
 
-const faculties: Record<number, string> = {
-  [UserStudentFaculty.MEDICAL]: "Лечебный факультет",
-  [UserStudentFaculty.PEDIATRIC]: "Педиатрический факультет",
-  [UserStudentFaculty.DENTISTRY]: "Стоматологический факультет",
-  [UserStudentFaculty.PHARMACY]: "Фармацевтический факультет",
-  [UserStudentFaculty.MGF]: "Медико-гуманитарный факультет",
-};
+const faculties = educationFacultyLabels;
 const attendanceLabels: Record<number, string> = {
   [UserStudentAttendanceStatus.PRESENT]: "Был на занятии",
   [UserStudentAttendanceStatus.ABSENT]: "Пропуск",
@@ -100,15 +96,12 @@ export function EducationWidget() {
   const facultyOptions = [...new Set(students.map((student) => student.facultyCode))].filter(Boolean);
 
   return (
-    <main className="min-h-screen bg-slate-100 px-3 py-4 text-slate-800 sm:px-6 sm:py-9">
-      <div className="mx-auto w-full max-w-7xl space-y-4 sm:space-y-5">
-        <header className="flex items-center justify-between gap-3">
-          <div>
-            <h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Ведомости</h1>
-            <p className="mb-0 mt-2 hidden max-w-3xl text-sm leading-6 text-slate-500 sm:block">Успеваемость и посещаемость студентов.</p>
-          </div>
-          <button onClick={() => void load()} disabled={loading} type="button" aria-label="Обновить ведомость" className="inline-flex size-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60 sm:w-auto sm:px-3.5"><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /><span className="hidden sm:inline">Обновить</span></button>
-        </header>
+    <CommonWrapper>
+        <CommonWrapperTitle
+          title="Ведомости"
+          description="Успеваемость и посещаемость студентов."
+          actions={<button onClick={() => void load()} disabled={loading} type="button" aria-label="Обновить ведомость" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /><span>Обновить</span></button>}
+        />
 
         {isDemo && <p className="m-0 text-xs text-amber-800"><span className="mr-1.5 rounded-full bg-amber-100 px-2 py-1 font-semibold">Демо</span>Примерные данные для просмотра.{loadError && <span className="ml-1">MDM: {loadError}</span>}</p>}
 
@@ -157,8 +150,7 @@ export function EducationWidget() {
         </section>
 
         {selected && <StudentDetail student={selected} />}
-      </div>
-    </main>
+    </CommonWrapper>
   );
 }
 
@@ -265,6 +257,6 @@ const demoStudents: StudentRow[] = (() => {
       }
     });
     const facultyCodePrefix = String(facultyCode).padStart(2, "0");
-    return { id: `demo-${studentIndex}`, name, facultyCode, faculty: faculties[facultyCode], group: `${facultyCodePrefix}-06${studentIndex % 3 + 1}`, recordBook: `${facultyCodePrefix}24${String(studentIndex + 1).padStart(3, "0")}`, records };
+    return { id: `demo-${studentIndex}`, name, facultyCode, faculty: faculties[facultyCode] ?? "Факультет не указан", group: `${facultyCodePrefix}-06${studentIndex % 3 + 1}`, recordBook: `${facultyCodePrefix}24${String(studentIndex + 1).padStart(3, "0")}`, records };
   });
 })();

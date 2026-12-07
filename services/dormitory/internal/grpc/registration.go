@@ -76,7 +76,7 @@ func (c *RegistrationController) RegistrationCreate(ctx context.Context, req *co
 	if err != nil {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, utils.ErrStudentNotFound)
 	}
-	if err := c.ensureFloorAvailable(ctx, room, req.Msg.GetDutyDate().AsTime(), 0); err != nil {
+	if err := c.ensureFloorAvailable(ctx, profile.GetBuilding(), room, req.Msg.GetDutyDate().AsTime(), 0); err != nil {
 		return nil, registrationError(err)
 	}
 	registration, err := c.service.Create(ctx, userID, req.Msg.GetDutyDate().AsTime(), time.Now())
@@ -168,7 +168,7 @@ func (c *RegistrationController) RegistrationCalendar(ctx context.Context, req *
 		if parseErr != nil {
 			continue
 		}
-		slots = append(slots, &servicepb.CalendarSlot{Floor: room / 100, Room: room, DutyDate: timestamppb.New(registration.DutyDate)})
+		slots = append(slots, &servicepb.CalendarSlot{Floor: room / 100, Room: room, Building: profile.GetBuilding(), DutyDate: calendarTimestamp(registration.DutyDate)})
 	}
 	return connect.NewResponse(&servicepb.RegistrationCalendarResponse{Slots: slots}), nil
 }
@@ -231,7 +231,7 @@ func (c *RegistrationController) RegistrationAdminCreate(ctx context.Context, re
 	if err != nil {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, utils.ErrStudentNotFound)
 	}
-	if err := c.ensureFloorAvailable(ctx, room, req.Msg.GetDutyDate().AsTime(), 0); err != nil {
+	if err := c.ensureFloorAvailable(ctx, profile.GetBuilding(), room, req.Msg.GetDutyDate().AsTime(), 0); err != nil {
 		return nil, registrationError(err)
 	}
 	registration, err := c.service.AdminCreate(ctx, req.Msg.GetUserId(), req.Msg.GetDutyDate().AsTime())
@@ -264,7 +264,7 @@ func (c *RegistrationController) RegistrationEdit(ctx context.Context, req *conn
 	if err != nil {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, utils.ErrStudentNotFound)
 	}
-	if err := c.ensureFloorAvailable(ctx, room, req.Msg.GetDutyDate().AsTime(), registration.ID); err != nil {
+	if err := c.ensureFloorAvailable(ctx, profile.GetBuilding(), room, req.Msg.GetDutyDate().AsTime(), registration.ID); err != nil {
 		return nil, registrationError(err)
 	}
 	registration, err = c.service.Edit(ctx, req.Msg.GetId(), req.Msg.GetDutyDate().AsTime())
@@ -369,7 +369,7 @@ func roomNumber(value string) (int32, error) {
 	return int32(room), nil
 }
 
-func (c *RegistrationController) ensureFloorAvailable(ctx context.Context, room int32, dutyDate time.Time, exceptID int64) error {
+func (c *RegistrationController) ensureFloorAvailable(ctx context.Context, building mdmenum.UserDormitoryBuilding, room int32, dutyDate time.Time, exceptID int64) error {
 	date := serviceDate(dutyDate)
 	registrations, err := c.service.Fetch(ctx, nil, &date, &date)
 	if err != nil {
@@ -379,17 +379,21 @@ func (c *RegistrationController) ensureFloorAvailable(ctx context.Context, room 
 	if err != nil {
 		return err
 	}
-	profileRooms := make(map[int64]int32, len(profiles))
+	type residence struct {
+		building mdmenum.UserDormitoryBuilding
+		room     int32
+	}
+	residences := make(map[int64]residence, len(profiles))
 	for _, profile := range profiles {
 		if currentRoom, parseErr := roomNumber(profile.GetRoom()); parseErr == nil {
-			profileRooms[profile.GetUserId()] = currentRoom
+			residences[profile.GetUserId()] = residence{building: profile.GetBuilding(), room: currentRoom}
 		}
 	}
 	for _, registration := range registrations {
 		if registration.ID == exceptID {
 			continue
 		}
-		if currentRoom, exists := profileRooms[registration.UserID]; exists && currentRoom/100 == room/100 {
+		if current, exists := residences[registration.UserID]; exists && current.building == building && current.room/100 == room/100 {
 			return utils.ErrDutySlotTaken
 		}
 	}
@@ -448,7 +452,11 @@ func registrationError(err error) error {
 }
 
 func toProto(registration *models.Registration) *entity.Registration {
-	return &entity.Registration{Id: registration.ID, UserId: registration.UserID, DutyDate: timestamppb.New(registration.DutyDate), CreatedAt: timestamppb.New(registration.CreatedAt), UpdatedAt: timestamppb.New(registration.UpdatedAt)}
+	return &entity.Registration{Id: registration.ID, UserId: registration.UserID, DutyDate: calendarTimestamp(registration.DutyDate), CreatedAt: timestamppb.New(registration.CreatedAt), UpdatedAt: timestamppb.New(registration.UpdatedAt)}
+}
+
+func calendarTimestamp(value time.Time) *timestamppb.Timestamp {
+	return timestamppb.New(time.Date(value.Year(), value.Month(), value.Day(), 0, 0, 0, 0, time.UTC))
 }
 
 func timestampValue(value interface{ AsTime() time.Time }) *time.Time {

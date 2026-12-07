@@ -7,6 +7,7 @@ option go_package = "dormitory/service;service_pb";
 import "dormitory/entity/registration.entity.proto";
 import "mdm/entity/user.entity.proto";
 import "mdm/entity/dormitory.entity.proto";
+import "mdm/enum/user.enum.proto";
 import "google/protobuf/timestamp.proto";
 
 service DormitoryService {
@@ -46,6 +47,7 @@ message CalendarSlot {
   int32 floor = 1;
   int32 room = 2;
   google.protobuf.Timestamp duty_date = 3;
+  contract.enum.UserDormitoryBuilding building = 4;
 }
 message RegistrationByIDRequest { int64 id = 1; }
 message RegistrationByIDResponse { RegistrationView registration = 1; }

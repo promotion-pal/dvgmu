@@ -14,3 +14,4 @@ modules:
   - path: services/file/contract
   - path: services/test/contract
   - path: services/analytics/contract
+  - path: services/control/contract

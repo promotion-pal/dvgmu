@@ -11,12 +11,13 @@ GATEWAY_COMPOSE := docker compose --env-file .env -f services/api-gateway/docker
 DORMITORY_COMPOSE := docker compose --env-file .env -f services/dormitory/docker-compose.dev.yml
 FILE_COMPOSE := docker compose --env-file .env -f services/file/docker-compose.dev.yml
 ANALYTICS_COMPOSE := docker compose --env-file .env -f services/analytics/docker-compose.dev.yml
+CONTROL_COMPOSE := docker compose --env-file .env -f services/control/docker-compose.dev.yml
 PROD_COMPOSE := docker compose --env-file .env
 LK_PROD_COMPOSE := $(PROD_COMPOSE) -f apps/lk/docker-compose.yml
 PANEL_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml --env-file apps/panel/plane-app/plane.env
 PANEL_TRAEFIK_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml -f apps/panel/plane-app/docker-compose.traefik.yaml --env-file apps/panel/plane-app/plane.env --env-file apps/panel/plane-app/plane.prod.env
 
-.PHONY: proto dev dev-stop prod-up prod-down prod-reset update lk-prod-up lk-prod-down set-admin set-login set-admin-dev set-login-dev panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status dormitory-migrate-status
+.PHONY: proto dev dev-stop dev-reset prod-up prod-down prod-reset update lk-prod-up lk-prod-down set-admin set-login set-admin-dev set-login-dev panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status dormitory-migrate-status
 
 dev:
 	@docker network inspect dvgmu-dev >/dev/null 2>&1 || docker network create dvgmu-dev >/dev/null
@@ -28,6 +29,7 @@ dev:
 	@$(GATEWAY_COMPOSE) up -d --build
 	@$(DORMITORY_COMPOSE) up -d --build
 	@$(FILE_COMPOSE) up -d --build
+	@$(CONTROL_COMPOSE) up -d --build
 	@pnpm --dir apps/lk dev
 
 dev-stop:
@@ -39,6 +41,20 @@ dev-stop:
 	@$(GATEWAY_COMPOSE) down
 	@$(DORMITORY_COMPOSE) down
 	@$(FILE_COMPOSE) down
+	@$(CONTROL_COMPOSE) down
+
+dev-reset:
+	@echo "Удаляю dev-контейнеры, БД, файлы и собранные образы DVGМУ."
+	@$(TICKETS_COMPOSE) down --volumes --rmi local --remove-orphans
+	@$(ANALYTICS_COMPOSE) down --volumes --rmi local --remove-orphans
+	@$(MDM_COMPOSE) down --volumes --rmi local --remove-orphans
+	@$(TEST_COMPOSE) down --volumes --rmi local --remove-orphans
+	@$(AUTH_COMPOSE) down --volumes --rmi local --remove-orphans
+	@$(GATEWAY_COMPOSE) down --volumes --rmi local --remove-orphans
+	@$(DORMITORY_COMPOSE) down --volumes --rmi local --remove-orphans
+	@$(FILE_COMPOSE) down --volumes --rmi local --remove-orphans
+	@$(CONTROL_COMPOSE) down --volumes --rmi local --remove-orphans
+	@docker network rm dvgmu-dev >/dev/null 2>&1 || true
 
 prod-up:
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)
@@ -49,6 +65,7 @@ prod-up:
 	@$(PROD_COMPOSE) -f services/analytics/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/dormitory/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/file/docker-compose.yml up -d --build
+	@$(PROD_COMPOSE) -f services/control/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/auth/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/api-gateway/docker-compose.yml up -d --build
 	@$(LK_PROD_COMPOSE) up -d --build
@@ -66,15 +83,15 @@ prod-down:
 	@$(PROD_COMPOSE) -f services/analytics/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/dormitory/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/file/docker-compose.yml down
+	@$(PROD_COMPOSE) -f services/control/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/mdm/docker-compose.yml down
 
 prod-reset:
-	@printf "Сброс удалит данные новых production БД и пересоздаст сервисы. Legacy dvgmu_apps_* volumes, старый MDM bind-каталог и загруженные файлы останутся.\nВведите RESET для продолжения: "
+	@printf "Сброс удалит только новые production БД и пересоздаст сервисы. Legacy dvgmu_apps_* volumes, старый MDM bind-каталог и загруженные файлы останутся.\nВведите RESET для продолжения: "
 	@read -r confirmation; if [ "$$confirmation" != "RESET" ]; then echo "Сброс отменён."; exit 1; fi
 	@for container in dvgmu_lk dvgmu_api_gateway dvgmu_auth dvgmu_auth_db dvgmu_test_api dvgmu_test_db dvgmu_apps_api dvgmu_ticket_db dvgmu_analytics_api dvgmu_analytics_db dvgmu_dormitory_api dvgmu_dormitory_db dvgmu_file_api dvgmu_file_db dvgmu_mdm_api dvgmu_mdm_db; do docker rm -f "$$container" >/dev/null 2>&1 || true; done
 	@for volume in dvgmu_mdm_fresh_pgdata dvgmu_tickets_pgdata dvgmu_analytics_pgdata dvgmu_dormitory_pgdata dvgmu_auth_pgdata dvgmu_file_pgdata dvgmu_test_pgdata; do if docker volume inspect "$$volume" >/dev/null 2>&1; then docker volume rm "$$volume"; fi; done
 	@$(MAKE) prod-up
-
 lk-prod-up:
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)
 	@$(LK_PROD_COMPOSE) up -d --build
@@ -154,7 +171,7 @@ mdm-migrate-status:
 	@cd services/mdm && atlas migrate status --env gorm
 
 dormitory-migrate-status:
-	@cd services/dormitory && go run github.com/pressly/goose/v3/cmd/goose -dir db/migrations/dormitory postgres "host=$${DORMITORY_DB_HOST:-localhost} port=$${DORMITORY_DB_PORT:-5449} user=$${DORMITORY_DB_USER:-root} password=$${DORMITORY_DB_PASSWORD:-password} dbname=$${DORMITORY_DB_NAME:-dvgmu_dormitory_db} sslmode=disable" status
+	@$(DORMITORY_COMPOSE) exec -T dvgmu_dormitory_db sh -lc 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c "SELECT version_id, is_applied, tstamp FROM goose_db_version_dormitory ORDER BY id;"'
 
 proto:
 	@echo "$(CYAN)📝  Generating protobuf with Buf...$(NC)"

@@ -23,7 +23,7 @@ type GRPCConfig struct {
 }
 
 type DatabaseConfig struct {
-	Host     string `yaml:"host" env:"DB_HOST" env-default:"localhost"`
+	Host     string `yaml:"host" env:"DB_HOST" env-default:"dvgmu_mdm_db"`
 	Port     string `yaml:"port" env:"DB_PORT" env-default:"5432"`
 	User     string `yaml:"user" env:"DB_USER" env-default:"postgres"`
 	Password string `yaml:"password" env:"DB_PASSWORD"`

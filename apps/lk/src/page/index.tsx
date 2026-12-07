@@ -232,7 +232,10 @@ function DashboardPage() {
             </div>
           </div>
           <div className="grid gap-3 md:grid-cols-3">
-            {modules.filter((module) => module.href !== ROUTER.TASKS || canOpenTasks).map(({ title, description, href, icon: Icon, color }) => (
+            {modules.filter((module) => {
+              if (module.href === ROUTER.TASKS) return canOpenTasks;
+              return true;
+            }).map(({ title, description, href, icon: Icon, color }) => (
               <NavLink
                 className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                 key={href}

@@ -4,22 +4,21 @@ services:
       context: ../..
       dockerfile: services/api-gateway/Dockerfile
     ports:
-      - "${GATEWAY_PORT:-4052}:${GATEWAY_PORT:-4052}"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - "127.0.0.1:4052:${API_INTERNAL_PORT:-4000}"
     environment:
-      GATEWAY_PORT: "${GATEWAY_PORT:-4052}"
-      GATEWAY_AUTH_URL: ${GATEWAY_AUTH_URL_DEV:-http://host.docker.internal:4053}
-      GATEWAY_MDM_URL: ${MDM_URL_DEV:-http://host.docker.internal:4051}
-      GATEWAY_TICKETS_URL: ${GATEWAY_TICKETS_URL_DEV:-http://host.docker.internal:4050}
-      TEST_URL: ${TEST_URL:-http://dvgmu_test_api:4000}
-      GATEWAY_DORMITORY_URL: ${GATEWAY_DORMITORY_URL_DEV:-http://host.docker.internal:4054}
-      GATEWAY_FILE_URL: ${GATEWAY_FILE_URL_DEV:-http://host.docker.internal:4055}
-      GATEWAY_ANALYTICS_URL: ${GATEWAY_ANALYTICS_URL_DEV:-http://host.docker.internal:4056}
+      GATEWAY_PORT: "${API_INTERNAL_PORT:-4000}"
+      AUTH_URL: ${AUTH_URL:-http://dvgmu_auth:${API_INTERNAL_PORT:-4000}}
+      MDM_URL: ${MDM_URL:-http://dvgmu_mdm_api:4000}
+      TICKETS_URL: ${TICKETS_URL:-http://dvgmu_ticket_api:${API_INTERNAL_PORT:-4000}}
+      TEST_URL: ${TEST_URL:-http://dvgmu_test_api:${API_INTERNAL_PORT:-4000}}
+      DORMITORY_URL: ${DORMITORY_URL:-http://dvgmu_dormitory_api:${API_INTERNAL_PORT:-4000}}
+      FILE_URL: ${FILE_URL:-http://dvgmu_file_api:${API_INTERNAL_PORT:-4000}}
+      ANALYTICS_URL: ${ANALYTICS_URL:-http://dvgmu_analytics_api:${API_INTERNAL_PORT:-4000}}
+      CONTROL_URL: ${CONTROL_URL:-http://dvgmu_control_api:${API_INTERNAL_PORT:-4000}}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       JWT_ISSUER: ${JWT_ISSUER:-dvgmu-auth}
-      GATEWAY_ALLOWED_ORIGINS: ${DEV_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      GATEWAY_ALLOWED_ORIGINS: ${ORIGINS:-http://localhost:5173,http://localhost:3000}
     networks:
       - dvgmu-dev
     restart: unless-stopped

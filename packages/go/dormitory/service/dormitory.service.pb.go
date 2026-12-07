@@ -9,6 +9,7 @@ package service
 import (
 	entity "fesmu/contract/dormitory/entity"
 	entity1 "fesmu/contract/mdm/entity"
+	enum "fesmu/contract/mdm/enum"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -405,10 +406,11 @@ func (x *RegistrationCalendarResponse) GetSlots() []*CalendarSlot {
 }
 
 type CalendarSlot struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Floor         int32                  `protobuf:"varint,1,opt,name=floor,proto3" json:"floor,omitempty"`
-	Room          int32                  `protobuf:"varint,2,opt,name=room,proto3" json:"room,omitempty"`
-	DutyDate      *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=duty_date,json=dutyDate,proto3" json:"duty_date,omitempty"`
+	state         protoimpl.MessageState     `protogen:"open.v1"`
+	Floor         int32                      `protobuf:"varint,1,opt,name=floor,proto3" json:"floor,omitempty"`
+	Room          int32                      `protobuf:"varint,2,opt,name=room,proto3" json:"room,omitempty"`
+	DutyDate      *timestamppb.Timestamp     `protobuf:"bytes,3,opt,name=duty_date,json=dutyDate,proto3" json:"duty_date,omitempty"`
+	Building      enum.UserDormitoryBuilding `protobuf:"varint,4,opt,name=building,proto3,enum=contract.enum.UserDormitoryBuilding" json:"building,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -462,6 +464,13 @@ func (x *CalendarSlot) GetDutyDate() *timestamppb.Timestamp {
 		return x.DutyDate
 	}
 	return nil
+}
+
+func (x *CalendarSlot) GetBuilding() enum.UserDormitoryBuilding {
+	if x != nil {
+		return x.Building
+	}
+	return enum.UserDormitoryBuilding(0)
 }
 
 type RegistrationByIDRequest struct {
@@ -748,7 +757,7 @@ var File_dormitory_service_dormitory_service_proto protoreflect.FileDescriptor
 
 const file_dormitory_service_dormitory_service_proto_rawDesc = "" +
 	"\n" +
-	")dormitory/service/dormitory.service.proto\x12\x1acontract.dormitory.service\x1a*dormitory/entity/registration.entity.proto\x1a\x1cmdm/entity/user.entity.proto\x1a!mdm/entity/dormitory.entity.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"T\n" +
+	")dormitory/service/dormitory.service.proto\x12\x1acontract.dormitory.service\x1a*dormitory/entity/registration.entity.proto\x1a\x1cmdm/entity/user.entity.proto\x1a!mdm/entity/dormitory.entity.proto\x1a\x18mdm/enum/user.enum.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"T\n" +
 	"\x19RegistrationCreateRequest\x127\n" +
 	"\tduty_date\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\bdutyDate\"`\n" +
 	"\x1aRegistrationCreateResponse\x12\x0e\n" +
@@ -780,11 +789,12 @@ const file_dormitory_service_dormitory_service_proto_rawDesc = "" +
 	"\rregistrations\x18\x01 \x03(\v2,.contract.dormitory.service.RegistrationViewR\rregistrations\"\x1d\n" +
 	"\x1bRegistrationCalendarRequest\"^\n" +
 	"\x1cRegistrationCalendarResponse\x12>\n" +
-	"\x05slots\x18\x01 \x03(\v2(.contract.dormitory.service.CalendarSlotR\x05slots\"q\n" +
+	"\x05slots\x18\x01 \x03(\v2(.contract.dormitory.service.CalendarSlotR\x05slots\"\xb3\x01\n" +
 	"\fCalendarSlot\x12\x14\n" +
 	"\x05floor\x18\x01 \x01(\x05R\x05floor\x12\x12\n" +
 	"\x04room\x18\x02 \x01(\x05R\x04room\x127\n" +
-	"\tduty_date\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bdutyDate\")\n" +
+	"\tduty_date\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bdutyDate\x12@\n" +
+	"\bbuilding\x18\x04 \x01(\x0e2$.contract.enum.UserDormitoryBuildingR\bbuilding\")\n" +
 	"\x17RegistrationByIDRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"l\n" +
 	"\x18RegistrationByIDResponse\x12P\n" +
@@ -841,7 +851,8 @@ var file_dormitory_service_dormitory_service_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil),          // 14: google.protobuf.Timestamp
 	(*entity.Registration)(nil),            // 15: contract.dormitory.entity.Registration
 	(*entity1.Dormitory)(nil),              // 16: contract.entity.Dormitory
-	(*entity1.UserFull)(nil),               // 17: contract.entity.UserFull
+	(enum.UserDormitoryBuilding)(0),        // 17: contract.enum.UserDormitoryBuilding
+	(*entity1.UserFull)(nil),               // 18: contract.entity.UserFull
 }
 var file_dormitory_service_dormitory_service_proto_depIdxs = []int32{
 	14, // 0: contract.dormitory.service.RegistrationCreateRequest.duty_date:type_name -> google.protobuf.Timestamp
@@ -852,29 +863,30 @@ var file_dormitory_service_dormitory_service_proto_depIdxs = []int32{
 	3,  // 5: contract.dormitory.service.RegistrationFetchResponse.registrations:type_name -> contract.dormitory.service.RegistrationView
 	7,  // 6: contract.dormitory.service.RegistrationCalendarResponse.slots:type_name -> contract.dormitory.service.CalendarSlot
 	14, // 7: contract.dormitory.service.CalendarSlot.duty_date:type_name -> google.protobuf.Timestamp
-	3,  // 8: contract.dormitory.service.RegistrationByIDResponse.registration:type_name -> contract.dormitory.service.RegistrationView
-	14, // 9: contract.dormitory.service.RegistrationAdminCreateRequest.duty_date:type_name -> google.protobuf.Timestamp
-	14, // 10: contract.dormitory.service.RegistrationEditRequest.duty_date:type_name -> google.protobuf.Timestamp
-	17, // 11: contract.dormitory.service.UserSearchResponse.users:type_name -> contract.entity.UserFull
-	0,  // 12: contract.dormitory.service.DormitoryService.RegistrationCreate:input_type -> contract.dormitory.service.RegistrationCreateRequest
-	2,  // 13: contract.dormitory.service.DormitoryService.RegistrationFetch:input_type -> contract.dormitory.service.RegistrationFetchRequest
-	5,  // 14: contract.dormitory.service.DormitoryService.RegistrationCalendar:input_type -> contract.dormitory.service.RegistrationCalendarRequest
-	8,  // 15: contract.dormitory.service.DormitoryService.RegistrationByID:input_type -> contract.dormitory.service.RegistrationByIDRequest
-	10, // 16: contract.dormitory.service.DormitoryService.RegistrationAdminCreate:input_type -> contract.dormitory.service.RegistrationAdminCreateRequest
-	11, // 17: contract.dormitory.service.DormitoryService.RegistrationEdit:input_type -> contract.dormitory.service.RegistrationEditRequest
-	12, // 18: contract.dormitory.service.DormitoryService.UserSearch:input_type -> contract.dormitory.service.UserSearchRequest
-	1,  // 19: contract.dormitory.service.DormitoryService.RegistrationCreate:output_type -> contract.dormitory.service.RegistrationCreateResponse
-	4,  // 20: contract.dormitory.service.DormitoryService.RegistrationFetch:output_type -> contract.dormitory.service.RegistrationFetchResponse
-	6,  // 21: contract.dormitory.service.DormitoryService.RegistrationCalendar:output_type -> contract.dormitory.service.RegistrationCalendarResponse
-	9,  // 22: contract.dormitory.service.DormitoryService.RegistrationByID:output_type -> contract.dormitory.service.RegistrationByIDResponse
-	1,  // 23: contract.dormitory.service.DormitoryService.RegistrationAdminCreate:output_type -> contract.dormitory.service.RegistrationCreateResponse
-	1,  // 24: contract.dormitory.service.DormitoryService.RegistrationEdit:output_type -> contract.dormitory.service.RegistrationCreateResponse
-	13, // 25: contract.dormitory.service.DormitoryService.UserSearch:output_type -> contract.dormitory.service.UserSearchResponse
-	19, // [19:26] is the sub-list for method output_type
-	12, // [12:19] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	17, // 8: contract.dormitory.service.CalendarSlot.building:type_name -> contract.enum.UserDormitoryBuilding
+	3,  // 9: contract.dormitory.service.RegistrationByIDResponse.registration:type_name -> contract.dormitory.service.RegistrationView
+	14, // 10: contract.dormitory.service.RegistrationAdminCreateRequest.duty_date:type_name -> google.protobuf.Timestamp
+	14, // 11: contract.dormitory.service.RegistrationEditRequest.duty_date:type_name -> google.protobuf.Timestamp
+	18, // 12: contract.dormitory.service.UserSearchResponse.users:type_name -> contract.entity.UserFull
+	0,  // 13: contract.dormitory.service.DormitoryService.RegistrationCreate:input_type -> contract.dormitory.service.RegistrationCreateRequest
+	2,  // 14: contract.dormitory.service.DormitoryService.RegistrationFetch:input_type -> contract.dormitory.service.RegistrationFetchRequest
+	5,  // 15: contract.dormitory.service.DormitoryService.RegistrationCalendar:input_type -> contract.dormitory.service.RegistrationCalendarRequest
+	8,  // 16: contract.dormitory.service.DormitoryService.RegistrationByID:input_type -> contract.dormitory.service.RegistrationByIDRequest
+	10, // 17: contract.dormitory.service.DormitoryService.RegistrationAdminCreate:input_type -> contract.dormitory.service.RegistrationAdminCreateRequest
+	11, // 18: contract.dormitory.service.DormitoryService.RegistrationEdit:input_type -> contract.dormitory.service.RegistrationEditRequest
+	12, // 19: contract.dormitory.service.DormitoryService.UserSearch:input_type -> contract.dormitory.service.UserSearchRequest
+	1,  // 20: contract.dormitory.service.DormitoryService.RegistrationCreate:output_type -> contract.dormitory.service.RegistrationCreateResponse
+	4,  // 21: contract.dormitory.service.DormitoryService.RegistrationFetch:output_type -> contract.dormitory.service.RegistrationFetchResponse
+	6,  // 22: contract.dormitory.service.DormitoryService.RegistrationCalendar:output_type -> contract.dormitory.service.RegistrationCalendarResponse
+	9,  // 23: contract.dormitory.service.DormitoryService.RegistrationByID:output_type -> contract.dormitory.service.RegistrationByIDResponse
+	1,  // 24: contract.dormitory.service.DormitoryService.RegistrationAdminCreate:output_type -> contract.dormitory.service.RegistrationCreateResponse
+	1,  // 25: contract.dormitory.service.DormitoryService.RegistrationEdit:output_type -> contract.dormitory.service.RegistrationCreateResponse
+	13, // 26: contract.dormitory.service.DormitoryService.UserSearch:output_type -> contract.dormitory.service.UserSearchResponse
+	20, // [20:27] is the sub-list for method output_type
+	13, // [13:20] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_dormitory_service_dormitory_service_proto_init() }

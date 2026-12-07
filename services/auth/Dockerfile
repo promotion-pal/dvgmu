@@ -14,5 +14,5 @@ RUN apk add --no-cache ca-certificates
 WORKDIR /app
 COPY --from=build /out/auth ./auth
 COPY --from=build /out/auth-set-login ./auth-set-login
-EXPOSE 4053
+EXPOSE 4000
 CMD ["./auth"]

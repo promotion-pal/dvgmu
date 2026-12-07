@@ -8,8 +8,8 @@ grpc:
     - http://localhost:3000
 
 database:
-  host: localhost
-  port: 5447
+  host: dvgmu_mdm_db
+  port: 5432
   user: root
   password: password
   dbname: dvgmu_mdm_db

@@ -13,14 +13,15 @@ import (
 func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	application, err := gateway.New(gateway.Config{
-		Port:           env("GATEWAY_PORT", "4052"),
-		AuthURL:        env("GATEWAY_AUTH_URL", "http://localhost:4053"),
-		MDMURL:         env("GATEWAY_MDM_URL", "http://localhost:4051"),
-		TicketsURL:     env("GATEWAY_TICKETS_URL", "http://localhost:4050"),
+		Port:           env("GATEWAY_PORT", "4000"),
+		AuthURL:        env("AUTH_URL", "http://dvgmu_auth:4000"),
+		MDMURL:         env("MDM_URL", "http://dvgmu_mdm_api:4000"),
+		TicketsURL:     env("TICKETS_URL", "http://dvgmu_ticket_api:4000"),
 		TestURL:        env("TEST_URL", "http://dvgmu_test_api:4000"),
-		DormitoryURL:   env("GATEWAY_DORMITORY_URL", "http://localhost:4054"),
-		FileURL:        env("GATEWAY_FILE_URL", "http://localhost:4055"),
-		AnalyticsURL:   env("GATEWAY_ANALYTICS_URL", "http://localhost:4056"),
+		DormitoryURL:   env("DORMITORY_URL", "http://dvgmu_dormitory_api:4000"),
+		FileURL:        env("FILE_URL", "http://dvgmu_file_api:4000"),
+		AnalyticsURL:   env("ANALYTICS_URL", "http://dvgmu_analytics_api:4000"),
+		ControlURL:     env("CONTROL_URL", "http://dvgmu_control_api:4000"),
 		JWTSecret:      os.Getenv("JWT_SECRET"),
 		SharedSecret:   os.Getenv("GATEWAY_SHARED_SECRET"),
 		JWTIssuer:      env("JWT_ISSUER", "dvgmu-auth"),

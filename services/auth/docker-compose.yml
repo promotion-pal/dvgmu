@@ -28,7 +28,7 @@ services:
       dvgmu_auth_db:
         condition: service_healthy
     environment:
-      AUTH_PORT: "${AUTH_INTERNAL_PORT:-4000}"
+      AUTH_PORT: "${API_INTERNAL_PORT:-4000}"
       AUTH_COOKIE_SECURE: "${AUTH_COOKIE_SECURE:-true}"
       AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
       AUTH_PROVIDER: ${AUTH_PROVIDER:-auth-test-db}

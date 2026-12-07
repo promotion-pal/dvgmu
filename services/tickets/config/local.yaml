@@ -1,16 +1,16 @@
 env: local
 
 grpc:
-  port: 4050
+  port: 4000
   timeout: 5s
 
 database:
-  host: localhost
-  port: 5446
+  host: dvgmu_ticket_db
+  port: 5432
   user: root
   password: password
   dbname: dvgmu_tickets_db
   sslmode: disable
 
 mdm:
-  url: http://localhost:4051
+  url: http://dvgmu_mdm_api:4000

@@ -3,12 +3,12 @@ env: local
 reevaluation: 2000
 
 grpc:
-  port: 4056
+  port: 4000
   timeout: 5s
 
 database:
-  host: localhost
-  port: 5451
+  host: dvgmu_analytics_db
+  port: 5432
   user: root
   password: password
   dbname: dvgmu_analytics_db

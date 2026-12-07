@@ -4,7 +4,7 @@ services:
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
-      GRPC_ALLOWED_ORIGINS: https://${APP_DOMAIN:-api.mentor.fesmu.ru}
+      GRPC_ALLOWED_ORIGINS: ${ORIGINS:-https://api.mentor.fesmu.ru}
       POSTGRES_USER: ${DORMITORY_DB_USER:-root}
       POSTGRES_PASSWORD: ${DORMITORY_DB_PASSWORD:-password}
       POSTGRES_DB: ${DORMITORY_DB_NAME:-dvgmu_dormitory_db}
@@ -36,7 +36,7 @@ services:
       DB_PASSWORD: ${DORMITORY_DB_PASSWORD:-password}
       DB_NAME: ${DORMITORY_DB_NAME:-dvgmu_dormitory_db}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
-      GRPC_PORT: "${DORMITORY_GRPC_INTERNAL_PORT:-4000}"
+      GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       MDM_URL: ${MDM_URL:-http://dvgmu_mdm_api:4000}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
