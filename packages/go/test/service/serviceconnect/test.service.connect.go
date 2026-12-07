@@ -43,6 +43,8 @@ const (
 	TestServiceTestsListProcedure = "/contract.test.service.TestService/TestsList"
 	// TestServiceTestFetchProcedure is the fully-qualified name of the TestService's TestFetch RPC.
 	TestServiceTestFetchProcedure = "/contract.test.service.TestService/TestFetch"
+	// TestServiceTestImportProcedure is the fully-qualified name of the TestService's TestImport RPC.
+	TestServiceTestImportProcedure = "/contract.test.service.TestService/TestImport"
 	// TestServiceTestSessionIssueProcedure is the fully-qualified name of the TestService's
 	// TestSessionIssue RPC.
 	TestServiceTestSessionIssueProcedure = "/contract.test.service.TestService/TestSessionIssue"
@@ -79,15 +81,6 @@ const (
 	// TestServiceSessionCloseProcedure is the fully-qualified name of the TestService's SessionClose
 	// RPC.
 	TestServiceSessionCloseProcedure = "/contract.test.service.TestService/SessionClose"
-	// TestServiceBanksListProcedure is the fully-qualified name of the TestService's BanksList RPC.
-	TestServiceBanksListProcedure = "/contract.test.service.TestService/BanksList"
-	// TestServiceBankSaveProcedure is the fully-qualified name of the TestService's BankSave RPC.
-	TestServiceBankSaveProcedure = "/contract.test.service.TestService/BankSave"
-	// TestServiceBankDeleteProcedure is the fully-qualified name of the TestService's BankDelete RPC.
-	TestServiceBankDeleteProcedure = "/contract.test.service.TestService/BankDelete"
-	// TestServiceBankGenerateProcedure is the fully-qualified name of the TestService's BankGenerate
-	// RPC.
-	TestServiceBankGenerateProcedure = "/contract.test.service.TestService/BankGenerate"
 )
 
 // TestServiceClient is a client for the contract.test.service.TestService service.
@@ -97,6 +90,7 @@ type TestServiceClient interface {
 	TestDelete(context.Context, *connect.Request[service.TestDeleteRequest]) (*connect.Response[service.TestDeleteResponse], error)
 	TestsList(context.Context, *connect.Request[service.TestsListRequest]) (*connect.Response[service.TestsListResponse], error)
 	TestFetch(context.Context, *connect.Request[service.TestFetchRequest]) (*connect.Response[service.TestFetchResponse], error)
+	TestImport(context.Context, *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error)
 	TestSessionIssue(context.Context, *connect.Request[service.TestSessionIssueRequest]) (*connect.Response[service.TestSessionIssueResponse], error)
 	TestSessionUpdate(context.Context, *connect.Request[service.TestSessionUpdateRequest]) (*connect.Response[service.TestSessionUpdateResponse], error)
 	TestSessionsList(context.Context, *connect.Request[service.TestSessionsListRequest]) (*connect.Response[service.TestSessionsListResponse], error)
@@ -109,10 +103,6 @@ type TestServiceClient interface {
 	SessionStatistics(context.Context, *connect.Request[service.SessionStatisticsRequest]) (*connect.Response[service.SessionStatisticsResponse], error)
 	AttemptReset(context.Context, *connect.Request[service.AttemptResetRequest]) (*connect.Response[service.AttemptResetResponse], error)
 	SessionClose(context.Context, *connect.Request[service.SessionCloseRequest]) (*connect.Response[service.SessionCloseResponse], error)
-	BanksList(context.Context, *connect.Request[service.BanksListRequest]) (*connect.Response[service.BanksListResponse], error)
-	BankSave(context.Context, *connect.Request[service.BankSaveRequest]) (*connect.Response[service.BankSaveResponse], error)
-	BankDelete(context.Context, *connect.Request[service.BankDeleteRequest]) (*connect.Response[service.BankDeleteResponse], error)
-	BankGenerate(context.Context, *connect.Request[service.BankGenerateRequest]) (*connect.Response[service.BankGenerateResponse], error)
 }
 
 // NewTestServiceClient constructs a client for the contract.test.service.TestService service. By
@@ -154,6 +144,12 @@ func NewTestServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+TestServiceTestFetchProcedure,
 			connect.WithSchema(testServiceMethods.ByName("TestFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		testImport: connect.NewClient[service.TestImportRequest, service.TestImportResponse](
+			httpClient,
+			baseURL+TestServiceTestImportProcedure,
+			connect.WithSchema(testServiceMethods.ByName("TestImport")),
 			connect.WithClientOptions(opts...),
 		),
 		testSessionIssue: connect.NewClient[service.TestSessionIssueRequest, service.TestSessionIssueResponse](
@@ -228,30 +224,6 @@ func NewTestServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(testServiceMethods.ByName("SessionClose")),
 			connect.WithClientOptions(opts...),
 		),
-		banksList: connect.NewClient[service.BanksListRequest, service.BanksListResponse](
-			httpClient,
-			baseURL+TestServiceBanksListProcedure,
-			connect.WithSchema(testServiceMethods.ByName("BanksList")),
-			connect.WithClientOptions(opts...),
-		),
-		bankSave: connect.NewClient[service.BankSaveRequest, service.BankSaveResponse](
-			httpClient,
-			baseURL+TestServiceBankSaveProcedure,
-			connect.WithSchema(testServiceMethods.ByName("BankSave")),
-			connect.WithClientOptions(opts...),
-		),
-		bankDelete: connect.NewClient[service.BankDeleteRequest, service.BankDeleteResponse](
-			httpClient,
-			baseURL+TestServiceBankDeleteProcedure,
-			connect.WithSchema(testServiceMethods.ByName("BankDelete")),
-			connect.WithClientOptions(opts...),
-		),
-		bankGenerate: connect.NewClient[service.BankGenerateRequest, service.BankGenerateResponse](
-			httpClient,
-			baseURL+TestServiceBankGenerateProcedure,
-			connect.WithSchema(testServiceMethods.ByName("BankGenerate")),
-			connect.WithClientOptions(opts...),
-		),
 	}
 }
 
@@ -262,6 +234,7 @@ type testServiceClient struct {
 	testDelete                *connect.Client[service.TestDeleteRequest, service.TestDeleteResponse]
 	testsList                 *connect.Client[service.TestsListRequest, service.TestsListResponse]
 	testFetch                 *connect.Client[service.TestFetchRequest, service.TestFetchResponse]
+	testImport                *connect.Client[service.TestImportRequest, service.TestImportResponse]
 	testSessionIssue          *connect.Client[service.TestSessionIssueRequest, service.TestSessionIssueResponse]
 	testSessionUpdate         *connect.Client[service.TestSessionUpdateRequest, service.TestSessionUpdateResponse]
 	testSessionsList          *connect.Client[service.TestSessionsListRequest, service.TestSessionsListResponse]
@@ -274,10 +247,6 @@ type testServiceClient struct {
 	sessionStatistics         *connect.Client[service.SessionStatisticsRequest, service.SessionStatisticsResponse]
 	attemptReset              *connect.Client[service.AttemptResetRequest, service.AttemptResetResponse]
 	sessionClose              *connect.Client[service.SessionCloseRequest, service.SessionCloseResponse]
-	banksList                 *connect.Client[service.BanksListRequest, service.BanksListResponse]
-	bankSave                  *connect.Client[service.BankSaveRequest, service.BankSaveResponse]
-	bankDelete                *connect.Client[service.BankDeleteRequest, service.BankDeleteResponse]
-	bankGenerate              *connect.Client[service.BankGenerateRequest, service.BankGenerateResponse]
 }
 
 // TestCreate calls contract.test.service.TestService.TestCreate.
@@ -303,6 +272,11 @@ func (c *testServiceClient) TestsList(ctx context.Context, req *connect.Request[
 // TestFetch calls contract.test.service.TestService.TestFetch.
 func (c *testServiceClient) TestFetch(ctx context.Context, req *connect.Request[service.TestFetchRequest]) (*connect.Response[service.TestFetchResponse], error) {
 	return c.testFetch.CallUnary(ctx, req)
+}
+
+// TestImport calls contract.test.service.TestService.TestImport.
+func (c *testServiceClient) TestImport(ctx context.Context, req *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error) {
+	return c.testImport.CallUnary(ctx, req)
 }
 
 // TestSessionIssue calls contract.test.service.TestService.TestSessionIssue.
@@ -365,26 +339,6 @@ func (c *testServiceClient) SessionClose(ctx context.Context, req *connect.Reque
 	return c.sessionClose.CallUnary(ctx, req)
 }
 
-// BanksList calls contract.test.service.TestService.BanksList.
-func (c *testServiceClient) BanksList(ctx context.Context, req *connect.Request[service.BanksListRequest]) (*connect.Response[service.BanksListResponse], error) {
-	return c.banksList.CallUnary(ctx, req)
-}
-
-// BankSave calls contract.test.service.TestService.BankSave.
-func (c *testServiceClient) BankSave(ctx context.Context, req *connect.Request[service.BankSaveRequest]) (*connect.Response[service.BankSaveResponse], error) {
-	return c.bankSave.CallUnary(ctx, req)
-}
-
-// BankDelete calls contract.test.service.TestService.BankDelete.
-func (c *testServiceClient) BankDelete(ctx context.Context, req *connect.Request[service.BankDeleteRequest]) (*connect.Response[service.BankDeleteResponse], error) {
-	return c.bankDelete.CallUnary(ctx, req)
-}
-
-// BankGenerate calls contract.test.service.TestService.BankGenerate.
-func (c *testServiceClient) BankGenerate(ctx context.Context, req *connect.Request[service.BankGenerateRequest]) (*connect.Response[service.BankGenerateResponse], error) {
-	return c.bankGenerate.CallUnary(ctx, req)
-}
-
 // TestServiceHandler is an implementation of the contract.test.service.TestService service.
 type TestServiceHandler interface {
 	TestCreate(context.Context, *connect.Request[service.TestCreateRequest]) (*connect.Response[service.TestCreateResponse], error)
@@ -392,6 +346,7 @@ type TestServiceHandler interface {
 	TestDelete(context.Context, *connect.Request[service.TestDeleteRequest]) (*connect.Response[service.TestDeleteResponse], error)
 	TestsList(context.Context, *connect.Request[service.TestsListRequest]) (*connect.Response[service.TestsListResponse], error)
 	TestFetch(context.Context, *connect.Request[service.TestFetchRequest]) (*connect.Response[service.TestFetchResponse], error)
+	TestImport(context.Context, *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error)
 	TestSessionIssue(context.Context, *connect.Request[service.TestSessionIssueRequest]) (*connect.Response[service.TestSessionIssueResponse], error)
 	TestSessionUpdate(context.Context, *connect.Request[service.TestSessionUpdateRequest]) (*connect.Response[service.TestSessionUpdateResponse], error)
 	TestSessionsList(context.Context, *connect.Request[service.TestSessionsListRequest]) (*connect.Response[service.TestSessionsListResponse], error)
@@ -404,10 +359,6 @@ type TestServiceHandler interface {
 	SessionStatistics(context.Context, *connect.Request[service.SessionStatisticsRequest]) (*connect.Response[service.SessionStatisticsResponse], error)
 	AttemptReset(context.Context, *connect.Request[service.AttemptResetRequest]) (*connect.Response[service.AttemptResetResponse], error)
 	SessionClose(context.Context, *connect.Request[service.SessionCloseRequest]) (*connect.Response[service.SessionCloseResponse], error)
-	BanksList(context.Context, *connect.Request[service.BanksListRequest]) (*connect.Response[service.BanksListResponse], error)
-	BankSave(context.Context, *connect.Request[service.BankSaveRequest]) (*connect.Response[service.BankSaveResponse], error)
-	BankDelete(context.Context, *connect.Request[service.BankDeleteRequest]) (*connect.Response[service.BankDeleteResponse], error)
-	BankGenerate(context.Context, *connect.Request[service.BankGenerateRequest]) (*connect.Response[service.BankGenerateResponse], error)
 }
 
 // NewTestServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -445,6 +396,12 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 		TestServiceTestFetchProcedure,
 		svc.TestFetch,
 		connect.WithSchema(testServiceMethods.ByName("TestFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	testServiceTestImportHandler := connect.NewUnaryHandler(
+		TestServiceTestImportProcedure,
+		svc.TestImport,
+		connect.WithSchema(testServiceMethods.ByName("TestImport")),
 		connect.WithHandlerOptions(opts...),
 	)
 	testServiceTestSessionIssueHandler := connect.NewUnaryHandler(
@@ -519,30 +476,6 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(testServiceMethods.ByName("SessionClose")),
 		connect.WithHandlerOptions(opts...),
 	)
-	testServiceBanksListHandler := connect.NewUnaryHandler(
-		TestServiceBanksListProcedure,
-		svc.BanksList,
-		connect.WithSchema(testServiceMethods.ByName("BanksList")),
-		connect.WithHandlerOptions(opts...),
-	)
-	testServiceBankSaveHandler := connect.NewUnaryHandler(
-		TestServiceBankSaveProcedure,
-		svc.BankSave,
-		connect.WithSchema(testServiceMethods.ByName("BankSave")),
-		connect.WithHandlerOptions(opts...),
-	)
-	testServiceBankDeleteHandler := connect.NewUnaryHandler(
-		TestServiceBankDeleteProcedure,
-		svc.BankDelete,
-		connect.WithSchema(testServiceMethods.ByName("BankDelete")),
-		connect.WithHandlerOptions(opts...),
-	)
-	testServiceBankGenerateHandler := connect.NewUnaryHandler(
-		TestServiceBankGenerateProcedure,
-		svc.BankGenerate,
-		connect.WithSchema(testServiceMethods.ByName("BankGenerate")),
-		connect.WithHandlerOptions(opts...),
-	)
 	return "/contract.test.service.TestService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TestServiceTestCreateProcedure:
@@ -555,6 +488,8 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 			testServiceTestsListHandler.ServeHTTP(w, r)
 		case TestServiceTestFetchProcedure:
 			testServiceTestFetchHandler.ServeHTTP(w, r)
+		case TestServiceTestImportProcedure:
+			testServiceTestImportHandler.ServeHTTP(w, r)
 		case TestServiceTestSessionIssueProcedure:
 			testServiceTestSessionIssueHandler.ServeHTTP(w, r)
 		case TestServiceTestSessionUpdateProcedure:
@@ -579,14 +514,6 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 			testServiceAttemptResetHandler.ServeHTTP(w, r)
 		case TestServiceSessionCloseProcedure:
 			testServiceSessionCloseHandler.ServeHTTP(w, r)
-		case TestServiceBanksListProcedure:
-			testServiceBanksListHandler.ServeHTTP(w, r)
-		case TestServiceBankSaveProcedure:
-			testServiceBankSaveHandler.ServeHTTP(w, r)
-		case TestServiceBankDeleteProcedure:
-			testServiceBankDeleteHandler.ServeHTTP(w, r)
-		case TestServiceBankGenerateProcedure:
-			testServiceBankGenerateHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -614,6 +541,10 @@ func (UnimplementedTestServiceHandler) TestsList(context.Context, *connect.Reque
 
 func (UnimplementedTestServiceHandler) TestFetch(context.Context, *connect.Request[service.TestFetchRequest]) (*connect.Response[service.TestFetchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestFetch is not implemented"))
+}
+
+func (UnimplementedTestServiceHandler) TestImport(context.Context, *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestImport is not implemented"))
 }
 
 func (UnimplementedTestServiceHandler) TestSessionIssue(context.Context, *connect.Request[service.TestSessionIssueRequest]) (*connect.Response[service.TestSessionIssueResponse], error) {
@@ -662,20 +593,4 @@ func (UnimplementedTestServiceHandler) AttemptReset(context.Context, *connect.Re
 
 func (UnimplementedTestServiceHandler) SessionClose(context.Context, *connect.Request[service.SessionCloseRequest]) (*connect.Response[service.SessionCloseResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.SessionClose is not implemented"))
-}
-
-func (UnimplementedTestServiceHandler) BanksList(context.Context, *connect.Request[service.BanksListRequest]) (*connect.Response[service.BanksListResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.BanksList is not implemented"))
-}
-
-func (UnimplementedTestServiceHandler) BankSave(context.Context, *connect.Request[service.BankSaveRequest]) (*connect.Response[service.BankSaveResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.BankSave is not implemented"))
-}
-
-func (UnimplementedTestServiceHandler) BankDelete(context.Context, *connect.Request[service.BankDeleteRequest]) (*connect.Response[service.BankDeleteResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.BankDelete is not implemented"))
-}
-
-func (UnimplementedTestServiceHandler) BankGenerate(context.Context, *connect.Request[service.BankGenerateRequest]) (*connect.Response[service.BankGenerateResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.BankGenerate is not implemented"))
 }

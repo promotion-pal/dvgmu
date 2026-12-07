@@ -1,8 +1,6 @@
 import { createClient } from "@connectrpc/connect";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { TestService } from "@fesmu/contract/test/service/test.service_pb";
-import { create, type MessageInitShape } from "@bufbuild/protobuf";
-import { TestBankSchema } from "@fesmu/contract/test/entity/test.entity_pb";
 import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType } from "@fesmu/contract/test/entity/test.entity_pb";
 import { ENV } from "@/shared/config/env";
 import { createAuthenticatedTransport } from "@/shared/lib/connect-transport";
@@ -19,28 +17,13 @@ export type {
   TestSession,
   TestSummary,
 } from "@fesmu/contract/test/entity/test.entity_pb";
-export type { TestBank, TestBankVariant } from "@fesmu/contract/test/entity/test.entity_pb";
-
 export async function listTests(type = TestType.UNSPECIFIED) {
   return (await testClient.testsList({ type })).tests;
 }
 
-export async function listTestBanks() {
-  return testClient.banksList({});
-}
-
-export async function saveTestBank(bank: MessageInitShape<typeof TestBankSchema>) {
-  const response = await testClient.bankSave({ bank: create(TestBankSchema, bank) });
-  if (!response.bank) throw new Error("Сервис тестирования не вернул банк вопросов");
-  return response.bank;
-}
-
-export function deleteTestBank(bankId: bigint, revision: bigint) {
-  return testClient.bankDelete({ bankId, revision });
-}
-
-export async function generateTestBank(bankId: bigint, revision: bigint) {
-  return (await testClient.bankGenerate({ bankId, revision })).variants;
+export async function importTestDocument(filename: string, content: Uint8Array, type: TestType) {
+  const response = await testClient.testImport({ filename, content, type });
+  return { questions: response.questions, warnings: response.warnings };
 }
 
 type TestInput = {

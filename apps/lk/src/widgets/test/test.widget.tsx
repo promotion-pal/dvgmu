@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, BarChart3, BookOpen, Building2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, Eye, GraduationCap, Pencil, Plus, RefreshCw, RotateCcw, UsersRound, X } from "lucide-react";
-import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, closeTestSession, createTest, fetchSessionStatistics, fetchTest, issueTestSession, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, resetCompletedAttempt, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession } from "@/features/test.api";
+import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, closeTestSession, createTest, fetchSessionStatistics, fetchTest, importTestDocument, issueTestSession, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, resetCompletedAttempt, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession } from "@/features/test.api";
 import type { Attempt, AttemptResult, SessionStatistics, StudentSession, Test, TestSession, TestSummary } from "@/features/test.api";
 import { useUserProvider, userHasPermission } from "@/features/provider/user.provider";
 import { UserPermission, UserRole, UserStudentCourse, UserStudentFaculty } from "@fesmu/contract/mdm/enum/user.enum_pb";
@@ -12,7 +12,6 @@ import { Card } from "@/shared/ui/card";
 import { CommonWrapper, CommonWrapperTitle } from "@/shared/components/common-wrapper";
 import { ROUTER } from "@/shared/config/path";
 import type { StudentGroupMember } from "@/features/provider/user.provider";
-import { BankManager } from "./bank-manager";
 
 type TestDraft = {
   title: string;
@@ -53,7 +52,7 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
   const defaultBuilderCategory: TestCategory = canManageCurrent && (!canManageExam || catalogCategory !== "exam")
     ? { type: TestType.CURRENT, examKind: ExamKind.UNSPECIFIED }
     : { type: TestType.EXAM, examKind: ExamKind.GIA };
-  const [managerTab, setManagerTab] = useState<"bank" | "builder" | "banks" | "sessions">(analysisSessionId ? "sessions" : "bank");
+  const [managerTab, setManagerTab] = useState<"bank" | "builder" | "sessions">(analysisSessionId ? "sessions" : "bank");
   const [buildingCategory, setBuildingCategory] = useState<TestCategory | null>(null);
   const [editingTest, setEditingTest] = useState<Test | null>(null);
   const [viewingTest, setViewingTest] = useState<Test | null>(null);
@@ -296,7 +295,6 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
           <>
             {canManage && !analysisSessionId && <div aria-label="Раздел тестирования" className="flex w-fit flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist">
               <TabButton active={managerTab === "bank" || managerTab === "builder"} onClick={() => { setManagerTab("bank"); setViewingTest(null); setIssuingTest(null); setEditingSession(null); setEditingSessionTest(null); }}>Банк тестов</TabButton>
-              <TabButton active={managerTab === "banks"} onClick={() => { setManagerTab("banks"); setEditingTest(null); setBuildingCategory(null); setViewingTest(null); setIssuingTest(null); setEditingSession(null); setEditingSessionTest(null); }}>Банки вопросов</TabButton>
               <TabButton active={managerTab === "sessions"} onClick={() => { setManagerTab("sessions"); setEditingTest(null); setBuildingCategory(null); setViewingTest(null); setIssuingTest(null); }}>Сессии и результаты</TabButton>
             </div>}
 
@@ -314,8 +312,6 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
                 issuingTest ? <SessionIssueForm key={issuingTest.id.toString()} test={issuingTest} busy={busy} onCancel={() => setIssuingTest(null)} onIssue={handleIssue} />
                   : viewingTest ? <TestDetails test={viewingTest} onBack={() => setViewingTest(null)} onEdit={() => { setEditingTest(viewingTest); setBuildingCategory({ type: viewingTest.type, examKind: viewingTest.examKind }); setViewingTest(null); setManagerTab("builder"); }} />
                     : <TestCatalog tests={tests} category={catalogCategory} canManageCurrent={canManageCurrent} canManageExam={canManageExam} onCreate={beginCreate} onIssue={(test) => { setActionError(""); setIssuingTest(test); }} onView={(test) => { void handleViewTest(test); }} onEdit={(test) => { void handleEditTest(test); }} />
-              ) : managerTab === "banks" ? (
-                <BankManager category={catalogCategory} canManageCurrent={canManageCurrent} canManageExam={canManageExam} />
               ) : (
                 editingSession && editingSessionTest
                   ? <SessionIssueForm key={`edit-session-${editingSession.id}`} test={editingSessionTest} initialSession={editingSession} busy={busy} onCancel={() => { setEditingSession(null); setEditingSessionTest(null); }} onIssue={handleIssue} onUpdate={handleUpdateSession} />
@@ -436,34 +432,37 @@ function TestCatalog({ tests, category, canManageCurrent, canManageExam, onCreat
   const [facultyFilter, setFacultyFilter] = useState("all");
   const [courseFilter, setCourseFilter] = useState("all");
   const [createdSort, setCreatedSort] = useState<"newest" | "oldest">("newest");
-  const filteredTests = tests.filter((test) =>
+  const [datePreset, setDatePreset] = useState<DatePreset>("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const preExamTests = tests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.PRE_EXAM &&
     (facultyFilter === "all" || String(test.faculty) === facultyFilter) &&
-    (courseFilter === "all" || String(test.course) === courseFilter),
+    (courseFilter === "all" || String(test.course) === courseFilter) &&
+    dateMatchesRange(timestampDate(test.createdAt), datePreset, dateFrom, dateTo),
   ).sort((a, b) => {
     const difference = (timestampDate(a.createdAt)?.getTime() ?? 0) - (timestampDate(b.createdAt)?.getTime() ?? 0);
     return createdSort === "newest" ? -difference : difference;
   });
-  const currentTests = filteredTests.filter((test) => test.type === TestType.CURRENT);
-  const giaTests = filteredTests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.GIA);
-  const preExamTests = filteredTests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.PRE_EXAM);
-  const legacyExamTests = filteredTests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.UNSPECIFIED);
+  const currentTests = tests.filter((test) => test.type === TestType.CURRENT);
+  const giaTests = tests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.GIA);
+  const legacyExamTests = tests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.UNSPECIFIED);
   const showCurrent = canManageCurrent && (category === "all" || category === "current");
   const showExam = canManageExam && (category === "all" || category === "exam");
+  const filters = <TestListFilters faculty={facultyFilter} course={courseFilter} sort={createdSort} datePreset={datePreset} dateFrom={dateFrom} dateTo={dateTo} onFacultyChange={setFacultyFilter} onCourseChange={setCourseFilter} onSortChange={setCreatedSort} onDatePresetChange={setDatePreset} onDateFromChange={setDateFrom} onDateToChange={setDateTo} />;
 
   return <div aria-label="Банк тестов" className="space-y-6">
-    <TestListFilters faculty={facultyFilter} course={courseFilter} sort={createdSort} onFacultyChange={setFacultyFilter} onCourseChange={setCourseFilter} onSortChange={setCreatedSort} />
     {showCurrent && <TestGroup title="Текущий контроль" description="Самостоятельное тестирование или прохождение под контролем преподавателя." tests={currentTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onCreate={() => onCreate({ type: TestType.CURRENT, examKind: ExamKind.UNSPECIFIED })} />}
     {showExam && <section aria-label="Экзаменационные тесты" className="space-y-6">
       {category !== "exam" && <header><h2 className="m-0 text-lg font-semibold text-slate-900">Экзаменационные тесты</h2><p className="mb-0 mt-1 text-sm text-slate-500">Создание и выдача тестов для ГИА и предэкзаменационного тестирования.</p></header>}
       <TestGroup title="ГИА" description="Государственная итоговая аттестация." tests={giaTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onCreate={() => onCreate({ type: TestType.EXAM, examKind: ExamKind.GIA })} />
-      <TestGroup title="Предэкзаменационное тестирование" description="Тесты для подготовки к экзамену и итоговой аттестации." tests={preExamTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onCreate={() => onCreate({ type: TestType.EXAM, examKind: ExamKind.PRE_EXAM })} />
+      <TestGroup title="Предэкзаменационное тестирование" description="Тесты для подготовки к экзамену и итоговой аттестации." tests={preExamTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onCreate={() => onCreate({ type: TestType.EXAM, examKind: ExamKind.PRE_EXAM })} headerTools={filters} />
       {legacyExamTests.length > 0 && <TestGroup title="Не классифицированы" description="У старых экзаменационных тестов пока не выбран вид." tests={legacyExamTests} onIssue={onIssue} onView={onView} onEdit={onEdit} />}
     </section>}
     {!showCurrent && !showExam && <EmptyPanel title="Нет доступа к разделу" description="Для этого раздела тестирования не назначено право доступа." />}
   </div>;
 }
 
-function TestGroup({ title, description, tests, onIssue, onView, onEdit, onCreate }: {
+function TestGroup({ title, description, tests, onIssue, onView, onEdit, onCreate, headerTools }: {
   title: string;
   description: string;
   tests: TestSummary[];
@@ -471,9 +470,10 @@ function TestGroup({ title, description, tests, onIssue, onView, onEdit, onCreat
   onView: (test: TestSummary) => void;
   onEdit: (test: TestSummary) => void;
   onCreate?: () => void;
+  headerTools?: ReactNode;
 }) {
   return <section aria-label={title} className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
-    <header className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 rounded-full bg-violet-500" />{title}</h3><p className="mb-0 mt-1 text-sm text-slate-500">{description}</p></div>{onCreate && <Button className="shrink-0 gap-2" size="lg" onClick={onCreate}><Plus aria-hidden="true" />Создать тест</Button>}</header>
+    <header className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 rounded-full bg-violet-500" />{title}</h3><p className="mb-0 mt-1 text-sm text-slate-500">{description}</p></div><div className="flex min-w-0 flex-col items-end gap-2">{headerTools}{onCreate && <Button className="shrink-0 gap-2" size="lg" onClick={onCreate}><Plus aria-hidden="true" />Создать тест</Button>}</div></header>
     {tests.length === 0 ? <p className="m-0 rounded-lg bg-slate-50 px-3 py-3 text-sm text-slate-500">В этом блоке пока нет тестов.</p> : <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{tests.map((test) => <TestCard key={test.id.toString()} test={test} onIssue={onIssue} onView={onView} onEdit={onEdit} />)}</div>}
   </section>;
 }
@@ -559,7 +559,33 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
   const [goodFromPercent, setGoodFromPercent] = useState(() => initialTest?.goodFromPercent ?? 80);
   const [satisfactoryFromPercent, setSatisfactoryFromPercent] = useState(() => initialTest?.satisfactoryFromPercent ?? 70);
   const [gradeError, setGradeError] = useState("");
+  const [importBusy, setImportBusy] = useState(false);
+  const [importError, setImportError] = useState("");
+  const [importWarnings, setImportWarnings] = useState<string[]>([]);
   const [questions, setQuestions] = useState(() => initialTest?.questions.length ? initialTest.questions.map((question) => ({ prompt: question.prompt, options: question.options.map((option) => ({ text: option.text, isCorrect: option.isCorrect })) })) : [{ prompt: "", options: [{ text: "", isCorrect: true }, { text: "", isCorrect: false }] }]);
+
+  const handleImportDocument = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setImportError("");
+    setImportWarnings([]);
+    if (file.size > 20 * 1024 * 1024) {
+      setImportError("Размер документа не должен превышать 20 МБ.");
+      return;
+    }
+    setImportBusy(true);
+    try {
+      const imported = await importTestDocument(file.name, new Uint8Array(await file.arrayBuffer()), category.type);
+      setQuestions(imported.questions.map((question) => ({ prompt: question.prompt, options: question.options.map((option) => ({ text: option.text, isCorrect: option.isCorrect })) })));
+      setImportWarnings(imported.warnings);
+      setTitle((current) => current.trim() ? current : file.name.replace(/\.[^.]+$/, ""));
+    } catch (cause) {
+      setImportError(errorMessage(cause));
+    } finally {
+      setImportBusy(false);
+    }
+  };
 
   const updateQuestion = (index: number, patch: Partial<(typeof questions)[number]>) => setQuestions((current) => current.map((question, i) => i === index ? { ...question, ...patch } : question));
   const updateOption = (questionIndex: number, optionIndex: number, text: string) => setQuestions((current) => current.map((question, i) => i === questionIndex ? { ...question, options: question.options.map((option, j) => j === optionIndex ? { ...option, text } : option) } : question));
@@ -616,6 +642,15 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
         {gradeError && <p className="m-0 text-sm text-red-700" role="alert">{gradeError}</p>}
       </section>
       <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="m-0 text-sm font-semibold text-slate-800">Вопросы</h3>
+          <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 ${importBusy ? "pointer-events-none opacity-60" : ""}`}>
+            <input accept=".txt,.docx" className="sr-only" disabled={importBusy} onChange={(event) => void handleImportDocument(event)} type="file" />
+            <BookOpen aria-hidden="true" className="size-4" />{importBusy ? "Импортирую…" : "Импортировать документ"}
+          </label>
+        </div>
+        {importError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{importError}</p>}
+        {importWarnings.length > 0 && <div className="space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{importWarnings.map((warning, index) => <p className="m-0" key={index}>{warning}</p>)}</div>}
         {questions.map((question, index) => (
           <section className="rounded-xl border border-slate-200 bg-slate-50 p-4" key={index}>
             <div className="mb-3 flex items-center justify-between gap-3"><h3 className="m-0 text-sm font-semibold text-slate-800">Вопрос {index + 1}</h3><Button className="h-8 px-2 text-slate-500" variant="ghost" type="button" onClick={() => removeQuestion(index)} disabled={questions.length <= 1}>Удалить</Button></div>
@@ -763,8 +798,10 @@ function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue, onUpd
   </Card>;
 }
 
+type DatePreset = "all" | "today" | "tomorrow" | "week" | "custom";
+
 function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEditSession, onViewTest, onEditTest }: { category: CatalogCategory; sessions: TestSession[]; busy: boolean; onClose: (session: TestSession) => void; onStatistics: (session: TestSession) => void; onEditSession: (session: TestSession) => void; onViewTest: (session: TestSession) => void; onEditTest: (session: TestSession) => void }) {
-  const [datePreset, setDatePreset] = useState<"all" | "today" | "tomorrow" | "week" | "custom">("all");
+  const [datePreset, setDatePreset] = useState<DatePreset>("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [facultyFilter, setFacultyFilter] = useState("all");
@@ -778,11 +815,10 @@ function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEd
     const difference = (timestampDate(a.createdAt)?.getTime() ?? 0) - (timestampDate(b.createdAt)?.getTime() ?? 0);
     return createdSort === "newest" ? -difference : difference;
   });
-  const visibleSessions = filteredSessions.filter((session) => sessionMatchesDateRange(session, datePreset, dateFrom, dateTo));
+  const visibleSessions = filteredSessions.filter((session) => dateMatchesRange(sessionDate(session), datePreset, dateFrom, dateTo));
   const dateGroups = groupSessionsByDate(visibleSessions, createdSort);
 
   return <div className="space-y-5" aria-label="Выданные сессии">
-    <TestListFilters faculty={facultyFilter} course={courseFilter} sort={createdSort} onFacultyChange={setFacultyFilter} onCourseChange={setCourseFilter} onSortChange={setCreatedSort} />
     <section aria-label="Период сессий" className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
       <h2 className="m-0 shrink-0 text-sm font-semibold text-slate-900">Период сессий</h2>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -791,6 +827,10 @@ function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEd
           <label className="flex items-center gap-1 text-xs text-slate-500">С <input aria-label="Дата начала периода" className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" max={dateTo || undefined} type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
           <label className="flex items-center gap-1 text-xs text-slate-500">По <input aria-label="Дата окончания периода" className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" min={dateFrom || undefined} type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
         </>}
+        <EducationFilterSelects faculty={facultyFilter} course={courseFilter} onFacultyChange={(value) => { setFacultyFilter(value); setCourseFilter("all"); }} onCourseChange={setCourseFilter} />
+        <label className="space-y-1 text-xs font-medium text-slate-600">Порядок
+          <select aria-label="Сортировка сессий" className={inputClass} value={createdSort} onChange={(event) => setCreatedSort(event.target.value as "newest" | "oldest")}><option value="newest">Сначала новые</option><option value="oldest">Сначала старые</option></select>
+        </label>
       </div>
     </section>
     {!sessions.length ? <EmptyPanel title="Сессий пока нет" description="Создайте тест и выдайте его курсу или выбранным группам." />
@@ -858,20 +898,36 @@ function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEd
   </div>;
 }
 
-function TestListFilters({ faculty, course, sort, onFacultyChange, onCourseChange, onSortChange }: {
+function TestListFilters({ faculty, course, sort, datePreset, dateFrom, dateTo, onFacultyChange, onCourseChange, onSortChange, onDatePresetChange, onDateFromChange, onDateToChange }: {
   faculty: string;
   course: string;
   sort: "newest" | "oldest";
+  datePreset: DatePreset;
+  dateFrom: string;
+  dateTo: string;
   onFacultyChange: (value: string) => void;
   onCourseChange: (value: string) => void;
   onSortChange: (value: "newest" | "oldest") => void;
+  onDatePresetChange: (value: DatePreset) => void;
+  onDateFromChange: (value: string) => void;
+  onDateToChange: (value: string) => void;
 }) {
+  return <section aria-label="Фильтры тестов" className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3">
+    <EducationFilterSelects faculty={faculty} course={course} onFacultyChange={(value) => { onFacultyChange(value); onCourseChange("all"); }} onCourseChange={onCourseChange} />
+    <DateRangeControl preset={datePreset} dateFrom={dateFrom} dateTo={dateTo} onPresetChange={onDatePresetChange} onDateFromChange={onDateFromChange} onDateToChange={onDateToChange} label="Дата создания" />
+    <label className="space-y-1 text-xs font-medium text-slate-600">Порядок
+      <select aria-label="Сортировка по дате создания" className={inputClass} value={sort} onChange={(event) => onSortChange(event.target.value as "newest" | "oldest")}><option value="newest">Сначала новые</option><option value="oldest">Сначала старые</option></select>
+    </label>
+  </section>;
+}
+
+function EducationFilterSelects({ faculty, course, onFacultyChange, onCourseChange }: { faculty: string; course: string; onFacultyChange: (value: string) => void; onCourseChange: (value: string) => void }) {
   const availableCourses = faculty === "all"
     ? [...new Set(Object.values(educationCoursesByFaculty).flatMap((values) => values ?? []))]
     : educationCoursesByFaculty[Number(faculty) as UserStudentFaculty] ?? [];
-  return <section aria-label="Фильтры тестов" className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3">
+  return <>
     <label className="space-y-1 text-xs font-medium text-slate-600">Факультет
-      <select aria-label="Фильтр по факультету" className={inputClass} value={faculty} onChange={(event) => { onFacultyChange(event.target.value); onCourseChange("all"); }}>
+      <select aria-label="Фильтр по факультету" className={inputClass} value={faculty} onChange={(event) => onFacultyChange(event.target.value)}>
         <option value="all">Все факультеты</option>
         {educationFacultyOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
@@ -882,12 +938,28 @@ function TestListFilters({ faculty, course, sort, onFacultyChange, onCourseChang
         {availableCourses.map((value) => <option key={value} value={value}>{educationCourseTitle(value)}</option>)}
       </select>
     </label>
-    <label className="space-y-1 text-xs font-medium text-slate-600">Создание
-      <select aria-label="Сортировка по дате создания" className={inputClass} value={sort} onChange={(event) => onSortChange(event.target.value as "newest" | "oldest")}>
-        <option value="newest">Сначала новые</option><option value="oldest">Сначала старые</option>
-      </select>
-    </label>
-  </section>;
+  </>;
+}
+
+function DateRangeControl({ preset, dateFrom, dateTo, onPresetChange, onDateFromChange, onDateToChange, label }: {
+  preset: DatePreset;
+  dateFrom: string;
+  dateTo: string;
+  onPresetChange: (value: DatePreset) => void;
+  onDateFromChange: (value: string) => void;
+  onDateToChange: (value: string) => void;
+  label: string;
+}) {
+  return <fieldset className="m-0 min-w-0 border-0 p-0">
+    <legend className="mb-1 text-xs font-medium text-slate-600">{label}</legend>
+    <div className="flex flex-wrap items-center gap-1.5">
+      {[['all', 'Весь период'], ['today', 'Сегодня'], ['tomorrow', 'Завтра'], ['week', '7 дней'], ['custom', 'Свои даты']].map(([value, title]) => <button key={value} aria-pressed={preset === value} className={`rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors ${preset === value ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`} onClick={() => onPresetChange(value as DatePreset)} type="button">{title}</button>)}
+      {preset === "custom" && <>
+        <label className="flex items-center gap-1 text-xs text-slate-500">С <input aria-label="Дата начала периода" className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" max={dateTo || undefined} type="date" value={dateFrom} onChange={(event) => onDateFromChange(event.target.value)} /></label>
+        <label className="flex items-center gap-1 text-xs text-slate-500">По <input aria-label="Дата окончания периода" className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" min={dateFrom || undefined} type="date" value={dateTo} onChange={(event) => onDateToChange(event.target.value)} /></label>
+      </>}
+    </div>
+  </fieldset>;
 }
 
 function SessionTimeBlock({ label, value, compact = false }: { label: string; value: string; compact?: boolean }) {
@@ -1360,9 +1432,8 @@ function groupSessionsByDate(sessions: TestSession[], createdSort: "newest" | "o
     return createdSort === "newest" ? b.date.getTime() - a.date.getTime() : a.date.getTime() - b.date.getTime();
   });
 }
-function sessionMatchesDateRange(session: TestSession, preset: "all" | "today" | "tomorrow" | "week" | "custom", dateFrom: string, dateTo: string, now = new Date()) {
+function dateMatchesRange(date: Date | null, preset: DatePreset, dateFrom: string, dateTo: string, now = new Date()) {
   if (preset === "all") return true;
-  const date = sessionDate(session);
   if (!date) return false;
   let from: Date | null = null;
   let until: Date | null = null;

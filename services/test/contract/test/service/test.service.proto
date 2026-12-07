@@ -14,6 +14,7 @@ service TestService {
   rpc TestDelete(TestDeleteRequest) returns (TestDeleteResponse);
   rpc TestsList(TestsListRequest) returns (TestsListResponse);
   rpc TestFetch(TestFetchRequest) returns (TestFetchResponse);
+  rpc TestImport(TestImportRequest) returns (TestImportResponse);
 
   rpc TestSessionIssue(TestSessionIssueRequest) returns (TestSessionIssueResponse);
   rpc TestSessionUpdate(TestSessionUpdateRequest) returns (TestSessionUpdateResponse);
@@ -28,10 +29,6 @@ service TestService {
   rpc AttemptReset(AttemptResetRequest) returns (AttemptResetResponse);
   rpc SessionClose(SessionCloseRequest) returns (SessionCloseResponse);
 
-  rpc BanksList(BanksListRequest) returns (BanksListResponse);
-  rpc BankSave(BankSaveRequest) returns (BankSaveResponse);
-  rpc BankDelete(BankDeleteRequest) returns (BankDeleteResponse);
-  rpc BankGenerate(BankGenerateRequest) returns (BankGenerateResponse);
 }
 
 message TestCreateRequest {
@@ -163,14 +160,12 @@ message AttemptResetResponse {}
 message SessionCloseRequest { int64 session_id = 1; }
 message SessionCloseResponse {}
 
-message BanksListRequest {}
-message BanksListResponse {
-  repeated contract.test.entity.TestBank banks = 1;
-  repeated contract.test.entity.TestBankVariant variants = 2;
+message TestImportRequest {
+  string filename = 1;
+  bytes content = 2;
+  contract.test.entity.TestType type = 3;
 }
-message BankSaveRequest { contract.test.entity.TestBank bank = 1; }
-message BankSaveResponse { contract.test.entity.TestBank bank = 1; }
-message BankDeleteRequest { int64 bank_id = 1; int64 revision = 2; }
-message BankDeleteResponse {}
-message BankGenerateRequest { int64 bank_id = 1; int64 revision = 2; }
-message BankGenerateResponse { repeated contract.test.entity.TestBankVariant variants = 1; }
+message TestImportResponse {
+  repeated TestQuestionInput questions = 1;
+  repeated string warnings = 2;
+}

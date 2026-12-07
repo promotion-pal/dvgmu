@@ -1960,26 +1960,29 @@ func (*SessionCloseResponse) Descriptor() ([]byte, []int) {
 	return file_test_service_test_service_proto_rawDescGZIP(), []int{35}
 }
 
-type BanksListRequest struct {
+type TestImportRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Filename      string                 `protobuf:"bytes,1,opt,name=filename,proto3" json:"filename,omitempty"`
+	Content       []byte                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	Type          entity.TestType        `protobuf:"varint,3,opt,name=type,proto3,enum=contract.test.entity.TestType" json:"type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *BanksListRequest) Reset() {
-	*x = BanksListRequest{}
+func (x *TestImportRequest) Reset() {
+	*x = TestImportRequest{}
 	mi := &file_test_service_test_service_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *BanksListRequest) String() string {
+func (x *TestImportRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*BanksListRequest) ProtoMessage() {}
+func (*TestImportRequest) ProtoMessage() {}
 
-func (x *BanksListRequest) ProtoReflect() protoreflect.Message {
+func (x *TestImportRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_test_service_test_service_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1991,33 +1994,54 @@ func (x *BanksListRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use BanksListRequest.ProtoReflect.Descriptor instead.
-func (*BanksListRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use TestImportRequest.ProtoReflect.Descriptor instead.
+func (*TestImportRequest) Descriptor() ([]byte, []int) {
 	return file_test_service_test_service_proto_rawDescGZIP(), []int{36}
 }
 
-type BanksListResponse struct {
-	state         protoimpl.MessageState    `protogen:"open.v1"`
-	Banks         []*entity.TestBank        `protobuf:"bytes,1,rep,name=banks,proto3" json:"banks,omitempty"`
-	Variants      []*entity.TestBankVariant `protobuf:"bytes,2,rep,name=variants,proto3" json:"variants,omitempty"`
+func (x *TestImportRequest) GetFilename() string {
+	if x != nil {
+		return x.Filename
+	}
+	return ""
+}
+
+func (x *TestImportRequest) GetContent() []byte {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+func (x *TestImportRequest) GetType() entity.TestType {
+	if x != nil {
+		return x.Type
+	}
+	return entity.TestType(0)
+}
+
+type TestImportResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Questions     []*TestQuestionInput   `protobuf:"bytes,1,rep,name=questions,proto3" json:"questions,omitempty"`
+	Warnings      []string               `protobuf:"bytes,2,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *BanksListResponse) Reset() {
-	*x = BanksListResponse{}
+func (x *TestImportResponse) Reset() {
+	*x = TestImportResponse{}
 	mi := &file_test_service_test_service_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *BanksListResponse) String() string {
+func (x *TestImportResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*BanksListResponse) ProtoMessage() {}
+func (*TestImportResponse) ProtoMessage() {}
 
-func (x *BanksListResponse) ProtoReflect() protoreflect.Message {
+func (x *TestImportResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_test_service_test_service_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2029,293 +2053,21 @@ func (x *BanksListResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use BanksListResponse.ProtoReflect.Descriptor instead.
-func (*BanksListResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use TestImportResponse.ProtoReflect.Descriptor instead.
+func (*TestImportResponse) Descriptor() ([]byte, []int) {
 	return file_test_service_test_service_proto_rawDescGZIP(), []int{37}
 }
 
-func (x *BanksListResponse) GetBanks() []*entity.TestBank {
+func (x *TestImportResponse) GetQuestions() []*TestQuestionInput {
 	if x != nil {
-		return x.Banks
+		return x.Questions
 	}
 	return nil
 }
 
-func (x *BanksListResponse) GetVariants() []*entity.TestBankVariant {
+func (x *TestImportResponse) GetWarnings() []string {
 	if x != nil {
-		return x.Variants
-	}
-	return nil
-}
-
-type BankSaveRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Bank          *entity.TestBank       `protobuf:"bytes,1,opt,name=bank,proto3" json:"bank,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *BankSaveRequest) Reset() {
-	*x = BankSaveRequest{}
-	mi := &file_test_service_test_service_proto_msgTypes[38]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *BankSaveRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*BankSaveRequest) ProtoMessage() {}
-
-func (x *BankSaveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_test_service_test_service_proto_msgTypes[38]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use BankSaveRequest.ProtoReflect.Descriptor instead.
-func (*BankSaveRequest) Descriptor() ([]byte, []int) {
-	return file_test_service_test_service_proto_rawDescGZIP(), []int{38}
-}
-
-func (x *BankSaveRequest) GetBank() *entity.TestBank {
-	if x != nil {
-		return x.Bank
-	}
-	return nil
-}
-
-type BankSaveResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Bank          *entity.TestBank       `protobuf:"bytes,1,opt,name=bank,proto3" json:"bank,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *BankSaveResponse) Reset() {
-	*x = BankSaveResponse{}
-	mi := &file_test_service_test_service_proto_msgTypes[39]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *BankSaveResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*BankSaveResponse) ProtoMessage() {}
-
-func (x *BankSaveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_test_service_test_service_proto_msgTypes[39]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use BankSaveResponse.ProtoReflect.Descriptor instead.
-func (*BankSaveResponse) Descriptor() ([]byte, []int) {
-	return file_test_service_test_service_proto_rawDescGZIP(), []int{39}
-}
-
-func (x *BankSaveResponse) GetBank() *entity.TestBank {
-	if x != nil {
-		return x.Bank
-	}
-	return nil
-}
-
-type BankDeleteRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	BankId        int64                  `protobuf:"varint,1,opt,name=bank_id,json=bankId,proto3" json:"bank_id,omitempty"`
-	Revision      int64                  `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *BankDeleteRequest) Reset() {
-	*x = BankDeleteRequest{}
-	mi := &file_test_service_test_service_proto_msgTypes[40]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *BankDeleteRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*BankDeleteRequest) ProtoMessage() {}
-
-func (x *BankDeleteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_test_service_test_service_proto_msgTypes[40]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use BankDeleteRequest.ProtoReflect.Descriptor instead.
-func (*BankDeleteRequest) Descriptor() ([]byte, []int) {
-	return file_test_service_test_service_proto_rawDescGZIP(), []int{40}
-}
-
-func (x *BankDeleteRequest) GetBankId() int64 {
-	if x != nil {
-		return x.BankId
-	}
-	return 0
-}
-
-func (x *BankDeleteRequest) GetRevision() int64 {
-	if x != nil {
-		return x.Revision
-	}
-	return 0
-}
-
-type BankDeleteResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *BankDeleteResponse) Reset() {
-	*x = BankDeleteResponse{}
-	mi := &file_test_service_test_service_proto_msgTypes[41]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *BankDeleteResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*BankDeleteResponse) ProtoMessage() {}
-
-func (x *BankDeleteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_test_service_test_service_proto_msgTypes[41]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use BankDeleteResponse.ProtoReflect.Descriptor instead.
-func (*BankDeleteResponse) Descriptor() ([]byte, []int) {
-	return file_test_service_test_service_proto_rawDescGZIP(), []int{41}
-}
-
-type BankGenerateRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	BankId        int64                  `protobuf:"varint,1,opt,name=bank_id,json=bankId,proto3" json:"bank_id,omitempty"`
-	Revision      int64                  `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *BankGenerateRequest) Reset() {
-	*x = BankGenerateRequest{}
-	mi := &file_test_service_test_service_proto_msgTypes[42]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *BankGenerateRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*BankGenerateRequest) ProtoMessage() {}
-
-func (x *BankGenerateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_test_service_test_service_proto_msgTypes[42]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use BankGenerateRequest.ProtoReflect.Descriptor instead.
-func (*BankGenerateRequest) Descriptor() ([]byte, []int) {
-	return file_test_service_test_service_proto_rawDescGZIP(), []int{42}
-}
-
-func (x *BankGenerateRequest) GetBankId() int64 {
-	if x != nil {
-		return x.BankId
-	}
-	return 0
-}
-
-func (x *BankGenerateRequest) GetRevision() int64 {
-	if x != nil {
-		return x.Revision
-	}
-	return 0
-}
-
-type BankGenerateResponse struct {
-	state         protoimpl.MessageState    `protogen:"open.v1"`
-	Variants      []*entity.TestBankVariant `protobuf:"bytes,1,rep,name=variants,proto3" json:"variants,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *BankGenerateResponse) Reset() {
-	*x = BankGenerateResponse{}
-	mi := &file_test_service_test_service_proto_msgTypes[43]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *BankGenerateResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*BankGenerateResponse) ProtoMessage() {}
-
-func (x *BankGenerateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_test_service_test_service_proto_msgTypes[43]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use BankGenerateResponse.ProtoReflect.Descriptor instead.
-func (*BankGenerateResponse) Descriptor() ([]byte, []int) {
-	return file_test_service_test_service_proto_rawDescGZIP(), []int{43}
-}
-
-func (x *BankGenerateResponse) GetVariants() []*entity.TestBankVariant {
-	if x != nil {
-		return x.Variants
+		return x.Warnings
 	}
 	return nil
 }
@@ -2464,24 +2216,14 @@ const file_test_service_test_service_proto_rawDesc = "" +
 	"\x13SessionCloseRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\x03R\tsessionId\"\x16\n" +
-	"\x14SessionCloseResponse\"\x12\n" +
-	"\x10BanksListRequest\"\x8c\x01\n" +
-	"\x11BanksListResponse\x124\n" +
-	"\x05banks\x18\x01 \x03(\v2\x1e.contract.test.entity.TestBankR\x05banks\x12A\n" +
-	"\bvariants\x18\x02 \x03(\v2%.contract.test.entity.TestBankVariantR\bvariants\"E\n" +
-	"\x0fBankSaveRequest\x122\n" +
-	"\x04bank\x18\x01 \x01(\v2\x1e.contract.test.entity.TestBankR\x04bank\"F\n" +
-	"\x10BankSaveResponse\x122\n" +
-	"\x04bank\x18\x01 \x01(\v2\x1e.contract.test.entity.TestBankR\x04bank\"H\n" +
-	"\x11BankDeleteRequest\x12\x17\n" +
-	"\abank_id\x18\x01 \x01(\x03R\x06bankId\x12\x1a\n" +
-	"\brevision\x18\x02 \x01(\x03R\brevision\"\x14\n" +
-	"\x12BankDeleteResponse\"J\n" +
-	"\x13BankGenerateRequest\x12\x17\n" +
-	"\abank_id\x18\x01 \x01(\x03R\x06bankId\x12\x1a\n" +
-	"\brevision\x18\x02 \x01(\x03R\brevision\"Y\n" +
-	"\x14BankGenerateResponse\x12A\n" +
-	"\bvariants\x18\x01 \x03(\v2%.contract.test.entity.TestBankVariantR\bvariants2\xfc\x11\n" +
+	"\x14SessionCloseResponse\"}\n" +
+	"\x11TestImportRequest\x12\x1a\n" +
+	"\bfilename\x18\x01 \x01(\tR\bfilename\x12\x18\n" +
+	"\acontent\x18\x02 \x01(\fR\acontent\x122\n" +
+	"\x04type\x18\x03 \x01(\x0e2\x1e.contract.test.entity.TestTypeR\x04type\"x\n" +
+	"\x12TestImportResponse\x12F\n" +
+	"\tquestions\x18\x01 \x03(\v2(.contract.test.service.TestQuestionInputR\tquestions\x12\x1a\n" +
+	"\bwarnings\x18\x02 \x03(\tR\bwarnings2\xd6\x0f\n" +
 	"\vTestService\x12a\n" +
 	"\n" +
 	"TestCreate\x12(.contract.test.service.TestCreateRequest\x1a).contract.test.service.TestCreateResponse\x12a\n" +
@@ -2490,7 +2232,9 @@ const file_test_service_test_service_proto_rawDesc = "" +
 	"\n" +
 	"TestDelete\x12(.contract.test.service.TestDeleteRequest\x1a).contract.test.service.TestDeleteResponse\x12^\n" +
 	"\tTestsList\x12'.contract.test.service.TestsListRequest\x1a(.contract.test.service.TestsListResponse\x12^\n" +
-	"\tTestFetch\x12'.contract.test.service.TestFetchRequest\x1a(.contract.test.service.TestFetchResponse\x12s\n" +
+	"\tTestFetch\x12'.contract.test.service.TestFetchRequest\x1a(.contract.test.service.TestFetchResponse\x12a\n" +
+	"\n" +
+	"TestImport\x12(.contract.test.service.TestImportRequest\x1a).contract.test.service.TestImportResponse\x12s\n" +
 	"\x10TestSessionIssue\x12..contract.test.service.TestSessionIssueRequest\x1a/.contract.test.service.TestSessionIssueResponse\x12v\n" +
 	"\x11TestSessionUpdate\x12/.contract.test.service.TestSessionUpdateRequest\x1a0.contract.test.service.TestSessionUpdateResponse\x12s\n" +
 	"\x10TestSessionsList\x12..contract.test.service.TestSessionsListRequest\x1a/.contract.test.service.TestSessionsListResponse\x12|\n" +
@@ -2502,12 +2246,7 @@ const file_test_service_test_service_proto_rawDesc = "" +
 	"\x13PublicAttemptSubmit\x121.contract.test.service.PublicAttemptSubmitRequest\x1a,.contract.test.service.AttemptSubmitResponse\x12v\n" +
 	"\x11SessionStatistics\x12/.contract.test.service.SessionStatisticsRequest\x1a0.contract.test.service.SessionStatisticsResponse\x12g\n" +
 	"\fAttemptReset\x12*.contract.test.service.AttemptResetRequest\x1a+.contract.test.service.AttemptResetResponse\x12g\n" +
-	"\fSessionClose\x12*.contract.test.service.SessionCloseRequest\x1a+.contract.test.service.SessionCloseResponse\x12^\n" +
-	"\tBanksList\x12'.contract.test.service.BanksListRequest\x1a(.contract.test.service.BanksListResponse\x12[\n" +
-	"\bBankSave\x12&.contract.test.service.BankSaveRequest\x1a'.contract.test.service.BankSaveResponse\x12a\n" +
-	"\n" +
-	"BankDelete\x12(.contract.test.service.BankDeleteRequest\x1a).contract.test.service.BankDeleteResponse\x12g\n" +
-	"\fBankGenerate\x12*.contract.test.service.BankGenerateRequest\x1a+.contract.test.service.BankGenerateResponseB\xc0\x01\n" +
+	"\fSessionClose\x12*.contract.test.service.SessionCloseRequest\x1a+.contract.test.service.SessionCloseResponseB\xc0\x01\n" +
 	"\x19com.contract.test.serviceB\x10TestServiceProtoP\x01Z\x1bfesmu/contract/test/service\xa2\x02\x03CTS\xaa\x02\x15Contract.Test.Service\xca\x02\x15Contract\\Test\\Service\xe2\x02!Contract\\Test\\Service\\GPBMetadata\xea\x02\x17Contract::Test::Serviceb\x06proto3"
 
 var (
@@ -2522,7 +2261,7 @@ func file_test_service_test_service_proto_rawDescGZIP() []byte {
 	return file_test_service_test_service_proto_rawDescData
 }
 
-var file_test_service_test_service_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
+var file_test_service_test_service_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
 var file_test_service_test_service_proto_goTypes = []any{
 	(*TestCreateRequest)(nil),                 // 0: contract.test.service.TestCreateRequest
 	(*TestQuestionInput)(nil),                 // 1: contract.test.service.TestQuestionInput
@@ -2560,126 +2299,109 @@ var file_test_service_test_service_proto_goTypes = []any{
 	(*AttemptResetResponse)(nil),              // 33: contract.test.service.AttemptResetResponse
 	(*SessionCloseRequest)(nil),               // 34: contract.test.service.SessionCloseRequest
 	(*SessionCloseResponse)(nil),              // 35: contract.test.service.SessionCloseResponse
-	(*BanksListRequest)(nil),                  // 36: contract.test.service.BanksListRequest
-	(*BanksListResponse)(nil),                 // 37: contract.test.service.BanksListResponse
-	(*BankSaveRequest)(nil),                   // 38: contract.test.service.BankSaveRequest
-	(*BankSaveResponse)(nil),                  // 39: contract.test.service.BankSaveResponse
-	(*BankDeleteRequest)(nil),                 // 40: contract.test.service.BankDeleteRequest
-	(*BankDeleteResponse)(nil),                // 41: contract.test.service.BankDeleteResponse
-	(*BankGenerateRequest)(nil),               // 42: contract.test.service.BankGenerateRequest
-	(*BankGenerateResponse)(nil),              // 43: contract.test.service.BankGenerateResponse
-	(entity.TestType)(0),                      // 44: contract.test.entity.TestType
-	(entity.ExamKind)(0),                      // 45: contract.test.entity.ExamKind
-	(entity.TestDiscipline)(0),                // 46: contract.test.entity.TestDiscipline
-	(enum.UserStudentFaculty)(0),              // 47: contract.enum.UserStudentFaculty
-	(enum.UserStudentCourse)(0),               // 48: contract.enum.UserStudentCourse
-	(*entity.Test)(nil),                       // 49: contract.test.entity.Test
-	(*entity.TestSummary)(nil),                // 50: contract.test.entity.TestSummary
-	(entity.SessionMode)(0),                   // 51: contract.test.entity.SessionMode
-	(entity.SessionScope)(0),                  // 52: contract.test.entity.SessionScope
-	(*timestamppb.Timestamp)(nil),             // 53: google.protobuf.Timestamp
-	(*entity.TestSession)(nil),                // 54: contract.test.entity.TestSession
-	(entity.SessionStatus)(0),                 // 55: contract.test.entity.SessionStatus
-	(*entity.StudentSession)(nil),             // 56: contract.test.entity.StudentSession
-	(*entity.Attempt)(nil),                    // 57: contract.test.entity.Attempt
-	(*entity.AttemptResult)(nil),              // 58: contract.test.entity.AttemptResult
-	(*entity.SessionStatistics)(nil),          // 59: contract.test.entity.SessionStatistics
-	(*entity.TestBank)(nil),                   // 60: contract.test.entity.TestBank
-	(*entity.TestBankVariant)(nil),            // 61: contract.test.entity.TestBankVariant
+	(*TestImportRequest)(nil),                 // 36: contract.test.service.TestImportRequest
+	(*TestImportResponse)(nil),                // 37: contract.test.service.TestImportResponse
+	(entity.TestType)(0),                      // 38: contract.test.entity.TestType
+	(entity.ExamKind)(0),                      // 39: contract.test.entity.ExamKind
+	(entity.TestDiscipline)(0),                // 40: contract.test.entity.TestDiscipline
+	(enum.UserStudentFaculty)(0),              // 41: contract.enum.UserStudentFaculty
+	(enum.UserStudentCourse)(0),               // 42: contract.enum.UserStudentCourse
+	(*entity.Test)(nil),                       // 43: contract.test.entity.Test
+	(*entity.TestSummary)(nil),                // 44: contract.test.entity.TestSummary
+	(entity.SessionMode)(0),                   // 45: contract.test.entity.SessionMode
+	(entity.SessionScope)(0),                  // 46: contract.test.entity.SessionScope
+	(*timestamppb.Timestamp)(nil),             // 47: google.protobuf.Timestamp
+	(*entity.TestSession)(nil),                // 48: contract.test.entity.TestSession
+	(entity.SessionStatus)(0),                 // 49: contract.test.entity.SessionStatus
+	(*entity.StudentSession)(nil),             // 50: contract.test.entity.StudentSession
+	(*entity.Attempt)(nil),                    // 51: contract.test.entity.Attempt
+	(*entity.AttemptResult)(nil),              // 52: contract.test.entity.AttemptResult
+	(*entity.SessionStatistics)(nil),          // 53: contract.test.entity.SessionStatistics
 }
 var file_test_service_test_service_proto_depIdxs = []int32{
-	44, // 0: contract.test.service.TestCreateRequest.type:type_name -> contract.test.entity.TestType
+	38, // 0: contract.test.service.TestCreateRequest.type:type_name -> contract.test.entity.TestType
 	1,  // 1: contract.test.service.TestCreateRequest.questions:type_name -> contract.test.service.TestQuestionInput
-	45, // 2: contract.test.service.TestCreateRequest.exam_kind:type_name -> contract.test.entity.ExamKind
-	46, // 3: contract.test.service.TestCreateRequest.discipline:type_name -> contract.test.entity.TestDiscipline
-	47, // 4: contract.test.service.TestCreateRequest.faculty:type_name -> contract.enum.UserStudentFaculty
-	48, // 5: contract.test.service.TestCreateRequest.course:type_name -> contract.enum.UserStudentCourse
+	39, // 2: contract.test.service.TestCreateRequest.exam_kind:type_name -> contract.test.entity.ExamKind
+	40, // 3: contract.test.service.TestCreateRequest.discipline:type_name -> contract.test.entity.TestDiscipline
+	41, // 4: contract.test.service.TestCreateRequest.faculty:type_name -> contract.enum.UserStudentFaculty
+	42, // 5: contract.test.service.TestCreateRequest.course:type_name -> contract.enum.UserStudentCourse
 	2,  // 6: contract.test.service.TestQuestionInput.options:type_name -> contract.test.service.TestOptionInput
-	49, // 7: contract.test.service.TestCreateResponse.test:type_name -> contract.test.entity.Test
-	44, // 8: contract.test.service.TestUpdateRequest.type:type_name -> contract.test.entity.TestType
+	43, // 7: contract.test.service.TestCreateResponse.test:type_name -> contract.test.entity.Test
+	38, // 8: contract.test.service.TestUpdateRequest.type:type_name -> contract.test.entity.TestType
 	1,  // 9: contract.test.service.TestUpdateRequest.questions:type_name -> contract.test.service.TestQuestionInput
-	45, // 10: contract.test.service.TestUpdateRequest.exam_kind:type_name -> contract.test.entity.ExamKind
-	46, // 11: contract.test.service.TestUpdateRequest.discipline:type_name -> contract.test.entity.TestDiscipline
-	47, // 12: contract.test.service.TestUpdateRequest.faculty:type_name -> contract.enum.UserStudentFaculty
-	48, // 13: contract.test.service.TestUpdateRequest.course:type_name -> contract.enum.UserStudentCourse
-	49, // 14: contract.test.service.TestUpdateResponse.test:type_name -> contract.test.entity.Test
-	44, // 15: contract.test.service.TestsListRequest.type:type_name -> contract.test.entity.TestType
-	50, // 16: contract.test.service.TestsListResponse.tests:type_name -> contract.test.entity.TestSummary
-	49, // 17: contract.test.service.TestFetchResponse.test:type_name -> contract.test.entity.Test
-	51, // 18: contract.test.service.TestSessionIssueRequest.mode:type_name -> contract.test.entity.SessionMode
+	39, // 10: contract.test.service.TestUpdateRequest.exam_kind:type_name -> contract.test.entity.ExamKind
+	40, // 11: contract.test.service.TestUpdateRequest.discipline:type_name -> contract.test.entity.TestDiscipline
+	41, // 12: contract.test.service.TestUpdateRequest.faculty:type_name -> contract.enum.UserStudentFaculty
+	42, // 13: contract.test.service.TestUpdateRequest.course:type_name -> contract.enum.UserStudentCourse
+	43, // 14: contract.test.service.TestUpdateResponse.test:type_name -> contract.test.entity.Test
+	38, // 15: contract.test.service.TestsListRequest.type:type_name -> contract.test.entity.TestType
+	44, // 16: contract.test.service.TestsListResponse.tests:type_name -> contract.test.entity.TestSummary
+	43, // 17: contract.test.service.TestFetchResponse.test:type_name -> contract.test.entity.Test
+	45, // 18: contract.test.service.TestSessionIssueRequest.mode:type_name -> contract.test.entity.SessionMode
 	13, // 19: contract.test.service.TestSessionIssueRequest.targets:type_name -> contract.test.service.SessionTargetInput
-	52, // 20: contract.test.service.TestSessionIssueRequest.target_scope:type_name -> contract.test.entity.SessionScope
-	53, // 21: contract.test.service.TestSessionIssueRequest.opens_at:type_name -> google.protobuf.Timestamp
-	53, // 22: contract.test.service.TestSessionIssueRequest.closes_at:type_name -> google.protobuf.Timestamp
-	54, // 23: contract.test.service.TestSessionIssueResponse.session:type_name -> contract.test.entity.TestSession
-	51, // 24: contract.test.service.TestSessionUpdateRequest.mode:type_name -> contract.test.entity.SessionMode
+	46, // 20: contract.test.service.TestSessionIssueRequest.target_scope:type_name -> contract.test.entity.SessionScope
+	47, // 21: contract.test.service.TestSessionIssueRequest.opens_at:type_name -> google.protobuf.Timestamp
+	47, // 22: contract.test.service.TestSessionIssueRequest.closes_at:type_name -> google.protobuf.Timestamp
+	48, // 23: contract.test.service.TestSessionIssueResponse.session:type_name -> contract.test.entity.TestSession
+	45, // 24: contract.test.service.TestSessionUpdateRequest.mode:type_name -> contract.test.entity.SessionMode
 	13, // 25: contract.test.service.TestSessionUpdateRequest.targets:type_name -> contract.test.service.SessionTargetInput
-	52, // 26: contract.test.service.TestSessionUpdateRequest.target_scope:type_name -> contract.test.entity.SessionScope
-	53, // 27: contract.test.service.TestSessionUpdateRequest.opens_at:type_name -> google.protobuf.Timestamp
-	53, // 28: contract.test.service.TestSessionUpdateRequest.closes_at:type_name -> google.protobuf.Timestamp
-	55, // 29: contract.test.service.TestSessionUpdateRequest.status:type_name -> contract.test.entity.SessionStatus
-	54, // 30: contract.test.service.TestSessionUpdateResponse.session:type_name -> contract.test.entity.TestSession
-	44, // 31: contract.test.service.TestSessionsListRequest.type:type_name -> contract.test.entity.TestType
-	54, // 32: contract.test.service.TestSessionsListResponse.sessions:type_name -> contract.test.entity.TestSession
-	56, // 33: contract.test.service.StudentSessionsListResponse.sessions:type_name -> contract.test.entity.StudentSession
-	56, // 34: contract.test.service.PublicStudentSessionsListResponse.sessions:type_name -> contract.test.entity.StudentSession
-	57, // 35: contract.test.service.AttemptStartResponse.attempt:type_name -> contract.test.entity.Attempt
+	46, // 26: contract.test.service.TestSessionUpdateRequest.target_scope:type_name -> contract.test.entity.SessionScope
+	47, // 27: contract.test.service.TestSessionUpdateRequest.opens_at:type_name -> google.protobuf.Timestamp
+	47, // 28: contract.test.service.TestSessionUpdateRequest.closes_at:type_name -> google.protobuf.Timestamp
+	49, // 29: contract.test.service.TestSessionUpdateRequest.status:type_name -> contract.test.entity.SessionStatus
+	48, // 30: contract.test.service.TestSessionUpdateResponse.session:type_name -> contract.test.entity.TestSession
+	38, // 31: contract.test.service.TestSessionsListRequest.type:type_name -> contract.test.entity.TestType
+	48, // 32: contract.test.service.TestSessionsListResponse.sessions:type_name -> contract.test.entity.TestSession
+	50, // 33: contract.test.service.StudentSessionsListResponse.sessions:type_name -> contract.test.entity.StudentSession
+	50, // 34: contract.test.service.PublicStudentSessionsListResponse.sessions:type_name -> contract.test.entity.StudentSession
+	51, // 35: contract.test.service.AttemptStartResponse.attempt:type_name -> contract.test.entity.Attempt
 	27, // 36: contract.test.service.AttemptSubmitRequest.answers:type_name -> contract.test.service.AttemptAnswerInput
-	58, // 37: contract.test.service.AttemptSubmitResponse.result:type_name -> contract.test.entity.AttemptResult
+	52, // 37: contract.test.service.AttemptSubmitResponse.result:type_name -> contract.test.entity.AttemptResult
 	27, // 38: contract.test.service.PublicAttemptSubmitRequest.answers:type_name -> contract.test.service.AttemptAnswerInput
-	59, // 39: contract.test.service.SessionStatisticsResponse.statistics:type_name -> contract.test.entity.SessionStatistics
-	60, // 40: contract.test.service.BanksListResponse.banks:type_name -> contract.test.entity.TestBank
-	61, // 41: contract.test.service.BanksListResponse.variants:type_name -> contract.test.entity.TestBankVariant
-	60, // 42: contract.test.service.BankSaveRequest.bank:type_name -> contract.test.entity.TestBank
-	60, // 43: contract.test.service.BankSaveResponse.bank:type_name -> contract.test.entity.TestBank
-	61, // 44: contract.test.service.BankGenerateResponse.variants:type_name -> contract.test.entity.TestBankVariant
-	0,  // 45: contract.test.service.TestService.TestCreate:input_type -> contract.test.service.TestCreateRequest
-	4,  // 46: contract.test.service.TestService.TestUpdate:input_type -> contract.test.service.TestUpdateRequest
-	6,  // 47: contract.test.service.TestService.TestDelete:input_type -> contract.test.service.TestDeleteRequest
-	8,  // 48: contract.test.service.TestService.TestsList:input_type -> contract.test.service.TestsListRequest
-	10, // 49: contract.test.service.TestService.TestFetch:input_type -> contract.test.service.TestFetchRequest
-	12, // 50: contract.test.service.TestService.TestSessionIssue:input_type -> contract.test.service.TestSessionIssueRequest
-	15, // 51: contract.test.service.TestService.TestSessionUpdate:input_type -> contract.test.service.TestSessionUpdateRequest
-	17, // 52: contract.test.service.TestService.TestSessionsList:input_type -> contract.test.service.TestSessionsListRequest
-	19, // 53: contract.test.service.TestService.StudentSessionsList:input_type -> contract.test.service.StudentSessionsListRequest
-	23, // 54: contract.test.service.TestService.AttemptStart:input_type -> contract.test.service.AttemptStartRequest
-	26, // 55: contract.test.service.TestService.AttemptSubmit:input_type -> contract.test.service.AttemptSubmitRequest
-	21, // 56: contract.test.service.TestService.PublicStudentSessionsList:input_type -> contract.test.service.PublicStudentSessionsListRequest
-	25, // 57: contract.test.service.TestService.PublicAttemptStart:input_type -> contract.test.service.PublicAttemptStartRequest
-	29, // 58: contract.test.service.TestService.PublicAttemptSubmit:input_type -> contract.test.service.PublicAttemptSubmitRequest
-	30, // 59: contract.test.service.TestService.SessionStatistics:input_type -> contract.test.service.SessionStatisticsRequest
-	32, // 60: contract.test.service.TestService.AttemptReset:input_type -> contract.test.service.AttemptResetRequest
-	34, // 61: contract.test.service.TestService.SessionClose:input_type -> contract.test.service.SessionCloseRequest
-	36, // 62: contract.test.service.TestService.BanksList:input_type -> contract.test.service.BanksListRequest
-	38, // 63: contract.test.service.TestService.BankSave:input_type -> contract.test.service.BankSaveRequest
-	40, // 64: contract.test.service.TestService.BankDelete:input_type -> contract.test.service.BankDeleteRequest
-	42, // 65: contract.test.service.TestService.BankGenerate:input_type -> contract.test.service.BankGenerateRequest
-	3,  // 66: contract.test.service.TestService.TestCreate:output_type -> contract.test.service.TestCreateResponse
-	5,  // 67: contract.test.service.TestService.TestUpdate:output_type -> contract.test.service.TestUpdateResponse
-	7,  // 68: contract.test.service.TestService.TestDelete:output_type -> contract.test.service.TestDeleteResponse
-	9,  // 69: contract.test.service.TestService.TestsList:output_type -> contract.test.service.TestsListResponse
-	11, // 70: contract.test.service.TestService.TestFetch:output_type -> contract.test.service.TestFetchResponse
-	14, // 71: contract.test.service.TestService.TestSessionIssue:output_type -> contract.test.service.TestSessionIssueResponse
-	16, // 72: contract.test.service.TestService.TestSessionUpdate:output_type -> contract.test.service.TestSessionUpdateResponse
-	18, // 73: contract.test.service.TestService.TestSessionsList:output_type -> contract.test.service.TestSessionsListResponse
-	20, // 74: contract.test.service.TestService.StudentSessionsList:output_type -> contract.test.service.StudentSessionsListResponse
-	24, // 75: contract.test.service.TestService.AttemptStart:output_type -> contract.test.service.AttemptStartResponse
-	28, // 76: contract.test.service.TestService.AttemptSubmit:output_type -> contract.test.service.AttemptSubmitResponse
-	22, // 77: contract.test.service.TestService.PublicStudentSessionsList:output_type -> contract.test.service.PublicStudentSessionsListResponse
-	24, // 78: contract.test.service.TestService.PublicAttemptStart:output_type -> contract.test.service.AttemptStartResponse
-	28, // 79: contract.test.service.TestService.PublicAttemptSubmit:output_type -> contract.test.service.AttemptSubmitResponse
-	31, // 80: contract.test.service.TestService.SessionStatistics:output_type -> contract.test.service.SessionStatisticsResponse
-	33, // 81: contract.test.service.TestService.AttemptReset:output_type -> contract.test.service.AttemptResetResponse
-	35, // 82: contract.test.service.TestService.SessionClose:output_type -> contract.test.service.SessionCloseResponse
-	37, // 83: contract.test.service.TestService.BanksList:output_type -> contract.test.service.BanksListResponse
-	39, // 84: contract.test.service.TestService.BankSave:output_type -> contract.test.service.BankSaveResponse
-	41, // 85: contract.test.service.TestService.BankDelete:output_type -> contract.test.service.BankDeleteResponse
-	43, // 86: contract.test.service.TestService.BankGenerate:output_type -> contract.test.service.BankGenerateResponse
-	66, // [66:87] is the sub-list for method output_type
-	45, // [45:66] is the sub-list for method input_type
-	45, // [45:45] is the sub-list for extension type_name
-	45, // [45:45] is the sub-list for extension extendee
-	0,  // [0:45] is the sub-list for field type_name
+	53, // 39: contract.test.service.SessionStatisticsResponse.statistics:type_name -> contract.test.entity.SessionStatistics
+	38, // 40: contract.test.service.TestImportRequest.type:type_name -> contract.test.entity.TestType
+	1,  // 41: contract.test.service.TestImportResponse.questions:type_name -> contract.test.service.TestQuestionInput
+	0,  // 42: contract.test.service.TestService.TestCreate:input_type -> contract.test.service.TestCreateRequest
+	4,  // 43: contract.test.service.TestService.TestUpdate:input_type -> contract.test.service.TestUpdateRequest
+	6,  // 44: contract.test.service.TestService.TestDelete:input_type -> contract.test.service.TestDeleteRequest
+	8,  // 45: contract.test.service.TestService.TestsList:input_type -> contract.test.service.TestsListRequest
+	10, // 46: contract.test.service.TestService.TestFetch:input_type -> contract.test.service.TestFetchRequest
+	36, // 47: contract.test.service.TestService.TestImport:input_type -> contract.test.service.TestImportRequest
+	12, // 48: contract.test.service.TestService.TestSessionIssue:input_type -> contract.test.service.TestSessionIssueRequest
+	15, // 49: contract.test.service.TestService.TestSessionUpdate:input_type -> contract.test.service.TestSessionUpdateRequest
+	17, // 50: contract.test.service.TestService.TestSessionsList:input_type -> contract.test.service.TestSessionsListRequest
+	19, // 51: contract.test.service.TestService.StudentSessionsList:input_type -> contract.test.service.StudentSessionsListRequest
+	23, // 52: contract.test.service.TestService.AttemptStart:input_type -> contract.test.service.AttemptStartRequest
+	26, // 53: contract.test.service.TestService.AttemptSubmit:input_type -> contract.test.service.AttemptSubmitRequest
+	21, // 54: contract.test.service.TestService.PublicStudentSessionsList:input_type -> contract.test.service.PublicStudentSessionsListRequest
+	25, // 55: contract.test.service.TestService.PublicAttemptStart:input_type -> contract.test.service.PublicAttemptStartRequest
+	29, // 56: contract.test.service.TestService.PublicAttemptSubmit:input_type -> contract.test.service.PublicAttemptSubmitRequest
+	30, // 57: contract.test.service.TestService.SessionStatistics:input_type -> contract.test.service.SessionStatisticsRequest
+	32, // 58: contract.test.service.TestService.AttemptReset:input_type -> contract.test.service.AttemptResetRequest
+	34, // 59: contract.test.service.TestService.SessionClose:input_type -> contract.test.service.SessionCloseRequest
+	3,  // 60: contract.test.service.TestService.TestCreate:output_type -> contract.test.service.TestCreateResponse
+	5,  // 61: contract.test.service.TestService.TestUpdate:output_type -> contract.test.service.TestUpdateResponse
+	7,  // 62: contract.test.service.TestService.TestDelete:output_type -> contract.test.service.TestDeleteResponse
+	9,  // 63: contract.test.service.TestService.TestsList:output_type -> contract.test.service.TestsListResponse
+	11, // 64: contract.test.service.TestService.TestFetch:output_type -> contract.test.service.TestFetchResponse
+	37, // 65: contract.test.service.TestService.TestImport:output_type -> contract.test.service.TestImportResponse
+	14, // 66: contract.test.service.TestService.TestSessionIssue:output_type -> contract.test.service.TestSessionIssueResponse
+	16, // 67: contract.test.service.TestService.TestSessionUpdate:output_type -> contract.test.service.TestSessionUpdateResponse
+	18, // 68: contract.test.service.TestService.TestSessionsList:output_type -> contract.test.service.TestSessionsListResponse
+	20, // 69: contract.test.service.TestService.StudentSessionsList:output_type -> contract.test.service.StudentSessionsListResponse
+	24, // 70: contract.test.service.TestService.AttemptStart:output_type -> contract.test.service.AttemptStartResponse
+	28, // 71: contract.test.service.TestService.AttemptSubmit:output_type -> contract.test.service.AttemptSubmitResponse
+	22, // 72: contract.test.service.TestService.PublicStudentSessionsList:output_type -> contract.test.service.PublicStudentSessionsListResponse
+	24, // 73: contract.test.service.TestService.PublicAttemptStart:output_type -> contract.test.service.AttemptStartResponse
+	28, // 74: contract.test.service.TestService.PublicAttemptSubmit:output_type -> contract.test.service.AttemptSubmitResponse
+	31, // 75: contract.test.service.TestService.SessionStatistics:output_type -> contract.test.service.SessionStatisticsResponse
+	33, // 76: contract.test.service.TestService.AttemptReset:output_type -> contract.test.service.AttemptResetResponse
+	35, // 77: contract.test.service.TestService.SessionClose:output_type -> contract.test.service.SessionCloseResponse
+	60, // [60:78] is the sub-list for method output_type
+	42, // [42:60] is the sub-list for method input_type
+	42, // [42:42] is the sub-list for extension type_name
+	42, // [42:42] is the sub-list for extension extendee
+	0,  // [0:42] is the sub-list for field type_name
 }
 
 func init() { file_test_service_test_service_proto_init() }
@@ -2693,7 +2415,7 @@ func file_test_service_test_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_test_service_test_service_proto_rawDesc), len(file_test_service_test_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   44,
+			NumMessages:   38,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -102,64 +102,26 @@ func (c *TestController) TestFetch(ctx context.Context, req *connect.Request[ser
 	return connect.NewResponse(&servicepb.TestFetchResponse{Test: toProtoTest(test)}), nil
 }
 
-func (c *TestController) BanksList(ctx context.Context, req *connect.Request[servicepb.BanksListRequest]) (*connect.Response[servicepb.BanksListResponse], error) {
+func (c *TestController) TestImport(ctx context.Context, req *connect.Request[servicepb.TestImportRequest]) (*connect.Response[servicepb.TestImportResponse], error) {
 	userID, err := c.authenticatedUserID(req.Header())
 	if err != nil {
 		return nil, err
 	}
-	list, err := c.service.BanksList(ctx, userID)
+	testKind, err := testType(req.Msg.GetType())
 	if err != nil {
 		return nil, testError(err)
 	}
-	response := &servicepb.BanksListResponse{Banks: make([]*entity.TestBank, 0, len(list.Banks)), Variants: make([]*entity.TestBankVariant, 0, len(list.Variants))}
-	for i := range list.Banks {
-		response.Banks = append(response.Banks, toProtoBank(&list.Banks[i]))
-	}
-	for i := range list.Variants {
-		response.Variants = append(response.Variants, toProtoBankVariant(&list.Variants[i]))
-	}
-	return connect.NewResponse(response), nil
-}
-
-func (c *TestController) BankSave(ctx context.Context, req *connect.Request[servicepb.BankSaveRequest]) (*connect.Response[servicepb.BankSaveResponse], error) {
-	userID, err := c.authenticatedUserID(req.Header())
-	if err != nil {
-		return nil, err
-	}
-	input, err := bankInput(req.Msg.GetBank())
+	questions, warnings, err := c.service.ImportDocument(ctx, userID, testKind, req.Msg.GetFilename(), req.Msg.GetContent())
 	if err != nil {
 		return nil, testError(err)
 	}
-	bank, err := c.service.BankSave(ctx, userID, input)
-	if err != nil {
-		return nil, testError(err)
-	}
-	return connect.NewResponse(&servicepb.BankSaveResponse{Bank: toProtoBank(bank)}), nil
-}
-
-func (c *TestController) BankDelete(ctx context.Context, req *connect.Request[servicepb.BankDeleteRequest]) (*connect.Response[servicepb.BankDeleteResponse], error) {
-	userID, err := c.authenticatedUserID(req.Header())
-	if err != nil {
-		return nil, err
-	}
-	if err := c.service.BankDelete(ctx, userID, req.Msg.GetBankId(), req.Msg.GetRevision()); err != nil {
-		return nil, testError(err)
-	}
-	return connect.NewResponse(&servicepb.BankDeleteResponse{}), nil
-}
-
-func (c *TestController) BankGenerate(ctx context.Context, req *connect.Request[servicepb.BankGenerateRequest]) (*connect.Response[servicepb.BankGenerateResponse], error) {
-	userID, err := c.authenticatedUserID(req.Header())
-	if err != nil {
-		return nil, err
-	}
-	variants, err := c.service.BankGenerate(ctx, userID, req.Msg.GetBankId(), req.Msg.GetRevision())
-	if err != nil {
-		return nil, testError(err)
-	}
-	response := &servicepb.BankGenerateResponse{Variants: make([]*entity.TestBankVariant, 0, len(variants))}
-	for i := range variants {
-		response.Variants = append(response.Variants, toProtoBankVariant(&variants[i]))
+	response := &servicepb.TestImportResponse{Questions: make([]*servicepb.TestQuestionInput, 0, len(questions)), Warnings: warnings}
+	for _, question := range questions {
+		converted := &servicepb.TestQuestionInput{Prompt: question.Prompt, Options: make([]*servicepb.TestOptionInput, 0, len(question.Options))}
+		for _, option := range question.Options {
+			converted.Options = append(converted.Options, &servicepb.TestOptionInput{Text: option.Text, IsCorrect: option.IsCorrect})
+		}
+		response.Questions = append(response.Questions, converted)
 	}
 	return connect.NewResponse(response), nil
 }
@@ -406,103 +368,6 @@ func (c *TestController) authenticatedUserID(header http.Header) (int64, error) 
 		return 0, connect.NewError(connect.CodeUnauthenticated, utils.ErrUserIDRequired)
 	}
 	return userID, nil
-}
-
-func bankInput(input *entity.TestBank) (models.TestBank, error) {
-	if input == nil {
-		return models.TestBank{}, utils.ErrInvalidTest
-	}
-	kind, err := testType(input.GetType())
-	if err != nil {
-		return models.TestBank{}, err
-	}
-	examKind, err := examKindName(input.GetExamKind())
-	if err != nil {
-		return models.TestBank{}, err
-	}
-	discipline, err := testDisciplineName(input.GetDiscipline())
-	if err != nil {
-		return models.TestBank{}, err
-	}
-	bank := models.TestBank{
-		ID: input.GetId(), Revision: input.GetRevision(), OwnerUserID: input.GetOwnerUserId(), Title: input.GetTitle(),
-		Type: kind, ExamKind: examKind, Specialty: input.GetSpecialty(), Discipline: discipline,
-		FacultyCode: int32(input.GetFaculty()), Course: int32(input.GetCourse()), AcademicYear: input.GetAcademicYear(),
-		Season: input.GetSeason(), VariantCount: input.GetVariantCount(), DurationMinutes: input.GetDurationMinutes(),
-		ExcellentFromPercent: input.GetExcellentFromPercent(), GoodFromPercent: input.GetGoodFromPercent(),
-		SatisfactoryFromPercent: input.GetSatisfactoryFromPercent(), Sections: make([]models.BankSection, 0, len(input.GetSections())),
-	}
-	for _, section := range input.GetSections() {
-		if section == nil {
-			return models.TestBank{}, utils.ErrInvalidTest
-		}
-		converted := models.BankSection{Name: section.GetName(), Quota: section.GetQuota(), ReadyVariant: section.GetReadyVariant(), Topics: make([]models.BankTopic, 0, len(section.GetTopics()))}
-		for _, topic := range section.GetTopics() {
-			if topic == nil {
-				return models.TestBank{}, utils.ErrInvalidTest
-			}
-			convertedTopic := models.BankTopic{Name: topic.GetName(), Questions: make([]models.BankQuestion, 0, len(topic.GetQuestions()))}
-			for _, question := range topic.GetQuestions() {
-				if question == nil {
-					return models.TestBank{}, utils.ErrInvalidTest
-				}
-				convertedQuestion := models.BankQuestion{Prompt: question.GetPrompt(), Options: make([]models.BankOption, 0, len(question.GetOptions()))}
-				for _, option := range question.GetOptions() {
-					if option == nil {
-						return models.TestBank{}, utils.ErrInvalidTest
-					}
-					convertedQuestion.Options = append(convertedQuestion.Options, models.BankOption{Text: option.GetText(), IsCorrect: option.GetIsCorrect()})
-				}
-				convertedTopic.Questions = append(convertedTopic.Questions, convertedQuestion)
-			}
-			converted.Topics = append(converted.Topics, convertedTopic)
-		}
-		bank.Sections = append(bank.Sections, converted)
-	}
-	return bank, nil
-}
-
-func toProtoBank(bank *models.TestBank) *entity.TestBank {
-	if bank == nil {
-		return nil
-	}
-	out := &entity.TestBank{
-		Id: bank.ID, Revision: bank.Revision, OwnerUserId: bank.OwnerUserID, Title: bank.Title,
-		Type: testTypeProto(bank.Type), ExamKind: examKindProto(bank.ExamKind), Specialty: bank.Specialty,
-		Discipline: testDisciplineProto(bank.Discipline), Faculty: enum.UserStudentFaculty(bank.FacultyCode),
-		Course: enum.UserStudentCourse(bank.Course), AcademicYear: bank.AcademicYear, Season: bank.Season,
-		VariantCount: bank.VariantCount, DurationMinutes: bank.DurationMinutes,
-		ExcellentFromPercent: bank.ExcellentFromPercent, GoodFromPercent: bank.GoodFromPercent,
-		SatisfactoryFromPercent: bank.SatisfactoryFromPercent, Sections: make([]*entity.TestBankSection, 0, len(bank.Sections)),
-		CreatedAt: timestampOrNil(&bank.CreatedAt), UpdatedAt: timestampOrNil(&bank.UpdatedAt),
-	}
-	for _, section := range bank.Sections {
-		converted := &entity.TestBankSection{Name: section.Name, Quota: section.Quota, ReadyVariant: section.ReadyVariant, Topics: make([]*entity.TestBankTopic, 0, len(section.Topics))}
-		for _, topic := range section.Topics {
-			convertedTopic := &entity.TestBankTopic{Name: topic.Name, Questions: make([]*entity.TestBankQuestion, 0, len(topic.Questions))}
-			for _, question := range topic.Questions {
-				convertedQuestion := &entity.TestBankQuestion{Prompt: question.Prompt, Options: make([]*entity.TestBankOption, 0, len(question.Options))}
-				for _, option := range question.Options {
-					convertedQuestion.Options = append(convertedQuestion.Options, &entity.TestBankOption{Text: option.Text, IsCorrect: option.IsCorrect})
-				}
-				convertedTopic.Questions = append(convertedTopic.Questions, convertedQuestion)
-			}
-			converted.Topics = append(converted.Topics, convertedTopic)
-		}
-		out.Sections = append(out.Sections, converted)
-	}
-	return out
-}
-
-func toProtoBankVariant(variant *models.BankVariant) *entity.TestBankVariant {
-	if variant == nil {
-		return nil
-	}
-	return &entity.TestBankVariant{
-		Id: variant.ID, BankId: variant.BankID, BankRevision: variant.BankRevision,
-		TestId: variant.TestID, Title: variant.Title, DurationMinutes: variant.DurationMinutes,
-		CreatedAt: timestampOrNil(&variant.CreatedAt),
-	}
 }
 
 func testInput(title, subject string, discipline entity.TestDiscipline, faculty enum.UserStudentFaculty, course enum.UserStudentCourse, excellentFrom, goodFrom, satisfactoryFrom int32, kind entity.TestType, examKind entity.ExamKind, questions []*servicepb.TestQuestionInput) (service.TestInput, error) {
@@ -805,14 +670,12 @@ func testError(err error) error {
 		return connect.NewError(connect.CodePermissionDenied, err)
 	case errors.Is(err, utils.ErrTestNotFound), errors.Is(err, utils.ErrSessionNotFound), errors.Is(err, utils.ErrAttemptNotFound):
 		return connect.NewError(connect.CodeNotFound, err)
-	case errors.Is(err, utils.ErrBankNotFound):
-		return connect.NewError(connect.CodeNotFound, err)
-	case errors.Is(err, utils.ErrInvalidTest), errors.Is(err, utils.ErrInvalidAnswer), errors.Is(err, utils.ErrInvalidRecordBook):
+	case errors.Is(err, utils.ErrInvalidTest), errors.Is(err, utils.ErrInvalidImport), errors.Is(err, utils.ErrInvalidAnswer), errors.Is(err, utils.ErrInvalidRecordBook):
 		return connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, utils.ErrImportTooLarge):
+		return connect.NewError(connect.CodeResourceExhausted, err)
 	case errors.Is(err, utils.ErrTestHasSessions), errors.Is(err, utils.ErrSessionClosed), errors.Is(err, utils.ErrSessionNotOpen), errors.Is(err, utils.ErrAttemptAlreadyExists), errors.Is(err, utils.ErrAttemptCompleted), errors.Is(err, utils.ErrAttemptExpired), errors.Is(err, utils.ErrAttemptNotCompleted):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, utils.ErrBankConflict):
-		return connect.NewError(connect.CodeAborted, err)
 	default:
 		return connect.NewError(connect.CodeInternal, err)
 	}

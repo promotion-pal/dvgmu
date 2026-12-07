@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"connectrpc.com/connect"
 	"connectrpc.com/grpcreflect"
 	testserviceconnect "fesmu/contract/test/service/serviceconnect"
 	"github.com/rs/cors"
@@ -25,7 +26,7 @@ type App struct {
 
 func New(log *slog.Logger, controller *testgrpc.TestController, port int, allowedOrigins []string) *App {
 	mux := http.NewServeMux()
-	path, handler := testserviceconnect.NewTestServiceHandler(controller)
+	path, handler := testserviceconnect.NewTestServiceHandler(controller, connect.WithReadMaxBytes(28<<20))
 	mux.Handle(path, handler)
 	reflector := grpcreflect.NewStaticReflector(testserviceconnect.TestServiceName)
 	mux.Handle(grpcreflect.NewHandlerV1(reflector))

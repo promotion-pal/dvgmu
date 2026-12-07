@@ -101,6 +101,13 @@ func (s *TestService) Create(ctx context.Context, userID int64, input TestInput)
 	return test, nil
 }
 
+func (s *TestService) ImportDocument(ctx context.Context, userID int64, testType, filename string, content []byte) ([]utils.ImportedQuestion, []string, error) {
+	if err := s.requireTestManager(ctx, userID, testType); err != nil {
+		return nil, nil, err
+	}
+	return utils.ParseTestDocument(filename, content)
+}
+
 func (s *TestService) Update(ctx context.Context, userID, testID int64, input TestInput) (*models.Test, error) {
 	if testID <= 0 {
 		return nil, utils.ErrInvalidTest
