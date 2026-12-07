@@ -235,7 +235,7 @@ export function PayslipCard({ d, employee, revokeStatus, pdf, ask, download, bus
               </div>
             </div>
             <div className={s.due}>
-              К выплате
+              {titles.due}
               <strong className={s.money}>
                 <Amount kind="due" value={d.due} />
               </strong>

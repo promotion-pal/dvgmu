@@ -1,4 +1,4 @@
-import { money } from "@/features/salaria/format";
+import { money, titles } from "@/features/salaria/format";
 import { active, parts } from "./aggregate";
 import type { RecordVersion } from "./model";
 import c from "./analytics.module.css";
@@ -38,7 +38,7 @@ export function EmployeeDetail({ docs }: { docs: RecordVersion[] }) {
         Удержано<b className={c.take}>{money(d.take)}</b>
       </div>
       <div className={c.total}>
-        К выплате<b className={c.due}>{money(d.due)}</b>
+        {titles.due}<b className={c.due}>{money(d.due)}</b>
       </div>
     </section>
   ));
