@@ -1040,12 +1040,25 @@ function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEd
   const giaSessions = visibleSessions.filter((session) => session.examKind === ExamKind.GIA);
   const preExamSessions = visibleSessions.filter((session) => session.examKind === ExamKind.PRE_EXAM);
   const legacyExamSessions = visibleSessions.filter((session) => session.examKind === ExamKind.UNSPECIFIED);
+  const allExamSessions = sessions.filter((session) => session.type === TestType.EXAM);
   const examSessionSections: Record<ExamSessionSection, TestSession[]> = { gia: giaSessions, preExam: preExamSessions, legacy: legacyExamSessions };
   const examSectionTitles: Record<ExamSessionSection, string> = { gia: "ГИА", preExam: "Предэкзаменационное тестирование", legacy: "Без категории" };
   const sessionsToRender = category === "exam" && selectedExamSection ? examSessionSections[selectedExamSection] : category === "exam" ? [] : visibleSessions;
   const dateGroups = groupSessionsByDate(sessionsToRender, createdSort);
 
   return <div className="space-y-5" aria-label="Выданные сессии">
+    {category === "exam" && selectedExamSection === null ? <section aria-label="Разделы экзаменационных сессий" className="space-y-3">
+      <header><h2 className="m-0 text-lg font-semibold text-slate-900">Сессии и результаты экзаменов</h2><p className="mb-0 mt-1 text-sm text-slate-500">Выберите раздел, чтобы открыть его сессии и результаты.</p></header>
+      <div className="grid gap-3 md:grid-cols-2">
+        <ExamSectionCard title="ГИА" description="Сессии государственной итоговой аттестации" count={allExamSessions.filter((session) => session.examKind === ExamKind.GIA).length} countLabel="сессий" onClick={() => setSelectedExamSection("gia")} />
+        <ExamSectionCard title="Предэкзаменационное тестирование" description="Сессии для подготовки к экзамену" count={allExamSessions.filter((session) => session.examKind === ExamKind.PRE_EXAM).length} countLabel="сессий" onClick={() => setSelectedExamSection("preExam")} />
+        {allExamSessions.some((session) => session.examKind === ExamKind.UNSPECIFIED) && <ExamSectionCard title="Без категории" description="Старые сессии без выбранного вида тестирования" count={allExamSessions.filter((session) => session.examKind === ExamKind.UNSPECIFIED).length} countLabel="сессий" onClick={() => setSelectedExamSection("legacy")} />}
+      </div>
+    </section> : <>
+      {category === "exam" && selectedExamSection && <header className="flex flex-wrap items-center gap-3">
+        <Button className="h-9 gap-2 px-3 text-sm" type="button" variant="outline" onClick={() => setSelectedExamSection(null)}><ChevronLeft aria-hidden="true" className="size-4" />К разделам</Button>
+        <h2 className="m-0 text-base font-semibold text-slate-900">{examSectionTitles[selectedExamSection]}</h2>
+      </header>}
     <section aria-label="Период сессий" className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
       <h2 className="m-0 shrink-0 text-sm font-semibold text-slate-900">Период сессий</h2>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -1064,18 +1077,6 @@ function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEd
         </label>
       </div>
     </section>
-    {category === "exam" && selectedExamSection === null ? <section aria-label="Разделы экзаменационных сессий" className="space-y-3">
-      <header><h2 className="m-0 text-lg font-semibold text-slate-900">Сессии и результаты экзаменов</h2><p className="mb-0 mt-1 text-sm text-slate-500">Выберите раздел, чтобы открыть его сессии и результаты.</p></header>
-      <div className="grid gap-3 md:grid-cols-2">
-        <ExamSectionCard title="ГИА" description="Сессии государственной итоговой аттестации" count={giaSessions.length} countLabel="сессий" onClick={() => setSelectedExamSection("gia")} />
-        <ExamSectionCard title="Предэкзаменационное тестирование" description="Сессии для подготовки к экзамену" count={preExamSessions.length} countLabel="сессий" onClick={() => setSelectedExamSection("preExam")} />
-        {legacyExamSessions.length > 0 && <ExamSectionCard title="Без категории" description="Старые сессии без выбранного вида тестирования" count={legacyExamSessions.length} countLabel="сессий" onClick={() => setSelectedExamSection("legacy")} />}
-      </div>
-    </section> : <>
-      {category === "exam" && selectedExamSection && <header className="flex flex-wrap items-center gap-3">
-        <Button className="h-9 gap-2 px-3 text-sm" type="button" variant="outline" onClick={() => setSelectedExamSection(null)}><ChevronLeft aria-hidden="true" className="size-4" />К разделам</Button>
-        <h2 className="m-0 text-base font-semibold text-slate-900">{examSectionTitles[selectedExamSection]}</h2>
-      </header>}
       {!sessions.length && category !== "exam" ? <EmptyPanel title="Сессий пока нет" description="Создайте тест и выдайте его курсу или выбранным группам." />
         : !categorySessions.length && category !== "exam" ? <EmptyPanel title="В этой категории сессий пока нет" description="Выберите другую категорию или посмотрите все сессии." />
           : !sessionsToRender.length ? <EmptyPanel title={category === "exam" && selectedExamSection ? `В разделе «${examSectionTitles[selectedExamSection]}» пока нет сессий` : "За этот период сессий нет"} description="Измените фильтры или выберите другой период." />
