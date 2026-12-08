@@ -47,6 +47,7 @@ type OptionInput struct {
 
 type QuestionInput struct {
 	Prompt  string
+	Section string
 	Options []OptionInput
 }
 
@@ -81,9 +82,15 @@ type SessionInput struct {
 	ShowResult         *bool
 	RecordBook         string
 	StudentRecordBooks []string
+	SectionQuotas      []SessionSectionQuotaInput
 	OpensAt            time.Time
 	ClosesAt           time.Time
 	Targets            []SessionTargetInput
+}
+
+type SessionSectionQuotaInput struct {
+	Section       string
+	QuestionCount int32
 }
 
 type AnswerInput struct {
@@ -199,7 +206,7 @@ func prepareTest(input TestInput) (*models.Test, error) {
 			return nil, fmt.Errorf("%w: question %d needs text and at least two options", utils.ErrInvalidTest, i+1)
 		}
 		correctCount := 0
-		question := models.Question{Position: int32(i + 1), Prompt: prompt, Options: make([]models.Option, 0, len(questionInput.Options))}
+		question := models.Question{Position: int32(i + 1), Prompt: prompt, Section: strings.TrimSpace(questionInput.Section), Options: make([]models.Option, 0, len(questionInput.Options))}
 		for j, optionInput := range questionInput.Options {
 			optionText := strings.TrimSpace(optionInput.Text)
 			if optionText == "" {
@@ -322,6 +329,10 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 	if input.QuestionCount < 1 || input.QuestionCount > int32(len(test.Questions)) {
 		return nil, utils.ErrInvalidTest
 	}
+	sectionQuotas, err := prepareSessionSectionQuotas(test.Questions, input.QuestionCount, input.SectionQuotas)
+	if err != nil {
+		return nil, err
+	}
 	if test.Type == "exam" && input.Mode != "supervised" {
 		return nil, fmt.Errorf("%w: экзаменационные тесты проводятся под контролем", utils.ErrInvalidTest)
 	}
@@ -355,7 +366,7 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 		DurationMinutes: input.DurationMinutes, QuestionCount: input.QuestionCount, ShowResult: showResult,
 		OpensAt: opensAt, ClosesAt: closesAt,
 		Status: "open", CreatedAt: now,
-		Targets: make([]models.SessionGroup, 0, len(input.Targets)), Students: make([]models.SessionStudent, 0, len(students)), Test: *test,
+		Targets: make([]models.SessionGroup, 0, len(input.Targets)), Students: make([]models.SessionStudent, 0, len(students)), SectionQuotas: sectionQuotas, Test: *test,
 	}
 	if len(students) > 0 {
 		applyStudentTarget(session, students[0])
@@ -419,6 +430,10 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 	if input.QuestionCount < 1 || input.QuestionCount > int32(len(test.Questions)) {
 		return nil, utils.ErrInvalidTest
 	}
+	sectionQuotas, err := prepareSessionSectionQuotas(test.Questions, input.QuestionCount, input.SectionQuotas)
+	if err != nil {
+		return nil, err
+	}
 	if test.Type == "exam" && input.Mode != "supervised" {
 		return nil, fmt.Errorf("%w: экзаменационные тесты проводятся под контролем", utils.ErrInvalidTest)
 	}
@@ -437,7 +452,7 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 	updated := &models.Session{
 		ID: sessionID, TestID: test.ID, Mode: input.Mode, TargetScope: input.Scope, DurationMinutes: input.DurationMinutes,
 		QuestionCount: input.QuestionCount, ShowResult: showResult, Status: status, OpensAt: opensAt, ClosesAt: closesAt,
-		Test: *test, Targets: make([]models.SessionGroup, 0, len(input.Targets)), Students: make([]models.SessionStudent, 0, len(students)),
+		Test: *test, Targets: make([]models.SessionGroup, 0, len(input.Targets)), Students: make([]models.SessionStudent, 0, len(students)), SectionQuotas: sectionQuotas,
 	}
 	if len(students) > 0 {
 		applyStudentTarget(updated, students[0])
@@ -507,6 +522,40 @@ func sessionStudentFromProfile(profile models.StudentProfile) models.SessionStud
 		GroupCode: profile.GroupCode, Faculty: profile.Faculty, FacultyCode: profile.FacultyCode,
 		Course: profile.Course, EducationForm: profile.EducationForm, AdmissionYear: profile.AdmissionYear,
 	}
+}
+
+func prepareSessionSectionQuotas(questions []models.Question, questionCount int32, inputs []SessionSectionQuotaInput) ([]models.SessionSectionQuota, error) {
+	if len(inputs) == 0 {
+		return nil, nil
+	}
+	available := make(map[string]int32, len(questions))
+	for i := range questions {
+		key := strings.ToLower(strings.TrimSpace(questions[i].Section))
+		available[key]++
+	}
+	seen := make(map[string]struct{}, len(inputs))
+	quotas := make([]models.SessionSectionQuota, 0, len(inputs))
+	var total int32
+	for i, input := range inputs {
+		section := strings.TrimSpace(input.Section)
+		key := strings.ToLower(section)
+		if input.QuestionCount < 0 || available[key] == 0 {
+			return nil, fmt.Errorf("%w: section quota %d is invalid", utils.ErrInvalidTest, i+1)
+		}
+		if _, exists := seen[key]; exists {
+			return nil, fmt.Errorf("%w: duplicate section quota %q", utils.ErrInvalidTest, section)
+		}
+		seen[key] = struct{}{}
+		if input.QuestionCount > available[key] {
+			return nil, fmt.Errorf("%w: section %q has only %d questions", utils.ErrInvalidTest, section, available[key])
+		}
+		total += input.QuestionCount
+		quotas = append(quotas, models.SessionSectionQuota{Section: section, QuestionCount: input.QuestionCount})
+	}
+	if total != questionCount || total < 1 {
+		return nil, fmt.Errorf("%w: section quotas must add up to the number of questions in the attempt", utils.ErrInvalidTest)
+	}
+	return quotas, nil
 }
 
 func (s *TestService) studentTargetsForTest(ctx context.Context, test *models.Test, recordBooks []string, fallback string) ([]models.StudentProfile, error) {
@@ -587,13 +636,7 @@ func (s *TestService) PublicStudentSessionsList(ctx context.Context, recordBook 
 	if err != nil {
 		return nil, models.StudentProfile{}, err
 	}
-	examSessions := make([]models.StudentSession, 0, len(sessions))
-	for i := range sessions {
-		if sessions[i].Session.Test.Type == "exam" {
-			examSessions = append(examSessions, sessions[i])
-		}
-	}
-	return examSessions, profile, nil
+	return sessions, profile, nil
 }
 
 func (s *TestService) PublicAttemptStart(ctx context.Context, recordBook string, sessionID int64) (*models.Attempt, error) {
@@ -602,13 +645,6 @@ func (s *TestService) PublicAttemptStart(ctx context.Context, recordBook string,
 		return nil, err
 	}
 	if sessionID <= 0 {
-		return nil, utils.ErrSessionNotFound
-	}
-	session, err := s.storage.SessionFetch(ctx, sessionID)
-	if err != nil || session.Test.Type != "exam" {
-		if err != nil {
-			return nil, err
-		}
 		return nil, utils.ErrSessionNotFound
 	}
 	return s.storage.AttemptStart(ctx, sessionID, profile.UserID, profile.GroupCode, profile.FacultyCode, profile.Course, time.Now().UTC())
@@ -620,13 +656,6 @@ func (s *TestService) PublicAttemptSubmit(ctx context.Context, recordBook string
 		return nil, err
 	}
 	if attemptID <= 0 {
-		return nil, utils.ErrAttemptNotFound
-	}
-	attempt, err := s.storage.AttemptFetch(ctx, attemptID)
-	if err != nil {
-		return nil, err
-	}
-	if attempt.Session.Test.Type != "exam" {
 		return nil, utils.ErrAttemptNotFound
 	}
 	return s.AttemptSubmit(ctx, profile.UserID, attemptID, submitted)

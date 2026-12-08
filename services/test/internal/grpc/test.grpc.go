@@ -160,7 +160,7 @@ func (c *TestController) TestSessionIssue(ctx context.Context, req *connect.Requ
 	if req.Msg.ShowResult == nil {
 		showResult = true
 	}
-	input := service.SessionInput{TestID: req.Msg.GetTestId(), Mode: mode, Scope: scope, DurationMinutes: req.Msg.GetDurationMinutes(), QuestionCount: req.Msg.GetQuestionCount(), ShowResult: &showResult, RecordBook: req.Msg.GetRecordBook(), StudentRecordBooks: req.Msg.GetStudentRecordBooks(), OpensAt: openTime, ClosesAt: closeTime, Targets: make([]service.SessionTargetInput, 0, len(req.Msg.GetTargets()))}
+	input := service.SessionInput{TestID: req.Msg.GetTestId(), Mode: mode, Scope: scope, DurationMinutes: req.Msg.GetDurationMinutes(), QuestionCount: req.Msg.GetQuestionCount(), ShowResult: &showResult, RecordBook: req.Msg.GetRecordBook(), StudentRecordBooks: req.Msg.GetStudentRecordBooks(), SectionQuotas: sectionQuotaInputs(req.Msg.GetSectionQuotas()), OpensAt: openTime, ClosesAt: closeTime, Targets: make([]service.SessionTargetInput, 0, len(req.Msg.GetTargets()))}
 	for _, target := range req.Msg.GetTargets() {
 		if target == nil {
 			return nil, testError(utils.ErrInvalidTest)
@@ -204,7 +204,7 @@ func (c *TestController) TestSessionUpdate(ctx context.Context, req *connect.Req
 		value := req.Msg.GetShowResult()
 		showResult = &value
 	}
-	input := service.SessionInput{Mode: mode, Scope: scope, DurationMinutes: req.Msg.GetDurationMinutes(), QuestionCount: req.Msg.GetQuestionCount(), ShowResult: showResult, RecordBook: req.Msg.GetRecordBook(), StudentRecordBooks: req.Msg.GetStudentRecordBooks(), OpensAt: openTime, ClosesAt: closeTime, Targets: make([]service.SessionTargetInput, 0, len(req.Msg.GetTargets()))}
+	input := service.SessionInput{Mode: mode, Scope: scope, DurationMinutes: req.Msg.GetDurationMinutes(), QuestionCount: req.Msg.GetQuestionCount(), ShowResult: showResult, RecordBook: req.Msg.GetRecordBook(), StudentRecordBooks: req.Msg.GetStudentRecordBooks(), SectionQuotas: sectionQuotaInputs(req.Msg.GetSectionQuotas()), OpensAt: openTime, ClosesAt: closeTime, Targets: make([]service.SessionTargetInput, 0, len(req.Msg.GetTargets()))}
 	for _, target := range req.Msg.GetTargets() {
 		if target == nil {
 			return nil, testError(utils.ErrInvalidTest)
@@ -417,7 +417,7 @@ func testInput(title, subject string, discipline entity.TestDiscipline, faculty 
 		if question == nil {
 			return service.TestInput{}, utils.ErrInvalidTest
 		}
-		item := service.QuestionInput{Prompt: question.GetPrompt(), Options: make([]service.OptionInput, 0, len(question.GetOptions()))}
+		item := service.QuestionInput{Prompt: question.GetPrompt(), Section: question.GetSection(), Options: make([]service.OptionInput, 0, len(question.GetOptions()))}
 		for _, option := range question.GetOptions() {
 			if option == nil {
 				return service.TestInput{}, utils.ErrInvalidTest
@@ -427,6 +427,17 @@ func testInput(title, subject string, discipline entity.TestDiscipline, faculty 
 		input.Questions = append(input.Questions, item)
 	}
 	return input, nil
+}
+
+func sectionQuotaInputs(quotas []*entity.SectionQuestionQuota) []service.SessionSectionQuotaInput {
+	result := make([]service.SessionSectionQuotaInput, 0, len(quotas))
+	for _, quota := range quotas {
+		if quota == nil {
+			continue
+		}
+		result = append(result, service.SessionSectionQuotaInput{Section: quota.GetSection(), QuestionCount: quota.GetQuestionCount()})
+	}
+	return result
 }
 
 func testDisciplineName(value entity.TestDiscipline) (string, error) {
@@ -567,7 +578,7 @@ func toProtoTest(test *models.Test) *entity.Test {
 	}
 	for i := range test.Questions {
 		question := &test.Questions[i]
-		item := &entity.TestQuestion{Id: question.ID, Position: question.Position, Prompt: utils.StripQuestionNumbering(question.Prompt), Options: make([]*entity.TestOption, 0, len(question.Options))}
+		item := &entity.TestQuestion{Id: question.ID, Position: question.Position, Prompt: utils.StripQuestionNumbering(question.Prompt), Section: question.Section, Options: make([]*entity.TestOption, 0, len(question.Options))}
 		for j := range question.Options {
 			option := &question.Options[j]
 			item.Options = append(item.Options, &entity.TestOption{Id: option.ID, Position: option.Position, Text: option.Text, IsCorrect: option.IsCorrect})
@@ -598,8 +609,9 @@ func toProtoSession(session *models.Session) *entity.TestSession {
 		DurationMinutes: session.DurationMinutes, Mode: sessionModeProto(session.Mode),
 		Status: sessionStatus(session.Status), CreatedAt: timestamppb.New(session.CreatedAt),
 		OpensAt: timestampOrNil(session.OpensAt), ClosesAt: timestampOrNil(session.ClosesAt), ShowResult: session.ShowResult,
-		Targets:  make([]*entity.SessionTarget, 0, len(session.Targets)),
-		Students: make([]*entity.SessionStudentTarget, 0, len(session.Students)),
+		Targets:       make([]*entity.SessionTarget, 0, len(session.Targets)),
+		Students:      make([]*entity.SessionStudentTarget, 0, len(session.Students)),
+		SectionQuotas: make([]*entity.SectionQuestionQuota, 0, len(session.SectionQuotas)),
 	}
 	if session.StudentUserID > 0 {
 		result.Student = toProtoStudentTarget(models.StudentProfile{
@@ -615,6 +627,10 @@ func toProtoSession(session *models.Session) *entity.TestSession {
 			GroupCode: student.GroupCode, Faculty: student.Faculty, FacultyCode: student.FacultyCode,
 			Course: student.Course, EducationForm: student.EducationForm, AdmissionYear: student.AdmissionYear,
 		}))
+	}
+	for i := range session.SectionQuotas {
+		quota := &session.SectionQuotas[i]
+		result.SectionQuotas = append(result.SectionQuotas, &entity.SectionQuestionQuota{Section: quota.Section, QuestionCount: quota.QuestionCount})
 	}
 	for i := range session.Targets {
 		target := &session.Targets[i]
@@ -706,7 +722,7 @@ func toProtoAttempt(attempt *models.Attempt) *entity.Attempt {
 	}
 	for i := range questions {
 		question := &questions[i]
-		item := &entity.AttemptQuestion{Id: question.ID, Position: question.Position, Prompt: utils.StripQuestionNumbering(question.Prompt), Options: make([]*entity.AttemptOption, 0, len(question.Options))}
+		item := &entity.AttemptQuestion{Id: question.ID, Position: question.Position, Prompt: utils.StripQuestionNumbering(question.Prompt), Section: question.Section, Options: make([]*entity.AttemptOption, 0, len(question.Options))}
 		for j := range question.Options {
 			option := &question.Options[j]
 			item.Options = append(item.Options, &entity.AttemptOption{Id: option.ID, Position: option.Position, Text: option.Text})

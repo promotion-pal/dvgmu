@@ -1,8 +1,9 @@
+import { create } from "@bufbuild/protobuf";
 import { createClient } from "@connectrpc/connect";
 import type { File as StoredFile } from "@fesmu/contract/file/entity/file.entity_pb";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { TestService } from "@fesmu/contract/test/service/test.service_pb";
-import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType } from "@fesmu/contract/test/entity/test.entity_pb";
+import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, SectionQuestionQuotaSchema } from "@fesmu/contract/test/entity/test.entity_pb";
 import type { SessionStudentTarget } from "@fesmu/contract/test/entity/test.entity_pb";
 import { ENV } from "@/shared/config/env";
 import { createAuthenticatedTransport } from "@/shared/lib/connect-transport";
@@ -15,6 +16,7 @@ export type {
   AttemptResult,
   PublicStudentProfile,
   SessionStatistics,
+  SectionQuestionQuota,
   StudentSession,
   Test,
   TestSession,
@@ -40,7 +42,7 @@ type TestInput = {
   satisfactoryFromPercent: number;
   type: TestType;
   examKind: ExamKind;
-  questions: { prompt: string; options: { text: string; isCorrect: boolean }[] }[];
+  questions: { prompt: string; section: string; options: { text: string; isCorrect: boolean }[] }[];
 };
 
 export async function createTest(input: TestInput) {
@@ -76,6 +78,7 @@ export async function issueTestSession(input: {
   showResult: boolean;
   recordBook: string;
   studentRecordBooks: string[];
+  sectionQuotas: { section: string; questionCount: number }[];
   opensAt: Date | null;
   closesAt: Date | null;
   targets: { groupCode: string; faculty: string; specialty: string; discipline: string; semester: string }[];
@@ -83,6 +86,7 @@ export async function issueTestSession(input: {
   const { opensAt, closesAt, ...sessionInput } = input;
   const response = await testClient.testSessionIssue({
     ...sessionInput,
+    sectionQuotas: input.sectionQuotas.map((quota) => create(SectionQuestionQuotaSchema, quota)),
     ...(opensAt ? { opensAt: timestampFromDate(opensAt) } : {}),
     ...(closesAt ? { closesAt: timestampFromDate(closesAt) } : {}),
   });
@@ -99,6 +103,7 @@ export async function updateTestSession(input: {
   showResult: boolean;
   recordBook: string;
   studentRecordBooks: string[];
+  sectionQuotas: { section: string; questionCount: number }[];
   opensAt: Date | null;
   closesAt: Date | null;
   status: SessionStatus;
@@ -107,6 +112,7 @@ export async function updateTestSession(input: {
   const { opensAt, closesAt, ...sessionInput } = input;
   const response = await testClient.testSessionUpdate({
     ...sessionInput,
+    sectionQuotas: input.sectionQuotas.map((quota) => create(SectionQuestionQuotaSchema, quota)),
     ...(opensAt ? { opensAt: timestampFromDate(opensAt) } : {}),
     ...(closesAt ? { closesAt: timestampFromDate(closesAt) } : {}),
   });

@@ -102,6 +102,7 @@ message TestQuestion {
   int32 position = 2;
   string prompt = 3;
   repeated TestOption options = 4;
+  string section = 5;
 }
 
 message TestOption {
@@ -136,6 +137,12 @@ message TestSession {
   bool show_result = 22;
   SessionStudentTarget student = 23;
   repeated SessionStudentTarget students = 24;
+  repeated SectionQuestionQuota section_quotas = 25;
+}
+
+message SectionQuestionQuota {
+  string section = 1;
+  int32 question_count = 2;
 }
 
 message SessionStudentTarget {
@@ -192,6 +199,7 @@ message AttemptQuestion {
   int32 position = 2;
   string prompt = 3;
   repeated AttemptOption options = 4;
+  string section = 5;
 }
 
 message AttemptOption {

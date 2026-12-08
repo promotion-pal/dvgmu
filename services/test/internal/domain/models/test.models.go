@@ -28,6 +28,7 @@ type Question struct {
 	TestID   int64    `gorm:"not null;index"`
 	Position int32    `gorm:"not null"`
 	Prompt   string   `gorm:"not null"`
+	Section  string   `gorm:"not null;default:''"`
 	Options  []Option `gorm:"foreignKey:QuestionID"`
 }
 
@@ -44,30 +45,31 @@ type Option struct {
 func (Option) TableName() string { return "test_options" }
 
 type Session struct {
-	ID                   int64            `gorm:"primaryKey"`
-	TestID               int64            `gorm:"not null;index"`
-	CreatedByUserID      int64            `gorm:"not null"`
-	Mode                 string           `gorm:"size:16;not null"`
-	TargetScope          string           `gorm:"size:16;not null;default:'groups'"`
-	DurationMinutes      int32            `gorm:"not null;default:30"`
-	QuestionCount        int32            `gorm:"not null;default:0"`
-	ShowResult           bool             `gorm:"not null;default:true"`
-	StudentUserID        int64            `gorm:"column:student_user_id"`
-	StudentFullName      string           `gorm:"column:student_full_name"`
-	StudentRecordBook    string           `gorm:"column:student_record_book"`
-	StudentGroupCode     string           `gorm:"column:student_group_code"`
-	StudentFaculty       string           `gorm:"column:student_faculty"`
-	StudentFacultyCode   int32            `gorm:"column:student_faculty_code"`
-	StudentCourse        int32            `gorm:"column:student_course"`
-	StudentEducationForm string           `gorm:"column:student_education_form"`
-	StudentAdmissionYear int32            `gorm:"column:student_admission_year"`
-	Status               string           `gorm:"size:16;not null"`
-	CreatedAt            time.Time        `gorm:"not null"`
-	OpensAt              *time.Time       `gorm:"column:opens_at"`
-	ClosesAt             *time.Time       `gorm:"column:closes_at"`
-	Test                 Test             `gorm:"foreignKey:TestID"`
-	Targets              []SessionGroup   `gorm:"foreignKey:SessionID"`
-	Students             []SessionStudent `gorm:"foreignKey:SessionID"`
+	ID                   int64                 `gorm:"primaryKey"`
+	TestID               int64                 `gorm:"not null;index"`
+	CreatedByUserID      int64                 `gorm:"not null"`
+	Mode                 string                `gorm:"size:16;not null"`
+	TargetScope          string                `gorm:"size:16;not null;default:'groups'"`
+	DurationMinutes      int32                 `gorm:"not null;default:30"`
+	QuestionCount        int32                 `gorm:"not null;default:0"`
+	ShowResult           bool                  `gorm:"not null;default:true"`
+	StudentUserID        int64                 `gorm:"column:student_user_id"`
+	StudentFullName      string                `gorm:"column:student_full_name"`
+	StudentRecordBook    string                `gorm:"column:student_record_book"`
+	StudentGroupCode     string                `gorm:"column:student_group_code"`
+	StudentFaculty       string                `gorm:"column:student_faculty"`
+	StudentFacultyCode   int32                 `gorm:"column:student_faculty_code"`
+	StudentCourse        int32                 `gorm:"column:student_course"`
+	StudentEducationForm string                `gorm:"column:student_education_form"`
+	StudentAdmissionYear int32                 `gorm:"column:student_admission_year"`
+	Status               string                `gorm:"size:16;not null"`
+	CreatedAt            time.Time             `gorm:"not null"`
+	OpensAt              *time.Time            `gorm:"column:opens_at"`
+	ClosesAt             *time.Time            `gorm:"column:closes_at"`
+	Test                 Test                  `gorm:"foreignKey:TestID"`
+	Targets              []SessionGroup        `gorm:"foreignKey:SessionID"`
+	Students             []SessionStudent      `gorm:"foreignKey:SessionID"`
+	SectionQuotas        []SessionSectionQuota `gorm:"foreignKey:SessionID"`
 }
 
 type StudentProfile struct {
@@ -111,6 +113,15 @@ type SessionStudent struct {
 }
 
 func (SessionStudent) TableName() string { return "test_session_students" }
+
+type SessionSectionQuota struct {
+	ID            int64  `gorm:"primaryKey"`
+	SessionID     int64  `gorm:"not null;uniqueIndex:idx_test_session_section_quota"`
+	Section       string `gorm:"not null;uniqueIndex:idx_test_session_section_quota"`
+	QuestionCount int32  `gorm:"not null"`
+}
+
+func (SessionSectionQuota) TableName() string { return "test_session_section_quotas" }
 
 type Attempt struct {
 	ID              int64     `gorm:"primaryKey"`

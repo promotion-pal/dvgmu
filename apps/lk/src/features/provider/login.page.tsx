@@ -62,7 +62,7 @@ export function LoginPage() {
             </Button>
           </form>
           <p className="mb-0 mt-5 border-t border-slate-100 pt-4 text-center text-sm text-slate-600">
-            Студентам: <Link className="font-medium text-blue-700 underline-offset-2 hover:underline" to="/exam-test">открыть экзаменационный тест по номеру зачётной книжки</Link>
+            Студентам: <Link className="font-medium text-blue-700 underline-offset-2 hover:underline" to="/exam-test">пройти назначенный тест по номеру зачётной книжки</Link>
           </p>
         </CardContent>
       </Card>

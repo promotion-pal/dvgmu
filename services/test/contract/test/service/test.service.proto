@@ -56,6 +56,7 @@ message TestCreateRequest {
 message TestQuestionInput {
   string prompt = 1;
   repeated TestOptionInput options = 2;
+  string section = 3;
 }
 
 message TestOptionInput {
@@ -105,6 +106,7 @@ message TestSessionIssueRequest {
   optional bool show_result = 9;
   string record_book = 10;
   repeated string student_record_books = 11;
+  repeated contract.test.entity.SectionQuestionQuota section_quotas = 12;
 }
 
 message SessionTargetInput {
@@ -129,6 +131,7 @@ message TestSessionUpdateRequest {
   optional bool show_result = 10;
   string record_book = 11;
   repeated string student_record_books = 12;
+  repeated contract.test.entity.SectionQuestionQuota section_quotas = 13;
 }
 message TestSessionUpdateResponse { contract.test.entity.TestSession session = 1; }
 message StudentLookupByRecordBookRequest { int64 test_id = 1; string record_book = 2; }
