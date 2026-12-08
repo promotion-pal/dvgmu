@@ -37,23 +37,26 @@ export function MonthlyTable({ series, year = 2026 }: { series: TrendPoint[]; ye
 export function Trend({
   series,
   month,
+  annualAmount = null,
   year = 2026,
   select,
   table,
 }: {
   series: TrendPoint[];
-  month: number;
+  month?: number;
+  annualAmount?: bigint | number | null;
   year?: number;
   select: (n: number) => void;
   table: () => void;
 }) {
   const [hover, set] = useState<number>();
   const n = series.length;
-  const current = hover && hover <= n ? hover : month;
-  const s = series[current - 1],
-    prev = series[current - 2];
+  const annual = month === undefined;
+  const current = hover ?? month;
+  const s = current === undefined ? undefined : series[current - 1];
+  const prev = current === undefined ? undefined : series[current - 2];
   const delta =
-    s.add !== null && !s.partial.add && prev?.add && !prev.partial.add
+    s && s.add !== null && !s.partial.add && prev?.add && !prev.partial.add
       ? ((Number(s.add) - Number(prev.add)) / Number(prev.add)) * 100
       : null;
   const points = series.map((v, i) => ({ month: i + 1, amount: v.add === null ? null : Number(v.add) / 100 }));
@@ -78,10 +81,10 @@ export function Trend({
       </div>
       <p className={c.note}>{n === 1 ? period(n, false, year) : "Январь – " + period(n, false, year).toLowerCase()}</p>
       <div className={c.readout} aria-live="polite">
-        <span className={c.note}>{period(current, false, year)}</span>
+        <span className={c.note}>{current === undefined ? "За месяцы с начислениями" : period(current, false, year)}</span>
         <div>
-          <strong className={c.add}>{money(s.add)}</strong>
-          {s.partial.add ? (
+          <strong className={c.add}>{money(s ? s.add : annualAmount)}</strong>
+          {s?.partial.add ? (
             <span className={c.chip}>Неполные данные</span>
           ) : (
             delta !== null && (
@@ -121,7 +124,7 @@ export function Trend({
               axisLine={false}
               tickFormatter={(v) => (v / scale).toLocaleString("ru", { maximumFractionDigits: 2 })}
             />
-            <ReferenceLine x={current} stroke="var(--color-amount)" strokeDasharray="3 3" />
+            {!annual && <ReferenceLine x={current} stroke="var(--color-amount)" strokeDasharray="3 3" />}
             <Area
               type="monotone"
               dataKey="amount"
@@ -135,13 +138,13 @@ export function Trend({
               dot={({ cx, cy, index }: { cx?: number; cy?: number; index?: number }) => {
                 if (index === undefined || series[index]?.add == null) return <g key={index} />;
                 const color = series[index].partial.add ? "var(--withheld)" : "var(--color-amount)";
-                const selected = index + 1 === current;
+                const selected = annual || index + 1 === current;
                 return (
                   <circle
                     key={index}
                     cx={cx}
                     cy={cy}
-                    r={selected ? 6 : 3.5}
+                    r={annual ? 4.5 : selected ? 6 : 3.5}
                     stroke={selected ? "var(--card)" : color}
                     strokeWidth={2}
                     fill={
@@ -155,6 +158,7 @@ export function Trend({
         </ChartContainer>
         <div
           className={c.points}
+          data-annual={annual}
           role="group"
           aria-label="Начисления по месяцам"
           onPointerLeave={() => set(undefined)}
@@ -162,10 +166,10 @@ export function Trend({
           {series.map((v, i) => (
             <button
               key={i}
-              aria-pressed={month === i + 1}
+              aria-pressed={annual ? v.add !== null : month === i + 1}
               aria-label={period(i + 1, false, year) + ", " + money(v.add) + (v.partial.add ? ", неполные данные" : "")}
-              data-current={current === i + 1}
-              data-skip={n > 6 && i + 1 !== current && (i % 2 === 1 || Math.abs(i + 1 - current) < 2)}
+              data-current={annual ? v.add !== null : current === i + 1}
+              data-skip={!annual && n > 6 && i + 1 !== current && (i % 2 === 1 || Math.abs(i + 1 - (current ?? 1)) < 2)}
               onPointerMove={() => set(i + 1)}
               onFocus={() => set(i + 1)}
               onBlur={() => set(undefined)}

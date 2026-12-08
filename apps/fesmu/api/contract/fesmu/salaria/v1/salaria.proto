@@ -214,6 +214,7 @@ message PayrollAnalyticsRequest {
   uint32 end_month = 3; // same year as period, zero defaults to the selected month
   string person = 4;
   bool roster = 5;
+  bool annual = 6; // totals and department comparison for the calendar year of period
 }
 
 message PayrollAnalyticsDocument {
@@ -234,6 +235,7 @@ message PayrollAnalyticsResponse {
   repeated PayrollSummaryResponse comparison = 2;
   bool can_detail = 3;
   repeated PayrollAnalyticsDocument documents = 4;
+  PayrollSummaryResponse annual_summary = 5;
 }
 
 message PayrollExampleRequest {

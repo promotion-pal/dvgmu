@@ -91,22 +91,35 @@ func (r request) payrollCoverage(period, unit string) (confirmed, missing bool, 
 }
 
 func (r request) summarizePayroll(period, unit string, out *pb.PayrollSummaryResponse) error {
-	confirmed, missing, err := r.payrollCoverage(period, unit)
-	if err != nil {
-		return err
+	return r.summarizePayrollMonths([]string{period}, unit, out)
+}
+
+func (r request) summarizePayrollMonths(months []string, unit string, out *pb.PayrollSummaryResponse) error {
+	if len(months) == 0 {
+		out.Coverage = pb.PayrollCoverage_PAYROLL_COVERAGE_NO_DATA
+		return nil
+	}
+	confirmed, missing := true, false
+	for _, period := range months {
+		covered, outstanding, err := r.payrollCoverage(period, unit)
+		if err != nil {
+			return err
+		}
+		confirmed = confirmed && covered
+		missing = missing || outstanding
 	}
 	var updated sql.NullTime
 	if err := r.tx.QueryRowContext(r.ctx, `SELECT max(e.recorded),coalesce(bool_or(NOT d.active),false),
  coalesce(bool_or(d.active AND d.corrected),false),
- EXISTS (SELECT 1 FROM statuses WHERE period=$1 AND ($2='' OR unit=$2) AND kind='delayed')
+ EXISTS (SELECT 1 FROM statuses WHERE period=ANY($1::text[]) AND ($2='' OR unit=$2) AND kind='delayed')
  FROM current_documents d JOIN exchange e ON e.seq=d.exchange_seq
- WHERE d.period=$1 AND ($2='' OR d.unit=$2)`, period, unit).
+ WHERE d.period=ANY($1::text[]) AND ($2='' OR d.unit=$2)`, months, unit).
 		Scan(&updated, &out.HasRevoked, &out.HasCorrections, &out.HasDelay); err != nil {
 		return err
 	}
 	out.UpdatedAt = stamp(updated)
 	rows, err := r.tx.QueryContext(r.ctx, `SELECT person,document FROM current_documents
- WHERE period=$1 AND ($2='' OR unit=$2) AND active ORDER BY doc`, period, unit)
+ WHERE period=ANY($1::text[]) AND ($2='' OR unit=$2) AND active ORDER BY doc`, months, unit)
 	if err != nil {
 		return err
 	}

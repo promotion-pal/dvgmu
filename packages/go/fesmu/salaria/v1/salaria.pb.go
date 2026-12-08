@@ -1980,6 +1980,7 @@ type PayrollAnalyticsRequest struct {
 	EndMonth      uint32                 `protobuf:"varint,3,opt,name=end_month,json=endMonth,proto3" json:"end_month,omitempty"` // same year as period, zero defaults to the selected month
 	Person        string                 `protobuf:"bytes,4,opt,name=person,proto3" json:"person,omitempty"`
 	Roster        bool                   `protobuf:"varint,5,opt,name=roster,proto3" json:"roster,omitempty"`
+	Annual        bool                   `protobuf:"varint,6,opt,name=annual,proto3" json:"annual,omitempty"` // totals and department comparison for the calendar year of period
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2045,6 +2046,13 @@ func (x *PayrollAnalyticsRequest) GetPerson() string {
 func (x *PayrollAnalyticsRequest) GetRoster() bool {
 	if x != nil {
 		return x.Roster
+	}
+	return false
+}
+
+func (x *PayrollAnalyticsRequest) GetAnnual() bool {
+	if x != nil {
+		return x.Annual
 	}
 	return false
 }
@@ -2171,6 +2179,7 @@ type PayrollAnalyticsResponse struct {
 	Comparison    []*PayrollSummaryResponse   `protobuf:"bytes,2,rep,name=comparison,proto3" json:"comparison,omitempty"`
 	CanDetail     bool                        `protobuf:"varint,3,opt,name=can_detail,json=canDetail,proto3" json:"can_detail,omitempty"`
 	Documents     []*PayrollAnalyticsDocument `protobuf:"bytes,4,rep,name=documents,proto3" json:"documents,omitempty"`
+	AnnualSummary *PayrollSummaryResponse     `protobuf:"bytes,5,opt,name=annual_summary,json=annualSummary,proto3" json:"annual_summary,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2229,6 +2238,13 @@ func (x *PayrollAnalyticsResponse) GetCanDetail() bool {
 func (x *PayrollAnalyticsResponse) GetDocuments() []*PayrollAnalyticsDocument {
 	if x != nil {
 		return x.Documents
+	}
+	return nil
+}
+
+func (x *PayrollAnalyticsResponse) GetAnnualSummary() *PayrollSummaryResponse {
+	if x != nil {
+		return x.AnnualSummary
 	}
 	return nil
 }
@@ -3017,13 +3033,14 @@ const file_fesmu_salaria_v1_salaria_proto_rawDesc = "" +
 	"\x04_dueB\f\n" +
 	"\n" +
 	"_employeesB\x0e\n" +
-	"\f_average_add\"\x97\x01\n" +
+	"\f_average_add\"\xaf\x01\n" +
 	"\x17PayrollAnalyticsRequest\x12\x16\n" +
 	"\x06period\x18\x01 \x01(\tR\x06period\x12\x17\n" +
 	"\aunit_id\x18\x02 \x01(\tR\x06unitId\x12\x1b\n" +
 	"\tend_month\x18\x03 \x01(\rR\bendMonth\x12\x16\n" +
 	"\x06person\x18\x04 \x01(\tR\x06person\x12\x16\n" +
-	"\x06roster\x18\x05 \x01(\bR\x06roster\"\xb6\x02\n" +
+	"\x06roster\x18\x05 \x01(\bR\x06roster\x12\x16\n" +
+	"\x06annual\x18\x06 \x01(\bR\x06annual\"\xb6\x02\n" +
 	"\x18PayrollAnalyticsDocument\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\rR\aversion\x12\x16\n" +
@@ -3038,7 +3055,7 @@ const file_fesmu_salaria_v1_salaria_proto_rawDesc = "" +
 	" \x03(\v2\x1e.contract.fesmu.salaria.v1.RowR\x05itemsB\x06\n" +
 	"\x04_addB\a\n" +
 	"\x05_takeB\x06\n" +
-	"\x04_due\"\xaa\x02\n" +
+	"\x04_due\"\x84\x03\n" +
 	"\x18PayrollAnalyticsResponse\x12I\n" +
 	"\x06series\x18\x01 \x03(\v21.contract.fesmu.salaria.v1.PayrollSummaryResponseR\x06series\x12Q\n" +
 	"\n" +
@@ -3046,7 +3063,8 @@ const file_fesmu_salaria_v1_salaria_proto_rawDesc = "" +
 	"comparison\x12\x1d\n" +
 	"\n" +
 	"can_detail\x18\x03 \x01(\bR\tcanDetail\x12Q\n" +
-	"\tdocuments\x18\x04 \x03(\v23.contract.fesmu.salaria.v1.PayrollAnalyticsDocumentR\tdocuments\"\xb1\x01\n" +
+	"\tdocuments\x18\x04 \x03(\v23.contract.fesmu.salaria.v1.PayrollAnalyticsDocumentR\tdocuments\x12X\n" +
+	"\x0eannual_summary\x18\x05 \x01(\v21.contract.fesmu.salaria.v1.PayrollSummaryResponseR\rannualSummary\"\xb1\x01\n" +
 	"\x15PayrollExampleRequest\x12\x16\n" +
 	"\x06period\x18\x01 \x01(\tR\x06period\x12\x17\n" +
 	"\aunit_id\x18\x02 \x01(\tR\x06unitId\x12\x1a\n" +
@@ -3216,47 +3234,48 @@ var file_fesmu_salaria_v1_salaria_proto_depIdxs = []int32{
 	26, // 20: contract.fesmu.salaria.v1.PayrollAnalyticsResponse.series:type_name -> contract.fesmu.salaria.v1.PayrollSummaryResponse
 	26, // 21: contract.fesmu.salaria.v1.PayrollAnalyticsResponse.comparison:type_name -> contract.fesmu.salaria.v1.PayrollSummaryResponse
 	28, // 22: contract.fesmu.salaria.v1.PayrollAnalyticsResponse.documents:type_name -> contract.fesmu.salaria.v1.PayrollAnalyticsDocument
-	10, // 23: contract.fesmu.salaria.v1.PayrollExampleDocument.items:type_name -> contract.fesmu.salaria.v1.Row
-	26, // 24: contract.fesmu.salaria.v1.PayrollExampleResponse.series:type_name -> contract.fesmu.salaria.v1.PayrollSummaryResponse
-	26, // 25: contract.fesmu.salaria.v1.PayrollExampleResponse.comparison:type_name -> contract.fesmu.salaria.v1.PayrollSummaryResponse
-	31, // 26: contract.fesmu.salaria.v1.PayrollExampleResponse.documents:type_name -> contract.fesmu.salaria.v1.PayrollExampleDocument
-	10, // 27: contract.fesmu.salaria.v1.PayslipQuestion.row:type_name -> contract.fesmu.salaria.v1.Row
-	35, // 28: contract.fesmu.salaria.v1.PayslipQuestionsResponse.entries:type_name -> contract.fesmu.salaria.v1.PayslipQuestion
-	2,  // 29: contract.fesmu.salaria.v1.SalariaService.Overview:input_type -> contract.fesmu.salaria.v1.Empty
-	5,  // 30: contract.fesmu.salaria.v1.SalariaService.Month:input_type -> contract.fesmu.salaria.v1.MonthRequest
-	11, // 31: contract.fesmu.salaria.v1.SalariaService.Download:input_type -> contract.fesmu.salaria.v1.DownloadRequest
-	13, // 32: contract.fesmu.salaria.v1.SalariaService.Monitor:input_type -> contract.fesmu.salaria.v1.LogRequest
-	13, // 33: contract.fesmu.salaria.v1.SalariaService.Audit:input_type -> contract.fesmu.salaria.v1.LogRequest
-	2,  // 34: contract.fesmu.salaria.v1.SalariaService.PayrollAccessFetch:input_type -> contract.fesmu.salaria.v1.Empty
-	25, // 35: contract.fesmu.salaria.v1.SalariaService.PayrollSummaryFetch:input_type -> contract.fesmu.salaria.v1.PayrollSummaryRequest
-	2,  // 36: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsFetch:input_type -> contract.fesmu.salaria.v1.Empty
-	24, // 37: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsSet:input_type -> contract.fesmu.salaria.v1.PayrollPermissionsSetRequest
-	30, // 38: contract.fesmu.salaria.v1.SalariaService.PayrollExampleFetch:input_type -> contract.fesmu.salaria.v1.PayrollExampleRequest
-	33, // 39: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionCreate:input_type -> contract.fesmu.salaria.v1.PayslipQuestionCreateRequest
-	13, // 40: contract.fesmu.salaria.v1.SalariaService.MyPayslipQuestionsFetch:input_type -> contract.fesmu.salaria.v1.LogRequest
-	13, // 41: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionQueueFetch:input_type -> contract.fesmu.salaria.v1.LogRequest
-	34, // 42: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionReply:input_type -> contract.fesmu.salaria.v1.PayslipQuestionReplyRequest
-	27, // 43: contract.fesmu.salaria.v1.SalariaService.PayrollAnalyticsFetch:input_type -> contract.fesmu.salaria.v1.PayrollAnalyticsRequest
-	3,  // 44: contract.fesmu.salaria.v1.SalariaService.Overview:output_type -> contract.fesmu.salaria.v1.OverviewResponse
-	6,  // 45: contract.fesmu.salaria.v1.SalariaService.Month:output_type -> contract.fesmu.salaria.v1.MonthResponse
-	12, // 46: contract.fesmu.salaria.v1.SalariaService.Download:output_type -> contract.fesmu.salaria.v1.DownloadResponse
-	16, // 47: contract.fesmu.salaria.v1.SalariaService.Monitor:output_type -> contract.fesmu.salaria.v1.MonitorResponse
-	18, // 48: contract.fesmu.salaria.v1.SalariaService.Audit:output_type -> contract.fesmu.salaria.v1.AuditResponse
-	21, // 49: contract.fesmu.salaria.v1.SalariaService.PayrollAccessFetch:output_type -> contract.fesmu.salaria.v1.PayrollAccessResponse
-	26, // 50: contract.fesmu.salaria.v1.SalariaService.PayrollSummaryFetch:output_type -> contract.fesmu.salaria.v1.PayrollSummaryResponse
-	23, // 51: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsFetch:output_type -> contract.fesmu.salaria.v1.PayrollPermissionsResponse
-	22, // 52: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsSet:output_type -> contract.fesmu.salaria.v1.PayrollProfileAccess
-	32, // 53: contract.fesmu.salaria.v1.SalariaService.PayrollExampleFetch:output_type -> contract.fesmu.salaria.v1.PayrollExampleResponse
-	35, // 54: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionCreate:output_type -> contract.fesmu.salaria.v1.PayslipQuestion
-	36, // 55: contract.fesmu.salaria.v1.SalariaService.MyPayslipQuestionsFetch:output_type -> contract.fesmu.salaria.v1.PayslipQuestionsResponse
-	36, // 56: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionQueueFetch:output_type -> contract.fesmu.salaria.v1.PayslipQuestionsResponse
-	35, // 57: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionReply:output_type -> contract.fesmu.salaria.v1.PayslipQuestion
-	29, // 58: contract.fesmu.salaria.v1.SalariaService.PayrollAnalyticsFetch:output_type -> contract.fesmu.salaria.v1.PayrollAnalyticsResponse
-	44, // [44:59] is the sub-list for method output_type
-	29, // [29:44] is the sub-list for method input_type
-	29, // [29:29] is the sub-list for extension type_name
-	29, // [29:29] is the sub-list for extension extendee
-	0,  // [0:29] is the sub-list for field type_name
+	26, // 23: contract.fesmu.salaria.v1.PayrollAnalyticsResponse.annual_summary:type_name -> contract.fesmu.salaria.v1.PayrollSummaryResponse
+	10, // 24: contract.fesmu.salaria.v1.PayrollExampleDocument.items:type_name -> contract.fesmu.salaria.v1.Row
+	26, // 25: contract.fesmu.salaria.v1.PayrollExampleResponse.series:type_name -> contract.fesmu.salaria.v1.PayrollSummaryResponse
+	26, // 26: contract.fesmu.salaria.v1.PayrollExampleResponse.comparison:type_name -> contract.fesmu.salaria.v1.PayrollSummaryResponse
+	31, // 27: contract.fesmu.salaria.v1.PayrollExampleResponse.documents:type_name -> contract.fesmu.salaria.v1.PayrollExampleDocument
+	10, // 28: contract.fesmu.salaria.v1.PayslipQuestion.row:type_name -> contract.fesmu.salaria.v1.Row
+	35, // 29: contract.fesmu.salaria.v1.PayslipQuestionsResponse.entries:type_name -> contract.fesmu.salaria.v1.PayslipQuestion
+	2,  // 30: contract.fesmu.salaria.v1.SalariaService.Overview:input_type -> contract.fesmu.salaria.v1.Empty
+	5,  // 31: contract.fesmu.salaria.v1.SalariaService.Month:input_type -> contract.fesmu.salaria.v1.MonthRequest
+	11, // 32: contract.fesmu.salaria.v1.SalariaService.Download:input_type -> contract.fesmu.salaria.v1.DownloadRequest
+	13, // 33: contract.fesmu.salaria.v1.SalariaService.Monitor:input_type -> contract.fesmu.salaria.v1.LogRequest
+	13, // 34: contract.fesmu.salaria.v1.SalariaService.Audit:input_type -> contract.fesmu.salaria.v1.LogRequest
+	2,  // 35: contract.fesmu.salaria.v1.SalariaService.PayrollAccessFetch:input_type -> contract.fesmu.salaria.v1.Empty
+	25, // 36: contract.fesmu.salaria.v1.SalariaService.PayrollSummaryFetch:input_type -> contract.fesmu.salaria.v1.PayrollSummaryRequest
+	2,  // 37: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsFetch:input_type -> contract.fesmu.salaria.v1.Empty
+	24, // 38: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsSet:input_type -> contract.fesmu.salaria.v1.PayrollPermissionsSetRequest
+	30, // 39: contract.fesmu.salaria.v1.SalariaService.PayrollExampleFetch:input_type -> contract.fesmu.salaria.v1.PayrollExampleRequest
+	33, // 40: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionCreate:input_type -> contract.fesmu.salaria.v1.PayslipQuestionCreateRequest
+	13, // 41: contract.fesmu.salaria.v1.SalariaService.MyPayslipQuestionsFetch:input_type -> contract.fesmu.salaria.v1.LogRequest
+	13, // 42: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionQueueFetch:input_type -> contract.fesmu.salaria.v1.LogRequest
+	34, // 43: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionReply:input_type -> contract.fesmu.salaria.v1.PayslipQuestionReplyRequest
+	27, // 44: contract.fesmu.salaria.v1.SalariaService.PayrollAnalyticsFetch:input_type -> contract.fesmu.salaria.v1.PayrollAnalyticsRequest
+	3,  // 45: contract.fesmu.salaria.v1.SalariaService.Overview:output_type -> contract.fesmu.salaria.v1.OverviewResponse
+	6,  // 46: contract.fesmu.salaria.v1.SalariaService.Month:output_type -> contract.fesmu.salaria.v1.MonthResponse
+	12, // 47: contract.fesmu.salaria.v1.SalariaService.Download:output_type -> contract.fesmu.salaria.v1.DownloadResponse
+	16, // 48: contract.fesmu.salaria.v1.SalariaService.Monitor:output_type -> contract.fesmu.salaria.v1.MonitorResponse
+	18, // 49: contract.fesmu.salaria.v1.SalariaService.Audit:output_type -> contract.fesmu.salaria.v1.AuditResponse
+	21, // 50: contract.fesmu.salaria.v1.SalariaService.PayrollAccessFetch:output_type -> contract.fesmu.salaria.v1.PayrollAccessResponse
+	26, // 51: contract.fesmu.salaria.v1.SalariaService.PayrollSummaryFetch:output_type -> contract.fesmu.salaria.v1.PayrollSummaryResponse
+	23, // 52: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsFetch:output_type -> contract.fesmu.salaria.v1.PayrollPermissionsResponse
+	22, // 53: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsSet:output_type -> contract.fesmu.salaria.v1.PayrollProfileAccess
+	32, // 54: contract.fesmu.salaria.v1.SalariaService.PayrollExampleFetch:output_type -> contract.fesmu.salaria.v1.PayrollExampleResponse
+	35, // 55: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionCreate:output_type -> contract.fesmu.salaria.v1.PayslipQuestion
+	36, // 56: contract.fesmu.salaria.v1.SalariaService.MyPayslipQuestionsFetch:output_type -> contract.fesmu.salaria.v1.PayslipQuestionsResponse
+	36, // 57: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionQueueFetch:output_type -> contract.fesmu.salaria.v1.PayslipQuestionsResponse
+	35, // 58: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionReply:output_type -> contract.fesmu.salaria.v1.PayslipQuestion
+	29, // 59: contract.fesmu.salaria.v1.SalariaService.PayrollAnalyticsFetch:output_type -> contract.fesmu.salaria.v1.PayrollAnalyticsResponse
+	45, // [45:60] is the sub-list for method output_type
+	30, // [30:45] is the sub-list for method input_type
+	30, // [30:30] is the sub-list for extension type_name
+	30, // [30:30] is the sub-list for extension extendee
+	0,  // [0:30] is the sub-list for field type_name
 }
 
 func init() { file_fesmu_salaria_v1_salaria_proto_init() }

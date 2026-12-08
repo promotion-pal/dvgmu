@@ -25,6 +25,7 @@ import c from "./analytics.module.css";
 
 const defaultPeriod = "2026-11";
 const validPeriod = /^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$/;
+const validYear = /^(?!0000)[0-9]{4}$/;
 const updatedOn = new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short" });
 
 const monthKey = (year: number, month: number) => `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`;
@@ -36,12 +37,19 @@ const trendPoint = (data: PayrollSummaryResponse) => ({
   awaitingSlips: isWaiting(data),
 });
 
-function ServerOverview({ data, explain }: { data: PayrollSummaryResponse; explain: () => void }) {
+function ServerOverview({ data, explain, annual }: {
+  data: PayrollSummaryResponse;
+  explain: () => void;
+  annual: boolean;
+}) {
   const partial = isPartial(data);
-  const notice = data.coverage === PayrollCoverage.NO_DATA ? "За этот месяц нет подтверждённых данных." : undefined;
+  const notice = data.coverage === PayrollCoverage.NO_DATA
+    ? annual ? "За этот год пока нет данных о начислениях." : "За этот месяц нет подтверждённых данных."
+    : undefined;
   return (
     <Overview
       unit={data.unit}
+      annual={annual}
       explain={explain}
       notice={notice}
       countLabel={partial ? "Учтено сотрудников" : undefined}
@@ -54,7 +62,7 @@ function ServerOverview({ data, explain }: { data: PayrollSummaryResponse; expla
         mean: data.averageAdd ?? null,
         partial: { add: data.partialAdd, take: data.partialTake, due: data.partialDue },
         revoked: data.hasRevoked,
-        updated: data.hasCorrections,
+        updated: false,
         waiting: isWaiting(data),
         incomplete: partial,
       }}
@@ -75,9 +83,10 @@ function analyticsDocument(doc: PayrollAnalyticsDocument, month: number, unit: s
   };
 }
 
-function SummaryDetails({ year, month, unitId, roster, person, restoreFocus, filters, chooseMonth, chooseUnit, choosePerson, chooseTrend }: {
+function SummaryDetails({ year, month, annual, unitId, roster, person, restoreFocus, filters, chooseMonth, chooseUnit, choosePerson, chooseTrend }: {
   year: number;
   month: number;
+  annual: boolean;
   unitId: string;
   roster: boolean;
   person: string;
@@ -93,8 +102,8 @@ function SummaryDetails({ year, month, unitId, roster, person, restoreFocus, fil
   const [popup, setPopup] = useState<"method" | "table">();
   const [query, setQuery] = useState("");
   const load = useCallback((signal: AbortSignal) =>
-    payrollClient.payrollAnalyticsFetch({ period: monthKey(year, month), unitId, endMonth: 12, roster, person }, { signal }),
-  [year, month, unitId, roster, person]);
+    payrollClient.payrollAnalyticsFetch({ period: monthKey(year, month), unitId, endMonth: 12, roster, person, annual }, { signal }),
+  [year, month, unitId, roster, person, annual]);
   const state = usePayrollRequest(load);
   const ready = state.status === "ready";
   useLayoutEffect(() => {
@@ -119,7 +128,8 @@ function SummaryDetails({ year, month, unitId, roster, person, restoreFocus, fil
     );
   }
   const { series: months, comparison: units, documents, canDetail } = state.data;
-  const selected = months[month - 1];
+  const selected = annual ? state.data.annualSummary : months[month - 1];
+  if (!selected) return <>{filters}<CommonServiceError service="Salaria" onRetry={access?.refresh} /></>;
   const series = months.map(trendPoint);
   const docs = documents.map((doc) => analyticsDocument(doc, month, unitId));
   const owner = person ? docs.find(active)?.name : undefined;
@@ -130,7 +140,6 @@ function SummaryDetails({ year, month, unitId, roster, person, restoreFocus, fil
     label: data.unit.name,
     amount: data.add ?? null,
     partial: data.partialAdd,
-    updated: data.hasCorrections,
   }] : []).sort((a, b) => Number(b.amount ?? -1n) - Number(a.amount ?? -1n));
   return (
     <>
@@ -141,15 +150,15 @@ function SummaryDetails({ year, month, unitId, roster, person, restoreFocus, fil
           {Number.isNaN(updated) ? "Дата обновления неизвестна" : <>Обновлено <time dateTime={selected.updatedAt}>{updatedOn.format(updated)}</time></>}
         </p>
       </div>
-      {selected.hasDelay && <Warning text="Передача листков за выбранный месяц задерживается." />}
+      {selected.hasDelay && <Warning text={annual ? "За некоторые месяцы задерживается передача листков." : "Передача листков за выбранный месяц задерживается."} />}
       {owner
         ? <Overview name={owner} unit={selected.unit} s={aggregate(docs)} explain={() => setPopup("method")} />
-        : <ServerOverview data={selected} explain={() => setPopup("method")} />}
+        : <ServerOverview data={selected} annual={annual} explain={() => setPopup("method")} />}
       {owner ? (
         <EmployeeDetail docs={docs} />
       ) : (
         <>
-          {unitId && canDetail && (
+          {unitId && canDetail && !annual && (
             <div className={c.tabs} role="group" aria-label="Сведения о подразделении">
               <Button variant="ghost" size="sm" aria-pressed={roster} onClick={() => chooseTrend(false)}><UsersRound />Сотрудники</Button>
               <Button variant="ghost" size="sm" aria-pressed={!roster} onClick={() => chooseTrend(true)}><ChartLine />Динамика</Button>
@@ -158,8 +167,9 @@ function SummaryDetails({ year, month, unitId, roster, person, restoreFocus, fil
           {unitId && !canDetail && <p className={c.date}><LockKeyhole size={16} />Доступны только сводные показатели подразделения</p>}
           {unitId && canDetail && roster ? <Employees docs={docs} query={query} search={setQuery} select={choosePerson} /> : (
             <div className={rows.length ? c.panels : undefined}>
-              <Trend series={series} month={month} year={year} select={chooseMonth} table={() => setPopup("table")} />
-              {rows.length > 0 && <ComparisonRows rows={rows} month={month} year={year} select={chooseUnit} />}
+              <Trend series={series} month={annual ? undefined : month} annualAmount={selected.add ?? null}
+                year={year} select={chooseMonth} table={() => setPopup("table")} />
+              {rows.length > 0 && <ComparisonRows rows={rows} month={annual ? undefined : month} year={year} select={chooseUnit} />}
             </div>
           )}
         </>
@@ -169,7 +179,7 @@ function SummaryDetails({ year, month, unitId, roster, person, restoreFocus, fil
       }}>
         <DialogContent className={c.dialog} aria-describedby={undefined}>
           {popup === "method" ? (
-            <><DialogTitle>Как рассчитаны показатели</DialogTitle><Method /></>
+            <><DialogTitle>Как рассчитаны показатели</DialogTitle><Method annual={annual} /></>
           ) : (
             <><DialogTitle>Начисления по месяцам</DialogTitle><MonthlyTable series={series} year={year} /></>
           )}
@@ -179,18 +189,25 @@ function SummaryDetails({ year, month, unitId, roster, person, restoreFocus, fil
   );
 }
 
-function MonthPicker({ year, month, choose }: { year: number; month: number; choose: (period: string) => void }) {
+function MonthPicker({ year, month, annual, choose }: { year: number; month: number; annual: boolean; choose: (period: string) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button type="button" className={c.month}>{period(month, false, year)}<ChevronDown size={20} /></button>
+        <button type="button" className={c.month}>{annual ? `Весь ${year} год` : period(month, false, year)}<ChevronDown size={20} /></button>
       </DialogTrigger>
       <DialogContent className={c.dialog} aria-describedby={undefined}>
-        <DialogTitle>Выберите месяц</DialogTitle>
+        <DialogTitle>Выберите период</DialogTitle>
+        <Button type="button" variant={annual ? "secondary" : "outline"} aria-pressed={annual}
+          onClick={() => {
+            setOpen(false);
+            choose(String(year).padStart(4, "0"));
+          }}>
+          Весь {year} год
+        </Button>
         <div className={c.months}>
           {Array.from({ length: 12 }, (_, index) => index + 1).map((value) => (
-            <Button type="button" variant="ghost" key={value} aria-pressed={month === value}
+            <Button type="button" variant="ghost" key={value} aria-pressed={!annual && month === value}
               onClick={() => {
                 setOpen(false);
                 choose(monthKey(year, value));
@@ -215,12 +232,13 @@ export function ServerPayroll() {
   ), [info]);
   const firstScope = university ? "" : units[0]?.id ?? "";
   const unitId = params.get("unit") ?? firstScope;
-  const person = params.get("person") ?? "";
-  const canDetail = !!unitId && info?.grants.some((grant) => grant.permission === PayrollPermission.UNIT_DETAIL && grant.unitId === unitId);
-  const roster = !person && !!canDetail && params.get("view") !== "trend";
-  const allowedScope = unitId === "" ? university : units.some((unit) => unit.id === unitId);
   const requested = params.get("period") ?? defaultPeriod;
-  const [year, month] = (validPeriod.test(requested) ? requested : defaultPeriod).split("-").map(Number);
+  const annual = validYear.test(requested);
+  const person = annual ? "" : params.get("person") ?? "";
+  const canDetail = !!unitId && info?.grants.some((grant) => grant.permission === PayrollPermission.UNIT_DETAIL && grant.unitId === unitId);
+  const roster = !annual && !person && !!canDetail && params.get("view") !== "trend";
+  const allowedScope = unitId === "" ? university : units.some((unit) => unit.id === unitId);
+  const [year, month = 1] = (annual || validPeriod.test(requested) ? requested : defaultPeriod).split("-").map(Number);
   const chooseUnit = (id: string) => {
     const updated = new URLSearchParams(params);
     updated.set("unit", id);
@@ -232,6 +250,7 @@ export function ServerPayroll() {
     const updated = new URLSearchParams(params);
     updated.set("period", next);
     updated.delete("end");
+    if (annual || validYear.test(next)) updated.delete("person");
     setParams(updated);
   };
   const choosePerson = (id: string) => {
@@ -250,7 +269,7 @@ export function ServerPayroll() {
   };
   const filters = (
     <div className="flex flex-wrap items-center gap-3">
-      <MonthPicker key={key} year={year} month={month} choose={chooseMonth} />
+      <MonthPicker key={key} year={year} month={month} annual={annual} choose={chooseMonth} />
       {((Object.keys(scopes).length > 1 && !!unitId && !person) || !allowedScope) && (
         <div className={c.unitPicker}>
           <Picker label="Область сводки" value={allowedScope ? (unitId ? "unit:" + unitId : "university") : ""}
@@ -268,7 +287,7 @@ export function ServerPayroll() {
       )}
       {typeof locationState?.notice === "string" && <Warning text={locationState.notice} />}
       {allowedScope && (!person || canDetail)
-        ? <SummaryDetails key={`${key}/${access?.refreshCount}`} year={year} month={month} unitId={unitId}
+        ? <SummaryDetails key={`${key}/${access?.refreshCount}`} year={year} month={month} annual={annual} unitId={unitId}
             roster={roster} person={person} restoreFocus={typeof locationState?.notice === "string"} filters={filters} chooseUnit={chooseUnit}
             choosePerson={choosePerson} chooseTrend={chooseTrend} chooseMonth={(value) => chooseMonth(monthKey(year, value))} />
         : <>{filters}<CommonError title="Сводка недоступна" description={person ? "У вашей учётной записи нет права на эту карточку." : "Выберите область, на которую у вас есть право."} /></>}

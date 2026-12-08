@@ -18,7 +18,7 @@ func (m *Module) PayrollAnalyticsFetch(ctx context.Context, in *connect.Request[
 		if err := r.requirePayrollSummary(p.UnitId); err != nil {
 			return err
 		}
-		if !validPeriod(p.Period) || p.EndMonth > 12 || (p.Roster && p.Person != "") {
+		if !validPeriod(p.Period) || p.EndMonth > 12 || (p.Roster && p.Person != "") || (p.Annual && (p.Roster || p.Person != "")) {
 			return invalidPayrollRequest("invalid payroll analytics request")
 		}
 		if p.UnitId != "" {
@@ -41,6 +41,10 @@ func (m *Module) PayrollAnalyticsFetch(ctx context.Context, in *connect.Request[
 		}
 		month, _ := strconv.Atoi(p.Period[5:])
 		end := max(month, int(p.EndMonth))
+		if p.Annual {
+			end = 12
+		}
+		periods := make([]string, 0, end)
 		for i := 1; i <= end; i++ {
 			period := fmt.Sprintf("%s-%02d", p.Period[:4], i)
 			summary := &pb.PayrollSummaryResponse{Period: period, Unit: scope}
@@ -48,11 +52,22 @@ func (m *Module) PayrollAnalyticsFetch(ctx context.Context, in *connect.Request[
 				return err
 			}
 			out.Series = append(out.Series, summary)
+			if p.Annual && summary.Add != nil {
+				periods = append(periods, period)
+			}
+		}
+		comparisonPeriod, comparisonMonths := p.Period, []string{p.Period}
+		if p.Annual {
+			comparisonPeriod, comparisonMonths = p.Period[:4], periods
+			out.AnnualSummary = &pb.PayrollSummaryResponse{Period: comparisonPeriod, Unit: scope}
+			if err := r.summarizePayrollMonths(periods, p.UnitId, out.AnnualSummary); err != nil {
+				return err
+			}
 		}
 		if scope == nil {
 			for _, unit := range units {
-				summary := &pb.PayrollSummaryResponse{Period: p.Period, Unit: unit}
-				if err := r.summarizePayroll(p.Period, unit.Id, summary); err != nil {
+				summary := &pb.PayrollSummaryResponse{Period: comparisonPeriod, Unit: unit}
+				if err := r.summarizePayrollMonths(comparisonMonths, unit.Id, summary); err != nil {
 					return err
 				}
 				out.Comparison = append(out.Comparison, summary)

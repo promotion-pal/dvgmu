@@ -348,3 +348,65 @@ func TestPayrollAnalyticsUsesCurrentDocumentsAndAuditsDetail(t *testing.T) {
 	_, err = fetch(8, unit)
 	code(t, err, connect.CodePermissionDenied)
 }
+
+func TestPayrollAnalyticsAnnualSummary(t *testing.T) {
+	db := database(t)
+	m := &Module{db}
+	if _, err := db.Exec(`INSERT INTO expected_payroll_periods VALUES
+ ('nursing','2026-01'),('it','2026-01'),('nursing','2026-11'),('it','2026-11');`); err != nil {
+		t.Fatal(err)
+	}
+	artifact := publish("january", 1, 100000)
+	artifact.Document.Period = "2026-01"
+	accept(t, db, artifact, "published")
+	corrected := publish("january", 2, 120000)
+	corrected.Document.Period = "2026-01"
+	corrected.Document.Slip.Due = proto.Int64(30000)
+	accept(t, db, corrected, "corrected")
+	secondJob := publish("november", 1, 200000)
+	secondJob.Unit, secondJob.Assignment = "it", "second"
+	secondJob.Document.Slip.Due = proto.Int64(40000)
+	accept(t, db, secondJob, "published")
+	withoutAccrual := publish("march", 1, 0)
+	withoutAccrual.Document.Period = "2026-03"
+	withoutAccrual.Person, withoutAccrual.Unit = "person-b", "it"
+	withoutAccrual.Document.Slip.Add = nil
+	withoutAccrual.Document.Slip.Due = proto.Int64(60000)
+	accept(t, db, withoutAccrual, "published")
+	otherYear := publish("previous-year", 1, 500000)
+	otherYear.Document.Period = "2025-12"
+	accept(t, db, otherYear, "published")
+	if _, err := db.Exec(`INSERT INTO payroll_analytics_grants VALUES
+ ('00000000-0000-4000-8000-000000000007',2,'nursing')`); err != nil {
+		t.Fatal(err)
+	}
+
+	fetch := func(actor int, unit string) (*connect.Response[pb.PayrollAnalyticsResponse], error) {
+		return m.PayrollAnalyticsFetch(profile(actor), connect.NewRequest(&pb.PayrollAnalyticsRequest{
+			Period: "2026-01", UnitId: unit, Annual: true,
+		}))
+	}
+	result, err := fetch(7, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	year := result.Msg.AnnualSummary
+	if year == nil || year.Period != "2026" || year.GetAdd() != 320000 || year.GetDue() != 70000 || year.GetEmployees() != 1 ||
+		year.PartialAdd || year.GetAverageAdd() != 320000 || !year.HasCorrections || len(result.Msg.Series) != 12 ||
+		result.Msg.Series[2].Add != nil || len(result.Msg.Documents) != 0 {
+		t.Fatalf("unexpected annual summary: %v", result.Msg)
+	}
+	if len(result.Msg.Comparison) != 1 || result.Msg.Comparison[0].Unit.Id != "nursing" || result.Msg.Comparison[0].GetAdd() != 120000 {
+		t.Fatalf("comparison should contain only the authorized unit's annual total: %v", result.Msg.Comparison)
+	}
+	unit, err := fetch(8, "nursing")
+	if err != nil || unit.Msg.AnnualSummary.GetAdd() != 120000 || len(unit.Msg.Documents) != 0 {
+		t.Fatalf("unexpected department summary: %v, %v", unit, err)
+	}
+	_, err = fetch(8, "")
+	code(t, err, connect.CodePermissionDenied)
+	_, err = m.PayrollAnalyticsFetch(profile(8), connect.NewRequest(&pb.PayrollAnalyticsRequest{
+		Period: "2026-01", UnitId: "nursing", Annual: true, Roster: true,
+	}))
+	code(t, err, connect.CodeInvalidArgument)
+}

@@ -21,6 +21,7 @@ export function Overview({
   notice,
   countLabel = "Численность",
   averageUnavailable = false,
+  annual = false,
 }: {
   unit?: Pick<Unit, "name">;
   name?: string;
@@ -29,6 +30,7 @@ export function Overview({
   notice?: string | null;
   countLabel?: string;
   averageUnavailable?: boolean;
+  annual?: boolean;
 }) {
   const Icon = name ? CircleUserRound : unit ? Building2 : Landmark;
   const warning = notice ?? (s.waiting
@@ -54,12 +56,12 @@ export function Overview({
           <Info />
         </Button>
       </div>
-      {s.updated && <span className={c.chip}>{name ? "Листок обновлён" : "Данные обновлены"}</span>}
+      {name && s.updated && <span className={c.chip}>Листок обновлён</span>}
       {warning && <Warning text={warning} />}
       <dl className={c.metrics} data-personal={!!name}>
         {fields.map((k) => (
           <div key={k}>
-            <dt>{titles[k]}</dt>
+            <dt>{annual && k === "due" ? "Остатки по листкам" : titles[k]}</dt>
             <dd className={s[k] === null ? c.note : c[k]}>{money(s[k])}</dd>
             {s.partial[k] && <span className={c.chip}>Неполные данные</span>}
           </div>
@@ -71,7 +73,7 @@ export function Overview({
               <dd>{s.count === null ? "Нет данных" : s.count + " чел."}</dd>
             </div>
             <div>
-              <dt>Среднее начисление</dt>
+              <dt>{annual ? "Среднее на сотрудника за период" : "Среднее начисление"}</dt>
               <dd className={s.mean === null ? c.note : undefined}>
                 {s.waiting || s.partial.add || averageUnavailable
                   ? "Недостаточно данных"
@@ -99,14 +101,14 @@ export function Comparison({
     .map((u) => ({ u, s: aggregate(restrict(data.docs, u.id), data.waiting) }))
     .sort((a, b) => (b.s.add ?? -1) - (a.s.add ?? -1));
   const rows = ranked.map(({ u, s }) => ({
-    id: u.id, name: u.name, label: u.label, amount: s.add, partial: s.partial.add, updated: s.updated,
+    id: u.id, name: u.name, label: u.label, amount: s.add, partial: s.partial.add,
   }));
   return <ComparisonRows rows={rows} month={month} select={select} />;
 }
 
 export function ComparisonRows({ rows, month, year = 2026, select }: {
-  rows: { id: string; name: string; label: string; amount: number | bigint | null; partial: boolean; updated?: boolean }[];
-  month: number;
+  rows: { id: string; name: string; label: string; amount: number | bigint | null; partial: boolean }[];
+  month?: number;
   year?: number;
   select: (id: string) => void;
 }) {
@@ -114,20 +116,16 @@ export function ComparisonRows({ rows, month, year = 2026, select }: {
   return (
     <section className={c.panel}>
       <h2>Начисления по подразделениям</h2>
-      <p className={c.note}>{period(month, false, year)}</p>
+      <p className={c.note}>{month === undefined ? `${year} год` : period(month, false, year)}</p>
       <div className={c.ranks}>
-        {rows.map(({ id, name, label, amount, partial, updated }) => (
+        {rows.map(({ id, name, label, amount, partial }) => (
           <button key={id} title={name} className={c.rank} onClick={() => select(id)}>
             <span>
               <span className={c.rankLine}>
                 <span>{label}</span>
                 <b className={c.add}>{money(amount)}</b>
               </span>
-              {partial ? (
-                <span className={c.chip}>Неполные данные</span>
-              ) : (
-                updated && <span className={c.chip}>Обновлено</span>
-              )}
+              {partial && <span className={c.chip}>Неполные данные</span>}
               {amount !== null && (
                 <span className={c.track}>
                   <span style={{ width: (max ? Math.max(0, 100 * Number(amount) / max) : 0) + "%" }} />
@@ -141,7 +139,17 @@ export function ComparisonRows({ rows, month, year = 2026, select }: {
     </section>
   );
 }
-export function Method() {
+export function Method({ annual = false }: { annual?: boolean }) {
+  if (annual) {
+    return (
+      <dl className={c.method}>
+        <dt>Годовые итоги</dt>
+        <dd>Складываем суммы из актуальных листков за месяцы, где на графике есть начисления. Остатки взяты из листков на дату их формирования.</dd>
+        <dt>Численность и среднее</dt>
+        <dd>Каждого сотрудника учитываем один раз за год. При полных данных среднее равно годовому начислению, делённому на эту численность.</dd>
+      </dl>
+    );
+  }
   return (
     <dl className={c.method}>
       <dt>Начислено, удержано и осталось выплатить</dt>

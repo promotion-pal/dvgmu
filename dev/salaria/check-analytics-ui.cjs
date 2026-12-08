@@ -116,6 +116,12 @@ async function run(browser) {
   assert.match(await table.getByRole("row", { name: /Май 2026/ }).innerText(), /739\s350,00/);
   assert.match(await table.getByRole("row", { name: /Декабрь 2026/ }).innerText(), /Ожидаются листки/);
   await rector.keyboard.press("Escape");
+  await month(rector, "Январь 2026", "Весь 2026 год");
+  await text(rector, "7\u00a0803\u00a0700,55\u00a0₽");
+  await text(rector, "12 чел.");
+  await text(rector, "650\u00a0308,38\u00a0₽");
+  assert.equal(await rector.getByRole("group", { name: "Начисления по месяцам" }).getByRole("button", { pressed: true }).count(), 11);
+  await month(rector, "Весь 2026 год", "Ноябрь 2026");
 
   for (const user of ["staff", "monitor", "audit", "admin"]) {
     const page = await login(browser, user, analytics);

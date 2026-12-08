@@ -486,6 +486,9 @@
   }
 }
 @container (max-width:405px) {
+  .points[data-annual="true"] button {
+    font-size: 9px;
+  }
   .points [data-skip="true"] span {
     visibility: hidden;
   }
