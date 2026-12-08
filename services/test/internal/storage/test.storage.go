@@ -232,8 +232,9 @@ func (s *TestStorage) StudentSessionsList(ctx context.Context, userID int64, gro
 	accessible := sessions[:0]
 	for i := range sessions {
 		session := &sessions[i]
-		if session.Test.FacultyCode != 0 && session.Test.FacultyCode != facultyCode ||
-			session.Test.Course != 0 && session.Test.Course != course {
+		if session.TargetScope != "student" &&
+			(session.Test.FacultyCode != 0 && session.Test.FacultyCode != facultyCode ||
+				session.Test.Course != 0 && session.Test.Course != course) {
 			continue
 		}
 		groupAllowed := false
@@ -317,8 +318,9 @@ func (s *TestStorage) AttemptStart(ctx context.Context, sessionID, userID int64,
 		} else if err != nil {
 			return fmt.Errorf("fetch session to start attempt: %w", err)
 		}
-		if session.Test.FacultyCode != 0 && session.Test.FacultyCode != facultyCode ||
-			session.Test.Course != 0 && session.Test.Course != course {
+		if session.TargetScope != "student" &&
+			(session.Test.FacultyCode != 0 && session.Test.FacultyCode != facultyCode ||
+				session.Test.Course != 0 && session.Test.Course != course) {
 			return utils.ErrSessionNotAssigned
 		}
 		assigned := session.TargetScope == "course"
