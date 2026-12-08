@@ -31,6 +31,7 @@ type TestDraft = {
 type TestCategory = { type: TestType; examKind: ExamKind };
 type CatalogCategory = "all" | "current" | "exam";
 type ExamCatalogSection = "gia" | "preExam" | "legacy";
+type ExamSessionSection = "gia" | "preExam" | "legacy";
 type SessionTargetDraft = { groupCode: string; faculty: string; specialty: string; discipline: string; semester: string };
 
 export function TestWidget({ initialCategory, analysisSessionId }: { initialCategory?: CatalogCategory; analysisSessionId?: bigint } = {}) {
@@ -526,11 +527,11 @@ function TestCatalog({ tests, category, canManageCurrent, canManageExam, onCreat
   </div>;
 }
 
-function ExamSectionCard({ title, description, count, onClick }: { title: string; description: string; count: number; onClick: () => void }) {
+function ExamSectionCard({ title, description, count, countLabel = "тестов", onClick }: { title: string; description: string; count: number; countLabel?: "тестов" | "сессий"; onClick: () => void }) {
   return <button className="group flex min-h-24 items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-violet-300 hover:bg-violet-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600" onClick={onClick} type="button">
     <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700"><ClipboardCheck aria-hidden="true" className="size-5" /></span>
     <span className="min-w-0 flex-1"><span className="block font-semibold text-slate-900">{title}</span><span className="mt-0.5 block text-sm text-slate-500">{description}</span></span>
-    <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{count} тестов</span>
+    <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{countLabel === "сессий" ? sessionCountTitle(count) : `${count} тестов`}</span>
     <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-violet-700" />
   </button>;
 }
@@ -1024,6 +1025,8 @@ function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEd
   const [facultyFilter, setFacultyFilter] = useState("all");
   const [courseFilter, setCourseFilter] = useState("all");
   const [createdSort, setCreatedSort] = useState<"newest" | "oldest">("newest");
+  const [selectedExamSection, setSelectedExamSection] = useState<ExamSessionSection | null>(null);
+  useEffect(() => setSelectedExamSection(null), [category]);
   const categorySessions = sessions.filter((session) => category === "all" || (category === "current" ? session.type === TestType.CURRENT : session.type === TestType.EXAM));
   const filteredSessions = categorySessions.filter((session) =>
     (facultyFilter === "all" || String(session.faculty) === facultyFilter) &&
@@ -1033,7 +1036,13 @@ function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEd
     return createdSort === "newest" ? -difference : difference;
   });
   const visibleSessions = filteredSessions.filter((session) => dateMatchesRange(sessionDate(session), datePreset, dateFrom, dateTo));
-  const dateGroups = groupSessionsByDate(visibleSessions, createdSort);
+  const giaSessions = visibleSessions.filter((session) => session.examKind === ExamKind.GIA);
+  const preExamSessions = visibleSessions.filter((session) => session.examKind === ExamKind.PRE_EXAM);
+  const legacyExamSessions = visibleSessions.filter((session) => session.examKind === ExamKind.UNSPECIFIED);
+  const examSessionSections: Record<ExamSessionSection, TestSession[]> = { gia: giaSessions, preExam: preExamSessions, legacy: legacyExamSessions };
+  const examSectionTitles: Record<ExamSessionSection, string> = { gia: "ГИА", preExam: "Предэкзаменационное тестирование", legacy: "Без категории" };
+  const sessionsToRender = category === "exam" && selectedExamSection ? examSessionSections[selectedExamSection] : category === "exam" ? [] : visibleSessions;
+  const dateGroups = groupSessionsByDate(sessionsToRender, createdSort);
 
   return <div className="space-y-5" aria-label="Выданные сессии">
     <section aria-label="Период сессий" className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -1054,9 +1063,21 @@ function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEd
         </label>
       </div>
     </section>
-    {!sessions.length ? <EmptyPanel title="Сессий пока нет" description="Создайте тест и выдайте его курсу или выбранным группам." />
-      : !categorySessions.length ? <EmptyPanel title="В этой категории сессий пока нет" description="Выберите другую категорию или посмотрите все сессии." />
-        : !visibleSessions.length ? <EmptyPanel title="За этот период сессий нет" description="Измените период или выберите «Весь период»." />
+    {category === "exam" && selectedExamSection === null ? <section aria-label="Разделы экзаменационных сессий" className="space-y-3">
+      <header><h2 className="m-0 text-lg font-semibold text-slate-900">Сессии и результаты экзаменов</h2><p className="mb-0 mt-1 text-sm text-slate-500">Выберите раздел, чтобы открыть его сессии и результаты.</p></header>
+      <div className="grid gap-3 md:grid-cols-2">
+        <ExamSectionCard title="ГИА" description="Сессии государственной итоговой аттестации" count={giaSessions.length} countLabel="сессий" onClick={() => setSelectedExamSection("gia")} />
+        <ExamSectionCard title="Предэкзаменационное тестирование" description="Сессии для подготовки к экзамену" count={preExamSessions.length} countLabel="сессий" onClick={() => setSelectedExamSection("preExam")} />
+        {legacyExamSessions.length > 0 && <ExamSectionCard title="Без категории" description="Старые сессии без выбранного вида тестирования" count={legacyExamSessions.length} countLabel="сессий" onClick={() => setSelectedExamSection("legacy")} />}
+      </div>
+    </section> : <>
+      {category === "exam" && selectedExamSection && <header className="flex flex-wrap items-center gap-3">
+        <Button className="h-9 gap-2 px-3 text-sm" type="button" variant="outline" onClick={() => setSelectedExamSection(null)}><ChevronLeft aria-hidden="true" className="size-4" />К разделам</Button>
+        <h2 className="m-0 text-base font-semibold text-slate-900">{examSectionTitles[selectedExamSection]}</h2>
+      </header>}
+      {!sessions.length && category !== "exam" ? <EmptyPanel title="Сессий пока нет" description="Создайте тест и выдайте его курсу или выбранным группам." />
+        : !categorySessions.length && category !== "exam" ? <EmptyPanel title="В этой категории сессий пока нет" description="Выберите другую категорию или посмотрите все сессии." />
+          : !sessionsToRender.length ? <EmptyPanel title={category === "exam" && selectedExamSection ? `В разделе «${examSectionTitles[selectedExamSection]}» пока нет сессий` : "За этот период сессий нет"} description="Измените фильтры или выберите другой период." />
           : dateGroups.map((group) => <section key={group.key} className="space-y-2">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="m-0 text-base font-semibold capitalize text-slate-900">{group.date ? formatSessionDate(group.date) : "Дата не указана"}</h2>
@@ -1123,6 +1144,7 @@ function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEd
         })}
       </div>
     </section>)}
+    </>}
   </div>;
 }
 
