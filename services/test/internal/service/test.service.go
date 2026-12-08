@@ -73,16 +73,17 @@ type SessionTargetInput struct {
 }
 
 type SessionInput struct {
-	TestID          int64
-	Mode            string
-	Scope           string
-	DurationMinutes int32
-	QuestionCount   int32
-	ShowResult      *bool
-	RecordBook      string
-	OpensAt         time.Time
-	ClosesAt        time.Time
-	Targets         []SessionTargetInput
+	TestID             int64
+	Mode               string
+	Scope              string
+	DurationMinutes    int32
+	QuestionCount      int32
+	ShowResult         *bool
+	RecordBook         string
+	StudentRecordBooks []string
+	OpensAt            time.Time
+	ClosesAt           time.Time
+	Targets            []SessionTargetInput
 }
 
 type AnswerInput struct {
@@ -193,7 +194,7 @@ func prepareTest(input TestInput) (*models.Test, error) {
 		Questions: make([]models.Question, 0, len(input.Questions)),
 	}
 	for i, questionInput := range input.Questions {
-		prompt := strings.TrimSpace(questionInput.Prompt)
+		prompt := utils.StripQuestionNumbering(questionInput.Prompt)
 		if prompt == "" || len(questionInput.Options) < 2 {
 			return nil, fmt.Errorf("%w: question %d needs text and at least two options", utils.ErrInvalidTest, i+1)
 		}
@@ -334,16 +335,15 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 	if input.Scope != "course" && input.Scope != "groups" && input.Scope != "student" ||
 		input.Scope != "groups" && len(input.Targets) > 0 ||
 		input.Scope == "groups" && len(input.Targets) == 0 ||
-		input.Scope == "student" && strings.TrimSpace(input.RecordBook) == "" {
+		input.Scope == "student" && len(input.StudentRecordBooks) == 0 && strings.TrimSpace(input.RecordBook) == "" {
 		return nil, utils.ErrInvalidTest
 	}
-	var student *models.StudentProfile
+	var students []models.StudentProfile
 	if input.Scope == "student" {
-		profile, err := s.studentProfileForTest(ctx, test, input.RecordBook)
+		students, err = s.studentTargetsForTest(ctx, test, input.StudentRecordBooks, input.RecordBook)
 		if err != nil {
 			return nil, err
 		}
-		student = &profile
 	}
 	seen := make(map[string]struct{}, len(input.Targets))
 	showResult := true
@@ -355,10 +355,13 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 		DurationMinutes: input.DurationMinutes, QuestionCount: input.QuestionCount, ShowResult: showResult,
 		OpensAt: opensAt, ClosesAt: closesAt,
 		Status: "open", CreatedAt: now,
-		Targets: make([]models.SessionGroup, 0, len(input.Targets)), Test: *test,
+		Targets: make([]models.SessionGroup, 0, len(input.Targets)), Students: make([]models.SessionStudent, 0, len(students)), Test: *test,
 	}
-	if student != nil {
-		applyStudentTarget(session, *student)
+	if len(students) > 0 {
+		applyStudentTarget(session, students[0])
+		for _, profile := range students {
+			session.Students = append(session.Students, sessionStudentFromProfile(profile))
+		}
 	}
 	for i, targetInput := range input.Targets {
 		targetInput.GroupCode = strings.TrimSpace(targetInput.GroupCode)
@@ -410,7 +413,7 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 		!validSessionWindow(input.Mode, input.OpensAt, input.ClosesAt, status, now) ||
 		(input.Scope != "course" && input.Scope != "groups" && input.Scope != "student") || status != "open" && status != "closed" ||
 		(input.Scope != "groups" && len(input.Targets) > 0) || (input.Scope == "groups" && len(input.Targets) == 0) ||
-		(input.Scope == "student" && strings.TrimSpace(input.RecordBook) == "") {
+		(input.Scope == "student" && len(input.StudentRecordBooks) == 0 && strings.TrimSpace(input.RecordBook) == "") {
 		return nil, utils.ErrInvalidTest
 	}
 	if input.QuestionCount < 1 || input.QuestionCount > int32(len(test.Questions)) {
@@ -419,13 +422,12 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 	if test.Type == "exam" && input.Mode != "supervised" {
 		return nil, fmt.Errorf("%w: экзаменационные тесты проводятся под контролем", utils.ErrInvalidTest)
 	}
-	var student *models.StudentProfile
+	var students []models.StudentProfile
 	if input.Scope == "student" {
-		profile, err := s.studentProfileForTest(ctx, test, input.RecordBook)
+		students, err = s.studentTargetsForTest(ctx, test, input.StudentRecordBooks, input.RecordBook)
 		if err != nil {
 			return nil, err
 		}
-		student = &profile
 	}
 	var opensAt, closesAt *time.Time
 	if input.Mode == "supervised" {
@@ -435,10 +437,13 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 	updated := &models.Session{
 		ID: sessionID, TestID: test.ID, Mode: input.Mode, TargetScope: input.Scope, DurationMinutes: input.DurationMinutes,
 		QuestionCount: input.QuestionCount, ShowResult: showResult, Status: status, OpensAt: opensAt, ClosesAt: closesAt,
-		Test: *test, Targets: make([]models.SessionGroup, 0, len(input.Targets)),
+		Test: *test, Targets: make([]models.SessionGroup, 0, len(input.Targets)), Students: make([]models.SessionStudent, 0, len(students)),
 	}
-	if student != nil {
-		applyStudentTarget(updated, *student)
+	if len(students) > 0 {
+		applyStudentTarget(updated, students[0])
+		for _, profile := range students {
+			updated.Students = append(updated.Students, sessionStudentFromProfile(profile))
+		}
 	}
 	seen := make(map[string]struct{}, len(input.Targets))
 	for index, target := range input.Targets {
@@ -494,6 +499,40 @@ func applyStudentTarget(session *models.Session, profile models.StudentProfile) 
 	session.StudentCourse = profile.Course
 	session.StudentEducationForm = profile.EducationForm
 	session.StudentAdmissionYear = profile.AdmissionYear
+}
+
+func sessionStudentFromProfile(profile models.StudentProfile) models.SessionStudent {
+	return models.SessionStudent{
+		UserID: profile.UserID, FullName: profile.FullName, RecordBook: profile.RecordBook,
+		GroupCode: profile.GroupCode, Faculty: profile.Faculty, FacultyCode: profile.FacultyCode,
+		Course: profile.Course, EducationForm: profile.EducationForm, AdmissionYear: profile.AdmissionYear,
+	}
+}
+
+func (s *TestService) studentTargetsForTest(ctx context.Context, test *models.Test, recordBooks []string, fallback string) ([]models.StudentProfile, error) {
+	if len(recordBooks) == 0 && strings.TrimSpace(fallback) != "" {
+		recordBooks = []string{fallback}
+	}
+	if len(recordBooks) == 0 || len(recordBooks) > 100 {
+		return nil, utils.ErrInvalidTest
+	}
+	seen := make(map[int64]struct{}, len(recordBooks))
+	profiles := make([]models.StudentProfile, 0, len(recordBooks))
+	for _, recordBook := range recordBooks {
+		profile, err := s.studentProfileForTest(ctx, test, recordBook)
+		if err != nil {
+			return nil, err
+		}
+		if _, exists := seen[profile.UserID]; exists {
+			continue
+		}
+		seen[profile.UserID] = struct{}{}
+		profiles = append(profiles, profile)
+	}
+	if len(profiles) == 0 {
+		return nil, utils.ErrInvalidTest
+	}
+	return profiles, nil
 }
 
 func validSessionWindow(mode string, opensAt, closesAt time.Time, status string, now time.Time) bool {

@@ -75,6 +75,7 @@ export async function issueTestSession(input: {
   questionCount: number;
   showResult: boolean;
   recordBook: string;
+  studentRecordBooks: string[];
   opensAt: Date | null;
   closesAt: Date | null;
   targets: { groupCode: string; faculty: string; specialty: string; discipline: string; semester: string }[];
@@ -97,6 +98,7 @@ export async function updateTestSession(input: {
   questionCount: number;
   showResult: boolean;
   recordBook: string;
+  studentRecordBooks: string[];
   opensAt: Date | null;
   closesAt: Date | null;
   status: SessionStatus;

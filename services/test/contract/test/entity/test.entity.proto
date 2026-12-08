@@ -135,6 +135,7 @@ message TestSession {
   google.protobuf.Timestamp closes_at = 21;
   bool show_result = 22;
   SessionStudentTarget student = 23;
+  repeated SessionStudentTarget students = 24;
 }
 
 message SessionStudentTarget {

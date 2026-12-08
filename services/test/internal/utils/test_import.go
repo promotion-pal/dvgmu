@@ -28,6 +28,12 @@ type ImportedQuestion struct {
 }
 
 var numberedQuestion = regexp.MustCompile(`^\s*\d+\s*[.)]?\s*(.*)$`)
+var questionNumberPrefix = regexp.MustCompile(`(?i)^\s*(?:вопрос\s*)?\d+\s*[-.):–—]\s*`)
+
+// StripQuestionNumbering removes a leading question label, avoiding duplicate numbering in views and exports.
+func StripQuestionNumbering(prompt string) string {
+	return strings.TrimSpace(questionNumberPrefix.ReplaceAllString(prompt, ""))
+}
 
 // ParseTestDocument parses a plain-text or DOCX test file into an unsaved draft.
 func ParseTestDocument(filename string, content []byte) ([]ImportedQuestion, []string, error) {
@@ -168,7 +174,7 @@ func parseDOCX(content []byte) ([]ImportedQuestion, []string, error) {
 		if len(block) == 0 {
 			return
 		}
-		questionText := strings.TrimSpace(block[0])
+		questionText := StripQuestionNumbering(block[0])
 		options := make([]ImportedOption, 0, len(block)-1)
 		for _, paragraph := range block[1:] {
 			if text := strings.TrimSpace(paragraph); text != "" {

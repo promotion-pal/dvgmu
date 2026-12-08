@@ -104,6 +104,7 @@ message TestSessionIssueRequest {
   int32 question_count = 8;
   optional bool show_result = 9;
   string record_book = 10;
+  repeated string student_record_books = 11;
 }
 
 message SessionTargetInput {
@@ -127,6 +128,7 @@ message TestSessionUpdateRequest {
   contract.test.entity.SessionStatus status = 9;
   optional bool show_result = 10;
   string record_book = 11;
+  repeated string student_record_books = 12;
 }
 message TestSessionUpdateResponse { contract.test.entity.TestSession session = 1; }
 message StudentLookupByRecordBookRequest { int64 test_id = 1; string record_book = 2; }

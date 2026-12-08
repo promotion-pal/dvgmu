@@ -42,7 +42,7 @@ func (s *TestService) GenerateTestQuestionDocument(ctx context.Context, userID, 
 			}
 			options = append(options, fmt.Sprintf("%d. %s%s", j+1, option.Text, mark))
 		}
-		rows = append(rows, []string{strconv.Itoa(i + 1), question.Prompt, strings.Join(options, " · ")})
+		rows = append(rows, []string{strconv.Itoa(i + 1), utils.StripQuestionNumbering(question.Prompt), strings.Join(options, " · ")})
 	}
 	fields := map[string]string{
 		"test_title": test.Title, "discipline": disciplineLabel(test.Discipline, test.Subject),
@@ -144,6 +144,14 @@ func (s *TestService) sessionDocumentLearners(ctx context.Context, userID int64,
 		byID[attempts[i].UserID] = &attempts[i]
 	}
 	if session.TargetScope == "student" {
+		if len(session.Students) > 0 {
+			learners := make([]documentLearner, 0, len(session.Students))
+			for i := range session.Students {
+				student := &session.Students[i]
+				learners = append(learners, documentLearner{userID: student.UserID, fullName: student.FullName, groupCode: student.GroupCode, attempt: byID[student.UserID]})
+			}
+			return learners, nil
+		}
 		name := strings.TrimSpace(session.StudentFullName)
 		if name == "" {
 			name = fmt.Sprintf("Студент · ID %d", session.StudentUserID)
@@ -179,6 +187,13 @@ func sessionAudience(s models.Session) string {
 	case "course":
 		return "Весь курс"
 	case "student":
+		if len(s.Students) > 0 {
+			names := make([]string, 0, len(s.Students))
+			for _, student := range s.Students {
+				names = append(names, strings.TrimSpace(student.FullName+" · "+student.GroupCode))
+			}
+			return strings.Join(names, ", ")
+		}
 		return strings.TrimSpace(s.StudentFullName + " · " + s.StudentGroupCode)
 	default:
 		groups := make([]string, 0, len(s.Targets))

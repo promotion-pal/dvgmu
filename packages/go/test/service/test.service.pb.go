@@ -730,19 +730,20 @@ func (x *TestFetchResponse) GetTest() *entity.Test {
 }
 
 type TestSessionIssueRequest struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	TestId          int64                  `protobuf:"varint,1,opt,name=test_id,json=testId,proto3" json:"test_id,omitempty"`
-	Mode            entity.SessionMode     `protobuf:"varint,2,opt,name=mode,proto3,enum=contract.test.entity.SessionMode" json:"mode,omitempty"`
-	Targets         []*SessionTargetInput  `protobuf:"bytes,3,rep,name=targets,proto3" json:"targets,omitempty"`
-	TargetScope     entity.SessionScope    `protobuf:"varint,4,opt,name=target_scope,json=targetScope,proto3,enum=contract.test.entity.SessionScope" json:"target_scope,omitempty"`
-	DurationMinutes int32                  `protobuf:"varint,5,opt,name=duration_minutes,json=durationMinutes,proto3" json:"duration_minutes,omitempty"`
-	OpensAt         *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=opens_at,json=opensAt,proto3" json:"opens_at,omitempty"`
-	ClosesAt        *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=closes_at,json=closesAt,proto3" json:"closes_at,omitempty"`
-	QuestionCount   int32                  `protobuf:"varint,8,opt,name=question_count,json=questionCount,proto3" json:"question_count,omitempty"`
-	ShowResult      *bool                  `protobuf:"varint,9,opt,name=show_result,json=showResult,proto3,oneof" json:"show_result,omitempty"`
-	RecordBook      string                 `protobuf:"bytes,10,opt,name=record_book,json=recordBook,proto3" json:"record_book,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	TestId             int64                  `protobuf:"varint,1,opt,name=test_id,json=testId,proto3" json:"test_id,omitempty"`
+	Mode               entity.SessionMode     `protobuf:"varint,2,opt,name=mode,proto3,enum=contract.test.entity.SessionMode" json:"mode,omitempty"`
+	Targets            []*SessionTargetInput  `protobuf:"bytes,3,rep,name=targets,proto3" json:"targets,omitempty"`
+	TargetScope        entity.SessionScope    `protobuf:"varint,4,opt,name=target_scope,json=targetScope,proto3,enum=contract.test.entity.SessionScope" json:"target_scope,omitempty"`
+	DurationMinutes    int32                  `protobuf:"varint,5,opt,name=duration_minutes,json=durationMinutes,proto3" json:"duration_minutes,omitempty"`
+	OpensAt            *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=opens_at,json=opensAt,proto3" json:"opens_at,omitempty"`
+	ClosesAt           *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=closes_at,json=closesAt,proto3" json:"closes_at,omitempty"`
+	QuestionCount      int32                  `protobuf:"varint,8,opt,name=question_count,json=questionCount,proto3" json:"question_count,omitempty"`
+	ShowResult         *bool                  `protobuf:"varint,9,opt,name=show_result,json=showResult,proto3,oneof" json:"show_result,omitempty"`
+	RecordBook         string                 `protobuf:"bytes,10,opt,name=record_book,json=recordBook,proto3" json:"record_book,omitempty"`
+	StudentRecordBooks []string               `protobuf:"bytes,11,rep,name=student_record_books,json=studentRecordBooks,proto3" json:"student_record_books,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *TestSessionIssueRequest) Reset() {
@@ -843,6 +844,13 @@ func (x *TestSessionIssueRequest) GetRecordBook() string {
 		return x.RecordBook
 	}
 	return ""
+}
+
+func (x *TestSessionIssueRequest) GetStudentRecordBooks() []string {
+	if x != nil {
+		return x.StudentRecordBooks
+	}
+	return nil
 }
 
 type SessionTargetInput struct {
@@ -966,20 +974,21 @@ func (x *TestSessionIssueResponse) GetSession() *entity.TestSession {
 }
 
 type TestSessionUpdateRequest struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	SessionId       int64                  `protobuf:"varint,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	Mode            entity.SessionMode     `protobuf:"varint,2,opt,name=mode,proto3,enum=contract.test.entity.SessionMode" json:"mode,omitempty"`
-	Targets         []*SessionTargetInput  `protobuf:"bytes,3,rep,name=targets,proto3" json:"targets,omitempty"`
-	TargetScope     entity.SessionScope    `protobuf:"varint,4,opt,name=target_scope,json=targetScope,proto3,enum=contract.test.entity.SessionScope" json:"target_scope,omitempty"`
-	DurationMinutes int32                  `protobuf:"varint,5,opt,name=duration_minutes,json=durationMinutes,proto3" json:"duration_minutes,omitempty"`
-	OpensAt         *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=opens_at,json=opensAt,proto3" json:"opens_at,omitempty"`
-	ClosesAt        *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=closes_at,json=closesAt,proto3" json:"closes_at,omitempty"`
-	QuestionCount   int32                  `protobuf:"varint,8,opt,name=question_count,json=questionCount,proto3" json:"question_count,omitempty"`
-	Status          entity.SessionStatus   `protobuf:"varint,9,opt,name=status,proto3,enum=contract.test.entity.SessionStatus" json:"status,omitempty"`
-	ShowResult      *bool                  `protobuf:"varint,10,opt,name=show_result,json=showResult,proto3,oneof" json:"show_result,omitempty"`
-	RecordBook      string                 `protobuf:"bytes,11,opt,name=record_book,json=recordBook,proto3" json:"record_book,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	SessionId          int64                  `protobuf:"varint,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Mode               entity.SessionMode     `protobuf:"varint,2,opt,name=mode,proto3,enum=contract.test.entity.SessionMode" json:"mode,omitempty"`
+	Targets            []*SessionTargetInput  `protobuf:"bytes,3,rep,name=targets,proto3" json:"targets,omitempty"`
+	TargetScope        entity.SessionScope    `protobuf:"varint,4,opt,name=target_scope,json=targetScope,proto3,enum=contract.test.entity.SessionScope" json:"target_scope,omitempty"`
+	DurationMinutes    int32                  `protobuf:"varint,5,opt,name=duration_minutes,json=durationMinutes,proto3" json:"duration_minutes,omitempty"`
+	OpensAt            *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=opens_at,json=opensAt,proto3" json:"opens_at,omitempty"`
+	ClosesAt           *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=closes_at,json=closesAt,proto3" json:"closes_at,omitempty"`
+	QuestionCount      int32                  `protobuf:"varint,8,opt,name=question_count,json=questionCount,proto3" json:"question_count,omitempty"`
+	Status             entity.SessionStatus   `protobuf:"varint,9,opt,name=status,proto3,enum=contract.test.entity.SessionStatus" json:"status,omitempty"`
+	ShowResult         *bool                  `protobuf:"varint,10,opt,name=show_result,json=showResult,proto3,oneof" json:"show_result,omitempty"`
+	RecordBook         string                 `protobuf:"bytes,11,opt,name=record_book,json=recordBook,proto3" json:"record_book,omitempty"`
+	StudentRecordBooks []string               `protobuf:"bytes,12,rep,name=student_record_books,json=studentRecordBooks,proto3" json:"student_record_books,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *TestSessionUpdateRequest) Reset() {
@@ -1087,6 +1096,13 @@ func (x *TestSessionUpdateRequest) GetRecordBook() string {
 		return x.RecordBook
 	}
 	return ""
+}
+
+func (x *TestSessionUpdateRequest) GetStudentRecordBooks() []string {
+	if x != nil {
+		return x.StudentRecordBooks
+	}
+	return nil
 }
 
 type TestSessionUpdateResponse struct {
@@ -2398,7 +2414,7 @@ const file_test_service_test_service_proto_rawDesc = "" +
 	"\x10TestFetchRequest\x12\x17\n" +
 	"\atest_id\x18\x01 \x01(\x03R\x06testId\"C\n" +
 	"\x11TestFetchResponse\x12.\n" +
-	"\x04test\x18\x01 \x01(\v2\x1a.contract.test.entity.TestR\x04test\"\x8e\x04\n" +
+	"\x04test\x18\x01 \x01(\v2\x1a.contract.test.entity.TestR\x04test\"\xc0\x04\n" +
 	"\x17TestSessionIssueRequest\x12\x17\n" +
 	"\atest_id\x18\x01 \x01(\x03R\x06testId\x125\n" +
 	"\x04mode\x18\x02 \x01(\x0e2!.contract.test.entity.SessionModeR\x04mode\x12C\n" +
@@ -2412,7 +2428,8 @@ const file_test_service_test_service_proto_rawDesc = "" +
 	"showResult\x88\x01\x01\x12\x1f\n" +
 	"\vrecord_book\x18\n" +
 	" \x01(\tR\n" +
-	"recordBookB\x0e\n" +
+	"recordBook\x120\n" +
+	"\x14student_record_books\x18\v \x03(\tR\x12studentRecordBooksB\x0e\n" +
 	"\f_show_result\"\xa7\x01\n" +
 	"\x12SessionTargetInput\x12\x1d\n" +
 	"\n" +
@@ -2424,7 +2441,7 @@ const file_test_service_test_service_proto_rawDesc = "" +
 	"discipline\x12\x1a\n" +
 	"\bsemester\x18\x05 \x01(\tR\bsemester\"W\n" +
 	"\x18TestSessionIssueResponse\x12;\n" +
-	"\asession\x18\x01 \x01(\v2!.contract.test.entity.TestSessionR\asession\"\xd2\x04\n" +
+	"\asession\x18\x01 \x01(\v2!.contract.test.entity.TestSessionR\asession\"\x84\x05\n" +
 	"\x18TestSessionUpdateRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\x03R\tsessionId\x125\n" +
@@ -2440,7 +2457,8 @@ const file_test_service_test_service_proto_rawDesc = "" +
 	" \x01(\bH\x00R\n" +
 	"showResult\x88\x01\x01\x12\x1f\n" +
 	"\vrecord_book\x18\v \x01(\tR\n" +
-	"recordBookB\x0e\n" +
+	"recordBook\x120\n" +
+	"\x14student_record_books\x18\f \x03(\tR\x12studentRecordBooksB\x0e\n" +
 	"\f_show_result\"X\n" +
 	"\x19TestSessionUpdateResponse\x12;\n" +
 	"\asession\x18\x01 \x01(\v2!.contract.test.entity.TestSessionR\asession\"\\\n" +

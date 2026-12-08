@@ -164,10 +164,19 @@ func (s *TestStorage) TestSessionUpdate(ctx context.Context, session *models.Ses
 		if err := tx.Where("session_id = ?", session.ID).Delete(&models.SessionGroup{}).Error; err != nil {
 			return fmt.Errorf("replace test session audience: %w", err)
 		}
+		if err := tx.Where("session_id = ?", session.ID).Delete(&models.SessionStudent{}).Error; err != nil {
+			return fmt.Errorf("replace test session students: %w", err)
+		}
 		for i := range session.Targets {
 			session.Targets[i].SessionID = session.ID
 			if err := tx.Create(&session.Targets[i]).Error; err != nil {
 				return fmt.Errorf("save updated test session audience: %w", err)
+			}
+		}
+		for i := range session.Students {
+			session.Students[i].SessionID = session.ID
+			if err := tx.Create(&session.Students[i]).Error; err != nil {
+				return fmt.Errorf("save updated test session student: %w", err)
 			}
 		}
 		return nil
@@ -176,7 +185,7 @@ func (s *TestStorage) TestSessionUpdate(ctx context.Context, session *models.Ses
 
 func (s *TestStorage) SessionFetch(ctx context.Context, sessionID int64) (*models.Session, error) {
 	var session models.Session
-	if err := s.db.WithContext(ctx).Preload("Test").Preload("Targets").First(&session, sessionID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+	if err := s.db.WithContext(ctx).Preload("Test").Preload("Targets").Preload("Students").First(&session, sessionID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, utils.ErrSessionNotFound
 	} else if err != nil {
 		return nil, fmt.Errorf("fetch test session: %w", err)
@@ -187,7 +196,9 @@ func (s *TestStorage) SessionFetch(ctx context.Context, sessionID int64) (*model
 func (s *TestStorage) TestSessionIssue(ctx context.Context, session *models.Session) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		targets := session.Targets
+		students := session.Students
 		session.Targets = nil
+		session.Students = nil
 		if err := tx.Omit(clause.Associations).Create(session).Error; err != nil {
 			return fmt.Errorf("create test session: %w", err)
 		}
@@ -197,7 +208,14 @@ func (s *TestStorage) TestSessionIssue(ctx context.Context, session *models.Sess
 				return fmt.Errorf("add target group: %w", err)
 			}
 		}
+		for i := range students {
+			students[i].SessionID = session.ID
+			if err := tx.Create(&students[i]).Error; err != nil {
+				return fmt.Errorf("add target student: %w", err)
+			}
+		}
 		session.Targets = targets
+		session.Students = students
 		return nil
 	})
 }
@@ -208,6 +226,7 @@ func (s *TestStorage) TestSessionsList(ctx context.Context, testType string) ([]
 		Preload("Test").
 		Preload("Test.Questions").
 		Preload("Targets").
+		Preload("Students").
 		Order("created_at DESC, id DESC")
 	if testType != "" {
 		query = query.Joins("JOIN tests ON tests.id = test_sessions.test_id").Where("tests.test_type = ?", testType)
@@ -225,6 +244,7 @@ func (s *TestStorage) StudentSessionsList(ctx context.Context, userID int64, gro
 		Preload("Test").
 		Preload("Test.Questions").
 		Preload("Targets").
+		Preload("Students").
 		Order("test_sessions.created_at DESC, test_sessions.id DESC").
 		Find(&sessions).Error; err != nil {
 		return nil, fmt.Errorf("list assigned test sessions: %w", err)
@@ -248,7 +268,7 @@ func (s *TestStorage) StudentSessionsList(ctx context.Context, userID int64, gro
 		} else if session.TargetScope == "course" {
 			groupAllowed = true
 		} else if session.TargetScope == "student" {
-			groupAllowed = session.StudentUserID == userID
+			groupAllowed = sessionStudentAssigned(session, userID)
 		}
 		if groupAllowed {
 			accessible = append(accessible, *session)
@@ -313,6 +333,7 @@ func (s *TestStorage) AttemptStart(ctx context.Context, sessionID, userID int64,
 			Preload("Test.Questions", func(db *gorm.DB) *gorm.DB { return db.Order("position") }).
 			Preload("Test.Questions.Options", func(db *gorm.DB) *gorm.DB { return db.Order("position") }).
 			Preload("Targets").
+			Preload("Students").
 			First(&session, sessionID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 			return utils.ErrSessionNotFound
 		} else if err != nil {
@@ -325,7 +346,7 @@ func (s *TestStorage) AttemptStart(ctx context.Context, sessionID, userID int64,
 		}
 		assigned := session.TargetScope == "course"
 		if session.TargetScope == "student" {
-			assigned = session.StudentUserID == userID
+			assigned = sessionStudentAssigned(&session, userID)
 		}
 		if session.TargetScope == "groups" {
 			for _, target := range session.Targets {
@@ -559,6 +580,7 @@ func (s *TestStorage) SessionStatistics(ctx context.Context, sessionID int64) (*
 		Preload("Test").
 		Preload("Test.Questions").
 		Preload("Targets").
+		Preload("Students").
 		First(&session, sessionID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, utils.ErrSessionNotFound
 	} else if err != nil {
@@ -569,6 +591,18 @@ func (s *TestStorage) SessionStatistics(ctx context.Context, sessionID int64) (*
 		return nil, fmt.Errorf("list session attempts: %w", err)
 	}
 	return &models.SessionStatistics{Session: session, Attempts: attempts}, nil
+}
+
+func sessionStudentAssigned(session *models.Session, userID int64) bool {
+	if session.StudentUserID == userID {
+		return true
+	}
+	for i := range session.Students {
+		if session.Students[i].UserID == userID {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *TestStorage) SessionClose(ctx context.Context, sessionID int64) error {

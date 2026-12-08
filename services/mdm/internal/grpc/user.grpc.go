@@ -213,7 +213,7 @@ func (c *UserController) UserSearch(ctx context.Context, req *connect.Request[se
 }
 
 func (c *UserController) StudentDirectorySearch(ctx context.Context, req *connect.Request[servicepb.StudentDirectorySearchRequest]) (*connect.Response[servicepb.StudentDirectorySearchResponse], error) {
-	if err := c.authorizePermission(req.Header(), enum.UserPermission_USER_PERMISSION_DEAN_STUDENTS_VIEW); err != nil {
+	if err := c.authorizeAnyPermission(req.Header(), enum.UserPermission_USER_PERMISSION_DEAN_STUDENTS_VIEW, enum.UserPermission_USER_PERMISSION_TEST_MANAGE, enum.UserPermission_USER_PERMISSION_TEST_CURRENT_MANAGE, enum.UserPermission_USER_PERMISSION_TEST_EXAM_MANAGE); err != nil {
 		return nil, err
 	}
 	students, err := c.students.SearchDirectory(ctx, req.Msg.GetQuery(), req.Msg.GetFacultyCode(), req.Msg.GetStudentGroup(), int(req.Msg.GetLimit()))
