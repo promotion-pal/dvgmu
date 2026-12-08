@@ -546,7 +546,7 @@ function TestGroup({ title, description, tests, onIssue, onView, onEdit, onCreat
   onCreate?: () => void;
   headerTools?: ReactNode;
 }) {
-  return <section aria-label={title} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+  return <section aria-label={title} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
     <header className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0"><h3 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{title}</h3><p className="mb-0 mt-1 text-sm text-slate-500">{description}</p></div>
