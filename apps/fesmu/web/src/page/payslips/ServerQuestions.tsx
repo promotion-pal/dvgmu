@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { ArrowLeft, ChevronRight, Send } from "lucide-react";
+import { ArrowLeft, ChevronRight, Send, Upload } from "lucide-react";
 import type { PayslipQuestion, PayslipQuestionsResponse } from "@fesmu/contract/fesmu/salaria/v1/salaria_pb";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
@@ -61,9 +61,32 @@ export function ServerQuestions({ data, queue, before, open, reply }: {
   open: (cursor: bigint) => void;
   reply: (id: bigint, text: string) => Promise<void>;
 }) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [fileStatus, setFileStatus] = useState("");
   return (
     <section>
-      <h2>{queue ? "Обращения в бухгалтерию" : "Мои обращения"}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2>{queue ? "Обращения в бухгалтерию" : "Мои обращения"}</h2>
+        {queue && (
+          <div className="grid gap-1">
+            <Button type="button" variant="outline" aria-describedby="payslip-upload-status"
+              onClick={() => fileInput.current?.click()}>
+              <Upload />Загрузить XLSX из 1С
+            </Button>
+            <input ref={fileInput} type="file" accept=".xlsx" hidden onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              if (!file) return;
+              setFileStatus(/\.xlsx$/i.test(file.name)
+                ? "Файл выбран. Импорт пока недоступен."
+                : "Выберите файл в формате XLSX.");
+              event.currentTarget.value = "";
+            }} />
+            <span id="payslip-upload-status" role="status" className="text-sm text-muted-foreground">
+              {fileStatus || "Импорт пока недоступен."}
+            </span>
+          </div>
+        )}
+      </div>
       <p className="mt-2 mb-4 text-muted-foreground">
         {queue ? "Вопросы по расчётным листкам из закреплённых подразделений."
           : "Здесь появятся ответы бухгалтерии на вопросы по вашим расчётным листкам."}
