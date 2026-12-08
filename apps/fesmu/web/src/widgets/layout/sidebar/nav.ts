@@ -113,7 +113,7 @@ export const visibleGroups = (
     hasRole: HasRole,
     hasPermission: HasPermission,
     roles?: UserRole[],
-    payroll?: Pick<PayrollAccess, "canSummarize" | "canManage"> | null,
+    payroll?: Pick<PayrollAccess, "status" | "canSummarize" | "canSummarizeUniversity" | "canManage"> | null,
 ) => {
     const groups = NAV_GROUPS
         .map((group) => ({
@@ -125,7 +125,8 @@ export const visibleGroups = (
             ),
         }))
         .filter((group) => group.items.length > 0);
-    if (payslipsDemo && isLocalStaff(roles)) {
+    const showPayslips = payroll?.status !== "loading" && !payroll?.canSummarizeUniversity;
+    if (payslipsDemo && isLocalStaff(roles) && showPayslips) {
         groups.unshift({
             label: "Сотруднику",
             items: [

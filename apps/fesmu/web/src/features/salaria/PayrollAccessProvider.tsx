@@ -49,14 +49,18 @@ export default function PayrollAccessProvider({ children }: { children: ReactNod
 
   const current = actor && result?.actor === actor ? result : undefined;
   const data = current?.data;
+  const canSummarizeUniversity = data?.grants.some(({ permission }) =>
+    permission === PayrollPermission.UNIVERSITY_SUMMARY,
+  ) ?? false;
   return (
     <PayrollAccessContext.Provider
       value={{
         status: actor ? current?.status ?? "loading" : "denied",
         data,
-        canSummarize: data?.grants.some(({ permission }) =>
-          permission === PayrollPermission.UNIVERSITY_SUMMARY || permission === PayrollPermission.UNIT_SUMMARY,
-        ) ?? false,
+        canSummarize: canSummarizeUniversity || data?.grants.some(({ permission }) =>
+          permission === PayrollPermission.UNIT_SUMMARY,
+        ) === true,
+        canSummarizeUniversity,
         canManage: data?.canManage === true,
         refreshCount,
         refresh,

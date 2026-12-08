@@ -226,7 +226,7 @@ export function ServerPayroll() {
   const [params, setParams] = useSearchParams();
   const { key, state: locationState } = useLocation();
   const info = access?.data;
-  const university = info?.grants.some((grant) => grant.permission === PayrollPermission.UNIVERSITY_SUMMARY) ?? false;
+  const university = access?.canSummarizeUniversity ?? false;
   const units = useMemo(() => (info?.units ?? []).filter((unit) =>
     info?.grants.some((grant) => grant.permission === PayrollPermission.UNIT_SUMMARY && grant.unitId === unit.id),
   ), [info]);

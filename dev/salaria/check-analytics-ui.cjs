@@ -92,12 +92,14 @@ async function run(browser) {
   assert.equal(await scope(head).count(), 0);
   const headIt = await login(browser, "head-it", analytics);
   await waitScope(headIt, it);
+  await headIt.getByRole("link", { name: "Расчётные листки", exact: true }).waitFor();
   assert.equal((await rpc(headIt, "PayrollAnalyticsFetch", request)).data.code, "permission_denied");
   await headIt.close();
   console.log("head and head-it / department scope, direct URL and RPC");
 
   const rector = await login(browser, "rector", analytics);
   await waitScope(rector, "Весь университет");
+  assert.equal(await rector.getByRole("link", { name: "Расчётные листки", exact: true }).count(), 0);
   for (const value of ["751\u00a0150,55\u00a0₽", "12 чел."]) await text(rector, value);
   const annual = await rpc(rector, "PayrollAnalyticsFetch", { period: request.period });
   assert.equal(annual.status, 200);
@@ -134,9 +136,9 @@ async function run(browser) {
   assert.equal((await rpc(manager, "Audit")).data.code, "permission_denied");
   await button(manager, "Настроить доступ").click();
   const rectorGrant = await detailControl(manager, "Громов Алексей");
-  assert.equal(await rectorGrant.isChecked(), false);
+  const rectorHadDetail = await rectorGrant.isChecked();
   try {
-    await setDetail(manager, rectorGrant, true);
+    if (!rectorHadDetail) await setDetail(manager, rectorGrant, true);
     await rector.goto(url(analytics + "?period=2026-11"));
     await waitScope(rector, "Весь университет");
     await rector.getByRole("button", { name: new RegExp(nursing) }).first().click();
@@ -160,7 +162,7 @@ async function run(browser) {
     assert.equal(otherScope.data.code, "permission_denied");
     console.log("rector / waiting table, scoped detail, preserved period and account switch in the same tab");
   } finally {
-    if (await rectorGrant.isChecked().catch(() => false)) await setDetail(manager, rectorGrant, false);
+    if (!rectorHadDetail && await rectorGrant.isChecked().catch(() => false)) await setDetail(manager, rectorGrant, false);
     await rector.close();
   }
 

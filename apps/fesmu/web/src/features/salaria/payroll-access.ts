@@ -5,6 +5,7 @@ export type PayrollAccess = {
   status: "loading" | "ready" | "denied" | "error";
   data?: PayrollAccessResponse;
   canSummarize: boolean;
+  canSummarizeUniversity: boolean;
   canManage: boolean;
   refreshCount: number;
   refresh: () => void;
