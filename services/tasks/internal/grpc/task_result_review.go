@@ -101,3 +101,35 @@ func resultReviewSettingsMessage(config models.ServiceResultReviewSettings) *api
 	}
 	return message
 }
+
+func (c *TaskController) ListTaskResultReviews(ctx context.Context, req *connect.Request[api.ListTaskResultReviewsRequest]) (*connect.Response[api.ListTaskResultReviewsResponse], error) {
+	actor, err := c.applicant.Resolve(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	var after *models.TaskResultReviewCursor
+	if cursor := req.Msg.After; cursor != nil {
+		dueAt, err := taskListTimestamp(cursor.DueAt, "after.due_at")
+		if err != nil {
+			return nil, err
+		}
+		if dueAt == nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("after.due_at is required"))
+		}
+		after = &models.TaskResultReviewCursor{DueAt: *dueAt, TaskID: cursor.TaskId}
+	}
+	reviews, next, err := c.service.ListResultReviews(ctx, actor.ID, after, req.Msg.PageSize)
+	if err != nil {
+		return nil, c.rpcError(err, "listing result reviews failed")
+	}
+	response := &api.ListTaskResultReviewsResponse{Reviews: make([]*api.TaskResultReviewListItem, 0, len(reviews))}
+	for _, review := range reviews {
+		response.Reviews = append(response.Reviews, &api.TaskResultReviewListItem{
+			Uuid: review.UUID, Number: review.Number, Title: review.Title, DueAt: timestamppb.New(review.DueAt),
+		})
+	}
+	if next != nil {
+		response.NextCursor = &api.TaskResultReviewsCursor{DueAt: timestamppb.New(next.DueAt), TaskId: next.TaskID}
+	}
+	return connect.NewResponse(response), nil
+}

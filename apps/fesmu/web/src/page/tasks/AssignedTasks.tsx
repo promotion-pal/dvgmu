@@ -26,7 +26,7 @@ export default function AssignedTasksPage() {
         <h1 className="text-[clamp(1.6rem,3vw,1.875rem)] leading-tight font-semibold tracking-[-0.035em]">
           Назначено мне
         </h1>
-        <Button asChild variant="outline"><Link to={ROUTE.TASK_REVIEW}>Проверить результат по UUID</Link></Button>
+        <Button asChild variant="outline"><Link to={ROUTE.TASK_REVIEW}>На проверке</Link></Button>
       </div>
       <TaskFilters />
       <TaskList

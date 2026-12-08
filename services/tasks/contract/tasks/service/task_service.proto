@@ -34,6 +34,7 @@ service TaskService {
   rpc RequestTaskClarification(RequestTaskClarificationRequest) returns (RequestTaskClarificationResponse);
   rpc AnswerTaskClarification(AnswerTaskClarificationRequest) returns (AnswerTaskClarificationResponse);
   rpc StartTask(StartTaskRequest) returns (StartTaskResponse);
+  rpc ListTaskResultReviews(ListTaskResultReviewsRequest) returns (ListTaskResultReviewsResponse);
   rpc GetTaskResultReview(GetTaskResultReviewRequest) returns (GetTaskResultReviewResponse);
   rpc RateTaskResult(RateTaskResultRequest) returns (RateTaskResultResponse);
   rpc DisputeTaskResult(DisputeTaskResultRequest) returns (DisputeTaskResultResponse);
@@ -541,4 +542,27 @@ message UpdateTaskDeadlineRequest {
 message UpdateTaskDeadlineResponse {
   int64 version = 1;
   google.protobuf.Timestamp due_at = 2;
+}
+
+message TaskResultReviewsCursor {
+  google.protobuf.Timestamp due_at = 1;
+  int64 task_id = 2;
+}
+
+message ListTaskResultReviewsRequest {
+  int32 page_size = 1;
+  TaskResultReviewsCursor after = 2;
+}
+
+message TaskResultReviewListItem {
+  string uuid = 1;
+  string number = 2;
+  string title = 3;
+  google.protobuf.Timestamp due_at = 4;
+}
+
+message ListTaskResultReviewsResponse {
+  // Open reviews for the caller, ordered by deadline, soonest first.
+  repeated TaskResultReviewListItem reviews = 1;
+  TaskResultReviewsCursor next_cursor = 2;
 }

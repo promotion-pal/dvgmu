@@ -55,3 +55,23 @@ func (s *ServiceSettingsService) UpdateResultReviewSettings(ctx context.Context,
 	}
 	return s.storage.UpdateResultReviewSettings(ctx, id, config)
 }
+
+func (s *TaskService) ListResultReviews(ctx context.Context, reviewer string, after *models.TaskResultReviewCursor, pageSize int32) ([]models.TaskResultReviewListItem, *models.TaskResultReviewCursor, error) {
+	if strings.TrimSpace(reviewer) == "" {
+		return nil, nil, ErrTaskApplicantRequired
+	}
+	if pageSize < 0 || pageSize > 100 || (after != nil && after.TaskID <= 0) {
+		return nil, nil, fmt.Errorf("%w: invalid review page size or cursor", ErrInvalidTask)
+	}
+	if pageSize == 0 {
+		pageSize = 20
+	}
+	items, err := s.storage.ListResultReviews(ctx, reviewer, after, int(pageSize)+1)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(items) > int(pageSize) {
+		return items[:pageSize], &items[pageSize-1].TaskResultReviewCursor, nil
+	}
+	return items, nil, nil
+}
