@@ -75,64 +75,39 @@ func (s *TestService) generateSessionDocument(ctx context.Context, userID, sessi
 	if err != nil {
 		return nil, err
 	}
-	if examStatement {
-		sort.SliceStable(learners, func(i, j int) bool {
-			a, b := learners[i], learners[j]
-			ad := a.attempt != nil && a.attempt.Status == "completed"
-			bd := b.attempt != nil && b.attempt.Status == "completed"
-			if ad != bd {
-				return ad
-			}
-			if ad && a.attempt.ScorePercent != b.attempt.ScorePercent {
-				return a.attempt.ScorePercent > b.attempt.ScorePercent
-			}
-			if a.groupCode != b.groupCode {
-				return a.groupCode < b.groupCode
-			}
-			return a.fullName < b.fullName
-		})
-	} else {
-		sort.SliceStable(learners, func(i, j int) bool {
-			if learners[i].groupCode != learners[j].groupCode {
-				return learners[i].groupCode < learners[j].groupCode
-			}
-			return learners[i].fullName < learners[j].fullName
-		})
-	}
+	sort.SliceStable(learners, func(i, j int) bool {
+		a, b := learners[i], learners[j]
+		ad := a.attempt != nil && a.attempt.Status == "completed"
+		bd := b.attempt != nil && b.attempt.Status == "completed"
+		if ad != bd {
+			return ad
+		}
+		if ad && a.attempt.ScorePercent != b.attempt.ScorePercent {
+			return a.attempt.ScorePercent > b.attempt.ScorePercent
+		}
+		if a.groupCode != b.groupCode {
+			return a.groupCode < b.groupCode
+		}
+		return a.fullName < b.fullName
+	})
 	rows := make([][]string, 0, len(learners))
 	rank := 0
-	for i, learner := range learners {
+	for _, learner := range learners {
 		attempt := learner.attempt
-		if examStatement {
-			correct, grade, rating := "—", "Не явился", ""
-			if attempt != nil {
-				if attempt.Status == "completed" {
-					correct = fmt.Sprintf("%.0f%%", attemptScorePercent(*attempt))
-					grade = abbreviatedGradeTitle(attempt.ScorePercent, test)
-					rank++
-					rating = strconv.Itoa(rank)
-				} else if attempt.Status == "in_progress" {
-					correct, grade = "—", "Не завершил"
-				} else {
-					correct, grade = "—", "Время истекло"
-				}
-			}
-			rows = append(rows, []string{learner.groupCode, strings.ToUpper(learner.fullName), correct, grade, rating})
-			continue
-		}
-		status, result := "Не приступал", "—"
+		correct, grade, rating := "—", "Не явился", ""
 		if attempt != nil {
-			switch attempt.Status {
-			case "completed":
-				status = "Завершил " + formatDocumentTime(attempt.CompletedAt)
-				result = fmt.Sprintf("%d/%d · %.0f%% · %s", attempt.CorrectCount, attempt.TotalCount, attempt.ScorePercent, gradeTitle(attempt.ScorePercent, test))
-			case "in_progress":
-				status = "В процессе с " + formatDocumentTime(&attempt.StartedAt)
-			case "expired":
-				status, result = "Время истекло", "—"
+			if attempt.Status == "completed" {
+				correct = fmt.Sprintf("%.0f%%", attemptScorePercent(*attempt))
+				grade = abbreviatedGradeTitle(attempt.ScorePercent, test)
+				rank++
+				rating = strconv.Itoa(rank)
+			} else if attempt.Status == "in_progress" {
+				correct, grade = "—", "Не завершил"
+			} else {
+				correct, grade = "—", "Время истекло"
 			}
 		}
-		rows = append(rows, []string{strconv.Itoa(i + 1), learner.groupCode, learner.fullName, status, result})
+		rows = append(rows, []string{learner.groupCode, strings.ToUpper(learner.fullName), correct, grade, rating})
 	}
 	sessionDate := session.CreatedAt
 	if session.OpensAt != nil {
@@ -152,13 +127,13 @@ func (s *TestService) generateSessionDocument(ctx context.Context, userID, sessi
 		"audience": sessionAudience(session), "duration": strconv.Itoa(int(session.DurationMinutes)),
 		"session_window": window, "session_date": sessionDate.In(documentLocation).Format("02.01.2006"),
 		"started_count": strconv.Itoa(int(started)), "completed_count": strconv.Itoa(int(completed)),
-		"average_score": fmt.Sprintf("%.0f%%", average), "generated_at": time.Now().In(documentLocation).Format("02.01.2006 15:04"),
+		"average_score": fmt.Sprintf("%.0f%%", average), "generated_at": time.Now().In(documentLocation).Format("02.01.2006, 15:04"),
 	}
-	tables := map[string][][]string{"rows": rows}
+	tables := map[string][][]string{"students": rows, "summary": examStatementSummaryRows(learners, test, "По курсу")}
 	if examStatement {
 		fields["statement_heading"] = examStatementHeading(session)
 		fields["header_date"] = time.Now().In(documentLocation).Format("02/01/06, 15:04")
-		tables = map[string][][]string{"students": rows, "summary": examStatementSummaryRows(learners, test)}
+		tables["summary"] = examStatementSummaryRows(learners, test, "По варианту")
 	}
 	return s.documents.GenerateTemplateDocument(ctx, userID, kind, fields, tables)
 }
@@ -302,9 +277,9 @@ type statementGroupStats struct {
 	grades      [4]int
 }
 
-func examStatementSummaryRows(learners []documentLearner, test models.Test) [][]string {
+func examStatementSummaryRows(learners []documentLearner, test models.Test, overallLabel string) [][]string {
 	groups := make(map[string]*statementGroupStats)
-	overall := &statementGroupStats{code: "По варианту"}
+	overall := &statementGroupStats{code: overallLabel}
 	for _, learner := range learners {
 		code := strings.TrimSpace(learner.groupCode)
 		if code == "" {
