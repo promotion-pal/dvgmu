@@ -101,7 +101,35 @@ func validateSite(site *pb.Site) error {
 		strings.TrimSpace(site.GetName()) == "" || strings.TrimSpace(site.GetAddress()) == "" {
 		return invalid("укажите код, название и адрес корпуса")
 	}
+	if site.Clinical && len(site.GetFloors().GetNumbers()) != 0 {
+		return invalid("для клинической базы этажи не указываются")
+	}
 	return nil
+}
+
+type siteRow struct {
+	ID           string
+	Name         string
+	Address      string
+	MeetingPoint string
+	Clinical     bool
+	Revision     int64
+	Archived     bool
+	Floors       []int32 `gorm:"serializer:json"`
+}
+
+func (row siteRow) site() *pb.Site {
+	site := &pb.Site{Id: row.ID, Name: row.Name, Address: row.Address, MeetingPoint: row.MeetingPoint, Clinical: row.Clinical, Revision: row.Revision, Archived: row.Archived}
+	if !row.Clinical {
+		site.Floors = &pb.SiteFloors{Numbers: row.Floors}
+	}
+	return site
+}
+
+func siteFloors(site *pb.Site) []int32 {
+	floors := append([]int32{}, site.GetFloors().GetNumbers()...)
+	slices.Sort(floors)
+	return slices.Compact(floors)
 }
 
 func (s *Service) SiteFetch(ctx context.Context, req *connect.Request[pb.SiteFetchRequest]) (*connect.Response[pb.SiteFetchResponse], error) {
@@ -119,24 +147,43 @@ func (s *Service) SiteFetch(ctx context.Context, req *connect.Request[pb.SiteFet
 			return connect.NewResponse(out), nil
 		}
 	}
+	var rows []siteRow
 	q := db.Table("sites").Where("id > ?", req.Msg.AfterId)
 	q = whereIn(q, "id", req.Msg.SiteIds)
 	if req.Msg.Archived != nil {
 		q = q.Where("archived = ?", *req.Msg.Archived)
 	}
-	if err := q.Order("id").Limit(limit + 1).Find(&out.Sites).Error; err != nil {
+	if err := q.Order("id").Limit(limit + 1).Find(&rows).Error; err != nil {
 		return nil, err
 	}
-	if len(out.Sites) > limit {
-		out.Sites = out.Sites[:limit]
-		out.NextAfterId = out.Sites[limit-1].Id
+	if len(rows) > limit {
+		rows = rows[:limit]
+		out.NextAfterId = rows[limit-1].ID
+	}
+	for _, row := range rows {
+		out.Sites = append(out.Sites, row.site())
 	}
 	return connect.NewResponse(out), nil
 }
 
-func insertSite(db *gorm.DB, site *pb.Site) *gorm.DB {
-	return db.Raw(`INSERT INTO sites (id, name, address, meeting_point, clinical) VALUES (?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO NOTHING RETURNING *`, site.Id, site.Name, site.Address, site.MeetingPoint, site.Clinical)
+func insertSite(db *gorm.DB, row *siteRow) error {
+	row.Revision = 1
+	return db.Table("sites").Clauses(clause.OnConflict{DoNothing: true}).Create(row).Error
+}
+
+func checkAssignedFloors(tx *gorm.DB, siteID string, floors []int32) error {
+	var assigned []int32
+	err := tx.Table("current_rooms").Where("COALESCE(details->>'siteId', '') = ? AND details->>'ownership' = ? AND details->>'floor' IS NOT NULL",
+		siteID, pb.RoomOwnership_ROOM_OWNERSHIP_UNIVERSITY.String()).Distinct("(details->>'floor')::integer").Pluck("(details->>'floor')::integer", &assigned).Error
+	if err != nil {
+		return err
+	}
+	for _, floor := range assigned {
+		if !slices.Contains(floors, floor) {
+			return invalid("сохраните в справочнике этажи, указанные в карточках помещений корпуса")
+		}
+	}
+	return nil
 }
 
 func changedSite() error {
@@ -148,36 +195,45 @@ func (s *Service) SiteSave(ctx context.Context, req *connect.Request[pb.SiteSave
 	if err := validateSite(site); err != nil {
 		return nil, err
 	}
-	var current pb.Site
+	desired := siteRow{ID: site.Id, Name: site.Name, Address: site.Address, MeetingPoint: site.MeetingPoint, Clinical: site.Clinical, Floors: siteFloors(site)}
 	err := s.write(ctx, func(tx *gorm.DB) error {
+		var current siteRow
 		err := tx.Table("sites").Where("id = ?", site.Id).Take(&current).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) && site.Revision == 0 {
-			return insertSite(tx, site).Scan(&current).Error
+			return insertSite(tx, &desired)
 		}
 		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		}
-		desired := proto.CloneOf(site)
 		desired.Revision = current.Revision
 		desired.Archived = current.Archived
-		if proto.Equal(desired, &current) {
+		if !desired.Clinical && site.Floors == nil {
+			desired.Floors = current.Floors
+		}
+		if proto.Equal(desired.site(), current.site()) {
 			return nil
 		}
 		if current.Revision == 0 || current.Revision != site.Revision {
 			return changedSite()
 		}
-		return tx.Raw(`UPDATE sites SET name = ?, address = ?, meeting_point = ?, clinical = ?, revision = revision + 1
-			WHERE id = ? RETURNING *`, site.Name, site.Address, site.MeetingPoint, site.Clinical, site.Id).Scan(&current).Error
+		if !desired.Clinical && (current.Clinical || !slices.Equal(desired.Floors, current.Floors)) {
+			if err := checkAssignedFloors(tx, site.Id, desired.Floors); err != nil {
+				return err
+			}
+		}
+		desired.Revision++
+		return tx.Table("sites").Where("id = ?", site.Id).
+			Select("name", "address", "meeting_point", "clinical", "revision", "floors").Updates(&desired).Error
 	})
 	if err != nil {
 		return nil, err
 	}
-	return connect.NewResponse(&pb.SiteSaveResponse{Site: &current}), nil
+	return connect.NewResponse(&pb.SiteSaveResponse{Site: desired.site()}), nil
 }
 
 func (s *Service) SiteArchive(ctx context.Context, req *connect.Request[pb.SiteArchiveRequest]) (*connect.Response[pb.Site], error) {
 	in := req.Msg
-	var site pb.Site
+	var site siteRow
 	err := s.write(ctx, func(tx *gorm.DB) error {
 		err := tx.Table("sites").Where("id = ?", in.Id).Take(&site).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -197,7 +253,7 @@ func (s *Service) SiteArchive(ctx context.Context, req *connect.Request[pb.SiteA
 	if err != nil {
 		return nil, err
 	}
-	return connect.NewResponse(&site), nil
+	return connect.NewResponse(site.site()), nil
 }
 
 func (s *Service) DirectoryImport(ctx context.Context, req *connect.Request[pb.DirectoryImportRequest]) (*connect.Response[pb.DirectoryImportResponse], error) {
@@ -206,7 +262,8 @@ func (s *Service) DirectoryImport(ctx context.Context, req *connect.Request[pb.D
 			if err := validateSite(site); err != nil {
 				return err
 			}
-			if err := insertSite(tx, site).Scan(new(pb.Site)).Error; err != nil {
+			row := siteRow{ID: site.Id, Name: site.Name, Address: site.Address, MeetingPoint: site.MeetingPoint, Clinical: site.Clinical, Floors: siteFloors(site)}
+			if err := insertSite(tx, &row); err != nil {
 				return err
 			}
 		}

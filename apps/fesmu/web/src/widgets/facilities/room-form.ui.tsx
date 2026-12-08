@@ -49,6 +49,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
     const equipmentId = useId();
     const [id] = useState(() => room?.id ?? crypto.randomUUID());
     const [purpose, setPurpose] = useState(room?.purpose ?? RoomPurpose.TEACHING);
+    const [ownership, setOwnership] = useState(room?.ownership ?? RoomOwnership.UNIVERSITY);
     const [equipment, setEquipment] = useState(() => room?.equipment ?? []);
     const [hasWorkingHours, setHasWorkingHours] = useState(room?.opensAt !== undefined && room.closesAt !== undefined);
     const [closures, setClosures] = useState(() => (room?.closures ?? []).map(c => ({ dateFrom: c.dateFrom, dateTo: c.dateTo, reason: c.reason, key: crypto.randomUUID() })));
@@ -59,7 +60,9 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
     const [departmentIds, setDepartmentIds] = useState(() => room?.departments?.ids ?? []);
     const [siteId, setSiteId] = useState(room?.siteId ?? "");
     const [address, setAddress] = useState(room?.siteId ? "" : room?.location ?? "");
+    const [floor, setFloor] = useState(room?.floor?.toString() ?? "");
     const site = sites.find(item => item.id === siteId);
+    const siteFloors = ownership === RoomOwnership.UNIVERSITY ? site?.floors?.numbers : undefined;
     const isTeaching = purpose === RoomPurpose.TEACHING;
     const initialDepartment = departmentIds.length > 1 ? multipleDepartments : departmentIds[0] ?? 0;
     const canAttach = !record?.archived;
@@ -81,7 +84,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                     floor: text("floor") === "" ? undefined : Number(text("floor")), roomNumber: text("roomNumber"),
                 };
                 const details = create(RoomSchema, {
-                    id, name: text("name"), ownership: Number(text("ownership")), purpose,
+                    id, name: text("name"), ownership, purpose,
                     description: text("description") || (room?.description === undefined ? undefined : ""),
                     typeCode: text("typeCode") || (room?.typeCode === undefined ? undefined : ""),
                     capacity: isTeaching && text("capacity") ? Number(text("capacity")) : undefined,
@@ -149,7 +152,11 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                         <Field title="Назначение"><select className={selectClass} value={purpose} onChange={event => setPurpose(Number(event.target.value))}>
                             <option value={RoomPurpose.TEACHING}>Учебное</option><option value={RoomPurpose.NON_TEACHING}>Неучебное</option>
                         </select></Field>
-                        <Field title="Принадлежность"><select className={selectClass} name="ownership" defaultValue={room?.ownership ?? RoomOwnership.UNIVERSITY}>
+                        <Field title="Принадлежность"><select className={selectClass} value={ownership} onChange={event => {
+                            const value = Number(event.target.value);
+                            setOwnership(value);
+                            if (value === RoomOwnership.UNIVERSITY && site?.floors && !site.floors.numbers.includes(Number(floor))) setFloor("");
+                        }}>
                             <option value={RoomOwnership.UNSPECIFIED}>Не уточнена</option><option value={RoomOwnership.UNIVERSITY}>ДВГМУ</option><option value={RoomOwnership.EXTERNAL}>Внешняя площадка</option>
                         </select></Field>
                     </div>
@@ -168,7 +175,10 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                 {canEditRoom && <>
                     {isTeaching && <Field title="Вместимость, мест"><Input name="capacity" type="number" min={1} max={2147483647} defaultValue={room?.capacity} placeholder="Не указана" /></Field>}
                     <div className="grid min-w-0 gap-3">
-                        <Field title="Корпус или клиническая база"><select className={selectClass} value={siteId} onChange={event => setSiteId(event.target.value)}>
+                        <Field title="Корпус или клиническая база"><select className={selectClass} value={siteId} onChange={event => {
+                            setSiteId(event.target.value);
+                            setFloor("");
+                        }}>
                             <option value="">Отдельный адрес</option>
                             {room?.siteId && !sites.some(item => item.id === room.siteId) && <option value={room.siteId}>{room.siteId}</option>}
                             {sites.filter(item => !item.archived || item.id === room?.siteId).map(item =>
@@ -178,7 +188,13 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                             <Field title="Полный адрес"><Input value={address} onChange={event => setAddress(event.target.value)} autoComplete="street-address" placeholder="Город, улица, дом"
                                 required={!room || !!room.siteId || !!room.location} /></Field>}
                         <div className="grid grid-cols-2 gap-3">
-                            <Field title="Этаж"><Input name="floor" type="number" min={-2147483648} max={2147483647} defaultValue={room?.floor} /></Field>
+                            {!site?.clinical && <Field title="Этаж">{siteFloors ?
+                                <select className={selectClass} name="floor" value={floor} onChange={event => setFloor(event.target.value)}>
+                                    <option value="">Не указан</option>
+                                    {siteFloors.map(number => <option key={number} value={number}>{number}</option>)}
+                                </select> :
+                                <Input name="floor" type="number" min={-2147483648} max={2147483647} value={floor} onChange={event => setFloor(event.target.value)} />}
+                            </Field>}
                             <Field title="Номер помещения"><Input name="roomNumber" defaultValue={room?.roomNumber} /></Field>
                         </div>
                     </div>

@@ -36,7 +36,8 @@ export function RoomDirectory() {
     const [floors, setFloors] = useState<string[]>([]);
     const [ownerships, setOwnerships] = useState<string[]>([]);
     const [archived, setArchived] = useState<boolean | undefined>(false);
-    const [records, setRecords] = useState<RoomRecord[]>();
+    const [rows, setRows] = useState<RoomRecord[]>();
+    const [availableFloors, setAvailableFloors] = useState<number[]>([]);
     const [error, setError] = useState("");
     const [catalogError, setCatalogError] = useState("");
     const [actionError, setActionError] = useState("");
@@ -55,15 +56,18 @@ export function RoomDirectory() {
         const controller = new AbortController();
         const load = async () => {
             setError("");
-            setRecords(undefined);
+            setRows(undefined);
             const { signal } = controller;
-            const result = await fetchRooms({ purposes: purposes.map(Number), ownerships: ownerships.map(Number), archived, typeCodes, siteIds }, signal);
+            const result = await fetchRooms({
+                purposes: purposes.map(Number), ownerships: ownerships.map(Number), archived, typeCodes, siteIds, floors: floors.map(Number),
+            }, signal);
             if (signal.aborted) return;
-            setRecords(result.sort((a, b) => (a.room?.name ?? "").localeCompare(b.room?.name ?? "", "ru", { numeric: true })));
+            setAvailableFloors(result.availableFloors);
+            setRows(result.rooms.sort((a, b) => (a.room?.name ?? "").localeCompare(b.room?.name ?? "", "ru", { numeric: true })));
         };
         load().catch(e => { if (!controller.signal.aborted) setError(ConnectError.from(e).rawMessage); });
         return () => controller.abort();
-    }, [purposes, ownerships, archived, typeCodes, siteIds, version]);
+    }, [purposes, ownerships, archived, typeCodes, siteIds, floors, version]);
     useEffect(() => {
         const controller = new AbortController();
         const load = async () => {
@@ -116,9 +120,8 @@ export function RoomDirectory() {
     }
     const floorOptions = [...new Set([
         ...floors.map(Number),
-        ...(records?.flatMap(record => record.room?.floor === undefined ? [] : [record.room.floor]) ?? []),
+        ...availableFloors,
     ])].sort((a, b) => a - b).map(floor => ({ value: String(floor), label: String(floor) }));
-    const rows = floors.length ? records?.filter(record => floors.includes(String(record.room?.floor))) : records;
     const siteById = new Map(sites.map(site => [site.id, site]));
     const typeByCode = new Map(roomTypes?.map(type => [type.code, type.name]));
     const teachingRooms = rows?.filter(record => record.room?.purpose === RoomPurpose.TEACHING) ?? [];
@@ -180,7 +183,7 @@ export function RoomDirectory() {
             canEditRoom={canEditRoom} canAssignDepartment={canAssignDepartment} onConflict={refresh} onReload={setEditing} onRetryEquipment={refreshEquipment}
             onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); refresh(); }} />}
         {editingSites && <SitesForm sites={sites} onClose={() => setEditingSites(false)}
-            onSaved={() => { setEditingSites(false); refreshCatalog(); }} onConflict={refreshCatalog} />}
+            onSaved={() => { setEditingSites(false); refreshCatalog(); refresh(); }} onConflict={refreshCatalog} />}
         {editingEquipment && <EquipmentForm names={equipmentNames} loadError={equipmentError} onRetry={refreshEquipment}
             onClose={() => setEditingEquipment(false)} onSaved={() => { setEditingEquipment(false); refreshEquipment(); }}
             onDeleted={name => { setEquipmentNames(names => names?.filter(item => item !== name)); refreshEquipment(); }} />}

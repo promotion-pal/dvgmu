@@ -5,7 +5,7 @@ import { createServer } from "vite";
 import { ROUTE } from "../src/shared/config/path.ts";
 import type * as SidebarNavigation from "../src/widgets/layout/sidebar/nav.ts";
 
-test("the room directory is listed in general navigation for users allowed to open it", async (t) => {
+test("infrastructure navigation lists only the pages each user can open", async (t) => {
     const vite = await createServer({
         root: fileURLToPath(new URL("../", import.meta.url)),
         optimizeDeps: { noDiscovery: true },
@@ -17,16 +17,16 @@ test("the room directory is listed in general navigation for users allowed to op
     for (const permission of ["infrastructure.fetch", "infrastructure.post", "schedule_catalog.post", "schedule_drafts.post"]) {
         const groups = visibleGroups(() => false, (...permissions) => permissions.includes(permission));
         const directoryGroups = groups.filter(group => group.items.some(item => item.url === ROUTE.FACILITIES));
-        assert.deepEqual(directoryGroups.map(group => group.label), ["Навигация"], permission);
-        const items = directoryGroups[0].items;
-        const index = items.findIndex(item => item.url === ROUTE.FACILITIES);
-        assert.equal(items[index].title, "Реестр помещений", permission);
+        assert.deepEqual(directoryGroups.map(group => group.label), ["Инфраструктура"], permission);
+        const expected = [{ url: ROUTE.FACILITIES, title: "Реестр помещений" }];
         if (permission.startsWith("infrastructure.")) {
-            assert.equal(items[index - 1]?.url, ROUTE.USER.INFRASTRUCTURE, permission);
+            expected.push({ url: ROUTE.USER.INFRASTRUCTURE, title: "Инфраструктура" });
         }
+        assert.deepEqual(directoryGroups[0].items.map(({ url, title }) => ({ url, title })), expected, permission);
     }
 
     const groups = visibleGroups(() => false, (...permissions) => permissions.includes("schedule_assignments.post"));
+    assert.ok(groups.every(group => group.label !== "Инфраструктура"));
     const items = groups.flatMap(group => group.items);
     assert.ok(items.some(item => item.url === ROUTE.SCHEDULA_PLANNER));
     assert.ok(items.every(item => item.url !== ROUTE.FACILITIES));

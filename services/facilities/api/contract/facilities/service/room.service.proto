@@ -140,10 +140,6 @@ message SiteArchiveRequest {
   bool archived = 3;
 }
 
-message SiteFloors {
-  repeated int32 numbers = 1;
-}
-
 message LegacyRoomDepartments {
   string room_id = 1;
   repeated int32 department_ids = 2;
@@ -168,6 +164,10 @@ message RoomEquipmentSaveRequest { string name = 1; }
 message RoomEquipmentSaveResponse {}
 message RoomEquipmentDeleteRequest { string name = 1; }
 message RoomEquipmentDeleteResponse {}
+
+message SiteFloors {
+  repeated int32 numbers = 1;
+}
 
 service RoomService {
   rpc RoomFetch(RoomFetchRequest) returns (RoomFetchResponse);

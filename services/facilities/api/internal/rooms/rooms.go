@@ -26,6 +26,7 @@ type version struct {
 	Details   string
 	Archived  bool
 	ChangedAt time.Time
+	Clinical  bool
 }
 
 func (v version) record() (*pb.RoomRecord, error) {
@@ -35,6 +36,9 @@ func (v version) record() (*pb.RoomRecord, error) {
 	}
 	if r.Purpose == pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING {
 		r.Capacity = nil
+	}
+	if v.Clinical {
+		r.Floor = nil
 	}
 	r.Equipment = legacyEquipment(r.Equipment)
 	return &pb.RoomRecord{Room: r, Revision: v.Revision, Archived: v.Archived, ChangedAt: v.ChangedAt.UTC().Format(time.RFC3339Nano)}, nil
@@ -78,8 +82,14 @@ func latest(db *gorm.DB, id string) (version, error) {
 	return v, err
 }
 
+func currentRoomQuery(db *gorm.DB) *gorm.DB {
+	return db.Table("current_rooms").Select("current_rooms.*, COALESCE(sites.clinical, FALSE) AS clinical").
+		Joins("LEFT JOIN sites ON sites.id = COALESCE(details->>'siteId', '')")
+}
+
 func (s *Service) RoomByID(ctx context.Context, req *connect.Request[pb.RoomByIDRequest]) (*connect.Response[pb.RoomRecord], error) {
-	v, err := latest(s.db.WithContext(ctx), req.Msg.Id)
+	var v version
+	err := currentRoomQuery(s.db.WithContext(ctx)).Where("room_id = ?", req.Msg.Id).Take(&v).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("помещение не найдено"))
 	}
@@ -137,7 +147,7 @@ func (s *Service) RoomFetch(ctx context.Context, req *connect.Request[pb.RoomFet
 	if err != nil {
 		return nil, err
 	}
-	q := s.db.WithContext(ctx).Table("current_rooms").Where("room_id > ?", in.AfterId)
+	q := currentRoomQuery(s.db.WithContext(ctx)).Where("room_id > ?", in.AfterId)
 	purposes := in.Purposes
 	if len(purposes) == 0 && in.Purpose != 0 {
 		purposes = []pb.RoomPurpose{in.Purpose}
@@ -158,6 +168,21 @@ func (s *Service) RoomFetch(ctx context.Context, req *connect.Request[pb.RoomFet
 		sites = []string{*in.SiteId}
 	}
 	q = whereIn(q, "COALESCE(details->>'siteId', '')", sites)
+	q = whereIn(q, "room_id", in.RoomIds)
+	if in.Archived != nil {
+		q = q.Where("current_rooms.archived = ?", *in.Archived)
+	}
+	if in.SiteArchived != nil {
+		q = q.Where("COALESCE(sites.archived, FALSE) = ?", *in.SiteArchived)
+	}
+	out := &pb.RoomFetchResponse{}
+	if in.IncludeAvailableFloors && in.AfterId == "" {
+		floor := "(details->>'floor')::integer"
+		if err := q.Session(&gorm.Session{}).Where("sites.clinical IS NOT TRUE AND details->>'floor' IS NOT NULL").
+			Distinct(floor).Order(floor).Pluck(floor, &out.AvailableFloors).Error; err != nil {
+			return nil, err
+		}
+	}
 	floors := in.Floors
 	if len(floors) == 0 && in.Floor != nil {
 		floors = []int32{*in.Floor}
@@ -166,19 +191,14 @@ func (s *Service) RoomFetch(ctx context.Context, req *connect.Request[pb.RoomFet
 	for i, floor := range floors {
 		floorValues[i] = strconv.Itoa(int(floor))
 	}
-	q = whereIn(q, "details->>'floor'", floorValues)
-	q = whereIn(q, "room_id", in.RoomIds)
-	if in.Archived != nil {
-		q = q.Where("archived = ?", *in.Archived)
-	}
-	if in.SiteArchived != nil {
-		q = q.Where("EXISTS (SELECT 1 FROM sites WHERE id = current_rooms.details->>'siteId' AND archived) = ?", *in.SiteArchived)
+	if len(floorValues) != 0 {
+		q = whereIn(q.Where("sites.clinical IS NOT TRUE"), "details->>'floor'", floorValues)
 	}
 	rooms, err := records(q.Order("room_id").Limit(limit + 1))
 	if err != nil {
 		return nil, err
 	}
-	out := &pb.RoomFetchResponse{Rooms: rooms}
+	out.Rooms = rooms
 	if len(rooms) > limit {
 		out.Rooms = rooms[:limit]
 		out.NextAfterId = rooms[limit-1].Room.Id
@@ -237,11 +257,12 @@ func updateRoom(tx *gorm.DB, id string, change func(*pb.RoomRecord) error) (*pb.
 	if err != nil {
 		return nil, err
 	}
-	err = tx.Raw("INSERT INTO room_versions (room_id, details, archived) VALUES (?, ?::jsonb, ?) RETURNING *", id, string(encoded), next.Archived).Scan(&v).Error
+	var saved version
+	err = tx.Raw("INSERT INTO room_versions (room_id, details, archived) VALUES (?, ?::jsonb, ?) RETURNING *", id, string(encoded), next.Archived).Scan(&saved).Error
 	if err != nil {
 		return nil, err
 	}
-	return v.record()
+	return saved.record()
 }
 
 func (s *Service) changeRoom(ctx context.Context, id string, change func(*gorm.DB, *pb.RoomRecord) error) (*connect.Response[pb.RoomRecord], error) {
@@ -302,8 +323,8 @@ func setRoomPlacement(tx *gorm.DB, room, previous *pb.Room, placement *pb.RoomPl
 			return invalid("укажите корпус или клиническую базу либо отдельный адрес")
 		}
 	}
-	var site pb.Site
-	err := tx.Table("sites").Select("archived").Where("id = ?", room.SiteId).Take(&site).Error
+	var site siteRow
+	err := tx.Table("sites").Where("id = ?", room.SiteId).Take(&site).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		if placement == nil {
 			return nil
@@ -319,6 +340,14 @@ func setRoomPlacement(tx *gorm.DB, room, previous *pb.Room, placement *pb.RoomPl
 	}
 	if site.Archived && room.SiteId != previous.GetSiteId() {
 		return connect.NewError(connect.CodeFailedPrecondition, errors.New("корпус или клиническая база находится в архиве"))
+	}
+	if room.Floor != nil {
+		if site.Clinical {
+			return invalid("для клинической базы этаж не указывается")
+		}
+		if room.Ownership == pb.RoomOwnership_ROOM_OWNERSHIP_UNIVERSITY && !slices.Contains(site.Floors, *room.Floor) {
+			return invalid("выберите этаж из справочника корпуса")
+		}
 	}
 	return nil
 }

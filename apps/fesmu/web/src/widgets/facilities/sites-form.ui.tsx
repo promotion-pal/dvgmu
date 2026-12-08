@@ -9,9 +9,11 @@ import { Field, selectClass } from "./fields.ui";
 
 export function SitesForm({ sites, onClose, onSaved, onConflict }: { sites: Site[]; onClose: () => void; onSaved: () => void; onConflict: () => void }) {
     const [selected, setSelected] = useState("");
+    const [clinicalOverride, setClinicalOverride] = useState<boolean>();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const site = sites.find(item => item.id === selected);
+    const clinical = clinicalOverride ?? site?.clinical ?? false;
 
     async function update(save: () => Promise<unknown>) {
         setBusy(true);
@@ -32,9 +34,16 @@ export function SitesForm({ sites, onClose, onSaved, onConflict }: { sites: Site
         event.preventDefault();
         const data = new FormData(event.currentTarget);
         const text = (key: string) => String(data.get(key) ?? "").trim();
+        const floors = text("floors");
+        const numbers = floors ? floors.split(/[\s,]+/).map(value => /^-?\d+$/.test(value) ? Number(value) : NaN) : [];
+        if (numbers.some(value => !Number.isInteger(value) || value < -2147483648 || value > 2147483647)) {
+            setError("Укажите номера этажей целыми числами через запятую.");
+            return;
+        }
         void update(() => roomClient.siteSave({ site: {
             id: site?.id ?? text("id"), name: text("name"), address: text("address"),
-            meetingPoint: text("meetingPoint"), clinical: data.has("clinical"), revision: site?.revision ?? 0n,
+            meetingPoint: text("meetingPoint"), clinical, revision: site?.revision ?? 0n,
+            floors: clinical ? undefined : { numbers },
         } }));
     }
 
@@ -44,6 +53,7 @@ export function SitesForm({ sites, onClose, onSaved, onConflict }: { sites: Site
             <form className="grid gap-4" onSubmit={submit}>
                 <Field title="Корпус или база"><select className={`${selectClass} w-full min-w-0`} value={selected} disabled={busy} onChange={event => {
                     setSelected(event.target.value);
+                    setClinicalOverride(undefined);
                     setError("");
                 }}>
                     <option value="">Добавить корпус или базу</option>
@@ -54,7 +64,10 @@ export function SitesForm({ sites, onClose, onSaved, onConflict }: { sites: Site
                     <Field title="Название"><Input name="name" defaultValue={site?.name} required /></Field>
                     <Field title="Адрес"><Input name="address" defaultValue={site?.address} required /></Field>
                     <Field title="Точка сбора"><Input name="meetingPoint" defaultValue={site?.meetingPoint} /></Field>
-                    <label className="flex items-center gap-2"><input name="clinical" type="checkbox" defaultChecked={site?.clinical} />Клиническая база</label>
+                    <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={clinical} onChange={event => setClinicalOverride(event.target.checked)} />Клиническая база
+                    </label>
+                    {!clinical && <Field title="Этажи корпуса"><Input name="floors" defaultValue={site?.floors?.numbers.join(", ")} placeholder="-1, 0, 1, 2" /></Field>}
                     <div className="flex flex-wrap gap-2">
                         <Button type="submit">Сохранить</Button>
                         {site && <Button type="button" variant="outline" onClick={() => void update(() => roomClient.siteArchive({

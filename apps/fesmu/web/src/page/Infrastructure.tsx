@@ -1,5 +1,3 @@
-import { Link } from "react-router-dom";
-import { ROUTE } from "@/shared/config/path";
 import { Can, useCan } from "@/features/access";
 import { PermissionAction, PermissionSection } from "@/shared/config/permissions";
 import { Button } from "@/shared/ui/button";
@@ -52,10 +50,9 @@ export default function InfrastructurePage() {
     return (
         <CommonWrapper
             title="Инфраструктура"
-            description="Управление помещениями и инфраструктурой"
+            description="Список кабинетов и макет здания"
             action={
                 <div className="flex items-center gap-3">
-                    <Button asChild size="sm" variant="outline"><Link to={ROUTE.FACILITIES}>Реестр помещений</Link></Button>
                     <ViewToggle view={view} onChange={(next) => setView((current) => ({ ...current, view: next }))} />
                     {canEdit && <Button size="icon-sm" variant="ghost" aria-label="Добавить помещение" onClick={() => infrastructureModal.openModal("create")}><PlusIcon /></Button>}
                 </div>
