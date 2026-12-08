@@ -18,13 +18,15 @@ type Client struct {
 func New(client fileconnect.FileServiceClient, token string) *Client {
 	return &Client{client: client, token: token}
 }
-func (c *Client) GenerateTemplateDocument(ctx context.Context, userID int64, kind fileenum.DocumentType, fields map[string]string, rows [][]string) (*fileentity.File, error) {
+func (c *Client) GenerateTemplateDocument(ctx context.Context, userID int64, kind fileenum.DocumentType, fields map[string]string, tables map[string][][]string) (*fileentity.File, error) {
 	if c.token == "" {
 		return nil, fmt.Errorf("internal Files service token is not configured")
 	}
-	templateRows := make([]*filepb.TemplateDocumentRow, 0, len(rows))
-	for _, cells := range rows {
-		templateRows = append(templateRows, &filepb.TemplateDocumentRow{Cells: cells})
+	templateRows := make([]*filepb.TemplateDocumentRow, 0)
+	for section, rows := range tables {
+		for _, cells := range rows {
+			templateRows = append(templateRows, &filepb.TemplateDocumentRow{Cells: cells, Section: section})
+		}
 	}
 	request := connect.NewRequest(&filepb.GenerateTemplateDocumentInternalRequest{UserId: userID, Type: kind, Fields: fields, Rows: templateRows})
 	request.Header().Set("X-Internal-Service-Token", c.token)

@@ -111,7 +111,7 @@ func (s *Service) Generate(ctx context.Context, userID int64, kind fileenum.Docu
 	return s.save(ctx, userID, kind, filename, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", content)
 }
 
-func (s *Service) GenerateTemplateDocument(ctx context.Context, userID int64, kind fileenum.DocumentType, fields map[string]string, rows [][]string) (*models.File, error) {
+func (s *Service) GenerateTemplateDocument(ctx context.Context, userID int64, kind fileenum.DocumentType, fields map[string]string, tables map[string][][]string) (*models.File, error) {
 	if userID <= 0 {
 		return nil, fmt.Errorf("invalid user_id")
 	}
@@ -126,7 +126,7 @@ func (s *Service) GenerateTemplateDocument(ctx context.Context, userID int64, ki
 	if err != nil {
 		return nil, fmt.Errorf("read document template: %w", err)
 	}
-	content, err := renderDOCXWithRows(template, fields, rows)
+	content, err := renderDOCXWithTables(template, fields, tables)
 	if err != nil {
 		return nil, fmt.Errorf("render template document: %w", err)
 	}

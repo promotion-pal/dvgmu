@@ -22,7 +22,7 @@ message GenerateDocumentRequest {
   int64 document_request_id = 3;
 }
 message GenerateDocumentResponse { contract.file.entity.File file = 1; }
-message TemplateDocumentRow { repeated string cells = 1; }
+message TemplateDocumentRow { repeated string cells = 1; string section = 2; }
 message GenerateTemplateDocumentInternalRequest {
   int64 user_id = 1;
   contract.file.enum.DocumentType type = 2;

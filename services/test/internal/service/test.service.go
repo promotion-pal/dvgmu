@@ -23,7 +23,7 @@ type MDM interface {
 }
 
 type DocumentGenerator interface {
-	GenerateTemplateDocument(context.Context, int64, fileenum.DocumentType, map[string]string, [][]string) (*fileentity.File, error)
+	GenerateTemplateDocument(context.Context, int64, fileenum.DocumentType, map[string]string, map[string][][]string) (*fileentity.File, error)
 }
 
 type TestService struct {

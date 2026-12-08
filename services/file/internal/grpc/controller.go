@@ -61,11 +61,15 @@ func (c *Controller) GenerateTemplateDocumentInternal(ctx context.Context, req *
 	if c.internalToken == "" || subtle.ConstantTimeCompare([]byte(req.Header().Get("X-Internal-Service-Token")), []byte(c.internalToken)) != 1 {
 		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("internal service token required"))
 	}
-	rows := make([][]string, 0, len(req.Msg.GetRows()))
+	tables := make(map[string][][]string)
 	for _, row := range req.Msg.GetRows() {
-		rows = append(rows, row.GetCells())
+		section := strings.TrimSpace(row.GetSection())
+		if section == "" {
+			section = "rows"
+		}
+		tables[section] = append(tables[section], row.GetCells())
 	}
-	item, err := c.svc.GenerateTemplateDocument(ctx, req.Msg.GetUserId(), fileenum.DocumentType(req.Msg.GetType()), req.Msg.GetFields(), rows)
+	item, err := c.svc.GenerateTemplateDocument(ctx, req.Msg.GetUserId(), fileenum.DocumentType(req.Msg.GetType()), req.Msg.GetFields(), tables)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
 	}

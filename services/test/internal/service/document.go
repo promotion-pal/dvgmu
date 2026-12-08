@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -49,7 +50,7 @@ func (s *TestService) GenerateTestQuestionDocument(ctx context.Context, userID, 
 		"question_count": strconv.Itoa(len(test.Questions)),
 		"generated_at":   time.Now().In(documentLocation).Format("02.01.2006 15:04"),
 	}
-	return s.documents.GenerateTemplateDocument(ctx, userID, fileenum.DocumentType_DOCUMENT_TYPE_TEST_QUESTION_SHEET, fields, rows)
+	return s.documents.GenerateTemplateDocument(ctx, userID, fileenum.DocumentType_DOCUMENT_TYPE_TEST_QUESTION_SHEET, fields, map[string][][]string{"rows": rows})
 }
 
 func (s *TestService) GenerateSessionResultsDocument(ctx context.Context, userID, sessionID int64) (*fileentity.File, error) {
@@ -103,11 +104,11 @@ func (s *TestService) generateSessionDocument(ctx context.Context, userID, sessi
 	for i, learner := range learners {
 		attempt := learner.attempt
 		if examStatement {
-			correct, grade, rating := "—", "Не явился", "—"
+			correct, grade, rating := "—", "Не явился", ""
 			if attempt != nil {
 				if attempt.Status == "completed" {
-					correct = fmt.Sprintf("%d / %d", attempt.CorrectCount, attempt.TotalCount)
-					grade = gradeTitle(attempt.ScorePercent, test)
+					correct = fmt.Sprintf("%.0f%%", attemptScorePercent(*attempt))
+					grade = abbreviatedGradeTitle(attempt.ScorePercent, test)
 					rank++
 					rating = strconv.Itoa(rank)
 				} else if attempt.Status == "in_progress" {
@@ -153,7 +154,13 @@ func (s *TestService) generateSessionDocument(ctx context.Context, userID, sessi
 		"started_count": strconv.Itoa(int(started)), "completed_count": strconv.Itoa(int(completed)),
 		"average_score": fmt.Sprintf("%.0f%%", average), "generated_at": time.Now().In(documentLocation).Format("02.01.2006 15:04"),
 	}
-	return s.documents.GenerateTemplateDocument(ctx, userID, kind, fields, rows)
+	tables := map[string][][]string{"rows": rows}
+	if examStatement {
+		fields["statement_heading"] = examStatementHeading(session)
+		fields["header_date"] = time.Now().In(documentLocation).Format("02/01/06, 15:04")
+		tables = map[string][][]string{"students": rows, "summary": examStatementSummaryRows(learners, test)}
+	}
+	return s.documents.GenerateTemplateDocument(ctx, userID, kind, fields, tables)
 }
 
 func (s *TestService) sessionDocumentLearners(ctx context.Context, userID int64, session models.Session, testType string, attempts []models.Attempt) ([]documentLearner, error) {
@@ -264,4 +271,151 @@ func formatDocumentTime(t *time.Time) string {
 		return "—"
 	}
 	return t.In(documentLocation).Format("02.01.2006 15:04")
+}
+
+func attemptScorePercent(attempt models.Attempt) float64 {
+	if attempt.TotalCount > 0 {
+		return float64(attempt.CorrectCount) * 100 / float64(attempt.TotalCount)
+	}
+	return attempt.ScorePercent
+}
+
+func abbreviatedGradeTitle(score float64, test models.Test) string {
+	switch gradeTitle(score, test) {
+	case "Отлично":
+		return "Отл."
+	case "Удовлетворительно":
+		return "Удовл."
+	case "Неудовлетворительно":
+		return "Неудовл."
+	default:
+		return "Хорошо"
+	}
+}
+
+type statementGroupStats struct {
+	code        string
+	correct     int
+	total       int
+	completed   int
+	gradePoints int
+	grades      [4]int
+}
+
+func examStatementSummaryRows(learners []documentLearner, test models.Test) [][]string {
+	groups := make(map[string]*statementGroupStats)
+	overall := &statementGroupStats{code: "По варианту"}
+	for _, learner := range learners {
+		code := strings.TrimSpace(learner.groupCode)
+		if code == "" {
+			code = "—"
+		}
+		group := groups[code]
+		if group == nil {
+			group = &statementGroupStats{code: code}
+			groups[code] = group
+		}
+		if learner.attempt == nil || learner.attempt.Status != "completed" {
+			continue
+		}
+		addStatementResult(group, *learner.attempt, test)
+		addStatementResult(overall, *learner.attempt, test)
+	}
+	codes := make([]string, 0, len(groups))
+	for code := range groups {
+		codes = append(codes, code)
+	}
+	sort.Strings(codes)
+	rows := make([][]string, 0, len(codes)+1)
+	for _, code := range codes {
+		rows = append(rows, statementSummaryRow(groups[code]))
+	}
+	rows = append(rows, statementSummaryRow(overall))
+	return rows
+}
+
+func addStatementResult(group *statementGroupStats, attempt models.Attempt, test models.Test) {
+	group.correct += int(attempt.CorrectCount)
+	group.total += int(attempt.TotalCount)
+	group.completed++
+	switch gradeTitle(attempt.ScorePercent, test) {
+	case "Отлично":
+		group.grades[0]++
+		group.gradePoints += 5
+	case "Хорошо":
+		group.grades[1]++
+		group.gradePoints += 4
+	case "Удовлетворительно":
+		group.grades[2]++
+		group.gradePoints += 3
+	default:
+		group.grades[3]++
+		group.gradePoints += 2
+	}
+}
+
+func statementSummaryRow(group *statementGroupStats) []string {
+	correct := "—"
+	average := "—"
+	if group.total > 0 {
+		correct = strings.ReplaceAll(strconv.FormatFloat(float64(group.correct)*100/float64(group.total), 'f', 2, 64), ".", ",") + "%"
+	}
+	if group.completed > 0 {
+		average = strings.ReplaceAll(strconv.FormatFloat(float64(group.gradePoints)/float64(group.completed), 'f', 1, 64), ".", ",")
+	}
+	distribution := make([]string, 4)
+	for i, count := range group.grades {
+		percent := 0
+		if group.completed > 0 {
+			percent = int(math.Round(float64(count) * 100 / float64(group.completed)))
+		}
+		distribution[i] = fmt.Sprintf("%d(%d%%)", count, percent)
+	}
+	return []string{group.code, correct, average, distribution[0], distribution[1], distribution[2], distribution[3]}
+}
+
+func examStatementHeading(session models.Session) string {
+	semester, specialty, form := "", "", ""
+	for _, target := range session.Targets {
+		if semester == "" && strings.TrimSpace(target.Semester) != "" {
+			semester = strings.TrimSpace(target.Semester)
+			semester = strings.TrimSpace(strings.TrimSuffix(strings.ToLower(semester), "семестр"))
+		}
+		if specialty == "" && strings.TrimSpace(target.Specialty) != "" {
+			specialty, form = normalizeStatementSpecialty(target.Specialty)
+		}
+	}
+	title := "Ведомость тестирования"
+	if semester != "" {
+		title += " за " + semester + " семестр"
+	}
+	if specialty != "" {
+		title += " по специальности " + specialty
+	}
+	if form != "" {
+		title += " (" + form + " форма обучения)"
+	}
+	return title
+}
+
+func normalizeStatementSpecialty(value string) (string, string) {
+	specialty := strings.TrimSpace(value)
+	parts := strings.Fields(specialty)
+	if len(parts) > 1 && len(parts[0]) == 8 && strings.Count(parts[0], ".") == 2 {
+		specialty = strings.TrimSpace(strings.TrimPrefix(specialty, parts[0]))
+	}
+	lower := strings.ToLower(specialty)
+	for _, suffix := range []struct{ text, form string }{
+		{"очно-заочное", "очно-заочная"},
+		{"заочное", "заочная"},
+		{"очное", "очная"},
+		{"очно-заочная", "очно-заочная"},
+		{"заочная", "заочная"},
+		{"очная", "очная"},
+	} {
+		if strings.HasSuffix(lower, suffix.text) {
+			return strings.TrimSpace(specialty[:len(specialty)-len(suffix.text)]), suffix.form
+		}
+	}
+	return specialty, ""
 }

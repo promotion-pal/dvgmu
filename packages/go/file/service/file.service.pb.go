@@ -130,6 +130,7 @@ func (x *GenerateDocumentResponse) GetFile() *entity.File {
 type TemplateDocumentRow struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Cells         []string               `protobuf:"bytes,1,rep,name=cells,proto3" json:"cells,omitempty"`
+	Section       string                 `protobuf:"bytes,2,opt,name=section,proto3" json:"section,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -169,6 +170,13 @@ func (x *TemplateDocumentRow) GetCells() []string {
 		return x.Cells
 	}
 	return nil
+}
+
+func (x *TemplateDocumentRow) GetSection() string {
+	if x != nil {
+		return x.Section
+	}
+	return ""
 }
 
 type GenerateTemplateDocumentInternalRequest struct {
@@ -733,9 +741,10 @@ const file_file_service_file_service_proto_rawDesc = "" +
 	"\x04type\x18\x02 \x01(\x0e2 .contract.file.enum.DocumentTypeR\x04type\x12.\n" +
 	"\x13document_request_id\x18\x03 \x01(\x03R\x11documentRequestId\"J\n" +
 	"\x18GenerateDocumentResponse\x12.\n" +
-	"\x04file\x18\x01 \x01(\v2\x1a.contract.file.entity.FileR\x04file\"+\n" +
+	"\x04file\x18\x01 \x01(\v2\x1a.contract.file.entity.FileR\x04file\"E\n" +
 	"\x13TemplateDocumentRow\x12\x14\n" +
-	"\x05cells\x18\x01 \x03(\tR\x05cells\"\xd7\x02\n" +
+	"\x05cells\x18\x01 \x03(\tR\x05cells\x12\x18\n" +
+	"\asection\x18\x02 \x01(\tR\asection\"\xd7\x02\n" +
 	"'GenerateTemplateDocumentInternalRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x124\n" +
 	"\x04type\x18\x02 \x01(\x0e2 .contract.file.enum.DocumentTypeR\x04type\x12b\n" +

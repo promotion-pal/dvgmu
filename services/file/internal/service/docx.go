@@ -14,13 +14,13 @@ import (
 
 var placeholder = regexp.MustCompile(`\{\{\s*([A-Za-z0-9_]+)\s*\}\}`)
 var repeatableRow = regexp.MustCompile(`(?s)<w:tr\b[^>]*>.*?</w:tr>`)
-var repeatRowsMarker = regexp.MustCompile(`\{\{\s*repeat_rows\s*\}\}`)
+var repeatRowsMarker = regexp.MustCompile(`\{\{\s*repeat_([A-Za-z0-9_]+)\s*\}\}`)
 
 func renderDOCX(template []byte, values map[string]string) ([]byte, error) {
-	return renderDOCXWithRows(template, values, nil)
+	return renderDOCXWithTables(template, values, nil)
 }
 
-func renderDOCXWithRows(template []byte, values map[string]string, rows [][]string) ([]byte, error) {
+func renderDOCXWithTables(template []byte, values map[string]string, tables map[string][][]string) ([]byte, error) {
 	r, err := zip.NewReader(bytes.NewReader(template), int64(len(template)))
 	if err != nil {
 		return nil, err
@@ -28,7 +28,7 @@ func renderDOCXWithRows(template []byte, values map[string]string, rows [][]stri
 	var out bytes.Buffer
 	w := zip.NewWriter(&out)
 	missing := map[string]bool{}
-	foundRows := false
+	foundRows := make(map[string]bool)
 	for _, f := range r.File {
 		rc, e := f.Open()
 		if e != nil {
@@ -41,12 +41,14 @@ func renderDOCXWithRows(template []byte, values map[string]string, rows [][]stri
 		}
 		if strings.HasPrefix(f.Name, "word/") && strings.HasSuffix(f.Name, ".xml") {
 			data = repeatableRow.ReplaceAllFunc(data, func(prototype []byte) []byte {
-				if !repeatRowsMarker.Match(prototype) {
+				marker := repeatRowsMarker.FindSubmatch(prototype)
+				if marker == nil {
 					return prototype
 				}
-				foundRows = true
+				section := string(marker[1])
+				foundRows[section] = true
 				var expanded strings.Builder
-				for _, cells := range rows {
+				for _, cells := range tables[section] {
 					row := repeatRowsMarker.ReplaceAllString(string(prototype), "")
 					for i := 1; i <= 16; i++ {
 						value := ""
@@ -84,8 +86,10 @@ func renderDOCXWithRows(template []byte, values map[string]string, rows [][]stri
 	if err = w.Close(); err != nil {
 		return nil, err
 	}
-	if !foundRows && rows != nil {
-		return nil, fmt.Errorf("document template has no repeatable table row")
+	for section := range tables {
+		if !foundRows[section] {
+			return nil, fmt.Errorf("document template has no repeatable row for section %q", section)
+		}
 	}
 	if len(missing) > 0 {
 		keys := make([]string, 0, len(missing))
