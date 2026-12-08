@@ -546,16 +546,17 @@ function TestGroup({ title, description, tests, onIssue, onView, onEdit, onCreat
   onCreate?: () => void;
   headerTools?: ReactNode;
 }) {
-  return <section aria-label={title} className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
-    <header className={headerTools ? "grid gap-3 xl:grid-cols-[minmax(20rem,0.9fr)_minmax(0,2fr)_auto] xl:items-center" : "flex flex-wrap items-center justify-between gap-3"}>
-      <div className="min-w-0"><h3 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{title}</h3><p className="mb-0 mt-1 text-sm text-slate-500">{description}</p></div>
-      {headerTools && <div className="min-w-0">{headerTools}</div>}
-      {onCreate && <div className={headerTools ? "flex justify-start xl:justify-end" : "flex justify-end"}><Button className="h-9 shrink-0 gap-2 px-3 text-sm" onClick={onCreate}><Plus aria-hidden="true" className="size-4" />Создать тест</Button></div>}
+  return <section aria-label={title} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+    <header className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0"><h3 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{title}</h3><p className="mb-0 mt-1 text-sm text-slate-500">{description}</p></div>
+        {onCreate && <Button className="h-9 shrink-0 gap-2 px-3 text-sm" onClick={onCreate}><Plus aria-hidden="true" className="size-4" />Создать тест</Button>}
+      </div>
+      {headerTools && <div className="border-t border-slate-100 pt-3">{headerTools}</div>}
     </header>
-    {tests.length === 0 ? <p className="m-0 rounded-lg bg-slate-50 px-3 py-3 text-sm text-slate-500">В этом блоке пока нет тестов.</p> : <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{tests.map((test) => <TestCard key={test.id.toString()} test={test} onIssue={onIssue} onView={onView} onEdit={onEdit} />)}</div>}
+    {tests.length === 0 ? <p className="m-0 rounded-lg bg-slate-50 px-3 py-3 text-sm text-slate-500">В этом блоке пока нет тестов.</p> : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{tests.map((test) => <TestCard key={test.id.toString()} test={test} onIssue={onIssue} onView={onView} onEdit={onEdit} />)}</div>}
   </section>;
 }
-
 function TestCard({ test, onIssue, onView, onEdit }: { test: TestSummary; onIssue: (test: TestSummary) => void; onView: (test: TestSummary) => void; onEdit: (test: TestSummary) => void }) {
   return <Card className="gap-1.5 rounded-lg bg-slate-50 px-3 py-2.5 shadow-none ring-0">
     <div className="flex items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700"><ClipboardCheck aria-hidden="true" className="size-4" /></span><h4 className="m-0 min-w-0 break-words text-base font-semibold text-slate-900">{test.title}</h4></div>
