@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
 import type { EligibleAssigneeOption } from "@/features/tasks/api";
 import { Button } from "@/shared/ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Textarea } from "@/shared/ui/textarea";
-import { dictionaryCard, selectClass } from "./dictionary-shared";
+import { selectClass } from "./dictionary-shared";
 import { validTaskText } from "./task-text";
 import type { AssigneeCandidates } from "./use-task-assignees";
 
@@ -10,13 +11,41 @@ function assigneeLabel({ userUuid, fullName }: EligibleAssigneeOption) {
   return fullName.trim() || userUuid;
 }
 
-export function TaskAssignment({ candidates, currentAssigneeUuid, pending, onRetry, onAssign }: {
+type AssignmentFormProps = {
   candidates: AssigneeCandidates;
   currentAssigneeUuid: string;
   pending: boolean;
   onRetry: () => void;
   onAssign: (userUuid: string, reason: string) => void;
+};
+
+export function TaskAssignment({ open, onOpenChange, error, ...props }: AssignmentFormProps & {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  error: string;
 }) {
+  const { candidates, currentAssigneeUuid, pending } = props;
+  if (candidates.status === "hidden" || (!open && candidates.status === "loading")) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogTrigger asChild>
+        <Button type="button" size="sm" variant={currentAssigneeUuid ? "outline" : "default"} disabled={pending}>
+          {currentAssigneeUuid ? "Сменить" : "Назначить"}
+        </Button>
+      </DialogTrigger>
+      <DialogContent aria-describedby={undefined}>
+        <DialogTitle className="pr-8">
+          {currentAssigneeUuid ? "Замена исполнителя" : "Назначение исполнителя"}
+        </DialogTitle>
+        <AssignmentForm {...props} />
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AssignmentForm({ candidates, currentAssigneeUuid, pending, onRetry, onAssign }: AssignmentFormProps) {
   const [assignee, setAssignee] = useState("");
   const [reason, setReason] = useState("");
   const replacing = Boolean(currentAssigneeUuid);
@@ -29,13 +58,16 @@ export function TaskAssignment({ candidates, currentAssigneeUuid, pending, onRet
     if (canAssign) onAssign(assignee, replacing ? trimmedReason : "");
   }
 
-  if (candidates.status === "loading" || candidates.status === "hidden") return null;
+  if (candidates.status === "loading") {
+    return <p role="status" className="text-muted-foreground">Загружаем исполнителей…</p>;
+  }
+  if (candidates.status === "hidden") return null;
   if (candidates.status !== "ready") {
     return (
-      <section className={`${dictionaryCard} space-y-2`}>
+      <div className="space-y-2">
         <p role="alert" className="text-sm text-destructive">Не удалось загрузить список исполнителей.</p>
         <Button variant="outline" size="sm" onClick={onRetry}>Повторить</Button>
-      </section>
+      </div>
     );
   }
 
@@ -43,44 +75,41 @@ export function TaskAssignment({ candidates, currentAssigneeUuid, pending, onRet
     .filter(({ userUuid }) => userUuid !== currentAssigneeUuid)
     .sort((a, b) => assigneeLabel(a).localeCompare(assigneeLabel(b), "ru"));
 
+  if (available.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {replacing ? "В направлении нет других доступных исполнителей." : "В направлении нет доступных исполнителей."}
+      </p>
+    );
+  }
+
   return (
-    <section aria-labelledby="queue-task-assignment" className={`${dictionaryCard} space-y-3`}>
-      <h2 id="queue-task-assignment" className="text-lg font-semibold">
-        {replacing ? "Замена исполнителя" : "Назначение исполнителя"}
-      </h2>
-      {available.length > 0 ? (
-        <form className="flex flex-wrap items-end gap-3" onSubmit={submit}>
-          <label className="grid min-w-0 flex-1 gap-1.5 text-sm font-medium sm:max-w-sm">
-            {replacing ? "Новый исполнитель" : "Исполнитель"}
-            <select
-              className={selectClass}
-              value={assignee}
-              onChange={({ target }) => setAssignee(target.value)}
-              disabled={pending}
-              required
-            >
-              <option value="">Выберите исполнителя</option>
-              {available.map((candidate) => (
-                <option key={candidate.userUuid} value={candidate.userUuid}>{assigneeLabel(candidate)}</option>
-              ))}
-            </select>
-          </label>
-          {replacing && (
-            <label className="grid min-w-0 basis-full gap-1.5 text-sm font-medium">
-              Причина смены исполнителя
-              <Textarea rows={2} value={reason} onChange={({ target }) => setReason(target.value)} required disabled={pending} />
-              <span className="text-muted-foreground">До 4000 символов</span>
-            </label>
-          )}
-          <Button type="submit" disabled={!canAssign}>
-            {pending ? "Сохраняем…" : replacing ? "Сменить исполнителя" : "Назначить"}
-          </Button>
-        </form>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {replacing ? "В направлении нет других доступных исполнителей." : "В направлении нет доступных исполнителей."}
-        </p>
+    <form className="grid gap-3" onSubmit={submit}>
+      <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+        {replacing ? "Новый исполнитель" : "Исполнитель"}
+        <select
+          className={selectClass}
+          value={assignee}
+          onChange={({ target }) => setAssignee(target.value)}
+          disabled={pending}
+          required
+        >
+          <option value="">Выберите исполнителя</option>
+          {available.map((candidate) => (
+            <option key={candidate.userUuid} value={candidate.userUuid}>{assigneeLabel(candidate)}</option>
+          ))}
+        </select>
+      </label>
+      {replacing && (
+        <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+          Причина смены исполнителя
+          <Textarea rows={2} value={reason} onChange={({ target }) => setReason(target.value)} required disabled={pending} />
+          <span className="text-muted-foreground">До 4000 символов</span>
+        </label>
       )}
-    </section>
+      <Button type="submit" className="justify-self-end" disabled={!canAssign}>
+        {pending ? "Сохраняем…" : replacing ? "Сменить исполнителя" : "Назначить"}
+      </Button>
+    </form>
   );
 }

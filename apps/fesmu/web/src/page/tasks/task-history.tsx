@@ -33,9 +33,9 @@ export function QueueTaskHistory({ queueCode, uuid, priorityNames }: { queueCode
               <li key={String(event.id)} className="space-y-1 text-sm wrap-anywhere">
                 <p className="font-medium">{historyLabels.get(event.kind) ?? event.kind}</p>
                 <p className="text-muted-foreground"><TaskTime value={event.createdAt} /></p>
-                {event.actorUuid && <p>Автор действия · {event.actorUuid}</p>}
-                {event.previousAssigneeUuid && <p>Прежний исполнитель · {event.previousAssigneeUuid}</p>}
-                {event.assigneeUuid && <p>{event.previousAssigneeUuid ? "Новый исполнитель" : "Исполнитель"} · {event.assigneeUuid}</p>}
+                {event.actorUuid && <p>Автор действия · {event.actorFullName || "Имя недоступно"}</p>}
+                {event.previousAssigneeUuid && <p>Прежний исполнитель · {event.previousAssigneeFullName || "Имя недоступно"}</p>}
+                {event.assigneeUuid && <p>{event.previousAssigneeUuid ? "Новый исполнитель" : "Исполнитель"} · {event.assigneeFullName || "Имя недоступно"}</p>}
                 {(event.fromQueueCode || event.toQueueCode) && (
                   <p>Очередь · {[event.fromQueueCode, event.toQueueCode].filter(Boolean).join(" → ")}</p>
                 )}

@@ -19,6 +19,7 @@ import (
 type Applicant struct {
 	ID           string
 	DepartmentID string
+	FullName     string
 }
 
 type ApplicantResolver struct {
@@ -85,7 +86,8 @@ func (r *ApplicantResolver) ResolveApplicant(ctx context.Context, uuid string) (
 }
 
 func applicantFromProfile(profile *mdm.UserFetchByUUIDResponse) Applicant {
-	applicant := Applicant{ID: profile.GetUser().GetUuid()}
+	user := profile.GetUser()
+	applicant := Applicant{ID: user.GetUuid(), FullName: strings.Join(strings.Fields(strings.Join([]string{user.GetLastName(), user.GetFirstName(), user.GetPatronymic()}, " ")), " ")}
 	departments := profile.GetDepartments()
 	if len(departments) == 1 && departments[0] != mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_UNSPECIFIED {
 		applicant.DepartmentID = departments[0].String()

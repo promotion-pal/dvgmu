@@ -33,6 +33,8 @@ service TaskService {
   rpc ListTaskClarifications(ListTaskClarificationsRequest) returns (ListTaskClarificationsResponse);
   rpc RequestTaskClarification(RequestTaskClarificationRequest) returns (RequestTaskClarificationResponse);
   rpc AnswerTaskClarification(AnswerTaskClarificationRequest) returns (AnswerTaskClarificationResponse);
+  rpc AddTaskWorkNote(AddTaskWorkNoteRequest) returns (AddTaskWorkNoteResponse);
+  rpc ListTaskWorkNotes(ListTaskWorkNotesRequest) returns (ListTaskWorkNotesResponse);
   rpc StartTask(StartTaskRequest) returns (StartTaskResponse);
   rpc ListTaskResultReviews(ListTaskResultReviewsRequest) returns (ListTaskResultReviewsResponse);
   rpc GetTaskResultReview(GetTaskResultReviewRequest) returns (GetTaskResultReviewResponse);
@@ -493,6 +495,9 @@ message QueueTaskHistoryEvent {
   optional int64 priority_id = 11;
   google.protobuf.Timestamp previous_due_at = 12;
   google.protobuf.Timestamp due_at = 13;
+  string actor_full_name = 14;
+  string previous_assignee_full_name = 15;
+  string assignee_full_name = 16;
 }
 
 message DisputeTaskResultRequest {
@@ -565,4 +570,31 @@ message ListTaskResultReviewsResponse {
   // Open reviews for the caller, ordered by deadline, soonest first.
   repeated TaskResultReviewListItem reviews = 1;
   TaskResultReviewsCursor next_cursor = 2;
+}
+
+message AddTaskWorkNoteRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  string text = 3;
+}
+
+message AddTaskWorkNoteResponse {
+  int64 version = 1;
+}
+
+message ListTaskWorkNotesRequest {
+  string uuid = 1;
+  int64 before_id = 2;
+}
+
+message TaskWorkNote {
+  int64 id = 1;
+  string text = 2;
+  string author_name = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message ListTaskWorkNotesResponse {
+  repeated TaskWorkNote notes = 1;
+  int64 next_before_id = 2;
 }

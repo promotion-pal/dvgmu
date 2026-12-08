@@ -92,6 +92,12 @@ const (
 	// TaskServiceAnswerTaskClarificationProcedure is the fully-qualified name of the TaskService's
 	// AnswerTaskClarification RPC.
 	TaskServiceAnswerTaskClarificationProcedure = "/tasks.service.TaskService/AnswerTaskClarification"
+	// TaskServiceAddTaskWorkNoteProcedure is the fully-qualified name of the TaskService's
+	// AddTaskWorkNote RPC.
+	TaskServiceAddTaskWorkNoteProcedure = "/tasks.service.TaskService/AddTaskWorkNote"
+	// TaskServiceListTaskWorkNotesProcedure is the fully-qualified name of the TaskService's
+	// ListTaskWorkNotes RPC.
+	TaskServiceListTaskWorkNotesProcedure = "/tasks.service.TaskService/ListTaskWorkNotes"
 	// TaskServiceStartTaskProcedure is the fully-qualified name of the TaskService's StartTask RPC.
 	TaskServiceStartTaskProcedure = "/tasks.service.TaskService/StartTask"
 	// TaskServiceListTaskResultReviewsProcedure is the fully-qualified name of the TaskService's
@@ -140,6 +146,8 @@ type TaskServiceClient interface {
 	ListTaskClarifications(context.Context, *connect.Request[service.ListTaskClarificationsRequest]) (*connect.Response[service.ListTaskClarificationsResponse], error)
 	RequestTaskClarification(context.Context, *connect.Request[service.RequestTaskClarificationRequest]) (*connect.Response[service.RequestTaskClarificationResponse], error)
 	AnswerTaskClarification(context.Context, *connect.Request[service.AnswerTaskClarificationRequest]) (*connect.Response[service.AnswerTaskClarificationResponse], error)
+	AddTaskWorkNote(context.Context, *connect.Request[service.AddTaskWorkNoteRequest]) (*connect.Response[service.AddTaskWorkNoteResponse], error)
+	ListTaskWorkNotes(context.Context, *connect.Request[service.ListTaskWorkNotesRequest]) (*connect.Response[service.ListTaskWorkNotesResponse], error)
 	StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error)
 	ListTaskResultReviews(context.Context, *connect.Request[service.ListTaskResultReviewsRequest]) (*connect.Response[service.ListTaskResultReviewsResponse], error)
 	GetTaskResultReview(context.Context, *connect.Request[service.GetTaskResultReviewRequest]) (*connect.Response[service.GetTaskResultReviewResponse], error)
@@ -286,6 +294,18 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(taskServiceMethods.ByName("AnswerTaskClarification")),
 			connect.WithClientOptions(opts...),
 		),
+		addTaskWorkNote: connect.NewClient[service.AddTaskWorkNoteRequest, service.AddTaskWorkNoteResponse](
+			httpClient,
+			baseURL+TaskServiceAddTaskWorkNoteProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("AddTaskWorkNote")),
+			connect.WithClientOptions(opts...),
+		),
+		listTaskWorkNotes: connect.NewClient[service.ListTaskWorkNotesRequest, service.ListTaskWorkNotesResponse](
+			httpClient,
+			baseURL+TaskServiceListTaskWorkNotesProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("ListTaskWorkNotes")),
+			connect.WithClientOptions(opts...),
+		),
 		startTask: connect.NewClient[service.StartTaskRequest, service.StartTaskResponse](
 			httpClient,
 			baseURL+TaskServiceStartTaskProcedure,
@@ -354,6 +374,8 @@ type taskServiceClient struct {
 	listTaskClarifications   *connect.Client[service.ListTaskClarificationsRequest, service.ListTaskClarificationsResponse]
 	requestTaskClarification *connect.Client[service.RequestTaskClarificationRequest, service.RequestTaskClarificationResponse]
 	answerTaskClarification  *connect.Client[service.AnswerTaskClarificationRequest, service.AnswerTaskClarificationResponse]
+	addTaskWorkNote          *connect.Client[service.AddTaskWorkNoteRequest, service.AddTaskWorkNoteResponse]
+	listTaskWorkNotes        *connect.Client[service.ListTaskWorkNotesRequest, service.ListTaskWorkNotesResponse]
 	startTask                *connect.Client[service.StartTaskRequest, service.StartTaskResponse]
 	listTaskResultReviews    *connect.Client[service.ListTaskResultReviewsRequest, service.ListTaskResultReviewsResponse]
 	getTaskResultReview      *connect.Client[service.GetTaskResultReviewRequest, service.GetTaskResultReviewResponse]
@@ -468,6 +490,16 @@ func (c *taskServiceClient) AnswerTaskClarification(ctx context.Context, req *co
 	return c.answerTaskClarification.CallUnary(ctx, req)
 }
 
+// AddTaskWorkNote calls tasks.service.TaskService.AddTaskWorkNote.
+func (c *taskServiceClient) AddTaskWorkNote(ctx context.Context, req *connect.Request[service.AddTaskWorkNoteRequest]) (*connect.Response[service.AddTaskWorkNoteResponse], error) {
+	return c.addTaskWorkNote.CallUnary(ctx, req)
+}
+
+// ListTaskWorkNotes calls tasks.service.TaskService.ListTaskWorkNotes.
+func (c *taskServiceClient) ListTaskWorkNotes(ctx context.Context, req *connect.Request[service.ListTaskWorkNotesRequest]) (*connect.Response[service.ListTaskWorkNotesResponse], error) {
+	return c.listTaskWorkNotes.CallUnary(ctx, req)
+}
+
 // StartTask calls tasks.service.TaskService.StartTask.
 func (c *taskServiceClient) StartTask(ctx context.Context, req *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error) {
 	return c.startTask.CallUnary(ctx, req)
@@ -529,6 +561,8 @@ type TaskServiceHandler interface {
 	ListTaskClarifications(context.Context, *connect.Request[service.ListTaskClarificationsRequest]) (*connect.Response[service.ListTaskClarificationsResponse], error)
 	RequestTaskClarification(context.Context, *connect.Request[service.RequestTaskClarificationRequest]) (*connect.Response[service.RequestTaskClarificationResponse], error)
 	AnswerTaskClarification(context.Context, *connect.Request[service.AnswerTaskClarificationRequest]) (*connect.Response[service.AnswerTaskClarificationResponse], error)
+	AddTaskWorkNote(context.Context, *connect.Request[service.AddTaskWorkNoteRequest]) (*connect.Response[service.AddTaskWorkNoteResponse], error)
+	ListTaskWorkNotes(context.Context, *connect.Request[service.ListTaskWorkNotesRequest]) (*connect.Response[service.ListTaskWorkNotesResponse], error)
 	StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error)
 	ListTaskResultReviews(context.Context, *connect.Request[service.ListTaskResultReviewsRequest]) (*connect.Response[service.ListTaskResultReviewsResponse], error)
 	GetTaskResultReview(context.Context, *connect.Request[service.GetTaskResultReviewRequest]) (*connect.Response[service.GetTaskResultReviewResponse], error)
@@ -671,6 +705,18 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(taskServiceMethods.ByName("AnswerTaskClarification")),
 		connect.WithHandlerOptions(opts...),
 	)
+	taskServiceAddTaskWorkNoteHandler := connect.NewUnaryHandler(
+		TaskServiceAddTaskWorkNoteProcedure,
+		svc.AddTaskWorkNote,
+		connect.WithSchema(taskServiceMethods.ByName("AddTaskWorkNote")),
+		connect.WithHandlerOptions(opts...),
+	)
+	taskServiceListTaskWorkNotesHandler := connect.NewUnaryHandler(
+		TaskServiceListTaskWorkNotesProcedure,
+		svc.ListTaskWorkNotes,
+		connect.WithSchema(taskServiceMethods.ByName("ListTaskWorkNotes")),
+		connect.WithHandlerOptions(opts...),
+	)
 	taskServiceStartTaskHandler := connect.NewUnaryHandler(
 		TaskServiceStartTaskProcedure,
 		svc.StartTask,
@@ -757,6 +803,10 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 			taskServiceRequestTaskClarificationHandler.ServeHTTP(w, r)
 		case TaskServiceAnswerTaskClarificationProcedure:
 			taskServiceAnswerTaskClarificationHandler.ServeHTTP(w, r)
+		case TaskServiceAddTaskWorkNoteProcedure:
+			taskServiceAddTaskWorkNoteHandler.ServeHTTP(w, r)
+		case TaskServiceListTaskWorkNotesProcedure:
+			taskServiceListTaskWorkNotesHandler.ServeHTTP(w, r)
 		case TaskServiceStartTaskProcedure:
 			taskServiceStartTaskHandler.ServeHTTP(w, r)
 		case TaskServiceListTaskResultReviewsProcedure:
@@ -862,6 +912,14 @@ func (UnimplementedTaskServiceHandler) RequestTaskClarification(context.Context,
 
 func (UnimplementedTaskServiceHandler) AnswerTaskClarification(context.Context, *connect.Request[service.AnswerTaskClarificationRequest]) (*connect.Response[service.AnswerTaskClarificationResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.AnswerTaskClarification is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) AddTaskWorkNote(context.Context, *connect.Request[service.AddTaskWorkNoteRequest]) (*connect.Response[service.AddTaskWorkNoteResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.AddTaskWorkNote is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) ListTaskWorkNotes(context.Context, *connect.Request[service.ListTaskWorkNotesRequest]) (*connect.Response[service.ListTaskWorkNotesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.ListTaskWorkNotes is not implemented"))
 }
 
 func (UnimplementedTaskServiceHandler) StartTask(context.Context, *connect.Request[service.StartTaskRequest]) (*connect.Response[service.StartTaskResponse], error) {

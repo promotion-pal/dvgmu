@@ -195,7 +195,7 @@ func (c *TaskController) rpcError(err error, failureMessage string) error {
 	case errors.Is(err, storage.ErrTaskServiceUnavailable), errors.Is(err, storage.ErrTaskDefaultsMissing),
 		errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, storage.ErrTaskScheduleUnavailable), errors.Is(err, storage.ErrTaskPriorityUnavailable), errors.Is(err, storage.ErrResultRatingUnavailable), errors.Is(err, storage.ErrResultDisputeUnavailable), errors.Is(err, storage.ErrResultReviewUnavailable), errors.Is(err, storage.ErrClarificationUnavailable), errors.Is(err, storage.ErrTaskStartUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable),
+	case errors.Is(err, storage.ErrTaskWorkNoteUnavailable), errors.Is(err, storage.ErrTaskScheduleUnavailable), errors.Is(err, storage.ErrTaskPriorityUnavailable), errors.Is(err, storage.ErrResultRatingUnavailable), errors.Is(err, storage.ErrResultDisputeUnavailable), errors.Is(err, storage.ErrResultReviewUnavailable), errors.Is(err, storage.ErrClarificationUnavailable), errors.Is(err, storage.ErrTaskStartUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable),
 		errors.Is(err, storage.ErrTaskCompleteUnavailable), errors.Is(err, storage.ErrCompleteStatusesUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, storage.ErrTaskFormChanged), errors.Is(err, storage.ErrTaskVersionConflict):

@@ -3,6 +3,8 @@ package grpc
 import (
 	"context"
 	"encoding/json"
+	"maps"
+	"slices"
 
 	"connectrpc.com/connect"
 	"dvgmu/tasks/internal/domain/models"
@@ -21,6 +23,7 @@ func (c *TaskController) GetQueueTaskHistory(ctx context.Context, req *connect.R
 		return nil, c.taskReadError(err, failureMessage)
 	}
 	response := &api.GetQueueTaskHistoryResponse{NextAfterId: next}
+	userIDs := make(map[string]struct{})
 	for _, event := range events {
 		var data struct {
 			models.TaskScheduleHistoryData
@@ -40,6 +43,18 @@ func (c *TaskController) GetQueueTaskHistory(ctx context.Context, req *connect.R
 			PreviousPriorityId: data.PreviousPriorityID, PriorityId: data.PriorityID,
 			PreviousDueAt: optionalTimestamp(data.PreviousDueAt), DueAt: optionalTimestamp(data.DueAt),
 		})
+		for _, id := range []*string{event.ActorID, data.PreviousAssigneeUUID, data.AssigneeUUID} {
+			if id != nil && *id != "" {
+				userIDs[*id] = struct{}{}
+			}
+		}
+	}
+
+	names := c.applicant.LookupUserNames(ctx, slices.Collect(maps.Keys(userIDs)))
+	for _, event := range response.Events {
+		event.ActorFullName = names[event.GetActorUuid()]
+		event.PreviousAssigneeFullName = names[event.GetPreviousAssigneeUuid()]
+		event.AssigneeFullName = names[event.GetAssigneeUuid()]
 	}
 	return connect.NewResponse(response), nil
 }

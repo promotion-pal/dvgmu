@@ -185,6 +185,7 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
   const { search } = useLocation();
   const [state, setState] = useState<CardState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [assignmentOpen, setAssignmentOpen] = useState(false);
   const task = state.status === "ready" ? state.data.task : undefined;
   const assigneeUuid = state.status === "ready" ? state.data.assigneeUuid ?? "" : "";
   const { candidates, reload: reloadAssignees } = useTaskAssignees(task && (!task.completedAt || assigneeUuid) ? uuid : undefined);
@@ -193,12 +194,15 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
     : undefined;
 
   function refresh() {
+    setAssignmentOpen(false);
     setState({ status: "loading" });
     setAttempt((count) => count + 1);
     reloadAssignees();
   }
 
-  const { pending, error, run } = useTaskAction(refresh);
+  const { pending: actionPending, error, run } = useTaskAction(refresh);
+  const { pending: assignmentPending, error: assignmentError, run: assign } = useTaskAction(refresh);
+  const pending = actionPending || assignmentPending;
   const priorities = useTaskRequest(getPriorities, uuid);
   const priorityEntries = priorities.state.status === "ready" ? priorities.state.data : undefined;
 
@@ -240,6 +244,29 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
           <TaskDetails
             data={state.data}
             assignee={assigneeName || assigneeUuid}
+            assigneeAction={!task.completedAt && (
+              <TaskAssignment
+                candidates={candidates}
+                open={assignmentOpen}
+                onOpenChange={setAssignmentOpen}
+                currentAssigneeUuid={assigneeUuid}
+                pending={pending}
+                error={assignmentError}
+                onRetry={reloadAssignees}
+                onAssign={(userUuid, reason) => void assign(
+                  () => taskClient.assignTask({
+                    uuid,
+                    assigneeUuid: userUuid,
+                    expectedVersion: task.version,
+                    replaceExisting: Boolean(assigneeUuid),
+                    reason,
+                  }, taskCallOptions),
+                  assigneeUuid
+                    ? "Не удалось заменить исполнителя. Попробуйте ещё раз."
+                    : "Не удалось назначить исполнителя. Попробуйте ещё раз.",
+                )}
+              />
+            )}
             routingOutcome={state.data.routingOutcome}
           />
           <TaskSchedule
@@ -272,26 +299,7 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
         )} />
       )}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {task && !task.completedAt && (
-        <TaskAssignment
-          candidates={candidates}
-          currentAssigneeUuid={assigneeUuid}
-          pending={pending}
-          onRetry={reloadAssignees}
-          onAssign={(userUuid, reason) => void run(
-            () => taskClient.assignTask({
-              uuid,
-              assigneeUuid: userUuid,
-              expectedVersion: task.version,
-              replaceExisting: Boolean(assigneeUuid),
-              reason,
-            }, taskCallOptions),
-            assigneeUuid
-              ? "Не удалось заменить исполнителя. Попробуйте ещё раз."
-              : "Не удалось назначить исполнителя. Попробуйте ещё раз.",
-          )}
-        />
-      )}
+      {state.status === "ready" && assignmentError && !assignmentOpen && <p role="alert" className="text-sm text-destructive">{assignmentError}</p>}
     </>
   );
 }

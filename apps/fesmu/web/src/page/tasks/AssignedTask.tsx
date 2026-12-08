@@ -9,6 +9,7 @@ import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 import { dictionaryCard, dictionaryPage } from "./dictionary-shared";
+import { TaskWorkNotes } from "./task-work-notes";
 import { TaskClarifications } from "./task-clarifications";
 import { TaskDetails } from "./task-details";
 import { TaskResultReview } from "./task-result-review";
@@ -88,6 +89,10 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
           )}
           <TaskResultReview uuid={uuid} resultShown={Boolean(task.result)} action={{ pending, run }} onRefresh={retry} />
           <TaskClarifications task={task} mode="assignee" canRequest={state.data.canRequestClarification} pending={pending} run={run} />
+          <TaskWorkNotes uuid={uuid} canAdd={!task.completedAt} pending={pending} onAdd={(text) => void run(
+            () => taskClient.addTaskWorkNote({ uuid, expectedVersion: task.version, text }, taskCallOptions),
+            "Не удалось сохранить заметку.",
+          )} />
         </>
       )}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

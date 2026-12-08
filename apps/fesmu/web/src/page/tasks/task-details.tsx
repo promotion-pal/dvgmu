@@ -14,9 +14,10 @@ const routingIssueLabels = new Map([
   ["queue_inactive", "Очередь маршрута неактивна"],
 ]);
 
-export function TaskDetails({ data: { task, serviceName, statusName, statusColor, priorityName, formSchema }, assignee, routingOutcome }: {
+export function TaskDetails({ data: { task, serviceName, statusName, statusColor, priorityName, formSchema }, assignee, assigneeAction, routingOutcome }: {
   data: Pick<GetMyTaskResponse, "task" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "formSchema">;
   assignee?: string;
+  assigneeAction?: ReactNode;
   routingOutcome?: string;
 }) {
   if (!task) return null;
@@ -38,7 +39,14 @@ export function TaskDetails({ data: { task, serviceName, statusName, statusColor
         <Detail label="Приоритет">{priorityName}</Detail>
         <Detail label="Дата подачи"><TaskTime value={task.createdAt} /></Detail>
         <Detail label="Последнее обновление"><TaskTime value={task.updatedAt} /></Detail>
-        {assignee !== undefined && <Detail label="Исполнитель">{assignee || "Не назначен"}</Detail>}
+        {assignee !== undefined && (
+          <Detail label="Исполнитель">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>{assignee || "Не назначен"}</span>
+              {assigneeAction}
+            </div>
+          </Detail>
+        )}
         {routingIssue && <Detail label="Первичная маршрутизация">{routingIssue}</Detail>}
         {task.completedAt && <Detail label="Дата завершения"><TaskTime value={task.completedAt} /></Detail>}
         {task.sla && (
