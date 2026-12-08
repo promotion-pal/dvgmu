@@ -18,6 +18,7 @@ type TaskListItem struct {
 	ResultSubmittedAt *time.Time
 	FirstResponseAt   *time.Time
 	CompletedAt       *time.Time
+	AssigneeUUID      *string
 }
 
 type TaskDetails struct {
@@ -29,8 +30,8 @@ type TaskDetails struct {
 	FormVersion             int64
 	ExtraFields             string
 	FormSchema              *string
-	AssigneeUUID            *string
 	Result                  *string
+	ResultReturnReason      string
 	DisputeDueAt            *time.Time
 	ResultRating            *int32
 	CanRateResult           bool
@@ -38,6 +39,8 @@ type TaskDetails struct {
 	CanStart                bool
 	CanComplete             bool
 	CanRequestClarification bool
+	CanUpdatePriority       bool
+	CanUpdateDeadline       bool
 }
 
 type TaskListCursor struct {

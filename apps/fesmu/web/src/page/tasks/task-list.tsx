@@ -8,7 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { TaskTime } from "./task-time";
 import { formatResponseTime, slaStateLabel } from "./task-sla";
 
-type TaskSummary = Pick<MyTaskListItem, "uuid" | "number" | "title" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "createdAt" | "sla">;
+type TaskSummary = Pick<MyTaskListItem, "uuid" | "number" | "title" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "createdAt" | "sla"> & { assigneeUuid?: string; assigneeFullName?: string };
 
 type ListState<Cursor> = {
   status: "loading" | "ready" | "error" | "denied";
@@ -16,12 +16,13 @@ type ListState<Cursor> = {
   nextCursor?: Cursor;
 };
 
-export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, onDenied }: {
+export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, onDenied, showAssignee }: {
   loadTasks: (after: Cursor | undefined, signal: AbortSignal) => Promise<{ tasks: TaskSummary[]; nextCursor?: Cursor }>;
   taskPath: string;
   search: string;
   emptyMessage: string;
   onDenied?: () => void;
+  showAssignee?: boolean;
 }) {
   const [state, setState] = useState<ListState<Cursor>>({ status: "loading", tasks: [] });
   const [page, setPage] = useState<{ after?: Cursor }>({});
@@ -96,6 +97,7 @@ export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, on
             <div className="grid content-start gap-1 text-sm">
               <div><StatusBadge name={task.statusName} color={task.statusColor} /></div>
               <p className="wrap-anywhere text-muted-foreground">Приоритет · {task.priorityName}</p>
+              {showAssignee && <p className="wrap-anywhere text-muted-foreground">Исполнитель · {task.assigneeFullName || (task.assigneeUuid ? "Имя недоступно" : "Не назначен")}</p>}
               <p className="text-muted-foreground">Подана <TaskTime value={task.createdAt} /></p>
               {task.sla && (
                 <>

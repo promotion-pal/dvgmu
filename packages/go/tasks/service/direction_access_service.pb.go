@@ -24,10 +24,12 @@ const (
 type DirectionAccessRole int32
 
 const (
-	DirectionAccessRole_DIRECTION_ACCESS_ROLE_UNSPECIFIED DirectionAccessRole = 0
-	DirectionAccessRole_DIRECTION_ACCESS_ROLE_ASSIGNER    DirectionAccessRole = 1
-	DirectionAccessRole_DIRECTION_ACCESS_ROLE_EXECUTOR    DirectionAccessRole = 2
-	DirectionAccessRole_DIRECTION_ACCESS_ROLE_REGISTRAR   DirectionAccessRole = 3
+	DirectionAccessRole_DIRECTION_ACCESS_ROLE_UNSPECIFIED     DirectionAccessRole = 0
+	DirectionAccessRole_DIRECTION_ACCESS_ROLE_ASSIGNER        DirectionAccessRole = 1
+	DirectionAccessRole_DIRECTION_ACCESS_ROLE_EXECUTOR        DirectionAccessRole = 2
+	DirectionAccessRole_DIRECTION_ACCESS_ROLE_REGISTRAR       DirectionAccessRole = 3
+	DirectionAccessRole_DIRECTION_ACCESS_ROLE_PRIORITY_EDITOR DirectionAccessRole = 4
+	DirectionAccessRole_DIRECTION_ACCESS_ROLE_DEADLINE_EDITOR DirectionAccessRole = 5
 )
 
 // Enum value maps for DirectionAccessRole.
@@ -37,12 +39,16 @@ var (
 		1: "DIRECTION_ACCESS_ROLE_ASSIGNER",
 		2: "DIRECTION_ACCESS_ROLE_EXECUTOR",
 		3: "DIRECTION_ACCESS_ROLE_REGISTRAR",
+		4: "DIRECTION_ACCESS_ROLE_PRIORITY_EDITOR",
+		5: "DIRECTION_ACCESS_ROLE_DEADLINE_EDITOR",
 	}
 	DirectionAccessRole_value = map[string]int32{
-		"DIRECTION_ACCESS_ROLE_UNSPECIFIED": 0,
-		"DIRECTION_ACCESS_ROLE_ASSIGNER":    1,
-		"DIRECTION_ACCESS_ROLE_EXECUTOR":    2,
-		"DIRECTION_ACCESS_ROLE_REGISTRAR":   3,
+		"DIRECTION_ACCESS_ROLE_UNSPECIFIED":     0,
+		"DIRECTION_ACCESS_ROLE_ASSIGNER":        1,
+		"DIRECTION_ACCESS_ROLE_EXECUTOR":        2,
+		"DIRECTION_ACCESS_ROLE_REGISTRAR":       3,
+		"DIRECTION_ACCESS_ROLE_PRIORITY_EDITOR": 4,
+		"DIRECTION_ACCESS_ROLE_DEADLINE_EDITOR": 5,
 	}
 )
 
@@ -410,12 +416,14 @@ const file_tasks_service_direction_access_service_proto_rawDesc = "" +
 	"\fdirection_id\x18\x01 \x01(\x03R\vdirectionId\x126\n" +
 	"\x04role\x18\x02 \x01(\x0e2\".tasks.service.DirectionAccessRoleR\x04role\x12\x1b\n" +
 	"\tuser_uuid\x18\x03 \x01(\tR\buserUuid\"\x1f\n" +
-	"\x1dRevokeDirectionAccessResponse*\xa9\x01\n" +
+	"\x1dRevokeDirectionAccessResponse*\xff\x01\n" +
 	"\x13DirectionAccessRole\x12%\n" +
 	"!DIRECTION_ACCESS_ROLE_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eDIRECTION_ACCESS_ROLE_ASSIGNER\x10\x01\x12\"\n" +
 	"\x1eDIRECTION_ACCESS_ROLE_EXECUTOR\x10\x02\x12#\n" +
-	"\x1fDIRECTION_ACCESS_ROLE_REGISTRAR\x10\x032\xeb\x02\n" +
+	"\x1fDIRECTION_ACCESS_ROLE_REGISTRAR\x10\x03\x12)\n" +
+	"%DIRECTION_ACCESS_ROLE_PRIORITY_EDITOR\x10\x04\x12)\n" +
+	"%DIRECTION_ACCESS_ROLE_DEADLINE_EDITOR\x10\x052\xeb\x02\n" +
 	"\x16DirectionAccessService\x12o\n" +
 	"\x14GrantDirectionAccess\x12*.tasks.service.GrantDirectionAccessRequest\x1a+.tasks.service.GrantDirectionAccessResponse\x12l\n" +
 	"\x13ListDirectionAccess\x12).tasks.service.ListDirectionAccessRequest\x1a*.tasks.service.ListDirectionAccessResponse\x12r\n" +

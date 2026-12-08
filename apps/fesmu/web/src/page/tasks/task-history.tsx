@@ -8,7 +8,7 @@ import { historyLabels } from "./task-history-labels";
 import { TaskTime } from "./task-time";
 import { useTaskRequest } from "./use-task-request";
 
-export function QueueTaskHistory({ queueCode, uuid }: { queueCode: string; uuid: string }) {
+export function QueueTaskHistory({ queueCode, uuid, priorityNames }: { queueCode: string; uuid: string; priorityNames: Map<bigint, string> }) {
   const load = useCallback(async (uuid: string, options: CallOptions) => {
     const events: QueueTaskHistoryEvent[] = [];
     let afterId = 0n;
@@ -39,6 +39,8 @@ export function QueueTaskHistory({ queueCode, uuid }: { queueCode: string; uuid:
                 {(event.fromQueueCode || event.toQueueCode) && (
                   <p>Очередь · {[event.fromQueueCode, event.toQueueCode].filter(Boolean).join(" → ")}</p>
                 )}
+                {event.kind === "priority_changed" && <p>Приоритет · {priorityName(priorityNames, event.previousPriorityId)} → {priorityName(priorityNames, event.priorityId)}</p>}
+                {event.kind === "deadline_changed" && <p>Срок · <TaskTime value={event.previousDueAt} /> → <TaskTime value={event.dueAt} /></p>}
                 {event.reason && <p className="whitespace-pre-wrap">Причина · {event.reason}</p>}
               </li>
             ))}
@@ -47,4 +49,9 @@ export function QueueTaskHistory({ queueCode, uuid }: { queueCode: string; uuid:
       )}
     </section>
   );
+}
+
+
+function priorityName(names: Map<bigint, string>, id?: bigint) {
+  return id === undefined ? "—" : names.get(id) ?? String(id);
 }

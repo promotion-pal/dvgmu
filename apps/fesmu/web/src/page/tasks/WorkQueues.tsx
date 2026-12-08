@@ -1,3 +1,4 @@
+import type { CallOptions } from "@connectrpc/connect";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
 import type { GetQueueTaskResponse, QueueTasksCursor } from "@fesmu/contract/tasks/service/task_service_pb";
@@ -5,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useUserProvider } from "@/features/provider/user.provider";
-import { listMyQueues, taskCallOptions, taskClient } from "@/features/tasks/api";
+import { listMyQueues, listTaskPriorities, taskCallOptions, taskClient } from "@/features/tasks/api";
 import { CommonError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
@@ -16,6 +17,8 @@ import { TaskDetails } from "./task-details";
 import { TaskFilters } from "./task-filters";
 import { QueueTaskHistory } from "./task-history";
 import { TaskList } from "./task-list";
+import { TaskSchedule } from "./task-schedule";
+import { useTaskRequest } from "./use-task-request";
 import { TaskTransfer } from "./task-transfer";
 import { useTaskAction } from "./use-task-action";
 import { useTaskAssignees } from "./use-task-assignees";
@@ -159,6 +162,7 @@ function QueueTasks({ queueCode, query, onDenied }: { queueCode: string; query: 
     <TaskList
       loadTasks={loadTasks}
       onDenied={onDenied}
+      showAssignee
       taskPath={ROUTE.QUEUE_TASK}
       search={query}
       emptyMessage={hasFilters ? "По этим фильтрам заявки не найдены." : "В очереди пока нет заявок"}
@@ -169,6 +173,8 @@ function QueueTasks({ queueCode, query, onDenied }: { queueCode: string; query: 
 type CardState =
   | { status: "loading" | "error" | "denied" | "missing" }
   | { status: "ready"; data: GetQueueTaskResponse };
+
+const getPriorities = (_: string, { signal }: CallOptions) => listTaskPriorities(signal ?? new AbortController().signal);
 
 function QueueTaskCard({ queueCode, uuid, onDenied }: {
   queueCode: string;
@@ -193,6 +199,8 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
   }
 
   const { pending, error, run } = useTaskAction(refresh);
+  const priorities = useTaskRequest(getPriorities, uuid);
+  const priorityEntries = priorities.state.status === "ready" ? priorities.state.data : undefined;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -234,7 +242,21 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
             assignee={assigneeName || assigneeUuid}
             routingOutcome={state.data.routingOutcome}
           />
-          <QueueTaskHistory queueCode={queueCode} uuid={uuid} />
+          <TaskSchedule
+            data={state.data} priorities={priorityEntries} pending={pending}
+            onPriority={(priorityId) => void run(
+              () => taskClient.updateTaskPriority({ uuid, expectedVersion: task.version, priorityId }, taskCallOptions),
+              "Не удалось изменить приоритет.",
+            )}
+            onDeadline={(deadlineChange) => void run(
+              () => taskClient.updateTaskDeadline({ uuid, expectedVersion: task.version, deadlineChange }, taskCallOptions),
+              "Не удалось изменить срок.",
+            )}
+          />
+          {state.data.canUpdatePriority && (priorities.state.status === "error" || priorities.state.status === "missing") && (
+            <CommonError title="Не удалось загрузить приоритеты" onRetry={priorities.retry} />
+          )}
+          <QueueTaskHistory queueCode={queueCode} uuid={uuid} priorityNames={new Map(priorityEntries?.map(({ id, name }) => [id, name]))} />
         </>
       )}
       {state.status === "ready" && task && !task.completedAt && (

@@ -21,6 +21,8 @@ service TaskService {
   rpc ListQueueTasks(ListQueueTasksRequest) returns (ListQueueTasksResponse);
   // Requires a personal view grant and a task currently in the requested queue.
   rpc GetQueueTask(GetQueueTaskRequest) returns (GetQueueTaskResponse);
+  rpc UpdateTaskPriority(UpdateTaskPriorityRequest) returns (UpdateTaskPriorityResponse);
+  rpc UpdateTaskDeadline(UpdateTaskDeadlineRequest) returns (UpdateTaskDeadlineResponse);
   rpc GetQueueTaskHistory(GetQueueTaskHistoryRequest) returns (GetQueueTaskHistoryResponse);
   rpc ListEligibleAssignees(ListEligibleAssigneesRequest) returns (ListEligibleAssigneesResponse);
   rpc AssignTask(AssignTaskRequest) returns (AssignTaskResponse);
@@ -158,6 +160,8 @@ message QueueTaskListItem {
   string priority_name = 10;
   string status_color = 11;
   tasks.entity.TaskSla sla = 12;
+  optional string assignee_uuid = 13;
+  string assignee_full_name = 14;
 }
 
 message ListQueueTasksResponse {
@@ -182,6 +186,8 @@ message GetQueueTaskResponse {
   // Original routing decision, including the reason why review was needed.
   string routing_outcome = 7;
   string status_color = 8;
+  bool can_update_priority = 9;
+  bool can_update_deadline = 10;
 }
 
 message ListEligibleAssigneesRequest {
@@ -273,6 +279,7 @@ message GetAssignedTaskResponse {
   bool can_complete = 7;
   bool can_request_clarification = 9;
   string status_color = 8;
+  string result_return_reason = 10;
 }
 
 message StartTaskRequest {
@@ -466,7 +473,7 @@ message GetQueueTaskHistoryRequest {
 }
 
 message GetQueueTaskHistoryResponse {
-  // Assignment and queue transfer events, oldest first.
+  // Assignment, queue transfer and scheduling events, oldest first.
   repeated QueueTaskHistoryEvent events = 1;
   int64 next_after_id = 2;
 }
@@ -481,6 +488,10 @@ message QueueTaskHistoryEvent {
   optional string from_queue_code = 7;
   optional string to_queue_code = 8;
   optional string reason = 9;
+  optional int64 previous_priority_id = 10;
+  optional int64 priority_id = 11;
+  google.protobuf.Timestamp previous_due_at = 12;
+  google.protobuf.Timestamp due_at = 13;
 }
 
 message DisputeTaskResultRequest {
@@ -504,4 +515,30 @@ message RateTaskResultRequest {
 message RateTaskResultResponse {
   int32 rating = 1;
   int64 version = 2;
+}
+
+message UpdateTaskPriorityRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  int64 priority_id = 3;
+}
+
+message UpdateTaskPriorityResponse {
+  int64 version = 1;
+  int64 priority_id = 2;
+}
+
+message UpdateTaskDeadlineRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  // Set a deadline or explicitly clear it.
+  oneof deadline_change {
+    google.protobuf.Timestamp due_at = 3;
+    bool clear = 4;
+  }
+}
+
+message UpdateTaskDeadlineResponse {
+  int64 version = 1;
+  google.protobuf.Timestamp due_at = 2;
 }

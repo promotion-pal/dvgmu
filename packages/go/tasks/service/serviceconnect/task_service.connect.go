@@ -57,6 +57,12 @@ const (
 	// TaskServiceGetQueueTaskProcedure is the fully-qualified name of the TaskService's GetQueueTask
 	// RPC.
 	TaskServiceGetQueueTaskProcedure = "/tasks.service.TaskService/GetQueueTask"
+	// TaskServiceUpdateTaskPriorityProcedure is the fully-qualified name of the TaskService's
+	// UpdateTaskPriority RPC.
+	TaskServiceUpdateTaskPriorityProcedure = "/tasks.service.TaskService/UpdateTaskPriority"
+	// TaskServiceUpdateTaskDeadlineProcedure is the fully-qualified name of the TaskService's
+	// UpdateTaskDeadline RPC.
+	TaskServiceUpdateTaskDeadlineProcedure = "/tasks.service.TaskService/UpdateTaskDeadline"
 	// TaskServiceGetQueueTaskHistoryProcedure is the fully-qualified name of the TaskService's
 	// GetQueueTaskHistory RPC.
 	TaskServiceGetQueueTaskHistoryProcedure = "/tasks.service.TaskService/GetQueueTaskHistory"
@@ -119,6 +125,8 @@ type TaskServiceClient interface {
 	ListQueueTasks(context.Context, *connect.Request[service.ListQueueTasksRequest]) (*connect.Response[service.ListQueueTasksResponse], error)
 	// Requires a personal view grant and a task currently in the requested queue.
 	GetQueueTask(context.Context, *connect.Request[service.GetQueueTaskRequest]) (*connect.Response[service.GetQueueTaskResponse], error)
+	UpdateTaskPriority(context.Context, *connect.Request[service.UpdateTaskPriorityRequest]) (*connect.Response[service.UpdateTaskPriorityResponse], error)
+	UpdateTaskDeadline(context.Context, *connect.Request[service.UpdateTaskDeadlineRequest]) (*connect.Response[service.UpdateTaskDeadlineResponse], error)
 	GetQueueTaskHistory(context.Context, *connect.Request[service.GetQueueTaskHistoryRequest]) (*connect.Response[service.GetQueueTaskHistoryResponse], error)
 	ListEligibleAssignees(context.Context, *connect.Request[service.ListEligibleAssigneesRequest]) (*connect.Response[service.ListEligibleAssigneesResponse], error)
 	AssignTask(context.Context, *connect.Request[service.AssignTaskRequest]) (*connect.Response[service.AssignTaskResponse], error)
@@ -200,6 +208,18 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+TaskServiceGetQueueTaskProcedure,
 			connect.WithSchema(taskServiceMethods.ByName("GetQueueTask")),
+			connect.WithClientOptions(opts...),
+		),
+		updateTaskPriority: connect.NewClient[service.UpdateTaskPriorityRequest, service.UpdateTaskPriorityResponse](
+			httpClient,
+			baseURL+TaskServiceUpdateTaskPriorityProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("UpdateTaskPriority")),
+			connect.WithClientOptions(opts...),
+		),
+		updateTaskDeadline: connect.NewClient[service.UpdateTaskDeadlineRequest, service.UpdateTaskDeadlineResponse](
+			httpClient,
+			baseURL+TaskServiceUpdateTaskDeadlineProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("UpdateTaskDeadline")),
 			connect.WithClientOptions(opts...),
 		),
 		getQueueTaskHistory: connect.NewClient[service.GetQueueTaskHistoryRequest, service.GetQueueTaskHistoryResponse](
@@ -312,6 +332,8 @@ type taskServiceClient struct {
 	getTaskSlaSummary        *connect.Client[service.GetTaskSlaSummaryRequest, service.GetTaskSlaSummaryResponse]
 	listQueueTasks           *connect.Client[service.ListQueueTasksRequest, service.ListQueueTasksResponse]
 	getQueueTask             *connect.Client[service.GetQueueTaskRequest, service.GetQueueTaskResponse]
+	updateTaskPriority       *connect.Client[service.UpdateTaskPriorityRequest, service.UpdateTaskPriorityResponse]
+	updateTaskDeadline       *connect.Client[service.UpdateTaskDeadlineRequest, service.UpdateTaskDeadlineResponse]
 	getQueueTaskHistory      *connect.Client[service.GetQueueTaskHistoryRequest, service.GetQueueTaskHistoryResponse]
 	listEligibleAssignees    *connect.Client[service.ListEligibleAssigneesRequest, service.ListEligibleAssigneesResponse]
 	assignTask               *connect.Client[service.AssignTaskRequest, service.AssignTaskResponse]
@@ -373,6 +395,16 @@ func (c *taskServiceClient) ListQueueTasks(ctx context.Context, req *connect.Req
 // GetQueueTask calls tasks.service.TaskService.GetQueueTask.
 func (c *taskServiceClient) GetQueueTask(ctx context.Context, req *connect.Request[service.GetQueueTaskRequest]) (*connect.Response[service.GetQueueTaskResponse], error) {
 	return c.getQueueTask.CallUnary(ctx, req)
+}
+
+// UpdateTaskPriority calls tasks.service.TaskService.UpdateTaskPriority.
+func (c *taskServiceClient) UpdateTaskPriority(ctx context.Context, req *connect.Request[service.UpdateTaskPriorityRequest]) (*connect.Response[service.UpdateTaskPriorityResponse], error) {
+	return c.updateTaskPriority.CallUnary(ctx, req)
+}
+
+// UpdateTaskDeadline calls tasks.service.TaskService.UpdateTaskDeadline.
+func (c *taskServiceClient) UpdateTaskDeadline(ctx context.Context, req *connect.Request[service.UpdateTaskDeadlineRequest]) (*connect.Response[service.UpdateTaskDeadlineResponse], error) {
+	return c.updateTaskDeadline.CallUnary(ctx, req)
 }
 
 // GetQueueTaskHistory calls tasks.service.TaskService.GetQueueTaskHistory.
@@ -469,6 +501,8 @@ type TaskServiceHandler interface {
 	ListQueueTasks(context.Context, *connect.Request[service.ListQueueTasksRequest]) (*connect.Response[service.ListQueueTasksResponse], error)
 	// Requires a personal view grant and a task currently in the requested queue.
 	GetQueueTask(context.Context, *connect.Request[service.GetQueueTaskRequest]) (*connect.Response[service.GetQueueTaskResponse], error)
+	UpdateTaskPriority(context.Context, *connect.Request[service.UpdateTaskPriorityRequest]) (*connect.Response[service.UpdateTaskPriorityResponse], error)
+	UpdateTaskDeadline(context.Context, *connect.Request[service.UpdateTaskDeadlineRequest]) (*connect.Response[service.UpdateTaskDeadlineResponse], error)
 	GetQueueTaskHistory(context.Context, *connect.Request[service.GetQueueTaskHistoryRequest]) (*connect.Response[service.GetQueueTaskHistoryResponse], error)
 	ListEligibleAssignees(context.Context, *connect.Request[service.ListEligibleAssigneesRequest]) (*connect.Response[service.ListEligibleAssigneesResponse], error)
 	AssignTask(context.Context, *connect.Request[service.AssignTaskRequest]) (*connect.Response[service.AssignTaskResponse], error)
@@ -546,6 +580,18 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		TaskServiceGetQueueTaskProcedure,
 		svc.GetQueueTask,
 		connect.WithSchema(taskServiceMethods.ByName("GetQueueTask")),
+		connect.WithHandlerOptions(opts...),
+	)
+	taskServiceUpdateTaskPriorityHandler := connect.NewUnaryHandler(
+		TaskServiceUpdateTaskPriorityProcedure,
+		svc.UpdateTaskPriority,
+		connect.WithSchema(taskServiceMethods.ByName("UpdateTaskPriority")),
+		connect.WithHandlerOptions(opts...),
+	)
+	taskServiceUpdateTaskDeadlineHandler := connect.NewUnaryHandler(
+		TaskServiceUpdateTaskDeadlineProcedure,
+		svc.UpdateTaskDeadline,
+		connect.WithSchema(taskServiceMethods.ByName("UpdateTaskDeadline")),
 		connect.WithHandlerOptions(opts...),
 	)
 	taskServiceGetQueueTaskHistoryHandler := connect.NewUnaryHandler(
@@ -664,6 +710,10 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 			taskServiceListQueueTasksHandler.ServeHTTP(w, r)
 		case TaskServiceGetQueueTaskProcedure:
 			taskServiceGetQueueTaskHandler.ServeHTTP(w, r)
+		case TaskServiceUpdateTaskPriorityProcedure:
+			taskServiceUpdateTaskPriorityHandler.ServeHTTP(w, r)
+		case TaskServiceUpdateTaskDeadlineProcedure:
+			taskServiceUpdateTaskDeadlineHandler.ServeHTTP(w, r)
 		case TaskServiceGetQueueTaskHistoryProcedure:
 			taskServiceGetQueueTaskHistoryHandler.ServeHTTP(w, r)
 		case TaskServiceListEligibleAssigneesProcedure:
@@ -739,6 +789,14 @@ func (UnimplementedTaskServiceHandler) ListQueueTasks(context.Context, *connect.
 
 func (UnimplementedTaskServiceHandler) GetQueueTask(context.Context, *connect.Request[service.GetQueueTaskRequest]) (*connect.Response[service.GetQueueTaskResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.GetQueueTask is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) UpdateTaskPriority(context.Context, *connect.Request[service.UpdateTaskPriorityRequest]) (*connect.Response[service.UpdateTaskPriorityResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.UpdateTaskPriority is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) UpdateTaskDeadline(context.Context, *connect.Request[service.UpdateTaskDeadlineRequest]) (*connect.Response[service.UpdateTaskDeadlineResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.UpdateTaskDeadline is not implemented"))
 }
 
 func (UnimplementedTaskServiceHandler) GetQueueTaskHistory(context.Context, *connect.Request[service.GetQueueTaskHistoryRequest]) (*connect.Response[service.GetQueueTaskHistoryResponse], error) {

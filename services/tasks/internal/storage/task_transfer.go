@@ -88,18 +88,23 @@ func transferableTask(tx *gorm.DB, taskUUID, actorID string, lock bool) (models.
 	if task.QueueID == nil {
 		return task, ErrTaskTransferUnavailable
 	}
-	query := tx.Where("queue_code = ? AND user_uuid = ?", *task.QueueID, actorID)
-	if lock {
-		query = query.Clauses(clause.Locking{Strength: "SHARE"})
-	}
-	if err := query.Take(&models.QueueViewAccess{}).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return task, ErrQueueViewAccessDenied
-		}
+	if err := requireTaskQueueView(tx, *task.QueueID, actorID, lock); err != nil {
 		return task, err
 	}
 	if task.CompletedAt != nil {
 		return task, ErrTaskTransferUnavailable
 	}
 	return task, nil
+}
+
+func requireTaskQueueView(tx *gorm.DB, queue, actor string, lock bool) error {
+	query := tx.Where("queue_code = ? AND user_uuid = ?", queue, actor)
+	if lock {
+		query = query.Clauses(clause.Locking{Strength: "SHARE"})
+	}
+	err := query.Take(&models.QueueViewAccess{}).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return ErrQueueViewAccessDenied
+	}
+	return err
 }

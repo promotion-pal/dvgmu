@@ -29,7 +29,7 @@ func NewTaskStorage(db *gorm.DB) *TaskStorage {
 	return &TaskStorage{db: db}
 }
 
-const taskSummaryColumns = `tasks.uuid, tasks.number, tasks.title, tasks.created_at, tasks.sla_due_at, tasks.result_submitted_at, tasks.first_response_at, tasks.completed_at,
+const taskSummaryColumns = `tasks.uuid, tasks.number, tasks.title, tasks.created_at, tasks.sla_due_at, tasks.result_submitted_at, tasks.first_response_at, tasks.completed_at, tasks.assignee_uuid,
 	COALESCE(tasks.service_id, 0) AS service_id, COALESCE(services.name, '') AS service_name,
 	COALESCE(tasks.status_id, 0) AS status_id, COALESCE(statuses.name, '') AS status_name, COALESCE(statuses.color, '') AS status_color,
 	COALESCE(tasks.priority_id, 0) AS priority_id, COALESCE(priorities.name, '') AS priority_name`
@@ -50,7 +50,13 @@ func (s *TaskStorage) GetAssigned(ctx context.Context, assigneeID, taskUUID stri
 		Select(taskDetailsColumns+`, `+
 			assignedTransitionAvailable("service_start_transitions", "to_status_id")+` AS can_start, `+
 			assignedTransitionAvailable("service_complete_transitions", "to_status_id")+` AS can_complete, `+
-			assignedTransitionAvailable("service_clarification_transitions", "waiting_status_id")+` AS can_request_clarification`, false, true, false).
+			assignedTransitionAvailable("service_clarification_transitions", "waiting_status_id")+` AS can_request_clarification,
+			COALESCE((
+				SELECT CASE WHEN event.kind IN ('result_returned', 'result_disputed') THEN event.data->>'reason' END
+				FROM task_events event
+				WHERE event.task_id = tasks.id AND event.kind IN ('result_returned', 'result_disputed', 'result_submitted', 'completed')
+				ORDER BY event.id DESC LIMIT 1
+			), '') AS result_return_reason`, false, true, false).
 		Take(&task).Error
 	return task, err
 }
@@ -77,9 +83,16 @@ func (s *TaskStorage) GetMine(ctx context.Context, authorID, taskUUID string) (m
 func (s *TaskStorage) GetInQueue(ctx context.Context, viewerID, queueCode, taskUUID string) (models.TaskDetails, error) {
 	var task models.TaskDetails
 	err := s.withQueueView(ctx, viewerID, queueCode, func(query *gorm.DB) error {
-		var err error
-		task, err = getTaskDetails(query, taskUUID)
-		return err
+		return taskDetailsQuery(query, taskUUID).Select(taskDetailsColumns+`,
+			tasks.completed_at IS NULL AND EXISTS (
+				SELECT 1 FROM direction_access grants
+				WHERE grants.direction_id = tasks.direction_id AND grants.user_uuid = ? AND grants.role = ?
+			) AS can_update_priority,
+			tasks.completed_at IS NULL AND EXISTS (
+				SELECT 1 FROM direction_access grants
+				WHERE grants.direction_id = tasks.direction_id AND grants.user_uuid = ? AND grants.role = ?
+			) AS can_update_deadline`, viewerID, models.DirectionPriorityEditor, viewerID, models.DirectionDeadlineEditor).
+			Take(&task).Error
 	})
 	return task, err
 }
@@ -92,7 +105,7 @@ func getTaskDetails(query *gorm.DB, taskUUID string) (models.TaskDetails, error)
 
 const taskDetailsColumns = taskSummaryColumns + `, tasks.description, COALESCE(tasks.direction_id, 0) AS direction_id,
 			tasks.updated_at, tasks.version, COALESCE(tasks.form_version, 0) AS form_version,
-			tasks.extra_fields, tasks.assignee_uuid, tasks.result, tasks.dispute_due_at, tasks.routing_outcome, forms.schema AS form_schema`
+			tasks.extra_fields, tasks.result, tasks.dispute_due_at, tasks.routing_outcome, forms.schema AS form_schema`
 
 func taskDetailsQuery(query *gorm.DB, taskUUID string) *gorm.DB {
 	return tasksWithCatalog(query).

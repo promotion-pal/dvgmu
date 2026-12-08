@@ -80,6 +80,12 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
             <h1 className="wrap-anywhere text-2xl font-semibold">{task.title}</h1>
           </div>
           <TaskDetails data={state.data} />
+          {state.data.resultReturnReason && (
+            <section aria-label="Причина возврата" className={`${dictionaryCard} space-y-2`}>
+              <h2 className="text-lg font-semibold">Причина возврата</h2>
+              <p className="whitespace-pre-wrap wrap-anywhere text-sm">{state.data.resultReturnReason}</p>
+            </section>
+          )}
           <TaskResultReview uuid={uuid} resultShown={Boolean(task.result)} action={{ pending, run }} onRefresh={retry} />
           <TaskClarifications task={task} mode="assignee" canRequest={state.data.canRequestClarification} pending={pending} run={run} />
         </>

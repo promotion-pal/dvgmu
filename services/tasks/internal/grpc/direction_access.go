@@ -79,6 +79,10 @@ func directionAccessRole(role api.DirectionAccessRole) models.DirectionAccessRol
 		return models.DirectionExecutor
 	case api.DirectionAccessRole_DIRECTION_ACCESS_ROLE_REGISTRAR:
 		return models.DirectionRegistrar
+	case api.DirectionAccessRole_DIRECTION_ACCESS_ROLE_PRIORITY_EDITOR:
+		return models.DirectionPriorityEditor
+	case api.DirectionAccessRole_DIRECTION_ACCESS_ROLE_DEADLINE_EDITOR:
+		return models.DirectionDeadlineEditor
 	default:
 		return ""
 	}

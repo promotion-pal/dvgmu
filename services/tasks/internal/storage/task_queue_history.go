@@ -15,7 +15,7 @@ func (s *TaskStorage) GetQueueTaskHistory(ctx context.Context, viewer, queue, uu
 			return err
 		}
 		return query.Session(&gorm.Session{NewDB: true}).
-			Where("task_id = ? AND id > ? AND kind IN ? AND NOT internal", task.ID, after, []string{"assigned", "reassigned", "transferred"}).
+			Where("task_id = ? AND id > ? AND kind IN ? AND NOT internal", task.ID, after, []string{"assigned", "reassigned", "transferred", "priority_changed", "deadline_changed"}).
 			Order("id ASC").Limit(limit).Find(&events).Error
 	})
 	return events, err

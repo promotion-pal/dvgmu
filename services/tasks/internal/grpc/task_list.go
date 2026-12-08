@@ -113,16 +113,32 @@ func (c *TaskController) ListQueueTasks(ctx context.Context, req *connect.Reques
 		return nil, c.rpcError(err, "listing queue tasks failed")
 	}
 	response := &api.ListQueueTasksResponse{Tasks: make([]*api.QueueTaskListItem, 0, len(tasks))}
+	assignees := make(map[string]struct{})
+	for _, item := range tasks {
+		if item.AssigneeUUID != nil {
+			assignees[*item.AssigneeUUID] = struct{}{}
+		}
+	}
+	ids := make([]string, 0, len(assignees))
+	for id := range assignees {
+		ids = append(ids, id)
+	}
+	names := c.applicant.LookupUserNames(ctx, ids)
+
 	now := time.Now()
 
 	for _, item := range tasks {
-		response.Tasks = append(response.Tasks, &api.QueueTaskListItem{
+		message := &api.QueueTaskListItem{
 			Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
 			ServiceId: item.ServiceID, ServiceName: item.ServiceName,
 			StatusId: item.StatusID, StatusName: item.StatusName, StatusColor: item.StatusColor,
 			Sla:        taskSLA(item.SLADueAt, item.ResultSubmittedAt, item.CompletedAt, item.FirstResponseAt, item.CreatedAt, now),
-			PriorityId: item.PriorityID, PriorityName: item.PriorityName,
-		})
+			PriorityId: item.PriorityID, PriorityName: item.PriorityName, AssigneeUuid: item.AssigneeUUID,
+		}
+		if item.AssigneeUUID != nil {
+			message.AssigneeFullName = names[*item.AssigneeUUID]
+		}
+		response.Tasks = append(response.Tasks, message)
 	}
 	if next != nil {
 		response.NextCursor = &api.QueueTasksCursor{CreatedAt: timestamppb.New(next.CreatedAt), Uuid: next.UUID}

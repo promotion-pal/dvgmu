@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 	"fesmu/authsession"
@@ -44,6 +45,27 @@ func (r *ApplicantResolver) SearchActiveEmployees(ctx context.Context, query str
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("employee directory is temporarily unavailable"))
 	}
 	return response.Msg, nil
+}
+
+// LookupUserNames reads only the names needed for a page of already authorized tasks.
+func (r *ApplicantResolver) LookupUserNames(ctx context.Context, ids []string) map[string]string {
+	if len(ids) == 0 || r.directory == nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	response, err := r.directory.UserDirectoryFetch(ctx, connect.NewRequest(&mdm.UserDirectoryFetchRequest{
+		UserUuids: ids, Limit: int32(len(ids)),
+	}))
+	if err != nil {
+		r.log.Warn("could not load task assignee names from MDM", "error", err)
+		return nil
+	}
+	names := make(map[string]string, len(response.Msg.Users))
+	for _, user := range response.Msg.Users {
+		names[user.Uuid] = strings.TrimSpace(user.FullName)
+	}
+	return names
 }
 
 func (r *ApplicantResolver) Resolve(ctx context.Context, header http.Header) (Applicant, error) {

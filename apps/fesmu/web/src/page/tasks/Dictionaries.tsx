@@ -18,7 +18,7 @@ import { ROUTE } from "@/shared/config/path";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Switch } from "@/shared/ui/switch";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import {
   ActivityFilter,
@@ -382,7 +382,7 @@ function Directions() {
                 </Badge>,
                 <div className="flex flex-wrap justify-end gap-2">
                   <Button variant="outline" size="sm" onClick={() => setAccess(direction)}>
-                    Доступ к назначению
+                    Доступы направления
                   </Button>
                   <Button variant="outline" size="icon-sm" aria-label="Изменить направление"
                     title="Изменить" onClick={() => setEditing(direction)}>
@@ -401,10 +401,11 @@ function Directions() {
       </DictionaryData>
       <Dialog open={access !== undefined} onOpenChange={(open) => { if (!open) setAccess(undefined); }}>
         {access && (
-          <DialogContent className="sm:max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Доступ к назначению</DialogTitle>
-              <DialogDescription>{access.name}</DialogDescription>
+          <DialogContent className="sm:max-w-2xl" aria-describedby={undefined}>
+            <DialogHeader className="pr-9">
+              <DialogTitle className="wrap-anywhere font-normal">
+                Доступы направления <strong className="font-bold">{access.name}</strong>
+              </DialogTitle>
             </DialogHeader>
             <DirectionAccess key={String(access.id)} directionId={access.id} />
           </DialogContent>

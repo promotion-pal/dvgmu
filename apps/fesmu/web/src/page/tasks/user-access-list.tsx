@@ -260,8 +260,7 @@ export function UserAccessList({ directoryState, title, emptyMessage, load, chan
                   return (
                     <li key={uuid} className="flex flex-wrap items-center justify-between gap-2 py-2">
                       <div className="min-w-0 wrap-anywhere text-sm">
-                        {user && <p>{fullName(user)}{user.status !== UserStatus.ACTIVE && " (неактивен)"}</p>}
-                        <p className="text-xs text-muted-foreground">{uuid}</p>
+                        <p>{user ? fullName(user) : "Имя пользователя недоступно"}{user && user.status !== UserStatus.ACTIVE && " (неактивен)"}</p>
                       </div>
                       <Button
                         size="sm"
