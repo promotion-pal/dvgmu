@@ -1,0 +1,267 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"dvgmu/test/internal/domain/models"
+	"dvgmu/test/internal/utils"
+	fileentity "fesmu/contract/file/entity"
+	fileenum "fesmu/contract/file/enum"
+)
+
+var documentLocation = time.FixedZone("VLAT", 10*60*60)
+
+type documentLearner struct {
+	userID    int64
+	fullName  string
+	groupCode string
+	attempt   *models.Attempt
+}
+
+func (s *TestService) GenerateTestQuestionDocument(ctx context.Context, userID, testID int64) (*fileentity.File, error) {
+	if s.documents == nil {
+		return nil, fmt.Errorf("document generation is not configured")
+	}
+	test, err := s.Fetch(ctx, userID, testID)
+	if err != nil {
+		return nil, err
+	}
+	rows := make([][]string, 0, len(test.Questions))
+	for i, question := range test.Questions {
+		options := make([]string, 0, len(question.Options))
+		for j, option := range question.Options {
+			mark := ""
+			if option.IsCorrect {
+				mark = " (верный ответ)"
+			}
+			options = append(options, fmt.Sprintf("%d. %s%s", j+1, option.Text, mark))
+		}
+		rows = append(rows, []string{strconv.Itoa(i + 1), question.Prompt, strings.Join(options, " · ")})
+	}
+	fields := map[string]string{
+		"test_title": test.Title, "discipline": disciplineLabel(test.Discipline, test.Subject),
+		"faculty": facultyLabel(test.FacultyCode), "course": courseLabel(test.Course),
+		"question_count": strconv.Itoa(len(test.Questions)),
+		"generated_at":   time.Now().In(documentLocation).Format("02.01.2006 15:04"),
+	}
+	return s.documents.GenerateTemplateDocument(ctx, userID, fileenum.DocumentType_DOCUMENT_TYPE_TEST_QUESTION_SHEET, fields, rows)
+}
+
+func (s *TestService) GenerateSessionResultsDocument(ctx context.Context, userID, sessionID int64) (*fileentity.File, error) {
+	return s.generateSessionDocument(ctx, userID, sessionID, false)
+}
+func (s *TestService) GenerateExamStatementDocument(ctx context.Context, userID, sessionID int64) (*fileentity.File, error) {
+	return s.generateSessionDocument(ctx, userID, sessionID, true)
+}
+func (s *TestService) generateSessionDocument(ctx context.Context, userID, sessionID int64, examStatement bool) (*fileentity.File, error) {
+	if s.documents == nil {
+		return nil, fmt.Errorf("document generation is not configured")
+	}
+	stats, started, completed, average, err := s.SessionStatistics(ctx, userID, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	session, test := stats.Session, stats.Session.Test
+	if examStatement && test.Type != "exam" {
+		return nil, utils.ErrInvalidTest
+	}
+	learners, err := s.sessionDocumentLearners(ctx, userID, session, test.Type, stats.Attempts)
+	if err != nil {
+		return nil, err
+	}
+	if examStatement {
+		sort.SliceStable(learners, func(i, j int) bool {
+			a, b := learners[i], learners[j]
+			ad := a.attempt != nil && a.attempt.Status == "completed"
+			bd := b.attempt != nil && b.attempt.Status == "completed"
+			if ad != bd {
+				return ad
+			}
+			if ad && a.attempt.ScorePercent != b.attempt.ScorePercent {
+				return a.attempt.ScorePercent > b.attempt.ScorePercent
+			}
+			if a.groupCode != b.groupCode {
+				return a.groupCode < b.groupCode
+			}
+			return a.fullName < b.fullName
+		})
+	} else {
+		sort.SliceStable(learners, func(i, j int) bool {
+			if learners[i].groupCode != learners[j].groupCode {
+				return learners[i].groupCode < learners[j].groupCode
+			}
+			return learners[i].fullName < learners[j].fullName
+		})
+	}
+	rows := make([][]string, 0, len(learners))
+	rank := 0
+	for i, learner := range learners {
+		attempt := learner.attempt
+		if examStatement {
+			correct, grade, rating := "—", "Не явился", "—"
+			if attempt != nil {
+				if attempt.Status == "completed" {
+					correct = fmt.Sprintf("%d / %d", attempt.CorrectCount, attempt.TotalCount)
+					grade = gradeTitle(attempt.ScorePercent, test)
+					rank++
+					rating = strconv.Itoa(rank)
+				} else if attempt.Status == "in_progress" {
+					correct, grade = "—", "Не завершил"
+				} else {
+					correct, grade = "—", "Время истекло"
+				}
+			}
+			rows = append(rows, []string{learner.groupCode, strings.ToUpper(learner.fullName), correct, grade, rating})
+			continue
+		}
+		status, result := "Не приступал", "—"
+		if attempt != nil {
+			switch attempt.Status {
+			case "completed":
+				status = "Завершил " + formatDocumentTime(attempt.CompletedAt)
+				result = fmt.Sprintf("%d/%d · %.0f%% · %s", attempt.CorrectCount, attempt.TotalCount, attempt.ScorePercent, gradeTitle(attempt.ScorePercent, test))
+			case "in_progress":
+				status = "В процессе с " + formatDocumentTime(&attempt.StartedAt)
+			case "expired":
+				status, result = "Время истекло", "—"
+			}
+		}
+		rows = append(rows, []string{strconv.Itoa(i + 1), learner.groupCode, learner.fullName, status, result})
+	}
+	sessionDate := session.CreatedAt
+	if session.OpensAt != nil {
+		sessionDate = *session.OpensAt
+	}
+	window := "не задано"
+	if session.OpensAt != nil && session.ClosesAt != nil {
+		window = session.OpensAt.In(documentLocation).Format("02.01.2006 15:04") + " — " + session.ClosesAt.In(documentLocation).Format("02.01.2006 15:04")
+	}
+	kind := fileenum.DocumentType_DOCUMENT_TYPE_TEST_SESSION_RESULTS
+	if examStatement {
+		kind = fileenum.DocumentType_DOCUMENT_TYPE_EXAM_SESSION_STATEMENT
+	}
+	fields := map[string]string{
+		"test_title": test.Title, "discipline": disciplineLabel(test.Discipline, test.Subject),
+		"faculty": facultyLabel(test.FacultyCode), "course": courseLabel(test.Course),
+		"audience": sessionAudience(session), "duration": strconv.Itoa(int(session.DurationMinutes)),
+		"session_window": window, "session_date": sessionDate.In(documentLocation).Format("02.01.2006"),
+		"started_count": strconv.Itoa(int(started)), "completed_count": strconv.Itoa(int(completed)),
+		"average_score": fmt.Sprintf("%.0f%%", average), "generated_at": time.Now().In(documentLocation).Format("02.01.2006 15:04"),
+	}
+	return s.documents.GenerateTemplateDocument(ctx, userID, kind, fields, rows)
+}
+
+func (s *TestService) sessionDocumentLearners(ctx context.Context, userID int64, session models.Session, testType string, attempts []models.Attempt) ([]documentLearner, error) {
+	byID := make(map[int64]*models.Attempt, len(attempts))
+	for i := range attempts {
+		byID[attempts[i].UserID] = &attempts[i]
+	}
+	if session.TargetScope == "student" {
+		name := strings.TrimSpace(session.StudentFullName)
+		if name == "" {
+			name = fmt.Sprintf("Студент · ID %d", session.StudentUserID)
+		}
+		return []documentLearner{{userID: session.StudentUserID, fullName: name, groupCode: session.StudentGroupCode, attempt: byID[session.StudentUserID]}}, nil
+	}
+	groups := []string(nil)
+	if session.TargetScope == "groups" {
+		for _, target := range session.Targets {
+			groups = append(groups, target.GroupCode)
+		}
+	}
+	students, err := s.mdm.MDMStudentGroupMembersList(ctx, userID, session.Test.FacultyCode, session.Test.Course, groups, testType)
+	if err != nil {
+		return nil, err
+	}
+	learners := make([]documentLearner, 0, len(students)+len(attempts))
+	seen := map[int64]bool{}
+	for _, student := range students {
+		learners = append(learners, documentLearner{userID: student.UserID, fullName: student.FullName, groupCode: student.GroupCode, attempt: byID[student.UserID]})
+		seen[student.UserID] = true
+	}
+	for i := range attempts {
+		a := &attempts[i]
+		if !seen[a.UserID] {
+			learners = append(learners, documentLearner{userID: a.UserID, fullName: fmt.Sprintf("Студент · ID %d", a.UserID), groupCode: a.GroupCode, attempt: a})
+		}
+	}
+	return learners, nil
+}
+func sessionAudience(s models.Session) string {
+	switch s.TargetScope {
+	case "course":
+		return "Весь курс"
+	case "student":
+		return strings.TrimSpace(s.StudentFullName + " · " + s.StudentGroupCode)
+	default:
+		groups := make([]string, 0, len(s.Targets))
+		for _, t := range s.Targets {
+			groups = append(groups, t.GroupCode)
+		}
+		if len(groups) == 0 {
+			return "Группы не указаны"
+		}
+		return "Группы: " + strings.Join(groups, ", ")
+	}
+}
+func disciplineLabel(d, s string) string {
+	switch strings.ToLower(strings.TrimSpace(d)) {
+	case "anatomy":
+		return "Анатомия"
+	case "pathophysiology":
+		return "Патофизиология"
+	case "physiology":
+		return "Физиология"
+	case "pedagogy":
+		return "Педагогика и методика преподавания"
+	default:
+		if strings.TrimSpace(s) != "" {
+			return strings.TrimSpace(s)
+		}
+		return strings.TrimSpace(d)
+	}
+}
+func facultyLabel(c int32) string {
+	switch c {
+	case 10, 11:
+		return "Лечебный факультет"
+	case 20:
+		return "Педиатрический факультет"
+	case 30:
+		return "Стоматологический факультет"
+	case 40:
+		return "Фармацевтический факультет"
+	case 55:
+		return "Факультет клинической психологии"
+	case 56, 57, 71:
+		return "Медико-гуманитарный факультет"
+	case 60, 62, 64:
+		return "Медико-фармацевтический колледж"
+	default:
+		return fmt.Sprintf("Факультет %d", c)
+	}
+}
+func courseLabel(c int32) string { return fmt.Sprintf("%d курс", c) }
+func gradeTitle(score float64, t models.Test) string {
+	switch {
+	case score >= float64(t.ExcellentFromPercent):
+		return "Отлично"
+	case score >= float64(t.GoodFromPercent):
+		return "Хорошо"
+	case score >= float64(t.SatisfactoryFromPercent):
+		return "Удовлетворительно"
+	default:
+		return "Неудовлетворительно"
+	}
+}
+func formatDocumentTime(t *time.Time) string {
+	if t == nil {
+		return "—"
+	}
+	return t.In(documentLocation).Format("02.01.2006 15:04")
+}

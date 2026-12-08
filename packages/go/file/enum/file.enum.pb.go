@@ -27,6 +27,9 @@ const (
 	DocumentType_DOCUMENT_TYPE_UNSPECIFIED            DocumentType = 0
 	DocumentType_DOCUMENT_TYPE_STUDY_CERTIFICATE      DocumentType = 1
 	DocumentType_DOCUMENT_TYPE_ENROLLMENT_APPLICATION DocumentType = 2
+	DocumentType_DOCUMENT_TYPE_TEST_QUESTION_SHEET    DocumentType = 3
+	DocumentType_DOCUMENT_TYPE_TEST_SESSION_RESULTS   DocumentType = 4
+	DocumentType_DOCUMENT_TYPE_EXAM_SESSION_STATEMENT DocumentType = 5
 )
 
 // Enum value maps for DocumentType.
@@ -35,11 +38,17 @@ var (
 		0: "DOCUMENT_TYPE_UNSPECIFIED",
 		1: "DOCUMENT_TYPE_STUDY_CERTIFICATE",
 		2: "DOCUMENT_TYPE_ENROLLMENT_APPLICATION",
+		3: "DOCUMENT_TYPE_TEST_QUESTION_SHEET",
+		4: "DOCUMENT_TYPE_TEST_SESSION_RESULTS",
+		5: "DOCUMENT_TYPE_EXAM_SESSION_STATEMENT",
 	}
 	DocumentType_value = map[string]int32{
 		"DOCUMENT_TYPE_UNSPECIFIED":            0,
 		"DOCUMENT_TYPE_STUDY_CERTIFICATE":      1,
 		"DOCUMENT_TYPE_ENROLLMENT_APPLICATION": 2,
+		"DOCUMENT_TYPE_TEST_QUESTION_SHEET":    3,
+		"DOCUMENT_TYPE_TEST_SESSION_RESULTS":   4,
+		"DOCUMENT_TYPE_EXAM_SESSION_STATEMENT": 5,
 	}
 )
 
@@ -129,11 +138,14 @@ var File_file_enum_file_enum_proto protoreflect.FileDescriptor
 
 const file_file_enum_file_enum_proto_rawDesc = "" +
 	"\n" +
-	"\x19file/enum/file.enum.proto\x12\x12contract.file.enum*|\n" +
+	"\x19file/enum/file.enum.proto\x12\x12contract.file.enum*\xf5\x01\n" +
 	"\fDocumentType\x12\x1d\n" +
 	"\x19DOCUMENT_TYPE_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fDOCUMENT_TYPE_STUDY_CERTIFICATE\x10\x01\x12(\n" +
-	"$DOCUMENT_TYPE_ENROLLMENT_APPLICATION\x10\x02*\xd7\x01\n" +
+	"$DOCUMENT_TYPE_ENROLLMENT_APPLICATION\x10\x02\x12%\n" +
+	"!DOCUMENT_TYPE_TEST_QUESTION_SHEET\x10\x03\x12&\n" +
+	"\"DOCUMENT_TYPE_TEST_SESSION_RESULTS\x10\x04\x12(\n" +
+	"$DOCUMENT_TYPE_EXAM_SESSION_STATEMENT\x10\x05*\xd7\x01\n" +
 	"\x15DocumentRequestStatus\x12'\n" +
 	"#DOCUMENT_REQUEST_STATUS_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bDOCUMENT_REQUEST_STATUS_NEW\x10\x01\x12'\n" +

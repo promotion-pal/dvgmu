@@ -7,6 +7,7 @@ import "file/enum/file.enum.proto";
 
 service FileService {
   rpc GenerateDocument(GenerateDocumentRequest) returns (GenerateDocumentResponse);
+  rpc GenerateTemplateDocumentInternal(GenerateTemplateDocumentInternalRequest) returns (GenerateDocumentResponse);
   rpc FetchUserDocuments(FetchUserDocumentsRequest) returns (FetchUserDocumentsResponse);
   rpc DownloadDocument(DownloadDocumentRequest) returns (stream DownloadDocumentResponse);
   rpc DocumentRequestCreate(DocumentRequestCreateRequest) returns (DocumentRequestCreateResponse);
@@ -21,6 +22,13 @@ message GenerateDocumentRequest {
   int64 document_request_id = 3;
 }
 message GenerateDocumentResponse { contract.file.entity.File file = 1; }
+message TemplateDocumentRow { repeated string cells = 1; }
+message GenerateTemplateDocumentInternalRequest {
+  int64 user_id = 1;
+  contract.file.enum.DocumentType type = 2;
+  map<string, string> fields = 3;
+  repeated TemplateDocumentRow rows = 4;
+}
 message FetchUserDocumentsRequest { int64 user_id = 1; }
 message FetchUserDocumentsResponse { repeated contract.file.entity.File files = 1; }
 message DownloadDocumentRequest { int64 id = 1; }

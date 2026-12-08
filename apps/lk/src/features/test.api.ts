@@ -1,4 +1,5 @@
 import { createClient } from "@connectrpc/connect";
+import type { File as StoredFile } from "@fesmu/contract/file/entity/file.entity_pb";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { TestService } from "@fesmu/contract/test/service/test.service_pb";
 import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType } from "@fesmu/contract/test/entity/test.entity_pb";
@@ -156,6 +157,21 @@ export async function submitAttempt(input: {
   return response.result;
 }
 
+export async function generateTestQuestionDocument(testId: bigint): Promise<StoredFile> {
+  const response = await testClient.testQuestionDocumentGenerate({ testId });
+  if (!response.file) throw new Error("Сервис тестирования не вернул DOCX-файл");
+  return response.file;
+}
+export async function generateSessionResultsDocument(sessionId: bigint): Promise<StoredFile> {
+  const response = await testClient.sessionResultsDocumentGenerate({ sessionId });
+  if (!response.file) throw new Error("Сервис тестирования не вернул DOCX-файл");
+  return response.file;
+}
+export async function generateExamStatementDocument(sessionId: bigint): Promise<StoredFile> {
+  const response = await testClient.examStatementDocumentGenerate({ sessionId });
+  if (!response.file) throw new Error("Сервис тестирования не вернул DOCX-файл");
+  return response.file;
+}
 export async function fetchSessionStatistics(sessionId: bigint) {
   const response = await testClient.sessionStatistics({ sessionId });
   if (!response.statistics) throw new Error("Сервис тестирования не вернул статистику");

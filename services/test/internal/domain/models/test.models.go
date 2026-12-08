@@ -133,3 +133,9 @@ type SessionStatistics struct {
 	Session  Session
 	Attempts []Attempt
 }
+
+type StudentGroupMember struct {
+	UserID    int64
+	FullName  string
+	GroupCode string
+}

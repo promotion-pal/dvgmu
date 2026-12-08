@@ -134,6 +134,30 @@ type mdmStudentProfile struct {
 	recordBook    string
 }
 
+func (c *Client) MDMStudentGroupMembersList(ctx context.Context, userID int64, faculty, course int32, groupCodes []string, testType string) ([]models.StudentGroupMember, error) {
+	if userID <= 0 {
+		return nil, utils.ErrUserIDRequired
+	}
+	permission := enum.UserPermission_USER_PERMISSION_TEST_CURRENT_MANAGE
+	if testType == "exam" {
+		permission = enum.UserPermission_USER_PERMISSION_TEST_EXAM_MANAGE
+	}
+	request := connect.NewRequest(&mdmservice.StudentGroupMembersListRequest{
+		Faculty: enum.UserStudentFaculty(faculty), Course: enum.UserStudentCourse(course), GroupCodes: groupCodes,
+	})
+	c.addIdentity(request.Header(), userID)
+	request.Header().Set("X-Authenticated-Permissions", permission.String())
+	response, err := c.client.StudentGroupMembersList(ctx, request)
+	if err != nil {
+		return nil, fmt.Errorf("fetch assigned group roster from MDM: %w", err)
+	}
+	students := make([]models.StudentGroupMember, 0, len(response.Msg.GetStudents()))
+	for _, student := range response.Msg.GetStudents() {
+		students = append(students, models.StudentGroupMember{UserID: student.GetUserId(), FullName: strings.TrimSpace(student.GetFullName()), GroupCode: strings.TrimSpace(student.GetGroupCode())})
+	}
+	return students, nil
+}
+
 func (c *Client) addIdentity(header interface{ Set(string, string) }, userID int64) {
 	header.Set("X-Authenticated-User-ID", strconv.FormatInt(userID, 10))
 	header.Set("X-Gateway-Secret", c.sharedSecret)

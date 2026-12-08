@@ -5,6 +5,7 @@ package contract.test.service;
 option go_package = "service;service_pb";
 
 import "test/entity/test.entity.proto";
+import "file/entity/file.entity.proto";
 import "mdm/enum/user.enum.proto";
 import "google/protobuf/timestamp.proto";
 
@@ -29,7 +30,9 @@ service TestService {
   rpc SessionStatistics(SessionStatisticsRequest) returns (SessionStatisticsResponse);
   rpc AttemptReset(AttemptResetRequest) returns (AttemptResetResponse);
   rpc SessionClose(SessionCloseRequest) returns (SessionCloseResponse);
-
+  rpc TestQuestionDocumentGenerate(TestQuestionDocumentGenerateRequest) returns (TestDocumentGenerateResponse);
+  rpc SessionResultsDocumentGenerate(SessionDocumentGenerateRequest) returns (TestDocumentGenerateResponse);
+  rpc ExamStatementDocumentGenerate(SessionDocumentGenerateRequest) returns (TestDocumentGenerateResponse);
 }
 
 message TestCreateRequest {
@@ -179,3 +182,7 @@ message TestImportResponse {
   repeated TestQuestionInput questions = 1;
   repeated string warnings = 2;
 }
+
+message TestQuestionDocumentGenerateRequest { int64 test_id = 1; }
+message SessionDocumentGenerateRequest { int64 session_id = 1; }
+message TestDocumentGenerateResponse { contract.file.entity.File file = 1; }

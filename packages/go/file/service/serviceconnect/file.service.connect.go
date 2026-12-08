@@ -36,6 +36,9 @@ const (
 	// FileServiceGenerateDocumentProcedure is the fully-qualified name of the FileService's
 	// GenerateDocument RPC.
 	FileServiceGenerateDocumentProcedure = "/contract.file.service.FileService/GenerateDocument"
+	// FileServiceGenerateTemplateDocumentInternalProcedure is the fully-qualified name of the
+	// FileService's GenerateTemplateDocumentInternal RPC.
+	FileServiceGenerateTemplateDocumentInternalProcedure = "/contract.file.service.FileService/GenerateTemplateDocumentInternal"
 	// FileServiceFetchUserDocumentsProcedure is the fully-qualified name of the FileService's
 	// FetchUserDocuments RPC.
 	FileServiceFetchUserDocumentsProcedure = "/contract.file.service.FileService/FetchUserDocuments"
@@ -59,6 +62,7 @@ const (
 // FileServiceClient is a client for the contract.file.service.FileService service.
 type FileServiceClient interface {
 	GenerateDocument(context.Context, *connect.Request[service.GenerateDocumentRequest]) (*connect.Response[service.GenerateDocumentResponse], error)
+	GenerateTemplateDocumentInternal(context.Context, *connect.Request[service.GenerateTemplateDocumentInternalRequest]) (*connect.Response[service.GenerateDocumentResponse], error)
 	FetchUserDocuments(context.Context, *connect.Request[service.FetchUserDocumentsRequest]) (*connect.Response[service.FetchUserDocumentsResponse], error)
 	DownloadDocument(context.Context, *connect.Request[service.DownloadDocumentRequest]) (*connect.ServerStreamForClient[service.DownloadDocumentResponse], error)
 	DocumentRequestCreate(context.Context, *connect.Request[service.DocumentRequestCreateRequest]) (*connect.Response[service.DocumentRequestCreateResponse], error)
@@ -82,6 +86,12 @@ func NewFileServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+FileServiceGenerateDocumentProcedure,
 			connect.WithSchema(fileServiceMethods.ByName("GenerateDocument")),
+			connect.WithClientOptions(opts...),
+		),
+		generateTemplateDocumentInternal: connect.NewClient[service.GenerateTemplateDocumentInternalRequest, service.GenerateDocumentResponse](
+			httpClient,
+			baseURL+FileServiceGenerateTemplateDocumentInternalProcedure,
+			connect.WithSchema(fileServiceMethods.ByName("GenerateTemplateDocumentInternal")),
 			connect.WithClientOptions(opts...),
 		),
 		fetchUserDocuments: connect.NewClient[service.FetchUserDocumentsRequest, service.FetchUserDocumentsResponse](
@@ -125,18 +135,25 @@ func NewFileServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // fileServiceClient implements FileServiceClient.
 type fileServiceClient struct {
-	generateDocument         *connect.Client[service.GenerateDocumentRequest, service.GenerateDocumentResponse]
-	fetchUserDocuments       *connect.Client[service.FetchUserDocumentsRequest, service.FetchUserDocumentsResponse]
-	downloadDocument         *connect.Client[service.DownloadDocumentRequest, service.DownloadDocumentResponse]
-	documentRequestCreate    *connect.Client[service.DocumentRequestCreateRequest, service.DocumentRequestCreateResponse]
-	documentRequestFetchMine *connect.Client[service.DocumentRequestFetchMineRequest, service.DocumentRequestFetchResponse]
-	documentRequestFetchAll  *connect.Client[service.DocumentRequestFetchAllRequest, service.DocumentRequestFetchResponse]
-	documentRequestSetStatus *connect.Client[service.DocumentRequestSetStatusRequest, service.DocumentRequestSetStatusResponse]
+	generateDocument                 *connect.Client[service.GenerateDocumentRequest, service.GenerateDocumentResponse]
+	generateTemplateDocumentInternal *connect.Client[service.GenerateTemplateDocumentInternalRequest, service.GenerateDocumentResponse]
+	fetchUserDocuments               *connect.Client[service.FetchUserDocumentsRequest, service.FetchUserDocumentsResponse]
+	downloadDocument                 *connect.Client[service.DownloadDocumentRequest, service.DownloadDocumentResponse]
+	documentRequestCreate            *connect.Client[service.DocumentRequestCreateRequest, service.DocumentRequestCreateResponse]
+	documentRequestFetchMine         *connect.Client[service.DocumentRequestFetchMineRequest, service.DocumentRequestFetchResponse]
+	documentRequestFetchAll          *connect.Client[service.DocumentRequestFetchAllRequest, service.DocumentRequestFetchResponse]
+	documentRequestSetStatus         *connect.Client[service.DocumentRequestSetStatusRequest, service.DocumentRequestSetStatusResponse]
 }
 
 // GenerateDocument calls contract.file.service.FileService.GenerateDocument.
 func (c *fileServiceClient) GenerateDocument(ctx context.Context, req *connect.Request[service.GenerateDocumentRequest]) (*connect.Response[service.GenerateDocumentResponse], error) {
 	return c.generateDocument.CallUnary(ctx, req)
+}
+
+// GenerateTemplateDocumentInternal calls
+// contract.file.service.FileService.GenerateTemplateDocumentInternal.
+func (c *fileServiceClient) GenerateTemplateDocumentInternal(ctx context.Context, req *connect.Request[service.GenerateTemplateDocumentInternalRequest]) (*connect.Response[service.GenerateDocumentResponse], error) {
+	return c.generateTemplateDocumentInternal.CallUnary(ctx, req)
 }
 
 // FetchUserDocuments calls contract.file.service.FileService.FetchUserDocuments.
@@ -172,6 +189,7 @@ func (c *fileServiceClient) DocumentRequestSetStatus(ctx context.Context, req *c
 // FileServiceHandler is an implementation of the contract.file.service.FileService service.
 type FileServiceHandler interface {
 	GenerateDocument(context.Context, *connect.Request[service.GenerateDocumentRequest]) (*connect.Response[service.GenerateDocumentResponse], error)
+	GenerateTemplateDocumentInternal(context.Context, *connect.Request[service.GenerateTemplateDocumentInternalRequest]) (*connect.Response[service.GenerateDocumentResponse], error)
 	FetchUserDocuments(context.Context, *connect.Request[service.FetchUserDocumentsRequest]) (*connect.Response[service.FetchUserDocumentsResponse], error)
 	DownloadDocument(context.Context, *connect.Request[service.DownloadDocumentRequest], *connect.ServerStream[service.DownloadDocumentResponse]) error
 	DocumentRequestCreate(context.Context, *connect.Request[service.DocumentRequestCreateRequest]) (*connect.Response[service.DocumentRequestCreateResponse], error)
@@ -191,6 +209,12 @@ func NewFileServiceHandler(svc FileServiceHandler, opts ...connect.HandlerOption
 		FileServiceGenerateDocumentProcedure,
 		svc.GenerateDocument,
 		connect.WithSchema(fileServiceMethods.ByName("GenerateDocument")),
+		connect.WithHandlerOptions(opts...),
+	)
+	fileServiceGenerateTemplateDocumentInternalHandler := connect.NewUnaryHandler(
+		FileServiceGenerateTemplateDocumentInternalProcedure,
+		svc.GenerateTemplateDocumentInternal,
+		connect.WithSchema(fileServiceMethods.ByName("GenerateTemplateDocumentInternal")),
 		connect.WithHandlerOptions(opts...),
 	)
 	fileServiceFetchUserDocumentsHandler := connect.NewUnaryHandler(
@@ -233,6 +257,8 @@ func NewFileServiceHandler(svc FileServiceHandler, opts ...connect.HandlerOption
 		switch r.URL.Path {
 		case FileServiceGenerateDocumentProcedure:
 			fileServiceGenerateDocumentHandler.ServeHTTP(w, r)
+		case FileServiceGenerateTemplateDocumentInternalProcedure:
+			fileServiceGenerateTemplateDocumentInternalHandler.ServeHTTP(w, r)
 		case FileServiceFetchUserDocumentsProcedure:
 			fileServiceFetchUserDocumentsHandler.ServeHTTP(w, r)
 		case FileServiceDownloadDocumentProcedure:
@@ -256,6 +282,10 @@ type UnimplementedFileServiceHandler struct{}
 
 func (UnimplementedFileServiceHandler) GenerateDocument(context.Context, *connect.Request[service.GenerateDocumentRequest]) (*connect.Response[service.GenerateDocumentResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.file.service.FileService.GenerateDocument is not implemented"))
+}
+
+func (UnimplementedFileServiceHandler) GenerateTemplateDocumentInternal(context.Context, *connect.Request[service.GenerateTemplateDocumentInternalRequest]) (*connect.Response[service.GenerateDocumentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.file.service.FileService.GenerateTemplateDocumentInternal is not implemented"))
 }
 
 func (UnimplementedFileServiceHandler) FetchUserDocuments(context.Context, *connect.Request[service.FetchUserDocumentsRequest]) (*connect.Response[service.FetchUserDocumentsResponse], error) {

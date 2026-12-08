@@ -35,6 +35,7 @@ services:
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       GRPC_ALLOWED_ORIGINS: ${ORIGINS:-http://localhost:5173,http://localhost:3000}
       MDM_URL: ${MDM_URL:-http://dvgmu_mdm_api:4000}
+      FILE_URL: ${FILE_URL:-http://dvgmu_file_api:4000}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
     networks:

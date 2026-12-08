@@ -48,7 +48,7 @@ func main() {
 	httpClient := &http.Client{Timeout: cfg.GRPC.Timeout}
 	mdmClient := mdm.New(serviceconnect.NewUserServiceClient(httpClient, cfg.MDMURL, connect.WithGRPC()), cfg.InternalToken)
 	svc := service.New(repo, mdmClient, fileassets.Assets, cfg.StoragePath)
-	controller := filegrpc.New(svc, repo, cfg.GatewaySecret)
+	controller := filegrpc.New(svc, repo, cfg.GatewaySecret, cfg.InternalToken)
 	path, handler := fileconnect.NewFileServiceHandler(controller)
 	mux := http.NewServeMux()
 	mux.Handle(path, handler)

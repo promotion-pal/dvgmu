@@ -13,6 +13,7 @@ type Config struct {
 	GRPC                GRPCConfig     `yaml:"grpc"`
 	Database            DatabaseConfig `yaml:"database"`
 	MDM                 MDMConfig      `yaml:"mdm"`
+	FileURL             string         `yaml:"file_url" env:"FILE_URL" env-default:"http://dvgmu_file_api:4000"`
 	GatewaySharedSecret string         `env:"GATEWAY_SHARED_SECRET"`
 }
 

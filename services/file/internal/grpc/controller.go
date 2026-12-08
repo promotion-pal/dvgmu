@@ -23,10 +23,11 @@ type Controller struct {
 	svc           *service.Service
 	repo          *storage.Repository
 	gatewaySecret string
+	internalToken string
 }
 
-func New(svc *service.Service, repo *storage.Repository, secret string) *Controller {
-	return &Controller{svc: svc, repo: repo, gatewaySecret: secret}
+func New(svc *service.Service, repo *storage.Repository, secret, internalToken string) *Controller {
+	return &Controller{svc: svc, repo: repo, gatewaySecret: secret, internalToken: internalToken}
 }
 
 func (c *Controller) GenerateDocument(ctx context.Context, req *connect.Request[filepb.GenerateDocumentRequest]) (*connect.Response[filepb.GenerateDocumentResponse], error) {
@@ -56,6 +57,21 @@ func (c *Controller) GenerateDocument(ctx context.Context, req *connect.Request[
 	}
 	return connect.NewResponse(&filepb.GenerateDocumentResponse{File: item.ToProto()}), nil
 }
+func (c *Controller) GenerateTemplateDocumentInternal(ctx context.Context, req *connect.Request[filepb.GenerateTemplateDocumentInternalRequest]) (*connect.Response[filepb.GenerateDocumentResponse], error) {
+	if c.internalToken == "" || subtle.ConstantTimeCompare([]byte(req.Header().Get("X-Internal-Service-Token")), []byte(c.internalToken)) != 1 {
+		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("internal service token required"))
+	}
+	rows := make([][]string, 0, len(req.Msg.GetRows()))
+	for _, row := range req.Msg.GetRows() {
+		rows = append(rows, row.GetCells())
+	}
+	item, err := c.svc.GenerateTemplateDocument(ctx, req.Msg.GetUserId(), fileenum.DocumentType(req.Msg.GetType()), req.Msg.GetFields(), rows)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+	}
+	return connect.NewResponse(&filepb.GenerateDocumentResponse{File: item.ToProto()}), nil
+}
+
 func (c *Controller) FetchUserDocuments(ctx context.Context, req *connect.Request[filepb.FetchUserDocumentsRequest]) (*connect.Response[filepb.FetchUserDocumentsResponse], error) {
 	actor, err := c.authorize(req.Header(), req.Msg.GetUserId(), false)
 	if err != nil {

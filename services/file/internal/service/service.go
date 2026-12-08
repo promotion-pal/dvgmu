@@ -34,6 +34,9 @@ func (s *Service) Generate(ctx context.Context, userID int64, kind fileenum.Docu
 	if userID <= 0 {
 		return nil, fmt.Errorf("invalid MDM user_id")
 	}
+	if kind != fileenum.DocumentType_DOCUMENT_TYPE_STUDY_CERTIFICATE && kind != fileenum.DocumentType_DOCUMENT_TYPE_ENROLLMENT_APPLICATION {
+		return nil, fmt.Errorf("unsupported public document type: %d", kind)
+	}
 	profile, err := s.mdm.UserFull(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -104,6 +107,28 @@ func (s *Service) Generate(ctx context.Context, userID int64, kind fileenum.Docu
 	content, err := renderDOCX(data, values)
 	if err != nil {
 		return nil, fmt.Errorf("render certificate: %w", err)
+	}
+	return s.save(ctx, userID, kind, filename, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", content)
+}
+
+func (s *Service) GenerateTemplateDocument(ctx context.Context, userID int64, kind fileenum.DocumentType, fields map[string]string, rows [][]string) (*models.File, error) {
+	if userID <= 0 {
+		return nil, fmt.Errorf("invalid user_id")
+	}
+	if kind < fileenum.DocumentType_DOCUMENT_TYPE_TEST_QUESTION_SHEET || kind > fileenum.DocumentType_DOCUMENT_TYPE_EXAM_SESSION_STATEMENT {
+		return nil, fmt.Errorf("unsupported template document type: %d", kind)
+	}
+	templateFile, filename, err := templateName(int32(kind))
+	if err != nil {
+		return nil, err
+	}
+	template, err := fs.ReadFile(s.templates, "docs/"+templateFile)
+	if err != nil {
+		return nil, fmt.Errorf("read document template: %w", err)
+	}
+	content, err := renderDOCXWithRows(template, fields, rows)
+	if err != nil {
+		return nil, fmt.Errorf("render template document: %w", err)
 	}
 	return s.save(ctx, userID, kind, filename, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", content)
 }

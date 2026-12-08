@@ -84,6 +84,15 @@ const (
 	// TestServiceSessionCloseProcedure is the fully-qualified name of the TestService's SessionClose
 	// RPC.
 	TestServiceSessionCloseProcedure = "/contract.test.service.TestService/SessionClose"
+	// TestServiceTestQuestionDocumentGenerateProcedure is the fully-qualified name of the TestService's
+	// TestQuestionDocumentGenerate RPC.
+	TestServiceTestQuestionDocumentGenerateProcedure = "/contract.test.service.TestService/TestQuestionDocumentGenerate"
+	// TestServiceSessionResultsDocumentGenerateProcedure is the fully-qualified name of the
+	// TestService's SessionResultsDocumentGenerate RPC.
+	TestServiceSessionResultsDocumentGenerateProcedure = "/contract.test.service.TestService/SessionResultsDocumentGenerate"
+	// TestServiceExamStatementDocumentGenerateProcedure is the fully-qualified name of the
+	// TestService's ExamStatementDocumentGenerate RPC.
+	TestServiceExamStatementDocumentGenerateProcedure = "/contract.test.service.TestService/ExamStatementDocumentGenerate"
 )
 
 // TestServiceClient is a client for the contract.test.service.TestService service.
@@ -107,6 +116,9 @@ type TestServiceClient interface {
 	SessionStatistics(context.Context, *connect.Request[service.SessionStatisticsRequest]) (*connect.Response[service.SessionStatisticsResponse], error)
 	AttemptReset(context.Context, *connect.Request[service.AttemptResetRequest]) (*connect.Response[service.AttemptResetResponse], error)
 	SessionClose(context.Context, *connect.Request[service.SessionCloseRequest]) (*connect.Response[service.SessionCloseResponse], error)
+	TestQuestionDocumentGenerate(context.Context, *connect.Request[service.TestQuestionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
+	SessionResultsDocumentGenerate(context.Context, *connect.Request[service.SessionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
+	ExamStatementDocumentGenerate(context.Context, *connect.Request[service.SessionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
 }
 
 // NewTestServiceClient constructs a client for the contract.test.service.TestService service. By
@@ -234,30 +246,51 @@ func NewTestServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(testServiceMethods.ByName("SessionClose")),
 			connect.WithClientOptions(opts...),
 		),
+		testQuestionDocumentGenerate: connect.NewClient[service.TestQuestionDocumentGenerateRequest, service.TestDocumentGenerateResponse](
+			httpClient,
+			baseURL+TestServiceTestQuestionDocumentGenerateProcedure,
+			connect.WithSchema(testServiceMethods.ByName("TestQuestionDocumentGenerate")),
+			connect.WithClientOptions(opts...),
+		),
+		sessionResultsDocumentGenerate: connect.NewClient[service.SessionDocumentGenerateRequest, service.TestDocumentGenerateResponse](
+			httpClient,
+			baseURL+TestServiceSessionResultsDocumentGenerateProcedure,
+			connect.WithSchema(testServiceMethods.ByName("SessionResultsDocumentGenerate")),
+			connect.WithClientOptions(opts...),
+		),
+		examStatementDocumentGenerate: connect.NewClient[service.SessionDocumentGenerateRequest, service.TestDocumentGenerateResponse](
+			httpClient,
+			baseURL+TestServiceExamStatementDocumentGenerateProcedure,
+			connect.WithSchema(testServiceMethods.ByName("ExamStatementDocumentGenerate")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // testServiceClient implements TestServiceClient.
 type testServiceClient struct {
-	testCreate                *connect.Client[service.TestCreateRequest, service.TestCreateResponse]
-	testUpdate                *connect.Client[service.TestUpdateRequest, service.TestUpdateResponse]
-	testDelete                *connect.Client[service.TestDeleteRequest, service.TestDeleteResponse]
-	testsList                 *connect.Client[service.TestsListRequest, service.TestsListResponse]
-	testFetch                 *connect.Client[service.TestFetchRequest, service.TestFetchResponse]
-	testImport                *connect.Client[service.TestImportRequest, service.TestImportResponse]
-	studentLookupByRecordBook *connect.Client[service.StudentLookupByRecordBookRequest, service.StudentLookupByRecordBookResponse]
-	testSessionIssue          *connect.Client[service.TestSessionIssueRequest, service.TestSessionIssueResponse]
-	testSessionUpdate         *connect.Client[service.TestSessionUpdateRequest, service.TestSessionUpdateResponse]
-	testSessionsList          *connect.Client[service.TestSessionsListRequest, service.TestSessionsListResponse]
-	studentSessionsList       *connect.Client[service.StudentSessionsListRequest, service.StudentSessionsListResponse]
-	attemptStart              *connect.Client[service.AttemptStartRequest, service.AttemptStartResponse]
-	attemptSubmit             *connect.Client[service.AttemptSubmitRequest, service.AttemptSubmitResponse]
-	publicStudentSessionsList *connect.Client[service.PublicStudentSessionsListRequest, service.PublicStudentSessionsListResponse]
-	publicAttemptStart        *connect.Client[service.PublicAttemptStartRequest, service.AttemptStartResponse]
-	publicAttemptSubmit       *connect.Client[service.PublicAttemptSubmitRequest, service.AttemptSubmitResponse]
-	sessionStatistics         *connect.Client[service.SessionStatisticsRequest, service.SessionStatisticsResponse]
-	attemptReset              *connect.Client[service.AttemptResetRequest, service.AttemptResetResponse]
-	sessionClose              *connect.Client[service.SessionCloseRequest, service.SessionCloseResponse]
+	testCreate                     *connect.Client[service.TestCreateRequest, service.TestCreateResponse]
+	testUpdate                     *connect.Client[service.TestUpdateRequest, service.TestUpdateResponse]
+	testDelete                     *connect.Client[service.TestDeleteRequest, service.TestDeleteResponse]
+	testsList                      *connect.Client[service.TestsListRequest, service.TestsListResponse]
+	testFetch                      *connect.Client[service.TestFetchRequest, service.TestFetchResponse]
+	testImport                     *connect.Client[service.TestImportRequest, service.TestImportResponse]
+	studentLookupByRecordBook      *connect.Client[service.StudentLookupByRecordBookRequest, service.StudentLookupByRecordBookResponse]
+	testSessionIssue               *connect.Client[service.TestSessionIssueRequest, service.TestSessionIssueResponse]
+	testSessionUpdate              *connect.Client[service.TestSessionUpdateRequest, service.TestSessionUpdateResponse]
+	testSessionsList               *connect.Client[service.TestSessionsListRequest, service.TestSessionsListResponse]
+	studentSessionsList            *connect.Client[service.StudentSessionsListRequest, service.StudentSessionsListResponse]
+	attemptStart                   *connect.Client[service.AttemptStartRequest, service.AttemptStartResponse]
+	attemptSubmit                  *connect.Client[service.AttemptSubmitRequest, service.AttemptSubmitResponse]
+	publicStudentSessionsList      *connect.Client[service.PublicStudentSessionsListRequest, service.PublicStudentSessionsListResponse]
+	publicAttemptStart             *connect.Client[service.PublicAttemptStartRequest, service.AttemptStartResponse]
+	publicAttemptSubmit            *connect.Client[service.PublicAttemptSubmitRequest, service.AttemptSubmitResponse]
+	sessionStatistics              *connect.Client[service.SessionStatisticsRequest, service.SessionStatisticsResponse]
+	attemptReset                   *connect.Client[service.AttemptResetRequest, service.AttemptResetResponse]
+	sessionClose                   *connect.Client[service.SessionCloseRequest, service.SessionCloseResponse]
+	testQuestionDocumentGenerate   *connect.Client[service.TestQuestionDocumentGenerateRequest, service.TestDocumentGenerateResponse]
+	sessionResultsDocumentGenerate *connect.Client[service.SessionDocumentGenerateRequest, service.TestDocumentGenerateResponse]
+	examStatementDocumentGenerate  *connect.Client[service.SessionDocumentGenerateRequest, service.TestDocumentGenerateResponse]
 }
 
 // TestCreate calls contract.test.service.TestService.TestCreate.
@@ -355,6 +388,24 @@ func (c *testServiceClient) SessionClose(ctx context.Context, req *connect.Reque
 	return c.sessionClose.CallUnary(ctx, req)
 }
 
+// TestQuestionDocumentGenerate calls
+// contract.test.service.TestService.TestQuestionDocumentGenerate.
+func (c *testServiceClient) TestQuestionDocumentGenerate(ctx context.Context, req *connect.Request[service.TestQuestionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error) {
+	return c.testQuestionDocumentGenerate.CallUnary(ctx, req)
+}
+
+// SessionResultsDocumentGenerate calls
+// contract.test.service.TestService.SessionResultsDocumentGenerate.
+func (c *testServiceClient) SessionResultsDocumentGenerate(ctx context.Context, req *connect.Request[service.SessionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error) {
+	return c.sessionResultsDocumentGenerate.CallUnary(ctx, req)
+}
+
+// ExamStatementDocumentGenerate calls
+// contract.test.service.TestService.ExamStatementDocumentGenerate.
+func (c *testServiceClient) ExamStatementDocumentGenerate(ctx context.Context, req *connect.Request[service.SessionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error) {
+	return c.examStatementDocumentGenerate.CallUnary(ctx, req)
+}
+
 // TestServiceHandler is an implementation of the contract.test.service.TestService service.
 type TestServiceHandler interface {
 	TestCreate(context.Context, *connect.Request[service.TestCreateRequest]) (*connect.Response[service.TestCreateResponse], error)
@@ -376,6 +427,9 @@ type TestServiceHandler interface {
 	SessionStatistics(context.Context, *connect.Request[service.SessionStatisticsRequest]) (*connect.Response[service.SessionStatisticsResponse], error)
 	AttemptReset(context.Context, *connect.Request[service.AttemptResetRequest]) (*connect.Response[service.AttemptResetResponse], error)
 	SessionClose(context.Context, *connect.Request[service.SessionCloseRequest]) (*connect.Response[service.SessionCloseResponse], error)
+	TestQuestionDocumentGenerate(context.Context, *connect.Request[service.TestQuestionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
+	SessionResultsDocumentGenerate(context.Context, *connect.Request[service.SessionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
+	ExamStatementDocumentGenerate(context.Context, *connect.Request[service.SessionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
 }
 
 // NewTestServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -499,6 +553,24 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(testServiceMethods.ByName("SessionClose")),
 		connect.WithHandlerOptions(opts...),
 	)
+	testServiceTestQuestionDocumentGenerateHandler := connect.NewUnaryHandler(
+		TestServiceTestQuestionDocumentGenerateProcedure,
+		svc.TestQuestionDocumentGenerate,
+		connect.WithSchema(testServiceMethods.ByName("TestQuestionDocumentGenerate")),
+		connect.WithHandlerOptions(opts...),
+	)
+	testServiceSessionResultsDocumentGenerateHandler := connect.NewUnaryHandler(
+		TestServiceSessionResultsDocumentGenerateProcedure,
+		svc.SessionResultsDocumentGenerate,
+		connect.WithSchema(testServiceMethods.ByName("SessionResultsDocumentGenerate")),
+		connect.WithHandlerOptions(opts...),
+	)
+	testServiceExamStatementDocumentGenerateHandler := connect.NewUnaryHandler(
+		TestServiceExamStatementDocumentGenerateProcedure,
+		svc.ExamStatementDocumentGenerate,
+		connect.WithSchema(testServiceMethods.ByName("ExamStatementDocumentGenerate")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.test.service.TestService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TestServiceTestCreateProcedure:
@@ -539,6 +611,12 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 			testServiceAttemptResetHandler.ServeHTTP(w, r)
 		case TestServiceSessionCloseProcedure:
 			testServiceSessionCloseHandler.ServeHTTP(w, r)
+		case TestServiceTestQuestionDocumentGenerateProcedure:
+			testServiceTestQuestionDocumentGenerateHandler.ServeHTTP(w, r)
+		case TestServiceSessionResultsDocumentGenerateProcedure:
+			testServiceSessionResultsDocumentGenerateHandler.ServeHTTP(w, r)
+		case TestServiceExamStatementDocumentGenerateProcedure:
+			testServiceExamStatementDocumentGenerateHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -622,4 +700,16 @@ func (UnimplementedTestServiceHandler) AttemptReset(context.Context, *connect.Re
 
 func (UnimplementedTestServiceHandler) SessionClose(context.Context, *connect.Request[service.SessionCloseRequest]) (*connect.Response[service.SessionCloseResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.SessionClose is not implemented"))
+}
+
+func (UnimplementedTestServiceHandler) TestQuestionDocumentGenerate(context.Context, *connect.Request[service.TestQuestionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestQuestionDocumentGenerate is not implemented"))
+}
+
+func (UnimplementedTestServiceHandler) SessionResultsDocumentGenerate(context.Context, *connect.Request[service.SessionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.SessionResultsDocumentGenerate is not implemented"))
+}
+
+func (UnimplementedTestServiceHandler) ExamStatementDocumentGenerate(context.Context, *connect.Request[service.SessionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.ExamStatementDocumentGenerate is not implemented"))
 }

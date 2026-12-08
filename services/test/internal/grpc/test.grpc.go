@@ -732,3 +732,37 @@ func testError(err error) error {
 		return connect.NewError(connect.CodeInternal, err)
 	}
 }
+
+func (c *TestController) TestQuestionDocumentGenerate(ctx context.Context, req *connect.Request[servicepb.TestQuestionDocumentGenerateRequest]) (*connect.Response[servicepb.TestDocumentGenerateResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	file, err := c.service.GenerateTestQuestionDocument(ctx, userID, req.Msg.GetTestId())
+	if err != nil {
+		return nil, testError(err)
+	}
+	return connect.NewResponse(&servicepb.TestDocumentGenerateResponse{File: file}), nil
+}
+func (c *TestController) SessionResultsDocumentGenerate(ctx context.Context, req *connect.Request[servicepb.SessionDocumentGenerateRequest]) (*connect.Response[servicepb.TestDocumentGenerateResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	file, err := c.service.GenerateSessionResultsDocument(ctx, userID, req.Msg.GetSessionId())
+	if err != nil {
+		return nil, testError(err)
+	}
+	return connect.NewResponse(&servicepb.TestDocumentGenerateResponse{File: file}), nil
+}
+func (c *TestController) ExamStatementDocumentGenerate(ctx context.Context, req *connect.Request[servicepb.SessionDocumentGenerateRequest]) (*connect.Response[servicepb.TestDocumentGenerateResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	file, err := c.service.GenerateExamStatementDocument(ctx, userID, req.Msg.GetSessionId())
+	if err != nil {
+		return nil, testError(err)
+	}
+	return connect.NewResponse(&servicepb.TestDocumentGenerateResponse{File: file}), nil
+}

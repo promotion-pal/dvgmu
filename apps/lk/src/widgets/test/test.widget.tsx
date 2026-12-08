@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import { ArrowLeft, BarChart3, BookOpen, Building2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, Eye, GraduationCap, Pencil, Plus, RefreshCw, RotateCcw, UsersRound, X } from "lucide-react";
-import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, closeTestSession, createTest, fetchSessionStatistics, fetchTest, importTestDocument, issueTestSession, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, lookupStudentByRecordBook, resetCompletedAttempt, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession } from "@/features/test.api";
+import { ArrowLeft, BarChart3, BookOpen, Building2, CalendarDays, CheckCircle2, Download, FileSpreadsheet, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, Eye, GraduationCap, Pencil, Plus, RefreshCw, RotateCcw, UsersRound, X } from "lucide-react";
+import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, closeTestSession, createTest, fetchSessionStatistics, fetchTest, generateExamStatementDocument, generateSessionResultsDocument, generateTestQuestionDocument, importTestDocument, issueTestSession, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, lookupStudentByRecordBook, resetCompletedAttempt, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession } from "@/features/test.api";
 import type { Attempt, AttemptResult, PublicStudentProfile, SessionStatistics, SessionStudentTarget, StudentSession, Test, TestSession, TestSummary } from "@/features/test.api";
 import { useUserProvider, userHasPermission } from "@/features/provider/user.provider";
 import { UserPermission, UserRole, UserStudentCourse, UserStudentFaculty } from "@fesmu/contract/mdm/enum/user.enum_pb";
@@ -531,6 +531,19 @@ function TestCard({ test, onIssue, onView, onEdit }: { test: TestSummary; onIssu
   </Card>;
 }
 function TestDetails({ test, onBack, onEdit }: { test: Test; onBack: () => void; onEdit: () => void }) {
+  const downloadUserDocument = useUserProvider((state) => state.downloadUserDocument);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+  async function exportTest() {
+    setExporting(true);
+    setExportError("");
+    try {
+      const file = await generateTestQuestionDocument(test.id);
+      saveStoredFile(file, await downloadUserDocument(file.id));
+    } catch (cause) {
+      setExportError(errorMessage(cause));
+    } finally { setExporting(false); }
+  }
   return <Card className="gap-4 p-4 sm:p-5">
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
@@ -541,8 +554,9 @@ function TestDetails({ test, onBack, onEdit }: { test: Test; onBack: () => void;
           <p className="mb-0 mt-1 text-sm text-slate-500">Банк тестов · {questionCountTitle(test.questions.length)}</p>
         </div>
       </div>
-      <div className="flex shrink-0 gap-2"><Button variant="outline" onClick={onBack}>К банку</Button><Button className="bg-blue-700 text-white hover:bg-blue-800" onClick={onEdit}><Pencil aria-hidden="true" className="size-4" />Редактировать</Button></div>
+      <div className="flex shrink-0 flex-wrap gap-2"><Button variant="outline" disabled={exporting} onClick={() => void exportTest()}><Download aria-hidden="true" className="size-4" />{exporting ? "Формирую…" : "Скачать тест с ответами"}</Button><Button variant="outline" onClick={onBack}>К банку</Button><Button className="bg-blue-700 text-white hover:bg-blue-800" onClick={onEdit}><Pencil aria-hidden="true" className="size-4" />Редактировать</Button></div>
     </header>
+    {exportError && <p role="alert" className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{exportError}</p>}
 
     <section className="flex flex-wrap gap-1.5" aria-label="Параметры теста">
       <TestDetailChip label="Дисциплина" value={disciplineTitle(test.discipline, test.subject)} />
@@ -1073,11 +1087,23 @@ function SessionAudience({ session }: { session: TestSession }) {
   </div>;
 }
 
+function saveStoredFile(file: { fileName: string; mimeType: string }, content: Uint8Array) {
+  const buffer = content.buffer.slice(content.byteOffset, content.byteOffset + content.byteLength) as ArrayBuffer;
+  const url = URL.createObjectURL(new Blob([buffer], { type: file.mimeType || "application/octet-stream" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = file.fileName || "document.docx";
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
 type SessionAttempt = SessionStatistics["attempts"][number];
 type SessionLearner = { userId: bigint; fullName: string; groupCode: string; attempt?: SessionAttempt };
 
 function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack: () => void }) {
   const listStudentGroupMembers = useUserProvider((state) => state.listStudentGroupMembers);
+  const downloadUserDocument = useUserProvider((state) => state.downloadUserDocument);
+  const [exportingDocument, setExportingDocument] = useState<"results" | "statement" | null>(null);
+  const [exportError, setExportError] = useState("");
   const [statistics, setStatistics] = useState<SessionStatistics | null>(null);
   const [students, setStudents] = useState<StudentGroupMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1125,6 +1151,16 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
   const learners = [...rows.values()].sort((a, b) => a.groupCode.localeCompare(b.groupCode, "ru") || a.fullName.localeCompare(b.fullName, "ru"));
   const session = statistics?.session;
 
+  async function exportSessionDocument(kind: "results" | "statement") {
+    setExportingDocument(kind);
+    setExportError("");
+    try {
+      const file = kind === "statement" ? await generateExamStatementDocument(sessionId) : await generateSessionResultsDocument(sessionId);
+      saveStoredFile(file, await downloadUserDocument(file.id));
+    } catch (cause) { setExportError(errorMessage(cause)); }
+    finally { setExportingDocument(null); }
+  }
+
   async function resetAttempt(learner: SessionLearner) {
     if (!learner.attempt || learner.attempt.status !== AttemptStatus.COMPLETED) return;
     const confirmed = window.confirm(`Удалить результат студента «${learner.fullName}»? Ответы и оценка будут удалены. Он сможет начать заново, пока сессия доступна.`);
@@ -1151,8 +1187,13 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
           <h2 className="mb-0 mt-1 text-lg font-semibold text-slate-900">{session?.testTitle ?? "Анализ сессии"}</h2>
           {session && <p className="mb-0 mt-0.5 text-sm text-slate-500">{disciplineTitle(session.discipline, session.subject)} · {educationFacultyOptionLabels[session.faculty] ?? "Факультет не указан"} · {educationCourseTitle(session.course)}</p>}
         </div>
-        <Button type="button" variant="outline" className="shrink-0 gap-2" onClick={onBack}><ArrowLeft aria-hidden="true" className="size-4" />К сессиям</Button>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Button type="button" variant="outline" disabled={exportingDocument !== null} onClick={() => void exportSessionDocument("results")}><Download aria-hidden="true" className="size-4" />{exportingDocument === "results" ? "Формирую…" : "Результаты DOCX"}</Button>
+          {session?.type === TestType.EXAM && <Button type="button" variant="outline" disabled={exportingDocument !== null} onClick={() => void exportSessionDocument("statement")}><FileSpreadsheet aria-hidden="true" className="size-4" />{exportingDocument === "statement" ? "Формирую…" : "Экзаменационная ведомость"}</Button>}
+          <Button type="button" variant="outline" className="gap-2" onClick={onBack}><ArrowLeft aria-hidden="true" className="size-4" />К сессиям</Button>
+        </div>
       </header>
+      {exportError && <p role="alert" className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{exportError}</p>}
       {session && <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2 text-xs">
         <span className="rounded-lg bg-blue-50 px-2.5 py-1.5 font-medium text-blue-800">Окно: {formatSessionClock(session.opensAt)} — {formatSessionClock(session.closesAt)}</span>
         <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{questionCountTitle(session.questionCount)}</span>

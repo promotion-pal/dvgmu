@@ -10,6 +10,8 @@ import (
 	"dvgmu/test/internal/domain/models"
 	"dvgmu/test/internal/storage"
 	"dvgmu/test/internal/utils"
+	fileentity "fesmu/contract/file/entity"
+	fileenum "fesmu/contract/file/enum"
 	enum "fesmu/contract/mdm/enum"
 )
 
@@ -17,15 +19,25 @@ type MDM interface {
 	MDMCheckPermission(context.Context, int64, enum.UserPermission) error
 	MDMStudentProfile(context.Context, int64) (groupCode string, facultyCode int32, course int32, err error)
 	MDMStudentProfileByRecordBook(context.Context, string) (models.StudentProfile, error)
+	MDMStudentGroupMembersList(context.Context, int64, int32, int32, []string, string) ([]models.StudentGroupMember, error)
+}
+
+type DocumentGenerator interface {
+	GenerateTemplateDocument(context.Context, int64, fileenum.DocumentType, map[string]string, [][]string) (*fileentity.File, error)
 }
 
 type TestService struct {
-	storage *storage.TestStorage
-	mdm     MDM
+	storage   *storage.TestStorage
+	mdm       MDM
+	documents DocumentGenerator
 }
 
-func NewTestService(testStorage *storage.TestStorage, mdm MDM) *TestService {
-	return &TestService{storage: testStorage, mdm: mdm}
+func NewTestService(testStorage *storage.TestStorage, mdm MDM, documents ...DocumentGenerator) *TestService {
+	service := &TestService{storage: testStorage, mdm: mdm}
+	if len(documents) > 0 {
+		service.documents = documents[0]
+	}
+	return service
 }
 
 type OptionInput struct {

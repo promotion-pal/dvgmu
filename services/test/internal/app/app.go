@@ -4,13 +4,16 @@ import (
 	"log/slog"
 	"net/http"
 
+	"connectrpc.com/connect"
 	"dvgmu/test"
 	grpcapp "dvgmu/test/internal/app/grpc"
+	fileclient "dvgmu/test/internal/clients/file"
 	mdmclient "dvgmu/test/internal/clients/mdm"
 	"dvgmu/test/internal/config"
 	testgrpc "dvgmu/test/internal/grpc"
 	"dvgmu/test/internal/service"
 	"dvgmu/test/internal/storage"
+	fileconnect "fesmu/contract/file/service/serviceconnect"
 	"fesmu/contract/mdm/service/serviceconnect"
 	"github.com/pressly/goose/v3"
 )
@@ -41,7 +44,9 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	testStorage := storage.NewTestStorage(db)
 	mdmRPC := serviceconnect.NewUserServiceClient(&http.Client{Timeout: cfg.GRPC.Timeout}, cfg.MDM.URL)
 	permissions := mdmclient.New(mdmRPC, cfg.GatewaySharedSecret, cfg.MDM.InternalServiceToken)
-	testService := service.NewTestService(testStorage, permissions)
+	fileRPC := fileconnect.NewFileServiceClient(&http.Client{Timeout: cfg.GRPC.Timeout}, cfg.FileURL, connect.WithGRPC())
+	documents := fileclient.New(fileRPC, cfg.MDM.InternalServiceToken)
+	testService := service.NewTestService(testStorage, permissions, documents)
 	controller := testgrpc.NewTestController(testService, cfg.GatewaySharedSecret)
 	return &App{GRPCServer: grpcapp.New(log, controller, cfg.GRPC.Port, cfg.GRPC.AllowedOrigins)}
 }
