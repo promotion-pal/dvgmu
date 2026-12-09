@@ -6,7 +6,7 @@ import type { Attempt, AttemptResult, PublicStudentProfile, SessionStatistics, S
 import { SessionStudentTargetSchema } from "@fesmu/contract/test/entity/test.entity_pb";
 import { useUserProvider, userHasPermission } from "@/features/provider/user.provider";
 import { UserPermission, UserRole, UserStudentCourse, UserStudentFaculty, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
-import { educationCourseTitle, educationCoursesByFaculty, educationFacultyOptionLabels, educationFacultyOptions } from "@/widgets/education/education.catalog";
+import { educationCourseTitle, educationCoursesByFaculty, educationFacultyOptionLabels, educationFacultyOptions, educationSpecialtyOptions } from "@/widgets/education/education.catalog";
 import { educationDisciplineCatalog } from "@/widgets/education/education.disciplines";
 import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/shared/ui/button";
@@ -574,10 +574,10 @@ function TestCard({ test, onIssue, onView, onEdit }: { test: TestSummary; onIssu
         { label: "Выдать", icon: <UsersRound aria-hidden="true" className="size-4" />, onClick: () => onIssue(test) },
       ]} />
     </header>
-    <div aria-label="Дисциплина, курс и факультет" className="grid gap-1.5 sm:grid-cols-2">
-      <div className="flex min-w-0 items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2"><BookOpen aria-hidden="true" className="size-4 shrink-0 text-violet-600" /><span className="min-w-0"><span className="block text-[10px] font-medium uppercase tracking-wide text-slate-500">Дисциплина</span><span className="block break-words text-sm font-medium leading-4 text-slate-800">{disciplineTitle(test.discipline, test.subject)}</span></span></div>
+    <div aria-label={test.examKind === ExamKind.GIA ? "Специальность и курс" : "Дисциплина, курс и факультет"} className="grid gap-1.5 sm:grid-cols-2">
+      <div className="flex min-w-0 items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2"><BookOpen aria-hidden="true" className="size-4 shrink-0 text-violet-600" /><span className="min-w-0"><span className="block text-[10px] font-medium uppercase tracking-wide text-slate-500">{test.examKind === ExamKind.GIA ? "Специальность" : "Дисциплина"}</span><span className="block break-words text-sm font-medium leading-4 text-slate-800">{disciplineTitle(test.discipline, test.subject)}</span></span></div>
       <div className="flex min-w-0 items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2"><GraduationCap aria-hidden="true" className="size-4 shrink-0 text-violet-600" /><span className="min-w-0"><span className="block text-[10px] font-medium uppercase tracking-wide text-slate-500">Курс</span><span className="block break-words text-sm font-medium leading-4 text-slate-800">{educationCourseTitle(test.course)}</span></span></div>
-      <div className="flex min-w-0 items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2 sm:col-span-2"><Building2 aria-hidden="true" className="size-4 shrink-0 text-violet-600" /><span className="min-w-0"><span className="block text-[10px] font-medium uppercase tracking-wide text-slate-500">Факультет</span><span className="block break-words text-sm font-medium leading-4 text-slate-800">{educationFacultyOptionLabels[test.faculty] ?? "Факультет не указан"}</span></span></div>
+      {test.examKind !== ExamKind.GIA && <div className="flex min-w-0 items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2 sm:col-span-2"><Building2 aria-hidden="true" className="size-4 shrink-0 text-violet-600" /><span className="min-w-0"><span className="block text-[10px] font-medium uppercase tracking-wide text-slate-500">Факультет</span><span className="block break-words text-sm font-medium leading-4 text-slate-800">{educationFacultyOptionLabels[test.faculty] ?? "Факультет не указан"}</span></span></div>}
     </div>
     <div className="space-y-1" aria-label="Пороги оценок">
       <span className="block text-[10px] font-medium uppercase tracking-wide text-slate-500">Пороги оценок</span>
@@ -608,8 +608,8 @@ function TestDetails({ test, onBack, onEdit }: { test: Test; onBack: () => void;
     </header>
 
     <section className="flex flex-wrap gap-1.5" aria-label="Параметры теста">
-      <TestDetailChip label="Дисциплина" value={disciplineTitle(test.discipline, test.subject)} />
-      <TestDetailChip label="Факультет" value={educationFacultyOptionLabels[test.faculty] ?? "Факультет не указан"} />
+      <TestDetailChip label={test.examKind === ExamKind.GIA ? "Специальность" : "Дисциплина"} value={disciplineTitle(test.discipline, test.subject)} />
+      {test.examKind !== ExamKind.GIA && <TestDetailChip label="Факультет" value={educationFacultyOptionLabels[test.faculty] ?? "Факультет не указан"} />}
       <TestDetailChip label="Курс" value={educationCourseTitle(test.course)} />
     </section>
 
@@ -654,10 +654,12 @@ function GradeThreshold({ label, value, tone }: { label: string; value: number; 
 }
 
 function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { category: TestCategory; initialTest?: Test; busy: boolean; onCancel: () => void; onCreate: (input: TestDraft) => Promise<void> }) {
+  const isGia = category.type === TestType.EXAM && category.examKind === ExamKind.GIA;
   const [title, setTitle] = useState(() => initialTest?.title ?? "");
   const [subject, setSubject] = useState(() => initialTest?.subject || disciplineTitle(initialTest?.discipline ?? TestDiscipline.UNSPECIFIED));
   const [faculty, setFaculty] = useState<UserStudentFaculty | "">(() => initialTest?.faculty ?? "");
   const [course, setCourse] = useState<UserStudentCourse | "">(() => initialTest?.course ?? "");
+  const selectedSpecialty = educationSpecialtyOptions.find((item) => item.facultyCode === faculty);
   const [excellentFromPercent, setExcellentFromPercent] = useState(() => initialTest?.excellentFromPercent ?? 90);
   const [goodFromPercent, setGoodFromPercent] = useState(() => initialTest?.goodFromPercent ?? 80);
   const [satisfactoryFromPercent, setSatisfactoryFromPercent] = useState(() => initialTest?.satisfactoryFromPercent ?? 70);
@@ -774,7 +776,8 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (subject === "" || faculty === "" || course === "") return;
+    const testSubject = isGia ? selectedSpecialty?.label ?? "" : subject;
+    if (testSubject === "" || faculty === "" || course === "") return;
     if (excellentFromPercent <= goodFromPercent || goodFromPercent <= satisfactoryFromPercent) {
       setGradeError("Пороги должны идти по убыванию: отлично, хорошо, удовлетворительно.");
       return;
@@ -805,7 +808,7 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
     setSectionError("");
     setGradeError("");
     void onCreate({
-      title: title.trim(), subject, discipline: testDisciplineCode(subject), faculty, course, ...category,
+      title: title.trim(), subject: testSubject, discipline: isGia ? TestDiscipline.UNSPECIFIED : testDisciplineCode(subject), faculty, course, ...category,
       excellentFromPercent, goodFromPercent, satisfactoryFromPercent,
       questions: questions.map((question) => ({ prompt: question.prompt.trim(), section: sections.find((section) => section.id === question.sectionId)?.title.trim() ?? "", options: question.options.map((option) => ({ text: option.text.trim(), isCorrect: option.isCorrect })) })),
     });
@@ -821,10 +824,10 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
         <div><h2 className="m-0 text-lg font-semibold text-slate-900">{initialTest ? "Редактирование теста" : category.type === TestType.CURRENT ? "Новый тест текущего контроля" : `Новый экзаменационный тест · ${examKindTitle(category.examKind)}`}</h2><p className="mb-0 mt-1 text-sm text-slate-500">Для каждого вопроса отметьте один или несколько правильных ответов. Группу указывайте при выдаче сессии.</p></div>
         <Button aria-label="Назад к выбору теста" className="shrink-0 gap-2" type="button" variant="outline" onClick={onCancel}><ArrowLeft aria-hidden="true" className="size-4" />Назад</Button>
       </header>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Название"><input className={inputClass} required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Например, Анатомия: контрольная работа" /></Field>
-        <Field label="Дисциплина"><select className={inputClass} required value={subject} onChange={(event) => setSubject(event.target.value)}><option value="">Выберите дисциплину</option>{disciplineOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></Field>
-        <Field label="Факультет"><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">Выберите факультет</option>{educationFacultyOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></Field>
+      <div className={`grid gap-3 ${isGia ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"}`}>
+        <Field label="Название"><input className={inputClass} required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} placeholder={isGia ? "Например, ГИА: Педиатрия" : "Например, Анатомия: контрольная работа"} /></Field>
+        {isGia ? <Field label="Специальность"><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">Выберите специальность</option>{educationSpecialtyOptions.map((item) => <option key={item.facultyCode} value={item.facultyCode}>{item.label}</option>)}</select></Field> : <Field label="Дисциплина"><select className={inputClass} required value={subject} onChange={(event) => setSubject(event.target.value)}><option value="">Выберите дисциплину</option>{disciplineOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></Field>}
+        {!isGia && <Field label="Факультет"><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">Выберите факультет</option>{educationFacultyOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></Field>}
         <Field label="Курс"><select className={inputClass} required disabled={faculty === ""} value={course} onChange={(event) => { const nextCourse = event.target.value === "" ? "" : Number(event.target.value) as UserStudentCourse; setCourse(nextCourse); if (subject && !legacyTestSubjects.includes(subject) && !educationDisciplineCatalog.some((entry) => entry.facultyCode === faculty && entry.course === nextCourse && entry.subject === subject)) setSubject(""); }}><option value="">Выберите курс</option>{(faculty === "" ? [] : educationCoursesByFaculty[faculty] ?? []).map((value) => <option key={value} value={value}>{educationCourseTitle(value)}</option>)}</select></Field>
       </div>
       <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">

@@ -15,7 +15,7 @@ export const educationFacultyLabels: Partial<Record<UserStudentFaculty, string>>
   [UserStudentFaculty.MGF]: "Медико-гуманитарный факультет",
 };
 
-const educationProgramLabels: Partial<Record<UserStudentFaculty, string>> = {
+export const educationProgramLabels: Partial<Record<UserStudentFaculty, string>> = {
   [UserStudentFaculty.MEDICAL]: "31.05.01 Лечебное дело",
   [UserStudentFaculty.MEDICAL_BIOCHEMISTRY]: "30.05.01 Медицинская биохимия",
   [UserStudentFaculty.PEDIATRIC]: "31.05.02 Педиатрия",
@@ -29,6 +29,10 @@ const educationProgramLabels: Partial<Record<UserStudentFaculty, string>> = {
   [UserStudentFaculty.COLLEGE_ORTHOPEDIC_DENTISTRY]: "31.02.05 Стоматология ортопедическая",
   [UserStudentFaculty.MGF]: "34.03.02 Сестринское дело очно-заочное",
 };
+
+export const educationSpecialtyOptions: { facultyCode: UserStudentFaculty; label: string }[] = Object.entries(educationProgramLabels).flatMap(([value, label]) =>
+  label ? [{ facultyCode: Number(value) as UserStudentFaculty, label }] : [],
+);
 
 export const educationFacultyOptionLabels: Partial<Record<UserStudentFaculty, string>> = Object.fromEntries(
   Object.entries(educationFacultyLabels).map(([value, faculty]) => {
