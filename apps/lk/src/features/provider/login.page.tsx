@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/shared/ui/card";
@@ -57,13 +56,10 @@ export function LoginPage() {
               />
             </label>
             {(error || providerError?.message) && <p className="text-sm text-red-700" role="alert">{error || providerError?.message}</p>}
-            <Button className="w-full" disabled={loading} type="submit">
+            <Button className="h-11 w-full rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:bg-slate-400" disabled={loading} type="submit">
               {loading ? "Вход…" : "Войти"}
             </Button>
           </form>
-          <p className="mb-0 mt-5 border-t border-slate-100 pt-4 text-center text-sm text-slate-600">
-            Студентам: <Link className="font-medium text-blue-700 underline-offset-2 hover:underline" to="/exam-test">пройти назначенный тест по номеру зачётной книжки</Link>
-          </p>
         </CardContent>
       </Card>
     </main>
