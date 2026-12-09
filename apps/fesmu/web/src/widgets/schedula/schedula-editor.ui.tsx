@@ -117,7 +117,11 @@ export function SchedulaEditor({ catalog, event, fromWorkload, canEdit, canPubli
                             options={resources.subjects.map((subject) => ({ value: subject.id, label: subject.name }))} />
                         <SchedulaSelect label="Тип события" required name="kind" disabled={assignmentDisabled} onChange={edit}
                             defaultValue={initial?.type ?? EventType.LECTURE}
-                            options={Object.entries(eventTypes).slice(1).map(([value, label]) => ({ value: Number(value) as EventType, label }))} />
+                            options={Object.entries(eventTypes).slice(1).filter(([value]) => {
+                                const type = Number(value);
+                                return type !== EventType.CYCLE && (type !== EventType.CLINICAL_CYCLE || initial?.type === type);
+                            })
+                                .map(([value, label]) => ({ value: Number(value) as EventType, label }))} />
                         <Field label="Число участников"><Input type="number" name="count" min={1} defaultValue={initial?.expectedAttendance || undefined} /></Field>
                         {event.assignedInstructors.length > 1 ? <Field label="Преподаватели"><output>{event.assignedInstructors.map(t =>
                             t.name || catalog.instructors.find(person => person.id === t.id)?.name || t.id).join(", ")}</output></Field> :

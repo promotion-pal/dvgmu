@@ -104,10 +104,12 @@ type testDirectory struct {
 	testingRevoked           *atomic.Bool
 	studentFacetsUnavailable *atomic.Bool
 	transferReviewRevoked    *atomic.Bool
+	replacementDepartment    mdmenum.UserEmployeeDepartment
 }
 
 func (d testDirectory) UserFetchByUUID(_ context.Context, req *connect.Request[mdm.UserFetchByUUIDRequest]) (*connect.Response[mdm.UserFetchByUUIDResponse], error) {
 	roles := map[string]mdmenum.UserRole{
+		"staff":     mdmenum.UserRole_USER_ROLE_STAFF,
 		"student-2": mdmenum.UserRole_USER_ROLE_STUDENT,
 		"teacher-2": mdmenum.UserRole_USER_ROLE_TEACHER,
 		"admin":     mdmenum.UserRole_USER_ROLE_ADMIN, "student": mdmenum.UserRole_USER_ROLE_STUDENT, "teacher": mdmenum.UserRole_USER_ROLE_TEACHER,
@@ -138,6 +140,9 @@ func (d testDirectory) UserFetchByUUID(_ context.Context, req *connect.Request[m
 		"other-kafedra":    {mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GIGIENY},
 		"deanery-reviewer": {mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_DEKANAT_LECHEBNOGO_FAKULTETA},
 		"other-deanery":    {mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_DEKANAT_PEDIATRICHESKOGO_FAKULTETA},
+	}
+	if d.replacementDepartment != 0 {
+		departments["teacher-2"] = []mdmenum.UserEmployeeDepartment{d.replacementDepartment}
 	}
 	role := roles[req.Msg.Uuid]
 	if len(permissions[req.Msg.Uuid]) != 0 {

@@ -15,6 +15,7 @@ enum EventType {
   EVENT_TYPE_GIA = 9;
   EVENT_TYPE_PRACTICE = 10;
   EVENT_TYPE_COMPUTER_CLASS_TEST = 11;
+  EVENT_TYPE_CYCLE = 12;
 }
 
 enum EventStatus {
@@ -75,6 +76,7 @@ enum ChangeType {
   CHANGE_TYPE_ROOM = 3;
   CHANGE_TYPE_CANCEL = 4;
   CHANGE_TYPE_REMOTE = 5;
+  CHANGE_TYPE_SLOT = 6;
 }
 
 enum ChangeStatus {

@@ -26,6 +26,23 @@ func (s *Storage) PendingChange(ctx context.Context, eventID string) (*models.Ch
 	return &change, nil
 }
 
+func (s *Storage) PendingSlotChanges(ctx context.Context, author string, event models.Event) ([]models.Change, error) {
+	var changes []models.Change
+	err := s.db.WithContext(ctx).
+		Where("author_id = ? AND type = ? AND status = ?", author, scheduleenum.ChangeType_CHANGE_TYPE_SLOT, scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING).
+		Where("after->>'Date' = ? AND (after->>'StartMinute')::integer = ? AND after->>'RoomID' = ?",
+			event.Date.Format(time.RFC3339), *event.StartMinute, event.Room.ID).
+		Find(&changes).Error
+	return changes, err
+}
+
+func (s *Storage) PendingCycleChanges(ctx context.Context, cycleID string) ([]models.Change, error) {
+	var changes []models.Change
+	err := s.db.WithContext(ctx).Where("status = ? AND before->>'CycleID' = ?",
+		scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING, cycleID).Find(&changes).Error
+	return changes, err
+}
+
 func (s *Storage) RejectStaleChange(ctx context.Context, changeID string) error {
 	return s.db.WithContext(ctx).Model(&models.Change{}).
 		Where("id = ? AND status = ?", changeID, scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING).
@@ -73,9 +90,9 @@ func (s *Storage) visibleChanges(ctx context.Context, access ChangeAccess) *gorm
 
 func (s *Storage) Changes(ctx context.Context, eventID string, access ChangeAccess) ([]models.Change, error) {
 	var changes []models.Change
-	query := s.visibleChanges(ctx, access).Where("event_id = ?", eventID)
+	query := s.visibleChanges(ctx, access).Where("event_id = ? OR cycle_events @> jsonb_build_array(jsonb_build_object('ID', ?::text))", eventID, eventID)
 	if !access.Office {
-		query = query.Where("requesting_department_id = 0")
+		query = query.Where("requesting_department_id = 0 OR jsonb_array_length(review_route) > 0")
 	}
 	err := query.Order("submitted_at, id").Find(&changes).Error
 	return changes, err
@@ -85,16 +102,13 @@ func (s *Storage) ChangeQueue(ctx context.Context, access ChangeAccess, departme
 	var changes []models.Change
 	query := s.db.WithContext(ctx)
 	if department == nil {
-		query = s.visibleChanges(ctx, access).Where("requesting_department_id = 0")
+		query = s.visibleChanges(ctx, access).Where("requesting_department_id = 0 OR jsonb_array_length(review_route) > 0")
+	} else if *department == 0 {
+		query = s.visibleChanges(ctx, access).Where("requesting_department_id <> 0")
 	} else {
-		query = query.Where("requesting_department_id <> 0")
-		if *department != 0 {
-			query = query.Where("requesting_department_id = ?", *department)
-		}
+		query = query.Where("requesting_department_id = ?", *department)
 	}
-	query = query.Where("type IN ? AND (status = ? OR reviewer_id <> '')", []scheduleenum.ChangeType{
-		scheduleenum.ChangeType_CHANGE_TYPE_MOVE, scheduleenum.ChangeType_CHANGE_TYPE_ROOM,
-	}, scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING)
+	query = query.Where("status = ? OR reviewer_id <> ''", scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING)
 	if status != nil {
 		query = query.Where("status = ?", *status)
 	}
@@ -123,7 +137,10 @@ func (s *Storage) InsertChange(ctx context.Context, change *models.Change) error
 }
 
 func (s *Storage) DecideChange(ctx context.Context, change *models.Change) error {
-	fields := []string{"Status", "ReviewerID", "DecidedAt", "Decision", "After"}
+	fields := []string{"Status", "ReviewerID", "DecidedAt", "Decision", "After", "EventID"}
+	if len(change.CycleEvents) > 0 {
+		fields = append(fields, "CycleEvents")
+	}
 	if len(change.ReviewRoute) > 0 {
 		fields = append(fields, "ReviewStep", "Reviews")
 	}

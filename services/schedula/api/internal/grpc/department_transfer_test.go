@@ -25,6 +25,17 @@ func TestDepartmentTransferRequests(t *testing.T) {
 		t.Fatal(err)
 	}
 	first, second := placed.Msg.EventIds[0], placed.Msg.EventIds[1]
+	pick := &rpc.ChangeOptionsFetchRequest{Date: dates[1], EventId: first,
+		Type: enums.ChangeType_CHANGE_TYPE_MOVE, RequestingDepartmentId: plannerDepartment}
+	options, err := client.ChangeOptionsFetch(ctx, signed(pick, as("head")))
+	if err != nil || len(options.Msg.Slots) == 0 || slices.ContainsFunc(options.Msg.Slots, func(slot *rpc.ChangeSlot) bool {
+		return slot.StartMinute <= 615 || len(slot.RoomIds) != 0
+	}) {
+		t.Fatalf("department slots overlap a lesson or expose room choices: %v, %v", options, err)
+	}
+	if _, err := client.ChangeOptionsFetch(ctx, signed(pick, as("foreign-head"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("foreign department requested slots: %v", err)
+	}
 	board := func() *rpc.DepartmentBoardFetchResponse {
 		t.Helper()
 		r, err := client.DepartmentBoardFetch(ctx, signed(&rpc.DepartmentBoardFetchRequest{DepartmentId: plannerDepartment, TermId: "term", MinBreak: 10}, as("head")))

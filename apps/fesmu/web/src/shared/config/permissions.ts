@@ -37,12 +37,6 @@ export const permsFor = (section: PermissionSection, action: PermissionAction = 
 export const permsForAny = (sections: readonly PermissionSection[], action: PermissionAction = PermissionAction.FETCH) =>
     sections.flatMap((section) => permsFor(section, action));
 
-export const SCHEDULA_PERMISSIONS = permsForAny([
-    PermissionSection.SCHEDULE, PermissionSection.SCHEDULE_DRAFTS, PermissionSection.SCHEDULE_PUBLICATION,
-    PermissionSection.SCHEDULE_CHANGES, PermissionSection.SCHEDULE_TESTING, PermissionSection.SCHEDULE_REPORTS,
-    PermissionSection.SCHEDULE_CATALOG, PermissionSection.SCHEDULE_TRANSFER_REVIEW, PermissionSection.SCHEDULE_ASSIGNMENTS,
-]);
-
 export const FACILITIES_PERMISSIONS = permsForAny([
     PermissionSection.INFRASTRUCTURE, PermissionSection.SCHEDULE_CATALOG, PermissionSection.SCHEDULE_DRAFTS,
 ]);

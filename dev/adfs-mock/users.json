@@ -78,5 +78,13 @@
     "email": "v.kuznetsova@fesmu.local",
     "first_name": "Вера",
     "last_name": "Кузнецова"
+  },
+  {
+    "login": "demo-dean",
+    "password": "schedule-demo",
+    "object_guid": "20261204-0000-4000-8000-000000000002",
+    "email": "o.deanova@fesmu.local",
+    "first_name": "Ольга",
+    "last_name": "Деанова"
   }
 ]

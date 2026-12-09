@@ -185,8 +185,15 @@ func TestLectureMoveRechecksRoster(t *testing.T) {
 	if err != nil || proposal.Msg.GetChange().GetAfter().GetDetails().GetExpectedAttendance() != 13 {
 		t.Fatalf("proposal: %v %v", proposal, err)
 	}
+	decision := &rpc.ChangeDecideRequest{Id: proposal.Msg.Change.Id, Approve: true, ReviewStep: proposal.Msg.Change.ReviewStep}
+	for _, reviewer := range []string{"kafedra-reviewer", "deanery-reviewer", "other-deanery"} {
+		result, err := client.ChangeDecide(ctx, signed(decision, client.as(reviewer)))
+		if err != nil || result.Msg.GetChange().GetStatus() != scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING {
+			t.Fatalf("%s could not forward lecture move: %v %v", reviewer, result, err)
+		}
+		decision.ReviewStep = result.Msg.Change.ReviewStep
+	}
 	assign("1024002", target, target)
-	decision := &rpc.ChangeDecideRequest{Id: proposal.Msg.Change.Id, Approve: true}
 	result, err := client.ChangeDecide(ctx, signed(decision, client.as("reviewer")))
 	if err != nil || result.Msg.Change != nil || !slices.ContainsFunc(result.Msg.Issues, func(i *pb.Issue) bool { return i.Type == scheduleenum.IssueType_ISSUE_TYPE_CAPACITY }) {
 		t.Fatalf("approval skipped new roster: %v %v", result, err)

@@ -1,9 +1,9 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { toast } from "sonner";
 import type { Event, Issue, Room } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { ChangeType, EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
-import type { ChangeOptionsFetchResponse } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import type { ChangeOptionsFetchResponse, ChangeSlot } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -12,7 +12,8 @@ import { Textarea } from "@/shared/ui/textarea";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
 import { schedulaClient } from "./schedula.api";
-import { dateLabel, eventRoomsLabel, eventTime, readTime, roomLabel, skipSunday, timeLabel } from "./schedula.utils";
+import { useChangeOptions } from "./schedula.fn";
+import { changeTypes, dateLabel, eventRoomsLabel, eventTime, readTime, roomLabel, skipSunday, timeLabel, transferAlternatives } from "./schedula.utils";
 import { SchedulaSelect } from "./schedula-select.ui";
 
 
@@ -25,19 +26,8 @@ export function SchedulaTransferForm({ initialDate, event, onSubmitted, onCancel
 }) {
     const [day, setDay] = useState(event?.details?.date ?? skipSunday(initialDate));
     const [selectedId, setSelectedId] = useState(event?.id ?? "");
-    const [version, setVersion] = useState(0);
-    const [state, setState] = useState<{ day: string; version: number; result: ChangeOptionsFetchResponse | ConnectError }>();
-    useEffect(() => {
-        const controller = new AbortController();
-        schedulaClient.changeOptionsFetch({ date: day }, { signal: controller.signal }).then(
-            (result) => { if (!controller.signal.aborted) setState({ day, version, result }); },
-            (cause: unknown) => { if (!controller.signal.aborted) setState({ day, version, result: ConnectError.from(cause) }); },
-        );
-        return () => controller.abort();
-    }, [day, version]);
-    const refresh = () => setVersion((value) => value + 1);
-    const data = state?.day === day && state.version === version ? state.result : undefined;
-    const events = data instanceof ConnectError ? undefined : data?.events;
+    const query = useChangeOptions(day);
+    const events = query.options?.events;
     const selected = events?.find(({ id }) => id === selectedId);
 
     return <div className="space-y-4">
@@ -50,51 +40,84 @@ export function SchedulaTransferForm({ initialDate, event, onSubmitted, onCancel
                         eventRoomsLabel(item)].filter(Boolean).join(" · "),
                 }))]} />}
         </>}
-        {!data && <CommonControlState isLoading isError={false} isEmpty={false} />}
-        {data instanceof ConnectError && <CommonServiceError service="расписания" hint={data.rawMessage} onRetry={refresh} />}
-        {data && !(data instanceof ConnectError) && (selected ? <TransferFields key={selected.id + ":" + selected.revision}
-            event={selected} rooms={data.rooms} onSubmitted={onSubmitted} onCancel={onCancel} onRefresh={refresh} /> :
-            (event || !data.events.length) && <p className="text-sm text-muted-foreground">
+        {query.loading && <CommonControlState isLoading isError={false} isEmpty={false} />}
+        {query.error && <CommonServiceError service="расписания" hint={query.error.rawMessage} onRetry={query.refresh} />}
+        {events && (selected ? (selected.cycleId ? <CycleTransferFields key={selected.id + ":" + selected.revision}
+            event={selected} onSubmitted={onSubmitted} onCancel={onCancel} /> : <TransferFields key={selected.id + ":" + selected.revision}
+            event={selected} onSubmitted={onSubmitted} onCancel={onCancel} onRefresh={query.refresh} />) :
+            (event || !events.length) && <p className="text-sm text-muted-foreground">
                 {event ? "Занятие больше недоступно для переноса. Откройте актуальную дату в расписании." : "На эту дату у вас нет опубликованных занятий."}
             </p>)}
         {!selected && <Button variant="outline" type="button" onClick={onCancel}>Закрыть</Button>}
     </div>;
 }
 
-function TransferFields({ event, rooms = [], departmentId, seriesDates = [], onSubmitted, onCancel, onRefresh }: {
-    event: Event; rooms?: Room[]; departmentId?: number; seriesDates?: string[]; onSubmitted: () => void; onCancel: () => void; onRefresh: () => void;
+function TransferFields({ event, departmentId, seriesDates = [], onSubmitted, onCancel, onRefresh }: {
+    event: Event; departmentId?: number; seriesDates?: string[];
+    onSubmitted: () => void; onCancel: () => void; onRefresh: () => void;
 }) {
     const details = event.details;
+    const [type, setType] = useState(ChangeType.MOVE);
     const [date, setDate] = useState(details?.date ?? "");
-    const [start, setStart] = useState(details?.startMinute === undefined ? "" : timeLabel(details.startMinute));
-    const [roomId, setRoomId] = useState(details?.roomId ?? "");
+    const [start, setStart] = useState<number>();
+    const [roomId, setRoomId] = useState("");
+    const [meetingPoint, setMeetingPoint] = useState("");
+    const [instructorId, setInstructorId] = useState("");
     const [reason, setReason] = useState("");
     const [busy, setBusy] = useState(false);
     const [issues, setIssues] = useState<Issue[]>([]);
     const [error, setError] = useState<ConnectError>();
-    const minute = readTime(start);
-    const roomChanged = roomId !== details?.roomId;
-    const timeChanged = date !== details?.date || minute !== details?.startMinute;
-    const canSubmit = !busy && date && Number.isInteger(minute) && (departmentId || roomId) && (timeChanged || roomChanged) && reason.trim();
-    const roomOptions = event.room && !rooms.some(({ id }) => id === event.room?.id) ? [event.room, ...rooms] : rooms;
+    const moving = type === ChangeType.MOVE;
+    const changingRoom = type === ChangeType.ROOM;
+    const changingInstructor = type === ChangeType.INSTRUCTOR;
+    const targetDate = moving ? date : details?.date ?? "";
+    const targetStart = moving ? start : details?.startMinute;
+    const failedSlot = issues.length > 0 && (moving || changingRoom);
+    const optionsType = failedSlot ? ChangeType.MOVE : type;
+    const query = useChangeOptions(moving || changingRoom || changingInstructor ? targetDate : "", event.id, optionsType, departmentId);
+    const slot = query.options?.slots.find((item) => item.startMinute === targetStart);
+    const roomOptions = query.options?.rooms.filter(({ id }) => optionsType === ChangeType.ROOM || slot?.roomIds.includes(id)) ?? [];
+    const roomSelected = roomOptions.some(({ id }) => id === roomId);
+    const timeChanged = date !== details?.date || start !== details?.startMinute;
+    const showRoom = !departmentId && (moving || changingRoom);
+    const showMeetingPoint = showRoom && roomSelected && roomId !== details?.roomId && details?.type === EventType.CLINICAL_CYCLE;
+    const validChange = moving ? slot && (departmentId || roomSelected) :
+        changingRoom ? roomSelected : changingInstructor ? query.options?.instructors.some(({ id }) => id === instructorId) : true;
+    const canSubmit = !busy && validChange && reason.trim();
+    const clearFailure = () => {
+        setIssues([]);
+        setError(undefined);
+    };
+    const selectRoom = (value: string) => {
+        setRoomId(value);
+        setMeetingPoint("");
+        clearFailure();
+    };
+    const resetOptions = () => {
+        setStart(undefined);
+        selectRoom("");
+        setInstructorId("");
+    };
     const submit = async (form: FormEvent<HTMLFormElement>) => {
         form.preventDefault();
         if (!canSubmit) return;
-        const meetingPoint = String(new FormData(form.currentTarget).get("meetingPoint") ?? "").trim();
         setBusy(true);
-        setError(undefined);
-        setIssues([]);
+        clearFailure();
         try {
             const result = await schedulaClient.changeCreate({
                 eventId: event.id, revision: event.revision, reason: reason.trim(),
-                type: timeChanged ? ChangeType.MOVE : ChangeType.ROOM,
-                date, startMinute: minute, requestingDepartmentId: departmentId, roomId: departmentId ? "" : roomId, meetingPoint,
+                type: moving && !timeChanged ? ChangeType.ROOM : type,
+                date: moving ? date : undefined, startMinute: moving ? start : undefined,
+                requestingDepartmentId: departmentId, roomId: showRoom ? roomId : undefined,
+                meetingPoint: showMeetingPoint ? meetingPoint.trim() : "",
+                instructorId: type === ChangeType.INSTRUCTOR ? instructorId : undefined,
             });
             if (result.change) {
-                toast.success("Заявка на перенос отправлена");
+                toast.success("Заявка отправлена на согласование");
                 onSubmitted();
             } else {
                 setIssues(result.issues);
+                if (moving || changingRoom) query.refresh();
             }
         } catch (cause) {
             setError(ConnectError.from(cause));
@@ -106,21 +129,38 @@ function TransferFields({ event, rooms = [], departmentId, seriesDates = [], onS
     return <form className="space-y-3" onSubmit={(form) => void submit(form)}>
         {seriesDates.length > 1 && <SchedulaSeriesDates dates={seriesDates} />}
         <p className="text-sm text-muted-foreground">{seriesDates.length > 1 ? "Исходный слот" : "Сейчас"} · {originalTime(event)} · {eventRoomsLabel(event)}</p>
-        <div className="grid gap-3 sm:grid-cols-2">
-            <SchedulaDateField label="Новая дата" value={date} disabled={busy} excludeSunday onChange={setDate} />
-            <label className="grid gap-1 text-sm">Новое время начала
-                <Input type="time" value={start} onChange={(e) => setStart(e.target.value)} disabled={busy} required />
-            </label>
-        </div>
-        {!departmentId && <SchedulaSelect label="Аудитория" value={roomId || undefined} onChange={setRoomId} disabled={busy} required
-            placeholder="Выберите аудиторию" options={roomOptions.map((room) => ({ value: room.id, label: roomLabel(room) }))} />}
-        {roomChanged && details?.type === EventType.CLINICAL_CYCLE && <label className="grid gap-1 text-sm">Точка сбора
-            <Input name="meetingPoint" disabled={busy} required />
+        {!departmentId && <SchedulaSelect label="Что изменить" value={type} onChange={(value) => { setType(value); resetOptions(); }} disabled={busy}
+            options={[ChangeType.MOVE, ChangeType.ROOM, ChangeType.INSTRUCTOR, ChangeType.CANCEL].map((value) => ({ value, label: changeTypes[value] }))} />}
+        {moving && <SchedulaDateField label="Новая дата" value={date} disabled={busy} excludeSunday
+            onChange={(value) => { setDate(value); resetOptions(); }} />}
+        {!failedSlot && query.loading && <CommonControlState isLoading isError={false} isEmpty={false} />}
+        {!failedSlot && query.error && <CommonServiceError service="расписания" hint={query.error.rawMessage} onRetry={query.refresh} />}
+        {moving && query.options && <SchedulaSlotTime slots={query.options.slots} value={slot?.startMinute} disabled={busy}
+            onChange={(value) => { setStart(value); selectRoom(""); }} />}
+        {showRoom && (changingRoom && query.options || slot) && <SchedulaAvailableRoom rooms={roomOptions}
+            value={roomSelected ? roomId : undefined} onChange={selectRoom} disabled={busy} />}
+        {changingInstructor && query.options && (query.options.instructors.length > 0 ?
+            <SchedulaSelect label="Новый преподаватель" value={instructorId || undefined} onChange={setInstructorId}
+                placeholder="Выберите преподавателя" required disabled={busy} modal
+                options={query.options.instructors.map(({ id, name }) => ({ value: id, label: name }))} /> :
+            <p className="text-sm text-muted-foreground">На это время нет свободных преподавателей.</p>)}
+        {showMeetingPoint && <label className="grid gap-1 text-sm">Точка сбора
+            <Input name="meetingPoint" value={meetingPoint} onChange={(e) => setMeetingPoint(e.target.value)} disabled={busy} required />
         </label>}
-        <label className="grid gap-1 text-sm">{departmentId ? "Комментарий к переносу (обязательно)" : "Причина переноса"}
+        <label className="grid gap-1 text-sm">{departmentId ? "Комментарий к переносу" : "Причина изменения"}
             <Textarea value={reason} onChange={(e) => setReason(e.target.value)} disabled={busy} required />
         </label>
         {issues.length > 0 && <SchedulaIssues issues={issues} />}
+        {failedSlot && targetStart !== undefined && <div aria-live="polite" className="space-y-1 rounded-lg border border-amber-600/30 bg-amber-500/5 p-2 text-sm wrap-anywhere">
+            {query.loading && <p>Проверяем свободные варианты на {dateLabel(targetDate)}…</p>}
+            {query.options && <TransferAlternatives date={targetDate} start={targetStart}
+                roomId={showRoom ? roomId : details?.roomId ?? ""} fixedRoom={departmentId ? event.room : undefined}
+                keepRoom={!!departmentId} options={query.options} />}
+            {query.error && <>
+                <p>Не удалось проверить свободные варианты на {dateLabel(targetDate)}.</p>
+                <Button type="button" variant="outline" size="sm" onClick={query.refresh}>Повторить поиск</Button>
+            </>}
+        </div>}
         {error && <p role="alert" className="text-sm text-destructive">{error.rawMessage}</p>}
         {error?.code === Code.FailedPrecondition && <Button type="button" variant="outline" onClick={onRefresh}>Обновить занятие</Button>}
         <div className="flex flex-wrap gap-2">
@@ -130,22 +170,102 @@ function TransferFields({ event, rooms = [], departmentId, seriesDates = [], onS
     </form>;
 }
 
+function TransferAlternatives({ date, start, roomId, fixedRoom, keepRoom, options }: {
+    date: string; start: number; roomId: string; fixedRoom?: Room; keepRoom: boolean; options: ChangeOptionsFetchResponse;
+}) {
+    const { rooms, starts } = transferAlternatives(options, start, roomId, keepRoom);
+    const selectedRoom = roomLabel(fixedRoom ?? options.rooms.find(({ id }) => id === roomId));
+    return <>
+        {rooms.length > 0 && <p><strong>Свободные аудитории на {timeLabel(start)}, {dateLabel(date)}</strong>
+            <br />{rooms.map((room) => roomLabel(room)).join(" · ")}</p>}
+        {starts.length > 0 && <p><strong>Свободное время начала на {dateLabel(date)}{selectedRoom && ` · ${selectedRoom}`}</strong>
+            <br />{starts.map(([from, to]) => from === to ? timeLabel(from) : `с ${timeLabel(from)} до ${timeLabel(to)} (шаг 5 мин)`).join(" · ")}</p>}
+        {rooms.length === 0 && starts.length === 0 && <p>На {dateLabel(date)} нет подходящих вариантов для выбранного времени или аудитории.</p>}
+    </>;
+}
+
 export function SchedulaSeriesDates({ dates }: { dates: string[] }) {
     return <p className="text-sm text-muted-foreground">Даты серии · {dates.map(date => dateLabel(date)).join(" · ")}</p>;
 }
 
-export function SchedulaTransferDialog({ event, departmentId, seriesDates, onClose, onSubmitted, onRefresh }: {
-    event: Event; departmentId?: number; seriesDates?: string[]; onRefresh?: () => void; onClose: () => void; onSubmitted: () => void;
+export function SchedulaTransferDialog({ event, departmentId, seriesDates, wholeCycle, onClose, onSubmitted, onRefresh }: {
+    event: Event; departmentId?: number; seriesDates?: string[]; wholeCycle?: boolean; onRefresh?: () => void; onClose: () => void; onSubmitted: () => void;
 }) {
     return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
             <DialogHeader>
-                <DialogTitle>Запросить перенос</DialogTitle>
+                <DialogTitle>{event.cycleId && wholeCycle !== undefined ? (wholeCycle ? "Перенос цикла" : "Перенос дня") :
+                    departmentId ? "Запросить перенос" : "Заявка на изменение"}</DialogTitle>
                 <DialogDescription>{event.subject?.name}</DialogDescription>
             </DialogHeader>
-            {departmentId ? <TransferFields event={event} departmentId={departmentId} seriesDates={seriesDates} onCancel={onClose} onSubmitted={onSubmitted}
+            {event.cycleId ? <CycleTransferFields event={event} departmentId={departmentId} dates={seriesDates} wholeCycle={wholeCycle} onCancel={onClose} onSubmitted={onSubmitted} /> :
+                departmentId ? <TransferFields event={event} departmentId={departmentId} seriesDates={seriesDates} onCancel={onClose} onSubmitted={onSubmitted}
                 onRefresh={() => { onClose(); onRefresh?.(); }} /> :
                 <SchedulaTransferForm event={event} initialDate={event.details?.date ?? ""} onCancel={onClose} onSubmitted={onSubmitted} />}
         </DialogContent>
     </Dialog>;
+}
+
+function CycleTransferFields({ event, departmentId, dates = [], wholeCycle, onCancel, onSubmitted }: {
+    event: Event; departmentId?: number; dates?: string[]; wholeCycle?: boolean; onCancel: () => void; onSubmitted: () => void;
+}) {
+    const [whole, setWhole] = useState(wholeCycle ?? false);
+    const [day, setDay] = useState((wholeCycle && dates[0]) || event.details?.date || "");
+    const [time, setTime] = useState(timeLabel(event.details?.startMinute ?? 540));
+    const [reason, setReason] = useState("");
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState("");
+    const [issues, setIssues] = useState<Issue[]>([]);
+    const submit = async (e: FormEvent) => {
+        e.preventDefault();
+        const startMinute = readTime(time);
+        if (saving || !day || !Number.isFinite(startMinute) || !reason.trim()) return;
+        setSaving(true); setError(""); setIssues([]);
+        try {
+            const result = await schedulaClient.changeCreate({ eventId: event.id, revision: event.revision, type: ChangeType.MOVE,
+                reason, date: day, startMinute, requestingDepartmentId: departmentId, wholeCycle: whole });
+            if (result.change) {
+                toast.success("Заявка на перенос отправлена");
+                onSubmitted();
+            } else setIssues(result.issues);
+        } catch (cause) {
+            setError(ConnectError.from(cause).rawMessage);
+        } finally {
+            setSaving(false);
+        }
+    };
+    return <form className="grid gap-3" onSubmit={submit}>
+        <p className="text-sm text-muted-foreground">{originalTime(event)}</p>
+        {wholeCycle === undefined && <SchedulaSelect label="Что перенести" value={whole ? "cycle" : "day"}
+            options={[{ value: "day", label: "Отдельный день" }, { value: "cycle", label: "Весь цикл" }]} onChange={value => {
+                setWhole(value === "cycle");
+                if (value === "cycle" && dates[0]) setDay(dates[0]);
+            }} />}
+        {whole && dates.length > 0 && <p className="text-sm text-muted-foreground">Даты цикла · {dates.map(date => dateLabel(date)).join(" · ")}</p>}
+        <SchedulaDateField label={whole ? "Новая дата первого дня" : "Новая дата"} value={day} excludeSunday disabled={saving} onChange={setDay} />
+        <label className="grid gap-1 text-sm">{whole ? "Новое время первого дня" : "Новое время начала"}
+            <Input required type="time" value={time} onChange={e => setTime(e.target.value)} disabled={saving} />
+        </label>
+        <label className="grid gap-1 text-sm">Причина переноса<Textarea required value={reason} onChange={e => setReason(e.target.value)} disabled={saving} /></label>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {issues.length > 0 && <SchedulaIssues issues={issues} />}
+        <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" type="button" onClick={onCancel}>Отмена</Button>
+            <Button type="submit" disabled={saving || !reason.trim()}>Отправить заявку</Button></div>
+    </form>;
+}
+
+export function SchedulaSlotTime({ slots, value, onChange, disabled }: {
+    slots: ChangeSlot[]; value?: number; onChange: (value: number) => void; disabled: boolean;
+}) {
+    return slots.length ? <SchedulaSelect label="Новое время начала" value={value} onChange={onChange} required disabled={disabled}
+        placeholder="Выберите свободное время" options={slots.map(({ startMinute }) => ({ value: startMinute, label: timeLabel(startMinute) }))} /> :
+        <p className="text-sm text-muted-foreground">На эту дату нет свободных слотов.</p>;
+}
+
+export function SchedulaAvailableRoom({ rooms, value, onChange, disabled }: {
+    rooms: Room[]; value?: string; onChange: (value: string) => void; disabled: boolean;
+}) {
+    return rooms.length ? <SchedulaSelect label="Аудитория" value={value} onChange={onChange} required disabled={disabled} modal
+        placeholder="Выберите аудиторию" options={rooms.map((room) => ({ value: room.id, label: roomLabel(room) }))} /> :
+        <p className="text-sm text-muted-foreground">На это время нет свободных аудиторий.</p>;
 }

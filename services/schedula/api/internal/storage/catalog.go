@@ -323,6 +323,11 @@ func (s *Storage) CatalogForValidation(ctx context.Context, changes Catalog) (Ca
 
 func (s *Storage) SaveCatalog(ctx context.Context, c Catalog) error {
 	db := s.db.WithContext(ctx)
+	if len(c.Rooms) > 0 {
+		if err := checkCatalogRoomSites(db, c.Rooms); err != nil {
+			return err
+		}
+	}
 	if err := insertCatalog(db, c.Terms); err != nil {
 		return err
 	}
@@ -351,7 +356,8 @@ func (s *Storage) SaveCatalog(ctx context.Context, c Catalog) error {
 		updates := clause.AssignmentColumns([]string{"name", "site_id", "capacity", "equipment", "opens_at", "closes_at"})
 		updates = append(updates, clause.Assignment{Column: clause.Column{Name: "directory_pending"}, Value: true})
 		conflict := clause.OnConflict{Columns: []clause.Column{{Name: "id"}}, DoUpdates: updates, Where: clause.Where{Exprs: []clause.Expression{gorm.Expr(
-			"(rooms.name,rooms.site_id,rooms.capacity,rooms.equipment,rooms.opens_at,rooms.closes_at) IS DISTINCT FROM (excluded.name,excluded.site_id,excluded.capacity,excluded.equipment,excluded.opens_at,excluded.closes_at)")}}}
+			`(rooms.name,rooms.site_id,rooms.capacity,rooms.equipment,rooms.opens_at,rooms.closes_at) IS DISTINCT FROM (excluded.name,excluded.site_id,excluded.capacity,excluded.equipment,excluded.opens_at,excluded.closes_at)
+			OR (rooms.retired AND rooms.directory_revision = 0 AND NOT rooms.directory_pending)`)}}}
 		if err := db.Omit("Site").Clauses(conflict).CreateInBatches(&c.Rooms, 100).Error; err != nil {
 			return err
 		}
@@ -366,6 +372,30 @@ func (s *Storage) SaveCatalog(ctx context.Context, c Catalog) error {
 		return err
 	}
 	return insertCatalog(db, c.Bookings)
+}
+
+func checkCatalogRoomSites(db *gorm.DB, rooms []models.Room) error {
+	siteIDs := make([]string, 0, len(rooms))
+	for _, room := range rooms {
+		siteIDs = append(siteIDs, room.SiteID)
+	}
+	var archived []string
+	if err := db.Table("sites").Where("archived AND id IN ?", siteIDs).Pluck("id", &archived).Error; err != nil {
+		return err
+	}
+	for _, room := range rooms {
+		if !slices.Contains(archived, room.SiteID) {
+			continue
+		}
+		var count int64
+		if err := db.Table("rooms").Where("id = ? AND site_id = ? AND directory_revision > 0", room.ID, room.SiteID).Count(&count).Error; err != nil {
+			return err
+		}
+		if count == 0 {
+			return archivedSiteError()
+		}
+	}
+	return nil
 }
 
 func insertCatalog[T any](db *gorm.DB, rows []T) error {

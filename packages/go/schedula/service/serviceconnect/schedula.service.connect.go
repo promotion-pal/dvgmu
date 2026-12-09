@@ -147,6 +147,15 @@ const (
 	// SchedulaServiceFeedbackFetchProcedure is the fully-qualified name of the SchedulaService's
 	// FeedbackFetch RPC.
 	SchedulaServiceFeedbackFetchProcedure = "/contract.schedula.service.SchedulaService/FeedbackFetch"
+	// SchedulaServiceCyclesFetchProcedure is the fully-qualified name of the SchedulaService's
+	// CyclesFetch RPC.
+	SchedulaServiceCyclesFetchProcedure = "/contract.schedula.service.SchedulaService/CyclesFetch"
+	// SchedulaServiceCyclePlanProcedure is the fully-qualified name of the SchedulaService's CyclePlan
+	// RPC.
+	SchedulaServiceCyclePlanProcedure = "/contract.schedula.service.SchedulaService/CyclePlan"
+	// SchedulaServiceCycleAssignProcedure is the fully-qualified name of the SchedulaService's
+	// CycleAssign RPC.
+	SchedulaServiceCycleAssignProcedure = "/contract.schedula.service.SchedulaService/CycleAssign"
 )
 
 // SchedulaServiceClient is a client for the contract.schedula.service.SchedulaService service.
@@ -189,6 +198,9 @@ type SchedulaServiceClient interface {
 	FeedbackStatusFetch(context.Context, *connect.Request[service.FeedbackStatusFetchRequest]) (*connect.Response[service.FeedbackStatusFetchResponse], error)
 	FeedbackSubmit(context.Context, *connect.Request[service.FeedbackSubmitRequest]) (*connect.Response[service.FeedbackSubmitResponse], error)
 	FeedbackFetch(context.Context, *connect.Request[service.FeedbackFetchRequest]) (*connect.Response[service.FeedbackFetchResponse], error)
+	CyclesFetch(context.Context, *connect.Request[service.CyclesFetchRequest]) (*connect.Response[service.CyclesFetchResponse], error)
+	CyclePlan(context.Context, *connect.Request[service.CyclePlanRequest]) (*connect.Response[service.CyclePlanResponse], error)
+	CycleAssign(context.Context, *connect.Request[service.CycleAssignRequest]) (*connect.Response[service.CycleAssignResponse], error)
 }
 
 // NewSchedulaServiceClient constructs a client for the contract.schedula.service.SchedulaService
@@ -430,6 +442,24 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(schedulaServiceMethods.ByName("FeedbackFetch")),
 			connect.WithClientOptions(opts...),
 		),
+		cyclesFetch: connect.NewClient[service.CyclesFetchRequest, service.CyclesFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceCyclesFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("CyclesFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		cyclePlan: connect.NewClient[service.CyclePlanRequest, service.CyclePlanResponse](
+			httpClient,
+			baseURL+SchedulaServiceCyclePlanProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("CyclePlan")),
+			connect.WithClientOptions(opts...),
+		),
+		cycleAssign: connect.NewClient[service.CycleAssignRequest, service.CycleAssignResponse](
+			httpClient,
+			baseURL+SchedulaServiceCycleAssignProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("CycleAssign")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -473,6 +503,9 @@ type schedulaServiceClient struct {
 	feedbackStatusFetch   *connect.Client[service.FeedbackStatusFetchRequest, service.FeedbackStatusFetchResponse]
 	feedbackSubmit        *connect.Client[service.FeedbackSubmitRequest, service.FeedbackSubmitResponse]
 	feedbackFetch         *connect.Client[service.FeedbackFetchRequest, service.FeedbackFetchResponse]
+	cyclesFetch           *connect.Client[service.CyclesFetchRequest, service.CyclesFetchResponse]
+	cyclePlan             *connect.Client[service.CyclePlanRequest, service.CyclePlanResponse]
+	cycleAssign           *connect.Client[service.CycleAssignRequest, service.CycleAssignResponse]
 }
 
 // ScheduleFetch calls contract.schedula.service.SchedulaService.ScheduleFetch.
@@ -665,6 +698,21 @@ func (c *schedulaServiceClient) FeedbackFetch(ctx context.Context, req *connect.
 	return c.feedbackFetch.CallUnary(ctx, req)
 }
 
+// CyclesFetch calls contract.schedula.service.SchedulaService.CyclesFetch.
+func (c *schedulaServiceClient) CyclesFetch(ctx context.Context, req *connect.Request[service.CyclesFetchRequest]) (*connect.Response[service.CyclesFetchResponse], error) {
+	return c.cyclesFetch.CallUnary(ctx, req)
+}
+
+// CyclePlan calls contract.schedula.service.SchedulaService.CyclePlan.
+func (c *schedulaServiceClient) CyclePlan(ctx context.Context, req *connect.Request[service.CyclePlanRequest]) (*connect.Response[service.CyclePlanResponse], error) {
+	return c.cyclePlan.CallUnary(ctx, req)
+}
+
+// CycleAssign calls contract.schedula.service.SchedulaService.CycleAssign.
+func (c *schedulaServiceClient) CycleAssign(ctx context.Context, req *connect.Request[service.CycleAssignRequest]) (*connect.Response[service.CycleAssignResponse], error) {
+	return c.cycleAssign.CallUnary(ctx, req)
+}
+
 // SchedulaServiceHandler is an implementation of the contract.schedula.service.SchedulaService
 // service.
 type SchedulaServiceHandler interface {
@@ -706,6 +754,9 @@ type SchedulaServiceHandler interface {
 	FeedbackStatusFetch(context.Context, *connect.Request[service.FeedbackStatusFetchRequest]) (*connect.Response[service.FeedbackStatusFetchResponse], error)
 	FeedbackSubmit(context.Context, *connect.Request[service.FeedbackSubmitRequest]) (*connect.Response[service.FeedbackSubmitResponse], error)
 	FeedbackFetch(context.Context, *connect.Request[service.FeedbackFetchRequest]) (*connect.Response[service.FeedbackFetchResponse], error)
+	CyclesFetch(context.Context, *connect.Request[service.CyclesFetchRequest]) (*connect.Response[service.CyclesFetchResponse], error)
+	CyclePlan(context.Context, *connect.Request[service.CyclePlanRequest]) (*connect.Response[service.CyclePlanResponse], error)
+	CycleAssign(context.Context, *connect.Request[service.CycleAssignRequest]) (*connect.Response[service.CycleAssignResponse], error)
 }
 
 // NewSchedulaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -943,6 +994,24 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		connect.WithSchema(schedulaServiceMethods.ByName("FeedbackFetch")),
 		connect.WithHandlerOptions(opts...),
 	)
+	schedulaServiceCyclesFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceCyclesFetchProcedure,
+		svc.CyclesFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("CyclesFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceCyclePlanHandler := connect.NewUnaryHandler(
+		SchedulaServiceCyclePlanProcedure,
+		svc.CyclePlan,
+		connect.WithSchema(schedulaServiceMethods.ByName("CyclePlan")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceCycleAssignHandler := connect.NewUnaryHandler(
+		SchedulaServiceCycleAssignProcedure,
+		svc.CycleAssign,
+		connect.WithSchema(schedulaServiceMethods.ByName("CycleAssign")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.schedula.service.SchedulaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SchedulaServiceScheduleFetchProcedure:
@@ -1021,6 +1090,12 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceFeedbackSubmitHandler.ServeHTTP(w, r)
 		case SchedulaServiceFeedbackFetchProcedure:
 			schedulaServiceFeedbackFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceCyclesFetchProcedure:
+			schedulaServiceCyclesFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceCyclePlanProcedure:
+			schedulaServiceCyclePlanHandler.ServeHTTP(w, r)
+		case SchedulaServiceCycleAssignProcedure:
+			schedulaServiceCycleAssignHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1180,4 +1255,16 @@ func (UnimplementedSchedulaServiceHandler) FeedbackSubmit(context.Context, *conn
 
 func (UnimplementedSchedulaServiceHandler) FeedbackFetch(context.Context, *connect.Request[service.FeedbackFetchRequest]) (*connect.Response[service.FeedbackFetchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.FeedbackFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) CyclesFetch(context.Context, *connect.Request[service.CyclesFetchRequest]) (*connect.Response[service.CyclesFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.CyclesFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) CyclePlan(context.Context, *connect.Request[service.CyclePlanRequest]) (*connect.Response[service.CyclePlanResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.CyclePlan is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) CycleAssign(context.Context, *connect.Request[service.CycleAssignRequest]) (*connect.Response[service.CycleAssignResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.CycleAssign is not implemented"))
 }

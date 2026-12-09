@@ -1,5 +1,4 @@
-.staged-planner { display: grid; min-width: 0; gap: 16px; }
-.stage-department-planner { container: department-planner / inline-size; grid-template-columns: minmax(0,1fr); overflow-wrap: anywhere; }
+.staged-planner { container: planner / inline-size; display: grid; grid-template-columns: minmax(0,1fr); min-width: 0; gap: 16px; overflow-wrap: anywhere; }
 .staged-planner h1 { font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 700; line-height: 1.15; letter-spacing: -.035em; }
 .staged-planner h2 { font-size: 1rem; font-weight: 700; }
 .staged-planner h3 { margin-top: 16px; font-size: .94rem; font-weight: 650; }
@@ -10,8 +9,10 @@
 .stage-nav, .stage-heading, .stage-tools, .stage-legend, .staged-planner nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .stage-heading, .stage-nav { justify-content: space-between; gap: 16px; }
 .stage-nav { border-block-end: 1px solid var(--border); padding-block-end: 10px; }
-.staged-planner nav button, .stage-button, .stage-tools > a, .stage-nav > a { border-radius: 7px; padding: 6px 10px; font-size: .82rem; font-weight: 600; }
-.staged-planner nav button[aria-current] { background: var(--secondary); color: var(--foreground); }
+.stage-nav nav { flex: 1 1 24rem; }
+.staged-planner nav :is(a,button), .stage-button, .stage-tools > a, .stage-nav > a { border-radius: 7px; padding: 6px 10px; font-size: .82rem; font-weight: 600; }
+.staged-planner nav [aria-current], .stage-nav a:hover { background: var(--secondary); color: var(--foreground); }
+.stage-nav a:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .stage-department-tools nav button[aria-current] { box-shadow: inset 0 -2px var(--foreground); }
 .stage-button, .stage-tools > a { border: 1px solid var(--border); background: var(--card); }
 .stage-tools { align-items: flex-end; gap: 12px; }
@@ -25,12 +26,12 @@
 .stage-palette fieldset label { display: flex; align-items: flex-start; gap: 8px; }
 .staged-planner summary { cursor: pointer; }
 .stage-layout, .stage-department { display: grid; grid-template-columns: minmax(210px,270px) minmax(0,1fr); align-items: start; gap: 16px; }
-.stage-department { grid-template-columns: minmax(145px,.7fr) minmax(0,3.2fr) minmax(150px,.8fr); gap: 12px; }
+.stage-department { grid-template-columns: minmax(155px,.8fr) minmax(0,3fr) minmax(160px,.9fr); gap: 12px; }
 .stage-panel { min-width: 0; padding: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
 .stage-panel > :is(label,p,.stage-tools,.stage-palette,.stage-legend,.stage-scroll) { margin-top: 10px; }
 .stage-palette { display: grid; align-content: start; gap: 5px; max-height: 64dvh; overflow: auto; }
 .stage-choice, .stage-subject, .stage-drop, .stage-suggestion, .stage-option { display: grid; align-content: center; min-width: 0; gap: 3px; border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; text-align: left; font-size: .81rem; overflow-wrap: anywhere; }
-.stage-choice[draggable], .stage-choice[draggable]:enabled { cursor: grab; }
+.staged-planner .stage-choice[draggable="true"]:enabled:hover { cursor: grab; }
 .stage-choice[aria-pressed="true"] { background: var(--secondary); box-shadow: inset 3px 0 var(--foreground); }
 .stage-legend { font-size: .76rem; }
 .stage-legend span, .stage-target > small { padding: 4px 7px; border-radius: 5px; }
@@ -49,12 +50,14 @@
 .stage-week thead th { position: sticky; top: 0; z-index: 2; }
 .stage-week tr > th:first-child { position: sticky; left: 0; z-index: 1; }
 .stage-week thead th:first-child { z-index: 3; }
-.stage-week td button { display: grid; align-content: center; width: 100%; min-height: 44px; height: 100%; text-align: left; padding: 5px 7px; }
+.stage-week td button { position: relative; display: grid; align-content: center; width: 100%; min-height: 44px; height: 100%; text-align: left; padding: 5px 7px; }
 .stage-week td small { font-size: .66rem; }
 .stage-week td button:is(:hover,:focus-visible) { outline: 2px solid currentColor; outline-offset: -2px; }
 .stage-week .stage-booked:not(.signal), .stage-track button { background: var(--secondary); color: var(--foreground); }
-.stage-assignment { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.6fr) minmax(0,1fr); gap: 9px; padding-block: 8px 12px; border-bottom: 1px solid var(--border); }
-.stage-subject { border-color: transparent; padding: 5px 7px; }
+.stage-week .stage-custom-start > th { background: var(--primary); color: var(--primary-foreground); }
+.stage-week .stage-custom-start > td { box-shadow: inset 0 2px var(--primary); }
+.stage-assignment { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1fr); gap: 9px; padding-block: 8px 12px; border-bottom: 1px solid var(--border); }
+.stage-subject { grid-template-columns: minmax(0,1fr); border-color: transparent; padding: 5px 7px; }
 .stage-subject:hover { background: var(--secondary); border-color: var(--input); }
 .stage-subject > span, .stage-context-meta span { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .stage-subject .stage-assignment-warning { color: var(--muted-foreground); }
@@ -161,24 +164,213 @@
 @media (max-width: 650px) {
     .stage-placement-close { width: 42px; min-height: 42px; }
 }
-@media (max-width: 950px) {
+@container planner (max-width: 900px) {
     .stage-layout { grid-template-columns: minmax(0,1fr); }
-    .staged-planner:not(.stage-department-planner) .stage-layout > aside .stage-palette { grid-auto-flow: column; grid-auto-columns: minmax(180px,1fr); overflow-x: auto; }
+    .stage-layout > aside .stage-palette { max-height: min(40dvh, 20rem); }
+    .stage-department-planner .stage-layout > aside .stage-palette { max-height: 160px; }
 }
-@media (max-width: 600px) {
-    .stage-panel { padding: 9px; }
-    .stage-heading > label { width: 100%; }
-}
-@container department-planner (max-width: 900px) {
-    .stage-layout { grid-template-columns: minmax(0,1fr); }
-    .stage-layout > aside .stage-palette { max-height: 160px; }
-}
-@container department-planner (max-width: 760px) {
+@container planner (max-width: 760px) {
     .stage-department { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .stage-list { grid-column: 1 / -1; grid-row: 2; }
     .stage-resources .stage-palette { max-height: 160px; }
 }
-@container department-planner (max-width: 600px) {
+@container planner (max-width: 600px) {
+    .stage-panel { padding: 9px; }
+    .stage-heading > label { width: 100%; }
     .stage-assignment { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .stage-subject { grid-column: 1 / -1; grid-row: 1; }
+}
+
+.cycle-layout {
+    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+}
+
+.cycle-office {
+    grid-template-columns: minmax(14rem, 19rem) minmax(0, 1fr);
+}
+
+.cycle-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.cycle-table {
+    width: 100%;
+    border-spacing: 0;
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.cycle-table :is(th, td) {
+    padding: .3rem .6rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+}
+
+.cycle-table thead th {
+    background: var(--muted);
+}
+
+.cycle-table td {
+    min-width: 8rem;
+    border-left: 1px solid var(--border);
+}
+
+.cycle-table tbody th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 1%;
+    background: var(--card);
+    white-space: nowrap;
+}
+
+.cycle-table.cycle-days td:has(.stage-choice) {
+    min-width: 11rem;
+}
+
+.cycle-list-row {
+    display: flex;
+    align-items: flex-start;
+    gap: .35rem;
+}
+
+.cycle-list-card {
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: .5rem;
+}
+
+.cycle-list-card:has(> button:first-child[aria-pressed="true"]) {
+    background: var(--secondary);
+    box-shadow: inset 3px 0 var(--foreground);
+}
+
+.cycle-list-row > input {
+    margin-top: .5rem;
+}
+
+.cycle-table .cycle-transfer-cell {
+    width: 1px;
+    min-width: 0;
+    padding-inline: .25rem;
+    white-space: nowrap;
+}
+
+.cycle-transfer-cell > button {
+    padding-inline: .25rem;
+    font-size: .75rem;
+}
+
+.cycle-office .cycle-table tr > th:first-child {
+    position: sticky;
+    left: 0;
+    width: 1%;
+    white-space: nowrap;
+}
+
+.cycle-office .cycle-table thead th:first-child {
+    z-index: 2;
+}
+
+.cycle-group-calendar :is(th, td):not(:first-child) {
+    position: relative;
+    min-width: 8rem;
+}
+
+.staged-planner .cycle-group-choice {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: .5rem;
+    padding: .3rem .45rem;
+    border-radius: .375rem;
+    cursor: pointer;
+}
+
+.cycle-group-choice:has(:checked) {
+    color: var(--secondary-foreground);
+    background: var(--secondary);
+}
+
+.cycle-group-choice:has(:disabled) {
+    cursor: default;
+}
+
+.cycle-group-choice:not(:has(:disabled))::before,
+.cycle-group-cell-target {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+}
+
+.cycle-group-choice:not(:has(:disabled))::before {
+    content: "";
+}
+
+.cycle-group-choice input {
+    position: relative;
+    accent-color: var(--primary);
+}
+
+.cycle-group-choice small {
+    grid-column: 2;
+    font-weight: normal;
+}
+
+.cycle-office .cycle-day-timing {
+    min-width: 13rem;
+}
+
+.cycle-day-fields {
+    display: grid;
+    grid-template-columns: minmax(6.75rem, 1fr) minmax(4rem, .6fr);
+    align-items: end;
+    gap: .5rem;
+}
+
+.staged-planner .cycle-day-fields input {
+    max-width: none;
+}
+
+.cycle-office .cycle-day-resources {
+    min-width: 13rem;
+}
+
+.cycle-day-resources span {
+    display: block;
+}
+
+.cycle-office .cycle-days .cycle-planned strong {
+    white-space: nowrap;
+}
+
+.cycle-date {
+    display: inline-block;
+    min-width: 4.5rem;
+    padding: .15rem .4rem;
+    border-radius: .3rem;
+    white-space: nowrap;
+}
+
+.cycle-date[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.cycle-table .cycle-planned {
+    background: color-mix(in srgb, var(--primary) 12%, var(--card));
+}
+
+@container planner (width < 55rem) {
+    .cycle-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@container planner (width < 64rem) {
+    .cycle-office {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }

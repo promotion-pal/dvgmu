@@ -1,11 +1,14 @@
 package service
 
 import (
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"dvgmu/schedula/internal/domain/models"
 	pb "fesmu/contract/schedula/entity"
+	enums "fesmu/contract/schedula/enum"
 )
 
 func TestPeakSeatsInSharedRoom(t *testing.T) {
@@ -20,15 +23,15 @@ func TestPeakSeatsInSharedRoom(t *testing.T) {
 	second := event(650, 100, 25)
 	outside := event(720, 100, 40)
 	occupied := []models.Event{first, second, outside, target}
-	if free, ok := freeSeats(target, room, occupied); !ok || free != 15 {
-		t.Fatalf("adjacent groups: %d %v", free, ok)
+	if free, known, atLimit := roomOccupancy(target, room, occupied); !known || free != 15 || atLimit {
+		t.Fatalf("adjacent groups: %d %v %v", free, known, atLimit)
 	}
 	*second.StartMinute = 649
-	if free, ok := freeSeats(target, room, occupied); !ok || free != 0 {
-		t.Fatalf("overlap: %d %v", free, ok)
+	if free, known, atLimit := roomOccupancy(target, room, occupied); !known || free != 0 || !atLimit {
+		t.Fatalf("overlap: %d %v %v", free, known, atLimit)
 	}
 	occupied[1].ExpectedAttendance = 0
-	if _, ok := freeSeats(target, room, occupied); ok {
+	if _, known, atLimit := roomOccupancy(target, room, occupied); known || !atLimit {
 		t.Fatal("unknown group size allowed for shared room")
 	}
 }
@@ -59,26 +62,38 @@ func TestDepartmentRoomOptionCountsBusyDates(t *testing.T) {
 		},
 	}
 	state.indexResources()
-	if opt := state.option(lesson, room.ID, true, 10); opt.Warning != "Занята в 1 из 3 дат" || opt.Blocker == "" {
-		t.Fatalf("room blocked by a booking on the first date: %v", opt)
+	if opt := state.option(lesson, room.ID, true, 10); opt.Warning != "" ||
+		!strings.Contains(opt.Blocker, "07.12 · Бронь Аудитория 214") || !strings.Contains(opt.Blocker, "14.12 · Недоступна · Аудитория 214 · одновременно идут две пары") {
+		t.Fatalf("room blocked by a booking and by two pairs: %v", opt)
 	}
 	delete(state.catalog.bookings, first)
+	state.occupied[second] = state.occupied[second][:1]
+	state.indexResources()
 	if opt := state.option(lesson, room.ID, true, 10); opt.Warning != "Совмещение в 1 из 3 дат" || opt.Blocker != "" {
-		t.Fatalf("two overlapping lessons on one date: %v", opt)
+		t.Fatalf("a second lesson fits on one date: %v", opt)
 	}
 	_, assessment := state.assessSelection(lesson[1], []string{room.ID}, true, 10)
-	if assessment.Warning != "2026-12-14 · Аудитория 214 · 25 / 40 мест" || assessment.Blocker != "" {
+	if assessment.Warning != "14.12 · Аудитория 214 · 20 / 40 мест" || assessment.Blocker != "" {
 		t.Fatalf("expected one warning with total room occupancy: %v", assessment)
 	}
-	lesson[1].ExpectedAttendance = 26
-	if opt := state.option(lesson, room.ID, true, 10); opt.Warning != "Занята в 1 из 3 дат" ||
-		opt.Blocker != "2026-12-14 · участников 26, доступно мест 25 в выбранных аудиториях" {
+	lesson[1].ExpectedAttendance = 31
+	if opt := state.option(lesson, room.ID, true, 10); opt.Warning != "" || opt.Blocker != "14.12 · Не хватает 1 места" {
 		t.Fatalf("room blocked by insufficient seats: %v", opt)
 	}
 	lesson[1].ExpectedAttendance = 0
-	if opt := state.option(lesson, room.ID, true, 10); opt.Warning != "Занята в 1 из 3 дат" ||
+	if opt := state.option(lesson, room.ID, true, 10); opt.Warning != "" ||
 		opt.Blocker != "Для распределения укажите вместимость и численность групп" {
 		t.Fatalf("room blocked by unknown attendance: %v", opt)
+	}
+	state.occupied[second][0].ExpectedAttendance = 40
+	state.indexResources()
+	if opt := state.option(lesson, room.ID, true, 10); opt.Blocker != "14.12 · Недоступна · Аудитория 214 · все места заняты" {
+		t.Fatalf("room filled by one lesson: %v", opt)
+	}
+	room.OpensAt = 630
+	state.catalog.rooms[room.ID] = room
+	if _, opt := state.assessSelection(lesson[0], []string{room.ID}, true, groupBreak); !strings.Contains(opt.Blocker, "07.12 · Недоступна · Аудитория 214 открыта с 10:30") {
+		t.Fatalf("room is closed during the lesson: %v", opt)
 	}
 }
 
@@ -86,6 +101,11 @@ func TestDepartmentInstructorOptionCountsBusyDates(t *testing.T) {
 	first := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
 	second, third := first.AddDate(0, 0, 7), first.AddDate(0, 0, 14)
 	start := int32(600)
+	room := models.Room{ID: "hall", Name: "Аудитория 214"}
+	other := func(id string, date *time.Time, name string) models.Event {
+		return models.Event{ID: id, Date: date, StartMinute: &start, DurationMinutes: 90, InstructorID: "teacher",
+			RoomID: &room.ID, Room: room, Subject: models.Subject{Name: name}}
+	}
 	lesson := []models.Event{
 		{ID: "first", Date: &first, StartMinute: &start, DurationMinutes: 120},
 		{ID: "second", Date: &second, StartMinute: &start, DurationMinutes: 120},
@@ -94,11 +114,8 @@ func TestDepartmentInstructorOptionCountsBusyDates(t *testing.T) {
 	state := departmentSchedule{
 		teachers: []*pb.Instructor{{Id: "teacher", Name: "Иванов Михаил"}},
 		occupied: map[time.Time][]models.Event{
-			first: {
-				{ID: "other-a", Date: &first, StartMinute: &start, DurationMinutes: 90, InstructorID: "teacher"},
-				{ID: "other-b", Date: &first, StartMinute: &start, DurationMinutes: 120, InstructorID: "teacher"},
-			},
-			second: {{ID: "other-c", Date: &second, StartMinute: &start, DurationMinutes: 90, InstructorID: "teacher"}},
+			first:  {other("other-a", &first, "Терапия")},
+			second: {other("other-b", &second, "Анатомия")},
 			third: {
 				lesson[2],
 				{ID: "other-d", Date: &third, StartMinute: &start, DurationMinutes: 90, InstructorID: "teacher", Status: cancelled},
@@ -106,18 +123,19 @@ func TestDepartmentInstructorOptionCountsBusyDates(t *testing.T) {
 		},
 	}
 	state.indexResources()
-	if opt := state.option(lesson, "teacher", false, 10); opt.Warning != "Занят в 2 из 3 дат" || opt.Blocker != "" {
+	if opt := state.option(lesson, "teacher", false, 10); !strings.HasPrefix(opt.Warning, "Одновременно занят на другой паре в 2 из 3 дат\n") || opt.Blocker != "" {
 		t.Fatalf("count distinct overlapping dates without cancelled or current lessons: %v", opt)
 	}
 	_, assessment := state.assessSelection(lesson[1], []string{"teacher"}, false, 10)
-	if assessment.Warning != "2026-12-14 · Иванов Михаил одновременно занят на другой паре 10:00–11:30" || assessment.Blocker != "" {
+	if assessment.Warning != "Иванов Михаил одновременно занят · 14.12 · 10:00–11:30 · Пара · Анатомия · Аудитория 214" || assessment.Blocker != "" {
 		t.Fatalf("expected a detailed warning for the selection preview: %v", assessment)
 	}
-	near := models.Event{ID: "near", Date: &first, StartMinute: new(int32(560)), DurationMinutes: 35, InstructorID: "teacher"}
-	state.occupied[first] = append([]models.Event{near}, state.occupied[first]...)
+	state.occupied[third] = append(state.occupied[third], other("other-c", &third, "Хирургия"), other("other-e", &third, "Педиатрия"))
 	state.indexResources()
-	if opt := state.option(lesson, "teacher", false, 10); opt.Warning != "Занят в 2 из 3 дат" || opt.Blocker == "" {
-		t.Fatalf("keep the overlap count alongside a break blocker: %v", opt)
+	if opt := state.option(lesson, "teacher", false, 10); !strings.HasPrefix(opt.Warning, "Одновременно занят на другой паре в 2 из 3 дат · Недоступен в 1 из 3 дат\n") ||
+		!strings.Contains(opt.Blocker, "21.12 · 10:00–11:30 · Пара · Хирургия · Аудитория 214") ||
+		!strings.Contains(opt.Blocker, "21.12 · 10:00–11:30 · Пара · Педиатрия · Аудитория 214") {
+		t.Fatalf("keep overlap and blocked dates separate with details: %v", opt)
 	}
 }
 
@@ -140,7 +158,71 @@ func TestDepartmentOptionKeepsTravelForSecondaryInstructor(t *testing.T) {
 	target := models.Event{ID: "target", Date: &day, StartMinute: new(int32(620)), DurationMinutes: 45,
 		ExpectedAttendance: 10, InstructorID: "teacher", OtherInstructors: []string{"shared"}}
 	_, assessment := state.assessSelection(target, []string{to.ID}, true, 10)
-	if assessment.Blocker != "2026-12-07 · На переход 20 мин, требуется 30 мин" {
+	if assessment.Blocker != "07.12 · На переход 20 мин, требуется 30 мин" {
 		t.Fatalf("secondary instructor travel was not retained: %v", assessment)
+	}
+}
+
+func TestCycleInstructorBoundaries(t *testing.T) {
+	day := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
+	cycle := func(id string, start, duration int32) models.Event {
+		return models.Event{ID: id, CycleID: &id, Date: &day, StartMinute: &start, DurationMinutes: duration, InstructorID: "teacher"}
+	}
+	main := cycle("main", 540, 180)
+	first, second := cycle("first", 540, 90), cycle("second", 630, 90)
+	if reason := instructorLimit(main, "teacher", []models.Event{first}); reason != "" {
+		t.Fatalf("a second cycle should fit: %s", reason)
+	}
+	if reason := instructorLimit(main, "teacher", []models.Event{first, second}); reason == "" {
+		t.Fatal("a third cycle on the same day was accepted")
+	}
+	second.Status = cancelled
+	if reason := instructorLimit(main, "teacher", []models.Event{first, second}); reason != "" {
+		t.Fatalf("cancelled cycle counted: %s", reason)
+	}
+	class := first
+	class.CycleID = nil
+	class.StartMinute = new(int32(750))
+	main.InstructorID, main.OtherInstructors = "another", []string{"teacher"}
+	state := departmentSchedule{teachers: []*pb.Instructor{{Id: "teacher"}}, occupied: map[time.Time][]models.Event{day: {main}}}
+	state.indexResources()
+	if _, opt := state.assessSelection(class, []string{"teacher"}, false, groupBreak); opt.Blocker == "" {
+		t.Fatal("department class assignment did not block a teacher already on a cycle")
+	}
+	if _, opt := state.assessSelection(main, []string{"teacher"}, false, groupBreak); opt.Blocker != "" {
+		t.Fatalf("the current cycle counted as a conflict: %v", opt)
+	}
+	if reason := instructorLimit(main, "teacher", []models.Event{class}); reason == "" {
+		t.Fatal("a cycle was accepted on a day with a regular class")
+	}
+	candidate := main
+	candidate.ID, candidate.CycleID, candidate.Type = "", nil, enums.EventType_EVENT_TYPE_CLINICAL_CYCLE
+	if reason := instructorLimit(candidate, "teacher", []models.Event{class}); reason == "" {
+		t.Fatal("an unsaved clinical cycle was treated as a regular class")
+	}
+	class.SharedResources = map[string][]string{"teacher/teacher": {sharedAt(class, main)}}
+	if !slices.ContainsFunc(state.catalog.check(class, []models.Event{main}), func(i *pb.Issue) bool {
+		return i.Type == enums.IssueType_ISSUE_TYPE_INSTRUCTOR
+	}) {
+		t.Fatal("a prior approval bypassed the cycle and class conflict")
+	}
+}
+
+func TestRegularInstructorLimitUsesConcurrentIntervals(t *testing.T) {
+	day := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
+	class := func(id string, start, duration int32) models.Event {
+		return models.Event{ID: id, Date: &day, StartMinute: &start, DurationMinutes: duration, InstructorID: "teacher"}
+	}
+	main := class("main", 540, 180)
+	first, second := class("first", 540, 90), class("second", 630, 90)
+	if reason := instructorLimit(main, "teacher", []models.Event{first, first, second}); reason != "" {
+		t.Fatalf("successive or duplicate intervals counted as simultaneous: %s", reason)
+	}
+	second.StartMinute = new(int32(629))
+	main.SharedResources = map[string][]string{"teacher/teacher": {sharedAt(main, first), sharedAt(main, second)}}
+	if !slices.ContainsFunc((catalog{}).check(main, []models.Event{first, second}), func(i *pb.Issue) bool {
+		return i.Type == enums.IssueType_ISSUE_TYPE_INSTRUCTOR
+	}) {
+		t.Fatal("a prior approval bypassed the limit of two simultaneous classes")
 	}
 }

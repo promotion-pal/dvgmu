@@ -35,6 +35,23 @@ func TestDirectMoveGroupBreak(t *testing.T) {
 	}
 	first := publish(targetDay, 540)
 	second := publish("2026-12-02", 540)
+	query := &rpc.ChangeOptionsFetchRequest{EventId: second.Id, Date: targetDay,
+		Type: scheduleenum.ChangeType_CHANGE_TYPE_MOVE, DirectMove: true}
+	if _, err := client.ChangeOptionsFetch(ctx, signed(query, client.as("teacher"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("teacher requested direct move options: %v", err)
+	}
+	options, err := client.ChangeOptionsFetch(ctx, signed(query, client.as("publisher")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hasSlot := func(start int32) bool {
+		return slices.ContainsFunc(options.Msg.Slots, func(slot *rpc.ChangeSlot) bool {
+			return slot.StartMinute == start && slices.Contains(slot.RoomIds, "a214")
+		})
+	}
+	if hasSlot(590) || !hasSlot(595) {
+		t.Fatalf("direct move options ignored the required group break: %v", options)
+	}
 	move := &rpc.EventMoveRequest{EventId: second.Id, Revision: second.Revision, Date: targetDay, StartMinute: new(int32(590)), RoomId: "a214", Reason: "Перенос"}
 	blocked, err := client.EventMove(ctx, signed(move, client.as("publisher")))
 	if err != nil || blocked.Msg.Event != nil || !slices.ContainsFunc(blocked.Msg.Issues, func(issue *pb.Issue) bool {
@@ -70,11 +87,18 @@ func TestDirectClinicalMoveMeetingPoint(t *testing.T) {
 		t.Fatal(err)
 	}
 	const day, originalPoint = "2026-12-01", "Приёмное отделение базы 1"
-	drafts, err := client.EventSave(ctx, signed(&rpc.EventSaveRequest{Details: &pb.EventInput{
+	details := &pb.EventInput{
 		TermId: "term", SubjectId: "subject", Type: scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE,
 		Audiences: []*pb.Audience{{Group: "301", Subgroup: "1", Course: 3}}, Department: "Терапия", ExpectedAttendance: 10,
 		InstructorId: "teacher", Date: day, StartMinute: new(int32(540)), DurationMinutes: 45, RoomId: "clinic-1a", MeetingPoint: originalPoint,
-	}}, client.as("scheduler")))
+	}
+	if _, err := client.EventSave(ctx, signed(&rpc.EventSaveRequest{Details: details, Series: &pb.Series{
+		DateTo: "2026-12-08", Recurrence: scheduleenum.Recurrence_RECURRENCE_WEEKLY,
+		Slots: []*pb.WeeklySlot{{Weekday: 2, StartMinute: 540, DurationMinutes: 45}},
+	}}, client.as("scheduler"))); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("weekly clinical cycle was accepted: %v", err)
+	}
+	drafts, err := client.EventSave(ctx, signed(&rpc.EventSaveRequest{Details: details}, client.as("scheduler")))
 	if err != nil || len(drafts.Msg.Events) != 1 {
 		t.Fatalf("draft: %v, %v", drafts, err)
 	}
@@ -84,6 +108,27 @@ func TestDirectClinicalMoveMeetingPoint(t *testing.T) {
 		t.Fatalf("publish: %v, %v", pub, err)
 	}
 	e := pub.Msg.Events[0]
+	ordinary := &rpc.EventSaveRequest{Details: &pb.EventInput{
+		TermId: "term", SubjectId: "subject", Type: scheduleenum.EventType_EVENT_TYPE_CLASS,
+		Audiences: details.Audiences, Date: day, StartMinute: new(int32(660)), DurationMinutes: 45,
+	}}
+	if _, err := client.EventSave(ctx, signed(ordinary, client.as("scheduler"))); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("another pair was accepted on a legacy clinical day: %v", err)
+	}
+	ordinary.Details.Date = "2026-12-02"
+	if _, err := client.EventSave(ctx, signed(ordinary, client.as("scheduler"))); err != nil {
+		t.Fatal(err)
+	}
+	moveToBusyDay, err := client.EventMove(ctx, signed(&rpc.EventMoveRequest{
+		EventId: e.Id, Revision: e.Revision, Date: ordinary.Details.Date, StartMinute: details.StartMinute,
+		RoomId: details.RoomId, Reason: "Перенос цикла",
+	}, client.as("publisher")))
+	if err != nil || moveToBusyDay.Msg.Event != nil ||
+		!slices.ContainsFunc(moveToBusyDay.Msg.Issues, func(issue *pb.Issue) bool {
+			return issue.Type == scheduleenum.IssueType_ISSUE_TYPE_GROUP && issue.Message == "День группы занят циклом"
+		}) {
+		t.Fatalf("legacy clinical day moved onto another pair: %v, %v", moveToBusyDay, err)
+	}
 	move := &rpc.EventMoveRequest{EventId: e.Id, Revision: e.Revision, Date: day, StartMinute: new(int32(540)), RoomId: "clinic-1b", Reason: "Смена аудитории"}
 	sameBase, err := client.EventMove(ctx, signed(move, client.as("publisher")))
 	if err != nil || sameBase.Msg.Event.GetDetails().GetMeetingPoint() != originalPoint {

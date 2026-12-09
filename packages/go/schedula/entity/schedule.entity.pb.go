@@ -946,6 +946,7 @@ type Event struct {
 	AssignedInstructors []*Instructor          `protobuf:"bytes,12,rep,name=assigned_instructors,json=assignedInstructors,proto3" json:"assigned_instructors,omitempty"`
 	RoomAllocations     []*RoomAllocation      `protobuf:"bytes,13,rep,name=room_allocations,json=roomAllocations,proto3" json:"room_allocations,omitempty"`
 	AssignmentWarnings  []string               `protobuf:"bytes,14,rep,name=assignment_warnings,json=assignmentWarnings,proto3" json:"assignment_warnings,omitempty"`
+	CycleId             string                 `protobuf:"bytes,15,opt,name=cycle_id,json=cycleId,proto3" json:"cycle_id,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -1076,6 +1077,13 @@ func (x *Event) GetAssignmentWarnings() []string {
 		return x.AssignmentWarnings
 	}
 	return nil
+}
+
+func (x *Event) GetCycleId() string {
+	if x != nil {
+		return x.CycleId
+	}
+	return ""
 }
 
 type RoomAllocation struct {
@@ -1562,6 +1570,8 @@ type Change struct {
 	AuthorName             string                 `protobuf:"bytes,16,opt,name=author_name,json=authorName,proto3" json:"author_name,omitempty"`
 	RequestingDepartmentId int32                  `protobuf:"varint,17,opt,name=requesting_department_id,json=requestingDepartmentId,proto3" json:"requesting_department_id,omitempty"`
 	SeriesDates            []string               `protobuf:"bytes,18,rep,name=series_dates,json=seriesDates,proto3" json:"series_dates,omitempty"`
+	ReviewRoute            []enum.ChangeStage     `protobuf:"varint,19,rep,packed,name=review_route,json=reviewRoute,proto3,enum=contract.schedula.enum.ChangeStage" json:"review_route,omitempty"`
+	CycleTargetDates       []string               `protobuf:"bytes,20,rep,name=cycle_target_dates,json=cycleTargetDates,proto3" json:"cycle_target_dates,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -1718,6 +1728,20 @@ func (x *Change) GetRequestingDepartmentId() int32 {
 func (x *Change) GetSeriesDates() []string {
 	if x != nil {
 		return x.SeriesDates
+	}
+	return nil
+}
+
+func (x *Change) GetReviewRoute() []enum.ChangeStage {
+	if x != nil {
+		return x.ReviewRoute
+	}
+	return nil
+}
+
+func (x *Change) GetCycleTargetDates() []string {
+	if x != nil {
+		return x.CycleTargetDates
 	}
 	return nil
 }
@@ -2262,7 +2286,7 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"recurrence\x18\x01 \x01(\x0e2\".contract.schedula.enum.RecurrenceR\n" +
 	"recurrence\x12\x17\n" +
 	"\adate_to\x18\x02 \x01(\tR\x06dateTo\x12:\n" +
-	"\x05slots\x18\x03 \x03(\v2$.contract.schedula.entity.WeeklySlotR\x05slots\"\xeb\x05\n" +
+	"\x05slots\x18\x03 \x03(\v2$.contract.schedula.entity.WeeklySlotR\x05slots\"\x86\x06\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\brevision\x18\x02 \x01(\x05R\brevision\x12;\n" +
@@ -2280,7 +2304,8 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"recurrence\x12W\n" +
 	"\x14assigned_instructors\x18\f \x03(\v2$.contract.schedula.entity.InstructorR\x13assignedInstructors\x12S\n" +
 	"\x10room_allocations\x18\r \x03(\v2(.contract.schedula.entity.RoomAllocationR\x0froomAllocations\x12/\n" +
-	"\x13assignment_warnings\x18\x0e \x03(\tR\x12assignmentWarnings\"Z\n" +
+	"\x13assignment_warnings\x18\x0e \x03(\tR\x12assignmentWarnings\x12\x19\n" +
+	"\bcycle_id\x18\x0f \x01(\tR\acycleId\"Z\n" +
 	"\x0eRoomAllocation\x122\n" +
 	"\x04room\x18\x01 \x01(\v2\x1e.contract.schedula.entity.RoomR\x04room\x12\x14\n" +
 	"\x05seats\x18\x02 \x01(\x05R\x05seats\"K\n" +
@@ -2319,7 +2344,7 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"\x04date\x18\x01 \x01(\tR\x04date\x12!\n" +
 	"\fstart_minute\x18\x02 \x01(\x05R\vstartMinute\x12)\n" +
 	"\x10duration_minutes\x18\x03 \x01(\x05R\x0fdurationMinutes\x122\n" +
-	"\x04room\x18\x04 \x01(\v2\x1e.contract.schedula.entity.RoomR\x04room\"\xed\x05\n" +
+	"\x04room\x18\x04 \x01(\v2\x1e.contract.schedula.entity.RoomR\x04room\"\xe3\x06\n" +
 	"\x06Change\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
 	"\x04type\x18\x02 \x01(\x0e2\".contract.schedula.enum.ChangeTypeR\x04type\x12<\n" +
@@ -2344,7 +2369,9 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"\vauthor_name\x18\x10 \x01(\tR\n" +
 	"authorName\x128\n" +
 	"\x18requesting_department_id\x18\x11 \x01(\x05R\x16requestingDepartmentId\x12!\n" +
-	"\fseries_dates\x18\x12 \x03(\tR\vseriesDates\"\xe2\x01\n" +
+	"\fseries_dates\x18\x12 \x03(\tR\vseriesDates\x12F\n" +
+	"\freview_route\x18\x13 \x03(\x0e2#.contract.schedula.enum.ChangeStageR\vreviewRoute\x12,\n" +
+	"\x12cycle_target_dates\x18\x14 \x03(\tR\x10cycleTargetDates\"\xe2\x01\n" +
 	"\fChangeReview\x129\n" +
 	"\x05stage\x18\x01 \x01(\x0e2#.contract.schedula.enum.ChangeStageR\x05stage\x12\x1f\n" +
 	"\vreviewer_id\x18\x02 \x01(\tR\n" +
@@ -2470,23 +2497,24 @@ var file_schedula_entity_schedule_entity_proto_depIdxs = []int32{
 	11, // 30: contract.schedula.entity.Change.after:type_name -> contract.schedula.entity.Event
 	32, // 31: contract.schedula.entity.Change.stage:type_name -> contract.schedula.enum.ChangeStage
 	19, // 32: contract.schedula.entity.Change.reviews:type_name -> contract.schedula.entity.ChangeReview
-	32, // 33: contract.schedula.entity.ChangeReview.stage:type_name -> contract.schedula.enum.ChangeStage
-	33, // 34: contract.schedula.entity.CompletenessGap.type:type_name -> contract.schedula.enum.CompletenessGapType
-	4,  // 35: contract.schedula.entity.CompletenessGap.audience:type_name -> contract.schedula.entity.Audience
-	11, // 36: contract.schedula.entity.CompletenessGap.event:type_name -> contract.schedula.entity.Event
-	0,  // 37: contract.schedula.entity.Catalog.terms:type_name -> contract.schedula.entity.Term
-	1,  // 38: contract.schedula.entity.Catalog.subjects:type_name -> contract.schedula.entity.Subject
-	2,  // 39: contract.schedula.entity.Catalog.sites:type_name -> contract.schedula.entity.Site
-	3,  // 40: contract.schedula.entity.Catalog.rooms:type_name -> contract.schedula.entity.Room
-	5,  // 41: contract.schedula.entity.Catalog.periods:type_name -> contract.schedula.entity.AcademicPeriod
-	20, // 42: contract.schedula.entity.Catalog.holidays:type_name -> contract.schedula.entity.Holiday
-	21, // 43: contract.schedula.entity.Catalog.travel_times:type_name -> contract.schedula.entity.TravelTime
-	22, // 44: contract.schedula.entity.Catalog.bookings:type_name -> contract.schedula.entity.Booking
-	45, // [45:45] is the sub-list for method output_type
-	45, // [45:45] is the sub-list for method input_type
-	45, // [45:45] is the sub-list for extension type_name
-	45, // [45:45] is the sub-list for extension extendee
-	0,  // [0:45] is the sub-list for field type_name
+	32, // 33: contract.schedula.entity.Change.review_route:type_name -> contract.schedula.enum.ChangeStage
+	32, // 34: contract.schedula.entity.ChangeReview.stage:type_name -> contract.schedula.enum.ChangeStage
+	33, // 35: contract.schedula.entity.CompletenessGap.type:type_name -> contract.schedula.enum.CompletenessGapType
+	4,  // 36: contract.schedula.entity.CompletenessGap.audience:type_name -> contract.schedula.entity.Audience
+	11, // 37: contract.schedula.entity.CompletenessGap.event:type_name -> contract.schedula.entity.Event
+	0,  // 38: contract.schedula.entity.Catalog.terms:type_name -> contract.schedula.entity.Term
+	1,  // 39: contract.schedula.entity.Catalog.subjects:type_name -> contract.schedula.entity.Subject
+	2,  // 40: contract.schedula.entity.Catalog.sites:type_name -> contract.schedula.entity.Site
+	3,  // 41: contract.schedula.entity.Catalog.rooms:type_name -> contract.schedula.entity.Room
+	5,  // 42: contract.schedula.entity.Catalog.periods:type_name -> contract.schedula.entity.AcademicPeriod
+	20, // 43: contract.schedula.entity.Catalog.holidays:type_name -> contract.schedula.entity.Holiday
+	21, // 44: contract.schedula.entity.Catalog.travel_times:type_name -> contract.schedula.entity.TravelTime
+	22, // 45: contract.schedula.entity.Catalog.bookings:type_name -> contract.schedula.entity.Booking
+	46, // [46:46] is the sub-list for method output_type
+	46, // [46:46] is the sub-list for method input_type
+	46, // [46:46] is the sub-list for extension type_name
+	46, // [46:46] is the sub-list for extension extendee
+	0,  // [0:46] is the sub-list for field type_name
 }
 
 func init() { file_schedula_entity_schedule_entity_proto_init() }

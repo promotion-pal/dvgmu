@@ -16,6 +16,7 @@ import (
 	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/storage"
 	pb "fesmu/contract/schedula/entity"
+	scheduleenum "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
 )
 
@@ -23,6 +24,13 @@ var workloadUUID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9
 
 func AcademicDurations() []int32 {
 	return []int32{45, 100, 145, 185, 255}
+}
+
+func workloadDuration(kind scheduleenum.EventType, hours int32) int32 {
+	if curriculum.IsCycle(kind) {
+		return hours * 45
+	}
+	return AcademicDurations()[hours-1]
 }
 
 func (s *Service) Workload(ctx context.Context, req *rpc.WorkloadFetchRequest) ([]*rpc.WorkloadItem, error) {
@@ -136,9 +144,8 @@ func (s *Service) SaveWorkloads(ctx context.Context, inputs []*rpc.WorkloadItem)
 }
 
 func saveWorkload(ctx context.Context, tx *storage.Storage, c catalog, in *rpc.WorkloadItem) (*rpc.WorkloadItem, error) {
-	durations := AcademicDurations()
-	if in.GetPlannedHours() <= 0 || in.GetHoursPerClass() < 1 || int(in.HoursPerClass) > len(durations) {
-		return nil, invalid("укажите положительный план и от 1 до 5 академических часов за занятие")
+	if in.GetPlannedHours() <= 0 || in.GetHoursPerClass() < 1 || int(in.HoursPerClass) > curriculum.HoursLimit(in.Type, len(AcademicDurations())) {
+		return nil, invalid("укажите положительный план и допустимое число академических часов на занятие")
 	}
 	if (in.DepartmentId != 0 || in.InstructorId == "") && !IsDepartment(in.DepartmentId) {
 		return nil, invalid("выберите кафедру для нагрузки")
@@ -151,7 +158,7 @@ func saveWorkload(ctx context.Context, tx *storage.Storage, c catalog, in *rpc.W
 	}
 	event, err := c.event(&pb.EventInput{
 		TermId: in.TermId, SubjectId: in.SubjectId, Type: in.Type,
-		Audiences: in.Audiences, DurationMinutes: durations[in.HoursPerClass-1], Equipment: in.Equipment,
+		Audiences: in.Audiences, DurationMinutes: workloadDuration(in.Type, in.HoursPerClass), Equipment: in.Equipment,
 	})
 	if err != nil {
 		return nil, err
@@ -180,8 +187,9 @@ func saveWorkload(ctx context.Context, tx *storage.Storage, c catalog, in *rpc.W
 	if row.ID == "" {
 		row.ID = newID()
 	}
+	var current models.WorkloadItem
 	if in.Revision > 0 {
-		current, err := tx.WorkloadByID(ctx, row.ID)
+		current, err = tx.WorkloadByID(ctx, row.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -211,6 +219,9 @@ func saveWorkload(ctx context.Context, tx *storage.Storage, c catalog, in *rpc.W
 	if row.DateFrom.Before(term.DateFrom) || row.DateTo.After(term.DateTo) {
 		return nil, invalid("период нагрузки выходит за границы семестра")
 	}
+	if err := guardCycleWorkload(ctx, tx, current, row); err != nil {
+		return nil, err
+	}
 	saved, err := tx.SaveWorkload(ctx, &row)
 	if err != nil {
 		return nil, err
@@ -231,6 +242,19 @@ func saveWorkload(ctx context.Context, tx *storage.Storage, c catalog, in *rpc.W
 	return workloadProto(row), nil
 }
 
+func guardCycleWorkload(ctx context.Context, tx *storage.Storage, current, next models.WorkloadItem) error {
+	if !curriculum.IsCycle(current.Type) || current.PlannedHours == next.PlannedHours && current.HoursPerClass == next.HoursPerClass &&
+		current.DateFrom.Equal(next.DateFrom) && current.DateTo.Equal(next.DateTo) && slices.Equal(current.Equipment, next.Equipment) {
+		return nil
+	}
+	if exists, err := tx.CycleForWorkload(ctx, current.ID); err != nil {
+		return err
+	} else if exists {
+		return planConflict("снимите цикл перед изменением его нагрузки")
+	}
+	return nil
+}
+
 func sameWorkloadAssignment(current, next models.WorkloadItem) bool {
 	return current.SubjectID == next.SubjectID && current.Type == next.Type &&
 		(current.DepartmentID == 0 || current.DepartmentID == next.DepartmentID) &&
@@ -248,8 +272,8 @@ func workloadProto(row models.WorkloadItem) *rpc.WorkloadItem {
 	}
 	if row.CoursePlanID != nil {
 		item.CoursePlanId = *row.CoursePlanID
+		item.DisciplineId = *row.DisciplineID
 		item.FacultyName = row.FacultyName
-		item.Senior = curriculum.IsSenior(row.Audiences[0].Course, row.SeniorFrom)
 	}
 	for _, a := range row.Audiences {
 		item.Audiences = append(item.Audiences, &pb.Audience{Group: a.Group, Subgroup: a.Subgroup, Course: a.Course})

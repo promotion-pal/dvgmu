@@ -32,6 +32,16 @@ func (s *Storage) DepartmentRooms(ctx context.Context) ([]DepartmentRoom, error)
 	return rows, err
 }
 
+func (s *Storage) RoomDepartments(ctx context.Context, roomIDs []string) ([]int32, error) {
+	if len(roomIDs) == 0 {
+		return nil, nil
+	}
+	var departments []int32
+	err := s.db.WithContext(ctx).Model(&DepartmentRoom{}).Distinct("department_id").
+		Where("room_id IN ?", roomIDs).Pluck("department_id", &departments).Error
+	return departments, err
+}
+
 func (s *Storage) SetDepartmentRoom(ctx context.Context, department int32, room string, assigned bool) (bool, error) {
 	db := s.db.WithContext(ctx)
 	if assigned {
@@ -134,7 +144,10 @@ func (s *Storage) ReassignSubject(ctx context.Context, subject models.Subject, e
 		UPDATE events SET department_id = ?, department = '', status = ?, instructor_id = '', other_instructors = NULL,
 			room_id = NULL, shared_resources = NULL, meeting_point = '', change_type = 0, revision = revision + 1, updated_at = now()
 		WHERE subject_id = ? AND deleted_at IS NULL AND status IN ? AND (? OR department_id NOT IN (0, ?))
-		RETURNING id
+		RETURNING id, cycle_id
+	), reset_cycles AS (
+		UPDATE cycles SET confirmed = false, resources = '{}', revision = revision + 1
+		WHERE id IN (SELECT cycle_id FROM moved)
 	), released AS (
 		DELETE FROM event_rooms USING moved WHERE event_rooms.event_id = moved.id
 	) UPDATE changes SET status = ?, reviewer_id = 'schedula', decided_at = now(),
@@ -148,7 +161,7 @@ func (s *Storage) ReassignSubject(ctx context.Context, subject models.Subject, e
 
 func (s *Storage) DepartmentEvents(ctx context.Context, department int32, termID, lessonID string) ([]models.Event, error) {
 	var rows []models.Event
-	query := s.events(ctx).Where(`events.department_id = ? AND "Subject".department_id = events.department_id AND events.term_id = ? AND events.status IN ?`, department, termID, []scheduleenum.EventStatus{scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED})
+	query := s.events(ctx).Where(`events.cycle_id IS NULL AND events.department_id = ? AND "Subject".department_id = events.department_id AND events.term_id = ? AND events.status IN ?`, department, termID, []scheduleenum.EventStatus{scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED})
 	if lessonID != "" {
 		series := s.db.WithContext(ctx).Model(&models.Event{}).Select("series_id").
 			Where("id = ? AND department_id = ? AND term_id = ?", lessonID, department, termID)

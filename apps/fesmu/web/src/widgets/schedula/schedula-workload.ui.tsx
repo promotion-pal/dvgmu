@@ -18,9 +18,10 @@ import { SchedulaSubjects } from "./schedula-subjects.ui";
 import { SchedulaCoursePlans } from "./schedula-course-plans.ui";
 import { SchedulaGroupFields } from "./schedula-group-fields.ui";
 import { SchedulaSelect } from "./schedula-select.ui";
-import { durationLabel, eventTypes, scheduleDate, today, workloadSearch } from "./schedula.utils";
+import { durationLabel, eventTypes, scheduleDate, today, workloadFacultyFilter, workloadSearch } from "./schedula.utils";
 import { WorkloadCompleteBadge } from "./schedula-workload-status.ui";
 import { workloadRemaining } from "./schedula-lecture.utils";
+import { isCycleType, maxCycleHours } from "./schedula-cycles.utils";
 
 const eventTypeOptions = Object.entries(eventTypes).slice(1).map(([value, label]) => ({ value: Number(value) as EventType, label }));
 const maxHours = 2147483647;
@@ -88,14 +89,30 @@ export function SchedulaWorkload() {
 function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshCatalog }: { catalog: CatalogFetchResponse; term: Term; terms: Term[]; selectedRowId: string | null; refreshCatalog: () => void }) {
     const [plans, setPlans] = useState<{ id?: string }>();
     const [editor, setEditor] = useState<WorkloadItem | "new">();
-    const { search } = useLocation();
+    const { search, state: returnState } = useLocation();
     const navigate = useNavigate();
     const { state, complete, reload } = useSchedulaWorkload(term.id);
     const plannerParams = new URLSearchParams(search);
     plannerParams.delete("stream");
-    const visibleItems = selectedRowId ? state?.items?.filter((item) => item.id === selectedRowId) : state?.items;
+    plannerParams.delete("tab");
+    const faculty = plannerParams.get("workloadFaculty") || undefined;
+    const { options: faculties, rows } = workloadFacultyFilter(state?.items ?? [], faculty);
+    const cycleRank = (item: WorkloadItem) => isCycleType(item.type) ? (workloadRemaining(item) > 0 ? -1 : 1) : 0;
+    const visibleItems = selectedRowId ? rows.filter((item) => item.id === selectedRowId) : rows.toSorted((a, b) => cycleRank(a) - cycleRank(b));
     const hasDepartmentSubjects = catalog.catalog?.subjects.some((subject) => subject.departmentId);
-    const selectTerm = (termId: string) => navigate({ search: workloadSearch(search, termId) });
+    const selectTerm = (termId: string) => {
+        const params = new URLSearchParams(workloadSearch(search, termId));
+        params.delete("workloadFaculty");
+        navigate({ search: params.toString() });
+    };
+    const selectFaculty = (value?: string) => {
+        const params = new URLSearchParams(search);
+        if (value) params.set("workloadFaculty", value);
+        else params.delete("workloadFaculty");
+        navigate({ search: params.toString() }, { replace: true, state: returnState });
+    };
+    const emptyMessage = faculty ? "Нет позиций нагрузки по выбранному факультету." :
+        selectedRowId ? "Позиция не найдена в этом семестре." : "В этом семестре пока нет позиций нагрузки.";
     if (plans) return <SchedulaCoursePlans term={term} catalog={catalog} initialId={plans.id} refreshCatalog={refreshCatalog} onBack={() => { setPlans(undefined); reload(); }} />;
     if (editor) return <WorkloadForm initial={editor === "new" ? undefined : editor} term={term} terms={terms} catalog={catalog}
         onBack={() => setEditor(undefined)} onSaved={(savedTerm, addedPositions) => {
@@ -106,8 +123,12 @@ function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshCatalog 
         }} />;
     return <div className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
-            <CommonFilterSelect searchable label="Семестр" value={term.id} onChange={id => { if (id) selectTerm(id); }}
-                options={terms.map((item) => ({ value: item.id, label: item.name }))} />
+            <div className="flex min-w-0 flex-wrap gap-3">
+                <CommonFilterSelect searchable label="Семестр" value={term.id} onChange={id => { if (id) selectTerm(id); }}
+                    options={terms.map((item) => ({ value: item.id, label: item.name }))} />
+                {(faculties.length > 0 || faculty) && <CommonFilterSelect searchable label="Факультет" value={faculty} allLabel="Все факультеты"
+                    options={faculties} onChange={selectFaculty} />}
+            </div>
             <div className="flex flex-wrap gap-2">
                 {selectedRowId && <Button variant="outline" onClick={() => selectTerm(term.id)}>Все позиции семестра</Button>}
                 <Button variant="outline" onClick={() => setPlans({})}>Учебные планы</Button>
@@ -116,16 +137,16 @@ function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshCatalog 
         </div>
         {!hasDepartmentSubjects && <p className="text-sm text-muted-foreground">Закрепите дисциплину за кафедрой, чтобы создать нагрузку.</p>}
         {complete && <WorkloadCompleteBadge semester />}
-        <CommonControlState isLoading={!state} isError={!!state?.error} isEmpty={!visibleItems?.length}
+        <CommonControlState isLoading={!state} isError={!!state?.error} isEmpty={!visibleItems.length}
             error={<CommonServiceError service="schedula" hint={state?.error} onRetry={reload} />}
-            empty={<p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">{selectedRowId ? "Позиция не найдена в этом семестре." : "В этом семестре пока нет позиций нагрузки."}</p>}>
-            <ul className="divide-y rounded-xl border bg-card">{visibleItems?.map((item) => {
+            empty={<p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">{emptyMessage}</p>}>
+            <ul className="divide-y rounded-xl border bg-card">{visibleItems.map((item) => {
                 const remaining = workloadRemaining(item);
                 const subject = catalog.catalog?.subjects.find((s) => s.id === item.subjectId);
                 const groups = item.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", ");
                 const departmentId = item.departmentId || subject?.departmentId;
                 const department = departments.find(d => d.value === departmentId)?.label ?? "Кафедра не указана";
-                const faculty = item.coursePlanId ? `${item.facultyName} · ${item.audiences[0].course} курс${item.senior ? " · старший курс" : ""}` : undefined;
+                const facultyLabel = item.coursePlanId ? `${item.facultyName} · ${item.audiences[0].course} курс` : undefined;
                 return <li key={item.id} className="grid gap-2 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                     <div className="grid min-w-0 gap-1">
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -135,7 +156,7 @@ function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshCatalog 
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-muted-foreground">
                             <span className="text-sm text-foreground wrap-anywhere">{groups}</span>
                             <span className="wrap-anywhere">{department}</span>
-                            {faculty && <span className="wrap-anywhere">{faculty}</span>}
+                            {facultyLabel && <span className="wrap-anywhere">{facultyLabel}</span>}
                         </div>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
                             <span>План {item.plannedHours} ак. ч.</span>
@@ -148,7 +169,9 @@ function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshCatalog 
                     <div className="flex flex-wrap gap-1">
                         {item.coursePlanId ? <Button variant="outline" size="sm" onClick={() => setPlans({ id: item.coursePlanId })}>План курса</Button> :
                             <Button variant="outline" size="sm" onClick={() => setEditor(item)}>Изменить</Button>}
-                        <Button size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(plannerParams.toString(), term.id, item.id) }}>Открыть шахматку</Link></Button>
+                        <Button size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(
+                            isCycleType(item.type) ? "tab=cycles" : plannerParams.toString(), term.id, item.id) }}>
+                            {isCycleType(item.type) ? "Открыть циклы" : "Открыть шахматку"}</Link></Button>
                     </div>
                 </li>;
             })}</ul>
@@ -188,6 +211,7 @@ function WorkloadForm({ catalog, term, terms, initial, onBack, onSaved }: FormPr
     const nextType = eventTypeOptions.find(({ value }) => !lines.some((line) => line.type === value));
     const canSave = !!subjectId && departmentId > 0;
     const durationOptions = catalog.academicDurations.map((minutes, index) => ({ value: index + 1, label: `${index + 1} ак. ч. · ${durationLabel(minutes)}` }));
+    const cycleDurations = Array.from({ length: maxCycleHours }, (_, index) => ({ value: index + 1, label: `${index + 1} ак. ч. · ${durationLabel((index + 1) * 45)}` }));
     const setLine = (id: string, patch: Partial<WorkloadLine>) => setLines((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item));
 
     const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -244,7 +268,8 @@ function WorkloadForm({ catalog, term, terms, initial, onBack, onSaved }: FormPr
                     <SchedulaSelect label="Вид занятия" value={type} disabled={busy} onChange={(value) => setLine(id, { type: value })}
                         options={eventTypeOptions.filter(({ value }) => !lines.some((other) => other.id !== id && other.type === value))} />
                     <Field label="План, ак. ч."><Input type="number" required min={1} max={maxHours} value={hours} onChange={(e) => setLine(id, { hours: e.target.value })} /></Field>
-                    <SchedulaSelect label="За занятие" value={perClass} disabled={busy} onChange={(value) => setLine(id, { perClass: value })} options={durationOptions} />
+                    <SchedulaSelect label={isCycleType(type) ? "На день цикла" : "За занятие"} value={perClass} disabled={busy}
+                        onChange={(value) => setLine(id, { perClass: value })} options={isCycleType(type) ? cycleDurations : durationOptions} />
                     {lines.length > 1 && id !== initial?.id && <Button type="button" variant="ghost" onClick={() => setLines(lines.filter((line) => line.id !== id))}>Убрать вид</Button>}
                 </div>
                 {Number(hours) > 0 && <p className="text-xs text-muted-foreground">{classCount(Number(hours), perClass)}</p>}

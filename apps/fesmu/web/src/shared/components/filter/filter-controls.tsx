@@ -68,8 +68,8 @@ export const CommonFilterMultiSelect: FC<CommonFilterMultiSelectProps> = ({ clas
 );
 
 export function SearchableFilterSelect({
-    label, values, onChange, options, allLabel, emptyLabel, compact, disabled, multiple, id, name, required, triggerClassName,
-}: CommonFilterMultiSelectProps & { multiple?: boolean; id?: string; name?: string; required?: boolean; triggerClassName?: string }) {
+    label, values, onChange, options, allLabel, emptyLabel, compact, disabled, multiple, id, name, required, triggerClassName, modal,
+}: CommonFilterMultiSelectProps & { multiple?: boolean; id?: string; name?: string; required?: boolean; triggerClassName?: string; modal?: boolean }) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
     const [invalid, setInvalid] = useState(false);
@@ -103,7 +103,7 @@ export function SearchableFilterSelect({
                 setSearch("");
                 setOpen(true);
             }} />}
-        <Popover open={open} onOpenChange={(next) => {
+        <Popover modal={modal} open={open} onOpenChange={(next) => {
             setOpen(next);
             if (next) setSearch("");
         }}>

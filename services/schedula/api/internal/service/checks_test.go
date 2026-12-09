@@ -240,14 +240,14 @@ func TestSlotOrderUsesTimeAndOffersAlternativeRoom(t *testing.T) {
 	c := catalog{}
 	c.Rooms = []models.Room{late, early, backup}
 	details := models.Event{DurationMinutes: 60, ExpectedAttendance: 20, InstructorID: "teacher"}
-	result := c.availableSlots(details, models.Event{}, day, day, nil)
+	result := c.availableSlots(details, models.Event{}, day, day, nil, nil, slotScope{})
 	if len(result.Slots) == 0 || result.Slots[0].StartMinute != 480 || result.Slots[0].Room.Id != early.ID {
 		t.Fatalf("expected earliest slot across rooms: %v", result)
 	}
 	original := details
 	original.ID, original.Date, original.StartMinute, original.Room = "original", &day, new(int32(557)), early
 	details.ID = original.ID
-	result = c.availableSlots(details, original, day, day, nil)
+	result = c.availableSlots(details, original, day, day, nil, nil, slotScope{})
 	if len(result.Slots) < 2 || result.Slots[0].StartMinute != 557 || result.Slots[0].Room.Id != backup.ID ||
 		result.Slots[1].StartMinute != 555 || result.Slots[1].Room.Id != early.ID {
 		t.Fatalf("expected an alternative room at the original time, then nearest time: %v", result)

@@ -37,11 +37,3 @@ func TestPlanRequirements(t *testing.T) {
 		})
 	}
 }
-
-func TestSeniorThreshold(t *testing.T) {
-	for course := int32(1); course <= 6; course++ {
-		if IsSenior(course, 0) != (course >= 4) || IsSenior(course, 3) != (course >= 3) {
-			t.Fatalf("unexpected classification for course %d", course)
-		}
-	}
-}

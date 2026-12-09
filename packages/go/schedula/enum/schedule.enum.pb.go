@@ -36,6 +36,7 @@ const (
 	EventType_EVENT_TYPE_GIA                 EventType = 9
 	EventType_EVENT_TYPE_PRACTICE            EventType = 10
 	EventType_EVENT_TYPE_COMPUTER_CLASS_TEST EventType = 11
+	EventType_EVENT_TYPE_CYCLE               EventType = 12
 )
 
 // Enum value maps for EventType.
@@ -53,6 +54,7 @@ var (
 		9:  "EVENT_TYPE_GIA",
 		10: "EVENT_TYPE_PRACTICE",
 		11: "EVENT_TYPE_COMPUTER_CLASS_TEST",
+		12: "EVENT_TYPE_CYCLE",
 	}
 	EventType_value = map[string]int32{
 		"EVENT_TYPE_UNSPECIFIED":         0,
@@ -67,6 +69,7 @@ var (
 		"EVENT_TYPE_GIA":                 9,
 		"EVENT_TYPE_PRACTICE":            10,
 		"EVENT_TYPE_COMPUTER_CLASS_TEST": 11,
+		"EVENT_TYPE_CYCLE":               12,
 	}
 )
 
@@ -414,6 +417,7 @@ const (
 	ChangeType_CHANGE_TYPE_ROOM        ChangeType = 3
 	ChangeType_CHANGE_TYPE_CANCEL      ChangeType = 4
 	ChangeType_CHANGE_TYPE_REMOTE      ChangeType = 5
+	ChangeType_CHANGE_TYPE_SLOT        ChangeType = 6
 )
 
 // Enum value maps for ChangeType.
@@ -425,6 +429,7 @@ var (
 		3: "CHANGE_TYPE_ROOM",
 		4: "CHANGE_TYPE_CANCEL",
 		5: "CHANGE_TYPE_REMOTE",
+		6: "CHANGE_TYPE_SLOT",
 	}
 	ChangeType_value = map[string]int32{
 		"CHANGE_TYPE_UNSPECIFIED": 0,
@@ -433,6 +438,7 @@ var (
 		"CHANGE_TYPE_ROOM":        3,
 		"CHANGE_TYPE_CANCEL":      4,
 		"CHANGE_TYPE_REMOTE":      5,
+		"CHANGE_TYPE_SLOT":        6,
 	}
 )
 
@@ -635,7 +641,7 @@ var File_schedula_enum_schedule_enum_proto protoreflect.FileDescriptor
 
 const file_schedula_enum_schedule_enum_proto_rawDesc = "" +
 	"\n" +
-	"!schedula/enum/schedule.enum.proto\x12\x16contract.schedula.enum*\xb9\x02\n" +
+	"!schedula/enum/schedule.enum.proto\x12\x16contract.schedula.enum*\xcf\x02\n" +
 	"\tEventType\x12\x1a\n" +
 	"\x16EVENT_TYPE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12EVENT_TYPE_LECTURE\x10\x01\x12\x14\n" +
@@ -649,7 +655,8 @@ const file_schedula_enum_schedule_enum_proto_rawDesc = "" +
 	"\x0eEVENT_TYPE_GIA\x10\t\x12\x17\n" +
 	"\x13EVENT_TYPE_PRACTICE\x10\n" +
 	"\x12\"\n" +
-	"\x1eEVENT_TYPE_COMPUTER_CLASS_TEST\x10\v*\x96\x01\n" +
+	"\x1eEVENT_TYPE_COMPUTER_CLASS_TEST\x10\v\x12\x14\n" +
+	"\x10EVENT_TYPE_CYCLE\x10\f*\x96\x01\n" +
 	"\vEventStatus\x12\x1c\n" +
 	"\x18EVENT_STATUS_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12EVENT_STATUS_DRAFT\x10\x01\x12\x1a\n" +
@@ -693,7 +700,7 @@ const file_schedula_enum_schedule_enum_proto_rawDesc = "" +
 	"\x13PERIOD_TYPE_CLASSES\x10\x01\x12\x15\n" +
 	"\x11PERIOD_TYPE_EXAMS\x10\x02\x12\x18\n" +
 	"\x14PERIOD_TYPE_PRACTICE\x10\x03\x12\x18\n" +
-	"\x14PERIOD_TYPE_HOLIDAYS\x10\x04*\xa1\x01\n" +
+	"\x14PERIOD_TYPE_HOLIDAYS\x10\x04*\xb7\x01\n" +
 	"\n" +
 	"ChangeType\x12\x1b\n" +
 	"\x17CHANGE_TYPE_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -701,7 +708,8 @@ const file_schedula_enum_schedule_enum_proto_rawDesc = "" +
 	"\x16CHANGE_TYPE_INSTRUCTOR\x10\x02\x12\x14\n" +
 	"\x10CHANGE_TYPE_ROOM\x10\x03\x12\x16\n" +
 	"\x12CHANGE_TYPE_CANCEL\x10\x04\x12\x16\n" +
-	"\x12CHANGE_TYPE_REMOTE\x10\x05*\x80\x01\n" +
+	"\x12CHANGE_TYPE_REMOTE\x10\x05\x12\x14\n" +
+	"\x10CHANGE_TYPE_SLOT\x10\x06*\x80\x01\n" +
 	"\fChangeStatus\x12\x1d\n" +
 	"\x19CHANGE_STATUS_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15CHANGE_STATUS_PENDING\x10\x01\x12\x1a\n" +

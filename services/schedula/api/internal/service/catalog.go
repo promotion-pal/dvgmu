@@ -82,7 +82,7 @@ func (c catalog) event(in *pb.EventInput) (models.Event, error) {
 	if !ok {
 		return models.Event{}, invalid("выберите дисциплину из справочника")
 	}
-	if in.Type < scheduleenum.EventType_EVENT_TYPE_LECTURE || in.Type > scheduleenum.EventType_EVENT_TYPE_COMPUTER_CLASS_TEST {
+	if in.Type < scheduleenum.EventType_EVENT_TYPE_LECTURE || in.Type > scheduleenum.EventType_EVENT_TYPE_CYCLE {
 		return models.Event{}, invalid("выберите тип события")
 	}
 	if len(in.Audiences) == 0 || len(in.Audiences) > 50 || in.ExpectedAttendance < 0 || in.DurationMinutes < 0 || in.DurationMinutes > 1440 {
@@ -196,6 +196,8 @@ func (s *Service) SaveCatalogWithSync(ctx context.Context, input *pb.Catalog) (*
 	switch err := s.store.ConfirmFacilities(ctx, rows.Rooms, rows.Sites); connect.CodeOf(err) {
 	case connect.CodeAborted:
 		result.FacilitiesWarning = "Справочник сохранён. Помещение или корпус изменились в реестре. Обновите данные."
+	case connect.CodeFailedPrecondition:
+		result.FacilitiesWarning = "Помещение не сохранено в реестре. Корпус или клиническая база находится в архиве."
 	default:
 		if err != nil {
 			result.FacilitiesWarning = "Справочник сохранён. Синхронизация помещений и корпусов пока не подтверждена."
@@ -519,6 +521,8 @@ func (s *Service) CatalogOptions(ctx context.Context, actor Actor, summaryOnly b
 		if err != nil {
 			return nil, err
 		}
+	}
+	if actor.CanEdit || actor.CanEditCatalog || actor.CanFindSlots {
 		out.StudentGroups, err = s.StudentGroupOptions(ctx)
 	}
 	return out, err

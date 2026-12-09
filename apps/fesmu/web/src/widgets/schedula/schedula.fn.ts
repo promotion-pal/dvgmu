@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import { ConnectError } from "@connectrpc/connect";
-import type { EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
+import type { ChangeType, EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { Event, Room, ScheduleFilterSchema } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
-import type { CatalogFetchResponse, PublicScheduleFetchResponse, ScheduleFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import type { ChangeOptionsFetchResponse, CatalogFetchResponse, PublicScheduleFetchResponse, ScheduleFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { urlCodec, useUrlState, type UrlStateSchema } from "@/features/lib/url-state";
 import { schedulaClient } from "./schedula.api";
 import { addDays, calendarAudiencesCodec, calendarRoomIdsCodec, calendarWeekDates, calendarWeekPage, mobileCalendarRange, scheduleDate, type CalendarAudience } from "./schedula.utils";
@@ -37,7 +37,7 @@ interface FilterState {
     roomIds?: string[];
     type?: number;
     view?: "mine" | "transfers" | "groups" | "all";
-    tab?: "requests";
+    tab?: "requests" | "slots";
     layout?: "grid" | "list";
 }
 
@@ -59,7 +59,7 @@ const filterSchema: UrlStateSchema<FilterState> = {
     roomIds: { key: "rooms", codec: calendarRoomIdsCodec },
     type: { key: "type", codec: urlCodec.integer },
     view: { key: "view", codec: urlCodec.oneOf(["mine", "transfers", "groups", "all"]) },
-    tab: { key: "tab", codec: urlCodec.oneOf(["requests"]) },
+    tab: { key: "tab", codec: urlCodec.oneOf(["requests", "slots"]) },
     layout: { key: "layout", codec: urlCodec.oneOf(["grid", "list"]) },
 };
 
@@ -145,7 +145,7 @@ function useCalendarPages(query: CalendarQuery, version: number, userId?: string
     };
 }
 
-export function useSchedula(publicView: boolean, defaultPersonal: boolean, personalTabs: boolean, filtersOpen: boolean, today: string, mobile: boolean, userId?: string) {
+export function useSchedula(publicView: boolean, defaultPersonal: boolean, personalTabs: boolean, groupOnly: boolean, filtersOpen: boolean, today: string, mobile: boolean, userId?: string) {
     const [filter, setFilter] = useUrlState(filterSchema, defaultFilter);
     const [version, setVersion] = useState(0);
     const [direct, setDirect] = useState<{ key: object; version: number; value: PrivateCalendar | ScheduleError |
@@ -154,20 +154,22 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
     const [catalogError, setCatalogError] = useState<ConnectError>();
     const [audiences, setAudiences] = useState<AudienceState>();
     const [publicFilters, setPublicFilters] = useState<{ key: string; options?: PublicScheduleFetchResponse; groups?: Map<string, Set<string>>; error?: ConnectError }>();
-    const groupView = personalTabs && filter.view === "groups";
+    const groupView = groupOnly || personalTabs && filter.view === "groups";
     const movesView = personalTabs && filter.view === "transfers";
     const requestsView = !publicView && filter.tab === "requests";
+    const workspaceView = !publicView && !!filter.tab;
     const personal = !publicView && !groupView && (movesView || (!filter.group && !filter.audiences && !filter.course &&
         (filter.view === "mine" || (filter.view !== "all" && defaultPersonal))));
     const range = mobile && !movesView ? mobileCalendarRange(today, filter.dateFrom, filter.dateTo, filter.layout === "list") :
         { dateFrom: filter.dateFrom ?? filter.dateTo, dateTo: filter.dateTo };
-    const pagedCalendar = !publicView && !movesView && !requestsView;
+    const pagedCalendar = !publicView && !movesView && !workspaceView;
     const page = pagedCalendar ? calendarWeekPage(today, range.dateFrom, range.dateTo, filter.week ?? filter.day) : undefined;
     const { dateFrom, dateTo } = page ?? range;
     const audienceKey = JSON.stringify([dateFrom, dateTo, publicView, groupView, userId, version]);
-    const { group, subgroup, course, instructorId, subjectId, siteId, roomId, type } = filter;
+    const { group, subgroup, course, type } = filter;
+    const { instructorId, subjectId, siteId, roomId } = groupOnly ? defaultFilter : filter;
     const audienceParam = filter.audiences && calendarAudiencesCodec.format(filter.audiences);
-    const roomParam = groupView && filter.roomIds ? calendarRoomIdsCodec.format(filter.roomIds) : undefined;
+    const roomParam = groupView && !groupOnly && filter.roomIds ? calendarRoomIdsCodec.format(filter.roomIds) : undefined;
     const query = useMemo<CalendarQuery>(() => ({
         filter: {
             group: !publicView && audienceParam ? undefined : group,
@@ -179,8 +181,8 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
         personal, byGroup: groupView, includeDrafts: !personal && !groupView, includeGroupOptions: !groupView,
     }), [publicView, audienceParam, group, subgroup, course, instructorId, subjectId, siteId, roomId, roomParam, type, personal, groupView]);
     const { page: loadedPage, canManage } = useCalendarPages(query, version, userId, page?.start);
-    const directKey = useMemo(() => ({ filter: { ...query.filter, dateFrom, dateTo }, publicView, movesView, requestsView, userId }),
-        [dateFrom, dateTo, movesView, publicView, query, requestsView, userId]);
+    const directKey = useMemo(() => ({ filter: { ...query.filter, dateFrom, dateTo }, publicView, movesView, workspaceView, userId }),
+        [dateFrom, dateTo, movesView, publicView, query, workspaceView, userId]);
 
     useEffect(() => {
         if (pagedCalendar) return;
@@ -190,7 +192,7 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
                 const options = { signal: controller.signal };
                 const value = directKey.publicView ?
                     { kind: "public" as const, result: await schedulaClient.publicScheduleFetch({ filter: directKey.filter, omitFilterOptions: true }, options) } :
-                    { kind: "private" as const, result: await schedulaClient.scheduleFetch({ capabilitiesOnly: directKey.requestsView, upcomingMoves: directKey.movesView }, options) };
+                    { kind: "private" as const, result: await schedulaClient.scheduleFetch({ capabilitiesOnly: directKey.workspaceView, upcomingMoves: directKey.movesView }, options) };
                 if (!controller.signal.aborted) setDirect({ key: directKey, version, value });
             } catch (cause) {
                 if (!controller.signal.aborted) setDirect({ key: directKey, version, value: { kind: "error", error: ConnectError.from(cause) } });
@@ -209,7 +211,7 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
             periods: result.periods.filter((period) => period.dateFrom <= dateTo && period.dateTo >= dateFrom) } };
     }, [dateFrom, dateTo, direct, directKey, loadedPage, pagedCalendar, version]);
     const managesSchedule = !publicView && (state?.kind === "private" ? canReadCatalog(state.result) : !!canManage);
-    const loadCatalog = !requestsView && !movesView && managesSchedule;
+    const loadCatalog = managesSchedule && (workspaceView ? !requestsView && state?.kind === "private" && state.result.canSearchSlots : !movesView);
     useEffect(() => {
         if (!loadCatalog) return;
         const controller = new AbortController();
@@ -329,4 +331,27 @@ export function useSchedulaWorkload(termId?: string) {
     const current = state?.termId === termId ? state : undefined;
     const complete = !!current?.items?.length && current.items.every((item) => workloadRemaining(item) === 0);
     return { state: current, complete, version, loading: !!termId && current?.version !== version, reload: () => setVersion((v) => v + 1) };
+}
+
+export function useChangeOptions(date: string, eventId = "", type?: ChangeType, requestingDepartmentId?: number, directMove = false) {
+    const [version, setVersion] = useState(0);
+    const query = useMemo(() => ({ date, eventId, type, requestingDepartmentId, directMove, eventsOnly: !eventId }),
+        [date, eventId, type, requestingDepartmentId, directMove]);
+    const [state, setState] = useState<{ query: typeof query; version: number; result: ChangeOptionsFetchResponse | ConnectError }>();
+    useEffect(() => {
+        if (!date) return;
+        const controller = new AbortController();
+        schedulaClient.changeOptionsFetch(query, { signal: controller.signal }).then(
+            (result) => { if (!controller.signal.aborted) setState({ query, version, result }); },
+            (cause: unknown) => { if (!controller.signal.aborted) setState({ query, version, result: ConnectError.from(cause) }); },
+        );
+        return () => controller.abort();
+    }, [date, query, version]);
+    const data = state?.query === query && state.version === version ? state.result : undefined;
+    return {
+        options: data instanceof ConnectError ? undefined : data,
+        error: data instanceof ConnectError ? data : undefined,
+        loading: !!date && !data,
+        refresh: () => setVersion((value) => value + 1),
+    };
 }

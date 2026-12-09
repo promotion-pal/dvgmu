@@ -169,7 +169,8 @@ func TestScheduleCapabilitiesOnly(t *testing.T) {
 		{"student", &rpc.ScheduleFetchResponse{}},
 		{"teacher", &rpc.ScheduleFetchResponse{CanRequestChange: true, CanOpenChangeQueue: true}},
 		{"kafedra-reviewer", &rpc.ScheduleFetchResponse{CanOpenChangeQueue: true}},
-		{"scheduler", &rpc.ScheduleFetchResponse{CanEdit: true, CanSearchSlots: true}},
+		{"scheduler", &rpc.ScheduleFetchResponse{CanEdit: true, CanSearchSlots: true, CanOpenChangeQueue: true}},
+		{"tester", &rpc.ScheduleFetchResponse{CanSearchSlots: true, CanOpenChangeQueue: true}},
 	} {
 		req := signed(&rpc.ScheduleFetchRequest{
 			CapabilitiesOnly: true, Filter: &pb.ScheduleFilter{DateFrom: "invalid"}, IncludeDrafts: true, UpcomingMoves: true,
@@ -382,8 +383,37 @@ func TestScheduleLifecycle(t *testing.T) {
 	if _, err := client.ScheduleFetch(ctx, signed(groupRequest, map[string]string{"Authorization": "Bearer " + token})); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("anonymous group view: %v", err)
 	}
-	if _, err := client.ScheduleFetch(ctx, signed(groupRequest, as("tester"))); connect.CodeOf(err) != connect.CodePermissionDenied {
-		t.Fatalf("group view without a student or teacher role: %v", err)
+	for _, user := range []string{"staff", "tester", "head", "deanery-reviewer"} {
+		for _, scope := range []*pb.ScheduleFilter{
+			{DateFrom: first.Details.Date, Group: "301"},
+			{DateFrom: first.Details.Date, Course: 3},
+			{DateFrom: first.Details.Date},
+		} {
+			view, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{
+				Filter: scope, ByGroup: true, IncludeDrafts: true,
+			}, as(user)))
+			if err != nil {
+				t.Fatalf("group calendar for %s: %v", user, err)
+			}
+			var want []string
+			if scope.Group != "" || scope.Course != 0 {
+				want = []string{first.Id}
+			}
+			var ids []string
+			for _, event := range view.Msg.Events {
+				ids = append(ids, event.Id)
+			}
+			if !slices.Equal(ids, want) || !slices.Equal(view.Msg.GroupOptions, []string{"301"}) ||
+				view.Msg.CanEdit || view.Msg.CanPublish {
+				t.Fatalf("group calendar for %s with filter %v: %v", user, scope, view.Msg)
+			}
+		}
+	}
+	if _, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{Filter: filter}, as("staff"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("unscoped calendar for staff: %v", err)
+	}
+	if _, err := client.CalendarEventFetch(ctx, signed(&rpc.CalendarEventFetchRequest{EventId: overlap.Msg.Events[0].Id}, as("staff"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("direct draft link for staff: %v", err)
 	}
 
 	calendar := service.New(storage.New(db), time.UTC, nil)
@@ -473,9 +503,16 @@ func TestScheduleLifecycle(t *testing.T) {
 	if items := public(client); len(items) != 1 || items[0].StartMinute != 555 {
 		t.Fatalf("pending request changed public schedule: %v", items)
 	}
-	decision := &rpc.ChangeDecideRequest{Id: change.Msg.Change.Id, Approve: true}
+	decision := &rpc.ChangeDecideRequest{Id: change.Msg.Change.Id, Approve: true, ReviewStep: 1}
 	if _, err := client.ChangeDecide(ctx, signed(decision, as("publisher"))); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("publisher could approve a change: %v", err)
+	}
+	for _, reviewer := range []string{"kafedra-reviewer", "deanery-reviewer"} {
+		result, err := client.ChangeDecide(ctx, signed(decision, as(reviewer)))
+		if err != nil || result.Msg.GetChange().GetStatus() != scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING {
+			t.Fatalf("%s could not forward the change: %v %v", reviewer, result, err)
+		}
+		decision.ReviewStep = result.Msg.Change.ReviewStep
 	}
 	if result, err := client.ChangeDecide(ctx, signed(decision, as("reviewer"))); err != nil || result.Msg.Change.GetStatus() != scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED {
 		t.Fatalf("approve change: %v %v", result, err)

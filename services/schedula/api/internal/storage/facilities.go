@@ -7,6 +7,7 @@ import (
 	"connectrpc.com/connect"
 	"dvgmu/schedula/internal/domain/models"
 	pb "fesmu/contract/facilities/service"
+	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
@@ -30,8 +31,17 @@ func (s *Storage) importFacilities(ctx context.Context) error {
 			return directoryError(err)
 		}
 	}
+	availableLinks := db.Joins("JOIN rooms ON rooms.id = department_rooms.room_id").
+		Where("NOT rooms.retired OR rooms.directory_revision > 0")
+	if err := s.importRoomDepartments(ctx, availableLinks); err != nil {
+		return err
+	}
+	return db.Exec("UPDATE room_directory_cursor SET legacy_imported = true WHERE singleton").Error
+}
+
+func (s *Storage) importRoomDepartments(ctx context.Context, query *gorm.DB) error {
 	var links []DepartmentRoom
-	if err := db.Order("room_id, department_id").Find(&links).Error; err != nil {
+	if err := query.Order("room_id, department_id").Find(&links).Error; err != nil {
 		return err
 	}
 	var rooms []*pb.LegacyRoomDepartments
@@ -42,12 +52,13 @@ func (s *Storage) importFacilities(ctx context.Context) error {
 		room := rooms[len(rooms)-1]
 		room.DepartmentIds = append(room.DepartmentIds, link.DepartmentID)
 	}
+	d := s.directory
 	for batch := range slices.Chunk(rooms, 100) {
 		if _, err := d.client.DirectoryImport(ctx, signed(&pb.DirectoryImportRequest{RoomDepartments: batch}, d.token)); err != nil {
 			return directoryError(err)
 		}
 	}
-	return db.Exec("UPDATE room_directory_cursor SET legacy_imported = true WHERE singleton").Error
+	return nil
 }
 
 func (s *Storage) syncSites(ctx context.Context, knownRevision int64) error {
@@ -129,12 +140,13 @@ func (s *Storage) projectSites(ctx context.Context, sites []*pb.Site) error {
 	for _, site := range sites {
 		rows = append(rows, map[string]any{
 			"id": site.Id, "name": site.Name, "address": site.Address, "meeting_point": site.MeetingPoint,
-			"clinical": site.Clinical, "directory_revision": site.Revision, "directory_pending": false,
+			"clinical": site.Clinical, "archived": site.Archived, "directory_revision": site.Revision, "directory_pending": false,
 		})
 	}
 	return s.db.WithContext(ctx).Table("sites").Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"name", "address", "meeting_point", "clinical", "directory_revision", "directory_pending"}),
-		Where:     clause.Where{Exprs: []clause.Expression{clause.Expr{SQL: "sites.directory_revision < excluded.directory_revision OR sites.directory_pending"}}},
+		DoUpdates: clause.AssignmentColumns([]string{"name", "address", "meeting_point", "clinical", "archived", "directory_revision", "directory_pending"}),
+		Where: clause.Where{Exprs: []clause.Expression{clause.Expr{SQL: `sites.directory_revision < excluded.directory_revision OR sites.directory_pending
+			OR (sites.directory_revision = excluded.directory_revision AND sites.archived <> excluded.archived)`}}},
 	}).Create(&rows).Error
 }

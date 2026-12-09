@@ -3,6 +3,7 @@ package grpc_test
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -148,19 +149,34 @@ func TestSharedTeachingResources(t *testing.T) {
 	if !slices.ContainsFunc(secondLesson.Rooms, func(o *rpc.ResourceOption) bool {
 		return o.Id == "d" && o.Warning == "Совмещение в 2 из 2 дат" && o.Blocker == ""
 	}) || !slices.ContainsFunc(secondLesson.Instructors, func(o *rpc.ResourceOption) bool {
-		return o.Id == "teacher" && o.Warning == "Занят в 2 из 2 дат" && o.Blocker == ""
+		return o.Id == "teacher" && strings.HasPrefix(o.Warning, "Одновременно занят на другой паре в 2 из 2 дат\n") &&
+			strings.Contains(o.Warning, "07.12 · 12:30–14:10 · Пара · Терапия · 301 · Малая 1, Малая 2") && o.Blocker == ""
 	}) {
 		t.Fatalf("expected selectable shared options on the board: %v", secondLesson)
 	}
 	out = confirm(selection(second, true, "d"))
-	if !slices.Equal(out.Warnings, []string{"2026-12-07 · Малая 2 · 20 / 20 мест", "2026-12-21 · Малая 2 · 20 / 20 мест"}) {
+	if !slices.Equal(out.Warnings, []string{"07.12 · Малая 2 · 20 / 20 мест", "21.12 · Малая 2 · 20 / 20 мест"}) {
 		t.Fatalf("expected total room occupancy for both dates: %v", out.Warnings)
 	}
 	confirm(selection(second, false, "teacher"))
-	if rooms := fetch(third).Rooms; !slices.ContainsFunc(rooms, func(o *rpc.ResourceOption) bool {
-		return o.Id == "d" && o.Warning == "Занята в 2 из 2 дат" && o.Blocker != ""
+	thirdLesson := fetch(third)
+	if !slices.ContainsFunc(thirdLesson.Rooms, func(o *rpc.ResourceOption) bool {
+		return o.Id == "d" && strings.Contains(o.Blocker, "Недоступна · Малая 2 · одновременно идут две пары")
 	}) {
-		t.Fatalf("expected full room to be shown as busy: %v", rooms)
+		t.Fatalf("expected full room to be shown as busy: %v", thirdLesson.Rooms)
+	}
+	if !slices.ContainsFunc(thirdLesson.Instructors, func(o *rpc.ResourceOption) bool {
+		return o.Id == "teacher" && o.Warning == "Недоступен в 2 из 2 дат" && strings.Contains(o.Blocker, "Пара · Терапия · 402 · Малая 2")
+	}) {
+		t.Fatalf("expected an unavailable teacher with the other lesson details: %v", thirdLesson.Instructors)
+	}
+	blockedTeacher := selection(third, false, "teacher")
+	if out := preview(blockedTeacher); !strings.Contains(out.Blocker, "более двух пар одновременно") {
+		t.Fatalf("preview accepted a third simultaneous class: %v", out)
+	}
+	blockedTeacher.Preview = false
+	if _, err := client.DepartmentAssign(ctx, signed(blockedTeacher, as("head"))); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("a third simultaneous class was assigned: %v", err)
 	}
 	if out := preview(selection(third, true, "d")); out.Blocker == "" {
 		t.Fatal("combined attendance over capacity")
@@ -174,7 +190,9 @@ func TestSharedTeachingResources(t *testing.T) {
 	if _, err := client.DepartmentAssign(ctx, signed(removed, as("head"))); err != nil {
 		t.Fatal(err)
 	}
-	if slices.Contains(fetch(first).Warnings, "Преподаватель ведёт несколько пар одновременно") {
+	if slices.ContainsFunc(fetch(first).Warnings, func(w string) bool {
+		return strings.HasPrefix(w, "Преподаватель ведёт несколько пар одновременно")
+	}) {
 		t.Fatal("stale overlap after unassignment")
 	}
 	confirm(selection(second, false, "teacher"))

@@ -21,7 +21,8 @@ import (
 func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest, actor Actor) (*rpc.ScheduleFetchResponse, error) {
 	result := &rpc.ScheduleFetchResponse{
 		AssignmentDepartments: actor.AssignmentDepartments, CanEdit: actor.CanEdit, CanSearchSlots: actor.CanFindSlots, CanRequestChange: actor.CanRequestChange(),
-		CanPublish: actor.CanPublish, CanReviewChanges: actor.CanReviewChanges, CanOpenChangeQueue: actor.CanOpenChangeQueue(),
+		CycleDepartments: actor.CycleDepartments(),
+		CanPublish:       actor.CanPublish, CanReviewChanges: actor.CanReviewChanges, CanOpenChangeQueue: actor.CanOpenChangeQueue(),
 		CanViewReports: actor.CanViewReports, CanEditCatalog: actor.CanEditCatalog,
 	}
 	if input.GetCapabilitiesOnly() || actor.ChangeReviewOnly {

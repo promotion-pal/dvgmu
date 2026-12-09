@@ -11,6 +11,7 @@ import { schedulaClient } from "./schedula.api";
 import { SchedulaSelect } from "./schedula-select.ui";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { dateLabel, eventTypes, periodTypes } from "./schedula.utils";
+import { isCycleType, maxCycleHours } from "./schedula-cycles.utils";
 
 const courses = Array.from({ length: 6 }, (_, index) => ({ value: index + 1, label: `${index + 1} курс` }));
 const field = "grid min-w-0 gap-1 text-sm";
@@ -53,9 +54,8 @@ export function SchedulaCoursePlans({ catalog, term, initialId, onBack, refreshC
                         {faculty && <Button variant="outline" onClick={() => { setFacultyId(faculty.id); setEditingFaculty(true); }}>Настроить факультет</Button>}</>}
                 </div>
                 {faculty ? <>
-                    <p className="text-sm">Старшие курсы факультета начинаются с {faculty.seniorFrom} курса.</p>
                     {data.plans.filter((p) => p.facultyId === faculty.id).map((p) => <article key={p.id} className="space-y-2 rounded-lg border p-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{p.course} курс{p.senior && " · старший курс"}</h3>
+                        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{p.course} курс</h3>
                             {data.canManage && <Button size="sm" variant="outline" onClick={() => setPlanId(p.id)}>Изменить план</Button>}</div>
                         <p className="text-sm">Обучение с {dateLabel(p.dateFrom)} по {dateLabel(p.dateTo)} · {p.groups.length ? `Группы: ${p.groups.join(", ")}` : "Группы пока не назначены"}</p>
                         <ul className="space-y-1 text-sm">{p.disciplines.map((d) => <li key={d.id}>{catalog.catalog?.subjects.find((s) => s.id === d.subjectId)?.name}
@@ -78,7 +78,7 @@ function FacultyForm({ faculty, onSaved, onCancel }: { faculty?: Faculty; onSave
         const form = new FormData(event.currentTarget);
         setError(""); setBusy(true);
         try {
-            await schedulaClient.facultySave({ faculty: { id, revision: faculty?.revision, name: String(form.get("name")), seniorFrom: Number(form.get("seniorFrom")) } });
+            await schedulaClient.facultySave({ faculty: { id, revision: faculty?.revision, name: String(form.get("name")) } });
             onSaved(id);
         } catch (cause) { setError(ConnectError.from(cause).rawMessage); }
         finally { setBusy(false); }
@@ -86,7 +86,6 @@ function FacultyForm({ faculty, onSaved, onCancel }: { faculty?: Faculty; onSave
     return <form className="space-y-3" onSubmit={submit}>
         <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
             <label className={field}>Название факультета<Input name="name" required maxLength={128} defaultValue={faculty?.name} placeholder="Лечебное дело" /></label>
-            <SchedulaSelect label="Первый старший курс" name="seniorFrom" options={courses} defaultValue={faculty?.seniorFrom ?? 4} disabled={busy} />
         </fieldset>
         {error && <p role="alert" className="text-destructive">{error}</p>}
         <div className="flex gap-2"><Button disabled={busy}>Сохранить факультет</Button><Button type="button" disabled={busy} variant="outline" onClick={onCancel}>Отмена</Button></div>
@@ -125,7 +124,7 @@ function PlanForm({ plan, faculty, catalog, term, courseOptions, onClose }: {
         finally { setBusy(false); }
     };
     return <form className="space-y-4" onSubmit={submit}>
-        <h3 className="font-semibold">{faculty.name} · {course} курс{course >= faculty.seniorFrom && " · старший курс"}</h3>
+        <h3 className="font-semibold">{faculty.name} · {course} курс</h3>
         <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-3">
             <SchedulaSelect label="Курс" options={courseOptions} value={course} onChange={setCourse} disabled={busy || !!plan} />
             <SchedulaDateField label="Начало обучения" value={from} min={term.dateFrom} max={to} disabled={busy}
@@ -154,7 +153,9 @@ function PlanForm({ plan, faculty, catalog, term, courseOptions, onClose }: {
                 <label className={field}>Подгруппа<Input value={d.subgroup} required={d.type === EventType.CLINICAL_CYCLE} maxLength={128}
                     placeholder={d.type === EventType.CLINICAL_CYCLE ? "Укажите подгруппу" : "Вся группа"} onChange={(e) => setLine(d.id, { subgroup: e.target.value })} /></label>
                 <label className={field}>План на группу, ак. ч.<Input required type="number" min={1} max={2147483647} value={d.plannedHours} onChange={(e) => setLine(d.id, { plannedHours: e.target.value })} /></label>
-                <label className={field}>За занятие, ак. ч.<Input required type="number" min={1} max={catalog.academicDurations.length} value={d.hoursPerClass} onChange={(e) => setLine(d.id, { hoursPerClass: e.target.value })} /></label>
+                <label className={field}>{isCycleType(d.type) ? "На день цикла, ак. ч." : "За занятие, ак. ч."}
+                    <Input required type="number" min={1} max={isCycleType(d.type) ? maxCycleHours : catalog.academicDurations.length}
+                        value={d.hoursPerClass} onChange={(e) => setLine(d.id, { hoursPerClass: e.target.value })} /></label>
                 {lines.length > 1 && <Button type="button" className="self-end" variant="ghost" onClick={() => setLines(lines.filter((row) => row.id !== d.id))}>Убрать строку</Button>}
             </div>)}
             <Button type="button" variant="outline" size="sm" onClick={() => setLines([...lines, newDiscipline()])}>Добавить дисциплину</Button>

@@ -13,8 +13,8 @@ import (
 
 func (s *Storage) workloadBalances(ctx context.Context) *gorm.DB {
 	return s.db.WithContext(ctx).Model(&models.WorkloadItem{}).
-		Select("workload_items.*, faculty_name, senior_from, COALESCE(balance.draft_hours, 0) AS draft_hours, COALESCE(balance.published_hours, 0) AS published_hours").
-		Joins(`LEFT JOIN (SELECT cp.id AS plan_id, f.name AS faculty_name, f.senior_from FROM course_plans cp JOIN faculties f ON cp.faculty_id = f.id) faculty ON faculty.plan_id = workload_items.course_plan_id`).
+		Select("workload_items.*, faculty_name, COALESCE(balance.draft_hours, 0) AS draft_hours, COALESCE(balance.published_hours, 0) AS published_hours").
+		Joins(`LEFT JOIN (SELECT cp.id AS plan_id, f.name AS faculty_name FROM course_plans cp JOIN faculties f ON cp.faculty_id = f.id) faculty ON faculty.plan_id = workload_items.course_plan_id`).
 		Joins(`LEFT JOIN LATERAL (
 			SELECT SUM(p.hours) FILTER (WHERE e.status = ?) AS draft_hours,
 			       SUM(p.hours) FILTER (WHERE e.status = ?) AS published_hours
@@ -46,17 +46,22 @@ func (s *Storage) PlacedDrafts(ctx context.Context, workloadIDs []string, dates 
 }
 
 // Include removed events so retrying the same revision can return its original result.
-func (s *Storage) PlacementEvent(ctx context.Context, id string) (models.Event, error) {
+func (s *Storage) DraftRemovalEvent(ctx context.Context, id string, allowUnlinked bool) (models.Event, error) {
 	var event models.Event
-	err := s.db.WithContext(ctx).Unscoped().Select("events.id, events.revision, events.status, events.deleted_at, events.series_id, events.department_id").
-		Joins("JOIN workload_placements p ON p.event_id = events.id").Take(&event, "events.id = ?", id).Error
+	query := s.db.WithContext(ctx).Unscoped().Select("events.id, events.type, events.revision, events.status, events.deleted_at, events.series_id, events.department_id, events.cycle_id")
+	if allowUnlinked {
+		query = query.Where("events.date IS NOT NULL AND events.start_minute IS NOT NULL")
+	} else {
+		query = query.Joins("JOIN workload_placements p ON p.event_id = events.id")
+	}
+	err := query.Take(&event, "events.id = ?", id).Error
 	return event, err
 }
 
 func (s *Storage) RemoveDraft(ctx context.Context, event models.Event, series bool) error {
 	query := s.db.WithContext(ctx).Where("status = ?", scheduleenum.EventStatus_EVENT_STATUS_DRAFT)
-	if series && event.SeriesID != nil && event.DepartmentID != 0 {
-		query = query.Where("series_id = ?", *event.SeriesID)
+	if series && event.SeriesID != nil && (event.DepartmentID != 0 || event.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE) {
+		query = query.Where("series_id = ? AND cycle_id IS NULL", *event.SeriesID)
 	} else {
 		query = query.Where("id = ? AND revision = ?", event.ID, event.Revision)
 	}

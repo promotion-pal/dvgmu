@@ -200,7 +200,7 @@ func TestPersonalUpcomingMoves(t *testing.T) {
 			before := event
 			before.StartMinute = new(int32(480))
 			if err := store.InsertChange(ctx, &models.Change{
-				ID: row.id + "-move", EventID: row.id, EventRevision: 1, Type: scheduleenum.ChangeType_CHANGE_TYPE_MOVE,
+				ID: row.id + "-move", EventID: new(row.id), EventRevision: 1, Type: scheduleenum.ChangeType_CHANGE_TYPE_MOVE,
 				Status: row.move, Before: before, After: event, Reason: "Изменилось время", AuthorID: "publisher", SubmittedAt: time.Now(),
 			}); err != nil {
 				t.Fatal(err)
@@ -304,7 +304,7 @@ func TestSundayScheduling(t *testing.T) {
 	change, err := schedule.CreateChange(ctx, &rpc.ChangeCreateRequest{
 		EventId: event.Id, Revision: event.Revision, Date: sunday, StartMinute: details.StartMinute,
 		Type: scheduleenum.ChangeType_CHANGE_TYPE_MOVE, Reason: "Перенос",
-	}, actor)
+	}, actor, nil)
 	if err != nil || change.GetChange() != nil || !hasSundayIssue(change.GetIssues()) {
 		t.Fatalf("request a move to Sunday: %v, %v", change, err)
 	}
@@ -383,7 +383,7 @@ func TestPersistedCalendarChecksAndCompleteness(t *testing.T) {
 	change, err := schedule.CreateChange(ctx, &rpc.ChangeCreateRequest{
 		EventId: second.Id, Revision: result.Events[0].Revision, Type: scheduleenum.ChangeType_CHANGE_TYPE_MOVE,
 		Date: "2026-11-24", StartMinute: new(int32(585)), Reason: "Изменилось время",
-	}, actor)
+	}, actor, nil)
 	if err != nil || change.Change == nil || len(change.Issues) != 1 || change.Issues[0].Type != missingNorm {
 		t.Fatalf("missing norm must warn without blocking request creation: %v %v", change, err)
 	}

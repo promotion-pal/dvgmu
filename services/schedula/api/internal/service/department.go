@@ -227,64 +227,47 @@ func setRoom(e *models.Event, room *models.Room) {
 func (s *departmentSchedule) option(events []models.Event, id string, rooms bool, minBreak int32) *rpc.ResourceOption {
 	opt := &rpc.ResourceOption{Id: id}
 	dates := map[time.Time]bool{}
-	busy := map[time.Time]bool{}
+	blocked := map[time.Time]bool{}
 	shared := map[time.Time]bool{}
+	var blockers, warnings []string
 	for _, e := range events {
 		day := *e.Date
 		dates[day] = true
 		_, assessment := s.assessSelection(e, []string{id}, rooms, minBreak)
-		if opt.Blocker == "" {
-			opt.Blocker = assessment.Blocker
-		}
 		opt.Gaps = append(opt.Gaps, assessment.Gaps...)
-		if rooms {
-			if assessment.Warning != "" {
-				shared[day] = true
-			} else if assessment.Blocker != "" && s.roomBusy(e, id) {
-				busy[day] = true
+		if assessment.Blocker != "" {
+			blocked[day] = true
+			if !slices.Contains(blockers, assessment.Blocker) {
+				blockers = append(blockers, assessment.Blocker)
 			}
-		} else if assessment.Warning != "" || assessment.Blocker != "" && s.instructorBusy(e, id) {
-			busy[day] = true
+		} else if assessment.Warning != "" {
+			shared[day] = true
+			if !rooms {
+				warnings = append(warnings, assessment.Warning)
+			}
 		}
 	}
-	switch {
-	case len(busy) > 0 && rooms:
-		opt.Warning = fmt.Sprintf("Занята в %d из %d дат", len(busy), len(dates))
-	case len(busy) > 0:
-		opt.Warning = fmt.Sprintf("Занят в %d из %d дат", len(busy), len(dates))
-	case len(shared) > 0:
-		opt.Warning = fmt.Sprintf("Совмещение в %d из %d дат", len(shared), len(dates))
+	for day := range blocked {
+		delete(shared, day)
+	}
+	opt.Blocker = strings.Join(blockers, "\n")
+	var summary []string
+	if rooms {
+		if len(shared) > 0 {
+			summary = append(summary, fmt.Sprintf("Совмещение в %d из %d дат", len(shared), len(dates)))
+		}
+	} else {
+		if len(shared) > 0 {
+			summary = append(summary, fmt.Sprintf("Одновременно занят на другой паре в %d из %d дат", len(shared), len(dates)))
+		}
+		if len(blocked) > 0 {
+			summary = append(summary, fmt.Sprintf("Недоступен в %d из %d дат", len(blocked), len(dates)))
+		}
+	}
+	if len(summary) > 0 {
+		opt.Warning = strings.Join(append([]string{strings.Join(summary, " · ")}, warnings...), "\n")
 	}
 	return opt
-}
-
-func (s *departmentSchedule) roomBusy(event models.Event, id string) bool {
-	day, start, end := *event.Date, *event.StartMinute, event.EndMinute()
-	if slices.ContainsFunc(s.catalog.bookings[day], func(b models.Booking) bool {
-		return b.RoomID == id && intersects(start, end, b.StartMinute, b.StartMinute+b.DurationMinutes)
-	}) {
-		return true
-	}
-	room, ok := s.catalog.rooms[id]
-	if !ok {
-		return false
-	}
-	d := s.days[day]
-	s.eventBuffer = d.selectEvents(d.rooms[id], s.eventBuffer)
-	free, known := freeSeats(event, room, s.eventBuffer)
-	return !known || free < room.Capacity && (free < event.ExpectedAttendance || event.ExpectedAttendance <= 0)
-}
-
-func (s *departmentSchedule) instructorBusy(event models.Event, id string) bool {
-	d := s.days[*event.Date]
-	for _, i := range d.instructors[id] {
-		other := d.events[i]
-		if event.ID != other.ID && other.Status != cancelled && other.Timed() &&
-			intersects(*event.StartMinute, event.EndMinute(), *other.StartMinute, other.EndMinute()) {
-			return true
-		}
-	}
-	return false
 }
 
 func (s *departmentSchedule) options(events []models.Event, isRoom bool, minBreak int32) []*rpc.ResourceOption {
@@ -427,7 +410,7 @@ func (s *Service) DepartmentBoard(ctx context.Context, in *rpc.DepartmentBoardFe
 	for _, d := range slices.SortedFunc(maps.Keys(draftDates), time.Time.Compare) {
 		for _, e := range state.occupied[d] {
 			interval := &rpc.BusyInterval{Date: d.Format(time.DateOnly), Start: *e.StartMinute, Duration: e.DurationMinutes, Title: "Занято"}
-			if e.DepartmentID == in.DepartmentId && e.Subject.DepartmentID == in.DepartmentId {
+			if e.CycleID == nil && e.DepartmentID == in.DepartmentId && e.Subject.DepartmentID == in.DepartmentId {
 				interval.Title = e.Subject.Name
 				interval.EventId = e.ID
 			}
@@ -526,6 +509,9 @@ func (s *Service) AssignDepartment(ctx context.Context, in *rpc.DepartmentAssign
 		}
 		if first.DepartmentID != in.Board.DepartmentId || first.Subject.DepartmentID != in.Board.DepartmentId || first.TermID != in.Board.TermId {
 			return denied()
+		}
+		if first.CycleID != nil {
+			return invalid("назначьте ресурсы во вкладке циклов")
 		}
 		if first.Status != draft {
 			return planConflict("пара уже опубликована")

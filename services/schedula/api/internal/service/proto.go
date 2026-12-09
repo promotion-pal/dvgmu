@@ -45,6 +45,9 @@ func makeEventSnapshot(e models.Event, status scheduleenum.EventStatus, compact 
 		if e.SeriesID != nil {
 			result.SeriesId = *e.SeriesID
 		}
+		if e.CycleID != nil {
+			result.CycleId = *e.CycleID
+		}
 	}
 	if e.RoomID != nil {
 		result.Room = room(e.Room)
@@ -127,9 +130,17 @@ func periodProto(p models.AcademicPeriod) *pb.AcademicPeriod {
 
 func changeProto(c models.Change) *pb.Change {
 	result := &pb.Change{
-		Id: c.ID, RequestingDepartmentId: c.RequestingDepartmentID, Type: c.Type, Status: c.Status, Before: eventSnapshot(c.Before, c.Before.Status), After: eventSnapshot(c.After, c.After.Status),
+		Id: c.ID, RequestingDepartmentId: c.RequestingDepartmentID, Type: c.Type, Status: c.Status, After: eventSnapshot(c.After, c.After.Status),
 		SeriesDates: c.SeriesDates, Reason: c.Reason, AuthorId: c.AuthorID, AuthorName: c.AuthorName, SubmittedAt: c.SubmittedAt.UTC().Format(time.RFC3339),
 		ReviewerId: c.ReviewerID, Decision: c.Decision,
+	}
+	if c.Type != slotChange {
+		result.Before = eventSnapshot(c.Before, c.Before.Status)
+	}
+	if len(c.SeriesDates) > 0 {
+		for _, event := range c.CycleEvents {
+			result.CycleTargetDates = append(result.CycleTargetDates, event.Date.Format(time.DateOnly))
+		}
 	}
 	if c.DecidedAt != nil {
 		result.DecidedAt = c.DecidedAt.UTC().Format(time.RFC3339)

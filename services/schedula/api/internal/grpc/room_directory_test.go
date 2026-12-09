@@ -167,6 +167,127 @@ func TestCatalogSaveReportsUnconfirmedFacilitiesSync(t *testing.T) {
 	}
 }
 
+func TestArchivedSiteDoesNotBlockCatalog(t *testing.T) {
+	url, token := os.Getenv("FACILITIES_TEST_URL"), os.Getenv("FACILITIES_TEST_TOKEN")
+	if url == "" || token == "" {
+		t.Skip("requires a disposable facilities service and FACILITIES_TEST_URL/TOKEN")
+	}
+	ctx := t.Context()
+	headers := map[string]string{"Authorization": "Bearer " + token}
+	db := testDatabase(t)(t)
+	store := storage.New(db)
+	store.ConnectRooms(http.DefaultClient, url, token)
+	s := service.New(store, time.UTC, nil)
+	owner := api.NewRoomServiceClient(http.DefaultClient, url)
+	main, other := rand.Text(), rand.Text()
+	existing, attached, rejected := rand.Text(), rand.Text(), rand.Text()
+	room := func(id, site string) *pb.Room {
+		return &pb.Room{Id: id, Name: "Аудитория", Site: &pb.Site{Id: site}, Capacity: 20, OpensAt: 480, ClosesAt: 1200}
+	}
+	result, err := s.SaveCatalogWithSync(ctx, &pb.Catalog{
+		Sites: []*pb.Site{{Id: main, Name: "Главный", Address: "Адрес"}, {Id: other, Name: "Другой", Address: "Адрес"}},
+		Rooms: []*pb.Room{room(existing, other), room(attached, main)},
+	})
+	if err != nil || result.GetFacilitiesWarning() != "" {
+		t.Fatal(result, err)
+	}
+	setArchived := func(revision int64, archived bool) *fund.Site {
+		t.Helper()
+		site, err := owner.SiteArchive(ctx, signed(&fund.SiteArchiveRequest{Id: main, ExpectedRevision: revision, Archived: archived}, headers))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return site.Msg
+	}
+	site := setArchived(1, true)
+	for _, candidate := range []*pb.Room{room(rejected, main), room(existing, main)} {
+		if err := s.SaveCatalog(ctx, &pb.Catalog{Rooms: []*pb.Room{candidate}}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("new binding to the archived site: %v", err)
+		}
+	}
+	edit := room(attached, main)
+	edit.Name = "Аудитория в архивном корпусе"
+	if result, err := s.SaveCatalogWithSync(ctx, &pb.Catalog{Rooms: []*pb.Room{edit}}); err != nil || result.GetFacilitiesWarning() != "" {
+		t.Fatalf("existing binding: %v, %v", result, err)
+	}
+	if err := db.Exec(`INSERT INTO rooms (id,name,site_id,capacity,opens_at,closes_at,directory_pending)
+		VALUES (?, 'Аудитория', ?, 20,480,1200,true)`, rejected, main).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("UPDATE rooms SET site_id = ?, directory_pending = true WHERE id = ?", main, existing).Error; err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		catalog, err := s.Catalog(ctx, true)
+		if err != nil || slices.ContainsFunc(catalog.Rooms, func(room *pb.Room) bool { return room.Id == rejected }) ||
+			!slices.ContainsFunc(catalog.Rooms, func(room *pb.Room) bool { return room.Id == existing && room.GetSite().GetId() == other }) {
+			t.Fatalf("catalog after rejected sync: %v, %v", catalog, err)
+		}
+	}
+	setArchived(site.Revision, false)
+	result, err = s.SaveCatalogWithSync(ctx, &pb.Catalog{Rooms: []*pb.Room{room(rejected, main)}})
+	if err != nil || result.GetFacilitiesWarning() != "" {
+		t.Fatalf("retry after restoring the site: %v, %v", result, err)
+	}
+	record, err := owner.RoomByID(ctx, signed(&fund.RoomByIDRequest{Id: rejected}, headers))
+	if err != nil || record.Msg.Room.SiteId != main {
+		t.Fatal(record, err)
+	}
+}
+
+func TestArchivedSiteDoesNotBlockLegacyRoomImport(t *testing.T) {
+	url, token := os.Getenv("FACILITIES_TEST_URL"), os.Getenv("FACILITIES_TEST_TOKEN")
+	if url == "" || token == "" {
+		t.Skip("requires a disposable facilities service and FACILITIES_TEST_URL/TOKEN")
+	}
+	ctx := t.Context()
+	headers := map[string]string{"Authorization": "Bearer " + token}
+	store := storage.New(testDatabase(t)(t))
+	s := service.New(store, time.UTC, nil)
+	site := &pb.Site{Id: rand.Text(), Name: "Корпус", Address: "Адрес"}
+	room := &pb.Room{Id: rand.Text(), Name: "Аудитория", Site: site, Capacity: 20, OpensAt: 480, ClosesAt: 1200}
+	if err := s.SaveCatalog(ctx, &pb.Catalog{Sites: []*pb.Site{site}, Rooms: []*pb.Room{room}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ReplaceDepartmentRoom(ctx, &rpc.DepartmentRoomReplaceRequest{RoomId: room.Id, DepartmentId: plannerDepartment}); err != nil {
+		t.Fatal(err)
+	}
+	owner := api.NewRoomServiceClient(http.DefaultClient, url)
+	remote, err := owner.SiteSave(ctx, signed(&fund.SiteSaveRequest{Site: &fund.Site{Id: site.Id, Name: site.Name, Address: site.Address}}, headers))
+	if err != nil {
+		t.Fatal(err)
+	}
+	setArchived := func(revision int64, archived bool) *fund.Site {
+		t.Helper()
+		result, err := owner.SiteArchive(ctx, signed(&fund.SiteArchiveRequest{Id: site.Id, ExpectedRevision: revision, Archived: archived}, headers))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result.Msg
+	}
+	archived := setArchived(remote.Msg.Site.Revision, true)
+	store.ConnectRooms(http.DefaultClient, url, token)
+	for range 2 {
+		catalog, err := s.Catalog(ctx, false)
+		if err != nil || slices.ContainsFunc(catalog.Rooms, func(r *pb.Room) bool { return r.Id == room.Id }) {
+			t.Fatalf("catalog with a rejected legacy room: %v, %v", catalog, err)
+		}
+	}
+	links, err := store.RoomDepartments(ctx, []string{room.Id})
+	if err != nil || !slices.Equal(links, []int32{plannerDepartment}) {
+		t.Fatalf("local legacy room departments: %v, %v", links, err)
+	}
+	setArchived(archived.Revision, false)
+	result, err := s.SaveCatalogWithSync(ctx, &pb.Catalog{Rooms: []*pb.Room{room}})
+	if err != nil || result.GetFacilitiesWarning() != "" {
+		t.Fatalf("room save after restoring the site: %v, %v", result, err)
+	}
+	record, err := owner.RoomByID(ctx, signed(&fund.RoomByIDRequest{Id: room.Id}, headers))
+	if err != nil || record.Msg.Room.SiteId != site.Id || !slices.Equal(record.Msg.Room.GetDepartments().GetIds(), links) {
+		t.Fatalf("restored legacy room: %v, %v", record, err)
+	}
+}
+
 func TestRoomDirectoryPlacement(t *testing.T) {
 	url := os.Getenv("FACILITIES_TEST_URL")
 	token := os.Getenv("FACILITIES_TEST_TOKEN")

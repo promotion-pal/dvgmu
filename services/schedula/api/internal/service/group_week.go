@@ -53,6 +53,12 @@ func (p *placementPeriod) groupDateSlot(d time.Time, start int32, group string, 
 	end := start + p.base.DurationMinutes
 	event := p.base
 	event.Date = &d
+	if slices.ContainsFunc(p.occupied[d], func(other models.Event) bool {
+		return cycleDayConflict(event, other)
+	}) {
+		slot.Blocker = cycleDayOccupied
+		return slot
+	}
 	var day string
 	if details {
 		day = d.Format(time.DateOnly)
@@ -184,6 +190,11 @@ func (p *placementPeriod) groupDateScores(d time.Time, group string, scores []in
 	event := p.base
 	event.Date = &d
 	occupied := p.occupied[d]
+	if slices.ContainsFunc(occupied, func(other models.Event) bool {
+		return cycleDayConflict(event, other)
+	}) {
+		return false
+	}
 	intervals := make([]groupInterval, 0, len(occupied))
 	for _, a := range event.Audiences {
 		if p.catalog.periodProblem(event, a) != "" {
@@ -332,7 +343,7 @@ func (s *Service) GroupWeek(ctx context.Context, in *rpc.GroupWeekFetchRequest) 
 				continue
 			}
 			for _, e := range p.occupied[d] {
-				if slices.ContainsFunc(e.Audiences, func(a models.Audience) bool { return a.Group == in.Group }) {
+				if e.CycleID == nil && slices.ContainsFunc(e.Audiences, func(a models.Audience) bool { return a.Group == in.Group }) {
 					snapshot := eventSnapshot(e, e.Status)
 					snapshot.AssignmentWarnings = resourceWarnings(e, resourceDays[d])
 					day.Events = append(day.Events, snapshot)

@@ -26,7 +26,8 @@ export function SchedulaLecture({ lecture, choices, selected, onSelect, date }: 
         if (counted?.revision !== row.revision) return 0;
         return counted.audienceAttendance[index] ?? (row.audiences.length === 1 ? counted.expectedAttendance : 0);
     };
-    const visible = choices.filter(row => selected.includes(row) || workloadGroups(row).toLowerCase().includes(query.trim().toLowerCase()));
+    const outsideFilters = selected.filter(row => !choices.includes(row));
+    const visible = [...outsideFilters, ...choices.filter(row => selected.includes(row) || workloadGroups(row).toLowerCase().includes(query.trim().toLowerCase()))];
     const counts = selected.flatMap(row => row.audiences.map((_, index) => count(row, index)));
     const totalLabel = selected.length && !attendance ? "уточняем численность…" : lectureAttendanceLabel(counts);
     return <fieldset aria-label="Группы лекции" className="min-w-0 space-y-2 border-x border-b p-2">
@@ -48,12 +49,13 @@ export function SchedulaLecture({ lecture, choices, selected, onSelect, date }: 
                         {row.audiences.map((audience, index) => {
                             const size = count(row, index);
                             return <span key={JSON.stringify([audience.group, audience.subgroup])} className="block">
-                                {row.coursePlanId && `${row.facultyName} · ${audience.course} курс${row.senior ? " (старший)" : ""} · `}{audience.group}{audience.subgroup && ` / ${audience.subgroup}`} · {size ? `${size} чел.` : !attendance ? "…" : "Нет данных о численности"}
+                                {row.coursePlanId && `${row.facultyName} · ${audience.course} курс · `}{audience.group}{audience.subgroup && ` / ${audience.subgroup}`} · {size ? `${size} чел.` : !attendance ? "…" : "Нет данных о численности"}
                             </span>;
                         })}
                         <span className="block text-xs text-muted-foreground">
                             По {row.hoursPerClass} ак. ч. · Остаток {remaining} ак. ч.{reason && ` · ${reason}`}
                         </span>
+                        {outsideFilters.includes(row) && <small>В потоке · вне выбранных фильтров</small>}
                         {remaining === 0 && <WorkloadCompleteBadge />}
                     </span>
                 </label>

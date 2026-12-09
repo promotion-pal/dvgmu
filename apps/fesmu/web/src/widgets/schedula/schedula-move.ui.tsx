@@ -1,18 +1,19 @@
 import { useState, type FormEvent } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import type { Event, Issue } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
-import { EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
+import { ChangeType, EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { CatalogFetchResponse } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Input } from "@/shared/ui/input";
+import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { Textarea } from "@/shared/ui/textarea";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
-import { dateLabel, eventTime, isSunday, readTime, roomLabel, timeLabel } from "./schedula.utils";
-import { SchedulaSelect } from "./schedula-select.ui";
+import { dateLabel, eventTime, isSunday, timeLabel } from "./schedula.utils";
+import { useChangeOptions } from "./schedula.fn";
+import { SchedulaAvailableRoom, SchedulaSlotTime } from "./schedula-transfer-request.ui";
 
 interface Props {
     event: Event;
@@ -27,32 +28,33 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
         const date = detail?.date ?? "";
         return isSunday(date) ? "" : date;
     });
-    const [start, setStart] = useState(detail?.startMinute === undefined ? "" : timeLabel(detail.startMinute));
-    const [roomId, setRoomId] = useState(detail?.roomId ?? "");
+    const [start, setStart] = useState<number>();
+    const [roomId, setRoomId] = useState("");
     const [reason, setReason] = useState("");
     const [busy, setBusy] = useState(false);
     const [issues, setIssues] = useState<Issue[]>([]);
     const [error, setError] = useState("");
     const term = catalog.catalog?.terms.find((row) => row.id === detail?.termId);
-    const rooms = catalog.catalog?.rooms ?? [];
+    const query = useChangeOptions(day, event.id, ChangeType.MOVE, undefined, true);
+    const slot = query.options?.slots.find((item) => item.startMinute === start);
+    const rooms = query.options?.rooms.filter(({ id }) => slot?.roomIds.includes(id)) ?? [];
     const targetRoom = rooms.find((room) => room.id === roomId);
     const newBase = detail?.type === EventType.CLINICAL_CYCLE && targetRoom && !targetRoom.remote &&
         targetRoom.site?.clinical && targetRoom.site.id !== event.room?.site?.id ? targetRoom.site : undefined;
-    const minute = readTime(start);
-    const changed = day !== detail?.date || minute !== detail?.startMinute || roomId !== detail?.roomId;
+    const canSubmit = !busy && !!term && !!day && !!slot && !!targetRoom && !!reason.trim();
 
     const move = async (form: FormEvent<HTMLFormElement>) => {
         form.preventDefault();
-        if (busy || !day || !changed || !reason.trim() || !Number.isInteger(minute)) return;
+        if (!canSubmit) return;
         setBusy(true);
         setIssues([]);
         setError("");
         try {
             const result = await schedulaClient.eventMove({
-                eventId: event.id, revision: event.revision, date: day, startMinute: minute, roomId, reason: reason.trim(),
+                eventId: event.id, revision: event.revision, date: day, startMinute: slot.startMinute, roomId, reason: reason.trim(),
             });
             if (result.event) {
-                toast.success("Занятие перенесено", { description: [dateLabel(day), start, result.event.room?.name].filter(Boolean).join(" · ") });
+                toast.success("Занятие перенесено", { description: [dateLabel(day), timeLabel(slot.startMinute), result.event.room?.name].filter(Boolean).join(" · ") });
                 if (result.issues.length) toast.warning(result.issues[0].message);
                 onSaved();
             } else {
@@ -72,14 +74,13 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
                 <DialogDescription>{[dateLabel(detail?.date ?? ""), eventTime(detail?.startMinute, detail?.durationMinutes), event.room?.name].filter(Boolean).join(" · ")}</DialogDescription>
             </DialogHeader>
             <form onSubmit={move} className="grid gap-3">
-                <div className="grid gap-3 sm:grid-cols-2">
-                    {term && <SchedulaDateField label="Дата занятия" value={day} min={term.dateFrom} max={term.dateTo} disabled={busy} excludeSunday onChange={setDay} />}
-                    <label className="grid gap-1 text-sm">Время начала
-                        <Input type="time" required value={start} onChange={(e) => setStart(e.target.value)} disabled={busy} />
-                    </label>
-                </div>
-                <SchedulaSelect label="Аудитория" value={roomId} onChange={setRoomId} disabled={busy}
-                    options={rooms.map((room) => ({ value: room.id, label: roomLabel(room) }))} />
+                {term && <SchedulaDateField label="Дата занятия" value={day} min={term.dateFrom} max={term.dateTo} disabled={busy} excludeSunday
+                    onChange={(value) => { setDay(value); setStart(undefined); setRoomId(""); }} />}
+                {query.loading && <CommonControlState isLoading isError={false} isEmpty={false} />}
+                {query.error && <CommonServiceError service="расписания" hint={query.error.rawMessage} onRetry={query.refresh} />}
+                {query.options && <SchedulaSlotTime slots={query.options.slots} value={slot?.startMinute} disabled={busy}
+                    onChange={(value) => { setStart(value); setRoomId(""); }} />}
+                {slot && <SchedulaAvailableRoom rooms={rooms} value={targetRoom?.id} onChange={setRoomId} disabled={busy} />}
                 {newBase && <p className="text-sm text-muted-foreground">{newBase.meetingPoint.trim() ?
                     `Точка сбора на новой базе · ${newBase.meetingPoint}` :
                     "Добавьте точку сбора новой базы в справочнике площадок."}</p>}
@@ -90,7 +91,7 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 <DialogFooter>
                     <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Закрыть</Button>
-                    <Button type="submit" disabled={busy || !term || !day || !changed || !start || !roomId || !reason.trim()}>
+                    <Button type="submit" disabled={!canSubmit}>
                         {busy ? "Переносим…" : "Перенести занятие"}
                     </Button>
                 </DialogFooter>

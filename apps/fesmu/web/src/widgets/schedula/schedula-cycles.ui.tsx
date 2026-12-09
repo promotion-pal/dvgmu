@@ -1,0 +1,383 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ConnectError } from "@connectrpc/connect";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { toast } from "sonner";
+import type { Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
+import type { Cycle, CycleBusyDay, CyclesFetchRequest, CyclesFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import { CommonFilterSelect } from "@/shared/components/filter";
+import { CommonControlState, CommonServiceError } from "@/shared/components/state";
+import { ROUTE } from "@/shared/config/path";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
+import { schedulaClient } from "./schedula.api";
+import { usePlannerQuery } from "./schedula-planner.fn";
+import { audienceName, departments, removalAssignmentWarning } from "./schedula-planner.utils";
+import { addDays, eventRoomsLabel, eventTime, isSunday, readTime, scheduleDate, timeLabel, today, workloadFacultyFilter, workloadSearch } from "./schedula.utils";
+import { workloadRemaining } from "./schedula-lecture.utils";
+import { availableCycleStarts, availableCycleWorkload, cycleDateRange, cycleDates, cycleDayStart, cycleGroupBlocker, cyclePlanAt, cycleWorkloadKey, maxCycleHours, type CycleTimingPlan } from "./schedula-cycles.utils";
+import { SchedulaCycleDepartment } from "./schedula-cycle-department.ui";
+
+type Update = (values: Record<string, string | string[]>) => void;
+const cycleDayLabel = new Intl.DateTimeFormat("ru-RU", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" });
+const cycleStartLabel = new Intl.DateTimeFormat("ru-RU", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+const monthLabel = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" });
+const groupLabel = (item: WorkloadItem) => item.audiences.map(audienceName).join(", ");
+const ref = ({ id, revision }: Pick<WorkloadItem, "id" | "revision">) => ({ id, revision });
+const options = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru", { numeric: true })).map(value => ({ value, label: value }));
+const cycleGroupsLabel = (items: WorkloadItem[]) => options(items.flatMap(item => item.audiences.map(audienceName))).map(option => option.label).join(", ");
+const cycleCalendarBatchSize = 370;
+
+async function fetchCycleBusyDays({ termId, workloadIds }: Pick<CyclesFetchRequest, "termId" | "workloadIds">, request: { signal: AbortSignal }) {
+    const requests = [];
+    for (let index = 0; index < workloadIds.length; index += cycleCalendarBatchSize) {
+        const ids = workloadIds.slice(index, index + cycleCalendarBatchSize);
+        requests.push(schedulaClient.cyclesFetch({ termId, workloadIds: ids }, request));
+    }
+    return (await Promise.all(requests)).flatMap(result => result.busyDays);
+}
+
+function shiftMonth(month: string, offset: number) {
+    const date = new Date(month + "-01T00:00:00Z");
+    date.setUTCMonth(date.getUTCMonth() + offset);
+    return date.toISOString().slice(0, 7);
+}
+
+export function SchedulaCycles({ params, update, departmentId, allowed }: {
+    params: URLSearchParams; update: Update; departmentId?: number; allowed: number[];
+}) {
+    const [version, setVersion] = useState(0);
+    const reload = () => setVersion(v => v + 1);
+    useEffect(() => {
+        const refresh = () => setVersion(v => v + 1);
+        window.addEventListener("focus", refresh);
+        return () => window.removeEventListener("focus", refresh);
+    }, []);
+    const meta = usePlannerQuery(schedulaClient.cyclesFetch, { departmentId }, version);
+    const date = scheduleDate(params.get("from") ?? undefined) ?? today();
+    const terms = meta?.data?.terms ?? [];
+    const term = terms.find(t => t.id === params.get("cycleTerm")) ?? terms.find(t => t.id === params.get("workload")) ??
+        terms.find(t => t.dateFrom <= date && date <= t.dateTo) ?? terms.at(-1);
+    const board = usePlannerQuery(schedulaClient.cyclesFetch, term ? { termId: term.id, departmentId } : undefined, version);
+    const error = meta?.error ?? board?.error;
+    return <section className="space-y-4">
+        <div className="stage-heading"><div><h1>Циклы</h1>{departmentId !== undefined &&
+            <p>{departments.find(d => d.value === departmentId)?.label}</p>}</div>
+            <div className="stage-tools">
+                {terms.length > 0 && <CommonFilterSelect compact searchable label="Семестр" value={term?.id} options={terms.map(t => ({ value: t.id, label: t.name }))}
+                    onChange={cycleTerm => update({ cycleTerm: cycleTerm ?? "", cycleWorkload: "", cycle: "" })} />}
+                {departmentId === undefined && term && <Link to={{ pathname: ROUTE.SCHEDULA_WORKLOAD, search: workloadSearch("", term.id) }}>Реестр нагрузки</Link>}
+                {departmentId !== undefined && allowed.length > 1 && <CommonFilterSelect compact searchable label="Кафедра" value={String(departmentId)}
+                    options={departments.filter(d => allowed.includes(d.value)).map(d => ({ value: String(d.value), label: d.label }))}
+                    onChange={dep => update({ cycleDepartment: dep ?? "", cycle: "" })} />}
+            </div>
+        </div>
+        <CommonControlState isLoading={!error && (!meta?.data || !!term && !board?.data)} isError={!!error} isEmpty={!term}
+            error={<CommonServiceError service="schedula" hint={error} onRetry={reload} />}
+            empty={<p className="text-sm text-muted-foreground">Нет настроенных семестров.</p>}>
+            {term && board?.data && (departmentId === undefined
+                ? <OfficeCycles key={term.id} data={board.data} term={term} version={version} params={params} update={update} reload={reload} />
+                : <SchedulaCycleDepartment key={term.id + "/" + departmentId} data={board.data} term={term} departmentId={departmentId} version={version} params={params} update={update} reload={reload} />)}
+        </CommonControlState>
+    </section>;
+}
+
+function OfficeCycles({ data, term, version, params, update, reload }: {
+    data: CyclesFetchResponse; term: Term; version: number; params: URLSearchParams; update: Update; reload: () => void;
+}) {
+    const [faculty, setFaculty] = useState<string>();
+    const [course, setCourse] = useState<string>();
+    const [group, setGroup] = useState<string>();
+    const [subject, setSubject] = useState<string>();
+    const [saved, setSaved] = useState<{ data: CyclesFetchResponse; ids: string[] }>();
+    const subjects = new Map(data.subjects.map(s => [s.id, s.name]));
+    const placements = new Map(data.cycles.flatMap(c => c.workloads.map(item => [item.id, c] as const)));
+    const { options: faculties, rows: facultyRows } = workloadFacultyFilter(data.workload, faculty);
+    const courses = facultyRows.filter(i => !course || i.audiences.some(a => String(a.course) === course));
+    const groups = courses.filter(i => !group || i.audiences.some(a => a.group === group));
+    const rows = groups.filter(i => !subject || i.subjectId === subject);
+    const savedIds = saved?.data === data ? saved.ids : [];
+    const placed = new Map<Cycle, WorkloadItem>();
+    for (const item of rows) {
+        const cycle = placements.get(item.id);
+        if (cycle && !placed.has(cycle)) placed.set(cycle, item);
+    }
+    const registry = availableCycleWorkload(rows, new Set([...placements.keys(), ...savedIds]));
+    const wanted = rows.find(i => i.id === (params.get("cycleWorkload") ?? params.get("workloadItem")));
+    const cycle = wanted && placements.get(wanted.id);
+    const wantedAvailable = wanted && registry.get(cycleWorkloadKey(wanted))?.includes(wanted);
+    const row = cycle || wantedAvailable ? wanted : registry.values().next().value?.[0];
+    const peers = (cycle?.workloads ?? (row && registry.get(cycleWorkloadKey(row))) ?? [])
+        .toSorted((a, b) => groupLabel(a).localeCompare(groupLabel(b), "ru", { numeric: true }));
+    const subjectName = (item: WorkloadItem) => subjects.get(item.subjectId) ?? item.subjectId;
+    return <div className="stage-layout cycle-layout cycle-office">
+        <aside className="stage-panel">
+            <h2>Реестр нагрузки</h2>
+            <div className="mt-2 grid gap-2">
+                {faculties.length > 0 && <CommonFilterSelect compact searchable label="Факультет" value={faculty} allLabel="Все факультеты"
+                    options={faculties} onChange={v => { setFaculty(v); setCourse(undefined); setGroup(undefined); setSubject(undefined); }} />}
+                <CommonFilterSelect compact searchable label="Курс" value={course} allLabel="Все курсы"
+                    options={options(facultyRows.flatMap(i => i.audiences.map(a => String(a.course))))} onChange={v => { setCourse(v); setGroup(undefined); setSubject(undefined); }} />
+                <CommonFilterSelect compact searchable label="Группа" value={group} allLabel="Все группы"
+                    options={options(courses.flatMap(i => i.audiences.map(a => a.group)))} onChange={v => { setGroup(v); setSubject(undefined); }} />
+                <CommonFilterSelect compact searchable label="Дисциплина" value={subject} allLabel="Все дисциплины"
+                    options={[...new Set(groups.map(i => i.subjectId))].map(value => ({ value, label: subjects.get(value) ?? value }))} onChange={setSubject} />
+            </div>
+            <div className="stage-palette">{Array.from(registry, ([key, items]) => {
+                const item = items[0];
+                const active = !cycle && !!row && cycleWorkloadKey(row) === key;
+                return <button key={key} type="button" className="stage-choice w-full" aria-pressed={active}
+                    onClick={() => { if (!active) update({ cycleWorkload: item.id }); }}>
+                    <strong>{subjectName(item)}</strong>
+                    <span>{cycleGroupsLabel(items)}</span>
+                    <small>План {item.plannedHours} ак. ч. · остаток {workloadRemaining(item)} ак. ч. · {item.hoursPerClass} ак. ч. в день</small>
+                </button>;
+            })}</div>
+            {registry.size === 0 && <p className="text-sm text-muted-foreground">Нет нагрузки для размещения.</p>}
+            {placed.size > 0 && <details className="mt-3" open={cycle ? true : undefined}>
+                <summary className="cursor-pointer text-sm font-medium">Размещённые циклы</summary>
+                <div className="stage-palette">{Array.from(placed, ([current, item]) =>
+                    <button key={current.id} type="button" className="stage-choice w-full" aria-pressed={cycle?.id === current.id}
+                        onClick={() => update({ cycleWorkload: item.id })}>
+                        <strong>{subjectName(item)}</strong>
+                        <span>{cycleGroupsLabel(current.workloads)}</span>
+                        <small>{cycleDateRange(current)}</small>
+                        <small>{current.confirmed ? "Ресурсы назначены" : "Ожидает назначения ресурсов"}</small>
+                    </button>)}</div>
+            </details>}
+        </aside>
+        {row && <CyclePlacement key={row.id + "/" + (cycle?.revision ?? 0) + "/" + (group ?? "")} data={data}
+            row={row} peers={peers} cycle={cycle} term={term} title={subjectName(row)} version={version} reload={reload}
+            onSaved={ids => {
+                if (ids.length) {
+                    setSaved(previous => ({ data, ids: [...(previous?.data === data ? previous.ids : []), ...ids] }));
+                    update({ cycleWorkload: peers.find(item => !ids.includes(item.id))?.id ?? "", workloadItem: "" });
+                }
+                reload();
+            }} />}
+    </div>;
+}
+
+function CyclePlacement({ data, row, peers, cycle, term, title, version, reload, onSaved }: {
+    data: CyclesFetchResponse; row: WorkloadItem; peers: WorkloadItem[]; cycle?: Cycle; term: Term; title: string; version: number;
+    reload: () => void; onSaved: (placedIds: string[]) => void;
+}) {
+    const [selected, setSelected] = useState(() => cycle?.workloads.map(i => i.id) ?? [row.id]);
+    const savedTiming = cycle?.schedule ?? { date: "", startMinute: cycleDayStart, hoursPerDay: row.hoursPerClass, overrides: [] };
+    const [timing, setTiming] = useState<CycleTimingPlan>(savedTiming);
+    const [browsedMonth, setBrowsedMonth] = useState<string>();
+    const [inspected, setInspected] = useState("");
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState("");
+    const [editing, setEditing] = useState(false);
+    const [confirmRemoval, setConfirmRemoval] = useState(false);
+    const locked = !!cycle?.confirmed;
+    const editable = !locked && (!cycle || editing);
+    const holidayNames = new Map(data.holidays.map(h => [h.date, h.name]));
+    const holidays = new Set(holidayNames.keys());
+    const active = peers.filter(i => selected.includes(i.id));
+    const workloadIds = peers.map(i => i.id).sort();
+    const calendarQuery = usePlannerQuery(fetchCycleBusyDays, cycle?.confirmed ? undefined : { termId: term.id, workloadIds }, version);
+    const busy = new Map<string, CycleBusyDay[]>();
+    for (const cell of calendarQuery?.data ?? []) {
+        if (cycle && cell.cycleId === cycle.id) continue;
+        const key = cell.date + "/" + cell.group;
+        busy.set(key, [...(busy.get(key) ?? []), cell]);
+    }
+    const groupBusy = (item: WorkloadItem, date: string) => item.audiences.flatMap(a => busy.get(date + "/" + a.group) ?? []);
+    const isBusy = (item: WorkloadItem, date: string) => item.audiences.some(a => busy.has(date + "/" + a.group));
+    const placedHours = cycle?.days.reduce((hours, d) => hours + (d.event?.details?.durationMinutes ?? 0) / 45, 0) ?? 0;
+    const calendarReady = !!calendarQuery?.data;
+    const startOptions = (items: WorkloadItem[]) => availableCycleStarts(items, timing, holidays, isBusy, placedHours, cycle?.schedule);
+    const starts = editable && calendarReady ? startOptions(active) : [];
+    const availableStarts = new Set(starts);
+    const draft = cyclePlanAt(timing, inspected || timing.date || starts[0] || "", cycle?.schedule);
+    const month = browsedMonth ?? (draft.date || row.dateFrom).slice(0, 7);
+    const preview = (item: WorkloadItem, plan: CycleTimingPlan) => cycleDates(item, placedHours + workloadRemaining(item), plan, holidays);
+    const planned = active.map(item => ({ item, ...preview(item, draft) }));
+    const rows = new Map(planned.flatMap(({ days }) => days.map(day => [day.date, day] as const)));
+    const dates = [...rows.keys()].sort();
+    const plannedDates = new Map(planned.map(({ item, days }) => [item.id, new Set(days.map(day => day.date))]));
+    const hasConflicts = planned.some(({ item, days }) => days.some(day => isBusy(item, day.date)));
+    const ready = availableStarts.has(draft.date);
+    const range: string[] = [];
+    for (let date = month + "-01"; date.slice(0, 7) === month; date = addDays(date, 1)) {
+        if (!isSunday(date)) range.push(date);
+    }
+    const selectDate = (date: string) => {
+        if (!availableStarts.has(date)) {
+            setInspected(date);
+            return;
+        }
+        setInspected("");
+        setTiming(cyclePlanAt(timing, date, cycle?.schedule));
+        setBrowsedMonth(undefined);
+    };
+    const toggle = (id: string) => {
+        const next = selected.includes(id) ? selected.filter(i => i !== id) : [...selected, id];
+        setSelected(next);
+        setInspected("");
+        setBrowsedMonth(undefined);
+        if (timing.date && !startOptions(peers.filter(item => next.includes(item.id))).includes(timing.date)) {
+            setTiming(cyclePlanAt(timing, ""));
+        }
+    };
+    const updateDay = (date: string, fields: { startMinute?: number; hours?: number }) => {
+        const previous = draft.overrides.find(o => o.date === date);
+        const value = { ...previous, ...fields, date };
+        const overrides = draft.overrides.filter(o => o.date !== date);
+        if (value.startMinute !== undefined || value.hours !== undefined) overrides.push(value);
+        setTiming({ ...draft, overrides });
+    };
+    const apply = async (remove: boolean) => {
+        if (saving || (!remove && !ready)) return;
+        setSaving(true); setError("");
+        try {
+            await schedulaClient.cyclePlan({ termId: term.id, cycle: cycle && ref(cycle),
+                workload: cycle ? [] : active.map(ref), schedule: remove ? undefined : draft, remove });
+            setConfirmRemoval(false);
+            toast.success(remove ? "Цикл снят с расписания" : cycle ? "Дни цикла обновлены" : "Цикл передан на кафедру");
+            onSaved(cycle ? [] : active.map(item => item.id));
+        } catch (cause) {
+            setError(ConnectError.from(cause).rawMessage);
+        } finally {
+            setSaving(false);
+        }
+    };
+    const groupChoices = peers.map(item => {
+        const checked = selected.includes(item.id);
+        const blocker = checked ? "" : cycleGroupBlocker(item, active);
+        return { item, checked, blocker, disabled: saving || !!cycle || !!blocker, inputId: "cycle-group-" + item.id };
+    });
+    const savedDays = cycle?.days.flatMap(({ event }) => event?.details ? [{ event, details: event.details }] : []) ?? [];
+    const removalWarning = removalAssignmentWarning(savedDays.map(({ event }) => event));
+    const dayGroups = editable ? active.flatMap(item => item.audiences.map(a => ({ label: audienceName(a), workloadId: item.id }))) :
+        savedDays[0]?.details.audiences.map(a => ({ label: audienceName(a), workloadId: undefined })) ?? [];
+    return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4">
+        <section className="stage-panel space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <div><h2>{title}</h2><p className="text-sm text-muted-foreground">{[row.facultyName, departments.find(d => d.value === row.departmentId)?.label].filter(Boolean).join(" · ")}</p></div>
+                {cycle && <div className="flex flex-wrap gap-2">
+                    {!locked && !editing && <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Изменить дни</Button>}
+                    {editing && <Button variant="outline" size="sm" disabled={saving} onClick={() => {
+                        setTiming(savedTiming);
+                        setInspected(""); setBrowsedMonth(undefined); setError(""); setEditing(false);
+                    }}>Отменить изменения</Button>}
+                    <Dialog open={confirmRemoval} onOpenChange={open => {
+                        if (!saving) { setError(""); setConfirmRemoval(open); }
+                    }}>
+                        <DialogTrigger asChild><Button disabled={saving} size="sm" variant="outline">Снять цикл</Button></DialogTrigger>
+                        <DialogContent><DialogHeader><DialogTitle>Снять весь цикл?</DialogTitle>
+                            <DialogDescription>Из расписания будут сняты все дни цикла. Часы вернутся в нагрузку.</DialogDescription>
+                        </DialogHeader>
+                            {removalWarning && <p role="alert" className="text-sm text-destructive">{removalWarning}</p>}
+                            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                            <DialogFooter><Button variant="outline" disabled={saving} onClick={() => { setError(""); setConfirmRemoval(false); }}>Отмена</Button>
+                                <Button variant="destructive" disabled={saving} onClick={() => void apply(true)}>Снять весь цикл</Button></DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+                </div>}
+            </div>
+            {editable ? <div className="flex flex-wrap gap-3">
+                <label className="grid gap-1 text-sm">Начало по умолчанию<Input type="time" value={timeLabel(draft.startMinute)}
+                    onChange={e => { if (e.target.value) setTiming({ ...timing, startMinute: readTime(e.target.value) }); }} /></label>
+                <label className="grid gap-1 text-sm">Длительность по умолчанию, ак. ч.<Input type="number" min={1} max={maxCycleHours} value={draft.hoursPerDay || ""}
+                    onChange={e => setTiming({ ...timing, hoursPerDay: Number(e.target.value) })} /></label>
+            </div> : <p className="text-sm">{locked ? "Кафедра назначила ресурсы на все дни" : "Ожидает назначения ресурсов"}</p>}
+            {editable && cycle?.days.some(d => d.event?.details?.instructorId || d.event?.room) &&
+                <p className="text-sm text-muted-foreground">После изменения дней кафедра назначит ресурсы заново.</p>}
+            {!confirmRemoval && error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        </section>
+        {editable && <section className="stage-panel space-y-3">
+            <h2>Занятость групп</h2>
+            {!cycle && <p>Нажмите на столбцы нужных групп.</p>}
+            {starts.length > 0 ? <fieldset className="min-w-0">
+                <legend className="font-medium">Возможные даты начала</legend>
+                <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto p-1">
+                    {starts.map(date => <Button key={date} type="button" size="sm" className="rounded-full"
+                        variant={date === draft.date ? "default" : "outline"} aria-pressed={date === draft.date}
+                        disabled={saving} onClick={() => selectDate(date)}>
+                        {cycleStartLabel.format(new Date(date + "T00:00:00Z"))}
+                    </Button>)}
+                </div>
+            </fieldset> :
+                calendarReady && active.length > 0 && <p role="status" className="text-sm text-muted-foreground">Для выбранных групп нет подходящих дат начала.</p>}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong>{monthLabel.format(new Date(month + "-01T00:00:00Z"))}</strong>
+                <div className="flex gap-1">
+                    <Button size="icon-sm" variant="outline" aria-label="Предыдущий месяц" disabled={month <= term.dateFrom.slice(0, 7)} onClick={() => setBrowsedMonth(shiftMonth(month, -1))}><ChevronLeftIcon /></Button>
+                    <Button size="icon-sm" variant="outline" aria-label="Следующий месяц" disabled={month >= term.dateTo.slice(0, 7)} onClick={() => setBrowsedMonth(shiftMonth(month, 1))}><ChevronRightIcon /></Button>
+                </div>
+            </div>
+            {calendarQuery?.error && <CommonServiceError service="schedula" hint={calendarQuery.error} onRetry={reload} />}
+            <div className="cycle-scroll" role="region" aria-label="Занятость групп по датам" tabIndex={0}>
+                <table className="cycle-table cycle-group-calendar"><thead><tr><th scope="col">Дата старта</th>
+                    {groupChoices.map(({ item, checked, blocker, disabled, inputId }) =>
+                        <th scope="col" key={item.id}><label className="cycle-group-choice">
+                            <input id={inputId} type="checkbox" checked={checked} disabled={disabled}
+                                aria-label={groupLabel(item)} aria-describedby={inputId + "-info"} onChange={() => toggle(item.id)} />
+                            <span>{groupLabel(item)}</span>
+                            <small id={inputId + "-info"}>{checked && cycle ? "В цикле" : blocker || `Остаток ${workloadRemaining(item)} ак. ч.`}</small>
+                        </label></th>
+                    )}</tr></thead>
+                    <tbody>{range.map(date => {
+                        const available = availableStarts.has(date);
+                        return <tr key={date}><th scope="row"><button type="button" className={available ? "cycle-date signal green" : "cycle-date"}
+                            disabled={saving || !calendarReady || active.length === 0}
+                            aria-pressed={date === draft.date} onClick={() => selectDate(date)}
+                            aria-label={date + (available ? ", можно начать" : ", недоступно для начала")}>
+                            {cycleDayLabel.format(new Date(date + "T00:00:00Z"))}</button></th>
+                            {groupChoices.map(({ item, disabled, inputId }) => {
+                                const labels = new Set(groupBusy(item, date).map(day => day.title));
+                                if (labels.size > 1) labels.delete("Пары");
+                                const planned = plannedDates.get(item.id)?.has(date);
+                                const blocker = holidayNames.get(date) ?? (date < item.dateFrom || date > item.dateTo ? "Вне периода нагрузки" : [...labels].join(" · "));
+                                return <td key={item.id} className={blocker ? "signal red" : planned ? "cycle-planned" : undefined}>
+                                    {blocker || (planned ? "День цикла" : calendarQuery?.data ? "Свободно" : "…")}
+                                    {!disabled && <label className="cycle-group-cell-target" htmlFor={inputId} aria-hidden="true" />}
+                                </td>;
+                            })}</tr>;
+                    })}</tbody></table>
+            </div>
+            {dayGroups.length > 0 && <p role="status" className="text-sm text-muted-foreground">Выбрано групп · {dayGroups.length}
+                {inspected && !ready ? " · С этой даты разместить цикл не получится. Выберите доступную дату начала." :
+                    draft.date && " · Первый день · " + cycleDayLabel.format(new Date(draft.date + "T00:00:00Z"))}</p>}
+        </section>}
+        <section className="stage-panel space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2"><h2>Дни цикла</h2>
+                {editable && <Button disabled={saving || !ready} onClick={() => void apply(false)}>{cycle ? "Сохранить расписание" : "Передать на кафедру"}</Button>}
+            </div>
+            {editable && draft.date && calendarReady && !ready && <p className="text-sm text-destructive">{hasConflicts ? "Есть занятые дни выбранных групп." : "Проверьте длительность дней и период нагрузки."}</p>}
+            {(editable ? dates.length > 0 : savedDays.length > 0) && <div className="cycle-scroll" role="region" aria-label="Дни цикла" tabIndex={0}>
+                <table className="cycle-table cycle-days"><thead><tr><th scope="col">Дата</th>
+                    <th scope="col">{editable ? "Начало и длительность" : "Преподаватель и место"}</th>
+                    {dayGroups.map(({ label }) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+                    <tbody>{editable ? dates.map(date => {
+                        const day = rows.get(date)!;
+                        const override = draft.overrides.find(o => o.date === date);
+                        return <tr key={date}><th scope="row"><time dateTime={date}>{cycleDayLabel.format(new Date(date + "T00:00:00Z"))}</time></th>
+                            <td className="cycle-day-timing"><div className="cycle-day-fields">
+                                <label className="grid gap-1">Начало<Input type="time" value={timeLabel(day.start)}
+                                    onChange={e => updateDay(date, { startMinute: e.target.value ? readTime(e.target.value) : undefined })} /></label>
+                                <label className="grid gap-1">Ак. ч.<Input type="number" min={1} max={maxCycleHours} value={day.hours || ""}
+                                    onChange={e => updateDay(date, { hours: Number(e.target.value) })} /></label>
+                            </div>
+                                {override && <Button variant="ghost" size="xs" onClick={() => updateDay(date, { startMinute: undefined, hours: undefined })}>Сбросить день</Button>}
+                            </td>
+                            {dayGroups.map(({ label, workloadId }) => workloadId && plannedDates.get(workloadId)?.has(date) ?
+                                <CycleGroupDay key={label} start={day.start} hours={day.hours} /> : <td key={label}>—</td>)}</tr>;
+                    }) : savedDays.map(({ event, details }) => <tr key={event.id}><th scope="row"><time dateTime={details.date}>
+                        {cycleDayLabel.format(new Date(details.date + "T00:00:00Z"))}</time></th>
+                        <td className="cycle-day-resources"><strong>{event.instructorName || "Преподаватель не назначен"}</strong>
+                            <span>{eventRoomsLabel(event)}</span></td>
+                        {dayGroups.map(({ label }) => <CycleGroupDay key={label} start={details.startMinute} hours={details.durationMinutes / 45} />)}</tr>)}</tbody>
+                </table>
+            </div>}
+        </section>
+    </div>;
+}
+
+function CycleGroupDay({ start, hours }: { start?: number; hours: number }) {
+    return <td className="cycle-planned"><strong>{eventTime(start, hours * 45)}</strong><small>{hours} ак. ч.</small></td>;
+}

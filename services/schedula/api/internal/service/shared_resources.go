@@ -21,28 +21,47 @@ func approvedShare(event, other models.Event, key string) bool {
 	return slices.Contains(event.SharedResources[key], sharedAt(event, other)) || slices.Contains(other.SharedResources[key], sharedAt(other, event))
 }
 
-func freeSeats(event models.Event, room models.Room, occupied []models.Event) (int32, bool) {
-	changes := map[int32]int64{}
+func roomOccupancy(event models.Event, room models.Room, occupied []models.Event) (free int32, known, atLimit bool) {
+	type change struct{ seats, lessons int64 }
+	changes := map[int32]change{}
+	known = true
 	for _, o := range occupied {
 		if o.ID == event.ID && event.ID != "" || o.Status == cancelled || !o.Timed() || !o.Date.Equal(*event.Date) {
 			continue
 		}
 		use, ok := o.RoomUse(room.ID)
-		if !ok || !intersects(*event.StartMinute, event.EndMinute(), *o.StartMinute, o.EndMinute()) {
+		if !ok || !eventsOverlap(event, o) {
 			continue
 		}
 		if room.Capacity <= 0 || use.Seats <= 0 {
-			return 0, false
+			known = false
 		}
-		changes[max(*o.StartMinute, *event.StartMinute)] += int64(use.Seats)
-		changes[min(o.EndMinute(), event.EndMinute())] -= int64(use.Seats)
+		start, end := max(*o.StartMinute, *event.StartMinute), min(o.EndMinute(), event.EndMinute())
+		in, out := changes[start], changes[end]
+		in.seats += int64(use.Seats)
+		in.lessons++
+		out.seats -= int64(use.Seats)
+		out.lessons--
+		changes[start], changes[end] = in, out
 	}
-	var used, peak int64
+	var seats, lessons, peakSeats int64
 	for _, minute := range slices.Sorted(maps.Keys(changes)) {
-		used += changes[minute]
-		peak = max(peak, used)
+		seats += changes[minute].seats
+		lessons += changes[minute].lessons
+		peakSeats = max(peakSeats, seats)
+		atLimit = atLimit || lessons >= 2
 	}
-	return int32(max(0, int64(room.Capacity)-peak)), true
+	return int32(max(0, int64(room.Capacity)-peakSeats)), known, atLimit
+}
+
+func roomOccupancyBlocker(room models.Room, free int32, atLimit bool) string {
+	if atLimit {
+		return "Недоступна · " + room.Name + " · одновременно идут две пары"
+	}
+	if room.Capacity > 0 && free == 0 {
+		return "Недоступна · " + room.Name + " · все места заняты"
+	}
+	return ""
 }
 
 func replacePrimaryRoom(before models.Event, room models.Room) []models.EventRoom {

@@ -81,7 +81,8 @@ func (s *Storage) UpcomingMoves(ctx context.Context, from time.Time, includeCanc
 		Where("events.date >= ?", from).
 		Where(`((? AND events.status = ?) OR (events.status = ?
 			AND NOT EXISTS (SELECT 1 FROM holidays WHERE holidays.date = events.date)
-			AND EXISTS (SELECT 1 FROM changes WHERE changes.event_id = events.id AND changes.type IN ? AND changes.status = ?)))`,
+			AND EXISTS (SELECT 1 FROM changes WHERE changes.type IN ? AND changes.status = ?
+				AND (changes.event_id = events.id OR (events.cycle_id IS NOT NULL AND changes.cycle_events @> jsonb_build_array(jsonb_build_object('ID', events.id)))))))`,
 			includeCancelled, scheduleenum.EventStatus_EVENT_STATUS_CANCELLED, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED,
 			[]scheduleenum.ChangeType{scheduleenum.ChangeType_CHANGE_TYPE_MOVE, scheduleenum.ChangeType_CHANGE_TYPE_ROOM, scheduleenum.ChangeType_CHANGE_TYPE_REMOTE}, scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED).
 		Find(&events).Error

@@ -129,7 +129,7 @@ test("transfer cards show the saved series dates before and after the decision",
     });
     t.after(() => vite.close());
     const { SchedulaChangeCard } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-change-queue.ui.tsx");
-    const { ChangeStatus } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb");
+    const { ChangeStage, ChangeStatus, ChangeType } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb");
     const render = (status: number, canDecide: boolean, seriesDates: string[], readOnly = false) => renderToStaticMarkup(
         createElement(SchedulaChangeCard, { change: { status, canDecide, seriesDates, reviews: [], submittedAt: "2026-12-07T04:30:00Z" },
             readOnly, onChanged() {} }),
@@ -146,6 +146,23 @@ test("transfer cards show the saved series dates before and after the decision",
     }
     assert.match(render(ChangeStatus.APPROVED, false, dates.slice(0, 1)), /Даты серии/);
     assert.doesNotMatch(render(ChangeStatus.APPROVED, false, []), /Даты серии/);
+
+    await t.test("the last deanery approval assigns a slot and is shown as final in history", () => {
+        const submittedAt = "2026-12-07T04:30:00Z";
+        const review = { stage: ChangeStage.DEPARTMENT, approve: true, decidedAt: submittedAt };
+        const change = {
+            type: ChangeType.SLOT, status: ChangeStatus.PENDING, stage: ChangeStage.DEANERY, reviewStep: 2,
+            reviewRoute: [ChangeStage.DEPARTMENT, ChangeStage.DEANERY], canDecide: true, seriesDates: [], submittedAt,
+            reviews: [review],
+        };
+        const markup = (value: typeof change) => renderToStaticMarkup(createElement(SchedulaChangeCard, { change: value, onChanged() {} }));
+        assert.match(markup(change), />Назначить</);
+        assert.match(markup({ ...change, reviewRoute: [...change.reviewRoute, ChangeStage.SCHEDULING] }), />Передать дальше</);
+        const approved = markup({ ...change, status: ChangeStatus.APPROVED, canDecide: false,
+            reviews: [review, { ...review, stage: ChangeStage.DEANERY }] });
+        assert.match(approved, /Кафедра[^<]+Передано дальше/);
+        assert.match(approved, /Деканат[^<]+Утверждено/);
+    });
 });
 
 test("reloading Schedula resets the period and display mode while keeping calendar filters", async () => {

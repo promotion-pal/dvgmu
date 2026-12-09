@@ -29,6 +29,7 @@ type Site struct {
 	Address           string
 	MeetingPoint      string
 	Clinical          bool
+	Archived          bool  `gorm:"->"`
 	DirectoryRevision int64 `gorm:"->"`
 }
 
@@ -157,6 +158,7 @@ type Event struct {
 	AttendanceOverride *int32
 	Equipment          []string `gorm:"serializer:json;type:jsonb"`
 	SeriesID           *string
+	CycleID            *string
 	ChangeType         scheduleenum.ChangeType
 	AuthorID           string
 	CreatedAt          time.Time
@@ -216,13 +218,14 @@ func (e Event) Reference() *pb.EventReference {
 type Change struct {
 	RequestingDepartmentID int32
 	ID                     string
-	EventID                string
+	EventID                *string
 	EventRevision          int32
 	Type                   scheduleenum.ChangeType
 	Status                 scheduleenum.ChangeStatus
 	Before                 Event    `gorm:"serializer:json;type:jsonb"`
 	After                  Event    `gorm:"serializer:json;type:jsonb"`
 	SeriesDates            []string `gorm:"serializer:json;type:jsonb;default:'[]'"`
+	CycleEvents            []Event  `gorm:"serializer:json;type:jsonb;default:'[]'"`
 	Reason                 string
 	AuthorID               string
 	SubmittedAt            time.Time
@@ -253,7 +256,6 @@ type WorkloadItem struct {
 	InstructorID    string
 	DepartmentID    int32
 	FacultyName     string `gorm:"->;-:migration"`
-	SeniorFrom      int32  `gorm:"->;-:migration"`
 	CoursePlanID    *string
 	DisciplineID    *string
 	DraftHours      int32 `gorm:"->;-:migration"`
@@ -277,7 +279,7 @@ type WorkloadPlacement struct {
 	EventID     string `gorm:"primaryKey"`
 	WorkloadID  string
 	Hours       int32
-	RequestID   string
+	RequestID   string `gorm:"default:gen_random_uuid()"`
 	RequestHash []byte
 }
 

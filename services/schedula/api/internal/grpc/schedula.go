@@ -36,9 +36,6 @@ func New(s *service.Service, users mdmconnect.UserServiceClient, directory mdmco
 
 func (h *Handler) ScheduleFetch(ctx context.Context, req *connect.Request[rpc.ScheduleFetchRequest]) (*connect.Response[rpc.ScheduleFetchResponse], error) {
 	actor := actorFromContext(ctx)
-	if err := require(req.Msg.GetCapabilitiesOnly() || !req.Msg.GetByGroup() || actor.Student || actor.Teacher); err != nil {
-		return nil, err
-	}
 	result, err := h.service.Schedule(ctx, req.Msg, actor)
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
@@ -235,13 +232,8 @@ func (h *Handler) SlotsFetch(ctx context.Context, req *connect.Request[rpc.Slots
 	if err := require(actor.CanFindSlots); err != nil {
 		return nil, err
 	}
-	if !actor.CanEdit {
-		switch req.Msg.GetDetails().GetType() {
-		case scheduleenum.EventType_EVENT_TYPE_EXAM, scheduleenum.EventType_EVENT_TYPE_CONSULTATION,
-			scheduleenum.EventType_EVENT_TYPE_RETAKE, scheduleenum.EventType_EVENT_TYPE_GIA:
-		default:
-			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("выберите тип события учебной аттестации"))
-		}
+	if (!actor.CanEdit || req.Msg.ForProposal) && !service.IsSlotEventType(req.Msg.GetDetails().GetType()) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("выберите тип события учебной аттестации"))
 	}
 	result, err := h.service.Slots(ctx, req.Msg, actor.CanEdit)
 	if err != nil {
@@ -255,12 +247,7 @@ func (h *Handler) ChangeCreate(ctx context.Context, req *connect.Request[rpc.Cha
 	if err := require(actor.CanCreateChange(req.Msg)); err != nil {
 		return nil, err
 	}
-	if req.Msg.Type == scheduleenum.ChangeType_CHANGE_TYPE_INSTRUCTOR {
-		if err := h.checkInstructor(ctx, req.Msg.InstructorId); err != nil {
-			return nil, err
-		}
-	}
-	result, err := h.service.CreateChange(ctx, req.Msg, actor)
+	result, err := h.service.CreateChange(ctx, req.Msg, actor, h.instructorDepartments)
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
@@ -288,6 +275,9 @@ func (h *Handler) ChangeHistoryFetch(ctx context.Context, req *connect.Request[r
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
+	if err := h.nameChangeInstructors(ctx, changes); err != nil {
+		return nil, err
+	}
 	return connect.NewResponse(&rpc.ChangeHistoryFetchResponse{Changes: changes}), nil
 }
 
@@ -296,13 +286,40 @@ func (h *Handler) ChangeQueueFetch(ctx context.Context, req *connect.Request[rpc
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
+	if err := h.nameChangeInstructors(ctx, result.Changes); err != nil {
+		return nil, err
+	}
 	return connect.NewResponse(result), nil
 }
 
+func (h *Handler) nameChangeInstructors(ctx context.Context, changes []*pb.Change) error {
+	var events []*pb.Event
+	for _, change := range changes {
+		if change.Before != nil {
+			events = append(events, change.Before)
+		}
+		events = append(events, change.After)
+	}
+	return h.nameCalendarInstructors(ctx, events)
+}
+
 func (h *Handler) ChangeOptionsFetch(ctx context.Context, req *connect.Request[rpc.ChangeOptionsFetchRequest]) (*connect.Response[rpc.ChangeOptionsFetchResponse], error) {
-	result, err := h.service.ChangeOptions(ctx, req.Msg.Date, actorFromContext(ctx))
+	if req.Msg.EventId != "" {
+		result, err := h.service.EventChangeOptions(ctx, req.Msg, actorFromContext(ctx), h.instructors)
+		if err != nil {
+			return nil, h.rpcError(ctx, err)
+		}
+		return connect.NewResponse(result), nil
+	}
+	result, err := h.service.ChangeOptions(ctx, req.Msg, actorFromContext(ctx))
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
+	}
+	if len(result.Events) > 0 && !req.Msg.EventsOnly {
+		result.Instructors, err = h.instructors(ctx, nil)
+		if err != nil {
+			return nil, err
+		}
 	}
 	return connect.NewResponse(result), nil
 }
@@ -373,18 +390,32 @@ func (h *Handler) departmentInstructors(ctx context.Context, ids []string, depar
 }
 
 func (h *Handler) checkInstructor(ctx context.Context, id string) error {
+	_, err := h.instructorDepartments(ctx, id, true)
+	return err
+}
+
+func (h *Handler) instructorDepartments(ctx context.Context, id string, active bool) ([]int32, error) {
 	if id == "" {
-		return nil
+		return nil, nil
 	}
 	resp, err := h.users.UserFetchByUUID(ctx, connect.NewRequest(&mdm.UserFetchByUUIDRequest{Uuid: id}))
 	if err != nil && connect.CodeOf(err) != connect.CodeNotFound {
-		return directoryUnavailable()
+		return nil, directoryUnavailable()
 	}
-	if err != nil || resp.Msg.GetUser().GetStatus() != mdmenum.UserStatus_USER_STATUS_ACTIVE ||
-		!slices.Contains(resp.Msg.GetUser().GetRoles(), mdmenum.UserRole_USER_ROLE_TEACHER) {
-		return connect.NewError(connect.CodeInvalidArgument, errors.New("выберите действующего преподавателя из справочника"))
+	if !active && err != nil {
+		return nil, nil
 	}
-	return nil
+	if err != nil || active && (resp.Msg.GetUser().GetStatus() != mdmenum.UserStatus_USER_STATUS_ACTIVE ||
+		!slices.Contains(resp.Msg.GetUser().GetRoles(), mdmenum.UserRole_USER_ROLE_TEACHER)) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("выберите действующего преподавателя из справочника"))
+	}
+	var departments []int32
+	for _, department := range resp.Msg.GetDepartments() {
+		if service.IsDepartment(int32(department)) {
+			departments = append(departments, int32(department))
+		}
+	}
+	return departments, nil
 }
 
 func (h *Handler) WorkloadFetch(ctx context.Context, req *connect.Request[rpc.WorkloadFetchRequest]) (*connect.Response[rpc.WorkloadFetchResponse], error) {

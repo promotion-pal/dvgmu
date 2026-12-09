@@ -103,6 +103,9 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 		}
 	}
 	actor.CanFindSlots = actor.CanEdit || can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_TESTING, false)
+	if procedure == schedulaconnect.SchedulaServiceScheduleFetchProcedure && schedule.GetByGroup() && !schedule.GetUpcomingMoves() {
+		return actor, nil
+	}
 	if procedure == schedulaconnect.SchedulaServiceFeedbackFetchProcedure {
 		return actor, require(actor.CanViewFeedback)
 	}
@@ -114,7 +117,8 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 		if len(actor.AssignmentDepartments) > 0 {
 			switch procedure {
 			case schedulaconnect.SchedulaServiceScheduleFetchProcedure, schedulaconnect.SchedulaServiceDepartmentBoardFetchProcedure, schedulaconnect.SchedulaServiceDepartmentAssignProcedure,
-				schedulaconnect.SchedulaServiceChangeCreateProcedure, schedulaconnect.SchedulaServiceChangeQueueFetchProcedure:
+				schedulaconnect.SchedulaServiceCyclesFetchProcedure, schedulaconnect.SchedulaServiceCycleAssignProcedure,
+				schedulaconnect.SchedulaServiceChangeCreateProcedure, schedulaconnect.SchedulaServiceChangeOptionsFetchProcedure, schedulaconnect.SchedulaServiceChangeQueueFetchProcedure:
 				actor.ChangeReviewOnly = true
 				return actor, nil
 			}

@@ -2,7 +2,7 @@ import type { ComponentType } from "react";
 import type { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListIcon, ListTodoIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
 import { ACCESS } from "@/shared/config/access";
-import { FACILITIES_PERMISSIONS, PermissionSection, PURCHASE_SECTIONS, SCHEDULA_PERMISSIONS, permsFor, permsForAny } from "@/shared/config/permissions";
+import { FACILITIES_PERMISSIONS, PermissionSection, PURCHASE_SECTIONS, permsFor, permsForAny } from "@/shared/config/permissions";
 import { ROUTE } from "@/shared/config/path";
 
 interface NavItem {
@@ -13,7 +13,6 @@ interface NavItem {
     roles?: UserRole[];
     /** And/or only with one of these rights (ADMIN has all). */
     permissions?: string[];
-    anyAccess?: boolean;
 }
 
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
@@ -21,7 +20,6 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         label: "Студенту",
         items: [
             { title: "Заказать справку", url: ROUTE.MY.CERTIFICATE, icon: FileTextIcon, roles: [...ACCESS.STUDENT] },
-            { title: "Моё расписание", url: ROUTE.SCHEDULA, icon: CalendarDaysIcon, roles: [...ACCESS.STUDENT] },
         ],
     },
     {
@@ -46,7 +44,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     {
         label: "Учёба",
         items: [
-            { title: "Календарь занятий", url: ROUTE.SCHEDULA, icon: CalendarDaysIcon, roles: [...ACCESS.TEACHER], permissions: SCHEDULA_PERMISSIONS, anyAccess: true },
+            { title: "Календарь занятий", url: ROUTE.SCHEDULA, icon: CalendarDaysIcon },
             { title: "Отзывы о занятиях", url: ROUTE.SCHEDULA_FEEDBACK, icon: FileTextIcon, permissions: permsFor(PermissionSection.SCHEDULE_FEEDBACK) },
             { title: "Шахматка", url: ROUTE.SCHEDULA_PLANNER, icon: CalendarRangeIcon, permissions: [...permsFor(PermissionSection.SCHEDULE_DRAFTS), ...permsFor(PermissionSection.SCHEDULE_ASSIGNMENTS)] },
             { title: "Расписание групп (легаси)", url: ROUTE.STUDY.SCHEDULE, icon: CalendarDaysIcon, permissions: permsFor(PermissionSection.SCHEDULE) },
@@ -123,9 +121,7 @@ export const visibleGroups = (hasRole: HasRole, hasPermission: HasPermission) =>
         .map((group) => ({
             ...group,
             items: group.items.filter(
-                (item) => item.anyAccess
-                    ? hasRole(...(item.roles ?? [])) || hasPermission(...(item.permissions ?? []))
-                    : (!item.roles || hasRole(...item.roles)) && (!item.permissions || hasPermission(...item.permissions)),
+                (item) => (!item.roles || hasRole(...item.roles)) && (!item.permissions || hasPermission(...item.permissions)),
             ),
         }))
         .filter((group) => group.items.length > 0);

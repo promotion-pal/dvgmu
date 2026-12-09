@@ -30,7 +30,7 @@ func TestTeacherTransferReviewRoute(t *testing.T) {
 	mdmMux := http.NewServeMux()
 	var reviewRevoked atomic.Bool
 	mdmMux.Handle(mdmconnect.NewUserServiceHandler(testDirectory{transferReviewRevoked: &reviewRevoked}))
-	mdmMux.Handle(mdmconnect.NewUserDirectoryServiceHandler(testDirectory{}))
+	mdmMux.Handle(mdmconnect.NewUserDirectoryServiceHandler(testDirectory{sharedTeaching: true}))
 	mdm := httptest.NewServer(mdmMux)
 	t.Cleanup(mdm.Close)
 	users := mdmconnect.NewUserServiceClient(mdm.Client(), mdm.URL)
@@ -90,6 +90,30 @@ func TestTeacherTransferReviewRoute(t *testing.T) {
 	}
 	if _, err := client.ChangeOptionsFetch(ctx, signed(&rpc.ChangeOptionsFetchRequest{Date: day}, as("student"))); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("student form access: %v", err)
+	}
+	changeOptions := func(date string, kind scheduleenum.ChangeType) *rpc.ChangeOptionsFetchResponse {
+		t.Helper()
+		result, err := client.ChangeOptionsFetch(ctx, signed(&rpc.ChangeOptionsFetchRequest{Date: date, EventId: event.Id, Type: kind}, as("teacher")))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result.Msg
+	}
+	const (
+		moveKind       = scheduleenum.ChangeType_CHANGE_TYPE_MOVE
+		roomKind       = scheduleenum.ChangeType_CHANGE_TYPE_ROOM
+		instructorKind = scheduleenum.ChangeType_CHANGE_TYPE_INSTRUCTOR
+	)
+	if options := changeOptions(day, roomKind); len(options.Rooms) != 0 {
+		t.Fatalf("busy room visible at original time: %v", options)
+	}
+	if options := changeOptions(day, instructorKind); len(options.Instructors) != 0 {
+		t.Fatalf("busy instructor visible at original time: %v", options)
+	}
+	if _, err := client.ChangeOptionsFetch(ctx, signed(&rpc.ChangeOptionsFetchRequest{
+		Date: day, EventId: foreign.Id, Type: moveKind,
+	}, as("teacher"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("teacher queried options for another instructor's event: %v", err)
 	}
 	if _, err := client.ChangeQueueFetch(ctx, signed(&rpc.ChangeQueueFetchRequest{}, as("student"))); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("student queue access: %v", err)
@@ -155,12 +179,26 @@ func TestTeacherTransferReviewRoute(t *testing.T) {
 	}
 
 	blocker := publish(save("teacher-2", "402", 4, targetDay, targetMinute, "r2"))
+	hasSlot := func(options *rpc.ChangeOptionsFetchResponse, room string) bool {
+		return slices.ContainsFunc(options.Slots, func(slot *rpc.ChangeSlot) bool {
+			return slot.StartMinute == targetMinute && slices.Contains(slot.RoomIds, room)
+		})
+	}
+	if options := changeOptions(targetDay, moveKind); hasSlot(options, "r2") || !hasSlot(options, "r1") {
+		t.Fatalf("move slot includes occupied room or omits free room: %v", options)
+	}
+	if options := changeOptions("2026-11-26", moveKind); !hasSlot(options, "r2") {
+		t.Fatalf("room missing from slots on another date: %v", options)
+	}
 	if blocked, err := client.ChangeCreate(ctx, signed(move, as("teacher"))); err != nil || blocked.Msg.Change != nil || len(blocked.Msg.Issues) == 0 {
 		t.Fatalf("conflict at submission: %v, %v", blocked, err)
 	}
 	queue("teacher", nil, 0, false)
 	cancel(blocker)
 	draftBlocker := save("teacher-2", "402", 4, targetDay, targetMinute, "r2")
+	if options := changeOptions(targetDay, moveKind); hasSlot(options, "r2") {
+		t.Fatalf("slot occupied by a draft is visible: %v", options)
+	}
 
 	created := submit()
 	if created.Before.Room.Id != "r1" || created.After.Room.Id != "r2" || created.After.Details.Date != targetDay ||
@@ -218,6 +256,12 @@ func TestTeacherTransferReviewRoute(t *testing.T) {
 	if _, err := decide("reviewer", true, 3, ""); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("replayed final approval: %v", err)
 	}
+	if options := changeOptions(targetDay, roomKind); len(options.Rooms) != 1 || options.Rooms[0].Id != "r1" {
+		t.Fatalf("free replacement room is missing: %v", options)
+	}
+	if options := changeOptions(targetDay, instructorKind); len(options.Instructors) != 1 || options.Instructors[0].Id != "teacher-2" {
+		t.Fatalf("free replacement instructor is missing: %v", options)
+	}
 	public, err := client.PublicScheduleFetch(ctx, signed(&rpc.PublicScheduleFetchRequest{Filter: &pb.ScheduleFilter{DateFrom: targetDay, Group: "301"}}, map[string]string{"Authorization": "Bearer " + token}))
 	if err != nil || len(public.Msg.Events) != 1 || public.Msg.Events[0].Id != event.Id || public.Msg.Events[0].StartMinute != targetMinute ||
 		public.Msg.Events[0].Room != "102" {
@@ -238,9 +282,12 @@ func TestTeacherTransferReviewRoute(t *testing.T) {
 
 	move.Revision, move.Type, move.RoomId = event.Revision+1, scheduleenum.ChangeType_CHANGE_TYPE_ROOM, "r1"
 	submit()
-	if result, err := decide("kafedra-reviewer", false, 1, ""); err != nil ||
+	if _, err := decide("kafedra-reviewer", false, 1, "  "); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("department rejection without comment: %v", err)
+	}
+	if result, err := decide("kafedra-reviewer", false, 1, "Аудитория нужна кафедре"); err != nil ||
 		result.GetChange().GetStatus() != scheduleenum.ChangeStatus_CHANGE_STATUS_REJECTED || len(result.Change.Reviews) != 1 {
-		t.Fatalf("department rejection without comment: %v, %v", result, err)
+		t.Fatalf("department rejection with comment: %v, %v", result, err)
 	}
 	queue("teacher", new(scheduleenum.ChangeStatus_CHANGE_STATUS_REJECTED), 1, false)
 	submit()

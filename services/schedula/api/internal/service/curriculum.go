@@ -19,13 +19,13 @@ import (
 )
 
 func facultyProto(f curriculum.Faculty) *rpc.Faculty {
-	return &rpc.Faculty{Id: f.ID, Name: f.Name, SeniorFrom: f.SeniorFrom, Revision: f.Revision}
+	return &rpc.Faculty{Id: f.ID, Name: f.Name, Revision: f.Revision}
 }
 
-func coursePlanProto(p curriculum.CoursePlan, faculty curriculum.Faculty) *rpc.CoursePlan {
+func coursePlanProto(p curriculum.CoursePlan) *rpc.CoursePlan {
 	out := &rpc.CoursePlan{
 		Id: p.ID, Revision: p.Revision, TermId: p.TermID, FacultyId: p.FacultyID,
-		Course: p.Course, Senior: curriculum.IsSenior(p.Course, faculty.SeniorFrom), Groups: p.Groups,
+		Course: p.Course, Groups: p.Groups,
 		DateFrom: p.DateFrom.Format(time.DateOnly), DateTo: p.DateTo.Format(time.DateOnly),
 	}
 	for _, d := range p.Disciplines {
@@ -55,13 +55,11 @@ func (s *Service) CoursePlans(ctx context.Context, term string) (*rpc.CoursePlan
 		return nil, err
 	}
 	out := &rpc.CoursePlanFetchResponse{}
-	byID := make(map[string]curriculum.Faculty)
 	for _, f := range faculties {
 		out.Faculties = append(out.Faculties, facultyProto(f))
-		byID[f.ID] = f
 	}
 	for _, p := range plans {
-		out.Plans = append(out.Plans, coursePlanProto(p, byID[p.FacultyID]))
+		out.Plans = append(out.Plans, coursePlanProto(p))
 	}
 	return out, nil
 }
@@ -74,13 +72,7 @@ func (s *Service) SaveFaculty(ctx context.Context, in *rpc.Faculty) (*rpc.Facult
 	if !named(in.GetId(), in.GetName()) || len(in.Name) > 128 || in.Revision < 0 {
 		return nil, invalid("укажите факультет")
 	}
-	f := curriculum.Faculty{ID: in.Id, Name: strings.TrimSpace(in.Name), SeniorFrom: in.SeniorFrom, Revision: in.Revision + 1}
-	if f.SeniorFrom == 0 {
-		f.SeniorFrom = curriculum.DefaultSeniorFrom
-	}
-	if f.SeniorFrom < 1 || f.SeniorFrom > 6 {
-		return nil, invalid("выберите начальный старший курс от 1 до 6")
-	}
+	f := curriculum.Faculty{ID: in.Id, Name: strings.TrimSpace(in.Name), Revision: in.Revision + 1}
 	err := s.store.Write(ctx, func(tx *storage.Storage) error {
 		rows, err := tx.Faculties(ctx)
 		if err != nil {
@@ -145,7 +137,6 @@ func (s *Service) SaveCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.
 	if err != nil {
 		return nil, err
 	}
-	var faculty curriculum.Faculty
 	err = s.store.Write(ctx, func(tx *storage.Storage) error {
 		subjects := make([]string, 0, len(p.Disciplines))
 		for _, d := range p.Disciplines {
@@ -180,13 +171,7 @@ func (s *Service) SaveCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.
 		if err != nil {
 			return err
 		}
-		for _, f := range faculties {
-			if f.ID == p.FacultyID {
-				faculty = f
-				break
-			}
-		}
-		if faculty.ID == "" {
+		if !slices.ContainsFunc(faculties, func(f curriculum.Faculty) bool { return f.ID == p.FacultyID }) {
 			return invalid("выберите факультет из справочника")
 		}
 		plans, err := tx.CoursePlans(ctx, p.TermID)
@@ -209,7 +194,7 @@ func (s *Service) SaveCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.
 						d.InstructorID = instructors[[2]string{d.ID, d.SubjectID}]
 					}
 				}
-				if proto.Equal(coursePlanProto(p, faculty), coursePlanProto(other, faculty)) {
+				if proto.Equal(coursePlanProto(p), coursePlanProto(other)) {
 					return nil
 				}
 				revision = other.Revision
@@ -242,7 +227,7 @@ func (s *Service) SaveCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.
 	if err != nil {
 		return nil, err
 	}
-	return coursePlanProto(p, faculty), nil
+	return coursePlanProto(p), nil
 }
 
 func syncPlanWorkload(ctx context.Context, tx *storage.Storage, p curriculum.CoursePlan) error {
@@ -254,13 +239,12 @@ func syncPlanWorkload(ctx context.Context, tx *storage.Storage, p curriculum.Cou
 	for _, row := range rows {
 		existing[[2]string{*row.DisciplineID, row.Audiences[0].Group}] = row
 	}
-	durations := AcademicDurations()
 	for _, d := range p.Disciplines {
 		for _, group := range p.Groups {
 			key := [2]string{d.ID, group}
 			old, found := existing[key]
 			row := models.WorkloadItem{ID: old.ID, Revision: old.Revision + 1, TermID: p.TermID, SubjectID: d.SubjectID, Type: d.Type, DepartmentID: d.DepartmentID, InstructorID: d.InstructorID,
-				DateFrom: p.DateFrom, DateTo: p.DateTo, PlannedHours: d.PlannedHours, HoursPerClass: d.HoursPerClass, DurationMinutes: durations[d.HoursPerClass-1],
+				DateFrom: p.DateFrom, DateTo: p.DateTo, PlannedHours: d.PlannedHours, HoursPerClass: d.HoursPerClass, DurationMinutes: workloadDuration(d.Type, d.HoursPerClass),
 				Audiences: []models.Audience{{Group: group, Subgroup: d.Subgroup, Course: p.Course}}, CoursePlanID: &p.ID, DisciplineID: &d.ID}
 			if found {
 				delete(existing, key)
@@ -269,6 +253,9 @@ func syncPlanWorkload(ctx context.Context, tx *storage.Storage, p curriculum.Cou
 				sameDepartment := old.DepartmentID == row.DepartmentID
 				if used > row.PlannedHours || used > 0 && (!sameDiscipline || old.InstructorID != row.InstructorID || !sameDepartment && old.DepartmentID != 0) {
 					return planConflict("у группы " + group + " уже размещены часы по этой позиции")
+				}
+				if err := guardCycleWorkload(ctx, tx, old, row); err != nil {
+					return err
 				}
 				if sameDiscipline && sameDepartment && old.InstructorID == row.InstructorID && old.PlannedHours == row.PlannedHours && old.HoursPerClass == row.HoursPerClass &&
 					old.DateFrom.Equal(row.DateFrom) && old.DateTo.Equal(row.DateTo) {

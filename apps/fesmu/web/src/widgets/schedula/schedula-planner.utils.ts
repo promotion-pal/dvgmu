@@ -1,7 +1,7 @@
 import { Recurrence } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { Audience, Event, Subject } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
-import type { DayGap } from "@fesmu/contract/schedula/service/schedula.service_pb";
-import { timeLabel } from "./schedula.utils";
+import type { DayGap, ResourceOption } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import { eventInstructors, timeLabel } from "./schedula.utils";
 
 export { TEACHING_DEPARTMENT_OPTIONS as departments } from "@/shared/config/departments";
 
@@ -19,6 +19,21 @@ export const weekdays = ["", "Понедельник", "Вторник", "Сре
 export const audienceName = (a: Audience) => a.group + (a.subgroup ? " / " + a.subgroup : "");
 export const eventTime = (event: Event) => timeLabel(event.details!.startMinute!) + "–" + timeLabel(event.details!.startMinute! + event.details!.durationMinutes);
 export const weekName = (value: Recurrence) => weeks.find(w => w.value === value)?.label;
+export const roomCapacityLabel = (capacity?: number) => capacity ? `Вместимость · ${capacity} мест` : "Вместимость не указана";
+
+export function availableDepartmentResources(options: ResourceOption[], assignedIds: string[]) {
+    return options.filter(option => !option.blocker || assignedIds.includes(option.id));
+}
+
+export function removalAssignmentWarning(events: Event[]) {
+    const instructor = events.some(event => eventInstructors(event).length > 0);
+    const room = events.some(event => event.roomAllocations.length > 0 ||
+        !!(event.room?.id || event.details?.roomId) && !event.room?.remote);
+    if (instructor && room) return "Уже назначены преподаватель и аудитория. При снятии эти назначения будут сброшены.";
+    if (instructor) return "Уже назначен преподаватель. При снятии его назначение будет сброшено.";
+    if (room) return "Уже назначена аудитория. При снятии её назначение будет сброшено.";
+}
+
 export const weekdayOf = (date: string) => new Date(date + "T00:00:00Z").getUTCDay();
 export function weekMatches(date: string, from: string, rhythm: Recurrence) {
     const week = 1 + Math.floor(((Date.parse(date) - Date.parse(from)) / 86400000 + (weekdayOf(from) + 6) % 7) / 7);

@@ -12,6 +12,7 @@ import (
 	"connectrpc.com/connect"
 	"gorm.io/gorm"
 
+	"dvgmu/schedula/internal/curriculum"
 	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/storage"
 	pb "fesmu/contract/schedula/entity"
@@ -61,7 +62,7 @@ func (a Actor) CanRequestChange() bool {
 }
 
 func (a Actor) CanOpenChangeQueue() bool {
-	return a.CanRequestChange() || a.CanReviewTransfers
+	return a.CanRequestChange() || a.CanReviewTransfers || a.CanFindSlots
 }
 
 type Service struct {
@@ -84,6 +85,9 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 		e, err := c.event(in.Details)
 		if err != nil {
 			return err
+		}
+		if e.Type == scheduleenum.EventType_EVENT_TYPE_CYCLE || curriculum.IsCycle(e.Type) && in.Series != nil {
+			return invalid("разместите цикл из нагрузки")
 		}
 		if e.Type == scheduleenum.EventType_EVENT_TYPE_LECTURE {
 			e.AttendanceOverride = new(e.ExpectedAttendance)
@@ -116,6 +120,14 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 		}
 		if err := requireRevision(current, in.Revision, draft); err != nil {
 			return err
+		}
+		if current.CycleID != nil {
+			return invalid("изменяйте размещение во вкладке циклов")
+		}
+		if current.SeriesID != nil && (curriculum.IsCycle(current.Type) || curriculum.IsCycle(e.Type)) &&
+			(e.Type != current.Type || e.Date == nil || current.Date == nil || !e.Date.Equal(*current.Date) ||
+				e.TermID != current.TermID || e.SubjectID != current.SubjectID || !slices.Equal(e.Audiences, current.Audiences)) {
+			return invalid("изменяйте даты дней клинического цикла через перенос")
 		}
 		if current.DepartmentID != 0 {
 			if current.Timed() || e.SubjectID != current.SubjectID || e.TermID != current.TermID || e.RoomID != nil || e.InstructorID != "" {
@@ -168,12 +180,56 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 }
 
 func validateDraftDates(ctx context.Context, tx *storage.Storage, events []models.Event) error {
+	var dates []time.Time
+	groups := map[string]bool{}
+	var instructors []string
 	for _, event := range events {
 		if reason := event.Room.Unavailable(event.Date); reason != "" {
 			return connect.NewError(connect.CodeFailedPrecondition, errors.New(reason))
 		}
+		if event.Date != nil {
+			dates = append(dates, *event.Date)
+			for _, id := range event.InstructorIDs() {
+				if !slices.Contains(instructors, id) {
+					instructors = append(instructors, id)
+				}
+			}
+			for _, a := range event.Audiences {
+				groups[a.Group] = true
+			}
+		}
 	}
-	return rejectUnavailableDates(ctx, tx, events)
+	if err := rejectUnavailableDates(ctx, tx, events); err != nil {
+		return err
+	}
+	if len(dates) == 0 {
+		return nil
+	}
+	var names []string
+	for group := range groups {
+		names = append(names, group)
+	}
+	checkOrdinary := len(instructors) > 0 || slices.ContainsFunc(events, func(e models.Event) bool { return curriculum.IsCycle(e.Type) })
+	occupied, err := tx.CycleReservations(ctx, dates, names, instructors, checkOrdinary)
+	if err != nil {
+		return err
+	}
+	byDay := eventsByDate(occupied)
+	for _, e := range events {
+		if e.Timed() {
+			for _, id := range e.InstructorIDs() {
+				if problem := instructorLimit(e, id, byDay[*e.Date]); problem != "" {
+					return planConflict(e.Date.Format(time.DateOnly) + " · " + problem)
+				}
+			}
+		}
+		if e.Date != nil && slices.ContainsFunc(byDay[*e.Date], func(other models.Event) bool {
+			return e.ID != other.ID && cycleDayConflict(e, other)
+		}) {
+			return planConflict(e.Date.Format(time.DateOnly) + " · " + cycleDayOccupied)
+		}
+	}
+	return nil
 }
 
 // Check the expanded dates before writing any member of a draft series.
@@ -222,6 +278,9 @@ func (s *Service) Publish(ctx context.Context, in *rpc.EventPublishRequest) (*rp
 		e, err := eventByID(ctx, tx, in.Id)
 		if err != nil {
 			return err
+		}
+		if e.CycleID != nil {
+			return invalid("цикл публикуется после назначения ресурсов кафедрой")
 		}
 		if err := requireRevision(e, in.Revision, draft); err != nil {
 			return err

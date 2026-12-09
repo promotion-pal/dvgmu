@@ -35,15 +35,15 @@ func TestCoursePlanPlacement(t *testing.T) {
 	const classes = scheduleenum.PeriodType_PERIOD_TYPE_CLASSES
 	const holidays = scheduleenum.PeriodType_PERIOD_TYPE_HOLIDAYS
 	site := &pb.Site{Id: "site", Name: "Корпус", Address: "Адрес"}
-	err := svc.SaveCatalog(ctx, &pb.Catalog{Terms: []*pb.Term{{Id: "term", Name: "Семестр", DateFrom: start, DateTo: end}}, Subjects: []*pb.Subject{{Id: "anatomy", Name: "Анатомия"}, {Id: "chem", Name: "Химия"}}, Sites: []*pb.Site{site}, Rooms: []*pb.Room{{Id: "room", Name: "101", Site: site, Capacity: 40, OpensAt: 480, ClosesAt: 1140}}})
+	err := svc.SaveCatalog(ctx, &pb.Catalog{Terms: []*pb.Term{{Id: "term", Name: "Семестр", DateFrom: start, DateTo: end}}, Subjects: []*pb.Subject{{Id: "anatomy", Name: "Анатомия"}, {Id: "chem", Name: "Химия"}, {Id: "simulation", Name: "Учебная симуляция"}}, Sites: []*pb.Site{site}, Rooms: []*pb.Room{{Id: "room", Name: "101", Site: site, Capacity: 40, OpensAt: 480, ClosesAt: 1140}}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	faculty, err := svc.SaveFaculty(ctx, &rpc.Faculty{Id: "medicine", Name: "Лечебное дело"})
-	if err != nil || faculty.GetSeniorFrom() != 4 {
-		t.Fatalf("default senior course %v %v", faculty, err)
+	if err != nil {
+		t.Fatal(err)
 	}
-	second, err := svc.SaveFaculty(ctx, &rpc.Faculty{Id: "pediatrics", Name: "Педиатрия", SeniorFrom: 5})
+	second, err := svc.SaveFaculty(ctx, &rpc.Faculty{Id: "pediatrics", Name: "Педиатрия"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,8 +62,8 @@ func TestCoursePlanPlacement(t *testing.T) {
 		t.Fatalf("saved a discipline without a department: %v", err)
 	}
 	plan, err := svc.SaveCoursePlan(ctx, input)
-	if err != nil || !plan.GetSenior() {
-		t.Fatalf("course plan %v %v", plan, err)
+	if err != nil {
+		t.Fatal(err)
 	}
 	retry, err := svc.SaveCoursePlan(ctx, input)
 	if err != nil || !proto.Equal(plan, retry) {
@@ -75,9 +75,15 @@ func TestCoursePlanPlacement(t *testing.T) {
 		t.Fatalf("duplicate group %v", err)
 	}
 	wrong.Groups = []string{"504"}
-	pediatric, err := svc.SaveCoursePlan(ctx, wrong)
-	if err != nil || pediatric.GetSenior() {
-		t.Fatalf("faculty-specific senior threshold %v %v", pediatric, err)
+	if _, err := svc.SaveCoursePlan(ctx, wrong); err != nil {
+		t.Fatal(err)
+	}
+	custom, err := svc.SaveWorkload(ctx, &rpc.WorkloadItem{
+		TermId: "term", SubjectId: "simulation", Type: scheduleenum.EventType_EVENT_TYPE_CLASS, DepartmentId: plannerDepartment,
+		Audiences: []*pb.Audience{{Group: "417", Course: 4}}, PlannedHours: 2, HoursPerClass: 2,
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 	lookup := func() map[[2]string]*rpc.WorkloadItem {
 		t.Helper()
@@ -97,8 +103,11 @@ func TestCoursePlanPlacement(t *testing.T) {
 	}
 	all := lookup()
 	item := all[[2]string{"401", "anatomy"}]
-	if len(all) != 6 || item.GetCoursePlanId() != plan.Id || item.GetFacultyName() != faculty.Name || !item.GetSenior() || item.PlannedHours != 8 || item.DateFrom != start || item.Audiences[0].Course != 4 {
+	if len(all) != 7 || item.GetCoursePlanId() != plan.Id || item.GetFacultyName() != faculty.Name || item.PlannedHours != 8 || item.DateFrom != start || item.Audiences[0].Course != 4 {
 		t.Fatalf("inherited items %v", all)
+	}
+	if !proto.Equal(all[[2]string{"417", "simulation"}], custom) || custom.CoursePlanId != "" {
+		t.Fatalf("group-specific workload was not independent of curriculum: %v", all)
 	}
 	if _, err := svc.SaveWorkload(ctx, item); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("direct workload edit %v", err)
@@ -157,8 +166,11 @@ func TestCoursePlanPlacement(t *testing.T) {
 	}
 	all = lookup()
 	row := all[[2]string{"401", "anatomy"}]
-	if len(all) != 6 || row.Id != item.Id || row.PlannedHours != 10 || row.DraftHours != 2 || all[[2]string{"409", "anatomy"}].PlannedHours != 10 || all[[2]string{"417", "chem"}] != nil {
+	if len(all) != 7 || row.Id != item.Id || row.PlannedHours != 10 || row.DraftHours != 2 || all[[2]string{"409", "anatomy"}].PlannedHours != 10 || all[[2]string{"417", "chem"}] != nil {
 		t.Fatalf("update propagation %v", all)
+	}
+	if !proto.Equal(all[[2]string{"417", "simulation"}], custom) {
+		t.Fatal("plan update changed the standalone workload")
 	}
 	catalog, err := svc.Catalog(ctx, true)
 	if err != nil || len(catalog.Periods) != 6 {
@@ -177,7 +189,7 @@ func TestCoursePlanPlacement(t *testing.T) {
 	if err := svc.SaveCatalog(ctx, &pb.Catalog{Periods: []*pb.AcademicPeriod{span}}); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("direct period edit %v", err)
 	}
-	faculty.SeniorFrom = 5
+	faculty.Name = "Лечебный факультет"
 	if _, err := svc.SaveFaculty(ctx, faculty); err != nil {
 		t.Fatal(err)
 	}
@@ -186,12 +198,12 @@ func TestCoursePlanPlacement(t *testing.T) {
 		t.Fatalf("fetch %v %v", fetched, err)
 	}
 	for _, p := range fetched.Plans {
-		if p.Senior || p.Id == plan.Id && p.Revision != updated.Revision {
-			t.Fatalf("plan after threshold change %v", p)
+		if p.Id == plan.Id && p.Revision != updated.Revision {
+			t.Fatalf("plan after faculty rename %v", p)
 		}
 	}
-	if lookup()[[2]string{"401", "anatomy"}].Senior {
-		t.Fatal("old senior rule in chessboard")
+	if lookup()[[2]string{"401", "anatomy"}].FacultyName != faculty.Name {
+		t.Fatal("faculty rename did not propagate to workload")
 	}
 }
 

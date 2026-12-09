@@ -11,16 +11,17 @@ interface SelectFieldProps<T extends string | number> {
     placeholder?: string;
     required?: boolean;
     disabled?: boolean;
+    modal?: boolean;
 }
 
 export function SchedulaSelect<T extends string | number>(props: SelectFieldProps<T>) {
-    const { label, options, value, defaultValue, onChange, name, placeholder, required, disabled } = props;
+    const { label, options, value, defaultValue, onChange, name, placeholder, required, disabled, modal } = props;
     const id = useId();
     const [selection, setSelection] = useState(defaultValue);
     const selected = "value" in props ? value : selection;
     return <div className="grid min-w-0 gap-1 text-sm">
         <label htmlFor={id}>{label}</label>
-        <SearchableFilterSelect id={id} label={label} name={name} required={required} disabled={disabled} emptyLabel={placeholder}
+        <SearchableFilterSelect id={id} label={label} name={name} required={required} disabled={disabled} emptyLabel={placeholder} modal={modal}
             values={selected === undefined ? [] : [String(selected)]} triggerClassName="w-full min-w-0 max-w-none"
             options={options.map((option) => ({ ...option, value: String(option.value) }))}
             onChange={([next]) => {

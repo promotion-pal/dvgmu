@@ -22,20 +22,35 @@ const (
 	schedulingStage = scheduleenum.ChangeStage_CHANGE_STAGE_SCHEDULING
 )
 
+type InstructorDepartmentsFetch func(context.Context, string, bool) ([]int32, error)
+
 func isMove(kind scheduleenum.ChangeType) bool {
 	return kind == scheduleenum.ChangeType_CHANGE_TYPE_MOVE || kind == scheduleenum.ChangeType_CHANGE_TYPE_ROOM
 }
 
 func (a Actor) CanCreateChange(in *rpc.ChangeCreateRequest) bool {
+	if in.Type == slotChange {
+		return in.RequestingDepartmentId == 0 && a.CanFindSlots
+	}
 	if in.RequestingDepartmentId != 0 {
 		return in.Type == scheduleenum.ChangeType_CHANGE_TYPE_MOVE && slices.Contains(a.AssignmentDepartments, in.RequestingDepartmentId)
 	}
-	kind := in.Type
-	return a.CanReviewChanges || a.Teacher && (isMove(kind) || !a.personalOnly())
+	return a.CanRequestChange()
 }
 
-func transferReviewRoute(actor Actor, event models.Event, groups []Group) []models.ChangeReviewStep {
-	route := []models.ChangeReviewStep{{Stage: departmentStage, Scopes: append([]int32{}, actor.Departments...)}}
+func departmentReviewSteps(departments []int32, requestingDepartment int32) []models.ChangeReviewStep {
+	departments = slices.Clone(departments)
+	slices.Sort(departments)
+	var route []models.ChangeReviewStep
+	for _, department := range slices.Compact(departments) {
+		if department != requestingDepartment && IsDepartment(department) {
+			route = append(route, models.ChangeReviewStep{Stage: departmentStage, Scopes: []int32{department}})
+		}
+	}
+	return route
+}
+
+func transferReviewRoute(route []models.ChangeReviewStep, event models.Event, groups []Group, requireSchedulingReview bool) []models.ChangeReviewStep {
 	faculties := make(map[int32]bool)
 	for _, audience := range event.Audiences {
 		known := false
@@ -56,7 +71,25 @@ func transferReviewRoute(actor Actor, event models.Event, groups []Group) []mode
 		}
 		route = append(route, models.ChangeReviewStep{Stage: deaneryStage, Scopes: scopes})
 	}
-	return append(route, models.ChangeReviewStep{Stage: schedulingStage, Scopes: []int32{}})
+	if requireSchedulingReview {
+		route = append(route, models.ChangeReviewStep{Stage: schedulingStage, Scopes: []int32{}})
+	}
+	return route
+}
+
+func reviewRoomDepartments(ctx context.Context, tx *storage.Storage, event models.Event, kind scheduleenum.ChangeType) ([]int32, error) {
+	switch kind {
+	case scheduleenum.ChangeType_CHANGE_TYPE_INSTRUCTOR:
+		return nil, nil
+	case scheduleenum.ChangeType_CHANGE_TYPE_ROOM:
+		return tx.RoomDepartments(ctx, []string{event.Room.ID})
+	default:
+		var rooms []string
+		for _, room := range event.RoomUses() {
+			rooms = append(rooms, room.RoomID)
+		}
+		return tx.RoomDepartments(ctx, rooms)
+	}
 }
 
 func currentReview(change models.Change) models.ChangeReviewStep {
@@ -117,6 +150,9 @@ func accessibleChange(change models.Change, actor Actor) *pb.Change {
 	if change.Status == pending {
 		result.Stage = currentReview(change).Stage
 	}
+	for _, step := range change.ReviewRoute {
+		result.ReviewRoute = append(result.ReviewRoute, step.Stage)
+	}
 	for _, review := range change.Reviews {
 		result.Reviews = append(result.Reviews, &pb.ChangeReview{
 			Stage: review.Stage, ReviewerId: review.ReviewerID, ReviewerName: review.ReviewerName,
@@ -149,11 +185,11 @@ func (s *Service) ChangeQueue(ctx context.Context, in *rpc.ChangeQueueFetchReque
 	return result, nil
 }
 
-func (s *Service) ChangeOptions(ctx context.Context, day string, actor Actor) (*rpc.ChangeOptionsFetchResponse, error) {
+func (s *Service) ChangeOptions(ctx context.Context, in *rpc.ChangeOptionsFetchRequest, actor Actor) (*rpc.ChangeOptionsFetchResponse, error) {
 	if !actor.Teacher {
 		return nil, denied()
 	}
-	dayDate, err := date(day)
+	dayDate, err := date(in.Date)
 	if err != nil || dayDate.Weekday() == time.Sunday {
 		return nil, invalid("выберите дату занятия")
 	}
@@ -167,7 +203,7 @@ func (s *Service) ChangeOptions(ctx context.Context, day string, actor Actor) (*
 		item.InstructorName = actor.Name
 		result.Events = append(result.Events, item)
 	}
-	if len(events) > 0 {
+	if len(events) > 0 && !in.EventsOnly {
 		if err := s.store.RefreshRooms(ctx); err != nil {
 			return nil, err
 		}

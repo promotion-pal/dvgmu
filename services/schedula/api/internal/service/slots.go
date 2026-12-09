@@ -58,6 +58,9 @@ func (s *Service) Slots(ctx context.Context, in *rpc.SlotsFetchRequest, canEdit 
 	if in.ExcludeEventId != "" && !canEdit {
 		return nil, denied()
 	}
+	if in.ForProposal && in.ExcludeEventId != "" {
+		return nil, invalid("при подборе для нового события нельзя исключить занятие")
+	}
 	from, to, err := dateRange(in.DateFrom, in.DateTo, 31)
 	if err != nil {
 		return nil, err
@@ -70,14 +73,16 @@ func (s *Service) Slots(ctx context.Context, in *rpc.SlotsFetchRequest, canEdit 
 	if err != nil {
 		return nil, err
 	}
+	if in.ForProposal && details.Room.Remote() {
+		return nil, invalid("выберите очную аудиторию")
+	}
 	groups, err := s.groups(ctx)
 	if err != nil {
 		return nil, err
 	}
-	details = attendance(details, groups)
 	term := c.terms[details.TermID]
-	if from.Before(term.DateFrom) || to.After(term.DateTo) || details.DurationMinutes <= 0 || details.ExpectedAttendance <= 0 {
-		return nil, invalid("укажите длительность, число участников и период в пределах семестра")
+	if from.Before(term.DateFrom) || to.After(term.DateTo) || details.DurationMinutes <= 0 {
+		return nil, invalid("укажите длительность и период в пределах семестра")
 	}
 	var original models.Event
 	if in.ExcludeEventId != "" {
@@ -95,7 +100,22 @@ func (s *Service) Slots(ctx context.Context, in *rpc.SlotsFetchRequest, canEdit 
 	if err != nil {
 		return nil, err
 	}
-	events, err := s.store.OccupiedEvents(ctx, dates, canEdit)
+	scope := slotScope{includeDrafts: canEdit}
+	var roster map[time.Time]placementAttendance
+	if in.ForProposal {
+		details.DepartmentID = details.Subject.DepartmentID
+		scope = slotProposalScope(!canEdit)
+		roster, err = loadPlacementAttendance(ctx, s.store, dates, details.Audiences, groups)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		details = attendance(details, groups)
+		if details.ExpectedAttendance == 0 {
+			return nil, invalid("укажите число участников")
+		}
+	}
+	events, err := s.store.OccupiedEvents(ctx, dates, scope.includeDrafts)
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +127,7 @@ func (s *Service) Slots(ctx context.Context, in *rpc.SlotsFetchRequest, canEdit 
 			return nil, err
 		}
 	}
-	return catalogFromRows(rows).availableSlots(details, original, from, to, eventsByDate(events)), nil
+	return catalogFromRows(rows).availableSlots(details, original, from, to, eventsByDate(events), roster, scope), nil
 }
 
 func eventsByDate(events []models.Event) map[time.Time][]models.Event {
@@ -120,7 +140,7 @@ func eventsByDate(events []models.Event) map[time.Time][]models.Event {
 	return days
 }
 
-func (c catalog) availableSlots(details, original models.Event, from, to time.Time, days map[time.Time][]models.Event) *rpc.SlotsFetchResponse {
+func (c catalog) availableSlots(details, original models.Event, from, to time.Time, days map[time.Time][]models.Event, roster map[time.Time]placementAttendance, scope slotScope) *rpc.SlotsFetchResponse {
 	rooms := slices.DeleteFunc(slices.Clone(c.Rooms), func(room models.Room) bool { return room.Remote() && !original.Room.Remote() })
 	if details.RoomID != nil {
 		rooms = []models.Room{details.Room}
@@ -155,6 +175,7 @@ func (c catalog) availableSlots(details, original models.Event, from, to time.Ti
 	}
 	result := &rpc.SlotsFetchResponse{}
 	blockers := make(map[scheduleenum.IssueType]bool)
+	requested := details.ExpectedAttendance
 	for day := from; !day.After(to); day = day.AddDate(0, 0, 1) {
 		if day.Weekday() == time.Sunday {
 			kind := scheduleenum.IssueType_ISSUE_TYPE_TIME
@@ -165,6 +186,7 @@ func (c catalog) availableSlots(details, original models.Event, from, to time.Ti
 			continue
 		}
 		dailyStarts := starts
+		details.ExpectedAttendance = slotAttendance(requested, roster[day])
 		preferredDay := preferredDate != nil && day.Equal(*preferredDate)
 		if preferredDay {
 			dailyStarts = preferredStarts
@@ -180,7 +202,7 @@ func (c catalog) availableSlots(details, original models.Event, from, to time.Ti
 				if details.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE && (point == "" || (siteID != "" && siteID != room.SiteID)) {
 					details.MeetingPoint = room.Site.MeetingPoint
 				}
-				issues := c.check(details, days[day])
+				issues := c.checkSlot(details, days[day], scope)
 				for _, issue := range issues {
 					if !blockers[issue.Type] {
 						blockers[issue.Type] = true

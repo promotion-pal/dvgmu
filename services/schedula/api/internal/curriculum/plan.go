@@ -9,20 +9,23 @@ import (
 	scheduleenum "fesmu/contract/schedula/enum"
 )
 
-const DefaultSeniorFrom int32 = 4
+const CycleHoursPerDay = 16
 
-type Faculty struct {
-	ID         string
-	Name       string
-	SeniorFrom int32
-	Revision   int32
+func IsCycle(kind scheduleenum.EventType) bool {
+	return kind == scheduleenum.EventType_EVENT_TYPE_CYCLE || kind == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE
 }
 
-func IsSenior(course, seniorFrom int32) bool {
-	if seniorFrom == 0 {
-		seniorFrom = DefaultSeniorFrom
+func HoursLimit(kind scheduleenum.EventType, ordinary int) int {
+	if IsCycle(kind) {
+		return CycleHoursPerDay
 	}
-	return course >= seniorFrom
+	return ordinary
+}
+
+type Faculty struct {
+	ID       string
+	Name     string
+	Revision int32
 }
 
 type CoursePlan struct {
@@ -77,8 +80,8 @@ func (p *CoursePlan) Validate(termFrom, termTo time.Time, durations int) error {
 	ids := make(map[string]bool)
 	for _, d := range p.Disciplines {
 		if d.ID == "" || len(d.ID) > 128 || ids[d.ID] || d.SubjectID == "" || (d.DepartmentID == 0 && strings.TrimSpace(d.InstructorID) == "") ||
-			d.Type < scheduleenum.EventType_EVENT_TYPE_LECTURE || d.Type > scheduleenum.EventType_EVENT_TYPE_COMPUTER_CLASS_TEST ||
-			d.PlannedHours < 1 || d.HoursPerClass < 1 || int(d.HoursPerClass) > durations {
+			d.Type < scheduleenum.EventType_EVENT_TYPE_LECTURE || d.Type > scheduleenum.EventType_EVENT_TYPE_CYCLE ||
+			d.PlannedHours < 1 || d.HoursPerClass < 1 || int(d.HoursPerClass) > HoursLimit(d.Type, durations) {
 			return errors.New("проверьте строки нагрузки, кафедры и академические часы")
 		}
 		if len(d.Subgroup) > 128 || d.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE && d.Subgroup == "" {

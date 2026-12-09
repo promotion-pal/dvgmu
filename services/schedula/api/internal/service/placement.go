@@ -14,6 +14,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"gorm.io/gorm"
 
+	"dvgmu/schedula/internal/curriculum"
 	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/storage"
 	pb "fesmu/contract/schedula/entity"
@@ -74,6 +75,9 @@ func placementItems(ctx context.Context, store *storage.Storage, day *rpc.Worklo
 		}
 		if item.Revision != ref.Revision {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("позиция изменилась, откройте её заново"))
+		}
+		if curriculum.IsCycle(item.Type) {
+			return nil, invalid("разместите эту нагрузку во вкладке циклов")
 		}
 		if day.DepartmentId != 0 && item.DepartmentID != 0 && item.DepartmentID != day.DepartmentId {
 			return nil, invalid("выберите кафедру нагрузки")
@@ -584,12 +588,22 @@ func (s *Service) UnplaceWorkload(ctx context.Context, in *rpc.WorkloadUnplaceRe
 		return invalid("укажите занятие и его ревизию")
 	}
 	return s.store.Write(ctx, func(tx *storage.Storage) error {
-		event, err := tx.PlacementEvent(ctx, in.EventId)
+		allowUnlinked := in.AllowUnlinkedDraft && !in.Series
+		event, err := tx.DraftRemovalEvent(ctx, in.EventId, allowUnlinked)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
+			if allowUnlinked {
+				return connect.NewError(connect.CodeNotFound, errors.New("занятие в сетке не найдено"))
+			}
 			return connect.NewError(connect.CodeNotFound, errors.New("размещение занятия из реестра не найдено"))
 		}
 		if err != nil {
 			return err
+		}
+		if event.CycleID != nil {
+			return invalid("снимите размещение во вкладке циклов")
+		}
+		if curriculum.IsCycle(event.Type) && event.SeriesID != nil && !in.Series {
+			return invalid("снимите все дни цикла или перенесите отдельный день")
 		}
 		if err := requireRevision(event, in.Revision, draft); err != nil {
 			return err

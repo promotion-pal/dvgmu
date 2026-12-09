@@ -13,6 +13,7 @@ import (
 	"dvgmu/schedula/internal/domain/models"
 	pb "fesmu/contract/facilities/service"
 	api "fesmu/contract/facilities/service/serviceconnect"
+	"google.golang.org/protobuf/proto"
 	"gorm.io/gorm"
 )
 
@@ -97,6 +98,9 @@ func (s *Storage) ConfirmFacilities(ctx context.Context, expected []models.Room,
 	}
 	for _, r := range expected {
 		current := byID[r.ID]
+		if current.Retired && current.DirectoryRevision == 0 {
+			return archivedSiteError()
+		}
 		if current.Name != r.Name || current.SiteID != r.SiteID || current.Capacity != r.Capacity ||
 			current.OpensAt != r.OpensAt || current.ClosesAt != r.ClosesAt || !slices.Equal(current.Equipment, r.Equipment) {
 			return connect.NewError(connect.CodeAborted, errors.New("карточка помещения изменилась в реестре"))
@@ -250,6 +254,10 @@ func directoryError(err error) error {
 	return connect.NewError(connect.CodeUnavailable, errors.New("реестр помещений недоступен"))
 }
 
+func archivedSiteError() error {
+	return connect.NewError(connect.CodeFailedPrecondition, errors.New("корпус или клиническая база находится в архиве"))
+}
+
 func (s *Storage) exportRoom(ctx context.Context, r models.Room) error {
 	d := s.directory
 	latest, err := d.client.RoomByID(ctx, signed(&pb.RoomByIDRequest{Id: r.ID}, d.token))
@@ -259,17 +267,33 @@ func (s *Storage) exportRoom(ctx context.Context, r models.Room) error {
 	} else if err != nil {
 		return directoryError(err)
 	} else if latest.Msg.Revision != r.DirectoryRevision {
-		return s.projectRoom(ctx, latest.Msg)
+		return s.projectExportedRoom(ctx, r, latest.Msg)
 	} else {
-		room = latest.Msg.Room
+		room = proto.CloneOf(latest.Msg.Room)
 	}
 	room.Name, room.Capacity, room.SiteId = r.Name, &r.Capacity, r.SiteID
 	room.OpensAt, room.ClosesAt, room.Equipment = &r.OpensAt, &r.ClosesAt, r.Equipment
 	saved, err := d.client.RoomSave(ctx, signed(&pb.RoomSaveRequest{Room: room, ExpectedRevision: r.DirectoryRevision}, d.token))
+	if connect.CodeOf(err) == connect.CodeFailedPrecondition {
+		if latest != nil {
+			return s.projectRoom(ctx, latest.Msg)
+		}
+		return s.db.WithContext(ctx).Table("rooms").Where("id = ?", r.ID).
+			Updates(map[string]any{"directory_pending": false, "retired": true}).Error
+	}
 	if err != nil {
 		return directoryError(err)
 	}
-	return s.projectRoom(ctx, saved.Msg)
+	return s.projectExportedRoom(ctx, r, saved.Msg)
+}
+
+func (s *Storage) projectExportedRoom(ctx context.Context, room models.Room, record *pb.RoomRecord) error {
+	if room.Retired && room.DirectoryRevision == 0 && record.Room.GetDepartments() == nil {
+		if err := s.importRoomDepartments(ctx, s.db.WithContext(ctx).Where("room_id = ?", room.ID)); err != nil {
+			return err
+		}
+	}
+	return s.projectRoom(ctx, record)
 }
 
 func (s *Storage) projectRoom(ctx context.Context, record *pb.RoomRecord) error {

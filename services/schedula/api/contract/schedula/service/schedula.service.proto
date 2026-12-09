@@ -45,6 +45,118 @@ service SchedulaService {
   rpc FeedbackStatusFetch(FeedbackStatusFetchRequest) returns (FeedbackStatusFetchResponse);
   rpc FeedbackSubmit(FeedbackSubmitRequest) returns (FeedbackSubmitResponse);
   rpc FeedbackFetch(FeedbackFetchRequest) returns (FeedbackFetchResponse);
+  rpc CyclesFetch(CyclesFetchRequest) returns (CyclesFetchResponse);
+  rpc CyclePlan(CyclePlanRequest) returns (CyclePlanResponse);
+  rpc CycleAssign(CycleAssignRequest) returns (CycleAssignResponse);
+}
+
+message CyclesFetchRequest {
+  string term_id = 1;
+  int32 department_id = 2;
+  repeated string workload_ids = 3;
+  string cycle_id = 4;
+  repeated string cycle_ids = 5;
+}
+
+message CyclesFetchResponse {
+  repeated contract.schedula.entity.Term terms = 1;
+  repeated WorkloadItem workload = 2;
+  repeated contract.schedula.entity.Subject subjects = 3;
+  repeated Cycle cycles = 4;
+  repeated CycleBusyDay busy_days = 5;
+  repeated contract.schedula.entity.Holiday holidays = 6;
+  repeated contract.schedula.entity.Instructor instructors = 7;
+  repeated contract.schedula.entity.Room rooms = 8;
+}
+
+message CycleBusyDay {
+  string date = 1;
+  string group = 2;
+  string title = 3;
+  string cycle_id = 4;
+}
+
+message Cycle {
+  string id = 1;
+  int32 revision = 2;
+  WorkloadItem workload = 3;
+  CycleSchedule schedule = 4;
+  CycleResources resources = 5;
+  repeated CycleDay days = 6;
+  bool confirmed = 7;
+  repeated WorkloadItem workloads = 8;
+}
+
+message CycleSchedule {
+  string date = 1;
+  int32 start_minute = 2;
+  int32 hours_per_day = 3;
+  repeated CycleTiming overrides = 4;
+  repeated string dates = 5;
+}
+
+message CycleTiming {
+  string date = 1;
+  optional int32 start_minute = 2;
+  optional int32 hours = 3;
+}
+
+message CycleResources {
+  string instructor_id = 1;
+  repeated string room_ids = 2;
+  repeated CycleResourceOverride overrides = 3;
+}
+
+message CycleResourceOverride {
+  string event_id = 1;
+  optional string instructor_id = 2;
+  ResourceSelection rooms = 3;
+}
+
+message CycleDay {
+  contract.schedula.entity.Event event = 1;
+  repeated ResourceOption instructors = 2;
+  repeated ResourceOption rooms = 3;
+}
+
+message CyclePlanRequest {
+  string term_id = 1;
+  repeated WorkloadRef workload = 2;
+  WorkloadRef cycle = 3;
+  CycleSchedule schedule = 4;
+  bool remove = 5;
+}
+
+message CyclePlanResponse {}
+
+message CycleAssignment {
+  WorkloadRef cycle = 1;
+  CycleResources resources = 2;
+}
+
+message CycleAssignRequest {
+  int32 department_id = 1;
+  repeated CycleAssignment assignments = 2;
+  bool preview = 3;
+  string confirmation = 4;
+  bool assess_resources = 5;
+  optional string instructor_options_for_event = 6;
+  optional string room_options_for_event = 7;
+}
+
+message CycleResourceAssessment {
+  string instructor_problem = 1;
+  string room_problem = 2;
+  repeated ResourceOption instructors = 3;
+  repeated ResourceOption rooms = 4;
+  repeated string warnings = 5;
+  int32 expected_attendance = 6;
+}
+
+message CycleAssignResponse {
+  repeated string warnings = 1;
+  string confirmation = 2;
+  map<string, CycleResourceAssessment> days = 3;
 }
 
 message FeedbackStatusFetchRequest {
@@ -135,6 +247,7 @@ message ScheduleFetchResponse {
   bool can_open_change_queue = 22;
   repeated int32 assignment_departments = 23;
   bool compact_calendar = 24;
+  repeated int32 cycle_departments = 25;
 }
 
 message CalendarEventFetchRequest {
@@ -260,6 +373,7 @@ message SlotsFetchRequest {
   string date_from = 2;
   string date_to = 3;
   string exclude_event_id = 4;
+  bool for_proposal = 5;
 }
 
 message SlotsFetchResponse {
@@ -278,6 +392,8 @@ message ChangeCreateRequest {
   string room_id = 8;
   string meeting_point = 9;
   int32 requesting_department_id = 10;
+  contract.schedula.entity.EventInput slot_details = 11;
+  bool whole_cycle = 12;
 }
 
 message ChangeCreateResponse {
@@ -318,11 +434,23 @@ message ChangeQueueFetchResponse {
 
 message ChangeOptionsFetchRequest {
   string date = 1;
+  string event_id = 2;
+  contract.schedula.enum.ChangeType type = 3;
+  int32 requesting_department_id = 4;
+  bool direct_move = 5;
+  bool events_only = 6;
 }
 
 message ChangeOptionsFetchResponse {
   repeated contract.schedula.entity.Event events = 1;
   repeated contract.schedula.entity.Room rooms = 2;
+  repeated contract.schedula.entity.Instructor instructors = 3;
+  repeated ChangeSlot slots = 4;
+}
+
+message ChangeSlot {
+  int32 start_minute = 1;
+  repeated string room_ids = 2;
 }
 
 message SubgroupAssignment {
@@ -334,6 +462,9 @@ message SubgroupAssignment {
 }
 
 message WorkloadItem {
+  reserved 20;
+  reserved "senior";
+
   string id = 1;
   int32 revision = 2;
   string term_id = 3;
@@ -353,8 +484,8 @@ message WorkloadItem {
   repeated int32 audience_attendance = 17;
   string course_plan_id = 18;
   string faculty_name = 19;
-  bool senior = 20;
   int32 department_id = 21;
+  string discipline_id = 22;
 }
 
 message WorkloadFetchRequest {
@@ -446,6 +577,7 @@ message WorkloadUnplaceRequest {
   bool series = 3;
   string event_id = 1;
   int32 revision = 2;
+  bool allow_unlinked_draft = 4;
 }
 
 message WorkloadUnplaceResponse {}
@@ -536,13 +668,18 @@ message HolidayDeleteRequest {
 message HolidayDeleteResponse {}
 
 message Faculty {
+  reserved 3;
+  reserved "senior_from";
+
   string id = 1;
   string name = 2;
-  int32 senior_from = 3;
   int32 revision = 4;
 }
 
 message CoursePlan {
+  reserved 11;
+  reserved "senior";
+
   string id = 1;
   int32 revision = 2;
   string term_id = 3;
@@ -553,7 +690,6 @@ message CoursePlan {
   repeated string groups = 8;
   repeated CourseDiscipline disciplines = 9;
   repeated CoursePeriod calendar = 10;
-  bool senior = 11;
 }
 
 message CourseDiscipline {

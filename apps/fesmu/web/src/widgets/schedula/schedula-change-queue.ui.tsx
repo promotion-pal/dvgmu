@@ -12,7 +12,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { SchedulaIssues } from "./schedula-issues.ui";
 import { SchedulaSeriesDates, SchedulaTransferForm } from "./schedula-transfer-request.ui";
 import { schedulaClient } from "./schedula.api";
-import { changeTypes, dateLabel, eventTime, roomLabel } from "./schedula.utils";
+import { changeTypes, dateLabel, eventTime, eventTypes, roomLabel } from "./schedula.utils";
 import { SchedulaSelect } from "./schedula-select.ui";
 
 const stages = {
@@ -51,7 +51,7 @@ export function SchedulaChangeQueue({ canSubmit, initialDate, departmentId, onCa
     }, [creating, departmentId, key, page, status]);
     const refresh = () => setVersion((value) => value + 1);
     if (creating && initialDate) return <section className="max-w-xl space-y-3 rounded-xl border p-4">
-        <h2 className="text-lg font-semibold">Новая заявка на перенос</h2>
+        <h2 className="text-lg font-semibold">Новая заявка на изменение</h2>
         <SchedulaTransferForm initialDate={initialDate} onCancel={() => setCreating(false)} onSubmitted={() => {
             setCreating(false);
             setStatus(ChangeStatus.PENDING);
@@ -68,8 +68,8 @@ export function SchedulaChangeQueue({ canSubmit, initialDate, departmentId, onCa
             <SchedulaSelect label="Статус" value={status ?? ""} onChange={(value) => { setStatus(value === "" ? undefined : value); setPage(0); }}
                 options={[{ value: "", label: "Все заявки" }, { value: ChangeStatus.PENDING, label: "На согласовании" },
                     { value: ChangeStatus.APPROVED, label: "Утверждённые" }, { value: ChangeStatus.REJECTED, label: "Отклонённые" }]} />
-            {departmentId !== undefined && <Button variant="outline" onClick={refresh}>Обновить</Button>}
-            {canSubmit && <Button onClick={() => setCreating(true)}>Новая заявка на перенос</Button>}
+            <Button variant="outline" onClick={refresh}>Обновить</Button>
+            {canSubmit && <Button onClick={() => setCreating(true)}>Новая заявка на изменение</Button>}
         </div>
         <CommonControlState isLoading={!result} isError={!!error} isEmpty={!!data && !data.changes.length}
             error={<CommonServiceError service="расписания" hint={error?.rawMessage} onRetry={refresh} />}
@@ -96,7 +96,10 @@ export function SchedulaChangeCard({ change, names, readOnly, onChanged }: {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [issues, setIssues] = useState<Issue[]>([]);
-    const forward = change.stage === ChangeStage.DEPARTMENT || change.stage === ChangeStage.DEANERY;
+    const forward = change.reviewRoute?.length
+        ? change.reviewStep < change.reviewRoute.length
+        : change.stage === ChangeStage.DEPARTMENT || change.stage === ChangeStage.DEANERY;
+    const slot = change.type === ChangeType.SLOT;
     const departmentName = DEPARTMENT_OPTIONS.find(d => d.value === change.requestingDepartmentId)?.label ?? "Кафедра";
     const decide = async (approve: boolean) => {
         setBusy(true);
@@ -107,7 +110,8 @@ export function SchedulaChangeCard({ change, names, readOnly, onChanged }: {
                 id: change.id, approve, reviewStep: change.reviewStep, decision: comment.trim(),
             });
             if (result.change) {
-                toast.success(approve ? forward ? "Заявка передана дальше" : "Заявка утверждена" : "Заявка отклонена");
+                toast.success(result.change.status === ChangeStatus.PENDING ? "Заявка передана дальше" :
+                    result.change.status === ChangeStatus.APPROVED ? slot ? "Событие назначено" : "Заявка утверждена" : "Заявка отклонена");
                 if (result.issues.length) toast.warning(result.issues[0].message);
                 onChanged(result.change);
             } else {
@@ -124,20 +128,31 @@ export function SchedulaChangeCard({ change, names, readOnly, onChanged }: {
         if (!detail) return "";
         const groups = detail.audiences.map(({ group, subgroup }) => [group, subgroup].filter(Boolean).join("/")).join(", ");
         return [dateLabel(detail.date), eventTime(detail.startMinute, detail.durationMinutes), roomLabel(event.room), groups,
-            names?.get(detail.instructorId), detail.meetingPoint].filter(Boolean).join(" · ");
+            event.instructorName || names?.get(detail.instructorId) || detail.instructorId, detail.meetingPoint].filter(Boolean).join(" · ");
     };
     return <article className="space-y-2 rounded-lg border p-3 text-sm wrap-anywhere">
-        <h3 className="font-semibold">{[change.before?.subject?.name, changeTypes[change.type], statuses[change.status], stages[change.stage]]
+        <h3 className="font-semibold">{[slot && change.after?.details ? eventTypes[change.after.details.type] : undefined,
+            (change.before ?? change.after)?.subject?.name, changeTypes[change.type], statuses[change.status],
+            change.reviewRoute?.length ? "" : stages[change.stage]]
             .filter(Boolean).join(" · ")}</h3>
-        {change.seriesDates.length > 0 && <SchedulaSeriesDates dates={change.seriesDates} />}
-        <p className="flex items-start gap-2 text-muted-foreground">
+        {!!change.reviewRoute?.length && <p className="text-xs text-muted-foreground">
+            {change.reviewRoute.map((stage, index) => <span key={index}>
+                {index > 0 && " → "}
+                {change.status === ChangeStatus.PENDING && change.reviewStep === index + 1 ?
+                    <strong className="text-foreground" aria-current="step">{stages[stage]}</strong> : stages[stage]}
+            </span>)}
+        </p>}
+        {change.cycleTargetDates?.length ? <p className="text-sm text-muted-foreground">
+            Весь цикл · {change.seriesDates.map(date => dateLabel(date)).join(", ")} → {change.cycleTargetDates.map(date => dateLabel(date)).join(", ")}
+        </p> : change.seriesDates.length > 0 && <SchedulaSeriesDates dates={change.seriesDates} />}
+        {change.before && <p className="flex items-start gap-2 text-muted-foreground">
             <Badge className={changeLabelClass}>Было</Badge>
             <span>{describe(change.before)}</span>
-        </p>
+        </p>}
         {change.type === ChangeType.CANCEL ? <p className="text-muted-foreground">
             {change.status === ChangeStatus.APPROVED ? "Занятие отменено" : "Предложена отмена занятия"}</p> :
             <p className="flex items-start gap-2 text-muted-foreground">
-                <Badge className={changeLabelClass}>{change.status === ChangeStatus.APPROVED ? "Стало" : "Предложено"}</Badge>
+                <Badge className={changeLabelClass}>{change.status === ChangeStatus.APPROVED ? slot ? "Назначено" : "Стало" : "Предложено"}</Badge>
                 <span>{describe(change.after)}</span></p>}
         <p className="flex items-start gap-2">
             <Badge className={changeLabelClass}>Причина</Badge>
@@ -150,7 +165,7 @@ export function SchedulaChangeCard({ change, names, readOnly, onChanged }: {
         {change.reviews.length > 0 ? <ol className="space-y-1">
             {change.reviews.map((review, index) => <li key={index} className="text-xs text-muted-foreground">
                 {stages[review.stage]} · {review.reviewerName || review.reviewerId} · {changeTime.format(new Date(review.decidedAt))} · {review.approve ?
-                    (review.stage === ChangeStage.SCHEDULING ? "Утверждено" : "Передано дальше") : "Отклонено"}
+                    (change.status === ChangeStatus.APPROVED && index === change.reviews.length - 1 ? "Утверждено" : "Передано дальше") : "Отклонено"}
                 {review.comment && <p className="whitespace-pre-wrap text-foreground">{review.comment}</p>}
             </li>)}
         </ol> : change.decidedAt && <p className="text-xs text-muted-foreground">
@@ -158,13 +173,13 @@ export function SchedulaChangeCard({ change, names, readOnly, onChanged }: {
         </p>}
         {!change.reviews.length && change.decision && <p className="whitespace-pre-wrap">Решение · {change.decision}</p>}
         {change.canDecide && !readOnly && <div className="space-y-2 border-t pt-2">
-            <label className="grid gap-1">{change.reviewStep ? "Комментарий (необязательно)" : "Причина отклонения"}
+            <label className="grid gap-1">Комментарий (обязателен при отклонении)
                 <Textarea className="resize-none field-sizing-fixed" rows={2} value={comment}
                     onChange={(e) => setComment(e.target.value)} disabled={busy} />
             </label>
             <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" disabled={busy} onClick={() => void decide(true)}>{forward ? "Передать дальше" : "Утвердить"}</Button>
-                <Button type="button" size="sm" variant="outline" disabled={busy || (!change.reviewStep && !comment.trim())}
+                <Button type="button" size="sm" disabled={busy} onClick={() => void decide(true)}>{forward ? "Передать дальше" : slot ? "Назначить" : "Утвердить"}</Button>
+                <Button type="button" size="sm" variant="outline" disabled={busy || !comment.trim()}
                     onClick={() => void decide(false)}>Отклонить</Button>
             </div>
         </div>}

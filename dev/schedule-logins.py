@@ -38,19 +38,27 @@ from schedule_demo import (
 
 scheduler = "demo-scheduler"
 head = "demo-department-head"
+dean = "demo-dean"
 other_student = "demo-student-3"
 students = {"demo-student-1": ("1", "1026981"), "demo-student-2": ("2", "1026982")}
 
 
 def seed(directory):
     users = {u.get("email"): u for u in mdm("UserService", "UserFetch", {}).get("users", [])}
+    groups = {g["name"]: g for g in mdm("UserService", "UserPermissionGroupFetch", {}).get("groups", [])}
+    dean_group = "Демо Schedula: деканат"
+    if dean_group not in groups:
+        groups[dean_group] = mdm("UserService", "UserPermissionGroupSave", {
+            "name": dean_group, "permissions": ["schedule_transfer_review.post"],
+        })["group"]
+    staff_groups = {scheduler: "Расписание: отдел расписания", head: "Расписание: заведующий кафедрой", dean: dean_group}
     instructors = {}
-    for login in [scheduler, head, teacher, *students, other_teacher, other_student]:
+    for login in [*staff_groups, teacher, *students, other_teacher, other_student]:
         _, book = students.get(login, (None, None))
         student_group = group
         if login == other_student:
             book, student_group = "1026983", second_group
-        role = "USER_ROLE_STAFF" if login in (scheduler, head) else "USER_ROLE_STUDENT" if book else "USER_ROLE_TEACHER"
+        role = "USER_ROLE_STAFF" if login in staff_groups else "USER_ROLE_STUDENT" if book else "USER_ROLE_TEACHER"
         account = directory[login]
         user = users.get(account["email"])
         if user is None:
@@ -78,13 +86,13 @@ def seed(directory):
         linked = mdm("UserService", "UserFetchByADObjectID", {"adObjectId": guid})["user"]
         if linked["id"] != user["id"]:
             raise ValueError(f"{login}: идентификатор входа не совпал с профилем")
-        if login in (scheduler, head):
-            groups = mdm("UserService", "UserPermissionGroupFetch", {}).get("groups", [])
-            name = "Расписание: заведующий кафедрой" if login == head else "Расписание: отдел расписания"
-            office, = [g for g in groups if g["name"] == name]
+        if login in staff_groups:
+            permission_group = groups[staff_groups[login]]
             assigned = linked.get("permissionIds", [])
-            if office["id"] not in assigned:
-                mdm("UserService", "UserPermissionGroupsSet", {"id": linked["id"], "groupIds": [*assigned, office["id"]]})
+            if permission_group["id"] not in assigned:
+                mdm("UserService", "UserPermissionGroupsSet", {
+                    "id": linked["id"], "groupIds": [*assigned, permission_group["id"]],
+                })
         if login == scheduler:
             continue
         if book:
@@ -101,13 +109,15 @@ def seed(directory):
             if [m["uuid"] for m in matches] != [linked["uuid"]]:
                 raise ValueError(f"{login}: не удалось подтвердить зачисление")
         else:
+            department = ("USER_EMPLOYEE_DEPARTMENT_DEKANAT_LECHEBNOGO_FAKULTETA" if login == dean else
+                          "USER_EMPLOYEE_DEPARTMENT_KAFEDRA_BIOLOGICHESKOI_KHIMII_I_KLINICHESKOI_LABORATORNOI_DIAGNOSTIKI")
+            position = {head: "USER_EMPLOYEE_POSITION_ZAVEDUYUSHCHIY_KAFEDROY", dean: "USER_EMPLOYEE_POSITION_DEKAN"}
             employee = mdm("UserService", "EmployeeCreate", {"userId": linked["id"],
-                "department": "USER_EMPLOYEE_DEPARTMENT_KAFEDRA_BIOLOGICHESKOI_KHIMII_I_KLINICHESKOI_LABORATORNOI_DIAGNOSTIKI",
-                "position": "USER_EMPLOYEE_POSITION_ZAVEDUYUSHCHIY_KAFEDROY" if login == head else "USER_EMPLOYEE_POSITION_ASSISTENT",
+                "department": department, "position": position.get(login, "USER_EMPLOYEE_POSITION_ASSISTENT"),
                 "status": "USER_PRESENCE_STATUS_AVAILABLE"})
             if not employee.get("success"):
                 raise ValueError(f"{login}: кадровое назначение не подтверждено")
-            if login != head:
+            if login not in staff_groups:
                 instructors[login] = linked["uuid"]
         print(f"{login} — профиль и привязка готовы" +
               (f", группа {student_group}" if book else ""))
@@ -267,6 +277,12 @@ def main():
         rights = schedule("ScheduleFetch", {"capabilitiesOnly": True}, department_cookie)
         if rights.get("assignmentDepartments") != [biochemistry_department] or rights.get("canEdit"):
             raise ValueError("проверьте доступ заведующего к кафедре биохимии")
+        dean_cookie = Path(tmp, dean)
+        sign_in(directory[dean], dean_cookie)
+        rights = schedule("ScheduleFetch", {"capabilitiesOnly": True}, dean_cookie)
+        if not rights.get("canOpenChangeQueue") or rights.get("canEdit") or rights.get("canReviewChanges"):
+            raise ValueError("проверьте доступ деканата к согласованию заявок")
+        schedule("ChangeQueueFetch", {}, dean_cookie)
         sessions = {}
         for login in [teacher, *students, other_teacher, other_student]:
             cookie = Path(tmp, login)

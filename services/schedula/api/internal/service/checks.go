@@ -79,6 +79,11 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, scope slot
 		}
 	}
 	start, end := *event.StartMinute, event.EndMinute()
+	for _, id := range event.InstructorIDs() {
+		if problem := instructorLimit(event, id, events); problem != "" {
+			add(scheduleenum.IssueType_ISSUE_TYPE_INSTRUCTOR, problem, nil)
+		}
+	}
 	if scope.departmentMove && (start < dayStart || end > dayEnd) {
 		add(scheduleenum.IssueType_ISSUE_TYPE_TIME, "Занятие выходит за границы учебного дня", nil)
 	}
@@ -109,6 +114,10 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, scope slot
 		commonTeachers := slices.DeleteFunc(event.InstructorIDs(), func(id string) bool { return !other.HasInstructor(id) })
 		sameInstructor := len(commonTeachers) > 0
 		sameAudience := sharesAudience(event.Audiences, other.Audiences)
+		if cycleDayConflict(event, other) {
+			add(scheduleenum.IssueType_ISSUE_TYPE_GROUP, cycleDayOccupied, otherReference())
+			sameAudience = false
+		}
 		if intersects(start, end, *other.StartMinute, other.EndMinute()) {
 			if slices.ContainsFunc(commonTeachers, func(id string) bool { return !approvedShare(event, other, "teacher/"+id) }) {
 				add(scheduleenum.IssueType_ISSUE_TYPE_INSTRUCTOR, "Преподаватель уже занят", otherReference())
@@ -119,8 +128,15 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, scope slot
 			if physicalRoom && other.RoomID != nil && *event.RoomID == *other.RoomID {
 				if !approvedShare(event, other, "room/"+*event.RoomID) {
 					add(scheduleenum.IssueType_ISSUE_TYPE_ROOM, "Площадка уже занята", otherReference())
-				} else if free, known := freeSeats(event, event.Room, events); !known || free < event.ExpectedAttendance {
-					add(scheduleenum.IssueType_ISSUE_TYPE_CAPACITY, "Недостаточно свободных мест для совместного занятия", otherReference())
+				} else {
+					free, known, atLimit := roomOccupancy(event, event.Room, events)
+					if problem := roomOccupancyBlocker(event.Room, free, atLimit); problem != "" {
+						add(scheduleenum.IssueType_ISSUE_TYPE_ROOM, problem, otherReference())
+					} else if !known {
+						add(scheduleenum.IssueType_ISSUE_TYPE_CAPACITY, "Недостаточно данных о вместимости для совместного занятия", otherReference())
+					} else if free < event.ExpectedAttendance {
+						add(scheduleenum.IssueType_ISSUE_TYPE_CAPACITY, missingSeats(int64(event.ExpectedAttendance-free)), otherReference())
+					}
 				}
 			}
 			continue

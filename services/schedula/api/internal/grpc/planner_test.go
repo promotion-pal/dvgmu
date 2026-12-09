@@ -280,6 +280,19 @@ func TestDepartmentPlanner(t *testing.T) {
 	if err != nil || len(mine.Msg.Events) != 2 {
 		t.Fatalf("personal calendar: %v %v", mine, err)
 	}
+	first, secondEvent := pub.Msg.Events[0], pub.Msg.Events[1]
+	cancel := &rpc.EventCancelRequest{EventId: first.Id, Revision: first.Revision, Reason: "Снятие из шахматки"}
+	if _, err := client.EventCancel(ctx, signed(cancel, as("scheduler"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("scheduler cancelled a published lesson: %v", err)
+	}
+	if _, err := client.EventCancel(ctx, signed(cancel, as("publisher"))); err != nil {
+		t.Fatal(err)
+	}
+	balance(0, 2)
+	day.Repeat.Recurrence = enums.Recurrence_RECURRENCE_EVEN
+	if events := grid().Events; len(events) != 1 || events[0].Id != secondEvent.Id {
+		t.Fatalf("grid after cancelling one date: %v", events)
+	}
 }
 
 func TestGroupWeekPlacementFromSelectedDate(t *testing.T) {
@@ -320,6 +333,55 @@ func TestGroupWeekPlacementFromSelectedDate(t *testing.T) {
 	slices.Sort(dates)
 	if !slices.Equal(dates, want) {
 		t.Fatalf("saved dates: got %v, want %v", dates, want)
+	}
+	first, second := board.Msg.Lessons[0].Events[0], board.Msg.Lessons[0].Events[1]
+	remove := &rpc.WorkloadUnplaceRequest{EventId: second.Id, Revision: second.Revision, AllowUnlinkedDraft: true}
+	if _, err := client.WorkloadUnplace(ctx, signed(remove, office)); err != nil {
+		t.Fatal(err)
+	}
+	grid, err := client.GroupWeekFetch(ctx, signed(&rpc.GroupWeekFetchRequest{Day: day, Group: "301"}, office))
+	if err != nil || grid.Msg.GetRemainingHours() != 6 || len(grid.Msg.Days[0].Events) != 1 || grid.Msg.Days[0].Events[0].Id != first.Id {
+		t.Fatalf("grid after unplacing one date: %v %v", grid, err)
+	}
+}
+
+func TestGridUnplaceStandaloneDraft(t *testing.T) {
+	ctx := t.Context()
+	client, as, item := plannerFixture(t)
+	office := as("scheduler")
+	saved, err := client.EventSave(ctx, signed(&rpc.EventSaveRequest{Details: &pb.EventInput{
+		TermId: item.TermId, SubjectId: item.SubjectId, Type: item.Type, Audiences: item.Audiences,
+		Date: item.DateFrom, StartMinute: new(int32(510)), DurationMinutes: 100, RoomId: "a", InstructorId: "teacher",
+	}}, office))
+	if err != nil {
+		t.Fatal(err)
+	}
+	event := saved.Msg.Events[0]
+	request := &rpc.GroupWeekFetchRequest{Group: "301", Day: &rpc.WorkloadDay{
+		WorkloadId: item.Id, Revision: item.Revision, DepartmentId: item.DepartmentId, Date: item.DateFrom,
+		Repeat: &rpc.WorkloadRepeat{DateTo: item.DateTo, Recurrence: enums.Recurrence_RECURRENCE_WEEKLY},
+	}}
+	grid, err := client.GroupWeekFetch(ctx, signed(request, office))
+	if err != nil || len(grid.Msg.Days[0].Events) != 1 || grid.Msg.Days[0].Events[0].Id != event.Id {
+		t.Fatalf("standalone draft in grid: %v %v", grid, err)
+	}
+	remove := &rpc.WorkloadUnplaceRequest{EventId: event.Id, Revision: event.Revision, AllowUnlinkedDraft: true}
+	if _, err := client.WorkloadUnplace(ctx, signed(remove, as("head"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("department unplaced a standalone draft: %v", err)
+	}
+	remove.Revision++
+	if _, err := client.WorkloadUnplace(ctx, signed(remove, office)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("standalone draft removed with a stale revision: %v", err)
+	}
+	remove.Revision = event.Revision
+	for range 2 {
+		if _, err := client.WorkloadUnplace(ctx, signed(remove, office)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	grid, err = client.GroupWeekFetch(ctx, signed(request, office))
+	if err != nil || grid.Msg.GetRemainingHours() != item.PlannedHours || len(grid.Msg.Days[0].Events) != 0 {
+		t.Fatalf("grid after unplacing a standalone draft: %v %v", grid, err)
 	}
 }
 

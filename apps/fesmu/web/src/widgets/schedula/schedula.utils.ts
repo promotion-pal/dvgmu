@@ -1,6 +1,7 @@
 import { teachingDepartmentLabel } from "../../shared/config/departments";
 import { ChangeType, EventStatus, EventType, PeriodType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { Event, PublicEvent, Room } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
+import type { ChangeOptionsFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { matchPath } from "react-router-dom";
 import { ROUTE } from "../../shared/config/path";
 
@@ -17,6 +18,7 @@ export const eventTypes = {
     [EventType.GIA]: "Этап ГИА",
     [EventType.PRACTICE]: "День практики",
     [EventType.COMPUTER_CLASS_TEST]: "Тестирование",
+    [EventType.CYCLE]: "Цикл",
 };
 
 export const periodTypes = {
@@ -42,6 +44,7 @@ export const changeTypes = {
     [ChangeType.ROOM]: "Замена площадки",
     [ChangeType.CANCEL]: "Отмена",
     [ChangeType.REMOTE]: "Перевод на дистант",
+    [ChangeType.SLOT]: "Назначение слота",
 };
 
 const subjectBorders = [
@@ -83,6 +86,25 @@ export const readTime = (time: string) => {
 
 export const eventTime = (minute?: number, duration = 0) =>
     minute === undefined ? "Время не назначено" : `${timeLabel(minute)}–${timeLabel(minute + duration)}`;
+
+export function transferAlternatives({ rooms, slots }: Pick<ChangeOptionsFetchResponse, "rooms" | "slots">,
+    start: number, roomId: string, keepRoom: boolean) {
+    const sameTimeRooms = new Set(slots.find(({ startMinute }) => startMinute === start)?.roomIds);
+    const starts: [number, number][] = [];
+    for (const slot of slots) {
+        if (slot.startMinute === start || (!keepRoom && !slot.roomIds.includes(roomId))) continue;
+        const last = starts.at(-1);
+        if (last && last[1] + 5 === slot.startMinute) {
+            last[1] = slot.startMinute;
+        } else {
+            starts.push([slot.startMinute, slot.startMinute]);
+        }
+    }
+    return {
+        rooms: keepRoom ? [] : rooms.filter(({ id, remote }) => !remote && id !== roomId && sameTimeRooms.has(id)),
+        starts,
+    };
+}
 
 export const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Vladivostok" }).format();
 
@@ -314,6 +336,13 @@ export function durationLabel(minutes: number) {
 }
 
 export const workloadDragType = "application/x-schedula-workload";
+
+export function workloadFacultyFilter(items: WorkloadItem[], faculty?: string) {
+    const options = [...new Set(items.map(item => item.facultyName).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, "ru", { numeric: true }))
+        .map(value => ({ value, label: value }));
+    return { options, rows: faculty ? items.filter(item => item.facultyName === faculty) : items };
+}
 
 export function workloadSearch(search: string, termId?: string, itemId?: string, resetSeries = false) {
     const params = new URLSearchParams(search);
