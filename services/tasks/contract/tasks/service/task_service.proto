@@ -148,6 +148,15 @@ message ListQueueTasksRequest {
   // Inclusive start and exclusive end of the creation period.
   google.protobuf.Timestamp created_from = 7;
   google.protobuf.Timestamp created_before = 8;
+  optional int64 direction_id = 9;
+  QueueTaskScope scope = 10;
+}
+
+enum QueueTaskScope {
+  QUEUE_TASK_SCOPE_UNSPECIFIED = 0;
+  QUEUE_TASK_SCOPE_OPEN = 1;
+  QUEUE_TASK_SCOPE_UNASSIGNED = 2;
+  QUEUE_TASK_SCOPE_OVERDUE = 3;
 }
 
 message QueueTaskListItem {
@@ -416,6 +425,7 @@ message GetTaskSlaSummaryRequest {
   google.protobuf.Timestamp created_from = 2;
   // Exclusive upper bound on registration time.
   google.protobuf.Timestamp created_before = 3;
+  optional int64 direction_id = 4;
 }
 
 message GetTaskSlaSummaryResponse {
@@ -434,6 +444,29 @@ message GetTaskSlaSummaryResponse {
   // Absent if no first responses are recorded in the selection.
   optional double average_first_response_seconds = 10;
   int64 completed_without_deadline = 11;
+  repeated TaskActivityPeriod activity = 12;
+  // Day, week, month or year. Period boundaries use UTC.
+  string activity_interval = 13;
+  // Number of ratings for each score from 1 to 5.
+  repeated int64 rating_counts = 14;
+  int64 result_returns = 15;
+  int64 result_disputes = 16;
+  repeated TaskQueueSummary queues = 17;
+}
+
+message TaskQueueSummary {
+  string queue_code = 1;
+  string queue_name = 2;
+  int64 open = 3;
+  int64 unassigned = 4;
+  int64 overdue = 5;
+}
+
+message TaskActivityPeriod {
+  // Start of the period as a UTC calendar date (YYYY-MM-DD).
+  string date = 1;
+  int64 received = 2;
+  int64 completed = 3;
 }
 
 message ListTaskApplicantsRequest {

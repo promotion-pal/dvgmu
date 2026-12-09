@@ -5,21 +5,12 @@ import (
 	"time"
 
 	"dvgmu/tasks/internal/domain/models"
+	"gorm.io/gorm"
 )
 
 func (s *TaskStorage) GetSLASummary(ctx context.Context, actor string, filter models.TaskSLASummaryFilter, now time.Time) (models.TaskSLASummary, error) {
-	visible := s.db.WithContext(ctx).Table("tasks").
-		Select("tasks.sla_due_at, tasks.completed_at, tasks.result_submitted_at, tasks.created_at, tasks.first_response_at").
-		Where("EXISTS (SELECT 1 FROM queue_view_access grants WHERE grants.queue_code = tasks.queue_id AND grants.user_uuid = ?)", actor)
-	if filter.ServiceID != nil {
-		visible = visible.Where("tasks.service_id = ?", *filter.ServiceID)
-	}
-	if filter.CreatedFrom != nil {
-		visible = visible.Where("tasks.created_at >= ?", *filter.CreatedFrom)
-	}
-	if filter.CreatedBefore != nil {
-		visible = visible.Where("tasks.created_at < ?", *filter.CreatedBefore)
-	}
+	visible := filterReportDates(s.reportTasks(ctx, actor, filter), filter).
+		Select("tasks.sla_due_at, tasks.completed_at, tasks.result_submitted_at, tasks.created_at, tasks.first_response_at")
 
 	var summary models.TaskSLASummary
 	err := s.db.WithContext(ctx).Table("(?) AS visible_tasks", visible).Select(`
@@ -35,5 +26,92 @@ func (s *TaskStorage) GetSLASummary(ctx context.Context, actor string, filter mo
 		AVG(GREATEST(TRUNC(EXTRACT(EPOCH FROM (first_response_at - created_at))), 0))
 			FILTER (WHERE first_response_at IS NOT NULL) AS average_first_response_seconds`, now, now).
 		Scan(&summary).Error
+	if err != nil {
+		return summary, err
+	}
+	summary.Activity, err = s.getTaskActivity(ctx, actor, filter)
+	if err != nil {
+		return summary, err
+	}
+	summary.Queues, err = s.getTaskQueueSummary(ctx, actor, filter, now)
 	return summary, err
+}
+
+func (s *TaskStorage) reportTasks(ctx context.Context, actor string, filter models.TaskSLASummaryFilter) *gorm.DB {
+	query := s.db.WithContext(ctx).Table("tasks").
+		Where("EXISTS (SELECT 1 FROM queue_view_access grants WHERE grants.queue_code = tasks.queue_id AND grants.user_uuid = ?)", actor)
+	if filter.ServiceID != nil {
+		query = query.Where("tasks.service_id = ?", *filter.ServiceID)
+	}
+	if filter.DirectionID != nil {
+		query = query.Where("tasks.direction_id = ?", *filter.DirectionID)
+	}
+	return query
+}
+
+func (s *TaskStorage) getTaskActivity(ctx context.Context, actor string, filter models.TaskSLASummaryFilter) ([]models.TaskActivityPeriod, error) {
+	visible := s.reportTasks(ctx, actor, filter).Select("tasks.id, tasks.created_at")
+	received := s.db.WithContext(ctx).Table("visible_tasks").
+		Select("created_at AS occurred_at, 'registered' AS kind, NULL::text AS rating")
+	events := s.db.WithContext(ctx).Table("task_events AS events").
+		Joins("JOIN visible_tasks ON visible_tasks.id = events.task_id").
+		Select("events.created_at AS occurred_at, events.kind, events.data->>'rating' AS rating").
+		Where("events.kind IN ?", []string{"completed", "result_accepted", "result_auto_closed", "result_returned", "result_disputed", "result_rated"})
+
+	if filter.CreatedFrom != nil {
+		received = received.Where("created_at >= ?", *filter.CreatedFrom)
+		events = events.Where("events.created_at >= ?", *filter.CreatedFrom)
+	}
+	if filter.CreatedBefore != nil {
+		received = received.Where("created_at < ?", *filter.CreatedBefore)
+		events = events.Where("events.created_at < ?", *filter.CreatedBefore)
+	}
+
+	var activity []models.TaskActivityPeriod
+	err := s.db.WithContext(ctx).Raw(`
+		WITH visible_tasks AS (?),
+		activity AS (
+			SELECT date_trunc(?, occurred_at AT TIME ZONE 'UTC') AS bucket, kind, rating
+			FROM (? UNION ALL ?) AS entries
+		)
+		SELECT to_char(bucket, 'YYYY-MM-DD') AS date,
+			COUNT(*) FILTER (WHERE kind = 'registered') AS received,
+			COUNT(*) FILTER (WHERE kind IN ('completed', 'result_accepted', 'result_auto_closed')) AS completed,
+			COUNT(*) FILTER (WHERE kind = 'result_rated' AND rating = '1') AS rating_one,
+			COUNT(*) FILTER (WHERE kind = 'result_rated' AND rating = '2') AS rating_two,
+			COUNT(*) FILTER (WHERE kind = 'result_rated' AND rating = '3') AS rating_three,
+			COUNT(*) FILTER (WHERE kind = 'result_rated' AND rating = '4') AS rating_four,
+			COUNT(*) FILTER (WHERE kind = 'result_rated' AND rating = '5') AS rating_five,
+			COUNT(*) FILTER (WHERE kind = 'result_returned') AS returns,
+			COUNT(*) FILTER (WHERE kind = 'result_disputed') AS disputes
+		FROM activity GROUP BY bucket ORDER BY bucket`, visible, filter.ActivityInterval(), received, events).Scan(&activity).Error
+	return activity, err
+}
+
+func filterReportDates(query *gorm.DB, filter models.TaskSLASummaryFilter) *gorm.DB {
+	if filter.CreatedFrom != nil {
+		query = query.Where("tasks.created_at >= ?", *filter.CreatedFrom)
+	}
+	if filter.CreatedBefore != nil {
+		query = query.Where("tasks.created_at < ?", *filter.CreatedBefore)
+	}
+	return query
+}
+
+func (s *TaskStorage) getTaskQueueSummary(ctx context.Context, actor string, filter models.TaskSLASummaryFilter, now time.Time) ([]models.TaskQueueSummary, error) {
+	open := filterReportDates(s.reportTasks(ctx, actor, filter), filter).
+		Select("tasks.queue_id, tasks.assignee_uuid, tasks.sla_due_at").
+		Where("tasks.completed_at IS NULL")
+
+	var queues []models.TaskQueueSummary
+	err := s.db.WithContext(ctx).Table("queues").
+		Joins("JOIN queue_view_access grants ON grants.queue_code = queues.code AND grants.user_uuid = ?", actor).
+		Joins("LEFT JOIN (?) AS open_tasks ON open_tasks.queue_id = queues.code", open).
+		Select(`queues.code AS queue_code, queues.name AS queue_name,
+			COUNT(open_tasks.queue_id) AS open,
+			COUNT(open_tasks.queue_id) FILTER (WHERE open_tasks.assignee_uuid IS NULL) AS unassigned,
+			COUNT(open_tasks.queue_id) FILTER (WHERE open_tasks.sla_due_at <= ?) AS overdue`, now).
+		Group("queues.code, queues.name").Order("overdue DESC, open DESC, queues.name, queues.code").
+		Scan(&queues).Error
+	return queues, err
 }

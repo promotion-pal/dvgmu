@@ -1,6 +1,7 @@
+import { QueueTaskScope } from "@fesmu/contract/tasks/service/task_service_pb";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
-function readId(params: URLSearchParams, key: string) {
+export function readId(params: URLSearchParams, key: string) {
   const value = params.get(key);
   if (!value || !/^[1-9]\d{0,18}$/.test(value)) return undefined;
   const id = BigInt(value);
@@ -24,5 +25,20 @@ export function readTaskFilters(query: string) {
     priorityId: readId(params, "priorityId"),
     createdFrom: readDate(params, "createdFrom"),
     createdBefore: readDate(params, "createdTo", true),
+  };
+}
+
+export const queueTaskScopes = [
+  { key: "open", label: "Открыто", scope: QueueTaskScope.OPEN },
+  { key: "unassigned", label: "Без исполнителя", scope: QueueTaskScope.UNASSIGNED },
+  { key: "overdue", label: "Просрочено", scope: QueueTaskScope.OVERDUE },
+] as const;
+
+export function readQueueTaskFilters(query: string) {
+  const params = new URLSearchParams(query);
+  return {
+    ...readTaskFilters(query),
+    directionId: readId(params, "directionId"),
+    scope: queueTaskScopes.find(({ key }) => key === params.get("scope"))?.scope,
   };
 }

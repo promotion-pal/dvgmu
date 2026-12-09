@@ -10,7 +10,7 @@ import { listMyQueues, listTaskPriorities, taskCallOptions, taskClient } from "@
 import { CommonError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
-import { readTaskFilters } from "./read-task-filters";
+import { readQueueTaskFilters } from "./read-task-filters";
 import { ActivityFilter, dictionaryCard, dictionaryPage, selectClass } from "./dictionary-shared";
 import { TaskAssignment } from "./task-assignment";
 import { TaskDetails } from "./task-details";
@@ -86,7 +86,6 @@ function WorkQueues() {
         <h1 className="text-[clamp(1.6rem,3vw,1.875rem)] leading-tight font-semibold tracking-[-0.035em]">
           Рабочие очереди
         </h1>
-        {!uuid && queues.length > 0 && <Button asChild variant="outline"><Link to={ROUTE.TASK_SLA_REPORT}>Сводка SLA</Link></Button>}
       </div>
       {state.status === "loading" && (
         <p role="status" className="text-sm text-muted-foreground">Загружаем доступные очереди…</p>
@@ -151,7 +150,7 @@ function QueueTasks({ queueCode, query, onDenied }: { queueCode: string; query: 
   const loadTasks = useCallback(
     (after: QueueTasksCursor | undefined, signal: AbortSignal) =>
       taskClient.listQueueTasks(
-        { queueCode, pageSize: 20, after, ...readTaskFilters(query) },
+        { queueCode, pageSize: 20, after, ...readQueueTaskFilters(query) },
         { ...taskCallOptions, signal },
       ),
     [queueCode, query],

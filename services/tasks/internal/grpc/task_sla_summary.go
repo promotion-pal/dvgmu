@@ -21,9 +21,10 @@ func (c *TaskController) GetTaskSlaSummary(ctx context.Context, req *connect.Req
 	if err != nil {
 		return nil, err
 	}
-	summary, err := c.service.GetSLASummary(ctx, actor.ID, models.TaskSLASummaryFilter{
-		ServiceID: req.Msg.ServiceId, CreatedFrom: from, CreatedBefore: before,
-	})
+	filter := models.TaskSLASummaryFilter{
+		ServiceID: req.Msg.ServiceId, DirectionID: req.Msg.DirectionId, CreatedFrom: from, CreatedBefore: before,
+	}
+	summary, err := c.service.GetSLASummary(ctx, actor.ID, filter)
 	if err != nil {
 		return nil, c.rpcError(err, "loading SLA summary failed")
 	}
@@ -32,6 +33,24 @@ func (c *TaskController) GetTaskSlaSummary(ctx context.Context, req *connect.Req
 		CompletedInTime: summary.CompletedInTime, CompletedLate: summary.CompletedLate, WithoutDeadline: summary.WithoutDeadline,
 		CompletedWithoutDeadline: summary.CompletedWithoutDeadline, WithFirstResponse: summary.WithFirstResponse,
 		WithoutFirstResponse: summary.WithoutFirstResponse, AverageFirstResponseSeconds: summary.AverageFirstResponseSeconds,
+	}
+	for _, queue := range summary.Queues {
+		response.Queues = append(response.Queues, &api.TaskQueueSummary{
+			QueueCode: queue.QueueCode, QueueName: queue.QueueName,
+			Open: queue.Open, Unassigned: queue.Unassigned, Overdue: queue.Overdue,
+		})
+	}
+	response.ActivityInterval = filter.ActivityInterval()
+	response.RatingCounts = make([]int64, 5)
+	for _, period := range summary.Activity {
+		response.Activity = append(response.Activity, &api.TaskActivityPeriod{
+			Date: period.Date, Received: period.Received, Completed: period.Completed,
+		})
+		for index, count := range [...]int64{period.RatingOne, period.RatingTwo, period.RatingThree, period.RatingFour, period.RatingFive} {
+			response.RatingCounts[index] += count
+		}
+		response.ResultReturns += period.Returns
+		response.ResultDisputes += period.Disputes
 	}
 	if completed := summary.CompletedInTime + summary.CompletedLate; completed > 0 {
 		ratio := float64(summary.CompletedInTime) / float64(completed)

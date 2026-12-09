@@ -1,10 +1,13 @@
 import { useEffect, useId, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { listTaskPriorities, listTaskServices, listTaskStatuses } from "@/features/tasks/api";
+import { listTaskDirections, listTaskPriorities, listTaskServices, listTaskStatuses } from "@/features/tasks/api";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { selectClass } from "./dictionary-shared";
+import { queueTaskScopes } from "./read-task-filters";
 
 const dictionaryFilters = [
+  { name: "directionId", label: "Направление", all: "Все направления", load: listTaskDirections },
   { name: "serviceId", label: "Услуга", all: "Все услуги", load: listTaskServices },
   { name: "statusId", label: "Статус", all: "Все статусы", load: listTaskStatuses },
   { name: "priorityId", label: "Приоритет", all: "Все приоритеты", load: listTaskPriorities },
@@ -14,7 +17,7 @@ const dateFilters = [
   { name: "createdTo", label: "Дата подачи по" },
 ] as const;
 type DateFilterName = typeof dateFilters[number]["name"];
-type FilterName = typeof dictionaryFilters[number]["name"] | DateFilterName;
+type FilterName = typeof dictionaryFilters[number]["name"] | DateFilterName | "scope";
 type DateRange = Record<DateFilterName, string>;
 
 export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: string; forSlaReport?: boolean }) {
@@ -53,16 +56,16 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
 
   function reset() {
     setDateDraft(undefined);
-    apply({ serviceId: "", statusId: "", priorityId: "", createdFrom: "", createdTo: "" });
+    apply({ ...((forSlaReport || queueCode) && { directionId: "" }), ...(queueCode && { scope: "" }), serviceId: "", statusId: "", priorityId: "", createdFrom: "", createdTo: "" });
   }
 
   return (
     <section
-      aria-label={forSlaReport ? "Фильтры сводки SLA" : "Фильтры заявок"}
+      aria-label={forSlaReport ? "Фильтры аналитики заявок" : "Фильтры заявок"}
       className="space-y-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs"
     >
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {dictionaryFilters.filter(({ name }) => !forSlaReport || name === "serviceId").map(({ name, ...filter }) => (
+        {dictionaryFilters.filter(({ name }) => forSlaReport ? name === "directionId" || name === "serviceId" : name !== "directionId" || !!queueCode).map(({ name, ...filter }) => (
           <DictionaryFilter
             key={name}
             name={name}
@@ -71,9 +74,18 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
             {...filter}
           />
         ))}
+        {queueCode && (
+          <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
+            Состояние очереди
+            <select className={selectClass} value={params.get("scope") ?? ""} onChange={(event) => apply({ scope: event.currentTarget.value })}>
+              <option value="">Все заявки</option>
+              {queueTaskScopes.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+        )}
         {dateFilters.map(({ name, label }) => (
           <label key={name} className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
-            {forSlaReport ? (name === "createdFrom" ? "Дата регистрации с" : "Дата регистрации по") : label}
+            {forSlaReport ? (name === "createdFrom" ? "Период с" : "Период по") : label}
             <Input
               type="date"
               name={name}

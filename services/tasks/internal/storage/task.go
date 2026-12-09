@@ -162,6 +162,15 @@ func (s *TaskStorage) ListQueue(ctx context.Context, viewerID, queueCode string,
 	var tasks []models.TaskListItem
 	err := s.withQueueView(ctx, viewerID, queueCode, func(query *gorm.DB) error {
 		var err error
+		if filter.QueueScope != "" {
+			query = query.Where("tasks.completed_at IS NULL")
+		}
+		switch filter.QueueScope {
+		case models.QueueTaskUnassigned:
+			query = query.Where("tasks.assignee_uuid IS NULL")
+		case models.QueueTaskOverdue:
+			query = query.Where("tasks.sla_due_at <= statement_timestamp()")
+		}
 		tasks, err = listTasks(query, filter, after, limit)
 		return err
 	})
@@ -186,6 +195,9 @@ func (s *TaskStorage) withQueueView(ctx context.Context, viewerID, queueCode str
 func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskListCursor, limit int) ([]models.TaskListItem, error) {
 	var tasks []models.TaskListItem
 	query = tasksWithCatalog(query).Select(taskSummaryColumns)
+	if filter.DirectionID != nil {
+		query = query.Where("tasks.direction_id = ?", *filter.DirectionID)
+	}
 	if filter.ServiceID != nil {
 		query = query.Where("tasks.service_id = ?", *filter.ServiceID)
 	}

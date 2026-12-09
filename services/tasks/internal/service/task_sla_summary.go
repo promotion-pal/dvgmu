@@ -16,6 +16,9 @@ func (s *TaskService) GetSLASummary(ctx context.Context, actor string, filter mo
 	if filter.ServiceID != nil && *filter.ServiceID <= 0 {
 		return models.TaskSLASummary{}, fmt.Errorf("%w: service_id must be positive", ErrInvalidTask)
 	}
+	if filter.DirectionID != nil && *filter.DirectionID <= 0 {
+		return models.TaskSLASummary{}, fmt.Errorf("%w: direction_id must be positive", ErrInvalidTask)
+	}
 	if filter.CreatedFrom != nil && filter.CreatedBefore != nil && !filter.CreatedFrom.Before(*filter.CreatedBefore) {
 		return models.TaskSLASummary{}, fmt.Errorf("%w: created_from must be before created_before", ErrInvalidTask)
 	}

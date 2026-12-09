@@ -100,6 +100,18 @@ func (c *TaskController) ListQueueTasks(ctx context.Context, req *connect.Reques
 	if err != nil {
 		return nil, err
 	}
+	filter.DirectionID = req.Msg.DirectionId
+	switch req.Msg.Scope {
+	case api.QueueTaskScope_QUEUE_TASK_SCOPE_UNSPECIFIED:
+	case api.QueueTaskScope_QUEUE_TASK_SCOPE_OPEN:
+		filter.QueueScope = models.QueueTaskOpen
+	case api.QueueTaskScope_QUEUE_TASK_SCOPE_UNASSIGNED:
+		filter.QueueScope = models.QueueTaskUnassigned
+	case api.QueueTaskScope_QUEUE_TASK_SCOPE_OVERDUE:
+		filter.QueueScope = models.QueueTaskOverdue
+	default:
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid queue task scope"))
+	}
 	var after *models.TaskListCursor
 	if req.Msg.After != nil {
 		after, err = readTaskListCursor(req.Msg.After.CreatedAt, req.Msg.After.Uuid)

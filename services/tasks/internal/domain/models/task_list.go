@@ -48,7 +48,17 @@ type TaskListCursor struct {
 	UUID      string
 }
 
+type QueueTaskScope string
+
+const (
+	QueueTaskOpen       QueueTaskScope = "open"
+	QueueTaskUnassigned QueueTaskScope = "unassigned"
+	QueueTaskOverdue    QueueTaskScope = "overdue"
+)
+
 type TaskListFilter struct {
+	DirectionID   *int64
+	QueueScope    QueueTaskScope
 	ServiceID     *int64
 	StatusID      *int64
 	PriorityID    *int64

@@ -145,7 +145,8 @@ func taskListPageSize(filter models.TaskListFilter, pageSize int32) (int, error)
 	if pageSize < 0 || pageSize > 100 {
 		return 0, fmt.Errorf("%w: page_size must be between 0 and 100", ErrInvalidTask)
 	}
-	if (filter.ServiceID != nil && *filter.ServiceID <= 0) ||
+	if (filter.DirectionID != nil && *filter.DirectionID <= 0) ||
+		(filter.ServiceID != nil && *filter.ServiceID <= 0) ||
 		(filter.StatusID != nil && *filter.StatusID <= 0) ||
 		(filter.PriorityID != nil && *filter.PriorityID <= 0) {
 		return 0, fmt.Errorf("%w: filter IDs must be positive", ErrInvalidTask)
