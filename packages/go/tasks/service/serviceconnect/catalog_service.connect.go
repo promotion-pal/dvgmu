@@ -42,6 +42,9 @@ const (
 	// CatalogServiceListServicesProcedure is the fully-qualified name of the CatalogService's
 	// ListServices RPC.
 	CatalogServiceListServicesProcedure = "/tasks.service.CatalogService/ListServices"
+	// CatalogServiceListRequestServicesProcedure is the fully-qualified name of the CatalogService's
+	// ListRequestServices RPC.
+	CatalogServiceListRequestServicesProcedure = "/tasks.service.CatalogService/ListRequestServices"
 	// CatalogServiceUpdateServiceProcedure is the fully-qualified name of the CatalogService's
 	// UpdateService RPC.
 	CatalogServiceUpdateServiceProcedure = "/tasks.service.CatalogService/UpdateService"
@@ -61,6 +64,7 @@ type CatalogServiceClient interface {
 	CreateService(context.Context, *connect.Request[service.CreateServiceRequest]) (*connect.Response[service.CreateServiceResponse], error)
 	GetService(context.Context, *connect.Request[service.GetServiceRequest]) (*connect.Response[service.GetServiceResponse], error)
 	ListServices(context.Context, *connect.Request[service.ListServicesRequest]) (*connect.Response[service.ListServicesResponse], error)
+	ListRequestServices(context.Context, *connect.Request[service.ListRequestServicesRequest]) (*connect.Response[service.ListRequestServicesResponse], error)
 	UpdateService(context.Context, *connect.Request[service.UpdateServiceRequest]) (*connect.Response[service.UpdateServiceResponse], error)
 	DeleteService(context.Context, *connect.Request[service.DeleteServiceRequest]) (*connect.Response[service.DeleteServiceResponse], error)
 	GetServiceConfiguration(context.Context, *connect.Request[service.GetServiceConfigurationRequest]) (*connect.Response[service.GetServiceConfigurationResponse], error)
@@ -96,6 +100,12 @@ func NewCatalogServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(catalogServiceMethods.ByName("ListServices")),
 			connect.WithClientOptions(opts...),
 		),
+		listRequestServices: connect.NewClient[service.ListRequestServicesRequest, service.ListRequestServicesResponse](
+			httpClient,
+			baseURL+CatalogServiceListRequestServicesProcedure,
+			connect.WithSchema(catalogServiceMethods.ByName("ListRequestServices")),
+			connect.WithClientOptions(opts...),
+		),
 		updateService: connect.NewClient[service.UpdateServiceRequest, service.UpdateServiceResponse](
 			httpClient,
 			baseURL+CatalogServiceUpdateServiceProcedure,
@@ -128,6 +138,7 @@ type catalogServiceClient struct {
 	createService            *connect.Client[service.CreateServiceRequest, service.CreateServiceResponse]
 	getService               *connect.Client[service.GetServiceRequest, service.GetServiceResponse]
 	listServices             *connect.Client[service.ListServicesRequest, service.ListServicesResponse]
+	listRequestServices      *connect.Client[service.ListRequestServicesRequest, service.ListRequestServicesResponse]
 	updateService            *connect.Client[service.UpdateServiceRequest, service.UpdateServiceResponse]
 	deleteService            *connect.Client[service.DeleteServiceRequest, service.DeleteServiceResponse]
 	getServiceConfiguration  *connect.Client[service.GetServiceConfigurationRequest, service.GetServiceConfigurationResponse]
@@ -147,6 +158,11 @@ func (c *catalogServiceClient) GetService(ctx context.Context, req *connect.Requ
 // ListServices calls tasks.service.CatalogService.ListServices.
 func (c *catalogServiceClient) ListServices(ctx context.Context, req *connect.Request[service.ListServicesRequest]) (*connect.Response[service.ListServicesResponse], error) {
 	return c.listServices.CallUnary(ctx, req)
+}
+
+// ListRequestServices calls tasks.service.CatalogService.ListRequestServices.
+func (c *catalogServiceClient) ListRequestServices(ctx context.Context, req *connect.Request[service.ListRequestServicesRequest]) (*connect.Response[service.ListRequestServicesResponse], error) {
+	return c.listRequestServices.CallUnary(ctx, req)
 }
 
 // UpdateService calls tasks.service.CatalogService.UpdateService.
@@ -174,6 +190,7 @@ type CatalogServiceHandler interface {
 	CreateService(context.Context, *connect.Request[service.CreateServiceRequest]) (*connect.Response[service.CreateServiceResponse], error)
 	GetService(context.Context, *connect.Request[service.GetServiceRequest]) (*connect.Response[service.GetServiceResponse], error)
 	ListServices(context.Context, *connect.Request[service.ListServicesRequest]) (*connect.Response[service.ListServicesResponse], error)
+	ListRequestServices(context.Context, *connect.Request[service.ListRequestServicesRequest]) (*connect.Response[service.ListRequestServicesResponse], error)
 	UpdateService(context.Context, *connect.Request[service.UpdateServiceRequest]) (*connect.Response[service.UpdateServiceResponse], error)
 	DeleteService(context.Context, *connect.Request[service.DeleteServiceRequest]) (*connect.Response[service.DeleteServiceResponse], error)
 	GetServiceConfiguration(context.Context, *connect.Request[service.GetServiceConfigurationRequest]) (*connect.Response[service.GetServiceConfigurationResponse], error)
@@ -203,6 +220,12 @@ func NewCatalogServiceHandler(svc CatalogServiceHandler, opts ...connect.Handler
 		CatalogServiceListServicesProcedure,
 		svc.ListServices,
 		connect.WithSchema(catalogServiceMethods.ByName("ListServices")),
+		connect.WithHandlerOptions(opts...),
+	)
+	catalogServiceListRequestServicesHandler := connect.NewUnaryHandler(
+		CatalogServiceListRequestServicesProcedure,
+		svc.ListRequestServices,
+		connect.WithSchema(catalogServiceMethods.ByName("ListRequestServices")),
 		connect.WithHandlerOptions(opts...),
 	)
 	catalogServiceUpdateServiceHandler := connect.NewUnaryHandler(
@@ -237,6 +260,8 @@ func NewCatalogServiceHandler(svc CatalogServiceHandler, opts ...connect.Handler
 			catalogServiceGetServiceHandler.ServeHTTP(w, r)
 		case CatalogServiceListServicesProcedure:
 			catalogServiceListServicesHandler.ServeHTTP(w, r)
+		case CatalogServiceListRequestServicesProcedure:
+			catalogServiceListRequestServicesHandler.ServeHTTP(w, r)
 		case CatalogServiceUpdateServiceProcedure:
 			catalogServiceUpdateServiceHandler.ServeHTTP(w, r)
 		case CatalogServiceDeleteServiceProcedure:
@@ -264,6 +289,10 @@ func (UnimplementedCatalogServiceHandler) GetService(context.Context, *connect.R
 
 func (UnimplementedCatalogServiceHandler) ListServices(context.Context, *connect.Request[service.ListServicesRequest]) (*connect.Response[service.ListServicesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.CatalogService.ListServices is not implemented"))
+}
+
+func (UnimplementedCatalogServiceHandler) ListRequestServices(context.Context, *connect.Request[service.ListRequestServicesRequest]) (*connect.Response[service.ListRequestServicesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.CatalogService.ListRequestServices is not implemented"))
 }
 
 func (UnimplementedCatalogServiceHandler) UpdateService(context.Context, *connect.Request[service.UpdateServiceRequest]) (*connect.Response[service.UpdateServiceResponse], error) {

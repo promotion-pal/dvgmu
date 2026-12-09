@@ -11,8 +11,9 @@ export type TaskSubmission = {
   intake?: Pick<RegisterTaskForApplicantRequest, "applicantUuid" | "channel" | "receivedAt">;
 };
 
-export function pendingTaskKey(applicantId: string | undefined, serviceId: bigint) {
-  return applicantId ? `tasks.pending.v1:${applicantId}:${serviceId}` : undefined;
+export function pendingTaskKey(applicantId: string | undefined, serviceId: bigint, roomId = "") {
+  const roomKey = roomId ? `:${encodeURIComponent(roomId)}` : "";
+  return applicantId ? `tasks.pending.v1:${applicantId}:${serviceId}${roomKey}` : undefined;
 }
 
 export function readPendingTask(key: string | undefined, serviceId: bigint) {

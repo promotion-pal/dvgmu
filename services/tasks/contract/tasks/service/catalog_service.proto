@@ -11,6 +11,7 @@ service CatalogService {
   rpc CreateService(CreateServiceRequest) returns (CreateServiceResponse);
   rpc GetService(GetServiceRequest) returns (GetServiceResponse);
   rpc ListServices(ListServicesRequest) returns (ListServicesResponse);
+  rpc ListRequestServices(ListRequestServicesRequest) returns (ListRequestServicesResponse);
   rpc UpdateService(UpdateServiceRequest) returns (UpdateServiceResponse);
   rpc DeleteService(DeleteServiceRequest) returns (DeleteServiceResponse);
   rpc GetServiceConfiguration(GetServiceConfigurationRequest) returns (GetServiceConfigurationResponse);
@@ -94,4 +95,17 @@ message SaveServiceConfigurationRequest {
 
 message SaveServiceConfigurationResponse {
   int64 service_id = 1;
+}
+
+message ListRequestServicesRequest {
+  int32 page_size = 1;
+  int64 after_id = 2;
+  // Empty lists room-independent services.
+  string room_id = 3;
+}
+
+message ListRequestServicesResponse {
+  repeated tasks.entity.Service services = 1;
+  int64 next_after_id = 2;
+  ServiceRoom room = 3;
 }

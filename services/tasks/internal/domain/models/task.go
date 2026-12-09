@@ -21,6 +21,9 @@ type Task struct {
 	Priority                     Priority `gorm:"constraint:fk_tasks_priority,OnDelete:RESTRICT"`
 	FormVersion                  *int64
 	ServiceForm                  ServiceFormVersion `gorm:"foreignKey:ServiceID,FormVersion;references:ServiceID,Version;constraint:fk_tasks_service_form,OnDelete:RESTRICT"`
+	RoomID                       string             `gorm:"type:varchar(128);not null;default:''"`
+	RoomName                     string             `gorm:"type:text;not null;default:''"`
+	RoomLocation                 string             `gorm:"type:text;not null;default:''"`
 	Description                  string             `gorm:"type:text;not null;default:''"`
 	AuthorID                     string             `gorm:"type:text;index:tasks_author_created_uuid_idx,priority:1"`
 	AuthorDepartmentIDAtCreation string             `gorm:"type:text"`

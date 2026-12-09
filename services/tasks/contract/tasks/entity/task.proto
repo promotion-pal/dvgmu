@@ -24,6 +24,9 @@ message Task {
   TaskSla sla = 16;
   // Deadline for the author to dispute a directly completed result.
   google.protobuf.Timestamp dispute_due_at = 17;
+  string room_id = 18;
+  string room_name = 19;
+  string room_location = 20;
 }
 
 enum TaskSlaState {

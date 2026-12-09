@@ -35,6 +35,9 @@ export function TaskDetails({ data: { task, serviceName, statusName, statusColor
     <section aria-label="Данные заявки" className="space-y-5 rounded-xl border bg-card p-4 text-card-foreground shadow-xs sm:p-5">
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Detail label="Услуга">{serviceName}</Detail>
+        {task.roomId && (
+          <Detail label="Помещение">{[task.roomName, task.roomLocation].filter(Boolean).join(" · ") || "Название недоступно"}</Detail>
+        )}
         <Detail label="Статус">{statusName && <StatusBadge name={statusName} color={statusColor} />}</Detail>
         <Detail label="Приоритет">{priorityName}</Detail>
         <Detail label="Дата подачи"><TaskTime value={task.createdAt} /></Detail>

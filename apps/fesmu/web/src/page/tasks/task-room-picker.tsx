@@ -1,0 +1,64 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { CommonError } from "@/shared/components/state";
+import { ROUTE } from "@/shared/config/path";
+import { Button } from "@/shared/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
+import { Input } from "@/shared/ui/input";
+import { useTaskRequest } from "./use-task-request";
+import { listTaskServiceRooms } from "@/features/tasks/api";
+import type { CallOptions } from "@connectrpc/connect";
+
+const loadRooms = (_: string, { signal }: CallOptions) => listTaskServiceRooms(signal);
+
+export function TaskRoomPicker({ hasRoom }: { hasRoom: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button type="button" variant="outline">{hasRoom ? "Сменить помещение" : "Выбрать помещение"}</Button>
+      </DialogTrigger>
+      {open && <RoomSearch />}
+    </Dialog>
+  );
+}
+
+function RoomSearch() {
+  const [search, setSearch] = useState("");
+  const { state, retry } = useTaskRequest(loadRooms, "");
+  const query = search.trim().toLocaleLowerCase("ru");
+  const rooms = state.status === "ready" ? state.data.filter(({ id, name }) =>
+    name.toLocaleLowerCase("ru").includes(query) || id.toLowerCase().includes(query),
+  ) : [];
+  return (
+    <DialogContent aria-describedby={undefined}>
+      <DialogTitle>Выберите помещение</DialogTitle>
+      {state.status === "loading" && <p role="status">Загружаем помещения…</p>}
+      {(state.status === "error" || state.status === "missing") && (
+        <CommonError title="Не удалось загрузить помещения" onRetry={retry} />
+      )}
+      {state.status === "ready" && (
+        <div className="space-y-3">
+          <label className="grid gap-1.5 text-sm font-medium">
+            Поиск помещения
+            <Input type="search" value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
+          </label>
+          {rooms.length === 0 ? <p className="text-sm text-muted-foreground">Помещения не найдены.</p> : (
+            <ul className="max-h-64 divide-y overflow-auto rounded-md border">
+              {rooms.map(({ id, name }) => (
+                <li key={id}>
+                  <DialogClose asChild>
+                    <Link className="block px-3 py-2 text-sm hover:bg-muted"
+                      to={{ pathname: ROUTE.TASKS, search: new URLSearchParams({ roomId: id }).toString() }}>
+                      {name}
+                    </Link>
+                  </DialogClose>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </DialogContent>
+  );
+}

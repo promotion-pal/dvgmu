@@ -12,10 +12,11 @@ var ErrInvalidServiceSettings = errors.New("provide positive service, status and
 
 type ServiceSettingsService struct {
 	storage *storage.ServiceSettingsStorage
+	rooms   RoomDirectory
 }
 
-func NewServiceSettingsService(storage *storage.ServiceSettingsStorage) *ServiceSettingsService {
-	return &ServiceSettingsService{storage: storage}
+func NewServiceSettingsService(storage *storage.ServiceSettingsStorage, rooms RoomDirectory) *ServiceSettingsService {
+	return &ServiceSettingsService{storage: storage, rooms: rooms}
 }
 
 func (s *ServiceSettingsService) Get(ctx context.Context, serviceID int64) (models.ServiceSettings, error) {

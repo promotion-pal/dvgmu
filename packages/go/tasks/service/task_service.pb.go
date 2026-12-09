@@ -135,8 +135,10 @@ type CreateTaskRequest struct {
 	ExtraFields *structpb.Struct `protobuf:"bytes,5,opt,name=extra_fields,json=extraFields,proto3" json:"extra_fields,omitempty"`
 	// Required. Reuse for retries of the same submission, scoped to the applicant.
 	IdempotencyKey string `protobuf:"bytes,6,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Required for services that use a room.
+	RoomId        string `protobuf:"bytes,7,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateTaskRequest) Reset() {
@@ -207,6 +209,13 @@ func (x *CreateTaskRequest) GetExtraFields() *structpb.Struct {
 func (x *CreateTaskRequest) GetIdempotencyKey() string {
 	if x != nil {
 		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *CreateTaskRequest) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
 	}
 	return ""
 }
@@ -5367,7 +5376,7 @@ var File_tasks_service_task_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\n" +
-	" tasks/service/task_service.proto\x12\rtasks.service\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ftasks/entity/service_form.proto\x1a\x18tasks/entity/queue.proto\x1a\x17tasks/entity/task.proto\"\xf2\x01\n" +
+	" tasks/service/task_service.proto\x12\rtasks.service\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ftasks/entity/service_form.proto\x1a\x18tasks/entity/queue.proto\x1a\x17tasks/entity/task.proto\"\x8b\x02\n" +
 	"\x11CreateTaskRequest\x12\x1d\n" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\x12\x14\n" +
@@ -5375,7 +5384,8 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12!\n" +
 	"\fform_version\x18\x04 \x01(\x03R\vformVersion\x12:\n" +
 	"\fextra_fields\x18\x05 \x01(\v2\x17.google.protobuf.StructR\vextraFields\x12'\n" +
-	"\x0fidempotency_key\x18\x06 \x01(\tR\x0eidempotencyKey\"<\n" +
+	"\x0fidempotency_key\x18\x06 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
+	"\aroom_id\x18\a \x01(\tR\x06roomId\"<\n" +
 	"\x12CreateTaskResponse\x12&\n" +
 	"\x04task\x18\x01 \x01(\v2\x12.tasks.entity.TaskR\x04task\"^\n" +
 	"\rMyTasksCursor\x129\n" +

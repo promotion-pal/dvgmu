@@ -53,6 +53,8 @@ message CreateTaskRequest {
   google.protobuf.Struct extra_fields = 5;
   // Required. Reuse for retries of the same submission, scoped to the applicant.
   string idempotency_key = 6;
+  // Required for services that use a room.
+  string room_id = 7;
 }
 
 message CreateTaskResponse {

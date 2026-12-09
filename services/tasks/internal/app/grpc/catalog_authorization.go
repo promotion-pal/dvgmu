@@ -17,11 +17,11 @@ func catalogAuthorization(applicant *access.ApplicantResolver) connect.UnaryInte
 			}
 			var err error
 			switch req.Spec().Procedure {
-			case serviceconnect.CatalogServiceGetServiceProcedure, serviceconnect.CatalogServiceListServicesProcedure,
+			case serviceconnect.CatalogServiceGetServiceProcedure, serviceconnect.CatalogServiceListServicesProcedure, serviceconnect.CatalogServiceListRequestServicesProcedure,
 				serviceconnect.DirectionServiceGetDirectionProcedure, serviceconnect.DirectionServiceListDirectionsProcedure,
 				serviceconnect.StatusServiceGetStatusProcedure, serviceconnect.StatusServiceListStatusesProcedure,
 				serviceconnect.PriorityServiceGetPriorityProcedure, serviceconnect.PriorityServiceListPrioritiesProcedure,
-				serviceconnect.ServiceFormServiceGetServiceFormProcedure:
+				serviceconnect.ServiceFormServiceGetServiceFormProcedure, serviceconnect.ServiceSettingsServiceListAvailableRoomsProcedure:
 				_, err = applicant.Resolve(ctx, req.Header())
 			case serviceconnect.QueueServiceListMyQueuesProcedure, serviceconnect.QueueServiceGetReviewQueueProcedure,
 				serviceconnect.QueueServiceUpdateReviewQueueProcedure:

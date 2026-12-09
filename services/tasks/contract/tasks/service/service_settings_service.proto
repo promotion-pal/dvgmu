@@ -3,6 +3,9 @@ syntax = "proto3";
 package tasks.service;
 
 service ServiceSettingsService {
+  rpc ListAvailableRooms(ListAvailableRoomsRequest) returns (ListAvailableRoomsResponse);
+  rpc GetServiceRooms(GetServiceRoomsRequest) returns (GetServiceRoomsResponse);
+  rpc UpdateServiceRooms(UpdateServiceRoomsRequest) returns (GetServiceRoomsResponse);
   rpc GetServiceSettings(GetServiceSettingsRequest) returns (GetServiceSettingsResponse);
   rpc UpdateServiceSettings(UpdateServiceSettingsRequest) returns (UpdateServiceSettingsResponse);
   rpc GetStartTaskTransition(GetStartTaskTransitionRequest) returns (GetStartTaskTransitionResponse);
@@ -185,4 +188,41 @@ message UpdateResultDisputeSettingsRequest {
 
 message UpdateResultDisputeSettingsResponse {
   ResultDisputeSettings settings = 1;
+}
+
+message ServiceRoom {
+  string id = 1;
+  string name = 2;
+}
+
+message ListAvailableRoomsRequest {
+  string after_id = 1;
+}
+
+message ListAvailableRoomsResponse {
+  repeated ServiceRoom rooms = 1;
+  string next_after_id = 2;
+}
+
+message GetServiceRoomsRequest {
+  int64 service_id = 1;
+}
+
+enum ServiceRoomMode {
+  SERVICE_ROOM_MODE_UNSPECIFIED = 0;
+  SERVICE_ROOM_MODE_NONE = 1;
+  SERVICE_ROOM_MODE_ANY = 2;
+  SERVICE_ROOM_MODE_SELECTED = 3;
+}
+
+message GetServiceRoomsResponse {
+  ServiceRoomMode mode = 2;
+  repeated ServiceRoom rooms = 1;
+}
+
+message UpdateServiceRoomsRequest {
+  int64 service_id = 1;
+  // At most 100 unique rooms. Required only in SELECTED mode.
+  repeated string room_ids = 2;
+  ServiceRoomMode mode = 3;
 }

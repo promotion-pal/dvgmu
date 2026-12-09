@@ -11,6 +11,7 @@ import (
 	"dvgmu/tasks/internal/access"
 	grpcapp "dvgmu/tasks/internal/app/grpc"
 	"dvgmu/tasks/internal/config"
+	"dvgmu/tasks/internal/facilities"
 	taskgrpc "dvgmu/tasks/internal/grpc"
 	"dvgmu/tasks/internal/service"
 	"dvgmu/tasks/internal/storage"
@@ -48,7 +49,15 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	taskStore := storage.NewTaskStorage(db)
 	directionStore := storage.NewDirectionStorage(db)
 	directions := taskgrpc.NewDirectionController(service.NewDirectionService(directionStore), log)
-	catalog := taskgrpc.NewCatalogController(service.NewCatalogService(storage.NewServiceStorage(db)), log)
+	var rooms service.RoomDirectory
+	if cfg.Facilities.URL != "" || cfg.Facilities.ReadToken != "" {
+		client, err := facilities.NewClient(cfg.Facilities.URL, cfg.Facilities.ReadToken)
+		if err != nil {
+			panic(err)
+		}
+		rooms = client
+	}
+	catalog := taskgrpc.NewCatalogController(service.NewCatalogService(storage.NewServiceStorage(db), rooms), log)
 	statuses := taskgrpc.NewStatusController(service.NewStatusService(storage.NewStatusStorage(db)), log)
 	priorities := taskgrpc.NewPriorityController(service.NewPriorityService(storage.NewPriorityStorage(db)), log)
 	forms := taskgrpc.NewServiceFormController(service.NewServiceFormService(storage.NewServiceFormStorage(db)), log)
@@ -76,11 +85,11 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 		applicant = access.NewApplicantResolver(verifier, mdm, directory, log)
 		requireAdmin = applicant.RequireAdmin
 		requireActiveUser = applicant.RequireActiveUser
-		taskHandler = taskgrpc.NewTaskController(service.NewTaskService(taskStore, numberLocation), applicant, log)
+		taskHandler = taskgrpc.NewTaskController(service.NewTaskService(taskStore, numberLocation, rooms), applicant, log)
 		queueAccessHandler = taskgrpc.NewQueueAccessController(service.NewQueueAccessService(queueStore, applicant.RequireActiveUser), applicant.RequireAdmin, log)
 		directionAccessHandler = taskgrpc.NewDirectionAccessController(service.NewDirectionAccessService(directionStore, applicant.RequireActiveUser), applicant.RequireAdmin, log)
 	}
-	settings := taskgrpc.NewServiceSettingsController(service.NewServiceSettingsService(storage.NewServiceSettingsStorage(db)), requireAdmin, requireActiveUser, log)
+	settings := taskgrpc.NewServiceSettingsController(service.NewServiceSettingsService(storage.NewServiceSettingsStorage(db), rooms), requireAdmin, requireActiveUser, log)
 	queues := taskgrpc.NewQueueController(service.NewQueueService(queueStore), applicant, log)
 	return &App{taskStore: taskStore, log: log, GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, applicant, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler)}
 }

@@ -49,6 +49,7 @@ func New(
 	mux.Handle(serviceconnect.NewServiceRoutesServiceHandler(routes, catalogAuth))
 	mux.Handle(serviceconnect.NewQueueServiceHandler(queues, catalogAuth))
 	_, protectedSettings := serviceconnect.NewServiceSettingsServiceHandler(settings, catalogAuth)
+	mux.Handle(serviceconnect.ServiceSettingsServiceListAvailableRoomsProcedure, protectedSettings)
 	mux.Handle(serviceconnect.ServiceSettingsServiceGetServiceSettingsProcedure, protectedSettings)
 	mux.Handle(serviceconnect.ServiceSettingsServiceUpdateServiceSettingsProcedure, protectedSettings)
 	mux.Handle(serviceconnect.NewServiceSettingsServiceHandler(settings))

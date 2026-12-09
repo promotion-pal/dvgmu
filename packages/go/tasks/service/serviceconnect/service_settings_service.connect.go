@@ -33,6 +33,15 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// ServiceSettingsServiceListAvailableRoomsProcedure is the fully-qualified name of the
+	// ServiceSettingsService's ListAvailableRooms RPC.
+	ServiceSettingsServiceListAvailableRoomsProcedure = "/tasks.service.ServiceSettingsService/ListAvailableRooms"
+	// ServiceSettingsServiceGetServiceRoomsProcedure is the fully-qualified name of the
+	// ServiceSettingsService's GetServiceRooms RPC.
+	ServiceSettingsServiceGetServiceRoomsProcedure = "/tasks.service.ServiceSettingsService/GetServiceRooms"
+	// ServiceSettingsServiceUpdateServiceRoomsProcedure is the fully-qualified name of the
+	// ServiceSettingsService's UpdateServiceRooms RPC.
+	ServiceSettingsServiceUpdateServiceRoomsProcedure = "/tasks.service.ServiceSettingsService/UpdateServiceRooms"
 	// ServiceSettingsServiceGetServiceSettingsProcedure is the fully-qualified name of the
 	// ServiceSettingsService's GetServiceSettings RPC.
 	ServiceSettingsServiceGetServiceSettingsProcedure = "/tasks.service.ServiceSettingsService/GetServiceSettings"
@@ -79,6 +88,9 @@ const (
 
 // ServiceSettingsServiceClient is a client for the tasks.service.ServiceSettingsService service.
 type ServiceSettingsServiceClient interface {
+	ListAvailableRooms(context.Context, *connect.Request[service.ListAvailableRoomsRequest]) (*connect.Response[service.ListAvailableRoomsResponse], error)
+	GetServiceRooms(context.Context, *connect.Request[service.GetServiceRoomsRequest]) (*connect.Response[service.GetServiceRoomsResponse], error)
+	UpdateServiceRooms(context.Context, *connect.Request[service.UpdateServiceRoomsRequest]) (*connect.Response[service.GetServiceRoomsResponse], error)
 	GetServiceSettings(context.Context, *connect.Request[service.GetServiceSettingsRequest]) (*connect.Response[service.GetServiceSettingsResponse], error)
 	UpdateServiceSettings(context.Context, *connect.Request[service.UpdateServiceSettingsRequest]) (*connect.Response[service.UpdateServiceSettingsResponse], error)
 	GetStartTaskTransition(context.Context, *connect.Request[service.GetStartTaskTransitionRequest]) (*connect.Response[service.GetStartTaskTransitionResponse], error)
@@ -106,6 +118,24 @@ func NewServiceSettingsServiceClient(httpClient connect.HTTPClient, baseURL stri
 	baseURL = strings.TrimRight(baseURL, "/")
 	serviceSettingsServiceMethods := service.File_tasks_service_service_settings_service_proto.Services().ByName("ServiceSettingsService").Methods()
 	return &serviceSettingsServiceClient{
+		listAvailableRooms: connect.NewClient[service.ListAvailableRoomsRequest, service.ListAvailableRoomsResponse](
+			httpClient,
+			baseURL+ServiceSettingsServiceListAvailableRoomsProcedure,
+			connect.WithSchema(serviceSettingsServiceMethods.ByName("ListAvailableRooms")),
+			connect.WithClientOptions(opts...),
+		),
+		getServiceRooms: connect.NewClient[service.GetServiceRoomsRequest, service.GetServiceRoomsResponse](
+			httpClient,
+			baseURL+ServiceSettingsServiceGetServiceRoomsProcedure,
+			connect.WithSchema(serviceSettingsServiceMethods.ByName("GetServiceRooms")),
+			connect.WithClientOptions(opts...),
+		),
+		updateServiceRooms: connect.NewClient[service.UpdateServiceRoomsRequest, service.GetServiceRoomsResponse](
+			httpClient,
+			baseURL+ServiceSettingsServiceUpdateServiceRoomsProcedure,
+			connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateServiceRooms")),
+			connect.WithClientOptions(opts...),
+		),
 		getServiceSettings: connect.NewClient[service.GetServiceSettingsRequest, service.GetServiceSettingsResponse](
 			httpClient,
 			baseURL+ServiceSettingsServiceGetServiceSettingsProcedure,
@@ -195,6 +225,9 @@ func NewServiceSettingsServiceClient(httpClient connect.HTTPClient, baseURL stri
 
 // serviceSettingsServiceClient implements ServiceSettingsServiceClient.
 type serviceSettingsServiceClient struct {
+	listAvailableRooms            *connect.Client[service.ListAvailableRoomsRequest, service.ListAvailableRoomsResponse]
+	getServiceRooms               *connect.Client[service.GetServiceRoomsRequest, service.GetServiceRoomsResponse]
+	updateServiceRooms            *connect.Client[service.UpdateServiceRoomsRequest, service.GetServiceRoomsResponse]
 	getServiceSettings            *connect.Client[service.GetServiceSettingsRequest, service.GetServiceSettingsResponse]
 	updateServiceSettings         *connect.Client[service.UpdateServiceSettingsRequest, service.UpdateServiceSettingsResponse]
 	getStartTaskTransition        *connect.Client[service.GetStartTaskTransitionRequest, service.GetStartTaskTransitionResponse]
@@ -209,6 +242,21 @@ type serviceSettingsServiceClient struct {
 	updateResultReviewSettings    *connect.Client[service.UpdateResultReviewSettingsRequest, service.UpdateResultReviewSettingsResponse]
 	getResultDisputeSettings      *connect.Client[service.GetResultDisputeSettingsRequest, service.GetResultDisputeSettingsResponse]
 	updateResultDisputeSettings   *connect.Client[service.UpdateResultDisputeSettingsRequest, service.UpdateResultDisputeSettingsResponse]
+}
+
+// ListAvailableRooms calls tasks.service.ServiceSettingsService.ListAvailableRooms.
+func (c *serviceSettingsServiceClient) ListAvailableRooms(ctx context.Context, req *connect.Request[service.ListAvailableRoomsRequest]) (*connect.Response[service.ListAvailableRoomsResponse], error) {
+	return c.listAvailableRooms.CallUnary(ctx, req)
+}
+
+// GetServiceRooms calls tasks.service.ServiceSettingsService.GetServiceRooms.
+func (c *serviceSettingsServiceClient) GetServiceRooms(ctx context.Context, req *connect.Request[service.GetServiceRoomsRequest]) (*connect.Response[service.GetServiceRoomsResponse], error) {
+	return c.getServiceRooms.CallUnary(ctx, req)
+}
+
+// UpdateServiceRooms calls tasks.service.ServiceSettingsService.UpdateServiceRooms.
+func (c *serviceSettingsServiceClient) UpdateServiceRooms(ctx context.Context, req *connect.Request[service.UpdateServiceRoomsRequest]) (*connect.Response[service.GetServiceRoomsResponse], error) {
+	return c.updateServiceRooms.CallUnary(ctx, req)
 }
 
 // GetServiceSettings calls tasks.service.ServiceSettingsService.GetServiceSettings.
@@ -287,6 +335,9 @@ func (c *serviceSettingsServiceClient) UpdateResultDisputeSettings(ctx context.C
 // ServiceSettingsServiceHandler is an implementation of the tasks.service.ServiceSettingsService
 // service.
 type ServiceSettingsServiceHandler interface {
+	ListAvailableRooms(context.Context, *connect.Request[service.ListAvailableRoomsRequest]) (*connect.Response[service.ListAvailableRoomsResponse], error)
+	GetServiceRooms(context.Context, *connect.Request[service.GetServiceRoomsRequest]) (*connect.Response[service.GetServiceRoomsResponse], error)
+	UpdateServiceRooms(context.Context, *connect.Request[service.UpdateServiceRoomsRequest]) (*connect.Response[service.GetServiceRoomsResponse], error)
 	GetServiceSettings(context.Context, *connect.Request[service.GetServiceSettingsRequest]) (*connect.Response[service.GetServiceSettingsResponse], error)
 	UpdateServiceSettings(context.Context, *connect.Request[service.UpdateServiceSettingsRequest]) (*connect.Response[service.UpdateServiceSettingsResponse], error)
 	GetStartTaskTransition(context.Context, *connect.Request[service.GetStartTaskTransitionRequest]) (*connect.Response[service.GetStartTaskTransitionResponse], error)
@@ -310,6 +361,24 @@ type ServiceSettingsServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewServiceSettingsServiceHandler(svc ServiceSettingsServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	serviceSettingsServiceMethods := service.File_tasks_service_service_settings_service_proto.Services().ByName("ServiceSettingsService").Methods()
+	serviceSettingsServiceListAvailableRoomsHandler := connect.NewUnaryHandler(
+		ServiceSettingsServiceListAvailableRoomsProcedure,
+		svc.ListAvailableRooms,
+		connect.WithSchema(serviceSettingsServiceMethods.ByName("ListAvailableRooms")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serviceSettingsServiceGetServiceRoomsHandler := connect.NewUnaryHandler(
+		ServiceSettingsServiceGetServiceRoomsProcedure,
+		svc.GetServiceRooms,
+		connect.WithSchema(serviceSettingsServiceMethods.ByName("GetServiceRooms")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serviceSettingsServiceUpdateServiceRoomsHandler := connect.NewUnaryHandler(
+		ServiceSettingsServiceUpdateServiceRoomsProcedure,
+		svc.UpdateServiceRooms,
+		connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateServiceRooms")),
+		connect.WithHandlerOptions(opts...),
+	)
 	serviceSettingsServiceGetServiceSettingsHandler := connect.NewUnaryHandler(
 		ServiceSettingsServiceGetServiceSettingsProcedure,
 		svc.GetServiceSettings,
@@ -396,6 +465,12 @@ func NewServiceSettingsServiceHandler(svc ServiceSettingsServiceHandler, opts ..
 	)
 	return "/tasks.service.ServiceSettingsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case ServiceSettingsServiceListAvailableRoomsProcedure:
+			serviceSettingsServiceListAvailableRoomsHandler.ServeHTTP(w, r)
+		case ServiceSettingsServiceGetServiceRoomsProcedure:
+			serviceSettingsServiceGetServiceRoomsHandler.ServeHTTP(w, r)
+		case ServiceSettingsServiceUpdateServiceRoomsProcedure:
+			serviceSettingsServiceUpdateServiceRoomsHandler.ServeHTTP(w, r)
 		case ServiceSettingsServiceGetServiceSettingsProcedure:
 			serviceSettingsServiceGetServiceSettingsHandler.ServeHTTP(w, r)
 		case ServiceSettingsServiceUpdateServiceSettingsProcedure:
@@ -432,6 +507,18 @@ func NewServiceSettingsServiceHandler(svc ServiceSettingsServiceHandler, opts ..
 
 // UnimplementedServiceSettingsServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedServiceSettingsServiceHandler struct{}
+
+func (UnimplementedServiceSettingsServiceHandler) ListAvailableRooms(context.Context, *connect.Request[service.ListAvailableRoomsRequest]) (*connect.Response[service.ListAvailableRoomsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.ListAvailableRooms is not implemented"))
+}
+
+func (UnimplementedServiceSettingsServiceHandler) GetServiceRooms(context.Context, *connect.Request[service.GetServiceRoomsRequest]) (*connect.Response[service.GetServiceRoomsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.GetServiceRooms is not implemented"))
+}
+
+func (UnimplementedServiceSettingsServiceHandler) UpdateServiceRooms(context.Context, *connect.Request[service.UpdateServiceRoomsRequest]) (*connect.Response[service.GetServiceRoomsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.UpdateServiceRooms is not implemented"))
+}
 
 func (UnimplementedServiceSettingsServiceHandler) GetServiceSettings(context.Context, *connect.Request[service.GetServiceSettingsRequest]) (*connect.Response[service.GetServiceSettingsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.GetServiceSettings is not implemented"))

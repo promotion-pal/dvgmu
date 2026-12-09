@@ -23,6 +23,9 @@ type TaskListItem struct {
 
 type TaskDetails struct {
 	TaskListItem            `gorm:"embedded"`
+	RoomID                  string
+	RoomName                string
+	RoomLocation            string
 	Description             string
 	DirectionID             int64
 	UpdatedAt               time.Time

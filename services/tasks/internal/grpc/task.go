@@ -47,7 +47,7 @@ func taskRegistrationInput(req *api.CreateTaskRequest) service.TaskRegistration 
 	return service.TaskRegistration{
 		ServiceID: req.ServiceId, FormVersion: req.FormVersion,
 		Title: req.Title, Description: req.Description, ExtraFields: req.ExtraFields,
-		IdempotencyKey: req.IdempotencyKey,
+		IdempotencyKey: req.IdempotencyKey, RoomID: req.RoomId,
 	}
 }
 
@@ -57,6 +57,7 @@ func registeredTaskMessage(task models.Task, input service.TaskRegistration) *en
 		CreatedAt: timestamppb.New(task.CreatedAt), UpdatedAt: timestamppb.New(task.UpdatedAt), Version: task.Version,
 		ServiceId: *task.ServiceID, DirectionId: *task.DirectionID, StatusId: *task.StatusID, PriorityId: *task.PriorityID,
 		FormVersion: input.FormVersion, ExtraFields: input.ExtraFields,
+		RoomId: task.RoomID, RoomName: task.RoomName, RoomLocation: task.RoomLocation,
 		Sla: taskSLA(task.SLADueAt, task.ResultSubmittedAt, task.CompletedAt, task.FirstResponseAt, task.CreatedAt, time.Now()),
 	}
 }
@@ -148,6 +149,7 @@ func taskDetailsMessage(details models.TaskDetails) (*entity.Task, *entity.Servi
 		Uuid: details.UUID, Number: details.Number, Title: details.Title, Description: details.Description,
 		CreatedAt: timestamppb.New(details.CreatedAt), UpdatedAt: timestamppb.New(details.UpdatedAt), Version: details.Version,
 		ServiceId: details.ServiceID, DirectionId: details.DirectionID, StatusId: details.StatusID, PriorityId: details.PriorityID,
+		RoomId: details.RoomID, RoomName: details.RoomName, RoomLocation: details.RoomLocation,
 		FormVersion: details.FormVersion, ExtraFields: extraFields, Result: details.Result, CompletedAt: completedAt, DisputeDueAt: disputeDueAt,
 		Sla: taskSLA(details.SLADueAt, details.ResultSubmittedAt, details.CompletedAt, details.FirstResponseAt, details.CreatedAt, time.Now()),
 	}, formSchema, nil
@@ -192,6 +194,11 @@ func (c *TaskController) rpcError(err error, failureMessage string) error {
 		return connect.NewError(connect.CodePermissionDenied, err)
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("service not found"))
+	case errors.Is(err, service.ErrFacilitiesUnavailable):
+		c.log.Warn("task room lookup failed", "error", err)
+		return connect.NewError(connect.CodeUnavailable, service.ErrFacilitiesUnavailable)
+	case errors.Is(err, service.ErrCatalogRoomUnavailable), errors.Is(err, storage.ErrTaskRoomRequired), errors.Is(err, storage.ErrTaskRoomNotAllowed):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, storage.ErrTaskServiceUnavailable), errors.Is(err, storage.ErrTaskDefaultsMissing),
 		errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)

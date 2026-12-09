@@ -32,6 +32,7 @@ import {
   type TransitionKind,
 } from "./service-transition-settings";
 import { NewServiceTransitions, ServiceTransitions } from "./service-transitions";
+import { ServiceRoomsSettings } from "./service-rooms-settings";
 import { ServiceWorkflowSettings } from "./service-workflow-settings";
 
 const attachmentMimeType = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/([a-z0-9][a-z0-9!#$&^_.+-]*|\*)$/;
@@ -394,6 +395,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
       {service && (
         <>
           <ServiceTransitions serviceId={service.id} statuses={statuses} />
+          <ServiceRoomsSettings key={String(service.id)} serviceId={service.id} />
           <ServiceWorkflowSettings serviceId={service.id} statuses={statuses} />
         </>
       )}

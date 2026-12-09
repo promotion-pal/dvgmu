@@ -9,7 +9,7 @@ import {
 } from "@fesmu/contract/tasks/service/priority_service_pb";
 import { ServiceFormService } from "@fesmu/contract/tasks/service/service_form_service_pb";
 import { ServiceRoutesService } from "@fesmu/contract/tasks/service/service_routes_service_pb";
-import { ServiceSettingsService } from "@fesmu/contract/tasks/service/service_settings_service_pb";
+import { ServiceSettingsService, type ServiceRoom } from "@fesmu/contract/tasks/service/service_settings_service_pb";
 import { QueueService } from "@fesmu/contract/tasks/service/queue_service_pb";
 import { QueueAccessService } from "@fesmu/contract/tasks/service/queue_access_service_pb";
 import { StatusService, type StatusCursor } from "@fesmu/contract/tasks/service/status_service_pb";
@@ -48,6 +48,23 @@ async function collectPages<Item, Cursor>(
   } while (cursor !== undefined);
 
   return items;
+}
+
+export function listTaskServiceRooms(signal?: AbortSignal) {
+  return collectPages(async (afterId: string = "") => {
+    const page = await taskServiceSettings.listAvailableRooms({ afterId }, { ...taskCallOptions, signal });
+    return { items: page.rooms, next: page.nextAfterId || undefined };
+  });
+}
+
+export async function listRequestServices(signal: AbortSignal, roomId: string) {
+  let room: ServiceRoom | undefined;
+  const services = await collectPages(async (afterId: bigint = 0n) => {
+    const page = await taskCatalog.listRequestServices({ afterId, roomId, pageSize: 100 }, { ...taskCallOptions, signal });
+    room = page.room;
+    return { items: page.services, next: page.nextAfterId || undefined };
+  });
+  return { services, room };
 }
 
 export function listTaskServices(signal: AbortSignal, directionId?: bigint): Promise<Service[]> {

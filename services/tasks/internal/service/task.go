@@ -24,6 +24,7 @@ var (
 )
 
 type TaskRegistration struct {
+	RoomID         string
 	ServiceID      int64
 	FormVersion    int64
 	Title          string
@@ -36,10 +37,11 @@ type TaskRegistration struct {
 type TaskService struct {
 	storage        *storage.TaskStorage
 	numberLocation *time.Location
+	rooms          RoomDirectory
 }
 
-func NewTaskService(storage *storage.TaskStorage, numberLocation *time.Location) *TaskService {
-	return &TaskService{storage: storage, numberLocation: numberLocation}
+func NewTaskService(storage *storage.TaskStorage, numberLocation *time.Location, rooms RoomDirectory) *TaskService {
+	return &TaskService{storage: storage, numberLocation: numberLocation, rooms: rooms}
 }
 
 func (s *TaskService) GetMine(ctx context.Context, applicantID, taskUUID string) (models.TaskDetails, error) {
@@ -176,6 +178,9 @@ func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applic
 	if input.ServiceID <= 0 || input.FormVersion < 0 {
 		return models.Task{}, fmt.Errorf("%w: provide a positive service_id and a valid form_version", ErrInvalidTask)
 	}
+	if !validRoomID(input.RoomID) {
+		return models.Task{}, fmt.Errorf("%w: invalid room_id", ErrInvalidTask)
+	}
 	if !validCatalogName(title) {
 		return models.Task{}, fmt.Errorf("%w: title must contain 1 to 150 characters", ErrInvalidTask)
 	}
@@ -199,6 +204,7 @@ func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applic
 		input.Intake = &models.TaskIntake{RegisteredBy: intake.RegisteredBy, Channel: channel, ReceivedAt: intake.ReceivedAt.UTC()}
 	}
 	task := models.Task{
+		RoomID:                       input.RoomID,
 		Title:                        title,
 		Description:                  strings.TrimSpace(input.Description),
 		AuthorID:                     applicantID,
@@ -230,8 +236,19 @@ func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applic
 		digest := sha256.Sum256(encoded)
 		fingerprint = hex.EncodeToString(digest[:])
 	}
+	if input.RoomID != "" {
+		// Keep the fingerprint for roomless requests compatible with existing retries.
+		digest := sha256.Sum256([]byte(fingerprint + ":" + input.RoomID))
+		fingerprint = hex.EncodeToString(digest[:])
+	}
 	registration := models.TaskRegistrationKey{AuthorID: applicantID, Key: key, Fingerprint: fingerprint}
-	return s.storage.Create(ctx, task, registration, input.ServiceID, input.FormVersion, now.In(s.numberLocation).Year(), input.Intake, validate)
+	return s.storage.Create(ctx, task, registration, input.ServiceID, input.FormVersion, now.In(s.numberLocation).Year(), input.Intake, validate, func(ctx context.Context, roomID string) (string, string, error) {
+		room, err := findActiveRoom(ctx, s.rooms, roomID)
+		if err != nil {
+			return "", "", err
+		}
+		return room.GetName(), room.GetLocation(), nil
+	})
 }
 
 func taskFingerprint(serviceID, formVersion int64, title, description string, fields *structpb.Struct) (string, error) {

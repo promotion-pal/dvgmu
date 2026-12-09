@@ -61,3 +61,19 @@ func (s *ServiceStorage) Delete(ctx context.Context, id int64) (models.Service, 
 	}
 	return service, nil
 }
+
+func (s *ServiceStorage) ListRequestServices(ctx context.Context, roomID string, afterID int64, limit int) ([]models.Service, error) {
+	var entries []models.Service
+	query := s.db.WithContext(ctx).Table("services").
+		Joins("JOIN directions ON directions.id = services.direction_id AND directions.active").
+		Where("services.id > ? AND services.active", afterID)
+	if roomID == "" {
+		query = query.Where("services.room_mode = ?", models.ServiceRoomNone)
+	} else {
+		query = query.Where(`services.room_mode = ? OR (services.room_mode = ? AND EXISTS (
+			SELECT 1 FROM service_rooms WHERE service_id = services.id AND room_id = ?
+		))`, models.ServiceRoomAny, models.ServiceRoomSelected, roomID)
+	}
+	err := query.Select("services.*").Order("services.id ASC").Limit(limit).Find(&entries).Error
+	return entries, err
+}

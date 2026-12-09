@@ -16,6 +16,8 @@ import (
 var (
 	ErrTaskServiceUnavailable      = errors.New("service or its direction is inactive")
 	ErrTaskDefaultsMissing         = errors.New("initial status and default priority are not configured for the service")
+	ErrTaskRoomRequired            = errors.New("для этой услуги необходимо выбрать помещение")
+	ErrTaskRoomNotAllowed          = errors.New("услуга недоступна в выбранном помещении")
 	ErrTaskFormChanged             = errors.New("service form version changed")
 	ErrTaskRegistrationKeyConflict = errors.New("idempotency key was already used with different task data")
 	ErrQueueViewAccessDenied       = errors.New("queue view access required")
@@ -105,7 +107,7 @@ func getTaskDetails(query *gorm.DB, taskUUID string) (models.TaskDetails, error)
 
 const taskDetailsColumns = taskSummaryColumns + `, tasks.description, COALESCE(tasks.direction_id, 0) AS direction_id,
 			tasks.updated_at, tasks.version, COALESCE(tasks.form_version, 0) AS form_version,
-			tasks.extra_fields, tasks.result, tasks.dispute_due_at, tasks.routing_outcome, forms.schema AS form_schema`
+			tasks.room_id, tasks.room_name, tasks.room_location, tasks.extra_fields, tasks.result, tasks.dispute_due_at, tasks.routing_outcome, forms.schema AS form_schema`
 
 func taskDetailsQuery(query *gorm.DB, taskUUID string) *gorm.DB {
 	return tasksWithCatalog(query).
@@ -220,7 +222,7 @@ func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskL
 	return tasks, err
 }
 
-func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.TaskRegistrationKey, serviceID, formVersion int64, year int, intake *models.TaskIntake, validateForm func(string) error) (models.Task, error) {
+func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.TaskRegistrationKey, serviceID, formVersion int64, year int, intake *models.TaskIntake, validateForm func(string) error, resolveRoom func(context.Context, string) (string, string, error)) (models.Task, error) {
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if intake != nil {
 			if err := checkIntakeGrant(tx, intake.RegisteredBy, serviceID, true); err != nil {
@@ -237,7 +239,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		}
 
 		var service models.Service
-		if err := tx.Select("id", "direction_id", "active", "sla_completion_minutes").Clauses(clause.Locking{Strength: "SHARE"}).
+		if err := tx.Select("id", "direction_id", "active", "sla_completion_minutes", "room_mode").Clauses(clause.Locking{Strength: "SHARE"}).
 			Take(&service, serviceID).Error; err != nil {
 			return err
 		}
@@ -271,6 +273,16 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		}
 		if err := validateForm(form.Schema); err != nil {
 			return err
+		}
+
+		if err := validateRegistrationRoom(tx, service, task.RoomID); err != nil {
+			return err
+		}
+		if task.RoomID != "" {
+			task.RoomName, task.RoomLocation, err = resolveRoom(ctx, task.RoomID)
+			if err != nil {
+				return err
+			}
 		}
 
 		routes, err := readServiceRoutes(tx, serviceID)
@@ -380,4 +392,25 @@ func recordTaskRegistration(tx *gorm.DB, task models.Task, routeVersion int64, i
 		{TaskID: task.ID, Kind: "routing_decided", Internal: true, Data: string(data), CreatedAt: task.CreatedAt},
 	}
 	return tx.Create(&events).Error
+}
+
+func validateRegistrationRoom(tx *gorm.DB, service models.Service, roomID string) error {
+	if service.RoomMode == models.ServiceRoomNone {
+		if roomID != "" {
+			return ErrTaskRoomNotAllowed
+		}
+		return nil
+	}
+	if roomID == "" {
+		return ErrTaskRoomRequired
+	}
+	if service.RoomMode == models.ServiceRoomAny {
+		return nil
+	}
+	var room models.ServiceRoom
+	err := tx.Select("room_id").Where("service_id = ? AND room_id = ?", service.ID, roomID).Take(&room).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return ErrTaskRoomNotAllowed
+	}
+	return err
 }

@@ -40,6 +40,7 @@ type FormState =
 
 type TaskRequestDialogProps = {
   service: Service;
+  room?: { id: string; name: string };
   getPendingRequest: (serviceId: bigint) => TaskSubmission | undefined;
   rememberRequest: (request: TaskSubmission) => void;
   forgetRequest: (request: TaskSubmission) => void;
@@ -61,7 +62,7 @@ export function TaskRequestDialog(props: TaskRequestDialogProps) {
   );
 }
 
-function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetRequest }: TaskRequestDialogProps) {
+function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, forgetRequest }: TaskRequestDialogProps) {
   const serviceId = service.id;
   const [form, setForm] = useState<FormState>({ status: "loading" });
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -195,6 +196,7 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
     void send({
       task: create(CreateTaskRequestSchema, {
         serviceId,
+        roomId: room?.id ?? "",
         title,
         description: String(data.get("description") ?? "").trim(),
         formVersion: version,
@@ -217,7 +219,7 @@ function TaskRequestPanel({ service, getPendingRequest, rememberRequest, forgetR
         <DialogTitle className="text-lg">
           {submission.status === "success" ? "Заявка создана" : "Новая заявка"}
         </DialogTitle>
-        <DialogDescription className="wrap-anywhere">{service.name}</DialogDescription>
+        <DialogDescription className="wrap-anywhere">{service.name}{room && ` · ${room.name}`}</DialogDescription>
       </DialogHeader>
 
       {submission.status === "success" ? (
@@ -501,7 +503,7 @@ function rejectedSubmission(
     case Code.FailedPrecondition:
       return {
         status: "error",
-        message: "Услуга или направление отключены либо для услуги требуется настроить начальный статус и приоритет.",
+        message: rawMessage.includes("помещени") ? rawMessage : "Услуга или направление отключены либо для услуги требуется настроить начальный статус и приоритет.",
       };
     case Code.NotFound:
       if (delegated) return { status: "error", message: "Услуга или активный профиль сотрудника больше недоступны." };

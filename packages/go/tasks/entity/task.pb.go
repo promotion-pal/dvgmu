@@ -101,6 +101,9 @@ type Task struct {
 	Sla         *TaskSla               `protobuf:"bytes,16,opt,name=sla,proto3" json:"sla,omitempty"`
 	// Deadline for the author to dispute a directly completed result.
 	DisputeDueAt  *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=dispute_due_at,json=disputeDueAt,proto3" json:"dispute_due_at,omitempty"`
+	RoomId        string                 `protobuf:"bytes,18,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	RoomName      string                 `protobuf:"bytes,19,opt,name=room_name,json=roomName,proto3" json:"room_name,omitempty"`
+	RoomLocation  string                 `protobuf:"bytes,20,opt,name=room_location,json=roomLocation,proto3" json:"room_location,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -254,6 +257,27 @@ func (x *Task) GetDisputeDueAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Task) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *Task) GetRoomName() string {
+	if x != nil {
+		return x.RoomName
+	}
+	return ""
+}
+
+func (x *Task) GetRoomLocation() string {
+	if x != nil {
+		return x.RoomLocation
+	}
+	return ""
+}
+
 type TaskSla struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	DueAt           *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=due_at,json=dueAt,proto3" json:"due_at,omitempty"`
@@ -327,7 +351,7 @@ var File_tasks_entity_task_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_task_proto_rawDesc = "" +
 	"\n" +
-	"\x17tasks/entity/task.proto\x12\ftasks.entity\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xab\x05\n" +
+	"\x17tasks/entity/task.proto\x12\ftasks.entity\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\"\x86\x06\n" +
 	"\x04Task\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\tR\x06number\x12\x14\n" +
@@ -350,7 +374,10 @@ const file_tasks_entity_task_proto_rawDesc = "" +
 	"\x06result\x18\x0e \x01(\tH\x00R\x06result\x88\x01\x01\x12=\n" +
 	"\fcompleted_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\x12'\n" +
 	"\x03sla\x18\x10 \x01(\v2\x15.tasks.entity.TaskSlaR\x03sla\x12@\n" +
-	"\x0edispute_due_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\fdisputeDueAtB\t\n" +
+	"\x0edispute_due_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\fdisputeDueAt\x12\x17\n" +
+	"\aroom_id\x18\x12 \x01(\tR\x06roomId\x12\x1b\n" +
+	"\troom_name\x18\x13 \x01(\tR\broomName\x12#\n" +
+	"\rroom_location\x18\x14 \x01(\tR\froomLocationB\t\n" +
 	"\a_result\"\x8c\x02\n" +
 	"\aTaskSla\x121\n" +
 	"\x06due_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05dueAt\x120\n" +

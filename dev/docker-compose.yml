@@ -119,6 +119,8 @@ services:
       GRPC_PORT: "4052"
       TASKS_AUTH_JWKS_URL: http://auth:4000/.well-known/jwks.json
       TASKS_MDM_URL: http://mdm:4000
+      TASKS_FACILITIES_URL: ${TASKS_FACILITIES_URL:-}
+      TASKS_FACILITIES_READ_TOKEN: ${TASKS_FACILITIES_READ_TOKEN:-}
     ports: ["127.0.0.1:${TASKS_GRPC_PORT:-4052}:4052"]
     depends_on:
       tasks-db: { condition: service_healthy }

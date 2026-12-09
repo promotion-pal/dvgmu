@@ -51,6 +51,21 @@ func (c *CatalogController) ListServices(ctx context.Context, req *connect.Reque
 	return connect.NewResponse(response), nil
 }
 
+func (c *CatalogController) ListRequestServices(ctx context.Context, req *connect.Request[api.ListRequestServicesRequest]) (*connect.Response[api.ListRequestServicesResponse], error) {
+	entries, roomName, next, err := c.service.ListRequestServices(ctx, req.Msg.RoomId, req.Msg.AfterId, req.Msg.PageSize)
+	if err != nil {
+		return nil, c.rpcError(err)
+	}
+	response := &api.ListRequestServicesResponse{NextAfterId: next}
+	if req.Msg.RoomId != "" {
+		response.Room = &api.ServiceRoom{Id: req.Msg.RoomId, Name: roomName}
+	}
+	for _, entry := range entries {
+		response.Services = append(response.Services, entryMessage(entry))
+	}
+	return connect.NewResponse(response), nil
+}
+
 func (c *CatalogController) UpdateService(ctx context.Context, req *connect.Request[api.UpdateServiceRequest]) (*connect.Response[api.UpdateServiceResponse], error) {
 	entry, err := c.service.Update(ctx, req.Msg.Id, service.ServiceUpdate{
 		DirectionID: req.Msg.DirectionId, Description: req.Msg.Description, Code: req.Msg.Code, Name: req.Msg.Name, SortOrder: req.Msg.SortOrder, Active: req.Msg.Active,
@@ -126,6 +141,11 @@ func entryMessage(entry models.Service) *entity.Service {
 
 func (c *CatalogController) rpcError(err error) error {
 	switch {
+	case errors.Is(err, service.ErrCatalogRoomUnavailable):
+		return connect.NewError(connect.CodeNotFound, service.ErrCatalogRoomUnavailable)
+	case errors.Is(err, service.ErrFacilitiesUnavailable):
+		c.log.Warn("facilities catalog request failed", "error", err)
+		return connect.NewError(connect.CodeUnavailable, service.ErrFacilitiesUnavailable)
 	case errors.Is(err, service.ErrInvalidService), errors.Is(err, service.ErrInvalidServiceForm),
 		errors.Is(err, service.ErrInvalidServiceRoutes), errors.Is(err, service.ErrInvalidServiceSettings):
 		return connect.NewError(connect.CodeInvalidArgument, err)

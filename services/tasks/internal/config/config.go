@@ -9,10 +9,16 @@ import (
 )
 
 type Config struct {
-	Env      string         `yaml:"env" env:"ENV" env-default:"local"`
-	GRPC     GRPCConfig     `yaml:"grpc"`
-	Database DatabaseConfig `yaml:"database"`
-	Auth     AuthConfig     `yaml:"auth"`
+	Env        string           `yaml:"env" env:"ENV" env-default:"local"`
+	GRPC       GRPCConfig       `yaml:"grpc"`
+	Database   DatabaseConfig   `yaml:"database"`
+	Auth       AuthConfig       `yaml:"auth"`
+	Facilities FacilitiesConfig `yaml:"facilities"`
+}
+
+type FacilitiesConfig struct {
+	URL       string `yaml:"url" env:"TASKS_FACILITIES_URL"`
+	ReadToken string `yaml:"read_token" env:"TASKS_FACILITIES_READ_TOKEN"`
 }
 
 type AuthConfig struct {

@@ -13,6 +13,7 @@ var ErrInvalidService = errors.New("invalid service")
 
 type CatalogService struct {
 	storage *storage.ServiceStorage
+	rooms   RoomDirectory
 }
 
 type ServiceUpdate struct {
@@ -24,8 +25,8 @@ type ServiceUpdate struct {
 	Active      *bool
 }
 
-func NewCatalogService(storage *storage.ServiceStorage) *CatalogService {
-	return &CatalogService{storage: storage}
+func NewCatalogService(storage *storage.ServiceStorage, rooms RoomDirectory) *CatalogService {
+	return &CatalogService{storage: storage, rooms: rooms}
 }
 
 func (s *CatalogService) Create(ctx context.Context, directionID int64, code, name, description string, sortOrder int32) (models.Service, error) {
@@ -122,4 +123,31 @@ func (s *CatalogService) Delete(ctx context.Context, id int64) (models.Service, 
 		return models.Service{}, ErrInvalidService
 	}
 	return s.storage.Delete(ctx, id)
+}
+
+var ErrCatalogRoomUnavailable = errors.New("помещение не найдено или недоступно")
+
+func (s *CatalogService) ListRequestServices(ctx context.Context, roomID string, afterID int64, pageSize int32) ([]models.Service, string, int64, error) {
+	if afterID < 0 || pageSize < 0 || pageSize > 100 || !validRoomID(roomID) {
+		return nil, "", 0, ErrInvalidService
+	}
+	if pageSize == 0 {
+		pageSize = 50
+	}
+	var roomName string
+	if roomID != "" {
+		room, err := findActiveRoom(ctx, s.rooms, roomID)
+		if err != nil {
+			return nil, "", 0, err
+		}
+		roomName = room.GetName()
+	}
+	entries, err := s.storage.ListRequestServices(ctx, roomID, afterID, int(pageSize)+1)
+	if err != nil {
+		return nil, "", 0, err
+	}
+	if len(entries) > int(pageSize) {
+		return entries[:pageSize], roomName, entries[pageSize-1].ID, nil
+	}
+	return entries, roomName, 0, nil
 }

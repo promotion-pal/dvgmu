@@ -21,6 +21,58 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ServiceRoomMode int32
+
+const (
+	ServiceRoomMode_SERVICE_ROOM_MODE_UNSPECIFIED ServiceRoomMode = 0
+	ServiceRoomMode_SERVICE_ROOM_MODE_NONE        ServiceRoomMode = 1
+	ServiceRoomMode_SERVICE_ROOM_MODE_ANY         ServiceRoomMode = 2
+	ServiceRoomMode_SERVICE_ROOM_MODE_SELECTED    ServiceRoomMode = 3
+)
+
+// Enum value maps for ServiceRoomMode.
+var (
+	ServiceRoomMode_name = map[int32]string{
+		0: "SERVICE_ROOM_MODE_UNSPECIFIED",
+		1: "SERVICE_ROOM_MODE_NONE",
+		2: "SERVICE_ROOM_MODE_ANY",
+		3: "SERVICE_ROOM_MODE_SELECTED",
+	}
+	ServiceRoomMode_value = map[string]int32{
+		"SERVICE_ROOM_MODE_UNSPECIFIED": 0,
+		"SERVICE_ROOM_MODE_NONE":        1,
+		"SERVICE_ROOM_MODE_ANY":         2,
+		"SERVICE_ROOM_MODE_SELECTED":    3,
+	}
+)
+
+func (x ServiceRoomMode) Enum() *ServiceRoomMode {
+	p := new(ServiceRoomMode)
+	*p = x
+	return p
+}
+
+func (x ServiceRoomMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ServiceRoomMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_tasks_service_service_settings_service_proto_enumTypes[0].Descriptor()
+}
+
+func (ServiceRoomMode) Type() protoreflect.EnumType {
+	return &file_tasks_service_service_settings_service_proto_enumTypes[0]
+}
+
+func (x ServiceRoomMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ServiceRoomMode.Descriptor instead.
+func (ServiceRoomMode) EnumDescriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{0}
+}
+
 type ServiceSettings struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	InitialStatusId   int64                  `protobuf:"varint,1,opt,name=initial_status_id,json=initialStatusId,proto3" json:"initial_status_id,omitempty"`
@@ -1689,6 +1741,311 @@ func (x *UpdateResultDisputeSettingsResponse) GetSettings() *ResultDisputeSettin
 	return nil
 }
 
+type ServiceRoom struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ServiceRoom) Reset() {
+	*x = ServiceRoom{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ServiceRoom) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ServiceRoom) ProtoMessage() {}
+
+func (x *ServiceRoom) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ServiceRoom.ProtoReflect.Descriptor instead.
+func (*ServiceRoom) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *ServiceRoom) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ServiceRoom) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type ListAvailableRoomsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AfterId       string                 `protobuf:"bytes,1,opt,name=after_id,json=afterId,proto3" json:"after_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAvailableRoomsRequest) Reset() {
+	*x = ListAvailableRoomsRequest{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAvailableRoomsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAvailableRoomsRequest) ProtoMessage() {}
+
+func (x *ListAvailableRoomsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAvailableRoomsRequest.ProtoReflect.Descriptor instead.
+func (*ListAvailableRoomsRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *ListAvailableRoomsRequest) GetAfterId() string {
+	if x != nil {
+		return x.AfterId
+	}
+	return ""
+}
+
+type ListAvailableRoomsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Rooms         []*ServiceRoom         `protobuf:"bytes,1,rep,name=rooms,proto3" json:"rooms,omitempty"`
+	NextAfterId   string                 `protobuf:"bytes,2,opt,name=next_after_id,json=nextAfterId,proto3" json:"next_after_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAvailableRoomsResponse) Reset() {
+	*x = ListAvailableRoomsResponse{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAvailableRoomsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAvailableRoomsResponse) ProtoMessage() {}
+
+func (x *ListAvailableRoomsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAvailableRoomsResponse.ProtoReflect.Descriptor instead.
+func (*ListAvailableRoomsResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *ListAvailableRoomsResponse) GetRooms() []*ServiceRoom {
+	if x != nil {
+		return x.Rooms
+	}
+	return nil
+}
+
+func (x *ListAvailableRoomsResponse) GetNextAfterId() string {
+	if x != nil {
+		return x.NextAfterId
+	}
+	return ""
+}
+
+type GetServiceRoomsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServiceId     int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetServiceRoomsRequest) Reset() {
+	*x = GetServiceRoomsRequest{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetServiceRoomsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetServiceRoomsRequest) ProtoMessage() {}
+
+func (x *GetServiceRoomsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetServiceRoomsRequest.ProtoReflect.Descriptor instead.
+func (*GetServiceRoomsRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *GetServiceRoomsRequest) GetServiceId() int64 {
+	if x != nil {
+		return x.ServiceId
+	}
+	return 0
+}
+
+type GetServiceRoomsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Mode          ServiceRoomMode        `protobuf:"varint,2,opt,name=mode,proto3,enum=tasks.service.ServiceRoomMode" json:"mode,omitempty"`
+	Rooms         []*ServiceRoom         `protobuf:"bytes,1,rep,name=rooms,proto3" json:"rooms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetServiceRoomsResponse) Reset() {
+	*x = GetServiceRoomsResponse{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetServiceRoomsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetServiceRoomsResponse) ProtoMessage() {}
+
+func (x *GetServiceRoomsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetServiceRoomsResponse.ProtoReflect.Descriptor instead.
+func (*GetServiceRoomsResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *GetServiceRoomsResponse) GetMode() ServiceRoomMode {
+	if x != nil {
+		return x.Mode
+	}
+	return ServiceRoomMode_SERVICE_ROOM_MODE_UNSPECIFIED
+}
+
+func (x *GetServiceRoomsResponse) GetRooms() []*ServiceRoom {
+	if x != nil {
+		return x.Rooms
+	}
+	return nil
+}
+
+type UpdateServiceRoomsRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	ServiceId int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
+	// At most 100 unique rooms. Required only in SELECTED mode.
+	RoomIds       []string        `protobuf:"bytes,2,rep,name=room_ids,json=roomIds,proto3" json:"room_ids,omitempty"`
+	Mode          ServiceRoomMode `protobuf:"varint,3,opt,name=mode,proto3,enum=tasks.service.ServiceRoomMode" json:"mode,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateServiceRoomsRequest) Reset() {
+	*x = UpdateServiceRoomsRequest{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateServiceRoomsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateServiceRoomsRequest) ProtoMessage() {}
+
+func (x *UpdateServiceRoomsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateServiceRoomsRequest.ProtoReflect.Descriptor instead.
+func (*UpdateServiceRoomsRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *UpdateServiceRoomsRequest) GetServiceId() int64 {
+	if x != nil {
+		return x.ServiceId
+	}
+	return 0
+}
+
+func (x *UpdateServiceRoomsRequest) GetRoomIds() []string {
+	if x != nil {
+		return x.RoomIds
+	}
+	return nil
+}
+
+func (x *UpdateServiceRoomsRequest) GetMode() ServiceRoomMode {
+	if x != nil {
+		return x.Mode
+	}
+	return ServiceRoomMode_SERVICE_ROOM_MODE_UNSPECIFIED
+}
+
 var File_tasks_service_service_settings_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_service_settings_service_proto_rawDesc = "" +
@@ -1821,8 +2178,35 @@ const file_tasks_service_service_settings_service_proto_rawDesc = "" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\x12@\n" +
 	"\bsettings\x18\x02 \x01(\v2$.tasks.service.ResultDisputeSettingsR\bsettings\"g\n" +
 	"#UpdateResultDisputeSettingsResponse\x12@\n" +
-	"\bsettings\x18\x01 \x01(\v2$.tasks.service.ResultDisputeSettingsR\bsettings2\xcc\r\n" +
+	"\bsettings\x18\x01 \x01(\v2$.tasks.service.ResultDisputeSettingsR\bsettings\"1\n" +
+	"\vServiceRoom\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"6\n" +
+	"\x19ListAvailableRoomsRequest\x12\x19\n" +
+	"\bafter_id\x18\x01 \x01(\tR\aafterId\"r\n" +
+	"\x1aListAvailableRoomsResponse\x120\n" +
+	"\x05rooms\x18\x01 \x03(\v2\x1a.tasks.service.ServiceRoomR\x05rooms\x12\"\n" +
+	"\rnext_after_id\x18\x02 \x01(\tR\vnextAfterId\"7\n" +
+	"\x16GetServiceRoomsRequest\x12\x1d\n" +
+	"\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\"\x7f\n" +
+	"\x17GetServiceRoomsResponse\x122\n" +
+	"\x04mode\x18\x02 \x01(\x0e2\x1e.tasks.service.ServiceRoomModeR\x04mode\x120\n" +
+	"\x05rooms\x18\x01 \x03(\v2\x1a.tasks.service.ServiceRoomR\x05rooms\"\x89\x01\n" +
+	"\x19UpdateServiceRoomsRequest\x12\x1d\n" +
+	"\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\x12\x19\n" +
+	"\broom_ids\x18\x02 \x03(\tR\aroomIds\x122\n" +
+	"\x04mode\x18\x03 \x01(\x0e2\x1e.tasks.service.ServiceRoomModeR\x04mode*\x8b\x01\n" +
+	"\x0fServiceRoomMode\x12!\n" +
+	"\x1dSERVICE_ROOM_MODE_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16SERVICE_ROOM_MODE_NONE\x10\x01\x12\x19\n" +
+	"\x15SERVICE_ROOM_MODE_ANY\x10\x02\x12\x1e\n" +
+	"\x1aSERVICE_ROOM_MODE_SELECTED\x10\x032\x81\x10\n" +
 	"\x16ServiceSettingsService\x12i\n" +
+	"\x12ListAvailableRooms\x12(.tasks.service.ListAvailableRoomsRequest\x1a).tasks.service.ListAvailableRoomsResponse\x12`\n" +
+	"\x0fGetServiceRooms\x12%.tasks.service.GetServiceRoomsRequest\x1a&.tasks.service.GetServiceRoomsResponse\x12f\n" +
+	"\x12UpdateServiceRooms\x12(.tasks.service.UpdateServiceRoomsRequest\x1a&.tasks.service.GetServiceRoomsResponse\x12i\n" +
 	"\x12GetServiceSettings\x12(.tasks.service.GetServiceSettingsRequest\x1a).tasks.service.GetServiceSettingsResponse\x12r\n" +
 	"\x15UpdateServiceSettings\x12+.tasks.service.UpdateServiceSettingsRequest\x1a,.tasks.service.UpdateServiceSettingsResponse\x12u\n" +
 	"\x16GetStartTaskTransition\x12,.tasks.service.GetStartTaskTransitionRequest\x1a-.tasks.service.GetStartTaskTransitionResponse\x12~\n" +
@@ -1851,95 +2235,113 @@ func file_tasks_service_service_settings_service_proto_rawDescGZIP() []byte {
 	return file_tasks_service_service_settings_service_proto_rawDescData
 }
 
-var file_tasks_service_service_settings_service_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
+var file_tasks_service_service_settings_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_tasks_service_service_settings_service_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
 var file_tasks_service_service_settings_service_proto_goTypes = []any{
-	(*ServiceSettings)(nil),                       // 0: tasks.service.ServiceSettings
-	(*GetServiceSettingsRequest)(nil),             // 1: tasks.service.GetServiceSettingsRequest
-	(*GetServiceSettingsResponse)(nil),            // 2: tasks.service.GetServiceSettingsResponse
-	(*UpdateServiceSettingsRequest)(nil),          // 3: tasks.service.UpdateServiceSettingsRequest
-	(*UpdateServiceSettingsResponse)(nil),         // 4: tasks.service.UpdateServiceSettingsResponse
-	(*StartTaskTransition)(nil),                   // 5: tasks.service.StartTaskTransition
-	(*GetStartTaskTransitionRequest)(nil),         // 6: tasks.service.GetStartTaskTransitionRequest
-	(*GetStartTaskTransitionResponse)(nil),        // 7: tasks.service.GetStartTaskTransitionResponse
-	(*UpdateStartTaskTransitionRequest)(nil),      // 8: tasks.service.UpdateStartTaskTransitionRequest
-	(*UpdateStartTaskTransitionResponse)(nil),     // 9: tasks.service.UpdateStartTaskTransitionResponse
-	(*CompleteTaskTransition)(nil),                // 10: tasks.service.CompleteTaskTransition
-	(*GetCompleteTaskTransitionRequest)(nil),      // 11: tasks.service.GetCompleteTaskTransitionRequest
-	(*GetCompleteTaskTransitionResponse)(nil),     // 12: tasks.service.GetCompleteTaskTransitionResponse
-	(*UpdateCompleteTaskTransitionRequest)(nil),   // 13: tasks.service.UpdateCompleteTaskTransitionRequest
-	(*UpdateCompleteTaskTransitionResponse)(nil),  // 14: tasks.service.UpdateCompleteTaskTransitionResponse
-	(*ClarificationTransition)(nil),               // 15: tasks.service.ClarificationTransition
-	(*GetClarificationTransitionRequest)(nil),     // 16: tasks.service.GetClarificationTransitionRequest
-	(*GetClarificationTransitionResponse)(nil),    // 17: tasks.service.GetClarificationTransitionResponse
-	(*UpdateClarificationTransitionRequest)(nil),  // 18: tasks.service.UpdateClarificationTransitionRequest
-	(*UpdateClarificationTransitionResponse)(nil), // 19: tasks.service.UpdateClarificationTransitionResponse
-	(*ResultReviewSettings)(nil),                  // 20: tasks.service.ResultReviewSettings
-	(*GetResultReviewSettingsRequest)(nil),        // 21: tasks.service.GetResultReviewSettingsRequest
-	(*GetResultReviewSettingsResponse)(nil),       // 22: tasks.service.GetResultReviewSettingsResponse
-	(*UpdateResultReviewSettingsRequest)(nil),     // 23: tasks.service.UpdateResultReviewSettingsRequest
-	(*UpdateResultReviewSettingsResponse)(nil),    // 24: tasks.service.UpdateResultReviewSettingsResponse
-	(*GetServiceSlaRequest)(nil),                  // 25: tasks.service.GetServiceSlaRequest
-	(*GetServiceSlaResponse)(nil),                 // 26: tasks.service.GetServiceSlaResponse
-	(*UpdateServiceSlaRequest)(nil),               // 27: tasks.service.UpdateServiceSlaRequest
-	(*UpdateServiceSlaResponse)(nil),              // 28: tasks.service.UpdateServiceSlaResponse
-	(*ResultDisputeSettings)(nil),                 // 29: tasks.service.ResultDisputeSettings
-	(*GetResultDisputeSettingsRequest)(nil),       // 30: tasks.service.GetResultDisputeSettingsRequest
-	(*GetResultDisputeSettingsResponse)(nil),      // 31: tasks.service.GetResultDisputeSettingsResponse
-	(*UpdateResultDisputeSettingsRequest)(nil),    // 32: tasks.service.UpdateResultDisputeSettingsRequest
-	(*UpdateResultDisputeSettingsResponse)(nil),   // 33: tasks.service.UpdateResultDisputeSettingsResponse
+	(ServiceRoomMode)(0),                          // 0: tasks.service.ServiceRoomMode
+	(*ServiceSettings)(nil),                       // 1: tasks.service.ServiceSettings
+	(*GetServiceSettingsRequest)(nil),             // 2: tasks.service.GetServiceSettingsRequest
+	(*GetServiceSettingsResponse)(nil),            // 3: tasks.service.GetServiceSettingsResponse
+	(*UpdateServiceSettingsRequest)(nil),          // 4: tasks.service.UpdateServiceSettingsRequest
+	(*UpdateServiceSettingsResponse)(nil),         // 5: tasks.service.UpdateServiceSettingsResponse
+	(*StartTaskTransition)(nil),                   // 6: tasks.service.StartTaskTransition
+	(*GetStartTaskTransitionRequest)(nil),         // 7: tasks.service.GetStartTaskTransitionRequest
+	(*GetStartTaskTransitionResponse)(nil),        // 8: tasks.service.GetStartTaskTransitionResponse
+	(*UpdateStartTaskTransitionRequest)(nil),      // 9: tasks.service.UpdateStartTaskTransitionRequest
+	(*UpdateStartTaskTransitionResponse)(nil),     // 10: tasks.service.UpdateStartTaskTransitionResponse
+	(*CompleteTaskTransition)(nil),                // 11: tasks.service.CompleteTaskTransition
+	(*GetCompleteTaskTransitionRequest)(nil),      // 12: tasks.service.GetCompleteTaskTransitionRequest
+	(*GetCompleteTaskTransitionResponse)(nil),     // 13: tasks.service.GetCompleteTaskTransitionResponse
+	(*UpdateCompleteTaskTransitionRequest)(nil),   // 14: tasks.service.UpdateCompleteTaskTransitionRequest
+	(*UpdateCompleteTaskTransitionResponse)(nil),  // 15: tasks.service.UpdateCompleteTaskTransitionResponse
+	(*ClarificationTransition)(nil),               // 16: tasks.service.ClarificationTransition
+	(*GetClarificationTransitionRequest)(nil),     // 17: tasks.service.GetClarificationTransitionRequest
+	(*GetClarificationTransitionResponse)(nil),    // 18: tasks.service.GetClarificationTransitionResponse
+	(*UpdateClarificationTransitionRequest)(nil),  // 19: tasks.service.UpdateClarificationTransitionRequest
+	(*UpdateClarificationTransitionResponse)(nil), // 20: tasks.service.UpdateClarificationTransitionResponse
+	(*ResultReviewSettings)(nil),                  // 21: tasks.service.ResultReviewSettings
+	(*GetResultReviewSettingsRequest)(nil),        // 22: tasks.service.GetResultReviewSettingsRequest
+	(*GetResultReviewSettingsResponse)(nil),       // 23: tasks.service.GetResultReviewSettingsResponse
+	(*UpdateResultReviewSettingsRequest)(nil),     // 24: tasks.service.UpdateResultReviewSettingsRequest
+	(*UpdateResultReviewSettingsResponse)(nil),    // 25: tasks.service.UpdateResultReviewSettingsResponse
+	(*GetServiceSlaRequest)(nil),                  // 26: tasks.service.GetServiceSlaRequest
+	(*GetServiceSlaResponse)(nil),                 // 27: tasks.service.GetServiceSlaResponse
+	(*UpdateServiceSlaRequest)(nil),               // 28: tasks.service.UpdateServiceSlaRequest
+	(*UpdateServiceSlaResponse)(nil),              // 29: tasks.service.UpdateServiceSlaResponse
+	(*ResultDisputeSettings)(nil),                 // 30: tasks.service.ResultDisputeSettings
+	(*GetResultDisputeSettingsRequest)(nil),       // 31: tasks.service.GetResultDisputeSettingsRequest
+	(*GetResultDisputeSettingsResponse)(nil),      // 32: tasks.service.GetResultDisputeSettingsResponse
+	(*UpdateResultDisputeSettingsRequest)(nil),    // 33: tasks.service.UpdateResultDisputeSettingsRequest
+	(*UpdateResultDisputeSettingsResponse)(nil),   // 34: tasks.service.UpdateResultDisputeSettingsResponse
+	(*ServiceRoom)(nil),                           // 35: tasks.service.ServiceRoom
+	(*ListAvailableRoomsRequest)(nil),             // 36: tasks.service.ListAvailableRoomsRequest
+	(*ListAvailableRoomsResponse)(nil),            // 37: tasks.service.ListAvailableRoomsResponse
+	(*GetServiceRoomsRequest)(nil),                // 38: tasks.service.GetServiceRoomsRequest
+	(*GetServiceRoomsResponse)(nil),               // 39: tasks.service.GetServiceRoomsResponse
+	(*UpdateServiceRoomsRequest)(nil),             // 40: tasks.service.UpdateServiceRoomsRequest
 }
 var file_tasks_service_service_settings_service_proto_depIdxs = []int32{
-	0,  // 0: tasks.service.GetServiceSettingsResponse.settings:type_name -> tasks.service.ServiceSettings
-	0,  // 1: tasks.service.UpdateServiceSettingsRequest.settings:type_name -> tasks.service.ServiceSettings
-	0,  // 2: tasks.service.UpdateServiceSettingsResponse.settings:type_name -> tasks.service.ServiceSettings
-	5,  // 3: tasks.service.GetStartTaskTransitionResponse.transition:type_name -> tasks.service.StartTaskTransition
-	5,  // 4: tasks.service.UpdateStartTaskTransitionRequest.transition:type_name -> tasks.service.StartTaskTransition
-	5,  // 5: tasks.service.UpdateStartTaskTransitionResponse.transition:type_name -> tasks.service.StartTaskTransition
-	10, // 6: tasks.service.GetCompleteTaskTransitionResponse.transition:type_name -> tasks.service.CompleteTaskTransition
-	10, // 7: tasks.service.UpdateCompleteTaskTransitionRequest.transition:type_name -> tasks.service.CompleteTaskTransition
-	10, // 8: tasks.service.UpdateCompleteTaskTransitionResponse.transition:type_name -> tasks.service.CompleteTaskTransition
-	15, // 9: tasks.service.GetClarificationTransitionResponse.transition:type_name -> tasks.service.ClarificationTransition
-	15, // 10: tasks.service.UpdateClarificationTransitionRequest.transition:type_name -> tasks.service.ClarificationTransition
-	15, // 11: tasks.service.UpdateClarificationTransitionResponse.transition:type_name -> tasks.service.ClarificationTransition
-	20, // 12: tasks.service.GetResultReviewSettingsResponse.settings:type_name -> tasks.service.ResultReviewSettings
-	20, // 13: tasks.service.UpdateResultReviewSettingsRequest.settings:type_name -> tasks.service.ResultReviewSettings
-	20, // 14: tasks.service.UpdateResultReviewSettingsResponse.settings:type_name -> tasks.service.ResultReviewSettings
-	29, // 15: tasks.service.GetResultDisputeSettingsResponse.settings:type_name -> tasks.service.ResultDisputeSettings
-	29, // 16: tasks.service.UpdateResultDisputeSettingsRequest.settings:type_name -> tasks.service.ResultDisputeSettings
-	29, // 17: tasks.service.UpdateResultDisputeSettingsResponse.settings:type_name -> tasks.service.ResultDisputeSettings
-	1,  // 18: tasks.service.ServiceSettingsService.GetServiceSettings:input_type -> tasks.service.GetServiceSettingsRequest
-	3,  // 19: tasks.service.ServiceSettingsService.UpdateServiceSettings:input_type -> tasks.service.UpdateServiceSettingsRequest
-	6,  // 20: tasks.service.ServiceSettingsService.GetStartTaskTransition:input_type -> tasks.service.GetStartTaskTransitionRequest
-	8,  // 21: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:input_type -> tasks.service.UpdateStartTaskTransitionRequest
-	16, // 22: tasks.service.ServiceSettingsService.GetClarificationTransition:input_type -> tasks.service.GetClarificationTransitionRequest
-	18, // 23: tasks.service.ServiceSettingsService.UpdateClarificationTransition:input_type -> tasks.service.UpdateClarificationTransitionRequest
-	11, // 24: tasks.service.ServiceSettingsService.GetCompleteTaskTransition:input_type -> tasks.service.GetCompleteTaskTransitionRequest
-	13, // 25: tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition:input_type -> tasks.service.UpdateCompleteTaskTransitionRequest
-	25, // 26: tasks.service.ServiceSettingsService.GetServiceSla:input_type -> tasks.service.GetServiceSlaRequest
-	27, // 27: tasks.service.ServiceSettingsService.UpdateServiceSla:input_type -> tasks.service.UpdateServiceSlaRequest
-	21, // 28: tasks.service.ServiceSettingsService.GetResultReviewSettings:input_type -> tasks.service.GetResultReviewSettingsRequest
-	23, // 29: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:input_type -> tasks.service.UpdateResultReviewSettingsRequest
-	30, // 30: tasks.service.ServiceSettingsService.GetResultDisputeSettings:input_type -> tasks.service.GetResultDisputeSettingsRequest
-	32, // 31: tasks.service.ServiceSettingsService.UpdateResultDisputeSettings:input_type -> tasks.service.UpdateResultDisputeSettingsRequest
-	2,  // 32: tasks.service.ServiceSettingsService.GetServiceSettings:output_type -> tasks.service.GetServiceSettingsResponse
-	4,  // 33: tasks.service.ServiceSettingsService.UpdateServiceSettings:output_type -> tasks.service.UpdateServiceSettingsResponse
-	7,  // 34: tasks.service.ServiceSettingsService.GetStartTaskTransition:output_type -> tasks.service.GetStartTaskTransitionResponse
-	9,  // 35: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:output_type -> tasks.service.UpdateStartTaskTransitionResponse
-	17, // 36: tasks.service.ServiceSettingsService.GetClarificationTransition:output_type -> tasks.service.GetClarificationTransitionResponse
-	19, // 37: tasks.service.ServiceSettingsService.UpdateClarificationTransition:output_type -> tasks.service.UpdateClarificationTransitionResponse
-	12, // 38: tasks.service.ServiceSettingsService.GetCompleteTaskTransition:output_type -> tasks.service.GetCompleteTaskTransitionResponse
-	14, // 39: tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition:output_type -> tasks.service.UpdateCompleteTaskTransitionResponse
-	26, // 40: tasks.service.ServiceSettingsService.GetServiceSla:output_type -> tasks.service.GetServiceSlaResponse
-	28, // 41: tasks.service.ServiceSettingsService.UpdateServiceSla:output_type -> tasks.service.UpdateServiceSlaResponse
-	22, // 42: tasks.service.ServiceSettingsService.GetResultReviewSettings:output_type -> tasks.service.GetResultReviewSettingsResponse
-	24, // 43: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:output_type -> tasks.service.UpdateResultReviewSettingsResponse
-	31, // 44: tasks.service.ServiceSettingsService.GetResultDisputeSettings:output_type -> tasks.service.GetResultDisputeSettingsResponse
-	33, // 45: tasks.service.ServiceSettingsService.UpdateResultDisputeSettings:output_type -> tasks.service.UpdateResultDisputeSettingsResponse
-	32, // [32:46] is the sub-list for method output_type
-	18, // [18:32] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	1,  // 0: tasks.service.GetServiceSettingsResponse.settings:type_name -> tasks.service.ServiceSettings
+	1,  // 1: tasks.service.UpdateServiceSettingsRequest.settings:type_name -> tasks.service.ServiceSettings
+	1,  // 2: tasks.service.UpdateServiceSettingsResponse.settings:type_name -> tasks.service.ServiceSettings
+	6,  // 3: tasks.service.GetStartTaskTransitionResponse.transition:type_name -> tasks.service.StartTaskTransition
+	6,  // 4: tasks.service.UpdateStartTaskTransitionRequest.transition:type_name -> tasks.service.StartTaskTransition
+	6,  // 5: tasks.service.UpdateStartTaskTransitionResponse.transition:type_name -> tasks.service.StartTaskTransition
+	11, // 6: tasks.service.GetCompleteTaskTransitionResponse.transition:type_name -> tasks.service.CompleteTaskTransition
+	11, // 7: tasks.service.UpdateCompleteTaskTransitionRequest.transition:type_name -> tasks.service.CompleteTaskTransition
+	11, // 8: tasks.service.UpdateCompleteTaskTransitionResponse.transition:type_name -> tasks.service.CompleteTaskTransition
+	16, // 9: tasks.service.GetClarificationTransitionResponse.transition:type_name -> tasks.service.ClarificationTransition
+	16, // 10: tasks.service.UpdateClarificationTransitionRequest.transition:type_name -> tasks.service.ClarificationTransition
+	16, // 11: tasks.service.UpdateClarificationTransitionResponse.transition:type_name -> tasks.service.ClarificationTransition
+	21, // 12: tasks.service.GetResultReviewSettingsResponse.settings:type_name -> tasks.service.ResultReviewSettings
+	21, // 13: tasks.service.UpdateResultReviewSettingsRequest.settings:type_name -> tasks.service.ResultReviewSettings
+	21, // 14: tasks.service.UpdateResultReviewSettingsResponse.settings:type_name -> tasks.service.ResultReviewSettings
+	30, // 15: tasks.service.GetResultDisputeSettingsResponse.settings:type_name -> tasks.service.ResultDisputeSettings
+	30, // 16: tasks.service.UpdateResultDisputeSettingsRequest.settings:type_name -> tasks.service.ResultDisputeSettings
+	30, // 17: tasks.service.UpdateResultDisputeSettingsResponse.settings:type_name -> tasks.service.ResultDisputeSettings
+	35, // 18: tasks.service.ListAvailableRoomsResponse.rooms:type_name -> tasks.service.ServiceRoom
+	0,  // 19: tasks.service.GetServiceRoomsResponse.mode:type_name -> tasks.service.ServiceRoomMode
+	35, // 20: tasks.service.GetServiceRoomsResponse.rooms:type_name -> tasks.service.ServiceRoom
+	0,  // 21: tasks.service.UpdateServiceRoomsRequest.mode:type_name -> tasks.service.ServiceRoomMode
+	36, // 22: tasks.service.ServiceSettingsService.ListAvailableRooms:input_type -> tasks.service.ListAvailableRoomsRequest
+	38, // 23: tasks.service.ServiceSettingsService.GetServiceRooms:input_type -> tasks.service.GetServiceRoomsRequest
+	40, // 24: tasks.service.ServiceSettingsService.UpdateServiceRooms:input_type -> tasks.service.UpdateServiceRoomsRequest
+	2,  // 25: tasks.service.ServiceSettingsService.GetServiceSettings:input_type -> tasks.service.GetServiceSettingsRequest
+	4,  // 26: tasks.service.ServiceSettingsService.UpdateServiceSettings:input_type -> tasks.service.UpdateServiceSettingsRequest
+	7,  // 27: tasks.service.ServiceSettingsService.GetStartTaskTransition:input_type -> tasks.service.GetStartTaskTransitionRequest
+	9,  // 28: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:input_type -> tasks.service.UpdateStartTaskTransitionRequest
+	17, // 29: tasks.service.ServiceSettingsService.GetClarificationTransition:input_type -> tasks.service.GetClarificationTransitionRequest
+	19, // 30: tasks.service.ServiceSettingsService.UpdateClarificationTransition:input_type -> tasks.service.UpdateClarificationTransitionRequest
+	12, // 31: tasks.service.ServiceSettingsService.GetCompleteTaskTransition:input_type -> tasks.service.GetCompleteTaskTransitionRequest
+	14, // 32: tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition:input_type -> tasks.service.UpdateCompleteTaskTransitionRequest
+	26, // 33: tasks.service.ServiceSettingsService.GetServiceSla:input_type -> tasks.service.GetServiceSlaRequest
+	28, // 34: tasks.service.ServiceSettingsService.UpdateServiceSla:input_type -> tasks.service.UpdateServiceSlaRequest
+	22, // 35: tasks.service.ServiceSettingsService.GetResultReviewSettings:input_type -> tasks.service.GetResultReviewSettingsRequest
+	24, // 36: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:input_type -> tasks.service.UpdateResultReviewSettingsRequest
+	31, // 37: tasks.service.ServiceSettingsService.GetResultDisputeSettings:input_type -> tasks.service.GetResultDisputeSettingsRequest
+	33, // 38: tasks.service.ServiceSettingsService.UpdateResultDisputeSettings:input_type -> tasks.service.UpdateResultDisputeSettingsRequest
+	37, // 39: tasks.service.ServiceSettingsService.ListAvailableRooms:output_type -> tasks.service.ListAvailableRoomsResponse
+	39, // 40: tasks.service.ServiceSettingsService.GetServiceRooms:output_type -> tasks.service.GetServiceRoomsResponse
+	39, // 41: tasks.service.ServiceSettingsService.UpdateServiceRooms:output_type -> tasks.service.GetServiceRoomsResponse
+	3,  // 42: tasks.service.ServiceSettingsService.GetServiceSettings:output_type -> tasks.service.GetServiceSettingsResponse
+	5,  // 43: tasks.service.ServiceSettingsService.UpdateServiceSettings:output_type -> tasks.service.UpdateServiceSettingsResponse
+	8,  // 44: tasks.service.ServiceSettingsService.GetStartTaskTransition:output_type -> tasks.service.GetStartTaskTransitionResponse
+	10, // 45: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:output_type -> tasks.service.UpdateStartTaskTransitionResponse
+	18, // 46: tasks.service.ServiceSettingsService.GetClarificationTransition:output_type -> tasks.service.GetClarificationTransitionResponse
+	20, // 47: tasks.service.ServiceSettingsService.UpdateClarificationTransition:output_type -> tasks.service.UpdateClarificationTransitionResponse
+	13, // 48: tasks.service.ServiceSettingsService.GetCompleteTaskTransition:output_type -> tasks.service.GetCompleteTaskTransitionResponse
+	15, // 49: tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition:output_type -> tasks.service.UpdateCompleteTaskTransitionResponse
+	27, // 50: tasks.service.ServiceSettingsService.GetServiceSla:output_type -> tasks.service.GetServiceSlaResponse
+	29, // 51: tasks.service.ServiceSettingsService.UpdateServiceSla:output_type -> tasks.service.UpdateServiceSlaResponse
+	23, // 52: tasks.service.ServiceSettingsService.GetResultReviewSettings:output_type -> tasks.service.GetResultReviewSettingsResponse
+	25, // 53: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:output_type -> tasks.service.UpdateResultReviewSettingsResponse
+	32, // 54: tasks.service.ServiceSettingsService.GetResultDisputeSettings:output_type -> tasks.service.GetResultDisputeSettingsResponse
+	34, // 55: tasks.service.ServiceSettingsService.UpdateResultDisputeSettings:output_type -> tasks.service.UpdateResultDisputeSettingsResponse
+	39, // [39:56] is the sub-list for method output_type
+	22, // [22:39] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_tasks_service_service_settings_service_proto_init() }
@@ -1952,13 +2354,14 @@ func file_tasks_service_service_settings_service_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_service_service_settings_service_proto_rawDesc), len(file_tasks_service_service_settings_service_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   34,
+			NumEnums:      1,
+			NumMessages:   40,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_tasks_service_service_settings_service_proto_goTypes,
 		DependencyIndexes: file_tasks_service_service_settings_service_proto_depIdxs,
+		EnumInfos:         file_tasks_service_service_settings_service_proto_enumTypes,
 		MessageInfos:      file_tasks_service_service_settings_service_proto_msgTypes,
 	}.Build()
 	File_tasks_service_service_settings_service_proto = out.File
