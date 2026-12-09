@@ -12,7 +12,7 @@ LK_PROD_COMPOSE := $(PROD_COMPOSE) -f apps/lk/docker-compose.yml
 PANEL_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml --env-file apps/panel/plane-app/plane.env
 PANEL_TRAEFIK_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml -f apps/panel/plane-app/docker-compose.traefik.yaml --env-file apps/panel/plane-app/plane.env --env-file apps/panel/plane-app/plane.prod.env
 
-.PHONY: proto dev dev-stop prod-up prod-down lk-prod-up lk-prod-down set-admin set-login panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status
+.PHONY: proto dev dev-stop prod-up prod-down update lk-prod-up lk-prod-down set-admin set-login panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status
 
 dev:
 	@$(TICKETS_COMPOSE) up -d --build
@@ -35,6 +35,10 @@ prod-up:
 	@$(PROD_COMPOSE) -f services/auth/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/api-gateway/docker-compose.yml up -d --build
 	@$(LK_PROD_COMPOSE) up -d --build
+
+update:
+	@git pull --ff-only
+	@$(MAKE) prod-up
 
 prod-down:
 	@$(LK_PROD_COMPOSE) down

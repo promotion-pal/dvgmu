@@ -19,7 +19,6 @@ export function TicketsWidget() {
         <header className="mb-8 flex items-center gap-4 sm:mb-9">
           <div className="grid size-[52px] shrink-0 place-items-center rounded-[15px] bg-blue-50 text-[25px] font-bold text-blue-700" aria-hidden="true">Д</div>
           <div>
-            <p className="mb-1 text-[13px] text-slate-500">ДВГМУ · Личный кабинет</p>
             <h1 className="m-0 text-[25px] font-semibold tracking-[-0.6px] text-slate-900 sm:text-[30px]">Мои задачи</h1>
           </div>
         </header>

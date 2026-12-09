@@ -58,3 +58,7 @@ services/mdm/db/postgres/
 *.sw?
 
 /docs
+!/docs/
+/docs/*
+!/docs/architecture/
+!/docs/architecture/**
