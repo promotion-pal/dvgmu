@@ -152,9 +152,13 @@ func (s *TestService) Update(ctx context.Context, userID, testID int64, input Te
 }
 
 func normalizeDiscipline(value, legacySubject string) (string, string, error) {
+	subject := strings.TrimSpace(legacySubject)
 	value = strings.TrimSpace(strings.ToLower(value))
 	if value == "" || value == "unspecified" {
-		value = strings.TrimSpace(strings.ToLower(legacySubject))
+		if subject == "" {
+			return "", "", utils.ErrInvalidTest
+		}
+		value = strings.ToLower(subject)
 	}
 	switch value {
 	case "anatomy", "анатомия":
@@ -166,7 +170,10 @@ func normalizeDiscipline(value, legacySubject string) (string, string, error) {
 	case "pedagogy", "педагогика и методика преподавания":
 		return "pedagogy", "Педагогика и методика преподавания", nil
 	default:
-		return "", "", utils.ErrInvalidTest
+		if subject == "" {
+			return "", "", utils.ErrInvalidTest
+		}
+		return value, subject, nil
 	}
 }
 

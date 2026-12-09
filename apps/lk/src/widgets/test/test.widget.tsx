@@ -7,6 +7,7 @@ import { SessionStudentTargetSchema } from "@fesmu/contract/test/entity/test.ent
 import { useUserProvider, userHasPermission } from "@/features/provider/user.provider";
 import { UserPermission, UserRole, UserStudentCourse, UserStudentFaculty, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { educationCourseTitle, educationCoursesByFaculty, educationFacultyOptionLabels, educationFacultyOptions } from "@/widgets/education/education.catalog";
+import { educationDisciplineCatalog } from "@/widgets/education/education.disciplines";
 import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { CommonPopover } from "@/shared/components/menu";
@@ -17,6 +18,7 @@ import type { StudentGroupMember } from "@/features/provider/user.provider";
 
 type TestDraft = {
   title: string;
+  subject: string;
   discipline: TestDiscipline;
   faculty: UserStudentFaculty;
   course: UserStudentCourse;
@@ -27,6 +29,8 @@ type TestDraft = {
   examKind: ExamKind;
   questions: { prompt: string; section: string; options: { text: string; isCorrect: boolean }[] }[];
 };
+
+const legacyTestSubjects = ["Анатомия", "Патофизиология", "Физиология", "Педагогика и методика преподавания"];
 
 type TestCategory = { type: TestType; examKind: ExamKind };
 type TestBuilderSectionDraft = { id: string; title: string };
@@ -651,7 +655,7 @@ function GradeThreshold({ label, value, tone }: { label: string; value: number; 
 
 function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { category: TestCategory; initialTest?: Test; busy: boolean; onCancel: () => void; onCreate: (input: TestDraft) => Promise<void> }) {
   const [title, setTitle] = useState(() => initialTest?.title ?? "");
-  const [discipline, setDiscipline] = useState<TestDiscipline | "">(() => initialTest?.discipline ?? "");
+  const [subject, setSubject] = useState(() => initialTest?.subject || disciplineTitle(initialTest?.discipline ?? TestDiscipline.UNSPECIFIED));
   const [faculty, setFaculty] = useState<UserStudentFaculty | "">(() => initialTest?.faculty ?? "");
   const [course, setCourse] = useState<UserStudentCourse | "">(() => initialTest?.course ?? "");
   const [excellentFromPercent, setExcellentFromPercent] = useState(() => initialTest?.excellentFromPercent ?? 90);
@@ -670,6 +674,13 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
   const sectionImportInputRef = useRef<HTMLInputElement | null>(null);
   const nextDraftId = useRef(0);
   const createDraftId = (kind: "section" | "question") => `new-${kind}-${nextDraftId.current++}`;
+  const disciplineOptions = [...new Set([
+    ...educationDisciplineCatalog
+      .filter((entry) => (faculty === "" || entry.facultyCode === faculty) && (course === "" || entry.course === course))
+      .map((entry) => entry.subject),
+    ...legacyTestSubjects,
+  ])].sort((a, b) => a.localeCompare(b, "ru"));
+  if (subject && !disciplineOptions.includes(subject)) disciplineOptions.unshift(subject);
 
   const handleImportDocument = async (event: ChangeEvent<HTMLInputElement>, targetSectionId?: string) => {
     const file = event.target.files?.[0];
@@ -763,7 +774,7 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (discipline === "" || faculty === "" || course === "") return;
+    if (subject === "" || faculty === "" || course === "") return;
     if (excellentFromPercent <= goodFromPercent || goodFromPercent <= satisfactoryFromPercent) {
       setGradeError("Пороги должны идти по убыванию: отлично, хорошо, удовлетворительно.");
       return;
@@ -794,7 +805,7 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
     setSectionError("");
     setGradeError("");
     void onCreate({
-      title: title.trim(), discipline, faculty, course, ...category,
+      title: title.trim(), subject, discipline: testDisciplineCode(subject), faculty, course, ...category,
       excellentFromPercent, goodFromPercent, satisfactoryFromPercent,
       questions: questions.map((question) => ({ prompt: question.prompt.trim(), section: sections.find((section) => section.id === question.sectionId)?.title.trim() ?? "", options: question.options.map((option) => ({ text: option.text.trim(), isCorrect: option.isCorrect })) })),
     });
@@ -812,9 +823,9 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
       </header>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Название"><input className={inputClass} required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Например, Анатомия: контрольная работа" /></Field>
-        <Field label="Дисциплина"><select className={inputClass} required value={discipline} onChange={(event) => setDiscipline(event.target.value === "" ? "" : Number(event.target.value) as TestDiscipline)}><option value="">Выберите дисциплину</option><option value={TestDiscipline.ANATOMY}>Анатомия</option><option value={TestDiscipline.PATHOPHYSIOLOGY}>Патофизиология</option><option value={TestDiscipline.PHYSIOLOGY}>Физиология</option><option value={TestDiscipline.PEDAGOGY}>Педагогика и методика преподавания</option></select></Field>
-        <Field label="Факультет"><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); }}><option value="">Выберите факультет</option>{educationFacultyOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></Field>
-        <Field label="Курс"><select className={inputClass} required disabled={faculty === ""} value={course} onChange={(event) => setCourse(event.target.value === "" ? "" : Number(event.target.value) as UserStudentCourse)}><option value="">Выберите курс</option>{(faculty === "" ? [] : educationCoursesByFaculty[faculty] ?? []).map((value) => <option key={value} value={value}>{educationCourseTitle(value)}</option>)}</select></Field>
+        <Field label="Дисциплина"><select className={inputClass} required value={subject} onChange={(event) => setSubject(event.target.value)}><option value="">Выберите дисциплину</option>{disciplineOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></Field>
+        <Field label="Факультет"><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">Выберите факультет</option>{educationFacultyOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></Field>
+        <Field label="Курс"><select className={inputClass} required disabled={faculty === ""} value={course} onChange={(event) => { const nextCourse = event.target.value === "" ? "" : Number(event.target.value) as UserStudentCourse; setCourse(nextCourse); if (subject && !legacyTestSubjects.includes(subject) && !educationDisciplineCatalog.some((entry) => entry.facultyCode === faculty && entry.course === nextCourse && entry.subject === subject)) setSubject(""); }}><option value="">Выберите курс</option>{(faculty === "" ? [] : educationCoursesByFaculty[faculty] ?? []).map((value) => <option key={value} value={value}>{educationCourseTitle(value)}</option>)}</select></Field>
       </div>
       <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
         <header><h3 className="m-0 text-sm font-semibold text-slate-800">Пороги оценок</h3><p className="mb-0 mt-1 text-xs text-slate-500">Минимальный процент правильных ответов для каждой оценки.</p></header>
@@ -2012,6 +2023,14 @@ function disciplineTitle(value: TestDiscipline, fallback = "") {
   if (value === TestDiscipline.PHYSIOLOGY) return "Физиология";
   if (value === TestDiscipline.PEDAGOGY) return "Педагогика и методика преподавания";
   return fallback || "Дисциплина не указана";
+}
+function testDisciplineCode(subject: string): TestDiscipline {
+  const normalized = subject.trim().toLocaleLowerCase("ru");
+  if (normalized === "анатомия") return TestDiscipline.ANATOMY;
+  if (normalized === "патофизиология") return TestDiscipline.PATHOPHYSIOLOGY;
+  if (normalized === "физиология") return TestDiscipline.PHYSIOLOGY;
+  if (normalized === "педагогика и методика преподавания") return TestDiscipline.PEDAGOGY;
+  return TestDiscipline.UNSPECIFIED;
 }
 function testCategoryTitle(type: TestType, examKind: ExamKind) { return type === TestType.EXAM ? examKindTitle(examKind) : "Текущий контроль"; }
 function questionCountTitle(count: number) {

@@ -34,6 +34,7 @@ export async function importTestDocument(filename: string, content: Uint8Array, 
 
 type TestInput = {
   title: string;
+  subject: string;
   discipline: TestDiscipline;
   faculty: number;
   course: number;
@@ -46,13 +47,13 @@ type TestInput = {
 };
 
 export async function createTest(input: TestInput) {
-  const response = await testClient.testCreate({ ...input, subject: "" });
+  const response = await testClient.testCreate(input);
   if (!response.test) throw new Error("Сервис тестирования не вернул созданный тест");
   return response.test;
 }
 
 export async function updateTest(testId: bigint, input: TestInput) {
-  const response = await testClient.testUpdate({ ...input, testId, subject: "" });
+  const response = await testClient.testUpdate({ ...input, testId });
   if (!response.test) throw new Error("Сервис тестирования не вернул обновлённый тест");
   return response.test;
 }
