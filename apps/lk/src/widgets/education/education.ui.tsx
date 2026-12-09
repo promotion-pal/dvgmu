@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Activity, BookOpenCheck, CalendarDays, ChevronDown, RefreshCw, Search, UserRound } from "lucide-react";
 import { UserStudentAbsenceReason, UserStudentAttendanceStatus, UserStudentFaculty } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { educationFacultyLabels, educationFacultyOptionLabels } from "./education.catalog";
+import { educationDisciplineCatalog } from "./education.disciplines";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { Card } from "@/shared/ui/card";
@@ -102,6 +103,8 @@ export function EducationWidget() {
           description="Успеваемость и посещаемость студентов."
           actions={<button onClick={() => void load()} disabled={loading} type="button" aria-label="Обновить ведомость" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /><span>Обновить</span></button>}
         />
+
+        <EducationDisciplineCatalog />
 
         {isDemo && <p className="m-0 text-xs text-amber-800"><span className="mr-1.5 rounded-full bg-amber-100 px-2 py-1 font-semibold">Демо</span>Примерные данные для просмотра.{loadError && <span className="ml-1">MDM: {loadError}</span>}</p>}
 
@@ -234,6 +237,41 @@ function Metric({ icon: Icon, label, value, suffix, tone }: { icon: typeof UserR
 
 function isMissed(attendance: UserStudentAttendanceStatus) { return attendance === UserStudentAttendanceStatus.ABSENT || attendance === UserStudentAttendanceStatus.EXCUSED; }
 function attendanceTone(attendance: UserStudentAttendanceStatus) { return attendance === UserStudentAttendanceStatus.PRESENT ? "bg-emerald-50 text-emerald-700" : attendance === UserStudentAttendanceStatus.LATE ? "bg-amber-50 text-amber-800" : "bg-rose-50 text-rose-700"; }
+
+function EducationDisciplineCatalog() {
+  const [faculty, setFaculty] = useState("all");
+  const [course, setCourse] = useState("all");
+  const [query, setQuery] = useState("");
+  const facultyCodes = [...new Set(educationDisciplineCatalog.map((entry) => entry.facultyCode))];
+  const courses = [...new Set(educationDisciplineCatalog.filter((entry) => faculty === "all" || String(entry.facultyCode) === faculty).map((entry) => entry.course))].sort((a, b) => a - b);
+  const normalizedQuery = query.trim().toLocaleLowerCase("ru");
+  const visible = educationDisciplineCatalog.filter((entry) =>
+    (faculty === "all" || String(entry.facultyCode) === faculty) &&
+    (course === "all" || String(entry.course) === course) &&
+    (!normalizedQuery || entry.subject.toLocaleLowerCase("ru").includes(normalizedQuery)),
+  );
+
+  return <Card className="min-w-0 overflow-hidden p-0">
+    <div className="border-b border-slate-100 p-4 sm:p-5">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div><h2 className="m-0 text-base font-semibold text-slate-900">Дисциплины учебных планов</h2><p className="mb-0 mt-1 text-xs text-slate-500">Список связан с факультетом и курсом по зимнему перечню.</p></div>
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{visible.length} {disciplineCountTitle(visible.length)}</span>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-[minmax(220px,1.3fr)_minmax(130px,0.6fr)_minmax(180px,1fr)]">
+        <select value={faculty} onChange={(event) => { setFaculty(event.target.value); setCourse("all"); }} aria-label="Фильтр дисциплин по факультету" className="h-10 min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700"><option value="all">Все факультеты</option>{facultyCodes.map((code) => <option key={code} value={code}>{educationFacultyOptionLabels[code] ?? educationFacultyLabels[code] ?? "Факультет"}</option>)}</select>
+        <select value={course} onChange={(event) => setCourse(event.target.value)} aria-label="Фильтр дисциплин по курсу" className="h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700"><option value="all">Все курсы</option>{courses.map((value) => <option key={value} value={value}>{value} курс</option>)}</select>
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Поиск дисциплины" aria-label="Поиск дисциплины" className="h-10 min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100" />
+      </div>
+    </div>
+    {visible.length ? <div className="max-h-[420px] overflow-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="sticky top-0 bg-slate-50 text-xs text-slate-500"><tr><th className="px-4 py-3 font-medium">Факультет и программа</th><th className="px-3 py-3 font-medium">Курс · семестр</th><th className="px-3 py-3 font-medium">Дисциплина</th></tr></thead><tbody>{visible.map((entry, index) => <tr key={`${entry.facultyCode}-${entry.course}-${entry.subject}-${index}`} className="border-t border-slate-100"><td className="px-4 py-2.5 text-slate-600">{educationFacultyOptionLabels[entry.facultyCode] ?? educationFacultyLabels[entry.facultyCode] ?? "Факультет"}</td><td className="whitespace-nowrap px-3 py-2.5 text-slate-600">{entry.course} курс · {entry.semester} семестр</td><td className="px-3 py-2.5 font-medium text-slate-800">{entry.subject}</td></tr>)}</tbody></table></div> : <p className="m-0 p-5 text-sm text-slate-500">По выбранным фильтрам дисциплин нет.</p>}
+  </Card>;
+}
+
+function disciplineCountTitle(count: number) {
+  const lastTwo = count % 100;
+  const last = count % 10;
+  return lastTwo >= 11 && lastTwo <= 14 ? "дисциплин" : last === 1 ? "дисциплина" : last >= 2 && last <= 4 ? "дисциплины" : "дисциплин";
+}
 
 const demoStudents: StudentRow[] = (() => {
   const names = ["Александрова Мария", "Белов Иван", "Васильева Анна", "Громов Михаил", "Демидова Елена", "Егоров Артём", "Жукова София", "Захаров Павел", "Ильина Дарья", "Козлов Никита", "Лебедева Полина", "Морозов Андрей"];
