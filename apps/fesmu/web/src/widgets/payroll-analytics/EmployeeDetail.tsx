@@ -1,13 +1,13 @@
-import { money, titles } from "@/features/salaria/format";
+import { money, period, titles } from "@/features/salaria/format";
 import { active, parts } from "./aggregate";
 import type { RecordVersion } from "./model";
 import c from "./analytics.module.css";
 
-export function EmployeeDetail({ docs }: { docs: RecordVersion[] }) {
+export function EmployeeDetail({ docs, year }: { docs: RecordVersion[]; year?: number }) {
   return docs.filter(active).map((d) => (
     <section key={d.id} className={c.panel}>
       <div className={c.spread}>
-        <h2>{d.job}</h2>
+        <h2>{year ? period(d.month, false, year) + " · " : ""}{d.job}</h2>
         <span className={c.note}>
           Листок № {d.id} · версия {d.ver}
         </span>

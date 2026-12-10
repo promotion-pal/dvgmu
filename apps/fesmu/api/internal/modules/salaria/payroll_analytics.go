@@ -18,7 +18,7 @@ func (m *Module) PayrollAnalyticsFetch(ctx context.Context, in *connect.Request[
 		if err := r.requirePayrollSummary(p.UnitId); err != nil {
 			return err
 		}
-		if !validPeriod(p.Period) || p.EndMonth > 12 || (p.Roster && p.Person != "") || (p.Annual && (p.Roster || p.Person != "")) {
+		if !validPeriod(p.Period) || p.EndMonth > 12 || (p.Roster && p.Person != "") {
 			return invalidPayrollRequest("invalid payroll analytics request")
 		}
 		if p.UnitId != "" {
@@ -92,13 +92,13 @@ func (m *Module) PayrollAnalyticsFetch(ctx context.Context, in *connect.Request[
 			}
 		}
 		if p.Roster || p.Person != "" {
-			return r.payrollPeople(out, p)
+			return r.payrollPeople(out, p, comparisonMonths)
 		}
 		return nil
 	})
 }
 
-func (r request) payrollPeople(out *pb.PayrollAnalyticsResponse, p *pb.PayrollAnalyticsRequest) error {
+func (r request) payrollPeople(out *pb.PayrollAnalyticsResponse, p *pb.PayrollAnalyticsRequest, months []string) error {
 	action := "payroll_roster"
 	if p.Person != "" {
 		action = "payroll_person"
@@ -109,11 +109,11 @@ func (r request) payrollPeople(out *pb.PayrollAnalyticsResponse, p *pb.PayrollAn
  INSERT INTO audit(actor,owner,unit,action,doc,version,period)
  SELECT $1,d.owner,d.unit,$5,d.doc,d.version,d.period
  FROM current_documents d
- WHERE d.period=$2 AND d.unit=$3 AND ($4='' OR d.person=$4) AND d.active
+ WHERE d.period=ANY($2::text[]) AND d.unit=$3 AND ($4='' OR d.person=$4) AND d.active
  RETURNING doc,version
  )
  SELECT d.person,d.document FROM seen JOIN current_documents d USING (doc,version)
- ORDER BY d.person,d.doc`, func(rows *sql.Rows) error {
+ ORDER BY d.person,d.period DESC,d.doc`, func(rows *sql.Rows) error {
 		var person string
 		var wire []byte
 		if err := rows.Scan(&person, &wire); err != nil {
@@ -128,7 +128,7 @@ func (r request) payrollPeople(out *pb.PayrollAnalyticsResponse, p *pb.PayrollAn
 			return errors.New("active payroll document has no payslip")
 		}
 		item := &pb.PayrollAnalyticsDocument{
-			Id: doc.Id, Version: doc.Version, Person: person, Name: slip.Employee, Job: doc.Job,
+			Period: doc.Period, Id: doc.Id, Version: doc.Version, Person: person, Name: slip.Employee, Job: doc.Job,
 			Corrected: doc.Corrected, Add: slip.Add, Take: slip.Take, Due: slip.Due,
 		}
 		if p.Person != "" {
@@ -136,7 +136,7 @@ func (r request) payrollPeople(out *pb.PayrollAnalyticsResponse, p *pb.PayrollAn
 		}
 		out.Documents = append(out.Documents, item)
 		return nil
-	}, p.Period, p.UnitId, p.Person, action)
+	}, months, p.UnitId, p.Person, action)
 	if err != nil {
 		return err
 	}

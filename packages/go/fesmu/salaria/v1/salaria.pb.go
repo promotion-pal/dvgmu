@@ -2059,6 +2059,7 @@ func (x *PayrollAnalyticsRequest) GetAnnual() bool {
 
 type PayrollAnalyticsDocument struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Period        string                 `protobuf:"bytes,11,opt,name=period,proto3" json:"period,omitempty"` // YYYY-MM of the payslip
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Version       uint32                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
 	Person        string                 `protobuf:"bytes,3,opt,name=person,proto3" json:"person,omitempty"`
@@ -2101,6 +2102,13 @@ func (x *PayrollAnalyticsDocument) ProtoReflect() protoreflect.Message {
 // Deprecated: Use PayrollAnalyticsDocument.ProtoReflect.Descriptor instead.
 func (*PayrollAnalyticsDocument) Descriptor() ([]byte, []int) {
 	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *PayrollAnalyticsDocument) GetPeriod() string {
+	if x != nil {
+		return x.Period
+	}
+	return ""
 }
 
 func (x *PayrollAnalyticsDocument) GetId() string {
@@ -3192,8 +3200,9 @@ const file_fesmu_salaria_v1_salaria_proto_rawDesc = "" +
 	"\tend_month\x18\x03 \x01(\rR\bendMonth\x12\x16\n" +
 	"\x06person\x18\x04 \x01(\tR\x06person\x12\x16\n" +
 	"\x06roster\x18\x05 \x01(\bR\x06roster\x12\x16\n" +
-	"\x06annual\x18\x06 \x01(\bR\x06annual\"\xb6\x02\n" +
-	"\x18PayrollAnalyticsDocument\x12\x0e\n" +
+	"\x06annual\x18\x06 \x01(\bR\x06annual\"\xce\x02\n" +
+	"\x18PayrollAnalyticsDocument\x12\x16\n" +
+	"\x06period\x18\v \x01(\tR\x06period\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\rR\aversion\x12\x16\n" +
 	"\x06person\x18\x03 \x01(\tR\x06person\x12\x12\n" +

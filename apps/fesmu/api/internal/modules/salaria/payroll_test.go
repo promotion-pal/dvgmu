@@ -434,7 +434,18 @@ func TestPayrollAnalyticsAnnualSummary(t *testing.T) {
 	_, err = m.PayrollAnalyticsFetch(profile(8), connect.NewRequest(&pb.PayrollAnalyticsRequest{
 		Period: "2026-01", UnitId: "nursing", Annual: true, Roster: true,
 	}))
-	code(t, err, connect.CodeInvalidArgument)
+	code(t, err, connect.CodePermissionDenied)
+	if _, err := db.Exec(`INSERT INTO payroll_analytics_grants VALUES ('00000000-0000-4000-8000-000000000008',3,'nursing')`); err != nil {
+		t.Fatal(err)
+	}
+	for _, person := range []string{"", "person-a"} {
+		result, err := m.PayrollAnalyticsFetch(profile(8), connect.NewRequest(&pb.PayrollAnalyticsRequest{
+			Period: "2026-11", UnitId: "nursing", Annual: true, Roster: person == "", Person: person,
+		}))
+		if err != nil || len(result.Msg.Documents) != 1 || result.Msg.Documents[0].Period != "2026-01" || result.Msg.Documents[0].GetAdd() != 120000 {
+			t.Fatalf("unexpected annual employee detail: %v %v", result, err)
+		}
+	}
 }
 
 func TestPayrollSectorAssignments(t *testing.T) {

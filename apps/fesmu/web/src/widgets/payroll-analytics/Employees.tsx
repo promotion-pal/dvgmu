@@ -6,11 +6,13 @@ import { fields, type RecordVersion } from "./model";
 import c from "./analytics.module.css";
 
 export function Employees({
+  annual = false,
   docs,
   query,
   search,
   select,
 }: {
+  annual?: boolean;
   docs: RecordVersion[];
   query: string;
   search: (q: string) => void;
@@ -18,7 +20,7 @@ export function Employees({
 }) {
   const people = roster(docs, query);
   if (!docs.some(active))
-    return <p className={c.panel}>За выбранный месяц нет сотрудников с доступными листками.</p>;
+    return <p className={c.panel}>За выбранный {annual ? "год" : "месяц"} нет сотрудников с доступными листками.</p>;
   return (
     <section className={c.panel}>
       <div className={c.spread}>
@@ -38,7 +40,7 @@ export function Employees({
       <div className={c.staffHead}>
         <span>Сотрудник и должность</span>
         {fields.map((k) => (
-          <span key={k}>{titles[k]}</span>
+          <span key={k}>{annual && k === "due" ? "Остатки по листкам" : titles[k]}</span>
         ))}
       </div>
       {people.map(({ person, name, jobs, stats }) => (
@@ -51,7 +53,7 @@ export function Employees({
           </span>
           {fields.map((k) => (
             <span className={c[k]} key={k}>
-              <span className={c.fieldLabel}>{titles[k]}</span>
+              <span className={c.fieldLabel}>{annual && k === "due" ? "Остатки по листкам" : titles[k]}</span>
               {money(stats[k])}
             </span>
           ))}

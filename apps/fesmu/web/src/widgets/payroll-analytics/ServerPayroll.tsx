@@ -110,7 +110,7 @@ function StaffingSectors({ sectors, annual, partial }: {
 }
 
 function analyticsDocument(doc: PayrollAnalyticsDocument, month: number, unit: string): RecordVersion {
-  const identity = { month, unit, id: doc.id, ver: doc.version, person: doc.person, name: doc.name, job: doc.job };
+  const identity = { month: doc.period ? Number(doc.period.slice(5)) : month, unit, id: doc.id, ver: doc.version, person: doc.person, name: doc.name, job: doc.job };
   const amount = (value?: bigint) => value === undefined ? null : Number(value);
   return {
     ...identity,
@@ -151,7 +151,7 @@ function SummaryDetails({ year, month, annual, unitId, roster, person, restoreFo
   if (state.status === "missing" && person) {
     const updated = new URLSearchParams(search);
     updated.delete("person");
-    return <Navigate to={{ search: updated.toString() }} replace state={{ notice: "За выбранный месяц у сотрудника нет доступного листка." }} />;
+    return <Navigate to={{ search: updated.toString() }} replace state={{ notice: annual ? "За выбранный год у сотрудника нет доступного листка." : "За выбранный месяц у сотрудника нет доступного листка." }} />;
   }
   if (state.status !== "ready") {
     const denied = state.status === "denied";
@@ -191,24 +191,24 @@ function SummaryDetails({ year, month, annual, unitId, roster, person, restoreFo
       </div>
       {selected.hasDelay && <Warning text={annual ? "За некоторые месяцы задерживается передача листков." : "Передача листков за выбранный месяц задерживается."} />}
       {owner
-        ? <Overview name={owner} unit={selected.unit} s={aggregate(docs)} explain={() => setPopup("method")} />
+        ? <Overview annual={annual} name={owner} unit={selected.unit} s={aggregate(docs)} explain={() => setPopup("method")} />
         : <ServerOverview data={selected} annual={annual} explain={() => setPopup("method")} />}
       {!unitId && <PersonnelCategories rows={state.data.categories} annual={annual} coverage={selected.coverage} />}
       {owner ? (
-        <EmployeeDetail docs={docs} />
+        <EmployeeDetail docs={docs} year={annual ? year : undefined} />
       ) : (
         <>
           {unitId && access?.canSummarizeUniversity && (
             <StaffingSectors sectors={state.data.sectors} annual={annual} partial={isPartial(selected)} />
           )}
-          {unitId && canDetail && !annual && (
+          {unitId && canDetail && (
             <div className={c.tabs} role="group" aria-label="Сведения о подразделении">
               <Button variant="ghost" size="sm" aria-pressed={roster} onClick={() => chooseTrend(false)}><UsersRound />Сотрудники</Button>
               <Button variant="ghost" size="sm" aria-pressed={!roster} onClick={() => chooseTrend(true)}><ChartLine />Динамика</Button>
             </div>
           )}
           {unitId && !canDetail && <p className={c.date}><LockKeyhole size={16} />Доступны только сводные показатели подразделения</p>}
-          {unitId && canDetail && roster ? <Employees docs={docs} query={query} search={setQuery} select={choosePerson} /> : (
+          {unitId && canDetail && roster ? <Employees annual={annual} docs={docs} query={query} search={setQuery} select={choosePerson} /> : (
             <div className={rows.length ? c.panels : undefined}>
               <Trend series={series} month={annual ? undefined : month} annualAmount={selected.add ?? null}
                 year={year} select={chooseMonth} table={() => setPopup("table")} />
@@ -277,9 +277,9 @@ export function ServerPayroll() {
   const unitId = params.get("unit") ?? firstScope;
   const requested = params.get("period") ?? defaultPeriod;
   const annual = validYear.test(requested);
-  const person = annual ? "" : params.get("person") ?? "";
+  const person = params.get("person") ?? "";
   const canDetail = !!unitId && info?.grants.some((grant) => grant.permission === PayrollPermission.UNIT_DETAIL && grant.unitId === unitId);
-  const roster = !annual && !person && !!canDetail && params.get("view") !== "trend";
+  const roster = !person && !!canDetail && params.get("view") !== "trend";
   const allowedScope = unitId === "" ? university : units.some((unit) => unit.id === unitId);
   const [year, month = 1] = (annual || validPeriod.test(requested) ? requested : defaultPeriod).split("-").map(Number);
   const chooseUnit = (id: string) => {
@@ -293,7 +293,6 @@ export function ServerPayroll() {
     const updated = new URLSearchParams(params);
     updated.set("period", next);
     updated.delete("end");
-    if (annual || validYear.test(next)) updated.delete("person");
     setParams(updated);
   };
   const choosePerson = (id: string) => {
