@@ -18,9 +18,10 @@ type Student struct {
 	Group      string `gorm:"size:255;uniqueIndex:idx_students_user_group_record_book"`
 	RecordBook string `gorm:"size:255;uniqueIndex:idx_students_user_group_record_book"`
 
-	Status        enum.UserStudentStatus        `gorm:"not null"`
-	EducationForm enum.UserStudentEducationForm `gorm:"not null"`
-	Education     []StudentEducationRecord      `gorm:"serializer:json;type:jsonb;not null;default:'[]'"`
+	Status         enum.UserStudentStatus        `gorm:"not null"`
+	EducationForm  enum.UserStudentEducationForm `gorm:"not null"`
+	CourseOverride *int16                        `gorm:"column:course_override"`
+	Education      []StudentEducationRecord      `gorm:"serializer:json;type:jsonb;not null;default:'[]'"`
 
 	User User `gorm:"foreignKey:UserID"`
 
@@ -241,6 +242,14 @@ func (s *Student) ParseDeanFaculty() (string, error) {
 }
 
 func (s *Student) ParseCourse() (int, error) {
+	if s.CourseOverride != nil {
+		course := int(*s.CourseOverride)
+		if course < 1 || course > 6 {
+			return 0, fmt.Errorf("неверный сохранённый курс: %d", course)
+		}
+		return course, nil
+	}
+
 	facultyCode, admissionYear, err := s.ParseRecordBookCode()
 	if err != nil {
 		return 0, err
