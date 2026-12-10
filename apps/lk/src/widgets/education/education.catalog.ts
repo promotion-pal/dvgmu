@@ -63,7 +63,7 @@ export const educationCoursesByFaculty: Partial<Record<UserStudentFaculty, reado
   [UserStudentFaculty.MEDICAL_BIOCHEMISTRY]: coursesOneToSix,
   [UserStudentFaculty.PEDIATRIC]: coursesOneToSix,
   [UserStudentFaculty.DENTISTRY]: coursesOneToFive,
-  [UserStudentFaculty.PHARMACY]: coursesOneToFive,
+  [UserStudentFaculty.PHARMACY]: coursesOneToSix,
   [UserStudentFaculty.CLINICAL_PSYCHOLOGY]: coursesOneToSix,
   [UserStudentFaculty.SOCIAL_WORK_FULL_TIME]: coursesOneToFour,
   [UserStudentFaculty.SOCIAL_WORK_DISTANCE]: coursesOneToFive,

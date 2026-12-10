@@ -29,10 +29,15 @@ type ImportedQuestion struct {
 
 var numberedQuestion = regexp.MustCompile(`^\s*\d+\s*[.)]?\s*(.*)$`)
 var questionNumberPrefix = regexp.MustCompile(`(?i)^\s*(?:вопрос\s*)?\d+\s*[-.):–—]\s*`)
+var optionNumberPrefix = regexp.MustCompile(`^\s*\d+\s*[.)]\s+`)
 
 // StripQuestionNumbering removes a leading question label, avoiding duplicate numbering in views and exports.
 func StripQuestionNumbering(prompt string) string {
 	return strings.TrimSpace(questionNumberPrefix.ReplaceAllString(prompt, ""))
+}
+
+func stripOptionNumbering(answer string) string {
+	return strings.TrimSpace(optionNumberPrefix.ReplaceAllString(answer, ""))
 }
 
 // ParseTestDocument parses a plain-text or DOCX test file into an unsaved draft.
@@ -180,7 +185,7 @@ func parseDOCX(content []byte) ([]ImportedQuestion, []string, error) {
 			if text := strings.TrimSpace(paragraph); text != "" {
 				correct, answer, isOption := parseAnswerLine(text)
 				if !isOption {
-					answer = strings.TrimSpace(text)
+				answer = stripOptionNumbering(text)
 				}
 				options = append(options, ImportedOption{Text: answer, IsCorrect: correct})
 			}
@@ -269,9 +274,11 @@ func parseAnswerLine(line string) (bool, string, bool) {
 			isCorrect = true
 			line = strings.TrimSpace(strings.TrimPrefix(line, "@"))
 		}
+		line = stripOptionNumbering(line)
 		return isCorrect, line, line != ""
 	}
 	if isCorrect {
+		line = stripOptionNumbering(line)
 		return true, line, line != ""
 	}
 	return false, line, false

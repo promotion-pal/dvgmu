@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
-import { Archive as ArchiveIcon, ArrowLeft, BarChart3, BookOpen, Building2, CalendarDays, CheckCircle2, Download, FileSpreadsheet, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, Eye, GraduationCap, Pencil, Plus, RefreshCw, RotateCcw, UsersRound, X } from "lucide-react";
+import { Archive as ArchiveIcon, ArrowLeft, BarChart3, BookOpen, Building2, CalendarDays, CheckCircle2, Download, FileSpreadsheet, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, Eye, GraduationCap, Pencil, Plus, RefreshCw, RotateCcw, Shuffle, UsersRound, X } from "lucide-react";
 import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, archiveTest, archiveTestSession, closeTestSession, createTest, fetchSessionStatistics, fetchTest, generateExamStatementDocument, generateSessionResultsDocument, generateTestQuestionDocument, importTestDocument, issueTestSession, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, resetCompletedAttempt, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession } from "@/features/test.api";
 import type { Attempt, AttemptResult, PublicStudentProfile, SessionStatistics, SessionStudentTarget, StudentSession, Test, TestSession, TestSummary } from "@/features/test.api";
 import { SessionStudentTargetSchema } from "@fesmu/contract/test/entity/test.entity_pb";
@@ -856,6 +856,19 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
   };
   const updateQuestion = useCallback((questionId: string, patch: Partial<Omit<TestBuilderQuestionDraft, "id">>) => setQuestions((current) => current.map((question) => question.id === questionId ? { ...question, ...patch } : question)), []);
   const updateOption = useCallback((questionId: string, optionIndex: number, text: string) => setQuestions((current) => current.map((question) => question.id === questionId ? { ...question, options: question.options.map((option, j) => j === optionIndex ? { ...option, text } : option) } : question)), []);
+  const shuffleOptions = useCallback((questionId: string) => setQuestions((current) => current.map((question) => {
+    if (question.id !== questionId || question.options.length < 2) return question;
+    const options = [...question.options];
+    for (let index = options.length - 1; index > 0; index -= 1) {
+      const otherIndex = Math.floor(Math.random() * (index + 1));
+      [options[index], options[otherIndex]] = [options[otherIndex], options[index]];
+    }
+    if (options.every((option, index) => option === question.options[index])) {
+      const first = options.shift();
+      if (first) options.push(first);
+    }
+    return { ...question, options };
+  })), []);
   const toggleCorrect = useCallback((questionId: string, optionIndex: number) => setQuestions((current) => current.map((question) => {
     if (question.id !== questionId) return question;
     if (question.options[optionIndex]?.isCorrect && question.options.filter((option) => option.isCorrect).length === 1) return question;
@@ -936,9 +949,9 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
       </header>
       <div className={`grid gap-3 ${isGia ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"}`}>
         <Field label="Название"><input className={inputClass} required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} placeholder={isGia ? "Например, ГИА: Педиатрия" : "Например, Анатомия: контрольная работа"} /></Field>
-        {isGia ? <Field label="Специальность"><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">Выберите специальность</option>{educationSpecialtyOptions.map((item) => <option key={item.facultyCode} value={item.facultyCode}>{item.label}</option>)}</select></Field> : <Field label="Дисциплина"><select className={inputClass} required value={subject} onChange={(event) => setSubject(event.target.value)}><option value="">Выберите дисциплину</option>{disciplineOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></Field>}
-        {!isGia && <Field label="Факультет"><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">Выберите факультет</option>{educationFacultyOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></Field>}
+        {isGia ? <Field label="Специальность"><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">Выберите специальность</option>{educationSpecialtyOptions.map((item) => <option key={item.facultyCode} value={item.facultyCode}>{item.label}</option>)}</select></Field> : <Field label="Факультет"><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">Выберите факультет</option>{educationFacultyOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></Field>}
         <Field label="Курс"><select className={inputClass} required disabled={faculty === ""} value={course} onChange={(event) => { const nextCourse = event.target.value === "" ? "" : Number(event.target.value) as UserStudentCourse; setCourse(nextCourse); if (subject && !educationDisciplineCatalog.some((entry) => entry.facultyCode === faculty && entry.course === nextCourse && entry.subject === subject)) setSubject(""); }}><option value="">Выберите курс</option>{(faculty === "" ? [] : educationCoursesByFaculty[faculty] ?? []).map((value) => <option key={value} value={value}>{educationCourseTitle(value)}</option>)}</select></Field>
+        {!isGia && <Field label="Дисциплина"><select className={inputClass} required disabled={faculty === "" || course === ""} value={subject} onChange={(event) => setSubject(event.target.value)}><option value="">{faculty === "" ? "Сначала выберите факультет" : course === "" ? "Сначала выберите курс" : "Выберите дисциплину"}</option>{disciplineOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></Field>}
       </div>
       <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
         <header><h3 className="m-0 text-sm font-semibold text-slate-800">Пороги оценок</h3><p className="mb-0 mt-1 text-xs text-slate-500">Минимальный процент правильных ответов для каждой оценки.</p></header>
@@ -1000,7 +1013,7 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
           {importWarnings.length > 0 && <div className="space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{importWarnings.map((warning, index) => <p className="m-0" key={index}>{warning}</p>)}</div>}
           {sectionError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{sectionError}</p>}
           {activeSectionQuestions.length === 0 ? <p className="m-0 rounded-lg bg-white px-3 py-3 text-sm text-slate-500">В этом разделе пока нет вопросов. Добавьте первый вопрос.</p> : <div className="space-y-3">
-            {activeSectionQuestionEntries.map(({ question, index }) => <MemoTestQuestionEditor key={question.id} question={question} number={questionNumber(index, isGia)} canRemoveQuestion={questions.length > 1} onUpdateQuestion={updateQuestion} onToggleCorrect={toggleCorrect} onUpdateOption={updateOption} onRemoveOption={removeOption} onAddOption={addOption} onRemoveQuestion={removeQuestion} />)}
+            {activeSectionQuestionEntries.map(({ question, index }) => <MemoTestQuestionEditor key={question.id} question={question} number={questionNumber(index, isGia)} canRemoveQuestion={questions.length > 1} onUpdateQuestion={updateQuestion} onToggleCorrect={toggleCorrect} onUpdateOption={updateOption} onRemoveOption={removeOption} onAddOption={addOption} onShuffleOptions={shuffleOptions} onRemoveQuestion={removeQuestion} />)}
           </div>}
         </div>}
       </section>
@@ -1012,7 +1025,7 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
   </Card>;
 }
 
-const MemoTestQuestionEditor = memo(function TestQuestionEditor({ question, number, canRemoveQuestion, onUpdateQuestion, onToggleCorrect, onUpdateOption, onRemoveOption, onAddOption, onRemoveQuestion }: {
+const MemoTestQuestionEditor = memo(function TestQuestionEditor({ question, number, canRemoveQuestion, onUpdateQuestion, onToggleCorrect, onUpdateOption, onRemoveOption, onAddOption, onShuffleOptions, onRemoveQuestion }: {
   question: TestBuilderQuestionDraft;
   number: string;
   canRemoveQuestion: boolean;
@@ -1021,13 +1034,15 @@ const MemoTestQuestionEditor = memo(function TestQuestionEditor({ question, numb
   onUpdateOption: (questionId: string, optionIndex: number, text: string) => void;
   onRemoveOption: (questionId: string, optionIndex: number) => void;
   onAddOption: (questionId: string) => void;
+  onShuffleOptions: (questionId: string) => void;
   onRemoveQuestion: (questionId: string) => void;
 }) {
   return <article className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
     <div className="mb-3 flex items-center justify-between gap-3"><h4 className="m-0 text-sm font-semibold text-slate-800">Вопрос {number}</h4><Button className="h-8 px-2 text-slate-500" variant="ghost" type="button" onClick={() => onRemoveQuestion(question.id)} disabled={!canRemoveQuestion}>Удалить</Button></div>
     <Field label="Текст вопроса"><textarea className={`${inputClass} h-auto min-h-20 resize-y py-2`} required value={question.prompt} onChange={(event) => onUpdateQuestion(question.id, { prompt: event.target.value })} /></Field>
     <fieldset className="mt-4 space-y-2">
-      <legend className="mb-2 text-xs font-medium text-slate-600">Варианты ответа · отметьте правильные</legend>
+      <legend className="sr-only">Варианты ответа · отметьте правильные</legend>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-medium text-slate-600">Варианты ответа · отметьте правильные</span><Button aria-label={`Перемешать ответы в вопросе ${number}`} className="h-8 shrink-0 px-2 text-blue-700" type="button" variant="ghost" onClick={() => onShuffleOptions(question.id)}><Shuffle aria-hidden="true" className="size-4" />Перемешать ответы</Button></div>
       {question.options.map((option, optionIndex) => <div className="flex items-center gap-2" key={optionIndex}>
         <input aria-label={`Вариант ${optionIndex + 1} правильный`} checked={option.isCorrect} className="size-4 accent-blue-700" onChange={() => onToggleCorrect(question.id, optionIndex)} type="checkbox" />
         <input className={`${inputClass} flex-1`} required value={option.text} onChange={(event) => onUpdateOption(question.id, optionIndex, event.target.value)} placeholder={`Вариант ${optionIndex + 1}`} />

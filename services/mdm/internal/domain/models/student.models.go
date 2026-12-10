@@ -252,7 +252,7 @@ func (s *Student) ParseCourse() (int, error) {
 	}
 	maxCourse := 6
 	switch facultyCode {
-	case 30, 40:
+	case 30:
 		maxCourse = 5
 	case 56, 71:
 		maxCourse = 4
