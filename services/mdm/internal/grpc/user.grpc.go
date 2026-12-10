@@ -262,7 +262,7 @@ func (c *UserController) StudentGroupMembersList(ctx context.Context, req *conne
 	for i := range students {
 		user := students[i].User
 		fullName := strings.TrimSpace(strings.Join([]string{user.LastName, user.FirstName, user.Patronymic}, " "))
-		response.Students = append(response.Students, &servicepb.StudentGroupMember{UserId: students[i].UserID, FullName: fullName, GroupCode: strings.TrimSpace(students[i].Group)})
+		response.Students = append(response.Students, &servicepb.StudentGroupMember{UserId: students[i].UserID, FullName: fullName, GroupCode: strings.TrimSpace(students[i].Group), RecordBook: strings.TrimSpace(students[i].RecordBook)})
 	}
 	return connect.NewResponse(response), nil
 }

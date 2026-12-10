@@ -78,6 +78,7 @@ message StudentGroupMember {
   int64 user_id = 1;
   string full_name = 2;
   string group_code = 3;
+  string record_book = 4;
 }
 message StudentGroupMembersListResponse { repeated StudentGroupMember students = 1; }
 

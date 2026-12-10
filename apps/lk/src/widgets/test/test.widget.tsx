@@ -227,6 +227,13 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
     setActionError("");
     try {
       await archiveTest(test.id, archived);
+      if (archived) {
+        setManagerTab("archive");
+        setEditingTest(null);
+        setBuildingCategory(null);
+        setViewingTest(null);
+        setIssuingTest(null);
+      }
       setNotice(archived ? "Тест и его сессии перемещены в архив." : "Тест восстановлен из архива.");
       await reload();
     } catch (cause) {
@@ -241,6 +248,11 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
     setActionError("");
     try {
       await archiveTestSession(session.id, archived);
+      if (archived) {
+        setManagerTab("archive");
+        setEditingSession(null);
+        setEditingSessionTest(null);
+      }
       setNotice(archived ? "Сессия перемещена в архив." : "Сессия восстановлена из архива.");
       await reload();
     } catch (cause) {
@@ -856,8 +868,8 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
   };
   const updateQuestion = useCallback((questionId: string, patch: Partial<Omit<TestBuilderQuestionDraft, "id">>) => setQuestions((current) => current.map((question) => question.id === questionId ? { ...question, ...patch } : question)), []);
   const updateOption = useCallback((questionId: string, optionIndex: number, text: string) => setQuestions((current) => current.map((question) => question.id === questionId ? { ...question, options: question.options.map((option, j) => j === optionIndex ? { ...option, text } : option) } : question)), []);
-  const shuffleOptions = useCallback((questionId: string) => setQuestions((current) => current.map((question) => {
-    if (question.id !== questionId || question.options.length < 2) return question;
+  const shuffleSectionOptions = useCallback((sectionId: string) => setQuestions((current) => current.map((question) => {
+    if (question.sectionId !== sectionId || question.options.length < 2) return question;
     const options = [...question.options];
     for (let index = options.length - 1; index > 0; index -= 1) {
       const otherIndex = Math.floor(Math.random() * (index + 1));
@@ -1004,6 +1016,7 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
             <div className="flex h-10 shrink-0 items-center"><CommonPopover items={[
               { label: importBusy ? "Импортирую…" : "Импорт вопросов", icon: <BookOpen aria-hidden="true" className="size-4" />, disabled: importBusy || questions.length >= 500, onClick: () => sectionImportInputRef.current?.click() },
               { label: "Добавить вопрос", icon: <Plus aria-hidden="true" className="size-4" />, disabled: questions.length >= 500, onClick: () => addQuestion(activeSection.id) },
+              { label: "Перемешать ответы раздела", icon: <Shuffle aria-hidden="true" className="size-4" />, disabled: !activeSectionQuestions.some((question) => question.options.length > 1), onClick: () => shuffleSectionOptions(activeSection.id) },
               { label: "Удалить раздел", icon: <X aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: !canRemoveActiveSection, onClick: () => removeSection(activeSection.id) },
             ]} /></div>
           </header>
@@ -1013,7 +1026,7 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
           {importWarnings.length > 0 && <div className="space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{importWarnings.map((warning, index) => <p className="m-0" key={index}>{warning}</p>)}</div>}
           {sectionError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{sectionError}</p>}
           {activeSectionQuestions.length === 0 ? <p className="m-0 rounded-lg bg-white px-3 py-3 text-sm text-slate-500">В этом разделе пока нет вопросов. Добавьте первый вопрос.</p> : <div className="space-y-3">
-            {activeSectionQuestionEntries.map(({ question, index }) => <MemoTestQuestionEditor key={question.id} question={question} number={questionNumber(index, isGia)} canRemoveQuestion={questions.length > 1} onUpdateQuestion={updateQuestion} onToggleCorrect={toggleCorrect} onUpdateOption={updateOption} onRemoveOption={removeOption} onAddOption={addOption} onShuffleOptions={shuffleOptions} onRemoveQuestion={removeQuestion} />)}
+            {activeSectionQuestionEntries.map(({ question, index }) => <MemoTestQuestionEditor key={question.id} question={question} number={questionNumber(index, isGia)} canRemoveQuestion={questions.length > 1} onUpdateQuestion={updateQuestion} onToggleCorrect={toggleCorrect} onUpdateOption={updateOption} onRemoveOption={removeOption} onAddOption={addOption} onRemoveQuestion={removeQuestion} />)}
           </div>}
         </div>}
       </section>
@@ -1025,7 +1038,7 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
   </Card>;
 }
 
-const MemoTestQuestionEditor = memo(function TestQuestionEditor({ question, number, canRemoveQuestion, onUpdateQuestion, onToggleCorrect, onUpdateOption, onRemoveOption, onAddOption, onShuffleOptions, onRemoveQuestion }: {
+const MemoTestQuestionEditor = memo(function TestQuestionEditor({ question, number, canRemoveQuestion, onUpdateQuestion, onToggleCorrect, onUpdateOption, onRemoveOption, onAddOption, onRemoveQuestion }: {
   question: TestBuilderQuestionDraft;
   number: string;
   canRemoveQuestion: boolean;
@@ -1034,7 +1047,6 @@ const MemoTestQuestionEditor = memo(function TestQuestionEditor({ question, numb
   onUpdateOption: (questionId: string, optionIndex: number, text: string) => void;
   onRemoveOption: (questionId: string, optionIndex: number) => void;
   onAddOption: (questionId: string) => void;
-  onShuffleOptions: (questionId: string) => void;
   onRemoveQuestion: (questionId: string) => void;
 }) {
   return <article className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
@@ -1042,7 +1054,7 @@ const MemoTestQuestionEditor = memo(function TestQuestionEditor({ question, numb
     <Field label="Текст вопроса"><textarea className={`${inputClass} h-auto min-h-20 resize-y py-2`} required value={question.prompt} onChange={(event) => onUpdateQuestion(question.id, { prompt: event.target.value })} /></Field>
     <fieldset className="mt-4 space-y-2">
       <legend className="sr-only">Варианты ответа · отметьте правильные</legend>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-medium text-slate-600">Варианты ответа · отметьте правильные</span><Button aria-label={`Перемешать ответы в вопросе ${number}`} className="h-8 shrink-0 px-2 text-blue-700" type="button" variant="ghost" onClick={() => onShuffleOptions(question.id)}><Shuffle aria-hidden="true" className="size-4" />Перемешать ответы</Button></div>
+      <div className="mb-2 text-xs font-medium text-slate-600">Варианты ответа · отметьте правильные</div>
       {question.options.map((option, optionIndex) => <div className="flex items-center gap-2" key={optionIndex}>
         <input aria-label={`Вариант ${optionIndex + 1} правильный`} checked={option.isCorrect} className="size-4 accent-blue-700" onChange={() => onToggleCorrect(question.id, optionIndex)} type="checkbox" />
         <input className={`${inputClass} flex-1`} required value={option.text} onChange={(event) => onUpdateOption(question.id, optionIndex, event.target.value)} placeholder={`Вариант ${optionIndex + 1}`} />
@@ -1600,7 +1612,7 @@ function saveStoredFile(file: { fileName: string; mimeType: string }, content: U
   URL.revokeObjectURL(url);
 }
 type SessionAttempt = SessionStatistics["attempts"][number];
-type SessionLearner = { userId: bigint; fullName: string; groupCode: string; attempt?: SessionAttempt };
+type SessionLearner = { userId: bigint; fullName: string; recordBook?: string; groupCode: string; attempt?: SessionAttempt };
 
 function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack: () => void }) {
   const listStudentGroupMembers = useUserProvider((state) => state.listStudentGroupMembers);
@@ -1627,7 +1639,7 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
       if (!session) throw new Error("Сервис тестирования не вернул сессию");
       if (session.targetScope === SessionScope.STUDENT) {
         const targets = session.students.length > 0 ? session.students : session.student ? [session.student] : [];
-        setStudents(targets.map((student) => ({ userId: student.userId, fullName: student.fullName, groupCode: student.groupCode })));
+        setStudents(targets.map((student) => ({ userId: student.userId, fullName: student.fullName, recordBook: student.recordBook, groupCode: student.groupCode })));
       } else {
         const groupCodes = session.targetScope === SessionScope.GROUPS ? session.targets.map((target) => target.groupCode) : [];
         try {
@@ -1729,14 +1741,14 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
           <div><h3 className="m-0 text-base font-semibold text-slate-900">Студенты и попытки</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">Завершённую попытку можно сбросить, чтобы студент прошёл сессию повторно.</p></div>
           <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{learners.length}</span>
         </header>
-        {learners.length ? <div className="overflow-x-auto"><table className="w-full min-w-[780px] text-left text-sm">
-          <thead><tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><th className="px-4 py-2.5 sm:px-5">Студент</th><th className="px-4 py-2.5">Группа</th><th className="px-4 py-2.5">Статус</th><th className="px-4 py-2.5">Результат</th><th className="w-14 px-4 py-2.5"><span className="sr-only">Действия</span></th></tr></thead>
+        {learners.length ? <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm">
+          <thead><tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><th className="px-4 py-2.5 sm:px-5">Студент</th><th className="px-4 py-2.5">Зачётка</th><th className="px-4 py-2.5">Группа</th><th className="px-4 py-2.5">Статус</th><th className="px-4 py-2.5">Результат</th><th className="w-14 px-4 py-2.5"><span className="sr-only">Действия</span></th></tr></thead>
           <tbody>{learners.map((learner) => {
             const status = attemptStatusPresentation(learner.attempt?.status);
             const completed = learner.attempt?.status === AttemptStatus.COMPLETED;
             return <tr className="border-b border-slate-50 last:border-0" key={learner.userId.toString()}>
               <td className="px-4 py-3 sm:px-5"><span className="block font-medium text-slate-900">{learner.fullName}</span><span className="block text-xs text-slate-500">Студент</span></td>
-              <td className="px-4 py-3 text-slate-600">{learner.groupCode || "—"}</td>
+              <td className="px-4 py-3 text-slate-600">{learner.recordBook || "—"}</td><td className="px-4 py-3 text-slate-600">{learner.groupCode || "—"}</td>
               <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}>{status.title}</span></td>
               <td className="px-4 py-3 text-slate-600">{completed && learner.attempt ? <><strong className="text-slate-800">{learner.attempt.correctCount}/{learner.attempt.totalCount} · {Math.round(learner.attempt.scorePercent)}%</strong><span className="ml-1 text-xs">{gradeTitle(learner.attempt.scorePercent, statistics.session)}</span></> : learner.attempt?.status === AttemptStatus.IN_PROGRESS ? `В процессе · ${durationTitle(Number(learner.attempt.durationSeconds))}` : learner.attempt?.status === AttemptStatus.EXPIRED ? "Время попытки истекло" : "—"}</td>
               <td className="px-3 py-2 text-right">{completed && learner.attempt && <CommonPopover items={[{ label: resettingUserId === learner.userId ? "Сбрасываю…" : "Сбросить попытку", icon: <RotateCcw aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: resettingUserId !== null, onClick: () => void resetAttempt(learner) }]} />}</td>

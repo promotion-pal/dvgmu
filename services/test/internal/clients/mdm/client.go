@@ -153,7 +153,7 @@ func (c *Client) MDMStudentGroupMembersList(ctx context.Context, userID int64, f
 	}
 	students := make([]models.StudentGroupMember, 0, len(response.Msg.GetStudents()))
 	for _, student := range response.Msg.GetStudents() {
-		students = append(students, models.StudentGroupMember{UserID: student.GetUserId(), FullName: strings.TrimSpace(student.GetFullName()), GroupCode: strings.TrimSpace(student.GetGroupCode())})
+		students = append(students, models.StudentGroupMember{UserID: student.GetUserId(), FullName: strings.TrimSpace(student.GetFullName()), GroupCode: strings.TrimSpace(student.GetGroupCode()), RecordBook: strings.TrimSpace(student.GetRecordBook())})
 	}
 	return students, nil
 }

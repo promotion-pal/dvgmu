@@ -813,6 +813,7 @@ type StudentGroupMember struct {
 	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	FullName      string                 `protobuf:"bytes,2,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
 	GroupCode     string                 `protobuf:"bytes,3,opt,name=group_code,json=groupCode,proto3" json:"group_code,omitempty"`
+	RecordBook    string                 `protobuf:"bytes,4,opt,name=record_book,json=recordBook,proto3" json:"record_book,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -864,6 +865,13 @@ func (x *StudentGroupMember) GetFullName() string {
 func (x *StudentGroupMember) GetGroupCode() string {
 	if x != nil {
 		return x.GroupCode
+	}
+	return ""
+}
+
+func (x *StudentGroupMember) GetRecordBook() string {
+	if x != nil {
+		return x.RecordBook
 	}
 	return ""
 }
@@ -2511,12 +2519,14 @@ const file_mdm_service_user_service_proto_rawDesc = "" +
 	"\afaculty\x18\x01 \x01(\x0e2!.contract.enum.UserStudentFacultyR\afaculty\x128\n" +
 	"\x06course\x18\x02 \x01(\x0e2 .contract.enum.UserStudentCourseR\x06course\x12\x1f\n" +
 	"\vgroup_codes\x18\x03 \x03(\tR\n" +
-	"groupCodes\"i\n" +
+	"groupCodes\"\x8a\x01\n" +
 	"\x12StudentGroupMember\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1b\n" +
 	"\tfull_name\x18\x02 \x01(\tR\bfullName\x12\x1d\n" +
 	"\n" +
-	"group_code\x18\x03 \x01(\tR\tgroupCode\"c\n" +
+	"group_code\x18\x03 \x01(\tR\tgroupCode\x12\x1f\n" +
+	"\vrecord_book\x18\x04 \x01(\tR\n" +
+	"recordBook\"c\n" +
 	"\x1fStudentGroupMembersListResponse\x12@\n" +
 	"\bstudents\x18\x01 \x03(\v2$.contract.service.StudentGroupMemberR\bstudents\"\x88\x02\n" +
 	"\x11UserCreateRequest\x12\x1d\n" +

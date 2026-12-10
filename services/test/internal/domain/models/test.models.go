@@ -166,7 +166,8 @@ type SessionStatistics struct {
 }
 
 type StudentGroupMember struct {
-	UserID    int64
-	FullName  string
-	GroupCode string
+	UserID     int64
+	FullName   string
+	GroupCode  string
+	RecordBook string
 }
