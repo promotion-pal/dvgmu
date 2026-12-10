@@ -77,9 +77,9 @@ SELECT NOT EXISTS (
 SELECT to_regclass('staffing_sectors') IS NULL AS needs_staffing \gset
 \if :needs_staffing
 \i /fixtures/008.sql
-\i /fixtures/staffing-fixture.sql
 GRANT SELECT ON staffing_sectors, staffing_assignments TO salaria_reader;
 \endif
+\i /fixtures/staffing-fixture.sql
 SELECT to_regclass('payroll_assignment_categories') IS NULL AS needs_categories \gset
 \if :needs_categories
 \i /fixtures/009.sql
