@@ -7,7 +7,7 @@ type Test struct {
 	OwnerUserID             int64      `gorm:"not null;index"`
 	Title                   string     `gorm:"not null"`
 	Subject                 string     `gorm:"not null"`
-	Discipline              string     `gorm:"size:32;not null;default:'unspecified'"`
+	Discipline              string     `gorm:"type:text;not null;default:'unspecified'"`
 	FacultyCode             int32      `gorm:"column:faculty_code;not null;default:0"`
 	Course                  int32      `gorm:"not null;default:0"`
 	LegacyGroupCodes        []string   `gorm:"column:group_codes;serializer:json;type:jsonb;not null;default:'[]'"`
