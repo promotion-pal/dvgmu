@@ -64,9 +64,9 @@ export function IndexPage() {
       <Route path={ROUTER.USERS} element={<UsersWidget />} />
       <Route path={ROUTER.TASKS} element={<TicketsWidget />} />
       <Route path={ROUTER.ANALYTICS} element={<AnalyticsWidget />} />
-      <Route path={ROUTER.TESTING} element={<TestProtectedPage><Suspense fallback={<SectionPage title="Загружаю тестирование…" />}><TestWidget /></Suspense></TestProtectedPage>} />
+      <Route path={ROUTER.TESTING} element={<TestProtectedPage><Suspense fallback={<SectionPage title="Загружаю тестирование…" />}><TestWidget key="current-testing" /></Suspense></TestProtectedPage>} />
       <Route path={ROUTER.TEST_SESSION_ANALYSIS} element={<TestProtectedPage><SessionAnalysisRoute /></TestProtectedPage>} />
-      <Route path={ROUTER.EXAM_TEST} element={<TestProtectedPage><Suspense fallback={<SectionPage title="Загружаю экзамены…" />}><TestWidget initialCategory="exam" /></Suspense></TestProtectedPage>} />
+      <Route path={ROUTER.EXAM_TEST} element={<TestProtectedPage><Suspense fallback={<SectionPage title="Загружаю экзамены…" />}><TestWidget key="exam-testing" initialCategory="exam" /></Suspense></TestProtectedPage>} />
       <Route path={ROUTER.DORMITORY} element={<DormitoryWidget />} />
       <Route path={ROUTER.DEAN_CERTIFICATES} element={<DeanProtectedPage><DeanCertificatesPage /></DeanProtectedPage>} />
       <Route path={ROUTER.DEAN_STUDENTS} element={<DeanProtectedPage><DeanStudentsPage /></DeanProtectedPage>} />
