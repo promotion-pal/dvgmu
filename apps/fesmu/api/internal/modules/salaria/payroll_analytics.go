@@ -73,6 +73,17 @@ func (m *Module) PayrollAnalyticsFetch(ctx context.Context, in *connect.Request[
 				out.Comparison = append(out.Comparison, summary)
 			}
 		}
+		if scope != nil && p.Person == "" {
+			university, err := r.hasPayrollGrant(universitySummary, "")
+			if err != nil {
+				return err
+			}
+			if university {
+				if err := r.payrollSectors(p, comparisonMonths, out); err != nil {
+					return err
+				}
+			}
+		}
 		if p.Roster || p.Person != "" {
 			return r.payrollPeople(out, p)
 		}

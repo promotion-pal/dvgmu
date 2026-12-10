@@ -5,11 +5,12 @@ import {
   PayrollCoverage,
   PayrollPermission,
   type PayrollAnalyticsDocument,
+  type PayrollSectorSummary,
   type PayrollSummaryResponse,
 } from "@fesmu/contract/fesmu/salaria/v1/salaria_pb";
 import { usePayrollAccess } from "@/features/salaria/payroll-access";
 import { payrollClient, usePayrollRequest } from "@/features/salaria/payroll-api";
-import { period } from "@/features/salaria/format";
+import { money, period } from "@/features/salaria/format";
 import { CommonControlState, CommonError, CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
@@ -67,6 +68,43 @@ function ServerOverview({ data, explain, annual }: {
         incomplete: partial,
       }}
     />
+  );
+}
+
+function StaffingSectors({ sectors, annual, partial }: {
+  sectors: PayrollSectorSummary[];
+  annual: boolean;
+  partial: boolean;
+}) {
+  const title = "Секторы по штатному расписанию";
+  return (
+    <section className={c.panel} aria-label={title}>
+      <h2>{title}</h2>
+      {!sectors.some((row) => row.sectorId) && <p className={c.note}>Для выбранного периода секторы ещё не настроены.</p>}
+      {sectors.length > 0 && (
+        <div className={c.sectorTable}>
+          <table className={c.table} aria-label={title}>
+            <thead><tr>
+              <th scope="col">Сектор</th>
+              {!annual && <th scope="col">Назначений по штатке</th>}
+              <th scope="col">Сотрудников с листками</th>
+              <th scope="col">Начислено</th>
+            </tr></thead>
+            <tbody>{sectors.map((row) => (
+              <tr key={row.sectorId}>
+                <th scope="row">{row.name}</th>
+                {!annual && <td>{row.assignments?.toString() ?? "—"}</td>}
+                <td>{row.employees.toString()}</td>
+                <td>{row.employees === 0n ? "Нет листков" : money(row.add)}
+                  {row.partialAdd && <span className={c.chip}>Неполные данные</span>}
+                </td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+      {partial && <p className={c.note}>Показаны суммы по поступившим листкам.</p>}
+    </section>
   );
 }
 
@@ -158,6 +196,9 @@ function SummaryDetails({ year, month, annual, unitId, roster, person, restoreFo
         <EmployeeDetail docs={docs} />
       ) : (
         <>
+          {unitId && access?.canSummarizeUniversity && (
+            <StaffingSectors sectors={state.data.sectors} annual={annual} partial={isPartial(selected)} />
+          )}
           {unitId && canDetail && !annual && (
             <div className={c.tabs} role="group" aria-label="Сведения о подразделении">
               <Button variant="ghost" size="sm" aria-pressed={roster} onClick={() => chooseTrend(false)}><UsersRound />Сотрудники</Button>

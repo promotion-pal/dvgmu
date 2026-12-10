@@ -410,3 +410,65 @@ func TestPayrollAnalyticsAnnualSummary(t *testing.T) {
 	}))
 	code(t, err, connect.CodeInvalidArgument)
 }
+
+func TestPayrollSectorAssignments(t *testing.T) {
+	db := database(t)
+	m := &Module{db}
+	if _, err := db.Exec(`INSERT INTO payroll_analytics_grants VALUES
+ ('00000000-0000-4000-8000-000000000007',2,'it');
+ INSERT INTO staffing_sectors VALUES
+ ('it','2026-10','alpha','Первый'),('it','2026-11','alpha','Первый'),('it','2026-11','beta','Второй');
+ INSERT INTO staffing_assignments VALUES
+ ('it','2026-10','alpha','test-a','person-a','second','00000000-0000-4000-8000-000000000001'),
+ ('it','2026-11','beta','test-a','person-a','second','00000000-0000-4000-8000-000000000001'),
+ ('it','2026-11','alpha','test-c',NULL,NULL,NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	for _, event := range []struct {
+		id, period, person, assignment string
+		amount                         int64
+	}{
+		{"oct", "2026-10", "person-a", "second", 100},
+		{"nov", "2026-11", "person-a", "second", 200},
+		{"nov-extra", "2026-11", "person-a", "second", 50},
+		{"unlinked", "2026-11", "person-b", "main", 400},
+	} {
+		item := publish(event.id, 1, event.amount)
+		item.Unit, item.Person, item.Assignment, item.Document.Period = "it", event.person, event.assignment, event.period
+		accept(t, db, item, "published")
+	}
+	correction := publish("nov", 2, 300)
+	correction.Unit, correction.Assignment = "it", "second"
+	accept(t, db, correction, "corrected")
+	fetch := func(actor int, annual bool) map[string]*pb.PayrollSectorSummary {
+		t.Helper()
+		res, err := m.PayrollAnalyticsFetch(profile(actor), connect.NewRequest(&pb.PayrollAnalyticsRequest{
+			UnitId: "it", Period: "2026-11", Annual: annual,
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(res.Msg.Documents) != 0 {
+			t.Fatal("sector breakdown returned personal documents")
+		}
+		rows := make(map[string]*pb.PayrollSectorSummary)
+		for _, row := range res.Msg.Sectors {
+			rows[row.SectorId] = row
+		}
+		return rows
+	}
+	month := fetch(7, false)
+	if len(month) != 3 || month["alpha"].GetAssignments() != 1 || month["alpha"].Add != nil ||
+		month["beta"].GetAssignments() != 1 || month["beta"].Employees != 1 || month["beta"].GetAdd() != 350 ||
+		month[""].GetAdd() != 400 || month[""].Assignments != nil {
+		t.Fatal("monthly roster or unlinked payroll mismatch", month)
+	}
+	year := fetch(7, true)
+	if year["alpha"].GetAdd() != 100 || year["beta"].GetAdd() != 350 || year[""].GetAdd() != 400 ||
+		year["beta"].Assignments != nil {
+		t.Fatal("annual totals must use each month's roster", year)
+	}
+	if len(fetch(9, false)) != 0 {
+		t.Fatal("sector details returned without university summary access")
+	}
+}

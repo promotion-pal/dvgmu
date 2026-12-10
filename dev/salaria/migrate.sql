@@ -70,4 +70,10 @@ SELECT NOT EXISTS (
 \if :needs_payroll_audit
 \i /fixtures/007.sql
 \endif
+SELECT to_regclass('staffing_sectors') IS NULL AS needs_staffing \gset
+\if :needs_staffing
+\i /fixtures/008.sql
+\i /fixtures/staffing-fixture.sql
+GRANT SELECT ON staffing_sectors, staffing_assignments TO salaria_reader;
+\endif
 COMMIT;

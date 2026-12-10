@@ -236,6 +236,16 @@ message PayrollAnalyticsResponse {
   bool can_detail = 3;
   repeated PayrollAnalyticsDocument documents = 4;
   PayrollSummaryResponse annual_summary = 5;
+  repeated PayrollSectorSummary sectors = 6;
+}
+
+message PayrollSectorSummary {
+  string sector_id = 1; // empty for payslips without a roster match
+  string name = 2;
+  optional int64 assignments = 3; // monthly roster rows, omitted for annual views
+  int64 employees = 4; // distinct people with active payslips
+  optional int64 add = 5;
+  bool partial_add = 6;
 }
 
 message PayrollExampleRequest {

@@ -12,7 +12,7 @@ RUN node --experimental-strip-types dev/salaria/events.mjs > /events.json \
 RUN for part in units months documents; do node --experimental-strip-types dev/salaria/payroll-example.mjs "$part" > "/example-$part.csv" || exit; done
 
 FROM postgres:17-alpine AS database
-COPY apps/fesmu/api/internal/modules/salaria/migrations/*.sql dev/salaria/migrate.sql dev/salaria/verified-pdfs.csv dev/salaria/seed.sql dev/salaria/profiles.sql dev/salaria/payroll-access.sql /fixtures/
+COPY apps/fesmu/api/internal/modules/salaria/migrations/*.sql dev/salaria/migrate.sql dev/salaria/staffing-fixture.sql dev/salaria/import-staffing.sql dev/salaria/verified-pdfs.csv dev/salaria/seed.sql dev/salaria/profiles.sql dev/salaria/payroll-access.sql /fixtures/
 COPY --from=fixtures /staff.csv /expected-periods.csv /expected-documents.csv /fixtures/
 COPY --from=fixtures /example-units.csv /example-months.csv /example-documents.csv /fixtures/
 COPY dev/salaria/init.sql /docker-entrypoint-initdb.d/init.sql

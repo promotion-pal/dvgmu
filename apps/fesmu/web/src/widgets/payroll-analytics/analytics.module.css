@@ -382,6 +382,15 @@
   color: var(--accent-money);
   background: var(--tint);
 }
+.sectorTable {
+  overflow-x: auto;
+}
+.sectorTable .table {
+  min-width: 430px;
+}
+.sectorTable th[scope="row"] {
+  font-weight: 500;
+}
 .table {
   border-collapse: collapse;
   font-size: 13px;

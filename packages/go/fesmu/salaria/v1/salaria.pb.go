@@ -2180,6 +2180,7 @@ type PayrollAnalyticsResponse struct {
 	CanDetail     bool                        `protobuf:"varint,3,opt,name=can_detail,json=canDetail,proto3" json:"can_detail,omitempty"`
 	Documents     []*PayrollAnalyticsDocument `protobuf:"bytes,4,rep,name=documents,proto3" json:"documents,omitempty"`
 	AnnualSummary *PayrollSummaryResponse     `protobuf:"bytes,5,opt,name=annual_summary,json=annualSummary,proto3" json:"annual_summary,omitempty"`
+	Sectors       []*PayrollSectorSummary     `protobuf:"bytes,6,rep,name=sectors,proto3" json:"sectors,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2249,6 +2250,97 @@ func (x *PayrollAnalyticsResponse) GetAnnualSummary() *PayrollSummaryResponse {
 	return nil
 }
 
+func (x *PayrollAnalyticsResponse) GetSectors() []*PayrollSectorSummary {
+	if x != nil {
+		return x.Sectors
+	}
+	return nil
+}
+
+type PayrollSectorSummary struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SectorId      string                 `protobuf:"bytes,1,opt,name=sector_id,json=sectorId,proto3" json:"sector_id,omitempty"` // empty for payslips without a roster match
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Assignments   *int64                 `protobuf:"varint,3,opt,name=assignments,proto3,oneof" json:"assignments,omitempty"` // monthly roster rows, omitted for annual views
+	Employees     int64                  `protobuf:"varint,4,opt,name=employees,proto3" json:"employees,omitempty"`           // distinct people with active payslips
+	Add           *int64                 `protobuf:"varint,5,opt,name=add,proto3,oneof" json:"add,omitempty"`
+	PartialAdd    bool                   `protobuf:"varint,6,opt,name=partial_add,json=partialAdd,proto3" json:"partial_add,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PayrollSectorSummary) Reset() {
+	*x = PayrollSectorSummary{}
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PayrollSectorSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PayrollSectorSummary) ProtoMessage() {}
+
+func (x *PayrollSectorSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PayrollSectorSummary.ProtoReflect.Descriptor instead.
+func (*PayrollSectorSummary) Descriptor() ([]byte, []int) {
+	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *PayrollSectorSummary) GetSectorId() string {
+	if x != nil {
+		return x.SectorId
+	}
+	return ""
+}
+
+func (x *PayrollSectorSummary) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PayrollSectorSummary) GetAssignments() int64 {
+	if x != nil && x.Assignments != nil {
+		return *x.Assignments
+	}
+	return 0
+}
+
+func (x *PayrollSectorSummary) GetEmployees() int64 {
+	if x != nil {
+		return x.Employees
+	}
+	return 0
+}
+
+func (x *PayrollSectorSummary) GetAdd() int64 {
+	if x != nil && x.Add != nil {
+		return *x.Add
+	}
+	return 0
+}
+
+func (x *PayrollSectorSummary) GetPartialAdd() bool {
+	if x != nil {
+		return x.PartialAdd
+	}
+	return false
+}
+
 type PayrollExampleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Period        string                 `protobuf:"bytes,1,opt,name=period,proto3" json:"period,omitempty"`
@@ -2263,7 +2355,7 @@ type PayrollExampleRequest struct {
 
 func (x *PayrollExampleRequest) Reset() {
 	*x = PayrollExampleRequest{}
-	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[28]
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2275,7 +2367,7 @@ func (x *PayrollExampleRequest) String() string {
 func (*PayrollExampleRequest) ProtoMessage() {}
 
 func (x *PayrollExampleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[28]
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2288,7 +2380,7 @@ func (x *PayrollExampleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PayrollExampleRequest.ProtoReflect.Descriptor instead.
 func (*PayrollExampleRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{28}
+	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *PayrollExampleRequest) GetPeriod() string {
@@ -2352,7 +2444,7 @@ type PayrollExampleDocument struct {
 
 func (x *PayrollExampleDocument) Reset() {
 	*x = PayrollExampleDocument{}
-	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[29]
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2364,7 +2456,7 @@ func (x *PayrollExampleDocument) String() string {
 func (*PayrollExampleDocument) ProtoMessage() {}
 
 func (x *PayrollExampleDocument) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[29]
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2377,7 +2469,7 @@ func (x *PayrollExampleDocument) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PayrollExampleDocument.ProtoReflect.Descriptor instead.
 func (*PayrollExampleDocument) Descriptor() ([]byte, []int) {
-	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{29}
+	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *PayrollExampleDocument) GetId() string {
@@ -2469,7 +2561,7 @@ type PayrollExampleResponse struct {
 
 func (x *PayrollExampleResponse) Reset() {
 	*x = PayrollExampleResponse{}
-	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[30]
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2481,7 +2573,7 @@ func (x *PayrollExampleResponse) String() string {
 func (*PayrollExampleResponse) ProtoMessage() {}
 
 func (x *PayrollExampleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[30]
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2494,7 +2586,7 @@ func (x *PayrollExampleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PayrollExampleResponse.ProtoReflect.Descriptor instead.
 func (*PayrollExampleResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{30}
+	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *PayrollExampleResponse) GetSeries() []*PayrollSummaryResponse {
@@ -2539,7 +2631,7 @@ type PayslipQuestionCreateRequest struct {
 
 func (x *PayslipQuestionCreateRequest) Reset() {
 	*x = PayslipQuestionCreateRequest{}
-	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[31]
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2551,7 +2643,7 @@ func (x *PayslipQuestionCreateRequest) String() string {
 func (*PayslipQuestionCreateRequest) ProtoMessage() {}
 
 func (x *PayslipQuestionCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[31]
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2564,7 +2656,7 @@ func (x *PayslipQuestionCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PayslipQuestionCreateRequest.ProtoReflect.Descriptor instead.
 func (*PayslipQuestionCreateRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{31}
+	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *PayslipQuestionCreateRequest) GetPeriod() string {
@@ -2619,7 +2711,7 @@ type PayslipQuestionReplyRequest struct {
 
 func (x *PayslipQuestionReplyRequest) Reset() {
 	*x = PayslipQuestionReplyRequest{}
-	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[32]
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2631,7 +2723,7 @@ func (x *PayslipQuestionReplyRequest) String() string {
 func (*PayslipQuestionReplyRequest) ProtoMessage() {}
 
 func (x *PayslipQuestionReplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[32]
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2644,7 +2736,7 @@ func (x *PayslipQuestionReplyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PayslipQuestionReplyRequest.ProtoReflect.Descriptor instead.
 func (*PayslipQuestionReplyRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{32}
+	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *PayslipQuestionReplyRequest) GetId() int64 {
@@ -2681,7 +2773,7 @@ type PayslipQuestion struct {
 
 func (x *PayslipQuestion) Reset() {
 	*x = PayslipQuestion{}
-	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[33]
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2693,7 +2785,7 @@ func (x *PayslipQuestion) String() string {
 func (*PayslipQuestion) ProtoMessage() {}
 
 func (x *PayslipQuestion) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[33]
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2706,7 +2798,7 @@ func (x *PayslipQuestion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PayslipQuestion.ProtoReflect.Descriptor instead.
 func (*PayslipQuestion) Descriptor() ([]byte, []int) {
-	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{33}
+	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *PayslipQuestion) GetId() int64 {
@@ -2803,7 +2895,7 @@ type PayslipQuestionsResponse struct {
 
 func (x *PayslipQuestionsResponse) Reset() {
 	*x = PayslipQuestionsResponse{}
-	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[34]
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2815,7 +2907,7 @@ func (x *PayslipQuestionsResponse) String() string {
 func (*PayslipQuestionsResponse) ProtoMessage() {}
 
 func (x *PayslipQuestionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[34]
+	mi := &file_fesmu_salaria_v1_salaria_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2828,7 +2920,7 @@ func (x *PayslipQuestionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PayslipQuestionsResponse.ProtoReflect.Descriptor instead.
 func (*PayslipQuestionsResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{34}
+	return file_fesmu_salaria_v1_salaria_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *PayslipQuestionsResponse) GetEntries() []*PayslipQuestion {
@@ -3055,7 +3147,7 @@ const file_fesmu_salaria_v1_salaria_proto_rawDesc = "" +
 	" \x03(\v2\x1e.contract.fesmu.salaria.v1.RowR\x05itemsB\x06\n" +
 	"\x04_addB\a\n" +
 	"\x05_takeB\x06\n" +
-	"\x04_due\"\x84\x03\n" +
+	"\x04_due\"\xcf\x03\n" +
 	"\x18PayrollAnalyticsResponse\x12I\n" +
 	"\x06series\x18\x01 \x03(\v21.contract.fesmu.salaria.v1.PayrollSummaryResponseR\x06series\x12Q\n" +
 	"\n" +
@@ -3064,7 +3156,18 @@ const file_fesmu_salaria_v1_salaria_proto_rawDesc = "" +
 	"\n" +
 	"can_detail\x18\x03 \x01(\bR\tcanDetail\x12Q\n" +
 	"\tdocuments\x18\x04 \x03(\v23.contract.fesmu.salaria.v1.PayrollAnalyticsDocumentR\tdocuments\x12X\n" +
-	"\x0eannual_summary\x18\x05 \x01(\v21.contract.fesmu.salaria.v1.PayrollSummaryResponseR\rannualSummary\"\xb1\x01\n" +
+	"\x0eannual_summary\x18\x05 \x01(\v21.contract.fesmu.salaria.v1.PayrollSummaryResponseR\rannualSummary\x12I\n" +
+	"\asectors\x18\x06 \x03(\v2/.contract.fesmu.salaria.v1.PayrollSectorSummaryR\asectors\"\xdc\x01\n" +
+	"\x14PayrollSectorSummary\x12\x1b\n" +
+	"\tsector_id\x18\x01 \x01(\tR\bsectorId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12%\n" +
+	"\vassignments\x18\x03 \x01(\x03H\x00R\vassignments\x88\x01\x01\x12\x1c\n" +
+	"\temployees\x18\x04 \x01(\x03R\temployees\x12\x15\n" +
+	"\x03add\x18\x05 \x01(\x03H\x01R\x03add\x88\x01\x01\x12\x1f\n" +
+	"\vpartial_add\x18\x06 \x01(\bR\n" +
+	"partialAddB\x0e\n" +
+	"\f_assignmentsB\x06\n" +
+	"\x04_add\"\xb1\x01\n" +
 	"\x15PayrollExampleRequest\x12\x16\n" +
 	"\x06period\x18\x01 \x01(\tR\x06period\x12\x17\n" +
 	"\aunit_id\x18\x02 \x01(\tR\x06unitId\x12\x1a\n" +
@@ -3170,7 +3273,7 @@ func file_fesmu_salaria_v1_salaria_proto_rawDescGZIP() []byte {
 }
 
 var file_fesmu_salaria_v1_salaria_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_fesmu_salaria_v1_salaria_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_fesmu_salaria_v1_salaria_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
 var file_fesmu_salaria_v1_salaria_proto_goTypes = []any{
 	(PayrollPermission)(0),               // 0: contract.fesmu.salaria.v1.PayrollPermission
 	(PayrollCoverage)(0),                 // 1: contract.fesmu.salaria.v1.PayrollCoverage
@@ -3202,13 +3305,14 @@ var file_fesmu_salaria_v1_salaria_proto_goTypes = []any{
 	(*PayrollAnalyticsRequest)(nil),      // 27: contract.fesmu.salaria.v1.PayrollAnalyticsRequest
 	(*PayrollAnalyticsDocument)(nil),     // 28: contract.fesmu.salaria.v1.PayrollAnalyticsDocument
 	(*PayrollAnalyticsResponse)(nil),     // 29: contract.fesmu.salaria.v1.PayrollAnalyticsResponse
-	(*PayrollExampleRequest)(nil),        // 30: contract.fesmu.salaria.v1.PayrollExampleRequest
-	(*PayrollExampleDocument)(nil),       // 31: contract.fesmu.salaria.v1.PayrollExampleDocument
-	(*PayrollExampleResponse)(nil),       // 32: contract.fesmu.salaria.v1.PayrollExampleResponse
-	(*PayslipQuestionCreateRequest)(nil), // 33: contract.fesmu.salaria.v1.PayslipQuestionCreateRequest
-	(*PayslipQuestionReplyRequest)(nil),  // 34: contract.fesmu.salaria.v1.PayslipQuestionReplyRequest
-	(*PayslipQuestion)(nil),              // 35: contract.fesmu.salaria.v1.PayslipQuestion
-	(*PayslipQuestionsResponse)(nil),     // 36: contract.fesmu.salaria.v1.PayslipQuestionsResponse
+	(*PayrollSectorSummary)(nil),         // 30: contract.fesmu.salaria.v1.PayrollSectorSummary
+	(*PayrollExampleRequest)(nil),        // 31: contract.fesmu.salaria.v1.PayrollExampleRequest
+	(*PayrollExampleDocument)(nil),       // 32: contract.fesmu.salaria.v1.PayrollExampleDocument
+	(*PayrollExampleResponse)(nil),       // 33: contract.fesmu.salaria.v1.PayrollExampleResponse
+	(*PayslipQuestionCreateRequest)(nil), // 34: contract.fesmu.salaria.v1.PayslipQuestionCreateRequest
+	(*PayslipQuestionReplyRequest)(nil),  // 35: contract.fesmu.salaria.v1.PayslipQuestionReplyRequest
+	(*PayslipQuestion)(nil),              // 36: contract.fesmu.salaria.v1.PayslipQuestion
+	(*PayslipQuestionsResponse)(nil),     // 37: contract.fesmu.salaria.v1.PayslipQuestionsResponse
 }
 var file_fesmu_salaria_v1_salaria_proto_depIdxs = []int32{
 	4,  // 0: contract.fesmu.salaria.v1.OverviewResponse.notices:type_name -> contract.fesmu.salaria.v1.Notice
@@ -3235,47 +3339,48 @@ var file_fesmu_salaria_v1_salaria_proto_depIdxs = []int32{
 	26, // 21: contract.fesmu.salaria.v1.PayrollAnalyticsResponse.comparison:type_name -> contract.fesmu.salaria.v1.PayrollSummaryResponse
 	28, // 22: contract.fesmu.salaria.v1.PayrollAnalyticsResponse.documents:type_name -> contract.fesmu.salaria.v1.PayrollAnalyticsDocument
 	26, // 23: contract.fesmu.salaria.v1.PayrollAnalyticsResponse.annual_summary:type_name -> contract.fesmu.salaria.v1.PayrollSummaryResponse
-	10, // 24: contract.fesmu.salaria.v1.PayrollExampleDocument.items:type_name -> contract.fesmu.salaria.v1.Row
-	26, // 25: contract.fesmu.salaria.v1.PayrollExampleResponse.series:type_name -> contract.fesmu.salaria.v1.PayrollSummaryResponse
-	26, // 26: contract.fesmu.salaria.v1.PayrollExampleResponse.comparison:type_name -> contract.fesmu.salaria.v1.PayrollSummaryResponse
-	31, // 27: contract.fesmu.salaria.v1.PayrollExampleResponse.documents:type_name -> contract.fesmu.salaria.v1.PayrollExampleDocument
-	10, // 28: contract.fesmu.salaria.v1.PayslipQuestion.row:type_name -> contract.fesmu.salaria.v1.Row
-	35, // 29: contract.fesmu.salaria.v1.PayslipQuestionsResponse.entries:type_name -> contract.fesmu.salaria.v1.PayslipQuestion
-	2,  // 30: contract.fesmu.salaria.v1.SalariaService.Overview:input_type -> contract.fesmu.salaria.v1.Empty
-	5,  // 31: contract.fesmu.salaria.v1.SalariaService.Month:input_type -> contract.fesmu.salaria.v1.MonthRequest
-	11, // 32: contract.fesmu.salaria.v1.SalariaService.Download:input_type -> contract.fesmu.salaria.v1.DownloadRequest
-	13, // 33: contract.fesmu.salaria.v1.SalariaService.Monitor:input_type -> contract.fesmu.salaria.v1.LogRequest
-	13, // 34: contract.fesmu.salaria.v1.SalariaService.Audit:input_type -> contract.fesmu.salaria.v1.LogRequest
-	2,  // 35: contract.fesmu.salaria.v1.SalariaService.PayrollAccessFetch:input_type -> contract.fesmu.salaria.v1.Empty
-	25, // 36: contract.fesmu.salaria.v1.SalariaService.PayrollSummaryFetch:input_type -> contract.fesmu.salaria.v1.PayrollSummaryRequest
-	2,  // 37: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsFetch:input_type -> contract.fesmu.salaria.v1.Empty
-	24, // 38: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsSet:input_type -> contract.fesmu.salaria.v1.PayrollPermissionsSetRequest
-	30, // 39: contract.fesmu.salaria.v1.SalariaService.PayrollExampleFetch:input_type -> contract.fesmu.salaria.v1.PayrollExampleRequest
-	33, // 40: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionCreate:input_type -> contract.fesmu.salaria.v1.PayslipQuestionCreateRequest
-	13, // 41: contract.fesmu.salaria.v1.SalariaService.MyPayslipQuestionsFetch:input_type -> contract.fesmu.salaria.v1.LogRequest
-	13, // 42: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionQueueFetch:input_type -> contract.fesmu.salaria.v1.LogRequest
-	34, // 43: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionReply:input_type -> contract.fesmu.salaria.v1.PayslipQuestionReplyRequest
-	27, // 44: contract.fesmu.salaria.v1.SalariaService.PayrollAnalyticsFetch:input_type -> contract.fesmu.salaria.v1.PayrollAnalyticsRequest
-	3,  // 45: contract.fesmu.salaria.v1.SalariaService.Overview:output_type -> contract.fesmu.salaria.v1.OverviewResponse
-	6,  // 46: contract.fesmu.salaria.v1.SalariaService.Month:output_type -> contract.fesmu.salaria.v1.MonthResponse
-	12, // 47: contract.fesmu.salaria.v1.SalariaService.Download:output_type -> contract.fesmu.salaria.v1.DownloadResponse
-	16, // 48: contract.fesmu.salaria.v1.SalariaService.Monitor:output_type -> contract.fesmu.salaria.v1.MonitorResponse
-	18, // 49: contract.fesmu.salaria.v1.SalariaService.Audit:output_type -> contract.fesmu.salaria.v1.AuditResponse
-	21, // 50: contract.fesmu.salaria.v1.SalariaService.PayrollAccessFetch:output_type -> contract.fesmu.salaria.v1.PayrollAccessResponse
-	26, // 51: contract.fesmu.salaria.v1.SalariaService.PayrollSummaryFetch:output_type -> contract.fesmu.salaria.v1.PayrollSummaryResponse
-	23, // 52: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsFetch:output_type -> contract.fesmu.salaria.v1.PayrollPermissionsResponse
-	22, // 53: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsSet:output_type -> contract.fesmu.salaria.v1.PayrollProfileAccess
-	32, // 54: contract.fesmu.salaria.v1.SalariaService.PayrollExampleFetch:output_type -> contract.fesmu.salaria.v1.PayrollExampleResponse
-	35, // 55: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionCreate:output_type -> contract.fesmu.salaria.v1.PayslipQuestion
-	36, // 56: contract.fesmu.salaria.v1.SalariaService.MyPayslipQuestionsFetch:output_type -> contract.fesmu.salaria.v1.PayslipQuestionsResponse
-	36, // 57: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionQueueFetch:output_type -> contract.fesmu.salaria.v1.PayslipQuestionsResponse
-	35, // 58: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionReply:output_type -> contract.fesmu.salaria.v1.PayslipQuestion
-	29, // 59: contract.fesmu.salaria.v1.SalariaService.PayrollAnalyticsFetch:output_type -> contract.fesmu.salaria.v1.PayrollAnalyticsResponse
-	45, // [45:60] is the sub-list for method output_type
-	30, // [30:45] is the sub-list for method input_type
-	30, // [30:30] is the sub-list for extension type_name
-	30, // [30:30] is the sub-list for extension extendee
-	0,  // [0:30] is the sub-list for field type_name
+	30, // 24: contract.fesmu.salaria.v1.PayrollAnalyticsResponse.sectors:type_name -> contract.fesmu.salaria.v1.PayrollSectorSummary
+	10, // 25: contract.fesmu.salaria.v1.PayrollExampleDocument.items:type_name -> contract.fesmu.salaria.v1.Row
+	26, // 26: contract.fesmu.salaria.v1.PayrollExampleResponse.series:type_name -> contract.fesmu.salaria.v1.PayrollSummaryResponse
+	26, // 27: contract.fesmu.salaria.v1.PayrollExampleResponse.comparison:type_name -> contract.fesmu.salaria.v1.PayrollSummaryResponse
+	32, // 28: contract.fesmu.salaria.v1.PayrollExampleResponse.documents:type_name -> contract.fesmu.salaria.v1.PayrollExampleDocument
+	10, // 29: contract.fesmu.salaria.v1.PayslipQuestion.row:type_name -> contract.fesmu.salaria.v1.Row
+	36, // 30: contract.fesmu.salaria.v1.PayslipQuestionsResponse.entries:type_name -> contract.fesmu.salaria.v1.PayslipQuestion
+	2,  // 31: contract.fesmu.salaria.v1.SalariaService.Overview:input_type -> contract.fesmu.salaria.v1.Empty
+	5,  // 32: contract.fesmu.salaria.v1.SalariaService.Month:input_type -> contract.fesmu.salaria.v1.MonthRequest
+	11, // 33: contract.fesmu.salaria.v1.SalariaService.Download:input_type -> contract.fesmu.salaria.v1.DownloadRequest
+	13, // 34: contract.fesmu.salaria.v1.SalariaService.Monitor:input_type -> contract.fesmu.salaria.v1.LogRequest
+	13, // 35: contract.fesmu.salaria.v1.SalariaService.Audit:input_type -> contract.fesmu.salaria.v1.LogRequest
+	2,  // 36: contract.fesmu.salaria.v1.SalariaService.PayrollAccessFetch:input_type -> contract.fesmu.salaria.v1.Empty
+	25, // 37: contract.fesmu.salaria.v1.SalariaService.PayrollSummaryFetch:input_type -> contract.fesmu.salaria.v1.PayrollSummaryRequest
+	2,  // 38: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsFetch:input_type -> contract.fesmu.salaria.v1.Empty
+	24, // 39: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsSet:input_type -> contract.fesmu.salaria.v1.PayrollPermissionsSetRequest
+	31, // 40: contract.fesmu.salaria.v1.SalariaService.PayrollExampleFetch:input_type -> contract.fesmu.salaria.v1.PayrollExampleRequest
+	34, // 41: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionCreate:input_type -> contract.fesmu.salaria.v1.PayslipQuestionCreateRequest
+	13, // 42: contract.fesmu.salaria.v1.SalariaService.MyPayslipQuestionsFetch:input_type -> contract.fesmu.salaria.v1.LogRequest
+	13, // 43: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionQueueFetch:input_type -> contract.fesmu.salaria.v1.LogRequest
+	35, // 44: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionReply:input_type -> contract.fesmu.salaria.v1.PayslipQuestionReplyRequest
+	27, // 45: contract.fesmu.salaria.v1.SalariaService.PayrollAnalyticsFetch:input_type -> contract.fesmu.salaria.v1.PayrollAnalyticsRequest
+	3,  // 46: contract.fesmu.salaria.v1.SalariaService.Overview:output_type -> contract.fesmu.salaria.v1.OverviewResponse
+	6,  // 47: contract.fesmu.salaria.v1.SalariaService.Month:output_type -> contract.fesmu.salaria.v1.MonthResponse
+	12, // 48: contract.fesmu.salaria.v1.SalariaService.Download:output_type -> contract.fesmu.salaria.v1.DownloadResponse
+	16, // 49: contract.fesmu.salaria.v1.SalariaService.Monitor:output_type -> contract.fesmu.salaria.v1.MonitorResponse
+	18, // 50: contract.fesmu.salaria.v1.SalariaService.Audit:output_type -> contract.fesmu.salaria.v1.AuditResponse
+	21, // 51: contract.fesmu.salaria.v1.SalariaService.PayrollAccessFetch:output_type -> contract.fesmu.salaria.v1.PayrollAccessResponse
+	26, // 52: contract.fesmu.salaria.v1.SalariaService.PayrollSummaryFetch:output_type -> contract.fesmu.salaria.v1.PayrollSummaryResponse
+	23, // 53: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsFetch:output_type -> contract.fesmu.salaria.v1.PayrollPermissionsResponse
+	22, // 54: contract.fesmu.salaria.v1.SalariaService.PayrollPermissionsSet:output_type -> contract.fesmu.salaria.v1.PayrollProfileAccess
+	33, // 55: contract.fesmu.salaria.v1.SalariaService.PayrollExampleFetch:output_type -> contract.fesmu.salaria.v1.PayrollExampleResponse
+	36, // 56: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionCreate:output_type -> contract.fesmu.salaria.v1.PayslipQuestion
+	37, // 57: contract.fesmu.salaria.v1.SalariaService.MyPayslipQuestionsFetch:output_type -> contract.fesmu.salaria.v1.PayslipQuestionsResponse
+	37, // 58: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionQueueFetch:output_type -> contract.fesmu.salaria.v1.PayslipQuestionsResponse
+	36, // 59: contract.fesmu.salaria.v1.SalariaService.PayslipQuestionReply:output_type -> contract.fesmu.salaria.v1.PayslipQuestion
+	29, // 60: contract.fesmu.salaria.v1.SalariaService.PayrollAnalyticsFetch:output_type -> contract.fesmu.salaria.v1.PayrollAnalyticsResponse
+	46, // [46:61] is the sub-list for method output_type
+	31, // [31:46] is the sub-list for method input_type
+	31, // [31:31] is the sub-list for extension type_name
+	31, // [31:31] is the sub-list for extension extendee
+	0,  // [0:31] is the sub-list for field type_name
 }
 
 func init() { file_fesmu_salaria_v1_salaria_proto_init() }
@@ -3288,14 +3393,15 @@ func file_fesmu_salaria_v1_salaria_proto_init() {
 	file_fesmu_salaria_v1_salaria_proto_msgTypes[22].OneofWrappers = []any{}
 	file_fesmu_salaria_v1_salaria_proto_msgTypes[24].OneofWrappers = []any{}
 	file_fesmu_salaria_v1_salaria_proto_msgTypes[26].OneofWrappers = []any{}
-	file_fesmu_salaria_v1_salaria_proto_msgTypes[29].OneofWrappers = []any{}
+	file_fesmu_salaria_v1_salaria_proto_msgTypes[28].OneofWrappers = []any{}
+	file_fesmu_salaria_v1_salaria_proto_msgTypes[30].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_fesmu_salaria_v1_salaria_proto_rawDesc), len(file_fesmu_salaria_v1_salaria_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   35,
+			NumMessages:   36,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
