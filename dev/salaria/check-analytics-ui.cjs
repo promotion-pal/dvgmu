@@ -76,13 +76,13 @@ async function setDetail(manager, control, enabled) {
 async function run(browser) {
   const head = await login(browser, "head", analytics, 390);
   await waitScope(head, nursing);
-  await text(head, "361\u00a0500,00\u00a0₽");
+  await text(head, "507\u00a0350,00\u00a0₽");
   assert.equal(await head.getByText(/Соколова|Орлов|Отдел ИТ-сопровождения/).count(), 0);
   const request = { period: "2026-11", unitId: "nursing" };
   const summary = await rpc(head, "PayrollAnalyticsFetch", request);
   assert.equal(summary.status, 200);
   assert.equal(summary.cache, "private, no-store");
-  assert.equal(summary.data.series[10].add, "36150000");
+  assert.equal(summary.data.series[10].add, "50735000");
   assert.equal(summary.data.documents, undefined);
   for (const body of [{ ...request, unitId: "it" }, { period: request.period }, { ...request, roster: true }]) {
     assert.equal((await rpc(head, "PayrollAnalyticsFetch", body)).data.code, "permission_denied");
@@ -100,28 +100,28 @@ async function run(browser) {
   const rector = await login(browser, "rector", analytics);
   await waitScope(rector, "Весь университет");
   assert.equal(await rector.getByRole("link", { name: "Расчётные листки", exact: true }).count(), 0);
-  for (const value of ["751\u00a0150,55\u00a0₽", "12 чел."]) await text(rector, value);
+  for (const value of ["1\u00a0068\u00a0450,55\u00a0₽", "16 чел."]) await text(rector, value);
   const annual = await rpc(rector, "PayrollAnalyticsFetch", { period: request.period });
   assert.equal(annual.status, 200);
   assert.deepEqual(annual.data.series.slice(0, 11).map(({ add, partialAdd }) => [Number(add), Boolean(partialAdd)]), [
-    67890000, 69450000, 70700000, 72360000, 73935000, 71050000,
-    67980000, 69090000, 70700000, 72100000, 75115055,
+    97740000, 99740000, 101190000, 103330000, 105265000, 101500000,
+    97470000, 98820000, 101510000, 103230000, 106845055,
   ].map((total) => [total, false]));
   assert.equal(await rector.getByText(/Соколова|Орлов/).count(), 0);
   await month(rector, "Ноябрь 2026", "Январь 2026");
   await text(rector, "Январь – декабрь 2026");
   await rector.getByRole("group", { name: "Начисления по месяцам" }).getByRole("button", { name: "Декабрь 2026, Нет данных" }).waitFor();
   await button(rector, "Все суммы по месяцам").click();
-  const table = rector.getByRole("table");
+  const table = rector.getByRole("dialog").getByRole("table");
   assert.equal(await table.locator("tbody tr").count(), 12);
-  assert.match(await table.getByRole("row", { name: /Февраль 2026/ }).innerText(), /694\s500,00/);
-  assert.match(await table.getByRole("row", { name: /Май 2026/ }).innerText(), /739\s350,00/);
+  assert.match(await table.getByRole("row", { name: /Февраль 2026/ }).innerText(), /997\s400,00/);
+  assert.match(await table.getByRole("row", { name: /Май 2026/ }).innerText(), /1\s052\s650,00/);
   assert.match(await table.getByRole("row", { name: /Декабрь 2026/ }).innerText(), /Ожидаются листки/);
   await rector.keyboard.press("Escape");
   await month(rector, "Январь 2026", "Весь 2026 год");
-  await text(rector, "7\u00a0803\u00a0700,55\u00a0₽");
-  await text(rector, "12 чел.");
-  await text(rector, "650\u00a0308,38\u00a0₽");
+  await text(rector, "11\u00a0166\u00a0400,55\u00a0₽");
+  await text(rector, "16 чел.");
+  await text(rector, "697\u00a0900,03\u00a0₽");
   assert.equal(await rector.getByRole("group", { name: "Начисления по месяцам" }).getByRole("button", { pressed: true }).count(), 11);
   await month(rector, "Весь 2026 год", "Ноябрь 2026");
 

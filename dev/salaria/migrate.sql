@@ -3,7 +3,11 @@ BEGIN;
 SELECT pg_advisory_xact_lock(705162);
 CREATE TEMP TABLE fixture_staff (owner uuid, name text, person text, unit text) ON COMMIT DROP;
 \copy fixture_staff (owner, name, person, unit) FROM '/fixtures/staff.csv' WITH (FORMAT CSV)
-INSERT INTO profiles (id, name) SELECT owner, name FROM fixture_staff ON CONFLICT (id) DO NOTHING;
+CREATE TEMP TABLE new_fixture_profiles ON COMMIT DROP AS
+WITH inserted AS (
+    INSERT INTO profiles (id, name) SELECT owner, name FROM fixture_staff
+    ON CONFLICT (id) DO NOTHING RETURNING id
+) SELECT id FROM inserted;
 INSERT INTO mappings (person, assignment, unit, owner)
 SELECT person, 'main', unit, owner FROM fixture_staff ON CONFLICT (person, assignment, unit, owner) DO NOTHING;
 SELECT to_regclass('verified_pdfs') IS NULL AS needs_upgrade \gset
@@ -82,4 +86,12 @@ SELECT to_regclass('payroll_assignment_categories') IS NULL AS needs_categories 
 \i /fixtures/category-fixture.sql
 GRANT SELECT ON payroll_assignment_categories TO salaria_reader;
 \endif
+-- Initialize categories for new fixture profiles only, preserving later HR imports.
+INSERT INTO payroll_assignment_categories(unit,period,person,assignment,owner,category)
+SELECT m.unit,to_char(month,'YYYY-MM'),m.person,m.assignment,m.owner,f.category
+FROM (VALUES ('local-payroll-111','aup'),('local-payroll-112','aup'),
+             ('local-payroll-113','research'),('local-payroll-114','research')) f(person,category)
+JOIN mappings m ON m.person=f.person AND m.assignment='main'
+JOIN new_fixture_profiles n ON n.id=m.owner
+CROSS JOIN generate_series(date '2026-01-01', date '2026-12-01', interval '1 month') month;
 COMMIT;
