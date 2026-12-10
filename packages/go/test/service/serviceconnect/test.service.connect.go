@@ -39,6 +39,8 @@ const (
 	TestServiceTestUpdateProcedure = "/contract.test.service.TestService/TestUpdate"
 	// TestServiceTestDeleteProcedure is the fully-qualified name of the TestService's TestDelete RPC.
 	TestServiceTestDeleteProcedure = "/contract.test.service.TestService/TestDelete"
+	// TestServiceTestArchiveProcedure is the fully-qualified name of the TestService's TestArchive RPC.
+	TestServiceTestArchiveProcedure = "/contract.test.service.TestService/TestArchive"
 	// TestServiceTestsListProcedure is the fully-qualified name of the TestService's TestsList RPC.
 	TestServiceTestsListProcedure = "/contract.test.service.TestService/TestsList"
 	// TestServiceTestFetchProcedure is the fully-qualified name of the TestService's TestFetch RPC.
@@ -84,6 +86,9 @@ const (
 	// TestServiceSessionCloseProcedure is the fully-qualified name of the TestService's SessionClose
 	// RPC.
 	TestServiceSessionCloseProcedure = "/contract.test.service.TestService/SessionClose"
+	// TestServiceTestSessionArchiveProcedure is the fully-qualified name of the TestService's
+	// TestSessionArchive RPC.
+	TestServiceTestSessionArchiveProcedure = "/contract.test.service.TestService/TestSessionArchive"
 	// TestServiceTestQuestionDocumentGenerateProcedure is the fully-qualified name of the TestService's
 	// TestQuestionDocumentGenerate RPC.
 	TestServiceTestQuestionDocumentGenerateProcedure = "/contract.test.service.TestService/TestQuestionDocumentGenerate"
@@ -100,6 +105,7 @@ type TestServiceClient interface {
 	TestCreate(context.Context, *connect.Request[service.TestCreateRequest]) (*connect.Response[service.TestCreateResponse], error)
 	TestUpdate(context.Context, *connect.Request[service.TestUpdateRequest]) (*connect.Response[service.TestUpdateResponse], error)
 	TestDelete(context.Context, *connect.Request[service.TestDeleteRequest]) (*connect.Response[service.TestDeleteResponse], error)
+	TestArchive(context.Context, *connect.Request[service.TestArchiveRequest]) (*connect.Response[service.TestArchiveResponse], error)
 	TestsList(context.Context, *connect.Request[service.TestsListRequest]) (*connect.Response[service.TestsListResponse], error)
 	TestFetch(context.Context, *connect.Request[service.TestFetchRequest]) (*connect.Response[service.TestFetchResponse], error)
 	TestImport(context.Context, *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error)
@@ -116,6 +122,7 @@ type TestServiceClient interface {
 	SessionStatistics(context.Context, *connect.Request[service.SessionStatisticsRequest]) (*connect.Response[service.SessionStatisticsResponse], error)
 	AttemptReset(context.Context, *connect.Request[service.AttemptResetRequest]) (*connect.Response[service.AttemptResetResponse], error)
 	SessionClose(context.Context, *connect.Request[service.SessionCloseRequest]) (*connect.Response[service.SessionCloseResponse], error)
+	TestSessionArchive(context.Context, *connect.Request[service.TestSessionArchiveRequest]) (*connect.Response[service.TestSessionArchiveResponse], error)
 	TestQuestionDocumentGenerate(context.Context, *connect.Request[service.TestQuestionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
 	SessionResultsDocumentGenerate(context.Context, *connect.Request[service.SessionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
 	ExamStatementDocumentGenerate(context.Context, *connect.Request[service.SessionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
@@ -148,6 +155,12 @@ func NewTestServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+TestServiceTestDeleteProcedure,
 			connect.WithSchema(testServiceMethods.ByName("TestDelete")),
+			connect.WithClientOptions(opts...),
+		),
+		testArchive: connect.NewClient[service.TestArchiveRequest, service.TestArchiveResponse](
+			httpClient,
+			baseURL+TestServiceTestArchiveProcedure,
+			connect.WithSchema(testServiceMethods.ByName("TestArchive")),
 			connect.WithClientOptions(opts...),
 		),
 		testsList: connect.NewClient[service.TestsListRequest, service.TestsListResponse](
@@ -246,6 +259,12 @@ func NewTestServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(testServiceMethods.ByName("SessionClose")),
 			connect.WithClientOptions(opts...),
 		),
+		testSessionArchive: connect.NewClient[service.TestSessionArchiveRequest, service.TestSessionArchiveResponse](
+			httpClient,
+			baseURL+TestServiceTestSessionArchiveProcedure,
+			connect.WithSchema(testServiceMethods.ByName("TestSessionArchive")),
+			connect.WithClientOptions(opts...),
+		),
 		testQuestionDocumentGenerate: connect.NewClient[service.TestQuestionDocumentGenerateRequest, service.TestDocumentGenerateResponse](
 			httpClient,
 			baseURL+TestServiceTestQuestionDocumentGenerateProcedure,
@@ -272,6 +291,7 @@ type testServiceClient struct {
 	testCreate                     *connect.Client[service.TestCreateRequest, service.TestCreateResponse]
 	testUpdate                     *connect.Client[service.TestUpdateRequest, service.TestUpdateResponse]
 	testDelete                     *connect.Client[service.TestDeleteRequest, service.TestDeleteResponse]
+	testArchive                    *connect.Client[service.TestArchiveRequest, service.TestArchiveResponse]
 	testsList                      *connect.Client[service.TestsListRequest, service.TestsListResponse]
 	testFetch                      *connect.Client[service.TestFetchRequest, service.TestFetchResponse]
 	testImport                     *connect.Client[service.TestImportRequest, service.TestImportResponse]
@@ -288,6 +308,7 @@ type testServiceClient struct {
 	sessionStatistics              *connect.Client[service.SessionStatisticsRequest, service.SessionStatisticsResponse]
 	attemptReset                   *connect.Client[service.AttemptResetRequest, service.AttemptResetResponse]
 	sessionClose                   *connect.Client[service.SessionCloseRequest, service.SessionCloseResponse]
+	testSessionArchive             *connect.Client[service.TestSessionArchiveRequest, service.TestSessionArchiveResponse]
 	testQuestionDocumentGenerate   *connect.Client[service.TestQuestionDocumentGenerateRequest, service.TestDocumentGenerateResponse]
 	sessionResultsDocumentGenerate *connect.Client[service.SessionDocumentGenerateRequest, service.TestDocumentGenerateResponse]
 	examStatementDocumentGenerate  *connect.Client[service.SessionDocumentGenerateRequest, service.TestDocumentGenerateResponse]
@@ -306,6 +327,11 @@ func (c *testServiceClient) TestUpdate(ctx context.Context, req *connect.Request
 // TestDelete calls contract.test.service.TestService.TestDelete.
 func (c *testServiceClient) TestDelete(ctx context.Context, req *connect.Request[service.TestDeleteRequest]) (*connect.Response[service.TestDeleteResponse], error) {
 	return c.testDelete.CallUnary(ctx, req)
+}
+
+// TestArchive calls contract.test.service.TestService.TestArchive.
+func (c *testServiceClient) TestArchive(ctx context.Context, req *connect.Request[service.TestArchiveRequest]) (*connect.Response[service.TestArchiveResponse], error) {
+	return c.testArchive.CallUnary(ctx, req)
 }
 
 // TestsList calls contract.test.service.TestService.TestsList.
@@ -388,6 +414,11 @@ func (c *testServiceClient) SessionClose(ctx context.Context, req *connect.Reque
 	return c.sessionClose.CallUnary(ctx, req)
 }
 
+// TestSessionArchive calls contract.test.service.TestService.TestSessionArchive.
+func (c *testServiceClient) TestSessionArchive(ctx context.Context, req *connect.Request[service.TestSessionArchiveRequest]) (*connect.Response[service.TestSessionArchiveResponse], error) {
+	return c.testSessionArchive.CallUnary(ctx, req)
+}
+
 // TestQuestionDocumentGenerate calls
 // contract.test.service.TestService.TestQuestionDocumentGenerate.
 func (c *testServiceClient) TestQuestionDocumentGenerate(ctx context.Context, req *connect.Request[service.TestQuestionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error) {
@@ -411,6 +442,7 @@ type TestServiceHandler interface {
 	TestCreate(context.Context, *connect.Request[service.TestCreateRequest]) (*connect.Response[service.TestCreateResponse], error)
 	TestUpdate(context.Context, *connect.Request[service.TestUpdateRequest]) (*connect.Response[service.TestUpdateResponse], error)
 	TestDelete(context.Context, *connect.Request[service.TestDeleteRequest]) (*connect.Response[service.TestDeleteResponse], error)
+	TestArchive(context.Context, *connect.Request[service.TestArchiveRequest]) (*connect.Response[service.TestArchiveResponse], error)
 	TestsList(context.Context, *connect.Request[service.TestsListRequest]) (*connect.Response[service.TestsListResponse], error)
 	TestFetch(context.Context, *connect.Request[service.TestFetchRequest]) (*connect.Response[service.TestFetchResponse], error)
 	TestImport(context.Context, *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error)
@@ -427,6 +459,7 @@ type TestServiceHandler interface {
 	SessionStatistics(context.Context, *connect.Request[service.SessionStatisticsRequest]) (*connect.Response[service.SessionStatisticsResponse], error)
 	AttemptReset(context.Context, *connect.Request[service.AttemptResetRequest]) (*connect.Response[service.AttemptResetResponse], error)
 	SessionClose(context.Context, *connect.Request[service.SessionCloseRequest]) (*connect.Response[service.SessionCloseResponse], error)
+	TestSessionArchive(context.Context, *connect.Request[service.TestSessionArchiveRequest]) (*connect.Response[service.TestSessionArchiveResponse], error)
 	TestQuestionDocumentGenerate(context.Context, *connect.Request[service.TestQuestionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
 	SessionResultsDocumentGenerate(context.Context, *connect.Request[service.SessionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
 	ExamStatementDocumentGenerate(context.Context, *connect.Request[service.SessionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
@@ -455,6 +488,12 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 		TestServiceTestDeleteProcedure,
 		svc.TestDelete,
 		connect.WithSchema(testServiceMethods.ByName("TestDelete")),
+		connect.WithHandlerOptions(opts...),
+	)
+	testServiceTestArchiveHandler := connect.NewUnaryHandler(
+		TestServiceTestArchiveProcedure,
+		svc.TestArchive,
+		connect.WithSchema(testServiceMethods.ByName("TestArchive")),
 		connect.WithHandlerOptions(opts...),
 	)
 	testServiceTestsListHandler := connect.NewUnaryHandler(
@@ -553,6 +592,12 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(testServiceMethods.ByName("SessionClose")),
 		connect.WithHandlerOptions(opts...),
 	)
+	testServiceTestSessionArchiveHandler := connect.NewUnaryHandler(
+		TestServiceTestSessionArchiveProcedure,
+		svc.TestSessionArchive,
+		connect.WithSchema(testServiceMethods.ByName("TestSessionArchive")),
+		connect.WithHandlerOptions(opts...),
+	)
 	testServiceTestQuestionDocumentGenerateHandler := connect.NewUnaryHandler(
 		TestServiceTestQuestionDocumentGenerateProcedure,
 		svc.TestQuestionDocumentGenerate,
@@ -579,6 +624,8 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 			testServiceTestUpdateHandler.ServeHTTP(w, r)
 		case TestServiceTestDeleteProcedure:
 			testServiceTestDeleteHandler.ServeHTTP(w, r)
+		case TestServiceTestArchiveProcedure:
+			testServiceTestArchiveHandler.ServeHTTP(w, r)
 		case TestServiceTestsListProcedure:
 			testServiceTestsListHandler.ServeHTTP(w, r)
 		case TestServiceTestFetchProcedure:
@@ -611,6 +658,8 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 			testServiceAttemptResetHandler.ServeHTTP(w, r)
 		case TestServiceSessionCloseProcedure:
 			testServiceSessionCloseHandler.ServeHTTP(w, r)
+		case TestServiceTestSessionArchiveProcedure:
+			testServiceTestSessionArchiveHandler.ServeHTTP(w, r)
 		case TestServiceTestQuestionDocumentGenerateProcedure:
 			testServiceTestQuestionDocumentGenerateHandler.ServeHTTP(w, r)
 		case TestServiceSessionResultsDocumentGenerateProcedure:
@@ -636,6 +685,10 @@ func (UnimplementedTestServiceHandler) TestUpdate(context.Context, *connect.Requ
 
 func (UnimplementedTestServiceHandler) TestDelete(context.Context, *connect.Request[service.TestDeleteRequest]) (*connect.Response[service.TestDeleteResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestDelete is not implemented"))
+}
+
+func (UnimplementedTestServiceHandler) TestArchive(context.Context, *connect.Request[service.TestArchiveRequest]) (*connect.Response[service.TestArchiveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestArchive is not implemented"))
 }
 
 func (UnimplementedTestServiceHandler) TestsList(context.Context, *connect.Request[service.TestsListRequest]) (*connect.Response[service.TestsListResponse], error) {
@@ -700,6 +753,10 @@ func (UnimplementedTestServiceHandler) AttemptReset(context.Context, *connect.Re
 
 func (UnimplementedTestServiceHandler) SessionClose(context.Context, *connect.Request[service.SessionCloseRequest]) (*connect.Response[service.SessionCloseResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.SessionClose is not implemented"))
+}
+
+func (UnimplementedTestServiceHandler) TestSessionArchive(context.Context, *connect.Request[service.TestSessionArchiveRequest]) (*connect.Response[service.TestSessionArchiveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestSessionArchive is not implemented"))
 }
 
 func (UnimplementedTestServiceHandler) TestQuestionDocumentGenerate(context.Context, *connect.Request[service.TestQuestionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error) {

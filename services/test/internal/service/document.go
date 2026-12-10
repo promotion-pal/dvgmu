@@ -34,6 +34,10 @@ func (s *TestService) GenerateTestQuestionDocument(ctx context.Context, userID, 
 	}
 	rows := make([][]string, 0, len(test.Questions))
 	for i, question := range test.Questions {
+		questionNumber := strconv.Itoa(i + 1)
+		if test.Type == "exam" && test.ExamKind == "gia" {
+			questionNumber = fmt.Sprintf("%03d", i+1)
+		}
 		options := make([]string, 0, len(question.Options))
 		for j, option := range question.Options {
 			mark := ""
@@ -42,7 +46,7 @@ func (s *TestService) GenerateTestQuestionDocument(ctx context.Context, userID, 
 			}
 			options = append(options, fmt.Sprintf("%d. %s%s", j+1, option.Text, mark))
 		}
-		rows = append(rows, []string{strconv.Itoa(i + 1), utils.StripQuestionNumbering(question.Prompt), strings.Join(options, " · ")})
+		rows = append(rows, []string{questionNumber, utils.StripQuestionNumbering(question.Prompt), strings.Join(options, " · ")})
 	}
 	fields := map[string]string{
 		"test_title": test.Title, "discipline": disciplineLabel(test.Discipline, test.Subject),

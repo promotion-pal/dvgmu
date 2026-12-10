@@ -312,6 +312,34 @@ func (s *TestService) Delete(ctx context.Context, userID, testID int64) error {
 	return s.storage.DeleteTest(ctx, testID)
 }
 
+func (s *TestService) ArchiveTest(ctx context.Context, userID, testID int64, archived bool) error {
+	if testID <= 0 {
+		return utils.ErrInvalidTest
+	}
+	test, err := s.storage.TestFetch(ctx, testID)
+	if err != nil {
+		return err
+	}
+	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+		return err
+	}
+	return s.storage.SetTestArchived(ctx, testID, archived)
+}
+
+func (s *TestService) ArchiveSession(ctx context.Context, userID, sessionID int64, archived bool) error {
+	if sessionID <= 0 {
+		return utils.ErrInvalidTest
+	}
+	session, err := s.storage.SessionFetch(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+	if err := s.requireTestManager(ctx, userID, session.Test.Type); err != nil {
+		return err
+	}
+	return s.storage.SetSessionArchived(ctx, sessionID, archived)
+}
+
 func (s *TestService) IssueSession(ctx context.Context, userID int64, input SessionInput) (*models.Session, error) {
 	if input.TestID <= 0 || (input.Mode != "self" && input.Mode != "supervised") || input.DurationMinutes < 1 || input.DurationMinutes > 600 ||
 		!validSessionWindow(input.Mode, input.OpensAt, input.ClosesAt, "open", time.Now().UTC()) {
@@ -329,6 +357,9 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 	}
 	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
 		return nil, err
+	}
+	if test.Archived {
+		return nil, utils.ErrInvalidTest
 	}
 	if input.QuestionCount == 0 {
 		input.QuestionCount = int32(len(test.Questions))

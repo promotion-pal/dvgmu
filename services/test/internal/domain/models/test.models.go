@@ -16,6 +16,8 @@ type Test struct {
 	SatisfactoryFromPercent int32      `gorm:"not null;default:70"`
 	Type                    string     `gorm:"column:test_type;size:16;not null"`
 	ExamKind                string     `gorm:"column:exam_kind;size:20;not null;default:''"`
+	Archived                bool       `gorm:"not null;default:false"`
+	QuestionCount           int32      `gorm:"->;-:migration"`
 	Questions               []Question `gorm:"foreignKey:TestID"`
 	CreatedAt               time.Time  `gorm:"not null"`
 	UpdatedAt               time.Time  `gorm:"not null"`
@@ -63,6 +65,7 @@ type Session struct {
 	StudentEducationForm string                `gorm:"column:student_education_form"`
 	StudentAdmissionYear int32                 `gorm:"column:student_admission_year"`
 	Status               string                `gorm:"size:16;not null"`
+	Archived             bool                  `gorm:"not null;default:false"`
 	CreatedAt            time.Time             `gorm:"not null"`
 	OpensAt              *time.Time            `gorm:"column:opens_at"`
 	ClosesAt             *time.Time            `gorm:"column:closes_at"`

@@ -73,6 +73,7 @@ message Test {
   int32 excellent_from_percent = 15;
   int32 good_from_percent = 16;
   int32 satisfactory_from_percent = 17;
+  bool archived = 18;
 }
 
 message TestSummary {
@@ -95,6 +96,7 @@ message TestSummary {
   int32 excellent_from_percent = 15;
   int32 good_from_percent = 16;
   int32 satisfactory_from_percent = 17;
+  bool archived = 18;
 }
 
 message TestQuestion {
@@ -138,6 +140,7 @@ message TestSession {
   SessionStudentTarget student = 23;
   repeated SessionStudentTarget students = 24;
   repeated SectionQuestionQuota section_quotas = 25;
+  bool archived = 26;
 }
 
 message SectionQuestionQuota {

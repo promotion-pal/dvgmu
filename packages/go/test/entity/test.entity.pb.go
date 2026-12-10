@@ -395,6 +395,7 @@ type Test struct {
 	ExcellentFromPercent    int32                   `protobuf:"varint,15,opt,name=excellent_from_percent,json=excellentFromPercent,proto3" json:"excellent_from_percent,omitempty"`
 	GoodFromPercent         int32                   `protobuf:"varint,16,opt,name=good_from_percent,json=goodFromPercent,proto3" json:"good_from_percent,omitempty"`
 	SatisfactoryFromPercent int32                   `protobuf:"varint,17,opt,name=satisfactory_from_percent,json=satisfactoryFromPercent,proto3" json:"satisfactory_from_percent,omitempty"`
+	Archived                bool                    `protobuf:"varint,18,opt,name=archived,proto3" json:"archived,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -534,6 +535,13 @@ func (x *Test) GetSatisfactoryFromPercent() int32 {
 	return 0
 }
 
+func (x *Test) GetArchived() bool {
+	if x != nil {
+		return x.Archived
+	}
+	return false
+}
+
 type TestSummary struct {
 	state                   protoimpl.MessageState  `protogen:"open.v1"`
 	Id                      int64                   `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -551,6 +559,7 @@ type TestSummary struct {
 	ExcellentFromPercent    int32                   `protobuf:"varint,15,opt,name=excellent_from_percent,json=excellentFromPercent,proto3" json:"excellent_from_percent,omitempty"`
 	GoodFromPercent         int32                   `protobuf:"varint,16,opt,name=good_from_percent,json=goodFromPercent,proto3" json:"good_from_percent,omitempty"`
 	SatisfactoryFromPercent int32                   `protobuf:"varint,17,opt,name=satisfactory_from_percent,json=satisfactoryFromPercent,proto3" json:"satisfactory_from_percent,omitempty"`
+	Archived                bool                    `protobuf:"varint,18,opt,name=archived,proto3" json:"archived,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -688,6 +697,13 @@ func (x *TestSummary) GetSatisfactoryFromPercent() int32 {
 		return x.SatisfactoryFromPercent
 	}
 	return 0
+}
+
+func (x *TestSummary) GetArchived() bool {
+	if x != nil {
+		return x.Archived
+	}
+	return false
 }
 
 type TestQuestion struct {
@@ -861,6 +877,7 @@ type TestSession struct {
 	Student                 *SessionStudentTarget   `protobuf:"bytes,23,opt,name=student,proto3" json:"student,omitempty"`
 	Students                []*SessionStudentTarget `protobuf:"bytes,24,rep,name=students,proto3" json:"students,omitempty"`
 	SectionQuotas           []*SectionQuestionQuota `protobuf:"bytes,25,rep,name=section_quotas,json=sectionQuotas,proto3" json:"section_quotas,omitempty"`
+	Archived                bool                    `protobuf:"varint,26,opt,name=archived,proto3" json:"archived,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -1068,6 +1085,13 @@ func (x *TestSession) GetSectionQuotas() []*SectionQuestionQuota {
 		return x.SectionQuotas
 	}
 	return nil
+}
+
+func (x *TestSession) GetArchived() bool {
+	if x != nil {
+		return x.Archived
+	}
+	return false
 }
 
 type SectionQuestionQuota struct {
@@ -1966,7 +1990,7 @@ var File_test_entity_test_entity_proto protoreflect.FileDescriptor
 
 const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\n" +
-	"\x1dtest/entity/test.entity.proto\x12\x14contract.test.entity\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x18mdm/enum/user.enum.proto\"\x99\x06\n" +
+	"\x1dtest/entity/test.entity.proto\x12\x14contract.test.entity\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x18mdm/enum/user.enum.proto\"\xb5\x06\n" +
 	"\x04Test\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\"\n" +
 	"\rowner_user_id\x18\x02 \x01(\x03R\vownerUserId\x12\x14\n" +
@@ -1987,7 +2011,8 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\x06course\x18\r \x01(\x0e2 .contract.enum.UserStudentCourseR\x06course\x124\n" +
 	"\x16excellent_from_percent\x18\x0f \x01(\x05R\x14excellentFromPercent\x12*\n" +
 	"\x11good_from_percent\x18\x10 \x01(\x05R\x0fgoodFromPercent\x12:\n" +
-	"\x19satisfactory_from_percent\x18\x11 \x01(\x05R\x17satisfactoryFromPercentJ\x04\b\x06\x10\aJ\x04\b\x0e\x10\x0fR\x10duration_minutesR\vgroup_codes\"\x85\x06\n" +
+	"\x19satisfactory_from_percent\x18\x11 \x01(\x05R\x17satisfactoryFromPercent\x12\x1a\n" +
+	"\barchived\x18\x12 \x01(\bR\barchivedJ\x04\b\x06\x10\aJ\x04\b\x0e\x10\x0fR\x10duration_minutesR\vgroup_codes\"\xa1\x06\n" +
 	"\vTestSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\"\n" +
 	"\rowner_user_id\x18\x02 \x01(\x03R\vownerUserId\x12\x14\n" +
@@ -2008,7 +2033,8 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\x06course\x18\r \x01(\x0e2 .contract.enum.UserStudentCourseR\x06course\x124\n" +
 	"\x16excellent_from_percent\x18\x0f \x01(\x05R\x14excellentFromPercent\x12*\n" +
 	"\x11good_from_percent\x18\x10 \x01(\x05R\x0fgoodFromPercent\x12:\n" +
-	"\x19satisfactory_from_percent\x18\x11 \x01(\x05R\x17satisfactoryFromPercentJ\x04\b\a\x10\bJ\x04\b\x0e\x10\x0fR\x10duration_minutesR\vgroup_codes\"\xa8\x01\n" +
+	"\x19satisfactory_from_percent\x18\x11 \x01(\x05R\x17satisfactoryFromPercent\x12\x1a\n" +
+	"\barchived\x18\x12 \x01(\bR\barchivedJ\x04\b\a\x10\bJ\x04\b\x0e\x10\x0fR\x10duration_minutesR\vgroup_codes\"\xa8\x01\n" +
 	"\fTestQuestion\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1a\n" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12\x16\n" +
@@ -2021,7 +2047,7 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12\x1d\n" +
 	"\n" +
-	"is_correct\x18\x04 \x01(\bR\tisCorrect\"\xb4\n" +
+	"is_correct\x18\x04 \x01(\bR\tisCorrect\"\xd0\n" +
 	"\n" +
 	"\vTestSession\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
@@ -2054,7 +2080,8 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"showResult\x12D\n" +
 	"\astudent\x18\x17 \x01(\v2*.contract.test.entity.SessionStudentTargetR\astudent\x12F\n" +
 	"\bstudents\x18\x18 \x03(\v2*.contract.test.entity.SessionStudentTargetR\bstudents\x12Q\n" +
-	"\x0esection_quotas\x18\x19 \x03(\v2*.contract.test.entity.SectionQuestionQuotaR\rsectionQuotas\"W\n" +
+	"\x0esection_quotas\x18\x19 \x03(\v2*.contract.test.entity.SectionQuestionQuotaR\rsectionQuotas\x12\x1a\n" +
+	"\barchived\x18\x1a \x01(\bR\barchived\"W\n" +
 	"\x14SectionQuestionQuota\x12\x18\n" +
 	"\asection\x18\x01 \x01(\tR\asection\x12%\n" +
 	"\x0equestion_count\x18\x02 \x01(\x05R\rquestionCount\"\xf4\x02\n" +

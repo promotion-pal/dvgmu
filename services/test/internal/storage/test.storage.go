@@ -108,8 +108,7 @@ func (s *TestStorage) TestFetch(ctx context.Context, testID int64) (*models.Test
 func (s *TestStorage) TestsList(ctx context.Context, testType string) ([]models.Test, error) {
 	var tests []models.Test
 	query := s.db.WithContext(ctx).
-		Preload("Questions", func(db *gorm.DB) *gorm.DB { return db.Order("position") }).
-		Preload("Questions.Options", func(db *gorm.DB) *gorm.DB { return db.Order("position") }).
+		Select("tests.*, (SELECT COUNT(*) FROM test_questions WHERE test_questions.test_id = tests.id) AS question_count").
 		Order("created_at DESC, id DESC")
 	if testType != "" {
 		query = query.Where("test_type = ?", testType)
@@ -137,6 +136,50 @@ func (s *TestStorage) DeleteTest(ctx context.Context, testID int64) error {
 		}
 		if err := tx.Delete(&test).Error; err != nil {
 			return fmt.Errorf("delete test: %w", err)
+		}
+		return nil
+	})
+}
+
+func (s *TestStorage) SetTestArchived(ctx context.Context, testID int64, archived bool) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		result := tx.Model(&models.Test{}).Where("id = ?", testID).Update("archived", archived)
+		if result.Error != nil {
+			return fmt.Errorf("update test archive state: %w", result.Error)
+		}
+		if result.RowsAffected == 0 {
+			return utils.ErrTestNotFound
+		}
+		sessionUpdates := map[string]any{"archived": archived}
+		if archived {
+			sessionUpdates["status"] = "closed"
+		}
+		if err := tx.Model(&models.Session{}).Where("test_id = ?", testID).Updates(sessionUpdates).Error; err != nil {
+			return fmt.Errorf("update test sessions archive state: %w", err)
+		}
+		return nil
+	})
+}
+
+func (s *TestStorage) SetSessionArchived(ctx context.Context, sessionID int64, archived bool) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var session models.Session
+		if err := tx.First(&session, sessionID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+			return utils.ErrSessionNotFound
+		} else if err != nil {
+			return fmt.Errorf("fetch session for archive: %w", err)
+		}
+		updates := map[string]any{"archived": archived}
+		if archived {
+			updates["status"] = "closed"
+		}
+		if err := tx.Model(&session).Updates(updates).Error; err != nil {
+			return fmt.Errorf("update session archive state: %w", err)
+		}
+		if !archived {
+			if err := tx.Model(&models.Test{}).Where("id = ?", session.TestID).Update("archived", false).Error; err != nil {
+				return fmt.Errorf("restore session test: %w", err)
+			}
 		}
 		return nil
 	})
@@ -241,8 +284,9 @@ func (s *TestStorage) TestSessionIssue(ctx context.Context, session *models.Sess
 func (s *TestStorage) TestSessionsList(ctx context.Context, testType string) ([]models.Session, error) {
 	var sessions []models.Session
 	query := s.db.WithContext(ctx).
-		Preload("Test").
-		Preload("Test.Questions").
+		Preload("Test", func(db *gorm.DB) *gorm.DB {
+			return db.Select("tests.*, (SELECT COUNT(*) FROM test_questions WHERE test_questions.test_id = tests.id) AS question_count")
+		}).
 		Preload("Targets").
 		Preload("Students").
 		Preload("SectionQuotas").
@@ -259,9 +303,10 @@ func (s *TestStorage) TestSessionsList(ctx context.Context, testType string) ([]
 func (s *TestStorage) StudentSessionsList(ctx context.Context, userID int64, groupCode string, facultyCode, course int32) ([]models.StudentSession, error) {
 	var sessions []models.Session
 	if err := s.db.WithContext(ctx).
-		Where("test_sessions.status = ? OR EXISTS (SELECT 1 FROM test_attempts WHERE test_attempts.session_id = test_sessions.id AND test_attempts.user_id = ? AND test_attempts.status = ?)", "open", userID, "in_progress").
-		Preload("Test").
-		Preload("Test.Questions").
+		Where("(test_sessions.status = ? AND test_sessions.archived = FALSE AND EXISTS (SELECT 1 FROM tests WHERE tests.id = test_sessions.test_id AND tests.archived = FALSE)) OR EXISTS (SELECT 1 FROM test_attempts WHERE test_attempts.session_id = test_sessions.id AND test_attempts.user_id = ? AND test_attempts.status = ?)", "open", userID, "in_progress").
+		Preload("Test", func(db *gorm.DB) *gorm.DB {
+			return db.Select("tests.*, (SELECT COUNT(*) FROM test_questions WHERE test_questions.test_id = tests.id) AS question_count")
+		}).
 		Preload("Targets").
 		Preload("Students").
 		Preload("SectionQuotas").

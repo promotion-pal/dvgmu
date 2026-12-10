@@ -13,6 +13,7 @@ service TestService {
   rpc TestCreate(TestCreateRequest) returns (TestCreateResponse);
   rpc TestUpdate(TestUpdateRequest) returns (TestUpdateResponse);
   rpc TestDelete(TestDeleteRequest) returns (TestDeleteResponse);
+  rpc TestArchive(TestArchiveRequest) returns (TestArchiveResponse);
   rpc TestsList(TestsListRequest) returns (TestsListResponse);
   rpc TestFetch(TestFetchRequest) returns (TestFetchResponse);
   rpc TestImport(TestImportRequest) returns (TestImportResponse);
@@ -30,6 +31,7 @@ service TestService {
   rpc SessionStatistics(SessionStatisticsRequest) returns (SessionStatisticsResponse);
   rpc AttemptReset(AttemptResetRequest) returns (AttemptResetResponse);
   rpc SessionClose(SessionCloseRequest) returns (SessionCloseResponse);
+  rpc TestSessionArchive(TestSessionArchiveRequest) returns (TestSessionArchiveResponse);
   rpc TestQuestionDocumentGenerate(TestQuestionDocumentGenerateRequest) returns (TestDocumentGenerateResponse);
   rpc SessionResultsDocumentGenerate(SessionDocumentGenerateRequest) returns (TestDocumentGenerateResponse);
   rpc ExamStatementDocumentGenerate(SessionDocumentGenerateRequest) returns (TestDocumentGenerateResponse);
@@ -88,6 +90,8 @@ message TestUpdateRequest {
 message TestUpdateResponse { contract.test.entity.Test test = 1; }
 message TestDeleteRequest { int64 test_id = 1; }
 message TestDeleteResponse {}
+message TestArchiveRequest { int64 test_id = 1; bool archived = 2; }
+message TestArchiveResponse {}
 
 message TestsListRequest { contract.test.entity.TestType type = 1; }
 message TestsListResponse { repeated contract.test.entity.TestSummary tests = 1; }
@@ -177,6 +181,8 @@ message AttemptResetRequest {
 message AttemptResetResponse {}
 message SessionCloseRequest { int64 session_id = 1; }
 message SessionCloseResponse {}
+message TestSessionArchiveRequest { int64 session_id = 1; bool archived = 2; }
+message TestSessionArchiveResponse {}
 
 message TestImportRequest {
   string filename = 1;

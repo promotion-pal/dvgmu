@@ -70,6 +70,28 @@ func (c *TestController) TestDelete(ctx context.Context, req *connect.Request[se
 	return connect.NewResponse(&servicepb.TestDeleteResponse{}), nil
 }
 
+func (c *TestController) TestArchive(ctx context.Context, req *connect.Request[servicepb.TestArchiveRequest]) (*connect.Response[servicepb.TestArchiveResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	if err := c.service.ArchiveTest(ctx, userID, req.Msg.GetTestId(), req.Msg.GetArchived()); err != nil {
+		return nil, testError(err)
+	}
+	return connect.NewResponse(&servicepb.TestArchiveResponse{}), nil
+}
+
+func (c *TestController) TestSessionArchive(ctx context.Context, req *connect.Request[servicepb.TestSessionArchiveRequest]) (*connect.Response[servicepb.TestSessionArchiveResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	if err := c.service.ArchiveSession(ctx, userID, req.Msg.GetSessionId(), req.Msg.GetArchived()); err != nil {
+		return nil, testError(err)
+	}
+	return connect.NewResponse(&servicepb.TestSessionArchiveResponse{}), nil
+}
+
 func (c *TestController) TestsList(ctx context.Context, req *connect.Request[servicepb.TestsListRequest]) (*connect.Response[servicepb.TestsListResponse], error) {
 	userID, err := c.authenticatedUserID(req.Header())
 	if err != nil {
@@ -573,6 +595,7 @@ func toProtoTest(test *models.Test) *entity.Test {
 		Id: test.ID, OwnerUserId: test.OwnerUserID, Title: test.Title, Subject: test.Subject,
 		Type: testTypeProto(test.Type), ExamKind: examKindProto(test.ExamKind), Discipline: testDisciplineProto(test.Discipline), Faculty: enum.UserStudentFaculty(test.FacultyCode), Course: enum.UserStudentCourse(test.Course),
 		ExcellentFromPercent: test.ExcellentFromPercent, GoodFromPercent: test.GoodFromPercent, SatisfactoryFromPercent: test.SatisfactoryFromPercent,
+		Archived:  test.Archived,
 		CreatedAt: timestamppb.New(test.CreatedAt), UpdatedAt: timestamppb.New(test.UpdatedAt),
 		Questions: make([]*entity.TestQuestion, 0, len(test.Questions)),
 	}
@@ -591,8 +614,9 @@ func toProtoTest(test *models.Test) *entity.Test {
 func toProtoTestSummary(test *models.Test) *entity.TestSummary {
 	return &entity.TestSummary{
 		Id: test.ID, OwnerUserId: test.OwnerUserID, Title: test.Title, Subject: test.Subject,
-		Type: testTypeProto(test.Type), ExamKind: examKindProto(test.ExamKind), Discipline: testDisciplineProto(test.Discipline), Faculty: enum.UserStudentFaculty(test.FacultyCode), Course: enum.UserStudentCourse(test.Course), QuestionCount: int32(len(test.Questions)),
+		Type: testTypeProto(test.Type), ExamKind: examKindProto(test.ExamKind), Discipline: testDisciplineProto(test.Discipline), Faculty: enum.UserStudentFaculty(test.FacultyCode), Course: enum.UserStudentCourse(test.Course), QuestionCount: testQuestionCount(test),
 		ExcellentFromPercent: test.ExcellentFromPercent, GoodFromPercent: test.GoodFromPercent, SatisfactoryFromPercent: test.SatisfactoryFromPercent,
+		Archived:  test.Archived,
 		CreatedAt: timestamppb.New(test.CreatedAt), UpdatedAt: timestamppb.New(test.UpdatedAt),
 	}
 }
@@ -600,7 +624,7 @@ func toProtoTestSummary(test *models.Test) *entity.TestSummary {
 func toProtoSession(session *models.Session) *entity.TestSession {
 	questionCount := session.QuestionCount
 	if questionCount == 0 {
-		questionCount = int32(len(session.Test.Questions))
+		questionCount = testQuestionCount(&session.Test)
 	}
 	result := &entity.TestSession{
 		Id: session.ID, TestId: session.TestID, TestTitle: session.Test.Title, Subject: session.Test.Subject,
@@ -608,7 +632,7 @@ func toProtoSession(session *models.Session) *entity.TestSession {
 		ExcellentFromPercent: session.Test.ExcellentFromPercent, GoodFromPercent: session.Test.GoodFromPercent, SatisfactoryFromPercent: session.Test.SatisfactoryFromPercent,
 		DurationMinutes: session.DurationMinutes, Mode: sessionModeProto(session.Mode),
 		Status: sessionStatus(session.Status), CreatedAt: timestamppb.New(session.CreatedAt),
-		OpensAt: timestampOrNil(session.OpensAt), ClosesAt: timestampOrNil(session.ClosesAt), ShowResult: session.ShowResult,
+		OpensAt: timestampOrNil(session.OpensAt), ClosesAt: timestampOrNil(session.ClosesAt), ShowResult: session.ShowResult, Archived: session.Archived,
 		Targets:       make([]*entity.SessionTarget, 0, len(session.Targets)),
 		Students:      make([]*entity.SessionStudentTarget, 0, len(session.Students)),
 		SectionQuotas: make([]*entity.SectionQuestionQuota, 0, len(session.SectionQuotas)),
@@ -640,6 +664,13 @@ func toProtoSession(session *models.Session) *entity.TestSession {
 		})
 	}
 	return result
+}
+
+func testQuestionCount(test *models.Test) int32 {
+	if test.QuestionCount > 0 {
+		return test.QuestionCount
+	}
+	return int32(len(test.Questions))
 }
 
 func toProtoStudentTarget(student models.StudentProfile) *entity.SessionStudentTarget {

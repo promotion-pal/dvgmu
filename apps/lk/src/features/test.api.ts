@@ -194,3 +194,11 @@ export function resetCompletedAttempt(sessionId: bigint, userId: bigint) {
 export function closeTestSession(sessionId: bigint) {
   return testClient.sessionClose({ sessionId });
 }
+
+export function archiveTest(testId: bigint, archived: boolean) {
+  return testClient.testArchive({ testId, archived });
+}
+
+export function archiveTestSession(sessionId: bigint, archived: boolean) {
+  return testClient.testSessionArchive({ sessionId, archived });
+}
