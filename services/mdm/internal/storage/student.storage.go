@@ -67,7 +67,7 @@ func (s *StudentStorage) ListDirectoryGroups(ctx context.Context) ([]string, err
 func (s *StudentStorage) ListGroupsByFacultyCourse(ctx context.Context, facultyCode, course int32) ([]string, error) {
 	var students []models.Student
 	if err := s.db.WithContext(ctx).
-		Select(`"group", record_book`).
+		Select(`"group", record_book, course_override`).
 		Where(`status = ? AND btrim("group") <> '' AND btrim(record_book) ~ '^[0-9]{7}$' AND substring(btrim(record_book), 1, 2)::int = ?`, enum.UserStudentStatus_USER_STUDENT_STATUS_STUDYING, facultyCode).
 		Find(&students).Error; err != nil {
 		return nil, fmt.Errorf("list active student groups by faculty: %w", err)
