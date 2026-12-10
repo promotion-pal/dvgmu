@@ -2,7 +2,8 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type Disp
 import { useSearchParams } from "react-router-dom";
 import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { SalariaService, type Document as Received } from "@fesmu/contract/fesmu/salaria/v1/salaria_pb";
-import { ArrowLeft, Bell, Check, ChevronDown, Layers, MessagesSquare, RefreshCw } from "lucide-react";
+import { ArrowLeft, Bell, ChevronDown, Layers, MessagesSquare, RefreshCw } from "lucide-react";
+import { MonthGrid } from "@/features/salaria/MonthGrid";
 import { connectTransport } from "@/shared/config/api";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
@@ -63,6 +64,34 @@ function focusSlip(id: string) {
   const el = document.getElementById(id);
   el?.focus({ preventScroll: true });
   el?.scrollIntoView({ block: "start" });
+}
+
+function PayslipMonths({ periods, selected, onSelect }: {
+  periods: string[];
+  selected: string;
+  onSelect: (period: string) => void;
+}) {
+  const years = new Map<string, string[]>();
+  for (const period of periods) {
+    const year = period.slice(0, 4);
+    const months = years.get(year) ?? [];
+    months.push(period);
+    years.set(year, months);
+  }
+  return (
+    <div className="grid gap-4">
+      {[...years].map(([year, months]) => (
+        <div key={year} className="grid gap-2">
+          {years.size > 1 && <h3 className="text-sm font-medium text-muted-foreground">{year}</h3>}
+          <MonthGrid
+            options={months.sort().map((value) => ({ value, label: label(value) }))}
+            selected={selected}
+            onSelect={onSelect}
+          />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function Workspace({ reload, drafts, setDrafts }: {
@@ -363,23 +392,16 @@ function Workspace({ reload, drafts, setDrafts }: {
               edit={(text) => setDrafts((all) => ({ ...all, [popup.question.key]: { text } }))}
               submit={() => sendQuestion(popup, period)}
             />
-          ) : <>
-          <DialogTitle>{popup === "month" ? "Выберите месяц" : "Уведомления"}</DialogTitle>
-          <div className="grid gap-1 max-h-[65vh] overflow-y-auto p-1">
-            {popup === "month"
-              ? info.periods.map((p) => (
-                  <Button
-                    variant="ghost"
-                    className={s.choice}
-                    aria-pressed={p === period}
-                    onClick={() => show(p)}
-                    key={p}
-                  >
-                    {label(p)}
-                    {p === period && <Check />}
-                  </Button>
-                ))
-              : info.notices.map((n) => (
+          ) : popup === "month" ? (
+            <>
+              <DialogTitle>Выберите месяц</DialogTitle>
+              <PayslipMonths periods={info.periods} selected={period} onSelect={show} />
+            </>
+          ) : (
+            <>
+              <DialogTitle>Уведомления</DialogTitle>
+              <div className="grid gap-1 max-h-[65vh] overflow-y-auto p-1">
+                {info.notices.map((n) => (
                   <Button
                     key={n.id}
                     variant="ghost"
@@ -390,8 +412,9 @@ function Workspace({ reload, drafts, setDrafts }: {
                     {info.notices.length > 1 && " · № " + n.id}
                   </Button>
                 ))}
-          </div>
-          </>}
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </>

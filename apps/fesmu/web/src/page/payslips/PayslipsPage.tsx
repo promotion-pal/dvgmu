@@ -12,6 +12,7 @@ import {
   MessagesSquare,
 } from "lucide-react";
 import { toast } from "sonner";
+import { MonthGrid } from "@/features/salaria/MonthGrid";
 import { useHeader } from "@/widgets/layout/header";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
@@ -229,24 +230,15 @@ export default function PayslipsPage() {
         >
           {popup === "period" && (
             <>
-              <DialogTitle>Расчётный месяц</DialogTitle>
+              <DialogTitle>Выберите месяц</DialogTitle>
               <DialogDescription className="sr-only">
                 Выберите месяц для просмотра листков.
               </DialogDescription>
-              <div className="grid gap-1">
-                {[...source.months].reverse().map((m) => (
-                  <Button
-                    key={m}
-                    className={s.choice}
-                    variant="ghost"
-                    aria-pressed={month === m}
-                    onClick={() => go(m)}
-                  >
-                    {period(m)}
-                    {month === m && <Check />}
-                  </Button>
-                ))}
-              </div>
+              <MonthGrid
+                options={source.months.map((value) => ({ value, label: period(value) }))}
+                selected={month}
+                onSelect={go}
+              />
             </>
           )}
           {popup === "demo" && (

@@ -11,6 +11,7 @@ import {
 import { usePayrollAccess } from "@/features/salaria/payroll-access";
 import { payrollClient, usePayrollRequest } from "@/features/salaria/payroll-api";
 import { money, period } from "@/features/salaria/format";
+import { MonthGrid } from "@/features/salaria/MonthGrid";
 import { CommonControlState, CommonError, CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
@@ -235,6 +236,10 @@ function SummaryDetails({ year, month, annual, unitId, roster, person, restoreFo
 
 function MonthPicker({ year, month, annual, choose }: { year: number; month: number; annual: boolean; choose: (period: string) => void }) {
   const [open, setOpen] = useState(false);
+  const selectPeriod = (value: string) => {
+    setOpen(false);
+    choose(value);
+  };
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -243,23 +248,14 @@ function MonthPicker({ year, month, annual, choose }: { year: number; month: num
       <DialogContent className={c.dialog} aria-describedby={undefined}>
         <DialogTitle>Выберите период</DialogTitle>
         <Button type="button" variant={annual ? "secondary" : "outline"} aria-pressed={annual}
-          onClick={() => {
-            setOpen(false);
-            choose(String(year).padStart(4, "0"));
-          }}>
+          onClick={() => selectPeriod(String(year).padStart(4, "0"))}>
           Весь {year} год
         </Button>
-        <div className={c.months}>
-          {Array.from({ length: 12 }, (_, index) => index + 1).map((value) => (
-            <Button type="button" variant="ghost" key={value} aria-pressed={!annual && month === value}
-              onClick={() => {
-                setOpen(false);
-                choose(monthKey(year, value));
-              }}>
-              {period(value, false, year)}
-            </Button>
-          ))}
-        </div>
+        <MonthGrid
+          options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: period(i + 1, false, year) }))}
+          selected={annual ? undefined : month}
+          onSelect={(value) => selectPeriod(monthKey(year, value))}
+        />
       </DialogContent>
     </Dialog>
   );

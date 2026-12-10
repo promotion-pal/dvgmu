@@ -193,6 +193,7 @@
 .tools {gap:6px}
 .demo {color:var(--secondary-text)}
 .month {font-size:clamp(21px,2vw,27px);font-weight:680;letter-spacing:-.04em;padding-inline:4px}
+.month:hover {background:transparent;color:var(--violet)}
 .jumps {gap:4px}
 .jobLink {font-size:13px;color:var(--secondary-text)}
 .group {border-collapse:separate}

@@ -388,21 +388,6 @@
 .method dd {
   margin: 5px 0 16px;
 }
-.months {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(6, auto);
-  grid-auto-flow: column;
-  gap: 4px;
-}
-.months button {
-  font-size: 13px;
-  padding: 4px;
-}
-.months [aria-pressed="true"] {
-  color: var(--accent-money);
-  background: var(--tint);
-}
 .sectorTable {
   overflow-x: auto;
 }

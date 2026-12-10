@@ -10,6 +10,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { period } from "@/features/salaria/format";
+import { MonthGrid } from "@/features/salaria/MonthGrid";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
 import {
@@ -235,21 +236,14 @@ export function PayrollAnalytics({ sample }: { sample: Sample }) {
           {popup === "months" && (
             <>
               <DialogTitle>Выберите месяц</DialogTitle>
-              <div className={c.months}>
-                {year.map((_, i) => (
-                  <Button
-                    variant="ghost"
-                    key={i}
-                    aria-pressed={i + 1 === month}
-                    onClick={() => {
-                      setPopup(null);
-                      go({ ...view, month: i + 1 });
-                    }}
-                  >
-                    {period(i + 1)}
-                  </Button>
-                ))}
-              </div>
+              <MonthGrid
+                options={year.map((_, i) => ({ value: i + 1, label: period(i + 1) }))}
+                selected={month}
+                onSelect={(value) => {
+                  setPopup(null);
+                  go({ ...view, month: value });
+                }}
+              />
             </>
           )}
           {popup === "method" && (
