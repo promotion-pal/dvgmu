@@ -3,10 +3,14 @@ package models
 import "time"
 
 type TaskSLASummaryFilter struct {
-	ServiceID     *int64
-	DirectionID   *int64
-	CreatedFrom   *time.Time
-	CreatedBefore *time.Time
+	ApplicantDepartmentID *string
+	AssigneeIDs           []string // nil leaves assignees unrestricted. An empty slice matches nothing.
+	ServiceID             *int64
+	DirectionID           *int64
+	StatusID              *int64
+	PriorityID            *int64
+	CreatedFrom           *time.Time
+	CreatedBefore         *time.Time
 }
 
 type TaskQueueSummary struct {

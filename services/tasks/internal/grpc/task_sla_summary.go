@@ -2,11 +2,11 @@ package grpc
 
 import (
 	"context"
-	"slices"
 	"strings"
 
 	"connectrpc.com/connect"
 	"dvgmu/tasks/internal/domain/models"
+	mdm "fesmu/contract/mdm/service"
 	api "fesmu/contract/tasks/service"
 )
 
@@ -23,8 +23,21 @@ func (c *TaskController) GetTaskSlaSummary(ctx context.Context, req *connect.Req
 	if err != nil {
 		return nil, err
 	}
+	applicantDept, err := applicantDepartmentID(req.Msg.ApplicantDepartment)
+	if err != nil {
+		return nil, err
+	}
 	filter := models.TaskSLASummaryFilter{
-		ServiceID: req.Msg.ServiceId, DirectionID: req.Msg.DirectionId, CreatedFrom: from, CreatedBefore: before,
+		ApplicantDepartmentID: applicantDept,
+		ServiceID:             req.Msg.ServiceId, DirectionID: req.Msg.DirectionId,
+		StatusID: req.Msg.StatusId, PriorityID: req.Msg.PriorityId, CreatedFrom: from, CreatedBefore: before,
+	}
+	var profiles map[string]*mdm.UserDirectoryEntry
+	if department := req.Msg.AssigneeDepartment; department != nil {
+		filter.AssigneeIDs, profiles, err = c.departmentAssignees(ctx, actor.ID, "", filter, *department)
+		if err != nil {
+			return nil, err
+		}
 	}
 	summary, err := c.service.GetSLASummary(ctx, actor.ID, filter)
 	if err != nil {
@@ -42,14 +55,16 @@ func (c *TaskController) GetTaskSlaSummary(ctx context.Context, req *connect.Req
 			Open: queue.Open, Unassigned: queue.Unassigned, Overdue: queue.Overdue,
 		})
 	}
-	ids := make([]string, 0, len(summary.Assignees))
-	for _, assignee := range summary.Assignees {
-		ids = append(ids, assignee.AssigneeID)
-	}
-	profiles, err := c.applicant.LookupDirectoryEntries(ctx, ids)
-	if err != nil {
-		c.log.Warn("could not load analytics assignee profiles", "error", err)
-		response.AssigneeDirectoryUnavailable = true
+	if req.Msg.AssigneeDepartment == nil {
+		ids := make([]string, 0, len(summary.Assignees))
+		for _, assignee := range summary.Assignees {
+			ids = append(ids, assignee.AssigneeID)
+		}
+		profiles, err = c.applicant.LookupDirectoryEntries(ctx, ids)
+		if err != nil {
+			c.log.Warn("could not load analytics assignee profiles", "error", err)
+			response.AssigneeDirectoryUnavailable = true
+		}
 	}
 	for _, assignee := range summary.Assignees {
 		profile := profiles[assignee.AssigneeID]
@@ -58,11 +73,7 @@ func (c *TaskController) GetTaskSlaSummary(ctx context.Context, req *connect.Req
 			CompletionSeconds: assignee.CompletionSeconds, CompletedWithSla: assignee.CompletedWithSLA,
 			CompletedOnTime: assignee.CompletedOnTime, Ratings: assignee.Ratings, RatingSum: assignee.RatingSum,
 		}
-		for _, employment := range profile.GetEmployees() {
-			if department := int32(employment.GetDepartment()); department != 0 && !slices.Contains(employee.DepartmentCodes, department) {
-				employee.DepartmentCodes = append(employee.DepartmentCodes, department)
-			}
-		}
+		employee.DepartmentCodes = profileDepartmentCodes(profile)
 		response.Assignees = append(response.Assignees, employee)
 	}
 	response.ActivityInterval = filter.ActivityInterval()

@@ -8,6 +8,13 @@ export function readId(params: URLSearchParams, key: string) {
   return id <= 9223372036854775807n ? id : undefined;
 }
 
+export function readDepartment(params: URLSearchParams, name: "assigneeDepartment" | "applicantDepartment") {
+  const value = params.get(name);
+  if (value === null || !/^\d{1,10}$/.test(value)) return undefined;
+  const code = Number(value);
+  return code <= 2147483647 ? code : undefined;
+}
+
 function readDate(params: URLSearchParams, key: string, exclusive = false) {
   const value = params.get(key);
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
@@ -40,6 +47,8 @@ export function readQueueTaskFilters(query: string) {
     ...readTaskFilters(query),
     directionId: readId(params, "directionId"),
     priorityFirst: params.get("sort") === "priority",
+    assigneeDepartment: readDepartment(params, "assigneeDepartment"),
+    applicantDepartment: readDepartment(params, "applicantDepartment"),
     scope: queueTaskScopes.find(({ key }) => key === params.get("scope"))?.scope,
   };
 }

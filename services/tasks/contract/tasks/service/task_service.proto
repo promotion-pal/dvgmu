@@ -154,6 +154,10 @@ message ListQueueTasksRequest {
   optional int64 direction_id = 9;
   QueueTaskScope scope = 10;
   bool priority_first = 11;
+  // MDM department of the current assignee. Zero selects assignees without a department.
+  optional int32 assignee_department = 12;
+  // MDM department of the applicant at registration. Zero selects missing departments.
+  optional int32 applicant_department = 13;
 }
 
 enum QueueTaskScope {
@@ -430,6 +434,13 @@ message GetTaskSlaSummaryRequest {
   // Exclusive upper bound on registration time.
   google.protobuf.Timestamp created_before = 3;
   optional int64 direction_id = 4;
+  // Match the current status and priority of the task.
+  optional int64 status_id = 5;
+  optional int64 priority_id = 6;
+  // MDM department of the current assignee. Zero selects assignees without a department.
+  optional int32 assignee_department = 7;
+  // MDM department of the applicant at registration. Zero selects missing departments.
+  optional int32 applicant_department = 8;
 }
 
 message GetTaskSlaSummaryResponse {

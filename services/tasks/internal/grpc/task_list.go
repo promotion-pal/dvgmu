@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -100,6 +101,10 @@ func (c *TaskController) ListQueueTasks(ctx context.Context, req *connect.Reques
 	if err != nil {
 		return nil, err
 	}
+	filter.ApplicantDepartmentID, err = applicantDepartmentID(req.Msg.ApplicantDepartment)
+	if err != nil {
+		return nil, err
+	}
 	filter.DirectionID = req.Msg.DirectionId
 	filter.PriorityFirst = req.Msg.PriorityFirst
 	switch req.Msg.Scope {
@@ -122,6 +127,16 @@ func (c *TaskController) ListQueueTasks(ctx context.Context, req *connect.Reques
 		after.PriorityOrder = req.Msg.After.PriorityOrder
 	}
 
+	if department := req.Msg.AssigneeDepartment; department != nil {
+		filter.AssigneeIDs, _, err = c.departmentAssignees(ctx, viewer.ID, strings.TrimSpace(req.Msg.QueueCode), models.TaskSLASummaryFilter{
+			ApplicantDepartmentID: filter.ApplicantDepartmentID,
+			ServiceID:             filter.ServiceID, DirectionID: filter.DirectionID, StatusID: filter.StatusID,
+			PriorityID: filter.PriorityID, CreatedFrom: filter.CreatedFrom, CreatedBefore: filter.CreatedBefore,
+		}, *department)
+		if err != nil {
+			return nil, err
+		}
+	}
 	tasks, next, err := c.service.ListQueue(ctx, viewer.ID, req.Msg.QueueCode, filter, after, req.Msg.PageSize)
 	if err != nil {
 		return nil, c.rpcError(err, "listing queue tasks failed")

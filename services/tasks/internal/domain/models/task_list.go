@@ -62,12 +62,14 @@ const (
 )
 
 type TaskListFilter struct {
-	PriorityFirst bool
-	DirectionID   *int64
-	QueueScope    QueueTaskScope
-	ServiceID     *int64
-	StatusID      *int64
-	PriorityID    *int64
-	CreatedFrom   *time.Time
-	CreatedBefore *time.Time
+	ApplicantDepartmentID *string
+	AssigneeIDs           []string // nil leaves assignees unrestricted. An empty slice matches nothing.
+	PriorityFirst         bool
+	DirectionID           *int64
+	QueueScope            QueueTaskScope
+	ServiceID             *int64
+	StatusID              *int64
+	PriorityID            *int64
+	CreatedFrom           *time.Time
+	CreatedBefore         *time.Time
 }

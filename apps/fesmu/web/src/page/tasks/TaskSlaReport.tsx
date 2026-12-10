@@ -6,7 +6,7 @@ import type { TaskQueueSummary } from "@fesmu/contract/tasks/service/task_servic
 import { ROUTE } from "@/shared/config/path";
 import { CommonError } from "@/shared/components/state";
 import { dictionaryCard, dictionaryPage } from "./dictionary-shared";
-import { queueTaskScopes, readId, readTaskFilters } from "./read-task-filters";
+import { queueTaskScopes, readDepartment, readId, readTaskFilters } from "./read-task-filters";
 import { TaskAnalyticsCharts } from "./task-analytics-charts";
 import { TaskDepartmentAnalytics } from "./task-department-analytics";
 import { TaskFilters } from "./task-filters";
@@ -18,9 +18,12 @@ const number = new Intl.NumberFormat("ru-RU");
 const noData = "Нет данных";
 
 function getSummary(query: string, options: CallOptions) {
-  const { serviceId, createdFrom, createdBefore } = readTaskFilters(query);
-  const directionId = readId(new URLSearchParams(query), "directionId");
-  return taskClient.getTaskSlaSummary({ directionId, serviceId, createdFrom, createdBefore }, options);
+  const filters = readTaskFilters(query);
+  const params = new URLSearchParams(query);
+  return taskClient.getTaskSlaSummary({
+    directionId: readId(params, "directionId"), assigneeDepartment: readDepartment(params, "assigneeDepartment"),
+    applicantDepartment: readDepartment(params, "applicantDepartment"), ...filters,
+  }, options);
 }
 
 export default function TaskSlaReportPage() {
@@ -63,7 +66,8 @@ function Summary({ query }: { query: string }) {
   return (
     <div className="space-y-4">
       <TaskAnalyticsCharts summary={summary} />
-      <TaskDepartmentAnalytics assignees={summary.assignees} unavailable={summary.assigneeDirectoryUnavailable} />
+      <TaskDepartmentAnalytics assignees={summary.assignees} unavailable={summary.assigneeDirectoryUnavailable}
+        selectedDepartment={readDepartment(new URLSearchParams(query), "assigneeDepartment")} />
       <QueueSummary queues={summary.queues} query={query} />
       <h2 className="text-lg font-semibold">Сводка SLA по дате подачи</h2>
       <dl className={`${dictionaryCard} grid gap-4 sm:grid-cols-3`} aria-label="Движение заявок">

@@ -975,8 +975,12 @@ type ListQueueTasksRequest struct {
 	DirectionId   *int64                 `protobuf:"varint,9,opt,name=direction_id,json=directionId,proto3,oneof" json:"direction_id,omitempty"`
 	Scope         QueueTaskScope         `protobuf:"varint,10,opt,name=scope,proto3,enum=tasks.service.QueueTaskScope" json:"scope,omitempty"`
 	PriorityFirst bool                   `protobuf:"varint,11,opt,name=priority_first,json=priorityFirst,proto3" json:"priority_first,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// MDM department of the current assignee. Zero selects assignees without a department.
+	AssigneeDepartment *int32 `protobuf:"varint,12,opt,name=assignee_department,json=assigneeDepartment,proto3,oneof" json:"assignee_department,omitempty"`
+	// MDM department of the applicant at registration. Zero selects missing departments.
+	ApplicantDepartment *int32 `protobuf:"varint,13,opt,name=applicant_department,json=applicantDepartment,proto3,oneof" json:"applicant_department,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *ListQueueTasksRequest) Reset() {
@@ -1084,6 +1088,20 @@ func (x *ListQueueTasksRequest) GetPriorityFirst() bool {
 		return x.PriorityFirst
 	}
 	return false
+}
+
+func (x *ListQueueTasksRequest) GetAssigneeDepartment() int32 {
+	if x != nil && x.AssigneeDepartment != nil {
+		return *x.AssigneeDepartment
+	}
+	return 0
+}
+
+func (x *ListQueueTasksRequest) GetApplicantDepartment() int32 {
+	if x != nil && x.ApplicantDepartment != nil {
+		return *x.ApplicantDepartment
+	}
+	return 0
 }
 
 type QueueTaskListItem struct {
@@ -3415,8 +3433,15 @@ type GetTaskSlaSummaryRequest struct {
 	// Exclusive upper bound on registration time.
 	CreatedBefore *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=created_before,json=createdBefore,proto3" json:"created_before,omitempty"`
 	DirectionId   *int64                 `protobuf:"varint,4,opt,name=direction_id,json=directionId,proto3,oneof" json:"direction_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Match the current status and priority of the task.
+	StatusId   *int64 `protobuf:"varint,5,opt,name=status_id,json=statusId,proto3,oneof" json:"status_id,omitempty"`
+	PriorityId *int64 `protobuf:"varint,6,opt,name=priority_id,json=priorityId,proto3,oneof" json:"priority_id,omitempty"`
+	// MDM department of the current assignee. Zero selects assignees without a department.
+	AssigneeDepartment *int32 `protobuf:"varint,7,opt,name=assignee_department,json=assigneeDepartment,proto3,oneof" json:"assignee_department,omitempty"`
+	// MDM department of the applicant at registration. Zero selects missing departments.
+	ApplicantDepartment *int32 `protobuf:"varint,8,opt,name=applicant_department,json=applicantDepartment,proto3,oneof" json:"applicant_department,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *GetTaskSlaSummaryRequest) Reset() {
@@ -3473,6 +3498,34 @@ func (x *GetTaskSlaSummaryRequest) GetCreatedBefore() *timestamppb.Timestamp {
 func (x *GetTaskSlaSummaryRequest) GetDirectionId() int64 {
 	if x != nil && x.DirectionId != nil {
 		return *x.DirectionId
+	}
+	return 0
+}
+
+func (x *GetTaskSlaSummaryRequest) GetStatusId() int64 {
+	if x != nil && x.StatusId != nil {
+		return *x.StatusId
+	}
+	return 0
+}
+
+func (x *GetTaskSlaSummaryRequest) GetPriorityId() int64 {
+	if x != nil && x.PriorityId != nil {
+		return *x.PriorityId
+	}
+	return 0
+}
+
+func (x *GetTaskSlaSummaryRequest) GetAssigneeDepartment() int32 {
+	if x != nil && x.AssigneeDepartment != nil {
+		return *x.AssigneeDepartment
+	}
+	return 0
+}
+
+func (x *GetTaskSlaSummaryRequest) GetApplicantDepartment() int32 {
+	if x != nil && x.ApplicantDepartment != nil {
+		return *x.ApplicantDepartment
 	}
 	return 0
 }
@@ -5599,7 +5652,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"created_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x12\n" +
 	"\x04uuid\x18\x02 \x01(\tR\x04uuid\x12*\n" +
 	"\x0epriority_order\x18\x03 \x01(\x03H\x00R\rpriorityOrder\x88\x01\x01B\x11\n" +
-	"\x0f_priority_order\"\xba\x04\n" +
+	"\x0f_priority_order\"\xd9\x05\n" +
 	"\x15ListQueueTasksRequest\x12\x1d\n" +
 	"\n" +
 	"queue_code\x18\x01 \x01(\tR\tqueueCode\x12\x1b\n" +
@@ -5615,12 +5668,16 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\fdirection_id\x18\t \x01(\x03H\x03R\vdirectionId\x88\x01\x01\x123\n" +
 	"\x05scope\x18\n" +
 	" \x01(\x0e2\x1d.tasks.service.QueueTaskScopeR\x05scope\x12%\n" +
-	"\x0epriority_first\x18\v \x01(\bR\rpriorityFirstB\r\n" +
+	"\x0epriority_first\x18\v \x01(\bR\rpriorityFirst\x124\n" +
+	"\x13assignee_department\x18\f \x01(\x05H\x04R\x12assigneeDepartment\x88\x01\x01\x126\n" +
+	"\x14applicant_department\x18\r \x01(\x05H\x05R\x13applicantDepartment\x88\x01\x01B\r\n" +
 	"\v_service_idB\f\n" +
 	"\n" +
 	"_status_idB\x0e\n" +
 	"\f_priority_idB\x0f\n" +
-	"\r_direction_id\"\x8c\x04\n" +
+	"\r_direction_idB\x16\n" +
+	"\x14_assignee_departmentB\x17\n" +
+	"\x15_applicant_department\"\x8c\x04\n" +
 	"\x11QueueTaskListItem\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\tR\x06number\x12\x14\n" +
@@ -5825,15 +5882,25 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\x18DecideTaskResultResponse\x12\x1b\n" +
 	"\tstatus_id\x18\x01 \x01(\x03R\bstatusId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\x12=\n" +
-	"\fcompleted_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"\x88\x02\n" +
+	"\fcompleted_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"\x8d\x04\n" +
 	"\x18GetTaskSlaSummaryRequest\x12\"\n" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03H\x00R\tserviceId\x88\x01\x01\x12=\n" +
 	"\fcreated_from\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vcreatedFrom\x12A\n" +
 	"\x0ecreated_before\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\rcreatedBefore\x12&\n" +
-	"\fdirection_id\x18\x04 \x01(\x03H\x01R\vdirectionId\x88\x01\x01B\r\n" +
+	"\fdirection_id\x18\x04 \x01(\x03H\x01R\vdirectionId\x88\x01\x01\x12 \n" +
+	"\tstatus_id\x18\x05 \x01(\x03H\x02R\bstatusId\x88\x01\x01\x12$\n" +
+	"\vpriority_id\x18\x06 \x01(\x03H\x03R\n" +
+	"priorityId\x88\x01\x01\x124\n" +
+	"\x13assignee_department\x18\a \x01(\x05H\x04R\x12assigneeDepartment\x88\x01\x01\x126\n" +
+	"\x14applicant_department\x18\b \x01(\x05H\x05R\x13applicantDepartment\x88\x01\x01B\r\n" +
 	"\v_service_idB\x0f\n" +
-	"\r_direction_id\"\x8d\b\n" +
+	"\r_direction_idB\f\n" +
+	"\n" +
+	"_status_idB\x0e\n" +
+	"\f_priority_idB\x16\n" +
+	"\x14_assignee_departmentB\x17\n" +
+	"\x15_applicant_department\"\x8d\b\n" +
 	"\x19GetTaskSlaSummaryResponse\x12\x1f\n" +
 	"\vtotal_tasks\x18\x01 \x01(\x03R\n" +
 	"totalTasks\x12 \n" +

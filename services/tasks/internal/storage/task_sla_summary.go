@@ -50,7 +50,13 @@ func (s *TaskStorage) reportTasks(ctx context.Context, actor string, filter mode
 	if filter.DirectionID != nil {
 		query = query.Where("tasks.direction_id = ?", *filter.DirectionID)
 	}
-	return query
+	if filter.StatusID != nil {
+		query = query.Where("tasks.status_id = ?", *filter.StatusID)
+	}
+	if filter.PriorityID != nil {
+		query = query.Where("tasks.priority_id = ?", *filter.PriorityID)
+	}
+	return filterTaskDepartments(query, filter.AssigneeIDs, filter.ApplicantDepartmentID)
 }
 
 func (s *TaskStorage) getTaskActivity(ctx context.Context, actor string, filter models.TaskSLASummaryFilter) ([]models.TaskActivityPeriod, error) {
@@ -136,4 +142,28 @@ func (s *TaskStorage) getTaskAssigneeSummary(ctx context.Context, actor string, 
 			COALESCE(SUM(tasks.result_rating), 0) AS rating_sum`).
 		Group("tasks.assignee_uuid").Order("tasks.assignee_uuid").Scan(&assignees).Error
 	return assignees, err
+}
+
+func (s *TaskStorage) ListReportAssigneeIDs(ctx context.Context, actor, queueCode string, filter models.TaskSLASummaryFilter) ([]string, error) {
+	query := filterReportDates(s.reportTasks(ctx, actor, filter), filter).
+		Where("tasks.assignee_uuid IS NOT NULL")
+	if queueCode != "" {
+		query = query.Where("tasks.queue_id = ?", queueCode)
+	}
+	var ids []string
+	err := query.Distinct().Pluck("tasks.assignee_uuid", &ids).Error
+	return ids, err
+}
+
+func filterTaskDepartments(query *gorm.DB, ids []string, applicantDepartmentID *string) *gorm.DB {
+	if applicantDepartmentID != nil {
+		query = query.Where("COALESCE(tasks.author_department_id_at_creation, '') = ?", *applicantDepartmentID)
+	}
+	if ids == nil {
+		return query
+	}
+	if len(ids) == 0 {
+		return query.Where("FALSE")
+	}
+	return query.Where("tasks.assignee_uuid IN ?", ids)
 }

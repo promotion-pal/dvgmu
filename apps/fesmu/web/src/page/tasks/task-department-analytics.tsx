@@ -38,11 +38,11 @@ function metricValues(stats: Metrics) {
   ];
 }
 
-function groupByDepartment(assignees: TaskAssigneeSummary[]) {
+function groupByDepartment(assignees: TaskAssigneeSummary[], selectedDepartment?: number) {
   const groups = new Map<number, TaskAssigneeSummary[]>();
   for (const assignee of assignees) {
     const { departmentCodes } = assignee;
-    const code = departmentCodes.length === 1 ? departmentCodes[0] : departmentCodes.length > 1 ? -1 : 0;
+    const code = selectedDepartment ?? (departmentCodes.length === 1 ? departmentCodes[0] : departmentCodes.length > 1 ? -1 : 0);
     const group = groups.get(code);
     if (group) group.push(assignee);
     else groups.set(code, [assignee]);
@@ -55,11 +55,12 @@ function groupByDepartment(assignees: TaskAssigneeSummary[]) {
   })).sort((a, b) => Number(a.code <= 0) - Number(b.code <= 0) || a.name.localeCompare(b.name, "ru"));
 }
 
-export function TaskDepartmentAnalytics({ assignees, unavailable }: {
+export function TaskDepartmentAnalytics({ assignees, unavailable, selectedDepartment }: {
   assignees: TaskAssigneeSummary[];
   unavailable: boolean;
+  selectedDepartment?: number;
 }) {
-  const departments = groupByDepartment(assignees);
+  const departments = groupByDepartment(assignees, selectedDepartment);
   return (
     <section className={`${dictionaryCard} space-y-3`} aria-labelledby="task-department-analytics">
       <h2 id="task-department-analytics" className="text-lg font-semibold">Работа отделов</h2>

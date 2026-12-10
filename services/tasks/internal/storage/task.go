@@ -196,7 +196,7 @@ func (s *TaskStorage) withQueueView(ctx context.Context, viewerID, queueCode str
 
 func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskListCursor, limit int) ([]models.TaskListItem, error) {
 	var tasks []models.TaskListItem
-	query = tasksWithCatalog(query).Select(taskSummaryColumns)
+	query = filterTaskDepartments(tasksWithCatalog(query).Select(taskSummaryColumns), filter.AssigneeIDs, filter.ApplicantDepartmentID)
 	if filter.DirectionID != nil {
 		query = query.Where("tasks.direction_id = ?", *filter.DirectionID)
 	}
