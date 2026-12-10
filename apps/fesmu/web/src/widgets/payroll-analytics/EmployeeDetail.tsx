@@ -1,4 +1,4 @@
-import { money, period, titles } from "@/features/salaria/format";
+import { money, paidInFullLabel, period, titles } from "@/features/salaria/format";
 import { active, parts } from "./aggregate";
 import type { RecordVersion } from "./model";
 import c from "./analytics.module.css";
@@ -38,7 +38,13 @@ export function EmployeeDetail({ docs, year }: { docs: RecordVersion[]; year?: n
         Удержано<b className={c.take}>{money(d.take)}</b>
       </div>
       <div className={c.total}>
-        {titles.due}<b className={c.due}>{money(d.due)}</b>
+        <span className={c.balanceLabel}>
+          {titles.due}
+          {d.paidInFull && (
+            <span className={c.chip} data-payment-status="complete">{paidInFullLabel}</span>
+          )}
+        </span>
+        <b className={c.due}>{money(d.due)}</b>
       </div>
     </section>
   ));

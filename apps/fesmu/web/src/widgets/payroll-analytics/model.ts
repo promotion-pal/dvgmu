@@ -12,7 +12,7 @@ type Identity = {
   job: string;
   name: string;
 };
-export type Entry = Identity & Totals & { revoked?: false; updated?: boolean; items: Item[] };
+export type Entry = Identity & Totals & { revoked?: false; updated?: boolean; paidInFull?: boolean; items: Item[] };
 export type RecordVersion = Entry | (Identity & { revoked: true });
 export type Snapshot = { docs: RecordVersion[]; waiting: boolean };
 export type Scenario = keyof typeof scenarios;

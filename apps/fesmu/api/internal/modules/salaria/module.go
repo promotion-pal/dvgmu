@@ -164,10 +164,10 @@ func (m *Module) Month(ctx context.Context, in *connect.Request[pb.MonthRequest]
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid period"))
 	}
 	return serve(ctx, m, func(r request, out *pb.MonthResponse) error {
-		err := r.rows(`SELECT document,pdf IS NOT NULL FROM current_documents WHERE owner=$1 AND period=$2 ORDER BY doc`, func(rows *sql.Rows) error {
+		err := r.rows(`SELECT document,pdf IS NOT NULL,corrected FROM current_documents WHERE owner=$1 AND period=$2 ORDER BY doc`, func(rows *sql.Rows) error {
 			var wire []byte
-			var available bool
-			if err := rows.Scan(&wire, &available); err != nil {
+			var available, corrected bool
+			if err := rows.Scan(&wire, &available, &corrected); err != nil {
 				return err
 			}
 			d := new(pb.Document)
@@ -176,6 +176,7 @@ func (m *Module) Month(ctx context.Context, in *connect.Request[pb.MonthRequest]
 				return err
 			}
 			d.HasPdf = available
+			d.Corrected = corrected
 			return nil
 		}, p)
 		if err != nil {

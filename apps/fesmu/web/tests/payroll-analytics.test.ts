@@ -61,6 +61,19 @@ test("revoked document is excluded from headcount and search only in its own uni
   assert.ok(resolve({ ...initial, details: "all" }, v, revoked).problem);
   assert.equal(roster(restrict(revoked, "it"), "Соколова").length, 1);
 });
+test("the roster counts settled payslips from current available versions", () => {
+  const september = sample(9, "regular").find(active)!;
+  assert.equal(september.paidInFull, true);
+  const corrected = { ...september, ver: 2, paidInFull: false };
+  const revoked = { ...first, revoked: true as const };
+  const count = (versions: Parameters<typeof roster>[0]) => {
+    const [{ paidSlips, totalSlips }] = roster(versions, "Соколова");
+    return [paidSlips, totalSlips];
+  };
+  assert.deepEqual(count([first, september]), [1, 2]);
+  assert.deepEqual(count([corrected, september, first]), [0, 2]);
+  assert.deepEqual(count([first, revoked, september]), [1, 1]);
+});
 test("missing totals remain independent; waiting is distinct from zero", () => {
   const partial = aggregate(get("missing").docs);
   assert.deepEqual(partial.partial, { add: true, take: false, due: true });

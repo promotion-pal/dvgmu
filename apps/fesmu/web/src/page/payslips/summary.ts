@@ -1,6 +1,11 @@
-import type { Document, Money, Row, Totals } from "./model";
+import { isPaidInFull, type Document, type Money, type Row, type Totals } from "./model.ts";
 
 export const summaryKeys = ["add", "take", "due"] as const;
+
+export function areAllPayslipsPaid(documents: Document[], pending: boolean) {
+  return !pending && documents.length > 0 &&
+    documents.every((doc) => doc.revoked !== true && isPaidInFull(doc));
+}
 
 // Each total is authoritative. In particular, "due" already accounts for payments.
 export function summarize(documents: Document[]) {

@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { Download, FileText, MessageSquareText } from "lucide-react";
+import { paidInFullLabel } from "@/features/salaria/format";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { groupEarnings, sourceTotals } from "./summary";
@@ -8,6 +9,7 @@ import {
   period,
   titles,
   description,
+  isPaidInFull,
   revision,
   type Document,
   type Group,
@@ -25,7 +27,11 @@ export function IncomePeriod({ d }: { d: Slip }) {
   return d.incomePeriod ?? <span className={s.periodMissing}>Период не указан</span>;
 }
 export function Updated({ d }: { d: Slip }) {
-  return d.corrected || d.updated ? <span className={s.statusChip}>Листок обновлён</span> : null;
+  return (d.corrected ?? !!d.updated) ? <span className={s.statusChip}>Листок обновлён</span> : null;
+}
+
+export function PaidInFullBadge() {
+  return <span className={cn(s.statusChip, s.paidStatus)}>{paidInFullLabel}</span>;
 }
 
 type Ask = (doc: Slip, row?: Row) => void;
@@ -239,6 +245,7 @@ export function PayslipCard({ d, employee, revokeStatus, pdf, ask, download, bus
               <strong className={s.money}>
                 <Amount kind="due" value={d.due} />
               </strong>
+              {isPaidInFull(d) && <PaidInFullBadge />}
             </div>
           </div>
         </div>

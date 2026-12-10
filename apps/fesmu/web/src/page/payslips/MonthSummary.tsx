@@ -1,12 +1,12 @@
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
-import { summarize, summaryKeys } from "./summary";
+import { areAllPayslipsPaid, summarize, summaryKeys } from "./summary";
 import { titles, money, type Totals, type Document } from "./model";
-import { Amount, Updated, IncomePeriod } from "./PayslipCard";
+import { Amount, Updated, IncomePeriod, PaidInFullBadge } from "./PayslipCard";
 import s from "./payslips.module.css";
 
-function Metrics({ totals }: { totals: Totals }) {
+function Metrics({ totals, paidInFull = false }: { totals: Totals; paidInFull?: boolean }) {
   return (
     <dl className={s.sumGrid}>
       {summaryKeys.map((k) => (
@@ -16,6 +16,7 @@ function Metrics({ totals }: { totals: Totals }) {
             <strong className={s.money}>
               <Amount kind={k} value={totals[k]} />
             </strong>
+            {k === "due" && paidInFull && <PaidInFullBadge />}
           </dd>
         </div>
       ))}
@@ -45,7 +46,7 @@ export function MonthSummary({
             </p>
           )}
           <h2>Сводка за месяц</h2>
-          <Metrics totals={sums} />
+          <Metrics totals={sums} paidInFull={areAllPayslipsPaid(docs, pending)} />
         </div>
         {docs.map((d) => (
           <section className={s.sumRow} key={d.id}>

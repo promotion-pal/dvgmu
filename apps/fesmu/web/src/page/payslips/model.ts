@@ -47,6 +47,10 @@ export interface Slip extends Identity, Totals {
 
 export type Document = Slip | (Identity & { revoked: true });
 
+export function isPaidInFull({ paid, due, balanceDue }: Pick<Slip, "paid" | "due" | "balanceDue">) {
+  return paid !== null && paid > 0 && due === 0 && (balanceDue ?? 0) === 0;
+}
+
 export interface PayslipSource {
   months: readonly number[];
   documents(month: number): Document[];

@@ -183,6 +183,38 @@ const historicalPayroll = [
     }];
   });
 });
+
+const settledPayroll = [...regular, ...historicalPayroll, ...staffPayroll, orlov]
+  .filter(({ Document: { period, slip } }) => period >= "2026-01" && period <= "2026-10" && slip.due > 0)
+  .map((source) => {
+    const { id, version, period, slip } = source.Document;
+    const nextMonth = String(Number(period.slice(5)) + 1).padStart(2, "0");
+    const paidOn = `2026-${nextMonth}-10`;
+    return {
+      ...source,
+      Key: `settled-${id}-${version + 1}`,
+      File: source.File ? `${id}-v${version + 1}.pdf` : "",
+      Document: {
+        ...source.Document,
+        version: version + 1,
+        received: paidOn,
+        slip: {
+          ...slip,
+          updated: paidOn,
+          paid: slip.paid + slip.due,
+          due: 0,
+          balanceDue: slip.balanceDue === undefined ? undefined : 0,
+          payments: [...slip.payments, {
+            id: "balance",
+            label: "Зарплата за месяц",
+            amount: slip.due,
+            note: `Учебная выплата от 10.${nextMonth}.2026`,
+          }],
+        },
+      },
+    };
+  });
+
 const decemberAnna = {
   ...correction,
   Document: { id: "А-1226", period: "2026-12" },
@@ -261,6 +293,7 @@ const batches = {
     ...historicalPayroll,
     ...staffPayroll,
     orlov,
+    ...settledPayroll,
     status(novemberOrlov, "awaiting", "2026-11", 1, "2026-12-08"),
     novemberOrlov,
     status(decemberAnna, "pending", "2026-12"),

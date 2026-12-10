@@ -5,6 +5,7 @@ export const titles = {
   due: "Осталось выплатить",
   paid: "Выплачено",
 } as const;
+export const paidInFullLabel = "Выплачено полностью";
 
 const rubles = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const wholeRubles = new Intl.NumberFormat("ru-RU");

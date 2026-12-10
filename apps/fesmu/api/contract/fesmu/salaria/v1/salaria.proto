@@ -229,6 +229,7 @@ message PayrollAnalyticsDocument {
   optional int64 take = 8;
   optional int64 due = 9;
   repeated Row items = 10; // only returned in the employee card
+  bool paid_in_full = 12; // the current payslip records a payment and a zero balance
 }
 
 message PayrollAnalyticsResponse {

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readdirSync } from "node:fs";
 import { documents, months, scenarios, type Scenario } from "../src/page/payslips/demo-data.ts";
-import { currentFile, money, questionFor, revision } from "../src/page/payslips/model.ts";
-import { groupEarnings, summarize, sourceTotals } from "../src/page/payslips/summary.ts";
+import { currentFile, isPaidInFull, money, questionFor, revision } from "../src/page/payslips/model.ts";
+import { areAllPayslipsPaid, groupEarnings, summarize, sourceTotals } from "../src/page/payslips/summary.ts";
 
 function first(scenario: Scenario) {
   const d = documents(11, scenario)[0];
@@ -32,6 +32,32 @@ test("an unknown field does not invalidate other fields or become a zero", () =>
   assert.equal(money(summarize(documents(9, "regular")).sums.due), "0,00 ₽");
   assert.deepEqual(documents(12, "pending"), []);
   assert.equal(summarize([]).sums.due, null);
+});
+
+test("full payment requires a recorded payment and an explicit zero balance", () => {
+  const settled = documents(9, "regular")[0];
+  assert(settled.revoked !== true);
+  assert.equal(isPaidInFull(settled), true);
+  assert.equal(isPaidInFull({ ...settled, balanceDue: 0 }), true);
+  assert.equal(isPaidInFull({ ...settled, balanceDue: 100 }), false);
+  assert.equal(isPaidInFull(first("regular")), false);
+  assert.equal(isPaidInFull({ ...settled, due: null }), false);
+  assert.equal(isPaidInFull({ ...settled, paid: null }), false);
+  assert.equal(isPaidInFull({ ...settled, paid: 0 }), false);
+});
+
+test("the combined view checks payment on every payslip rather than the summed balance", () => {
+  const firstPaid = { ...first("regular"), paid: 5220000, due: 0 };
+  const second = documents(11, "regular")[1];
+  assert(second.revoked !== true);
+  const secondPaid = { ...second, paid: 1840055, due: 0 };
+  assert.equal(areAllPayslipsPaid([firstPaid, secondPaid], false), true);
+  assert.equal(areAllPayslipsPaid([firstPaid, secondPaid], true), false);
+  assert.equal(areAllPayslipsPaid([firstPaid, second], false), false);
+  assert.equal(areAllPayslipsPaid([firstPaid, { ...secondPaid, due: null }], false), false);
+  assert.equal(areAllPayslipsPaid([firstPaid, { ...secondPaid, revoked: true }], false), false);
+  assert.equal(areAllPayslipsPaid([{ ...firstPaid, due: -100 }, { ...secondPaid, due: 100 }], false), false);
+  assert.equal(areAllPayslipsPaid([], false), false);
 });
 
 test("withdrawal excludes only the withdrawn document and invalidates its PDF", () => {

@@ -13,9 +13,11 @@ SELECT person, 'main', unit, owner FROM fixture_staff ON CONFLICT (person, assig
 SELECT to_regclass('verified_pdfs') IS NULL AS needs_upgrade \gset
 \if :needs_upgrade
 \i /fixtures/002.sql
-\copy verified_pdfs FROM '/fixtures/verified-pdfs.csv' WITH (FORMAT csv)
 GRANT SELECT ON verified_pdfs TO salaria_reader, salaria_writer;
 \endif
+CREATE TEMP TABLE fixture_pdfs (LIKE verified_pdfs) ON COMMIT DROP;
+\copy fixture_pdfs FROM '/fixtures/verified-pdfs.csv' WITH (FORMAT csv)
+INSERT INTO verified_pdfs SELECT * FROM fixture_pdfs ON CONFLICT (doc, version) DO NOTHING;
 SELECT to_regclass('expected_payroll_periods') IS NULL AS needs_expected_payroll \gset
 \if :needs_expected_payroll
 \i /fixtures/003.sql
@@ -94,4 +96,5 @@ FROM (VALUES ('local-payroll-111','aup'),('local-payroll-112','aup'),
 JOIN mappings m ON m.person=f.person AND m.assignment='main'
 JOIN new_fixture_profiles n ON n.id=m.owner
 CROSS JOIN generate_series(date '2026-01-01', date '2026-12-01', interval '1 month') month;
+\i /fixtures/010.sql
 COMMIT;

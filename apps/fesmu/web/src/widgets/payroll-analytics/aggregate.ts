@@ -60,7 +60,11 @@ export function roster(docs: RecordVersion[], query: string) {
       const jobs = [...new Set(entries.map((d) => d.job))].join(" · ");
       const source = normalize(name + " " + jobs);
       return tokens.every((token) => source.includes(token))
-        ? [{ person, name, jobs, stats: aggregate(group) }]
+        ? [{
+            person, name, jobs, stats: aggregate(group),
+            paidSlips: entries.filter((entry) => entry.paidInFull).length,
+            totalSlips: entries.length,
+          }]
         : [];
     })
     .sort((a, b) => a.name.localeCompare(b.name, "ru"));

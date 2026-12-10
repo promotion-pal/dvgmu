@@ -225,6 +225,53 @@ func TestPayrollExampleScopesAndAudit(t *testing.T) {
 	code(t, err, connect.CodePermissionDenied)
 }
 
+func TestPayrollAnalyticsReportsRecordedSettlements(t *testing.T) {
+	db := database(t)
+	m := &Module{db}
+	if _, err := m.PayrollPermissionsSet(profile(6), connect.NewRequest(&pb.PayrollPermissionsSetRequest{
+		ProfileId: "00000000-0000-4000-8000-000000000008", ExpectedRevision: proto.Int64(0),
+		Grants: []*pb.PayrollGrant{{Permission: unitSummary, UnitId: "nursing"}, {Permission: unitDetail, UnitId: "nursing"}},
+	})); err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		id                 string
+		paid, due, balance *int64
+		want               bool
+	}{
+		{"settled", proto.Int64(10000), proto.Int64(0), nil, true},
+		{"advance", proto.Int64(4000), proto.Int64(6000), nil, false},
+		{"unknown-balance", proto.Int64(4000), nil, nil, false},
+		{"unknown-payment", nil, proto.Int64(0), nil, false},
+		{"zero-payment", proto.Int64(0), proto.Int64(0), nil, false},
+		{"outstanding-balance", proto.Int64(4000), proto.Int64(0), proto.Int64(6000), false},
+	}
+	for _, tc := range tests {
+		event := publish(tc.id, 1, 10000)
+		event.Document.Slip.Paid = tc.paid
+		event.Document.Slip.Due = tc.due
+		event.Document.Slip.BalanceDue = tc.balance
+		accept(t, db, event, "published")
+	}
+	for _, person := range []string{"", "person-a"} {
+		result, err := m.PayrollAnalyticsFetch(profile(8), connect.NewRequest(&pb.PayrollAnalyticsRequest{
+			Period: "2026-11", UnitId: "nursing", Roster: person == "", Person: person,
+		}))
+		if err != nil || len(result.Msg.Documents) != len(tests) {
+			t.Fatalf("unexpected analytics response: %v, %v", result, err)
+		}
+		byID := make(map[string]*pb.PayrollAnalyticsDocument)
+		for _, doc := range result.Msg.Documents {
+			byID[doc.Id] = doc
+		}
+		for _, tc := range tests {
+			if doc := byID[tc.id]; doc == nil || doc.PaidInFull != tc.want {
+				t.Errorf("paid in full for %s: got %v, want %v", tc.id, doc.GetPaidInFull(), tc.want)
+			}
+		}
+	}
+}
+
 func TestPayrollAnalyticsUsesCurrentDocumentsAndAuditsDetail(t *testing.T) {
 	db := database(t)
 	m := &Module{db}

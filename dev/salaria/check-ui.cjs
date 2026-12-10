@@ -2,7 +2,7 @@
 // disposable project: this option deliberately advances revisions.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { existsSync, readFileSync } = require("node:fs");
 const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 const url = "http://127.0.0.1:19300/lk/my/payslips";
@@ -60,10 +60,9 @@ async function pdf(p, filename, idx = 0) {
     p.waitForEvent("download"),
     button(p, "Скачать PDF").nth(idx).click(),
   ]);
-  const file = path.join(
-    __dirname,
-    filename.startsWith("В") ? "." : "../../apps/fesmu/web/src/page/payslips/demo-pdf",
-    filename,
+  const fixture = path.join(__dirname, filename);
+  const file = existsSync(fixture) ? fixture : path.join(
+    __dirname, "../../apps/fesmu/web/src/page/payslips/demo-pdf", filename,
   );
   assert.ok(readFileSync(await download.path()).equals(readFileSync(file)), "unexpected PDF");
 }
@@ -77,6 +76,7 @@ async function first(p) {
   await visible(p, "Соколова Анна");
   await p.getByRole("link", { name: "Расчётные листки", exact: true }).first().waitFor();
   await p.locator("article").nth(1).waitFor();
+  assert.equal(await p.locator("article").getByText("Выплачено полностью", { exact: true }).count(), 0);
   assert.ok(!(await content(p)).match(/Орлов|Аналитика зарплаты|Тестовые данные/));
   assert.equal(await button(p, "Обратиться в бухгалтерию").count(), 2);
   assert.equal(await button(p, "Мои обращения").count(), 1);
@@ -86,13 +86,20 @@ async function first(p) {
   await button(p, "Объединить суммы").click();
   await visible(p, "Сводка за месяц");
   assert.ok((await content(p)).includes("42 520,55 ₽"));
+  assert.equal(await p.getByText("Выплачено полностью", { exact: true }).count(), 0);
   await layouts(p, "summary");
   await button(p, "К листку").last().click();
   await p.locator("article").last().waitFor();
   await month(p, "Ноябрь 2026", "Декабрь 2026");
   await visible(p, "Дата неизвестна");
-  await month(p, "Декабрь 2026", "Октябрь 2026");
-  await pdf(p, "А-1026-v1.pdf");
+  await button(p, "Уведомления об обновлении").click();
+  const notices = p.getByRole("dialog");
+  assert.ok(!(await notices.innerText()).includes("₽"));
+  await button(notices, "Листок обновлён · Октябрь 2026 · № А-1026").click();
+  await p.waitForURL((u) => u.searchParams.get("period") === "2026-10" && u.searchParams.get("slip") === "А-1026");
+  await p.locator("article#А-1026").getByText("Листок обновлён", { exact: true }).waitFor();
+  await p.locator("article#А-1026").getByText("Выплачено полностью", { exact: true }).waitFor();
+  await pdf(p, "А-1026-v2.pdf");
   await month(p, "Октябрь 2026", "Сентябрь 2026");
   await pdf(p, "А-926-v1.pdf");
   await p.goBack();
@@ -152,7 +159,7 @@ async function first(p) {
   await pdf(p, "А-1126-v2.pdf");
   await button(p, "Уведомления об обновлении").click();
   assert.ok(!(await p.getByRole("dialog").innerText()).includes("₽"));
-  await button(p, "Листок обновлён · Ноябрь 2026").click();
+  await button(p.getByRole("dialog"), "Листок обновлён · Ноябрь 2026 · № А-1126").click();
   feed("delay");
   await button(p, "Обновить данные").click();
   await visible(p, "Обновление задерживается");
@@ -172,15 +179,14 @@ async function first(p) {
 }
 async function second(p) {
   await month(p, "Ноябрь 2026", "Октябрь 2026");
-  await visible(p, "Остаток к выплате");
-  assert.ok((await content(p)).includes("28 000,00 ₽"));
+  await p.locator("article").getByRole("row", { name: /Зарплата за месяц.*28\s000,00 ₽/ }).waitFor();
   assert.ok(!(await content(p)).includes("Соколова"));
-  await pdf(p, "В-1026-v1.pdf");
+  await pdf(p, "В-1026-v2.pdf");
   await layouts(p, "staff2");
   await month(p, "Октябрь 2026", "Ноябрь 2026");
   await visible(p, "08.12.2026");
   await month(p, "Ноябрь 2026", "Январь 2026");
-  await visible(p, "версия 2");
+  await visible(p, "версия 3");
   await month(p, "Январь 2026", "Декабрь 2025");
   await visible(p, "дек. 2025");
   assert.ok((await content(p)).includes("0,00 ₽"));

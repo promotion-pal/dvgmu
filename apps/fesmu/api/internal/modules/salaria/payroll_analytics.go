@@ -112,11 +112,12 @@ func (r request) payrollPeople(out *pb.PayrollAnalyticsResponse, p *pb.PayrollAn
  WHERE d.period=ANY($2::text[]) AND d.unit=$3 AND ($4='' OR d.person=$4) AND d.active
  RETURNING doc,version
  )
- SELECT d.person,d.document FROM seen JOIN current_documents d USING (doc,version)
+ SELECT d.person,d.document,d.corrected FROM seen JOIN current_documents d USING (doc,version)
  ORDER BY d.person,d.period DESC,d.doc`, func(rows *sql.Rows) error {
 		var person string
 		var wire []byte
-		if err := rows.Scan(&person, &wire); err != nil {
+		var corrected bool
+		if err := rows.Scan(&person, &wire, &corrected); err != nil {
 			return err
 		}
 		var doc pb.Document
@@ -129,7 +130,8 @@ func (r request) payrollPeople(out *pb.PayrollAnalyticsResponse, p *pb.PayrollAn
 		}
 		item := &pb.PayrollAnalyticsDocument{
 			Period: doc.Period, Id: doc.Id, Version: doc.Version, Person: person, Name: slip.Employee, Job: doc.Job,
-			Corrected: doc.Corrected, Add: slip.Add, Take: slip.Take, Due: slip.Due,
+			Corrected: corrected, Add: slip.Add, Take: slip.Take, Due: slip.Due,
+			PaidInFull: slip.GetPaid() > 0 && slip.Due != nil && slip.GetDue() == 0 && slip.GetBalanceDue() == 0,
 		}
 		if p.Person != "" {
 			item.Items = slip.Earnings

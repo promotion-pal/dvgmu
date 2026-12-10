@@ -26,8 +26,7 @@
 .paperHead .banner {margin:14px var(--pad) 0}
 .valueAdd {color:var(--violet)}
 .valueTake {color:var(--warn)}
-.valueDue {color:#157447}
-:global(.dark) .valueDue {color:#71dca7}
+.valueDue {color:var(--payable)}
 .unknown {color:var(--text)}
 .detail {border-top:1px solid var(--line)}
 .ledger {min-width:0;padding:0 calc(var(--pad) - 9px) 12px}
@@ -135,6 +134,11 @@
   vertical-align:middle;
   letter-spacing:normal;
 }
+.statusChip.paidStatus {
+  margin-top:4px;
+  color:var(--payable);
+  background:color-mix(in srgb,var(--payable) 10%,var(--surface));
+}
 @supports (corner-shape:squircle) {
   .statusChip {border-radius:11px;corner-shape:squircle}
 }
@@ -169,12 +173,14 @@
   --tint:#f4efff;
   --warn:#905214;
   --warn-bg:#fff7e8;
+  --payable:#157447;
   width:100%;max-width:1400px;min-width:0;padding:24px clamp(16px,3vw,44px) 48px;
   font-size:14px;line-height:1.45;
 }
 :global(.dark) .page {
   --secondary-text:#afaeb9;--violet:#bf9bff;--tint:#302342;
   --warn:#f4c379;--warn-bg:#372c1a;
+  --payable:#71dca7;
 }
 .page h2 {font-size:20px;line-height:1.25;letter-spacing:-.03em;font-weight:650}
 .page h3 {font-weight:620}

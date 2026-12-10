@@ -2069,7 +2069,8 @@ type PayrollAnalyticsDocument struct {
 	Add           *int64                 `protobuf:"varint,7,opt,name=add,proto3,oneof" json:"add,omitempty"`
 	Take          *int64                 `protobuf:"varint,8,opt,name=take,proto3,oneof" json:"take,omitempty"`
 	Due           *int64                 `protobuf:"varint,9,opt,name=due,proto3,oneof" json:"due,omitempty"`
-	Items         []*Row                 `protobuf:"bytes,10,rep,name=items,proto3" json:"items,omitempty"` // only returned in the employee card
+	Items         []*Row                 `protobuf:"bytes,10,rep,name=items,proto3" json:"items,omitempty"`                                // only returned in the employee card
+	PaidInFull    bool                   `protobuf:"varint,12,opt,name=paid_in_full,json=paidInFull,proto3" json:"paid_in_full,omitempty"` // the current payslip records a payment and a zero balance
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2179,6 +2180,13 @@ func (x *PayrollAnalyticsDocument) GetItems() []*Row {
 		return x.Items
 	}
 	return nil
+}
+
+func (x *PayrollAnalyticsDocument) GetPaidInFull() bool {
+	if x != nil {
+		return x.PaidInFull
+	}
+	return false
 }
 
 type PayrollAnalyticsResponse struct {
@@ -3200,7 +3208,7 @@ const file_fesmu_salaria_v1_salaria_proto_rawDesc = "" +
 	"\tend_month\x18\x03 \x01(\rR\bendMonth\x12\x16\n" +
 	"\x06person\x18\x04 \x01(\tR\x06person\x12\x16\n" +
 	"\x06roster\x18\x05 \x01(\bR\x06roster\x12\x16\n" +
-	"\x06annual\x18\x06 \x01(\bR\x06annual\"\xce\x02\n" +
+	"\x06annual\x18\x06 \x01(\bR\x06annual\"\xf0\x02\n" +
 	"\x18PayrollAnalyticsDocument\x12\x16\n" +
 	"\x06period\x18\v \x01(\tR\x06period\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
@@ -3213,7 +3221,9 @@ const file_fesmu_salaria_v1_salaria_proto_rawDesc = "" +
 	"\x04take\x18\b \x01(\x03H\x01R\x04take\x88\x01\x01\x12\x15\n" +
 	"\x03due\x18\t \x01(\x03H\x02R\x03due\x88\x01\x01\x124\n" +
 	"\x05items\x18\n" +
-	" \x03(\v2\x1e.contract.fesmu.salaria.v1.RowR\x05itemsB\x06\n" +
+	" \x03(\v2\x1e.contract.fesmu.salaria.v1.RowR\x05items\x12 \n" +
+	"\fpaid_in_full\x18\f \x01(\bR\n" +
+	"paidInFullB\x06\n" +
 	"\x04_addB\a\n" +
 	"\x05_takeB\x06\n" +
 	"\x04_due\"\xa2\x04\n" +

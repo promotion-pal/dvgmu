@@ -115,6 +115,7 @@ function analyticsDocument(doc: PayrollAnalyticsDocument, month: number, unit: s
   return {
     ...identity,
     updated: doc.corrected,
+    paidInFull: doc.paidInFull,
     add: amount(doc.add), take: amount(doc.take), due: amount(doc.due),
     items: doc.items.map((row) => ({
       label: row.label, amount: amount(row.amount), part: row.part, note: row.note, change: row.change,

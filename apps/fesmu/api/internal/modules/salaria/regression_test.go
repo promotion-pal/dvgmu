@@ -2,6 +2,7 @@ package salaria
 
 import (
 	"database/sql"
+	"os"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -72,6 +73,112 @@ func TestPDFBoundToCurrentSnapshot(t *testing.T) {
 	check(2, false)
 	_, err = m.Download(profile(1), request)
 	code(t, err, connect.CodeNotFound)
+}
+
+func TestApprovedReplacementsNotify(t *testing.T) {
+	db := database(t)
+	m := &Module{db}
+	if _, err := m.PayrollPermissionsSet(profile(6), connect.NewRequest(&pb.PayrollPermissionsSetRequest{
+		ProfileId: "00000000-0000-4000-8000-000000000008", ExpectedRevision: proto.Int64(0),
+		Grants: []*pb.PayrollGrant{{Permission: unitSummary, UnitId: "nursing"}, {Permission: unitDetail, UnitId: "nursing"}},
+	})); err != nil {
+		t.Fatal(err)
+	}
+	const period = "2026-10"
+	check := func(version uint32, corrected, paidInFull bool) {
+		t.Helper()
+		month, err := m.Month(profile(1), connect.NewRequest(&pb.MonthRequest{Period: period}))
+		if err != nil || len(month.Msg.Documents) != 1 || month.Msg.Documents[0].Version != version ||
+			month.Msg.Documents[0].Corrected != corrected {
+			t.Fatalf("wrong payslip revision or badge: %v, %v", month, err)
+		}
+		overview, err := m.Overview(profile(1), connect.NewRequest(&pb.Empty{}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		notices := overview.Msg.Notices
+		if corrected {
+			if len(notices) != 1 || notices[0].Id != "A" || notices[0].Period != period || notices[0].Version != version {
+				t.Fatalf("wrong notice for revision %d: %v", version, notices)
+			}
+		} else if len(notices) != 0 {
+			t.Fatalf("unexpected notice on first publication: %v", notices)
+		}
+		analytics, err := m.PayrollAnalyticsFetch(profile(8), connect.NewRequest(&pb.PayrollAnalyticsRequest{
+			Period: period, UnitId: "nursing", Roster: true,
+		}))
+		if err != nil || len(analytics.Msg.Documents) != 1 || analytics.Msg.Documents[0].PaidInFull != paidInFull ||
+			analytics.Msg.Documents[0].Corrected != corrected || analytics.Msg.Series[9].HasCorrections != corrected {
+			t.Fatalf("wrong analytics settlement or correction flag: %v, %v", analytics, err)
+		}
+	}
+
+	initial := publish("A", 1, 10000)
+	initial.Document.Period = period
+	initial.Document.Slip.Paid, initial.Document.Slip.Due = proto.Int64(4000), proto.Int64(6000)
+	accept(t, db, initial, "published")
+	check(1, false, false)
+
+	settled := publish("A", 2, 10000)
+	settled.Document.Period = period
+	settled.Document.Slip.Paid, settled.Document.Slip.Due = proto.Int64(10000), proto.Int64(0)
+	settled.Document.Slip.Payments = []*pb.Row{{Id: "balance", Label: "Final payment", Amount: proto.Int64(6000)}}
+	settled = verified(t, db, settled, "%PDF-settlement")
+	accept(t, db, settled, "corrected")
+	accept(t, db, settled, "corrected")
+	replay := settled
+	replay.Key = "duplicate-settlement"
+	accept(t, db, replay, "stale")
+	check(2, true, true)
+	file, err := m.Download(profile(1), connect.NewRequest(&pb.DownloadRequest{Period: period, Id: "A", Version: 2}))
+	if err != nil || string(file.Msg.Pdf) != "%PDF-settlement" {
+		t.Fatalf("settled revision PDF unavailable: %v, %v", file, err)
+	}
+
+	unchanged := settled
+	unchanged.Key, unchanged.PDF = "next-settlement", nil
+	unchanged.Document = proto.CloneOf(settled.Document)
+	unchanged.Document.Version = 3
+	accept(t, db, unchanged, "corrected")
+	check(3, true, true)
+
+	reversed := publish("A", 4, 10000)
+	reversed.Document.Period = period
+	reversed.Document.Slip.Paid, reversed.Document.Slip.Due = proto.Int64(4000), proto.Int64(6000)
+	accept(t, db, reversed, "corrected")
+	check(4, true, false)
+
+	amended := publish("A", 5, 12000)
+	amended.Key = "settled-A-5"
+	amended.Document.Period = period
+	amended.Document.Slip.Paid, amended.Document.Slip.Due = proto.Int64(12000), proto.Int64(0)
+	accept(t, db, amended, "corrected")
+	check(5, true, true)
+
+	// Simulate a volume where the old migration also hid a genuine earnings change.
+	if _, err := db.Exec("UPDATE revisions SET corrected = false WHERE doc='A' AND version IN (2,5)"); err != nil {
+		t.Fatal(err)
+	}
+	migration, err := os.ReadFile("migrations/010.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if _, err := db.Exec(string(migration)); err != nil {
+			t.Fatal(err)
+		}
+		check(5, true, true)
+		var firstCorrected, settledCorrected, validPDF bool
+		if err := db.QueryRow(`SELECT initial.corrected, settled.corrected,
+ pdf_matches(settled.doc,settled.version,settled.period,settled.owner,settled.person,settled.assignment,settled.unit,settled.document,settled.pdf)
+ FROM revisions initial JOIN revisions settled USING (doc)
+ WHERE initial.doc='A' AND initial.version=1 AND settled.version=2`).Scan(&firstCorrected, &settledCorrected, &validPDF); err != nil {
+			t.Fatal(err)
+		}
+		if firstCorrected || !settledCorrected || !validPDF {
+			t.Fatalf("wrong migration result: first corrected=%t settlement corrected=%t valid PDF=%t", firstCorrected, settledCorrected, validPDF)
+		}
+	}
 }
 
 func TestStatusesBelongToAppointments(t *testing.T) {

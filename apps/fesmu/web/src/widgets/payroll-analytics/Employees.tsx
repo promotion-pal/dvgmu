@@ -1,6 +1,6 @@
 import { ChevronRight, Search } from "lucide-react";
 import { Input } from "@/shared/ui/input";
-import { money, titles } from "@/features/salaria/format";
+import { money, paidInFullLabel, titles } from "@/features/salaria/format";
 import { active, roster } from "./aggregate";
 import { fields, type RecordVersion } from "./model";
 import c from "./analytics.module.css";
@@ -43,13 +43,20 @@ export function Employees({
           <span key={k}>{annual && k === "due" ? "Остатки по листкам" : titles[k]}</span>
         ))}
       </div>
-      {people.map(({ person, name, jobs, stats }) => (
+      {people.map(({ person, name, jobs, stats, paidSlips, totalSlips }) => (
         <button key={person} className={c.staff} onClick={() => select(person)}>
           <span>
             <b>{name}</b>
             <span className={c.note}>{jobs}</span>
-            {stats.updated && <span className={c.chip}>Листок обновлён</span>}
-            {stats.incomplete && <span className={c.chip}>Неполные данные</span>}
+            <span className={c.staffChips}>
+              {paidSlips > 0 && (
+                <span className={c.chip} data-payment-status={paidSlips === totalSlips ? "complete" : "partial"}>
+                  {totalSlips === 1 ? paidInFullLabel : `Выплачено ${paidSlips} из ${totalSlips} листков`}
+                </span>
+              )}
+              {stats.updated && <span className={c.chip}>Листок обновлён</span>}
+              {stats.incomplete && <span className={c.chip}>Неполные данные</span>}
+            </span>
           </span>
           {fields.map((k) => (
             <span className={c[k]} key={k}>
