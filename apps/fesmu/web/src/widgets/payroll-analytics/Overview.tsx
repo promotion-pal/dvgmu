@@ -73,7 +73,7 @@ export function Overview({
               <dd>{s.count === null ? "Нет данных" : s.count + " чел."}</dd>
             </div>
             <div>
-              <dt>{annual ? "Среднее на сотрудника за период" : "Среднее начисление"}</dt>
+              <dt>{annual ? "Среднее на сотрудника" : "Среднее начисление"}</dt>
               <dd className={s.mean === null ? c.note : undefined}>
                 {s.waiting || s.partial.add || averageUnavailable
                   ? "Недостаточно данных"

@@ -170,7 +170,7 @@
   margin-top: 19px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px 12px;
+  column-gap: 12px;
 }
 .metrics dd,
 .readout strong {
@@ -409,6 +409,9 @@
 .sectorTable .table {
   min-width: 430px;
 }
+.sectorTable tr > :not(:first-child, :last-child) {
+  text-align: center;
+}
 .sectorTable th[scope="row"] {
   font-weight: 500;
 }
@@ -429,6 +432,25 @@
 .table .chip {
   display: block;
   width: fit-content;
+}
+@container (width > 580px) {
+  .metrics > div {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    align-items: start;
+  }
+  .metrics dd {
+    align-self: baseline;
+  }
+  .metrics .chip {
+    justify-self: start;
+  }
+}
+@container (580px < width < 980px) {
+  .metrics > div:nth-child(n + 4) {
+    padding-top: 18px;
+  }
 }
 @container (min-width:980px) {
   .metrics[data-personal="false"] {
@@ -554,6 +576,7 @@
   text-align: right;
   border-bottom: 1px solid var(--border);
 }
+.categoryTable tr > :nth-child(5) { text-align: center; }
 .categoryTable td { white-space: nowrap; }
 .categoryTable th:first-child { text-align: left; min-width: 190px; }
 .categoryTable th[scope="row"] { font-weight: 500; }
