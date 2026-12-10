@@ -65,6 +65,13 @@ func (m *Module) PayrollAnalyticsFetch(ctx context.Context, in *connect.Request[
 			}
 		}
 		if scope == nil {
+			selected := out.Series[month-1]
+			if p.Annual {
+				selected = out.AnnualSummary
+			}
+			if err := r.payrollCategories(comparisonMonths, selected, out); err != nil {
+				return err
+			}
 			for _, unit := range units {
 				summary := &pb.PayrollSummaryResponse{Period: comparisonPeriod, Unit: unit}
 				if err := r.summarizePayrollMonths(comparisonMonths, unit.Id, summary); err != nil {
@@ -135,6 +142,61 @@ func (r request) payrollPeople(out *pb.PayrollAnalyticsResponse, p *pb.PayrollAn
 	}
 	if p.Person != "" && len(out.Documents) == 0 {
 		return sql.ErrNoRows
+	}
+	return nil
+}
+
+func (r request) payrollCategories(months []string, selected *pb.PayrollSummaryResponse, out *pb.PayrollAnalyticsResponse) error {
+	rows, err := r.tx.QueryContext(r.ctx, `SELECT coalesce(c.category,'unclassified'),d.person,d.document
+ FROM current_documents d LEFT JOIN payroll_assignment_categories c USING (unit,period,person,assignment,owner)
+ WHERE d.active AND d.period=ANY($1::text[]) ORDER BY d.doc`, months)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	groups := make(map[string]*payrollTotals)
+	accumulate := func(code, person string, slip *pb.Payslip) error {
+		if groups[code] == nil {
+			groups[code] = &payrollTotals{people: make(map[string]struct{})}
+		}
+		return groups[code].addSlip(person, slip)
+	}
+	for rows.Next() {
+		var code, person string
+		var wire []byte
+		if err := rows.Scan(&code, &person, &wire); err != nil {
+			return err
+		}
+		var doc pb.Document
+		if err := proto.Unmarshal(wire, &doc); err != nil {
+			return err
+		}
+		if doc.Slip == nil {
+			return errors.New("active payroll document has no payslip")
+		}
+		if err := accumulate(code, person, doc.Slip); err != nil {
+			return err
+		}
+		if code == "pps" || code == "research" {
+			if err := accumulate("npr", person, doc.Slip); err != nil {
+				return err
+			}
+		}
+	}
+	if err := rows.Err(); err != nil || len(groups) == 0 {
+		return err
+	}
+	for _, code := range []string{"npr", "pps", "research", "aup", "support", "technical", "other", "unclassified"} {
+		summary := &pb.PayrollSummaryResponse{Period: selected.Period}
+		if group := groups[code]; group != nil {
+			group.fill(summary, selected.Coverage != pb.PayrollCoverage_PAYROLL_COVERAGE_COMPLETE)
+		} else if code == "other" || code == "unclassified" {
+			continue
+		} else if selected.Coverage == pb.PayrollCoverage_PAYROLL_COVERAGE_COMPLETE {
+			summary.Employees, summary.Add, summary.Take, summary.Due = proto.Int64(0), proto.Int64(0), proto.Int64(0), proto.Int64(0)
+			summary.Coverage = selected.Coverage
+		}
+		out.Categories = append(out.Categories, &pb.PayrollCategorySummary{Code: code, Summary: summary})
 	}
 	return nil
 }

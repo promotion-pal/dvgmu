@@ -18,6 +18,7 @@ import { Picker } from "./Picker";
 import { ComparisonRows, Method, Overview, Warning } from "./Overview";
 import { MonthlyTable, Trend } from "./Trend";
 import { EmployeeDetail } from "./EmployeeDetail";
+import { PersonnelCategories } from "./PersonnelCategories";
 import { Employees } from "./Employees";
 import { active, aggregate } from "./aggregate";
 import type { RecordVersion } from "./model";
@@ -192,6 +193,7 @@ function SummaryDetails({ year, month, annual, unitId, roster, person, restoreFo
       {owner
         ? <Overview name={owner} unit={selected.unit} s={aggregate(docs)} explain={() => setPopup("method")} />
         : <ServerOverview data={selected} annual={annual} explain={() => setPopup("method")} />}
+      {!unitId && <PersonnelCategories rows={state.data.categories} annual={annual} coverage={selected.coverage} />}
       {owner ? (
         <EmployeeDetail docs={docs} />
       ) : (

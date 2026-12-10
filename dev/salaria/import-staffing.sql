@@ -26,4 +26,12 @@ INSERT INTO staffing_assignments(unit, period, sector, source_key, person, assig
 SELECT :'unit', :'period', r.department, r.source_key, l.person, l.assignment, l.owner
 FROM roster_input r JOIN sector_input s ON s.sector=r.department
 LEFT JOIN link_input l USING (source_key);
+\if :{?categories}
+CREATE TEMP TABLE category_input (source_key text PRIMARY KEY REFERENCES link_input, category text NOT NULL) ON COMMIT DROP;
+\copy category_input FROM '/staffing/categories.csv' WITH (FORMAT CSV, HEADER)
+DELETE FROM payroll_assignment_categories WHERE unit=:'unit' AND period=:'period';
+INSERT INTO payroll_assignment_categories(unit,period,person,assignment,owner,category)
+SELECT :'unit', :'period', l.person, l.assignment, l.owner, c.category
+FROM category_input c JOIN link_input l USING(source_key);
+\endif
 COMMIT;

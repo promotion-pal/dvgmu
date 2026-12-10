@@ -353,7 +353,10 @@ func TestPayrollAnalyticsAnnualSummary(t *testing.T) {
 	db := database(t)
 	m := &Module{db}
 	if _, err := db.Exec(`INSERT INTO expected_payroll_periods VALUES
- ('nursing','2026-01'),('it','2026-01'),('nursing','2026-11'),('it','2026-11');`); err != nil {
+ ('nursing','2026-01'),('it','2026-01'),('nursing','2026-11'),('it','2026-11');
+ INSERT INTO payroll_assignment_categories VALUES
+ ('nursing','2026-01','person-a','main','00000000-0000-4000-8000-000000000001','pps'),
+ ('it','2026-11','person-a','second','00000000-0000-4000-8000-000000000001','research');`); err != nil {
 		t.Fatal(err)
 	}
 	artifact := publish("january", 1, 100000)
@@ -390,6 +393,29 @@ func TestPayrollAnalyticsAnnualSummary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	categories := make(map[string]*pb.PayrollSummaryResponse)
+	for _, row := range result.Msg.Categories {
+		categories[row.Code] = row.Summary
+	}
+	npr := categories["npr"]
+	if npr.GetEmployees() != 1 || npr.GetAverageAdd() != 320000 || npr.GetDue() != 70000 ||
+		categories["pps"].GetAdd() != 120000 || categories["research"].GetAdd() != 200000 ||
+		categories["aup"].GetEmployees() != 0 || categories["unclassified"] != nil {
+		t.Fatalf("incorrect annual categories: %v", categories)
+	}
+	march, err := m.PayrollAnalyticsFetch(profile(7), connect.NewRequest(&pb.PayrollAnalyticsRequest{Period: "2026-03"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var unclassified *pb.PayrollSummaryResponse
+	for _, row := range march.Msg.Categories {
+		if row.Code == "unclassified" {
+			unclassified = row.Summary
+		}
+	}
+	if unclassified == nil || unclassified.Add != nil || unclassified.GetDue() != 60000 {
+		t.Fatalf("lost unclassified document with missing accrual: %v", march.Msg.Categories)
+	}
 	year := result.Msg.AnnualSummary
 	if year == nil || year.Period != "2026" || year.GetAdd() != 320000 || year.GetDue() != 70000 || year.GetEmployees() != 1 ||
 		year.PartialAdd || year.GetAverageAdd() != 320000 || !year.HasCorrections || len(result.Msg.Series) != 12 ||
@@ -400,7 +426,7 @@ func TestPayrollAnalyticsAnnualSummary(t *testing.T) {
 		t.Fatalf("comparison should contain only the authorized unit's annual total: %v", result.Msg.Comparison)
 	}
 	unit, err := fetch(8, "nursing")
-	if err != nil || unit.Msg.AnnualSummary.GetAdd() != 120000 || len(unit.Msg.Documents) != 0 {
+	if err != nil || len(unit.Msg.Categories) != 0 || unit.Msg.AnnualSummary.GetAdd() != 120000 || len(unit.Msg.Documents) != 0 {
 		t.Fatalf("unexpected department summary: %v, %v", unit, err)
 	}
 	_, err = fetch(8, "")

@@ -237,6 +237,7 @@ message PayrollAnalyticsResponse {
   repeated PayrollAnalyticsDocument documents = 4;
   PayrollSummaryResponse annual_summary = 5;
   repeated PayrollSectorSummary sectors = 6;
+  repeated PayrollCategorySummary categories = 7; // university summary only
 }
 
 message PayrollSectorSummary {
@@ -310,4 +311,9 @@ message PayslipQuestion {
 message PayslipQuestionsResponse {
   repeated PayslipQuestion entries = 1;
   int64 next = 2;
+}
+
+message PayrollCategorySummary {
+  string code = 1;
+  PayrollSummaryResponse summary = 2;
 }

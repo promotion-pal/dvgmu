@@ -124,8 +124,7 @@ func (r request) summarizePayrollMonths(months []string, unit string, out *pb.Pa
 		return err
 	}
 	defer rows.Close()
-	people := make(map[string]struct{})
-	var add, take, due payrollAmount
+	totals := payrollTotals{people: make(map[string]struct{})}
 	for rows.Next() {
 		var person string
 		var wire []byte
@@ -139,20 +138,14 @@ func (r request) summarizePayrollMonths(months []string, unit string, out *pb.Pa
 		if doc.Slip == nil {
 			return errors.New("active payroll document has no payslip")
 		}
-		people[person] = struct{}{}
-		for _, field := range []struct {
-			total  *payrollAmount
-			amount *int64
-		}{{&add, doc.Slip.Add}, {&take, doc.Slip.Take}, {&due, doc.Slip.Due}} {
-			if err := field.total.accumulate(field.amount); err != nil {
-				return err
-			}
+		if err := totals.addSlip(person, doc.Slip); err != nil {
+			return err
 		}
 	}
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	if len(people) == 0 {
+	if len(totals.people) == 0 {
 		switch {
 		case missing || out.HasRevoked:
 			out.Coverage = pb.PayrollCoverage_PAYROLL_COVERAGE_WAITING
@@ -164,10 +157,34 @@ func (r request) summarizePayrollMonths(months []string, unit string, out *pb.Pa
 		}
 		return nil
 	}
-	count := int64(len(people))
+	totals.fill(out, !confirmed || missing)
+	return nil
+}
+
+type payrollTotals struct {
+	people         map[string]struct{}
+	add, take, due payrollAmount
+}
+
+func (t *payrollTotals) addSlip(person string, slip *pb.Payslip) error {
+	t.people[person] = struct{}{}
+	for _, field := range []struct {
+		total  *payrollAmount
+		amount *int64
+	}{{&t.add, slip.Add}, {&t.take, slip.Take}, {&t.due, slip.Due}} {
+		if err := field.total.accumulate(field.amount); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// fill requires at least one active payslip.
+func (t *payrollTotals) fill(out *pb.PayrollSummaryResponse, incomplete bool) {
+	count := int64(len(t.people))
 	out.Employees = proto.Int64(count)
+	add, take, due := t.add, t.take, t.due
 	out.Add, out.Take, out.Due = add.value(), take.value(), due.value()
-	incomplete := !confirmed || missing
 	out.PartialAdd = add.present && (incomplete || add.unknown)
 	out.PartialTake = take.present && (incomplete || take.unknown)
 	out.PartialDue = due.present && (incomplete || due.unknown)
@@ -179,7 +196,6 @@ func (r request) summarizePayrollMonths(months []string, unit string, out *pb.Pa
 	} else {
 		out.Coverage = pb.PayrollCoverage_PAYROLL_COVERAGE_PARTIAL
 	}
-	return nil
 }
 
 func roundedMean(sum, count int64) int64 {
