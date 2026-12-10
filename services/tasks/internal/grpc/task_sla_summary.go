@@ -2,6 +2,8 @@ package grpc
 
 import (
 	"context"
+	"slices"
+	"strings"
 
 	"connectrpc.com/connect"
 	"dvgmu/tasks/internal/domain/models"
@@ -39,6 +41,29 @@ func (c *TaskController) GetTaskSlaSummary(ctx context.Context, req *connect.Req
 			QueueCode: queue.QueueCode, QueueName: queue.QueueName,
 			Open: queue.Open, Unassigned: queue.Unassigned, Overdue: queue.Overdue,
 		})
+	}
+	ids := make([]string, 0, len(summary.Assignees))
+	for _, assignee := range summary.Assignees {
+		ids = append(ids, assignee.AssigneeID)
+	}
+	profiles, err := c.applicant.LookupDirectoryEntries(ctx, ids)
+	if err != nil {
+		c.log.Warn("could not load analytics assignee profiles", "error", err)
+		response.AssigneeDirectoryUnavailable = true
+	}
+	for _, assignee := range summary.Assignees {
+		profile := profiles[assignee.AssigneeID]
+		employee := &api.TaskAssigneeSummary{
+			FullName: strings.TrimSpace(profile.GetFullName()), Open: assignee.Open, Completed: assignee.Completed,
+			CompletionSeconds: assignee.CompletionSeconds, CompletedWithSla: assignee.CompletedWithSLA,
+			CompletedOnTime: assignee.CompletedOnTime, Ratings: assignee.Ratings, RatingSum: assignee.RatingSum,
+		}
+		for _, employment := range profile.GetEmployees() {
+			if department := int32(employment.GetDepartment()); department != 0 && !slices.Contains(employee.DepartmentCodes, department) {
+				employee.DepartmentCodes = append(employee.DepartmentCodes, department)
+			}
+		}
+		response.Assignees = append(response.Assignees, employee)
 	}
 	response.ActivityInterval = filter.ActivityInterval()
 	response.RatingCounts = make([]int64, 5)

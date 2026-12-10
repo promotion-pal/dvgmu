@@ -34,6 +34,10 @@ func (s *TaskStorage) GetSLASummary(ctx context.Context, actor string, filter mo
 		return summary, err
 	}
 	summary.Queues, err = s.getTaskQueueSummary(ctx, actor, filter, now)
+	if err != nil {
+		return summary, err
+	}
+	summary.Assignees, err = s.getTaskAssigneeSummary(ctx, actor, filter)
 	return summary, err
 }
 
@@ -114,4 +118,22 @@ func (s *TaskStorage) getTaskQueueSummary(ctx context.Context, actor string, fil
 		Group("queues.code, queues.name").Order("overdue DESC, open DESC, queues.name, queues.code").
 		Scan(&queues).Error
 	return queues, err
+}
+
+func (s *TaskStorage) getTaskAssigneeSummary(ctx context.Context, actor string, filter models.TaskSLASummaryFilter) ([]models.TaskAssigneeSummary, error) {
+	var assignees []models.TaskAssigneeSummary
+	err := filterReportDates(s.reportTasks(ctx, actor, filter), filter).
+		Where("tasks.assignee_uuid IS NOT NULL").
+		Select(`tasks.assignee_uuid AS assignee_id,
+			COUNT(*) FILTER (WHERE tasks.completed_at IS NULL) AS open,
+			COUNT(tasks.completed_at) AS completed,
+			COALESCE(SUM(GREATEST(EXTRACT(EPOCH FROM (tasks.completed_at - tasks.created_at)), 0))
+				FILTER (WHERE tasks.completed_at IS NOT NULL), 0) AS completion_seconds,
+			COUNT(*) FILTER (WHERE tasks.completed_at IS NOT NULL AND tasks.sla_due_at IS NOT NULL) AS completed_with_sla,
+			COUNT(*) FILTER (WHERE tasks.completed_at IS NOT NULL
+				AND COALESCE(tasks.result_submitted_at, tasks.completed_at) <= tasks.sla_due_at) AS completed_on_time,
+			COUNT(tasks.result_rating) AS ratings,
+			COALESCE(SUM(tasks.result_rating), 0) AS rating_sum`).
+		Group("tasks.assignee_uuid").Order("tasks.assignee_uuid").Scan(&assignees).Error
+	return assignees, err
 }

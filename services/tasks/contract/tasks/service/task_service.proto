@@ -454,6 +454,21 @@ message GetTaskSlaSummaryResponse {
   int64 result_returns = 15;
   int64 result_disputes = 16;
   repeated TaskQueueSummary queues = 17;
+  repeated TaskAssigneeSummary assignees = 18;
+  bool assignee_directory_unavailable = 19;
+}
+
+message TaskAssigneeSummary {
+  string full_name = 1;
+  // MDM department codes. An employee with multiple departments is listed separately.
+  repeated int32 department_codes = 2;
+  int64 open = 3;
+  int64 completed = 4;
+  double completion_seconds = 5;
+  int64 completed_with_sla = 6;
+  int64 completed_on_time = 7;
+  int64 ratings = 8;
+  int64 rating_sum = 9;
 }
 
 message TaskQueueSummary {

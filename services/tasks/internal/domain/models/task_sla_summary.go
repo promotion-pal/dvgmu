@@ -18,8 +18,9 @@ type TaskQueueSummary struct {
 }
 
 type TaskSLASummary struct {
-	Queues                      []TaskQueueSummary   `gorm:"-"`
-	Activity                    []TaskActivityPeriod `gorm:"-"`
+	Assignees                   []TaskAssigneeSummary `gorm:"-"`
+	Queues                      []TaskQueueSummary    `gorm:"-"`
+	Activity                    []TaskActivityPeriod  `gorm:"-"`
 	TotalTasks                  int64
 	OpenInTime                  int64
 	OpenOverdue                 int64
@@ -60,4 +61,15 @@ func (filter TaskSLASummaryFilter) ActivityInterval() string {
 	default:
 		return "year"
 	}
+}
+
+type TaskAssigneeSummary struct {
+	AssigneeID        string
+	Open              int64
+	Completed         int64
+	CompletionSeconds float64
+	CompletedWithSLA  int64
+	CompletedOnTime   int64
+	Ratings           int64
+	RatingSum         int64
 }

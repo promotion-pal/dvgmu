@@ -8,6 +8,7 @@ import { CommonError } from "@/shared/components/state";
 import { dictionaryCard, dictionaryPage } from "./dictionary-shared";
 import { queueTaskScopes, readId, readTaskFilters } from "./read-task-filters";
 import { TaskAnalyticsCharts } from "./task-analytics-charts";
+import { TaskDepartmentAnalytics } from "./task-department-analytics";
 import { TaskFilters } from "./task-filters";
 import { formatResponseTime } from "./task-sla";
 import { useTaskRequest } from "./use-task-request";
@@ -62,6 +63,7 @@ function Summary({ query }: { query: string }) {
   return (
     <div className="space-y-4">
       <TaskAnalyticsCharts summary={summary} />
+      <TaskDepartmentAnalytics assignees={summary.assignees} unavailable={summary.assigneeDirectoryUnavailable} />
       <QueueSummary queues={summary.queues} query={query} />
       <h2 className="text-lg font-semibold">Сводка SLA по дате подачи</h2>
       <dl className={`${dictionaryCard} grid gap-4 sm:grid-cols-3`} aria-label="Движение заявок">

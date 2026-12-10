@@ -50,23 +50,41 @@ func (r *ApplicantResolver) SearchActiveEmployees(ctx context.Context, query str
 
 // LookupUserNames reads only the names needed for a page of already authorized tasks.
 func (r *ApplicantResolver) LookupUserNames(ctx context.Context, ids []string) map[string]string {
-	if len(ids) == 0 || r.directory == nil {
-		return nil
-	}
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
-	defer cancel()
-	response, err := r.directory.UserDirectoryFetch(ctx, connect.NewRequest(&mdm.UserDirectoryFetchRequest{
-		UserUuids: ids, Limit: int32(len(ids)),
-	}))
+	profiles, err := r.LookupDirectoryEntries(ctx, ids)
 	if err != nil {
 		r.log.Warn("could not load task assignee names from MDM", "error", err)
 		return nil
 	}
-	names := make(map[string]string, len(response.Msg.Users))
-	for _, user := range response.Msg.Users {
-		names[user.Uuid] = strings.TrimSpace(user.FullName)
+	names := make(map[string]string, len(profiles))
+	for id, user := range profiles {
+		names[id] = strings.TrimSpace(user.FullName)
 	}
 	return names
+}
+
+// LookupDirectoryEntries resolves profiles for already authorized task assignees.
+func (r *ApplicantResolver) LookupDirectoryEntries(ctx context.Context, ids []string) (map[string]*mdm.UserDirectoryEntry, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	if r.directory == nil {
+		return nil, errors.New("employee directory is not configured")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	profiles := make(map[string]*mdm.UserDirectoryEntry, len(ids))
+	for batch := range slices.Chunk(ids, 200) {
+		response, err := r.directory.UserDirectoryFetch(ctx, connect.NewRequest(&mdm.UserDirectoryFetchRequest{
+			UserUuids: batch, Limit: int32(len(batch)),
+		}))
+		if err != nil {
+			return nil, err
+		}
+		for _, user := range response.Msg.Users {
+			profiles[user.Uuid] = user
+		}
+	}
+	return profiles, nil
 }
 
 func (r *ApplicantResolver) Resolve(ctx context.Context, header http.Header) (Applicant, error) {
