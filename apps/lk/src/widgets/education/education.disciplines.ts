@@ -7,11 +7,17 @@ export type EducationDiscipline = {
   subject: string;
 };
 
-function course(facultyCode: UserStudentFaculty, course: number, subjects: string[]): EducationDiscipline[] {
+// Match curriculum entries to MDM student courses; only medical and pediatric
+// use the same course numbering as the source curriculum.
+function course(facultyCode: UserStudentFaculty, curriculumCourse: number, subjects: string[]): EducationDiscipline[] {
+  const offset = facultyCode === UserStudentFaculty.MEDICAL || facultyCode === UserStudentFaculty.PEDIATRIC
+    ? 0
+    : -1;
+  const course = Math.max(1, curriculumCourse + offset);
   return subjects.map((subject) => ({ facultyCode, course, semester: course * 2 - 1, subject }));
 }
 
-// Transcribed from the winter curriculum document. Course and semester follow its 1/1 … 6/11 columns.
+// Transcribed from the winter curriculum document (columns 1/1 … 6/11).
 export const educationDisciplineCatalog: EducationDiscipline[] = [
   ...course(UserStudentFaculty.MEDICAL, 1, ["Основы общего ухода за больными"]),
   ...course(UserStudentFaculty.MEDICAL, 2, ["Анатомия", "Гистология, эмбриология, цитология"]),
