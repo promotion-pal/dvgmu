@@ -11,7 +11,7 @@ import (
 	api "fesmu/contract/tasks/service"
 )
 
-func (c *ServiceSettingsController) checkRoomAdmin(ctx context.Context, header http.Header) error {
+func (c *ServiceSettingsController) checkSettingsAdmin(ctx context.Context, header http.Header) error {
 	if c.requireAdmin == nil {
 		return connect.NewError(connect.CodeUnimplemented, errors.New("session authentication is not configured"))
 	}
@@ -33,7 +33,7 @@ func (c *ServiceSettingsController) ListAvailableRooms(ctx context.Context, req 
 }
 
 func (c *ServiceSettingsController) GetServiceRooms(ctx context.Context, req *connect.Request[api.GetServiceRoomsRequest]) (*connect.Response[api.GetServiceRoomsResponse], error) {
-	if err := c.checkRoomAdmin(ctx, req.Header()); err != nil {
+	if err := c.checkSettingsAdmin(ctx, req.Header()); err != nil {
 		return nil, err
 	}
 	mode, rooms, err := c.service.GetRooms(ctx, req.Msg.ServiceId)
@@ -44,7 +44,7 @@ func (c *ServiceSettingsController) GetServiceRooms(ctx context.Context, req *co
 }
 
 func (c *ServiceSettingsController) UpdateServiceRooms(ctx context.Context, req *connect.Request[api.UpdateServiceRoomsRequest]) (*connect.Response[api.GetServiceRoomsResponse], error) {
-	if err := c.checkRoomAdmin(ctx, req.Header()); err != nil {
+	if err := c.checkSettingsAdmin(ctx, req.Header()); err != nil {
 		return nil, err
 	}
 	mode := roomModeFromRequest(req.Msg.Mode, len(req.Msg.RoomIds))

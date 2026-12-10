@@ -136,6 +136,7 @@ message GetMyTaskHistoryResponse {
 message QueueTasksCursor {
   google.protobuf.Timestamp created_at = 1;
   string uuid = 2;
+  optional int64 priority_order = 3;
 }
 
 message ListQueueTasksRequest {
@@ -152,6 +153,7 @@ message ListQueueTasksRequest {
   google.protobuf.Timestamp created_before = 8;
   optional int64 direction_id = 9;
   QueueTaskScope scope = 10;
+  bool priority_first = 11;
 }
 
 enum QueueTaskScope {
@@ -179,7 +181,7 @@ message QueueTaskListItem {
 }
 
 message ListQueueTasksResponse {
-  // Ordered by creation time and UUID, newest first.
+  // Newest first within the requested ordering.
   repeated QueueTaskListItem tasks = 1;
   QueueTasksCursor next_cursor = 2;
 }

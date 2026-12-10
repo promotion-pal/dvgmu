@@ -9,6 +9,7 @@ const (
 )
 
 type Service struct {
+	AutoPriorityRules    string          `gorm:"type:jsonb;not null;default:'{}'"`
 	RoomMode             ServiceRoomMode `gorm:"type:text;not null;default:none;check:services_room_mode_check,room_mode IN ('none','any','selected')"`
 	ID                   int64           `gorm:"primaryKey;autoIncrement;index:services_direction_id_idx,priority:2"`
 	DirectionID          int64           `gorm:"not null;uniqueIndex:services_direction_code_key,priority:1;index:services_direction_id_idx,priority:1"`

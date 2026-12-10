@@ -215,8 +215,18 @@ func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskL
 	if filter.CreatedBefore != nil {
 		query = query.Where("tasks.created_at < ?", *filter.CreatedBefore)
 	}
+	const priorityOrder = "COALESCE(priorities.sort_order::bigint, -2147483649)"
+	if filter.PriorityFirst {
+		query = query.Select(taskSummaryColumns + ", " + priorityOrder + " AS priority_order").
+			Order(priorityOrder + " DESC")
+	}
 	if after != nil {
-		query = query.Where("(tasks.created_at, tasks.uuid) < (?, CAST(? AS uuid))", after.CreatedAt, after.UUID)
+		if filter.PriorityFirst {
+			query = query.Where("("+priorityOrder+", tasks.created_at, tasks.uuid) < (?, ?, CAST(? AS uuid))",
+				*after.PriorityOrder, after.CreatedAt, after.UUID)
+		} else {
+			query = query.Where("(tasks.created_at, tasks.uuid) < (?, CAST(? AS uuid))", after.CreatedAt, after.UUID)
+		}
 	}
 	err := query.Order("tasks.created_at DESC, tasks.uuid DESC").Limit(limit).Find(&tasks).Error
 	return tasks, err
@@ -239,7 +249,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		}
 
 		var service models.Service
-		if err := tx.Select("id", "direction_id", "active", "sla_completion_minutes", "room_mode").Clauses(clause.Locking{Strength: "SHARE"}).
+		if err := tx.Select("id", "direction_id", "active", "sla_completion_minutes", "room_mode", "auto_priority_rules").Clauses(clause.Locking{Strength: "SHARE"}).
 			Take(&service, serviceID).Error; err != nil {
 			return err
 		}
@@ -305,7 +315,11 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		task.ServiceID = &serviceID
 		task.DirectionID = &service.DirectionID
 		task.StatusID = &settings.InitialStatusID
-		task.PriorityID = &settings.DefaultPriorityID
+		priorityID, err := resolveAutoPriority(tx, service.AutoPriorityRules, form.Schema, task.ExtraFields, settings.DefaultPriorityID)
+		if err != nil {
+			return err
+		}
+		task.PriorityID = &priorityID
 		if formVersion != 0 {
 			task.FormVersion = &formVersion
 		}

@@ -33,6 +33,12 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// ServiceSettingsServiceGetAutoPriorityRulesProcedure is the fully-qualified name of the
+	// ServiceSettingsService's GetAutoPriorityRules RPC.
+	ServiceSettingsServiceGetAutoPriorityRulesProcedure = "/tasks.service.ServiceSettingsService/GetAutoPriorityRules"
+	// ServiceSettingsServiceUpdateAutoPriorityRulesProcedure is the fully-qualified name of the
+	// ServiceSettingsService's UpdateAutoPriorityRules RPC.
+	ServiceSettingsServiceUpdateAutoPriorityRulesProcedure = "/tasks.service.ServiceSettingsService/UpdateAutoPriorityRules"
 	// ServiceSettingsServiceListAvailableRoomsProcedure is the fully-qualified name of the
 	// ServiceSettingsService's ListAvailableRooms RPC.
 	ServiceSettingsServiceListAvailableRoomsProcedure = "/tasks.service.ServiceSettingsService/ListAvailableRooms"
@@ -88,6 +94,8 @@ const (
 
 // ServiceSettingsServiceClient is a client for the tasks.service.ServiceSettingsService service.
 type ServiceSettingsServiceClient interface {
+	GetAutoPriorityRules(context.Context, *connect.Request[service.GetAutoPriorityRulesRequest]) (*connect.Response[service.AutoPriorityRules], error)
+	UpdateAutoPriorityRules(context.Context, *connect.Request[service.UpdateAutoPriorityRulesRequest]) (*connect.Response[service.AutoPriorityRules], error)
 	ListAvailableRooms(context.Context, *connect.Request[service.ListAvailableRoomsRequest]) (*connect.Response[service.ListAvailableRoomsResponse], error)
 	GetServiceRooms(context.Context, *connect.Request[service.GetServiceRoomsRequest]) (*connect.Response[service.GetServiceRoomsResponse], error)
 	UpdateServiceRooms(context.Context, *connect.Request[service.UpdateServiceRoomsRequest]) (*connect.Response[service.GetServiceRoomsResponse], error)
@@ -118,6 +126,18 @@ func NewServiceSettingsServiceClient(httpClient connect.HTTPClient, baseURL stri
 	baseURL = strings.TrimRight(baseURL, "/")
 	serviceSettingsServiceMethods := service.File_tasks_service_service_settings_service_proto.Services().ByName("ServiceSettingsService").Methods()
 	return &serviceSettingsServiceClient{
+		getAutoPriorityRules: connect.NewClient[service.GetAutoPriorityRulesRequest, service.AutoPriorityRules](
+			httpClient,
+			baseURL+ServiceSettingsServiceGetAutoPriorityRulesProcedure,
+			connect.WithSchema(serviceSettingsServiceMethods.ByName("GetAutoPriorityRules")),
+			connect.WithClientOptions(opts...),
+		),
+		updateAutoPriorityRules: connect.NewClient[service.UpdateAutoPriorityRulesRequest, service.AutoPriorityRules](
+			httpClient,
+			baseURL+ServiceSettingsServiceUpdateAutoPriorityRulesProcedure,
+			connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateAutoPriorityRules")),
+			connect.WithClientOptions(opts...),
+		),
 		listAvailableRooms: connect.NewClient[service.ListAvailableRoomsRequest, service.ListAvailableRoomsResponse](
 			httpClient,
 			baseURL+ServiceSettingsServiceListAvailableRoomsProcedure,
@@ -225,6 +245,8 @@ func NewServiceSettingsServiceClient(httpClient connect.HTTPClient, baseURL stri
 
 // serviceSettingsServiceClient implements ServiceSettingsServiceClient.
 type serviceSettingsServiceClient struct {
+	getAutoPriorityRules          *connect.Client[service.GetAutoPriorityRulesRequest, service.AutoPriorityRules]
+	updateAutoPriorityRules       *connect.Client[service.UpdateAutoPriorityRulesRequest, service.AutoPriorityRules]
 	listAvailableRooms            *connect.Client[service.ListAvailableRoomsRequest, service.ListAvailableRoomsResponse]
 	getServiceRooms               *connect.Client[service.GetServiceRoomsRequest, service.GetServiceRoomsResponse]
 	updateServiceRooms            *connect.Client[service.UpdateServiceRoomsRequest, service.GetServiceRoomsResponse]
@@ -242,6 +264,16 @@ type serviceSettingsServiceClient struct {
 	updateResultReviewSettings    *connect.Client[service.UpdateResultReviewSettingsRequest, service.UpdateResultReviewSettingsResponse]
 	getResultDisputeSettings      *connect.Client[service.GetResultDisputeSettingsRequest, service.GetResultDisputeSettingsResponse]
 	updateResultDisputeSettings   *connect.Client[service.UpdateResultDisputeSettingsRequest, service.UpdateResultDisputeSettingsResponse]
+}
+
+// GetAutoPriorityRules calls tasks.service.ServiceSettingsService.GetAutoPriorityRules.
+func (c *serviceSettingsServiceClient) GetAutoPriorityRules(ctx context.Context, req *connect.Request[service.GetAutoPriorityRulesRequest]) (*connect.Response[service.AutoPriorityRules], error) {
+	return c.getAutoPriorityRules.CallUnary(ctx, req)
+}
+
+// UpdateAutoPriorityRules calls tasks.service.ServiceSettingsService.UpdateAutoPriorityRules.
+func (c *serviceSettingsServiceClient) UpdateAutoPriorityRules(ctx context.Context, req *connect.Request[service.UpdateAutoPriorityRulesRequest]) (*connect.Response[service.AutoPriorityRules], error) {
+	return c.updateAutoPriorityRules.CallUnary(ctx, req)
 }
 
 // ListAvailableRooms calls tasks.service.ServiceSettingsService.ListAvailableRooms.
@@ -335,6 +367,8 @@ func (c *serviceSettingsServiceClient) UpdateResultDisputeSettings(ctx context.C
 // ServiceSettingsServiceHandler is an implementation of the tasks.service.ServiceSettingsService
 // service.
 type ServiceSettingsServiceHandler interface {
+	GetAutoPriorityRules(context.Context, *connect.Request[service.GetAutoPriorityRulesRequest]) (*connect.Response[service.AutoPriorityRules], error)
+	UpdateAutoPriorityRules(context.Context, *connect.Request[service.UpdateAutoPriorityRulesRequest]) (*connect.Response[service.AutoPriorityRules], error)
 	ListAvailableRooms(context.Context, *connect.Request[service.ListAvailableRoomsRequest]) (*connect.Response[service.ListAvailableRoomsResponse], error)
 	GetServiceRooms(context.Context, *connect.Request[service.GetServiceRoomsRequest]) (*connect.Response[service.GetServiceRoomsResponse], error)
 	UpdateServiceRooms(context.Context, *connect.Request[service.UpdateServiceRoomsRequest]) (*connect.Response[service.GetServiceRoomsResponse], error)
@@ -361,6 +395,18 @@ type ServiceSettingsServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewServiceSettingsServiceHandler(svc ServiceSettingsServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	serviceSettingsServiceMethods := service.File_tasks_service_service_settings_service_proto.Services().ByName("ServiceSettingsService").Methods()
+	serviceSettingsServiceGetAutoPriorityRulesHandler := connect.NewUnaryHandler(
+		ServiceSettingsServiceGetAutoPriorityRulesProcedure,
+		svc.GetAutoPriorityRules,
+		connect.WithSchema(serviceSettingsServiceMethods.ByName("GetAutoPriorityRules")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serviceSettingsServiceUpdateAutoPriorityRulesHandler := connect.NewUnaryHandler(
+		ServiceSettingsServiceUpdateAutoPriorityRulesProcedure,
+		svc.UpdateAutoPriorityRules,
+		connect.WithSchema(serviceSettingsServiceMethods.ByName("UpdateAutoPriorityRules")),
+		connect.WithHandlerOptions(opts...),
+	)
 	serviceSettingsServiceListAvailableRoomsHandler := connect.NewUnaryHandler(
 		ServiceSettingsServiceListAvailableRoomsProcedure,
 		svc.ListAvailableRooms,
@@ -465,6 +511,10 @@ func NewServiceSettingsServiceHandler(svc ServiceSettingsServiceHandler, opts ..
 	)
 	return "/tasks.service.ServiceSettingsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case ServiceSettingsServiceGetAutoPriorityRulesProcedure:
+			serviceSettingsServiceGetAutoPriorityRulesHandler.ServeHTTP(w, r)
+		case ServiceSettingsServiceUpdateAutoPriorityRulesProcedure:
+			serviceSettingsServiceUpdateAutoPriorityRulesHandler.ServeHTTP(w, r)
 		case ServiceSettingsServiceListAvailableRoomsProcedure:
 			serviceSettingsServiceListAvailableRoomsHandler.ServeHTTP(w, r)
 		case ServiceSettingsServiceGetServiceRoomsProcedure:
@@ -507,6 +557,14 @@ func NewServiceSettingsServiceHandler(svc ServiceSettingsServiceHandler, opts ..
 
 // UnimplementedServiceSettingsServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedServiceSettingsServiceHandler struct{}
+
+func (UnimplementedServiceSettingsServiceHandler) GetAutoPriorityRules(context.Context, *connect.Request[service.GetAutoPriorityRulesRequest]) (*connect.Response[service.AutoPriorityRules], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.GetAutoPriorityRules is not implemented"))
+}
+
+func (UnimplementedServiceSettingsServiceHandler) UpdateAutoPriorityRules(context.Context, *connect.Request[service.UpdateAutoPriorityRulesRequest]) (*connect.Response[service.AutoPriorityRules], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.UpdateAutoPriorityRules is not implemented"))
+}
 
 func (UnimplementedServiceSettingsServiceHandler) ListAvailableRooms(context.Context, *connect.Request[service.ListAvailableRoomsRequest]) (*connect.Response[service.ListAvailableRoomsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceSettingsService.ListAvailableRooms is not implemented"))

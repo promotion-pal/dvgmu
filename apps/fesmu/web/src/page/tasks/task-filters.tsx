@@ -17,7 +17,7 @@ const dateFilters = [
   { name: "createdTo", label: "Дата подачи по" },
 ] as const;
 type DateFilterName = typeof dateFilters[number]["name"];
-type FilterName = typeof dictionaryFilters[number]["name"] | DateFilterName | "scope";
+type FilterName = typeof dictionaryFilters[number]["name"] | DateFilterName | "scope" | "sort";
 type DateRange = Record<DateFilterName, string>;
 
 export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: string; forSlaReport?: boolean }) {
@@ -56,7 +56,7 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
 
   function reset() {
     setDateDraft(undefined);
-    apply({ ...((forSlaReport || queueCode) && { directionId: "" }), ...(queueCode && { scope: "" }), serviceId: "", statusId: "", priorityId: "", createdFrom: "", createdTo: "" });
+    apply({ ...((forSlaReport || queueCode) && { directionId: "" }), ...(queueCode && { scope: "", sort: "" }), serviceId: "", statusId: "", priorityId: "", createdFrom: "", createdTo: "" });
   }
 
   return (
@@ -105,7 +105,16 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
           Начало периода должно быть не позже его окончания.
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-end gap-2">
+        {queueCode && (
+          <label className="grid gap-1.5 text-sm font-medium">
+            Сортировка
+            <select className={selectClass} value={params.get("sort") ?? ""} onChange={(event) => apply({ sort: event.currentTarget.value })}>
+              <option value="">Сначала новые</option>
+              <option value="priority">Сначала срочные</option>
+            </select>
+          </label>
+        )}
         <Button type="button" variant="ghost" size="sm" onClick={reset}>Сбросить</Button>
       </div>
     </section>

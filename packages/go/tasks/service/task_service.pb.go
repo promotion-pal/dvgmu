@@ -903,6 +903,7 @@ type QueueTasksCursor struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	Uuid          string                 `protobuf:"bytes,2,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	PriorityOrder *int64                 `protobuf:"varint,3,opt,name=priority_order,json=priorityOrder,proto3,oneof" json:"priority_order,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -951,6 +952,13 @@ func (x *QueueTasksCursor) GetUuid() string {
 	return ""
 }
 
+func (x *QueueTasksCursor) GetPriorityOrder() int64 {
+	if x != nil && x.PriorityOrder != nil {
+		return *x.PriorityOrder
+	}
+	return 0
+}
+
 type ListQueueTasksRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	QueueCode string                 `protobuf:"bytes,1,opt,name=queue_code,json=queueCode,proto3" json:"queue_code,omitempty"`
@@ -966,6 +974,7 @@ type ListQueueTasksRequest struct {
 	CreatedBefore *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=created_before,json=createdBefore,proto3" json:"created_before,omitempty"`
 	DirectionId   *int64                 `protobuf:"varint,9,opt,name=direction_id,json=directionId,proto3,oneof" json:"direction_id,omitempty"`
 	Scope         QueueTaskScope         `protobuf:"varint,10,opt,name=scope,proto3,enum=tasks.service.QueueTaskScope" json:"scope,omitempty"`
+	PriorityFirst bool                   `protobuf:"varint,11,opt,name=priority_first,json=priorityFirst,proto3" json:"priority_first,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1068,6 +1077,13 @@ func (x *ListQueueTasksRequest) GetScope() QueueTaskScope {
 		return x.Scope
 	}
 	return QueueTaskScope_QUEUE_TASK_SCOPE_UNSPECIFIED
+}
+
+func (x *ListQueueTasksRequest) GetPriorityFirst() bool {
+	if x != nil {
+		return x.PriorityFirst
+	}
+	return false
 }
 
 type QueueTaskListItem struct {
@@ -1220,7 +1236,7 @@ func (x *QueueTaskListItem) GetAssigneeFullName() string {
 
 type ListQueueTasksResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Ordered by creation time and UUID, newest first.
+	// Newest first within the requested ordering.
 	Tasks         []*QueueTaskListItem `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
 	NextCursor    *QueueTasksCursor    `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -5577,11 +5593,13 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\x06intake\x18\x04 \x01(\v2\x19.tasks.service.TaskIntakeR\x06intakeB\t\n" +
 	"\a_reason\"U\n" +
 	"\x18GetMyTaskHistoryResponse\x129\n" +
-	"\x06events\x18\x01 \x03(\v2!.tasks.service.MyTaskHistoryEventR\x06events\"a\n" +
+	"\x06events\x18\x01 \x03(\v2!.tasks.service.MyTaskHistoryEventR\x06events\"\xa0\x01\n" +
 	"\x10QueueTasksCursor\x129\n" +
 	"\n" +
 	"created_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x12\n" +
-	"\x04uuid\x18\x02 \x01(\tR\x04uuid\"\x93\x04\n" +
+	"\x04uuid\x18\x02 \x01(\tR\x04uuid\x12*\n" +
+	"\x0epriority_order\x18\x03 \x01(\x03H\x00R\rpriorityOrder\x88\x01\x01B\x11\n" +
+	"\x0f_priority_order\"\xba\x04\n" +
 	"\x15ListQueueTasksRequest\x12\x1d\n" +
 	"\n" +
 	"queue_code\x18\x01 \x01(\tR\tqueueCode\x12\x1b\n" +
@@ -5596,7 +5614,8 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\x0ecreated_before\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\rcreatedBefore\x12&\n" +
 	"\fdirection_id\x18\t \x01(\x03H\x03R\vdirectionId\x88\x01\x01\x123\n" +
 	"\x05scope\x18\n" +
-	" \x01(\x0e2\x1d.tasks.service.QueueTaskScopeR\x05scopeB\r\n" +
+	" \x01(\x0e2\x1d.tasks.service.QueueTaskScopeR\x05scope\x12%\n" +
+	"\x0epriority_first\x18\v \x01(\bR\rpriorityFirstB\r\n" +
 	"\v_service_idB\f\n" +
 	"\n" +
 	"_status_idB\x0e\n" +
@@ -6287,6 +6306,7 @@ func file_tasks_service_task_service_proto_init() {
 	file_tasks_service_task_service_proto_msgTypes[3].OneofWrappers = []any{}
 	file_tasks_service_task_service_proto_msgTypes[7].OneofWrappers = []any{}
 	file_tasks_service_task_service_proto_msgTypes[9].OneofWrappers = []any{}
+	file_tasks_service_task_service_proto_msgTypes[11].OneofWrappers = []any{}
 	file_tasks_service_task_service_proto_msgTypes[12].OneofWrappers = []any{}
 	file_tasks_service_task_service_proto_msgTypes[13].OneofWrappers = []any{}
 	file_tasks_service_task_service_proto_msgTypes[16].OneofWrappers = []any{}

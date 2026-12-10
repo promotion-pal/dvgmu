@@ -39,6 +39,7 @@ export function readQueueTaskFilters(query: string) {
   return {
     ...readTaskFilters(query),
     directionId: readId(params, "directionId"),
+    priorityFirst: params.get("sort") === "priority",
     scope: queueTaskScopes.find(({ key }) => key === params.get("scope"))?.scope,
   };
 }

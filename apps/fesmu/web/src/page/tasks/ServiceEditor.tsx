@@ -32,6 +32,7 @@ import {
   type TransitionKind,
 } from "./service-transition-settings";
 import { NewServiceTransitions, ServiceTransitions } from "./service-transitions";
+import { AutoPrioritySettings } from "./auto-priority-settings";
 import { ServiceRoomsSettings } from "./service-rooms-settings";
 import { ServiceWorkflowSettings } from "./service-workflow-settings";
 
@@ -396,6 +397,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
         <>
           <ServiceTransitions serviceId={service.id} statuses={statuses} />
           <ServiceRoomsSettings key={String(service.id)} serviceId={service.id} />
+          <AutoPrioritySettings serviceId={service.id} fields={configuration?.form?.fields ?? []} priorities={priorities} />
           <ServiceWorkflowSettings serviceId={service.id} statuses={statuses} />
         </>
       )}

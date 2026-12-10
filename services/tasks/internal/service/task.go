@@ -131,6 +131,9 @@ func (s *TaskService) ListQueue(ctx context.Context, viewerID, queueCode string,
 	if !validQueueLookupCode(queueCode) {
 		return nil, nil, fmt.Errorf("%w: provide a valid queue_code", ErrInvalidTask)
 	}
+	if after != nil && (after.PriorityOrder != nil) != filter.PriorityFirst {
+		return nil, nil, fmt.Errorf("%w: cursor does not match the queue ordering", ErrInvalidTask)
+	}
 	limit, err := taskListPageSize(filter, pageSize)
 	if err != nil {
 		return nil, nil, err
@@ -140,6 +143,9 @@ func (s *TaskService) ListQueue(ctx context.Context, viewerID, queueCode string,
 		return nil, nil, err
 	}
 	page, next := taskListPage(tasks, limit)
+	if next != nil && filter.PriorityFirst {
+		next.PriorityOrder = &page[len(page)-1].PriorityOrder
+	}
 	return page, next, nil
 }
 

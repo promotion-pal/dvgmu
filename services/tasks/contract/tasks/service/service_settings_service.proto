@@ -3,6 +3,8 @@ syntax = "proto3";
 package tasks.service;
 
 service ServiceSettingsService {
+  rpc GetAutoPriorityRules(GetAutoPriorityRulesRequest) returns (AutoPriorityRules);
+  rpc UpdateAutoPriorityRules(UpdateAutoPriorityRulesRequest) returns (AutoPriorityRules);
   rpc ListAvailableRooms(ListAvailableRoomsRequest) returns (ListAvailableRoomsResponse);
   rpc GetServiceRooms(GetServiceRoomsRequest) returns (GetServiceRoomsResponse);
   rpc UpdateServiceRooms(UpdateServiceRoomsRequest) returns (GetServiceRoomsResponse);
@@ -225,4 +227,32 @@ message UpdateServiceRoomsRequest {
   // At most 100 unique rooms. Required only in SELECTED mode.
   repeated string room_ids = 2;
   ServiceRoomMode mode = 3;
+}
+
+message GetAutoPriorityRulesRequest {
+  int64 service_id = 1;
+}
+
+message UpdateAutoPriorityRulesRequest {
+  int64 service_id = 1;
+  AutoPriorityRules config = 2;
+}
+
+message AutoPriorityRules {
+  // First matching rule with an active priority wins.
+  repeated AutoPriorityRule rules = 1;
+}
+
+message AutoPriorityRule {
+  int64 priority_id = 1;
+  // All conditions must match.
+  repeated AutoPriorityCondition conditions = 2;
+}
+
+message AutoPriorityCondition {
+  string field_code = 1;
+  oneof value {
+    string option_code = 2;
+    bool boolean_value = 3;
+  }
 }

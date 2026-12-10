@@ -101,6 +101,7 @@ func (c *TaskController) ListQueueTasks(ctx context.Context, req *connect.Reques
 		return nil, err
 	}
 	filter.DirectionID = req.Msg.DirectionId
+	filter.PriorityFirst = req.Msg.PriorityFirst
 	switch req.Msg.Scope {
 	case api.QueueTaskScope_QUEUE_TASK_SCOPE_UNSPECIFIED:
 	case api.QueueTaskScope_QUEUE_TASK_SCOPE_OPEN:
@@ -118,6 +119,7 @@ func (c *TaskController) ListQueueTasks(ctx context.Context, req *connect.Reques
 		if err != nil {
 			return nil, err
 		}
+		after.PriorityOrder = req.Msg.After.PriorityOrder
 	}
 
 	tasks, next, err := c.service.ListQueue(ctx, viewer.ID, req.Msg.QueueCode, filter, after, req.Msg.PageSize)
@@ -153,7 +155,7 @@ func (c *TaskController) ListQueueTasks(ctx context.Context, req *connect.Reques
 		response.Tasks = append(response.Tasks, message)
 	}
 	if next != nil {
-		response.NextCursor = &api.QueueTasksCursor{CreatedAt: timestamppb.New(next.CreatedAt), Uuid: next.UUID}
+		response.NextCursor = &api.QueueTasksCursor{CreatedAt: timestamppb.New(next.CreatedAt), Uuid: next.UUID, PriorityOrder: next.PriorityOrder}
 	}
 	return connect.NewResponse(response), nil
 }

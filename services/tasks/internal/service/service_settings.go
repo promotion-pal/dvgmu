@@ -6,6 +6,7 @@ import (
 
 	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/storage"
+	api "fesmu/contract/tasks/service"
 )
 
 var ErrInvalidServiceSettings = errors.New("provide positive service, status and priority IDs")
@@ -75,4 +76,12 @@ func (s *ServiceSettingsService) UpdateCompleteTransition(ctx context.Context, s
 		transition.ServiceID = serviceID
 	}
 	return s.storage.UpdateCompleteTransition(ctx, serviceID, transition)
+}
+
+func (s *ServiceSettingsService) GetAutoPriorityRules(ctx context.Context, serviceID int64) (*api.AutoPriorityRules, error) {
+	return s.storage.GetAutoPriorityRules(ctx, serviceID)
+}
+
+func (s *ServiceSettingsService) UpdateAutoPriorityRules(ctx context.Context, serviceID int64, config *api.AutoPriorityRules) error {
+	return s.storage.UpdateAutoPriorityRules(ctx, serviceID, config)
 }

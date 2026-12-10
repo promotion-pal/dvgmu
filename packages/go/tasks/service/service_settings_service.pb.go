@@ -2046,6 +2046,290 @@ func (x *UpdateServiceRoomsRequest) GetMode() ServiceRoomMode {
 	return ServiceRoomMode_SERVICE_ROOM_MODE_UNSPECIFIED
 }
 
+type GetAutoPriorityRulesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServiceId     int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAutoPriorityRulesRequest) Reset() {
+	*x = GetAutoPriorityRulesRequest{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAutoPriorityRulesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAutoPriorityRulesRequest) ProtoMessage() {}
+
+func (x *GetAutoPriorityRulesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAutoPriorityRulesRequest.ProtoReflect.Descriptor instead.
+func (*GetAutoPriorityRulesRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *GetAutoPriorityRulesRequest) GetServiceId() int64 {
+	if x != nil {
+		return x.ServiceId
+	}
+	return 0
+}
+
+type UpdateAutoPriorityRulesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServiceId     int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
+	Config        *AutoPriorityRules     `protobuf:"bytes,2,opt,name=config,proto3" json:"config,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateAutoPriorityRulesRequest) Reset() {
+	*x = UpdateAutoPriorityRulesRequest{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateAutoPriorityRulesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateAutoPriorityRulesRequest) ProtoMessage() {}
+
+func (x *UpdateAutoPriorityRulesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateAutoPriorityRulesRequest.ProtoReflect.Descriptor instead.
+func (*UpdateAutoPriorityRulesRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *UpdateAutoPriorityRulesRequest) GetServiceId() int64 {
+	if x != nil {
+		return x.ServiceId
+	}
+	return 0
+}
+
+func (x *UpdateAutoPriorityRulesRequest) GetConfig() *AutoPriorityRules {
+	if x != nil {
+		return x.Config
+	}
+	return nil
+}
+
+type AutoPriorityRules struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// First matching rule with an active priority wins.
+	Rules         []*AutoPriorityRule `protobuf:"bytes,1,rep,name=rules,proto3" json:"rules,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AutoPriorityRules) Reset() {
+	*x = AutoPriorityRules{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AutoPriorityRules) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AutoPriorityRules) ProtoMessage() {}
+
+func (x *AutoPriorityRules) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AutoPriorityRules.ProtoReflect.Descriptor instead.
+func (*AutoPriorityRules) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *AutoPriorityRules) GetRules() []*AutoPriorityRule {
+	if x != nil {
+		return x.Rules
+	}
+	return nil
+}
+
+type AutoPriorityRule struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	PriorityId int64                  `protobuf:"varint,1,opt,name=priority_id,json=priorityId,proto3" json:"priority_id,omitempty"`
+	// All conditions must match.
+	Conditions    []*AutoPriorityCondition `protobuf:"bytes,2,rep,name=conditions,proto3" json:"conditions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AutoPriorityRule) Reset() {
+	*x = AutoPriorityRule{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AutoPriorityRule) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AutoPriorityRule) ProtoMessage() {}
+
+func (x *AutoPriorityRule) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AutoPriorityRule.ProtoReflect.Descriptor instead.
+func (*AutoPriorityRule) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *AutoPriorityRule) GetPriorityId() int64 {
+	if x != nil {
+		return x.PriorityId
+	}
+	return 0
+}
+
+func (x *AutoPriorityRule) GetConditions() []*AutoPriorityCondition {
+	if x != nil {
+		return x.Conditions
+	}
+	return nil
+}
+
+type AutoPriorityCondition struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	FieldCode string                 `protobuf:"bytes,1,opt,name=field_code,json=fieldCode,proto3" json:"field_code,omitempty"`
+	// Types that are valid to be assigned to Value:
+	//
+	//	*AutoPriorityCondition_OptionCode
+	//	*AutoPriorityCondition_BooleanValue
+	Value         isAutoPriorityCondition_Value `protobuf_oneof:"value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AutoPriorityCondition) Reset() {
+	*x = AutoPriorityCondition{}
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AutoPriorityCondition) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AutoPriorityCondition) ProtoMessage() {}
+
+func (x *AutoPriorityCondition) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_settings_service_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AutoPriorityCondition.ProtoReflect.Descriptor instead.
+func (*AutoPriorityCondition) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_settings_service_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *AutoPriorityCondition) GetFieldCode() string {
+	if x != nil {
+		return x.FieldCode
+	}
+	return ""
+}
+
+func (x *AutoPriorityCondition) GetValue() isAutoPriorityCondition_Value {
+	if x != nil {
+		return x.Value
+	}
+	return nil
+}
+
+func (x *AutoPriorityCondition) GetOptionCode() string {
+	if x != nil {
+		if x, ok := x.Value.(*AutoPriorityCondition_OptionCode); ok {
+			return x.OptionCode
+		}
+	}
+	return ""
+}
+
+func (x *AutoPriorityCondition) GetBooleanValue() bool {
+	if x != nil {
+		if x, ok := x.Value.(*AutoPriorityCondition_BooleanValue); ok {
+			return x.BooleanValue
+		}
+	}
+	return false
+}
+
+type isAutoPriorityCondition_Value interface {
+	isAutoPriorityCondition_Value()
+}
+
+type AutoPriorityCondition_OptionCode struct {
+	OptionCode string `protobuf:"bytes,2,opt,name=option_code,json=optionCode,proto3,oneof"`
+}
+
+type AutoPriorityCondition_BooleanValue struct {
+	BooleanValue bool `protobuf:"varint,3,opt,name=boolean_value,json=booleanValue,proto3,oneof"`
+}
+
+func (*AutoPriorityCondition_OptionCode) isAutoPriorityCondition_Value() {}
+
+func (*AutoPriorityCondition_BooleanValue) isAutoPriorityCondition_Value() {}
+
 var File_tasks_service_service_settings_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_service_settings_service_proto_rawDesc = "" +
@@ -2197,13 +2481,37 @@ const file_tasks_service_service_settings_service_proto_rawDesc = "" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\x12\x19\n" +
 	"\broom_ids\x18\x02 \x03(\tR\aroomIds\x122\n" +
-	"\x04mode\x18\x03 \x01(\x0e2\x1e.tasks.service.ServiceRoomModeR\x04mode*\x8b\x01\n" +
+	"\x04mode\x18\x03 \x01(\x0e2\x1e.tasks.service.ServiceRoomModeR\x04mode\"<\n" +
+	"\x1bGetAutoPriorityRulesRequest\x12\x1d\n" +
+	"\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\"y\n" +
+	"\x1eUpdateAutoPriorityRulesRequest\x12\x1d\n" +
+	"\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\x128\n" +
+	"\x06config\x18\x02 \x01(\v2 .tasks.service.AutoPriorityRulesR\x06config\"J\n" +
+	"\x11AutoPriorityRules\x125\n" +
+	"\x05rules\x18\x01 \x03(\v2\x1f.tasks.service.AutoPriorityRuleR\x05rules\"y\n" +
+	"\x10AutoPriorityRule\x12\x1f\n" +
+	"\vpriority_id\x18\x01 \x01(\x03R\n" +
+	"priorityId\x12D\n" +
+	"\n" +
+	"conditions\x18\x02 \x03(\v2$.tasks.service.AutoPriorityConditionR\n" +
+	"conditions\"\x89\x01\n" +
+	"\x15AutoPriorityCondition\x12\x1d\n" +
+	"\n" +
+	"field_code\x18\x01 \x01(\tR\tfieldCode\x12!\n" +
+	"\voption_code\x18\x02 \x01(\tH\x00R\n" +
+	"optionCode\x12%\n" +
+	"\rboolean_value\x18\x03 \x01(\bH\x00R\fbooleanValueB\a\n" +
+	"\x05value*\x8b\x01\n" +
 	"\x0fServiceRoomMode\x12!\n" +
 	"\x1dSERVICE_ROOM_MODE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16SERVICE_ROOM_MODE_NONE\x10\x01\x12\x19\n" +
 	"\x15SERVICE_ROOM_MODE_ANY\x10\x02\x12\x1e\n" +
-	"\x1aSERVICE_ROOM_MODE_SELECTED\x10\x032\x81\x10\n" +
-	"\x16ServiceSettingsService\x12i\n" +
+	"\x1aSERVICE_ROOM_MODE_SELECTED\x10\x032\xd3\x11\n" +
+	"\x16ServiceSettingsService\x12d\n" +
+	"\x14GetAutoPriorityRules\x12*.tasks.service.GetAutoPriorityRulesRequest\x1a .tasks.service.AutoPriorityRules\x12j\n" +
+	"\x17UpdateAutoPriorityRules\x12-.tasks.service.UpdateAutoPriorityRulesRequest\x1a .tasks.service.AutoPriorityRules\x12i\n" +
 	"\x12ListAvailableRooms\x12(.tasks.service.ListAvailableRoomsRequest\x1a).tasks.service.ListAvailableRoomsResponse\x12`\n" +
 	"\x0fGetServiceRooms\x12%.tasks.service.GetServiceRoomsRequest\x1a&.tasks.service.GetServiceRoomsResponse\x12f\n" +
 	"\x12UpdateServiceRooms\x12(.tasks.service.UpdateServiceRoomsRequest\x1a&.tasks.service.GetServiceRoomsResponse\x12i\n" +
@@ -2236,7 +2544,7 @@ func file_tasks_service_service_settings_service_proto_rawDescGZIP() []byte {
 }
 
 var file_tasks_service_service_settings_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_tasks_service_service_settings_service_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
+var file_tasks_service_service_settings_service_proto_msgTypes = make([]protoimpl.MessageInfo, 45)
 var file_tasks_service_service_settings_service_proto_goTypes = []any{
 	(ServiceRoomMode)(0),                          // 0: tasks.service.ServiceRoomMode
 	(*ServiceSettings)(nil),                       // 1: tasks.service.ServiceSettings
@@ -2279,6 +2587,11 @@ var file_tasks_service_service_settings_service_proto_goTypes = []any{
 	(*GetServiceRoomsRequest)(nil),                // 38: tasks.service.GetServiceRoomsRequest
 	(*GetServiceRoomsResponse)(nil),               // 39: tasks.service.GetServiceRoomsResponse
 	(*UpdateServiceRoomsRequest)(nil),             // 40: tasks.service.UpdateServiceRoomsRequest
+	(*GetAutoPriorityRulesRequest)(nil),           // 41: tasks.service.GetAutoPriorityRulesRequest
+	(*UpdateAutoPriorityRulesRequest)(nil),        // 42: tasks.service.UpdateAutoPriorityRulesRequest
+	(*AutoPriorityRules)(nil),                     // 43: tasks.service.AutoPriorityRules
+	(*AutoPriorityRule)(nil),                      // 44: tasks.service.AutoPriorityRule
+	(*AutoPriorityCondition)(nil),                 // 45: tasks.service.AutoPriorityCondition
 }
 var file_tasks_service_service_settings_service_proto_depIdxs = []int32{
 	1,  // 0: tasks.service.GetServiceSettingsResponse.settings:type_name -> tasks.service.ServiceSettings
@@ -2303,45 +2616,52 @@ var file_tasks_service_service_settings_service_proto_depIdxs = []int32{
 	0,  // 19: tasks.service.GetServiceRoomsResponse.mode:type_name -> tasks.service.ServiceRoomMode
 	35, // 20: tasks.service.GetServiceRoomsResponse.rooms:type_name -> tasks.service.ServiceRoom
 	0,  // 21: tasks.service.UpdateServiceRoomsRequest.mode:type_name -> tasks.service.ServiceRoomMode
-	36, // 22: tasks.service.ServiceSettingsService.ListAvailableRooms:input_type -> tasks.service.ListAvailableRoomsRequest
-	38, // 23: tasks.service.ServiceSettingsService.GetServiceRooms:input_type -> tasks.service.GetServiceRoomsRequest
-	40, // 24: tasks.service.ServiceSettingsService.UpdateServiceRooms:input_type -> tasks.service.UpdateServiceRoomsRequest
-	2,  // 25: tasks.service.ServiceSettingsService.GetServiceSettings:input_type -> tasks.service.GetServiceSettingsRequest
-	4,  // 26: tasks.service.ServiceSettingsService.UpdateServiceSettings:input_type -> tasks.service.UpdateServiceSettingsRequest
-	7,  // 27: tasks.service.ServiceSettingsService.GetStartTaskTransition:input_type -> tasks.service.GetStartTaskTransitionRequest
-	9,  // 28: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:input_type -> tasks.service.UpdateStartTaskTransitionRequest
-	17, // 29: tasks.service.ServiceSettingsService.GetClarificationTransition:input_type -> tasks.service.GetClarificationTransitionRequest
-	19, // 30: tasks.service.ServiceSettingsService.UpdateClarificationTransition:input_type -> tasks.service.UpdateClarificationTransitionRequest
-	12, // 31: tasks.service.ServiceSettingsService.GetCompleteTaskTransition:input_type -> tasks.service.GetCompleteTaskTransitionRequest
-	14, // 32: tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition:input_type -> tasks.service.UpdateCompleteTaskTransitionRequest
-	26, // 33: tasks.service.ServiceSettingsService.GetServiceSla:input_type -> tasks.service.GetServiceSlaRequest
-	28, // 34: tasks.service.ServiceSettingsService.UpdateServiceSla:input_type -> tasks.service.UpdateServiceSlaRequest
-	22, // 35: tasks.service.ServiceSettingsService.GetResultReviewSettings:input_type -> tasks.service.GetResultReviewSettingsRequest
-	24, // 36: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:input_type -> tasks.service.UpdateResultReviewSettingsRequest
-	31, // 37: tasks.service.ServiceSettingsService.GetResultDisputeSettings:input_type -> tasks.service.GetResultDisputeSettingsRequest
-	33, // 38: tasks.service.ServiceSettingsService.UpdateResultDisputeSettings:input_type -> tasks.service.UpdateResultDisputeSettingsRequest
-	37, // 39: tasks.service.ServiceSettingsService.ListAvailableRooms:output_type -> tasks.service.ListAvailableRoomsResponse
-	39, // 40: tasks.service.ServiceSettingsService.GetServiceRooms:output_type -> tasks.service.GetServiceRoomsResponse
-	39, // 41: tasks.service.ServiceSettingsService.UpdateServiceRooms:output_type -> tasks.service.GetServiceRoomsResponse
-	3,  // 42: tasks.service.ServiceSettingsService.GetServiceSettings:output_type -> tasks.service.GetServiceSettingsResponse
-	5,  // 43: tasks.service.ServiceSettingsService.UpdateServiceSettings:output_type -> tasks.service.UpdateServiceSettingsResponse
-	8,  // 44: tasks.service.ServiceSettingsService.GetStartTaskTransition:output_type -> tasks.service.GetStartTaskTransitionResponse
-	10, // 45: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:output_type -> tasks.service.UpdateStartTaskTransitionResponse
-	18, // 46: tasks.service.ServiceSettingsService.GetClarificationTransition:output_type -> tasks.service.GetClarificationTransitionResponse
-	20, // 47: tasks.service.ServiceSettingsService.UpdateClarificationTransition:output_type -> tasks.service.UpdateClarificationTransitionResponse
-	13, // 48: tasks.service.ServiceSettingsService.GetCompleteTaskTransition:output_type -> tasks.service.GetCompleteTaskTransitionResponse
-	15, // 49: tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition:output_type -> tasks.service.UpdateCompleteTaskTransitionResponse
-	27, // 50: tasks.service.ServiceSettingsService.GetServiceSla:output_type -> tasks.service.GetServiceSlaResponse
-	29, // 51: tasks.service.ServiceSettingsService.UpdateServiceSla:output_type -> tasks.service.UpdateServiceSlaResponse
-	23, // 52: tasks.service.ServiceSettingsService.GetResultReviewSettings:output_type -> tasks.service.GetResultReviewSettingsResponse
-	25, // 53: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:output_type -> tasks.service.UpdateResultReviewSettingsResponse
-	32, // 54: tasks.service.ServiceSettingsService.GetResultDisputeSettings:output_type -> tasks.service.GetResultDisputeSettingsResponse
-	34, // 55: tasks.service.ServiceSettingsService.UpdateResultDisputeSettings:output_type -> tasks.service.UpdateResultDisputeSettingsResponse
-	39, // [39:56] is the sub-list for method output_type
-	22, // [22:39] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	43, // 22: tasks.service.UpdateAutoPriorityRulesRequest.config:type_name -> tasks.service.AutoPriorityRules
+	44, // 23: tasks.service.AutoPriorityRules.rules:type_name -> tasks.service.AutoPriorityRule
+	45, // 24: tasks.service.AutoPriorityRule.conditions:type_name -> tasks.service.AutoPriorityCondition
+	41, // 25: tasks.service.ServiceSettingsService.GetAutoPriorityRules:input_type -> tasks.service.GetAutoPriorityRulesRequest
+	42, // 26: tasks.service.ServiceSettingsService.UpdateAutoPriorityRules:input_type -> tasks.service.UpdateAutoPriorityRulesRequest
+	36, // 27: tasks.service.ServiceSettingsService.ListAvailableRooms:input_type -> tasks.service.ListAvailableRoomsRequest
+	38, // 28: tasks.service.ServiceSettingsService.GetServiceRooms:input_type -> tasks.service.GetServiceRoomsRequest
+	40, // 29: tasks.service.ServiceSettingsService.UpdateServiceRooms:input_type -> tasks.service.UpdateServiceRoomsRequest
+	2,  // 30: tasks.service.ServiceSettingsService.GetServiceSettings:input_type -> tasks.service.GetServiceSettingsRequest
+	4,  // 31: tasks.service.ServiceSettingsService.UpdateServiceSettings:input_type -> tasks.service.UpdateServiceSettingsRequest
+	7,  // 32: tasks.service.ServiceSettingsService.GetStartTaskTransition:input_type -> tasks.service.GetStartTaskTransitionRequest
+	9,  // 33: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:input_type -> tasks.service.UpdateStartTaskTransitionRequest
+	17, // 34: tasks.service.ServiceSettingsService.GetClarificationTransition:input_type -> tasks.service.GetClarificationTransitionRequest
+	19, // 35: tasks.service.ServiceSettingsService.UpdateClarificationTransition:input_type -> tasks.service.UpdateClarificationTransitionRequest
+	12, // 36: tasks.service.ServiceSettingsService.GetCompleteTaskTransition:input_type -> tasks.service.GetCompleteTaskTransitionRequest
+	14, // 37: tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition:input_type -> tasks.service.UpdateCompleteTaskTransitionRequest
+	26, // 38: tasks.service.ServiceSettingsService.GetServiceSla:input_type -> tasks.service.GetServiceSlaRequest
+	28, // 39: tasks.service.ServiceSettingsService.UpdateServiceSla:input_type -> tasks.service.UpdateServiceSlaRequest
+	22, // 40: tasks.service.ServiceSettingsService.GetResultReviewSettings:input_type -> tasks.service.GetResultReviewSettingsRequest
+	24, // 41: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:input_type -> tasks.service.UpdateResultReviewSettingsRequest
+	31, // 42: tasks.service.ServiceSettingsService.GetResultDisputeSettings:input_type -> tasks.service.GetResultDisputeSettingsRequest
+	33, // 43: tasks.service.ServiceSettingsService.UpdateResultDisputeSettings:input_type -> tasks.service.UpdateResultDisputeSettingsRequest
+	43, // 44: tasks.service.ServiceSettingsService.GetAutoPriorityRules:output_type -> tasks.service.AutoPriorityRules
+	43, // 45: tasks.service.ServiceSettingsService.UpdateAutoPriorityRules:output_type -> tasks.service.AutoPriorityRules
+	37, // 46: tasks.service.ServiceSettingsService.ListAvailableRooms:output_type -> tasks.service.ListAvailableRoomsResponse
+	39, // 47: tasks.service.ServiceSettingsService.GetServiceRooms:output_type -> tasks.service.GetServiceRoomsResponse
+	39, // 48: tasks.service.ServiceSettingsService.UpdateServiceRooms:output_type -> tasks.service.GetServiceRoomsResponse
+	3,  // 49: tasks.service.ServiceSettingsService.GetServiceSettings:output_type -> tasks.service.GetServiceSettingsResponse
+	5,  // 50: tasks.service.ServiceSettingsService.UpdateServiceSettings:output_type -> tasks.service.UpdateServiceSettingsResponse
+	8,  // 51: tasks.service.ServiceSettingsService.GetStartTaskTransition:output_type -> tasks.service.GetStartTaskTransitionResponse
+	10, // 52: tasks.service.ServiceSettingsService.UpdateStartTaskTransition:output_type -> tasks.service.UpdateStartTaskTransitionResponse
+	18, // 53: tasks.service.ServiceSettingsService.GetClarificationTransition:output_type -> tasks.service.GetClarificationTransitionResponse
+	20, // 54: tasks.service.ServiceSettingsService.UpdateClarificationTransition:output_type -> tasks.service.UpdateClarificationTransitionResponse
+	13, // 55: tasks.service.ServiceSettingsService.GetCompleteTaskTransition:output_type -> tasks.service.GetCompleteTaskTransitionResponse
+	15, // 56: tasks.service.ServiceSettingsService.UpdateCompleteTaskTransition:output_type -> tasks.service.UpdateCompleteTaskTransitionResponse
+	27, // 57: tasks.service.ServiceSettingsService.GetServiceSla:output_type -> tasks.service.GetServiceSlaResponse
+	29, // 58: tasks.service.ServiceSettingsService.UpdateServiceSla:output_type -> tasks.service.UpdateServiceSlaResponse
+	23, // 59: tasks.service.ServiceSettingsService.GetResultReviewSettings:output_type -> tasks.service.GetResultReviewSettingsResponse
+	25, // 60: tasks.service.ServiceSettingsService.UpdateResultReviewSettings:output_type -> tasks.service.UpdateResultReviewSettingsResponse
+	32, // 61: tasks.service.ServiceSettingsService.GetResultDisputeSettings:output_type -> tasks.service.GetResultDisputeSettingsResponse
+	34, // 62: tasks.service.ServiceSettingsService.UpdateResultDisputeSettings:output_type -> tasks.service.UpdateResultDisputeSettingsResponse
+	44, // [44:63] is the sub-list for method output_type
+	25, // [25:44] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_tasks_service_service_settings_service_proto_init() }
@@ -2349,13 +2669,17 @@ func file_tasks_service_service_settings_service_proto_init() {
 	if File_tasks_service_service_settings_service_proto != nil {
 		return
 	}
+	file_tasks_service_service_settings_service_proto_msgTypes[44].OneofWrappers = []any{
+		(*AutoPriorityCondition_OptionCode)(nil),
+		(*AutoPriorityCondition_BooleanValue)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_service_service_settings_service_proto_rawDesc), len(file_tasks_service_service_settings_service_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   40,
+			NumMessages:   45,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

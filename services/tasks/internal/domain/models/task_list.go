@@ -3,6 +3,7 @@ package models
 import "time"
 
 type TaskListItem struct {
+	PriorityOrder     int64
 	UUID              string
 	Number            string
 	Title             string
@@ -47,8 +48,9 @@ type TaskDetails struct {
 }
 
 type TaskListCursor struct {
-	CreatedAt time.Time
-	UUID      string
+	PriorityOrder *int64
+	CreatedAt     time.Time
+	UUID          string
 }
 
 type QueueTaskScope string
@@ -60,6 +62,7 @@ const (
 )
 
 type TaskListFilter struct {
+	PriorityFirst bool
 	DirectionID   *int64
 	QueueScope    QueueTaskScope
 	ServiceID     *int64
