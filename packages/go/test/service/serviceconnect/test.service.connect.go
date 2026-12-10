@@ -86,6 +86,9 @@ const (
 	// TestServiceSessionCloseProcedure is the fully-qualified name of the TestService's SessionClose
 	// RPC.
 	TestServiceSessionCloseProcedure = "/contract.test.service.TestService/SessionClose"
+	// TestServiceSessionResultsApproveProcedure is the fully-qualified name of the TestService's
+	// SessionResultsApprove RPC.
+	TestServiceSessionResultsApproveProcedure = "/contract.test.service.TestService/SessionResultsApprove"
 	// TestServiceTestSessionArchiveProcedure is the fully-qualified name of the TestService's
 	// TestSessionArchive RPC.
 	TestServiceTestSessionArchiveProcedure = "/contract.test.service.TestService/TestSessionArchive"
@@ -122,6 +125,7 @@ type TestServiceClient interface {
 	SessionStatistics(context.Context, *connect.Request[service.SessionStatisticsRequest]) (*connect.Response[service.SessionStatisticsResponse], error)
 	AttemptReset(context.Context, *connect.Request[service.AttemptResetRequest]) (*connect.Response[service.AttemptResetResponse], error)
 	SessionClose(context.Context, *connect.Request[service.SessionCloseRequest]) (*connect.Response[service.SessionCloseResponse], error)
+	SessionResultsApprove(context.Context, *connect.Request[service.SessionResultsApproveRequest]) (*connect.Response[service.SessionResultsApproveResponse], error)
 	TestSessionArchive(context.Context, *connect.Request[service.TestSessionArchiveRequest]) (*connect.Response[service.TestSessionArchiveResponse], error)
 	TestQuestionDocumentGenerate(context.Context, *connect.Request[service.TestQuestionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
 	SessionResultsDocumentGenerate(context.Context, *connect.Request[service.SessionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
@@ -259,6 +263,12 @@ func NewTestServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(testServiceMethods.ByName("SessionClose")),
 			connect.WithClientOptions(opts...),
 		),
+		sessionResultsApprove: connect.NewClient[service.SessionResultsApproveRequest, service.SessionResultsApproveResponse](
+			httpClient,
+			baseURL+TestServiceSessionResultsApproveProcedure,
+			connect.WithSchema(testServiceMethods.ByName("SessionResultsApprove")),
+			connect.WithClientOptions(opts...),
+		),
 		testSessionArchive: connect.NewClient[service.TestSessionArchiveRequest, service.TestSessionArchiveResponse](
 			httpClient,
 			baseURL+TestServiceTestSessionArchiveProcedure,
@@ -308,6 +318,7 @@ type testServiceClient struct {
 	sessionStatistics              *connect.Client[service.SessionStatisticsRequest, service.SessionStatisticsResponse]
 	attemptReset                   *connect.Client[service.AttemptResetRequest, service.AttemptResetResponse]
 	sessionClose                   *connect.Client[service.SessionCloseRequest, service.SessionCloseResponse]
+	sessionResultsApprove          *connect.Client[service.SessionResultsApproveRequest, service.SessionResultsApproveResponse]
 	testSessionArchive             *connect.Client[service.TestSessionArchiveRequest, service.TestSessionArchiveResponse]
 	testQuestionDocumentGenerate   *connect.Client[service.TestQuestionDocumentGenerateRequest, service.TestDocumentGenerateResponse]
 	sessionResultsDocumentGenerate *connect.Client[service.SessionDocumentGenerateRequest, service.TestDocumentGenerateResponse]
@@ -414,6 +425,11 @@ func (c *testServiceClient) SessionClose(ctx context.Context, req *connect.Reque
 	return c.sessionClose.CallUnary(ctx, req)
 }
 
+// SessionResultsApprove calls contract.test.service.TestService.SessionResultsApprove.
+func (c *testServiceClient) SessionResultsApprove(ctx context.Context, req *connect.Request[service.SessionResultsApproveRequest]) (*connect.Response[service.SessionResultsApproveResponse], error) {
+	return c.sessionResultsApprove.CallUnary(ctx, req)
+}
+
 // TestSessionArchive calls contract.test.service.TestService.TestSessionArchive.
 func (c *testServiceClient) TestSessionArchive(ctx context.Context, req *connect.Request[service.TestSessionArchiveRequest]) (*connect.Response[service.TestSessionArchiveResponse], error) {
 	return c.testSessionArchive.CallUnary(ctx, req)
@@ -459,6 +475,7 @@ type TestServiceHandler interface {
 	SessionStatistics(context.Context, *connect.Request[service.SessionStatisticsRequest]) (*connect.Response[service.SessionStatisticsResponse], error)
 	AttemptReset(context.Context, *connect.Request[service.AttemptResetRequest]) (*connect.Response[service.AttemptResetResponse], error)
 	SessionClose(context.Context, *connect.Request[service.SessionCloseRequest]) (*connect.Response[service.SessionCloseResponse], error)
+	SessionResultsApprove(context.Context, *connect.Request[service.SessionResultsApproveRequest]) (*connect.Response[service.SessionResultsApproveResponse], error)
 	TestSessionArchive(context.Context, *connect.Request[service.TestSessionArchiveRequest]) (*connect.Response[service.TestSessionArchiveResponse], error)
 	TestQuestionDocumentGenerate(context.Context, *connect.Request[service.TestQuestionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
 	SessionResultsDocumentGenerate(context.Context, *connect.Request[service.SessionDocumentGenerateRequest]) (*connect.Response[service.TestDocumentGenerateResponse], error)
@@ -592,6 +609,12 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(testServiceMethods.ByName("SessionClose")),
 		connect.WithHandlerOptions(opts...),
 	)
+	testServiceSessionResultsApproveHandler := connect.NewUnaryHandler(
+		TestServiceSessionResultsApproveProcedure,
+		svc.SessionResultsApprove,
+		connect.WithSchema(testServiceMethods.ByName("SessionResultsApprove")),
+		connect.WithHandlerOptions(opts...),
+	)
 	testServiceTestSessionArchiveHandler := connect.NewUnaryHandler(
 		TestServiceTestSessionArchiveProcedure,
 		svc.TestSessionArchive,
@@ -658,6 +681,8 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 			testServiceAttemptResetHandler.ServeHTTP(w, r)
 		case TestServiceSessionCloseProcedure:
 			testServiceSessionCloseHandler.ServeHTTP(w, r)
+		case TestServiceSessionResultsApproveProcedure:
+			testServiceSessionResultsApproveHandler.ServeHTTP(w, r)
 		case TestServiceTestSessionArchiveProcedure:
 			testServiceTestSessionArchiveHandler.ServeHTTP(w, r)
 		case TestServiceTestQuestionDocumentGenerateProcedure:
@@ -753,6 +778,10 @@ func (UnimplementedTestServiceHandler) AttemptReset(context.Context, *connect.Re
 
 func (UnimplementedTestServiceHandler) SessionClose(context.Context, *connect.Request[service.SessionCloseRequest]) (*connect.Response[service.SessionCloseResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.SessionClose is not implemented"))
+}
+
+func (UnimplementedTestServiceHandler) SessionResultsApprove(context.Context, *connect.Request[service.SessionResultsApproveRequest]) (*connect.Response[service.SessionResultsApproveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.SessionResultsApprove is not implemented"))
 }
 
 func (UnimplementedTestServiceHandler) TestSessionArchive(context.Context, *connect.Request[service.TestSessionArchiveRequest]) (*connect.Response[service.TestSessionArchiveResponse], error) {

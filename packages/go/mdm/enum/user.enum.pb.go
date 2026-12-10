@@ -784,6 +784,7 @@ const (
 	UserPermission_USER_PERMISSION_TEST_CURRENT_MANAGE     UserPermission = 12
 	UserPermission_USER_PERMISSION_TEST_EXAM_MANAGE        UserPermission = 13
 	UserPermission_USER_PERMISSION_CLINIC_CONTENT_MANAGE   UserPermission = 14
+	UserPermission_USER_PERMISSION_TEST_RESULTS_APPROVE    UserPermission = 15
 )
 
 // Enum value maps for UserPermission.
@@ -804,6 +805,7 @@ var (
 		12: "USER_PERMISSION_TEST_CURRENT_MANAGE",
 		13: "USER_PERMISSION_TEST_EXAM_MANAGE",
 		14: "USER_PERMISSION_CLINIC_CONTENT_MANAGE",
+		15: "USER_PERMISSION_TEST_RESULTS_APPROVE",
 	}
 	UserPermission_value = map[string]int32{
 		"USER_PERMISSION_UNSPECIFIED":             0,
@@ -821,6 +823,7 @@ var (
 		"USER_PERMISSION_TEST_CURRENT_MANAGE":     12,
 		"USER_PERMISSION_TEST_EXAM_MANAGE":        13,
 		"USER_PERMISSION_CLINIC_CONTENT_MANAGE":   14,
+		"USER_PERMISSION_TEST_RESULTS_APPROVE":    15,
 	}
 )
 
@@ -945,7 +948,7 @@ const file_mdm_enum_user_enum_proto_rawDesc = "" +
 	"\"USER_PRESENCE_STATUS_BUSINESS_TRIP\x10\x06*c\n" +
 	"\x16UserEmployeeDepartment\x12(\n" +
 	"$USER_EMPLOYEE_DEPARTMENT_UNSPECIFIED\x10\x00\x12\x1f\n" +
-	"\x1bUSER_EMPLOYEE_DEPARTMENT_IT\x10\x01*\xb9\x04\n" +
+	"\x1bUSER_EMPLOYEE_DEPARTMENT_IT\x10\x01*\xe3\x04\n" +
 	"\x0eUserPermission\x12\x1f\n" +
 	"\x1bUSER_PERMISSION_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19USER_PERMISSION_TASK_READ\x10\x01\x12\x1f\n" +
@@ -962,7 +965,8 @@ const file_mdm_enum_user_enum_proto_rawDesc = "" +
 	"\x1bUSER_PERMISSION_TEST_MANAGE\x10\v\x12'\n" +
 	"#USER_PERMISSION_TEST_CURRENT_MANAGE\x10\f\x12$\n" +
 	" USER_PERMISSION_TEST_EXAM_MANAGE\x10\r\x12)\n" +
-	"%USER_PERMISSION_CLINIC_CONTENT_MANAGE\x10\x0eB\x90\x01\n" +
+	"%USER_PERMISSION_CLINIC_CONTENT_MANAGE\x10\x0e\x12(\n" +
+	"$USER_PERMISSION_TEST_RESULTS_APPROVE\x10\x0fB\x90\x01\n" +
 	"\x11com.contract.enumB\rUserEnumProtoP\x01Z\x17fesmu/contract/mdm/enum\xa2\x02\x03CEX\xaa\x02\rContract.Enum\xca\x02\rContract\\Enum\xe2\x02\x19Contract\\Enum\\GPBMetadata\xea\x02\x0eContract::Enumb\x06proto3"
 
 var (

@@ -251,7 +251,7 @@ func (c *UserController) StudentGroupsList(ctx context.Context, req *connect.Req
 }
 
 func (c *UserController) StudentGroupMembersList(ctx context.Context, req *connect.Request[servicepb.StudentGroupMembersListRequest]) (*connect.Response[servicepb.StudentGroupMembersListResponse], error) {
-	if err := c.authorizeAnyPermission(req.Header(), enum.UserPermission_USER_PERMISSION_DEAN_STUDENTS_VIEW, enum.UserPermission_USER_PERMISSION_TEST_MANAGE, enum.UserPermission_USER_PERMISSION_TEST_CURRENT_MANAGE, enum.UserPermission_USER_PERMISSION_TEST_EXAM_MANAGE); err != nil {
+	if err := c.authorizeAnyPermission(req.Header(), enum.UserPermission_USER_PERMISSION_DEAN_STUDENTS_VIEW, enum.UserPermission_USER_PERMISSION_TEST_MANAGE, enum.UserPermission_USER_PERMISSION_TEST_CURRENT_MANAGE, enum.UserPermission_USER_PERMISSION_TEST_EXAM_MANAGE, enum.UserPermission_USER_PERMISSION_TEST_RESULTS_APPROVE); err != nil {
 		return nil, err
 	}
 	students, err := c.students.ListGroupMembers(ctx, int32(req.Msg.GetFaculty()), int32(req.Msg.GetCourse()), req.Msg.GetGroupCodes())

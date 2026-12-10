@@ -141,6 +141,7 @@ message TestSession {
   repeated SessionStudentTarget students = 24;
   repeated SectionQuestionQuota section_quotas = 25;
   bool archived = 26;
+  bool results_approved = 27;
 }
 
 message SectionQuestionQuota {
@@ -186,6 +187,7 @@ message StudentSession {
   int64 attempt_id = 3;
   google.protobuf.Timestamp started_at = 4;
   google.protobuf.Timestamp completed_at = 5;
+  AttemptResult result = 6;
 }
 
 message Attempt {

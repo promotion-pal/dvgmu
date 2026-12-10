@@ -39,8 +39,9 @@ export function Sidebar({ children }: { children: ReactNode }) {
   const logout = useUserProvider((state) => state.logout);
   const canOpenTasks = userHasPermission(user, UserPermission.TASK_READ) || userHasPermission(user, UserPermission.TASK_CREATE);
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true;
-  const canUseCurrentTesting = isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
-  const canUseExamTesting = isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
+  const canApproveTestResults = userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE);
+  const canUseCurrentTesting = isStudent || canApproveTestResults || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
+  const canUseExamTesting = isStudent || canApproveTestResults || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
   const canViewDeanStudents = userHasPermission(user, UserPermission.DEAN_STUDENTS_VIEW);
   const canManageUsers = user?.roles.includes(UserRole.ADMIN) ?? false;
   const [collapsed, setCollapsed] = useState(false);

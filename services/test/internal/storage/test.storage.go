@@ -303,7 +303,7 @@ func (s *TestStorage) TestSessionsList(ctx context.Context, testType string) ([]
 func (s *TestStorage) StudentSessionsList(ctx context.Context, userID int64, groupCode string, facultyCode, course int32) ([]models.StudentSession, error) {
 	var sessions []models.Session
 	if err := s.db.WithContext(ctx).
-		Where("(test_sessions.status = ? AND test_sessions.archived = FALSE AND EXISTS (SELECT 1 FROM tests WHERE tests.id = test_sessions.test_id AND tests.archived = FALSE)) OR EXISTS (SELECT 1 FROM test_attempts WHERE test_attempts.session_id = test_sessions.id AND test_attempts.user_id = ? AND test_attempts.status = ?)", "open", userID, "in_progress").
+		Where("test_sessions.archived = FALSE AND ((test_sessions.status = ? AND EXISTS (SELECT 1 FROM tests WHERE tests.id = test_sessions.test_id AND tests.archived = FALSE)) OR EXISTS (SELECT 1 FROM test_attempts WHERE test_attempts.session_id = test_sessions.id AND test_attempts.user_id = ? AND test_attempts.status IN ?))", "open", userID, []string{"in_progress", "completed"}).
 		Preload("Test", func(db *gorm.DB) *gorm.DB {
 			return db.Select("tests.*, (SELECT COUNT(*) FROM test_questions WHERE test_questions.test_id = tests.id) AS question_count")
 		}).
@@ -372,7 +372,7 @@ func (s *TestStorage) StudentSessionsList(ctx context.Context, userID int64, gro
 		}
 
 		if attempt != nil {
-			if attempt.Status != "in_progress" {
+			if attempt.Status != "in_progress" && attempt.Status != "completed" {
 				continue
 			}
 		} else {
@@ -460,7 +460,7 @@ func (s *TestStorage) AttemptStart(ctx context.Context, sessionID, userID int64,
 		}
 		attempt = models.Attempt{
 			SessionID: sessionID, UserID: userID, GroupCode: strings.TrimSpace(groupCode), DurationMinutes: session.DurationMinutes,
-			Status: "in_progress", StartedAt: startedAt, Session: session,
+			Status: "in_progress", StartedAt: startedAt, RulesAcceptedAt: startedAt, Session: session,
 			QuestionIDs: randomizedQuestionIDs(session.Test.Questions, session.QuestionCount, session.SectionQuotas),
 		}
 		if err := tx.Omit(clause.Associations).Create(&attempt).Error; err != nil {
@@ -555,7 +555,7 @@ func (s *TestStorage) AttemptFetch(ctx context.Context, attemptID int64) (*model
 	return &attempt, nil
 }
 
-func (s *TestStorage) CompleteAttempt(ctx context.Context, attemptID, userID int64, answers []models.Answer, correctCount, totalCount int32, scorePercent float64, completedAt time.Time) (*models.Attempt, error) {
+func (s *TestStorage) CompleteAttempt(ctx context.Context, attemptID, userID int64, answers []models.Answer, correctCount, totalCount int32, scorePercent float64, completedAt time.Time, autoSubmitted bool) (*models.Attempt, error) {
 	var result models.Attempt
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var attempt models.Attempt
@@ -576,7 +576,10 @@ func (s *TestStorage) CompleteAttempt(ctx context.Context, attemptID, userID int
 			return utils.ErrAttemptCompleted
 		}
 		deadline := attempt.StartedAt.Add(time.Duration(attempt.DurationMinutes) * time.Minute)
-		if !completedAt.Before(deadline) {
+		if autoSubmitted && completedAt.Before(deadline) {
+			return utils.ErrAttemptTimeRemaining
+		}
+		if !completedAt.Before(deadline) && !autoSubmitted {
 			attempt.Status = "expired"
 			attempt.CompletedAt = &completedAt
 			if err := tx.Model(&attempt).Updates(map[string]any{"status": "expired", "completed_at": completedAt}).Error; err != nil {
@@ -701,6 +704,17 @@ func (s *TestStorage) SessionClose(ctx context.Context, sessionID int64) error {
 	result := s.db.WithContext(ctx).Model(&models.Session{}).Where("id = ?", sessionID).Update("status", "closed")
 	if result.Error != nil {
 		return fmt.Errorf("close test session: %w", result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return utils.ErrSessionNotFound
+	}
+	return nil
+}
+
+func (s *TestStorage) ApproveSessionResults(ctx context.Context, sessionID int64) error {
+	result := s.db.WithContext(ctx).Model(&models.Session{}).Where("id = ?", sessionID).Update("results_approved", true)
+	if result.Error != nil {
+		return fmt.Errorf("approve test session results: %w", result.Error)
 	}
 	if result.RowsAffected == 0 {
 		return utils.ErrSessionNotFound

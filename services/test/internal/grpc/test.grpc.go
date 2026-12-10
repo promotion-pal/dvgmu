@@ -294,7 +294,7 @@ func (c *TestController) PublicStudentSessionsList(ctx context.Context, req *con
 }
 
 func (c *TestController) PublicAttemptStart(ctx context.Context, req *connect.Request[servicepb.PublicAttemptStartRequest]) (*connect.Response[servicepb.AttemptStartResponse], error) {
-	attempt, err := c.service.PublicAttemptStart(ctx, req.Msg.GetRecordBook(), req.Msg.GetSessionId())
+	attempt, err := c.service.PublicAttemptStart(ctx, req.Msg.GetRecordBook(), req.Msg.GetSessionId(), req.Msg.GetRulesAccepted())
 	if err != nil {
 		return nil, testError(err)
 	}
@@ -309,7 +309,7 @@ func (c *TestController) PublicAttemptSubmit(ctx context.Context, req *connect.R
 		}
 		answers = append(answers, service.AnswerInput{QuestionID: answer.GetQuestionId(), OptionID: answer.GetOptionId()})
 	}
-	attempt, err := c.service.PublicAttemptSubmit(ctx, req.Msg.GetRecordBook(), req.Msg.GetAttemptId(), answers)
+	attempt, err := c.service.PublicAttemptSubmit(ctx, req.Msg.GetRecordBook(), req.Msg.GetAttemptId(), answers, req.Msg.GetAutoSubmitted())
 	if err != nil {
 		return nil, testError(err)
 	}
@@ -324,7 +324,7 @@ func (c *TestController) AttemptStart(ctx context.Context, req *connect.Request[
 	if err != nil {
 		return nil, err
 	}
-	attempt, err := c.service.AttemptStart(ctx, userID, req.Msg.GetSessionId())
+	attempt, err := c.service.AttemptStart(ctx, userID, req.Msg.GetSessionId(), req.Msg.GetRulesAccepted())
 	if err != nil {
 		return nil, testError(err)
 	}
@@ -343,7 +343,7 @@ func (c *TestController) AttemptSubmit(ctx context.Context, req *connect.Request
 		}
 		answers = append(answers, service.AnswerInput{QuestionID: answer.GetQuestionId(), OptionID: answer.GetOptionId()})
 	}
-	attempt, err := c.service.AttemptSubmit(ctx, userID, req.Msg.GetAttemptId(), answers)
+	attempt, err := c.service.AttemptSubmit(ctx, userID, req.Msg.GetAttemptId(), answers, req.Msg.GetAutoSubmitted())
 	if err != nil {
 		return nil, testError(err)
 	}
@@ -403,6 +403,17 @@ func (c *TestController) SessionClose(ctx context.Context, req *connect.Request[
 		return nil, testError(err)
 	}
 	return connect.NewResponse(&servicepb.SessionCloseResponse{}), nil
+}
+
+func (c *TestController) SessionResultsApprove(ctx context.Context, req *connect.Request[servicepb.SessionResultsApproveRequest]) (*connect.Response[servicepb.SessionResultsApproveResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	if err := c.service.ApproveSessionResults(ctx, userID, req.Msg.GetSessionId()); err != nil {
+		return nil, testError(err)
+	}
+	return connect.NewResponse(&servicepb.SessionResultsApproveResponse{}), nil
 }
 
 func (c *TestController) authenticatedUserID(header http.Header) (int64, error) {
@@ -633,9 +644,10 @@ func toProtoSession(session *models.Session) *entity.TestSession {
 		DurationMinutes: session.DurationMinutes, Mode: sessionModeProto(session.Mode),
 		Status: sessionStatus(session.Status), CreatedAt: timestamppb.New(session.CreatedAt),
 		OpensAt: timestampOrNil(session.OpensAt), ClosesAt: timestampOrNil(session.ClosesAt), ShowResult: session.ShowResult, Archived: session.Archived,
-		Targets:       make([]*entity.SessionTarget, 0, len(session.Targets)),
-		Students:      make([]*entity.SessionStudentTarget, 0, len(session.Students)),
-		SectionQuotas: make([]*entity.SectionQuestionQuota, 0, len(session.SectionQuotas)),
+		ResultsApproved: session.ResultsApproved,
+		Targets:         make([]*entity.SessionTarget, 0, len(session.Targets)),
+		Students:        make([]*entity.SessionStudentTarget, 0, len(session.Students)),
+		SectionQuotas:   make([]*entity.SectionQuestionQuota, 0, len(session.SectionQuotas)),
 	}
 	if session.StudentUserID > 0 {
 		result.Student = toProtoStudentTarget(models.StudentProfile{
@@ -740,6 +752,13 @@ func toProtoStudentSession(studentSession *models.StudentSession) *entity.Studen
 		result.AttemptId = studentSession.Attempt.ID
 		result.StartedAt = timestamppb.New(studentSession.Attempt.StartedAt)
 		result.CompletedAt = timestampOrNil(studentSession.Attempt.CompletedAt)
+		if studentSession.Session.ShowResult && studentSession.Session.ResultsApproved && studentSession.Attempt.Status == "completed" {
+			result.Result = &entity.AttemptResult{
+				AttemptId: studentSession.Attempt.ID, CorrectCount: studentSession.Attempt.CorrectCount,
+				TotalCount: studentSession.Attempt.TotalCount, ScorePercent: studentSession.Attempt.ScorePercent,
+				CompletedAt: timestampOrNil(studentSession.Attempt.CompletedAt),
+			}
+		}
 	}
 	return result
 }
@@ -778,11 +797,11 @@ func testError(err error) error {
 		return connect.NewError(connect.CodePermissionDenied, err)
 	case errors.Is(err, utils.ErrTestNotFound), errors.Is(err, utils.ErrSessionNotFound), errors.Is(err, utils.ErrAttemptNotFound):
 		return connect.NewError(connect.CodeNotFound, err)
-	case errors.Is(err, utils.ErrInvalidTest), errors.Is(err, utils.ErrInvalidImport), errors.Is(err, utils.ErrInvalidAnswer), errors.Is(err, utils.ErrInvalidRecordBook):
+	case errors.Is(err, utils.ErrInvalidTest), errors.Is(err, utils.ErrInvalidImport), errors.Is(err, utils.ErrInvalidAnswer), errors.Is(err, utils.ErrInvalidRecordBook), errors.Is(err, utils.ErrRulesNotAccepted):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, utils.ErrImportTooLarge):
 		return connect.NewError(connect.CodeResourceExhausted, err)
-	case errors.Is(err, utils.ErrTestHasSessions), errors.Is(err, utils.ErrSessionClosed), errors.Is(err, utils.ErrSessionNotOpen), errors.Is(err, utils.ErrAttemptAlreadyExists), errors.Is(err, utils.ErrAttemptCompleted), errors.Is(err, utils.ErrAttemptExpired), errors.Is(err, utils.ErrAttemptNotCompleted):
+	case errors.Is(err, utils.ErrTestHasSessions), errors.Is(err, utils.ErrSessionClosed), errors.Is(err, utils.ErrSessionNotOpen), errors.Is(err, utils.ErrAttemptAlreadyExists), errors.Is(err, utils.ErrAttemptCompleted), errors.Is(err, utils.ErrAttemptExpired), errors.Is(err, utils.ErrAttemptNotCompleted), errors.Is(err, utils.ErrAttemptTimeRemaining), errors.Is(err, utils.ErrUnansweredQuestions):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	default:
 		return connect.NewError(connect.CodeInternal, err)

@@ -878,6 +878,7 @@ type TestSession struct {
 	Students                []*SessionStudentTarget `protobuf:"bytes,24,rep,name=students,proto3" json:"students,omitempty"`
 	SectionQuotas           []*SectionQuestionQuota `protobuf:"bytes,25,rep,name=section_quotas,json=sectionQuotas,proto3" json:"section_quotas,omitempty"`
 	Archived                bool                    `protobuf:"varint,26,opt,name=archived,proto3" json:"archived,omitempty"`
+	ResultsApproved         bool                    `protobuf:"varint,27,opt,name=results_approved,json=resultsApproved,proto3" json:"results_approved,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -1090,6 +1091,13 @@ func (x *TestSession) GetSectionQuotas() []*SectionQuestionQuota {
 func (x *TestSession) GetArchived() bool {
 	if x != nil {
 		return x.Archived
+	}
+	return false
+}
+
+func (x *TestSession) GetResultsApproved() bool {
+	if x != nil {
+		return x.ResultsApproved
 	}
 	return false
 }
@@ -1445,6 +1453,7 @@ type StudentSession struct {
 	AttemptId     int64                  `protobuf:"varint,3,opt,name=attempt_id,json=attemptId,proto3" json:"attempt_id,omitempty"`
 	StartedAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
 	CompletedAt   *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
+	Result        *AttemptResult         `protobuf:"bytes,6,opt,name=result,proto3" json:"result,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1510,6 +1519,13 @@ func (x *StudentSession) GetStartedAt() *timestamppb.Timestamp {
 func (x *StudentSession) GetCompletedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.CompletedAt
+	}
+	return nil
+}
+
+func (x *StudentSession) GetResult() *AttemptResult {
+	if x != nil {
+		return x.Result
 	}
 	return nil
 }
@@ -2047,7 +2063,7 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12\x1d\n" +
 	"\n" +
-	"is_correct\x18\x04 \x01(\bR\tisCorrect\"\xd0\n" +
+	"is_correct\x18\x04 \x01(\bR\tisCorrect\"\xfb\n" +
 	"\n" +
 	"\vTestSession\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
@@ -2081,7 +2097,8 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\astudent\x18\x17 \x01(\v2*.contract.test.entity.SessionStudentTargetR\astudent\x12F\n" +
 	"\bstudents\x18\x18 \x03(\v2*.contract.test.entity.SessionStudentTargetR\bstudents\x12Q\n" +
 	"\x0esection_quotas\x18\x19 \x03(\v2*.contract.test.entity.SectionQuestionQuotaR\rsectionQuotas\x12\x1a\n" +
-	"\barchived\x18\x1a \x01(\bR\barchived\"W\n" +
+	"\barchived\x18\x1a \x01(\bR\barchived\x12)\n" +
+	"\x10results_approved\x18\x1b \x01(\bR\x0fresultsApproved\"W\n" +
 	"\x14SectionQuestionQuota\x12\x18\n" +
 	"\asection\x18\x01 \x01(\tR\asection\x12%\n" +
 	"\x0equestion_count\x18\x02 \x01(\x05R\rquestionCount\"\xf4\x02\n" +
@@ -2117,7 +2134,7 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\n" +
 	"discipline\x18\x05 \x01(\tR\n" +
 	"discipline\x12\x1a\n" +
-	"\bsemester\x18\x06 \x01(\tR\bsemester\"\xb2\x02\n" +
+	"\bsemester\x18\x06 \x01(\tR\bsemester\"\xef\x02\n" +
 	"\x0eStudentSession\x12;\n" +
 	"\asession\x18\x01 \x01(\v2!.contract.test.entity.TestSessionR\asession\x12J\n" +
 	"\x0eattempt_status\x18\x02 \x01(\x0e2#.contract.test.entity.AttemptStatusR\rattemptStatus\x12\x1d\n" +
@@ -2125,7 +2142,8 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"attempt_id\x18\x03 \x01(\x03R\tattemptId\x129\n" +
 	"\n" +
 	"started_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tstartedAt\x12=\n" +
-	"\fcompleted_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"\xa0\x02\n" +
+	"\fcompleted_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\x12;\n" +
+	"\x06result\x18\x06 \x01(\v2#.contract.test.entity.AttemptResultR\x06result\"\xa0\x02\n" +
 	"\aAttempt\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
 	"\n" +
@@ -2287,19 +2305,20 @@ var file_test_entity_test_entity_proto_depIdxs = []int32{
 	6,  // 36: contract.test.entity.StudentSession.attempt_status:type_name -> contract.test.entity.AttemptStatus
 	23, // 37: contract.test.entity.StudentSession.started_at:type_name -> google.protobuf.Timestamp
 	23, // 38: contract.test.entity.StudentSession.completed_at:type_name -> google.protobuf.Timestamp
-	6,  // 39: contract.test.entity.Attempt.status:type_name -> contract.test.entity.AttemptStatus
-	23, // 40: contract.test.entity.Attempt.started_at:type_name -> google.protobuf.Timestamp
-	18, // 41: contract.test.entity.Attempt.questions:type_name -> contract.test.entity.AttemptQuestion
-	19, // 42: contract.test.entity.AttemptQuestion.options:type_name -> contract.test.entity.AttemptOption
-	23, // 43: contract.test.entity.AttemptResult.completed_at:type_name -> google.protobuf.Timestamp
-	6,  // 44: contract.test.entity.SessionAttemptResult.status:type_name -> contract.test.entity.AttemptStatus
-	11, // 45: contract.test.entity.SessionStatistics.session:type_name -> contract.test.entity.TestSession
-	21, // 46: contract.test.entity.SessionStatistics.attempts:type_name -> contract.test.entity.SessionAttemptResult
-	47, // [47:47] is the sub-list for method output_type
-	47, // [47:47] is the sub-list for method input_type
-	47, // [47:47] is the sub-list for extension type_name
-	47, // [47:47] is the sub-list for extension extendee
-	0,  // [0:47] is the sub-list for field type_name
+	20, // 39: contract.test.entity.StudentSession.result:type_name -> contract.test.entity.AttemptResult
+	6,  // 40: contract.test.entity.Attempt.status:type_name -> contract.test.entity.AttemptStatus
+	23, // 41: contract.test.entity.Attempt.started_at:type_name -> google.protobuf.Timestamp
+	18, // 42: contract.test.entity.Attempt.questions:type_name -> contract.test.entity.AttemptQuestion
+	19, // 43: contract.test.entity.AttemptQuestion.options:type_name -> contract.test.entity.AttemptOption
+	23, // 44: contract.test.entity.AttemptResult.completed_at:type_name -> google.protobuf.Timestamp
+	6,  // 45: contract.test.entity.SessionAttemptResult.status:type_name -> contract.test.entity.AttemptStatus
+	11, // 46: contract.test.entity.SessionStatistics.session:type_name -> contract.test.entity.TestSession
+	21, // 47: contract.test.entity.SessionStatistics.attempts:type_name -> contract.test.entity.SessionAttemptResult
+	48, // [48:48] is the sub-list for method output_type
+	48, // [48:48] is the sub-list for method input_type
+	48, // [48:48] is the sub-list for extension type_name
+	48, // [48:48] is the sub-list for extension extendee
+	0,  // [0:48] is the sub-list for field type_name
 }
 
 func init() { file_test_entity_test_entity_proto_init() }

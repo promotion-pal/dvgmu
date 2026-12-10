@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
 import { Archive as ArchiveIcon, ArrowLeft, BarChart3, BookOpen, Building2, CalendarDays, CheckCircle2, Download, FileSpreadsheet, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, Eye, GraduationCap, Pencil, Plus, RefreshCw, RotateCcw, Shuffle, UsersRound, X } from "lucide-react";
-import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, archiveTest, archiveTestSession, closeTestSession, createTest, fetchSessionStatistics, fetchTest, generateExamStatementDocument, generateSessionResultsDocument, generateTestQuestionDocument, importTestDocument, issueTestSession, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, resetCompletedAttempt, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession } from "@/features/test.api";
+import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, approveSessionResults, archiveTest, archiveTestSession, closeTestSession, createTest, fetchSessionStatistics, fetchTest, generateExamStatementDocument, generateSessionResultsDocument, generateTestQuestionDocument, importTestDocument, issueTestSession, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, resetCompletedAttempt, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession } from "@/features/test.api";
 import type { Attempt, AttemptResult, PublicStudentProfile, SessionStatistics, SessionStudentTarget, StudentSession, Test, TestSession, TestSummary } from "@/features/test.api";
 import { SessionStudentTargetSchema } from "@fesmu/contract/test/entity/test.entity_pb";
 import { useUserProvider, userHasPermission } from "@/features/provider/user.provider";
@@ -48,7 +48,9 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true;
   const canManageCurrent = userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
   const canManageExam = userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
-  const canManage = !isStudent && (canManageCurrent || canManageExam);
+  const canManageBank = !isStudent && (canManageCurrent || canManageExam);
+  const canApproveResults = !isStudent && userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE);
+  const canManage = canManageBank || canApproveResults;
   const [tests, setTests] = useState<TestSummary[]>([]);
   const [sessions, setSessions] = useState<TestSession[]>([]);
   const [studentSessions, setStudentSessions] = useState<StudentSession[]>([]);
@@ -82,7 +84,7 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
     setError("");
     try {
       if (canManage) {
-        const [catalog, issued] = await Promise.all([listTests(), listTestSessions()]);
+        const [catalog, issued] = await Promise.all([canManageBank ? listTests() : Promise.resolve([]), listTestSessions()]);
         setTests(catalog);
         setSessions(issued);
       } else {
@@ -94,9 +96,13 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
     } finally {
       setLoading(false);
     }
-  }, [canManage]);
+  }, [canManage, canManageBank]);
 
   useEffect(() => { void reload(); }, [reload]);
+
+  useEffect(() => {
+    if (!analysisSessionId && canApproveResults && !canManageBank) setManagerTab("sessions");
+  }, [analysisSessionId, canApproveResults, canManageBank]);
 
   const handleSave = async (input: TestDraft) => {
     setBusy(true);
@@ -264,8 +270,8 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
 
   const handleStatistics = useCallback((session: TestSession) => {
     const path = ROUTER.TEST_SESSION_ANALYSIS.replace(":sessionId", session.id.toString());
-    navigate(`${path}?category=${catalogCategory}`);
-  }, [catalogCategory, navigate]);
+    window.open(`${path}?category=${catalogCategory}`, "_blank", "noopener,noreferrer");
+  }, [catalogCategory]);
 
   const handleSessionTestAction = useCallback(async (session: TestSession, action: "view" | "edit") => {
     setBusy(true);
@@ -333,7 +339,7 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
     setLastResult(null);
     setLastResultGrade("");
     try {
-      setActiveAttempt(await startAttempt(sessionId));
+      setActiveAttempt(await startAttempt(sessionId, true));
     } catch (cause) {
       setActionError(errorMessage(cause));
     } finally {
@@ -341,13 +347,13 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
     }
   };
 
-  const handleSubmitAttempt = async (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[]) => {
+  const handleSubmitAttempt = async (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[], autoSubmitted: boolean) => {
     setBusy(true);
     setActionError("");
     try {
       const resultSession = visibleStudentSessions.find((item) => item.session?.id === attempt.sessionId)?.session;
-      const result = await submitAttempt({ attemptId: attempt.id, answers });
-      if (resultSession?.showResult !== false) {
+      const result = await submitAttempt({ attemptId: attempt.id, answers, autoSubmitted });
+      if (resultSession?.showResult !== false && resultSession?.resultsApproved === true) {
         setLastResult(result);
         setLastResultGrade(resultSession ? gradeTitle(result.scorePercent, resultSession) : "");
       } else {
@@ -355,13 +361,15 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
         setLastResultGrade("");
       }
       setActiveAttempt(null);
-      setNotice(resultSession?.showResult === false ? "Тест завершён." : "Ответы отправлены. Результат рассчитан.");
+      setNotice(resultSession?.showResult === false ? "Тест завершён." : resultSession?.resultsApproved ? "Тест завершён. Результат рассчитан." : "Тест завершён. Результат появится после подтверждения отделом тестирования.");
       await reload();
     } catch (cause) {
       if (isAttemptExpired(cause) || remainingSeconds(attempt) === 0) {
         setActiveAttempt(null);
         setNotice("Время вышло. Попытка завершена.");
         await reload();
+      } else if (isAttemptTimeRemaining(cause) && autoSubmitted) {
+        window.setTimeout(() => void handleSubmitAttempt(attempt, answers, true), 1000);
       } else {
         setActionError(errorMessage(cause));
       }
@@ -386,9 +394,9 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
         ) : (
           <>
             {canManage && !analysisSessionId && <div aria-label="Раздел тестирования" className="flex w-fit flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist">
-              <TabButton active={managerTab === "bank" || managerTab === "builder"} onClick={() => { setManagerTab("bank"); setViewingTest(null); setIssuingTest(null); setEditingSession(null); setEditingSessionTest(null); }}>Банк тестов</TabButton>
+              {canManageBank && <TabButton active={managerTab === "bank" || managerTab === "builder"} onClick={() => { setManagerTab("bank"); setViewingTest(null); setIssuingTest(null); setEditingSession(null); setEditingSessionTest(null); }}>Банк тестов</TabButton>}
               <TabButton active={managerTab === "sessions"} onClick={() => { setManagerTab("sessions"); setEditingTest(null); setBuildingCategory(null); setViewingTest(null); setIssuingTest(null); }}>Сессии и результаты</TabButton>
-              <TabButton active={managerTab === "archive"} onClick={() => { setManagerTab("archive"); setEditingTest(null); setBuildingCategory(null); setViewingTest(null); setIssuingTest(null); setEditingSession(null); setEditingSessionTest(null); }}>Архив</TabButton>
+              {canManageBank && <TabButton active={managerTab === "archive"} onClick={() => { setManagerTab("archive"); setEditingTest(null); setBuildingCategory(null); setViewingTest(null); setIssuingTest(null); setEditingSession(null); setEditingSessionTest(null); }}>Архив</TabButton>}
             </div>}
 
 
@@ -410,7 +418,7 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
               ) : (
                 editingSession && editingSessionTest
                   ? <SessionIssueForm key={`edit-session-${editingSession.id}`} test={editingSessionTest} initialSession={editingSession} busy={busy} onCancel={() => { setEditingSession(null); setEditingSessionTest(null); }} onIssue={handleIssue} onUpdate={handleUpdateSession} />
-                  : <MemoManagerSessions category={catalogCategory} sessions={activeSessions} busy={busy} onClose={handleCloseSession} onStatistics={handleStatistics} onEditSession={handleEditSession} onViewTest={handleSessionViewTest} onEditTest={handleSessionEditTest} onArchive={handleSessionArchive} />
+                  : <MemoManagerSessions category={catalogCategory} sessions={activeSessions} busy={busy} reviewOnly={!canManageBank} onClose={handleCloseSession} onStatistics={handleStatistics} onEditSession={handleEditSession} onViewTest={handleSessionViewTest} onEditTest={handleSessionEditTest} onArchive={handleSessionArchive} />
               )
             ) : (
               <StudentSessions sessions={visibleStudentSessions} busy={busy} result={lastResult} gradeLabel={lastResultGrade} onStart={handleStartAttempt} />
@@ -458,7 +466,7 @@ export function PublicExamTestWidget() {
     setBusy(true);
     setError("");
     try {
-      setActiveAttempt(await startPublicExamAttempt(recordBook, sessionId));
+      setActiveAttempt(await startPublicExamAttempt(recordBook, sessionId, true));
     } catch (cause) {
       setError(publicExamError(cause));
     } finally {
@@ -466,13 +474,13 @@ export function PublicExamTestWidget() {
     }
   };
 
-  const finishAttempt = async (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[]) => {
+  const finishAttempt = async (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[], autoSubmitted: boolean) => {
     setBusy(true);
     setError("");
     try {
       const resultSession = sessions.find((item) => item.session?.id === attempt.sessionId)?.session;
-      const result = await submitPublicExamAttempt({ recordBook, attemptId: attempt.id, answers });
-      if (resultSession?.showResult !== false) {
+      const result = await submitPublicExamAttempt({ recordBook, attemptId: attempt.id, answers, autoSubmitted });
+      if (resultSession?.showResult !== false && resultSession?.resultsApproved === true) {
         setLastResult(result);
         setLastResultGrade(resultSession ? gradeTitle(result.scorePercent, resultSession) : "");
       } else {
@@ -494,6 +502,8 @@ export function PublicExamTestWidget() {
         } catch {
           // Keep the expired attempt closed even if refreshing the public list fails.
         }
+      } else if (isAttemptTimeRemaining(cause) && autoSubmitted) {
+        window.setTimeout(() => void finishAttempt(attempt, answers, true), 1000);
       } else {
         setError(publicExamError(cause));
       }
@@ -1365,7 +1375,7 @@ function initialSectionQuotaValues(pools: SectionQuestionPool[], saved: { sectio
 
 type DatePreset = "all" | "today" | "tomorrow" | "week" | "custom";
 
-function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEditSession, onViewTest, onEditTest, onArchive }: { category: CatalogCategory; sessions: TestSession[]; busy: boolean; onClose: (session: TestSession) => void; onStatistics: (session: TestSession) => void; onEditSession: (session: TestSession) => void; onViewTest: (session: TestSession) => void; onEditTest: (session: TestSession) => void; onArchive: (session: TestSession) => void }) {
+function ManagerSessions({ category, sessions, busy, reviewOnly, onClose, onStatistics, onEditSession, onViewTest, onEditTest, onArchive }: { category: CatalogCategory; sessions: TestSession[]; busy: boolean; reviewOnly: boolean; onClose: (session: TestSession) => void; onStatistics: (session: TestSession) => void; onEditSession: (session: TestSession) => void; onViewTest: (session: TestSession) => void; onEditTest: (session: TestSession) => void; onArchive: (session: TestSession) => void }) {
   const [datePreset, setDatePreset] = useState<DatePreset>("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -1455,7 +1465,7 @@ function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEd
                   <span className="rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-800">{questionCountTitle(session.questionCount)}</span>
                   <span className="rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-800">{session.durationMinutes} мин. на попытку</span>
                   <span className="rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-800">{session.targetScope === SessionScope.COURSE ? "Весь курс" : session.targetScope === SessionScope.STUDENT ? `${targetCount} ${targetCount === 1 ? "студент" : "студентов"}` : groupCountTitle(targetCount)}</span>
-                  <span className={`rounded-full px-2 py-0.5 font-medium ${session.showResult ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{session.showResult ? "Результат виден студенту" : "Результат скрыт"}</span>
+                  <span className={`rounded-full px-2 py-0.5 font-medium ${!session.showResult ? "bg-slate-100 text-slate-600" : session.resultsApproved ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>{!session.showResult ? "Результат скрыт" : session.resultsApproved ? "Результат опубликован" : "Ожидает подтверждения"}</span>
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
@@ -1463,7 +1473,9 @@ function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEd
                   <span aria-hidden="true" className={`size-1.5 rounded-full ${windowState === "open" ? "bg-emerald-500" : windowState === "scheduled" ? "bg-blue-500" : "bg-slate-400"}`} />
                   {statusLabel}
                 </span>
-                <CommonPopover items={[
+                <CommonPopover items={reviewOnly ? [
+                  { label: "Результаты и подтверждение", icon: <BarChart3 aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onStatistics(session) },
+                ] : [
                   { label: "Результаты", icon: <BarChart3 aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onStatistics(session) },
                   { label: "Редактировать сессию", icon: <Pencil aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onEditSession(session) },
                   { label: "Просмотр теста", icon: <Eye aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onViewTest(session) },
@@ -1617,7 +1629,10 @@ type SessionLearner = { userId: bigint; fullName: string; recordBook?: string; g
 function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack: () => void }) {
   const listStudentGroupMembers = useUserProvider((state) => state.listStudentGroupMembers);
   const downloadUserDocument = useUserProvider((state) => state.downloadUserDocument);
+  const user = useUserProvider((state) => state.user);
   const [exportingDocument, setExportingDocument] = useState<"results" | "statement" | null>(null);
+  const [approvingResults, setApprovingResults] = useState(false);
+  const [approvalError, setApprovalError] = useState("");
   const [exportError, setExportError] = useState("");
   const [statistics, setStatistics] = useState<SessionStatistics | null>(null);
   const [students, setStudents] = useState<StudentGroupMember[]>([]);
@@ -1670,6 +1685,10 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
   }
   const learners = [...rows.values()].sort((a, b) => a.groupCode.localeCompare(b.groupCode, "ru") || a.fullName.localeCompare(b.fullName, "ru"));
   const session = statistics?.session;
+  const canApproveResults = userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE);
+  const canManageSession = userHasPermission(user, UserPermission.TEST_MANAGE) || (session?.type === TestType.CURRENT
+    ? userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE)
+    : session?.type === TestType.EXAM && userHasPermission(user, UserPermission.TEST_EXAM_MANAGE));
 
   async function exportSessionDocument(kind: "results" | "statement") {
     setExportingDocument(kind);
@@ -1679,6 +1698,22 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
       saveStoredFile(file, await downloadUserDocument(file.id));
     } catch (cause) { setExportError(errorMessage(cause)); }
     finally { setExportingDocument(null); }
+  }
+
+  async function approveResults() {
+    if (!session?.showResult || session.resultsApproved || !canApproveResults || approvingResults) return;
+    setApprovingResults(true);
+    setNotice("");
+    setApprovalError("");
+    try {
+      await approveSessionResults(sessionId);
+      setNotice("Результаты подтверждены и опубликованы в личных кабинетах студентов.");
+      await load();
+    } catch (cause) {
+      setApprovalError(errorMessage(cause));
+    } finally {
+      setApprovingResults(false);
+    }
   }
 
   async function resetAttempt(learner: SessionLearner) {
@@ -1708,6 +1743,7 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
           {session && <p className="mb-0 mt-0.5 text-sm text-slate-500">{disciplineTitle(session.discipline, session.subject)} · {educationFacultyOptionLabels[session.faculty] ?? "Факультет не указан"} · {educationCourseTitle(session.course)}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          {session && canApproveResults && !session.resultsApproved && <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={approvingResults} onClick={() => void approveResults()} type="button">{approvingResults ? "Подтверждаю…" : "Подтвердить результаты студентам"}</Button>}
           {session && <CommonPopover items={[
             { label: exportingDocument === "results" ? "Формирую DOCX…" : "Результаты DOCX", icon: <Download aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null, onClick: () => void exportSessionDocument("results") },
             ...(session.type === TestType.EXAM ? [{ label: exportingDocument === "statement" ? "Формирую ведомость…" : "Экзаменационная ведомость", icon: <FileSpreadsheet aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null, onClick: () => void exportSessionDocument("statement") }] : []),
@@ -1721,11 +1757,13 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
         <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{questionCountTitle(session.questionCount)}</span>
         <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{session.durationMinutes} мин. на попытку</span>
         <SessionAudience session={session} />
+        <span className={`rounded-lg px-2.5 py-1.5 font-medium ${session.resultsApproved ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>{session.resultsApproved ? session.showResult ? "Результаты опубликованы" : "Результаты подтверждены, просмотр отключён" : "Ожидает подтверждения отдела тестирования"}</span>
       </div>}
     </Card>
 
     {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
     {rosterError && <Notice tone="error" onClose={() => setRosterError("")}>{`Не удалось получить список студентов MDM. Показаны сохранённые попытки: ${rosterError}`}</Notice>}
+    {approvalError && <Notice tone="error" onClose={() => setApprovalError("")}>{approvalError}</Notice>}
     {resetError && <Notice tone="error" onClose={() => setResetError("")}>{resetError}</Notice>}
     {notice && <Notice tone="success" onClose={() => setNotice("")}>{notice}</Notice>}
 
@@ -1738,7 +1776,7 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
       </div>
       <Card className="overflow-hidden p-0">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
-          <div><h3 className="m-0 text-base font-semibold text-slate-900">Студенты и попытки</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">Завершённую попытку можно сбросить, чтобы студент прошёл сессию повторно.</p></div>
+          <div><h3 className="m-0 text-base font-semibold text-slate-900">Студенты и попытки</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">{canManageSession ? "Завершённую попытку можно сбросить, чтобы студент прошёл сессию повторно." : "Результаты студентов станут доступны после подтверждения."}</p></div>
           <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{learners.length}</span>
         </header>
         {learners.length ? <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm">
@@ -1751,7 +1789,7 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
               <td className="px-4 py-3 text-slate-600">{learner.recordBook || "—"}</td><td className="px-4 py-3 text-slate-600">{learner.groupCode || "—"}</td>
               <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}>{status.title}</span></td>
               <td className="px-4 py-3 text-slate-600">{completed && learner.attempt ? <><strong className="text-slate-800">{learner.attempt.correctCount}/{learner.attempt.totalCount} · {Math.round(learner.attempt.scorePercent)}%</strong><span className="ml-1 text-xs">{gradeTitle(learner.attempt.scorePercent, statistics.session)}</span></> : learner.attempt?.status === AttemptStatus.IN_PROGRESS ? `В процессе · ${durationTitle(Number(learner.attempt.durationSeconds))}` : learner.attempt?.status === AttemptStatus.EXPIRED ? "Время попытки истекло" : "—"}</td>
-              <td className="px-3 py-2 text-right">{completed && learner.attempt && <CommonPopover items={[{ label: resettingUserId === learner.userId ? "Сбрасываю…" : "Сбросить попытку", icon: <RotateCcw aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: resettingUserId !== null, onClick: () => void resetAttempt(learner) }]} />}</td>
+              <td className="px-3 py-2 text-right">{canManageSession && completed && learner.attempt && <CommonPopover items={[{ label: resettingUserId === learner.userId ? "Сбрасываю…" : "Сбросить попытку", icon: <RotateCcw aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: resettingUserId !== null, onClick: () => void resetAttempt(learner) }]} />}</td>
             </tr>;
           })}</tbody>
         </table></div> : <p className="m-0 px-4 py-6 text-sm text-slate-500 sm:px-5">В назначенных группах пока нет активных студентов.</p>}
@@ -1778,11 +1816,13 @@ function StudentSessions({ sessions, busy, result, gradeLabel, onStart }: { sess
     setPendingSession(null);
   };
   const availableSessions = sessions.filter((item) => studentSessionIsAvailable(item, now));
+  const completedSessions = sessions.filter((item) => item.attemptStatus === AttemptStatus.COMPLETED);
   const current = availableSessions.filter((item) => item.session?.type === TestType.CURRENT);
   const exam = availableSessions.filter((item) => item.session?.type === TestType.EXAM);
   return <div className="space-y-5">
     {result && <Card className="border border-emerald-200 bg-emerald-50 p-5"><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-full bg-white text-emerald-700"><CheckCircle2 className="size-5" /></span><div><h2 className="m-0 text-base font-semibold text-emerald-900">Результат сохранён</h2><p className="mb-0 mt-1 text-sm text-emerald-800">Верно {result.correctCount} из {result.totalCount} · {Math.round(result.scorePercent)}%{gradeLabel ? ` · Оценка: ${gradeLabel}` : ""}</p></div></div></Card>}
-    {availableSessions.length === 0 ? <EmptyPanel title="Нет доступных тестов" description="Сейчас нет тестов, которые можно начать или продолжить." /> : <>
+    {availableSessions.length === 0 && completedSessions.length === 0 ? <EmptyPanel title="Нет доступных тестов" description="Сейчас нет тестов, которые можно начать или продолжить." /> : <>
+      {completedSessions.length > 0 && <StudentSessionGroup title="Результаты тестирования" sessions={completedSessions} busy={busy} now={now} onStart={requestStart} />}
       {current.length > 0 && <StudentSessionGroup title="Текущий контроль" sessions={current} busy={busy} now={now} onStart={requestStart} />}
       {exam.length > 0 && <StudentSessionGroup title="Экзаменационные тесты" sessions={exam} busy={busy} now={now} onStart={requestStart} />}
     </>}
@@ -1792,9 +1832,9 @@ function StudentSessions({ sessions, busy, result, gradeLabel, onStart }: { sess
         <h2 className="mb-0 mt-1 text-xl font-semibold text-slate-900" id="test-rules-title">Правила прохождения</h2>
         <p className="mb-0 mt-1 text-sm text-slate-600">{pendingSession.testTitle}</p>
         <ul className="mb-0 mt-4 space-y-2 rounded-xl bg-slate-50 p-4 pl-8 text-sm leading-5 text-slate-700">
-          <li>На попытку отведено {pendingSession.durationMinutes} минут. По окончании времени ответы отправятся автоматически.</li>
-          <li>В вопросе можно выбрать несколько вариантов ответа, если это необходимо.</li>
-          <li>Тест можно завершить досрочно. После отправки изменить ответы нельзя.</li>
+          <li>На тест отведено {pendingSession.durationMinutes} минут. До окончания таймера отправить ответы нельзя.</li>
+          <li>По окончании времени тест завершится автоматически. Вопросы без ответа будут засчитаны как неверные.</li>
+          <li>После завершения изменить ответы нельзя.</li>
           {pendingSession.mode === SessionMode.SUPERVISED && pendingSession.opensAt && pendingSession.closesAt && <li>Пройти тест можно в окне с {formatSessionDateTime(pendingSession.opensAt)} до {formatSessionDateTime(pendingSession.closesAt)}.</li>}
         </ul>
         <label className={`mt-4 flex cursor-pointer items-center justify-between gap-4 rounded-xl border px-4 py-3 transition-colors ${rulesAccepted ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-white"}`}>
@@ -1828,14 +1868,18 @@ function StudentSessionGroup({ title, sessions, busy, now, onStart }: { title: s
             ? <div className="grid grid-cols-2 gap-1.5"><SessionTimeBlock label="Открытие" value={formatSessionDateTime(session.opensAt)} /><SessionTimeBlock label="Закрытие" value={formatSessionDateTime(session.closesAt)} /></div>
             : <p className="m-0 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">Доступно в личном кабинете в любое время, пока сессия открыта.</p>}
           <div className="flex flex-wrap gap-1.5 text-xs text-slate-600"><span className="rounded-md bg-violet-50 px-2 py-1">{questionCountTitle(session.questionCount)}</span><span className="rounded-md bg-violet-50 px-2 py-1">{session.durationMinutes} мин. на попытку</span>{session.type === TestType.EXAM && <span className="rounded-md bg-violet-50 px-2 py-1">1 попытка</span>}</div>
-          {completed ? <p className="m-0 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">Попытка завершена — повторное прохождение недоступно</p> : expired ? <p className="m-0 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Время попытки истекло — повторное прохождение недоступно</p> : inProgress ? <Button className="w-full bg-blue-700 text-white hover:bg-blue-800" disabled={busy} onClick={() => onStart(session)}>Продолжить попытку</Button> : availability === "scheduled" ? <p className="m-0 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">Откроется {formatSessionDateTime(session.opensAt)}</p> : availability === "finished" || availability === "closed" ? <p className="m-0 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600">Окно прохождения закрыто</p> : <Button className="w-full bg-blue-700 text-white hover:bg-blue-800" disabled={busy} onClick={() => onStart(session)}>Начать тест</Button>}
+          {completed ? item.result
+            ? <p className="m-0 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900">Результат: {item.result.correctCount} из {item.result.totalCount} · {Math.round(item.result.scorePercent)}% · {gradeTitle(item.result.scorePercent, session)}</p>
+            : session.showResult ? <p className="m-0 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Результат ожидает подтверждения отдела тестирования</p>
+              : <p className="m-0 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">Попытка завершена — повторное прохождение недоступно</p>
+            : expired ? <p className="m-0 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Время попытки истекло — повторное прохождение недоступно</p> : inProgress ? <Button className="w-full bg-blue-700 text-white hover:bg-blue-800" disabled={busy} onClick={() => onStart(session)}>Продолжить попытку</Button> : availability === "scheduled" ? <p className="m-0 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">Откроется {formatSessionDateTime(session.opensAt)}</p> : availability === "finished" || availability === "closed" ? <p className="m-0 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600">Окно прохождения закрыто</p> : <Button className="w-full bg-blue-700 text-white hover:bg-blue-800" disabled={busy} onClick={() => onStart(session)}>Начать тест</Button>}
         </Card>;
       })}
     </div>
   </section>;
 }
 
-function AttemptRunner({ attempt, title, busy, onSubmit }: { attempt: Attempt; title: string; busy: boolean; onSubmit: (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[]) => void }) {
+function AttemptRunner({ attempt, title, busy, onSubmit }: { attempt: Attempt; title: string; busy: boolean; onSubmit: (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[], autoSubmitted: boolean) => void }) {
   const [answers, setAnswers] = useState<Record<string, bigint[]>>({});
   const [currentIndex, setCurrentIndex] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(() => remainingSeconds(attempt));
@@ -1854,11 +1898,11 @@ function AttemptRunner({ attempt, title, busy, onSubmit }: { attempt: Attempt; t
     return () => window.clearInterval(timer);
   }, [attempt]);
 
-  const submitAnswers = useCallback(() => {
+  const submitAnswers = useCallback((autoSubmitted = false) => {
     const selected = attempt.questions.flatMap((question) =>
       (answers[question.id.toString()] ?? []).map((optionId) => ({ questionId: question.id, optionId })),
     );
-    onSubmit(attempt, selected);
+    onSubmit(attempt, selected, autoSubmitted);
   }, [answers, attempt, onSubmit]);
 
   const submit = (event: FormEvent) => {
@@ -1867,9 +1911,8 @@ function AttemptRunner({ attempt, title, busy, onSubmit }: { attempt: Attempt; t
   };
 
   const finishTest = () => {
-    const unanswered = totalQuestions - answeredCount;
-    if (unanswered > 0 && !window.confirm(`Осталось без ответа: ${unanswered}. Завершить тест?`)) return;
-    submitAnswers();
+    if (secondsLeft > 0 || answeredCount < totalQuestions || busy || timeoutSubmitting) return;
+    submitAnswers(false);
   };
 
   const advanceOnEnter = (event: ReactKeyboardEvent<HTMLFormElement>) => {
@@ -1884,7 +1927,7 @@ function AttemptRunner({ attempt, title, busy, onSubmit }: { attempt: Attempt; t
     if (secondsLeft > 0 || timeoutHandled.current) return;
     timeoutHandled.current = true;
     setTimeoutSubmitting(true);
-    submitAnswers();
+    submitAnswers(true);
   }, [secondsLeft, submitAnswers]);
 
   return <Card className="p-3.5 sm:p-5"><form className="space-y-4" onKeyDown={advanceOnEnter} onSubmit={submit}>
@@ -1902,7 +1945,7 @@ function AttemptRunner({ attempt, title, busy, onSubmit }: { attempt: Attempt; t
     {currentQuestion ? <div className="space-y-2.5">
       <aside aria-label="Навигация по вопросам" className="space-y-2">
         <div className="flex items-center justify-between gap-2"><h2 className="m-0 text-sm font-semibold text-slate-900">Вопросы</h2><span className="text-xs text-slate-500">{answeredCount}/{totalQuestions}</span></div>
-        <div className="flex flex-nowrap gap-1 overflow-x-auto pb-1">
+        <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(2rem,2rem))] gap-1">
           {questions.map((question, index) => {
             const answered = (answers[question.id.toString()]?.length ?? 0) > 0;
             const current = index === currentIndex;
@@ -1915,7 +1958,7 @@ function AttemptRunner({ attempt, title, busy, onSubmit }: { attempt: Attempt; t
       <section aria-label={`Вопрос ${currentIndex + 1}`} className="min-w-0 rounded-xl bg-slate-50 p-3.5 sm:p-5">
         <div className="mb-3 flex items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-sm font-semibold text-blue-700 shadow-sm">{currentIndex + 1}</span><h2 className="m-0 whitespace-pre-wrap break-words pt-1 text-base font-semibold leading-6 text-slate-900 sm:text-lg">{currentQuestion.prompt}</h2></div>
         <fieldset className="min-w-0 space-y-2">
-          <legend className="mb-2 text-xs font-medium text-slate-500">Можно выбрать несколько вариантов</legend>
+          <legend className="sr-only">Варианты ответа</legend>
           {currentQuestion.options.map((option, optionIndex) => {
             const selected = answers[currentQuestion.id.toString()]?.includes(option.id) ?? false;
             return <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-sm transition-colors sm:px-4 ${selected ? "border-blue-300 bg-blue-50 text-slate-900 ring-1 ring-blue-100" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`} key={option.id.toString()}>
@@ -1937,7 +1980,7 @@ function AttemptRunner({ attempt, title, busy, onSubmit }: { attempt: Attempt; t
       <Button disabled={busy || timeoutSubmitting || currentIndex === 0 || !currentQuestion} type="button" variant="outline" onClick={() => setCurrentIndex((index) => Math.max(0, index - 1))}><ChevronLeft aria-hidden="true" className="mr-1 size-4" />Назад</Button>
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         {currentIndex < totalQuestions - 1 && <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy || timeoutSubmitting || !currentQuestion} type="button" onClick={() => setCurrentIndex((index) => Math.min(totalQuestions - 1, index + 1))}>Далее<ChevronRight aria-hidden="true" className="ml-1 size-4" /></Button>}
-        <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy || timeoutSubmitting || !currentQuestion} onClick={finishTest} type="button">{busy ? "Отправляю…" : "Завершить тест"}</Button>
+        <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy || timeoutSubmitting || secondsLeft > 0 || !currentQuestion || answeredCount < totalQuestions} onClick={finishTest} type="button">{busy ? "Отправляю…" : secondsLeft > 0 ? "Завершить после таймера" : "Завершить тест"}</Button>
       </div>
     </footer>
     {timeoutSubmitting && <p className="m-0 text-right text-xs font-medium text-red-700">Время вышло. Попытка завершается…</p>}
@@ -2229,6 +2272,7 @@ function durationTitle(seconds: number) {
 
 function errorMessage(cause: unknown) { return cause instanceof Error ? cause.message : "Не удалось выполнить запрос к сервису тестирования."; }
 function isAttemptExpired(cause: unknown) { return errorMessage(cause).toLowerCase().includes("test attempt time has expired"); }
+function isAttemptTimeRemaining(cause: unknown) { return errorMessage(cause).toLowerCase().includes("test attempt cannot be submitted before the timer ends"); }
 function remainingSeconds(attempt: Attempt) {
   const start = attempt.startedAt;
   if (!start) return attempt.durationSeconds;

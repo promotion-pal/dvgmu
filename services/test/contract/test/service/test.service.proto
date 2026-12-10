@@ -31,6 +31,7 @@ service TestService {
   rpc SessionStatistics(SessionStatisticsRequest) returns (SessionStatisticsResponse);
   rpc AttemptReset(AttemptResetRequest) returns (AttemptResetResponse);
   rpc SessionClose(SessionCloseRequest) returns (SessionCloseResponse);
+  rpc SessionResultsApprove(SessionResultsApproveRequest) returns (SessionResultsApproveResponse);
   rpc TestSessionArchive(TestSessionArchiveRequest) returns (TestSessionArchiveResponse);
   rpc TestQuestionDocumentGenerate(TestQuestionDocumentGenerateRequest) returns (TestDocumentGenerateResponse);
   rpc SessionResultsDocumentGenerate(SessionDocumentGenerateRequest) returns (TestDocumentGenerateResponse);
@@ -149,16 +150,21 @@ message PublicStudentSessionsListResponse {
   repeated contract.test.entity.StudentSession sessions = 1;
   contract.test.entity.PublicStudentProfile student = 2;
 }
-message AttemptStartRequest { int64 session_id = 1; }
+message AttemptStartRequest {
+  int64 session_id = 1;
+  bool rules_accepted = 2;
+}
 message AttemptStartResponse { contract.test.entity.Attempt attempt = 1; }
 message PublicAttemptStartRequest {
   string record_book = 1;
   int64 session_id = 2;
+  bool rules_accepted = 3;
 }
 
 message AttemptSubmitRequest {
   int64 attempt_id = 1;
   repeated AttemptAnswerInput answers = 2;
+  bool auto_submitted = 3;
 }
 
 message AttemptAnswerInput {
@@ -171,6 +177,7 @@ message PublicAttemptSubmitRequest {
   string record_book = 1;
   int64 attempt_id = 2;
   repeated AttemptAnswerInput answers = 3;
+  bool auto_submitted = 4;
 }
 message SessionStatisticsRequest { int64 session_id = 1; }
 message SessionStatisticsResponse { contract.test.entity.SessionStatistics statistics = 1; }
@@ -181,6 +188,8 @@ message AttemptResetRequest {
 message AttemptResetResponse {}
 message SessionCloseRequest { int64 session_id = 1; }
 message SessionCloseResponse {}
+message SessionResultsApproveRequest { int64 session_id = 1; }
+message SessionResultsApproveResponse {}
 message TestSessionArchiveRequest { int64 session_id = 1; bool archived = 2; }
 message TestSessionArchiveResponse {}
 

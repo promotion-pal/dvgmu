@@ -637,13 +637,22 @@ func (s *TestService) SessionsList(ctx context.Context, userID int64, testType s
 		return nil, utils.ErrInvalidTest
 	}
 	if testType != "" {
-		if err := s.requireTestManager(ctx, userID, testType); err != nil {
+		if err := s.requireTestResultsAccess(ctx, userID, testType); err != nil {
 			return nil, err
 		}
 		return s.storage.TestSessionsList(ctx, testType)
 	}
 	types, err := s.managedTestTypes(ctx, userID)
-	if err != nil {
+	if err != nil && !errors.Is(err, utils.ErrPermissionDenied) {
+		return nil, err
+	}
+	canApprove, permissionErr := s.hasPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_RESULTS_APPROVE)
+	if permissionErr != nil {
+		return nil, permissionErr
+	}
+	if canApprove {
+		types = []string{"current", "exam"}
+	} else if err != nil {
 		return nil, err
 	}
 	var result []models.Session
@@ -677,7 +686,10 @@ func (s *TestService) PublicStudentSessionsList(ctx context.Context, recordBook 
 	return sessions, profile, nil
 }
 
-func (s *TestService) PublicAttemptStart(ctx context.Context, recordBook string, sessionID int64) (*models.Attempt, error) {
+func (s *TestService) PublicAttemptStart(ctx context.Context, recordBook string, sessionID int64, rulesAccepted bool) (*models.Attempt, error) {
+	if !rulesAccepted {
+		return nil, utils.ErrRulesNotAccepted
+	}
 	profile, err := s.studentAccessProfile(ctx, recordBook)
 	if err != nil {
 		return nil, err
@@ -688,7 +700,7 @@ func (s *TestService) PublicAttemptStart(ctx context.Context, recordBook string,
 	return s.storage.AttemptStart(ctx, sessionID, profile.UserID, profile.GroupCode, profile.FacultyCode, profile.Course, time.Now().UTC())
 }
 
-func (s *TestService) PublicAttemptSubmit(ctx context.Context, recordBook string, attemptID int64, submitted []AnswerInput) (*models.Attempt, error) {
+func (s *TestService) PublicAttemptSubmit(ctx context.Context, recordBook string, attemptID int64, submitted []AnswerInput, autoSubmitted bool) (*models.Attempt, error) {
 	profile, err := s.studentAccessProfile(ctx, recordBook)
 	if err != nil {
 		return nil, err
@@ -696,7 +708,7 @@ func (s *TestService) PublicAttemptSubmit(ctx context.Context, recordBook string
 	if attemptID <= 0 {
 		return nil, utils.ErrAttemptNotFound
 	}
-	return s.AttemptSubmit(ctx, profile.UserID, attemptID, submitted)
+	return s.AttemptSubmit(ctx, profile.UserID, attemptID, submitted, autoSubmitted)
 }
 
 func (s *TestService) studentAccessProfile(ctx context.Context, recordBook string) (models.StudentProfile, error) {
@@ -716,7 +728,10 @@ func (s *TestService) studentAccessProfile(ctx context.Context, recordBook strin
 	return profile, nil
 }
 
-func (s *TestService) AttemptStart(ctx context.Context, userID, sessionID int64) (*models.Attempt, error) {
+func (s *TestService) AttemptStart(ctx context.Context, userID, sessionID int64, rulesAccepted bool) (*models.Attempt, error) {
+	if !rulesAccepted {
+		return nil, utils.ErrRulesNotAccepted
+	}
 	groupCode, facultyCode, course, err := s.mdm.MDMStudentProfile(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -727,7 +742,7 @@ func (s *TestService) AttemptStart(ctx context.Context, userID, sessionID int64)
 	return s.storage.AttemptStart(ctx, sessionID, userID, groupCode, facultyCode, course, time.Now().UTC())
 }
 
-func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64, submitted []AnswerInput) (*models.Attempt, error) {
+func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64, submitted []AnswerInput, autoSubmitted bool) (*models.Attempt, error) {
 	if attemptID <= 0 {
 		return nil, utils.ErrAttemptNotFound
 	}
@@ -746,7 +761,12 @@ func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64
 	}
 	now := time.Now().UTC()
 	deadline := attempt.StartedAt.Add(time.Duration(attempt.DurationMinutes) * time.Minute)
-	if !now.Before(deadline) {
+	if autoSubmitted {
+		if now.Before(deadline) {
+			return nil, utils.ErrAttemptTimeRemaining
+		}
+		now = deadline
+	} else if !now.Before(deadline) {
 		_ = s.storage.ExpireAttempt(ctx, attemptID, userID, now)
 		return nil, utils.ErrAttemptExpired
 	}
@@ -782,6 +802,13 @@ func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64
 		selectedOptions[input.OptionID] = struct{}{}
 		answers = append(answers, models.Answer{QuestionID: input.QuestionID, OptionID: input.OptionID})
 	}
+	if !autoSubmitted {
+		for questionID := range questions {
+			if len(selectedByQuestion[questionID]) == 0 {
+				return nil, utils.ErrUnansweredQuestions
+			}
+		}
+	}
 	var correctCount int32
 	for questionID, question := range questions {
 		selectedOptions := selectedByQuestion[questionID]
@@ -810,7 +837,7 @@ func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64
 	if totalCount > 0 {
 		scorePercent = float64(correctCount) * 100 / float64(totalCount)
 	}
-	return s.storage.CompleteAttempt(ctx, attemptID, userID, answers, correctCount, totalCount, scorePercent, now)
+	return s.storage.CompleteAttempt(ctx, attemptID, userID, answers, correctCount, totalCount, scorePercent, now, autoSubmitted)
 }
 
 func (s *TestService) SessionStatistics(ctx context.Context, userID, sessionID int64) (*models.SessionStatistics, int32, int32, float64, error) {
@@ -821,7 +848,7 @@ func (s *TestService) SessionStatistics(ctx context.Context, userID, sessionID i
 	if err != nil {
 		return nil, 0, 0, 0, err
 	}
-	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+	if err := s.requireTestResultsAccess(ctx, userID, test.Type); err != nil {
 		return nil, 0, 0, 0, err
 	}
 	statistics, err := s.storage.SessionStatistics(ctx, sessionID)
@@ -842,6 +869,19 @@ func (s *TestService) SessionStatistics(ctx context.Context, userID, sessionID i
 		average = scoreTotal / float64(completed)
 	}
 	return statistics, started, completed, average, nil
+}
+
+func (s *TestService) ApproveSessionResults(ctx context.Context, userID, sessionID int64) error {
+	if sessionID <= 0 {
+		return utils.ErrSessionNotFound
+	}
+	if err := s.mdm.MDMCheckPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_RESULTS_APPROVE); err != nil {
+		return err
+	}
+	if _, err := s.storage.SessionTestFetch(ctx, sessionID); err != nil {
+		return err
+	}
+	return s.storage.ApproveSessionResults(ctx, sessionID)
 }
 
 func (s *TestService) ResetCompletedAttempt(ctx context.Context, userID, sessionID, studentUserID int64) error {
@@ -895,6 +935,15 @@ func (s *TestService) requireTestManager(ctx context.Context, userID int64, test
 		return utils.ErrPermissionDenied
 	}
 	return nil
+}
+
+func (s *TestService) requireTestResultsAccess(ctx context.Context, userID int64, testType string) error {
+	if err := s.requireTestManager(ctx, userID, testType); err == nil {
+		return nil
+	} else if !errors.Is(err, utils.ErrPermissionDenied) {
+		return err
+	}
+	return s.mdm.MDMCheckPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_RESULTS_APPROVE)
 }
 
 func (s *TestService) managedTestTypes(ctx context.Context, userID int64) ([]string, error) {

@@ -304,6 +304,7 @@ const permissionOptions = [
   { value: UserPermission.DEAN_STUDENTS_VIEW, label: "Просмотр студентов деканата" },
   { value: UserPermission.TEST_CURRENT_MANAGE, label: "Управление тестами текущего контроля" },
   { value: UserPermission.TEST_EXAM_MANAGE, label: "Управление экзаменационными тестами" },
+  { value: UserPermission.TEST_RESULTS_APPROVE, label: "Подтверждение результатов тестирования" },
   { value: UserPermission.TEST_MANAGE, label: "Управление всеми тестами (совместимость)" },
 ] as const;
 

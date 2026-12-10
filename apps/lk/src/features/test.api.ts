@@ -135,8 +135,8 @@ export async function listPublicExamSessions(recordBook: string) {
   return { sessions: response.sessions, student: response.student };
 }
 
-export async function startPublicExamAttempt(recordBook: string, sessionId: bigint) {
-  const response = await testClient.publicAttemptStart({ recordBook, sessionId });
+export async function startPublicExamAttempt(recordBook: string, sessionId: bigint, rulesAccepted: boolean) {
+  const response = await testClient.publicAttemptStart({ recordBook, sessionId, rulesAccepted });
   if (!response.attempt) throw new Error("Сервис тестирования не вернул попытку");
   return response.attempt;
 }
@@ -145,14 +145,15 @@ export async function submitPublicExamAttempt(input: {
   recordBook: string;
   attemptId: bigint;
   answers: { questionId: bigint; optionId: bigint }[];
+  autoSubmitted?: boolean;
 }) {
-  const response = await testClient.publicAttemptSubmit(input);
+  const response = await testClient.publicAttemptSubmit({ ...input, autoSubmitted: input.autoSubmitted ?? false });
   if (!response.result) throw new Error("Сервис тестирования не вернул результат");
   return response.result;
 }
 
-export async function startAttempt(sessionId: bigint) {
-  const response = await testClient.attemptStart({ sessionId });
+export async function startAttempt(sessionId: bigint, rulesAccepted: boolean) {
+  const response = await testClient.attemptStart({ sessionId, rulesAccepted });
   if (!response.attempt) throw new Error("Сервис тестирования не вернул попытку");
   return response.attempt;
 }
@@ -160,8 +161,9 @@ export async function startAttempt(sessionId: bigint) {
 export async function submitAttempt(input: {
   attemptId: bigint;
   answers: { questionId: bigint; optionId: bigint }[];
+  autoSubmitted?: boolean;
 }) {
-  const response = await testClient.attemptSubmit(input);
+  const response = await testClient.attemptSubmit({ ...input, autoSubmitted: input.autoSubmitted ?? false });
   if (!response.result) throw new Error("Сервис тестирования не вернул результат");
   return response.result;
 }
@@ -193,6 +195,10 @@ export function resetCompletedAttempt(sessionId: bigint, userId: bigint) {
 
 export function closeTestSession(sessionId: bigint) {
   return testClient.sessionClose({ sessionId });
+}
+
+export function approveSessionResults(sessionId: bigint) {
+  return testClient.sessionResultsApprove({ sessionId });
 }
 
 export function archiveTest(testId: bigint, archived: boolean) {

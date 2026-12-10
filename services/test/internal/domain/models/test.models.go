@@ -55,6 +55,7 @@ type Session struct {
 	DurationMinutes      int32                 `gorm:"not null;default:30"`
 	QuestionCount        int32                 `gorm:"not null;default:0"`
 	ShowResult           bool                  `gorm:"not null;default:true"`
+	ResultsApproved      bool                  `gorm:"not null;default:false"`
 	StudentUserID        int64                 `gorm:"column:student_user_id"`
 	StudentFullName      string                `gorm:"column:student_full_name"`
 	StudentRecordBook    string                `gorm:"column:student_record_book"`
@@ -134,6 +135,7 @@ type Attempt struct {
 	DurationMinutes int32     `gorm:"not null;default:30"`
 	Status          string    `gorm:"size:16;not null"`
 	StartedAt       time.Time `gorm:"not null"`
+	RulesAcceptedAt time.Time `gorm:"column:rules_accepted_at;not null"`
 	CompletedAt     *time.Time
 	CorrectCount    int32    `gorm:"not null;default:0"`
 	TotalCount      int32    `gorm:"not null;default:0"`

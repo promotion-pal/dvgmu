@@ -22,5 +22,8 @@ var (
 	ErrAttemptAlreadyExists    = errors.New("student already has an attempt for this session")
 	ErrAttemptCompleted        = errors.New("test attempt is already completed")
 	ErrAttemptExpired          = errors.New("test attempt time has expired")
+	ErrRulesNotAccepted        = errors.New("test rules must be accepted before starting")
+	ErrAttemptTimeRemaining    = errors.New("test attempt cannot be submitted before the timer ends")
+	ErrUnansweredQuestions     = errors.New("all questions must be answered before submitting")
 	ErrInvalidAnswer           = errors.New("answer does not belong to this test question")
 )
