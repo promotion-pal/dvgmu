@@ -435,26 +435,6 @@ func TestPayrollAnalyticsAnnualSummary(t *testing.T) {
 		Period: "2026-01", UnitId: "nursing", Annual: true, Roster: true,
 	}))
 	code(t, err, connect.CodeInvalidArgument)
-	category := connect.NewRequest(&pb.PayrollAnalyticsRequest{Period: "2026-01", Annual: true, DetailCategory: "research"})
-	if len(result.Msg.CategoryEmployees) != 0 {
-		t.Fatal("summary returned personal data")
-	}
-	_, err = m.PayrollAnalyticsFetch(profile(7), category)
-	code(t, err, connect.CodePermissionDenied)
-	if _, err := db.Exec(`INSERT INTO payroll_analytics_grants VALUES
- ('00000000-0000-4000-8000-000000000007',2,'it'),
- ('00000000-0000-4000-8000-000000000007',3,'it')`); err != nil {
-		t.Fatal(err)
-	}
-	details, err := m.PayrollAnalyticsFetch(profile(7), category)
-	if err != nil || len(details.Msg.CategoryEmployees) != 1 || details.Msg.CategoryEmployees[0].GetAdd() != 200000 {
-		t.Fatalf("unexpected category roster: %v, %v", details, err)
-	}
-	var audited int
-	if err := db.QueryRow(`SELECT count(*) FROM audit WHERE action='payroll_roster' AND doc='november' AND version=1`).Scan(&audited); err != nil || audited != 1 {
-		t.Fatalf("missing roster audit: %d %v", audited, err)
-	}
-
 }
 
 func TestPayrollSectorAssignments(t *testing.T) {

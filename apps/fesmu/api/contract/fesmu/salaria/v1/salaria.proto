@@ -214,7 +214,6 @@ message PayrollAnalyticsRequest {
   uint32 end_month = 3; // same year as period, zero defaults to the selected month
   string person = 4;
   bool roster = 5;
-  string detail_category = 7; // university roster for aup or research
   bool annual = 6; // totals and department comparison for the calendar year of period
 }
 
@@ -238,7 +237,6 @@ message PayrollAnalyticsResponse {
   repeated PayrollAnalyticsDocument documents = 4;
   PayrollSummaryResponse annual_summary = 5;
   repeated PayrollSectorSummary sectors = 6;
-  repeated PayrollCategoryEmployee category_employees = 8;
   repeated PayrollCategorySummary categories = 7; // university summary only
 }
 
@@ -317,12 +315,5 @@ message PayslipQuestionsResponse {
 
 message PayrollCategorySummary {
   string code = 1;
-  bool can_detail = 3;
   PayrollSummaryResponse summary = 2;
-}
-
-message PayrollCategoryEmployee {
-  string name = 1;
-  optional int64 add = 2;
-  bool partial_add = 3;
 }

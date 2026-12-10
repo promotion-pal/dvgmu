@@ -21,10 +21,6 @@ func (m *Module) PayrollAnalyticsFetch(ctx context.Context, in *connect.Request[
 		if !validPeriod(p.Period) || p.EndMonth > 12 || (p.Roster && p.Person != "") || (p.Annual && (p.Roster || p.Person != "")) {
 			return invalidPayrollRequest("invalid payroll analytics request")
 		}
-		if p.DetailCategory != "" && (p.UnitId != "" || p.Roster || p.Person != "" ||
-			(p.DetailCategory != "aup" && p.DetailCategory != "research")) {
-			return invalidPayrollRequest("invalid personnel category")
-		}
 		if p.UnitId != "" {
 			allowed, err := r.hasPayrollGrant(unitDetail, p.UnitId)
 			if err != nil {
@@ -73,7 +69,7 @@ func (m *Module) PayrollAnalyticsFetch(ctx context.Context, in *connect.Request[
 			if p.Annual {
 				selected = out.AnnualSummary
 			}
-			if err := r.payrollCategories(comparisonMonths, selected, p.DetailCategory, out); err != nil {
+			if err := r.payrollCategories(comparisonMonths, selected, out); err != nil {
 				return err
 			}
 			for _, unit := range units {
@@ -150,23 +146,14 @@ func (r request) payrollPeople(out *pb.PayrollAnalyticsResponse, p *pb.PayrollAn
 	return nil
 }
 
-func (r request) payrollCategories(months []string, selected *pb.PayrollSummaryResponse, detail string, out *pb.PayrollAnalyticsResponse) error {
-	rows, err := r.tx.QueryContext(r.ctx, `SELECT coalesce(c.category,'unclassified'),d.person,d.document,
- EXISTS (SELECT 1 FROM payroll_analytics_grants WHERE actor=$2 AND unit=d.unit AND permission=$3)
- AND EXISTS (SELECT 1 FROM payroll_analytics_grants WHERE actor=$2 AND unit=d.unit AND permission=$4)
+func (r request) payrollCategories(months []string, selected *pb.PayrollSummaryResponse, out *pb.PayrollAnalyticsResponse) error {
+	rows, err := r.tx.QueryContext(r.ctx, `SELECT coalesce(c.category,'unclassified'),d.person,d.document
  FROM current_documents d LEFT JOIN payroll_assignment_categories c USING (unit,period,person,assignment,owner)
- WHERE d.active AND d.period=ANY($1::text[]) ORDER BY d.period,d.doc`, months, r.actor, unitSummary, unitDetail)
+ WHERE d.active AND d.period=ANY($1::text[]) ORDER BY d.doc`, months)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
-	blocked := make(map[string]bool)
-	type employee struct {
-		name string
-		add  payrollAmount
-	}
-	employees := make(map[string]*employee)
-	var order []string
 	groups := make(map[string]*payrollTotals)
 	accumulate := func(code, person string, slip *pb.Payslip) error {
 		if groups[code] == nil {
@@ -177,8 +164,7 @@ func (r request) payrollCategories(months []string, selected *pb.PayrollSummaryR
 	for rows.Next() {
 		var code, person string
 		var wire []byte
-		var allowed bool
-		if err := rows.Scan(&code, &person, &wire, &allowed); err != nil {
+		if err := rows.Scan(&code, &person, &wire); err != nil {
 			return err
 		}
 		var doc pb.Document
@@ -187,24 +173,6 @@ func (r request) payrollCategories(months []string, selected *pb.PayrollSummaryR
 		}
 		if doc.Slip == nil {
 			return errors.New("active payroll document has no payslip")
-		}
-		if !allowed {
-			blocked[code] = true
-		}
-		if detail == code {
-			if !allowed {
-				return denied
-			}
-			member := employees[person]
-			if member == nil {
-				member = new(employee)
-				employees[person] = member
-				order = append(order, person)
-			}
-			member.name = doc.Slip.Employee
-			if err := member.add.accumulate(doc.Slip.Add); err != nil {
-				return err
-			}
 		}
 		if err := accumulate(code, person, doc.Slip); err != nil {
 			return err
@@ -218,19 +186,6 @@ func (r request) payrollCategories(months []string, selected *pb.PayrollSummaryR
 	if err := rows.Err(); err != nil || len(groups) == 0 {
 		return err
 	}
-	if len(order) > 0 {
-		_, err := r.tx.ExecContext(r.ctx, `INSERT INTO audit(actor,owner,unit,action,doc,version,period)
- SELECT $1,d.owner,d.unit,'payroll_roster',d.doc,d.version,d.period
- FROM current_documents d JOIN payroll_assignment_categories c USING (unit,period,person,assignment,owner)
- WHERE d.active AND d.period=ANY($2::text[]) AND c.category=$3`, r.actor, months, detail)
-		if err != nil {
-			return err
-		}
-		for _, person := range order {
-			member := employees[person]
-			out.CategoryEmployees = append(out.CategoryEmployees, &pb.PayrollCategoryEmployee{Name: member.name, Add: member.add.value(), PartialAdd: member.add.unknown && member.add.present})
-		}
-	}
 	for _, code := range []string{"npr", "pps", "research", "aup", "support", "technical", "other", "unclassified"} {
 		summary := &pb.PayrollSummaryResponse{Period: selected.Period}
 		if group := groups[code]; group != nil {
@@ -241,7 +196,7 @@ func (r request) payrollCategories(months []string, selected *pb.PayrollSummaryR
 			summary.Employees, summary.Add, summary.Take, summary.Due = proto.Int64(0), proto.Int64(0), proto.Int64(0), proto.Int64(0)
 			summary.Coverage = selected.Coverage
 		}
-		out.Categories = append(out.Categories, &pb.PayrollCategorySummary{Code: code, Summary: summary, CanDetail: (code == "aup" || code == "research") && groups[code] != nil && !blocked[code]})
+		out.Categories = append(out.Categories, &pb.PayrollCategorySummary{Code: code, Summary: summary})
 	}
 	return nil
 }

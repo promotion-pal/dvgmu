@@ -538,7 +538,3 @@
 .categoryTable th[scope="row"] { font-weight: 500; }
 .categoryTable tr[data-child="true"] th { padding-left: 32px; color: var(--muted-foreground); }
 .categoryTable button { display: inline-flex; align-items: center; gap: 5px; text-align: left; font-weight: 600; }
-
-.categoryLink { color: var(--accent-money); }
-.categoryLink:hover { text-decoration: underline; }
-.memberScroll { max-height: 60vh; overflow: auto; }
