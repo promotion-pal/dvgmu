@@ -28,6 +28,11 @@ export const payrollDemo =
 export const payrollServer =
   import.meta.env.VITE_APP_VERSION === "local" && import.meta.env.VITE_SALARIA_LOCAL === "1"
     ? {
+        questionQueue: {
+          view: "question-queue",
+          path: `${LK}/my/payslips?view=question-queue`,
+          title: "Обращения в бухгалтерию",
+        },
         summary: {
           path: `${LK}/my/payroll-analytics`,
           title: "Аналитика зарплаты",

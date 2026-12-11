@@ -31,8 +31,6 @@ async function load(params: URLSearchParams, signal: AbortSignal) {
   const info = await client.overview({}, options);
   const defaultView = info.periods.length
     ? "docs"
-    : info.canAnswerQuestions
-      ? "question-queue"
     : info.canMonitor
       ? "monitor"
       : info.canAudit

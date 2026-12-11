@@ -7,6 +7,8 @@ export type PayrollAccess = {
   canSummarize: boolean;
   canSummarizeUniversity: boolean;
   canManage: boolean;
+  hasPersonalPayslips: boolean;
+  canAnswerQuestions: boolean;
   refreshCount: number;
   refresh: () => void;
 };

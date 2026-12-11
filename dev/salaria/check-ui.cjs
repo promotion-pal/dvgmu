@@ -76,6 +76,7 @@ async function first(p) {
   await visible(p, "Соколова Анна");
   await p.getByRole("link", { name: "Расчётные листки", exact: true }).first().waitFor();
   await p.locator("article").nth(1).waitFor();
+  assert.equal(await p.getByRole("link", { name: "Обращения в бухгалтерию", exact: true }).count(), 0);
   assert.equal(await p.locator("article").getByText("Выплачено полностью", { exact: true }).count(), 0);
   assert.ok(!(await content(p)).match(/Орлов|Аналитика зарплаты|Тестовые данные/));
   assert.equal(await button(p, "Обратиться в бухгалтерию").count(), 2);
@@ -197,7 +198,7 @@ async function second(p) {
 async function main() {
   const browser = await chromium.launch({ channel: "chrome" });
   try {
-    for (const login of ["staff", "staff2", "monitor", "audit", "admin"]) {
+    for (const login of ["staff", "staff2", "accounting", "monitor", "audit", "admin"]) {
       const p = await browser.newPage({ viewport: { width: 1440, height: 930 } });
       p.setDefaultTimeout(12000);
       const errors = [];
@@ -210,6 +211,21 @@ async function main() {
       await p.waitForURL(url);
       if (login === "staff") await first(p);
       if (login === "staff2") await second(p);
+      if (login === "accounting") {
+        await visible(p, "Листок ещё не получен");
+        await p.locator('[data-sidebar="footer"] a[href="/lk/profile"]').click();
+        await p.waitForURL("**/lk/profile");
+        const payslips = p.getByRole("link", { name: "Расчётные листки", exact: true });
+        const queue = p.getByRole("link", { name: "Обращения в бухгалтерию", exact: true });
+        await queue.waitFor();
+        const nextMenuItem = payslips.locator("xpath=../following-sibling::li[1]/a");
+        assert.equal(await nextMenuItem.getAttribute("href"), await queue.getAttribute("href"));
+        await queue.click();
+        await p.waitForURL(url + "?view=question-queue");
+        await p.getByRole("heading", { name: "Обращения в бухгалтерию", exact: true }).waitFor();
+        assert.equal(await queue.getAttribute("data-active"), "true");
+        assert.equal(await payslips.getAttribute("data-active"), "false");
+      }
       if (login === "monitor") {
         await visible(p, "Найдено несколько профилей");
         if (transitions) {

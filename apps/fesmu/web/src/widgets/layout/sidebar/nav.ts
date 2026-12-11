@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import type { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
-import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListTodoIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
+import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListTodoIcon, MessagesSquareIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
 import { ACCESS, isLocalStaff } from "@/shared/config/access";
 import { PermissionSection, PURCHASE_SECTIONS, permsFor, permsForAny } from "@/shared/config/permissions";
 import { payrollDemo, payrollServer, payslipsDemo, ROUTE } from "@/shared/config/path";
@@ -113,7 +113,7 @@ export const visibleGroups = (
     hasRole: HasRole,
     hasPermission: HasPermission,
     roles?: UserRole[],
-    payroll?: Pick<PayrollAccess, "status" | "canSummarize" | "canSummarizeUniversity" | "canManage"> | null,
+    payroll?: Pick<PayrollAccess, "status" | "canSummarize" | "canSummarizeUniversity" | "canManage" | "hasPersonalPayslips" | "canAnswerQuestions"> | null,
 ) => {
     const groups = NAV_GROUPS
         .map((group) => ({
@@ -125,12 +125,17 @@ export const visibleGroups = (
             ),
         }))
         .filter((group) => group.items.length > 0);
-    const showPayslips = payroll?.status !== "loading" && !payroll?.canSummarizeUniversity;
-    if (payslipsDemo && isLocalStaff(roles) && showPayslips) {
+    const showPayslips = payroll?.hasPersonalPayslips ||
+        (payroll?.status !== "loading" && !payroll?.canSummarizeUniversity);
+    if (payslipsDemo && isLocalStaff(roles) && (showPayslips || payroll?.canAnswerQuestions)) {
+        const queue = payrollServer?.questionQueue;
         groups.unshift({
             label: "Сотруднику",
             items: [
-                { title: payslipsDemo.title, url: payslipsDemo.path, icon: ReceiptTextIcon },
+                ...(showPayslips ? [{ title: payslipsDemo.title, url: payslipsDemo.path, icon: ReceiptTextIcon }] : []),
+                ...(queue && payroll?.canAnswerQuestions
+                    ? [{ title: queue.title, url: queue.path, icon: MessagesSquareIcon }]
+                    : []),
                 ...(payrollDemo ? [{ title: payrollDemo.title, url: payrollDemo.path, icon: ChartColumnIcon }] : []),
             ],
         });

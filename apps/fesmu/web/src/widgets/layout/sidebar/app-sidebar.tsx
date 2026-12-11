@@ -13,7 +13,7 @@ import {
     SidebarMenuItem,
 } from "@/shared/ui/sidebar";
 import { appConfig } from "@/shared/config/app";
-import { ROUTE } from "@/shared/config/path";
+import { payrollServer, payslipsDemo, ROUTE } from "@/shared/config/path";
 import { signOut } from "@/shared/config/session";
 import { visibleGroups } from "./nav";
 import { TooltipProvider } from "@/shared/ui/tooltip";
@@ -22,6 +22,11 @@ import { usePayrollAccess } from "@/features/salaria/payroll-access";
 
 export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
     const location = useLocation();
+    const queue = payrollServer?.questionQueue;
+    const activeUrl = queue && location.pathname === payslipsDemo?.path &&
+        new URLSearchParams(location.search).get("view") === queue.view
+        ? queue.path
+        : location.pathname;
     const hasRole = useUserProvider((s) => s.hasRole);
     const hasPermission = useUserProvider((s) => s.hasPermission);
     const profile = useUserProvider((s) => s.profile);
@@ -59,7 +64,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
                         <SidebarMenu>
                             {group.items.map((item) => (
                                 <SidebarMenuItem key={item.url}>
-                                    <SidebarMenuButton asChild isActive={location.pathname === item.url || location.pathname.startsWith(`${item.url}/`)} tooltip={item.title}>
+                                    <SidebarMenuButton asChild isActive={activeUrl === item.url || activeUrl.startsWith(`${item.url}/`)} tooltip={item.title}>
                                         <Link to={item.url}>
                                             <item.icon className="size-4" />
                                             <span>{item.title}</span>

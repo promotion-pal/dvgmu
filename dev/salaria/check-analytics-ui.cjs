@@ -62,7 +62,7 @@ async function detailControl(manager, name) {
   return manager.getByRole("group", { name: nursing }).getByRole("checkbox", { name: "Персональная детализация" });
 }
 
-async function setDetail(manager, control, enabled) {
+async function setGrant(manager, control, enabled) {
   await control.setChecked(enabled);
   const [response] = await Promise.all([
     manager.waitForResponse((response) => response.url().endsWith("/PayrollPermissionsSet") && response.request().method() === "POST"),
@@ -138,7 +138,7 @@ async function run(browser) {
   const rectorGrant = await detailControl(manager, "Громов Алексей");
   const rectorHadDetail = await rectorGrant.isChecked();
   try {
-    if (!rectorHadDetail) await setDetail(manager, rectorGrant, true);
+    if (!rectorHadDetail) await setGrant(manager, rectorGrant, true);
     await rector.goto(url(analytics + "?period=2026-11"));
     await waitScope(rector, "Весь университет");
     await rector.getByRole("button", { name: new RegExp(nursing) }).first().click();
@@ -162,14 +162,33 @@ async function run(browser) {
     assert.equal(otherScope.data.code, "permission_denied");
     console.log("rector / waiting table, scoped detail, preserved period and account switch in the same tab");
   } finally {
-    if (!rectorHadDetail && await rectorGrant.isChecked().catch(() => false)) await setDetail(manager, rectorGrant, false);
+    if (!rectorHadDetail && await rectorGrant.isChecked().catch(() => false)) await setGrant(manager, rectorGrant, false);
     await rector.close();
+  }
+
+  await manager.getByRole("combobox", { name: "Пользователь" }).click();
+  await manager.getByRole("option", { name: "Соколова Анна", exact: true }).click();
+  const universityGrant = manager.getByRole("checkbox", { name: "Сводка университета", exact: true });
+  assert.equal(await universityGrant.isChecked(), false);
+  try {
+    await setGrant(manager, universityGrant, true);
+    const staff = await login(browser, "staff", analytics);
+    try {
+      await waitScope(staff, "Весь университет");
+      await staff.getByRole("link", { name: "Расчётные листки", exact: true }).click();
+      await staff.waitForURL(url("/lk/my/payslips"));
+      await staff.locator("article").nth(1).waitFor();
+    } finally {
+      await staff.close();
+    }
+  } finally {
+    if (await universityGrant.isChecked().catch(() => false)) await setGrant(manager, universityGrant, false);
   }
 
   const grant = await detailControl(manager, "Лебедева Вера");
   assert.equal(await grant.isChecked(), false);
   try {
-    await setDetail(manager, grant, true);
+    await setGrant(manager, grant, true);
     await head.goto(url(analytics));
     await head.getByRole("searchbox", { name: "Поиск по ФИО или должности" }).fill("соколова");
     await head.getByRole("button", { name: /Соколова Анна/ }).click();
@@ -187,7 +206,7 @@ async function run(browser) {
     await head.goForward();
     await waitScope(head, nursing);
     await head.waitForFunction(() => document.documentElement.classList.contains("dark"));
-    await setDetail(manager, grant, false);
+    await setGrant(manager, grant, false);
     assert.equal((await rpc(head, "PayrollAnalyticsFetch", { ...request, person: card.searchParams.get("person") })).data.code, "permission_denied");
     await head.goBack();
     await text(head, "Сводка недоступна");
@@ -198,7 +217,7 @@ async function run(browser) {
     assert.ok(log.data.entries.some((row) => row.action === "payroll_person" && row.period === "2026-11" && row.unit === nursing));
     console.log("access manager, staff, monitor, auditor and admin / permission, detail, theme, focus and audit");
   } finally {
-    if (await grant.isChecked().catch(() => false)) await setDetail(manager, grant, false);
+    if (await grant.isChecked().catch(() => false)) await setGrant(manager, grant, false);
   }
 }
 
