@@ -193,9 +193,9 @@ function Workspace({ reload, drafts, setDrafts }: {
     setParams({ period: p, ...(id ? { slip: id } : {}) });
     if (id && period === p && view === "docs") focusSlip(id);
   };
-  const nav = (info.canMonitor || info.canAudit || info.canAnswerQuestions) && (
+  const nav = (info.canMonitor || info.canAudit) && (
     <nav className={s.bar} aria-label="Разделы">
-      {info.periods.length > 0 && (
+      {!info.canAnswerQuestions && info.periods.length > 0 && (
         <Button variant="ghost" onClick={() => setParams({})}>
           Мои листки
         </Button>
@@ -214,14 +214,6 @@ function Workspace({ reload, drafts, setDrafts }: {
           onClick={() => setParams({ view: "audit" })}
         >
           Аудит доступа
-        </Button>
-      )}
-      {info.canAnswerQuestions && (
-        <Button
-          variant={view === "question-queue" ? "secondary" : "ghost"}
-          onClick={() => setParams({ view: "question-queue" })}
-        >
-          Обращения в бухгалтерию
         </Button>
       )}
     </nav>

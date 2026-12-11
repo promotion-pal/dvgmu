@@ -134,6 +134,7 @@
   vertical-align:middle;
   letter-spacing:normal;
 }
+.historyStatus {white-space:normal;overflow-wrap:anywhere}
 .statusChip.paidStatus {
   margin-top:4px;
   color:var(--payable);

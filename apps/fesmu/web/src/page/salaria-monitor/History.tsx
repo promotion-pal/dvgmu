@@ -78,7 +78,7 @@ export function History({
         {entries.map((e, i) => (
           <div key={i} className={s.sumRow}>
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h3 className={e.warning ? s.statusChip : undefined}>{e.message}</h3>
+              <h3 className={e.warning ? `${s.statusChip} ${s.historyStatus}` : s.historyStatus}>{e.message}</h3>
               <time className={s.note} dateTime={e.time}>
                 {timestamp(e.time)}
               </time>

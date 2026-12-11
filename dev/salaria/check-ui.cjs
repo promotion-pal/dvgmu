@@ -213,6 +213,8 @@ async function main() {
       if (login === "staff2") await second(p);
       if (login === "accounting") {
         await visible(p, "Листок ещё не получен");
+        assert.equal(await button(p, "Мои листки").count(), 0);
+        assert.equal(await button(p, "Обращения в бухгалтерию").count(), 0);
         await p.locator('[data-sidebar="footer"] a[href="/lk/profile"]').click();
         await p.waitForURL("**/lk/profile");
         const payslips = p.getByRole("link", { name: "Расчётные листки", exact: true });
@@ -228,6 +230,7 @@ async function main() {
       }
       if (login === "monitor") {
         await visible(p, "Найдено несколько профилей");
+        await visible(p, "Сотрудник или назначение не найдены");
         if (transitions) {
           for (const reason of [
             "Неверный расчётный период",
