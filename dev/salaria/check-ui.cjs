@@ -78,7 +78,7 @@ async function first(p) {
   await p.locator("article").nth(1).waitFor();
   assert.equal(await p.getByRole("link", { name: "Обращения в бухгалтерию", exact: true }).count(), 0);
   assert.equal(await p.locator("article").getByText("Выплачено полностью", { exact: true }).count(), 0);
-  assert.ok(!(await content(p)).match(/Орлов|Аналитика зарплаты|Тестовые данные/));
+  assert.ok(!(await content(p)).match(/Орлов|Аналитика зарплаты|Тестовые данные|Локальный стенд|вымышленные данные/i));
   assert.equal(await button(p, "Обратиться в бухгалтерию").count(), 2);
   assert.equal(await button(p, "Мои обращения").count(), 1);
   await layouts(p, "staff");

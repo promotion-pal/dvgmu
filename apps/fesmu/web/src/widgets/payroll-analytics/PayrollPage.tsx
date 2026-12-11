@@ -15,10 +15,7 @@ export function PayrollPage({ title, profile, children }: {
   }, [title]);
   return (
     <section className={c.root} aria-label={title}>
-      <p className={c.profile}>
-        {profile && <>{profile} <span aria-hidden>· </span></>}
-        <span className={c.note}>Локальный стенд</span>
-      </p>
+      {profile && <p className={c.profile}>{profile}</p>}
       {children}
     </section>
   );

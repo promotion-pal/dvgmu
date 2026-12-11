@@ -99,6 +99,7 @@ async function run(browser) {
 
   const rector = await login(browser, "rector", analytics);
   await waitScope(rector, "Весь университет");
+  assert.equal(await rector.getByText("Локальный стенд", { exact: true }).count(), 0);
   assert.equal(await rector.getByRole("link", { name: "Расчётные листки", exact: true }).count(), 0);
   for (const value of ["1\u00a0068\u00a0450,55\u00a0₽", "16 чел."]) await text(rector, value);
   const annual = await rpc(rector, "PayrollAnalyticsFetch", { period: request.period });

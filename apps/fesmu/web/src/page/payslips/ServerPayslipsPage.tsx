@@ -433,12 +433,9 @@ export default function ServerPayslipsPage() {
   return (
     <section className={s.page} aria-label="Расчётные листки">
       <div className={s.bar}>
-        <span className={s.note}>Локальный стенд · вымышленные данные</span>
-        <div className={s.jumps}>
-          <Button variant="ghost" size="icon" aria-label="Обновить данные" onClick={() => reload()}>
-            <RefreshCw />
-          </Button>
-        </div>
+        <Button className="ml-auto" variant="ghost" size="icon" aria-label="Обновить данные" onClick={() => reload()}>
+          <RefreshCw />
+        </Button>
       </div>
       {refresh.message && refresh.url === params.toString() && (
         <p role="alert" className={s.banner}>
