@@ -3100,6 +3100,7 @@ INSERT INTO generated_student_email_map (mdm_user_id, email) VALUES
     (1008425, 'in_y@fesmu.ru'),
     (1008426, 'tsi_p@fesmu.ru');
 
+-- +goose StatementBegin
 DO $$
 BEGIN
     IF EXISTS (
@@ -3118,6 +3119,7 @@ BEGIN
     END IF;
 END
 $$;
+-- +goose StatementEnd
 
 UPDATE users AS target
 SET email = 'student-email-migration-' || target.id::text || '@invalid.invalid'
