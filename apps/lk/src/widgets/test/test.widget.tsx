@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
 import { Archive as ArchiveIcon, ArrowLeft, BarChart3, BookOpen, Building2, CalendarDays, CheckCircle2, Download, FileSpreadsheet, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, Eye, GraduationCap, Pencil, Plus, RefreshCw, RotateCcw, Shuffle, UsersRound, X } from "lucide-react";
-import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, approveSessionResults, archiveTest, archiveTestSession, closeTestSession, createTest, fetchSessionStatistics, fetchTest, generateExamStatementDocument, generateSessionResultsDocument, generateTestQuestionDocument, importTestDocument, issueTestSession, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, resetCompletedAttempt, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession } from "@/features/test.api";
+import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, approveSessionResults, archiveTest, archiveTestSession, closeTestSession, createTest, fetchSessionStatistics, fetchTest, generateExamStatementDocument, generateSessionResultsDocument, generateTestQuestionDocument, importTestDocument, issueTestSession, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, resetCompletedAttempt, saveAttemptAnswer, savePublicExamAttemptAnswer, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession } from "@/features/test.api";
 import type { Attempt, AttemptResult, PublicStudentProfile, SessionStatistics, SessionStudentTarget, StudentSession, Test, TestSession, TestSummary } from "@/features/test.api";
 import { SessionStudentTargetSchema } from "@fesmu/contract/test/entity/test.entity_pb";
 import { useUserProvider, userHasPermission } from "@/features/provider/user.provider";
@@ -378,6 +378,8 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
     }
   };
 
+  const activeAttemptSession = activeAttempt ? visibleStudentSessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session : undefined;
+
   return (
     <CommonWrapper>
         <CommonWrapperTitle
@@ -390,7 +392,7 @@ export function TestWidget({ initialCategory, analysisSessionId }: { initialCate
         {actionError && <Notice tone="error" onClose={() => setActionError("")}>{actionError}</Notice>}
 
         {activeAttempt ? (
-          <AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={visibleStudentSessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session?.testTitle ?? "Тестирование"} busy={busy} onSubmit={handleSubmitAttempt} />
+          <AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={activeAttemptSession?.testTitle ?? "Тестирование"} singleAnswer={testRequiresSingleAnswer(activeAttemptSession?.type, activeAttemptSession?.examKind)} busy={busy} onSaveAnswer={(questionId, optionIds) => saveAttemptAnswer({ attemptId: activeAttempt.id, questionId, optionIds })} onSubmit={handleSubmitAttempt} />
         ) : (
           <>
             {canManage && !analysisSessionId && <div aria-label="Раздел тестирования" className="flex w-fit flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist">
@@ -512,10 +514,12 @@ export function PublicExamTestWidget() {
     }
   };
 
+  const activeAttemptSession = activeAttempt ? sessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session : undefined;
+
   return <CommonWrapper>
     <CommonWrapperTitle title="Тестирование по зачётной книжке" />
     {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
-    {activeAttempt ? <><PublicStudentIdentity student={studentProfile} /><AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={sessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session?.testTitle ?? "Тестирование"} busy={busy} onSubmit={finishAttempt} /></> : <>
+    {activeAttempt ? <><PublicStudentIdentity student={studentProfile} /><AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={activeAttemptSession?.testTitle ?? "Тестирование"} singleAnswer={testRequiresSingleAnswer(activeAttemptSession?.type, activeAttemptSession?.examKind)} busy={busy} onSaveAnswer={(questionId, optionIds) => savePublicExamAttemptAnswer({ recordBook, attemptId: activeAttempt.id, questionId, optionIds })} onSubmit={finishAttempt} /></> : <>
       <Card className="max-w-3xl gap-4 p-4 sm:p-5">
         <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={search}>
           <label className="min-w-0 flex-1 space-y-1.5 text-sm font-medium text-slate-700">
@@ -775,8 +779,13 @@ function GradeThreshold({ label, value, tone }: { label: string; value: number; 
   return <div className={`flex min-h-9 items-center justify-between gap-2 rounded-lg border px-2.5 py-1 text-xs ${styles[tone]}`}><span className="font-medium">{label}</span><strong className="shrink-0 text-sm">от {value}%</strong></div>;
 }
 
+function testRequiresSingleAnswer(type?: TestType, examKind?: ExamKind) {
+  return type === TestType.EXAM && (examKind === ExamKind.GIA || examKind === ExamKind.PRE_EXAM);
+}
+
 function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { category: TestCategory; initialTest?: Test; busy: boolean; onCancel: () => void; onCreate: (input: TestDraft) => Promise<void> }) {
   const isGia = category.type === TestType.EXAM && category.examKind === ExamKind.GIA;
+  const singleCorrectAnswer = testRequiresSingleAnswer(category.type, category.examKind);
   const [title, setTitle] = useState(() => initialTest?.title ?? "");
   const [subject, setSubject] = useState(() => initialTest?.subject || disciplineTitle(initialTest?.discipline ?? TestDiscipline.UNSPECIFIED));
   const [faculty, setFaculty] = useState<UserStudentFaculty | "">(() => initialTest?.faculty ?? "");
@@ -893,9 +902,10 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
   })), []);
   const toggleCorrect = useCallback((questionId: string, optionIndex: number) => setQuestions((current) => current.map((question) => {
     if (question.id !== questionId) return question;
+    if (singleCorrectAnswer) return { ...question, options: question.options.map((option, j) => ({ ...option, isCorrect: j === optionIndex })) };
     if (question.options[optionIndex]?.isCorrect && question.options.filter((option) => option.isCorrect).length === 1) return question;
     return { ...question, options: question.options.map((option, j) => j === optionIndex ? { ...option, isCorrect: !option.isCorrect } : option) };
-  })), []);
+  })), [singleCorrectAnswer]);
   const addQuestion = useCallback((sectionId: string) => {
     const question: TestBuilderQuestionDraft = { id: createDraftId("question"), prompt: "", sectionId, options: [{ text: "", isCorrect: true }, { text: "", isCorrect: false }] };
     setQuestions((current) => current.length < 500 ? [...current, question] : current);
@@ -966,7 +976,7 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
   return <Card className="w-full p-4 sm:p-6">
     <form className="space-y-5" onSubmit={submit}>
       <header className="flex items-start justify-between gap-3">
-        <div><h2 className="m-0 text-lg font-semibold text-slate-900">{initialTest ? "Редактирование теста" : category.type === TestType.CURRENT ? "Новый тест текущего контроля" : `Новый экзаменационный тест · ${examKindTitle(category.examKind)}`}</h2><p className="mb-0 mt-1 text-sm text-slate-500">Для каждого вопроса отметьте один или несколько правильных ответов. Группу указывайте при выдаче сессии.</p></div>
+        <div><h2 className="m-0 text-lg font-semibold text-slate-900">{initialTest ? "Редактирование теста" : category.type === TestType.CURRENT ? "Новый тест текущего контроля" : `Новый экзаменационный тест · ${examKindTitle(category.examKind)}`}</h2></div>
         <Button aria-label="Назад к выбору теста" className="shrink-0 gap-2" type="button" variant="outline" onClick={onCancel}><ArrowLeft aria-hidden="true" className="size-4" />Назад</Button>
       </header>
       <div className={`grid gap-3 ${isGia ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"}`}>
@@ -1036,7 +1046,7 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
           {importWarnings.length > 0 && <div className="space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{importWarnings.map((warning, index) => <p className="m-0" key={index}>{warning}</p>)}</div>}
           {sectionError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{sectionError}</p>}
           {activeSectionQuestions.length === 0 ? <p className="m-0 rounded-lg bg-white px-3 py-3 text-sm text-slate-500">В этом разделе пока нет вопросов. Добавьте первый вопрос.</p> : <div className="space-y-3">
-            {activeSectionQuestionEntries.map(({ question, index }) => <MemoTestQuestionEditor key={question.id} question={question} number={questionNumber(index, isGia)} canRemoveQuestion={questions.length > 1} onUpdateQuestion={updateQuestion} onToggleCorrect={toggleCorrect} onUpdateOption={updateOption} onRemoveOption={removeOption} onAddOption={addOption} onRemoveQuestion={removeQuestion} />)}
+            {activeSectionQuestionEntries.map(({ question, index }) => <MemoTestQuestionEditor key={question.id} question={question} number={questionNumber(index, isGia)} singleAnswer={singleCorrectAnswer} canRemoveQuestion={questions.length > 1} onUpdateQuestion={updateQuestion} onToggleCorrect={toggleCorrect} onUpdateOption={updateOption} onRemoveOption={removeOption} onAddOption={addOption} onRemoveQuestion={removeQuestion} />)}
           </div>}
         </div>}
       </section>
@@ -1048,9 +1058,10 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
   </Card>;
 }
 
-const MemoTestQuestionEditor = memo(function TestQuestionEditor({ question, number, canRemoveQuestion, onUpdateQuestion, onToggleCorrect, onUpdateOption, onRemoveOption, onAddOption, onRemoveQuestion }: {
+const MemoTestQuestionEditor = memo(function TestQuestionEditor({ question, number, singleAnswer, canRemoveQuestion, onUpdateQuestion, onToggleCorrect, onUpdateOption, onRemoveOption, onAddOption, onRemoveQuestion }: {
   question: TestBuilderQuestionDraft;
   number: string;
+  singleAnswer: boolean;
   canRemoveQuestion: boolean;
   onUpdateQuestion: (questionId: string, patch: Partial<Omit<TestBuilderQuestionDraft, "id">>) => void;
   onToggleCorrect: (questionId: string, optionIndex: number) => void;
@@ -1063,10 +1074,9 @@ const MemoTestQuestionEditor = memo(function TestQuestionEditor({ question, numb
     <div className="mb-3 flex items-center justify-between gap-3"><h4 className="m-0 text-sm font-semibold text-slate-800">Вопрос {number}</h4><Button className="h-8 px-2 text-slate-500" variant="ghost" type="button" onClick={() => onRemoveQuestion(question.id)} disabled={!canRemoveQuestion}>Удалить</Button></div>
     <Field label="Текст вопроса"><textarea className={`${inputClass} h-auto min-h-20 resize-y py-2`} required value={question.prompt} onChange={(event) => onUpdateQuestion(question.id, { prompt: event.target.value })} /></Field>
     <fieldset className="mt-4 space-y-2">
-      <legend className="sr-only">Варианты ответа · отметьте правильные</legend>
-      <div className="mb-2 text-xs font-medium text-slate-600">Варианты ответа · отметьте правильные</div>
+      <legend className="sr-only">Варианты ответа</legend>
       {question.options.map((option, optionIndex) => <div className="flex items-center gap-2" key={optionIndex}>
-        <input aria-label={`Вариант ${optionIndex + 1} правильный`} checked={option.isCorrect} className="size-4 accent-blue-700" onChange={() => onToggleCorrect(question.id, optionIndex)} type="checkbox" />
+        <input aria-label={`Вариант ${optionIndex + 1} правильный`} checked={option.isCorrect} className="size-4 accent-blue-700" name={singleAnswer ? `correct-answer-${question.id}` : undefined} onChange={() => onToggleCorrect(question.id, optionIndex)} type={singleAnswer ? "radio" : "checkbox"} />
         <input className={`${inputClass} flex-1`} required value={option.text} onChange={(event) => onUpdateOption(question.id, optionIndex, event.target.value)} placeholder={`Вариант ${optionIndex + 1}`} />
         <Button aria-label={`Удалить вариант ${optionIndex + 1}`} className="size-8 p-0 text-slate-500" disabled={question.options.length <= 2} type="button" variant="ghost" onClick={() => onRemoveOption(question.id, optionIndex)}><X className="size-4" /></Button>
       </div>)}
@@ -1815,8 +1825,9 @@ function StudentSessions({ sessions, busy, result, gradeLabel, onStart }: { sess
     onStart(pendingSession.id);
     setPendingSession(null);
   };
-  const availableSessions = sessions.filter((item) => studentSessionIsAvailable(item, now));
-  const completedSessions = sessions.filter((item) => item.attemptStatus === AttemptStatus.COMPLETED);
+  const studentVisibleSessions = sessions.filter((item) => item.session?.examKind !== ExamKind.PRE_EXAM);
+  const availableSessions = studentVisibleSessions.filter((item) => studentSessionIsAvailable(item, now));
+  const completedSessions = studentVisibleSessions.filter((item) => item.attemptStatus === AttemptStatus.COMPLETED);
   const current = availableSessions.filter((item) => item.session?.type === TestType.CURRENT);
   const exam = availableSessions.filter((item) => item.session?.type === TestType.EXAM);
   return <div className="space-y-5">
@@ -1826,28 +1837,38 @@ function StudentSessions({ sessions, busy, result, gradeLabel, onStart }: { sess
       {current.length > 0 && <StudentSessionGroup title="Текущий контроль" sessions={current} busy={busy} now={now} onStart={requestStart} />}
       {exam.length > 0 && <StudentSessionGroup title="Экзаменационные тесты" sessions={exam} busy={busy} now={now} onStart={requestStart} />}
     </>}
-    {pendingSession && <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/45 p-4" role="presentation">
-      <section aria-labelledby="test-rules-title" aria-modal="true" className="my-auto w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl sm:p-6" role="dialog">
-        <p className="m-0 text-xs font-semibold uppercase tracking-wide text-blue-700">Перед началом</p>
-        <h2 className="mb-0 mt-1 text-xl font-semibold text-slate-900" id="test-rules-title">Правила прохождения</h2>
-        <p className="mb-0 mt-1 text-sm text-slate-600">{pendingSession.testTitle}</p>
-        <ul className="mb-0 mt-4 space-y-2 rounded-xl bg-slate-50 p-4 pl-8 text-sm leading-5 text-slate-700">
-          <li>На тест отведено {pendingSession.durationMinutes} минут. До окончания таймера отправить ответы нельзя.</li>
-          <li>По окончании времени тест завершится автоматически. Вопросы без ответа будут засчитаны как неверные.</li>
-          <li>После завершения изменить ответы нельзя.</li>
-          {pendingSession.mode === SessionMode.SUPERVISED && pendingSession.opensAt && pendingSession.closesAt && <li>Пройти тест можно в окне с {formatSessionDateTime(pendingSession.opensAt)} до {formatSessionDateTime(pendingSession.closesAt)}.</li>}
-        </ul>
-        <label className={`mt-4 flex cursor-pointer items-center justify-between gap-4 rounded-xl border px-4 py-3 transition-colors ${rulesAccepted ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-white"}`}>
-          <span className="text-sm font-medium leading-5 text-slate-800">Я ознакомлен(а) и согласен(на) с правилами прохождения тестирования</span>
-          <input aria-checked={rulesAccepted} checked={rulesAccepted} className="peer sr-only" onChange={(event) => setRulesAccepted(event.target.checked)} role="switch" type="checkbox" />
-          <span aria-hidden="true" className={`relative h-6 w-11 shrink-0 rounded-full transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-2 ${rulesAccepted ? "bg-blue-700 after:translate-x-5" : "bg-slate-300"}`} />
-        </label>
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <Button disabled={busy} onClick={() => setPendingSession(null)} type="button" variant="outline">Отмена</Button>
-          <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={!rulesAccepted || busy} onClick={confirmStart} type="button">{busy ? "Открываю тест…" : "Начать тест"}</Button>
-        </div>
-      </section>
-    </div>}
+    {pendingSession && (
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-[2px] sm:grid sm:place-items-center sm:p-6" role="presentation">
+        <section aria-labelledby="test-rules-title" aria-modal="true" className="mx-auto my-0 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/60 bg-white shadow-[0_24px_80px_-24px_rgba(15,23,42,0.55)] sm:my-auto sm:max-h-[calc(100dvh-3rem)]" role="dialog">
+          <div aria-hidden="true" className="h-1 shrink-0 bg-gradient-to-r from-blue-700 via-indigo-500 to-violet-500" />
+          <header className="shrink-0 border-b border-slate-100 bg-gradient-to-b from-slate-50/80 to-white px-5 py-5 sm:px-7 sm:py-6">
+            <p className="m-0 text-xs font-semibold uppercase tracking-[0.14em] text-blue-700">Перед началом</p>
+            <h2 className="mb-0 mt-1.5 text-2xl font-semibold tracking-tight text-slate-950" id="test-rules-title">Правила прохождения</h2>
+            <p className="mb-0 mt-1.5 text-sm font-medium text-slate-500">{pendingSession.testTitle}</p>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
+            <ul className="m-0 list-none space-y-3 p-0">
+              <li className="flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 px-4 py-3.5 text-sm font-medium leading-6 text-slate-700">
+                <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-blue-600" />
+                <span>Продолжительность тестирования <strong className="font-semibold text-slate-950">{pendingSession.durationMinutes}</strong> минут</span>
+              </li>
+              <li className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-sm leading-6 text-slate-700 sm:p-5">
+                <p className="m-0 border-l-2 border-amber-400 pl-3.5">При проведении тестирования каждое действие фиксируется. По истечении времени программа автоматически завершает работу с сохранением всех данных. Во время тестирования запрещается открывать другие страницы, папки, делать скрин-шоты, сворачивать страницу тестирования - данные действия приведут к автоматическому завершению тестирования</p>
+              </li>
+            </ul>
+            <label className={`mt-4 flex cursor-pointer items-center gap-4 rounded-2xl border px-4 py-4 transition-colors ${rulesAccepted ? "border-blue-300 bg-blue-50 shadow-sm" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"}`}>
+              <span className="min-w-0 flex-1 text-sm font-medium leading-6 text-slate-800">Я ознакомлен(а) и согласен(на) с правилами прохождения тестирования</span>
+              <input aria-checked={rulesAccepted} checked={rulesAccepted} className="peer sr-only" onChange={(event) => setRulesAccepted(event.target.checked)} role="switch" type="checkbox" />
+              <span aria-hidden="true" className={`relative h-6 w-11 shrink-0 rounded-full transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-2 ${rulesAccepted ? "bg-blue-700 after:translate-x-5" : "bg-slate-300"}`} />
+            </label>
+          </div>
+          <div className="flex shrink-0 flex-col gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
+            <Button className="h-11 rounded-xl px-5" disabled={busy} onClick={() => setPendingSession(null)} type="button" variant="outline">Отмена</Button>
+            <Button className="h-11 rounded-xl bg-blue-700 px-5 text-white shadow-sm hover:bg-blue-800" disabled={!rulesAccepted || busy} onClick={confirmStart} type="button">{busy ? "Открываю тест…" : "Начать тест"}</Button>
+          </div>
+        </section>
+      </div>
+    )}
   </div>;
 }
 
@@ -1879,8 +1900,14 @@ function StudentSessionGroup({ title, sessions, busy, now, onStart }: { title: s
   </section>;
 }
 
-function AttemptRunner({ attempt, title, busy, onSubmit }: { attempt: Attempt; title: string; busy: boolean; onSubmit: (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[], autoSubmitted: boolean) => void }) {
-  const [answers, setAnswers] = useState<Record<string, bigint[]>>({});
+function AttemptRunner({ attempt, title, singleAnswer, busy, onSaveAnswer, onSubmit }: { attempt: Attempt; title: string; singleAnswer: boolean; busy: boolean; onSaveAnswer: (questionId: bigint, optionIds: bigint[]) => Promise<void>; onSubmit: (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[], autoSubmitted: boolean) => void }) {
+  const [answers, setAnswers] = useState<Record<string, bigint[]>>(() => attempt.answers.reduce<Record<string, bigint[]>>((current, answer) => {
+    const key = answer.questionId.toString();
+    return { ...current, [key]: [...(current[key] ?? []), answer.optionId] };
+  }, {}));
+  const [answerSaveErrors, setAnswerSaveErrors] = useState<Record<string, string>>({});
+  const answerSaveQueues = useRef(new Map<string, Promise<void>>());
+  const answerSaveVersions = useRef(new Map<string, number>());
   const [currentIndex, setCurrentIndex] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(() => remainingSeconds(attempt));
   const [timeoutSubmitting, setTimeoutSubmitting] = useState(false);
@@ -1889,6 +1916,19 @@ function AttemptRunner({ attempt, title, busy, onSubmit }: { attempt: Attempt; t
   const totalQuestions = questions.length;
   const currentQuestion = questions[currentIndex];
   const answeredCount = questions.filter((question) => (answers[question.id.toString()]?.length ?? 0) > 0).length;
+  const persistAnswer = useCallback((questionId: bigint, optionIds: bigint[]) => {
+    const key = questionId.toString();
+    const version = (answerSaveVersions.current.get(key) ?? 0) + 1;
+    answerSaveVersions.current.set(key, version);
+    const previous = answerSaveQueues.current.get(key) ?? Promise.resolve();
+    const saving = previous.catch(() => undefined).then(() => onSaveAnswer(questionId, optionIds));
+    const completed = saving.then(
+      () => { if (answerSaveVersions.current.get(key) === version) setAnswerSaveErrors((current) => { const next = { ...current }; delete next[key]; return next; }); },
+      (cause) => { if (answerSaveVersions.current.get(key) === version) setAnswerSaveErrors((current) => ({ ...current, [key]: errorMessage(cause) })); },
+    );
+    answerSaveQueues.current.set(key, completed);
+    return completed;
+  }, [onSaveAnswer]);
   const progressPercent = totalQuestions ? Math.round(((currentIndex + 1) / totalQuestions) * 100) : 0;
 
   useEffect(() => {
@@ -1911,12 +1951,12 @@ function AttemptRunner({ attempt, title, busy, onSubmit }: { attempt: Attempt; t
   };
 
   const finishTest = () => {
-    if (secondsLeft > 0 || answeredCount < totalQuestions || busy || timeoutSubmitting) return;
+    if (answeredCount < totalQuestions || busy || timeoutSubmitting) return;
     submitAnswers(false);
   };
 
   const advanceOnEnter = (event: ReactKeyboardEvent<HTMLFormElement>) => {
-    if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement) || event.target.type !== "checkbox") return;
+    if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement) || (event.target.type !== "checkbox" && event.target.type !== "radio")) return;
     event.preventDefault();
     if (!busy && !timeoutSubmitting && currentIndex < totalQuestions - 1) {
       setCurrentIndex((index) => Math.min(totalQuestions - 1, index + 1));
@@ -1962,27 +2002,30 @@ function AttemptRunner({ attempt, title, busy, onSubmit }: { attempt: Attempt; t
           {currentQuestion.options.map((option, optionIndex) => {
             const selected = answers[currentQuestion.id.toString()]?.includes(option.id) ?? false;
             return <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-sm transition-colors sm:px-4 ${selected ? "border-blue-300 bg-blue-50 text-slate-900 ring-1 ring-blue-100" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`} key={option.id.toString()}>
-              <input checked={selected} className="size-4 shrink-0 accent-blue-700" disabled={busy || timeoutSubmitting} onChange={(event) => setAnswers((current) => {
+              <input checked={selected} className="size-4 shrink-0 accent-blue-700" disabled={busy || timeoutSubmitting} name={singleAnswer ? `answer-${currentQuestion.id}` : undefined} onChange={(event) => {
                 const key = currentQuestion.id.toString();
-                const selectedOptions = current[key] ?? [];
-                const nextOptions = event.target.checked ? [...selectedOptions, option.id] : selectedOptions.filter((id) => id !== option.id);
-                return { ...current, [key]: nextOptions };
-              })} type="checkbox" />
+                const selectedOptions = answers[key] ?? [];
+                const nextOptions = singleAnswer ? [option.id] : event.target.checked ? [...selectedOptions, option.id] : selectedOptions.filter((id) => id !== option.id);
+                setAnswers((current) => ({ ...current, [key]: nextOptions }));
+                void persistAnswer(currentQuestion.id, nextOptions);
+              }} type={singleAnswer ? "radio" : "checkbox"} />
               <span className="min-w-0 whitespace-pre-wrap break-words">{option.text}</span>
               <span className="ml-auto shrink-0 text-xs text-slate-400">{String.fromCharCode(65 + optionIndex)}</span>
             </label>;
           })}
         </fieldset>
       </section>
+      {Object.entries(answerSaveErrors).map(([questionId, error]) => <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" key={questionId} role="alert">Не удалось сохранить ответ: {error}</p>)}
     </div> : <p className="m-0 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">В этой попытке нет доступных вопросов. Вернитесь к списку тестов.</p>}
 
     <footer className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-3">
       <Button disabled={busy || timeoutSubmitting || currentIndex === 0 || !currentQuestion} type="button" variant="outline" onClick={() => setCurrentIndex((index) => Math.max(0, index - 1))}><ChevronLeft aria-hidden="true" className="mr-1 size-4" />Назад</Button>
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         {currentIndex < totalQuestions - 1 && <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy || timeoutSubmitting || !currentQuestion} type="button" onClick={() => setCurrentIndex((index) => Math.min(totalQuestions - 1, index + 1))}>Далее<ChevronRight aria-hidden="true" className="ml-1 size-4" /></Button>}
-        <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy || timeoutSubmitting || secondsLeft > 0 || !currentQuestion || answeredCount < totalQuestions} onClick={finishTest} type="button">{busy ? "Отправляю…" : secondsLeft > 0 ? "Завершить после таймера" : "Завершить тест"}</Button>
+        <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy || timeoutSubmitting || !currentQuestion || answeredCount < totalQuestions} onClick={finishTest} type="button">{busy ? "Отправляю…" : "Завершить тест"}</Button>
       </div>
     </footer>
+    {answeredCount < totalQuestions && <p className="m-0 text-right text-xs text-amber-700">Ответьте на все вопросы, чтобы завершить тест.</p>}
     {timeoutSubmitting && <p className="m-0 text-right text-xs font-medium text-red-700">Время вышло. Попытка завершается…</p>}
   </form></Card>;
 }

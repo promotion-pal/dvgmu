@@ -24,9 +24,11 @@ service TestService {
   rpc TestSessionsList(TestSessionsListRequest) returns (TestSessionsListResponse);
   rpc StudentSessionsList(StudentSessionsListRequest) returns (StudentSessionsListResponse);
   rpc AttemptStart(AttemptStartRequest) returns (AttemptStartResponse);
+  rpc AttemptAnswerSave(AttemptAnswerSaveRequest) returns (AttemptAnswerSaveResponse);
   rpc AttemptSubmit(AttemptSubmitRequest) returns (AttemptSubmitResponse);
   rpc PublicStudentSessionsList(PublicStudentSessionsListRequest) returns (PublicStudentSessionsListResponse);
   rpc PublicAttemptStart(PublicAttemptStartRequest) returns (AttemptStartResponse);
+  rpc PublicAttemptAnswerSave(PublicAttemptAnswerSaveRequest) returns (AttemptAnswerSaveResponse);
   rpc PublicAttemptSubmit(PublicAttemptSubmitRequest) returns (AttemptSubmitResponse);
   rpc SessionStatistics(SessionStatisticsRequest) returns (SessionStatisticsResponse);
   rpc AttemptReset(AttemptResetRequest) returns (AttemptResetResponse);
@@ -155,6 +157,18 @@ message AttemptStartRequest {
   bool rules_accepted = 2;
 }
 message AttemptStartResponse { contract.test.entity.Attempt attempt = 1; }
+message AttemptAnswerSaveRequest {
+  int64 attempt_id = 1;
+  int64 question_id = 2;
+  repeated int64 option_ids = 3;
+}
+message PublicAttemptAnswerSaveRequest {
+  string record_book = 1;
+  int64 attempt_id = 2;
+  int64 question_id = 3;
+  repeated int64 option_ids = 4;
+}
+message AttemptAnswerSaveResponse {}
 message PublicAttemptStartRequest {
   string record_book = 1;
   int64 session_id = 2;

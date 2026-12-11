@@ -141,6 +141,10 @@ export async function startPublicExamAttempt(recordBook: string, sessionId: bigi
   return response.attempt;
 }
 
+export async function savePublicExamAttemptAnswer(input: { recordBook: string; attemptId: bigint; questionId: bigint; optionIds: bigint[] }) {
+  await testClient.publicAttemptAnswerSave(input);
+}
+
 export async function submitPublicExamAttempt(input: {
   recordBook: string;
   attemptId: bigint;
@@ -156,6 +160,10 @@ export async function startAttempt(sessionId: bigint, rulesAccepted: boolean) {
   const response = await testClient.attemptStart({ sessionId, rulesAccepted });
   if (!response.attempt) throw new Error("Сервис тестирования не вернул попытку");
   return response.attempt;
+}
+
+export async function saveAttemptAnswer(input: { attemptId: bigint; questionId: bigint; optionIds: bigint[] }) {
+  await testClient.attemptAnswerSave(input);
 }
 
 export async function submitAttempt(input: {

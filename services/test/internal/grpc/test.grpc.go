@@ -301,6 +301,13 @@ func (c *TestController) PublicAttemptStart(ctx context.Context, req *connect.Re
 	return connect.NewResponse(&servicepb.AttemptStartResponse{Attempt: toProtoAttempt(attempt)}), nil
 }
 
+func (c *TestController) PublicAttemptAnswerSave(ctx context.Context, req *connect.Request[servicepb.PublicAttemptAnswerSaveRequest]) (*connect.Response[servicepb.AttemptAnswerSaveResponse], error) {
+	if err := c.service.PublicAttemptAnswerSave(ctx, req.Msg.GetRecordBook(), req.Msg.GetAttemptId(), req.Msg.GetQuestionId(), req.Msg.GetOptionIds()); err != nil {
+		return nil, testError(err)
+	}
+	return connect.NewResponse(&servicepb.AttemptAnswerSaveResponse{}), nil
+}
+
 func (c *TestController) PublicAttemptSubmit(ctx context.Context, req *connect.Request[servicepb.PublicAttemptSubmitRequest]) (*connect.Response[servicepb.AttemptSubmitResponse], error) {
 	answers := make([]service.AnswerInput, 0, len(req.Msg.GetAnswers()))
 	for _, answer := range req.Msg.GetAnswers() {
@@ -329,6 +336,17 @@ func (c *TestController) AttemptStart(ctx context.Context, req *connect.Request[
 		return nil, testError(err)
 	}
 	return connect.NewResponse(&servicepb.AttemptStartResponse{Attempt: toProtoAttempt(attempt)}), nil
+}
+
+func (c *TestController) AttemptAnswerSave(ctx context.Context, req *connect.Request[servicepb.AttemptAnswerSaveRequest]) (*connect.Response[servicepb.AttemptAnswerSaveResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	if err := c.service.AttemptAnswerSave(ctx, userID, req.Msg.GetAttemptId(), req.Msg.GetQuestionId(), req.Msg.GetOptionIds()); err != nil {
+		return nil, testError(err)
+	}
+	return connect.NewResponse(&servicepb.AttemptAnswerSaveResponse{}), nil
 }
 
 func (c *TestController) AttemptSubmit(ctx context.Context, req *connect.Request[servicepb.AttemptSubmitRequest]) (*connect.Response[servicepb.AttemptSubmitResponse], error) {
@@ -769,6 +787,11 @@ func toProtoAttempt(attempt *models.Attempt) *entity.Attempt {
 		Id: attempt.ID, SessionId: attempt.SessionID, Status: attemptStatus(attempt.Status),
 		StartedAt: timestamppb.New(attempt.StartedAt), DurationSeconds: attempt.DurationMinutes * 60,
 		Questions: make([]*entity.AttemptQuestion, 0, len(questions)),
+		Answers:   make([]*entity.AttemptAnswer, 0, len(attempt.Answers)),
+	}
+	for i := range attempt.Answers {
+		answer := &attempt.Answers[i]
+		result.Answers = append(result.Answers, &entity.AttemptAnswer{QuestionId: answer.QuestionID, OptionId: answer.OptionID})
 	}
 	for i := range questions {
 		question := &questions[i]

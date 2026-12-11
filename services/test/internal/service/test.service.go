@@ -177,6 +177,10 @@ func normalizeDiscipline(value, legacySubject string) (string, string, error) {
 	}
 }
 
+func testRequiresSingleAnswer(testType, examKind string) bool {
+	return testType == "exam" && (examKind == "gia" || examKind == "pre_exam")
+}
+
 func prepareTest(input TestInput) (*models.Test, error) {
 	input.Title = strings.TrimSpace(input.Title)
 	input.Type = strings.TrimSpace(strings.ToLower(input.Type))
@@ -228,6 +232,9 @@ func prepareTest(input TestInput) (*models.Test, error) {
 		}
 		if correctCount == 0 {
 			return nil, fmt.Errorf("%w: question %d must have at least one correct option", utils.ErrInvalidTest, i+1)
+		}
+		if testRequiresSingleAnswer(input.Type, input.ExamKind) && correctCount != 1 {
+			return nil, fmt.Errorf("%w: exam question %d must have exactly one correct option", utils.ErrInvalidTest, i+1)
 		}
 		test.Questions = append(test.Questions, question)
 	}
@@ -742,6 +749,71 @@ func (s *TestService) AttemptStart(ctx context.Context, userID, sessionID int64,
 	return s.storage.AttemptStart(ctx, sessionID, userID, groupCode, facultyCode, course, time.Now().UTC())
 }
 
+func (s *TestService) PublicAttemptAnswerSave(ctx context.Context, recordBook string, attemptID, questionID int64, optionIDs []int64) error {
+	profile, err := s.mdm.MDMStudentProfileByRecordBook(ctx, recordBook)
+	if err != nil {
+		return err
+	}
+	return s.AttemptAnswerSave(ctx, profile.UserID, attemptID, questionID, optionIDs)
+}
+
+func (s *TestService) AttemptAnswerSave(ctx context.Context, userID, attemptID, questionID int64, optionIDs []int64) error {
+	if attemptID <= 0 || questionID <= 0 {
+		return utils.ErrInvalidAnswer
+	}
+	attempt, err := s.storage.AttemptFetch(ctx, attemptID)
+	if err != nil {
+		return err
+	}
+	if attempt.UserID != userID {
+		return utils.ErrPermissionDenied
+	}
+	if attempt.Status == "completed" {
+		return utils.ErrAttemptCompleted
+	}
+	if attempt.Status == "expired" {
+		return utils.ErrAttemptExpired
+	}
+	now := time.Now().UTC()
+	deadline := attempt.StartedAt.Add(time.Duration(attempt.DurationMinutes) * time.Minute)
+	if !now.Before(deadline) {
+		if err := s.storage.ExpireAttempt(ctx, attemptID, userID, deadline); err != nil && !errors.Is(err, utils.ErrAttemptExpired) {
+			return err
+		}
+		return utils.ErrAttemptExpired
+	}
+	var question *models.Question
+	for i := range attempt.Session.Test.Questions {
+		if attempt.Session.Test.Questions[i].ID == questionID {
+			question = &attempt.Session.Test.Questions[i]
+			break
+		}
+	}
+	if question == nil || testRequiresSingleAnswer(attempt.Session.Test.Type, attempt.Session.Test.ExamKind) && len(optionIDs) > 1 {
+		return utils.ErrInvalidAnswer
+	}
+	seen := make(map[int64]struct{}, len(optionIDs))
+	answers := make([]models.Answer, 0, len(optionIDs))
+	for _, optionID := range optionIDs {
+		if _, exists := seen[optionID]; exists {
+			return utils.ErrInvalidAnswer
+		}
+		seen[optionID] = struct{}{}
+		optionFound := false
+		for _, option := range question.Options {
+			if option.ID == optionID {
+				optionFound = true
+				break
+			}
+		}
+		if !optionFound {
+			return utils.ErrInvalidAnswer
+		}
+		answers = append(answers, models.Answer{QuestionID: questionID, OptionID: optionID})
+	}
+	return s.storage.SaveAttemptQuestionAnswers(ctx, attemptID, userID, questionID, answers)
+}
+
 func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64, submitted []AnswerInput, autoSubmitted bool) (*models.Attempt, error) {
 	if attemptID <= 0 {
 		return nil, utils.ErrAttemptNotFound
@@ -787,6 +859,9 @@ func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64
 			selectedByQuestion[input.QuestionID] = selectedOptions
 		}
 		if _, duplicate := selectedOptions[input.OptionID]; duplicate {
+			return nil, utils.ErrInvalidAnswer
+		}
+		if testRequiresSingleAnswer(attempt.Session.Test.Type, attempt.Session.Test.ExamKind) && len(selectedOptions) > 0 {
 			return nil, utils.ErrInvalidAnswer
 		}
 		optionFound := false

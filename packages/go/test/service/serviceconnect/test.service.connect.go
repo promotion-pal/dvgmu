@@ -65,6 +65,9 @@ const (
 	// TestServiceAttemptStartProcedure is the fully-qualified name of the TestService's AttemptStart
 	// RPC.
 	TestServiceAttemptStartProcedure = "/contract.test.service.TestService/AttemptStart"
+	// TestServiceAttemptAnswerSaveProcedure is the fully-qualified name of the TestService's
+	// AttemptAnswerSave RPC.
+	TestServiceAttemptAnswerSaveProcedure = "/contract.test.service.TestService/AttemptAnswerSave"
 	// TestServiceAttemptSubmitProcedure is the fully-qualified name of the TestService's AttemptSubmit
 	// RPC.
 	TestServiceAttemptSubmitProcedure = "/contract.test.service.TestService/AttemptSubmit"
@@ -74,6 +77,9 @@ const (
 	// TestServicePublicAttemptStartProcedure is the fully-qualified name of the TestService's
 	// PublicAttemptStart RPC.
 	TestServicePublicAttemptStartProcedure = "/contract.test.service.TestService/PublicAttemptStart"
+	// TestServicePublicAttemptAnswerSaveProcedure is the fully-qualified name of the TestService's
+	// PublicAttemptAnswerSave RPC.
+	TestServicePublicAttemptAnswerSaveProcedure = "/contract.test.service.TestService/PublicAttemptAnswerSave"
 	// TestServicePublicAttemptSubmitProcedure is the fully-qualified name of the TestService's
 	// PublicAttemptSubmit RPC.
 	TestServicePublicAttemptSubmitProcedure = "/contract.test.service.TestService/PublicAttemptSubmit"
@@ -118,9 +124,11 @@ type TestServiceClient interface {
 	TestSessionsList(context.Context, *connect.Request[service.TestSessionsListRequest]) (*connect.Response[service.TestSessionsListResponse], error)
 	StudentSessionsList(context.Context, *connect.Request[service.StudentSessionsListRequest]) (*connect.Response[service.StudentSessionsListResponse], error)
 	AttemptStart(context.Context, *connect.Request[service.AttemptStartRequest]) (*connect.Response[service.AttemptStartResponse], error)
+	AttemptAnswerSave(context.Context, *connect.Request[service.AttemptAnswerSaveRequest]) (*connect.Response[service.AttemptAnswerSaveResponse], error)
 	AttemptSubmit(context.Context, *connect.Request[service.AttemptSubmitRequest]) (*connect.Response[service.AttemptSubmitResponse], error)
 	PublicStudentSessionsList(context.Context, *connect.Request[service.PublicStudentSessionsListRequest]) (*connect.Response[service.PublicStudentSessionsListResponse], error)
 	PublicAttemptStart(context.Context, *connect.Request[service.PublicAttemptStartRequest]) (*connect.Response[service.AttemptStartResponse], error)
+	PublicAttemptAnswerSave(context.Context, *connect.Request[service.PublicAttemptAnswerSaveRequest]) (*connect.Response[service.AttemptAnswerSaveResponse], error)
 	PublicAttemptSubmit(context.Context, *connect.Request[service.PublicAttemptSubmitRequest]) (*connect.Response[service.AttemptSubmitResponse], error)
 	SessionStatistics(context.Context, *connect.Request[service.SessionStatisticsRequest]) (*connect.Response[service.SessionStatisticsResponse], error)
 	AttemptReset(context.Context, *connect.Request[service.AttemptResetRequest]) (*connect.Response[service.AttemptResetResponse], error)
@@ -221,6 +229,12 @@ func NewTestServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(testServiceMethods.ByName("AttemptStart")),
 			connect.WithClientOptions(opts...),
 		),
+		attemptAnswerSave: connect.NewClient[service.AttemptAnswerSaveRequest, service.AttemptAnswerSaveResponse](
+			httpClient,
+			baseURL+TestServiceAttemptAnswerSaveProcedure,
+			connect.WithSchema(testServiceMethods.ByName("AttemptAnswerSave")),
+			connect.WithClientOptions(opts...),
+		),
 		attemptSubmit: connect.NewClient[service.AttemptSubmitRequest, service.AttemptSubmitResponse](
 			httpClient,
 			baseURL+TestServiceAttemptSubmitProcedure,
@@ -237,6 +251,12 @@ func NewTestServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+TestServicePublicAttemptStartProcedure,
 			connect.WithSchema(testServiceMethods.ByName("PublicAttemptStart")),
+			connect.WithClientOptions(opts...),
+		),
+		publicAttemptAnswerSave: connect.NewClient[service.PublicAttemptAnswerSaveRequest, service.AttemptAnswerSaveResponse](
+			httpClient,
+			baseURL+TestServicePublicAttemptAnswerSaveProcedure,
+			connect.WithSchema(testServiceMethods.ByName("PublicAttemptAnswerSave")),
 			connect.WithClientOptions(opts...),
 		),
 		publicAttemptSubmit: connect.NewClient[service.PublicAttemptSubmitRequest, service.AttemptSubmitResponse](
@@ -311,9 +331,11 @@ type testServiceClient struct {
 	testSessionsList               *connect.Client[service.TestSessionsListRequest, service.TestSessionsListResponse]
 	studentSessionsList            *connect.Client[service.StudentSessionsListRequest, service.StudentSessionsListResponse]
 	attemptStart                   *connect.Client[service.AttemptStartRequest, service.AttemptStartResponse]
+	attemptAnswerSave              *connect.Client[service.AttemptAnswerSaveRequest, service.AttemptAnswerSaveResponse]
 	attemptSubmit                  *connect.Client[service.AttemptSubmitRequest, service.AttemptSubmitResponse]
 	publicStudentSessionsList      *connect.Client[service.PublicStudentSessionsListRequest, service.PublicStudentSessionsListResponse]
 	publicAttemptStart             *connect.Client[service.PublicAttemptStartRequest, service.AttemptStartResponse]
+	publicAttemptAnswerSave        *connect.Client[service.PublicAttemptAnswerSaveRequest, service.AttemptAnswerSaveResponse]
 	publicAttemptSubmit            *connect.Client[service.PublicAttemptSubmitRequest, service.AttemptSubmitResponse]
 	sessionStatistics              *connect.Client[service.SessionStatisticsRequest, service.SessionStatisticsResponse]
 	attemptReset                   *connect.Client[service.AttemptResetRequest, service.AttemptResetResponse]
@@ -390,6 +412,11 @@ func (c *testServiceClient) AttemptStart(ctx context.Context, req *connect.Reque
 	return c.attemptStart.CallUnary(ctx, req)
 }
 
+// AttemptAnswerSave calls contract.test.service.TestService.AttemptAnswerSave.
+func (c *testServiceClient) AttemptAnswerSave(ctx context.Context, req *connect.Request[service.AttemptAnswerSaveRequest]) (*connect.Response[service.AttemptAnswerSaveResponse], error) {
+	return c.attemptAnswerSave.CallUnary(ctx, req)
+}
+
 // AttemptSubmit calls contract.test.service.TestService.AttemptSubmit.
 func (c *testServiceClient) AttemptSubmit(ctx context.Context, req *connect.Request[service.AttemptSubmitRequest]) (*connect.Response[service.AttemptSubmitResponse], error) {
 	return c.attemptSubmit.CallUnary(ctx, req)
@@ -403,6 +430,11 @@ func (c *testServiceClient) PublicStudentSessionsList(ctx context.Context, req *
 // PublicAttemptStart calls contract.test.service.TestService.PublicAttemptStart.
 func (c *testServiceClient) PublicAttemptStart(ctx context.Context, req *connect.Request[service.PublicAttemptStartRequest]) (*connect.Response[service.AttemptStartResponse], error) {
 	return c.publicAttemptStart.CallUnary(ctx, req)
+}
+
+// PublicAttemptAnswerSave calls contract.test.service.TestService.PublicAttemptAnswerSave.
+func (c *testServiceClient) PublicAttemptAnswerSave(ctx context.Context, req *connect.Request[service.PublicAttemptAnswerSaveRequest]) (*connect.Response[service.AttemptAnswerSaveResponse], error) {
+	return c.publicAttemptAnswerSave.CallUnary(ctx, req)
 }
 
 // PublicAttemptSubmit calls contract.test.service.TestService.PublicAttemptSubmit.
@@ -468,9 +500,11 @@ type TestServiceHandler interface {
 	TestSessionsList(context.Context, *connect.Request[service.TestSessionsListRequest]) (*connect.Response[service.TestSessionsListResponse], error)
 	StudentSessionsList(context.Context, *connect.Request[service.StudentSessionsListRequest]) (*connect.Response[service.StudentSessionsListResponse], error)
 	AttemptStart(context.Context, *connect.Request[service.AttemptStartRequest]) (*connect.Response[service.AttemptStartResponse], error)
+	AttemptAnswerSave(context.Context, *connect.Request[service.AttemptAnswerSaveRequest]) (*connect.Response[service.AttemptAnswerSaveResponse], error)
 	AttemptSubmit(context.Context, *connect.Request[service.AttemptSubmitRequest]) (*connect.Response[service.AttemptSubmitResponse], error)
 	PublicStudentSessionsList(context.Context, *connect.Request[service.PublicStudentSessionsListRequest]) (*connect.Response[service.PublicStudentSessionsListResponse], error)
 	PublicAttemptStart(context.Context, *connect.Request[service.PublicAttemptStartRequest]) (*connect.Response[service.AttemptStartResponse], error)
+	PublicAttemptAnswerSave(context.Context, *connect.Request[service.PublicAttemptAnswerSaveRequest]) (*connect.Response[service.AttemptAnswerSaveResponse], error)
 	PublicAttemptSubmit(context.Context, *connect.Request[service.PublicAttemptSubmitRequest]) (*connect.Response[service.AttemptSubmitResponse], error)
 	SessionStatistics(context.Context, *connect.Request[service.SessionStatisticsRequest]) (*connect.Response[service.SessionStatisticsResponse], error)
 	AttemptReset(context.Context, *connect.Request[service.AttemptResetRequest]) (*connect.Response[service.AttemptResetResponse], error)
@@ -567,6 +601,12 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(testServiceMethods.ByName("AttemptStart")),
 		connect.WithHandlerOptions(opts...),
 	)
+	testServiceAttemptAnswerSaveHandler := connect.NewUnaryHandler(
+		TestServiceAttemptAnswerSaveProcedure,
+		svc.AttemptAnswerSave,
+		connect.WithSchema(testServiceMethods.ByName("AttemptAnswerSave")),
+		connect.WithHandlerOptions(opts...),
+	)
 	testServiceAttemptSubmitHandler := connect.NewUnaryHandler(
 		TestServiceAttemptSubmitProcedure,
 		svc.AttemptSubmit,
@@ -583,6 +623,12 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 		TestServicePublicAttemptStartProcedure,
 		svc.PublicAttemptStart,
 		connect.WithSchema(testServiceMethods.ByName("PublicAttemptStart")),
+		connect.WithHandlerOptions(opts...),
+	)
+	testServicePublicAttemptAnswerSaveHandler := connect.NewUnaryHandler(
+		TestServicePublicAttemptAnswerSaveProcedure,
+		svc.PublicAttemptAnswerSave,
+		connect.WithSchema(testServiceMethods.ByName("PublicAttemptAnswerSave")),
 		connect.WithHandlerOptions(opts...),
 	)
 	testServicePublicAttemptSubmitHandler := connect.NewUnaryHandler(
@@ -667,12 +713,16 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 			testServiceStudentSessionsListHandler.ServeHTTP(w, r)
 		case TestServiceAttemptStartProcedure:
 			testServiceAttemptStartHandler.ServeHTTP(w, r)
+		case TestServiceAttemptAnswerSaveProcedure:
+			testServiceAttemptAnswerSaveHandler.ServeHTTP(w, r)
 		case TestServiceAttemptSubmitProcedure:
 			testServiceAttemptSubmitHandler.ServeHTTP(w, r)
 		case TestServicePublicStudentSessionsListProcedure:
 			testServicePublicStudentSessionsListHandler.ServeHTTP(w, r)
 		case TestServicePublicAttemptStartProcedure:
 			testServicePublicAttemptStartHandler.ServeHTTP(w, r)
+		case TestServicePublicAttemptAnswerSaveProcedure:
+			testServicePublicAttemptAnswerSaveHandler.ServeHTTP(w, r)
 		case TestServicePublicAttemptSubmitProcedure:
 			testServicePublicAttemptSubmitHandler.ServeHTTP(w, r)
 		case TestServiceSessionStatisticsProcedure:
@@ -752,6 +802,10 @@ func (UnimplementedTestServiceHandler) AttemptStart(context.Context, *connect.Re
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.AttemptStart is not implemented"))
 }
 
+func (UnimplementedTestServiceHandler) AttemptAnswerSave(context.Context, *connect.Request[service.AttemptAnswerSaveRequest]) (*connect.Response[service.AttemptAnswerSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.AttemptAnswerSave is not implemented"))
+}
+
 func (UnimplementedTestServiceHandler) AttemptSubmit(context.Context, *connect.Request[service.AttemptSubmitRequest]) (*connect.Response[service.AttemptSubmitResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.AttemptSubmit is not implemented"))
 }
@@ -762,6 +816,10 @@ func (UnimplementedTestServiceHandler) PublicStudentSessionsList(context.Context
 
 func (UnimplementedTestServiceHandler) PublicAttemptStart(context.Context, *connect.Request[service.PublicAttemptStartRequest]) (*connect.Response[service.AttemptStartResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.PublicAttemptStart is not implemented"))
+}
+
+func (UnimplementedTestServiceHandler) PublicAttemptAnswerSave(context.Context, *connect.Request[service.PublicAttemptAnswerSaveRequest]) (*connect.Response[service.AttemptAnswerSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.PublicAttemptAnswerSave is not implemented"))
 }
 
 func (UnimplementedTestServiceHandler) PublicAttemptSubmit(context.Context, *connect.Request[service.PublicAttemptSubmitRequest]) (*connect.Response[service.AttemptSubmitResponse], error) {

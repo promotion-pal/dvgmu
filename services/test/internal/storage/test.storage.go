@@ -425,7 +425,7 @@ func (s *TestStorage) AttemptStart(ctx context.Context, sessionID, userID int64,
 		if !assigned {
 			return utils.ErrSessionNotAssigned
 		}
-		err := tx.Where("session_id = ? AND user_id = ?", sessionID, userID).First(&attempt).Error
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Preload("Answers").Where("session_id = ? AND user_id = ?", sessionID, userID).First(&attempt).Error
 		if err == nil {
 			switch attempt.Status {
 			case "in_progress":
@@ -555,6 +555,56 @@ func (s *TestStorage) AttemptFetch(ctx context.Context, attemptID int64) (*model
 	return &attempt, nil
 }
 
+func (s *TestStorage) SaveAttemptQuestionAnswers(ctx context.Context, attemptID, userID, questionID int64, answers []models.Answer) error {
+	attemptExpired := false
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var attempt models.Attempt
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&attempt, attemptID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+			return utils.ErrAttemptNotFound
+		} else if err != nil {
+			return fmt.Errorf("lock test attempt before saving answer: %w", err)
+		}
+		if attempt.UserID != userID {
+			return utils.ErrPermissionDenied
+		}
+		if attempt.Status == "completed" {
+			return utils.ErrAttemptCompleted
+		}
+		if attempt.Status == "expired" {
+			return utils.ErrAttemptExpired
+		}
+		now := time.Now().UTC()
+		deadline := attempt.StartedAt.Add(time.Duration(attempt.DurationMinutes) * time.Minute)
+		if !now.Before(deadline) {
+			if err := tx.Model(&attempt).Updates(map[string]any{"status": "expired", "completed_at": deadline}).Error; err != nil {
+				return fmt.Errorf("expire timed-out test attempt while saving answer: %w", err)
+			}
+			attemptExpired = true
+			return nil
+		}
+		if err := tx.Where("attempt_id = ? AND question_id = ?", attemptID, questionID).Delete(&models.Answer{}).Error; err != nil {
+			return fmt.Errorf("replace saved answers for question: %w", err)
+		}
+		for i := range answers {
+			answers[i].AttemptID = attemptID
+			answers[i].CreatedAt = now
+		}
+		if len(answers) > 0 {
+			if err := tx.Create(&answers).Error; err != nil {
+				return fmt.Errorf("save in-progress test answers: %w", err)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if attemptExpired {
+		return utils.ErrAttemptExpired
+	}
+	return nil
+}
+
 func (s *TestStorage) CompleteAttempt(ctx context.Context, attemptID, userID int64, answers []models.Answer, correctCount, totalCount int32, scorePercent float64, completedAt time.Time, autoSubmitted bool) (*models.Attempt, error) {
 	var result models.Attempt
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -586,6 +636,9 @@ func (s *TestStorage) CompleteAttempt(ctx context.Context, attemptID, userID int
 				return fmt.Errorf("expire test attempt: %w", err)
 			}
 			return utils.ErrAttemptExpired
+		}
+		if err := tx.Where("attempt_id = ?", attempt.ID).Delete(&models.Answer{}).Error; err != nil {
+			return fmt.Errorf("replace saved answers on test completion: %w", err)
 		}
 		for i := range answers {
 			answers[i].AttemptID = attempt.ID
