@@ -23,6 +23,81 @@ import (
 	"fesmu/contract/schedula/service/serviceconnect"
 )
 
+func TestRoomOnlyMovePreservesExistingGap(t *testing.T) {
+	ctx := t.Context()
+	client, as, item := plannerFixture(t)
+	const day = "2026-12-07"
+	const kind = scheduleenum.ChangeType_CHANGE_TYPE_MOVE
+	publish := func(start int32) *pb.Event {
+		t.Helper()
+		saved, err := client.EventSave(ctx, signed(&rpc.EventSaveRequest{Details: &pb.EventInput{
+			TermId: item.TermId, SubjectId: item.SubjectId, Audiences: item.Audiences,
+			Type: scheduleenum.EventType_EVENT_TYPE_CLASS, InstructorId: "teacher", RoomId: "a",
+			Date: day, StartMinute: &start, DurationMinutes: 45,
+		}}, as("scheduler")))
+		if err != nil || len(saved.Msg.Events) != 1 {
+			t.Fatalf("save nearby lesson: %v, %v", saved, err)
+		}
+		event := saved.Msg.Events[0]
+		published, err := client.EventPublish(ctx, signed(&rpc.EventPublishRequest{
+			Id: event.Id, Revision: event.Revision,
+		}, as("publisher")))
+		if err != nil || len(published.Msg.Events) != 1 {
+			t.Fatalf("publish nearby lesson: %v, %v", published, err)
+		}
+		return published.Msg.Events[0]
+	}
+	first, second := publish(540), publish(590)
+	blocked, err := client.EventMove(ctx, signed(&rpc.EventMoveRequest{
+		EventId: first.Id, Revision: first.Revision, Date: day, StartMinute: new(int32(545)), RoomId: "b", Reason: "Изменение времени",
+	}, as("publisher")))
+	if err != nil || blocked.Msg.Event != nil || !slices.ContainsFunc(blocked.Msg.Issues, func(issue *pb.Issue) bool {
+		return issue.Type == scheduleenum.IssueType_ISSUE_TYPE_GROUP
+	}) {
+		t.Fatalf("changed time must satisfy the group gap: %v, %v", blocked, err)
+	}
+	checkOptions := func(event *pb.Event, actor string, direct bool) {
+		t.Helper()
+		options, err := client.ChangeOptionsFetch(ctx, signed(&rpc.ChangeOptionsFetchRequest{
+			Date: day, EventId: event.Id, Type: kind, DirectMove: direct,
+		}, as(actor)))
+		if err != nil || !slices.ContainsFunc(options.Msg.Slots, func(slot *rpc.ChangeSlot) bool {
+			return slot.StartMinute == event.Details.GetStartMinute() && slices.Contains(slot.RoomIds, "b")
+		}) {
+			t.Fatalf("available room at unchanged time missing: %v, %v", options, err)
+		}
+	}
+	checkOptions(first, "teacher", false)
+	request, err := client.ChangeCreate(ctx, signed(&rpc.ChangeCreateRequest{
+		EventId: first.Id, Revision: first.Revision, Type: kind, Date: day,
+		StartMinute: first.Details.StartMinute, RoomId: "b", Reason: "Замена аудитории",
+	}, as("teacher")))
+	if err != nil || request.Msg.Change == nil {
+		t.Fatalf("create room-only move: %v, %v", request, err)
+	}
+	change := request.Msg.Change
+	for _, reviewer := range []string{"kafedra-reviewer", "deanery-reviewer", "reviewer"} {
+		decision, err := client.ChangeDecide(ctx, signed(&rpc.ChangeDecideRequest{
+			Id: change.Id, Approve: true, ReviewStep: change.ReviewStep,
+		}, as(reviewer)))
+		if err != nil || decision.Msg.Change == nil {
+			t.Fatalf("approve room-only move as %s: %v, %v", reviewer, decision, err)
+		}
+		change = decision.Msg.Change
+	}
+	if change.Status != scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED || change.After.Details.RoomId != "b" {
+		t.Fatalf("room-only move did not apply: %v", change)
+	}
+	checkOptions(second, "publisher", true)
+	direct, err := client.EventMove(ctx, signed(&rpc.EventMoveRequest{
+		EventId: second.Id, Revision: second.Revision, Date: day, StartMinute: second.Details.StartMinute,
+		RoomId: "b", Reason: "Замена аудитории",
+	}, as("publisher")))
+	if err != nil || direct.Msg.GetEvent().GetDetails().GetRoomId() != "b" {
+		t.Fatalf("apply room-only direct move: %v, %v", direct, err)
+	}
+}
+
 func TestTeacherTransferReviewRoute(t *testing.T) {
 	open := testDatabase(t)
 	ctx := t.Context()

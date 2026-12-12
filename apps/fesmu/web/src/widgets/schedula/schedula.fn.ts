@@ -7,7 +7,7 @@ import type { ChangeOptionsFetchResponse, CatalogFetchResponse, PublicScheduleFe
 import { urlCodec, useUrlState, type UrlStateSchema } from "@/features/lib/url-state";
 import { schedulaClient } from "./schedula.api";
 import { addDays, calendarAudiencesCodec, calendarRoomIdsCodec, calendarWeekDates, calendarWeekPage, mobileCalendarRange, scheduleDate, type CalendarAudience } from "./schedula.utils";
-import { workloadRemaining, workloadWithRemainingFirst } from "./schedula-lecture.utils";
+import { workloadWithRemainingFirst } from "./schedula-lecture.utils";
 
 const desktopQuery = "(min-width: 64rem)";
 
@@ -86,6 +86,7 @@ type PageCache = {
     pages: Map<string, CalendarPage>;
     pending: Set<string>;
     prefetched: boolean;
+    visibleWeek?: string;
 };
 
 function useCalendarPages(query: CalendarQuery, version: number, userId?: string, week?: string) {
@@ -99,18 +100,20 @@ function useCalendarPages(query: CalendarQuery, version: number, userId?: string
     }, [query, userId, version]);
     useEffect(() => {
         const entry = cache.current;
-        if (!entry || !week) return;
+        if (!entry) return;
+        entry.visibleWeek = week;
+        if (!week) return;
         const { pages, pending, controller } = entry;
         const options = { signal: controller.signal };
         const save = (start: string, page: CalendarPage) => {
             pages.set(start, page);
             if (pages.size > 9) {
-                const oldest = [...pages.keys()].find((key) => key !== week);
+                const oldest = [...pages.keys()].find((key) => key !== entry.visibleWeek);
                 if (oldest) pages.delete(oldest);
             }
             setSnapshot({ query, userId, version, pages: new Map(pages) });
         };
-        const load = async (start: string, visible = false) => {
+        const load = async (start: string) => {
             if (pages.has(start) || pending.has(start)) return;
             pending.add(start);
             const filter = { ...query.filter, ...calendarWeekDates(start) };
@@ -122,7 +125,7 @@ function useCalendarPages(query: CalendarQuery, version: number, userId?: string
                 const loaded: PrivateCalendar = { kind: "private", result,
                     publicEventIds: result.archiveLinks && new Set(result.archiveLinks.eventIds) };
                 save(start, loaded);
-                if (visible) setCapabilities({ userId, canManage: canReadCatalog(result) });
+                if (start === entry.visibleWeek) setCapabilities({ userId, canManage: canReadCatalog(result) });
                 if (!entry.prefetched && result.dateFrom) {
                     entry.prefetched = true;
                     for (const days of [-7, 7]) {
@@ -131,12 +134,12 @@ function useCalendarPages(query: CalendarQuery, version: number, userId?: string
                     }
                 }
             } catch (cause) {
-                if (!controller.signal.aborted) save(start, { kind: "error", error: ConnectError.from(cause) });
+                if (!controller.signal.aborted && start === entry.visibleWeek) save(start, { kind: "error", error: ConnectError.from(cause) });
             } finally {
                 pending.delete(start);
             }
         };
-        void load(week, true);
+        void load(week);
     }, [query, userId, version, week]);
     const saved = week && snapshot?.query === query && snapshot.userId === userId ? snapshot.pages.get(week) : undefined;
     return {
@@ -329,8 +332,7 @@ export function useSchedulaWorkload(termId?: string) {
         return () => controller.abort();
     }, [termId, version]);
     const current = state?.termId === termId ? state : undefined;
-    const complete = !!current?.items?.length && current.items.every((item) => workloadRemaining(item) === 0);
-    return { state: current, complete, version, loading: !!termId && current?.version !== version, reload: () => setVersion((v) => v + 1) };
+    return { state: current, version, loading: !!termId && current?.version !== version, reload: () => setVersion((v) => v + 1) };
 }
 
 export function useChangeOptions(date: string, eventId = "", type?: ChangeType, requestingDepartmentId?: number, directMove = false) {

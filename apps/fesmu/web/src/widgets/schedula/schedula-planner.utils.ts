@@ -1,7 +1,7 @@
 import { Recurrence } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { Audience, Event, Subject } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
-import type { DayGap, ResourceOption } from "@fesmu/contract/schedula/service/schedula.service_pb";
-import { eventInstructors, timeLabel } from "./schedula.utils";
+import type { DayGap, ResourceOption, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import { eventInstructors, eventTime as formatEventTime } from "./schedula.utils";
 
 export { TEACHING_DEPARTMENT_OPTIONS as departments } from "@/shared/config/departments";
 
@@ -9,6 +9,21 @@ export function departmentSubjectOptions(subjects: Subject[], department: number
     return subjects.filter(s => !s.departmentId || s.departmentId === department)
         .map(s => ({ value: s.id, label: s.departmentId ? s.name : s.name + " · закрепить за кафедрой" }));
 }
+
+function filterOptions(values: string[]) {
+    return [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru", { numeric: true }))
+        .map(value => ({ value, label: value }));
+}
+
+export function workloadAudienceFilter(items: WorkloadItem[], course?: string, group?: string) {
+    const onCourse = (audience: Audience) => !course || audience.course === Number(course);
+    const courses = filterOptions(items.flatMap(item => item.audiences.map(a => String(a.course))));
+    const groups = filterOptions(items.flatMap(item => item.audiences.filter(onCourse).map(a => a.group)));
+    const rows = !course && !group ? items : items.filter(item =>
+        item.audiences.some(a => onCourse(a) && (!group || a.group === group)));
+    return { courses, groups, rows };
+}
+
 export const weeks = [
     { value: Recurrence.WEEKLY, label: "Все недели" },
     { value: Recurrence.EVEN, label: "Чётные недели" },
@@ -17,7 +32,7 @@ export const weeks = [
 export const readRhythm = (value: string | null) => weeks.find(w => w.value === Number(value))?.value ?? Recurrence.WEEKLY;
 export const weekdays = ["", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
 export const audienceName = (a: Audience) => a.group + (a.subgroup ? " / " + a.subgroup : "");
-export const eventTime = (event: Event) => timeLabel(event.details!.startMinute!) + "–" + timeLabel(event.details!.startMinute! + event.details!.durationMinutes);
+export const eventTime = (event: Event) => formatEventTime(event.details?.startMinute, event.details?.durationMinutes);
 export const weekName = (value: Recurrence) => weeks.find(w => w.value === value)?.label;
 export const roomCapacityLabel = (capacity?: number) => capacity ? `Вместимость · ${capacity} мест` : "Вместимость не указана";
 

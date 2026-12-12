@@ -14,6 +14,7 @@ type Config struct {
 	FacilitiesToken    string   `env:"FACILITIES_INTERNAL_TOKEN" yaml:"-"`
 	Port               int      `env:"GRPC_PORT" env-default:"4000"`
 	PublicArchiveTerms []string `env:"SCHEDULA_PUBLIC_ARCHIVE_TERMS" env-separator:","`
+	LectureHallIDs     []string `env:"SCHEDULA_LECTURE_HALL_IDS" env-separator:","`
 	TimeZone           string   `env:"SCHEDULA_TIME_ZONE" env-default:"Asia/Vladivostok"`
 	InternalToken      string   `env:"SCHEDULA_INTERNAL_TOKEN" yaml:"-" env-required:"true"`
 	MDMURL             string   `env:"PACKAGE_MDM" env-required:"true"`

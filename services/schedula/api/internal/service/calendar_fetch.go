@@ -101,7 +101,12 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 			for _, use := range e.RoomUses() {
 				r := use.Room
 				if roomOptions[r.ID] == nil {
-					roomOptions[r.ID] = &pb.Room{Id: r.ID, Name: r.Name, Site: &pb.Site{Id: r.SiteID, Name: r.Site.Name}, Remote: r.Remote()}
+					option := calendarRoomProto(r)
+					option.Id = r.ID
+					if option.Site != nil {
+						option.Site.Id = r.SiteID
+					}
+					roomOptions[r.ID] = option
 				}
 			}
 			if !hasAudience && !hasRoom {
@@ -356,7 +361,7 @@ func (s *Service) PublicSchedule(ctx context.Context, in *rpc.PublicScheduleFetc
 		subjects[subject.ID] = subjectProto(subject)
 	}
 	for _, room := range options.Rooms {
-		rooms[room.ID] = &pb.PublicOption{Id: room.ID, Name: room.Name, SiteId: room.SiteID}
+		rooms[room.ID] = &pb.PublicOption{Id: room.ID, Name: room.Name, SiteId: room.SiteID, RoomNumber: room.RoomNumber, Location: room.Location}
 		if room.SiteID != "" && sites[room.SiteID] == nil {
 			sites[room.SiteID] = &pb.PublicOption{Id: room.SiteID, Name: room.SiteName}
 		}

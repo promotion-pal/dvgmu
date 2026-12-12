@@ -79,9 +79,10 @@ function TransferFields({ event, departmentId, seriesDates = [], onSubmitted, on
     const roomOptions = query.options?.rooms.filter(({ id }) => optionsType === ChangeType.ROOM || slot?.roomIds.includes(id)) ?? [];
     const roomSelected = roomOptions.some(({ id }) => id === roomId);
     const timeChanged = date !== details?.date || start !== details?.startMinute;
-    const showRoom = !departmentId && (moving || changingRoom);
+    const keepRoom = !!departmentId || event.lectureHallAssigned;
+    const showRoom = !keepRoom && (moving || changingRoom);
     const showMeetingPoint = showRoom && roomSelected && roomId !== details?.roomId && details?.type === EventType.CLINICAL_CYCLE;
-    const validChange = moving ? slot && (departmentId || roomSelected) :
+    const validChange = moving ? slot && (keepRoom ? timeChanged : roomSelected) :
         changingRoom ? roomSelected : changingInstructor ? query.options?.instructors.some(({ id }) => id === instructorId) : true;
     const canSubmit = !busy && validChange && reason.trim();
     const clearFailure = () => {
@@ -130,7 +131,8 @@ function TransferFields({ event, departmentId, seriesDates = [], onSubmitted, on
         {seriesDates.length > 1 && <SchedulaSeriesDates dates={seriesDates} />}
         <p className="text-sm text-muted-foreground">{seriesDates.length > 1 ? "Исходный слот" : "Сейчас"} · {originalTime(event)} · {eventRoomsLabel(event)}</p>
         {!departmentId && <SchedulaSelect label="Что изменить" value={type} onChange={(value) => { setType(value); resetOptions(); }} disabled={busy}
-            options={[ChangeType.MOVE, ChangeType.ROOM, ChangeType.INSTRUCTOR, ChangeType.CANCEL].map((value) => ({ value, label: changeTypes[value] }))} />}
+            options={[ChangeType.MOVE, ChangeType.ROOM, ChangeType.INSTRUCTOR, ChangeType.CANCEL]
+                .filter(value => !event.lectureHallAssigned || value !== ChangeType.ROOM).map((value) => ({ value, label: changeTypes[value] }))} />}
         {moving && <SchedulaDateField label="Новая дата" value={date} disabled={busy} excludeSunday
             onChange={(value) => { setDate(value); resetOptions(); }} />}
         {!failedSlot && query.loading && <CommonControlState isLoading isError={false} isEmpty={false} />}
@@ -154,8 +156,8 @@ function TransferFields({ event, departmentId, seriesDates = [], onSubmitted, on
         {failedSlot && targetStart !== undefined && <div aria-live="polite" className="space-y-1 rounded-lg border border-amber-600/30 bg-amber-500/5 p-2 text-sm wrap-anywhere">
             {query.loading && <p>Проверяем свободные варианты на {dateLabel(targetDate)}…</p>}
             {query.options && <TransferAlternatives date={targetDate} start={targetStart}
-                roomId={showRoom ? roomId : details?.roomId ?? ""} fixedRoom={departmentId ? event.room : undefined}
-                keepRoom={!!departmentId} options={query.options} />}
+                roomId={showRoom ? roomId : details?.roomId ?? ""} fixedRoom={keepRoom ? event.room : undefined}
+                keepRoom={keepRoom} options={query.options} />}
             {query.error && <>
                 <p>Не удалось проверить свободные варианты на {dateLabel(targetDate)}.</p>
                 <Button type="button" variant="outline" size="sm" onClick={query.refresh}>Повторить поиск</Button>

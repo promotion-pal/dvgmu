@@ -10,7 +10,9 @@ export function usePlannerQuery<I, O>(method: (input: I, options: { signal: Abor
         method(JSON.parse(key), { signal: controller.signal }).then(data => {
             if (!controller.signal.aborted) setState({ key, version, data });
         }, cause => {
-            if (!controller.signal.aborted) setState({ key, version, error: ConnectError.from(cause).rawMessage });
+            if (controller.signal.aborted) return;
+            const error = ConnectError.from(cause);
+            setState({ key, version, error: error.rawMessage || error.message });
         });
         return () => controller.abort();
     }, [method, key, version]);

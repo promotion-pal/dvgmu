@@ -36,7 +36,7 @@ import (
 	"fesmu/contract/schedula/service/serviceconnect"
 )
 
-func startScheduleServer(t *testing.T, db *gorm.DB, directory testDirectory, token string) (serviceconnect.SchedulaServiceClient, func()) {
+func startScheduleServer(t *testing.T, db *gorm.DB, directory testDirectory, token string, configure ...func(*service.Service)) (serviceconnect.SchedulaServiceClient, func()) {
 	t.Helper()
 	mux := http.NewServeMux()
 	mux.Handle(mdmconnect.NewUserServiceHandler(directory))
@@ -46,6 +46,9 @@ func startScheduleServer(t *testing.T, db *gorm.DB, directory testDirectory, tok
 	users := mdmconnect.NewUserServiceClient(mdm.Client(), mdm.URL)
 	profiles := mdmconnect.NewUserDirectoryServiceClient(mdm.Client(), mdm.URL)
 	svc := service.New(storage.New(db), time.UTC, grpc.Students(profiles), "term")
+	for _, apply := range configure {
+		apply(svc)
+	}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	_, handler := serviceconnect.NewSchedulaServiceHandler(grpc.New(svc, users, profiles, log),
 		connect.WithInterceptors(grpc.Authenticate(token, users, profiles)))
@@ -119,6 +122,8 @@ func (d testDirectory) UserFetchByUUID(_ context.Context, req *connect.Request[m
 		"scheduler":        {"schedule_drafts.post"},
 		"scheduler-2":      {"schedule_drafts.post"},
 		"room-reader":      {"infrastructure.fetch"},
+		"room-editor":      {"infrastructure.post"},
+		"catalog-editor":   {"schedule_catalog.post"},
 		"head":             {"schedule_assignments.post"},
 		"head-colleague":   {"schedule_assignments.post"},
 		"foreign-head":     {"schedule_assignments.post"},
@@ -274,11 +279,11 @@ type workloadFixture struct {
 	studentFacetsUnavailable atomic.Bool
 }
 
-func newWorkloadFixture(t *testing.T) *workloadFixture {
+func newWorkloadFixture(t *testing.T, configure ...func(*service.Service)) *workloadFixture {
 	t.Helper()
 	f := &workloadFixture{db: testDatabase(t)(t), token: rand.Text()}
 	directory := testDirectory{studentFacetsUnavailable: &f.studentFacetsUnavailable}
-	f.SchedulaServiceClient, _ = startScheduleServer(t, f.db, directory, f.token)
+	f.SchedulaServiceClient, _ = startScheduleServer(t, f.db, directory, f.token, configure...)
 	_, err := f.CatalogSave(t.Context(), signed(&rpc.CatalogSaveRequest{Catalog: baseTestCatalog()}, f.as("admin")))
 	if err != nil {
 		t.Fatal(err)

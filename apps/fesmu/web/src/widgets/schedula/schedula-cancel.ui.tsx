@@ -7,7 +7,7 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Textarea } from "@/shared/ui/textarea";
 import { schedulaClient } from "./schedula.api";
-import { dateLabel, eventTime } from "./schedula.utils";
+import { dateLabel, eventRoomsLabel, eventTime } from "./schedula.utils";
 
 interface Props {
     event: Event;
@@ -45,7 +45,7 @@ export function SchedulaCancel({ event, preview, onClose, onRefresh, onCancelled
             <DialogHeader>
                 <DialogTitle>Отменить занятие · {event.subject?.name}</DialogTitle>
                 <DialogDescription>
-                    {[dateLabel(details?.date ?? ""), eventTime(details?.startMinute, details?.durationMinutes), event.room?.name].filter(Boolean).join(" · ")}
+                    {[dateLabel(details?.date ?? ""), eventTime(details?.startMinute, details?.durationMinutes), eventRoomsLabel(event)].filter(Boolean).join(" · ")}
                 </DialogDescription>
             </DialogHeader>
             <form onSubmit={cancel} className="grid gap-3">

@@ -48,12 +48,13 @@ func (s *Service) createCycleChange(ctx context.Context, in *rpc.ChangeCreateReq
 		if err != nil {
 			return err
 		}
+		days, err := tx.CycleEvents(ctx, []string{cycle.ID})
+		if err != nil {
+			return err
+		}
 		before := []models.Event{source}
 		if in.WholeCycle {
-			before, err = tx.CycleEvents(ctx, []string{cycle.ID})
-			if err != nil {
-				return err
-			}
+			before = days
 			if slices.ContainsFunc(before, func(e models.Event) bool {
 				return e.Status != source.Status || department == 0 && !actor.CanReviewChanges && !e.HasInstructor(actor.ID)
 			}) {
@@ -71,12 +72,18 @@ func (s *Service) createCycleChange(ctx context.Context, in *rpc.ChangeCreateReq
 		if !changed {
 			return invalid("измените дату или время")
 		}
-		if err := rejectOverlappingCycleRequests(ctx, tx, cycle.ID, before); err != nil {
+		superseded, err := supersededCycleRequests(ctx, tx, cycle.ID, days, before)
+		if err != nil {
 			return err
 		}
 		out.Issues, err = checkCycleMove(ctx, tx, item, after, groups)
 		if err != nil || hasBlockingIssue(out.Issues) {
 			return err
+		}
+		for _, id := range superseded {
+			if err := tx.RejectStaleChange(ctx, id); err != nil {
+				return err
+			}
 		}
 		change := models.Change{
 			ID: newID(), EventID: &source.ID, EventRevision: source.Revision, RequestingDepartmentID: department,
@@ -136,32 +143,36 @@ func proposeCycleDays(ctx context.Context, tx *storage.Storage, before []models.
 	return after, nil
 }
 
-func rejectOverlappingCycleRequests(ctx context.Context, tx *storage.Storage, cycleID string, members []models.Event) error {
+func supersededCycleRequests(ctx context.Context, tx *storage.Storage, cycleID string, days, moving []models.Event) ([]string, error) {
 	changes, err := tx.PendingCycleChanges(ctx, cycleID)
-	if err != nil {
-		return err
+	if err != nil || len(changes) == 0 {
+		return nil, err
 	}
+	revisions := make(map[string]int32, len(days))
+	for _, day := range days {
+		revisions[day.ID] = day.Revision
+	}
+	movingIDs := make(map[string]bool, len(moving))
+	for _, day := range moving {
+		movingIDs[day.ID] = true
+	}
+	var ids []string
 	for _, change := range changes {
 		stale, overlap := false, false
 		for _, proposed := range change.CycleEvents {
-			for _, current := range members {
-				if proposed.ID == current.ID {
-					overlap = true
-					stale = stale || proposed.Revision != current.Revision+1
-				}
-			}
+			revision, exists := revisions[proposed.ID]
+			stale = stale || !exists || proposed.Revision != revision+1
+			overlap = overlap || movingIDs[proposed.ID]
 		}
 		if !overlap {
 			continue
 		}
 		if !stale {
-			return connect.NewError(connect.CodeAlreadyExists, errors.New("по одному из дней цикла уже есть заявка на согласовании"))
+			return nil, connect.NewError(connect.CodeAlreadyExists, errors.New("по одному из дней цикла уже есть заявка на согласовании"))
 		}
-		if err := tx.RejectStaleChange(ctx, change.ID); err != nil {
-			return err
-		}
+		ids = append(ids, change.ID)
 	}
-	return nil
+	return ids, nil
 }
 
 func checkCycleMove(ctx context.Context, tx *storage.Storage, item models.WorkloadItem, events []models.Event, groups []Group) ([]*pb.Issue, error) {

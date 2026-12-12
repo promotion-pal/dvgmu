@@ -223,6 +223,7 @@ func proposedEvent(before models.Event, in *rpc.ChangeCreateRequest, c catalog) 
 		return after, err
 	}
 	after.DepartmentID, after.Recurrence = before.DepartmentID, before.Recurrence
+	after.LectureHallAssigned = before.LectureHallAssigned
 	after.SharedResources = before.SharedResources
 	after.OtherInstructors = slices.DeleteFunc(slices.Clone(before.OtherInstructors), func(id string) bool { return id == after.InstructorID })
 	after.Allocations = replacePrimaryRoom(before, after.Room)
@@ -314,6 +315,7 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 					return err
 				}
 				current.ID, current.DepartmentID, current.Status = next.ID, next.DepartmentID, next.Status
+				current.LectureHallAssigned = e.LectureHallAssigned
 				current.OtherInstructors, current.SharedResources, current.Allocations = next.OtherInstructors, next.SharedResources, next.Allocations
 				for i, a := range current.Allocations {
 					r, ok := c.rooms[a.RoomID]
@@ -381,42 +383,47 @@ func (s *Service) History(ctx context.Context, eventID string, actor Actor) ([]*
 
 // Check the proposed slot against the current roster and persist the same count we checked.
 func checkChangedSlot(ctx context.Context, tx *storage.Storage, before models.Event, after *models.Event, groups []Group, kind scheduleenum.ChangeType, scope slotScope) ([]*pb.Issue, error) {
-	candidate := attendance(*after, groups)
-	if isMove(kind) && after.Date != nil {
-		count, withinPeriod, err := changedSlotAttendance(ctx, tx, before, *after, groups)
-		if err != nil {
-			return nil, err
-		}
-		if !withinPeriod {
-			return nil, invalid("дата выходит за период нагрузки")
-		}
-		candidate.ExpectedAttendance = count
-		if after.Type == scheduleenum.EventType_EVENT_TYPE_LECTURE {
-			after.ExpectedAttendance = count
-		}
+	if before.LectureHallAssigned && (after.RoomID == nil || *after.RoomID != *before.RoomID) {
+		return nil, planConflict(lockedLectureHall)
 	}
-	if kind == scheduleenum.ChangeType_CHANGE_TYPE_MOVE {
+	candidate, withinPeriod, err := changedSlotCandidate(ctx, tx, before, *after, groups, kind)
+	if err != nil {
+		return nil, err
+	}
+	if !withinPeriod {
+		return nil, invalid("дата выходит за период нагрузки")
+	}
+	if isMove(kind) && after.Date != nil && after.Type == scheduleenum.EventType_EVENT_TYPE_LECTURE {
+		after.ExpectedAttendance = candidate.ExpectedAttendance
+	}
+	if kind == scheduleenum.ChangeType_CHANGE_TYPE_MOVE && (!before.Timed() || !after.Timed() ||
+		!before.Date.Equal(*after.Date) || *before.StartMinute != *after.StartMinute) {
 		scope.groupBreak = true
 	}
 	return check(ctx, tx, candidate, scope)
 }
 
-func changedSlotAttendance(ctx context.Context, tx *storage.Storage, before, after models.Event, groups []Group) (int32, bool, error) {
+func changedSlotCandidate(ctx context.Context, tx *storage.Storage, before, after models.Event, groups []Group, kind scheduleenum.ChangeType) (models.Event, bool, error) {
+	after = attendance(after, groups)
+	if !isMove(kind) || after.Date == nil {
+		return after, true, nil
+	}
 	workloads, err := tx.WorkloadsForEvent(ctx, before.ID)
 	if err != nil {
-		return 0, false, err
+		return after, false, err
 	}
 	if !withinWorkloadPeriods(*after.Date, workloads) {
-		return 0, false, nil
+		return after, false, nil
 	}
 	if after.Type != scheduleenum.EventType_EVENT_TYPE_LECTURE {
-		return attendance(after, groups).ExpectedAttendance, true, nil
+		return after, true, nil
 	}
 	roster, err := loadPlacementAttendance(ctx, tx, []time.Time{*after.Date}, after.Audiences, groups)
 	if err != nil {
-		return 0, false, err
+		return after, false, err
 	}
-	return movedLectureAttendance(before, roster[*after.Date]), true, nil
+	after.ExpectedAttendance = movedLectureAttendance(before, roster[*after.Date])
+	return after, true, nil
 }
 
 func movedLectureAttendance(before models.Event, roster placementAttendance) int32 {

@@ -48,6 +48,12 @@ const (
 	// SchedulaServiceCatalogSaveProcedure is the fully-qualified name of the SchedulaService's
 	// CatalogSave RPC.
 	SchedulaServiceCatalogSaveProcedure = "/contract.schedula.service.SchedulaService/CatalogSave"
+	// SchedulaServiceSubjectImportPreviewProcedure is the fully-qualified name of the SchedulaService's
+	// SubjectImportPreview RPC.
+	SchedulaServiceSubjectImportPreviewProcedure = "/contract.schedula.service.SchedulaService/SubjectImportPreview"
+	// SchedulaServiceRoomImportPreviewProcedure is the fully-qualified name of the SchedulaService's
+	// RoomImportPreview RPC.
+	SchedulaServiceRoomImportPreviewProcedure = "/contract.schedula.service.SchedulaService/RoomImportPreview"
 	// SchedulaServiceEventSaveProcedure is the fully-qualified name of the SchedulaService's EventSave
 	// RPC.
 	SchedulaServiceEventSaveProcedure = "/contract.schedula.service.SchedulaService/EventSave"
@@ -87,6 +93,9 @@ const (
 	// SchedulaServiceCoursePlanSaveProcedure is the fully-qualified name of the SchedulaService's
 	// CoursePlanSave RPC.
 	SchedulaServiceCoursePlanSaveProcedure = "/contract.schedula.service.SchedulaService/CoursePlanSave"
+	// SchedulaServiceCoursePlanPreviewProcedure is the fully-qualified name of the SchedulaService's
+	// CoursePlanPreview RPC.
+	SchedulaServiceCoursePlanPreviewProcedure = "/contract.schedula.service.SchedulaService/CoursePlanPreview"
 	// SchedulaServiceWorkloadFetchProcedure is the fully-qualified name of the SchedulaService's
 	// WorkloadFetch RPC.
 	SchedulaServiceWorkloadFetchProcedure = "/contract.schedula.service.SchedulaService/WorkloadFetch"
@@ -114,6 +123,9 @@ const (
 	// SchedulaServiceWorkloadPlaceProcedure is the fully-qualified name of the SchedulaService's
 	// WorkloadPlace RPC.
 	SchedulaServiceWorkloadPlaceProcedure = "/contract.schedula.service.SchedulaService/WorkloadPlace"
+	// SchedulaServiceLectureHallsFetchProcedure is the fully-qualified name of the SchedulaService's
+	// LectureHallsFetch RPC.
+	SchedulaServiceLectureHallsFetchProcedure = "/contract.schedula.service.SchedulaService/LectureHallsFetch"
 	// SchedulaServiceWorkloadUnplaceProcedure is the fully-qualified name of the SchedulaService's
 	// WorkloadUnplace RPC.
 	SchedulaServiceWorkloadUnplaceProcedure = "/contract.schedula.service.SchedulaService/WorkloadUnplace"
@@ -156,6 +168,18 @@ const (
 	// SchedulaServiceCycleAssignProcedure is the fully-qualified name of the SchedulaService's
 	// CycleAssign RPC.
 	SchedulaServiceCycleAssignProcedure = "/contract.schedula.service.SchedulaService/CycleAssign"
+	// SchedulaServiceGroupWeekUnplaceProcedure is the fully-qualified name of the SchedulaService's
+	// GroupWeekUnplace RPC.
+	SchedulaServiceGroupWeekUnplaceProcedure = "/contract.schedula.service.SchedulaService/GroupWeekUnplace"
+	// SchedulaServiceCoursePlanDeleteProcedure is the fully-qualified name of the SchedulaService's
+	// CoursePlanDelete RPC.
+	SchedulaServiceCoursePlanDeleteProcedure = "/contract.schedula.service.SchedulaService/CoursePlanDelete"
+	// SchedulaServiceWorkloadDeleteProcedure is the fully-qualified name of the SchedulaService's
+	// WorkloadDelete RPC.
+	SchedulaServiceWorkloadDeleteProcedure = "/contract.schedula.service.SchedulaService/WorkloadDelete"
+	// SchedulaServiceSubjectDeleteProcedure is the fully-qualified name of the SchedulaService's
+	// SubjectDelete RPC.
+	SchedulaServiceSubjectDeleteProcedure = "/contract.schedula.service.SchedulaService/SubjectDelete"
 )
 
 // SchedulaServiceClient is a client for the contract.schedula.service.SchedulaService service.
@@ -165,6 +189,8 @@ type SchedulaServiceClient interface {
 	PublicScheduleFetch(context.Context, *connect.Request[service.PublicScheduleFetchRequest]) (*connect.Response[service.PublicScheduleFetchResponse], error)
 	CatalogFetch(context.Context, *connect.Request[service.CatalogFetchRequest]) (*connect.Response[service.CatalogFetchResponse], error)
 	CatalogSave(context.Context, *connect.Request[service.CatalogSaveRequest]) (*connect.Response[service.CatalogSaveResponse], error)
+	SubjectImportPreview(context.Context, *connect.Request[service.ImportWorkbookRequest]) (*connect.Response[service.SubjectImportPreviewResponse], error)
+	RoomImportPreview(context.Context, *connect.Request[service.ImportWorkbookRequest]) (*connect.Response[service.RoomImportPreviewResponse], error)
 	EventSave(context.Context, *connect.Request[service.EventSaveRequest]) (*connect.Response[service.EventSaveResponse], error)
 	CompletenessFetch(context.Context, *connect.Request[service.CompletenessFetchRequest]) (*connect.Response[service.CompletenessFetchResponse], error)
 	EventCheckFetch(context.Context, *connect.Request[service.EventCheckFetchRequest]) (*connect.Response[service.EventCheckFetchResponse], error)
@@ -178,6 +204,7 @@ type SchedulaServiceClient interface {
 	CoursePlanFetch(context.Context, *connect.Request[service.CoursePlanFetchRequest]) (*connect.Response[service.CoursePlanFetchResponse], error)
 	FacultySave(context.Context, *connect.Request[service.FacultySaveRequest]) (*connect.Response[service.FacultySaveResponse], error)
 	CoursePlanSave(context.Context, *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error)
+	CoursePlanPreview(context.Context, *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error)
 	WorkloadFetch(context.Context, *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error)
 	WorkloadSave(context.Context, *connect.Request[service.WorkloadSaveRequest]) (*connect.Response[service.WorkloadSaveResponse], error)
 	GroupWeekFetch(context.Context, *connect.Request[service.GroupWeekFetchRequest]) (*connect.Response[service.GroupWeekFetchResponse], error)
@@ -187,6 +214,7 @@ type SchedulaServiceClient interface {
 	DepartmentRoomReplace(context.Context, *connect.Request[service.DepartmentRoomReplaceRequest]) (*connect.Response[service.DepartmentRoomReplaceResponse], error)
 	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
 	WorkloadPlace(context.Context, *connect.Request[service.WorkloadPlaceRequest]) (*connect.Response[service.WorkloadPlaceResponse], error)
+	LectureHallsFetch(context.Context, *connect.Request[service.LectureHallsFetchRequest]) (*connect.Response[service.LectureHallsFetchResponse], error)
 	WorkloadUnplace(context.Context, *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error)
 	EventMove(context.Context, *connect.Request[service.EventMoveRequest]) (*connect.Response[service.EventMoveResponse], error)
 	EventCancel(context.Context, *connect.Request[service.EventCancelRequest]) (*connect.Response[service.EventCancelResponse], error)
@@ -201,6 +229,10 @@ type SchedulaServiceClient interface {
 	CyclesFetch(context.Context, *connect.Request[service.CyclesFetchRequest]) (*connect.Response[service.CyclesFetchResponse], error)
 	CyclePlan(context.Context, *connect.Request[service.CyclePlanRequest]) (*connect.Response[service.CyclePlanResponse], error)
 	CycleAssign(context.Context, *connect.Request[service.CycleAssignRequest]) (*connect.Response[service.CycleAssignResponse], error)
+	GroupWeekUnplace(context.Context, *connect.Request[service.GroupWeekUnplaceRequest]) (*connect.Response[service.GroupWeekUnplaceResponse], error)
+	CoursePlanDelete(context.Context, *connect.Request[service.CoursePlanDeleteRequest]) (*connect.Response[service.CoursePlanDeleteResponse], error)
+	WorkloadDelete(context.Context, *connect.Request[service.WorkloadDeleteRequest]) (*connect.Response[service.WorkloadDeleteResponse], error)
+	SubjectDelete(context.Context, *connect.Request[service.SubjectDeleteRequest]) (*connect.Response[service.SubjectDeleteResponse], error)
 }
 
 // NewSchedulaServiceClient constructs a client for the contract.schedula.service.SchedulaService
@@ -242,6 +274,18 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			httpClient,
 			baseURL+SchedulaServiceCatalogSaveProcedure,
 			connect.WithSchema(schedulaServiceMethods.ByName("CatalogSave")),
+			connect.WithClientOptions(opts...),
+		),
+		subjectImportPreview: connect.NewClient[service.ImportWorkbookRequest, service.SubjectImportPreviewResponse](
+			httpClient,
+			baseURL+SchedulaServiceSubjectImportPreviewProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("SubjectImportPreview")),
+			connect.WithClientOptions(opts...),
+		),
+		roomImportPreview: connect.NewClient[service.ImportWorkbookRequest, service.RoomImportPreviewResponse](
+			httpClient,
+			baseURL+SchedulaServiceRoomImportPreviewProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("RoomImportPreview")),
 			connect.WithClientOptions(opts...),
 		),
 		eventSave: connect.NewClient[service.EventSaveRequest, service.EventSaveResponse](
@@ -322,6 +366,12 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanSave")),
 			connect.WithClientOptions(opts...),
 		),
+		coursePlanPreview: connect.NewClient[service.CoursePlanSaveRequest, service.CoursePlanSaveResponse](
+			httpClient,
+			baseURL+SchedulaServiceCoursePlanPreviewProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanPreview")),
+			connect.WithClientOptions(opts...),
+		),
 		workloadFetch: connect.NewClient[service.WorkloadFetchRequest, service.WorkloadFetchResponse](
 			httpClient,
 			baseURL+SchedulaServiceWorkloadFetchProcedure,
@@ -374,6 +424,12 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			httpClient,
 			baseURL+SchedulaServiceWorkloadPlaceProcedure,
 			connect.WithSchema(schedulaServiceMethods.ByName("WorkloadPlace")),
+			connect.WithClientOptions(opts...),
+		),
+		lectureHallsFetch: connect.NewClient[service.LectureHallsFetchRequest, service.LectureHallsFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceLectureHallsFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("LectureHallsFetch")),
 			connect.WithClientOptions(opts...),
 		),
 		workloadUnplace: connect.NewClient[service.WorkloadUnplaceRequest, service.WorkloadUnplaceResponse](
@@ -460,6 +516,30 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(schedulaServiceMethods.ByName("CycleAssign")),
 			connect.WithClientOptions(opts...),
 		),
+		groupWeekUnplace: connect.NewClient[service.GroupWeekUnplaceRequest, service.GroupWeekUnplaceResponse](
+			httpClient,
+			baseURL+SchedulaServiceGroupWeekUnplaceProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("GroupWeekUnplace")),
+			connect.WithClientOptions(opts...),
+		),
+		coursePlanDelete: connect.NewClient[service.CoursePlanDeleteRequest, service.CoursePlanDeleteResponse](
+			httpClient,
+			baseURL+SchedulaServiceCoursePlanDeleteProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanDelete")),
+			connect.WithClientOptions(opts...),
+		),
+		workloadDelete: connect.NewClient[service.WorkloadDeleteRequest, service.WorkloadDeleteResponse](
+			httpClient,
+			baseURL+SchedulaServiceWorkloadDeleteProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("WorkloadDelete")),
+			connect.WithClientOptions(opts...),
+		),
+		subjectDelete: connect.NewClient[service.SubjectDeleteRequest, service.SubjectDeleteResponse](
+			httpClient,
+			baseURL+SchedulaServiceSubjectDeleteProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("SubjectDelete")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -470,6 +550,8 @@ type schedulaServiceClient struct {
 	publicScheduleFetch   *connect.Client[service.PublicScheduleFetchRequest, service.PublicScheduleFetchResponse]
 	catalogFetch          *connect.Client[service.CatalogFetchRequest, service.CatalogFetchResponse]
 	catalogSave           *connect.Client[service.CatalogSaveRequest, service.CatalogSaveResponse]
+	subjectImportPreview  *connect.Client[service.ImportWorkbookRequest, service.SubjectImportPreviewResponse]
+	roomImportPreview     *connect.Client[service.ImportWorkbookRequest, service.RoomImportPreviewResponse]
 	eventSave             *connect.Client[service.EventSaveRequest, service.EventSaveResponse]
 	completenessFetch     *connect.Client[service.CompletenessFetchRequest, service.CompletenessFetchResponse]
 	eventCheckFetch       *connect.Client[service.EventCheckFetchRequest, service.EventCheckFetchResponse]
@@ -483,6 +565,7 @@ type schedulaServiceClient struct {
 	coursePlanFetch       *connect.Client[service.CoursePlanFetchRequest, service.CoursePlanFetchResponse]
 	facultySave           *connect.Client[service.FacultySaveRequest, service.FacultySaveResponse]
 	coursePlanSave        *connect.Client[service.CoursePlanSaveRequest, service.CoursePlanSaveResponse]
+	coursePlanPreview     *connect.Client[service.CoursePlanSaveRequest, service.CoursePlanSaveResponse]
 	workloadFetch         *connect.Client[service.WorkloadFetchRequest, service.WorkloadFetchResponse]
 	workloadSave          *connect.Client[service.WorkloadSaveRequest, service.WorkloadSaveResponse]
 	groupWeekFetch        *connect.Client[service.GroupWeekFetchRequest, service.GroupWeekFetchResponse]
@@ -492,6 +575,7 @@ type schedulaServiceClient struct {
 	departmentRoomReplace *connect.Client[service.DepartmentRoomReplaceRequest, service.DepartmentRoomReplaceResponse]
 	workloadGridFetch     *connect.Client[service.WorkloadGridFetchRequest, service.WorkloadGridFetchResponse]
 	workloadPlace         *connect.Client[service.WorkloadPlaceRequest, service.WorkloadPlaceResponse]
+	lectureHallsFetch     *connect.Client[service.LectureHallsFetchRequest, service.LectureHallsFetchResponse]
 	workloadUnplace       *connect.Client[service.WorkloadUnplaceRequest, service.WorkloadUnplaceResponse]
 	eventMove             *connect.Client[service.EventMoveRequest, service.EventMoveResponse]
 	eventCancel           *connect.Client[service.EventCancelRequest, service.EventCancelResponse]
@@ -506,6 +590,10 @@ type schedulaServiceClient struct {
 	cyclesFetch           *connect.Client[service.CyclesFetchRequest, service.CyclesFetchResponse]
 	cyclePlan             *connect.Client[service.CyclePlanRequest, service.CyclePlanResponse]
 	cycleAssign           *connect.Client[service.CycleAssignRequest, service.CycleAssignResponse]
+	groupWeekUnplace      *connect.Client[service.GroupWeekUnplaceRequest, service.GroupWeekUnplaceResponse]
+	coursePlanDelete      *connect.Client[service.CoursePlanDeleteRequest, service.CoursePlanDeleteResponse]
+	workloadDelete        *connect.Client[service.WorkloadDeleteRequest, service.WorkloadDeleteResponse]
+	subjectDelete         *connect.Client[service.SubjectDeleteRequest, service.SubjectDeleteResponse]
 }
 
 // ScheduleFetch calls contract.schedula.service.SchedulaService.ScheduleFetch.
@@ -531,6 +619,16 @@ func (c *schedulaServiceClient) CatalogFetch(ctx context.Context, req *connect.R
 // CatalogSave calls contract.schedula.service.SchedulaService.CatalogSave.
 func (c *schedulaServiceClient) CatalogSave(ctx context.Context, req *connect.Request[service.CatalogSaveRequest]) (*connect.Response[service.CatalogSaveResponse], error) {
 	return c.catalogSave.CallUnary(ctx, req)
+}
+
+// SubjectImportPreview calls contract.schedula.service.SchedulaService.SubjectImportPreview.
+func (c *schedulaServiceClient) SubjectImportPreview(ctx context.Context, req *connect.Request[service.ImportWorkbookRequest]) (*connect.Response[service.SubjectImportPreviewResponse], error) {
+	return c.subjectImportPreview.CallUnary(ctx, req)
+}
+
+// RoomImportPreview calls contract.schedula.service.SchedulaService.RoomImportPreview.
+func (c *schedulaServiceClient) RoomImportPreview(ctx context.Context, req *connect.Request[service.ImportWorkbookRequest]) (*connect.Response[service.RoomImportPreviewResponse], error) {
+	return c.roomImportPreview.CallUnary(ctx, req)
 }
 
 // EventSave calls contract.schedula.service.SchedulaService.EventSave.
@@ -598,6 +696,11 @@ func (c *schedulaServiceClient) CoursePlanSave(ctx context.Context, req *connect
 	return c.coursePlanSave.CallUnary(ctx, req)
 }
 
+// CoursePlanPreview calls contract.schedula.service.SchedulaService.CoursePlanPreview.
+func (c *schedulaServiceClient) CoursePlanPreview(ctx context.Context, req *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error) {
+	return c.coursePlanPreview.CallUnary(ctx, req)
+}
+
 // WorkloadFetch calls contract.schedula.service.SchedulaService.WorkloadFetch.
 func (c *schedulaServiceClient) WorkloadFetch(ctx context.Context, req *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error) {
 	return c.workloadFetch.CallUnary(ctx, req)
@@ -641,6 +744,11 @@ func (c *schedulaServiceClient) WorkloadGridFetch(ctx context.Context, req *conn
 // WorkloadPlace calls contract.schedula.service.SchedulaService.WorkloadPlace.
 func (c *schedulaServiceClient) WorkloadPlace(ctx context.Context, req *connect.Request[service.WorkloadPlaceRequest]) (*connect.Response[service.WorkloadPlaceResponse], error) {
 	return c.workloadPlace.CallUnary(ctx, req)
+}
+
+// LectureHallsFetch calls contract.schedula.service.SchedulaService.LectureHallsFetch.
+func (c *schedulaServiceClient) LectureHallsFetch(ctx context.Context, req *connect.Request[service.LectureHallsFetchRequest]) (*connect.Response[service.LectureHallsFetchResponse], error) {
+	return c.lectureHallsFetch.CallUnary(ctx, req)
 }
 
 // WorkloadUnplace calls contract.schedula.service.SchedulaService.WorkloadUnplace.
@@ -713,6 +821,26 @@ func (c *schedulaServiceClient) CycleAssign(ctx context.Context, req *connect.Re
 	return c.cycleAssign.CallUnary(ctx, req)
 }
 
+// GroupWeekUnplace calls contract.schedula.service.SchedulaService.GroupWeekUnplace.
+func (c *schedulaServiceClient) GroupWeekUnplace(ctx context.Context, req *connect.Request[service.GroupWeekUnplaceRequest]) (*connect.Response[service.GroupWeekUnplaceResponse], error) {
+	return c.groupWeekUnplace.CallUnary(ctx, req)
+}
+
+// CoursePlanDelete calls contract.schedula.service.SchedulaService.CoursePlanDelete.
+func (c *schedulaServiceClient) CoursePlanDelete(ctx context.Context, req *connect.Request[service.CoursePlanDeleteRequest]) (*connect.Response[service.CoursePlanDeleteResponse], error) {
+	return c.coursePlanDelete.CallUnary(ctx, req)
+}
+
+// WorkloadDelete calls contract.schedula.service.SchedulaService.WorkloadDelete.
+func (c *schedulaServiceClient) WorkloadDelete(ctx context.Context, req *connect.Request[service.WorkloadDeleteRequest]) (*connect.Response[service.WorkloadDeleteResponse], error) {
+	return c.workloadDelete.CallUnary(ctx, req)
+}
+
+// SubjectDelete calls contract.schedula.service.SchedulaService.SubjectDelete.
+func (c *schedulaServiceClient) SubjectDelete(ctx context.Context, req *connect.Request[service.SubjectDeleteRequest]) (*connect.Response[service.SubjectDeleteResponse], error) {
+	return c.subjectDelete.CallUnary(ctx, req)
+}
+
 // SchedulaServiceHandler is an implementation of the contract.schedula.service.SchedulaService
 // service.
 type SchedulaServiceHandler interface {
@@ -721,6 +849,8 @@ type SchedulaServiceHandler interface {
 	PublicScheduleFetch(context.Context, *connect.Request[service.PublicScheduleFetchRequest]) (*connect.Response[service.PublicScheduleFetchResponse], error)
 	CatalogFetch(context.Context, *connect.Request[service.CatalogFetchRequest]) (*connect.Response[service.CatalogFetchResponse], error)
 	CatalogSave(context.Context, *connect.Request[service.CatalogSaveRequest]) (*connect.Response[service.CatalogSaveResponse], error)
+	SubjectImportPreview(context.Context, *connect.Request[service.ImportWorkbookRequest]) (*connect.Response[service.SubjectImportPreviewResponse], error)
+	RoomImportPreview(context.Context, *connect.Request[service.ImportWorkbookRequest]) (*connect.Response[service.RoomImportPreviewResponse], error)
 	EventSave(context.Context, *connect.Request[service.EventSaveRequest]) (*connect.Response[service.EventSaveResponse], error)
 	CompletenessFetch(context.Context, *connect.Request[service.CompletenessFetchRequest]) (*connect.Response[service.CompletenessFetchResponse], error)
 	EventCheckFetch(context.Context, *connect.Request[service.EventCheckFetchRequest]) (*connect.Response[service.EventCheckFetchResponse], error)
@@ -734,6 +864,7 @@ type SchedulaServiceHandler interface {
 	CoursePlanFetch(context.Context, *connect.Request[service.CoursePlanFetchRequest]) (*connect.Response[service.CoursePlanFetchResponse], error)
 	FacultySave(context.Context, *connect.Request[service.FacultySaveRequest]) (*connect.Response[service.FacultySaveResponse], error)
 	CoursePlanSave(context.Context, *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error)
+	CoursePlanPreview(context.Context, *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error)
 	WorkloadFetch(context.Context, *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error)
 	WorkloadSave(context.Context, *connect.Request[service.WorkloadSaveRequest]) (*connect.Response[service.WorkloadSaveResponse], error)
 	GroupWeekFetch(context.Context, *connect.Request[service.GroupWeekFetchRequest]) (*connect.Response[service.GroupWeekFetchResponse], error)
@@ -743,6 +874,7 @@ type SchedulaServiceHandler interface {
 	DepartmentRoomReplace(context.Context, *connect.Request[service.DepartmentRoomReplaceRequest]) (*connect.Response[service.DepartmentRoomReplaceResponse], error)
 	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
 	WorkloadPlace(context.Context, *connect.Request[service.WorkloadPlaceRequest]) (*connect.Response[service.WorkloadPlaceResponse], error)
+	LectureHallsFetch(context.Context, *connect.Request[service.LectureHallsFetchRequest]) (*connect.Response[service.LectureHallsFetchResponse], error)
 	WorkloadUnplace(context.Context, *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error)
 	EventMove(context.Context, *connect.Request[service.EventMoveRequest]) (*connect.Response[service.EventMoveResponse], error)
 	EventCancel(context.Context, *connect.Request[service.EventCancelRequest]) (*connect.Response[service.EventCancelResponse], error)
@@ -757,6 +889,10 @@ type SchedulaServiceHandler interface {
 	CyclesFetch(context.Context, *connect.Request[service.CyclesFetchRequest]) (*connect.Response[service.CyclesFetchResponse], error)
 	CyclePlan(context.Context, *connect.Request[service.CyclePlanRequest]) (*connect.Response[service.CyclePlanResponse], error)
 	CycleAssign(context.Context, *connect.Request[service.CycleAssignRequest]) (*connect.Response[service.CycleAssignResponse], error)
+	GroupWeekUnplace(context.Context, *connect.Request[service.GroupWeekUnplaceRequest]) (*connect.Response[service.GroupWeekUnplaceResponse], error)
+	CoursePlanDelete(context.Context, *connect.Request[service.CoursePlanDeleteRequest]) (*connect.Response[service.CoursePlanDeleteResponse], error)
+	WorkloadDelete(context.Context, *connect.Request[service.WorkloadDeleteRequest]) (*connect.Response[service.WorkloadDeleteResponse], error)
+	SubjectDelete(context.Context, *connect.Request[service.SubjectDeleteRequest]) (*connect.Response[service.SubjectDeleteResponse], error)
 }
 
 // NewSchedulaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -794,6 +930,18 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		SchedulaServiceCatalogSaveProcedure,
 		svc.CatalogSave,
 		connect.WithSchema(schedulaServiceMethods.ByName("CatalogSave")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceSubjectImportPreviewHandler := connect.NewUnaryHandler(
+		SchedulaServiceSubjectImportPreviewProcedure,
+		svc.SubjectImportPreview,
+		connect.WithSchema(schedulaServiceMethods.ByName("SubjectImportPreview")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceRoomImportPreviewHandler := connect.NewUnaryHandler(
+		SchedulaServiceRoomImportPreviewProcedure,
+		svc.RoomImportPreview,
+		connect.WithSchema(schedulaServiceMethods.ByName("RoomImportPreview")),
 		connect.WithHandlerOptions(opts...),
 	)
 	schedulaServiceEventSaveHandler := connect.NewUnaryHandler(
@@ -874,6 +1022,12 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanSave")),
 		connect.WithHandlerOptions(opts...),
 	)
+	schedulaServiceCoursePlanPreviewHandler := connect.NewUnaryHandler(
+		SchedulaServiceCoursePlanPreviewProcedure,
+		svc.CoursePlanPreview,
+		connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanPreview")),
+		connect.WithHandlerOptions(opts...),
+	)
 	schedulaServiceWorkloadFetchHandler := connect.NewUnaryHandler(
 		SchedulaServiceWorkloadFetchProcedure,
 		svc.WorkloadFetch,
@@ -926,6 +1080,12 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		SchedulaServiceWorkloadPlaceProcedure,
 		svc.WorkloadPlace,
 		connect.WithSchema(schedulaServiceMethods.ByName("WorkloadPlace")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceLectureHallsFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceLectureHallsFetchProcedure,
+		svc.LectureHallsFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("LectureHallsFetch")),
 		connect.WithHandlerOptions(opts...),
 	)
 	schedulaServiceWorkloadUnplaceHandler := connect.NewUnaryHandler(
@@ -1012,6 +1172,30 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		connect.WithSchema(schedulaServiceMethods.ByName("CycleAssign")),
 		connect.WithHandlerOptions(opts...),
 	)
+	schedulaServiceGroupWeekUnplaceHandler := connect.NewUnaryHandler(
+		SchedulaServiceGroupWeekUnplaceProcedure,
+		svc.GroupWeekUnplace,
+		connect.WithSchema(schedulaServiceMethods.ByName("GroupWeekUnplace")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceCoursePlanDeleteHandler := connect.NewUnaryHandler(
+		SchedulaServiceCoursePlanDeleteProcedure,
+		svc.CoursePlanDelete,
+		connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanDelete")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceWorkloadDeleteHandler := connect.NewUnaryHandler(
+		SchedulaServiceWorkloadDeleteProcedure,
+		svc.WorkloadDelete,
+		connect.WithSchema(schedulaServiceMethods.ByName("WorkloadDelete")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceSubjectDeleteHandler := connect.NewUnaryHandler(
+		SchedulaServiceSubjectDeleteProcedure,
+		svc.SubjectDelete,
+		connect.WithSchema(schedulaServiceMethods.ByName("SubjectDelete")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.schedula.service.SchedulaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SchedulaServiceScheduleFetchProcedure:
@@ -1024,6 +1208,10 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceCatalogFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceCatalogSaveProcedure:
 			schedulaServiceCatalogSaveHandler.ServeHTTP(w, r)
+		case SchedulaServiceSubjectImportPreviewProcedure:
+			schedulaServiceSubjectImportPreviewHandler.ServeHTTP(w, r)
+		case SchedulaServiceRoomImportPreviewProcedure:
+			schedulaServiceRoomImportPreviewHandler.ServeHTTP(w, r)
 		case SchedulaServiceEventSaveProcedure:
 			schedulaServiceEventSaveHandler.ServeHTTP(w, r)
 		case SchedulaServiceCompletenessFetchProcedure:
@@ -1050,6 +1238,8 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceFacultySaveHandler.ServeHTTP(w, r)
 		case SchedulaServiceCoursePlanSaveProcedure:
 			schedulaServiceCoursePlanSaveHandler.ServeHTTP(w, r)
+		case SchedulaServiceCoursePlanPreviewProcedure:
+			schedulaServiceCoursePlanPreviewHandler.ServeHTTP(w, r)
 		case SchedulaServiceWorkloadFetchProcedure:
 			schedulaServiceWorkloadFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceWorkloadSaveProcedure:
@@ -1068,6 +1258,8 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceWorkloadGridFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceWorkloadPlaceProcedure:
 			schedulaServiceWorkloadPlaceHandler.ServeHTTP(w, r)
+		case SchedulaServiceLectureHallsFetchProcedure:
+			schedulaServiceLectureHallsFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceWorkloadUnplaceProcedure:
 			schedulaServiceWorkloadUnplaceHandler.ServeHTTP(w, r)
 		case SchedulaServiceEventMoveProcedure:
@@ -1096,6 +1288,14 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceCyclePlanHandler.ServeHTTP(w, r)
 		case SchedulaServiceCycleAssignProcedure:
 			schedulaServiceCycleAssignHandler.ServeHTTP(w, r)
+		case SchedulaServiceGroupWeekUnplaceProcedure:
+			schedulaServiceGroupWeekUnplaceHandler.ServeHTTP(w, r)
+		case SchedulaServiceCoursePlanDeleteProcedure:
+			schedulaServiceCoursePlanDeleteHandler.ServeHTTP(w, r)
+		case SchedulaServiceWorkloadDeleteProcedure:
+			schedulaServiceWorkloadDeleteHandler.ServeHTTP(w, r)
+		case SchedulaServiceSubjectDeleteProcedure:
+			schedulaServiceSubjectDeleteHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1123,6 +1323,14 @@ func (UnimplementedSchedulaServiceHandler) CatalogFetch(context.Context, *connec
 
 func (UnimplementedSchedulaServiceHandler) CatalogSave(context.Context, *connect.Request[service.CatalogSaveRequest]) (*connect.Response[service.CatalogSaveResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.CatalogSave is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) SubjectImportPreview(context.Context, *connect.Request[service.ImportWorkbookRequest]) (*connect.Response[service.SubjectImportPreviewResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.SubjectImportPreview is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) RoomImportPreview(context.Context, *connect.Request[service.ImportWorkbookRequest]) (*connect.Response[service.RoomImportPreviewResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.RoomImportPreview is not implemented"))
 }
 
 func (UnimplementedSchedulaServiceHandler) EventSave(context.Context, *connect.Request[service.EventSaveRequest]) (*connect.Response[service.EventSaveResponse], error) {
@@ -1177,6 +1385,10 @@ func (UnimplementedSchedulaServiceHandler) CoursePlanSave(context.Context, *conn
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.CoursePlanSave is not implemented"))
 }
 
+func (UnimplementedSchedulaServiceHandler) CoursePlanPreview(context.Context, *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.CoursePlanPreview is not implemented"))
+}
+
 func (UnimplementedSchedulaServiceHandler) WorkloadFetch(context.Context, *connect.Request[service.WorkloadFetchRequest]) (*connect.Response[service.WorkloadFetchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.WorkloadFetch is not implemented"))
 }
@@ -1211,6 +1423,10 @@ func (UnimplementedSchedulaServiceHandler) WorkloadGridFetch(context.Context, *c
 
 func (UnimplementedSchedulaServiceHandler) WorkloadPlace(context.Context, *connect.Request[service.WorkloadPlaceRequest]) (*connect.Response[service.WorkloadPlaceResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.WorkloadPlace is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) LectureHallsFetch(context.Context, *connect.Request[service.LectureHallsFetchRequest]) (*connect.Response[service.LectureHallsFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.LectureHallsFetch is not implemented"))
 }
 
 func (UnimplementedSchedulaServiceHandler) WorkloadUnplace(context.Context, *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error) {
@@ -1267,4 +1483,20 @@ func (UnimplementedSchedulaServiceHandler) CyclePlan(context.Context, *connect.R
 
 func (UnimplementedSchedulaServiceHandler) CycleAssign(context.Context, *connect.Request[service.CycleAssignRequest]) (*connect.Response[service.CycleAssignResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.CycleAssign is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) GroupWeekUnplace(context.Context, *connect.Request[service.GroupWeekUnplaceRequest]) (*connect.Response[service.GroupWeekUnplaceResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.GroupWeekUnplace is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) CoursePlanDelete(context.Context, *connect.Request[service.CoursePlanDeleteRequest]) (*connect.Response[service.CoursePlanDeleteResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.CoursePlanDelete is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) WorkloadDelete(context.Context, *connect.Request[service.WorkloadDeleteRequest]) (*connect.Response[service.WorkloadDeleteResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.WorkloadDelete is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) SubjectDelete(context.Context, *connect.Request[service.SubjectDeleteRequest]) (*connect.Response[service.SubjectDeleteResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.SubjectDelete is not implemented"))
 }

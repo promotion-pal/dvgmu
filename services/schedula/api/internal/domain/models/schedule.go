@@ -38,6 +38,7 @@ const RemoteRoomID = "schedula-remote"
 type Room struct {
 	ID                string
 	Name              string
+	RoomNumber        string `gorm:"->"`
 	SiteID            string
 	Capacity          int32
 	Equipment         []string `gorm:"serializer:json;type:jsonb"`
@@ -134,37 +135,38 @@ type EventRoom struct {
 }
 
 type Event struct {
-	OtherInstructors   []string            `gorm:"serializer:json;type:jsonb"`
-	SharedResources    map[string][]string `gorm:"serializer:json;type:jsonb"`
-	Allocations        []EventRoom         `gorm:"foreignKey:EventID"`
-	DepartmentID       int32
-	Recurrence         scheduleenum.Recurrence
-	DeletedAt          gorm.DeletedAt `json:"-"`
-	ID                 string
-	Revision           int32
-	Status             scheduleenum.EventStatus
-	TermID             string
-	SubjectID          string
-	Type               scheduleenum.EventType
-	Audiences          []Audience `gorm:"serializer:json;type:jsonb"`
-	InstructorID       string
-	Department         string
-	Date               *time.Time
-	StartMinute        *int32
-	DurationMinutes    int32
-	RoomID             *string
-	MeetingPoint       string
-	ExpectedAttendance int32
-	AttendanceOverride *int32
-	Equipment          []string `gorm:"serializer:json;type:jsonb"`
-	SeriesID           *string
-	CycleID            *string
-	ChangeType         scheduleenum.ChangeType
-	AuthorID           string
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
-	Subject            Subject
-	Room               Room
+	OtherInstructors    []string            `gorm:"serializer:json;type:jsonb"`
+	SharedResources     map[string][]string `gorm:"serializer:json;type:jsonb"`
+	Allocations         []EventRoom         `gorm:"foreignKey:EventID"`
+	DepartmentID        int32
+	Recurrence          scheduleenum.Recurrence
+	DeletedAt           gorm.DeletedAt `json:"-"`
+	ID                  string
+	Revision            int32
+	Status              scheduleenum.EventStatus
+	TermID              string
+	SubjectID           string
+	Type                scheduleenum.EventType
+	Audiences           []Audience `gorm:"serializer:json;type:jsonb"`
+	InstructorID        string
+	Department          string
+	Date                *time.Time
+	StartMinute         *int32
+	DurationMinutes     int32
+	RoomID              *string
+	LectureHallAssigned bool
+	MeetingPoint        string
+	ExpectedAttendance  int32
+	AttendanceOverride  *int32
+	Equipment           []string `gorm:"serializer:json;type:jsonb"`
+	SeriesID            *string
+	CycleID             *string
+	ChangeType          scheduleenum.ChangeType
+	AuthorID            string
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	Subject             Subject
+	Room                Room
 }
 
 func (e Event) InstructorIDs() []string {
@@ -262,6 +264,7 @@ type WorkloadItem struct {
 	PublishedHours  int32 `gorm:"->;-:migration"`
 	ID              string
 	Revision        int32
+	DeletedAt       gorm.DeletedAt
 	TermID          string
 	SubjectID       string
 	Type            scheduleenum.EventType

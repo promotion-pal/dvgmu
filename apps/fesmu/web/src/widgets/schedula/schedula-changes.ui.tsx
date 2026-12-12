@@ -86,7 +86,8 @@ export function SchedulaChanges({ event, catalog, canSubmit, onClose, onSaved }:
             {canSubmit && !changes.some((item) => item.status === ChangeStatus.PENDING) && event.status !== EventStatus.CANCELLED && !loading &&
                 <form onSubmit={submit} className="space-y-3 border-t pt-3">
                     <SchedulaSelect label="Что изменить" value={type} onChange={setType} disabled={busy}
-                        options={[ChangeType.MOVE, ChangeType.INSTRUCTOR, ChangeType.ROOM, ChangeType.CANCEL].map((value) => ({ value, label: changeTypes[value] }))} />
+                        options={[ChangeType.MOVE, ChangeType.INSTRUCTOR, ChangeType.ROOM, ChangeType.CANCEL]
+                            .filter(value => !event.lectureHallAssigned || value !== ChangeType.ROOM).map(value => ({ value, label: changeTypes[value] }))} />
                     {type === ChangeType.MOVE && <div className="grid gap-2 sm:grid-cols-2">
                         <SchedulaDateField label="Новая дата" value={day} disabled={busy} excludeSunday onChange={setDay} />
                         <label className="grid gap-1">Новое время<Input name="start" type="time" required

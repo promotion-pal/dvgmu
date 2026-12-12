@@ -79,22 +79,20 @@ func (s *Service) lectureAttendance(ctx context.Context, rows []models.WorkloadI
 			}
 		}
 	}
-	subgroups := make(map[[2]string]int32)
+	var subgroups map[[2]string]int32
 	if len(subgroupGroups) > 0 {
 		memberships, err := s.store.SubgroupMembershipsInRange(ctx, slices.Collect(maps.Keys(subgroupGroups)), on, on)
 		if err != nil {
 			return nil, err
 		}
-		for _, m := range memberships {
-			subgroups[[2]string{m.Group, m.Subgroup}]++
-		}
+		subgroups = subgroupCountsOn(memberships, on)
 	}
 	items := make([]*rpc.WorkloadItem, 0, len(rows))
 	for _, row := range rows {
 		item := workloadProto(row)
 		unknown := false
-		for i := range row.Audiences {
-			count := audienceAttendance(row.Audiences[i:i+1], groups, subgroups)
+		for _, a := range row.Audiences {
+			count := audienceMemberCount(a, groups, subgroups)
 			item.AudienceAttendance = append(item.AudienceAttendance, count)
 			item.ExpectedAttendance += count
 			unknown = unknown || count == 0
@@ -129,6 +127,13 @@ func (s *Service) SaveWorkloads(ctx context.Context, inputs []*rpc.WorkloadItem)
 		}
 		c := catalogFromRows(references)
 		for _, in := range inputs {
+			if department := in.GetDepartmentId(); IsDepartment(department) {
+				if err := bindLoadSubject(ctx, tx, c, in.GetSubjectId(), department); err != nil {
+					return err
+				}
+			}
+		}
+		for _, in := range inputs {
 			item, err := saveWorkload(ctx, tx, c, in)
 			if err != nil {
 				return err
@@ -141,6 +146,19 @@ func (s *Service) SaveWorkloads(ctx context.Context, inputs []*rpc.WorkloadItem)
 		return nil, err
 	}
 	return items, nil
+}
+
+func bindLoadSubject(ctx context.Context, tx *storage.Storage, c catalog, id string, department int32) error {
+	subject, exists := c.subjects[id]
+	if !exists || department == 0 || subject.DepartmentID == department {
+		return nil
+	}
+	if err := bindSubject(ctx, tx, id, department); err != nil {
+		return err
+	}
+	subject.DepartmentID = department
+	c.subjects[id] = subject
+	return nil
 }
 
 func saveWorkload(ctx context.Context, tx *storage.Storage, c catalog, in *rpc.WorkloadItem) (*rpc.WorkloadItem, error) {
@@ -168,9 +186,6 @@ func saveWorkload(ctx context.Context, tx *storage.Storage, c catalog, in *rpc.W
 		department = event.Subject.DepartmentID
 	}
 	term := c.terms[event.TermID]
-	if err := bindSubject(ctx, tx, event.SubjectID, department); err != nil {
-		return nil, err
-	}
 	for i, a := range event.Audiences {
 		for _, other := range event.Audiences[:i] {
 			if audiencesOverlap(a, other) {
@@ -221,6 +236,15 @@ func saveWorkload(ctx context.Context, tx *storage.Storage, c catalog, in *rpc.W
 	}
 	if err := guardCycleWorkload(ctx, tx, current, row); err != nil {
 		return nil, err
+	}
+	if in.Revision > 0 && (row.DateFrom.After(current.DateFrom) || row.DateTo.Before(current.DateTo)) {
+		outside, err := tx.WorkloadPlacementOutside(ctx, row)
+		if err != nil {
+			return nil, err
+		}
+		if outside {
+			return nil, planConflict("размещённое занятие выходит за новый период нагрузки")
+		}
 	}
 	saved, err := tx.SaveWorkload(ctx, &row)
 	if err != nil {
@@ -304,7 +328,7 @@ func eventWorkload(ctx context.Context, store *storage.Storage, id string) (*rpc
 	for _, row := range rows {
 		item := workloadProto(row)
 		result.Items = append(result.Items, item)
-		if row.ID == placement.WorkloadID {
+		if result.Item == nil || row.ID == placement.WorkloadID {
 			result.Item = item
 			result.RemainingHours = row.PlannedHours - row.DraftHours - row.PublishedHours
 		}

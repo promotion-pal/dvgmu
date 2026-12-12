@@ -81,7 +81,6 @@
 .stage-option[aria-pressed="true"], .stage-option:has(input:checked) { border-color: currentColor; }
 .stage-option:focus-within, .stage-option:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .stage-option:enabled, .stage-option:has(input:enabled) { cursor: pointer; }
-.stage-allocations { font-size: .8rem; color: var(--muted-foreground); }
 .stage-chart { min-width: 40rem; }
 .stage-chart h3 { background: var(--muted); margin: 0; padding: 5px 10px; }
 .stage-lane { display: grid; grid-template-columns: 175px 1fr; min-height: 38px; border-bottom: 1px solid var(--border); font-size: .77rem; }
@@ -143,8 +142,6 @@
 .stage-placement-gaps { width: 100%; border-collapse: collapse; text-align: left; font-size: .79rem; }
 .stage-placement-gaps caption { margin-bottom: 4px; text-align: left; font-weight: 650; }
 .stage-placement-gaps :is(th, td) { padding: 4px 5px; border-bottom: 1px solid var(--placement-line); }
-.stage-placement-reasons { list-style: disc; padding-inline-start: 21px; }
-.stage-placement-reasons li + li { margin-top: 5px; }
 .stage-placement-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .stage-placement-button {
     display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 6px 12px;

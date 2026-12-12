@@ -12,6 +12,63 @@ import (
 	rpc "fesmu/contract/schedula/service"
 )
 
+func TestUnplaceDirectWorkloadSeries(t *testing.T) {
+	client := newWorkloadFixture(t)
+	ctx := t.Context()
+	work, err := client.saveWorkload(ctx, &rpc.WorkloadItem{
+		TermId: "term", SubjectId: "subject", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LECTURE,
+		Audiences: []*pb.Audience{{Group: "301", Course: 3}}, DateFrom: "2027-01-01", DateTo: "2027-01-31",
+		PlannedHours: 8, HoursPerClass: 2,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	scheduler := client.as("scheduler")
+	dates := []string{"2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"}
+	day := &rpc.WorkloadDay{WorkloadId: work.Msg.Item.Id, Revision: 1, Date: dates[0], Repeat: &rpc.WorkloadRepeat{
+		DateTo: dates[3], Weekday: 1, Recurrence: scheduleenum.Recurrence_RECURRENCE_WEEKLY,
+	}}
+	place := func(requestID string, selected []string) []string {
+		t.Helper()
+		res, err := client.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{
+			Day: day, RoomId: "a214", StartMinute: 540, RequestId: requestID, SelectedDates: selected,
+		}, scheduler))
+		if err != nil || len(res.Msg.EventIds) != len(selected) {
+			t.Fatalf("place on %v: %v, %v", selected, res, err)
+		}
+		return res.Msg.EventIds
+	}
+	series := place("395b1034-92ea-40c9-b20c-c1f2a3956c96", dates[:3])
+	other := place("87e49152-ce6a-4dba-ba30-bf1b4460f06e", dates[3:])[0]
+	publication, err := client.EventPublish(ctx, signed(&rpc.EventPublishRequest{
+		Id: series[0], Revision: 1,
+	}, client.as("publisher")))
+	if err != nil || len(publication.Msg.Events) != 1 {
+		t.Fatalf("publish one date: %v, %v", publication, err)
+	}
+	remove := &rpc.WorkloadUnplaceRequest{EventId: series[1], Revision: 2, Series: true}
+	if _, err := client.WorkloadUnplace(ctx, signed(remove, scheduler)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("unplace accepted a stale revision: %v", err)
+	}
+	remove.Revision = 1
+	for range 2 {
+		if _, err := client.WorkloadUnplace(ctx, signed(remove, scheduler)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	calendar, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{
+		Filter: &pb.ScheduleFilter{DateFrom: dates[0], DateTo: dates[3]}, IncludeDrafts: true,
+	}, scheduler))
+	if err != nil || len(calendar.Msg.Events) != 2 || calendar.Msg.Events[0].Id != series[0] ||
+		calendar.Msg.Events[0].Status != scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED || calendar.Msg.Events[1].Id != other {
+		t.Fatalf("expected the published occurrence and the other series to remain: %v, %v", calendar, err)
+	}
+	workload, err := client.EventWorkloadFetch(ctx, signed(&rpc.EventWorkloadFetchRequest{EventId: series[0]}, scheduler))
+	if err != nil || workload.Msg.Workload.GetRemainingHours() != 4 {
+		t.Fatalf("unplacing two drafts should release four hours: %v, %v", workload, err)
+	}
+}
+
 func TestPartialWorkloadSeries(t *testing.T) {
 	client := newWorkloadFixture(t)
 	ctx := t.Context()

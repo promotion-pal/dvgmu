@@ -48,9 +48,9 @@ func (d *delayedProjection) SiteFetch(context.Context, *connect.Request[fund.Sit
 
 func (d *delayedProjection) RoomChangesFetch(ctx context.Context, _ *connect.Request[fund.RoomChangesFetchRequest]) (*connect.Response[fund.RoomChangesFetchResponse], error) {
 	rev := d.roomFetches.Add(1)
-	name := "Учебная аудитория"
+	name, number := "Учебная аудитория", "201"
 	if rev == 1 {
-		name = "Старое название"
+		name, number = "Старое название", "101"
 		close(d.waiting)
 		select {
 		case <-ctx.Done():
@@ -59,7 +59,7 @@ func (d *delayedProjection) RoomChangesFetch(ctx context.Context, _ *connect.Req
 		}
 	}
 	return connect.NewResponse(&fund.RoomChangesFetchResponse{Changes: []*fund.RoomRecord{{
-		Revision: rev, Room: &fund.Room{Id: "a", Name: name, SiteId: "main", Purpose: fund.RoomPurpose_ROOM_PURPOSE_TEACHING},
+		Revision: rev, Room: &fund.Room{Id: "a", Name: name, RoomNumber: number, SiteId: "main", Purpose: fund.RoomPurpose_ROOM_PURPOSE_TEACHING},
 	}}}), nil
 }
 
@@ -101,7 +101,7 @@ func TestRoomRefreshProjectsOnlyNewerVersionsWithoutHoldingScheduleLockOnNetwork
 		t.Fatal(err)
 	}
 	room, err := store.Room(ctx, "a")
-	if err != nil || room.Name != "Учебная аудитория" || room.DirectoryRevision != 2 || room.Site.DirectoryRevision != 2 {
+	if err != nil || room.Name != "Учебная аудитория" || room.RoomNumber != "201" || room.DirectoryRevision != 2 || room.Site.DirectoryRevision != 2 {
 		t.Fatalf("older response overwrote newer data: %+v, %v", room, err)
 	}
 }
@@ -349,14 +349,29 @@ func TestRoomDirectoryPlacement(t *testing.T) {
 	if _, err := owner.SiteSave(ctx, signed(&fund.SiteSaveRequest{Site: site}, headers)); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := owner.RoomSave(ctx, signed(&fund.RoomSaveRequest{
+		Room: record.Msg.Room, ExpectedRevision: record.Msg.Revision,
+		Placement: &fund.RoomPlacement{SiteId: siteID, RoomNumber: "201"},
+	}, headers)); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.RefreshRooms(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := migrations.DownTo(ctx, 30); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := migrations.Up(ctx); err != nil {
+		t.Fatal(err)
+	}
 	catalog, err := s.Catalog(ctx, false)
 	if err != nil || !slices.ContainsFunc(catalog.Sites, func(site *pb.Site) bool { return site.Id == siteID && site.Address == "Новый адрес" }) {
 		t.Fatal(catalog, err)
 	}
 	if !slices.ContainsFunc(catalog.Rooms, func(room *pb.Room) bool {
-		return room.Id == id && room.GetSite().GetAddress() == "Новый адрес"
+		return room.Id == id && room.GetSite().GetAddress() == "Новый адрес" && room.RoomNumber == "201"
 	}) {
-		t.Fatalf("room uses an outdated site address: %v", catalog.Rooms)
+		t.Fatalf("room uses an outdated site address or lost its projected room number: %v", catalog.Rooms)
 	}
 	if err := s.SaveCatalog(ctx, &pb.Catalog{Sites: []*pb.Site{{Id: siteID, Name: "Корпус", Address: "Новый адрес"}}}); err != nil {
 		t.Fatal(err)

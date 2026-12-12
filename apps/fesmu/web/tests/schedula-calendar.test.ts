@@ -3,6 +3,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { createServer } from "vite";
 
 test("Schedula uses 16 subject borders consistently across public and private events", async () => {
@@ -70,6 +71,51 @@ test("Schedula resolves valid week dates and copies only public calendar filters
     } finally {
         await vite.close();
     }
+});
+
+test("room labels distinguish the same room number by building and use a separate address", async (t) => {
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)),
+        configFile: false,
+        optimizeDeps: { noDiscovery: true },
+        server: { middlewareMode: true, ws: false },
+    });
+    t.after(() => vite.close());
+    const { eventFields, publicRoomLabel, roomLabel } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.utils.ts");
+    const room = { name: "Аудитория №201", roomNumber: "201" };
+    const secondBuilding = "Корпус №2";
+    const thirdBuilding = "Корпус №3";
+    assert.equal(roomLabel({ ...room, site: { name: secondBuilding } }), "Корпус №2 · ауд. 201");
+    assert.equal(roomLabel({ ...room, site: { name: thirdBuilding } }), "Корпус №3 · ауд. 201");
+    assert.equal(roomLabel({ ...room, name: "Малый зал", site: { name: thirdBuilding } }), "Корпус №3 · ауд. 201 · Малый зал");
+    assert.equal(roomLabel({ ...room, site: { address: "ул. Пушкина, 31" } }, true), "ул. Пушкина, 31 · ауд. 201");
+    assert.equal(roomLabel(room), "Корпус не указан · ауд. 201");
+    assert.equal(roomLabel({ name: "Дистанционно", remote: true }), "Дистанционно");
+    assert.equal(roomLabel(undefined), "");
+    assert.equal(publicRoomLabel({ ...room, id: "room-201-2" }, secondBuilding), "Корпус №2 · ауд. 201");
+    assert.equal(publicRoomLabel({ ...room, id: "room-201-external", location: "ул. Пушкина, 31" }), "ул. Пушкина, 31 · ауд. 201");
+    assert.equal(eventFields({ $typeName: "contract.schedula.entity.PublicEvent", room: "Аудитория №201", groups: [],
+        roomLabel: "Корпус №3 · ауд. 201" }).location, "Корпус №3 · ауд. 201");
+});
+
+test("allocated rooms with the same number link to their own building and room", async (t) => {
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
+        optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
+    });
+    t.after(() => vite.close());
+    const { SchedulaEventDetails } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-event-details.ui.tsx");
+    const room = (building: number) => ({ id: `room-${building}-201`, name: "201", roomNumber: "201", site: { name: `Корпус №${building}` } });
+    const event = { $typeName: "contract.schedula.entity.Event", id: "event", status: 2, change: 0,
+        details: { date: "2026-12-07", startMinute: 540, durationMinutes: 45, type: 2, audiences: [] },
+        roomAllocations: [{ room: room(2), seats: 15 }, { seats: 3 }, { room: room(3), seats: 12 }] };
+    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaEventDetails, {
+        event, withWorkload: false, canCancel: false, canGoRemote: false, onRefresh() {},
+        venueLink: (_event: unknown, selectedRoom: { id: string }) => `?room=${selectedRoom.id}`,
+    })));
+    assert.match(html, /href="\/\?room=room-2-201"[^>]*>Корпус №2 · ауд\. 201/);
+    assert.match(html, /href="\/\?room=room-3-201"[^>]*>Корпус №3 · ауд\. 201/);
+    assert.doesNotMatch(html, /3 чел\./);
 });
 
 test("personal event links open a full group, course or room scope and restore the original query", async (t) => {
@@ -146,6 +192,24 @@ test("transfer cards show the saved series dates before and after the decision",
     }
     assert.match(render(ChangeStatus.APPROVED, false, dates.slice(0, 1)), /Даты серии/);
     assert.doesNotMatch(render(ChangeStatus.APPROVED, false, []), /Даты серии/);
+
+    await t.test("the history shows every room assigned on a multi-room date", () => {
+        const secondBuildingRoom = { id: "room-201-2", name: "Аудитория 201", roomNumber: "201", site: { name: "Корпус №2" } };
+        const thirdBuildingRoom = { id: "room-201-3", name: "Аудитория 201", roomNumber: "201", site: { name: "Корпус №3" } };
+        const before = {
+            room: secondBuildingRoom,
+            roomAllocations: [
+                { room: secondBuildingRoom, seats: 15 },
+                { room: thirdBuildingRoom, seats: 12 },
+            ],
+            details: { date: dates[0], startMinute: 540, durationMinutes: 45, audiences: [] },
+        };
+        const markup = renderToStaticMarkup(createElement(SchedulaChangeCard, { change: {
+            before, after: before, type: ChangeType.MOVE, status: ChangeStatus.APPROVED,
+            seriesDates: dates, reviews: [], submittedAt: "2026-12-07T04:30:00Z",
+        }, onChanged() {} }));
+        assert.match(markup, /Корпус №2 · ауд\. 201 \(15 чел\.\), Корпус №3 · ауд\. 201 \(12 чел\.\)/);
+    });
 
     await t.test("the last deanery approval assigns a slot and is shown as final in history", () => {
         const submittedAt = "2026-12-07T04:30:00Z";
@@ -281,21 +345,4 @@ test("calendar groups lessons by their exact start, regardless of duration", asy
     } finally {
         await vite.close();
     }
-});
-
-test("return to a lecture restores current rows and explains rows changed in the registry", async () => {
-    const { restoreLectureRows } = await import("../src/widgets/schedula/schedula-lecture.utils.ts");
-    const row = { dateFrom: "2026-12-01", dateTo: "2026-12-20", plannedHours: 4,
-        hoursPerClass: 2, durationMinutes: 100, publishedHours: 0, draftHours: 0, revision: 1 };
-    const first = { ...row, id: "a", audiences: [{ group: "101" }] };
-    const second = { ...row, id: "b", audiences: [{ group: "102" }] };
-    const saved = [{ id: "a", groups: "101", revision: 1 }, { id: "b", groups: "102", revision: 1 }];
-    assert.deepEqual(restoreLectureRows([first, second], saved).selected, [first, second]);
-    const changed = restoreLectureRows([{ ...first, revision: 2, hoursPerClass: 1, durationMinutes: 45 }, second], saved);
-    assert.deepEqual(changed.selected, [second]);
-    assert.match(changed.notices[0], /101.*Другая длительность/);
-    const spent = restoreLectureRows([first, { ...second, revision: 2, plannedHours: 1 }], saved);
-    assert.deepEqual(spent.selected, [first]);
-    assert.match(spent.notices[0], /102.*Недостаточно часов/);
-    assert.deepEqual(restoreLectureRows([first], []).selected, []);
 });

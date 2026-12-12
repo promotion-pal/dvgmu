@@ -83,6 +83,7 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 		CanViewFeedback:    can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_FEEDBACK, false),
 	}
 	actor.CanReadRoomDirectory = actor.CanEdit || actor.CanEditCatalog || can(portal.PermissionSection_PERMISSION_SECTION_INFRASTRUCTURE, false)
+	actor.CanImportRooms = actor.CanEdit || actor.CanEditCatalog || can(portal.PermissionSection_PERMISSION_SECTION_INFRASTRUCTURE, true)
 	for _, department := range response.Msg.GetDepartments() {
 		if strings.HasPrefix(department.String(), "USER_EMPLOYEE_DEPARTMENT_KAFEDRA_") {
 			actor.Departments = append(actor.Departments, int32(department))
@@ -111,6 +112,9 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 	}
 	if procedure == schedulaconnect.SchedulaServiceCatalogFetchProcedure && actor.CanReadRoomDirectory {
 		return actor, nil
+	}
+	if procedure == schedulaconnect.SchedulaServiceRoomImportPreviewProcedure {
+		return actor, require(actor.CanImportRooms)
 	}
 	if !student && !teacher && !actor.CanSeeDrafts() && !actor.CanReviewChanges && !actor.CanEditCatalog &&
 		!actor.CanFindSlots && !can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE, false) {

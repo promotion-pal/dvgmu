@@ -7,11 +7,12 @@ interface Props {
     groups: StudentGroupOption[];
     initial: { group: string; subgroup: string; course: number };
     suffix: string;
+    onChange?: () => void;
 }
 
 const labelStyle = "grid min-w-0 gap-1 text-sm font-medium";
 
-export function SchedulaGroupFields({ groups, initial, suffix }: Props) {
+export function SchedulaGroupFields({ groups, initial, suffix, onChange }: Props) {
     const [group, setGroup] = useState(initial.group);
     const [subgroup, setSubgroup] = useState(initial.subgroup);
     const [course, setCourse] = useState(String(initial.course));
@@ -24,12 +25,18 @@ export function SchedulaGroupFields({ groups, initial, suffix }: Props) {
             options={[...(group && !selectedGroup ? [{ value: group, label: group }] : []),
                 ...groups.map((option) => ({ value: option.group, label: option.group }))]}
             onChange={(value) => {
+                if (group === value) return;
                 const courses = groups.find((option) => option.group === value)?.courses;
                 setGroup(value);
                 setSubgroup("");
                 setCourse(courses?.length === 1 ? String(courses[0]) : "");
+                onChange?.();
             }} />
-        <SchedulaSelect label="Подгруппа" name={`subgroup${suffix}`} value={subgroup} disabled={!group} onChange={setSubgroup}
+        <SchedulaSelect label="Подгруппа" name={`subgroup${suffix}`} value={subgroup} disabled={!group} onChange={(value) => {
+            if (subgroup === value) return;
+            setSubgroup(value);
+            onChange?.();
+        }}
             options={[{ value: "", label: "Вся группа" },
                 ...(subgroup && !subgroups.includes(subgroup) ? [{ value: subgroup, label: subgroup }] : []),
                 ...subgroups.map((option) => ({ value: option, label: option }))]} />

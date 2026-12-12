@@ -148,6 +148,16 @@ func (h *Handler) CatalogSave(ctx context.Context, req *connect.Request[rpc.Cata
 	if err := require(actorFromContext(ctx).CanEditCatalog); err != nil {
 		return nil, err
 	}
+	if req.Msg.SubjectsCreateOnly {
+		if req.Msg.SubgroupAssignment != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("добавляйте дисциплины отдельно"))
+		}
+		result, err := h.service.CreateSubjects(ctx, req.Msg.Catalog)
+		if err != nil {
+			return nil, h.rpcError(ctx, err)
+		}
+		return connect.NewResponse(result), nil
+	}
 	if assignment := req.Msg.SubgroupAssignment; assignment != nil {
 		if req.Msg.Catalog != nil {
 			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("сохраните назначение подгруппы отдельно"))
@@ -166,6 +176,16 @@ func (h *Handler) CatalogSave(ctx context.Context, req *connect.Request[rpc.Cata
 		return nil, h.rpcError(ctx, err)
 	}
 	return connect.NewResponse(result), nil
+}
+
+func (h *Handler) SubjectDelete(ctx context.Context, req *connect.Request[rpc.SubjectDeleteRequest]) (*connect.Response[rpc.SubjectDeleteResponse], error) {
+	if err := require(actorFromContext(ctx).CanEditCatalog); err != nil {
+		return nil, err
+	}
+	if err := h.service.DeleteSubject(ctx, req.Msg); err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(&rpc.SubjectDeleteResponse{}), nil
 }
 
 func (h *Handler) HolidayDelete(ctx context.Context, req *connect.Request[rpc.HolidayDeleteRequest]) (*connect.Response[rpc.HolidayDeleteResponse], error) {
@@ -471,6 +491,17 @@ func (h *Handler) WorkloadSave(ctx context.Context, req *connect.Request[rpc.Wor
 	return connect.NewResponse(&rpc.WorkloadSaveResponse{Item: item}), nil
 }
 
+func (h *Handler) WorkloadDelete(ctx context.Context, req *connect.Request[rpc.WorkloadDeleteRequest]) (*connect.Response[rpc.WorkloadDeleteResponse], error) {
+	actor := actorFromContext(ctx)
+	if err := require(actor.CanEdit); err != nil {
+		return nil, err
+	}
+	if err := h.service.DeleteWorkload(ctx, req.Msg, actor); err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(&rpc.WorkloadDeleteResponse{}), nil
+}
+
 func (h *Handler) WorkloadGridFetch(ctx context.Context, req *connect.Request[rpc.WorkloadGridFetchRequest]) (*connect.Response[rpc.WorkloadGridFetchResponse], error) {
 	if err := require(actorFromContext(ctx).CanEdit); err != nil {
 		return nil, err
@@ -502,6 +533,18 @@ func (h *Handler) WorkloadUnplace(ctx context.Context, req *connect.Request[rpc.
 		return nil, h.rpcError(ctx, err)
 	}
 	return connect.NewResponse(&rpc.WorkloadUnplaceResponse{}), nil
+}
+
+func (h *Handler) GroupWeekUnplace(ctx context.Context, req *connect.Request[rpc.GroupWeekUnplaceRequest]) (*connect.Response[rpc.GroupWeekUnplaceResponse], error) {
+	actor := actorFromContext(ctx)
+	if err := require(actor.CanEdit); err != nil {
+		return nil, err
+	}
+	result, err := h.service.UnplaceGroupWeek(ctx, req.Msg, actor)
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(result), nil
 }
 
 func (h *Handler) EventMove(ctx context.Context, req *connect.Request[rpc.EventMoveRequest]) (*connect.Response[rpc.EventMoveResponse], error) {

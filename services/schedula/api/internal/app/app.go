@@ -73,7 +73,9 @@ func Run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 			log.Warn("initial room directory synchronization failed", "error", err)
 		}
 	}
-	controller := grpc.New(service.New(store, location, students, cfg.PublicArchiveTerms...), users, directory, log)
+	schedule := service.New(store, location, students, cfg.PublicArchiveTerms...)
+	schedule.SetLectureHalls(cfg.LectureHallIDs)
+	controller := grpc.New(schedule, users, directory, log)
 	path, handler := serviceconnect.NewSchedulaServiceHandler(controller,
 		connect.WithInterceptors(grpc.Authenticate(cfg.InternalToken, users, directory)),
 		connect.WithReadMaxBytes(1<<20),

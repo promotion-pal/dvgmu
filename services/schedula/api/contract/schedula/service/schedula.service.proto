@@ -12,6 +12,8 @@ service SchedulaService {
   rpc PublicScheduleFetch(PublicScheduleFetchRequest) returns (PublicScheduleFetchResponse);
   rpc CatalogFetch(CatalogFetchRequest) returns (CatalogFetchResponse);
   rpc CatalogSave(CatalogSaveRequest) returns (CatalogSaveResponse);
+  rpc SubjectImportPreview(ImportWorkbookRequest) returns (SubjectImportPreviewResponse);
+  rpc RoomImportPreview(ImportWorkbookRequest) returns (RoomImportPreviewResponse);
   rpc EventSave(EventSaveRequest) returns (EventSaveResponse);
   rpc CompletenessFetch(CompletenessFetchRequest) returns (CompletenessFetchResponse);
   rpc EventCheckFetch(EventCheckFetchRequest) returns (EventCheckFetchResponse);
@@ -25,6 +27,7 @@ service SchedulaService {
   rpc CoursePlanFetch(CoursePlanFetchRequest) returns (CoursePlanFetchResponse);
   rpc FacultySave(FacultySaveRequest) returns (FacultySaveResponse);
   rpc CoursePlanSave(CoursePlanSaveRequest) returns (CoursePlanSaveResponse);
+  rpc CoursePlanPreview(CoursePlanSaveRequest) returns (CoursePlanSaveResponse);
   rpc WorkloadFetch(WorkloadFetchRequest) returns (WorkloadFetchResponse);
   rpc WorkloadSave(WorkloadSaveRequest) returns (WorkloadSaveResponse);
   rpc GroupWeekFetch(GroupWeekFetchRequest) returns (GroupWeekFetchResponse);
@@ -34,6 +37,7 @@ service SchedulaService {
   rpc DepartmentRoomReplace(DepartmentRoomReplaceRequest) returns (DepartmentRoomReplaceResponse);
   rpc WorkloadGridFetch(WorkloadGridFetchRequest) returns (WorkloadGridFetchResponse);
   rpc WorkloadPlace(WorkloadPlaceRequest) returns (WorkloadPlaceResponse);
+  rpc LectureHallsFetch(LectureHallsFetchRequest) returns (LectureHallsFetchResponse);
   rpc WorkloadUnplace(WorkloadUnplaceRequest) returns (WorkloadUnplaceResponse);
   rpc EventMove(EventMoveRequest) returns (EventMoveResponse);
   rpc EventCancel(EventCancelRequest) returns (EventCancelResponse);
@@ -48,6 +52,10 @@ service SchedulaService {
   rpc CyclesFetch(CyclesFetchRequest) returns (CyclesFetchResponse);
   rpc CyclePlan(CyclePlanRequest) returns (CyclePlanResponse);
   rpc CycleAssign(CycleAssignRequest) returns (CycleAssignResponse);
+  rpc GroupWeekUnplace(GroupWeekUnplaceRequest) returns (GroupWeekUnplaceResponse);
+  rpc CoursePlanDelete(CoursePlanDeleteRequest) returns (CoursePlanDeleteResponse);
+  rpc WorkloadDelete(WorkloadDeleteRequest) returns (WorkloadDeleteResponse);
+  rpc SubjectDelete(SubjectDeleteRequest) returns (SubjectDeleteResponse);
 }
 
 message CyclesFetchRequest {
@@ -151,6 +159,7 @@ message CycleResourceAssessment {
   repeated ResourceOption rooms = 4;
   repeated string warnings = 5;
   int32 expected_attendance = 6;
+  repeated contract.schedula.entity.RoomAllocation room_allocations = 7;
 }
 
 message CycleAssignResponse {
@@ -324,10 +333,50 @@ message HolidayFetchResponse {
 message CatalogSaveRequest {
   contract.schedula.entity.Catalog catalog = 1;
   SubgroupAssignment subgroup_assignment = 2;
+  bool subjects_create_only = 3;
 }
 
 message CatalogSaveResponse {
   string facilities_warning = 1;
+  int32 subjects_created = 2;
+  int32 subjects_unchanged = 3;
+}
+
+message ImportWorkbookRequest {
+  string file_name = 1;
+  bytes content = 2;
+}
+
+message SubjectImportPreviewResponse {
+  repeated SubjectImportRow subjects = 1;
+}
+
+message SubjectImportRow {
+  string source = 1;
+  string plan = 2;
+  string code = 3;
+  string name = 4;
+  string department = 5;
+  string department_code = 6;
+  string faculty = 7;
+  string program = 8;
+}
+
+message RoomImportPreviewResponse {
+  repeated RoomImportRow rooms = 1;
+}
+
+message RoomImportRow {
+  string source = 1;
+  string site = 2;
+  string address = 3;
+  string number = 4;
+  string name = 5;
+  string department = 6;
+  optional int32 capacity = 7;
+  bool clinical = 8;
+  string kind = 9;
+  string capacity_text = 10;
 }
 
 message EventSaveRequest {
@@ -507,6 +556,13 @@ message WorkloadSaveResponse {
   repeated WorkloadItem items = 2;
 }
 
+message WorkloadDeleteRequest {
+  string item_id = 1;
+  int32 revision = 2;
+}
+
+message WorkloadDeleteResponse {}
+
 message WorkloadRef {
   string id = 1;
   int32 revision = 2;
@@ -559,6 +615,22 @@ message WorkloadPlaceRequest {
 message WorkloadPlaceResponse {
   string event_id = 1;
   repeated string event_ids = 2;
+}
+
+message LectureHallsFetchRequest {
+  WorkloadDay day = 1;
+  int32 start_minute = 2;
+  repeated string selected_dates = 3;
+}
+
+message LectureHallOption {
+  contract.schedula.entity.Room room = 1;
+  repeated WorkloadDate dates = 2;
+}
+
+message LectureHallsFetchResponse {
+  repeated LectureHallOption options = 1;
+  string recommended_room_id = 2;
 }
 
 message WorkloadRepeat {
@@ -709,7 +781,11 @@ message CoursePeriod {
   string date_to = 3;
 }
 
-message CoursePlanFetchRequest { string term_id = 1; }
+message CoursePlanFetchRequest {
+  string term_id = 1;
+  string faculty_id = 2;
+  int32 course = 3;
+}
 message CoursePlanFetchResponse {
   repeated Faculty faculties = 1;
   repeated CoursePlan plans = 2;
@@ -719,6 +795,13 @@ message FacultySaveRequest { Faculty faculty = 1; }
 message FacultySaveResponse { Faculty faculty = 1; }
 message CoursePlanSaveRequest { CoursePlan plan = 1; }
 message CoursePlanSaveResponse { CoursePlan plan = 1; }
+
+message CoursePlanDeleteRequest {
+  string plan_id = 1;
+  int32 revision = 2;
+}
+
+message CoursePlanDeleteResponse {}
 
 message GroupWeekFetchRequest {
   WorkloadDay day = 1;
@@ -826,3 +909,21 @@ message DepartmentAssignRequest {
 message ResourceSelection { repeated string ids = 1; }
 message DepartmentAllocation { string date = 1; repeated contract.schedula.entity.RoomAllocation rooms = 2; }
 message DepartmentAssignResponse { repeated string warnings = 1; string confirmation = 2; string blocker = 3; repeated DepartmentAllocation allocations = 4; }
+
+message GroupWeekUnplaceRequest {
+  string event_id = 1;
+  int32 revision = 2;
+  string reason = 3;
+}
+
+message GroupWeekUnplaceResponse {
+  bool requires_cancellation_reason = 1;
+}
+
+message SubjectDeleteRequest {
+  string subject_id = 1;
+  string expected_name = 2;
+  int32 expected_department_id = 3;
+}
+
+message SubjectDeleteResponse {}

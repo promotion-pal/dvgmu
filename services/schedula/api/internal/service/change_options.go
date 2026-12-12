@@ -48,6 +48,9 @@ func (s *Service) EventChangeOptions(ctx context.Context, in *rpc.ChangeOptionsF
 		if !before.Timed() || (before.Status != published && !(department != 0 && before.Status == draft)) {
 			return invalid("занятие недоступно для изменения")
 		}
+		if before.LectureHallAssigned && replacingRoom {
+			return planConflict(lockedLectureHall)
+		}
 		if !moving && !day.Equal(*before.Date) {
 			return invalid("укажите исходную дату занятия")
 		}
@@ -62,14 +65,11 @@ func (s *Service) EventChangeOptions(ctx context.Context, in *rpc.ChangeOptionsF
 		if err != nil {
 			return err
 		}
-		candidate := attendance(before, groups)
+		candidate := before
 		candidate.Date = &day
-		if !replacingInstructor {
-			count, withinPeriod, err := changedSlotAttendance(ctx, tx, before, candidate, groups)
-			if err != nil || !withinPeriod {
-				return err
-			}
-			candidate.ExpectedAttendance = count
+		candidate, withinPeriod, err := changedSlotCandidate(ctx, tx, before, candidate, groups, in.Type)
+		if err != nil || !withinPeriod {
+			return err
 		}
 		dates := []time.Time{day}
 		rows, err := tx.Availability(ctx, dates)
@@ -77,7 +77,6 @@ func (s *Service) EventChangeOptions(ctx context.Context, in *rpc.ChangeOptionsF
 			return err
 		}
 		scope := requestSlotScope(department, true)
-		scope.groupBreak = moving
 		occupied, err := tx.OccupiedEvents(ctx, dates, scope.includeDrafts)
 		if err != nil {
 			return err
@@ -103,7 +102,7 @@ func (s *Service) EventChangeOptions(ctx context.Context, in *rpc.ChangeOptionsF
 			return nil
 		}
 		rooms := []models.Room{before.Room}
-		if department == 0 {
+		if department == 0 && !before.LectureHallAssigned {
 			rooms, err = tx.Rooms(ctx)
 			if err != nil {
 				return err
@@ -144,9 +143,7 @@ func (c catalog) changeRoomSlots(result *rpc.ChangeOptionsFetchResponse, before,
 		}
 		sameTime := sameDay && start == *before.StartMinute
 		candidateScope := scope
-		if sameTime && in.RequestingDepartmentId == 0 && !in.DirectMove {
-			candidateScope.groupBreak = false
-		}
+		candidateScope.groupBreak = moving && !sameTime
 		slot := &rpc.ChangeSlot{StartMinute: start}
 		candidate.StartMinute = &start
 		for _, room := range rooms {

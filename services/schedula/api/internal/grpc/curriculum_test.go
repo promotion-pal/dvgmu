@@ -193,7 +193,7 @@ func TestCoursePlanPlacement(t *testing.T) {
 	if _, err := svc.SaveFaculty(ctx, faculty); err != nil {
 		t.Fatal(err)
 	}
-	fetched, err := svc.CoursePlans(ctx, "term")
+	fetched, err := svc.CoursePlans(ctx, &rpc.CoursePlanFetchRequest{TermId: "term"})
 	if err != nil || len(fetched.Plans) != 2 {
 		t.Fatalf("fetch %v %v", fetched, err)
 	}
@@ -204,6 +204,31 @@ func TestCoursePlanPlacement(t *testing.T) {
 	}
 	if lookup()[[2]string{"401", "anatomy"}].FacultyName != faculty.Name {
 		t.Fatal("faculty rename did not propagate to workload")
+	}
+}
+
+func TestCoursePlanInheritsNewSubjectDepartment(t *testing.T) {
+	client := newWorkloadFixture(t)
+	ctx := t.Context()
+	admin := client.as("admin")
+	if _, err := client.FacultySave(ctx, signed(&rpc.FacultySaveRequest{
+		Faculty: &rpc.Faculty{Id: "medicine", Name: "Лечебный факультет"},
+	}, admin)); err != nil {
+		t.Fatal(err)
+	}
+	const start, end = "2026-09-01", "2027-01-31"
+	plan := &rpc.CoursePlan{Id: "plan", TermId: "term", FacultyId: "medicine", Course: 3,
+		DateFrom: start, DateTo: end, Groups: []string{"301"},
+		Calendar: []*rpc.CoursePeriod{{Type: scheduleenum.PeriodType_PERIOD_TYPE_CLASSES, DateFrom: start, DateTo: end}},
+		Disciplines: []*rpc.CourseDiscipline{
+			{Id: "lecture", SubjectId: "subject", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LECTURE, PlannedHours: 4, HoursPerClass: 2},
+			{Id: "practice", SubjectId: "subject", DepartmentId: plannerDepartment, Type: scheduleenum.EventType_EVENT_TYPE_CLASS, PlannedHours: 4, HoursPerClass: 2},
+		}}
+	for range 2 {
+		saved, err := client.CoursePlanSave(ctx, signed(&rpc.CoursePlanSaveRequest{Plan: plan}, admin))
+		if err != nil || saved.Msg.GetPlan().GetRevision() != 1 || saved.Msg.Plan.Disciplines[0].DepartmentId != plannerDepartment {
+			t.Fatalf("save or retry plan with one department for the subject: %v, %v", saved, err)
+		}
 	}
 }
 
@@ -247,6 +272,77 @@ func TestCoursePlanAccess(t *testing.T) {
 			}
 		} else if connect.CodeOf(err) != connect.CodePermissionDenied || connect.CodeOf(planErr) != connect.CodePermissionDenied {
 			t.Fatalf("write curriculum as %s: %v %v", user, err, planErr)
+		}
+	}
+}
+
+func TestCoursePlanFetchFilters(t *testing.T) {
+	f := newWorkloadFixture(t)
+	ctx := t.Context()
+	admin := f.as("admin")
+	const spring, springFrom, springTo = "spring", "2027-02-01", "2027-06-30"
+	_, err := f.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{
+		Terms: []*pb.Term{{Id: spring, Name: "Весенний семестр", DateFrom: springFrom, DateTo: springTo}},
+	}}, admin))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, faculty := range []*rpc.Faculty{
+		{Id: "pedagogy", Name: "Педагогический факультет"},
+		{Id: "medicine", Name: "Лечебный факультет"},
+	} {
+		if _, err := f.FacultySave(ctx, signed(&rpc.FacultySaveRequest{Faculty: faculty}, admin)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fall := baseTestCatalog().Terms[0]
+	saved := map[string]*rpc.CoursePlan{}
+	for _, plan := range []*rpc.CoursePlan{
+		{Id: "pedagogy-3", TermId: fall.Id, FacultyId: "pedagogy", Course: 3, DateFrom: fall.DateFrom, DateTo: fall.DateTo},
+		{Id: "pedagogy-4", TermId: fall.Id, FacultyId: "pedagogy", Course: 4, DateFrom: fall.DateFrom, DateTo: fall.DateTo},
+		{Id: "medicine-3", TermId: fall.Id, FacultyId: "medicine", Course: 3, DateFrom: fall.DateFrom, DateTo: fall.DateTo},
+		{Id: "pedagogy-3-spring", TermId: spring, FacultyId: "pedagogy", Course: 3, DateFrom: springFrom, DateTo: springTo},
+	} {
+		plan.Disciplines = []*rpc.CourseDiscipline{{Id: plan.Id + "-discipline", SubjectId: "subject", DepartmentId: plannerDepartment,
+			Type: scheduleenum.EventType_EVENT_TYPE_CLASS, PlannedHours: 4, HoursPerClass: 2}}
+		plan.Calendar = []*rpc.CoursePeriod{{Type: scheduleenum.PeriodType_PERIOD_TYPE_CLASSES, DateFrom: plan.DateFrom, DateTo: plan.DateTo}}
+		out, err := f.CoursePlanSave(ctx, signed(&rpc.CoursePlanSaveRequest{Plan: plan}, admin))
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved[plan.Id] = out.Msg.Plan
+	}
+	for _, tc := range []struct {
+		name    string
+		faculty string
+		course  int32
+		want    []string
+	}{
+		{name: "term only", want: []string{"medicine-3", "pedagogy-3", "pedagogy-4"}},
+		{name: "faculty only", faculty: "pedagogy", want: []string{"pedagogy-3", "pedagogy-4"}},
+		{name: "course only", course: 3, want: []string{"medicine-3", "pedagogy-3"}},
+		{name: "faculty and course", faculty: "pedagogy", course: 3, want: []string{"pedagogy-3"}},
+		{name: "no match", faculty: "medicine", course: 4},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out, err := f.CoursePlanFetch(ctx, signed(&rpc.CoursePlanFetchRequest{TermId: fall.Id, FacultyId: tc.faculty, Course: tc.course}, admin))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(out.Msg.Plans) != len(tc.want) || len(out.Msg.Faculties) != 2 || !out.Msg.CanManage {
+				t.Fatalf("unexpected fetch response: %v", out.Msg)
+			}
+			for i, id := range tc.want {
+				if !proto.Equal(out.Msg.Plans[i], saved[id]) {
+					t.Errorf("plan %d = %v, want %v", i, out.Msg.Plans[i], saved[id])
+				}
+			}
+		})
+	}
+	for _, course := range []int32{-1, 7} {
+		_, err := f.CoursePlanFetch(ctx, signed(&rpc.CoursePlanFetchRequest{TermId: fall.Id, Course: course}, admin))
+		if connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Errorf("invalid course %d: %v", course, err)
 		}
 	}
 }

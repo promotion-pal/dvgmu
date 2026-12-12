@@ -32,7 +32,7 @@ import { SchedulaTransferDialog } from "./schedula-transfer-request.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
 import { schedulaClient } from "./schedula.api";
 import { useCalendarEvent, useSchedula, useSchedulaDesktop } from "./schedula.fn";
-import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarScopeParams, calendarViewParams, dateLabel, eventFields, eventInstructors, eventTypes, isSunday, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, skipSunday, today, workloadSearch, type CalendarAudience } from "./schedula.utils";
+import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarScopeParams, calendarViewParams, dateLabel, eventFields, eventInstructors, eventTypes, isSunday, publicRoomLabel, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, skipSunday, today, workloadSearch, type CalendarAudience } from "./schedula.utils";
 import { CalendarEventGroup, EventCard, MobileCalendarNav, WeekGrid, type CalendarEvent } from "./schedula-calendar-grid.ui";
 
 type EditorState = { kind: "event"; event: Event } | { kind: "change" | "move" | "request" | "departmentRequest"; event: Event };
@@ -90,7 +90,8 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const currentTerm = lists?.terms.find((term) => term.dateFrom === rangeFrom && term.dateTo === rangeTo);
     const sites = lists?.sites ?? publicOptions?.sites;
     const siteNames = new Map(sites?.map(({ id, name }) => [id, name]));
-    const rooms = lists?.rooms.map(({ id, name, site }) => ({ id, name, siteId: site?.id ?? "" })) ?? publicOptions?.rooms;
+    const rooms = lists?.rooms.map((room) => ({ id: room.id, name: roomLabel(room) })) ??
+        publicOptions?.rooms.map((room) => ({ id: room.id, name: publicRoomLabel(room, siteNames.get(room.siteId)) }));
     const selectOptions = (rows: { id: string; name: string }[] = [], selected?: string) => {
         const options = rows.map(({ id, name }) => ({ value: id, label: name }));
         if (selected && !options.some((item) => item.value === selected)) options.push({ value: selected, label: selected });
@@ -449,9 +450,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                         options={selectOptions(sites, filter.siteId)}
                         onChange={(siteId) => setFilter((f) => ({ ...f, siteId }))} />
                     <CommonFilterSelect searchable label="Площадка" allLabel="Все" value={filter.roomId}
-                        options={selectOptions(rooms?.map(({ id, name, siteId }) => ({
-                            id, name: [...new Set([name, siteNames.get(siteId)])].filter(Boolean).join(" · "),
-                        })), filter.roomId)}
+                        options={selectOptions(rooms, filter.roomId)}
                         onChange={(roomId) => setFilter((f) => ({ ...f, roomId }))} />
                 </>}
                 <CommonFilterSelect searchable label="Тип события" allLabel="Все" value={filter.type?.toString()}

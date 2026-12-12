@@ -1,6 +1,6 @@
 import { teachingDepartmentLabel } from "../../shared/config/departments";
 import { ChangeType, EventStatus, EventType, PeriodType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
-import type { Event, PublicEvent, Room } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
+import type { Event, PublicEvent, PublicOption } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type { ChangeOptionsFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { matchPath } from "react-router-dom";
 import { ROUTE } from "../../shared/config/path";
@@ -276,12 +276,37 @@ export function publicScheduleParams(search: string, from: string, to: string) {
     return params;
 }
 
-export function roomLabel(room?: Room, withAddress = false) {
-    return room?.remote ? room.name : [room?.name, room?.site?.name, withAddress && room?.site?.address].filter(Boolean).join(" · ");
+type RoomLabelFields = {
+    name: string;
+    roomNumber?: string;
+    remote?: boolean;
+    site?: { name?: string; address?: string };
+};
+
+export function roomLabel(room?: RoomLabelFields, withAddress = false) {
+    if (!room) return "";
+    const name = room.name.trim();
+    if (room.remote) return name;
+    const number = room.roomNumber?.trim();
+    if (!name && !number) return "";
+    const address = room.site?.address?.trim();
+    const site = room.site?.name?.trim() || address || "Корпус не указан";
+    const numberedName = name.replace(/^ауд(?:итория|\.)?\s*/iu, "").replace(/^№\s*/u, "");
+    const caption = number && numberedName.toLocaleLowerCase("ru") === number.toLocaleLowerCase("ru") ? "" : name;
+    return [...new Set([site, number && `ауд. ${number}`, caption, withAddress && address].filter(Boolean))].join(" · ");
+}
+
+export function publicRoomLabel(room: PublicOption, siteName?: string) {
+    return roomLabel({ name: room.name, roomNumber: room.roomNumber, remote: room.id === "schedula-remote",
+        site: { name: siteName, address: room.location } });
 }
 
 export function eventRoomsLabel(event: Event, withAddress = false) {
-    return event.roomAllocations?.length ? event.roomAllocations.map(a => roomLabel(a.room, withAddress) + " (" + a.seats + " чел.)").join(", ") : roomLabel(event.room, withAddress);
+    const allocations = event.roomAllocations?.flatMap(({ room, seats }) => {
+        const label = roomLabel(room, withAddress);
+        return label ? [`${label} (${seats} чел.)`] : [];
+    });
+    return allocations?.length ? allocations.join(", ") : roomLabel(event.room, withAddress);
 }
 
 export function eventInstructors(event: Event) {
@@ -300,7 +325,7 @@ export function eventFields(event: Event | PublicEvent) {
             duration: event.durationMinutes,
             kind: event.type,
             remote: event.remote,
-            location: event.remote ? event.room : [event.room, event.site, event.address].filter(Boolean).join(" · "),
+            location: event.roomLabel || (event.remote ? event.room : [event.room, event.site, event.address].filter(Boolean).join(" · ")),
             groups: event.groups.map((group) => ({ group, subgroup: "", course: 0 })),
             point: "",
             instructor: "",

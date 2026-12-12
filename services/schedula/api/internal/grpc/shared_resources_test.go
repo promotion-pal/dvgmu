@@ -150,23 +150,23 @@ func TestSharedTeachingResources(t *testing.T) {
 		return o.Id == "d" && o.Warning == "Совмещение в 2 из 2 дат" && o.Blocker == ""
 	}) || !slices.ContainsFunc(secondLesson.Instructors, func(o *rpc.ResourceOption) bool {
 		return o.Id == "teacher" && strings.HasPrefix(o.Warning, "Одновременно занят на другой паре в 2 из 2 дат\n") &&
-			strings.Contains(o.Warning, "07.12 · 12:30–14:10 · Пара · Терапия · 301 · Малая 1, Малая 2") && o.Blocker == ""
+			strings.Contains(o.Warning, "07.12 · 12:30–14:10 · Терапия · 301 · Корпус · Малая 1, Корпус · Малая 2") && o.Blocker == ""
 	}) {
 		t.Fatalf("expected selectable shared options on the board: %v", secondLesson)
 	}
 	out = confirm(selection(second, true, "d"))
-	if !slices.Equal(out.Warnings, []string{"07.12 · Малая 2 · 20 / 20 мест", "21.12 · Малая 2 · 20 / 20 мест"}) {
+	if !slices.Equal(out.Warnings, []string{"07.12 · Корпус · Малая 2 · 20 / 20 мест", "21.12 · Корпус · Малая 2 · 20 / 20 мест"}) {
 		t.Fatalf("expected total room occupancy for both dates: %v", out.Warnings)
 	}
 	confirm(selection(second, false, "teacher"))
 	thirdLesson := fetch(third)
 	if !slices.ContainsFunc(thirdLesson.Rooms, func(o *rpc.ResourceOption) bool {
-		return o.Id == "d" && strings.Contains(o.Blocker, "Недоступна · Малая 2 · одновременно идут две пары")
+		return o.Id == "d" && strings.Contains(o.Blocker, "Недоступна · Корпус · Малая 2 · одновременно идут две пары")
 	}) {
 		t.Fatalf("expected full room to be shown as busy: %v", thirdLesson.Rooms)
 	}
 	if !slices.ContainsFunc(thirdLesson.Instructors, func(o *rpc.ResourceOption) bool {
-		return o.Id == "teacher" && o.Warning == "Недоступен в 2 из 2 дат" && strings.Contains(o.Blocker, "Пара · Терапия · 402 · Малая 2")
+		return o.Id == "teacher" && o.Warning == "Недоступен в 2 из 2 дат" && strings.Contains(o.Blocker, "12:30–14:10 · Терапия · 402 · Корпус · Малая 2")
 	}) {
 		t.Fatalf("expected an unavailable teacher with the other lesson details: %v", thirdLesson.Instructors)
 	}

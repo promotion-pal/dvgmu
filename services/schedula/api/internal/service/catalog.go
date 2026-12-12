@@ -10,6 +10,7 @@ import (
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
+	"gorm.io/gorm"
 
 	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/storage"
@@ -223,9 +224,9 @@ func (s *Service) saveCatalog(ctx context.Context, input *pb.Catalog) (storage.C
 	}
 	for _, in := range input.Subjects {
 		if !named(in.GetId(), in.GetName()) {
-			return storage.Catalog{}, invalid("укажите код и название дисциплины")
+			return storage.Catalog{}, invalid("укажите идентификатор и название дисциплины")
 		}
-		if in.DepartmentId != 0 && !IsDepartment(in.DepartmentId) {
+		if (in.DepartmentId != 0 || in.ExpectedName != "") && !IsDepartment(in.DepartmentId) {
 			return storage.Catalog{}, invalid("выберите кафедру дисциплины")
 		}
 		rows.Subjects = append(rows.Subjects, models.Subject{ID: in.Id, Name: strings.TrimSpace(in.Name), DepartmentID: in.DepartmentId})
@@ -301,12 +302,13 @@ func (s *Service) saveCatalog(ctx context.Context, input *pb.Catalog) (storage.C
 			if subject.DepartmentID == 0 {
 				continue
 			}
-			saved, err := tx.ReassignSubject(ctx, subject, input.Subjects[i].ExpectedDepartmentId)
+			expected := input.Subjects[i]
+			saved, err := tx.ReassignSubject(ctx, subject, expected.ExpectedDepartmentId, expected.ExpectedName)
 			if err != nil {
 				return err
 			}
 			if !saved {
-				return planConflict("кафедра дисциплины изменилась, обновите справочник")
+				return planConflict("дисциплина изменилась или удалена, обновите справочник")
 			}
 		}
 		previouslyCovered, err := tx.HolidaysInTerms(ctx, rows.Terms)
@@ -368,12 +370,14 @@ func (s *Service) saveCatalog(ctx context.Context, input *pb.Catalog) (storage.C
 			return err
 		}
 		var bookingDates []time.Time
+		var bookingRooms []string
 		for _, booking := range rows.Bookings {
 			if !booking.Cancelled {
 				bookingDates = append(bookingDates, booking.Date)
+				bookingRooms = append(bookingRooms, booking.RoomID)
 			}
 		}
-		occupied, err := tx.OccupiedEvents(ctx, bookingDates, false)
+		occupied, err := tx.PlannerEvents(ctx, bookingDates, nil, nil, bookingRooms)
 		if err != nil {
 			return err
 		}
@@ -393,6 +397,9 @@ func (s *Service) saveCatalog(ctx context.Context, input *pb.Catalog) (storage.C
 				}
 			}
 			for _, event := range events[booking.Date] {
+				if event.Status == draft && !event.LectureHallAssigned {
+					continue
+				}
 				if _, used := event.RoomUse(booking.RoomID); used && intersects(booking.StartMinute, end, *event.StartMinute, event.EndMinute()) {
 					return alreadyBooked()
 				}
@@ -400,6 +407,9 @@ func (s *Service) saveCatalog(ctx context.Context, input *pb.Catalog) (storage.C
 		}
 		return nil
 	})
+	if errors.Is(err, gorm.ErrDuplicatedKey) && len(rows.Subjects) == 1 && proto.Equal(input, &pb.Catalog{Subjects: input.Subjects}) {
+		return storage.Catalog{}, planConflict("дисциплина с таким названием уже есть в справочнике")
+	}
 	return rows, err
 }
 
@@ -452,6 +462,37 @@ func (s *Service) DeleteHoliday(ctx context.Context, termID, value string) error
 			return invalid("дата праздника не входит в указанный семестр")
 		}
 		return tx.DeleteHoliday(ctx, day)
+	})
+}
+
+func (s *Service) DeleteSubject(ctx context.Context, in *rpc.SubjectDeleteRequest) error {
+	id := in.GetSubjectId()
+	if !named(id, in.GetExpectedName()) {
+		return invalid("укажите дисциплину для удаления")
+	}
+	return s.store.Write(ctx, func(tx *storage.Storage) error {
+		subject, err := tx.Subject(ctx, id)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if subject.Name != in.ExpectedName || subject.DepartmentID != in.ExpectedDepartmentId {
+			return planConflict("дисциплина изменилась, обновите справочник")
+		}
+		used, err := tx.SubjectPlanOrSlotExists(ctx, id)
+		if err != nil {
+			return err
+		}
+		if used {
+			return planConflict("дисциплина используется в учебном плане или открытой заявке на новое занятие")
+		}
+		err = tx.DeleteSubject(ctx, id)
+		if errors.Is(err, gorm.ErrForeignKeyViolated) {
+			return planConflict("дисциплина связана с нагрузкой или занятиями, включая их историю")
+		}
+		return err
 	})
 }
 

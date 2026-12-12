@@ -11,6 +11,8 @@ import { Card } from "@/shared/ui/card";
 import { fetchRooms, fetchSites, roomClient } from "./facilities.api";
 import { EquipmentForm } from "./equipment-form.ui";
 import { RoomForm } from "./room-form.ui";
+import { RoomImport } from "./room-import.ui";
+import { roomTitle } from "./room-import.model";
 import { SitesForm } from "./sites-form.ui";
 import { Field, selectClass } from "./fields.ui";
 
@@ -44,6 +46,7 @@ export function RoomDirectory() {
     const [version, setVersion] = useState(0);
     const [catalogVersion, setCatalogVersion] = useState(0);
     const [editing, setEditing] = useState<RoomRecord | "new">();
+    const [importing, setImporting] = useState(false);
     const [editingSites, setEditingSites] = useState(false);
     const [editingEquipment, setEditingEquipment] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -128,10 +131,13 @@ export function RoomDirectory() {
     const known = teachingRooms.filter(record => record.room?.capacity !== undefined);
     return <main className="mx-auto grid w-full max-w-5xl gap-5 p-4 sm:p-6">
         <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-semibold">Реестр помещений</h1>
-            {canEditRoom && <div className="flex flex-wrap gap-2">
-                <Button variant="outline" disabled={!roomTypes} onClick={() => setEditingSites(true)}>Корпуса и базы</Button>
-                <Button variant="outline" onClick={() => setEditingEquipment(true)}>Справочник оборудования</Button>
-                <Button disabled={!roomTypes} onClick={() => setEditing("new")}>Добавить помещение</Button>
+            {canAssignDepartment && <div className="flex flex-wrap gap-2">
+                <Button variant="outline" disabled={!roomTypes} onClick={() => setImporting(true)}>Загрузить из Excel</Button>
+                {canEditRoom && <>
+                    <Button variant="outline" disabled={!roomTypes} onClick={() => setEditingSites(true)}>Корпуса и базы</Button>
+                    <Button variant="outline" onClick={() => setEditingEquipment(true)}>Справочник оборудования</Button>
+                    <Button disabled={!roomTypes} onClick={() => setEditing("new")}>Добавить помещение</Button>
+                </>}
             </div>}
         </header>
         <div className="flex flex-wrap gap-3">
@@ -159,10 +165,10 @@ export function RoomDirectory() {
                 const labels = room.departments?.ids.map(teachingDepartmentLabel) ?? [];
                 const typeName = typeByCode.get(room.typeCode ?? "");
                 const site = siteById.get(room.siteId);
-                const place = [site?.archived ? `${site.name} (архив)` : site?.name ?? room.siteId, site?.address || room.location,
-                    room.floor !== undefined && `${room.floor} этаж`, room.roomNumber && `№ ${room.roomNumber}`].filter(Boolean).join(" · ");
+                const place = [site?.address || room.location, site?.archived && "Площадка в архиве",
+                    room.floor !== undefined && `${room.floor} этаж`].filter(Boolean).join(" · ");
                 return <Card className="flex flex-wrap items-start justify-between gap-3 p-4" key={room.id}>
-                    <div className="min-w-0 space-y-1 break-words"><h2 className="font-semibold">{room.name}</h2>
+                    <div className="min-w-0 space-y-1 break-words"><h2 className="font-semibold">{roomTitle(room.name, room.roomNumber, site, room.location)}</h2>
                         <p className="text-sm">{typeName && `${typeName} · `}{room.purpose === RoomPurpose.TEACHING ? "Учебное" : "Неучебное"} · {room.ownership === RoomOwnership.EXTERNAL ? "Внешняя площадка" : room.ownership === RoomOwnership.UNIVERSITY ? "ДВГМУ" : "Принадлежность не уточнена"}
                             {room.purpose === RoomPurpose.TEACHING && (room.capacity === undefined ? " · Вместимость не указана" : ` · Мест: ${room.capacity}`)}</p>
                         {labels.length > 0 ? <p className="text-sm text-muted-foreground">{labels.join(" · ")}</p> :
@@ -182,6 +188,8 @@ export function RoomDirectory() {
             record={editing === "new" ? undefined : editing} roomTypes={roomTypes} sites={sites} equipmentNames={equipmentNames} equipmentError={equipmentError}
             canEditRoom={canEditRoom} canAssignDepartment={canAssignDepartment} onConflict={refresh} onReload={setEditing} onRetryEquipment={refreshEquipment}
             onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); refresh(); }} />}
+        {importing && roomTypes && <RoomImport canEditRoom={canEditRoom} roomTypes={roomTypes}
+            onClose={() => setImporting(false)} onSaved={() => { refreshCatalog(); refresh(); }} />}
         {editingSites && <SitesForm sites={sites} onClose={() => setEditingSites(false)}
             onSaved={() => { setEditingSites(false); refreshCatalog(); refresh(); }} onConflict={refreshCatalog} />}
         {editingEquipment && <EquipmentForm names={equipmentNames} loadError={equipmentError} onRetry={refreshEquipment}

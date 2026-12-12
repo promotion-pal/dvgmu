@@ -53,6 +53,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
     const effect = linked.length > 1 ? `В каждую из ${linked.length} позиций вернутся ${workload?.placementHours} ак. ч.` : workload
         ? `В остаток нагрузки вернутся ${workload.placementHours} ак. ч.`
         : "Занятие создано отдельно от реестра. При отмене остаток нагрузки сохранится.";
+    const roomAllocations = item?.roomAllocations.flatMap(({ room, seats }) => room?.id ? [{ room, seats }] : []) ?? [];
     const linkStyle = "underline-offset-4 hover:underline focus-visible:underline";
     return <>
         <div className="min-w-0 text-sm">
@@ -79,9 +80,9 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
             </div>}
             {instructor && <p className="mt-2 break-words text-xs">{instructor}</p>}
             {location && <p className="mt-1 break-words text-xs">
-                {item && item.roomAllocations.length > 1 && venueLink ? item.roomAllocations.map(a => <Link
-                    key={a.room!.id} to={venueLink(item, a.room)} replace preventScrollReset className={linkStyle + " me-2 inline-block"}
-                    title="Открыть расписание аудитории на эту дату">{roomLabel(a.room, true)} ({a.seats} чел.)</Link>) :
+                {item && !!roomAllocations.length && venueLink ? roomAllocations.map(({ room, seats }) => <Link
+                    key={room.id} to={venueLink(item, room)} replace preventScrollReset className={linkStyle + " me-2 inline-block"}
+                    title="Открыть расписание аудитории на эту дату">{roomLabel(room, true)} ({seats} чел.)</Link>) :
                     item?.room?.id && venueLink ? <Link to={venueLink(item)} replace preventScrollReset className={linkStyle}
                     title="Открыть расписание площадки на эту дату">{location}</Link> : location}
             </p>}
@@ -92,7 +93,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
                     <Button size="sm" variant="outline" onClick={() => { setError(""); setAttempt(attempt + 1); }}>Повторить</Button>
                 </div> : !result ? <p role="status">Загружаем нагрузку…</p> : <>
                     {!hours && <p>Академические часы не определены.</p>}
-                    {workload && <p>
+                    {workload?.item && <p>
                         {cancelled && `Возвращено ${workload.placementHours} ак. ч. · `}
                         Остаток нагрузки — {linked.length > 1 ? linked.map(row => `${workloadGroups(row)}: ${workloadRemaining(row)} ак. ч.`).join(" · ") : `${workload.remainingHours} ак. ч.`}
                     </p>}
@@ -100,7 +101,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
             </div>}
         </div>
         <div className="flex flex-wrap gap-2 empty:hidden">
-            {canGoRemote && item?.room?.id && start !== undefined && !remote && !cancelled && <SchedulaRemote event={item} onSaved={onRefresh} />}
+            {canGoRemote && item?.room?.id && !item.lectureHallAssigned && start !== undefined && !remote && !cancelled && <SchedulaRemote event={item} onSaved={onRefresh} />}
             {canCancel && !cancelled && <Button size="sm" variant="outline" disabled={!result} onClick={() => setConfirming(true)}>Отменить занятие</Button>}
             {children}
         </div>

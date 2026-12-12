@@ -22,11 +22,6 @@ import (
 	rpc "fesmu/contract/schedula/service"
 )
 
-type placementAttendance struct {
-	known   int32
-	missing []string
-}
-
 type placementPeriod struct {
 	items            []models.WorkloadItem
 	remaining        int32
@@ -228,8 +223,18 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 			return nil, err
 		}
 	}
-	groupsByEvent := make(map[string]string, len(occupied))
-	for _, lesson := range occupied {
+	period := &placementPeriod{
+		items: items, remaining: remaining, item: item, base: base, catalog: catalogFromRows(availability), dates: dates,
+		attendanceByDate: attendanceByDate,
+	}
+	period.setOccupied(occupied)
+	return period, nil
+}
+
+func (p *placementPeriod) setOccupied(events []models.Event) {
+	p.occupied = eventsByDate(events)
+	p.groupsByEvent = make(map[string]string, len(events))
+	for _, lesson := range events {
 		var labels []string
 		for _, audience := range lesson.Audiences {
 			label := "группа " + audience.Group
@@ -238,52 +243,8 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 			}
 			labels = append(labels, label)
 		}
-		groupsByEvent[lesson.ID] = strings.Join(labels, ", ")
+		p.groupsByEvent[lesson.ID] = strings.Join(labels, ", ")
 	}
-	return &placementPeriod{
-		items: items, remaining: remaining, item: item, base: base, catalog: catalogFromRows(availability), dates: dates,
-		attendanceByDate: attendanceByDate, occupied: eventsByDate(occupied), groupsByEvent: groupsByEvent,
-	}, nil
-}
-
-func loadPlacementAttendance(ctx context.Context, store *storage.Storage, dates []time.Time, audiences []models.Audience, groups []Group) (map[time.Time]placementAttendance, error) {
-	var subgroupGroups []string
-	for _, a := range audiences {
-		if a.Subgroup != "" {
-			subgroupGroups = append(subgroupGroups, a.Group)
-		}
-	}
-	var memberships []models.SubgroupMembership
-	if len(subgroupGroups) > 0 {
-		var err error
-		memberships, err = store.SubgroupMembershipsInRange(ctx, subgroupGroups, dates[0], dates[len(dates)-1])
-		if err != nil {
-			return nil, err
-		}
-	}
-	counts := make(map[time.Time]placementAttendance, len(dates))
-	for _, date := range dates {
-		subgroups := make(map[[2]string]int32)
-		for _, m := range memberships {
-			if !date.Before(m.DateFrom) && !date.After(m.DateTo) {
-				subgroups[[2]string{m.Group, m.Subgroup}]++
-			}
-		}
-		var attendance placementAttendance
-		for _, a := range audiences {
-			count := audienceAttendance([]models.Audience{a}, groups, subgroups)
-			if count == 0 {
-				label := a.Group
-				if a.Subgroup != "" {
-					label += " / " + a.Subgroup
-				}
-				attendance.missing = append(attendance.missing, label)
-			}
-			attendance.known += count
-		}
-		counts[date] = attendance
-	}
-	return counts, nil
 }
 
 func placementDates(first time.Time, repeat *rpc.WorkloadRepeat, item models.WorkloadItem, termStart time.Time) ([]time.Time, error) {
@@ -375,7 +336,7 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 	if err := s.store.RefreshRooms(ctx); err != nil {
 		return nil, err
 	}
-	groups, err := s.placementGroups(ctx, in.Day)
+	groups, err := s.placementGroups(ctx, in.Day, false)
 	if err != nil {
 		return nil, err
 	}
@@ -443,23 +404,23 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 	return result, nil
 }
 
-func (s *Service) placementGroups(ctx context.Context, day *rpc.WorkloadDay) ([]Group, error) {
+func (s *Service) placementGroups(ctx context.Context, day *rpc.WorkloadDay, requireRoster bool) ([]Group, error) {
 	if day.GetWorkloadId() == "" || day.GetRevision() < 1 || day.GetExpectedAttendance() < 0 ||
-		day.GetExpectedAttendance() > 0 && len(day.GetAdditionalWorkloads()) == 0 {
+		!requireRoster && day.GetExpectedAttendance() > 0 && len(day.GetAdditionalWorkloads()) == 0 {
 		return nil, nil
 	}
 	return s.groups(ctx)
 }
 
-func (p *placementPeriod) selectedDates(in *rpc.WorkloadPlaceRequest) ([]time.Time, error) {
-	if in.Day.Repeat == nil && len(in.SelectedDates) == 0 {
+func (p *placementPeriod) selectedDates(day *rpc.WorkloadDay, dates []string) ([]time.Time, error) {
+	if day.Repeat == nil && len(dates) == 0 {
 		return p.dates, nil
 	}
-	if len(in.SelectedDates) == 0 || len(in.SelectedDates) > len(p.dates) {
+	if len(dates) == 0 || len(dates) > len(p.dates) {
 		return nil, invalid("подтвердите даты из предпросмотра")
 	}
-	wanted := make(map[string]bool, len(in.SelectedDates))
-	for _, date := range in.SelectedDates {
+	wanted := make(map[string]bool, len(dates))
+	for _, date := range dates {
 		wanted[date] = true
 	}
 	var selected []time.Time
@@ -468,14 +429,16 @@ func (p *placementPeriod) selectedDates(in *rpc.WorkloadPlaceRequest) ([]time.Ti
 			selected = append(selected, date)
 		}
 	}
-	if len(selected) != len(in.SelectedDates) {
+	if len(selected) != len(dates) {
 		return nil, invalid("выбранные даты повторяются или выходят за параметры серии")
 	}
 	return selected, nil
 }
 
 func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceRequest, actor Actor) ([]string, error) {
-	if !workloadUUID.MatchString(in.RequestId) || (in.Day.GetDepartmentId() == 0) == (in.RoomId == "") || in.StartMinute < 0 || in.StartMinute >= 1440 {
+	forDepartment := in.Day.GetDepartmentId() != 0
+	assignHall := forDepartment && in.RoomId != ""
+	if !workloadUUID.MatchString(in.RequestId) || !forDepartment && in.RoomId == "" || in.StartMinute < 0 || in.StartMinute >= 1440 {
 		return nil, invalid("выберите время и аудиторию")
 	}
 	canonical := proto.CloneOf(in)
@@ -491,10 +454,10 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 		return nil, err
 	}
 	digest := sha256.Sum256(append(append(data, 0), actor.ID...))
-	groups, groupsErr := s.placementGroups(ctx, in.Day)
+	groups, groupsErr := s.placementGroups(ctx, in.Day, assignHall)
 	var ids []string
 	write := s.store.WriteWithRooms
-	if in.Day.GetDepartmentId() != 0 {
+	if forDepartment && !assignHall {
 		write = s.store.Write
 	}
 	err = write(ctx, func(tx *storage.Storage) error {
@@ -515,18 +478,17 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 			return groupsErr
 		}
 		view := roomPlacement
-		if in.Day.GetDepartmentId() != 0 {
+		if forDepartment {
 			view = groupPlacement
 		}
 		p, err := loadPlacementPeriod(ctx, tx, in.Day, groups, view)
 		if err != nil {
 			return err
 		}
-		room, exists := p.catalog.rooms[in.RoomId]
-		if (!exists && p.base.DepartmentID == 0) || !validTime(in.StartMinute, p.base.DurationMinutes) {
-			return invalid("выберите аудиторию и время занятия")
+		if !validTime(in.StartMinute, p.base.DurationMinutes) {
+			return invalid("выберите время занятия")
 		}
-		dates, err := p.selectedDates(in)
+		dates, err := p.selectedDates(in.Day, in.SelectedDates)
 		if err != nil {
 			return err
 		}
@@ -541,6 +503,18 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 				return planConflict(slot.Blocker)
 			}
 		}
+		if assignHall {
+			if err := p.loadLectureHalls(ctx, tx, dates, s.lectureHallIDs, groups); err != nil {
+				return err
+			}
+		}
+		room, exists := p.catalog.rooms[in.RoomId]
+		if in.RoomId != "" && !exists {
+			if assignHall {
+				return invalid("выберите зал из пула лекционных залов")
+			}
+			return invalid("выберите аудиторию и время занятия")
+		}
 		var seriesID *string
 		if in.Day.Repeat != nil {
 			id := newID()
@@ -551,7 +525,7 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 		var placements []models.WorkloadPlacement
 		for i, date := range dates {
 			e := p.base
-			if e.DepartmentID != 0 {
+			if forDepartment && !assignHall {
 				e.Date, e.StartMinute = &date, &in.StartMinute
 				if e.ExpectedAttendance == 0 {
 					e.ExpectedAttendance = p.attendanceByDate[date].known
@@ -589,7 +563,7 @@ func (s *Service) UnplaceWorkload(ctx context.Context, in *rpc.WorkloadUnplaceRe
 	}
 	return s.store.Write(ctx, func(tx *storage.Storage) error {
 		allowUnlinked := in.AllowUnlinkedDraft && !in.Series
-		event, err := tx.DraftRemovalEvent(ctx, in.EventId, allowUnlinked)
+		event, err := tx.RemovalEvent(ctx, in.EventId, allowUnlinked)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			if allowUnlinked {
 				return connect.NewError(connect.CodeNotFound, errors.New("занятие в сетке не найдено"))
@@ -613,4 +587,68 @@ func (s *Service) UnplaceWorkload(ctx context.Context, in *rpc.WorkloadUnplaceRe
 		}
 		return tx.RemoveDraft(ctx, event, in.Series)
 	})
+}
+
+func (s *Service) UnplaceGroupWeek(ctx context.Context, in *rpc.GroupWeekUnplaceRequest, actor Actor) (*rpc.GroupWeekUnplaceResponse, error) {
+	if !validID(in.EventId) || in.Revision < 1 {
+		return nil, invalid("укажите занятие и его ревизию")
+	}
+	reason := strings.TrimSpace(in.Reason)
+	result := &rpc.GroupWeekUnplaceResponse{}
+	err := s.store.Write(ctx, func(tx *storage.Storage) error {
+		anchor, err := tx.RemovalEvent(ctx, in.EventId, true)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return connect.NewError(connect.CodeNotFound, errors.New("занятие в сетке не найдено"))
+		}
+		if err != nil {
+			return err
+		}
+		if anchor.CycleID != nil {
+			return invalid("снимите размещение во вкладке циклов")
+		}
+		events, err := tx.ActiveGridOccurrences(ctx, anchor)
+		if err != nil {
+			return err
+		}
+		if len(events) == 0 && anchor.Status == cancelled && anchor.Revision-1 == in.Revision && actor.CanPublish && reason != "" {
+			replay, err := tx.CancellationRecorded(ctx, anchor.ID, in.Revision, actor.ID, reason)
+			if err != nil || replay {
+				return err
+			}
+		}
+		status := draft
+		if anchor.Status == published {
+			status = published
+		}
+		if err := requireRevision(anchor, in.Revision, status); err != nil {
+			return err
+		}
+		if anchor.DeletedAt.Valid && len(events) > 0 {
+			return connect.NewError(connect.CodeFailedPrecondition, errors.New("занятие изменилось, обновите расписание"))
+		}
+		if slices.ContainsFunc(events, func(event models.Event) bool { return event.Status == published }) {
+			if !actor.CanPublish {
+				return connect.NewError(connect.CodePermissionDenied, errors.New("для снятия серии с опубликованными занятиями требуется право публикации"))
+			}
+			if reason == "" {
+				result.RequiresCancellationReason = true
+				return nil
+			}
+		}
+		for _, event := range events {
+			if event.Status == draft {
+				if err := tx.RemoveDraft(ctx, event, false); err != nil {
+					return err
+				}
+				continue
+			}
+			after := event
+			after.Status, after.ChangeType = cancelled, scheduleenum.ChangeType_CHANGE_TYPE_CANCEL
+			if _, err := applyPublicationChange(ctx, tx, event, after, actor, reason); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return result, err
 }

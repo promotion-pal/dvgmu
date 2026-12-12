@@ -52,8 +52,10 @@ func readCycleResources(in *rpc.CycleResources, events []models.Event) (models.C
 	return out, nil
 }
 
+const cycleRoomLimit = 20
+
 func validCycleRooms(ids []string) bool {
-	return len(ids) <= 20 && !slices.Contains(ids, "") && len(ids) == len(slices.Compact(slices.Sorted(slices.Values(ids))))
+	return len(ids) <= cycleRoomLimit && !slices.Contains(ids, "") && len(ids) == len(slices.Compact(slices.Sorted(slices.Values(ids))))
 }
 
 func (s *Service) cycleOptions(ctx context.Context, department int32, events []models.Event, teachers []*pb.Instructor, days map[string]*rpc.CycleDay, out *rpc.CyclesFetchResponse) error {
@@ -227,7 +229,7 @@ func (s *Service) AssignCycles(ctx context.Context, in *rpc.CycleAssignRequest, 
 			return err
 		}
 		state.removeCycleDays(events)
-		reservations := cycleRoomReservations(cycles)
+		roomsByEvent := state.assessCycleRoomAssignments(cycles)
 		var assessed []models.Event
 		if in.AssessResources {
 			out.Days = make(map[string]*rpc.CycleResourceAssessment, len(events))
@@ -258,9 +260,9 @@ func (s *Service) AssignCycles(ctx context.Context, in *rpc.CycleAssignRequest, 
 			complete := true
 			for i, e := range cycle.events {
 				rooms := cycleRoomsOn(cycle.cycle.Resources, e.ID)
-				reserved := reservations[*e.Date]
 				instructor := cycleInstructorOn(cycle.cycle.Resources, e.ID)
-				next, placement := state.assessCycleRooms(e, rooms, reserved)
+				roomSelection := roomsByEvent[e.ID]
+				next, placement := roomSelection.event, roomSelection.option
 				var instructors []string
 				if instructor != "" {
 					instructors = []string{instructor}
@@ -281,8 +283,12 @@ func (s *Service) AssignCycles(ctx context.Context, in *rpc.CycleAssignRequest, 
 					placement.Blocker = roomProblem
 				}
 				if out.Days != nil {
-					out.Days[e.ID].InstructorProblem = teaching.Blocker
-					out.Days[e.ID].RoomProblem = placement.Blocker
+					day := out.Days[e.ID]
+					day.InstructorProblem = teaching.Blocker
+					day.RoomProblem = placement.Blocker
+					if placement.Blocker == "" {
+						day.RoomAllocations = roomAllocationsProto(next.Allocations, roomProto)
+					}
 				}
 				for _, opt := range []*rpc.ResourceOption{teaching, placement} {
 					if opt.Blocker != "" {
@@ -381,74 +387,154 @@ func cycleRoomsOn(resources models.CycleResources, id string) []string {
 	return resources.RoomIDs
 }
 
-func cycleRoomReservations(cycles []cycleAssignment) map[time.Time]map[string][]models.Event {
-	dates := make(map[time.Time]map[string][]models.Event)
-	for _, cycle := range cycles {
-		for _, event := range cycle.events {
-			rooms := cycleRoomsOn(cycle.cycle.Resources, event.ID)
-			if len(rooms) == 0 {
-				continue
-			}
-			day := dates[*event.Date]
-			if day == nil {
-				day = make(map[string][]models.Event)
-				dates[*event.Date] = day
-			}
-			reserveCycleRooms(day, event, rooms)
-		}
-	}
-	return dates
+type cycleRoomSelection struct {
+	event models.Event
+	rooms []string
 }
 
-func reserveCycleRooms(day map[string][]models.Event, event models.Event, rooms []string) {
-	seats := int32(1)
-	if len(rooms) == 1 {
-		seats = event.ExpectedAttendance
+type cycleRoomResult struct {
+	event  models.Event
+	option *rpc.ResourceOption
+}
+
+func (s *departmentSchedule) assessCycleRoomAssignments(cycles []cycleAssignment) map[string]cycleRoomResult {
+	dates := make(map[time.Time][]cycleRoomSelection)
+	for _, cycle := range cycles {
+		for _, event := range cycle.events {
+			date := *event.Date
+			dates[date] = append(dates[date], cycleRoomSelection{event, cycleRoomsOn(cycle.cycle.Resources, event.ID)})
+		}
 	}
-	for _, id := range rooms {
-		claim := models.Event{ID: event.ID, Date: event.Date, StartMinute: event.StartMinute, DurationMinutes: event.DurationMinutes,
-			RoomID: new(id), ExpectedAttendance: seats}
-		day[id] = append(day[id], claim)
+	results := make(map[string]cycleRoomResult)
+	for date, entries := range dates {
+		maps.Copy(results, s.assessCycleRoomSelections(date, entries))
 	}
+	return results
+}
+
+func (s *departmentSchedule) assessCycleRoomSelections(date time.Time, selections []cycleRoomSelection) map[string]cycleRoomResult {
+	if len(selections) == 1 {
+		selection := selections[0]
+		event, option := s.assessCycleRooms(selection.event, selection.rooms, nil)
+		return map[string]cycleRoomResult{event.ID: {event, option}}
+	}
+	results, ok := s.tryCycleRoomSelections(date, selections)
+	if ok {
+		return results
+	}
+	byRoomCount := func(a, b cycleRoomSelection) int { return len(a.rooms) - len(b.rooms) }
+	if slices.IsSortedFunc(selections, byRoomCount) {
+		return results
+	}
+	preferConstrained := slices.Clone(selections)
+	slices.SortStableFunc(preferConstrained, byRoomCount)
+	if retry, ok := s.tryCycleRoomSelections(date, preferConstrained); ok {
+		return retry
+	}
+	return results
+}
+
+func (s *departmentSchedule) tryCycleRoomSelections(date time.Time, selections []cycleRoomSelection) (map[string]cycleRoomResult, bool) {
+	reserved := s.reserveCycleRooms(date, selections)
+	trial := departmentSchedule{catalog: s.catalog, occupied: map[time.Time][]models.Event{date: slices.Clone(s.occupied[date])}}
+	trial.indexResources()
+	results := make(map[string]cycleRoomResult, len(selections))
+	ok := true
+	for _, selection := range selections {
+		event, option := trial.assessCycleRooms(selection.event, selection.rooms, reserved)
+		results[selection.event.ID] = cycleRoomResult{event, option}
+		ok = ok && option.Blocker == ""
+		trial.addAssignedCycleDay(event)
+	}
+	return results, ok
+}
+
+func (s *departmentSchedule) reserveCycleRooms(date time.Time, entries []cycleRoomSelection) map[string][]models.Event {
+	claims := make(map[string][]models.Event)
+	var split []cycleRoomSelection
+	for _, entry := range entries {
+		event := entry.event
+		seats := event.ExpectedAttendance
+		if len(entry.rooms) > 1 {
+			seats = 1
+			split = append(split, entry)
+		}
+		for _, room := range entry.rooms {
+			claim := models.Event{ID: event.ID, Date: event.Date, StartMinute: event.StartMinute, DurationMinutes: event.DurationMinutes,
+				RoomID: new(room), ExpectedAttendance: seats}
+			claims[room] = append(claims[room], claim)
+		}
+	}
+	occupied := s.days[date]
+	for range len(split) {
+		changed := false
+		for _, entry := range split {
+			var capacity int64
+			var freeSeats [cycleRoomLimit]int32
+			for i, id := range entry.rooms {
+				s.eventBuffer = occupied.selectEvents(occupied.rooms[id], s.eventBuffer)
+				free, known, atLimit := roomOccupancy(entry.event, s.catalog.rooms[id], append(s.eventBuffer, claims[id]...))
+				if !known || atLimit || free == 0 {
+					capacity = 0
+					break
+				}
+				freeSeats[i] = free
+				capacity += int64(free)
+			}
+			attendance := int64(entry.event.ExpectedAttendance)
+			if capacity < attendance || attendance < int64(len(entry.rooms)) {
+				continue
+			}
+			for i, id := range entry.rooms {
+				otherCapacity := capacity - int64(freeSeats[i])
+				seats := int32(max(1, attendance-otherCapacity))
+				for j := range claims[id] {
+					claim := &claims[id][j]
+					if claim.ID == entry.event.ID && claim.ExpectedAttendance < seats {
+						claim.ExpectedAttendance = seats
+						changed = true
+					}
+				}
+			}
+		}
+		if !changed {
+			break
+		}
+	}
+	return claims
 }
 
 func (s *departmentSchedule) cycleRoomChoices(cycles []cycleAssignment, eventID string, assessments map[string]*rpc.CycleResourceAssessment) {
 	type assignment struct {
-		event  models.Event
-		rooms  []string
+		cycleRoomSelection
 		target bool
 	}
 	dates := make(map[time.Time][]assignment)
 	for _, c := range cycles {
 		for _, e := range c.events {
 			target := e.ID == eventID || eventID == "" && c.cycle.Resources.Overrides[e.ID].RoomIDs == nil
-			dates[*e.Date] = append(dates[*e.Date], assignment{e, cycleRoomsOn(c.cycle.Resources, e.ID), target})
+			dates[*e.Date] = append(dates[*e.Date], assignment{cycleRoomSelection{e, cycleRoomsOn(c.cycle.Resources, e.ID)}, target})
 		}
 	}
 	for date, entries := range dates {
 		if !slices.ContainsFunc(entries, func(a assignment) bool { return a.target }) {
 			continue
 		}
+		selections := make([]cycleRoomSelection, len(entries))
 		for _, room := range s.rooms {
-			reserved := make(map[string][]models.Event)
-			roomsFor := func(a assignment) []string {
+			for i, a := range entries {
+				selections[i] = a.cycleRoomSelection
 				if a.target {
-					return []string{room.ID}
+					selections[i].rooms = []string{room.ID}
 				}
-				return a.rooms
 			}
+			results := s.assessCycleRoomSelections(date, selections)
 			for _, a := range entries {
-				reserveCycleRooms(reserved, a.event, roomsFor(a))
-			}
-			trial := departmentSchedule{catalog: s.catalog, occupied: map[time.Time][]models.Event{date: slices.Clone(s.occupied[date])}}
-			trial.indexResources()
-			for _, a := range entries {
-				next, opt := trial.assessCycleRooms(a.event, roomsFor(a), reserved)
 				if a.target {
+					opt := results[a.event.ID].option
 					opt.Id = room.ID
 					assessments[a.event.ID].Rooms = append(assessments[a.event.ID].Rooms, opt)
 				}
-				trial.addAssignedCycleDay(next)
 			}
 		}
 	}
@@ -507,7 +593,7 @@ func (s *departmentSchedule) assessCycleRooms(event models.Event, rooms []string
 	}
 	for _, id := range rooms {
 		if room, ok := s.catalog.rooms[id]; ok && room.Capacity <= 0 {
-			return event, &rpc.ResourceOption{Blocker: "Укажите вместимость аудитории " + room.Name}
+			return event, &rpc.ResourceOption{Blocker: "Укажите вместимость · " + roomLabel(room)}
 		}
 	}
 	next, opt := s.assessSelectionWithReservations(event, rooms, true, groupBreak, reservations)
@@ -558,16 +644,7 @@ func (s *departmentSchedule) addAssignedCycleDay(event models.Event) {
 	if day.rooms == nil {
 		day = departmentDay{rooms: make(map[string][]int), instructors: make(map[string][]int), groups: make(map[string][]int)}
 	}
-	i := len(day.events)
+	day.indexEvent(len(day.events), event)
 	day.events = append(day.events, event)
-	for _, room := range event.RoomUses() {
-		day.rooms[room.RoomID] = append(day.rooms[room.RoomID], i)
-	}
-	for _, teacher := range event.InstructorIDs() {
-		day.instructors[teacher] = append(day.instructors[teacher], i)
-	}
-	for _, a := range event.Audiences {
-		day.groups[a.Group] = append(day.groups[a.Group], i)
-	}
 	s.days[date], s.occupied[date] = day, day.events
 }

@@ -515,7 +515,8 @@ func TestCalendarRoomSelection(t *testing.T) {
 }
 
 func TestPublicArchiveSeparatesTerms(t *testing.T) {
-	store := storage.New(testDatabase(t)(t))
+	db := testDatabase(t)(t)
+	store := storage.New(db)
 	groups := func(context.Context) ([]service.Group, error) {
 		return []service.Group{{Code: "301", Course: 3, Count: 20}}, nil
 	}
@@ -616,4 +617,34 @@ func TestPublicArchiveSeparatesTerms(t *testing.T) {
 			t.Fatalf("personal calendar: %v, %v", result, err)
 		}
 	}
+	t.Run("rooms at multiple locations", func(t *testing.T) {
+		if err := db.Exec("INSERT INTO rooms (id,name,room_number,capacity,opens_at,closes_at,location) VALUES ('partner','Партнёрская аудитория','201',20,480,1140,'Улица 1')").Error; err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Exec("UPDATE rooms SET room_number = '201' WHERE id = 'archive'").Error; err != nil {
+			t.Fatal(err)
+		}
+		allocations := []models.EventRoom{
+			{EventID: ids["archive"], RoomID: "archive", Seats: 10},
+			{EventID: ids["archive"], RoomID: "partner", Seats: 10},
+		}
+		if err := db.Create(&allocations).Error; err != nil {
+			t.Fatal(err)
+		}
+		result, err := archive.PublicSchedule(ctx, &rpc.PublicScheduleFetchRequest{
+			Filter: &pb.ScheduleFilter{DateFrom: "2026-09-08", Group: "301", RoomId: "partner"},
+		})
+		if err != nil || len(result.GetEvents()) != 1 || result.Events[0].Room != "archive · archive, Партнёрская аудитория · Улица 1" ||
+			result.Events[0].RoomLabel != "archive · ауд. 201, Улица 1 · ауд. 201 · Партнёрская аудитория" {
+			t.Fatalf("public locations for both rooms: %v, %v", result, err)
+		}
+		byID := make(map[string]*pb.PublicOption, len(result.Rooms))
+		for _, option := range result.Rooms {
+			byID[option.Id] = option
+		}
+		if len(byID) != 2 || byID["archive"].GetRoomNumber() != "201" || byID["archive"].GetSiteId() != "archive" ||
+			byID["partner"].GetRoomNumber() != "201" || byID["partner"].GetLocation() != "Улица 1" {
+			t.Fatalf("public room options for both locations: %v", result.Rooms)
+		}
+	})
 }

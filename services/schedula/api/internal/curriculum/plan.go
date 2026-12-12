@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"gorm.io/gorm"
+
 	scheduleenum "fesmu/contract/schedula/enum"
 )
 
@@ -31,6 +33,7 @@ type Faculty struct {
 type CoursePlan struct {
 	ID          string
 	Revision    int32
+	DeletedAt   gorm.DeletedAt
 	TermID      string
 	FacultyID   string
 	Course      int32

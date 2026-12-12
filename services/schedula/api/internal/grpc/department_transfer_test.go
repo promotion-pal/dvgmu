@@ -11,6 +11,89 @@ import (
 	rpc "fesmu/contract/schedula/service"
 )
 
+func TestCycleTransferReplacesStaleRequestOnlyWhenValid(t *testing.T) {
+	ctx := t.Context()
+	db := testDatabase(t)(t)
+	client, as, item := plannerFixtureWithDB(t, db, testDirectory{})
+	load, err := client.WorkloadSave(ctx, signed(&rpc.WorkloadSaveRequest{Item: &rpc.WorkloadItem{
+		TermId: item.TermId, SubjectId: item.SubjectId, DepartmentId: plannerDepartment, Audiences: item.Audiences,
+		Type: enums.EventType_EVENT_TYPE_CYCLE, PlannedHours: 8, HoursPerClass: 4,
+	}}, as("scheduler")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.CyclePlan(ctx, signed(&rpc.CyclePlanRequest{
+		TermId: item.TermId, Workload: []*rpc.WorkloadRef{{Id: load.Msg.Item.Id, Revision: load.Msg.Item.Revision}},
+		Schedule: &rpc.CycleSchedule{Date: "2026-12-07", StartMinute: 540, HoursPerDay: 4},
+	}, as("scheduler"))); err != nil {
+		t.Fatal(err)
+	}
+	cycle := func() *rpc.Cycle {
+		t.Helper()
+		result, err := client.CyclesFetch(ctx, signed(&rpc.CyclesFetchRequest{TermId: item.TermId, DepartmentId: plannerDepartment}, as("head")))
+		if err != nil || len(result.Msg.Cycles) != 1 || len(result.Msg.Cycles[0].Days) != 2 {
+			t.Fatalf("read cycle: %v, %v", result, err)
+		}
+		return result.Msg.Cycles[0]
+	}
+	c := cycle()
+	assign, err := client.CycleAssign(ctx, signed(&rpc.CycleAssignRequest{
+		DepartmentId: plannerDepartment, Assignments: []*rpc.CycleAssignment{{
+			Cycle: &rpc.WorkloadRef{Id: c.Id, Revision: c.Revision}, Resources: &rpc.CycleResources{RoomIds: []string{"a"}},
+		}},
+	}, as("head")))
+	if err != nil || len(assign.Msg.Warnings) != 0 {
+		t.Fatalf("assign cycle room: %v, %v", assign, err)
+	}
+	c = cycle()
+	first, second := c.Days[0].Event, c.Days[1].Event
+	const blocked = "2026-12-16"
+	create := func(day string, whole bool) (*connect.Response[rpc.ChangeCreateResponse], error) {
+		return client.ChangeCreate(ctx, signed(&rpc.ChangeCreateRequest{
+			EventId: first.Id, Revision: first.Revision, Type: enums.ChangeType_CHANGE_TYPE_MOVE,
+			RequestingDepartmentId: plannerDepartment, Date: day, StartMinute: first.Details.StartMinute,
+			WholeCycle: whole, Reason: "Перенос цикла",
+		}, as("head")))
+	}
+	initial, err := create("2026-12-11", true)
+	if err != nil || initial.Msg.GetChange().GetStatus() != enums.ChangeStatus_CHANGE_STATUS_PENDING {
+		t.Fatalf("create whole-cycle request: %v, %v", initial, err)
+	}
+	if _, err := create("2026-12-17", false); connect.CodeOf(err) != connect.CodeAlreadyExists {
+		t.Fatalf("valid whole-cycle request should still block an overlapping move: %v", err)
+	}
+	if err := db.Exec("UPDATE events SET revision = revision + 1 WHERE id = ?", second.Id).Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{
+		Bookings: []*pb.Booking{{Id: "cycle-blocker", Date: blocked, RoomId: "a", StartMinute: 540, DurationMinutes: 45, Title: "Бронь"}},
+	}}, as("admin"))); err != nil {
+		t.Fatal(err)
+	}
+	if result, err := create(blocked, true); err != nil || result.Msg.Change != nil || len(result.Msg.Issues) == 0 {
+		t.Fatalf("blocked replacement: %v, %v", result, err)
+	}
+	queue := func() []*pb.Change {
+		t.Helper()
+		result, err := client.ChangeQueueFetch(ctx, signed(&rpc.ChangeQueueFetchRequest{RequestingDepartmentId: new(int32(plannerDepartment))}, as("head")))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result.Msg.Changes
+	}
+	if changes := queue(); len(changes) != 1 || changes[0].Status != enums.ChangeStatus_CHANGE_STATUS_PENDING {
+		t.Fatalf("blocked replacement changed the existing request: %v", changes)
+	}
+	if result, err := create("2026-12-17", false); err != nil || result.Msg.GetChange().GetStatus() != enums.ChangeStatus_CHANGE_STATUS_PENDING {
+		t.Fatalf("replace stale whole-cycle request with single-day request: %v, %v", result, err)
+	}
+	if changes := queue(); len(changes) != 2 || !slices.ContainsFunc(changes, func(change *pb.Change) bool {
+		return change.Id == initial.Msg.Change.Id && change.Status == enums.ChangeStatus_CHANGE_STATUS_REJECTED && change.ReviewerId == "schedula"
+	}) {
+		t.Fatalf("stale request was not archived: %v", changes)
+	}
+}
+
 func TestDepartmentTransferRequests(t *testing.T) {
 	ctx := t.Context()
 	db := testDatabase(t)(t)

@@ -67,7 +67,7 @@ function RemoteForm({ event, initialDate, canPublish, onSaved, onClose }: Props 
                 if (controller.signal.aborted) return;
                 const eligible = events.filter((item) =>
                     (item.status === EventStatus.DRAFT && !item.departmentId || canPublish && item.status === EventStatus.PUBLISHED) &&
-                    item.room?.id && !item.room.remote && item.details?.startMinute !== undefined);
+                    item.room?.id && !item.room.remote && !item.lectureHallAssigned && item.details?.startMinute !== undefined);
                 const options = [...new Set(eligible.flatMap((item) => item.details?.audiences.map(({ group }) => group) ?? []))];
                 setResult({ day, groups: options.sort(groupOrder.compare) });
             },

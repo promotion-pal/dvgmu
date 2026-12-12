@@ -295,6 +295,81 @@ func TestDepartmentPlanner(t *testing.T) {
 	}
 }
 
+func TestGroupWeekForAllSelectedGroups(t *testing.T) {
+	ctx := t.Context()
+	client, as, item := plannerFixture(t)
+	office := as("scheduler")
+	second, err := client.WorkloadSave(ctx, signed(&rpc.WorkloadSaveRequest{Item: &rpc.WorkloadItem{
+		TermId: item.TermId, SubjectId: item.SubjectId, DepartmentId: item.DepartmentId, Type: item.Type,
+		Audiences: []*pb.Audience{{Group: "402", Course: 4}}, PlannedHours: 8, HoursPerClass: 2, DateFrom: item.DateFrom, DateTo: item.DateTo,
+	}}, office))
+	if err != nil {
+		t.Fatal(err)
+	}
+	monday, tuesday := item.DateFrom, "2026-12-01"
+	firstGroup, secondGroup := item.Audiences[0], second.Msg.Item.Audiences[0]
+	book := func(date string, start int32, audiences ...*pb.Audience) string {
+		t.Helper()
+		res, err := client.EventSave(ctx, signed(&rpc.EventSaveRequest{Details: &pb.EventInput{
+			TermId: item.TermId, SubjectId: item.SubjectId, Type: item.Type, Audiences: audiences,
+			Date: date, StartMinute: &start, DurationMinutes: 45, RoomId: "a", InstructorId: "teacher",
+		}}, office))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Msg.Events[0].Id
+	}
+	first := book(monday, 730, firstGroup)
+	other := book(monday, 540, secondGroup)
+	joint := book(tuesday, 840, firstGroup, secondGroup)
+	req := &rpc.GroupWeekFetchRequest{Day: &rpc.WorkloadDay{
+		WorkloadId: item.Id, Revision: item.Revision, AdditionalWorkloads: []*rpc.WorkloadRef{{Id: second.Msg.Item.Id, Revision: second.Msg.Item.Revision}},
+		DepartmentId: item.DepartmentId, Date: monday, Repeat: &rpc.WorkloadRepeat{DateTo: tuesday, Weekday: 1, Recurrence: enums.Recurrence_RECURRENCE_WEEKLY},
+	}, AllowPartial: true}
+	fetch := func() []*rpc.GroupDay {
+		t.Helper()
+		res, err := client.GroupWeekFetch(ctx, signed(req, office))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Msg.Days
+	}
+	days := fetch()
+	mon, tue := days[0], days[1]
+	if len(mon.Events) != 2 || mon.Events[0].Id != other || mon.Events[1].Id != first || len(tue.Events) != 1 || tue.Events[0].Id != joint {
+		t.Fatalf("individual and shared events in the combined grid: %v, %v", mon.Events, tue.Events)
+	}
+	for _, start := range []int32{540, 585, 730, 775} {
+		if !slices.ContainsFunc(mon.Slots, func(s *rpc.GroupSlot) bool { return s.Start == start && s.Blocker != "" }) {
+			t.Fatalf("missing blocked start at an event boundary: %d", start)
+		}
+	}
+	if mon.GetBestStart() != 607 || !slices.ContainsFunc(mon.Slots, func(s *rpc.GroupSlot) bool { return s.Start == 620 && s.Idle == 35 && s.AvailableCount == 1 }) {
+		t.Fatalf("expected a balanced start at 607 and a longer gap at 620: %v", mon)
+	}
+	req.PreviewStart = new(int32(620))
+	preview := fetch()[0].Slots[0]
+	if preview.Blocker != "" || preview.Idle != 35 || len(preview.Gaps) != 2 || preview.Gaps[0].GetAfter() != 10 || preview.Gaps[1].GetBefore() != 35 {
+		t.Fatalf("combined preview: %v", preview)
+	}
+	req.PreviewStart, req.Group = nil, firstGroup.Group
+	mon = fetch()[0]
+	if len(mon.Events) != 1 || mon.Events[0].Id != first || mon.GetBestStart() != 620 {
+		t.Fatalf("explicit single-group view: %v", mon)
+	}
+	req.Group = "not-in-workload"
+	if _, err := client.GroupWeekFetch(ctx, signed(req, office)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("accepted a group outside the workload: %v", err)
+	}
+	nextMonday := "2026-12-07"
+	book(nextMonday, 540, firstGroup)
+	req.Group, req.PreviewStart, req.Day.Repeat.DateTo = "", new(int32(540)), nextMonday
+	preview = fetch()[0].Slots[0]
+	if preview.Blocker == "" || preview.AvailableCount != 0 || preview.DateBlockers[monday] == "" || preview.DateBlockers[nextMonday] == "" {
+		t.Fatalf("each group is free on a different Monday, no shared dates: %v", preview)
+	}
+}
+
 func TestGroupWeekPlacementFromSelectedDate(t *testing.T) {
 	ctx := t.Context()
 	client, as, item := plannerFixture(t)

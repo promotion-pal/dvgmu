@@ -42,11 +42,14 @@ func coursePlanProto(p curriculum.CoursePlan) *rpc.CoursePlan {
 	return out
 }
 
-func (s *Service) CoursePlans(ctx context.Context, term string) (*rpc.CoursePlanFetchResponse, error) {
-	if term == "" {
+func (s *Service) CoursePlans(ctx context.Context, in *rpc.CoursePlanFetchRequest) (*rpc.CoursePlanFetchResponse, error) {
+	if in.GetTermId() == "" {
 		return nil, invalid("выберите семестр")
 	}
-	plans, err := s.store.CoursePlans(ctx, term)
+	if in.Course < 0 || in.Course > 6 {
+		return nil, invalid("укажите курс от 1 до 6")
+	}
+	plans, err := s.store.CoursePlans(ctx, in.TermId, in.FacultyId, in.Course)
 	if err != nil {
 		return nil, err
 	}
@@ -133,10 +136,19 @@ func readCoursePlan(in *rpc.CoursePlan) (curriculum.CoursePlan, error) {
 }
 
 func (s *Service) SaveCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.CoursePlan, error) {
+	return s.saveCoursePlan(ctx, in, false)
+}
+
+func (s *Service) PreviewCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.CoursePlan, error) {
+	return s.saveCoursePlan(ctx, in, true)
+}
+
+func (s *Service) saveCoursePlan(ctx context.Context, in *rpc.CoursePlan, preview bool) (*rpc.CoursePlan, error) {
 	p, err := readCoursePlan(in)
 	if err != nil {
 		return nil, err
 	}
+	rollbackPreview := errors.New("проверка учебного плана завершена")
 	err = s.store.Write(ctx, func(tx *storage.Storage) error {
 		subjects := make([]string, 0, len(p.Disciplines))
 		for _, d := range p.Disciplines {
@@ -154,18 +166,17 @@ func (s *Service) SaveCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.
 		if err := p.Validate(term.DateFrom, term.DateTo, len(AcademicDurations())); err != nil {
 			return invalid(err.Error())
 		}
-		for i := range p.Disciplines {
-			d := &p.Disciplines[i]
-			subject, ok := c.subjects[d.SubjectID]
-			if !ok {
+		for _, d := range p.Disciplines {
+			if _, ok := c.subjects[d.SubjectID]; !ok {
 				return invalid("выберите дисциплину из справочника")
 			}
-			if d.DepartmentID == 0 {
-				d.DepartmentID = subject.DepartmentID
-			}
-			if err := bindSubject(ctx, tx, d.SubjectID, d.DepartmentID); err != nil {
+			if err := bindLoadSubject(ctx, tx, c, d.SubjectID, d.DepartmentID); err != nil {
 				return err
 			}
+		}
+		for i := range p.Disciplines {
+			d := &p.Disciplines[i]
+			d.DepartmentID = c.subjects[d.SubjectID].DepartmentID
 		}
 		faculties, err := tx.Faculties(ctx)
 		if err != nil {
@@ -174,7 +185,7 @@ func (s *Service) SaveCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.
 		if !slices.ContainsFunc(faculties, func(f curriculum.Faculty) bool { return f.ID == p.FacultyID }) {
 			return invalid("выберите факультет из справочника")
 		}
-		plans, err := tx.CoursePlans(ctx, p.TermID)
+		plans, err := tx.CoursePlans(ctx, p.TermID, "", 0)
 		if err != nil {
 			return err
 		}
@@ -195,6 +206,9 @@ func (s *Service) SaveCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.
 					}
 				}
 				if proto.Equal(coursePlanProto(p), coursePlanProto(other)) {
+					if preview {
+						return rollbackPreview
+					}
 					return nil
 				}
 				revision = other.Revision
@@ -222,9 +236,15 @@ func (s *Service) SaveCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.
 		if err != nil {
 			return err
 		}
-		return syncPlanCalendar(ctx, tx, catalogFromRows(storage.Catalog{Periods: periods}), term, p)
+		if err := syncPlanCalendar(ctx, tx, catalogFromRows(storage.Catalog{Periods: periods}), term, p); err != nil {
+			return err
+		}
+		if preview {
+			return rollbackPreview
+		}
+		return nil
 	})
-	if err != nil {
+	if err != nil && !errors.Is(err, rollbackPreview) {
 		return nil, err
 	}
 	return coursePlanProto(p), nil

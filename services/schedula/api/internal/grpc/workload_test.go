@@ -5,6 +5,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	pb "fesmu/contract/schedula/entity"
 	scheduleenum "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
 )
@@ -94,6 +95,74 @@ func TestWorkloadSaveMultipleKinds(t *testing.T) {
 		t.Fatalf("stale workload edit was accepted alongside a new position: %v", err)
 	}
 	fetch(4)
+}
+
+func TestWorkloadPeriodPreservesPlacedOccurrences(t *testing.T) {
+	client := newWorkloadFixture(t)
+	ctx := t.Context()
+	work, err := client.saveWorkload(ctx, &rpc.WorkloadItem{
+		TermId: "term", SubjectId: "subject", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LECTURE,
+		Audiences: []*pb.Audience{{Group: "301", Course: 3}}, PlannedHours: 4, HoursPerClass: 2,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	item := work.Msg.Item
+	const first, last = "2026-12-07", "2026-12-14"
+	scheduler := client.as("scheduler")
+	placement, err := client.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{
+		Day: &rpc.WorkloadDay{WorkloadId: item.Id, Revision: item.Revision, Date: first, Repeat: &rpc.WorkloadRepeat{
+			DateTo: last, Weekday: 1, Recurrence: scheduleenum.Recurrence_RECURRENCE_WEEKLY,
+		}},
+		RoomId: "a214", StartMinute: 540, RequestId: "395b1034-92ea-40c9-b20c-c1f2a3956c96", SelectedDates: []string{first, last},
+	}, scheduler))
+	if err != nil || len(placement.Msg.EventIds) != 2 {
+		t.Fatalf("place workload: %v, %v", placement, err)
+	}
+	publishedID, draftID := placement.Msg.EventIds[0], placement.Msg.EventIds[1]
+	publication, err := client.EventPublish(ctx, signed(&rpc.EventPublishRequest{
+		Id: publishedID, Revision: 1,
+	}, client.as("publisher")))
+	if err != nil || len(publication.Msg.Events) != 1 {
+		t.Fatalf("publish one date: %v, %v", publication, err)
+	}
+	for _, day := range []string{first, last} {
+		item.DateFrom, item.DateTo = day, day
+		if _, err := client.saveWorkload(ctx, item); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("period %s excludes an active occurrence: %v", day, err)
+		}
+	}
+	if _, err := client.WorkloadUnplace(ctx, signed(&rpc.WorkloadUnplaceRequest{EventId: draftID, Revision: 1}, scheduler)); err != nil {
+		t.Fatal(err)
+	}
+	item.DateFrom, item.DateTo = first, first
+	updated, err := client.saveWorkload(ctx, item)
+	if err != nil || updated.Msg.Item.GetRevision() != item.Revision+1 || updated.Msg.Item.GetDateTo() != first || updated.Msg.Item.GetPublishedHours() != 2 {
+		t.Fatalf("the removed draft should no longer prevent changing the period: %v, %v", updated, err)
+	}
+}
+
+func TestWorkloadBatchInheritsNewSubjectDepartment(t *testing.T) {
+	client := newWorkloadFixture(t)
+	ctx := t.Context()
+	audiences := []*pb.Audience{{Group: "301", Course: 3}}
+	request := &rpc.WorkloadSaveRequest{Items: []*rpc.WorkloadItem{
+		{Id: "fa66e9e9-4a52-4c75-b8e2-f5bc6b29a031", TermId: "term", SubjectId: "subject", InstructorId: "teacher", Type: scheduleenum.EventType_EVENT_TYPE_LECTURE,
+			Audiences: audiences, PlannedHours: 4, HoursPerClass: 2},
+		{Id: "fa66e9e9-4a52-4c75-b8e2-f5bc6b29a032", TermId: "term", SubjectId: "subject", DepartmentId: plannerDepartment, Type: scheduleenum.EventType_EVENT_TYPE_CLASS,
+			Audiences: audiences, PlannedHours: 4, HoursPerClass: 2},
+	}}
+	for range 2 {
+		saved, err := client.WorkloadSave(ctx, signed(request, client.as("scheduler")))
+		if err != nil || len(saved.Msg.Items) != 2 {
+			t.Fatalf("save or retry workload batch: %v, %v", saved, err)
+		}
+		for i, item := range saved.Msg.Items {
+			if item.Id != request.Items[i].Id || item.DepartmentId != plannerDepartment || item.Revision != 1 {
+				t.Fatalf("inconsistent subject department on workload %v", item)
+			}
+		}
+	}
 }
 
 func TestWorkloadInstructorMigration(t *testing.T) {

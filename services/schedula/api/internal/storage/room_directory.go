@@ -311,13 +311,13 @@ func (s *Storage) projectRoom(ctx context.Context, record *pb.RoomRecord) error 
 		end = *r.ClosesAt
 	}
 	db := s.db.WithContext(ctx)
-	result := db.Exec(`INSERT INTO rooms (id,name,directory_site_id,site_id,capacity,equipment,opens_at,closes_at,directory_revision,directory_pending,retired,closures,location)
- VALUES (?, ?, ?, (SELECT id FROM sites WHERE id = ?), ?, ?::jsonb, ?, ?, ?, false, ?, ?::jsonb, ?)
- ON CONFLICT (id) DO UPDATE SET name=excluded.name,directory_site_id=excluded.directory_site_id,site_id=excluded.site_id,capacity=excluded.capacity,
+	result := db.Exec(`INSERT INTO rooms (id,name,room_number,directory_site_id,site_id,capacity,equipment,opens_at,closes_at,directory_revision,directory_pending,retired,closures,location)
+ VALUES (?, ?, ?, ?, (SELECT id FROM sites WHERE id = ?), ?, ?::jsonb, ?, ?, ?, false, ?, ?::jsonb, ?)
+ ON CONFLICT (id) DO UPDATE SET name=excluded.name,room_number=excluded.room_number,directory_site_id=excluded.directory_site_id,site_id=excluded.site_id,capacity=excluded.capacity,
  equipment=excluded.equipment,opens_at=excluded.opens_at,closes_at=excluded.closes_at,directory_revision=excluded.directory_revision,
  directory_pending=false,retired=excluded.retired,closures=excluded.closures,location=excluded.location
  WHERE rooms.directory_revision <= excluded.directory_revision`,
-		r.Id, r.Name, r.SiteId, r.SiteId, r.GetCapacity(), string(equipment), r.GetOpensAt(), end, record.Revision,
+		r.Id, r.Name, r.RoomNumber, r.SiteId, r.SiteId, r.GetCapacity(), string(equipment), r.GetOpensAt(), end, record.Revision,
 		record.Archived || r.Purpose != pb.RoomPurpose_ROOM_PURPOSE_TEACHING, string(closures), r.Location)
 	if result.Error != nil || result.RowsAffected == 0 || r.Departments == nil {
 		return result.Error

@@ -19,6 +19,17 @@ func (h *Handler) GroupWeekFetch(ctx context.Context, req *connect.Request[rpc.G
 	return connect.NewResponse(out), nil
 }
 
+func (h *Handler) LectureHallsFetch(ctx context.Context, req *connect.Request[rpc.LectureHallsFetchRequest]) (*connect.Response[rpc.LectureHallsFetchResponse], error) {
+	if err := require(actorFromContext(ctx).CanEdit); err != nil {
+		return nil, err
+	}
+	out, err := h.service.LectureHalls(ctx, req.Msg)
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 func (h *Handler) boardInstructors(ctx context.Context, dep int32) ([]*pb.Instructor, error) {
 	if err := require(slices.Contains(actorFromContext(ctx).AssignmentDepartments, dep)); err != nil {
 		return nil, err

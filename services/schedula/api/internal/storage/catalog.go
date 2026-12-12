@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"dvgmu/schedula/internal/domain/models"
+	scheduleenum "fesmu/contract/schedula/enum"
 )
 
 func (s *Storage) SubgroupMemberships(ctx context.Context, studentID string, groups []string) ([]models.SubgroupMembership, error) {
@@ -94,7 +95,7 @@ func (s *Storage) PublicArchiveEvents(ctx context.Context, from, to time.Time, t
 }
 
 type ArchiveRoomOption struct {
-	ID, Name, SiteID, SiteName string
+	ID, Name, SiteID, SiteName, RoomNumber, Location string
 }
 
 type ArchiveOptions struct {
@@ -119,7 +120,8 @@ func (s *Storage) PublicArchiveOptions(ctx context.Context, from, to time.Time, 
 	err := window().Joins("LEFT JOIN event_rooms ON event_rooms.event_id = events.id").
 		Joins("JOIN rooms ON rooms.id = COALESCE(event_rooms.room_id, events.room_id)").
 		Joins("LEFT JOIN sites ON sites.id = rooms.site_id").
-		Select("DISTINCT rooms.id, rooms.name, rooms.site_id, sites.name AS site_name").Scan(&options.Rooms).Error
+		Select(`DISTINCT rooms.id, rooms.name, rooms.site_id, sites.name AS site_name, rooms.room_number,
+			CASE WHEN COALESCE(sites.name, '') = '' THEN COALESCE(NULLIF(sites.address, ''), rooms.location) ELSE '' END AS location`).Scan(&options.Rooms).Error
 	return options, err
 }
 
@@ -193,6 +195,19 @@ func (s *Storage) Subject(ctx context.Context, id string) (models.Subject, error
 	var subject models.Subject
 	err := s.db.WithContext(ctx).Take(&subject, "id = ?", id).Error
 	return subject, err
+}
+
+func (s *Storage) SubjectPlanOrSlotExists(ctx context.Context, id string) (bool, error) {
+	var exists bool
+	err := s.db.WithContext(ctx).Raw(`SELECT
+		EXISTS (SELECT 1 FROM course_plans WHERE deleted_at IS NULL AND disciplines @> jsonb_build_array(jsonb_build_object('SubjectID', ?::text)))
+		OR EXISTS (SELECT 1 FROM changes WHERE event_id IS NULL AND type = ? AND status = ? AND "after"->>'SubjectID' = ?)`,
+		id, scheduleenum.ChangeType_CHANGE_TYPE_SLOT, scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING, id).Scan(&exists).Error
+	return exists, err
+}
+
+func (s *Storage) DeleteSubject(ctx context.Context, id string) error {
+	return s.db.WithContext(ctx).Delete(&models.Subject{ID: id}).Error
 }
 
 type Catalog struct {
@@ -271,6 +286,18 @@ func (s *Storage) EventReferences(ctx context.Context, termIDs, subjectIDs, room
 func (s *Storage) Rooms(ctx context.Context) ([]models.Room, error) {
 	var rooms []models.Room
 	err := s.activeRooms(ctx).Find(&rooms).Error
+	return rooms, err
+}
+
+func (s *Storage) LectureHalls(ctx context.Context, ids []string) ([]models.Room, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	var rooms []models.Room
+	err := s.activeRooms(ctx).Where("rooms.id IN ? AND rooms.id <> ?", ids, models.RemoteRoomID).
+		Where(`NOT COALESCE("Site".archived, false)`).
+		Where("NOT EXISTS (SELECT 1 FROM department_rooms WHERE room_id = rooms.id)").
+		Find(&rooms).Error
 	return rooms, err
 }
 
@@ -417,8 +444,8 @@ func (s *Storage) ValidateTerms(ctx context.Context, terms []models.Term) error 
 	err := s.db.WithContext(ctx).Raw(`SELECT EXISTS (
 		SELECT 1 FROM terms t WHERE t.id IN ? AND (
 			EXISTS (SELECT 1 FROM events e WHERE e.term_id = t.id AND e.deleted_at IS NULL AND e.date NOT BETWEEN t.date_from AND t.date_to)
-			OR EXISTS (SELECT 1 FROM workload_items w WHERE w.term_id = t.id AND (w.date_from < t.date_from OR w.date_to > t.date_to))
-			OR EXISTS (SELECT 1 FROM course_plans p WHERE p.term_id = t.id AND (p.date_from < t.date_from OR p.date_to > t.date_to))
+			OR EXISTS (SELECT 1 FROM workload_items w WHERE w.term_id = t.id AND w.deleted_at IS NULL AND (w.date_from < t.date_from OR w.date_to > t.date_to))
+			OR EXISTS (SELECT 1 FROM course_plans p WHERE p.term_id = t.id AND p.deleted_at IS NULL AND (p.date_from < t.date_from OR p.date_to > t.date_to))
 		))`, ids).Scan(&outside).Error
 	if err != nil {
 		return err

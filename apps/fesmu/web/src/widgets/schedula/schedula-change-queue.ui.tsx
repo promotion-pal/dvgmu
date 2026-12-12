@@ -12,7 +12,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { SchedulaIssues } from "./schedula-issues.ui";
 import { SchedulaSeriesDates, SchedulaTransferForm } from "./schedula-transfer-request.ui";
 import { schedulaClient } from "./schedula.api";
-import { changeTypes, dateLabel, eventTime, eventTypes, roomLabel } from "./schedula.utils";
+import { changeTypes, dateLabel, eventRoomsLabel, eventTime, eventTypes } from "./schedula.utils";
 import { SchedulaSelect } from "./schedula-select.ui";
 
 const stages = {
@@ -127,7 +127,7 @@ export function SchedulaChangeCard({ change, names, readOnly, onChanged }: {
         const detail = event?.details;
         if (!detail) return "";
         const groups = detail.audiences.map(({ group, subgroup }) => [group, subgroup].filter(Boolean).join("/")).join(", ");
-        return [dateLabel(detail.date), eventTime(detail.startMinute, detail.durationMinutes), roomLabel(event.room), groups,
+        return [dateLabel(detail.date), eventTime(detail.startMinute, detail.durationMinutes), eventRoomsLabel(event), groups,
             event.instructorName || names?.get(detail.instructorId) || detail.instructorId, detail.meetingPoint].filter(Boolean).join(" · ");
     };
     return <article className="space-y-2 rounded-lg border p-3 text-sm wrap-anywhere">

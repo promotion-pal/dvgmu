@@ -30,6 +30,25 @@ func (s *Storage) WorkloadsForEvent(ctx context.Context, eventID string) ([]mode
 	return rows, err
 }
 
+func (s *Storage) WorkloadForDeletion(ctx context.Context, id string) (models.WorkloadItem, error) {
+	var item models.WorkloadItem
+	err := s.db.WithContext(ctx).Unscoped().Take(&item, "id = ?", id).Error
+	return item, err
+}
+
+func (s *Storage) DeleteWorkload(ctx context.Context, id string) error {
+	return s.db.WithContext(ctx).Where("id = ?", id).Delete(&models.WorkloadItem{}).Error
+}
+
+func (s *Storage) ActiveWorkloadEvents(ctx context.Context, workloads, cycles []string) ([]models.Event, error) {
+	var events []models.Event
+	err := s.events(ctx).Where("events.status IN ?", []scheduleenum.EventStatus{
+		scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED,
+	}).Where("(events.cycle_id IN ? OR EXISTS (SELECT 1 FROM workload_charges ch WHERE ch.event_id = events.id AND ch.workload_id IN ?))", cycles, workloads).
+		Find(&events).Error
+	return events, err
+}
+
 func (s *Storage) WorkloadPlacements(ctx context.Context, ids []string) ([]models.WorkloadPlacement, error) {
 	var linked []models.WorkloadPlacement
 	err := s.db.WithContext(ctx).Model(&models.WorkloadPlacement{}).
@@ -46,9 +65,9 @@ func (s *Storage) PlacedDrafts(ctx context.Context, workloadIDs []string, dates 
 }
 
 // Include removed events so retrying the same revision can return its original result.
-func (s *Storage) DraftRemovalEvent(ctx context.Context, id string, allowUnlinked bool) (models.Event, error) {
+func (s *Storage) RemovalEvent(ctx context.Context, id string, allowUnlinked bool) (models.Event, error) {
 	var event models.Event
-	query := s.db.WithContext(ctx).Unscoped().Select("events.id, events.type, events.revision, events.status, events.deleted_at, events.series_id, events.department_id, events.cycle_id")
+	query := s.db.WithContext(ctx).Unscoped().Select("events.id, events.type, events.revision, events.status, events.deleted_at, events.series_id, events.cycle_id")
 	if allowUnlinked {
 		query = query.Where("events.date IS NOT NULL AND events.start_minute IS NOT NULL")
 	} else {
@@ -58,9 +77,23 @@ func (s *Storage) DraftRemovalEvent(ctx context.Context, id string, allowUnlinke
 	return event, err
 }
 
+func (s *Storage) ActiveGridOccurrences(ctx context.Context, event models.Event) ([]models.Event, error) {
+	query := s.events(ctx).Where("events.cycle_id IS NULL AND events.status IN ?", []scheduleenum.EventStatus{
+		scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED,
+	})
+	if event.SeriesID == nil {
+		query = query.Where("events.id = ?", event.ID)
+	} else {
+		query = query.Where("events.series_id = ?", *event.SeriesID)
+	}
+	var events []models.Event
+	err := query.Find(&events).Error
+	return events, err
+}
+
 func (s *Storage) RemoveDraft(ctx context.Context, event models.Event, series bool) error {
 	query := s.db.WithContext(ctx).Where("status = ?", scheduleenum.EventStatus_EVENT_STATUS_DRAFT)
-	if series && event.SeriesID != nil && (event.DepartmentID != 0 || event.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE) {
+	if series && event.SeriesID != nil {
 		query = query.Where("series_id = ? AND cycle_id IS NULL", *event.SeriesID)
 	} else {
 		query = query.Where("id = ? AND revision = ?", event.ID, event.Revision)
@@ -128,6 +161,21 @@ func (s *Storage) WorkloadByIDs(ctx context.Context, ids []string) ([]models.Wor
 	var rows []models.WorkloadItem
 	err := s.workloadBalances(ctx).Where("workload_items.id IN ?", ids).Find(&rows).Error
 	return rows, err
+}
+
+func (s *Storage) WorkloadPlacementOutside(ctx context.Context, row models.WorkloadItem) (bool, error) {
+	query := s.db.Where("w.id = ?", row.ID)
+	return s.placementOutside(ctx, query, row.DateFrom, row.DateTo)
+}
+
+func (s *Storage) placementOutside(ctx context.Context, query *gorm.DB, from, to time.Time) (bool, error) {
+	active := []scheduleenum.EventStatus{scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED}
+	query = query.Table("workload_items w").Select("1").
+		Joins("JOIN workload_charges ch ON ch.workload_id = w.id JOIN events e ON e.id = ch.event_id").
+		Where("e.deleted_at IS NULL AND e.status IN ? AND (e.date < ? OR e.date > ?)", active, from, to)
+	var exists bool
+	err := s.db.WithContext(ctx).Raw("SELECT EXISTS (?)", query).Scan(&exists).Error
+	return exists, err
 }
 
 func (s *Storage) SaveWorkload(ctx context.Context, row *models.WorkloadItem) (bool, error) {

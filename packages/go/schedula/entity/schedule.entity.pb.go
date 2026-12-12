@@ -96,6 +96,7 @@ type Subject struct {
 	Name                 string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	DepartmentId         int32                  `protobuf:"varint,3,opt,name=department_id,json=departmentId,proto3" json:"department_id,omitempty"`
 	ExpectedDepartmentId *int32                 `protobuf:"varint,4,opt,name=expected_department_id,json=expectedDepartmentId,proto3,oneof" json:"expected_department_id,omitempty"`
+	ExpectedName         string                 `protobuf:"bytes,5,opt,name=expected_name,json=expectedName,proto3" json:"expected_name,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -156,6 +157,13 @@ func (x *Subject) GetExpectedDepartmentId() int32 {
 		return *x.ExpectedDepartmentId
 	}
 	return 0
+}
+
+func (x *Subject) GetExpectedName() string {
+	if x != nil {
+		return x.ExpectedName
+	}
+	return ""
 }
 
 type Site struct {
@@ -244,6 +252,7 @@ type Room struct {
 	OpensAt       int32                  `protobuf:"varint,6,opt,name=opens_at,json=opensAt,proto3" json:"opens_at,omitempty"`
 	ClosesAt      int32                  `protobuf:"varint,7,opt,name=closes_at,json=closesAt,proto3" json:"closes_at,omitempty"`
 	Remote        bool                   `protobuf:"varint,8,opt,name=remote,proto3" json:"remote,omitempty"`
+	RoomNumber    string                 `protobuf:"bytes,9,opt,name=room_number,json=roomNumber,proto3" json:"room_number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -332,6 +341,13 @@ func (x *Room) GetRemote() bool {
 		return x.Remote
 	}
 	return false
+}
+
+func (x *Room) GetRoomNumber() string {
+	if x != nil {
+		return x.RoomNumber
+	}
+	return ""
 }
 
 type Audience struct {
@@ -947,6 +963,7 @@ type Event struct {
 	RoomAllocations     []*RoomAllocation      `protobuf:"bytes,13,rep,name=room_allocations,json=roomAllocations,proto3" json:"room_allocations,omitempty"`
 	AssignmentWarnings  []string               `protobuf:"bytes,14,rep,name=assignment_warnings,json=assignmentWarnings,proto3" json:"assignment_warnings,omitempty"`
 	CycleId             string                 `protobuf:"bytes,15,opt,name=cycle_id,json=cycleId,proto3" json:"cycle_id,omitempty"`
+	LectureHallAssigned bool                   `protobuf:"varint,16,opt,name=lecture_hall_assigned,json=lectureHallAssigned,proto3" json:"lecture_hall_assigned,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -1086,6 +1103,13 @@ func (x *Event) GetCycleId() string {
 	return ""
 }
 
+func (x *Event) GetLectureHallAssigned() bool {
+	if x != nil {
+		return x.LectureHallAssigned
+	}
+	return false
+}
+
 type RoomAllocation struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Room          *Room                  `protobuf:"bytes,1,opt,name=room,proto3" json:"room,omitempty"`
@@ -1143,6 +1167,8 @@ type PublicOption struct {
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	SiteId        string                 `protobuf:"bytes,3,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
+	RoomNumber    string                 `protobuf:"bytes,4,opt,name=room_number,json=roomNumber,proto3" json:"room_number,omitempty"`
+	Location      string                 `protobuf:"bytes,5,opt,name=location,proto3" json:"location,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1198,6 +1224,20 @@ func (x *PublicOption) GetSiteId() string {
 	return ""
 }
 
+func (x *PublicOption) GetRoomNumber() string {
+	if x != nil {
+		return x.RoomNumber
+	}
+	return ""
+}
+
+func (x *PublicOption) GetLocation() string {
+	if x != nil {
+		return x.Location
+	}
+	return ""
+}
+
 type PublicEvent struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1213,6 +1253,7 @@ type PublicEvent struct {
 	Address         string                 `protobuf:"bytes,11,opt,name=address,proto3" json:"address,omitempty"`
 	Change          enum.ChangeType        `protobuf:"varint,12,opt,name=change,proto3,enum=contract.schedula.enum.ChangeType" json:"change,omitempty"`
 	Remote          bool                   `protobuf:"varint,13,opt,name=remote,proto3" json:"remote,omitempty"`
+	RoomLabel       string                 `protobuf:"bytes,14,opt,name=room_label,json=roomLabel,proto3" json:"room_label,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1336,6 +1377,13 @@ func (x *PublicEvent) GetRemote() bool {
 		return x.Remote
 	}
 	return false
+}
+
+func (x *PublicEvent) GetRoomLabel() string {
+	if x != nil {
+		return x.RoomLabel
+	}
+	return ""
 }
 
 type EventReference struct {
@@ -2203,19 +2251,20 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
 	"\tdate_from\x18\x03 \x01(\tR\bdateFrom\x12\x17\n" +
-	"\adate_to\x18\x04 \x01(\tR\x06dateTo\"\xa8\x01\n" +
+	"\adate_to\x18\x04 \x01(\tR\x06dateTo\"\xcd\x01\n" +
 	"\aSubject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12#\n" +
 	"\rdepartment_id\x18\x03 \x01(\x05R\fdepartmentId\x129\n" +
-	"\x16expected_department_id\x18\x04 \x01(\x05H\x00R\x14expectedDepartmentId\x88\x01\x01B\x19\n" +
+	"\x16expected_department_id\x18\x04 \x01(\x05H\x00R\x14expectedDepartmentId\x88\x01\x01\x12#\n" +
+	"\rexpected_name\x18\x05 \x01(\tR\fexpectedNameB\x19\n" +
 	"\x17_expected_department_id\"\x85\x01\n" +
 	"\x04Site\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
 	"\aaddress\x18\x03 \x01(\tR\aaddress\x12#\n" +
 	"\rmeeting_point\x18\x04 \x01(\tR\fmeetingPoint\x12\x1a\n" +
-	"\bclinical\x18\x05 \x01(\bR\bclinical\"\xe8\x01\n" +
+	"\bclinical\x18\x05 \x01(\bR\bclinical\"\x89\x02\n" +
 	"\x04Room\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x122\n" +
@@ -2224,7 +2273,9 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"\tequipment\x18\x05 \x03(\tR\tequipment\x12\x19\n" +
 	"\bopens_at\x18\x06 \x01(\x05R\aopensAt\x12\x1b\n" +
 	"\tcloses_at\x18\a \x01(\x05R\bclosesAt\x12\x16\n" +
-	"\x06remote\x18\b \x01(\bR\x06remote\"T\n" +
+	"\x06remote\x18\b \x01(\bR\x06remote\x12\x1f\n" +
+	"\vroom_number\x18\t \x01(\tR\n" +
+	"roomNumber\"T\n" +
 	"\bAudience\x12\x14\n" +
 	"\x05group\x18\x01 \x01(\tR\x05group\x12\x1a\n" +
 	"\bsubgroup\x18\x02 \x01(\tR\bsubgroup\x12\x16\n" +
@@ -2286,7 +2337,7 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"recurrence\x18\x01 \x01(\x0e2\".contract.schedula.enum.RecurrenceR\n" +
 	"recurrence\x12\x17\n" +
 	"\adate_to\x18\x02 \x01(\tR\x06dateTo\x12:\n" +
-	"\x05slots\x18\x03 \x03(\v2$.contract.schedula.entity.WeeklySlotR\x05slots\"\x86\x06\n" +
+	"\x05slots\x18\x03 \x03(\v2$.contract.schedula.entity.WeeklySlotR\x05slots\"\xba\x06\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\brevision\x18\x02 \x01(\x05R\brevision\x12;\n" +
@@ -2305,14 +2356,18 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"\x14assigned_instructors\x18\f \x03(\v2$.contract.schedula.entity.InstructorR\x13assignedInstructors\x12S\n" +
 	"\x10room_allocations\x18\r \x03(\v2(.contract.schedula.entity.RoomAllocationR\x0froomAllocations\x12/\n" +
 	"\x13assignment_warnings\x18\x0e \x03(\tR\x12assignmentWarnings\x12\x19\n" +
-	"\bcycle_id\x18\x0f \x01(\tR\acycleId\"Z\n" +
+	"\bcycle_id\x18\x0f \x01(\tR\acycleId\x122\n" +
+	"\x15lecture_hall_assigned\x18\x10 \x01(\bR\x13lectureHallAssigned\"Z\n" +
 	"\x0eRoomAllocation\x122\n" +
 	"\x04room\x18\x01 \x01(\v2\x1e.contract.schedula.entity.RoomR\x04room\x12\x14\n" +
-	"\x05seats\x18\x02 \x01(\x05R\x05seats\"K\n" +
+	"\x05seats\x18\x02 \x01(\x05R\x05seats\"\x88\x01\n" +
 	"\fPublicOption\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x17\n" +
-	"\asite_id\x18\x03 \x01(\tR\x06siteId\"\xde\x03\n" +
+	"\asite_id\x18\x03 \x01(\tR\x06siteId\x12\x1f\n" +
+	"\vroom_number\x18\x04 \x01(\tR\n" +
+	"roomNumber\x12\x1a\n" +
+	"\blocation\x18\x05 \x01(\tR\blocation\"\xfd\x03\n" +
 	"\vPublicEvent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x125\n" +
 	"\x04type\x18\x02 \x01(\x0e2!.contract.schedula.enum.EventTypeR\x04type\x12;\n" +
@@ -2327,7 +2382,9 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	" \x01(\tR\x04site\x12\x18\n" +
 	"\aaddress\x18\v \x01(\tR\aaddress\x12:\n" +
 	"\x06change\x18\f \x01(\x0e2\".contract.schedula.enum.ChangeTypeR\x06change\x12\x16\n" +
-	"\x06remote\x18\r \x01(\bR\x06remote\"\xae\x01\n" +
+	"\x06remote\x18\r \x01(\bR\x06remote\x12\x1d\n" +
+	"\n" +
+	"room_label\x18\x0e \x01(\tR\troomLabel\"\xae\x01\n" +
 	"\x0eEventReference\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +

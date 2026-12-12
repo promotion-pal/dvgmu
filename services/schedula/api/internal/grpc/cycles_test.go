@@ -394,16 +394,20 @@ func TestJointCycleRoomCapacityAndDates(t *testing.T) {
 	const smallRoom = "small-cycle-room"
 	const firstSharedRoom = "cycle-room-15"
 	const secondSharedRoom = "cycle-room-20"
+	const firstPrivateRoom = "cycle-room-16"
+	const secondPrivateRoom = "cycle-room-one"
 	if _, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{
 		Rooms: []*pb.Room{
 			{Id: smallRoom, Name: "25 мест", Capacity: 25, Site: &pb.Site{Id: "site"}, ClosesAt: 1335},
 			{Id: firstSharedRoom, Name: "15 мест", Capacity: 15, Site: &pb.Site{Id: "site"}, ClosesAt: 1335},
 			{Id: secondSharedRoom, Name: "20 мест", Capacity: 20, Site: &pb.Site{Id: "site"}, ClosesAt: 1335},
+			{Id: firstPrivateRoom, Name: "16 мест", Capacity: 16, Site: &pb.Site{Id: "site"}, ClosesAt: 1335},
+			{Id: secondPrivateRoom, Name: "1 место", Capacity: 1, Site: &pb.Site{Id: "site"}, ClosesAt: 1335},
 		},
 	}}, as("admin"))); err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{smallRoom, firstSharedRoom, secondSharedRoom} {
+	for _, id := range []string{smallRoom, firstSharedRoom, secondSharedRoom, firstPrivateRoom, secondPrivateRoom} {
 		if _, err := client.DepartmentRoomSave(ctx, signed(&rpc.DepartmentRoomSaveRequest{
 			Room: &rpc.DepartmentRoom{DepartmentId: plannerDepartment, RoomId: id}, Assigned: true,
 		}, as("scheduler"))); err != nil {
@@ -470,7 +474,7 @@ func TestJointCycleRoomCapacityAndDates(t *testing.T) {
 	fetch(cycles[second.Id].Id)
 	day := cycles[second.Id].Days[0]
 	if teacher := resource(day.Instructors, "teacher"); teacher.Blocker != "" ||
-		!strings.Contains(teacher.Warning, "07.12 · 09:00–12:00 · Цикл · Терапия · 301 · 25 мест") {
+		!strings.Contains(teacher.Warning, "07.12 · 09:00–12:00 · Цикл · Терапия · 301 · Корпус · 25 мест") {
 		t.Fatalf("teacher should be available for a second cycle with details of the first: %v", teacher)
 	}
 	if room := resource(day.Rooms, smallRoom); room.Blocker == "" {
@@ -540,9 +544,35 @@ func TestJointCycleRoomCapacityAndDates(t *testing.T) {
 	if err != nil || len(preview.Msg.Warnings) == 0 || preview.Msg.Confirmation == "" {
 		t.Fatalf("room of 40 must accept 32 students with a warning: %v %v", preview, err)
 	}
+	roomIDs := []string{firstSharedRoom, secondSharedRoom}
 	for _, selected := range req.Assignments {
-		selected.Resources.RoomIds = []string{firstSharedRoom, secondSharedRoom}
+		selected.Resources.RoomIds = roomIDs
 	}
+	checkAllocations := func(dayID string, allocations []*pb.RoomAllocation, rooms []string, seats []int32) {
+		t.Helper()
+		if len(allocations) != len(rooms) {
+			t.Fatalf("incorrect number of rooms for day %s: %v", dayID, allocations)
+		}
+		for i, a := range allocations {
+			if a.GetRoom().GetId() != rooms[i] || a.GetSeats() != seats[i] {
+				t.Fatalf("incorrect allocation for day %s: %v, want %v seats in %v", dayID, allocations, seats, rooms)
+			}
+		}
+	}
+	wantSeats := map[string][]int32{first.Id: {14, 6}, second.Id: {1, 11}}
+	check = assess(req.Assignments...)
+	for id, seats := range wantSeats {
+		for _, day := range cycles[id].Days {
+			checkAllocations(day.Event.Id, check.Days[day.Event.Id].GetRoomAllocations(), roomIDs, seats)
+		}
+	}
+	resources := req.Assignments[0].Resources
+	resources.Overrides = []*rpc.CycleResourceOverride{{EventId: firstDay, Rooms: &rpc.ResourceSelection{Ids: []string{firstSharedRoom, "missing-room"}}}}
+	blockedDay := assess(req.Assignments...).Days[firstDay]
+	if blockedDay.GetRoomProblem() == "" || len(blockedDay.GetRoomAllocations()) != 0 {
+		t.Fatalf("blocked room selection returned allocations: %v", blockedDay)
+	}
+	resources.Overrides = nil
 	preview, err = client.CycleAssign(ctx, signed(req, as("head")))
 	if err != nil || len(preview.Msg.Warnings) == 0 || preview.Msg.Confirmation == "" {
 		t.Fatalf("rooms of 15 and 20 must accept 32 students split across both cycles: %v %v", preview, err)
@@ -554,8 +584,11 @@ func TestJointCycleRoomCapacityAndDates(t *testing.T) {
 	fetch(cycles[third.Id].Id)
 	for _, item := range []*rpc.WorkloadItem{first, second} {
 		cycle := cycles[item.Id]
-		if !cycle.Confirmed || cycle.Resources.InstructorId != "teacher" || !slices.Equal(cycle.Resources.RoomIds, []string{firstSharedRoom, secondSharedRoom}) {
+		if !cycle.Confirmed || cycle.Resources.InstructorId != "teacher" || !slices.Equal(cycle.Resources.RoomIds, roomIDs) {
 			t.Fatalf("joint resources were not saved on cycle %s: %v", item.Id, cycle)
+		}
+		for _, day := range cycle.Days {
+			checkAllocations(day.Event.Id, day.Event.RoomAllocations, roomIDs, wantSeats[item.Id])
 		}
 	}
 	if teacher := resource(cycles[third.Id].Days[0].Instructors, "teacher"); !strings.Contains(teacher.Blocker, "Цикл · Терапия · 301") || !strings.Contains(teacher.Blocker, "Цикл · Терапия · 402") {
@@ -576,7 +609,7 @@ func TestJointCycleRoomCapacityAndDates(t *testing.T) {
 	}
 	onClass := assignment(unrelated, "a")
 	d := assess(onClass).Days[cycles[unrelated.Id].Days[0].Event.Id]
-	const classConflict = "14.12 · Пара в 09:30–10:15 · Ауд. 102"
+	const classConflict = "14.12 · Терапия в 09:30–10:15 · Корпус · Ауд. 102"
 	if d.RoomProblem != "" || d.InstructorProblem != classConflict {
 		t.Fatalf("class conflict marked on the wrong resource: %v", d)
 	}
@@ -590,5 +623,40 @@ func TestJointCycleRoomCapacityAndDates(t *testing.T) {
 	class.StartMinute = new(int32(780))
 	if _, err := client.EventSave(ctx, signed(&rpc.EventSaveRequest{Details: class}, as("scheduler"))); connect.CodeOf(err) != connect.CodeFailedPrecondition || !strings.Contains(err.Error(), "цикл и пару") {
 		t.Fatalf("ordinary class draft could bypass a teacher's assigned cycle: %v", err)
+	}
+
+	firstSplit, secondSplit := assignment(first, firstSharedRoom), assignment(second, firstSharedRoom)
+	firstSplit.Resources.RoomIds = append(firstSplit.Resources.RoomIds, firstPrivateRoom)
+	short := assess(firstSplit, secondSplit)
+	if short.Confirmation != "" || !strings.Contains(short.Days[firstDay].RoomProblem, "мест") {
+		t.Fatalf("31 seats should not fit 32 students: %v", short)
+	}
+	secondSplit.Resources.RoomIds = append(secondSplit.Resources.RoomIds, secondPrivateRoom)
+	previewSplit := assess(firstSplit, secondSplit)
+	if previewSplit.Confirmation == "" {
+		t.Fatalf("each cycle should leave space in the shared room for the other: %v", previewSplit)
+	}
+	wantSplit := []struct {
+		workload *rpc.WorkloadItem
+		room     string
+		seats    []int32
+	}{
+		{first, firstPrivateRoom, []int32{4, 16}},
+		{second, secondPrivateRoom, []int32{11, 1}},
+	}
+	for _, want := range wantSplit {
+		for _, day := range cycles[want.workload.Id].Days {
+			checkAllocations(day.Event.Id, previewSplit.Days[day.Event.Id].GetRoomAllocations(), []string{firstSharedRoom, want.room}, want.seats)
+		}
+	}
+	req.Assignments, req.Preview, req.Confirmation = []*rpc.CycleAssignment{firstSplit, secondSplit}, false, previewSplit.Confirmation
+	if _, err := client.CycleAssign(ctx, signed(req, as("head"))); err != nil {
+		t.Fatal(err)
+	}
+	fetch()
+	for _, want := range wantSplit {
+		for _, day := range cycles[want.workload.Id].Days {
+			checkAllocations(day.Event.Id, day.Event.RoomAllocations, []string{firstSharedRoom, want.room}, want.seats)
+		}
 	}
 }

@@ -121,6 +121,18 @@ type departmentDay struct {
 	groups      map[string][]int
 }
 
+func (d *departmentDay) indexEvent(i int, event models.Event) {
+	for _, room := range event.RoomUses() {
+		d.rooms[room.RoomID] = append(d.rooms[room.RoomID], i)
+	}
+	for _, instructor := range event.InstructorIDs() {
+		d.instructors[instructor] = append(d.instructors[instructor], i)
+	}
+	for _, audience := range event.Audiences {
+		d.groups[audience.Group] = append(d.groups[audience.Group], i)
+	}
+}
+
 func (s *departmentSchedule) indexResources() {
 	s.teacherNames = make(map[string]string, len(s.teachers))
 	for _, teacher := range s.teachers {
@@ -130,15 +142,7 @@ func (s *departmentSchedule) indexResources() {
 	for date, events := range s.occupied {
 		d := departmentDay{events: events, rooms: make(map[string][]int), instructors: make(map[string][]int), groups: make(map[string][]int)}
 		for i, event := range events {
-			for _, r := range event.RoomUses() {
-				d.rooms[r.RoomID] = append(d.rooms[r.RoomID], i)
-			}
-			for _, id := range event.InstructorIDs() {
-				d.instructors[id] = append(d.instructors[id], i)
-			}
-			for _, a := range event.Audiences {
-				d.groups[a.Group] = append(d.groups[a.Group], i)
-			}
+			d.indexEvent(i, event)
 		}
 		s.days[date] = d
 	}
@@ -195,6 +199,11 @@ func loadDepartment(ctx context.Context, store *storage.Storage, dep int32, even
 	for _, room := range state.rooms {
 		state.catalog.rooms[room.ID] = room
 		roomIDs = append(roomIDs, room.ID)
+	}
+	for _, event := range events {
+		if event.LectureHallAssigned && !slices.Contains(roomIDs, event.Room.ID) {
+			roomIDs = append(roomIDs, event.Room.ID)
+		}
 	}
 	var instructorIDs []string
 	for _, t := range teachers {
@@ -342,6 +351,9 @@ func (s *Service) DepartmentBoard(ctx context.Context, in *rpc.DepartmentBoardFe
 			}
 		}
 		snapshot.InstructorName = strings.Join(labels, ", ")
+		if e.LectureHallAssigned {
+			return snapshot
+		}
 		snapshot.RoomAllocations = slices.DeleteFunc(snapshot.RoomAllocations, func(a *pb.RoomAllocation) bool {
 			_, own := state.catalog.rooms[a.Room.Id]
 			return !own
@@ -369,6 +381,11 @@ func (s *Service) DepartmentBoard(ctx context.Context, in *rpc.DepartmentBoardFe
 		out.Rooms = append(out.Rooms, roomProto(r))
 		roomIDs[r.ID] = true
 	}
+	for _, e := range events {
+		if e.LectureHallAssigned {
+			roomIDs[e.Room.ID] = true
+		}
+	}
 	for _, t := range teachers {
 		teacherIDs[t.Id] = true
 	}
@@ -392,7 +409,10 @@ func (s *Service) DepartmentBoard(ctx context.Context, in *rpc.DepartmentBoardFe
 			return nil, err
 		}
 		members := series[key]
-		lesson := &rpc.DepartmentLesson{Rooms: state.options(members, true, in.MinBreak), Instructors: state.options(members, false, in.MinBreak)}
+		lesson := &rpc.DepartmentLesson{Instructors: state.options(members, false, in.MinBreak)}
+		if !slices.ContainsFunc(members, func(e models.Event) bool { return e.LectureHallAssigned }) {
+			lesson.Rooms = state.options(members, true, in.MinBreak)
+		}
 		for _, e := range members {
 			snapshot := snapshotForBoard(e)
 			for _, msg := range snapshot.AssignmentWarnings {
@@ -534,6 +554,9 @@ func (s *Service) AssignDepartment(ctx context.Context, in *rpc.DepartmentAssign
 		if !sameMembers(members, in.Members) {
 			return planConflict("назначения изменились, обновите шахматку")
 		}
+		if isRoom && slices.ContainsFunc(members, func(e models.Event) bool { return e.LectureHallAssigned }) {
+			return planConflict(lockedLectureHall)
+		}
 		switch in.Resource.(type) {
 		case *rpc.DepartmentAssignRequest_RoomId, *rpc.DepartmentAssignRequest_InstructorId:
 			if slices.ContainsFunc(members, func(e models.Event) bool { return len(selectedIDs(e, isRoom)) > 1 }) {
@@ -588,7 +611,7 @@ func (s *Service) AssignDepartment(ctx context.Context, in *rpc.DepartmentAssign
 				}
 			}
 			if isRoom && len(next.Allocations) > 0 {
-				result.Allocations = append(result.Allocations, &rpc.DepartmentAllocation{Date: event.Date.Format(time.DateOnly), Rooms: eventSnapshot(next, next.Status).RoomAllocations})
+				result.Allocations = append(result.Allocations, &rpc.DepartmentAllocation{Date: event.Date.Format(time.DateOnly), Rooms: roomAllocationsProto(next.Allocations, roomProto)})
 			}
 			members[i] = next
 		}

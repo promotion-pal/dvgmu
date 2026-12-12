@@ -2,12 +2,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { create, toJson } from "@bufbuild/protobuf";
+import { Code } from "@connectrpc/connect";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { createServer } from "vite";
 import type { CycleTimingPlan } from "../src/widgets/schedula/schedula-cycles.utils.ts";
-import { customPlacementStart, placementReasons, selectedPlacementDates } from "../src/widgets/schedula/schedula-placement.utils.ts";
+import { customPlacementStart, placementReasons, selectedPlacementDates, shouldRefreshPlacement } from "../src/widgets/schedula/schedula-placement.utils.ts";
+
+test("the placement preview reloads after the selected hall is no longer allowed", () => {
+    assert.equal(shouldRefreshPlacement(Code.InvalidArgument, "hall"), true);
+    assert.equal(shouldRefreshPlacement(Code.InvalidArgument), false);
+    assert.equal(shouldRefreshPlacement(Code.FailedPrecondition), true);
+    assert.equal(shouldRefreshPlacement(Code.Unavailable, "hall"), false);
+});
 
 test("planner stage links open the named workspace and preserve the selected workload", async (t) => {
     const vite = await createServer({
@@ -90,6 +98,55 @@ test("department resource filter keeps confirmable and assigned options", async 
 
     assert.deepEqual(availableDepartmentResources([free, booked, confirmable, assigned], [assigned.id]), [free, confirmable, assigned]);
     assert.deepEqual(availableDepartmentResources([booked, assigned], []), []);
+});
+
+test("the department chart orders rooms and instructors by the selected lesson's signal", async (t) => {
+    const date = "2026-12-09";
+    const term = { id: "term", name: "Осенний семестр", dateFrom: "2026-09-01", dateTo: "2026-12-31" };
+    const options = [
+        { id: "busy", blocker: "Занят", gaps: [] },
+        { id: "gap", gaps: [{ date, before: 30 }] },
+        { id: "free", gaps: [{ date, before: 10 }] },
+        { id: "also-free", gaps: [{ date, after: 10 }] },
+        { id: "warning", warning: "Совмещение", gaps: [] },
+    ].map(option => ({ blocker: "", warning: "", ...option }));
+    const catalog = (prefix: string) => options.map(({ id }) => ({ id, name: `${prefix} ${id}`, opensAt: 510, closesAt: 1335 }));
+    const sites = new Map([["free", "Корпус №2"], ["also-free", "Корпус №3"]]);
+    const rooms = catalog("Аудитория").map(room => {
+        const building = sites.get(room.id);
+        return building ? { ...room, name: "Аудитория №201", roomNumber: "201", site: { name: building } } : room;
+    });
+    const board = {
+        terms: [term], rooms, instructors: catalog("Преподаватель"), occupied: [], publishedEvents: [],
+        lessons: [{ rooms: options, instructors: options, warnings: [], events: [{
+            id: "lesson", subject: { name: "Биология" }, roomAllocations: [], assignedInstructors: [],
+            details: { date, startMinute: 600, durationMinutes: 90, audiences: [] },
+        }] }],
+    };
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
+        server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true },
+        plugins: [{ name: "department-board", enforce: "pre", transform(_, id) {
+            if (id.endsWith("/schedula-planner.fn.ts")) return `
+                export const usePlannerQuery = (_, request, version) => request && { version, data: ${JSON.stringify(board)} };
+            `;
+        } }],
+    });
+    t.after(() => vite.close());
+    const { SchedulaDepartment } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-department.ui.tsx");
+    const html = renderToStaticMarkup(createElement(SchedulaDepartment, {
+        departmentId: 30, departments: [30], params: new URLSearchParams({ view: "resources" }), update() {},
+    }));
+    const rows = [...html.matchAll(/class="stage-lane-resource signal (\w+)"[^>]*>.*?<strong>(.*?)<\/strong>/gs)]
+        .map(([, tone, name]) => [tone, name]);
+
+    assert.deepEqual(rows, [
+        ["green", "Преподаватель free"], ["green", "Преподаватель also-free"],
+        ["yellow", "Преподаватель gap"], ["yellow", "Преподаватель warning"], ["red", "Преподаватель busy"],
+        ["green", "Корпус №2 · ауд. 201"], ["green", "Корпус №3 · ауд. 201"],
+        ["yellow", "Корпус не указан · Аудитория gap"], ["yellow", "Корпус не указан · Аудитория warning"],
+        ["red", "Корпус не указан · Аудитория busy"],
+    ]);
 });
 
 test("removal warnings use assignments on the dates being removed", async (t) => {

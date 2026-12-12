@@ -11,6 +11,7 @@ import {
     SECTION_GROUPS,
     hasSingleSectionAction,
     perm,
+    permsFor,
     purchasePerm,
     sectionToggleAction,
     summarizePermissions,
@@ -69,7 +70,9 @@ const SectionsPicker: FC<{ value: string[]; onChange: (codes: string[]) => void 
         {SECTION_GROUPS.map((group) => {
             const sections = SECTIONS.filter((s) => s.group === group);
             const opened = sections.filter((s) =>
-                value.includes(perm(s.key, sectionToggleAction(s.key))),
+                hasSingleSectionAction(s.key)
+                    ? permsFor(s.key).some((code) => value.includes(code))
+                    : value.includes(perm(s.key, PermissionAction.FETCH)),
             ).length;
             return (
                 <section key={group} className="rounded-lg border">
@@ -94,7 +97,7 @@ const SectionsPicker: FC<{ value: string[]; onChange: (codes: string[]) => void 
                             if (hasSingleSectionAction(section.key)) {
                                 const action = sectionToggleAction(section.key);
                                 const code = perm(section.key, action);
-                                const enabled = value.includes(code) || (action === PermissionAction.FETCH && canPost);
+                                const enabled = permsFor(section.key).some((permission) => value.includes(permission));
                                 return (
                                     <li key={section.key} className="flex items-center gap-3 px-3 py-2.5">
                                         <Switch

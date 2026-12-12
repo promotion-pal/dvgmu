@@ -10,9 +10,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { schedulaClient } from "./schedula.api";
 import { usePlannerQuery } from "./schedula-planner.fn";
 import { audienceName, roomCapacityLabel } from "./schedula-planner.utils";
-import { eventTime } from "./schedula.utils";
+import { eventTime, roomLabel } from "./schedula.utils";
 import { assignCycleResource, commonCycleDates, cycleDayDates, jointCycleResources, sameCycleResources, peakCycleAttendance, type CycleResourceInput } from "./schedula-cycles.utils";
 import { SchedulaTransferDialog } from "./schedula-transfer-request.ui";
+import { SchedulaRoomAllocations } from "./schedula-room-allocations.ui";
 
 type Kind = "teacher" | "rooms";
 type Choice = { id: string; label: string; capacity?: number };
@@ -112,7 +113,7 @@ function AssignmentPanel({ cycle, data, departmentId, title, selected, version, 
     const [error, setError] = useState("");
     const [review, setReview] = useState<{ assignments: Assignment[]; confirmation: string; warnings: string[] }>();
     const teacherChoices = data.instructors.map(t => ({ id: t.id, label: t.name || t.id }));
-    const roomChoices = data.rooms.map(r => ({ id: r.id, label: [r.name, r.site?.name].filter(Boolean).join(" · "), capacity: r.capacity }));
+    const roomChoices = data.rooms.map(r => ({ id: r.id, label: roomLabel(r), capacity: r.capacity }));
     const choices = (kind: Kind): Choice[] => kind === "teacher" ? teacherChoices : roomChoices;
     const label = (kind: Kind, ids: string[]) => ids.map(id => {
         const resource = choices(kind).find(t => t.id === id);
@@ -156,23 +157,24 @@ function AssignmentPanel({ cycle, data, departmentId, title, selected, version, 
         setTarget(next);
     };
 
-    const affectedDays = ({ kind, day }: Target) => day ? working.flatMap(item => item.days.filter(d => d.event?.id === day)) :
-        working.flatMap(item => item.days.filter(d => {
-            const override = forCycle(item).overrides?.find(o => o.eventId === d.event?.id);
-            return kind === "teacher" ? override?.instructorId === undefined : override?.rooms === undefined;
-        }));
-    const ratings = (selection: Target) => {
+    const affectedEvents = ({ kind, day }: Target) => working.flatMap(item => item.days.flatMap(({ event }) => {
+        if (!event) return [];
+        if (day) return event.id === day ? [event] : [];
+        const override = forCycle(item).overrides?.find(o => o.eventId === event.id);
+        const inherits = kind === "teacher" ? override?.instructorId === undefined : override?.rooms === undefined;
+        return inherits ? [event] : [];
+    }));
+    const ratings = (kind: Kind, events: Event[]) => {
         const byDate = new Map<string, ResourceOption[][]>();
-        for (const day of affectedDays(selection)) {
-            const event = day.event;
-            const date = event?.details?.date;
-            if (!event || !date) continue;
+        for (const event of events) {
+            const date = event.details?.date;
+            if (!date) continue;
             const assessments = byDate.get(date) ?? [];
             const options = assessment?.[event.id];
-            assessments.push((selection.kind === "teacher" ? options?.instructors : options?.rooms) ?? []);
+            assessments.push((kind === "teacher" ? options?.instructors : options?.rooms) ?? []);
             byDate.set(date, assessments);
         }
-        return scoreChoices(choices(selection.kind), [...byDate.values()]);
+        return scoreChoices(choices(kind), [...byDate.values()]);
     };
     const currentIds = ({ kind, day }: Target) => {
         const item = day ? working.find(c => c.days.some(d => d.event?.id === day)) : working[0];
@@ -211,6 +213,7 @@ function AssignmentPanel({ cycle, data, departmentId, title, selected, version, 
             setSaving(false);
         }
     };
+    const targetEvents = target ? affectedEvents(target) : [];
     return <section className="stage-panel min-w-0 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
             <div><h2>{title}</h2><p className="text-sm text-muted-foreground">{audiences(cycle)}</p></div>
@@ -226,8 +229,9 @@ function AssignmentPanel({ cycle, data, departmentId, title, selected, version, 
         <div className="grid gap-3 sm:grid-cols-2 sm:gap-y-1">{(["teacher", "rooms"] as const).map(kind => {
             const selection = { kind };
             const { ids, mixed } = currentIds(selection);
-            const options = ratings(selection);
-            const required = peakCycleAttendance(affectedDays(selection).flatMap(d => d.event ? [d.event] : []), assessment);
+            const events = affectedEvents(selection);
+            const options = ratings(kind, events);
+            const required = peakCycleAttendance(events, assessment);
             const suggestion = options.find(option => option.available > 0 && (kind === "teacher" ||
                 option.capacity !== undefined && required !== undefined && option.capacity >= required));
             return <div className="grid content-start gap-1 sm:row-span-2 sm:grid-rows-subgrid" key={kind}>
@@ -274,9 +278,9 @@ function AssignmentPanel({ cycle, data, departmentId, title, selected, version, 
                 }))}</tbody></table>
         </div>
         {target && <ResourcePicker key={[target.kind, target.day].join("/")} kind={target.kind} day={target.day}
-            checking={!assessment} checkError={preview?.error} rated={ratings(target)} current={target.suggestedRoom ? [target.suggestedRoom] : currentIds(target).ids}
-            required={peakCycleAttendance(affectedDays(target).flatMap(d => d.event ? [d.event] : []), assessment)}
-            affectedIds={affectedDays(target).flatMap(d => d.event ? [d.event.id] : [])}
+            checking={!assessment} checkError={preview?.error} rated={ratings(target.kind, targetEvents)} current={target.suggestedRoom ? [target.suggestedRoom] : currentIds(target).ids}
+            required={peakCycleAttendance(targetEvents, assessment)}
+            affectedEvents={targetEvents} joint={working.length > 1}
             previewRooms={ids => ({ departmentId, assignments: proposed(target, ids), preview: true, assessResources: true })}
             onChoose={ids => applyChoice(target, ids)}
             onClose={() => setTarget(undefined)} restoreFocus={() => pickerTrigger.current?.focus()} />}
@@ -320,9 +324,10 @@ function scoreChoices(choices: Choice[], days: ResourceOption[][][]) {
     }).sort((a, b) => b.available - a.available || a.warnings.length - b.warnings.length || a.gap - b.gap || a.label.localeCompare(b.label, "ru"));
 }
 
-function ResourcePicker({ kind, day, checking, checkError, rated, current, required, affectedIds, previewRooms, onChoose, onClose, restoreFocus }: {
+function ResourcePicker({ kind, day, checking, checkError, rated, current, required, affectedEvents, joint, previewRooms, onChoose, onClose, restoreFocus }: {
     kind: Kind; day?: string; checking: boolean; checkError?: string; rated: ReturnType<typeof scoreChoices>; current: string[]; onChoose: (ids?: string[]) => void;
-    required?: number; affectedIds: string[]; previewRooms: (ids: string[]) => { departmentId: number; assignments: Assignment[]; preview: true; assessResources: true };
+    required?: number; affectedEvents: Event[]; joint: boolean;
+    previewRooms: (ids: string[]) => { departmentId: number; assignments: Assignment[]; preview: true; assessResources: true };
     onClose: () => void; restoreFocus: () => void;
 }) {
     const [picked, setPicked] = useState(current);
@@ -330,7 +335,14 @@ function ResourcePicker({ kind, day, checking, checkError, rated, current, requi
     const best = rated[0];
     const capacity = rated.reduce((total, option) => total + (picked.includes(option.id) ? option.capacity ?? 0 : 0), 0);
     const preview = usePlannerQuery(schedulaClient.cycleAssign, kind === "rooms" && picked.length > 0 ? previewRooms(picked) : undefined);
-    const roomProblems = [...new Set(affectedIds.map(id => preview?.data?.days[id]?.roomProblem).filter(Boolean))];
+    const roomProblems = [...new Set(affectedEvents.map(e => preview?.data?.days[e.id]?.roomProblem).filter(Boolean))];
+    const allocations = affectedEvents.flatMap(e => {
+        const rooms = preview?.data?.days[e.id]?.roomAllocations;
+        return rooms?.length && e.details ? [{ key: e.id, date: e.details.date, rooms,
+            audience: joint ? e.details.audiences.map(audienceName).join(", ") : undefined }] : [];
+    });
+    const singleRoom = required !== undefined ? rated.find(r =>
+        picked.includes(r.id) && r.total > 0 && r.available === r.total && (r.capacity ?? 0) >= required) : undefined;
     return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" onCloseAutoFocus={event => { event.preventDefault(); restoreFocus(); }}>
             <DialogHeader><DialogTitle>{kindLabel[kind]}</DialogTitle><DialogDescription>
@@ -364,6 +376,8 @@ function ResourcePicker({ kind, day, checking, checkError, rated, current, requi
                 {!!preview?.data?.warnings.length && <ul className="list-disc ps-4 text-muted-foreground">
                     {preview.data.warnings.map(w => <li key={w}>{w}</li>)}</ul>}
             </div>}
+            {kind === "rooms" && picked.length > 1 && <SchedulaRoomAllocations allocations={allocations} singleRoom={singleRoom}
+                onKeepRoom={id => setPicked([id])} />}
             <DialogFooter>
                 <Button variant="ghost" onClick={() => onChoose([])}>Без назначения</Button>
                 {day && <Button variant="outline" onClick={() => onChoose()}>По умолчанию</Button>}

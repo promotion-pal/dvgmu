@@ -1,3 +1,5 @@
+import { Code } from "@connectrpc/connect";
+
 const conflictLabels = new Map([
     ["Площадка уже занята", "Аудитория занята"],
     ["Преподаватель уже занят", "Преподаватель занят"],
@@ -40,4 +42,9 @@ export function customPlacementStart(minute: number | undefined, duration: numbe
     const min = 8 * 60 + 30;
     const max = 22 * 60 + 15 - duration;
     return { min, max, start: minute !== undefined && minute >= min && minute <= max ? minute : undefined };
+}
+
+export function shouldRefreshPlacement(code: Code, roomId?: string) {
+    return code === Code.Aborted || code === Code.FailedPrecondition || code === Code.NotFound ||
+        (code === Code.InvalidArgument && !!roomId);
 }

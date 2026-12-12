@@ -54,6 +54,17 @@ func (s *Storage) RejectStaleChange(ctx context.Context, changeID string) error 
 		}).Error
 }
 
+func (s *Storage) RejectChangesForRemovedWorkloads(ctx context.Context, eventIDs, cycleIDs []string, reason string) error {
+	return s.db.WithContext(ctx).Model(&models.Change{}).
+		Where("status = ? AND (event_id IN ? OR before->>'CycleID' IN ?)", scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING, eventIDs, cycleIDs).
+		Updates(map[string]any{
+			"status":      scheduleenum.ChangeStatus_CHANGE_STATUS_REJECTED,
+			"reviewer_id": "schedula",
+			"decided_at":  time.Now(),
+			"decision":    "Заявка закрыта. " + reason,
+		}).Error
+}
+
 type ChangeAccess struct {
 	UserID      string
 	Office      bool

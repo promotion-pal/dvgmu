@@ -104,7 +104,8 @@ export async function serveCalendar(req: IncomingMessage, res: ServerResponse, a
                 const midnight = Date.parse(event.date + "T00:00:00+10:00");
                 const start = midnight + event.startMinute * 60000;
                 return { id: "schedula:" + event.id, name: event.subject?.name || "Занятие", start: stamp(new Date(start)),
-                    end: stamp(new Date(start + event.durationMinutes * 60000)), location: [event.site, event.room, event.address].filter(Boolean).join(", "),
+                    end: stamp(new Date(start + event.durationMinutes * 60000)),
+                    location: event.roomLabel || [event.site, event.room, event.address].filter(Boolean).join(", "),
                     cancelled: event.status === EventStatus.CANCELLED };
             });
         }

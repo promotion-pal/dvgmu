@@ -234,7 +234,7 @@ func (c catalog) availableSlots(details, original models.Event, from, to time.Ti
 
 func academicStarts(duration int32) []int32 {
 	var starts []int32
-	for start := int32(8*60 + 30); start+duration <= 22*60+15; start += 60 {
+	for start := dayStart; start+duration <= dayEnd; start += 60 {
 		starts = append(starts, start)
 	}
 	return starts

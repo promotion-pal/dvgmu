@@ -113,18 +113,24 @@ func (s *Storage) BindSubject(ctx context.Context, subject string, department in
 	return result.RowsAffected == 1, result.Error
 }
 
-func (s *Storage) ReassignSubject(ctx context.Context, subject models.Subject, expected *int32) (bool, error) {
+func (s *Storage) ReassignSubject(ctx context.Context, subject models.Subject, expectedDepartment *int32, expectedName string) (bool, error) {
 	db := s.db.WithContext(ctx)
 	var previous models.Subject
-	if err := db.Select("id", "department_id").Where("id = ?", subject.ID).Limit(1).Find(&previous).Error; err != nil {
+	if err := db.Select("id", "name", "department_id").Where("id = ?", subject.ID).Limit(1).Find(&previous).Error; err != nil {
 		return false, err
 	}
-	if expected != nil && previous.DepartmentID != *expected && previous.DepartmentID != subject.DepartmentID {
+	if expectedName != "" {
+		same := previous.Name == subject.Name && previous.DepartmentID == subject.DepartmentID
+		expected := previous.Name == expectedName && (expectedDepartment == nil || previous.DepartmentID == *expectedDepartment)
+		if previous.ID == "" || !same && !expected {
+			return false, nil
+		}
+	} else if expectedDepartment != nil && previous.DepartmentID != *expectedDepartment && previous.DepartmentID != subject.DepartmentID {
 		return false, nil
 	}
 	transferred := previous.ID != "" && previous.DepartmentID != subject.DepartmentID
 	if err := db.Exec(`UPDATE workload_items SET department_id = ?, instructor_id = '', revision = revision + 1
-		WHERE subject_id = ? AND (? OR department_id NOT IN (0, ?))`,
+		WHERE subject_id = ? AND deleted_at IS NULL AND (? OR department_id NOT IN (0, ?))`,
 		subject.DepartmentID, subject.ID, transferred, subject.DepartmentID).Error; err != nil {
 		return false, err
 	}
@@ -133,7 +139,7 @@ func (s *Storage) ReassignSubject(ctx context.Context, subject models.Subject, e
 			(? OR COALESCE((line->>'DepartmentID')::integer, 0) NOT IN (0, ?))
 			THEN jsonb_set(line - 'InstructorID', '{DepartmentID}', to_jsonb(?::integer)) ELSE line END ORDER BY pos) AS disciplines
 		FROM course_plans p CROSS JOIN LATERAL jsonb_array_elements(p.disciplines) WITH ORDINALITY AS d(line,pos)
-		WHERE p.disciplines @> jsonb_build_array(jsonb_build_object('SubjectID', ?::text))
+		WHERE p.deleted_at IS NULL AND p.disciplines @> jsonb_build_array(jsonb_build_object('SubjectID', ?::text))
 		GROUP BY p.id
 	) UPDATE course_plans p SET disciplines = u.disciplines, revision = p.revision + 1
 	FROM updated u WHERE p.id = u.id AND p.disciplines <> u.disciplines`,
@@ -142,7 +148,7 @@ func (s *Storage) ReassignSubject(ctx context.Context, subject models.Subject, e
 	}
 	err := db.Exec(`WITH moved AS (
 		UPDATE events SET department_id = ?, department = '', status = ?, instructor_id = '', other_instructors = NULL,
-			room_id = NULL, shared_resources = NULL, meeting_point = '', change_type = 0, revision = revision + 1, updated_at = now()
+			room_id = NULL, lecture_hall_assigned = false, shared_resources = NULL, meeting_point = '', change_type = 0, revision = revision + 1, updated_at = now()
 		WHERE subject_id = ? AND deleted_at IS NULL AND status IN ? AND (? OR department_id NOT IN (0, ?))
 		RETURNING id, cycle_id
 	), reset_cycles AS (

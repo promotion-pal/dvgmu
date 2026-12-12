@@ -84,6 +84,11 @@ func TestSlotChangeReview(t *testing.T) {
 		return result.Msg.Change
 	}
 	change := submit()
+	if _, err := client.SubjectDelete(ctx, signed(&rpc.SubjectDeleteRequest{
+		SubjectId: "subject", ExpectedName: catalog.Subjects[0].Name, ExpectedDepartmentId: plannerDepartment,
+	}, as("admin"))); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("delete subject referenced by pending slot request: %v", err)
+	}
 	if change.Before != nil || change.After.Id != "" || change.After.Details.ExpectedAttendance != 20 || !slices.Equal(change.ReviewRoute, []enums.ChangeStage{
 		enums.ChangeStage_CHANGE_STAGE_DEPARTMENT, enums.ChangeStage_CHANGE_STAGE_DEANERY, enums.ChangeStage_CHANGE_STAGE_SCHEDULING,
 	}) {

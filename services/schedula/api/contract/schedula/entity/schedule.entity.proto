@@ -16,6 +16,7 @@ message Subject {
   string name = 2;
   int32 department_id = 3;
   optional int32 expected_department_id = 4;
+  string expected_name = 5;
 }
 
 message Site {
@@ -35,6 +36,7 @@ message Room {
   int32 opens_at = 6;
   int32 closes_at = 7;
   bool remote = 8;
+  string room_number = 9;
 }
 
 message Audience {
@@ -117,6 +119,7 @@ message Event {
   repeated RoomAllocation room_allocations = 13;
   repeated string assignment_warnings = 14;
   string cycle_id = 15;
+  bool lecture_hall_assigned = 16;
 }
 
 message RoomAllocation { Room room = 1; int32 seats = 2; }
@@ -125,6 +128,8 @@ message PublicOption {
   string id = 1;
   string name = 2;
   string site_id = 3;
+  string room_number = 4;
+  string location = 5;
 }
 
 message PublicEvent {
@@ -141,6 +146,7 @@ message PublicEvent {
   string address = 11;
   contract.schedula.enum.ChangeType change = 12;
   bool remote = 13;
+  string room_label = 14;
 }
 
 message EventReference {

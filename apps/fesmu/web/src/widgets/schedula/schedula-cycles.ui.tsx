@@ -13,7 +13,7 @@ import { Input } from "@/shared/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { schedulaClient } from "./schedula.api";
 import { usePlannerQuery } from "./schedula-planner.fn";
-import { audienceName, departments, removalAssignmentWarning } from "./schedula-planner.utils";
+import { audienceName, departments, removalAssignmentWarning, workloadAudienceFilter } from "./schedula-planner.utils";
 import { addDays, eventRoomsLabel, eventTime, isSunday, readTime, scheduleDate, timeLabel, today, workloadFacultyFilter, workloadSearch } from "./schedula.utils";
 import { workloadRemaining } from "./schedula-lecture.utils";
 import { availableCycleStarts, availableCycleWorkload, cycleDateRange, cycleDates, cycleDayStart, cycleGroupBlocker, cyclePlanAt, cycleWorkloadKey, maxCycleHours, type CycleTimingPlan } from "./schedula-cycles.utils";
@@ -25,8 +25,8 @@ const cycleStartLabel = new Intl.DateTimeFormat("ru-RU", { weekday: "short", day
 const monthLabel = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" });
 const groupLabel = (item: WorkloadItem) => item.audiences.map(audienceName).join(", ");
 const ref = ({ id, revision }: Pick<WorkloadItem, "id" | "revision">) => ({ id, revision });
-const options = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru", { numeric: true })).map(value => ({ value, label: value }));
-const cycleGroupsLabel = (items: WorkloadItem[]) => options(items.flatMap(item => item.audiences.map(audienceName))).map(option => option.label).join(", ");
+const cycleGroupsLabel = (items: WorkloadItem[]) => [...new Set(items.flatMap(item => item.audiences.map(audienceName)))]
+    .sort((a, b) => a.localeCompare(b, "ru", { numeric: true })).join(", ");
 const cycleCalendarBatchSize = 370;
 
 async function fetchCycleBusyDays({ termId, workloadIds }: Pick<CyclesFetchRequest, "termId" | "workloadIds">, request: { signal: AbortSignal }) {
@@ -94,9 +94,8 @@ function OfficeCycles({ data, term, version, params, update, reload }: {
     const subjects = new Map(data.subjects.map(s => [s.id, s.name]));
     const placements = new Map(data.cycles.flatMap(c => c.workloads.map(item => [item.id, c] as const)));
     const { options: faculties, rows: facultyRows } = workloadFacultyFilter(data.workload, faculty);
-    const courses = facultyRows.filter(i => !course || i.audiences.some(a => String(a.course) === course));
-    const groups = courses.filter(i => !group || i.audiences.some(a => a.group === group));
-    const rows = groups.filter(i => !subject || i.subjectId === subject);
+    const { courses, groups, rows: groupRows } = workloadAudienceFilter(facultyRows, course, group);
+    const rows = groupRows.filter(i => !subject || i.subjectId === subject);
     const savedIds = saved?.data === data ? saved.ids : [];
     const placed = new Map<Cycle, WorkloadItem>();
     for (const item of rows) {
@@ -113,16 +112,16 @@ function OfficeCycles({ data, term, version, params, update, reload }: {
     const subjectName = (item: WorkloadItem) => subjects.get(item.subjectId) ?? item.subjectId;
     return <div className="stage-layout cycle-layout cycle-office">
         <aside className="stage-panel">
-            <h2>Реестр нагрузки</h2>
+            <h2>Нагрузка семестра</h2>
             <div className="mt-2 grid gap-2">
                 {faculties.length > 0 && <CommonFilterSelect compact searchable label="Факультет" value={faculty} allLabel="Все факультеты"
                     options={faculties} onChange={v => { setFaculty(v); setCourse(undefined); setGroup(undefined); setSubject(undefined); }} />}
                 <CommonFilterSelect compact searchable label="Курс" value={course} allLabel="Все курсы"
-                    options={options(facultyRows.flatMap(i => i.audiences.map(a => String(a.course))))} onChange={v => { setCourse(v); setGroup(undefined); setSubject(undefined); }} />
+                    options={courses} onChange={v => { setCourse(v); setGroup(undefined); setSubject(undefined); }} />
                 <CommonFilterSelect compact searchable label="Группа" value={group} allLabel="Все группы"
-                    options={options(courses.flatMap(i => i.audiences.map(a => a.group)))} onChange={v => { setGroup(v); setSubject(undefined); }} />
+                    options={groups} onChange={v => { setGroup(v); setSubject(undefined); }} />
                 <CommonFilterSelect compact searchable label="Дисциплина" value={subject} allLabel="Все дисциплины"
-                    options={[...new Set(groups.map(i => i.subjectId))].map(value => ({ value, label: subjects.get(value) ?? value }))} onChange={setSubject} />
+                    options={[...new Set(groupRows.map(i => i.subjectId))].map(value => ({ value, label: subjects.get(value) ?? value }))} onChange={setSubject} />
             </div>
             <div className="stage-palette">{Array.from(registry, ([key, items]) => {
                 const item = items[0];

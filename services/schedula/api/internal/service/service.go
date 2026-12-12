@@ -42,6 +42,7 @@ type Actor struct {
 	CanReviewTransfers    bool
 	CanEditCatalog        bool
 	CanReadRoomDirectory  bool
+	CanImportRooms        bool
 	CanViewReports        bool
 	CanViewFeedback       bool
 	ChangeReviewOnly      bool
@@ -67,6 +68,7 @@ func (a Actor) CanOpenChangeQueue() bool {
 
 type Service struct {
 	publicArchiveTerms []string
+	lectureHallIDs     []string
 	store              *storage.Storage
 	location           *time.Location
 	groups             GroupsFetch
@@ -182,13 +184,16 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 func validateDraftDates(ctx context.Context, tx *storage.Storage, events []models.Event) error {
 	var dates []time.Time
 	groups := map[string]bool{}
-	var instructors []string
+	var instructors, rooms []string
 	for _, event := range events {
 		if reason := event.Room.Unavailable(event.Date); reason != "" {
 			return connect.NewError(connect.CodeFailedPrecondition, errors.New(reason))
 		}
 		if event.Date != nil {
 			dates = append(dates, *event.Date)
+			if event.Timed() && event.RoomID != nil && !event.Room.Remote() && !slices.Contains(rooms, *event.RoomID) {
+				rooms = append(rooms, *event.RoomID)
+			}
 			for _, id := range event.InstructorIDs() {
 				if !slices.Contains(instructors, id) {
 					instructors = append(instructors, id)
@@ -204,6 +209,24 @@ func validateDraftDates(ctx context.Context, tx *storage.Storage, events []model
 	}
 	if len(dates) == 0 {
 		return nil
+	}
+	if len(rooms) > 0 {
+		reservations, err := tx.PlannerEvents(ctx, dates, nil, nil, rooms)
+		if err != nil {
+			return err
+		}
+		byDay := eventsByDate(reservations)
+		for _, event := range events {
+			if !event.Timed() || event.RoomID == nil {
+				continue
+			}
+			for _, other := range byDay[*event.Date] {
+				if other.LectureHallAssigned && other.ID != event.ID && other.RoomID != nil &&
+					*other.RoomID == *event.RoomID && eventsOverlap(event, other) {
+					return planConflict(other.Date.Format(time.DateOnly) + " · " + lockedLectureHall)
+				}
+			}
+		}
 	}
 	var names []string
 	for group := range groups {

@@ -5,7 +5,6 @@ import (
 
 	"dvgmu/schedula/internal/curriculum"
 	"dvgmu/schedula/internal/domain/models"
-	scheduleenum "fesmu/contract/schedula/enum"
 )
 
 func (s *Storage) Faculties(ctx context.Context) ([]curriculum.Faculty, error) {
@@ -14,10 +13,40 @@ func (s *Storage) Faculties(ctx context.Context) ([]curriculum.Faculty, error) {
 	return rows, err
 }
 
-func (s *Storage) CoursePlans(ctx context.Context, term string) ([]curriculum.CoursePlan, error) {
+func (s *Storage) CoursePlans(ctx context.Context, term, faculty string, course int32) ([]curriculum.CoursePlan, error) {
+	query := s.db.WithContext(ctx).Where("term_id = ?", term)
+	if faculty != "" {
+		query = query.Where("faculty_id = ?", faculty)
+	}
+	if course != 0 {
+		query = query.Where("course = ?", course)
+	}
 	var rows []curriculum.CoursePlan
-	err := s.db.WithContext(ctx).Where("term_id = ?", term).Order("faculty_id, course").Find(&rows).Error
+	err := query.Order("faculty_id, course").Find(&rows).Error
 	return rows, err
+}
+
+func (s *Storage) CoursePlanForDeletion(ctx context.Context, id string) (curriculum.CoursePlan, error) {
+	var plan curriculum.CoursePlan
+	err := s.db.WithContext(ctx).Unscoped().Take(&plan, "id = ?", id).Error
+	return plan, err
+}
+
+func (s *Storage) DeleteCoursePlan(ctx context.Context, plan string) error {
+	db := s.db.WithContext(ctx)
+	if err := db.Where("course_plan_id = ?", plan).Delete(&models.AcademicPeriod{}).Error; err != nil {
+		return err
+	}
+	if err := db.Where("course_plan_id = ?", plan).Delete(&models.WorkloadItem{}).Error; err != nil {
+		return err
+	}
+	return db.Where("id = ?", plan).Delete(&curriculum.CoursePlan{}).Error
+}
+
+func (s *Storage) PlanWorkloadIDs(ctx context.Context, plan string) ([]string, error) {
+	var ids []string
+	err := s.db.WithContext(ctx).Model(&models.WorkloadItem{}).Where("course_plan_id = ?", plan).Pluck("id", &ids).Error
+	return ids, err
 }
 
 func (s *Storage) SaveFaculty(ctx context.Context, f *curriculum.Faculty) error {
@@ -41,7 +70,7 @@ func (s *Storage) PlanWorkloads(ctx context.Context, plan string) ([]models.Work
 }
 
 func (s *Storage) RemovePlanWorkload(ctx context.Context, row models.WorkloadItem) (bool, error) {
-	result := s.db.WithContext(ctx).Where("course_plan_id = ? AND NOT EXISTS (SELECT 1 FROM workload_charges WHERE workload_id = workload_items.id)", row.CoursePlanID).Delete(&row)
+	result := s.db.WithContext(ctx).Unscoped().Where("course_plan_id = ? AND NOT EXISTS (SELECT 1 FROM workload_charges WHERE workload_id = workload_items.id)", row.CoursePlanID).Delete(&row)
 	return result.RowsAffected == 1, result.Error
 }
 
@@ -57,10 +86,8 @@ func (s *Storage) ReplacePlanPeriods(ctx context.Context, plan string, adopted [
 }
 
 func (s *Storage) PlanPlacementOutside(ctx context.Context, p curriculum.CoursePlan) (bool, error) {
-	var exists bool
-	err := s.db.WithContext(ctx).Raw(`SELECT EXISTS (SELECT 1 FROM workload_items w JOIN workload_charges ch ON ch.workload_id=w.id
-		JOIN events e ON e.id=ch.event_id WHERE w.course_plan_id=? AND e.deleted_at IS NULL AND e.status IN ? AND (e.date < ? OR e.date > ?))`, p.ID, []scheduleenum.EventStatus{scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED}, p.DateFrom, p.DateTo).Scan(&exists).Error
-	return exists, err
+	query := s.db.Where("w.course_plan_id = ?", p.ID)
+	return s.placementOutside(ctx, query, p.DateFrom, p.DateTo)
 }
 
 func (s *Storage) InheritedPeriods(ctx context.Context, ids []string) ([]models.AcademicPeriod, error) {

@@ -56,10 +56,10 @@ func roomOccupancy(event models.Event, room models.Room, occupied []models.Event
 
 func roomOccupancyBlocker(room models.Room, free int32, atLimit bool) string {
 	if atLimit {
-		return "Недоступна · " + room.Name + " · одновременно идут две пары"
+		return "Недоступна · " + roomLabel(room) + " · одновременно идут две пары"
 	}
 	if room.Capacity > 0 && free == 0 {
-		return "Недоступна · " + room.Name + " · все места заняты"
+		return "Недоступна · " + roomLabel(room) + " · все места заняты"
 	}
 	return ""
 }
@@ -117,7 +117,7 @@ func (c catalog) checkSlot(event models.Event, occupied []models.Event, scope sl
 	for _, part := range roomParts(event) {
 		seats += int64(part.ExpectedAttendance)
 		if len(event.Allocations) > 0 && part.Room.Capacity <= 0 {
-			issues = append(issues, &pb.Issue{Type: enums.IssueType_ISSUE_TYPE_CAPACITY, Event: event.Reference(), Message: "Неизвестна вместимость аудитории " + part.Room.Name})
+			issues = append(issues, &pb.Issue{Type: enums.IssueType_ISSUE_TYPE_CAPACITY, Event: event.Reference(), Message: "Неизвестна вместимость помещения «" + roomLabel(part.Room) + "»"})
 		}
 		for _, issue := range c.checkRoom(part, others, scope) {
 			key := [3]string{issue.Type.String(), issue.Message, issue.ConflictingEvent.GetId()}

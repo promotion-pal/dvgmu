@@ -130,7 +130,8 @@ export function SchedulaEditor({ catalog, event, fromWorkload, canEdit, canPubli
                             options={[{ value: "", label: "Без назначения" }, ...catalog.instructors.map((item) => ({ value: item.id, label: item.name }))]} />}
                         <Field label="Кафедра"><Input name="department" readOnly={!!event.departmentId} defaultValue={eventDepartment(event)} /></Field>
                         <SchedulaDateField label="Дата" value={day} disabled={disabled} clearable excludeSunday onChange={(next) => { edit(); setDay(next); }} />
-                        <SchedulaSelect label="Длительность занятия" disabled={!!assigned} value={duration} onChange={setDuration}
+                        <SchedulaSelect label="Длительность занятия" disabled={assignmentDisabled} value={duration}
+                            onChange={(next) => { edit(); setDuration(next); }}
                             options={[
                                 ...(initial && !catalog.academicDurations.includes(initial.durationMinutes) ? [{ value: initial.durationMinutes,
                                     label: `${durationLabel(initial.durationMinutes)} · по сохранённому расписанию` }] : []),
@@ -149,7 +150,7 @@ export function SchedulaEditor({ catalog, event, fromWorkload, canEdit, canPubli
                     <fieldset disabled={busy || !canEdit || !!assigned} className="space-y-2">
                         <legend className="mb-2 text-sm font-semibold">Группы</legend>
                         {audiences.map((a) => <div key={a.id} className="grid gap-2 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end">
-                            <SchedulaGroupFields groups={catalog.studentGroups} initial={a} suffix={`-${a.id}`} />
+                            <SchedulaGroupFields groups={catalog.studentGroups} initial={a} suffix={`-${a.id}`} onChange={edit} />
                             {audiences.length > 1 && <Button type="button" size="icon-sm" variant="ghost" aria-label="Удалить группу" onClick={() => {
                                 edit();
                                 setAudiences((items) => items.filter((item) => item.id !== a.id));

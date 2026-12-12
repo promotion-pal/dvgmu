@@ -29,11 +29,12 @@ test("the regular planner previews a senior-course lecture and excludes a junior
     const dateFrom = "2026-09-01";
     const dateTo = "2027-01-31";
     const primary = {
-        id: "shared", revision: 3, termId: "term", subjectId: "biochem", departmentId: 30, type: 1,
+        id: "shared", revision: 3, termId: "term", subjectId: "biochem", departmentId: 30, type: 1, coursePlanId: "plan",
         audiences: [{ group: "401", course: 4 }, { group: "402", course: 4 }],
         dateFrom, dateTo, hoursPerClass: 2, durationMinutes: 100, plannedHours: 8, draftHours: 2, publishedHours: 0,
     };
     const single = { ...primary, id: "single", revision: 1, audiences: primary.audiences.slice(0, 1) };
+    const second = { ...single, id: "second", audiences: primary.audiences.slice(1) };
     const cycle = { ...single, id: "cycle", type: 12, subjectId: "junior-cycle", audiences: [{ group: "101", course: 1 }] };
     const catalog = { terms: [{ id: "term", name: "Семестр", dateFrom, dateTo }],
         subjects: [{ id: "biochem", name: "Биохимия", departmentId: 30 }] };
@@ -45,7 +46,7 @@ test("the regular planner previews a senior-course lecture and excludes a junior
             enforce: "pre",
             transform(_, id) {
                 if (id.endsWith("/schedula.fn.ts")) return `
-                    const items = ${JSON.stringify([cycle, single, primary])};
+                    const items = ${JSON.stringify([cycle, single, second, primary])};
                     export const useSchedulaWorkload = () => ({ state: { items }, version: 0, loading: false, reload() {} });
                 `;
                 if (id.endsWith("/schedula-planner.fn.ts")) return `
@@ -55,7 +56,14 @@ test("the regular planner previews a senior-course lecture and excludes a junior
                         if (method === schedulaClient.catalogFetch) return { data: { catalog: ${JSON.stringify(catalog)} } };
                         if (method === schedulaClient.groupWeekFetch && request) {
                             gridRequests.push(request);
-                            return { data: { days: [] } };
+                            return { data: { days: request.day.additionalWorkloads.length ? [{
+                                weekday: 1, dates: ["2026-09-07"], bestStart: 565,
+                                events: [{ id: "booked", subject: { name: "Анатомия" }, assignmentWarnings: [],
+                                    details: { type: 1, date: "2026-09-07", startMinute: 510, durationMinutes: 45,
+                                        audiences: [{ group: "401" }, { group: "402" }, { group: "403" }] } }],
+                                slots: [{ start: 510, blocker: "Занята" }, { start: 555, blocker: "Короткий перерыв" },
+                                    { start: 565, idle: 10 }, { start: 730, idle: 175 }],
+                            }] : [] } };
                         }
                     }
                 `;
@@ -65,10 +73,11 @@ test("the regular planner previews a senior-course lecture and excludes a junior
     t.after(() => vite.close());
     const { SchedulaEducation } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-education.ui.tsx");
     const { gridRequests } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.fn.ts");
-    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaEducation, {
-        allowed: [], params: new URLSearchParams("workload=term&workloadItem=shared&stream=shared"),
+    const render = (workloadItem: string, stream: string) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaEducation, {
+        allowed: [], params: new URLSearchParams({ workload: "term", workloadItem, stream, gridGroup: "401" }),
         update() {}, canPublish: false, canEditCatalog: false,
     })));
+    const html = render("shared", "shared");
     assert.match(html, /401, 402/);
     assert.doesNotMatch(html, /junior-cycle/);
     assert.match(html, /Остаток 6 ак\. ч\./);
@@ -76,6 +85,75 @@ test("the regular planner previews a senior-course lecture and excludes a junior
     assert.equal(gridRequests[0].day.workloadId, primary.id);
     assert.equal(gridRequests[0].day.revision, primary.revision);
     assert.deepEqual(gridRequests[0].day.additionalWorkloads, []);
+    assert.ok(!gridRequests[0].group);
+
+    await t.test("the grid shows the entire selected stream even with a group in an old link", () => {
+        const stream = render("single", "single,second");
+        const request = gridRequests.at(-1);
+        assert.equal(request.day.workloadId, single.id);
+        assert.deepEqual(request.day.additionalWorkloads, [{ id: second.id, revision: second.revision }]);
+        assert.ok(!request.group);
+        assert.doesNotMatch(stream, /Сетка группы/);
+        assert.match(stream, /Простой выбранных групп/);
+        assert.match(stream, /<small>401, 402 ·/);
+        assert.doesNotMatch(stream, /403/);
+        for (const tone of ["red", "yellow", "green"]) assert.match(stream, new RegExp(`<td[^>]*class="signal ${tone}"`));
+
+        assert.match(render("second", "second"), /Простой группы 402/);
+        assert.equal(gridRequests.at(-1).group, "402");
+    });
+});
+
+test("the workload registry shows only manual rows, including when opened from an old link", async (t) => {
+    const term = { id: "term", name: "Осенний семестр", dateFrom: "2026-09-01", dateTo: "2027-01-31" };
+    const nextTerm = { ...term, id: "next", name: "Весенний семестр", dateFrom: "2027-02-01", dateTo: "2027-06-30" };
+    const manual = {
+        id: "manual-row", termId: term.id, subjectId: "manual", departmentId: 30, type: 2,
+        audiences: [{ group: "401", course: 4 }], plannedHours: 8, draftHours: 0, publishedHours: 8, hoursPerClass: 2, durationMinutes: 100,
+    };
+    const planned = { ...manual, id: "planned-row", subjectId: "planned", coursePlanId: "plan", facultyName: "Лечебный факультет", publishedHours: 0 };
+    const items = [planned, manual, { ...planned, id: "next-row", termId: nextTerm.id }];
+    const catalog = { catalog: { subjects: [
+        { id: "manual", name: "Ручная позиция", departmentId: 30 }, { id: "planned", name: "Плановая позиция", departmentId: 30 },
+    ] } };
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
+        optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
+        plugins: [{
+            name: "schedula-registry-test-data",
+            enforce: "pre",
+            transform(_, id) {
+                if (id.endsWith("/schedula.fn.ts")) return `
+                    const items = ${JSON.stringify(items)};
+                    export const useSchedulaWorkload = termId => ({ state: { items: items.filter(item => item.termId === termId) }, reload() {} });
+                `;
+            },
+        }],
+    });
+    t.after(() => vite.close());
+    const { WorkloadRegistry } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-workload.ui.tsx");
+    const render = (activeTerm = term, selectedRowId: string | null = null) => {
+        const query = new URLSearchParams({ workload: activeTerm.id, workloadFaculty: planned.facultyName });
+        if (selectedRowId) query.set("workloadItem", selectedRowId);
+        return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [`/lk/schedula/workload?${query}`] },
+            createElement(WorkloadRegistry, { catalog, term: activeTerm, terms: [term, nextTerm], selectedRowId, refreshCatalog() {} })));
+    };
+
+    const registry = render();
+    assert.match(registry, /Ручная позиция/);
+    assert.match(registry, /Изменить/);
+    assert.match(registry, /Удалить нагрузку/);
+    assert.match(registry, /Открыть шахматку/);
+    assert.match(registry, /Учебные планы/);
+    assert.match(registry, /Вся нагрузка из реестра распределена/);
+    assert.doesNotMatch(registry, /Плановая позиция|План курса|Все факультеты/);
+    assert.match(render(term, manual.id), /Ручная позиция/);
+    const oldLink = render(term, planned.id);
+    assert.match(oldLink, /Позиция не найдена в реестре/);
+    assert.doesNotMatch(oldLink, /Плановая позиция|Изменить|Удалить нагрузку/);
+    const empty = render(nextTerm);
+    assert.match(empty, /В реестре пока нет нагрузки на этот семестр/);
+    assert.doesNotMatch(empty, /Плановая позиция|Вся нагрузка из реестра распределена/);
 });
 
 test("returning to the planner keeps the lecture selection", async (t) => {
@@ -106,6 +184,22 @@ test("the faculty filter includes cycles and regular work and keeps unassigned r
     assert.deepEqual(workloadFacultyFilter(items, cycle.facultyName), { options, rows: [cycle, regular] });
     assert.deepEqual(workloadFacultyFilter(items, "Другой факультет"), { options, rows: [] });
     assert.deepEqual(workloadFacultyFilter([unassigned]), { options: [], rows: [unassigned] });
+});
+
+test("workload course and group filters match the same audience", async (t) => {
+    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
+    t.after(() => vite.close());
+    const { workloadAudienceFilter } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.utils.ts");
+    const mixed = { audiences: [{ group: "301", course: 3 }, { group: "401", course: 4 }] };
+    const courseFour = { audiences: [{ group: "401", course: 4 }, { group: "402", course: 4 }] };
+    const items = [mixed, courseFour];
+    assert.deepEqual(workloadAudienceFilter(items, "4", "301"), {
+        courses: [{ value: "3", label: "3" }, { value: "4", label: "4" }],
+        groups: [{ value: "401", label: "401" }, { value: "402", label: "402" }],
+        rows: [],
+    });
+    assert.deepEqual(workloadAudienceFilter(items, "4", "401").rows, items);
+    assert.deepEqual(workloadAudienceFilter(items, undefined, "301").rows, [mixed]);
 });
 
 test("the lecture picker keeps explicitly checked workloads visible outside the current filters", async (t) => {

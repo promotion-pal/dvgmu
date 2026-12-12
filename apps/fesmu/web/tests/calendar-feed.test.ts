@@ -31,17 +31,20 @@ test("calendar subscription preserves identity, scopes groups and reflects moves
             }, "https://example.test");
             return result;
         }
-        const event = { id: "evt", date: "2026-11-24", subject: { name: "Анатомия, практика" }, startMinute: 600, durationMinutes: 90 };
+        const event = { id: "evt", date: "2026-11-24", subject: { name: "Анатомия, практика" }, startMinute: 600, durationMinutes: 90,
+            site: "Корпус №2", room: "Аудитория №201", roomLabel: "Корпус №2 · ауд. 201, Корпус №3 · ауд. 201" };
         upstream = { events: [event] };
         const first = await read("group/401");
         assert.equal(first.status, 200);
         assert.match(first.body, /DTSTART:20261124T000000Z/);
         assert.match(first.body, /Анатомия\\, практика/);
+        assert.match(first.body.replaceAll("\r\n ", ""), /LOCATION:Корпус №2 · ауд\. 201\\, Корпус №3 · ауд\. 201/);
         assert.match(requests[0], /PublicScheduleFetch.*"group":"401"/);
         assert.match(requests[0], /"omitFilterOptions":true/);
-        upstream = { events: [{ ...event, date: "2026-11-25", status: "EVENT_STATUS_CANCELLED" }] };
+        upstream = { events: [{ ...event, roomLabel: undefined, date: "2026-11-25", status: "EVENT_STATUS_CANCELLED" }] };
         const changed = await read("group/401");
         assert.match(changed.body, /STATUS:CANCELLED/);
+        assert.match(changed.body, /LOCATION:Корпус №2\\, Аудитория №201/);
         assert.equal(changed.body.match(/UID:.+/)?.[0], first.body.match(/UID:.+/)?.[0]);
         assert.doesNotMatch(changed.body, /DTSTART:20261124/);
 

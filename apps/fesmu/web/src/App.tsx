@@ -86,6 +86,11 @@ function App() {
           </Route>
           <Route element={<AllowSection section={PermissionSection.SCHEDULE_DRAFTS} />}>
             <Route path={ROUTE.SCHEDULA_WORKLOAD} element={<SchedulaWorkloadPage />} />
+          </Route>
+          <Route element={<PermissionGate permissions={[
+            ...permsFor(PermissionSection.SCHEDULE_DRAFTS),
+            ...permsFor(PermissionSection.SCHEDULE_CATALOG, PermissionAction.POST),
+          ]}><Outlet /></PermissionGate>}>
             <Route path={ROUTE.SCHEDULA_SUBJECTS} element={<SchedulaWorkloadPage />} />
           </Route>
           <Route path={ROUTE.SCHEDULA_TERMS} element={<SchedulaTermsPage />} />

@@ -12,15 +12,6 @@ import (
 	scheduleenum "fesmu/contract/schedula/enum"
 )
 
-type Group struct {
-	Code    string
-	Course  int32
-	Count   int32
-	Faculty int32
-}
-
-type GroupsFetch func(context.Context) ([]Group, error)
-
 func (s *Service) Completeness(ctx context.Context, termID string) ([]*pb.CompletenessGap, error) {
 	term, err := s.store.Term(ctx, termID)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -102,32 +93,4 @@ func (s *Service) Completeness(ctx context.Context, termID string) ([]*pb.Comple
 		}
 	}
 	return gaps, nil
-}
-
-func attendance(event models.Event, groups []Group) models.Event {
-	if event.ExpectedAttendance == 0 {
-		event.ExpectedAttendance = audienceAttendance(event.Audiences, groups, nil)
-	}
-	return event
-}
-
-func audienceAttendance(audiences []models.Audience, groups []Group, subgroups map[[2]string]int32) int32 {
-	var count int32
-	for _, a := range audiences {
-		var groupCount int32
-		if a.Subgroup != "" {
-			groupCount = subgroups[[2]string{a.Group, a.Subgroup}]
-		} else {
-			for _, group := range groups {
-				if group.Code == a.Group && (group.Course == 0 || group.Course == a.Course) {
-					groupCount += group.Count
-				}
-			}
-		}
-		if groupCount == 0 {
-			return 0
-		}
-		count += groupCount
-	}
-	return count
 }

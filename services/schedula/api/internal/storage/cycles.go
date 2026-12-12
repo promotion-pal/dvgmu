@@ -32,6 +32,12 @@ func (s *Storage) CycleForWorkload(ctx context.Context, id string) (bool, error)
 	return count > 0, err
 }
 
+func (s *Storage) CycleIDsForWorkloads(ctx context.Context, ids []string) ([]string, error) {
+	var cycles []string
+	err := s.db.WithContext(ctx).Model(&models.CycleWorkload{}).Where("workload_id IN ?", ids).Distinct().Pluck("cycle_id", &cycles).Error
+	return cycles, err
+}
+
 func (s *Storage) CycleWorkloads(ctx context.Context, ids []string) ([]models.CycleWorkload, error) {
 	var links []models.CycleWorkload
 	if len(ids) == 0 {

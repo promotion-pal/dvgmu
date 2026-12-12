@@ -45,8 +45,12 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, scope slot
 	if physicalRoom {
 		if reason := event.Room.Unavailable(event.Date); reason != "" {
 			add(scheduleenum.IssueType_ISSUE_TYPE_AVAILABILITY, reason, nil)
+		} else if event.LectureHallAssigned && event.Room.Site.Archived {
+			add(scheduleenum.IssueType_ISSUE_TYPE_AVAILABILITY, "Площадка лекционного зала находится в архиве", nil)
 		}
-		if event.DepartmentID != 0 && len(event.Audiences) > 1 && event.Room.Capacity <= 0 {
+		if event.LectureHallAssigned && event.Room.Capacity <= 0 {
+			add(scheduleenum.IssueType_ISSUE_TYPE_CAPACITY, "Не указана вместимость лекционного зала", nil)
+		} else if event.DepartmentID != 0 && len(event.Audiences) > 1 && event.Room.Capacity <= 0 {
 			add(scheduleenum.IssueType_ISSUE_TYPE_CAPACITY, "Для совместного занятия укажите вместимость аудитории", nil)
 		}
 		if event.Room.Capacity > 0 && event.ExpectedAttendance > event.Room.Capacity {
@@ -71,15 +75,12 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, scope slot
 	}
 	for _, audience := range event.Audiences {
 		if problem := c.periodProblem(event, audience); problem != "" {
-			label := audience.Group
-			if audience.Subgroup != "" {
-				label += " / " + audience.Subgroup
-			}
-			add(scheduleenum.IssueType_ISSUE_TYPE_AVAILABILITY, label+": "+problem, nil)
+			add(scheduleenum.IssueType_ISSUE_TYPE_AVAILABILITY, audienceLabel(audience)+": "+problem, nil)
 		}
 	}
 	start, end := *event.StartMinute, event.EndMinute()
-	for _, id := range event.InstructorIDs() {
+	instructors := event.InstructorIDs()
+	for _, id := range instructors {
 		if problem := instructorLimit(event, id, events); problem != "" {
 			add(scheduleenum.IssueType_ISSUE_TYPE_INSTRUCTOR, problem, nil)
 		}
@@ -111,22 +112,22 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, scope slot
 			}
 			return other.Reference()
 		}
-		commonTeachers := slices.DeleteFunc(event.InstructorIDs(), func(id string) bool { return !other.HasInstructor(id) })
-		sameInstructor := len(commonTeachers) > 0
 		sameAudience := sharesAudience(event.Audiences, other.Audiences)
 		if cycleDayConflict(event, other) {
 			add(scheduleenum.IssueType_ISSUE_TYPE_GROUP, cycleDayOccupied, otherReference())
 			sameAudience = false
 		}
 		if intersects(start, end, *other.StartMinute, other.EndMinute()) {
-			if slices.ContainsFunc(commonTeachers, func(id string) bool { return !approvedShare(event, other, "teacher/"+id) }) {
+			if slices.ContainsFunc(instructors, func(id string) bool {
+				return other.HasInstructor(id) && !approvedShare(event, other, "teacher/"+id)
+			}) {
 				add(scheduleenum.IssueType_ISSUE_TYPE_INSTRUCTOR, "Преподаватель уже занят", otherReference())
 			}
 			if sameAudience {
 				add(scheduleenum.IssueType_ISSUE_TYPE_GROUP, "Группа или подгруппа уже занята", otherReference())
 			}
 			if physicalRoom && other.RoomID != nil && *event.RoomID == *other.RoomID {
-				if !approvedShare(event, other, "room/"+*event.RoomID) {
+				if event.LectureHallAssigned || other.LectureHallAssigned || !approvedShare(event, other, "room/"+*event.RoomID) {
 					add(scheduleenum.IssueType_ISSUE_TYPE_ROOM, "Площадка уже занята", otherReference())
 				} else {
 					free, known, atLimit := roomOccupancy(event, event.Room, events)
@@ -144,8 +145,8 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, scope slot
 		if scope.groupBreak && sameAudience && max(start-other.EndMinute(), *other.StartMinute-end) < groupBreak {
 			add(scheduleenum.IssueType_ISSUE_TYPE_GROUP, fmt.Sprintf("Между занятиями группы требуется %d минут", groupBreak), otherReference())
 		}
-		if !(sameAudience || sameInstructor) || event.Room.Remote() || other.Room.Remote() || event.Room.SiteID == "" || other.Room.SiteID == "" ||
-			event.Room.SiteID == other.Room.SiteID {
+		if event.Room.Remote() || other.Room.Remote() || event.Room.SiteID == "" || other.Room.SiteID == "" ||
+			event.Room.SiteID == other.Room.SiteID || !sameAudience && !slices.ContainsFunc(instructors, other.HasInstructor) {
 			continue
 		}
 		first, second := event, other

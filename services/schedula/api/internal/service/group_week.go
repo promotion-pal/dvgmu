@@ -286,7 +286,7 @@ func (s *Service) GroupWeek(ctx context.Context, in *rpc.GroupWeekFetchRequest) 
 		}
 		view = groupDay
 	}
-	groups, err := s.placementGroups(ctx, in.Day)
+	groups, err := s.placementGroups(ctx, in.Day, false)
 	if err != nil {
 		return nil, err
 	}
@@ -294,7 +294,7 @@ func (s *Service) GroupWeek(ctx context.Context, in *rpc.GroupWeekFetchRequest) 
 	if err != nil {
 		return nil, err
 	}
-	if !slices.ContainsFunc(p.base.Audiences, func(a models.Audience) bool { return a.Group == in.Group }) {
+	if in.Group != "" && !slices.ContainsFunc(p.base.Audiences, func(a models.Audience) bool { return a.Group == in.Group }) {
 		return nil, invalid("выберите группу нагрузки")
 	}
 	var resourceDays map[time.Time][]models.Event
@@ -343,7 +343,7 @@ func (s *Service) GroupWeek(ctx context.Context, in *rpc.GroupWeekFetchRequest) 
 				continue
 			}
 			for _, e := range p.occupied[d] {
-				if e.CycleID == nil && slices.ContainsFunc(e.Audiences, func(a models.Audience) bool { return a.Group == in.Group }) {
+				if e.CycleID == nil && (in.Group == "" || slices.ContainsFunc(e.Audiences, func(a models.Audience) bool { return a.Group == in.Group })) {
 					snapshot := eventSnapshot(e, e.Status)
 					snapshot.AssignmentWarnings = resourceWarnings(e, resourceDays[d])
 					day.Events = append(day.Events, snapshot)

@@ -3,11 +3,11 @@ import { Link } from "react-router-dom";
 import { ChevronDownIcon, XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { CommonFilterSelect } from "@/shared/components/filter";
-import { Code, ConnectError } from "@connectrpc/connect";
+import { ConnectError } from "@connectrpc/connect";
 import { toast } from "sonner";
 import { EventStatus, EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
-import { CatalogProjection, type GroupDay, type WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import { CatalogProjection, type GroupDay, type LectureHallsFetchResponse, type WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { CommonError, CommonServiceError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
@@ -16,13 +16,12 @@ import { Textarea } from "@/shared/ui/textarea";
 import { schedulaClient } from "./schedula.api";
 import { useSchedulaWorkload } from "./schedula.fn";
 import { usePlannerQuery } from "./schedula-planner.fn";
-import { audienceName, departments, eventTime, placementDateLabel, placementGapRows, readRhythm, removalAssignmentWarning, weekdays, weekName, weeks, windowLength } from "./schedula-planner.utils";
-import { dateLabel, eventTypes, readTime, scheduleDate, timeLabel, today, workloadDragType, workloadFacultyFilter, workloadSearch } from "./schedula.utils";
+import { audienceName, departments, eventTime, placementDateLabel, placementGapRows, readRhythm, removalAssignmentWarning, roomCapacityLabel, weekdays, weekName, weeks, windowLength, workloadAudienceFilter } from "./schedula-planner.utils";
+import { dateLabel, eventTypes, readTime, roomLabel, scheduleDate, timeLabel, today, workloadDragType, workloadFacultyFilter, workloadSearch } from "./schedula.utils";
 import { SchedulaLecture } from "./schedula-lecture.ui";
 import { selectedLectureRows, workloadRemaining } from "./schedula-lecture.utils";
-import { customPlacementStart, selectedPlacementDates } from "./schedula-placement.utils";
+import { customPlacementStart, selectedPlacementDates, shouldRefreshPlacement } from "./schedula-placement.utils";
 import { SchedulaRemote } from "./schedula-remote.ui";
-import { SchedulaSelect } from "./schedula-select.ui";
 import { isCycleType } from "./schedula-cycles.utils";
 
 interface Props {
@@ -34,10 +33,6 @@ interface Props {
     openDepartment?: (event: Event) => void;
 }
 type Drop = { id: string; weekday: number; start: number; token: string };
-
-function filterOptions(values: string[]) {
-    return [...new Set(values)].sort((a, b) => a.localeCompare(b, "ru", { numeric: true })).map(value => ({ value, label: value }));
-}
 
 export function SchedulaEducation({ allowed, params, update, canPublish, canEditCatalog, openDepartment }: Props) {
     const [version, setVersion] = useState(0);
@@ -61,8 +56,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     const workloadKey = (item: WorkloadItem) => item.type === EventType.LECTURE ? JSON.stringify([item.subjectId, departmentFor(item)]) : item.id;
     const items = state?.items?.filter(i => !isCycleType(i.type)) ?? [];
     const { options: faculties, rows: facultyRows } = workloadFacultyFilter(items, faculty);
-    const courseRows = facultyRows.filter(i => !course || i.audiences.some(a => a.course === Number(course)));
-    const groupRows = courseRows.filter(i => !groupFilter || i.audiences.some(a => a.group === groupFilter && (!course || a.course === Number(course))));
+    const { courses, groups, rows: groupRows } = workloadAudienceFilter(facultyRows, course, groupFilter);
     const rows = groupRows.filter(i => !subject || i.subjectId === subject);
     const palette = new Map<string, WorkloadItem>();
     for (const row of rows) {
@@ -118,10 +112,10 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                         options={faculties}
                         onChange={value => { setFaculty(value ?? ""); setCourse(""); setGroupFilter(""); setSubject(""); }} />}
                     <CommonFilterSelect compact searchable label="Курс" value={course || undefined} allLabel="Все курсы"
-                        options={filterOptions(facultyRows.flatMap(i => i.audiences.map(a => String(a.course))))}
+                        options={courses}
                         onChange={value => { setCourse(value ?? ""); setGroupFilter(""); setSubject(""); }} />
                     <CommonFilterSelect compact searchable label="Группа" value={groupFilter || undefined} allLabel="Все группы"
-                        options={filterOptions(courseRows.flatMap(i => i.audiences.filter(a => !course || a.course === Number(course)).map(a => a.group)))}
+                        options={groups}
                         onChange={value => { setGroupFilter(value ?? ""); setSubject(""); }} />
                     <CommonFilterSelect compact searchable label="Дисциплина" value={subject || undefined} allLabel="Все дисциплины"
                         options={[...new Map(groupRows.map(i => [i.subjectId, { value: i.subjectId, label: label(i) }])).values()].sort((a, b) => a.label.localeCompare(b.label, "ru"))}
@@ -146,9 +140,9 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                             update({ workloadItem: next[0]?.id ?? selected.id, stream: next.map(row => row.id).join(",") });
                         }} /></div>}</div>;
                 })}</div>
-            </aside>{gridItem && selected ? <GroupGrid key={[gridItem.id, selectedRows.map(i => i.id).join(","), drop?.token, groupFilter].join("/")} gridHeading={gridHeading}
+            </aside>{gridItem && selected ? <GroupGrid key={[gridItem.id, selectedRows.map(i => i.id).join(","), drop?.token].join("/")} gridHeading={gridHeading}
                 item={gridItem} members={members} hasSelection={!!selectedRows.length} upper={upper} date={startDate} selectedDate={date} termStart={term.dateFrom}
-                title={label(gridItem)} params={params} update={update} department={departmentFor(gridItem)} firstGroup={groupFilter}
+                title={label(gridItem)} params={params} update={update} department={departmentFor(gridItem)}
                 drop={drop?.id === gridItem.id ? drop : undefined} onDrop={onDrop}
                 loadingWorkload={loading} workloadVersion={workloadVersion} reloadWorkload={reload} canPublish={canPublish}
                 onSaved={() => {
@@ -179,33 +173,31 @@ function groupBlocks(day: GroupDay) {
     return lanes;
 }
 
-function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, termStart, title, firstGroup, department, drop, onDrop, onSaved, openDepartment, allowed, params, update, loadingWorkload, workloadVersion, reloadWorkload, canPublish, gridHeading }: {
+function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, termStart, title, department, drop, onDrop, onSaved, openDepartment, allowed, params, update, loadingWorkload, workloadVersion, reloadWorkload, canPublish, gridHeading }: {
     params: URLSearchParams; update: Props["update"];
     allowed: number[];
     gridHeading: React.RefObject<HTMLHeadingElement | null>;
     item: WorkloadItem; members: WorkloadItem[]; hasSelection: boolean; upper: string; date: string; selectedDate: string; termStart: string;
-    title: string; firstGroup: string; department: number;
+    title: string; department: number;
     loadingWorkload: boolean; workloadVersion: number; reloadWorkload: () => void; canPublish: boolean;
     drop?: Drop; onDrop: (id: string, weekday: number, start: number) => void; onSaved: () => void; openDepartment: Props["openDepartment"];
 }) {
     const audiences = members.flatMap(i => i.audiences);
     const groups = [...new Set(audiences.map(a => a.group))];
-    const gridGroup = params.get("gridGroup") || firstGroup || groups[0];
-    const group = groups.includes(gridGroup) ? gridGroup : groups[0];
+    const group = groups.length === 1 ? groups[0] : undefined;
     const [attendance, setAttendance] = useState("");
     const expectedAttendance = Number(attendance);
     const validAttendance = attendance === "" || (/^\d+$/.test(attendance) && expectedAttendance >= 1 && expectedAttendance <= 2147483647);
     const gridAvailable = !!department && date <= upper && validAttendance;
     const canPlace = gridAvailable && hasSelection;
     const rhythm = readRhythm(params.get("weeks"));
-    const [meetingPoint, setMeetingPoint] = useState("");
     const [custom, setCustom] = useState("");
     const { min: earliestStart, max: latestStart, start: customStart } = customPlacementStart(custom ? readTime(custom) : undefined, item.durationMinutes);
     const invalidStart = !!custom && customStart === undefined;
     const startErrorId = useId();
-    const [preview, setPreview] = useState<{ weekday: number; start: number; id: string; dates?: string[] } | undefined>(canPlace && drop ? { weekday: drop.weekday, start: drop.start, id: drop.token } : undefined);
+    const [preview, setPreview] = useState<{ weekday: number; start: number; id: string; dates?: string[]; roomId?: string } | undefined>(canPlace && drop ? { weekday: drop.weekday, start: drop.start, id: drop.token } : undefined);
     const [detail, setDetail] = useState<Event[]>();
-    const [removal, setRemoval] = useState<{ event: Event; series: boolean }>();
+    const [removal, setRemoval] = useState<{ event: Event; requiresReason: boolean }>();
     const [reason, setReason] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -214,8 +206,8 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
         event.preventDefault();
         (dialogTrigger.current?.isConnected ? dialogTrigger.current : gridHeading.current)?.focus({ preventScroll: true });
     };
-    const cancelling = removal?.event.status === EventStatus.PUBLISHED;
-    const removalWarning = removal && removalAssignmentWarning(removal.series ? detail ?? [] : [removal.event]);
+    const cancelling = removal?.requiresReason;
+    const removalWarning = removal && removalAssignmentWarning(detail ?? []);
     const departmentName = departments.find(d => d.value === department)?.label;
     const day = {
         workloadId: item.id, revision: item.revision, departmentId: department, expectedAttendance,
@@ -225,8 +217,9 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
     const grid = usePlannerQuery(schedulaClient.groupWeekFetch, !loadingWorkload && gridAvailable ? {
         day, group, allowPartial: true, customStart,
     } : undefined, workloadVersion);
-    const previewData = usePlannerQuery(schedulaClient.groupWeekFetch, !loadingWorkload && preview && canPlace ? {
-        day: { ...day, repeat: { ...day.repeat, weekday: preview.weekday } }, group, allowPartial: true, previewStart: preview.start,
+    const previewInput = !loadingWorkload && preview && canPlace ? { ...day, repeat: { ...day.repeat, weekday: preview.weekday } } : undefined;
+    const previewData = usePlannerQuery(schedulaClient.groupWeekFetch, previewInput && preview ? {
+        day: previewInput, group, allowPartial: true, previewStart: preview.start,
     } : undefined, workloadVersion);
     const previewResult = previewData?.version === workloadVersion ? previewData.data : undefined;
     const previewDay = previewResult?.days.find(d => d.weekday === preview?.weekday);
@@ -239,10 +232,23 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
     const partial = previewResult?.remainingHours !== undefined;
     const limit = Math.max(0, Math.floor(remaining / item.hoursPerClass));
     const selectedDates = selectedPlacementDates(previewDates, slot?.dateBlockers ?? {}, limit, preview?.dates);
+    const offerLectureHall = item.type === EventType.LECTURE && !!slot && !blocker && selectedDates.length > 0;
+    const hallQuery = usePlannerQuery(schedulaClient.lectureHallsFetch, offerLectureHall && preview && previewInput ? {
+        day: previewInput, startMinute: preview.start, selectedDates,
+    } : undefined, workloadVersion);
+    const halls = hallQuery?.version === workloadVersion ? hallQuery.data : undefined;
+    const roomId = preview?.roomId ?? "";
+    const canAssignHall = !roomId || !!halls?.options.some(option => option.room?.id === roomId && !option.dates.some(d => d.blockers.length));
     const hoursLeft = remaining - selectedDates.length * item.hoursPerClass;
     const toggleDate = (date: string, checked: boolean) => {
         if (!preview) return;
+        setError("");
         setPreview({ ...preview, id: crypto.randomUUID(), dates: checked ? [...selectedDates, date] : selectedDates.filter(d => d !== date) });
+    };
+    const selectHall = (id: string) => {
+        if (!preview || id === roomId) return;
+        setError("");
+        setPreview({ ...preview, id: crypto.randomUUID(), roomId: id });
     };
     const minimum = Math.min(...days.flatMap(d => d.slots.filter(s => !s.blocker).map(s => s.idle)));
     const starts = days[0]?.slots.map(s => s.start) ?? [];
@@ -261,29 +267,28 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
     const clearDialog = () => { setPreview(undefined); setDetail(undefined); clearRemoval(); };
     const close = () => { if (!busy) clearDialog(); };
     const apply = async () => {
-        if (busy || (cancelling && !reason.trim())) return;
+        if (busy || (cancelling && !reason.trim()) || (preview && !canAssignHall)) return;
         setBusy(true); setError("");
         try {
-            if (preview && previewDay) {
-                await schedulaClient.workloadPlace({ day: { ...day, meetingPoint, department: departmentName, repeat: { ...day.repeat, weekday: preview.weekday } },
-                    startMinute: preview.start, requestId: preview.id, selectedDates });
+            if (preview && previewDay && previewInput) {
+                await schedulaClient.workloadPlace({ day: { ...previewInput, department: departmentName },
+                    startMinute: preview.start, requestId: preview.id, selectedDates, roomId });
                 toast.success("Пара передана кафедре");
             } else if (removal) {
-                const { event, series } = removal;
-                if (cancelling) {
-                    await schedulaClient.eventCancel({ eventId: event.id, revision: event.revision, reason: reason.trim() });
-                    toast.success("Занятие отменено и снято с сетки");
-                } else {
-                    await schedulaClient.workloadUnplace({ eventId: event.id, revision: event.revision, series, allowUnlinkedDraft: !series });
-                    toast.success(series ? "Черновики серии сняты с сетки" : "Занятие снято с сетки");
+                const { event } = removal;
+                const result = await schedulaClient.groupWeekUnplace({ eventId: event.id, revision: event.revision, reason: reason.trim() });
+                if (result.requiresCancellationReason) {
+                    setRemoval({ event, requiresReason: true });
+                    return;
                 }
+                toast.success(event.seriesId ? "Серия снята с сетки" : "Занятие снято с сетки");
             }
             dialogTrigger.current = null;
             clearDialog(); onSaved();
         } catch (cause) {
             const failure = ConnectError.from(cause);
             setError(failure.rawMessage);
-            if ([Code.Aborted, Code.FailedPrecondition, Code.NotFound].includes(failure.code)) {
+            if (shouldRefreshPlacement(failure.code, roomId)) {
                 if (detail) {
                     clearDialog();
                     toast.error(failure.rawMessage);
@@ -313,21 +318,18 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
     return <section className="stage-panel stage-grid"><h2 ref={gridHeading} tabIndex={-1}>{title}</h2><p>{eventTypes[item.type]}{hasSelection && ` · ${audiences.map(audienceName).join(", ")}`} · {item.hoursPerClass} ак. ч. · {item.durationMinutes} мин</p>
         {!hasSelection && <p role="status">Для размещения выберите группы лекции в нагрузке семестра.</p>}
         <div className="stage-tools"><fieldset><legend>Поставить занятие</legend>{weeks.map(w => <label key={w.value}><input type="radio" name="repeat" checked={rhythm === w.value} onChange={() => update({ weeks: String(w.value) })} /> {w.label}</label>)}</fieldset>
-            {groups.length > 1 && <SchedulaSelect label="Сетка группы" value={group} onChange={gridGroup => update({ gridGroup })}
-                options={groups.map(g => ({ value: g, label: g }))} />}
-            {item.type === EventType.CLINICAL_CYCLE && <label>Точка сбора<input value={meetingPoint} onChange={e => setMeetingPoint(e.target.value)} placeholder="Из карточки площадки" /></label>}
             <label>Своё время начала<input type="time" min={timeLabel(earliestStart)} max={timeLabel(latestStart)} value={custom}
                 aria-invalid={invalidStart || undefined} aria-describedby={invalidStart ? startErrorId : undefined} onChange={e => setCustom(e.target.value)} /></label>
             <label>Число участников<input inputMode="numeric" placeholder="Автоматически" value={attendance}
                 aria-invalid={!validAttendance} onChange={e => setAttendance(e.target.value)} /></label>
             <label>С даты<input type="date" max={upper} value={selectedDate} onChange={e => update({ seriesFrom: e.target.value })} /></label></div>
         {invalidStart && <p id={startErrorId} role="alert">Для занятия длительностью {item.durationMinutes} мин выберите начало с {timeLabel(earliestStart)} до {timeLabel(latestStart)}.</p>}
-        <div className="stage-legend"><strong>Простой группы {group}</strong><span className="signal green">Минимум окон</span><span className="signal yellow">Больше окон</span><span className="signal red">Недоступно</span></div>
+        <div className="stage-legend"><strong>{group ? `Простой группы ${group}` : "Простой выбранных групп"}</strong><span className="signal green">Минимум окон</span><span className="signal yellow">Больше окон</span><span className="signal red">Недоступно</span></div>
         {!department ? <p role="status">Закрепите дисциплину за кафедрой в справочнике, чтобы поставить занятие.</p> :
             date > upper ? <p role="status">С выбранной даты занятий по этой нагрузке нет.</p> :
             !validAttendance ? <p role="alert">Введите целое число от 1 до 2 147 483 647 или очистите поле для автоматического расчёта.</p> :
             grid?.error ? <CommonError title="Не удалось рассчитать сетку" description={grid.error} onRetry={reloadWorkload} /> : !grid?.data ? <p role="status">Рассчитываем сетку…</p> :
-            <div className="stage-scroll" tabIndex={0} aria-label="Сетка группы на неделю"><table className="stage-week" style={{ minWidth: 90 + layout.reduce((sum, d) => sum + Math.max(145, d.columns * 96), 0) }}>
+            <div className="stage-scroll" tabIndex={0} aria-label={group ? "Сетка группы на неделю" : "Общая сетка выбранных групп на неделю"}><table className="stage-week" style={{ minWidth: 90 + layout.reduce((sum, d) => sum + Math.max(145, d.columns * 96), 0) }}>
                 <colgroup><col style={{ width: 90 }} />{layout.map((d, i) => <col key={i} span={d.columns} />)}</colgroup><thead><tr><th>Время</th>{days.map((d, i) => <th key={d.weekday} colSpan={layout[i].columns}>{weekdays[d.weekday]}</th>)}</tr></thead>
                 <tbody><tr><th>Автовыбор</th>{days.map((d, i) => slotCell(d, d.bestStart, layout[i].columns, true))}</tr>
                     {starts.map((start, row) => <tr key={start} className={start === customStart ? "stage-custom-start" : undefined}>
@@ -345,12 +347,12 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
                                 dialogTrigger.current = event.currentTarget;
                                 setError(""); setDetail(block);
                             }}>
-                                <strong>{e.subject?.name}</strong>{warnings.map(w => <small key={w}>⚠ {w}</small>)}<small>{eventTypes[info.type]} · {eventTime(e)}</small><small>{info.audiences.filter(a => a.group === group).map(audienceName).join(", ")} · {weekName(e.recurrence) ?? dateLabel(info.date)}</small></button></td>;
+                                <strong>{e.subject?.name}</strong>{warnings.map(w => <small key={w}>⚠ {w}</small>)}<small>{eventTypes[info.type]} · {eventTime(e)}</small><small>{info.audiences.filter(a => groups.includes(a.group)).map(audienceName).join(", ")} · {weekName(e.recurrence) ?? dateLabel(info.date)}</small></button></td>;
                         });
                         return parallel ? [...occupied, slotCell(d, start)] : occupied;
                     })}</tr>)}</tbody><tfoot><tr><th>22:15</th><td colSpan={layout.reduce((sum, l) => sum + l.columns, 0)}>Конец учебного дня</td></tr></tfoot></table></div>}
         {preview && canPlace && <PlacementPreview title={blocker ? "Время недоступно" : "Поставить занятие в сетку"}
-            busy={busy} onClose={close} onCloseAutoFocus={restoreFocus} canApply={selectedDates.length > 0} onApply={slot && !blocker ? apply : undefined}>
+            busy={busy} onClose={close} onCloseAutoFocus={restoreFocus} canApply={selectedDates.length > 0 && canAssignHall} onApply={slot && !blocker ? apply : undefined}>
             <div><h3>{title}</h3><p className="stage-placement-muted">{audiences.map(audienceName).join(", ")}</p></div>
             <dl className="stage-placement-meta">
                 <div><dt>Вид занятия</dt><dd>{eventTypes[item.type]}</dd></div>
@@ -376,6 +378,8 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
             {previewData?.error ? <CommonError title="Не удалось проверить даты" description={previewData.error} onRetry={reloadWorkload} /> :
                 blocker ? <p role="alert">{blocker.replace(/^\d{4}-\d{2}-\d{2}(?= · )/, placementDateLabel)}</p> :
                 !slot ? <p role="status" className="stage-placement-muted">Проверяем даты…</p> : <>
+                {offerLectureHall && <LectureHallPicker halls={halls} error={hallQuery?.error} roomId={roomId}
+                    unavailable={!canAssignHall} busy={busy} onSelect={selectHall} onRetry={reloadWorkload} />}
                 <table className="stage-placement-gaps"><caption>Окна между соседними парами</caption>
                     <thead><tr><th scope="col">Недели / дата</th><th scope="col">Группа</th><th scope="col">До пары</th><th scope="col">После пары</th></tr></thead>
                     <tbody>{placementGapRows(slot.gaps.filter(gap => selectedDates.includes(gap.date)), termStart).map(({ label, gap }) => <tr key={JSON.stringify([gap.audience, label])}>
@@ -392,44 +396,73 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
         </PlacementPreview>}
         {detail && <Dialog open onOpenChange={open => { if (!open) close(); }}><DialogContent className="max-h-[90dvh] overflow-y-auto" aria-describedby={undefined}
             onCloseAutoFocus={restoreFocus}>
-            <DialogHeader><DialogTitle>{removal ? removal.series ? "Снять серию с сетки?" : "Снять занятие с сетки?" : detail[0].subject?.name}</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>{removal ? removal.event.seriesId ? "Снять серию с сетки?" : "Снять занятие с сетки?" : detail[0].subject?.name}</DialogTitle></DialogHeader>
             {removal ? <form className="grid gap-3" onSubmit={event => { event.preventDefault(); void apply(); }}>
-                <p>{removal.event.subject?.name} · {eventTime(removal.event)}{!removal.series && ` · ${dateLabel(removal.event.details!.date)}`}</p>
-                {removal.series && <p>Будут сняты все оставшиеся черновики серии с их назначениями, включая даты за пределами выбранного периода.</p>}
+                <p>{removal.event.subject?.name} · {eventTime(removal.event)}{!removal.event.seriesId && ` · ${dateLabel(removal.event.details!.date)}`}</p>
+                {removal.event.seriesId && <p>Будут сняты все занятия серии вместе с назначениями, включая даты за пределами выбранного периода.</p>}
                 {removalWarning && <p role="alert" className="text-sm text-destructive">{removalWarning}</p>}
-                {cancelling && <label className="grid gap-1 text-sm">Причина отмены опубликованного занятия
+                {cancelling && <label className="grid gap-1 text-sm">{removal.event.seriesId ? "Причина отмены опубликованных занятий серии" : "Причина отмены опубликованного занятия"}
                     <Textarea required value={reason} disabled={busy} onChange={event => setReason(event.target.value)} />
                 </label>}
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 <div className="flex flex-wrap justify-end gap-2">
                     <Button type="button" variant="outline" disabled={busy} onClick={clearRemoval}>Назад</Button>
                     <Button type="submit" variant="destructive" disabled={busy || (cancelling && !reason.trim())}>
-                        {removal.series ? "Снять черновики серии" : "Подтвердить снятие"}
+                        Подтвердить снятие
                     </Button>
                 </div>
             </form> : <>
                 <p>{eventTime(detail[0])} · {detail[0].details!.audiences.map(audienceName).join(", ")} · {weekName(detail[0].recurrence)}</p>
                 <ul className="grid gap-2">
-                    {detail.map(event => {
-                        const date = dateLabel(event.details!.date);
-                        return <li key={event.id} className="flex flex-wrap items-center justify-between gap-2">
-                            <span>{date}</span>
-                            {!event.cycleId && (event.status === EventStatus.DRAFT || canPublish && event.status === EventStatus.PUBLISHED) &&
-                                <Button size="sm" variant="outline" onClick={() => setRemoval({ event, series: false })}>
-                                    Снять с сетки<span className="sr-only"> · {date}</span>
-                                </Button>}
-                        </li>;
-                    })}
+                    {detail.map(event => <li key={event.id}>{dateLabel(event.details!.date)}
+                        {event.lectureHallAssigned && ` · ${roomLabel(event.room) || "Лекционный зал"} · зал закреплён отделом расписания`}
+                    </li>)}
                 </ul>
-                {detail[0].departmentId > 0 && detail[0].status === EventStatus.DRAFT && !detail[0].cycleId && <div className="flex flex-wrap gap-2">
-                    {detail[0].seriesId && <Button size="sm" variant="outline" onClick={() => setRemoval({ event: detail[0], series: true })}>Снять черновики серии</Button>}
-                    {openDepartment && allowed.includes(detail[0].departmentId) && <Button size="sm" variant="outline"
-                        onClick={() => openDepartment(detail[0])}>Открыть на кафедре</Button>}
+                {!detail[0].cycleId && <div className="flex flex-wrap gap-2">
+                    {(detail[0].status === EventStatus.DRAFT || canPublish && detail[0].status === EventStatus.PUBLISHED) &&
+                        <Button size="sm" variant="outline" onClick={() => setRemoval({ event: detail[0], requiresReason: detail[0].status === EventStatus.PUBLISHED })}>
+                            {detail[0].seriesId ? "Снять серию с сетки" : "Снять с сетки"}
+                        </Button>}
+                    {detail[0].status === EventStatus.DRAFT && detail[0].departmentId > 0 && openDepartment && allowed.includes(detail[0].departmentId) &&
+                        <Button size="sm" variant="outline" onClick={() => openDepartment(detail[0])}>Открыть на кафедре</Button>}
                 </div>}
                 <Link to={{ pathname: ROUTE.SCHEDULA, search: new URLSearchParams({ from: detail[0].details!.date, to: detail[0].details!.date, view: "all" }).toString(), hash: new URLSearchParams({ event: detail[0].id }).toString() }}>Открыть в календаре</Link>
             </>}
         </DialogContent></Dialog>}
     </section>;
+}
+
+function LectureHallPicker({ halls, error, roomId, unavailable, busy, onSelect, onRetry }: {
+    halls?: LectureHallsFetchResponse; error?: string; roomId: string; unavailable: boolean; busy: boolean;
+    onSelect: (id: string) => void; onRetry: () => void;
+}) {
+    const radioName = useId();
+    const recommended = halls?.options.find(option => option.room?.id === halls.recommendedRoomId)?.room;
+    return <fieldset className="stage-resource-options min-w-0" disabled={busy}>
+        <legend className="mb-1 font-semibold">Лекционный зал</legend>
+        <label className="stage-option"><input type="radio" name={radioName} checked={!roomId} onChange={() => onSelect("")} />
+            <span><strong>Оставить без аудитории</strong><small>Кафедра назначит аудиторию из своих.</small></span></label>
+        {error ? <CommonError title="Не удалось проверить лекционные залы" description={error} onRetry={onRetry} /> :
+            !halls ? <p role="status" className="stage-placement-muted">Проверяем лекционные залы…</p> : <>
+                {recommended && <Button type="button" className="mb-1 h-auto min-h-8 justify-self-start whitespace-normal py-1 text-left" variant="outline" size="sm"
+                    onClick={() => onSelect(recommended.id)}>Автовыбор · {recommended.name}</Button>}
+                {!halls.options.length && <p className="stage-placement-muted">Нет лекционных залов для выбора.</p>}
+                {halls.options.map(({ room, dates }) => {
+                    if (!room) return null;
+                    const blocked = dates.some(date => date.blockers.length);
+                    const warning = dates.some(date => date.warnings.length);
+                    const tone = blocked ? "red" : warning ? "yellow" : "green";
+                    return <label key={room.id} className={"stage-option signal " + tone}>
+                        <input type="radio" name={radioName} checked={roomId === room.id} disabled={blocked} onChange={() => onSelect(room.id)} />
+                        <span><strong>{roomLabel(room)}</strong><small>{roomCapacityLabel(room.capacity)}</small>
+                            <small>{blocked ? "Недоступен" : warning ? "Свободен с предупреждением" : "Свободен"}</small>
+                            {dates.map(({ date, blockers, warnings }) => !!(blockers.length || warnings.length) && <small key={date}>
+                                {placementDateLabel(date)} · {[...blockers, ...warnings].join(". ")}</small>)}</span>
+                    </label>;
+                })}
+                {roomId && unavailable && <p role="alert">Выбранный зал недоступен. Выберите другой или оставьте лекцию без аудитории.</p>}
+            </>}
+    </fieldset>;
 }
 
 function PlacementPreview({ title, children, busy, canApply, onClose, onCloseAutoFocus, onApply }: {

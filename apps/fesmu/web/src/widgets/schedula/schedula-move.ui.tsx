@@ -11,7 +11,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
-import { dateLabel, eventTime, isSunday, timeLabel } from "./schedula.utils";
+import { dateLabel, eventRoomsLabel, eventTime, isSunday, timeLabel } from "./schedula.utils";
 import { useChangeOptions } from "./schedula.fn";
 import { SchedulaAvailableRoom, SchedulaSlotTime } from "./schedula-transfer-request.ui";
 
@@ -38,7 +38,7 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
     const query = useChangeOptions(day, event.id, ChangeType.MOVE, undefined, true);
     const slot = query.options?.slots.find((item) => item.startMinute === start);
     const rooms = query.options?.rooms.filter(({ id }) => slot?.roomIds.includes(id)) ?? [];
-    const targetRoom = rooms.find((room) => room.id === roomId);
+    const targetRoom = rooms.find((room) => room.id === (event.lectureHallAssigned ? event.room?.id : roomId));
     const newBase = detail?.type === EventType.CLINICAL_CYCLE && targetRoom && !targetRoom.remote &&
         targetRoom.site?.clinical && targetRoom.site.id !== event.room?.site?.id ? targetRoom.site : undefined;
     const canSubmit = !busy && !!term && !!day && !!slot && !!targetRoom && !!reason.trim();
@@ -51,10 +51,10 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
         setError("");
         try {
             const result = await schedulaClient.eventMove({
-                eventId: event.id, revision: event.revision, date: day, startMinute: slot.startMinute, roomId, reason: reason.trim(),
+                eventId: event.id, revision: event.revision, date: day, startMinute: slot.startMinute, roomId: targetRoom.id, reason: reason.trim(),
             });
             if (result.event) {
-                toast.success("Занятие перенесено", { description: [dateLabel(day), timeLabel(slot.startMinute), result.event.room?.name].filter(Boolean).join(" · ") });
+                toast.success("Занятие перенесено", { description: [dateLabel(day), timeLabel(slot.startMinute), eventRoomsLabel(result.event)].filter(Boolean).join(" · ") });
                 if (result.issues.length) toast.warning(result.issues[0].message);
                 onSaved();
             } else {
@@ -71,7 +71,7 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
             <DialogHeader>
                 <DialogTitle>Перенести занятие · {event.subject?.name}</DialogTitle>
-                <DialogDescription>{[dateLabel(detail?.date ?? ""), eventTime(detail?.startMinute, detail?.durationMinutes), event.room?.name].filter(Boolean).join(" · ")}</DialogDescription>
+                <DialogDescription>{[dateLabel(detail?.date ?? ""), eventTime(detail?.startMinute, detail?.durationMinutes), eventRoomsLabel(event)].filter(Boolean).join(" · ")}</DialogDescription>
             </DialogHeader>
             <form onSubmit={move} className="grid gap-3">
                 {term && <SchedulaDateField label="Дата занятия" value={day} min={term.dateFrom} max={term.dateTo} disabled={busy} excludeSunday
@@ -80,7 +80,7 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
                 {query.error && <CommonServiceError service="расписания" hint={query.error.rawMessage} onRetry={query.refresh} />}
                 {query.options && <SchedulaSlotTime slots={query.options.slots} value={slot?.startMinute} disabled={busy}
                     onChange={(value) => { setStart(value); setRoomId(""); }} />}
-                {slot && <SchedulaAvailableRoom rooms={rooms} value={targetRoom?.id} onChange={setRoomId} disabled={busy} />}
+                {slot && !event.lectureHallAssigned && <SchedulaAvailableRoom rooms={rooms} value={targetRoom?.id} onChange={setRoomId} disabled={busy} />}
                 {newBase && <p className="text-sm text-muted-foreground">{newBase.meetingPoint.trim() ?
                     `Точка сбора на новой базе · ${newBase.meetingPoint}` :
                     "Добавьте точку сбора новой базы в справочнике площадок."}</p>}

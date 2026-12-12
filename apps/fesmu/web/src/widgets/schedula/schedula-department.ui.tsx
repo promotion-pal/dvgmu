@@ -13,7 +13,8 @@ import { CommonServiceError } from "@/shared/components/state";
 import { schedulaClient } from "./schedula.api";
 import { usePlannerQuery } from "./schedula-planner.fn";
 import { audienceName, availableDepartmentResources, departments, eventTime, readRhythm, roomCapacityLabel, weekMatches, weekName, weekdays, weekdayOf, weeks, windowLength } from "./schedula-planner.utils";
-import { dateLabel, eventTypes, timeLabel, today } from "./schedula.utils";
+import { dateLabel, eventTypes, roomLabel, timeLabel, today } from "./schedula.utils";
+import { SchedulaRoomAllocations } from "./schedula-room-allocations.ui";
 import { SchedulaSelect } from "./schedula-select.ui";
 
 type Kind = "roomId" | "instructorId";
@@ -39,6 +40,7 @@ const occupiedIds = (b: BusyInterval, k: Kind) => {
 const dragType = "application/x-schedula-department-resource";
 const sectionLabels = ["Без назначений", "Осталось одно назначение", "Аудитория и преподаватель назначены"];
 const toneLabels = { green: "Минимум окон", yellow: "Больше окон", red: "Недоступно" };
+const toneOrder = { green: 0, yellow: 1, red: 2 };
 
 function assessment(o: ResourceOption, kind: Kind, date?: string) {
     const gaps = date ? o.gaps.filter(g => g.date === date) : o.gaps;
@@ -66,7 +68,7 @@ function choices(lesson: DepartmentLesson, kind: Kind, date?: string, assignedId
         const tone: keyof typeof toneLabels = o.blocker ? "red" : o.score === minimum && Number.isFinite(o.score) ? "green" : "yellow";
         const description = o.blocker || o.warning ? o.label : toneLabels[tone] + " · " + o.label;
         return { ...o, tone, description };
-    });
+    }).sort((a, b) => toneOrder[a.tone] - toneOrder[b.tone]);
     return { all: rated, best: rated.find(o => o.tone === "green" && o.id === lesson.events[0].details?.[kind]) ?? rated.find(o => o.tone === "green") };
 }
 
@@ -125,7 +127,10 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
         else setInterval(value);
     };
     const modalLesson = (chart ? chartBoard?.lessons : lessons)?.find(l => keyOf(l) === chooser?.lesson);
-    const name = (k: Kind, id: string) => activeBoard && resources(activeBoard, k).find(r => r.id === id)?.name || id;
+    const name = (kind: Kind, id: string) => {
+        const resource = activeBoard && resources(activeBoard, kind).find(r => r.id === id);
+        return (kind === "roomId" ? roomLabel(resource) : resource?.name) || id;
+    };
     const capacity = (id: string) => roomCapacityLabel(activeBoard?.rooms.find(r => r.id === id)?.capacity);
     const request = (lesson: DepartmentLesson, kind: Kind, ids: string[]) => ({
         board: { departmentId: dep, termId, minBreak }, members: lesson.events.map(e => ({ id: e.id, revision: e.revision })),
@@ -134,6 +139,15 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
     });
     const preview = usePlannerQuery(schedulaClient.departmentAssign, chooser?.changed && modalLesson
         ? { ...request(modalLesson, chooser.kind, chooser.ids), preview: true } : undefined, retry);
+    const multipleRooms = chooser?.kind === "roomId" && chooser.ids.length > 1;
+    const allocations = chooser?.changed
+        ? (preview?.data?.blocker ? [] : preview?.data?.allocations.map(a => ({ key: a.date, date: a.date, rooms: a.rooms })) ?? [])
+        : modalLesson?.events.flatMap(e => e.details?.date && e.roomAllocations.length > 1
+            ? [{ key: e.id, date: e.details.date, rooms: e.roomAllocations }] : []) ?? [];
+    const singleRoom = multipleRooms && modalLesson?.events.every(e => (e.details?.expectedAttendance ?? 0) > 0)
+        ? activeBoard?.rooms.find(r => chooser.ids.includes(r.id) && r.capacity > 0 &&
+            modalLesson.rooms.some(o => o.id === r.id && !o.blocker && o.gaps.length === modalLesson.events.length))
+        : undefined;
     const perform = async (lesson: DepartmentLesson, kind: Kind, ids: string[], suggested = false, confirmation = "") => {
         if (busy) return;
         setBusy(true); setError("");
@@ -180,9 +194,13 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
         {board && resources(board, kind).map(r => <button key={r.id} className="stage-choice" disabled={busy} draggable
             aria-pressed={picked?.kind === kind && picked.id === r.id} onClick={() => setPicked(picked?.kind === kind && picked.id === r.id ? undefined : { kind, id: r.id })}
             onDragStart={e => { e.dataTransfer.setData(dragType, JSON.stringify({ kind, id: r.id })); e.dataTransfer.effectAllowed = "copy"; }}>
-            <strong>{r.name}</strong>{"capacity" in r && <small>{roomCapacityLabel(r.capacity)}</small>}</button>)}
+            <strong>{kind === "roomId" ? roomLabel(r) : r.name}</strong>{"capacity" in r && <small>{roomCapacityLabel(r.capacity)}</small>}</button>)}
         {board && !resources(board, kind).length && <p>Нет ресурсов кафедры.</p>}</div></aside>;
     const target = (l: DepartmentLesson, kind: Kind) => {
+        const locked = kind === "roomId" && l.events.find(e => e.lectureHallAssigned);
+        if (locked) return <div className="stage-target"><div className="stage-drop filled">
+            <LectureHallAssignment event={locked} />
+        </div></div>;
         const selected = assigned(l, kind);
         const opts = choices(l, kind);
         const active = selected.length === 1 ? opts.all.find(o => o.id === selected[0]) : undefined;
@@ -286,6 +304,11 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                         <h3>Группы</h3>{selectedEvent?.details!.audiences.map(a => <div className="stage-lane" key={audienceName(a)}><strong>{audienceName(a)}</strong>
                             <Track events={chartBoard.occupied.filter(b => b.date === chartDate && b.audiences.some(v => v.group === a.group && (!a.subgroup || !v.subgroup || a.subgroup === v.subgroup)))} event={selectedEvent} onOpen={openInterval} /></div>)}
                         {selectedEvent && (["instructorId", "roomId"] as Kind[]).map(k => {
+                            if (k === "roomId" && selectedEvent.lectureHallAssigned) return <section key={k}><h3>{plural(k)}</h3>
+                                <div className="stage-lane"><div><LectureHallAssignment event={selectedEvent} /></div>
+                                    <Track events={chartBoard.occupied.filter(b => b.date === chartDate && occupiedIds(b, k).includes(selectedEvent.room?.id ?? ""))}
+                                        event={selectedEvent} onOpen={openInterval} room={selectedEvent.room} /></div>
+                            </section>;
                             const selectedIds = eventResources(selectedEvent, k);
                             const rows = choices(chartLesson, k, chartDate, availableOnly ? selectedIds : undefined).all;
                             return <section key={k}><h3>{plural(k)}</h3>
@@ -348,8 +371,9 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
             </div>
             <div className="empty:absolute" aria-live="polite"><SchedulaPlacementIssues warnings={preview?.data?.warnings} /></div>
             {(preview?.data?.blocker || preview?.error) && <p role="alert" className="whitespace-pre-line">{preview.data?.blocker || preview.error}</p>}
-            {!!preview?.data?.allocations.length && !preview.data.blocker && <ul className="stage-allocations">
-                {preview.data.allocations.map(a => <li key={a.date}>{dateLabel(a.date)} · {a.rooms.map(r => r.room?.name + " — " + r.seats + " чел.").join(", ")}</li>)}</ul>}
+            {multipleRooms && <SchedulaRoomAllocations allocations={allocations}
+                singleRoom={singleRoom && { id: singleRoom.id, label: roomLabel(singleRoom) }} disabled={busy}
+                onKeepRoom={id => { setError(""); setChooser({ ...chooser, changed: true, ids: [id] }); }} />}
             {error && <p role="alert" className="whitespace-pre-line">{error}</p>}
             <DialogFooter>
                 {(chooser.kind === "roomId" ? chooser.ids.length > 0 : assigned(modalLesson, chooser.kind).length > 0) && <Button variant="outline" disabled={busy} onClick={() => chooser.kind === "roomId"
@@ -361,6 +385,11 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
             </DialogFooter>
         </DialogContent></Dialog>}
     </>;
+}
+
+function LectureHallAssignment({ event }: { event: Event }) {
+    return <><strong>{roomLabel(event.room) || "Лекционный зал"}</strong>
+        <small>{roomCapacityLabel(event.room?.capacity)}</small><small>Зал закреплён отделом расписания</small></>;
 }
 
 function bar(start: number, duration: number): CSSProperties {

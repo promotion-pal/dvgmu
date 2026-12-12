@@ -109,10 +109,10 @@ func (s *departmentSchedule) assessSelectionWithReservations(event models.Event,
 				opt.Blocker = "Выберите аудиторию своей кафедры"
 				return event, opt
 			}
-			label = r.Name
+			label = roomLabel(r)
 			positions = occupied.rooms[id]
 			if reason := r.Unavailable(event.Date); reason != "" {
-				opt.Blocker = day + " · Недоступна · " + reason
+				opt.Blocker = day + " · Недоступна · " + label + " · " + reason
 				return event, opt
 			}
 			if *event.StartMinute < r.OpensAt || event.EndMinute() > r.ClosesAt {
@@ -130,6 +130,12 @@ func (s *departmentSchedule) assessSelectionWithReservations(event models.Event,
 				}
 			}
 			s.eventBuffer = occupied.selectEvents(positions, s.eventBuffer)
+			if slices.ContainsFunc(s.eventBuffer, func(other models.Event) bool {
+				return other.ID != event.ID && other.LectureHallAssigned && eventsOverlap(event, other)
+			}) {
+				opt.Blocker = day + " · " + label + " · " + lockedLectureHall
+				return event, opt
+			}
 			free, known, atLimit := roomOccupancy(event, r, s.eventBuffer)
 			occupiedSeats = append(occupiedSeats, r.Capacity-free)
 			if reserved := reservations[id]; len(reserved) > 0 {
@@ -216,14 +222,14 @@ func (s *departmentSchedule) assessSelectionWithReservations(event models.Event,
 		for i := range uses {
 			seats := min(available[i], remaining-int32(len(uses)-i-1))
 			if seats <= 0 {
-				opt.Blocker = day + " · нет свободных мест в аудитории " + uses[i].Room.Name
+				opt.Blocker = day + " · нет свободных мест · " + roomLabel(uses[i].Room)
 				return event, opt
 			}
 			uses[i].Seats = seats
 			remaining -= seats
 			room := uses[i].Room
 			if room.Capacity > 0 && occupiedSeats[i] > 0 {
-				warnings = append(warnings, fmt.Sprintf("%s · %s · %d / %d мест", day, room.Name, occupiedSeats[i]+seats, room.Capacity))
+				warnings = append(warnings, fmt.Sprintf("%s · %s · %d / %d мест", day, roomLabel(room), occupiedSeats[i]+seats, room.Capacity))
 			}
 		}
 		setRoom(&event, &uses[0].Room)
@@ -258,18 +264,23 @@ func (s *departmentSchedule) assessSelectionWithReservations(event models.Event,
 }
 
 func instructorLesson(event, other models.Event) string {
-	kind := "Пара"
-	if isCycleEvent(other) {
-		kind = "Цикл"
+	cycle := isCycleEvent(other)
+	ownSubject := other.Subject.DepartmentID == event.DepartmentID
+	ownEvent := other.DepartmentID == event.DepartmentID
+	label := "Пара"
+	if cycle {
+		label = "Цикл"
+	} else if ownSubject && (ownEvent || other.DepartmentID == 0) && other.Subject.Name != "" {
+		label = other.Subject.Name
 	}
 	date := other.Date.Format("02.01")
 	interval := clock(*other.StartMinute) + "–" + clock(other.EndMinute())
-	parts := []string{date, interval, kind}
-	if isCycleEvent(event) && !isCycleEvent(other) {
-		parts = []string{date, "Пара в " + interval}
+	parts := []string{date, interval, label}
+	if isCycleEvent(event) && !cycle {
+		parts = []string{date, label + " в " + interval}
 	}
-	if other.DepartmentID == event.DepartmentID && other.Subject.DepartmentID == event.DepartmentID {
-		if other.Subject.Name != "" {
+	if ownEvent && ownSubject {
+		if cycle && other.Subject.Name != "" {
 			parts = append(parts, other.Subject.Name)
 		}
 		for _, a := range other.Audiences {
@@ -278,8 +289,8 @@ func instructorLesson(event, other models.Event) string {
 	}
 	var rooms []string
 	for _, use := range other.RoomUses() {
-		if use.Room.Name != "" {
-			rooms = append(rooms, use.Room.Name)
+		if label := roomLabel(use.Room); label != "" {
+			rooms = append(rooms, label)
 		}
 	}
 	place := "Аудитория не назначена"
