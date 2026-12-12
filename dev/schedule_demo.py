@@ -1,3 +1,5 @@
+import json
+import re
 import subprocess
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -231,14 +233,17 @@ class DemoWorkload:
     department: str = ""
 
 
+def demo_workload_id(key):
+    return str(uuid5(NAMESPACE_URL, f"{portal_url}/demo-schedula/{key}"))
+
+
 def seed_demo_workload(office, instructors, term, first, last, rows, course=None):
     items = {row["id"]: row for row in schedule("WorkloadFetch", {"termId": term["id"]}, office).get("items", [])}
     catalog = schedule("CatalogFetch", {"summaryOnly": True}, office)["catalog"]
     department_by_subject = {row["id"]: row.get("departmentId") or biochemistry_department for row in catalog.get("subjects", [])}
     placements = {}
     for row in rows:
-        key = f"{portal_url}/demo-schedula/{row.key}"
-        item_id = str(uuid5(NAMESPACE_URL, key))
+        item_id = demo_workload_id(row.key)
         item = items.get(item_id)
         if item is None:
             item = schedule("WorkloadSave", {"item": {"id": item_id, "termId": term["id"], "subjectId": row.subject,
@@ -253,7 +258,7 @@ def seed_demo_workload(office, instructors, term, first, last, rows, course=None
         if not row.room:
             day["departmentId"] = department_by_subject[row.subject]
         slot = {"day": day, "roomId": row.room, "startMinute": row.start,
-                "requestId": str(uuid5(NAMESPACE_URL, key + "/placement"))}
+                "requestId": demo_workload_id(row.key + "/placement")}
         if len(row.dates) > 1 or not row.room:
             day["repeat"] = {"dateTo": row.dates[-1], "weekday": date.fromisoformat(row.dates[0]).isoweekday(),
                              "recurrence": "RECURRENCE_WEEKLY"}
@@ -393,10 +398,39 @@ def seed_group_members(office, users, course, number, first, last, subgroups, or
 
 def run_demo_sql(name, *variables, database="schedula"):
     service, owner = ("schedula-db", "schedula") if database == "schedula" else ("postgres", "postgres")
-    with Path(__file__).with_name(name).open() as sql:
+    directory = Path(__file__).resolve().parent
+    with (directory / name).open() as sql:
         subprocess.run(["docker", "compose", "-f", "dev/docker-compose.yml", "exec", "-T", service,
                         "psql", "-Xq", "-v", "ON_ERROR_STOP=1", "-U", owner, "-d", database, *variables],
-                       stdin=sql, check=True, text=True)
+                       cwd=directory.parent, stdin=sql, check=True, text=True)
+
+
+def seed_plan_rosters(office, term_id="demo-office-2026"):
+    data = schedule("CoursePlanFetch", {"termId": term_id}, office)
+    programs = {"Лечебное дело": (10, "ЛД"), "Педиатрия": (20, "П"), "Стоматология": (30, "С")}
+    faculties = {f["id"]: programs[f["name"]] for f in data.get("faculties", []) if f["name"] in programs}
+    groups = {}
+    for plan in data.get("plans", []):
+        if plan["facultyId"] not in faculties:
+            continue
+        faculty, suffix = faculties[plan["facultyId"]]
+        course = plan["course"]
+        for code in plan.get("groups", []):
+            match = re.fullmatch(rf"{course}([0-9]{{2}})-{suffix}", code)
+            if match and 1 <= (number := int(match[1])) <= 49:
+                groups[code] = dict(code=code, faculty=faculty, course=course, number=number)
+    if not groups:
+        return
+    run_demo_sql("schedula-plan-rosters.sql", "-v", f"groups={json.dumps(list(groups.values()))}",
+                 "-v", f"group_size={demo_group_size}", database="mdm")
+    facets = mdm("UserDirectoryService", "UserDirectoryFetch", {
+        "profileKind": "student", "activeStudentsOnly": True, "includeFacets": True, "limit": 1,
+    }).get("studentFacets", [])
+    known = {(row["group"], row.get("course", 0)) for row in facets if row.get("group") and row.get("count")}
+    missing = [code for code, group in groups.items() if (code, group["course"]) not in known and (code, 0) not in known]
+    if missing:
+        raise ValueError(f"В локальном MDM всё ещё нет действующих составов для групп: {', '.join(missing)}")
+    print(f"Численность в локальном MDM подтверждена для {len(groups)} групп учебных планов", flush=True)
 
 
 def prepare_biochemistry(instructors):
@@ -408,9 +442,8 @@ def prepare_biochemistry(instructors):
     if not result.get("success"):
         raise ValueError("Кадровое назначение преподавателя на четверг не подтверждено")
     instructors["thursday"] = user["uuid"]
-    workloads = [str(uuid5(NAMESPACE_URL, f"{portal_url}/demo-schedula/{key}"))
-                 for key in ("stream", "subgroup-one", "clinical")]
-    sunday_workload = uuid5(NAMESPACE_URL, f"{portal_url}/demo-schedula/biochemistry-sun-consultation")
+    workloads = [demo_workload_id(key) for key in ("stream", "subgroup-one", "clinical")]
+    sunday_workload = demo_workload_id("biochemistry-sun-consultation")
     run_demo_sql("schedula-biochemistry.sql", "-v", f"instructor={instructors[teacher]}",
                  "-v", f"replacement={instructors['thursday']}", "-v", "workloads={" + ",".join(workloads) + "}",
                  "-v", f"sunday_workload={sunday_workload}")
@@ -544,7 +577,7 @@ def seed_semester(office, term):
              if (day := week + timedelta(days=weekday, weeks=offset)).isoformat() not in holidays)
              for weekday in range(6)}
     users = {u.get("email"): u for u in mdm("UserService", "UserFetch", {}).get("users", [])}
-    recurring_requests = []
+    recurring_starts = {}
     faculty = (
         (("Анна", "Соколова"), ("Михаил", "Кузнецов"), ("Елена", "Морозова")),
         (("Ольга", "Романова"), ("Андрей", "Орлов"), ("Ирина", "Волкова")),
@@ -586,12 +619,15 @@ def seed_semester(office, term):
                 rows.append(DemoWorkload(f"semester-{course}-{index}-subgroup-{lane}", subject_by_name[subjects[2].casefold()],
                     "LAB", ({**audience, "subgroup": str(lane + 1)},), 2, 2 * len(days[5]), days[5],
                     f"demo-semester-room-{course}-{lane}", start, instructor=f"teacher-{course}-{lane}"))
-        recurring_requests.extend(str(uuid5(NAMESPACE_URL, f"{portal_url}/demo-schedula/{row.key}/placement")) for row in rows)
+        recurring_starts.update({
+            demo_workload_id(row.key + "/placement"): row.start
+            for row in rows
+        })
         for lane, kind, equipment in ((1, "LAB", ("Компьютеры",)), (2, "CONSULTATION", ("Проектор",))):
             rows.append(DemoWorkload(f"semester-{course}-unplaced-{lane}", subject_by_name[subjects[3].casefold()],
                 kind, ({"group": f"{course}{lane + 1:02}-ЛД", "course": course},), 2, 8,
                 instructor=f"teacher-{course}-{lane}", equipment=equipment))
         seed_demo_workload(office, instructors, term, first, last, rows, course=course)
         print(f"Курс {course}: 14 групп, {len(rows)} позиций нагрузки", flush=True)
-    run_demo_sql("schedula-shuffle.sql", "-v", "requests={" + ",".join(recurring_requests) + "}")
+    run_demo_sql("schedula-shuffle.sql", "-v", f"request_starts={json.dumps(recurring_starts)}")
     print(f"Демосеместр: {portal_url}?from={first}&to={last}")

@@ -139,10 +139,15 @@ services:
       DB_NAME: schedula
       PACKAGE_MDM: http://mdm:4000
       SCHEDULA_PUBLIC_ARCHIVE_TERMS: "${SCHEDULA_PUBLIC_ARCHIVE_TERMS-demo-schedula-archive}"
+      SCHEDULA_LECTURE_HALL_IDS: "${SCHEDULA_LECTURE_HALL_IDS-demo-schedula-hall}"
       PACKAGE_FACILITIES: http://facilities:4000
       FACILITIES_INTERNAL_TOKEN: dev-facilities-write
       SCHEDULA_INTERNAL_TOKEN: dev-schedula-token
     depends_on: { schedula-db: { condition: service_healthy }, facilities: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4000/healthz"]
+      interval: 2s
+      retries: 30
 
   file:
     build: { context: .., dockerfile: services/file/api/Dockerfile }

@@ -37,11 +37,11 @@ dev-seed-students:
 	@docker compose --profile tools -f dev/docker-compose.yml run --rm seed-students
 
 dev-seed-schedule-logins:
-	@docker compose -f dev/docker-compose.yml up -d --build adfs schedula
+	@docker compose -f dev/docker-compose.yml up --build --wait adfs schedula
 	@python3 dev/schedule-logins.py --seed
 
 dev-seed-schedula:
-	@docker compose -f dev/docker-compose.yml up -d --build adfs schedula
+	@docker compose -f dev/docker-compose.yml up --build --wait adfs schedula
 	@python3 dev/schedule-logins.py --demo
 
 dev-check-schedule:

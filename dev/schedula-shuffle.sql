@@ -6,9 +6,10 @@ WITH candidates AS (
     SELECT e.id, e.date, e.start_minute, e.audiences->0->>'Course' AS course
     FROM events e
     JOIN workload_placements p ON p.event_id = e.id
-    WHERE p.request_id = ANY (:'requests'::uuid[])
-        AND e.status = 2 AND e.revision = 2 AND e.deleted_at IS NULL
-        AND e.start_minute IN (510, 630, 750, 870, 990)
+    JOIN jsonb_each_text(:'request_starts'::jsonb) requests(id, start_minute)
+        ON p.request_id = requests.id::uuid AND e.start_minute = requests.start_minute::integer
+    WHERE e.status = 2 AND e.revision IN (2, 3) AND e.deleted_at IS NULL
+        AND NOT EXISTS (SELECT FROM changes c WHERE c.event_id = e.id)
 ), slots AS (
     SELECT days.date, days.course, start_minute,
         510 + 120 * (row_number() OVER (
@@ -36,7 +37,10 @@ BEGIN
             AND other.status IN (1, 2) AND other.deleted_at IS NULL
             AND e.start_minute < other.start_minute + other.duration_minutes
             AND other.start_minute < e.start_minute + e.duration_minutes
-        WHERE e.room_id = other.room_id OR e.instructor_id = other.instructor_id OR EXISTS (
+        WHERE e.room_id = other.room_id OR e.instructor_id = other.instructor_id
+        OR other.other_instructors ? e.instructor_id
+        OR EXISTS (SELECT FROM event_rooms WHERE event_id = other.id AND room_id = e.room_id)
+        OR EXISTS (
             SELECT FROM jsonb_array_elements(e.audiences) a, jsonb_array_elements(other.audiences) b
             WHERE a->>'Group' = b->>'Group'
                 AND (a->>'Subgroup' = b->>'Subgroup' OR a->>'Subgroup' = '' OR b->>'Subgroup' = '')

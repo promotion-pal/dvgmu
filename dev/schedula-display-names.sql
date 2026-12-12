@@ -6,7 +6,7 @@ CREATE FUNCTION pg_temp.clean_group(code text) RETURNS text LANGUAGE sql IMMUTAB
         ELSE regexp_replace(code, '^ДЕМО-([1-6][0-9]{2}-ЛД)$', '\1') END
 $$;
 CREATE FUNCTION pg_temp.clean_audiences(audiences jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$
-    SELECT jsonb_agg(jsonb_set(a, '{Group}', to_jsonb(pg_temp.clean_group(a->>'Group'))) ORDER BY ord)
+    SELECT COALESCE(jsonb_agg(jsonb_set(a, '{Group}', to_jsonb(pg_temp.clean_group(a->>'Group'))) ORDER BY ord), '[]'::jsonb)
     FROM jsonb_array_elements(audiences) WITH ORDINALITY AS audiences(a, ord)
 $$;
 

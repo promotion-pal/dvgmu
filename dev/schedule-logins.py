@@ -30,6 +30,7 @@ from schedule_demo import (
     seed_demo,
     seed_department_board,
     seed_group_members,
+    seed_plan_rosters,
     seed_planner,
     seed_semester,
     seed_transfer_requests,
@@ -261,6 +262,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--seed", action="store_true", help="подготовить профили и шахматку с проверочным занятием")
     mode.add_argument("--demo", action="store_true", help="загрузить демо-расписание, черновики и публичный архив")
+    mode.add_argument("--seed-plan-rosters", action="store_true", help="заполнить составы групп демопланов в локальном MDM")
     args = parser.parse_args()
     users = json.loads(Path(__file__).with_name("adfs-mock").joinpath("users.json").read_text())
     directory = {u["login"]: u for u in users}
@@ -268,8 +270,13 @@ def main():
         run_demo_sql("schedula-group-names.sql", database="mdm")
         run_demo_sql("schedula-display-names.sql")
     with tempfile.TemporaryDirectory() as tmp:
-        instructors = seed(directory)
         office = Path(tmp, scheduler)
+        if args.seed_plan_rosters:
+            sign_in(directory[scheduler], office)
+            wait_for_schedule(office)
+            seed_plan_rosters(office)
+            return
+        instructors = seed(directory)
         sign_in(directory[scheduler], office)
         wait_for_schedule(office)
         department_cookie = Path(tmp, head)
@@ -304,6 +311,7 @@ def main():
                 prepare_biochemistry(instructors)
                 seed_demo(office, instructors, term, subject["id"])
                 seed_semester(office, term)
+                seed_plan_rosters(office, term["id"])
                 seed_biochemistry(office, instructors, term, subject["id"])
                 seed_department_board(office, term, subject["id"])
         else:

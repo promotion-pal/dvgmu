@@ -15,10 +15,18 @@ INSERT INTO account_addresses VALUES
     ('demo-instructor-2@fesmu.local', 'i.orlova@fesmu.local'),
     ('demo-student-3@fesmu.local', 's.vasilieva@fesmu.local');
 
+CREATE TEMP TABLE renamed_students ON COMMIT DROP AS
+SELECT s.id, g.new_name
+FROM students s
+JOIN group_names g ON s."group" = g.old_name
+JOIN users u ON u.id = s.user_id
+WHERE u.email LIKE 'schedula-student-%@example.invalid'
+    OR EXISTS (SELECT FROM account_addresses a WHERE u.email IN (a.old_email, a.new_email));
+
 DO $$
 BEGIN
     IF EXISTS (
-        SELECT FROM students s JOIN group_names g ON s."group" = g.new_name
+        SELECT FROM students s JOIN renamed_students r ON s."group" = r.new_name
         JOIN users u ON u.id = s.user_id
         WHERE u.email NOT LIKE 'schedula-student-%@example.invalid'
             AND NOT EXISTS (SELECT FROM account_addresses a WHERE u.email IN (a.old_email, a.new_email))
@@ -28,11 +36,8 @@ BEGIN
 END
 $$;
 
-UPDATE students s SET "group" = g.new_name, updated_at = now()
-FROM group_names g, users u
-WHERE s."group" = g.old_name AND u.id = s.user_id
-    AND (u.email LIKE 'schedula-student-%@example.invalid'
-        OR EXISTS (SELECT FROM account_addresses a WHERE u.email IN (a.old_email, a.new_email)));
+UPDATE students s SET "group" = r.new_name, updated_at = now()
+FROM renamed_students r WHERE r.id = s.id;
 
 UPDATE users u SET email = a.new_email, updated_at = now()
 FROM account_addresses a WHERE u.email = a.old_email;
