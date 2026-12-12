@@ -19,12 +19,13 @@ RUN npm install -g pnpm
 # что именно попадает в контекст, задаёт Dockerfile.dockerignore рядом.
 COPY .npmrc pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY apps/fesmu/web/package.json apps/fesmu/web/package.json
-# @fesmu/contract (packages/ts) — сгенерированный TS всех схем, небольшой:
-# берём целиком до install, чтобы pnpm связал его в workspace.
-COPY packages/ts packages/ts
+# Манифест @fesmu/contract нужен для связи пакетов в workspace.
+# Сгенерированный TS копируем после install, чтобы переиспользовать слой зависимостей.
+COPY packages/ts/package.json packages/ts/package.json
 
 RUN pnpm install --frozen-lockfile
 
+COPY packages/ts packages/ts
 COPY apps/fesmu/web apps/fesmu/web
 
 WORKDIR /workspace/apps/fesmu/web
