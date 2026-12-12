@@ -447,6 +447,89 @@ func TestSiteFloors(t *testing.T) {
 	}
 }
 
+func TestRoomPlacementRequiresUniqueNumberWithinLocation(t *testing.T) {
+	db := roomDB(t)
+	s := New(db)
+	ctx := t.Context()
+	for _, site := range []*pb.Site{
+		{Id: "building-one", Name: "Первый корпус", Address: "Учебная, 1"},
+		{Id: "building-two", Name: "Второй корпус", Address: "Учебная, 2"},
+	} {
+		if _, err := s.SiteSave(ctx, connect.NewRequest(&pb.SiteSaveRequest{Site: site})); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save := func(id string, placement *pb.RoomPlacement, revision int64) (*connect.Response[pb.RoomRecord], error) {
+		return s.RoomSave(ctx, connect.NewRequest(&pb.RoomSaveRequest{
+			Room:      &pb.Room{Id: id, Name: "Аудитория", Purpose: pb.RoomPurpose_ROOM_PURPOSE_TEACHING},
+			Placement: placement, ExpectedRevision: revision,
+		}))
+	}
+	first := &pb.RoomPlacement{SiteId: "building-one", RoomNumber: "201А"}
+	created, err := save("first", first, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second := &pb.RoomPlacement{SiteId: "building-two", RoomNumber: "201а"}
+	if _, err := save("second", second, 0); err != nil {
+		t.Fatalf("same room number in another building: %v", err)
+	}
+	if _, err := save("first-conflict", &pb.RoomPlacement{SiteId: first.SiteId, RoomNumber: " № 201а\u00a0"}, 0); connect.CodeOf(err) != connect.CodeAlreadyExists {
+		t.Fatalf("same room number in the same building: %v", err)
+	}
+	if _, err := save("first", second, created.Msg.Revision); connect.CodeOf(err) != connect.CodeAlreadyExists {
+		t.Fatalf("move to an occupied number: %v", err)
+	}
+	archived, err := s.RoomArchive(ctx, connect.NewRequest(&pb.RoomArchiveRequest{Id: "first", ExpectedRevision: created.Msg.Revision, Archived: true}))
+	if err != nil || !archived.Msg.Archived {
+		t.Fatal(archived, err)
+	}
+	if _, err := save("replacement", first, 0); connect.CodeOf(err) != connect.CodeAlreadyExists {
+		t.Fatalf("archived room retains its identity: %v", err)
+	}
+
+	standalone := &pb.RoomPlacement{Address: "Ул. Учебная,  18", RoomNumber: "Б-2"}
+	if _, err := save("standalone", standalone, 0); err != nil {
+		t.Fatal(err)
+	}
+	standaloneDuplicate := &pb.RoomPlacement{Address: "ул. учебная,\u00a018", RoomNumber: "б-2"}
+	if _, err := save("standalone-conflict", standaloneDuplicate, 0); connect.CodeOf(err) != connect.CodeAlreadyExists {
+		t.Fatalf("same room number and normalized stand-alone address: %v", err)
+	}
+	if _, err := save("other-address", &pb.RoomPlacement{Address: "Ул. Учебная, 19", RoomNumber: "б-2"}, 0); err != nil {
+		t.Fatal(err)
+	}
+
+	details := `{"id":"legacy-duplicate","name":"Старый дубль","purpose":"ROOM_PURPOSE_TEACHING","siteId":"building-one","roomNumber":"201А"}`
+	if err := db.Exec("INSERT INTO room_versions (room_id, details, archived) VALUES ('legacy-duplicate', ?::jsonb, false)", details).Error; err != nil {
+		t.Fatal(err)
+	}
+	legacy, err := s.RoomByID(ctx, connect.NewRequest(&pb.RoomByIDRequest{Id: "legacy-duplicate"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated, err := save("legacy-duplicate", first, legacy.Msg.Revision)
+	if err != nil || updated.Msg.Room.Name != "Аудитория" {
+		t.Fatal(updated, err)
+	}
+
+	placement := &pb.RoomPlacement{SiteId: first.SiteId, RoomNumber: "301"}
+	saveErrors := make(chan error, 2)
+	for _, id := range []string{"concurrent-one", "concurrent-two"} {
+		go func() {
+			_, err := save(id, placement, 0)
+			saveErrors <- err
+		}()
+	}
+	firstErr, secondErr := <-saveErrors, <-saveErrors
+	if firstErr == nil {
+		firstErr, secondErr = secondErr, firstErr
+	}
+	if connect.CodeOf(firstErr) != connect.CodeAlreadyExists || secondErr != nil {
+		t.Fatalf("one concurrent creation succeeds: %v, %v", firstErr, secondErr)
+	}
+}
+
 func TestEditLegacyRoom(t *testing.T) {
 	db := roomDB(t)
 	details := `{"id":"legacy","name":"Старая аудитория","purpose":"ROOM_PURPOSE_TEACHING","siteId":"missing","location":"Старый адрес","equipment":["Проектор","Проектор"," "]}`
@@ -570,6 +653,93 @@ func TestRoomDepartments(t *testing.T) {
 	afterImport, err := c.RoomByID(ctx, request(&pb.RoomByIDRequest{Id: room.Id}, "read"))
 	if err != nil || afterImport.Msg.Revision != cleared.Msg.Record.Revision || len(afterImport.Msg.Room.GetDepartments().GetIds()) != 0 {
 		t.Fatal(afterImport, err)
+	}
+}
+
+func TestRoomImportRechecksRevisionAndActiveTeaching(t *testing.T) {
+	s := New(roomDB(t))
+	ctx := t.Context()
+	for _, id := range []string{"original", "other"} {
+		if _, err := s.SiteSave(ctx, connect.NewRequest(&pb.SiteSaveRequest{
+			Site: &pb.Site{Id: id, Name: id, Address: id},
+		})); err != nil {
+			t.Fatal(err)
+		}
+	}
+	room := &pb.Room{Id: "room", Name: "Аудитория", Purpose: pb.RoomPurpose_ROOM_PURPOSE_TEACHING}
+	save := &pb.RoomSaveRequest{Room: room, Placement: &pb.RoomPlacement{SiteId: "original"}, RequireActiveTeaching: true}
+	created, err := s.RoomSave(ctx, connect.NewRequest(save))
+	if err != nil {
+		t.Fatal(err)
+	}
+	save.ExpectedRevision = created.Msg.Revision
+	save.Placement.SiteId = "other"
+	moved, err := s.RoomSave(ctx, connect.NewRequest(save))
+	if err != nil {
+		t.Fatal(err)
+	}
+	department := int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GOSPITALNOI_TERAPII)
+	assign := &pb.RoomDepartmentSaveRequest{
+		RoomId: room.Id, DepartmentId: department, ExpectedRevision: &created.Msg.Revision, RequireActiveTeaching: true,
+	}
+	if _, err := s.RoomDepartmentSave(ctx, connect.NewRequest(assign)); connect.CodeOf(err) != connect.CodeAborted {
+		t.Fatalf("moved room still accepted the preview revision: %v", err)
+	}
+	assign.ExpectedRevision = &moved.Msg.Revision
+	assigned, err := s.RoomDepartmentSave(ctx, connect.NewRequest(assign))
+	if err != nil || !slices.Equal(assigned.Msg.Record.Room.GetDepartments().GetIds(), []int32{department}) {
+		t.Fatal(assigned, err)
+	}
+	save.ExpectedRevision = assigned.Msg.Record.Revision
+	room.Purpose = pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING
+	if _, err := s.RoomSave(ctx, connect.NewRequest(save)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("import changed a room to non-teaching: %v", err)
+	}
+	save.RequireActiveTeaching = false
+	nonTeaching, err := s.RoomSave(ctx, connect.NewRequest(save))
+	if err != nil {
+		t.Fatal(err)
+	}
+	assign.ExpectedRevision, assign.ExpectedDepartmentIds = &assigned.Msg.Record.Revision, []int32{department}
+	if _, err := s.RoomDepartmentSave(ctx, connect.NewRequest(assign)); connect.CodeOf(err) != connect.CodeAborted {
+		t.Fatalf("room purpose changed after preview: %v", err)
+	}
+	assign.ExpectedRevision = &nonTeaching.Msg.Revision
+	if _, err := s.RoomDepartmentSave(ctx, connect.NewRequest(assign)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("non-teaching room accepted: %v", err)
+	}
+	save.ExpectedRevision = nonTeaching.Msg.Revision
+	room.Purpose = pb.RoomPurpose_ROOM_PURPOSE_TEACHING
+	teaching, err := s.RoomSave(ctx, connect.NewRequest(save))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SiteArchive(ctx, connect.NewRequest(&pb.SiteArchiveRequest{Id: "other", ExpectedRevision: 1, Archived: true})); err != nil {
+		t.Fatal(err)
+	}
+	assign.ExpectedRevision = &teaching.Msg.Revision
+	if _, err := s.RoomDepartmentSave(ctx, connect.NewRequest(assign)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("room in an archived building accepted: %v", err)
+	}
+	save.ExpectedRevision, save.RequireActiveTeaching = teaching.Msg.Revision, true
+	save.Placement.RoomNumber = "201"
+	if _, err := s.RoomSave(ctx, connect.NewRequest(save)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("room update in an archived building accepted: %v", err)
+	}
+	save.ExpectedRevision = 0
+	room.Id = "standalone"
+	save.Placement = &pb.RoomPlacement{Address: "Учебная, 1", RoomNumber: "201"}
+	standalone, err := s.RoomSave(ctx, connect.NewRequest(save))
+	if err != nil {
+		t.Fatal(err)
+	}
+	archived, err := s.RoomArchive(ctx, connect.NewRequest(&pb.RoomArchiveRequest{Id: room.Id, ExpectedRevision: standalone.Msg.Revision, Archived: true}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	assign.RoomId, assign.ExpectedRevision, assign.ExpectedDepartmentIds = room.Id, &archived.Msg.Revision, nil
+	if _, err := s.RoomDepartmentSave(ctx, connect.NewRequest(assign)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("archived room accepted: %v", err)
 	}
 }
 

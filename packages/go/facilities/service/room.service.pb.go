@@ -836,14 +836,15 @@ func (x *RoomChangesFetchResponse) GetChanges() []*RoomRecord {
 }
 
 type RoomSaveRequest struct {
-	state            protoimpl.MessageState  `protogen:"open.v1"`
-	Room             *Room                   `protobuf:"bytes,1,opt,name=room,proto3" json:"room,omitempty"`
-	ExpectedRevision int64                   `protobuf:"varint,2,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
-	DepartmentId     *int32                  `protobuf:"varint,3,opt,name=department_id,json=departmentId,proto3,oneof" json:"department_id,omitempty"`
-	Placement        *RoomPlacement          `protobuf:"bytes,4,opt,name=placement,proto3" json:"placement,omitempty"`
-	Equipment        *RoomEquipmentSelection `protobuf:"bytes,5,opt,name=equipment,proto3" json:"equipment,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state                 protoimpl.MessageState  `protogen:"open.v1"`
+	Room                  *Room                   `protobuf:"bytes,1,opt,name=room,proto3" json:"room,omitempty"`
+	ExpectedRevision      int64                   `protobuf:"varint,2,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
+	DepartmentId          *int32                  `protobuf:"varint,3,opt,name=department_id,json=departmentId,proto3,oneof" json:"department_id,omitempty"`
+	Placement             *RoomPlacement          `protobuf:"bytes,4,opt,name=placement,proto3" json:"placement,omitempty"`
+	Equipment             *RoomEquipmentSelection `protobuf:"bytes,5,opt,name=equipment,proto3" json:"equipment,omitempty"`
+	RequireActiveTeaching bool                    `protobuf:"varint,6,opt,name=require_active_teaching,json=requireActiveTeaching,proto3" json:"require_active_teaching,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *RoomSaveRequest) Reset() {
@@ -909,6 +910,13 @@ func (x *RoomSaveRequest) GetEquipment() *RoomEquipmentSelection {
 		return x.Equipment
 	}
 	return nil
+}
+
+func (x *RoomSaveRequest) GetRequireActiveTeaching() bool {
+	if x != nil {
+		return x.RequireActiveTeaching
+	}
+	return false
 }
 
 type RoomPlacement struct {
@@ -1045,6 +1053,8 @@ type RoomDepartmentSaveRequest struct {
 	DepartmentId          int32                  `protobuf:"varint,2,opt,name=department_id,json=departmentId,proto3" json:"department_id,omitempty"`
 	ExpectedDepartmentIds []int32                `protobuf:"varint,3,rep,packed,name=expected_department_ids,json=expectedDepartmentIds,proto3" json:"expected_department_ids,omitempty"`
 	RemoveOnly            bool                   `protobuf:"varint,4,opt,name=remove_only,json=removeOnly,proto3" json:"remove_only,omitempty"`
+	ExpectedRevision      *int64                 `protobuf:"varint,5,opt,name=expected_revision,json=expectedRevision,proto3,oneof" json:"expected_revision,omitempty"`
+	RequireActiveTeaching bool                   `protobuf:"varint,6,opt,name=require_active_teaching,json=requireActiveTeaching,proto3" json:"require_active_teaching,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -1103,6 +1113,20 @@ func (x *RoomDepartmentSaveRequest) GetExpectedDepartmentIds() []int32 {
 func (x *RoomDepartmentSaveRequest) GetRemoveOnly() bool {
 	if x != nil {
 		return x.RemoveOnly
+	}
+	return false
+}
+
+func (x *RoomDepartmentSaveRequest) GetExpectedRevision() int64 {
+	if x != nil && x.ExpectedRevision != nil {
+		return *x.ExpectedRevision
+	}
+	return 0
+}
+
+func (x *RoomDepartmentSaveRequest) GetRequireActiveTeaching() bool {
+	if x != nil {
+		return x.RequireActiveTeaching
 	}
 	return false
 }
@@ -2219,13 +2243,14 @@ const file_facilities_service_room_service_proto_rawDesc = "" +
 	"\x05limit\x18\x03 \x01(\x05R\x05limit\x12\x19\n" +
 	"\broom_ids\x18\x04 \x03(\tR\aroomIds\"]\n" +
 	"\x18RoomChangesFetchResponse\x12A\n" +
-	"\achanges\x18\x01 \x03(\v2'.contract.facilities.service.RoomRecordR\achanges\"\xce\x02\n" +
+	"\achanges\x18\x01 \x03(\v2'.contract.facilities.service.RoomRecordR\achanges\"\x86\x03\n" +
 	"\x0fRoomSaveRequest\x125\n" +
 	"\x04room\x18\x01 \x01(\v2!.contract.facilities.service.RoomR\x04room\x12+\n" +
 	"\x11expected_revision\x18\x02 \x01(\x03R\x10expectedRevision\x12(\n" +
 	"\rdepartment_id\x18\x03 \x01(\x05H\x00R\fdepartmentId\x88\x01\x01\x12H\n" +
 	"\tplacement\x18\x04 \x01(\v2*.contract.facilities.service.RoomPlacementR\tplacement\x12Q\n" +
-	"\tequipment\x18\x05 \x01(\v23.contract.facilities.service.RoomEquipmentSelectionR\tequipmentB\x10\n" +
+	"\tequipment\x18\x05 \x01(\v23.contract.facilities.service.RoomEquipmentSelectionR\tequipment\x126\n" +
+	"\x17require_active_teaching\x18\x06 \x01(\bR\x15requireActiveTeachingB\x10\n" +
 	"\x0e_department_id\"\x88\x01\n" +
 	"\rRoomPlacement\x12\x17\n" +
 	"\asite_id\x18\x01 \x01(\tR\x06siteId\x12\x18\n" +
@@ -2237,13 +2262,16 @@ const file_facilities_service_room_service_proto_rawDesc = "" +
 	"\x12RoomArchiveRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12+\n" +
 	"\x11expected_revision\x18\x02 \x01(\x03R\x10expectedRevision\x12\x1a\n" +
-	"\barchived\x18\x03 \x01(\bR\barchived\"\xb2\x01\n" +
+	"\barchived\x18\x03 \x01(\bR\barchived\"\xb2\x02\n" +
 	"\x19RoomDepartmentSaveRequest\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12#\n" +
 	"\rdepartment_id\x18\x02 \x01(\x05R\fdepartmentId\x126\n" +
 	"\x17expected_department_ids\x18\x03 \x03(\x05R\x15expectedDepartmentIds\x12\x1f\n" +
 	"\vremove_only\x18\x04 \x01(\bR\n" +
-	"removeOnly\"]\n" +
+	"removeOnly\x120\n" +
+	"\x11expected_revision\x18\x05 \x01(\x03H\x00R\x10expectedRevision\x88\x01\x01\x126\n" +
+	"\x17require_active_teaching\x18\x06 \x01(\bR\x15requireActiveTeachingB\x14\n" +
+	"\x12_expected_revision\"]\n" +
 	"\x1aRoomDepartmentSaveResponse\x12?\n" +
 	"\x06record\x18\x01 \x01(\v2'.contract.facilities.service.RoomRecordR\x06record\"\xfe\x01\n" +
 	"\x04Site\x12\x0e\n" +
@@ -2445,6 +2473,7 @@ func file_facilities_service_room_service_proto_init() {
 	file_facilities_service_room_service_proto_msgTypes[4].OneofWrappers = []any{}
 	file_facilities_service_room_service_proto_msgTypes[9].OneofWrappers = []any{}
 	file_facilities_service_room_service_proto_msgTypes[10].OneofWrappers = []any{}
+	file_facilities_service_room_service_proto_msgTypes[12].OneofWrappers = []any{}
 	file_facilities_service_room_service_proto_msgTypes[15].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
