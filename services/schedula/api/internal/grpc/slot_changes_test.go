@@ -10,6 +10,7 @@ import (
 	pb "fesmu/contract/schedula/entity"
 	enums "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
+	"fesmu/contract/schedula/service/serviceconnect"
 )
 
 func TestProposalSlotsStayWithinTeachingDay(t *testing.T) {
@@ -39,19 +40,24 @@ func TestProposalSlotsStayWithinTeachingDay(t *testing.T) {
 	}
 }
 
-func TestSlotChangeReview(t *testing.T) {
+func slotChangeFixture(t *testing.T) (serviceconnect.SchedulaServiceClient, func(string) map[string]string, *pb.Subject) {
+	t.Helper()
 	ctx := t.Context()
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	token := rand.Text()
 	client, _ := startScheduleServer(t, db, testDirectory{sharedTeaching: true}, token)
-	as := func(user string) map[string]string {
-		return map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": user}
-	}
+	as := headersFor(token)
 	catalog := baseTestCatalog()
 	catalog.Subjects[0].DepartmentId = plannerDepartment
 	if _, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: catalog}, as("admin"))); err != nil {
 		t.Fatal(err)
 	}
+	return client, as, catalog.Subjects[0]
+}
+
+func TestSlotChangeReview(t *testing.T) {
+	ctx := t.Context()
+	client, as, subject := slotChangeFixture(t)
 	const day = "2026-12-07"
 	details := &pb.EventInput{
 		TermId: "term", SubjectId: "subject", Type: enums.EventType_EVENT_TYPE_EXAM,
@@ -112,7 +118,7 @@ func TestSlotChangeReview(t *testing.T) {
 	}
 	change := submit()
 	if _, err := client.SubjectDelete(ctx, signed(&rpc.SubjectDeleteRequest{
-		SubjectId: "subject", ExpectedName: catalog.Subjects[0].Name, ExpectedDepartmentId: plannerDepartment,
+		SubjectId: subject.Id, ExpectedName: subject.Name, ExpectedDepartmentId: subject.DepartmentId,
 	}, as("admin"))); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("delete subject referenced by pending slot request: %v", err)
 	}
@@ -227,17 +233,7 @@ func TestSlotChangeReview(t *testing.T) {
 
 func TestSchedulingOfficeSlotChangeReview(t *testing.T) {
 	ctx := t.Context()
-	db := testDatabase(t)(t)
-	token := rand.Text()
-	client, _ := startScheduleServer(t, db, testDirectory{sharedTeaching: true}, token)
-	as := func(user string) map[string]string {
-		return map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": user}
-	}
-	catalog := baseTestCatalog()
-	catalog.Subjects[0].DepartmentId = plannerDepartment
-	if _, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: catalog}, as("admin"))); err != nil {
-		t.Fatal(err)
-	}
+	client, as, _ := slotChangeFixture(t)
 	const day = "2026-12-07"
 	request, err := client.ChangeCreate(ctx, signed(&rpc.ChangeCreateRequest{
 		Type: enums.ChangeType_CHANGE_TYPE_SLOT, Reason: "Экзамен для группы",

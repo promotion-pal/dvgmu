@@ -66,7 +66,7 @@ func (d *delayedProjection) RoomChangesFetch(ctx context.Context, _ *connect.Req
 func TestRoomRefreshProjectsOnlyNewerVersionsWithoutHoldingScheduleLockOnNetwork(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	if err := db.Exec("UPDATE room_directory_cursor SET legacy_imported = true WHERE singleton").Error; err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func (*interruptedSiteDirectory) RoomChangesFetch(context.Context, *connect.Requ
 
 func TestCatalogSaveReportsUnconfirmedFacilitiesSync(t *testing.T) {
 	ctx := t.Context()
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	store := storage.New(db)
 	s := service.New(store, time.UTC, nil)
 	directory := &interruptedSiteDirectory{}
@@ -174,7 +174,7 @@ func TestArchivedSiteDoesNotBlockCatalog(t *testing.T) {
 	}
 	ctx := t.Context()
 	headers := map[string]string{"Authorization": "Bearer " + token}
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	store := storage.New(db)
 	store.ConnectRooms(http.DefaultClient, url, token)
 	s := service.New(store, time.UTC, nil)
@@ -200,8 +200,12 @@ func TestArchivedSiteDoesNotBlockCatalog(t *testing.T) {
 		return site.Msg
 	}
 	site := setArchived(1, true)
-	for _, candidate := range []*pb.Room{room(rejected, main), room(existing, main)} {
-		if err := s.SaveCatalog(ctx, &pb.Catalog{Rooms: []*pb.Room{candidate}}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	for _, rooms := range [][]*pb.Room{
+		{room(rejected, main)},
+		{room(existing, main)},
+		{room(attached, main), room(existing, main)},
+	} {
+		if err := s.SaveCatalog(ctx, &pb.Catalog{Rooms: rooms}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 			t.Fatalf("new binding to the archived site: %v", err)
 		}
 	}
@@ -242,7 +246,7 @@ func TestArchivedSiteDoesNotBlockLegacyRoomImport(t *testing.T) {
 	}
 	ctx := t.Context()
 	headers := map[string]string{"Authorization": "Bearer " + token}
-	store := storage.New(testDatabase(t)(t))
+	store := storage.New(testDatabase(t))
 	s := service.New(store, time.UTC, nil)
 	site := &pb.Site{Id: rand.Text(), Name: "Корпус", Address: "Адрес"}
 	room := &pb.Room{Id: rand.Text(), Name: "Аудитория", Site: site, Capacity: 20, OpensAt: 480, ClosesAt: 1200}
@@ -296,7 +300,7 @@ func TestRoomDirectoryPlacement(t *testing.T) {
 	}
 	ctx := t.Context()
 	headers := map[string]string{"Authorization": "Bearer " + token}
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	store := storage.New(db)
 	s := service.New(store, time.UTC, func(context.Context) ([]service.Group, error) { return nil, nil }, "term")
 	owner := api.NewRoomServiceClient(http.DefaultClient, url)

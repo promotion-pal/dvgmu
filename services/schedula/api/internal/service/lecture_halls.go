@@ -39,18 +39,15 @@ func (p *placementPeriod) loadLectureHalls(ctx context.Context, tx *storage.Stor
 	slices.SortStableFunc(rooms, func(a, b models.Room) int { return cmp.Compare(a.Capacity, b.Capacity) })
 	rows.Rooms = rooms
 	p.catalog = catalogFromRows(rows)
-	var groupIDs, roomIDs []string
-	for _, audience := range p.base.Audiences {
-		groupIDs = append(groupIDs, audience.Group)
-	}
+	var roomIDs []string
 	for _, room := range rooms {
 		roomIDs = append(roomIDs, room.ID)
 	}
-	occupied, err := tx.PlannerEvents(ctx, dates, groupIDs, nil, roomIDs)
+	occupied, err := tx.PlannerEvents(ctx, dates, audienceGroups(p.base.Audiences), nil, roomIDs)
 	if err != nil {
 		return err
 	}
-	p.setOccupied(occupied)
+	p.setRoomOccupancy(occupied)
 	p.base.LectureHallAssigned = true
 	if p.attendanceByDate == nil {
 		p.attendanceByDate, err = loadPlacementAttendance(ctx, tx, dates, p.base.Audiences, groups)

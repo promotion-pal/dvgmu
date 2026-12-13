@@ -188,7 +188,7 @@ func TestWorkloadBatchInheritsNewSubjectDepartment(t *testing.T) {
 
 func TestWorkloadInstructorMigration(t *testing.T) {
 	ctx := t.Context()
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	migrations := testMigrations(t, db)
 	if _, err := migrations.DownTo(ctx, 19); err != nil {
 		t.Fatal(err)

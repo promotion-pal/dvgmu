@@ -2,8 +2,6 @@ package grpc_test
 
 import (
 	"crypto/rand"
-	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -18,7 +16,6 @@ import (
 	"dvgmu/schedula/internal/grpc"
 	"dvgmu/schedula/internal/service"
 	"dvgmu/schedula/internal/storage"
-	mdmconnect "fesmu/contract/mdm/service/serviceconnect"
 	pb "fesmu/contract/schedula/entity"
 	scheduleenum "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
@@ -26,18 +23,12 @@ import (
 )
 
 func TestRemoteSchedule(t *testing.T) {
-	store := storage.New(testDatabase(t)(t))
+	store := storage.New(testDatabase(t))
 	ctx := t.Context()
 	const day = "2026-12-01"
 	const nextDay = "2026-12-02"
 
-	mdmMux := http.NewServeMux()
-	mdmMux.Handle(mdmconnect.NewUserServiceHandler(testDirectory{}))
-	mdmMux.Handle(mdmconnect.NewUserDirectoryServiceHandler(testDirectory{}))
-	directory := httptest.NewServer(mdmMux)
-	t.Cleanup(directory.Close)
-	users := mdmconnect.NewUserServiceClient(directory.Client(), directory.URL)
-	students := mdmconnect.NewUserDirectoryServiceClient(directory.Client(), directory.URL)
+	users, students := startTestDirectory(t, testDirectory{})
 	svc := service.New(store, time.UTC, grpc.Students(students), "term")
 	if err := svc.SaveCatalog(ctx, &pb.Catalog{
 		Terms:    []*pb.Term{{Id: "term", Name: "Семестр", DateFrom: day, DateTo: "2026-12-31"}},
@@ -50,15 +41,8 @@ func TestRemoteSchedule(t *testing.T) {
 	}
 
 	token := rand.Text()
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	_, handler := serviceconnect.NewSchedulaServiceHandler(grpc.New(svc, users, students, log),
-		connect.WithInterceptors(grpc.Authenticate(token, users, students)))
-	server := httptest.NewServer(handler)
-	t.Cleanup(server.Close)
-	client := serviceconnect.NewSchedulaServiceClient(server.Client(), server.URL)
-	as := func(user string) map[string]string {
-		return map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": user}
-	}
+	client, server := startTestRPC(t, svc, token, users, students)
+	as := headersFor(token)
 	sendDay := func(user string, selection *rpc.RemoteDay) (*connect.Response[rpc.EventRemoteResponse], error) {
 		return client.EventRemote(ctx, signed(&rpc.EventRemoteRequest{Target: &rpc.EventRemoteRequest_Day{Day: selection}}, as(user)))
 	}
@@ -128,7 +112,7 @@ func TestRemoteSchedule(t *testing.T) {
 		multiDate.Header.Set(key, value)
 	}
 	response := httptest.NewRecorder()
-	handler.ServeHTTP(response, multiDate)
+	server.Config.Handler.ServeHTTP(response, multiDate)
 	if response.Code != http.StatusBadRequest {
 		t.Fatalf("multiple dates: HTTP %d: %s", response.Code, response.Body)
 	}

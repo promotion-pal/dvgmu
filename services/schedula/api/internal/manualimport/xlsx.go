@@ -14,7 +14,6 @@ import (
 )
 
 const (
-	spreadsheetNS    = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 	relationshipNS   = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
 	MaxWorkbookBytes = 700 << 10
 	maxZipPart       = 12 << 20
@@ -183,7 +182,10 @@ func (w *workbook) readXML(name string, data any) error {
 		return invalidWorkbook
 	}
 	defer r.Close()
-	raw, err := io.ReadAll(io.LimitReader(r, int64(file.UncompressedSize64)+1))
+	var buf bytes.Buffer
+	buf.Grow(int(file.UncompressedSize64) + bytes.MinRead)
+	_, err = buf.ReadFrom(io.LimitReader(r, int64(file.UncompressedSize64)+1))
+	raw := buf.Bytes()
 	if err != nil || len(raw) != int(file.UncompressedSize64) || bytes.Contains(raw, []byte("<!DOCTYPE")) || !utf8.Valid(raw) {
 		return invalidWorkbook
 	}
@@ -238,45 +240,67 @@ type sheetData struct {
 	last    int
 }
 
+type sheetRows struct {
+	sheet          *sheetData
+	maxRow, maxCol int
+	count          int
+	row            struct {
+		Number int       `xml:"r,attr"`
+		Cells  []rawCell `xml:"c"`
+	}
+}
+
+func (rows *sheetRows) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
+	rows.count++
+	if rows.count > maxSheetRows {
+		return invalidWorkbook
+	}
+	row := &rows.row
+	row.Number = 0
+	clear(row.Cells)
+	row.Cells = row.Cells[:0]
+	if err := d.DecodeElement(row, &start); err != nil {
+		return err
+	}
+	if row.Number < 1 || row.Number > maxSheetRows || len(row.Cells) > maxSheetCols {
+		return invalidWorkbook
+	}
+	if row.Number > rows.maxRow {
+		return nil
+	}
+	s := rows.sheet
+	for _, c := range row.Cells {
+		pos, ok := parseCellPos(c.Ref)
+		if !ok || pos.row != row.Number {
+			return invalidWorkbook
+		}
+		if pos.col > rows.maxCol {
+			continue
+		}
+		if _, duplicate := s.cells[pos]; duplicate {
+			return invalidWorkbook
+		}
+		s.last = max(s.last, row.Number)
+		s.cells[pos] = c
+	}
+	return nil
+}
+
 func (w *workbook) loadSheet(link worksheetLink, maxRow, maxCol, headerRows int) (*sheetData, error) {
 	var raw struct {
-		XMLName xml.Name `xml:"http://schemas.openxmlformats.org/spreadsheetml/2006/main worksheet"`
-		Rows    []struct {
-			Number int       `xml:"r,attr"`
-			Cells  []rawCell `xml:"c"`
-		} `xml:"sheetData>row"`
-		Merges []struct {
+		XMLName xml.Name  `xml:"http://schemas.openxmlformats.org/spreadsheetml/2006/main worksheet"`
+		Rows    sheetRows `xml:"sheetData>row"`
+		Merges  []struct {
 			Ref string `xml:"ref,attr"`
 		} `xml:"mergeCells>mergeCell"`
 	}
+	s := &sheetData{name: link.Name, cells: make(map[cellPos]rawCell), anchors: make(map[cellPos]cellPos)}
+	raw.Rows = sheetRows{sheet: s, maxRow: maxRow, maxCol: maxCol}
 	if err := w.readXML(link.file, &raw); err != nil {
 		return nil, err
 	}
-	if len(raw.Rows) > maxSheetRows || len(raw.Merges) > 10000 {
+	if len(raw.Merges) > 10000 {
 		return nil, invalidWorkbook
-	}
-	s := &sheetData{name: link.Name, cells: make(map[cellPos]rawCell), anchors: make(map[cellPos]cellPos)}
-	for _, row := range raw.Rows {
-		if row.Number < 1 || row.Number > maxSheetRows || len(row.Cells) > maxSheetCols {
-			return nil, invalidWorkbook
-		}
-		if row.Number > maxRow {
-			continue
-		}
-		for _, c := range row.Cells {
-			pos, ok := parseCellPos(c.Ref)
-			if !ok || pos.row != row.Number {
-				return nil, invalidWorkbook
-			}
-			if pos.col > maxCol {
-				continue
-			}
-			if _, duplicate := s.cells[pos]; duplicate {
-				return nil, invalidWorkbook
-			}
-			s.last = max(s.last, row.Number)
-			s.cells[pos] = c
-		}
 	}
 	for _, entry := range raw.Merges {
 		first, last, ok := strings.Cut(entry.Ref, ":")
@@ -307,8 +331,11 @@ func parseCellPos(s string) (cellPos, bool) {
 		}
 		i++
 	}
+	if i == 0 || i == len(s) || s[i] < '1' || s[i] > '9' {
+		return cellPos{}, false
+	}
 	row, err := strconv.Atoi(s[i:])
-	return cellPos{row, col}, i > 0 && err == nil && row >= 1 && row <= 1048576 && strconv.Itoa(row) == s[i:]
+	return cellPos{row, col}, err == nil && row <= 1048576
 }
 
 func columnName(col int) string {

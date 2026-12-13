@@ -57,7 +57,7 @@ func ParseSubjectMap(data []byte) ([]SubjectRow, error) {
 	}
 
 	rows := make([]SubjectRow, 0)
-	seen := make(map[[2]string]string)
+	seen := make(map[[2]string]int)
 	ended := false
 	for row := 6; row <= s.last; row++ {
 		if w.subjectFooter(s, row) {
@@ -102,10 +102,10 @@ func ParseSubjectMap(data []byte) ([]SubjectRow, error) {
 			return nil, fmt.Errorf("%s: укажите факультет, название и корректный код дисциплины", s.source(row, 3))
 		}
 		key := [2]string{strings.ToLower(values[1]), strings.ToLower(values[6])}
-		if first := seen[key]; first != "" {
-			return nil, fmt.Errorf("%s: код дисциплины повторяется в том же плане (%s)", s.source(row, 7), first)
+		if first := seen[key]; first != 0 {
+			return nil, fmt.Errorf("%s: код дисциплины повторяется в том же плане (%s)", s.source(row, 7), s.source(first, 7))
 		}
-		seen[key] = s.source(row, 7)
+		seen[key] = row
 		rows = append(rows, SubjectRow{
 			Source: s.source(row, 5), Plan: values[1], Faculty: values[2], Department: values[3],
 			DepartmentCode: department[1], Name: values[4], Program: values[5], Code: values[6],

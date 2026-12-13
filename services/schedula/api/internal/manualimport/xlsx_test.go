@@ -6,16 +6,19 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
+
+const spreadsheetNS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 
 func TestParseSubjectMap(t *testing.T) {
 	headings := rowXML(1, "Учебный план", "", "Факультет", "Кафедра", "Дисциплина", "Специальность", "Блок") +
 		rowXML(5, "НомерСтроки", "1", "2", "3", "4", "5", "6")
 	item := []string{"1", "310501-1-2026.plx", "Лечебный факультет", "11-ЛОР", "Оториноларингология", "31.05.01 Лечебное дело", "Б1.О.27"}
 	book := func(rows string) []byte {
-		return packWorkbook(t, []string{"Дисциплины"}, []string{sheetXML(headings+rows, "")})
+		return packWorkbook(t, []string{"Дисциплины"}, []string{sheetXML(headings + rows)})
 	}
 	rows, err := ParseSubjectMap(book(rowXML(6, item...)))
 	if err != nil || len(rows) != 1 {
@@ -27,7 +30,7 @@ func TestParseSubjectMap(t *testing.T) {
 		t.Fatalf("unexpected discipline: %#v", got)
 	}
 	t.Run("broken source row", func(t *testing.T) {
-		bad := append([]string(nil), item...)
+		bad := slices.Clone(item)
 		bad[5] = "31.05.02 Педиатрия"
 		if _, err := ParseSubjectMap(book(rowXML(6, bad...))); err == nil || !strings.Contains(err.Error(), "F6") {
 			t.Fatalf("expected F6 validation error, got %v", err)
@@ -60,13 +63,13 @@ func TestParseRoomScreen(t *testing.T) {
 		sheetXML(rowXML(1, "", "", "ЭКРАН ЭКСПЛУАТАЦИИ ЛЕКЦИОННЫХ ЗАЛОВ И АУДИТОРИЙ текущего семестра")+
 			rowXML(2, "", "", "1 корпус\nул. Примерная, 1")+
 			rowXML(3, "День недели", "Время", "ЗАЛ №1\n(160 чел.)", "Ауд. № 203 (20 чел.)"), "C2:D2"),
-		sheetXML(rowXML(1, "Клиническая база", "", "Краевая больница\nул. Примерная, 9")+
-			rowXML(2, "Кафедра", "", "Кафедра химии")+
-			rowXML(3, "Отделение/корпус/№ аудитории", "", "3 этаж, учебная комната"), ""),
-		sheetXML(rowXML(1, "", "", "Компьютерные классы")+
-			rowXML(3, "", "", "1 корпус")+
-			rowXML(4, "№ ауд.", "", "201")+
-			rowXML(5, "Вместимость"), ""),
+		sheetXML(rowXML(1, "Клиническая база", "", "Краевая больница\nул. Примерная, 9") +
+			rowXML(2, "Кафедра", "", "Кафедра химии") +
+			rowXML(3, "Отделение/корпус/№ аудитории", "", "3 этаж, учебная комната")),
+		sheetXML(rowXML(1, "", "", "Компьютерные классы") +
+			rowXML(3, "", "", "1 корпус") +
+			rowXML(4, "№ ауд.", "", "201") +
+			rowXML(5, "Вместимость")),
 	}
 	rows, err := ParseRoomScreen(packWorkbook(t, names, sheets))
 	if err != nil || len(rows) != 8 {
@@ -82,21 +85,21 @@ func TestParseRoomScreen(t *testing.T) {
 		t.Fatalf("room headings: %#v", rows[2:])
 	}
 	t.Run("invalid capacity", func(t *testing.T) {
-		bad := append([]string(nil), sheets...)
+		bad := slices.Clone(sheets)
 		bad[0] = departmentRoom("семеро")
 		if _, err := ParseRoomScreen(packWorkbook(t, names, bad)); err == nil || !strings.Contains(err.Error(), "C4") {
 			t.Fatalf("expected a capacity error, got %v", err)
 		}
 	})
 	t.Run("ambiguous headers", func(t *testing.T) {
-		bad := append([]string(nil), sheets...)
+		bad := slices.Clone(sheets)
 		bad[0] = departmentRoom("14 чел.", "D1:E2")
 		if _, err := ParseRoomScreen(packWorkbook(t, names, bad)); err == nil || !strings.Contains(err.Error(), "D1") {
 			t.Fatalf("expected overlapping header error, got %v", err)
 		}
 	})
 	t.Run("schedule grid merges are not used", func(t *testing.T) {
-		variant := append([]string(nil), sheets...)
+		variant := slices.Clone(sheets)
 		variant[0] = departmentRoom("14 чел.", "C5:C7", "C6:C8")
 		if actual, err := ParseRoomScreen(packWorkbook(t, names, variant)); err != nil || len(actual) != len(rows) {
 			t.Fatalf("merges below header should be ignored: %d rows, %v", len(actual), err)
@@ -111,12 +114,17 @@ func TestParseRoomScreen(t *testing.T) {
 }
 
 func TestRejectMalformedWorkbook(t *testing.T) {
+	withPart := func(name, content string) []byte {
+		files := workbookParts([]string{"Лист"}, []string{sheetXML("")})
+		files[name] = content
+		return zipWorkbook(t, files)
+	}
 	for _, invalid := range [][]byte{
 		[]byte("table.xlsx"), []byte("PK\x03\x04broken"),
-		zipWorkbook(t, map[string]string{"../outside": "blocked"}),
-		zipWorkbook(t, map[string]string{"xl/huge.xml": strings.Repeat("x", maxZipPart+1)}),
+		withPart("../outside", "blocked"),
+		withPart("xl/huge.xml", strings.Repeat("x", maxZipPart+1)),
 	} {
-		if _, err := ParseRoomScreen(invalid); err == nil {
+		if _, err := openWorkbook(invalid); err == nil {
 			t.Fatal("malformed file accepted")
 		}
 	}
@@ -176,6 +184,10 @@ func TestOriginalXLSXFiles(t *testing.T) {
 
 func packWorkbook(t *testing.T, names, sheets []string) []byte {
 	t.Helper()
+	return zipWorkbook(t, workbookParts(names, sheets))
+}
+
+func workbookParts(names, sheets []string) map[string]string {
 	files := map[string]string{
 		"[Content_Types].xml": `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>`,
 	}
@@ -190,7 +202,7 @@ func packWorkbook(t *testing.T, names, sheets []string) []byte {
 	}
 	files["xl/workbook.xml"] = workbook.String() + "</sheets></workbook>"
 	files["xl/_rels/workbook.xml.rels"] = relationships.String() + "</Relationships>"
-	return zipWorkbook(t, files)
+	return files
 }
 
 func zipWorkbook(t *testing.T, files map[string]string) []byte {
@@ -216,9 +228,7 @@ func sheetXML(rows string, merge ...string) string {
 	var merges strings.Builder
 	merges.WriteString("<mergeCells>")
 	for _, ref := range merge {
-		if ref != "" {
-			fmt.Fprintf(&merges, `<mergeCell ref="%s"/>`, ref)
-		}
+		fmt.Fprintf(&merges, `<mergeCell ref="%s"/>`, ref)
 	}
 	merges.WriteString("</mergeCells>")
 	return fmt.Sprintf(`<worksheet xmlns="%s"><sheetData>%s</sheetData>%s</worksheet>`, spreadsheetNS, rows, merges.String())

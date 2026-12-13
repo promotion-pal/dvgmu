@@ -56,13 +56,9 @@ func placementItems(ctx context.Context, store *storage.Storage, day *rpc.Worklo
 		seen[ref.Id] = true
 		ids = append(ids, ref.Id)
 	}
-	rows, err := store.WorkloadByIDs(ctx, ids)
+	byID, err := workloadsByID(ctx, store, ids)
 	if err != nil {
 		return nil, err
-	}
-	byID := make(map[string]models.WorkloadItem, len(rows))
-	for _, row := range rows {
-		byID[row.ID] = row
 	}
 	items := make([]models.WorkloadItem, 0, len(refs))
 	for _, ref := range refs {
@@ -86,15 +82,58 @@ func placementItems(ctx context.Context, store *storage.Storage, day *rpc.Worklo
 				(day.DepartmentId == 0 && item.InstructorID != first.InstructorID) {
 				return nil, invalid("для общей лекции выберите лекционные позиции одного семестра и дисциплины с одинаковой длительностью")
 			}
-			for _, prior := range items {
-				if sharesAudience(item.Audiences, prior.Audiences) {
-					return nil, invalid("выбранные позиции включают пересекающиеся группы")
-				}
+			if overlapsWorkload(item, items) {
+				return nil, invalid("выбранные позиции включают пересекающиеся группы")
 			}
 		}
 		items = append(items, item)
 	}
 	return items, nil
+}
+
+func workloadsByID(ctx context.Context, store *storage.Storage, ids []string) (map[string]models.WorkloadItem, error) {
+	rows, err := store.WorkloadByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[string]models.WorkloadItem, len(rows))
+	for _, row := range rows {
+		byID[row.ID] = row
+	}
+	return byID, nil
+}
+
+func overlapsWorkload(item models.WorkloadItem, others []models.WorkloadItem) bool {
+	return slices.ContainsFunc(others, func(other models.WorkloadItem) bool {
+		return sharesAudience(item.Audiences, other.Audiences)
+	})
+}
+
+func remainingHours(item models.WorkloadItem) int32 {
+	return item.PlannedHours - item.DraftHours - item.PublishedHours
+}
+
+func combinePlacementItems(items []models.WorkloadItem) (models.WorkloadItem, int32) {
+	item := items[0]
+	remaining := remainingHours(item)
+	item.Audiences = slices.Clone(item.Audiences)
+	item.Equipment = slices.Clone(item.Equipment)
+	for _, next := range items[1:] {
+		remaining = min(remaining, remainingHours(next))
+		if next.DateFrom.After(item.DateFrom) {
+			item.DateFrom = next.DateFrom
+		}
+		if next.DateTo.Before(item.DateTo) {
+			item.DateTo = next.DateTo
+		}
+		item.Audiences = append(item.Audiences, next.Audiences...)
+		for _, name := range next.Equipment {
+			if !slices.Contains(item.Equipment, name) {
+				item.Equipment = append(item.Equipment, name)
+			}
+		}
+	}
+	return item, remaining
 }
 
 type placementView int
@@ -119,25 +158,7 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 	if err != nil {
 		return nil, err
 	}
-	item := items[0]
-	remaining := item.PlannedHours - item.DraftHours - item.PublishedHours
-	item.Audiences = slices.Clone(item.Audiences)
-	item.Equipment = slices.Clone(item.Equipment)
-	for _, next := range items[1:] {
-		remaining = min(remaining, next.PlannedHours-next.DraftHours-next.PublishedHours)
-		if next.DateFrom.After(item.DateFrom) {
-			item.DateFrom = next.DateFrom
-		}
-		if next.DateTo.Before(item.DateTo) {
-			item.DateTo = next.DateTo
-		}
-		item.Audiences = append(item.Audiences, next.Audiences...)
-		for _, name := range next.Equipment {
-			if !slices.Contains(item.Equipment, name) {
-				item.Equipment = append(item.Equipment, name)
-			}
-		}
-	}
+	item, remaining := combinePlacementItems(items)
 	if len(item.Audiences) > 50 {
 		return nil, invalid("в одном занятии допускается до 50 групп и подгрупп")
 	}
@@ -187,11 +208,7 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 		return nil, err
 	}
 	if view != roomPlacement {
-		var groupIDs []string
-		for _, a := range item.Audiences {
-			groupIDs = append(groupIDs, a.Group)
-		}
-		occupied, err = store.PlannerEvents(ctx, dates, groupIDs, nil, nil)
+		occupied, err = store.PlannerEvents(ctx, dates, audienceGroups(item.Audiences), nil, nil)
 	} else {
 		occupied, err = store.OccupiedEvents(ctx, dates, true)
 	}
@@ -229,11 +246,15 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 		items: items, remaining: remaining, item: item, base: base, catalog: catalogFromRows(availability), dates: dates,
 		attendanceByDate: attendanceByDate,
 	}
-	period.setOccupied(occupied)
+	if view == roomPlacement {
+		period.setRoomOccupancy(occupied)
+	} else {
+		period.occupied = eventsByDate(occupied)
+	}
 	return period, nil
 }
 
-func (p *placementPeriod) setOccupied(events []models.Event) {
+func (p *placementPeriod) setRoomOccupancy(events []models.Event) {
 	p.occupied = eventsByDate(events)
 	p.groupsByEvent = make(map[string]string, len(events))
 	for _, lesson := range events {

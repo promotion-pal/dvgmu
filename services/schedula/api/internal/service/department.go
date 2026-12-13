@@ -188,8 +188,12 @@ func loadDepartment(ctx context.Context, store *storage.Storage, dep int32, even
 	state := departmentSchedule{teachers: teachers}
 	dates := map[time.Time]bool{}
 	groups := map[string]bool{}
+	cycleDays := map[string]bool{}
 	for _, event := range events {
 		dates[*event.Date] = true
+		if event.CycleID != nil {
+			cycleDays[event.ID] = true
+		}
 		for _, a := range event.Audiences {
 			groups[a.Group] = true
 		}
@@ -221,6 +225,9 @@ func loadDepartment(ctx context.Context, store *storage.Storage, dep int32, even
 	occupied, err := store.PlannerEvents(ctx, days, slices.Collect(maps.Keys(groups)), instructorIDs, roomIDs)
 	if err != nil {
 		return state, err
+	}
+	if len(cycleDays) > 0 {
+		occupied = slices.DeleteFunc(occupied, func(e models.Event) bool { return cycleDays[e.ID] })
 	}
 	state.occupied = eventsByDate(occupied)
 	state.indexResources()

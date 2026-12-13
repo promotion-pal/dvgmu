@@ -105,7 +105,7 @@ func (p *placementPeriod) groupSlot(dates []time.Time, start int32, group string
 	switch {
 	case len(dates) == 0:
 		slot.Blocker = "В этот день нет занятий на выбранных неделях"
-	case start < dayStart || start > dayEnd-p.base.DurationMinutes:
+	case !withinTeachingDay(start, p.base.DurationMinutes):
 		slot.Blocker = "Занятие выходит за границы учебного дня"
 	case int32(required)*p.item.HoursPerClass > p.remaining:
 		slot.Blocker = fmt.Sprintf("Нужно %d ак. ч. (%d × %d), в остатке %d ак. ч.", int32(required)*p.item.HoursPerClass, required, p.item.HoursPerClass, p.remaining)

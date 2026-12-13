@@ -2,7 +2,6 @@ package grpc
 
 import (
 	"context"
-	"maps"
 	"slices"
 	"strings"
 
@@ -28,29 +27,26 @@ func (h *Handler) CyclesFetch(ctx context.Context, req *connect.Request[rpc.Cycl
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
+	names := make(map[string]string, len(teachers))
 	if req.Msg.DepartmentId == 0 {
-		ids := make(map[string]bool)
 		for _, cycle := range out.Cycles {
 			for _, day := range cycle.Days {
 				for _, teacher := range day.Event.AssignedInstructors {
-					ids[teacher.Id] = true
+					names[teacher.Id] = ""
 				}
 			}
 		}
-		if len(ids) > 0 {
-			teachers, err = h.instructors(ctx, slices.Sorted(maps.Keys(ids)))
-			if err != nil {
-				return nil, err
-			}
+		if err := h.loadInstructorNames(ctx, names); err != nil {
+			return nil, err
 		}
-	}
-	names := make(map[string]string, len(teachers))
-	for _, teacher := range teachers {
-		names[teacher.Id] = teacher.Name
+	} else {
+		for _, teacher := range teachers {
+			names[teacher.Id] = teacher.Name
+		}
 	}
 	for _, cycle := range out.Cycles {
 		for _, day := range cycle.Days {
-			var labels []string
+			labels := make([]string, 0, len(day.Event.AssignedInstructors))
 			for _, teacher := range day.Event.AssignedInstructors {
 				teacher.Name = names[teacher.Id]
 				labels = append(labels, teacher.Name)

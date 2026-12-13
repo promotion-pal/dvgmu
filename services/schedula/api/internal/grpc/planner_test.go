@@ -25,7 +25,7 @@ func plannerFixture(t *testing.T) (serviceconnect.SchedulaServiceClient, func(st
 
 func plannerFixtureWithDirectory(t *testing.T, directory testDirectory) (serviceconnect.SchedulaServiceClient, func(string) map[string]string, *rpc.WorkloadItem) {
 	t.Helper()
-	return plannerFixtureWithDB(t, testDatabase(t)(t), directory)
+	return plannerFixtureWithDB(t, testDatabase(t), directory)
 }
 
 func plannerFixtureWithDB(t *testing.T, db *gorm.DB, directory testDirectory) (serviceconnect.SchedulaServiceClient, func(string) map[string]string, *rpc.WorkloadItem) {
@@ -33,9 +33,7 @@ func plannerFixtureWithDB(t *testing.T, db *gorm.DB, directory testDirectory) (s
 	ctx := t.Context()
 	token := rand.Text()
 	client, _ := startScheduleServer(t, db, directory, token)
-	as := func(user string) map[string]string {
-		return map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": user}
-	}
+	as := headersFor(token)
 	if _, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{
 		Terms:    []*pb.Term{{Id: "term", Name: "Декабрь", DateFrom: "2026-11-30", DateTo: "2026-12-26"}},
 		Subjects: []*pb.Subject{{Id: "subject", Name: "Терапия"}},
@@ -59,7 +57,7 @@ func plannerFixtureWithDB(t *testing.T, db *gorm.DB, directory testDirectory) (s
 
 func TestDepartmentPlanner(t *testing.T) {
 	ctx := t.Context()
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	client, as, item := plannerFixtureWithDB(t, db, testDirectory{})
 	board := &rpc.DepartmentBoardFetchRequest{DepartmentId: plannerDepartment, TermId: "term", MinBreak: 10}
 	caps, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{CapabilitiesOnly: true}, as("head")))

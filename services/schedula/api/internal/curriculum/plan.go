@@ -83,7 +83,7 @@ func (p *CoursePlan) Validate(termFrom, termTo time.Time, durations int) error {
 	if len(p.Disciplines) == 0 {
 		return errors.New("добавьте дисциплину и план часов")
 	}
-	ids := make(map[string]bool)
+	ids := make(map[string]bool, len(p.Disciplines))
 	for _, d := range p.Disciplines {
 		if d.ID == "" || len(d.ID) > 128 || ids[d.ID] || d.SubjectID == "" || (d.DepartmentID == 0 && strings.TrimSpace(d.InstructorID) == "") ||
 			d.Type < scheduleenum.EventType_EVENT_TYPE_LECTURE || d.Type > scheduleenum.EventType_EVENT_TYPE_CYCLE ||

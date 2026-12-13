@@ -14,7 +14,7 @@ import (
 
 func TestGroupWeekUnplaceMixedSeries(t *testing.T) {
 	ctx := t.Context()
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	client, as, item := plannerFixtureWithDB(t, db, testDirectory{})
 	office, admin := as("scheduler"), as("admin")
 	const start = 510

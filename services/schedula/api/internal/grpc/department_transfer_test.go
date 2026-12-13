@@ -13,7 +13,7 @@ import (
 
 func TestCycleTransferReplacesStaleRequestOnlyWhenValid(t *testing.T) {
 	ctx := t.Context()
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	client, as, item := plannerFixtureWithDB(t, db, testDirectory{})
 	load, err := client.WorkloadSave(ctx, signed(&rpc.WorkloadSaveRequest{Item: &rpc.WorkloadItem{
 		TermId: item.TermId, SubjectId: item.SubjectId, DepartmentId: plannerDepartment, Audiences: item.Audiences,
@@ -96,7 +96,7 @@ func TestCycleTransferReplacesStaleRequestOnlyWhenValid(t *testing.T) {
 
 func TestDepartmentTransferRequests(t *testing.T) {
 	ctx := t.Context()
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	client, as, item := plannerFixtureWithDB(t, db, testDirectory{})
 	dates := []string{"2026-12-07", "2026-12-21"}
 	placed, err := client.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{

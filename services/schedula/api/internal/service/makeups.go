@@ -100,7 +100,7 @@ func (s *Service) DepartmentMakeup(ctx context.Context, in *rpc.DepartmentMakeup
 		starts = slices.Compact(starts)
 	}
 	for _, start := range starts {
-		if start < dayStart || start > dayEnd-duration || start%5 != 0 {
+		if !withinTeachingDay(start, duration) || start%5 != 0 {
 			return nil, invalid("выберите начало отработки в пределах учебного дня с шагом 5 минут")
 		}
 	}

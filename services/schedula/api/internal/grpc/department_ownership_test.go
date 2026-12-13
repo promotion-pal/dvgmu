@@ -210,7 +210,7 @@ func TestDepartmentRoomReplace(t *testing.T) {
 
 func TestLegacySharedRoomRequiresOneDepartment(t *testing.T) {
 	ctx := t.Context()
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	store := storage.New(db)
 	svc := service.New(store, time.UTC, nil)
 	if err := svc.SaveCatalog(ctx, &pb.Catalog{
@@ -244,7 +244,7 @@ func TestLegacySharedRoomRequiresOneDepartment(t *testing.T) {
 
 func TestSubjectTransferAndLegacyWorkload(t *testing.T) {
 	ctx := t.Context()
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	client, as, item := plannerFixtureWithDB(t, db, testDirectory{})
 	office, admin := as("scheduler"), as("admin")
 	foreign := int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GIGIENY)

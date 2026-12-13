@@ -2,8 +2,6 @@ package grpc_test
 
 import (
 	"crypto/rand"
-	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -15,7 +13,6 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
 
-	"dvgmu/schedula/internal/grpc"
 	"dvgmu/schedula/internal/service"
 	"dvgmu/schedula/internal/storage"
 	mdmconnect "fesmu/contract/mdm/service/serviceconnect"
@@ -26,16 +23,10 @@ import (
 )
 
 func TestCalendarMetadataFetch(t *testing.T) {
-	open := testDatabase(t)
 	ctx := t.Context()
-	svc := service.New(storage.New(open(t)), time.UTC, nil)
+	svc := service.New(storage.New(testDatabase(t)), time.UTC, nil)
 	token := rand.Text()
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	_, handler := serviceconnect.NewSchedulaServiceHandler(grpc.New(svc, nil, nil, log),
-		connect.WithInterceptors(grpc.Authenticate(token, nil, nil)))
-	server := httptest.NewServer(handler)
-	t.Cleanup(server.Close)
-	client := serviceconnect.NewSchedulaServiceClient(server.Client(), server.URL)
+	client, _ := startTestRPC(t, svc, token, nil, nil)
 	serviceHeaders := map[string]string{"Authorization": "Bearer " + token}
 
 	autumn := &pb.Term{Id: "autumn", Name: "Осенний семестр", DateFrom: "2026-09-01", DateTo: "2026-12-31"}
@@ -104,7 +95,7 @@ func TestCalendarMetadataFetch(t *testing.T) {
 }
 
 func TestCatalogProjections(t *testing.T) {
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	ctx := t.Context()
 	var facetsUnavailable atomic.Bool
 	token := rand.Text()
@@ -155,12 +146,7 @@ func TestScheduleCapabilitiesOnly(t *testing.T) {
 	users := mdmconnect.NewUserServiceClient(directory.Client(), directory.URL)
 	svc := service.New(nil, time.UTC, nil)
 	token := rand.Text()
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	_, handler := serviceconnect.NewSchedulaServiceHandler(grpc.New(svc, users, nil, log),
-		connect.WithInterceptors(grpc.Authenticate(token, users, nil)))
-	server := httptest.NewServer(handler)
-	t.Cleanup(server.Close)
-	client := serviceconnect.NewSchedulaServiceClient(server.Client(), server.URL)
+	client, _ := startTestRPC(t, svc, token, users, nil)
 
 	for _, tt := range []struct {
 		user string
@@ -183,8 +169,7 @@ func TestScheduleCapabilitiesOnly(t *testing.T) {
 }
 
 func TestScheduleLifecycle(t *testing.T) {
-	open := testDatabase(t)
-	db := open(t)
+	db, reopen := testDatabaseWithReconnect(t)
 	ctx := t.Context()
 	token := rand.Text()
 
@@ -192,12 +177,8 @@ func TestScheduleLifecycle(t *testing.T) {
 	directory := testDirectory{testingRevoked: &testingRevoked}
 	client, stop := startScheduleServer(t, db, directory, token)
 
-	admin := func() map[string]string {
-		return map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": "admin"}
-	}
-	as := func(user string) map[string]string {
-		return map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": user}
-	}
+	as := headersFor(token)
+	admin := func() map[string]string { return as("admin") }
 	request := &rpc.EventSaveRequest{Details: &pb.EventInput{
 		TermId: "term", SubjectId: "subject", Type: scheduleenum.EventType_EVENT_TYPE_LECTURE,
 		Audiences: []*pb.Audience{{Group: "301", Course: 3}}, InstructorId: "teacher",
@@ -208,7 +189,7 @@ func TestScheduleLifecycle(t *testing.T) {
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("unauthenticated save: %v", err)
 	}
-	_, err = client.EventSave(ctx, signed(request, map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": "student"}))
+	_, err = client.EventSave(ctx, signed(request, as("student")))
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("student save: %v", err)
 	}
@@ -527,7 +508,7 @@ func TestScheduleLifecycle(t *testing.T) {
 	}
 
 	stop()
-	client, _ = startScheduleServer(t, open(t), directory, token)
+	client, _ = startScheduleServer(t, reopen(), directory, token)
 	register, err := client.WorkloadFetch(ctx, signed(fetchWorkload, as("scheduler")))
 	if err != nil || len(register.Msg.Items) != 1 {
 		t.Fatalf("load saved workload after restart: %v %v", register, err)

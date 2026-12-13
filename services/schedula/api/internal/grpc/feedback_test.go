@@ -4,10 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
-	"io"
-	"log/slog"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -17,21 +13,18 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"dvgmu/schedula/internal/domain/models"
-	"dvgmu/schedula/internal/grpc"
 	"dvgmu/schedula/internal/service"
 	"dvgmu/schedula/internal/storage"
 	mdmenum "fesmu/contract/mdm/enum"
 	mdm "fesmu/contract/mdm/service"
-	mdmconnect "fesmu/contract/mdm/service/serviceconnect"
 	pb "fesmu/contract/schedula/entity"
 	scheduleenum "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
-	"fesmu/contract/schedula/service/serviceconnect"
 )
 
 func TestEventFeedback(t *testing.T) {
 	ctx := t.Context()
-	store := storage.New(testDatabase(t)(t))
+	store := storage.New(testDatabase(t))
 	location, err := time.LoadLocation("Asia/Vladivostok")
 	if err != nil {
 		t.Fatal(err)
@@ -88,23 +81,10 @@ func TestEventFeedback(t *testing.T) {
 	var granted atomic.Bool
 	granted.Store(true)
 	directory := feedbackDirectory{granted: &granted}
-	mdmMux := http.NewServeMux()
-	mdmMux.Handle(mdmconnect.NewUserServiceHandler(directory))
-	mdmMux.Handle(mdmconnect.NewUserDirectoryServiceHandler(directory))
-	mdmServer := httptest.NewServer(mdmMux)
-	t.Cleanup(mdmServer.Close)
-	users := mdmconnect.NewUserServiceClient(mdmServer.Client(), mdmServer.URL)
-	profiles := mdmconnect.NewUserDirectoryServiceClient(mdmServer.Client(), mdmServer.URL)
+	users, profiles := startTestDirectory(t, directory)
 	token := rand.Text()
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	_, handler := serviceconnect.NewSchedulaServiceHandler(grpc.New(svc, users, profiles, log),
-		connect.WithInterceptors(grpc.Authenticate(token, users, profiles)))
-	server := httptest.NewServer(handler)
-	t.Cleanup(server.Close)
-	client := serviceconnect.NewSchedulaServiceClient(server.Client(), server.URL)
-	as := func(user string) map[string]string {
-		return map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": user}
-	}
+	client, _ := startTestRPC(t, svc, token, users, profiles)
+	as := headersFor(token)
 	status := func(user, eventID string, want *rpc.FeedbackStatusFetchResponse) {
 		t.Helper()
 		result, err := client.FeedbackStatusFetch(ctx, signed(&rpc.FeedbackStatusFetchRequest{EventId: eventID}, as(user)))

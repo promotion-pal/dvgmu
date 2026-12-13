@@ -86,17 +86,31 @@ func replacePrimaryRoom(before models.Event, room models.Room) []models.EventRoo
 	return uses
 }
 
-func roomParts(event models.Event) []models.Event {
-	if len(event.Allocations) == 0 {
-		return []models.Event{event}
+func expandRooms(events []models.Event) ([]models.Event, bool) {
+	n := len(events)
+	expanded := false
+	for i := range events {
+		if count := len(events[i].Allocations); count > 0 {
+			n += count - 1
+			expanded = true
+		}
 	}
-	parts := make([]models.Event, 0, len(event.Allocations))
-	for _, a := range event.Allocations {
-		part := event
-		part.RoomID, part.Room, part.ExpectedAttendance, part.Allocations = &a.RoomID, a.Room, a.Seats, nil
-		parts = append(parts, part)
+	if !expanded {
+		return events, false
 	}
-	return parts
+	parts := make([]models.Event, 0, n)
+	for _, event := range events {
+		if len(event.Allocations) == 0 {
+			parts = append(parts, event)
+			continue
+		}
+		for _, a := range event.Allocations {
+			part := event
+			part.RoomID, part.Room, part.ExpectedAttendance, part.Allocations = &a.RoomID, a.Room, a.Seats, nil
+			parts = append(parts, part)
+		}
+	}
+	return parts, true
 }
 
 func (c catalog) check(event models.Event, occupied []models.Event) []*pb.Issue {
@@ -104,17 +118,15 @@ func (c catalog) check(event models.Event, occupied []models.Event) []*pb.Issue 
 }
 
 func (c catalog) checkSlot(event models.Event, occupied []models.Event, scope slotScope) []*pb.Issue {
-	if len(event.Allocations) == 0 && !slices.ContainsFunc(occupied, func(e models.Event) bool { return len(e.Allocations) > 0 }) {
+	others, expanded := expandRooms(occupied)
+	if len(event.Allocations) == 0 && !expanded {
 		return c.checkRoom(event, occupied, scope)
-	}
-	var others []models.Event
-	for _, e := range occupied {
-		others = append(others, roomParts(e)...)
 	}
 	var issues []*pb.Issue
 	seen := map[[3]string]bool{}
 	var seats int64
-	for _, part := range roomParts(event) {
+	parts, _ := expandRooms([]models.Event{event})
+	for _, part := range parts {
 		seats += int64(part.ExpectedAttendance)
 		if len(event.Allocations) > 0 && part.Room.Capacity <= 0 {
 			issues = append(issues, &pb.Issue{Type: enums.IssueType_ISSUE_TYPE_CAPACITY, Event: event.Reference(), Message: "Неизвестна вместимость помещения «" + roomLabel(part.Room) + "»"})

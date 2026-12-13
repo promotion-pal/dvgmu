@@ -13,7 +13,7 @@ import (
 
 func TestMakeupGridChecksEachDateAndStart(t *testing.T) {
 	ctx := t.Context()
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	client, as, item := plannerFixtureWithDB(t, db, testDirectory{})
 	if err := db.Exec(`INSERT INTO events
 		(id, revision, status, term_id, subject_id, type, audiences, instructor_id, date, start_minute,

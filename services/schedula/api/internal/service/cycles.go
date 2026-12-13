@@ -76,7 +76,7 @@ func buildCycleDays(item models.WorkloadItem, p models.CycleSchedule, cal catalo
 		return nil, invalid("выберите учебную дату в периоде нагрузки")
 	}
 	var days []models.Event
-	remaining := item.PlannedHours - item.DraftHours - item.PublishedHours
+	remaining := remainingHours(item)
 	if remaining <= 0 {
 		return nil, planConflict("вся нагрузка уже размещена")
 	}
@@ -102,7 +102,7 @@ func buildCycleDays(item models.WorkloadItem, p models.CycleSchedule, cal catalo
 		if override.Hours != nil {
 			hours = *override.Hours
 		}
-		if hours > remaining || hours < 1 || hours > curriculum.CycleHoursPerDay || start < dayStart || start > dayEnd-hours*45 {
+		if hours > remaining || hours < 1 || hours > curriculum.CycleHoursPerDay || !withinTeachingDay(start, hours*45) {
 			return nil, invalid(day + " · проверьте остаток нагрузки и границы учебного дня")
 		}
 		e := models.Event{
@@ -124,12 +124,13 @@ func buildCycleDays(item models.WorkloadItem, p models.CycleSchedule, cal catalo
 	return days, nil
 }
 
-func cycleAudienceGroups(audiences []models.Audience) []string {
-	var groups []string
+func audienceGroups(audiences []models.Audience) []string {
+	groups := make([]string, 0, len(audiences))
 	for _, a := range audiences {
 		groups = append(groups, a.Group)
 	}
-	return slices.Compact(slices.Sorted(slices.Values(groups)))
+	slices.Sort(groups)
+	return slices.Compact(groups)
 }
 
 func cycleDayAudience(kind enums.EventType, a models.Audience) models.Audience {
@@ -227,13 +228,9 @@ func (s *Service) PlanCycles(ctx context.Context, in *rpc.CyclePlanRequest, acto
 				}
 				ids = append(ids, ref.GetId())
 			}
-			rows, err := tx.WorkloadByIDs(ctx, ids)
+			byID, err := workloadsByID(ctx, tx, ids)
 			if err != nil {
 				return err
-			}
-			byID := make(map[string]models.WorkloadItem, len(rows))
-			for _, row := range rows {
-				byID[row.ID] = row
 			}
 			for _, ref := range in.Workload {
 				item, ok := byID[ref.GetId()]
@@ -303,27 +300,15 @@ func combineCycleWorkload(items []models.WorkloadItem) (models.WorkloadItem, err
 	if len(items) == 0 {
 		return models.WorkloadItem{}, planConflict("нагрузка цикла не найдена")
 	}
-	item := items[0]
-	remaining := item.PlannedHours - item.DraftHours - item.PublishedHours
-	item.Audiences, item.Equipment = slices.Clone(item.Audiences), slices.Clone(item.Equipment)
-	for _, other := range items[1:] {
-		if other.TermID != item.TermID || other.Semester != item.Semester || other.Type != item.Type || other.SubjectID != item.SubjectID || other.DepartmentID != item.DepartmentID ||
-			other.PlannedHours-other.DraftHours-other.PublishedHours != remaining || sharesAudience(item.Audiences, other.Audiences) {
-			return item, invalid("для общего цикла выберите разные группы одной дисциплины с одинаковым остатком часов")
-		}
-		item.Audiences = append(item.Audiences, other.Audiences...)
-		for _, equipment := range other.Equipment {
-			if !slices.Contains(item.Equipment, equipment) {
-				item.Equipment = append(item.Equipment, equipment)
-			}
-		}
-		if other.DateFrom.After(item.DateFrom) {
-			item.DateFrom = other.DateFrom
-		}
-		if other.DateTo.Before(item.DateTo) {
-			item.DateTo = other.DateTo
+	first := items[0]
+	for i := 1; i < len(items); i++ {
+		other := items[i]
+		if other.TermID != first.TermID || other.Semester != first.Semester || other.Type != first.Type || other.SubjectID != first.SubjectID || other.DepartmentID != first.DepartmentID ||
+			remainingHours(other) != remainingHours(first) || overlapsWorkload(other, items[:i]) {
+			return first, invalid("для общего цикла выберите разные группы одной дисциплины с одинаковым остатком часов")
 		}
 	}
+	item, _ := combinePlacementItems(items)
 	if len(item.Audiences) > 50 || item.DateTo.Before(item.DateFrom) {
 		return item, invalid("для общего цикла нужен общий период и не более 50 групп и подгрупп")
 	}
@@ -358,16 +343,14 @@ func placeCycle(ctx context.Context, tx *storage.Storage, cycle models.Cycle, it
 		}
 	}
 	cycle.Schedule.Overrides, cycle.Schedule.Dates = used, movedDates
-	occupied, err := tx.CycleOccupancy(ctx, *days[0].Date, *days[len(days)-1].Date, cycleAudienceGroups(item.Audiences))
+	occupied, err := tx.CycleOccupancy(ctx, *days[0].Date, *days[len(days)-1].Date, audienceGroups(item.Audiences))
 	if err != nil {
 		return err
 	}
 	byDay := eventsByDate(slices.DeleteFunc(occupied, func(e models.Event) bool {
 		return e.CycleID != nil && *e.CycleID == cycle.ID
 	}))
-	var dates []time.Time
 	for _, e := range days {
-		dates = append(dates, *e.Date)
 		if err := checkCycleOccupancy(e, byDay[*e.Date]); err != nil {
 			return err
 		}
@@ -383,8 +366,7 @@ func placeCycle(ctx context.Context, tx *storage.Storage, cycle models.Cycle, it
 		}
 		cycle.Resources = models.CycleResources{}
 	}
-	attendance, err := loadPlacementAttendance(ctx, tx, dates, item.Audiences, groups)
-	if err != nil {
+	if err := refreshCycleAttendance(ctx, tx, days, groups); err != nil {
 		return err
 	}
 	var placements []models.WorkloadPlacement
@@ -393,9 +375,6 @@ func placeCycle(ctx context.Context, tx *storage.Storage, cycle models.Cycle, it
 		e := &days[i]
 		e.ID, e.CycleID, e.SeriesID, e.Revision = newID(), &cycle.ID, &cycle.ID, 1
 		e.AuthorID, e.CreatedAt, e.UpdatedAt = author, now, now
-		if a := attendance[*e.Date]; len(a.missing) == 0 {
-			e.ExpectedAttendance = a.known
-		}
 		placements = append(placements, models.WorkloadPlacement{
 			EventID: e.ID, WorkloadID: cycle.WorkloadID, Hours: e.DurationMinutes / 45, Ordinal: int32(i), RequestHash: []byte{},
 		})
@@ -571,7 +550,7 @@ func (s *Service) cycleCalendar(ctx context.Context, termID string, ids []string
 		if curriculum.IsCycle(e.Type) {
 			title = e.Subject.Name
 		}
-		for _, group := range cycleAudienceGroups(e.Audiences) {
+		for _, group := range audienceGroups(e.Audiences) {
 			if slices.ContainsFunc(groups[group], func(a models.Audience) bool { return cycleDayOverlap(a, &e) }) {
 				cell := &rpc.CycleBusyDay{Date: e.Date.Format(time.DateOnly), Group: group, Title: title}
 				if e.CycleID != nil {

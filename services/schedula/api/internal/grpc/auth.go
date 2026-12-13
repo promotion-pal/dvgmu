@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"errors"
-	"maps"
 	"slices"
 	"strings"
 
@@ -86,7 +85,7 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 	actor.CanReadRoomDirectory = actor.CanEdit || actor.CanEditCatalog || can(portal.PermissionSection_PERMISSION_SECTION_INFRASTRUCTURE, false)
 	actor.CanImportRooms = actor.CanEdit || actor.CanEditCatalog || can(portal.PermissionSection_PERMISSION_SECTION_INFRASTRUCTURE, true)
 	for _, department := range response.Msg.GetDepartments() {
-		if strings.HasPrefix(department.String(), "USER_EMPLOYEE_DEPARTMENT_KAFEDRA_") {
+		if service.IsDepartment(int32(department)) {
 			actor.Departments = append(actor.Departments, int32(department))
 		}
 		if faculty, ok := deaneryFaculties[department]; ok {
@@ -94,14 +93,10 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 		}
 	}
 	if can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_ASSIGNMENTS, true) {
-		actor.AssignmentDepartments = slices.Clone(actor.Departments)
 		if admin {
-			actor.AssignmentDepartments = nil
-			for _, dep := range slices.Sorted(maps.Keys(mdmenum.UserEmployeeDepartment_name)) {
-				if service.IsDepartment(dep) {
-					actor.AssignmentDepartments = append(actor.AssignmentDepartments, dep)
-				}
-			}
+			actor.AssignmentDepartments = slices.Clone(allDepartments)
+		} else {
+			actor.AssignmentDepartments = slices.Clone(actor.Departments)
 		}
 	}
 	actor.CanFindSlots = actor.CanEdit || can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_TESTING, false)
@@ -120,8 +115,7 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 	if procedure == schedulaconnect.SchedulaServiceRoomImportPreviewProcedure {
 		return actor, require(actor.CanImportRooms)
 	}
-	if !student && !teacher && !actor.CanSeeDrafts() && !actor.CanReviewChanges && !actor.CanEditCatalog &&
-		!actor.CanFindSlots && !can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE, false) {
+	if !student && !teacher && !actor.CanReadCatalog() && !can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE, false) {
 		if len(actor.AssignmentDepartments) > 0 {
 			switch procedure {
 			case schedulaconnect.SchedulaServiceScheduleFetchProcedure, schedulaconnect.SchedulaServiceDepartmentBoardFetchProcedure, schedulaconnect.SchedulaServiceDepartmentAssignProcedure, schedulaconnect.SchedulaServiceDepartmentMakeupProcedure,
@@ -156,6 +150,17 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 	}
 	return actor, nil
 }
+
+var allDepartments = func() []int32 {
+	var ids []int32
+	for id := range mdmenum.UserEmployeeDepartment_name {
+		if service.IsDepartment(id) {
+			ids = append(ids, id)
+		}
+	}
+	slices.Sort(ids)
+	return ids
+}()
 
 var deaneryFaculties = map[mdmenum.UserEmployeeDepartment]int32{
 	mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_DEKANAT_LECHEBNOGO_FAKULTETA:               10,

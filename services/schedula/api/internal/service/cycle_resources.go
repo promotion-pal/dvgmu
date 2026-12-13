@@ -64,7 +64,6 @@ func (s *Service) cycleOptions(ctx context.Context, department int32, events []m
 		if err != nil {
 			return err
 		}
-		state.removeCycleDays(events)
 		out.Instructors = teachers
 		for _, room := range state.rooms {
 			out.Rooms = append(out.Rooms, roomProto(room))
@@ -83,17 +82,6 @@ func (s *Service) cycleOptions(ctx context.Context, department int32, events []m
 		}
 		return nil
 	})
-}
-
-func (s *departmentSchedule) removeCycleDays(events []models.Event) {
-	selected := make(map[string]bool, len(events))
-	for _, event := range events {
-		selected[event.ID] = true
-	}
-	for date, occupied := range s.occupied {
-		s.occupied[date] = slices.DeleteFunc(occupied, func(e models.Event) bool { return selected[e.ID] })
-	}
-	s.indexResources()
 }
 
 func (s *departmentSchedule) cycleInstructorOption(event models.Event, instructor string) *rpc.ResourceOption {
@@ -249,7 +237,6 @@ func (s *Service) AssignCycles(ctx context.Context, in *rpc.CycleAssignRequest, 
 		if err != nil {
 			return err
 		}
-		state.removeCycleDays(events)
 		roomsByEvent := state.assessCycleRoomAssignments(cycles)
 		var assessed []models.Event
 		if in.AssessResources {
@@ -670,12 +657,12 @@ func (s *departmentSchedule) cycleInstructorChoices(cycles []cycleAssignment, ev
 				positions = append(positions, i)
 			}
 		}
-		trial := departmentSchedule{catalog: s.catalog, teachers: s.teachers, occupied: map[time.Time][]models.Event{date: events}}
+		trial := departmentSchedule{catalog: s.catalog, teacherNames: s.teacherNames, days: make(map[time.Time]dayIndex, 1)}
 		for _, teacher := range s.teachers {
 			for _, i := range positions {
 				events[i].InstructorID = teacher.Id
 			}
-			trial.indexResources()
+			trial.days[date] = indexDay(events)
 			for _, i := range positions {
 				e := events[i]
 				opt := trial.cycleInstructorOption(e, teacher.Id)

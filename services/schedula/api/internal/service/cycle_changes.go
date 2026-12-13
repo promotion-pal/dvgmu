@@ -180,7 +180,7 @@ func checkCycleMove(ctx context.Context, tx *storage.Storage, item models.Worklo
 	moving := make(map[string]bool, len(events))
 	for _, e := range events {
 		if !e.Timed() || e.Date.Before(item.DateFrom) || e.Date.After(item.DateTo) ||
-			*e.StartMinute < dayStart || *e.StartMinute > dayEnd-e.DurationMinutes {
+			!withinTeachingDay(*e.StartMinute, e.DurationMinutes) {
 			return nil, invalid("перенесённые дни должны укладываться в учебный день и период нагрузки")
 		}
 		dates = append(dates, *e.Date)
@@ -197,7 +197,7 @@ func checkCycleMove(ctx context.Context, tx *storage.Storage, item models.Worklo
 	if err != nil {
 		return nil, err
 	}
-	rowGroups := cycleAudienceGroups(item.Audiences)
+	rowGroups := audienceGroups(item.Audiences)
 	groupEvents, err := tx.CycleOccupancy(ctx, dates[0], dates[len(dates)-1], rowGroups)
 	if err != nil {
 		return nil, err

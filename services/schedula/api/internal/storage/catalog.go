@@ -377,8 +377,8 @@ func (s *Storage) CatalogForValidation(ctx context.Context, changes Catalog) (Ca
 
 func (s *Storage) SaveCatalog(ctx context.Context, c Catalog) error {
 	db := s.db.WithContext(ctx)
-	if len(c.Rooms) > 0 {
-		if err := checkCatalogRoomSites(db, c.Rooms); err != nil {
+	for rooms := range slices.Chunk(c.Rooms, 1000) {
+		if err := checkCatalogRoomSites(db, rooms); err != nil {
 			return err
 		}
 	}
@@ -429,25 +429,23 @@ func (s *Storage) SaveCatalog(ctx context.Context, c Catalog) error {
 }
 
 func checkCatalogRoomSites(db *gorm.DB, rooms []models.Room) error {
-	siteIDs := make([]string, 0, len(rooms))
-	for _, room := range rooms {
-		siteIDs = append(siteIDs, room.SiteID)
+	pairs := make([][]any, len(rooms))
+	for i, room := range rooms {
+		pairs[i] = []any{room.ID, room.SiteID}
 	}
-	var archived []string
-	if err := db.Table("sites").Where("archived AND id IN ?", siteIDs).Pluck("id", &archived).Error; err != nil {
+	requested := clause.Expr{SQL: "VALUES ?", Vars: []any{pairs}, WithoutParentheses: true}
+	var blocked bool
+	err := db.Raw(`SELECT EXISTS (
+		SELECT 1 FROM (?) AS requested(room_id, site_id)
+		JOIN sites s ON s.id = requested.site_id
+		WHERE s.archived AND NOT EXISTS (
+			SELECT 1 FROM rooms r WHERE r.id = requested.room_id AND r.site_id = s.id AND r.directory_revision > 0
+		))`, requested).Scan(&blocked).Error
+	if err != nil {
 		return err
 	}
-	for _, room := range rooms {
-		if !slices.Contains(archived, room.SiteID) {
-			continue
-		}
-		var count int64
-		if err := db.Table("rooms").Where("id = ? AND site_id = ? AND directory_revision > 0", room.ID, room.SiteID).Count(&count).Error; err != nil {
-			return err
-		}
-		if count == 0 {
-			return archivedSiteError()
-		}
+	if blocked {
+		return archivedSiteError()
 	}
 	return nil
 }

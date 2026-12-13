@@ -364,7 +364,7 @@ func TestCyclePlacementAssignmentsAndTransfers(t *testing.T) {
 
 func TestCyclePlanRejectsLegacyClinicalLoadWithoutSubgroup(t *testing.T) {
 	ctx := t.Context()
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	client, as, item := plannerFixtureWithDB(t, db, testDirectory{})
 	if err := db.Exec("UPDATE workload_items SET type = ?, duration_minutes = 90 WHERE id = ?", enums.EventType_EVENT_TYPE_CLINICAL_CYCLE, item.Id).Error; err != nil {
 		t.Fatal(err)

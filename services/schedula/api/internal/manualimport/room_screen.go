@@ -44,10 +44,14 @@ func ParseRoomScreen(data []byte) ([]RoomRow, error) {
 	if err != nil {
 		return nil, err
 	}
-	sheets := make([]*sheetData, len(w.sheets))
-	kinds := make([]screenSheet, len(w.sheets))
+	type roomSheet struct {
+		data *sheetData
+		kind screenSheet
+	}
+	var lecture *sheetData
+	var others []roomSheet
 	seen := make(map[screenSheet]int)
-	for i, link := range w.sheets {
+	for _, link := range w.sheets {
 		kind, headerRows := screenKind(link.Name)
 		if kind == 0 {
 			return nil, fmt.Errorf("неизвестный лист экрана аудиторий «%s»", link.Name)
@@ -59,38 +63,33 @@ func ParseRoomScreen(data []byte) ([]RoomRow, error) {
 		if err := w.validateScreenHeadings(s, kind); err != nil {
 			return nil, err
 		}
-		sheets[i], kinds[i] = s, kind
+		if kind == lectureScreen {
+			lecture = s
+		} else {
+			others = append(others, roomSheet{s, kind})
+		}
 		seen[kind]++
 	}
 	if seen[departmentScreen] == 0 || seen[clinicalScreen] != 1 || seen[lectureScreen] != 1 || seen[computerScreen] != 1 {
 		return nil, fmt.Errorf("ожидается «ЭКРАН» с листами корпусов, лекционных залов, клинических баз и компьютерных классов")
 	}
 
-	var result []RoomRow
-	addresses := make(map[string]string)
-	for i, s := range sheets {
-		if kinds[i] != lectureScreen {
-			continue
-		}
-		rows, err := w.readRoomSheet(s, lectureScreen)
-		if err != nil {
-			return nil, err
-		}
-		for _, room := range rows {
-			if room.Site != "" && room.Address != "" {
-				if current := addresses[room.Site]; current != "" && current != room.Address {
-					return nil, fmt.Errorf("%s: у корпуса разные адреса", room.Source)
-				}
-				addresses[room.Site] = room.Address
-			}
-		}
-		result = append(result, rows...)
+	result, err := w.readRoomSheet(lecture, lectureScreen)
+	if err != nil {
+		return nil, err
 	}
-	for i, s := range sheets {
-		if kinds[i] == lectureScreen {
+	addresses := make(map[string]string)
+	for _, room := range result {
+		if room.Site == "" || room.Address == "" {
 			continue
 		}
-		rows, err := w.readRoomSheet(s, kinds[i])
+		if current := addresses[room.Site]; current != "" && current != room.Address {
+			return nil, fmt.Errorf("%s: у корпуса разные адреса", room.Source)
+		}
+		addresses[room.Site] = room.Address
+	}
+	for _, sheet := range others {
+		rows, err := w.readRoomSheet(sheet.data, sheet.kind)
 		if err != nil {
 			return nil, err
 		}
@@ -289,13 +288,14 @@ func roomSite(raw string) (string, string) {
 	name, address := raw, ""
 	lines := strings.Split(raw, "\n")
 	for i, line := range lines {
-		index := addressLine.FindStringIndex(strings.TrimSpace(line))
+		line = strings.TrimSpace(line)
+		index := addressLine.FindStringIndex(line)
 		if index == nil {
 			continue
 		}
 		if i == 0 && strings.Contains(line, ",") && index[0] > 0 {
-			name = strings.Trim(strings.TrimSpace(line)[:index[0]], ", \t\r\n")
-			address = strings.Join(strings.Fields(strings.Trim(strings.TrimSpace(line)[index[0]:], ", ")), " ")
+			name = strings.Trim(line[:index[0]], ", \t\r\n")
+			address = strings.Join(strings.Fields(strings.Trim(line[index[0]:], ", ")), " ")
 		} else if i > 0 || index[0] == 0 {
 			name = strings.Join(lines[:i], " ")
 			address = strings.Join(strings.Fields(strings.Join(lines[i:], " ")), " ")

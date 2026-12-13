@@ -20,7 +20,7 @@ import (
 )
 
 func TestCompactOfficeCalendar(t *testing.T) {
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	ctx := t.Context()
 	store := storage.New(db)
 	svc := service.New(store, time.UTC, nil)
@@ -55,9 +55,7 @@ func TestCompactOfficeCalendar(t *testing.T) {
 	}
 	token := rand.Text()
 	client, _ := startScheduleServer(t, db, testDirectory{}, token)
-	as := func(id string) map[string]string {
-		return map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": id}
-	}
+	as := headersFor(token)
 	filter := &pb.ScheduleFilter{DateFrom: "2026-12-07", DateTo: "2026-12-12"}
 	full, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{Filter: filter, IncludeDrafts: true}, as("scheduler")))
 	if err != nil || len(full.Msg.GetTransfers()) != 2 || len(full.Msg.GetEvents()) != 2 || full.Msg.GetCompactCalendar() {
@@ -126,7 +124,7 @@ func TestCompactOfficeCalendar(t *testing.T) {
 }
 
 func TestPersonalUpcomingMoves(t *testing.T) {
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	ctx := t.Context()
 	store := storage.New(db)
 	location, err := time.LoadLocation("Asia/Vladivostok")
@@ -239,7 +237,7 @@ func TestPersonalUpcomingMoves(t *testing.T) {
 }
 
 func TestSundayScheduling(t *testing.T) {
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	ctx := t.Context()
 	schedule := service.New(storage.New(db), time.UTC, func(context.Context) ([]service.Group, error) {
 		return []service.Group{{Code: "301", Course: 3, Count: 20}}, nil
@@ -325,7 +323,7 @@ func TestSundayScheduling(t *testing.T) {
 }
 
 func TestPersistedCalendarChecksAndCompleteness(t *testing.T) {
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	ctx := t.Context()
 	schedule := service.New(storage.New(db), time.UTC, func(context.Context) ([]service.Group, error) {
 		return []service.Group{{Code: "301", Course: 3, Count: 20}, {Code: "401", Course: 4, Count: 20}}, nil
@@ -447,7 +445,7 @@ func TestPersistedCalendarChecksAndCompleteness(t *testing.T) {
 }
 
 func TestCalendarRoomSelection(t *testing.T) {
-	store := storage.New(testDatabase(t)(t))
+	store := storage.New(testDatabase(t))
 	ctx := t.Context()
 	schedule := service.New(store, time.UTC, nil)
 	site := &pb.Site{Id: "site", Name: "Корпус", Address: "Адрес"}
@@ -515,7 +513,7 @@ func TestCalendarRoomSelection(t *testing.T) {
 }
 
 func TestPublicArchiveSeparatesTerms(t *testing.T) {
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	store := storage.New(db)
 	groups := func(context.Context) ([]service.Group, error) {
 		return []service.Group{{Code: "301", Course: 3, Count: 20}}, nil

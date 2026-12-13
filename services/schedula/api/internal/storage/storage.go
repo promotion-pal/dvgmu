@@ -79,7 +79,9 @@ func (p *PersonalCalendar) filter(query *gorm.DB) *gorm.DB {
 }
 
 func (s *Storage) Events(ctx context.Context, from, to time.Time, drafts bool, personal *PersonalCalendar) ([]models.Event, error) {
-	return findCalendarEvents(personal.filter(s.events(ctx)), from, to, drafts)
+	var events []models.Event
+	err := calendarEventsInRange(personal.filter(s.events(ctx)), from, to, drafts).Find(&events).Error
+	return events, err
 }
 
 func (s *Storage) UpcomingMoves(ctx context.Context, from time.Time, includeCancelled bool, personal *PersonalCalendar) ([]models.Event, error) {
@@ -93,12 +95,6 @@ func (s *Storage) UpcomingMoves(ctx context.Context, from time.Time, includeCanc
 			includeCancelled, scheduleenum.EventStatus_EVENT_STATUS_CANCELLED, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED,
 			[]scheduleenum.ChangeType{scheduleenum.ChangeType_CHANGE_TYPE_MOVE, scheduleenum.ChangeType_CHANGE_TYPE_ROOM, scheduleenum.ChangeType_CHANGE_TYPE_REMOTE}, scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED).
 		Find(&events).Error
-	return events, err
-}
-
-func findCalendarEvents(query *gorm.DB, from, to time.Time, drafts bool) ([]models.Event, error) {
-	var events []models.Event
-	err := calendarEventsInRange(query, from, to, drafts).Find(&events).Error
 	return events, err
 }
 

@@ -2,8 +2,6 @@ package grpc
 
 import (
 	"context"
-	"maps"
-	"slices"
 
 	"connectrpc.com/connect"
 
@@ -41,25 +39,18 @@ func (h *Handler) FeedbackFetch(ctx context.Context, req *connect.Request[rpc.Fe
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
-	ids := make(map[string]struct{})
+	names := make(map[string]string)
 	for _, entry := range result.Entries {
 		if id := entry.GetInstructor().GetId(); id != "" {
-			ids[id] = struct{}{}
+			names[id] = ""
 		}
 	}
-	if len(ids) != 0 {
-		instructors, err := h.instructors(ctx, slices.Sorted(maps.Keys(ids)))
-		if err != nil {
-			return nil, err
-		}
-		names := make(map[string]string, len(instructors))
-		for _, instructor := range instructors {
-			names[instructor.Id] = instructor.Name
-		}
-		for _, entry := range result.Entries {
-			if entry.Instructor != nil {
-				entry.Instructor.Name = names[entry.Instructor.Id]
-			}
+	if err := h.loadInstructorNames(ctx, names); err != nil {
+		return nil, err
+	}
+	for _, entry := range result.Entries {
+		if entry.Instructor != nil {
+			entry.Instructor.Name = names[entry.Instructor.Id]
 		}
 	}
 	return connect.NewResponse(result), nil

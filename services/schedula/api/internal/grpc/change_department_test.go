@@ -14,13 +14,11 @@ import (
 
 func TestChangeReviewFollowsResourceDepartments(t *testing.T) {
 	ctx := t.Context()
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	const otherDepartment = mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GIGIENY
 	token := rand.Text()
 	client, _ := startScheduleServer(t, db, testDirectory{sharedTeaching: true, replacementDepartment: otherDepartment}, token)
-	as := func(user string) map[string]string {
-		return map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": user}
-	}
+	as := headersFor(token)
 	catalog := baseTestCatalog()
 	catalog.Subjects[0].DepartmentId = plannerDepartment
 	catalog.Rooms = append(catalog.Rooms, &pb.Room{

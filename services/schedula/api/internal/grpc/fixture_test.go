@@ -36,7 +36,12 @@ import (
 	"fesmu/contract/schedula/service/serviceconnect"
 )
 
-func startScheduleServer(t *testing.T, db *gorm.DB, directory testDirectory, token string, configure ...func(*service.Service)) (serviceconnect.SchedulaServiceClient, func()) {
+type directoryHandler interface {
+	mdmconnect.UserServiceHandler
+	mdmconnect.UserDirectoryServiceHandler
+}
+
+func startTestDirectory(t *testing.T, directory directoryHandler) (mdmconnect.UserServiceClient, mdmconnect.UserDirectoryServiceClient) {
 	t.Helper()
 	mux := http.NewServeMux()
 	mux.Handle(mdmconnect.NewUserServiceHandler(directory))
@@ -45,16 +50,34 @@ func startScheduleServer(t *testing.T, db *gorm.DB, directory testDirectory, tok
 	t.Cleanup(mdm.Close)
 	users := mdmconnect.NewUserServiceClient(mdm.Client(), mdm.URL)
 	profiles := mdmconnect.NewUserDirectoryServiceClient(mdm.Client(), mdm.URL)
+	return users, profiles
+}
+
+func startScheduleServer(t *testing.T, db *gorm.DB, directory testDirectory, token string, configure ...func(*service.Service)) (serviceconnect.SchedulaServiceClient, func()) {
+	t.Helper()
+	users, profiles := startTestDirectory(t, directory)
 	svc := service.New(storage.New(db), time.UTC, grpc.Students(profiles), "term")
 	for _, apply := range configure {
 		apply(svc)
 	}
+	client, server := startTestRPC(t, svc, token, users, profiles)
+	return client, server.Close
+}
+
+func startTestRPC(t *testing.T, svc *service.Service, token string, users mdmconnect.UserServiceClient, profiles mdmconnect.UserDirectoryServiceClient) (serviceconnect.SchedulaServiceClient, *httptest.Server) {
+	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	_, handler := serviceconnect.NewSchedulaServiceHandler(grpc.New(svc, users, profiles, log),
 		connect.WithInterceptors(grpc.Authenticate(token, users, profiles)))
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
-	return serviceconnect.NewSchedulaServiceClient(server.Client(), server.URL), server.Close
+	return serviceconnect.NewSchedulaServiceClient(server.Client(), server.URL), server
+}
+
+func headersFor(token string) func(string) map[string]string {
+	return func(user string) map[string]string {
+		return map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": user}
+	}
 }
 
 func baseTestCatalog() *pb.Catalog {
@@ -217,13 +240,19 @@ func (d testDirectory) UserDirectoryFetch(_ context.Context, req *connect.Reques
 	return connect.NewResponse(&mdm.UserDirectoryFetchResponse{Users: []*mdm.UserDirectoryEntry{{Uuid: "teacher", FullName: "Иванов Михаил", Employees: []*mdm.UserDirectoryEmployee{{Department: mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GOSPITALNOI_TERAPII}}}}}), nil
 }
 
-func testDatabase(t *testing.T) func(*testing.T) *gorm.DB {
+func testDatabase(t *testing.T) *gorm.DB {
+	t.Helper()
+	db, _ := testDatabaseWithReconnect(t)
+	return db
+}
+
+func testDatabaseWithReconnect(t *testing.T) (*gorm.DB, func() *gorm.DB) {
 	t.Helper()
 	dsn := os.Getenv("SCHEDULA_TEST_DSN")
 	if dsn == "" {
 		t.Skip("SCHEDULA_TEST_DSN is not set")
 	}
-	open := func(t *testing.T, dsn string) *gorm.DB {
+	open := func(dsn string) *gorm.DB {
 		t.Helper()
 		db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: logger.Discard, TranslateError: true})
 		if err != nil {
@@ -236,7 +265,7 @@ func testDatabase(t *testing.T) func(*testing.T) *gorm.DB {
 		t.Cleanup(func() { _ = pool.Close() })
 		return db
 	}
-	base := open(t, dsn)
+	base := open(dsn)
 	schema := "schedula_test_" + strings.ToLower(rand.Text())
 	if err := base.Exec("CREATE SCHEMA " + schema).Error; err != nil {
 		t.Fatal(err)
@@ -253,11 +282,12 @@ func testDatabase(t *testing.T) func(*testing.T) *gorm.DB {
 	q := u.Query()
 	q.Set("search_path", schema)
 	u.RawQuery = q.Encode()
-	db := open(t, u.String())
+	reopen := func() *gorm.DB { return open(u.String()) }
+	db := reopen()
 	if _, err := testMigrations(t, db).Up(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	return func(t *testing.T) *gorm.DB { return open(t, u.String()) }
+	return db, reopen
 }
 
 func testMigrations(t *testing.T, db *gorm.DB) *goose.Provider {
@@ -280,24 +310,21 @@ func testMigrations(t *testing.T, db *gorm.DB) *goose.Provider {
 type workloadFixture struct {
 	serviceconnect.SchedulaServiceClient
 	db                       *gorm.DB
-	token                    string
+	as                       func(string) map[string]string
 	studentFacetsUnavailable atomic.Bool
 }
 
 func newWorkloadFixture(t *testing.T, configure ...func(*service.Service)) *workloadFixture {
 	t.Helper()
-	f := &workloadFixture{db: testDatabase(t)(t), token: rand.Text()}
+	token := rand.Text()
+	f := &workloadFixture{db: testDatabase(t), as: headersFor(token)}
 	directory := testDirectory{studentFacetsUnavailable: &f.studentFacetsUnavailable}
-	f.SchedulaServiceClient, _ = startScheduleServer(t, f.db, directory, f.token, configure...)
+	f.SchedulaServiceClient, _ = startScheduleServer(t, f.db, directory, token, configure...)
 	_, err := f.CatalogSave(t.Context(), signed(&rpc.CatalogSaveRequest{Catalog: baseTestCatalog()}, f.as("admin")))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return f
-}
-
-func (f *workloadFixture) as(user string) map[string]string {
-	return map[string]string{"Authorization": "Bearer " + f.token, "X-Schedula-User": user}
 }
 
 func (f *workloadFixture) saveWorkload(ctx context.Context, item *rpc.WorkloadItem) (*connect.Response[rpc.WorkloadSaveResponse], error) {

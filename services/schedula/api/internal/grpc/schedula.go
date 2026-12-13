@@ -58,31 +58,41 @@ func (h *Handler) CalendarEventFetch(ctx context.Context, req *connect.Request[r
 }
 
 func (h *Handler) nameCalendarInstructors(ctx context.Context, events []*pb.Event) error {
-	instructorIDs := make(map[string]struct{})
+	names := make(map[string]string)
 	for _, event := range events {
 		for _, t := range event.AssignedInstructors {
-			instructorIDs[t.Id] = struct{}{}
+			names[t.Id] = ""
 		}
 	}
-	if len(instructorIDs) != 0 {
-		instructors, err := h.instructors(ctx, slices.Sorted(maps.Keys(instructorIDs)))
-		if err != nil {
-			return err
-		}
-		names := make(map[string]string, len(instructors))
-		for _, instructor := range instructors {
-			names[instructor.Id] = instructor.Name
-		}
-		for _, event := range events {
-			var labels []string
-			for _, t := range event.AssignedInstructors {
-				t.Name = names[t.Id]
-				if t.Name != "" {
-					labels = append(labels, t.Name)
-				}
+	if len(names) == 0 {
+		return nil
+	}
+	if err := h.loadInstructorNames(ctx, names); err != nil {
+		return err
+	}
+	for _, event := range events {
+		labels := make([]string, 0, len(event.AssignedInstructors))
+		for _, t := range event.AssignedInstructors {
+			t.Name = names[t.Id]
+			if t.Name != "" {
+				labels = append(labels, t.Name)
 			}
-			event.InstructorName = strings.Join(labels, ", ")
 		}
+		event.InstructorName = strings.Join(labels, ", ")
+	}
+	return nil
+}
+
+func (h *Handler) loadInstructorNames(ctx context.Context, names map[string]string) error {
+	if len(names) == 0 {
+		return nil
+	}
+	instructors, err := h.instructors(ctx, slices.Sorted(maps.Keys(names)))
+	if err != nil {
+		return err
+	}
+	for _, instructor := range instructors {
+		names[instructor.Id] = instructor.Name
 	}
 	return nil
 }
@@ -207,7 +217,7 @@ func (h *Handler) EventSave(ctx context.Context, req *connect.Request[rpc.EventS
 	if err := require(actor.CanEdit); err != nil {
 		return nil, err
 	}
-	if err := h.checkInstructor(ctx, req.Msg.GetDetails().GetInstructorId()); err != nil {
+	if err := h.checkInstructor(ctx, req.Msg.GetDetails().GetInstructorId(), nil); err != nil {
 		return nil, err
 	}
 	events, err := h.service.Save(ctx, req.Msg, actor)
@@ -317,7 +327,7 @@ func (h *Handler) ChangeQueueFetch(ctx context.Context, req *connect.Request[rpc
 }
 
 func (h *Handler) nameChangeInstructors(ctx context.Context, changes []*pb.Change) error {
-	var events []*pb.Event
+	events := make([]*pb.Event, 0, 2*len(changes))
 	for _, change := range changes {
 		if change.Before != nil {
 			events = append(events, change.Before)
@@ -413,9 +423,17 @@ func (h *Handler) departmentInstructors(ctx context.Context, ids []string, depar
 	return instructors, nil
 }
 
-func (h *Handler) checkInstructor(ctx context.Context, id string) error {
-	_, err := h.instructorDepartments(ctx, id, true)
-	return err
+func (h *Handler) checkInstructor(ctx context.Context, id string, checked map[string]bool) error {
+	if id == "" || checked[id] {
+		return nil
+	}
+	if _, err := h.instructorDepartments(ctx, id, true); err != nil {
+		return err
+	}
+	if checked != nil {
+		checked[id] = true
+	}
+	return nil
 }
 
 func (h *Handler) instructorDepartments(ctx context.Context, id string, active bool) ([]int32, error) {
@@ -469,11 +487,8 @@ func (h *Handler) WorkloadSave(ctx context.Context, req *connect.Request[rpc.Wor
 			if in.GetTermId() != term || types[in.GetType()] {
 				return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("выберите один семестр и разные виды занятий"))
 			}
-			if id := in.GetInstructorId(); id != "" && !checked[id] {
-				if err := h.checkInstructor(ctx, id); err != nil {
-					return nil, err
-				}
-				checked[id] = true
+			if err := h.checkInstructor(ctx, in.GetInstructorId(), checked); err != nil {
+				return nil, err
 			}
 			types[in.GetType()] = true
 			if id := in.GetId(); id != "" {
@@ -489,7 +504,7 @@ func (h *Handler) WorkloadSave(ctx context.Context, req *connect.Request[rpc.Wor
 		}
 		return connect.NewResponse(&rpc.WorkloadSaveResponse{Items: items}), nil
 	}
-	if err := h.checkInstructor(ctx, req.Msg.Item.GetInstructorId()); err != nil {
+	if err := h.checkInstructor(ctx, req.Msg.Item.GetInstructorId(), nil); err != nil {
 		return nil, err
 	}
 	item, err := h.service.SaveWorkload(ctx, req.Msg.Item)

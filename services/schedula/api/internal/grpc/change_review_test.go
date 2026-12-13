@@ -2,8 +2,6 @@ package grpc_test
 
 import (
 	"crypto/rand"
-	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -16,11 +14,9 @@ import (
 	"dvgmu/schedula/internal/grpc"
 	"dvgmu/schedula/internal/service"
 	"dvgmu/schedula/internal/storage"
-	mdmconnect "fesmu/contract/mdm/service/serviceconnect"
 	pb "fesmu/contract/schedula/entity"
 	scheduleenum "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
-	"fesmu/contract/schedula/service/serviceconnect"
 )
 
 func TestRoomOnlyMovePreservesExistingGap(t *testing.T) {
@@ -99,28 +95,14 @@ func TestRoomOnlyMovePreservesExistingGap(t *testing.T) {
 }
 
 func TestTeacherTransferReviewRoute(t *testing.T) {
-	open := testDatabase(t)
 	ctx := t.Context()
-	db := storage.New(open(t))
-	mdmMux := http.NewServeMux()
+	db := storage.New(testDatabase(t))
 	var reviewRevoked atomic.Bool
-	mdmMux.Handle(mdmconnect.NewUserServiceHandler(testDirectory{transferReviewRevoked: &reviewRevoked}))
-	mdmMux.Handle(mdmconnect.NewUserDirectoryServiceHandler(testDirectory{sharedTeaching: true}))
-	mdm := httptest.NewServer(mdmMux)
-	t.Cleanup(mdm.Close)
-	users := mdmconnect.NewUserServiceClient(mdm.Client(), mdm.URL)
-	directory := mdmconnect.NewUserDirectoryServiceClient(mdm.Client(), mdm.URL)
+	users, directory := startTestDirectory(t, testDirectory{sharedTeaching: true, transferReviewRevoked: &reviewRevoked})
 	svc := service.New(db, time.UTC, grpc.Students(directory), "term")
 	token := rand.Text()
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	_, handler := serviceconnect.NewSchedulaServiceHandler(grpc.New(svc, users, directory, log),
-		connect.WithInterceptors(grpc.Authenticate(token, users, directory)))
-	server := httptest.NewServer(handler)
-	t.Cleanup(server.Close)
-	client := serviceconnect.NewSchedulaServiceClient(server.Client(), server.URL)
-	as := func(user string) map[string]string {
-		return map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": user}
-	}
+	client, _ := startTestRPC(t, svc, token, users, directory)
+	as := headersFor(token)
 
 	const day = "2026-11-24"
 	const targetDay = "2026-11-25"

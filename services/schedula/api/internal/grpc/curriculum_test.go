@@ -3,13 +3,6 @@ package grpc_test
 import (
 	"context"
 	"crypto/rand"
-	"dvgmu/schedula/internal/grpc"
-	mdmconnect "fesmu/contract/mdm/service/serviceconnect"
-	"fesmu/contract/schedula/service/serviceconnect"
-	"io"
-	"log/slog"
-	"net/http"
-	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -18,6 +11,7 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
 
+	"dvgmu/schedula/internal/grpc"
 	"dvgmu/schedula/internal/service"
 	"dvgmu/schedula/internal/storage"
 	mdm "fesmu/contract/mdm/enum"
@@ -27,7 +21,7 @@ import (
 )
 
 func TestCoursePlanPlacement(t *testing.T) {
-	store := storage.New(testDatabase(t)(t))
+	store := storage.New(testDatabase(t))
 	ctx := t.Context()
 	svc := service.New(store, time.UTC, func(context.Context) ([]service.Group, error) {
 		return []service.Group{{Code: "401", Course: 4, Count: 12}, {Code: "417", Course: 4, Count: 16}}, nil
@@ -233,27 +227,12 @@ func TestCoursePlanInheritsNewSubjectDepartment(t *testing.T) {
 	}
 }
 
-func curriculumServer(t *testing.T, store *storage.Storage) (*httptest.Server, string) {
-	t.Helper()
-	mux := http.NewServeMux()
-	mux.Handle(mdmconnect.NewUserServiceHandler(testDirectory{}))
-	mux.Handle(mdmconnect.NewUserDirectoryServiceHandler(testDirectory{}))
-	mdm := httptest.NewServer(mux)
-	t.Cleanup(mdm.Close)
-	users := mdmconnect.NewUserServiceClient(mdm.Client(), mdm.URL)
-	profiles := mdmconnect.NewUserDirectoryServiceClient(mdm.Client(), mdm.URL)
-	token := rand.Text()
-	svc := service.New(store, time.UTC, grpc.Students(profiles))
-	_, handler := serviceconnect.NewSchedulaServiceHandler(grpc.New(svc, users, profiles, slog.New(slog.NewTextHandler(io.Discard, nil))), connect.WithInterceptors(grpc.Authenticate(token, users, profiles)))
-	server := httptest.NewServer(handler)
-	t.Cleanup(server.Close)
-	return server, token
-}
-
 func TestCoursePlanAccess(t *testing.T) {
-	store := storage.New(testDatabase(t)(t))
-	server, token := curriculumServer(t, store)
-	client := serviceconnect.NewSchedulaServiceClient(server.Client(), server.URL)
+	store := storage.New(testDatabase(t))
+	users, profiles := startTestDirectory(t, testDirectory{})
+	svc := service.New(store, time.UTC, grpc.Students(profiles))
+	token := rand.Text()
+	client, _ := startTestRPC(t, svc, token, users, profiles)
 	ctx := t.Context()
 	for _, user := range []string{"student", "teacher", "scheduler", "admin"} {
 		headers := map[string]string{"Authorization": "Bearer " + token, "X-Schedula-User": user}

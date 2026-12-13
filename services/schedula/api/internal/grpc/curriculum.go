@@ -100,12 +100,8 @@ func (h *Handler) saveCoursePlan(ctx context.Context, in *rpc.CoursePlanSaveRequ
 	checked := make(map[string]bool)
 	for _, plan := range []*rpc.CoursePlan{in.Plan, in.SecondPlan} {
 		for _, d := range plan.GetDisciplines() {
-			id := d.GetInstructorId()
-			if !checked[id] {
-				if err := h.checkInstructor(ctx, id); err != nil {
-					return nil, err
-				}
-				checked[id] = true
+			if err := h.checkInstructor(ctx, d.GetInstructorId(), checked); err != nil {
+				return nil, err
 			}
 		}
 	}

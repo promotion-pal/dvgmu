@@ -1,11 +1,12 @@
 package grpc
 
 import (
-	"connectrpc.com/connect"
 	"context"
+	"slices"
+
+	"connectrpc.com/connect"
 	pb "fesmu/contract/schedula/entity"
 	rpc "fesmu/contract/schedula/service"
-	"slices"
 )
 
 func (h *Handler) GroupWeekFetch(ctx context.Context, req *connect.Request[rpc.GroupWeekFetchRequest]) (*connect.Response[rpc.GroupWeekFetchResponse], error) {

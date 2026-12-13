@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"time"
 
@@ -28,28 +29,38 @@ func loadPlacementAttendance(ctx context.Context, store *storage.Storage, dates 
 	if len(dates) == 0 {
 		return nil, nil
 	}
-	memberships, err := attendanceMemberships(ctx, store, audiences, dates[0], dates[len(dates)-1])
+	filter := make(subgroupFilter)
+	filter.add(audiences)
+	memberships, err := filter.memberships(ctx, store, dates[0], dates[len(dates)-1])
 	if err != nil {
 		return nil, err
 	}
 	counts := make(map[time.Time]placementAttendance, len(dates))
-	for _, date := range dates {
-		counts[date] = attendanceOn(date, memberships, audiences, groups)
+	var count placementAttendance
+	for i, day := range dates {
+		if i == 0 || len(memberships) > 0 {
+			count = attendanceOn(day, memberships, audiences, groups)
+		}
+		counts[day] = count
 	}
 	return counts, nil
 }
 
-func attendanceMemberships(ctx context.Context, store *storage.Storage, audiences []models.Audience, from, to time.Time) ([]models.SubgroupMembership, error) {
-	var subgroupGroups []string
+type subgroupFilter map[string]bool
+
+func (f subgroupFilter) add(audiences []models.Audience) {
 	for _, a := range audiences {
-		if a.Subgroup != "" && !slices.Contains(subgroupGroups, a.Group) {
-			subgroupGroups = append(subgroupGroups, a.Group)
+		if a.Subgroup != "" {
+			f[a.Group] = true
 		}
 	}
-	if len(subgroupGroups) == 0 {
+}
+
+func (f subgroupFilter) memberships(ctx context.Context, store *storage.Storage, from, to time.Time) ([]models.SubgroupMembership, error) {
+	if len(f) == 0 {
 		return nil, nil
 	}
-	return store.SubgroupMembershipsInRange(ctx, subgroupGroups, from, to)
+	return store.SubgroupMembershipsInRange(ctx, slices.Collect(maps.Keys(f)), from, to)
 }
 
 func attendanceOn(day time.Time, memberships []models.SubgroupMembership, audiences []models.Audience, groups []Group) placementAttendance {
@@ -66,18 +77,24 @@ func attendanceOn(day time.Time, memberships []models.SubgroupMembership, audien
 }
 
 func refreshAttendance(ctx context.Context, store *storage.Storage, groups []Group, events []models.Event) error {
-	var dates []time.Time
-	var audiences []models.Audience
+	filter := make(subgroupFilter)
+	var from, to *time.Time
 	for _, event := range events {
-		if event.Date != nil {
-			dates = append(dates, *event.Date)
-			audiences = append(audiences, event.Audiences...)
+		if event.Date == nil {
+			continue
+		}
+		filter.add(event.Audiences)
+		if from == nil || event.Date.Before(*from) {
+			from = event.Date
+		}
+		if to == nil || event.Date.After(*to) {
+			to = event.Date
 		}
 	}
-	if len(dates) == 0 {
+	if from == nil {
 		return nil
 	}
-	memberships, err := attendanceMemberships(ctx, store, audiences, slices.MinFunc(dates, time.Time.Compare), slices.MaxFunc(dates, time.Time.Compare))
+	memberships, err := filter.memberships(ctx, store, *from, *to)
 	if err != nil {
 		return err
 	}
@@ -136,6 +153,9 @@ func audienceMemberCount(a models.Audience, groups []Group, subgroups map[[2]str
 }
 
 func subgroupCountsOn(memberships []models.SubgroupMembership, day time.Time) map[[2]string]int32 {
+	if len(memberships) == 0 {
+		return nil
+	}
 	counts := make(map[[2]string]int32)
 	for _, m := range memberships {
 		if !day.Before(m.DateFrom) && !day.After(m.DateTo) {

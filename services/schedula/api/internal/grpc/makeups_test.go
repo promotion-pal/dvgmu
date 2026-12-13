@@ -18,7 +18,7 @@ import (
 
 func TestDepartmentMakeupSeries(t *testing.T) {
 	ctx := t.Context()
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	client, as, item := plannerFixtureWithDB(t, db, testDirectory{})
 	req := &rpc.DepartmentMakeupRequest{
 		DepartmentId: plannerDepartment, TermId: item.TermId, InstructorId: "teacher", RoomId: "b",
@@ -104,7 +104,7 @@ func TestDepartmentMakeupSeries(t *testing.T) {
 
 func TestMakeupAvailabilityAndPersonalCalendar(t *testing.T) {
 	ctx := t.Context()
-	db := testDatabase(t)(t)
+	db := testDatabase(t)
 	client, as, _ := plannerFixtureWithDB(t, db, testDirectory{sharedTeaching: true})
 	store := storage.New(db)
 	first := time.Date(time.Now().Year()+2, 9, 1, 0, 0, 0, 0, time.UTC)

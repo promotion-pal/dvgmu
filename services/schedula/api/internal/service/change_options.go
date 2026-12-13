@@ -92,7 +92,7 @@ func (s *Service) EventChangeOptions(ctx context.Context, in *rpc.ChangeOptionsF
 			if candidate.ExpectedAttendance == 0 {
 				return nil
 			}
-			reserved, err := tx.CycleReservations(ctx, dates, cycleAudienceGroups(candidate.Audiences), nil, true)
+			reserved, err := tx.CycleReservations(ctx, dates, audienceGroups(candidate.Audiences), nil, true)
 			if err != nil {
 				return err
 			}
@@ -177,54 +177,55 @@ func (c catalog) changeRoomSlots(result *rpc.ChangeOptionsFetchResponse, before,
 	index := indexDay(occupied)
 	var related []models.Event
 	timeOnly := in.RequestingDepartmentId != 0 || before.CycleID != nil
-	used := make(map[string]bool)
-	for _, start := range starts {
-		if !validTime(start, candidate.DurationMinutes) {
-			continue
+	slots := make([]*rpc.ChangeSlot, len(starts))
+	for _, room := range rooms {
+		candidate.Room, candidate.RoomID = room, nil
+		if room.ID != "" {
+			candidate.RoomID = &room.ID
 		}
-		sameTime := sameDay && start == *before.StartMinute
-		candidateScope := scope
-		candidateScope.groupBreak = moving && !sameTime
-		slot := &rpc.ChangeSlot{StartMinute: start}
-		candidate.StartMinute = &start
-		for _, room := range rooms {
-			if moving && sameTime && room.ID == before.Room.ID {
+		candidate.Allocations = replacePrimaryRoom(before, room)
+		candidate.MeetingPoint = before.MeetingPoint
+		if candidate.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE && room.ID != before.Room.ID && !room.Remote() {
+			if !in.DirectMove {
+				candidate.MeetingPoint = room.Site.Address
+			} else if room.SiteID != before.Room.SiteID {
+				candidate.MeetingPoint = strings.TrimSpace(room.Site.MeetingPoint)
+			}
+		}
+		related = index.relatedEvents(candidate, related)
+		occupiedRooms, _ := expandRooms(related)
+		used := false
+		for i, start := range starts {
+			sameTime := sameDay && start == *before.StartMinute
+			if !validTime(start, candidate.DurationMinutes) || moving && sameTime && room.ID == before.Room.ID {
 				continue
 			}
 			if room.ID != "" && !room.Remote() && (start < room.OpensAt || start+candidate.DurationMinutes > room.ClosesAt) {
 				continue
 			}
-			candidate.Room, candidate.RoomID = room, nil
-			if room.ID != "" {
-				candidate.RoomID = &room.ID
-			}
-			candidate.Allocations = replacePrimaryRoom(before, room)
-			candidate.MeetingPoint = before.MeetingPoint
-			if candidate.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE && room.ID != before.Room.ID && !room.Remote() {
-				if !in.DirectMove {
-					candidate.MeetingPoint = room.Site.Address
-				} else if room.SiteID != before.Room.SiteID {
-					candidate.MeetingPoint = strings.TrimSpace(room.Site.MeetingPoint)
-				}
-			}
-			related = index.relatedEvents(candidate, related)
-			if hasBlockingIssue(c.checkSlot(candidate, related, candidateScope)) {
+			candidate.StartMinute = &starts[i]
+			scope.groupBreak = moving && !sameTime
+			if hasBlockingIssue(c.checkSlot(candidate, occupiedRooms, scope)) {
 				continue
 			}
-			if timeOnly {
-				result.Slots = append(result.Slots, slot)
-				break
+			used = true
+			if !moving {
+				continue
 			}
-			used[room.ID] = true
-			slot.RoomIds = append(slot.RoomIds, room.ID)
+			if slots[i] == nil {
+				slots[i] = &rpc.ChangeSlot{StartMinute: start}
+			}
+			if !timeOnly {
+				slots[i].RoomIds = append(slots[i].RoomIds, room.ID)
+			}
 		}
-		if !timeOnly && moving && len(slot.RoomIds) > 0 {
-			result.Slots = append(result.Slots, slot)
+		if used && !timeOnly {
+			result.Rooms = append(result.Rooms, roomProto(room))
 		}
 	}
-	for _, room := range rooms {
-		if used[room.ID] {
-			result.Rooms = append(result.Rooms, roomProto(room))
+	for _, slot := range slots {
+		if slot != nil {
+			result.Slots = append(result.Slots, slot)
 		}
 	}
 }

@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"errors"
-	"maps"
 	"regexp"
 	"slices"
 	"time"
@@ -71,22 +70,15 @@ func (s *Service) lectureAttendance(ctx context.Context, rows []models.WorkloadI
 	if err != nil {
 		return nil, err
 	}
-	subgroupGroups := make(map[string]bool)
+	filter := make(subgroupFilter)
 	for _, row := range rows {
-		for _, a := range row.Audiences {
-			if a.Subgroup != "" {
-				subgroupGroups[a.Group] = true
-			}
-		}
+		filter.add(row.Audiences)
 	}
-	var subgroups map[[2]string]int32
-	if len(subgroupGroups) > 0 {
-		memberships, err := s.store.SubgroupMembershipsInRange(ctx, slices.Collect(maps.Keys(subgroupGroups)), on, on)
-		if err != nil {
-			return nil, err
-		}
-		subgroups = subgroupCountsOn(memberships, on)
+	memberships, err := filter.memberships(ctx, s.store, on, on)
+	if err != nil {
+		return nil, err
 	}
+	subgroups := subgroupCountsOn(memberships, on)
 	items := make([]*rpc.WorkloadItem, 0, len(rows))
 	for _, row := range rows {
 		item := workloadProto(row)
