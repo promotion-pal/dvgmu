@@ -144,6 +144,7 @@ func TestCyclePlacementAssignmentsAndTransfers(t *testing.T) {
 	if _, err := doAssign(assign, "head"); err != nil {
 		t.Fatal(err)
 	}
+	expectedStatus := enums.EventStatus_EVENT_STATUS_PUBLISHED
 	studentDates := func() []string {
 		t.Helper()
 		out, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{
@@ -155,6 +156,9 @@ func TestCyclePlacementAssignmentsAndTransfers(t *testing.T) {
 		var dates []string
 		for _, e := range out.Msg.Events {
 			if e.CycleId != "" {
+				if e.Status != expectedStatus {
+					t.Fatalf("unexpected student cycle status: %v", e)
+				}
 				dates = append(dates, e.Details.Date)
 			}
 		}
@@ -164,7 +168,7 @@ func TestCyclePlacementAssignmentsAndTransfers(t *testing.T) {
 		t.Fatal("partially assigned cycle leaked to students")
 	}
 	publicDay := c1.Days[0].Event.Id
-	publicIncludesDay := func() bool {
+	publicDayStatus := func() enums.EventStatus {
 		t.Helper()
 		view, err := client.PublicScheduleFetch(ctx, signed(&rpc.PublicScheduleFetchRequest{
 			Filter: &pb.ScheduleFilter{DateFrom: "2026-12-01", DateTo: "2026-12-26", Group: "301"}, OmitFilterOptions: true,
@@ -172,9 +176,14 @@ func TestCyclePlacementAssignmentsAndTransfers(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return slices.ContainsFunc(view.Msg.Events, func(e *pb.PublicEvent) bool { return e.Id == publicDay })
+		for _, e := range view.Msg.Events {
+			if e.Id == publicDay {
+				return e.Status
+			}
+		}
+		return enums.EventStatus_EVENT_STATUS_UNSPECIFIED
 	}
-	if publicIncludesDay() {
+	if publicDayStatus() != enums.EventStatus_EVENT_STATUS_UNSPECIFIED {
 		t.Fatal("cycle draft appeared in the public group calendar")
 	}
 	c1 = cycle(first)
@@ -212,7 +221,7 @@ func TestCyclePlacementAssignmentsAndTransfers(t *testing.T) {
 	if dates := studentDates(); !slices.Equal(dates, []string{"2026-12-07", "2026-12-08"}) {
 		t.Fatalf("student schedule after publish: %v", dates)
 	}
-	if !publicIncludesDay() {
+	if publicDayStatus() != enums.EventStatus_EVENT_STATUS_PUBLISHED {
 		t.Fatal("published cycle day missing from the public group calendar")
 	}
 	update.Cycle.Revision = c1.Revision
@@ -267,16 +276,40 @@ func TestCyclePlacementAssignmentsAndTransfers(t *testing.T) {
 	if dates := studentDates(); !slices.Equal(dates, []string{"2026-12-12", "2026-12-15"}) {
 		t.Fatalf("whole cycle move: %v", dates)
 	}
-	update.Cycle.Revision = cycle(first).Revision
+	c1 = cycle(first)
+	pending := move(c1.Days[1].Event, "2026-12-16", false)
+	update.Cycle.Revision = c1.Revision
 	update.Schedule, update.Remove = nil, true
-	if _, err := client.CyclePlan(ctx, signed(update, as("scheduler"))); err != nil {
+	if _, err := client.CyclePlan(ctx, signed(update, as("scheduler"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("removed published cycle without publication rights: %v", err)
+	}
+	if !slices.Equal(studentDates(), []string{"2026-12-12", "2026-12-15"}) || cycle(first).Revision != c1.Revision {
+		t.Fatal("denied removal changed the cycle")
+	}
+	if _, err := client.CyclePlan(ctx, signed(update, as("admin"))); err != nil {
 		t.Fatal(err)
 	}
-	if len(studentDates()) != 0 {
-		t.Fatal("removed cycle still appears in student schedule")
+	expectedStatus = enums.EventStatus_EVENT_STATUS_CANCELLED
+	if !slices.Equal(studentDates(), []string{"2026-12-12", "2026-12-15"}) || publicDayStatus() != expectedStatus {
+		t.Fatal("cycle cancellation missing in student or public schedule")
 	}
-	if publicIncludesDay() {
-		t.Fatal("removed cycle day remains in the public group calendar")
+	for i, day := range c1.Days {
+		history, err := client.ChangeHistoryFetch(ctx, signed(&rpc.ChangeHistoryFetchRequest{EventId: day.Event.Id}, as("admin")))
+		if err != nil || len(history.Msg.Changes) == 0 {
+			t.Fatalf("cycle cancellation history: %v %v", history, err)
+		}
+		changes := history.Msg.Changes
+		last := changes[len(changes)-1]
+		if last.Type != enums.ChangeType_CHANGE_TYPE_CANCEL || last.Status != enums.ChangeStatus_CHANGE_STATUS_APPROVED ||
+			last.Before.GetStatus() != enums.EventStatus_EVENT_STATUS_PUBLISHED || last.After.GetStatus() != expectedStatus ||
+			last.AuthorId != "admin" || last.Reason == "" {
+			t.Fatalf("incorrect cancellation record: %v", last)
+		}
+		if i == 1 && !slices.ContainsFunc(changes, func(c *pb.Change) bool {
+			return c.Id == pending.Id && c.Status == enums.ChangeStatus_CHANGE_STATUS_REJECTED
+		}) {
+			t.Fatalf("pending transfer not closed on cancellation: %v", changes)
+		}
 	}
 	plan.Workload = loads[:1]
 	plan.Schedule.Date = "2026-12-15"
@@ -284,7 +317,8 @@ func TestCyclePlacementAssignmentsAndTransfers(t *testing.T) {
 		t.Fatal(err)
 	}
 	replanned := cycle(first)
-	if replanned.Id == c1.Id || replanned.Confirmed || replanned.Resources.InstructorId != "" || len(replanned.Resources.Overrides) != 0 || len(studentDates()) != 0 {
+	if replanned.Id == c1.Id || replanned.Confirmed || replanned.Resources.InstructorId != "" || len(replanned.Resources.Overrides) != 0 ||
+		!slices.Equal(studentDates(), []string{"2026-12-12", "2026-12-15"}) {
 		t.Fatalf("cycle must be reassigned after replanning: %v", replanned)
 	}
 }

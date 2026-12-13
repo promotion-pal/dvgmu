@@ -54,15 +54,19 @@ func (s *Storage) RejectStaleChange(ctx context.Context, changeID string) error 
 		}).Error
 }
 
-func (s *Storage) RejectChangesForRemovedWorkloads(ctx context.Context, eventIDs, cycleIDs []string, reason string) error {
-	return s.db.WithContext(ctx).Model(&models.Change{}).
-		Where("status = ? AND (event_id IN ? OR before->>'CycleID' IN ?)", scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING, eventIDs, cycleIDs).
-		Updates(map[string]any{
-			"status":      scheduleenum.ChangeStatus_CHANGE_STATUS_REJECTED,
-			"reviewer_id": "schedula",
-			"decided_at":  time.Now(),
-			"decision":    "Заявка закрыта. " + reason,
-		}).Error
+func (s *Storage) RejectChangesForRemovedEvents(ctx context.Context, eventIDs, cycleIDs []string, reason string) error {
+	query := s.db.WithContext(ctx).Model(&models.Change{}).Where("status = ?", scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING)
+	if len(cycleIDs) == 0 {
+		query = query.Where("event_id IN ?", eventIDs)
+	} else {
+		query = query.Where("event_id IN ? OR before->>'CycleID' IN ?", eventIDs, cycleIDs)
+	}
+	return query.Updates(map[string]any{
+		"status":      scheduleenum.ChangeStatus_CHANGE_STATUS_REJECTED,
+		"reviewer_id": "schedula",
+		"decided_at":  time.Now(),
+		"decision":    "Заявка закрыта. " + reason,
+	}).Error
 }
 
 type ChangeAccess struct {
@@ -113,7 +117,12 @@ func (s *Storage) ChangeQueue(ctx context.Context, access ChangeAccess, departme
 	var changes []models.Change
 	query := s.db.WithContext(ctx)
 	if department == nil {
-		query = s.visibleChanges(ctx, access).Where("requesting_department_id = 0 OR jsonb_array_length(review_route) > 0")
+		query = s.visibleChanges(ctx, access)
+		if access.Office {
+			query = query.Where("requesting_department_id = 0")
+		} else {
+			query = query.Where("requesting_department_id = 0 OR jsonb_array_length(review_route) > 0")
+		}
 	} else if *department == 0 {
 		query = s.visibleChanges(ctx, access).Where("requesting_department_id <> 0")
 	} else {

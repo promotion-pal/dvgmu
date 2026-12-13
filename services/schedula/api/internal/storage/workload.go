@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"gorm.io/gorm"
@@ -91,18 +92,22 @@ func (s *Storage) ActiveGridOccurrences(ctx context.Context, event models.Event)
 	return events, err
 }
 
-func (s *Storage) RemoveDraft(ctx context.Context, event models.Event, series bool) error {
-	query := s.db.WithContext(ctx).Where("status = ?", scheduleenum.EventStatus_EVENT_STATUS_DRAFT)
-	if series && event.SeriesID != nil {
-		query = query.Where("series_id = ? AND cycle_id IS NULL", *event.SeriesID)
-	} else {
-		query = query.Where("id = ? AND revision = ?", event.ID, event.Revision)
+func (s *Storage) RemoveDrafts(ctx context.Context, events []models.Event) error {
+	for batch := range slices.Chunk(events, 500) {
+		versions := make([][]any, len(batch))
+		for i, event := range batch {
+			versions[i] = []any{event.ID, event.Revision}
+		}
+		result := s.db.WithContext(ctx).Where("status = ? AND (id, revision) IN ?", scheduleenum.EventStatus_EVENT_STATUS_DRAFT, versions).
+			Delete(&models.Event{})
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected != int64(len(batch)) {
+			return gorm.ErrRecordNotFound
+		}
 	}
-	result := query.Delete(&models.Event{})
-	if result.Error == nil && result.RowsAffected == 0 {
-		return gorm.ErrRecordNotFound
-	}
-	return result.Error
+	return nil
 }
 
 func (s *Storage) PlacementByEvent(ctx context.Context, id string) (models.WorkloadPlacement, error) {

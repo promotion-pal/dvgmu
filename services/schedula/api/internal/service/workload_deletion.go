@@ -84,16 +84,19 @@ func unplaceDeletedWorkloads(ctx context.Context, tx *storage.Storage, ids []str
 	if err != nil {
 		return err
 	}
+	return unplaceEvents(ctx, tx, events, cycles, actor, reason)
+}
+
+func unplaceEvents(ctx context.Context, tx *storage.Storage, events []models.Event, cycles []string, actor Actor, reason string) error {
 	if !actor.CanPublish && slices.ContainsFunc(events, func(event models.Event) bool { return event.Status == published }) {
 		return connect.NewError(connect.CodePermissionDenied, errors.New("для отмены связанных опубликованных занятий требуется право публикации"))
 	}
 	eventIDs := make([]string, 0, len(events))
+	var drafts []models.Event
 	for _, event := range events {
 		eventIDs = append(eventIDs, event.ID)
 		if event.Status == draft {
-			if err := tx.RemoveDraft(ctx, event, false); err != nil {
-				return err
-			}
+			drafts = append(drafts, event)
 			continue
 		}
 		after := event
@@ -102,8 +105,14 @@ func unplaceDeletedWorkloads(ctx context.Context, tx *storage.Storage, ids []str
 			return err
 		}
 	}
+	if err := tx.RemoveDrafts(ctx, drafts); err != nil {
+		return err
+	}
 	if len(eventIDs)+len(cycles) > 0 {
-		if err := tx.RejectChangesForRemovedWorkloads(ctx, eventIDs, cycles, reason); err != nil {
+		if reason == "" {
+			reason = "Занятие снято с размещения"
+		}
+		if err := tx.RejectChangesForRemovedEvents(ctx, eventIDs, cycles, reason); err != nil {
 			return err
 		}
 	}

@@ -59,6 +59,14 @@ test("request cards distinguish a new slot from a transfer", async (t) => {
         assert.match(html, /Предложено.*25 января.*08:30–10:10.*116-ЛД.*История решений.*Свободно.*Назначить/s);
     });
 
+    await t.test("automatic closure keeps earlier decisions and the final reason", () => {
+        const html = render({ type: ChangeType.MOVE, before: event("2027-01-13", EventType.CLASS, "115-ЛД"),
+            status: ChangeStatus.REJECTED, canDecide: false, reviewerId: "schedula", decidedAt: submittedAt,
+            decision: "Заявка закрыта. Занятие отменено", reviews: [{ stage: ChangeStage.DEPARTMENT, approve: true, decidedAt: submittedAt }] });
+        assert.match(html, /Передано дальше.*Закрыта автоматически.*Заявка закрыта. Занятие отменено/s);
+        assert.doesNotMatch(html, />Утвердить</);
+    });
+
     await t.test("a cycle day compares dates in one row and requires a comment to reject", () => {
         const html = render({ type: ChangeType.MOVE, requestingDepartmentId: 30, seriesDates: ["2027-01-12", "2027-01-13"],
             before: { ...event("2027-01-13", EventType.CYCLE, "115-ЛД"), cycleId: "cycle" },

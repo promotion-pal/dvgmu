@@ -590,7 +590,17 @@ func (s *Service) UnplaceWorkload(ctx context.Context, in *rpc.WorkloadUnplaceRe
 		if event.DeletedAt.Valid {
 			return nil
 		}
-		return tx.RemoveDraft(ctx, event, in.Series)
+		events := []models.Event{event}
+		if in.Series && event.SeriesID != nil {
+			events, err = tx.Series(ctx, *event.SeriesID)
+			if err != nil {
+				return err
+			}
+			if slices.ContainsFunc(events, func(e models.Event) bool { return e.CycleID != nil }) {
+				return invalid("снимите размещение во вкладке циклов")
+			}
+		}
+		return unplaceEvents(ctx, tx, events, nil, Actor{}, "")
 	})
 }
 
@@ -640,20 +650,7 @@ func (s *Service) UnplaceGroupWeek(ctx context.Context, in *rpc.GroupWeekUnplace
 				return nil
 			}
 		}
-		for _, event := range events {
-			if event.Status == draft {
-				if err := tx.RemoveDraft(ctx, event, false); err != nil {
-					return err
-				}
-				continue
-			}
-			after := event
-			after.Status, after.ChangeType = cancelled, scheduleenum.ChangeType_CHANGE_TYPE_CANCEL
-			if _, err := applyPublicationChange(ctx, tx, event, after, actor, reason); err != nil {
-				return err
-			}
-		}
-		return nil
+		return unplaceEvents(ctx, tx, events, nil, actor, reason)
 	})
 	return result, err
 }

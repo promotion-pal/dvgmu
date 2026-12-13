@@ -187,4 +187,8 @@ func TestChangeReviewFollowsResourceDepartments(t *testing.T) {
 		!slices.ContainsFunc(officeQueue(), func(change *pb.Change) bool { return change.Id == decision.Id && change.CanDecide }) {
 		t.Fatalf("forward the department request to scheduling: %v, %v", forwarded, err)
 	}
+	individual, err := client.ChangeQueueFetch(ctx, signed(&rpc.ChangeQueueFetchRequest{}, as("reviewer")))
+	if err != nil || slices.ContainsFunc(individual.Msg.Changes, func(change *pb.Change) bool { return change.Id == decision.Id }) {
+		t.Fatalf("department request duplicated in the individual queue: %v, %v", individual, err)
+	}
 }

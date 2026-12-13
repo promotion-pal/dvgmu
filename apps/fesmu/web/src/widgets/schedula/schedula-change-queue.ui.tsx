@@ -132,6 +132,7 @@ export function SchedulaChangeCard({ change, names, readOnly, onChanged }: {
     const caption = !cycle && kind && kind !== subject ? `${kind} · ${type}` : type;
     const route = change.reviewRoute?.length ? change.reviewRoute : change.stage ? [change.stage] : [];
     const approved = change.status === ChangeStatus.APPROVED;
+    const closedAutomatically = change.reviewerId === "schedula" && change.status === ChangeStatus.REJECTED;
     return <article className="@container space-y-4 rounded-xl border bg-card p-3 text-sm wrap-anywhere sm:p-4">
         <header className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -163,7 +164,7 @@ export function SchedulaChangeCard({ change, names, readOnly, onChanged }: {
         </dl>
         {(change.reviews.length > 0 || change.decidedAt || change.decision) && <section className="space-y-2 border-t pt-3">
             <h4 className="mt-0! text-sm! font-semibold text-foreground!">История решений</h4>
-            {change.reviews.length > 0 ? <ol className="space-y-3">
+            {change.reviews.length > 0 && <ol className="space-y-3">
                 {change.reviews.map((review, index) => <li key={index} className="space-y-1 border-s-2 ps-3">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
                         <span className="font-medium">{stages[review.stage]} · {review.approve ?
@@ -172,9 +173,10 @@ export function SchedulaChangeCard({ change, names, readOnly, onChanged }: {
                     </div>
                     {review.comment && <div className="whitespace-pre-wrap">{review.comment}</div>}
                 </li>)}
-            </ol> : <>
+            </ol>}
+            {(!change.reviews.length || closedAutomatically) && <>
                 {change.decidedAt && <div className="text-xs text-muted-foreground">
-                    {change.reviewerId ? `Согласующий · ${names?.get(change.reviewerId) ?? change.reviewerId}` : "Применено отделом расписания"} · {changeTime.format(new Date(change.decidedAt))}
+                    {closedAutomatically ? "Закрыта автоматически" : change.reviewerId ? `Согласующий · ${names?.get(change.reviewerId) ?? change.reviewerId}` : "Применено"} · {changeTime.format(new Date(change.decidedAt))}
                 </div>}
                 {change.decision && <div className="whitespace-pre-wrap">{change.decision}</div>}
             </>}

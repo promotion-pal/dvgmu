@@ -199,15 +199,12 @@ func (s *Service) PlanCycles(ctx context.Context, in *rpc.CyclePlanRequest, acto
 			if cycle.Confirmed && !in.Remove {
 				return planConflict("кафедра уже назначила ресурсы на все дни цикла")
 			}
-			if in.Remove {
-				if err := tx.RemoveCycleEvents(ctx, cycle.ID); err != nil {
-					return err
-				}
-				return tx.RemoveCycle(ctx, cycle.ID)
-			}
 			previous, err = tx.CycleEvents(ctx, []string{cycle.ID})
 			if err != nil {
 				return err
+			}
+			if in.Remove {
+				return unplaceEvents(ctx, tx, previous, []string{cycle.ID}, actor, "Цикл снят с расписания")
 			}
 			items, err = cycleWorkloads(ctx, tx, cycle.ID)
 			if err != nil {

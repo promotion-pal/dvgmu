@@ -557,6 +557,9 @@ func (s *Service) CancelEvent(ctx context.Context, in *rpc.EventCancelRequest, a
 		if err != nil {
 			return err
 		}
+		if err := tx.RejectChangesForRemovedEvents(ctx, []string{before.ID}, nil, "Занятие отменено. "+reason); err != nil {
+			return err
+		}
 		result.Workload, err = eventWorkload(ctx, tx, before.ID)
 		return err
 	})
@@ -572,7 +575,7 @@ func applyPublicationChange(ctx context.Context, tx *storage.Storage, before, af
 	}
 	if err := tx.InsertChange(ctx, &models.Change{
 		ID: newID(), EventID: new(before.ID), EventRevision: before.Revision, Type: after.ChangeType, Status: approved,
-		Before: before, After: after, Reason: reason, AuthorID: actor.ID, SubmittedAt: now, DecidedAt: &now,
+		Before: before, After: after, Reason: reason, AuthorID: actor.ID, AuthorName: actor.Name, SubmittedAt: now, DecidedAt: &now,
 	}); err != nil {
 		return nil, err
 	}
