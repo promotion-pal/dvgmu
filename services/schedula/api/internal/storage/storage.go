@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"dvgmu/schedula/internal/domain/models"
 	scheduleenum "fesmu/contract/schedula/enum"
@@ -50,8 +51,14 @@ func matchingResources(db *gorm.DB, groups, instructors, rooms []string) *gorm.D
 		match = match.Or(audienceContainsGroup, group)
 	}
 	if len(instructors) > 0 {
-		match = match.Or("events.instructor_id IN ?", instructors).
-			Or("EXISTS (SELECT 1 FROM jsonb_array_elements_text(events.other_instructors) i WHERE i IN ?)", instructors)
+		match = match.Or("events.instructor_id IN ?", instructors)
+		if len(instructors) == 1 {
+			match = match.Or("events.other_instructors @> jsonb_build_array(?::text)", instructors[0])
+		} else {
+			match = match.Or(clause.Expr{
+				SQL: "jsonb_exists_any(events.other_instructors, ARRAY[?]::text[])", Vars: []any{instructors}, WithoutParentheses: true,
+			})
+		}
 	}
 	if len(rooms) > 0 {
 		match = match.Or("events.room_id IN ?", rooms).

@@ -107,21 +107,21 @@ func ensureAssignableRoom(ctx context.Context, tx *storage.Storage, id string) e
 type departmentSchedule struct {
 	catalog      catalog
 	occupied     map[time.Time][]models.Event
-	days         map[time.Time]departmentDay
+	days         map[time.Time]dayIndex
 	rooms        []models.Room
 	teachers     []*pb.Instructor
 	teacherNames map[string]string
 	eventBuffer  []models.Event
 }
 
-type departmentDay struct {
+type dayIndex struct {
 	events      []models.Event
 	rooms       map[string][]int
 	instructors map[string][]int
 	groups      map[string][]int
 }
 
-func (d *departmentDay) indexEvent(i int, event models.Event) {
+func (d *dayIndex) indexEvent(i int, event models.Event) {
 	for _, room := range event.RoomUses() {
 		d.rooms[room.RoomID] = append(d.rooms[room.RoomID], i)
 	}
@@ -138,17 +138,26 @@ func (s *departmentSchedule) indexResources() {
 	for _, teacher := range s.teachers {
 		s.teacherNames[teacher.Id] = teacher.Name
 	}
-	s.days = make(map[time.Time]departmentDay, len(s.occupied))
-	for date, events := range s.occupied {
-		d := departmentDay{events: events, rooms: make(map[string][]int), instructors: make(map[string][]int), groups: make(map[string][]int)}
-		for i, event := range events {
-			d.indexEvent(i, event)
-		}
-		s.days[date] = d
-	}
+	s.days = indexDays(s.occupied)
 }
 
-func (d departmentDay) selectEvents(positions []int, events []models.Event) []models.Event {
+func indexDays(occupied map[time.Time][]models.Event) map[time.Time]dayIndex {
+	days := make(map[time.Time]dayIndex, len(occupied))
+	for date, events := range occupied {
+		days[date] = indexDay(events)
+	}
+	return days
+}
+
+func indexDay(events []models.Event) dayIndex {
+	d := dayIndex{events: events, rooms: make(map[string][]int), instructors: make(map[string][]int), groups: make(map[string][]int)}
+	for i, event := range events {
+		d.indexEvent(i, event)
+	}
+	return d
+}
+
+func (d dayIndex) selectEvents(positions []int, events []models.Event) []models.Event {
 	if cap(events) < len(positions) {
 		events = make([]models.Event, len(positions))
 	}
@@ -159,7 +168,7 @@ func (d departmentDay) selectEvents(positions []int, events []models.Event) []mo
 	return events
 }
 
-func (d departmentDay) relatedEvents(event models.Event, buffer []models.Event) []models.Event {
+func (d dayIndex) relatedEvents(event models.Event, buffer []models.Event) []models.Event {
 	var indexed [32]int
 	positions := indexed[:0]
 	for _, a := range event.Audiences {

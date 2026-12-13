@@ -1,6 +1,7 @@
 package grpc_test
 
 import (
+	"sync/atomic"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -9,6 +10,26 @@ import (
 	scheduleenum "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
 )
+
+func TestWorkloadSaveChecksEachInstructorOncePerRequest(t *testing.T) {
+	ctx := t.Context()
+	var lookups atomic.Int32
+	client, as, item := plannerFixtureWithDirectory(t, testDirectory{teacherLookups: &lookups})
+	req := &rpc.WorkloadSaveRequest{}
+	for _, kind := range []scheduleenum.EventType{scheduleenum.EventType_EVENT_TYPE_CLASS, scheduleenum.EventType_EVENT_TYPE_LAB} {
+		req.Items = append(req.Items, &rpc.WorkloadItem{
+			TermId: item.TermId, SubjectId: item.SubjectId, InstructorId: "teacher",
+			Type: kind, Audiences: item.Audiences, PlannedHours: 6, HoursPerClass: 2,
+		})
+	}
+	for i := int32(1); i <= 2; i++ {
+		result, err := client.WorkloadSave(ctx, signed(req, as("scheduler")))
+		if err != nil || len(result.Msg.Items) != 2 || lookups.Load() != i {
+			t.Fatalf("batch %d: teacher lookups %d, error %v", i, lookups.Load(), err)
+		}
+		req.Items = result.Msg.Items
+	}
+}
 
 func TestWorkloadSaveMultipleKinds(t *testing.T) {
 	ctx := t.Context()

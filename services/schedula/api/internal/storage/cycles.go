@@ -26,6 +26,12 @@ func (s *Storage) Cycle(ctx context.Context, id string) (models.Cycle, error) {
 	return cycle, err
 }
 
+func (s *Storage) CyclesByIDs(ctx context.Context, ids []string) ([]models.Cycle, error) {
+	var cycles []models.Cycle
+	err := s.db.WithContext(ctx).Where("id IN ?", ids).Find(&cycles).Error
+	return cycles, err
+}
+
 func (s *Storage) CycleForWorkload(ctx context.Context, id string) (bool, error) {
 	var count int64
 	err := s.db.WithContext(ctx).Model(&models.CycleWorkload{}).Where("workload_id = ?", id).Count(&count).Error
@@ -100,7 +106,7 @@ func (s *Storage) CycleOccupancy(ctx context.Context, from, to time.Time, groups
 
 func (s *Storage) CycleReservations(ctx context.Context, dates []time.Time, groups, instructors []string, includeOrdinary bool) ([]models.Event, error) {
 	var events []models.Event
-	query := s.db.WithContext(ctx).Model(&models.Event{}).Select("id", "type", "date", "audiences", "cycle_id", "series_id", "start_minute", "duration_minutes", "instructor_id", "other_instructors").
+	query := s.db.WithContext(ctx).Model(&models.Event{}).Select("id", "type", "subject_id", "department_id", "date", "audiences", "cycle_id", "series_id", "start_minute", "duration_minutes", "instructor_id", "other_instructors").
 		Where("date IN ? AND status IN ?", dates,
 			[]enums.EventStatus{enums.EventStatus_EVENT_STATUS_PUBLISHED, enums.EventStatus_EVENT_STATUS_DRAFT})
 	if !includeOrdinary {

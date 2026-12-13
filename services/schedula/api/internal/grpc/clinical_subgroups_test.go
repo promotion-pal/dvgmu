@@ -119,5 +119,11 @@ func TestParallelClinicalSubgroups(t *testing.T) {
 			event.Room.GetSite().GetId() != group.room || event.Details.MeetingPoint != "Вход "+group.id || event.Details.InstructorId != group.teacher {
 			t.Fatalf("wrong clinical day for subgroup %s: %v", group.id, event)
 		}
+		options, err := client.ChangeOptionsFetch(ctx, signed(&rpc.ChangeOptionsFetchRequest{
+			EventId: event.Id, Date: "2026-12-08", Type: enums.ChangeType_CHANGE_TYPE_MOVE,
+		}, as(group.teacher)))
+		if err != nil || len(options.Msg.Slots) != 0 {
+			t.Fatalf("offered a transfer after the subgroup expired: %v, %v", options, err)
+		}
 	}
 }

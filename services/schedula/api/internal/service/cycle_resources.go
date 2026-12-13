@@ -192,23 +192,36 @@ func (s *Service) AssignCycles(ctx context.Context, in *rpc.CycleAssignRequest, 
 		run = s.store.ReadWithRooms
 	}
 	err = run(ctx, func(tx *storage.Storage) error {
-		seen := make(map[string]bool)
-		var cycles []cycleAssignment
-		var events []models.Event
+		ids := make([]string, 0, len(in.Assignments))
 		for _, assignment := range in.Assignments {
 			id := assignment.GetCycle().GetId()
-			if seen[id] {
+			if slices.Contains(ids, id) {
 				return invalid("цикл указан несколько раз")
 			}
-			seen[id] = true
-			cycle, err := cycleByRef(ctx, tx, assignment.GetCycle())
-			if err != nil {
-				return err
+			ids = append(ids, id)
+		}
+		rows, err := tx.CyclesByIDs(ctx, ids)
+		if err != nil {
+			return err
+		}
+		byID := make(map[string]models.Cycle, len(rows))
+		for _, row := range rows {
+			byID[row.ID] = row
+		}
+		for i, assignment := range in.Assignments {
+			if cycle, ok := byID[ids[i]]; !ok || cycle.Revision != assignment.GetCycle().GetRevision() {
+				return planConflict("цикл изменился, откройте его заново")
 			}
-			days, err := tx.CycleEvents(ctx, []string{cycle.ID})
-			if err != nil {
-				return err
-			}
+		}
+		byCycle, err := cycleDaysByID(ctx, tx, ids)
+		if err != nil {
+			return err
+		}
+		var cycles []cycleAssignment
+		var events []models.Event
+		for i, assignment := range in.Assignments {
+			cycle := byID[ids[i]]
+			days := byCycle[cycle.ID]
 			if len(days) == 0 || slices.ContainsFunc(days, func(e models.Event) bool {
 				return e.DepartmentID != in.DepartmentId || e.Subject.DepartmentID != in.DepartmentId || !e.Timed()
 			}) {
@@ -588,11 +601,7 @@ func refreshCycleAttendance(ctx context.Context, tx *storage.Storage, days []mod
 		return err
 	}
 	for i, e := range days {
-		count := counts[*e.Date]
-		days[i].ExpectedAttendance = 0
-		if len(count.missing) == 0 {
-			days[i].ExpectedAttendance = count.known
-		}
+		days[i].ExpectedAttendance = slotAttendance(0, counts[*e.Date])
 	}
 	return nil
 }
@@ -680,7 +689,7 @@ func (s *departmentSchedule) addAssignedCycleDay(event models.Event) {
 	date := *event.Date
 	day := s.days[date]
 	if day.rooms == nil {
-		day = departmentDay{rooms: make(map[string][]int), instructors: make(map[string][]int), groups: make(map[string][]int)}
+		day = indexDay(nil)
 	}
 	day.indexEvent(len(day.events), event)
 	day.events = append(day.events, event)

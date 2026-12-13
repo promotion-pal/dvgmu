@@ -463,13 +463,17 @@ func (h *Handler) WorkloadSave(ctx context.Context, req *connect.Request[rpc.Wor
 		}
 		types := make(map[scheduleenum.EventType]bool)
 		ids := make(map[string]bool)
+		checked := make(map[string]bool)
 		term := inputs[0].GetTermId()
 		for _, in := range inputs {
 			if in.GetTermId() != term || types[in.GetType()] {
 				return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("выберите один семестр и разные виды занятий"))
 			}
-			if err := h.checkInstructor(ctx, in.GetInstructorId()); err != nil {
-				return nil, err
+			if id := in.GetInstructorId(); id != "" && !checked[id] {
+				if err := h.checkInstructor(ctx, id); err != nil {
+					return nil, err
+				}
+				checked[id] = true
 			}
 			types[in.GetType()] = true
 			if id := in.GetId(); id != "" {

@@ -133,6 +133,7 @@ func TestTravelOnlyBetweenConsecutiveLessons(t *testing.T) {
 		{"teacher remains consecutive", otherTeacher, last},
 		{"other subgroups remain consecutive", middle, lesson("last", "c", 615, group)},
 		{"cancelled lesson does not interrupt travel", cancelledMiddle, last},
+		{"previous time of moved lesson", lesson(first.ID, "b", 575, subgroup), last},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			issues := c.check(first, []models.Event{tc.middle, tc.last})
@@ -413,9 +414,11 @@ func TestDatedAttendance(t *testing.T) {
 		{"manual cannot undercount known students", 25, new(int32(25)), placementAttendance{known: 35}, 35},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			got := datedAttendance(models.Event{Type: scheduleenum.EventType_EVENT_TYPE_LECTURE, ExpectedAttendance: test.previous, AttendanceOverride: test.override}, test.roster)
-			if got != test.want {
-				t.Fatalf("got %d, want %d", got, test.want)
+			for _, kind := range []scheduleenum.EventType{scheduleenum.EventType_EVENT_TYPE_LECTURE, scheduleenum.EventType_EVENT_TYPE_LAB} {
+				got := datedAttendance(models.Event{Type: kind, ExpectedAttendance: test.previous, AttendanceOverride: test.override}, test.roster)
+				if got != test.want {
+					t.Fatalf("%v: got %d, want %d", kind, got, test.want)
+				}
 			}
 		})
 	}

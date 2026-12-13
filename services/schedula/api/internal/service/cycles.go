@@ -220,27 +220,34 @@ func (s *Service) PlanCycles(ctx context.Context, in *rpc.CyclePlanRequest, acto
 				return err
 			}
 		} else {
-			seen := map[string]bool{}
+			ids := make([]string, 0, len(in.Workload))
 			for _, ref := range in.Workload {
-				if seen[ref.GetId()] {
+				if slices.Contains(ids, ref.GetId()) {
 					return invalid("позиция нагрузки указана несколько раз")
 				}
-				item, err := tx.WorkloadByID(ctx, ref.GetId())
-				if errors.Is(err, gorm.ErrRecordNotFound) || err == nil && item.Revision != ref.GetRevision() {
+				ids = append(ids, ref.GetId())
+			}
+			rows, err := tx.WorkloadByIDs(ctx, ids)
+			if err != nil {
+				return err
+			}
+			byID := make(map[string]models.WorkloadItem, len(rows))
+			for _, row := range rows {
+				byID[row.ID] = row
+			}
+			for _, ref := range in.Workload {
+				item, ok := byID[ref.GetId()]
+				if !ok || item.Revision != ref.GetRevision() {
 					return planConflict("нагрузка изменилась, обновите реестр")
 				}
-				if err != nil {
-					return err
-				}
-				exists, err := tx.CycleForWorkload(ctx, item.ID)
-				if err != nil {
-					return err
-				}
-				if exists {
-					return planConflict("цикл по этой позиции уже размещён")
-				}
-				seen[item.ID] = true
 				items = append(items, item)
+			}
+			placed, err := tx.CycleIDsForWorkloads(ctx, ids)
+			if err != nil {
+				return err
+			}
+			if len(placed) != 0 {
+				return planConflict("цикл по этой позиции уже размещён")
 			}
 			cycle = models.Cycle{ID: newID(), WorkloadID: items[0].ID}
 		}
@@ -266,6 +273,18 @@ func (s *Service) PlanCycles(ctx context.Context, in *rpc.CyclePlanRequest, acto
 		cycle.Schedule = schedule
 		return placeCycle(ctx, tx, cycle, item, items, roster, previous, actor.ID)
 	})
+}
+
+func cycleDaysByID(ctx context.Context, tx *storage.Storage, ids []string) (map[string][]models.Event, error) {
+	events, err := tx.CycleEvents(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	byCycle := make(map[string][]models.Event, len(ids))
+	for _, e := range events {
+		byCycle[*e.CycleID] = append(byCycle[*e.CycleID], e)
+	}
+	return byCycle, nil
 }
 
 func cycleWorkloads(ctx context.Context, tx *storage.Storage, id string) ([]models.WorkloadItem, error) {
@@ -485,13 +504,9 @@ func (s *Service) Cycles(ctx context.Context, in *rpc.CyclesFetchRequest, actor 
 			out.Holidays = append(out.Holidays, &pb.Holiday{Date: h.Date.Format(time.DateOnly), Name: h.Name})
 		}
 	}
-	events, err := s.store.CycleEvents(ctx, ids)
+	byCycle, err := cycleDaysByID(ctx, s.store, ids)
 	if err != nil {
 		return nil, err
-	}
-	byCycle := make(map[string][]models.Event, len(cycles))
-	for _, e := range events {
-		byCycle[*e.CycleID] = append(byCycle[*e.CycleID], e)
 	}
 	byWorkload := make(map[string][]*rpc.WorkloadItem, len(cycles))
 	for _, link := range links {

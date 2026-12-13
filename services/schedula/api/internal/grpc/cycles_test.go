@@ -201,6 +201,11 @@ func TestCyclePlacementAssignmentsAndTransfers(t *testing.T) {
 		Cycle: ref(c2.Id, c2.Revision), Resources: &rpc.CycleResources{InstructorId: "teacher", RoomIds: []string{"a"}},
 	})
 	assign.Preview = true
+	assign.Assignments[1].Cycle.Revision++
+	if _, err := doAssign(assign, "head"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("accepted stale second cycle: %v", err)
+	}
+	assign.Assignments[1].Cycle.Revision--
 	preview, err := doAssign(assign, "head")
 	if err != nil || len(preview.GetWarnings()) < 2 || preview.GetConfirmation() == "" {
 		t.Fatalf("shared teacher, room and split-room confirmation: %v %v", preview, err)
@@ -223,6 +228,28 @@ func TestCyclePlacementAssignmentsAndTransfers(t *testing.T) {
 	}
 	if publicDayStatus() != enums.EventStatus_EVENT_STATUS_PUBLISHED {
 		t.Fatal("published cycle day missing from the public group calendar")
+	}
+	for _, tc := range []struct {
+		kind   enums.ChangeType
+		user   string
+		direct bool
+	}{
+		{enums.ChangeType_CHANGE_TYPE_MOVE, "publisher", true},
+		{enums.ChangeType_CHANGE_TYPE_ROOM, "teacher", false},
+		{enums.ChangeType_CHANGE_TYPE_INSTRUCTOR, "teacher", false},
+	} {
+		if _, err := client.ChangeOptionsFetch(ctx, signed(&rpc.ChangeOptionsFetchRequest{
+			EventId: firstDay, Date: c1.Days[0].Event.Details.Date, Type: tc.kind, DirectMove: tc.direct,
+		}, as(tc.user))); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Errorf("unsupported cycle options for %v: %v", tc.kind, err)
+		}
+	}
+	options, err := client.ChangeOptionsFetch(ctx, signed(&rpc.ChangeOptionsFetchRequest{
+		EventId: firstDay, Date: "2026-12-09", Type: enums.ChangeType_CHANGE_TYPE_MOVE,
+	}, as("teacher")))
+	if err != nil || len(options.Msg.Slots) == 0 || len(options.Msg.Rooms) != 0 ||
+		slices.ContainsFunc(options.Msg.Slots, func(slot *rpc.ChangeSlot) bool { return len(slot.RoomIds) != 0 }) {
+		t.Fatalf("cycle transfer should only offer times: %v, %v", options, err)
 	}
 	update.Cycle.Revision = c1.Revision
 	if _, err := client.CyclePlan(ctx, signed(update, as("scheduler"))); connect.CodeOf(err) != connect.CodeFailedPrecondition {
@@ -258,6 +285,18 @@ func TestCyclePlacementAssignmentsAndTransfers(t *testing.T) {
 		}, as("head"))); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 			t.Fatalf("cycle day could be moved to occupied date %s: %v", occupied, err)
 		}
+	}
+	if _, err := client.EventSave(ctx, signed(&rpc.EventSaveRequest{Details: &pb.EventInput{
+		TermId: "term", SubjectId: ordinary.SubjectId, Type: enums.EventType_EVENT_TYPE_CLASS,
+		Audiences: ordinary.Audiences, Date: "2026-12-11", DurationMinutes: 45,
+	}}, as("scheduler"))); err != nil {
+		t.Fatal(err)
+	}
+	options, err = client.ChangeOptionsFetch(ctx, signed(&rpc.ChangeOptionsFetchRequest{
+		EventId: firstDay, Date: "2026-12-11", Type: enums.ChangeType_CHANGE_TYPE_MOVE,
+	}, as("teacher")))
+	if err != nil || len(options.Msg.Slots) != 0 {
+		t.Fatalf("offered cycle transfer over an untimed draft: %v, %v", options, err)
 	}
 	approve(move(c1.Days[1].Event, "2026-12-09", false))
 	if dates := studentDates(); !slices.Equal(dates, []string{"2026-12-07", "2026-12-09"}) {
@@ -453,6 +492,11 @@ func TestCycleChargesEverySelectedGroup(t *testing.T) {
 	plan := &rpc.CyclePlanRequest{TermId: "term", Workload: refs, Schedule: &rpc.CycleSchedule{
 		Date: "2026-12-05", StartMinute: 540, HoursPerDay: 4, Overrides: []*rpc.CycleTiming{{Date: "2026-12-05", Hours: new(int32(2))}},
 	}}
+	refs[1].Revision++
+	if _, err := client.CyclePlan(ctx, signed(plan, as("scheduler"))); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("accepted stale second workload: %v", err)
+	}
+	refs[1].Revision--
 	if _, err := client.CyclePlan(ctx, signed(plan, as("scheduler"))); err != nil {
 		t.Fatal(err)
 	}

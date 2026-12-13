@@ -132,9 +132,13 @@ func (s *Storage) PublicArchiveOptions(ctx context.Context, from, to time.Time, 
 	return options, err
 }
 
-func (s *Storage) Periods(ctx context.Context, from, to time.Time) ([]models.AcademicPeriod, error) {
+func (s *Storage) Periods(ctx context.Context, from, to time.Time, groups ...string) ([]models.AcademicPeriod, error) {
 	var periods []models.AcademicPeriod
-	err := s.db.WithContext(ctx).Where("date_from <= ? AND date_to >= ?", to, from).Order("date_from, id").Find(&periods).Error
+	query := s.db.WithContext(ctx).Where("date_from <= ? AND date_to >= ?", to, from)
+	if len(groups) > 0 {
+		query = query.Where(`"group" IN ?`, groups)
+	}
+	err := query.Order("date_from, id").Find(&periods).Error
 	return periods, err
 }
 

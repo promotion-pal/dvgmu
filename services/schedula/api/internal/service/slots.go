@@ -102,19 +102,17 @@ func (s *Service) Slots(ctx context.Context, in *rpc.SlotsFetchRequest, canEdit 
 		return nil, err
 	}
 	scope := slotScope{includeDrafts: canEdit}
-	var roster map[time.Time]placementAttendance
+	roster, err := loadPlacementAttendance(ctx, s.store, dates, details.Audiences, groups)
+	if err != nil {
+		return nil, err
+	}
 	if in.ForProposal {
 		details.DepartmentID = details.Subject.DepartmentID
 		scope = slotProposalScope(!canEdit)
-		roster, err = loadPlacementAttendance(ctx, s.store, dates, details.Audiences, groups)
-		if err != nil {
-			return nil, err
-		}
-	} else {
-		details = attendance(details, groups)
-		if details.ExpectedAttendance == 0 {
-			return nil, invalid("укажите число участников")
-		}
+	} else if details.ExpectedAttendance == 0 && !slices.ContainsFunc(dates, func(day time.Time) bool {
+		return slotAttendance(0, roster[day]) > 0
+	}) {
+		return nil, invalid("укажите число участников")
 	}
 	events, err := s.store.OccupiedEvents(ctx, dates, scope.includeDrafts)
 	if err != nil {
@@ -186,6 +184,8 @@ func (c catalog) availableSlots(details, original models.Event, from, to time.Ti
 			}
 			continue
 		}
+		index := indexDay(days[day])
+		var related []models.Event
 		dailyStarts := starts
 		details.ExpectedAttendance = slotAttendance(requested, roster[day])
 		preferredDay := preferredDate != nil && day.Equal(*preferredDate)
@@ -206,7 +206,8 @@ func (c catalog) availableSlots(details, original models.Event, from, to time.Ti
 				if details.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE && (point == "" || (siteID != "" && siteID != room.SiteID)) {
 					details.MeetingPoint = room.Site.MeetingPoint
 				}
-				issues := c.checkSlot(details, days[day], scope)
+				related = index.relatedEvents(details, related)
+				issues := c.checkSlot(details, related, scope)
 				for _, issue := range issues {
 					if !blockers[issue.Type] {
 						blockers[issue.Type] = true

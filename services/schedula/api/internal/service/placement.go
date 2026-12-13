@@ -31,6 +31,8 @@ type placementPeriod struct {
 	dates            []time.Time
 	attendanceByDate map[time.Time]placementAttendance
 	occupied         map[time.Time][]models.Event
+	roomDays         map[time.Time]dayIndex
+	eventBuffer      []models.Event
 	groupsByEvent    map[string]string
 }
 
@@ -312,7 +314,12 @@ func (p *placementPeriod) cell(date time.Time, room models.Room, start int32, de
 	if p.remaining < p.item.HoursPerClass {
 		cell.Blockers = append(cell.Blockers, "остатка нагрузки недостаточно для занятия")
 	}
-	for _, issue := range p.catalog.check(event, p.occupied[date]) {
+	occupied := p.occupied[date]
+	if p.roomDays != nil {
+		p.eventBuffer = p.roomDays[date].relatedEvents(event, p.eventBuffer)
+		occupied = p.eventBuffer
+	}
+	for _, issue := range p.catalog.check(event, occupied) {
 		if issue.Type == scheduleenum.IssueType_ISSUE_TYPE_AUDIENCE && issue.Message == missingInstructorMessage {
 			continue
 		}
@@ -379,6 +386,7 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 	for _, event := range drafts {
 		result.Drafts = append(result.Drafts, eventSnapshot(event, draft))
 	}
+	p.roomDays = indexDays(p.occupied)
 	for _, start := range academicStarts(p.base.DurationMinutes) {
 		for _, room := range p.catalog.Rooms {
 			if start < room.OpensAt || start+p.base.DurationMinutes > room.ClosesAt {

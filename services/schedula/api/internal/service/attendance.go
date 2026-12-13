@@ -82,6 +82,11 @@ func refreshAttendance(ctx context.Context, store *storage.Storage, groups []Gro
 		return err
 	}
 	for i, event := range events {
+		if event.DepartmentID != 0 && event.Type != scheduleenum.EventType_EVENT_TYPE_LECTURE &&
+			event.AttendanceOverride != nil && *event.AttendanceOverride > 0 && *event.AttendanceOverride == event.ExpectedAttendance &&
+			!slices.ContainsFunc(event.Audiences, func(a models.Audience) bool { return a.Subgroup != "" }) {
+			continue
+		}
 		if event.Date != nil {
 			roster := attendanceOn(*event.Date, memberships, event.Audiences, groups)
 			events[i].ExpectedAttendance = datedAttendance(event, roster)
@@ -91,13 +96,12 @@ func refreshAttendance(ctx context.Context, store *storage.Storage, groups []Gro
 }
 
 func datedAttendance(event models.Event, roster placementAttendance) int32 {
+	if event.CycleID != nil {
+		return slotAttendance(0, roster)
+	}
 	requested := event.ExpectedAttendance
 	if event.AttendanceOverride != nil {
 		requested = *event.AttendanceOverride
-		if requested > 0 && requested == event.ExpectedAttendance && event.Type != scheduleenum.EventType_EVENT_TYPE_LECTURE &&
-			!slices.ContainsFunc(event.Audiences, func(a models.Audience) bool { return a.Subgroup != "" }) {
-			return requested
-		}
 	}
 	return slotAttendance(requested, roster)
 }

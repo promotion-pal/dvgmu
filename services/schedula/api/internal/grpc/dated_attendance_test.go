@@ -88,6 +88,32 @@ func TestPublishChecksAndStoresCurrentRoster(t *testing.T) {
 	}
 }
 
+func TestLabSlotsAndPublicationUseRosterFloor(t *testing.T) {
+	ctx := t.Context()
+	f := newWorkloadFixture(t)
+	const day = "2026-12-07"
+	details := &pb.EventInput{
+		TermId: "term", SubjectId: "subject", Type: enums.EventType_EVENT_TYPE_LAB,
+		Audiences:    []*pb.Audience{{Group: "301", Course: 3}, {Group: "402", Course: 4}},
+		InstructorId: "teacher", RoomId: "a214", DurationMinutes: 100, ExpectedAttendance: 30,
+	}
+	slots, err := f.SlotsFetch(ctx, signed(&rpc.SlotsFetchRequest{Details: details, DateFrom: day, DateTo: day}, f.as("scheduler")))
+	capacity := func(i *pb.Issue) bool { return i.Type == enums.IssueType_ISSUE_TYPE_CAPACITY }
+	if err != nil || len(slots.Msg.Slots) != 0 || !slices.ContainsFunc(slots.Msg.Issues, capacity) {
+		t.Fatalf("slot for 32 students in 30 seats: %v, %v", slots, err)
+	}
+	details.Date, details.StartMinute = day, new(int32(510))
+	draft, err := f.EventSave(ctx, signed(&rpc.EventSaveRequest{Details: details}, f.as("scheduler")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := draft.Msg.Events[0]
+	pub, err := f.EventPublish(ctx, signed(&rpc.EventPublishRequest{Id: e.Id, Revision: e.Revision}, f.as("publisher")))
+	if err != nil || len(pub.Msg.Events) != 0 || !slices.ContainsFunc(pub.Msg.Issues, capacity) {
+		t.Fatalf("publication for 32 students in 30 seats: %v, %v", pub, err)
+	}
+}
+
 func TestLabMoveRechecksSubgroupOnTargetDate(t *testing.T) {
 	ctx := t.Context()
 	f := newWorkloadFixture(t)

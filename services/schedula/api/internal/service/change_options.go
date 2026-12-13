@@ -51,6 +51,14 @@ func (s *Service) EventChangeOptions(ctx context.Context, in *rpc.ChangeOptionsF
 		if !before.Timed() || (before.Status != published && !(department != 0 && before.Status == draft)) {
 			return invalid("занятие недоступно для изменения")
 		}
+		if before.CycleID != nil {
+			if department != 0 && !slices.Contains(actor.CycleDepartments(), department) {
+				return denied()
+			}
+			if in.DirectMove || !moving {
+				return invalid("день цикла можно только перенести через заявку")
+			}
+		}
 		if before.LectureHallAssigned && replacingRoom {
 			return planConflict(lockedLectureHall)
 		}
@@ -80,12 +88,24 @@ func (s *Service) EventChangeOptions(ctx context.Context, in *rpc.ChangeOptionsF
 			return err
 		}
 		dates := []time.Time{day}
+		if before.CycleID != nil {
+			if candidate.ExpectedAttendance == 0 {
+				return nil
+			}
+			reserved, err := tx.CycleReservations(ctx, dates, cycleAudienceGroups(candidate.Audiences), nil, true)
+			if err != nil {
+				return err
+			}
+			if checkCycleOccupancy(candidate, reserved) != nil {
+				return nil
+			}
+		}
 		rows, err := tx.Availability(ctx, dates)
 		if err != nil {
 			return err
 		}
 		scope := requestSlotScope(department, true)
-		if before.IsMakeup() {
+		if before.IsMakeup() || before.CycleID != nil {
 			scope = departmentMoveSlots
 		}
 		occupied, err := tx.OccupiedEvents(ctx, dates, scope.includeDrafts)
@@ -101,19 +121,22 @@ func (s *Service) EventChangeOptions(ctx context.Context, in *rpc.ChangeOptionsF
 			if err != nil {
 				return err
 			}
+			index := indexDay(occupied)
+			var related []models.Event
 			for _, teacher := range teachers {
 				if before.HasInstructor(teacher.Id) {
 					continue
 				}
 				candidate.InstructorID = teacher.Id
-				if !hasBlockingIssue(c.checkSlot(candidate, occupied, scope)) {
+				related = index.relatedEvents(candidate, related)
+				if !hasBlockingIssue(c.checkSlot(candidate, related, scope)) {
 					result.Instructors = append(result.Instructors, teacher)
 				}
 			}
 			return nil
 		}
 		rooms := []models.Room{before.Room}
-		if department == 0 && !before.LectureHallAssigned {
+		if department == 0 && before.CycleID == nil && !before.LectureHallAssigned {
 			if before.IsMakeup() {
 				rooms, err = tx.AssignedRooms(ctx, before.DepartmentID)
 			} else {
@@ -151,6 +174,9 @@ func (c catalog) changeRoomSlots(result *rpc.ChangeOptionsFetchResponse, before,
 		}
 		slices.Sort(starts)
 	}
+	index := indexDay(occupied)
+	var related []models.Event
+	timeOnly := in.RequestingDepartmentId != 0 || before.CycleID != nil
 	used := make(map[string]bool)
 	for _, start := range starts {
 		if !validTime(start, candidate.DurationMinutes) {
@@ -181,17 +207,18 @@ func (c catalog) changeRoomSlots(result *rpc.ChangeOptionsFetchResponse, before,
 					candidate.MeetingPoint = strings.TrimSpace(room.Site.MeetingPoint)
 				}
 			}
-			if hasBlockingIssue(c.checkSlot(candidate, occupied, candidateScope)) {
+			related = index.relatedEvents(candidate, related)
+			if hasBlockingIssue(c.checkSlot(candidate, related, candidateScope)) {
 				continue
 			}
-			if in.RequestingDepartmentId != 0 {
+			if timeOnly {
 				result.Slots = append(result.Slots, slot)
 				break
 			}
 			used[room.ID] = true
 			slot.RoomIds = append(slot.RoomIds, room.ID)
 		}
-		if in.RequestingDepartmentId == 0 && moving && len(slot.RoomIds) > 0 {
+		if !timeOnly && moving && len(slot.RoomIds) > 0 {
 			result.Slots = append(result.Slots, slot)
 		}
 	}

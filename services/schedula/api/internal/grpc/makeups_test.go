@@ -76,6 +76,13 @@ func TestDepartmentMakeupSeries(t *testing.T) {
 	if _, err := client.DepartmentMakeup(ctx, signed(req, as("head"))); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("duplicate confirmation: %v", err)
 	}
+	if _, err := client.EventSave(ctx, signed(&rpc.EventSaveRequest{Details: &pb.EventInput{
+		TermId: item.TermId, SubjectId: item.SubjectId, Type: enums.EventType_EVENT_TYPE_CLASS,
+		Audiences: []*pb.Audience{{Group: "402", Course: 4}}, InstructorId: req.InstructorId,
+		RoomId: "a", Date: weekly.Days[0].Date, StartMinute: &req.StartMinute, DurationMinutes: 45,
+	}}, as("scheduler"))); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("draft overlapping instructor makeup: %v", err)
+	}
 	req.RoomId = "a"
 	if blocked := preview(enums.Recurrence_RECURRENCE_EVEN); blocked.Days[0].Blocker == "" {
 		t.Fatalf("occupied instructor: %v", blocked)

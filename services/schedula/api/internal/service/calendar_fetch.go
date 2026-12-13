@@ -181,7 +181,14 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 			}
 		}
 	}
-	periods, err := s.store.Periods(ctx, from, to)
+	var periodGroups []string
+	if scope != nil {
+		if len(scope.Groups) == 0 {
+			return result, nil
+		}
+		periodGroups = scope.Groups
+	}
+	periods, err := s.store.Periods(ctx, from, to, periodGroups...)
 	if err != nil {
 		return nil, err
 	}

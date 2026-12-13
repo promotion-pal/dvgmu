@@ -170,11 +170,6 @@ func (s *Service) SaveCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.
 	return out.GetPlan(), err
 }
 
-func (s *Service) PreviewCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.CoursePlan, error) {
-	out, err := s.SaveCoursePlans(ctx, &rpc.CoursePlanSaveRequest{Plan: in}, true)
-	return out.GetPlan(), err
-}
-
 func (s *Service) SaveCoursePlans(ctx context.Context, in *rpc.CoursePlanSaveRequest, preview bool) (*rpc.CoursePlanSaveResponse, error) {
 	first, err := readCoursePlan(in.GetPlan())
 	if err != nil {

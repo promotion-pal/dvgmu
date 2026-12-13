@@ -104,6 +104,7 @@ type testDirectory struct {
 	sharedTeaching bool
 	mdmconnect.UnimplementedUserServiceHandler
 	mdmconnect.UnimplementedUserDirectoryServiceHandler
+	teacherLookups           *atomic.Int32
 	testingRevoked           *atomic.Bool
 	studentFacetsUnavailable *atomic.Bool
 	transferReviewRevoked    *atomic.Bool
@@ -111,6 +112,9 @@ type testDirectory struct {
 }
 
 func (d testDirectory) UserFetchByUUID(_ context.Context, req *connect.Request[mdm.UserFetchByUUIDRequest]) (*connect.Response[mdm.UserFetchByUUIDResponse], error) {
+	if req.Msg.Uuid == "teacher" && d.teacherLookups != nil {
+		d.teacherLookups.Add(1)
+	}
 	roles := map[string]mdmenum.UserRole{
 		"staff":     mdmenum.UserRole_USER_ROLE_STAFF,
 		"student-2": mdmenum.UserRole_USER_ROLE_STUDENT,

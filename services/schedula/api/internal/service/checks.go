@@ -187,6 +187,9 @@ func missingClinicalDetails(event models.Event) bool {
 func needsTravel(first, second models.Event, events []models.Event) bool {
 	var between []models.Event
 	for _, event := range events {
+		if event.ID != "" && (event.ID == first.ID || event.ID == second.ID) {
+			continue
+		}
 		if event.Status != cancelled && event.Timed() && event.Date.Equal(*first.Date) &&
 			*event.StartMinute >= first.EndMinute() && event.EndMinute() <= *second.StartMinute {
 			between = append(between, event)
