@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { toast } from "sonner";
-import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, SlidersHorizontalIcon } from "lucide-react";
+import { CalendarDaysIcon, CalendarPlusIcon, ChevronLeftIcon, ChevronRightIcon, Link2Icon, SlidersHorizontalIcon } from "lucide-react";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
@@ -38,6 +38,7 @@ import { CalendarEventGroup, EventCard, MobileCalendarNav, WeekGrid, type Calend
 type EditorState = { kind: "event"; event: Event } | { kind: "change" | "move" | "request" | "departmentRequest"; event: Event };
 type AudienceLink = (group?: string, course?: number, subgroup?: string) => string;
 type VenueLink = (event: Event, room?: Event["room"]) => string;
+const filterGrid = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] items-end gap-3";
 const audienceOrder = new Intl.Collator("ru", { numeric: true });
 export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const roles = useUserProvider((s) => s.user?.roles);
@@ -58,7 +59,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const [lastRoomIds, setLastRoomIds] = useState<string[]>([]);
     const personalTabs = !publicView && (student || teacher);
     const groupOnly = !publicView && !personalTabs && !canEdit && !canPublish && !canViewReports;
-    const { filter, setFilter, dateFrom, dateTo, range, page, version, groupView, movesView, personal: requestedPersonal, managesSchedule, state, catalog, catalogError, reload, groups, roomOptions, publicOptions, selectedAudiences, audienceError, loadingAudiences } =
+    const { filter, setFilter, dateFrom, dateTo, range, page, version, groupView, movesView, personal: requestedPersonal, managesSchedule, controls, state, catalog, catalogError, reload, groups, roomOptions, publicOptions, selectedAudiences, audienceError, loadingAudiences } =
         useSchedula(publicView, personalTabs && !admin, personalTabs, groupOnly, filtersOpen, calendarDay, mobile, userId);
     const [editor, setEditor] = useState<EditorState>();
     const [departmentRequests, setDepartmentRequests] = useState(false);
@@ -294,7 +295,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const emptySchedule = <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
         {movesView ? (studentPersonal ? "Перенесённых и отменённых занятий нет." : "Перенесённых занятий нет.") : mobileDayView && activeDay ? `${dateLabel(activeDay)} · Занятий нет.` : "По выбранным условиям занятий нет."}
     </p>;
-    const viewTabs = (personalTabs || internal?.canOpenChangeQueue || internal?.canSearchSlots || workspaceView) && <div className="flex flex-wrap gap-2"
+    const viewTabs = (personalTabs || controls?.canOpenChangeQueue || controls?.canSearchSlots || workspaceView) && <div className="flex flex-wrap gap-2"
         role="group" aria-label="Представление расписания">
         {personalTabs ? <>
             <Button size="sm" variant={!workspaceView && personal && !movesView ? "secondary" : "ghost"}
@@ -311,12 +312,12 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                 onClick={() => { if (personal || groupView) changeView("all"); else if (workspaceView) changeTab(); }}>Общая сетка</Button>}
         </> : <Button size="sm" variant={workspaceView ? "ghost" : "secondary"} aria-pressed={!workspaceView}
             onClick={() => { if (workspaceView) changeTab(); }}>Расписание</Button>}
-        {(internal?.canOpenChangeQueue || requestsView) && <Button size="sm" variant={requestsView ? "secondary" : "ghost"}
+        {(controls?.canOpenChangeQueue || requestsView) && <Button size="sm" variant={requestsView ? "secondary" : "ghost"}
             aria-pressed={requestsView} onClick={() => { if (!requestsView) changeTab("requests"); }}>Заявки</Button>}
-        {(internal?.canSearchSlots || slotsView) && <Button size="sm" variant={slotsView ? "secondary" : "ghost"}
+        {(controls?.canSearchSlots || slotsView) && <Button size="sm" variant={slotsView ? "secondary" : "ghost"}
             aria-pressed={slotsView} onClick={() => { if (!slotsView) changeTab("slots"); }}>Подбор слота</Button>}
     </div>;
-    if (slotsView) return <div className="min-w-0 space-y-5">
+    if (slotsView) return <div data-schedula className="min-w-0 space-y-5">
         <h1 className="text-2xl font-semibold tracking-tight">Подбор свободного слота</h1>
         {viewTabs}
         <CommonControlState isLoading={!state || !!internal?.canSearchSlots && !catalog && !catalogError}
@@ -328,7 +329,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                 initialRoomId={filter.roomId} onSubmitted={() => { setDepartmentRequests(false); changeTab("requests"); }} />}
         </CommonControlState>
     </div>;
-    if (requestsView) return <div className="min-w-0 space-y-5">
+    if (requestsView) return <div data-schedula className="min-w-0 space-y-5">
         <h1 className="text-2xl font-semibold tracking-tight">Заявки на изменения и слоты</h1>
         {viewTabs}
         <CommonControlState isLoading={!state} isError={state?.kind === "error"}
@@ -349,7 +350,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     </div>;
 
     return (
-        <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen} className="min-w-0 space-y-5">
+        <Collapsible data-schedula open={filtersOpen} onOpenChange={setFiltersOpen} className="min-w-0 space-y-5">
             {!movesView && back !== null && <Button asChild size="sm" variant="ghost">
                 <Link replace to={{ search: backParams.toString() }}><ChevronLeftIcon />К исходной выборке</Link>
             </Button>}
@@ -361,15 +362,19 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                     </h1>
                 </div>
                 {!movesView && <div className="flex flex-wrap gap-2">
-                    {!reader && subscriptionGroup && (publicView || shareUrl) && <CalendarSubscription group={subscriptionGroup} title={`Группа ${subscriptionGroup}`} />}
-                    {!publicView && shareUrl && <CommonShareLink url={shareUrl} label="Публичная ссылка" />}
-                    {!groupView && (internal?.canEdit || !!internal?.assignmentDepartments.length) && <Button size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, workloadTerm?.id) }}>Открыть шахматку</Link></Button>}
+                    {!reader && subscriptionGroup && (publicView || shareUrl ?
+                        <CalendarSubscription group={subscriptionGroup} title={`Группа ${subscriptionGroup}`} /> :
+                        <Button variant="outline" size="sm" disabled><CalendarPlusIcon />Подписаться на календарь</Button>)}
+                    {!publicView && !reader && selectedGroups.length <= 1 && (shareUrl ?
+                        <CommonShareLink url={shareUrl} label="Публичная ссылка" /> :
+                        <Button variant="outline" size="sm" disabled><Link2Icon />Публичная ссылка</Button>)}
+                    {!groupView && controls?.canOpenPlanner && <Button size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, workloadTerm?.id) }}>Открыть шахматку</Link></Button>}
                 </div>}
             </header>
 
             {viewTabs}
 
-            {groupView && <div className="flex flex-wrap items-end gap-3">
+            {groupView && <div className={filterGrid}>
                 {audienceFilters}
                 {groupOnly ? courseFilter : <CommonFilterMultiSelect label="Аудитории" values={selectedRoomIds} disabled={!groupRoomOptions.size}
                     options={[...groupRoomOptions].sort(([, a], [, b]) => audienceOrder.compare(a, b)).map(([value, label]) => ({ value, label }))}
@@ -383,21 +388,25 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                     if (page?.paged) {
                         if (day < from || day > to) selectPage(day);
                         else setFilter((f) => ({ ...f, day, week: page.start }));
-                    } else if (day < from || day > to) selectRange(day);
-                    else setFilter((f) => ({ ...f, dateFrom: from, dateTo: to, day }));
+                    } else if (day < from || day > to) {
+                        if (list) move(day < from ? -7 : 7);
+                        else selectRange(day);
+                    } else setFilter((f) => ({ ...f, dateFrom: from, dateTo: to, day }));
                 }}
                 onList={changeLayout} paging={page?.paged ? page : undefined}
                 onToday={() => selectRange(calendarDay)} canLeaveRange={oneDay || weekRange} />}
             {!mobile && !movesView && <div className="flex flex-wrap items-center gap-2">
-                {(page?.paged || oneDay || weekRange) && <Button size="icon-sm" variant="ghost" aria-label="Предыдущий период"
-                    disabled={page?.paged && !page.previous}
-                    onClick={() => page?.paged ? selectPage(page.previous) : move(oneDay ? -1 : -7)}><ChevronLeftIcon /></Button>}
-                {firstDay && lastDay && firstDay <= lastDay && <strong className="text-sm">
-                    {firstDay === lastDay ? dateLabel(firstDay) : `${dateLabel(firstDay)} – ${dateLabel(lastDay)}`}
-                </strong>}
-                {(page?.paged || oneDay || weekRange) && <Button size="icon-sm" variant="ghost" aria-label="Следующий период"
-                    disabled={page?.paged && !page.next}
-                    onClick={() => page?.paged ? selectPage(page.next) : move(oneDay ? 1 : 7)}><ChevronRightIcon /></Button>}
+                <div className="flex items-center gap-1">
+                    <Button size="icon-sm" variant="ghost" aria-label="Предыдущий период"
+                        disabled={page?.paged ? !page.previous : !oneDay && !weekRange}
+                        onClick={() => page?.paged ? selectPage(page.previous) : move(oneDay ? -1 : -7)}><ChevronLeftIcon /></Button>
+                    <strong className="w-64 text-center text-sm tabular-nums">
+                        {firstDay && lastDay && firstDay <= lastDay && (firstDay === lastDay ? dateLabel(firstDay) : `${dateLabel(firstDay)} – ${dateLabel(lastDay)}`)}
+                    </strong>
+                    <Button size="icon-sm" variant="ghost" aria-label="Следующий период"
+                        disabled={page?.paged ? !page.next : !oneDay && !weekRange}
+                        onClick={() => page?.paged ? selectPage(page.next) : move(oneDay ? 1 : 7)}><ChevronRightIcon /></Button>
+                </div>
                 <Button size="sm" variant="ghost" disabled={isSunday(calendarDay)} onClick={() => selectRange(calendarDay)}>Сегодня</Button>
                 <div className="flex flex-wrap gap-1" role="group" aria-label="Масштаб расписания">
                     <Button size="sm" variant={oneDay ? "secondary" : "ghost"} aria-pressed={oneDay}
@@ -405,31 +414,29 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                     <Button size="sm" variant={weekRange ? "secondary" : "ghost"} aria-pressed={weekRange}
                         onClick={() => jumpToWeek(from ?? calendarDay)}>Неделя</Button>
                 </div>
-                {week > 0 && (oneDay || weekRange) && <Badge variant="outline">{week}-я учебная неделя · {week % 2 === 0 ? "чётная" : "нечётная"}</Badge>}
-                {(weekRange || list) && <div className="flex flex-wrap gap-1" role="group" aria-label="Вид расписания">
+                <div className="flex flex-wrap gap-1" role="group" aria-label="Вид расписания">
                     <Button size="sm" variant={showGrid ? "secondary" : "ghost"} aria-pressed={showGrid}
-                        onClick={() => changeLayout(false)}>Сетка</Button>
-                    <Button size="sm" variant={list ? "secondary" : "ghost"} aria-pressed={list}
+                        onClick={() => !list && !weekRange ? jumpToWeek(from ?? calendarDay) : changeLayout(false)}>Сетка</Button>
+                    <Button size="sm" variant={!showGrid ? "secondary" : "ghost"} aria-pressed={!showGrid}
                         onClick={() => changeLayout(true)}>Список</Button>
-                </div>}
+                </div>
                 <CollapsibleTrigger asChild>
                     <Button type="button" variant="outline" size="sm"><SlidersHorizontalIcon />Фильтры</Button>
                 </CollapsibleTrigger>
+                <div className="flex h-8 w-56 items-center">
+                    {week > 0 && (oneDay || weekRange) && <Badge variant="outline">{week}-я учебная неделя · {week % 2 === 0 ? "чётная" : "нечётная"}</Badge>}
+                </div>
             </div>}
 
-            {!movesView && <CollapsibleContent className="flex flex-wrap items-end gap-3 rounded-xl border bg-muted/30 p-3">
-                {list && <fieldset className="min-w-0">
-                    <legend className="mb-1 text-xs font-medium text-muted-foreground">Период</legend>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                        <SchedulaDateField label="Период: с" hideLabel clearable excludeSunday value={rangeFrom} onChange={(next) => {
-                            if (next) selectRange(next, rangeTo && rangeTo >= next ? rangeTo : next);
-                            else setFilter((f) => ({ ...f, dateFrom: undefined, dateTo: undefined, day: undefined, week: undefined }));
-                        }} />
-                        <span aria-hidden="true" className="text-muted-foreground">–</span>
-                        <SchedulaDateField label="Период: по" hideLabel clearable excludeSunday value={rangeTo} min={rangeFrom}
-                            onChange={(next) => { if (rangeFrom || next) selectRange(rangeFrom || next, next || rangeFrom); }} />
-                    </div>
-                </fieldset>}
+            {!movesView && <CollapsibleContent className={cn(filterGrid, "rounded-xl border bg-muted/30 p-3")}>
+                {list && <>
+                    <SchedulaDateField label="Период: с" compact clearable excludeSunday value={rangeFrom} onChange={(next) => {
+                        if (next) selectRange(next, rangeTo && rangeTo >= next ? rangeTo : next);
+                        else setFilter((f) => ({ ...f, dateFrom: undefined, dateTo: undefined, day: undefined, week: undefined }));
+                    }} />
+                    <SchedulaDateField label="Период: по" compact clearable excludeSunday value={rangeTo} min={rangeFrom}
+                        onChange={(next) => { if (rangeFrom || next) selectRange(rangeFrom || next, next || rangeFrom); }} />
+                </>}
                 {list && !!lists?.terms.length && <CommonFilterSelect searchable label="Семестр" value={currentTerm?.id} allLabel="Выбрать семестр"
                     options={selectOptions(lists.terms)} onChange={(id) => {
                         const term = lists.terms.find((item) => item.id === id);
@@ -460,8 +467,8 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                     ...(!list && { dateFrom: filter.dateFrom, dateTo: filter.dateTo, day: filter.day }),
                     ...calendarAudienceFilter(groupView ? selectedGroups.map((group) => ({ group })) : []),
                 })}>Сбросить</Button>
-                {loadingAudiences && <p role="status" className="basis-full text-sm text-muted-foreground">Загружаем группы…</p>}
-                {audienceError && <p role="alert" className="basis-full text-sm text-destructive">Не удалось загрузить группы. <Button variant="link" size="sm" onClick={reload}>Повторить</Button></p>}
+                {loadingAudiences && <p role="status" className="sr-only">Загружаем группы…</p>}
+                {audienceError && <p role="alert" className="col-span-full text-sm text-destructive">Не удалось загрузить группы. <Button variant="link" size="sm" onClick={reload}>Повторить</Button></p>}
             </CollapsibleContent>}
 
             {catalogError && !publicView && <p role="alert" className="text-sm text-destructive">{catalogError.rawMessage}</p>}
@@ -473,11 +480,11 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                 error={<CommonServiceError service="schedula" hint={state?.kind === "error" ? state.error.rawMessage : undefined} onRetry={reload} />}>
                 {showGrid && from && to ? <WeekGrid from={from} to={to} today={calendarDay} days={days} desktop={desktop} eventOpen={Boolean(selectedId)}
                     onDay={selectRange} renderEvent={renderEvent} /> :
-                    visibleDays.length > 0 && <div className="max-w-4xl space-y-4">
+                    visibleDays.length > 0 && <div className="@container/list max-w-4xl space-y-4">
                         {visibleDays.map(([day, items]) => <section key={day} className="min-w-0 space-y-2">
                             <h2 className="text-sm font-semibold">{dateLabel(day, movesView)}</h2>
                             {day ? [...calendarEventsByStart(items)].map(([start, events]) =>
-                                <CalendarEventGroup key={start ?? "untimed"} date={day} start={start} count={events.length} desktop={desktop} eventOpen={Boolean(selectedId)}>
+                                <CalendarEventGroup key={start ?? "untimed"} date={day} start={start} events={events} desktop={desktop} eventOpen={Boolean(selectedId)}>
                                     {events.map(renderEvent)}
                                 </CalendarEventGroup>) : items.map(renderEvent)}
                         </section>)}
@@ -497,7 +504,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
             </CommonControlState>
 
             <Dialog open={Boolean(selectedId)} onOpenChange={(open) => { if (!open) closeCard(); }}>
-                <DialogContent onCloseAutoFocus={(event) => {
+                <DialogContent data-schedula onCloseAutoFocus={(event) => {
                     const trigger = cardTrigger.current;
                     cardTrigger.current = null;
                     if (trigger?.isConnected) {
@@ -506,7 +513,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                     }
                 }}>
                     <DialogHeader>
-                        <DialogTitle>{selected?.subject?.name || listedEvent?.subject?.name || (loadingDetails ? "Загрузка занятия" : "Занятие недоступно")}</DialogTitle>
+                        <DialogTitle className="pr-8 wrap-anywhere">{selected?.subject?.name || listedEvent?.subject?.name || (loadingDetails ? "Загрузка занятия" : "Занятие недоступно")}</DialogTitle>
                         <DialogDescription>
                             {selectedFields ? dateLabel(selectedFields.date, movesView) : loadingDetails ? "Загружаем занятие." :
                                 detail.current?.error ? "Не удалось загрузить занятие." : "Проверьте ссылку или откройте занятие из расписания."}

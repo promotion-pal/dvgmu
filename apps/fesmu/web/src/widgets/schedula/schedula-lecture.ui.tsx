@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
 import { schedulaClient } from "./schedula.api";
 import { dateLabel } from "./schedula.utils";
@@ -43,8 +44,8 @@ export function SchedulaLecture({ lecture, choices, selected, onSelect, date }: 
             const reason = checked || remaining === 0 ? "" : remaining < row.hoursPerClass ? "Недостаточно часов" : incompatible(row, selected);
             return <li key={row.id} className={remaining === 0 ? "rounded-md bg-emerald-50 dark:bg-emerald-950/60" : undefined}>
                 <label className="flex items-start gap-2 px-2 py-1 text-sm">
-                    <input type="checkbox" checked={checked} disabled={!checked && (remaining === 0 || !!reason)} className="mt-1"
-                        onChange={e => onSelect(e.target.checked ? [...selected, row] : selected.filter(other => other.id !== row.id))} />
+                    <Checkbox checked={checked} disabled={!checked && (remaining === 0 || !!reason)} className="mt-1"
+                        onCheckedChange={next => onSelect(next ? [...selected, row] : selected.filter(other => other.id !== row.id))} />
                     <span className="min-w-0">
                         {row.audiences.map((audience, index) => {
                             const size = count(row, index);

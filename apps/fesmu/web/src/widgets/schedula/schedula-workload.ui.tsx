@@ -6,11 +6,12 @@ import type { Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import { CatalogProjection, type CatalogFetchResponse, type WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { Button } from "@/shared/ui/button";
+import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
 import { ArrowLeftIcon, PlusIcon } from "lucide-react";
 import { Link, NavLink, useLocation, useMatch, useNavigate } from "react-router-dom";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
-import { CommonFilterSelect } from "@/shared/components/filter";
+import { CommonFilterSelect, CommonPagination, usePagination } from "@/shared/components/filter";
 import { ROUTE } from "@/shared/config/path";
 import { useSchedulaWorkload } from "./schedula.fn";
 import { schedulaClient } from "./schedula.api";
@@ -65,7 +66,7 @@ export function SchedulaWorkload() {
 
     const registrySearch = workloadSearch(search, termId, selectedRowId ?? undefined);
     const refreshCatalog = () => setVersion((value) => value + 1);
-    return <main className="min-w-0 space-y-5">
+    return <main data-schedula className="min-w-0 space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">{subjectsPage ? "Дисциплины кафедр" : "Реестр нагрузки"}</h1>
             <Button variant="outline" size="sm" asChild>
@@ -89,7 +90,7 @@ export function SchedulaWorkload() {
 }
 
 export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshCatalog }: { catalog: CatalogFetchResponse; term: Term; terms: Term[]; selectedRowId: string | null; refreshCatalog: () => void }) {
-    const [showPlans, setShowPlans] = useState(false);
+    const [openPlan, setOpenPlan] = useState<string>();
     const [editor, setEditor] = useState<WorkloadItem | "new">();
     const { search } = useLocation();
     const navigate = useNavigate();
@@ -98,10 +99,13 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
     const plannerParams = new URLSearchParams(search);
     plannerParams.delete("stream");
     plannerParams.delete("tab");
-    const rows = state?.items?.filter((item) => !item.coursePlanId) ?? [];
+    const includePlans = !selectedRowId && plannerParams.get("includePlans") === "1";
+    plannerParams.delete("includePlans");
+    const rows = state?.items?.filter(item => includePlans || !item.coursePlanId) ?? [];
     const complete = rows.length > 0 && rows.every((item) => workloadRemaining(item) === 0);
     const cycleRank = (item: WorkloadItem) => isCycleType(item.type) ? (workloadRemaining(item) > 0 ? -1 : 1) : 0;
     const visibleItems = selectedRowId ? rows.filter((item) => item.id === selectedRowId) : rows.toSorted((a, b) => cycleRank(a) - cycleRank(b));
+    const { pageItems, paginationProps } = usePagination(visibleItems, { resetKey: search });
     const hasDepartmentSubjects = catalog.catalog?.subjects.some((subject) => subject.departmentId);
     const selectTerm = (termId: string) => {
         const params = new URLSearchParams(workloadSearch(search, termId));
@@ -109,7 +113,7 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
         navigate({ search: params.toString() });
     };
     const emptyMessage = selectedRowId ? "Позиция не найдена в реестре." : "В реестре пока нет нагрузки на этот семестр.";
-    if (showPlans) return <SchedulaCoursePlans term={term} catalog={catalog} refreshCatalog={refreshCatalog} onBack={() => { setShowPlans(false); reload(); }} />;
+    if (openPlan !== undefined) return <SchedulaCoursePlans initialPlanId={openPlan || undefined} term={term} catalog={catalog} refreshCatalog={refreshCatalog} onBack={() => { setOpenPlan(undefined); reload(); }} />;
     if (editor) return <WorkloadForm initial={editor === "new" ? undefined : editor} term={term} terms={terms} catalog={catalog}
         onBack={() => setEditor(undefined)} onSaved={(savedTerm, addedPositions) => {
             setEditor(undefined);
@@ -123,22 +127,31 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
                 options={terms.map((item) => ({ value: item.id, label: item.name }))} />
             <div className="flex flex-wrap gap-2">
                 {selectedRowId && <Button variant="outline" onClick={() => selectTerm(term.id)}>Все позиции реестра</Button>}
-                <Button ref={plansButton} variant="outline" onClick={() => setShowPlans(true)}>Учебные планы</Button>
+                <Button ref={plansButton} variant="outline" onClick={() => setOpenPlan("")}>Учебные планы</Button>
                 <Button onClick={() => setEditor("new")} disabled={!hasDepartmentSubjects}><PlusIcon />Добавить нагрузку</Button>
             </div>
         </div>
+        {!selectedRowId && state?.items?.some(item => item.coursePlanId) && <label className="flex w-fit items-center gap-2 text-sm">
+            <Checkbox checked={includePlans} onCheckedChange={checked => {
+                const params = new URLSearchParams(search);
+                if (checked) params.set("includePlans", "1");
+                else params.delete("includePlans");
+                navigate({ search: params.toString() });
+            }} />
+            Показывать нагрузку из учебных планов
+        </label>}
         {!hasDepartmentSubjects && <p className="text-sm text-muted-foreground">Закрепите дисциплину за кафедрой, чтобы создать нагрузку.</p>}
         {complete && <WorkloadCompleteBadge semester />}
         <CommonControlState isLoading={loading} isError={!!state?.error} isEmpty={!visibleItems.length}
             error={<CommonServiceError service="schedula" hint={state?.error} onRetry={reload} />}
             empty={<p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">{emptyMessage}</p>}>
-            <ul className="divide-y rounded-xl border bg-card">{visibleItems.map((item) => {
+            <ul className="@container divide-y rounded-xl border bg-card">{pageItems.map((item) => {
                 const remaining = workloadRemaining(item);
                 const subject = catalog.catalog?.subjects.find((s) => s.id === item.subjectId);
                 const groups = item.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", ");
                 const departmentId = item.departmentId || subject?.departmentId;
                 const department = departments.find(d => d.value === departmentId)?.label ?? "Кафедра не указана";
-                return <li key={item.id} className="grid gap-2 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                return <li key={item.id} className="grid gap-2 px-3 py-2 text-sm @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-center">
                     <div className="grid min-w-0 gap-1">
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                             <h2 className="font-semibold wrap-anywhere">{subject?.name ?? item.subjectId}</h2>
@@ -156,9 +169,14 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
                             <span>По {item.hoursPerClass} ак. ч. · {durationLabel(item.durationMinutes)}</span>
                         </div>
                     </div>
-                    <div className="flex flex-wrap gap-1">
-                        <Button variant="outline" size="sm" onClick={() => setEditor(item)}>Изменить</Button>
-                        <SchedulaDeleteButton label="Удалить нагрузку"
+                    <div className="grid grid-cols-[minmax(0,1fr)_2rem] gap-1.5 @sm:grid-cols-[7.5rem_10.5rem_2rem]">
+                        {item.coursePlanId ?
+                            <Button variant="outline" size="sm" onClick={() => setOpenPlan(item.coursePlanId)}>План курса</Button> :
+                            <Button variant="outline" size="sm" onClick={() => setEditor(item)}>Изменить</Button>}
+                        <Button size="sm" className="row-start-2 col-span-2 @sm:col-span-1 @sm:row-start-auto" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(
+                            isCycleType(item.type) ? "tab=cycles" : plannerParams.toString(), term.id, item.id) }}>
+                            {isCycleType(item.type) ? "Открыть циклы" : "Открыть шахматку"}</Link></Button>
+                        {!item.coursePlanId && <SchedulaDeleteButton compact label="Удалить нагрузку"
                             description={[subject?.name ?? item.subjectId, eventTypes[item.type], groups].filter(Boolean).join(" · ")}
                             onDelete={() => schedulaClient.workloadDelete({ itemId: item.id, revision: item.revision })}
                             onDeleted={() => {
@@ -167,13 +185,11 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
                                 refreshCatalog();
                                 toast.success("Позиция нагрузки удалена");
                             }}
-                            focusAfterDelete={plansButton} />
-                        <Button size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(
-                            isCycleType(item.type) ? "tab=cycles" : plannerParams.toString(), term.id, item.id) }}>
-                            {isCycleType(item.type) ? "Открыть циклы" : "Открыть шахматку"}</Link></Button>
+                            focusAfterDelete={plansButton} />}
                     </div>
                 </li>;
             })}</ul>
+            <div className="[&_nav>div]:flex-wrap [&_nav>div]:justify-center"><CommonPagination {...paginationProps} /></div>
         </CommonControlState>
     </div>;
 }

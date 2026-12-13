@@ -346,3 +346,47 @@ test("calendar groups lessons by their exact start, regardless of duration", asy
         await vite.close();
     }
 });
+
+test("weekly calendar starts with early lessons and keeps untimed lessons last", async (t) => {
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
+        optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
+    });
+    t.after(() => vite.close());
+    const { WeekGrid } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-calendar-grid.ui.tsx");
+    const from = "2026-12-07";
+    const lesson = (id: string, startMinute?: number) => ({
+        id, $typeName: "contract.schedula.entity.PublicEvent", date: from, startMinute, groups: [],
+    });
+    const lessons = [lesson("untimed"), lesson("late", 630), lesson("regular", 510), lesson("early", 495)];
+    const render = (items: typeof lessons) => renderToStaticMarkup(createElement(WeekGrid, {
+        from, to: "2026-12-12", today: from, days: new Map([[from, items]]), desktop: true, eventOpen: false, onDay() {},
+        renderEvent: (event: { id: string }) => createElement("span", { key: event.id }, event.id),
+    }));
+    const rows = [...render(lessons).matchAll(/<th scope="row"[^>]*>([^<]+)<\/th>.*?<span>([^<]+)<\/span>/g)];
+    assert.deepEqual(rows.map((match) => match.slice(1)), [
+        ["До 08:30", "early"], ["08:30", "regular"], ["10:30", "late"], ["Без времени", "untimed"],
+    ]);
+    assert.doesNotMatch(render([lessons[2]]), /До 08:30|Без времени/);
+});
+
+test("collapsed lessons keep a count and preview distinct subjects in both calendar layouts", async (t) => {
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
+        optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
+    });
+    t.after(() => vite.close());
+    const { CalendarEventGroup } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-calendar-grid.ui.tsx");
+    const render = (desktop: boolean, names: string[]) => renderToStaticMarkup(createElement(CalendarEventGroup, {
+        desktop, date: "2026-12-07", start: 630, eventOpen: false, events: names.map(name => ({ subject: { name } })),
+    }, "Одиночное занятие"));
+    for (const desktop of [false, true]) {
+        assert.equal(render(desktop, ["Анатомия"]), "Одиночное занятие");
+        const pair = render(desktop, ["Анатомия", "Биохимия"]);
+        assert.match(pair, /aria-expanded="false"/);
+        assert.match(pair, /10:30.*На это время — 2 пары.*Анатомия · Биохимия/);
+        const duplicate = render(desktop, ["Анатомия", "Анатомия"]);
+        assert.match(duplicate, /2 пары/);
+        assert.equal(duplicate.match(/Анатомия/g)?.length, 1);
+    }
+});

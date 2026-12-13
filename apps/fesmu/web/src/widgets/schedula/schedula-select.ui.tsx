@@ -19,7 +19,7 @@ export function SchedulaSelect<T extends string | number>(props: SelectFieldProp
     const id = useId();
     const [selection, setSelection] = useState(defaultValue);
     const selected = "value" in props ? value : selection;
-    return <div className="grid min-w-0 gap-1 text-sm">
+    return <div data-schedula-field className="grid min-w-0 gap-1 text-sm">
         <label htmlFor={id}>{label}</label>
         <SearchableFilterSelect id={id} label={label} name={name} required={required} disabled={disabled} emptyLabel={placeholder} modal={modal}
             values={selected === undefined ? [] : [String(selected)]} triggerClassName="w-full min-w-0 max-w-none"

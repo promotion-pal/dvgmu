@@ -78,7 +78,7 @@ export function SchedulaChanges({ event, catalog, canSubmit, onClose, onSaved }:
     const names = new Map(catalog.instructors.map(({ id, name }) => [id, name]));
 
     return <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+        <DialogContent data-schedula className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
             <DialogHeader><DialogTitle>Изменения · {event.subject?.name}</DialogTitle></DialogHeader>
             {loading && <p className="text-muted-foreground">Загрузка истории</p>}
             {!loading && !error && !changes.length && <p className="text-muted-foreground">Заявок по занятию пока нет.</p>}

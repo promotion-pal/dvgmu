@@ -5,12 +5,14 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ROUTE } from "@/shared/config/path";
 import { CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
+import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
 import { schedulaClient } from "./schedula.api";
-import { dateLabel, scheduleDate, today, workloadSearch } from "./schedula.utils";
+import { addDays, dateLabel, scheduleDate, today, workloadSearch } from "./schedula.utils";
+import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaSelect } from "./schedula-select.ui";
 import { productionHolidays, type HolidayDate } from "./production-calendar";
-import { academicYearLabel, academicYearSemesters, academicYearStart, academicYears, semesterOnDate, termsInAcademicYear, type Semester } from "./schedula-terms.utils";
+import { academicYearLabel, academicYearSemesters, academicYearStart, academicYears, overlappingSemester, semesterOnDate, termsInAcademicYear, type Semester } from "./schedula-terms.utils";
 
 export function SchedulaTerms() {
     const { search } = useLocation();
@@ -86,7 +88,7 @@ export function SchedulaTerms() {
         finally { setBusy(false); }
     };
 
-    return <main className="space-y-5">
+    return <main data-schedula className="space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">Семестры и праздники</h1>
             <Button variant="outline" size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: plannerSearch }}>К шахматке</Link></Button>
@@ -108,15 +110,7 @@ export function SchedulaTerms() {
                     <fieldset disabled={busy} className="grid gap-4">
                         <label className="grid w-fit gap-1 text-sm">Год начала<Input type="number" min={1900} max={9998} required
                             value={yearInput} onChange={event => { setYearInput(event.target.value); setError(""); }} /></label>
-                        {defaults && <div key={year} className="grid gap-4 sm:grid-cols-2">
-                            {(["autumn", "spring"] as const).map(season => <fieldset key={season} className="space-y-2">
-                                <legend className="text-sm font-medium">{defaults[season].name}</legend>
-                                <label className="grid gap-1 text-sm">Дата начала<Input name={`${season}From`} type="date" required
-                                    defaultValue={defaults[season].dateFrom} /></label>
-                                <label className="grid gap-1 text-sm">Дата окончания<Input name={`${season}To`} type="date" required
-                                    defaultValue={defaults[season].dateTo} /></label>
-                            </fieldset>)}
-                        </div>}
+                        {defaults && <NewYearDates key={year} defaults={defaults} busy={busy} />}
                         <Button className="justify-self-start" type="submit" disabled={!defaults}>Создать учебный год</Button>
                     </fieldset>
                     {error && <p role="alert">{error}</p>}
@@ -133,16 +127,38 @@ export function SchedulaTerms() {
     </main>;
 }
 
+function NewYearDates({ defaults, busy }: { defaults: ReturnType<typeof academicYearSemesters>; busy: boolean }) {
+    const [dates, setDates] = useState(defaults);
+    const autumnEnd = addDays(dates.spring.dateFrom || dates.spring.dateTo || defaults.spring.dateTo, -1);
+    const springStart = addDays(dates.autumn.dateTo || dates.autumn.dateFrom || defaults.autumn.dateFrom, 1);
+    return <div className="grid gap-4 sm:grid-cols-2">
+        {(["autumn", "spring"] as const).map(season => {
+            const term = dates[season];
+            const min = season === "autumn" ? defaults.autumn.dateFrom : springStart;
+            const max = season === "autumn" ? autumnEnd : defaults.spring.dateTo;
+            return <fieldset key={season} className="min-w-0 space-y-2">
+                <legend className="text-sm font-medium">{term.name}</legend>
+                <SchedulaDateField label="Дата начала" name={`${season}From`} required clearable disabled={busy}
+                    min={min} max={term.dateTo || max} value={term.dateFrom}
+                    onChange={dateFrom => setDates({ ...dates, [season]: { ...term, dateFrom } })} />
+                <SchedulaDateField label="Дата окончания" name={`${season}To`} required clearable disabled={busy}
+                    min={term.dateFrom || min} max={max} value={term.dateTo}
+                    onChange={dateTo => setDates({ ...dates, [season]: { ...term, dateTo } })} />
+            </fieldset>;
+        })}
+    </div>;
+}
+
 function YearSemesters({ year, terms, allTerms, onSaved, busy, setBusy }: {
     year: number; terms: Semester[]; allTerms: Semester[]; onSaved: (term: Semester) => void;
     busy: boolean; setBusy: (value: boolean) => void;
 }) {
-    const [editing, setEditing] = useState<string>();
+    const [editing, setEditing] = useState<Semester>();
     const [error, setError] = useState("");
     const { autumn, spring } = academicYearSemesters(year);
 
-    const edit = (id?: string) => {
-        setEditing(id);
+    const edit = (term?: Semester) => {
+        setEditing(term);
         setError("");
     };
     const save = async (event: FormEvent<HTMLFormElement>, term: Semester, lastDate: string) => {
@@ -154,7 +170,7 @@ function YearSemesters({ year, terms, allTerms, onSaved, busy, setBusy }: {
             setError("Укажите начало и окончание семестра в допустимых границах.");
             return;
         }
-        const overlap = allTerms.find(t => t.id !== term.id && dateFrom <= t.dateTo && t.dateFrom <= dateTo);
+        const overlap = overlappingSemester(allTerms, term.id, dateFrom, dateTo);
         if (overlap) {
             setError(`Даты пересекаются с семестром «${overlap.name}».`);
             return;
@@ -181,15 +197,19 @@ function YearSemesters({ year, terms, allTerms, onSaved, busy, setBusy }: {
                             <h3 className="font-medium">{term.name}</h3>
                             <p className="text-sm text-muted-foreground">{dateLabel(term.dateFrom, true)} — {dateLabel(term.dateTo, true)}</p>
                         </div>
-                        {editing !== term.id && <Button variant="outline" size="sm" disabled={busy}
-                            aria-label={`Изменить даты семестра «${term.name}»`} onClick={() => edit(term.id)}>Изменить даты</Button>}
+                        {editing?.id !== term.id && <Button variant="outline" size="sm" disabled={busy}
+                            aria-label={`Изменить даты семестра «${term.name}»`} onClick={() => edit(term)}>Изменить даты</Button>}
                     </div>
-                    {editing === term.id && <form className="space-y-3" onSubmit={event => void save(event, term, lastDate)}>
+                    {editing?.id === term.id && <form className="space-y-3" onSubmit={event => void save(event, term, lastDate)}>
                         <fieldset disabled={busy} className="grid max-w-md gap-3 sm:grid-cols-2">
-                            <label className="grid gap-1 text-sm">Дата начала<Input name="dateFrom" type="date" required
-                                min={autumn.dateFrom} max={spring.dateTo} defaultValue={term.dateFrom} /></label>
-                            <label className="grid gap-1 text-sm">Дата окончания<Input name="dateTo" type="date" required
-                                min={autumn.dateFrom} max={lastDate} defaultValue={term.dateTo} /></label>
+                            <SchedulaDateField label="Дата начала" name="dateFrom" required clearable disabled={busy}
+                                min={autumn.dateFrom} max={editing.dateTo && editing.dateTo < spring.dateTo ? editing.dateTo : spring.dateTo}
+                                isDateDisabled={date => !!overlappingSemester(allTerms, term.id, date, editing.dateTo)}
+                                value={editing.dateFrom} onChange={dateFrom => edit({ ...editing, dateFrom })} />
+                            <SchedulaDateField label="Дата окончания" name="dateTo" required clearable disabled={busy}
+                                min={editing.dateFrom || autumn.dateFrom} max={lastDate}
+                                isDateDisabled={date => !!overlappingSemester(allTerms, term.id, editing.dateFrom, date)}
+                                value={editing.dateTo} onChange={dateTo => edit({ ...editing, dateTo })} />
                         </fieldset>
                         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                         <div className="flex flex-wrap gap-2">
@@ -290,9 +310,9 @@ function YearHolidays({ terms, savedHolidays, onAdded, onRemoved, busy, setBusy 
                             <Button size="sm" variant="outline" onClick={() => { setSuggestions(undefined); setRetry(v => v + 1); }}>Повторить загрузку</Button>
                         </div>}
                         {available.length ? <fieldset disabled={busy} className="space-y-2">
-                            {available.map(h => <label key={h.date} className="flex items-baseline gap-2 text-sm">
-                                <input type="checkbox" checked={selected.includes(h.date)} onChange={e =>
-                                    setSelected(e.target.checked ? [...selected, h.date] : selected.filter(d => d !== h.date))} />
+                            {available.map(h => <label key={h.date} className="flex items-start gap-2 text-sm">
+                                <Checkbox className="mt-0.5" disabled={busy} checked={selected.includes(h.date)} onCheckedChange={checked =>
+                                    setSelected(checked ? [...selected, h.date] : selected.filter(d => d !== h.date))} />
                                 <span>{dateLabel(h.date, true)} · {h.name}</span>
                             </label>)}
                             <Button size="sm" disabled={!selectedDays.length} onClick={() => void add(selectedDays)}>Добавить выбранные</Button>
@@ -302,8 +322,9 @@ function YearHolidays({ terms, savedHolidays, onAdded, onRemoved, busy, setBusy 
                 <form className="space-y-3 rounded-lg border p-4" onSubmit={manual}>
                     <h3 className="font-semibold">Добавить праздник вручную</h3>
                     <fieldset disabled={busy} className="grid gap-3">
-                        <label className="grid gap-1 text-sm">Дата праздника<Input type="date" min={dateFrom} max={dateTo}
-                            required value={manualDate} onChange={e => setManualDate(e.target.value)} /></label>
+                        <SchedulaDateField label="Дата праздника" min={dateFrom} max={dateTo} required clearable disabled={busy}
+                            isDateDisabled={date => saved.has(date) || !semesterOnDate(terms, date)}
+                            value={manualDate} onChange={setManualDate} />
                         <label className="grid gap-1 text-sm">Название праздника<Input required value={manualName} onChange={e => setManualName(e.target.value)} /></label>
                         <Button type="submit" size="sm" className="justify-self-start">Добавить праздник</Button>
                     </fieldset>

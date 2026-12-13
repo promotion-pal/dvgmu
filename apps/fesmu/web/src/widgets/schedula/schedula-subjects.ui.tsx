@@ -84,7 +84,7 @@ export function SchedulaSubjects({ subjects, onSaved }: { subjects: Subject[]; o
                             {subject.departmentId ? departmentNames.get(subject.departmentId) ?? subject.departmentId : "Без кафедры"}
                         </p>
                     </div>
-                    {canEdit && <div className="flex flex-wrap gap-2">
+                    {canEdit && <div className="grid grid-cols-2 gap-2">
                         <Button size="sm" variant="outline" disabled={busy}
                             aria-label={`Изменить дисциплину «${subject.name}»`} onClick={() => setEditor(subject)}>Изменить</Button>
                         <Button size="sm" variant="outline" disabled={busy} aria-label={`Удалить дисциплину «${subject.name}»`}
@@ -98,7 +98,7 @@ export function SchedulaSubjects({ subjects, onSaved }: { subjects: Subject[]; o
             </ul>
         </CommonControlState>
         <Dialog open={canEdit && !!deleting} onOpenChange={open => { if (!open && !busy) setDeleting(undefined); }}>
-            <DialogContent showCloseButton={false} onCloseAutoFocus={event => {
+            <DialogContent data-schedula showCloseButton={false} onCloseAutoFocus={event => {
                 event.preventDefault();
                 (deleteTrigger.current?.isConnected ? deleteTrigger.current : searchRef.current)?.focus();
             }}>

@@ -104,7 +104,7 @@ test("the regular planner previews a senior-course lecture and excludes a junior
     });
 });
 
-test("the workload registry shows only manual rows, including when opened from an old link", async (t) => {
+test("the workload registry only adds course plans on explicit selection", async (t) => {
     const term = { id: "term", name: "Осенний семестр", dateFrom: "2026-09-01", dateTo: "2027-01-31" };
     const nextTerm = { ...term, id: "next", name: "Весенний семестр", dateFrom: "2027-02-01", dateTo: "2027-06-30" };
     const manual = {
@@ -132,9 +132,10 @@ test("the workload registry shows only manual rows, including when opened from a
     });
     t.after(() => vite.close());
     const { WorkloadRegistry } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-workload.ui.tsx");
-    const render = (activeTerm = term, selectedRowId: string | null = null) => {
+    const render = (activeTerm = term, selectedRowId: string | null = null, includePlans = false) => {
         const query = new URLSearchParams({ workload: activeTerm.id, workloadFaculty: planned.facultyName });
         if (selectedRowId) query.set("workloadItem", selectedRowId);
+        if (includePlans) query.set("includePlans", "1");
         return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [`/lk/schedula/workload?${query}`] },
             createElement(WorkloadRegistry, { catalog, term: activeTerm, terms: [term, nextTerm], selectedRowId, refreshCatalog() {} })));
     };
@@ -147,6 +148,12 @@ test("the workload registry shows only manual rows, including when opened from a
     assert.match(registry, /Учебные планы/);
     assert.match(registry, /Вся нагрузка из реестра распределена/);
     assert.doesNotMatch(registry, /Плановая позиция|План курса|Все факультеты/);
+    const mixed = render(term, null, true);
+    assert.match(mixed, /Плановая позиция.*План курса.*Открыть шахматку/s);
+    assert.match(mixed, /Ручная позиция.*Изменить/s);
+    const planRow = mixed.split("<li ").find(row => row.includes("Плановая позиция"));
+    assert.ok(planRow);
+    assert.doesNotMatch(planRow, /Изменить|Удалить нагрузку/);
     assert.match(render(term, manual.id), /Ручная позиция/);
     const oldLink = render(term, planned.id);
     assert.match(oldLink, /Позиция не найдена в реестре/);

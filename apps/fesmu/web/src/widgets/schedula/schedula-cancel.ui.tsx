@@ -41,7 +41,7 @@ export function SchedulaCancel({ event, preview, onClose, onRefresh, onCancelled
     };
 
     return <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent data-schedula className="sm:max-w-md">
             <DialogHeader>
                 <DialogTitle>Отменить занятие · {event.subject?.name}</DialogTitle>
                 <DialogDescription>

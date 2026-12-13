@@ -7,9 +7,12 @@ import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { SchedulaTransferDialog } from "./schedula-transfer-request.ui";
 import { SchedulaEventDetails } from "./schedula-event-details.ui";
 import { SchedulaPlacementIssues } from "./schedula-issues.ui";
+import { Checkbox } from "@/shared/ui/checkbox";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { CommonServiceError } from "@/shared/components/state";
+import { RadioGroup, RadioGroupItem } from "./schedula-radio-group.ui";
+import { SchedulaDateField } from "./schedula-date-field.ui";
 import { schedulaClient } from "./schedula.api";
 import { usePlannerQuery } from "./schedula-planner.fn";
 import { audienceName, availableDepartmentResources, departments, eventTime, readRhythm, roomCapacityLabel, weekMatches, weekName, weekdays, weekdayOf, weeks, windowLength } from "./schedula-planner.utils";
@@ -122,6 +125,7 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
     const details = detailId ? ownEvent(detailId) : undefined;
     const detailLesson = detailId ? lessons.find(l => l.events.some(e => e.id === detailId)) : undefined;
     const detailEvents = detailLesson?.events ?? [];
+    const detailDates = detailEvents.map(e => e.details!.date).sort();
     const openInterval = (value: BusyInterval) => {
         if (value.eventId && ownEvent(value.eventId)) setDetailId(value.eventId);
         else setInterval(value);
@@ -243,7 +247,12 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                 onClick={() => { setPicked(undefined); if (!chart) setListBreak(minBreak); update({ view }); }}><Icon aria-hidden size={16} />{label}</button>)}</nav>
             <SchedulaSelect label="Семестр" value={termId} onChange={workload => update({ workload, lesson: "" })}
                 options={terms.map(t => ({ value: t.id, label: t.name }))} />
-            <fieldset><legend>Показать пары</legend>{weeks.map(w => <label key={w.value}><input type="radio" name="department-weeks" checked={rhythm === w.value} onChange={() => update({ departmentWeeks: String(w.value) })} /> {w.label}</label>)}</fieldset>
+            <fieldset className="stage-weeks">
+                <legend>Показать пары</legend>
+                <RadioGroup aria-label="Показать пары" value={String(rhythm)} onValueChange={value => update({ departmentWeeks: value })}>
+                    {weeks.map(w => <label key={w.value}><RadioGroupItem value={String(w.value)} />{w.label}</label>)}
+                </RadioGroup>
+            </fieldset>
             <SchedulaSelect label="Мин. перерыв ресурса" value={minBreak} onChange={value => update({ break: String(value) })}
                 options={[5, 10, 15, 20].map(value => ({ value, label: `${value} мин` }))} /></div>
         {error && !chooser && <p role="alert">{error}</p>}
@@ -287,11 +296,11 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                         {chartLesson && <div className="stage-context-assignments">{kinds.map(k => <div key={k}>{target(chartLesson, k)}</div>)}</div>}
                     </div>
                     <div className="stage-tools">
-                        <SchedulaSelect label="Занятость на дату" value={chartDate} onChange={value => update({ chartDate: value })}
-                            options={dates.map(value => ({ value, label: dateLabel(value) }))} />
-                        <label className="grid-flow-col items-center self-center">
-                            <input type="checkbox" className="size-4 accent-primary" checked={availableOnly}
-                                onChange={e => update({ availableResources: e.target.checked ? "1" : "" })} />
+                        <SchedulaDateField label="Занятость на дату" value={chartDate} min={dates[0]} max={dates.at(-1)} disabled={!dates.length}
+                            isDateDisabled={value => !dates.includes(value)} onChange={value => update({ chartDate: value })} />
+                        <label className="flex items-center gap-2 self-center">
+                            <Checkbox checked={availableOnly}
+                                onCheckedChange={checked => update({ availableResources: checked ? "1" : "" })} />
                             Только доступные для назначения
                         </label>
                         {selectedEvent && <Button variant="outline" onClick={() => setTransfer(selectedEvent)}>Запросить перенос</Button>}</div>
@@ -335,20 +344,23 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                         })}
                     </div></div></>}</section></div>}
         {details && <Dialog open onOpenChange={open => { if (!open) setDetailId(""); }}>
-            <DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>{details.subject?.name} · {dateLabel(details.details!.date)}</DialogTitle></DialogHeader>
-                {detailEvents.length > 1 && <SchedulaSelect label="Дата занятия" value={detailId} onChange={setDetailId}
-                    options={detailEvents.map(e => ({ value: e.id, label: dateLabel(e.details!.date) }))} />}
+            <DialogContent data-schedula aria-describedby={undefined}><DialogHeader><DialogTitle>{details.subject?.name} · {dateLabel(details.details!.date)}</DialogTitle></DialogHeader>
+                {detailEvents.length > 1 && (new Set(detailDates).size === detailDates.length ?
+                    <SchedulaDateField label="Дата занятия" value={details.details!.date} min={detailDates[0]} max={detailDates.at(-1)}
+                        isDateDisabled={value => !detailDates.includes(value)} onChange={value => setDetailId(detailEvents.find(e => e.details!.date === value)!.id)} /> :
+                    <SchedulaSelect label="Занятие" value={detailId} onChange={setDetailId}
+                        options={detailEvents.map(e => ({ value: e.id, label: dateLabel(e.details!.date) + " · " + eventTime(e) }))} />)}
                 <SchedulaEventDetails event={details} withWorkload={false} canCancel={false} canGoRemote={false} onRefresh={retryBoard}>
                     <Button variant="outline" onClick={() => { setDetailId(""); setTransfer(details); }}>Запросить перенос</Button>
                     {!chart && detailLesson && <Button variant="outline" onClick={() => showChart(detailLesson, details.details!.date)}>Открыть на диаграмме</Button>}
                 </SchedulaEventDetails></DialogContent></Dialog>}
         {transfer && <SchedulaTransferDialog event={transfer} departmentId={dep} seriesDates={transferDates} onClose={() => setTransfer(undefined)} onRefresh={retryBoard}
             onSubmitted={() => { setTransfer(undefined); update({ tab: "transfers" }); }} />}
-        {interval && <Dialog open onOpenChange={open => {if (!open) setInterval(undefined);}}><DialogContent aria-describedby={undefined}>
+        {interval && <Dialog open onOpenChange={open => {if (!open) setInterval(undefined);}}><DialogContent data-schedula aria-describedby={undefined}>
             <DialogHeader><DialogTitle>{interval.title}</DialogTitle></DialogHeader><p>{dateLabel(interval.date)} · {timeLabel(interval.start)}–{timeLabel(interval.start + interval.duration)}</p>
             {interval.audiences.length > 0 && <p>{interval.audiences.map(audienceName).join(", ")}</p>}
             {kinds.filter(k => occupiedIds(interval,k).length).map(k => <p key={k}>{plural(k)} · {occupiedIds(interval,k).map(id => name(k,id)).join(", ")}</p>)}</DialogContent></Dialog>}
-        {chooser && modalLesson && <Dialog open onOpenChange={open => { if (!open && !busy) { setChooser(undefined); setError(""); } }}><DialogContent aria-describedby={undefined} className="gap-3 sm:max-w-lg">
+        {chooser && modalLesson && <Dialog open onOpenChange={open => { if (!open && !busy) { setChooser(undefined); setError(""); } }}><DialogContent data-schedula aria-describedby={undefined} className="gap-3 sm:max-w-lg">
             <DialogHeader><DialogTitle>{chooser.kind === "roomId" ? "Назначить аудитории" : "Назначить преподавателя"}</DialogTitle></DialogHeader>
             <div className="stage-dialog-lesson">{subject(modalLesson)}<small>{lessonTime(modalLesson.events[0])}</small></div>
             <div className="stage-resource-options">
@@ -361,8 +373,8 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                         {o.notes && <small>{o.notes}</small>}</span>;
                     const className = "stage-option" + (joint ? "" : " signal " + o.tone);
                     return chooser.kind === "roomId" ? <label key={o.id} className={className} title={o.reason}>
-                        <input type="checkbox" checked={selected} disabled={busy}
-                            onChange={e => setChooser({ ...chooser, changed: true, ids: e.target.checked ? [...chooser.ids, o.id] : chooser.ids.filter(id => id !== o.id) })} />
+                        <Checkbox checked={selected} disabled={busy}
+                            onCheckedChange={checked => setChooser({ ...chooser, changed: true, ids: checked ? [...chooser.ids, o.id] : chooser.ids.filter(id => id !== o.id) })} />
                         {content}</label> : <button type="button" key={o.id} className={className} title={o.reason} aria-pressed={selectedInstructor}
                         disabled={busy || !!o.blocker || selectedInstructor && !chooser.changed} onClick={() => chooseInstructor(modalLesson, o.id)}>
                         {selectedInstructor ? <Check aria-hidden size={16} /> : <User aria-hidden size={16} />}{content}</button>;

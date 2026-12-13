@@ -8,6 +8,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
+import { RadioGroup, RadioGroupItem } from "./schedula-radio-group.ui";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { schedulaClient } from "./schedula.api";
 import { dateLabel, eventTime, readTime, scheduleDate, skipSunday, today } from "./schedula.utils";
@@ -104,7 +105,7 @@ function RemoteForm({ event, initialDate, canPublish, onSaved, onClose }: Props 
         }
     };
 
-    return <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md" showCloseButton={!busy}
+    return <DialogContent data-schedula className="max-h-[90dvh] overflow-y-auto sm:max-w-md" showCloseButton={!busy}
         onEscapeKeyDown={(e) => { if (busy) e.preventDefault(); }}
         onPointerDownOutside={(e) => { if (busy) e.preventDefault(); }}>
         <DialogHeader>
@@ -113,7 +114,7 @@ function RemoteForm({ event, initialDate, canPublish, onSaved, onClose }: Props 
                 [event.subject?.name, dateLabel(event.details?.date ?? ""), eventTime(event.details?.startMinute, event.details?.durationMinutes)].filter(Boolean).join(" · ") :
                 canPublish ? "Перевод применится к черновикам и опубликованным занятиям." : "Перевод применится к черновикам."}</DialogDescription>
         </DialogHeader>
-        <form className="grid gap-3" onSubmit={(e) => void submit(e)}>
+        <form className="grid min-w-0 gap-4" onSubmit={(e) => void submit(e)}>
             {!event && <>
                 <SchedulaDateField label="Дата" value={day} disabled={busy} excludeSunday onChange={(value) => {
                     if (value === day) return;
@@ -122,10 +123,13 @@ function RemoteForm({ event, initialDate, canPublish, onSaved, onClose }: Props 
                     setResult(undefined);
                     setError("");
                 }} />
-                <fieldset disabled={busy} className="grid gap-2 text-sm">
+                <fieldset disabled={busy} className="grid min-w-0 gap-2 text-sm">
                     <legend className="mb-1 font-medium">Группы</legend>
-                    <label className="flex items-center gap-2"><input type="radio" name="remote-groups" checked={!allGroups} onChange={() => setAllGroups(false)} />Выбранные группы</label>
-                    <label className="flex items-center gap-2"><input type="radio" name="remote-groups" checked={allGroups} onChange={() => setAllGroups(true)} />Все группы</label>
+                    <RadioGroup aria-label="Группы" disabled={busy} value={allGroups ? "all" : "selected"} onValueChange={value => setAllGroups(value === "all")}
+                        className="flex flex-wrap gap-x-5">
+                        <label className="flex items-center gap-2"><RadioGroupItem value="selected" />Выбранные группы</label>
+                        <label className="flex items-center gap-2"><RadioGroupItem value="all" />Все группы</label>
+                    </RadioGroup>
                 </fieldset>
                 {!allGroups && <>
                     {current?.error ? <div role="alert" className="text-sm text-destructive">{current.error}{" "}
@@ -133,16 +137,19 @@ function RemoteForm({ event, initialDate, canPublish, onSaved, onClose }: Props 
                     </div> : !current ? <p role="status" className="text-sm text-muted-foreground">Загружаем группы…</p> :
                         !current.groups?.length ? <p role="status" className="text-sm text-muted-foreground">На эту дату нет очных занятий для перевода.</p> :
                         <>
-                            <CommonFilterMultiSelect label="Выбор групп" compact disabled={busy} values={groups} onChange={setGroups}
+                            <CommonFilterMultiSelect label="Выбор групп" disabled={busy} values={groups} onChange={setGroups}
                                 options={current.groups.map((group) => ({ value: group, label: group }))} />
                             <p className="text-xs text-muted-foreground">Общая пара перейдёт на дистант, если выбраны все её группы.</p>
                         </>}
                 </>}
-                <fieldset disabled={busy} className="grid gap-2 text-sm">
+                <fieldset disabled={busy} className="grid min-w-0 gap-2 text-sm">
                     <legend className="mb-1 font-medium">Время</legend>
-                    {periods.map(({ value, label }) => <label key={value} className="flex items-center gap-2">
-                        <input type="radio" name="remote-period" checked={period === value} onChange={() => setPeriod(value)} />{label}
-                    </label>)}
+                    <RadioGroup aria-label="Время" disabled={busy} value={period} className="grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]"
+                        onValueChange={next => setPeriod(periods.find(item => item.value === next)!.value)}>
+                        {periods.map(({ value, label }) => <label key={value} className="flex items-center gap-2">
+                            <RadioGroupItem value={value} />{label}
+                        </label>)}
+                    </RadioGroup>
                     {period !== "day" && <>
                         <div className={period === "interval" ? "grid grid-cols-2 gap-3" : "grid gap-3"}>
                             {hasStart && <label className="grid gap-1">С <Input type="time" required value={start} onChange={(e) => setStart(e.target.value)} /></label>}

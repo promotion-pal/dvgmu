@@ -312,6 +312,40 @@ test("department cycle cards mark missing resources and offer combining after se
     assert.doesNotMatch(render(false, "third"), /Совместить/);
 });
 
+test("placed cycles keep the same resource and group cells on days without assignments", async (t) => {
+    const term = { id: "term", name: "Осенний семестр", dateFrom: "2026-09-01", dateTo: "2027-01-31" };
+    const workload = ["115-ЛД", "116-ЛД"].map(group => ({
+        id: group, termId: term.id, subjectId: "subject", audiences: [{ group, course: 1 }],
+        dateFrom: term.dateFrom, dateTo: term.dateTo, plannedHours: 8, hoursPerClass: 4, draftHours: 8, publishedHours: 0,
+    }));
+    const days = ["2027-01-12", "2027-01-13"].map((date, index) => ({ event: {
+        id: date, assignedInstructors: [], roomAllocations: [], details: { date, startMinute: 510, durationMinutes: 180, audiences: workload.flatMap(row => row.audiences) },
+        ...(index ? { instructorName: "Смирнова И. А.", room: { name: "Клиническая лаборатория" } } : {}),
+    } }));
+    const data = { terms: [term], subjects: [{ id: "subject", name: "Биохимия" }], workload, holidays: [],
+        cycles: [{ id: "cycle", workloads: workload, days }] };
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
+        server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true },
+        plugins: [{ name: "cycle-board", enforce: "pre", transform(_, id) {
+            if (id.endsWith("/schedula-planner.fn.ts")) return `
+                export const usePlannerQuery = (_, request) => ({ data: request.workloadIds ? [] : ${JSON.stringify(data)} });
+            `;
+        } }],
+    });
+    t.after(() => vite.close());
+    const { SchedulaCycles } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.ui.tsx");
+    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaCycles, {
+        params: new URLSearchParams({ cycleWorkload: workload[0].id }), allowed: [], update() {},
+    })));
+    const rows = [...html.matchAll(/<tr>(.*?)<\/tr>/gs)].map(match => match[1]);
+    assert.equal(rows.length, 3);
+    assert.match(rows[0], /Дата.*Преподаватель и место.*115-ЛД.*116-ЛД/);
+    assert.match(rows[1], /2027-01-12.*Преподаватель не назначен.*Аудитория не назначена/);
+    assert.match(rows[2], /2027-01-13.*Смирнова И. А.*Клиническая лаборатория/);
+    for (const row of rows.slice(1)) assert.equal(row.match(/<td\b/g)?.length, 3);
+});
+
 test("placed cycle date ranges use actual first and last days", async (t) => {
     const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
     t.after(() => vite.close());

@@ -6,6 +6,7 @@ import type { Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { EventType, PeriodType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { CatalogFetchResponse, CoursePlan, Faculty } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { Button } from "@/shared/ui/button";
+import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
 import { CommonServiceError } from "@/shared/components/state";
 import { schedulaClient } from "./schedula.api";
@@ -21,11 +22,11 @@ import { conflictingElectiveLines, mergePlxLines, planDiscipline, plxPlanChanges
 const courses = Array.from({ length: 6 }, (_, index) => ({ value: index + 1, label: `${index + 1} курс` }));
 const field = "grid min-w-0 gap-1 text-sm";
 
-export function SchedulaCoursePlans({ catalog, term, onBack, refreshCatalog }: {
-    catalog: CatalogFetchResponse; term: Term; onBack: () => void; refreshCatalog: () => void;
+export function SchedulaCoursePlans({ catalog, term, initialPlanId, onBack, refreshCatalog }: {
+    catalog: CatalogFetchResponse; term: Term; initialPlanId?: string; onBack: () => void; refreshCatalog: () => void;
 }) {
     const [version, setVersion] = useState(0);
-    const [planId, setPlanId] = useState<string>();
+    const [planId, setPlanId] = useState(initialPlanId);
     const [facultyId, setFacultyId] = useState<string>();
     const [editingFaculty, setEditingFaculty] = useState(false);
     const [openingPlx, setOpeningPlx] = useState(false);
@@ -59,9 +60,9 @@ export function SchedulaCoursePlans({ catalog, term, onBack, refreshCatalog }: {
                             <Button variant="outline" onClick={() => setOpeningPlx(true)}>Загрузить PLX</Button></>}</>}
                 </div>
                 {faculty ? <>
-                    {data.plans.filter((p) => p.facultyId === faculty.id).map((p) => <article key={p.id} className="space-y-2 rounded-lg border p-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{p.course} курс</h3>
-                            {data.canManage && <div className="flex flex-wrap gap-2">
+                    {data.plans.filter((p) => p.facultyId === faculty.id).map((p) => <article key={p.id} className="@container space-y-2 rounded-lg border p-3">
+                        <div className="grid items-center gap-2 @md:grid-cols-[1fr_auto]"><h3 className="font-semibold">{p.course} курс</h3>
+                            {data.canManage && <div className="grid gap-2 @xs:grid-cols-2">
                                 <Button size="sm" variant="outline" onClick={() => setPlanId(p.id)}>Изменить план</Button>
                                 <SchedulaDeleteButton label="Удалить план" description={`${faculty.name} · ${p.course} курс. Нагрузка плана тоже будет удалена.`}
                                     onDelete={() => schedulaClient.coursePlanDelete({ planId: p.id, revision: p.revision })}
@@ -227,14 +228,14 @@ function PlanForm({ plan, plxDraft, faculty, catalog, term, courseOptions, onClo
             {calendar.map((p) => <div key={p.key} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-3">
                 <SchedulaSelect label="Вид периода" value={p.type} disabled={busy} onChange={(type) => setPeriod(p.key, { type })}
                     options={Object.entries(periodTypes).slice(1).map(([v, label]) => ({ value: Number(v) as PeriodType, label }))} />
-                <SchedulaDateField label="Начало периода" min={from} max={to} value={p.dateFrom} disabled={busy} onChange={(dateFrom) => setPeriod(p.key, { dateFrom })} />
-                <SchedulaDateField label="Конец периода" min={p.dateFrom || from} max={to} value={p.dateTo} disabled={busy} onChange={(dateTo) => setPeriod(p.key, { dateTo })} />
+                <SchedulaDateField label="Начало периода" min={from} max={p.dateTo >= from && p.dateTo < to ? p.dateTo : to} value={p.dateFrom} disabled={busy} onChange={(dateFrom) => setPeriod(p.key, { dateFrom })} />
+                <SchedulaDateField label="Конец периода" min={p.dateFrom > from && p.dateFrom <= to ? p.dateFrom : from} max={to} value={p.dateTo} disabled={busy} onChange={(dateTo) => setPeriod(p.key, { dateTo })} />
                 {calendar.length > 1 && <Button type="button" variant="ghost" onClick={() => setCalendar(calendar.filter((row) => row.key !== p.key))}>Убрать период</Button>}
             </div>)}
             <Button type="button" variant="outline" size="sm" onClick={() => setCalendar([...calendar, { key: crypto.randomUUID(), type: PeriodType.EXAMS, dateFrom: "", dateTo: to }])}>Добавить период КУГ</Button>
         </fieldset>
         {plxDraft && !plan && <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" required disabled={busy} className="mt-1" />
+            <Checkbox required disabled={busy} className="mt-0.5" />
             Календарный учебный график и состав групп сверены.
         </label>}
         {error && <p role="alert" className="text-destructive">{error}</p>}

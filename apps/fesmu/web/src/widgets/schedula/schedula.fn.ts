@@ -65,9 +65,14 @@ const filterSchema: UrlStateSchema<FilterState> = {
 
 const defaultFilter: FilterState = {};
 
-function canReadCatalog(result: ScheduleFetchResponse) {
-    return result.canEdit || result.canPublish || result.canEditCatalog || result.canReviewChanges ||
-        result.canSearchSlots || result.canViewReports;
+function calendarControls(result: ScheduleFetchResponse) {
+    return {
+        canManage: result.canEdit || result.canPublish || result.canEditCatalog || result.canReviewChanges ||
+            result.canSearchSlots || result.canViewReports,
+        canOpenPlanner: result.canEdit || !!result.assignmentDepartments.length,
+        canOpenChangeQueue: result.canOpenChangeQueue,
+        canSearchSlots: result.canSearchSlots,
+    };
 }
 
 type ScheduleError = { kind: "error"; error: ConnectError };
@@ -92,7 +97,7 @@ type PageCache = {
 function useCalendarPages(query: CalendarQuery, version: number, userId?: string, week?: string) {
     const cache = useRef<PageCache>(null);
     const [snapshot, setSnapshot] = useState<{ query: CalendarQuery; version: number; userId?: string; pages: Map<string, CalendarPage> }>();
-    const [capabilities, setCapabilities] = useState<{ userId?: string; canManage: boolean }>();
+    const [capabilities, setCapabilities] = useState<{ userId?: string; controls: ReturnType<typeof calendarControls> }>();
     useEffect(() => {
         const controller = new AbortController();
         cache.current = { controller, pages: new Map(), pending: new Set(), prefetched: false };
@@ -125,7 +130,7 @@ function useCalendarPages(query: CalendarQuery, version: number, userId?: string
                 const loaded: PrivateCalendar = { kind: "private", result,
                     publicEventIds: result.archiveLinks && new Set(result.archiveLinks.eventIds) };
                 save(start, loaded);
-                if (start === entry.visibleWeek) setCapabilities({ userId, canManage: canReadCatalog(result) });
+                if (start === entry.visibleWeek) setCapabilities({ userId, controls: calendarControls(result) });
                 if (!entry.prefetched && result.dateFrom) {
                     entry.prefetched = true;
                     for (const days of [-7, 7]) {
@@ -144,7 +149,7 @@ function useCalendarPages(query: CalendarQuery, version: number, userId?: string
     const saved = week && snapshot?.query === query && snapshot.userId === userId ? snapshot.pages.get(week) : undefined;
     return {
         page: saved?.kind === "private" || snapshot?.version === version ? saved : undefined,
-        canManage: capabilities?.userId === userId && capabilities?.canManage,
+        controls: capabilities?.userId === userId ? capabilities?.controls : undefined,
     };
 }
 
@@ -183,7 +188,7 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
         },
         personal, byGroup: groupView, includeDrafts: !personal && !groupView, includeGroupOptions: !groupView,
     }), [publicView, audienceParam, group, subgroup, course, instructorId, subjectId, siteId, roomId, roomParam, type, personal, groupView]);
-    const { page: loadedPage, canManage } = useCalendarPages(query, version, userId, page?.start);
+    const { page: loadedPage, controls: previousControls } = useCalendarPages(query, version, userId, page?.start);
     const directKey = useMemo(() => ({ filter: { ...query.filter, dateFrom, dateTo }, publicView, movesView, workspaceView, userId }),
         [dateFrom, dateTo, movesView, publicView, query, workspaceView, userId]);
 
@@ -213,7 +218,8 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
         return { ...loadedPage, result: { ...result, events: result.events.filter(inRange), transfers: result.transfers.filter(inRange),
             periods: result.periods.filter((period) => period.dateFrom <= dateTo && period.dateTo >= dateFrom) } };
     }, [dateFrom, dateTo, direct, directKey, loadedPage, pagedCalendar, version]);
-    const managesSchedule = !publicView && (state?.kind === "private" ? canReadCatalog(state.result) : !!canManage);
+    const controls = state?.kind === "private" ? calendarControls(state.result) : pagedCalendar ? previousControls : undefined;
+    const managesSchedule = !!controls?.canManage;
     const loadCatalog = managesSchedule && (workspaceView ? !requestsView && state?.kind === "private" && state.result.canSearchSlots : !movesView);
     useEffect(() => {
         if (!loadCatalog) return;
@@ -290,7 +296,7 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
     }, [audienceKey, currentAudiences, dateFrom, dateTo, loadAudiences, state]);
 
     return {
-        filter, setFilter, dateFrom, dateTo, range, page, version, groupView, movesView, personal, managesSchedule, state,
+        filter, setFilter, dateFrom, dateTo, range, page, version, groupView, movesView, personal, managesSchedule, controls, state,
         selectedAudiences: filter.audiences ?? (filter.group ? [{ group: filter.group, subgroup: filter.subgroup }] : []),
         catalog: loadCatalog ? catalog : undefined, catalogError: loadCatalog ? catalogError : undefined,
         groups: publicView ? currentPublicFilters?.groups : currentAudiences?.groups, roomOptions: currentAudiences?.rooms,

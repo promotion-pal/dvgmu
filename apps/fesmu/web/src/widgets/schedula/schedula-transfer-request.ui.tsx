@@ -186,15 +186,15 @@ function TransferAlternatives({ date, start, roomId, fixedRoom, keepRoom, option
     </>;
 }
 
-export function SchedulaSeriesDates({ dates }: { dates: string[] }) {
-    return <p className="text-sm text-muted-foreground">Даты серии · {dates.map(date => dateLabel(date)).join(" · ")}</p>;
+export function SchedulaSeriesDates({ dates, cycle }: { dates: string[]; cycle?: boolean }) {
+    return <p className="text-sm text-muted-foreground">{cycle ? "Даты цикла" : "Даты серии"} · {dates.map(date => dateLabel(date)).join(" · ")}</p>;
 }
 
 export function SchedulaTransferDialog({ event, departmentId, seriesDates, wholeCycle, onClose, onSubmitted, onRefresh }: {
     event: Event; departmentId?: number; seriesDates?: string[]; wholeCycle?: boolean; onRefresh?: () => void; onClose: () => void; onSubmitted: () => void;
 }) {
     return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+        <DialogContent data-schedula className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
             <DialogHeader>
                 <DialogTitle>{event.cycleId && wholeCycle !== undefined ? (wholeCycle ? "Перенос цикла" : "Перенос дня") :
                     departmentId ? "Запросить перенос" : "Заявка на изменение"}</DialogTitle>

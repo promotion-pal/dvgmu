@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ConnectError } from "@connectrpc/connect";
+import { ChevronRightIcon } from "lucide-react";
 import { toast } from "sonner";
 import type { Change, Event, Issue } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { ChangeStage, ChangeStatus, ChangeType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
@@ -29,7 +30,7 @@ const statuses = {
 };
 const changeTime = new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Vladivostok" });
 const pageSize = 30;
-const changeLabelClass = "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300";
+const emphasis = "bg-primary/10 text-primary dark:text-violet-300";
 
 export function SchedulaChangeQueue({ canSubmit, initialDate, departmentId, onCalendarChange }: {
     canSubmit?: boolean; initialDate?: string; departmentId?: number; onCalendarChange?: () => void;
@@ -74,7 +75,7 @@ export function SchedulaChangeQueue({ canSubmit, initialDate, departmentId, onCa
         <CommonControlState isLoading={!result} isError={!!error} isEmpty={!!data && !data.changes.length}
             error={<CommonServiceError service="расписания" hint={error?.rawMessage} onRetry={refresh} />}
             empty={<p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">Заявок по выбранным условиям нет.</p>}>
-            <div className="max-w-3xl space-y-3">
+            <div className="max-w-4xl space-y-4">
                 {data?.changes.map((change) => <SchedulaChangeCard key={change.id} change={change} readOnly={!!departmentId}
                     onChanged={(updated) => {
                         if (updated.status === ChangeStatus.APPROVED) onCalendarChange?.();
@@ -123,67 +124,118 @@ export function SchedulaChangeCard({ change, names, readOnly, onChanged }: {
             setBusy(false);
         }
     };
-    const describe = (event?: Event) => {
-        const detail = event?.details;
-        if (!detail) return "";
-        const groups = detail.audiences.map(({ group, subgroup }) => [group, subgroup].filter(Boolean).join("/")).join(", ");
-        return [dateLabel(detail.date), eventTime(detail.startMinute, detail.durationMinutes), eventRoomsLabel(event), groups,
-            event.instructorName || names?.get(detail.instructorId) || detail.instructorId, detail.meetingPoint].filter(Boolean).join(" · ");
-    };
-    return <article className="space-y-2 rounded-lg border p-3 text-sm wrap-anywhere">
-        <h3 className="font-semibold">{[slot && change.after?.details ? eventTypes[change.after.details.type] : undefined,
-            (change.before ?? change.after)?.subject?.name, changeTypes[change.type], statuses[change.status],
-            change.reviewRoute?.length ? "" : stages[change.stage]]
-            .filter(Boolean).join(" · ")}</h3>
-        {!!change.reviewRoute?.length && <p className="text-xs text-muted-foreground">
-            {change.reviewRoute.map((stage, index) => <span key={index}>
-                {index > 0 && " → "}
-                {change.status === ChangeStatus.PENDING && change.reviewStep === index + 1 ?
-                    <strong className="text-foreground" aria-current="step">{stages[stage]}</strong> : stages[stage]}
-            </span>)}
-        </p>}
-        {change.cycleTargetDates?.length ? <p className="text-sm text-muted-foreground">
-            Весь цикл · {change.seriesDates.map(date => dateLabel(date)).join(", ")} → {change.cycleTargetDates.map(date => dateLabel(date)).join(", ")}
-        </p> : change.seriesDates.length > 0 && <SchedulaSeriesDates dates={change.seriesDates} />}
-        {change.before && <p className="flex items-start gap-2 text-muted-foreground">
-            <Badge className={changeLabelClass}>Было</Badge>
-            <span>{describe(change.before)}</span>
-        </p>}
-        {change.type === ChangeType.CANCEL ? <p className="text-muted-foreground">
-            {change.status === ChangeStatus.APPROVED ? "Занятие отменено" : "Предложена отмена занятия"}</p> :
-            <p className="flex items-start gap-2 text-muted-foreground">
-                <Badge className={changeLabelClass}>{change.status === ChangeStatus.APPROVED ? slot ? "Назначено" : "Стало" : "Предложено"}</Badge>
-                <span>{describe(change.after)}</span></p>}
-        <p className="flex items-start gap-2">
-            <Badge className={changeLabelClass}>Причина</Badge>
-            <span className="whitespace-pre-wrap">{change.reason}</span>
-        </p>
-        <p className="text-xs text-muted-foreground">
-            {change.requestingDepartmentId > 0 && <>{departmentName} · </>}
-            Инициатор · {change.authorName || names?.get(change.authorId) || change.authorId} · {changeTime.format(new Date(change.submittedAt))}
-        </p>
-        {change.reviews.length > 0 ? <ol className="space-y-1">
-            {change.reviews.map((review, index) => <li key={index} className="text-xs text-muted-foreground">
-                {stages[review.stage]} · {review.reviewerName || review.reviewerId} · {changeTime.format(new Date(review.decidedAt))} · {review.approve ?
-                    (change.status === ChangeStatus.APPROVED && index === change.reviews.length - 1 ? "Утверждено" : "Передано дальше") : "Отклонено"}
-                {review.comment && <p className="whitespace-pre-wrap text-foreground">{review.comment}</p>}
-            </li>)}
-        </ol> : change.decidedAt && <p className="text-xs text-muted-foreground">
-            {change.reviewerId ? `Согласующий · ${names?.get(change.reviewerId) ?? change.reviewerId}` : "Применено отделом расписания"} · {changeTime.format(new Date(change.decidedAt))}
-        </p>}
-        {!change.reviews.length && change.decision && <p className="whitespace-pre-wrap">Решение · {change.decision}</p>}
-        {change.canDecide && !readOnly && <div className="space-y-2 border-t pt-2">
-            <label className="grid gap-1">Комментарий (обязателен при отклонении)
-                <Textarea className="resize-none field-sizing-fixed" rows={2} value={comment}
+    const event = change.before ?? change.after;
+    const cycle = change.type === ChangeType.MOVE && change.before?.cycleId;
+    const type = cycle ? (change.cycleTargetDates?.length ? "Перенос цикла" : "Перенос дня цикла") : changeTypes[change.type];
+    const kind = event?.details && eventTypes[event.details.type];
+    const subject = event?.subject?.name;
+    const caption = !cycle && kind && kind !== subject ? `${kind} · ${type}` : type;
+    const route = change.reviewRoute?.length ? change.reviewRoute : change.stage ? [change.stage] : [];
+    const approved = change.status === ChangeStatus.APPROVED;
+    return <article className="@container space-y-4 rounded-xl border bg-card p-3 text-sm wrap-anywhere sm:p-4">
+        <header className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                {kind && subject ? <span className="text-muted-foreground">{caption}</span> :
+                    <h3 className="mt-0! text-lg! font-semibold">{[subject, caption].filter(Boolean).join(" · ")}</h3>}
+                <Badge variant={change.status === ChangeStatus.REJECTED ? "destructive" : "secondary"}
+                    className={approved ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300" : change.status === ChangeStatus.PENDING ? emphasis : undefined}>
+                    {statuses[change.status]}
+                </Badge>
+            </div>
+            {kind && subject && <h3 className="mt-0! text-lg! font-semibold">{subject}</h3>}
+            {route.length > 0 && <ol aria-label="Маршрут согласования" className="flex flex-wrap gap-1 text-xs text-muted-foreground">
+                {route.map((stage, index) => <li key={index} className="flex items-center gap-1">
+                    {index > 0 && <ChevronRightIcon aria-hidden className="size-3.5" />}
+                    {change.status === ChangeStatus.PENDING && (change.reviewStep || 1) === index + 1 ?
+                        <strong className={`rounded-md px-2 py-1 font-semibold ${emphasis}`} aria-current="step">{stages[stage]}</strong> : stages[stage]}
+                </li>)}
+            </ol>}
+        </header>
+        <ChangeComparison change={change} names={names} />
+        <dl className="grid gap-x-3 gap-y-1 @sm:grid-cols-[8rem_minmax(0,1fr)] @sm:gap-y-2">
+            <dt className="text-muted-foreground">Причина</dt>
+            <dd className="whitespace-pre-wrap">{change.reason}</dd>
+            {change.requestingDepartmentId > 0 && <><dt className="text-muted-foreground">Кафедра</dt><dd>{departmentName}</dd></>}
+            <dt className="text-muted-foreground">Инициатор</dt>
+            <dd>{change.authorName || names?.get(change.authorId) || change.authorId}</dd>
+            <dt className="text-muted-foreground">Дата подачи</dt>
+            <dd>{changeTime.format(new Date(change.submittedAt))}</dd>
+        </dl>
+        {(change.reviews.length > 0 || change.decidedAt || change.decision) && <section className="space-y-2 border-t pt-3">
+            <h4 className="mt-0! text-sm! font-semibold text-foreground!">История решений</h4>
+            {change.reviews.length > 0 ? <ol className="space-y-3">
+                {change.reviews.map((review, index) => <li key={index} className="space-y-1 border-s-2 ps-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                        <span className="font-medium">{stages[review.stage]} · {review.approve ?
+                            (approved && index === change.reviews.length - 1 ? "Утверждено" : "Передано дальше") : "Отклонено"}</span>
+                        <span className="text-xs text-muted-foreground">{review.reviewerName || review.reviewerId} · {changeTime.format(new Date(review.decidedAt))}</span>
+                    </div>
+                    {review.comment && <div className="whitespace-pre-wrap">{review.comment}</div>}
+                </li>)}
+            </ol> : <>
+                {change.decidedAt && <div className="text-xs text-muted-foreground">
+                    {change.reviewerId ? `Согласующий · ${names?.get(change.reviewerId) ?? change.reviewerId}` : "Применено отделом расписания"} · {changeTime.format(new Date(change.decidedAt))}
+                </div>}
+                {change.decision && <div className="whitespace-pre-wrap">{change.decision}</div>}
+            </>}
+        </section>}
+        {change.canDecide && !readOnly && <footer className="grid items-end gap-3 border-t pt-3 @2xl:grid-cols-[1fr_18rem]">
+            <label className="grid min-w-0 gap-1">
+                <span>Комментарий <span className="text-xs text-muted-foreground">(обязателен при отклонении)</span></span>
+                <Textarea className="min-w-0 resize-y field-sizing-fixed" rows={2} value={comment}
                     onChange={(e) => setComment(e.target.value)} disabled={busy} />
             </label>
-            <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" disabled={busy} onClick={() => void decide(true)}>{forward ? "Передать дальше" : slot ? "Назначить" : "Утвердить"}</Button>
-                <Button type="button" size="sm" variant="outline" disabled={busy || !comment.trim()}
+            <div className="grid gap-2 @min-[17rem]:grid-cols-[3fr_2fr]">
+                <Button type="button" disabled={busy} onClick={() => void decide(true)}>{forward ? "Передать дальше" : slot ? "Назначить" : "Утвердить"}</Button>
+                <Button type="button" variant="outline" disabled={busy || !comment.trim()}
                     onClick={() => void decide(false)}>Отклонить</Button>
             </div>
-        </div>}
+        </footer>}
         {!!issues.length && <SchedulaIssues issues={issues} />}
-        {error && <p role="alert" className="text-destructive">{error}</p>}
+        {error && <div role="alert" className="text-destructive">{error}</div>}
     </article>;
+}
+
+function ChangeComparison({ change, names }: { change: Change; names?: Map<string, string> }) {
+    const { before, after, seriesDates = [], cycleTargetDates = [] } = change;
+    const cancelled = change.type === ChangeType.CANCEL;
+    const approved = change.status === ChangeStatus.APPROVED;
+    const proposed = approved ? before ? "Стало" : "Назначено" : "Предложено";
+    const columns: { title: string; event: Event; dates: string[] }[] = [];
+    if (before?.details) columns.push({ title: "Было", event: before, dates: seriesDates });
+    if (after?.details && !cancelled) columns.push({ title: proposed, event: after, dates: cycleTargetDates });
+    if (!columns.length) return seriesDates.length ? <SchedulaSeriesDates dates={seriesDates} cycle={!!before?.cycleId} /> : null;
+    const fields: [string, (event: Event, dates: string[]) => string | undefined][] = [
+        ["Дата", event => dateLabel(event.details?.date ?? "", true)],
+        ["Время", event => eventTime(event.details?.startMinute, event.details?.durationMinutes)],
+        ["Группа", event => event.details?.audiences.map(({ group, subgroup }) => [group, subgroup].filter(Boolean).join("/")).join(", ")],
+        ["Преподаватель", event => {
+            const id = event.details?.instructorId;
+            return event.instructorName || (id && (names?.get(id) || id));
+        }],
+        ["Аудитория", event => eventRoomsLabel(event)],
+        ["Точка сбора", event => event.details?.meetingPoint],
+        ["Даты цикла", (_, dates) => cycleTargetDates.length ? dates.map(date => dateLabel(date)).join(", ") : ""],
+    ];
+    return <div className="space-y-2 rounded-lg bg-muted/60 p-3">
+        <dl className={columns.length === 2 ? "grid grid-cols-2 gap-x-3 gap-y-2 @sm:grid-cols-[7.25rem_1fr_1fr]" :
+            "grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 @sm:grid-cols-[7.25rem_1fr]"}>
+            <div className="col-span-full grid grid-cols-subgrid items-center border-b pb-2 font-semibold">
+                <dt className={columns.length === 2 ? "@max-sm:sr-only" : ""}>Занятие</dt>
+                {columns.map(({ title }) => <dd key={title} className={title === proposed ? "text-primary dark:text-violet-300" : "text-muted-foreground"}>{title}</dd>)}
+            </div>
+            {fields.map(([label, describe]) => {
+                const values = columns.map(({ event, dates }) => describe(event, dates));
+                if (!values.some(Boolean)) return null;
+                return <div key={label} className="col-span-full grid grid-cols-subgrid gap-y-0.5">
+                    <dt className={columns.length === 2 ? "col-span-full text-xs text-muted-foreground @sm:col-span-1 @sm:text-sm" : "text-muted-foreground"}>{label}</dt>
+                    {columns.map(({ title }, index) => <dd key={title} className={label === "Дата" || label === "Время" || values[index] !== values[0] ? "font-semibold text-balance tabular-nums" : ""}>
+                        <span className="sr-only">{title} </span>{values[index] || "—"}
+                    </dd>)}
+                </div>;
+            })}
+        </dl>
+        {cancelled && <div className="border-t pt-2">{approved ? "Занятие отменено" : "Предложена отмена занятия"}</div>}
+        {seriesDates.length > 0 && !cycleTargetDates.length && <div className="border-t pt-2"><SchedulaSeriesDates dates={seriesDates} cycle={!!before?.cycleId} /></div>}
+    </div>;
 }

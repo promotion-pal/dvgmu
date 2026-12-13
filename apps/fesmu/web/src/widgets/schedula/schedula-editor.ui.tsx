@@ -104,7 +104,7 @@ export function SchedulaEditor({ catalog, event, fromWorkload, canEdit, canPubli
     });
 
     return <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent data-schedula className="sm:max-w-2xl">
             <DialogHeader><DialogTitle>Черновик занятия</DialogTitle></DialogHeader>
             {!resources?.terms.length || !resources.subjects.length ? <p className="text-muted-foreground">Для редактирования нужны настроенные семестры и дисциплины.</p> :
                 <form onSubmit={submit} onChange={edit} className="space-y-4">

@@ -68,7 +68,7 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
     };
 
     return <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+        <DialogContent data-schedula className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
             <DialogHeader>
                 <DialogTitle>Перенести занятие · {event.subject?.name}</DialogTitle>
                 <DialogDescription>{[dateLabel(detail?.date ?? ""), eventTime(detail?.startMinute, detail?.durationMinutes), eventRoomsLabel(event)].filter(Boolean).join(" · ")}</DialogDescription>

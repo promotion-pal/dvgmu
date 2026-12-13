@@ -5,6 +5,8 @@ import type { Event, Term } from "@fesmu/contract/schedula/entity/schedule.entit
 import type { Cycle, CyclesFetchResponse, ResourceOption } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { CommonServiceError } from "@/shared/components/state";
 import { Badge } from "@/shared/ui/badge";
+import { Checkbox } from "@/shared/ui/checkbox";
+import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { schedulaClient } from "./schedula.api";
@@ -61,8 +63,8 @@ export function SchedulaCycleDepartment({ data, term, departmentId, version, par
                 const labels = dates.map(date => shortDateFormat.format(new Date(date + "T00:00:00Z")));
                 const checked = c.id === row?.id || selectedCycles.includes(c);
                 return <div key={c.id} className="cycle-list-row">
-                    {joint && <input type="checkbox" checked={checked} disabled={c.id === row?.id || !checked && selectedCycles.length >= 49}
-                        onChange={() => toggle(c.id)} aria-label={`Выбрать цикл ${title(c)} ${audiences(c)}`} />}
+                    {joint && <Checkbox checked={checked} disabled={c.id === row?.id || !checked && selectedCycles.length >= 49}
+                        onCheckedChange={() => toggle(c.id)} aria-label={`Выбрать цикл ${title(c)} ${audiences(c)}`} />}
                     <div className="stage-choice cycle-list-card">
                         <button type="button" className="grid min-w-0 content-center gap-[3px] text-left"
                             aria-pressed={c.id === row?.id} onClick={() => {
@@ -272,7 +274,7 @@ function AssignmentPanel({ cycle, data, departmentId, title, selected, version, 
                             inherited={override?.instructorId === undefined} onClick={event => choose(event, { kind: "teacher", day: e.id })} disabled={saving} /></td>
                         <td><ResourceButton label="Аудитории" problem={problem.rooms} value={label("rooms", rooms)}
                             inherited={override?.rooms === undefined} onClick={event => choose(event, { kind: "rooms", day: e.id })} disabled={saving} /></td>
-                        <td className="cycle-transfer-cell"><Button size="xs" variant="outline" onClick={() => onTransfer(item, e, false)}
+                        <td className="cycle-transfer-cell"><Button size="sm" variant="outline" onClick={() => onTransfer(item, e, false)}
                             aria-label={"Перенос дня " + toDate(e.details.date)}>Перенос</Button></td>
                     </tr>;
                 }))}</tbody></table>
@@ -285,7 +287,7 @@ function AssignmentPanel({ cycle, data, departmentId, title, selected, version, 
             onChoose={ids => applyChoice(target, ids)}
             onClose={() => setTarget(undefined)} restoreFocus={() => pickerTrigger.current?.focus()} />}
         {review && <Dialog open onOpenChange={open => { if (!open && !saving) setReview(undefined); }}>
-            <DialogContent><DialogHeader><DialogTitle>Подтвердите назначения</DialogTitle>
+            <DialogContent data-schedula><DialogHeader><DialogTitle>Подтвердите назначения</DialogTitle>
                 <DialogDescription>Проверьте предупреждения перед сохранением.</DialogDescription></DialogHeader>
                 <ul className="grid max-h-60 list-disc gap-1 overflow-y-auto ps-5 text-sm">{review.warnings.map(w => <li key={w}>{w}</li>)}</ul>
                 <DialogFooter><Button variant="outline" disabled={saving} onClick={() => setReview(undefined)}>Вернуться</Button>
@@ -344,12 +346,12 @@ function ResourcePicker({ kind, day, checking, checkError, rated, current, requi
     const singleRoom = required !== undefined ? rated.find(r =>
         picked.includes(r.id) && r.total > 0 && r.available === r.total && (r.capacity ?? 0) >= required) : undefined;
     return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" onCloseAutoFocus={event => { event.preventDefault(); restoreFocus(); }}>
+        <DialogContent data-schedula className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" onCloseAutoFocus={event => { event.preventDefault(); restoreFocus(); }}>
             <DialogHeader><DialogTitle>{kindLabel[kind]}</DialogTitle><DialogDescription>
                 {day ? "Назначение на выбранный день." : "Общий выбор применяется к дням без отдельного назначения."}
             </DialogDescription></DialogHeader>
             {kind === "rooms" && <p className="text-sm text-muted-foreground">Доступность в списке указана для одной аудитории. Выбранные аудитории проверяются вместе.</p>}
-            <input className="h-9 rounded-md border bg-background px-3 text-sm" aria-label="Поиск ресурса" placeholder="Поиск"
+            <Input aria-label="Поиск ресурса" placeholder="Поиск"
                 value={search} onChange={e => setSearch(e.target.value)} />
             <div className="grid max-h-66 gap-1 overflow-y-auto pe-1">
                 {checking && <p role="status">{checkError || "Проверяем доступность ресурсов…"}</p>}
@@ -363,7 +365,7 @@ function ResourcePicker({ kind, day, checking, checkError, rated, current, requi
                     return kind === "teacher" ? <button type="button" className={"stage-choice" + signal} key={r.id}
                         aria-pressed={picked.includes(r.id)} disabled={!r.available} onClick={() => onChoose([r.id])}>{content}</button>
                         : <label key={r.id} className={"stage-choice" + signal}><span className="flex items-start gap-2">
-                            <input type="checkbox" checked={picked.includes(r.id)} onChange={() => setPicked(picked.includes(r.id) ? picked.filter(id => id !== r.id) : [...picked, r.id])} />
+                            <Checkbox checked={picked.includes(r.id)} onCheckedChange={() => setPicked(picked.includes(r.id) ? picked.filter(id => id !== r.id) : [...picked, r.id])} />
                             <span className="grid gap-1">{content}</span></span></label>;
                 })}
             </div>

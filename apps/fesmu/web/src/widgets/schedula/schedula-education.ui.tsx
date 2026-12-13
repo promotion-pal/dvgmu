@@ -10,9 +10,13 @@ import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { CatalogProjection, type GroupDay, type LectureHallsFetchResponse, type WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { CommonError, CommonServiceError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
+import { Checkbox } from "@/shared/ui/checkbox";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogOverlay, DialogPortal, DialogTitle } from "@/shared/ui/dialog";
+import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "./schedula-radio-group.ui";
+import { SchedulaDateField } from "./schedula-date-field.ui";
 import { schedulaClient } from "./schedula.api";
 import { useSchedulaWorkload } from "./schedula.fn";
 import { usePlannerQuery } from "./schedula-planner.fn";
@@ -141,7 +145,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                         }} /></div>}</div>;
                 })}</div>
             </aside>{gridItem && selected ? <GroupGrid key={[gridItem.id, selectedRows.map(i => i.id).join(","), drop?.token].join("/")} gridHeading={gridHeading}
-                item={gridItem} members={members} hasSelection={!!selectedRows.length} upper={upper} date={startDate} selectedDate={date} termStart={term.dateFrom}
+                item={gridItem} members={members} hasSelection={!!selectedRows.length} lower={lower} upper={upper} date={startDate} selectedDate={date} termStart={term.dateFrom}
                 title={label(gridItem)} params={params} update={update} department={departmentFor(gridItem)}
                 drop={drop?.id === gridItem.id ? drop : undefined} onDrop={onDrop}
                 loadingWorkload={loading} workloadVersion={workloadVersion} reloadWorkload={reload} canPublish={canPublish}
@@ -173,11 +177,11 @@ function groupBlocks(day: GroupDay) {
     return lanes;
 }
 
-function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, termStart, title, department, drop, onDrop, onSaved, openDepartment, allowed, params, update, loadingWorkload, workloadVersion, reloadWorkload, canPublish, gridHeading }: {
+function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDate, termStart, title, department, drop, onDrop, onSaved, openDepartment, allowed, params, update, loadingWorkload, workloadVersion, reloadWorkload, canPublish, gridHeading }: {
     params: URLSearchParams; update: Props["update"];
     allowed: number[];
     gridHeading: React.RefObject<HTMLHeadingElement | null>;
-    item: WorkloadItem; members: WorkloadItem[]; hasSelection: boolean; upper: string; date: string; selectedDate: string; termStart: string;
+    item: WorkloadItem; members: WorkloadItem[]; hasSelection: boolean; lower: string; upper: string; date: string; selectedDate: string; termStart: string;
     title: string; department: number;
     loadingWorkload: boolean; workloadVersion: number; reloadWorkload: () => void; canPublish: boolean;
     drop?: Drop; onDrop: (id: string, weekday: number, start: number) => void; onSaved: () => void; openDepartment: Props["openDepartment"];
@@ -317,12 +321,19 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
     };
     return <section className="stage-panel stage-grid"><h2 ref={gridHeading} tabIndex={-1}>{title}</h2><p>{eventTypes[item.type]}{hasSelection && ` · ${audiences.map(audienceName).join(", ")}`} · {item.hoursPerClass} ак. ч. · {item.durationMinutes} мин</p>
         {!hasSelection && <p role="status">Для размещения выберите группы лекции в нагрузке семестра.</p>}
-        <div className="stage-tools"><fieldset><legend>Поставить занятие</legend>{weeks.map(w => <label key={w.value}><input type="radio" name="repeat" checked={rhythm === w.value} onChange={() => update({ weeks: String(w.value) })} /> {w.label}</label>)}</fieldset>
-            <label>Своё время начала<input type="time" min={timeLabel(earliestStart)} max={timeLabel(latestStart)} value={custom}
+        <div className="stage-tools stage-placement-tools">
+            <fieldset className="stage-weeks">
+                <legend>Поставить занятие</legend>
+                <RadioGroup aria-label="Поставить занятие" value={String(rhythm)} onValueChange={value => update({ weeks: value })}>
+                    {weeks.map(w => <label key={w.value}><RadioGroupItem value={String(w.value)} />{w.label}</label>)}
+                </RadioGroup>
+            </fieldset>
+            <label>Своё время начала<Input type="time" min={timeLabel(earliestStart)} max={timeLabel(latestStart)} value={custom}
                 aria-invalid={invalidStart || undefined} aria-describedby={invalidStart ? startErrorId : undefined} onChange={e => setCustom(e.target.value)} /></label>
-            <label>Число участников<input inputMode="numeric" placeholder="Автоматически" value={attendance}
+            <label>Число участников<Input inputMode="numeric" placeholder="Автоматически" value={attendance}
                 aria-invalid={!validAttendance} onChange={e => setAttendance(e.target.value)} /></label>
-            <label>С даты<input type="date" max={upper} value={selectedDate} onChange={e => update({ seriesFrom: e.target.value })} /></label></div>
+            <SchedulaDateField label="С даты" value={selectedDate} min={lower} max={upper} clearable onChange={seriesFrom => update({ seriesFrom })} />
+        </div>
         {invalidStart && <p id={startErrorId} role="alert">Для занятия длительностью {item.durationMinutes} мин выберите начало с {timeLabel(earliestStart)} до {timeLabel(latestStart)}.</p>}
         <div className="stage-legend"><strong>{group ? `Простой группы ${group}` : "Простой выбранных групп"}</strong><span className="signal green">Минимум окон</span><span className="signal yellow">Больше окон</span><span className="signal red">Недоступно</span></div>
         {!department ? <p role="status">Закрепите дисциплину за кафедрой в справочнике, чтобы поставить занятие.</p> :
@@ -369,9 +380,9 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
                 {previewDates.map(date => {
                     const reason = slot.dateBlockers[date];
                     const checked = selectedDates.includes(date) && !blocker;
-                    return <label key={date} className="flex items-baseline gap-2">
-                        <input type="checkbox" checked={checked} disabled={busy || !!reason || (!checked && selectedDates.length >= limit)}
-                            onChange={e => toggleDate(date, e.target.checked)} />
+                    return <label key={date} className="flex min-h-8 items-start gap-2 rounded-md px-2 py-1.5 has-[:enabled]:cursor-pointer has-[:enabled]:hover:bg-muted">
+                        <Checkbox className="mt-0.5" checked={checked} disabled={busy || !!reason || (!checked && selectedDates.length >= limit)}
+                            onCheckedChange={next => toggleDate(date, next === true)} />
                         <span>{placementDateLabel(date)}{reason && ` · ${reason}`}</span></label>;
                 })}
             </fieldset>}
@@ -380,13 +391,14 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
                 !slot ? <p role="status" className="stage-placement-muted">Проверяем даты…</p> : <>
                 {offerLectureHall && <LectureHallPicker halls={halls} error={hallQuery?.error} roomId={roomId}
                     unavailable={!canAssignHall} busy={busy} onSelect={selectHall} onRetry={reloadWorkload} />}
+                <div className="stage-gaps-scroll" role="region" aria-label="Окна между соседними парами" tabIndex={0}>
                 <table className="stage-placement-gaps"><caption>Окна между соседними парами</caption>
                     <thead><tr><th scope="col">Недели / дата</th><th scope="col">Группа</th><th scope="col">До пары</th><th scope="col">После пары</th></tr></thead>
                     <tbody>{placementGapRows(slot.gaps.filter(gap => selectedDates.includes(gap.date)), termStart).map(({ label, gap }) => <tr key={JSON.stringify([gap.audience, label])}>
                         <td>{label}</td><td>{gap.audience}</td><td>{gap.before === undefined ? "—" : windowLength(gap.before)}</td>
                         <td>{gap.after === undefined ? "—" : windowLength(gap.after)}</td>
                     </tr>)}</tbody>
-                </table>
+                </table></div>
                 <dl className="stage-placement-meta"><div><dt>Часы серии</dt><dd>{selectedDates.length} × {item.hoursPerClass} = {selectedDates.length * item.hoursPerClass} ак. ч.</dd></div></dl>
                 <p aria-live="polite">В реестре останется {hoursLeft} ак. ч.
                     {hoursLeft >= item.hoursPerClass && " Можно продолжить размещение в другое время."}
@@ -394,7 +406,7 @@ function GroupGrid({ item, members, hasSelection, upper, date, selectedDate, ter
             </>}
             {error && <p role="alert">{error}</p>}
         </PlacementPreview>}
-        {detail && <Dialog open onOpenChange={open => { if (!open) close(); }}><DialogContent className="max-h-[90dvh] overflow-y-auto" aria-describedby={undefined}
+        {detail && <Dialog open onOpenChange={open => { if (!open) close(); }}><DialogContent data-schedula className="max-h-[90dvh] overflow-y-auto" aria-describedby={undefined}
             onCloseAutoFocus={restoreFocus}>
             <DialogHeader><DialogTitle>{removal ? removal.event.seriesId ? "Снять серию с сетки?" : "Снять занятие с сетки?" : detail[0].subject?.name}</DialogTitle></DialogHeader>
             {removal ? <form className="grid gap-3" onSubmit={event => { event.preventDefault(); void apply(); }}>
@@ -436,16 +448,15 @@ function LectureHallPicker({ halls, error, roomId, unavailable, busy, onSelect, 
     halls?: LectureHallsFetchResponse; error?: string; roomId: string; unavailable: boolean; busy: boolean;
     onSelect: (id: string) => void; onRetry: () => void;
 }) {
-    const radioName = useId();
     const recommended = halls?.options.find(option => option.room?.id === halls.recommendedRoomId)?.room;
-    return <fieldset className="stage-resource-options min-w-0" disabled={busy}>
-        <legend className="mb-1 font-semibold">Лекционный зал</legend>
-        <label className="stage-option"><input type="radio" name={radioName} checked={!roomId} onChange={() => onSelect("")} />
+    return <RadioGroup className="stage-resource-options min-w-0" disabled={busy} value={roomId} onValueChange={onSelect} aria-label="Лекционный зал">
+        <h3>Лекционный зал</h3>
+        <label className="stage-option"><RadioGroupItem value="" />
             <span><strong>Оставить без аудитории</strong><small>Кафедра назначит аудиторию из своих.</small></span></label>
         {error ? <CommonError title="Не удалось проверить лекционные залы" description={error} onRetry={onRetry} /> :
             !halls ? <p role="status" className="stage-placement-muted">Проверяем лекционные залы…</p> : <>
                 {recommended && <Button type="button" className="mb-1 h-auto min-h-8 justify-self-start whitespace-normal py-1 text-left" variant="outline" size="sm"
-                    onClick={() => onSelect(recommended.id)}>Автовыбор · {recommended.name}</Button>}
+                    disabled={busy} onClick={() => onSelect(recommended.id)}>Автовыбор · {recommended.name}</Button>}
                 {!halls.options.length && <p className="stage-placement-muted">Нет лекционных залов для выбора.</p>}
                 {halls.options.map(({ room, dates }) => {
                     if (!room) return null;
@@ -453,7 +464,7 @@ function LectureHallPicker({ halls, error, roomId, unavailable, busy, onSelect, 
                     const warning = dates.some(date => date.warnings.length);
                     const tone = blocked ? "red" : warning ? "yellow" : "green";
                     return <label key={room.id} className={"stage-option signal " + tone}>
-                        <input type="radio" name={radioName} checked={roomId === room.id} disabled={blocked} onChange={() => onSelect(room.id)} />
+                        <RadioGroupItem value={room.id} disabled={blocked} />
                         <span><strong>{roomLabel(room)}</strong><small>{roomCapacityLabel(room.capacity)}</small>
                             <small>{blocked ? "Недоступен" : warning ? "Свободен с предупреждением" : "Свободен"}</small>
                             {dates.map(({ date, blockers, warnings }) => !!(blockers.length || warnings.length) && <small key={date}>
@@ -462,7 +473,7 @@ function LectureHallPicker({ halls, error, roomId, unavailable, busy, onSelect, 
                 })}
                 {roomId && unavailable && <p role="alert">Выбранный зал недоступен. Выберите другой или оставьте лекцию без аудитории.</p>}
             </>}
-    </fieldset>;
+    </RadioGroup>;
 }
 
 function PlacementPreview({ title, children, busy, canApply, onClose, onCloseAutoFocus, onApply }: {
@@ -471,7 +482,7 @@ function PlacementPreview({ title, children, busy, canApply, onClose, onCloseAut
     return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
         <DialogPortal>
             <DialogOverlay className="stage-placement-overlay" />
-            <DialogPrimitive.Content className="stage-placement-dialog" aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus}>
+            <DialogPrimitive.Content data-schedula className="stage-placement-dialog" aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus}>
                 <div className="stage-placement-head">
                     <DialogTitle>{title}</DialogTitle>
                     <DialogClose type="button" className="stage-placement-button stage-placement-close" aria-label="Закрыть" title="Закрыть" disabled={busy}>

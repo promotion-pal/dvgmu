@@ -101,8 +101,8 @@ export function SchedulaSlots({ catalog: { catalog, instructors, studentGroups }
             setSubmitting(false);
         }
     };
-    return <div className="grid items-start gap-4 lg:grid-cols-2">
-        <form className="grid min-w-0 gap-3 rounded-xl border p-4 sm:grid-cols-2" onSubmit={(event) => {
+    return <div className="grid items-start gap-4 xl:grid-cols-2">
+        <form className="grid min-w-0 items-end gap-4 rounded-xl border p-4 sm:grid-cols-2" onSubmit={(event) => {
             event.preventDefault();
             if (!disabled) void findSlots();
         }}>
@@ -159,7 +159,7 @@ export function SchedulaSlots({ catalog: { catalog, instructors, studentGroups }
                     <h2 className="font-semibold">Свободные слоты</h2>
                     <ul className="space-y-2">
                         {data.slots.map((slot) => <li key={JSON.stringify([slot.date, slot.startMinute, slot.room?.id])}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+                            className="grid items-center gap-2 rounded-lg border p-3 text-sm sm:grid-cols-[minmax(0,1fr)_7rem]">
                             <div>
                                 <p className="font-medium">{dateLabel(slot.date)} · {eventTime(slot.startMinute, slot.durationMinutes)}</p>
                                 <p className="text-muted-foreground">{roomLabel(slot.room)}</p>
@@ -177,7 +177,7 @@ export function SchedulaSlots({ catalog: { catalog, instructors, studentGroups }
             </CommonControlState>
         </section>
         {selected && <Dialog open onOpenChange={(open) => { if (!open && !submitting) setSelected(undefined); }}>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md" onCloseAutoFocus={(event) => {
+            <DialogContent data-schedula className="max-h-[90dvh] overflow-y-auto sm:max-w-md" onCloseAutoFocus={(event) => {
                 if (!slotTrigger.current?.isConnected) return;
                 event.preventDefault();
                 slotTrigger.current.focus();

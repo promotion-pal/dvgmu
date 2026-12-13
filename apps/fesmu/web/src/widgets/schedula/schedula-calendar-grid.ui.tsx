@@ -9,12 +9,12 @@ import { Button } from "@/shared/ui/button";
 import { CollapsibleTrigger } from "@/shared/ui/collapsible";
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { SchedulaRemoteBadge } from "./schedula-remote.ui";
 import { addDays, calendarEventsByStart, changeTypes, dateLabel, eventDepartment, eventFields, eventRoomsLabel, eventStatuses, eventSubjectBorder, eventTime, eventTypes, isSunday, mobileCalendarRange, scheduleDate, scheduleDayInRange, timeLabel } from "./schedula.utils";
 
 export type CalendarEvent = Event | PublicEvent;
 const lessonCountRules = new Intl.PluralRules("ru");
-const calendarCardStyle = "block min-w-0 space-y-0.5 rounded-lg border bg-card px-2 py-1.5 text-xs leading-snug wrap-anywhere hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring";
+const calendarCardStyle = "flex h-36 w-full min-w-0 cursor-pointer flex-col gap-0.5 overflow-hidden rounded-lg border border-s-3 bg-card px-2 py-1.5 text-left text-xs leading-4 wrap-anywhere transition-colors hover:bg-primary/10 focus-visible:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring @sm/list:h-24 @sm/list:flex-row @sm/list:gap-4 @sm/list:px-3 @sm/list:py-2";
+const calendarTimeStyle = "shrink-0 font-mono font-semibold @sm/list:w-24 @sm/list:text-sm";
 
 function lessonCountLabel(count: number) {
     const form = lessonCountRules.select(count);
@@ -96,12 +96,12 @@ export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, ren
         columns.push({ date, slots });
     }
     const rows: Slot[] = [...startTimes].filter((slot) => typeof slot === "number").sort((a, b) => a - b);
-    if (startTimes.has("early")) rows.push("early");
+    if (startTimes.has("early")) rows.unshift("early");
     if (startTimes.has("untimed")) rows.push("untimed");
     const unscheduled = days.get("") ?? [];
 
     return <>
-        <div className="overflow-x-auto rounded-xl border" role="region" aria-label="Недельная сетка" tabIndex={0}>
+        <div className="scroll-hidden rounded-xl border focus-visible:outline-2 focus-visible:outline-ring" role="region" aria-label="Недельная сетка" tabIndex={0}>
             <table className="w-full table-fixed text-left text-sm" style={{ minWidth: 96 + columns.length * 160 }}>
                 <colgroup>
                     <col className="w-24" />
@@ -122,7 +122,7 @@ export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, ren
                         </th>
                         {columns.map(({ date, slots }) => <td key={date} className="border-l p-1 align-top">
                             <div className="space-y-1">{slots.get(start)?.map(({ start, events }) =>
-                                <CalendarEventGroup key={start ?? "untimed"} date={date} start={start} count={events.length} desktop={desktop} eventOpen={eventOpen}>
+                                <CalendarEventGroup key={start ?? "untimed"} date={date} start={start} events={events} desktop={desktop} eventOpen={eventOpen}>
                                     {events.map(renderEvent)}
                                 </CalendarEventGroup>)}</div>
                         </td>)}
@@ -137,18 +137,24 @@ export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, ren
     </>;
 }
 
-export function CalendarEventGroup({ date, start, count, desktop, eventOpen, children }: {
-    date: string; start?: number; count: number; desktop: boolean; eventOpen: boolean; children: ReactNode;
+export function CalendarEventGroup({ date, start, events, desktop, eventOpen, children }: {
+    date: string; start?: number; events: CalendarEvent[]; desktop: boolean; eventOpen: boolean; children: ReactNode;
 }) {
+    const count = events.length;
     if (start === undefined || count < 2) return children;
+    const subjects = [...new Set(events.map((event) => event.subject?.name).filter(Boolean))].join(" · ");
     const time = timeLabel(start);
     const title = `${dateLabel(date)} · ${time}`;
-    const triggerClass = cn(calendarCardStyle, "w-full cursor-pointer text-left hover:border-primary/50 data-open:bg-primary/10");
+    const triggerClass = cn(calendarCardStyle, "hover:border-primary/50 data-open:bg-primary/10");
     const trigger = <>
-        <span className="flex items-center justify-between gap-1 font-mono font-semibold">
-            {time}<ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+        <span className={calendarTimeStyle}>{time}</span>
+        <span className="flex w-full min-w-0 items-start justify-between gap-1">
+            <span className="min-w-0">
+                <span className="block font-semibold @sm/list:text-sm">На это время — {lessonCountLabel(count)}</span>
+                {subjects && <span className="mt-1 line-clamp-3 text-muted-foreground">{subjects}</span>}
+            </span>
+            <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         </span>
-        <span className="block font-semibold">На это время — {lessonCountLabel(count)}</span>
     </>;
     const listClass = "grid min-h-0 content-start gap-1 overflow-y-auto overscroll-contain p-0.5";
     const closeButton = <Button type="button" variant="ghost" size={desktop ? "icon-sm" : "icon-lg"} aria-label="Закрыть список пар">
@@ -157,7 +163,7 @@ export function CalendarEventGroup({ date, start, count, desktop, eventOpen, chi
 
     if (!desktop) return <Dialog>
         <DialogTrigger className={triggerClass}>{trigger}</DialogTrigger>
-        <DialogContent aria-describedby={undefined} showCloseButton={false}
+        <DialogContent data-schedula aria-describedby={undefined} showCloseButton={false}
             className="inset-0 flex h-dvh max-h-none max-w-none translate-x-0 translate-y-0 flex-col gap-3 overflow-hidden rounded-none ring-0 sm:max-w-none [html:has(&)]:[scrollbar-gutter:auto]">
             <DialogHeader className="flex-row items-center justify-between">
                 <DialogTitle>{title}</DialogTitle>
@@ -198,21 +204,38 @@ export function EventCard({ event, to, onOpen, hideAudience }: {
         ...courses.map((course) => `${course}-й курс`),
         ...groups.map(({ group, subgroup }) => subgroup ? `${group} (${subgroup})` : group),
     ].join(" · ");
-    const place = remote ? "" : item ? eventRoomsLabel(item) : location;
     const person = item && (item.instructorName || eventDepartment(item));
+    const title = event.subject?.name;
+    const instructor = person;
+    const venue = remote ? "Дистанционно" : item ? eventRoomsLabel(item) : location;
+    const subtitle = [instructor, venue].filter(Boolean).join(" · ");
+    const room = item?.room;
+    const shortVenue = room && !remote && !item.roomAllocations?.length ?
+        [room.roomNumber ? `ауд. ${room.roomNumber}` : room.name, room.site?.name].filter(Boolean).join(" · ") : venue;
+    const change = event.change !== ChangeType.REMOTE && event.status !== EventStatus.CANCELLED && changeTypes[event.change];
+    const transfer = event.status === EventStatus.TRANSFER && date && dateLabel(date);
+    const note = [transfer, change].filter(Boolean).join(" · ");
     return <Link to={to} state={{ scheduleCardOpened: true }} preventScrollReset
         onClick={(click) => onOpen?.(click.currentTarget)}
-        className={cn(calendarCardStyle, subjectBorder ? ["border-s-3", subjectBorder] : "hover:border-primary/50", remote && "bg-primary/5")}>
-        <div className="flex flex-wrap items-baseline gap-x-1.5 text-muted-foreground">
-            <span className="font-mono font-semibold text-foreground">{eventTime(start, duration)}</span>
-            {event.subject?.name && <span>{eventTypes[kind]}</span>}
-            {status && <span className={cn("font-medium", event.status === EventStatus.CANCELLED && "text-destructive")}>{status}</span>}
-            {remote && <SchedulaRemoteBadge />}
+        className={cn(calendarCardStyle, subjectBorder || "hover:border-primary/50", remote && "bg-primary/5")}>
+        <span className={calendarTimeStyle}>{eventTime(start, duration)}</span>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h3 className="line-clamp-2 font-semibold @sm/list:line-clamp-1 @sm/list:text-sm">{title || eventTypes[kind]}</h3>
+            <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+                {status && <span className={cn("shrink-0 font-medium", event.status === EventStatus.CANCELLED && "text-destructive")}>{status}</span>}
+                {title && <span className="truncate">{eventTypes[kind]}</span>}
+            </div>
+            <div className={cn("flex min-w-0 flex-col gap-0.5 text-muted-foreground empty:hidden", note && "@sm/list:flex-row @sm/list:gap-2")}>
+                {audience && <p className="truncate">{audience}</p>}
+                {subtitle && <p title={subtitle} className={cn("truncate", remote && "text-primary")}>
+                    <span className="hidden @sm/list:inline">{subtitle}</span>
+                    <span className="@sm/list:hidden">
+                        {instructor && !note && shortVenue && <span className="block truncate">{instructor}</span>}
+                        {shortVenue || instructor}
+                    </span>
+                </p>}
+            </div>
+            {note && <p className="truncate text-primary">{note}</p>}
         </div>
-        <h3 className="line-clamp-2 font-semibold">{event.subject?.name || eventTypes[kind]}</h3>
-        {audience && <p className="line-clamp-2 text-muted-foreground">{audience}</p>}
-        {(person || place) && <p className="line-clamp-2 text-muted-foreground">{[person, place].filter(Boolean).join(" · ")}</p>}
-        {event.status === EventStatus.TRANSFER && date && <p className="text-muted-foreground">{dateLabel(date)}</p>}
-        {event.change !== ChangeType.UNSPECIFIED && event.change !== ChangeType.REMOTE && event.status !== EventStatus.CANCELLED && <p className="text-primary">{changeTypes[event.change]}</p>}
     </Link>;
 }

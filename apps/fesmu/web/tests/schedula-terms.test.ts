@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { academicYears, academicYearSemesters, academicYearStart, semesterOnDate, termsInAcademicYear } from "../src/widgets/schedula/schedula-terms.utils.ts";
+import { academicYears, academicYearSemesters, academicYearStart, overlappingSemester, semesterOnDate, termsInAcademicYear } from "../src/widgets/schedula/schedula-terms.utils.ts";
 
 const defaults = academicYearSemesters(2026);
 const autumn = { ...defaults.autumn, id: "autumn", dateTo: "2027-01-15" };
@@ -37,4 +37,16 @@ test("each year is listed once and includes historic semesters regardless of the
     assert.deepEqual(termsInAcademicYear(terms, 2026), [autumn, archive, winter]);
     assert.deepEqual(termsInAcademicYear(terms, 2027), [nextAutumn]);
     assert.equal(semesterOnDate(termsInAcademicYear(terms, 2026), "2027-01-20"), archive);
+});
+
+test("semester calendars reject inclusive overlaps while either boundary can be cleared", () => {
+    const terms = [autumn, archive, spring];
+    assert.equal(overlappingSemester(terms, autumn.id, autumn.dateFrom, autumn.dateTo), undefined);
+    assert.equal(overlappingSemester(terms, autumn.id, autumn.dateFrom, "2027-01-16"), archive);
+    assert.equal(overlappingSemester(terms, autumn.id, autumn.dateFrom, "2027-01-31"), archive);
+    assert.equal(overlappingSemester(terms, spring.id, "2027-01-25", spring.dateTo), archive);
+    assert.equal(overlappingSemester(terms, spring.id, "2027-01-26", spring.dateTo), undefined);
+    assert.equal(overlappingSemester(terms, spring.id, "2027-01-25", ""), archive);
+    assert.equal(overlappingSemester(terms, autumn.id, "", "2027-01-25"), archive);
+    assert.equal(overlappingSemester(terms, autumn.id, "", "2027-01-26"), undefined);
 });

@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from "react";
 import type { Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { RadioGroup, RadioGroupItem } from "./schedula-radio-group.ui";
 import { dateLabel } from "./schedula.utils";
 import { readPlxFile, type PlxHours, type PlxPlan, type PlxSemester } from "./schedula-plx.utils";
 
@@ -66,12 +67,13 @@ export function PlxFileForm({ term, facultyName, onSelect, onClose }: {
             {file.plan.groupCount !== undefined && <p className="text-sm">Групп по плану: {file.plan.groupCount}. Состав групп потребуется подтвердить.</p>}
             <fieldset className="space-y-1">
                 <legend className="text-sm font-medium">Семестр файла</legend>
-                {file.plan.semesters.map(item => <label key={item.semester} className="flex items-start gap-2 text-sm">
-                    <input type="radio" name="semester" value={item.semester} className="mt-1"
-                        checked={item.semester === semesterId} disabled={!termOverlaps(item, term)}
-                        onChange={() => { setSemesterId(item.semester); setOptions({}); }} />
-                    {item.semester}-й семестр · {dateLabel(item.dateFrom)} — {item.dateTo ? dateLabel(item.dateTo) : "дата окончания не задана"}
-                </label>)}
+                <RadioGroup aria-label="Семестр файла" name="semester" value={String(semesterId)}
+                    onValueChange={value => { setSemesterId(Number(value)); setOptions({}); }}>
+                    {file.plan.semesters.map(item => <label key={item.semester} className="flex items-start gap-2 text-sm">
+                        <RadioGroupItem value={String(item.semester)} className="mt-0.5" disabled={!termOverlaps(item, term)} />
+                        {item.semester}-й семестр · {dateLabel(item.dateFrom)} — {item.dateTo ? dateLabel(item.dateTo) : "дата окончания не задана"}
+                    </label>)}
+                </RadioGroup>
             </fieldset>
             {semester?.optional.map(subject => <label key={subject.code} className="grid gap-1 text-sm">
                 {subject.name} · вариант нагрузки

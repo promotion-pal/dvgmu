@@ -3,6 +3,8 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { FeedbackComplaintReason } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { FeedbackStatusFetchResponse } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import { Checkbox } from "@/shared/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "./schedula-radio-group.ui";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 import { schedulaClient } from "./schedula.api";
@@ -92,17 +94,16 @@ export function SchedulaEventFeedback({ event, onRefresh }: { event: Event; onRe
                 {kind === "rating" ? <>
                     <fieldset>
                         <legend className="sr-only">Оценка от 1 до 5</legend>
-                        <div className="flex gap-2">
-                            {[1, 2, 3, 4, 5].map((value) => <label key={value} className="cursor-pointer">
-                                <input className="peer sr-only" type="radio" name="lesson-rating" value={value}
-                                    checked={rating === value} onChange={() => setRating(value)} />
-                                <span className="grid size-10 place-items-center rounded-lg border font-medium peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-ring">{value}</span>
+                        <RadioGroup name="lesson-rating" aria-label="Оценка от 1 до 5" value={String(rating)} disabled={saving}
+                            onValueChange={value => setRating(Number(value))} className="flex gap-2">
+                            {[1, 2, 3, 4, 5].map(value => <label key={value} className="relative">
+                                <RadioGroupItem value={String(value)} className="peer sr-only" />
+                                <span className="grid size-10 place-items-center rounded-lg border font-medium hover:border-primary peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary peer-data-[state=checked]:text-primary-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-ring">{value}</span>
                             </label>)}
-                        </div>
+                        </RadioGroup>
                     </fieldset>
                     <label className="flex items-center gap-2">
-                        <input type="checkbox" className="size-4 accent-primary" checked={lessonHeld}
-                            onChange={(e) => setLessonHeld(e.target.checked)} />
+                        <Checkbox checked={lessonHeld} disabled={saving} onCheckedChange={checked => setLessonHeld(checked === true)} />
                         Занятие состоялось
                     </label>
                 </> : <SchedulaSelect label="Причина жалобы" required value={reason || undefined} onChange={setReason} disabled={saving}

@@ -1,17 +1,19 @@
 import { useRef, useState, type RefObject } from "react";
+import { Trash2Icon } from "lucide-react";
 import { ConnectError } from "@connectrpc/connect";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 
 interface Props {
     label: string;
+    compact?: boolean;
     description: string;
     onDelete: () => Promise<unknown>;
     onDeleted: () => void;
     focusAfterDelete: RefObject<HTMLElement | null>;
 }
 
-export function SchedulaDeleteButton({ label, description, onDelete, onDeleted, focusAfterDelete }: Props) {
+export function SchedulaDeleteButton({ label, compact, description, onDelete, onDeleted, focusAfterDelete }: Props) {
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -40,8 +42,9 @@ export function SchedulaDeleteButton({ label, description, onDelete, onDeleted, 
         deleted.current = false;
         setOpen(next);
     }}>
-        <DialogTrigger asChild><Button size="sm" variant="outline">{label}</Button></DialogTrigger>
-        <DialogContent showCloseButton={false} onCloseAutoFocus={event => {
+        <DialogTrigger asChild><Button size={compact ? "icon-sm" : "sm"} variant={compact ? "ghost" : "outline"}
+            title={compact ? label : undefined} aria-label={label}>{compact ? <Trash2Icon /> : label}</Button></DialogTrigger>
+        <DialogContent data-schedula showCloseButton={false} onCloseAutoFocus={event => {
             if (deleted.current && focusAfterDelete.current) {
                 event.preventDefault();
                 focusAfterDelete.current.focus();

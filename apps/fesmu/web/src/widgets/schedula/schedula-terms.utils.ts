@@ -30,3 +30,7 @@ export function termsInAcademicYear(terms: Semester[], year: number) {
 export function semesterOnDate(terms: Semester[], date: string) {
     return terms.find(term => term.dateFrom <= date && date <= term.dateTo);
 }
+
+export function overlappingSemester(terms: Semester[], id: string, from: string, to: string) {
+    return terms.find(t => t.id !== id && (from || to) <= t.dateTo && t.dateFrom <= (to || from));
+}
