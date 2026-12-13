@@ -120,6 +120,7 @@ func (d testDirectory) UserFetchByUUID(_ context.Context, req *connect.Request[m
 	permissions := map[string][]string{
 		"tester":           {"schedule_testing.fetch"},
 		"scheduler":        {"schedule_drafts.post"},
+		"plan-reader":      {"schedule_drafts.fetch"},
 		"scheduler-2":      {"schedule_drafts.post"},
 		"room-reader":      {"infrastructure.fetch"},
 		"room-editor":      {"infrastructure.post"},

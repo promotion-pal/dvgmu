@@ -42,12 +42,19 @@ func coursePlanProto(p curriculum.CoursePlan) *rpc.CoursePlan {
 	return out
 }
 
-func (s *Service) CoursePlans(ctx context.Context, in *rpc.CoursePlanFetchRequest) (*rpc.CoursePlanFetchResponse, error) {
+func validateCoursePlanFilter(in *rpc.CoursePlanFetchRequest) error {
 	if in.GetTermId() == "" {
-		return nil, invalid("выберите семестр")
+		return invalid("выберите семестр")
 	}
 	if in.Course < 0 || in.Course > 6 {
-		return nil, invalid("укажите курс от 1 до 6")
+		return invalid("укажите курс от 1 до 6")
+	}
+	return nil
+}
+
+func (s *Service) CoursePlans(ctx context.Context, in *rpc.CoursePlanFetchRequest) (*rpc.CoursePlanFetchResponse, error) {
+	if err := validateCoursePlanFilter(in); err != nil {
+		return nil, err
 	}
 	plans, err := s.store.CoursePlans(ctx, in.TermId, in.FacultyId, in.Course)
 	if err != nil {

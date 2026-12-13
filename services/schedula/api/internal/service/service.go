@@ -36,6 +36,7 @@ type Actor struct {
 	Student               bool
 	Teacher               bool
 	CanEdit               bool
+	CanReadPlanRows       bool
 	CanFindSlots          bool
 	CanPublish            bool
 	CanReviewChanges      bool

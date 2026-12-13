@@ -75,6 +75,7 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 		ID: id, Student: student, Teacher: teacher,
 		Name:               strings.TrimSpace(strings.Join([]string{user.GetLastName(), user.GetFirstName(), user.GetPatronymic()}, " ")),
 		CanEdit:            can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_DRAFTS, true),
+		CanReadPlanRows:    can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_DRAFTS, false),
 		CanPublish:         can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_PUBLICATION, true),
 		CanReviewChanges:   can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_CHANGES, true),
 		CanReviewTransfers: can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_TRANSFER_REVIEW, true),
@@ -109,6 +110,9 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 	}
 	if procedure == schedulaconnect.SchedulaServiceFeedbackFetchProcedure {
 		return actor, require(actor.CanViewFeedback)
+	}
+	if procedure == schedulaconnect.SchedulaServiceCoursePlanOptionsFetchProcedure || procedure == schedulaconnect.SchedulaServiceCoursePlanDisciplinesFetchProcedure {
+		return actor, require(actor.CanReadPlanRows)
 	}
 	if procedure == schedulaconnect.SchedulaServiceCatalogFetchProcedure && actor.CanReadRoomDirectory {
 		return actor, nil

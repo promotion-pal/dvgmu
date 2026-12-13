@@ -3,6 +3,8 @@ package storage
 import (
 	"context"
 
+	"gorm.io/gorm"
+
 	"dvgmu/schedula/internal/curriculum"
 	"dvgmu/schedula/internal/domain/models"
 )
@@ -13,14 +15,19 @@ func (s *Storage) Faculties(ctx context.Context) ([]curriculum.Faculty, error) {
 	return rows, err
 }
 
-func (s *Storage) CoursePlans(ctx context.Context, term, faculty string, course int32) ([]curriculum.CoursePlan, error) {
-	query := s.db.WithContext(ctx).Where("term_id = ?", term)
+func (s *Storage) coursePlansQuery(ctx context.Context, term, faculty string, course int32) *gorm.DB {
+	query := s.db.WithContext(ctx).Model(&curriculum.CoursePlan{}).Where("term_id = ?", term)
 	if faculty != "" {
 		query = query.Where("faculty_id = ?", faculty)
 	}
 	if course != 0 {
 		query = query.Where("course = ?", course)
 	}
+	return query
+}
+
+func (s *Storage) CoursePlans(ctx context.Context, term, faculty string, course int32) ([]curriculum.CoursePlan, error) {
+	query := s.coursePlansQuery(ctx, term, faculty, course)
 	var rows []curriculum.CoursePlan
 	err := query.Order("faculty_id, course, semester").Find(&rows).Error
 	return rows, err

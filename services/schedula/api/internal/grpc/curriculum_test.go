@@ -20,6 +20,7 @@ import (
 
 	"dvgmu/schedula/internal/service"
 	"dvgmu/schedula/internal/storage"
+	mdm "fesmu/contract/mdm/enum"
 	pb "fesmu/contract/schedula/entity"
 	scheduleenum "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
@@ -281,8 +282,11 @@ func TestCoursePlanFetchFilters(t *testing.T) {
 	ctx := t.Context()
 	admin := f.as("admin")
 	const spring, springFrom, springTo = "spring", "2027-02-01", "2027-06-30"
+	didactics := &pb.Subject{Id: "didactics", Name: "Дидактика", DepartmentId: plannerDepartment}
+	hygiene := &pb.Subject{Id: "hygiene", Name: "Гигиена", DepartmentId: int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GIGIENY)}
 	_, err := f.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{
-		Terms: []*pb.Term{{Id: spring, Name: "Весенний семестр", DateFrom: springFrom, DateTo: springTo}},
+		Terms:    []*pb.Term{{Id: spring, Name: "Весенний семестр", DateFrom: springFrom, DateTo: springTo}},
+		Subjects: []*pb.Subject{didactics, hygiene},
 	}}, admin))
 	if err != nil {
 		t.Fatal(err)
@@ -305,6 +309,12 @@ func TestCoursePlanFetchFilters(t *testing.T) {
 	} {
 		plan.Disciplines = []*rpc.CourseDiscipline{{Id: plan.Id + "-discipline", SubjectId: "subject", DepartmentId: plannerDepartment,
 			Type: scheduleenum.EventType_EVENT_TYPE_CLASS, PlannedHours: 4, HoursPerClass: 2}}
+		if plan.Id == "pedagogy-3" {
+			plan.Disciplines[0].SubjectId = didactics.Id
+			plan.Disciplines = append(plan.Disciplines,
+				&rpc.CourseDiscipline{Id: "lecture", SubjectId: didactics.Id, DepartmentId: didactics.DepartmentId, Type: scheduleenum.EventType_EVENT_TYPE_LECTURE, PlannedHours: 4, HoursPerClass: 2},
+				&rpc.CourseDiscipline{Id: "hygiene", SubjectId: hygiene.Id, DepartmentId: hygiene.DepartmentId, Type: scheduleenum.EventType_EVENT_TYPE_CLASS, PlannedHours: 4, HoursPerClass: 2})
+		}
 		plan.Calendar = []*rpc.CoursePeriod{{Type: scheduleenum.PeriodType_PERIOD_TYPE_CLASSES, DateFrom: plan.DateFrom, DateTo: plan.DateTo}}
 		out, err := f.CoursePlanSave(ctx, signed(&rpc.CoursePlanSaveRequest{Plan: plan}, admin))
 		if err != nil {
@@ -345,4 +355,37 @@ func TestCoursePlanFetchFilters(t *testing.T) {
 			t.Errorf("invalid course %d: %v", course, err)
 		}
 	}
+
+	const subjects = rpc.CatalogProjection_CATALOG_PROJECTION_SUBJECTS
+	filter := &rpc.CoursePlanFetchRequest{TermId: fall.Id, FacultyId: "pedagogy", Course: 3}
+	check := func(req *rpc.CatalogFetchRequest, want ...*pb.Subject) {
+		t.Helper()
+		out, err := f.CatalogFetch(ctx, signed(req, f.as("scheduler")))
+		if err != nil || !proto.Equal(out.Msg, &rpc.CatalogFetchResponse{Catalog: &pb.Catalog{Subjects: want}}) {
+			t.Fatalf("subjects for %v: got %v, %v, want %v", req, out, err, want)
+		}
+	}
+	req := &rpc.CatalogFetchRequest{Projection: subjects, CoursePlan: filter}
+	check(req, hygiene, didactics)
+	check(&rpc.CatalogFetchRequest{Projection: subjects, CoursePlan: filter, DepartmentId: plannerDepartment}, didactics)
+	check(&rpc.CatalogFetchRequest{Projection: subjects, DepartmentId: hygiene.DepartmentId}, hygiene)
+	if _, err := f.CatalogFetch(ctx, signed(req, f.as("catalog-editor"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("catalog editor read course plans: %v", err)
+	}
+	for _, invalid := range []*rpc.CatalogFetchRequest{
+		{CoursePlan: filter},
+		{Projection: subjects, DepartmentRoomsOnly: true, CoursePlan: filter},
+		{Projection: subjects, DepartmentId: -1},
+		{Projection: subjects, CoursePlan: &rpc.CoursePlanFetchRequest{Course: 3}},
+		{Projection: subjects, CoursePlan: &rpc.CoursePlanFetchRequest{TermId: fall.Id, Course: 7}},
+	} {
+		if _, err := f.CatalogFetch(ctx, signed(invalid, admin)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Errorf("invalid subject filter %v: %v", invalid, err)
+		}
+	}
+	plan := saved["pedagogy-3"]
+	if _, err := f.CoursePlanDelete(ctx, signed(&rpc.CoursePlanDeleteRequest{PlanId: plan.Id, Revision: plan.Revision}, admin)); err != nil {
+		t.Fatal(err)
+	}
+	check(req)
 }

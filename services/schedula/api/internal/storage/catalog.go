@@ -241,7 +241,7 @@ func (s *Storage) Catalog(ctx context.Context, detailed bool) (Catalog, error) {
 	}
 	c := Catalog{Terms: terms}
 	db := s.db.WithContext(ctx)
-	c.Subjects, err = s.Subjects(ctx)
+	c.Subjects, err = s.Subjects(ctx, SubjectFilter{})
 	if err != nil {
 		return c, err
 	}
@@ -268,9 +268,25 @@ func (s *Storage) Catalog(ctx context.Context, detailed bool) (Catalog, error) {
 	return c, err
 }
 
-func (s *Storage) Subjects(ctx context.Context) ([]models.Subject, error) {
+type SubjectFilter struct {
+	DepartmentID int32
+	TermID       string
+	FacultyID    string
+	Course       int32
+}
+
+func (s *Storage) Subjects(ctx context.Context, filter SubjectFilter) ([]models.Subject, error) {
+	query := s.db.WithContext(ctx)
+	if filter.DepartmentID != 0 {
+		query = query.Where("department_id = ?", filter.DepartmentID)
+	}
+	if filter.TermID != "" {
+		ids := s.coursePlansQuery(ctx, filter.TermID, filter.FacultyID, filter.Course).
+			Select("jsonb_array_elements(disciplines)->>'SubjectID'")
+		query = query.Where("id IN (?)", ids)
+	}
 	var subjects []models.Subject
-	err := s.db.WithContext(ctx).Order("name, id").Find(&subjects).Error
+	err := query.Order("name, id").Find(&subjects).Error
 	return subjects, err
 }
 

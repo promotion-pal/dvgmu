@@ -597,13 +597,25 @@ func (s *Service) CatalogOptions(ctx context.Context, actor Actor, summaryOnly b
 	return out, err
 }
 
-func (s *Service) ProjectCatalog(ctx context.Context, actor Actor, projection rpc.CatalogProjection) (*rpc.CatalogFetchResponse, error) {
+func (s *Service) ProjectCatalog(ctx context.Context, actor Actor, in *rpc.CatalogFetchRequest) (*rpc.CatalogFetchResponse, error) {
+	projection := in.Projection
 	switch projection {
 	case rpc.CatalogProjection_CATALOG_PROJECTION_SUBJECTS, rpc.CatalogProjection_CATALOG_PROJECTION_WORKLOAD, rpc.CatalogProjection_CATALOG_PROJECTION_PLANNER:
 	default:
 		return nil, invalid("неизвестный состав справочника")
 	}
-	subjects, err := s.store.Subjects(ctx)
+	if in.DepartmentId != 0 && !IsDepartment(in.DepartmentId) {
+		return nil, invalid("выберите кафедру")
+	}
+	plan := in.CoursePlan
+	if plan != nil {
+		if err := validateCoursePlanFilter(plan); err != nil {
+			return nil, err
+		}
+	}
+	subjects, err := s.store.Subjects(ctx, storage.SubjectFilter{
+		DepartmentID: in.DepartmentId, TermID: plan.GetTermId(), FacultyID: plan.GetFacultyId(), Course: plan.GetCourse(),
+	})
 	if err != nil {
 		return nil, err
 	}

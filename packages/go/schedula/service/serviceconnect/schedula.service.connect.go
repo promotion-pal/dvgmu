@@ -87,6 +87,12 @@ const (
 	// SchedulaServiceCoursePlanFetchProcedure is the fully-qualified name of the SchedulaService's
 	// CoursePlanFetch RPC.
 	SchedulaServiceCoursePlanFetchProcedure = "/contract.schedula.service.SchedulaService/CoursePlanFetch"
+	// SchedulaServiceCoursePlanOptionsFetchProcedure is the fully-qualified name of the
+	// SchedulaService's CoursePlanOptionsFetch RPC.
+	SchedulaServiceCoursePlanOptionsFetchProcedure = "/contract.schedula.service.SchedulaService/CoursePlanOptionsFetch"
+	// SchedulaServiceCoursePlanDisciplinesFetchProcedure is the fully-qualified name of the
+	// SchedulaService's CoursePlanDisciplinesFetch RPC.
+	SchedulaServiceCoursePlanDisciplinesFetchProcedure = "/contract.schedula.service.SchedulaService/CoursePlanDisciplinesFetch"
 	// SchedulaServiceFacultySaveProcedure is the fully-qualified name of the SchedulaService's
 	// FacultySave RPC.
 	SchedulaServiceFacultySaveProcedure = "/contract.schedula.service.SchedulaService/FacultySave"
@@ -208,6 +214,8 @@ type SchedulaServiceClient interface {
 	ChangeQueueFetch(context.Context, *connect.Request[service.ChangeQueueFetchRequest]) (*connect.Response[service.ChangeQueueFetchResponse], error)
 	ChangeOptionsFetch(context.Context, *connect.Request[service.ChangeOptionsFetchRequest]) (*connect.Response[service.ChangeOptionsFetchResponse], error)
 	CoursePlanFetch(context.Context, *connect.Request[service.CoursePlanFetchRequest]) (*connect.Response[service.CoursePlanFetchResponse], error)
+	CoursePlanOptionsFetch(context.Context, *connect.Request[service.CoursePlanOptionsFetchRequest]) (*connect.Response[service.CoursePlanOptionsFetchResponse], error)
+	CoursePlanDisciplinesFetch(context.Context, *connect.Request[service.CoursePlanDisciplinesFetchRequest]) (*connect.Response[service.CoursePlanDisciplinesFetchResponse], error)
 	FacultySave(context.Context, *connect.Request[service.FacultySaveRequest]) (*connect.Response[service.FacultySaveResponse], error)
 	CoursePlanSave(context.Context, *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error)
 	CoursePlanPreview(context.Context, *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error)
@@ -360,6 +368,18 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			httpClient,
 			baseURL+SchedulaServiceCoursePlanFetchProcedure,
 			connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		coursePlanOptionsFetch: connect.NewClient[service.CoursePlanOptionsFetchRequest, service.CoursePlanOptionsFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceCoursePlanOptionsFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanOptionsFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		coursePlanDisciplinesFetch: connect.NewClient[service.CoursePlanDisciplinesFetchRequest, service.CoursePlanDisciplinesFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceCoursePlanDisciplinesFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanDisciplinesFetch")),
 			connect.WithClientOptions(opts...),
 		),
 		facultySave: connect.NewClient[service.FacultySaveRequest, service.FacultySaveResponse](
@@ -565,57 +585,59 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // schedulaServiceClient implements SchedulaServiceClient.
 type schedulaServiceClient struct {
-	scheduleFetch         *connect.Client[service.ScheduleFetchRequest, service.ScheduleFetchResponse]
-	calendarEventFetch    *connect.Client[service.CalendarEventFetchRequest, service.CalendarEventFetchResponse]
-	publicScheduleFetch   *connect.Client[service.PublicScheduleFetchRequest, service.PublicScheduleFetchResponse]
-	catalogFetch          *connect.Client[service.CatalogFetchRequest, service.CatalogFetchResponse]
-	catalogSave           *connect.Client[service.CatalogSaveRequest, service.CatalogSaveResponse]
-	subjectImportPreview  *connect.Client[service.ImportWorkbookRequest, service.SubjectImportPreviewResponse]
-	roomImportPreview     *connect.Client[service.ImportWorkbookRequest, service.RoomImportPreviewResponse]
-	eventSave             *connect.Client[service.EventSaveRequest, service.EventSaveResponse]
-	completenessFetch     *connect.Client[service.CompletenessFetchRequest, service.CompletenessFetchResponse]
-	eventCheckFetch       *connect.Client[service.EventCheckFetchRequest, service.EventCheckFetchResponse]
-	eventPublish          *connect.Client[service.EventPublishRequest, service.EventPublishResponse]
-	slotsFetch            *connect.Client[service.SlotsFetchRequest, service.SlotsFetchResponse]
-	changeCreate          *connect.Client[service.ChangeCreateRequest, service.ChangeCreateResponse]
-	changeDecide          *connect.Client[service.ChangeDecideRequest, service.ChangeDecideResponse]
-	changeHistoryFetch    *connect.Client[service.ChangeHistoryFetchRequest, service.ChangeHistoryFetchResponse]
-	changeQueueFetch      *connect.Client[service.ChangeQueueFetchRequest, service.ChangeQueueFetchResponse]
-	changeOptionsFetch    *connect.Client[service.ChangeOptionsFetchRequest, service.ChangeOptionsFetchResponse]
-	coursePlanFetch       *connect.Client[service.CoursePlanFetchRequest, service.CoursePlanFetchResponse]
-	facultySave           *connect.Client[service.FacultySaveRequest, service.FacultySaveResponse]
-	coursePlanSave        *connect.Client[service.CoursePlanSaveRequest, service.CoursePlanSaveResponse]
-	coursePlanPreview     *connect.Client[service.CoursePlanSaveRequest, service.CoursePlanSaveResponse]
-	workloadFetch         *connect.Client[service.WorkloadFetchRequest, service.WorkloadFetchResponse]
-	workloadSave          *connect.Client[service.WorkloadSaveRequest, service.WorkloadSaveResponse]
-	groupWeekFetch        *connect.Client[service.GroupWeekFetchRequest, service.GroupWeekFetchResponse]
-	departmentBoardFetch  *connect.Client[service.DepartmentBoardFetchRequest, service.DepartmentBoardFetchResponse]
-	departmentMakeup      *connect.Client[service.DepartmentMakeupRequest, service.DepartmentMakeupResponse]
-	departmentAssign      *connect.Client[service.DepartmentAssignRequest, service.DepartmentAssignResponse]
-	departmentRoomSave    *connect.Client[service.DepartmentRoomSaveRequest, service.DepartmentRoomSaveResponse]
-	departmentRoomReplace *connect.Client[service.DepartmentRoomReplaceRequest, service.DepartmentRoomReplaceResponse]
-	workloadGridFetch     *connect.Client[service.WorkloadGridFetchRequest, service.WorkloadGridFetchResponse]
-	workloadPlace         *connect.Client[service.WorkloadPlaceRequest, service.WorkloadPlaceResponse]
-	lectureHallsFetch     *connect.Client[service.LectureHallsFetchRequest, service.LectureHallsFetchResponse]
-	workloadUnplace       *connect.Client[service.WorkloadUnplaceRequest, service.WorkloadUnplaceResponse]
-	eventMove             *connect.Client[service.EventMoveRequest, service.EventMoveResponse]
-	eventCancel           *connect.Client[service.EventCancelRequest, service.EventCancelResponse]
-	eventWorkloadFetch    *connect.Client[service.EventWorkloadFetchRequest, service.EventWorkloadFetchResponse]
-	holidayDelete         *connect.Client[service.HolidayDeleteRequest, service.HolidayDeleteResponse]
-	termFetch             *connect.Client[service.TermFetchRequest, service.TermFetchResponse]
-	holidayFetch          *connect.Client[service.HolidayFetchRequest, service.HolidayFetchResponse]
-	eventRemote           *connect.Client[service.EventRemoteRequest, service.EventRemoteResponse]
-	feedbackStatusFetch   *connect.Client[service.FeedbackStatusFetchRequest, service.FeedbackStatusFetchResponse]
-	feedbackSubmit        *connect.Client[service.FeedbackSubmitRequest, service.FeedbackSubmitResponse]
-	feedbackFetch         *connect.Client[service.FeedbackFetchRequest, service.FeedbackFetchResponse]
-	cyclesFetch           *connect.Client[service.CyclesFetchRequest, service.CyclesFetchResponse]
-	cyclePlan             *connect.Client[service.CyclePlanRequest, service.CyclePlanResponse]
-	cycleAssign           *connect.Client[service.CycleAssignRequest, service.CycleAssignResponse]
-	groupWeekUnplace      *connect.Client[service.GroupWeekUnplaceRequest, service.GroupWeekUnplaceResponse]
-	coursePlanDelete      *connect.Client[service.CoursePlanDeleteRequest, service.CoursePlanDeleteResponse]
-	workloadDelete        *connect.Client[service.WorkloadDeleteRequest, service.WorkloadDeleteResponse]
-	subjectDelete         *connect.Client[service.SubjectDeleteRequest, service.SubjectDeleteResponse]
-	plxDepartmentSave     *connect.Client[service.PlxDepartmentSaveRequest, service.PlxDepartmentSaveResponse]
+	scheduleFetch              *connect.Client[service.ScheduleFetchRequest, service.ScheduleFetchResponse]
+	calendarEventFetch         *connect.Client[service.CalendarEventFetchRequest, service.CalendarEventFetchResponse]
+	publicScheduleFetch        *connect.Client[service.PublicScheduleFetchRequest, service.PublicScheduleFetchResponse]
+	catalogFetch               *connect.Client[service.CatalogFetchRequest, service.CatalogFetchResponse]
+	catalogSave                *connect.Client[service.CatalogSaveRequest, service.CatalogSaveResponse]
+	subjectImportPreview       *connect.Client[service.ImportWorkbookRequest, service.SubjectImportPreviewResponse]
+	roomImportPreview          *connect.Client[service.ImportWorkbookRequest, service.RoomImportPreviewResponse]
+	eventSave                  *connect.Client[service.EventSaveRequest, service.EventSaveResponse]
+	completenessFetch          *connect.Client[service.CompletenessFetchRequest, service.CompletenessFetchResponse]
+	eventCheckFetch            *connect.Client[service.EventCheckFetchRequest, service.EventCheckFetchResponse]
+	eventPublish               *connect.Client[service.EventPublishRequest, service.EventPublishResponse]
+	slotsFetch                 *connect.Client[service.SlotsFetchRequest, service.SlotsFetchResponse]
+	changeCreate               *connect.Client[service.ChangeCreateRequest, service.ChangeCreateResponse]
+	changeDecide               *connect.Client[service.ChangeDecideRequest, service.ChangeDecideResponse]
+	changeHistoryFetch         *connect.Client[service.ChangeHistoryFetchRequest, service.ChangeHistoryFetchResponse]
+	changeQueueFetch           *connect.Client[service.ChangeQueueFetchRequest, service.ChangeQueueFetchResponse]
+	changeOptionsFetch         *connect.Client[service.ChangeOptionsFetchRequest, service.ChangeOptionsFetchResponse]
+	coursePlanFetch            *connect.Client[service.CoursePlanFetchRequest, service.CoursePlanFetchResponse]
+	coursePlanOptionsFetch     *connect.Client[service.CoursePlanOptionsFetchRequest, service.CoursePlanOptionsFetchResponse]
+	coursePlanDisciplinesFetch *connect.Client[service.CoursePlanDisciplinesFetchRequest, service.CoursePlanDisciplinesFetchResponse]
+	facultySave                *connect.Client[service.FacultySaveRequest, service.FacultySaveResponse]
+	coursePlanSave             *connect.Client[service.CoursePlanSaveRequest, service.CoursePlanSaveResponse]
+	coursePlanPreview          *connect.Client[service.CoursePlanSaveRequest, service.CoursePlanSaveResponse]
+	workloadFetch              *connect.Client[service.WorkloadFetchRequest, service.WorkloadFetchResponse]
+	workloadSave               *connect.Client[service.WorkloadSaveRequest, service.WorkloadSaveResponse]
+	groupWeekFetch             *connect.Client[service.GroupWeekFetchRequest, service.GroupWeekFetchResponse]
+	departmentBoardFetch       *connect.Client[service.DepartmentBoardFetchRequest, service.DepartmentBoardFetchResponse]
+	departmentMakeup           *connect.Client[service.DepartmentMakeupRequest, service.DepartmentMakeupResponse]
+	departmentAssign           *connect.Client[service.DepartmentAssignRequest, service.DepartmentAssignResponse]
+	departmentRoomSave         *connect.Client[service.DepartmentRoomSaveRequest, service.DepartmentRoomSaveResponse]
+	departmentRoomReplace      *connect.Client[service.DepartmentRoomReplaceRequest, service.DepartmentRoomReplaceResponse]
+	workloadGridFetch          *connect.Client[service.WorkloadGridFetchRequest, service.WorkloadGridFetchResponse]
+	workloadPlace              *connect.Client[service.WorkloadPlaceRequest, service.WorkloadPlaceResponse]
+	lectureHallsFetch          *connect.Client[service.LectureHallsFetchRequest, service.LectureHallsFetchResponse]
+	workloadUnplace            *connect.Client[service.WorkloadUnplaceRequest, service.WorkloadUnplaceResponse]
+	eventMove                  *connect.Client[service.EventMoveRequest, service.EventMoveResponse]
+	eventCancel                *connect.Client[service.EventCancelRequest, service.EventCancelResponse]
+	eventWorkloadFetch         *connect.Client[service.EventWorkloadFetchRequest, service.EventWorkloadFetchResponse]
+	holidayDelete              *connect.Client[service.HolidayDeleteRequest, service.HolidayDeleteResponse]
+	termFetch                  *connect.Client[service.TermFetchRequest, service.TermFetchResponse]
+	holidayFetch               *connect.Client[service.HolidayFetchRequest, service.HolidayFetchResponse]
+	eventRemote                *connect.Client[service.EventRemoteRequest, service.EventRemoteResponse]
+	feedbackStatusFetch        *connect.Client[service.FeedbackStatusFetchRequest, service.FeedbackStatusFetchResponse]
+	feedbackSubmit             *connect.Client[service.FeedbackSubmitRequest, service.FeedbackSubmitResponse]
+	feedbackFetch              *connect.Client[service.FeedbackFetchRequest, service.FeedbackFetchResponse]
+	cyclesFetch                *connect.Client[service.CyclesFetchRequest, service.CyclesFetchResponse]
+	cyclePlan                  *connect.Client[service.CyclePlanRequest, service.CyclePlanResponse]
+	cycleAssign                *connect.Client[service.CycleAssignRequest, service.CycleAssignResponse]
+	groupWeekUnplace           *connect.Client[service.GroupWeekUnplaceRequest, service.GroupWeekUnplaceResponse]
+	coursePlanDelete           *connect.Client[service.CoursePlanDeleteRequest, service.CoursePlanDeleteResponse]
+	workloadDelete             *connect.Client[service.WorkloadDeleteRequest, service.WorkloadDeleteResponse]
+	subjectDelete              *connect.Client[service.SubjectDeleteRequest, service.SubjectDeleteResponse]
+	plxDepartmentSave          *connect.Client[service.PlxDepartmentSaveRequest, service.PlxDepartmentSaveResponse]
 }
 
 // ScheduleFetch calls contract.schedula.service.SchedulaService.ScheduleFetch.
@@ -706,6 +728,17 @@ func (c *schedulaServiceClient) ChangeOptionsFetch(ctx context.Context, req *con
 // CoursePlanFetch calls contract.schedula.service.SchedulaService.CoursePlanFetch.
 func (c *schedulaServiceClient) CoursePlanFetch(ctx context.Context, req *connect.Request[service.CoursePlanFetchRequest]) (*connect.Response[service.CoursePlanFetchResponse], error) {
 	return c.coursePlanFetch.CallUnary(ctx, req)
+}
+
+// CoursePlanOptionsFetch calls contract.schedula.service.SchedulaService.CoursePlanOptionsFetch.
+func (c *schedulaServiceClient) CoursePlanOptionsFetch(ctx context.Context, req *connect.Request[service.CoursePlanOptionsFetchRequest]) (*connect.Response[service.CoursePlanOptionsFetchResponse], error) {
+	return c.coursePlanOptionsFetch.CallUnary(ctx, req)
+}
+
+// CoursePlanDisciplinesFetch calls
+// contract.schedula.service.SchedulaService.CoursePlanDisciplinesFetch.
+func (c *schedulaServiceClient) CoursePlanDisciplinesFetch(ctx context.Context, req *connect.Request[service.CoursePlanDisciplinesFetchRequest]) (*connect.Response[service.CoursePlanDisciplinesFetchResponse], error) {
+	return c.coursePlanDisciplinesFetch.CallUnary(ctx, req)
 }
 
 // FacultySave calls contract.schedula.service.SchedulaService.FacultySave.
@@ -894,6 +927,8 @@ type SchedulaServiceHandler interface {
 	ChangeQueueFetch(context.Context, *connect.Request[service.ChangeQueueFetchRequest]) (*connect.Response[service.ChangeQueueFetchResponse], error)
 	ChangeOptionsFetch(context.Context, *connect.Request[service.ChangeOptionsFetchRequest]) (*connect.Response[service.ChangeOptionsFetchResponse], error)
 	CoursePlanFetch(context.Context, *connect.Request[service.CoursePlanFetchRequest]) (*connect.Response[service.CoursePlanFetchResponse], error)
+	CoursePlanOptionsFetch(context.Context, *connect.Request[service.CoursePlanOptionsFetchRequest]) (*connect.Response[service.CoursePlanOptionsFetchResponse], error)
+	CoursePlanDisciplinesFetch(context.Context, *connect.Request[service.CoursePlanDisciplinesFetchRequest]) (*connect.Response[service.CoursePlanDisciplinesFetchResponse], error)
 	FacultySave(context.Context, *connect.Request[service.FacultySaveRequest]) (*connect.Response[service.FacultySaveResponse], error)
 	CoursePlanSave(context.Context, *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error)
 	CoursePlanPreview(context.Context, *connect.Request[service.CoursePlanSaveRequest]) (*connect.Response[service.CoursePlanSaveResponse], error)
@@ -1042,6 +1077,18 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		SchedulaServiceCoursePlanFetchProcedure,
 		svc.CoursePlanFetch,
 		connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceCoursePlanOptionsFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceCoursePlanOptionsFetchProcedure,
+		svc.CoursePlanOptionsFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanOptionsFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceCoursePlanDisciplinesFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceCoursePlanDisciplinesFetchProcedure,
+		svc.CoursePlanDisciplinesFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("CoursePlanDisciplinesFetch")),
 		connect.WithHandlerOptions(opts...),
 	)
 	schedulaServiceFacultySaveHandler := connect.NewUnaryHandler(
@@ -1280,6 +1327,10 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceChangeOptionsFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceCoursePlanFetchProcedure:
 			schedulaServiceCoursePlanFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceCoursePlanOptionsFetchProcedure:
+			schedulaServiceCoursePlanOptionsFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceCoursePlanDisciplinesFetchProcedure:
+			schedulaServiceCoursePlanDisciplinesFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceFacultySaveProcedure:
 			schedulaServiceFacultySaveHandler.ServeHTTP(w, r)
 		case SchedulaServiceCoursePlanSaveProcedure:
@@ -1425,6 +1476,14 @@ func (UnimplementedSchedulaServiceHandler) ChangeOptionsFetch(context.Context, *
 
 func (UnimplementedSchedulaServiceHandler) CoursePlanFetch(context.Context, *connect.Request[service.CoursePlanFetchRequest]) (*connect.Response[service.CoursePlanFetchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.CoursePlanFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) CoursePlanOptionsFetch(context.Context, *connect.Request[service.CoursePlanOptionsFetchRequest]) (*connect.Response[service.CoursePlanOptionsFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.CoursePlanOptionsFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) CoursePlanDisciplinesFetch(context.Context, *connect.Request[service.CoursePlanDisciplinesFetchRequest]) (*connect.Response[service.CoursePlanDisciplinesFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.CoursePlanDisciplinesFetch is not implemented"))
 }
 
 func (UnimplementedSchedulaServiceHandler) FacultySave(context.Context, *connect.Request[service.FacultySaveRequest]) (*connect.Response[service.FacultySaveResponse], error) {

@@ -83,6 +83,10 @@ func TestMountForwardsOnlyVerifiedScheduleIdentity(t *testing.T) {
 		{"feedback status uses verified identity", serviceconnect.SchedulaServiceFeedbackStatusFetchProcedure, session, http.StatusNoContent, uuid},
 		{"feedback journal rejects requests without a session", serviceconnect.SchedulaServiceFeedbackFetchProcedure, "", http.StatusUnauthorized, ""},
 		{"feedback journal uses verified identity", serviceconnect.SchedulaServiceFeedbackFetchProcedure, session, http.StatusNoContent, uuid},
+		{"plan options require a session", serviceconnect.SchedulaServiceCoursePlanOptionsFetchProcedure, "", http.StatusUnauthorized, ""},
+		{"plan options use verified identity", serviceconnect.SchedulaServiceCoursePlanOptionsFetchProcedure, session, http.StatusNoContent, uuid},
+		{"plan disciplines require a session", serviceconnect.SchedulaServiceCoursePlanDisciplinesFetchProcedure, "", http.StatusUnauthorized, ""},
+		{"plan disciplines use verified identity", serviceconnect.SchedulaServiceCoursePlanDisciplinesFetchProcedure, session, http.StatusNoContent, uuid},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequest(http.MethodPost, tc.path, nil)

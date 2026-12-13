@@ -25,6 +25,8 @@ service SchedulaService {
   rpc ChangeQueueFetch(ChangeQueueFetchRequest) returns (ChangeQueueFetchResponse);
   rpc ChangeOptionsFetch(ChangeOptionsFetchRequest) returns (ChangeOptionsFetchResponse);
   rpc CoursePlanFetch(CoursePlanFetchRequest) returns (CoursePlanFetchResponse);
+  rpc CoursePlanOptionsFetch(CoursePlanOptionsFetchRequest) returns (CoursePlanOptionsFetchResponse);
+  rpc CoursePlanDisciplinesFetch(CoursePlanDisciplinesFetchRequest) returns (CoursePlanDisciplinesFetchResponse);
   rpc FacultySave(FacultySaveRequest) returns (FacultySaveResponse);
   rpc CoursePlanSave(CoursePlanSaveRequest) returns (CoursePlanSaveResponse);
   rpc CoursePlanPreview(CoursePlanSaveRequest) returns (CoursePlanSaveResponse);
@@ -307,6 +309,8 @@ message CatalogFetchRequest {
   bool summary_only = 1;
   bool department_rooms_only = 2;
   CatalogProjection projection = 3;
+  CoursePlanFetchRequest course_plan = 4;
+  int32 department_id = 5;
 }
 
 message CatalogFetchResponse {
@@ -798,6 +802,54 @@ message CoursePlanFetchResponse {
   bool can_manage = 3;
   repeated PlxDepartmentMapping plx_departments = 4;
 }
+
+message CoursePlanOptionsFetchRequest {
+  string term_id = 1;
+}
+
+message CoursePlanOptionsFetchResponse {
+  repeated CoursePlanOption options = 1;
+}
+
+message CoursePlanOption {
+  string term_id = 1;
+  string term_name = 2;
+  string faculty_id = 3;
+  string faculty_name = 4;
+  int32 course = 5;
+  int32 semester = 6;
+}
+
+message CoursePlanDisciplinesFetchRequest {
+  string term_id = 1;
+  string faculty_id = 2;
+  int32 course = 3;
+  int32 semester = 4;
+  int32 department_id = 5;
+}
+
+message CoursePlanDisciplinesFetchResponse {
+  string term_id = 1;
+  string faculty_id = 2;
+  string faculty_name = 3;
+  int32 course = 4;
+  repeated string groups = 5;
+  repeated CoursePlanDiscipline disciplines = 6;
+  string plan_id = 7;
+  int32 semester = 8;
+}
+
+message CoursePlanDiscipline {
+  string id = 1;
+  string subject_id = 2;
+  string subject_name = 3;
+  int32 department_id = 4;
+  contract.schedula.enum.EventType type = 5;
+  int32 planned_hours = 6;
+  int32 hours_per_class = 7;
+  string subgroup = 8;
+}
+
 message FacultySaveRequest { Faculty faculty = 1; }
 message FacultySaveResponse { Faculty faculty = 1; }
 message CoursePlanSaveRequest { CoursePlan plan = 1; CoursePlan second_plan = 2; }

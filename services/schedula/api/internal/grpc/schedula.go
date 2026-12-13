@@ -113,6 +113,10 @@ func (h *Handler) HolidayFetch(ctx context.Context, req *connect.Request[rpc.Hol
 
 func (h *Handler) CatalogFetch(ctx context.Context, req *connect.Request[rpc.CatalogFetchRequest]) (*connect.Response[rpc.CatalogFetchResponse], error) {
 	actor := actorFromContext(ctx)
+	filtered := req.Msg.CoursePlan != nil || req.Msg.DepartmentId != 0
+	if filtered && (req.Msg.DepartmentRoomsOnly || req.Msg.Projection != rpc.CatalogProjection_CATALOG_PROJECTION_SUBJECTS) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("фильтры дисциплин доступны только для SUBJECTS"))
+	}
 	if req.Msg.GetDepartmentRoomsOnly() {
 		if err := require(actor.CanReadRoomDirectory); err != nil {
 			return nil, err
@@ -123,11 +127,11 @@ func (h *Handler) CatalogFetch(ctx context.Context, req *connect.Request[rpc.Cat
 		}
 		return connect.NewResponse(&rpc.CatalogFetchResponse{DepartmentRooms: rooms}), nil
 	}
-	if err := require(actor.CanReadCatalog()); err != nil {
+	if err := require(actor.CanReadCatalog() && (req.Msg.CoursePlan == nil || actor.CanEdit)); err != nil {
 		return nil, err
 	}
-	if projection := req.Msg.GetProjection(); projection != rpc.CatalogProjection_CATALOG_PROJECTION_UNSPECIFIED {
-		result, err := h.service.ProjectCatalog(ctx, actor, projection)
+	if req.Msg.Projection != rpc.CatalogProjection_CATALOG_PROJECTION_UNSPECIFIED {
+		result, err := h.service.ProjectCatalog(ctx, actor, req.Msg)
 		if err != nil {
 			return nil, h.rpcError(ctx, err)
 		}
