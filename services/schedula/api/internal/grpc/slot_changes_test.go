@@ -12,6 +12,33 @@ import (
 	rpc "fesmu/contract/schedula/service"
 )
 
+func TestProposalSlotsStayWithinTeachingDay(t *testing.T) {
+	ctx := t.Context()
+	client, as, _ := plannerFixture(t)
+	const day = "2026-12-07"
+	details := &pb.EventInput{
+		TermId: "term", SubjectId: "subject", Type: enums.EventType_EVENT_TYPE_EXAM,
+		Audiences: []*pb.Audience{{Group: "301", Course: 3}}, InstructorId: "teacher",
+		DurationMinutes: 90, RoomId: "a",
+	}
+	slots, err := client.SlotsFetch(ctx, signed(&rpc.SlotsFetchRequest{Details: details, DateFrom: day, DateTo: day, ForProposal: true}, as("tester")))
+	if err != nil || len(slots.Msg.Slots) != 12 || slots.Msg.Slots[0].StartMinute != 510 {
+		t.Fatalf("daytime options: %v, %v", slots, err)
+	}
+	for _, slot := range slots.Msg.Slots {
+		if slot.StartMinute < 510 || slot.StartMinute+slot.DurationMinutes > 1335 {
+			t.Fatalf("outside teaching day: %v", slot)
+		}
+	}
+	details.Date, details.StartMinute = day, new(int32(0))
+	change, err := client.ChangeCreate(ctx, signed(&rpc.ChangeCreateRequest{Type: enums.ChangeType_CHANGE_TYPE_SLOT, SlotDetails: details, Reason: "Экзамен"}, as("tester")))
+	if err != nil || change.Msg.Change != nil || !slices.ContainsFunc(change.Msg.Issues, func(issue *pb.Issue) bool {
+		return issue.Type == enums.IssueType_ISSUE_TYPE_TIME
+	}) {
+		t.Fatalf("night proposal: %v, %v", change, err)
+	}
+}
+
 func TestSlotChangeReview(t *testing.T) {
 	ctx := t.Context()
 	db := testDatabase(t)(t)

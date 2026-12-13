@@ -16,6 +16,7 @@ import (
 type slotScope struct {
 	includeDrafts      bool
 	departmentMove     bool
+	proposal           bool
 	groupBreak         bool
 	hideDraftConflicts bool
 }
@@ -192,6 +193,9 @@ func (c catalog) availableSlots(details, original models.Event, from, to time.Ti
 			dailyStarts = preferredStarts
 		}
 		for _, start := range dailyStarts {
+			if scope.proposal && !withinTeachingDay(start, details.DurationMinutes) {
+				continue
+			}
 			for _, room := range rooms {
 				if start < room.OpensAt || start+details.DurationMinutes > room.ClosesAt ||
 					(original.Timed() && day.Equal(*original.Date) && start == *original.StartMinute && room.ID == original.Room.ID) {
@@ -230,6 +234,10 @@ func (c catalog) availableSlots(details, original models.Event, from, to time.Ti
 		result.Issues = []*pb.Issue{{Type: scheduleenum.IssueType_ISSUE_TYPE_AVAILABILITY, Message: "Нет площадок с подходящими часами работы"}}
 	}
 	return result
+}
+
+func withinTeachingDay(start, duration int32) bool {
+	return start >= dayStart && start <= dayEnd-duration
 }
 
 func academicStarts(duration int32) []int32 {

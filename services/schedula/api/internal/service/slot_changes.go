@@ -29,7 +29,7 @@ func IsSlotEventType(kind scheduleenum.EventType) bool {
 }
 
 func slotProposalScope(hideDraftConflicts bool) slotScope {
-	return slotScope{includeDrafts: true, groupBreak: true, hideDraftConflicts: hideDraftConflicts}
+	return slotScope{includeDrafts: true, groupBreak: true, proposal: true, hideDraftConflicts: hideDraftConflicts}
 }
 
 func slotAttendance(requested int32, roster placementAttendance) int32 {

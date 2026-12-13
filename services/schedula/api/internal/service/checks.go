@@ -85,7 +85,7 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, scope slot
 			add(scheduleenum.IssueType_ISSUE_TYPE_INSTRUCTOR, problem, nil)
 		}
 	}
-	if scope.departmentMove && (start < dayStart || end > dayEnd) {
+	if (scope.departmentMove || scope.proposal) && !withinTeachingDay(start, event.DurationMinutes) {
 		add(scheduleenum.IssueType_ISSUE_TYPE_TIME, "Занятие выходит за границы учебного дня", nil)
 	}
 	if physicalRoom {
