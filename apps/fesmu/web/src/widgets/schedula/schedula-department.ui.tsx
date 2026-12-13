@@ -34,14 +34,13 @@ const eventResources = (e: Event, kind: Kind) => {
     return ids.length ? ids : primary ? [primary] : [];
 };
 const assigned = (lesson: DepartmentLesson, kind: Kind) => [...new Set(lesson.events.flatMap(e => eventResources(e, kind)))];
-const count = (l: DepartmentLesson) => kinds.filter(k => l.events.every(e => eventResources(e, k).length)).length;
+const fullyAssigned = (l: DepartmentLesson) => kinds.every(k => l.events.every(e => eventResources(e, k).length));
 const lessonTime = (e: Event) => (e.recurrence ? weekdays[weekdayOf(e.details!.date)] : dateLabel(e.details!.date)) + " · " + eventTime(e);
 const occupiedIds = (b: BusyInterval, k: Kind) => {
     const ids = k === "roomId" ? b.roomIds : b.instructorIds;
     return ids.length ? ids : b[k] ? [b[k]] : [];
 };
 const dragType = "application/x-schedula-department-resource";
-const sectionLabels = ["Без назначений", "Осталось одно назначение", "Аудитория и преподаватель назначены"];
 const toneLabels = { green: "Минимум окон", yellow: "Больше окон", red: "Недоступно" };
 const toneOrder = { green: 0, yellow: 1, red: 2 };
 
@@ -108,6 +107,12 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
         return weekdayOf(first.details!.date) - weekdayOf(second.details!.date) || first.details!.startMinute! - second.details!.startMinute! ||
             (first.subject?.name ?? "").localeCompare(second.subject?.name ?? "", "ru") || keyOf(a).localeCompare(keyOf(b));
     });
+    const pending: DepartmentLesson[] = [], complete: DepartmentLesson[] = [];
+    for (const lesson of lessons) (fullyAssigned(lesson) ? complete : pending).push(lesson);
+    const sections = [
+        { title: "Требуют назначения", rows: pending },
+        { title: "Аудитория и преподаватель назначены", rows: complete },
+    ];
     const current = lessons.find(l => keyOf(l) === params.get("lesson")) ?? lessons[0];
     const focused = usePlannerQuery(schedulaClient.departmentBoardFetch, chart && termId && current
         ? { departmentId: dep, termId, minBreak, lessonId: keyOf(current) } : undefined, retry);
@@ -236,7 +241,7 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
     const retryBoard = () => { if (meta?.error) setMetaRetry(v => v + 1); else setRetry(v => v + 1); };
     return <>
         <div className="stage-heading"><div><small>{term?.name}</small><h1>Шахматка</h1>
-            {board && <p>Аудитория и преподаватель назначены для {lessons.filter(l => count(l) === 2).length} из {lessons.length} занятий.</p>}</div>
+            {board && <p>Аудитория и преподаватель назначены для {complete.length} из {lessons.length} занятий.</p>}</div>
             {allowed.length > 1 && <SchedulaSelect label="Кафедра" value={dep} disabled={busy}
                 options={departments.filter(d => allowed.includes(d.value))}
                 onChange={department => { setPicked(undefined); setChooser(undefined); setError(""); update({ department: String(department), lesson: "" }); }} />}</div>
@@ -265,9 +270,9 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                     <p>Отдел расписания указывает дату и время в календаре.</p>
                     {untimed.map(e => <p key={e.id}>{e.subject?.name} · {e.details?.audiences.map(audienceName).join(", ")}</p>)}
                 </section>}
-                {[1, 0, 2].map(n => lessons.some(l => count(l) === n) && <section key={n}><h3>{sectionLabels[n]}</h3>
+                {sections.map(({ title, rows }) => rows.length > 0 && <section key={title}><h3>{title}</h3>
                     {[Recurrence.EVEN, Recurrence.ODD, Recurrence.WEEKLY, Recurrence.UNSPECIFIED].map(r => {
-                        const group = lessons.filter(l => count(l) === n && l.events[0].recurrence === r);
+                        const group = rows.filter(l => l.events[0].recurrence === r);
                         return group.length > 0 && <div key={r}><h4>{weekName(r) ?? "Разовые занятия"}</h4>{group.map(l => {
                             const event = l.events.find(e => weekMatches(e.details!.date, term!.dateFrom, rhythm))!;
                             return <div className="stage-assignment" key={keyOf(l)}>{target(l, "roomId")}
