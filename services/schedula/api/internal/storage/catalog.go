@@ -55,8 +55,15 @@ func (s *Storage) Term(ctx context.Context, id string) (models.Term, error) {
 	return term, err
 }
 
+func (s *Storage) SeparateArchives(ctx context.Context, ids []string, year models.Term) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	return s.db.WithContext(ctx).Exec("UPDATE terms SET separate_archive = true WHERE id IN ? AND academic_year = 0 AND date_from >= ? AND date_to <= ?", ids, year.DateFrom, year.DateTo).Error
+}
+
 func (s *Storage) Terms(ctx context.Context, day time.Time) ([]models.Term, error) {
-	query := s.db.WithContext(ctx)
+	query := s.db.WithContext(ctx).Where("NOT separate_archive")
 	if !day.IsZero() {
 		query = query.Where("date_from <= ? AND date_to >= ?", day, day)
 	}
@@ -66,7 +73,7 @@ func (s *Storage) Terms(ctx context.Context, day time.Time) ([]models.Term, erro
 }
 
 func (s *Storage) FirstTermInRange(ctx context.Context, from, to time.Time) (models.Term, error) {
-	return firstTermInRange(s.db.WithContext(ctx), from, to)
+	return firstTermInRange(s.db.WithContext(ctx).Where("NOT separate_archive"), from, to)
 }
 
 func firstTermInRange(query *gorm.DB, from, to time.Time) (models.Term, error) {

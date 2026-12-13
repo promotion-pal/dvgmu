@@ -538,6 +538,7 @@ message WorkloadItem {
   string faculty_name = 19;
   int32 department_id = 21;
   string discipline_id = 22;
+  int32 semester = 23;
 }
 
 message WorkloadFetchRequest {
@@ -765,6 +766,7 @@ message CoursePlan {
   repeated string groups = 8;
   repeated CourseDiscipline disciplines = 9;
   repeated CoursePeriod calendar = 10;
+  int32 semester = 12;
 }
 
 message CourseDiscipline {
@@ -796,8 +798,8 @@ message CoursePlanFetchResponse {
 }
 message FacultySaveRequest { Faculty faculty = 1; }
 message FacultySaveResponse { Faculty faculty = 1; }
-message CoursePlanSaveRequest { CoursePlan plan = 1; }
-message CoursePlanSaveResponse { CoursePlan plan = 1; }
+message CoursePlanSaveRequest { CoursePlan plan = 1; CoursePlan second_plan = 2; }
+message CoursePlanSaveResponse { CoursePlan plan = 1; CoursePlan second_plan = 2; }
 
 message CoursePlanDeleteRequest {
   string plan_id = 1;
@@ -862,6 +864,7 @@ message DepartmentBoardFetchRequest {
   bool omit_occupied = 5;
   string lesson_id = 6;
   bool makeups_only = 7;
+  int32 semester = 8;
 }
 
 message ResourceOption {
@@ -900,6 +903,9 @@ message DepartmentBoardFetchResponse {
   repeated contract.schedula.entity.Event published_events = 6;
   repeated contract.schedula.entity.Event makeups = 7;
   repeated int32 academic_durations = 8;
+  int32 academic_year = 9;
+  string semester_from = 10;
+  string semester_to = 11;
 }
 
 message DepartmentAssignRequest {
@@ -945,6 +951,7 @@ message DepartmentMakeupRequest {
   int32 start_minute = 8;
   int32 hours = 9;
   string confirmation = 10;
+  int32 semester = 11;
   int32 grid_week = 12;
   repeated int32 grid_starts = 13;
 }

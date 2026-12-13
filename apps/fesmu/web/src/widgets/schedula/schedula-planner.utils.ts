@@ -1,9 +1,46 @@
 import { Recurrence } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
-import type { Audience, Event, Subject } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
-import type { DayGap, ResourceOption, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
-import { eventInstructors, eventTime as formatEventTime } from "./schedula.utils";
+import type { Audience, Event, Subject, Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
+import type { Cycle, DayGap, ResourceOption, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import { academicYearSemesters } from "./schedula-terms.utils";
+import { eventInstructors, eventTime as formatEventTime, scheduleDate, today } from "./schedula.utils";
 
 export { TEACHING_DEPARTMENT_OPTIONS as departments } from "@/shared/config/departments";
+
+export const plannerSemesters = [
+    { value: "1", label: "1-й семестр" },
+    { value: "2", label: "2-й семестр" },
+];
+
+export function plannerPeriod(terms: Term[], params: URLSearchParams) {
+    const date = scheduleDate(params.get("from") ?? undefined) ?? today();
+    const cycleTerm = params.get("tab") === "cycles" ? terms.find(t => t.id === params.get("cycleTerm")) : undefined;
+    const term = cycleTerm ?? terms.find(t => t.id === params.get("workload")) ??
+        terms.find(t => t.dateFrom <= date && date <= t.dateTo) ?? terms.at(-1);
+    const periods = term?.academicYear ? academicYearSemesters(term.academicYear) : undefined;
+    const requested = params.get("semester");
+    const semester = !periods ? 0 : requested === "1" || requested === "2" ? Number(requested)
+        : periods.spring.dateFrom <= date && date <= periods.spring.dateTo ? 2 : 1;
+    const period = semester === 1 ? periods?.autumn : periods?.spring;
+    const includesWorkload = (item: WorkloadItem) => !period || (item.semester ? item.semester === semester :
+        item.dateFrom <= period.dateTo && period.dateFrom <= item.dateTo);
+    const workload = (items: WorkloadItem[]) => !period ? items : items.filter(includesWorkload).map(item =>
+        item.semester ? item : {
+            ...item,
+            dateFrom: item.dateFrom < period.dateFrom ? period.dateFrom : item.dateFrom,
+            dateTo: item.dateTo > period.dateTo ? period.dateTo : item.dateTo,
+        });
+    const includesCycle = (cycle: Cycle) => !period || (cycle.workloads.some(item => item.semester)
+        ? cycle.workloads.every(includesWorkload)
+        : cycle.days.some(({ event }) => event?.details && period.dateFrom <= event.details.date && event.details.date <= period.dateTo));
+    return { term, semester, workload, includesWorkload, includesCycle };
+}
+
+export function changePlannerPeriod(workload: string, semester = "") {
+    return {
+        workload, semester, workloadItem: "", stream: "", gridGroup: "", seriesFrom: "", seriesTo: "",
+        cycleTerm: "", cycleWorkload: "", cycle: "", lesson: "", chartDate: "", makeupWeek: "",
+    };
+}
 
 export function departmentSubjectOptions(subjects: Subject[], department: number) {
     return subjects.filter(s => !s.departmentId || s.departmentId === department)

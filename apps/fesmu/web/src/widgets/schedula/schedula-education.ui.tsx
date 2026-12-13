@@ -20,8 +20,8 @@ import { SchedulaDateField } from "./schedula-date-field.ui";
 import { schedulaClient } from "./schedula.api";
 import { useSchedulaWorkload } from "./schedula.fn";
 import { usePlannerQuery } from "./schedula-planner.fn";
-import { audienceName, departments, eventTime, placementDateLabel, placementGapRows, readRhythm, removalAssignmentWarning, roomCapacityLabel, weekdays, weekName, weeks, windowLength, workloadAudienceFilter } from "./schedula-planner.utils";
-import { dateLabel, eventTypes, readTime, roomLabel, scheduleDate, timeLabel, today, workloadDragType, workloadFacultyFilter } from "./schedula.utils";
+import { audienceName, changePlannerPeriod, departments, eventTime, plannerPeriod, plannerSemesters, placementDateLabel, placementGapRows, readRhythm, removalAssignmentWarning, roomCapacityLabel, weekdays, weekName, weeks, windowLength, workloadAudienceFilter } from "./schedula-planner.utils";
+import { dateLabel, eventTypes, readTime, roomLabel, scheduleDate, timeLabel, today, workloadDragType, workloadFacultyFilter, workloadSearch } from "./schedula.utils";
 import { SchedulaLecture } from "./schedula-lecture.ui";
 import { selectedLectureRows, workloadRemaining } from "./schedula-lecture.utils";
 import { customPlacementStart, selectedPlacementDates, shouldRefreshPlacement } from "./schedula-placement.utils";
@@ -34,7 +34,7 @@ interface Props {
     update: (values: Record<string, string | string[]>) => void;
     canEditCatalog: boolean;
     canPublish: boolean;
-    openDepartment?: (event: Event) => void;
+    openDepartment?: (event: Event, semester: number) => void;
 }
 type Drop = { id: string; weekday: number; start: number; token: string };
 
@@ -42,9 +42,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     const [version, setVersion] = useState(0);
     const catalog = usePlannerQuery(schedulaClient.catalogFetch, { summaryOnly: true, projection: CatalogProjection.PLANNER }, version);
     const terms = catalog?.data?.catalog?.terms ?? [];
-    const referenceDate = scheduleDate(params.get("from") ?? undefined) ?? today();
-    const term = terms.find(t => t.id === params.get("workload")) ??
-        terms.find(t => t.dateFrom <= referenceDate && referenceDate <= t.dateTo) ?? terms.at(-1);
+    const { term, semester, workload } = plannerPeriod(terms, params);
     const { state, loading, version: workloadVersion, reload } = useSchedulaWorkload(term?.id);
     const [subject, setSubject] = useState("");
     const [collapsed, setCollapsed] = useState("");
@@ -57,8 +55,8 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     const subjects = new Map(catalog?.data?.catalog?.subjects.map(s => [s.id, s]));
     const label = (item: WorkloadItem) => subjects.get(item.subjectId)?.name ?? item.subjectId;
     const departmentFor = (item: WorkloadItem) => item.departmentId || subjects.get(item.subjectId)?.departmentId || 0;
-    const workloadKey = (item: WorkloadItem) => item.type === EventType.LECTURE ? JSON.stringify([item.subjectId, departmentFor(item)]) : item.id;
-    const items = state?.items?.filter(i => !isCycleType(i.type)) ?? [];
+    const workloadKey = (item: WorkloadItem) => item.type === EventType.LECTURE ? JSON.stringify([item.subjectId, departmentFor(item), item.semester]) : item.id;
+    const items = workload(state?.items ?? []).filter(i => !isCycleType(i.type));
     const { options: faculties, rows: facultyRows } = workloadFacultyFilter(items, faculty);
     const { courses, groups, rows: groupRows } = workloadAudienceFilter(facultyRows, course, groupFilter);
     const rows = groupRows.filter(i => !subject || i.subjectId === subject);
@@ -85,10 +83,10 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
         setCollapsed("");
         update({ workload: row.termId, workloadItem: row.id, stream: "", gridGroup: "" });
     };
-    const selectTerm = (id?: string) => {
+    const selectTerm = (id?: string, value?: string) => {
         if (!id) return;
         setFaculty(""); setCourse(""); setSubject(""); setGroupFilter(""); setDrop(undefined);
-        update({ workload: id, workloadItem: "", stream: "", gridGroup: "", seriesFrom: "" });
+        update(changePlannerPeriod(id, value));
     };
     const onDrop = (id: string, weekday: number, start: number) => {
         const row = rows.find(i => i.id === id);
@@ -101,16 +99,18 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
         <div className="stage-heading"><div><small>{term?.name}</small><h1>Сетка занятий групп</h1>
             <p>Выберите нагрузку и поставьте занятие на свободное время группы.</p></div>
             <div className="stage-tools">
-                {canEditCatalog && <Link to={ROUTE.SCHEDULA_TERMS}>Семестры и праздники</Link>}
+                {canEditCatalog && <Link to={{ pathname: ROUTE.SCHEDULA_TERMS, search: workloadSearch("", term?.id) }}>Учебные годы и праздники</Link>}
                 <SchedulaRemote initialDate={params.get("from") ?? today()} canPublish={canPublish} onSaved={reload} />
             </div></div>
         {catalog?.error || state?.error ? <CommonServiceError service="schedula" hint={catalog?.error ?? state?.error}
             onRetry={catalog?.error ? () => setVersion(v => v + 1) : reload} /> :
-            !catalog?.data ? <p role="status">Загружаем справочники…</p> : !term ? <p>Нет настроенных семестров.</p> :
+            !catalog?.data ? <p role="status">Загружаем справочники…</p> : !term ? <p>Нет настроенных учебных годов.</p> :
             <div className="stage-layout"><aside className="stage-panel">
                 <h2>Нагрузка семестра</h2>
                 <div className="mt-2 grid gap-2">
-                    <CommonFilterSelect compact searchable label="Семестр" value={term.id} options={terms.map(t => ({ value: t.id, label: t.name }))} onChange={selectTerm} />
+                    <CommonFilterSelect compact searchable label="Учебный год" value={term.id} options={terms.map(t => ({ value: t.id, label: t.name }))} onChange={selectTerm} />
+                    {semester > 0 && <CommonFilterSelect compact searchable label="Семестр" value={String(semester)} options={plannerSemesters}
+                        onChange={value => selectTerm(term.id, value)} />}
                     {faculties.length > 0 && <CommonFilterSelect compact searchable label="Факультет" value={faculty || undefined} allLabel="Все факультеты"
                         options={faculties}
                         onChange={value => { setFaculty(value ?? ""); setCourse(""); setGroupFilter(""); setSubject(""); }} />}
@@ -134,7 +134,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                         draggable={(!isLecture || !!active && selectedRows.length > 0) && workloadRemaining(dragItem) >= dragItem.hoursPerClass}
                         onDragStart={e => e.dataTransfer.setData(workloadDragType, dragItem.id)}
                         onClick={() => { setDrop(undefined); if (isLecture && active) setCollapsed(expanded ? key : ""); else select(i); }}>
-                        <small>{eventTypes[i.type]}{!isLecture && ` · ${i.hoursPerClass} ак. ч.`}</small>
+                        <small>{eventTypes[i.type]}{semester > 0 && !i.semester && " · ручная нагрузка"}{!isLecture && ` · ${i.hoursPerClass} ак. ч.`}</small>
                         <strong className="flex items-center justify-between gap-2">{label(i)}{isLecture && <ChevronDownIcon aria-hidden className={expanded ? "size-4 shrink-0 rotate-180" : "size-4 shrink-0"} />}</strong>
                         {!isLecture && <><span>{i.audiences.map(audienceName).join(", ")}</span><small>Остаток {workloadRemaining(i)} из {i.plannedHours} ак. ч.</small></>}
                     </button>{expanded && <div id={groupsId}><SchedulaLecture lecture={i} choices={choices} selected={selectedRows} date={startDate}
@@ -143,7 +143,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                             update({ workloadItem: next[0]?.id ?? selected.id, stream: next.map(row => row.id).join(",") });
                         }} /></div>}</div>;
                 })}</div>
-            </aside>{gridItem && selected ? <GroupGrid key={[gridItem.id, selectedRows.map(i => i.id).join(","), drop?.token].join("/")} gridHeading={gridHeading}
+            </aside>{gridItem && selected ? <GroupGrid key={[semester, gridItem.id, selectedRows.map(i => i.id).join(","), drop?.token].join("/")} gridHeading={gridHeading}
                 item={gridItem} members={members} hasSelection={!!selectedRows.length} lower={lower} upper={upper} date={startDate} selectedDate={date} termStart={term.dateFrom}
                 title={label(gridItem)} params={params} update={update} department={departmentFor(gridItem)}
                 drop={drop?.id === gridItem.id ? drop : undefined} onDrop={onDrop}
@@ -151,7 +151,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                 onSaved={() => {
                     if (selected !== requested) update({ workload: selected.termId, workloadItem: selected.id, stream: "" });
                     setDrop(undefined); reload();
-                }} openDepartment={openDepartment} allowed={allowed} /> :
+                }} openDepartment={openDepartment && (event => openDepartment(event, semester))} allowed={allowed} /> :
                 <p role="status">{state ? "Нет позиций нагрузки по выбранным условиям." : "Загружаем нагрузку…"}</p>}</div>}
     </>;
 }
@@ -183,7 +183,7 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
     item: WorkloadItem; members: WorkloadItem[]; hasSelection: boolean; lower: string; upper: string; date: string; selectedDate: string; termStart: string;
     title: string; department: number;
     loadingWorkload: boolean; workloadVersion: number; reloadWorkload: () => void; canPublish: boolean;
-    drop?: Drop; onDrop: (id: string, weekday: number, start: number) => void; onSaved: () => void; openDepartment: Props["openDepartment"];
+    drop?: Drop; onDrop: (id: string, weekday: number, start: number) => void; onSaved: () => void; openDepartment?: (event: Event) => void;
 }) {
     const audiences = members.flatMap(i => i.audiences);
     const groups = [...new Set(audiences.map(a => a.group))];

@@ -9,6 +9,8 @@ message Term {
   string name = 2;
   string date_from = 3;
   string date_to = 4;
+  int32 academic_year = 5;
+  bool public_archive = 6;
 }
 
 message Subject {

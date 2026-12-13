@@ -68,9 +68,9 @@ export function SchedulaPlanner() {
                     options={departments.filter(d => allowed.includes(d.value))} />}</div>
             <SchedulaChangeQueue key={department ? dep : 0} departmentId={department ? dep : 0} />
         </section> : cycles ? <SchedulaCycles params={params} update={update} departmentId={department ? cycleDepartment : undefined} allowed={cycleDepartments} /> :
-            department ? <SchedulaDepartment key={makeups ? "makeups" : "assignments"} departmentId={dep} departments={allowed} params={params} update={update} /> :
+            department ? <SchedulaDepartment key={[makeups, params.get("workload"), params.get("semester")].join("/")} departmentId={dep} departments={allowed} params={params} update={update} /> :
             <SchedulaEducation allowed={allowed} params={params} update={update} canPublish={permissions.canPublish} canEditCatalog={permissions.canEditCatalog}
-                openDepartment={allowed.length ? event => update({ stage: "department", tab: "", department: String(event.departmentId),
+                openDepartment={allowed.length ? (event, semester) => update({ semester: semester ? String(semester) : "", stage: "department", tab: "", department: String(event.departmentId),
                     lesson: event.seriesId || event.id, workload: event.details!.termId, chartDate: event.details!.date, departmentWeeks: "", view: "resources" }) : undefined} />}
     </main>;
 }

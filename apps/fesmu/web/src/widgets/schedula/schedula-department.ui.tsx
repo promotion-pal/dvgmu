@@ -15,8 +15,8 @@ import { RadioGroup, RadioGroupItem } from "./schedula-radio-group.ui";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { schedulaClient } from "./schedula.api";
 import { usePlannerQuery } from "./schedula-planner.fn";
-import { audienceName, availableDepartmentResources, departments, eventTime, readRhythm, roomCapacityLabel, weekMatches, weekName, weekdays, weekdayOf, weeks, windowLength } from "./schedula-planner.utils";
-import { dateLabel, eventTypes, roomLabel, timeLabel, today } from "./schedula.utils";
+import { audienceName, availableDepartmentResources, changePlannerPeriod, departments, eventTime, plannerPeriod, plannerSemesters, readRhythm, roomCapacityLabel, weekMatches, weekName, weekdays, weekdayOf, weeks, windowLength } from "./schedula-planner.utils";
+import { dateLabel, eventTypes, roomLabel, timeLabel } from "./schedula.utils";
 import { SchedulaRoomAllocations } from "./schedula-room-allocations.ui";
 import { SchedulaSelect } from "./schedula-select.ui";
 import { SchedulaMakeups } from "./schedula-makeups.ui";
@@ -94,13 +94,12 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
     const makeups = params.get("tab") === "makeups";
     const chart = !makeups && params.get("view") === "resources";
     const availableOnly = params.get("availableResources") === "1";
-    const termID = params.get("workload") ?? "";
     const meta = usePlannerQuery(schedulaClient.departmentBoardFetch, { departmentId: dep, minBreak: 10, termsOnly: true }, metaRetry);
     const terms = meta?.data?.terms ?? [];
-    const term = terms.find(t => t.id === termID) ?? terms.find(t => t.dateFrom <= today() && today() <= t.dateTo) ?? terms.at(-1);
+    const { term, semester } = plannerPeriod(terms, params);
     const termId = term?.id;
     const state = usePlannerQuery(schedulaClient.departmentBoardFetch, termId
-        ? { departmentId: dep, termId, minBreak: chart ? listBreak : minBreak, omitOccupied: true, makeupsOnly: makeups } : undefined, retry);
+        ? { departmentId: dep, termId, semester, minBreak: chart ? listBreak : minBreak, omitOccupied: true, makeupsOnly: makeups } : undefined, retry);
     const board = state?.data;
     const visible = (e: Event) => weekMatches(e.details!.date, term!.dateFrom, rhythm);
     const untimed = (board?.lessons ?? []).flatMap(l => l.events.filter(e => e.details?.startMinute === undefined));
@@ -117,7 +116,7 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
     ];
     const current = lessons.find(l => keyOf(l) === params.get("lesson")) ?? lessons[0];
     const focused = usePlannerQuery(schedulaClient.departmentBoardFetch, chart && termId && current
-        ? { departmentId: dep, termId, minBreak, lessonId: keyOf(current) } : undefined, retry);
+        ? { departmentId: dep, termId, semester, minBreak, lessonId: keyOf(current) } : undefined, retry);
     const chartBoard = focused?.version === retry ? focused.data : undefined;
     const chartLesson = current && chartBoard?.lessons.find(l => keyOf(l) === keyOf(current));
     const activeBoard = chartBoard ?? board;
@@ -144,7 +143,7 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
     };
     const capacity = (id: string) => roomCapacityLabel(activeBoard?.rooms.find(r => r.id === id)?.capacity);
     const request = (lesson: DepartmentLesson, kind: Kind, ids: string[]) => ({
-        board: { departmentId: dep, termId, minBreak }, members: lesson.events.map(e => ({ id: e.id, revision: e.revision })),
+        board: { departmentId: dep, termId, semester, minBreak }, members: lesson.events.map(e => ({ id: e.id, revision: e.revision })),
         resource: { case: kind === "roomId" ? "rooms" as const : "instructors" as const, value: { ids } },
         visibleWeeks: Recurrence.WEEKLY,
     });
@@ -247,14 +246,18 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
             setPicked(undefined); setChooser(undefined); setError("");
             update({ department: String(department), lesson: "", makeupTeacher: "", makeupRoom: "" });
         }} />;
-    const termSelect = <SchedulaSelect label="Семестр" value={termId} disabled={makeups && busy}
-        onChange={workload => update({ workload, lesson: "", makeupWeek: "", makeupGridWeek: "", makeupDay: "" })}
-        options={terms.map(t => ({ value: t.id, label: t.name }))} />;
+    const termSelect = <>
+        <SchedulaSelect label="Учебный год" value={termId} disabled={busy}
+            onChange={workload => update(changePlannerPeriod(workload))}
+            options={terms.map(t => ({ value: t.id, label: t.name }))} />
+        {term && semester > 0 && <SchedulaSelect label="Семестр" value={String(semester)} disabled={busy}
+            onChange={value => update(changePlannerPeriod(term.id, value))} options={plannerSemesters} />}
+    </>;
     const boardState = state?.error || meta?.error ? <CommonServiceError service="schedula" hint={state?.error ?? meta?.error} onRetry={retryBoard} /> :
-        meta?.data && !terms.length ? <p>Нет настроенных семестров.</p> : !board ? <p role="status">Загружаем пары и занятость…</p> : null;
+        meta?.data && !terms.length ? <p>Нет настроенных учебных годов.</p> : !board ? <p role="status">Загружаем пары и занятость…</p> : null;
     if (makeups) return <>
         <div className="stage-heading"><h1>Отработки</h1><div className="stage-tools">{termSelect}{departmentSelect}</div></div>
-        {boardState ?? (term && board && <SchedulaMakeups key={dep + "/" + term.id} board={board} departmentId={dep} term={term} params={params}
+        {boardState ?? (term && board && <SchedulaMakeups key={dep + "/" + term.id} board={board} departmentId={dep} term={term} semester={semester} params={params}
             update={update} busy={busy} setBusy={setBusy} version={retry} reload={retryBoard} />)}
     </>;
     return <>

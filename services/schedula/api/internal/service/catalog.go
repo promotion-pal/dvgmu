@@ -224,7 +224,10 @@ func (s *Service) saveCatalog(ctx context.Context, input *pb.Catalog) (storage.C
 		if !named(in.Id, in.Name) {
 			return storage.Catalog{}, invalid("укажите код и название семестра")
 		}
-		rows.Terms = append(rows.Terms, models.Term{ID: in.Id, Name: in.Name, DateFrom: from, DateTo: to})
+		if y := in.AcademicYear; y != 0 && (y < 1900 || y > 9998 || int(y) != from.Year() || from.Month() != time.September || from.Day() != 1 || !to.Equal(from.AddDate(1, 0, -1))) {
+			return storage.Catalog{}, invalid("учебный год должен начинаться 1 сентября и завершаться 31 августа следующего года")
+		}
+		rows.Terms = append(rows.Terms, models.Term{ID: in.Id, AcademicYear: in.AcademicYear, Name: in.Name, DateFrom: from, DateTo: to})
 	}
 	for _, in := range input.Subjects {
 		if !named(in.GetId(), in.GetName()) {
@@ -313,6 +316,27 @@ func (s *Service) saveCatalog(ctx context.Context, input *pb.Catalog) (storage.C
 			}
 			if !saved {
 				return planConflict("дисциплина изменилась или удалена, обновите справочник")
+			}
+		}
+		if len(rows.Terms) > 0 {
+			existing, err := tx.Terms(ctx, time.Time{})
+			if err != nil {
+				return err
+			}
+			for _, next := range rows.Terms {
+				if next.AcademicYear != 0 {
+					if slices.Contains(s.publicArchiveTerms, next.ID) {
+						return invalid("публичный архив не может быть учебным годом")
+					}
+					if err := tx.SeparateArchives(ctx, s.publicArchiveTerms, next); err != nil {
+						return err
+					}
+				}
+				for _, prev := range existing {
+					if prev.ID == next.ID && prev.AcademicYear != next.AcademicYear {
+						return invalid("нельзя менять учебный год сохранённого периода")
+					}
+				}
 			}
 		}
 		previouslyCovered, err := tx.HolidaysInTerms(ctx, rows.Terms)
@@ -609,6 +633,11 @@ func (s *Service) Catalog(ctx context.Context, canEdit bool) (*pb.Catalog, error
 		return nil, err
 	}
 	result := &pb.Catalog{Terms: termsProto(c.Terms), Subjects: catalogSubjects(c.Subjects)}
+	if canEdit {
+		for _, t := range result.Terms {
+			t.PublicArchive = slices.Contains(s.publicArchiveTerms, t.Id)
+		}
+	}
 	for _, site := range c.Sites {
 		result.Sites = append(result.Sites, siteProto(site))
 	}
@@ -646,7 +675,7 @@ func termsProto(terms []models.Term) []*pb.Term {
 	var result []*pb.Term
 	for _, term := range terms {
 		result = append(result, &pb.Term{
-			Id: term.ID, Name: term.Name, DateFrom: term.DateFrom.Format(time.DateOnly), DateTo: term.DateTo.Format(time.DateOnly),
+			Id: term.ID, AcademicYear: term.AcademicYear, Name: term.Name, DateFrom: term.DateFrom.Format(time.DateOnly), DateTo: term.DateTo.Format(time.DateOnly),
 		})
 	}
 	return result

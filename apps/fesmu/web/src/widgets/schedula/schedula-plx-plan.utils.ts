@@ -1,8 +1,46 @@
 import { EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { CoursePlan } from "@fesmu/contract/schedula/service/schedula.service_pb";
-import type { Subject } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
-import type { PlxHours, PlxOption } from "./schedula-plx.utils";
+import type { Subject, Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
+import type { PlxHours, PlxOption, PlxPlan, PlxSemester } from "./schedula-plx.utils";
+import { addDays } from "./schedula.utils";
 import { sourceDepartmentChoices } from "./schedula-subject-import.utils";
+
+type PlanTerm = Pick<Term, "academicYear" | "dateFrom" | "dateTo">;
+
+export function availablePlxSemesters(plan: PlxPlan, term: PlanTerm) {
+    if (term.academicYear && plan.academicYear !== `${term.academicYear}-${term.academicYear + 1}`) return [];
+    return plan.semesters.filter(item => {
+        const end = item.dateTo ?? item.lastCalendarDate;
+        if (term.academicYear) return item.dateFrom >= term.dateFrom && end <= term.dateTo;
+        return item.dateFrom <= term.dateTo && term.dateFrom <= end;
+    });
+}
+
+export function plxSemesterHours(semester: PlxSemester, options: Record<string, string>) {
+    return [...semester.required, ...semester.optional.flatMap(subject =>
+        subject.variants.find(variant => variant.code === options[`${semester.semester}:${subject.code}`])?.hours ?? [])];
+}
+
+export function planDates(term: PlanTerm, semester: number, source?: PlxSemester, other?: CoursePlan) {
+    if (source) {
+        const end = source.dateTo ?? source.lastCalendarDate;
+        return {
+            dateFrom: source.dateFrom < term.dateFrom ? term.dateFrom : source.dateFrom,
+            dateTo: end > term.dateTo ? term.dateTo : end,
+        };
+    }
+    if (semester === 2 && other && other.dateTo < term.dateTo) return { dateFrom: addDays(other.dateTo, 1), dateTo: term.dateTo };
+    if (semester === 1 && other && other.dateFrom > term.dateFrom) return { dateFrom: term.dateFrom, dateTo: addDays(other.dateFrom, -1) };
+    const next = term.academicYear + 1;
+    return {
+        dateFrom: semester === 2 ? `${next}-02-01` : term.dateFrom,
+        dateTo: semester === 1 ? `${next}-01-31` : term.dateTo,
+    };
+}
+
+export function freePlanSemesters(annual: boolean, plans: CoursePlan[], course: number) {
+    return (annual ? [1, 2] : [0]).filter(semester => !plans.some(plan => plan.course === course && plan.semester === semester));
+}
 
 export type PlanLine = {
     id: string;

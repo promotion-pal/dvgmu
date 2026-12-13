@@ -17,7 +17,7 @@ after(() => vite.close());
 const { SubjectSchema } = await vite.ssrLoadModule("@fesmu/contract/schedula/entity/schedule.entity_pb") as typeof entities;
 const { EventType, PeriodType } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb") as typeof enums;
 const { CoursePlanSchema } = await vite.ssrLoadModule("@fesmu/contract/schedula/service/schedula.service_pb") as typeof service;
-const { conflictingElectiveLines, mergePlxLines, planDiscipline, plxPlanChanges, plxPlanLines } =
+const { availablePlxSemesters, conflictingElectiveLines, freePlanSemesters, mergePlxLines, planDates, planDiscipline, plxPlanChanges, plxPlanLines, plxSemesterHours } =
     await vite.ssrLoadModule("/src/widgets/schedula/schedula-plx-plan.utils.ts") as typeof plxPlan;
 const { parsePlx, readPlxFile } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-plx.utils.ts") as typeof plx;
 
@@ -113,4 +113,47 @@ test("PLX file checks reject extensions, other encodings and unsupported XML bef
     const encode = (text: string) => Uint8Array.from(Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, "utf16le")])).buffer;
     assert.throws(() => parsePlx(encode("<!DOCTYPE Документ><Документ/>")), /объявления XML/);
     assert.throws(() => parsePlx(encode('<?xml version="1.0" encoding="utf-8"?><Документ/>')), /UTF-16/);
+});
+
+const year = { academicYear: 2026, dateFrom: "2026-09-01", dateTo: "2027-08-31" };
+const first: plx.PlxSemester = {
+    semester: 1, dateFrom: year.dateFrom, dateTo: "2027-02-14", lastCalendarDate: "2027-02-08", calendarDays: 160,
+    required: [oldHours], optional: electives, assessments: [],
+};
+const second = { ...first, semester: 2, dateFrom: "2027-02-15", dateTo: undefined, lastCalendarDate: year.dateTo };
+const file: plx.PlxPlan = {
+    academicYear: "2026-2027", course: 3, cohort: 2024, programCode: "31.05.01", program: "Лечебное дело",
+    faculty: "Лечебный", semesters: [first, second],
+};
+
+test("годовой импорт сохраняет границу курса в феврале и берёт последнюю дату КУГ при открытом окончании", () => {
+    assert.deepEqual(availablePlxSemesters(file, year), [first, second]);
+    assert.deepEqual(planDates(year, 1, first), { dateFrom: year.dateFrom, dateTo: "2027-02-14" });
+    assert.deepEqual(planDates(year, 2, second), { dateFrom: "2027-02-15", dateTo: year.dateTo });
+    assert.deepEqual(availablePlxSemesters({ ...file, academicYear: "2025-2026" }, year), []);
+    assert.deepEqual(availablePlxSemesters(file, { ...year, dateFrom: "2026-11-01" }), [second]);
+});
+
+test("выбор электива независим у двух семестров с одинаковым кодом", () => {
+    const choices = { [`1:${electives[0].code}`]: newHours.code };
+    assert.deepEqual(plxSemesterHours(first, choices), [oldHours, newHours]);
+    assert.deepEqual(plxSemesterHours(second, choices), [oldHours]);
+});
+
+test("после первого плана курса остаётся свободен второй семестр с началом после первого", () => {
+    const existing = create(CoursePlanSchema, { course: 3, semester: 1, dateFrom: year.dateFrom, dateTo: first.dateTo });
+    const next = create(CoursePlanSchema, { course: 3, semester: 2, dateFrom: second.dateFrom, dateTo: year.dateTo });
+    assert.deepEqual(freePlanSemesters(true, [existing], 3), [2]);
+    assert.deepEqual(freePlanSemesters(true, [existing, next], 3), []);
+    assert.deepEqual(freePlanSemesters(true, [existing, next], 4), [1, 2]);
+    assert.deepEqual(planDates(year, 2, undefined, existing), { dateFrom: second.dateFrom, dateTo: year.dateTo });
+    assert.deepEqual(planDates(year, 1, undefined, next), { dateFrom: year.dateFrom, dateTo: first.dateTo });
+});
+
+test("для старого периода сохраняются один план курса и ограничение дат рамками периода", () => {
+    const legacy = { academicYear: 0, dateFrom: "2026-11-01", dateTo: "2027-01-31" };
+    assert.deepEqual(availablePlxSemesters(file, legacy), [first]);
+    assert.deepEqual(planDates(legacy, 0, first), { dateFrom: legacy.dateFrom, dateTo: legacy.dateTo });
+    assert.deepEqual(freePlanSemesters(false, [], 3), [0]);
+    assert.deepEqual(freePlanSemesters(false, [create(CoursePlanSchema, { course: 3 })], 3), []);
 });

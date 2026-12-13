@@ -33,8 +33,8 @@ function startOptions(duration: number) {
     return options;
 }
 
-export function SchedulaMakeups({ board, departmentId, term, params, update, busy, setBusy, version, reload }: {
-    board: DepartmentBoardFetchResponse; departmentId: number; term: Term; params: URLSearchParams;
+export function SchedulaMakeups({ board, departmentId, term, semester, params, update, busy, setBusy, version, reload }: {
+    board: DepartmentBoardFetchResponse; departmentId: number; term: Term; semester: number; params: URLSearchParams;
     update: (values: Record<string, string>) => void; busy: boolean; setBusy: (busy: boolean) => void; version: number; reload: () => void;
 }) {
     const assignedHeading = useRef<HTMLHeadingElement>(null);
@@ -42,7 +42,10 @@ export function SchedulaMakeups({ board, departmentId, term, params, update, bus
     const teacher = board.instructors.find(t => t.id === params.get("makeupTeacher"));
     const rooms = board.rooms.filter(room => !room.remote);
     const room = rooms.find(r => r.id === params.get("makeupRoom"));
-    const startWeeks = semesterWeeks(term);
+    const startWeeks = semesterWeeks({
+        dateFrom: board.semesterFrom || term.dateFrom,
+        dateTo: board.semesterTo || term.dateTo,
+    });
     const startWeek = startWeeks.find(w => w.value === Number(params.get("makeupWeek")))?.value;
     const recurrence = readRhythm(params.get("makeupWeeks"));
     const eligible = startWeeks.filter(w => startWeek && w.value >= startWeek && weekMatches(w.first, startWeeks[0].first, recurrence));
@@ -55,7 +58,7 @@ export function SchedulaMakeups({ board, departmentId, term, params, update, bus
     const startMinute = starts.find(o => o.value === Number(params.get("makeupStart")))?.value;
     const gridStarts = starts.filter(o => lessonStarts.includes(o.value) || o.value === startMinute).map(o => o.value);
     const selection = teacher && room && startWeek && week ? {
-        termId: term.id, departmentId, instructorId: teacher.id, roomId: room.id, startWeek, recurrence, hours,
+        termId: term.id, semester, departmentId, instructorId: teacher.id, roomId: room.id, startWeek, recurrence, hours,
     } : undefined;
     const gridQuery = usePlannerQuery(schedulaClient.departmentMakeup, selection && { ...selection, gridWeek: week.value, gridStarts }, version);
     const grid = gridQuery?.version === version ? gridQuery.data : undefined;

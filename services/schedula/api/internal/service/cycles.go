@@ -279,7 +279,7 @@ func combineCycleWorkload(items []models.WorkloadItem) (models.WorkloadItem, err
 	remaining := item.PlannedHours - item.DraftHours - item.PublishedHours
 	item.Audiences, item.Equipment = slices.Clone(item.Audiences), slices.Clone(item.Equipment)
 	for _, other := range items[1:] {
-		if other.TermID != item.TermID || other.Type != item.Type || other.SubjectID != item.SubjectID || other.DepartmentID != item.DepartmentID ||
+		if other.TermID != item.TermID || other.Semester != item.Semester || other.Type != item.Type || other.SubjectID != item.SubjectID || other.DepartmentID != item.DepartmentID ||
 			other.PlannedHours-other.DraftHours-other.PublishedHours != remaining || sharesAudience(item.Audiences, other.Audiences) {
 			return item, invalid("для общего цикла выберите разные группы одной дисциплины с одинаковым остатком часов")
 		}
@@ -407,9 +407,7 @@ func (s *Service) Cycles(ctx context.Context, in *rpc.CyclesFetchRequest, actor 
 		if err != nil {
 			return nil, err
 		}
-		for _, t := range terms {
-			out.Terms = append(out.Terms, &pb.Term{Id: t.ID, Name: t.Name, DateFrom: t.DateFrom.Format(time.DateOnly), DateTo: t.DateTo.Format(time.DateOnly)})
-		}
+		out.Terms = termsProto(terms)
 		return out, nil
 	}
 	if len(in.WorkloadIds) > 0 {

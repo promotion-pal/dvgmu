@@ -165,9 +165,22 @@ func (s *Storage) ReassignSubject(ctx context.Context, subject models.Subject, e
 	return err == nil, err
 }
 
-func (s *Storage) DepartmentEvents(ctx context.Context, department int32, termID, lessonID string) ([]models.Event, error) {
+const calendarSemester = `CASE WHEN t.academic_year = 0 THEN 0
+ WHEN events.date >= make_date(t.academic_year+1, 2, 1) THEN 2 ELSE 1 END`
+
+const eventSemester = `COALESCE((
+ SELECT max(cp.semester) FROM workload_charges ch
+ JOIN workload_items w ON w.id = ch.workload_id
+ JOIN course_plans cp ON cp.id = w.course_plan_id
+ WHERE ch.event_id = events.id
+), ` + calendarSemester + `)`
+
+func (s *Storage) DepartmentEvents(ctx context.Context, department int32, termID, lessonID string, semester int32) ([]models.Event, error) {
 	var rows []models.Event
 	query := s.events(ctx).Where(`events.cycle_id IS NULL AND events.department_id = ? AND "Subject".department_id = events.department_id AND events.term_id = ? AND events.status IN ?`, department, termID, []scheduleenum.EventStatus{scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED})
+	if semester != 0 {
+		query = query.Joins("JOIN terms t ON t.id = events.term_id").Where(eventSemester+" = ?", semester)
+	}
 	if lessonID != "" {
 		series := s.db.WithContext(ctx).Model(&models.Event{}).Select("series_id").
 			Where("id = ? AND department_id = ? AND term_id = ?", lessonID, department, termID)

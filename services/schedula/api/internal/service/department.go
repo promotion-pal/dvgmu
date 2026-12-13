@@ -294,7 +294,7 @@ func (s *departmentSchedule) options(events []models.Event, isRoom bool, minBrea
 }
 
 func validBoard(in *rpc.DepartmentBoardFetchRequest) bool {
-	return IsDepartment(in.GetDepartmentId()) && slices.Contains([]int32{5, 10, 15, 20}, in.GetMinBreak())
+	return in.GetSemester() >= 0 && in.GetSemester() <= 2 && IsDepartment(in.GetDepartmentId()) && slices.Contains([]int32{5, 10, 15, 20}, in.GetMinBreak())
 }
 
 func (s *Service) DepartmentBoard(ctx context.Context, in *rpc.DepartmentBoardFetchRequest, teachers []*pb.Instructor) (*rpc.DepartmentBoardFetchResponse, error) {
@@ -307,16 +307,25 @@ func (s *Service) DepartmentBoard(ctx context.Context, in *rpc.DepartmentBoardFe
 	out := &rpc.DepartmentBoardFetchResponse{Instructors: teachers}
 	var err error
 	out.Terms, err = s.Terms(ctx, "")
+	for _, term := range out.Terms {
+		if term.Id == in.TermId {
+			out.AcademicYear = term.AcademicYear
+			break
+		}
+	}
 	if err != nil || in.GetTermsOnly() || in.TermId == "" {
 		return out, err
 	}
 	if err = s.store.RefreshRooms(ctx); err != nil {
 		return nil, err
 	}
+	if in.Semester != 0 && out.AcademicYear == 0 {
+		return nil, invalid("выберите учебный год для фильтра по семестру")
+	}
 	if in.MakeupsOnly {
 		return s.makeupBoard(ctx, in, out)
 	}
-	events, err := s.store.DepartmentEvents(ctx, in.DepartmentId, in.TermId, in.GetLessonId())
+	events, err := s.store.DepartmentEvents(ctx, in.DepartmentId, in.TermId, in.GetLessonId(), in.Semester)
 	if err != nil {
 		return nil, err
 	}

@@ -297,6 +297,7 @@ func workloadProto(row models.WorkloadItem) *rpc.WorkloadItem {
 	if row.CoursePlanID != nil {
 		item.CoursePlanId = *row.CoursePlanID
 		item.DisciplineId = *row.DisciplineID
+		item.Semester = row.Semester
 		item.FacultyName = row.FacultyName
 	}
 	for _, a := range row.Audiences {

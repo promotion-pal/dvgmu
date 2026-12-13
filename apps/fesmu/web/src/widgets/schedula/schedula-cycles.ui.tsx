@@ -13,8 +13,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { schedulaClient } from "./schedula.api";
 import { usePlannerQuery } from "./schedula-planner.fn";
-import { audienceName, departments, removalAssignmentWarning, workloadAudienceFilter } from "./schedula-planner.utils";
-import { addDays, eventRoomsLabel, eventTime, isSunday, readTime, scheduleDate, timeLabel, today, workloadFacultyFilter } from "./schedula.utils";
+import { audienceName, changePlannerPeriod, departments, plannerPeriod, plannerSemesters, removalAssignmentWarning, workloadAudienceFilter } from "./schedula-planner.utils";
+import { addDays, eventRoomsLabel, eventTime, isSunday, readTime, timeLabel, workloadFacultyFilter } from "./schedula.utils";
 import { workloadRemaining } from "./schedula-lecture.utils";
 import { availableCycleStarts, availableCycleWorkload, cycleDateRange, cycleDates, cycleDayStart, cycleGroupBlocker, cyclePlanAt, cycleWorkloadKey, maxCycleHours, type CycleTimingPlan } from "./schedula-cycles.utils";
 import { SchedulaCycleDepartment } from "./schedula-cycle-department.ui";
@@ -54,18 +54,18 @@ export function SchedulaCycles({ params, update, departmentId, allowed }: {
         return () => window.removeEventListener("focus", refresh);
     }, []);
     const meta = usePlannerQuery(schedulaClient.cyclesFetch, { departmentId }, version);
-    const date = scheduleDate(params.get("from") ?? undefined) ?? today();
     const terms = meta?.data?.terms ?? [];
-    const term = terms.find(t => t.id === params.get("cycleTerm")) ?? terms.find(t => t.id === params.get("workload")) ??
-        terms.find(t => t.dateFrom <= date && date <= t.dateTo) ?? terms.at(-1);
+    const { term, semester, workload, includesCycle } = plannerPeriod(terms, params);
     const board = usePlannerQuery(schedulaClient.cyclesFetch, term ? { termId: term.id, departmentId } : undefined, version);
     const error = meta?.error ?? board?.error;
     return <section className="space-y-4">
         <div className="stage-heading"><div><h1>Циклы</h1>{departmentId !== undefined &&
             <p>{departments.find(d => d.value === departmentId)?.label}</p>}</div>
             <div className="stage-tools">
-                {terms.length > 0 && <CommonFilterSelect compact searchable label="Семестр" value={term?.id} options={terms.map(t => ({ value: t.id, label: t.name }))}
-                    onChange={cycleTerm => update({ cycleTerm: cycleTerm ?? "", cycleWorkload: "", cycle: "" })} />}
+                {terms.length > 0 && <CommonFilterSelect compact searchable label="Учебный год" value={term?.id} options={terms.map(t => ({ value: t.id, label: t.name }))}
+                    onChange={id => id && update(changePlannerPeriod(id))} />}
+                {term && semester > 0 && <CommonFilterSelect compact searchable label="Семестр" value={String(semester)} options={plannerSemesters}
+                    onChange={value => update(changePlannerPeriod(term.id, value))} />}
                 {departmentId !== undefined && allowed.length > 1 && <CommonFilterSelect compact searchable label="Кафедра" value={String(departmentId)}
                     options={departments.filter(d => allowed.includes(d.value)).map(d => ({ value: String(d.value), label: d.label }))}
                     onChange={dep => update({ cycleDepartment: dep ?? "", cycle: "" })} />}
@@ -73,15 +73,19 @@ export function SchedulaCycles({ params, update, departmentId, allowed }: {
         </div>
         <CommonControlState isLoading={!error && (!meta?.data || !!term && !board?.data)} isError={!!error} isEmpty={!term}
             error={<CommonServiceError service="schedula" hint={error} onRetry={reload} />}
-            empty={<p className="text-sm text-muted-foreground">Нет настроенных семестров.</p>}>
+            empty={<p className="text-sm text-muted-foreground">Нет настроенных учебных годов.</p>}>
             {term && board?.data && (departmentId === undefined
-                ? <OfficeCycles key={term.id} data={board.data} term={term} version={version} params={params} update={update} reload={reload} />
-                : <SchedulaCycleDepartment key={term.id + "/" + departmentId} data={board.data} term={term} departmentId={departmentId} version={version} params={params} update={update} reload={reload} />)}
+                ? <OfficeCycles key={term.id + "/" + semester} data={board.data} workload={workload} includesCycle={includesCycle} term={term} version={version} params={params} update={update} reload={reload} />
+                : <SchedulaCycleDepartment key={term.id + "/" + semester + "/" + departmentId}
+                    data={{ ...board.data, cycles: board.data.cycles.filter(includesCycle) }}
+                    term={term} departmentId={departmentId} version={version} params={params} update={update} reload={reload} />)}
         </CommonControlState>
     </section>;
 }
 
-function OfficeCycles({ data, term, version, params, update, reload }: {
+function OfficeCycles({ data, term, version, params, update, reload, workload, includesCycle }: {
+    includesCycle: (cycle: Cycle) => boolean;
+    workload: (items: WorkloadItem[]) => WorkloadItem[];
     data: CyclesFetchResponse; term: Term; version: number; params: URLSearchParams; update: Update; reload: () => void;
 }) {
     const [faculty, setFaculty] = useState<string>();
@@ -91,7 +95,11 @@ function OfficeCycles({ data, term, version, params, update, reload }: {
     const [saved, setSaved] = useState<{ data: CyclesFetchResponse; ids: string[] }>();
     const subjects = new Map(data.subjects.map(s => [s.id, s.name]));
     const placements = new Map(data.cycles.flatMap(c => c.workloads.map(item => [item.id, c] as const)));
-    const { options: faculties, rows: facultyRows } = workloadFacultyFilter(data.workload, faculty);
+    const items = workload(data.workload).filter(item => {
+        const cycle = placements.get(item.id);
+        return !cycle || includesCycle(cycle);
+    });
+    const { options: faculties, rows: facultyRows } = workloadFacultyFilter(items, faculty);
     const { courses, groups, rows: groupRows } = workloadAudienceFilter(facultyRows, course, group);
     const rows = groupRows.filter(i => !subject || i.subjectId === subject);
     const savedIds = saved?.data === data ? saved.ids : [];
@@ -105,7 +113,7 @@ function OfficeCycles({ data, term, version, params, update, reload }: {
     const cycle = wanted && placements.get(wanted.id);
     const wantedAvailable = wanted && registry.get(cycleWorkloadKey(wanted))?.includes(wanted);
     const row = cycle || wantedAvailable ? wanted : registry.values().next().value?.[0];
-    const peers = (cycle?.workloads ?? (row && registry.get(cycleWorkloadKey(row))) ?? [])
+    const peers = (cycle ? workload(cycle.workloads) : (row && registry.get(cycleWorkloadKey(row))) ?? [])
         .toSorted((a, b) => groupLabel(a).localeCompare(groupLabel(b), "ru", { numeric: true }));
     const subjectName = (item: WorkloadItem) => subjects.get(item.subjectId) ?? item.subjectId;
     return <div className="stage-layout cycle-layout cycle-office">

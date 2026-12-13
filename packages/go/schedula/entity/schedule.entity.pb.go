@@ -28,6 +28,8 @@ type Term struct {
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	DateFrom      string                 `protobuf:"bytes,3,opt,name=date_from,json=dateFrom,proto3" json:"date_from,omitempty"`
 	DateTo        string                 `protobuf:"bytes,4,opt,name=date_to,json=dateTo,proto3" json:"date_to,omitempty"`
+	AcademicYear  int32                  `protobuf:"varint,5,opt,name=academic_year,json=academicYear,proto3" json:"academic_year,omitempty"`
+	PublicArchive bool                   `protobuf:"varint,6,opt,name=public_archive,json=publicArchive,proto3" json:"public_archive,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -88,6 +90,20 @@ func (x *Term) GetDateTo() string {
 		return x.DateTo
 	}
 	return ""
+}
+
+func (x *Term) GetAcademicYear() int32 {
+	if x != nil {
+		return x.AcademicYear
+	}
+	return 0
+}
+
+func (x *Term) GetPublicArchive() bool {
+	if x != nil {
+		return x.PublicArchive
+	}
+	return false
 }
 
 type Subject struct {
@@ -2246,12 +2262,14 @@ var File_schedula_entity_schedule_entity_proto protoreflect.FileDescriptor
 
 const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"\n" +
-	"%schedula/entity/schedule.entity.proto\x12\x18contract.schedula.entity\x1a!schedula/enum/schedule.enum.proto\"`\n" +
+	"%schedula/entity/schedule.entity.proto\x12\x18contract.schedula.entity\x1a!schedula/enum/schedule.enum.proto\"\xac\x01\n" +
 	"\x04Term\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
 	"\tdate_from\x18\x03 \x01(\tR\bdateFrom\x12\x17\n" +
-	"\adate_to\x18\x04 \x01(\tR\x06dateTo\"\xcd\x01\n" +
+	"\adate_to\x18\x04 \x01(\tR\x06dateTo\x12#\n" +
+	"\racademic_year\x18\x05 \x01(\x05R\facademicYear\x12%\n" +
+	"\x0epublic_archive\x18\x06 \x01(\bR\rpublicArchive\"\xcd\x01\n" +
 	"\aSubject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12#\n" +

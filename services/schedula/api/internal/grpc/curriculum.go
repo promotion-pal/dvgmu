@@ -34,11 +34,11 @@ func (h *Handler) FacultySave(ctx context.Context, req *connect.Request[rpc.Facu
 }
 
 func (h *Handler) CoursePlanSave(ctx context.Context, req *connect.Request[rpc.CoursePlanSaveRequest]) (*connect.Response[rpc.CoursePlanSaveResponse], error) {
-	return h.saveCoursePlan(ctx, req.Msg.Plan, false)
+	return h.saveCoursePlan(ctx, req.Msg, false)
 }
 
 func (h *Handler) CoursePlanPreview(ctx context.Context, req *connect.Request[rpc.CoursePlanSaveRequest]) (*connect.Response[rpc.CoursePlanSaveResponse], error) {
-	return h.saveCoursePlan(ctx, req.Msg.Plan, true)
+	return h.saveCoursePlan(ctx, req.Msg, true)
 }
 
 func (h *Handler) CoursePlanDelete(ctx context.Context, req *connect.Request[rpc.CoursePlanDeleteRequest]) (*connect.Response[rpc.CoursePlanDeleteResponse], error) {
@@ -52,28 +52,26 @@ func (h *Handler) CoursePlanDelete(ctx context.Context, req *connect.Request[rpc
 	return connect.NewResponse(&rpc.CoursePlanDeleteResponse{}), nil
 }
 
-func (h *Handler) saveCoursePlan(ctx context.Context, plan *rpc.CoursePlan, preview bool) (*connect.Response[rpc.CoursePlanSaveResponse], error) {
+func (h *Handler) saveCoursePlan(ctx context.Context, in *rpc.CoursePlanSaveRequest, preview bool) (*connect.Response[rpc.CoursePlanSaveResponse], error) {
 	actor := actorFromContext(ctx)
 	if err := require(actor.CanEdit && actor.CanEditCatalog); err != nil {
 		return nil, err
 	}
 	checked := make(map[string]bool)
-	for _, d := range plan.GetDisciplines() {
-		id := d.GetInstructorId()
-		if !checked[id] {
-			if err := h.checkInstructor(ctx, id); err != nil {
-				return nil, err
+	for _, plan := range []*rpc.CoursePlan{in.Plan, in.SecondPlan} {
+		for _, d := range plan.GetDisciplines() {
+			id := d.GetInstructorId()
+			if !checked[id] {
+				if err := h.checkInstructor(ctx, id); err != nil {
+					return nil, err
+				}
+				checked[id] = true
 			}
-			checked[id] = true
 		}
 	}
-	save := h.service.SaveCoursePlan
-	if preview {
-		save = h.service.PreviewCoursePlan
-	}
-	p, err := save(ctx, plan)
+	out, err := h.service.SaveCoursePlans(ctx, in, preview)
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
-	return connect.NewResponse(&rpc.CoursePlanSaveResponse{Plan: p}), nil
+	return connect.NewResponse(out), nil
 }

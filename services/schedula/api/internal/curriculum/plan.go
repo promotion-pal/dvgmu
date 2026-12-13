@@ -37,6 +37,7 @@ type CoursePlan struct {
 	TermID      string
 	FacultyID   string
 	Course      int32
+	Semester    int32
 	DateFrom    time.Time
 	DateTo      time.Time
 	Groups      []string     `gorm:"serializer:json;type:jsonb"`

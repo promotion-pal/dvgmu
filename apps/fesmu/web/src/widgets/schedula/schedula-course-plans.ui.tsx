@@ -17,7 +17,7 @@ import { SchedulaDateField } from "./schedula-date-field.ui";
 import { dateLabel, eventTypes, periodTypes } from "./schedula.utils";
 import { isCycleType, maxCycleHours } from "./schedula-cycles.utils";
 import { PlxFileForm, type PlxDraft } from "./schedula-plx-file.ui";
-import { conflictingElectiveLines, mergePlxLines, planDiscipline, plxPlanChanges, plxPlanLines, type PlanLine } from "./schedula-plx-plan.utils";
+import { conflictingElectiveLines, freePlanSemesters, planDates, mergePlxLines, planDiscipline, plxPlanChanges, plxPlanLines, type PlanLine } from "./schedula-plx-plan.utils";
 
 const courses = Array.from({ length: 6 }, (_, index) => ({ value: index + 1, label: `${index + 1} курс` }));
 const field = "grid min-w-0 gap-1 text-sm";
@@ -30,16 +30,17 @@ export function SchedulaCoursePlans({ catalog, term, initialPlanId, onBack, refr
     const [facultyId, setFacultyId] = useState<string>();
     const [editingFaculty, setEditingFaculty] = useState(false);
     const [openingPlx, setOpeningPlx] = useState(false);
-    const [plxDraft, setPlxDraft] = useState<PlxDraft>();
+    const [plxDrafts, setPlxDrafts] = useState<PlxDraft[]>();
     const heading = useRef<HTMLHeadingElement>(null);
     const result = usePlannerQuery(schedulaClient.coursePlanFetch, { termId: term.id }, version);
     const { data, error: loadError } = result?.version === version ? result : {};
     const reload = () => setVersion(v => v + 1);
-    const plan = data?.plans.find((p) => plxDraft ? p.facultyId === facultyId && p.course === plxDraft.plan.course : p.id === planId);
+    const plan = data?.plans.find((p) => p.id === planId);
     const faculty = data?.faculties.find((f) => f.id === (plan?.facultyId ?? facultyId)) ?? data?.faculties[0];
-    const freeCourses = courses.filter(({ value }) => !data?.plans.some((p) => p.facultyId === faculty?.id && p.course === value));
-    const editingPlan = !!faculty && data?.canManage && (plxDraft || plan || planId === "new");
-    const closePlan = () => { setFacultyId(plan?.facultyId ?? faculty?.id); setPlanId(undefined); setPlxDraft(undefined); };
+    const plans = data?.plans.filter(p => p.facultyId === faculty?.id) ?? [];
+    const freeCourses = courses.filter(({ value }) => freePlanSemesters(!!term.academicYear, plans, value).length);
+    const editingPlan = !!faculty && data?.canManage && (plxDrafts || plan || planId === "new");
+    const closePlan = () => { setFacultyId(plan?.facultyId ?? faculty?.id); setPlanId(undefined); setPlxDrafts(undefined); };
     return <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">Учебные планы · {term.name}</h2>
             {!editingPlan && !editingFaculty && !openingPlx && <Button variant="outline" size="sm" onClick={onBack}>К реестру</Button>}</div>
@@ -47,10 +48,10 @@ export function SchedulaCoursePlans({ catalog, term, initialPlanId, onBack, refr
             editingFaculty ? <FacultyForm faculty={facultyId ? faculty : undefined} onCancel={() => setEditingFaculty(false)}
                 onSaved={(id) => { setFacultyId(id); setEditingFaculty(false); reload(); }} /> :
             openingPlx && faculty && data.canManage ? <PlxFileForm term={term} facultyName={faculty.name}
-                onSelect={(draft) => { setFacultyId(faculty.id); setPlxDraft(draft); setOpeningPlx(false); }}
+                onSelect={(draft) => { setFacultyId(faculty.id); setPlxDrafts(draft); setOpeningPlx(false); }}
                 onClose={() => setOpeningPlx(false)} /> :
-            editingPlan && faculty ? <PlanForm key={plxDraft ? "plx" : planId} plan={plan} plxDraft={plxDraft}
-                faculty={faculty} catalog={catalog} term={term} courseOptions={plan ? courses : freeCourses}
+            editingPlan && faculty ? <PlanForm key={plxDrafts ? "plx" : planId} plan={plan} plans={plans} plxDrafts={plxDrafts}
+                faculty={faculty} catalog={catalog} term={term} courseOptions={plan || plxDrafts ? courses : freeCourses}
                 onClose={closePlan} onSaved={() => { closePlan(); reload(); refreshCatalog(); }} /> : <>
                 <div className="flex flex-wrap items-end gap-2">
                     {!!data.faculties.length && <SchedulaSelect label="Факультет" value={faculty?.id} options={data.faculties.map((f) => ({ value: f.id, label: f.name }))}
@@ -60,11 +61,11 @@ export function SchedulaCoursePlans({ catalog, term, initialPlanId, onBack, refr
                             <Button variant="outline" onClick={() => setOpeningPlx(true)}>Загрузить PLX</Button></>}</>}
                 </div>
                 {faculty ? <>
-                    {data.plans.filter((p) => p.facultyId === faculty.id).map((p) => <article key={p.id} className="@container space-y-2 rounded-lg border p-3">
-                        <div className="grid items-center gap-2 @md:grid-cols-[1fr_auto]"><h3 className="font-semibold">{p.course} курс</h3>
+                    {plans.map((p) => <article key={p.id} className="@container space-y-2 rounded-lg border p-3">
+                        <div className="grid items-center gap-2 @md:grid-cols-[1fr_auto]"><h3 className="font-semibold">{p.course} курс{!!p.semester && ` · ${p.semester}-й семестр`}</h3>
                             {data.canManage && <div className="grid gap-2 @xs:grid-cols-2">
                                 <Button size="sm" variant="outline" onClick={() => setPlanId(p.id)}>Изменить план</Button>
-                                <SchedulaDeleteButton label="Удалить план" description={`${faculty.name} · ${p.course} курс. Нагрузка плана тоже будет удалена.`}
+                                <SchedulaDeleteButton label="Удалить план" description={`${faculty.name} · ${p.course} курс${p.semester ? ` · ${p.semester}-й семестр` : ""}. Нагрузка плана тоже будет удалена.`}
                                     onDelete={() => schedulaClient.coursePlanDelete({ planId: p.id, revision: p.revision })}
                                     onDeleted={() => { reload(); refreshCatalog(); toast.success("Учебный план удалён"); }}
                                     focusAfterDelete={heading} />
@@ -74,7 +75,7 @@ export function SchedulaCoursePlans({ catalog, term, initialPlanId, onBack, refr
                             {" · "}{eventTypes[d.type]}{d.subgroup && ` · подгруппа ${d.subgroup}`} · {d.plannedHours} ак. ч. на группу · по {d.hoursPerClass} за занятие</li>)}</ul>
                         <p className="text-sm text-muted-foreground">КУГ · {p.calendar.map((span) => `${periodTypes[span.type]} ${dateLabel(span.dateFrom)} – ${dateLabel(span.dateTo)}`).join(" · ")}</p>
                     </article>)}
-                    {!data.plans.some((p) => p.facultyId === faculty.id) && <p className="text-sm text-muted-foreground">На этот семестр пока нет планов факультета.</p>}
+                    {!plans.length && <p className="text-sm text-muted-foreground">В выбранном периоде пока нет планов факультета.</p>}
                     {data.canManage && freeCourses.length > 0 && <Button onClick={() => setPlanId("new")}>Добавить план курса</Button>}
                 </> : <p className="text-sm text-muted-foreground">Факультеты пока не заведены.</p>}
             </>}
@@ -106,66 +107,100 @@ function FacultyForm({ faculty, onSaved, onCancel }: { faculty?: Faculty; onSave
 
 const newDiscipline = (): PlanLine => ({ id: crypto.randomUUID(), subjectId: "", departmentId: 0, type: EventType.CLASS, subgroup: "", plannedHours: "", hoursPerClass: "2" });
 
-function PlanForm({ plan, plxDraft, faculty, catalog, term, courseOptions, onClose, onSaved }: {
-    plan?: CoursePlan; plxDraft?: PlxDraft; faculty: Faculty; catalog: CatalogFetchResponse; term: Term; courseOptions: typeof courses;
-    onClose: () => void; onSaved: () => void;
-}) {
-    const [id] = useState(() => plan?.id ?? crypto.randomUUID());
-    const [course, setCourse] = useState(plan?.course ?? plxDraft?.plan.course ?? courseOptions[0].value);
-    const [from, setFrom] = useState(plan?.dateFrom ?? (plxDraft?.semester.dateFrom && plxDraft.semester.dateFrom >= term.dateFrom ? plxDraft.semester.dateFrom : term.dateFrom));
-    const [to, setTo] = useState(plan?.dateTo ?? (plxDraft?.semester.dateTo && plxDraft.semester.dateTo <= term.dateTo ? plxDraft.semester.dateTo : term.dateTo));
-    const [groups, setGroups] = useState(() => plan?.groups.map((group) => ({ key: crypto.randomUUID(), group })) ?? []);
+function planEditor(catalog: CatalogFetchResponse, term: Term, semester: number, plan?: CoursePlan, plxDraft?: PlxDraft, other?: CoursePlan) {
     const subjects = catalog.catalog?.subjects ?? [];
-    const [lines, setLines] = useState(() => {
-        const current: PlanLine[] = (plan?.disciplines ?? []).map(d => ({
-            id: d.id, subjectId: d.subjectId, type: d.type, subgroup: d.subgroup, instructorId: d.instructorId,
-            departmentId: d.departmentId || subjects.find((subject) => subject.id === d.subjectId)?.departmentId || 0,
-            plannedHours: String(d.plannedHours), hoursPerClass: String(d.hoursPerClass),
-        }));
-        return plxDraft ? plxPlanLines(current, plxDraft.hours, subjects, departments, plxDraft.semester.optional) : plan ? current : [newDiscipline()];
-    });
-    const [calendar, setCalendar] = useState<{ key: string; type: PeriodType; dateFrom: string; dateTo: string }[]>(() => (plan?.calendar ?? [{ type: PeriodType.CLASSES, dateFrom: from, dateTo: to }]).map((p) => ({ ...p, key: crypto.randomUUID() })));
-    const [error, setError] = useState("");
-    const [busy, setBusy] = useState(false);
-    const [verified, setVerified] = useState("");
-    const setLine = (id: string, values: Partial<PlanLine>) => setLines(lines.map((line) => line.id === id ? { ...line, ...values } : line));
-    const setPeriod = (key: string, values: Partial<(typeof calendar)[number]>) => setCalendar(calendar.map((p) => p.key === key ? { ...p, ...values } : p));
+    const current: PlanLine[] = (plan?.disciplines ?? []).map(d => ({
+        id: d.id, subjectId: d.subjectId, type: d.type, subgroup: d.subgroup, instructorId: d.instructorId,
+        departmentId: d.departmentId || subjects.find((subject) => subject.id === d.subjectId)?.departmentId || 0,
+        plannedHours: String(d.plannedHours), hoursPerClass: String(d.hoursPerClass),
+    }));
+    const { dateFrom, dateTo } = plan ?? planDates(term, semester, plxDraft?.semester, other);
+    const periods = plan?.calendar ?? [{ type: PeriodType.CLASSES, dateFrom, dateTo }];
+    return {
+        plan, plxDraft, semester, dateFrom, dateTo, id: plan?.id ?? crypto.randomUUID(),
+        groups: (plan?.groups ?? []).map(group => ({ key: crypto.randomUUID(), group })),
+        lines: plxDraft ? plxPlanLines(current, plxDraft.hours, subjects, departments, plxDraft.semester.optional) : plan ? current : [newDiscipline()],
+        calendar: periods.map(({ type, dateFrom, dateTo }) => ({ type, dateFrom, dateTo, key: crypto.randomUUID() })),
+    };
+}
+
+type Editor = ReturnType<typeof planEditor>;
+
+function preparePlan(editor: Editor, catalog: CatalogFetchResponse, termId: string, facultyId: string, course: number) {
+    const { plan, plxDraft, id, semester, groups, calendar, lines } = editor;
+    const subjects = catalog.catalog?.subjects ?? [];
     const merged = plxDraft ? mergePlxLines(lines) : { lines, error: "" };
     const input = {
-        id, revision: plan?.revision ?? 0, termId: term.id, facultyId: faculty.id, course, dateFrom: from, dateTo: to,
+        id, revision: plan?.revision ?? 0, termId, facultyId, course, semester,
+        dateFrom: editor.dateFrom, dateTo: editor.dateTo,
         groups: groups.map((g) => g.group.trim()),
         calendar: calendar.map(({ type, dateFrom, dateTo }) => ({ type, dateFrom, dateTo })),
         disciplines: merged.lines.map(planDiscipline),
     };
-    const previewKey = plxDraft ? JSON.stringify(input) : "";
-    const confirmedPreview = !!verified && verified === previewKey;
     const changes = plxDraft && plxPlanChanges(plan, input);
     const electiveConflicts = plxDraft ? conflictingElectiveLines(lines, plxDraft.semester.optional, subjects) : new Set<string>();
     const knownGroups = new Set([...catalog.studentGroups.filter(g => g.courses.includes(course)).map(g => g.group), ...(plan?.groups ?? [])]);
+    let error = merged.error;
+    if (plxDraft && !error) {
+        if (electiveConflicts.size) error = "В плане есть ручные строки другого варианта электива. Проверьте отмеченные строки.";
+        else if (!input.groups.length || input.groups.some(group => !knownGroups.has(group))) {
+            error = "Выберите группы курса из справочника или сохраните группы действующего плана.";
+        } else if (merged.lines.some(line => !line.subjectId || !line.departmentId || line.type === EventType.UNSPECIFIED ||
+            subjects.find(subject => subject.id === line.subjectId)?.departmentId !== line.departmentId)) {
+            error = "Укажите вид занятий и сопоставьте дисциплины с закреплёнными кафедрами в справочнике.";
+        }
+    }
+    const payload = { ...input, disciplines: input.disciplines.map(row => ({ ...row, instructorId: "" })) };
+    return { payload, changes, electiveConflicts, error };
+}
+
+function PlanForm({ plan, plans, plxDrafts, faculty, catalog, term, courseOptions, onClose, onSaved }: {
+    plan?: CoursePlan; plans: CoursePlan[]; plxDrafts?: PlxDraft[]; faculty: Faculty; catalog: CatalogFetchResponse; term: Term; courseOptions: typeof courses;
+    onClose: () => void; onSaved: () => void;
+}) {
+    const [course, setCourse] = useState(plan?.course ?? plxDrafts?.[0].plan.course ?? courseOptions[0].value);
+    const available = (course: number) => freePlanSemesters(!!term.academicYear, plans, course);
+    const [editors, setEditors] = useState(() => plxDrafts ? plxDrafts.map(draft => {
+        const semester = term.academicYear ? draft.semester.semester : 0;
+        const existing = plans.find(p => p.course === course && p.semester === semester);
+        return planEditor(catalog, term, semester, existing, draft);
+    }) : [planEditor(catalog, term, plan?.semester ?? available(course)[0], plan, undefined, plans.find(p => p.course === course))]);
+    const [error, setError] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [verified, setVerified] = useState("");
+    const prepared = editors.map(editor => preparePlan(editor, catalog, term.id, faculty.id, course));
+    const request = { plan: prepared[0].payload, secondPlan: prepared[1]?.payload };
+    const previewKey = plxDrafts ? JSON.stringify(request) : "";
+    const confirmedPreview = !!verified && verified === previewKey;
+    const unchanged = prepared.every(item => item.changes?.same);
+    const selectSemester = (semester: number, nextCourse = course) => {
+        const current = editors[0];
+        const previous = planDates(term, current.semester, undefined, plans.find(p => p.course === course));
+        const first = current.calendar[0];
+        const adjusting = current.calendar.length === 1 && first.dateFrom === previous.dateFrom && first.dateTo === previous.dateTo;
+        const dates = planDates(term, semester, undefined, plans.find(p => p.course === nextCourse));
+        setCourse(nextCourse);
+        setEditors([{ ...current, semester, ...(adjusting && { ...dates, calendar: [{ ...first, ...dates }] }) }]);
+    };
     const submit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (plxDraft) {
-            if (merged.error) { setError(merged.error); return; }
-            if (electiveConflicts.size) { setError("В плане есть ручные строки другого варианта электива. Проверьте отмеченные строки."); return; }
-            if (!input.groups.length || input.groups.some(group => !knownGroups.has(group))) {
-                setError("Выберите группы курса из справочника или сохраните группы действующего плана.");
-                return;
-            }
-            if (merged.lines.some(line => !line.subjectId || !line.departmentId || line.type === EventType.UNSPECIFIED ||
-                subjects.find(subject => subject.id === line.subjectId)?.departmentId !== line.departmentId)) {
-                setError("Укажите вид занятий и сопоставьте дисциплины с закреплёнными кафедрами в справочнике.");
-                return;
-            }
+        const invalid = prepared.find(item => item.error);
+        if (invalid) {
+            setError((invalid.payload.semester ? `${invalid.payload.semester}-й семестр. ` : "") + invalid.error);
+            return;
+        }
+        if (request.secondPlan && request.plan.dateTo >= request.secondPlan.dateFrom) {
+            setError("Второй семестр должен начинаться после окончания первого.");
+            return;
         }
         setBusy(true); setError("");
-        const request = { plan: { ...input, disciplines: input.disciplines.map(row => ({ ...row, instructorId: "" })) } };
         try {
-            if (plxDraft && !confirmedPreview) {
+            if (plxDrafts && !confirmedPreview) {
                 await schedulaClient.coursePlanPreview(request);
                 setVerified(previewKey);
                 return;
             }
-            if (!changes || !changes.same) await schedulaClient.coursePlanSave(request);
+            if (!unchanged) await schedulaClient.coursePlanSave(request);
             onSaved();
         } catch (cause) {
             setVerified("");
@@ -175,24 +210,76 @@ function PlanForm({ plan, plxDraft, faculty, catalog, term, courseOptions, onClo
     };
     return <form className="space-y-4" onSubmit={submit}>
         <h3 className="font-semibold">{faculty.name} · {course} курс</h3>
+        {!plan && !plxDrafts && <div className="grid gap-3 sm:grid-cols-2">
+            <SchedulaSelect label="Курс" options={courseOptions} value={course} disabled={busy}
+                onChange={next => selectSemester(available(next).includes(editors[0].semester) ? editors[0].semester : available(next)[0], next)} />
+            {!!term.academicYear && <SchedulaSelect label="Семестр" disabled={busy} value={editors[0].semester} onChange={selectSemester}
+                options={available(course).map(value => ({ value, label: `${value}-й семестр` }))} />}
+        </div>}
+        {editors.map((editor, index) => <SemesterFields key={editor.id} editor={editor} catalog={catalog} course={course} term={term}
+            prepared={prepared[index]} busy={busy} firstGroups={index ? editors[0].groups : undefined}
+            update={patch => setEditors(rows => rows.map(row => row.id === editor.id ? { ...row, ...patch } : row))} />)}
+        {error && <p role="alert" className="text-destructive">{error}</p>}
+        {confirmedPreview && <div role="status" className="space-y-2 rounded-lg border p-3 text-sm">
+            {prepared.map(({ payload, changes }) => changes && <p key={payload.id}>
+                {!!payload.semester && `${payload.semester}-й семестр · `}
+                {changes.same ? "План уже содержит эти данные." :
+                    `Проверка пройдена. Добавить строк: ${changes.added}, изменить: ${changes.changed}, удалить: ${changes.removed}.`}
+                {(changes.dateChanged || changes.groupsChanged) && " Также изменятся даты, КУГ или состав групп."}
+            </p>)}
+        </div>}
+        <div className="flex flex-wrap gap-2">
+            <Button disabled={busy}>{plxDrafts ? (confirmedPreview ? unchanged ? "Закрыть" : "Подтвердить импорт" : "Проверить изменения") : "Сохранить план"}</Button>
+            <Button type="button" disabled={busy} variant="outline" onClick={onClose}>Отмена</Button>
+        </div>
+    </form>;
+}
+
+function SemesterFields({ editor, firstGroups, prepared, catalog, course, term, busy, update }: {
+    editor: Editor; firstGroups?: Editor["groups"]; prepared: ReturnType<typeof preparePlan>; catalog: CatalogFetchResponse;
+    course: number; term: Term; busy: boolean; update: (patch: Partial<Editor>) => void;
+}) {
+    const { id, plxDraft, plan, semester, calendar, lines, groups } = editor;
+    const { changes, electiveConflicts, payload: { dateFrom: from, dateTo: to } } = prepared;
+    const subjects = catalog.catalog?.subjects ?? [];
+    const setGroups = (groups: Editor["groups"]) => update({ groups });
+    const setLines = (lines: PlanLine[]) => update({ lines });
+    const setCalendar = (calendar: Editor["calendar"]) => update({ calendar });
+    const setLine = (id: string, values: Partial<PlanLine>) => setLines(lines.map((line) => line.id === id ? { ...line, ...values } : line));
+    const setPeriod = (key: string, values: Partial<Editor["calendar"][number]>) => setCalendar(calendar.map((p) => p.key === key ? { ...p, ...values } : p));
+    return <section className="space-y-4">
+        {!!semester && <h4 className="border-t pt-4 font-semibold">{semester}-й семестр</h4>}
         {plxDraft && <aside className="space-y-1 rounded-lg border p-3 text-sm">
             <p>{plxDraft.fileName} · {plxDraft.semester.semester}-й семестр PLX</p>
-            <p>Период в файле с {dateLabel(plxDraft.semester.dateFrom)} {plxDraft.semester.dateTo ? `по ${dateLabel(plxDraft.semester.dateTo)}` : "без даты окончания"}. Проверьте даты и КУГ, прежде чем подтвердить импорт.</p>
+            <p>Период в файле с {dateLabel(plxDraft.semester.dateFrom)} по {dateLabel(plxDraft.semester.dateTo ?? plxDraft.semester.lastCalendarDate)}. Проверьте даты и КУГ, прежде чем подтвердить импорт.</p>
+            {(from !== plxDraft.semester.dateFrom || to !== (plxDraft.semester.dateTo ?? plxDraft.semester.lastCalendarDate)) &&
+                <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-destructive">Даты обучения отличаются от PLX. Часы будут загружены полностью.</p>
+                    {!!semester && <Button type="button" disabled={busy} variant="outline" size="sm" onClick={() => {
+                        const dates = planDates(term, semester, plxDraft.semester);
+                        update({ ...dates, calendar: calendar.map((period, index) => ({
+                            ...period,
+                            ...(index === 0 && { dateFrom: dates.dateFrom }),
+                            ...(index === calendar.length - 1 && { dateTo: dates.dateTo }),
+                        })) });
+                    }}>Взять границы семестра из PLX</Button>}
+                </div>}
             <p>Сопоставьте дисциплины, проверьте набор групп и укажите длительность занятий и дневных циклов в академических часах.</p>
             {!!changes && changes.removed > 0 && <p>Будет удалено строк действующего плана: {changes.removed}. Проверьте выбранные варианты элективов.</p>}
         </aside>}
-        <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-3">
-            <SchedulaSelect label="Курс" options={courseOptions} value={course} onChange={setCourse} disabled={busy || !!plan || !!plxDraft} />
+        <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
             <SchedulaDateField label="Начало обучения" value={from} min={term.dateFrom} max={to} disabled={busy}
-                onChange={(date) => { setFrom(date); setPeriod(calendar[0].key, { dateFrom: date }); }} />
+                onChange={dateFrom => { update({ dateFrom }); setPeriod(calendar[0].key, { dateFrom }); }} />
             <SchedulaDateField label="Окончание обучения" value={to} min={from} max={term.dateTo} disabled={busy}
-                onChange={(date) => { setTo(date); setPeriod(calendar[calendar.length - 1].key, { dateTo: date }); }} />
+                onChange={dateTo => { update({ dateTo }); setPeriod(calendar[calendar.length - 1].key, { dateTo }); }} />
         </fieldset>
         <fieldset disabled={busy} className="space-y-2">
             <legend className="mb-1 font-medium">Группы курса</legend>
-            <datalist id="plan-groups">{catalog.studentGroups.filter((g) => g.courses.includes(course)).map((g) => <option key={g.group} value={g.group} />)}</datalist>
+            {!!firstGroups?.length && !groups.length && <Button type="button" variant="outline" size="sm"
+                onClick={() => setGroups(firstGroups.map(({ group }) => ({ group, key: crypto.randomUUID() })))}>Взять группы первого семестра</Button>}
+            <datalist id={`plan-groups-${id}`}>{catalog.studentGroups.filter((g) => g.courses.includes(course)).map((g) => <option key={g.group} value={g.group} />)}</datalist>
             {groups.map((g) => <div key={g.key} className="flex items-end gap-2">
-                <label className={field}>Группа<Input required maxLength={128} list="plan-groups" placeholder="401" value={g.group}
+                <label className={field}>Группа<Input required maxLength={128} list={`plan-groups-${id}`} placeholder="401" value={g.group}
                     onChange={(e) => setGroups(groups.map((row) => row.key === g.key ? { ...row, group: e.target.value } : row))} /></label>
                 <Button type="button" variant="ghost" onClick={() => setGroups(groups.filter((row) => row.key !== g.key))}>Убрать группу</Button></div>)}
             <Button type="button" variant="outline" size="sm" onClick={() => setGroups([...groups, { key: crypto.randomUUID(), group: "" }])}>Добавить группу</Button>
@@ -238,15 +325,5 @@ function PlanForm({ plan, plxDraft, faculty, catalog, term, courseOptions, onClo
             <Checkbox required disabled={busy} className="mt-0.5" />
             Календарный учебный график и состав групп сверены.
         </label>}
-        {error && <p role="alert" className="text-destructive">{error}</p>}
-        {confirmedPreview && changes && <div role="status" className="rounded-lg border p-3 text-sm">
-            {changes.same ? "План уже содержит эти данные." :
-                `Проверка пройдена. Добавить строк: ${changes.added}, изменить: ${changes.changed}, удалить: ${changes.removed}.`}
-            {(changes.dateChanged || changes.groupsChanged) && " Также изменятся даты, КУГ или состав групп."}
-        </div>}
-        <div className="flex flex-wrap gap-2">
-            <Button disabled={busy}>{plxDraft ? (confirmedPreview ? changes && changes.same ? "Закрыть" : "Подтвердить импорт" : "Проверить изменения") : "Сохранить план"}</Button>
-            <Button type="button" disabled={busy} variant="outline" onClick={onClose}>Отмена</Button>
-        </div>
-    </form>;
+    </section>;
 }

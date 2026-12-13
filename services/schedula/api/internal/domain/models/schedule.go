@@ -11,10 +11,11 @@ import (
 )
 
 type Term struct {
-	ID       string
-	Name     string
-	DateFrom time.Time
-	DateTo   time.Time
+	AcademicYear int32
+	ID           string
+	Name         string
+	DateFrom     time.Time
+	DateTo       time.Time
 }
 
 type Subject struct {
@@ -135,6 +136,7 @@ type EventRoom struct {
 }
 
 type Event struct {
+	MakeupSemester      int32               `json:",omitempty"`
 	OtherInstructors    []string            `gorm:"serializer:json;type:jsonb"`
 	SharedResources     map[string][]string `gorm:"serializer:json;type:jsonb"`
 	Allocations         []EventRoom         `gorm:"foreignKey:EventID"`
@@ -268,6 +270,7 @@ type ChangeReview struct {
 type WorkloadItem struct {
 	InstructorID    string
 	DepartmentID    int32
+	Semester        int32  `gorm:"->;-:migration"`
 	FacultyName     string `gorm:"->;-:migration"`
 	CoursePlanID    *string
 	DisciplineID    *string

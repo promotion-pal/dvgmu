@@ -13,8 +13,8 @@ import (
 
 func (s *Storage) workloadBalances(ctx context.Context) *gorm.DB {
 	return s.db.WithContext(ctx).Model(&models.WorkloadItem{}).
-		Select("workload_items.*, faculty_name, COALESCE(balance.draft_hours, 0) AS draft_hours, COALESCE(balance.published_hours, 0) AS published_hours").
-		Joins(`LEFT JOIN (SELECT cp.id AS plan_id, f.name AS faculty_name FROM course_plans cp JOIN faculties f ON cp.faculty_id = f.id) faculty ON faculty.plan_id = workload_items.course_plan_id`).
+		Select("workload_items.*, faculty_name, faculty.semester, COALESCE(balance.draft_hours, 0) AS draft_hours, COALESCE(balance.published_hours, 0) AS published_hours").
+		Joins(`LEFT JOIN (SELECT cp.id AS plan_id, cp.semester, f.name AS faculty_name FROM course_plans cp JOIN faculties f ON cp.faculty_id = f.id) faculty ON faculty.plan_id = workload_items.course_plan_id`).
 		Joins(`LEFT JOIN LATERAL (
 			SELECT SUM(p.hours) FILTER (WHERE e.status = ?) AS draft_hours,
 			       SUM(p.hours) FILTER (WHERE e.status = ?) AS published_hours

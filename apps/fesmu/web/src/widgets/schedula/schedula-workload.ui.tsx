@@ -1,4 +1,4 @@
-import { departments } from "./schedula-planner.utils";
+import { departments, plannerPeriod } from "./schedula-planner.utils";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import { toast } from "sonner";
@@ -21,7 +21,8 @@ import { SchedulaCoursePlans } from "./schedula-course-plans.ui";
 import { SchedulaDeleteButton } from "./schedula-delete.ui";
 import { SchedulaGroupFields } from "./schedula-group-fields.ui";
 import { SchedulaSelect } from "./schedula-select.ui";
-import { durationLabel, eventTypes, scheduleDate, today, workloadSearch } from "./schedula.utils";
+import { SchedulaDateField } from "./schedula-date-field.ui";
+import { dateLabel, durationLabel, eventTypes, scheduleDate, today, workloadSearch } from "./schedula.utils";
 import { WorkloadCompleteBadge } from "./schedula-workload-status.ui";
 import { workloadRemaining } from "./schedula-lecture.utils";
 import { isCycleType, maxCycleHours } from "./schedula-cycles.utils";
@@ -74,7 +75,7 @@ export function SchedulaWorkload() {
         </header>
         {!planningDesktop ? <SchedulaDesktopNotice /> : <CommonControlState isLoading={!result} isError={!!error} isEmpty={!subjectsPage && !term}
             error={<CommonServiceError service="schedula" hint={error} onRetry={() => { setResult(undefined); refreshCatalog(); }} />}
-            empty={<p className="text-sm text-muted-foreground">Нет настроенных семестров.</p>}>
+            empty={<p className="text-sm text-muted-foreground">Нет настроенных учебных годов.</p>}>
             {catalog && (subjectsPage ? <SchedulaSubjects subjects={catalog.catalog?.subjects ?? []} onSaved={refreshCatalog} /> :
                 term && <WorkloadRegistry key={term.id} catalog={catalog} term={term} terms={terms} selectedRowId={selectedRowId} refreshCatalog={refreshCatalog} />)}
         </CommonControlState>}
@@ -93,6 +94,12 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
     plannerParams.delete("tab");
     const includePlans = !selectedRowId && plannerParams.get("includePlans") === "1";
     plannerParams.delete("includePlans");
+    const { semester, includesWorkload } = plannerPeriod([term], plannerParams);
+    const plannerSearch = (item: WorkloadItem) => {
+        const params = new URLSearchParams(isCycleType(item.type) ? "tab=cycles" : plannerParams);
+        if (semester) params.set("semester", String(includesWorkload(item) ? semester : 3 - semester));
+        return workloadSearch(params.toString(), term.id, item.id, true);
+    };
     const rows = state?.items?.filter(item => includePlans || !item.coursePlanId) ?? [];
     const complete = rows.length > 0 && rows.every((item) => workloadRemaining(item) === 0);
     const cycleRank = (item: WorkloadItem) => isCycleType(item.type) ? (workloadRemaining(item) > 0 ? -1 : 1) : 0;
@@ -102,9 +109,11 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
     const selectTerm = (termId: string) => {
         const params = new URLSearchParams(workloadSearch(search, termId));
         params.delete("workloadFaculty");
+        if (termId !== term.id) params.delete("semester");
         navigate({ search: params.toString() });
     };
-    const emptyMessage = selectedRowId ? "Позиция не найдена в реестре." : "В реестре пока нет нагрузки на этот семестр.";
+    const emptyMessage = selectedRowId ? "Позиция не найдена в реестре." :
+        term.academicYear ? "В реестре пока нет нагрузки на этот учебный год." : "В реестре пока нет нагрузки на этот семестр.";
     if (openPlan !== undefined) return <SchedulaCoursePlans initialPlanId={openPlan || undefined} term={term} catalog={catalog} refreshCatalog={refreshCatalog} onBack={() => { setOpenPlan(undefined); reload(); }} />;
     if (editor) return <WorkloadForm initial={editor === "new" ? undefined : editor} term={term} terms={terms} catalog={catalog}
         onBack={() => setEditor(undefined)} onSaved={(savedTerm, addedPositions) => {
@@ -115,7 +124,7 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
         }} />;
     return <div className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
-            <CommonFilterSelect searchable label="Семестр" value={term.id} onChange={id => { if (id) selectTerm(id); }}
+            <CommonFilterSelect searchable label="Учебный год" value={term.id} onChange={id => { if (id) selectTerm(id); }}
                 options={terms.map((item) => ({ value: item.id, label: item.name }))} />
             <div className="flex flex-wrap gap-2">
                 {selectedRowId && <Button variant="outline" onClick={() => selectTerm(term.id)}>Все позиции реестра</Button>}
@@ -148,6 +157,9 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                             <h2 className="font-semibold wrap-anywhere">{subject?.name ?? item.subjectId}</h2>
                             <span className="text-xs text-muted-foreground">{eventTypes[item.type]}</span>
+                            {!!term.academicYear && <span className="text-xs text-muted-foreground">
+                                {!!item.semester && `${item.semester}-й семестр · `}{dateLabel(item.dateFrom, true)} — {dateLabel(item.dateTo, true)}
+                            </span>}
                         </div>
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-muted-foreground">
                             <span className="text-sm text-foreground wrap-anywhere">{groups}</span>
@@ -165,8 +177,7 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
                         {item.coursePlanId ?
                             <Button variant="outline" size="sm" onClick={() => setOpenPlan(item.coursePlanId)}>План курса</Button> :
                             <Button variant="outline" size="sm" onClick={() => setEditor(item)}>Изменить</Button>}
-                        <Button size="sm" className="row-start-2 col-span-2 @sm:col-span-1 @sm:row-start-auto" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(
-                            isCycleType(item.type) ? "tab=cycles" : plannerParams.toString(), term.id, item.id) }}>
+                        <Button size="sm" className="row-start-2 col-span-2 @sm:col-span-1 @sm:row-start-auto" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: plannerSearch(item) }}>
                             {isCycleType(item.type) ? "Открыть циклы" : "Открыть шахматку"}</Link></Button>
                         {!item.coursePlanId && <SchedulaDeleteButton compact label="Удалить нагрузку"
                             description={[subject?.name ?? item.subjectId, eventTypes[item.type], groups].filter(Boolean).join(" · ")}
@@ -204,7 +215,10 @@ interface WorkloadLine {
 
 function WorkloadForm({ catalog, term, terms, initial, onBack, onSaved }: FormProps) {
     const subjects = catalog.catalog?.subjects ?? [];
-    const [termId, setTermId] = useState(term.id);
+    const [selectedTerm, setSelectedTerm] = useState(term);
+    const [dateFrom, setDateFrom] = useState(initial?.dateFrom || term.dateFrom);
+    const [dateTo, setDateTo] = useState(initial?.dateTo || term.dateTo);
+    const termId = selectedTerm.id;
     const [subjectId, setSubjectId] = useState(initial?.subjectId);
     const departmentId = subjects.find((subject) => subject.id === subjectId)?.departmentId ?? 0;
     const departmentName = departments.find(({ value }) => value === departmentId)?.label;
@@ -228,6 +242,7 @@ function WorkloadForm({ catalog, term, terms, initial, onBack, onSaved }: FormPr
         const text = (name: string) => String(data.get(name) ?? "").trim();
         const common = {
             termId, departmentId, subjectId,
+            ...(selectedTerm.academicYear ? { dateFrom, dateTo } : {}),
             equipment: text("equipment").split(",").map((s) => s.trim()).filter(Boolean),
             audiences: groups.map(({ key }) => ({ group: text("group-" + key), subgroup: text("subgroup-" + key), course: Number(text("course-" + key)) })),
         };
@@ -249,10 +264,23 @@ function WorkloadForm({ catalog, term, terms, initial, onBack, onSaved }: FormPr
     return <form onSubmit={submit} className="max-w-4xl space-y-4">
         <h2 className="text-lg font-semibold">{initial ? "Изменить нагрузку" : "Новая нагрузка"}</h2>
         <fieldset disabled={busy} className="grid min-w-0 gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2">
-            {initial ? <div className="space-y-1 text-sm"><p className="text-muted-foreground">Семестр</p><p className="font-medium">{term.name}</p></div> :
-                <SchedulaSelect label="Семестр" value={termId} onChange={setTermId} disabled={busy} options={terms.map(({ id, name }) => ({ value: id, label: name }))} />}
+            {initial ? <div className="space-y-1 text-sm"><p className="text-muted-foreground">{term.academicYear ? "Учебный год" : "Семестр"}</p><p className="font-medium">{term.name}</p></div> :
+                <SchedulaSelect label="Учебный год" value={termId} disabled={busy} options={terms.map(({ id, name }) => ({ value: id, label: name }))}
+                    onChange={value => {
+                        const next = terms.find(t => t.id === value);
+                        if (!next) return;
+                        setSelectedTerm(next);
+                        setDateFrom(next.dateFrom);
+                        setDateTo(next.dateTo);
+                    }} />}
             <SchedulaSelect label="Дисциплина" value={subjectId} onChange={setSubjectId} required disabled={busy}
                 placeholder="Выберите дисциплину" options={availableSubjects.map((subject) => ({ value: subject.id, label: subject.name }))} />
+            {!!selectedTerm.academicYear && <>
+                <SchedulaDateField label="Начало нагрузки" required value={dateFrom} disabled={busy}
+                    min={selectedTerm.dateFrom} max={dateTo} onChange={setDateFrom} />
+                <SchedulaDateField label="Окончание нагрузки" required value={dateTo} disabled={busy}
+                    min={dateFrom} max={selectedTerm.dateTo} onChange={setDateTo} />
+            </>}
             <div className="space-y-1 text-sm">
                 <p className="text-muted-foreground">Кафедра</p>
                 <p className="font-medium" aria-live="polite">{departmentName ?? (departmentId || (subjectId ? "Не указана" : "По выбранной дисциплине"))}</p>

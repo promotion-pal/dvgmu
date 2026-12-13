@@ -23,13 +23,25 @@ func (s *Service) makeupBoard(ctx context.Context, in *rpc.DepartmentBoardFetchR
 	if err != nil {
 		return nil, err
 	}
+	if in.Semester != 0 {
+		year, err := s.store.Term(ctx, in.TermId)
+		if err != nil {
+			return nil, err
+		}
+		period, err := s.store.MakeupPeriod(ctx, year, in.DepartmentId, in.Semester)
+		if err != nil {
+			return nil, err
+		}
+		out.SemesterFrom = period.DateFrom.Format(time.DateOnly)
+		out.SemesterTo = period.DateTo.Format(time.DateOnly)
+	}
 	out.AcademicDurations = AcademicDurations()
 	for _, room := range rooms {
 		if !room.Remote() {
 			out.Rooms = append(out.Rooms, roomProto(room))
 		}
 	}
-	events, err := s.store.DepartmentMakeups(ctx, in.TermId, in.DepartmentId)
+	events, err := s.store.DepartmentMakeups(ctx, in.TermId, in.DepartmentId, in.Semester)
 	if err != nil {
 		return nil, err
 	}
@@ -87,6 +99,18 @@ func (s *Service) DepartmentMakeup(ctx context.Context, in *rpc.DepartmentMakeup
 		if err != nil {
 			return err
 		}
+		year := term
+		if term.AcademicYear != 0 {
+			if in.Semester != 1 && in.Semester != 2 {
+				return invalid("выберите семестр отработки")
+			}
+			term, err = tx.MakeupPeriod(ctx, year, in.DepartmentId, in.Semester)
+			if err != nil {
+				return err
+			}
+		} else if in.Semester != 0 {
+			return invalid("выберите учебный год для отработки")
+		}
 		if in.StartWeek < 1 || in.StartWeek > academicWeek(term.DateTo, term.DateFrom) {
 			return invalid("выберите неделю начала в пределах семестра")
 		}
@@ -100,14 +124,14 @@ func (s *Service) DepartmentMakeup(ctx context.Context, in *rpc.DepartmentMakeup
 		}
 		base := models.Event{
 			AuthorID: actor.ID, Revision: 1, Status: published, Type: enums.EventType_EVENT_TYPE_MAKEUP,
-			TermID: term.ID, DepartmentID: in.DepartmentId, InstructorID: in.InstructorId, Audiences: []models.Audience{},
+			TermID: term.ID, MakeupSemester: in.Semester, DepartmentID: in.DepartmentId, InstructorID: in.InstructorId, Audiences: []models.Audience{},
 			DurationMinutes: duration, Recurrence: in.Recurrence, RoomID: &rooms[i].ID, Room: rooms[i],
 		}
 		events, err := makeupCandidates(term, base, in, starts)
 		if err != nil {
 			return err
 		}
-		out.Groups, err = tx.InstructorGroups(ctx, term.ID, in.InstructorId)
+		out.Groups, err = tx.InstructorGroups(ctx, year, in.InstructorId, in.Semester)
 		if err != nil {
 			return err
 		}
@@ -118,7 +142,7 @@ func (s *Service) DepartmentMakeup(ctx context.Context, in *rpc.DepartmentMakeup
 		if len(available) > 0 {
 			hash := sha256.New()
 			encoder := json.NewEncoder(hash)
-			encoder.Encode([]any{in.DepartmentId, in.TermId, in.InstructorId, in.RoomId, in.StartWeek, in.Recurrence, in.Weekday, in.StartMinute, in.Hours})
+			encoder.Encode([]any{in.DepartmentId, in.TermId, in.Semester, in.InstructorId, in.RoomId, in.StartWeek, in.Recurrence, in.Weekday, in.StartMinute, in.Hours})
 			encoder.Encode(out)
 			out.Confirmation = fmt.Sprintf("%x", hash.Sum(nil))
 		}

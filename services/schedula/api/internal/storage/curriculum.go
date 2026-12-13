@@ -22,7 +22,7 @@ func (s *Storage) CoursePlans(ctx context.Context, term, faculty string, course 
 		query = query.Where("course = ?", course)
 	}
 	var rows []curriculum.CoursePlan
-	err := query.Order("faculty_id, course").Find(&rows).Error
+	err := query.Order("faculty_id, course, semester").Find(&rows).Error
 	return rows, err
 }
 

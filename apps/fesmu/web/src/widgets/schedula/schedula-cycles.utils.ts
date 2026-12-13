@@ -61,7 +61,7 @@ export function availableCycleStarts(items: WorkloadItem[], plan: CycleTimingPla
 }
 
 export function cycleWorkloadKey(item: WorkloadItem) {
-    return JSON.stringify([item.termId, item.subjectId, item.departmentId, item.type, item.plannedHours, item.hoursPerClass, workloadRemaining(item)]);
+    return JSON.stringify([item.termId, item.semester, item.subjectId, item.departmentId, item.type, item.plannedHours, item.hoursPerClass, workloadRemaining(item)]);
 }
 
 export function availableCycleWorkload(items: WorkloadItem[], placedIds: ReadonlySet<string>) {

@@ -79,7 +79,7 @@ func placementItems(ctx context.Context, store *storage.Storage, day *rpc.Worklo
 		}
 		if len(items) > 0 {
 			first := items[0]
-			if first.Type != scheduleenum.EventType_EVENT_TYPE_LECTURE || item.Type != first.Type || item.TermID != first.TermID ||
+			if first.Type != scheduleenum.EventType_EVENT_TYPE_LECTURE || item.Type != first.Type || item.TermID != first.TermID || item.Semester != first.Semester ||
 				item.SubjectID != first.SubjectID || item.DurationMinutes != first.DurationMinutes || item.HoursPerClass != first.HoursPerClass ||
 				(day.DepartmentId == 0 && item.InstructorID != first.InstructorID) {
 				return nil, invalid("для общей лекции выберите лекционные позиции одного семестра и дисциплины с одинаковой длительностью")

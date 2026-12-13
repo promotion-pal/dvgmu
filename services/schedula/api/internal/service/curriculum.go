@@ -25,7 +25,7 @@ func facultyProto(f curriculum.Faculty) *rpc.Faculty {
 func coursePlanProto(p curriculum.CoursePlan) *rpc.CoursePlan {
 	out := &rpc.CoursePlan{
 		Id: p.ID, Revision: p.Revision, TermId: p.TermID, FacultyId: p.FacultyID,
-		Course: p.Course, Groups: p.Groups,
+		Course: p.Course, Semester: p.Semester, Groups: p.Groups,
 		DateFrom: p.DateFrom.Format(time.DateOnly), DateTo: p.DateTo.Format(time.DateOnly),
 	}
 	for _, d := range p.Disciplines {
@@ -114,7 +114,7 @@ func readCoursePlan(in *rpc.CoursePlan) (curriculum.CoursePlan, error) {
 	}
 	p = curriculum.CoursePlan{
 		ID: in.Id, Revision: in.Revision + 1, TermID: in.TermId, FacultyID: in.FacultyId,
-		Course: in.Course, DateFrom: from, DateTo: to, Groups: append([]string{}, in.Groups...),
+		Course: in.Course, Semester: in.Semester, DateFrom: from, DateTo: to, Groups: append([]string{}, in.Groups...),
 	}
 	for _, d := range in.Disciplines {
 		if (d.GetDepartmentId() != 0 || d.GetInstructorId() == "") && !IsDepartment(d.GetDepartmentId()) {
@@ -136,108 +136,50 @@ func readCoursePlan(in *rpc.CoursePlan) (curriculum.CoursePlan, error) {
 }
 
 func (s *Service) SaveCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.CoursePlan, error) {
-	return s.saveCoursePlan(ctx, in, false)
+	out, err := s.SaveCoursePlans(ctx, &rpc.CoursePlanSaveRequest{Plan: in}, false)
+	return out.GetPlan(), err
 }
 
 func (s *Service) PreviewCoursePlan(ctx context.Context, in *rpc.CoursePlan) (*rpc.CoursePlan, error) {
-	return s.saveCoursePlan(ctx, in, true)
+	out, err := s.SaveCoursePlans(ctx, &rpc.CoursePlanSaveRequest{Plan: in}, true)
+	return out.GetPlan(), err
 }
 
-func (s *Service) saveCoursePlan(ctx context.Context, in *rpc.CoursePlan, preview bool) (*rpc.CoursePlan, error) {
-	p, err := readCoursePlan(in)
+func (s *Service) SaveCoursePlans(ctx context.Context, in *rpc.CoursePlanSaveRequest, preview bool) (*rpc.CoursePlanSaveResponse, error) {
+	first, err := readCoursePlan(in.GetPlan())
 	if err != nil {
 		return nil, err
 	}
+	plans := []*curriculum.CoursePlan{&first}
+	var second curriculum.CoursePlan
+	if in.SecondPlan != nil {
+		second, err = readCoursePlan(in.SecondPlan)
+		if err != nil {
+			return nil, err
+		}
+		if first.Semester != 1 || second.Semester != 2 || first.ID == second.ID || first.TermID != second.TermID ||
+			first.FacultyID != second.FacultyID || first.Course != second.Course || !first.DateTo.Before(second.DateFrom) {
+			return nil, invalid("укажите два последовательных семестра одного курса, факультета и учебного года")
+		}
+		plans = append(plans, &second)
+	}
 	rollbackPreview := errors.New("проверка учебного плана завершена")
 	err = s.store.Write(ctx, func(tx *storage.Storage) error {
-		subjects := make([]string, 0, len(p.Disciplines))
-		for _, d := range p.Disciplines {
-			subjects = append(subjects, d.SubjectID)
-		}
-		references, err := tx.EventReferences(ctx, []string{p.TermID}, subjects, nil)
-		if err != nil {
-			return err
-		}
-		c := catalogFromRows(references)
-		term, ok := c.terms[p.TermID]
-		if !ok {
-			return invalid("выберите семестр")
-		}
-		if err := p.Validate(term.DateFrom, term.DateTo, len(AcademicDurations())); err != nil {
-			return invalid(err.Error())
-		}
-		for _, d := range p.Disciplines {
-			if _, ok := c.subjects[d.SubjectID]; !ok {
-				return invalid("выберите дисциплину из справочника")
-			}
-			if err := bindLoadSubject(ctx, tx, c, d.SubjectID, d.DepartmentID); err != nil {
+		if len(plans) == 2 {
+			current, err := tx.CoursePlans(ctx, first.TermID, first.FacultyID, first.Course)
+			if err != nil {
 				return err
 			}
-		}
-		for i := range p.Disciplines {
-			d := &p.Disciplines[i]
-			d.DepartmentID = c.subjects[d.SubjectID].DepartmentID
-		}
-		faculties, err := tx.Faculties(ctx)
-		if err != nil {
-			return err
-		}
-		if !slices.ContainsFunc(faculties, func(f curriculum.Faculty) bool { return f.ID == p.FacultyID }) {
-			return invalid("выберите факультет из справочника")
-		}
-		plans, err := tx.CoursePlans(ctx, p.TermID, "", 0)
-		if err != nil {
-			return err
-		}
-		var revision int32
-		for _, other := range plans {
-			if other.ID == p.ID {
-				if other.Course != p.Course || other.FacultyID != p.FacultyID {
-					return invalid("курс и факультет сохранённого плана заданы при создании")
-				}
-				instructors := make(map[[2]string]string, len(other.Disciplines))
-				for _, d := range other.Disciplines {
-					instructors[[2]string{d.ID, d.SubjectID}] = d.InstructorID
-				}
-				for i := range p.Disciplines {
-					d := &p.Disciplines[i]
-					if d.InstructorID == "" {
-						d.InstructorID = instructors[[2]string{d.ID, d.SubjectID}]
-					}
-				}
-				if proto.Equal(coursePlanProto(p), coursePlanProto(other)) {
-					if preview {
-						return rollbackPreview
-					}
-					return nil
-				}
-				revision = other.Revision
-				continue
-			}
-			if other.FacultyID == p.FacultyID && other.Course == p.Course {
-				return invalid("для этого курса уже есть план в семестре")
-			}
-			for _, group := range other.Groups {
-				if slices.Contains(p.Groups, group) {
-					return invalid("группа " + group + " уже привязана к другому плану семестра")
+			for _, old := range current {
+				if old.ID == second.ID && !first.DateTo.Before(old.DateFrom) {
+					slices.Reverse(plans)
 				}
 			}
 		}
-		if revision != in.Revision {
-			return planConflict("учебный план изменился, откройте его заново")
-		}
-		if err := tx.SaveCoursePlan(ctx, &p); err != nil {
-			return err
-		}
-		if err := syncPlanWorkload(ctx, tx, p); err != nil {
-			return err
-		}
-		periods, err := tx.Periods(ctx, term.DateFrom, term.DateTo)
-		if err != nil {
-			return err
-		}
-		if err := syncPlanCalendar(ctx, tx, catalogFromRows(storage.Catalog{Periods: periods}), term, p); err != nil {
-			return err
+		for _, p := range plans {
+			if err := saveCoursePlan(ctx, tx, p); err != nil {
+				return err
+			}
 		}
 		if preview {
 			return rollbackPreview
@@ -247,7 +189,108 @@ func (s *Service) saveCoursePlan(ctx context.Context, in *rpc.CoursePlan, previe
 	if err != nil && !errors.Is(err, rollbackPreview) {
 		return nil, err
 	}
-	return coursePlanProto(p), nil
+	out := &rpc.CoursePlanSaveResponse{Plan: coursePlanProto(first)}
+	if in.SecondPlan != nil {
+		out.SecondPlan = coursePlanProto(second)
+	}
+	return out, nil
+}
+
+func saveCoursePlan(ctx context.Context, tx *storage.Storage, p *curriculum.CoursePlan) error {
+	subjects := make([]string, 0, len(p.Disciplines))
+	for _, d := range p.Disciplines {
+		subjects = append(subjects, d.SubjectID)
+	}
+	references, err := tx.EventReferences(ctx, []string{p.TermID}, subjects, nil)
+	if err != nil {
+		return err
+	}
+	c := catalogFromRows(references)
+	term, ok := c.terms[p.TermID]
+	if !ok {
+		return invalid("выберите семестр")
+	}
+	if term.AcademicYear == 0 && p.Semester != 0 || term.AcademicYear != 0 && (p.Semester < 1 || p.Semester > 2) {
+		return invalid("для учебного года выберите первый или второй семестр")
+	}
+	if err := p.Validate(term.DateFrom, term.DateTo, len(AcademicDurations())); err != nil {
+		return invalid(err.Error())
+	}
+	for _, d := range p.Disciplines {
+		if _, ok := c.subjects[d.SubjectID]; !ok {
+			return invalid("выберите дисциплину из справочника")
+		}
+		if err := bindLoadSubject(ctx, tx, c, d.SubjectID, d.DepartmentID); err != nil {
+			return err
+		}
+	}
+	for i := range p.Disciplines {
+		d := &p.Disciplines[i]
+		d.DepartmentID = c.subjects[d.SubjectID].DepartmentID
+	}
+	faculties, err := tx.Faculties(ctx)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(faculties, func(f curriculum.Faculty) bool { return f.ID == p.FacultyID }) {
+		return invalid("выберите факультет из справочника")
+	}
+	plans, err := tx.CoursePlans(ctx, p.TermID, "", 0)
+	if err != nil {
+		return err
+	}
+	var revision int32
+	for _, other := range plans {
+		if other.ID == p.ID {
+			if other.Course != p.Course || other.FacultyID != p.FacultyID || other.Semester != p.Semester {
+				return invalid("курс, факультет и семестр сохранённого плана заданы при создании")
+			}
+			instructors := make(map[[2]string]string, len(other.Disciplines))
+			for _, d := range other.Disciplines {
+				instructors[[2]string{d.ID, d.SubjectID}] = d.InstructorID
+			}
+			for i := range p.Disciplines {
+				d := &p.Disciplines[i]
+				if d.InstructorID == "" {
+					d.InstructorID = instructors[[2]string{d.ID, d.SubjectID}]
+				}
+			}
+			if proto.Equal(coursePlanProto(*p), coursePlanProto(other)) {
+				return nil
+			}
+			revision = other.Revision
+			continue
+		}
+		sameCourse := other.FacultyID == p.FacultyID && other.Course == p.Course
+		if other.Semester != p.Semester {
+			if sameCourse && (p.Semester == 1 && !p.DateTo.Before(other.DateFrom) || p.Semester == 2 && !other.DateTo.Before(p.DateFrom)) {
+				return invalid("первый семестр должен завершиться до начала второго")
+			}
+			continue
+		}
+		if sameCourse {
+			return invalid("для этого курса уже есть план в семестре")
+		}
+		for _, group := range other.Groups {
+			if slices.Contains(p.Groups, group) {
+				return invalid("группа " + group + " уже привязана к другому плану семестра")
+			}
+		}
+	}
+	if revision != p.Revision-1 {
+		return planConflict("учебный план изменился, откройте его заново")
+	}
+	if err := tx.SaveCoursePlan(ctx, p); err != nil {
+		return err
+	}
+	if err := syncPlanWorkload(ctx, tx, *p); err != nil {
+		return err
+	}
+	periods, err := tx.Periods(ctx, term.DateFrom, term.DateTo)
+	if err != nil {
+		return err
+	}
+	return syncPlanCalendar(ctx, tx, catalogFromRows(storage.Catalog{Periods: periods}), term, *p)
 }
 
 func syncPlanWorkload(ctx context.Context, tx *storage.Storage, p curriculum.CoursePlan) error {
