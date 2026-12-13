@@ -143,7 +143,7 @@ type Editor = ReturnType<typeof planEditor>;
 function preparePlan(editor: Editor, catalog: CatalogFetchResponse, termId: string, facultyId: string, course: number) {
     const { plan, plxDraft, id, semester, groups, calendar, lines } = editor;
     const subjects = catalog.catalog?.subjects ?? [];
-    const merged = plxDraft ? mergePlxLines(lines) : { lines, error: "" };
+    const merged = plxDraft ? mergePlxLines(lines, plan?.disciplines) : { lines, error: "" };
     const input = {
         id, revision: plan?.revision ?? 0, termId, facultyId, course, semester,
         dateFrom: editor.dateFrom, dateTo: editor.dateTo,

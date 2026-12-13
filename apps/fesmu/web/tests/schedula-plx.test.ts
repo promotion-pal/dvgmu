@@ -50,6 +50,52 @@ test("PLX import preserves the existing row ID and duration when the subject mat
     assert.equal(existing.plannedHours, "60");
 });
 
+test("смена порога Б1 в обе стороны сохраняет сопоставленную ручную строку без удвоения часов", () => {
+    for (const [before, after] of [[EventType.CLASS, EventType.CYCLE], [EventType.CYCLE, EventType.CLASS]]) {
+        const row = { ...oldHours, type: before, cycleEligible: true };
+        const [first] = plxPlanLines([{ ...oldLine, type: before }], [row], [oldSubject], [department], []);
+        const saved = planDiscipline(first);
+        const current = { ...saved, plannedHours: String(saved.plannedHours), hoursPerClass: String(saved.hoursPerClass) };
+        const lines = plxPlanLines([current], [{ ...row, type: after }], [oldSubject], [department], []);
+        const merged = mergePlxLines(lines, [saved]);
+        assert.equal(merged.error, "");
+        assert.deepEqual(merged.lines.map(planDiscipline), [saved]);
+    }
+});
+
+test("практика Б1 не подменяет лекцию, подгруппу, семинар или строку с собственным ключом PLX", () => {
+    const cycle = { ...oldHours, type: EventType.CYCLE, cycleEligible: true };
+    const seminar = { ...oldHours, sourceKey: "seminar", kinds: ["Семинарские занятия"], cycleEligible: false };
+    const saved = [{ ...oldLine, type: EventType.LECTURE }, { ...oldLine, id: "group", subgroup: "2" },
+        { ...oldLine, id: seminar.sourceKey }];
+    const lines = plxPlanLines(saved, [cycle, seminar], [oldSubject], [department], []);
+    assert.deepEqual(lines.map(line => line.id), [...saved.map(line => line.id), cycle.sourceKey]);
+    assert.equal(mergePlxLines(lines, saved).error, "");
+    for (const hours of [[cycle, seminar], [seminar, cycle]]) {
+        const manual = plxPlanLines([oldLine], hours, [oldSubject], [department], []);
+        assert.equal(manual[0].source, seminar);
+        assert.equal(manual[1].source, cycle);
+        assert.equal(mergePlxLines(manual, [oldLine]).error, "");
+    }
+    const onlyCycle = [{ ...oldLine, type: EventType.CYCLE }];
+    const separate = plxPlanLines(onlyCycle, [seminar], [oldSubject], [department], []);
+    assert.equal(mergePlxLines(separate, onlyCycle).lines.length, 2);
+});
+
+test("неоднозначное сопоставление и поздний выбор дисциплины не удаляют сохранённые строки", () => {
+    const cycle = { ...oldHours, type: EventType.CYCLE, cycleEligible: true };
+    const saved = [oldLine, { ...oldLine, id: "manual-cycle", type: EventType.CYCLE }];
+    const lines = plxPlanLines(saved, [cycle], [oldSubject], [department], []);
+    const ambiguous = mergePlxLines(lines, saved);
+    assert.match(ambiguous.error, /несколько строк/i);
+    assert.deepEqual(ambiguous.lines.slice(0, 2), saved);
+    const unmapped = plxPlanLines([oldLine], [cycle], [oldSubject], [], []);
+    const mapped = selectPlanDepartment(unmapped[1], department.value, [oldSubject]);
+    assert.match(mergePlxLines([oldLine, mapped], [oldLine]).error, /выберите тот же вид/i);
+    const existing = { ...mapped, type: EventType.CLASS };
+    assert.match(mergePlxLines([oldLine, existing], [oldLine, existing]).error, /несколько строк/i);
+});
+
 test("PLX import uses existing catalog ownership to disambiguate equal MDM department labels", () => {
     const departments = [
         { value: 46, label: `${department.label} (код MDM 46)` },
@@ -163,6 +209,18 @@ test("changing an elective removes the previously imported alternative and flags
     const withManual = plxPlanLines([oldLine], [newHours], [oldSubject, newSubject], [department], electives);
     assert.deepEqual([...conflictingElectiveLines(withManual, electives, [oldSubject, newSubject])], [oldLine.id]);
     assert.equal(conflictingElectiveLines([oldLine], electives, [oldSubject, newSubject]).size, 0);
+});
+
+test("старый вариант электива требует сверки при смене порога в обе стороны", () => {
+    for (const [before, after] of [[EventType.CLASS, EventType.CYCLE], [EventType.CYCLE, EventType.CLASS]]) {
+        const options = electives.map(option => ({ ...option, variants: option.variants.map(variant => ({
+            ...variant, hours: variant.hours.map(row => ({ ...row, cycleEligible: true, type: after })),
+        })) }));
+        const current = [{ ...oldLine, type: before }, { ...oldLine, id: "lab", type: EventType.LAB }];
+        const lines = plxPlanLines(current, options[0].variants[1].hours, [oldSubject, newSubject], [department], options);
+        assert.deepEqual([...conflictingElectiveLines(lines, options, [oldSubject, newSubject])], [oldLine.id]);
+        assert.deepEqual(lines.slice(0, 2), current);
+    }
 });
 
 test("manually chosen PLX subject reuses a matching row and rejects an ambiguous merge", () => {

@@ -59,9 +59,15 @@ function normalizedName(name: string) {
     return name.normalize("NFC").toLocaleLowerCase("ru").replace(/ё/g, "е").replace(/\s+/g, " ").trim();
 }
 
-function lineMatches(first: PlanLine, second: PlanLine) {
-    return first.subjectId !== "" && first.type !== EventType.UNSPECIFIED && first.subjectId === second.subjectId &&
-        first.type === second.type && first.subgroup.trim() === second.subgroup.trim();
+function matchesPlxType(row: PlxHours, type: EventType) {
+    return row.type === type || (row.type === EventType.CYCLE && type === EventType.CLASS) ||
+        (row.cycleEligible && row.type === EventType.CLASS && type === EventType.CYCLE);
+}
+
+function lineMatches(existing: PlanLine, incoming: PlanLine, allowTypeChange: boolean) {
+    return existing.subjectId !== "" && existing.type !== EventType.UNSPECIFIED && existing.subjectId === incoming.subjectId &&
+        existing.subgroup.trim() === incoming.subgroup.trim() && (existing.type === incoming.type ||
+            allowTypeChange && incoming.source?.type === incoming.type && matchesPlxType(incoming.source, existing.type));
 }
 
 function otherVariants(options: PlxOption[], chosen: Set<string>) {
@@ -130,7 +136,8 @@ export function selectPlanDepartment(line: PlanLine, departmentId: number, subje
 export function plxPlanLines(current: PlanLine[], hours: PlxHours[], subjects: Subject[], departments: Department[], electives: PlxOption[],
     mappings: PlxDepartmentMapping[] = []) {
     const pinned = new Map(mappings.filter(m => departments.some(d => d.value === m.departmentId)).map(m => [mappingKey(m), m.departmentId]));
-    const replaced = new Set(otherVariants(electives, new Set(hours.map(line => line.sourceKey))).map(row => row.sourceKey));
+    const sourceKeys = new Set(hours.map(row => row.sourceKey));
+    const replaced = new Set(otherVariants(electives, sourceKeys).map(row => row.sourceKey));
     const lines = current.filter(line => !replaced.has(line.id));
     for (const row of hours) {
         const pinnedDepartmentId = pinned.get(mappingKey(plxDepartmentSource(row)));
@@ -142,7 +149,10 @@ export function plxPlanLines(current: PlanLine[], hours: PlxHours[], subjects: S
             departmentId, type: row.type, subgroup: "", plannedHours: String(row.plannedHours), hoursPerClass: "",
         };
         let matches = lines.filter(line => !line.source && line.id === row.sourceKey);
-        if (!matches.length) matches = lines.filter(line => !line.source && lineMatches(line, incoming));
+        if (!matches.length) {
+            const otherTypes = new Set(hours.filter(other => other.code === row.code && other !== row).map(other => other.type));
+            matches = lines.filter(line => !line.source && !sourceKeys.has(line.id) && lineMatches(line, incoming, !otherTypes.has(line.type)));
+        }
         if (matches.length === 1) {
             const existing = matches[0];
             lines[lines.indexOf(existing)] = { ...existing, source: row, plannedHours: incoming.plannedHours };
@@ -158,20 +168,25 @@ export function conflictingElectiveLines(lines: PlanLine[], electives: PlxOption
     const other = otherVariants(electives, chosen);
     const names = new Map(subjects.map(subject => [subject.id, normalizedName(subject.name)]));
     return new Set(lines.filter(line => !line.source && other.some(row =>
-        normalizedName(row.name) === names.get(line.subjectId) && (!row.type || row.type === line.type)
+        normalizedName(row.name) === names.get(line.subjectId) && (!row.type || matchesPlxType(row, line.type))
     )).map(line => line.id));
 }
 
-export function mergePlxLines(lines: PlanLine[]) {
+export function mergePlxLines(lines: PlanLine[], saved: { id: string }[] = []) {
+    const savedIds = new Set(saved.map(line => line.id));
     const replaced = new Map<string, PlanLine>();
     for (const line of lines) {
         if (!line.source) continue;
-        const matches = lines.filter(old => old.id !== line.id && lineMatches(line, old));
-        if (matches.length > 1 || matches[0]?.source || (matches[0] && replaced.has(matches[0].id))) {
-            return { lines, error: "Несколько строк PLX или плана относятся к одной дисциплине, виду занятия и подгруппе. Уточните сопоставление." };
+        const savedLine = savedIds.has(line.id);
+        const matches = lines.filter(old => old.id !== line.id && lineMatches(old, line, !old.source && !savedLine));
+        if (matches.length > 1 || matches[0]?.source || (matches[0] && (savedLine || replaced.has(matches[0].id)))) {
+            return { lines, error: `Несколько строк подходят для «${line.source.name}» (${line.source.code}). Проверьте виды занятий и подгруппы.` };
         }
         if (matches[0]) {
             const old = matches[0];
+            if (old.type !== line.type) {
+                return { lines, error: `Для «${line.source.name}» в плане уже есть практика или цикл. Выберите тот же вид занятия для сопоставления или уберите лишнюю строку.` };
+            }
             replaced.set(old.id, { ...line, id: old.id, instructorId: old.instructorId });
         }
     }

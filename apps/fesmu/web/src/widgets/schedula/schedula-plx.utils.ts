@@ -33,6 +33,7 @@ export type PlxHours = PlxDiscipline & {
     sourceKey: string;
     kinds: readonly string[];
     type: EventType;
+    cycleEligible?: boolean;
     plannedHours: number;
     requiresChoice: boolean;
 };
@@ -252,8 +253,10 @@ function readHours(data: Element, subjects: Map<number, PlxSubject>, plan: PlxPl
         const rows = bySemester[semester - 1];
         const key = prefix + sourceType;
         const sourceKey = rows.has(key) && rows.get(key)?.type !== type ? prefix + workCode : key;
+        const cycleEligible = plxWorkType(subject.code, workCode, course, 1) === EventType.CYCLE;
         const previous = rows.get(sourceKey);
         if (previous) {
+            previous.cycleEligible &&= cycleEligible;
             previous.plannedHours += count;
             if (previous.plannedHours > maxPlannedHours) fail(`Слишком большой объём часов по дисциплине «${subject.name}».`);
             previous.kinds = [...new Set([...previous.kinds, kind])];
@@ -261,7 +264,7 @@ function readHours(data: Element, subjects: Map<number, PlxSubject>, plan: PlxPl
             rows.set(sourceKey, {
                 code: subject.code, name: subject.name, department: subject.department,
                 departmentNumber: subject.departmentNumber, departmentAbbreviation: subject.departmentAbbreviation,
-                sourceKey, kinds: [kind], type, plannedHours: count, requiresChoice: type === EventType.UNSPECIFIED,
+                sourceKey, kinds: [kind], type, cycleEligible, plannedHours: count, requiresChoice: type === EventType.UNSPECIFIED,
             });
         }
     }
