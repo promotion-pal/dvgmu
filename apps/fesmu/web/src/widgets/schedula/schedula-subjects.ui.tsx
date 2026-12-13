@@ -14,7 +14,7 @@ import { schedulaClient } from "./schedula.api";
 import { departments } from "./schedula-planner.utils";
 import { SchedulaSelect } from "./schedula-select.ui";
 import { SchedulaSubjectImport } from "./schedula-subject-import.ui";
-import { subjectImportName } from "./schedula-subject-import.utils";
+import { subjectDisplayName, subjectImportName } from "./schedula-subject-import.utils";
 
 const departmentNames = new Map<number, string>(departments.map(({ value, label }) => [value, label]));
 
@@ -128,7 +128,7 @@ function SubjectForm({ subject, defaultDepartment, busy, setBusy, onClose, onSav
         event.preventDefault();
         if (busy) return;
         const data = new FormData(event.currentTarget);
-        const name = String(data.get("name") ?? "").normalize("NFC").trim().replace(/\s+/gu, " ");
+        const name = subjectDisplayName(String(data.get("name") ?? ""));
         const departmentId = Number(data.get("department"));
         setBusy(true);
         setError("");

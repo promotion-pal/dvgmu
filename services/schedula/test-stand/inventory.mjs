@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
+import { fetchFacilities } from "./catalog.mjs";
 import { portal } from "./portal.mjs";
 import { connect, here, sql, term } from "./stand.mjs";
 
@@ -23,8 +24,8 @@ assert.equal(plans.length, 12);
 assert.equal(items.length, 4166);
 assert.equal(sql("schedula", "SELECT count(*) FROM events").trim(), "0", "Выгрузите данные до размещения занятий");
 
-const intro = readFileSync(here + "SEEDS.md", "utf8").replaceAll("](.local/", "](")
-    .replace(/\]\((README\.md|\w+\.mjs)/g, "](../$1");
+const intro = readFileSync(here + "SEEDS.md", "utf8")
+    .replace(/\]\((?![a-z]+:|[#/])/gi, "](../").replaceAll("](../.local/", "](");
 const lines = [intro, "## Полные таблицы стенда", "",
     "[Сотрудники](#сотрудники) · [Группы](#группы) · [Планы](#планы) · [Аудитории](#аудитории) · [Дисциплины](#дисциплины) · [Студенты](#студенты)", ""];
 function table(title, columns, rows) {
@@ -41,8 +42,9 @@ for (const [role, title] of [[2, "Сотрудники"], [3, "Преподав�
 }
 table("Соответствия кафедр", ["Код PLX", "Название в PLX", "Кафедра MDM"],
     plxDepartments.sort((a, b) => a.number - b.number).map(d => [d.number + "-" + d.abbreviation, d.name, dept(d.departmentId)]));
+const byGroup = Map.groupBy(students, u => roster[u.uuid][0]);
 table("Группы", ["Курс", "Группа", "Подгруппа 1", "Подгруппа 2", "Всего"], studentGroups.map(g => {
-    const members = students.filter(u => roster[u.uuid][0] === g.group);
+    const members = byGroup.get(g.group) ?? [];
     const first = members.filter(u => roster[u.uuid][1] === "1").length;
     return [g.courses.join(", "), g.group, first, members.length - first, members.length];
 }));
@@ -52,25 +54,23 @@ const types = { LECTURE: "Лекция", CLASS: "Практическое зан
     CONSULTATION: "Консультация", PRACTICE: "Практика", CYCLE: "Цикл" };
 const periods = { CLASSES: "Занятия", PRACTICE: "Практика", EXAMS: "Сессия", HOLIDAYS: "Каникулы" };
 lines.push("## Планы", "", "Каждая строка действует для каждой перечисленной группы. Сумма часов указана на одну группу. Норма для циклов и практик указана на день.", "");
+const byPlan = Map.groupBy(items, i => i.coursePlanId);
 for (const p of plans) {
+    const byDiscipline = Map.groupBy(byPlan.get(p.id) ?? [], i => i.disciplineId);
+    const groups = [...p.groups].sort();
     lines.push(`### ${p.course} курс · ${p.semester} семестр · ${p.id}`, "", p.groups.join(", "), "");
     table("Календарь " + p.id, ["С", "По", "Период"], p.calendar.map(c =>
         [c.dateFrom, c.dateTo, periods[c.type.slice(12)] ?? c.type]));
     table("Нагрузка " + p.id, ["Дисциплина", "MDM", "Вид", "Ак. ч.", "Норма", "Групп"], p.disciplines.map(d => {
-        const rows = items.filter(i => i.coursePlanId === p.id && i.disciplineId === d.id);
-        assert.deepEqual(rows.map(i => i.audiences[0].group).sort(), [...p.groups].sort());
+        const rows = byDiscipline.get(d.id) ?? [];
+        assert.deepEqual(rows.map(i => i.audiences[0].group).sort(), groups);
         assert.ok(rows.every(i => i.type === d.type && i.plannedHours === d.plannedHours && i.hoursPerClass === d.hoursPerClass));
         return [subjects.get(d.subjectId), d.departmentId, types[d.type.slice(11)] ?? d.type, d.plannedHours, d.hoursPerClass, rows.length];
     }));
 }
-const rooms = [];
-let afterId;
-do {
-    const page = await office("RoomFetch", { afterId, limit: 100 }, "facilities.service.RoomService");
-    rooms.push(...page.rooms.map(r => r.room));
-    afterId = page.nextAfterId;
-} while (afterId);
-const sites = catalog.sites.filter(s => rooms.some(r => r.siteId === s.id));
+const rooms = await fetchFacilities(office, "Room", "rooms");
+const siteIds = new Set(rooms.map(r => r.siteId));
+const sites = catalog.sites.filter(s => siteIds.has(s.id));
 assert.equal(rooms.length, 226);
 assert.equal(sites.length, 48);
 table("Площадки", ["№", "Название", "Адрес", "Клиническая"], sites.map((s, i) => [i + 1, s.name, s.address, s.clinical ? "Да" : "Нет"]));

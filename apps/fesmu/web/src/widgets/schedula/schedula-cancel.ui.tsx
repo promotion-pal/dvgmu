@@ -7,7 +7,7 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Textarea } from "@/shared/ui/textarea";
 import { schedulaClient } from "./schedula.api";
-import { dateLabel, eventRoomsLabel, eventTime, isDepartmentMakeup } from "./schedula.utils";
+import { eventDateTime, eventRoomsLabel, isDepartmentMakeup } from "./schedula.utils";
 
 interface Props {
     event: Event;
@@ -22,7 +22,6 @@ export function SchedulaCancel({ event, preview, onClose, onRefresh, onCancelled
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<ConnectError>();
     const stale = error?.code === Code.FailedPrecondition || error?.code === Code.NotFound;
-    const details = event.details;
     const makeup = isDepartmentMakeup(event);
 
     const cancel = async (form: FormEvent<HTMLFormElement>) => {
@@ -46,7 +45,7 @@ export function SchedulaCancel({ event, preview, onClose, onRefresh, onCancelled
             <DialogHeader>
                 <DialogTitle>{makeup ? "Отменить отработку" : `Отменить занятие · ${event.subject?.name}`}</DialogTitle>
                 <DialogDescription>
-                    {[dateLabel(details?.date ?? ""), eventTime(details?.startMinute, details?.durationMinutes), makeup && event.instructorName, eventRoomsLabel(event)].filter(Boolean).join(" · ")}
+                    {[eventDateTime(event), makeup && event.instructorName, eventRoomsLabel(event)].filter(Boolean).join(" · ")}
                 </DialogDescription>
             </DialogHeader>
             <form onSubmit={cancel} className="grid gap-3">

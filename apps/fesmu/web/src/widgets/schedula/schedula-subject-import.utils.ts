@@ -9,7 +9,7 @@ export interface SubjectImportSource {
     program: string;
 }
 
-type Department = { value: number; label: string };
+export type Department = { value: number; label: string };
 type CatalogSubject = { id: string; name: string; departmentId: number };
 
 const departmentAliases: Record<string, string> = {
@@ -58,35 +58,39 @@ const departmentAliases: Record<string, string> = {
     "52-фиптскэ": "факультетской и поликлинической терапии с курсом эндокринологии",
 };
 
-export const subjectImportName = (name: string) => name.normalize("NFC").trim().replace(/\s+/gu, " ").toLocaleLowerCase("ru");
+export const subjectDisplayName = (name: string) => name.normalize("NFC").trim().replace(/\s+/gu, " ");
+export const subjectImportName = (name: string) => subjectDisplayName(name).toLocaleLowerCase("ru");
 
 const normalizeDepartment = (value: string) => subjectImportName(value).replaceAll("ё", "е")
     .replace(/^кафедра /u, "").replace(/ \(код mdm \d+\)$/u, "");
 
-export function sourceDepartmentKey(source: Pick<SubjectImportSource, "department" | "departmentCode">) {
-    const name = source.department.replace(/^\d+\s*[-–—]\s*/u, "");
-    const label = normalizeDepartment(name);
-    return source.departmentCode ? `${source.departmentCode}-${label}` : label;
+type SourceDepartment = Pick<SubjectImportSource, "department" | "departmentCode">;
+
+function sourceDepartment(source: SourceDepartment) {
+    const label = normalizeDepartment(source.department.replace(/^\d+\s*[-–—]\s*/u, ""));
+    const key = source.departmentCode ? `${source.departmentCode}-${label}` : label;
+    return { key, name: Object.hasOwn(departmentAliases, key) ? departmentAliases[key] : label };
 }
 
-export function sourceDepartmentChoices(source: Pick<SubjectImportSource, "department" | "departmentCode">, options: Department[]) {
-    const key = sourceDepartmentKey(source);
-    const rawName = normalizeDepartment(source.department.replace(/^\d+\s*[-–—]\s*/u, ""));
-    const name = Object.hasOwn(departmentAliases, key) ? departmentAliases[key] : rawName;
-    return options.filter(option => normalizeDepartment(option.label) === name);
+export const sourceDepartmentKey = (source: SourceDepartment) => sourceDepartment(source).key;
+export const indexDepartments = (options: Department[]) => groupImportRows(options, option => normalizeDepartment(option.label));
+
+export function sourceDepartmentChoices(source: SourceDepartment, options: Map<string, Department[]>) {
+    return options.get(sourceDepartment(source).name) ?? [];
 }
 
 export function suggestSourceDepartments(sources: SubjectImportSource[], options: Department[]) {
     const departments = new Map<string, { key: string; label: string; candidates: Department[] }>();
+    const byName = indexDepartments(options);
     for (const source of sources) {
-        const key = sourceDepartmentKey(source);
+        const { key, name } = sourceDepartment(source);
         if (departments.has(key)) continue;
-        departments.set(key, { key, label: source.department, candidates: sourceDepartmentChoices(source, options) });
+        departments.set(key, { key, label: source.department, candidates: byName.get(name) ?? [] });
     }
     return [...departments.values()].sort((a, b) => a.label.localeCompare(b.label, "ru", { numeric: true }));
 }
 
-export type SubjectImportStatus = "new" | "exists" | "unmapped" | "conflict";
+type SubjectImportStatus = "new" | "exists" | "unmapped" | "conflict";
 
 export interface SubjectImportCandidate {
     key: string;
@@ -98,10 +102,10 @@ export interface SubjectImportCandidate {
     status: SubjectImportStatus;
 }
 
-function indexByName<T extends { name: string }>(rows: T[]) {
+export function groupImportRows<T>(rows: Iterable<T>, keyOf: (row: T) => string) {
     const groups = new Map<string, T[]>();
     for (const row of rows) {
-        const key = subjectImportName(row.name);
+        const key = keyOf(row);
         const group = groups.get(key);
         if (group) group.push(row);
         else groups.set(key, [row]);
@@ -111,8 +115,8 @@ function indexByName<T extends { name: string }>(rows: T[]) {
 
 export function subjectImportCandidates(sources: SubjectImportSource[], subjects: CatalogSubject[], departments: ReadonlyMap<string, number>,
     overrides: ReadonlyMap<string, number>): SubjectImportCandidate[] {
-    const sourceGroups = indexByName(sources);
-    const existing = indexByName(subjects);
+    const sourceGroups = groupImportRows(sources, row => subjectImportName(row.name));
+    const existing = groupImportRows(subjects, row => subjectImportName(row.name));
     return [...sourceGroups].map(([key, rows]): SubjectImportCandidate => {
         const current = existing.get(key) ?? [];
         const fromSources = rows.map(row => departments.get(sourceDepartmentKey(row)));
@@ -125,6 +129,6 @@ export function subjectImportCandidates(sources: SubjectImportSource[], subjects
         if (current.length > 1 || current.length === 1 && departmentChoices.some(value => value !== current[0].departmentId)) status = "conflict";
         else if (departmentId) status = current.length ? "exists" : "new";
         else if (mapped) status = "conflict";
-        return { key, name: rows[0].name.normalize("NFC").trim().replace(/\s+/gu, " "), sources: rows, current, departmentChoices, departmentId, status };
+        return { key, name: subjectDisplayName(rows[0].name), sources: rows, current, departmentChoices, departmentId, status };
     }).sort((a, b) => a.name.localeCompare(b.name, "ru"));
 }

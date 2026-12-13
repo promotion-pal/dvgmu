@@ -22,6 +22,7 @@ const statuses = [
 type Filter = typeof statuses[number]["value"];
 
 const departmentOptions = [{ value: 0, label: "Требуется сверка" }, ...TEACHING_DEPARTMENT_OPTIONS];
+const requiresReview = (row: SubjectImportCandidate) => row.status === "unmapped" || row.status === "conflict";
 const rowCount = 40;
 const maxFileSize = 700 * 1024;
 
@@ -31,7 +32,10 @@ export function SchedulaSubjectImport({ subjects, onClose, onSaved }: {
     onSaved: () => void;
 }) {
     const [file, setFile] = useState<File>();
-    const [sources, setSources] = useState<SubjectImportSource[]>([]);
+    const [previewRows, setPreviewRows] = useState<{
+        sources: SubjectImportSource[];
+        departments: ReturnType<typeof suggestSourceDepartments>;
+    }>();
     const [sourceDepartments, setSourceDepartments] = useState<Map<string, number>>(new Map());
     const [overrides, setOverrides] = useState<Map<string, number>>(new Map());
     const [excluded, setExcluded] = useState<Set<string>>(new Set());
@@ -45,23 +49,22 @@ export function SchedulaSubjectImport({ subjects, onClose, onSaved }: {
     const [error, setError] = useState("");
     const [result, setResult] = useState("");
 
-    const departmentRows = useMemo(() => suggestSourceDepartments(sources, TEACHING_DEPARTMENT_OPTIONS), [sources]);
-    const candidates = useMemo(() => subjectImportCandidates(sources, catalog ?? subjects, sourceDepartments, overrides)
+    const departmentRows = previewRows?.departments ?? [];
+    const candidates = useMemo(() => !previewRows ? [] : subjectImportCandidates(previewRows.sources, catalog ?? subjects, sourceDepartments, overrides)
         .map(row => row.status === "new" && completed.has(row.key) ? { ...row, status: "exists" as const } : row),
-    [sources, catalog, subjects, sourceDepartments, overrides, completed]);
+    [previewRows, catalog, subjects, sourceDepartments, overrides, completed]);
     const pending = candidates.filter(row => row.status === "new");
     const selected = pending.filter(row => !excluded.has(row.key));
-    const needsReview = candidates.filter(row => row.status === "unmapped" || row.status === "conflict").length;
+    const needsReview = candidates.filter(requiresReview).length;
     const departmentReview = departmentRows.filter(row => !sourceDepartments.get(row.key)).length;
     const query = subjectImportName(search);
-    const visible = candidates.filter(row => (filter === "all" || (filter === "review" ? row.status === "unmapped" || row.status === "conflict" : row.status === filter)) &&
+    const visible = candidates.filter(row => (filter === "all" || (filter === "review" ? requiresReview(row) : row.status === filter)) &&
         (!query || row.key.includes(query) || row.sources.some(source => subjectImportName(`${source.plan} ${source.code} ${source.department} ${source.faculty} ${source.program}`).includes(query))));
 
     function chooseFile(next?: File) {
         setFile(next);
-        setSources([]);
+        setPreviewRows(undefined);
         setCatalog(undefined);
-        setCompleted(new Set());
         setResult("");
         setError("");
     }
@@ -71,7 +74,7 @@ export function SchedulaSubjectImport({ subjects, onClose, onSaved }: {
         if (!file || busy) return;
         setError("");
         setResult("");
-        setSources([]);
+        setPreviewRows(undefined);
         if (!file.name.toLocaleLowerCase("ru").endsWith(".xlsx") || file.size === 0 || file.size > maxFileSize) {
             setError("Выберите непустую карту дисциплин в формате XLSX размером до 700 КБ.");
             return;
@@ -89,7 +92,7 @@ export function SchedulaSubjectImport({ subjects, onClose, onSaved }: {
             setOverrides(new Map());
             setExcluded(new Set());
             setCompleted(new Set());
-            setSources(response.subjects);
+            setPreviewRows({ sources: response.subjects, departments });
             setShowDepartments(false);
             setFilter("all");
             setSearch("");
@@ -143,8 +146,8 @@ export function SchedulaSubjectImport({ subjects, onClose, onSaved }: {
         {busy && <p role="status" className="text-sm text-muted-foreground">Обрабатываем карту дисциплин…</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {result && <p role="status" className="text-sm">{result}</p>}
-        {!!sources.length && <>
-            <p className="text-sm">Строк в карте · {sources.length}. Дисциплин · {candidates.length}. К добавлению · {selected.length}. Требуют сверки · {needsReview}.</p>
+        {previewRows && <>
+            <p className="text-sm">Строк в карте · {previewRows.sources.length}. Дисциплин · {candidates.length}. К добавлению · {selected.length}. Требуют сверки · {needsReview}.</p>
             <div className="space-y-3 rounded-lg border p-3">
                 <Button type="button" variant="outline" aria-expanded={showDepartments} onClick={() => setShowDepartments(!showDepartments)} disabled={busy}>
                     Кафедры из файла{departmentReview ? ` · требуют сверки ${departmentReview}` : ""}

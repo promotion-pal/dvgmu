@@ -1,13 +1,15 @@
 import { EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type { Cycle, CycleSchedule, CycleTiming, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
-import { workloadRemaining } from "./schedula-lecture.utils";
+import { teachingDayEnd, teachingDayStart } from "./schedula-placement.utils";
+import { audiencesOverlap, workloadRemaining } from "./schedula-lecture.utils";
 import { addDays, isSunday } from "./schedula.utils";
 
 export const maxCycleHours = 16;
-export const cycleDayStart = 510;
-const cycleDayEnd = 1335;
 const shortDateFormat = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
+const dayFormat = new Intl.DateTimeFormat("ru-RU", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" });
+export const cycleDayLabel = (date: string) => dayFormat.format(new Date(date + "T00:00:00Z"));
+export const cycleShortDate = (date: string) => shortDateFormat.format(new Date(date + "T00:00:00Z"));
 export const isCycleType = (type: EventType) => type === EventType.CYCLE || type === EventType.CLINICAL_CYCLE;
 
 type Timing = Pick<CycleTiming, "date" | "hours" | "startMinute">;
@@ -18,7 +20,7 @@ export function cycleDates(item: Pick<WorkloadItem, "dateFrom" | "dateTo">, rema
     if (!plan.date || plan.date < item.dateFrom || plan.date > item.dateTo || isSunday(plan.date) || holidays.has(plan.date)) return { days, fits: false };
     const overrides = new Map(plan.overrides.map((override) => [override.date, override]));
     let valid = remaining > 0 && Number.isInteger(plan.hoursPerDay) && plan.hoursPerDay >= 1 && plan.hoursPerDay <= maxCycleHours &&
-        Number.isInteger(plan.startMinute) && plan.startMinute >= cycleDayStart && plan.startMinute < cycleDayEnd;
+        Number.isInteger(plan.startMinute) && plan.startMinute >= teachingDayStart && plan.startMinute < teachingDayEnd;
     for (let date = plan.date; remaining > 0 && date <= item.dateTo; date = addDays(date, 1)) {
         const saved = plan.dates?.[days.length];
         if (saved !== undefined) {
@@ -32,7 +34,7 @@ export function cycleDates(item: Pick<WorkloadItem, "dateFrom" | "dateTo">, rema
         const hours = override?.hours ?? Math.min(remaining, plan.hoursPerDay);
         const start = override?.startMinute ?? plan.startMinute;
         if (!Number.isInteger(hours) || hours < 1 || hours > maxCycleHours || hours > remaining ||
-            !Number.isInteger(start) || start < cycleDayStart || start + hours * 45 > cycleDayEnd) valid = false;
+            !Number.isInteger(start) || start < teachingDayStart || start + hours * 45 > teachingDayEnd) valid = false;
         days.push({ date, hours, start });
         remaining -= hours;
     }
@@ -41,6 +43,23 @@ export function cycleDates(item: Pick<WorkloadItem, "dateFrom" | "dateTo">, rema
 
 export function cyclePlanAt(plan: CycleTimingPlan, date: string, saved?: CycleTimingPlan): CycleTimingPlan {
     return date === plan.date ? plan : { ...plan, date, overrides: [], dates: saved?.date === date ? saved.dates : undefined };
+}
+
+export function canStartCycle(items: WorkloadItem[], plan: CycleTimingPlan, holidays: Set<string>,
+    isBusy: (item: WorkloadItem, date: string) => boolean, placedHours: number) {
+    const datesByHours = new Map<number, string[]>();
+    return items.length > 0 && items.every(item => {
+        if (plan.date < item.dateFrom) return false;
+        const hours = placedHours + workloadRemaining(item);
+        let dates = datesByHours.get(hours);
+        if (!dates) {
+            const { days, fits } = cycleDates(item, hours, plan, holidays);
+            if (!fits) return false;
+            dates = days.map(day => day.date);
+            datesByHours.set(hours, dates);
+        }
+        return dates.at(-1)! <= item.dateTo && !dates.some(date => isBusy(item, date));
+    });
 }
 
 export function availableCycleStarts(items: WorkloadItem[], plan: CycleTimingPlan, holidays: Set<string>,
@@ -56,10 +75,7 @@ export function availableCycleStarts(items: WorkloadItem[], plan: CycleTimingPla
     const starts: string[] = [];
     for (let date = from; date <= to; date = addDays(date, 1)) {
         const candidate = cyclePlanAt(plan, date, saved);
-        if (items.every(item => {
-            const { days, fits } = cycleDates(item, placedHours + workloadRemaining(item), candidate, holidays);
-            return fits && !days.some(day => isBusy(item, day.date));
-        })) starts.push(date);
+        if (canStartCycle(items, candidate, holidays, isBusy, placedHours)) starts.push(date);
     }
     return starts;
 }
@@ -86,7 +102,7 @@ export function cycleGroupBlocker(item: WorkloadItem, selected: WorkloadItem[]) 
     if (selected.some(other => workloadRemaining(other) !== remaining)) return "Другой остаток часов";
     const audiences = selected.flatMap(other => other.audiences);
     if (audiences.length + item.audiences.length > 50) return "До 50 групп и подгрупп в цикле";
-    if (item.audiences.some(a => audiences.some(b => a.group === b.group && (!a.subgroup || !b.subgroup || a.subgroup === b.subgroup)))) {
+    if (item.audiences.some(a => audiences.some(b => audiencesOverlap(a, b)))) {
         return "Группа уже выбрана";
     }
     if (selected.some(other => item.dateTo < other.dateFrom || item.dateFrom > other.dateTo)) {
@@ -103,9 +119,8 @@ export function cycleDateRange(cycle: Cycle) {
     const dates = cycleDayDates(cycle);
     const first = dates[0];
     if (!first) return;
-    const format = (date: string) => shortDateFormat.format(new Date(date + "T00:00:00Z"));
     const last = dates.at(-1)!;
-    return first === last ? format(first) : `${format(first)}-${format(last)}`;
+    return first === last ? cycleShortDate(first) : `${cycleShortDate(first)}-${cycleShortDate(last)}`;
 }
 
 export function commonCycleDates(cycles: Cycle[]) {

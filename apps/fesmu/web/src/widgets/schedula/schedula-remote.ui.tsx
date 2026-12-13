@@ -3,14 +3,13 @@ import { ConnectError } from "@connectrpc/connect";
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { toast } from "sonner";
 import { CommonFilterMultiSelect } from "@/shared/components/filter";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { RadioGroup, RadioGroupItem } from "./schedula-radio-group.ui";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { schedulaClient } from "./schedula.api";
-import { canGoRemote, dateLabel, eventTime, readTime, scheduleDate, skipSunday, today } from "./schedula.utils";
+import { canGoRemote, eventDateTime, readTime, scheduleDate, skipSunday, today } from "./schedula.utils";
 
 type Props = {
     onSaved: () => void;
@@ -25,10 +24,6 @@ const periods = [
     { value: "from", label: "До конца дня" },
     { value: "interval", label: "Интервал времени" },
 ] as const;
-
-export function SchedulaRemoteBadge() {
-    return <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">Дистанционно</Badge>;
-}
 
 export function SchedulaRemote(props: Props) {
     const [open, setOpen] = useState(false);
@@ -108,7 +103,7 @@ function RemoteForm({ event, initialDate, canPublish, onSaved, onClose }: Props 
         <DialogHeader>
             <DialogTitle>Дистант</DialogTitle>
             <DialogDescription>{event ?
-                [event.subject?.name, dateLabel(event.details?.date ?? ""), eventTime(event.details?.startMinute, event.details?.durationMinutes)].filter(Boolean).join(" · ") :
+                [event.subject?.name, eventDateTime(event)].filter(Boolean).join(" · ") :
                 canPublish ? "Перевод применится к черновикам и опубликованным занятиям." : "Перевод применится к черновикам."}</DialogDescription>
         </DialogHeader>
         <form className="grid min-w-0 gap-4" onSubmit={(e) => void submit(e)}>

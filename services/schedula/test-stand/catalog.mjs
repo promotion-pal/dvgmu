@@ -5,18 +5,22 @@ function id(prefix, key) {
     return prefix + "-" + createHash("sha256").update(key).digest("hex").slice(0, 20);
 }
 
-function department(ui, row) {
-    const choices = ui.sourceDepartmentChoices(row, ui.TEACHING_DEPARTMENT_OPTIONS);
-    if (choices.length) return Math.min(...choices.map(option => option.value));
-    return {
+function departmentLookup(ui) {
+    const options = ui.indexDepartments(ui.TEACHING_DEPARTMENT_OPTIONS);
+    const fallback = {
         "16-фтскэ": 25, "48-оскхиэдпо": 29,
         "стоматологии хирургической": 21,
         "анестезиологии-реаниматологии, трансфузиологии": 3,
-    }[ui.sourceDepartmentKey(row)];
+    };
+    return row => {
+        const choices = ui.sourceDepartmentChoices(row, options);
+        return choices.length ? Math.min(...choices.map(option => option.value)) : fallback[ui.sourceDepartmentKey(row)];
+    };
 }
 
 export function disciplines(ui, rows) {
-    const mapping = new Map(rows.map(row => [ui.sourceDepartmentKey(row), department(ui, row)]));
+    const department = departmentLookup(ui);
+    const mapping = new Map(rows.map(row => [ui.sourceDepartmentKey(row), department(row)]));
     const medicine = rows.filter(row => row.plan.startsWith("310501-"));
     const priority = new Map(ui.subjectImportCandidates(medicine, [], mapping, new Map())
         .filter(row => row.departmentId).map(row => [row.key, row.departmentId]));
@@ -31,6 +35,7 @@ export function disciplines(ui, rows) {
 }
 
 export function facilities(ui, columns) {
+    const department = departmentLookup(ui);
     const sites = new Map();
     const rooms = [];
     // В военном госпитале у пульмонологии и ПТО на одном этаже указаны разные аудитории № 4.
@@ -45,7 +50,7 @@ export function facilities(ui, columns) {
         const name = col.site || col.name;
         const address = col.address || /Воронежское шоссе, 164/u.exec(name)?.[0] || "Адрес уточняется";
         sites.set(siteId, { id: siteId, name, address, clinical: col.clinical });
-        const owners = row.departments.map(departmentName => department(ui, { department: departmentName, departmentCode: "" }));
+        const owners = row.departments.map(departmentName => department({ department: departmentName, departmentCode: "" }));
         assert.ok(owners.length <= 1 && owners.every(Boolean), `Уточните кафедру ${col.source}: ${row.departments}`);
         const hall = col.kind === "lecture" && /№\s*(\d+)/u.exec(col.name);
         const room = {
@@ -61,20 +66,22 @@ export function facilities(ui, columns) {
     return { sites: [...sites.values()], rooms };
 }
 
+const roomService = "facilities.service.RoomService";
+
+export async function fetchFacilities(office, entity, field) {
+    const records = [];
+    let afterId;
+    do {
+        const page = await office(entity + "Fetch", { afterId, limit: 100 }, roomService);
+        for (const record of page[field] ?? []) records.push(record.room ?? record);
+        afterId = page.nextAfterId;
+    } while (afterId);
+    return records;
+}
+
 export async function saveFacilities(office, { sites, rooms }) {
-    const call = (method, body) => office(method, body, "facilities.service.RoomService");
-    async function existing(entity, field) {
-        const ids = new Set();
-        let afterId;
-        do {
-            const page = await call(entity + "Fetch", { afterId, limit: 100 });
-            for (const record of page[field] ?? []) ids.add(record.room?.id ?? record.id);
-            afterId = page.nextAfterId;
-        } while (afterId);
-        return ids;
-    }
-    const knownSites = await existing("Site", "sites");
-    const knownRooms = await existing("Room", "rooms");
-    for (const site of sites) if (!knownSites.has(site.id)) await call("SiteSave", { site });
-    for (const input of rooms) if (!knownRooms.has(input.room.id)) await call("RoomSave", input);
+    const knownSites = new Set((await fetchFacilities(office, "Site", "sites")).map(site => site.id));
+    const knownRooms = new Set((await fetchFacilities(office, "Room", "rooms")).map(room => room.id));
+    for (const site of sites) if (!knownSites.has(site.id)) await office("SiteSave", { site }, roomService);
+    for (const input of rooms) if (!knownRooms.has(input.room.id)) await office("RoomSave", input, roomService);
 }

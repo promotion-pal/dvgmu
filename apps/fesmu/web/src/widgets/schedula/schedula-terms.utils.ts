@@ -35,7 +35,7 @@ export function termsInAcademicYear(terms: ScheduleTerm[], year: number) {
         .sort((a, b) => a.dateFrom.localeCompare(b.dateFrom));
 }
 
-export function termOnDate(terms: ScheduleTerm[], date: string) {
+export function termOnDate<T extends ScheduleTerm>(terms: T[], date: string) {
     return terms.find(term => term.dateFrom <= date && date <= term.dateTo);
 }
 

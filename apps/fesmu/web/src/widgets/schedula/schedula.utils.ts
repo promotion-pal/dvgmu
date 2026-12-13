@@ -22,6 +22,8 @@ export const eventTypes = {
     [EventType.CYCLE]: "Цикл",
 };
 
+export const eventTypeOptions = Object.entries(eventTypes).slice(1).map(([value, label]) => ({ value: Number(value) as EventType, label }));
+
 export const periodTypes = {
     [PeriodType.UNSPECIFIED]: "Учебный период",
     [PeriodType.CLASSES]: "Занятия",
@@ -78,7 +80,7 @@ export function eventSubjectBorder(event: Event | PublicEvent) {
 }
 
 export const timeLabel = (minute: number) =>
-    [Math.floor(minute / 60), minute % 60].map((part) => String(part).padStart(2, "0")).join(":");
+    `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 
 export const readTime = (time: string) => {
     const [h, m] = time.split(":").map(Number);
@@ -88,11 +90,19 @@ export const readTime = (time: string) => {
 export const eventTime = (minute?: number, duration = 0) =>
     minute === undefined ? "Время не назначено" : `${timeLabel(minute)}–${timeLabel(minute + duration)}`;
 
-export function transferAlternatives({ rooms, slots }: Pick<ChangeOptionsFetchResponse, "rooms" | "slots">,
-    start: number, roomId: string, keepRoom: boolean) {
-    const sameTimeRooms = new Set(slots.find(({ startMinute }) => startMinute === start)?.roomIds);
+type TransferOptions = Pick<ChangeOptionsFetchResponse, "rooms" | "slots">;
+
+export function transferSlot(options: TransferOptions | undefined, start?: number) {
+    const slot = options?.slots.find(({ startMinute }) => startMinute === start);
+    if (!options || !slot) return { slot, rooms: [] };
+    const ids = new Set(slot.roomIds);
+    return { slot, rooms: options.rooms.filter(({ id }) => ids.has(id)) };
+}
+
+export function transferAlternatives(options: TransferOptions, start: number, roomId: string, keepRoom: boolean) {
+    const sameTimeRooms = keepRoom ? [] : transferSlot(options, start).rooms;
     const starts: [number, number][] = [];
-    for (const slot of slots) {
+    for (const slot of options.slots) {
         if (slot.startMinute === start || (!keepRoom && !slot.roomIds.includes(roomId))) continue;
         const last = starts.at(-1);
         if (last && last[1] + 5 === slot.startMinute) {
@@ -102,12 +112,13 @@ export function transferAlternatives({ rooms, slots }: Pick<ChangeOptionsFetchRe
         }
     }
     return {
-        rooms: keepRoom ? [] : rooms.filter(({ id, remote }) => !remote && id !== roomId && sameTimeRooms.has(id)),
+        rooms: sameTimeRooms.filter(({ id, remote }) => !remote && id !== roomId),
         starts,
     };
 }
 
-export const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Vladivostok" }).format();
+const localDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Vladivostok" });
+export const today = () => localDate.format();
 
 export const addDays = (isoDate: string, days: number) => {
     const date = new Date(`${isoDate}T12:00:00Z`);
@@ -127,9 +138,21 @@ export function scheduleDayInRange(date: string, from: string, to: string) {
     return previous >= from ? previous : "";
 }
 
-export const dateLabel = (isoDate: string, withYear = false) => isoDate ? new Intl.DateTimeFormat("ru-RU", {
-    weekday: "short", year: withYear ? "numeric" : undefined, month: "long", day: "numeric", timeZone: "UTC",
-}).format(new Date(`${isoDate}T12:00:00Z`)) : "Дата не назначена";
+const dateOptions = { weekday: "short", month: "long", day: "numeric", timeZone: "UTC" } as const;
+const shortDate = new Intl.DateTimeFormat("ru-RU", dateOptions);
+const fullDate = new Intl.DateTimeFormat("ru-RU", { ...dateOptions, year: "numeric" });
+
+export const dateLabel = (isoDate: string, withYear = false) => isoDate
+    ? (withYear ? fullDate : shortDate).format(new Date(`${isoDate}T12:00:00Z`))
+    : "Дата не назначена";
+
+export function eventGroupsLabel({ details }: Event) {
+    return details?.audiences.map(({ group, subgroup }) => [group, subgroup].filter(Boolean).join("/")).join(", ");
+}
+
+export function eventDateTime({ details }: Event) {
+    return `${dateLabel(details?.date ?? "")} · ${eventTime(details?.startMinute, details?.durationMinutes)}`;
+}
 
 export function scheduleDate(value?: string) {
     if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value < "1900-01-01") return undefined;
@@ -343,7 +366,11 @@ export function eventDepartment(event: Event) {
     return event.departmentId ? teachingDepartmentLabel(event.departmentId) : event.details?.department;
 }
 
-export function eventFields(event: Event | PublicEvent) {
+export function calendarEventTiming(event: Event | PublicEvent) {
+    return event.$typeName === "contract.schedula.entity.PublicEvent" ? event : event.details;
+}
+
+export function eventFields(event: Event | PublicEvent, compact = false) {
     if (event.$typeName === "contract.schedula.entity.PublicEvent") {
         return {
             date: event.date,
@@ -353,27 +380,30 @@ export function eventFields(event: Event | PublicEvent) {
             remote: event.remote,
             location: event.roomLabel || (event.remote ? event.room : [event.room, event.site, event.address].filter(Boolean).join(" · ")),
             groups: event.groups.map((group) => ({ group, subgroup: "", course: 0 })),
+            courses: [],
             point: "",
             instructor: "",
         };
     }
+    const groups = event.details?.audiences ?? [];
     return {
         date: event.details?.date ?? "",
         start: event.details?.startMinute,
         duration: event.details?.durationMinutes,
         kind: event.details?.type ?? EventType.UNSPECIFIED,
         remote: !!event.room?.remote,
-        location: eventRoomsLabel(event, true),
-        groups: event.details?.audiences ?? [],
+        location: eventRoomsLabel(event, !compact),
+        groups,
+        courses: [...new Set(groups.flatMap(({ course }) => course ? [course] : []))],
         point: event.room?.remote ? "" : event.details?.meetingPoint || event.room?.site?.meetingPoint,
-        instructor: [event.instructorName, eventDepartment(event)].filter(Boolean).join(" · "),
+        instructor: compact ? event.instructorName || eventDepartment(event) : [event.instructorName, eventDepartment(event)].filter(Boolean).join(" · "),
     };
 }
 
 export function calendarEventsByStart(events: (Event | PublicEvent)[]) {
     const groups = new Map<number | undefined, (Event | PublicEvent)[]>();
     for (const event of events) {
-        const { start } = eventFields(event);
+        const start = calendarEventTiming(event)?.startMinute;
         const group = groups.get(start) ?? [];
         group.push(event);
         groups.set(start, group);

@@ -13,13 +13,8 @@ import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
 import { schedulaClient } from "./schedula.api";
 import { useChangeOptions } from "./schedula.fn";
-import { changeTypes, dateLabel, eventRoomsLabel, eventTime, isDepartmentMakeup, readTime, roomLabel, skipSunday, timeLabel, transferAlternatives } from "./schedula.utils";
+import { changeTypes, dateLabel, eventDateTime, eventGroupsLabel, eventRoomsLabel, eventTime, isDepartmentMakeup, readTime, roomLabel, skipSunday, timeLabel, transferAlternatives, transferSlot } from "./schedula.utils";
 import { SchedulaSelect } from "./schedula-select.ui";
-
-
-function originalTime(event: Event) {
-    return [dateLabel(event.details?.date ?? ""), eventTime(event.details?.startMinute, event.details?.durationMinutes)].filter(Boolean).join(" · ");
-}
 
 export function SchedulaTransferForm({ initialDate, event, onSubmitted, onCancel }: {
     initialDate: string; event?: Event; onSubmitted: () => void; onCancel: () => void;
@@ -36,8 +31,7 @@ export function SchedulaTransferForm({ initialDate, event, onSubmitted, onCancel
             {!!events?.length && <SchedulaSelect label="Занятие" value={selectedId} onChange={setSelectedId}
                 options={[{ value: "", label: "Выберите занятие" }, ...events.map((item) => ({ value: item.id,
                     label: [eventTime(item.details?.startMinute, item.details?.durationMinutes), item.subject?.name,
-                        item.details?.audiences.map(({ group, subgroup }) => [group, subgroup].filter(Boolean).join("/")).join(", "),
-                        eventRoomsLabel(item)].filter(Boolean).join(" · "),
+                        eventGroupsLabel(item), eventRoomsLabel(item)].filter(Boolean).join(" · "),
                 }))]} />}
         </>}
         {query.loading && <CommonControlState isLoading isError={false} isEmpty={false} />}
@@ -76,8 +70,8 @@ function TransferFields({ event, departmentId, seriesDates = [], onSubmitted, on
     const failedSlot = issues.length > 0 && (moving || changingRoom);
     const optionsType = failedSlot ? ChangeType.MOVE : type;
     const query = useChangeOptions(moving || changingRoom || changingInstructor ? targetDate : "", event.id, optionsType, departmentId);
-    const slot = query.options?.slots.find((item) => item.startMinute === targetStart);
-    const roomOptions = query.options?.rooms.filter(({ id }) => optionsType === ChangeType.ROOM || slot?.roomIds.includes(id)) ?? [];
+    const { slot, rooms } = transferSlot(query.options, targetStart);
+    const roomOptions = optionsType === ChangeType.ROOM ? query.options?.rooms ?? [] : rooms;
     const roomSelected = roomOptions.some(({ id }) => id === roomId);
     const timeChanged = date !== details?.date || start !== details?.startMinute;
     const keepRoom = !!departmentId || event.lectureHallAssigned;
@@ -130,7 +124,7 @@ function TransferFields({ event, departmentId, seriesDates = [], onSubmitted, on
 
     return <form className="space-y-3" onSubmit={(form) => void submit(form)}>
         {seriesDates.length > 1 && <SchedulaSeriesDates dates={seriesDates} />}
-        <p className="text-sm text-muted-foreground">{seriesDates.length > 1 ? "Исходный слот" : "Сейчас"} · {originalTime(event)} · {eventRoomsLabel(event)}</p>
+        <p className="text-sm text-muted-foreground">{seriesDates.length > 1 ? "Исходный слот" : "Сейчас"} · {eventDateTime(event)} · {eventRoomsLabel(event)}</p>
         {makeup && <p className="text-sm">Кафедра согласует перенос в пределах того же семестра. Остальные даты отработок сохранятся.</p>}
         {!departmentId && <SchedulaSelect label="Что изменить" value={type} onChange={(value) => { setType(value); resetOptions(); }} disabled={busy}
             options={(makeup ? [ChangeType.MOVE, ChangeType.ROOM] : [ChangeType.MOVE, ChangeType.ROOM, ChangeType.INSTRUCTOR, ChangeType.CANCEL])
@@ -241,13 +235,13 @@ function CycleTransferFields({ event, departmentId, dates = [], wholeCycle, onCa
         }
     };
     return <form className="grid gap-3" onSubmit={submit}>
-        <p className="text-sm text-muted-foreground">{originalTime(event)}</p>
+        <p className="text-sm text-muted-foreground">{eventDateTime(event)}</p>
         {wholeCycle === undefined && <SchedulaSelect label="Что перенести" value={whole ? "cycle" : "day"}
             options={[{ value: "day", label: "Отдельный день" }, { value: "cycle", label: "Весь цикл" }]} onChange={value => {
                 setWhole(value === "cycle");
                 if (value === "cycle" && dates[0]) setDay(dates[0]);
             }} />}
-        {whole && dates.length > 0 && <p className="text-sm text-muted-foreground">Даты цикла · {dates.map(date => dateLabel(date)).join(" · ")}</p>}
+        {whole && dates.length > 0 && <SchedulaSeriesDates dates={dates} cycle />}
         <SchedulaDateField label={whole ? "Новая дата первого дня" : "Новая дата"} value={day} excludeSunday disabled={saving} onChange={setDay} />
         <label className="grid gap-1 text-sm">{whole ? "Новое время первого дня" : "Новое время начала"}
             <Input required type="time" value={time} onChange={e => setTime(e.target.value)} disabled={saving} />

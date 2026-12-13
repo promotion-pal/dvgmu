@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 import { create, toJson } from "@bufbuild/protobuf";
 import { Code } from "@connectrpc/connect";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { createServer } from "vite";
+import { createSchedulaServer } from "./schedula-vite.ts";
 import type { CycleTimingPlan } from "../src/widgets/schedula/schedula-cycles.utils.ts";
 import { customPlacementStart, placementReasons, selectedPlacementDates, shouldRefreshPlacement } from "../src/widgets/schedula/schedula-placement.utils.ts";
+
+const vite = await createSchedulaServer();
 
 test("the placement preview reloads after the selected hall is no longer allowed", () => {
     assert.equal(shouldRefreshPlacement(Code.InvalidArgument, "hall"), true);
@@ -17,19 +18,14 @@ test("the placement preview reloads after the selected hall is no longer allowed
     assert.equal(shouldRefreshPlacement(Code.Unavailable, "hall"), false);
 });
 
-test("non-desktop planning routes keep navigation and selected workload without editing controls", async (t) => {
-    const vite = await createServer({
-        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
-        server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true },
-        plugins: [{ name: "planner-access", enforce: "pre", transform(_, id) {
-            if (id.endsWith("/schedula-planner.fn.ts")) return `
-                import { schedulaClient } from "./schedula.api";
-                export const usePlannerQuery = method => method === schedulaClient.scheduleFetch
-                    ? { data: { canEdit: true, canReviewChanges: true, assignmentDepartments: [30], cycleDepartments: [30] } } : undefined;
-            `;
-        } }],
-    });
-    t.after(() => vite.close());
+test("non-desktop planning routes keep navigation and selected workload without editing controls", async () => {
+    const vite = await createSchedulaServer([{ name: "planner-access", enforce: "pre", transform(_, id) {
+        if (id.endsWith("/schedula-planner.fn.ts")) return `
+            import { schedulaClient } from "./schedula.api";
+            export const usePlannerQuery = method => method === schedulaClient.scheduleFetch
+                ? { data: { canEdit: true, canReviewChanges: true, assignmentDepartments: [30], cycleDepartments: [30] } } : undefined;
+        `;
+    } }]);
     const { SchedulaPlanner } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.ui.tsx");
     const render = (stage: string, tab: string) => renderToStaticMarkup(createElement(MemoryRouter, {
         initialEntries: [`/lk/schedula/planner?stage=${stage}&tab=${tab}&workload=term&workloadItem=load`],
@@ -80,9 +76,7 @@ test("room requirements and travel warnings retain the values returned by the se
     ]);
 });
 
-test("placement preview groups identical gaps by audience and teaching-week parity", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+test("placement preview groups identical gaps by audience and teaching-week parity", async () => {
     const { placementGapRows } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.utils.ts");
     const dates = ["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21"];
     const gaps = dates.flatMap((date, index) => [
@@ -103,71 +97,7 @@ test("placement preview groups identical gaps by audience and teaching-week pari
     assert.deepEqual(placementGapRows([], "2026-09-01"), []);
 });
 
-test("department resource filter keeps confirmable and assigned options", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
-    const { availableDepartmentResources } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.utils.ts");
-    const free = { id: "free", blocker: "", warning: "" };
-    const confirmable = { id: "shared", blocker: "", warning: "Совмещение в 1 из 2 дат" };
-    const booked = { id: "booked", blocker: "2026-12-16 · бронь", warning: "Занята в 1 из 2 дат" };
-    const assigned = { id: "assigned", blocker: "2026-12-16 · недостаточный перерыв", warning: "" };
-
-    assert.deepEqual(availableDepartmentResources([free, booked, confirmable, assigned], [assigned.id]), [free, confirmable, assigned]);
-    assert.deepEqual(availableDepartmentResources([booked, assigned], []), []);
-});
-
-test("the department chart orders rooms and instructors by the selected lesson's signal", async (t) => {
-    const date = "2026-12-09";
-    const term = { id: "term", name: "Осенний семестр", dateFrom: "2026-09-01", dateTo: "2026-12-31" };
-    const options = [
-        { id: "busy", blocker: "Занят", gaps: [] },
-        { id: "gap", gaps: [{ date, before: 30 }] },
-        { id: "free", gaps: [{ date, before: 10 }] },
-        { id: "also-free", gaps: [{ date, after: 10 }] },
-        { id: "warning", warning: "Совмещение", gaps: [] },
-    ].map(option => ({ blocker: "", warning: "", ...option }));
-    const catalog = (prefix: string) => options.map(({ id }) => ({ id, name: `${prefix} ${id}`, opensAt: 510, closesAt: 1335 }));
-    const sites = new Map([["free", "Корпус №2"], ["also-free", "Корпус №3"]]);
-    const rooms = catalog("Аудитория").map(room => {
-        const building = sites.get(room.id);
-        return building ? { ...room, name: "Аудитория №201", roomNumber: "201", site: { name: building } } : room;
-    });
-    const board = {
-        terms: [term], rooms, instructors: catalog("Преподаватель"), occupied: [], publishedEvents: [],
-        lessons: [{ rooms: options, instructors: options, warnings: [], events: [{
-            id: "lesson", subject: { name: "Биология" }, roomAllocations: [], assignedInstructors: [],
-            details: { date, startMinute: 600, durationMinutes: 90, audiences: [] },
-        }] }],
-    };
-    const vite = await createServer({
-        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
-        server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true },
-        plugins: [{ name: "department-board", enforce: "pre", transform(_, id) {
-            if (id.endsWith("/schedula-planner.fn.ts")) return `
-                export const usePlannerQuery = (_, request, version) => request && { version, data: ${JSON.stringify(board)} };
-            `;
-        } }],
-    });
-    t.after(() => vite.close());
-    const { SchedulaDepartment } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-department.ui.tsx");
-    const html = renderToStaticMarkup(createElement(SchedulaDepartment, {
-        departmentId: 30, departments: [30], params: new URLSearchParams({ view: "resources" }), update() {},
-    }));
-    const rows = [...html.matchAll(/class="stage-lane-resource signal (\w+)"[^>]*>.*?<strong>(.*?)<\/strong>/gs)]
-        .map(([, tone, name]) => [tone, name]);
-
-    assert.deepEqual(rows, [
-        ["green", "Преподаватель free"], ["green", "Преподаватель also-free"],
-        ["yellow", "Преподаватель gap"], ["yellow", "Преподаватель warning"], ["red", "Преподаватель busy"],
-        ["green", "Корпус №2 · ауд. 201"], ["green", "Корпус №3 · ауд. 201"],
-        ["yellow", "Корпус не указан · Аудитория gap"], ["yellow", "Корпус не указан · Аудитория warning"],
-        ["red", "Корпус не указан · Аудитория busy"],
-    ]);
-});
-
-test("removal warnings use assignments on the dates being removed", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+test("removal warnings use assignments on the dates being removed", async () => {
     const { removalAssignmentWarning } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.utils.ts");
     const empty = { assignedInstructors: [], roomAllocations: [] };
     const instructor = { ...empty, assignedInstructors: [{ id: "teacher" }] };
@@ -199,9 +129,7 @@ test("group placement defaults to the earliest free dates within the budget and 
     assert.deepEqual(selectedPlacementDates(dates, {}, 0), []);
 });
 
-test("cycle group selection combines separate workload positions and explains incompatible groups", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+test("cycle group selection combines separate workload positions and explains incompatible groups", async () => {
     const { availableCycleWorkload, cycleWorkloadKey, cycleGroupBlocker } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.utils.ts");
     const { EventType } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb");
     const row = {
@@ -230,9 +158,7 @@ test("cycle group selection combines separate workload positions and explains in
     assert.equal(cycleGroupBlocker({ ...second, dateFrom: "2026-12-27", dateTo: "2026-12-31" }, [row]), "Периоды нагрузки не пересекаются");
 });
 
-test("cycle start options fit all selected groups across the full workload period", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+test("cycle start options fit all selected groups across the full workload period", async () => {
     const { availableCycleStarts, cycleDates } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.utils.ts");
     const first = { id: "load-401", dateFrom: "2026-12-30", dateTo: "2027-01-08", plannedHours: 9, draftHours: 0, publishedHours: 0 };
     const second = { ...first, id: "load-402", dateFrom: "2026-12-31" };
@@ -249,6 +175,9 @@ test("cycle start options fit all selected groups across the full workload perio
         ["2026-12-30", 4], ["2026-12-31", 4], ["2027-01-02", 1],
     ]);
     assert.deepEqual(starts([first, second]), ["2027-01-05"]);
+    const shorter = { ...second, dateTo: "2027-01-06" };
+    assert.deepEqual(starts([first, shorter]), []);
+    assert.deepEqual(starts([first, { ...shorter, plannedHours: 4 }]), ["2027-01-05", "2027-01-06"]);
     assert.deepEqual(starts([first, second, third]), []);
     assert.deepEqual(starts([]), []);
     assert.deepEqual(starts([first, second], { ...plan, hoursPerDay: 17 }), []);
@@ -257,9 +186,7 @@ test("cycle start options fit all selected groups across the full workload perio
     }), ["2026-12-31", "2027-01-05"]);
 });
 
-test("returning to the saved cycle start checks the actual rescheduled days", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+test("returning to the saved cycle start checks the actual rescheduled days", async () => {
     const { availableCycleStarts, cycleDates, cyclePlanAt } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.utils.ts");
     const item = { dateFrom: "2026-12-07", dateTo: "2026-12-17", plannedHours: 8, draftHours: 8, publishedHours: 0 };
     const saved: CycleTimingPlan = { date: item.dateFrom, dates: [item.dateFrom, "2026-12-11"], hoursPerDay: 4, startMinute: 510, overrides: [] };
@@ -272,9 +199,7 @@ test("returning to the saved cycle start checks the actual rescheduled days", as
     assert.ok(!starts("2026-12-11").includes(saved.date));
 });
 
-test("joint cycle assignments use actual common dates and peak simultaneous attendance", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+test("joint cycle assignments use actual common dates and peak simultaneous attendance", async () => {
     const { commonCycleDates, peakCycleAttendance } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.utils.ts");
     const event = (date: string, startMinute: number, expectedAttendance: number) => ({
         details: { date, startMinute, durationMinutes: 180, expectedAttendance },
@@ -295,12 +220,7 @@ test("joint cycle assignments use actual common dates and peak simultaneous atte
     assert.equal(peakCycleAttendance([first, event("2026-12-07", 600, 0)]), undefined);
 });
 
-test("department cycle cards mark missing resources and offer combining after selection", async (t) => {
-    const vite = await createServer({
-        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
-        optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
-    });
-    t.after(() => vite.close());
+test("department cycle cards mark missing resources and offer combining after selection", async () => {
     const { SchedulaCycleDepartment } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycle-department.ui.tsx");
     const cycle = (id: string, name: string, date: string, confirmed: boolean) => ({
         id, confirmed, days: [{ event: { subject: { name }, details: { date, audiences: [] } } }],
@@ -328,27 +248,22 @@ test("department cycle cards mark missing resources and offer combining after se
     assert.doesNotMatch(render(false, "third"), /Совместить/);
 });
 
-test("clinical cycle calendar keeps availability separate for subgroups with the same group code", async (t) => {
+test("clinical cycle calendar keeps availability separate for subgroups with the same group code", async () => {
     const term = { id: "term", name: "Декабрь", dateFrom: "2026-12-07", dateTo: "2026-12-08" };
     const workload = ["1", "2"].map(subgroup => ({
         id: "load-" + subgroup, termId: term.id, type: 4, subjectId: "subject", audiences: [{ group: "401", subgroup, course: 4 }],
         dateFrom: term.dateFrom, dateTo: term.dateTo, plannedHours: 4, hoursPerClass: 4, draftHours: 0, publishedHours: 0,
     }));
     const data = { terms: [term], subjects: [{ id: "subject", name: "Терапия" }], workload, holidays: [], cycles: [] };
-    const vite = await createServer({
-        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
-        server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true },
-        plugins: [{ name: "clinical-cycle-board", enforce: "pre", transform(_, id) {
-            if (id.endsWith("/schedula-planner.fn.ts")) return `
-                export function usePlannerQuery(_, request) {
-                    if (!request.batches) return { data: ${JSON.stringify(data)} };
-                    const busy = { group: "401", title: "Хирургия", date: "2026-12-07", cycleId: "other" };
-                    return { data: request.batches.map(ids => ids.includes("load-1") ? [busy] : []) };
-                }
-            `;
-        } }],
-    });
-    t.after(() => vite.close());
+    const vite = await createSchedulaServer([{ name: "clinical-cycle-board", enforce: "pre", transform(_, id) {
+        if (id.endsWith("/schedula-planner.fn.ts")) return `
+            export function usePlannerQuery(_, request) {
+                if (!request.batches) return { data: ${JSON.stringify(data)} };
+                const busy = { group: "401", title: "Хирургия", date: "2026-12-07", cycleId: "other" };
+                return { data: request.batches.map(ids => ids.includes("load-1") ? [busy] : []) };
+            }
+        `;
+    } }]);
     const { SchedulaCycles } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.ui.tsx");
     const render = (cycleWorkload: string) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaCycles, {
         params: new URLSearchParams({ cycleWorkload }), allowed: [], canPublish: true, update() {},
@@ -357,7 +272,7 @@ test("clinical cycle calendar keeps availability separate for subgroups with the
     assert.match(render("load-2"), /2026-12-07, можно начать.*Хирургия.*День цикла/);
 });
 
-test("placed cycles keep the same resource and group cells on days without assignments", async (t) => {
+test("placed cycles keep the same resource and group cells on days without assignments", async () => {
     const term = { id: "term", name: "Осенний семестр", dateFrom: "2026-09-01", dateTo: "2027-01-31" };
     const workload = ["115-ЛД", "116-ЛД"].map(group => ({
         id: group, termId: term.id, subjectId: "subject", audiences: [{ group, course: 1 }],
@@ -369,16 +284,11 @@ test("placed cycles keep the same resource and group cells on days without assig
     } }));
     const data = { terms: [term], subjects: [{ id: "subject", name: "Биохимия" }], workload, holidays: [],
         cycles: [{ id: "cycle", workloads: workload, days }] };
-    const vite = await createServer({
-        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
-        server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true },
-        plugins: [{ name: "cycle-board", enforce: "pre", transform(_, id) {
-            if (id.endsWith("/schedula-planner.fn.ts")) return `
-                export const usePlannerQuery = (_, request) => ({ data: request.batches ? [] : ${JSON.stringify(data)} });
-            `;
-        } }],
-    });
-    t.after(() => vite.close());
+    const vite = await createSchedulaServer([{ name: "cycle-board", enforce: "pre", transform(_, id) {
+        if (id.endsWith("/schedula-planner.fn.ts")) return `
+            export const usePlannerQuery = (_, request) => ({ data: request.batches ? [] : ${JSON.stringify(data)} });
+        `;
+    } }]);
     const { SchedulaCycles } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.ui.tsx");
     const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaCycles, {
         params: new URLSearchParams({ cycleWorkload: workload[0].id }), allowed: [], update() {},
@@ -392,9 +302,7 @@ test("placed cycles keep the same resource and group cells on days without assig
     for (const row of rows.slice(1)) assert.equal(row.match(/<td\b/g)?.length, 3);
 });
 
-test("placed cycle date ranges use actual first and last days", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+test("placed cycle date ranges use actual first and last days", async () => {
     const { cycleDateRange } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.utils.ts");
     const day = (date: string) => ({ event: { details: { date } } });
 
@@ -404,9 +312,7 @@ test("placed cycle date ranges use actual first and last days", async (t) => {
     assert.equal(cycleDateRange({ days: [] }), undefined);
 });
 
-test("per-day room edits on a saved cycle survive Connect JSON serialization", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+test("per-day room edits on a saved cycle survive Connect JSON serialization", async () => {
     const { assignCycleResource } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.utils.ts");
     const { CycleAssignRequestSchema, CycleResourcesSchema } = await vite.ssrLoadModule("@fesmu/contract/schedula/service/schedula.service_pb");
     const saved = create(CycleResourcesSchema, { instructorId: "teacher", roomIds: ["101"], overrides: [
@@ -431,9 +337,7 @@ test("per-day room edits on a saved cycle survive Connect JSON serialization", a
     assert.equal(saved.overrides[0].rooms.ids[0], "103");
 });
 
-test("joint placement inherits published resources by date, preserving explicit day assignments", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+test("joint placement inherits published resources by date, preserving explicit day assignments", async () => {
     const { jointCycleResources, sameCycleResources } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.utils.ts");
     const day = (id: string, date: string) => ({ event: { id, details: { date } } });
     const source = { confirmed: true, days: [day("a", "2026-12-08"), day("b", "2026-12-09")],

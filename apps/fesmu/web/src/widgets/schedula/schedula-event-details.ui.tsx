@@ -8,7 +8,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaCancel } from "./schedula-cancel.ui";
-import { SchedulaRemote, SchedulaRemoteBadge } from "./schedula-remote.ui";
+import { SchedulaRemote } from "./schedula-remote.ui";
 import { eventAcademicHours, workloadGroups, workloadRemaining } from "./schedula-lecture.utils";
 import { changeTypes, eventFields, eventStatuses, eventTime, eventTypes, isDepartmentMakeup, roomLabel } from "./schedula.utils";
 
@@ -42,9 +42,8 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
     }, [withWorkload, event.id, attempt]);
 
     const item = event.$typeName === "contract.schedula.entity.Event" ? event : undefined;
-    const { start, duration, kind, groups, location, point, instructor, remote } = eventFields(event);
+    const { start, duration, kind, groups, courses, location, point, instructor, remote } = eventFields(event);
     const makeup = item && isDepartmentMakeup(item);
-    const courses = [...new Set(groups.flatMap(({ course }) => course ? [course] : []))];
     const cancelled = !!receipt || event.status === EventStatus.CANCELLED;
     const status = eventStatuses[cancelled ? EventStatus.CANCELLED : event.status];
     const variant = cancelled ? "destructive" : "secondary";
@@ -63,7 +62,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
                 {hours > 0 && <span className="text-xs text-muted-foreground">{hours} ак. ч.</span>}
                 <Badge variant="outline" className="whitespace-normal">{eventTypes[kind]}</Badge>
                 {status && <Badge variant={variant}>{status}</Badge>}
-                {remote && <SchedulaRemoteBadge />}
+                {remote && <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">Дистанционно</Badge>}
             </div>
             {groups.length > 0 && <div className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
                 {groups.map(({ group, subgroup, course }) => {
@@ -103,7 +102,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
             </div>}
         </div>
         <div className="flex flex-wrap gap-2 empty:hidden">
-            {canGoRemote && item?.room?.id && !item.lectureHallAssigned && start !== undefined && !remote && !cancelled && <SchedulaRemote event={item} onSaved={onRefresh} />}
+            {canGoRemote && item && !cancelled && <SchedulaRemote event={item} onSaved={onRefresh} />}
             {canCancel && !cancelled && <Button size="sm" variant="outline" disabled={!makeup && !result} onClick={() => setConfirming(true)}>
                 {makeup ? "Отменить отработку" : "Отменить занятие"}
             </Button>}

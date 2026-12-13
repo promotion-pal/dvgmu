@@ -1,4 +1,3 @@
-import { departments, departmentSubjectOptions } from "./schedula-planner.utils";
 import { useRef, useState, type FormEvent } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import { toast } from "sonner";
@@ -10,11 +9,12 @@ import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
 import { CommonServiceError } from "@/shared/components/state";
 import { schedulaClient } from "./schedula.api";
+import { departments, departmentSubjectOptions } from "./schedula-planner.utils";
 import { usePlannerQuery } from "./schedula-planner.fn";
 import { SchedulaSelect } from "./schedula-select.ui";
 import { SchedulaDeleteButton } from "./schedula-delete.ui";
 import { SchedulaDateField } from "./schedula-date-field.ui";
-import { dateLabel, eventTypes, periodTypes } from "./schedula.utils";
+import { dateLabel, eventTypeOptions, eventTypes, periodTypes } from "./schedula.utils";
 import { isCycleType, maxCycleHours } from "./schedula-cycles.utils";
 import { PlxDepartmentChoice, PlxDepartmentMappings } from "./schedula-plx-departments.ui";
 import { defaultCycleFromCourse } from "./schedula-plx.utils";
@@ -25,6 +25,7 @@ import {
 } from "./schedula-plx-plan.utils";
 
 const courses = Array.from({ length: 6 }, (_, index) => ({ value: index + 1, label: `${index + 1} курс` }));
+const periodTypeOptions = Object.entries(periodTypes).slice(1).map(([value, label]) => ({ value: Number(value) as PeriodType, label }));
 const field = "grid min-w-0 gap-1 text-sm";
 
 export function SchedulaCoursePlans({ catalog, term, initialPlanId, onBack, refreshCatalog }: {
@@ -42,6 +43,7 @@ export function SchedulaCoursePlans({ catalog, term, initialPlanId, onBack, refr
     const reload = () => setVersion(v => v + 1);
     const plan = data?.plans.find((p) => p.id === planId);
     const faculty = data?.faculties.find((f) => f.id === (plan?.facultyId ?? facultyId)) ?? data?.faculties[0];
+    const subjectNames = new Map(catalog.catalog?.subjects.map(subject => [subject.id, subject.name]));
     const plans = data?.plans.filter(p => p.facultyId === faculty?.id) ?? [];
     const freeCourses = courses.filter(({ value }) => freePlanSemesters(!!term.academicYear, plans, value).length);
     const editingPlan = !!faculty && data?.canManage && (plxDrafts || plan || planId === "new");
@@ -77,7 +79,7 @@ export function SchedulaCoursePlans({ catalog, term, initialPlanId, onBack, refr
                                     focusAfterDelete={heading} />
                             </div>}</div>
                         <p className="text-sm">Обучение с {dateLabel(p.dateFrom)} по {dateLabel(p.dateTo)} · {p.groups.length ? `Группы: ${p.groups.join(", ")}` : "Группы пока не назначены"}</p>
-                        <ul className="space-y-1 text-sm">{p.disciplines.map((d) => <li key={d.id}>{catalog.catalog?.subjects.find((s) => s.id === d.subjectId)?.name}
+                        <ul className="space-y-1 text-sm">{p.disciplines.map((d) => <li key={d.id}>{subjectNames.get(d.subjectId)}
                             {" · "}{eventTypes[d.type]}{d.subgroup && ` · подгруппа ${d.subgroup}`} · {d.plannedHours} ак. ч. на группу · по {d.hoursPerClass} за занятие</li>)}</ul>
                         <p className="text-sm text-muted-foreground">КУГ · {p.calendar.map((span) => `${periodTypes[span.type]} ${dateLabel(span.dateFrom)} – ${dateLabel(span.dateTo)}`).join(" · ")}</p>
                     </article>)}
@@ -153,14 +155,15 @@ function preparePlan(editor: Editor, catalog: CatalogFetchResponse, termId: stri
     };
     const changes = plxDraft && plxPlanChanges(plan, input);
     const electiveConflicts = plxDraft ? conflictingElectiveLines(lines, plxDraft.semester.optional, subjects) : new Set<string>();
-    const knownGroups = new Set([...catalog.studentGroups.filter(g => g.courses.includes(course)).map(g => g.group), ...(plan?.groups ?? [])]);
     let error = merged.error;
     if (plxDraft && !error) {
+        const knownGroups = new Set([...catalog.studentGroups.filter(g => g.courses.includes(course)).map(g => g.group), ...(plan?.groups ?? [])]);
+        const departmentIds = new Map(subjects.map(subject => [subject.id, subject.departmentId]));
         if (electiveConflicts.size) error = "В плане есть ручные строки другого варианта электива. Проверьте отмеченные строки.";
         else if (!input.groups.length || input.groups.some(group => !knownGroups.has(group))) {
             error = "Выберите группы курса из справочника или сохраните группы действующего плана.";
         } else if (merged.lines.some(line => !line.subjectId || !line.departmentId || line.type === EventType.UNSPECIFIED ||
-            subjects.find(subject => subject.id === line.subjectId)?.departmentId !== line.departmentId)) {
+            departmentIds.get(line.subjectId) !== line.departmentId)) {
             error = "Укажите вид занятий и сопоставьте дисциплины с закреплёнными кафедрами в справочнике.";
         }
     }
@@ -272,6 +275,9 @@ function SemesterFields({ editor, firstGroups, prepared, catalog, course, term, 
     const { id, plxDraft, plan, semester, calendar, lines, groups } = editor;
     const { changes, electiveConflicts, payload: { dateFrom: from, dateTo: to } } = prepared;
     const subjects = catalog.catalog?.subjects ?? [];
+    const availableSubjects = plxDraft ? subjects.filter(subject => subject.departmentId) : subjects;
+    const subjectOptions = new Map(Array.from(new Set(lines.map(line => line.departmentId)),
+        id => [id, departmentSubjectOptions(availableSubjects, id)]));
     const setGroups = (groups: Editor["groups"]) => update({ groups });
     const setLines = (lines: PlanLine[]) => update({ lines });
     const setCalendar = (calendar: Editor["calendar"]) => update({ calendar });
@@ -324,18 +330,18 @@ function SemesterFields({ editor, firstGroups, prepared, catalog, course, term, 
                 </p>}
                 {electiveConflicts.has(d.id) && <p className="text-sm text-destructive sm:col-span-3">Ручная строка другого варианта электива. Проверьте, какую нагрузку сохранить.</p>}
                 {d.source && !!d.departmentId && !d.subjectId && <p className="text-sm text-muted-foreground sm:col-span-3">
-                    {subjects.some(s => s.departmentId === d.departmentId)
+                    {subjectOptions.get(d.departmentId)?.length
                         ? "Не удалось однозначно сопоставить дисциплину. Проверьте кафедру и выберите дисциплину вручную."
                         : "За этим кодом MDM нет дисциплин в каталоге. Проверьте кафедру или дополните справочник."}
                 </p>}
                 <SchedulaSelect required label="Кафедра" placeholder="Выберите кафедру" options={departments}
                     value={d.departmentId || undefined} disabled={busy} onChange={(departmentId) => setLine(d.id, selectPlanDepartment(d, departmentId, subjects))} />
                 <SchedulaSelect key={d.departmentId} required label="Дисциплина" placeholder="Выберите дисциплину"
-                    options={departmentSubjectOptions(plxDraft ? subjects.filter(subject => !!subject.departmentId) : subjects, d.departmentId)}
+                    options={subjectOptions.get(d.departmentId) ?? []}
                     value={d.subjectId || undefined} disabled={busy || !d.departmentId} onChange={(subjectId) =>
                         setLine(d.id, { subjectId, instructorId: subjectId === d.subjectId ? d.instructorId : "" })} />
                 <SchedulaSelect required label="Вид занятия" placeholder="Выберите вид занятия"
-                    options={Object.entries(eventTypes).slice(1).map(([v, label]) => ({ value: Number(v) as EventType, label }))}
+                    options={eventTypeOptions}
                     value={d.type || undefined} disabled={busy} onChange={(type) => setLine(d.id, { type })} />
                 <label className={field}>Подгруппа<Input value={d.subgroup} required={d.type === EventType.CLINICAL_CYCLE} maxLength={128}
                     placeholder={d.type === EventType.CLINICAL_CYCLE ? "Укажите подгруппу" : "Вся группа"} onChange={(e) => setLine(d.id, { subgroup: e.target.value })} /></label>
@@ -350,7 +356,7 @@ function SemesterFields({ editor, firstGroups, prepared, catalog, course, term, 
         <fieldset disabled={busy} className="space-y-2"><legend className="mb-1 font-medium">Календарный учебный график (КУГ)</legend>
             {calendar.map((p) => <div key={p.key} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-3">
                 <SchedulaSelect label="Вид периода" value={p.type} disabled={busy} onChange={(type) => setPeriod(p.key, { type })}
-                    options={Object.entries(periodTypes).slice(1).map(([v, label]) => ({ value: Number(v) as PeriodType, label }))} />
+                    options={periodTypeOptions} />
                 <SchedulaDateField label="Начало периода" min={from} max={p.dateTo >= from && p.dateTo < to ? p.dateTo : to} value={p.dateFrom} disabled={busy} onChange={(dateFrom) => setPeriod(p.key, { dateFrom })} />
                 <SchedulaDateField label="Конец периода" min={p.dateFrom > from && p.dateFrom <= to ? p.dateFrom : from} max={to} value={p.dateTo} disabled={busy} onChange={(dateTo) => setPeriod(p.key, { dateTo })} />
                 {calendar.length > 1 && <Button type="button" variant="ghost" onClick={() => setCalendar(calendar.filter((row) => row.key !== p.key))}>Убрать период</Button>}

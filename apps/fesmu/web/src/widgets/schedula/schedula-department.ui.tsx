@@ -6,6 +6,8 @@ import type { BusyInterval, DepartmentBoardFetchResponse, DepartmentLesson, Reso
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { SchedulaTransferDialog } from "./schedula-transfer-request.ui";
 import { SchedulaEventDetails } from "./schedula-event-details.ui";
+import { audiencesOverlap } from "./schedula-lecture.utils";
+import { teachingDayEnd, teachingDayStart } from "./schedula-placement.utils";
 import { SchedulaPlacementIssues } from "./schedula-issues.ui";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Button } from "@/shared/ui/button";
@@ -41,6 +43,18 @@ const occupiedIds = (b: BusyInterval, k: Kind) => {
     const ids = k === "roomId" ? b.roomIds : b.instructorIds;
     return ids.length ? ids : b[k] ? [b[k]] : [];
 };
+function resourceIntervals(intervals: BusyInterval[], kind: Kind) {
+    const byId = new Map<string, BusyInterval[]>();
+    for (const interval of intervals) {
+        for (const id of new Set(occupiedIds(interval, kind))) {
+            const events = byId.get(id);
+            if (events) events.push(interval);
+            else byId.set(id, [interval]);
+        }
+    }
+    return byId;
+}
+
 const dragType = "application/x-schedula-department-resource";
 const toneLabels = { green: "Минимум окон", yellow: "Больше окон", red: "Недоступно" };
 const toneOrder = { green: 0, yellow: 1, red: 2 };
@@ -123,6 +137,7 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
     const dates = [...new Set((chartLesson ?? current)?.events.map(e => e.details!.date))].sort();
     const chartDate = dates.includes(date) ? date : dates[0];
     const selectedEvent = chartLesson?.events.find(e => e.details?.date === chartDate);
+    const occupied = chartBoard?.occupied.filter(b => b.date === chartDate) ?? [];
     const published = (board?.publishedEvents ?? []).filter(visible);
     const departmentEvents = [...(board?.publishedEvents ?? []), ...(board?.lessons.flatMap(l => l.events) ?? [])];
     const ownEvent = (id: string) => chartLesson?.events.find(e => e.id === id) ?? departmentEvents.find(e => e.id === id);
@@ -137,11 +152,10 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
         else setInterval(value);
     };
     const modalLesson = (chart ? chartBoard?.lessons : lessons)?.find(l => keyOf(l) === chooser?.lesson);
-    const name = (kind: Kind, id: string) => {
-        const resource = activeBoard && resources(activeBoard, kind).find(r => r.id === id);
-        return (kind === "roomId" ? roomLabel(resource) : resource?.name) || id;
-    };
-    const capacity = (id: string) => roomCapacityLabel(activeBoard?.rooms.find(r => r.id === id)?.capacity);
+    const rooms = new Map(activeBoard?.rooms.map(r => [r.id, r]));
+    const instructors = new Map(activeBoard?.instructors.map(t => [t.id, t.name]));
+    const name = (kind: Kind, id: string) => (kind === "roomId" ? roomLabel(rooms.get(id)) : instructors.get(id)) || id;
+    const capacity = (id: string) => roomCapacityLabel(rooms.get(id)?.capacity);
     const request = (lesson: DepartmentLesson, kind: Kind, ids: string[]) => ({
         board: { departmentId: dep, termId, semester, minBreak }, members: lesson.events.map(e => ({ id: e.id, revision: e.revision })),
         resource: { case: kind === "roomId" ? "rooms" as const : "instructors" as const, value: { ids } },
@@ -215,7 +229,10 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
         const opts = choices(l, kind);
         const active = selected.length === 1 ? opts.all.find(o => o.id === selected[0]) : undefined;
         const suggested = opts.best;
-        const complete = suggested && l.events.every(e => eventResources(e, kind).length === 1 && eventResources(e, kind)[0] === suggested.id);
+        const complete = suggested && l.events.every(e => {
+            const ids = eventResources(e, kind);
+            return ids.length === 1 && ids[0] === suggested.id;
+        });
         const names = selected.map(id => name(kind, id)).join(", ");
         return <div className="stage-target"><button disabled={busy} className={"stage-drop" + (selected.length ? " filled" : "") + (!chart && active ? " signal " + active.tone : "")}
             aria-label={`${kindName(kind)}, ${names || "назначить"}, ${l.events[0].subject?.name}, ${lessonTime(l.events[0])}`}
@@ -290,7 +307,7 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                     {[Recurrence.EVEN, Recurrence.ODD, Recurrence.WEEKLY, Recurrence.UNSPECIFIED].map(r => {
                         const group = rows.filter(l => l.events[0].recurrence === r);
                         return group.length > 0 && <div key={r}><h4>{weekName(r) ?? "Разовые занятия"}</h4>{group.map(l => {
-                            const event = l.events.find(e => weekMatches(e.details!.date, term!.dateFrom, rhythm))!;
+                            const event = l.events.find(visible)!;
                             return <div className="stage-assignment" key={keyOf(l)}>{target(l, "roomId")}
                                 <button className="stage-subject" title="Открыть карточку пары" onClick={() => setDetailId(event.id)}>
                                     {subject(l)}<span>{lessonTime(event)}</span>
@@ -332,11 +349,12 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                         <div className="stage-scroll" tabIndex={0} aria-label="Занятость в день пары"><div className="stage-chart">
                         <div className="stage-lane"><strong>Время</strong><div className="stage-axis">{[510, 630, 750, 870, 990, 1110, 1230].map(t => <span key={t} style={bar(t, 0)}>{timeLabel(t)}</span>)}</div></div>
                         <h3>Группы</h3>{selectedEvent?.details!.audiences.map(a => <div className="stage-lane" key={audienceName(a)}><strong>{audienceName(a)}</strong>
-                            <Track events={chartBoard.occupied.filter(b => b.date === chartDate && b.audiences.some(v => v.group === a.group && (!a.subgroup || !v.subgroup || a.subgroup === v.subgroup)))} event={selectedEvent} onOpen={openInterval} /></div>)}
+                            <Track events={occupied.filter(b => b.audiences.some(v => audiencesOverlap(a, v)))} event={selectedEvent} onOpen={openInterval} /></div>)}
                         {selectedEvent && (["instructorId", "roomId"] as Kind[]).map(k => {
+                            const byId = resourceIntervals(occupied, k);
                             if (k === "roomId" && selectedEvent.lectureHallAssigned) return <section key={k}><h3>{plural(k)}</h3>
                                 <div className="stage-lane"><div><LectureHallAssignment event={selectedEvent} /></div>
-                                    <Track events={chartBoard.occupied.filter(b => b.date === chartDate && occupiedIds(b, k).includes(selectedEvent.room?.id ?? ""))}
+                                    <Track events={byId.get(selectedEvent.room?.id ?? "") ?? []}
                                         event={selectedEvent} onOpen={openInterval} room={selectedEvent.room} /></div>
                             </section>;
                             const selectedIds = eventResources(selectedEvent, k);
@@ -356,8 +374,8 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                                         <span className="stage-resource-check"><Check aria-hidden size={14} /></span>
                                         <span><strong>{name(k, o.id)}{selected && " · Назначено"}</strong>
                                             {k === "roomId" && <small>{capacity(o.id)}</small>}<small>{label}</small></span></button>
-                                        <Track events={chartBoard.occupied.filter(b => b.date === chartDate && occupiedIds(b, k).includes(o.id))}
-                                            event={selectedEvent} onOpen={openInterval} room={k === "roomId" ? chartBoard.rooms.find(r => r.id === o.id) : undefined} tone={tone} /></div>;
+                                        <Track events={byId.get(o.id) ?? []}
+                                            event={selectedEvent} onOpen={openInterval} room={k === "roomId" ? rooms.get(o.id) : undefined} tone={tone} /></div>;
                                 })}
                                 {!rows.length && <p>{!options(chartLesson, k).length ? "Нет ресурсов кафедры." :
                                     k === "roomId" ? "Нет доступных аудиторий." : "Нет доступных преподавателей."}</p>}
@@ -425,9 +443,12 @@ function LectureHallAssignment({ event }: { event: Event }) {
         <small>{roomCapacityLabel(event.room?.capacity)}</small><small>Зал закреплён отделом расписания</small></>;
 }
 
+const chartPosition = (minute: number) => (minute - teachingDayStart) / (teachingDayEnd - teachingDayStart) * 100;
+
 function bar(start: number, duration: number): CSSProperties {
-    const left = Math.max(0, (start - 510) / 825 * 100);
-    return { left: left + "%", width: Math.max(0, Math.min(100 - left, (start + duration - 510) / 825 * 100 - left)) + "%" };
+    const left = Math.max(0, chartPosition(start));
+    const right = Math.min(100, chartPosition(start + duration));
+    return { left: left + "%", width: Math.max(0, right - left) + "%" };
 }
 
 function Track({ events, event, room, tone, onOpen }: {
@@ -443,8 +464,8 @@ function Track({ events, event, room, tone, onOpen }: {
         return { event, lane };
     });
     return <div style={{ minHeight: Math.max(1, ends.length) * 38 }} className={'stage-track ' + (tone ? 'signal ' + tone : '')}>
-        {room && room.opensAt > 510 && <i className="stage-closed" style={bar(510, room.opensAt - 510)} aria-label="Аудитория закрыта" />}
-        {room && room.closesAt < 1335 && <i className="stage-closed" style={bar(room.closesAt, 1335 - room.closesAt)} aria-label="Аудитория закрыта" />}
+        {room && room.opensAt > teachingDayStart && <i className="stage-closed" style={bar(teachingDayStart, room.opensAt - teachingDayStart)} aria-label="Аудитория закрыта" />}
+        {room && room.closesAt < teachingDayEnd && <i className="stage-closed" style={bar(room.closesAt, teachingDayEnd - room.closesAt)} aria-label="Аудитория закрыта" />}
         <i style={bar(detail.startMinute!, detail.durationMinutes)} aria-label="Время выбранной пары" />
         {blocks.map(({ event: b, lane }, i) => <button key={i} style={{ ...bar(b.start, b.duration), top: 4 + lane * 38, height: 31 }} onClick={() => onOpen(b)} title={b.title + " · " + timeLabel(b.start) + "–" + timeLabel(b.start + b.duration)}>
             {b.title}<small>{timeLabel(b.start)}–{timeLabel(b.start + b.duration)}</small></button>)}</div>;

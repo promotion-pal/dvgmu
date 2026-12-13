@@ -9,7 +9,7 @@ import { Button } from "@/shared/ui/button";
 import { CollapsibleTrigger } from "@/shared/ui/collapsible";
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { addDays, calendarEventsByStart, changeTypes, dateLabel, eventDepartment, eventFields, eventRoomsLabel, eventStatuses, eventSubjectBorder, eventTime, eventTypes, isDepartmentMakeup, isSunday, mobileCalendarRange, scheduleDate, scheduleDayInRange, timeLabel } from "./schedula.utils";
+import { addDays, calendarEventsByStart, changeTypes, dateLabel, eventFields, eventStatuses, eventSubjectBorder, eventTime, eventTypes, isDepartmentMakeup, isSunday, mobileCalendarRange, scheduleDate, scheduleDayInRange, timeLabel } from "./schedula.utils";
 
 export type CalendarEvent = Event | PublicEvent;
 const lessonCountRules = new Intl.PluralRules("ru");
@@ -195,20 +195,18 @@ export function EventCard({ event, to, onOpen, hideAudience }: {
     onOpen?: (trigger: HTMLAnchorElement) => void;
     hideAudience?: boolean;
 }) {
-    const { date, start, duration, kind, groups, location, remote } = eventFields(event);
+    const { date, start, duration, kind, groups, courses, location, remote, instructor: person } = eventFields(event, true);
     const item = event.$typeName === "contract.schedula.entity.Event" ? event : undefined;
     const subjectBorder = eventSubjectBorder(event);
     const status = eventStatuses[event.status];
-    const courses = [...new Set(groups.flatMap(({ course }) => course ? [course] : []))];
     const audience = hideAudience ? "" : [
         ...courses.map((course) => `${course}-й курс`),
         ...groups.map(({ group, subgroup }) => subgroup ? `${group} (${subgroup})` : group),
     ].join(" · ");
     const makeup = item && isDepartmentMakeup(item);
-    const person = item && (item.instructorName || eventDepartment(item));
     const title = makeup ? hideAudience && person : event.subject?.name;
     const instructor = !(makeup && hideAudience) && person;
-    const venue = remote ? "Дистанционно" : item ? eventRoomsLabel(item) : location;
+    const venue = remote ? "Дистанционно" : location;
     const subtitle = [instructor, venue].filter(Boolean).join(" · ");
     const room = item?.room;
     const shortVenue = room && !remote && !item.roomAllocations?.length ?

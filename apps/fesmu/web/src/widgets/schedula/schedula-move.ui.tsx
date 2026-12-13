@@ -11,7 +11,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
-import { dateLabel, eventRoomsLabel, eventTime, isSunday, timeLabel } from "./schedula.utils";
+import { dateLabel, eventDateTime, eventRoomsLabel, isSunday, timeLabel, transferSlot } from "./schedula.utils";
 import { useChangeOptions } from "./schedula.fn";
 import { SchedulaAvailableRoom, SchedulaSlotTime } from "./schedula-transfer-request.ui";
 
@@ -36,8 +36,7 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
     const [error, setError] = useState("");
     const term = catalog.catalog?.terms.find((row) => row.id === detail?.termId);
     const query = useChangeOptions(day, event.id, ChangeType.MOVE, undefined, true);
-    const slot = query.options?.slots.find((item) => item.startMinute === start);
-    const rooms = query.options?.rooms.filter(({ id }) => slot?.roomIds.includes(id)) ?? [];
+    const { slot, rooms } = transferSlot(query.options, start);
     const targetRoom = rooms.find((room) => room.id === (event.lectureHallAssigned ? event.room?.id : roomId));
     const newBase = detail?.type === EventType.CLINICAL_CYCLE && targetRoom && !targetRoom.remote &&
         targetRoom.site?.clinical && targetRoom.site.id !== event.room?.site?.id ? targetRoom.site : undefined;
@@ -71,7 +70,7 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
         <DialogContent data-schedula className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
             <DialogHeader>
                 <DialogTitle>Перенести занятие · {event.subject?.name}</DialogTitle>
-                <DialogDescription>{[dateLabel(detail?.date ?? ""), eventTime(detail?.startMinute, detail?.durationMinutes), eventRoomsLabel(event)].filter(Boolean).join(" · ")}</DialogDescription>
+                <DialogDescription>{[eventDateTime(event), eventRoomsLabel(event)].filter(Boolean).join(" · ")}</DialogDescription>
             </DialogHeader>
             <form onSubmit={move} className="grid gap-3">
                 {term && <SchedulaDateField label="Дата занятия" value={day} min={term.dateFrom} max={term.dateTo} disabled={busy} excludeSunday

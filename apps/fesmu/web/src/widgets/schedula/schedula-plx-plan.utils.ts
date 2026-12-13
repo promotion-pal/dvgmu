@@ -3,7 +3,8 @@ import type { CoursePlan, PlxDepartmentMapping } from "@fesmu/contract/schedula/
 import type { Subject, Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type { PlxHours, PlxOption, PlxPlan, PlxSemester } from "./schedula-plx.utils";
 import { addDays } from "./schedula.utils";
-import { sourceDepartmentChoices, sourceDepartmentKey } from "./schedula-subject-import.utils";
+import { academicYearSemesters } from "./schedula-terms.utils";
+import { groupImportRows, indexDepartments, sourceDepartmentChoices, sourceDepartmentKey, subjectImportName, type Department } from "./schedula-subject-import.utils";
 
 type PlanTerm = Pick<Term, "academicYear" | "dateFrom" | "dateTo">;
 
@@ -31,10 +32,10 @@ export function planDates(term: PlanTerm, semester: number, source?: PlxSemester
     }
     if (semester === 2 && other && other.dateTo < term.dateTo) return { dateFrom: addDays(other.dateTo, 1), dateTo: term.dateTo };
     if (semester === 1 && other && other.dateFrom > term.dateFrom) return { dateFrom: term.dateFrom, dateTo: addDays(other.dateFrom, -1) };
-    const next = term.academicYear + 1;
+    const { autumn, spring } = academicYearSemesters(term.academicYear);
     return {
-        dateFrom: semester === 2 ? `${next}-02-01` : term.dateFrom,
-        dateTo: semester === 1 ? `${next}-01-31` : term.dateTo,
+        dateFrom: semester === 2 ? spring.dateFrom : term.dateFrom,
+        dateTo: semester === 1 ? autumn.dateTo : term.dateTo,
     };
 }
 
@@ -56,7 +57,7 @@ export type PlanLine = {
 };
 
 function normalizedName(name: string) {
-    return name.normalize("NFC").toLocaleLowerCase("ru").replace(/ё/g, "е").replace(/\s+/g, " ").trim();
+    return subjectImportName(name).replaceAll("ё", "е");
 }
 
 function matchesPlxType(row: PlxHours, type: EventType) {
@@ -77,8 +78,6 @@ function otherVariants(options: PlxOption[], chosen: Set<string>) {
     });
 }
 
-type Department = { value: number; label: string };
-
 export function plxDepartmentSource(row: PlxHours) {
     return { number: row.departmentNumber ?? "", abbreviation: row.departmentAbbreviation ?? "", name: row.department };
 }
@@ -87,7 +86,7 @@ function mappingKey(source: ReturnType<typeof plxDepartmentSource>) {
     return [source.number, source.abbreviation, source.name].map(value => value.toLowerCase().replace(/ё/g, "е").trim().replace(/\s+/g, " ")).join("\n");
 }
 
-function plxDepartments(row: PlxHours, departments: Department[]) {
+function plxDepartments(row: PlxHours, departments: Map<string, Department[]>) {
     const fromAbbreviation = row.departmentNumber && row.departmentAbbreviation ? sourceDepartmentChoices({
         department: row.departmentAbbreviation, departmentCode: row.departmentNumber,
     }, departments) : [];
@@ -110,12 +109,16 @@ export function plxDepartmentGroups(lines: PlanLine[], subjects: Subject[], depa
         group.lines.add(line);
         groups.set(key, group);
     }
+    if (!groups.size) return [];
+    const byName = indexDepartments(departments);
+    const counts = new Map<number, number>();
+    for (const { departmentId } of subjects) counts.set(departmentId, (counts.get(departmentId) ?? 0) + 1);
     return [...groups].map(([key, group]) => {
-        const exact = plxDepartments(group.source, departments);
+        const exact = plxDepartments(group.source, byName);
         const name = suggestedNames.get(sourceDepartmentKey({ department: group.source.department, departmentCode: "" }));
-        const options = !exact.length && name ? sourceDepartmentChoices({ department: name, departmentCode: "" }, departments) : exact;
+        const options = !exact.length && name ? sourceDepartmentChoices({ department: name, departmentCode: "" }, byName) : exact;
         const choices = options.map(option => ({
-            ...option, count: subjects.filter(s => s.departmentId === option.value).length,
+            ...option, count: counts.get(option.value) ?? 0,
         })).sort((a, b) => Number(!!b.count) - Number(!!a.count));
         return { key, ...group, choices };
     });
@@ -135,13 +138,16 @@ export function selectPlanDepartment(line: PlanLine, departmentId: number, subje
 
 export function plxPlanLines(current: PlanLine[], hours: PlxHours[], subjects: Subject[], departments: Department[], electives: PlxOption[],
     mappings: PlxDepartmentMapping[] = []) {
-    const pinned = new Map(mappings.filter(m => departments.some(d => d.value === m.departmentId)).map(m => [mappingKey(m), m.departmentId]));
+    const byName = indexDepartments(departments);
+    const byCode = groupImportRows(hours, row => row.code);
+    const available = new Set(departments.map(d => d.value));
+    const pinned = new Map(mappings.filter(m => available.has(m.departmentId)).map(m => [mappingKey(m), m.departmentId]));
     const sourceKeys = new Set(hours.map(row => row.sourceKey));
     const replaced = new Set(otherVariants(electives, sourceKeys).map(row => row.sourceKey));
     const lines = current.filter(line => !replaced.has(line.id));
     for (const row of hours) {
         const pinnedDepartmentId = pinned.get(mappingKey(plxDepartmentSource(row)));
-        const departmentChoices = new Set(pinnedDepartmentId ? [pinnedDepartmentId] : plxDepartments(row, departments).map(d => d.value));
+        const departmentChoices = new Set(pinnedDepartmentId ? [pinnedDepartmentId] : plxDepartments(row, byName).map(d => d.value));
         const subject = matchingSubject(row, subjects, departmentChoices);
         const departmentId = subject?.departmentId ?? (departmentChoices.size === 1 ? [...departmentChoices][0] : 0);
         const incoming: PlanLine = {
@@ -150,8 +156,9 @@ export function plxPlanLines(current: PlanLine[], hours: PlxHours[], subjects: S
         };
         let matches = lines.filter(line => !line.source && line.id === row.sourceKey);
         if (!matches.length) {
-            const otherTypes = new Set(hours.filter(other => other.code === row.code && other !== row).map(other => other.type));
-            matches = lines.filter(line => !line.source && !sourceKeys.has(line.id) && lineMatches(line, incoming, !otherTypes.has(line.type)));
+            const sameCode = byCode.get(row.code)!;
+            matches = lines.filter(line => !line.source && !sourceKeys.has(line.id) &&
+                lineMatches(line, incoming, !sameCode.some(other => other.type === line.type)));
         }
         if (matches.length === 1) {
             const existing = matches[0];
@@ -166,19 +173,24 @@ export function plxPlanLines(current: PlanLine[], hours: PlxHours[], subjects: S
 export function conflictingElectiveLines(lines: PlanLine[], electives: PlxOption[], subjects: Subject[]) {
     const chosen = new Set(lines.flatMap(line => line.source ? [line.source.sourceKey] : []));
     const other = otherVariants(electives, chosen);
-    const names = new Map(subjects.map(subject => [subject.id, normalizedName(subject.name)]));
-    return new Set(lines.filter(line => !line.source && other.some(row =>
-        normalizedName(row.name) === names.get(line.subjectId) && (!row.type || matchesPlxType(row, line.type))
-    )).map(line => line.id));
+    if (!other.length || lines.every(line => line.source)) return new Set<string>();
+    const alternatives = groupImportRows(other, row => normalizedName(row.name));
+    const names = new Map(subjects.map(subject => [subject.id, subject.name]));
+    return new Set(lines.filter(line => {
+        if (line.source || !names.has(line.subjectId)) return false;
+        const matches = alternatives.get(normalizedName(names.get(line.subjectId)!));
+        return matches?.some(row => !row.type || matchesPlxType(row, line.type));
+    }).map(line => line.id));
 }
 
 export function mergePlxLines(lines: PlanLine[], saved: { id: string }[] = []) {
+    const bySubject = groupImportRows(lines, line => line.subjectId);
     const savedIds = new Set(saved.map(line => line.id));
     const replaced = new Map<string, PlanLine>();
     for (const line of lines) {
         if (!line.source) continue;
         const savedLine = savedIds.has(line.id);
-        const matches = lines.filter(old => old.id !== line.id && lineMatches(old, line, !old.source && !savedLine));
+        const matches = bySubject.get(line.subjectId)!.filter(old => old.id !== line.id && lineMatches(old, line, !old.source && !savedLine));
         if (matches.length > 1 || matches[0]?.source || (matches[0] && (savedLine || replaced.has(matches[0].id)))) {
             return { lines, error: `Несколько строк подходят для «${line.source.name}» (${line.source.code}). Проверьте виды занятий и подгруппы.` };
         }

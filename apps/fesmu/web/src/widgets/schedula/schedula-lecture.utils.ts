@@ -1,3 +1,4 @@
+import type { Audience } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type { WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 
 export function eventAcademicHours(placementHours?: number, duration?: number, academicDurations?: number[]) {
@@ -22,7 +23,7 @@ export function workloadWithRemainingFirst(items: WorkloadItem[]) {
     return items.toSorted((a, b) => Number(workloadRemaining(b) > 0) - Number(workloadRemaining(a) > 0));
 }
 
-function overlaps(a: WorkloadItem["audiences"][number], b: WorkloadItem["audiences"][number]) {
+export function audiencesOverlap(a: Audience, b: Audience) {
     return a.group === b.group && (!a.subgroup || !b.subgroup || a.subgroup === b.subgroup);
 }
 
@@ -33,7 +34,7 @@ export function incompatible(row: WorkloadItem, selected: WorkloadItem[]) {
     for (const other of selected) {
         if (other.hoursPerClass !== row.hoursPerClass || other.durationMinutes !== row.durationMinutes) return "Другая длительность";
         if (other.dateTo < row.dateFrom || other.dateFrom > row.dateTo) return "Периоды нагрузки не пересекаются";
-        if (other.audiences.some(a => row.audiences.some(b => overlaps(a, b)))) {
+        if (other.audiences.some(a => row.audiences.some(b => audiencesOverlap(a, b)))) {
             return "Группа уже выбрана";
         }
     }

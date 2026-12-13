@@ -65,10 +65,11 @@ export function coursePlans(ui, plans, subjects, facultyId) {
                     line = ui.selectPlanDepartment(line, dep, subjects);
                     assert.ok(line.subjectId, `Проверьте кафедру дисциплины ${source.name}`);
                 }
-                const key = ui.plxDepartmentSource(source);
-                const previous = mappings.get(JSON.stringify(key));
+                const department = ui.plxDepartmentSource(source);
+                const key = JSON.stringify(department);
+                const previous = mappings.get(key);
                 assert.ok(!previous || previous.departmentId === line.departmentId, source.department);
-                mappings.set(JSON.stringify(key), { ...key, departmentId: line.departmentId });
+                mappings.set(key, { ...department, departmentId: line.departmentId });
                 assert.ok(line.type, `Проверьте вид занятия ${source.name}`);
                 const discipline = ui.planDiscipline({ ...line, hoursPerClass: lessonHours(ui, line, course, semester) });
                 Object.assign(row, { departmentId: discipline.departmentId, type: ui.EventType[discipline.type],

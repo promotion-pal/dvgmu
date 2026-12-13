@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { createServer } from "vite";
+import { createSchedulaServer } from "./schedula-vite.ts";
 
-test("department makeup preview uses the selected semester week, duration and instructor, and lists conflicts before saving", async t => {
+test("department makeup preview uses the selected semester week, duration and instructor, and lists conflicts before saving", async () => {
     const board = {
         terms: [{ id: "term", name: "Осенний семестр", dateFrom: "2026-09-01", dateTo: "2026-12-31" }],
         instructors: [{ id: "teacher", name: "Преподаватель" }],
@@ -35,36 +34,31 @@ test("department makeup preview uses the selected semester week, duration and in
             { date: "2026-11-03", startMinute: 620, busyGroups: [], blocker: "Преподаватель занят" },
         ],
     };
-    const vite = await createServer({
-        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
-        server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true },
-        plugins: [{ name: "department-makeups", enforce: "pre", transform(_, id) {
-            if (id.endsWith("/schedula.fn.ts")) return "export const usePlanningDesktop = () => true;";
-            if (id.endsWith("/schedula-planner.fn.ts")) return `
-                import { schedulaClient } from "./schedula.api";
-                export const usePlannerQuery = (method, request, version) => {
-                    if (!request) return;
-                    if (method === schedulaClient.scheduleFetch) return { data: { assignmentDepartments: [30], cycleDepartments: [] } };
-                    if (method === schedulaClient.departmentBoardFetch && (request.termsOnly || request.makeupsOnly))
-                        return { version, data: ${JSON.stringify(board)} };
-                    if (method === schedulaClient.departmentMakeup && request.startWeek === 10 && request.gridWeek === 10 &&
-                        request.gridStarts.join(",") === "510,620,730,840,950,1060,1170" && !request.weekday && !request.startMinute &&
-                        request.recurrence === 3 && request.hours === 2 && request.departmentId === 30 && request.termId === "term" &&
-                        request.instructorId === "teacher" && request.roomId === "room")
-                        return { version, data: ${JSON.stringify(grid)} };
-                    if (method === schedulaClient.departmentMakeup && request.startWeek === 10 && request.gridWeek === 12 &&
-                        request.gridStarts.includes(555) && !request.weekday && !request.startMinute)
-                        return { version, data: {groups:["101"],durationMinutes:100,days:[{date:"2026-11-16",startMinute:555,busyGroups:[]}] } };
-                    if (method === schedulaClient.departmentMakeup && request.startWeek === 10 && request.weekday === 1 &&
-                        request.recurrence === 3 && request.startMinute === 620 && request.hours === 2 &&
-                        request.departmentId === 30 && request.termId === "term" && request.instructorId === "teacher" && request.roomId === "room")
-                        return { version, data: ${JSON.stringify(preview)} };
-                    throw new Error("Unexpected request " + JSON.stringify(request));
-                };
-            `;
-        } }],
-    });
-    t.after(() => vite.close());
+    const vite = await createSchedulaServer([{ name: "department-makeups", enforce: "pre", transform(_, id) {
+        if (id.endsWith("/schedula.fn.ts")) return "export const usePlanningDesktop = () => true;";
+        if (id.endsWith("/schedula-planner.fn.ts")) return `
+            import { schedulaClient } from "./schedula.api";
+            export const usePlannerQuery = (method, request, version) => {
+                if (!request) return;
+                if (method === schedulaClient.scheduleFetch) return { data: { assignmentDepartments: [30], cycleDepartments: [] } };
+                if (method === schedulaClient.departmentBoardFetch && (request.termsOnly || request.makeupsOnly))
+                    return { version, data: ${JSON.stringify(board)} };
+                if (method === schedulaClient.departmentMakeup && request.startWeek === 10 && request.gridWeek === 10 &&
+                    request.gridStarts.join(",") === "510,620,730,840,950,1060,1170" && !request.weekday && !request.startMinute &&
+                    request.recurrence === 3 && request.hours === 2 && request.departmentId === 30 && request.termId === "term" &&
+                    request.instructorId === "teacher" && request.roomId === "room")
+                    return { version, data: ${JSON.stringify(grid)} };
+                if (method === schedulaClient.departmentMakeup && request.startWeek === 10 && request.gridWeek === 12 &&
+                    request.gridStarts.includes(555) && !request.weekday && !request.startMinute)
+                    return { version, data: {groups:["101"],durationMinutes:100,days:[{date:"2026-11-16",startMinute:555,busyGroups:[]}] } };
+                if (method === schedulaClient.departmentMakeup && request.startWeek === 10 && request.weekday === 1 &&
+                    request.recurrence === 3 && request.startMinute === 620 && request.hours === 2 &&
+                    request.departmentId === 30 && request.termId === "term" && request.instructorId === "teacher" && request.roomId === "room")
+                    return { version, data: ${JSON.stringify(preview)} };
+                throw new Error("Unexpected request " + JSON.stringify(request));
+            };
+        `;
+    } }]);
     const { SchedulaPlanner } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.ui.tsx");
     const render = (options = "") => renderToStaticMarkup(createElement(MemoryRouter, {
         initialEntries: ["/lk/schedula/planner?stage=department&tab=makeups&view=resources&makeupTeacher=teacher&makeupRoom=room&makeupWeeks=3" + options],

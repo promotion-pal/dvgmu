@@ -23,7 +23,7 @@ import { usePlannerQuery } from "./schedula-planner.fn";
 import { audienceName, changePlannerPeriod, departments, eventTime, plannerPeriod, plannerSemesters, placementDateLabel, placementGapRows, readRhythm, removalAssignmentWarning, roomCapacityLabel, weekdays, weekName, weeks, windowLength, workloadAudienceFilter } from "./schedula-planner.utils";
 import { dateLabel, eventTypes, readTime, roomLabel, scheduleDate, timeLabel, today, workloadDragType, workloadFacultyFilter, workloadSearch } from "./schedula.utils";
 import { SchedulaLecture } from "./schedula-lecture.ui";
-import { selectedLectureRows, workloadRemaining } from "./schedula-lecture.utils";
+import { audiencesOverlap, selectedLectureRows, workloadRemaining } from "./schedula-lecture.utils";
 import { customPlacementStart, selectedPlacementDates, shouldRefreshPlacement } from "./schedula-placement.utils";
 import { SchedulaRemote } from "./schedula-remote.ui";
 import { isCycleType } from "./schedula-cycles.utils";
@@ -65,13 +65,16 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
         const key = workloadKey(row);
         if (!palette.has(key)) palette.set(key, row);
     }
-    const requested = items.find(i => i.id === params.get("workloadItem"));
-    const matching = requested && palette.get(workloadKey(requested));
+    const requestedId = params.get("workloadItem");
+    const requested = items.find(i => i.id === requestedId);
+    const requestedKey = requested && workloadKey(requested);
+    const matching = requestedKey === undefined ? undefined : palette.get(requestedKey);
     const stream = requested?.type === EventType.LECTURE && matching
-        ? selectedLectureRows(items.filter(i => workloadKey(i) === workloadKey(requested)), requested, params.get("stream")) : [];
+        ? selectedLectureRows(items.filter(i => workloadKey(i) === requestedKey), requested, params.get("stream")) : [];
     const selected = requested && (rows.includes(requested) || stream.length) ? requested : matching ?? rows[0];
+    const selectedKey = selected && workloadKey(selected);
     const lecture = selected?.type === EventType.LECTURE;
-    const choices = lecture ? rows.filter(i => workloadKey(i) === workloadKey(selected)) : [];
+    const choices = lecture ? rows.filter(i => workloadKey(i) === selectedKey) : [];
     const selectedRows = !selected ? [] : lecture ? stream : [selected];
     const gridItem = selectedRows[0] ?? selected;
     const members = selectedRows.length ? selectedRows : gridItem ? [gridItem] : [];
@@ -125,13 +128,13 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                         onChange={value => setSubject(value ?? "")} />
                 </div>
                 <div className="stage-palette">{Array.from(palette, ([key, i]) => {
-                    const active = selected && workloadKey(selected) === key;
+                    const active = selectedKey === key;
                     const isLecture = i.type === EventType.LECTURE;
                     const expanded = isLecture && active && collapsed !== key;
                     const dragItem = active && gridItem ? gridItem : i;
                     return <div key={key}><button type="button" className="stage-choice w-full" aria-pressed={active}
-                        aria-expanded={isLecture ? !!expanded : undefined} aria-controls={expanded ? groupsId : undefined}
-                        draggable={(!isLecture || !!active && selectedRows.length > 0) && workloadRemaining(dragItem) >= dragItem.hoursPerClass}
+                        aria-expanded={isLecture ? expanded : undefined} aria-controls={expanded ? groupsId : undefined}
+                        draggable={(!isLecture || active && selectedRows.length > 0) && workloadRemaining(dragItem) >= dragItem.hoursPerClass}
                         onDragStart={e => e.dataTransfer.setData(workloadDragType, dragItem.id)}
                         onClick={() => { setDrop(undefined); if (isLecture && active) setCollapsed(expanded ? key : ""); else select(i); }}>
                         <small>{eventTypes[i.type]}{semester > 0 && !i.semester && " · ручная нагрузка"}{!isLecture && ` · ${i.hoursPerClass} ак. ч.`}</small>
@@ -255,12 +258,13 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
     };
     const minimum = Math.min(...days.flatMap(d => d.slots.filter(s => !s.blocker).map(s => s.idle)));
     const starts = days[0]?.slots.map(s => s.start) ?? [];
-    const layout = days.map(d => {
-        const lanes = groupBlocks(d);
-        const parallel = d.slots.some(s => !s.blocker && d.events.some(e =>
+    const layout = days.map(day => {
+        const lanes = groupBlocks(day);
+        const slots = new Map(day.slots.map(slot => [slot.start, slot]));
+        const parallel = day.slots.some(s => !s.blocker && day.events.some(e =>
             e.details!.startMinute! <= s.start && s.start < e.details!.startMinute! + e.details!.durationMinutes)) ||
-            d.events.some(e => !e.details!.audiences.some(a => audiences.some(b => a.group === b.group && (!a.subgroup || !b.subgroup || a.subgroup === b.subgroup))));
-        return { lanes, parallel, columns: Math.max(1, lanes.length + Number(parallel)) };
+            day.events.some(e => !e.details!.audiences.some(a => audiences.some(b => audiencesOverlap(a, b))));
+        return { day, slots, lanes, parallel, columns: Math.max(1, lanes.length + Number(parallel)) };
     });
     const show = (weekday: number, start: number, trigger: HTMLButtonElement | null) => {
         dialogTrigger.current = trigger;
@@ -301,8 +305,8 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
         }
         finally { setBusy(false); }
     };
-    const slotCell = (d: GroupDay, start?: number, span = 1, suggested = false) => {
-        const s = d.slots.find(c => c.start === start);
+    const slotCell = ({ day: d, slots }: typeof layout[number], start?: number, span = 1, suggested = false) => {
+        const s = start === undefined ? undefined : slots.get(start);
         const unplacedHours = gridRemaining - (s?.availableCount ?? 0) * item.hoursPerClass;
         const tone = !s || s.blocker ? "red" : s.idle === minimum ? "green" : "yellow";
         return <td colSpan={span} className={'signal ' + tone} key={'slot-' + d.weekday} onDragOver={e => e.preventDefault()}
@@ -340,13 +344,13 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
             !validAttendance ? <p role="alert">Введите целое число от 1 до 2 147 483 647 или очистите поле для автоматического расчёта.</p> :
             grid?.error ? <CommonError title="Не удалось рассчитать сетку" description={grid.error} onRetry={reloadWorkload} /> : !grid?.data ? <p role="status">Рассчитываем сетку…</p> :
             <div className="stage-scroll" tabIndex={0} aria-label={group ? "Сетка группы на неделю" : "Общая сетка выбранных групп на неделю"}><table className="stage-week" style={{ minWidth: 90 + layout.reduce((sum, d) => sum + Math.max(145, d.columns * 96), 0) }}>
-                <colgroup><col style={{ width: 90 }} />{layout.map((d, i) => <col key={i} span={d.columns} />)}</colgroup><thead><tr><th>Время</th>{days.map((d, i) => <th key={d.weekday} colSpan={layout[i].columns}>{weekdays[d.weekday]}</th>)}</tr></thead>
-                <tbody><tr><th>Автовыбор</th>{days.map((d, i) => slotCell(d, d.bestStart, layout[i].columns, true))}</tr>
+                <colgroup><col style={{ width: 90 }} />{layout.map((d, i) => <col key={i} span={d.columns} />)}</colgroup><thead><tr><th>Время</th>{layout.map(({ day, columns }) => <th key={day.weekday} colSpan={columns}>{weekdays[day.weekday]}</th>)}</tr></thead>
+                <tbody><tr><th>Автовыбор</th>{layout.map(column => slotCell(column, column.day.bestStart, column.columns, true))}</tr>
                     {starts.map((start, row) => <tr key={start} className={start === customStart ? "stage-custom-start" : undefined}>
-                        <th scope="row">{timeLabel(start)}{start === customStart && <small className="block">Своё время</small>}</th>{days.flatMap((d, i) => {
-                        const { lanes, columns, parallel } = layout[i];
+                        <th scope="row">{timeLabel(start)}{start === customStart && <small className="block">Своё время</small>}</th>{layout.flatMap(column => {
+                        const { day: d, lanes, columns, parallel } = column;
                         const active = lanes.map(lane => lane.find(([e]) => e.details!.startMinute! <= start && start < e.details!.startMinute! + e.details!.durationMinutes));
-                        if (!active.some(Boolean)) return [slotCell(d, start, columns)];
+                        if (!active.some(Boolean)) return [slotCell(column, start, columns)];
                         const occupied = active.map((block, j) => {
                             if (!block) return <td key={d.weekday + "-" + j} />;
                             const e = block[0], info = e.details!;
@@ -359,7 +363,7 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
                             }}>
                                 <strong>{e.subject?.name}</strong>{warnings.map(w => <small key={w}>⚠ {w}</small>)}<small>{eventTypes[info.type]} · {eventTime(e)}</small><small>{info.audiences.filter(a => groups.includes(a.group)).map(audienceName).join(", ")} · {weekName(e.recurrence) ?? dateLabel(info.date)}</small></button></td>;
                         });
-                        return parallel ? [...occupied, slotCell(d, start)] : occupied;
+                        return parallel ? [...occupied, slotCell(column, start)] : occupied;
                     })}</tr>)}</tbody><tfoot><tr><th>22:15</th><td colSpan={layout.reduce((sum, l) => sum + l.columns, 0)}>Конец учебного дня</td></tr></tfoot></table></div>}
         {preview && canPlace && <PlacementPreview title={blocker ? "Время недоступно" : "Поставить занятие в сетку"}
             busy={busy} onClose={close} onCloseAutoFocus={restoreFocus} canApply={selectedDates.length > 0 && canAssignHall} onApply={slot && !blocker ? apply : undefined}>

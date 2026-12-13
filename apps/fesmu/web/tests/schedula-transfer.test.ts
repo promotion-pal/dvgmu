@@ -1,15 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import type { ChangeOptionsFetchResponseSchema } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createServer } from "vite";
+import { createSchedulaServer } from "./schedula-vite.ts";
 
-test("transfer alternatives keep the attempted start or room and preserve gaps in availability", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+const vite = await createSchedulaServer();
+
+const { SchedulaChangeCard } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-change-queue.ui.tsx");
+const { ChangeStage, ChangeStatus, ChangeType, EventType } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb");
+const submittedAt = "2026-12-13T04:30:00Z";
+const render = (details: object, readOnly = false) => renderToStaticMarkup(createElement(SchedulaChangeCard, { change: {
+    submittedAt, status: ChangeStatus.PENDING, canDecide: true, reviews: [], seriesDates: [], ...details,
+}, readOnly, onChanged() {} }));
+
+test("transfer alternatives keep the attempted start or room and preserve gaps in availability", async () => {
     const { transferAlternatives } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.utils.ts");
     const contracts = await vite.ssrLoadModule("@fesmu/contract/schedula/service/schedula.service_pb") as {
         ChangeOptionsFetchResponseSchema: typeof ChangeOptionsFetchResponseSchema;
@@ -38,14 +44,6 @@ test("transfer alternatives keep the attempted start or room and preserve gaps i
 });
 
 test("request cards distinguish a new slot from a transfer", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
-    const { SchedulaChangeCard } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-change-queue.ui.tsx");
-    const { ChangeStage, ChangeStatus, ChangeType, EventType } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb");
-    const submittedAt = "2026-12-13T04:30:00Z";
-    const render = (details: object) => renderToStaticMarkup(createElement(SchedulaChangeCard, { change: {
-        submittedAt, status: ChangeStatus.PENDING, canDecide: true, reviews: [], seriesDates: [], ...details,
-    }, onChanged() {} }));
     const event = (date: string, type: number, group: string) => ({
         subject: { name: "Биохимия" }, details: { type, date, startMinute: 510, durationMinutes: 100, audiences: [{ group }] },
     });
@@ -74,5 +72,62 @@ test("request cards distinguish a new slot from a transfer", async (t) => {
         assert.match(html, /Перенос дня цикла.*Было.*Предложено.*Дата<.*13 января.*16 января.*Время</s);
         assert.match(html, /Даты цикла.*12 января.*13 января/s);
         assert.match(html, />Утвердить<.*<button[^>]*disabled[^>]*>Отклонить</s);
+    });
+});
+
+test("transfer cards show the saved series dates before and after the decision", async (t) => {
+    const dates = ["2026-12-07", "2026-12-14"];
+    const pending = render({ seriesDates: dates });
+    assert.match(pending, /Даты серии · пн, 7 декабря · пн, 14 декабря/);
+    assert.match(pending, /Утвердить/);
+    const readOnly = render({ seriesDates: dates }, true);
+    assert.match(readOnly, /Даты серии/);
+    assert.doesNotMatch(readOnly, /Утвердить/);
+    for (const status of [ChangeStatus.APPROVED, ChangeStatus.REJECTED]) {
+        const decided = render({ status, canDecide: false, seriesDates: dates });
+        assert.match(decided, /Даты серии/);
+        assert.doesNotMatch(decided, /Утвердить/);
+    }
+    assert.match(render({ status: ChangeStatus.APPROVED, canDecide: false, seriesDates: dates.slice(0, 1) }), /Даты серии/);
+    assert.doesNotMatch(render({ status: ChangeStatus.APPROVED, canDecide: false }), /Даты серии/);
+
+    await t.test("the history shows every room assigned on a multi-room date", () => {
+        const secondBuildingRoom = { id: "room-201-2", name: "Аудитория 201", roomNumber: "201", site: { name: "Корпус №2" } };
+        const thirdBuildingRoom = { id: "room-201-3", name: "Аудитория 201", roomNumber: "201", site: { name: "Корпус №3" } };
+        const before = {
+            room: secondBuildingRoom,
+            roomAllocations: [
+                { room: secondBuildingRoom, seats: 15 },
+                { room: thirdBuildingRoom, seats: 12 },
+            ],
+            details: { date: dates[0], startMinute: 540, durationMinutes: 45, audiences: [] },
+        };
+        const markup = render({ before, after: before, type: ChangeType.MOVE, status: ChangeStatus.APPROVED, canDecide: false, seriesDates: dates });
+        assert.match(markup, /Корпус №2 · ауд\. 201 \(15 чел\.\), Корпус №3 · ауд\. 201 \(12 чел\.\)/);
+    });
+
+    await t.test("a makeup move is decided at the department step", () => {
+        const html = render({ before: { subject: { name: "Отработка" } }, type: ChangeType.MOVE,
+            stage: ChangeStage.DEPARTMENT, reviewStep: 1, reviewRoute: [ChangeStage.DEPARTMENT] });
+        assert.match(html, /Отработка · Перенос/);
+        assert.match(html, />Кафедра</);
+        assert.match(html, />Утвердить</);
+        assert.match(html, />Отклонить</);
+        assert.doesNotMatch(html, /Передать дальше|Деканат|Отдел расписания/);
+    });
+
+    await t.test("the last deanery approval assigns a slot and is shown as final in history", () => {
+        const review = { stage: ChangeStage.DEPARTMENT, approve: true, decidedAt: submittedAt };
+        const change = {
+            type: ChangeType.SLOT, status: ChangeStatus.PENDING, stage: ChangeStage.DEANERY, reviewStep: 2,
+            reviewRoute: [ChangeStage.DEPARTMENT, ChangeStage.DEANERY], canDecide: true, seriesDates: [], submittedAt,
+            reviews: [review],
+        };
+        assert.match(render(change), />Назначить</);
+        assert.match(render({ ...change, reviewRoute: [...change.reviewRoute, ChangeStage.SCHEDULING] }), />Передать дальше</);
+        const approved = render({ ...change, status: ChangeStatus.APPROVED, canDecide: false,
+            reviews: [review, { ...review, stage: ChangeStage.DEANERY }] });
+        assert.match(approved, /Кафедра[^<]+Передано дальше/);
+        assert.match(approved, /Деканат[^<]+Утверждено/);
     });
 });

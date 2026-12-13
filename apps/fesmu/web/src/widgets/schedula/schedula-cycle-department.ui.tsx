@@ -13,7 +13,7 @@ import { schedulaClient } from "./schedula.api";
 import { usePlannerQuery } from "./schedula-planner.fn";
 import { audienceName, roomCapacityLabel } from "./schedula-planner.utils";
 import { eventTime, roomLabel } from "./schedula.utils";
-import { assignCycleResource, commonCycleDates, cycleDayDates, jointCycleResources, sameCycleResources, peakCycleAttendance, type CycleResourceInput } from "./schedula-cycles.utils";
+import { assignCycleResource, commonCycleDates, cycleDayDates, cycleDayLabel, cycleShortDate, jointCycleResources, sameCycleResources, peakCycleAttendance, type CycleResourceInput } from "./schedula-cycles.utils";
 import { SchedulaTransferDialog } from "./schedula-transfer-request.ui";
 import { SchedulaRoomAllocations } from "./schedula-room-allocations.ui";
 
@@ -21,10 +21,7 @@ type Kind = "teacher" | "rooms";
 type Choice = { id: string; label: string; capacity?: number };
 type Target = { kind: Kind; day?: string; suggestedRoom?: string };
 type Assignment = { cycle: { id: string; revision: number }; resources: CycleResourceInput };
-const dateFormat = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", weekday: "short", timeZone: "UTC" });
-const shortDateFormat = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
 const kindLabel = { teacher: "Преподаватель", rooms: "Аудитории" };
-const toDate = (date: string) => dateFormat.format(new Date(date + "T00:00:00Z"));
 const audiences = (cycle: Cycle) => cycle.days[0]?.event?.details?.audiences.map(audienceName).join(", ");
 
 export function SchedulaCycleDepartment({ data, term, departmentId, version, params, update, reload }: {
@@ -59,8 +56,7 @@ export function SchedulaCycleDepartment({ data, term, departmentId, version, par
         <aside className="stage-panel">
             <h2>Циклы кафедры</h2>
             <div className="stage-palette">{visible.map(c => {
-                const dates = cycleDayDates(c);
-                const labels = dates.map(date => shortDateFormat.format(new Date(date + "T00:00:00Z")));
+                const labels = cycleDayDates(c).map(cycleShortDate);
                 const checked = c.id === row?.id || selectedCycles.includes(c);
                 return <div key={c.id} className="cycle-list-row">
                     {joint && <Checkbox checked={checked} disabled={c.id === row?.id || !checked && selectedCycles.length >= 49}
@@ -231,15 +227,15 @@ function AssignmentPanel({ cycle, data, departmentId, title, selected, version, 
         <div className="grid gap-3 sm:grid-cols-2 sm:gap-y-1">{(["teacher", "rooms"] as const).map(kind => {
             const selection = { kind };
             const { ids, mixed } = currentIds(selection);
-            const events = affectedEvents(selection);
-            const options = ratings(kind, events);
-            const required = peakCycleAttendance(events, assessment);
-            const suggestion = options.find(option => option.available > 0 && (kind === "teacher" ||
+            const suggest = !ids.length && !mixed && assessment;
+            const events = suggest ? affectedEvents(selection) : [];
+            const required = kind === "rooms" && suggest ? peakCycleAttendance(events, assessment) : undefined;
+            const suggestion = suggest && ratings(kind, events).find(option => option.available > 0 && (kind === "teacher" ||
                 option.capacity !== undefined && required !== undefined && option.capacity >= required));
             return <div className="grid content-start gap-1 sm:row-span-2 sm:grid-rows-subgrid" key={kind}>
                 <ResourceButton label={kind === "teacher" ? "Преподаватель по умолчанию" : "Аудитории по умолчанию"}
                     problem={allProblems.find(p => p[kind])?.[kind]} value={mixed ? "Разные назначения" : label(kind, ids)} onClick={e => choose(e, selection)} disabled={saving} />
-                {!ids.length && !mixed && suggestion && <Button variant="ghost" size="sm" disabled={saving}
+                {suggestion && <Button variant="ghost" size="sm" disabled={saving}
                     className={`signal ${suggestion.available === suggestion.total && !suggestion.warnings.length ? "green" : "yellow"} h-auto justify-start whitespace-normal text-left`}
                     onClick={e => {
                         if (kind === "rooms") choose(e, { ...selection, suggestedRoom: suggestion.id });
@@ -269,13 +265,13 @@ function AssignmentPanel({ cycle, data, departmentId, title, selected, version, 
                     return <tr key={e.id}>
                         <th scope="row"><time dateTime={e.details.date} title={problem.teacher || problem.rooms || assessment?.[e.id]?.warnings.join(" · ") || undefined}
                             className={"cycle-date signal " + signal}>
-                            {toDate(e.details.date)}</time>{working.length > 1 && <small className="block">{audiences(item)}</small>}<small className="block text-muted-foreground">{eventTime(e.details.startMinute, e.details.durationMinutes)}</small></th>
+                            {cycleDayLabel(e.details.date)}</time>{working.length > 1 && <small className="block">{audiences(item)}</small>}<small className="block text-muted-foreground">{eventTime(e.details.startMinute, e.details.durationMinutes)}</small></th>
                         <td><ResourceButton label="Преподаватель" problem={problem.teacher} value={label("teacher", teacher)}
                             inherited={override?.instructorId === undefined} onClick={event => choose(event, { kind: "teacher", day: e.id })} disabled={saving} /></td>
                         <td><ResourceButton label="Аудитории" problem={problem.rooms} value={label("rooms", rooms)}
                             inherited={override?.rooms === undefined} onClick={event => choose(event, { kind: "rooms", day: e.id })} disabled={saving} /></td>
                         <td className="cycle-transfer-cell"><Button size="sm" variant="outline" onClick={() => onTransfer(item, e, false)}
-                            aria-label={"Перенос дня " + toDate(e.details.date)}>Перенос</Button></td>
+                            aria-label={"Перенос дня " + cycleDayLabel(e.details.date)}>Перенос</Button></td>
                     </tr>;
                 }))}</tbody></table>
         </div>
@@ -308,8 +304,9 @@ function ResourceButton({ label, value, problem, inherited, onClick, disabled }:
 }
 
 function scoreChoices(choices: Choice[], days: ResourceOption[][][]) {
+    const indexedDays = days.map(assessments => assessments.map(options => new Map(options.map(o => [o.id, o]))));
     return choices.map(choice => {
-        const byDate = days.map(assessments => assessments.map(options => options.find(o => o.id === choice.id)));
+        const byDate = indexedDays.map(assessments => assessments.map(options => options.get(choice.id)));
         const options = byDate.flat().filter(o => o !== undefined);
         const free = options.filter(o => !o.blocker);
         const availableDates = byDate.filter(assessments => assessments.every(o => o && !o.blocker));

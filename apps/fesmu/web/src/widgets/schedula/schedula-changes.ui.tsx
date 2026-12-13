@@ -43,36 +43,28 @@ export function SchedulaChanges({ event, catalog, canSubmit, onClose, onSaved }:
         return () => controller.abort();
     }, [event.id]);
 
-    const perform = async (operation: () => Promise<void>) => {
+    const submit = async (form: FormEvent<HTMLFormElement>) => {
+        form.preventDefault();
+        if (type === ChangeType.MOVE && !day) return;
+        const values = new FormData(form.currentTarget);
+        const value = (key: string) => String(values.get(key) ?? "").trim();
+        const start = value("start");
         setError("");
         setIssues([]);
         setBusy(true);
         try {
-            await operation();
+            const { change, issues } = await schedulaClient.changeCreate({
+                eventId: event.id, revision: event.revision, type, reason: value("reason"),
+                date: type === ChangeType.MOVE ? day : undefined, startMinute: start ? readTime(start) : undefined,
+                instructorId: value("teacher"), roomId: value("room"), meetingPoint: value("point"),
+            });
+            setIssues(issues);
+            if (change) setChanges((items) => [...items, change]);
         } catch (cause) {
             setError(ConnectError.from(cause).rawMessage);
         } finally {
             setBusy(false);
         }
-    };
-
-    const submit = (form: FormEvent<HTMLFormElement>) => {
-        form.preventDefault();
-        if (type === ChangeType.MOVE && !day) return;
-        const values = new FormData(form.currentTarget);
-        const value = (key: string) => String(values.get(key) ?? "").trim();
-        void perform(async () => {
-            const result = await schedulaClient.changeCreate({
-                eventId: event.id, revision: event.revision, type, reason: value("reason"),
-                date: type === ChangeType.MOVE ? day : undefined, startMinute: value("start") ? readTime(value("start")) : undefined,
-                instructorId: value("teacher"), roomId: value("room"), meetingPoint: value("point"),
-            });
-            setIssues(result.issues);
-            if (result.change) {
-                const change = result.change;
-                setChanges((items) => [...items, change]);
-            }
-        });
     };
 
     const names = new Map(catalog.instructors.map(({ id, name }) => [id, name]));

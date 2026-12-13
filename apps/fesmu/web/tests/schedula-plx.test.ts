@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import test, { after } from "node:test";
-import { fileURLToPath } from "node:url";
+import test from "node:test";
 import { create } from "@bufbuild/protobuf";
-import { createServer } from "vite";
+import { createSchedulaServer } from "./schedula-vite.ts";
 import type * as entities from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type * as enums from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type * as service from "@fesmu/contract/schedula/service/schedula.service_pb";
@@ -10,11 +9,7 @@ import type * as departments from "../src/shared/config/departments.ts";
 import type * as plxPlan from "../src/widgets/schedula/schedula-plx-plan.utils.ts";
 import type * as plx from "../src/widgets/schedula/schedula-plx.utils.ts";
 
-const vite = await createServer({
-    root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
-    optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
-});
-after(() => vite.close());
+const vite = await createSchedulaServer();
 const { SubjectSchema } = await vite.ssrLoadModule("@fesmu/contract/schedula/entity/schedule.entity_pb") as typeof entities;
 const { EventType, PeriodType } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb") as typeof enums;
 const { CoursePlanSchema, PlxDepartmentMappingSchema } = await vite.ssrLoadModule("@fesmu/contract/schedula/service/schedula.service_pb") as typeof service;
@@ -283,7 +278,7 @@ test("PLX file checks reject extensions, other encodings and unsupported XML bef
 
 const year = { academicYear: 2026, dateFrom: "2026-09-01", dateTo: "2027-08-31" };
 const first: plx.PlxSemester = {
-    semester: 1, dateFrom: year.dateFrom, dateTo: "2027-02-14", lastCalendarDate: "2027-02-08", calendarDays: 160,
+    semester: 1, dateFrom: year.dateFrom, dateTo: "2027-02-14", lastCalendarDate: "2027-02-08",
     required: [oldHours], optional: electives, assessments: [],
 };
 const second = { ...first, semester: 2, dateFrom: "2027-02-15", dateTo: undefined, lastCalendarDate: year.dateTo };

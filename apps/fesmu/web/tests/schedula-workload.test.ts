@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 import type { WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { createServer } from "vite";
+import { createSchedulaServer } from "./schedula-vite.ts";
 import { eventAcademicHours, lectureAttendanceLabel, selectedLectureRows, workloadWithRemainingFirst } from "../src/widgets/schedula/schedula-lecture.utils.ts";
+
+const vite = await createSchedulaServer();
 
 test("lecture attendance distinguishes an empty selection from unknown and partial group sizes", () => {
     assert.equal(lectureAttendanceLabel([]), "0 чел.");
@@ -25,9 +26,7 @@ test("the planner restores only an explicit lecture selection", () => {
     assert.deepEqual(selectedLectureRows(choices, first, "a,b,removed"), [first, second]);
 });
 
-test("clinical workload requires a subgroup while ordinary workload still accepts the whole group", async t => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+test("clinical workload requires a subgroup while ordinary workload still accepts the whole group", async () => {
     const { SchedulaGroupFields } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-group-fields.ui.tsx");
     const render = (requireSubgroup: boolean, subgroups = ["1", "2"]) => renderToStaticMarkup(createElement(SchedulaGroupFields, {
         groups: [{ group: "401", courses: [4], subgroups }], initial: { group: "401", subgroup: "", course: 4 }, suffix: "-0", requireSubgroup,
@@ -52,39 +51,34 @@ test("the regular planner previews a senior-course lecture and excludes a junior
     const cycle = { ...single, id: "cycle", type: 12, subjectId: "junior-cycle", audiences: [{ group: "101", course: 1 }] };
     const catalog = { terms: [{ id: "term", name: "Семестр", dateFrom, dateTo }],
         subjects: [{ id: "biochem", name: "Биохимия", departmentId: 30 }] };
-    const vite = await createServer({
-        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
-        optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
-        plugins: [{
-            name: "schedula-planner-test-data",
-            enforce: "pre",
-            transform(_, id) {
-                if (id.endsWith("/schedula.fn.ts")) return `
-                    const items = ${JSON.stringify([cycle, single, second, primary])};
-                    export const useSchedulaWorkload = () => ({ state: { items }, version: 0, loading: false, reload() {} });
-                `;
-                if (id.endsWith("/schedula-planner.fn.ts")) return `
-                    import { schedulaClient } from "./schedula.api";
-                    export const gridRequests = [];
-                    export function usePlannerQuery(method, request) {
-                        if (method === schedulaClient.catalogFetch) return { data: { catalog: ${JSON.stringify(catalog)} } };
-                        if (method === schedulaClient.groupWeekFetch && request) {
-                            gridRequests.push(request);
-                            return { data: { days: request.day.additionalWorkloads.length ? [{
-                                weekday: 1, dates: ["2026-09-07"], bestStart: 565,
-                                events: [{ id: "booked", subject: { name: "Анатомия" }, assignmentWarnings: [],
-                                    details: { type: 1, date: "2026-09-07", startMinute: 510, durationMinutes: 45,
-                                        audiences: [{ group: "401" }, { group: "402" }, { group: "403" }] } }],
-                                slots: [{ start: 510, blocker: "Занята" }, { start: 555, blocker: "Короткий перерыв" },
-                                    { start: 565, idle: 10 }, { start: 730, idle: 175 }],
-                            }] : [] } };
-                        }
+    const vite = await createSchedulaServer([{
+        name: "schedula-planner-test-data",
+        enforce: "pre",
+        transform(_, id) {
+            if (id.endsWith("/schedula.fn.ts")) return `
+                const items = ${JSON.stringify([cycle, single, second, primary])};
+                export const useSchedulaWorkload = () => ({ state: { items }, version: 0, loading: false, reload() {} });
+            `;
+            if (id.endsWith("/schedula-planner.fn.ts")) return `
+                import { schedulaClient } from "./schedula.api";
+                export const gridRequests = [];
+                export function usePlannerQuery(method, request) {
+                    if (method === schedulaClient.catalogFetch) return { data: { catalog: ${JSON.stringify(catalog)} } };
+                    if (method === schedulaClient.groupWeekFetch && request) {
+                        gridRequests.push(request);
+                        return { data: { days: request.day.additionalWorkloads.length ? [{
+                            weekday: 1, dates: ["2026-09-07"], bestStart: 565,
+                            events: [{ id: "booked", subject: { name: "Анатомия" }, assignmentWarnings: [],
+                                details: { type: 1, date: "2026-09-07", startMinute: 510, durationMinutes: 45,
+                                    audiences: [{ group: "401" }, { group: "402" }, { group: "403" }] } }],
+                            slots: [{ start: 510, blocker: "Занята" }, { start: 555, blocker: "Короткий перерыв" },
+                                { start: 565, idle: 10 }, { start: 730, idle: 175 }],
+                        }] : [] } };
                     }
-                `;
-            },
-        }],
-    });
-    t.after(() => vite.close());
+                }
+            `;
+        },
+    }]);
     const { SchedulaEducation } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-education.ui.tsx");
     const { gridRequests } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.fn.ts");
     const render = (workloadItem: string, stream: string) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaEducation, {
@@ -119,7 +113,7 @@ test("the regular planner previews a senior-course lecture and excludes a junior
     });
 });
 
-test("the workload registry only adds course plans on explicit selection", async (t) => {
+test("the workload registry only adds course plans on explicit selection", async () => {
     const term = { id: "term", name: "Осенний семестр", dateFrom: "2026-09-01", dateTo: "2027-01-31" };
     const nextTerm = { ...term, id: "next", name: "Весенний семестр", dateFrom: "2027-02-01", dateTo: "2027-06-30" };
     const manual = {
@@ -131,21 +125,16 @@ test("the workload registry only adds course plans on explicit selection", async
     const catalog = { catalog: { subjects: [
         { id: "manual", name: "Ручная позиция", departmentId: 30 }, { id: "planned", name: "Плановая позиция", departmentId: 30 },
     ] } };
-    const vite = await createServer({
-        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
-        optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
-        plugins: [{
-            name: "schedula-registry-test-data",
-            enforce: "pre",
-            transform(_, id) {
-                if (id.endsWith("/schedula.fn.ts")) return `
-                    const items = ${JSON.stringify(items)};
-                    export const useSchedulaWorkload = termId => ({ state: { items: items.filter(item => item.termId === termId) }, reload() {} });
-                `;
-            },
-        }],
-    });
-    t.after(() => vite.close());
+    const vite = await createSchedulaServer([{
+        name: "schedula-registry-test-data",
+        enforce: "pre",
+        transform(_, id) {
+            if (id.endsWith("/schedula.fn.ts")) return `
+                const items = ${JSON.stringify(items)};
+                export const useSchedulaWorkload = termId => ({ state: { items: items.filter(item => item.termId === termId) }, reload() {} });
+            `;
+        },
+    }]);
     const { WorkloadRegistry } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-workload.ui.tsx");
     const render = (activeTerm = term, selectedRowId: string | null = null, includePlans = false) => {
         const query = new URLSearchParams({ workload: activeTerm.id, workloadFaculty: planned.facultyName });
@@ -178,9 +167,7 @@ test("the workload registry only adds course plans on explicit selection", async
     assert.doesNotMatch(empty, /Плановая позиция|Вся нагрузка из реестра распределена/);
 });
 
-test("returning to the planner keeps the lecture selection", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+test("returning to the planner keeps the lecture selection", async () => {
     const { workloadSearch } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.utils.ts");
     const search = "workload=term&workloadItem=a&stream=a%2Cb&gridGroup=301&seriesTo=2026-12-24&weeks=2";
     assert.equal(workloadSearch(search, "term", "a"), search);
@@ -188,9 +175,7 @@ test("returning to the planner keeps the lecture selection", async (t) => {
     assert.equal(workloadSearch(search, "next"), "workload=next&weeks=2");
 });
 
-test("the faculty filter includes cycles and regular work and keeps unassigned rows in the full list", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+test("the faculty filter includes cycles and regular work and keeps unassigned rows in the full list", async () => {
     const { workloadFacultyFilter } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.utils.ts");
     const { EventType } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb");
     const [cycle, other, regular, unassigned] = [
@@ -208,9 +193,7 @@ test("the faculty filter includes cycles and regular work and keeps unassigned r
     assert.deepEqual(workloadFacultyFilter([unassigned]), { options: [], rows: [unassigned] });
 });
 
-test("workload course and group filters match the same audience", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+test("workload course and group filters match the same audience", async () => {
     const { workloadAudienceFilter } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.utils.ts");
     const mixed = { audiences: [{ group: "301", course: 3 }, { group: "401", course: 4 }] };
     const courseFour = { audiences: [{ group: "401", course: 4 }, { group: "402", course: 4 }] };
@@ -224,9 +207,7 @@ test("workload course and group filters match the same audience", async (t) => {
     assert.deepEqual(workloadAudienceFilter(items, undefined, "301").rows, [mixed]);
 });
 
-test("the lecture picker keeps explicitly checked workloads visible outside the current filters", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+test("the lecture picker keeps explicitly checked workloads visible outside the current filters", async () => {
     const { SchedulaLecture } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-lecture.ui.tsx");
     const row = { id: "first", termId: "term", subjectId: "chem", audiences: [{ group: "301" }], plannedHours: 4, draftHours: 0, publishedHours: 0, hoursPerClass: 2, revision: 1 };
     const next = { ...row, id: "next", audiences: [{ group: "302" }] };
@@ -241,9 +222,7 @@ test("the lecture picker keeps explicitly checked workloads visible outside the 
     assert.equal(pinned.match(/checked=""/g)?.length, 1);
 });
 
-test("department choices distinguish MDM codes and offer only own or unassigned subjects", async (t) => {
-    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
-    t.after(() => vite.close());
+test("department choices distinguish MDM codes and offer only own or unassigned subjects", async () => {
     const { departments, departmentSubjectOptions } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.utils.ts");
     const labels = departments.map((d: { label: string }) => d.label);
     assert.equal(new Set(labels).size, labels.length);

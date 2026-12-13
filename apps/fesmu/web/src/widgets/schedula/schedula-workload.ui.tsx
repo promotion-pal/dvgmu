@@ -1,4 +1,3 @@
-import { departments, plannerPeriod } from "./schedula-planner.utils";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import { toast } from "sonner";
@@ -13,6 +12,7 @@ import { Link, useLocation, useMatch, useNavigate } from "react-router-dom";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { CommonFilterSelect, CommonPagination, usePagination } from "@/shared/components/filter";
 import { ROUTE } from "@/shared/config/path";
+import { departments, plannerPeriod } from "./schedula-planner.utils";
 import { usePlanningDesktop, useSchedulaWorkload } from "./schedula.fn";
 import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
 import { schedulaClient } from "./schedula.api";
@@ -22,13 +22,15 @@ import { SchedulaDeleteButton } from "./schedula-delete.ui";
 import { SchedulaGroupFields } from "./schedula-group-fields.ui";
 import { SchedulaSelect } from "./schedula-select.ui";
 import { SchedulaDateField } from "./schedula-date-field.ui";
-import { dateLabel, durationLabel, eventTypes, scheduleDate, today, workloadSearch } from "./schedula.utils";
+import { dateLabel, durationLabel, eventTypeOptions, eventTypes, scheduleDate, today, workloadSearch } from "./schedula.utils";
+import { termOnDate } from "./schedula-terms.utils";
 import { WorkloadCompleteBadge } from "./schedula-workload-status.ui";
 import { workloadRemaining } from "./schedula-lecture.utils";
 import { isCycleType, maxCycleHours } from "./schedula-cycles.utils";
 
-const eventTypeOptions = Object.entries(eventTypes).slice(1).map(([value, label]) => ({ value: Number(value) as EventType, label }));
 const maxHours = 2147483647;
+const durationOption = (minutes: number, index: number) => ({ value: index + 1, label: `${index + 1} ак. ч. · ${durationLabel(minutes)}` });
+const cycleDurations = Array.from({ length: maxCycleHours }, (_, index) => durationOption((index + 1) * 45, index));
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
     return <label className="grid min-w-0 gap-1 text-sm font-medium">{label}{children}</label>;
@@ -61,9 +63,9 @@ export function SchedulaWorkload() {
     const params = new URLSearchParams(search);
     const date = scheduleDate(params.get("from") ?? params.get("to") ?? undefined) ?? today();
     const terms = catalog?.catalog?.terms ?? [];
-    const term = terms.find((item) => item.id === params.get("workload"))
-        ?? terms.find((item) => item.dateFrom <= date && date <= item.dateTo) ?? terms.at(-1);
-    const termId = term?.id ?? params.get("workload") ?? undefined;
+    const requestedTerm = params.get("workload");
+    const term = terms.find(item => item.id === requestedTerm) ?? termOnDate(terms, date) ?? terms.at(-1);
+    const termId = term?.id ?? requestedTerm ?? undefined;
     const selectedRowId = params.get("workloadItem");
     const refreshCatalog = () => setVersion((value) => value + 1);
     return <main data-schedula className="min-w-0 space-y-5">
@@ -122,6 +124,7 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
             if (savedTerm === term.id) reload();
             refreshCatalog();
         }} />;
+    const subjects = new Map(catalog.catalog?.subjects.map(subject => [subject.id, subject]));
     return <div className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
             <CommonFilterSelect searchable label="Учебный год" value={term.id} onChange={id => { if (id) selectTerm(id); }}
@@ -148,7 +151,7 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
             empty={<p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">{emptyMessage}</p>}>
             <ul className="@container divide-y rounded-xl border bg-card">{pageItems.map((item) => {
                 const remaining = workloadRemaining(item);
-                const subject = catalog.catalog?.subjects.find((s) => s.id === item.subjectId);
+                const subject = subjects.get(item.subjectId);
                 const groups = item.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", ");
                 const departmentId = item.departmentId || subject?.departmentId;
                 const department = departments.find(d => d.value === departmentId)?.label ?? "Кафедра не указана";
@@ -232,8 +235,7 @@ function WorkloadForm({ catalog, term, terms, initial, onBack, onSaved }: FormPr
     const nextType = eventTypeOptions.find(({ value }) => !lines.some((line) => line.type === value));
     const clinical = lines.some(line => line.type === EventType.CLINICAL_CYCLE);
     const canSave = !!subjectId && departmentId > 0;
-    const durationOptions = catalog.academicDurations.map((minutes, index) => ({ value: index + 1, label: `${index + 1} ак. ч. · ${durationLabel(minutes)}` }));
-    const cycleDurations = Array.from({ length: maxCycleHours }, (_, index) => ({ value: index + 1, label: `${index + 1} ак. ч. · ${durationLabel((index + 1) * 45)}` }));
+    const durationOptions = catalog.academicDurations.map(durationOption);
     const setLine = (id: string, patch: Partial<WorkloadLine>) => setLines((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item));
 
     const submit = async (e: FormEvent<HTMLFormElement>) => {

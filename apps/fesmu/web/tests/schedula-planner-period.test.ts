@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
-import test, { after } from "node:test";
-import { fileURLToPath } from "node:url";
+import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { createServer } from "vite";
+import { createSchedulaServer } from "./schedula-vite.ts";
 
 const year = { id: "year", name: "2026/27", academicYear: 2026, dateFrom: "2026-09-01", dateTo: "2027-08-31" };
 const legacy = { id: "old", name: "Архив", academicYear: 0, dateFrom: "2025-09-01", dateTo: "2026-01-31" };
@@ -15,39 +14,34 @@ const items = [1, 2].map(semester => ({
     hoursPerClass: 2, durationMinutes: 100, plannedHours: 8, draftHours: 0, publishedHours: 0,
 }));
 const subjects = items.map(item => ({ id: item.subjectId, name: "Предмет " + item.semester, departmentId: 30 }));
-const vite = await createServer({
-    root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
-    optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
-    plugins: [{ name: "planner-periods", enforce: "pre", transform(_, id) {
-        if (id.endsWith("/schedula.fn.ts")) return `
-            export const usePlanningDesktop = () => true;
-            export const useSchedulaWorkload = () => ({ state: { items: ${JSON.stringify(items)} }, version: 0 });
-        `;
-        if (id.endsWith("/schedula-planner.fn.ts")) return `
-            import { schedulaClient } from "./schedula.api";
-            const catalog = ${JSON.stringify({ terms, subjects })};
-            export const requests = [];
-            export const officeCycles = [];
-            export function usePlannerQuery(method, input) {
-                if (!input) return;
-                if (method === schedulaClient.scheduleFetch) return { data: { canEdit: true, assignmentDepartments: [30], cycleDepartments: [30] } };
-                if (method === schedulaClient.catalogFetch) return { data: { catalog } };
-                if (method === schedulaClient.cyclesFetch && !input.cycleId) {
-                    const workload = ${JSON.stringify(items)};
-                    const cycles = workload.map(item => ({ id: item.id, workload: item, workloads: [item],
-                        days: [{ event: { details: { date: item.dateFrom, audiences: item.audiences } } }] }));
-                    return { data: { ...catalog, workload: [...workload, ...officeCycles.flatMap(c => c.workloads)],
-                        holidays: [], cycles: input.departmentId ? cycles : officeCycles } };
-                }
-                if (method === schedulaClient.departmentBoardFetch) {
-                    if (!input.termsOnly) requests.push(input);
-                    return { data: { ...catalog, rooms: [], instructors: [], lessons: [], publishedEvents: [] } };
-                }
+const vite = await createSchedulaServer([{ name: "planner-periods", enforce: "pre", transform(_, id) {
+    if (id.endsWith("/schedula.fn.ts")) return `
+        export const usePlanningDesktop = () => true;
+        export const useSchedulaWorkload = () => ({ state: { items: ${JSON.stringify(items)} }, version: 0 });
+    `;
+    if (id.endsWith("/schedula-planner.fn.ts")) return `
+        import { schedulaClient } from "./schedula.api";
+        const catalog = ${JSON.stringify({ terms, subjects })};
+        export const requests = [];
+        export const officeCycles = [];
+        export function usePlannerQuery(method, input) {
+            if (!input) return;
+            if (method === schedulaClient.scheduleFetch) return { data: { canEdit: true, assignmentDepartments: [30], cycleDepartments: [30] } };
+            if (method === schedulaClient.catalogFetch) return { data: { catalog } };
+            if (method === schedulaClient.cyclesFetch && !input.cycleId) {
+                const workload = ${JSON.stringify(items)};
+                const cycles = workload.map(item => ({ id: item.id, workload: item, workloads: [item],
+                    days: [{ event: { details: { date: item.dateFrom, audiences: item.audiences } } }] }));
+                return { data: { ...catalog, workload: [...workload, ...officeCycles.flatMap(c => c.workloads)],
+                    holidays: [], cycles: input.departmentId ? cycles : officeCycles } };
             }
-        `;
-    } }],
-});
-after(() => vite.close());
+            if (method === schedulaClient.departmentBoardFetch) {
+                if (!input.termsOnly) requests.push(input);
+                return { data: { ...catalog, rooms: [], instructors: [], lessons: [], publishedEvents: [] } };
+            }
+        }
+    `;
+} }]);
 
 const { plannerPeriod, changePlannerPeriod } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.utils.ts");
 

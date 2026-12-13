@@ -28,7 +28,8 @@ export function SchedulaLecture({ lecture, choices, selected, onSelect, date }: 
         return counted.audienceAttendance[index] ?? (row.audiences.length === 1 ? counted.expectedAttendance : 0);
     };
     const outsideFilters = selected.filter(row => !choices.includes(row));
-    const visible = [...outsideFilters, ...choices.filter(row => selected.includes(row) || workloadGroups(row).toLowerCase().includes(query.trim().toLowerCase()))];
+    const search = query.trim().toLowerCase();
+    const visible = [...outsideFilters, ...choices.filter(row => !search || selected.includes(row) || workloadGroups(row).toLowerCase().includes(search))];
     const counts = selected.flatMap(row => row.audiences.map((_, index) => count(row, index)));
     const totalLabel = selected.length && !attendance ? "уточняем численность…" : lectureAttendanceLabel(counts);
     return <fieldset aria-label="Группы лекции" className="min-w-0 space-y-2 border-x border-b p-2">

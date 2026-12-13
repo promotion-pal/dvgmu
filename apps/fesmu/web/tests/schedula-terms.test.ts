@@ -5,6 +5,7 @@ import { academicYears, academicYearSemesters, academicYearStart, academicYearTe
 const defaults = academicYearSemesters(2026);
 const autumn = { ...defaults.autumn, academicYear: 0, publicArchive: false, id: "autumn", dateTo: "2027-01-15" };
 const spring = { ...defaults.spring, academicYear: 0, publicArchive: false, id: "spring" };
+const nextAutumn = { ...academicYearSemesters(2027).autumn, academicYear: 0, publicArchive: false, id: "next-autumn" };
 const archive = { academicYear: 0, publicArchive: false, id: "archive", name: "Архив расписания", dateFrom: "2027-01-16", dateTo: "2027-01-25" };
 
 test("one academic year covers both semesters and holidays between plan periods", () => {
@@ -30,7 +31,6 @@ test("semester defaults across two calendar years stay available for manual date
 });
 
 test("holiday dates are limited to the configured semesters of the chosen academic year", () => {
-    const nextAutumn = { ...academicYearSemesters(2027).autumn, academicYear: 0, publicArchive: false, id: "next-autumn" };
     const ranges = termsInAcademicYear([nextAutumn, spring, autumn], 2026);
     assert.deepEqual(ranges, [autumn, spring]);
     assert.equal(termOnDate(ranges, "2026-11-04"), autumn);
@@ -44,7 +44,6 @@ test("holiday dates are limited to the configured semesters of the chosen academ
 
 test("each year is listed once and includes historic semesters regardless of their names", () => {
     const winter = { ...spring, name: "Зимний семестр 2026/27" };
-    const nextAutumn = { ...academicYearSemesters(2027).autumn, academicYear: 0, publicArchive: false, id: "next-autumn" };
     const terms = [winter, nextAutumn, archive, autumn];
     assert.deepEqual(academicYears(terms), [2027, 2026]);
     assert.deepEqual(termsInAcademicYear(terms, 2026), [autumn, archive, winter]);

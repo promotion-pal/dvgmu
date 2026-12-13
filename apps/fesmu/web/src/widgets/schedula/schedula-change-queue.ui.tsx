@@ -13,7 +13,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { SchedulaIssues } from "./schedula-issues.ui";
 import { SchedulaSeriesDates, SchedulaTransferForm } from "./schedula-transfer-request.ui";
 import { schedulaClient } from "./schedula.api";
-import { changeTypes, dateLabel, eventRoomsLabel, eventTime, eventTypes } from "./schedula.utils";
+import { changeTypes, dateLabel, eventGroupsLabel, eventRoomsLabel, eventTime, eventTypes } from "./schedula.utils";
 import { SchedulaSelect } from "./schedula-select.ui";
 
 const stages = {
@@ -210,7 +210,7 @@ function ChangeComparison({ change, names }: { change: Change; names?: Map<strin
     const fields: [string, (event: Event, dates: string[]) => string | undefined][] = [
         ["Дата", event => dateLabel(event.details?.date ?? "", true)],
         ["Время", event => eventTime(event.details?.startMinute, event.details?.durationMinutes)],
-        ["Группа", event => event.details?.audiences.map(({ group, subgroup }) => [group, subgroup].filter(Boolean).join("/")).join(", ")],
+        ["Группа", eventGroupsLabel],
         ["Преподаватель", event => {
             const id = event.details?.instructorId;
             return event.instructorName || (id && (names?.get(id) || id));
