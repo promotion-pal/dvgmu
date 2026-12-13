@@ -168,6 +168,7 @@ func eventsOverlap(first, second models.Event) bool {
 
 type cycleAssignment struct {
 	cycle  models.Cycle
+	before []models.Event
 	events []models.Event
 }
 
@@ -217,11 +218,15 @@ func (s *Service) AssignCycles(ctx context.Context, in *rpc.CycleAssignRequest, 
 			if err != nil {
 				return err
 			}
+			var before []models.Event
+			if !in.Preview {
+				before = slices.Clone(days)
+			}
 			if err := refreshCycleAttendance(ctx, tx, days, groups); err != nil {
 				return err
 			}
 			cycle.Resources = resources
-			cycles = append(cycles, cycleAssignment{cycle: cycle, events: days})
+			cycles = append(cycles, cycleAssignment{cycle: cycle, before: before, events: days})
 			events = append(events, days...)
 		}
 		if len(cycles) > 1 && !cyclesShareDate(cycles) {
@@ -350,13 +355,11 @@ func (s *Service) AssignCycles(ctx context.Context, in *rpc.CycleAssignRequest, 
 			if err := tx.SaveCycle(ctx, &cycle.cycle); err != nil {
 				return err
 			}
-			for _, e := range cycle.events {
-				e.Revision++
-				e.UpdatedAt = now
+			for i, e := range cycle.events {
 				if cycle.cycle.Confirmed {
 					e.Status = published
 				}
-				if err := tx.UpdateEvent(ctx, &e); err != nil {
+				if err := saveCycleDay(ctx, tx, cycle.before[i], e, actor, now); err != nil {
 					return err
 				}
 			}
@@ -364,6 +367,38 @@ func (s *Service) AssignCycles(ctx context.Context, in *rpc.CycleAssignRequest, 
 		return nil
 	})
 	return out, err
+}
+
+func saveCycleDay(ctx context.Context, tx *storage.Storage, before, after models.Event, actor Actor, now time.Time) error {
+	teacherChanged := !slices.Equal(before.InstructorIDs(), after.InstructorIDs())
+	roomChanged := before.Room.ID != after.Room.ID || before.MeetingPoint != after.MeetingPoint ||
+		before.ExpectedAttendance != after.ExpectedAttendance || len(before.Allocations) != len(after.Allocations) ||
+		slices.ContainsFunc(before.Allocations, func(room models.EventRoom) bool {
+			next, ok := after.RoomUse(room.RoomID)
+			return !ok || room.Seats != next.Seats
+		})
+	if !teacherChanged && !roomChanged && before.Status == after.Status {
+		if maps.EqualFunc(before.SharedResources, after.SharedResources, slices.Equal[[]string]) {
+			return nil
+		}
+		return tx.UpdateEvent(ctx, &after)
+	}
+	if before.Status == published {
+		after.ChangeType = enums.ChangeType_CHANGE_TYPE_INSTRUCTOR
+		reason := "Кафедра изменила преподавателя цикла"
+		if roomChanged {
+			after.ChangeType = enums.ChangeType_CHANGE_TYPE_ROOM
+			reason = "Кафедра изменила распределение по аудиториям цикла"
+			if teacherChanged {
+				reason = "Кафедра изменила преподавателя и распределение по аудиториям цикла"
+			}
+		}
+		_, err := applyPublicationChange(ctx, tx, before, after, actor, reason)
+		return err
+	}
+	after.Revision++
+	after.UpdatedAt = now
+	return tx.UpdateEvent(ctx, &after)
 }
 
 func cyclesShareDate(cycles []cycleAssignment) bool {

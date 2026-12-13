@@ -230,6 +230,7 @@ function WorkloadForm({ catalog, term, terms, initial, onBack, onSaved }: FormPr
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const nextType = eventTypeOptions.find(({ value }) => !lines.some((line) => line.type === value));
+    const clinical = lines.some(line => line.type === EventType.CLINICAL_CYCLE);
     const canSave = !!subjectId && departmentId > 0;
     const durationOptions = catalog.academicDurations.map((minutes, index) => ({ value: index + 1, label: `${index + 1} ак. ч. · ${durationLabel(minutes)}` }));
     const cycleDurations = Array.from({ length: maxCycleHours }, (_, index) => ({ value: index + 1, label: `${index + 1} ак. ч. · ${durationLabel((index + 1) * 45)}` }));
@@ -290,8 +291,9 @@ function WorkloadForm({ catalog, term, terms, initial, onBack, onSaved }: FormPr
         </fieldset>
         <fieldset disabled={busy} className="min-w-0 space-y-2 rounded-xl border bg-card p-4">
             <legend className="px-1 text-sm font-medium">Группы на занятиях</legend>
+            {clinical && <p className="text-sm text-muted-foreground">Для клинического цикла выберите подгруппу каждой группы.</p>}
             {groups.map((a) => <div key={a.key} className="grid gap-2 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end">
-                <SchedulaGroupFields groups={catalog.studentGroups} initial={a} suffix={`-${a.key}`} />
+                <SchedulaGroupFields groups={catalog.studentGroups} initial={a} suffix={`-${a.key}`} requireSubgroup={clinical} />
                 {groups.length > 1 && <Button type="button" variant="ghost" onClick={() => setGroups(groups.filter((g) => g.key !== a.key))}>Убрать группу</Button>}
             </div>)}
             <Button type="button" variant="outline" size="sm" disabled={groups.length >= 50} onClick={() => setGroups([...groups, { key: nextKey.current++, group: "", subgroup: "", course: 1 }])}><PlusIcon />Добавить группу</Button>

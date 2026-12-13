@@ -328,6 +328,35 @@ test("department cycle cards mark missing resources and offer combining after se
     assert.doesNotMatch(render(false, "third"), /Совместить/);
 });
 
+test("clinical cycle calendar keeps availability separate for subgroups with the same group code", async (t) => {
+    const term = { id: "term", name: "Декабрь", dateFrom: "2026-12-07", dateTo: "2026-12-08" };
+    const workload = ["1", "2"].map(subgroup => ({
+        id: "load-" + subgroup, termId: term.id, type: 4, subjectId: "subject", audiences: [{ group: "401", subgroup, course: 4 }],
+        dateFrom: term.dateFrom, dateTo: term.dateTo, plannedHours: 4, hoursPerClass: 4, draftHours: 0, publishedHours: 0,
+    }));
+    const data = { terms: [term], subjects: [{ id: "subject", name: "Терапия" }], workload, holidays: [], cycles: [] };
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
+        server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true },
+        plugins: [{ name: "clinical-cycle-board", enforce: "pre", transform(_, id) {
+            if (id.endsWith("/schedula-planner.fn.ts")) return `
+                export function usePlannerQuery(_, request) {
+                    if (!request.batches) return { data: ${JSON.stringify(data)} };
+                    const busy = { group: "401", title: "Хирургия", date: "2026-12-07", cycleId: "other" };
+                    return { data: request.batches.map(ids => ids.includes("load-1") ? [busy] : []) };
+                }
+            `;
+        } }],
+    });
+    t.after(() => vite.close());
+    const { SchedulaCycles } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.ui.tsx");
+    const render = (cycleWorkload: string) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaCycles, {
+        params: new URLSearchParams({ cycleWorkload }), allowed: [], canPublish: true, update() {},
+    })));
+    assert.match(render("load-1"), /2026-12-07, недоступно для начала/);
+    assert.match(render("load-2"), /2026-12-07, можно начать.*Хирургия.*День цикла/);
+});
+
 test("placed cycles keep the same resource and group cells on days without assignments", async (t) => {
     const term = { id: "term", name: "Осенний семестр", dateFrom: "2026-09-01", dateTo: "2027-01-31" };
     const workload = ["115-ЛД", "116-ЛД"].map(group => ({
@@ -345,7 +374,7 @@ test("placed cycles keep the same resource and group cells on days without assig
         server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true },
         plugins: [{ name: "cycle-board", enforce: "pre", transform(_, id) {
             if (id.endsWith("/schedula-planner.fn.ts")) return `
-                export const usePlannerQuery = (_, request) => ({ data: request.workloadIds ? [] : ${JSON.stringify(data)} });
+                export const usePlannerQuery = (_, request) => ({ data: request.batches ? [] : ${JSON.stringify(data)} });
             `;
         } }],
     });

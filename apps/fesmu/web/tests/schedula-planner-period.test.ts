@@ -27,6 +27,7 @@ const vite = await createServer({
             import { schedulaClient } from "./schedula.api";
             const catalog = ${JSON.stringify({ terms, subjects })};
             export const requests = [];
+            export const officeCycles = [];
             export function usePlannerQuery(method, input) {
                 if (!input) return;
                 if (method === schedulaClient.scheduleFetch) return { data: { canEdit: true, assignmentDepartments: [30], cycleDepartments: [30] } };
@@ -35,7 +36,8 @@ const vite = await createServer({
                     const workload = ${JSON.stringify(items)};
                     const cycles = workload.map(item => ({ id: item.id, workload: item, workloads: [item],
                         days: [{ event: { details: { date: item.dateFrom, audiences: item.audiences } } }] }));
-                    return { data: { ...catalog, workload, holidays: [], cycles: input.departmentId ? cycles : [] } };
+                    return { data: { ...catalog, workload: [...workload, ...officeCycles.flatMap(c => c.workloads)],
+                        holidays: [], cycles: input.departmentId ? cycles : officeCycles } };
                 }
                 if (method === schedulaClient.departmentBoardFetch) {
                     if (!input.termsOnly) requests.push(input);
@@ -79,6 +81,39 @@ test("cycle groups from a plan cannot mix with manual groups with the same hours
     const { cycleWorkloadKey } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.utils.ts");
     assert.notEqual(cycleWorkloadKey(items[0]), cycleWorkloadKey({ ...items[0], semester: 0 }));
     assert.notEqual(cycleWorkloadKey(items[0]), cycleWorkloadKey({ ...items[0], semester: 2 }));
+});
+
+test("a registry link to a placed annual workload opens its actual semester and respects publication rights", async t => {
+    const { SchedulaCycles } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.ui.tsx");
+    const { officeCycles } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.fn.ts");
+    const manual = { ...items[1], type: 12, semester: 0, id: "annual", publishedHours: 8, dateFrom: year.dateFrom, dateTo: year.dateTo };
+    const day = { event: { id: "day", assignedInstructors: [], roomAllocations: [],
+        details: { date: "2027-02-08", startMinute: 510, durationMinutes: 360, audiences: manual.audiences } } };
+    officeCycles.push({ id: "cycle", revision: 1, workloads: [manual], confirmed: true, days: [day] });
+    t.after(() => { officeCycles.length = 0; });
+    const render = (canPublish: boolean) => renderToStaticMarkup(createElement(SchedulaCycles, {
+        params: new URLSearchParams("tab=cycles&workload=year&semester=1&workloadItem=annual"), allowed: [], update() {}, canPublish,
+    }));
+    const office = render(false);
+    assert.match(office, /Семестр: 2-й семестр/);
+    assert.match(office, /<h2>Предмет 2<\/h2>/);
+    assert.match(office, /2027-02-08/);
+    assert.doesNotMatch(office, /Предмет 1|Снять цикл/);
+    assert.match(render(true), /Снять цикл/);
+});
+
+test("an agreed date that becomes a holiday blocks that cycle start instead of moving the day silently", async () => {
+    const { cycleDates, availableCycleStarts } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.utils.ts");
+    const item = { dateFrom: "2026-12-07", dateTo: "2026-12-17", plannedHours: 8, draftHours: 8, publishedHours: 0 };
+    const saved = { date: item.dateFrom, dates: [item.dateFrom, "2026-12-09"], hoursPerDay: 4, startMinute: 510, overrides: [] };
+    const holidays = new Set(["2026-12-09"]);
+    const preview = cycleDates(item, 8, saved, holidays);
+    assert.equal(preview.fits, false);
+    assert.equal(preview.blockedDate, "2026-12-09");
+    assert.deepEqual(preview.days.map((day: { date: string }) => day.date), [saved.date]);
+    const starts = availableCycleStarts([item], saved, holidays, () => false, 8, saved);
+    assert.ok(!starts.includes(saved.date));
+    assert.ok(starts.includes("2026-12-08"));
 });
 
 test("period changes reset selected items, dates and series across both stages and cycles", () => {

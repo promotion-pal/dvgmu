@@ -25,6 +25,20 @@ test("the planner restores only an explicit lecture selection", () => {
     assert.deepEqual(selectedLectureRows(choices, first, "a,b,removed"), [first, second]);
 });
 
+test("clinical workload requires a subgroup while ordinary workload still accepts the whole group", async t => {
+    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
+    t.after(() => vite.close());
+    const { SchedulaGroupFields } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-group-fields.ui.tsx");
+    const render = (requireSubgroup: boolean, subgroups = ["1", "2"]) => renderToStaticMarkup(createElement(SchedulaGroupFields, {
+        groups: [{ group: "401", courses: [4], subgroups }], initial: { group: "401", subgroup: "", course: 4 }, suffix: "-0", requireSubgroup,
+    }));
+    assert.match(render(false), /Подгруппа: Вся группа/);
+    const clinical = render(true);
+    assert.match(clinical, /Подгруппа: Выберите подгруппу/);
+    assert.match(clinical, /<input[^>]*required=""[^>]*name="subgroup-0"/);
+    assert.match(render(true, []), /Подгруппа: Нет подгрупп/);
+});
+
 test("the regular planner previews a senior-course lecture and excludes a junior-course cycle", async (t) => {
     const dateFrom = "2026-09-01";
     const dateTo = "2027-01-31";

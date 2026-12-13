@@ -3,7 +3,7 @@ import { ConnectError } from "@connectrpc/connect";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { toast } from "sonner";
 import type { Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
-import type { Cycle, CycleBusyDay, CyclesFetchRequest, CyclesFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import type { Cycle, CycleBusyDay, CyclesFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { CommonFilterSelect } from "@/shared/components/filter";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -28,13 +28,22 @@ const cycleGroupsLabel = (items: WorkloadItem[]) => [...new Set(items.flatMap(it
     .sort((a, b) => a.localeCompare(b, "ru", { numeric: true })).join(", ");
 const cycleCalendarBatchSize = 370;
 
-async function fetchCycleBusyDays({ termId, workloadIds }: Pick<CyclesFetchRequest, "termId" | "workloadIds">, request: { signal: AbortSignal }) {
-    const requests = [];
-    for (let index = 0; index < workloadIds.length; index += cycleCalendarBatchSize) {
-        const ids = workloadIds.slice(index, index + cycleCalendarBatchSize);
-        requests.push(schedulaClient.cyclesFetch({ termId, workloadIds: ids }, request));
+function cycleCalendarBatches(items: WorkloadItem[]) {
+    const batches: { ids: string[]; byGroup: Map<string, string> }[] = [];
+    for (const { id, audiences } of items) {
+        let batch = batches.find(b => b.ids.length < cycleCalendarBatchSize && audiences.every(a => !b.byGroup.has(a.group)));
+        if (!batch) {
+            batch = { ids: [], byGroup: new Map() };
+            batches.push(batch);
+        }
+        batch.ids.push(id);
+        for (const { group } of audiences) batch.byGroup.set(group, id);
     }
-    return (await Promise.all(requests)).flatMap(result => result.busyDays);
+    return batches;
+}
+
+async function fetchCycleBusyDays({ termId, batches }: { termId: string; batches: string[][] }, request: { signal: AbortSignal }) {
+    return Promise.all(batches.map(async workloadIds => (await schedulaClient.cyclesFetch({ termId, workloadIds }, request)).busyDays));
 }
 
 function shiftMonth(month: string, offset: number) {
@@ -43,8 +52,8 @@ function shiftMonth(month: string, offset: number) {
     return date.toISOString().slice(0, 7);
 }
 
-export function SchedulaCycles({ params, update, departmentId, allowed }: {
-    params: URLSearchParams; update: Update; departmentId?: number; allowed: number[];
+export function SchedulaCycles({ params, update, departmentId, allowed, canPublish }: {
+    params: URLSearchParams; update: Update; departmentId?: number; allowed: number[]; canPublish: boolean;
 }) {
     const [version, setVersion] = useState(0);
     const reload = () => setVersion(v => v + 1);
@@ -55,8 +64,17 @@ export function SchedulaCycles({ params, update, departmentId, allowed }: {
     }, []);
     const meta = usePlannerQuery(schedulaClient.cyclesFetch, { departmentId }, version);
     const terms = meta?.data?.terms ?? [];
-    const { term, semester, workload, includesCycle } = plannerPeriod(terms, params);
+    const period = plannerPeriod(terms, params);
+    const { term } = period;
     const board = usePlannerQuery(schedulaClient.cyclesFetch, term ? { termId: term.id, departmentId } : undefined, version);
+    const selectedId = params.get("cycleWorkload") ?? params.get("workloadItem");
+    const selected = departmentId === undefined && selectedId && board?.data?.cycles.find(c => c.workloads.some(item => item.id === selectedId));
+    const other = term && selected && !period.includesCycle(selected)
+        ? plannerPeriod([term], new URLSearchParams({ semester: String(3 - period.semester) })) : undefined;
+    const { semester, workload, includesCycle } = selected && other?.includesCycle(selected) ? other : period;
+    useEffect(() => {
+        if (semester !== period.semester) update({ semester: String(semester) });
+    }, [period.semester, semester, update]);
     const error = meta?.error ?? board?.error;
     return <section className="space-y-4">
         <div className="stage-heading"><div><h1>Циклы</h1>{departmentId !== undefined &&
@@ -75,7 +93,8 @@ export function SchedulaCycles({ params, update, departmentId, allowed }: {
             error={<CommonServiceError service="schedula" hint={error} onRetry={reload} />}
             empty={<p className="text-sm text-muted-foreground">Нет настроенных учебных годов.</p>}>
             {term && board?.data && (departmentId === undefined
-                ? <OfficeCycles key={term.id + "/" + semester} data={board.data} workload={workload} includesCycle={includesCycle} term={term} version={version} params={params} update={update} reload={reload} />
+                ? <OfficeCycles key={term.id + "/" + semester} data={board.data} workload={workload} includesCycle={includesCycle}
+                    term={term} version={version} params={params} update={update} reload={reload} canPublish={canPublish} />
                 : <SchedulaCycleDepartment key={term.id + "/" + semester + "/" + departmentId}
                     data={{ ...board.data, cycles: board.data.cycles.filter(includesCycle) }}
                     term={term} departmentId={departmentId} version={version} params={params} update={update} reload={reload} />)}
@@ -83,7 +102,8 @@ export function SchedulaCycles({ params, update, departmentId, allowed }: {
     </section>;
 }
 
-function OfficeCycles({ data, term, version, params, update, reload, workload, includesCycle }: {
+function OfficeCycles({ data, term, version, params, update, reload, workload, includesCycle, canPublish }: {
+    canPublish: boolean;
     includesCycle: (cycle: Cycle) => boolean;
     workload: (items: WorkloadItem[]) => WorkloadItem[];
     data: CyclesFetchResponse; term: Term; version: number; params: URLSearchParams; update: Update; reload: () => void;
@@ -153,7 +173,7 @@ function OfficeCycles({ data, term, version, params, update, reload, workload, i
             </details>}
         </aside>
         {row && <CyclePlacement key={row.id + "/" + (cycle?.revision ?? 0) + "/" + (group ?? "")} data={data}
-            row={row} peers={peers} cycle={cycle} term={term} title={subjectName(row)} version={version} reload={reload}
+            row={row} peers={peers} cycle={cycle} term={term} title={subjectName(row)} version={version} reload={reload} canPublish={canPublish}
             onSaved={ids => {
                 if (ids.length) {
                     setSaved(previous => ({ data, ids: [...(previous?.data === data ? previous.ids : []), ...ids] }));
@@ -164,7 +184,8 @@ function OfficeCycles({ data, term, version, params, update, reload, workload, i
     </div>;
 }
 
-function CyclePlacement({ data, row, peers, cycle, term, title, version, reload, onSaved }: {
+function CyclePlacement({ data, row, peers, cycle, term, title, version, reload, onSaved, canPublish }: {
+    canPublish: boolean;
     data: CyclesFetchResponse; row: WorkloadItem; peers: WorkloadItem[]; cycle?: Cycle; term: Term; title: string; version: number;
     reload: () => void; onSaved: (placedIds: string[]) => void;
 }) {
@@ -182,16 +203,18 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
     const holidayNames = new Map(data.holidays.map(h => [h.date, h.name]));
     const holidays = new Set(holidayNames.keys());
     const active = peers.filter(i => selected.includes(i.id));
-    const workloadIds = peers.map(i => i.id).sort();
-    const calendarQuery = usePlannerQuery(fetchCycleBusyDays, cycle?.confirmed ? undefined : { termId: term.id, workloadIds }, version);
+    const batches = cycleCalendarBatches(peers);
+    const calendarQuery = usePlannerQuery(fetchCycleBusyDays, cycle?.confirmed ? undefined : { termId: term.id, batches: batches.map(b => b.ids) }, version);
     const busy = new Map<string, CycleBusyDay[]>();
-    for (const cell of calendarQuery?.data ?? []) {
-        if (cycle && cell.cycleId === cycle.id) continue;
-        const key = cell.date + "/" + cell.group;
-        busy.set(key, [...(busy.get(key) ?? []), cell]);
+    for (const [index, cells] of (calendarQuery?.data ?? []).entries()) {
+        for (const cell of cells) {
+            if (cycle && cell.cycleId === cycle.id) continue;
+            const key = cell.date + "/" + batches[index].byGroup.get(cell.group);
+            busy.set(key, [...(busy.get(key) ?? []), cell]);
+        }
     }
-    const groupBusy = (item: WorkloadItem, date: string) => item.audiences.flatMap(a => busy.get(date + "/" + a.group) ?? []);
-    const isBusy = (item: WorkloadItem, date: string) => item.audiences.some(a => busy.has(date + "/" + a.group));
+    const groupBusy = (item: WorkloadItem, date: string) => busy.get(date + "/" + item.id) ?? [];
+    const isBusy = (item: WorkloadItem, date: string) => busy.has(date + "/" + item.id);
     const placedHours = cycle?.days.reduce((hours, d) => hours + (d.event?.details?.durationMinutes ?? 0) / 45, 0) ?? 0;
     const calendarReady = !!calendarQuery?.data;
     const startOptions = (items: WorkloadItem[]) => availableCycleStarts(items, timing, holidays, isBusy, placedHours, cycle?.schedule);
@@ -201,6 +224,7 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
     const month = browsedMonth ?? (draft.date || row.dateFrom).slice(0, 7);
     const preview = (item: WorkloadItem, plan: CycleTimingPlan) => cycleDates(item, placedHours + workloadRemaining(item), plan, holidays);
     const planned = active.map(item => ({ item, ...preview(item, draft) }));
+    const blockedDate = planned.find(plan => plan.blockedDate)?.blockedDate;
     const rows = new Map(planned.flatMap(({ days }) => days.map(day => [day.date, day] as const)));
     const dates = [...rows.keys()].sort();
     const plannedDates = new Map(planned.map(({ item, days }) => [item.id, new Set(days.map(day => day.date))]));
@@ -263,7 +287,7 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
         <section className="stage-panel space-y-3">
             <div className="cycle-overview">
                 <div><h2>{title}</h2><p className="text-sm text-muted-foreground">{[row.facultyName, departments.find(d => d.value === row.departmentId)?.label].filter(Boolean).join(" · ")}</p></div>
-                {cycle && <div className="cycle-actions">
+                {cycle && (!locked || canPublish) && <div className="cycle-actions">
                     {!locked && !editing && <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Изменить дни</Button>}
                     {editing && <Button variant="outline" size="sm" disabled={saving} onClick={() => {
                         setTiming(savedTiming);
@@ -274,7 +298,7 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
                     }}>
                         <DialogTrigger asChild><Button disabled={saving} size="sm" variant="outline">Снять цикл</Button></DialogTrigger>
                         <DialogContent data-schedula><DialogHeader><DialogTitle>Снять весь цикл?</DialogTitle>
-                            <DialogDescription>Из расписания будут сняты все дни цикла. Часы вернутся в нагрузку.</DialogDescription>
+                            <DialogDescription>{locked ? "Все опубликованные дни цикла будут отменены с записью в истории." : "Из расписания будут сняты все дни цикла."} Часы вернутся в нагрузку.</DialogDescription>
                         </DialogHeader>
                             {removalWarning && <p role="alert" className="text-sm text-destructive">{removalWarning}</p>}
                             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -347,7 +371,9 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
             <div className="flex flex-wrap items-center justify-between gap-2"><h2>Дни цикла</h2>
                 {editable && <Button disabled={saving || !ready} onClick={() => void apply(false)}>{cycle ? "Сохранить расписание" : "Передать на кафедру"}</Button>}
             </div>
-            {editable && draft.date && calendarReady && !ready && <p className="text-sm text-destructive">{hasConflicts ? "Есть занятые дни выбранных групп." : "Проверьте длительность дней и период нагрузки."}</p>}
+            {editable && draft.date && calendarReady && !ready && <p className="text-sm text-destructive">{blockedDate
+                ? `Согласованный день ${cycleDayLabel.format(new Date(blockedDate + "T00:00:00Z"))} недоступен. Выберите другую дату старта или перенесите этот день.`
+                : hasConflicts ? "Есть занятые дни выбранных групп." : "Проверьте длительность дней и период нагрузки."}</p>}
             {(editable ? dates.length > 0 : savedDays.length > 0) && <div className="cycle-scroll" role="region" aria-label="Дни цикла" tabIndex={0}>
                 <table className="cycle-table cycle-days" style={{ minWidth: `calc(var(--day-date) + var(--day-details) + ${dayGroups.length} * var(--day-group))` }}>
                     <colgroup><col className="cycle-date-column" /><col className="cycle-details-column" />

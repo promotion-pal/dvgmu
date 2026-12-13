@@ -323,6 +323,101 @@ func TestCyclePlacementAssignmentsAndTransfers(t *testing.T) {
 	}
 }
 
+func TestCyclePlanRejectsLegacyClinicalLoadWithoutSubgroup(t *testing.T) {
+	ctx := t.Context()
+	db := testDatabase(t)(t)
+	client, as, item := plannerFixtureWithDB(t, db, testDirectory{})
+	if err := db.Exec("UPDATE workload_items SET type = ?, duration_minutes = 90 WHERE id = ?", enums.EventType_EVENT_TYPE_CLINICAL_CYCLE, item.Id).Error; err != nil {
+		t.Fatal(err)
+	}
+	_, err := client.CyclePlan(ctx, signed(&rpc.CyclePlanRequest{
+		TermId: item.TermId, Workload: []*rpc.WorkloadRef{{Id: item.Id, Revision: item.Revision}},
+		Schedule: &rpc.CycleSchedule{Date: "2026-12-07", StartMinute: 510, HoursPerDay: 2},
+	}, as("scheduler")))
+	if connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), "подгруппу") {
+		t.Fatalf("clinical cycle without subgroup: %v", err)
+	}
+	board, err := client.CyclesFetch(ctx, signed(&rpc.CyclesFetchRequest{TermId: item.TermId}, as("scheduler")))
+	if err != nil || len(board.Msg.Cycles) != 0 || len(board.Msg.Workload) != 1 || board.Msg.Workload[0].DraftHours != 0 {
+		t.Fatalf("invalid cycle reserved workload: %v %v", board, err)
+	}
+}
+
+func TestCycleReassignmentPreservesOtherDays(t *testing.T) {
+	ctx := t.Context()
+	client, as, item := plannerFixtureWithDirectory(t, testDirectory{sharedTeaching: true})
+	row, err := client.WorkloadSave(ctx, signed(&rpc.WorkloadSaveRequest{Item: &rpc.WorkloadItem{
+		TermId: item.TermId, SubjectId: item.SubjectId, DepartmentId: plannerDepartment, Type: enums.EventType_EVENT_TYPE_CYCLE,
+		Audiences: item.Audiences, PlannedHours: 8, HoursPerClass: 4,
+	}}, as("scheduler")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.CyclePlan(ctx, signed(&rpc.CyclePlanRequest{
+		TermId: item.TermId, Workload: []*rpc.WorkloadRef{{Id: row.Msg.Item.Id, Revision: row.Msg.Item.Revision}},
+		Schedule: &rpc.CycleSchedule{Date: "2026-12-07", StartMinute: 510, HoursPerDay: 4},
+	}, as("scheduler"))); err != nil {
+		t.Fatal(err)
+	}
+	read := func() *rpc.Cycle {
+		t.Helper()
+		out, err := client.CyclesFetch(ctx, signed(&rpc.CyclesFetchRequest{TermId: item.TermId}, as("scheduler")))
+		if err != nil || len(out.Msg.Cycles) != 1 || len(out.Msg.Cycles[0].Days) != 2 {
+			t.Fatalf("cycle: %v %v", out, err)
+		}
+		return out.Msg.Cycles[0]
+	}
+	resources := &rpc.CycleResources{InstructorId: "teacher", RoomIds: []string{"a"}}
+	assign := func(cycle *rpc.Cycle) *rpc.Cycle {
+		t.Helper()
+		if _, err := client.CycleAssign(ctx, signed(&rpc.CycleAssignRequest{
+			DepartmentId: plannerDepartment, Assignments: []*rpc.CycleAssignment{{
+				Cycle: &rpc.WorkloadRef{Id: cycle.Id, Revision: cycle.Revision}, Resources: resources,
+			}},
+		}, as("head"))); err != nil {
+			t.Fatal(err)
+		}
+		return read()
+	}
+	cycle := assign(read())
+	first, second := cycle.Days[0].Event, cycle.Days[1].Event
+	request, err := client.ChangeCreate(ctx, signed(&rpc.ChangeCreateRequest{
+		EventId: second.Id, Revision: second.Revision, Date: "2026-12-09", StartMinute: second.Details.StartMinute,
+		Type: enums.ChangeType_CHANGE_TYPE_MOVE, Reason: "Перенос", RequestingDepartmentId: plannerDepartment,
+	}, as("head")))
+	if err != nil || request.Msg.Change == nil {
+		t.Fatalf("transfer: %v %v", request, err)
+	}
+	override := &rpc.CycleResourceOverride{EventId: first.Id, InstructorId: new("teacher-2")}
+	resources.Overrides = []*rpc.CycleResourceOverride{override}
+	cycle = assign(cycle)
+	override.Rooms = &rpc.ResourceSelection{Ids: []string{"b"}}
+	cycle = assign(cycle)
+	if !cycle.Confirmed || cycle.Days[0].Event.Revision != first.Revision+2 || cycle.Days[1].Event.Revision != second.Revision {
+		t.Fatalf("only the reassigned day should be revised: %v", cycle.Days)
+	}
+	history, err := client.ChangeHistoryFetch(ctx, signed(&rpc.ChangeHistoryFetchRequest{EventId: first.Id}, as("admin")))
+	if err != nil || len(history.Msg.Changes) != 2 {
+		t.Fatalf("reassignment history: %v %v", history, err)
+	}
+	teacher, room := history.Msg.Changes[0], history.Msg.Changes[1]
+	if teacher.Type != enums.ChangeType_CHANGE_TYPE_INSTRUCTOR || teacher.Before.Details.InstructorId != "teacher" ||
+		teacher.After.Details.InstructorId != "teacher-2" || room.Type != enums.ChangeType_CHANGE_TYPE_ROOM ||
+		room.Before.Details.RoomId != "a" || room.After.Details.RoomId != "b" {
+		t.Fatalf("reassignment snapshots: %v", history.Msg.Changes)
+	}
+	for _, change := range history.Msg.Changes {
+		if change.AuthorId != "head" || change.Reason == "" || change.Status != enums.ChangeStatus_CHANGE_STATUS_APPROVED ||
+			change.After.Revision != change.Before.Revision+1 || change.After.Status != enums.EventStatus_EVENT_STATUS_PUBLISHED {
+			t.Fatalf("reassignment details: %v", change)
+		}
+	}
+	decision, err := client.ChangeDecide(ctx, signed(&rpc.ChangeDecideRequest{Id: request.Msg.Change.Id, Approve: true}, as("reviewer")))
+	if err != nil || decision.Msg.Change.GetStatus() != enums.ChangeStatus_CHANGE_STATUS_APPROVED || read().Days[1].Event.Details.Date != "2026-12-09" {
+		t.Fatalf("transfer of an unchanged day: %v %v", decision, err)
+	}
+}
+
 func TestCycleChargesEverySelectedGroup(t *testing.T) {
 	ctx := t.Context()
 	client, as, ordinary := plannerFixture(t)

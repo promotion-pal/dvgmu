@@ -161,6 +161,13 @@ func bindLoadSubject(ctx context.Context, tx *storage.Storage, c catalog, id str
 	return nil
 }
 
+func validateClinicalWorkload(item models.WorkloadItem) error {
+	if item.Type == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE && slices.ContainsFunc(item.Audiences, func(a models.Audience) bool { return a.Subgroup == "" }) {
+		return invalid("для клинического цикла укажите подгруппу каждой группы")
+	}
+	return nil
+}
+
 func saveWorkload(ctx context.Context, tx *storage.Storage, c catalog, in *rpc.WorkloadItem) (*rpc.WorkloadItem, error) {
 	if in.GetPlannedHours() <= 0 || in.GetHoursPerClass() < 1 || int(in.HoursPerClass) > curriculum.HoursLimit(in.Type, len(AcademicDurations())) {
 		return nil, invalid("укажите положительный план и допустимое число академических часов на занятие")
@@ -198,6 +205,9 @@ func saveWorkload(ctx context.Context, tx *storage.Storage, c catalog, in *rpc.W
 		Type: event.Type, DepartmentID: department, InstructorID: in.InstructorId, Audiences: event.Audiences, Equipment: event.Equipment,
 		DateFrom: term.DateFrom, DateTo: term.DateTo, PlannedHours: in.PlannedHours, HoursPerClass: in.HoursPerClass,
 		DurationMinutes: event.DurationMinutes,
+	}
+	if err := validateClinicalWorkload(row); err != nil {
+		return nil, err
 	}
 	if row.ID == "" {
 		row.ID = newID()

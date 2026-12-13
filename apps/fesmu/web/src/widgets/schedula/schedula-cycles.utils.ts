@@ -19,10 +19,14 @@ export function cycleDates(item: Pick<WorkloadItem, "dateFrom" | "dateTo">, rema
     const overrides = new Map(plan.overrides.map((override) => [override.date, override]));
     let valid = remaining > 0 && Number.isInteger(plan.hoursPerDay) && plan.hoursPerDay >= 1 && plan.hoursPerDay <= maxCycleHours &&
         Number.isInteger(plan.startMinute) && plan.startMinute >= cycleDayStart && plan.startMinute < cycleDayEnd;
-    let nextDate = 0;
     for (let date = plan.date; remaining > 0 && date <= item.dateTo; date = addDays(date, 1)) {
-        date = plan.dates?.[nextDate++] ?? date;
-        if (date > item.dateTo) break;
+        const saved = plan.dates?.[days.length];
+        if (saved !== undefined) {
+            if (saved < date || saved > item.dateTo || (!days.length && saved !== plan.date) || isSunday(saved) || holidays.has(saved)) {
+                return { days, fits: false, blockedDate: saved };
+            }
+            date = saved;
+        }
         if (isSunday(date) || holidays.has(date)) continue;
         const override = overrides.get(date);
         const hours = override?.hours ?? Math.min(remaining, plan.hoursPerDay);

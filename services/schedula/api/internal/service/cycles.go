@@ -13,6 +13,7 @@ import (
 	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/storage"
 	pb "fesmu/contract/schedula/entity"
+	enums "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
 	"gorm.io/gorm"
 )
@@ -131,9 +132,16 @@ func cycleAudienceGroups(audiences []models.Audience) []string {
 	return slices.Compact(slices.Sorted(slices.Values(groups)))
 }
 
-func sharesCycleGroup(a, b []models.Audience) bool {
-	return slices.ContainsFunc(a, func(group models.Audience) bool {
-		return slices.ContainsFunc(b, func(other models.Audience) bool { return other.Group == group.Group })
+func cycleDayAudience(kind enums.EventType, a models.Audience) models.Audience {
+	if kind != enums.EventType_EVENT_TYPE_CLINICAL_CYCLE {
+		a.Subgroup = ""
+	}
+	return a
+}
+
+func cycleDayOverlap(a models.Audience, other *models.Event) bool {
+	return slices.ContainsFunc(other.Audiences, func(b models.Audience) bool {
+		return audiencesOverlap(a, cycleDayAudience(other.Type, b))
 	})
 }
 
@@ -141,17 +149,18 @@ const cycleDayOccupied = "День группы занят циклом"
 
 func cycleDayConflict(event, other models.Event) bool {
 	return (curriculum.IsCycle(event.Type) || curriculum.IsCycle(other.Type)) &&
-		sharesCycleGroup(event.Audiences, other.Audiences)
+		slices.ContainsFunc(event.Audiences, func(a models.Audience) bool {
+			return cycleDayOverlap(cycleDayAudience(event.Type, a), &other)
+		})
 }
 
 func checkCycleOccupancy(event models.Event, scheduled []models.Event) error {
-	groups := cycleAudienceGroups(event.Audiences)
 	for _, other := range scheduled {
 		if other.ID == event.ID {
 			continue
 		}
-		for _, a := range other.Audiences {
-			if slices.Contains(groups, a.Group) {
+		for _, a := range event.Audiences {
+			if cycleDayOverlap(cycleDayAudience(event.Type, a), &other) {
 				return planConflict(fmt.Sprintf("%s · группа %s уже занята", event.Date.Format(time.DateOnly), a.Group))
 			}
 		}
@@ -238,6 +247,9 @@ func (s *Service) PlanCycles(ctx context.Context, in *rpc.CyclePlanRequest, acto
 		for _, item := range items {
 			if item.TermID != in.TermId || !curriculum.IsCycle(item.Type) || !IsDepartment(item.DepartmentID) {
 				return invalid("выберите нагрузку цикла с указанной кафедрой")
+			}
+			if err := validateClinicalWorkload(item); err != nil {
+				return err
 			}
 		}
 		item, err := combineCycleWorkload(items)
@@ -525,13 +537,13 @@ func (s *Service) cycleCalendar(ctx context.Context, termID string, ids []string
 	if err != nil {
 		return nil, err
 	}
-	groups := make(map[string]bool)
+	groups := make(map[string][]models.Audience)
 	for _, row := range rows {
 		if row.TermID != termID || !curriculum.IsCycle(row.Type) {
 			return nil, invalid("выберите нагрузки циклов в этом семестре")
 		}
 		for _, a := range row.Audiences {
-			groups[a.Group] = true
+			groups[a.Group] = append(groups[a.Group], cycleDayAudience(row.Type, a))
 		}
 	}
 	occupied, err := s.store.CycleOccupancy(ctx, term.DateFrom, term.DateTo, slices.Sorted(maps.Keys(groups)))
@@ -545,7 +557,7 @@ func (s *Service) cycleCalendar(ctx context.Context, termID string, ids []string
 			title = e.Subject.Name
 		}
 		for _, group := range cycleAudienceGroups(e.Audiences) {
-			if groups[group] {
+			if slices.ContainsFunc(groups[group], func(a models.Audience) bool { return cycleDayOverlap(a, &e) }) {
 				cell := &rpc.CycleBusyDay{Date: e.Date.Format(time.DateOnly), Group: group, Title: title}
 				if e.CycleID != nil {
 					cell.CycleId = *e.CycleID
