@@ -428,7 +428,7 @@ func checkChangedSlot(ctx context.Context, tx *storage.Storage, before models.Ev
 	if !withinPeriod {
 		return nil, invalid("дата выходит за период нагрузки")
 	}
-	if isMove(kind) && after.Date != nil && after.Type == scheduleenum.EventType_EVENT_TYPE_LECTURE {
+	if isMove(kind) && after.Date != nil {
 		after.ExpectedAttendance = candidate.ExpectedAttendance
 	}
 	if kind == scheduleenum.ChangeType_CHANGE_TYPE_MOVE && (!before.Timed() || !after.Timed() ||
@@ -442,9 +442,8 @@ func changedSlotCandidate(ctx context.Context, tx *storage.Storage, before, afte
 	if before.IsMakeup() {
 		return after, true, nil
 	}
-	after = attendance(after, groups)
 	if !isMove(kind) || after.Date == nil {
-		return after, true, nil
+		return attendance(after, groups), true, nil
 	}
 	workloads, err := tx.WorkloadsForEvent(ctx, before.ID)
 	if err != nil {
@@ -453,28 +452,12 @@ func changedSlotCandidate(ctx context.Context, tx *storage.Storage, before, afte
 	if !withinWorkloadPeriods(*after.Date, workloads) {
 		return after, false, nil
 	}
-	if after.Type != scheduleenum.EventType_EVENT_TYPE_LECTURE {
-		return after, true, nil
-	}
 	roster, err := loadPlacementAttendance(ctx, tx, []time.Time{*after.Date}, after.Audiences, groups)
 	if err != nil {
 		return after, false, err
 	}
-	after.ExpectedAttendance = movedLectureAttendance(before, roster[*after.Date])
+	after.ExpectedAttendance = datedAttendance(before, roster[*after.Date])
 	return after, true, nil
-}
-
-func movedLectureAttendance(before models.Event, roster placementAttendance) int32 {
-	if before.AttendanceOverride == nil && before.ExpectedAttendance > 0 {
-		return max(before.ExpectedAttendance, roster.known)
-	}
-	if before.AttendanceOverride != nil && *before.AttendanceOverride > 0 {
-		return max(*before.AttendanceOverride, roster.known)
-	}
-	if len(roster.missing) > 0 {
-		return 0
-	}
-	return roster.known
 }
 
 func (s *Service) MoveEvent(ctx context.Context, in *rpc.EventMoveRequest, actor Actor) (*rpc.EventMoveResponse, error) {

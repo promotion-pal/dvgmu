@@ -21,13 +21,14 @@ import (
 
 type catalog struct {
 	storage.Catalog
-	terms    map[string]models.Term
-	subjects map[string]models.Subject
-	rooms    map[string]models.Room
-	periods  map[[3]string][]models.AcademicPeriod
-	holidays map[time.Time]string
-	travel   map[[2]string]int32
-	bookings map[time.Time][]models.Booking
+	terms           map[string]models.Term
+	subjects        map[string]models.Subject
+	rooms           map[string]models.Room
+	periods         map[[3]string][]models.AcademicPeriod
+	periodSubgroups map[[2]string][]string
+	holidays        map[time.Time]string
+	travel          map[[2]string]int32
+	bookings        map[time.Time][]models.Booking
 }
 
 func eventCatalog(ctx context.Context, store *storage.Storage, term, subject string, rooms ...string) (catalog, error) {
@@ -41,7 +42,8 @@ func eventCatalog(ctx context.Context, store *storage.Storage, term, subject str
 func catalogFromRows(rows storage.Catalog) catalog {
 	c := catalog{
 		Catalog: rows, terms: make(map[string]models.Term), subjects: make(map[string]models.Subject),
-		rooms: make(map[string]models.Room), periods: make(map[[3]string][]models.AcademicPeriod), holidays: make(map[time.Time]string),
+		periodSubgroups: make(map[[2]string][]string),
+		rooms:           make(map[string]models.Room), periods: make(map[[3]string][]models.AcademicPeriod), holidays: make(map[time.Time]string),
 		travel: make(map[[2]string]int32), bookings: make(map[time.Time][]models.Booking),
 	}
 	for _, term := range rows.Terms {
@@ -55,6 +57,10 @@ func catalogFromRows(rows storage.Catalog) catalog {
 	}
 	for _, period := range rows.Periods {
 		scope := [3]string{period.TermID, period.Group, period.Subgroup}
+		if period.Subgroup != "" && len(c.periods[scope]) == 0 {
+			group := [2]string{period.TermID, period.Group}
+			c.periodSubgroups[group] = append(c.periodSubgroups[group], period.Subgroup)
+		}
 		c.periods[scope] = append(c.periods[scope], period)
 	}
 	for _, holiday := range rows.Holidays {

@@ -194,16 +194,27 @@ func (s *Storage) UpdateEvent(ctx context.Context, event *models.Event) error {
 	return nil
 }
 
-func (s *Storage) PublishEvents(ctx context.Context, ids []string) error {
-	result := s.db.WithContext(ctx).Model(&models.Event{}).
-		Where("id IN ? AND status = ?", ids, scheduleenum.EventStatus_EVENT_STATUS_DRAFT).
-		Updates(map[string]any{
-			"revision":   gorm.Expr("revision + 1"),
-			"status":     scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED,
-			"updated_at": time.Now(),
-		})
-	if result.Error == nil && result.RowsAffected != int64(len(ids)) {
-		return gorm.ErrRecordNotFound
+func (s *Storage) PublishEvents(ctx context.Context, events []models.Event) error {
+	byAttendance := make(map[int32][]string)
+	for _, e := range events {
+		byAttendance[e.ExpectedAttendance] = append(byAttendance[e.ExpectedAttendance], e.ID)
 	}
-	return result.Error
+	now := time.Now()
+	for count, ids := range byAttendance {
+		result := s.db.WithContext(ctx).Model(&models.Event{}).
+			Where("id IN ? AND status = ?", ids, scheduleenum.EventStatus_EVENT_STATUS_DRAFT).
+			Updates(map[string]any{
+				"revision":            gorm.Expr("revision + 1"),
+				"status":              scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED,
+				"updated_at":          now,
+				"expected_attendance": count,
+			})
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected != int64(len(ids)) {
+			return gorm.ErrRecordNotFound
+		}
+	}
+	return nil
 }

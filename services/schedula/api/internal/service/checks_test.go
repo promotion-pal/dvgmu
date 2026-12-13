@@ -397,7 +397,7 @@ func TestPlacementDatesExcludeSunday(t *testing.T) {
 	}
 }
 
-func TestMovedLectureAttendance(t *testing.T) {
+func TestDatedAttendance(t *testing.T) {
 	for _, test := range []struct {
 		name     string
 		previous int32
@@ -413,7 +413,7 @@ func TestMovedLectureAttendance(t *testing.T) {
 		{"manual cannot undercount known students", 25, new(int32(25)), placementAttendance{known: 35}, 35},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			got := movedLectureAttendance(models.Event{ExpectedAttendance: test.previous, AttendanceOverride: test.override}, test.roster)
+			got := datedAttendance(models.Event{Type: scheduleenum.EventType_EVENT_TYPE_LECTURE, ExpectedAttendance: test.previous, AttendanceOverride: test.override}, test.roster)
 			if got != test.want {
 				t.Fatalf("got %d, want %d", got, test.want)
 			}

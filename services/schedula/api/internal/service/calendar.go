@@ -147,18 +147,31 @@ func (c catalog) periodProblem(event models.Event, audience models.Audience) str
 	if period == 0 && audience.Subgroup != "" {
 		period, overlap = c.periodOn(event.TermID, audience.Group, "", *event.Date)
 	}
+	if reason := periodRestriction(event.Type, period, overlap); reason != "" || audience.Subgroup != "" {
+		return reason
+	}
+	for _, subgroup := range c.periodSubgroups[[2]string{event.TermID, audience.Group}] {
+		period, overlap := c.periodOn(event.TermID, audience.Group, subgroup, *event.Date)
+		if reason := periodRestriction(event.Type, period, overlap); reason != "" {
+			return "подгруппа " + subgroup + " · " + reason
+		}
+	}
+	return ""
+}
+
+func periodRestriction(kind scheduleenum.EventType, period scheduleenum.PeriodType, overlap bool) string {
 	if overlap {
 		return "проверка учебного периода невозможна, в графике пересекаются даты"
 	}
 	switch period {
 	case scheduleenum.PeriodType_PERIOD_TYPE_PRACTICE:
-		switch event.Type {
+		switch kind {
 		case scheduleenum.EventType_EVENT_TYPE_PRACTICE, scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE:
 			return ""
 		}
 		return "в этот день по учебному графику проходит практика"
 	case scheduleenum.PeriodType_PERIOD_TYPE_EXAMS:
-		switch event.Type {
+		switch kind {
 		case scheduleenum.EventType_EVENT_TYPE_EXAM, scheduleenum.EventType_EVENT_TYPE_CONSULTATION, scheduleenum.EventType_EVENT_TYPE_RETAKE,
 			scheduleenum.EventType_EVENT_TYPE_GIA, scheduleenum.EventType_EVENT_TYPE_COMPUTER_CLASS_TEST:
 			return ""

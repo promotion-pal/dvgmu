@@ -286,7 +286,7 @@ func (s *Service) GroupWeek(ctx context.Context, in *rpc.GroupWeekFetchRequest) 
 		}
 		view = groupDay
 	}
-	groups, err := s.placementGroups(ctx, in.Day, false)
+	groups, err := s.placementGroups(ctx, in.Day, true)
 	if err != nil {
 		return nil, err
 	}

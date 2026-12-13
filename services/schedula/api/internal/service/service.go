@@ -80,6 +80,11 @@ func New(store *storage.Storage, location *time.Location, groups GroupsFetch, pu
 }
 
 func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Actor) (result []*pb.Event, err error) {
+	var groups []Group
+	var groupsErr error
+	if in.Id != "" && in.Details.GetDate() != "" && s.groups != nil {
+		groups, groupsErr = s.groups(ctx)
+	}
 	err = s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
 		c, err := eventCatalog(ctx, tx, in.Details.GetTermId(), in.Details.GetSubjectId(), in.Details.GetRoomId())
 		if err != nil {
@@ -92,9 +97,7 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 		if e.Type == scheduleenum.EventType_EVENT_TYPE_CYCLE || curriculum.IsCycle(e.Type) && in.Series != nil {
 			return invalid("разместите цикл из нагрузки")
 		}
-		if e.Type == scheduleenum.EventType_EVENT_TYPE_LECTURE {
-			e.AttendanceOverride = new(e.ExpectedAttendance)
-		}
+		e.AttendanceOverride = new(e.ExpectedAttendance)
 		e.Status = draft
 		e.UpdatedAt = time.Now()
 		if in.Id == "" {
@@ -159,6 +162,16 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 			}
 			if !e.Timed() || e.RoomID == nil || !withinWorkloadPeriods(*e.Date, workloads) {
 				return invalid("выберите время и аудиторию в периоде нагрузки")
+			}
+			if current.Date == nil || !current.Date.Equal(*e.Date) {
+				if groupsErr != nil {
+					return groupsErr
+				}
+				events := []models.Event{e}
+				if err := refreshAttendance(ctx, tx, groups, events); err != nil {
+					return err
+				}
+				e = events[0]
 			}
 			issues, err := check(ctx, tx, e, withDraftSlots)
 			if err != nil {
@@ -289,7 +302,11 @@ func (s *Service) Check(ctx context.Context, id string) ([]*pb.Issue, error) {
 	if err != nil {
 		return nil, err
 	}
-	return check(ctx, s.store, attendance(event, groups), withDraftSlots)
+	events := []models.Event{event}
+	if err := refreshAttendance(ctx, s.store, groups, events); err != nil {
+		return nil, err
+	}
+	return check(ctx, s.store, events[0], withDraftSlots)
 }
 
 func (s *Service) Publish(ctx context.Context, in *rpc.EventPublishRequest) (*rpc.EventPublishResponse, error) {
@@ -316,6 +333,9 @@ func (s *Service) Publish(ctx context.Context, in *rpc.EventPublishRequest) (*rp
 				return err
 			}
 		}
+		if err := refreshAttendance(ctx, tx, groups, events); err != nil {
+			return err
+		}
 		var dates []time.Time
 		for _, event := range events {
 			if event.Date != nil {
@@ -338,17 +358,13 @@ func (s *Service) Publish(ctx context.Context, in *rpc.EventPublishRequest) (*rp
 			if event.Date != nil {
 				scheduled = days[*event.Date]
 			}
-			issues := c.check(attendance(event, groups), scheduled)
+			issues := c.check(event, scheduled)
 			result.Issues = append(result.Issues, issues...)
 		}
 		if hasBlockingIssue(result.Issues) {
 			return nil
 		}
-		ids := make([]string, 0, len(events))
-		for _, event := range events {
-			ids = append(ids, event.ID)
-		}
-		if err := tx.PublishEvents(ctx, ids); err != nil {
+		if err := tx.PublishEvents(ctx, events); err != nil {
 			return err
 		}
 		for _, event := range events {

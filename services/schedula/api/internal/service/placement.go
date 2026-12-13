@@ -100,6 +100,7 @@ type placementView int
 const (
 	roomPlacement placementView = iota
 	groupPlacement
+	hallPlacement
 	groupWeek
 	groupDay
 )
@@ -202,9 +203,7 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 		ExpectedAttendance: day.ExpectedAttendance, Department: strings.TrimSpace(day.Department),
 		MeetingPoint: strings.TrimSpace(day.MeetingPoint),
 	}
-	if item.Type == scheduleenum.EventType_EVENT_TYPE_LECTURE {
-		base.AttendanceOverride = new(day.ExpectedAttendance)
-	}
+	base.AttendanceOverride = new(day.ExpectedAttendance)
 	if day.DepartmentId != 0 {
 		if base.Subject.DepartmentID != 0 && base.Subject.DepartmentID != day.DepartmentId {
 			return nil, invalid("дисциплина закреплена за другой кафедрой")
@@ -217,7 +216,8 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 		base.InstructorID = item.InstructorID
 	}
 	var attendanceByDate map[time.Time]placementAttendance
-	if len(dates) > 0 && (base.ExpectedAttendance == 0 || len(items) > 1) {
+	checkLecture := item.Type == scheduleenum.EventType_EVENT_TYPE_LECTURE && view != hallPlacement
+	if len(dates) > 0 && (base.ExpectedAttendance == 0 || len(items) > 1 || checkLecture) {
 		attendanceByDate, err = loadPlacementAttendance(ctx, store, dates, item.Audiences, groups)
 		if err != nil {
 			return nil, err
@@ -405,11 +405,14 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 }
 
 func (s *Service) placementGroups(ctx context.Context, day *rpc.WorkloadDay, requireRoster bool) ([]Group, error) {
-	if day.GetWorkloadId() == "" || day.GetRevision() < 1 || day.GetExpectedAttendance() < 0 ||
-		!requireRoster && day.GetExpectedAttendance() > 0 && len(day.GetAdditionalWorkloads()) == 0 {
+	if day.GetWorkloadId() == "" || day.GetRevision() < 1 || day.GetExpectedAttendance() < 0 {
 		return nil, nil
 	}
-	return s.groups(ctx)
+	groups, err := s.groups(ctx)
+	if !requireRoster && day.ExpectedAttendance > 0 && len(day.AdditionalWorkloads) == 0 && connect.CodeOf(err) == connect.CodeUnavailable {
+		return nil, nil
+	}
+	return groups, err
 }
 
 func (p *placementPeriod) selectedDates(day *rpc.WorkloadDay, dates []string) ([]time.Time, error) {
@@ -454,7 +457,7 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 		return nil, err
 	}
 	digest := sha256.Sum256(append(append(data, 0), actor.ID...))
-	groups, groupsErr := s.placementGroups(ctx, in.Day, assignHall)
+	groups, groupsErr := s.placementGroups(ctx, in.Day, forDepartment)
 	var ids []string
 	write := s.store.WriteWithRooms
 	if forDepartment && !assignHall {
@@ -478,7 +481,9 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 			return groupsErr
 		}
 		view := roomPlacement
-		if forDepartment {
+		if assignHall {
+			view = hallPlacement
+		} else if forDepartment {
 			view = groupPlacement
 		}
 		p, err := loadPlacementPeriod(ctx, tx, in.Day, groups, view)

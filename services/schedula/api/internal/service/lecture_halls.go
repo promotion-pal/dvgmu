@@ -68,7 +68,7 @@ func (s *Service) LectureHalls(ctx context.Context, in *rpc.LectureHallsFetchReq
 	}
 	out := &rpc.LectureHallsFetchResponse{}
 	err = s.store.ReadWithRooms(ctx, func(tx *storage.Storage) error {
-		p, err := loadPlacementPeriod(ctx, tx, in.Day, groups, groupPlacement)
+		p, err := loadPlacementPeriod(ctx, tx, in.Day, groups, hallPlacement)
 		if err != nil {
 			return err
 		}

@@ -2,10 +2,12 @@ package service
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/storage"
+	scheduleenum "fesmu/contract/schedula/enum"
 )
 
 type Group struct {
@@ -23,34 +25,81 @@ type placementAttendance struct {
 }
 
 func loadPlacementAttendance(ctx context.Context, store *storage.Storage, dates []time.Time, audiences []models.Audience, groups []Group) (map[time.Time]placementAttendance, error) {
-	var subgroupGroups []string
-	for _, a := range audiences {
-		if a.Subgroup != "" {
-			subgroupGroups = append(subgroupGroups, a.Group)
-		}
+	if len(dates) == 0 {
+		return nil, nil
 	}
-	var memberships []models.SubgroupMembership
-	if len(subgroupGroups) > 0 {
-		var err error
-		memberships, err = store.SubgroupMembershipsInRange(ctx, subgroupGroups, dates[0], dates[len(dates)-1])
-		if err != nil {
-			return nil, err
-		}
+	memberships, err := attendanceMemberships(ctx, store, audiences, dates[0], dates[len(dates)-1])
+	if err != nil {
+		return nil, err
 	}
 	counts := make(map[time.Time]placementAttendance, len(dates))
 	for _, date := range dates {
-		subgroups := subgroupCountsOn(memberships, date)
-		var attendance placementAttendance
-		for _, a := range audiences {
-			count := audienceMemberCount(a, groups, subgroups)
-			if count == 0 {
-				attendance.missing = append(attendance.missing, audienceLabel(a))
-			}
-			attendance.known += count
-		}
-		counts[date] = attendance
+		counts[date] = attendanceOn(date, memberships, audiences, groups)
 	}
 	return counts, nil
+}
+
+func attendanceMemberships(ctx context.Context, store *storage.Storage, audiences []models.Audience, from, to time.Time) ([]models.SubgroupMembership, error) {
+	var subgroupGroups []string
+	for _, a := range audiences {
+		if a.Subgroup != "" && !slices.Contains(subgroupGroups, a.Group) {
+			subgroupGroups = append(subgroupGroups, a.Group)
+		}
+	}
+	if len(subgroupGroups) == 0 {
+		return nil, nil
+	}
+	return store.SubgroupMembershipsInRange(ctx, subgroupGroups, from, to)
+}
+
+func attendanceOn(day time.Time, memberships []models.SubgroupMembership, audiences []models.Audience, groups []Group) placementAttendance {
+	subgroups := subgroupCountsOn(memberships, day)
+	var attendance placementAttendance
+	for _, a := range audiences {
+		count := audienceMemberCount(a, groups, subgroups)
+		if count == 0 {
+			attendance.missing = append(attendance.missing, audienceLabel(a))
+		}
+		attendance.known += count
+	}
+	return attendance
+}
+
+func refreshAttendance(ctx context.Context, store *storage.Storage, groups []Group, events []models.Event) error {
+	var dates []time.Time
+	var audiences []models.Audience
+	for _, event := range events {
+		if event.Date != nil {
+			dates = append(dates, *event.Date)
+			audiences = append(audiences, event.Audiences...)
+		}
+	}
+	if len(dates) == 0 {
+		return nil
+	}
+	memberships, err := attendanceMemberships(ctx, store, audiences, slices.MinFunc(dates, time.Time.Compare), slices.MaxFunc(dates, time.Time.Compare))
+	if err != nil {
+		return err
+	}
+	for i, event := range events {
+		if event.Date != nil {
+			roster := attendanceOn(*event.Date, memberships, event.Audiences, groups)
+			events[i].ExpectedAttendance = datedAttendance(event, roster)
+		}
+	}
+	return nil
+}
+
+func datedAttendance(event models.Event, roster placementAttendance) int32 {
+	requested := event.ExpectedAttendance
+	if event.AttendanceOverride != nil {
+		requested = *event.AttendanceOverride
+		if requested > 0 && requested == event.ExpectedAttendance && event.Type != scheduleenum.EventType_EVENT_TYPE_LECTURE &&
+			!slices.ContainsFunc(event.Audiences, func(a models.Audience) bool { return a.Subgroup != "" }) {
+			return requested
+		}
+	}
+	return slotAttendance(requested, roster)
 }
 
 func attendance(event models.Event, groups []Group) models.Event {
