@@ -4,7 +4,7 @@ import { UserService } from "@fesmu/contract/mdm/service/user.service_pb";
 import { connectTransport } from "@/shared/config/api";
 import { ConnectError, createClient } from "@connectrpc/connect";
 import { toast } from "sonner";
-import { PermissionAction, PermissionSection, perm } from "@/shared/config/permissions";
+import { PermissionAction, PermissionSection, SECTIONS, perm } from "@/shared/config/permissions";
 import type { PermissionSection as PermissionSectionType } from "@/shared/config/permissions";
 
 const userClient = createClient(UserService, connectTransport);
@@ -30,10 +30,8 @@ const toggleSectionAction = (codes: string[], section: PermissionSectionType, ac
 const toggleSections = (codes: string[], sections: PermissionSectionType[], on: boolean) => {
     const next = new Set(codes);
     for (const section of sections) {
-        if (section === PermissionSection.HALLS) {
-            next.delete(perm(section, PermissionAction.FETCH));
-            if (on) next.add(perm(section, PermissionAction.POST));
-            else next.delete(perm(section, PermissionAction.POST));
+        if (SECTIONS.some(({ key, manageOnly }) => key === section && manageOnly)) {
+            setSectionManagement(next, section, on);
             continue;
         }
         if (on) next.add(perm(section, PermissionAction.FETCH));
@@ -45,11 +43,16 @@ const toggleSections = (codes: string[], sections: PermissionSectionType[], on: 
     return [...next].sort();
 };
 
-const toggleHallManagement = (codes: string[], on: boolean) => {
+function setSectionManagement(codes: Set<string>, section: PermissionSectionType, on: boolean) {
+    codes.delete(perm(section, PermissionAction.FETCH));
+    const post = perm(section, PermissionAction.POST);
+    if (on) codes.add(post);
+    else codes.delete(post);
+}
+
+const toggleSectionManagement = (codes: string[], section: PermissionSectionType, on: boolean) => {
     const next = new Set(codes);
-    next.delete(perm(PermissionSection.HALLS, PermissionAction.FETCH));
-    if (on) next.add(perm(PermissionSection.HALLS, PermissionAction.POST));
-    else next.delete(perm(PermissionSection.HALLS, PermissionAction.POST));
+    setSectionManagement(next, section, on);
     return [...next].sort();
 };
 
@@ -124,5 +127,5 @@ const useUserPermissionGroups = () => {
     return { groups: state, fetch, save, remove };
 };
 
-export { emptyDraft, toDraft, toggleHallManagement, toggleSectionAction, toggleSections, useUserPermissionGroups };
+export { emptyDraft, toDraft, toggleSectionAction, toggleSectionManagement, toggleSections, useUserPermissionGroups };
 export type { UserPermissionGroupDraft };
