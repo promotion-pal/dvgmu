@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
+	"slices"
 	"strings"
 
 	"dvgmu/tasks/internal/domain/models"
@@ -57,6 +59,21 @@ func validateWorkflowStages(stages []models.WorkflowStage) error {
 				return fmt.Errorf("%w: duplicate action %q in stage %q", ErrInvalidServiceWorkflow, action.Code, stage.Code)
 			}
 			actionCodes[action.Code] = true
+			if branch := action.FieldTransition; branch != nil {
+				if action.NextStageCode != "" || action.CloseStatusID != 0 || action.RequestClarification || action.ClarificationStatusID != 0 {
+					return fmt.Errorf("%w: action %q in stage %q requires one valid transition", ErrInvalidServiceWorkflow, action.Code, stage.Code)
+				}
+				if !catalogCodePattern.MatchString(branch.FieldCode) || len(branch.NextStageByValue) == 0 {
+					return fmt.Errorf("%w: action %q in stage %q requires a field code and at least one branch", ErrInvalidServiceWorkflow, action.Code, stage.Code)
+				}
+				for _, value := range slices.Sorted(maps.Keys(branch.NextStageByValue)) {
+					target := branch.NextStageByValue[value]
+					if !catalogCodePattern.MatchString(value) || !stageCodes[target] {
+						return fmt.Errorf("%w: action %q in stage %q has an invalid option %q or stage %q", ErrInvalidServiceWorkflow, action.Code, stage.Code, value, target)
+					}
+				}
+				continue
+			}
 			switch {
 			case action.NextStageCode != "" && action.CloseStatusID == 0 && !action.RequestClarification && action.ClarificationStatusID == 0:
 				if !stageCodes[action.NextStageCode] {

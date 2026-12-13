@@ -20,7 +20,15 @@ message WorkflowAction {
     bool request_clarification = 6;
     // Uses this waiting status. The comment holds the question.
     int64 clarification_status_id = 7;
+    WorkflowFieldTransition field_transition = 8;
   }
+}
+
+message WorkflowFieldTransition {
+  // Code of a single-choice field in the service form.
+  string field_code = 1;
+  // Maps choice option codes to stage codes. An unmatched value blocks the action.
+  map<string, string> next_stage_by_value = 2;
 }
 
 message WorkflowStage {

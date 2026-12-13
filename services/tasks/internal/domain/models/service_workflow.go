@@ -1,13 +1,19 @@
 package models
 
 type WorkflowAction struct {
-	Code                  string `json:"code"`
-	Name                  string `json:"name"`
-	RequiresComment       bool   `json:"requires_comment"`
-	NextStageCode         string `json:"next_stage_code,omitempty"`
-	CloseStatusID         int64  `json:"close_status_id,omitempty"`
-	RequestClarification  bool   `json:"request_clarification,omitempty"`
-	ClarificationStatusID int64  `json:"clarification_status_id,omitempty"`
+	Code                  string                   `json:"code"`
+	Name                  string                   `json:"name"`
+	RequiresComment       bool                     `json:"requires_comment"`
+	NextStageCode         string                   `json:"next_stage_code,omitempty"`
+	CloseStatusID         int64                    `json:"close_status_id,omitempty"`
+	RequestClarification  bool                     `json:"request_clarification,omitempty"`
+	ClarificationStatusID int64                    `json:"clarification_status_id,omitempty"`
+	FieldTransition       *WorkflowFieldTransition `json:"field_transition,omitempty"`
+}
+
+type WorkflowFieldTransition struct {
+	FieldCode        string            `json:"field_code"`
+	NextStageByValue map[string]string `json:"next_stage_by_value"`
 }
 
 type WorkflowStage struct {

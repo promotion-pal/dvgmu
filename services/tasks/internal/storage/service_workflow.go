@@ -4,8 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 
 	"dvgmu/tasks/internal/domain/models"
+	"fesmu/contract/tasks/entity"
+	"google.golang.org/protobuf/encoding/protojson"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -13,6 +17,7 @@ import (
 var (
 	ErrServiceWorkflowVersionConflict = errors.New("service workflow version changed")
 	ErrServiceWorkflowReference       = errors.New("service workflow references an unavailable queue or status")
+	ErrServiceWorkflowFormReference   = errors.New("service workflow references an unavailable form field or option")
 )
 
 func (s *ServiceRoutesStorage) GetWorkflow(ctx context.Context, serviceID int64) (models.ServiceWorkflow, error) {
@@ -41,6 +46,9 @@ func (s *ServiceRoutesStorage) ReplaceWorkflow(ctx context.Context, workflow mod
 		if current.Version != expectedVersion {
 			return ErrServiceWorkflowVersionConflict
 		}
+		if err := checkWorkflowFormReferences(tx, workflow); err != nil {
+			return err
+		}
 		if err := checkWorkflowReferences(tx, workflow.Stages); err != nil {
 			return err
 		}
@@ -49,6 +57,50 @@ func (s *ServiceRoutesStorage) ReplaceWorkflow(ctx context.Context, workflow mod
 			DoUpdates: clause.AssignmentColumns([]string{"version", "stages"}),
 		}).Create(&workflow).Error
 	})
+}
+
+func checkWorkflowFormReferences(tx *gorm.DB, workflow models.ServiceWorkflow) error {
+	var branches []*models.WorkflowFieldTransition
+	for _, stage := range workflow.Stages {
+		for _, action := range stage.Actions {
+			if action.FieldTransition != nil {
+				branches = append(branches, action.FieldTransition)
+			}
+		}
+	}
+	if len(branches) == 0 {
+		return nil
+	}
+	form, err := readServiceForm(tx, workflow.ServiceID)
+	if err != nil {
+		return err
+	}
+	var schema entity.ServiceFormSchema
+	if err := protojson.Unmarshal([]byte(form.Schema), &schema); err != nil {
+		return fmt.Errorf("decode stored form schema: %w", err)
+	}
+	choices := make(map[string]map[string]bool)
+	for _, field := range schema.Fields {
+		if field.GetType() == entity.FormFieldType_FORM_FIELD_TYPE_SINGLE_CHOICE {
+			options := make(map[string]bool)
+			for _, option := range field.GetChoice().GetOptions() {
+				options[option.GetCode()] = true
+			}
+			choices[field.GetCode()] = options
+		}
+	}
+	for _, branch := range branches {
+		options, ok := choices[branch.FieldCode]
+		if !ok {
+			return fmt.Errorf("%w: %q must be a single-choice field", ErrServiceWorkflowFormReference, branch.FieldCode)
+		}
+		for _, value := range slices.Sorted(maps.Keys(branch.NextStageByValue)) {
+			if !options[value] {
+				return fmt.Errorf("%w: %q is not an option of field %q", ErrServiceWorkflowFormReference, value, branch.FieldCode)
+			}
+		}
+	}
+	return nil
 }
 
 func checkWorkflowReferences(tx *gorm.DB, stages []models.WorkflowStage) error {

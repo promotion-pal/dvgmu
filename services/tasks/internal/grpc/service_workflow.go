@@ -40,12 +40,18 @@ func workflowStageModels(messages []*api.WorkflowStage) []models.WorkflowStage {
 		for _, action := range message.GetActions() {
 			clarification := action.GetRequestClarification()
 			waitingStatusID := action.GetClarificationStatusId()
-			stage.Actions = append(stage.Actions, models.WorkflowAction{
+			model := models.WorkflowAction{
 				Code: strings.TrimSpace(action.GetCode()), Name: strings.TrimSpace(action.GetName()),
 				RequiresComment:      action.GetRequiresComment() || clarification || waitingStatusID != 0,
 				RequestClarification: clarification, ClarificationStatusID: waitingStatusID,
 				NextStageCode: strings.TrimSpace(action.GetNextStageCode()), CloseStatusID: action.GetCloseStatusId(),
-			})
+			}
+			if branch, ok := action.GetTransition().(*api.WorkflowAction_FieldTransition); ok {
+				model.FieldTransition = &models.WorkflowFieldTransition{
+					FieldCode: strings.TrimSpace(branch.FieldTransition.GetFieldCode()), NextStageByValue: branch.FieldTransition.GetNextStageByValue(),
+				}
+			}
+			stage.Actions = append(stage.Actions, model)
 		}
 		stages = append(stages, stage)
 	}
@@ -67,6 +73,10 @@ func workflowStageMessages(stages []models.WorkflowStage) []*api.WorkflowStage {
 				entry.Transition = &api.WorkflowAction_RequestClarification{RequestClarification: true}
 			case action.ClarificationStatusID != 0:
 				entry.Transition = &api.WorkflowAction_ClarificationStatusId{ClarificationStatusId: action.ClarificationStatusID}
+			case action.FieldTransition != nil:
+				entry.Transition = &api.WorkflowAction_FieldTransition{FieldTransition: &api.WorkflowFieldTransition{
+					FieldCode: action.FieldTransition.FieldCode, NextStageByValue: action.FieldTransition.NextStageByValue,
+				}}
 			}
 			message.Actions = append(message.Actions, entry)
 		}

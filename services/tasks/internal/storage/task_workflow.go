@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strconv"
 	"time"
 
@@ -17,6 +18,7 @@ var (
 	ErrTaskWorkflowUnavailable = errors.New("действие недоступно на текущем этапе заявки")
 	ErrTaskWorkflowComment     = errors.New("для этого действия нужен комментарий")
 	ErrTaskWorkflowAccess      = errors.New("нет полномочий исполнителя по этому направлению")
+	ErrTaskWorkflowFieldValue  = errors.New("для значения поля заявки не задан переход")
 )
 
 const noTaskWorkflow = `NOT EXISTS (SELECT 1 FROM task_workflows WHERE task_workflows.task_id = tasks.id)`
@@ -228,6 +230,14 @@ func lockWorkflowStageDestination(tx *gorm.DB, stage models.WorkflowStage) error
 }
 
 func applyWorkflowAction(tx *gorm.DB, task models.Task, workflow models.TaskWorkflow, action models.WorkflowAction, actor, comment string) (TaskWorkflowResult, error) {
+	nextStageCode := action.NextStageCode
+	if branch := action.FieldTransition; branch != nil {
+		var err error
+		nextStageCode, err = workflowFieldDestination(task.ExtraFields, *branch)
+		if err != nil {
+			return TaskWorkflowResult{}, err
+		}
+	}
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	fromStage := workflow.StageCode
 	result := TaskWorkflowResult{Version: task.Version + 1, StageCode: fromStage}
@@ -237,8 +247,8 @@ func applyWorkflowAction(tx *gorm.DB, task models.Task, workflow models.TaskWork
 	}
 	event := models.TaskEvent{TaskID: task.ID, ActorID: &actor, CreatedAt: now, Data: "{}"}
 	switch {
-	case action.NextStageCode != "":
-		next, ok := workflow.FindStage(action.NextStageCode)
+	case nextStageCode != "":
+		next, ok := workflow.FindStage(nextStageCode)
 		if !ok {
 			return result, ErrTaskWorkflowUnavailable
 		}
@@ -295,6 +305,22 @@ func applyWorkflowAction(tx *gorm.DB, task models.Task, workflow models.TaskWork
 		Internal: true, Data: string(data),
 	}
 	return result, tx.Create(&[]models.TaskEvent{event, receipt}).Error
+}
+
+func workflowFieldDestination(extraFields string, branch models.WorkflowFieldTransition) (string, error) {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(extraFields), &fields); err != nil {
+		return "", fmt.Errorf("decode task fields: %w", err)
+	}
+	var value *string
+	if raw, ok := fields[branch.FieldCode]; ok {
+		if err := json.Unmarshal(raw, &value); err == nil && value != nil {
+			if target := branch.NextStageByValue[*value]; target != "" {
+				return target, nil
+			}
+		}
+	}
+	return "", fmt.Errorf("%w: %s", ErrTaskWorkflowFieldValue, branch.FieldCode)
 }
 
 func requestWorkflowClarification(tx *gorm.DB, task models.Task, waitingStatus int64, actor, question string, now time.Time) error {

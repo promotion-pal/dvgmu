@@ -32,6 +32,7 @@ type WorkflowAction struct {
 	//	*WorkflowAction_CloseStatusId
 	//	*WorkflowAction_RequestClarification
 	//	*WorkflowAction_ClarificationStatusId
+	//	*WorkflowAction_FieldTransition
 	Transition    isWorkflowAction_Transition `protobuf_oneof:"transition"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -131,6 +132,15 @@ func (x *WorkflowAction) GetClarificationStatusId() int64 {
 	return 0
 }
 
+func (x *WorkflowAction) GetFieldTransition() *WorkflowFieldTransition {
+	if x != nil {
+		if x, ok := x.Transition.(*WorkflowAction_FieldTransition); ok {
+			return x.FieldTransition
+		}
+	}
+	return nil
+}
+
 type isWorkflowAction_Transition interface {
 	isWorkflowAction_Transition()
 }
@@ -153,6 +163,10 @@ type WorkflowAction_ClarificationStatusId struct {
 	ClarificationStatusId int64 `protobuf:"varint,7,opt,name=clarification_status_id,json=clarificationStatusId,proto3,oneof"`
 }
 
+type WorkflowAction_FieldTransition struct {
+	FieldTransition *WorkflowFieldTransition `protobuf:"bytes,8,opt,name=field_transition,json=fieldTransition,proto3,oneof"`
+}
+
 func (*WorkflowAction_NextStageCode) isWorkflowAction_Transition() {}
 
 func (*WorkflowAction_CloseStatusId) isWorkflowAction_Transition() {}
@@ -160,6 +174,62 @@ func (*WorkflowAction_CloseStatusId) isWorkflowAction_Transition() {}
 func (*WorkflowAction_RequestClarification) isWorkflowAction_Transition() {}
 
 func (*WorkflowAction_ClarificationStatusId) isWorkflowAction_Transition() {}
+
+func (*WorkflowAction_FieldTransition) isWorkflowAction_Transition() {}
+
+type WorkflowFieldTransition struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Code of a single-choice field in the service form.
+	FieldCode string `protobuf:"bytes,1,opt,name=field_code,json=fieldCode,proto3" json:"field_code,omitempty"`
+	// Maps choice option codes to stage codes. An unmatched value blocks the action.
+	NextStageByValue map[string]string `protobuf:"bytes,2,rep,name=next_stage_by_value,json=nextStageByValue,proto3" json:"next_stage_by_value,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *WorkflowFieldTransition) Reset() {
+	*x = WorkflowFieldTransition{}
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkflowFieldTransition) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkflowFieldTransition) ProtoMessage() {}
+
+func (x *WorkflowFieldTransition) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkflowFieldTransition.ProtoReflect.Descriptor instead.
+func (*WorkflowFieldTransition) Descriptor() ([]byte, []int) {
+	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *WorkflowFieldTransition) GetFieldCode() string {
+	if x != nil {
+		return x.FieldCode
+	}
+	return ""
+}
+
+func (x *WorkflowFieldTransition) GetNextStageByValue() map[string]string {
+	if x != nil {
+		return x.NextStageByValue
+	}
+	return nil
+}
 
 type WorkflowStage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -174,7 +244,7 @@ type WorkflowStage struct {
 
 func (x *WorkflowStage) Reset() {
 	*x = WorkflowStage{}
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[1]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -186,7 +256,7 @@ func (x *WorkflowStage) String() string {
 func (*WorkflowStage) ProtoMessage() {}
 
 func (x *WorkflowStage) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[1]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -199,7 +269,7 @@ func (x *WorkflowStage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowStage.ProtoReflect.Descriptor instead.
 func (*WorkflowStage) Descriptor() ([]byte, []int) {
-	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{1}
+	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *WorkflowStage) GetCode() string {
@@ -246,7 +316,7 @@ type GetServiceWorkflowRequest struct {
 
 func (x *GetServiceWorkflowRequest) Reset() {
 	*x = GetServiceWorkflowRequest{}
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[2]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -258,7 +328,7 @@ func (x *GetServiceWorkflowRequest) String() string {
 func (*GetServiceWorkflowRequest) ProtoMessage() {}
 
 func (x *GetServiceWorkflowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[2]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -271,7 +341,7 @@ func (x *GetServiceWorkflowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetServiceWorkflowRequest.ProtoReflect.Descriptor instead.
 func (*GetServiceWorkflowRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{2}
+	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetServiceWorkflowRequest) GetServiceId() int64 {
@@ -293,7 +363,7 @@ type GetServiceWorkflowResponse struct {
 
 func (x *GetServiceWorkflowResponse) Reset() {
 	*x = GetServiceWorkflowResponse{}
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[3]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -305,7 +375,7 @@ func (x *GetServiceWorkflowResponse) String() string {
 func (*GetServiceWorkflowResponse) ProtoMessage() {}
 
 func (x *GetServiceWorkflowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[3]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -318,7 +388,7 @@ func (x *GetServiceWorkflowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetServiceWorkflowResponse.ProtoReflect.Descriptor instead.
 func (*GetServiceWorkflowResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{3}
+	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetServiceWorkflowResponse) GetServiceId() int64 {
@@ -355,7 +425,7 @@ type UpdateServiceWorkflowRequest struct {
 
 func (x *UpdateServiceWorkflowRequest) Reset() {
 	*x = UpdateServiceWorkflowRequest{}
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[4]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -367,7 +437,7 @@ func (x *UpdateServiceWorkflowRequest) String() string {
 func (*UpdateServiceWorkflowRequest) ProtoMessage() {}
 
 func (x *UpdateServiceWorkflowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[4]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -380,7 +450,7 @@ func (x *UpdateServiceWorkflowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateServiceWorkflowRequest.ProtoReflect.Descriptor instead.
 func (*UpdateServiceWorkflowRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{4}
+	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *UpdateServiceWorkflowRequest) GetServiceId() int64 {
@@ -415,7 +485,7 @@ type UpdateServiceWorkflowResponse struct {
 
 func (x *UpdateServiceWorkflowResponse) Reset() {
 	*x = UpdateServiceWorkflowResponse{}
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[5]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -427,7 +497,7 @@ func (x *UpdateServiceWorkflowResponse) String() string {
 func (*UpdateServiceWorkflowResponse) ProtoMessage() {}
 
 func (x *UpdateServiceWorkflowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[5]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -440,7 +510,7 @@ func (x *UpdateServiceWorkflowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateServiceWorkflowResponse.ProtoReflect.Descriptor instead.
 func (*UpdateServiceWorkflowResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{5}
+	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *UpdateServiceWorkflowResponse) GetServiceId() int64 {
@@ -477,7 +547,7 @@ type ServiceRouteRule struct {
 
 func (x *ServiceRouteRule) Reset() {
 	*x = ServiceRouteRule{}
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[6]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -489,7 +559,7 @@ func (x *ServiceRouteRule) String() string {
 func (*ServiceRouteRule) ProtoMessage() {}
 
 func (x *ServiceRouteRule) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[6]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -502,7 +572,7 @@ func (x *ServiceRouteRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceRouteRule.ProtoReflect.Descriptor instead.
 func (*ServiceRouteRule) Descriptor() ([]byte, []int) {
-	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{6}
+	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ServiceRouteRule) GetApplicantDepartmentId() string {
@@ -535,7 +605,7 @@ type GetServiceRoutesRequest struct {
 
 func (x *GetServiceRoutesRequest) Reset() {
 	*x = GetServiceRoutesRequest{}
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[7]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -547,7 +617,7 @@ func (x *GetServiceRoutesRequest) String() string {
 func (*GetServiceRoutesRequest) ProtoMessage() {}
 
 func (x *GetServiceRoutesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[7]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -560,7 +630,7 @@ func (x *GetServiceRoutesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetServiceRoutesRequest.ProtoReflect.Descriptor instead.
 func (*GetServiceRoutesRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{7}
+	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetServiceRoutesRequest) GetServiceId() int64 {
@@ -581,7 +651,7 @@ type GetServiceRoutesResponse struct {
 
 func (x *GetServiceRoutesResponse) Reset() {
 	*x = GetServiceRoutesResponse{}
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[8]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -593,7 +663,7 @@ func (x *GetServiceRoutesResponse) String() string {
 func (*GetServiceRoutesResponse) ProtoMessage() {}
 
 func (x *GetServiceRoutesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[8]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -606,7 +676,7 @@ func (x *GetServiceRoutesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetServiceRoutesResponse.ProtoReflect.Descriptor instead.
 func (*GetServiceRoutesResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{8}
+	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetServiceRoutesResponse) GetServiceId() int64 {
@@ -643,7 +713,7 @@ type UpdateServiceRoutesRequest struct {
 
 func (x *UpdateServiceRoutesRequest) Reset() {
 	*x = UpdateServiceRoutesRequest{}
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[9]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -655,7 +725,7 @@ func (x *UpdateServiceRoutesRequest) String() string {
 func (*UpdateServiceRoutesRequest) ProtoMessage() {}
 
 func (x *UpdateServiceRoutesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[9]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -668,7 +738,7 @@ func (x *UpdateServiceRoutesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateServiceRoutesRequest.ProtoReflect.Descriptor instead.
 func (*UpdateServiceRoutesRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{9}
+	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UpdateServiceRoutesRequest) GetServiceId() int64 {
@@ -703,7 +773,7 @@ type UpdateServiceRoutesResponse struct {
 
 func (x *UpdateServiceRoutesResponse) Reset() {
 	*x = UpdateServiceRoutesResponse{}
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[10]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -715,7 +785,7 @@ func (x *UpdateServiceRoutesResponse) String() string {
 func (*UpdateServiceRoutesResponse) ProtoMessage() {}
 
 func (x *UpdateServiceRoutesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_service_routes_service_proto_msgTypes[10]
+	mi := &file_tasks_service_service_routes_service_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -728,7 +798,7 @@ func (x *UpdateServiceRoutesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateServiceRoutesResponse.ProtoReflect.Descriptor instead.
 func (*UpdateServiceRoutesResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{10}
+	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateServiceRoutesResponse) GetServiceId() int64 {
@@ -756,7 +826,7 @@ var File_tasks_service_service_routes_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_service_routes_service_proto_rawDesc = "" +
 	"\n" +
-	"*tasks/service/service_routes_service.proto\x12\rtasks.service\"\xb6\x02\n" +
+	"*tasks/service/service_routes_service.proto\x12\rtasks.service\"\x8b\x03\n" +
 	"\x0eWorkflowAction\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12)\n" +
@@ -764,9 +834,17 @@ const file_tasks_service_service_routes_service_proto_rawDesc = "" +
 	"\x0fnext_stage_code\x18\x04 \x01(\tH\x00R\rnextStageCode\x12(\n" +
 	"\x0fclose_status_id\x18\x05 \x01(\x03H\x00R\rcloseStatusId\x125\n" +
 	"\x15request_clarification\x18\x06 \x01(\bH\x00R\x14requestClarification\x128\n" +
-	"\x17clarification_status_id\x18\a \x01(\x03H\x00R\x15clarificationStatusIdB\f\n" +
+	"\x17clarification_status_id\x18\a \x01(\x03H\x00R\x15clarificationStatusId\x12S\n" +
+	"\x10field_transition\x18\b \x01(\v2&.tasks.service.WorkflowFieldTransitionH\x00R\x0ffieldTransitionB\f\n" +
 	"\n" +
-	"transition\"\xac\x01\n" +
+	"transition\"\xea\x01\n" +
+	"\x17WorkflowFieldTransition\x12\x1d\n" +
+	"\n" +
+	"field_code\x18\x01 \x01(\tR\tfieldCode\x12k\n" +
+	"\x13next_stage_by_value\x18\x02 \x03(\v2<.tasks.service.WorkflowFieldTransition.NextStageByValueEntryR\x10nextStageByValue\x1aC\n" +
+	"\x15NextStageByValueEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xac\x01\n" +
 	"\rWorkflowStage\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -834,41 +912,45 @@ func file_tasks_service_service_routes_service_proto_rawDescGZIP() []byte {
 	return file_tasks_service_service_routes_service_proto_rawDescData
 }
 
-var file_tasks_service_service_routes_service_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_tasks_service_service_routes_service_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_tasks_service_service_routes_service_proto_goTypes = []any{
 	(*WorkflowAction)(nil),                // 0: tasks.service.WorkflowAction
-	(*WorkflowStage)(nil),                 // 1: tasks.service.WorkflowStage
-	(*GetServiceWorkflowRequest)(nil),     // 2: tasks.service.GetServiceWorkflowRequest
-	(*GetServiceWorkflowResponse)(nil),    // 3: tasks.service.GetServiceWorkflowResponse
-	(*UpdateServiceWorkflowRequest)(nil),  // 4: tasks.service.UpdateServiceWorkflowRequest
-	(*UpdateServiceWorkflowResponse)(nil), // 5: tasks.service.UpdateServiceWorkflowResponse
-	(*ServiceRouteRule)(nil),              // 6: tasks.service.ServiceRouteRule
-	(*GetServiceRoutesRequest)(nil),       // 7: tasks.service.GetServiceRoutesRequest
-	(*GetServiceRoutesResponse)(nil),      // 8: tasks.service.GetServiceRoutesResponse
-	(*UpdateServiceRoutesRequest)(nil),    // 9: tasks.service.UpdateServiceRoutesRequest
-	(*UpdateServiceRoutesResponse)(nil),   // 10: tasks.service.UpdateServiceRoutesResponse
+	(*WorkflowFieldTransition)(nil),       // 1: tasks.service.WorkflowFieldTransition
+	(*WorkflowStage)(nil),                 // 2: tasks.service.WorkflowStage
+	(*GetServiceWorkflowRequest)(nil),     // 3: tasks.service.GetServiceWorkflowRequest
+	(*GetServiceWorkflowResponse)(nil),    // 4: tasks.service.GetServiceWorkflowResponse
+	(*UpdateServiceWorkflowRequest)(nil),  // 5: tasks.service.UpdateServiceWorkflowRequest
+	(*UpdateServiceWorkflowResponse)(nil), // 6: tasks.service.UpdateServiceWorkflowResponse
+	(*ServiceRouteRule)(nil),              // 7: tasks.service.ServiceRouteRule
+	(*GetServiceRoutesRequest)(nil),       // 8: tasks.service.GetServiceRoutesRequest
+	(*GetServiceRoutesResponse)(nil),      // 9: tasks.service.GetServiceRoutesResponse
+	(*UpdateServiceRoutesRequest)(nil),    // 10: tasks.service.UpdateServiceRoutesRequest
+	(*UpdateServiceRoutesResponse)(nil),   // 11: tasks.service.UpdateServiceRoutesResponse
+	nil,                                   // 12: tasks.service.WorkflowFieldTransition.NextStageByValueEntry
 }
 var file_tasks_service_service_routes_service_proto_depIdxs = []int32{
-	0,  // 0: tasks.service.WorkflowStage.actions:type_name -> tasks.service.WorkflowAction
-	1,  // 1: tasks.service.GetServiceWorkflowResponse.stages:type_name -> tasks.service.WorkflowStage
-	1,  // 2: tasks.service.UpdateServiceWorkflowRequest.stages:type_name -> tasks.service.WorkflowStage
-	1,  // 3: tasks.service.UpdateServiceWorkflowResponse.stages:type_name -> tasks.service.WorkflowStage
-	6,  // 4: tasks.service.GetServiceRoutesResponse.rules:type_name -> tasks.service.ServiceRouteRule
-	6,  // 5: tasks.service.UpdateServiceRoutesRequest.rules:type_name -> tasks.service.ServiceRouteRule
-	6,  // 6: tasks.service.UpdateServiceRoutesResponse.rules:type_name -> tasks.service.ServiceRouteRule
-	7,  // 7: tasks.service.ServiceRoutesService.GetServiceRoutes:input_type -> tasks.service.GetServiceRoutesRequest
-	9,  // 8: tasks.service.ServiceRoutesService.UpdateServiceRoutes:input_type -> tasks.service.UpdateServiceRoutesRequest
-	2,  // 9: tasks.service.ServiceRoutesService.GetServiceWorkflow:input_type -> tasks.service.GetServiceWorkflowRequest
-	4,  // 10: tasks.service.ServiceRoutesService.UpdateServiceWorkflow:input_type -> tasks.service.UpdateServiceWorkflowRequest
-	8,  // 11: tasks.service.ServiceRoutesService.GetServiceRoutes:output_type -> tasks.service.GetServiceRoutesResponse
-	10, // 12: tasks.service.ServiceRoutesService.UpdateServiceRoutes:output_type -> tasks.service.UpdateServiceRoutesResponse
-	3,  // 13: tasks.service.ServiceRoutesService.GetServiceWorkflow:output_type -> tasks.service.GetServiceWorkflowResponse
-	5,  // 14: tasks.service.ServiceRoutesService.UpdateServiceWorkflow:output_type -> tasks.service.UpdateServiceWorkflowResponse
-	11, // [11:15] is the sub-list for method output_type
-	7,  // [7:11] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	1,  // 0: tasks.service.WorkflowAction.field_transition:type_name -> tasks.service.WorkflowFieldTransition
+	12, // 1: tasks.service.WorkflowFieldTransition.next_stage_by_value:type_name -> tasks.service.WorkflowFieldTransition.NextStageByValueEntry
+	0,  // 2: tasks.service.WorkflowStage.actions:type_name -> tasks.service.WorkflowAction
+	2,  // 3: tasks.service.GetServiceWorkflowResponse.stages:type_name -> tasks.service.WorkflowStage
+	2,  // 4: tasks.service.UpdateServiceWorkflowRequest.stages:type_name -> tasks.service.WorkflowStage
+	2,  // 5: tasks.service.UpdateServiceWorkflowResponse.stages:type_name -> tasks.service.WorkflowStage
+	7,  // 6: tasks.service.GetServiceRoutesResponse.rules:type_name -> tasks.service.ServiceRouteRule
+	7,  // 7: tasks.service.UpdateServiceRoutesRequest.rules:type_name -> tasks.service.ServiceRouteRule
+	7,  // 8: tasks.service.UpdateServiceRoutesResponse.rules:type_name -> tasks.service.ServiceRouteRule
+	8,  // 9: tasks.service.ServiceRoutesService.GetServiceRoutes:input_type -> tasks.service.GetServiceRoutesRequest
+	10, // 10: tasks.service.ServiceRoutesService.UpdateServiceRoutes:input_type -> tasks.service.UpdateServiceRoutesRequest
+	3,  // 11: tasks.service.ServiceRoutesService.GetServiceWorkflow:input_type -> tasks.service.GetServiceWorkflowRequest
+	5,  // 12: tasks.service.ServiceRoutesService.UpdateServiceWorkflow:input_type -> tasks.service.UpdateServiceWorkflowRequest
+	9,  // 13: tasks.service.ServiceRoutesService.GetServiceRoutes:output_type -> tasks.service.GetServiceRoutesResponse
+	11, // 14: tasks.service.ServiceRoutesService.UpdateServiceRoutes:output_type -> tasks.service.UpdateServiceRoutesResponse
+	4,  // 15: tasks.service.ServiceRoutesService.GetServiceWorkflow:output_type -> tasks.service.GetServiceWorkflowResponse
+	6,  // 16: tasks.service.ServiceRoutesService.UpdateServiceWorkflow:output_type -> tasks.service.UpdateServiceWorkflowResponse
+	13, // [13:17] is the sub-list for method output_type
+	9,  // [9:13] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_tasks_service_service_routes_service_proto_init() }
@@ -881,15 +963,16 @@ func file_tasks_service_service_routes_service_proto_init() {
 		(*WorkflowAction_CloseStatusId)(nil),
 		(*WorkflowAction_RequestClarification)(nil),
 		(*WorkflowAction_ClarificationStatusId)(nil),
+		(*WorkflowAction_FieldTransition)(nil),
 	}
-	file_tasks_service_service_routes_service_proto_msgTypes[6].OneofWrappers = []any{}
+	file_tasks_service_service_routes_service_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_service_service_routes_service_proto_rawDesc), len(file_tasks_service_service_routes_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

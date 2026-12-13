@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/service/service_routes_service.proto.
  */
 export const file_tasks_service_service_routes_service: GenFile = /*@__PURE__*/
-  fileDesc("Cip0YXNrcy9zZXJ2aWNlL3NlcnZpY2Vfcm91dGVzX3NlcnZpY2UucHJvdG8SDXRhc2tzLnNlcnZpY2UizgEKDldvcmtmbG93QWN0aW9uEgwKBGNvZGUYASABKAkSDAoEbmFtZRgCIAEoCRIYChByZXF1aXJlc19jb21tZW50GAMgASgIEhkKD25leHRfc3RhZ2VfY29kZRgEIAEoCUgAEhkKD2Nsb3NlX3N0YXR1c19pZBgFIAEoA0gAEh8KFXJlcXVlc3RfY2xhcmlmaWNhdGlvbhgGIAEoCEgAEiEKF2NsYXJpZmljYXRpb25fc3RhdHVzX2lkGAcgASgDSABCDAoKdHJhbnNpdGlvbiKCAQoNV29ya2Zsb3dTdGFnZRIMCgRjb2RlGAEgASgJEgwKBG5hbWUYAiABKAkSEgoKcXVldWVfY29kZRgDIAEoCRIRCglzdGF0dXNfaWQYBCABKAMSLgoHYWN0aW9ucxgFIAMoCzIdLnRhc2tzLnNlcnZpY2UuV29ya2Zsb3dBY3Rpb24iLwoZR2V0U2VydmljZVdvcmtmbG93UmVxdWVzdBISCgpzZXJ2aWNlX2lkGAEgASgDIm8KGkdldFNlcnZpY2VXb3JrZmxvd1Jlc3BvbnNlEhIKCnNlcnZpY2VfaWQYASABKAMSDwoHdmVyc2lvbhgCIAEoAxIsCgZzdGFnZXMYAyADKAsyHC50YXNrcy5zZXJ2aWNlLldvcmtmbG93U3RhZ2UiegocVXBkYXRlU2VydmljZVdvcmtmbG93UmVxdWVzdBISCgpzZXJ2aWNlX2lkGAEgASgDEhgKEGV4cGVjdGVkX3ZlcnNpb24YAiABKAMSLAoGc3RhZ2VzGAMgAygLMhwudGFza3Muc2VydmljZS5Xb3JrZmxvd1N0YWdlInIKHVVwZGF0ZVNlcnZpY2VXb3JrZmxvd1Jlc3BvbnNlEhIKCnNlcnZpY2VfaWQYASABKAMSDwoHdmVyc2lvbhgCIAEoAxIsCgZzdGFnZXMYAyADKAsyHC50YXNrcy5zZXJ2aWNlLldvcmtmbG93U3RhZ2UiZQoQU2VydmljZVJvdXRlUnVsZRIfChdhcHBsaWNhbnRfZGVwYXJ0bWVudF9pZBgBIAEoCRIQCghxdWV1ZV9pZBgCIAEoCRITCgZhY3RpdmUYAyABKAhIAIgBAUIJCgdfYWN0aXZlIi0KF0dldFNlcnZpY2VSb3V0ZXNSZXF1ZXN0EhIKCnNlcnZpY2VfaWQYASABKAMibwoYR2V0U2VydmljZVJvdXRlc1Jlc3BvbnNlEhIKCnNlcnZpY2VfaWQYASABKAMSDwoHdmVyc2lvbhgCIAEoAxIuCgVydWxlcxgDIAMoCzIfLnRhc2tzLnNlcnZpY2UuU2VydmljZVJvdXRlUnVsZSJ6ChpVcGRhdGVTZXJ2aWNlUm91dGVzUmVxdWVzdBISCgpzZXJ2aWNlX2lkGAEgASgDEhgKEGV4cGVjdGVkX3ZlcnNpb24YAiABKAMSLgoFcnVsZXMYAyADKAsyHy50YXNrcy5zZXJ2aWNlLlNlcnZpY2VSb3V0ZVJ1bGUicgobVXBkYXRlU2VydmljZVJvdXRlc1Jlc3BvbnNlEhIKCnNlcnZpY2VfaWQYASABKAMSDwoHdmVyc2lvbhgCIAEoAxIuCgVydWxlcxgDIAMoCzIfLnRhc2tzLnNlcnZpY2UuU2VydmljZVJvdXRlUnVsZTLIAwoUU2VydmljZVJvdXRlc1NlcnZpY2USYwoQR2V0U2VydmljZVJvdXRlcxImLnRhc2tzLnNlcnZpY2UuR2V0U2VydmljZVJvdXRlc1JlcXVlc3QaJy50YXNrcy5zZXJ2aWNlLkdldFNlcnZpY2VSb3V0ZXNSZXNwb25zZRJsChNVcGRhdGVTZXJ2aWNlUm91dGVzEikudGFza3Muc2VydmljZS5VcGRhdGVTZXJ2aWNlUm91dGVzUmVxdWVzdBoqLnRhc2tzLnNlcnZpY2UuVXBkYXRlU2VydmljZVJvdXRlc1Jlc3BvbnNlEmkKEkdldFNlcnZpY2VXb3JrZmxvdxIoLnRhc2tzLnNlcnZpY2UuR2V0U2VydmljZVdvcmtmbG93UmVxdWVzdBopLnRhc2tzLnNlcnZpY2UuR2V0U2VydmljZVdvcmtmbG93UmVzcG9uc2UScgoVVXBkYXRlU2VydmljZVdvcmtmbG93EisudGFza3Muc2VydmljZS5VcGRhdGVTZXJ2aWNlV29ya2Zsb3dSZXF1ZXN0GiwudGFza3Muc2VydmljZS5VcGRhdGVTZXJ2aWNlV29ya2Zsb3dSZXNwb25zZUKhAQoRY29tLnRhc2tzLnNlcnZpY2VCGVNlcnZpY2VSb3V0ZXNTZXJ2aWNlUHJvdG9QAVocZmVzbXUvY29udHJhY3QvdGFza3Mvc2VydmljZaICA1RTWKoCDVRhc2tzLlNlcnZpY2XKAg1UYXNrc1xTZXJ2aWNl4gIZVGFza3NcU2VydmljZVxHUEJNZXRhZGF0YeoCDlRhc2tzOjpTZXJ2aWNlYgZwcm90bzM");
+  fileDesc("Cip0YXNrcy9zZXJ2aWNlL3NlcnZpY2Vfcm91dGVzX3NlcnZpY2UucHJvdG8SDXRhc2tzLnNlcnZpY2UikgIKDldvcmtmbG93QWN0aW9uEgwKBGNvZGUYASABKAkSDAoEbmFtZRgCIAEoCRIYChByZXF1aXJlc19jb21tZW50GAMgASgIEhkKD25leHRfc3RhZ2VfY29kZRgEIAEoCUgAEhkKD2Nsb3NlX3N0YXR1c19pZBgFIAEoA0gAEh8KFXJlcXVlc3RfY2xhcmlmaWNhdGlvbhgGIAEoCEgAEiEKF2NsYXJpZmljYXRpb25fc3RhdHVzX2lkGAcgASgDSAASQgoQZmllbGRfdHJhbnNpdGlvbhgIIAEoCzImLnRhc2tzLnNlcnZpY2UuV29ya2Zsb3dGaWVsZFRyYW5zaXRpb25IAEIMCgp0cmFuc2l0aW9uIsEBChdXb3JrZmxvd0ZpZWxkVHJhbnNpdGlvbhISCgpmaWVsZF9jb2RlGAEgASgJElkKE25leHRfc3RhZ2VfYnlfdmFsdWUYAiADKAsyPC50YXNrcy5zZXJ2aWNlLldvcmtmbG93RmllbGRUcmFuc2l0aW9uLk5leHRTdGFnZUJ5VmFsdWVFbnRyeRo3ChVOZXh0U3RhZ2VCeVZhbHVlRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASKCAQoNV29ya2Zsb3dTdGFnZRIMCgRjb2RlGAEgASgJEgwKBG5hbWUYAiABKAkSEgoKcXVldWVfY29kZRgDIAEoCRIRCglzdGF0dXNfaWQYBCABKAMSLgoHYWN0aW9ucxgFIAMoCzIdLnRhc2tzLnNlcnZpY2UuV29ya2Zsb3dBY3Rpb24iLwoZR2V0U2VydmljZVdvcmtmbG93UmVxdWVzdBISCgpzZXJ2aWNlX2lkGAEgASgDIm8KGkdldFNlcnZpY2VXb3JrZmxvd1Jlc3BvbnNlEhIKCnNlcnZpY2VfaWQYASABKAMSDwoHdmVyc2lvbhgCIAEoAxIsCgZzdGFnZXMYAyADKAsyHC50YXNrcy5zZXJ2aWNlLldvcmtmbG93U3RhZ2UiegocVXBkYXRlU2VydmljZVdvcmtmbG93UmVxdWVzdBISCgpzZXJ2aWNlX2lkGAEgASgDEhgKEGV4cGVjdGVkX3ZlcnNpb24YAiABKAMSLAoGc3RhZ2VzGAMgAygLMhwudGFza3Muc2VydmljZS5Xb3JrZmxvd1N0YWdlInIKHVVwZGF0ZVNlcnZpY2VXb3JrZmxvd1Jlc3BvbnNlEhIKCnNlcnZpY2VfaWQYASABKAMSDwoHdmVyc2lvbhgCIAEoAxIsCgZzdGFnZXMYAyADKAsyHC50YXNrcy5zZXJ2aWNlLldvcmtmbG93U3RhZ2UiZQoQU2VydmljZVJvdXRlUnVsZRIfChdhcHBsaWNhbnRfZGVwYXJ0bWVudF9pZBgBIAEoCRIQCghxdWV1ZV9pZBgCIAEoCRITCgZhY3RpdmUYAyABKAhIAIgBAUIJCgdfYWN0aXZlIi0KF0dldFNlcnZpY2VSb3V0ZXNSZXF1ZXN0EhIKCnNlcnZpY2VfaWQYASABKAMibwoYR2V0U2VydmljZVJvdXRlc1Jlc3BvbnNlEhIKCnNlcnZpY2VfaWQYASABKAMSDwoHdmVyc2lvbhgCIAEoAxIuCgVydWxlcxgDIAMoCzIfLnRhc2tzLnNlcnZpY2UuU2VydmljZVJvdXRlUnVsZSJ6ChpVcGRhdGVTZXJ2aWNlUm91dGVzUmVxdWVzdBISCgpzZXJ2aWNlX2lkGAEgASgDEhgKEGV4cGVjdGVkX3ZlcnNpb24YAiABKAMSLgoFcnVsZXMYAyADKAsyHy50YXNrcy5zZXJ2aWNlLlNlcnZpY2VSb3V0ZVJ1bGUicgobVXBkYXRlU2VydmljZVJvdXRlc1Jlc3BvbnNlEhIKCnNlcnZpY2VfaWQYASABKAMSDwoHdmVyc2lvbhgCIAEoAxIuCgVydWxlcxgDIAMoCzIfLnRhc2tzLnNlcnZpY2UuU2VydmljZVJvdXRlUnVsZTLIAwoUU2VydmljZVJvdXRlc1NlcnZpY2USYwoQR2V0U2VydmljZVJvdXRlcxImLnRhc2tzLnNlcnZpY2UuR2V0U2VydmljZVJvdXRlc1JlcXVlc3QaJy50YXNrcy5zZXJ2aWNlLkdldFNlcnZpY2VSb3V0ZXNSZXNwb25zZRJsChNVcGRhdGVTZXJ2aWNlUm91dGVzEikudGFza3Muc2VydmljZS5VcGRhdGVTZXJ2aWNlUm91dGVzUmVxdWVzdBoqLnRhc2tzLnNlcnZpY2UuVXBkYXRlU2VydmljZVJvdXRlc1Jlc3BvbnNlEmkKEkdldFNlcnZpY2VXb3JrZmxvdxIoLnRhc2tzLnNlcnZpY2UuR2V0U2VydmljZVdvcmtmbG93UmVxdWVzdBopLnRhc2tzLnNlcnZpY2UuR2V0U2VydmljZVdvcmtmbG93UmVzcG9uc2UScgoVVXBkYXRlU2VydmljZVdvcmtmbG93EisudGFza3Muc2VydmljZS5VcGRhdGVTZXJ2aWNlV29ya2Zsb3dSZXF1ZXN0GiwudGFza3Muc2VydmljZS5VcGRhdGVTZXJ2aWNlV29ya2Zsb3dSZXNwb25zZUKhAQoRY29tLnRhc2tzLnNlcnZpY2VCGVNlcnZpY2VSb3V0ZXNTZXJ2aWNlUHJvdG9QAVocZmVzbXUvY29udHJhY3QvdGFza3Mvc2VydmljZaICA1RTWKoCDVRhc2tzLlNlcnZpY2XKAg1UYXNrc1xTZXJ2aWNl4gIZVGFza3NcU2VydmljZVxHUEJNZXRhZGF0YeoCDlRhc2tzOjpTZXJ2aWNlYgZwcm90bzM");
 
 /**
  * @generated from message tasks.service.WorkflowAction
@@ -62,6 +62,12 @@ export type WorkflowAction = Message<"tasks.service.WorkflowAction"> & {
      */
     value: bigint;
     case: "clarificationStatusId";
+  } | {
+    /**
+     * @generated from field: tasks.service.WorkflowFieldTransition field_transition = 8;
+     */
+    value: WorkflowFieldTransition;
+    case: "fieldTransition";
   } | { case: undefined; value?: undefined };
 };
 
@@ -71,6 +77,32 @@ export type WorkflowAction = Message<"tasks.service.WorkflowAction"> & {
  */
 export const WorkflowActionSchema: GenMessage<WorkflowAction> = /*@__PURE__*/
   messageDesc(file_tasks_service_service_routes_service, 0);
+
+/**
+ * @generated from message tasks.service.WorkflowFieldTransition
+ */
+export type WorkflowFieldTransition = Message<"tasks.service.WorkflowFieldTransition"> & {
+  /**
+   * Code of a single-choice field in the service form.
+   *
+   * @generated from field: string field_code = 1;
+   */
+  fieldCode: string;
+
+  /**
+   * Maps choice option codes to stage codes. An unmatched value blocks the action.
+   *
+   * @generated from field: map<string, string> next_stage_by_value = 2;
+   */
+  nextStageByValue: { [key: string]: string };
+};
+
+/**
+ * Describes the message tasks.service.WorkflowFieldTransition.
+ * Use `create(WorkflowFieldTransitionSchema)` to create a new message.
+ */
+export const WorkflowFieldTransitionSchema: GenMessage<WorkflowFieldTransition> = /*@__PURE__*/
+  messageDesc(file_tasks_service_service_routes_service, 1);
 
 /**
  * @generated from message tasks.service.WorkflowStage
@@ -107,7 +139,7 @@ export type WorkflowStage = Message<"tasks.service.WorkflowStage"> & {
  * Use `create(WorkflowStageSchema)` to create a new message.
  */
 export const WorkflowStageSchema: GenMessage<WorkflowStage> = /*@__PURE__*/
-  messageDesc(file_tasks_service_service_routes_service, 1);
+  messageDesc(file_tasks_service_service_routes_service, 2);
 
 /**
  * @generated from message tasks.service.GetServiceWorkflowRequest
@@ -124,7 +156,7 @@ export type GetServiceWorkflowRequest = Message<"tasks.service.GetServiceWorkflo
  * Use `create(GetServiceWorkflowRequestSchema)` to create a new message.
  */
 export const GetServiceWorkflowRequestSchema: GenMessage<GetServiceWorkflowRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_service_service_routes_service, 2);
+  messageDesc(file_tasks_service_service_routes_service, 3);
 
 /**
  * @generated from message tasks.service.GetServiceWorkflowResponse
@@ -153,7 +185,7 @@ export type GetServiceWorkflowResponse = Message<"tasks.service.GetServiceWorkfl
  * Use `create(GetServiceWorkflowResponseSchema)` to create a new message.
  */
 export const GetServiceWorkflowResponseSchema: GenMessage<GetServiceWorkflowResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_service_service_routes_service, 3);
+  messageDesc(file_tasks_service_service_routes_service, 4);
 
 /**
  * @generated from message tasks.service.UpdateServiceWorkflowRequest
@@ -184,7 +216,7 @@ export type UpdateServiceWorkflowRequest = Message<"tasks.service.UpdateServiceW
  * Use `create(UpdateServiceWorkflowRequestSchema)` to create a new message.
  */
 export const UpdateServiceWorkflowRequestSchema: GenMessage<UpdateServiceWorkflowRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_service_service_routes_service, 4);
+  messageDesc(file_tasks_service_service_routes_service, 5);
 
 /**
  * @generated from message tasks.service.UpdateServiceWorkflowResponse
@@ -211,7 +243,7 @@ export type UpdateServiceWorkflowResponse = Message<"tasks.service.UpdateService
  * Use `create(UpdateServiceWorkflowResponseSchema)` to create a new message.
  */
 export const UpdateServiceWorkflowResponseSchema: GenMessage<UpdateServiceWorkflowResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_service_service_routes_service, 5);
+  messageDesc(file_tasks_service_service_routes_service, 6);
 
 /**
  * @generated from message tasks.service.ServiceRouteRule
@@ -242,7 +274,7 @@ export type ServiceRouteRule = Message<"tasks.service.ServiceRouteRule"> & {
  * Use `create(ServiceRouteRuleSchema)` to create a new message.
  */
 export const ServiceRouteRuleSchema: GenMessage<ServiceRouteRule> = /*@__PURE__*/
-  messageDesc(file_tasks_service_service_routes_service, 6);
+  messageDesc(file_tasks_service_service_routes_service, 7);
 
 /**
  * @generated from message tasks.service.GetServiceRoutesRequest
@@ -259,7 +291,7 @@ export type GetServiceRoutesRequest = Message<"tasks.service.GetServiceRoutesReq
  * Use `create(GetServiceRoutesRequestSchema)` to create a new message.
  */
 export const GetServiceRoutesRequestSchema: GenMessage<GetServiceRoutesRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_service_service_routes_service, 7);
+  messageDesc(file_tasks_service_service_routes_service, 8);
 
 /**
  * @generated from message tasks.service.GetServiceRoutesResponse
@@ -286,7 +318,7 @@ export type GetServiceRoutesResponse = Message<"tasks.service.GetServiceRoutesRe
  * Use `create(GetServiceRoutesResponseSchema)` to create a new message.
  */
 export const GetServiceRoutesResponseSchema: GenMessage<GetServiceRoutesResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_service_service_routes_service, 8);
+  messageDesc(file_tasks_service_service_routes_service, 9);
 
 /**
  * @generated from message tasks.service.UpdateServiceRoutesRequest
@@ -317,7 +349,7 @@ export type UpdateServiceRoutesRequest = Message<"tasks.service.UpdateServiceRou
  * Use `create(UpdateServiceRoutesRequestSchema)` to create a new message.
  */
 export const UpdateServiceRoutesRequestSchema: GenMessage<UpdateServiceRoutesRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_service_service_routes_service, 9);
+  messageDesc(file_tasks_service_service_routes_service, 10);
 
 /**
  * @generated from message tasks.service.UpdateServiceRoutesResponse
@@ -344,7 +376,7 @@ export type UpdateServiceRoutesResponse = Message<"tasks.service.UpdateServiceRo
  * Use `create(UpdateServiceRoutesResponseSchema)` to create a new message.
  */
 export const UpdateServiceRoutesResponseSchema: GenMessage<UpdateServiceRoutesResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_service_service_routes_service, 10);
+  messageDesc(file_tasks_service_service_routes_service, 11);
 
 /**
  * @generated from service tasks.service.ServiceRoutesService
