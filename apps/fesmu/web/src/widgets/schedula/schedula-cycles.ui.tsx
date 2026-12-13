@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { ConnectError } from "@connectrpc/connect";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -7,7 +6,6 @@ import type { Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type { Cycle, CycleBusyDay, CyclesFetchRequest, CyclesFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { CommonFilterSelect } from "@/shared/components/filter";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
-import { ROUTE } from "@/shared/config/path";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -16,7 +14,7 @@ import { SchedulaDateField } from "./schedula-date-field.ui";
 import { schedulaClient } from "./schedula.api";
 import { usePlannerQuery } from "./schedula-planner.fn";
 import { audienceName, departments, removalAssignmentWarning, workloadAudienceFilter } from "./schedula-planner.utils";
-import { addDays, eventRoomsLabel, eventTime, isSunday, readTime, scheduleDate, timeLabel, today, workloadFacultyFilter, workloadSearch } from "./schedula.utils";
+import { addDays, eventRoomsLabel, eventTime, isSunday, readTime, scheduleDate, timeLabel, today, workloadFacultyFilter } from "./schedula.utils";
 import { workloadRemaining } from "./schedula-lecture.utils";
 import { availableCycleStarts, availableCycleWorkload, cycleDateRange, cycleDates, cycleDayStart, cycleGroupBlocker, cyclePlanAt, cycleWorkloadKey, maxCycleHours, type CycleTimingPlan } from "./schedula-cycles.utils";
 import { SchedulaCycleDepartment } from "./schedula-cycle-department.ui";
@@ -68,7 +66,6 @@ export function SchedulaCycles({ params, update, departmentId, allowed }: {
             <div className="stage-tools">
                 {terms.length > 0 && <CommonFilterSelect compact searchable label="Семестр" value={term?.id} options={terms.map(t => ({ value: t.id, label: t.name }))}
                     onChange={cycleTerm => update({ cycleTerm: cycleTerm ?? "", cycleWorkload: "", cycle: "" })} />}
-                {departmentId === undefined && term && <Link to={{ pathname: ROUTE.SCHEDULA_WORKLOAD, search: workloadSearch("", term.id) }}>Реестр нагрузки</Link>}
                 {departmentId !== undefined && allowed.length > 1 && <CommonFilterSelect compact searchable label="Кафедра" value={String(departmentId)}
                     options={departments.filter(d => allowed.includes(d.value)).map(d => ({ value: String(d.value), label: d.label }))}
                     onChange={dep => update({ cycleDepartment: dep ?? "", cycle: "" })} />}

@@ -13,6 +13,7 @@ interface NavItem {
     roles?: UserRole[];
     /** And/or only with one of these rights (ADMIN has all). */
     permissions?: string[];
+    end?: boolean;
 }
 
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
@@ -44,9 +45,10 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     {
         label: "Учёба",
         items: [
-            { title: "Календарь занятий", url: ROUTE.SCHEDULA, icon: CalendarDaysIcon },
+            { title: "Календарь занятий", url: ROUTE.SCHEDULA, icon: CalendarDaysIcon, end: true },
             { title: "Отзывы о занятиях", url: ROUTE.SCHEDULA_FEEDBACK, icon: FileTextIcon, permissions: permsFor(PermissionSection.SCHEDULE_FEEDBACK) },
             { title: "Шахматка", url: ROUTE.SCHEDULA_PLANNER, icon: CalendarRangeIcon, permissions: [...permsFor(PermissionSection.SCHEDULE_DRAFTS), ...permsFor(PermissionSection.SCHEDULE_ASSIGNMENTS)] },
+            { title: "Реестр нагрузки", url: ROUTE.SCHEDULA_WORKLOAD, icon: ClipboardListIcon, permissions: permsFor(PermissionSection.SCHEDULE_DRAFTS), end: true },
             { title: "Дисциплины кафедр", url: ROUTE.SCHEDULA_SUBJECTS, icon: BookOpenTextIcon, permissions: permsFor(PermissionSection.SCHEDULE_CATALOG, PermissionAction.POST) },
             { title: "Расписание групп (легаси)", url: ROUTE.STUDY.SCHEDULE, icon: CalendarDaysIcon, permissions: permsFor(PermissionSection.SCHEDULE) },
             // Страница доступна всем вошедшим: halls.post открывает общее

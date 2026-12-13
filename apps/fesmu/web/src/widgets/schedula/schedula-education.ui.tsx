@@ -21,7 +21,7 @@ import { schedulaClient } from "./schedula.api";
 import { useSchedulaWorkload } from "./schedula.fn";
 import { usePlannerQuery } from "./schedula-planner.fn";
 import { audienceName, departments, eventTime, placementDateLabel, placementGapRows, readRhythm, removalAssignmentWarning, roomCapacityLabel, weekdays, weekName, weeks, windowLength, workloadAudienceFilter } from "./schedula-planner.utils";
-import { dateLabel, eventTypes, readTime, roomLabel, scheduleDate, timeLabel, today, workloadDragType, workloadFacultyFilter, workloadSearch } from "./schedula.utils";
+import { dateLabel, eventTypes, readTime, roomLabel, scheduleDate, timeLabel, today, workloadDragType, workloadFacultyFilter } from "./schedula.utils";
 import { SchedulaLecture } from "./schedula-lecture.ui";
 import { selectedLectureRows, workloadRemaining } from "./schedula-lecture.utils";
 import { customPlacementStart, selectedPlacementDates, shouldRefreshPlacement } from "./schedula-placement.utils";
@@ -103,7 +103,6 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
             <div className="stage-tools">
                 {canEditCatalog && <Link to={ROUTE.SCHEDULA_TERMS}>Семестры и праздники</Link>}
                 <SchedulaRemote initialDate={params.get("from") ?? today()} canPublish={canPublish} onSaved={reload} />
-                <Link state={{ termId: term?.id, plannerItemId: selected?.id }} to={{ pathname: ROUTE.SCHEDULA_WORKLOAD, search: workloadSearch(params.toString(), term?.id) }}>Реестр нагрузки</Link>
             </div></div>
         {catalog?.error || state?.error ? <CommonServiceError service="schedula" hint={catalog?.error ?? state?.error}
             onRetry={catalog?.error ? () => setVersion(v => v + 1) : reload} /> :

@@ -9,14 +9,13 @@ import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
 import { ArrowLeftIcon, PlusIcon } from "lucide-react";
-import { Link, NavLink, useLocation, useMatch, useNavigate } from "react-router-dom";
+import { Link, useLocation, useMatch, useNavigate } from "react-router-dom";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { CommonFilterSelect, CommonPagination, usePagination } from "@/shared/components/filter";
 import { ROUTE } from "@/shared/config/path";
 import { usePlanningDesktop, useSchedulaWorkload } from "./schedula.fn";
 import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
 import { schedulaClient } from "./schedula.api";
-import { cn } from "@/shared/lib/utils";
 import { SchedulaSubjects } from "./schedula-subjects.ui";
 import { SchedulaCoursePlans } from "./schedula-course-plans.ui";
 import { SchedulaDeleteButton } from "./schedula-delete.ui";
@@ -42,7 +41,7 @@ function classCount(hours: number, perClass: number) {
 
 export function SchedulaWorkload() {
     const planningDesktop = usePlanningDesktop();
-    const { search, state } = useLocation();
+    const { search } = useLocation();
     const subjectsPage = !!useMatch(ROUTE.SCHEDULA_SUBJECTS);
     const projection = subjectsPage ? CatalogProjection.SUBJECTS : CatalogProjection.WORKLOAD;
     const [loaded, setResult] = useState<{ projection: CatalogProjection; catalog?: CatalogFetchResponse; error?: string }>();
@@ -63,26 +62,16 @@ export function SchedulaWorkload() {
     const terms = catalog?.catalog?.terms ?? [];
     const term = terms.find((item) => item.id === params.get("workload"))
         ?? terms.find((item) => item.dateFrom <= date && date <= item.dateTo) ?? terms.at(-1);
-    const termId = term?.id ?? params.get("workload") ?? state?.termId;
+    const termId = term?.id ?? params.get("workload") ?? undefined;
     const selectedRowId = params.get("workloadItem");
-    const returnItemId = selectedRowId ?? (state?.termId === termId ? state?.plannerItemId : undefined);
-
-    const registrySearch = workloadSearch(search, termId, selectedRowId ?? undefined);
     const refreshCatalog = () => setVersion((value) => value + 1);
     return <main data-schedula className="min-w-0 space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">{subjectsPage ? "Дисциплины кафедр" : "Реестр нагрузки"}</h1>
             <Button variant="outline" size="sm" asChild>
-                <Link state={state?.termId === termId && state?.plannerItemId === returnItemId ? state : undefined}
-                    to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, termId, returnItemId) }}><ArrowLeftIcon />К шахматке</Link>
+                <Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, termId, selectedRowId ?? undefined) }}><ArrowLeftIcon />К шахматке</Link>
             </Button>
         </header>
-        <nav aria-label="Реестр нагрузки" className="flex flex-wrap gap-x-4 border-b">
-            {[[ROUTE.SCHEDULA_WORKLOAD, "Нагрузка"], [ROUTE.SCHEDULA_SUBJECTS, "Дисциплины кафедр"]].map(([path, label]) =>
-                <NavLink key={path} to={{ pathname: path, search: registrySearch }} end state={state}
-                    className={({ isActive }) => cn("border-b-2 px-1 py-2 text-sm font-medium hover:text-foreground",
-                        isActive ? "border-primary text-foreground" : "border-transparent text-muted-foreground")}>{label}</NavLink>)}
-        </nav>
         {!planningDesktop ? <SchedulaDesktopNotice /> : <CommonControlState isLoading={!result} isError={!!error} isEmpty={!subjectsPage && !term}
             error={<CommonServiceError service="schedula" hint={error} onRetry={() => { setResult(undefined); refreshCatalog(); }} />}
             empty={<p className="text-sm text-muted-foreground">Нет настроенных семестров.</p>}>

@@ -19,8 +19,6 @@ import { visibleGroups } from "./nav";
 import { TooltipProvider } from "@/shared/ui/tooltip";
 import { useUserProvider } from "@/features/provider/user.provider";
 
-const schedulePaths = [ROUTE.SCHEDULA, ROUTE.SCHEDULA_WORKLOAD, ROUTE.SCHEDULA_SUBJECTS];
-
 export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
     const location = useLocation();
     const hasRole = useUserProvider((s) => s.hasRole);
@@ -28,7 +26,6 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
     const profile = useUserProvider((s) => s.profile);
 
     const groups = visibleGroups(hasRole, hasPermission);
-    const hasSubjectsLink = groups.some(({ items }) => items.some(({ url }) => url === ROUTE.SCHEDULA_SUBJECTS));
     const userName = profile ? `${profile.lastName} ${profile.firstName}`.trim() || profile.username : "";
 
     return (
@@ -59,9 +56,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
                         <SidebarMenu>
                             {group.items.map((item) => (
                                 <SidebarMenuItem key={item.url}>
-                                    <SidebarMenuButton asChild isActive={item.url === ROUTE.SCHEDULA
-                                        ? schedulePaths.some((path) => (path !== ROUTE.SCHEDULA_SUBJECTS || !hasSubjectsLink) && matchPath(path, location.pathname))
-                                        : !!matchPath({ path: item.url, end: item.url === ROUTE.USER.INFRASTRUCTURE }, location.pathname)} tooltip={item.title}>
+                                    <SidebarMenuButton asChild isActive={!!matchPath({ path: item.url, end: item.end ?? item.url === ROUTE.USER.INFRASTRUCTURE }, location.pathname)} tooltip={item.title}>
                                         <Link to={item.url}>
                                             <item.icon className="size-4" />
                                             <span>{item.title}</span>

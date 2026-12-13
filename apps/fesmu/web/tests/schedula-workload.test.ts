@@ -78,6 +78,7 @@ test("the regular planner previews a senior-course lecture and excludes a junior
         update() {}, canPublish: false, canEditCatalog: false,
     })));
     const html = render("shared", "shared");
+    assert.doesNotMatch(html, /Реестр нагрузки/);
     assert.match(html, /401, 402/);
     assert.doesNotMatch(html, /junior-cycle/);
     assert.match(html, /Остаток 6 ак\. ч\./);
