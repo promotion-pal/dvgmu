@@ -6,7 +6,7 @@ import type { Event, Room, ScheduleFilterSchema } from "@fesmu/contract/schedula
 import type { ChangeOptionsFetchResponse, CatalogFetchResponse, PublicScheduleFetchResponse, ScheduleFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { urlCodec, useUrlState, type UrlStateSchema } from "@/features/lib/url-state";
 import { schedulaClient } from "./schedula.api";
-import { addDays, calendarAudiencesCodec, calendarRoomIdsCodec, calendarWeekDates, calendarWeekPage, mobileCalendarRange, scheduleDate, type CalendarAudience } from "./schedula.utils";
+import { addDays, calendarAudiencesCodec, calendarRoomIdsCodec, calendarViews, calendarWeekDates, calendarWeekPage, mobileCalendarRange, scheduleDate, type CalendarAudience, type CalendarView } from "./schedula.utils";
 import { workloadWithRemainingFirst } from "./schedula-lecture.utils";
 
 const desktopQuery = "(min-width: 64rem)";
@@ -50,7 +50,7 @@ interface FilterState {
     roomId?: string;
     roomIds?: string[];
     type?: number;
-    view?: "mine" | "transfers" | "groups" | "all";
+    view?: CalendarView;
     tab?: "requests" | "slots";
     layout?: "grid" | "list";
 }
@@ -72,7 +72,7 @@ const filterSchema: UrlStateSchema<FilterState> = {
     roomId: { key: "room", codec: urlCodec.text },
     roomIds: { key: "rooms", codec: calendarRoomIdsCodec },
     type: { key: "type", codec: urlCodec.integer },
-    view: { key: "view", codec: urlCodec.oneOf(["mine", "transfers", "groups", "all"]) },
+    view: { key: "view", codec: urlCodec.oneOf(calendarViews) },
     tab: { key: "tab", codec: urlCodec.oneOf(["requests", "slots"]) },
     layout: { key: "layout", codec: urlCodec.oneOf(["grid", "list"]) },
 };
@@ -167,7 +167,7 @@ function useCalendarPages(query: CalendarQuery, version: number, userId?: string
     };
 }
 
-export function useSchedula(publicView: boolean, defaultPersonal: boolean, personalTabs: boolean, groupOnly: boolean, filtersOpen: boolean, today: string, mobile: boolean, userId?: string) {
+export function useSchedula(publicView: boolean, defaultPersonal: boolean, personalRole: "student" | "teacher" | undefined, groupOnly: boolean, filtersOpen: boolean, today: string, mobile: boolean, userId?: string) {
     const [filter, setFilter] = useUrlState(filterSchema, defaultFilter);
     const [version, setVersion] = useState(0);
     const [direct, setDirect] = useState<{ key: object; version: number; value: PrivateCalendar | ScheduleError |
@@ -176,15 +176,16 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
     const [catalogError, setCatalogError] = useState<ConnectError>();
     const [audiences, setAudiences] = useState<AudienceState>();
     const [publicFilters, setPublicFilters] = useState<{ key: string; options?: PublicScheduleFetchResponse; groups?: Map<string, Set<string>>; error?: ConnectError }>();
-    const groupView = groupOnly || personalTabs && filter.view === "groups";
-    const movesView = personalTabs && filter.view === "transfers";
+    const groupView = groupOnly || !!personalRole && filter.view === "groups";
+    const upcoming = personalRole && (filter.view === "transfers" || personalRole === "student" && filter.view === "makeups")
+        ? filter.view : undefined;
     const requestsView = !publicView && filter.tab === "requests";
     const workspaceView = !publicView && !!filter.tab;
-    const personal = !publicView && !groupView && (movesView || (!filter.group && !filter.audiences && !filter.course &&
+    const personal = !publicView && !groupView && (!!upcoming || (!filter.group && !filter.audiences && !filter.course &&
         (filter.view === "mine" || (filter.view !== "all" && defaultPersonal))));
-    const range = mobile && !movesView ? mobileCalendarRange(today, filter.dateFrom, filter.dateTo, filter.layout === "list") :
+    const range = mobile && !upcoming ? mobileCalendarRange(today, filter.dateFrom, filter.dateTo, filter.layout === "list") :
         { dateFrom: filter.dateFrom ?? filter.dateTo, dateTo: filter.dateTo };
-    const pagedCalendar = !publicView && !movesView && !workspaceView;
+    const pagedCalendar = !publicView && !upcoming && !workspaceView;
     const page = pagedCalendar ? calendarWeekPage(today, range.dateFrom, range.dateTo, filter.week ?? filter.day) : undefined;
     const { dateFrom, dateTo } = page ?? range;
     const audienceKey = JSON.stringify([dateFrom, dateTo, publicView, groupView, userId, version]);
@@ -203,8 +204,8 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
         personal, byGroup: groupView, includeDrafts: !personal && !groupView, includeGroupOptions: !groupView,
     }), [publicView, audienceParam, group, subgroup, course, instructorId, subjectId, siteId, roomId, roomParam, type, personal, groupView]);
     const { page: loadedPage, controls: previousControls } = useCalendarPages(query, version, userId, page?.start);
-    const directKey = useMemo(() => ({ filter: { ...query.filter, dateFrom, dateTo }, publicView, movesView, workspaceView, userId }),
-        [dateFrom, dateTo, movesView, publicView, query, workspaceView, userId]);
+    const directKey = useMemo(() => ({ filter: { ...query.filter, dateFrom, dateTo }, publicView, upcoming, workspaceView, userId }),
+        [dateFrom, dateTo, upcoming, publicView, query, workspaceView, userId]);
 
     useEffect(() => {
         if (pagedCalendar) return;
@@ -214,7 +215,11 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
                 const options = { signal: controller.signal };
                 const value = directKey.publicView ?
                     { kind: "public" as const, result: await schedulaClient.publicScheduleFetch({ filter: directKey.filter, omitFilterOptions: true }, options) } :
-                    { kind: "private" as const, result: await schedulaClient.scheduleFetch({ capabilitiesOnly: directKey.workspaceView, upcomingMoves: directKey.movesView }, options) };
+                    { kind: "private" as const, result: await schedulaClient.scheduleFetch({
+                        capabilitiesOnly: directKey.workspaceView,
+                        upcomingMoves: directKey.upcoming === "transfers",
+                        upcomingMakeups: directKey.upcoming === "makeups",
+                    }, options) };
                 if (!controller.signal.aborted) setDirect({ key: directKey, version, value });
             } catch (cause) {
                 if (!controller.signal.aborted) setDirect({ key: directKey, version, value: { kind: "error", error: ConnectError.from(cause) } });
@@ -234,7 +239,7 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
     }, [dateFrom, dateTo, direct, directKey, loadedPage, pagedCalendar, version]);
     const controls = state?.kind === "private" ? calendarControls(state.result) : pagedCalendar ? previousControls : undefined;
     const managesSchedule = !!controls?.canManage;
-    const loadCatalog = managesSchedule && (workspaceView ? !requestsView && state?.kind === "private" && state.result.canSearchSlots : !movesView);
+    const loadCatalog = managesSchedule && (workspaceView ? !requestsView && state?.kind === "private" && state.result.canSearchSlots : !upcoming);
     useEffect(() => {
         if (!loadCatalog) return;
         const controller = new AbortController();
@@ -268,7 +273,7 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
         return () => controller.abort();
     }, [audienceKey, currentPublicFilters, dateFrom, dateTo, filtersOpen, publicView]);
 
-    const loadAudiences = !publicView && !requestsView && !movesView && !groupView && filtersOpen && (!defaultPersonal || loadCatalog);
+    const loadAudiences = !publicView && !requestsView && !upcoming && !groupView && filtersOpen && (!defaultPersonal || loadCatalog);
     const listedAudiences = useMemo<AudienceState | undefined>(() => {
         if (state?.kind !== "private" || !pagedCalendar || !(groupView || state.result.groupOptionsIncluded)) return;
         const { groupOptions, subgroupOptions, roomOptions } = state.result;
@@ -310,7 +315,7 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
     }, [audienceKey, currentAudiences, dateFrom, dateTo, loadAudiences, state]);
 
     return {
-        filter, setFilter, dateFrom, dateTo, range, page, version, groupView, movesView, personal, managesSchedule, controls, state,
+        filter, setFilter, dateFrom, dateTo, range, page, version, groupView, upcoming, personal, managesSchedule, controls, state,
         selectedAudiences: filter.audiences ?? (filter.group ? [{ group: filter.group, subgroup: filter.subgroup }] : []),
         catalog: loadCatalog ? catalog : undefined, catalogError: loadCatalog ? catalogError : undefined,
         groups: publicView ? currentPublicFilters?.groups : currentAudiences?.groups, roomOptions: currentAudiences?.rooms,

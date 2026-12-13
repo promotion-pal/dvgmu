@@ -81,7 +81,7 @@ func (s *Storage) PublicArchiveTerm(ctx context.Context, from, to time.Time, ter
 
 func publicArchiveWindow(query *gorm.DB, from, to time.Time, termIDs []string) *gorm.DB {
 	return calendarEventsInRange(query, from, to, false).
-		Where("events.term_id IN ? AND events.start_minute IS NOT NULL AND events.duration_minutes > 0 AND EXTRACT(ISODOW FROM events.date) <> 7", termIDs)
+		Where("events.subject_id IS NOT NULL AND events.term_id IN ? AND events.start_minute IS NOT NULL AND events.duration_minutes > 0 AND EXTRACT(ISODOW FROM events.date) <> 7", termIDs)
 }
 
 func (s *Storage) PublicArchiveEvents(ctx context.Context, from, to time.Time, termIDs []string, group string) ([]models.Event, error) {

@@ -113,6 +113,10 @@ func (c catalog) event(in *pb.EventInput) (models.Event, error) {
 		seen[key] = struct{}{}
 		e.Audiences = append(e.Audiences, a)
 	}
+	return c.withSlot(e, in, term)
+}
+
+func (c catalog) withSlot(e models.Event, in *pb.EventInput, term models.Term) (models.Event, error) {
 	if in.Date != "" {
 		d, err := date(in.Date)
 		if err != nil {

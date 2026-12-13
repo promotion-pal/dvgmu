@@ -9,7 +9,7 @@ import { Button } from "@/shared/ui/button";
 import { CollapsibleTrigger } from "@/shared/ui/collapsible";
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { addDays, calendarEventsByStart, changeTypes, dateLabel, eventDepartment, eventFields, eventRoomsLabel, eventStatuses, eventSubjectBorder, eventTime, eventTypes, isSunday, mobileCalendarRange, scheduleDate, scheduleDayInRange, timeLabel } from "./schedula.utils";
+import { addDays, calendarEventsByStart, changeTypes, dateLabel, eventDepartment, eventFields, eventRoomsLabel, eventStatuses, eventSubjectBorder, eventTime, eventTypes, isDepartmentMakeup, isSunday, mobileCalendarRange, scheduleDate, scheduleDayInRange, timeLabel } from "./schedula.utils";
 
 export type CalendarEvent = Event | PublicEvent;
 const lessonCountRules = new Intl.PluralRules("ru");
@@ -204,14 +204,16 @@ export function EventCard({ event, to, onOpen, hideAudience }: {
         ...courses.map((course) => `${course}-й курс`),
         ...groups.map(({ group, subgroup }) => subgroup ? `${group} (${subgroup})` : group),
     ].join(" · ");
+    const makeup = item && isDepartmentMakeup(item);
     const person = item && (item.instructorName || eventDepartment(item));
-    const title = event.subject?.name;
-    const instructor = person;
+    const title = makeup ? hideAudience && person : event.subject?.name;
+    const instructor = !(makeup && hideAudience) && person;
     const venue = remote ? "Дистанционно" : item ? eventRoomsLabel(item) : location;
     const subtitle = [instructor, venue].filter(Boolean).join(" · ");
     const room = item?.room;
     const shortVenue = room && !remote && !item.roomAllocations?.length ?
         [room.roomNumber ? `ауд. ${room.roomNumber}` : room.name, room.site?.name].filter(Boolean).join(" · ") : venue;
+    const warning = makeup && item.assignmentWarnings.join(" · ");
     const change = event.change !== ChangeType.REMOTE && event.status !== EventStatus.CANCELLED && changeTypes[event.change];
     const transfer = event.status === EventStatus.TRANSFER && date && dateLabel(date);
     const note = [transfer, change].filter(Boolean).join(" · ");
@@ -225,17 +227,17 @@ export function EventCard({ event, to, onOpen, hideAudience }: {
                 {status && <span className={cn("shrink-0 font-medium", event.status === EventStatus.CANCELLED && "text-destructive")}>{status}</span>}
                 {title && <span className="truncate">{eventTypes[kind]}</span>}
             </div>
-            <div className={cn("flex min-w-0 flex-col gap-0.5 text-muted-foreground empty:hidden", note && "@sm/list:flex-row @sm/list:gap-2")}>
+            <div className={cn("flex min-w-0 flex-col gap-0.5 text-muted-foreground empty:hidden", (note || warning) && "@sm/list:flex-row @sm/list:gap-2")}>
                 {audience && <p className="truncate">{audience}</p>}
                 {subtitle && <p title={subtitle} className={cn("truncate", remote && "text-primary")}>
                     <span className="hidden @sm/list:inline">{subtitle}</span>
                     <span className="@sm/list:hidden">
-                        {instructor && !note && shortVenue && <span className="block truncate">{instructor}</span>}
+                        {instructor && !note && !warning && shortVenue && <span className="block truncate">{instructor}</span>}
                         {shortVenue || instructor}
                     </span>
                 </p>}
             </div>
-            {note && <p className="truncate text-primary">{note}</p>}
+            {(warning || note) && <p className={cn("truncate", warning ? "text-destructive" : "text-primary")}>{warning || note}</p>}
         </div>
     </Link>;
 }

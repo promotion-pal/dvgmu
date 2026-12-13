@@ -32,6 +32,7 @@ service SchedulaService {
   rpc WorkloadSave(WorkloadSaveRequest) returns (WorkloadSaveResponse);
   rpc GroupWeekFetch(GroupWeekFetchRequest) returns (GroupWeekFetchResponse);
   rpc DepartmentBoardFetch(DepartmentBoardFetchRequest) returns (DepartmentBoardFetchResponse);
+  rpc DepartmentMakeup(DepartmentMakeupRequest) returns (DepartmentMakeupResponse);
   rpc DepartmentAssign(DepartmentAssignRequest) returns (DepartmentAssignResponse);
   rpc DepartmentRoomSave(DepartmentRoomSaveRequest) returns (DepartmentRoomSaveResponse);
   rpc DepartmentRoomReplace(DepartmentRoomReplaceRequest) returns (DepartmentRoomReplaceResponse);
@@ -229,6 +230,7 @@ message ScheduleFetchRequest {
   bool include_group_options = 7;
   bool compact_calendar = 8;
   bool transfers_in_range = 9;
+  bool upcoming_makeups = 10;
 }
 
 message ScheduleFetchResponse {
@@ -257,6 +259,7 @@ message ScheduleFetchResponse {
   repeated int32 assignment_departments = 23;
   bool compact_calendar = 24;
   repeated int32 cycle_departments = 25;
+  repeated contract.schedula.entity.Event upcoming_makeups = 26;
 }
 
 message CalendarEventFetchRequest {
@@ -858,6 +861,7 @@ message DepartmentBoardFetchRequest {
   bool terms_only = 4;
   bool omit_occupied = 5;
   string lesson_id = 6;
+  bool makeups_only = 7;
 }
 
 message ResourceOption {
@@ -894,6 +898,8 @@ message DepartmentBoardFetchResponse {
   repeated contract.schedula.entity.Instructor instructors = 4;
   repeated BusyInterval occupied = 5;
   repeated contract.schedula.entity.Event published_events = 6;
+  repeated contract.schedula.entity.Event makeups = 7;
+  repeated int32 academic_durations = 8;
 }
 
 message DepartmentAssignRequest {
@@ -927,3 +933,33 @@ message SubjectDeleteRequest {
 }
 
 message SubjectDeleteResponse {}
+
+message DepartmentMakeupRequest {
+  int32 department_id = 1;
+  string term_id = 2;
+  string instructor_id = 3;
+  string room_id = 4;
+  int32 start_week = 5;
+  contract.schedula.enum.Recurrence recurrence = 6;
+  int32 weekday = 7;
+  int32 start_minute = 8;
+  int32 hours = 9;
+  string confirmation = 10;
+  int32 grid_week = 12;
+  repeated int32 grid_starts = 13;
+}
+
+message MakeupDay {
+  string date = 1;
+  int32 week = 2;
+  repeated string busy_groups = 3;
+  string blocker = 4;
+  int32 start_minute = 5;
+}
+
+message DepartmentMakeupResponse {
+  repeated string groups = 1;
+  repeated MakeupDay days = 2;
+  string confirmation = 3;
+  int32 duration_minutes = 4;
+}

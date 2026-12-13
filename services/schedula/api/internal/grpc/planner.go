@@ -57,6 +57,18 @@ func (h *Handler) DepartmentBoardFetch(ctx context.Context, req *connect.Request
 	return connect.NewResponse(out), nil
 }
 
+func (h *Handler) DepartmentMakeup(ctx context.Context, req *connect.Request[rpc.DepartmentMakeupRequest]) (*connect.Response[rpc.DepartmentMakeupResponse], error) {
+	teachers, err := h.boardInstructors(ctx, req.Msg.DepartmentId)
+	if err != nil {
+		return nil, err
+	}
+	result, err := h.service.DepartmentMakeup(ctx, req.Msg, actorFromContext(ctx), teachers)
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(result), nil
+}
+
 func (h *Handler) DepartmentAssign(ctx context.Context, req *connect.Request[rpc.DepartmentAssignRequest]) (*connect.Response[rpc.DepartmentAssignResponse], error) {
 	teachers, err := h.boardInstructors(ctx, req.Msg.Board.GetDepartmentId())
 	if err != nil {

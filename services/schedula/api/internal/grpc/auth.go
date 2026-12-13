@@ -104,7 +104,7 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 		}
 	}
 	actor.CanFindSlots = actor.CanEdit || can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_TESTING, false)
-	if procedure == schedulaconnect.SchedulaServiceScheduleFetchProcedure && schedule.GetByGroup() && !schedule.GetUpcomingMoves() {
+	if procedure == schedulaconnect.SchedulaServiceScheduleFetchProcedure && schedule.GetByGroup() && !schedule.GetUpcomingMoves() && !schedule.GetUpcomingMakeups() {
 		return actor, nil
 	}
 	if procedure == schedulaconnect.SchedulaServiceFeedbackFetchProcedure {
@@ -120,7 +120,7 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 		!actor.CanFindSlots && !can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE, false) {
 		if len(actor.AssignmentDepartments) > 0 {
 			switch procedure {
-			case schedulaconnect.SchedulaServiceScheduleFetchProcedure, schedulaconnect.SchedulaServiceDepartmentBoardFetchProcedure, schedulaconnect.SchedulaServiceDepartmentAssignProcedure,
+			case schedulaconnect.SchedulaServiceScheduleFetchProcedure, schedulaconnect.SchedulaServiceDepartmentBoardFetchProcedure, schedulaconnect.SchedulaServiceDepartmentAssignProcedure, schedulaconnect.SchedulaServiceDepartmentMakeupProcedure,
 				schedulaconnect.SchedulaServiceCyclesFetchProcedure, schedulaconnect.SchedulaServiceCycleAssignProcedure,
 				schedulaconnect.SchedulaServiceChangeCreateProcedure, schedulaconnect.SchedulaServiceChangeOptionsFetchProcedure, schedulaconnect.SchedulaServiceChangeQueueFetchProcedure:
 				actor.ChangeReviewOnly = true
@@ -142,7 +142,7 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 	}
 	feedback := procedure == schedulaconnect.SchedulaServiceFeedbackStatusFetchProcedure ||
 		procedure == schedulaconnect.SchedulaServiceFeedbackSubmitProcedure
-	if student && (feedback || schedule != nil && !schedule.CapabilitiesOnly && (schedule.UpcomingMoves || !schedule.ByGroup)) {
+	if student && (feedback || schedule != nil && !schedule.CapabilitiesOnly && (schedule.UpcomingMoves || schedule.UpcomingMakeups || !schedule.ByGroup)) {
 		groups, err := studentGroups(ctx, directory, id)
 		if err != nil {
 			return service.Actor{}, err

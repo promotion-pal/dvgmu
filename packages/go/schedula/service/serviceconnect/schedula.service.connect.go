@@ -108,6 +108,9 @@ const (
 	// SchedulaServiceDepartmentBoardFetchProcedure is the fully-qualified name of the SchedulaService's
 	// DepartmentBoardFetch RPC.
 	SchedulaServiceDepartmentBoardFetchProcedure = "/contract.schedula.service.SchedulaService/DepartmentBoardFetch"
+	// SchedulaServiceDepartmentMakeupProcedure is the fully-qualified name of the SchedulaService's
+	// DepartmentMakeup RPC.
+	SchedulaServiceDepartmentMakeupProcedure = "/contract.schedula.service.SchedulaService/DepartmentMakeup"
 	// SchedulaServiceDepartmentAssignProcedure is the fully-qualified name of the SchedulaService's
 	// DepartmentAssign RPC.
 	SchedulaServiceDepartmentAssignProcedure = "/contract.schedula.service.SchedulaService/DepartmentAssign"
@@ -209,6 +212,7 @@ type SchedulaServiceClient interface {
 	WorkloadSave(context.Context, *connect.Request[service.WorkloadSaveRequest]) (*connect.Response[service.WorkloadSaveResponse], error)
 	GroupWeekFetch(context.Context, *connect.Request[service.GroupWeekFetchRequest]) (*connect.Response[service.GroupWeekFetchResponse], error)
 	DepartmentBoardFetch(context.Context, *connect.Request[service.DepartmentBoardFetchRequest]) (*connect.Response[service.DepartmentBoardFetchResponse], error)
+	DepartmentMakeup(context.Context, *connect.Request[service.DepartmentMakeupRequest]) (*connect.Response[service.DepartmentMakeupResponse], error)
 	DepartmentAssign(context.Context, *connect.Request[service.DepartmentAssignRequest]) (*connect.Response[service.DepartmentAssignResponse], error)
 	DepartmentRoomSave(context.Context, *connect.Request[service.DepartmentRoomSaveRequest]) (*connect.Response[service.DepartmentRoomSaveResponse], error)
 	DepartmentRoomReplace(context.Context, *connect.Request[service.DepartmentRoomReplaceRequest]) (*connect.Response[service.DepartmentRoomReplaceResponse], error)
@@ -396,6 +400,12 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(schedulaServiceMethods.ByName("DepartmentBoardFetch")),
 			connect.WithClientOptions(opts...),
 		),
+		departmentMakeup: connect.NewClient[service.DepartmentMakeupRequest, service.DepartmentMakeupResponse](
+			httpClient,
+			baseURL+SchedulaServiceDepartmentMakeupProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("DepartmentMakeup")),
+			connect.WithClientOptions(opts...),
+		),
 		departmentAssign: connect.NewClient[service.DepartmentAssignRequest, service.DepartmentAssignResponse](
 			httpClient,
 			baseURL+SchedulaServiceDepartmentAssignProcedure,
@@ -570,6 +580,7 @@ type schedulaServiceClient struct {
 	workloadSave          *connect.Client[service.WorkloadSaveRequest, service.WorkloadSaveResponse]
 	groupWeekFetch        *connect.Client[service.GroupWeekFetchRequest, service.GroupWeekFetchResponse]
 	departmentBoardFetch  *connect.Client[service.DepartmentBoardFetchRequest, service.DepartmentBoardFetchResponse]
+	departmentMakeup      *connect.Client[service.DepartmentMakeupRequest, service.DepartmentMakeupResponse]
 	departmentAssign      *connect.Client[service.DepartmentAssignRequest, service.DepartmentAssignResponse]
 	departmentRoomSave    *connect.Client[service.DepartmentRoomSaveRequest, service.DepartmentRoomSaveResponse]
 	departmentRoomReplace *connect.Client[service.DepartmentRoomReplaceRequest, service.DepartmentRoomReplaceResponse]
@@ -721,6 +732,11 @@ func (c *schedulaServiceClient) DepartmentBoardFetch(ctx context.Context, req *c
 	return c.departmentBoardFetch.CallUnary(ctx, req)
 }
 
+// DepartmentMakeup calls contract.schedula.service.SchedulaService.DepartmentMakeup.
+func (c *schedulaServiceClient) DepartmentMakeup(ctx context.Context, req *connect.Request[service.DepartmentMakeupRequest]) (*connect.Response[service.DepartmentMakeupResponse], error) {
+	return c.departmentMakeup.CallUnary(ctx, req)
+}
+
 // DepartmentAssign calls contract.schedula.service.SchedulaService.DepartmentAssign.
 func (c *schedulaServiceClient) DepartmentAssign(ctx context.Context, req *connect.Request[service.DepartmentAssignRequest]) (*connect.Response[service.DepartmentAssignResponse], error) {
 	return c.departmentAssign.CallUnary(ctx, req)
@@ -869,6 +885,7 @@ type SchedulaServiceHandler interface {
 	WorkloadSave(context.Context, *connect.Request[service.WorkloadSaveRequest]) (*connect.Response[service.WorkloadSaveResponse], error)
 	GroupWeekFetch(context.Context, *connect.Request[service.GroupWeekFetchRequest]) (*connect.Response[service.GroupWeekFetchResponse], error)
 	DepartmentBoardFetch(context.Context, *connect.Request[service.DepartmentBoardFetchRequest]) (*connect.Response[service.DepartmentBoardFetchResponse], error)
+	DepartmentMakeup(context.Context, *connect.Request[service.DepartmentMakeupRequest]) (*connect.Response[service.DepartmentMakeupResponse], error)
 	DepartmentAssign(context.Context, *connect.Request[service.DepartmentAssignRequest]) (*connect.Response[service.DepartmentAssignResponse], error)
 	DepartmentRoomSave(context.Context, *connect.Request[service.DepartmentRoomSaveRequest]) (*connect.Response[service.DepartmentRoomSaveResponse], error)
 	DepartmentRoomReplace(context.Context, *connect.Request[service.DepartmentRoomReplaceRequest]) (*connect.Response[service.DepartmentRoomReplaceResponse], error)
@@ -1050,6 +1067,12 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		SchedulaServiceDepartmentBoardFetchProcedure,
 		svc.DepartmentBoardFetch,
 		connect.WithSchema(schedulaServiceMethods.ByName("DepartmentBoardFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceDepartmentMakeupHandler := connect.NewUnaryHandler(
+		SchedulaServiceDepartmentMakeupProcedure,
+		svc.DepartmentMakeup,
+		connect.WithSchema(schedulaServiceMethods.ByName("DepartmentMakeup")),
 		connect.WithHandlerOptions(opts...),
 	)
 	schedulaServiceDepartmentAssignHandler := connect.NewUnaryHandler(
@@ -1248,6 +1271,8 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceGroupWeekFetchHandler.ServeHTTP(w, r)
 		case SchedulaServiceDepartmentBoardFetchProcedure:
 			schedulaServiceDepartmentBoardFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceDepartmentMakeupProcedure:
+			schedulaServiceDepartmentMakeupHandler.ServeHTTP(w, r)
 		case SchedulaServiceDepartmentAssignProcedure:
 			schedulaServiceDepartmentAssignHandler.ServeHTTP(w, r)
 		case SchedulaServiceDepartmentRoomSaveProcedure:
@@ -1403,6 +1428,10 @@ func (UnimplementedSchedulaServiceHandler) GroupWeekFetch(context.Context, *conn
 
 func (UnimplementedSchedulaServiceHandler) DepartmentBoardFetch(context.Context, *connect.Request[service.DepartmentBoardFetchRequest]) (*connect.Response[service.DepartmentBoardFetchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.DepartmentBoardFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) DepartmentMakeup(context.Context, *connect.Request[service.DepartmentMakeupRequest]) (*connect.Response[service.DepartmentMakeupResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.DepartmentMakeup is not implemented"))
 }
 
 func (UnimplementedSchedulaServiceHandler) DepartmentAssign(context.Context, *connect.Request[service.DepartmentAssignRequest]) (*connect.Response[service.DepartmentAssignResponse], error) {

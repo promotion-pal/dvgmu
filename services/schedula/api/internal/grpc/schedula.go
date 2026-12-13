@@ -40,7 +40,7 @@ func (h *Handler) ScheduleFetch(ctx context.Context, req *connect.Request[rpc.Sc
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
-	if err := h.nameCalendarInstructors(ctx, slices.Concat(result.Events, result.Transfers, result.UpcomingMoves)); err != nil {
+	if err := h.nameCalendarInstructors(ctx, slices.Concat(result.Events, result.Transfers, result.UpcomingMoves, result.UpcomingMakeups)); err != nil {
 		return nil, err
 	}
 	return connect.NewResponse(result), nil

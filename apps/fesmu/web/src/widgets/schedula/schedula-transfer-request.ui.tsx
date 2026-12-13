@@ -13,7 +13,7 @@ import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
 import { schedulaClient } from "./schedula.api";
 import { useChangeOptions } from "./schedula.fn";
-import { changeTypes, dateLabel, eventRoomsLabel, eventTime, readTime, roomLabel, skipSunday, timeLabel, transferAlternatives } from "./schedula.utils";
+import { changeTypes, dateLabel, eventRoomsLabel, eventTime, isDepartmentMakeup, readTime, roomLabel, skipSunday, timeLabel, transferAlternatives } from "./schedula.utils";
 import { SchedulaSelect } from "./schedula-select.ui";
 
 
@@ -57,6 +57,7 @@ function TransferFields({ event, departmentId, seriesDates = [], onSubmitted, on
     onSubmitted: () => void; onCancel: () => void; onRefresh: () => void;
 }) {
     const details = event.details;
+    const makeup = isDepartmentMakeup(event);
     const [type, setType] = useState(ChangeType.MOVE);
     const [date, setDate] = useState(details?.date ?? "");
     const [start, setStart] = useState<number>();
@@ -114,7 +115,7 @@ function TransferFields({ event, departmentId, seriesDates = [], onSubmitted, on
                 instructorId: type === ChangeType.INSTRUCTOR ? instructorId : undefined,
             });
             if (result.change) {
-                toast.success("Заявка отправлена на согласование");
+                toast.success(makeup ? "Заявка отправлена на кафедру" : "Заявка отправлена на согласование");
                 onSubmitted();
             } else {
                 setIssues(result.issues);
@@ -130,8 +131,9 @@ function TransferFields({ event, departmentId, seriesDates = [], onSubmitted, on
     return <form className="space-y-3" onSubmit={(form) => void submit(form)}>
         {seriesDates.length > 1 && <SchedulaSeriesDates dates={seriesDates} />}
         <p className="text-sm text-muted-foreground">{seriesDates.length > 1 ? "Исходный слот" : "Сейчас"} · {originalTime(event)} · {eventRoomsLabel(event)}</p>
+        {makeup && <p className="text-sm">Перенос согласует только кафедра. Остальные даты отработок сохранятся.</p>}
         {!departmentId && <SchedulaSelect label="Что изменить" value={type} onChange={(value) => { setType(value); resetOptions(); }} disabled={busy}
-            options={[ChangeType.MOVE, ChangeType.ROOM, ChangeType.INSTRUCTOR, ChangeType.CANCEL]
+            options={(makeup ? [ChangeType.MOVE, ChangeType.ROOM] : [ChangeType.MOVE, ChangeType.ROOM, ChangeType.INSTRUCTOR, ChangeType.CANCEL])
                 .filter(value => !event.lectureHallAssigned || value !== ChangeType.ROOM).map((value) => ({ value, label: changeTypes[value] }))} />}
         {moving && <SchedulaDateField label="Новая дата" value={date} disabled={busy} excludeSunday
             onChange={(value) => { setDate(value); resetOptions(); }} />}
@@ -197,7 +199,7 @@ export function SchedulaTransferDialog({ event, departmentId, seriesDates, whole
         <DialogContent data-schedula className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
             <DialogHeader>
                 <DialogTitle>{event.cycleId && wholeCycle !== undefined ? (wholeCycle ? "Перенос цикла" : "Перенос дня") :
-                    departmentId ? "Запросить перенос" : "Заявка на изменение"}</DialogTitle>
+                    departmentId ? "Запросить перенос" : isDepartmentMakeup(event) ? "Перенос отработки" : "Заявка на изменение"}</DialogTitle>
                 <DialogDescription>{event.subject?.name}</DialogDescription>
             </DialogHeader>
             {event.cycleId ? <CycleTransferFields event={event} departmentId={departmentId} dates={seriesDates} wholeCycle={wholeCycle} onCancel={onClose} onSubmitted={onSubmitted} /> :

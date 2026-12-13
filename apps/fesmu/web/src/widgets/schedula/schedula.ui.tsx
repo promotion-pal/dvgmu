@@ -32,7 +32,7 @@ import { SchedulaEditor } from "./schedula-editor.ui";
 import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
 import { schedulaClient } from "./schedula.api";
 import { useCalendarEvent, usePlanningDesktop, useSchedula, useSchedulaDesktop, useSchedulaMobile } from "./schedula.fn";
-import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarScopeParams, calendarViewParams, dateLabel, eventFields, eventInstructors, eventTypes, isSunday, publicRoomLabel, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, schedulaReloadUrl, skipSunday, today, workloadSearch, type CalendarAudience } from "./schedula.utils";
+import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarScopeParams, calendarViewParams, dateLabel, eventFields, eventInstructors, eventTypes, isDepartmentMakeup, isSunday, publicRoomLabel, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, schedulaReloadUrl, skipSunday, today, workloadSearch, type CalendarAudience, type CalendarView } from "./schedula.utils";
 import { CalendarEventGroup, EventCard, MobileCalendarNav, WeekGrid, type CalendarEvent } from "./schedula-calendar-grid.ui";
 
 type EditorState = { kind: "event"; event: Event } | { kind: "change" | "move" | "request" | "departmentRequest"; event: Event };
@@ -76,10 +76,11 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const [filtersOpen, setFiltersOpen] = useState(false);
     const [lastAudiences, setLastAudiences] = useState<CalendarAudience[]>([]);
     const [lastRoomIds, setLastRoomIds] = useState<string[]>([]);
-    const personalTabs = !publicView && (student || teacher);
+    const personalRole = publicView ? undefined : student ? "student" : teacher ? "teacher" : undefined;
+    const personalTabs = !!personalRole;
     const groupOnly = !publicView && !personalTabs && !canEdit && !canPublish && !canViewReports;
-    const { filter, setFilter, dateFrom, dateTo, range, page, version, groupView, movesView, personal: requestedPersonal, managesSchedule, controls, state, catalog, catalogError, reload, groups, roomOptions, publicOptions, selectedAudiences, audienceError, loadingAudiences } =
-        useSchedula(publicView, personalTabs && !admin, personalTabs, groupOnly, filtersOpen, calendarDay, mobile, userId);
+    const { filter, setFilter, dateFrom, dateTo, range, page, version, groupView, upcoming, personal: requestedPersonal, managesSchedule, controls, state, catalog, catalogError, reload, groups, roomOptions, publicOptions, selectedAudiences, audienceError, loadingAudiences } =
+        useSchedula(publicView, personalTabs && !admin, personalRole, groupOnly, filtersOpen, calendarDay, mobile, userId);
     const [editor, setEditor] = useState<EditorState>();
     const [departmentRequests, setDepartmentRequests] = useState(false);
     const [removing, setRemoving] = useState(false);
@@ -93,11 +94,12 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const personal = !groupView && (reader || requestedPersonal);
     const studentPersonal = personal && student && !teacher;
     const calendarEvents = internal?.events ?? external?.events ?? [];
-    const events = movesView ? internal?.upcomingMoves ?? [] :
+    const makeupsView = upcoming === "makeups";
+    const events = makeupsView ? internal?.upcomingMakeups ?? [] : upcoming === "transfers" ? internal?.upcomingMoves ?? [] :
         studentPersonal ? calendarEvents.filter(({ status }) => status !== EventStatus.CANCELLED) : calendarEvents;
     const list = filter.layout === "list";
-    const mobileDayView = mobile && !movesView && !list;
-    const transfers = (movesView ? undefined : internal?.transfers) ?? [];
+    const mobileDayView = mobile && !upcoming && !list;
+    const transfers = (upcoming ? undefined : internal?.transfers) ?? [];
     const visibleTransfers = mobileDayView ? [] : transfers;
     const from = dateFrom ?? internal?.dateFrom ?? external?.dateFrom;
     const to = dateTo ?? dateFrom ?? internal?.dateTo ?? external?.dateTo;
@@ -163,19 +165,19 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const saved = () => { close(); reload(); };
     const oneDay = Boolean(from && to && from === to);
     const weekRange = Boolean(from && to && to > from && to <= addDays(from, 6));
-    const showGrid = !mobile && !movesView && weekRange && !list;
+    const showGrid = !mobile && !upcoming && weekRange && !list;
     const selectedWeekIncludesToday = from && to && from <= calendarDay && calendarDay <= to;
     const initialDay = page?.paged
         ? (selectedWeekIncludesToday ? skipSunday(calendarDay) : page.dateFrom)
         : (filter.dateFrom ?? filter.dateTo ?? skipSunday(calendarDay));
     const activeDay = from && to ? scheduleDayInRange(filter.day && from <= filter.day && filter.day <= to ? filter.day : initialDay, from, to) : from;
     const chooseFilters = groupView && !selectedGroups.length && !filter.course && !selectedRoomIds.length;
-    const changeView = (view: "mine" | "transfers" | "groups" | "all") => {
+    const changeView = (view: CalendarView) => {
         if (groupView) {
             setLastAudiences(selectedAudiences);
             setLastRoomIds(selectedRoomIds);
         }
-        const current = movesView ? "transfers" : groupView ? "groups" : personal ? "mine" : "all";
+        const current = upcoming ?? (groupView ? "groups" : personal ? "mine" : "all");
         const params = calendarViewParams(search, current, view, lastAudiences, lastRoomIds);
         params.delete("tab");
         navigate({ search: params.toString() }, { replace: true });
@@ -209,7 +211,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     };
 
     const publicLink = (event?: CalendarEvent) => {
-        if (movesView || !from || !to || reader || state?.kind !== "private" || !state.publicEventIds?.size) return undefined;
+        if (upcoming || !from || !to || reader || state?.kind !== "private" || !state.publicEventIds?.size) return undefined;
         if (event && !state.publicEventIds.has(event.id)) return undefined;
         if (!event && selectedGroups.length > 1) return undefined;
         const url = new URL(ROUTE.PUBLIC.SCHEDULA, window.location.origin);
@@ -268,14 +270,14 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     };
     const editEvent = (item: Event): EditorState | undefined => {
         if (item.cycleId) return undefined;
-        if (movesView || reader || groupView) return;
+        if (upcoming || reader || groupView) return;
         if ((internal?.canEdit || internal?.canPublish) && item.status === EventStatus.DRAFT) return { kind: "event", event: item };
         if ((internal?.canReviewChanges || (internal?.canRequestChange && eventInstructors(item).some(t => t.id === userId))) && item.status !== EventStatus.DRAFT) {
             return { kind: "change", event: item };
         }
     };
 
-    const renderEvent = (event: CalendarEvent) => <EventCard key={event.id} event={event} hideAudience={!groupView && personalTabs && student && !teacher}
+    const renderEvent = (event: CalendarEvent) => <EventCard key={event.id} event={event} hideAudience={makeupsView || !groupView && personalTabs && student && !teacher}
         to={eventLink(event)} onOpen={(trigger) => { cardTrigger.current = trigger; }} />;
     const workloads = new Map<string, { name: string; hours: number; unknown: number }>();
     for (const item of internal?.events ?? []) {
@@ -296,36 +298,39 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
         bucket.push(item);
         days.set(date, bucket);
     }
-    const visibleDays = [...days].filter(([day]) => !mobile || movesView || page?.paged && list || !activeDay ||
+    const visibleDays = [...days].filter(([day]) => !mobile || upcoming || page?.paged && list || !activeDay ||
         (mobileDayView ? day === activeDay : !day || day >= activeDay)).sort(([a], [b]) => a.localeCompare(b));
     const selectedFields = selected && eventFields(selected);
-    const selectedEdit = selected?.$typeName === "contract.schedula.entity.Event" ? editEvent(selected) : undefined;
-    const requestEvent = teacher && internal?.canRequestChange && selected?.$typeName === "contract.schedula.entity.Event" &&
+    const makeup = selected?.$typeName === "contract.schedula.entity.Event" && isDepartmentMakeup(selected);
+    const selectedEdit = !makeup && selected?.$typeName === "contract.schedula.entity.Event" ? editEvent(selected) : undefined;
+    const requestEvent = !makeupsView && teacher && internal?.canRequestChange && selected?.$typeName === "contract.schedula.entity.Event" &&
         eventInstructors(selected).some(t => t.id === userId) && (selected.status === EventStatus.PUBLISHED || selected.status === EventStatus.TRANSFER) ? selected : undefined;
-    const departmentEvent = selected?.$typeName === "contract.schedula.entity.Event" &&
+    const departmentEvent = !makeup && selected?.$typeName === "contract.schedula.entity.Event" &&
         (!selected.cycleId || selected.status !== EventStatus.DRAFT) &&
         (selected.cycleId ? internal?.cycleDepartments : internal?.assignmentDepartments)?.includes(selected.departmentId) &&
         [EventStatus.DRAFT, EventStatus.PUBLISHED, EventStatus.TRANSFER].includes(selected.status) ? selected : undefined;
-    const publishedEvent = !movesView && !groupView && internal?.canPublish && selected?.$typeName === "contract.schedula.entity.Event" && !selected.cycleId &&
+    const publishedEvent = !makeup && !upcoming && !groupView && internal?.canPublish && selected?.$typeName === "contract.schedula.entity.Event" && !selected.cycleId &&
         (selected.status === EventStatus.PUBLISHED || selected.status === EventStatus.TRANSFER) ? selected : undefined;
     const placedDraft = selected?.$typeName === "contract.schedula.entity.Event" && selected.status === EventStatus.DRAFT && !selected.cycleId &&
         internal?.canEdit && internal.workloadDraftIds.includes(selected.id) ? selected : undefined;
     const selectedShare = selected && selected.status !== EventStatus.DRAFT && selected.status !== EventStatus.TRANSFER && publicLink(selected);
     const emptySchedule = <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-        {movesView ? (studentPersonal ? "Перенесённых и отменённых занятий нет." : "Перенесённых занятий нет.") : mobileDayView && activeDay ? `${dateLabel(activeDay)} · Занятий нет.` : "По выбранным условиям занятий нет."}
+        {makeupsView ? "Предстоящих отработок нет." : upcoming ? (studentPersonal ? "Перенесённых и отменённых занятий нет." : "Перенесённых занятий нет.") : mobileDayView && activeDay ? `${dateLabel(activeDay)} · Занятий нет.` : "По выбранным условиям занятий нет."}
     </p>;
     const viewTabs = (personalTabs || controls?.canOpenChangeQueue || controls?.canSearchSlots || workspaceView) && <div className="flex flex-wrap gap-2"
         role="group" aria-label="Представление расписания">
         {personalTabs ? <>
-            <Button size="sm" variant={!workspaceView && personal && !movesView ? "secondary" : "ghost"}
-                aria-pressed={!workspaceView && personal && !movesView} onClick={() => {
-                    if (!personal || movesView) changeView("mine");
+            <Button size="sm" variant={!workspaceView && personal && !upcoming ? "secondary" : "ghost"}
+                aria-pressed={!workspaceView && personal && !upcoming} onClick={() => {
+                    if (!personal || upcoming) changeView("mine");
                     else if (workspaceView) changeTab();
                 }}>Моё расписание</Button>
             <Button size="sm" variant={!workspaceView && groupView ? "secondary" : "ghost"} aria-pressed={!workspaceView && groupView}
                 onClick={() => { if (!groupView) changeView("groups"); else if (workspaceView) changeTab(); }}>Расписание</Button>
-            <Button size="sm" variant={!workspaceView && movesView ? "secondary" : "ghost"} aria-pressed={!workspaceView && movesView}
-                onClick={() => { if (!movesView) changeView("transfers"); else if (workspaceView) changeTab(); }}>Переносы</Button>
+            <Button size="sm" variant={!workspaceView && upcoming === "transfers" ? "secondary" : "ghost"} aria-pressed={!workspaceView && upcoming === "transfers"}
+                onClick={() => { if (upcoming !== "transfers") changeView("transfers"); else if (workspaceView) changeTab(); }}>Переносы</Button>
+            {student && <Button size="sm" variant={!workspaceView && makeupsView ? "secondary" : "ghost"} aria-pressed={!workspaceView && makeupsView}
+                onClick={() => { if (!makeupsView) changeView("makeups"); else if (workspaceView) changeTab(); }}>Отработки</Button>}
             {!reader && <Button size="sm" variant={workspaceView || personal || groupView ? "ghost" : "secondary"}
                 aria-pressed={!workspaceView && !personal && !groupView}
                 onClick={() => { if (personal || groupView) changeView("all"); else if (workspaceView) changeTab(); }}>Общая сетка</Button>}
@@ -374,7 +379,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
 
     return (
         <Collapsible data-schedula open={filtersOpen} onOpenChange={setFiltersOpen} className="min-w-0 space-y-5">
-            {!movesView && back !== null && <Button asChild size="sm" variant="ghost">
+            {!upcoming && back !== null && <Button asChild size="sm" variant="ghost">
                 <Link replace to={{ search: backParams.toString() }}><ChevronLeftIcon />К исходной выборке</Link>
             </Button>}
             <header className="flex flex-wrap items-start justify-between gap-3">
@@ -384,7 +389,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                         {publicView ? "Публичное расписание" : personal ? "Моё расписание" : "Расписание"}
                     </h1>
                 </div>
-                {!movesView && <div className="flex flex-wrap gap-2">
+                {!upcoming && <div className="flex flex-wrap gap-2">
                     {!reader && subscriptionGroup && (publicView || shareUrl ?
                         <CalendarSubscription group={subscriptionGroup} title={`Группа ${subscriptionGroup}`} /> :
                         <Button variant="outline" size="sm" disabled><CalendarPlusIcon />Подписаться на календарь</Button>)}
@@ -405,7 +410,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                     onChange={(roomIds) => setFilter((f) => ({ ...f, roomId: undefined, roomIds }))} />}
             </div>}
 
-            {mobile && !movesView && from && to && <MobileCalendarNav from={from} to={to} day={activeDay}
+            {mobile && !upcoming && from && to && <MobileCalendarNav from={from} to={to} day={activeDay}
                 today={calendarDay} days={days} loaded={!!(internal || external) && !chooseFilters} list={list}
                 onDay={(day) => {
                     if (page?.paged) {
@@ -418,7 +423,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                 }}
                 onList={changeLayout} paging={page?.paged ? page : undefined}
                 onToday={() => selectRange(calendarDay)} canLeaveRange={oneDay || weekRange} />}
-            {!mobile && !movesView && <div className="flex flex-wrap items-center gap-2">
+            {!mobile && !upcoming && <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-1">
                     <Button size="icon-sm" variant="ghost" aria-label="Предыдущий период"
                         disabled={page?.paged ? !page.previous : !oneDay && !weekRange}
@@ -451,7 +456,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                 </div>
             </div>}
 
-            {!movesView && <CollapsibleContent className={cn(filterGrid, "rounded-xl border bg-muted/30 p-3")}>
+            {!upcoming && <CollapsibleContent className={cn(filterGrid, "rounded-xl border bg-muted/30 p-3")}>
                 {list && <>
                     <SchedulaDateField label="Период: с" compact clearable excludeSunday value={rangeFrom} onChange={(next) => {
                         if (next) selectRange(next, rangeTo && rangeTo >= next ? rangeTo : next);
@@ -505,15 +510,15 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                     onDay={selectRange} renderEvent={renderEvent} /> :
                     visibleDays.length > 0 && <div className="@container/list max-w-4xl space-y-4">
                         {visibleDays.map(([day, items]) => <section key={day} className="min-w-0 space-y-2">
-                            <h2 className="text-sm font-semibold">{dateLabel(day, movesView)}</h2>
-                            {day ? [...calendarEventsByStart(items)].map(([start, events]) =>
+                            <h2 className="text-sm font-semibold">{dateLabel(day, !!upcoming)}</h2>
+                            {day && !makeupsView ? [...calendarEventsByStart(items)].map(([start, events]) =>
                                 <CalendarEventGroup key={start ?? "untimed"} date={day} start={start} events={events} desktop={desktop} eventOpen={Boolean(selectedId)}>
                                     {events.map(renderEvent)}
                                 </CalendarEventGroup>) : items.map(renderEvent)}
                         </section>)}
                     </div>}
                 {!visibleDays.length && <div className={cn(showGrid && "mt-3")}>{emptySchedule}</div>}
-                {!mobileDayView && !movesView && internal?.canViewReports && workloads.size > 0 && weekRange && <details className="mt-4 rounded-lg border p-3">
+                {!mobileDayView && !upcoming && internal?.canViewReports && workloads.size > 0 && weekRange && <details className="mt-4 rounded-lg border p-3">
                     <summary className="cursor-pointer text-sm font-medium">Нагрузка преподавателей за выбранный период</summary>
                     <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
                         {[...workloads].map(([id, { name, hours, unknown }]) => <li key={id}>{name} · {hours} ак. ч.
@@ -538,21 +543,21 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                     <DialogHeader>
                         <DialogTitle className="pr-8 wrap-anywhere">{selected?.subject?.name || listedEvent?.subject?.name || (loadingDetails ? "Загрузка занятия" : "Занятие недоступно")}</DialogTitle>
                         <DialogDescription>
-                            {selectedFields ? dateLabel(selectedFields.date, movesView) : loadingDetails ? "Загружаем занятие." :
+                            {selectedFields ? dateLabel(selectedFields.date, !!upcoming) : loadingDetails ? "Загружаем занятие." :
                                 detail.current?.error ? "Не удалось загрузить занятие." : "Проверьте ссылку или откройте занятие из расписания."}
                         </DialogDescription>
                     </DialogHeader>
                     {detail.current?.error && <CommonServiceError service="schedula" hint={detail.current.error.rawMessage} onRetry={detail.retry} />}
                     {selected && <SchedulaEventDetails key={selected.id + ":" + ("revision" in selected ? selected.revision : "")}
-                        event={selected} audienceLink={groupView || movesView ? undefined : audienceLink} venueLink={groupView || movesView ? undefined : venueLink}
-                        withWorkload={planningDesktop && !movesView && !groupView && !!(internal?.canEdit || internal?.canPublish)} canCancel={planningDesktop && !!publishedEvent}
-                        canGoRemote={planningDesktop && !movesView && !groupView && !("cycleId" in selected && selected.cycleId) && (selected.status === EventStatus.DRAFT && "departmentId" in selected && !selected.departmentId && !!internal?.canEdit ||
+                        event={selected} audienceLink={groupView || upcoming ? undefined : audienceLink} venueLink={groupView || upcoming ? undefined : venueLink}
+                        withWorkload={planningDesktop && !makeup && !upcoming && !groupView && !!(internal?.canEdit || internal?.canPublish)} canCancel={planningDesktop && !!publishedEvent}
+                        canGoRemote={planningDesktop && !makeup && !upcoming && !groupView && !("cycleId" in selected && selected.cycleId) && (selected.status === EventStatus.DRAFT && "departmentId" in selected && !selected.departmentId && !!internal?.canEdit ||
                             selected.status === EventStatus.PUBLISHED && !!internal?.canPublish)}
                         academicDurations={catalog?.academicDurations} onRefresh={reload}>
                         {planningDesktop && <>
                             {publishedEvent && catalog && <Button size="sm" onClick={() => { closeCard(); setEditor({ kind: "move", event: publishedEvent }); }}>Перенести</Button>}
                             {departmentEvent && <Button size="sm" variant="outline" onClick={() => { closeCard(); setEditor({ kind: "departmentRequest", event: departmentEvent }); }}>Запросить перенос от кафедры</Button>}
-                            {requestEvent && <Button size="sm" variant="outline" onClick={() => { closeCard(); setEditor({ kind: "request", event: requestEvent }); }}>Подать заявку на изменение</Button>}
+                            {requestEvent && <Button size="sm" variant="outline" onClick={() => { closeCard(); setEditor({ kind: "request", event: requestEvent }); }}>{makeup ? "Запросить перенос отработки" : "Подать заявку на изменение"}</Button>}
                             {selectedEdit && <Button size="sm" disabled={removing} onClick={() => { closeCard(); setEditor(selectedEdit); }}>
                                 {selectedEdit.kind === "event" ? "Открыть черновик" : "Изменения"}
                             </Button>}
@@ -563,7 +568,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                         </>}
                         {!publicView && selectedShare && <CommonShareLink url={selectedShare} label="Публичная ссылка" />}
                     </SchedulaEventDetails>}
-                    {!publicView && personal && student && !movesView
+                    {!publicView && personal && student && !upcoming && !makeup
                         && selected?.$typeName === "contract.schedula.entity.Event" && selected.status === EventStatus.PUBLISHED
                         && <SchedulaEventFeedback key={`${selected.id}:${selected.revision}`} event={selected} onRefresh={reload} />}
                 </DialogContent>

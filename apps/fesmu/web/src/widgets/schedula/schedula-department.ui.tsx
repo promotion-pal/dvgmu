@@ -19,6 +19,7 @@ import { audienceName, availableDepartmentResources, departments, eventTime, rea
 import { dateLabel, eventTypes, roomLabel, timeLabel, today } from "./schedula.utils";
 import { SchedulaRoomAllocations } from "./schedula-room-allocations.ui";
 import { SchedulaSelect } from "./schedula-select.ui";
+import { SchedulaMakeups } from "./schedula-makeups.ui";
 
 type Kind = "roomId" | "instructorId";
 type Pick = { kind: Kind; id: string };
@@ -90,7 +91,8 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
     const [interval, setInterval] = useState<BusyInterval>();
     const [detailId, setDetailId] = useState("");
     const [transfer, setTransfer] = useState<Event>();
-    const chart = params.get("view") === "resources";
+    const makeups = params.get("tab") === "makeups";
+    const chart = !makeups && params.get("view") === "resources";
     const availableOnly = params.get("availableResources") === "1";
     const termID = params.get("workload") ?? "";
     const meta = usePlannerQuery(schedulaClient.departmentBoardFetch, { departmentId: dep, minBreak: 10, termsOnly: true }, metaRetry);
@@ -98,7 +100,7 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
     const term = terms.find(t => t.id === termID) ?? terms.find(t => t.dateFrom <= today() && today() <= t.dateTo) ?? terms.at(-1);
     const termId = term?.id;
     const state = usePlannerQuery(schedulaClient.departmentBoardFetch, termId
-        ? { departmentId: dep, termId, minBreak: chart ? listBreak : minBreak, omitOccupied: true } : undefined, retry);
+        ? { departmentId: dep, termId, minBreak: chart ? listBreak : minBreak, omitOccupied: true, makeupsOnly: makeups } : undefined, retry);
     const board = state?.data;
     const visible = (e: Event) => weekMatches(e.details!.date, term!.dateFrom, rhythm);
     const untimed = (board?.lessons ?? []).flatMap(l => l.events.filter(e => e.details?.startMinute === undefined));
@@ -239,19 +241,32 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                 : null)}</div>;
     };
     const retryBoard = () => { if (meta?.error) setMetaRetry(v => v + 1); else setRetry(v => v + 1); };
+    const departmentSelect = allowed.length > 1 && <SchedulaSelect label="Кафедра" value={dep} disabled={busy}
+        options={departments.filter(d => allowed.includes(d.value))}
+        onChange={department => {
+            setPicked(undefined); setChooser(undefined); setError("");
+            update({ department: String(department), lesson: "", makeupTeacher: "", makeupRoom: "" });
+        }} />;
+    const termSelect = <SchedulaSelect label="Семестр" value={termId} disabled={makeups && busy}
+        onChange={workload => update({ workload, lesson: "", makeupWeek: "", makeupGridWeek: "", makeupDay: "" })}
+        options={terms.map(t => ({ value: t.id, label: t.name }))} />;
+    const boardState = state?.error || meta?.error ? <CommonServiceError service="schedula" hint={state?.error ?? meta?.error} onRetry={retryBoard} /> :
+        meta?.data && !terms.length ? <p>Нет настроенных семестров.</p> : !board ? <p role="status">Загружаем пары и занятость…</p> : null;
+    if (makeups) return <>
+        <div className="stage-heading"><h1>Отработки</h1><div className="stage-tools">{termSelect}{departmentSelect}</div></div>
+        {boardState ?? (term && board && <SchedulaMakeups key={dep + "/" + term.id} board={board} departmentId={dep} term={term} params={params}
+            update={update} busy={busy} setBusy={setBusy} version={retry} reload={retryBoard} />)}
+    </>;
     return <>
         <div className="stage-heading"><div><small>{term?.name}</small><h1>Шахматка</h1>
             {board && <p>Аудитория и преподаватель назначены для {complete.length} из {lessons.length} занятий.</p>}</div>
-            {allowed.length > 1 && <SchedulaSelect label="Кафедра" value={dep} disabled={busy}
-                options={departments.filter(d => allowed.includes(d.value))}
-                onChange={department => { setPicked(undefined); setChooser(undefined); setError(""); update({ department: String(department), lesson: "" }); }} />}</div>
+            {departmentSelect}</div>
         <div className="stage-tools stage-department-tools"><nav aria-label="Вид назначений">{[
             { view: "list", label: "Шахматка списком", Icon: List }, { view: "resources", label: "Ресурсная диаграмма", Icon: ChartNoAxesGantt },
         ].map(({ view, label, Icon }) =>
             <button key={view} aria-current={(chart ? "resources" : "list") === view ? "page" : undefined}
                 onClick={() => { setPicked(undefined); if (!chart) setListBreak(minBreak); update({ view }); }}><Icon aria-hidden size={16} />{label}</button>)}</nav>
-            <SchedulaSelect label="Семестр" value={termId} onChange={workload => update({ workload, lesson: "" })}
-                options={terms.map(t => ({ value: t.id, label: t.name }))} />
+            {termSelect}
             <fieldset className="stage-weeks">
                 <legend>Показать пары</legend>
                 <RadioGroup aria-label="Показать пары" value={String(rhythm)} onValueChange={value => update({ departmentWeeks: value })}>
@@ -261,9 +276,7 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
             <SchedulaSelect label="Мин. перерыв ресурса" value={minBreak} onChange={value => update({ break: String(value) })}
                 options={[5, 10, 15, 20].map(value => ({ value, label: `${value} мин` }))} /></div>
         {error && !chooser && <p role="alert">{error}</p>}
-        {state?.error || meta?.error ? <CommonServiceError service="schedula" hint={state?.error ?? meta?.error} onRetry={retryBoard} /> :
-            meta?.data && !terms.length ? <p>Нет настроенных семестров.</p> : !board ? <p role="status">Загружаем пары и занятость…</p> :
-            !chart ? <div className="stage-department">{palette("roomId")}<section className="stage-panel stage-list"><h2>Пары кафедры</h2>
+        {boardState ?? (!chart ? <div className="stage-department">{palette("roomId")}<section className="stage-panel stage-list"><h2>Пары кафедры</h2>
                 <p>{picked ? name(picked.kind, picked.id) + " · нажмите на поле «" + kindName(picked.kind) + "» у пары." : "Выберите или перетащите ресурс. Автовыбор сравнивает окна по всем датам пары."}</p>
                 {!lessons.length && !published.length && !untimed.length && <p>На выбранных неделях у кафедры нет пар.</p>}
                 {untimed.length > 0 && <section><h3>Без назначений · ожидают времени</h3>
@@ -347,7 +360,7 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                                     k === "roomId" ? "Нет доступных аудиторий." : "Нет доступных преподавателей."}</p>}
                             </section>;
                         })}
-                    </div></div></>}</section></div>}
+                    </div></div></>}</section></div>)}
         {details && <Dialog open onOpenChange={open => { if (!open) setDetailId(""); }}>
             <DialogContent data-schedula aria-describedby={undefined}><DialogHeader><DialogTitle>{details.subject?.name} · {dateLabel(details.details!.date)}</DialogTitle></DialogHeader>
                 {detailEvents.length > 1 && (new Set(detailDates).size === detailDates.length ?

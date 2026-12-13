@@ -10,7 +10,7 @@ import { schedulaClient } from "./schedula.api";
 import { SchedulaCancel } from "./schedula-cancel.ui";
 import { SchedulaRemote, SchedulaRemoteBadge } from "./schedula-remote.ui";
 import { eventAcademicHours, workloadGroups, workloadRemaining } from "./schedula-lecture.utils";
-import { changeTypes, eventFields, eventStatuses, eventTime, eventTypes, roomLabel } from "./schedula.utils";
+import { changeTypes, eventFields, eventStatuses, eventTime, eventTypes, isDepartmentMakeup, roomLabel } from "./schedula.utils";
 
 interface Props {
     event: Event | PublicEvent;
@@ -43,6 +43,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
 
     const item = event.$typeName === "contract.schedula.entity.Event" ? event : undefined;
     const { start, duration, kind, groups, location, point, instructor, remote } = eventFields(event);
+    const makeup = item && isDepartmentMakeup(item);
     const courses = [...new Set(groups.flatMap(({ course }) => course ? [course] : []))];
     const cancelled = !!receipt || event.status === EventStatus.CANCELLED;
     const status = eventStatuses[cancelled ? EventStatus.CANCELLED : event.status];
@@ -78,6 +79,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
                     <Link key={course} to={audienceLink(undefined, course)} replace preventScrollReset className={linkStyle}>{course}-й курс</Link> :
                     <span key={course}>{course}-й курс</span>)}
             </div>}
+            {makeup && item.assignmentWarnings.map(warning => <p key={warning} className="mt-1 text-destructive">{warning}</p>)}
             {instructor && <p className="mt-2 break-words text-xs">{instructor}</p>}
             {location && <p className="mt-1 break-words text-xs">
                 {item && !!roomAllocations.length && venueLink ? roomAllocations.map(({ room, seats }) => <Link

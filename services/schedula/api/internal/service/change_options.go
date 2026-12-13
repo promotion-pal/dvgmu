@@ -38,6 +38,9 @@ func (s *Service) EventChangeOptions(ctx context.Context, in *rpc.ChangeOptionsF
 		if err != nil {
 			return err
 		}
+		if before.IsMakeup() && (in.DirectMove || !canMoveMakeup(before, actor, in.Type, department)) {
+			return denied()
+		}
 		if department != 0 {
 			if before.DepartmentID != department || before.Subject.DepartmentID != department {
 				return denied()
@@ -61,7 +64,7 @@ func (s *Service) EventChangeOptions(ctx context.Context, in *rpc.ChangeOptionsF
 		if day.Before(term.DateFrom) || day.After(term.DateTo) || day.Weekday() == time.Sunday {
 			return nil
 		}
-		groups, err := s.groups(ctx)
+		groups, err := s.changeGroups(ctx, before)
 		if err != nil {
 			return err
 		}
@@ -77,6 +80,9 @@ func (s *Service) EventChangeOptions(ctx context.Context, in *rpc.ChangeOptionsF
 			return err
 		}
 		scope := requestSlotScope(department, true)
+		if before.IsMakeup() {
+			scope = departmentMoveSlots
+		}
 		occupied, err := tx.OccupiedEvents(ctx, dates, scope.includeDrafts)
 		if err != nil {
 			return err
@@ -103,7 +109,11 @@ func (s *Service) EventChangeOptions(ctx context.Context, in *rpc.ChangeOptionsF
 		}
 		rooms := []models.Room{before.Room}
 		if department == 0 && !before.LectureHallAssigned {
-			rooms, err = tx.Rooms(ctx)
+			if before.IsMakeup() {
+				rooms, err = tx.AssignedRooms(ctx, before.DepartmentID)
+			} else {
+				rooms, err = tx.Rooms(ctx)
+			}
 			if err != nil {
 				return err
 			}
@@ -126,7 +136,7 @@ func (c catalog) changeRoomSlots(result *rpc.ChangeOptionsFetchResponse, before,
 	starts := []int32{*before.StartMinute}
 	if moving {
 		from, to := int32(0), int32(1440)
-		if in.RequestingDepartmentId != 0 {
+		if scope.departmentMove {
 			from, to = dayStart, dayEnd
 		}
 		for start := from; start+candidate.DurationMinutes <= to; start += 5 {

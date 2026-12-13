@@ -178,7 +178,11 @@ func (s *Storage) InsertEvents(ctx context.Context, events []models.Event) error
 
 func (s *Storage) UpdateEvent(ctx context.Context, event *models.Event) error {
 	db := s.db.WithContext(ctx)
-	if err := db.Omit("Subject", "Room", "Allocations").Select("*").Updates(event).Error; err != nil {
+	omit := []string{"Subject", "Room", "Allocations"}
+	if event.IsMakeup() {
+		omit = append(omit, "SubjectID")
+	}
+	if err := db.Omit(omit...).Select("*").Updates(event).Error; err != nil {
 		return err
 	}
 	if err := db.Where("event_id = ?", event.ID).Delete(&models.EventRoom{}).Error; err != nil {

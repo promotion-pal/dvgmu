@@ -28,6 +28,14 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 	if input.GetCapabilitiesOnly() || actor.ChangeReviewOnly {
 		return result, nil
 	}
+	if input.GetUpcomingMakeups() {
+		events, err := s.upcomingMakeups(ctx, actor)
+		if err != nil {
+			return nil, err
+		}
+		result.UpcomingMakeups = events
+		return result, nil
+	}
 	if input.GetUpcomingMoves() {
 		moves, err := s.upcomingMoves(ctx, actor)
 		if err != nil {
@@ -89,7 +97,7 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 		}
 	}
 	visibleEvent := func(e models.Event) (models.Event, bool) {
-		if onSunday(e) {
+		if onSunday(e) || e.IsMakeup() && (byGroup || personal && !(actor.Teacher && e.HasInstructor(actor.ID))) {
 			return e, false
 		}
 		if byGroup || groupOptionsIncluded {
@@ -127,7 +135,7 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 	for _, e := range events {
 		if e, visible := visibleEvent(e); visible {
 			result.Events = append(result.Events, snapshot(e, e.Status))
-			if result.ArchiveLinks != nil && e.Timed() && (e.Status == published || e.Status == cancelled) &&
+			if result.ArchiveLinks != nil && !e.IsMakeup() && e.Timed() && (e.Status == published || e.Status == cancelled) &&
 				slices.Contains(s.publicArchiveTerms, e.TermID) {
 				result.ArchiveLinks.EventIds = append(result.ArchiveLinks.EventIds, e.ID)
 			}
@@ -274,7 +282,7 @@ func (s *Service) upcomingMoves(ctx context.Context, actor Actor) ([]*pb.Event, 
 			continue
 		}
 		event = personalEvent(event, actor, memberships)
-		if len(event.Audiences) > 0 {
+		if len(event.Audiences) > 0 || event.IsMakeup() && actor.Teacher && event.HasInstructor(actor.ID) {
 			moves = append(moves, eventSnapshot(event, event.Status))
 		}
 	}
@@ -391,7 +399,8 @@ func matchesEvent(e models.Event, f *pb.ScheduleFilter) bool {
 		})) &&
 		(f.GetType() == 0 || f.GetType() == e.Type) &&
 		(len(f.GetTypes()) == 0 || slices.Contains(f.GetTypes(), e.Type)) &&
-		slices.ContainsFunc(e.Audiences, func(a models.Audience) bool { return matchesAudience(a, f) })
+		(e.IsMakeup() && matchesAudience(models.Audience{}, f) ||
+			slices.ContainsFunc(e.Audiences, func(a models.Audience) bool { return matchesAudience(a, f) }))
 }
 
 func matchesAudience(a models.Audience, f *pb.ScheduleFilter) bool {

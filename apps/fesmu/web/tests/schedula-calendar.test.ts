@@ -118,6 +118,45 @@ test("allocated rooms with the same number link to their own building and room",
     assert.doesNotMatch(html, /3 чел\./);
 });
 
+test("department makeup cards show the teacher, room and personal conflict outside the group calendar", async (t) => {
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
+        optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
+    });
+    t.after(() => vite.close());
+    const { EventCard } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-calendar-grid.ui.tsx");
+    const { SchedulaEventDetails } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-event-details.ui.tsx");
+    const { calendarViewParams, isDepartmentMakeup } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.utils.ts");
+    const { EventType } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb");
+    const view = calendarViewParams("?view=groups&group=101&room=12", "groups", "makeups");
+    assert.equal(view.toString(), "view=makeups");
+    assert.equal(calendarViewParams(view.toString(), "makeups", "transfers").toString(), "view=transfers");
+    const event = {
+        $typeName: "contract.schedula.entity.Event", id: "session", instructorName: "Иванова П. В.", departmentId: 30, status: 2, change: 0,
+        subject: { name: "Отработка" }, room: { name: "201", roomNumber: "201", site: { name: "Корпус №2" } },
+        details: { type: EventType.MAKEUP, date: "2026-12-07", startMinute: 540, durationMinutes: 45, audiences: [] },
+        roomAllocations: [], assignmentWarnings: ["Пересекается с занятием по анатомии"],
+    };
+    assert.equal(isDepartmentMakeup(event), true);
+    assert.equal(isDepartmentMakeup({ ...event, subject: { id: "anatomy" } }), false);
+    assert.equal(isDepartmentMakeup({ ...event, details: { ...event.details, subjectId: "anatomy" } }), false);
+    const card = (hideAudience: boolean) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(EventCard, {
+        event, hideAudience, to: { search: view.toString(), hash: "event=session" },
+    })));
+    const details = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaEventDetails, {
+        event, withWorkload: false, canCancel: false, canGoRemote: false, onRefresh() {},
+    })));
+    for (const html of [card(true), details]) {
+        assert.match(html, /09:00–09:45/);
+        assert.match(html, /Иванова П. В./);
+        assert.match(html, /Корпус №2 · ауд\. 201/);
+        assert.match(html, /Пересекается с занятием по анатомии/);
+    }
+    assert.match(card(true), /view=makeups#event=session/);
+    assert.match(card(true), />Иванова П\. В\.<\/h3>/);
+    assert.match(card(false), />Отработка<\/h3>/);
+});
+
 test("personal event links open a full group, course or room scope and restore the original query", async (t) => {
     const vite = await createServer({
         root: fileURLToPath(new URL("../", import.meta.url)), configFile: false,
@@ -209,6 +248,19 @@ test("transfer cards show the saved series dates before and after the decision",
             seriesDates: dates, reviews: [], submittedAt: "2026-12-07T04:30:00Z",
         }, onChanged() {} }));
         assert.match(markup, /Корпус №2 · ауд\. 201 \(15 чел\.\), Корпус №3 · ауд\. 201 \(12 чел\.\)/);
+    });
+
+    await t.test("a makeup move is decided at the department step", () => {
+        const html = renderToStaticMarkup(createElement(SchedulaChangeCard, { change: {
+            before: { subject: { name: "Отработка" } }, type: ChangeType.MOVE, status: ChangeStatus.PENDING,
+            stage: ChangeStage.DEPARTMENT, reviewStep: 1, reviewRoute: [ChangeStage.DEPARTMENT],
+            canDecide: true, seriesDates: [], reviews: [], submittedAt: "2026-12-07T04:30:00Z",
+        }, onChanged() {} }));
+        assert.match(html, /Отработка · Перенос/);
+        assert.match(html, />Кафедра</);
+        assert.match(html, />Утвердить</);
+        assert.match(html, />Отклонить</);
+        assert.doesNotMatch(html, /Передать дальше|Деканат|Отдел расписания/);
     });
 
     await t.test("the last deanery approval assigns a slot and is shown as final in history", () => {

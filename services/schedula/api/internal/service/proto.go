@@ -38,6 +38,7 @@ func makeEventSnapshot(e models.Event, status scheduleenum.EventStatus, compact 
 	}
 	result := &pb.Event{Id: e.ID, Status: status, DepartmentId: e.DepartmentID, Details: in, Subject: subjectProto(e.Subject), Change: e.ChangeType,
 		LectureHallAssigned: e.LectureHallAssigned}
+	result.Subject.Name = e.Title()
 	room := calendarRoomProto
 	if !compact {
 		room = roomProto

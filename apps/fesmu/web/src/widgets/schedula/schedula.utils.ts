@@ -142,7 +142,8 @@ export function scheduleWeek(date: string) {
     return { from, to: addDays(from, 5) };
 }
 
-type CalendarView = "mine" | "groups" | "transfers" | "all";
+export const calendarViews = ["mine", "groups", "transfers", "makeups", "all"] as const;
+export type CalendarView = typeof calendarViews[number];
 
 export function schedulaReloadUrl(href: string, navigationType?: PerformanceNavigationTiming["type"]) {
     if (navigationType !== "reload") return;
@@ -307,6 +308,10 @@ export function eventRoomsLabel(event: Event, withAddress = false) {
         return label ? [`${label} (${seats} чел.)`] : [];
     });
     return allocations?.length ? allocations.join(", ") : roomLabel(event.room, withAddress);
+}
+
+export function isDepartmentMakeup(event: Event) {
+    return event.details?.type === EventType.MAKEUP && !event.details.subjectId && !event.subject?.id && event.departmentId > 0;
 }
 
 export function eventInstructors(event: Event) {

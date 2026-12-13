@@ -145,7 +145,7 @@ type Event struct {
 	Revision            int32
 	Status              scheduleenum.EventStatus
 	TermID              string
-	SubjectID           string
+	SubjectID           string `gorm:"default:null"`
 	Type                scheduleenum.EventType
 	Audiences           []Audience `gorm:"serializer:json;type:jsonb"`
 	InstructorID        string
@@ -167,6 +167,17 @@ type Event struct {
 	UpdatedAt           time.Time
 	Subject             Subject
 	Room                Room
+}
+
+func (e Event) IsMakeup() bool {
+	return e.Type == scheduleenum.EventType_EVENT_TYPE_MAKEUP && e.SubjectID == "" && e.DepartmentID != 0
+}
+
+func (e Event) Title() string {
+	if e.IsMakeup() {
+		return "Отработка"
+	}
+	return e.Subject.Name
 }
 
 func (e Event) InstructorIDs() []string {
@@ -209,7 +220,7 @@ func (e Event) Timed() bool {
 
 func (e Event) Reference() *pb.EventReference {
 	ref := &pb.EventReference{
-		Id: e.ID, Title: e.Subject.Name, StartMinute: e.StartMinute, DurationMinutes: e.DurationMinutes,
+		Id: e.ID, Title: e.Title(), StartMinute: e.StartMinute, DurationMinutes: e.DurationMinutes,
 	}
 	if e.Date != nil {
 		ref.Date = e.Date.Format(time.DateOnly)

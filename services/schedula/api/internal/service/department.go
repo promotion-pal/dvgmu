@@ -313,6 +313,9 @@ func (s *Service) DepartmentBoard(ctx context.Context, in *rpc.DepartmentBoardFe
 	if err = s.store.RefreshRooms(ctx); err != nil {
 		return nil, err
 	}
+	if in.MakeupsOnly {
+		return s.makeupBoard(ctx, in, out)
+	}
 	events, err := s.store.DepartmentEvents(ctx, in.DepartmentId, in.TermId, in.GetLessonId())
 	if err != nil {
 		return nil, err
@@ -430,7 +433,9 @@ func (s *Service) DepartmentBoard(ctx context.Context, in *rpc.DepartmentBoardFe
 	for _, d := range slices.SortedFunc(maps.Keys(draftDates), time.Time.Compare) {
 		for _, e := range state.occupied[d] {
 			interval := &rpc.BusyInterval{Date: d.Format(time.DateOnly), Start: *e.StartMinute, Duration: e.DurationMinutes, Title: "Занято"}
-			if e.CycleID == nil && e.DepartmentID == in.DepartmentId && e.Subject.DepartmentID == in.DepartmentId {
+			if e.IsMakeup() && e.DepartmentID == in.DepartmentId {
+				interval.Title = e.Title()
+			} else if e.CycleID == nil && e.DepartmentID == in.DepartmentId && e.Subject.DepartmentID == in.DepartmentId {
 				interval.Title = e.Subject.Name
 				interval.EventId = e.ID
 			}

@@ -136,6 +136,12 @@ func (s *departmentSchedule) assessSelectionWithReservations(event models.Event,
 				opt.Blocker = day + " · " + label + " · " + lockedLectureHall
 				return event, opt
 			}
+			if slices.ContainsFunc(s.eventBuffer, func(other models.Event) bool {
+				return other.IsMakeup() && eventsOverlap(event, other)
+			}) {
+				opt.Blocker = day + " · " + label + " · в аудитории отработка"
+				return event, opt
+			}
 			free, known, atLimit := roomOccupancy(event, r, s.eventBuffer)
 			occupiedSeats = append(occupiedSeats, r.Capacity-free)
 			if reserved := reservations[id]; len(reserved) > 0 {

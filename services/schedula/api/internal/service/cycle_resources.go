@@ -149,6 +149,9 @@ func instructorLimit(event models.Event, instructor string, occupied []models.Ev
 		if !eventsOverlap(event, other) {
 			continue
 		}
+		if other.IsMakeup() {
+			return "У преподавателя в это время отработка"
+		}
 		if slices.ContainsFunc(occupied[:i], func(first models.Event) bool {
 			return (first.ID == "" || first.ID != other.ID) && instructorOtherOnDay(event, first, instructor) &&
 				eventsOverlap(event, first) && eventsOverlap(first, other)

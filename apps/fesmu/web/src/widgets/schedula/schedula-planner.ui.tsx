@@ -39,6 +39,7 @@ export function SchedulaPlanner() {
     if (!permissions.canEdit && !allowed.length) return <p>Нет доступа к формированию расписания. Для назначений укажите кафедру сотрудника в MDM.</p>;
     const department = allowed.length > 0 && (!permissions.canEdit || params.get("stage") === "department");
     const requests = (department || permissions.canReviewChanges) && params.get("tab") === "transfers";
+    const makeups = department && params.get("tab") === "makeups";
     const cycleDepartments = permissions.cycleDepartments;
     const canOpenCycles = !department || cycleDepartments.length > 0;
     const cycles = canOpenCycles && params.get("tab") === "cycles";
@@ -49,8 +50,9 @@ export function SchedulaPlanner() {
     return <main className={department ? "staged-planner stage-department-planner" : "staged-planner"}>
         <header className="stage-nav">
             <nav className="min-w-0 flex-1" aria-label="Рабочее место">
-                <Link aria-current={!requests && !cycles ? "page" : undefined} to={to({ tab: "" })}>{department ? "Назначения кафедры" : "Формирование расписания"}</Link>
+                <Link aria-current={!requests && !cycles && !makeups ? "page" : undefined} to={to({ tab: "" })}>{department ? "Назначения кафедры" : "Формирование расписания"}</Link>
                 {canOpenCycles && <Link aria-current={cycles ? "page" : undefined} to={to({ tab: "cycles" })}>Циклы</Link>}
+                {department && <Link aria-current={makeups ? "page" : undefined} to={to({ tab: "makeups" })}>Отработки</Link>}
                 {(department || permissions.canReviewChanges) && <Link aria-current={requests ? "page" : undefined}
                     to={to({ tab: "transfers" })}>Заявки на перенос</Link>}
             </nav>
@@ -66,7 +68,7 @@ export function SchedulaPlanner() {
                     options={departments.filter(d => allowed.includes(d.value))} />}</div>
             <SchedulaChangeQueue key={department ? dep : 0} departmentId={department ? dep : 0} />
         </section> : cycles ? <SchedulaCycles params={params} update={update} departmentId={department ? cycleDepartment : undefined} allowed={cycleDepartments} /> :
-            department ? <SchedulaDepartment departmentId={dep} departments={allowed} params={params} update={update} /> :
+            department ? <SchedulaDepartment key={makeups ? "makeups" : "assignments"} departmentId={dep} departments={allowed} params={params} update={update} /> :
             <SchedulaEducation allowed={allowed} params={params} update={update} canPublish={permissions.canPublish} canEditCatalog={permissions.canEditCatalog}
                 openDepartment={allowed.length ? event => update({ stage: "department", tab: "", department: String(event.departmentId),
                     lesson: event.seriesId || event.id, workload: event.details!.termId, chartDate: event.details!.date, departmentWeeks: "", view: "resources" }) : undefined} />}

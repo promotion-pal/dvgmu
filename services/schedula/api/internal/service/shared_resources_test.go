@@ -324,3 +324,34 @@ func TestRegularInstructorLimitUsesConcurrentIntervals(t *testing.T) {
 		t.Fatal("a prior approval bypassed the limit of two simultaneous classes")
 	}
 }
+
+func TestMakeupReservesTeacherAndRoomWithoutBlockingGroups(t *testing.T) {
+	day := time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC)
+	room := models.Room{ID: "a", Capacity: 40, ClosesAt: 1335}
+	makeup := models.Event{
+		ID: "makeup", Type: enums.EventType_EVENT_TYPE_MAKEUP, Status: published,
+		DepartmentID: 1, InstructorID: "t", RoomID: &room.ID, Room: room, Date: &day,
+		StartMinute: new(int32(620)), DurationMinutes: 100,
+	}
+	state := departmentSchedule{
+		catalog: catalog{rooms: map[string]models.Room{room.ID: room}}, teachers: []*pb.Instructor{{Id: "t", Name: "Преподаватель"}},
+		occupied: map[time.Time][]models.Event{day: {makeup}},
+	}
+	state.indexResources()
+	lesson := models.Event{ID: "lesson", Date: &day, StartMinute: new(int32(675)), DurationMinutes: 45,
+		Audiences: []models.Audience{{Group: "301"}}, ExpectedAttendance: 10}
+	for _, resource := range []struct {
+		id   string
+		room bool
+	}{{"t", false}, {"a", true}} {
+		_, option := state.assessSelection(lesson, []string{resource.id}, resource.room, 10)
+		if !strings.Contains(option.Blocker, "отработка") {
+			t.Fatalf("makeup allowed a concurrent assignment: %v", option)
+		}
+	}
+	lesson.InstructorID, lesson.RoomID = "another", new("b")
+	lesson.Room = models.Room{ID: "b", Capacity: 20, ClosesAt: 1335}
+	if issues := state.catalog.check(lesson, state.occupied[day]); hasBlockingIssue(issues) {
+		t.Fatalf("optional makeup blocked lesson: %v", issues)
+	}
+}

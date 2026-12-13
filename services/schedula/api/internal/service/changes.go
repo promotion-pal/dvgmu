@@ -57,7 +57,7 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 	if err != nil {
 		return nil, err
 	}
-	groups, err := s.groups(ctx)
+	groups, err := s.changeGroups(ctx, before)
 	if err != nil {
 		return nil, err
 	}
@@ -116,22 +116,26 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 				change.SeriesDates = append(change.SeriesDates, date.Format(time.DateOnly))
 			}
 		}
-		roomDepartments, err := reviewRoomDepartments(ctx, tx, after, kind)
-		if err != nil {
-			return err
-		}
-		route := departmentReviewSteps(slices.Concat(roomDepartments, instructorDepartments), in.RequestingDepartmentId)
-		if len(route) == 0 && teacherRequest {
-			departments := actor.Departments
-			if IsDepartment(before.Subject.DepartmentID) {
-				departments = []int32{before.Subject.DepartmentID}
+		if before.IsMakeup() {
+			change.ReviewRoute = departmentReviewSteps([]int32{before.DepartmentID}, 0)
+		} else {
+			roomDepartments, err := reviewRoomDepartments(ctx, tx, after, kind)
+			if err != nil {
+				return err
 			}
-			route = departmentReviewSteps(departments, 0)
-		}
-		if department && len(route) > 0 {
-			change.ReviewRoute = append(route, models.ChangeReviewStep{Stage: schedulingStage, Scopes: []int32{}})
-		} else if teacherRequest || len(route) > 0 {
-			change.ReviewRoute = transferReviewRoute(route, before, groups, true)
+			route := departmentReviewSteps(slices.Concat(roomDepartments, instructorDepartments), in.RequestingDepartmentId)
+			if len(route) == 0 && teacherRequest {
+				departments := actor.Departments
+				if IsDepartment(before.Subject.DepartmentID) {
+					departments = []int32{before.Subject.DepartmentID}
+				}
+				route = departmentReviewSteps(departments, 0)
+			}
+			if department && len(route) > 0 {
+				change.ReviewRoute = append(route, models.ChangeReviewStep{Stage: schedulingStage, Scopes: []int32{}})
+			} else if teacherRequest || len(route) > 0 {
+				change.ReviewRoute = transferReviewRoute(route, before, groups, true)
+			}
 		}
 		if err := tx.InsertChange(ctx, change); err != nil {
 			return err
@@ -142,12 +146,19 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 	return result, err
 }
 
+func canMoveMakeup(event models.Event, actor Actor, kind scheduleenum.ChangeType, department int32) bool {
+	return actor.Teacher && event.HasInstructor(actor.ID) && isMove(kind) && department == 0 && IsDepartment(event.DepartmentID)
+}
+
 func changeSource(ctx context.Context, store *storage.Storage, in *rpc.ChangeCreateRequest, actor Actor) (models.Event, error) {
 	event, err := eventByID(ctx, store, in.EventId)
 	if err != nil {
 		return event, err
 	}
 	expectedStatus := published
+	if event.IsMakeup() && !canMoveMakeup(event, actor, in.Type, in.RequestingDepartmentId) {
+		return event, denied()
+	}
 	if department := in.RequestingDepartmentId; department != 0 {
 		if event.DepartmentID != department || event.Subject.DepartmentID != department {
 			return event, denied()
@@ -164,8 +175,15 @@ func changeSource(ctx context.Context, store *storage.Storage, in *rpc.ChangeCre
 	return event, requireRevision(event, in.Revision, expectedStatus)
 }
 
+func (s *Service) changeGroups(ctx context.Context, event models.Event) ([]Group, error) {
+	if event.IsMakeup() {
+		return nil, nil
+	}
+	return s.groups(ctx)
+}
+
 func reviewInstructorDepartments(ctx context.Context, lookup InstructorDepartmentsFetch, actor Actor, event models.Event, kind scheduleenum.ChangeType, replacement string) ([]int32, error) {
-	if kind == scheduleenum.ChangeType_CHANGE_TYPE_ROOM || lookup == nil {
+	if event.IsMakeup() || kind == scheduleenum.ChangeType_CHANGE_TYPE_ROOM || lookup == nil {
 		return nil, nil
 	}
 	if kind == scheduleenum.ChangeType_CHANGE_TYPE_INSTRUCTOR || kind == slotChange {
@@ -184,6 +202,13 @@ func reviewInstructorDepartments(ctx context.Context, lookup InstructorDepartmen
 		departments = append(departments, linked...)
 	}
 	return departments, nil
+}
+
+func (c catalog) changedEvent(before models.Event, input *pb.EventInput) (models.Event, error) {
+	if !before.IsMakeup() {
+		return c.event(input)
+	}
+	return c.withSlot(before, input, c.terms[before.TermID])
 }
 
 func proposedEvent(before models.Event, in *rpc.ChangeCreateRequest, c catalog) (models.Event, error) {
@@ -218,7 +243,7 @@ func proposedEvent(before models.Event, in *rpc.ChangeCreateRequest, c catalog) 
 	default:
 		return models.Event{}, invalid("выберите тип изменения")
 	}
-	after, err := c.event(input)
+	after, err := c.changedEvent(before, input)
 	if err != nil {
 		return after, err
 	}
@@ -259,7 +284,7 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 	var groups []Group
 	write := s.store.Write
 	if in.Approve && current.After.Status != cancelled {
-		groups, err = s.groups(ctx)
+		groups, err = s.changeGroups(ctx, current.Before)
 		if err != nil {
 			return nil, err
 		}
@@ -310,7 +335,7 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 				if err != nil {
 					return err
 				}
-				current, err := c.event(details)
+				current, err := c.changedEvent(e, details)
 				if err != nil {
 					return err
 				}
@@ -383,6 +408,16 @@ func (s *Service) History(ctx context.Context, eventID string, actor Actor) ([]*
 
 // Check the proposed slot against the current roster and persist the same count we checked.
 func checkChangedSlot(ctx context.Context, tx *storage.Storage, before models.Event, after *models.Event, groups []Group, kind scheduleenum.ChangeType, scope slotScope) ([]*pb.Issue, error) {
+	if before.IsMakeup() {
+		departments, err := tx.RoomDepartments(ctx, []string{after.Room.ID})
+		if err != nil {
+			return nil, err
+		}
+		if after.Room.Remote() || len(departments) != 1 || departments[0] != before.DepartmentID {
+			return nil, invalid("выберите аудиторию кафедры для отработки")
+		}
+		return check(ctx, tx, *after, departmentMoveSlots)
+	}
 	if before.LectureHallAssigned && (after.RoomID == nil || *after.RoomID != *before.RoomID) {
 		return nil, planConflict(lockedLectureHall)
 	}
@@ -404,6 +439,9 @@ func checkChangedSlot(ctx context.Context, tx *storage.Storage, before models.Ev
 }
 
 func changedSlotCandidate(ctx context.Context, tx *storage.Storage, before, after models.Event, groups []Group, kind scheduleenum.ChangeType) (models.Event, bool, error) {
+	if before.IsMakeup() {
+		return after, true, nil
+	}
 	after = attendance(after, groups)
 	if !isMove(kind) || after.Date == nil {
 		return after, true, nil
@@ -456,6 +494,9 @@ func (s *Service) MoveEvent(ctx context.Context, in *rpc.EventMoveRequest, actor
 		before, err := eventByID(ctx, tx, in.EventId)
 		if err != nil {
 			return err
+		}
+		if before.IsMakeup() {
+			return denied()
 		}
 		if before.CycleID != nil {
 			return invalid("перенесите день цикла через заявку")

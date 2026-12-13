@@ -31,7 +31,7 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, scope slot
 	if !awaitingAssignments && missingInstructor(event) {
 		add(scheduleenum.IssueType_ISSUE_TYPE_AUDIENCE, missingInstructorMessage, nil)
 	}
-	if event.ExpectedAttendance == 0 {
+	if event.ExpectedAttendance == 0 && !event.IsMakeup() {
 		add(scheduleenum.IssueType_ISSUE_TYPE_AUDIENCE, missingAttendanceMessage, nil)
 	}
 	if (!awaitingAssignments || event.RoomID != nil) && missingClinicalDetails(event) {
