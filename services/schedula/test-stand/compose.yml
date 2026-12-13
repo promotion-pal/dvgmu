@@ -1,0 +1,28 @@
+name: schedula_test
+
+services:
+  mdm:
+    ports: !reset []
+  auth:
+    ports: !override ["127.0.0.1:18401:4000"]
+    environment:
+      AUTH_LOGIN_ALLOWED_RETURN_HOSTS: 127.0.0.1:18500
+      AUTH_LOGIN_DEFAULT_RETURN_URL: http://127.0.0.1:18500/
+      AUTH_SAML_IDP_BASE_URL: http://127.0.0.1:18401
+      AUTH_SAML_IDP_COOKIE_DOMAIN: 127.0.0.1
+      ALLOWED_ORIGINS: http://127.0.0.1:18500
+  api:
+    ports: !override ["127.0.0.1:18400:4000"]
+    environment:
+      ALLOWED_ORIGINS: http://127.0.0.1:18500
+      AUTH_PUBLIC_URL: http://127.0.0.1:18401
+  schedula:
+    environment:
+      SCHEDULA_PUBLIC_ARCHIVE_TERMS: ""
+      SCHEDULA_LECTURE_HALL_IDS: hall-1,hall-2,hall-3,hall-4,hall-5,hall-11
+  web:
+    ports: !override ["127.0.0.1:18500:3000"]
+    build:
+      args:
+        API_URL: http://127.0.0.1:18400
+        AUTH_URL: http://127.0.0.1:18401
