@@ -42,6 +42,38 @@ service TaskService {
   rpc DisputeTaskResult(DisputeTaskResultRequest) returns (DisputeTaskResultResponse);
   rpc DecideTaskResult(DecideTaskResultRequest) returns (DecideTaskResultResponse);
   rpc CompleteTask(CompleteTaskRequest) returns (CompleteTaskResponse);
+  rpc GetTaskWorkflowActions(GetTaskWorkflowActionsRequest) returns (GetTaskWorkflowActionsResponse);
+  rpc ExecuteTaskWorkflowAction(ExecuteTaskWorkflowActionRequest) returns (ExecuteTaskWorkflowActionResponse);
+}
+
+message GetTaskWorkflowActionsRequest {
+  string uuid = 1;
+}
+
+message TaskWorkflowActionOption {
+  string code = 1;
+  string name = 2;
+  bool requires_comment = 3;
+}
+
+message GetTaskWorkflowActionsResponse {
+  int64 version = 1;
+  string stage_code = 2;
+  repeated TaskWorkflowActionOption actions = 3;
+}
+
+message ExecuteTaskWorkflowActionRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  string action_code = 3;
+  string comment = 4;
+}
+
+message ExecuteTaskWorkflowActionResponse {
+  int64 version = 1;
+  string stage_code = 2;
+  int64 status_id = 3;
+  google.protobuf.Timestamp completed_at = 4;
 }
 
 message CreateTaskRequest {

@@ -39,12 +39,20 @@ const (
 	// ServiceRoutesServiceUpdateServiceRoutesProcedure is the fully-qualified name of the
 	// ServiceRoutesService's UpdateServiceRoutes RPC.
 	ServiceRoutesServiceUpdateServiceRoutesProcedure = "/tasks.service.ServiceRoutesService/UpdateServiceRoutes"
+	// ServiceRoutesServiceGetServiceWorkflowProcedure is the fully-qualified name of the
+	// ServiceRoutesService's GetServiceWorkflow RPC.
+	ServiceRoutesServiceGetServiceWorkflowProcedure = "/tasks.service.ServiceRoutesService/GetServiceWorkflow"
+	// ServiceRoutesServiceUpdateServiceWorkflowProcedure is the fully-qualified name of the
+	// ServiceRoutesService's UpdateServiceWorkflow RPC.
+	ServiceRoutesServiceUpdateServiceWorkflowProcedure = "/tasks.service.ServiceRoutesService/UpdateServiceWorkflow"
 )
 
 // ServiceRoutesServiceClient is a client for the tasks.service.ServiceRoutesService service.
 type ServiceRoutesServiceClient interface {
 	GetServiceRoutes(context.Context, *connect.Request[service.GetServiceRoutesRequest]) (*connect.Response[service.GetServiceRoutesResponse], error)
 	UpdateServiceRoutes(context.Context, *connect.Request[service.UpdateServiceRoutesRequest]) (*connect.Response[service.UpdateServiceRoutesResponse], error)
+	GetServiceWorkflow(context.Context, *connect.Request[service.GetServiceWorkflowRequest]) (*connect.Response[service.GetServiceWorkflowResponse], error)
+	UpdateServiceWorkflow(context.Context, *connect.Request[service.UpdateServiceWorkflowRequest]) (*connect.Response[service.UpdateServiceWorkflowResponse], error)
 }
 
 // NewServiceRoutesServiceClient constructs a client for the tasks.service.ServiceRoutesService
@@ -70,13 +78,27 @@ func NewServiceRoutesServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(serviceRoutesServiceMethods.ByName("UpdateServiceRoutes")),
 			connect.WithClientOptions(opts...),
 		),
+		getServiceWorkflow: connect.NewClient[service.GetServiceWorkflowRequest, service.GetServiceWorkflowResponse](
+			httpClient,
+			baseURL+ServiceRoutesServiceGetServiceWorkflowProcedure,
+			connect.WithSchema(serviceRoutesServiceMethods.ByName("GetServiceWorkflow")),
+			connect.WithClientOptions(opts...),
+		),
+		updateServiceWorkflow: connect.NewClient[service.UpdateServiceWorkflowRequest, service.UpdateServiceWorkflowResponse](
+			httpClient,
+			baseURL+ServiceRoutesServiceUpdateServiceWorkflowProcedure,
+			connect.WithSchema(serviceRoutesServiceMethods.ByName("UpdateServiceWorkflow")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // serviceRoutesServiceClient implements ServiceRoutesServiceClient.
 type serviceRoutesServiceClient struct {
-	getServiceRoutes    *connect.Client[service.GetServiceRoutesRequest, service.GetServiceRoutesResponse]
-	updateServiceRoutes *connect.Client[service.UpdateServiceRoutesRequest, service.UpdateServiceRoutesResponse]
+	getServiceRoutes      *connect.Client[service.GetServiceRoutesRequest, service.GetServiceRoutesResponse]
+	updateServiceRoutes   *connect.Client[service.UpdateServiceRoutesRequest, service.UpdateServiceRoutesResponse]
+	getServiceWorkflow    *connect.Client[service.GetServiceWorkflowRequest, service.GetServiceWorkflowResponse]
+	updateServiceWorkflow *connect.Client[service.UpdateServiceWorkflowRequest, service.UpdateServiceWorkflowResponse]
 }
 
 // GetServiceRoutes calls tasks.service.ServiceRoutesService.GetServiceRoutes.
@@ -89,11 +111,23 @@ func (c *serviceRoutesServiceClient) UpdateServiceRoutes(ctx context.Context, re
 	return c.updateServiceRoutes.CallUnary(ctx, req)
 }
 
+// GetServiceWorkflow calls tasks.service.ServiceRoutesService.GetServiceWorkflow.
+func (c *serviceRoutesServiceClient) GetServiceWorkflow(ctx context.Context, req *connect.Request[service.GetServiceWorkflowRequest]) (*connect.Response[service.GetServiceWorkflowResponse], error) {
+	return c.getServiceWorkflow.CallUnary(ctx, req)
+}
+
+// UpdateServiceWorkflow calls tasks.service.ServiceRoutesService.UpdateServiceWorkflow.
+func (c *serviceRoutesServiceClient) UpdateServiceWorkflow(ctx context.Context, req *connect.Request[service.UpdateServiceWorkflowRequest]) (*connect.Response[service.UpdateServiceWorkflowResponse], error) {
+	return c.updateServiceWorkflow.CallUnary(ctx, req)
+}
+
 // ServiceRoutesServiceHandler is an implementation of the tasks.service.ServiceRoutesService
 // service.
 type ServiceRoutesServiceHandler interface {
 	GetServiceRoutes(context.Context, *connect.Request[service.GetServiceRoutesRequest]) (*connect.Response[service.GetServiceRoutesResponse], error)
 	UpdateServiceRoutes(context.Context, *connect.Request[service.UpdateServiceRoutesRequest]) (*connect.Response[service.UpdateServiceRoutesResponse], error)
+	GetServiceWorkflow(context.Context, *connect.Request[service.GetServiceWorkflowRequest]) (*connect.Response[service.GetServiceWorkflowResponse], error)
+	UpdateServiceWorkflow(context.Context, *connect.Request[service.UpdateServiceWorkflowRequest]) (*connect.Response[service.UpdateServiceWorkflowResponse], error)
 }
 
 // NewServiceRoutesServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -115,12 +149,28 @@ func NewServiceRoutesServiceHandler(svc ServiceRoutesServiceHandler, opts ...con
 		connect.WithSchema(serviceRoutesServiceMethods.ByName("UpdateServiceRoutes")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serviceRoutesServiceGetServiceWorkflowHandler := connect.NewUnaryHandler(
+		ServiceRoutesServiceGetServiceWorkflowProcedure,
+		svc.GetServiceWorkflow,
+		connect.WithSchema(serviceRoutesServiceMethods.ByName("GetServiceWorkflow")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serviceRoutesServiceUpdateServiceWorkflowHandler := connect.NewUnaryHandler(
+		ServiceRoutesServiceUpdateServiceWorkflowProcedure,
+		svc.UpdateServiceWorkflow,
+		connect.WithSchema(serviceRoutesServiceMethods.ByName("UpdateServiceWorkflow")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/tasks.service.ServiceRoutesService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ServiceRoutesServiceGetServiceRoutesProcedure:
 			serviceRoutesServiceGetServiceRoutesHandler.ServeHTTP(w, r)
 		case ServiceRoutesServiceUpdateServiceRoutesProcedure:
 			serviceRoutesServiceUpdateServiceRoutesHandler.ServeHTTP(w, r)
+		case ServiceRoutesServiceGetServiceWorkflowProcedure:
+			serviceRoutesServiceGetServiceWorkflowHandler.ServeHTTP(w, r)
+		case ServiceRoutesServiceUpdateServiceWorkflowProcedure:
+			serviceRoutesServiceUpdateServiceWorkflowHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -136,4 +186,12 @@ func (UnimplementedServiceRoutesServiceHandler) GetServiceRoutes(context.Context
 
 func (UnimplementedServiceRoutesServiceHandler) UpdateServiceRoutes(context.Context, *connect.Request[service.UpdateServiceRoutesRequest]) (*connect.Response[service.UpdateServiceRoutesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceRoutesService.UpdateServiceRoutes is not implemented"))
+}
+
+func (UnimplementedServiceRoutesServiceHandler) GetServiceWorkflow(context.Context, *connect.Request[service.GetServiceWorkflowRequest]) (*connect.Response[service.GetServiceWorkflowResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceRoutesService.GetServiceWorkflow is not implemented"))
+}
+
+func (UnimplementedServiceRoutesServiceHandler) UpdateServiceWorkflow(context.Context, *connect.Request[service.UpdateServiceWorkflowRequest]) (*connect.Response[service.UpdateServiceWorkflowResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.ServiceRoutesService.UpdateServiceWorkflow is not implemented"))
 }

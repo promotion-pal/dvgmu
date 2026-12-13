@@ -186,12 +186,14 @@ func (c *TaskController) taskReadError(err error, failureMessage string) error {
 
 func (c *TaskController) rpcError(err error, failureMessage string) error {
 	switch {
-	case errors.Is(err, service.ErrInvalidTask):
+	case errors.Is(err, service.ErrInvalidTask), errors.Is(err, storage.ErrTaskWorkflowComment):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, service.ErrTaskApplicantRequired):
 		return connect.NewError(connect.CodeUnauthenticated, err)
-	case errors.Is(err, storage.ErrTaskScheduleAccessDenied), errors.Is(err, storage.ErrQueueViewAccessDenied), errors.Is(err, storage.ErrTaskIntakeAccessDenied):
+	case errors.Is(err, storage.ErrTaskScheduleAccessDenied), errors.Is(err, storage.ErrQueueViewAccessDenied), errors.Is(err, storage.ErrTaskIntakeAccessDenied), errors.Is(err, storage.ErrTaskWorkflowAccess):
 		return connect.NewError(connect.CodePermissionDenied, err)
+	case errors.Is(err, storage.ErrTaskWorkflowUnavailable), errors.Is(err, storage.ErrServiceWorkflowReference):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("service not found"))
 	case errors.Is(err, service.ErrFacilitiesUnavailable):
@@ -203,7 +205,7 @@ func (c *TaskController) rpcError(err error, failureMessage string) error {
 		errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, storage.ErrTaskWorkNoteUnavailable), errors.Is(err, storage.ErrTaskScheduleUnavailable), errors.Is(err, storage.ErrTaskPriorityUnavailable), errors.Is(err, storage.ErrResultRatingUnavailable), errors.Is(err, storage.ErrResultDisputeUnavailable), errors.Is(err, storage.ErrResultReviewUnavailable), errors.Is(err, storage.ErrClarificationUnavailable), errors.Is(err, storage.ErrTaskStartUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable),
-		errors.Is(err, storage.ErrTaskCompleteUnavailable), errors.Is(err, storage.ErrCompleteStatusesUnavailable):
+		errors.Is(err, storage.ErrTaskCompleteUnavailable), errors.Is(err, storage.ErrCompleteStatusesUnavailable), errors.Is(err, storage.ErrTaskHandoffUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, storage.ErrTaskFormChanged), errors.Is(err, storage.ErrTaskVersionConflict):
 		return connect.NewError(connect.CodeAborted, err)

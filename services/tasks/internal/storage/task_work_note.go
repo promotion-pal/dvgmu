@@ -58,7 +58,12 @@ func (s *TaskStorage) ListWorkNotes(ctx context.Context, actor, uuid string, bef
 	var notes []TaskWorkNote
 	err := s.assignedTasksQuery(ctx, actor).
 		Select("events.id, events.data->>'text' AS text, events.data->>'author_name' AS author_name, events.created_at").
-		Joins("LEFT JOIN task_events events ON events.task_id = tasks.id AND events.kind = 'work_note' AND (CAST(? AS bigint) = 0 OR events.id < ?)", before, before).
+		Joins(`LEFT JOIN task_events events ON events.task_id = tasks.id AND events.kind = 'work_note'
+			AND (CAST(? AS bigint) = 0 OR events.id < ?)
+			AND events.id > COALESCE((
+				SELECT MAX(handoff.id) FROM task_events handoff
+				WHERE handoff.task_id = tasks.id AND handoff.kind = 'stage_advanced'
+			), 0)`, before, before).
 		Where("tasks.uuid = ?", uuid).Order("events.id DESC").Limit(limit).Find(&notes).Error
 	if err != nil {
 		return nil, err

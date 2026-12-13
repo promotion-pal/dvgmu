@@ -118,6 +118,12 @@ const (
 	// TaskServiceCompleteTaskProcedure is the fully-qualified name of the TaskService's CompleteTask
 	// RPC.
 	TaskServiceCompleteTaskProcedure = "/tasks.service.TaskService/CompleteTask"
+	// TaskServiceGetTaskWorkflowActionsProcedure is the fully-qualified name of the TaskService's
+	// GetTaskWorkflowActions RPC.
+	TaskServiceGetTaskWorkflowActionsProcedure = "/tasks.service.TaskService/GetTaskWorkflowActions"
+	// TaskServiceExecuteTaskWorkflowActionProcedure is the fully-qualified name of the TaskService's
+	// ExecuteTaskWorkflowAction RPC.
+	TaskServiceExecuteTaskWorkflowActionProcedure = "/tasks.service.TaskService/ExecuteTaskWorkflowAction"
 )
 
 // TaskServiceClient is a client for the tasks.service.TaskService service.
@@ -155,6 +161,8 @@ type TaskServiceClient interface {
 	DisputeTaskResult(context.Context, *connect.Request[service.DisputeTaskResultRequest]) (*connect.Response[service.DisputeTaskResultResponse], error)
 	DecideTaskResult(context.Context, *connect.Request[service.DecideTaskResultRequest]) (*connect.Response[service.DecideTaskResultResponse], error)
 	CompleteTask(context.Context, *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error)
+	GetTaskWorkflowActions(context.Context, *connect.Request[service.GetTaskWorkflowActionsRequest]) (*connect.Response[service.GetTaskWorkflowActionsResponse], error)
+	ExecuteTaskWorkflowAction(context.Context, *connect.Request[service.ExecuteTaskWorkflowActionRequest]) (*connect.Response[service.ExecuteTaskWorkflowActionResponse], error)
 }
 
 // NewTaskServiceClient constructs a client for the tasks.service.TaskService service. By default,
@@ -348,41 +356,55 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(taskServiceMethods.ByName("CompleteTask")),
 			connect.WithClientOptions(opts...),
 		),
+		getTaskWorkflowActions: connect.NewClient[service.GetTaskWorkflowActionsRequest, service.GetTaskWorkflowActionsResponse](
+			httpClient,
+			baseURL+TaskServiceGetTaskWorkflowActionsProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("GetTaskWorkflowActions")),
+			connect.WithClientOptions(opts...),
+		),
+		executeTaskWorkflowAction: connect.NewClient[service.ExecuteTaskWorkflowActionRequest, service.ExecuteTaskWorkflowActionResponse](
+			httpClient,
+			baseURL+TaskServiceExecuteTaskWorkflowActionProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("ExecuteTaskWorkflowAction")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // taskServiceClient implements TaskServiceClient.
 type taskServiceClient struct {
-	createTask               *connect.Client[service.CreateTaskRequest, service.CreateTaskResponse]
-	listTaskApplicants       *connect.Client[service.ListTaskApplicantsRequest, service.ListTaskApplicantsResponse]
-	registerTaskForApplicant *connect.Client[service.RegisterTaskForApplicantRequest, service.RegisterTaskForApplicantResponse]
-	listMyTasks              *connect.Client[service.ListMyTasksRequest, service.ListMyTasksResponse]
-	getMyTask                *connect.Client[service.GetMyTaskRequest, service.GetMyTaskResponse]
-	getMyTaskHistory         *connect.Client[service.GetMyTaskHistoryRequest, service.GetMyTaskHistoryResponse]
-	getTaskSlaSummary        *connect.Client[service.GetTaskSlaSummaryRequest, service.GetTaskSlaSummaryResponse]
-	listQueueTasks           *connect.Client[service.ListQueueTasksRequest, service.ListQueueTasksResponse]
-	getQueueTask             *connect.Client[service.GetQueueTaskRequest, service.GetQueueTaskResponse]
-	updateTaskPriority       *connect.Client[service.UpdateTaskPriorityRequest, service.UpdateTaskPriorityResponse]
-	updateTaskDeadline       *connect.Client[service.UpdateTaskDeadlineRequest, service.UpdateTaskDeadlineResponse]
-	getQueueTaskHistory      *connect.Client[service.GetQueueTaskHistoryRequest, service.GetQueueTaskHistoryResponse]
-	listEligibleAssignees    *connect.Client[service.ListEligibleAssigneesRequest, service.ListEligibleAssigneesResponse]
-	assignTask               *connect.Client[service.AssignTaskRequest, service.AssignTaskResponse]
-	listTransferTargets      *connect.Client[service.ListTransferTargetsRequest, service.ListTransferTargetsResponse]
-	transferTask             *connect.Client[service.TransferTaskRequest, service.TransferTaskResponse]
-	listAssignedTasks        *connect.Client[service.ListAssignedTasksRequest, service.ListAssignedTasksResponse]
-	getAssignedTask          *connect.Client[service.GetAssignedTaskRequest, service.GetAssignedTaskResponse]
-	listTaskClarifications   *connect.Client[service.ListTaskClarificationsRequest, service.ListTaskClarificationsResponse]
-	requestTaskClarification *connect.Client[service.RequestTaskClarificationRequest, service.RequestTaskClarificationResponse]
-	answerTaskClarification  *connect.Client[service.AnswerTaskClarificationRequest, service.AnswerTaskClarificationResponse]
-	addTaskWorkNote          *connect.Client[service.AddTaskWorkNoteRequest, service.AddTaskWorkNoteResponse]
-	listTaskWorkNotes        *connect.Client[service.ListTaskWorkNotesRequest, service.ListTaskWorkNotesResponse]
-	startTask                *connect.Client[service.StartTaskRequest, service.StartTaskResponse]
-	listTaskResultReviews    *connect.Client[service.ListTaskResultReviewsRequest, service.ListTaskResultReviewsResponse]
-	getTaskResultReview      *connect.Client[service.GetTaskResultReviewRequest, service.GetTaskResultReviewResponse]
-	rateTaskResult           *connect.Client[service.RateTaskResultRequest, service.RateTaskResultResponse]
-	disputeTaskResult        *connect.Client[service.DisputeTaskResultRequest, service.DisputeTaskResultResponse]
-	decideTaskResult         *connect.Client[service.DecideTaskResultRequest, service.DecideTaskResultResponse]
-	completeTask             *connect.Client[service.CompleteTaskRequest, service.CompleteTaskResponse]
+	createTask                *connect.Client[service.CreateTaskRequest, service.CreateTaskResponse]
+	listTaskApplicants        *connect.Client[service.ListTaskApplicantsRequest, service.ListTaskApplicantsResponse]
+	registerTaskForApplicant  *connect.Client[service.RegisterTaskForApplicantRequest, service.RegisterTaskForApplicantResponse]
+	listMyTasks               *connect.Client[service.ListMyTasksRequest, service.ListMyTasksResponse]
+	getMyTask                 *connect.Client[service.GetMyTaskRequest, service.GetMyTaskResponse]
+	getMyTaskHistory          *connect.Client[service.GetMyTaskHistoryRequest, service.GetMyTaskHistoryResponse]
+	getTaskSlaSummary         *connect.Client[service.GetTaskSlaSummaryRequest, service.GetTaskSlaSummaryResponse]
+	listQueueTasks            *connect.Client[service.ListQueueTasksRequest, service.ListQueueTasksResponse]
+	getQueueTask              *connect.Client[service.GetQueueTaskRequest, service.GetQueueTaskResponse]
+	updateTaskPriority        *connect.Client[service.UpdateTaskPriorityRequest, service.UpdateTaskPriorityResponse]
+	updateTaskDeadline        *connect.Client[service.UpdateTaskDeadlineRequest, service.UpdateTaskDeadlineResponse]
+	getQueueTaskHistory       *connect.Client[service.GetQueueTaskHistoryRequest, service.GetQueueTaskHistoryResponse]
+	listEligibleAssignees     *connect.Client[service.ListEligibleAssigneesRequest, service.ListEligibleAssigneesResponse]
+	assignTask                *connect.Client[service.AssignTaskRequest, service.AssignTaskResponse]
+	listTransferTargets       *connect.Client[service.ListTransferTargetsRequest, service.ListTransferTargetsResponse]
+	transferTask              *connect.Client[service.TransferTaskRequest, service.TransferTaskResponse]
+	listAssignedTasks         *connect.Client[service.ListAssignedTasksRequest, service.ListAssignedTasksResponse]
+	getAssignedTask           *connect.Client[service.GetAssignedTaskRequest, service.GetAssignedTaskResponse]
+	listTaskClarifications    *connect.Client[service.ListTaskClarificationsRequest, service.ListTaskClarificationsResponse]
+	requestTaskClarification  *connect.Client[service.RequestTaskClarificationRequest, service.RequestTaskClarificationResponse]
+	answerTaskClarification   *connect.Client[service.AnswerTaskClarificationRequest, service.AnswerTaskClarificationResponse]
+	addTaskWorkNote           *connect.Client[service.AddTaskWorkNoteRequest, service.AddTaskWorkNoteResponse]
+	listTaskWorkNotes         *connect.Client[service.ListTaskWorkNotesRequest, service.ListTaskWorkNotesResponse]
+	startTask                 *connect.Client[service.StartTaskRequest, service.StartTaskResponse]
+	listTaskResultReviews     *connect.Client[service.ListTaskResultReviewsRequest, service.ListTaskResultReviewsResponse]
+	getTaskResultReview       *connect.Client[service.GetTaskResultReviewRequest, service.GetTaskResultReviewResponse]
+	rateTaskResult            *connect.Client[service.RateTaskResultRequest, service.RateTaskResultResponse]
+	disputeTaskResult         *connect.Client[service.DisputeTaskResultRequest, service.DisputeTaskResultResponse]
+	decideTaskResult          *connect.Client[service.DecideTaskResultRequest, service.DecideTaskResultResponse]
+	completeTask              *connect.Client[service.CompleteTaskRequest, service.CompleteTaskResponse]
+	getTaskWorkflowActions    *connect.Client[service.GetTaskWorkflowActionsRequest, service.GetTaskWorkflowActionsResponse]
+	executeTaskWorkflowAction *connect.Client[service.ExecuteTaskWorkflowActionRequest, service.ExecuteTaskWorkflowActionResponse]
 }
 
 // CreateTask calls tasks.service.TaskService.CreateTask.
@@ -535,6 +557,16 @@ func (c *taskServiceClient) CompleteTask(ctx context.Context, req *connect.Reque
 	return c.completeTask.CallUnary(ctx, req)
 }
 
+// GetTaskWorkflowActions calls tasks.service.TaskService.GetTaskWorkflowActions.
+func (c *taskServiceClient) GetTaskWorkflowActions(ctx context.Context, req *connect.Request[service.GetTaskWorkflowActionsRequest]) (*connect.Response[service.GetTaskWorkflowActionsResponse], error) {
+	return c.getTaskWorkflowActions.CallUnary(ctx, req)
+}
+
+// ExecuteTaskWorkflowAction calls tasks.service.TaskService.ExecuteTaskWorkflowAction.
+func (c *taskServiceClient) ExecuteTaskWorkflowAction(ctx context.Context, req *connect.Request[service.ExecuteTaskWorkflowActionRequest]) (*connect.Response[service.ExecuteTaskWorkflowActionResponse], error) {
+	return c.executeTaskWorkflowAction.CallUnary(ctx, req)
+}
+
 // TaskServiceHandler is an implementation of the tasks.service.TaskService service.
 type TaskServiceHandler interface {
 	CreateTask(context.Context, *connect.Request[service.CreateTaskRequest]) (*connect.Response[service.CreateTaskResponse], error)
@@ -570,6 +602,8 @@ type TaskServiceHandler interface {
 	DisputeTaskResult(context.Context, *connect.Request[service.DisputeTaskResultRequest]) (*connect.Response[service.DisputeTaskResultResponse], error)
 	DecideTaskResult(context.Context, *connect.Request[service.DecideTaskResultRequest]) (*connect.Response[service.DecideTaskResultResponse], error)
 	CompleteTask(context.Context, *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error)
+	GetTaskWorkflowActions(context.Context, *connect.Request[service.GetTaskWorkflowActionsRequest]) (*connect.Response[service.GetTaskWorkflowActionsResponse], error)
+	ExecuteTaskWorkflowAction(context.Context, *connect.Request[service.ExecuteTaskWorkflowActionRequest]) (*connect.Response[service.ExecuteTaskWorkflowActionResponse], error)
 }
 
 // NewTaskServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -759,6 +793,18 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(taskServiceMethods.ByName("CompleteTask")),
 		connect.WithHandlerOptions(opts...),
 	)
+	taskServiceGetTaskWorkflowActionsHandler := connect.NewUnaryHandler(
+		TaskServiceGetTaskWorkflowActionsProcedure,
+		svc.GetTaskWorkflowActions,
+		connect.WithSchema(taskServiceMethods.ByName("GetTaskWorkflowActions")),
+		connect.WithHandlerOptions(opts...),
+	)
+	taskServiceExecuteTaskWorkflowActionHandler := connect.NewUnaryHandler(
+		TaskServiceExecuteTaskWorkflowActionProcedure,
+		svc.ExecuteTaskWorkflowAction,
+		connect.WithSchema(taskServiceMethods.ByName("ExecuteTaskWorkflowAction")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/tasks.service.TaskService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TaskServiceCreateTaskProcedure:
@@ -821,6 +867,10 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 			taskServiceDecideTaskResultHandler.ServeHTTP(w, r)
 		case TaskServiceCompleteTaskProcedure:
 			taskServiceCompleteTaskHandler.ServeHTTP(w, r)
+		case TaskServiceGetTaskWorkflowActionsProcedure:
+			taskServiceGetTaskWorkflowActionsHandler.ServeHTTP(w, r)
+		case TaskServiceExecuteTaskWorkflowActionProcedure:
+			taskServiceExecuteTaskWorkflowActionHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -948,4 +998,12 @@ func (UnimplementedTaskServiceHandler) DecideTaskResult(context.Context, *connec
 
 func (UnimplementedTaskServiceHandler) CompleteTask(context.Context, *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.CompleteTask is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) GetTaskWorkflowActions(context.Context, *connect.Request[service.GetTaskWorkflowActionsRequest]) (*connect.Response[service.GetTaskWorkflowActionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.GetTaskWorkflowActions is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) ExecuteTaskWorkflowAction(context.Context, *connect.Request[service.ExecuteTaskWorkflowActionRequest]) (*connect.Response[service.ExecuteTaskWorkflowActionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.ExecuteTaskWorkflowAction is not implemented"))
 }

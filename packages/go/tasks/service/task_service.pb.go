@@ -125,6 +125,306 @@ func (TaskResultDecision) EnumDescriptor() ([]byte, []int) {
 	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{1}
 }
 
+type GetTaskWorkflowActionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Uuid          string                 `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTaskWorkflowActionsRequest) Reset() {
+	*x = GetTaskWorkflowActionsRequest{}
+	mi := &file_tasks_service_task_service_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTaskWorkflowActionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTaskWorkflowActionsRequest) ProtoMessage() {}
+
+func (x *GetTaskWorkflowActionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_task_service_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTaskWorkflowActionsRequest.ProtoReflect.Descriptor instead.
+func (*GetTaskWorkflowActionsRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *GetTaskWorkflowActionsRequest) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+type TaskWorkflowActionOption struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Code            string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	RequiresComment bool                   `protobuf:"varint,3,opt,name=requires_comment,json=requiresComment,proto3" json:"requires_comment,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *TaskWorkflowActionOption) Reset() {
+	*x = TaskWorkflowActionOption{}
+	mi := &file_tasks_service_task_service_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskWorkflowActionOption) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskWorkflowActionOption) ProtoMessage() {}
+
+func (x *TaskWorkflowActionOption) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_task_service_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskWorkflowActionOption.ProtoReflect.Descriptor instead.
+func (*TaskWorkflowActionOption) Descriptor() ([]byte, []int) {
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *TaskWorkflowActionOption) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *TaskWorkflowActionOption) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *TaskWorkflowActionOption) GetRequiresComment() bool {
+	if x != nil {
+		return x.RequiresComment
+	}
+	return false
+}
+
+type GetTaskWorkflowActionsResponse struct {
+	state         protoimpl.MessageState      `protogen:"open.v1"`
+	Version       int64                       `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	StageCode     string                      `protobuf:"bytes,2,opt,name=stage_code,json=stageCode,proto3" json:"stage_code,omitempty"`
+	Actions       []*TaskWorkflowActionOption `protobuf:"bytes,3,rep,name=actions,proto3" json:"actions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTaskWorkflowActionsResponse) Reset() {
+	*x = GetTaskWorkflowActionsResponse{}
+	mi := &file_tasks_service_task_service_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTaskWorkflowActionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTaskWorkflowActionsResponse) ProtoMessage() {}
+
+func (x *GetTaskWorkflowActionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_task_service_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTaskWorkflowActionsResponse.ProtoReflect.Descriptor instead.
+func (*GetTaskWorkflowActionsResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetTaskWorkflowActionsResponse) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *GetTaskWorkflowActionsResponse) GetStageCode() string {
+	if x != nil {
+		return x.StageCode
+	}
+	return ""
+}
+
+func (x *GetTaskWorkflowActionsResponse) GetActions() []*TaskWorkflowActionOption {
+	if x != nil {
+		return x.Actions
+	}
+	return nil
+}
+
+type ExecuteTaskWorkflowActionRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Uuid            string                 `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	ExpectedVersion int64                  `protobuf:"varint,2,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	ActionCode      string                 `protobuf:"bytes,3,opt,name=action_code,json=actionCode,proto3" json:"action_code,omitempty"`
+	Comment         string                 `protobuf:"bytes,4,opt,name=comment,proto3" json:"comment,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ExecuteTaskWorkflowActionRequest) Reset() {
+	*x = ExecuteTaskWorkflowActionRequest{}
+	mi := &file_tasks_service_task_service_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExecuteTaskWorkflowActionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExecuteTaskWorkflowActionRequest) ProtoMessage() {}
+
+func (x *ExecuteTaskWorkflowActionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_task_service_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExecuteTaskWorkflowActionRequest.ProtoReflect.Descriptor instead.
+func (*ExecuteTaskWorkflowActionRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ExecuteTaskWorkflowActionRequest) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+func (x *ExecuteTaskWorkflowActionRequest) GetExpectedVersion() int64 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+func (x *ExecuteTaskWorkflowActionRequest) GetActionCode() string {
+	if x != nil {
+		return x.ActionCode
+	}
+	return ""
+}
+
+func (x *ExecuteTaskWorkflowActionRequest) GetComment() string {
+	if x != nil {
+		return x.Comment
+	}
+	return ""
+}
+
+type ExecuteTaskWorkflowActionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Version       int64                  `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	StageCode     string                 `protobuf:"bytes,2,opt,name=stage_code,json=stageCode,proto3" json:"stage_code,omitempty"`
+	StatusId      int64                  `protobuf:"varint,3,opt,name=status_id,json=statusId,proto3" json:"status_id,omitempty"`
+	CompletedAt   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExecuteTaskWorkflowActionResponse) Reset() {
+	*x = ExecuteTaskWorkflowActionResponse{}
+	mi := &file_tasks_service_task_service_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExecuteTaskWorkflowActionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExecuteTaskWorkflowActionResponse) ProtoMessage() {}
+
+func (x *ExecuteTaskWorkflowActionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_task_service_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExecuteTaskWorkflowActionResponse.ProtoReflect.Descriptor instead.
+func (*ExecuteTaskWorkflowActionResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ExecuteTaskWorkflowActionResponse) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ExecuteTaskWorkflowActionResponse) GetStageCode() string {
+	if x != nil {
+		return x.StageCode
+	}
+	return ""
+}
+
+func (x *ExecuteTaskWorkflowActionResponse) GetStatusId() int64 {
+	if x != nil {
+		return x.StatusId
+	}
+	return 0
+}
+
+func (x *ExecuteTaskWorkflowActionResponse) GetCompletedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CompletedAt
+	}
+	return nil
+}
+
 type CreateTaskRequest struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	ServiceId   int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
@@ -143,7 +443,7 @@ type CreateTaskRequest struct {
 
 func (x *CreateTaskRequest) Reset() {
 	*x = CreateTaskRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[0]
+	mi := &file_tasks_service_task_service_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -155,7 +455,7 @@ func (x *CreateTaskRequest) String() string {
 func (*CreateTaskRequest) ProtoMessage() {}
 
 func (x *CreateTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[0]
+	mi := &file_tasks_service_task_service_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -168,7 +468,7 @@ func (x *CreateTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTaskRequest.ProtoReflect.Descriptor instead.
 func (*CreateTaskRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{0}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CreateTaskRequest) GetServiceId() int64 {
@@ -229,7 +529,7 @@ type CreateTaskResponse struct {
 
 func (x *CreateTaskResponse) Reset() {
 	*x = CreateTaskResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[1]
+	mi := &file_tasks_service_task_service_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -241,7 +541,7 @@ func (x *CreateTaskResponse) String() string {
 func (*CreateTaskResponse) ProtoMessage() {}
 
 func (x *CreateTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[1]
+	mi := &file_tasks_service_task_service_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -254,7 +554,7 @@ func (x *CreateTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTaskResponse.ProtoReflect.Descriptor instead.
 func (*CreateTaskResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{1}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CreateTaskResponse) GetTask() *entity.Task {
@@ -274,7 +574,7 @@ type MyTasksCursor struct {
 
 func (x *MyTasksCursor) Reset() {
 	*x = MyTasksCursor{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[2]
+	mi := &file_tasks_service_task_service_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -286,7 +586,7 @@ func (x *MyTasksCursor) String() string {
 func (*MyTasksCursor) ProtoMessage() {}
 
 func (x *MyTasksCursor) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[2]
+	mi := &file_tasks_service_task_service_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -299,7 +599,7 @@ func (x *MyTasksCursor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MyTasksCursor.ProtoReflect.Descriptor instead.
 func (*MyTasksCursor) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{2}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *MyTasksCursor) GetCreatedAt() *timestamppb.Timestamp {
@@ -334,7 +634,7 @@ type ListMyTasksRequest struct {
 
 func (x *ListMyTasksRequest) Reset() {
 	*x = ListMyTasksRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[3]
+	mi := &file_tasks_service_task_service_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -346,7 +646,7 @@ func (x *ListMyTasksRequest) String() string {
 func (*ListMyTasksRequest) ProtoMessage() {}
 
 func (x *ListMyTasksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[3]
+	mi := &file_tasks_service_task_service_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -359,7 +659,7 @@ func (x *ListMyTasksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyTasksRequest.ProtoReflect.Descriptor instead.
 func (*ListMyTasksRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{3}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListMyTasksRequest) GetPageSize() int32 {
@@ -431,7 +731,7 @@ type MyTaskListItem struct {
 
 func (x *MyTaskListItem) Reset() {
 	*x = MyTaskListItem{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[4]
+	mi := &file_tasks_service_task_service_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -443,7 +743,7 @@ func (x *MyTaskListItem) String() string {
 func (*MyTaskListItem) ProtoMessage() {}
 
 func (x *MyTaskListItem) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[4]
+	mi := &file_tasks_service_task_service_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -456,7 +756,7 @@ func (x *MyTaskListItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MyTaskListItem.ProtoReflect.Descriptor instead.
 func (*MyTaskListItem) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{4}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *MyTaskListItem) GetUuid() string {
@@ -554,7 +854,7 @@ type ListMyTasksResponse struct {
 
 func (x *ListMyTasksResponse) Reset() {
 	*x = ListMyTasksResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[5]
+	mi := &file_tasks_service_task_service_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -566,7 +866,7 @@ func (x *ListMyTasksResponse) String() string {
 func (*ListMyTasksResponse) ProtoMessage() {}
 
 func (x *ListMyTasksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[5]
+	mi := &file_tasks_service_task_service_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -579,7 +879,7 @@ func (x *ListMyTasksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyTasksResponse.ProtoReflect.Descriptor instead.
 func (*ListMyTasksResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{5}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListMyTasksResponse) GetTasks() []*MyTaskListItem {
@@ -605,7 +905,7 @@ type GetMyTaskRequest struct {
 
 func (x *GetMyTaskRequest) Reset() {
 	*x = GetMyTaskRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[6]
+	mi := &file_tasks_service_task_service_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -617,7 +917,7 @@ func (x *GetMyTaskRequest) String() string {
 func (*GetMyTaskRequest) ProtoMessage() {}
 
 func (x *GetMyTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[6]
+	mi := &file_tasks_service_task_service_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -630,7 +930,7 @@ func (x *GetMyTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyTaskRequest.ProtoReflect.Descriptor instead.
 func (*GetMyTaskRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{6}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetMyTaskRequest) GetUuid() string {
@@ -657,7 +957,7 @@ type GetMyTaskResponse struct {
 
 func (x *GetMyTaskResponse) Reset() {
 	*x = GetMyTaskResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[7]
+	mi := &file_tasks_service_task_service_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -669,7 +969,7 @@ func (x *GetMyTaskResponse) String() string {
 func (*GetMyTaskResponse) ProtoMessage() {}
 
 func (x *GetMyTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[7]
+	mi := &file_tasks_service_task_service_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -682,7 +982,7 @@ func (x *GetMyTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyTaskResponse.ProtoReflect.Descriptor instead.
 func (*GetMyTaskResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{7}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetMyTaskResponse) GetTask() *entity.Task {
@@ -750,7 +1050,7 @@ type GetMyTaskHistoryRequest struct {
 
 func (x *GetMyTaskHistoryRequest) Reset() {
 	*x = GetMyTaskHistoryRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[8]
+	mi := &file_tasks_service_task_service_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -762,7 +1062,7 @@ func (x *GetMyTaskHistoryRequest) String() string {
 func (*GetMyTaskHistoryRequest) ProtoMessage() {}
 
 func (x *GetMyTaskHistoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[8]
+	mi := &file_tasks_service_task_service_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -775,7 +1075,7 @@ func (x *GetMyTaskHistoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyTaskHistoryRequest.ProtoReflect.Descriptor instead.
 func (*GetMyTaskHistoryRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{8}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetMyTaskHistoryRequest) GetUuid() string {
@@ -798,7 +1098,7 @@ type MyTaskHistoryEvent struct {
 
 func (x *MyTaskHistoryEvent) Reset() {
 	*x = MyTaskHistoryEvent{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[9]
+	mi := &file_tasks_service_task_service_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -810,7 +1110,7 @@ func (x *MyTaskHistoryEvent) String() string {
 func (*MyTaskHistoryEvent) ProtoMessage() {}
 
 func (x *MyTaskHistoryEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[9]
+	mi := &file_tasks_service_task_service_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -823,7 +1123,7 @@ func (x *MyTaskHistoryEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MyTaskHistoryEvent.ProtoReflect.Descriptor instead.
 func (*MyTaskHistoryEvent) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{9}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *MyTaskHistoryEvent) GetKind() string {
@@ -864,7 +1164,7 @@ type GetMyTaskHistoryResponse struct {
 
 func (x *GetMyTaskHistoryResponse) Reset() {
 	*x = GetMyTaskHistoryResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[10]
+	mi := &file_tasks_service_task_service_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -876,7 +1176,7 @@ func (x *GetMyTaskHistoryResponse) String() string {
 func (*GetMyTaskHistoryResponse) ProtoMessage() {}
 
 func (x *GetMyTaskHistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[10]
+	mi := &file_tasks_service_task_service_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -889,7 +1189,7 @@ func (x *GetMyTaskHistoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyTaskHistoryResponse.ProtoReflect.Descriptor instead.
 func (*GetMyTaskHistoryResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{10}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetMyTaskHistoryResponse) GetEvents() []*MyTaskHistoryEvent {
@@ -909,7 +1209,7 @@ type QueueTasksCursor struct {
 
 func (x *QueueTasksCursor) Reset() {
 	*x = QueueTasksCursor{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[11]
+	mi := &file_tasks_service_task_service_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -921,7 +1221,7 @@ func (x *QueueTasksCursor) String() string {
 func (*QueueTasksCursor) ProtoMessage() {}
 
 func (x *QueueTasksCursor) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[11]
+	mi := &file_tasks_service_task_service_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -934,7 +1234,7 @@ func (x *QueueTasksCursor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueueTasksCursor.ProtoReflect.Descriptor instead.
 func (*QueueTasksCursor) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{11}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *QueueTasksCursor) GetCreatedAt() *timestamppb.Timestamp {
@@ -972,7 +1272,7 @@ type ListQueueTasksRequest struct {
 
 func (x *ListQueueTasksRequest) Reset() {
 	*x = ListQueueTasksRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[12]
+	mi := &file_tasks_service_task_service_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -984,7 +1284,7 @@ func (x *ListQueueTasksRequest) String() string {
 func (*ListQueueTasksRequest) ProtoMessage() {}
 
 func (x *ListQueueTasksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[12]
+	mi := &file_tasks_service_task_service_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -997,7 +1297,7 @@ func (x *ListQueueTasksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListQueueTasksRequest.ProtoReflect.Descriptor instead.
 func (*ListQueueTasksRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{12}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ListQueueTasksRequest) GetQueueCode() string {
@@ -1092,7 +1392,7 @@ type QueueTaskListItem struct {
 
 func (x *QueueTaskListItem) Reset() {
 	*x = QueueTaskListItem{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[13]
+	mi := &file_tasks_service_task_service_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1104,7 +1404,7 @@ func (x *QueueTaskListItem) String() string {
 func (*QueueTaskListItem) ProtoMessage() {}
 
 func (x *QueueTaskListItem) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[13]
+	mi := &file_tasks_service_task_service_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1117,7 +1417,7 @@ func (x *QueueTaskListItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueueTaskListItem.ProtoReflect.Descriptor instead.
 func (*QueueTaskListItem) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{13}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *QueueTaskListItem) GetUuid() string {
@@ -1229,7 +1529,7 @@ type ListQueueTasksResponse struct {
 
 func (x *ListQueueTasksResponse) Reset() {
 	*x = ListQueueTasksResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[14]
+	mi := &file_tasks_service_task_service_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1241,7 +1541,7 @@ func (x *ListQueueTasksResponse) String() string {
 func (*ListQueueTasksResponse) ProtoMessage() {}
 
 func (x *ListQueueTasksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[14]
+	mi := &file_tasks_service_task_service_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1254,7 +1554,7 @@ func (x *ListQueueTasksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListQueueTasksResponse.ProtoReflect.Descriptor instead.
 func (*ListQueueTasksResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{14}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ListQueueTasksResponse) GetTasks() []*QueueTaskListItem {
@@ -1281,7 +1581,7 @@ type GetQueueTaskRequest struct {
 
 func (x *GetQueueTaskRequest) Reset() {
 	*x = GetQueueTaskRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[15]
+	mi := &file_tasks_service_task_service_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1293,7 +1593,7 @@ func (x *GetQueueTaskRequest) String() string {
 func (*GetQueueTaskRequest) ProtoMessage() {}
 
 func (x *GetQueueTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[15]
+	mi := &file_tasks_service_task_service_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1306,7 +1606,7 @@ func (x *GetQueueTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetQueueTaskRequest.ProtoReflect.Descriptor instead.
 func (*GetQueueTaskRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{15}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetQueueTaskRequest) GetQueueCode() string {
@@ -1343,7 +1643,7 @@ type GetQueueTaskResponse struct {
 
 func (x *GetQueueTaskResponse) Reset() {
 	*x = GetQueueTaskResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[16]
+	mi := &file_tasks_service_task_service_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1355,7 +1655,7 @@ func (x *GetQueueTaskResponse) String() string {
 func (*GetQueueTaskResponse) ProtoMessage() {}
 
 func (x *GetQueueTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[16]
+	mi := &file_tasks_service_task_service_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1368,7 +1668,7 @@ func (x *GetQueueTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetQueueTaskResponse.ProtoReflect.Descriptor instead.
 func (*GetQueueTaskResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{16}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetQueueTaskResponse) GetTask() *entity.Task {
@@ -1453,7 +1753,7 @@ type ListEligibleAssigneesRequest struct {
 
 func (x *ListEligibleAssigneesRequest) Reset() {
 	*x = ListEligibleAssigneesRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[17]
+	mi := &file_tasks_service_task_service_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1465,7 +1765,7 @@ func (x *ListEligibleAssigneesRequest) String() string {
 func (*ListEligibleAssigneesRequest) ProtoMessage() {}
 
 func (x *ListEligibleAssigneesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[17]
+	mi := &file_tasks_service_task_service_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1478,7 +1778,7 @@ func (x *ListEligibleAssigneesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEligibleAssigneesRequest.ProtoReflect.Descriptor instead.
 func (*ListEligibleAssigneesRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{17}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListEligibleAssigneesRequest) GetUuid() string {
@@ -1514,7 +1814,7 @@ type ListEligibleAssigneesResponse struct {
 
 func (x *ListEligibleAssigneesResponse) Reset() {
 	*x = ListEligibleAssigneesResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[18]
+	mi := &file_tasks_service_task_service_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1526,7 +1826,7 @@ func (x *ListEligibleAssigneesResponse) String() string {
 func (*ListEligibleAssigneesResponse) ProtoMessage() {}
 
 func (x *ListEligibleAssigneesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[18]
+	mi := &file_tasks_service_task_service_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1539,7 +1839,7 @@ func (x *ListEligibleAssigneesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEligibleAssigneesResponse.ProtoReflect.Descriptor instead.
 func (*ListEligibleAssigneesResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{18}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListEligibleAssigneesResponse) GetUserUuids() []string {
@@ -1573,7 +1873,7 @@ type EligibleAssignee struct {
 
 func (x *EligibleAssignee) Reset() {
 	*x = EligibleAssignee{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[19]
+	mi := &file_tasks_service_task_service_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1585,7 +1885,7 @@ func (x *EligibleAssignee) String() string {
 func (*EligibleAssignee) ProtoMessage() {}
 
 func (x *EligibleAssignee) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[19]
+	mi := &file_tasks_service_task_service_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1598,7 +1898,7 @@ func (x *EligibleAssignee) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EligibleAssignee.ProtoReflect.Descriptor instead.
 func (*EligibleAssignee) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{19}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *EligibleAssignee) GetUserUuid() string {
@@ -1631,7 +1931,7 @@ type AssignTaskRequest struct {
 
 func (x *AssignTaskRequest) Reset() {
 	*x = AssignTaskRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[20]
+	mi := &file_tasks_service_task_service_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1643,7 +1943,7 @@ func (x *AssignTaskRequest) String() string {
 func (*AssignTaskRequest) ProtoMessage() {}
 
 func (x *AssignTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[20]
+	mi := &file_tasks_service_task_service_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1656,7 +1956,7 @@ func (x *AssignTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssignTaskRequest.ProtoReflect.Descriptor instead.
 func (*AssignTaskRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{20}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *AssignTaskRequest) GetUuid() string {
@@ -1704,7 +2004,7 @@ type AssignTaskResponse struct {
 
 func (x *AssignTaskResponse) Reset() {
 	*x = AssignTaskResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[21]
+	mi := &file_tasks_service_task_service_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1716,7 +2016,7 @@ func (x *AssignTaskResponse) String() string {
 func (*AssignTaskResponse) ProtoMessage() {}
 
 func (x *AssignTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[21]
+	mi := &file_tasks_service_task_service_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1729,7 +2029,7 @@ func (x *AssignTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssignTaskResponse.ProtoReflect.Descriptor instead.
 func (*AssignTaskResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{21}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *AssignTaskResponse) GetAssigneeUuid() string {
@@ -1756,7 +2056,7 @@ type AssignedTasksCursor struct {
 
 func (x *AssignedTasksCursor) Reset() {
 	*x = AssignedTasksCursor{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[22]
+	mi := &file_tasks_service_task_service_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1768,7 +2068,7 @@ func (x *AssignedTasksCursor) String() string {
 func (*AssignedTasksCursor) ProtoMessage() {}
 
 func (x *AssignedTasksCursor) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[22]
+	mi := &file_tasks_service_task_service_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1781,7 +2081,7 @@ func (x *AssignedTasksCursor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssignedTasksCursor.ProtoReflect.Descriptor instead.
 func (*AssignedTasksCursor) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{22}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *AssignedTasksCursor) GetCreatedAt() *timestamppb.Timestamp {
@@ -1816,7 +2116,7 @@ type ListAssignedTasksRequest struct {
 
 func (x *ListAssignedTasksRequest) Reset() {
 	*x = ListAssignedTasksRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[23]
+	mi := &file_tasks_service_task_service_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1828,7 +2128,7 @@ func (x *ListAssignedTasksRequest) String() string {
 func (*ListAssignedTasksRequest) ProtoMessage() {}
 
 func (x *ListAssignedTasksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[23]
+	mi := &file_tasks_service_task_service_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1841,7 +2141,7 @@ func (x *ListAssignedTasksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAssignedTasksRequest.ProtoReflect.Descriptor instead.
 func (*ListAssignedTasksRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{23}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListAssignedTasksRequest) GetPageSize() int32 {
@@ -1913,7 +2213,7 @@ type AssignedTaskListItem struct {
 
 func (x *AssignedTaskListItem) Reset() {
 	*x = AssignedTaskListItem{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[24]
+	mi := &file_tasks_service_task_service_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1925,7 +2225,7 @@ func (x *AssignedTaskListItem) String() string {
 func (*AssignedTaskListItem) ProtoMessage() {}
 
 func (x *AssignedTaskListItem) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[24]
+	mi := &file_tasks_service_task_service_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1938,7 +2238,7 @@ func (x *AssignedTaskListItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssignedTaskListItem.ProtoReflect.Descriptor instead.
 func (*AssignedTaskListItem) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{24}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *AssignedTaskListItem) GetUuid() string {
@@ -2036,7 +2336,7 @@ type ListAssignedTasksResponse struct {
 
 func (x *ListAssignedTasksResponse) Reset() {
 	*x = ListAssignedTasksResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[25]
+	mi := &file_tasks_service_task_service_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2048,7 +2348,7 @@ func (x *ListAssignedTasksResponse) String() string {
 func (*ListAssignedTasksResponse) ProtoMessage() {}
 
 func (x *ListAssignedTasksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[25]
+	mi := &file_tasks_service_task_service_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2061,7 +2361,7 @@ func (x *ListAssignedTasksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAssignedTasksResponse.ProtoReflect.Descriptor instead.
 func (*ListAssignedTasksResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{25}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ListAssignedTasksResponse) GetTasks() []*AssignedTaskListItem {
@@ -2087,7 +2387,7 @@ type GetAssignedTaskRequest struct {
 
 func (x *GetAssignedTaskRequest) Reset() {
 	*x = GetAssignedTaskRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[26]
+	mi := &file_tasks_service_task_service_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2099,7 +2399,7 @@ func (x *GetAssignedTaskRequest) String() string {
 func (*GetAssignedTaskRequest) ProtoMessage() {}
 
 func (x *GetAssignedTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[26]
+	mi := &file_tasks_service_task_service_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2112,7 +2412,7 @@ func (x *GetAssignedTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAssignedTaskRequest.ProtoReflect.Descriptor instead.
 func (*GetAssignedTaskRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{26}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *GetAssignedTaskRequest) GetUuid() string {
@@ -2141,7 +2441,7 @@ type GetAssignedTaskResponse struct {
 
 func (x *GetAssignedTaskResponse) Reset() {
 	*x = GetAssignedTaskResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[27]
+	mi := &file_tasks_service_task_service_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2153,7 +2453,7 @@ func (x *GetAssignedTaskResponse) String() string {
 func (*GetAssignedTaskResponse) ProtoMessage() {}
 
 func (x *GetAssignedTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[27]
+	mi := &file_tasks_service_task_service_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2166,7 +2466,7 @@ func (x *GetAssignedTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAssignedTaskResponse.ProtoReflect.Descriptor instead.
 func (*GetAssignedTaskResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{27}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *GetAssignedTaskResponse) GetTask() *entity.Task {
@@ -2250,7 +2550,7 @@ type StartTaskRequest struct {
 
 func (x *StartTaskRequest) Reset() {
 	*x = StartTaskRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[28]
+	mi := &file_tasks_service_task_service_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2262,7 +2562,7 @@ func (x *StartTaskRequest) String() string {
 func (*StartTaskRequest) ProtoMessage() {}
 
 func (x *StartTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[28]
+	mi := &file_tasks_service_task_service_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2275,7 +2575,7 @@ func (x *StartTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTaskRequest.ProtoReflect.Descriptor instead.
 func (*StartTaskRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{28}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *StartTaskRequest) GetUuid() string {
@@ -2303,7 +2603,7 @@ type StartTaskResponse struct {
 
 func (x *StartTaskResponse) Reset() {
 	*x = StartTaskResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[29]
+	mi := &file_tasks_service_task_service_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2315,7 +2615,7 @@ func (x *StartTaskResponse) String() string {
 func (*StartTaskResponse) ProtoMessage() {}
 
 func (x *StartTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[29]
+	mi := &file_tasks_service_task_service_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2328,7 +2628,7 @@ func (x *StartTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTaskResponse.ProtoReflect.Descriptor instead.
 func (*StartTaskResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{29}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *StartTaskResponse) GetStatusId() int64 {
@@ -2364,7 +2664,7 @@ type CompleteTaskRequest struct {
 
 func (x *CompleteTaskRequest) Reset() {
 	*x = CompleteTaskRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[30]
+	mi := &file_tasks_service_task_service_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2376,7 +2676,7 @@ func (x *CompleteTaskRequest) String() string {
 func (*CompleteTaskRequest) ProtoMessage() {}
 
 func (x *CompleteTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[30]
+	mi := &file_tasks_service_task_service_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2389,7 +2689,7 @@ func (x *CompleteTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteTaskRequest.ProtoReflect.Descriptor instead.
 func (*CompleteTaskRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{30}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *CompleteTaskRequest) GetUuid() string {
@@ -2426,7 +2726,7 @@ type CompleteTaskResponse struct {
 
 func (x *CompleteTaskResponse) Reset() {
 	*x = CompleteTaskResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[31]
+	mi := &file_tasks_service_task_service_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2438,7 +2738,7 @@ func (x *CompleteTaskResponse) String() string {
 func (*CompleteTaskResponse) ProtoMessage() {}
 
 func (x *CompleteTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[31]
+	mi := &file_tasks_service_task_service_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2451,7 +2751,7 @@ func (x *CompleteTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteTaskResponse.ProtoReflect.Descriptor instead.
 func (*CompleteTaskResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{31}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *CompleteTaskResponse) GetStatusId() int64 {
@@ -2502,7 +2802,7 @@ type TransferTaskRequest struct {
 
 func (x *TransferTaskRequest) Reset() {
 	*x = TransferTaskRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[32]
+	mi := &file_tasks_service_task_service_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2514,7 +2814,7 @@ func (x *TransferTaskRequest) String() string {
 func (*TransferTaskRequest) ProtoMessage() {}
 
 func (x *TransferTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[32]
+	mi := &file_tasks_service_task_service_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2527,7 +2827,7 @@ func (x *TransferTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransferTaskRequest.ProtoReflect.Descriptor instead.
 func (*TransferTaskRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{32}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *TransferTaskRequest) GetUuid() string {
@@ -2568,7 +2868,7 @@ type TransferTaskResponse struct {
 
 func (x *TransferTaskResponse) Reset() {
 	*x = TransferTaskResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[33]
+	mi := &file_tasks_service_task_service_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2580,7 +2880,7 @@ func (x *TransferTaskResponse) String() string {
 func (*TransferTaskResponse) ProtoMessage() {}
 
 func (x *TransferTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[33]
+	mi := &file_tasks_service_task_service_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2593,7 +2893,7 @@ func (x *TransferTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransferTaskResponse.ProtoReflect.Descriptor instead.
 func (*TransferTaskResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{33}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *TransferTaskResponse) GetQueueCode() string {
@@ -2621,7 +2921,7 @@ type ListTransferTargetsRequest struct {
 
 func (x *ListTransferTargetsRequest) Reset() {
 	*x = ListTransferTargetsRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[34]
+	mi := &file_tasks_service_task_service_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2633,7 +2933,7 @@ func (x *ListTransferTargetsRequest) String() string {
 func (*ListTransferTargetsRequest) ProtoMessage() {}
 
 func (x *ListTransferTargetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[34]
+	mi := &file_tasks_service_task_service_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2646,7 +2946,7 @@ func (x *ListTransferTargetsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTransferTargetsRequest.ProtoReflect.Descriptor instead.
 func (*ListTransferTargetsRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{34}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ListTransferTargetsRequest) GetUuid() string {
@@ -2680,7 +2980,7 @@ type ListTransferTargetsResponse struct {
 
 func (x *ListTransferTargetsResponse) Reset() {
 	*x = ListTransferTargetsResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[35]
+	mi := &file_tasks_service_task_service_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2692,7 +2992,7 @@ func (x *ListTransferTargetsResponse) String() string {
 func (*ListTransferTargetsResponse) ProtoMessage() {}
 
 func (x *ListTransferTargetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[35]
+	mi := &file_tasks_service_task_service_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2705,7 +3005,7 @@ func (x *ListTransferTargetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTransferTargetsResponse.ProtoReflect.Descriptor instead.
 func (*ListTransferTargetsResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{35}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ListTransferTargetsResponse) GetQueues() []*entity.Queue {
@@ -2737,7 +3037,7 @@ type TaskClarification struct {
 
 func (x *TaskClarification) Reset() {
 	*x = TaskClarification{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[36]
+	mi := &file_tasks_service_task_service_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2749,7 +3049,7 @@ func (x *TaskClarification) String() string {
 func (*TaskClarification) ProtoMessage() {}
 
 func (x *TaskClarification) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[36]
+	mi := &file_tasks_service_task_service_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2762,7 +3062,7 @@ func (x *TaskClarification) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskClarification.ProtoReflect.Descriptor instead.
 func (*TaskClarification) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{36}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *TaskClarification) GetId() int64 {
@@ -2824,7 +3124,7 @@ type ListTaskClarificationsRequest struct {
 
 func (x *ListTaskClarificationsRequest) Reset() {
 	*x = ListTaskClarificationsRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[37]
+	mi := &file_tasks_service_task_service_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2836,7 +3136,7 @@ func (x *ListTaskClarificationsRequest) String() string {
 func (*ListTaskClarificationsRequest) ProtoMessage() {}
 
 func (x *ListTaskClarificationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[37]
+	mi := &file_tasks_service_task_service_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2849,7 +3149,7 @@ func (x *ListTaskClarificationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTaskClarificationsRequest.ProtoReflect.Descriptor instead.
 func (*ListTaskClarificationsRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{37}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ListTaskClarificationsRequest) GetUuid() string {
@@ -2876,7 +3176,7 @@ type ListTaskClarificationsResponse struct {
 
 func (x *ListTaskClarificationsResponse) Reset() {
 	*x = ListTaskClarificationsResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[38]
+	mi := &file_tasks_service_task_service_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2888,7 +3188,7 @@ func (x *ListTaskClarificationsResponse) String() string {
 func (*ListTaskClarificationsResponse) ProtoMessage() {}
 
 func (x *ListTaskClarificationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[38]
+	mi := &file_tasks_service_task_service_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2901,7 +3201,7 @@ func (x *ListTaskClarificationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTaskClarificationsResponse.ProtoReflect.Descriptor instead.
 func (*ListTaskClarificationsResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{38}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ListTaskClarificationsResponse) GetClarifications() []*TaskClarification {
@@ -2929,7 +3229,7 @@ type RequestTaskClarificationRequest struct {
 
 func (x *RequestTaskClarificationRequest) Reset() {
 	*x = RequestTaskClarificationRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[39]
+	mi := &file_tasks_service_task_service_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2941,7 +3241,7 @@ func (x *RequestTaskClarificationRequest) String() string {
 func (*RequestTaskClarificationRequest) ProtoMessage() {}
 
 func (x *RequestTaskClarificationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[39]
+	mi := &file_tasks_service_task_service_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2954,7 +3254,7 @@ func (x *RequestTaskClarificationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestTaskClarificationRequest.ProtoReflect.Descriptor instead.
 func (*RequestTaskClarificationRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{39}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *RequestTaskClarificationRequest) GetUuid() string {
@@ -2988,7 +3288,7 @@ type RequestTaskClarificationResponse struct {
 
 func (x *RequestTaskClarificationResponse) Reset() {
 	*x = RequestTaskClarificationResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[40]
+	mi := &file_tasks_service_task_service_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3000,7 +3300,7 @@ func (x *RequestTaskClarificationResponse) String() string {
 func (*RequestTaskClarificationResponse) ProtoMessage() {}
 
 func (x *RequestTaskClarificationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[40]
+	mi := &file_tasks_service_task_service_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3013,7 +3313,7 @@ func (x *RequestTaskClarificationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestTaskClarificationResponse.ProtoReflect.Descriptor instead.
 func (*RequestTaskClarificationResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{40}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *RequestTaskClarificationResponse) GetStatusId() int64 {
@@ -3042,7 +3342,7 @@ type AnswerTaskClarificationRequest struct {
 
 func (x *AnswerTaskClarificationRequest) Reset() {
 	*x = AnswerTaskClarificationRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[41]
+	mi := &file_tasks_service_task_service_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3054,7 +3354,7 @@ func (x *AnswerTaskClarificationRequest) String() string {
 func (*AnswerTaskClarificationRequest) ProtoMessage() {}
 
 func (x *AnswerTaskClarificationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[41]
+	mi := &file_tasks_service_task_service_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3067,7 +3367,7 @@ func (x *AnswerTaskClarificationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerTaskClarificationRequest.ProtoReflect.Descriptor instead.
 func (*AnswerTaskClarificationRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{41}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *AnswerTaskClarificationRequest) GetUuid() string {
@@ -3108,7 +3408,7 @@ type AnswerTaskClarificationResponse struct {
 
 func (x *AnswerTaskClarificationResponse) Reset() {
 	*x = AnswerTaskClarificationResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[42]
+	mi := &file_tasks_service_task_service_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3120,7 +3420,7 @@ func (x *AnswerTaskClarificationResponse) String() string {
 func (*AnswerTaskClarificationResponse) ProtoMessage() {}
 
 func (x *AnswerTaskClarificationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[42]
+	mi := &file_tasks_service_task_service_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3133,7 +3433,7 @@ func (x *AnswerTaskClarificationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerTaskClarificationResponse.ProtoReflect.Descriptor instead.
 func (*AnswerTaskClarificationResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{42}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *AnswerTaskClarificationResponse) GetStatusId() int64 {
@@ -3159,7 +3459,7 @@ type GetTaskResultReviewRequest struct {
 
 func (x *GetTaskResultReviewRequest) Reset() {
 	*x = GetTaskResultReviewRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[43]
+	mi := &file_tasks_service_task_service_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3171,7 +3471,7 @@ func (x *GetTaskResultReviewRequest) String() string {
 func (*GetTaskResultReviewRequest) ProtoMessage() {}
 
 func (x *GetTaskResultReviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[43]
+	mi := &file_tasks_service_task_service_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3184,7 +3484,7 @@ func (x *GetTaskResultReviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTaskResultReviewRequest.ProtoReflect.Descriptor instead.
 func (*GetTaskResultReviewRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{43}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *GetTaskResultReviewRequest) GetUuid() string {
@@ -3206,7 +3506,7 @@ type GetTaskResultReviewResponse struct {
 
 func (x *GetTaskResultReviewResponse) Reset() {
 	*x = GetTaskResultReviewResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[44]
+	mi := &file_tasks_service_task_service_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3218,7 +3518,7 @@ func (x *GetTaskResultReviewResponse) String() string {
 func (*GetTaskResultReviewResponse) ProtoMessage() {}
 
 func (x *GetTaskResultReviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[44]
+	mi := &file_tasks_service_task_service_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3231,7 +3531,7 @@ func (x *GetTaskResultReviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTaskResultReviewResponse.ProtoReflect.Descriptor instead.
 func (*GetTaskResultReviewResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{44}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *GetTaskResultReviewResponse) GetResult() string {
@@ -3275,7 +3575,7 @@ type DecideTaskResultRequest struct {
 
 func (x *DecideTaskResultRequest) Reset() {
 	*x = DecideTaskResultRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[45]
+	mi := &file_tasks_service_task_service_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3287,7 +3587,7 @@ func (x *DecideTaskResultRequest) String() string {
 func (*DecideTaskResultRequest) ProtoMessage() {}
 
 func (x *DecideTaskResultRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[45]
+	mi := &file_tasks_service_task_service_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3300,7 +3600,7 @@ func (x *DecideTaskResultRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecideTaskResultRequest.ProtoReflect.Descriptor instead.
 func (*DecideTaskResultRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{45}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *DecideTaskResultRequest) GetUuid() string {
@@ -3342,7 +3642,7 @@ type DecideTaskResultResponse struct {
 
 func (x *DecideTaskResultResponse) Reset() {
 	*x = DecideTaskResultResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[46]
+	mi := &file_tasks_service_task_service_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3354,7 +3654,7 @@ func (x *DecideTaskResultResponse) String() string {
 func (*DecideTaskResultResponse) ProtoMessage() {}
 
 func (x *DecideTaskResultResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[46]
+	mi := &file_tasks_service_task_service_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3367,7 +3667,7 @@ func (x *DecideTaskResultResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecideTaskResultResponse.ProtoReflect.Descriptor instead.
 func (*DecideTaskResultResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{46}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *DecideTaskResultResponse) GetStatusId() int64 {
@@ -3405,7 +3705,7 @@ type GetTaskSlaSummaryRequest struct {
 
 func (x *GetTaskSlaSummaryRequest) Reset() {
 	*x = GetTaskSlaSummaryRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[47]
+	mi := &file_tasks_service_task_service_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3417,7 +3717,7 @@ func (x *GetTaskSlaSummaryRequest) String() string {
 func (*GetTaskSlaSummaryRequest) ProtoMessage() {}
 
 func (x *GetTaskSlaSummaryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[47]
+	mi := &file_tasks_service_task_service_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3430,7 +3730,7 @@ func (x *GetTaskSlaSummaryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTaskSlaSummaryRequest.ProtoReflect.Descriptor instead.
 func (*GetTaskSlaSummaryRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{47}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *GetTaskSlaSummaryRequest) GetServiceId() int64 {
@@ -3492,7 +3792,7 @@ type GetTaskSlaSummaryResponse struct {
 
 func (x *GetTaskSlaSummaryResponse) Reset() {
 	*x = GetTaskSlaSummaryResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[48]
+	mi := &file_tasks_service_task_service_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3504,7 +3804,7 @@ func (x *GetTaskSlaSummaryResponse) String() string {
 func (*GetTaskSlaSummaryResponse) ProtoMessage() {}
 
 func (x *GetTaskSlaSummaryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[48]
+	mi := &file_tasks_service_task_service_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3517,7 +3817,7 @@ func (x *GetTaskSlaSummaryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTaskSlaSummaryResponse.ProtoReflect.Descriptor instead.
 func (*GetTaskSlaSummaryResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{48}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *GetTaskSlaSummaryResponse) GetTotalTasks() int64 {
@@ -3652,7 +3952,7 @@ type TaskQueueSummary struct {
 
 func (x *TaskQueueSummary) Reset() {
 	*x = TaskQueueSummary{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[49]
+	mi := &file_tasks_service_task_service_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3664,7 +3964,7 @@ func (x *TaskQueueSummary) String() string {
 func (*TaskQueueSummary) ProtoMessage() {}
 
 func (x *TaskQueueSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[49]
+	mi := &file_tasks_service_task_service_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3677,7 +3977,7 @@ func (x *TaskQueueSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskQueueSummary.ProtoReflect.Descriptor instead.
 func (*TaskQueueSummary) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{49}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *TaskQueueSummary) GetQueueCode() string {
@@ -3727,7 +4027,7 @@ type TaskActivityPeriod struct {
 
 func (x *TaskActivityPeriod) Reset() {
 	*x = TaskActivityPeriod{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[50]
+	mi := &file_tasks_service_task_service_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3739,7 +4039,7 @@ func (x *TaskActivityPeriod) String() string {
 func (*TaskActivityPeriod) ProtoMessage() {}
 
 func (x *TaskActivityPeriod) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[50]
+	mi := &file_tasks_service_task_service_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3752,7 +4052,7 @@ func (x *TaskActivityPeriod) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskActivityPeriod.ProtoReflect.Descriptor instead.
 func (*TaskActivityPeriod) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{50}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *TaskActivityPeriod) GetDate() string {
@@ -3787,7 +4087,7 @@ type ListTaskApplicantsRequest struct {
 
 func (x *ListTaskApplicantsRequest) Reset() {
 	*x = ListTaskApplicantsRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[51]
+	mi := &file_tasks_service_task_service_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3799,7 +4099,7 @@ func (x *ListTaskApplicantsRequest) String() string {
 func (*ListTaskApplicantsRequest) ProtoMessage() {}
 
 func (x *ListTaskApplicantsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[51]
+	mi := &file_tasks_service_task_service_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3812,7 +4112,7 @@ func (x *ListTaskApplicantsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTaskApplicantsRequest.ProtoReflect.Descriptor instead.
 func (*ListTaskApplicantsRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{51}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *ListTaskApplicantsRequest) GetServiceId() int64 {
@@ -3839,7 +4139,7 @@ type TaskApplicant struct {
 
 func (x *TaskApplicant) Reset() {
 	*x = TaskApplicant{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[52]
+	mi := &file_tasks_service_task_service_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3851,7 +4151,7 @@ func (x *TaskApplicant) String() string {
 func (*TaskApplicant) ProtoMessage() {}
 
 func (x *TaskApplicant) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[52]
+	mi := &file_tasks_service_task_service_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3864,7 +4164,7 @@ func (x *TaskApplicant) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskApplicant.ProtoReflect.Descriptor instead.
 func (*TaskApplicant) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{52}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *TaskApplicant) GetUuid() string {
@@ -3891,7 +4191,7 @@ type ListTaskApplicantsResponse struct {
 
 func (x *ListTaskApplicantsResponse) Reset() {
 	*x = ListTaskApplicantsResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[53]
+	mi := &file_tasks_service_task_service_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3903,7 +4203,7 @@ func (x *ListTaskApplicantsResponse) String() string {
 func (*ListTaskApplicantsResponse) ProtoMessage() {}
 
 func (x *ListTaskApplicantsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[53]
+	mi := &file_tasks_service_task_service_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3916,7 +4216,7 @@ func (x *ListTaskApplicantsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTaskApplicantsResponse.ProtoReflect.Descriptor instead.
 func (*ListTaskApplicantsResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{53}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *ListTaskApplicantsResponse) GetApplicants() []*TaskApplicant {
@@ -3945,7 +4245,7 @@ type RegisterTaskForApplicantRequest struct {
 
 func (x *RegisterTaskForApplicantRequest) Reset() {
 	*x = RegisterTaskForApplicantRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[54]
+	mi := &file_tasks_service_task_service_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3957,7 +4257,7 @@ func (x *RegisterTaskForApplicantRequest) String() string {
 func (*RegisterTaskForApplicantRequest) ProtoMessage() {}
 
 func (x *RegisterTaskForApplicantRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[54]
+	mi := &file_tasks_service_task_service_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3970,7 +4270,7 @@ func (x *RegisterTaskForApplicantRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterTaskForApplicantRequest.ProtoReflect.Descriptor instead.
 func (*RegisterTaskForApplicantRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{54}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *RegisterTaskForApplicantRequest) GetTask() *CreateTaskRequest {
@@ -4010,7 +4310,7 @@ type RegisterTaskForApplicantResponse struct {
 
 func (x *RegisterTaskForApplicantResponse) Reset() {
 	*x = RegisterTaskForApplicantResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[55]
+	mi := &file_tasks_service_task_service_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4022,7 +4322,7 @@ func (x *RegisterTaskForApplicantResponse) String() string {
 func (*RegisterTaskForApplicantResponse) ProtoMessage() {}
 
 func (x *RegisterTaskForApplicantResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[55]
+	mi := &file_tasks_service_task_service_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4035,7 +4335,7 @@ func (x *RegisterTaskForApplicantResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterTaskForApplicantResponse.ProtoReflect.Descriptor instead.
 func (*RegisterTaskForApplicantResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{55}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *RegisterTaskForApplicantResponse) GetTask() *entity.Task {
@@ -4056,7 +4356,7 @@ type TaskIntake struct {
 
 func (x *TaskIntake) Reset() {
 	*x = TaskIntake{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[56]
+	mi := &file_tasks_service_task_service_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4068,7 +4368,7 @@ func (x *TaskIntake) String() string {
 func (*TaskIntake) ProtoMessage() {}
 
 func (x *TaskIntake) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[56]
+	mi := &file_tasks_service_task_service_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4081,7 +4381,7 @@ func (x *TaskIntake) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskIntake.ProtoReflect.Descriptor instead.
 func (*TaskIntake) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{56}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *TaskIntake) GetRegisteredBy() string {
@@ -4116,7 +4416,7 @@ type GetQueueTaskHistoryRequest struct {
 
 func (x *GetQueueTaskHistoryRequest) Reset() {
 	*x = GetQueueTaskHistoryRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[57]
+	mi := &file_tasks_service_task_service_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4128,7 +4428,7 @@ func (x *GetQueueTaskHistoryRequest) String() string {
 func (*GetQueueTaskHistoryRequest) ProtoMessage() {}
 
 func (x *GetQueueTaskHistoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[57]
+	mi := &file_tasks_service_task_service_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4141,7 +4441,7 @@ func (x *GetQueueTaskHistoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetQueueTaskHistoryRequest.ProtoReflect.Descriptor instead.
 func (*GetQueueTaskHistoryRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{57}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *GetQueueTaskHistoryRequest) GetQueueCode() string {
@@ -4176,7 +4476,7 @@ type GetQueueTaskHistoryResponse struct {
 
 func (x *GetQueueTaskHistoryResponse) Reset() {
 	*x = GetQueueTaskHistoryResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[58]
+	mi := &file_tasks_service_task_service_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4188,7 +4488,7 @@ func (x *GetQueueTaskHistoryResponse) String() string {
 func (*GetQueueTaskHistoryResponse) ProtoMessage() {}
 
 func (x *GetQueueTaskHistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[58]
+	mi := &file_tasks_service_task_service_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4201,7 +4501,7 @@ func (x *GetQueueTaskHistoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetQueueTaskHistoryResponse.ProtoReflect.Descriptor instead.
 func (*GetQueueTaskHistoryResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{58}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *GetQueueTaskHistoryResponse) GetEvents() []*QueueTaskHistoryEvent {
@@ -4242,7 +4542,7 @@ type QueueTaskHistoryEvent struct {
 
 func (x *QueueTaskHistoryEvent) Reset() {
 	*x = QueueTaskHistoryEvent{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[59]
+	mi := &file_tasks_service_task_service_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4254,7 +4554,7 @@ func (x *QueueTaskHistoryEvent) String() string {
 func (*QueueTaskHistoryEvent) ProtoMessage() {}
 
 func (x *QueueTaskHistoryEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[59]
+	mi := &file_tasks_service_task_service_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4267,7 +4567,7 @@ func (x *QueueTaskHistoryEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueueTaskHistoryEvent.ProtoReflect.Descriptor instead.
 func (*QueueTaskHistoryEvent) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{59}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *QueueTaskHistoryEvent) GetId() int64 {
@@ -4393,7 +4693,7 @@ type DisputeTaskResultRequest struct {
 
 func (x *DisputeTaskResultRequest) Reset() {
 	*x = DisputeTaskResultRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[60]
+	mi := &file_tasks_service_task_service_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4405,7 +4705,7 @@ func (x *DisputeTaskResultRequest) String() string {
 func (*DisputeTaskResultRequest) ProtoMessage() {}
 
 func (x *DisputeTaskResultRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[60]
+	mi := &file_tasks_service_task_service_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4418,7 +4718,7 @@ func (x *DisputeTaskResultRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisputeTaskResultRequest.ProtoReflect.Descriptor instead.
 func (*DisputeTaskResultRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{60}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *DisputeTaskResultRequest) GetUuid() string {
@@ -4452,7 +4752,7 @@ type DisputeTaskResultResponse struct {
 
 func (x *DisputeTaskResultResponse) Reset() {
 	*x = DisputeTaskResultResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[61]
+	mi := &file_tasks_service_task_service_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4464,7 +4764,7 @@ func (x *DisputeTaskResultResponse) String() string {
 func (*DisputeTaskResultResponse) ProtoMessage() {}
 
 func (x *DisputeTaskResultResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[61]
+	mi := &file_tasks_service_task_service_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4477,7 +4777,7 @@ func (x *DisputeTaskResultResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisputeTaskResultResponse.ProtoReflect.Descriptor instead.
 func (*DisputeTaskResultResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{61}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *DisputeTaskResultResponse) GetStatusId() int64 {
@@ -4506,7 +4806,7 @@ type RateTaskResultRequest struct {
 
 func (x *RateTaskResultRequest) Reset() {
 	*x = RateTaskResultRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[62]
+	mi := &file_tasks_service_task_service_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4518,7 +4818,7 @@ func (x *RateTaskResultRequest) String() string {
 func (*RateTaskResultRequest) ProtoMessage() {}
 
 func (x *RateTaskResultRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[62]
+	mi := &file_tasks_service_task_service_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4531,7 +4831,7 @@ func (x *RateTaskResultRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RateTaskResultRequest.ProtoReflect.Descriptor instead.
 func (*RateTaskResultRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{62}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *RateTaskResultRequest) GetUuid() string {
@@ -4565,7 +4865,7 @@ type RateTaskResultResponse struct {
 
 func (x *RateTaskResultResponse) Reset() {
 	*x = RateTaskResultResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[63]
+	mi := &file_tasks_service_task_service_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4577,7 +4877,7 @@ func (x *RateTaskResultResponse) String() string {
 func (*RateTaskResultResponse) ProtoMessage() {}
 
 func (x *RateTaskResultResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[63]
+	mi := &file_tasks_service_task_service_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4590,7 +4890,7 @@ func (x *RateTaskResultResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RateTaskResultResponse.ProtoReflect.Descriptor instead.
 func (*RateTaskResultResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{63}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *RateTaskResultResponse) GetRating() int32 {
@@ -4618,7 +4918,7 @@ type UpdateTaskPriorityRequest struct {
 
 func (x *UpdateTaskPriorityRequest) Reset() {
 	*x = UpdateTaskPriorityRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[64]
+	mi := &file_tasks_service_task_service_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4630,7 +4930,7 @@ func (x *UpdateTaskPriorityRequest) String() string {
 func (*UpdateTaskPriorityRequest) ProtoMessage() {}
 
 func (x *UpdateTaskPriorityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[64]
+	mi := &file_tasks_service_task_service_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4643,7 +4943,7 @@ func (x *UpdateTaskPriorityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTaskPriorityRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTaskPriorityRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{64}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *UpdateTaskPriorityRequest) GetUuid() string {
@@ -4677,7 +4977,7 @@ type UpdateTaskPriorityResponse struct {
 
 func (x *UpdateTaskPriorityResponse) Reset() {
 	*x = UpdateTaskPriorityResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[65]
+	mi := &file_tasks_service_task_service_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4689,7 +4989,7 @@ func (x *UpdateTaskPriorityResponse) String() string {
 func (*UpdateTaskPriorityResponse) ProtoMessage() {}
 
 func (x *UpdateTaskPriorityResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[65]
+	mi := &file_tasks_service_task_service_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4702,7 +5002,7 @@ func (x *UpdateTaskPriorityResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTaskPriorityResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTaskPriorityResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{65}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *UpdateTaskPriorityResponse) GetVersion() int64 {
@@ -4736,7 +5036,7 @@ type UpdateTaskDeadlineRequest struct {
 
 func (x *UpdateTaskDeadlineRequest) Reset() {
 	*x = UpdateTaskDeadlineRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[66]
+	mi := &file_tasks_service_task_service_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4748,7 +5048,7 @@ func (x *UpdateTaskDeadlineRequest) String() string {
 func (*UpdateTaskDeadlineRequest) ProtoMessage() {}
 
 func (x *UpdateTaskDeadlineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[66]
+	mi := &file_tasks_service_task_service_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4761,7 +5061,7 @@ func (x *UpdateTaskDeadlineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTaskDeadlineRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTaskDeadlineRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{66}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *UpdateTaskDeadlineRequest) GetUuid() string {
@@ -4829,7 +5129,7 @@ type UpdateTaskDeadlineResponse struct {
 
 func (x *UpdateTaskDeadlineResponse) Reset() {
 	*x = UpdateTaskDeadlineResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[67]
+	mi := &file_tasks_service_task_service_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4841,7 +5141,7 @@ func (x *UpdateTaskDeadlineResponse) String() string {
 func (*UpdateTaskDeadlineResponse) ProtoMessage() {}
 
 func (x *UpdateTaskDeadlineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[67]
+	mi := &file_tasks_service_task_service_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4854,7 +5154,7 @@ func (x *UpdateTaskDeadlineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTaskDeadlineResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTaskDeadlineResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{67}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *UpdateTaskDeadlineResponse) GetVersion() int64 {
@@ -4881,7 +5181,7 @@ type TaskResultReviewsCursor struct {
 
 func (x *TaskResultReviewsCursor) Reset() {
 	*x = TaskResultReviewsCursor{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[68]
+	mi := &file_tasks_service_task_service_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4893,7 +5193,7 @@ func (x *TaskResultReviewsCursor) String() string {
 func (*TaskResultReviewsCursor) ProtoMessage() {}
 
 func (x *TaskResultReviewsCursor) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[68]
+	mi := &file_tasks_service_task_service_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4906,7 +5206,7 @@ func (x *TaskResultReviewsCursor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskResultReviewsCursor.ProtoReflect.Descriptor instead.
 func (*TaskResultReviewsCursor) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{68}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *TaskResultReviewsCursor) GetDueAt() *timestamppb.Timestamp {
@@ -4933,7 +5233,7 @@ type ListTaskResultReviewsRequest struct {
 
 func (x *ListTaskResultReviewsRequest) Reset() {
 	*x = ListTaskResultReviewsRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[69]
+	mi := &file_tasks_service_task_service_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4945,7 +5245,7 @@ func (x *ListTaskResultReviewsRequest) String() string {
 func (*ListTaskResultReviewsRequest) ProtoMessage() {}
 
 func (x *ListTaskResultReviewsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[69]
+	mi := &file_tasks_service_task_service_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4958,7 +5258,7 @@ func (x *ListTaskResultReviewsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTaskResultReviewsRequest.ProtoReflect.Descriptor instead.
 func (*ListTaskResultReviewsRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{69}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *ListTaskResultReviewsRequest) GetPageSize() int32 {
@@ -4987,7 +5287,7 @@ type TaskResultReviewListItem struct {
 
 func (x *TaskResultReviewListItem) Reset() {
 	*x = TaskResultReviewListItem{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[70]
+	mi := &file_tasks_service_task_service_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4999,7 +5299,7 @@ func (x *TaskResultReviewListItem) String() string {
 func (*TaskResultReviewListItem) ProtoMessage() {}
 
 func (x *TaskResultReviewListItem) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[70]
+	mi := &file_tasks_service_task_service_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5012,7 +5312,7 @@ func (x *TaskResultReviewListItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskResultReviewListItem.ProtoReflect.Descriptor instead.
 func (*TaskResultReviewListItem) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{70}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *TaskResultReviewListItem) GetUuid() string {
@@ -5054,7 +5354,7 @@ type ListTaskResultReviewsResponse struct {
 
 func (x *ListTaskResultReviewsResponse) Reset() {
 	*x = ListTaskResultReviewsResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[71]
+	mi := &file_tasks_service_task_service_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5066,7 +5366,7 @@ func (x *ListTaskResultReviewsResponse) String() string {
 func (*ListTaskResultReviewsResponse) ProtoMessage() {}
 
 func (x *ListTaskResultReviewsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[71]
+	mi := &file_tasks_service_task_service_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5079,7 +5379,7 @@ func (x *ListTaskResultReviewsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTaskResultReviewsResponse.ProtoReflect.Descriptor instead.
 func (*ListTaskResultReviewsResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{71}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *ListTaskResultReviewsResponse) GetReviews() []*TaskResultReviewListItem {
@@ -5107,7 +5407,7 @@ type AddTaskWorkNoteRequest struct {
 
 func (x *AddTaskWorkNoteRequest) Reset() {
 	*x = AddTaskWorkNoteRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[72]
+	mi := &file_tasks_service_task_service_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5119,7 +5419,7 @@ func (x *AddTaskWorkNoteRequest) String() string {
 func (*AddTaskWorkNoteRequest) ProtoMessage() {}
 
 func (x *AddTaskWorkNoteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[72]
+	mi := &file_tasks_service_task_service_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5132,7 +5432,7 @@ func (x *AddTaskWorkNoteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddTaskWorkNoteRequest.ProtoReflect.Descriptor instead.
 func (*AddTaskWorkNoteRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{72}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *AddTaskWorkNoteRequest) GetUuid() string {
@@ -5165,7 +5465,7 @@ type AddTaskWorkNoteResponse struct {
 
 func (x *AddTaskWorkNoteResponse) Reset() {
 	*x = AddTaskWorkNoteResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[73]
+	mi := &file_tasks_service_task_service_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5177,7 +5477,7 @@ func (x *AddTaskWorkNoteResponse) String() string {
 func (*AddTaskWorkNoteResponse) ProtoMessage() {}
 
 func (x *AddTaskWorkNoteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[73]
+	mi := &file_tasks_service_task_service_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5190,7 +5490,7 @@ func (x *AddTaskWorkNoteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddTaskWorkNoteResponse.ProtoReflect.Descriptor instead.
 func (*AddTaskWorkNoteResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{73}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *AddTaskWorkNoteResponse) GetVersion() int64 {
@@ -5210,7 +5510,7 @@ type ListTaskWorkNotesRequest struct {
 
 func (x *ListTaskWorkNotesRequest) Reset() {
 	*x = ListTaskWorkNotesRequest{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[74]
+	mi := &file_tasks_service_task_service_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5222,7 +5522,7 @@ func (x *ListTaskWorkNotesRequest) String() string {
 func (*ListTaskWorkNotesRequest) ProtoMessage() {}
 
 func (x *ListTaskWorkNotesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[74]
+	mi := &file_tasks_service_task_service_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5235,7 +5535,7 @@ func (x *ListTaskWorkNotesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTaskWorkNotesRequest.ProtoReflect.Descriptor instead.
 func (*ListTaskWorkNotesRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{74}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *ListTaskWorkNotesRequest) GetUuid() string {
@@ -5264,7 +5564,7 @@ type TaskWorkNote struct {
 
 func (x *TaskWorkNote) Reset() {
 	*x = TaskWorkNote{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[75]
+	mi := &file_tasks_service_task_service_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5276,7 +5576,7 @@ func (x *TaskWorkNote) String() string {
 func (*TaskWorkNote) ProtoMessage() {}
 
 func (x *TaskWorkNote) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[75]
+	mi := &file_tasks_service_task_service_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5289,7 +5589,7 @@ func (x *TaskWorkNote) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskWorkNote.ProtoReflect.Descriptor instead.
 func (*TaskWorkNote) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{75}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *TaskWorkNote) GetId() int64 {
@@ -5330,7 +5630,7 @@ type ListTaskWorkNotesResponse struct {
 
 func (x *ListTaskWorkNotesResponse) Reset() {
 	*x = ListTaskWorkNotesResponse{}
-	mi := &file_tasks_service_task_service_proto_msgTypes[76]
+	mi := &file_tasks_service_task_service_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5342,7 +5642,7 @@ func (x *ListTaskWorkNotesResponse) String() string {
 func (*ListTaskWorkNotesResponse) ProtoMessage() {}
 
 func (x *ListTaskWorkNotesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_task_service_proto_msgTypes[76]
+	mi := &file_tasks_service_task_service_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5355,7 +5655,7 @@ func (x *ListTaskWorkNotesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTaskWorkNotesResponse.ProtoReflect.Descriptor instead.
 func (*ListTaskWorkNotesResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{76}
+	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *ListTaskWorkNotesResponse) GetNotes() []*TaskWorkNote {
@@ -5376,7 +5676,30 @@ var File_tasks_service_task_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\n" +
-	" tasks/service/task_service.proto\x12\rtasks.service\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ftasks/entity/service_form.proto\x1a\x18tasks/entity/queue.proto\x1a\x17tasks/entity/task.proto\"\x8b\x02\n" +
+	" tasks/service/task_service.proto\x12\rtasks.service\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ftasks/entity/service_form.proto\x1a\x18tasks/entity/queue.proto\x1a\x17tasks/entity/task.proto\"3\n" +
+	"\x1dGetTaskWorkflowActionsRequest\x12\x12\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"m\n" +
+	"\x18TaskWorkflowActionOption\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12)\n" +
+	"\x10requires_comment\x18\x03 \x01(\bR\x0frequiresComment\"\x9c\x01\n" +
+	"\x1eGetTaskWorkflowActionsResponse\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\x03R\aversion\x12\x1d\n" +
+	"\n" +
+	"stage_code\x18\x02 \x01(\tR\tstageCode\x12A\n" +
+	"\aactions\x18\x03 \x03(\v2'.tasks.service.TaskWorkflowActionOptionR\aactions\"\x9c\x01\n" +
+	" ExecuteTaskWorkflowActionRequest\x12\x12\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12)\n" +
+	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\x12\x1f\n" +
+	"\vaction_code\x18\x03 \x01(\tR\n" +
+	"actionCode\x12\x18\n" +
+	"\acomment\x18\x04 \x01(\tR\acomment\"\xb8\x01\n" +
+	"!ExecuteTaskWorkflowActionResponse\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\x03R\aversion\x12\x1d\n" +
+	"\n" +
+	"stage_code\x18\x02 \x01(\tR\tstageCode\x12\x1b\n" +
+	"\tstatus_id\x18\x03 \x01(\x03R\bstatusId\x12=\n" +
+	"\fcompleted_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"\x8b\x02\n" +
 	"\x11CreateTaskRequest\x12\x1d\n" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\x12\x14\n" +
@@ -5864,7 +6187,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\x12TaskResultDecision\x12$\n" +
 	" TASK_RESULT_DECISION_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bTASK_RESULT_DECISION_ACCEPT\x10\x01\x12\x1f\n" +
-	"\x1bTASK_RESULT_DECISION_RETURN\x10\x022\xfe\x17\n" +
+	"\x1bTASK_RESULT_DECISION_RETURN\x10\x022\xf5\x19\n" +
 	"\vTaskService\x12Q\n" +
 	"\n" +
 	"CreateTask\x12 .tasks.service.CreateTaskRequest\x1a!.tasks.service.CreateTaskResponse\x12i\n" +
@@ -5897,7 +6220,9 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\x0eRateTaskResult\x12$.tasks.service.RateTaskResultRequest\x1a%.tasks.service.RateTaskResultResponse\x12f\n" +
 	"\x11DisputeTaskResult\x12'.tasks.service.DisputeTaskResultRequest\x1a(.tasks.service.DisputeTaskResultResponse\x12c\n" +
 	"\x10DecideTaskResult\x12&.tasks.service.DecideTaskResultRequest\x1a'.tasks.service.DecideTaskResultResponse\x12W\n" +
-	"\fCompleteTask\x12\".tasks.service.CompleteTaskRequest\x1a#.tasks.service.CompleteTaskResponseB\x98\x01\n" +
+	"\fCompleteTask\x12\".tasks.service.CompleteTaskRequest\x1a#.tasks.service.CompleteTaskResponse\x12u\n" +
+	"\x16GetTaskWorkflowActions\x12,.tasks.service.GetTaskWorkflowActionsRequest\x1a-.tasks.service.GetTaskWorkflowActionsResponse\x12~\n" +
+	"\x19ExecuteTaskWorkflowAction\x12/.tasks.service.ExecuteTaskWorkflowActionRequest\x1a0.tasks.service.ExecuteTaskWorkflowActionResponseB\x98\x01\n" +
 	"\x11com.tasks.serviceB\x10TaskServiceProtoP\x01Z\x1cfesmu/contract/tasks/service\xa2\x02\x03TSX\xaa\x02\rTasks.Service\xca\x02\rTasks\\Service\xe2\x02\x19Tasks\\Service\\GPBMetadata\xea\x02\x0eTasks::Serviceb\x06proto3"
 
 var (
@@ -5913,230 +6238,241 @@ func file_tasks_service_task_service_proto_rawDescGZIP() []byte {
 }
 
 var file_tasks_service_task_service_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_tasks_service_task_service_proto_msgTypes = make([]protoimpl.MessageInfo, 77)
+var file_tasks_service_task_service_proto_msgTypes = make([]protoimpl.MessageInfo, 82)
 var file_tasks_service_task_service_proto_goTypes = []any{
-	(QueueTaskScope)(0),                      // 0: tasks.service.QueueTaskScope
-	(TaskResultDecision)(0),                  // 1: tasks.service.TaskResultDecision
-	(*CreateTaskRequest)(nil),                // 2: tasks.service.CreateTaskRequest
-	(*CreateTaskResponse)(nil),               // 3: tasks.service.CreateTaskResponse
-	(*MyTasksCursor)(nil),                    // 4: tasks.service.MyTasksCursor
-	(*ListMyTasksRequest)(nil),               // 5: tasks.service.ListMyTasksRequest
-	(*MyTaskListItem)(nil),                   // 6: tasks.service.MyTaskListItem
-	(*ListMyTasksResponse)(nil),              // 7: tasks.service.ListMyTasksResponse
-	(*GetMyTaskRequest)(nil),                 // 8: tasks.service.GetMyTaskRequest
-	(*GetMyTaskResponse)(nil),                // 9: tasks.service.GetMyTaskResponse
-	(*GetMyTaskHistoryRequest)(nil),          // 10: tasks.service.GetMyTaskHistoryRequest
-	(*MyTaskHistoryEvent)(nil),               // 11: tasks.service.MyTaskHistoryEvent
-	(*GetMyTaskHistoryResponse)(nil),         // 12: tasks.service.GetMyTaskHistoryResponse
-	(*QueueTasksCursor)(nil),                 // 13: tasks.service.QueueTasksCursor
-	(*ListQueueTasksRequest)(nil),            // 14: tasks.service.ListQueueTasksRequest
-	(*QueueTaskListItem)(nil),                // 15: tasks.service.QueueTaskListItem
-	(*ListQueueTasksResponse)(nil),           // 16: tasks.service.ListQueueTasksResponse
-	(*GetQueueTaskRequest)(nil),              // 17: tasks.service.GetQueueTaskRequest
-	(*GetQueueTaskResponse)(nil),             // 18: tasks.service.GetQueueTaskResponse
-	(*ListEligibleAssigneesRequest)(nil),     // 19: tasks.service.ListEligibleAssigneesRequest
-	(*ListEligibleAssigneesResponse)(nil),    // 20: tasks.service.ListEligibleAssigneesResponse
-	(*EligibleAssignee)(nil),                 // 21: tasks.service.EligibleAssignee
-	(*AssignTaskRequest)(nil),                // 22: tasks.service.AssignTaskRequest
-	(*AssignTaskResponse)(nil),               // 23: tasks.service.AssignTaskResponse
-	(*AssignedTasksCursor)(nil),              // 24: tasks.service.AssignedTasksCursor
-	(*ListAssignedTasksRequest)(nil),         // 25: tasks.service.ListAssignedTasksRequest
-	(*AssignedTaskListItem)(nil),             // 26: tasks.service.AssignedTaskListItem
-	(*ListAssignedTasksResponse)(nil),        // 27: tasks.service.ListAssignedTasksResponse
-	(*GetAssignedTaskRequest)(nil),           // 28: tasks.service.GetAssignedTaskRequest
-	(*GetAssignedTaskResponse)(nil),          // 29: tasks.service.GetAssignedTaskResponse
-	(*StartTaskRequest)(nil),                 // 30: tasks.service.StartTaskRequest
-	(*StartTaskResponse)(nil),                // 31: tasks.service.StartTaskResponse
-	(*CompleteTaskRequest)(nil),              // 32: tasks.service.CompleteTaskRequest
-	(*CompleteTaskResponse)(nil),             // 33: tasks.service.CompleteTaskResponse
-	(*TransferTaskRequest)(nil),              // 34: tasks.service.TransferTaskRequest
-	(*TransferTaskResponse)(nil),             // 35: tasks.service.TransferTaskResponse
-	(*ListTransferTargetsRequest)(nil),       // 36: tasks.service.ListTransferTargetsRequest
-	(*ListTransferTargetsResponse)(nil),      // 37: tasks.service.ListTransferTargetsResponse
-	(*TaskClarification)(nil),                // 38: tasks.service.TaskClarification
-	(*ListTaskClarificationsRequest)(nil),    // 39: tasks.service.ListTaskClarificationsRequest
-	(*ListTaskClarificationsResponse)(nil),   // 40: tasks.service.ListTaskClarificationsResponse
-	(*RequestTaskClarificationRequest)(nil),  // 41: tasks.service.RequestTaskClarificationRequest
-	(*RequestTaskClarificationResponse)(nil), // 42: tasks.service.RequestTaskClarificationResponse
-	(*AnswerTaskClarificationRequest)(nil),   // 43: tasks.service.AnswerTaskClarificationRequest
-	(*AnswerTaskClarificationResponse)(nil),  // 44: tasks.service.AnswerTaskClarificationResponse
-	(*GetTaskResultReviewRequest)(nil),       // 45: tasks.service.GetTaskResultReviewRequest
-	(*GetTaskResultReviewResponse)(nil),      // 46: tasks.service.GetTaskResultReviewResponse
-	(*DecideTaskResultRequest)(nil),          // 47: tasks.service.DecideTaskResultRequest
-	(*DecideTaskResultResponse)(nil),         // 48: tasks.service.DecideTaskResultResponse
-	(*GetTaskSlaSummaryRequest)(nil),         // 49: tasks.service.GetTaskSlaSummaryRequest
-	(*GetTaskSlaSummaryResponse)(nil),        // 50: tasks.service.GetTaskSlaSummaryResponse
-	(*TaskQueueSummary)(nil),                 // 51: tasks.service.TaskQueueSummary
-	(*TaskActivityPeriod)(nil),               // 52: tasks.service.TaskActivityPeriod
-	(*ListTaskApplicantsRequest)(nil),        // 53: tasks.service.ListTaskApplicantsRequest
-	(*TaskApplicant)(nil),                    // 54: tasks.service.TaskApplicant
-	(*ListTaskApplicantsResponse)(nil),       // 55: tasks.service.ListTaskApplicantsResponse
-	(*RegisterTaskForApplicantRequest)(nil),  // 56: tasks.service.RegisterTaskForApplicantRequest
-	(*RegisterTaskForApplicantResponse)(nil), // 57: tasks.service.RegisterTaskForApplicantResponse
-	(*TaskIntake)(nil),                       // 58: tasks.service.TaskIntake
-	(*GetQueueTaskHistoryRequest)(nil),       // 59: tasks.service.GetQueueTaskHistoryRequest
-	(*GetQueueTaskHistoryResponse)(nil),      // 60: tasks.service.GetQueueTaskHistoryResponse
-	(*QueueTaskHistoryEvent)(nil),            // 61: tasks.service.QueueTaskHistoryEvent
-	(*DisputeTaskResultRequest)(nil),         // 62: tasks.service.DisputeTaskResultRequest
-	(*DisputeTaskResultResponse)(nil),        // 63: tasks.service.DisputeTaskResultResponse
-	(*RateTaskResultRequest)(nil),            // 64: tasks.service.RateTaskResultRequest
-	(*RateTaskResultResponse)(nil),           // 65: tasks.service.RateTaskResultResponse
-	(*UpdateTaskPriorityRequest)(nil),        // 66: tasks.service.UpdateTaskPriorityRequest
-	(*UpdateTaskPriorityResponse)(nil),       // 67: tasks.service.UpdateTaskPriorityResponse
-	(*UpdateTaskDeadlineRequest)(nil),        // 68: tasks.service.UpdateTaskDeadlineRequest
-	(*UpdateTaskDeadlineResponse)(nil),       // 69: tasks.service.UpdateTaskDeadlineResponse
-	(*TaskResultReviewsCursor)(nil),          // 70: tasks.service.TaskResultReviewsCursor
-	(*ListTaskResultReviewsRequest)(nil),     // 71: tasks.service.ListTaskResultReviewsRequest
-	(*TaskResultReviewListItem)(nil),         // 72: tasks.service.TaskResultReviewListItem
-	(*ListTaskResultReviewsResponse)(nil),    // 73: tasks.service.ListTaskResultReviewsResponse
-	(*AddTaskWorkNoteRequest)(nil),           // 74: tasks.service.AddTaskWorkNoteRequest
-	(*AddTaskWorkNoteResponse)(nil),          // 75: tasks.service.AddTaskWorkNoteResponse
-	(*ListTaskWorkNotesRequest)(nil),         // 76: tasks.service.ListTaskWorkNotesRequest
-	(*TaskWorkNote)(nil),                     // 77: tasks.service.TaskWorkNote
-	(*ListTaskWorkNotesResponse)(nil),        // 78: tasks.service.ListTaskWorkNotesResponse
-	(*structpb.Struct)(nil),                  // 79: google.protobuf.Struct
-	(*entity.Task)(nil),                      // 80: tasks.entity.Task
-	(*timestamppb.Timestamp)(nil),            // 81: google.protobuf.Timestamp
-	(*entity.TaskSla)(nil),                   // 82: tasks.entity.TaskSla
-	(*entity.ServiceFormSchema)(nil),         // 83: tasks.entity.ServiceFormSchema
-	(*entity.Queue)(nil),                     // 84: tasks.entity.Queue
+	(QueueTaskScope)(0),                       // 0: tasks.service.QueueTaskScope
+	(TaskResultDecision)(0),                   // 1: tasks.service.TaskResultDecision
+	(*GetTaskWorkflowActionsRequest)(nil),     // 2: tasks.service.GetTaskWorkflowActionsRequest
+	(*TaskWorkflowActionOption)(nil),          // 3: tasks.service.TaskWorkflowActionOption
+	(*GetTaskWorkflowActionsResponse)(nil),    // 4: tasks.service.GetTaskWorkflowActionsResponse
+	(*ExecuteTaskWorkflowActionRequest)(nil),  // 5: tasks.service.ExecuteTaskWorkflowActionRequest
+	(*ExecuteTaskWorkflowActionResponse)(nil), // 6: tasks.service.ExecuteTaskWorkflowActionResponse
+	(*CreateTaskRequest)(nil),                 // 7: tasks.service.CreateTaskRequest
+	(*CreateTaskResponse)(nil),                // 8: tasks.service.CreateTaskResponse
+	(*MyTasksCursor)(nil),                     // 9: tasks.service.MyTasksCursor
+	(*ListMyTasksRequest)(nil),                // 10: tasks.service.ListMyTasksRequest
+	(*MyTaskListItem)(nil),                    // 11: tasks.service.MyTaskListItem
+	(*ListMyTasksResponse)(nil),               // 12: tasks.service.ListMyTasksResponse
+	(*GetMyTaskRequest)(nil),                  // 13: tasks.service.GetMyTaskRequest
+	(*GetMyTaskResponse)(nil),                 // 14: tasks.service.GetMyTaskResponse
+	(*GetMyTaskHistoryRequest)(nil),           // 15: tasks.service.GetMyTaskHistoryRequest
+	(*MyTaskHistoryEvent)(nil),                // 16: tasks.service.MyTaskHistoryEvent
+	(*GetMyTaskHistoryResponse)(nil),          // 17: tasks.service.GetMyTaskHistoryResponse
+	(*QueueTasksCursor)(nil),                  // 18: tasks.service.QueueTasksCursor
+	(*ListQueueTasksRequest)(nil),             // 19: tasks.service.ListQueueTasksRequest
+	(*QueueTaskListItem)(nil),                 // 20: tasks.service.QueueTaskListItem
+	(*ListQueueTasksResponse)(nil),            // 21: tasks.service.ListQueueTasksResponse
+	(*GetQueueTaskRequest)(nil),               // 22: tasks.service.GetQueueTaskRequest
+	(*GetQueueTaskResponse)(nil),              // 23: tasks.service.GetQueueTaskResponse
+	(*ListEligibleAssigneesRequest)(nil),      // 24: tasks.service.ListEligibleAssigneesRequest
+	(*ListEligibleAssigneesResponse)(nil),     // 25: tasks.service.ListEligibleAssigneesResponse
+	(*EligibleAssignee)(nil),                  // 26: tasks.service.EligibleAssignee
+	(*AssignTaskRequest)(nil),                 // 27: tasks.service.AssignTaskRequest
+	(*AssignTaskResponse)(nil),                // 28: tasks.service.AssignTaskResponse
+	(*AssignedTasksCursor)(nil),               // 29: tasks.service.AssignedTasksCursor
+	(*ListAssignedTasksRequest)(nil),          // 30: tasks.service.ListAssignedTasksRequest
+	(*AssignedTaskListItem)(nil),              // 31: tasks.service.AssignedTaskListItem
+	(*ListAssignedTasksResponse)(nil),         // 32: tasks.service.ListAssignedTasksResponse
+	(*GetAssignedTaskRequest)(nil),            // 33: tasks.service.GetAssignedTaskRequest
+	(*GetAssignedTaskResponse)(nil),           // 34: tasks.service.GetAssignedTaskResponse
+	(*StartTaskRequest)(nil),                  // 35: tasks.service.StartTaskRequest
+	(*StartTaskResponse)(nil),                 // 36: tasks.service.StartTaskResponse
+	(*CompleteTaskRequest)(nil),               // 37: tasks.service.CompleteTaskRequest
+	(*CompleteTaskResponse)(nil),              // 38: tasks.service.CompleteTaskResponse
+	(*TransferTaskRequest)(nil),               // 39: tasks.service.TransferTaskRequest
+	(*TransferTaskResponse)(nil),              // 40: tasks.service.TransferTaskResponse
+	(*ListTransferTargetsRequest)(nil),        // 41: tasks.service.ListTransferTargetsRequest
+	(*ListTransferTargetsResponse)(nil),       // 42: tasks.service.ListTransferTargetsResponse
+	(*TaskClarification)(nil),                 // 43: tasks.service.TaskClarification
+	(*ListTaskClarificationsRequest)(nil),     // 44: tasks.service.ListTaskClarificationsRequest
+	(*ListTaskClarificationsResponse)(nil),    // 45: tasks.service.ListTaskClarificationsResponse
+	(*RequestTaskClarificationRequest)(nil),   // 46: tasks.service.RequestTaskClarificationRequest
+	(*RequestTaskClarificationResponse)(nil),  // 47: tasks.service.RequestTaskClarificationResponse
+	(*AnswerTaskClarificationRequest)(nil),    // 48: tasks.service.AnswerTaskClarificationRequest
+	(*AnswerTaskClarificationResponse)(nil),   // 49: tasks.service.AnswerTaskClarificationResponse
+	(*GetTaskResultReviewRequest)(nil),        // 50: tasks.service.GetTaskResultReviewRequest
+	(*GetTaskResultReviewResponse)(nil),       // 51: tasks.service.GetTaskResultReviewResponse
+	(*DecideTaskResultRequest)(nil),           // 52: tasks.service.DecideTaskResultRequest
+	(*DecideTaskResultResponse)(nil),          // 53: tasks.service.DecideTaskResultResponse
+	(*GetTaskSlaSummaryRequest)(nil),          // 54: tasks.service.GetTaskSlaSummaryRequest
+	(*GetTaskSlaSummaryResponse)(nil),         // 55: tasks.service.GetTaskSlaSummaryResponse
+	(*TaskQueueSummary)(nil),                  // 56: tasks.service.TaskQueueSummary
+	(*TaskActivityPeriod)(nil),                // 57: tasks.service.TaskActivityPeriod
+	(*ListTaskApplicantsRequest)(nil),         // 58: tasks.service.ListTaskApplicantsRequest
+	(*TaskApplicant)(nil),                     // 59: tasks.service.TaskApplicant
+	(*ListTaskApplicantsResponse)(nil),        // 60: tasks.service.ListTaskApplicantsResponse
+	(*RegisterTaskForApplicantRequest)(nil),   // 61: tasks.service.RegisterTaskForApplicantRequest
+	(*RegisterTaskForApplicantResponse)(nil),  // 62: tasks.service.RegisterTaskForApplicantResponse
+	(*TaskIntake)(nil),                        // 63: tasks.service.TaskIntake
+	(*GetQueueTaskHistoryRequest)(nil),        // 64: tasks.service.GetQueueTaskHistoryRequest
+	(*GetQueueTaskHistoryResponse)(nil),       // 65: tasks.service.GetQueueTaskHistoryResponse
+	(*QueueTaskHistoryEvent)(nil),             // 66: tasks.service.QueueTaskHistoryEvent
+	(*DisputeTaskResultRequest)(nil),          // 67: tasks.service.DisputeTaskResultRequest
+	(*DisputeTaskResultResponse)(nil),         // 68: tasks.service.DisputeTaskResultResponse
+	(*RateTaskResultRequest)(nil),             // 69: tasks.service.RateTaskResultRequest
+	(*RateTaskResultResponse)(nil),            // 70: tasks.service.RateTaskResultResponse
+	(*UpdateTaskPriorityRequest)(nil),         // 71: tasks.service.UpdateTaskPriorityRequest
+	(*UpdateTaskPriorityResponse)(nil),        // 72: tasks.service.UpdateTaskPriorityResponse
+	(*UpdateTaskDeadlineRequest)(nil),         // 73: tasks.service.UpdateTaskDeadlineRequest
+	(*UpdateTaskDeadlineResponse)(nil),        // 74: tasks.service.UpdateTaskDeadlineResponse
+	(*TaskResultReviewsCursor)(nil),           // 75: tasks.service.TaskResultReviewsCursor
+	(*ListTaskResultReviewsRequest)(nil),      // 76: tasks.service.ListTaskResultReviewsRequest
+	(*TaskResultReviewListItem)(nil),          // 77: tasks.service.TaskResultReviewListItem
+	(*ListTaskResultReviewsResponse)(nil),     // 78: tasks.service.ListTaskResultReviewsResponse
+	(*AddTaskWorkNoteRequest)(nil),            // 79: tasks.service.AddTaskWorkNoteRequest
+	(*AddTaskWorkNoteResponse)(nil),           // 80: tasks.service.AddTaskWorkNoteResponse
+	(*ListTaskWorkNotesRequest)(nil),          // 81: tasks.service.ListTaskWorkNotesRequest
+	(*TaskWorkNote)(nil),                      // 82: tasks.service.TaskWorkNote
+	(*ListTaskWorkNotesResponse)(nil),         // 83: tasks.service.ListTaskWorkNotesResponse
+	(*timestamppb.Timestamp)(nil),             // 84: google.protobuf.Timestamp
+	(*structpb.Struct)(nil),                   // 85: google.protobuf.Struct
+	(*entity.Task)(nil),                       // 86: tasks.entity.Task
+	(*entity.TaskSla)(nil),                    // 87: tasks.entity.TaskSla
+	(*entity.ServiceFormSchema)(nil),          // 88: tasks.entity.ServiceFormSchema
+	(*entity.Queue)(nil),                      // 89: tasks.entity.Queue
 }
 var file_tasks_service_task_service_proto_depIdxs = []int32{
-	79,  // 0: tasks.service.CreateTaskRequest.extra_fields:type_name -> google.protobuf.Struct
-	80,  // 1: tasks.service.CreateTaskResponse.task:type_name -> tasks.entity.Task
-	81,  // 2: tasks.service.MyTasksCursor.created_at:type_name -> google.protobuf.Timestamp
-	4,   // 3: tasks.service.ListMyTasksRequest.after:type_name -> tasks.service.MyTasksCursor
-	81,  // 4: tasks.service.ListMyTasksRequest.created_from:type_name -> google.protobuf.Timestamp
-	81,  // 5: tasks.service.ListMyTasksRequest.created_before:type_name -> google.protobuf.Timestamp
-	81,  // 6: tasks.service.MyTaskListItem.created_at:type_name -> google.protobuf.Timestamp
-	82,  // 7: tasks.service.MyTaskListItem.sla:type_name -> tasks.entity.TaskSla
-	6,   // 8: tasks.service.ListMyTasksResponse.tasks:type_name -> tasks.service.MyTaskListItem
-	4,   // 9: tasks.service.ListMyTasksResponse.next_cursor:type_name -> tasks.service.MyTasksCursor
-	80,  // 10: tasks.service.GetMyTaskResponse.task:type_name -> tasks.entity.Task
-	83,  // 11: tasks.service.GetMyTaskResponse.form_schema:type_name -> tasks.entity.ServiceFormSchema
-	81,  // 12: tasks.service.MyTaskHistoryEvent.created_at:type_name -> google.protobuf.Timestamp
-	58,  // 13: tasks.service.MyTaskHistoryEvent.intake:type_name -> tasks.service.TaskIntake
-	11,  // 14: tasks.service.GetMyTaskHistoryResponse.events:type_name -> tasks.service.MyTaskHistoryEvent
-	81,  // 15: tasks.service.QueueTasksCursor.created_at:type_name -> google.protobuf.Timestamp
-	13,  // 16: tasks.service.ListQueueTasksRequest.after:type_name -> tasks.service.QueueTasksCursor
-	81,  // 17: tasks.service.ListQueueTasksRequest.created_from:type_name -> google.protobuf.Timestamp
-	81,  // 18: tasks.service.ListQueueTasksRequest.created_before:type_name -> google.protobuf.Timestamp
-	0,   // 19: tasks.service.ListQueueTasksRequest.scope:type_name -> tasks.service.QueueTaskScope
-	81,  // 20: tasks.service.QueueTaskListItem.created_at:type_name -> google.protobuf.Timestamp
-	82,  // 21: tasks.service.QueueTaskListItem.sla:type_name -> tasks.entity.TaskSla
-	15,  // 22: tasks.service.ListQueueTasksResponse.tasks:type_name -> tasks.service.QueueTaskListItem
-	13,  // 23: tasks.service.ListQueueTasksResponse.next_cursor:type_name -> tasks.service.QueueTasksCursor
-	80,  // 24: tasks.service.GetQueueTaskResponse.task:type_name -> tasks.entity.Task
-	83,  // 25: tasks.service.GetQueueTaskResponse.form_schema:type_name -> tasks.entity.ServiceFormSchema
-	21,  // 26: tasks.service.ListEligibleAssigneesResponse.assignees:type_name -> tasks.service.EligibleAssignee
-	81,  // 27: tasks.service.AssignedTasksCursor.created_at:type_name -> google.protobuf.Timestamp
-	24,  // 28: tasks.service.ListAssignedTasksRequest.after:type_name -> tasks.service.AssignedTasksCursor
-	81,  // 29: tasks.service.ListAssignedTasksRequest.created_from:type_name -> google.protobuf.Timestamp
-	81,  // 30: tasks.service.ListAssignedTasksRequest.created_before:type_name -> google.protobuf.Timestamp
-	81,  // 31: tasks.service.AssignedTaskListItem.created_at:type_name -> google.protobuf.Timestamp
-	82,  // 32: tasks.service.AssignedTaskListItem.sla:type_name -> tasks.entity.TaskSla
-	26,  // 33: tasks.service.ListAssignedTasksResponse.tasks:type_name -> tasks.service.AssignedTaskListItem
-	24,  // 34: tasks.service.ListAssignedTasksResponse.next_cursor:type_name -> tasks.service.AssignedTasksCursor
-	80,  // 35: tasks.service.GetAssignedTaskResponse.task:type_name -> tasks.entity.Task
-	83,  // 36: tasks.service.GetAssignedTaskResponse.form_schema:type_name -> tasks.entity.ServiceFormSchema
-	81,  // 37: tasks.service.StartTaskResponse.updated_at:type_name -> google.protobuf.Timestamp
-	81,  // 38: tasks.service.CompleteTaskResponse.completed_at:type_name -> google.protobuf.Timestamp
-	81,  // 39: tasks.service.CompleteTaskResponse.review_due_at:type_name -> google.protobuf.Timestamp
-	81,  // 40: tasks.service.CompleteTaskResponse.dispute_due_at:type_name -> google.protobuf.Timestamp
-	84,  // 41: tasks.service.ListTransferTargetsResponse.queues:type_name -> tasks.entity.Queue
-	81,  // 42: tasks.service.TaskClarification.requested_at:type_name -> google.protobuf.Timestamp
-	81,  // 43: tasks.service.TaskClarification.answered_at:type_name -> google.protobuf.Timestamp
-	38,  // 44: tasks.service.ListTaskClarificationsResponse.clarifications:type_name -> tasks.service.TaskClarification
-	81,  // 45: tasks.service.GetTaskResultReviewResponse.due_at:type_name -> google.protobuf.Timestamp
-	1,   // 46: tasks.service.DecideTaskResultRequest.decision:type_name -> tasks.service.TaskResultDecision
-	81,  // 47: tasks.service.DecideTaskResultResponse.completed_at:type_name -> google.protobuf.Timestamp
-	81,  // 48: tasks.service.GetTaskSlaSummaryRequest.created_from:type_name -> google.protobuf.Timestamp
-	81,  // 49: tasks.service.GetTaskSlaSummaryRequest.created_before:type_name -> google.protobuf.Timestamp
-	52,  // 50: tasks.service.GetTaskSlaSummaryResponse.activity:type_name -> tasks.service.TaskActivityPeriod
-	51,  // 51: tasks.service.GetTaskSlaSummaryResponse.queues:type_name -> tasks.service.TaskQueueSummary
-	54,  // 52: tasks.service.ListTaskApplicantsResponse.applicants:type_name -> tasks.service.TaskApplicant
-	2,   // 53: tasks.service.RegisterTaskForApplicantRequest.task:type_name -> tasks.service.CreateTaskRequest
-	81,  // 54: tasks.service.RegisterTaskForApplicantRequest.received_at:type_name -> google.protobuf.Timestamp
-	80,  // 55: tasks.service.RegisterTaskForApplicantResponse.task:type_name -> tasks.entity.Task
-	81,  // 56: tasks.service.TaskIntake.received_at:type_name -> google.protobuf.Timestamp
-	61,  // 57: tasks.service.GetQueueTaskHistoryResponse.events:type_name -> tasks.service.QueueTaskHistoryEvent
-	81,  // 58: tasks.service.QueueTaskHistoryEvent.created_at:type_name -> google.protobuf.Timestamp
-	81,  // 59: tasks.service.QueueTaskHistoryEvent.previous_due_at:type_name -> google.protobuf.Timestamp
-	81,  // 60: tasks.service.QueueTaskHistoryEvent.due_at:type_name -> google.protobuf.Timestamp
-	81,  // 61: tasks.service.UpdateTaskDeadlineRequest.due_at:type_name -> google.protobuf.Timestamp
-	81,  // 62: tasks.service.UpdateTaskDeadlineResponse.due_at:type_name -> google.protobuf.Timestamp
-	81,  // 63: tasks.service.TaskResultReviewsCursor.due_at:type_name -> google.protobuf.Timestamp
-	70,  // 64: tasks.service.ListTaskResultReviewsRequest.after:type_name -> tasks.service.TaskResultReviewsCursor
-	81,  // 65: tasks.service.TaskResultReviewListItem.due_at:type_name -> google.protobuf.Timestamp
-	72,  // 66: tasks.service.ListTaskResultReviewsResponse.reviews:type_name -> tasks.service.TaskResultReviewListItem
-	70,  // 67: tasks.service.ListTaskResultReviewsResponse.next_cursor:type_name -> tasks.service.TaskResultReviewsCursor
-	81,  // 68: tasks.service.TaskWorkNote.created_at:type_name -> google.protobuf.Timestamp
-	77,  // 69: tasks.service.ListTaskWorkNotesResponse.notes:type_name -> tasks.service.TaskWorkNote
-	2,   // 70: tasks.service.TaskService.CreateTask:input_type -> tasks.service.CreateTaskRequest
-	53,  // 71: tasks.service.TaskService.ListTaskApplicants:input_type -> tasks.service.ListTaskApplicantsRequest
-	56,  // 72: tasks.service.TaskService.RegisterTaskForApplicant:input_type -> tasks.service.RegisterTaskForApplicantRequest
-	5,   // 73: tasks.service.TaskService.ListMyTasks:input_type -> tasks.service.ListMyTasksRequest
-	8,   // 74: tasks.service.TaskService.GetMyTask:input_type -> tasks.service.GetMyTaskRequest
-	10,  // 75: tasks.service.TaskService.GetMyTaskHistory:input_type -> tasks.service.GetMyTaskHistoryRequest
-	49,  // 76: tasks.service.TaskService.GetTaskSlaSummary:input_type -> tasks.service.GetTaskSlaSummaryRequest
-	14,  // 77: tasks.service.TaskService.ListQueueTasks:input_type -> tasks.service.ListQueueTasksRequest
-	17,  // 78: tasks.service.TaskService.GetQueueTask:input_type -> tasks.service.GetQueueTaskRequest
-	66,  // 79: tasks.service.TaskService.UpdateTaskPriority:input_type -> tasks.service.UpdateTaskPriorityRequest
-	68,  // 80: tasks.service.TaskService.UpdateTaskDeadline:input_type -> tasks.service.UpdateTaskDeadlineRequest
-	59,  // 81: tasks.service.TaskService.GetQueueTaskHistory:input_type -> tasks.service.GetQueueTaskHistoryRequest
-	19,  // 82: tasks.service.TaskService.ListEligibleAssignees:input_type -> tasks.service.ListEligibleAssigneesRequest
-	22,  // 83: tasks.service.TaskService.AssignTask:input_type -> tasks.service.AssignTaskRequest
-	36,  // 84: tasks.service.TaskService.ListTransferTargets:input_type -> tasks.service.ListTransferTargetsRequest
-	34,  // 85: tasks.service.TaskService.TransferTask:input_type -> tasks.service.TransferTaskRequest
-	25,  // 86: tasks.service.TaskService.ListAssignedTasks:input_type -> tasks.service.ListAssignedTasksRequest
-	28,  // 87: tasks.service.TaskService.GetAssignedTask:input_type -> tasks.service.GetAssignedTaskRequest
-	39,  // 88: tasks.service.TaskService.ListTaskClarifications:input_type -> tasks.service.ListTaskClarificationsRequest
-	41,  // 89: tasks.service.TaskService.RequestTaskClarification:input_type -> tasks.service.RequestTaskClarificationRequest
-	43,  // 90: tasks.service.TaskService.AnswerTaskClarification:input_type -> tasks.service.AnswerTaskClarificationRequest
-	74,  // 91: tasks.service.TaskService.AddTaskWorkNote:input_type -> tasks.service.AddTaskWorkNoteRequest
-	76,  // 92: tasks.service.TaskService.ListTaskWorkNotes:input_type -> tasks.service.ListTaskWorkNotesRequest
-	30,  // 93: tasks.service.TaskService.StartTask:input_type -> tasks.service.StartTaskRequest
-	71,  // 94: tasks.service.TaskService.ListTaskResultReviews:input_type -> tasks.service.ListTaskResultReviewsRequest
-	45,  // 95: tasks.service.TaskService.GetTaskResultReview:input_type -> tasks.service.GetTaskResultReviewRequest
-	64,  // 96: tasks.service.TaskService.RateTaskResult:input_type -> tasks.service.RateTaskResultRequest
-	62,  // 97: tasks.service.TaskService.DisputeTaskResult:input_type -> tasks.service.DisputeTaskResultRequest
-	47,  // 98: tasks.service.TaskService.DecideTaskResult:input_type -> tasks.service.DecideTaskResultRequest
-	32,  // 99: tasks.service.TaskService.CompleteTask:input_type -> tasks.service.CompleteTaskRequest
-	3,   // 100: tasks.service.TaskService.CreateTask:output_type -> tasks.service.CreateTaskResponse
-	55,  // 101: tasks.service.TaskService.ListTaskApplicants:output_type -> tasks.service.ListTaskApplicantsResponse
-	57,  // 102: tasks.service.TaskService.RegisterTaskForApplicant:output_type -> tasks.service.RegisterTaskForApplicantResponse
-	7,   // 103: tasks.service.TaskService.ListMyTasks:output_type -> tasks.service.ListMyTasksResponse
-	9,   // 104: tasks.service.TaskService.GetMyTask:output_type -> tasks.service.GetMyTaskResponse
-	12,  // 105: tasks.service.TaskService.GetMyTaskHistory:output_type -> tasks.service.GetMyTaskHistoryResponse
-	50,  // 106: tasks.service.TaskService.GetTaskSlaSummary:output_type -> tasks.service.GetTaskSlaSummaryResponse
-	16,  // 107: tasks.service.TaskService.ListQueueTasks:output_type -> tasks.service.ListQueueTasksResponse
-	18,  // 108: tasks.service.TaskService.GetQueueTask:output_type -> tasks.service.GetQueueTaskResponse
-	67,  // 109: tasks.service.TaskService.UpdateTaskPriority:output_type -> tasks.service.UpdateTaskPriorityResponse
-	69,  // 110: tasks.service.TaskService.UpdateTaskDeadline:output_type -> tasks.service.UpdateTaskDeadlineResponse
-	60,  // 111: tasks.service.TaskService.GetQueueTaskHistory:output_type -> tasks.service.GetQueueTaskHistoryResponse
-	20,  // 112: tasks.service.TaskService.ListEligibleAssignees:output_type -> tasks.service.ListEligibleAssigneesResponse
-	23,  // 113: tasks.service.TaskService.AssignTask:output_type -> tasks.service.AssignTaskResponse
-	37,  // 114: tasks.service.TaskService.ListTransferTargets:output_type -> tasks.service.ListTransferTargetsResponse
-	35,  // 115: tasks.service.TaskService.TransferTask:output_type -> tasks.service.TransferTaskResponse
-	27,  // 116: tasks.service.TaskService.ListAssignedTasks:output_type -> tasks.service.ListAssignedTasksResponse
-	29,  // 117: tasks.service.TaskService.GetAssignedTask:output_type -> tasks.service.GetAssignedTaskResponse
-	40,  // 118: tasks.service.TaskService.ListTaskClarifications:output_type -> tasks.service.ListTaskClarificationsResponse
-	42,  // 119: tasks.service.TaskService.RequestTaskClarification:output_type -> tasks.service.RequestTaskClarificationResponse
-	44,  // 120: tasks.service.TaskService.AnswerTaskClarification:output_type -> tasks.service.AnswerTaskClarificationResponse
-	75,  // 121: tasks.service.TaskService.AddTaskWorkNote:output_type -> tasks.service.AddTaskWorkNoteResponse
-	78,  // 122: tasks.service.TaskService.ListTaskWorkNotes:output_type -> tasks.service.ListTaskWorkNotesResponse
-	31,  // 123: tasks.service.TaskService.StartTask:output_type -> tasks.service.StartTaskResponse
-	73,  // 124: tasks.service.TaskService.ListTaskResultReviews:output_type -> tasks.service.ListTaskResultReviewsResponse
-	46,  // 125: tasks.service.TaskService.GetTaskResultReview:output_type -> tasks.service.GetTaskResultReviewResponse
-	65,  // 126: tasks.service.TaskService.RateTaskResult:output_type -> tasks.service.RateTaskResultResponse
-	63,  // 127: tasks.service.TaskService.DisputeTaskResult:output_type -> tasks.service.DisputeTaskResultResponse
-	48,  // 128: tasks.service.TaskService.DecideTaskResult:output_type -> tasks.service.DecideTaskResultResponse
-	33,  // 129: tasks.service.TaskService.CompleteTask:output_type -> tasks.service.CompleteTaskResponse
-	100, // [100:130] is the sub-list for method output_type
-	70,  // [70:100] is the sub-list for method input_type
-	70,  // [70:70] is the sub-list for extension type_name
-	70,  // [70:70] is the sub-list for extension extendee
-	0,   // [0:70] is the sub-list for field type_name
+	3,   // 0: tasks.service.GetTaskWorkflowActionsResponse.actions:type_name -> tasks.service.TaskWorkflowActionOption
+	84,  // 1: tasks.service.ExecuteTaskWorkflowActionResponse.completed_at:type_name -> google.protobuf.Timestamp
+	85,  // 2: tasks.service.CreateTaskRequest.extra_fields:type_name -> google.protobuf.Struct
+	86,  // 3: tasks.service.CreateTaskResponse.task:type_name -> tasks.entity.Task
+	84,  // 4: tasks.service.MyTasksCursor.created_at:type_name -> google.protobuf.Timestamp
+	9,   // 5: tasks.service.ListMyTasksRequest.after:type_name -> tasks.service.MyTasksCursor
+	84,  // 6: tasks.service.ListMyTasksRequest.created_from:type_name -> google.protobuf.Timestamp
+	84,  // 7: tasks.service.ListMyTasksRequest.created_before:type_name -> google.protobuf.Timestamp
+	84,  // 8: tasks.service.MyTaskListItem.created_at:type_name -> google.protobuf.Timestamp
+	87,  // 9: tasks.service.MyTaskListItem.sla:type_name -> tasks.entity.TaskSla
+	11,  // 10: tasks.service.ListMyTasksResponse.tasks:type_name -> tasks.service.MyTaskListItem
+	9,   // 11: tasks.service.ListMyTasksResponse.next_cursor:type_name -> tasks.service.MyTasksCursor
+	86,  // 12: tasks.service.GetMyTaskResponse.task:type_name -> tasks.entity.Task
+	88,  // 13: tasks.service.GetMyTaskResponse.form_schema:type_name -> tasks.entity.ServiceFormSchema
+	84,  // 14: tasks.service.MyTaskHistoryEvent.created_at:type_name -> google.protobuf.Timestamp
+	63,  // 15: tasks.service.MyTaskHistoryEvent.intake:type_name -> tasks.service.TaskIntake
+	16,  // 16: tasks.service.GetMyTaskHistoryResponse.events:type_name -> tasks.service.MyTaskHistoryEvent
+	84,  // 17: tasks.service.QueueTasksCursor.created_at:type_name -> google.protobuf.Timestamp
+	18,  // 18: tasks.service.ListQueueTasksRequest.after:type_name -> tasks.service.QueueTasksCursor
+	84,  // 19: tasks.service.ListQueueTasksRequest.created_from:type_name -> google.protobuf.Timestamp
+	84,  // 20: tasks.service.ListQueueTasksRequest.created_before:type_name -> google.protobuf.Timestamp
+	0,   // 21: tasks.service.ListQueueTasksRequest.scope:type_name -> tasks.service.QueueTaskScope
+	84,  // 22: tasks.service.QueueTaskListItem.created_at:type_name -> google.protobuf.Timestamp
+	87,  // 23: tasks.service.QueueTaskListItem.sla:type_name -> tasks.entity.TaskSla
+	20,  // 24: tasks.service.ListQueueTasksResponse.tasks:type_name -> tasks.service.QueueTaskListItem
+	18,  // 25: tasks.service.ListQueueTasksResponse.next_cursor:type_name -> tasks.service.QueueTasksCursor
+	86,  // 26: tasks.service.GetQueueTaskResponse.task:type_name -> tasks.entity.Task
+	88,  // 27: tasks.service.GetQueueTaskResponse.form_schema:type_name -> tasks.entity.ServiceFormSchema
+	26,  // 28: tasks.service.ListEligibleAssigneesResponse.assignees:type_name -> tasks.service.EligibleAssignee
+	84,  // 29: tasks.service.AssignedTasksCursor.created_at:type_name -> google.protobuf.Timestamp
+	29,  // 30: tasks.service.ListAssignedTasksRequest.after:type_name -> tasks.service.AssignedTasksCursor
+	84,  // 31: tasks.service.ListAssignedTasksRequest.created_from:type_name -> google.protobuf.Timestamp
+	84,  // 32: tasks.service.ListAssignedTasksRequest.created_before:type_name -> google.protobuf.Timestamp
+	84,  // 33: tasks.service.AssignedTaskListItem.created_at:type_name -> google.protobuf.Timestamp
+	87,  // 34: tasks.service.AssignedTaskListItem.sla:type_name -> tasks.entity.TaskSla
+	31,  // 35: tasks.service.ListAssignedTasksResponse.tasks:type_name -> tasks.service.AssignedTaskListItem
+	29,  // 36: tasks.service.ListAssignedTasksResponse.next_cursor:type_name -> tasks.service.AssignedTasksCursor
+	86,  // 37: tasks.service.GetAssignedTaskResponse.task:type_name -> tasks.entity.Task
+	88,  // 38: tasks.service.GetAssignedTaskResponse.form_schema:type_name -> tasks.entity.ServiceFormSchema
+	84,  // 39: tasks.service.StartTaskResponse.updated_at:type_name -> google.protobuf.Timestamp
+	84,  // 40: tasks.service.CompleteTaskResponse.completed_at:type_name -> google.protobuf.Timestamp
+	84,  // 41: tasks.service.CompleteTaskResponse.review_due_at:type_name -> google.protobuf.Timestamp
+	84,  // 42: tasks.service.CompleteTaskResponse.dispute_due_at:type_name -> google.protobuf.Timestamp
+	89,  // 43: tasks.service.ListTransferTargetsResponse.queues:type_name -> tasks.entity.Queue
+	84,  // 44: tasks.service.TaskClarification.requested_at:type_name -> google.protobuf.Timestamp
+	84,  // 45: tasks.service.TaskClarification.answered_at:type_name -> google.protobuf.Timestamp
+	43,  // 46: tasks.service.ListTaskClarificationsResponse.clarifications:type_name -> tasks.service.TaskClarification
+	84,  // 47: tasks.service.GetTaskResultReviewResponse.due_at:type_name -> google.protobuf.Timestamp
+	1,   // 48: tasks.service.DecideTaskResultRequest.decision:type_name -> tasks.service.TaskResultDecision
+	84,  // 49: tasks.service.DecideTaskResultResponse.completed_at:type_name -> google.protobuf.Timestamp
+	84,  // 50: tasks.service.GetTaskSlaSummaryRequest.created_from:type_name -> google.protobuf.Timestamp
+	84,  // 51: tasks.service.GetTaskSlaSummaryRequest.created_before:type_name -> google.protobuf.Timestamp
+	57,  // 52: tasks.service.GetTaskSlaSummaryResponse.activity:type_name -> tasks.service.TaskActivityPeriod
+	56,  // 53: tasks.service.GetTaskSlaSummaryResponse.queues:type_name -> tasks.service.TaskQueueSummary
+	59,  // 54: tasks.service.ListTaskApplicantsResponse.applicants:type_name -> tasks.service.TaskApplicant
+	7,   // 55: tasks.service.RegisterTaskForApplicantRequest.task:type_name -> tasks.service.CreateTaskRequest
+	84,  // 56: tasks.service.RegisterTaskForApplicantRequest.received_at:type_name -> google.protobuf.Timestamp
+	86,  // 57: tasks.service.RegisterTaskForApplicantResponse.task:type_name -> tasks.entity.Task
+	84,  // 58: tasks.service.TaskIntake.received_at:type_name -> google.protobuf.Timestamp
+	66,  // 59: tasks.service.GetQueueTaskHistoryResponse.events:type_name -> tasks.service.QueueTaskHistoryEvent
+	84,  // 60: tasks.service.QueueTaskHistoryEvent.created_at:type_name -> google.protobuf.Timestamp
+	84,  // 61: tasks.service.QueueTaskHistoryEvent.previous_due_at:type_name -> google.protobuf.Timestamp
+	84,  // 62: tasks.service.QueueTaskHistoryEvent.due_at:type_name -> google.protobuf.Timestamp
+	84,  // 63: tasks.service.UpdateTaskDeadlineRequest.due_at:type_name -> google.protobuf.Timestamp
+	84,  // 64: tasks.service.UpdateTaskDeadlineResponse.due_at:type_name -> google.protobuf.Timestamp
+	84,  // 65: tasks.service.TaskResultReviewsCursor.due_at:type_name -> google.protobuf.Timestamp
+	75,  // 66: tasks.service.ListTaskResultReviewsRequest.after:type_name -> tasks.service.TaskResultReviewsCursor
+	84,  // 67: tasks.service.TaskResultReviewListItem.due_at:type_name -> google.protobuf.Timestamp
+	77,  // 68: tasks.service.ListTaskResultReviewsResponse.reviews:type_name -> tasks.service.TaskResultReviewListItem
+	75,  // 69: tasks.service.ListTaskResultReviewsResponse.next_cursor:type_name -> tasks.service.TaskResultReviewsCursor
+	84,  // 70: tasks.service.TaskWorkNote.created_at:type_name -> google.protobuf.Timestamp
+	82,  // 71: tasks.service.ListTaskWorkNotesResponse.notes:type_name -> tasks.service.TaskWorkNote
+	7,   // 72: tasks.service.TaskService.CreateTask:input_type -> tasks.service.CreateTaskRequest
+	58,  // 73: tasks.service.TaskService.ListTaskApplicants:input_type -> tasks.service.ListTaskApplicantsRequest
+	61,  // 74: tasks.service.TaskService.RegisterTaskForApplicant:input_type -> tasks.service.RegisterTaskForApplicantRequest
+	10,  // 75: tasks.service.TaskService.ListMyTasks:input_type -> tasks.service.ListMyTasksRequest
+	13,  // 76: tasks.service.TaskService.GetMyTask:input_type -> tasks.service.GetMyTaskRequest
+	15,  // 77: tasks.service.TaskService.GetMyTaskHistory:input_type -> tasks.service.GetMyTaskHistoryRequest
+	54,  // 78: tasks.service.TaskService.GetTaskSlaSummary:input_type -> tasks.service.GetTaskSlaSummaryRequest
+	19,  // 79: tasks.service.TaskService.ListQueueTasks:input_type -> tasks.service.ListQueueTasksRequest
+	22,  // 80: tasks.service.TaskService.GetQueueTask:input_type -> tasks.service.GetQueueTaskRequest
+	71,  // 81: tasks.service.TaskService.UpdateTaskPriority:input_type -> tasks.service.UpdateTaskPriorityRequest
+	73,  // 82: tasks.service.TaskService.UpdateTaskDeadline:input_type -> tasks.service.UpdateTaskDeadlineRequest
+	64,  // 83: tasks.service.TaskService.GetQueueTaskHistory:input_type -> tasks.service.GetQueueTaskHistoryRequest
+	24,  // 84: tasks.service.TaskService.ListEligibleAssignees:input_type -> tasks.service.ListEligibleAssigneesRequest
+	27,  // 85: tasks.service.TaskService.AssignTask:input_type -> tasks.service.AssignTaskRequest
+	41,  // 86: tasks.service.TaskService.ListTransferTargets:input_type -> tasks.service.ListTransferTargetsRequest
+	39,  // 87: tasks.service.TaskService.TransferTask:input_type -> tasks.service.TransferTaskRequest
+	30,  // 88: tasks.service.TaskService.ListAssignedTasks:input_type -> tasks.service.ListAssignedTasksRequest
+	33,  // 89: tasks.service.TaskService.GetAssignedTask:input_type -> tasks.service.GetAssignedTaskRequest
+	44,  // 90: tasks.service.TaskService.ListTaskClarifications:input_type -> tasks.service.ListTaskClarificationsRequest
+	46,  // 91: tasks.service.TaskService.RequestTaskClarification:input_type -> tasks.service.RequestTaskClarificationRequest
+	48,  // 92: tasks.service.TaskService.AnswerTaskClarification:input_type -> tasks.service.AnswerTaskClarificationRequest
+	79,  // 93: tasks.service.TaskService.AddTaskWorkNote:input_type -> tasks.service.AddTaskWorkNoteRequest
+	81,  // 94: tasks.service.TaskService.ListTaskWorkNotes:input_type -> tasks.service.ListTaskWorkNotesRequest
+	35,  // 95: tasks.service.TaskService.StartTask:input_type -> tasks.service.StartTaskRequest
+	76,  // 96: tasks.service.TaskService.ListTaskResultReviews:input_type -> tasks.service.ListTaskResultReviewsRequest
+	50,  // 97: tasks.service.TaskService.GetTaskResultReview:input_type -> tasks.service.GetTaskResultReviewRequest
+	69,  // 98: tasks.service.TaskService.RateTaskResult:input_type -> tasks.service.RateTaskResultRequest
+	67,  // 99: tasks.service.TaskService.DisputeTaskResult:input_type -> tasks.service.DisputeTaskResultRequest
+	52,  // 100: tasks.service.TaskService.DecideTaskResult:input_type -> tasks.service.DecideTaskResultRequest
+	37,  // 101: tasks.service.TaskService.CompleteTask:input_type -> tasks.service.CompleteTaskRequest
+	2,   // 102: tasks.service.TaskService.GetTaskWorkflowActions:input_type -> tasks.service.GetTaskWorkflowActionsRequest
+	5,   // 103: tasks.service.TaskService.ExecuteTaskWorkflowAction:input_type -> tasks.service.ExecuteTaskWorkflowActionRequest
+	8,   // 104: tasks.service.TaskService.CreateTask:output_type -> tasks.service.CreateTaskResponse
+	60,  // 105: tasks.service.TaskService.ListTaskApplicants:output_type -> tasks.service.ListTaskApplicantsResponse
+	62,  // 106: tasks.service.TaskService.RegisterTaskForApplicant:output_type -> tasks.service.RegisterTaskForApplicantResponse
+	12,  // 107: tasks.service.TaskService.ListMyTasks:output_type -> tasks.service.ListMyTasksResponse
+	14,  // 108: tasks.service.TaskService.GetMyTask:output_type -> tasks.service.GetMyTaskResponse
+	17,  // 109: tasks.service.TaskService.GetMyTaskHistory:output_type -> tasks.service.GetMyTaskHistoryResponse
+	55,  // 110: tasks.service.TaskService.GetTaskSlaSummary:output_type -> tasks.service.GetTaskSlaSummaryResponse
+	21,  // 111: tasks.service.TaskService.ListQueueTasks:output_type -> tasks.service.ListQueueTasksResponse
+	23,  // 112: tasks.service.TaskService.GetQueueTask:output_type -> tasks.service.GetQueueTaskResponse
+	72,  // 113: tasks.service.TaskService.UpdateTaskPriority:output_type -> tasks.service.UpdateTaskPriorityResponse
+	74,  // 114: tasks.service.TaskService.UpdateTaskDeadline:output_type -> tasks.service.UpdateTaskDeadlineResponse
+	65,  // 115: tasks.service.TaskService.GetQueueTaskHistory:output_type -> tasks.service.GetQueueTaskHistoryResponse
+	25,  // 116: tasks.service.TaskService.ListEligibleAssignees:output_type -> tasks.service.ListEligibleAssigneesResponse
+	28,  // 117: tasks.service.TaskService.AssignTask:output_type -> tasks.service.AssignTaskResponse
+	42,  // 118: tasks.service.TaskService.ListTransferTargets:output_type -> tasks.service.ListTransferTargetsResponse
+	40,  // 119: tasks.service.TaskService.TransferTask:output_type -> tasks.service.TransferTaskResponse
+	32,  // 120: tasks.service.TaskService.ListAssignedTasks:output_type -> tasks.service.ListAssignedTasksResponse
+	34,  // 121: tasks.service.TaskService.GetAssignedTask:output_type -> tasks.service.GetAssignedTaskResponse
+	45,  // 122: tasks.service.TaskService.ListTaskClarifications:output_type -> tasks.service.ListTaskClarificationsResponse
+	47,  // 123: tasks.service.TaskService.RequestTaskClarification:output_type -> tasks.service.RequestTaskClarificationResponse
+	49,  // 124: tasks.service.TaskService.AnswerTaskClarification:output_type -> tasks.service.AnswerTaskClarificationResponse
+	80,  // 125: tasks.service.TaskService.AddTaskWorkNote:output_type -> tasks.service.AddTaskWorkNoteResponse
+	83,  // 126: tasks.service.TaskService.ListTaskWorkNotes:output_type -> tasks.service.ListTaskWorkNotesResponse
+	36,  // 127: tasks.service.TaskService.StartTask:output_type -> tasks.service.StartTaskResponse
+	78,  // 128: tasks.service.TaskService.ListTaskResultReviews:output_type -> tasks.service.ListTaskResultReviewsResponse
+	51,  // 129: tasks.service.TaskService.GetTaskResultReview:output_type -> tasks.service.GetTaskResultReviewResponse
+	70,  // 130: tasks.service.TaskService.RateTaskResult:output_type -> tasks.service.RateTaskResultResponse
+	68,  // 131: tasks.service.TaskService.DisputeTaskResult:output_type -> tasks.service.DisputeTaskResultResponse
+	53,  // 132: tasks.service.TaskService.DecideTaskResult:output_type -> tasks.service.DecideTaskResultResponse
+	38,  // 133: tasks.service.TaskService.CompleteTask:output_type -> tasks.service.CompleteTaskResponse
+	4,   // 134: tasks.service.TaskService.GetTaskWorkflowActions:output_type -> tasks.service.GetTaskWorkflowActionsResponse
+	6,   // 135: tasks.service.TaskService.ExecuteTaskWorkflowAction:output_type -> tasks.service.ExecuteTaskWorkflowActionResponse
+	104, // [104:136] is the sub-list for method output_type
+	72,  // [72:104] is the sub-list for method input_type
+	72,  // [72:72] is the sub-list for extension type_name
+	72,  // [72:72] is the sub-list for extension extendee
+	0,   // [0:72] is the sub-list for field type_name
 }
 
 func init() { file_tasks_service_task_service_proto_init() }
@@ -6144,18 +6480,18 @@ func file_tasks_service_task_service_proto_init() {
 	if File_tasks_service_task_service_proto != nil {
 		return
 	}
-	file_tasks_service_task_service_proto_msgTypes[3].OneofWrappers = []any{}
-	file_tasks_service_task_service_proto_msgTypes[7].OneofWrappers = []any{}
-	file_tasks_service_task_service_proto_msgTypes[9].OneofWrappers = []any{}
+	file_tasks_service_task_service_proto_msgTypes[8].OneofWrappers = []any{}
 	file_tasks_service_task_service_proto_msgTypes[12].OneofWrappers = []any{}
-	file_tasks_service_task_service_proto_msgTypes[13].OneofWrappers = []any{}
-	file_tasks_service_task_service_proto_msgTypes[16].OneofWrappers = []any{}
-	file_tasks_service_task_service_proto_msgTypes[23].OneofWrappers = []any{}
-	file_tasks_service_task_service_proto_msgTypes[36].OneofWrappers = []any{}
-	file_tasks_service_task_service_proto_msgTypes[47].OneofWrappers = []any{}
-	file_tasks_service_task_service_proto_msgTypes[48].OneofWrappers = []any{}
-	file_tasks_service_task_service_proto_msgTypes[59].OneofWrappers = []any{}
-	file_tasks_service_task_service_proto_msgTypes[66].OneofWrappers = []any{
+	file_tasks_service_task_service_proto_msgTypes[14].OneofWrappers = []any{}
+	file_tasks_service_task_service_proto_msgTypes[17].OneofWrappers = []any{}
+	file_tasks_service_task_service_proto_msgTypes[18].OneofWrappers = []any{}
+	file_tasks_service_task_service_proto_msgTypes[21].OneofWrappers = []any{}
+	file_tasks_service_task_service_proto_msgTypes[28].OneofWrappers = []any{}
+	file_tasks_service_task_service_proto_msgTypes[41].OneofWrappers = []any{}
+	file_tasks_service_task_service_proto_msgTypes[52].OneofWrappers = []any{}
+	file_tasks_service_task_service_proto_msgTypes[53].OneofWrappers = []any{}
+	file_tasks_service_task_service_proto_msgTypes[64].OneofWrappers = []any{}
+	file_tasks_service_task_service_proto_msgTypes[71].OneofWrappers = []any{
 		(*UpdateTaskDeadlineRequest_DueAt)(nil),
 		(*UpdateTaskDeadlineRequest_Clear)(nil),
 	}
@@ -6165,7 +6501,7 @@ func file_tasks_service_task_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_service_task_service_proto_rawDesc), len(file_tasks_service_task_service_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   77,
+			NumMessages:   82,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

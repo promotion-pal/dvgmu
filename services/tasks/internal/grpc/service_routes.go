@@ -68,13 +68,13 @@ func routeMessages(rules []models.ServiceRouteRule) []*api.ServiceRouteRule {
 
 func (c *ServiceRoutesController) rpcError(err error) error {
 	switch {
-	case errors.Is(err, service.ErrInvalidServiceRoutes):
+	case errors.Is(err, service.ErrInvalidServiceRoutes), errors.Is(err, service.ErrInvalidServiceWorkflow):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("service not found"))
-	case errors.Is(err, storage.ErrServiceRoutesVersionConflict):
+	case errors.Is(err, storage.ErrServiceRoutesVersionConflict), errors.Is(err, storage.ErrServiceWorkflowVersionConflict):
 		return connect.NewError(connect.CodeAborted, err)
-	case errors.Is(err, storage.ErrServiceRouteQueueUnavailable):
+	case errors.Is(err, storage.ErrServiceRouteQueueUnavailable), errors.Is(err, storage.ErrServiceWorkflowReference):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return err

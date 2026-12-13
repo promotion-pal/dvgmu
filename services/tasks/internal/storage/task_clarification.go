@@ -40,7 +40,7 @@ func (s *TaskStorage) ChangeClarification(ctx context.Context, actor, uuid strin
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		query := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("uuid = ?", uuid)
 		if clarificationID == 0 {
-			query = query.Where("assignee_uuid = ?", actor)
+			query = query.Where("assignee_uuid = ?", actor).Where(noTaskWorkflow)
 		} else {
 			query = query.Where("author_id = ?", actor)
 		}
