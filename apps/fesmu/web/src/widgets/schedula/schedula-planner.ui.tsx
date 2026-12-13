@@ -1,7 +1,9 @@
+import { usePlanningDesktop } from "./schedula.fn";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CommonServiceError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
+import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaEducation } from "./schedula-education.ui";
 import { SchedulaChangeQueue } from "./schedula-change-queue.ui";
@@ -23,6 +25,7 @@ function plannerParams(current: URLSearchParams, values: Record<string, string |
 }
 
 export function SchedulaPlanner() {
+    const planningDesktop = usePlanningDesktop();
     const [params, setParams] = useSearchParams();
     const [version, setVersion] = useState(0);
     const access = usePlannerQuery(schedulaClient.scheduleFetch, { personal: true, capabilitiesOnly: true }, version);
@@ -57,7 +60,7 @@ export function SchedulaPlanner() {
             </Link>}
             <Link className="ms-auto" to={ROUTE.SCHEDULA}>К календарю</Link>
         </header>
-        {requests ? <section className="space-y-4">
+        {!planningDesktop ? <SchedulaDesktopNotice /> : requests ? <section className="space-y-4">
             <div className="stage-heading"><h1>{department ? "Отправленные заявки" : "Заявки кафедр на перенос"}</h1>
                 {department && allowed.length > 1 && <SchedulaSelect label="Кафедра" value={dep} onChange={department => update({ department: String(department), lesson: "" })}
                     options={departments.filter(d => allowed.includes(d.value))} />}</div>

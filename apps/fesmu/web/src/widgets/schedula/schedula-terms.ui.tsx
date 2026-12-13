@@ -1,3 +1,4 @@
+import { usePlanningDesktop } from "./schedula.fn";
 import { useEffect, useState, type FormEvent } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import { Trash2Icon } from "lucide-react";
@@ -7,6 +8,7 @@ import { CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
+import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
 import { schedulaClient } from "./schedula.api";
 import { addDays, dateLabel, scheduleDate, today, workloadSearch } from "./schedula.utils";
 import { SchedulaDateField } from "./schedula-date-field.ui";
@@ -15,6 +17,7 @@ import { productionHolidays, type HolidayDate } from "./production-calendar";
 import { academicYearLabel, academicYearSemesters, academicYearStart, academicYears, overlappingSemester, semesterOnDate, termsInAcademicYear, type Semester } from "./schedula-terms.utils";
 
 export function SchedulaTerms() {
+    const planningDesktop = usePlanningDesktop();
     const { search } = useLocation();
     const navigate = useNavigate();
     const [catalog, setCatalog] = useState<{ terms: Semester[]; holidays: HolidayDate[] }>();
@@ -43,12 +46,13 @@ export function SchedulaTerms() {
     const defaults = year >= 1900 && year < 9999 && Number.isInteger(year) ? academicYearSemesters(year) : undefined;
 
     useEffect(() => {
+        if (!planningDesktop) return;
         const controller = new AbortController();
         schedulaClient.catalogFetch({}, { signal: controller.signal }).then(({ catalog }) => {
             if (!controller.signal.aborted) setCatalog({ terms: catalog?.terms ?? [], holidays: catalog?.holidays ?? [] });
         }).catch(cause => { if (!controller.signal.aborted) setLoadError(ConnectError.from(cause).rawMessage); });
         return () => controller.abort();
-    }, [retry]);
+    }, [planningDesktop, retry]);
 
     const selectYear = (value: number) => {
         params.set("year", String(value));
@@ -93,7 +97,7 @@ export function SchedulaTerms() {
             <h1 className="text-2xl font-semibold tracking-tight">Семестры и праздники</h1>
             <Button variant="outline" size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: plannerSearch }}>К шахматке</Link></Button>
         </header>
-        {loadError ? <CommonServiceError service="schedula" hint={loadError} onRetry={() => { setLoadError(""); setRetry(v => v + 1); }} /> :
+        {!planningDesktop ? <SchedulaDesktopNotice /> : loadError ? <CommonServiceError service="schedula" hint={loadError} onRetry={() => { setLoadError(""); setRetry(v => v + 1); }} /> :
             !catalog ? <p role="status">Загружаем семестры…</p> : <>
                 <div className="flex flex-wrap items-end gap-3">
                     {years.length > 0 && <SchedulaSelect label="Учебный год" value={selectedYear} disabled={busy}

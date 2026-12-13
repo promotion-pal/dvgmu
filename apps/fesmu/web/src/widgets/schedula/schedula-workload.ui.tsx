@@ -13,7 +13,8 @@ import { Link, NavLink, useLocation, useMatch, useNavigate } from "react-router-
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { CommonFilterSelect, CommonPagination, usePagination } from "@/shared/components/filter";
 import { ROUTE } from "@/shared/config/path";
-import { useSchedulaWorkload } from "./schedula.fn";
+import { usePlanningDesktop, useSchedulaWorkload } from "./schedula.fn";
+import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
 import { schedulaClient } from "./schedula.api";
 import { cn } from "@/shared/lib/utils";
 import { SchedulaSubjects } from "./schedula-subjects.ui";
@@ -40,19 +41,21 @@ function classCount(hours: number, perClass: number) {
 }
 
 export function SchedulaWorkload() {
+    const planningDesktop = usePlanningDesktop();
     const { search, state } = useLocation();
     const subjectsPage = !!useMatch(ROUTE.SCHEDULA_SUBJECTS);
     const projection = subjectsPage ? CatalogProjection.SUBJECTS : CatalogProjection.WORKLOAD;
     const [loaded, setResult] = useState<{ projection: CatalogProjection; catalog?: CatalogFetchResponse; error?: string }>();
     const [version, setVersion] = useState(0);
     useEffect(() => {
+        if (!planningDesktop) return;
         const controller = new AbortController();
         schedulaClient.catalogFetch({ summaryOnly: true, projection }, { signal: controller.signal }).then(
             (catalog) => { if (!controller.signal.aborted) setResult({ projection, catalog }); },
             (cause: unknown) => { if (!controller.signal.aborted) setResult({ projection, error: ConnectError.from(cause).rawMessage }); },
         );
         return () => controller.abort();
-    }, [projection, version]);
+    }, [planningDesktop, projection, version]);
     const result = loaded?.projection === projection ? loaded : undefined;
     const { catalog, error } = result ?? {};
     const params = new URLSearchParams(search);
@@ -80,12 +83,12 @@ export function SchedulaWorkload() {
                     className={({ isActive }) => cn("border-b-2 px-1 py-2 text-sm font-medium hover:text-foreground",
                         isActive ? "border-primary text-foreground" : "border-transparent text-muted-foreground")}>{label}</NavLink>)}
         </nav>
-        <CommonControlState isLoading={!result} isError={!!error} isEmpty={!subjectsPage && !term}
+        {!planningDesktop ? <SchedulaDesktopNotice /> : <CommonControlState isLoading={!result} isError={!!error} isEmpty={!subjectsPage && !term}
             error={<CommonServiceError service="schedula" hint={error} onRetry={() => { setResult(undefined); refreshCatalog(); }} />}
             empty={<p className="text-sm text-muted-foreground">Нет настроенных семестров.</p>}>
             {catalog && (subjectsPage ? <SchedulaSubjects subjects={catalog.catalog?.subjects ?? []} onSaved={refreshCatalog} /> :
                 term && <WorkloadRegistry key={term.id} catalog={catalog} term={term} terms={terms} selectedRowId={selectedRowId} refreshCatalog={refreshCatalog} />)}
-        </CommonControlState>
+        </CommonControlState>}
     </main>;
 }
 

@@ -10,15 +10,23 @@ import { addDays, calendarAudiencesCodec, calendarRoomIdsCodec, calendarWeekDate
 import { workloadWithRemainingFirst } from "./schedula-lecture.utils";
 
 const desktopQuery = "(min-width: 64rem)";
+const planningQuery = `${desktopQuery} and (hover: hover) and (pointer: fine)`;
 
-function subscribeToWidth(onChange: () => void) {
-    const query = window.matchMedia(desktopQuery);
+function subscribeToWidth(mediaQuery: string, onChange: () => void) {
+    const query = window.matchMedia(mediaQuery);
     query.addEventListener("change", onChange);
     return () => query.removeEventListener("change", onChange);
 }
 
+const subscribeToDesktop = subscribeToWidth.bind(undefined, desktopQuery);
+const subscribeToPlanning = subscribeToWidth.bind(undefined, planningQuery);
+
 export function useSchedulaDesktop() {
-    return useSyncExternalStore(subscribeToWidth, () => window.matchMedia(desktopQuery).matches, () => false);
+    return useSyncExternalStore(subscribeToDesktop, () => window.matchMedia(desktopQuery).matches, () => false);
+}
+
+export function usePlanningDesktop() {
+    return useSyncExternalStore(subscribeToPlanning, () => window.matchMedia(planningQuery).matches, () => false);
 }
 
 interface FilterState {

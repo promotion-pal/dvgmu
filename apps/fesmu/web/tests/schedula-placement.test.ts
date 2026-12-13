@@ -17,7 +17,7 @@ test("the placement preview reloads after the selected hall is no longer allowed
     assert.equal(shouldRefreshPlacement(Code.Unavailable, "hall"), false);
 });
 
-test("planner stage links open the named workspace and preserve the selected workload", async (t) => {
+test("non-desktop planning routes keep navigation and selected workload without editing controls", async (t) => {
     const vite = await createServer({
         root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
         server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true },
@@ -34,6 +34,22 @@ test("planner stage links open the named workspace and preserve the selected wor
     const render = (stage: string, tab: string) => renderToStaticMarkup(createElement(MemoryRouter, {
         initialEntries: [`/lk/schedula/planner?stage=${stage}&tab=${tab}&workload=term&workloadItem=load`],
     }, createElement(SchedulaPlanner)));
+    for (const [stage, tab] of [["education", ""], ["education", "cycles"], ["department", ""], ["department", "makeups"], ["department", "transfers"]]) {
+        const html = render(stage, tab);
+        assert.match(html, /К календарю/);
+        assert.match(html, /откройте этот раздел на компьютере/);
+        assert.doesNotMatch(html, /<(button|input|select|textarea|form)\b/);
+    }
+    const { SchedulaWorkload } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-workload.ui.tsx");
+    const { SchedulaTerms } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-terms.ui.tsx");
+    for (const path of ["workload", "workload/subjects", "terms"]) {
+        const html = renderToStaticMarkup(createElement(MemoryRouter, {
+            initialEntries: [`/lk/schedula/${path}?workload=term`],
+        }, createElement(path === "terms" ? SchedulaTerms : SchedulaWorkload)));
+        assert.match(html, /К шахматке/);
+        assert.match(html, /откройте этот раздел на компьютере/);
+        assert.doesNotMatch(html, /<(button|input|select|textarea|form)\b/);
+    }
     const department = render("department", "cycles");
     assert.match(department, /aria-current="page"[^>]+>Циклы<\/a>/);
     assert.match(department, /href="\/lk\/schedula\/planner\?stage=education&amp;workload=term&amp;workloadItem=load"[^>]*>К сетке отдела<\/a>/);

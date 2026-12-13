@@ -30,8 +30,9 @@ import { SchedulaChangeQueue } from "./schedula-change-queue.ui";
 import { SchedulaSlots } from "./schedula-slots.ui";
 import { SchedulaTransferDialog } from "./schedula-transfer-request.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
+import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
 import { schedulaClient } from "./schedula.api";
-import { useCalendarEvent, useSchedula, useSchedulaDesktop } from "./schedula.fn";
+import { useCalendarEvent, usePlanningDesktop, useSchedula, useSchedulaDesktop } from "./schedula.fn";
 import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarScopeParams, calendarViewParams, dateLabel, eventFields, eventInstructors, eventTypes, isSunday, publicRoomLabel, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, skipSunday, today, workloadSearch, type CalendarAudience } from "./schedula.utils";
 import { CalendarEventGroup, EventCard, MobileCalendarNav, WeekGrid, type CalendarEvent } from "./schedula-calendar-grid.ui";
 
@@ -53,6 +54,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const navigate = useNavigate();
     const mobile = useIsMobile();
     const desktop = useSchedulaDesktop();
+    const planningDesktop = usePlanningDesktop();
     const calendarDay = today();
     const [filtersOpen, setFiltersOpen] = useState(false);
     const [lastAudiences, setLastAudiences] = useState<CalendarAudience[]>([]);
@@ -317,6 +319,10 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
         {(controls?.canSearchSlots || slotsView) && <Button size="sm" variant={slotsView ? "secondary" : "ghost"}
             aria-pressed={slotsView} onClick={() => { if (!slotsView) changeTab("slots"); }}>Подбор слота</Button>}
     </div>;
+    if (workspaceView && !planningDesktop) return <div data-schedula className="min-w-0 space-y-5">
+        {viewTabs}
+        <SchedulaDesktopNotice />
+    </div>;
     if (slotsView) return <div data-schedula className="min-w-0 space-y-5">
         <h1 className="text-2xl font-semibold tracking-tight">Подбор свободного слота</h1>
         {viewTabs}
@@ -522,20 +528,22 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                     {detail.current?.error && <CommonServiceError service="schedula" hint={detail.current.error.rawMessage} onRetry={detail.retry} />}
                     {selected && <SchedulaEventDetails key={selected.id + ":" + ("revision" in selected ? selected.revision : "")}
                         event={selected} audienceLink={groupView || movesView ? undefined : audienceLink} venueLink={groupView || movesView ? undefined : venueLink}
-                        withWorkload={!movesView && !groupView && !!(internal?.canEdit || internal?.canPublish)} canCancel={!!publishedEvent}
-                        canGoRemote={!movesView && !groupView && !("cycleId" in selected && selected.cycleId) && (selected.status === EventStatus.DRAFT && "departmentId" in selected && !selected.departmentId && !!internal?.canEdit ||
+                        withWorkload={planningDesktop && !movesView && !groupView && !!(internal?.canEdit || internal?.canPublish)} canCancel={planningDesktop && !!publishedEvent}
+                        canGoRemote={planningDesktop && !movesView && !groupView && !("cycleId" in selected && selected.cycleId) && (selected.status === EventStatus.DRAFT && "departmentId" in selected && !selected.departmentId && !!internal?.canEdit ||
                             selected.status === EventStatus.PUBLISHED && !!internal?.canPublish)}
                         academicDurations={catalog?.academicDurations} onRefresh={reload}>
-                        {publishedEvent && catalog && <Button size="sm" onClick={() => { closeCard(); setEditor({ kind: "move", event: publishedEvent }); }}>Перенести</Button>}
-                        {departmentEvent && <Button size="sm" variant="outline" onClick={() => { closeCard(); setEditor({ kind: "departmentRequest", event: departmentEvent }); }}>Запросить перенос от кафедры</Button>}
-                        {requestEvent && <Button size="sm" variant="outline" onClick={() => { closeCard(); setEditor({ kind: "request", event: requestEvent }); }}>Подать заявку на изменение</Button>}
-                        {selectedEdit && <Button size="sm" disabled={removing} onClick={() => { closeCard(); setEditor(selectedEdit); }}>
-                            {selectedEdit.kind === "event" ? "Открыть черновик" : "Изменения"}
-                        </Button>}
-                        {placedDraft && <Button size="sm" variant="outline" disabled={removing}
-                                onClick={() => void unplace(placedDraft)}>
-                                {removing ? "Снимаем…" : "Снять с размещения"}
+                        {planningDesktop && <>
+                            {publishedEvent && catalog && <Button size="sm" onClick={() => { closeCard(); setEditor({ kind: "move", event: publishedEvent }); }}>Перенести</Button>}
+                            {departmentEvent && <Button size="sm" variant="outline" onClick={() => { closeCard(); setEditor({ kind: "departmentRequest", event: departmentEvent }); }}>Запросить перенос от кафедры</Button>}
+                            {requestEvent && <Button size="sm" variant="outline" onClick={() => { closeCard(); setEditor({ kind: "request", event: requestEvent }); }}>Подать заявку на изменение</Button>}
+                            {selectedEdit && <Button size="sm" disabled={removing} onClick={() => { closeCard(); setEditor(selectedEdit); }}>
+                                {selectedEdit.kind === "event" ? "Открыть черновик" : "Изменения"}
                             </Button>}
+                            {placedDraft && <Button size="sm" variant="outline" disabled={removing}
+                                    onClick={() => void unplace(placedDraft)}>
+                                    {removing ? "Снимаем…" : "Снять с размещения"}
+                                </Button>}
+                        </>}
                         {!publicView && selectedShare && <CommonShareLink url={selectedShare} label="Публичная ссылка" />}
                     </SchedulaEventDetails>}
                     {!publicView && personal && student && !movesView
@@ -544,17 +552,19 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
                 </DialogContent>
             </Dialog>
 
-            {internal && catalog && editor?.kind === "event" && (internal.canEdit || internal.canPublish) && <SchedulaEditor catalog={catalog}
-                event={editor.event} canEdit={internal.canEdit && (!editor.event.departmentId || editor.event.details?.startMinute === undefined)} canPublish={internal.canPublish}
-                fromWorkload={internal.workloadDraftIds.includes(editor.event.id)}
-                suggestedDate={from} suggestedRoomId={filter.roomId} onClose={close} onSaved={saved} />}
-            {internal?.canPublish && catalog && editor?.kind === "move" && <SchedulaMove event={editor.event} catalog={catalog}
-                onClose={close} onSaved={saved} />}
-            {(editor?.kind === "request" || editor?.kind === "departmentRequest") && <SchedulaTransferDialog event={editor.event}
-                departmentId={editor.kind === "departmentRequest" ? editor.event.departmentId : undefined} onRefresh={reload} onClose={close} onSubmitted={saved} />}
-            {catalog && editor?.kind === "change" && <SchedulaChanges event={editor.event} catalog={catalog}
-                canSubmit={!!internal?.canReviewChanges || (!!internal?.canRequestChange && eventInstructors(editor.event).some(t => t.id === userId))}
-                onClose={close} onSaved={reload} />}
+            {planningDesktop && <>
+                {internal && catalog && editor?.kind === "event" && (internal.canEdit || internal.canPublish) && <SchedulaEditor catalog={catalog}
+                    event={editor.event} canEdit={internal.canEdit && (!editor.event.departmentId || editor.event.details?.startMinute === undefined)} canPublish={internal.canPublish}
+                    fromWorkload={internal.workloadDraftIds.includes(editor.event.id)}
+                    suggestedDate={from} suggestedRoomId={filter.roomId} onClose={close} onSaved={saved} />}
+                {internal?.canPublish && catalog && editor?.kind === "move" && <SchedulaMove event={editor.event} catalog={catalog}
+                    onClose={close} onSaved={saved} />}
+                {(editor?.kind === "request" || editor?.kind === "departmentRequest") && <SchedulaTransferDialog event={editor.event}
+                    departmentId={editor.kind === "departmentRequest" ? editor.event.departmentId : undefined} onRefresh={reload} onClose={close} onSubmitted={saved} />}
+                {catalog && editor?.kind === "change" && <SchedulaChanges event={editor.event} catalog={catalog}
+                    canSubmit={!!internal?.canReviewChanges || (!!internal?.canRequestChange && eventInstructors(editor.event).some(t => t.id === userId))}
+                    onClose={close} onSaved={reload} />}
+            </>}
         </Collapsible>
     );
 }
