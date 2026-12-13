@@ -1,0 +1,190 @@
+import { clone, create } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
+import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
+import type { Status } from "@fesmu/contract/tasks/entity/status_pb";
+import { FormFieldType, type FormField } from "@fesmu/contract/tasks/entity/service_form_pb";
+import {
+  WorkflowStageSchema, WorkflowActionSchema, WorkflowFieldTransitionSchema,
+  type WorkflowStage, type WorkflowAction,
+} from "@fesmu/contract/tasks/service/service_routes_service_pb";
+import { useCallback, useState, type FormEvent } from "react";
+import { toast } from "sonner";
+import { taskCallOptions, taskServiceRoutes } from "@/features/tasks/api";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { DictionaryData, dictionaryCard, selectClass } from "./dictionary-shared";
+import { availableStatuses } from "./service-transition-settings";
+
+type Props = { serviceId: bigint; queues: Queue[]; statuses: Status[]; fields: FormField[] };
+type Config = { version: bigint; stages: WorkflowStage[] };
+type Transition = WorkflowAction["transition"];
+const grid = "grid min-w-0 gap-3 sm:grid-cols-2";
+const codePattern = "[a-z0-9][a-z0-9_\\-]{0,63}";
+
+export function WorkflowEditor(props: Props) {
+  const [revision, reset] = useState(0);
+  const { serviceId } = props;
+  const load = useCallback((signal: AbortSignal) =>
+    taskServiceRoutes.getServiceWorkflow({ serviceId }, { ...taskCallOptions, signal }), [serviceId]);
+  return <section className={dictionaryCard + " space-y-3"}>
+    <h2 className="text-lg font-semibold">Этапы и действия</h2>
+    <p className="text-sm text-muted-foreground">Первый этап определяет начальную очередь. Изменения действуют только для новых заявок. Сначала сохраните поля формы в настройках услуги.</p>
+    <DictionaryData key={revision} load={load}>
+      {data => <Editor {...props} initial={data} reload={() => reset(revision + 1)} />}
+    </DictionaryData>
+  </section>;
+}
+
+function Editor({ serviceId, queues, statuses, fields, initial, reload }: Props & { initial: Config; reload: () => void }) {
+  const [config, setConfig] = useState<Config>(initial);
+  const { stages, version } = config;
+  const [saved, setSaved] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [conflict, setConflict] = useState(false);
+  const choices = fields.filter(f => f.type === FormFieldType.SINGLE_CHOICE && f.settings.case === "choice");
+  function edit(change: (draft: WorkflowStage[]) => void) {
+    const draft = stages.map(stage => clone(WorkflowStageSchema, stage));
+    change(draft);
+    setConfig({ version, stages: draft });
+    if (!conflict) setError("");
+  }
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (busy || conflict) return;
+    if (new Set(stages.map(s => s.code)).size !== stages.length) return setError("Коды этапов должны быть уникальными.");
+    for (const stage of stages) {
+      if (!stage.actions.length) return setError("Добавьте действие для этапа «" + stage.name + "».");
+      if (new Set(stage.actions.map(a => a.code)).size !== stage.actions.length) return setError("На одном этапе коды действий должны различаться.");
+      for (const { transition: t } of stage.actions) {
+        if (t.case === "fieldTransition") {
+          const field = choices.find(f => f.code === t.value.fieldCode);
+          const options = field?.settings.case === "choice" ? field.settings.value.options : [];
+          const keys = Object.keys(t.value.nextStageByValue);
+          if (!keys.length || keys.some(k => !options.some(o => o.code === k) || !stages.some(s => s.code === t.value.nextStageByValue[k]))) return setError("Проверьте варианты поля и задайте хотя бы один переход.");
+        }
+      }
+    }
+    if (!stages.length && !window.confirm("Отключить этапы для новых заявок?")) return;
+    setBusy(true);
+    setError("");
+    try {
+      const updated = await taskServiceRoutes.updateServiceWorkflow({ serviceId, expectedVersion: version, stages }, taskCallOptions);
+      setConfig(updated);
+      setSaved(updated);
+      toast.success("Маршрут сохранён");
+    } catch (cause) {
+      const rpc = ConnectError.from(cause);
+      const stale = rpc.code === Code.Aborted;
+      setConflict(stale);
+      setError(stale ? "Маршрут уже изменён. Загрузите свежую версию и повторите правки." : rpc.rawMessage || "Не удалось сохранить маршрут.");
+    } finally { setBusy(false); }
+  }
+  function statusOptions(terminal: boolean, except?: bigint) {
+    return availableStatuses(statuses, terminal).filter(s => s.id !== except).map(s =>
+      <option key={String(s.id)} value={String(s.id)}>{s.name}</option>);
+  }
+  function destination(label: string, value: string, change: (code: string) => void, optional = false) {
+    return <label key={label}>{label}
+      <select className={selectClass} required={!optional} value={value} onChange={e => change(e.target.value)}>
+        <option value="">{optional ? "Без перехода" : "Выберите этап"}</option>
+        {stages.map((s, i) => s.code && <option key={i} value={s.code}>{s.name} ({s.code})</option>)}
+      </select>
+    </label>;
+  }
+  return <form onSubmit={save} className="space-y-3 text-sm">
+    <fieldset disabled={busy || conflict} className="grid min-w-0 gap-3">
+      {!stages.length && <p>Без этапов используются обычные правила услуги.</p>}
+      {stages.map((stage, i) => {
+        const update = (fn: (s: WorkflowStage) => void) => edit(d => fn(d[i]));
+        return <section key={i} className="grid min-w-0 gap-3 rounded-lg border bg-muted/30 p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="mr-auto font-semibold">Этап {i + 1}{!i && " · Начальный"}</h3>
+            {i > 0 && <Button type="button" size="sm" variant="outline" onClick={() => edit(d => d.unshift(...d.splice(i, 1)))}>Сделать начальным</Button>}
+            <Button type="button" size="sm" variant="ghost" onClick={() => edit(d => d.splice(i, 1))}>Удалить этап</Button>
+          </div>
+          <div className={grid}>
+            <label>Название этапа<Input required pattern=".*\S.*" value={stage.name} onChange={e => update(s => s.name = e.target.value)} /></label>
+            <label>Код этапа<Input required pattern={codePattern} placeholder="dean_review" value={stage.code} onChange={e => update(s => s.code = e.target.value)} /></label>
+            <label>Очередь<select required className={selectClass} value={stage.queueCode} onChange={e => update(s => s.queueCode = e.target.value)}>
+              <option value="">Выберите очередь</option>
+              {queues.filter(q => q.active).map(q => <option key={q.code} value={q.code}>{q.name} ({q.code})</option>)}
+            </select></label>
+            <label>Статус этапа<select required className={selectClass} value={String(stage.statusId)} onChange={e => update(s => s.statusId = BigInt(e.target.value))}>
+              <option value="">Выберите статус</option>{statusOptions(false)}
+            </select></label>
+          </div>
+          {stage.actions.map((action, j) => {
+            const change = (fn: (a: WorkflowAction) => void) => update(s => fn(s.actions[j]));
+            const t = action.transition;
+            const question = t.case === "clarificationStatusId" || t.case === "requestClarification";
+            const field = t.case === "fieldTransition" ? choices.find(f => f.code === t.value.fieldCode) : undefined;
+            function transition(value: Transition) {
+              change(a => {
+                a.transition = value;
+                if (value.case === "clarificationStatusId" || value.case === "requestClarification") a.requiresComment = true;
+              });
+            }
+            return <div key={j} className="grid min-w-0 gap-3 rounded-lg border bg-background p-3">
+              <div className={grid}>
+                <label>Название действия<Input required pattern=".*\S.*" value={action.name} onChange={e => change(a => a.name = e.target.value)} /></label>
+                <label>Код действия<Input required pattern={codePattern} placeholder="approve" value={action.code} onChange={e => change(a => a.code = e.target.value)} /></label>
+                <label>Результат действия<select className={selectClass} required value={t.case ?? ""} onChange={e => {
+                  switch (e.target.value) {
+                    case "nextStageCode": return transition({ case: "nextStageCode", value: "" });
+                    case "closeStatusId": return transition({ case: "closeStatusId", value: 0n });
+                    case "clarificationStatusId": return transition({ case: "clarificationStatusId", value: 0n });
+                    case "requestClarification": return transition({ case: "requestClarification", value: true });
+                    case "fieldTransition": return transition({ case: "fieldTransition", value: create(WorkflowFieldTransitionSchema) });
+                  }
+                }}>
+                  <option value="" disabled>Выберите результат</option>
+                  <option value="nextStageCode">Передать на этап</option>
+                  <option value="closeStatusId">Закрыть заявку</option>
+                  <option value="clarificationStatusId">Запросить уточнение</option>
+                  <option value="requestClarification">Уточнение по правилу услуги</option>
+                  <option value="fieldTransition">Переход по полю формы</option>
+                </select></label>
+                {t.case === "nextStageCode" && destination("Следующий этап", t.value, value => transition({ case: "nextStageCode", value }))}
+                {(t.case === "closeStatusId" || t.case === "clarificationStatusId") &&
+                  <label>{question ? "Статус ожидания" : "Итоговый статус"}
+                    <select className={selectClass} required value={String(t.value)} onChange={e => transition({ ...t, value: BigInt(e.target.value) })}>
+                      <option value="">Выберите статус</option>{statusOptions(!question, question ? stage.statusId : undefined)}
+                    </select>
+                  </label>}
+                {t.case === "fieldTransition" && <>
+                  <label>Поле с одиночным выбором<select className={selectClass} required value={t.value.fieldCode}
+                    onChange={e => transition({ case: "fieldTransition", value: create(WorkflowFieldTransitionSchema, { fieldCode: e.target.value }) })}>
+                    <option value="">{choices.length ? "Выберите поле" : "Добавьте поле «Список значений»"}</option>
+                    {choices.map(f => <option key={f.code} value={f.code}>{f.name}</option>)}
+                  </select></label>
+                  {field?.settings.case === "choice" && field.settings.value.options.map(o =>
+                    destination(o.name, t.value.nextStageByValue[o.code] ?? "", value => {
+                      const map = { ...t.value.nextStageByValue };
+                      if (value) map[o.code] = value;
+                      else delete map[o.code];
+                      transition({ case: "fieldTransition", value: { ...t.value, nextStageByValue: map } });
+                    }, true))}
+                  <p className="text-muted-foreground sm:col-span-2">Если поле пустое или для ответа нет перехода, действие не выполнится.</p>
+                </>}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label><input type="checkbox" disabled={question} checked={action.requiresComment} onChange={e => change(a => a.requiresComment = e.target.checked)} /> Обязательный комментарий</label>
+                <Button type="button" size="sm" variant="ghost" onClick={() => update(s => s.actions.splice(j, 1))}>Удалить действие</Button>
+              </div>
+            </div>;
+          })}
+          <Button type="button" variant="outline" className="w-fit" onClick={() => update(s => s.actions.push(create(WorkflowActionSchema)))}>Добавить действие</Button>
+        </section>;
+      })}
+      <p className="text-muted-foreground">Коды — до 64 символов, строчные латинские буквы и цифры, после первого символа допустимы «-» и «_».</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" onClick={() => edit(d => d.push(create(WorkflowStageSchema)))}>Добавить этап</Button>
+        <Button type="submit" disabled={config === saved}>{busy ? "Сохраняем…" : "Сохранить маршрут"}</Button>
+        <span>Версия {String(version)}</span>
+      </div>
+    </fieldset>
+    {error && <p role="alert" className="text-destructive">{error}</p>}
+    {conflict && <Button type="button" onClick={reload}>Сбросить правки и загрузить свежую версию</Button>}
+  </form>;
+}

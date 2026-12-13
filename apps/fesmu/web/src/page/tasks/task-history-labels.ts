@@ -2,6 +2,7 @@ export const historyLabels = new Map([
   ["registered", "Заявка зарегистрирована"],
   ["assigned", "Назначен исполнитель"],
   ["reassigned", "Исполнитель изменён"],
+  ["stage_advanced", "Заявка передана на следующий этап"],
   ["transferred", "Заявка передана в другую очередь"],
   ["priority_changed", "Приоритет изменён"],
   ["deadline_changed", "Срок изменён"],
