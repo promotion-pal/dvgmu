@@ -45,7 +45,7 @@ export default function InfrastructurePage() {
     return (
         <CommonWrapper
             title="Инфраструктура"
-            description="Список кабинетов и макет здания"
+            description="Управление помещениями и инфраструктурой"
             action={
                 <div className="flex items-center gap-3">
                     <ViewToggle view={view} onChange={(next) => setView((current) => ({ ...current, view: next }))} />

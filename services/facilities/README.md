@@ -47,6 +47,13 @@ Facilities владеет помещениями, корпусами, клини
 
 ## Запуск и проверка
 
-Локально — `make dev-up`. Для [отдельного Compose](docker-compose.yml) задать `POSTGRES_PASSWORD` и два служебных токена. В окружениях Schedula и API портала указать `PACKAGE_FACILITIES` и `FACILITIES_INTERNAL_TOKEN`. [Порядок выкладки](../../docs/stand.md#расписание-и-помещения)
+Локально — `make dev-up`. Для [отдельного Compose](docker-compose.yml) задать `POSTGRES_PASSWORD` и два служебных токена. В окружениях Schedula и API портала указать `PACKAGE_FACILITIES` и `FACILITIES_INTERNAL_TOKEN`.
+
+На [отдельном стенде](../../docs/stand.md) задайте одинаковый `STAND` в окружениях `facilities` и `fesmu`. Значение `PACKAGE_FACILITIES` у API портала должно указывать на внутренний адрес контейнера Facilities. Сначала обновите Facilities, затем API и веб портала.
+
+```bash
+./stand.sh facilities up -d --build
+./stand.sh fesmu up -d --build core_api core_app
+```
 
 Интеграционные тесты — `go test -count=1 ./...` из `services/facilities/api` с `FACILITIES_TEST_DSN`. Для сквозного теста из `services/schedula/api` задать `SCHEDULA_TEST_DSN`, `FACILITIES_TEST_URL` и `FACILITIES_TEST_TOKEN`. Нужен отдельный тестовый реестр для создаваемых карточек и их истории.

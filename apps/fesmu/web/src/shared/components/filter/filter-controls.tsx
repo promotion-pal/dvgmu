@@ -31,16 +31,12 @@ interface CommonFilterSelectProps {
     /** Label of the "nothing chosen" option; omit to make a choice mandatory. */
     allLabel?: string;
     className?: string;
-    searchable?: boolean;
-    compact?: boolean;
-    disabled?: boolean;
 }
 
-export const CommonFilterSelect: FC<CommonFilterSelectProps> = ({ label, value, onChange, options, allLabel, className, searchable, compact, disabled }) => (
+export const CommonFilterSelect: FC<CommonFilterSelectProps> = ({ label, value, onChange, options, allLabel, className }) => (
     <CommonFilterField label={label} className={className}>
-        {searchable ? <SearchableFilterSelect {...{ label, options, allLabel, compact, disabled }}
-            values={value === undefined ? [] : [value]} onChange={([next]) => onChange(next)} /> : <Select value={value ?? ALL_VALUE} disabled={disabled} onValueChange={(next) => onChange(next === ALL_VALUE ? undefined : next)}>
-            <SelectTrigger size={compact ? "sm" : "default"} className={cn("bg-background", compact ? "w-full min-w-0 text-xs" : "h-9 min-w-40")}>
+        <Select value={value ?? ALL_VALUE} onValueChange={(next) => onChange(next === ALL_VALUE ? undefined : next)}>
+            <SelectTrigger className="h-9 min-w-40 bg-background">
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -51,11 +47,13 @@ export const CommonFilterSelect: FC<CommonFilterSelectProps> = ({ label, value, 
                     </SelectItem>
                 ))}
             </SelectContent>
-        </Select>}
+        </Select>
     </CommonFilterField>
 );
 
-interface CommonFilterMultiSelectProps extends Omit<CommonFilterSelectProps, "value" | "onChange" | "searchable"> {
+interface CommonFilterMultiSelectProps extends Omit<CommonFilterSelectProps, "value" | "onChange"> {
+    compact?: boolean;
+    disabled?: boolean;
     values: string[];
     onChange: (values: string[]) => void;
     emptyLabel?: string;
