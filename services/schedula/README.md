@@ -11,23 +11,11 @@ Schedula хранит учебную нагрузку, датированные 
 | Подобрать проверки для правки | [AGENTS.md](AGENTS.md) |
 | Узнать статус и открытые проверки | [schedule-work.md](../../schedule-work.md) |
 
-## Границы и слои
-
-- [Шлюз портала](../../apps/fesmu/api/internal/modules/schedula/module.go) передаёт служебный токен и UUID подтверждённой сессии.
-- [Обработчики Connect](api/internal/grpc) проверяют допуск к RPC, [сервис](api/internal/service) — доступ к объекту и правила записи. Schedula использует отдельную PostgreSQL и применяет [миграции Goose](api/migrations) при старте.
-- [Facilities](../facilities/README.md) ведёт помещения, площадки и их кафедры. Schedula читает локальную проекцию, получает права, кадровые кафедры и зачисления из MDM и хранит назначения в подгруппы с датами действия.
-
-## Зачем пока нужен старый ScheduleService
-
-[ScheduleService](../../apps/fesmu/api/contract/fesmu/service/v1/schedule.service.proto) обслуживает `/schedule`, `/lk/my/schedule`, редактор и экспорт в `/lk/study/schedule`, QR и ICS по ID документа. При раздельной выкладке редактора сначала обновите API портала. Редактор вызывает `ScheduleUpdateVersioned`, а `ScheduleUpdate` принимает запросы без `updated_at`.
-
-Перед выводом API сверить потребителей по журналам. На пилотном семестре проверить перенос документов или согласовать архивное чтение с сохранением соответствий ID, дат, групп, циклов, выгрузок, QR и UID подписок. При переключении закрыть запись, сверить последние изменения и проверить восстановление маршрутов. Удаление обработчиков возможно после перехода читателей и проверки восстановления. Удаление архивных данных согласуется отдельно.
-
-`/schedule/collect` сообщает о приостановке приёма. `ScheduleCollectService` и входящие отключены, их данные сохранены.
-
 ## Локальный запуск
 
-Из корня репозитория запустить стек и подготовить демо-семестр.
+Для [стенда лечебного дела 2026/27](test-stand/README.md) на порту 18500 используйте его собственный сидер. Команды ниже работают с демоданными портала на порту 18300.
+
+Первый запуск из корня репозитория
 
 ```sh
 make dev-up
@@ -35,29 +23,40 @@ make dev-seed
 python3 -B dev/schedule-logins.py --seed
 ```
 
-1. Открыть `http://localhost:18300/lk/schedula/planner` под `demo-scheduler` и разместить нагрузку.
-2. Под `demo-department-head` назначить аудиторию и преподавателя, затем под отделом опубликовать черновики.
-3. Сверить ту же неделю под `demo-biochemistry`, `demo-student-1` и `demo-student-2`. Для контроля чужих назначений использовать `demo-instructor-2` и `demo-student-3`. Учётки определены в [локальном AD FS](../../dev/adfs-mock/users.json).
+1. Под `demo-scheduler` откройте ссылку на шахматку из вывода скрипта. Разместите практическое занятие для 115-ЛД в декабре 2026.
+2. Под `demo-department-head` назначьте аудиторию и преподавателя `demo-biochemistry`. Вернитесь под `demo-scheduler` и опубликуйте занятие в [календаре](http://localhost:18300/lk/schedula).
+3. Сверьте неделю у преподавателя и студентов `demo-student-1` и `demo-student-2`. У `demo-instructor-2` и `demo-student-3` занятия в личном календаре быть не должно. [Учётные записи](../../dev/adfs-mock/users.json)
 
-- `python3 -B dev/schedule-logins.py` создаёт контрольный семестр, проверяет часы, ID, календари, перенос и отмену и печатает ссылку.
-- `python3 -B dev/schedule-logins.py --demo` загружает расширенный демонабор. Для групп уже загруженных учебных планов `python3 -B dev/schedule-logins.py --seed-plan-rosters` дополняет составы в локальном MDM.
-- Логи доступны через `docker compose -f dev/docker-compose.yml logs schedula schedula-db api`.
+Другие режимы [schedule-logins.py](../../dev/schedule-logins.py) запускаются по отдельности. Без аргументов скрипт создаёт контрольный семестр и проверяет часы, ID, личные календари, перенос и отмену. `--demo` добавляет расширенный набор и публичный архив, `--seed-plan-rosters` заполняет составы групп загруженных демопланов в MDM.
+
+Логи доступны через `docker compose -f dev/docker-compose.yml logs schedula schedula-db api`.
+
+## Границы и слои
+
+[Шлюз портала](../../apps/fesmu/api/internal/modules/schedula/module.go) передаёт служебный токен и UUID вошедшего пользователя. [Обработчики Connect](api/internal/grpc) проверяют допуск к RPC, [сервис](api/internal/service) — доступ к объекту и правила записи.
+
+MDM поставляет права, кадровые кафедры и зачисления. [Facilities](../facilities/README.md) ведёт площадки и помещения. Schedula хранит их локальную копию и назначения студентов в подгруппы с датами действия.
 
 ## Контейнер и конфигурация
 
-[Compose Schedula](docker-compose.yml) использует сеть `traefik-network`, отдельный том PostgreSQL и внутренние адреса контейнеров. На [отдельном стенде](../../docs/stand.md) задайте одинаковый `STAND` для Facilities, Schedula и портала. Обновите Facilities, затем Schedula командой `./stand.sh schedula up -d --build`, затем API и веб портала.
+На [стенде](../../docs/stand.md) задайте одинаковый `STAND` для Facilities, Schedula и портала. Обновите Facilities, выполните из корня `./stand.sh schedula up -d --build`, затем обновите API и веб портала.
 
-| Где | Переменные |
+| Компонент | Настройка |
 | --- | --- |
-| Шлюз портала | `PACKAGE_SCHEDULA` и тот же `SCHEDULA_INTERNAL_TOKEN`, что у Schedula |
-| Schedula | `PACKAGE_MDM`, `PACKAGE_FACILITIES`, `FACILITIES_INTERNAL_TOKEN`, `SCHEDULA_INTERNAL_TOKEN` |
-| Публичный архив | `SCHEDULA_PUBLIC_ARCHIVE_TERMS` — разрешённые ID семестров через запятую. Пустое значение закрывает публичную выдачу. |
-| Лекционные залы | `SCHEDULA_LECTURE_HALL_IDS` — ID учебных помещений из Facilities через запятую. Укажите помещения без закрепления за кафедрами. Пустой список оставляет размещение лекций без зала. |
-| Сервер | `GRPC_PORT` (4000), `SCHEDULA_TIME_ZONE` (Asia/Vladivostok), сетевые параметры `DB_*`. Compose задаёт параметры PostgreSQL через `POSTGRES_*`, пароль обязателен. |
+| Шлюз | `PACKAGE_SCHEDULA` и общий с сервисом `SCHEDULA_INTERNAL_TOKEN`. Без любого из них шлюз не регистрирует маршруты Schedula. |
+| [Compose Schedula](docker-compose.yml) | Сеть `traefik-network`, отдельный том PostgreSQL. Обязательны `POSTGRES_PASSWORD`, `SCHEDULA_INTERNAL_TOKEN`, `PACKAGE_MDM`, `PACKAGE_FACILITIES` и `FACILITIES_INTERNAL_TOKEN`. |
+| Публичный архив | `SCHEDULA_PUBLIC_ARCHIVE_TERMS` — ID разрешённых семестров через запятую. Пустой список закрывает архив. |
+| Лекционные залы | `SCHEDULA_LECTURE_HALL_IDS` — список ID учебных помещений Facilities через запятую. Выберите залы без закрепления за кафедрами. При пустом списке лекции размещаются без зала. |
 
-Вне Docker выполните `go run ./cmd` из `services/schedula/api`. [Локальная конфигурация](api/config/local.yaml) · [Конфигурация стенда](api/config/prod.yaml)
+Вне Docker запустите `go run ./cmd` из `services/schedula/api`. Укажите `PACKAGE_MDM`, `SCHEDULA_INTERNAL_TOKEN` и подключение к PostgreSQL через `DB_*`. Для синхронизации помещений задайте обе переменные Facilities. [Настройки сервера](api/internal/config/config.go) по умолчанию — порт 4000 и часовой пояс Asia/Vladivostok.
 
-`GET /healthz` проверяет БД. Зависимые RPC проверяют MDM при вызове.
+При старте сервис применяет [миграции Goose](api/migrations). `GET /healthz` проверяет только БД и возвращает 204 при успехе, 503 при ошибке.
+
+## Зачем пока нужен старый ScheduleService
+
+[ScheduleService](../../apps/fesmu/api/contract/fesmu/service/v1/schedule.service.proto) обслуживает `/schedule`, `/lk/my/schedule`, редактор и экспорт в `/lk/study/schedule`, QR и ICS по ID документа. При раздельной выкладке сначала обновите API портала для `ScheduleUpdateVersioned`. Приём на `/schedule/collect` приостановлен, данные сохранены.
+
+До отключения проверьте потребителей по журналам. На пилотном семестре проверьте перенос или согласуйте архивное чтение с сохранением ID, дат, групп, циклов, выгрузок, QR и UID подписок. При переключении закройте запись, сверьте последние изменения и проверьте восстановление маршрутов. Удаление архивных данных согласуйте отдельно.
 
 ## Для независимой проверки следующим агентом
 
