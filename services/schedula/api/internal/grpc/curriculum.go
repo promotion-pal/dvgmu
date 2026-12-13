@@ -18,7 +18,25 @@ func (h *Handler) CoursePlanFetch(ctx context.Context, req *connect.Request[rpc.
 		return nil, h.rpcError(ctx, err)
 	}
 	out.CanManage = actor.CanEditCatalog
+	if out.CanManage {
+		out.PlxDepartments, err = h.service.PLXDepartments(ctx)
+		if err != nil {
+			return nil, h.rpcError(ctx, err)
+		}
+	}
 	return connect.NewResponse(out), nil
+}
+
+func (h *Handler) PlxDepartmentSave(ctx context.Context, req *connect.Request[rpc.PlxDepartmentSaveRequest]) (*connect.Response[rpc.PlxDepartmentSaveResponse], error) {
+	actor := actorFromContext(ctx)
+	if err := require(actor.CanEdit && actor.CanEditCatalog); err != nil {
+		return nil, err
+	}
+	mapping, err := h.service.SavePLXDepartment(ctx, req.Msg)
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(&rpc.PlxDepartmentSaveResponse{Mapping: mapping}), nil
 }
 
 func (h *Handler) FacultySave(ctx context.Context, req *connect.Request[rpc.FacultySaveRequest]) (*connect.Response[rpc.FacultySaveResponse], error) {

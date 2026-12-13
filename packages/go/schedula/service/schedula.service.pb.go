@@ -7185,12 +7185,13 @@ func (x *CoursePlanFetchRequest) GetCourse() int32 {
 }
 
 type CoursePlanFetchResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Faculties     []*Faculty             `protobuf:"bytes,1,rep,name=faculties,proto3" json:"faculties,omitempty"`
-	Plans         []*CoursePlan          `protobuf:"bytes,2,rep,name=plans,proto3" json:"plans,omitempty"`
-	CanManage     bool                   `protobuf:"varint,3,opt,name=can_manage,json=canManage,proto3" json:"can_manage,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState  `protogen:"open.v1"`
+	Faculties      []*Faculty              `protobuf:"bytes,1,rep,name=faculties,proto3" json:"faculties,omitempty"`
+	Plans          []*CoursePlan           `protobuf:"bytes,2,rep,name=plans,proto3" json:"plans,omitempty"`
+	CanManage      bool                    `protobuf:"varint,3,opt,name=can_manage,json=canManage,proto3" json:"can_manage,omitempty"`
+	PlxDepartments []*PlxDepartmentMapping `protobuf:"bytes,4,rep,name=plx_departments,json=plxDepartments,proto3" json:"plx_departments,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CoursePlanFetchResponse) Reset() {
@@ -7242,6 +7243,13 @@ func (x *CoursePlanFetchResponse) GetCanManage() bool {
 		return x.CanManage
 	}
 	return false
+}
+
+func (x *CoursePlanFetchResponse) GetPlxDepartments() []*PlxDepartmentMapping {
+	if x != nil {
+		return x.PlxDepartments
+	}
+	return nil
 }
 
 type FacultySaveRequest struct {
@@ -9410,6 +9418,178 @@ func (x *DepartmentMakeupResponse) GetDurationMinutes() int32 {
 	return 0
 }
 
+type PlxDepartmentMapping struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Number        string                 `protobuf:"bytes,1,opt,name=number,proto3" json:"number,omitempty"`
+	Abbreviation  string                 `protobuf:"bytes,2,opt,name=abbreviation,proto3" json:"abbreviation,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	DepartmentId  int32                  `protobuf:"varint,4,opt,name=department_id,json=departmentId,proto3" json:"department_id,omitempty"`
+	Revision      int32                  `protobuf:"varint,5,opt,name=revision,proto3" json:"revision,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlxDepartmentMapping) Reset() {
+	*x = PlxDepartmentMapping{}
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[140]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlxDepartmentMapping) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlxDepartmentMapping) ProtoMessage() {}
+
+func (x *PlxDepartmentMapping) ProtoReflect() protoreflect.Message {
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[140]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlxDepartmentMapping.ProtoReflect.Descriptor instead.
+func (*PlxDepartmentMapping) Descriptor() ([]byte, []int) {
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{140}
+}
+
+func (x *PlxDepartmentMapping) GetNumber() string {
+	if x != nil {
+		return x.Number
+	}
+	return ""
+}
+
+func (x *PlxDepartmentMapping) GetAbbreviation() string {
+	if x != nil {
+		return x.Abbreviation
+	}
+	return ""
+}
+
+func (x *PlxDepartmentMapping) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PlxDepartmentMapping) GetDepartmentId() int32 {
+	if x != nil {
+		return x.DepartmentId
+	}
+	return 0
+}
+
+func (x *PlxDepartmentMapping) GetRevision() int32 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+type PlxDepartmentSaveRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Mapping       *PlxDepartmentMapping  `protobuf:"bytes,1,opt,name=mapping,proto3" json:"mapping,omitempty"`
+	Remove        bool                   `protobuf:"varint,2,opt,name=remove,proto3" json:"remove,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlxDepartmentSaveRequest) Reset() {
+	*x = PlxDepartmentSaveRequest{}
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[141]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlxDepartmentSaveRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlxDepartmentSaveRequest) ProtoMessage() {}
+
+func (x *PlxDepartmentSaveRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[141]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlxDepartmentSaveRequest.ProtoReflect.Descriptor instead.
+func (*PlxDepartmentSaveRequest) Descriptor() ([]byte, []int) {
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{141}
+}
+
+func (x *PlxDepartmentSaveRequest) GetMapping() *PlxDepartmentMapping {
+	if x != nil {
+		return x.Mapping
+	}
+	return nil
+}
+
+func (x *PlxDepartmentSaveRequest) GetRemove() bool {
+	if x != nil {
+		return x.Remove
+	}
+	return false
+}
+
+type PlxDepartmentSaveResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Mapping       *PlxDepartmentMapping  `protobuf:"bytes,1,opt,name=mapping,proto3" json:"mapping,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlxDepartmentSaveResponse) Reset() {
+	*x = PlxDepartmentSaveResponse{}
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[142]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlxDepartmentSaveResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlxDepartmentSaveResponse) ProtoMessage() {}
+
+func (x *PlxDepartmentSaveResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schedula_service_schedula_service_proto_msgTypes[142]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlxDepartmentSaveResponse.ProtoReflect.Descriptor instead.
+func (*PlxDepartmentSaveResponse) Descriptor() ([]byte, []int) {
+	return file_schedula_service_schedula_service_proto_rawDescGZIP(), []int{142}
+}
+
+func (x *PlxDepartmentSaveResponse) GetMapping() *PlxDepartmentMapping {
+	if x != nil {
+		return x.Mapping
+	}
+	return nil
+}
+
 var File_schedula_service_schedula_service_proto protoreflect.FileDescriptor
 
 const file_schedula_service_schedula_service_proto_rawDesc = "" +
@@ -9979,12 +10159,13 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"\aterm_id\x18\x01 \x01(\tR\x06termId\x12\x1d\n" +
 	"\n" +
 	"faculty_id\x18\x02 \x01(\tR\tfacultyId\x12\x16\n" +
-	"\x06course\x18\x03 \x01(\x05R\x06course\"\xb7\x01\n" +
+	"\x06course\x18\x03 \x01(\x05R\x06course\"\x91\x02\n" +
 	"\x17CoursePlanFetchResponse\x12@\n" +
 	"\tfaculties\x18\x01 \x03(\v2\".contract.schedula.service.FacultyR\tfaculties\x12;\n" +
 	"\x05plans\x18\x02 \x03(\v2%.contract.schedula.service.CoursePlanR\x05plans\x12\x1d\n" +
 	"\n" +
-	"can_manage\x18\x03 \x01(\bR\tcanManage\"R\n" +
+	"can_manage\x18\x03 \x01(\bR\tcanManage\x12X\n" +
+	"\x0fplx_departments\x18\x04 \x03(\v2/.contract.schedula.service.PlxDepartmentMappingR\x0eplxDepartments\"R\n" +
 	"\x12FacultySaveRequest\x12<\n" +
 	"\afaculty\x18\x01 \x01(\v2\".contract.schedula.service.FacultyR\afaculty\"S\n" +
 	"\x13FacultySaveResponse\x12<\n" +
@@ -10163,12 +10344,23 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"\x06groups\x18\x01 \x03(\tR\x06groups\x128\n" +
 	"\x04days\x18\x02 \x03(\v2$.contract.schedula.service.MakeupDayR\x04days\x12\"\n" +
 	"\fconfirmation\x18\x03 \x01(\tR\fconfirmation\x12)\n" +
-	"\x10duration_minutes\x18\x04 \x01(\x05R\x0fdurationMinutes*\x99\x01\n" +
+	"\x10duration_minutes\x18\x04 \x01(\x05R\x0fdurationMinutes\"\xa7\x01\n" +
+	"\x14PlxDepartmentMapping\x12\x16\n" +
+	"\x06number\x18\x01 \x01(\tR\x06number\x12\"\n" +
+	"\fabbreviation\x18\x02 \x01(\tR\fabbreviation\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12#\n" +
+	"\rdepartment_id\x18\x04 \x01(\x05R\fdepartmentId\x12\x1a\n" +
+	"\brevision\x18\x05 \x01(\x05R\brevision\"}\n" +
+	"\x18PlxDepartmentSaveRequest\x12I\n" +
+	"\amapping\x18\x01 \x01(\v2/.contract.schedula.service.PlxDepartmentMappingR\amapping\x12\x16\n" +
+	"\x06remove\x18\x02 \x01(\bR\x06remove\"f\n" +
+	"\x19PlxDepartmentSaveResponse\x12I\n" +
+	"\amapping\x18\x01 \x01(\v2/.contract.schedula.service.PlxDepartmentMappingR\amapping*\x99\x01\n" +
 	"\x11CatalogProjection\x12\"\n" +
 	"\x1eCATALOG_PROJECTION_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bCATALOG_PROJECTION_SUBJECTS\x10\x01\x12\x1f\n" +
 	"\x1bCATALOG_PROJECTION_WORKLOAD\x10\x02\x12\x1e\n" +
-	"\x1aCATALOG_PROJECTION_PLANNER\x10\x032\xfd.\n" +
+	"\x1aCATALOG_PROJECTION_PLANNER\x10\x032\xfd/\n" +
 	"\x0fSchedulaService\x12r\n" +
 	"\rScheduleFetch\x12/.contract.schedula.service.ScheduleFetchRequest\x1a0.contract.schedula.service.ScheduleFetchResponse\x12\x81\x01\n" +
 	"\x12CalendarEventFetch\x124.contract.schedula.service.CalendarEventFetchRequest\x1a5.contract.schedula.service.CalendarEventFetchResponse\x12\x84\x01\n" +
@@ -10220,7 +10412,8 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"\x10GroupWeekUnplace\x122.contract.schedula.service.GroupWeekUnplaceRequest\x1a3.contract.schedula.service.GroupWeekUnplaceResponse\x12{\n" +
 	"\x10CoursePlanDelete\x122.contract.schedula.service.CoursePlanDeleteRequest\x1a3.contract.schedula.service.CoursePlanDeleteResponse\x12u\n" +
 	"\x0eWorkloadDelete\x120.contract.schedula.service.WorkloadDeleteRequest\x1a1.contract.schedula.service.WorkloadDeleteResponse\x12r\n" +
-	"\rSubjectDelete\x12/.contract.schedula.service.SubjectDeleteRequest\x1a0.contract.schedula.service.SubjectDeleteResponseB\xdc\x01\n" +
+	"\rSubjectDelete\x12/.contract.schedula.service.SubjectDeleteRequest\x1a0.contract.schedula.service.SubjectDeleteResponse\x12~\n" +
+	"\x11PlxDepartmentSave\x123.contract.schedula.service.PlxDepartmentSaveRequest\x1a4.contract.schedula.service.PlxDepartmentSaveResponseB\xdc\x01\n" +
 	"\x1dcom.contract.schedula.serviceB\x14SchedulaServiceProtoP\x01Z\x1ffesmu/contract/schedula/service\xa2\x02\x03CSS\xaa\x02\x19Contract.Schedula.Service\xca\x02\x19Contract\\Schedula\\Service\xe2\x02%Contract\\Schedula\\Service\\GPBMetadata\xea\x02\x1bContract::Schedula::Serviceb\x06proto3"
 
 var (
@@ -10236,7 +10429,7 @@ func file_schedula_service_schedula_service_proto_rawDescGZIP() []byte {
 }
 
 var file_schedula_service_schedula_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schedula_service_schedula_service_proto_msgTypes = make([]protoimpl.MessageInfo, 143)
+var file_schedula_service_schedula_service_proto_msgTypes = make([]protoimpl.MessageInfo, 146)
 var file_schedula_service_schedula_service_proto_goTypes = []any{
 	(CatalogProjection)(0),                // 0: contract.schedula.service.CatalogProjection
 	(*CyclesFetchRequest)(nil),            // 1: contract.schedula.service.CyclesFetchRequest
@@ -10379,46 +10572,49 @@ var file_schedula_service_schedula_service_proto_goTypes = []any{
 	(*DepartmentMakeupRequest)(nil),       // 138: contract.schedula.service.DepartmentMakeupRequest
 	(*MakeupDay)(nil),                     // 139: contract.schedula.service.MakeupDay
 	(*DepartmentMakeupResponse)(nil),      // 140: contract.schedula.service.DepartmentMakeupResponse
-	nil,                                   // 141: contract.schedula.service.CycleAssignResponse.DaysEntry
-	nil,                                   // 142: contract.schedula.service.ScheduleFetchResponse.WorkloadHoursEntry
-	nil,                                   // 143: contract.schedula.service.GroupSlot.DateBlockersEntry
-	(*entity.Term)(nil),                   // 144: contract.schedula.entity.Term
-	(*entity.Subject)(nil),                // 145: contract.schedula.entity.Subject
-	(*entity.Holiday)(nil),                // 146: contract.schedula.entity.Holiday
-	(*entity.Instructor)(nil),             // 147: contract.schedula.entity.Instructor
-	(*entity.Room)(nil),                   // 148: contract.schedula.entity.Room
-	(*entity.Event)(nil),                  // 149: contract.schedula.entity.Event
-	(*entity.RoomAllocation)(nil),         // 150: contract.schedula.entity.RoomAllocation
-	(enum.FeedbackComplaintReason)(0),     // 151: contract.schedula.enum.FeedbackComplaintReason
-	(*entity.EventReference)(nil),         // 152: contract.schedula.entity.EventReference
-	(*timestamppb.Timestamp)(nil),         // 153: google.protobuf.Timestamp
-	(*entity.ScheduleFilter)(nil),         // 154: contract.schedula.entity.ScheduleFilter
-	(*entity.AcademicPeriod)(nil),         // 155: contract.schedula.entity.AcademicPeriod
-	(*entity.Audience)(nil),               // 156: contract.schedula.entity.Audience
-	(*entity.PublicEvent)(nil),            // 157: contract.schedula.entity.PublicEvent
-	(*entity.PublicOption)(nil),           // 158: contract.schedula.entity.PublicOption
-	(*entity.Catalog)(nil),                // 159: contract.schedula.entity.Catalog
-	(*entity.EventInput)(nil),             // 160: contract.schedula.entity.EventInput
-	(*entity.Series)(nil),                 // 161: contract.schedula.entity.Series
-	(*entity.CompletenessGap)(nil),        // 162: contract.schedula.entity.CompletenessGap
-	(*entity.Issue)(nil),                  // 163: contract.schedula.entity.Issue
-	(*entity.Slot)(nil),                   // 164: contract.schedula.entity.Slot
-	(enum.ChangeType)(0),                  // 165: contract.schedula.enum.ChangeType
-	(*entity.Change)(nil),                 // 166: contract.schedula.entity.Change
-	(enum.ChangeStatus)(0),                // 167: contract.schedula.enum.ChangeStatus
-	(enum.EventType)(0),                   // 168: contract.schedula.enum.EventType
-	(enum.Recurrence)(0),                  // 169: contract.schedula.enum.Recurrence
-	(enum.PeriodType)(0),                  // 170: contract.schedula.enum.PeriodType
+	(*PlxDepartmentMapping)(nil),          // 141: contract.schedula.service.PlxDepartmentMapping
+	(*PlxDepartmentSaveRequest)(nil),      // 142: contract.schedula.service.PlxDepartmentSaveRequest
+	(*PlxDepartmentSaveResponse)(nil),     // 143: contract.schedula.service.PlxDepartmentSaveResponse
+	nil,                                   // 144: contract.schedula.service.CycleAssignResponse.DaysEntry
+	nil,                                   // 145: contract.schedula.service.ScheduleFetchResponse.WorkloadHoursEntry
+	nil,                                   // 146: contract.schedula.service.GroupSlot.DateBlockersEntry
+	(*entity.Term)(nil),                   // 147: contract.schedula.entity.Term
+	(*entity.Subject)(nil),                // 148: contract.schedula.entity.Subject
+	(*entity.Holiday)(nil),                // 149: contract.schedula.entity.Holiday
+	(*entity.Instructor)(nil),             // 150: contract.schedula.entity.Instructor
+	(*entity.Room)(nil),                   // 151: contract.schedula.entity.Room
+	(*entity.Event)(nil),                  // 152: contract.schedula.entity.Event
+	(*entity.RoomAllocation)(nil),         // 153: contract.schedula.entity.RoomAllocation
+	(enum.FeedbackComplaintReason)(0),     // 154: contract.schedula.enum.FeedbackComplaintReason
+	(*entity.EventReference)(nil),         // 155: contract.schedula.entity.EventReference
+	(*timestamppb.Timestamp)(nil),         // 156: google.protobuf.Timestamp
+	(*entity.ScheduleFilter)(nil),         // 157: contract.schedula.entity.ScheduleFilter
+	(*entity.AcademicPeriod)(nil),         // 158: contract.schedula.entity.AcademicPeriod
+	(*entity.Audience)(nil),               // 159: contract.schedula.entity.Audience
+	(*entity.PublicEvent)(nil),            // 160: contract.schedula.entity.PublicEvent
+	(*entity.PublicOption)(nil),           // 161: contract.schedula.entity.PublicOption
+	(*entity.Catalog)(nil),                // 162: contract.schedula.entity.Catalog
+	(*entity.EventInput)(nil),             // 163: contract.schedula.entity.EventInput
+	(*entity.Series)(nil),                 // 164: contract.schedula.entity.Series
+	(*entity.CompletenessGap)(nil),        // 165: contract.schedula.entity.CompletenessGap
+	(*entity.Issue)(nil),                  // 166: contract.schedula.entity.Issue
+	(*entity.Slot)(nil),                   // 167: contract.schedula.entity.Slot
+	(enum.ChangeType)(0),                  // 168: contract.schedula.enum.ChangeType
+	(*entity.Change)(nil),                 // 169: contract.schedula.entity.Change
+	(enum.ChangeStatus)(0),                // 170: contract.schedula.enum.ChangeStatus
+	(enum.EventType)(0),                   // 171: contract.schedula.enum.EventType
+	(enum.Recurrence)(0),                  // 172: contract.schedula.enum.Recurrence
+	(enum.PeriodType)(0),                  // 173: contract.schedula.enum.PeriodType
 }
 var file_schedula_service_schedula_service_proto_depIdxs = []int32{
-	144, // 0: contract.schedula.service.CyclesFetchResponse.terms:type_name -> contract.schedula.entity.Term
+	147, // 0: contract.schedula.service.CyclesFetchResponse.terms:type_name -> contract.schedula.entity.Term
 	67,  // 1: contract.schedula.service.CyclesFetchResponse.workload:type_name -> contract.schedula.service.WorkloadItem
-	145, // 2: contract.schedula.service.CyclesFetchResponse.subjects:type_name -> contract.schedula.entity.Subject
+	148, // 2: contract.schedula.service.CyclesFetchResponse.subjects:type_name -> contract.schedula.entity.Subject
 	4,   // 3: contract.schedula.service.CyclesFetchResponse.cycles:type_name -> contract.schedula.service.Cycle
 	3,   // 4: contract.schedula.service.CyclesFetchResponse.busy_days:type_name -> contract.schedula.service.CycleBusyDay
-	146, // 5: contract.schedula.service.CyclesFetchResponse.holidays:type_name -> contract.schedula.entity.Holiday
-	147, // 6: contract.schedula.service.CyclesFetchResponse.instructors:type_name -> contract.schedula.entity.Instructor
-	148, // 7: contract.schedula.service.CyclesFetchResponse.rooms:type_name -> contract.schedula.entity.Room
+	149, // 5: contract.schedula.service.CyclesFetchResponse.holidays:type_name -> contract.schedula.entity.Holiday
+	150, // 6: contract.schedula.service.CyclesFetchResponse.instructors:type_name -> contract.schedula.entity.Instructor
+	151, // 7: contract.schedula.service.CyclesFetchResponse.rooms:type_name -> contract.schedula.entity.Room
 	67,  // 8: contract.schedula.service.Cycle.workload:type_name -> contract.schedula.service.WorkloadItem
 	5,   // 9: contract.schedula.service.Cycle.schedule:type_name -> contract.schedula.service.CycleSchedule
 	7,   // 10: contract.schedula.service.Cycle.resources:type_name -> contract.schedula.service.CycleResources
@@ -10427,7 +10623,7 @@ var file_schedula_service_schedula_service_proto_depIdxs = []int32{
 	6,   // 13: contract.schedula.service.CycleSchedule.overrides:type_name -> contract.schedula.service.CycleTiming
 	8,   // 14: contract.schedula.service.CycleResources.overrides:type_name -> contract.schedula.service.CycleResourceOverride
 	131, // 15: contract.schedula.service.CycleResourceOverride.rooms:type_name -> contract.schedula.service.ResourceSelection
-	149, // 16: contract.schedula.service.CycleDay.event:type_name -> contract.schedula.entity.Event
+	152, // 16: contract.schedula.service.CycleDay.event:type_name -> contract.schedula.entity.Event
 	126, // 17: contract.schedula.service.CycleDay.instructors:type_name -> contract.schedula.service.ResourceOption
 	126, // 18: contract.schedula.service.CycleDay.rooms:type_name -> contract.schedula.service.ResourceOption
 	74,  // 19: contract.schedula.service.CyclePlanRequest.workload:type_name -> contract.schedula.service.WorkloadRef
@@ -10438,70 +10634,70 @@ var file_schedula_service_schedula_service_proto_depIdxs = []int32{
 	12,  // 24: contract.schedula.service.CycleAssignRequest.assignments:type_name -> contract.schedula.service.CycleAssignment
 	126, // 25: contract.schedula.service.CycleResourceAssessment.instructors:type_name -> contract.schedula.service.ResourceOption
 	126, // 26: contract.schedula.service.CycleResourceAssessment.rooms:type_name -> contract.schedula.service.ResourceOption
-	150, // 27: contract.schedula.service.CycleResourceAssessment.room_allocations:type_name -> contract.schedula.entity.RoomAllocation
-	141, // 28: contract.schedula.service.CycleAssignResponse.days:type_name -> contract.schedula.service.CycleAssignResponse.DaysEntry
-	151, // 29: contract.schedula.service.FeedbackSubmitRequest.complaint_reason:type_name -> contract.schedula.enum.FeedbackComplaintReason
+	153, // 27: contract.schedula.service.CycleResourceAssessment.room_allocations:type_name -> contract.schedula.entity.RoomAllocation
+	144, // 28: contract.schedula.service.CycleAssignResponse.days:type_name -> contract.schedula.service.CycleAssignResponse.DaysEntry
+	154, // 29: contract.schedula.service.FeedbackSubmitRequest.complaint_reason:type_name -> contract.schedula.enum.FeedbackComplaintReason
 	20,  // 30: contract.schedula.service.FeedbackFetchRequest.after:type_name -> contract.schedula.service.FeedbackCursor
-	152, // 31: contract.schedula.service.FeedbackEntry.event:type_name -> contract.schedula.entity.EventReference
-	147, // 32: contract.schedula.service.FeedbackEntry.instructor:type_name -> contract.schedula.entity.Instructor
-	151, // 33: contract.schedula.service.FeedbackEntry.complaint_reason:type_name -> contract.schedula.enum.FeedbackComplaintReason
-	153, // 34: contract.schedula.service.FeedbackEntry.submitted_at:type_name -> google.protobuf.Timestamp
+	155, // 31: contract.schedula.service.FeedbackEntry.event:type_name -> contract.schedula.entity.EventReference
+	150, // 32: contract.schedula.service.FeedbackEntry.instructor:type_name -> contract.schedula.entity.Instructor
+	154, // 33: contract.schedula.service.FeedbackEntry.complaint_reason:type_name -> contract.schedula.enum.FeedbackComplaintReason
+	156, // 34: contract.schedula.service.FeedbackEntry.submitted_at:type_name -> google.protobuf.Timestamp
 	22,  // 35: contract.schedula.service.FeedbackFetchResponse.entries:type_name -> contract.schedula.service.FeedbackEntry
 	20,  // 36: contract.schedula.service.FeedbackFetchResponse.next:type_name -> contract.schedula.service.FeedbackCursor
-	154, // 37: contract.schedula.service.ScheduleFetchRequest.filter:type_name -> contract.schedula.entity.ScheduleFilter
-	149, // 38: contract.schedula.service.ScheduleFetchResponse.events:type_name -> contract.schedula.entity.Event
-	155, // 39: contract.schedula.service.ScheduleFetchResponse.periods:type_name -> contract.schedula.entity.AcademicPeriod
-	149, // 40: contract.schedula.service.ScheduleFetchResponse.transfers:type_name -> contract.schedula.entity.Event
-	142, // 41: contract.schedula.service.ScheduleFetchResponse.workload_hours:type_name -> contract.schedula.service.ScheduleFetchResponse.WorkloadHoursEntry
-	149, // 42: contract.schedula.service.ScheduleFetchResponse.upcoming_moves:type_name -> contract.schedula.entity.Event
-	156, // 43: contract.schedula.service.ScheduleFetchResponse.subgroup_options:type_name -> contract.schedula.entity.Audience
-	148, // 44: contract.schedula.service.ScheduleFetchResponse.room_options:type_name -> contract.schedula.entity.Room
+	157, // 37: contract.schedula.service.ScheduleFetchRequest.filter:type_name -> contract.schedula.entity.ScheduleFilter
+	152, // 38: contract.schedula.service.ScheduleFetchResponse.events:type_name -> contract.schedula.entity.Event
+	158, // 39: contract.schedula.service.ScheduleFetchResponse.periods:type_name -> contract.schedula.entity.AcademicPeriod
+	152, // 40: contract.schedula.service.ScheduleFetchResponse.transfers:type_name -> contract.schedula.entity.Event
+	145, // 41: contract.schedula.service.ScheduleFetchResponse.workload_hours:type_name -> contract.schedula.service.ScheduleFetchResponse.WorkloadHoursEntry
+	152, // 42: contract.schedula.service.ScheduleFetchResponse.upcoming_moves:type_name -> contract.schedula.entity.Event
+	159, // 43: contract.schedula.service.ScheduleFetchResponse.subgroup_options:type_name -> contract.schedula.entity.Audience
+	151, // 44: contract.schedula.service.ScheduleFetchResponse.room_options:type_name -> contract.schedula.entity.Room
 	28,  // 45: contract.schedula.service.ScheduleFetchResponse.archive_links:type_name -> contract.schedula.service.ScheduleArchiveLinks
-	149, // 46: contract.schedula.service.ScheduleFetchResponse.upcoming_makeups:type_name -> contract.schedula.entity.Event
-	149, // 47: contract.schedula.service.CalendarEventFetchResponse.event:type_name -> contract.schedula.entity.Event
-	154, // 48: contract.schedula.service.PublicScheduleFetchRequest.filter:type_name -> contract.schedula.entity.ScheduleFilter
-	157, // 49: contract.schedula.service.PublicScheduleFetchResponse.events:type_name -> contract.schedula.entity.PublicEvent
-	145, // 50: contract.schedula.service.PublicScheduleFetchResponse.subjects:type_name -> contract.schedula.entity.Subject
-	158, // 51: contract.schedula.service.PublicScheduleFetchResponse.sites:type_name -> contract.schedula.entity.PublicOption
-	158, // 52: contract.schedula.service.PublicScheduleFetchResponse.rooms:type_name -> contract.schedula.entity.PublicOption
+	152, // 46: contract.schedula.service.ScheduleFetchResponse.upcoming_makeups:type_name -> contract.schedula.entity.Event
+	152, // 47: contract.schedula.service.CalendarEventFetchResponse.event:type_name -> contract.schedula.entity.Event
+	157, // 48: contract.schedula.service.PublicScheduleFetchRequest.filter:type_name -> contract.schedula.entity.ScheduleFilter
+	160, // 49: contract.schedula.service.PublicScheduleFetchResponse.events:type_name -> contract.schedula.entity.PublicEvent
+	148, // 50: contract.schedula.service.PublicScheduleFetchResponse.subjects:type_name -> contract.schedula.entity.Subject
+	161, // 51: contract.schedula.service.PublicScheduleFetchResponse.sites:type_name -> contract.schedula.entity.PublicOption
+	161, // 52: contract.schedula.service.PublicScheduleFetchResponse.rooms:type_name -> contract.schedula.entity.PublicOption
 	31,  // 53: contract.schedula.service.PublicScheduleFetchResponse.group_options:type_name -> contract.schedula.service.PublicScheduleGroupOptions
 	0,   // 54: contract.schedula.service.CatalogFetchRequest.projection:type_name -> contract.schedula.service.CatalogProjection
-	159, // 55: contract.schedula.service.CatalogFetchResponse.catalog:type_name -> contract.schedula.entity.Catalog
-	147, // 56: contract.schedula.service.CatalogFetchResponse.instructors:type_name -> contract.schedula.entity.Instructor
+	162, // 55: contract.schedula.service.CatalogFetchResponse.catalog:type_name -> contract.schedula.entity.Catalog
+	150, // 56: contract.schedula.service.CatalogFetchResponse.instructors:type_name -> contract.schedula.entity.Instructor
 	99,  // 57: contract.schedula.service.CatalogFetchResponse.student_groups:type_name -> contract.schedula.service.StudentGroupOption
 	120, // 58: contract.schedula.service.CatalogFetchResponse.department_rooms:type_name -> contract.schedula.service.DepartmentRoom
-	144, // 59: contract.schedula.service.TermFetchResponse.terms:type_name -> contract.schedula.entity.Term
-	146, // 60: contract.schedula.service.HolidayFetchResponse.holidays:type_name -> contract.schedula.entity.Holiday
-	159, // 61: contract.schedula.service.CatalogSaveRequest.catalog:type_name -> contract.schedula.entity.Catalog
+	147, // 59: contract.schedula.service.TermFetchResponse.terms:type_name -> contract.schedula.entity.Term
+	149, // 60: contract.schedula.service.HolidayFetchResponse.holidays:type_name -> contract.schedula.entity.Holiday
+	162, // 61: contract.schedula.service.CatalogSaveRequest.catalog:type_name -> contract.schedula.entity.Catalog
 	66,  // 62: contract.schedula.service.CatalogSaveRequest.subgroup_assignment:type_name -> contract.schedula.service.SubgroupAssignment
 	42,  // 63: contract.schedula.service.SubjectImportPreviewResponse.subjects:type_name -> contract.schedula.service.SubjectImportRow
 	44,  // 64: contract.schedula.service.RoomImportPreviewResponse.rooms:type_name -> contract.schedula.service.RoomImportRow
-	160, // 65: contract.schedula.service.EventSaveRequest.details:type_name -> contract.schedula.entity.EventInput
-	161, // 66: contract.schedula.service.EventSaveRequest.series:type_name -> contract.schedula.entity.Series
-	149, // 67: contract.schedula.service.EventSaveResponse.events:type_name -> contract.schedula.entity.Event
-	162, // 68: contract.schedula.service.CompletenessFetchResponse.gaps:type_name -> contract.schedula.entity.CompletenessGap
-	163, // 69: contract.schedula.service.EventCheckFetchResponse.issues:type_name -> contract.schedula.entity.Issue
-	149, // 70: contract.schedula.service.EventPublishResponse.events:type_name -> contract.schedula.entity.Event
-	163, // 71: contract.schedula.service.EventPublishResponse.issues:type_name -> contract.schedula.entity.Issue
-	160, // 72: contract.schedula.service.SlotsFetchRequest.details:type_name -> contract.schedula.entity.EventInput
-	164, // 73: contract.schedula.service.SlotsFetchResponse.slots:type_name -> contract.schedula.entity.Slot
-	163, // 74: contract.schedula.service.SlotsFetchResponse.issues:type_name -> contract.schedula.entity.Issue
-	165, // 75: contract.schedula.service.ChangeCreateRequest.type:type_name -> contract.schedula.enum.ChangeType
-	160, // 76: contract.schedula.service.ChangeCreateRequest.slot_details:type_name -> contract.schedula.entity.EventInput
-	166, // 77: contract.schedula.service.ChangeCreateResponse.change:type_name -> contract.schedula.entity.Change
-	163, // 78: contract.schedula.service.ChangeCreateResponse.issues:type_name -> contract.schedula.entity.Issue
-	166, // 79: contract.schedula.service.ChangeDecideResponse.change:type_name -> contract.schedula.entity.Change
-	163, // 80: contract.schedula.service.ChangeDecideResponse.issues:type_name -> contract.schedula.entity.Issue
-	166, // 81: contract.schedula.service.ChangeHistoryFetchResponse.changes:type_name -> contract.schedula.entity.Change
-	167, // 82: contract.schedula.service.ChangeQueueFetchRequest.status:type_name -> contract.schedula.enum.ChangeStatus
-	166, // 83: contract.schedula.service.ChangeQueueFetchResponse.changes:type_name -> contract.schedula.entity.Change
-	165, // 84: contract.schedula.service.ChangeOptionsFetchRequest.type:type_name -> contract.schedula.enum.ChangeType
-	149, // 85: contract.schedula.service.ChangeOptionsFetchResponse.events:type_name -> contract.schedula.entity.Event
-	148, // 86: contract.schedula.service.ChangeOptionsFetchResponse.rooms:type_name -> contract.schedula.entity.Room
-	147, // 87: contract.schedula.service.ChangeOptionsFetchResponse.instructors:type_name -> contract.schedula.entity.Instructor
+	163, // 65: contract.schedula.service.EventSaveRequest.details:type_name -> contract.schedula.entity.EventInput
+	164, // 66: contract.schedula.service.EventSaveRequest.series:type_name -> contract.schedula.entity.Series
+	152, // 67: contract.schedula.service.EventSaveResponse.events:type_name -> contract.schedula.entity.Event
+	165, // 68: contract.schedula.service.CompletenessFetchResponse.gaps:type_name -> contract.schedula.entity.CompletenessGap
+	166, // 69: contract.schedula.service.EventCheckFetchResponse.issues:type_name -> contract.schedula.entity.Issue
+	152, // 70: contract.schedula.service.EventPublishResponse.events:type_name -> contract.schedula.entity.Event
+	166, // 71: contract.schedula.service.EventPublishResponse.issues:type_name -> contract.schedula.entity.Issue
+	163, // 72: contract.schedula.service.SlotsFetchRequest.details:type_name -> contract.schedula.entity.EventInput
+	167, // 73: contract.schedula.service.SlotsFetchResponse.slots:type_name -> contract.schedula.entity.Slot
+	166, // 74: contract.schedula.service.SlotsFetchResponse.issues:type_name -> contract.schedula.entity.Issue
+	168, // 75: contract.schedula.service.ChangeCreateRequest.type:type_name -> contract.schedula.enum.ChangeType
+	163, // 76: contract.schedula.service.ChangeCreateRequest.slot_details:type_name -> contract.schedula.entity.EventInput
+	169, // 77: contract.schedula.service.ChangeCreateResponse.change:type_name -> contract.schedula.entity.Change
+	166, // 78: contract.schedula.service.ChangeCreateResponse.issues:type_name -> contract.schedula.entity.Issue
+	169, // 79: contract.schedula.service.ChangeDecideResponse.change:type_name -> contract.schedula.entity.Change
+	166, // 80: contract.schedula.service.ChangeDecideResponse.issues:type_name -> contract.schedula.entity.Issue
+	169, // 81: contract.schedula.service.ChangeHistoryFetchResponse.changes:type_name -> contract.schedula.entity.Change
+	170, // 82: contract.schedula.service.ChangeQueueFetchRequest.status:type_name -> contract.schedula.enum.ChangeStatus
+	169, // 83: contract.schedula.service.ChangeQueueFetchResponse.changes:type_name -> contract.schedula.entity.Change
+	168, // 84: contract.schedula.service.ChangeOptionsFetchRequest.type:type_name -> contract.schedula.enum.ChangeType
+	152, // 85: contract.schedula.service.ChangeOptionsFetchResponse.events:type_name -> contract.schedula.entity.Event
+	151, // 86: contract.schedula.service.ChangeOptionsFetchResponse.rooms:type_name -> contract.schedula.entity.Room
+	150, // 87: contract.schedula.service.ChangeOptionsFetchResponse.instructors:type_name -> contract.schedula.entity.Instructor
 	65,  // 88: contract.schedula.service.ChangeOptionsFetchResponse.slots:type_name -> contract.schedula.service.ChangeSlot
-	168, // 89: contract.schedula.service.WorkloadItem.type:type_name -> contract.schedula.enum.EventType
-	156, // 90: contract.schedula.service.WorkloadItem.audiences:type_name -> contract.schedula.entity.Audience
+	171, // 89: contract.schedula.service.WorkloadItem.type:type_name -> contract.schedula.enum.EventType
+	159, // 90: contract.schedula.service.WorkloadItem.audiences:type_name -> contract.schedula.entity.Audience
 	100, // 91: contract.schedula.service.WorkloadFetchRequest.lecture:type_name -> contract.schedula.service.LectureWorkloadFilter
 	67,  // 92: contract.schedula.service.WorkloadFetchResponse.items:type_name -> contract.schedula.service.WorkloadItem
 	67,  // 93: contract.schedula.service.WorkloadSaveRequest.item:type_name -> contract.schedula.service.WorkloadItem
@@ -10514,17 +10710,17 @@ var file_schedula_service_schedula_service_proto_depIdxs = []int32{
 	76,  // 100: contract.schedula.service.WorkloadGridFetchResponse.cells:type_name -> contract.schedula.service.WorkloadCell
 	67,  // 101: contract.schedula.service.WorkloadGridFetchResponse.item:type_name -> contract.schedula.service.WorkloadItem
 	85,  // 102: contract.schedula.service.WorkloadGridFetchResponse.dates:type_name -> contract.schedula.service.WorkloadDate
-	149, // 103: contract.schedula.service.WorkloadGridFetchResponse.drafts:type_name -> contract.schedula.entity.Event
+	152, // 103: contract.schedula.service.WorkloadGridFetchResponse.drafts:type_name -> contract.schedula.entity.Event
 	67,  // 104: contract.schedula.service.WorkloadGridFetchResponse.selected_items:type_name -> contract.schedula.service.WorkloadItem
 	75,  // 105: contract.schedula.service.WorkloadPlaceRequest.day:type_name -> contract.schedula.service.WorkloadDay
 	75,  // 106: contract.schedula.service.LectureHallsFetchRequest.day:type_name -> contract.schedula.service.WorkloadDay
-	148, // 107: contract.schedula.service.LectureHallOption.room:type_name -> contract.schedula.entity.Room
+	151, // 107: contract.schedula.service.LectureHallOption.room:type_name -> contract.schedula.entity.Room
 	85,  // 108: contract.schedula.service.LectureHallOption.dates:type_name -> contract.schedula.service.WorkloadDate
 	82,  // 109: contract.schedula.service.LectureHallsFetchResponse.options:type_name -> contract.schedula.service.LectureHallOption
-	169, // 110: contract.schedula.service.WorkloadRepeat.recurrence:type_name -> contract.schedula.enum.Recurrence
-	149, // 111: contract.schedula.service.EventMoveResponse.event:type_name -> contract.schedula.entity.Event
-	163, // 112: contract.schedula.service.EventMoveResponse.issues:type_name -> contract.schedula.entity.Issue
-	149, // 113: contract.schedula.service.EventCancelResponse.event:type_name -> contract.schedula.entity.Event
+	172, // 110: contract.schedula.service.WorkloadRepeat.recurrence:type_name -> contract.schedula.enum.Recurrence
+	152, // 111: contract.schedula.service.EventMoveResponse.event:type_name -> contract.schedula.entity.Event
+	166, // 112: contract.schedula.service.EventMoveResponse.issues:type_name -> contract.schedula.entity.Issue
+	152, // 113: contract.schedula.service.EventCancelResponse.event:type_name -> contract.schedula.entity.Event
 	96,  // 114: contract.schedula.service.EventCancelResponse.workload:type_name -> contract.schedula.service.EventWorkload
 	93,  // 115: contract.schedula.service.EventRemoteRequest.event:type_name -> contract.schedula.service.RemoteEventRef
 	94,  // 116: contract.schedula.service.EventRemoteRequest.day:type_name -> contract.schedula.service.RemoteDay
@@ -10533,150 +10729,155 @@ var file_schedula_service_schedula_service_proto_depIdxs = []int32{
 	96,  // 119: contract.schedula.service.EventWorkloadFetchResponse.workload:type_name -> contract.schedula.service.EventWorkload
 	105, // 120: contract.schedula.service.CoursePlan.disciplines:type_name -> contract.schedula.service.CourseDiscipline
 	106, // 121: contract.schedula.service.CoursePlan.calendar:type_name -> contract.schedula.service.CoursePeriod
-	168, // 122: contract.schedula.service.CourseDiscipline.type:type_name -> contract.schedula.enum.EventType
-	170, // 123: contract.schedula.service.CoursePeriod.type:type_name -> contract.schedula.enum.PeriodType
+	171, // 122: contract.schedula.service.CourseDiscipline.type:type_name -> contract.schedula.enum.EventType
+	173, // 123: contract.schedula.service.CoursePeriod.type:type_name -> contract.schedula.enum.PeriodType
 	103, // 124: contract.schedula.service.CoursePlanFetchResponse.faculties:type_name -> contract.schedula.service.Faculty
 	104, // 125: contract.schedula.service.CoursePlanFetchResponse.plans:type_name -> contract.schedula.service.CoursePlan
-	103, // 126: contract.schedula.service.FacultySaveRequest.faculty:type_name -> contract.schedula.service.Faculty
-	103, // 127: contract.schedula.service.FacultySaveResponse.faculty:type_name -> contract.schedula.service.Faculty
-	104, // 128: contract.schedula.service.CoursePlanSaveRequest.plan:type_name -> contract.schedula.service.CoursePlan
-	104, // 129: contract.schedula.service.CoursePlanSaveRequest.second_plan:type_name -> contract.schedula.service.CoursePlan
-	104, // 130: contract.schedula.service.CoursePlanSaveResponse.plan:type_name -> contract.schedula.service.CoursePlan
-	104, // 131: contract.schedula.service.CoursePlanSaveResponse.second_plan:type_name -> contract.schedula.service.CoursePlan
-	75,  // 132: contract.schedula.service.GroupWeekFetchRequest.day:type_name -> contract.schedula.service.WorkloadDay
-	116, // 133: contract.schedula.service.GroupSlot.gaps:type_name -> contract.schedula.service.DayGap
-	143, // 134: contract.schedula.service.GroupSlot.date_blockers:type_name -> contract.schedula.service.GroupSlot.DateBlockersEntry
-	117, // 135: contract.schedula.service.GroupDay.slots:type_name -> contract.schedula.service.GroupSlot
-	149, // 136: contract.schedula.service.GroupDay.events:type_name -> contract.schedula.entity.Event
-	118, // 137: contract.schedula.service.GroupWeekFetchResponse.days:type_name -> contract.schedula.service.GroupDay
-	120, // 138: contract.schedula.service.DepartmentRoomSaveRequest.room:type_name -> contract.schedula.service.DepartmentRoom
-	116, // 139: contract.schedula.service.ResourceOption.gaps:type_name -> contract.schedula.service.DayGap
-	149, // 140: contract.schedula.service.DepartmentLesson.events:type_name -> contract.schedula.entity.Event
-	126, // 141: contract.schedula.service.DepartmentLesson.rooms:type_name -> contract.schedula.service.ResourceOption
-	126, // 142: contract.schedula.service.DepartmentLesson.instructors:type_name -> contract.schedula.service.ResourceOption
-	156, // 143: contract.schedula.service.BusyInterval.audiences:type_name -> contract.schedula.entity.Audience
-	144, // 144: contract.schedula.service.DepartmentBoardFetchResponse.terms:type_name -> contract.schedula.entity.Term
-	127, // 145: contract.schedula.service.DepartmentBoardFetchResponse.lessons:type_name -> contract.schedula.service.DepartmentLesson
-	148, // 146: contract.schedula.service.DepartmentBoardFetchResponse.rooms:type_name -> contract.schedula.entity.Room
-	147, // 147: contract.schedula.service.DepartmentBoardFetchResponse.instructors:type_name -> contract.schedula.entity.Instructor
-	128, // 148: contract.schedula.service.DepartmentBoardFetchResponse.occupied:type_name -> contract.schedula.service.BusyInterval
-	149, // 149: contract.schedula.service.DepartmentBoardFetchResponse.published_events:type_name -> contract.schedula.entity.Event
-	149, // 150: contract.schedula.service.DepartmentBoardFetchResponse.makeups:type_name -> contract.schedula.entity.Event
-	125, // 151: contract.schedula.service.DepartmentAssignRequest.board:type_name -> contract.schedula.service.DepartmentBoardFetchRequest
-	74,  // 152: contract.schedula.service.DepartmentAssignRequest.members:type_name -> contract.schedula.service.WorkloadRef
-	131, // 153: contract.schedula.service.DepartmentAssignRequest.rooms:type_name -> contract.schedula.service.ResourceSelection
-	131, // 154: contract.schedula.service.DepartmentAssignRequest.instructors:type_name -> contract.schedula.service.ResourceSelection
-	169, // 155: contract.schedula.service.DepartmentAssignRequest.visible_weeks:type_name -> contract.schedula.enum.Recurrence
-	150, // 156: contract.schedula.service.DepartmentAllocation.rooms:type_name -> contract.schedula.entity.RoomAllocation
-	132, // 157: contract.schedula.service.DepartmentAssignResponse.allocations:type_name -> contract.schedula.service.DepartmentAllocation
-	169, // 158: contract.schedula.service.DepartmentMakeupRequest.recurrence:type_name -> contract.schedula.enum.Recurrence
-	139, // 159: contract.schedula.service.DepartmentMakeupResponse.days:type_name -> contract.schedula.service.MakeupDay
-	14,  // 160: contract.schedula.service.CycleAssignResponse.DaysEntry.value:type_name -> contract.schedula.service.CycleResourceAssessment
-	24,  // 161: contract.schedula.service.SchedulaService.ScheduleFetch:input_type -> contract.schedula.service.ScheduleFetchRequest
-	26,  // 162: contract.schedula.service.SchedulaService.CalendarEventFetch:input_type -> contract.schedula.service.CalendarEventFetchRequest
-	29,  // 163: contract.schedula.service.SchedulaService.PublicScheduleFetch:input_type -> contract.schedula.service.PublicScheduleFetchRequest
-	32,  // 164: contract.schedula.service.SchedulaService.CatalogFetch:input_type -> contract.schedula.service.CatalogFetchRequest
-	38,  // 165: contract.schedula.service.SchedulaService.CatalogSave:input_type -> contract.schedula.service.CatalogSaveRequest
-	40,  // 166: contract.schedula.service.SchedulaService.SubjectImportPreview:input_type -> contract.schedula.service.ImportWorkbookRequest
-	40,  // 167: contract.schedula.service.SchedulaService.RoomImportPreview:input_type -> contract.schedula.service.ImportWorkbookRequest
-	45,  // 168: contract.schedula.service.SchedulaService.EventSave:input_type -> contract.schedula.service.EventSaveRequest
-	47,  // 169: contract.schedula.service.SchedulaService.CompletenessFetch:input_type -> contract.schedula.service.CompletenessFetchRequest
-	49,  // 170: contract.schedula.service.SchedulaService.EventCheckFetch:input_type -> contract.schedula.service.EventCheckFetchRequest
-	51,  // 171: contract.schedula.service.SchedulaService.EventPublish:input_type -> contract.schedula.service.EventPublishRequest
-	53,  // 172: contract.schedula.service.SchedulaService.SlotsFetch:input_type -> contract.schedula.service.SlotsFetchRequest
-	55,  // 173: contract.schedula.service.SchedulaService.ChangeCreate:input_type -> contract.schedula.service.ChangeCreateRequest
-	57,  // 174: contract.schedula.service.SchedulaService.ChangeDecide:input_type -> contract.schedula.service.ChangeDecideRequest
-	59,  // 175: contract.schedula.service.SchedulaService.ChangeHistoryFetch:input_type -> contract.schedula.service.ChangeHistoryFetchRequest
-	61,  // 176: contract.schedula.service.SchedulaService.ChangeQueueFetch:input_type -> contract.schedula.service.ChangeQueueFetchRequest
-	63,  // 177: contract.schedula.service.SchedulaService.ChangeOptionsFetch:input_type -> contract.schedula.service.ChangeOptionsFetchRequest
-	107, // 178: contract.schedula.service.SchedulaService.CoursePlanFetch:input_type -> contract.schedula.service.CoursePlanFetchRequest
-	109, // 179: contract.schedula.service.SchedulaService.FacultySave:input_type -> contract.schedula.service.FacultySaveRequest
-	111, // 180: contract.schedula.service.SchedulaService.CoursePlanSave:input_type -> contract.schedula.service.CoursePlanSaveRequest
-	111, // 181: contract.schedula.service.SchedulaService.CoursePlanPreview:input_type -> contract.schedula.service.CoursePlanSaveRequest
-	68,  // 182: contract.schedula.service.SchedulaService.WorkloadFetch:input_type -> contract.schedula.service.WorkloadFetchRequest
-	70,  // 183: contract.schedula.service.SchedulaService.WorkloadSave:input_type -> contract.schedula.service.WorkloadSaveRequest
-	115, // 184: contract.schedula.service.SchedulaService.GroupWeekFetch:input_type -> contract.schedula.service.GroupWeekFetchRequest
-	125, // 185: contract.schedula.service.SchedulaService.DepartmentBoardFetch:input_type -> contract.schedula.service.DepartmentBoardFetchRequest
-	138, // 186: contract.schedula.service.SchedulaService.DepartmentMakeup:input_type -> contract.schedula.service.DepartmentMakeupRequest
-	130, // 187: contract.schedula.service.SchedulaService.DepartmentAssign:input_type -> contract.schedula.service.DepartmentAssignRequest
-	121, // 188: contract.schedula.service.SchedulaService.DepartmentRoomSave:input_type -> contract.schedula.service.DepartmentRoomSaveRequest
-	123, // 189: contract.schedula.service.SchedulaService.DepartmentRoomReplace:input_type -> contract.schedula.service.DepartmentRoomReplaceRequest
-	77,  // 190: contract.schedula.service.SchedulaService.WorkloadGridFetch:input_type -> contract.schedula.service.WorkloadGridFetchRequest
-	79,  // 191: contract.schedula.service.SchedulaService.WorkloadPlace:input_type -> contract.schedula.service.WorkloadPlaceRequest
-	81,  // 192: contract.schedula.service.SchedulaService.LectureHallsFetch:input_type -> contract.schedula.service.LectureHallsFetchRequest
-	86,  // 193: contract.schedula.service.SchedulaService.WorkloadUnplace:input_type -> contract.schedula.service.WorkloadUnplaceRequest
-	88,  // 194: contract.schedula.service.SchedulaService.EventMove:input_type -> contract.schedula.service.EventMoveRequest
-	90,  // 195: contract.schedula.service.SchedulaService.EventCancel:input_type -> contract.schedula.service.EventCancelRequest
-	97,  // 196: contract.schedula.service.SchedulaService.EventWorkloadFetch:input_type -> contract.schedula.service.EventWorkloadFetchRequest
-	101, // 197: contract.schedula.service.SchedulaService.HolidayDelete:input_type -> contract.schedula.service.HolidayDeleteRequest
-	34,  // 198: contract.schedula.service.SchedulaService.TermFetch:input_type -> contract.schedula.service.TermFetchRequest
-	36,  // 199: contract.schedula.service.SchedulaService.HolidayFetch:input_type -> contract.schedula.service.HolidayFetchRequest
-	92,  // 200: contract.schedula.service.SchedulaService.EventRemote:input_type -> contract.schedula.service.EventRemoteRequest
-	16,  // 201: contract.schedula.service.SchedulaService.FeedbackStatusFetch:input_type -> contract.schedula.service.FeedbackStatusFetchRequest
-	18,  // 202: contract.schedula.service.SchedulaService.FeedbackSubmit:input_type -> contract.schedula.service.FeedbackSubmitRequest
-	21,  // 203: contract.schedula.service.SchedulaService.FeedbackFetch:input_type -> contract.schedula.service.FeedbackFetchRequest
-	1,   // 204: contract.schedula.service.SchedulaService.CyclesFetch:input_type -> contract.schedula.service.CyclesFetchRequest
-	10,  // 205: contract.schedula.service.SchedulaService.CyclePlan:input_type -> contract.schedula.service.CyclePlanRequest
-	13,  // 206: contract.schedula.service.SchedulaService.CycleAssign:input_type -> contract.schedula.service.CycleAssignRequest
-	134, // 207: contract.schedula.service.SchedulaService.GroupWeekUnplace:input_type -> contract.schedula.service.GroupWeekUnplaceRequest
-	113, // 208: contract.schedula.service.SchedulaService.CoursePlanDelete:input_type -> contract.schedula.service.CoursePlanDeleteRequest
-	72,  // 209: contract.schedula.service.SchedulaService.WorkloadDelete:input_type -> contract.schedula.service.WorkloadDeleteRequest
-	136, // 210: contract.schedula.service.SchedulaService.SubjectDelete:input_type -> contract.schedula.service.SubjectDeleteRequest
-	25,  // 211: contract.schedula.service.SchedulaService.ScheduleFetch:output_type -> contract.schedula.service.ScheduleFetchResponse
-	27,  // 212: contract.schedula.service.SchedulaService.CalendarEventFetch:output_type -> contract.schedula.service.CalendarEventFetchResponse
-	30,  // 213: contract.schedula.service.SchedulaService.PublicScheduleFetch:output_type -> contract.schedula.service.PublicScheduleFetchResponse
-	33,  // 214: contract.schedula.service.SchedulaService.CatalogFetch:output_type -> contract.schedula.service.CatalogFetchResponse
-	39,  // 215: contract.schedula.service.SchedulaService.CatalogSave:output_type -> contract.schedula.service.CatalogSaveResponse
-	41,  // 216: contract.schedula.service.SchedulaService.SubjectImportPreview:output_type -> contract.schedula.service.SubjectImportPreviewResponse
-	43,  // 217: contract.schedula.service.SchedulaService.RoomImportPreview:output_type -> contract.schedula.service.RoomImportPreviewResponse
-	46,  // 218: contract.schedula.service.SchedulaService.EventSave:output_type -> contract.schedula.service.EventSaveResponse
-	48,  // 219: contract.schedula.service.SchedulaService.CompletenessFetch:output_type -> contract.schedula.service.CompletenessFetchResponse
-	50,  // 220: contract.schedula.service.SchedulaService.EventCheckFetch:output_type -> contract.schedula.service.EventCheckFetchResponse
-	52,  // 221: contract.schedula.service.SchedulaService.EventPublish:output_type -> contract.schedula.service.EventPublishResponse
-	54,  // 222: contract.schedula.service.SchedulaService.SlotsFetch:output_type -> contract.schedula.service.SlotsFetchResponse
-	56,  // 223: contract.schedula.service.SchedulaService.ChangeCreate:output_type -> contract.schedula.service.ChangeCreateResponse
-	58,  // 224: contract.schedula.service.SchedulaService.ChangeDecide:output_type -> contract.schedula.service.ChangeDecideResponse
-	60,  // 225: contract.schedula.service.SchedulaService.ChangeHistoryFetch:output_type -> contract.schedula.service.ChangeHistoryFetchResponse
-	62,  // 226: contract.schedula.service.SchedulaService.ChangeQueueFetch:output_type -> contract.schedula.service.ChangeQueueFetchResponse
-	64,  // 227: contract.schedula.service.SchedulaService.ChangeOptionsFetch:output_type -> contract.schedula.service.ChangeOptionsFetchResponse
-	108, // 228: contract.schedula.service.SchedulaService.CoursePlanFetch:output_type -> contract.schedula.service.CoursePlanFetchResponse
-	110, // 229: contract.schedula.service.SchedulaService.FacultySave:output_type -> contract.schedula.service.FacultySaveResponse
-	112, // 230: contract.schedula.service.SchedulaService.CoursePlanSave:output_type -> contract.schedula.service.CoursePlanSaveResponse
-	112, // 231: contract.schedula.service.SchedulaService.CoursePlanPreview:output_type -> contract.schedula.service.CoursePlanSaveResponse
-	69,  // 232: contract.schedula.service.SchedulaService.WorkloadFetch:output_type -> contract.schedula.service.WorkloadFetchResponse
-	71,  // 233: contract.schedula.service.SchedulaService.WorkloadSave:output_type -> contract.schedula.service.WorkloadSaveResponse
-	119, // 234: contract.schedula.service.SchedulaService.GroupWeekFetch:output_type -> contract.schedula.service.GroupWeekFetchResponse
-	129, // 235: contract.schedula.service.SchedulaService.DepartmentBoardFetch:output_type -> contract.schedula.service.DepartmentBoardFetchResponse
-	140, // 236: contract.schedula.service.SchedulaService.DepartmentMakeup:output_type -> contract.schedula.service.DepartmentMakeupResponse
-	133, // 237: contract.schedula.service.SchedulaService.DepartmentAssign:output_type -> contract.schedula.service.DepartmentAssignResponse
-	122, // 238: contract.schedula.service.SchedulaService.DepartmentRoomSave:output_type -> contract.schedula.service.DepartmentRoomSaveResponse
-	124, // 239: contract.schedula.service.SchedulaService.DepartmentRoomReplace:output_type -> contract.schedula.service.DepartmentRoomReplaceResponse
-	78,  // 240: contract.schedula.service.SchedulaService.WorkloadGridFetch:output_type -> contract.schedula.service.WorkloadGridFetchResponse
-	80,  // 241: contract.schedula.service.SchedulaService.WorkloadPlace:output_type -> contract.schedula.service.WorkloadPlaceResponse
-	83,  // 242: contract.schedula.service.SchedulaService.LectureHallsFetch:output_type -> contract.schedula.service.LectureHallsFetchResponse
-	87,  // 243: contract.schedula.service.SchedulaService.WorkloadUnplace:output_type -> contract.schedula.service.WorkloadUnplaceResponse
-	89,  // 244: contract.schedula.service.SchedulaService.EventMove:output_type -> contract.schedula.service.EventMoveResponse
-	91,  // 245: contract.schedula.service.SchedulaService.EventCancel:output_type -> contract.schedula.service.EventCancelResponse
-	98,  // 246: contract.schedula.service.SchedulaService.EventWorkloadFetch:output_type -> contract.schedula.service.EventWorkloadFetchResponse
-	102, // 247: contract.schedula.service.SchedulaService.HolidayDelete:output_type -> contract.schedula.service.HolidayDeleteResponse
-	35,  // 248: contract.schedula.service.SchedulaService.TermFetch:output_type -> contract.schedula.service.TermFetchResponse
-	37,  // 249: contract.schedula.service.SchedulaService.HolidayFetch:output_type -> contract.schedula.service.HolidayFetchResponse
-	95,  // 250: contract.schedula.service.SchedulaService.EventRemote:output_type -> contract.schedula.service.EventRemoteResponse
-	17,  // 251: contract.schedula.service.SchedulaService.FeedbackStatusFetch:output_type -> contract.schedula.service.FeedbackStatusFetchResponse
-	19,  // 252: contract.schedula.service.SchedulaService.FeedbackSubmit:output_type -> contract.schedula.service.FeedbackSubmitResponse
-	23,  // 253: contract.schedula.service.SchedulaService.FeedbackFetch:output_type -> contract.schedula.service.FeedbackFetchResponse
-	2,   // 254: contract.schedula.service.SchedulaService.CyclesFetch:output_type -> contract.schedula.service.CyclesFetchResponse
-	11,  // 255: contract.schedula.service.SchedulaService.CyclePlan:output_type -> contract.schedula.service.CyclePlanResponse
-	15,  // 256: contract.schedula.service.SchedulaService.CycleAssign:output_type -> contract.schedula.service.CycleAssignResponse
-	135, // 257: contract.schedula.service.SchedulaService.GroupWeekUnplace:output_type -> contract.schedula.service.GroupWeekUnplaceResponse
-	114, // 258: contract.schedula.service.SchedulaService.CoursePlanDelete:output_type -> contract.schedula.service.CoursePlanDeleteResponse
-	73,  // 259: contract.schedula.service.SchedulaService.WorkloadDelete:output_type -> contract.schedula.service.WorkloadDeleteResponse
-	137, // 260: contract.schedula.service.SchedulaService.SubjectDelete:output_type -> contract.schedula.service.SubjectDeleteResponse
-	211, // [211:261] is the sub-list for method output_type
-	161, // [161:211] is the sub-list for method input_type
-	161, // [161:161] is the sub-list for extension type_name
-	161, // [161:161] is the sub-list for extension extendee
-	0,   // [0:161] is the sub-list for field type_name
+	141, // 126: contract.schedula.service.CoursePlanFetchResponse.plx_departments:type_name -> contract.schedula.service.PlxDepartmentMapping
+	103, // 127: contract.schedula.service.FacultySaveRequest.faculty:type_name -> contract.schedula.service.Faculty
+	103, // 128: contract.schedula.service.FacultySaveResponse.faculty:type_name -> contract.schedula.service.Faculty
+	104, // 129: contract.schedula.service.CoursePlanSaveRequest.plan:type_name -> contract.schedula.service.CoursePlan
+	104, // 130: contract.schedula.service.CoursePlanSaveRequest.second_plan:type_name -> contract.schedula.service.CoursePlan
+	104, // 131: contract.schedula.service.CoursePlanSaveResponse.plan:type_name -> contract.schedula.service.CoursePlan
+	104, // 132: contract.schedula.service.CoursePlanSaveResponse.second_plan:type_name -> contract.schedula.service.CoursePlan
+	75,  // 133: contract.schedula.service.GroupWeekFetchRequest.day:type_name -> contract.schedula.service.WorkloadDay
+	116, // 134: contract.schedula.service.GroupSlot.gaps:type_name -> contract.schedula.service.DayGap
+	146, // 135: contract.schedula.service.GroupSlot.date_blockers:type_name -> contract.schedula.service.GroupSlot.DateBlockersEntry
+	117, // 136: contract.schedula.service.GroupDay.slots:type_name -> contract.schedula.service.GroupSlot
+	152, // 137: contract.schedula.service.GroupDay.events:type_name -> contract.schedula.entity.Event
+	118, // 138: contract.schedula.service.GroupWeekFetchResponse.days:type_name -> contract.schedula.service.GroupDay
+	120, // 139: contract.schedula.service.DepartmentRoomSaveRequest.room:type_name -> contract.schedula.service.DepartmentRoom
+	116, // 140: contract.schedula.service.ResourceOption.gaps:type_name -> contract.schedula.service.DayGap
+	152, // 141: contract.schedula.service.DepartmentLesson.events:type_name -> contract.schedula.entity.Event
+	126, // 142: contract.schedula.service.DepartmentLesson.rooms:type_name -> contract.schedula.service.ResourceOption
+	126, // 143: contract.schedula.service.DepartmentLesson.instructors:type_name -> contract.schedula.service.ResourceOption
+	159, // 144: contract.schedula.service.BusyInterval.audiences:type_name -> contract.schedula.entity.Audience
+	147, // 145: contract.schedula.service.DepartmentBoardFetchResponse.terms:type_name -> contract.schedula.entity.Term
+	127, // 146: contract.schedula.service.DepartmentBoardFetchResponse.lessons:type_name -> contract.schedula.service.DepartmentLesson
+	151, // 147: contract.schedula.service.DepartmentBoardFetchResponse.rooms:type_name -> contract.schedula.entity.Room
+	150, // 148: contract.schedula.service.DepartmentBoardFetchResponse.instructors:type_name -> contract.schedula.entity.Instructor
+	128, // 149: contract.schedula.service.DepartmentBoardFetchResponse.occupied:type_name -> contract.schedula.service.BusyInterval
+	152, // 150: contract.schedula.service.DepartmentBoardFetchResponse.published_events:type_name -> contract.schedula.entity.Event
+	152, // 151: contract.schedula.service.DepartmentBoardFetchResponse.makeups:type_name -> contract.schedula.entity.Event
+	125, // 152: contract.schedula.service.DepartmentAssignRequest.board:type_name -> contract.schedula.service.DepartmentBoardFetchRequest
+	74,  // 153: contract.schedula.service.DepartmentAssignRequest.members:type_name -> contract.schedula.service.WorkloadRef
+	131, // 154: contract.schedula.service.DepartmentAssignRequest.rooms:type_name -> contract.schedula.service.ResourceSelection
+	131, // 155: contract.schedula.service.DepartmentAssignRequest.instructors:type_name -> contract.schedula.service.ResourceSelection
+	172, // 156: contract.schedula.service.DepartmentAssignRequest.visible_weeks:type_name -> contract.schedula.enum.Recurrence
+	153, // 157: contract.schedula.service.DepartmentAllocation.rooms:type_name -> contract.schedula.entity.RoomAllocation
+	132, // 158: contract.schedula.service.DepartmentAssignResponse.allocations:type_name -> contract.schedula.service.DepartmentAllocation
+	172, // 159: contract.schedula.service.DepartmentMakeupRequest.recurrence:type_name -> contract.schedula.enum.Recurrence
+	139, // 160: contract.schedula.service.DepartmentMakeupResponse.days:type_name -> contract.schedula.service.MakeupDay
+	141, // 161: contract.schedula.service.PlxDepartmentSaveRequest.mapping:type_name -> contract.schedula.service.PlxDepartmentMapping
+	141, // 162: contract.schedula.service.PlxDepartmentSaveResponse.mapping:type_name -> contract.schedula.service.PlxDepartmentMapping
+	14,  // 163: contract.schedula.service.CycleAssignResponse.DaysEntry.value:type_name -> contract.schedula.service.CycleResourceAssessment
+	24,  // 164: contract.schedula.service.SchedulaService.ScheduleFetch:input_type -> contract.schedula.service.ScheduleFetchRequest
+	26,  // 165: contract.schedula.service.SchedulaService.CalendarEventFetch:input_type -> contract.schedula.service.CalendarEventFetchRequest
+	29,  // 166: contract.schedula.service.SchedulaService.PublicScheduleFetch:input_type -> contract.schedula.service.PublicScheduleFetchRequest
+	32,  // 167: contract.schedula.service.SchedulaService.CatalogFetch:input_type -> contract.schedula.service.CatalogFetchRequest
+	38,  // 168: contract.schedula.service.SchedulaService.CatalogSave:input_type -> contract.schedula.service.CatalogSaveRequest
+	40,  // 169: contract.schedula.service.SchedulaService.SubjectImportPreview:input_type -> contract.schedula.service.ImportWorkbookRequest
+	40,  // 170: contract.schedula.service.SchedulaService.RoomImportPreview:input_type -> contract.schedula.service.ImportWorkbookRequest
+	45,  // 171: contract.schedula.service.SchedulaService.EventSave:input_type -> contract.schedula.service.EventSaveRequest
+	47,  // 172: contract.schedula.service.SchedulaService.CompletenessFetch:input_type -> contract.schedula.service.CompletenessFetchRequest
+	49,  // 173: contract.schedula.service.SchedulaService.EventCheckFetch:input_type -> contract.schedula.service.EventCheckFetchRequest
+	51,  // 174: contract.schedula.service.SchedulaService.EventPublish:input_type -> contract.schedula.service.EventPublishRequest
+	53,  // 175: contract.schedula.service.SchedulaService.SlotsFetch:input_type -> contract.schedula.service.SlotsFetchRequest
+	55,  // 176: contract.schedula.service.SchedulaService.ChangeCreate:input_type -> contract.schedula.service.ChangeCreateRequest
+	57,  // 177: contract.schedula.service.SchedulaService.ChangeDecide:input_type -> contract.schedula.service.ChangeDecideRequest
+	59,  // 178: contract.schedula.service.SchedulaService.ChangeHistoryFetch:input_type -> contract.schedula.service.ChangeHistoryFetchRequest
+	61,  // 179: contract.schedula.service.SchedulaService.ChangeQueueFetch:input_type -> contract.schedula.service.ChangeQueueFetchRequest
+	63,  // 180: contract.schedula.service.SchedulaService.ChangeOptionsFetch:input_type -> contract.schedula.service.ChangeOptionsFetchRequest
+	107, // 181: contract.schedula.service.SchedulaService.CoursePlanFetch:input_type -> contract.schedula.service.CoursePlanFetchRequest
+	109, // 182: contract.schedula.service.SchedulaService.FacultySave:input_type -> contract.schedula.service.FacultySaveRequest
+	111, // 183: contract.schedula.service.SchedulaService.CoursePlanSave:input_type -> contract.schedula.service.CoursePlanSaveRequest
+	111, // 184: contract.schedula.service.SchedulaService.CoursePlanPreview:input_type -> contract.schedula.service.CoursePlanSaveRequest
+	68,  // 185: contract.schedula.service.SchedulaService.WorkloadFetch:input_type -> contract.schedula.service.WorkloadFetchRequest
+	70,  // 186: contract.schedula.service.SchedulaService.WorkloadSave:input_type -> contract.schedula.service.WorkloadSaveRequest
+	115, // 187: contract.schedula.service.SchedulaService.GroupWeekFetch:input_type -> contract.schedula.service.GroupWeekFetchRequest
+	125, // 188: contract.schedula.service.SchedulaService.DepartmentBoardFetch:input_type -> contract.schedula.service.DepartmentBoardFetchRequest
+	138, // 189: contract.schedula.service.SchedulaService.DepartmentMakeup:input_type -> contract.schedula.service.DepartmentMakeupRequest
+	130, // 190: contract.schedula.service.SchedulaService.DepartmentAssign:input_type -> contract.schedula.service.DepartmentAssignRequest
+	121, // 191: contract.schedula.service.SchedulaService.DepartmentRoomSave:input_type -> contract.schedula.service.DepartmentRoomSaveRequest
+	123, // 192: contract.schedula.service.SchedulaService.DepartmentRoomReplace:input_type -> contract.schedula.service.DepartmentRoomReplaceRequest
+	77,  // 193: contract.schedula.service.SchedulaService.WorkloadGridFetch:input_type -> contract.schedula.service.WorkloadGridFetchRequest
+	79,  // 194: contract.schedula.service.SchedulaService.WorkloadPlace:input_type -> contract.schedula.service.WorkloadPlaceRequest
+	81,  // 195: contract.schedula.service.SchedulaService.LectureHallsFetch:input_type -> contract.schedula.service.LectureHallsFetchRequest
+	86,  // 196: contract.schedula.service.SchedulaService.WorkloadUnplace:input_type -> contract.schedula.service.WorkloadUnplaceRequest
+	88,  // 197: contract.schedula.service.SchedulaService.EventMove:input_type -> contract.schedula.service.EventMoveRequest
+	90,  // 198: contract.schedula.service.SchedulaService.EventCancel:input_type -> contract.schedula.service.EventCancelRequest
+	97,  // 199: contract.schedula.service.SchedulaService.EventWorkloadFetch:input_type -> contract.schedula.service.EventWorkloadFetchRequest
+	101, // 200: contract.schedula.service.SchedulaService.HolidayDelete:input_type -> contract.schedula.service.HolidayDeleteRequest
+	34,  // 201: contract.schedula.service.SchedulaService.TermFetch:input_type -> contract.schedula.service.TermFetchRequest
+	36,  // 202: contract.schedula.service.SchedulaService.HolidayFetch:input_type -> contract.schedula.service.HolidayFetchRequest
+	92,  // 203: contract.schedula.service.SchedulaService.EventRemote:input_type -> contract.schedula.service.EventRemoteRequest
+	16,  // 204: contract.schedula.service.SchedulaService.FeedbackStatusFetch:input_type -> contract.schedula.service.FeedbackStatusFetchRequest
+	18,  // 205: contract.schedula.service.SchedulaService.FeedbackSubmit:input_type -> contract.schedula.service.FeedbackSubmitRequest
+	21,  // 206: contract.schedula.service.SchedulaService.FeedbackFetch:input_type -> contract.schedula.service.FeedbackFetchRequest
+	1,   // 207: contract.schedula.service.SchedulaService.CyclesFetch:input_type -> contract.schedula.service.CyclesFetchRequest
+	10,  // 208: contract.schedula.service.SchedulaService.CyclePlan:input_type -> contract.schedula.service.CyclePlanRequest
+	13,  // 209: contract.schedula.service.SchedulaService.CycleAssign:input_type -> contract.schedula.service.CycleAssignRequest
+	134, // 210: contract.schedula.service.SchedulaService.GroupWeekUnplace:input_type -> contract.schedula.service.GroupWeekUnplaceRequest
+	113, // 211: contract.schedula.service.SchedulaService.CoursePlanDelete:input_type -> contract.schedula.service.CoursePlanDeleteRequest
+	72,  // 212: contract.schedula.service.SchedulaService.WorkloadDelete:input_type -> contract.schedula.service.WorkloadDeleteRequest
+	136, // 213: contract.schedula.service.SchedulaService.SubjectDelete:input_type -> contract.schedula.service.SubjectDeleteRequest
+	142, // 214: contract.schedula.service.SchedulaService.PlxDepartmentSave:input_type -> contract.schedula.service.PlxDepartmentSaveRequest
+	25,  // 215: contract.schedula.service.SchedulaService.ScheduleFetch:output_type -> contract.schedula.service.ScheduleFetchResponse
+	27,  // 216: contract.schedula.service.SchedulaService.CalendarEventFetch:output_type -> contract.schedula.service.CalendarEventFetchResponse
+	30,  // 217: contract.schedula.service.SchedulaService.PublicScheduleFetch:output_type -> contract.schedula.service.PublicScheduleFetchResponse
+	33,  // 218: contract.schedula.service.SchedulaService.CatalogFetch:output_type -> contract.schedula.service.CatalogFetchResponse
+	39,  // 219: contract.schedula.service.SchedulaService.CatalogSave:output_type -> contract.schedula.service.CatalogSaveResponse
+	41,  // 220: contract.schedula.service.SchedulaService.SubjectImportPreview:output_type -> contract.schedula.service.SubjectImportPreviewResponse
+	43,  // 221: contract.schedula.service.SchedulaService.RoomImportPreview:output_type -> contract.schedula.service.RoomImportPreviewResponse
+	46,  // 222: contract.schedula.service.SchedulaService.EventSave:output_type -> contract.schedula.service.EventSaveResponse
+	48,  // 223: contract.schedula.service.SchedulaService.CompletenessFetch:output_type -> contract.schedula.service.CompletenessFetchResponse
+	50,  // 224: contract.schedula.service.SchedulaService.EventCheckFetch:output_type -> contract.schedula.service.EventCheckFetchResponse
+	52,  // 225: contract.schedula.service.SchedulaService.EventPublish:output_type -> contract.schedula.service.EventPublishResponse
+	54,  // 226: contract.schedula.service.SchedulaService.SlotsFetch:output_type -> contract.schedula.service.SlotsFetchResponse
+	56,  // 227: contract.schedula.service.SchedulaService.ChangeCreate:output_type -> contract.schedula.service.ChangeCreateResponse
+	58,  // 228: contract.schedula.service.SchedulaService.ChangeDecide:output_type -> contract.schedula.service.ChangeDecideResponse
+	60,  // 229: contract.schedula.service.SchedulaService.ChangeHistoryFetch:output_type -> contract.schedula.service.ChangeHistoryFetchResponse
+	62,  // 230: contract.schedula.service.SchedulaService.ChangeQueueFetch:output_type -> contract.schedula.service.ChangeQueueFetchResponse
+	64,  // 231: contract.schedula.service.SchedulaService.ChangeOptionsFetch:output_type -> contract.schedula.service.ChangeOptionsFetchResponse
+	108, // 232: contract.schedula.service.SchedulaService.CoursePlanFetch:output_type -> contract.schedula.service.CoursePlanFetchResponse
+	110, // 233: contract.schedula.service.SchedulaService.FacultySave:output_type -> contract.schedula.service.FacultySaveResponse
+	112, // 234: contract.schedula.service.SchedulaService.CoursePlanSave:output_type -> contract.schedula.service.CoursePlanSaveResponse
+	112, // 235: contract.schedula.service.SchedulaService.CoursePlanPreview:output_type -> contract.schedula.service.CoursePlanSaveResponse
+	69,  // 236: contract.schedula.service.SchedulaService.WorkloadFetch:output_type -> contract.schedula.service.WorkloadFetchResponse
+	71,  // 237: contract.schedula.service.SchedulaService.WorkloadSave:output_type -> contract.schedula.service.WorkloadSaveResponse
+	119, // 238: contract.schedula.service.SchedulaService.GroupWeekFetch:output_type -> contract.schedula.service.GroupWeekFetchResponse
+	129, // 239: contract.schedula.service.SchedulaService.DepartmentBoardFetch:output_type -> contract.schedula.service.DepartmentBoardFetchResponse
+	140, // 240: contract.schedula.service.SchedulaService.DepartmentMakeup:output_type -> contract.schedula.service.DepartmentMakeupResponse
+	133, // 241: contract.schedula.service.SchedulaService.DepartmentAssign:output_type -> contract.schedula.service.DepartmentAssignResponse
+	122, // 242: contract.schedula.service.SchedulaService.DepartmentRoomSave:output_type -> contract.schedula.service.DepartmentRoomSaveResponse
+	124, // 243: contract.schedula.service.SchedulaService.DepartmentRoomReplace:output_type -> contract.schedula.service.DepartmentRoomReplaceResponse
+	78,  // 244: contract.schedula.service.SchedulaService.WorkloadGridFetch:output_type -> contract.schedula.service.WorkloadGridFetchResponse
+	80,  // 245: contract.schedula.service.SchedulaService.WorkloadPlace:output_type -> contract.schedula.service.WorkloadPlaceResponse
+	83,  // 246: contract.schedula.service.SchedulaService.LectureHallsFetch:output_type -> contract.schedula.service.LectureHallsFetchResponse
+	87,  // 247: contract.schedula.service.SchedulaService.WorkloadUnplace:output_type -> contract.schedula.service.WorkloadUnplaceResponse
+	89,  // 248: contract.schedula.service.SchedulaService.EventMove:output_type -> contract.schedula.service.EventMoveResponse
+	91,  // 249: contract.schedula.service.SchedulaService.EventCancel:output_type -> contract.schedula.service.EventCancelResponse
+	98,  // 250: contract.schedula.service.SchedulaService.EventWorkloadFetch:output_type -> contract.schedula.service.EventWorkloadFetchResponse
+	102, // 251: contract.schedula.service.SchedulaService.HolidayDelete:output_type -> contract.schedula.service.HolidayDeleteResponse
+	35,  // 252: contract.schedula.service.SchedulaService.TermFetch:output_type -> contract.schedula.service.TermFetchResponse
+	37,  // 253: contract.schedula.service.SchedulaService.HolidayFetch:output_type -> contract.schedula.service.HolidayFetchResponse
+	95,  // 254: contract.schedula.service.SchedulaService.EventRemote:output_type -> contract.schedula.service.EventRemoteResponse
+	17,  // 255: contract.schedula.service.SchedulaService.FeedbackStatusFetch:output_type -> contract.schedula.service.FeedbackStatusFetchResponse
+	19,  // 256: contract.schedula.service.SchedulaService.FeedbackSubmit:output_type -> contract.schedula.service.FeedbackSubmitResponse
+	23,  // 257: contract.schedula.service.SchedulaService.FeedbackFetch:output_type -> contract.schedula.service.FeedbackFetchResponse
+	2,   // 258: contract.schedula.service.SchedulaService.CyclesFetch:output_type -> contract.schedula.service.CyclesFetchResponse
+	11,  // 259: contract.schedula.service.SchedulaService.CyclePlan:output_type -> contract.schedula.service.CyclePlanResponse
+	15,  // 260: contract.schedula.service.SchedulaService.CycleAssign:output_type -> contract.schedula.service.CycleAssignResponse
+	135, // 261: contract.schedula.service.SchedulaService.GroupWeekUnplace:output_type -> contract.schedula.service.GroupWeekUnplaceResponse
+	114, // 262: contract.schedula.service.SchedulaService.CoursePlanDelete:output_type -> contract.schedula.service.CoursePlanDeleteResponse
+	73,  // 263: contract.schedula.service.SchedulaService.WorkloadDelete:output_type -> contract.schedula.service.WorkloadDeleteResponse
+	137, // 264: contract.schedula.service.SchedulaService.SubjectDelete:output_type -> contract.schedula.service.SubjectDeleteResponse
+	143, // 265: contract.schedula.service.SchedulaService.PlxDepartmentSave:output_type -> contract.schedula.service.PlxDepartmentSaveResponse
+	215, // [215:266] is the sub-list for method output_type
+	164, // [164:215] is the sub-list for method input_type
+	164, // [164:164] is the sub-list for extension type_name
+	164, // [164:164] is the sub-list for extension extendee
+	0,   // [0:164] is the sub-list for field type_name
 }
 
 func init() { file_schedula_service_schedula_service_proto_init() }
@@ -10721,7 +10922,7 @@ func file_schedula_service_schedula_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schedula_service_schedula_service_proto_rawDesc), len(file_schedula_service_schedula_service_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   143,
+			NumMessages:   146,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

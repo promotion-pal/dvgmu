@@ -6,6 +6,7 @@ import { createServer } from "vite";
 import type * as entities from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type * as enums from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type * as service from "@fesmu/contract/schedula/service/schedula.service_pb";
+import type * as departments from "../src/shared/config/departments.ts";
 import type * as plxPlan from "../src/widgets/schedula/schedula-plx-plan.utils.ts";
 import type * as plx from "../src/widgets/schedula/schedula-plx.utils.ts";
 
@@ -16,8 +17,10 @@ const vite = await createServer({
 after(() => vite.close());
 const { SubjectSchema } = await vite.ssrLoadModule("@fesmu/contract/schedula/entity/schedule.entity_pb") as typeof entities;
 const { EventType, PeriodType } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb") as typeof enums;
-const { CoursePlanSchema } = await vite.ssrLoadModule("@fesmu/contract/schedula/service/schedula.service_pb") as typeof service;
-const { availablePlxSemesters, conflictingElectiveLines, freePlanSemesters, mergePlxLines, planDates, planDiscipline, plxPlanChanges, plxPlanLines, plxSemesterHours } =
+const { CoursePlanSchema, PlxDepartmentMappingSchema } = await vite.ssrLoadModule("@fesmu/contract/schedula/service/schedula.service_pb") as typeof service;
+const { TEACHING_DEPARTMENT_OPTIONS: mdm } = await vite.ssrLoadModule("/src/shared/config/departments.ts") as typeof departments;
+const { availablePlxSemesters, conflictingElectiveLines, freePlanSemesters, mergePlxLines, planDates, planDiscipline,
+    plxDepartmentGroups, plxPlanChanges, plxPlanLines, plxSemesterHours, selectPlanDepartment } =
     await vite.ssrLoadModule("/src/widgets/schedula/schedula-plx-plan.utils.ts") as typeof plxPlan;
 const { parsePlx, readPlxFile } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-plx.utils.ts") as typeof plx;
 
@@ -58,6 +61,8 @@ test("PLX import uses existing catalog ownership to disambiguate equal MDM depar
     const [unmapped] = plxPlanLines([], [oldHours], [], departments, electives);
     assert.equal(unmapped.departmentId, 0);
     assert.equal(unmapped.subjectId, "");
+    const [suggestion] = plxDepartmentGroups([unmapped], [], departments);
+    assert.deepEqual(suggestion.choices.map(c => c.value), [46, 12]);
 });
 
 test("PLX matches the catalog by discipline and the same department designation as the Excel map", () => {
@@ -77,6 +82,79 @@ test("PLX matches the catalog by discipline and the same department designation 
     const [unknown] = plxPlanLines([], [{ ...hours, departmentAbbreviation: "НЕИЗВЕСТНАЯ" }], [subject, sameNameElsewhere], departments, []);
     assert.equal(unknown.subjectId, "");
     assert.equal(unknown.departmentId, 0);
+});
+
+test("онкология предлагается для обеих строк PLX, выбор уточняет дисциплину только на выбранной кафедре", () => {
+    const source = { ...oldHours, departmentNumber: "48", departmentAbbreviation: "ОСКХиЭДПО",
+        department: "Онкология с курсом хирургии и эндоскопии ДПО", name: "Онкология, лучевая терапия" };
+    const subject = create(SubjectSchema, { id: "oncology", departmentId: 29, name: "ОНКОЛОГИЯ,  лучевая терапия" });
+    const subjects = [subject, create(SubjectSchema, { id: "other", departmentId: 30, name: source.name })];
+    const [lecture, practice] = plxPlanLines([], [{ ...source, type: EventType.LECTURE }, { ...source, sourceKey: "practice" }], subjects, mdm, []);
+    assert.equal(lecture.departmentId, 0);
+    assert.equal(lecture.subjectId, "");
+    const [suggestion] = plxDepartmentGroups([lecture, practice], subjects, mdm);
+    assert.deepEqual(suggestion.choices.map(c => c.value), [29]);
+    assert.equal(suggestion.lines.size, 2);
+    const selected = selectPlanDepartment(lecture, 29, subjects);
+    assert.equal(selected.subjectId, subject.id);
+    assert.equal(selectPlanDepartment(selected, 25, subjects).subjectId, "");
+    assert.equal(selectPlanDepartment(lecture, 29, [...subjects, { ...subject, id: "duplicate" }]).subjectId, "");
+    const [existing] = plxPlanLines([{ ...oldLine, id: source.sourceKey }], [source], subjects, mdm, []);
+    assert.equal(existing.departmentId, oldLine.departmentId);
+    assert.deepEqual(plxDepartmentGroups([existing, selected], subjects, mdm), []);
+});
+
+test("при двух кодах сначала предлагается кафедра с дисциплинами, без автоматического выбора", () => {
+    const source = { ...oldHours, departmentNumber: "16", departmentAbbreviation: "ФТСКЭ",
+        department: "Факультетская терапия с курсом эндокринологии" };
+    const subjects = [create(SubjectSchema, { id: "therapy", departmentId: 126, name: "Терапия" }), oldSubject];
+    const lines = plxPlanLines([], [source, { ...source, department: "", sourceKey: "empty" },
+        { ...source, department: "Онкология с курсом неизвестного профиля", sourceKey: "unknown" }], subjects, mdm, []);
+    const groups = plxDepartmentGroups(lines, subjects, mdm);
+    assert.deepEqual(groups.map(g => g.source.sourceKey), [source.sourceKey, "unknown"]);
+    const suggestions = groups.filter(group => group.choices.length);
+    assert.equal(suggestions.length, 1);
+    assert.equal(suggestions[0].lines.size, 1);
+    assert.deepEqual(suggestions[0].choices.map(c => [c.value, c.count]), [[126, 1], [25, 0]]);
+    assert.equal(selectPlanDepartment(lines[0], 126, subjects).subjectId, "");
+    assert.ok(lines.every(line => !line.departmentId && !line.subjectId));
+});
+
+test("закрепление действует для новых планов при совпадении номера, сокращения и названия PLX", () => {
+    const source = { ...oldHours, departmentNumber: "48", departmentAbbreviation: "ОСКХиЭДПО",
+        department: "Онкология с курсом хирургии и эндоскопии ДПО", name: "Онкология, лучевая терапия" };
+    const mapping = create(PlxDepartmentMappingSchema, { number: "48", abbreviation: "оскхиэдпо",
+        name: " Онкология  С КУРСОМ хирургии и эндоскопии ДПО ", departmentId: 29, revision: 1 });
+    const subject = create(SubjectSchema, { id: "oncology", departmentId: 29, name: source.name });
+    const [lecture, practice, renamed, renumbered, changed] = plxPlanLines([], [
+        { ...source, type: EventType.LECTURE }, { ...source, sourceKey: "practice", name: "Другая дисциплина" },
+        { ...source, sourceKey: "new", department: "Другая кафедра" }, { ...source, sourceKey: "number", departmentNumber: "47" },
+        { ...source, sourceKey: "short", departmentAbbreviation: "ДРУГАЯ" },
+    ], [subject], mdm, [], [mapping]);
+    assert.equal(lecture.subjectId, subject.id);
+    assert.equal(lecture.pinnedDepartmentId, 29);
+    assert.equal(practice.departmentId, 29);
+    assert.equal(practice.subjectId, "");
+    assert.ok([renamed, renumbered, changed].every(line => !line.departmentId && !line.subjectId));
+    const [unavailable] = plxPlanLines([], [source], [subject], mdm, [], [{ ...mapping, departmentId: 99999 }]);
+    assert.equal(unavailable.departmentId, 0);
+    const [existing] = plxPlanLines([{ ...oldLine, id: source.sourceKey }], [source], [subject], mdm, [], [mapping]);
+    assert.equal(existing.departmentId, oldLine.departmentId);
+    assert.equal(existing.subjectId, oldLine.subjectId);
+    assert.equal(existing.pinnedDepartmentId, undefined);
+});
+
+test("при совпадении названий кафедр закреплённый код не получает чужую дисциплину", () => {
+    const source = { ...oldHours, departmentNumber: "2", departmentAbbreviation: "ГТ", department: "Госпитальная терапия" };
+    const mapping = create(PlxDepartmentMappingSchema, { number: "2", abbreviation: "ГТ", name: source.department, departmentId: 110 });
+    const subjects = [create(SubjectSchema, { id: "other", name: source.name, departmentId: 5 })];
+    const [line] = plxPlanLines([], [source], subjects, mdm, [], [mapping]);
+    assert.equal(line.departmentId, 110);
+    assert.equal(line.subjectId, "");
+    assert.deepEqual(plxDepartmentGroups([line], subjects, mdm), []);
+    const [reset] = plxPlanLines([], [source], subjects, mdm, [], []);
+    assert.equal(reset.departmentId, 5);
+    assert.equal(reset.subjectId, "other");
 });
 
 test("changing an elective removes the previously imported alternative and flags a legacy manual alternative", () => {

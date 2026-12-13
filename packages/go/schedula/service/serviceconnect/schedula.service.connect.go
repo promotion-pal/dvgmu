@@ -183,6 +183,9 @@ const (
 	// SchedulaServiceSubjectDeleteProcedure is the fully-qualified name of the SchedulaService's
 	// SubjectDelete RPC.
 	SchedulaServiceSubjectDeleteProcedure = "/contract.schedula.service.SchedulaService/SubjectDelete"
+	// SchedulaServicePlxDepartmentSaveProcedure is the fully-qualified name of the SchedulaService's
+	// PlxDepartmentSave RPC.
+	SchedulaServicePlxDepartmentSaveProcedure = "/contract.schedula.service.SchedulaService/PlxDepartmentSave"
 )
 
 // SchedulaServiceClient is a client for the contract.schedula.service.SchedulaService service.
@@ -237,6 +240,7 @@ type SchedulaServiceClient interface {
 	CoursePlanDelete(context.Context, *connect.Request[service.CoursePlanDeleteRequest]) (*connect.Response[service.CoursePlanDeleteResponse], error)
 	WorkloadDelete(context.Context, *connect.Request[service.WorkloadDeleteRequest]) (*connect.Response[service.WorkloadDeleteResponse], error)
 	SubjectDelete(context.Context, *connect.Request[service.SubjectDeleteRequest]) (*connect.Response[service.SubjectDeleteResponse], error)
+	PlxDepartmentSave(context.Context, *connect.Request[service.PlxDepartmentSaveRequest]) (*connect.Response[service.PlxDepartmentSaveResponse], error)
 }
 
 // NewSchedulaServiceClient constructs a client for the contract.schedula.service.SchedulaService
@@ -550,6 +554,12 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(schedulaServiceMethods.ByName("SubjectDelete")),
 			connect.WithClientOptions(opts...),
 		),
+		plxDepartmentSave: connect.NewClient[service.PlxDepartmentSaveRequest, service.PlxDepartmentSaveResponse](
+			httpClient,
+			baseURL+SchedulaServicePlxDepartmentSaveProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("PlxDepartmentSave")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -605,6 +615,7 @@ type schedulaServiceClient struct {
 	coursePlanDelete      *connect.Client[service.CoursePlanDeleteRequest, service.CoursePlanDeleteResponse]
 	workloadDelete        *connect.Client[service.WorkloadDeleteRequest, service.WorkloadDeleteResponse]
 	subjectDelete         *connect.Client[service.SubjectDeleteRequest, service.SubjectDeleteResponse]
+	plxDepartmentSave     *connect.Client[service.PlxDepartmentSaveRequest, service.PlxDepartmentSaveResponse]
 }
 
 // ScheduleFetch calls contract.schedula.service.SchedulaService.ScheduleFetch.
@@ -857,6 +868,11 @@ func (c *schedulaServiceClient) SubjectDelete(ctx context.Context, req *connect.
 	return c.subjectDelete.CallUnary(ctx, req)
 }
 
+// PlxDepartmentSave calls contract.schedula.service.SchedulaService.PlxDepartmentSave.
+func (c *schedulaServiceClient) PlxDepartmentSave(ctx context.Context, req *connect.Request[service.PlxDepartmentSaveRequest]) (*connect.Response[service.PlxDepartmentSaveResponse], error) {
+	return c.plxDepartmentSave.CallUnary(ctx, req)
+}
+
 // SchedulaServiceHandler is an implementation of the contract.schedula.service.SchedulaService
 // service.
 type SchedulaServiceHandler interface {
@@ -910,6 +926,7 @@ type SchedulaServiceHandler interface {
 	CoursePlanDelete(context.Context, *connect.Request[service.CoursePlanDeleteRequest]) (*connect.Response[service.CoursePlanDeleteResponse], error)
 	WorkloadDelete(context.Context, *connect.Request[service.WorkloadDeleteRequest]) (*connect.Response[service.WorkloadDeleteResponse], error)
 	SubjectDelete(context.Context, *connect.Request[service.SubjectDeleteRequest]) (*connect.Response[service.SubjectDeleteResponse], error)
+	PlxDepartmentSave(context.Context, *connect.Request[service.PlxDepartmentSaveRequest]) (*connect.Response[service.PlxDepartmentSaveResponse], error)
 }
 
 // NewSchedulaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -1219,6 +1236,12 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		connect.WithSchema(schedulaServiceMethods.ByName("SubjectDelete")),
 		connect.WithHandlerOptions(opts...),
 	)
+	schedulaServicePlxDepartmentSaveHandler := connect.NewUnaryHandler(
+		SchedulaServicePlxDepartmentSaveProcedure,
+		svc.PlxDepartmentSave,
+		connect.WithSchema(schedulaServiceMethods.ByName("PlxDepartmentSave")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.schedula.service.SchedulaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SchedulaServiceScheduleFetchProcedure:
@@ -1321,6 +1344,8 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceWorkloadDeleteHandler.ServeHTTP(w, r)
 		case SchedulaServiceSubjectDeleteProcedure:
 			schedulaServiceSubjectDeleteHandler.ServeHTTP(w, r)
+		case SchedulaServicePlxDepartmentSaveProcedure:
+			schedulaServicePlxDepartmentSaveHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1528,4 +1553,8 @@ func (UnimplementedSchedulaServiceHandler) WorkloadDelete(context.Context, *conn
 
 func (UnimplementedSchedulaServiceHandler) SubjectDelete(context.Context, *connect.Request[service.SubjectDeleteRequest]) (*connect.Response[service.SubjectDeleteResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.SubjectDelete is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) PlxDepartmentSave(context.Context, *connect.Request[service.PlxDepartmentSaveRequest]) (*connect.Response[service.PlxDepartmentSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.PlxDepartmentSave is not implemented"))
 }

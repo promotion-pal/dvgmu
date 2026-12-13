@@ -1,9 +1,9 @@
 import { EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
-import type { CoursePlan } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import type { CoursePlan, PlxDepartmentMapping } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import type { Subject, Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type { PlxHours, PlxOption, PlxPlan, PlxSemester } from "./schedula-plx.utils";
 import { addDays } from "./schedula.utils";
-import { sourceDepartmentChoices } from "./schedula-subject-import.utils";
+import { sourceDepartmentChoices, sourceDepartmentKey } from "./schedula-subject-import.utils";
 
 type PlanTerm = Pick<Term, "academicYear" | "dateFrom" | "dateTo">;
 
@@ -52,6 +52,7 @@ export type PlanLine = {
     plannedHours: string;
     hoursPerClass: string;
     source?: PlxHours;
+    pinnedDepartmentId?: number;
 };
 
 function normalizedName(name: string) {
@@ -70,22 +71,74 @@ function otherVariants(options: PlxOption[], chosen: Set<string>) {
     });
 }
 
-export function plxPlanLines(current: PlanLine[], hours: PlxHours[], subjects: Subject[], departments: { value: number; label: string }[], electives: PlxOption[]) {
+type Department = { value: number; label: string };
+
+export function plxDepartmentSource(row: PlxHours) {
+    return { number: row.departmentNumber ?? "", abbreviation: row.departmentAbbreviation ?? "", name: row.department };
+}
+
+function mappingKey(source: ReturnType<typeof plxDepartmentSource>) {
+    return [source.number, source.abbreviation, source.name].map(value => value.toLowerCase().replace(/ё/g, "е").trim().replace(/\s+/g, " ")).join("\n");
+}
+
+function plxDepartments(row: PlxHours, departments: Department[]) {
+    const fromAbbreviation = row.departmentNumber && row.departmentAbbreviation ? sourceDepartmentChoices({
+        department: row.departmentAbbreviation, departmentCode: row.departmentNumber,
+    }, departments) : [];
+    return fromAbbreviation.length ? fromAbbreviation
+        : sourceDepartmentChoices({ department: row.department, departmentCode: "" }, departments);
+}
+
+const suggestedNames = new Map([
+    ["онкология с курсом хирургии и эндоскопии дпо", "онкологии"],
+    ["факультетская терапия с курсом эндокринологии", "факультетской и поликлинической терапии с курсом эндокринологии"],
+]);
+
+export function plxDepartmentGroups(lines: PlanLine[], subjects: Subject[], departments: Department[]) {
+    const groups = new Map<string, { source: PlxHours; lines: Set<PlanLine> }>();
+    for (const line of lines) {
+        const row = line.source;
+        if (!row?.department || line.departmentId || line.subjectId) continue;
+        const key = mappingKey(plxDepartmentSource(row));
+        const group = groups.get(key) ?? { source: row, lines: new Set<PlanLine>() };
+        group.lines.add(line);
+        groups.set(key, group);
+    }
+    return [...groups].map(([key, group]) => {
+        const exact = plxDepartments(group.source, departments);
+        const name = suggestedNames.get(sourceDepartmentKey({ department: group.source.department, departmentCode: "" }));
+        const options = !exact.length && name ? sourceDepartmentChoices({ department: name, departmentCode: "" }, departments) : exact;
+        const choices = options.map(option => ({
+            ...option, count: subjects.filter(s => s.departmentId === option.value).length,
+        })).sort((a, b) => Number(!!b.count) - Number(!!a.count));
+        return { key, ...group, choices };
+    });
+}
+
+function matchingSubject(row: PlxHours, subjects: Subject[], departmentIds: Set<number>) {
+    const name = normalizedName(row.name);
+    const matches = subjects.filter(s => departmentIds.has(s.departmentId) && normalizedName(s.name) === name);
+    return matches.length === 1 ? matches[0] : undefined;
+}
+
+export function selectPlanDepartment(line: PlanLine, departmentId: number, subjects: Subject[]): PlanLine {
+    if (line.departmentId === departmentId) return line;
+    const subject = line.source && matchingSubject(line.source, subjects, new Set([departmentId]));
+    return { ...line, departmentId, subjectId: subject?.id ?? "", instructorId: "" };
+}
+
+export function plxPlanLines(current: PlanLine[], hours: PlxHours[], subjects: Subject[], departments: Department[], electives: PlxOption[],
+    mappings: PlxDepartmentMapping[] = []) {
+    const pinned = new Map(mappings.filter(m => departments.some(d => d.value === m.departmentId)).map(m => [mappingKey(m), m.departmentId]));
     const replaced = new Set(otherVariants(electives, new Set(hours.map(line => line.sourceKey))).map(row => row.sourceKey));
     const lines = current.filter(line => !replaced.has(line.id));
     for (const row of hours) {
-        const fromAbbreviation = row.departmentNumber && row.departmentAbbreviation ? sourceDepartmentChoices({
-            department: row.departmentAbbreviation, departmentCode: row.departmentNumber,
-        }, departments) : [];
-        const matchingDepartments = fromAbbreviation.length ? fromAbbreviation
-            : sourceDepartmentChoices({ department: row.department, departmentCode: "" }, departments);
-        const departmentChoices = new Set(matchingDepartments.map(d => d.value));
-        const normalizedSubject = normalizedName(row.name);
-        const subjectChoices = subjects.filter(s => departmentChoices.has(s.departmentId) && normalizedName(s.name) === normalizedSubject);
-        const subject = subjectChoices.length === 1 ? subjectChoices[0] : undefined;
+        const pinnedDepartmentId = pinned.get(mappingKey(plxDepartmentSource(row)));
+        const departmentChoices = new Set(pinnedDepartmentId ? [pinnedDepartmentId] : plxDepartments(row, departments).map(d => d.value));
+        const subject = matchingSubject(row, subjects, departmentChoices);
         const departmentId = subject?.departmentId ?? (departmentChoices.size === 1 ? [...departmentChoices][0] : 0);
         const incoming: PlanLine = {
-            id: row.sourceKey, source: row, subjectId: subject?.id ?? "",
+            id: row.sourceKey, source: row, subjectId: subject?.id ?? "", pinnedDepartmentId,
             departmentId, type: row.type, subgroup: "", plannedHours: String(row.plannedHours), hoursPerClass: "",
         };
         let matches = lines.filter(line => !line.source && line.id === row.sourceKey);

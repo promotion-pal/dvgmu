@@ -57,6 +57,7 @@ service SchedulaService {
   rpc CoursePlanDelete(CoursePlanDeleteRequest) returns (CoursePlanDeleteResponse);
   rpc WorkloadDelete(WorkloadDeleteRequest) returns (WorkloadDeleteResponse);
   rpc SubjectDelete(SubjectDeleteRequest) returns (SubjectDeleteResponse);
+  rpc PlxDepartmentSave(PlxDepartmentSaveRequest) returns (PlxDepartmentSaveResponse);
 }
 
 message CyclesFetchRequest {
@@ -795,6 +796,7 @@ message CoursePlanFetchResponse {
   repeated Faculty faculties = 1;
   repeated CoursePlan plans = 2;
   bool can_manage = 3;
+  repeated PlxDepartmentMapping plx_departments = 4;
 }
 message FacultySaveRequest { Faculty faculty = 1; }
 message FacultySaveResponse { Faculty faculty = 1; }
@@ -969,4 +971,21 @@ message DepartmentMakeupResponse {
   repeated MakeupDay days = 2;
   string confirmation = 3;
   int32 duration_minutes = 4;
+}
+
+message PlxDepartmentMapping {
+  string number = 1;
+  string abbreviation = 2;
+  string name = 3;
+  int32 department_id = 4;
+  int32 revision = 5;
+}
+
+message PlxDepartmentSaveRequest {
+  PlxDepartmentMapping mapping = 1;
+  bool remove = 2;
+}
+
+message PlxDepartmentSaveResponse {
+  PlxDepartmentMapping mapping = 1;
 }
