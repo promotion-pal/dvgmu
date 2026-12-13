@@ -11,7 +11,11 @@ test("department makeup preview uses the selected semester week, duration and in
         terms: [{ id: "term", name: "Осенний семестр", dateFrom: "2026-09-01", dateTo: "2026-12-31" }],
         instructors: [{ id: "teacher", name: "Преподаватель" }],
         rooms: [{ id: "room", name: "Аудитория №201" }],
-        lessons: [], publishedEvents: [], makeups: [], academicDurations: [45, 100, 145, 185, 255],
+        lessons: [], publishedEvents: [], academicDurations: [45, 100, 145, 185, 255],
+        makeups: [{
+            id: "assigned", revision: 1, instructorName: "Преподаватель",
+            details: { instructorId: "teacher", date: "2026-10-26", startMinute: 510, durationMinutes: 45 },
+        }],
     };
     const preview = {
         groups: ["101", "102"], durationMinutes: 100, confirmation: "verified",
@@ -86,4 +90,5 @@ test("department makeup preview uses the selected semester week, duration and in
     assert.match(html, /Даты серии.*?пн, 16 ноя.*?Заняты на паре · 102/);
     assert.match(html, /Даты серии.*?пн, 30 ноя.*?Заняты на паре · 101, 102/);
     assert.match(html, /Пропуск.*?Аудитория занята.*?Даты для назначения · 3 из 4.*?Назначить отработки/);
+    assert.match(html, /Отменить отработку · пн, 26 окт.*?08:30–09:15 · Преподаватель/);
 });

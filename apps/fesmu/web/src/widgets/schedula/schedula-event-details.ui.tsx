@@ -104,7 +104,9 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
         </div>
         <div className="flex flex-wrap gap-2 empty:hidden">
             {canGoRemote && item?.room?.id && !item.lectureHallAssigned && start !== undefined && !remote && !cancelled && <SchedulaRemote event={item} onSaved={onRefresh} />}
-            {canCancel && !cancelled && <Button size="sm" variant="outline" disabled={!result} onClick={() => setConfirming(true)}>Отменить занятие</Button>}
+            {canCancel && !cancelled && <Button size="sm" variant="outline" disabled={!makeup && !result} onClick={() => setConfirming(true)}>
+                {makeup ? "Отменить отработку" : "Отменить занятие"}
+            </Button>}
             {children}
         </div>
         {confirming && canCancel && item && <SchedulaCancel event={item} preview={effect} onClose={() => setConfirming(false)}

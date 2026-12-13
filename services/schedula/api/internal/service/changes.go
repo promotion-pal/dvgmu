@@ -409,6 +409,12 @@ func (s *Service) History(ctx context.Context, eventID string, actor Actor) ([]*
 // Check the proposed slot against the current roster and persist the same count we checked.
 func checkChangedSlot(ctx context.Context, tx *storage.Storage, before models.Event, after *models.Event, groups []Group, kind scheduleenum.ChangeType, scope slotScope) ([]*pb.Issue, error) {
 	if before.IsMakeup() {
+		if !after.Timed() {
+			return nil, invalid("укажите дату и время отработки")
+		}
+		if err := checkMakeupDate(ctx, tx, before, *after.Date); err != nil {
+			return nil, err
+		}
 		departments, err := tx.RoomDepartments(ctx, []string{after.Room.ID})
 		if err != nil {
 			return nil, err
@@ -521,9 +527,6 @@ func (s *Service) MoveEvent(ctx context.Context, in *rpc.EventMoveRequest, actor
 }
 
 func (s *Service) CancelEvent(ctx context.Context, in *rpc.EventCancelRequest, actor Actor) (*rpc.EventCancelResponse, error) {
-	if !actor.CanPublish {
-		return nil, denied()
-	}
 	reason := strings.TrimSpace(in.Reason)
 	if reason == "" {
 		return nil, invalid("укажите причину отмены занятия")
@@ -533,6 +536,9 @@ func (s *Service) CancelEvent(ctx context.Context, in *rpc.EventCancelRequest, a
 		before, err := eventByID(ctx, tx, in.EventId)
 		if err != nil {
 			return err
+		}
+		if !actor.CanPublish && (!before.IsMakeup() || !slices.Contains(actor.AssignmentDepartments, before.DepartmentID)) {
+			return denied()
 		}
 		if before.CycleID != nil {
 			return invalid("снимите размещение во вкладке циклов")

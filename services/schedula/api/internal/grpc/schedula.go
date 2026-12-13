@@ -565,7 +565,7 @@ func (h *Handler) EventMove(ctx context.Context, req *connect.Request[rpc.EventM
 
 func (h *Handler) EventCancel(ctx context.Context, req *connect.Request[rpc.EventCancelRequest]) (*connect.Response[rpc.EventCancelResponse], error) {
 	actor := actorFromContext(ctx)
-	if err := require(actor.CanPublish); err != nil {
+	if err := require(actor.CanPublish || len(actor.AssignmentDepartments) > 0); err != nil {
 		return nil, err
 	}
 	result, err := h.service.CancelEvent(ctx, req.Msg, actor)

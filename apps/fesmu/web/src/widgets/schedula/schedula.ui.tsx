@@ -269,8 +269,10 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
         }
     };
     const editEvent = (item: Event): EditorState | undefined => {
-        if (item.cycleId) return undefined;
         if (upcoming || reader || groupView) return;
+        if (item.cycleId || isDepartmentMakeup(item)) {
+            return internal?.canReviewChanges && item.status !== EventStatus.DRAFT ? { kind: "change", event: item } : undefined;
+        }
         if ((internal?.canEdit || internal?.canPublish) && item.status === EventStatus.DRAFT) return { kind: "event", event: item };
         if ((internal?.canReviewChanges || (internal?.canRequestChange && eventInstructors(item).some(t => t.id === userId))) && item.status !== EventStatus.DRAFT) {
             return { kind: "change", event: item };
@@ -302,14 +304,14 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
         (mobileDayView ? day === activeDay : !day || day >= activeDay)).sort(([a], [b]) => a.localeCompare(b));
     const selectedFields = selected && eventFields(selected);
     const makeup = selected?.$typeName === "contract.schedula.entity.Event" && isDepartmentMakeup(selected);
-    const selectedEdit = !makeup && selected?.$typeName === "contract.schedula.entity.Event" ? editEvent(selected) : undefined;
+    const selectedEdit = selected?.$typeName === "contract.schedula.entity.Event" ? editEvent(selected) : undefined;
     const requestEvent = !makeupsView && teacher && internal?.canRequestChange && selected?.$typeName === "contract.schedula.entity.Event" &&
         eventInstructors(selected).some(t => t.id === userId) && (selected.status === EventStatus.PUBLISHED || selected.status === EventStatus.TRANSFER) ? selected : undefined;
     const departmentEvent = !makeup && selected?.$typeName === "contract.schedula.entity.Event" &&
         (!selected.cycleId || selected.status !== EventStatus.DRAFT) &&
         (selected.cycleId ? internal?.cycleDepartments : internal?.assignmentDepartments)?.includes(selected.departmentId) &&
         [EventStatus.DRAFT, EventStatus.PUBLISHED, EventStatus.TRANSFER].includes(selected.status) ? selected : undefined;
-    const publishedEvent = !makeup && !upcoming && !groupView && internal?.canPublish && selected?.$typeName === "contract.schedula.entity.Event" && !selected.cycleId &&
+    const publishedEvent = !upcoming && !groupView && internal?.canPublish && selected?.$typeName === "contract.schedula.entity.Event" && !selected.cycleId &&
         (selected.status === EventStatus.PUBLISHED || selected.status === EventStatus.TRANSFER) ? selected : undefined;
     const placedDraft = selected?.$typeName === "contract.schedula.entity.Event" && selected.status === EventStatus.DRAFT && !selected.cycleId &&
         internal?.canEdit && internal.workloadDraftIds.includes(selected.id) ? selected : undefined;
@@ -555,7 +557,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                             canGoRemote(selected, !!internal?.canPublish, !!internal?.canEdit)}
                         academicDurations={catalog?.academicDurations} onRefresh={reload}>
                         {planningDesktop && <>
-                            {publishedEvent && catalog && <Button size="sm" onClick={() => { closeCard(); setEditor({ kind: "move", event: publishedEvent }); }}>Перенести</Button>}
+                            {!makeup && publishedEvent && catalog && <Button size="sm" onClick={() => { closeCard(); setEditor({ kind: "move", event: publishedEvent }); }}>Перенести</Button>}
                             {departmentEvent && <Button size="sm" variant="outline" onClick={() => { closeCard(); setEditor({ kind: "departmentRequest", event: departmentEvent }); }}>Запросить перенос от кафедры</Button>}
                             {requestEvent && <Button size="sm" variant="outline" onClick={() => { closeCard(); setEditor({ kind: "request", event: requestEvent }); }}>{makeup ? "Запросить перенос отработки" : "Подать заявку на изменение"}</Button>}
                             {selectedEdit && <Button size="sm" disabled={removing} onClick={() => { closeCard(); setEditor(selectedEdit); }}>
@@ -584,7 +586,8 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                 {(editor?.kind === "request" || editor?.kind === "departmentRequest") && <SchedulaTransferDialog event={editor.event}
                     departmentId={editor.kind === "departmentRequest" ? editor.event.departmentId : undefined} onRefresh={reload} onClose={close} onSubmitted={saved} />}
                 {catalog && editor?.kind === "change" && <SchedulaChanges event={editor.event} catalog={catalog}
-                    canSubmit={!!internal?.canReviewChanges || (!!internal?.canRequestChange && eventInstructors(editor.event).some(t => t.id === userId))}
+                    canSubmit={!editor.event.cycleId && !isDepartmentMakeup(editor.event) &&
+                        (!!internal?.canReviewChanges || (!!internal?.canRequestChange && eventInstructors(editor.event).some(t => t.id === userId)))}
                     onClose={close} onSaved={reload} />}
             </>}
         </Collapsible>

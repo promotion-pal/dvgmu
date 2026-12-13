@@ -18,6 +18,24 @@ import (
 	rpc "fesmu/contract/schedula/service"
 )
 
+func checkMakeupDate(ctx context.Context, tx *storage.Storage, event models.Event, day time.Time) error {
+	if event.MakeupSemester == 0 || event.Date != nil && day.Equal(*event.Date) {
+		return nil
+	}
+	year, err := tx.Term(ctx, event.TermID)
+	if err != nil {
+		return err
+	}
+	period, err := tx.MakeupPeriod(ctx, year, event.DepartmentID, event.MakeupSemester)
+	if err != nil {
+		return err
+	}
+	if day.Before(period.DateFrom) || day.After(period.DateTo) {
+		return invalid(fmt.Sprintf("выберите дату в пределах семестра отработки с %s по %s", period.DateFrom.Format("02.01.2006"), period.DateTo.Format("02.01.2006")))
+	}
+	return nil
+}
+
 func (s *Service) makeupBoard(ctx context.Context, in *rpc.DepartmentBoardFetchRequest, out *rpc.DepartmentBoardFetchResponse) (*rpc.DepartmentBoardFetchResponse, error) {
 	rooms, err := s.store.AssignedRooms(ctx, in.DepartmentId)
 	if err != nil {

@@ -131,14 +131,16 @@ function TransferFields({ event, departmentId, seriesDates = [], onSubmitted, on
     return <form className="space-y-3" onSubmit={(form) => void submit(form)}>
         {seriesDates.length > 1 && <SchedulaSeriesDates dates={seriesDates} />}
         <p className="text-sm text-muted-foreground">{seriesDates.length > 1 ? "Исходный слот" : "Сейчас"} · {originalTime(event)} · {eventRoomsLabel(event)}</p>
-        {makeup && <p className="text-sm">Перенос согласует только кафедра. Остальные даты отработок сохранятся.</p>}
+        {makeup && <p className="text-sm">Кафедра согласует перенос в пределах того же семестра. Остальные даты отработок сохранятся.</p>}
         {!departmentId && <SchedulaSelect label="Что изменить" value={type} onChange={(value) => { setType(value); resetOptions(); }} disabled={busy}
             options={(makeup ? [ChangeType.MOVE, ChangeType.ROOM] : [ChangeType.MOVE, ChangeType.ROOM, ChangeType.INSTRUCTOR, ChangeType.CANCEL])
                 .filter(value => !event.lectureHallAssigned || value !== ChangeType.ROOM).map((value) => ({ value, label: changeTypes[value] }))} />}
         {moving && <SchedulaDateField label="Новая дата" value={date} disabled={busy} excludeSunday
             onChange={(value) => { setDate(value); resetOptions(); }} />}
         {!failedSlot && query.loading && <CommonControlState isLoading isError={false} isEmpty={false} />}
-        {!failedSlot && query.error && <CommonServiceError service="расписания" hint={query.error.rawMessage} onRetry={query.refresh} />}
+        {!failedSlot && query.error && (query.error.code === Code.InvalidArgument ?
+            <p role="alert" className="text-sm text-destructive">{query.error.rawMessage}</p> :
+            <CommonServiceError service="расписания" hint={query.error.rawMessage} onRetry={query.refresh} />)}
         {moving && query.options && <SchedulaSlotTime slots={query.options.slots} value={slot?.startMinute} disabled={busy}
             onChange={(value) => { setStart(value); selectRoom(""); }} />}
         {showRoom && (changingRoom && query.options || slot) && <SchedulaAvailableRoom rooms={roomOptions}

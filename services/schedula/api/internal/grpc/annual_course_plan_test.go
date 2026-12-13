@@ -186,6 +186,22 @@ func TestYearHolidaysAndMakeups(t *testing.T) {
 		if err != nil || (semester == 1) != (len(board.Msg.Makeups) == 0) {
 			t.Fatalf("semester %d: %v %v", semester, board, err)
 		}
+		if semester == 2 {
+			event := board.Msg.Makeups[0]
+			const target = "2028-01-24"
+			move := scheduleenum.ChangeType_CHANGE_TYPE_MOVE
+			if _, err := client.ChangeOptionsFetch(ctx, signed(&rpc.ChangeOptionsFetchRequest{
+				EventId: event.Id, Type: move, Date: target,
+			}, as("teacher"))); connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("options outside semester: %v", err)
+			}
+			if _, err := client.ChangeCreate(ctx, signed(&rpc.ChangeCreateRequest{
+				EventId: event.Id, Revision: event.Revision, Type: move, Date: target,
+				StartMinute: new(int32(620)), RoomId: "b", Reason: "Перенос отработки",
+			}, as("teacher"))); connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("makeup moved to another semester: %v", err)
+			}
+		}
 	}
 }
 

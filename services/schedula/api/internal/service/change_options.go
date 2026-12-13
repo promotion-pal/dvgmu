@@ -64,6 +64,11 @@ func (s *Service) EventChangeOptions(ctx context.Context, in *rpc.ChangeOptionsF
 		if day.Before(term.DateFrom) || day.After(term.DateTo) || day.Weekday() == time.Sunday {
 			return nil
 		}
+		if before.IsMakeup() {
+			if err := checkMakeupDate(ctx, tx, before, day); err != nil {
+				return err
+			}
+		}
 		groups, err := s.changeGroups(ctx, before)
 		if err != nil {
 			return err

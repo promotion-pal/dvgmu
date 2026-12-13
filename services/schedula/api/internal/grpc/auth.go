@@ -125,6 +125,7 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 		if len(actor.AssignmentDepartments) > 0 {
 			switch procedure {
 			case schedulaconnect.SchedulaServiceScheduleFetchProcedure, schedulaconnect.SchedulaServiceDepartmentBoardFetchProcedure, schedulaconnect.SchedulaServiceDepartmentAssignProcedure, schedulaconnect.SchedulaServiceDepartmentMakeupProcedure,
+				schedulaconnect.SchedulaServiceEventCancelProcedure,
 				schedulaconnect.SchedulaServiceCyclesFetchProcedure, schedulaconnect.SchedulaServiceCycleAssignProcedure,
 				schedulaconnect.SchedulaServiceChangeCreateProcedure, schedulaconnect.SchedulaServiceChangeOptionsFetchProcedure, schedulaconnect.SchedulaServiceChangeQueueFetchProcedure:
 				actor.ChangeReviewOnly = true

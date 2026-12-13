@@ -2,11 +2,12 @@ import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ConnectError } from "@connectrpc/connect";
 import { toast } from "sonner";
-import type { Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
+import type { Event, Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type { DepartmentBoardFetchResponse, DepartmentMakeupResponse } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { CommonControlState } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
 import { schedulaClient } from "./schedula.api";
+import { SchedulaCancel } from "./schedula-cancel.ui";
 import { usePlannerQuery } from "./schedula-planner.fn";
 import { customPlacementStart } from "./schedula-placement.utils";
 import { placementDateLabel, readRhythm, weekdayOf, weekdays, weekMatches, weeks } from "./schedula-planner.utils";
@@ -39,6 +40,12 @@ export function SchedulaMakeups({ board, departmentId, term, semester, params, u
 }) {
     const assignedHeading = useRef<HTMLHeadingElement>(null);
     const [error, setError] = useState("");
+    const [cancelling, setCancelling] = useState<Event>();
+    const refreshAssigned = () => {
+        setCancelling(undefined);
+        assignedHeading.current?.focus();
+        reload();
+    };
     const teacher = board.instructors.find(t => t.id === params.get("makeupTeacher"));
     const rooms = board.rooms.filter(room => !room.remote);
     const room = rooms.find(r => r.id === params.get("makeupRoom"));
@@ -140,9 +147,15 @@ export function SchedulaMakeups({ board, departmentId, term, semester, params, u
                         <strong>{placementDateLabel(e.details!.date)} · {eventTime(e.details!.startMinute, e.details!.durationMinutes)}</strong>
                         {!teacher && <span>{e.instructorName}</span>}
                         <small>{roomLabel(e.room)}</small>
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => setCancelling(e)}
+                            aria-label={`Отменить отработку · ${placementDateLabel(e.details!.date)} · ${eventTime(e.details!.startMinute, e.details!.durationMinutes)} · ${e.instructorName}`}>
+                            Отменить отработку
+                        </Button>
                     </div>)}
                 </div>}
         </section>
+        {cancelling && <SchedulaCancel event={cancelling} onClose={() => setCancelling(undefined)}
+            onCancelled={refreshAssigned} onRefresh={refreshAssigned} />}
     </>;
 }
 
