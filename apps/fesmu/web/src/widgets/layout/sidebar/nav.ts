@@ -21,6 +21,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         label: "Студенту",
         items: [
             { title: "Заказать справку", url: ROUTE.MY.CERTIFICATE, icon: FileTextIcon, roles: [...ACCESS.STUDENT] },
+            { title: "Расписание", url: ROUTE.MY.SCHEDULE, icon: CalendarDaysIcon, roles: [...ACCESS.STUDENT] },
         ],
     },
     {
@@ -39,7 +40,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         label: "Инфраструктура",
         items: [
             { title: "Реестр помещений", url: ROUTE.FACILITIES, icon: ListIcon, permissions: FACILITIES_PERMISSIONS },
-            { title: "Инфраструктура", url: ROUTE.USER.INFRASTRUCTURE, icon: Building2Icon, permissions: permsFor(PermissionSection.INFRASTRUCTURE) },
+            { title: "Инфраструктура", url: ROUTE.USER.INFRASTRUCTURE, icon: Building2Icon, permissions: permsFor(PermissionSection.INFRASTRUCTURE), end: true },
         ],
     },
     {
@@ -50,7 +51,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
             { title: "Шахматка", url: ROUTE.SCHEDULA_PLANNER, icon: CalendarRangeIcon, permissions: [...permsFor(PermissionSection.SCHEDULE_DRAFTS), ...permsFor(PermissionSection.SCHEDULE_ASSIGNMENTS)] },
             { title: "Реестр нагрузки", url: ROUTE.SCHEDULA_WORKLOAD, icon: ClipboardListIcon, permissions: permsFor(PermissionSection.SCHEDULE_DRAFTS), end: true },
             { title: "Дисциплины кафедр", url: ROUTE.SCHEDULA_SUBJECTS, icon: BookOpenTextIcon, permissions: permsFor(PermissionSection.SCHEDULE_CATALOG, PermissionAction.POST) },
-            { title: "Расписание групп (легаси)", url: ROUTE.STUDY.SCHEDULE, icon: CalendarDaysIcon, permissions: permsFor(PermissionSection.SCHEDULE) },
+            { title: "Расписание", url: ROUTE.STUDY.SCHEDULE, icon: CalendarDaysIcon, permissions: permsFor(PermissionSection.SCHEDULE) },
             // Страница доступна всем вошедшим: halls.post открывает общее
             // расписание и модерацию, остальные видят форму личной заявки.
             { title: "Заявка / расписание лекционных залов", url: ROUTE.STUDY.SCHEDULE_HALL, icon: CalendarRangeIcon },
@@ -124,7 +125,9 @@ export const visibleGroups = (hasRole: HasRole, hasPermission: HasPermission) =>
         .map((group) => ({
             ...group,
             items: group.items.filter(
-                (item) => (!item.roles || hasRole(...item.roles)) && (!item.permissions || hasPermission(...item.permissions)),
+                (item) =>
+                    (!item.roles || hasRole(...item.roles)) &&
+                    (!item.permissions || hasPermission(...item.permissions)),
             ),
         }))
         .filter((group) => group.items.length > 0);

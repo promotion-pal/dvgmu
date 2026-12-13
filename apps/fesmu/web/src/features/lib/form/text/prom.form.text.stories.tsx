@@ -131,7 +131,7 @@ export const CustomStyle: Story = {
 
 // Все поля вместе (для демонстрации)
 export const AllFields: Story = {
-  render: function AllFieldsStory() {
+  render: () => {
     const methods = useForm();
     return (
       <FormProvider {...methods}>
@@ -171,7 +171,7 @@ export const AllFields: Story = {
 
 // С ошибкой (для демонстрации)
 export const WithError: Story = {
-  render: function WithErrorStory() {
+  render: () => {
     const methods = useForm({
       defaultValues: {
         errorField: "",
@@ -202,7 +202,7 @@ export const WithError: Story = {
 
 // Текстовая область (для демонстрации)
 export const TextArea: Story = {
-  render: function TextAreaStory() {
+  render: () => {
     const methods = useForm();
     return (
       <FormProvider {...methods}>

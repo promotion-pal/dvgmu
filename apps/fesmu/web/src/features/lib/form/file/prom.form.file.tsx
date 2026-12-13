@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FieldValues, Path } from "react-hook-form";
-import { useController } from "react-hook-form";
+import { useFormField } from "../prom.form";
 
 interface PromFieldFileProps<T extends FieldValues> {
   name: Path<T>;
@@ -29,20 +29,36 @@ export const PromFieldFile = <T extends FieldValues>({
   className = "",
 }: PromFieldFileProps<T>) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const previewRef = useRef<HTMLImageElement>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
-  const { field, fieldState: { error } } = useController<T>({ name });
-  const value: unknown = field.value;
-  const selectedFile = value instanceof File ? value : null;
-  const imageUrl = typeof value === "string" && value ? value : undefined;
+  const { setValue, error, value } = useFormField<T>({ name });
+  const currentValue = value;
+  const selectedFile = (currentValue as unknown) instanceof File ? (currentValue as unknown as File) : null;
 
   useEffect(() => {
-    const image = previewRef.current;
-    if (!preview || !image || !selectedFile) return;
-    const url = URL.createObjectURL(selectedFile);
-    image.src = url;
-    return () => URL.revokeObjectURL(url);
-  }, [selectedFile, preview]);
+    if (currentValue) {
+      if (typeof currentValue === "string") {
+        setPreviewUrl(currentValue);
+      } else if (
+        currentValue &&
+        typeof currentValue === "object" &&
+        "name" in currentValue
+      ) {
+        const url = URL.createObjectURL(currentValue as File);
+        setPreviewUrl(url);
+      }
+    } else {
+      setPreviewUrl(null);
+    }
+  }, [currentValue]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl && previewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
@@ -57,7 +73,7 @@ export const PromFieldFile = <T extends FieldValues>({
       return;
     }
 
-    field.onChange(file);
+    setValue(file as any);
 
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
@@ -65,7 +81,8 @@ export const PromFieldFile = <T extends FieldValues>({
   };
 
   const handleRemoveFile = () => {
-    field.onChange(null);
+    setValue(null as any);
+    setPreviewUrl(null);
   };
 
   const handleReplaceFile = () => {
@@ -77,20 +94,20 @@ export const PromFieldFile = <T extends FieldValues>({
       {label && <label className="font-medium text-sm">{label}</label>}
 
       <div>
-        {preview && (imageUrl || selectedFile) && (
+        {preview && previewUrl && (
           <div className="mb-3 relative group">
             <img
-              ref={previewRef}
-              src={imageUrl}
-              alt={selectedFile?.name ?? label ?? "Предпросмотр"}
+              src={previewUrl}
+              alt="Preview"
               className="w-full h-[120px] object-cover rounded-lg border"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
             />
 
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-200 rounded-lg flex items-center justify-center gap-2">
               <button
                 type="button"
-                disabled={disabled}
-                aria-label="Заменить файл"
                 onClick={handleReplaceFile}
                 className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white p-2 rounded-full shadow-lg hover:bg-gray-100"
               >
@@ -112,8 +129,6 @@ export const PromFieldFile = <T extends FieldValues>({
 
             <button
               type="button"
-              disabled={disabled}
-              aria-label="Убрать файл"
               onClick={handleRemoveFile}
               className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
             >
@@ -162,7 +177,7 @@ export const PromFieldFile = <T extends FieldValues>({
           disabled={disabled}
         />
 
-        {!imageUrl && !selectedFile && (
+        {!previewUrl && (
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
@@ -192,7 +207,7 @@ export const PromFieldFile = <T extends FieldValues>({
         )}
       </div>
 
-      {error && <span className="text-red-500 text-sm">{error.message}</span>}
+      {error && <span className="text-red-500 text-sm">{error}</span>}
     </div>
   );
 };

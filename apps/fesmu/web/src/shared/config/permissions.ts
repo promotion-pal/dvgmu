@@ -79,7 +79,7 @@ export const SECTIONS: {
     { key: PermissionSection.INFRASTRUCTURE, group: "Хозяйство", label: "Инфраструктура", description: "Корпуса, этажи, помещения" },
     { key: PermissionSection.INVENTORY, group: "Хозяйство", label: "Инвентарь", description: "Учёт инвентаря" },
     { key: PermissionSection.TICKETS, group: "Хозяйство", label: "Заявки", description: "Заявки общежития и хозяйственные" },
-    { key: PermissionSection.SCHEDULE, group: "Расписание", label: "Расписание групп", description: "Просматривать и редактировать действующие расписания групп" },
+    { key: PermissionSection.SCHEDULE, group: "Учёба", label: "Расписание", description: "Расписание групп, сбор пожеланий" },
     { key: PermissionSection.SCHEDULE_DRAFTS, group: "Расписание", label: "Отдел образования · черновики расписания", description: "Создавать, редактировать и проверять черновики, искать время и площадку", postLabel: "Подготавливать черновики" },
     { key: PermissionSection.SCHEDULE_PUBLICATION, group: "Расписание", label: "Публикация расписания", description: "Проверять и публиковать сохранённые черновики", postLabel: "Публиковать" },
     { key: PermissionSection.SCHEDULE_CHANGES, group: "Расписание", label: "Заявки на изменение расписания", description: "Рассматривать и согласовывать изменения опубликованных занятий", postLabel: "Согласовывать изменения" },

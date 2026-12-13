@@ -56,7 +56,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
                         <SidebarMenu>
                             {group.items.map((item) => (
                                 <SidebarMenuItem key={item.url}>
-                                    <SidebarMenuButton asChild isActive={!!matchPath({ path: item.url, end: item.end ?? item.url === ROUTE.USER.INFRASTRUCTURE }, location.pathname)} tooltip={item.title}>
+                                    <SidebarMenuButton asChild isActive={!!matchPath({ path: item.url, caseSensitive: true, end: item.end ?? false }, location.pathname)} tooltip={item.title}>
                                         <Link to={item.url}>
                                             <item.icon className="size-4" />
                                             <span>{item.title}</span>

@@ -10,7 +10,6 @@ node_modules/
 
 # testing
 coverage/
-dev/__pycache__/
 
 # next.js
 .next/

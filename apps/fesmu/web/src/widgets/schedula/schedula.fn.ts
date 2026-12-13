@@ -11,6 +11,7 @@ import { workloadWithRemainingFirst } from "./schedula-lecture.utils";
 
 const desktopQuery = "(min-width: 64rem)";
 const planningQuery = `${desktopQuery} and (hover: hover) and (pointer: fine)`;
+const mobileQuery = "(max-width: 767px)";
 
 function subscribeToWidth(mediaQuery: string, onChange: () => void) {
     const query = window.matchMedia(mediaQuery);
@@ -20,6 +21,7 @@ function subscribeToWidth(mediaQuery: string, onChange: () => void) {
 
 const subscribeToDesktop = subscribeToWidth.bind(undefined, desktopQuery);
 const subscribeToPlanning = subscribeToWidth.bind(undefined, planningQuery);
+const subscribeToMobile = subscribeToWidth.bind(undefined, mobileQuery);
 
 export function useSchedulaDesktop() {
     return useSyncExternalStore(subscribeToDesktop, () => window.matchMedia(desktopQuery).matches, () => false);
@@ -27,6 +29,10 @@ export function useSchedulaDesktop() {
 
 export function usePlanningDesktop() {
     return useSyncExternalStore(subscribeToPlanning, () => window.matchMedia(planningQuery).matches, () => false);
+}
+
+export function useSchedulaMobile() {
+    return useSyncExternalStore(subscribeToMobile, () => window.matchMedia(mobileQuery).matches, () => false);
 }
 
 interface FilterState {

@@ -90,15 +90,14 @@ printf '\nSTAND=3_0\nMDM_INTERNAL_TOKEN=%s\n' "$TOKEN" >> services/sync/.env
 
 ### Расписание и помещения
 
-Для отдельного стенда задайте одинаковый `STAND` в окружениях `facilities`, `schedula` и `fesmu`. Укажите внутренние адреса контейнеров этого стенда. Facilities и Schedula используют отдельные базы и служебные токены. Сначала обновите Facilities, затем Schedula, API портала и веб.
+Для отдельного стенда задайте одинаковый `STAND` в окружениях `facilities` и `fesmu`. Укажите внутренний адрес контейнера Facilities в `PACKAGE_FACILITIES` у API портала. Facilities использует отдельную PostgreSQL. Сначала обновите Facilities, затем API портала и веб.
 
 ```bash
 ./stand.sh facilities up -d --build
-./stand.sh schedula up -d --build
 ./stand.sh fesmu up -d --build core_api core_app
 ```
 
-Переменные окружения и порядок проверки описаны в [реестре помещений](../services/facilities/README.md#запуск-и-проверка) и [настройках расписания](../services/schedula/README.md#контейнер-и-конфигурация).
+Переменные окружения и порядок проверки описаны в [реестре помещений](../services/facilities/README.md#запуск-и-проверка).
 
 ### Проверка, что прод не тронут
 

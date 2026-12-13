@@ -3,9 +3,10 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import { ROUTE } from "../src/shared/config/path.ts";
+import type * as AccessConfig from "../src/shared/config/access.ts";
 import type * as SidebarNavigation from "../src/widgets/layout/sidebar/nav.ts";
 
-test("infrastructure navigation lists only the pages each user can open", async (t) => {
+test("navigation preserves schedule links and restricts room pages by access", async (t) => {
     const vite = await createServer({
         root: fileURLToPath(new URL("../", import.meta.url)),
         optimizeDeps: { noDiscovery: true },
@@ -13,6 +14,12 @@ test("infrastructure navigation lists only the pages each user can open", async 
     });
     t.after(() => vite.close());
     const { visibleGroups } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/nav.ts") as typeof SidebarNavigation;
+    const { ACCESS } = await vite.ssrLoadModule("/src/shared/config/access.ts") as typeof AccessConfig;
+
+    const student = visibleGroups((...roles) => roles.includes(ACCESS.STUDENT[0]), () => false);
+    assert.ok(student.find(group => group.label === "Студенту")?.items.some(item => item.url === ROUTE.MY.SCHEDULE));
+    const scheduler = visibleGroups(() => false, (...permissions) => permissions.includes("schedule.post"));
+    assert.ok(scheduler.find(group => group.label === "Учёба")?.items.some(item => item.url === ROUTE.STUDY.SCHEDULE));
 
     for (const permission of ["infrastructure.fetch", "infrastructure.post", "schedule_catalog.post", "schedule_drafts.post"]) {
         const groups = visibleGroups(() => false, (...permissions) => permissions.includes(permission));

@@ -32,20 +32,20 @@ Schedula хранит учебную нагрузку, датированные 
 ```sh
 make dev-up
 make dev-seed
-make dev-seed-schedule-logins
+python3 -B dev/schedule-logins.py --seed
 ```
 
 1. Открыть `http://localhost:18300/lk/schedula/planner` под `demo-scheduler` и разместить нагрузку.
 2. Под `demo-department-head` назначить аудиторию и преподавателя, затем под отделом опубликовать черновики.
 3. Сверить ту же неделю под `demo-biochemistry`, `demo-student-1` и `demo-student-2`. Для контроля чужих назначений использовать `demo-instructor-2` и `demo-student-3`. Учётки определены в [локальном AD FS](../../dev/adfs-mock/users.json).
 
-- `make dev-check-schedule` создаёт контрольный семестр, проверяет часы, ID, календари, перенос и отмену и печатает ссылку.
-- `make dev-seed-schedula` загружает расширенный демонабор. Для групп уже загруженных учебных планов `python3 dev/schedule-logins.py --seed-plan-rosters` дополняет составы в локальном MDM.
-- `make dev-watch` отслеживает веб, Schedula и Facilities. Логи доступны через `docker compose -f dev/docker-compose.yml logs schedula schedula-db api`.
+- `python3 -B dev/schedule-logins.py` создаёт контрольный семестр, проверяет часы, ID, календари, перенос и отмену и печатает ссылку.
+- `python3 -B dev/schedule-logins.py --demo` загружает расширенный демонабор. Для групп уже загруженных учебных планов `python3 -B dev/schedule-logins.py --seed-plan-rosters` дополняет составы в локальном MDM.
+- Логи доступны через `docker compose -f dev/docker-compose.yml logs schedula schedula-db api`.
 
 ## Контейнер и конфигурация
 
-[Compose Schedula](docker-compose.yml) использует сеть `traefik-network`, отдельный том PostgreSQL и внутренние адреса контейнеров. [Порядок выкладки на отдельный стенд](../../docs/stand.md#расписание-и-помещения)
+[Compose Schedula](docker-compose.yml) использует сеть `traefik-network`, отдельный том PostgreSQL и внутренние адреса контейнеров. На [отдельном стенде](../../docs/stand.md) задайте одинаковый `STAND` для Facilities, Schedula и портала. Обновите Facilities, затем Schedula командой `./stand.sh schedula up -d --build`, затем API и веб портала.
 
 | Где | Переменные |
 | --- | --- |

@@ -1,6 +1,6 @@
 import { CalendarSubscription } from "@/shared/components/schedule/calendar-subscription";
 import { useRef, useState } from "react";
-import { useLocation, Link, useNavigate } from "react-router-dom";
+import { createPath, Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { toast } from "sonner";
 import { CalendarDaysIcon, CalendarPlusIcon, ChevronLeftIcon, ChevronRightIcon, Link2Icon, SlidersHorizontalIcon } from "lucide-react";
@@ -14,7 +14,6 @@ import { CommonShareLink } from "@/shared/components/share";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
 import { PermissionAction, PermissionSection } from "@/shared/config/permissions";
-import { useIsMobile } from "@/shared/hooks/use-mobile";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -32,8 +31,8 @@ import { SchedulaTransferDialog } from "./schedula-transfer-request.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
 import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
 import { schedulaClient } from "./schedula.api";
-import { useCalendarEvent, usePlanningDesktop, useSchedula, useSchedulaDesktop } from "./schedula.fn";
-import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarScopeParams, calendarViewParams, dateLabel, eventFields, eventInstructors, eventTypes, isSunday, publicRoomLabel, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, skipSunday, today, workloadSearch, type CalendarAudience } from "./schedula.utils";
+import { useCalendarEvent, usePlanningDesktop, useSchedula, useSchedulaDesktop, useSchedulaMobile } from "./schedula.fn";
+import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarScopeParams, calendarViewParams, dateLabel, eventFields, eventInstructors, eventTypes, isSunday, publicRoomLabel, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, schedulaReloadUrl, skipSunday, today, workloadSearch, type CalendarAudience } from "./schedula.utils";
 import { CalendarEventGroup, EventCard, MobileCalendarNav, WeekGrid, type CalendarEvent } from "./schedula-calendar-grid.ui";
 
 type EditorState = { kind: "event"; event: Event } | { kind: "change" | "move" | "request" | "departmentRequest"; event: Event };
@@ -41,7 +40,25 @@ type AudienceLink = (group?: string, course?: number, subgroup?: string) => stri
 type VenueLink = (event: Event, room?: Event["room"]) => string;
 const filterGrid = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] items-end gap-3";
 const audienceOrder = new Intl.Collator("ru", { numeric: true });
+
+const initialReload = (() => {
+    if (typeof window === "undefined") return;
+    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const { href, pathname, search, hash } = window.location;
+    const target = schedulaReloadUrl(href, navigation?.type);
+    if (!target) return;
+    return { from: createPath({ pathname, search, hash }), key: window.history.state?.key ?? "default", to: new URL(target) };
+})();
+
 export function Schedula({ publicView = false }: { publicView?: boolean }) {
+    const location = useLocation();
+    if (initialReload?.key === location.key && initialReload.from === createPath(location)) {
+        return <Navigate replace to={createPath(initialReload.to)} state={location.state} />;
+    }
+    return <SchedulaCalendar publicView={publicView} />;
+}
+
+function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const roles = useUserProvider((s) => s.user?.roles);
     const userId = useUserProvider((s) => s.user?.uuid);
     const teacher = roles?.includes(UserRole.TEACHER) ?? false;
@@ -52,7 +69,7 @@ export function Schedula({ publicView = false }: { publicView?: boolean }) {
     const canViewReports = useCan(PermissionSection.SCHEDULE_REPORTS, PermissionAction.FETCH);
     const { search, hash, state: locationState, key: locationKey } = useLocation();
     const navigate = useNavigate();
-    const mobile = useIsMobile();
+    const mobile = useSchedulaMobile();
     const desktop = useSchedulaDesktop();
     const planningDesktop = usePlanningDesktop();
     const calendarDay = today();

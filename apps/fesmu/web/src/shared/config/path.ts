@@ -85,13 +85,13 @@ const ROUTE = {
    * Read-only, except the forms anyone may fill in (hall booking). */
   PUBLIC: {
     SCHEDULE: "/schedule",
-    SCHEDULE_COLLECT: "/schedule/collect",
     SCHEDULA: "/schedula",
     SCHEDULE_HALL: "/schedule/halls",
     HALL_BOOKING: "/schedule/halls/booking",
     COMPUTER_CLASS: "/schedule/computer-classes",
     VACCINATION: "/vaccination",
     CABINET: "/cabinet",
+    SCHEDULE_COLLECT: "/schedule/collect",
     /** Опросник по QR (?qr=<номер>) — без входа; тот же путь, что в старых QR. */
     QUESTION: "/analytic",
     /** A student takes a test by its session link. */
