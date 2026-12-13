@@ -17,6 +17,7 @@ import { SchedulaDateField } from "./schedula-date-field.ui";
 import { dateLabel, eventTypes, periodTypes } from "./schedula.utils";
 import { isCycleType, maxCycleHours } from "./schedula-cycles.utils";
 import { PlxDepartmentChoice, PlxDepartmentMappings } from "./schedula-plx-departments.ui";
+import { defaultCycleFromCourse } from "./schedula-plx.utils";
 import { PlxFileForm, type PlxDraft } from "./schedula-plx-file.ui";
 import {
     conflictingElectiveLines, freePlanSemesters, planDates, mergePlxLines, planDiscipline, plxDepartmentGroups,
@@ -49,9 +50,9 @@ export function SchedulaCoursePlans({ catalog, term, initialPlanId, onBack, refr
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">Учебные планы · {term.name}</h2>
             {!editingPlan && !editingFaculty && !openingPlx && <Button variant="outline" size="sm" onClick={onBack}>К реестру</Button>}</div>
         {loadError ? <CommonServiceError service="schedula" hint={loadError} onRetry={reload} /> : !data ? <p role="status">Загружаем учебные планы…</p> :
-            editingFaculty ? <FacultyForm faculty={facultyId ? faculty : undefined} onCancel={() => setEditingFaculty(false)}
+            editingFaculty ? <FacultyForm term={term} faculty={facultyId ? faculty : undefined} onCancel={() => setEditingFaculty(false)}
                 onSaved={(id) => { setFacultyId(id); setEditingFaculty(false); reload(); }} /> :
-            openingPlx && faculty && data.canManage ? <PlxFileForm term={term} facultyName={faculty.name}
+            openingPlx && faculty && data.canManage ? <PlxFileForm term={term} facultyName={faculty.name} cycleFromCourse={faculty.cycleFromCourse || defaultCycleFromCourse}
                 onSelect={(draft) => { setFacultyId(faculty.id); setPlxDrafts(draft); setOpeningPlx(false); }}
                 onClose={() => setOpeningPlx(false)} /> :
             editingPlan && faculty ? <PlanForm key={plxDrafts ? "plx" : planId} plan={plan} plans={plans} plxDrafts={plxDrafts}
@@ -87,7 +88,7 @@ export function SchedulaCoursePlans({ catalog, term, initialPlanId, onBack, refr
     </section>;
 }
 
-function FacultyForm({ faculty, onSaved, onCancel }: { faculty?: Faculty; onSaved: (id: string) => void; onCancel: () => void }) {
+function FacultyForm({ term, faculty, onSaved, onCancel }: { term: Term; faculty?: Faculty; onSaved: (id: string) => void; onCancel: () => void }) {
     const [id] = useState(() => faculty?.id ?? crypto.randomUUID());
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
@@ -96,7 +97,11 @@ function FacultyForm({ faculty, onSaved, onCancel }: { faculty?: Faculty; onSave
         const form = new FormData(event.currentTarget);
         setError(""); setBusy(true);
         try {
-            await schedulaClient.facultySave({ faculty: { id, revision: faculty?.revision, name: String(form.get("name")) } });
+            await schedulaClient.facultySave({
+                termId: term.academicYear ? term.id : undefined,
+                faculty: { id, revision: faculty?.revision, name: String(form.get("name")),
+                    cycleFromCourse: term.academicYear ? Number(form.get("cycleFromCourse")) : undefined },
+            });
             onSaved(id);
         } catch (cause) { setError(ConnectError.from(cause).rawMessage); }
         finally { setBusy(false); }
@@ -104,7 +109,11 @@ function FacultyForm({ faculty, onSaved, onCancel }: { faculty?: Faculty; onSave
     return <form className="space-y-3" onSubmit={submit}>
         <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
             <label className={field}>Название факультета<Input name="name" required maxLength={128} defaultValue={faculty?.name} placeholder="Лечебное дело" /></label>
+            {!!term.academicYear && <SchedulaSelect label="Первый старший курс" name="cycleFromCourse" required options={courses}
+                defaultValue={faculty?.cycleFromCourse || defaultCycleFromCourse} disabled={busy} />}
         </fieldset>
+        {!!term.academicYear && <p className="text-sm text-muted-foreground">В обоих семестрах {term.name} при импорте PLX практические занятия блока Б1
+            с выбранного курса станут циклами. В сохранённых строках вид занятия останется прежним.</p>}
         {error && <p role="alert" className="text-destructive">{error}</p>}
         <div className="flex gap-2"><Button disabled={busy}>Сохранить факультет</Button><Button type="button" disabled={busy} variant="outline" onClick={onCancel}>Отмена</Button></div>
     </form>;

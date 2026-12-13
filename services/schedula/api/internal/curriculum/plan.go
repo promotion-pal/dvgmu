@@ -12,6 +12,7 @@ import (
 )
 
 const CycleHoursPerDay = 16
+const DefaultCycleFromCourse = 4
 
 func IsCycle(kind scheduleenum.EventType) bool {
 	return kind == scheduleenum.EventType_EVENT_TYPE_CYCLE || kind == scheduleenum.EventType_EVENT_TYPE_CLINICAL_CYCLE
@@ -25,9 +26,10 @@ func HoursLimit(kind scheduleenum.EventType, ordinary int) int {
 }
 
 type Faculty struct {
-	ID       string
-	Name     string
-	Revision int32
+	ID              string
+	Name            string
+	Revision        int32
+	CycleFromCourse int32 `gorm:"->;-:migration"`
 }
 
 type CoursePlan struct {

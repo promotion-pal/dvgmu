@@ -11,6 +11,7 @@ import (
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
+	"gorm.io/gorm"
 
 	"dvgmu/schedula/internal/curriculum"
 	"dvgmu/schedula/internal/domain/models"
@@ -19,7 +20,7 @@ import (
 )
 
 func facultyProto(f curriculum.Faculty) *rpc.Faculty {
-	return &rpc.Faculty{Id: f.ID, Name: f.Name, Revision: f.Revision}
+	return &rpc.Faculty{Id: f.ID, Name: f.Name, Revision: f.Revision, CycleFromCourse: f.CycleFromCourse}
 }
 
 func coursePlanProto(p curriculum.CoursePlan) *rpc.CoursePlan {
@@ -60,7 +61,7 @@ func (s *Service) CoursePlans(ctx context.Context, in *rpc.CoursePlanFetchReques
 	if err != nil {
 		return nil, err
 	}
-	faculties, err := s.store.Faculties(ctx)
+	faculties, err := s.store.Faculties(ctx, in.TermId)
 	if err != nil {
 		return nil, err
 	}
@@ -79,12 +80,31 @@ func planConflict(message string) error {
 }
 
 func (s *Service) SaveFaculty(ctx context.Context, in *rpc.Faculty) (*rpc.Faculty, error) {
+	return s.SaveFacultyForTerm(ctx, "", in)
+}
+
+func (s *Service) SaveFacultyForTerm(ctx context.Context, termID string, in *rpc.Faculty) (*rpc.Faculty, error) {
 	if !named(in.GetId(), in.GetName()) || len(in.Name) > 128 || in.Revision < 0 {
 		return nil, invalid("укажите факультет")
 	}
-	f := curriculum.Faculty{ID: in.Id, Name: strings.TrimSpace(in.Name), Revision: in.Revision + 1}
+	f := curriculum.Faculty{ID: in.Id, Name: strings.TrimSpace(in.Name), Revision: in.Revision + 1, CycleFromCourse: curriculum.DefaultCycleFromCourse}
+	if termID != "" {
+		if in.CycleFromCourse < 1 || in.CycleFromCourse > 6 {
+			return nil, invalid("укажите первый старший курс от 1 до 6")
+		}
+		f.CycleFromCourse = in.CycleFromCourse
+	}
 	err := s.store.Write(ctx, func(tx *storage.Storage) error {
-		rows, err := tx.Faculties(ctx)
+		if termID != "" {
+			term, err := tx.Term(ctx, termID)
+			if errors.Is(err, gorm.ErrRecordNotFound) || err == nil && term.AcademicYear == 0 {
+				return invalid("выберите учебный год для настройки циклов")
+			}
+			if err != nil {
+				return err
+			}
+		}
+		rows, err := tx.Faculties(ctx, termID)
 		if err != nil {
 			return err
 		}
@@ -102,7 +122,10 @@ func (s *Service) SaveFaculty(ctx context.Context, in *rpc.Faculty) (*rpc.Facult
 		if revision != in.Revision {
 			return planConflict("факультет изменился, откройте его заново")
 		}
-		return tx.SaveFaculty(ctx, &f)
+		if err := tx.SaveFaculty(ctx, &f); err != nil || termID == "" {
+			return err
+		}
+		return tx.SaveFacultyCycleCourse(ctx, termID, f)
 	})
 	if err != nil {
 		return nil, err
@@ -235,7 +258,7 @@ func saveCoursePlan(ctx context.Context, tx *storage.Storage, p *curriculum.Cour
 		d := &p.Disciplines[i]
 		d.DepartmentID = c.subjects[d.SubjectID].DepartmentID
 	}
-	faculties, err := tx.Faculties(ctx)
+	faculties, err := tx.Faculties(ctx, p.TermID)
 	if err != nil {
 		return err
 	}

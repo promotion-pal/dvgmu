@@ -9,9 +9,12 @@ import (
 	"dvgmu/schedula/internal/domain/models"
 )
 
-func (s *Storage) Faculties(ctx context.Context) ([]curriculum.Faculty, error) {
+func (s *Storage) Faculties(ctx context.Context, termID string) ([]curriculum.Faculty, error) {
 	var rows []curriculum.Faculty
-	err := s.db.WithContext(ctx).Order("name").Find(&rows).Error
+	err := s.db.WithContext(ctx).
+		Select("faculties.*, COALESCE(c.cycle_from_course, ?) AS cycle_from_course", curriculum.DefaultCycleFromCourse).
+		Joins("LEFT JOIN faculty_cycle_courses c ON c.faculty_id = faculties.id AND c.term_id = ?", termID).
+		Order("faculties.name").Find(&rows).Error
 	return rows, err
 }
 
@@ -61,6 +64,12 @@ func (s *Storage) SaveFaculty(ctx context.Context, f *curriculum.Faculty) error 
 		return s.db.WithContext(ctx).Create(f).Error
 	}
 	return s.db.WithContext(ctx).Save(f).Error
+}
+
+func (s *Storage) SaveFacultyCycleCourse(ctx context.Context, termID string, f curriculum.Faculty) error {
+	return s.db.WithContext(ctx).Exec(`INSERT INTO faculty_cycle_courses (term_id, faculty_id, cycle_from_course)
+		VALUES (?, ?, ?) ON CONFLICT (term_id, faculty_id)
+		DO UPDATE SET cycle_from_course = EXCLUDED.cycle_from_course`, termID, f.ID, f.CycleFromCourse).Error
 }
 
 func (s *Storage) SaveCoursePlan(ctx context.Context, p *curriculum.CoursePlan) error {

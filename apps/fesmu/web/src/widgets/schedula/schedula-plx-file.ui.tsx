@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
+import { EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -14,8 +15,8 @@ export type PlxDraft = {
     hours: PlxHours[];
 };
 
-export function PlxFileForm({ term, facultyName, onSelect, onClose }: {
-    term: Term; facultyName: string; onSelect: (drafts: PlxDraft[]) => void; onClose: () => void;
+export function PlxFileForm({ term, facultyName, cycleFromCourse, onSelect, onClose }: {
+    term: Term; facultyName: string; cycleFromCourse: number; onSelect: (drafts: PlxDraft[]) => void; onClose: () => void;
 }) {
     const [file, setFile] = useState<{ name: string; plan: PlxPlan }>();
     const [semesterId, setSemesterId] = useState(0);
@@ -38,7 +39,7 @@ export function PlxFileForm({ term, facultyName, onSelect, onClose }: {
         if (!selected) return;
         setBusy(true);
         try {
-            const plan = await readPlxFile(selected);
+            const plan = await readPlxFile(selected, cycleFromCourse);
             setFile({ name: selected.name, plan });
             const valid = availablePlxSemesters(plan, term);
             if (!valid.length) setError(term.academicYear ? "Проверьте учебный год и границы семестров в PLX." :
@@ -58,6 +59,8 @@ export function PlxFileForm({ term, facultyName, onSelect, onClose }: {
 
     return <form onSubmit={select} className="space-y-4">
         <h3 className="font-semibold">Импорт учебного плана</h3>
+        <p className="text-sm text-muted-foreground">{facultyName} · {term.name}. С {cycleFromCourse}-го курса практические занятия блока Б1
+            будут предложены как циклы. Вид занятия можно изменить перед сохранением.</p>
         <label className="grid gap-1 text-sm">
             Файл учебного плана <Input type="file" accept=".plx" onChange={read} disabled={busy} />
         </label>
@@ -100,6 +103,8 @@ export function PlxFileForm({ term, facultyName, onSelect, onClose }: {
                 })}
                 {hours.length ? <p>К переносу {hours.length} строк на {hours.reduce((sum, item) => sum + item.plannedHours, 0)} ак. ч. на группу.</p> :
                     <p>Нет нагрузки для переноса. Уточните выбор элективов или период импорта.</p>}
+                {hours.some(row => row.type === EventType.CYCLE) &&
+                    <p>Строк с предложенным видом «Цикл» — {hours.filter(row => row.type === EventType.CYCLE).length}.</p>}
                 {!!semester.assessments.length && <details>
                     <summary>Формы контроля и часы на контроль из PLX</summary>
                     <ul className="mt-2 list-disc space-y-1 pl-5">

@@ -755,6 +755,7 @@ message Faculty {
   string id = 1;
   string name = 2;
   int32 revision = 4;
+  int32 cycle_from_course = 5;
 }
 
 message CoursePlan {
@@ -850,7 +851,10 @@ message CoursePlanDiscipline {
   string subgroup = 8;
 }
 
-message FacultySaveRequest { Faculty faculty = 1; }
+message FacultySaveRequest {
+  Faculty faculty = 1;
+  string term_id = 2;
+}
 message FacultySaveResponse { Faculty faculty = 1; }
 message CoursePlanSaveRequest { CoursePlan plan = 1; CoursePlan second_plan = 2; }
 message CoursePlanSaveResponse { CoursePlan plan = 1; CoursePlan second_plan = 2; }

@@ -66,7 +66,7 @@ func (h *Handler) FacultySave(ctx context.Context, req *connect.Request[rpc.Facu
 	if err := require(actor.CanEdit && actor.CanEditCatalog); err != nil {
 		return nil, err
 	}
-	f, err := h.service.SaveFaculty(ctx, req.Msg.Faculty)
+	f, err := h.service.SaveFacultyForTerm(ctx, req.Msg.TermId, req.Msg.Faculty)
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}

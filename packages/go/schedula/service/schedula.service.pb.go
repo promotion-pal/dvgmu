@@ -6795,12 +6795,13 @@ func (*HolidayDeleteResponse) Descriptor() ([]byte, []int) {
 }
 
 type Faculty struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Revision      int32                  `protobuf:"varint,4,opt,name=revision,proto3" json:"revision,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Revision        int32                  `protobuf:"varint,4,opt,name=revision,proto3" json:"revision,omitempty"`
+	CycleFromCourse int32                  `protobuf:"varint,5,opt,name=cycle_from_course,json=cycleFromCourse,proto3" json:"cycle_from_course,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Faculty) Reset() {
@@ -6850,6 +6851,13 @@ func (x *Faculty) GetName() string {
 func (x *Faculty) GetRevision() int32 {
 	if x != nil {
 		return x.Revision
+	}
+	return 0
+}
+
+func (x *Faculty) GetCycleFromCourse() int32 {
+	if x != nil {
+		return x.CycleFromCourse
 	}
 	return 0
 }
@@ -7719,6 +7727,7 @@ func (x *CoursePlanDiscipline) GetSubgroup() string {
 type FacultySaveRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Faculty       *Faculty               `protobuf:"bytes,1,opt,name=faculty,proto3" json:"faculty,omitempty"`
+	TermId        string                 `protobuf:"bytes,2,opt,name=term_id,json=termId,proto3" json:"term_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7758,6 +7767,13 @@ func (x *FacultySaveRequest) GetFaculty() *Faculty {
 		return x.Faculty
 	}
 	return nil
+}
+
+func (x *FacultySaveRequest) GetTermId() string {
+	if x != nil {
+		return x.TermId
+	}
+	return ""
 }
 
 type FacultySaveResponse struct {
@@ -10588,11 +10604,12 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"\x14HolidayDeleteRequest\x12\x17\n" +
 	"\aterm_id\x18\x01 \x01(\tR\x06termId\x12\x12\n" +
 	"\x04date\x18\x02 \x01(\tR\x04date\"\x17\n" +
-	"\x15HolidayDeleteResponse\"\\\n" +
+	"\x15HolidayDeleteResponse\"\x88\x01\n" +
 	"\aFaculty\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
-	"\brevision\x18\x04 \x01(\x05R\brevisionJ\x04\b\x03\x10\x04R\vsenior_from\"\x94\x03\n" +
+	"\brevision\x18\x04 \x01(\x05R\brevision\x12*\n" +
+	"\x11cycle_from_course\x18\x05 \x01(\x05R\x0fcycleFromCourseJ\x04\b\x03\x10\x04R\vsenior_from\"\x94\x03\n" +
 	"\n" +
 	"CoursePlan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
@@ -10671,9 +10688,10 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"\x04type\x18\x05 \x01(\x0e2!.contract.schedula.enum.EventTypeR\x04type\x12#\n" +
 	"\rplanned_hours\x18\x06 \x01(\x05R\fplannedHours\x12&\n" +
 	"\x0fhours_per_class\x18\a \x01(\x05R\rhoursPerClass\x12\x1a\n" +
-	"\bsubgroup\x18\b \x01(\tR\bsubgroup\"R\n" +
+	"\bsubgroup\x18\b \x01(\tR\bsubgroup\"k\n" +
 	"\x12FacultySaveRequest\x12<\n" +
-	"\afaculty\x18\x01 \x01(\v2\".contract.schedula.service.FacultyR\afaculty\"S\n" +
+	"\afaculty\x18\x01 \x01(\v2\".contract.schedula.service.FacultyR\afaculty\x12\x17\n" +
+	"\aterm_id\x18\x02 \x01(\tR\x06termId\"S\n" +
 	"\x13FacultySaveResponse\x12<\n" +
 	"\afaculty\x18\x01 \x01(\v2\".contract.schedula.service.FacultyR\afaculty\"\x9a\x01\n" +
 	"\x15CoursePlanSaveRequest\x129\n" +

@@ -4,6 +4,7 @@ const diffgramNamespace = "urn:schemas-microsoft-com:xml-diffgram-v1";
 const datasetNamespace = "http://tempuri.org/dsMMISDB.xsd";
 const maxPlxSize = 8 * 1024 * 1024;
 const maxPlannedHours = 2 ** 31 - 1;
+export const defaultCycleFromCourse = 4;
 const classTypes = new Map([
     [101, EventType.LECTURE],
     [102, EventType.LAB],
@@ -27,8 +28,6 @@ type PlxSubject = PlxDiscipline & {
     optional: boolean;
     practice: boolean;
 };
-
-type PlxWork = { name: string; audience: boolean; contact: boolean };
 
 export type PlxHours = PlxDiscipline & {
     sourceKey: string;
@@ -179,9 +178,13 @@ function subjectsOf(data: Element, plan: Element) {
     return subjects;
 }
 
-function importedType(subject: PlxSubject, work: PlxWork, workCode: number): EventType | undefined {
-    if (workCode === 116 || (subject.practice && work.audience)) return EventType.UNSPECIFIED;
-    return classTypes.get(workCode) ?? (work.audience || work.contact ? EventType.UNSPECIFIED : undefined);
+export function plxWorkType(code: string, workCode: number, course: number, cycleFromCourse = defaultCycleFromCourse) {
+    if (workCode !== 103 && workCode !== 116) return classTypes.get(workCode);
+    const block = code.split(".", 1)[0];
+    if (block === "Б2") return EventType.PRACTICE;
+    if (block === "Б3") return EventType.GIA;
+    if (block === "Б1" && course >= cycleFromCourse) return EventType.CYCLE;
+    return EventType.CLASS;
 }
 
 function semesterCalendar(data: Element, graphId: number, course: number) {
@@ -212,7 +215,7 @@ function semesterCalendar(data: Element, graphId: number, course: number) {
     }) as PlxSemester[];
 }
 
-function readHours(data: Element, subjects: Map<number, PlxSubject>, plan: PlxPlan) {
+function readHours(data: Element, subjects: Map<number, PlxSubject>, plan: PlxPlan, cycleFromCourse: number) {
     const works = new Map([...readTable(data, "СправочникВидыРабот")].map(([id, work]) => [id, {
         name: value(work, "Название"), audience: flag(work, "Аудиторный"), contact: flag(work, "Контактный"),
     }]));
@@ -237,19 +240,25 @@ function readHours(data: Element, subjects: Map<number, PlxSubject>, plan: PlxPl
         seen.add(source);
         if (inCourse !== course || hourType !== 1 || credited || !count || parents.has(subject.code)) continue;
         const kind = work.name;
-        const type = importedType(subject, work, workCode);
+        const type = plxWorkType(subject.code, workCode, course, cycleFromCourse) ??
+            (work.audience || work.contact ? EventType.UNSPECIFIED : undefined);
         if (type === undefined) {
             if (workCode <= 49 || workCode === 108) semesters[semester - 1].assessments.push({ subject: subject.name, kind, count });
             continue;
         }
-        const sourceKey = `plx-${programCode}-${cohort}-${subject.code}-${type || workCode}`;
-        const previous = bySemester[semester - 1].get(sourceKey);
+        // Идентификатор прежнего импорта не зависит от порога и ручного выбора вида занятия.
+        const sourceType = subject.practice && work.audience ? workCode : classTypes.get(workCode) ?? workCode;
+        const prefix = `plx-${programCode}-${cohort}-${subject.code}-`;
+        const rows = bySemester[semester - 1];
+        const key = prefix + sourceType;
+        const sourceKey = rows.has(key) && rows.get(key)?.type !== type ? prefix + workCode : key;
+        const previous = rows.get(sourceKey);
         if (previous) {
             previous.plannedHours += count;
             if (previous.plannedHours > maxPlannedHours) fail(`Слишком большой объём часов по дисциплине «${subject.name}».`);
             previous.kinds = [...new Set([...previous.kinds, kind])];
         } else {
-            bySemester[semester - 1].set(sourceKey, {
+            rows.set(sourceKey, {
                 code: subject.code, name: subject.name, department: subject.department,
                 departmentNumber: subject.departmentNumber, departmentAbbreviation: subject.departmentAbbreviation,
                 sourceKey, kinds: [kind], type, plannedHours: count, requiresChoice: type === EventType.UNSPECIFIED,
@@ -284,7 +293,7 @@ function readHours(data: Element, subjects: Map<number, PlxSubject>, plan: PlxPl
     if (!semesters.some(semester => semester.required.length || semester.optional.length)) fail("В учебном плане нет аудиторной или контактной нагрузки для текущего курса.");
 }
 
-export function parsePlx(bytes: ArrayBuffer): PlxPlan {
+export function parsePlx(bytes: ArrayBuffer, cycleFromCourse = defaultCycleFromCourse): PlxPlan {
     const data = sourceData(bytes);
     const planRows = readTable(data, "Планы");
     if (planRows.size !== 1) fail("Файл должен содержать один учебный план.");
@@ -305,12 +314,12 @@ export function parsePlx(bytes: ArrayBuffer): PlxPlan {
         cohort, academicYear, groupCount: planCount ? int(planCount, "ЧислоГрупп", 0) : undefined,
         semesters: semesterCalendar(data, int(related(readTable(data, "ПланыНовыеГрафики"), plan, "КодГрафика"), "Код"), course),
     };
-    readHours(data, subjectsOf(data, plan), result);
+    readHours(data, subjectsOf(data, plan), result, cycleFromCourse);
     return result;
 }
 
-export function readPlxFile(file: File) {
+export function readPlxFile(file: File, cycleFromCourse = defaultCycleFromCourse) {
     if (!file.name.toLowerCase().endsWith(".plx")) fail("Выберите файл с расширением .plx.");
     if (file.size > maxPlxSize) fail("Учебный план PLX больше 8 МБ.");
-    return file.arrayBuffer().then(parsePlx);
+    return file.arrayBuffer().then(bytes => parsePlx(bytes, cycleFromCourse));
 }

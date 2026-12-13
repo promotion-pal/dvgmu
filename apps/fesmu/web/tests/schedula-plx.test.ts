@@ -22,7 +22,7 @@ const { TEACHING_DEPARTMENT_OPTIONS: mdm } = await vite.ssrLoadModule("/src/shar
 const { availablePlxSemesters, conflictingElectiveLines, freePlanSemesters, mergePlxLines, planDates, planDiscipline,
     plxDepartmentGroups, plxPlanChanges, plxPlanLines, plxSemesterHours, selectPlanDepartment } =
     await vite.ssrLoadModule("/src/widgets/schedula/schedula-plx-plan.utils.ts") as typeof plxPlan;
-const { parsePlx, readPlxFile } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-plx.utils.ts") as typeof plx;
+const { parsePlx, readPlxFile, plxWorkType } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-plx.utils.ts") as typeof plx;
 
 const department = { value: 12, label: "Кафедра физического воспитания" };
 const oldSubject = create(SubjectSchema, { id: "athletics", name: "Лёгкая атлетика", departmentId: department.value });
@@ -182,6 +182,36 @@ test("the same hours and groups in hyphenated course group order yield a no-op",
     const ready = { ...dates, calendar, groups: ["102-ЛД", "101-ЛД"], disciplines: [planDiscipline(oldLine)] };
     assert.equal(plxPlanChanges(original, ready).same, true);
     assert.equal(plxPlanChanges(original, { ...ready, disciplines: [] }).removed, 1);
+});
+
+test("циклы Б1 начинаются с заданного курса включительно, в том числе у элективов", () => {
+    for (const work of [103, 116]) {
+        assert.equal(plxWorkType("Б1.О.13", work, 3), EventType.CLASS);
+        assert.equal(plxWorkType("Б1.О.13", work, 4), EventType.CYCLE);
+        for (const from of [1, 3, 5, 6]) {
+            for (let course = 1; course <= 6; course++) {
+                assert.equal(plxWorkType("Б1.В.ДВ.03.01", work, course, from), course >= from ? EventType.CYCLE : EventType.CLASS);
+            }
+        }
+        assert.equal(plxWorkType("Б2.О.08.02(П)", work, 4), EventType.PRACTICE);
+        assert.equal(plxWorkType("Б3.01(Г)", work, 6), EventType.GIA);
+        assert.notEqual(plxWorkType("Б10.О.01", work, 6), EventType.CYCLE);
+    }
+    assert.equal(plxWorkType("Б1.О.13", 101, 4), EventType.LECTURE);
+    assert.equal(plxWorkType("Б1.О.13", 102, 4), EventType.LAB);
+    assert.equal(plxWorkType("Б1.О.13", 104, 4), EventType.CLASS);
+    assert.equal(plxWorkType("Б1.О.13", 141, 4), EventType.CONSULTATION);
+    assert.equal(plxWorkType("Б1.О.13", 107, 4), undefined);
+});
+
+test("при повторном импорте предложение цикла сохраняет ручной вид, норму и подгруппу", () => {
+    const source = { ...oldHours, type: EventType.CYCLE };
+    const manual = { ...oldLine, id: source.sourceKey, subgroup: "2" };
+    const lines = plxPlanLines([manual], [source], [oldSubject], [department], []);
+    assert.deepEqual(lines, [{ ...manual, source, plannedHours: "60" }]);
+    const [added] = plxPlanLines([], [source], [oldSubject], [department], []);
+    assert.equal(added.type, EventType.CYCLE);
+    assert.equal(planDiscipline({ ...added, type: EventType.CLASS }).type, EventType.CLASS);
 });
 
 test("PLX file checks reject extensions, other encodings and unsupported XML before parsing", () => {
