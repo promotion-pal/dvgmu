@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
-import { EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import { toast } from "sonner";
 import { CommonFilterMultiSelect } from "@/shared/components/filter";
 import { Badge } from "@/shared/ui/badge";
@@ -11,7 +10,7 @@ import { Input } from "@/shared/ui/input";
 import { RadioGroup, RadioGroupItem } from "./schedula-radio-group.ui";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { schedulaClient } from "./schedula.api";
-import { dateLabel, eventTime, readTime, scheduleDate, skipSunday, today } from "./schedula.utils";
+import { canGoRemote, dateLabel, eventTime, readTime, scheduleDate, skipSunday, today } from "./schedula.utils";
 
 type Props = {
     onSaved: () => void;
@@ -66,9 +65,7 @@ function RemoteForm({ event, initialDate, canPublish, onSaved, onClose }: Props 
         schedulaClient.scheduleFetch({ filter: { dateFrom: day, dateTo: day }, includeDrafts: true }, { signal: controller.signal }).then(
             ({ events }) => {
                 if (controller.signal.aborted) return;
-                const eligible = events.filter((item) =>
-                    (item.status === EventStatus.DRAFT && !item.departmentId || canPublish && item.status === EventStatus.PUBLISHED) &&
-                    item.room?.id && !item.room.remote && !item.lectureHallAssigned && item.details?.startMinute !== undefined);
+                const eligible = events.filter(item => canGoRemote(item, !!canPublish, true));
                 const options = [...new Set(eligible.flatMap((item) => item.details?.audiences.map(({ group }) => group) ?? []))];
                 setResult({ day, groups: options.sort(groupOrder.compare) });
             },

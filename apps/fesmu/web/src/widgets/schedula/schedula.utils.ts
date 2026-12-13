@@ -4,6 +4,7 @@ import type { Event, PublicEvent, PublicOption } from "@fesmu/contract/schedula/
 import type { ChangeOptionsFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { matchPath } from "react-router-dom";
 import { ROUTE } from "../../shared/config/path";
+import { academicYearStart } from "./schedula-terms.utils";
 
 export const eventTypes = {
     [EventType.UNSPECIFIED]: "Событие",
@@ -189,6 +190,16 @@ export function calendarWeekDates(start: string) {
     return { dateFrom: start, dateTo: scheduleDate(scheduleWeek(start).to) ?? "9999-12-31" };
 }
 
+export function calendarRequestStart({ start, dateFrom }: ReturnType<typeof calendarWeekPage>) {
+    return !isSunday(dateFrom) && academicYearStart(dateFrom) !== academicYearStart(start) ? dateFrom : start;
+}
+
+export function shouldFetchCalendarWeek(start: string, cache: {
+    visibleWeek?: string; pending: ReadonlySet<string>; pages: ReadonlyMap<string, unknown>;
+}) {
+    return !cache.pending.has(start) && (start === cache.visibleWeek || !cache.pages.has(start));
+}
+
 export type CalendarAudience = { group: string; subgroup?: string };
 
 export const calendarAudiencesCodec = {
@@ -215,6 +226,10 @@ export const calendarRoomIdsCodec = {
     format: (ids: string[]) => new URLSearchParams(ids.map((id) => ["id", id])).toString() || undefined,
 };
 
+export function calendarRoomFilter(roomIds: string[]) {
+    return { siteId: undefined, roomId: undefined, roomIds };
+}
+
 export function calendarViewParams(search: string, current: CalendarView, next: CalendarView,
     lastAudiences: CalendarAudience[] = [], lastRoomIds: string[] = []) {
     let params = new URLSearchParams(search);
@@ -225,7 +240,7 @@ export function calendarViewParams(search: string, current: CalendarView, next: 
     if (next === "all" && params.has("gridBack")) {
         params = new URLSearchParams(params.get("gridBack")!);
         params.delete("gridBack");
-    } else if (next !== "transfers") {
+    } else {
         if (current === "groups" || next === "groups") {
             for (const key of ["teacher", "subject", "site", "room", "rooms"]) params.delete(key);
         }
@@ -312,6 +327,12 @@ export function eventRoomsLabel(event: Event, withAddress = false) {
 
 export function isDepartmentMakeup(event: Event) {
     return event.details?.type === EventType.MAKEUP && !event.details.subjectId && !event.subject?.id && event.departmentId > 0;
+}
+
+export function canGoRemote(event: Event, canPublish: boolean, canEdit: boolean) {
+    if (event.cycleId || event.lectureHallAssigned || isDepartmentMakeup(event) || !event.room?.id ||
+        event.room.remote || event.details?.startMinute === undefined) return false;
+    return event.status === EventStatus.DRAFT ? canEdit && !event.departmentId : canPublish && event.status === EventStatus.PUBLISHED;
 }
 
 export function eventInstructors(event: Event) {

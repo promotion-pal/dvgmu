@@ -118,6 +118,21 @@ test("allocated rooms with the same number link to their own building and room",
     assert.doesNotMatch(html, /3 чел\./);
 });
 
+test("remote conversion excludes cycle days, makeups and reserved halls from group choices", async t => {
+    const vite = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
+    t.after(() => vite.close());
+    const { canGoRemote } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.utils.ts");
+    const { EventStatus, EventType } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb");
+    const event = { status: EventStatus.PUBLISHED, room: { id: "room" }, details: { type: EventType.CLASS, startMinute: 540 } };
+    assert.equal(canGoRemote(event, true, true), true);
+    assert.equal(canGoRemote(event, false, true), false);
+    assert.equal(canGoRemote({ ...event, cycleId: "cycle" }, true, true), false);
+    assert.equal(canGoRemote({ ...event, lectureHallAssigned: true }, true, true), false);
+    assert.equal(canGoRemote({ ...event, departmentId: 30, details: { ...event.details, type: EventType.MAKEUP } }, true, true), false);
+    assert.equal(canGoRemote({ ...event, status: EventStatus.DRAFT }, false, true), true);
+    assert.equal(canGoRemote({ ...event, status: EventStatus.DRAFT, departmentId: 30 }, true, true), false);
+});
+
 test("department makeup cards show the teacher, room and personal conflict outside the group calendar", async (t) => {
     const vite = await createServer({
         root: fileURLToPath(new URL("../", import.meta.url)), ssr: { noExternal: ["@fesmu/contract"] },
@@ -163,7 +178,7 @@ test("personal event links open a full group, course or room scope and restore t
         optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
     });
     t.after(() => vite.close());
-    const { calendarScopeParams } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.utils.ts");
+    const { calendarRoomFilter, calendarScopeParams, calendarViewParams } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.utils.ts");
     const search = "view=mine&day=2026-12-09&layout=list&teacher=mine&rooms=id%3Dold&subject=old&type=2";
     const from = "2026-12-07";
     const to = "2026-12-12";
@@ -179,6 +194,33 @@ test("personal event links open a full group, course or room scope and restore t
     assert.deepEqual(Object.fromEntries(room), {
         view: "groups", layout: "list", site: "clinic", room: "307", from: "2026-12-09", to: "2026-12-09", back: search,
     });
+    const transfers = calendarViewParams(room.toString(), "groups", "transfers");
+    const mine = calendarViewParams(transfers.toString(), "transfers", "mine");
+    assert.deepEqual(Object.fromEntries(mine), {
+        view: "mine", layout: "list", from: "2026-12-09", to: "2026-12-09", back: search,
+    });
+    for (const roomIds of [["campus-201"], []]) {
+        const selection = { siteId: "clinic", roomId: "307", ...calendarRoomFilter(roomIds) };
+        assert.deepEqual(selection, { siteId: undefined, roomId: undefined, roomIds });
+    }
+});
+
+test("returning to a cached calendar week refreshes cancellations without duplicating pending requests", async (t) => {
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)), configFile: false,
+        optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
+    });
+    t.after(() => vite.close());
+    const { shouldFetchCalendarWeek } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.utils.ts");
+    const week = "2026-12-14";
+    const cache = { visibleWeek: week, pages: new Map([[week, "published"]]), pending: new Set<string>() };
+    assert.equal(shouldFetchCalendarWeek(week, cache), true);
+    cache.pending.add(week);
+    assert.equal(shouldFetchCalendarWeek(week, cache), false);
+    cache.pending.clear();
+    cache.visibleWeek = "2026-12-21";
+    assert.equal(shouldFetchCalendarWeek(week, cache), false);
+    assert.equal(shouldFetchCalendarWeek("2026-12-28", cache), true);
 });
 
 test("cabinet calendar keeps a selected semester and opens one week of it at a time", async (t) => {
@@ -187,7 +229,7 @@ test("cabinet calendar keeps a selected semester and opens one week of it at a t
         optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
     });
     t.after(() => vite.close());
-    const { calendarWeekPage, calendarWeekDates } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.utils.ts");
+    const { calendarWeekPage, calendarWeekDates, calendarRequestStart } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.utils.ts");
     const day = "2026-12-07";
     assert.deepEqual(calendarWeekPage(day), {
         start: day, dateFrom: day, dateTo: "2026-12-12", previous: undefined, next: undefined, paged: false,
@@ -202,6 +244,12 @@ test("cabinet calendar keeps a selected semester and opens one week of it at a t
         start: "2027-01-25", dateFrom: "2027-01-25", dateTo: "2027-01-29", previous: "2027-01-18", next: undefined, paged: true,
     });
     assert.deepEqual(calendarWeekDates("2026-12-28"), { dateFrom: "2026-12-28", dateTo: "2027-01-02" });
+    for (const to of ["2027-09-01", "2028-08-31"]) {
+        const page = calendarWeekPage(day, "2027-09-01", to);
+        assert.deepEqual(calendarWeekDates(calendarRequestStart(page)), { dateFrom: "2027-09-01", dateTo: "2027-09-04" });
+    }
+    assert.equal(calendarRequestStart(calendarWeekPage(day, "2027-08-31")), "2027-08-30");
+    assert.equal(calendarRequestStart(calendarWeekPage(day, "2027-09-02")), "2027-09-02");
     assert.deepEqual(calendarWeekPage(day, "2027-01-03"), {
         start: "2026-12-28", dateFrom: "2027-01-03", dateTo: "2027-01-03", previous: undefined, next: undefined, paged: false,
     });

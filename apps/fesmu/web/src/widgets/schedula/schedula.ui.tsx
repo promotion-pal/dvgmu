@@ -32,7 +32,7 @@ import { SchedulaEditor } from "./schedula-editor.ui";
 import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
 import { schedulaClient } from "./schedula.api";
 import { useCalendarEvent, usePlanningDesktop, useSchedula, useSchedulaDesktop, useSchedulaMobile } from "./schedula.fn";
-import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarScopeParams, calendarViewParams, dateLabel, eventFields, eventInstructors, eventTypes, isDepartmentMakeup, isSunday, publicRoomLabel, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, schedulaReloadUrl, skipSunday, today, workloadSearch, type CalendarAudience, type CalendarView } from "./schedula.utils";
+import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarRoomFilter, calendarScopeParams, calendarViewParams, canGoRemote, dateLabel, eventFields, eventInstructors, eventTypes, isDepartmentMakeup, isSunday, publicRoomLabel, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, schedulaReloadUrl, skipSunday, today, workloadSearch, type CalendarAudience, type CalendarView } from "./schedula.utils";
 import { CalendarEventGroup, EventCard, MobileCalendarNav, WeekGrid, type CalendarEvent } from "./schedula-calendar-grid.ui";
 
 type EditorState = { kind: "event"; event: Event } | { kind: "change" | "move" | "request" | "departmentRequest"; event: Event };
@@ -407,7 +407,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                 {groupOnly ? courseFilter : <CommonFilterMultiSelect label="Аудитории" values={selectedRoomIds} disabled={!groupRoomOptions.size}
                     options={[...groupRoomOptions].sort(([, a], [, b]) => audienceOrder.compare(a, b)).map(([value, label]) => ({ value, label }))}
                     emptyLabel="Выбрать аудитории" allLabel="Снять выбор"
-                    onChange={(roomIds) => setFilter((f) => ({ ...f, roomId: undefined, roomIds }))} />}
+                    onChange={(roomIds) => setFilter((f) => ({ ...f, ...calendarRoomFilter(roomIds) }))} />}
             </div>}
 
             {mobile && !upcoming && from && to && <MobileCalendarNav from={from} to={to} day={activeDay}
@@ -551,8 +551,8 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                     {selected && <SchedulaEventDetails key={selected.id + ":" + ("revision" in selected ? selected.revision : "")}
                         event={selected} audienceLink={groupView || upcoming ? undefined : audienceLink} venueLink={groupView || upcoming ? undefined : venueLink}
                         withWorkload={planningDesktop && !makeup && !upcoming && !groupView && !!(internal?.canEdit || internal?.canPublish)} canCancel={planningDesktop && !!publishedEvent}
-                        canGoRemote={planningDesktop && !makeup && !upcoming && !groupView && !("cycleId" in selected && selected.cycleId) && (selected.status === EventStatus.DRAFT && "departmentId" in selected && !selected.departmentId && !!internal?.canEdit ||
-                            selected.status === EventStatus.PUBLISHED && !!internal?.canPublish)}
+                        canGoRemote={planningDesktop && !upcoming && !groupView && selected.$typeName === "contract.schedula.entity.Event" &&
+                            canGoRemote(selected, !!internal?.canPublish, !!internal?.canEdit)}
                         academicDurations={catalog?.academicDurations} onRefresh={reload}>
                         {planningDesktop && <>
                             {publishedEvent && catalog && <Button size="sm" onClick={() => { closeCard(); setEditor({ kind: "move", event: publishedEvent }); }}>Перенести</Button>}

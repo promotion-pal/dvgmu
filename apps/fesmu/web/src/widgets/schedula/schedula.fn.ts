@@ -6,7 +6,7 @@ import type { Event, Room, ScheduleFilterSchema } from "@fesmu/contract/schedula
 import type { ChangeOptionsFetchResponse, CatalogFetchResponse, PublicScheduleFetchResponse, ScheduleFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { urlCodec, useUrlState, type UrlStateSchema } from "@/features/lib/url-state";
 import { schedulaClient } from "./schedula.api";
-import { addDays, calendarAudiencesCodec, calendarRoomIdsCodec, calendarViews, calendarWeekDates, calendarWeekPage, mobileCalendarRange, scheduleDate, type CalendarAudience, type CalendarView } from "./schedula.utils";
+import { addDays, calendarAudiencesCodec, calendarRequestStart, calendarRoomIdsCodec, calendarViews, calendarWeekDates, calendarWeekPage, mobileCalendarRange, scheduleDate, scheduleWeek, shouldFetchCalendarWeek, type CalendarAudience, type CalendarView } from "./schedula.utils";
 import { workloadWithRemainingFirst } from "./schedula-lecture.utils";
 
 const desktopQuery = "(min-width: 64rem)";
@@ -133,7 +133,7 @@ function useCalendarPages(query: CalendarQuery, version: number, userId?: string
             setSnapshot({ query, userId, version, pages: new Map(pages) });
         };
         const load = async (start: string) => {
-            if (pages.has(start) || pending.has(start)) return;
+            if (!shouldFetchCalendarWeek(start, entry)) return;
             pending.add(start);
             const filter = { ...query.filter, ...calendarWeekDates(start) };
             try {
@@ -148,7 +148,7 @@ function useCalendarPages(query: CalendarQuery, version: number, userId?: string
                 if (!entry.prefetched && result.dateFrom) {
                     entry.prefetched = true;
                     for (const days of [-7, 7]) {
-                        const neighbor = scheduleDate(addDays(start, days));
+                        const neighbor = scheduleDate(addDays(scheduleWeek(start).from, days));
                         if (neighbor) void load(neighbor);
                     }
                 }
@@ -201,9 +201,9 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
             course, instructorId: publicView ? undefined : instructorId, subjectId, siteId, roomId: roomParam ? undefined : roomId,
             roomIds: calendarRoomIdsCodec.parse(roomParam ?? null), type: type as EventType | undefined,
         },
-        personal, byGroup: groupView, includeDrafts: !personal && !groupView, includeGroupOptions: !groupView,
-    }), [publicView, audienceParam, group, subgroup, course, instructorId, subjectId, siteId, roomId, roomParam, type, personal, groupView]);
-    const { page: loadedPage, controls: previousControls } = useCalendarPages(query, version, userId, page?.start);
+        personal, byGroup: groupView, includeDrafts: !personal && !groupView, includeGroupOptions: pagedCalendar && !groupView,
+    }), [publicView, audienceParam, group, subgroup, course, instructorId, subjectId, siteId, roomId, roomParam, type, personal, groupView, pagedCalendar]);
+    const { page: loadedPage, controls: previousControls } = useCalendarPages(query, version, userId, page && calendarRequestStart(page));
     const directKey = useMemo(() => ({ filter: { ...query.filter, dateFrom, dateTo }, publicView, upcoming, workspaceView, userId }),
         [dateFrom, dateTo, upcoming, publicView, query, workspaceView, userId]);
 
