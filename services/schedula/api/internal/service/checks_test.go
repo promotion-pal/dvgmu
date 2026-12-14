@@ -260,14 +260,14 @@ func TestAcademicStartsIncludeEveningSlots(t *testing.T) {
 		duration  int32
 		lastStart int32
 	}{
-		{45, 21*60 + 30},
-		{100, 20*60 + 30},
+		{45, 20*60 + 30},
+		{100, 19*60 + 30},
 		{145, 19*60 + 30},
 		{185, 18*60 + 30},
 		{255, 17*60 + 30},
 	} {
 		starts := academicStarts(tc.duration)
-		if len(starts) == 0 || starts[len(starts)-1] != tc.lastStart {
+		if len(starts) == 0 || starts[0] != 510 || starts[len(starts)-1] != tc.lastStart {
 			t.Errorf("duration %d: starts %v, want last start %d", tc.duration, starts, tc.lastStart)
 		}
 	}

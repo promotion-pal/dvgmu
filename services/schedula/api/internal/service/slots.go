@@ -15,6 +15,7 @@ import (
 
 type slotScope struct {
 	includeDrafts      bool
+	move               bool
 	departmentMove     bool
 	proposal           bool
 	groupBreak         bool
@@ -200,7 +201,7 @@ func (c catalog) availableSlots(details, original models.Event, from, to time.Ti
 			dailyStarts = preferredStarts
 		}
 		for _, start := range dailyStarts {
-			if scope.proposal && !withinTeachingDay(start, details.DurationMinutes) {
+			if !withinTeachingDay(start, details.DurationMinutes) {
 				continue
 			}
 			for _, room := range rooms {
@@ -250,7 +251,7 @@ func withinTeachingDay(start, duration int32) bool {
 
 func academicStarts(duration int32) []int32 {
 	var starts []int32
-	for start := dayStart; start+duration <= dayEnd; start += 60 {
+	for start := standardStart; start+duration <= dayEnd; start += 60 {
 		starts = append(starts, start)
 	}
 	return starts

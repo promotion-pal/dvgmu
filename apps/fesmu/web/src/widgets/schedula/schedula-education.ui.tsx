@@ -24,7 +24,7 @@ import { audienceName, changePlannerPeriod, departments, eventTime, plannerPerio
 import { dateLabel, eventTypes, readTime, roomLabel, scheduleDate, timeLabel, today, workloadDragType, workloadFacultyFilter, workloadSearch } from "./schedula.utils";
 import { SchedulaLecture } from "./schedula-lecture.ui";
 import { audiencesOverlap, selectedLectureRows, workloadRemaining } from "./schedula-lecture.utils";
-import { customPlacementStart, selectedPlacementDates, shouldRefreshPlacement } from "./schedula-placement.utils";
+import { customPlacementStart, selectedPlacementDates, shouldRefreshPlacement, teachingDayEnd } from "./schedula-placement.utils";
 import { SchedulaRemote } from "./schedula-remote.ui";
 import { isCycleType } from "./schedula-cycles.utils";
 
@@ -364,7 +364,7 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
                                 <strong>{e.subject?.name}</strong>{warnings.map(w => <small key={w}>⚠ {w}</small>)}<small>{eventTypes[info.type]} · {eventTime(e)}</small><small>{info.audiences.filter(a => groups.includes(a.group)).map(audienceName).join(", ")} · {weekName(e.recurrence) ?? dateLabel(info.date)}</small></button></td>;
                         });
                         return parallel ? [...occupied, slotCell(column, start)] : occupied;
-                    })}</tr>)}</tbody><tfoot><tr><th>22:15</th><td colSpan={layout.reduce((sum, l) => sum + l.columns, 0)}>Конец учебного дня</td></tr></tfoot></table></div>}
+                    })}</tr>)}</tbody><tfoot><tr><th>{timeLabel(teachingDayEnd)}</th><td colSpan={layout.reduce((sum, l) => sum + l.columns, 0)}>Конец учебного дня</td></tr></tfoot></table></div>}
         {preview && canPlace && <PlacementPreview title={blocker ? "Время недоступно" : "Поставить занятие в сетку"}
             busy={busy} onClose={close} onCloseAutoFocus={restoreFocus} canApply={selectedDates.length > 0 && canAssignHall} onApply={slot && !blocker ? apply : undefined}>
             <div><h3>{title}</h3><p className="stage-placement-muted">{audiences.map(audienceName).join(", ")}</p></div>

@@ -104,6 +104,8 @@ test("the regular planner previews a senior-course lecture and excludes a junior
         assert.ok(!request.group);
         assert.doesNotMatch(stream, /Сетка группы/);
         assert.match(stream, /Простой выбранных групп/);
+        assert.match(stream, /type="time"[^>]*min="07:00"[^>]*max="20:20"/);
+        assert.match(stream, /22:00<\/th>.*Конец учебного дня/);
         assert.match(stream, /<small>401, 402 ·/);
         assert.doesNotMatch(stream, /403/);
         for (const tone of ["red", "yellow", "green"]) assert.match(stream, new RegExp(`<td[^>]*class="signal ${tone}"`));

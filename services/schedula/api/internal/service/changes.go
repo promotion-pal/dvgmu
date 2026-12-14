@@ -437,7 +437,8 @@ func checkChangedSlot(ctx context.Context, tx *storage.Storage, before models.Ev
 	if isMove(kind) && after.Date != nil {
 		after.ExpectedAttendance = candidate.ExpectedAttendance
 	}
-	if kind == scheduleenum.ChangeType_CHANGE_TYPE_MOVE && (!before.Timed() || !after.Timed() ||
+	scope.move = kind == scheduleenum.ChangeType_CHANGE_TYPE_MOVE
+	if scope.move && (!before.Timed() || !after.Timed() ||
 		!before.Date.Equal(*after.Date) || *before.StartMinute != *after.StartMinute) {
 		scope.groupBreak = true
 	}

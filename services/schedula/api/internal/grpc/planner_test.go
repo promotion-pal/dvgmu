@@ -3,6 +3,7 @@ package grpc_test
 import (
 	"context"
 	"crypto/rand"
+	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -541,5 +542,32 @@ func TestGroupWeekManualAttendance(t *testing.T) {
 	board, err := client.DepartmentBoardFetch(ctx, signed(&rpc.DepartmentBoardFetchRequest{DepartmentId: plannerDepartment, TermId: item.TermId, MinBreak: 10}, as("head")))
 	if err != nil || len(board.Msg.Lessons) != 1 || board.Msg.Lessons[0].Events[0].Details.ExpectedAttendance != 15 {
 		t.Fatal(board, err)
+	}
+}
+
+func TestGroupPlacementTeachingHours(t *testing.T) {
+	ctx := t.Context()
+	client, as, item := plannerFixture(t)
+	day := &rpc.WorkloadDay{WorkloadId: item.Id, Revision: item.Revision, Date: item.DateFrom, DepartmentId: plannerDepartment,
+		Repeat: &rpc.WorkloadRepeat{DateTo: item.DateTo, Weekday: 1, Recurrence: enums.Recurrence_RECURRENCE_WEEKLY}}
+	for _, start := range []int32{419, 1221, 420, 1220} {
+		grid, err := client.GroupWeekFetch(ctx, signed(&rpc.GroupWeekFetchRequest{
+			Day: day, Group: "301", PreviewStart: &start, AllowPartial: true,
+		}, as("scheduler")))
+		if err != nil {
+			t.Fatal(err)
+		}
+		slot := grid.Msg.Days[0].Slots[0]
+		valid := start == 420 || start == 1220
+		if (slot.Blocker == "") != valid {
+			t.Fatalf("preview at %d: %v", start, slot)
+		}
+		res, err := client.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{
+			Day: day, StartMinute: start, SelectedDates: []string{item.DateFrom},
+			RequestId: fmt.Sprintf("12345678-1000-4000-8000-%012d", start),
+		}, as("scheduler")))
+		if valid && (err != nil || len(res.Msg.EventIds) != 1) || !valid && connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("placement at %d: %v, %v", start, res, err)
+		}
 	}
 }

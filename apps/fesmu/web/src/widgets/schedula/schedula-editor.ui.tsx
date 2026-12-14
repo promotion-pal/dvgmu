@@ -12,6 +12,7 @@ import { SchedulaDateField } from "./schedula-date-field.ui";
 import { SchedulaGroupFields } from "./schedula-group-fields.ui";
 import { SchedulaIssues } from "./schedula-issues.ui";
 import { SchedulaSelect } from "./schedula-select.ui";
+import { teachingDayEnd, teachingDayStart } from "./schedula-placement.utils";
 import { durationLabel, eventDepartment, eventTypes, isSunday, readTime, eventRoomsLabel, roomLabel, timeLabel, today } from "./schedula.utils";
 
 interface Props {
@@ -137,7 +138,7 @@ export function SchedulaEditor({ catalog, event, fromWorkload, canEdit, canPubli
                                     label: `${durationLabel(initial.durationMinutes)} · по сохранённому расписанию` }] : []),
                                 ...catalog.academicDurations.map((minutes, i) => ({ value: minutes, label: `${i + 1} ак. ч. · ${durationLabel(minutes)}` })),
                             ]} />
-                        <Field label="Начало занятия"><Input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
+                        <Field label="Начало занятия"><Input type="time" min={timeLabel(teachingDayStart)} max={timeLabel(teachingDayEnd - duration)} value={start} onChange={(e) => setStart(e.target.value)} /></Field>
                         {event.roomAllocations.length > 1 ? <Field label="Аудитории"><output>{eventRoomsLabel(event)}</output></Field> :
                         <SchedulaSelect label="Площадка" value={room} disabled={disabled || !!event.departmentId}
                             onChange={(next) => { edit(); setRoom(next); }}

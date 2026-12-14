@@ -347,7 +347,7 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                         !chartLesson || !chartBoard ? <p role="status">Загружаем занятость пары…</p> :
                         <>{chartLesson.warnings.map(w => <p className="signal red" key={w}>⚠ {w}</p>)}
                         <div className="stage-scroll" tabIndex={0} aria-label="Занятость в день пары"><div className="stage-chart">
-                        <div className="stage-lane"><strong>Время</strong><div className="stage-axis">{[510, 630, 750, 870, 990, 1110, 1230].map(t => <span key={t} style={bar(t, 0)}>{timeLabel(t)}</span>)}</div></div>
+                        <div className="stage-lane"><strong>Время</strong><div className="stage-axis">{chartHours.map(t => <span key={t} style={bar(t, 0)}>{timeLabel(t)}</span>)}</div></div>
                         <h3>Группы</h3>{selectedEvent?.details!.audiences.map(a => <div className="stage-lane" key={audienceName(a)}><strong>{audienceName(a)}</strong>
                             <Track events={occupied.filter(b => b.audiences.some(v => audiencesOverlap(a, v)))} event={selectedEvent} onOpen={openInterval} /></div>)}
                         {selectedEvent && (["instructorId", "roomId"] as Kind[]).map(k => {
@@ -443,6 +443,7 @@ function LectureHallAssignment({ event }: { event: Event }) {
         <small>{roomCapacityLabel(event.room?.capacity)}</small><small>Зал закреплён отделом расписания</small></>;
 }
 
+const chartHours = Array.from({ length: Math.ceil((teachingDayEnd - teachingDayStart) / 120) }, (_, i) => teachingDayStart + i * 120);
 const chartPosition = (minute: number) => (minute - teachingDayStart) / (teachingDayEnd - teachingDayStart) * 100;
 
 function bar(start: number, duration: number): CSSProperties {

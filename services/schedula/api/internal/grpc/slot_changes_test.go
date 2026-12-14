@@ -23,11 +23,11 @@ func TestProposalSlotsStayWithinTeachingDay(t *testing.T) {
 		DurationMinutes: 90, RoomId: "a",
 	}
 	slots, err := client.SlotsFetch(ctx, signed(&rpc.SlotsFetchRequest{Details: details, DateFrom: day, DateTo: day, ForProposal: true}, as("tester")))
-	if err != nil || len(slots.Msg.Slots) != 12 || slots.Msg.Slots[0].StartMinute != 510 {
+	if err != nil || len(slots.Msg.Slots) != 12 || slots.Msg.Slots[0].StartMinute != 420 {
 		t.Fatalf("daytime options: %v, %v", slots, err)
 	}
 	for _, slot := range slots.Msg.Slots {
-		if slot.StartMinute < 510 || slot.StartMinute+slot.DurationMinutes > 1335 {
+		if slot.StartMinute < 420 || slot.StartMinute+slot.DurationMinutes > 1320 {
 			t.Fatalf("outside teaching day: %v", slot)
 		}
 	}

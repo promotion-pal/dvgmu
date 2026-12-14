@@ -77,7 +77,7 @@ func TestGroupWeekScoresMatchPlacementAtEveryMinute(t *testing.T) {
 				}
 				count := min(capacity, expected.AvailableCount)
 				if expected.Blocker == "" && (expectedBest == nil || count > min(capacity, expectedBest.AvailableCount) ||
-					count == min(capacity, expectedBest.AvailableCount) && expected.Idle < expectedBest.Idle) {
+					count == min(capacity, expectedBest.AvailableCount) && (expected.Idle < expectedBest.Idle || expected.Idle == expectedBest.Idle && expectedBest.Start < 510 && start >= 510)) {
 					expectedBest = expected
 				}
 			}

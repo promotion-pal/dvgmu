@@ -38,8 +38,9 @@ export function selectedPlacementDates(dates: string[], blockers: Record<string,
     return dates.filter(date => !blockers[date] && (!selection || selection.includes(date))).slice(0, limit);
 }
 
-export const teachingDayStart = 8 * 60 + 30;
-export const teachingDayEnd = 22 * 60 + 15;
+export const teachingDayStart = 7 * 60;
+export const standardDayStart = 8 * 60 + 30;
+export const teachingDayEnd = 22 * 60;
 
 export function customPlacementStart(minute: number | undefined, duration: number) {
     const min = teachingDayStart;

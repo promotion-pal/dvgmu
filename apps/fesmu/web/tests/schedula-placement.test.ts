@@ -112,11 +112,12 @@ test("removal warnings use assignments on the dates being removed", async () => 
 
 test("a custom start is offered only when the entire lesson fits in the teaching day", () => {
     assert.equal(customPlacementStart(undefined, 100).start, undefined);
-    assert.equal(customPlacementStart(509, 100).start, undefined);
+    assert.equal(customPlacementStart(419, 100).start, undefined);
+    assert.equal(customPlacementStart(420, 100).start, 420);
     assert.equal(customPlacementStart(510, 100).start, 510);
-    assert.equal(customPlacementStart(20 * 60 + 35, 100).start, 20 * 60 + 35);
-    assert.equal(customPlacementStart(20 * 60 + 36, 100).start, undefined);
-    assert.equal(customPlacementStart(20 * 60 + 36, 45).start, 20 * 60 + 36);
+    assert.equal(customPlacementStart(20 * 60 + 20, 100).start, 20 * 60 + 20);
+    assert.equal(customPlacementStart(20 * 60 + 21, 100).start, undefined);
+    assert.equal(customPlacementStart(20 * 60 + 21, 45).start, 20 * 60 + 21);
 });
 
 test("group placement defaults to the earliest free dates within the budget and keeps manual choices", () => {

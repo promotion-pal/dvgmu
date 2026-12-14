@@ -13,9 +13,10 @@ import (
 )
 
 const (
-	dayStart   int32 = 510
-	dayEnd     int32 = 1335
-	groupBreak int32 = 10
+	dayStart      int32 = 7 * 60
+	standardStart int32 = 8*60 + 30
+	dayEnd        int32 = 22 * 60
+	groupBreak    int32 = 10
 )
 
 func updateGap(g *rpc.DayGap, start, end, otherStart, otherEnd int32) {
@@ -251,10 +252,12 @@ func bestGroupStart(scores []groupStartScore, capacity, required int32) *int32 {
 	var best int32
 	for i, score := range scores {
 		count := min(capacity, score.available)
-		if count >= required && (count > bestCount || count == bestCount && score.idle < bestIdle) {
-			best = dayStart + int32(i)
+		start := dayStart + int32(i)
+		preferStandard := best < standardStart && start >= standardStart
+		if count >= required && (count > bestCount || count == bestCount && (score.idle < bestIdle || score.idle == bestIdle && preferStandard)) {
+			best = start
 			bestCount, bestIdle = count, score.idle
-			if count == capacity && score.idle == 0 {
+			if count == capacity && score.idle == 0 && start >= standardStart {
 				break
 			}
 		}
@@ -319,7 +322,7 @@ func (s *Service) GroupWeek(ctx context.Context, in *rpc.GroupWeekFetchRequest) 
 		}
 	}
 	out := &rpc.GroupWeekFetchResponse{RemainingHours: &p.remaining}
-	starts := map[int32]bool{510: true, 620: true, 730: true, 840: true, 950: true, 1060: true, 1170: true}
+	starts := map[int32]bool{standardStart: true, 620: true, 730: true, 840: true, 950: true, 1060: true, 1170: true}
 	if in.CustomStart != nil && *in.CustomStart >= dayStart && *in.CustomStart < dayEnd {
 		starts[*in.CustomStart] = true
 	}

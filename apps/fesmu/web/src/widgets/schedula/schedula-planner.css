@@ -115,7 +115,7 @@
 .stage-lane-resource[aria-pressed="false"] .stage-resource-check svg { visibility: hidden; }
 .stage-lane-resource[aria-pressed="true"] .stage-resource-check { background: currentColor; }
 .stage-lane-resource[aria-pressed="true"] .stage-resource-check svg { color: var(--signal-bg,var(--card)); }
-.stage-axis, .stage-track { position: relative; overflow: hidden; background: repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 7.2727%); }
+.stage-axis, .stage-track { position: relative; overflow: hidden; background: repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px calc(100% / 15)); }
 .stage-axis span { position: absolute; top: 8px; white-space: nowrap; }
 .stage-track > i, .stage-track > button { position: absolute; }
 .stage-track > i { inset-block: 0; background: color-mix(in srgb,var(--signal-ink,var(--foreground)) 20%,transparent); border-inline: 1px dashed var(--signal-ink,var(--foreground)); }

@@ -15,7 +15,7 @@ import { schedulaClient } from "./schedula.api";
 import { usePlannerQuery } from "./schedula-planner.fn";
 import { audienceName, changePlannerPeriod, departments, plannerPeriod, plannerSemesters, removalAssignmentWarning, workloadAudienceFilter } from "./schedula-planner.utils";
 import { addDays, eventRoomsLabel, eventTime, isSunday, readTime, timeLabel, workloadFacultyFilter } from "./schedula.utils";
-import { teachingDayStart } from "./schedula-placement.utils";
+import { standardDayStart } from "./schedula-placement.utils";
 import { workloadGroups, workloadRemaining } from "./schedula-lecture.utils";
 import { availableCycleStarts, availableCycleWorkload, canStartCycle, cycleDateRange, cycleDates, cycleDayLabel, cycleGroupBlocker, cyclePlanAt, cycleWorkloadKey, maxCycleHours, type CycleTimingPlan } from "./schedula-cycles.utils";
 import { SchedulaCycleDepartment } from "./schedula-cycle-department.ui";
@@ -190,7 +190,7 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
     reload: () => void; onSaved: (placedIds: string[]) => void;
 }) {
     const [selected, setSelected] = useState(() => cycle?.workloads.map(i => i.id) ?? [row.id]);
-    const savedTiming = cycle?.schedule ?? { date: "", startMinute: teachingDayStart, hoursPerDay: row.hoursPerClass, overrides: [] };
+    const savedTiming = cycle?.schedule ?? { date: "", startMinute: standardDayStart, hoursPerDay: row.hoursPerClass, overrides: [] };
     const [timing, setTiming] = useState<CycleTimingPlan>(savedTiming);
     const [browsedMonth, setBrowsedMonth] = useState<string>();
     const [inspected, setInspected] = useState("");

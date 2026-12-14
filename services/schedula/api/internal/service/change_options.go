@@ -163,11 +163,10 @@ func (c catalog) changeRoomSlots(result *rpc.ChangeOptionsFetchResponse, before,
 	sameDay := candidate.Date.Equal(*before.Date)
 	starts := []int32{*before.StartMinute}
 	if moving {
-		from, to := int32(0), int32(1440)
-		if scope.departmentMove {
-			from, to = dayStart, dayEnd
+		if !withinTeachingDay(*before.StartMinute, candidate.DurationMinutes) {
+			starts = nil
 		}
-		for start := from; start+candidate.DurationMinutes <= to; start += 5 {
+		for start := dayStart; start+candidate.DurationMinutes <= dayEnd; start += 5 {
 			if start != *before.StartMinute {
 				starts = append(starts, start)
 			}
