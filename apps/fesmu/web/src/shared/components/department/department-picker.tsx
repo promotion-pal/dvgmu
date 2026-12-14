@@ -23,7 +23,7 @@ const DepartmentList: FC<{
 
     return (
         <div className="flex flex-col gap-2">
-            <Input autoFocus placeholder="Найти подразделение" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <Input autoFocus aria-label="Поиск подразделения" placeholder="Найти подразделение" value={query} onChange={(e) => setQuery(e.target.value)} />
             <div className="max-h-72 overflow-y-auto">
                 {!query && top}
                 {options.length === 0 && <p className="px-2 py-3 text-sm text-muted-foreground">Ничего не найдено</p>}
@@ -81,7 +81,7 @@ export const DepartmentMultiPicker: FC<DepartmentMultiPickerProps> = ({ value, o
                     <ChevronDownIcon className="size-3.5 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-96">
+            <PopoverContent align="start" className="w-96 max-w-[calc(100vw-2rem)]">
                 <DepartmentList isSelected={(d) => value.includes(d)} onPick={toggle} />
                 {value.length > 0 && (
                     <Button type="button" variant="ghost" size="sm" className="mt-2 w-full" onClick={() => onChange([])}>
@@ -94,6 +94,8 @@ export const DepartmentMultiPicker: FC<DepartmentMultiPickerProps> = ({ value, o
 };
 
 interface DepartmentFilterProps {
+    id?: string;
+    className?: string;
     value: DepartmentFilterValue;
     onChange: (value: DepartmentFilterValue) => void;
     /** false — только подразделения, без «Все»/«Без подразделения» (выбор одного). */
@@ -101,7 +103,7 @@ interface DepartmentFilterProps {
 }
 
 /** Фильтр списка по одному подразделению. */
-export const DepartmentFilter: FC<DepartmentFilterProps> = ({ value, onChange, withAll = true }) => {
+export const DepartmentFilter: FC<DepartmentFilterProps> = ({ value, onChange, withAll = true, id, className }) => {
     const [open, setOpen] = useState(false);
     const pick = (v: DepartmentFilterValue) => {
         onChange(v);
@@ -113,12 +115,12 @@ export const DepartmentFilter: FC<DepartmentFilterProps> = ({ value, onChange, w
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button type="button" variant="outline" className="w-auto min-w-48 max-w-72 justify-between font-normal">
+                <Button id={id} type="button" title={label} variant="outline" className={cn("w-auto min-w-48 max-w-72 justify-between font-normal", className)}>
                     <span className="truncate">{label}</span>
                     <ChevronDownIcon className="size-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-96">
+            <PopoverContent align="start" className="w-96 max-w-[calc(100vw-2rem)]">
                 <DepartmentList
                     isSelected={(d) => value === d}
                     onPick={pick}

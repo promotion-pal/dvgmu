@@ -1,0 +1,167 @@
+import type { CallOptions } from "@connectrpc/connect";
+import type { GetMyTaskResponse, MyTaskHistoryEvent } from "@fesmu/contract/tasks/service/task_service_pb";
+import { useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { useUserProvider } from "@/features/provider/user.provider";
+import { taskCallOptions, taskClient } from "@/features/tasks/api";
+import { CommonError } from "@/shared/components/state";
+import { ROUTE } from "@/shared/config/path";
+import { Button } from "@/shared/ui/button";
+import { dictionaryCard, selectClass } from "./dictionary-shared";
+import { TaskActionForm } from "./task-action-form";
+import { TaskClarifications } from "./task-clarifications";
+import { TaskDetails } from "./task-details";
+import { historyLabels } from "./task-history-labels";
+import { TaskResultReview } from "./task-result-review";
+import { TaskTime } from "./task-time";
+import { useTaskAction } from "./use-task-action";
+import { isTaskDeadlineOpen, useTaskDeadline } from "./use-task-deadline";
+import { useTaskRequest } from "./use-task-request";
+
+export default function MyTaskPage() {
+  const { uuid = "" } = useParams<"uuid">();
+  const { search } = useLocation();
+  const applicantId = useUserProvider((state) => state.user?.uuid);
+
+  return (
+    <div className="w-full max-w-[1400px] min-w-0 space-y-5 px-3.5 pt-[17px] pb-8 min-[851px]:px-6 min-[851px]:pt-[23px] min-[851px]:pb-11">
+      <Button asChild variant="outline" size="sm">
+        <Link to={{ pathname: ROUTE.MY_TASKS, search }}>К списку заявок</Link>
+      </Button>
+      <MyTaskContent key={JSON.stringify([applicantId, uuid])} uuid={uuid} />
+    </div>
+  );
+}
+
+const getTask = (uuid: string, options: CallOptions) => taskClient.getMyTask({ uuid }, options);
+const getHistory = (uuid: string, options: CallOptions) => taskClient.getMyTaskHistory({ uuid }, options);
+
+function MyTaskContent({ uuid }: { uuid: string }) {
+  const { state, retry } = useTaskRequest(getTask, uuid);
+  const action = useTaskAction(retry);
+
+  if (state.status === "loading") {
+    return <p role="status" className="text-sm text-muted-foreground">Загружаем заявку…</p>;
+  }
+  if (state.status === "missing") {
+    return <h1 className="text-xl font-semibold">Заявка не найдена</h1>;
+  }
+  if (state.status !== "ready" || !state.data.task) {
+    return <CommonError title="Не удалось загрузить заявку" onRetry={retry} />;
+  }
+
+  const { task } = state.data;
+  return (
+    <>
+      <div className="space-y-1">
+        <p className="text-sm text-muted-foreground">Заявка № {task.number}</p>
+        <h1 className="wrap-anywhere text-[clamp(1.6rem,3vw,1.875rem)] leading-tight font-semibold tracking-[-0.035em]">
+          {task.title}
+        </h1>
+      </div>
+      <TaskDetails data={state.data} />
+      {action.error && <p role="alert" className="text-sm text-destructive">{action.error}</p>}
+      <TaskResultReview uuid={uuid} resultShown={Boolean(task.result)} action={action} onRefresh={retry} />
+      <TaskClarifications task={task} mode="applicant" pending={action.pending} run={action.run} />
+      <ApplicantResultActions data={state.data} pending={action.pending} run={action.run} />
+      <MyTaskHistory uuid={uuid} />
+    </>
+  );
+}
+
+function ApplicantResultActions({ data, pending, run }: {
+  data: GetMyTaskResponse;
+  pending: boolean;
+  run: ReturnType<typeof useTaskAction>["run"];
+}) {
+  const { task, canRateResult, resultRating } = data;
+  const canDispute = useTaskDeadline(task?.disputeDueAt);
+  const [disputing, setDisputing] = useState(false);
+  const [rating, setRating] = useState("");
+  if (!task || (!canDispute && !canRateResult && resultRating === undefined)) return null;
+  const version = { uuid: task.uuid, expectedVersion: task.version };
+
+  return (
+    <section className={`${dictionaryCard} space-y-3`} aria-label="Действия с результатом">
+      {resultRating !== undefined && <p className="text-sm font-medium">Ваша оценка · {resultRating} из 5</p>}
+      {canRateResult && (
+        <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {
+          event.preventDefault();
+          if (!/^[1-5]$/.test(rating)) return;
+          void run(
+            () => taskClient.rateTaskResult({ ...version, rating: Number(rating) }, taskCallOptions),
+            "Не удалось сохранить оценку.",
+          );
+        }}>
+          <label className="grid gap-1.5 text-sm font-medium">
+            Оценка результата
+            <select className={selectClass} value={rating} onChange={({ target }) => setRating(target.value)} disabled={pending} required>
+              <option value="">Выберите от 1 до 5</option>
+              {[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+          <Button type="submit" disabled={pending || !rating}>Сохранить оценку</Button>
+        </form>
+      )}
+      {canDispute && (
+        <>
+          <p className="text-sm text-muted-foreground">Срок оспаривания · <TaskTime value={task.disputeDueAt} /></p>
+          {disputing ? (
+            <TaskActionForm
+              label="Причина оспаривания"
+              submitLabel="Отправить оспаривание"
+              pending={pending}
+              onCancel={() => setDisputing(false)}
+              onSubmit={(reason) => {
+                if (!isTaskDeadlineOpen(task.disputeDueAt)) return;
+                void run(
+                  () => taskClient.disputeTaskResult({ ...version, reason }, taskCallOptions),
+                  "Не удалось оспорить результат.",
+                );
+              }}
+            />
+          ) : <Button variant="outline" disabled={pending} onClick={() => setDisputing(true)}>Оспорить результат</Button>}
+        </>
+      )}
+    </section>
+  );
+}
+
+function MyTaskHistory({ uuid }: { uuid: string }) {
+  const { state, retry } = useTaskRequest(getHistory, uuid);
+
+  return (
+    <section aria-labelledby="task-history-title" className="space-y-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs sm:p-5">
+      <h2 id="task-history-title" className="text-lg font-semibold">История заявки</h2>
+      {state.status === "loading" && <p role="status" className="text-sm text-muted-foreground">Загружаем историю…</p>}
+      {state.status === "missing" && <p className="text-sm text-muted-foreground">Заявка не найдена.</p>}
+      {state.status === "error" && <CommonError title="Не удалось загрузить историю" onRetry={retry} />}
+      {state.status === "ready" && <HistoryEvents events={state.data.events} />}
+    </section>
+  );
+}
+
+function HistoryEvents({ events }: { events: MyTaskHistoryEvent[] }) {
+  if (!events.length) {
+    return <p className="text-sm text-muted-foreground">Событий пока нет.</p>;
+  }
+
+  return (
+    <ol className="space-y-3 border-s pl-4">
+      {events.map((event, index) => (
+        <li key={index} className="space-y-0.5 text-sm wrap-anywhere">
+          <p className="font-medium">{historyLabels.get(event.kind) ?? "Событие заявки"}</p>
+          <p className="text-muted-foreground"><TaskTime value={event.createdAt} /></p>
+          {event.reason && <p className="whitespace-pre-wrap">Причина · {event.reason}</p>}
+          {event.intake && (
+            <>
+              <p>Канал приёма · {event.intake.channel}</p>
+              <p>Принята · <TaskTime value={event.intake.receivedAt} /></p>
+              <p>Зарегистрировал · {event.intake.registeredBy}</p>
+            </>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}

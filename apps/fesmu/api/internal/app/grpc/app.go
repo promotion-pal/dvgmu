@@ -22,6 +22,7 @@ import (
 	examserviceconnect "fesmu/contract/fesmu/exam/service/v1/servicev1connect"
 	serviceconnect "fesmu/contract/fesmu/service/v1/servicev1connect"
 	mdmserviceconnect "fesmu/contract/mdm/service/serviceconnect"
+	requestserviceconnect "fesmu/contract/tasks/service/serviceconnect"
 	tasksserviceconnect "fesmu/contract/tickets/service/serviceconnect"
 )
 
@@ -56,6 +57,7 @@ func New(
 	userHandler *grpc.UserHandler,
 	mdmURL string,
 	tasksURL string,
+	requestsURL string,
 	analyticsURL string,
 	authURL string,
 	authToken string,
@@ -78,6 +80,7 @@ func New(
 		},
 		AllowedHeaders: []string{
 			"Connect-Protocol-Version",
+			"Connect-Timeout-Ms",
 			"Content-Type",
 			"Authorization",
 			"Cookie",
@@ -176,6 +179,58 @@ func New(
 	mux.Handle("GET /users", mdmProxy)
 	mux.Handle("/"+tasksserviceconnect.TicketDormitoryServiceName+"/", tasksProxy)
 	mux.Handle("/"+tasksserviceconnect.TicketBuildServiceName+"/", tasksProxy)
+	if requestsURL != "" {
+		requestsProxy := proxy.NewServicePassthrough(requestsURL)
+		mux.Handle("/"+requestserviceconnect.CatalogServiceName+"/", requestsProxy)
+		mux.Handle("/"+requestserviceconnect.DirectionServiceName+"/", requestsProxy)
+		mux.Handle("/"+requestserviceconnect.StatusServiceName+"/", requestsProxy)
+		mux.Handle("/"+requestserviceconnect.PriorityServiceName+"/", requestsProxy)
+		mux.Handle("/"+requestserviceconnect.ServiceFormServiceName+"/", requestsProxy)
+		mux.Handle("/"+requestserviceconnect.ServiceRoutesServiceName+"/", requestsProxy)
+		mux.Handle("/"+requestserviceconnect.ServiceSettingsServiceName+"/", requestsProxy)
+		mux.Handle("/"+requestserviceconnect.QueueServiceName+"/", requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceCreateTaskProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceListTaskApplicantsProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceRegisterTaskForApplicantProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceListMyTasksProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceGetMyTaskProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceGetMyTaskHistoryProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceListQueueTasksProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceGetTaskSlaSummaryProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceGetQueueTaskProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceGetQueueTaskHistoryProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceUpdateTaskPriorityProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceUpdateTaskDeadlineProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceListEligibleAssigneesProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceAssignTaskProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceTransferTaskProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceListTransferTargetsProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceListAssignedTasksProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceGetAssignedTaskProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceListTaskClarificationsProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceRequestTaskClarificationProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceAnswerTaskClarificationProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceDisputeTaskResultProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceRateTaskResultProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceGetTaskResultReviewProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceListTaskResultReviewsProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceAddTaskWorkNoteProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceListTaskWorkNotesProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceDecideTaskResultProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceStartTaskProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceCompleteTaskProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceGetTaskWorkflowActionsProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceExecuteTaskWorkflowActionProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.QueueAccessServiceGrantQueueViewAccessProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.QueueAccessServiceListQueueViewAccessProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.QueueAccessServiceRevokeQueueViewAccessProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.QueueAccessServiceGrantQueueAssignAccessProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.QueueAccessServiceListQueueAssignAccessProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.QueueAccessServiceRevokeQueueAssignAccessProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.DirectionAccessServiceGrantDirectionAccessProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.DirectionAccessServiceListDirectionAccessProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.DirectionAccessServiceRevokeDirectionAccessProcedure, requestsProxy)
+	}
 	mux.Handle("/"+analyticsserviceconnect.AnalyticServiceName+"/", analyticsProxy)
 	mux.Handle("/"+authv2connect.IdentityServiceName+"/", authProxy)
 

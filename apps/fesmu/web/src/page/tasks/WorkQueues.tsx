@@ -1,0 +1,304 @@
+import type { CallOptions } from "@connectrpc/connect";
+import { Code, ConnectError } from "@connectrpc/connect";
+import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
+import type { GetQueueTaskResponse, QueueTasksCursor } from "@fesmu/contract/tasks/service/task_service_pb";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+import { useUserProvider } from "@/features/provider/user.provider";
+import { listMyQueues, listTaskPriorities, taskCallOptions, taskClient } from "@/features/tasks/api";
+import { CommonError } from "@/shared/components/state";
+import { ROUTE } from "@/shared/config/path";
+import { Button } from "@/shared/ui/button";
+import { readQueueTaskFilters } from "./read-task-filters";
+import { ActivityFilter, dictionaryCard, dictionaryPage, selectClass } from "./dictionary-shared";
+import { TaskAssignment } from "./task-assignment";
+import { TaskDetails } from "./task-details";
+import { TaskFilters } from "./task-filters";
+import { QueueTaskHistory } from "./task-history";
+import { TaskList } from "./task-list";
+import { TaskSchedule } from "./task-schedule";
+import { useTaskRequest } from "./use-task-request";
+import { TaskTransfer } from "./task-transfer";
+import { useTaskAction } from "./use-task-action";
+import { useTaskAssignees } from "./use-task-assignees";
+
+type QueuesResult = { active?: boolean } & ({ status: "error" } | { status: "ready"; queues: Queue[] });
+
+export default function WorkQueuesPage() {
+  const userUuid = useUserProvider((state) => state.user?.uuid);
+  return <WorkQueues key={userUuid} />;
+}
+
+function WorkQueues() {
+  const [params, setParams] = useSearchParams();
+  const { uuid } = useParams<"uuid">();
+  const [result, setResult] = useState<QueuesResult>();
+  const [attempt, setAttempt] = useState(0);
+  const [checkedAccess, setCheckedAccess] = useState(false);
+  const queueActivity = params.get("queueActive");
+  const active = queueActivity === "true" || queueActivity === "false" ? queueActivity === "true" : undefined;
+  const state = result && result.active === active ? result : { status: "loading" as const };
+  const queueCode = params.get("queue") ?? "";
+  const query = params.toString();
+  const queues = state.status === "ready" ? state.queues : [];
+  const selectedQueue = queues.find(({ code }) => code === queueCode);
+  const activityQuery = active === undefined ? "" : `queueActive=${active}`;
+
+  const refreshQueues = useCallback(() => {
+    setResult(undefined);
+    setAttempt((count) => count + 1);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    listMyQueues(signal, active).then(
+      (queues) => {
+        if (signal.aborted) return;
+        setResult({ status: "ready", active, queues });
+        setCheckedAccess(true);
+      },
+      () => {
+        if (!signal.aborted) setResult({ status: "error", active });
+      },
+    );
+    return () => controller.abort();
+  }, [active, attempt]);
+
+  function changeActivity(value: boolean | undefined) {
+    const keepQueue = selectedQueue && (value === undefined || selectedQueue.active === value);
+    const next = new URLSearchParams(keepQueue ? params : undefined);
+    if (value === undefined) next.delete("queueActive");
+    else next.set("queueActive", String(value));
+    setParams(next);
+  }
+
+  function changeQueue(value: string) {
+    const next = new URLSearchParams(activityQuery);
+    if (value) next.set("queue", value);
+    setParams(next);
+  }
+
+  return (
+    <div className={`${dictionaryPage} space-y-5`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h1 className="text-[clamp(1.6rem,3vw,1.875rem)] leading-tight font-semibold tracking-[-0.035em]">
+          Рабочие очереди
+        </h1>
+      </div>
+      {state.status === "loading" && (
+        <p role="status" className="text-sm text-muted-foreground">Загружаем доступные очереди…</p>
+      )}
+      {state.status === "error" && (
+        <CommonError title="Не удалось загрузить доступные очереди" onRetry={refreshQueues} />
+      )}
+      {uuid && (
+        <Button asChild variant="outline" size="sm">
+          <Link to={{ pathname: ROUTE.WORK_QUEUES, search: selectedQueue ? query : activityQuery }}>
+            {selectedQueue ? "К списку заявок" : "К рабочим очередям"}
+          </Link>
+        </Button>
+      )}
+      {state.status === "ready" && !queues.length && (
+        <p role="status" className={`${dictionaryCard} text-sm text-muted-foreground`}>
+          {active === undefined ? "Нет доступных очередей" : active
+            ? "Нет доступных активных очередей"
+            : "Нет доступных неактивных очередей"}
+        </p>
+      )}
+      {!uuid && (
+        <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
+          <ActivityFilter value={active} onChange={changeActivity} allLabel="Все очереди" />
+          {queues.length > 0 && (
+            <label className="grid gap-1.5 text-sm font-medium">
+              Очередь
+              <select
+                className={selectClass}
+                value={selectedQueue?.code ?? ""}
+                onChange={({ target }) => changeQueue(target.value)}
+              >
+                <option value="">Выберите очередь</option>
+                {queues.map(({ code, name, active }) => (
+                  <option key={code} value={code}>{name}{active ? "" : " (неактивна)"}</option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
+      {checkedAccess && uuid && queueCode && (
+        <QueueTaskCard key={JSON.stringify([queueCode, uuid])} queueCode={queueCode} uuid={uuid} onDenied={refreshQueues} />
+      )}
+      {!uuid && selectedQueue && (
+        <>
+          <TaskFilters queueCode={queueCode} />
+          <QueueTasks key={query} queueCode={queueCode} query={query} onDenied={refreshQueues} />
+        </>
+      )}
+      {!uuid && state.status === "ready" && queueCode && !selectedQueue && (
+        <p role="alert" className="text-sm text-destructive">
+          {active === undefined ? "У вас больше нет доступа к этой очереди." : "Выбранная очередь недоступна с текущим фильтром."}
+        </p>
+      )}
+      {uuid && !queueCode && <p role="alert">В ссылке не указана очередь заявки.</p>}
+    </div>
+  );
+}
+
+function QueueTasks({ queueCode, query, onDenied }: { queueCode: string; query: string; onDenied: () => void }) {
+  const loadTasks = useCallback(
+    (after: QueueTasksCursor | undefined, signal: AbortSignal) =>
+      taskClient.listQueueTasks(
+        { queueCode, pageSize: 20, after, ...readQueueTaskFilters(query) },
+        { ...taskCallOptions, signal },
+      ),
+    [queueCode, query],
+  );
+  const hasFilters = [...new URLSearchParams(query).keys()].some((key) => key !== "queue" && key !== "queueActive");
+
+  return (
+    <TaskList
+      loadTasks={loadTasks}
+      onDenied={onDenied}
+      showAssignee
+      taskPath={ROUTE.QUEUE_TASK}
+      search={query}
+      emptyMessage={hasFilters ? "По этим фильтрам заявки не найдены." : "В очереди пока нет заявок"}
+    />
+  );
+}
+
+type CardState =
+  | { status: "loading" | "error" | "denied" | "missing" }
+  | { status: "ready"; data: GetQueueTaskResponse };
+
+const getPriorities = (_: string, { signal }: CallOptions) => listTaskPriorities(signal ?? new AbortController().signal);
+
+function QueueTaskCard({ queueCode, uuid, onDenied }: {
+  queueCode: string;
+  uuid: string;
+  onDenied: () => void;
+}) {
+  const navigate = useNavigate();
+  const { search } = useLocation();
+  const [state, setState] = useState<CardState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const [assignmentOpen, setAssignmentOpen] = useState(false);
+  const task = state.status === "ready" ? state.data.task : undefined;
+  const assigneeUuid = state.status === "ready" ? state.data.assigneeUuid ?? "" : "";
+  const { candidates, reload: reloadAssignees } = useTaskAssignees(task && (!task.completedAt || assigneeUuid) ? uuid : undefined);
+  const assigneeName = candidates.status === "ready"
+    ? candidates.assignees.find(({ userUuid }) => userUuid === assigneeUuid)?.fullName.trim()
+    : undefined;
+
+  function refresh() {
+    setAssignmentOpen(false);
+    setState({ status: "loading" });
+    setAttempt((count) => count + 1);
+    reloadAssignees();
+  }
+
+  const { pending: actionPending, error, run } = useTaskAction(refresh);
+  const { pending: assignmentPending, error: assignmentError, run: assign } = useTaskAction(refresh);
+  const pending = actionPending || assignmentPending;
+  const priorities = useTaskRequest(getPriorities, uuid);
+  const priorityEntries = priorities.state.status === "ready" ? priorities.state.data : undefined;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    taskClient.getQueueTask({ queueCode, uuid }, { ...taskCallOptions, signal }).then(
+      (data) => {
+        if (!signal.aborted) setState({ status: "ready", data });
+      },
+      (error: unknown) => {
+        if (signal.aborted) return;
+        const code = ConnectError.from(error).code;
+        if (code === Code.PermissionDenied) {
+          setState({ status: "denied" });
+          onDenied();
+        } else {
+          setState({ status: code === Code.NotFound ? "missing" : "error" });
+        }
+      },
+    );
+    return () => controller.abort();
+  }, [queueCode, uuid, attempt, onDenied]);
+
+  return (
+    <>
+      {state.status === "loading" && <p role="status" className="text-sm text-muted-foreground">Загружаем заявку…</p>}
+      {state.status === "denied" && <p role="alert" className="text-sm text-destructive">У вас больше нет доступа к этой очереди.</p>}
+      {state.status === "missing" && <p role="alert" className="text-sm">Заявка больше недоступна в выбранной очереди.</p>}
+      {(state.status === "error" || (state.status === "ready" && !task)) && (
+        <CommonError title="Не удалось загрузить заявку" onRetry={refresh} />
+      )}
+      {state.status === "ready" && task && (
+        <>
+          <div className="space-y-1">
+            <p className="text-sm text-muted-foreground">Заявка № {task.number}</p>
+            <h2 className="wrap-anywhere text-2xl font-semibold">{task.title}</h2>
+          </div>
+          <TaskDetails
+            data={state.data}
+            assignee={assigneeName || assigneeUuid}
+            assigneeAction={!task.completedAt && (
+              <TaskAssignment
+                candidates={candidates}
+                open={assignmentOpen}
+                onOpenChange={setAssignmentOpen}
+                currentAssigneeUuid={assigneeUuid}
+                pending={pending}
+                error={assignmentError}
+                onRetry={reloadAssignees}
+                onAssign={(userUuid, reason) => void assign(
+                  () => taskClient.assignTask({
+                    uuid,
+                    assigneeUuid: userUuid,
+                    expectedVersion: task.version,
+                    replaceExisting: Boolean(assigneeUuid),
+                    reason,
+                  }, taskCallOptions),
+                  assigneeUuid
+                    ? "Не удалось заменить исполнителя. Попробуйте ещё раз."
+                    : "Не удалось назначить исполнителя. Попробуйте ещё раз.",
+                )}
+              />
+            )}
+            routingOutcome={state.data.routingOutcome}
+          />
+          <TaskSchedule
+            data={state.data} priorities={priorityEntries} pending={pending}
+            onPriority={(priorityId) => void run(
+              () => taskClient.updateTaskPriority({ uuid, expectedVersion: task.version, priorityId }, taskCallOptions),
+              "Не удалось изменить приоритет.",
+            )}
+            onDeadline={(deadlineChange) => void run(
+              () => taskClient.updateTaskDeadline({ uuid, expectedVersion: task.version, deadlineChange }, taskCallOptions),
+              "Не удалось изменить срок.",
+            )}
+          />
+          {state.data.canUpdatePriority && (priorities.state.status === "error" || priorities.state.status === "missing") && (
+            <CommonError title="Не удалось загрузить приоритеты" onRetry={priorities.retry} />
+          )}
+          <QueueTaskHistory queueCode={queueCode} uuid={uuid} priorityNames={new Map(priorityEntries?.map(({ id, name }) => [id, name]))} />
+        </>
+      )}
+      {state.status === "ready" && task && !task.completedAt && (
+        <TaskTransfer uuid={uuid} pending={pending} onTransfer={(targetQueueCode, reason) => void run(
+          async () => {
+            await taskClient.transferTask({ uuid, targetQueueCode, expectedVersion: task.version, reason }, taskCallOptions);
+          },
+          "Не удалось передать заявку. Попробуйте ещё раз.",
+          () => {
+            toast.success("Заявка передана в другую очередь.");
+            navigate({ pathname: ROUTE.WORK_QUEUES, search }, { replace: true });
+          },
+        )} />
+      )}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {state.status === "ready" && assignmentError && !assignmentOpen && <p role="alert" className="text-sm text-destructive">{assignmentError}</p>}
+    </>
+  );
+}

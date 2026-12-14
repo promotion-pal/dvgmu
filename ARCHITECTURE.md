@@ -33,6 +33,7 @@
 | **mdm** | `services/mdm` | Главный справочник людей: пользователи, студенты, сотрудники, роли, доступы, подразделения, связка с AD (`ad_object_id`) | да | auth, fesmu api, sync |
 | **analytics** | `services/analytics` | Опросы по QR и их ответы | да | fesmu api |
 | **tickets** | `services/tickets` | Заявки (общежитие, здания) | да | fesmu api |
+| **tasks** | `services/tasks` | Каталог услуг, формы и регистрация заявок | да | fesmu api |
 | **file** | `services/file` | Генерация документов (справки), разбор Excel | да | fesmu api |
 | **notification** | `services/notification` | Отправка писем (SMTP) | — | сейчас в репозитории никто не вызывает |
 | **sync** | `services/sync` | Сверка MDM ↔ AD: читает обе стороны и пишет расхождения в лог | — | запускается по таймеру |
@@ -76,7 +77,19 @@
 | fesmu api | auth | прокси `contract.auth.v2.IdentityService` (служебный токен) | страница «Авторизация» в админке |
 | fesmu api | mdm | прокси `contract.service.UserService` | люди, роли, доступы (только ADMIN) |
 | fesmu api | analytics | прокси (только чтение) + модуль `survey` (запись) | опросы и отчёты |
-| fesmu api | tickets | прокси (право раздела «Заявки») | заявки |
+| fesmu api | tickets | прокси (право раздела «Заявки») | заявки общежитий и зданий |
+| fesmu api | tasks | прокси `CreateTask`, `ListMyTasks`, `GetMyTask`, `GetMyTaskHistory` через `PACKAGE_REQUESTS` | регистрация, список, карточка и история заявок автора |
+| fesmu api | tasks | прокси `QueueAccessService` через `PACKAGE_REQUESTS` | администратор управляет правом просмотра очереди по UUID пользователя |
+| fesmu api | tasks | прокси `DirectionAccessService` через `PACKAGE_REQUESTS` | администратор настраивает, кто назначает и кто исполняет заявки по направлению |
+| fesmu api | tasks | прокси `ListEligibleAssignees`, `AssignTask` через `PACKAGE_REQUESTS` | выбор исполнителя и назначение по праву в направлении заявки |
+| fesmu api | tasks | прокси `ListTransferTargets`, `TransferTask` через `PACKAGE_REQUESTS` | диспетчер передаёт открытую заявку между очередями с указанием причины |
+| fesmu api | tasks | прокси `ListAssignedTasks`, `GetAssignedTask` через `PACKAGE_REQUESTS` | список и карточка заявок, назначенных текущему исполнителю |
+| fesmu api | tasks | прокси `GetStartTaskTransition`, `UpdateStartTaskTransition`, `StartTask` через `PACKAGE_REQUESTS` | администратор настраивает переход услуги, исполнитель применяет его к назначенной заявке |
+| fesmu api | tasks | прокси `GetCompleteTaskTransition`, `UpdateCompleteTaskTransition`, `CompleteTask` через `PACKAGE_REQUESTS` | администратор настраивает завершение услуги, исполнитель сохраняет результат и конечный статус |
+| fesmu api | tasks | прокси `ListMyQueues`, `ListQueueTasks`, `GetQueueTask` через `PACKAGE_REQUESTS` | доступные пользователю очереди, список и карточка заявки по персональному праву просмотра |
+| fesmu api | tasks | прокси `GetReviewQueue`, `UpdateReviewQueue` через `PACKAGE_REQUESTS` | администратор выбирает очередь разбора для новых заявок с неудачной маршрутизацией |
+| tasks | auth | `/.well-known/jwks.json` | проверка сессии FESMU через общий пакет `packages/authsession` |
+| tasks | mdm | `UserFetchByUUID` | проверка профиля и подразделения заявителя, роли администратора и активного профиля получателя права |
 | fesmu api | file | клиент `FilesService` | справки |
 | auth | AD FS | WS-Trust | проверка пароля → objectGUID |
 | auth | mdm | `UserFetchByADObjectID` (служебный токен) | человек и роли по objectGUID |
@@ -93,6 +106,10 @@
    - Нашёл и активен → auth ставит cookie `fesmu_at` (JWT, 15 мин) и `fesmu_rt` (refresh, 30 дней) и возвращает пользователя в портал.
    - Не нашёл → вход есть, но `/me` отвечает `not_linked`.
 5. fesmu api проверяет `fesmu_at` по ключу из JWKS auth и пускает по ролям и правам из токена.
+
+При вызове `CreateTask` портал передаёт сессию в `tasks`. Сервис проверяет токен, берёт UUID автора из него и проверяет активность профиля в MDM. Если MDM вернул одно подразделение, оно сохраняется в заявке. Очередь определяется общим маршрутом услуги.
+
+Локальный `make dev-up` подключает `tasks` к auth и MDM. `CreateTask` доступен через API портала на `localhost:18200`, а справочники и маршруты — через веб-портал или напрямую на `localhost:4052`. Для отдельного запуска `tasks` нужны `TASKS_AUTH_JWKS_URL` и `TASKS_MDM_URL`, чтобы включить `CreateTask`.
 
 ## 5. Общие схемы (контракты)
 
@@ -141,6 +158,26 @@ make dev-seed    # тестовые люди в MDM
 # веб http://localhost:18300 · fesmu api :18200 · auth :18201 · mdm :18205
 make dev-down
 ```
+
+**Новый сервис заявок `tasks`.** После входа в локальный портал откройте `/lk/tasks`
+через «Сервис заявок» → «Заявки». Веб проксирует ConnectRPC с `/tasks-api` в контейнер
+`tasks`. Сервис хранит данные в отдельной локальной базе. На пустой базе каталог
+показывает «Услуги не найдены». Раздел `/lk/tickets` использует прежний сервис `tickets`.
+
+Для работы над вебом с горячей перезагрузкой из корня репозитория запустите API без контейнера `web`:
+
+```bash
+docker compose -f dev/docker-compose.yml stop web
+docker compose -f dev/docker-compose.yml up -d --build api tasks
+make dev-seed
+VITE_API_URL=http://localhost:18200 VITE_AUTH_URL=http://localhost:18201 \
+  pnpm --dir apps/fesmu/web dev --port 18300 --strictPort
+```
+
+Vite по умолчанию обращается к `tasks` на `127.0.0.1:4052`. Если локальный порт
+изменён через `TASKS_GRPC_PORT`, задайте `TASKS_PROXY_TARGET` при запуске Vite.
+Если запущен отдельный стек `make tasks-dev`, остановите его через `make tasks-dev-stop`
+или назначьте одному из стеков другой порт.
 
 **Данные.** Локальные базы новые и пустые: боевые опросы, заявки и люди лежат в базах на сервере. Чтобы работать с реальными данными, загрузите копию базы:
 

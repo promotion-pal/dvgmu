@@ -1,0 +1,187 @@
+syntax = "proto3";
+
+package contract.facilities.service;
+
+enum RoomPurpose {
+  ROOM_PURPOSE_UNSPECIFIED = 0;
+  ROOM_PURPOSE_TEACHING = 1;
+  ROOM_PURPOSE_NON_TEACHING = 2;
+}
+
+enum RoomOwnership {
+  ROOM_OWNERSHIP_UNSPECIFIED = 0;
+  ROOM_OWNERSHIP_UNIVERSITY = 1;
+  ROOM_OWNERSHIP_EXTERNAL = 2;
+}
+
+message Closure {
+  string date_from = 1;
+  string date_to = 2;
+  string reason = 3;
+}
+
+message RoomDepartments {
+  repeated int32 ids = 1;
+}
+
+message Room {
+  string id = 1;
+  string name = 2;
+  RoomPurpose purpose = 3;
+  RoomOwnership ownership = 4;
+  optional int32 capacity = 5;
+  string site_id = 6;
+  string location = 7;
+  repeated string equipment = 8;
+  optional int32 opens_at = 9;
+  optional int32 closes_at = 10;
+  repeated Closure closures = 11;
+  RoomDepartments departments = 12;
+  optional string type_code = 13;
+  optional int32 floor = 14;
+  string room_number = 15;
+  optional string description = 16;
+}
+
+message RoomRecord {
+  Room room = 1;
+  int64 revision = 2;
+  bool archived = 3;
+  string changed_at = 4;
+}
+
+message RoomFetchRequest {
+  RoomPurpose purpose = 1;
+  RoomOwnership ownership = 2;
+  optional bool archived = 3;
+  string after_id = 4;
+  int32 limit = 5;
+  string type_code = 6;
+  optional string site_id = 7;
+  optional int32 floor = 8;
+  bool include_available_floors = 9;
+  repeated RoomOwnership ownerships = 10;
+  repeated string type_codes = 11;
+  repeated string site_ids = 12;
+  repeated int32 floors = 13;
+  repeated string room_ids = 14;
+  optional bool site_archived = 15;
+  repeated RoomPurpose purposes = 16;
+}
+message RoomFetchResponse {
+  repeated RoomRecord rooms = 1;
+  string next_after_id = 2;
+  repeated int32 available_floors = 3;
+}
+message RoomByIDRequest { string id = 1; }
+message RoomChangesFetchRequest {
+  int64 after_revision = 1;
+  string room_id = 2;
+  int32 limit = 3;
+  repeated string room_ids = 4;
+}
+message RoomChangesFetchResponse { repeated RoomRecord changes = 1; }
+message RoomSaveRequest {
+  Room room = 1;
+  int64 expected_revision = 2;
+  optional int32 department_id = 3;
+  RoomPlacement placement = 4;
+  RoomEquipmentSelection equipment = 5;
+}
+message RoomPlacement {
+  string site_id = 1;
+  string address = 2;
+  optional int32 floor = 3;
+  string room_number = 4;
+}
+message RoomArchiveRequest {
+  string id = 1;
+  int64 expected_revision = 2;
+  bool archived = 3;
+}
+
+message RoomDepartmentSaveRequest {
+  string room_id = 1;
+  int32 department_id = 2;
+  repeated int32 expected_department_ids = 3;
+  bool remove_only = 4;
+}
+message RoomDepartmentSaveResponse { RoomRecord record = 1; }
+
+message Site {
+  string id = 1;
+  string name = 2;
+  string address = 3;
+  string meeting_point = 4;
+  bool clinical = 5;
+  int64 revision = 6;
+  SiteFloors floors = 7;
+  bool archived = 8;
+}
+
+message SiteFetchRequest {
+  string after_id = 1;
+  int32 limit = 2;
+  // On the first page, return no sites if the directory still has this revision.
+  int64 known_catalog_revision = 3;
+  optional bool archived = 4;
+  repeated string site_ids = 5;
+}
+message SiteFetchResponse {
+  repeated Site sites = 1;
+  string next_after_id = 2;
+  int64 catalog_revision = 3;
+}
+message SiteSaveRequest { Site site = 1; }
+message SiteSaveResponse { Site site = 1; }
+message SiteArchiveRequest {
+  string id = 1;
+  int64 expected_revision = 2;
+  bool archived = 3;
+}
+
+message LegacyRoomDepartments {
+  string room_id = 1;
+  repeated int32 department_ids = 2;
+}
+message DirectoryImportRequest {
+  repeated Site sites = 1;
+  repeated LegacyRoomDepartments room_departments = 2;
+}
+message DirectoryImportResponse {}
+
+message RoomType {
+  string code = 1;
+  string name = 2;
+}
+message RoomTypeFetchRequest {}
+message RoomTypeFetchResponse { repeated RoomType types = 1; }
+
+message RoomEquipmentFetchRequest {}
+message RoomEquipmentFetchResponse { repeated string names = 1; }
+message RoomEquipmentSelection { repeated string names = 1; }
+message RoomEquipmentSaveRequest { string name = 1; }
+message RoomEquipmentSaveResponse {}
+message RoomEquipmentDeleteRequest { string name = 1; }
+message RoomEquipmentDeleteResponse {}
+
+message SiteFloors {
+  repeated int32 numbers = 1;
+}
+
+service RoomService {
+  rpc RoomFetch(RoomFetchRequest) returns (RoomFetchResponse);
+  rpc RoomByID(RoomByIDRequest) returns (RoomRecord);
+  rpc RoomChangesFetch(RoomChangesFetchRequest) returns (RoomChangesFetchResponse);
+  rpc RoomSave(RoomSaveRequest) returns (RoomRecord);
+  rpc RoomArchive(RoomArchiveRequest) returns (RoomRecord);
+  rpc RoomDepartmentSave(RoomDepartmentSaveRequest) returns (RoomDepartmentSaveResponse);
+  rpc SiteFetch(SiteFetchRequest) returns (SiteFetchResponse);
+  rpc SiteSave(SiteSaveRequest) returns (SiteSaveResponse);
+  rpc DirectoryImport(DirectoryImportRequest) returns (DirectoryImportResponse);
+  rpc RoomTypeFetch(RoomTypeFetchRequest) returns (RoomTypeFetchResponse);
+  rpc RoomEquipmentFetch(RoomEquipmentFetchRequest) returns (RoomEquipmentFetchResponse);
+  rpc RoomEquipmentSave(RoomEquipmentSaveRequest) returns (RoomEquipmentSaveResponse);
+  rpc RoomEquipmentDelete(RoomEquipmentDeleteRequest) returns (RoomEquipmentDeleteResponse);
+  rpc SiteArchive(SiteArchiveRequest) returns (Site);
+}

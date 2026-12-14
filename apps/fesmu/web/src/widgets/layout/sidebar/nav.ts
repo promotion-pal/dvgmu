@@ -2,12 +2,14 @@ import type { ComponentType } from "react";
 import type { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListTodoIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
 import { ACCESS } from "@/shared/config/access";
+import { ENV } from "@/shared/config/env";
 import { PermissionSection, PURCHASE_SECTIONS, permsFor, permsForAny } from "@/shared/config/permissions";
 import { ROUTE } from "@/shared/config/path";
 
 interface NavItem {
     title: string;
     url: string;
+    exact?: boolean;
     icon: ComponentType<{ className?: string }>;
     /** Only for these roles (ADMIN sees everything); none — for every signed-in user. */
     roles?: UserRole[];
@@ -101,6 +103,20 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
             { title: "Задолженность студентов", url: ROUTE.ADMIN.DEBTORS, icon: ReceiptTextIcon, roles: [...ACCESS.ADMIN] },
         ],
     },
+    ...(ENV.LOCAL_TASKS
+        ? [{
+            label: "Сервис заявок",
+            items: [
+                { title: "Заявки", url: ROUTE.TASKS, icon: ListChecksIcon, exact: true },
+                { title: "Мои заявки", url: ROUTE.MY_TASKS, icon: ClipboardListIcon },
+                { title: "Назначено мне", url: ROUTE.ASSIGNED_TASKS, icon: ListTodoIcon },
+                { title: "На проверке", url: ROUTE.TASK_REVIEW, icon: ClipboardListIcon },
+                { title: "Рабочие очереди", url: ROUTE.WORK_QUEUES, icon: ListChecksIcon },
+                { title: "Аналитика заявок", url: ROUTE.TASK_SLA_REPORT, icon: ChartColumnIcon },
+                { title: "Справочники", url: ROUTE.TASK_DICTIONARIES, icon: ClipboardListIcon, roles: [...ACCESS.ADMIN] },
+            ],
+        }]
+        : []),
 ];
 
 type HasRole = (...roles: UserRole[]) => boolean;

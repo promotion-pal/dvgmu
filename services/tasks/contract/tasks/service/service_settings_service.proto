@@ -1,0 +1,258 @@
+syntax = "proto3";
+
+package tasks.service;
+
+service ServiceSettingsService {
+  rpc GetAutoPriorityRules(GetAutoPriorityRulesRequest) returns (AutoPriorityRules);
+  rpc UpdateAutoPriorityRules(UpdateAutoPriorityRulesRequest) returns (AutoPriorityRules);
+  rpc ListAvailableRooms(ListAvailableRoomsRequest) returns (ListAvailableRoomsResponse);
+  rpc GetServiceRooms(GetServiceRoomsRequest) returns (GetServiceRoomsResponse);
+  rpc UpdateServiceRooms(UpdateServiceRoomsRequest) returns (GetServiceRoomsResponse);
+  rpc GetServiceSettings(GetServiceSettingsRequest) returns (GetServiceSettingsResponse);
+  rpc UpdateServiceSettings(UpdateServiceSettingsRequest) returns (UpdateServiceSettingsResponse);
+  rpc GetStartTaskTransition(GetStartTaskTransitionRequest) returns (GetStartTaskTransitionResponse);
+  rpc UpdateStartTaskTransition(UpdateStartTaskTransitionRequest) returns (UpdateStartTaskTransitionResponse);
+  rpc GetClarificationTransition(GetClarificationTransitionRequest) returns (GetClarificationTransitionResponse);
+  rpc UpdateClarificationTransition(UpdateClarificationTransitionRequest) returns (UpdateClarificationTransitionResponse);
+  rpc GetCompleteTaskTransition(GetCompleteTaskTransitionRequest) returns (GetCompleteTaskTransitionResponse);
+  rpc UpdateCompleteTaskTransition(UpdateCompleteTaskTransitionRequest) returns (UpdateCompleteTaskTransitionResponse);
+  rpc GetServiceSla(GetServiceSlaRequest) returns (GetServiceSlaResponse);
+  rpc UpdateServiceSla(UpdateServiceSlaRequest) returns (UpdateServiceSlaResponse);
+  rpc GetResultReviewSettings(GetResultReviewSettingsRequest) returns (GetResultReviewSettingsResponse);
+  rpc UpdateResultReviewSettings(UpdateResultReviewSettingsRequest) returns (UpdateResultReviewSettingsResponse);
+  rpc GetResultDisputeSettings(GetResultDisputeSettingsRequest) returns (GetResultDisputeSettingsResponse);
+  rpc UpdateResultDisputeSettings(UpdateResultDisputeSettingsRequest) returns (UpdateResultDisputeSettingsResponse);
+}
+
+message ServiceSettings {
+  int64 initial_status_id = 1;
+  int64 default_priority_id = 2;
+}
+
+message GetServiceSettingsRequest {
+  int64 service_id = 1;
+}
+
+message GetServiceSettingsResponse {
+  int64 service_id = 1;
+  // Absent until the service has been configured.
+  ServiceSettings settings = 2;
+}
+
+message UpdateServiceSettingsRequest {
+  int64 service_id = 1;
+  // Replaces both settings in one operation.
+  ServiceSettings settings = 2;
+}
+
+message UpdateServiceSettingsResponse {
+  int64 service_id = 1;
+  ServiceSettings settings = 2;
+}
+
+message StartTaskTransition {
+  int64 from_status_id = 1;
+  int64 to_status_id = 2;
+}
+
+message GetStartTaskTransitionRequest {
+  int64 service_id = 1;
+}
+
+message GetStartTaskTransitionResponse {
+  int64 service_id = 1;
+  StartTaskTransition transition = 2;
+}
+
+message UpdateStartTaskTransitionRequest {
+  int64 service_id = 1;
+  // Omit to remove the configured transition.
+  StartTaskTransition transition = 2;
+}
+
+message UpdateStartTaskTransitionResponse {
+  int64 service_id = 1;
+  StartTaskTransition transition = 2;
+}
+
+message CompleteTaskTransition {
+  int64 from_status_id = 1;
+  int64 to_status_id = 2;
+}
+
+message GetCompleteTaskTransitionRequest {
+  int64 service_id = 1;
+}
+
+message GetCompleteTaskTransitionResponse {
+  int64 service_id = 1;
+  CompleteTaskTransition transition = 2;
+}
+
+message UpdateCompleteTaskTransitionRequest {
+  int64 service_id = 1;
+  // Omit to remove the configured transition.
+  CompleteTaskTransition transition = 2;
+}
+
+message UpdateCompleteTaskTransitionResponse {
+  int64 service_id = 1;
+  CompleteTaskTransition transition = 2;
+}
+
+message ClarificationTransition {
+  // A reply returns the task to the original status.
+  int64 from_status_id = 1;
+  int64 waiting_status_id = 2;
+}
+
+message GetClarificationTransitionRequest {
+  int64 service_id = 1;
+}
+
+message GetClarificationTransitionResponse {
+  ClarificationTransition transition = 1;
+}
+
+message UpdateClarificationTransitionRequest {
+  int64 service_id = 1;
+  // Omit to disable requests for clarification.
+  ClarificationTransition transition = 2;
+}
+
+message UpdateClarificationTransitionResponse {
+  ClarificationTransition transition = 1;
+}
+
+message ResultReviewSettings {
+  int64 waiting_status_id = 1;
+  int32 review_timeout_minutes = 2;
+  // Empty selects the task author. Otherwise selects a specific active user.
+  string reviewer_uuid = 3;
+}
+
+message GetResultReviewSettingsRequest {
+  int64 service_id = 1;
+}
+
+message GetResultReviewSettingsResponse {
+  ResultReviewSettings settings = 1;
+}
+
+message UpdateResultReviewSettingsRequest {
+  int64 service_id = 1;
+  // Omit to disable review for future submissions.
+  ResultReviewSettings settings = 2;
+}
+
+message UpdateResultReviewSettingsResponse {
+  ResultReviewSettings settings = 1;
+}
+
+message GetServiceSlaRequest {
+  int64 service_id = 1;
+}
+
+message GetServiceSlaResponse {
+  // Zero means SLA is disabled.
+  int32 completion_minutes = 1;
+}
+
+message UpdateServiceSlaRequest {
+  int64 service_id = 1;
+  // Calendar minutes from registration. Zero disables SLA for future tasks.
+  int32 completion_minutes = 2;
+}
+
+message UpdateServiceSlaResponse {
+  int32 completion_minutes = 1;
+}
+
+message ResultDisputeSettings {
+  int64 return_status_id = 1;
+  // Calendar minutes after direct completion.
+  int32 dispute_timeout_minutes = 2;
+}
+
+message GetResultDisputeSettingsRequest {
+  int64 service_id = 1;
+}
+
+message GetResultDisputeSettingsResponse {
+  ResultDisputeSettings settings = 1;
+}
+
+message UpdateResultDisputeSettingsRequest {
+  int64 service_id = 1;
+  // Omit to disable disputes for future completions.
+  ResultDisputeSettings settings = 2;
+}
+
+message UpdateResultDisputeSettingsResponse {
+  ResultDisputeSettings settings = 1;
+}
+
+message ServiceRoom {
+  string id = 1;
+  string name = 2;
+}
+
+message ListAvailableRoomsRequest {
+  string after_id = 1;
+}
+
+message ListAvailableRoomsResponse {
+  repeated ServiceRoom rooms = 1;
+  string next_after_id = 2;
+}
+
+message GetServiceRoomsRequest {
+  int64 service_id = 1;
+}
+
+enum ServiceRoomMode {
+  SERVICE_ROOM_MODE_UNSPECIFIED = 0;
+  SERVICE_ROOM_MODE_NONE = 1;
+  SERVICE_ROOM_MODE_ANY = 2;
+  SERVICE_ROOM_MODE_SELECTED = 3;
+}
+
+message GetServiceRoomsResponse {
+  ServiceRoomMode mode = 2;
+  repeated ServiceRoom rooms = 1;
+}
+
+message UpdateServiceRoomsRequest {
+  int64 service_id = 1;
+  // At most 100 unique rooms. Required only in SELECTED mode.
+  repeated string room_ids = 2;
+  ServiceRoomMode mode = 3;
+}
+
+message GetAutoPriorityRulesRequest {
+  int64 service_id = 1;
+}
+
+message UpdateAutoPriorityRulesRequest {
+  int64 service_id = 1;
+  AutoPriorityRules config = 2;
+}
+
+message AutoPriorityRules {
+  // First matching rule with an active priority wins.
+  repeated AutoPriorityRule rules = 1;
+}
+
+message AutoPriorityRule {
+  int64 priority_id = 1;
+  // All conditions must match.
+  repeated AutoPriorityCondition conditions = 2;
+}
+
+message AutoPriorityCondition {
+  string field_code = 1;
+  oneof value {
+    string option_code = 2;
+    bool boolean_value = 3;
+  }
+}
