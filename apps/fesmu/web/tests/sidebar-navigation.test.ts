@@ -3,7 +3,7 @@ import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { createServer } from "vite";
 import type * as Paths from "../src/shared/config/path.ts";
 import type * as SidebarNavigation from "../src/widgets/layout/sidebar/nav.ts";
@@ -70,6 +70,39 @@ test("only the current infrastructure page is active with or without a trailing 
             const active = [...html.matchAll(/<a\b[^>]*>/g)].filter(([tag]) => tag.includes('data-active="true"'));
             assert.equal(active.length, 1, entry);
             assert.ok(active[0][0].includes(`href="${url}"`), entry);
+        }
+    }
+});
+
+test("task menu and direct links require the same grants", async (t) => {
+    const { vite, ROUTE } = await navigationFixture(t);
+    const { visibleGroups } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/nav.ts") as typeof SidebarNavigation;
+    const { TaskAccessContext } = await vite.ssrLoadModule("/src/features/tasks/task-access.ts");
+    const { TaskAccessGate } = await vite.ssrLoadModule("/src/features/tasks/TaskAccessProvider.tsx");
+    const pages = [
+        [ROUTE.ASSIGNED_TASKS, "canExecute"],
+        [ROUTE.WORK_QUEUES, "canViewQueues"],
+        [ROUTE.TASK_SLA_REPORT, "canViewAnalytics"],
+    ] as const;
+    for (const rights of [
+        undefined,
+        { canExecute: false, canViewQueues: false, canViewAnalytics: false },
+        { canExecute: true, canViewQueues: false, canViewAnalytics: false },
+        { canExecute: false, canViewQueues: true, canViewAnalytics: true },
+        { canExecute: false, canViewQueues: false, canViewAnalytics: true },
+    ]) {
+        const urls = visibleGroups(() => false, () => false, [], null, rights)
+            .flatMap(group => group.items.map(item => item.url));
+        for (const url of [ROUTE.TASKS, ROUTE.MY_TASKS, ROUTE.TASK_REVIEW]) assert.ok(urls.includes(url));
+        for (const [url, requires] of pages) {
+            const allowed = rights?.[requires] ?? false;
+            assert.equal(urls.includes(url), allowed, url);
+            const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [url] },
+                createElement(TaskAccessContext.Provider, { value: { rights, failed: false } },
+                    createElement(Routes, null,
+                        createElement(Route, { element: createElement(TaskAccessGate, { requires }) },
+                            createElement(Route, { path: url, element: "protected" }))))));
+            assert.equal(html.includes("protected"), allowed, url);
         }
     }
 });

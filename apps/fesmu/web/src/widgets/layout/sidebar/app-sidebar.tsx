@@ -1,3 +1,4 @@
+import { useTaskAccess } from "@/features/tasks/task-access";
 import { Link, useLocation } from "react-router-dom";
 import type { ComponentProps } from "react";
 import { CircleUserIcon, LogOutIcon, TerminalIcon } from "lucide-react";
@@ -34,7 +35,8 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
 
     const roles = useUserProvider((s) => s.user?.roles);
     const payroll = usePayrollAccess();
-    const groups = visibleGroups(hasRole, hasPermission, roles, payroll);
+    const tasks = useTaskAccess();
+    const groups = visibleGroups(hasRole, hasPermission, roles, payroll, tasks?.rights);
     const userName = profile ? `${profile.lastName} ${profile.firstName}`.trim() || profile.username : "";
 
     return (

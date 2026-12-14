@@ -86,6 +86,8 @@ func queueMessages(queues []models.Queue) []*entity.Queue {
 
 func (c *QueueController) rpcError(err error) error {
 	switch {
+	case errors.Is(err, storage.ErrQueueViewAccessDenied):
+		return connect.NewError(connect.CodePermissionDenied, err)
 	case errors.Is(err, service.ErrInvalidQueue):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, storage.ErrReviewQueueInactive):

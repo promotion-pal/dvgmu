@@ -189,6 +189,7 @@ func New(
 		mux.Handle("/"+requestserviceconnect.ServiceRoutesServiceName+"/", requestsProxy)
 		mux.Handle("/"+requestserviceconnect.ServiceSettingsServiceName+"/", requestsProxy)
 		mux.Handle("/"+requestserviceconnect.QueueServiceName+"/", requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceGetMyTaskAccessProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceCreateTaskProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceListTaskApplicantsProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceRegisterTaskForApplicantProcedure, requestsProxy)

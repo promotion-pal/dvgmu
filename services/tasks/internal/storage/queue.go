@@ -31,6 +31,13 @@ func (s *QueueStorage) List(ctx context.Context, afterCode string, active *bool,
 }
 
 func (s *QueueStorage) ListMine(ctx context.Context, viewerID, afterCode string, active *bool, limit int) ([]models.Queue, error) {
+	access, err := taskAccess(s.db.WithContext(ctx), viewerID)
+	if err != nil {
+		return nil, err
+	}
+	if !access.CanViewQueues {
+		return nil, ErrQueueViewAccessDenied
+	}
 	query := s.db.WithContext(ctx).Model(&models.Queue{}).
 		Joins("JOIN queue_view_access ON queue_view_access.queue_code = queues.code").
 		Where("queue_view_access.user_uuid = ?", viewerID)
