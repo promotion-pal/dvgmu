@@ -77,21 +77,12 @@ const FieldStatCard: FC<{ summary: FieldSummary }> = ({ summary }) => (
   </div>
 );
 
-const iconForAnalyticType = (type: AnalyticType) => {
-  switch (type) {
-    case AnalyticType.WORKPLACE:
-      return BriefcaseIcon;
-    case AnalyticType.LECTURE:
-      return GraduationCapIcon;
-    case AnalyticType.TOILET:
-      return ToiletIcon;
-    case AnalyticType.INFORMATION_SECURITY:
-      return ShieldCheckIcon;
-    case AnalyticType.TECHNICAL_SUPPLY:
-      return WrenchIcon;
-    default:
-      return ChartColumnIcon;
-  }
+const analyticIcons: Partial<Record<AnalyticType, typeof ChartColumnIcon>> = {
+  [AnalyticType.WORKPLACE]: BriefcaseIcon,
+  [AnalyticType.LECTURE]: GraduationCapIcon,
+  [AnalyticType.TOILET]: ToiletIcon,
+  [AnalyticType.INFORMATION_SECURITY]: ShieldCheckIcon,
+  [AnalyticType.TECHNICAL_SUPPLY]: WrenchIcon,
 };
 
 export const AnalyticDetail: FC<{
@@ -235,7 +226,7 @@ export const AnalyticSummaryCard: FC<{
   const missingSoapCount = entity.type === AnalyticType.TOILET
     ? entity.ratings.filter((rating) => !rating.hasSoap).length
     : 0;
-  const TypeIcon = iconForAnalyticType(entity.type);
+  const TypeIcon = analyticIcons[entity.type] ?? ChartColumnIcon;
 
   return (
     <div className="relative flex h-full min-w-0 flex-col gap-3 rounded-xl border p-4">
