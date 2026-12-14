@@ -467,12 +467,12 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
 export function PublicExamTestPage() {
   const { language, setLanguage, t } = useTestingLanguage();
   const [searchParams] = useSearchParams();
-  const studentCategory: CatalogCategory = searchParams.get("category") === "gia" ? "gia" : "exam";
+  const studentCategory: CatalogCategory = searchParams.get("category") === "gia" ? "gia" : searchParams.get("category") === "exam" ? "exam" : "all";
   const filterPublicSessions = (items: StudentSession[]) => items.filter((item) => {
     const session = item.session;
     return session?.type === TestType.EXAM &&
       session.examKind !== ExamKind.PRE_EXAM &&
-      (studentCategory === "gia" ? session.examKind === ExamKind.GIA : session.examKind !== ExamKind.GIA);
+      (studentCategory === "all" || (studentCategory === "gia" ? session.examKind === ExamKind.GIA : session.examKind !== ExamKind.GIA));
   });
   const [recordBook, setRecordBook] = useState("");
   const [sessions, setSessions] = useState<StudentSession[]>([]);
@@ -560,7 +560,7 @@ export function PublicExamTestPage() {
 
   return <CommonWrapper>
     {!activeAttempt && <div className="mb-2 flex justify-end"><TestingLanguageSelect language={language} setLanguage={setLanguage} /></div>}
-    <CommonWrapperTitle title={studentCategory === "gia" ? t("giaByRecordBook") : t("examByRecordBook")} />
+    <CommonWrapperTitle title={studentCategory === "gia" ? t("giaByRecordBook") : studentCategory === "all" ? t("examsAndGiaByRecordBook") : t("examByRecordBook")} />
     {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
     {activeAttempt ? <><PublicStudentIdentity student={studentProfile} /><AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={activeAttemptSession?.testTitle ?? "Тестирование"} singleAnswer={testRequiresSingleAnswer(activeAttemptSession?.type, activeAttemptSession?.examKind)} busy={busy} onSaveAnswer={(questionId, optionIds) => savePublicExamAttemptAnswer({ recordBook, attemptId: activeAttempt.id, questionId, optionIds })} onSubmit={finishAttempt} /></> : <>
       <Card className="max-w-3xl gap-4 p-4 sm:p-5">
@@ -2099,9 +2099,9 @@ function StudentSessions({ category, sessions, historySessions = sessions, busy,
     if (category === "current") return session.type === TestType.CURRENT;
     if (category === "gia") return session.type === TestType.EXAM && session.examKind === ExamKind.GIA;
     if (category === "exam") return session.type === TestType.EXAM && session.examKind !== ExamKind.GIA;
-    return session.examKind !== ExamKind.GIA;
+    return session.type === TestType.EXAM;
   });
-  const available = visible.filter((item) => studentSessionIsAvailable(item, now));
+  const available = visible.filter((item) => studentSessionShouldDisplay(item, now));
   const completedExam = historySessions.filter((item) => item.session?.type === TestType.EXAM && item.session.examKind !== ExamKind.GIA && item.session.examKind !== ExamKind.PRE_EXAM && item.attemptStatus === AttemptStatus.COMPLETED).sort((a, b) => (timestampDate(b.completedAt)?.getTime() ?? 0) - (timestampDate(a.completedAt)?.getTime() ?? 0));
   const completedGia = historySessions.filter((item) => item.session?.type === TestType.EXAM && item.session.examKind === ExamKind.GIA && item.attemptStatus === AttemptStatus.COMPLETED).sort((a, b) => (timestampDate(b.completedAt)?.getTime() ?? 0) - (timestampDate(a.completedAt)?.getTime() ?? 0));
   const completed = category === "gia" ? completedGia : category === "exam" ? completedExam : category === "all" ? [...completedExam, ...completedGia].sort((a, b) => (timestampDate(b.completedAt)?.getTime() ?? 0) - (timestampDate(a.completedAt)?.getTime() ?? 0)) : [];
@@ -2109,7 +2109,7 @@ function StudentSessions({ category, sessions, historySessions = sessions, busy,
   const exam = available.filter((item) => item.session?.type === TestType.EXAM && item.session.examKind !== ExamKind.GIA);
   const gia = available.filter((item) => item.session?.type === TestType.EXAM && item.session.examKind === ExamKind.GIA);
   const historyTitle = category === "gia" ? t("giaHistory") : category === "exam" ? t("examHistory") : t("allHistory");
-  const emptyDescription = category === "current" ? t("currentEmpty") : category === "gia" ? t("giaEmpty") : category === "exam" ? t("examEmpty") : t("otherEmpty");
+  const emptyDescription = category === "current" ? t("currentEmpty") : category === "gia" ? t("giaEmpty") : category === "exam" ? t("examEmpty") : t("allExamEmpty");
   const resultTitle = category === "current" ? t("currentCompleted") : category === "gia" ? t("giaCompleted") : t("examCompleted");
 
   return <div className="space-y-5">
@@ -2122,9 +2122,9 @@ function StudentSessions({ category, sessions, historySessions = sessions, busy,
       {category !== "current" && completedExam.length > 0 && <StudentExamOverview title={t("myExams")} sessions={completedExam} onViewHistory={() => setShowFullHistory(true)} />}
       {category !== "current" && completedGia.length > 0 && <StudentExamOverview title={t("myGiaResults")} sessions={completedGia} onViewHistory={() => setShowFullHistory(true)} />}
       {available.length === 0 && completed.length === 0 ? <EmptyPanel title={t("noAvailable")} description={emptyDescription} /> : <>
-        {current.length > 0 && <StudentSessionGroup title={t("current")} sessions={current} busy={busy} now={now} onStart={requestStart} />}
-        {exam.length > 0 && <StudentSessionGroup title={t("exams")} sessions={exam} busy={busy} now={now} onStart={requestStart} />}
         {gia.length > 0 && <StudentSessionGroup title={t("gia")} sessions={gia} busy={busy} now={now} onStart={requestStart} />}
+        {exam.length > 0 && <StudentSessionGroup title={t("exams")} sessions={exam} busy={busy} now={now} onStart={requestStart} />}
+        {current.length > 0 && <StudentSessionGroup title={t("current")} sessions={current} busy={busy} now={now} onStart={requestStart} />}
       </>}
     </>}
     {pendingSession && <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-[2px] sm:grid sm:place-items-center sm:p-6" role="presentation">
@@ -2664,14 +2664,14 @@ function sessionWindowState(session: TestSession, now = new Date()): SessionWind
   if (closesAt && now >= closesAt) return "finished";
   return "open";
 }
-function studentSessionIsAvailable(item: StudentSession, now = new Date()) {
+function studentSessionShouldDisplay(item: StudentSession, now = new Date()) {
   const session = item.session;
   if (!session || item.attemptStatus === AttemptStatus.COMPLETED || item.attemptStatus === AttemptStatus.EXPIRED) return false;
   if (item.attemptStatus === AttemptStatus.IN_PROGRESS) {
     const startedAt = timestampDate(item.startedAt);
     return Boolean(startedAt && now.getTime() < startedAt.getTime() + session.durationMinutes * 60_000);
   }
-  return sessionWindowState(session, now) === "open";
+  return true;
 }
 function sessionCountTitle(count: number) { const n = Math.abs(count) % 100; const last = n % 10; return `${count} ${n > 10 && n < 20 ? "сессий" : last === 1 ? "сессия" : last >= 2 && last <= 4 ? "сессии" : "сессий"}`; }
 function groupCountTitle(count: number) { const n = Math.abs(count) % 100; const last = n % 10; return `${count} ${n > 10 && n < 20 ? "групп" : last === 1 ? "группа" : last >= 2 && last <= 4 ? "группы" : "групп"}`; }

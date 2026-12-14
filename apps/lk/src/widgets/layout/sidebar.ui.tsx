@@ -52,7 +52,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
   const isDesktopCollapsed = collapsed && !isMobile;
   const sidebarWidth = isDesktopCollapsed ? 72 : isMobile ? Math.min(320, viewportWidth - 16) : 256;
   const activeTestingCategory = new URLSearchParams(location.search).get("category");
-  const examPath = isStudent ? ROUTER.EXAM_ACCESS + "?category=exam" : ROUTER.EXAM_TEST;
+  const examPath = isStudent ? ROUTER.EXAM_ACCESS : ROUTER.EXAM_TEST;
   const giaPath = isStudent ? ROUTER.EXAM_ACCESS + "?category=gia" : ROUTER.TESTING + "?category=gia";
   const testingNavClass = (category: string) => {
     const active = category === "gia"
@@ -199,7 +199,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
                   <ClipboardList aria-hidden="true" className="size-4 shrink-0" /><SidebarLabel collapsed={isDesktopCollapsed}>Текущий контроль</SidebarLabel>
                 </NavLink>}
                 {canUseExamTesting && <NavLink className={testingNavClass("exam")} end to={examPath} onClick={() => setMobileOpen(false)} title={isDesktopCollapsed ? "Экзамены" : undefined}>
-                  <ClipboardCheck aria-hidden="true" className="size-4 shrink-0" /><SidebarLabel collapsed={isDesktopCollapsed}>Экзамены</SidebarLabel>
+                  <ClipboardCheck aria-hidden="true" className="size-4 shrink-0" /><SidebarLabel collapsed={isDesktopCollapsed}>{isStudent ? "Экзамены и ГИА" : "Экзамены"}</SidebarLabel>
                 </NavLink>}
                 {canUseExamTesting && <NavLink className={testingNavClass("gia")} end to={giaPath} onClick={() => setMobileOpen(false)} title={isDesktopCollapsed ? "ГИА" : undefined}>
                   <GraduationCap aria-hidden="true" className="size-4 shrink-0" /><SidebarLabel collapsed={isDesktopCollapsed}>ГИА</SidebarLabel>
