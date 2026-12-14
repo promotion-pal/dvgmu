@@ -37,6 +37,7 @@ type TestBuilderSectionDraft = { id: string; title: string };
 type TestBuilderQuestionDraft = { id: string; prompt: string; sectionId: string; imageFileIds: bigint[]; imagePreviews: string[]; options: { text: string; isCorrect: boolean }[] };
 type CatalogCategory = "all" | "current" | "exam" | "gia";
 type ManagerTab = "bank" | "builder" | "gia" | "sessions" | "archive";
+type GiaManagementView = "banks" | "generation" | "variants";
 type ExamCatalogSection = "preExam" | "legacy";
 type ExamSessionSection = "preExam" | "legacy";
 type SessionTargetDraft = { groupCode: string; faculty: string; specialty: string; discipline: string; semester: string };
@@ -74,6 +75,7 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
     ? { type: TestType.CURRENT, examKind: ExamKind.UNSPECIFIED }
     : { type: TestType.EXAM, examKind: ExamKind.GIA };
   const [managerTab, setManagerTab] = useState<ManagerTab>(analysisSessionId ? "sessions" : catalogCategory === "gia" && canManageExam ? "gia" : "bank");
+  const [giaView, setGiaView] = useState<GiaManagementView>("banks");
   useEffect(() => {
     if (!analysisSessionId && !isStudent && catalogCategory === "gia") setManagerTab(canManageExam ? "gia" : "sessions");
   }, [analysisSessionId, canManageExam, catalogCategory, isStudent]);
@@ -443,7 +445,7 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
               ) : managerTab === "archive" ? (
                 <ArchiveManager tests={archivedTests} sessions={archivedSessions} busy={busy} onRestoreTest={handleTestRestore} onRestoreSession={handleSessionRestore} />
               ) : managerTab === "gia" ? (
-                <GiaVariantsPage tests={activeTests} busy={busy} onGenerate={handleGenerateGiaVariants} onCreate={() => beginCreate({ type: TestType.EXAM, examKind: ExamKind.GIA })} onIssue={handleCatalogIssue} onView={handleCatalogView} onEdit={handleCatalogEdit} onArchive={handleCatalogArchive} />
+                <GiaVariantsPage tests={activeTests} busy={busy} view={giaView} onViewChange={setGiaView} issuingTest={issuingTest} onCancelIssue={() => setIssuingTest(null)} onIssueSession={handleIssue} onGenerate={handleGenerateGiaVariants} onCreate={() => beginCreate({ type: TestType.EXAM, examKind: ExamKind.GIA })} onIssue={handleCatalogIssue} onView={handleCatalogView} onEdit={handleCatalogEdit} onArchive={handleCatalogArchive} />
               ) : managerTab === "bank" ? (
                 issuingTest ? <SessionIssueForm key={issuingTest.id.toString()} test={issuingTest} busy={busy} onCancel={() => setIssuingTest(null)} onIssue={handleIssue} />
                   : viewingTest ? <MemoTestDetails test={viewingTest} onBack={handleTestDetailsBack} onEdit={handleTestDetailsEdit} />
@@ -654,9 +656,14 @@ function TestCatalog({ tests, category, canManageCurrent, canManageExam, onCreat
   </div>;
 }
 
-function GiaVariantsPage({ tests, busy, onGenerate, onCreate, onIssue, onView, onEdit, onArchive }: {
+function GiaVariantsPage({ tests, busy, view, onViewChange, issuingTest, onCancelIssue, onIssueSession, onGenerate, onCreate, onIssue, onView, onEdit, onArchive }: {
   tests: TestSummary[];
   busy: boolean;
+  view: GiaManagementView;
+  onViewChange: (view: GiaManagementView) => void;
+  issuingTest: Test | null;
+  onCancelIssue: () => void;
+  onIssueSession: (test: Test, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[]) => Promise<void>;
   onGenerate: (sourceTestId: bigint, variantCount: number, quotas: { section: string; questionCount: number }[]) => Promise<void>;
   onCreate: () => void;
   onIssue: (test: TestSummary) => void;
@@ -664,19 +671,20 @@ function GiaVariantsPage({ tests, busy, onGenerate, onCreate, onIssue, onView, o
   onEdit: (test: TestSummary) => void;
   onArchive: (test: TestSummary) => void;
 }) {
-  const [view, setView] = useState<"banks" | "generation" | "variants">("banks");
   const giaTests = tests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.GIA && !test.archived);
   const sourceTests = giaTests.filter((test) => test.variantSourceTestId === 0n);
   const variants = giaTests.filter((test) => test.variantSourceTestId > 0n);
+
+  if (issuingTest) return <SessionIssueForm key={`issue-gia-${issuingTest.id}`} test={issuingTest} busy={busy} onCancel={onCancelIssue} onIssue={onIssueSession} />;
 
   return <section aria-label="ГИА: банки и варианты" className="space-y-4">
     <header className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <h2 className="m-0 text-lg font-semibold text-slate-900">ГИА</h2>
       <p className="mb-0 mt-1 text-sm text-slate-500">Управляйте банками, формируйте варианты и выдавайте их студентам.</p>
       <div aria-label="Разделы ГИА" className="mt-4 flex w-fit flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist">
-        <TabButton active={view === "banks"} onClick={() => setView("banks")}>Банки вопросов · {sourceTests.length}</TabButton>
-        <TabButton active={view === "generation"} onClick={() => setView("generation")}>Формирование вариантов</TabButton>
-        <TabButton active={view === "variants"} onClick={() => setView("variants")}>Готовые варианты · {variants.length}</TabButton>
+        <TabButton active={view === "banks"} onClick={() => onViewChange("banks")}>Банки вопросов · {sourceTests.length}</TabButton>
+        <TabButton active={view === "generation"} onClick={() => onViewChange("generation")}>Формирование вариантов</TabButton>
+        <TabButton active={view === "variants"} onClick={() => onViewChange("variants")}>Готовые варианты · {variants.length}</TabButton>
       </div>
     </header>
     {view === "banks" && <TestGroup title="Банки вопросов ГИА" description="Создайте банк, разделите вопросы по темам и подготовьте его к формированию вариантов." tests={sourceTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} onCreate={onCreate} canIssueTests={false} />}
