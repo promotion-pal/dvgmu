@@ -372,13 +372,16 @@ export function calendarEventTiming(event: Event | PublicEvent) {
 
 export function eventFields(event: Event | PublicEvent, compact = false) {
     if (event.$typeName === "contract.schedula.entity.PublicEvent") {
+        const address = event.address?.trim();
+        const location = event.roomLabel || (event.remote ? event.room : [event.room, event.site].filter(Boolean).join(" · "));
         return {
             date: event.date,
             start: event.startMinute,
             duration: event.durationMinutes,
             kind: event.type,
             remote: event.remote,
-            location: event.roomLabel || (event.remote ? event.room : [event.room, event.site, event.address].filter(Boolean).join(" · ")),
+            location: (!compact || !event.roomLabel) && !event.remote && address && !location.includes(address)
+                ? [location, address].filter(Boolean).join(" · ") : location,
             groups: event.groups.map((group) => ({ group, subgroup: "", course: 0 })),
             courses: [],
             point: "",

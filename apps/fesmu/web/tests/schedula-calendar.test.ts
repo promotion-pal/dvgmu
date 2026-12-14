@@ -73,6 +73,55 @@ test("room labels distinguish the same room number by building and use a separat
         roomLabel: "Корпус №3 · ауд. 201" }).location, "Корпус №3 · ауд. 201");
 });
 
+test("public event details include the site address exactly once alongside the room label", async () => {
+    const { SchedulaEventDetails } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-event-details.ui.tsx");
+    const address = "ул. Воронежская, 49";
+    const roomLabel = "РЖД-Медицина · Корпус № 3/4, 2 этаж";
+    const event = { $typeName: "contract.schedula.entity.PublicEvent", id: "lecture", groups: ["616-ЛД"], status: 2,
+        date: "2025-12-15", startMinute: 510, durationMinutes: 100, type: 1, change: 0, roomLabel, address };
+    const html = renderToStaticMarkup(createElement(SchedulaEventDetails, {
+        event, withWorkload: false, canCancel: false, canGoRemote: false, onRefresh() {},
+    }));
+    assert.ok(html.includes(`${roomLabel} · ${address}`));
+    assert.equal(utils.eventFields(event, true).location, roomLabel);
+    const labelled = `${address} · ауд. 323`;
+    assert.equal(utils.eventFields({ ...event, roomLabel: labelled }).location, labelled);
+    const clinic = `Клинический центр ${labelled}`;
+    assert.equal(utils.eventFields({ ...event, roomLabel: clinic }).location, clinic);
+    assert.equal(utils.eventFields({ ...event, roomLabel: "", room: "323", site: "Корпус" }).location, `323 · Корпус · ${address}`);
+    assert.equal(utils.eventFields({ ...event, roomLabel: "Дистанционно", remote: true }).location, "Дистанционно");
+});
+
+test("a personal deep link assigns distinct React keys to event details and feedback", async () => {
+    const server = await createSchedulaServer([{ name: "student-event", enforce: "pre", transform(_, id) {
+        if (id.endsWith("/user.provider.ts")) return `
+            export const useUserProvider = select => select({ user: { roles: [3] }, hasPermission: () => false });
+        `;
+        if (id.endsWith("/schedula.fn.ts")) return `
+            export const usePlanningDesktop = () => false, useSchedulaMobile = () => false, useSchedulaDesktop = () => true;
+            export const useCalendarEvent = () => ({});
+            const event = { $typeName: "contract.schedula.entity.Event", id: "cycle", revision: 2, status: 2,
+                cycleId: "c", roomAllocations: [], details: { date: "2027-01-12", audiences: [], startMinute: 570, durationMinutes: 90 } };
+            export const useSchedula = () => ({ filter: { layout: "list" }, range: {}, selectedAudiences: [],
+                state: { kind: "private", result: { events: [event], dateFrom: "2027-01-11", dateTo: "2027-01-16" } } });
+        `;
+        if (id.endsWith("/ui/dialog.tsx")) return `
+            export const Dialog = ({ children }) => children;
+            export const eventKeys = [];
+            export function DialogContent({ children }) {
+                eventKeys.push(...children.filter(c => c?.props?.event).map(c => c.key));
+                return null;
+            }
+        `;
+    } }]);
+    const { Schedula } = await server.ssrLoadModule("/src/widgets/schedula/schedula.ui.tsx");
+    const { eventKeys } = await server.ssrLoadModule("/src/shared/ui/dialog.tsx");
+    renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ["/lk/schedula?view=mine#event=cycle"] },
+        createElement(Schedula)));
+    assert.equal(eventKeys.length, 2);
+    assert.notEqual(eventKeys[0], eventKeys[1]);
+});
+
 test("allocated rooms with the same number link to their own building and room", async () => {
     const { SchedulaEventDetails } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-event-details.ui.tsx");
     const room = (building: number) => ({ id: `room-${building}-201`, name: "201", roomNumber: "201", site: { name: `Корпус №${building}` } });

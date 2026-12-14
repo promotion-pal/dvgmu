@@ -572,7 +572,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                     </SchedulaEventDetails>}
                     {!publicView && personal && student && !upcoming && !makeup
                         && item?.status === EventStatus.PUBLISHED
-                        && <SchedulaEventFeedback key={`${item.id}:${item.revision}`} event={item} onRefresh={reload} />}
+                        && <SchedulaEventFeedback key={`feedback:${item.id}:${item.revision}`} event={item} onRefresh={reload} />}
                 </DialogContent>
             </Dialog>
 
