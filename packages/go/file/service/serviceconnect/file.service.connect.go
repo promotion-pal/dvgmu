@@ -57,6 +57,12 @@ const (
 	// FileServiceDocumentRequestSetStatusProcedure is the fully-qualified name of the FileService's
 	// DocumentRequestSetStatus RPC.
 	FileServiceDocumentRequestSetStatusProcedure = "/contract.file.service.FileService/DocumentRequestSetStatus"
+	// FileServiceTestImageSaveInternalProcedure is the fully-qualified name of the FileService's
+	// TestImageSaveInternal RPC.
+	FileServiceTestImageSaveInternalProcedure = "/contract.file.service.FileService/TestImageSaveInternal"
+	// FileServiceTestImagesFetchInternalProcedure is the fully-qualified name of the FileService's
+	// TestImagesFetchInternal RPC.
+	FileServiceTestImagesFetchInternalProcedure = "/contract.file.service.FileService/TestImagesFetchInternal"
 )
 
 // FileServiceClient is a client for the contract.file.service.FileService service.
@@ -69,6 +75,8 @@ type FileServiceClient interface {
 	DocumentRequestFetchMine(context.Context, *connect.Request[service.DocumentRequestFetchMineRequest]) (*connect.Response[service.DocumentRequestFetchResponse], error)
 	DocumentRequestFetchAll(context.Context, *connect.Request[service.DocumentRequestFetchAllRequest]) (*connect.Response[service.DocumentRequestFetchResponse], error)
 	DocumentRequestSetStatus(context.Context, *connect.Request[service.DocumentRequestSetStatusRequest]) (*connect.Response[service.DocumentRequestSetStatusResponse], error)
+	TestImageSaveInternal(context.Context, *connect.Request[service.TestImageSaveInternalRequest]) (*connect.Response[service.GenerateDocumentResponse], error)
+	TestImagesFetchInternal(context.Context, *connect.Request[service.TestImagesFetchInternalRequest]) (*connect.Response[service.TestImagesFetchInternalResponse], error)
 }
 
 // NewFileServiceClient constructs a client for the contract.file.service.FileService service. By
@@ -130,6 +138,18 @@ func NewFileServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(fileServiceMethods.ByName("DocumentRequestSetStatus")),
 			connect.WithClientOptions(opts...),
 		),
+		testImageSaveInternal: connect.NewClient[service.TestImageSaveInternalRequest, service.GenerateDocumentResponse](
+			httpClient,
+			baseURL+FileServiceTestImageSaveInternalProcedure,
+			connect.WithSchema(fileServiceMethods.ByName("TestImageSaveInternal")),
+			connect.WithClientOptions(opts...),
+		),
+		testImagesFetchInternal: connect.NewClient[service.TestImagesFetchInternalRequest, service.TestImagesFetchInternalResponse](
+			httpClient,
+			baseURL+FileServiceTestImagesFetchInternalProcedure,
+			connect.WithSchema(fileServiceMethods.ByName("TestImagesFetchInternal")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -143,6 +163,8 @@ type fileServiceClient struct {
 	documentRequestFetchMine         *connect.Client[service.DocumentRequestFetchMineRequest, service.DocumentRequestFetchResponse]
 	documentRequestFetchAll          *connect.Client[service.DocumentRequestFetchAllRequest, service.DocumentRequestFetchResponse]
 	documentRequestSetStatus         *connect.Client[service.DocumentRequestSetStatusRequest, service.DocumentRequestSetStatusResponse]
+	testImageSaveInternal            *connect.Client[service.TestImageSaveInternalRequest, service.GenerateDocumentResponse]
+	testImagesFetchInternal          *connect.Client[service.TestImagesFetchInternalRequest, service.TestImagesFetchInternalResponse]
 }
 
 // GenerateDocument calls contract.file.service.FileService.GenerateDocument.
@@ -186,6 +208,16 @@ func (c *fileServiceClient) DocumentRequestSetStatus(ctx context.Context, req *c
 	return c.documentRequestSetStatus.CallUnary(ctx, req)
 }
 
+// TestImageSaveInternal calls contract.file.service.FileService.TestImageSaveInternal.
+func (c *fileServiceClient) TestImageSaveInternal(ctx context.Context, req *connect.Request[service.TestImageSaveInternalRequest]) (*connect.Response[service.GenerateDocumentResponse], error) {
+	return c.testImageSaveInternal.CallUnary(ctx, req)
+}
+
+// TestImagesFetchInternal calls contract.file.service.FileService.TestImagesFetchInternal.
+func (c *fileServiceClient) TestImagesFetchInternal(ctx context.Context, req *connect.Request[service.TestImagesFetchInternalRequest]) (*connect.Response[service.TestImagesFetchInternalResponse], error) {
+	return c.testImagesFetchInternal.CallUnary(ctx, req)
+}
+
 // FileServiceHandler is an implementation of the contract.file.service.FileService service.
 type FileServiceHandler interface {
 	GenerateDocument(context.Context, *connect.Request[service.GenerateDocumentRequest]) (*connect.Response[service.GenerateDocumentResponse], error)
@@ -196,6 +228,8 @@ type FileServiceHandler interface {
 	DocumentRequestFetchMine(context.Context, *connect.Request[service.DocumentRequestFetchMineRequest]) (*connect.Response[service.DocumentRequestFetchResponse], error)
 	DocumentRequestFetchAll(context.Context, *connect.Request[service.DocumentRequestFetchAllRequest]) (*connect.Response[service.DocumentRequestFetchResponse], error)
 	DocumentRequestSetStatus(context.Context, *connect.Request[service.DocumentRequestSetStatusRequest]) (*connect.Response[service.DocumentRequestSetStatusResponse], error)
+	TestImageSaveInternal(context.Context, *connect.Request[service.TestImageSaveInternalRequest]) (*connect.Response[service.GenerateDocumentResponse], error)
+	TestImagesFetchInternal(context.Context, *connect.Request[service.TestImagesFetchInternalRequest]) (*connect.Response[service.TestImagesFetchInternalResponse], error)
 }
 
 // NewFileServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -253,6 +287,18 @@ func NewFileServiceHandler(svc FileServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(fileServiceMethods.ByName("DocumentRequestSetStatus")),
 		connect.WithHandlerOptions(opts...),
 	)
+	fileServiceTestImageSaveInternalHandler := connect.NewUnaryHandler(
+		FileServiceTestImageSaveInternalProcedure,
+		svc.TestImageSaveInternal,
+		connect.WithSchema(fileServiceMethods.ByName("TestImageSaveInternal")),
+		connect.WithHandlerOptions(opts...),
+	)
+	fileServiceTestImagesFetchInternalHandler := connect.NewUnaryHandler(
+		FileServiceTestImagesFetchInternalProcedure,
+		svc.TestImagesFetchInternal,
+		connect.WithSchema(fileServiceMethods.ByName("TestImagesFetchInternal")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.file.service.FileService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case FileServiceGenerateDocumentProcedure:
@@ -271,6 +317,10 @@ func NewFileServiceHandler(svc FileServiceHandler, opts ...connect.HandlerOption
 			fileServiceDocumentRequestFetchAllHandler.ServeHTTP(w, r)
 		case FileServiceDocumentRequestSetStatusProcedure:
 			fileServiceDocumentRequestSetStatusHandler.ServeHTTP(w, r)
+		case FileServiceTestImageSaveInternalProcedure:
+			fileServiceTestImageSaveInternalHandler.ServeHTTP(w, r)
+		case FileServiceTestImagesFetchInternalProcedure:
+			fileServiceTestImagesFetchInternalHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -310,4 +360,12 @@ func (UnimplementedFileServiceHandler) DocumentRequestFetchAll(context.Context, 
 
 func (UnimplementedFileServiceHandler) DocumentRequestSetStatus(context.Context, *connect.Request[service.DocumentRequestSetStatusRequest]) (*connect.Response[service.DocumentRequestSetStatusResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.file.service.FileService.DocumentRequestSetStatus is not implemented"))
+}
+
+func (UnimplementedFileServiceHandler) TestImageSaveInternal(context.Context, *connect.Request[service.TestImageSaveInternalRequest]) (*connect.Response[service.GenerateDocumentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.file.service.FileService.TestImageSaveInternal is not implemented"))
+}
+
+func (UnimplementedFileServiceHandler) TestImagesFetchInternal(context.Context, *connect.Request[service.TestImagesFetchInternalRequest]) (*connect.Response[service.TestImagesFetchInternalResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.file.service.FileService.TestImagesFetchInternal is not implemented"))
 }

@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/rand"
@@ -37,6 +38,80 @@ func (s *TestStorage) CreateTest(ctx context.Context, test *models.Test) error {
 	})
 }
 
+func (s *TestStorage) CreateGiaVariants(ctx context.Context, sourceTestID int64, variantCount int32, quotas []models.SessionSectionQuota) ([]models.Test, error) {
+	variants := make([]models.Test, 0, variantCount)
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var source models.Test
+		query := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Preload("Questions", func(db *gorm.DB) *gorm.DB { return db.Order("position") }).
+			Preload("Questions.Options", func(db *gorm.DB) *gorm.DB { return db.Order("position") })
+		if err := query.First(&source, sourceTestID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+			return utils.ErrTestNotFound
+		} else if err != nil {
+			return fmt.Errorf("fetch GIA source bank: %w", err)
+		}
+		if source.Type != "exam" || source.ExamKind != "gia" || source.Archived || source.VariantSourceTestID != 0 {
+			return utils.ErrInvalidTest
+		}
+		var lastSequence int64
+		if err := tx.Model(&models.Test{}).
+			Where("variant_source_test_id = ?", source.ID).
+			Select("COALESCE(MAX((substring(title from 'Вариант ([0-9]+)$'))::bigint), 0)").
+			Scan(&lastSequence).Error; err != nil {
+			return fmt.Errorf("find last GIA variant number: %w", err)
+		}
+		byID := make(map[int64]models.Question, len(source.Questions))
+		for i := range source.Questions {
+			byID[source.Questions[i].ID] = source.Questions[i]
+		}
+		var questionCount int32
+		for _, quota := range quotas {
+			questionCount += quota.QuestionCount
+		}
+		now := time.Now().UTC()
+		for index := int32(0); index < variantCount; index++ {
+			selectedIDs := randomizedQuestionIDs(source.Questions, questionCount, quotas)
+			if len(selectedIDs) != int(questionCount) {
+				return utils.ErrInvalidTest
+			}
+			questions := make([]models.Question, 0, len(selectedIDs))
+			for _, id := range selectedIDs {
+				question, ok := byID[id]
+				if !ok {
+					return fmt.Errorf("selected question %d is missing from source bank", id)
+				}
+				options := make([]models.Option, 0, len(question.Options))
+				for _, option := range question.Options {
+					options = append(options, models.Option{Position: int32(len(options) + 1), Text: option.Text, IsCorrect: option.IsCorrect})
+				}
+				questions = append(questions, models.Question{Position: int32(len(questions) + 1), Prompt: question.Prompt, Section: question.Section, ImageFileIDs: append([]int64(nil), question.ImageFileIDs...), Options: options})
+			}
+			variant := models.Test{
+				OwnerUserID: source.OwnerUserID, Title: fmt.Sprintf("%s · Вариант %03d", source.Title, lastSequence+int64(index)+1),
+				Subject: source.Subject, Discipline: source.Discipline, FacultyCode: source.FacultyCode, Course: source.Course,
+				ExcellentFromPercent: source.ExcellentFromPercent, GoodFromPercent: source.GoodFromPercent, SatisfactoryFromPercent: source.SatisfactoryFromPercent,
+				Type: source.Type, ExamKind: source.ExamKind, VariantSourceTestID: source.ID, CreatedAt: now, UpdatedAt: now, Questions: questions,
+			}
+			variantQuestions := variant.Questions
+			variant.Questions = nil
+			if err := tx.Omit(clause.Associations).Create(&variant).Error; err != nil {
+				return fmt.Errorf("create GIA variant %d: %w", index+1, err)
+			}
+			variant.Questions = variantQuestions
+			if err := insertQuestions(tx, &variant); err != nil {
+				return err
+			}
+			variant.QuestionCount = int32(len(variant.Questions))
+			variants = append(variants, variant)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return variants, nil
+}
+
 func (s *TestStorage) UpdateTest(ctx context.Context, test *models.Test) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var current models.Test
@@ -45,23 +120,17 @@ func (s *TestStorage) UpdateTest(ctx context.Context, test *models.Test) error {
 		} else if err != nil {
 			return fmt.Errorf("fetch test for update: %w", err)
 		}
-		var sessions int64
-		if err := tx.Model(&models.Session{}).Where("test_id = ?", test.ID).Count(&sessions).Error; err != nil {
-			return fmt.Errorf("count test sessions: %w", err)
-		}
-		if sessions > 0 {
-			return utils.ErrTestHasSessions
-		}
 		if err := tx.Model(&current).Updates(map[string]any{
 			"title": test.Title, "subject": test.Subject, "discipline": test.Discipline, "faculty_code": test.FacultyCode, "course": test.Course,
+			"teaching_sector_ids":    test.TeachingSectorIDs,
 			"excellent_from_percent": test.ExcellentFromPercent, "good_from_percent": test.GoodFromPercent, "satisfactory_from_percent": test.SatisfactoryFromPercent,
 			"test_type": test.Type, "exam_kind": test.ExamKind,
 			"updated_at": test.UpdatedAt,
 		}).Error; err != nil {
 			return fmt.Errorf("update test: %w", err)
 		}
-		if err := tx.Where("test_id = ?", test.ID).Delete(&models.Question{}).Error; err != nil {
-			return fmt.Errorf("replace test questions: %w", err)
+		if err := tx.Model(&models.Question{}).Where("test_id = ? AND is_active = TRUE", test.ID).Update("is_active", false).Error; err != nil {
+			return fmt.Errorf("archive previous test questions: %w", err)
 		}
 		if err := insertQuestions(tx, test); err != nil {
 			return err
@@ -95,7 +164,7 @@ func insertQuestions(tx *gorm.DB, test *models.Test) error {
 func (s *TestStorage) TestFetch(ctx context.Context, testID int64) (*models.Test, error) {
 	var test models.Test
 	if err := s.db.WithContext(ctx).
-		Preload("Questions", func(db *gorm.DB) *gorm.DB { return db.Order("position") }).
+		Preload("Questions", func(db *gorm.DB) *gorm.DB { return db.Where("is_active = TRUE").Order("position") }).
 		Preload("Questions.Options", func(db *gorm.DB) *gorm.DB { return db.Order("position") }).
 		First(&test, testID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, utils.ErrTestNotFound
@@ -242,10 +311,18 @@ func (s *TestStorage) SessionFetch(ctx context.Context, sessionID int64) (*model
 	} else if err != nil {
 		return nil, fmt.Errorf("fetch test session: %w", err)
 	}
+	if err := applyTestSnapshot(&session); err != nil {
+		return nil, err
+	}
 	return &session, nil
 }
 
 func (s *TestStorage) TestSessionIssue(ctx context.Context, session *models.Session) error {
+	snapshot, err := json.Marshal(session.Test)
+	if err != nil {
+		return fmt.Errorf("serialize issued test snapshot: %w", err)
+	}
+	session.TestSnapshotJSON = snapshot
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		targets := session.Targets
 		students := session.Students
@@ -297,6 +374,11 @@ func (s *TestStorage) TestSessionsList(ctx context.Context, testType string) ([]
 	if err := query.Find(&sessions).Error; err != nil {
 		return nil, fmt.Errorf("list test sessions: %w", err)
 	}
+	for i := range sessions {
+		if err := applyTestSnapshot(&sessions[i]); err != nil {
+			return nil, err
+		}
+	}
 	return sessions, nil
 }
 
@@ -313,6 +395,11 @@ func (s *TestStorage) StudentSessionsList(ctx context.Context, userID int64, gro
 		Order("test_sessions.created_at DESC, test_sessions.id DESC").
 		Find(&sessions).Error; err != nil {
 		return nil, fmt.Errorf("list assigned test sessions: %w", err)
+	}
+	for i := range sessions {
+		if err := applyTestSnapshot(&sessions[i]); err != nil {
+			return nil, err
+		}
 	}
 	accessible := sessions[:0]
 	for i := range sessions {
@@ -366,8 +453,11 @@ func (s *TestStorage) StudentSessionsList(ctx context.Context, userID int64, gro
 					!errors.Is(err, utils.ErrAttemptExpired) && !errors.Is(err, utils.ErrAttemptCompleted) {
 					return nil, fmt.Errorf("expire timed-out student attempt: %w", err)
 				}
-				attempt.Status = "expired"
-				attempt.CompletedAt = &deadline
+				refreshed, err := s.AttemptFetch(ctx, attempt.ID)
+				if err != nil {
+					return nil, fmt.Errorf("refresh timed-out student attempt: %w", err)
+				}
+				attempt = refreshed
 			}
 		}
 
@@ -395,7 +485,7 @@ func (s *TestStorage) AttemptStart(ctx context.Context, sessionID, userID int64,
 		var session models.Session
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 			Preload("Test").
-			Preload("Test.Questions", func(db *gorm.DB) *gorm.DB { return db.Order("position") }).
+			Preload("Test.Questions", func(db *gorm.DB) *gorm.DB { return db.Where("is_active = TRUE").Order("position") }).
 			Preload("Test.Questions.Options", func(db *gorm.DB) *gorm.DB { return db.Order("position") }).
 			Preload("Targets").
 			Preload("Students").
@@ -404,6 +494,9 @@ func (s *TestStorage) AttemptStart(ctx context.Context, sessionID, userID int64,
 			return utils.ErrSessionNotFound
 		} else if err != nil {
 			return fmt.Errorf("fetch session to start attempt: %w", err)
+		}
+		if err := applyTestSnapshot(&session); err != nil {
+			return err
 		}
 		if session.TargetScope != "student" &&
 			(session.Test.FacultyCode != 0 && session.Test.FacultyCode != facultyCode ||
@@ -431,10 +524,8 @@ func (s *TestStorage) AttemptStart(ctx context.Context, sessionID, userID int64,
 			case "in_progress":
 				deadline := attempt.StartedAt.Add(time.Duration(attempt.DurationMinutes) * time.Minute)
 				if !startedAt.Before(deadline) {
-					if err := tx.Model(&attempt).Updates(map[string]any{"status": "expired", "completed_at": deadline}).Error; err != nil {
-						return fmt.Errorf("expire timed-out test attempt: %w", err)
-					}
 					attemptExpired = true
+					attempt.Session = session
 					return nil
 				}
 				attempt.Session = session
@@ -473,6 +564,10 @@ func (s *TestStorage) AttemptStart(ctx context.Context, sessionID, userID int64,
 		return nil, err
 	}
 	if attemptExpired {
+		deadline := attempt.StartedAt.Add(time.Duration(attempt.DurationMinutes) * time.Minute)
+		if err := s.ExpireAttempt(ctx, attempt.ID, userID, deadline); err != nil && !errors.Is(err, utils.ErrAttemptCompleted) {
+			return nil, err
+		}
 		return nil, utils.ErrAttemptExpired
 	}
 	return &attempt, nil
@@ -543,13 +638,16 @@ func (s *TestStorage) AttemptFetch(ctx context.Context, attemptID int64) (*model
 	if err := s.db.WithContext(ctx).
 		Preload("Session").
 		Preload("Session.Test").
-		Preload("Session.Test.Questions", func(db *gorm.DB) *gorm.DB { return db.Order("position") }).
+		Preload("Session.Test.Questions", func(db *gorm.DB) *gorm.DB { return db.Where("is_active = TRUE").Order("position") }).
 		Preload("Session.Test.Questions.Options", func(db *gorm.DB) *gorm.DB { return db.Order("position") }).
 		Preload("Answers").
 		First(&attempt, attemptID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, utils.ErrAttemptNotFound
 	} else if err != nil {
 		return nil, fmt.Errorf("fetch test attempt: %w", err)
+	}
+	if err := applyTestSnapshot(&attempt.Session); err != nil {
+		return nil, err
 	}
 	attempt.Session.Test.Questions = questionsInAttemptOrder(attempt.Session.Test.Questions, attempt.QuestionIDs)
 	return &attempt, nil
@@ -576,9 +674,6 @@ func (s *TestStorage) SaveAttemptQuestionAnswers(ctx context.Context, attemptID,
 		now := time.Now().UTC()
 		deadline := attempt.StartedAt.Add(time.Duration(attempt.DurationMinutes) * time.Minute)
 		if !now.Before(deadline) {
-			if err := tx.Model(&attempt).Updates(map[string]any{"status": "expired", "completed_at": deadline}).Error; err != nil {
-				return fmt.Errorf("expire timed-out test attempt while saving answer: %w", err)
-			}
 			attemptExpired = true
 			return nil
 		}
@@ -600,17 +695,23 @@ func (s *TestStorage) SaveAttemptQuestionAnswers(ctx context.Context, attemptID,
 		return err
 	}
 	if attemptExpired {
+		if err := s.ExpireAttempt(ctx, attemptID, userID, time.Now().UTC()); err != nil && !errors.Is(err, utils.ErrAttemptCompleted) {
+			return err
+		}
 		return utils.ErrAttemptExpired
 	}
 	return nil
 }
 
-func (s *TestStorage) CompleteAttempt(ctx context.Context, attemptID, userID int64, answers []models.Answer, correctCount, totalCount int32, scorePercent float64, completedAt time.Time, autoSubmitted bool) (*models.Attempt, error) {
+func (s *TestStorage) CompleteAttempt(ctx context.Context, attemptID, userID int64, completedAt time.Time, autoSubmitted bool) (*models.Attempt, error) {
 	var result models.Attempt
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var attempt models.Attempt
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Preload("Session.Test").
+			Preload("Session").Preload("Session.Test").
+			Preload("Session.Test.Questions", func(db *gorm.DB) *gorm.DB { return db.Where("is_active = TRUE").Order("position") }).
+			Preload("Session.Test.Questions.Options", func(db *gorm.DB) *gorm.DB { return db.Order("position") }).
+			Preload("Answers").
 			First(&attempt, attemptID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 			return utils.ErrAttemptNotFound
 		} else if err != nil {
@@ -619,35 +720,93 @@ func (s *TestStorage) CompleteAttempt(ctx context.Context, attemptID, userID int
 		if attempt.UserID != userID {
 			return utils.ErrPermissionDenied
 		}
+		if attempt.Status == "completed" {
+			result = attempt
+			return nil
+		}
 		if attempt.Status != "in_progress" {
-			if attempt.Status == "expired" {
-				return utils.ErrAttemptExpired
-			}
-			return utils.ErrAttemptCompleted
-		}
-		deadline := attempt.StartedAt.Add(time.Duration(attempt.DurationMinutes) * time.Minute)
-		if autoSubmitted && completedAt.Before(deadline) {
-			return utils.ErrAttemptTimeRemaining
-		}
-		if !completedAt.Before(deadline) && !autoSubmitted {
-			attempt.Status = "expired"
-			attempt.CompletedAt = &completedAt
-			if err := tx.Model(&attempt).Updates(map[string]any{"status": "expired", "completed_at": completedAt}).Error; err != nil {
-				return fmt.Errorf("expire test attempt: %w", err)
-			}
 			return utils.ErrAttemptExpired
 		}
-		if err := tx.Where("attempt_id = ?", attempt.ID).Delete(&models.Answer{}).Error; err != nil {
-			return fmt.Errorf("replace saved answers on test completion: %w", err)
+		if err := applyTestSnapshot(&attempt.Session); err != nil {
+			return err
 		}
-		for i := range answers {
-			answers[i].AttemptID = attempt.ID
-			answers[i].CreatedAt = completedAt
+		deadline := attempt.StartedAt.Add(time.Duration(attempt.DurationMinutes) * time.Minute)
+		if completedAt.IsZero() {
+			completedAt = time.Now().UTC()
 		}
-		if len(answers) > 0 {
-			if err := tx.Create(&answers).Error; err != nil {
-				return fmt.Errorf("save test answers: %w", err)
+		deadlineReached := !completedAt.Before(deadline)
+		if autoSubmitted && !deadlineReached && attempt.Session.Test.Type != "current" {
+			return utils.ErrAttemptTimeRemaining
+		}
+		if deadlineReached {
+			autoSubmitted = true
+			completedAt = deadline
+		}
+		attempt.Session.Test.Questions = questionsInAttemptOrder(attempt.Session.Test.Questions, attempt.QuestionIDs)
+		questions := make(map[int64]models.Question, len(attempt.Session.Test.Questions))
+		for _, question := range attempt.Session.Test.Questions {
+			questions[question.ID] = question
+		}
+		selectedByQuestion := make(map[int64]map[int64]struct{}, len(attempt.Answers))
+		for _, answer := range attempt.Answers {
+			question, ok := questions[answer.QuestionID]
+			if !ok {
+				return utils.ErrInvalidAnswer
 			}
+			optionFound := false
+			for _, option := range question.Options {
+				if option.ID == answer.OptionID {
+					optionFound = true
+					break
+				}
+			}
+			if !optionFound {
+				return utils.ErrInvalidAnswer
+			}
+			if selectedByQuestion[answer.QuestionID] == nil {
+				selectedByQuestion[answer.QuestionID] = make(map[int64]struct{})
+			}
+			if attempt.Session.Test.Type == "exam" && (attempt.Session.Test.ExamKind == "gia" || attempt.Session.Test.ExamKind == "pre_exam") && len(selectedByQuestion[answer.QuestionID]) > 0 {
+				if _, duplicate := selectedByQuestion[answer.QuestionID][answer.OptionID]; !duplicate {
+					return utils.ErrInvalidAnswer
+				}
+			}
+			selectedByQuestion[answer.QuestionID][answer.OptionID] = struct{}{}
+		}
+		if !autoSubmitted {
+			for _, questionID := range attempt.QuestionIDs {
+				if len(selectedByQuestion[questionID]) == 0 {
+					return utils.ErrUnansweredQuestions
+				}
+			}
+		}
+		var correctCount int32
+		for questionID, question := range questions {
+			selectedOptions := selectedByQuestion[questionID]
+			correctOptions := make(map[int64]struct{})
+			for _, option := range question.Options {
+				if option.IsCorrect {
+					correctOptions[option.ID] = struct{}{}
+				}
+			}
+			if len(correctOptions) == 0 || len(selectedOptions) != len(correctOptions) {
+				continue
+			}
+			allCorrectSelected := true
+			for optionID := range correctOptions {
+				if _, selected := selectedOptions[optionID]; !selected {
+					allCorrectSelected = false
+					break
+				}
+			}
+			if allCorrectSelected {
+				correctCount++
+			}
+		}
+		totalCount := int32(len(attempt.QuestionIDs))
+		scorePercent := 0.0
+		if totalCount > 0 {
+			scorePercent = float64(correctCount) * 100 / float64(totalCount)
 		}
 		attempt.Status = "completed"
 		attempt.CompletedAt = &completedAt
@@ -670,27 +829,22 @@ func (s *TestStorage) CompleteAttempt(ctx context.Context, attemptID, userID int
 }
 
 func (s *TestStorage) ExpireAttempt(ctx context.Context, attemptID, userID int64, expiredAt time.Time) error {
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var attempt models.Attempt
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&attempt, attemptID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
-			return utils.ErrAttemptNotFound
-		} else if err != nil {
-			return fmt.Errorf("lock attempt for expiry: %w", err)
-		}
-		if attempt.UserID != userID {
-			return utils.ErrPermissionDenied
-		}
-		if attempt.Status == "completed" {
-			return utils.ErrAttemptCompleted
-		}
-		if attempt.Status == "expired" {
-			return utils.ErrAttemptExpired
-		}
-		if err := tx.Model(&attempt).Updates(map[string]any{"status": "expired", "completed_at": expiredAt}).Error; err != nil {
-			return fmt.Errorf("expire attempt: %w", err)
-		}
+	attempt, err := s.AttemptFetch(ctx, attemptID)
+	if err != nil {
+		return err
+	}
+	if attempt.UserID != userID {
+		return utils.ErrPermissionDenied
+	}
+	deadline := attempt.StartedAt.Add(time.Duration(attempt.DurationMinutes) * time.Minute)
+	if expiredAt.Before(deadline) {
+		return utils.ErrAttemptTimeRemaining
+	}
+	_, err = s.CompleteAttempt(ctx, attemptID, userID, deadline, true)
+	if errors.Is(err, utils.ErrAttemptExpired) || errors.Is(err, utils.ErrAttemptCompleted) {
 		return nil
-	})
+	}
+	return err
 }
 
 func (s *TestStorage) SessionTestFetch(ctx context.Context, sessionID int64) (*models.Test, error) {
@@ -700,7 +854,25 @@ func (s *TestStorage) SessionTestFetch(ctx context.Context, sessionID int64) (*m
 	} else if err != nil {
 		return nil, fmt.Errorf("fetch test for session authorization: %w", err)
 	}
+	if err := applyTestSnapshot(&session); err != nil {
+		return nil, err
+	}
 	return &session.Test, nil
+}
+
+func applyTestSnapshot(session *models.Session) error {
+	if len(session.TestSnapshotJSON) == 0 || string(session.TestSnapshotJSON) == "{}" {
+		return nil
+	}
+	var snapshot models.Test
+	if err := json.Unmarshal(session.TestSnapshotJSON, &snapshot); err != nil {
+		return fmt.Errorf("decode issued test snapshot for session %d: %w", session.ID, err)
+	}
+	if snapshot.ID == 0 || snapshot.ID != session.TestID {
+		return fmt.Errorf("issued test snapshot for session %d does not match test %d", session.ID, session.TestID)
+	}
+	session.Test = snapshot
+	return nil
 }
 
 func (s *TestStorage) ResetCompletedAttempt(ctx context.Context, sessionID, userID int64) error {
@@ -725,7 +897,7 @@ func (s *TestStorage) SessionStatistics(ctx context.Context, sessionID int64) (*
 	var session models.Session
 	if err := s.db.WithContext(ctx).
 		Preload("Test").
-		Preload("Test.Questions").
+		Preload("Test.Questions", func(db *gorm.DB) *gorm.DB { return db.Where("is_active = TRUE") }).
 		Preload("Targets").
 		Preload("Students").
 		Preload("SectionQuotas").

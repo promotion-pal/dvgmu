@@ -17,6 +17,7 @@ import (
 
 type MDM interface {
 	MDMCheckPermission(context.Context, int64, enum.UserPermission) error
+	MDMTeachingSectorIDs(context.Context, int64) ([]int64, error)
 	MDMStudentProfile(context.Context, int64) (groupCode string, facultyCode int32, course int32, err error)
 	MDMStudentProfileByRecordBook(context.Context, string) (models.StudentProfile, error)
 	MDMStudentGroupMembersList(context.Context, int64, int32, int32, []string, string) ([]models.StudentGroupMember, error)
@@ -26,16 +27,23 @@ type DocumentGenerator interface {
 	GenerateTemplateDocument(context.Context, int64, fileenum.DocumentType, map[string]string, map[string][][]string) (*fileentity.File, error)
 }
 
+type TestImageStorage interface {
+	SaveTestImage(context.Context, int64, string, []byte) (*fileentity.File, error)
+	FetchTestImages(context.Context, []int64) ([]models.TestImage, error)
+}
+
 type TestService struct {
 	storage   *storage.TestStorage
 	mdm       MDM
 	documents DocumentGenerator
+	images    TestImageStorage
 }
 
 func NewTestService(testStorage *storage.TestStorage, mdm MDM, documents ...DocumentGenerator) *TestService {
 	service := &TestService{storage: testStorage, mdm: mdm}
 	if len(documents) > 0 {
 		service.documents = documents[0]
+		service.images, _ = documents[0].(TestImageStorage)
 	}
 	return service
 }
@@ -46,9 +54,10 @@ type OptionInput struct {
 }
 
 type QuestionInput struct {
-	Prompt  string
-	Section string
-	Options []OptionInput
+	Prompt       string
+	Section      string
+	ImageFileIDs []int64
+	Options      []OptionInput
 }
 
 type TestInput struct {
@@ -106,6 +115,24 @@ func (s *TestService) Create(ctx context.Context, userID int64, input TestInput)
 	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
 		return nil, err
 	}
+	if test.Type == "current" {
+		global, err := s.hasPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_MANAGE)
+		if err != nil {
+			return nil, err
+		}
+		if !global {
+			test.TeachingSectorIDs, err = s.mdm.MDMTeachingSectorIDs(ctx, userID)
+			if err != nil {
+				return nil, fmt.Errorf("resolve teacher department from MDM: %w", err)
+			}
+			if len(test.TeachingSectorIDs) == 0 {
+				return nil, utils.ErrPermissionDenied
+			}
+		}
+	}
+	if err := s.validateQuestionImages(ctx, userID, test.Questions); err != nil {
+		return nil, err
+	}
 	now := time.Now().UTC()
 	test.OwnerUserID = userID
 	test.CreatedAt = now
@@ -120,7 +147,34 @@ func (s *TestService) ImportDocument(ctx context.Context, userID int64, testType
 	if err := s.requireTestManager(ctx, userID, testType); err != nil {
 		return nil, nil, err
 	}
-	return utils.ParseTestDocument(filename, content)
+	questions, warnings, err := utils.ParseTestDocument(filename, content)
+	if err != nil {
+		return nil, warnings, err
+	}
+	for i := range questions {
+		for _, image := range questions[i].Images {
+			if s.images == nil {
+				return nil, nil, fmt.Errorf("test image storage is not configured")
+			}
+			file, err := s.images.SaveTestImage(ctx, userID, image.FileName, image.Content)
+			if err != nil {
+				return nil, nil, fmt.Errorf("validate and save embedded image in Files: %w", err)
+			}
+			questions[i].ImageFileIDs = append(questions[i].ImageFileIDs, file.GetId())
+			questions[i].Images[len(questions[i].ImageFileIDs)-1].MIME = file.GetMimeType()
+		}
+	}
+	return questions, warnings, nil
+}
+
+func (s *TestService) UploadTestImage(ctx context.Context, userID int64, testType, filename string, content []byte) (*fileentity.File, error) {
+	if err := s.requireTestManager(ctx, userID, testType); err != nil {
+		return nil, err
+	}
+	if s.images == nil {
+		return nil, fmt.Errorf("test image storage is not configured")
+	}
+	return s.images.SaveTestImage(ctx, userID, filename, content)
 }
 
 func (s *TestService) Update(ctx context.Context, userID, testID int64, input TestInput) (*models.Test, error) {
@@ -131,7 +185,7 @@ func (s *TestService) Update(ctx context.Context, userID, testID int64, input Te
 	if err != nil {
 		return nil, err
 	}
-	if err := s.requireTestManager(ctx, userID, existing.Type); err != nil {
+	if err := s.requireTestAccess(ctx, userID, existing); err != nil {
 		return nil, err
 	}
 	test, err := prepareTest(input)
@@ -139,6 +193,30 @@ func (s *TestService) Update(ctx context.Context, userID, testID int64, input Te
 		return nil, err
 	}
 	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+		return nil, err
+	}
+	if test.Type == "current" {
+		global, err := s.hasPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_MANAGE)
+		if err != nil {
+			return nil, err
+		}
+		if global {
+			test.TeachingSectorIDs = append([]int64(nil), existing.TeachingSectorIDs...)
+		} else {
+			sectors, err := s.mdm.MDMTeachingSectorIDs(ctx, userID)
+			if err != nil {
+				return nil, fmt.Errorf("resolve teacher department from MDM: %w", err)
+			}
+			if len(sectors) == 0 || len(existing.TeachingSectorIDs) > 0 && !intersectsSectorIDs(existing.TeachingSectorIDs, sectors) {
+				return nil, utils.ErrPermissionDenied
+			}
+			test.TeachingSectorIDs = append([]int64(nil), existing.TeachingSectorIDs...)
+			if len(test.TeachingSectorIDs) == 0 {
+				test.TeachingSectorIDs = sectors
+			}
+		}
+	}
+	if err := s.validateQuestionImages(ctx, userID, test.Questions); err != nil {
 		return nil, err
 	}
 	test.ID = testID
@@ -217,7 +295,7 @@ func prepareTest(input TestInput) (*models.Test, error) {
 			return nil, fmt.Errorf("%w: question %d needs text and at least two options", utils.ErrInvalidTest, i+1)
 		}
 		correctCount := 0
-		question := models.Question{Position: int32(i + 1), Prompt: prompt, Section: strings.TrimSpace(questionInput.Section), Options: make([]models.Option, 0, len(questionInput.Options))}
+		question := models.Question{Position: int32(i + 1), Prompt: prompt, Section: strings.TrimSpace(questionInput.Section), ImageFileIDs: append([]int64(nil), questionInput.ImageFileIDs...), Options: make([]models.Option, 0, len(questionInput.Options))}
 		for j, optionInput := range questionInput.Options {
 			optionText := strings.TrimSpace(optionInput.Text)
 			if optionText == "" {
@@ -239,6 +317,94 @@ func prepareTest(input TestInput) (*models.Test, error) {
 		test.Questions = append(test.Questions, question)
 	}
 	return test, nil
+}
+
+func (s *TestService) validateQuestionImages(ctx context.Context, ownerID int64, questions []models.Question) error {
+	ids := make([]int64, 0)
+	seen := make(map[int64]bool)
+	for _, question := range questions {
+		if len(question.ImageFileIDs) > 10 {
+			return fmt.Errorf("%w: a question may contain at most 10 images", utils.ErrInvalidTest)
+		}
+		questionSeen := make(map[int64]bool, len(question.ImageFileIDs))
+		for _, id := range question.ImageFileIDs {
+			if id <= 0 || questionSeen[id] {
+				return fmt.Errorf("%w: invalid or repeated image reference in a question", utils.ErrInvalidTest)
+			}
+			questionSeen[id] = true
+			if seen[id] {
+				continue
+			}
+			seen[id] = true
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	if s.images == nil {
+		return fmt.Errorf("test image storage is not configured")
+	}
+	if len(ids) > 500 {
+		return fmt.Errorf("%w: test contains too many image files", utils.ErrInvalidTest)
+	}
+	images, err := s.images.FetchTestImages(ctx, ids)
+	if err != nil {
+		return fmt.Errorf("validate test images in Files: %w", err)
+	}
+	if len(images) != len(ids) {
+		return fmt.Errorf("%w: some test images are unavailable", utils.ErrInvalidTest)
+	}
+	for _, image := range images {
+		if image.OwnerUserID != ownerID {
+			return fmt.Errorf("%w: an image belongs to another user", utils.ErrInvalidTest)
+		}
+	}
+	return nil
+}
+
+func (s *TestService) hydrateAttemptImages(ctx context.Context, attempt *models.Attempt) (*models.Attempt, error) {
+	if s.images == nil {
+		for i := range attempt.Session.Test.Questions {
+			if len(attempt.Session.Test.Questions[i].ImageFileIDs) > 0 {
+				return nil, fmt.Errorf("test image storage is not configured")
+			}
+		}
+		return attempt, nil
+	}
+	ids := make([]int64, 0)
+	seen := make(map[int64]bool)
+	for i := range attempt.Session.Test.Questions {
+		for _, id := range attempt.Session.Test.Questions[i].ImageFileIDs {
+			if !seen[id] {
+				seen[id] = true
+				ids = append(ids, id)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return attempt, nil
+	}
+	images, err := s.images.FetchTestImages(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("fetch test images from Files: %w", err)
+	}
+	byID := make(map[int64]models.TestImage, len(images))
+	for _, image := range images {
+		byID[image.FileID] = image
+	}
+	for i := range attempt.Session.Test.Questions {
+		question := &attempt.Session.Test.Questions[i]
+		question.Images = make([]models.TestImage, 0, len(question.ImageFileIDs))
+		for _, id := range question.ImageFileIDs {
+			image, ok := byID[id]
+			if !ok {
+				return nil, fmt.Errorf("test image %d was not returned by Files", id)
+			}
+			question.Images = append(question.Images, image)
+		}
+	}
+	return attempt, nil
 }
 
 func validFaculty(code int32) bool {
@@ -274,10 +440,49 @@ func (s *TestService) Fetch(ctx context.Context, userID, testID int64) (*models.
 	if err != nil {
 		return nil, err
 	}
-	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+	if err := s.requireTestAccess(ctx, userID, test); err != nil {
 		return nil, err
 	}
 	return test, nil
+}
+
+func (s *TestService) GenerateGiaVariants(ctx context.Context, userID, sourceTestID int64, variantCount int32, inputs []SessionSectionQuotaInput) ([]models.Test, error) {
+	if sourceTestID <= 0 || variantCount < 1 || variantCount > 50 || len(inputs) == 0 {
+		return nil, utils.ErrInvalidTest
+	}
+	source, err := s.storage.TestFetch(ctx, sourceTestID)
+	if err != nil {
+		return nil, err
+	}
+	if source.Type != "exam" || source.ExamKind != "gia" || source.Archived || source.VariantSourceTestID != 0 {
+		return nil, utils.ErrInvalidTest
+	}
+	if err := s.requireTestManager(ctx, userID, source.Type); err != nil {
+		return nil, err
+	}
+	if len(source.Questions) == 0 {
+		return nil, utils.ErrInvalidTest
+	}
+	for _, question := range source.Questions {
+		if strings.TrimSpace(question.Section) == "" {
+			return nil, fmt.Errorf("%w: у каждого вопроса ГИА должен быть указан раздел", utils.ErrInvalidTest)
+		}
+	}
+	var questionCount int32
+	for _, input := range inputs {
+		if input.QuestionCount < 0 || questionCount > 500-input.QuestionCount {
+			return nil, utils.ErrInvalidTest
+		}
+		questionCount += input.QuestionCount
+	}
+	if questionCount < 1 || questionCount > 500 {
+		return nil, utils.ErrInvalidTest
+	}
+	quotas, err := prepareSessionSectionQuotas(source.Questions, questionCount, inputs)
+	if err != nil {
+		return nil, err
+	}
+	return s.storage.CreateGiaVariants(ctx, source.ID, variantCount, quotas)
 }
 
 func (s *TestService) List(ctx context.Context, userID int64, testType string) ([]models.Test, error) {
@@ -288,7 +493,11 @@ func (s *TestService) List(ctx context.Context, userID int64, testType string) (
 		if err := s.requireTestManager(ctx, userID, testType); err != nil {
 			return nil, err
 		}
-		return s.storage.TestsList(ctx, testType)
+		tests, err := s.storage.TestsList(ctx, testType)
+		if err != nil || testType != "current" {
+			return tests, err
+		}
+		return s.filterCurrentTests(ctx, userID, tests)
 	}
 	types, err := s.managedTestTypes(ctx, userID)
 	if err != nil {
@@ -299,6 +508,12 @@ func (s *TestService) List(ctx context.Context, userID int64, testType string) (
 		tests, err := s.storage.TestsList(ctx, kind)
 		if err != nil {
 			return nil, err
+		}
+		if kind == "current" {
+			tests, err = s.filterCurrentTests(ctx, userID, tests)
+			if err != nil {
+				return nil, err
+			}
 		}
 		result = append(result, tests...)
 	}
@@ -313,7 +528,7 @@ func (s *TestService) Delete(ctx context.Context, userID, testID int64) error {
 	if err != nil {
 		return err
 	}
-	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+	if err := s.requireTestAccess(ctx, userID, test); err != nil {
 		return err
 	}
 	return s.storage.DeleteTest(ctx, testID)
@@ -327,7 +542,7 @@ func (s *TestService) ArchiveTest(ctx context.Context, userID, testID int64, arc
 	if err != nil {
 		return err
 	}
-	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+	if err := s.requireTestAccess(ctx, userID, test); err != nil {
 		return err
 	}
 	return s.storage.SetTestArchived(ctx, testID, archived)
@@ -341,7 +556,7 @@ func (s *TestService) ArchiveSession(ctx context.Context, userID, sessionID int6
 	if err != nil {
 		return err
 	}
-	if err := s.requireTestManager(ctx, userID, session.Test.Type); err != nil {
+	if err := s.requireTestAccess(ctx, userID, &session.Test); err != nil {
 		return err
 	}
 	return s.storage.SetSessionArchived(ctx, sessionID, archived)
@@ -362,17 +577,24 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 	if err != nil {
 		return nil, err
 	}
-	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+	if err := s.requireTestAccess(ctx, userID, test); err != nil {
 		return nil, err
 	}
 	if test.Archived {
 		return nil, utils.ErrInvalidTest
+	}
+	isGiaVariant := test.Type == "exam" && test.ExamKind == "gia" && test.VariantSourceTestID > 0
+	if test.Type == "exam" && test.ExamKind == "gia" && !isGiaVariant {
+		return nil, fmt.Errorf("%w: сначала сформируйте вариант ГИА, затем выдайте его студентам", utils.ErrInvalidTest)
 	}
 	if input.QuestionCount == 0 {
 		input.QuestionCount = int32(len(test.Questions))
 	}
 	if input.QuestionCount < 1 || input.QuestionCount > int32(len(test.Questions)) {
 		return nil, utils.ErrInvalidTest
+	}
+	if isGiaVariant && (input.QuestionCount != int32(len(test.Questions)) || len(input.SectionQuotas) > 0) {
+		return nil, fmt.Errorf("%w: для варианта ГИА выдаётся весь сформированный набор вопросов", utils.ErrInvalidTest)
 	}
 	sectionQuotas, err := prepareSessionSectionQuotas(test.Questions, input.QuestionCount, input.SectionQuotas)
 	if err != nil {
@@ -402,8 +624,8 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 		}
 	}
 	seen := make(map[string]struct{}, len(input.Targets))
-	showResult := true
-	if input.ShowResult != nil {
+	showResult := test.Type == "exam"
+	if test.Type == "exam" && input.ShowResult != nil {
 		showResult = *input.ShowResult
 	}
 	session := &models.Session{
@@ -449,19 +671,20 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 	if err != nil {
 		return nil, err
 	}
-	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+	if err := s.requireTestAccess(ctx, userID, test); err != nil {
 		return nil, err
 	}
 	test, err = s.storage.TestFetch(ctx, test.ID)
 	if err != nil {
 		return nil, err
 	}
+	isGiaVariant := test.Type == "exam" && test.ExamKind == "gia" && test.VariantSourceTestID > 0
 	existingSession, err := s.storage.SessionFetch(ctx, sessionID)
 	if err != nil {
 		return nil, err
 	}
-	showResult := existingSession.ShowResult
-	if input.ShowResult != nil {
+	showResult := test.Type == "exam" && existingSession.ShowResult
+	if test.Type == "exam" && input.ShowResult != nil {
 		showResult = *input.ShowResult
 	}
 	now := time.Now().UTC()
@@ -474,6 +697,9 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 	}
 	if input.QuestionCount < 1 || input.QuestionCount > int32(len(test.Questions)) {
 		return nil, utils.ErrInvalidTest
+	}
+	if isGiaVariant && (input.QuestionCount != int32(len(test.Questions)) || len(input.SectionQuotas) > 0) {
+		return nil, fmt.Errorf("%w: для варианта ГИА выдаётся весь сформированный набор вопросов", utils.ErrInvalidTest)
 	}
 	sectionQuotas, err := prepareSessionSectionQuotas(test.Questions, input.QuestionCount, input.SectionQuotas)
 	if err != nil {
@@ -532,7 +758,7 @@ func (s *TestService) StudentLookupByRecordBook(ctx context.Context, userID, tes
 	if err != nil {
 		return models.StudentProfile{}, err
 	}
-	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+	if err := s.requireTestAccess(ctx, userID, test); err != nil {
 		return models.StudentProfile{}, err
 	}
 	return s.studentProfileForTest(ctx, test, recordBook)
@@ -647,19 +873,27 @@ func (s *TestService) SessionsList(ctx context.Context, userID int64, testType s
 		if err := s.requireTestResultsAccess(ctx, userID, testType); err != nil {
 			return nil, err
 		}
-		return s.storage.TestSessionsList(ctx, testType)
+		sessions, err := s.storage.TestSessionsList(ctx, testType)
+		if err != nil || testType != "current" {
+			return sessions, err
+		}
+		return s.filterCurrentSessions(ctx, userID, sessions)
 	}
 	types, err := s.managedTestTypes(ctx, userID)
 	if err != nil && !errors.Is(err, utils.ErrPermissionDenied) {
 		return nil, err
 	}
+	if err != nil {
+		types = nil
+	}
 	canApprove, permissionErr := s.hasPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_RESULTS_APPROVE)
 	if permissionErr != nil {
 		return nil, permissionErr
 	}
-	if canApprove {
-		types = []string{"current", "exam"}
-	} else if err != nil {
+	if canApprove && !containsString(types, "exam") {
+		types = append(types, "exam")
+	}
+	if len(types) == 0 {
 		return nil, err
 	}
 	var result []models.Session
@@ -667,6 +901,12 @@ func (s *TestService) SessionsList(ctx context.Context, userID int64, testType s
 		sessions, err := s.storage.TestSessionsList(ctx, kind)
 		if err != nil {
 			return nil, err
+		}
+		if kind == "current" {
+			sessions, err = s.filterCurrentSessions(ctx, userID, sessions)
+			if err != nil {
+				return nil, err
+			}
 		}
 		result = append(result, sessions...)
 	}
@@ -704,7 +944,11 @@ func (s *TestService) PublicAttemptStart(ctx context.Context, recordBook string,
 	if sessionID <= 0 {
 		return nil, utils.ErrSessionNotFound
 	}
-	return s.storage.AttemptStart(ctx, sessionID, profile.UserID, profile.GroupCode, profile.FacultyCode, profile.Course, time.Now().UTC())
+	attempt, err := s.storage.AttemptStart(ctx, sessionID, profile.UserID, profile.GroupCode, profile.FacultyCode, profile.Course, time.Now().UTC())
+	if err != nil {
+		return nil, err
+	}
+	return s.hydrateAttemptImages(ctx, attempt)
 }
 
 func (s *TestService) PublicAttemptSubmit(ctx context.Context, recordBook string, attemptID int64, submitted []AnswerInput, autoSubmitted bool) (*models.Attempt, error) {
@@ -746,7 +990,11 @@ func (s *TestService) AttemptStart(ctx context.Context, userID, sessionID int64,
 	if sessionID <= 0 {
 		return nil, utils.ErrSessionNotFound
 	}
-	return s.storage.AttemptStart(ctx, sessionID, userID, groupCode, facultyCode, course, time.Now().UTC())
+	attempt, err := s.storage.AttemptStart(ctx, sessionID, userID, groupCode, facultyCode, course, time.Now().UTC())
+	if err != nil {
+		return nil, err
+	}
+	return s.hydrateAttemptImages(ctx, attempt)
 }
 
 func (s *TestService) PublicAttemptAnswerSave(ctx context.Context, recordBook string, attemptID, questionID int64, optionIDs []int64) error {
@@ -773,6 +1021,9 @@ func (s *TestService) AttemptAnswerSave(ctx context.Context, userID, attemptID, 
 	}
 	if attempt.Status == "expired" {
 		return utils.ErrAttemptExpired
+	}
+	if !containsInt64(attempt.QuestionIDs, questionID) {
+		return utils.ErrInvalidAnswer
 	}
 	now := time.Now().UTC()
 	deadline := attempt.StartedAt.Add(time.Duration(attempt.DurationMinutes) * time.Minute)
@@ -814,7 +1065,7 @@ func (s *TestService) AttemptAnswerSave(ctx context.Context, userID, attemptID, 
 	return s.storage.SaveAttemptQuestionAnswers(ctx, attemptID, userID, questionID, answers)
 }
 
-func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64, submitted []AnswerInput, autoSubmitted bool) (*models.Attempt, error) {
+func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64, _ []AnswerInput, autoSubmitted bool) (*models.Attempt, error) {
 	if attemptID <= 0 {
 		return nil, utils.ErrAttemptNotFound
 	}
@@ -825,94 +1076,11 @@ func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64
 	if attempt.UserID != userID {
 		return nil, utils.ErrPermissionDenied
 	}
-	if attempt.Status == "completed" {
-		return nil, utils.ErrAttemptCompleted
+	completed, err := s.storage.CompleteAttempt(ctx, attemptID, userID, time.Now().UTC(), autoSubmitted)
+	if err != nil {
+		return nil, err
 	}
-	if attempt.Status == "expired" {
-		return nil, utils.ErrAttemptExpired
-	}
-	now := time.Now().UTC()
-	deadline := attempt.StartedAt.Add(time.Duration(attempt.DurationMinutes) * time.Minute)
-	if autoSubmitted {
-		if now.Before(deadline) {
-			return nil, utils.ErrAttemptTimeRemaining
-		}
-		now = deadline
-	} else if !now.Before(deadline) {
-		_ = s.storage.ExpireAttempt(ctx, attemptID, userID, now)
-		return nil, utils.ErrAttemptExpired
-	}
-	questions := make(map[int64]models.Question, len(attempt.Session.Test.Questions))
-	for _, question := range attempt.Session.Test.Questions {
-		questions[question.ID] = question
-	}
-	selectedByQuestion := make(map[int64]map[int64]struct{}, len(submitted))
-	answers := make([]models.Answer, 0, len(submitted))
-	for _, input := range submitted {
-		question, exists := questions[input.QuestionID]
-		if !exists {
-			return nil, utils.ErrInvalidAnswer
-		}
-		selectedOptions := selectedByQuestion[input.QuestionID]
-		if selectedOptions == nil {
-			selectedOptions = make(map[int64]struct{})
-			selectedByQuestion[input.QuestionID] = selectedOptions
-		}
-		if _, duplicate := selectedOptions[input.OptionID]; duplicate {
-			return nil, utils.ErrInvalidAnswer
-		}
-		if testRequiresSingleAnswer(attempt.Session.Test.Type, attempt.Session.Test.ExamKind) && len(selectedOptions) > 0 {
-			return nil, utils.ErrInvalidAnswer
-		}
-		optionFound := false
-		for _, option := range question.Options {
-			if option.ID == input.OptionID {
-				optionFound = true
-				break
-			}
-		}
-		if !optionFound {
-			return nil, utils.ErrInvalidAnswer
-		}
-		selectedOptions[input.OptionID] = struct{}{}
-		answers = append(answers, models.Answer{QuestionID: input.QuestionID, OptionID: input.OptionID})
-	}
-	if !autoSubmitted {
-		for questionID := range questions {
-			if len(selectedByQuestion[questionID]) == 0 {
-				return nil, utils.ErrUnansweredQuestions
-			}
-		}
-	}
-	var correctCount int32
-	for questionID, question := range questions {
-		selectedOptions := selectedByQuestion[questionID]
-		correctOptions := make(map[int64]struct{})
-		for _, option := range question.Options {
-			if option.IsCorrect {
-				correctOptions[option.ID] = struct{}{}
-			}
-		}
-		if len(selectedOptions) != len(correctOptions) || len(correctOptions) == 0 {
-			continue
-		}
-		allCorrectSelected := true
-		for optionID := range correctOptions {
-			if _, selected := selectedOptions[optionID]; !selected {
-				allCorrectSelected = false
-				break
-			}
-		}
-		if allCorrectSelected {
-			correctCount++
-		}
-	}
-	totalCount := int32(len(questions))
-	scorePercent := 0.0
-	if totalCount > 0 {
-		scorePercent = float64(correctCount) * 100 / float64(totalCount)
-	}
-	return s.storage.CompleteAttempt(ctx, attemptID, userID, answers, correctCount, totalCount, scorePercent, now, autoSubmitted)
+	return s.hydrateAttemptImages(ctx, completed)
 }
 
 func (s *TestService) SessionStatistics(ctx context.Context, userID, sessionID int64) (*models.SessionStatistics, int32, int32, float64, error) {
@@ -925,6 +1093,11 @@ func (s *TestService) SessionStatistics(ctx context.Context, userID, sessionID i
 	}
 	if err := s.requireTestResultsAccess(ctx, userID, test.Type); err != nil {
 		return nil, 0, 0, 0, err
+	}
+	if test.Type == "current" {
+		if err := s.requireTestAccess(ctx, userID, test); err != nil {
+			return nil, 0, 0, 0, err
+		}
 	}
 	statistics, err := s.storage.SessionStatistics(ctx, sessionID)
 	if err != nil {
@@ -953,8 +1126,19 @@ func (s *TestService) ApproveSessionResults(ctx context.Context, userID, session
 	if err := s.mdm.MDMCheckPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_RESULTS_APPROVE); err != nil {
 		return err
 	}
-	if _, err := s.storage.SessionTestFetch(ctx, sessionID); err != nil {
+	test, err := s.storage.SessionTestFetch(ctx, sessionID)
+	if err != nil {
 		return err
+	}
+	if test.Type != "exam" {
+		return utils.ErrInvalidTest
+	}
+	session, err := s.storage.SessionFetch(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+	if !session.ShowResult {
+		return utils.ErrInvalidTest
 	}
 	return s.storage.ApproveSessionResults(ctx, sessionID)
 }
@@ -967,7 +1151,7 @@ func (s *TestService) ResetCompletedAttempt(ctx context.Context, userID, session
 	if err != nil {
 		return err
 	}
-	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+	if err := s.requireTestAccess(ctx, userID, test); err != nil {
 		return err
 	}
 	return s.storage.ResetCompletedAttempt(ctx, sessionID, studentUserID)
@@ -981,7 +1165,7 @@ func (s *TestService) SessionClose(ctx context.Context, userID, sessionID int64)
 	if err != nil {
 		return err
 	}
-	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+	if err := s.requireTestAccess(ctx, userID, test); err != nil {
 		return err
 	}
 	return s.storage.SessionClose(ctx, sessionID)
@@ -1012,7 +1196,116 @@ func (s *TestService) requireTestManager(ctx context.Context, userID int64, test
 	return nil
 }
 
+func (s *TestService) requireTestAccess(ctx context.Context, userID int64, test *models.Test) error {
+	if test == nil {
+		return utils.ErrInvalidTest
+	}
+	if err := s.requireTestManager(ctx, userID, test.Type); err != nil {
+		return err
+	}
+	if test.Type != "current" {
+		return nil
+	}
+	global, err := s.hasPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_MANAGE)
+	if err != nil || global {
+		return err
+	}
+	sectors, err := s.mdm.MDMTeachingSectorIDs(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if len(sectors) == 0 {
+		return utils.ErrPermissionDenied
+	}
+	if len(test.TeachingSectorIDs) == 0 {
+		// Old banks have no scope column data. Keep them private to their creator
+		// until that creator saves them again with a resolved MDM department.
+		if test.OwnerUserID == userID {
+			return nil
+		}
+		return utils.ErrPermissionDenied
+	}
+	if !intersectsSectorIDs(test.TeachingSectorIDs, sectors) {
+		return utils.ErrPermissionDenied
+	}
+	return nil
+}
+
+func (s *TestService) filterCurrentTests(ctx context.Context, userID int64, tests []models.Test) ([]models.Test, error) {
+	global, err := s.hasPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_MANAGE)
+	if err != nil || global {
+		return tests, err
+	}
+	sectors, err := s.mdm.MDMTeachingSectorIDs(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	filtered := make([]models.Test, 0, len(tests))
+	for i := range tests {
+		if len(tests[i].TeachingSectorIDs) == 0 && tests[i].OwnerUserID == userID || intersectsSectorIDs(tests[i].TeachingSectorIDs, sectors) {
+			filtered = append(filtered, tests[i])
+		}
+	}
+	return filtered, nil
+}
+
+func (s *TestService) filterCurrentSessions(ctx context.Context, userID int64, sessions []models.Session) ([]models.Session, error) {
+	global, err := s.hasPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_MANAGE)
+	if err != nil || global {
+		return sessions, err
+	}
+	sectors, err := s.mdm.MDMTeachingSectorIDs(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	filtered := make([]models.Session, 0, len(sessions))
+	for i := range sessions {
+		test := &sessions[i].Test
+		if len(test.TeachingSectorIDs) == 0 && test.OwnerUserID == userID || intersectsSectorIDs(test.TeachingSectorIDs, sectors) {
+			filtered = append(filtered, sessions[i])
+		}
+	}
+	return filtered, nil
+}
+
+func intersectsSectorIDs(left, right []int64) bool {
+	seen := make(map[int64]struct{}, len(left))
+	for _, id := range left {
+		seen[id] = struct{}{}
+	}
+	for _, id := range right {
+		if _, ok := seen[id]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+func containsString(values []string, value string) bool {
+	for _, item := range values {
+		if item == value {
+			return true
+		}
+	}
+	return false
+}
+
+func containsInt64(values []int64, value int64) bool {
+	for _, item := range values {
+		if item == value {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *TestService) requireTestResultsAccess(ctx context.Context, userID int64, testType string) error {
+	if testType == "current" {
+		return s.requireTestManager(ctx, userID, testType)
+	}
+	if testType != "exam" {
+		return utils.ErrInvalidTest
+	}
 	if err := s.requireTestManager(ctx, userID, testType); err == nil {
 		return nil
 	} else if !errors.Is(err, utils.ErrPermissionDenied) {

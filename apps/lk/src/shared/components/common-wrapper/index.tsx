@@ -3,6 +3,14 @@ import { cn } from "cn";
 
 type CommonWrapperProps = ComponentProps<"main"> & {
   contentClassName?: string;
+  title?: ReactNode;
+  description?: ReactNode;
+  eyebrow?: ReactNode;
+  icon?: ReactNode;
+  iconClassName?: string;
+  actions?: ReactNode;
+  filters?: ReactNode;
+  filtersClassName?: string;
 };
 
 type CommonWrapperTitleProps = {
@@ -15,10 +23,27 @@ type CommonWrapperTitleProps = {
   className?: string;
 };
 
-export function CommonWrapper({ children, className, contentClassName, ...props }: CommonWrapperProps) {
+export function CommonWrapper({
+  children,
+  className,
+  contentClassName,
+  title,
+  description,
+  eyebrow,
+  icon,
+  iconClassName,
+  actions,
+  filters,
+  filtersClassName,
+  ...props
+}: CommonWrapperProps) {
   return (
     <main className={cn("min-h-screen w-full min-w-0 bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-8 lg:px-8", className)} {...props}>
-      <div className={cn("mx-auto w-full min-w-0 max-w-7xl space-y-5 sm:space-y-6", contentClassName)}>{children}</div>
+      <div className={cn("mx-auto w-full min-w-0 max-w-7xl space-y-5 sm:space-y-6", contentClassName)}>
+        {title != null && <CommonWrapperTitle title={title} description={description} eyebrow={eyebrow} icon={icon} iconClassName={iconClassName} actions={actions} />}
+        {filters != null && <section aria-label="Фильтры" className={cn("rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4", filtersClassName)}>{filters}</section>}
+        {children}
+      </div>
     </main>
   );
 }

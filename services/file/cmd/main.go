@@ -15,6 +15,8 @@ import (
 	"dvgmu/file/internal/config"
 	filegrpc "dvgmu/file/internal/grpc"
 	"dvgmu/file/internal/service"
+	"dvgmu/file/internal/service/tableparse"
+	"dvgmu/file/internal/service/userimport"
 	"dvgmu/file/internal/storage"
 	fileconnect "fesmu/contract/file/service/serviceconnect"
 	"fesmu/contract/mdm/service/serviceconnect"
@@ -46,12 +48,26 @@ func main() {
 	}
 	repo := storage.NewRepository(db)
 	httpClient := &http.Client{Timeout: cfg.GRPC.Timeout}
-	mdmClient := mdm.New(serviceconnect.NewUserServiceClient(httpClient, cfg.MDMURL, connect.WithGRPC()), cfg.InternalToken)
+	mdmClient := mdm.New(serviceconnect.NewUserServiceClient(httpClient, cfg.MDMURL, connect.WithGRPC()), cfg.InternalToken, cfg.GatewaySecret)
 	svc := service.New(repo, mdmClient, fileassets.Assets, cfg.StoragePath)
 	controller := filegrpc.New(svc, repo, cfg.GatewaySecret, cfg.InternalToken)
-	path, handler := fileconnect.NewFileServiceHandler(controller)
+	path, handler := fileconnect.NewFileServiceHandler(controller, connect.WithReadMaxBytes(21<<20), connect.WithSendMaxBytes(21<<20))
 	mux := http.NewServeMux()
 	mux.Handle(path, handler)
+	tableParser := filegrpc.NewTableParserController(tableparse.New(), cfg.GatewaySecret)
+	tableParserPath, tableParserHandler := fileconnect.NewTableParserServiceHandler(
+		tableParser,
+		connect.WithReadMaxBytes(21<<20),
+		connect.WithSendMaxBytes(64<<20),
+	)
+	mux.Handle(tableParserPath, tableParserHandler)
+	userImport := filegrpc.NewUserImportController(userimport.New(tableparse.New(), mdmClient, svc), cfg.GatewaySecret)
+	userImportPath, userImportHandler := fileconnect.NewUserImportServiceHandler(
+		userImport,
+		connect.WithReadMaxBytes(21<<20),
+		connect.WithSendMaxBytes(64<<20),
+	)
+	mux.Handle(userImportPath, userImportHandler)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	server := &http.Server{Addr: ":" + itoa(cfg.GRPC.Port), Handler: h2c.NewHandler(mux, &http2.Server{}), ReadHeaderTimeout: 5 * time.Second}
 	go func() {

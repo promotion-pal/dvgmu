@@ -53,11 +53,56 @@ func (c *UserController) EmployeeUpsert(ctx context.Context, req *connect.Reques
 	if err := c.authorize(req.Header(), 0, true, false); err != nil {
 		return nil, err
 	}
-	employee, err := c.employees.Upsert(ctx, req.Msg.GetUserId(), req.Msg.GetDepartment(), req.Msg.GetStatus(), req.Msg.GetPosition())
+	employee, err := c.employees.Upsert(ctx, req.Msg.GetUserId(), req.Msg.GetPositionId(), req.Msg.GetStatus())
 	if err != nil {
 		return nil, userError(err)
 	}
 	return connect.NewResponse(&servicepb.EmployeeUpsertResponse{Employee: employee.ToProto()}), nil
+}
+
+func (c *UserController) EmployeeOrganizationFetch(ctx context.Context, req *connect.Request[servicepb.EmployeeOrganizationFetchRequest]) (*connect.Response[servicepb.EmployeeOrganizationFetchResponse], error) {
+	if err := c.authorize(req.Header(), 0, false, true); err != nil {
+		return nil, err
+	}
+	departments, err := c.employees.Organization(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	response := &servicepb.EmployeeOrganizationFetchResponse{}
+	for i := range departments {
+		response.Departments = append(response.Departments, departments[i].ToProto())
+	}
+	return connect.NewResponse(response), nil
+}
+func (c *UserController) EmployeeDepartmentSave(ctx context.Context, req *connect.Request[servicepb.EmployeeDepartmentSaveRequest]) (*connect.Response[servicepb.EmployeeDepartmentSaveResponse], error) {
+	if err := c.authorize(req.Header(), 0, true, false); err != nil {
+		return nil, err
+	}
+	item, err := c.employees.SaveDepartment(ctx, req.Msg.GetId(), req.Msg.GetName())
+	if err != nil {
+		return nil, userError(err)
+	}
+	return connect.NewResponse(&servicepb.EmployeeDepartmentSaveResponse{Department: &entity.EmployeeDepartment{Id: item.ID, Name: item.Name}}), nil
+}
+func (c *UserController) EmployeeSectorSave(ctx context.Context, req *connect.Request[servicepb.EmployeeSectorSaveRequest]) (*connect.Response[servicepb.EmployeeSectorSaveResponse], error) {
+	if err := c.authorize(req.Header(), 0, true, false); err != nil {
+		return nil, err
+	}
+	item, err := c.employees.SaveSector(ctx, req.Msg.GetId(), req.Msg.GetDepartmentId(), req.Msg.GetName())
+	if err != nil {
+		return nil, userError(err)
+	}
+	return connect.NewResponse(&servicepb.EmployeeSectorSaveResponse{Sector: item.ToProto()}), nil
+}
+func (c *UserController) EmployeePositionSave(ctx context.Context, req *connect.Request[servicepb.EmployeePositionSaveRequest]) (*connect.Response[servicepb.EmployeePositionSaveResponse], error) {
+	if err := c.authorize(req.Header(), 0, true, false); err != nil {
+		return nil, err
+	}
+	item, err := c.employees.SavePosition(ctx, req.Msg.GetId(), req.Msg.GetSectorId(), req.Msg.GetName())
+	if err != nil {
+		return nil, userError(err)
+	}
+	return connect.NewResponse(&servicepb.EmployeePositionSaveResponse{Position: item.ToProto()}), nil
 }
 
 func (c *UserController) DormitoryUpsert(ctx context.Context, req *connect.Request[servicepb.DormitoryUpsertRequest]) (*connect.Response[servicepb.DormitoryUpsertResponse], error) {

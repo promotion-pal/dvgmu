@@ -16,7 +16,9 @@ service TestService {
   rpc TestArchive(TestArchiveRequest) returns (TestArchiveResponse);
   rpc TestsList(TestsListRequest) returns (TestsListResponse);
   rpc TestFetch(TestFetchRequest) returns (TestFetchResponse);
+  rpc TestGiaVariantsGenerate(TestGiaVariantsGenerateRequest) returns (TestGiaVariantsGenerateResponse);
   rpc TestImport(TestImportRequest) returns (TestImportResponse);
+  rpc TestImageUpload(TestImageUploadRequest) returns (TestImageUploadResponse);
   rpc StudentLookupByRecordBook(StudentLookupByRecordBookRequest) returns (StudentLookupByRecordBookResponse);
 
   rpc TestSessionIssue(TestSessionIssueRequest) returns (TestSessionIssueResponse);
@@ -62,6 +64,7 @@ message TestQuestionInput {
   string prompt = 1;
   repeated TestOptionInput options = 2;
   string section = 3;
+  repeated int64 image_file_ids = 4;
 }
 
 message TestOptionInput {
@@ -100,6 +103,12 @@ message TestsListRequest { contract.test.entity.TestType type = 1; }
 message TestsListResponse { repeated contract.test.entity.TestSummary tests = 1; }
 message TestFetchRequest { int64 test_id = 1; }
 message TestFetchResponse { contract.test.entity.Test test = 1; }
+message TestGiaVariantsGenerateRequest {
+  int64 source_test_id = 1;
+  int32 variant_count = 2;
+  repeated contract.test.entity.SectionQuestionQuota section_quotas = 3;
+}
+message TestGiaVariantsGenerateResponse { repeated contract.test.entity.TestSummary variants = 1; }
 
 message TestSessionIssueRequest {
   int64 test_id = 1;
@@ -213,9 +222,18 @@ message TestImportRequest {
   contract.test.entity.TestType type = 3;
 }
 message TestImportResponse {
-  repeated TestQuestionInput questions = 1;
+  repeated ImportedTestQuestion questions = 1;
   repeated string warnings = 2;
 }
+message ImportedTestQuestion {
+  string prompt = 1;
+  repeated TestOptionInput options = 2;
+  string section = 3;
+  repeated int64 image_file_ids = 4;
+  repeated contract.test.entity.TestImage preview_images = 5;
+}
+message TestImageUploadRequest { string filename = 1; bytes content = 2; contract.test.entity.TestType type = 3; }
+message TestImageUploadResponse { contract.file.entity.File file = 1; }
 
 message TestQuestionDocumentGenerateRequest { int64 test_id = 1; }
 message SessionDocumentGenerateRequest { int64 session_id = 1; }

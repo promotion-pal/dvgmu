@@ -28,25 +28,25 @@ func GenerateEmail(lastName, firstName, patronymic string, taken func(string) (b
 	if last == "" || first == "" {
 		return "", fmt.Errorf("cannot create email without transliterated surname and name")
 	}
-	candidates := []string{}
-	add := func(value string) {
-		for _, current := range candidates {
-			if current == value {
-				return
+	base := last + "_" + first[:1]
+	if patronymic != "" {
+		base += patronymic[:1]
+	}
+	maxPrefix := len(first)
+	if len(patronymic) > maxPrefix {
+		maxPrefix = len(patronymic)
+	}
+	for n := 1; n <= maxPrefix; n++ {
+		firstPrefix := first[:min(n, len(first))]
+		candidate := last + "_" + firstPrefix
+		if patronymic != "" {
+			patronymicPrefix := patronymic[:min(n, len(patronymic))]
+			if n == 1 {
+				candidate += patronymicPrefix
+			} else {
+				candidate += "_" + patronymicPrefix
 			}
 		}
-		candidates = append(candidates, value)
-	}
-	if patronymic == "" {
-		add(last + "_" + first[:1])
-		add(last + "_" + first)
-	} else {
-		add(last + "_" + first[:1] + patronymic[:1])
-		add(last + "_" + first + patronymic[:1])
-		add(last + "_" + first[:1] + patronymic)
-		add(last + "_" + first + "_" + patronymic)
-	}
-	for _, candidate := range candidates {
 		exists, err := taken(candidate + emailDomain)
 		if err != nil {
 			return "", err
@@ -55,7 +55,6 @@ func GenerateEmail(lastName, firstName, patronymic string, taken func(string) (b
 			return candidate + emailDomain, nil
 		}
 	}
-	base := candidates[0]
 	for n := 2; n < 1000; n++ {
 		candidate := fmt.Sprintf("%s%d%s", base, n, emailDomain)
 		exists, err := taken(candidate)

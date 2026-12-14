@@ -45,8 +45,14 @@ const (
 	TestServiceTestsListProcedure = "/contract.test.service.TestService/TestsList"
 	// TestServiceTestFetchProcedure is the fully-qualified name of the TestService's TestFetch RPC.
 	TestServiceTestFetchProcedure = "/contract.test.service.TestService/TestFetch"
+	// TestServiceTestGiaVariantsGenerateProcedure is the fully-qualified name of the TestService's
+	// TestGiaVariantsGenerate RPC.
+	TestServiceTestGiaVariantsGenerateProcedure = "/contract.test.service.TestService/TestGiaVariantsGenerate"
 	// TestServiceTestImportProcedure is the fully-qualified name of the TestService's TestImport RPC.
 	TestServiceTestImportProcedure = "/contract.test.service.TestService/TestImport"
+	// TestServiceTestImageUploadProcedure is the fully-qualified name of the TestService's
+	// TestImageUpload RPC.
+	TestServiceTestImageUploadProcedure = "/contract.test.service.TestService/TestImageUpload"
 	// TestServiceStudentLookupByRecordBookProcedure is the fully-qualified name of the TestService's
 	// StudentLookupByRecordBook RPC.
 	TestServiceStudentLookupByRecordBookProcedure = "/contract.test.service.TestService/StudentLookupByRecordBook"
@@ -117,7 +123,9 @@ type TestServiceClient interface {
 	TestArchive(context.Context, *connect.Request[service.TestArchiveRequest]) (*connect.Response[service.TestArchiveResponse], error)
 	TestsList(context.Context, *connect.Request[service.TestsListRequest]) (*connect.Response[service.TestsListResponse], error)
 	TestFetch(context.Context, *connect.Request[service.TestFetchRequest]) (*connect.Response[service.TestFetchResponse], error)
+	TestGiaVariantsGenerate(context.Context, *connect.Request[service.TestGiaVariantsGenerateRequest]) (*connect.Response[service.TestGiaVariantsGenerateResponse], error)
 	TestImport(context.Context, *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error)
+	TestImageUpload(context.Context, *connect.Request[service.TestImageUploadRequest]) (*connect.Response[service.TestImageUploadResponse], error)
 	StudentLookupByRecordBook(context.Context, *connect.Request[service.StudentLookupByRecordBookRequest]) (*connect.Response[service.StudentLookupByRecordBookResponse], error)
 	TestSessionIssue(context.Context, *connect.Request[service.TestSessionIssueRequest]) (*connect.Response[service.TestSessionIssueResponse], error)
 	TestSessionUpdate(context.Context, *connect.Request[service.TestSessionUpdateRequest]) (*connect.Response[service.TestSessionUpdateResponse], error)
@@ -187,10 +195,22 @@ func NewTestServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(testServiceMethods.ByName("TestFetch")),
 			connect.WithClientOptions(opts...),
 		),
+		testGiaVariantsGenerate: connect.NewClient[service.TestGiaVariantsGenerateRequest, service.TestGiaVariantsGenerateResponse](
+			httpClient,
+			baseURL+TestServiceTestGiaVariantsGenerateProcedure,
+			connect.WithSchema(testServiceMethods.ByName("TestGiaVariantsGenerate")),
+			connect.WithClientOptions(opts...),
+		),
 		testImport: connect.NewClient[service.TestImportRequest, service.TestImportResponse](
 			httpClient,
 			baseURL+TestServiceTestImportProcedure,
 			connect.WithSchema(testServiceMethods.ByName("TestImport")),
+			connect.WithClientOptions(opts...),
+		),
+		testImageUpload: connect.NewClient[service.TestImageUploadRequest, service.TestImageUploadResponse](
+			httpClient,
+			baseURL+TestServiceTestImageUploadProcedure,
+			connect.WithSchema(testServiceMethods.ByName("TestImageUpload")),
 			connect.WithClientOptions(opts...),
 		),
 		studentLookupByRecordBook: connect.NewClient[service.StudentLookupByRecordBookRequest, service.StudentLookupByRecordBookResponse](
@@ -324,7 +344,9 @@ type testServiceClient struct {
 	testArchive                    *connect.Client[service.TestArchiveRequest, service.TestArchiveResponse]
 	testsList                      *connect.Client[service.TestsListRequest, service.TestsListResponse]
 	testFetch                      *connect.Client[service.TestFetchRequest, service.TestFetchResponse]
+	testGiaVariantsGenerate        *connect.Client[service.TestGiaVariantsGenerateRequest, service.TestGiaVariantsGenerateResponse]
 	testImport                     *connect.Client[service.TestImportRequest, service.TestImportResponse]
+	testImageUpload                *connect.Client[service.TestImageUploadRequest, service.TestImageUploadResponse]
 	studentLookupByRecordBook      *connect.Client[service.StudentLookupByRecordBookRequest, service.StudentLookupByRecordBookResponse]
 	testSessionIssue               *connect.Client[service.TestSessionIssueRequest, service.TestSessionIssueResponse]
 	testSessionUpdate              *connect.Client[service.TestSessionUpdateRequest, service.TestSessionUpdateResponse]
@@ -377,9 +399,19 @@ func (c *testServiceClient) TestFetch(ctx context.Context, req *connect.Request[
 	return c.testFetch.CallUnary(ctx, req)
 }
 
+// TestGiaVariantsGenerate calls contract.test.service.TestService.TestGiaVariantsGenerate.
+func (c *testServiceClient) TestGiaVariantsGenerate(ctx context.Context, req *connect.Request[service.TestGiaVariantsGenerateRequest]) (*connect.Response[service.TestGiaVariantsGenerateResponse], error) {
+	return c.testGiaVariantsGenerate.CallUnary(ctx, req)
+}
+
 // TestImport calls contract.test.service.TestService.TestImport.
 func (c *testServiceClient) TestImport(ctx context.Context, req *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error) {
 	return c.testImport.CallUnary(ctx, req)
+}
+
+// TestImageUpload calls contract.test.service.TestService.TestImageUpload.
+func (c *testServiceClient) TestImageUpload(ctx context.Context, req *connect.Request[service.TestImageUploadRequest]) (*connect.Response[service.TestImageUploadResponse], error) {
+	return c.testImageUpload.CallUnary(ctx, req)
 }
 
 // StudentLookupByRecordBook calls contract.test.service.TestService.StudentLookupByRecordBook.
@@ -493,7 +525,9 @@ type TestServiceHandler interface {
 	TestArchive(context.Context, *connect.Request[service.TestArchiveRequest]) (*connect.Response[service.TestArchiveResponse], error)
 	TestsList(context.Context, *connect.Request[service.TestsListRequest]) (*connect.Response[service.TestsListResponse], error)
 	TestFetch(context.Context, *connect.Request[service.TestFetchRequest]) (*connect.Response[service.TestFetchResponse], error)
+	TestGiaVariantsGenerate(context.Context, *connect.Request[service.TestGiaVariantsGenerateRequest]) (*connect.Response[service.TestGiaVariantsGenerateResponse], error)
 	TestImport(context.Context, *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error)
+	TestImageUpload(context.Context, *connect.Request[service.TestImageUploadRequest]) (*connect.Response[service.TestImageUploadResponse], error)
 	StudentLookupByRecordBook(context.Context, *connect.Request[service.StudentLookupByRecordBookRequest]) (*connect.Response[service.StudentLookupByRecordBookResponse], error)
 	TestSessionIssue(context.Context, *connect.Request[service.TestSessionIssueRequest]) (*connect.Response[service.TestSessionIssueResponse], error)
 	TestSessionUpdate(context.Context, *connect.Request[service.TestSessionUpdateRequest]) (*connect.Response[service.TestSessionUpdateResponse], error)
@@ -559,10 +593,22 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(testServiceMethods.ByName("TestFetch")),
 		connect.WithHandlerOptions(opts...),
 	)
+	testServiceTestGiaVariantsGenerateHandler := connect.NewUnaryHandler(
+		TestServiceTestGiaVariantsGenerateProcedure,
+		svc.TestGiaVariantsGenerate,
+		connect.WithSchema(testServiceMethods.ByName("TestGiaVariantsGenerate")),
+		connect.WithHandlerOptions(opts...),
+	)
 	testServiceTestImportHandler := connect.NewUnaryHandler(
 		TestServiceTestImportProcedure,
 		svc.TestImport,
 		connect.WithSchema(testServiceMethods.ByName("TestImport")),
+		connect.WithHandlerOptions(opts...),
+	)
+	testServiceTestImageUploadHandler := connect.NewUnaryHandler(
+		TestServiceTestImageUploadProcedure,
+		svc.TestImageUpload,
+		connect.WithSchema(testServiceMethods.ByName("TestImageUpload")),
 		connect.WithHandlerOptions(opts...),
 	)
 	testServiceStudentLookupByRecordBookHandler := connect.NewUnaryHandler(
@@ -699,8 +745,12 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 			testServiceTestsListHandler.ServeHTTP(w, r)
 		case TestServiceTestFetchProcedure:
 			testServiceTestFetchHandler.ServeHTTP(w, r)
+		case TestServiceTestGiaVariantsGenerateProcedure:
+			testServiceTestGiaVariantsGenerateHandler.ServeHTTP(w, r)
 		case TestServiceTestImportProcedure:
 			testServiceTestImportHandler.ServeHTTP(w, r)
+		case TestServiceTestImageUploadProcedure:
+			testServiceTestImageUploadHandler.ServeHTTP(w, r)
 		case TestServiceStudentLookupByRecordBookProcedure:
 			testServiceStudentLookupByRecordBookHandler.ServeHTTP(w, r)
 		case TestServiceTestSessionIssueProcedure:
@@ -774,8 +824,16 @@ func (UnimplementedTestServiceHandler) TestFetch(context.Context, *connect.Reque
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestFetch is not implemented"))
 }
 
+func (UnimplementedTestServiceHandler) TestGiaVariantsGenerate(context.Context, *connect.Request[service.TestGiaVariantsGenerateRequest]) (*connect.Response[service.TestGiaVariantsGenerateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestGiaVariantsGenerate is not implemented"))
+}
+
 func (UnimplementedTestServiceHandler) TestImport(context.Context, *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestImport is not implemented"))
+}
+
+func (UnimplementedTestServiceHandler) TestImageUpload(context.Context, *connect.Request[service.TestImageUploadRequest]) (*connect.Response[service.TestImageUploadResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestImageUpload is not implemented"))
 }
 
 func (UnimplementedTestServiceHandler) StudentLookupByRecordBook(context.Context, *connect.Request[service.StudentLookupByRecordBookRequest]) (*connect.Response[service.StudentLookupByRecordBookResponse], error) {

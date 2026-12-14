@@ -26,7 +26,7 @@
   },
   "include": [
     "src/main.tsx",
-    "src/App.tsx",
+    "src/app/app.tsx",
     "src/page/**/*.tsx",
     "src/shared/config/env.ts"
   ]

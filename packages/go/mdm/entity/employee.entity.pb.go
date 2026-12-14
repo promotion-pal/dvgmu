@@ -24,14 +24,13 @@ const (
 )
 
 type Employee struct {
-	state         protoimpl.MessageState      `protogen:"open.v1"`
-	Id            int64                       `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	UserId        int64                       `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Department    enum.UserEmployeeDepartment `protobuf:"varint,3,opt,name=department,proto3,enum=contract.enum.UserEmployeeDepartment" json:"department,omitempty"`
-	Status        enum.UserEmployeeStatus     `protobuf:"varint,4,opt,name=status,proto3,enum=contract.enum.UserEmployeeStatus" json:"status,omitempty"`
-	Position      string                      `protobuf:"bytes,5,opt,name=position,proto3" json:"position,omitempty"`
-	CreatedAt     *timestamppb.Timestamp      `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp      `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Id            int64                   `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId        int64                   `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Status        enum.UserEmployeeStatus `protobuf:"varint,3,opt,name=status,proto3,enum=contract.enum.UserEmployeeStatus" json:"status,omitempty"`
+	CreatedAt     *timestamppb.Timestamp  `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp  `protobuf:"bytes,5,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Appointments  []*EmployeeAppointment  `protobuf:"bytes,6,rep,name=appointments,proto3" json:"appointments,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -80,25 +79,11 @@ func (x *Employee) GetUserId() int64 {
 	return 0
 }
 
-func (x *Employee) GetDepartment() enum.UserEmployeeDepartment {
-	if x != nil {
-		return x.Department
-	}
-	return enum.UserEmployeeDepartment(0)
-}
-
 func (x *Employee) GetStatus() enum.UserEmployeeStatus {
 	if x != nil {
 		return x.Status
 	}
 	return enum.UserEmployeeStatus(0)
-}
-
-func (x *Employee) GetPosition() string {
-	if x != nil {
-		return x.Position
-	}
-	return ""
 }
 
 func (x *Employee) GetCreatedAt() *timestamppb.Timestamp {
@@ -115,23 +100,348 @@ func (x *Employee) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Employee) GetAppointments() []*EmployeeAppointment {
+	if x != nil {
+		return x.Appointments
+	}
+	return nil
+}
+
+type EmployeeAppointment struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Id               int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	PositionId       int64                  `protobuf:"varint,2,opt,name=position_id,json=positionId,proto3" json:"position_id,omitempty"`
+	Workload         float64                `protobuf:"fixed64,3,opt,name=workload,proto3" json:"workload,omitempty"`
+	EmploymentStatus string                 `protobuf:"bytes,4,opt,name=employment_status,json=employmentStatus,proto3" json:"employment_status,omitempty"`
+	SourceDetails    string                 `protobuf:"bytes,5,opt,name=source_details,json=sourceDetails,proto3" json:"source_details,omitempty"`
+	SourceRow        int32                  `protobuf:"varint,6,opt,name=source_row,json=sourceRow,proto3" json:"source_row,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *EmployeeAppointment) Reset() {
+	*x = EmployeeAppointment{}
+	mi := &file_mdm_entity_employee_entity_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmployeeAppointment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmployeeAppointment) ProtoMessage() {}
+
+func (x *EmployeeAppointment) ProtoReflect() protoreflect.Message {
+	mi := &file_mdm_entity_employee_entity_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmployeeAppointment.ProtoReflect.Descriptor instead.
+func (*EmployeeAppointment) Descriptor() ([]byte, []int) {
+	return file_mdm_entity_employee_entity_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *EmployeeAppointment) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *EmployeeAppointment) GetPositionId() int64 {
+	if x != nil {
+		return x.PositionId
+	}
+	return 0
+}
+
+func (x *EmployeeAppointment) GetWorkload() float64 {
+	if x != nil {
+		return x.Workload
+	}
+	return 0
+}
+
+func (x *EmployeeAppointment) GetEmploymentStatus() string {
+	if x != nil {
+		return x.EmploymentStatus
+	}
+	return ""
+}
+
+func (x *EmployeeAppointment) GetSourceDetails() string {
+	if x != nil {
+		return x.SourceDetails
+	}
+	return ""
+}
+
+func (x *EmployeeAppointment) GetSourceRow() int32 {
+	if x != nil {
+		return x.SourceRow
+	}
+	return 0
+}
+
+type EmployeeDepartment struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Sectors       []*EmployeeSector      `protobuf:"bytes,3,rep,name=sectors,proto3" json:"sectors,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EmployeeDepartment) Reset() {
+	*x = EmployeeDepartment{}
+	mi := &file_mdm_entity_employee_entity_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmployeeDepartment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmployeeDepartment) ProtoMessage() {}
+
+func (x *EmployeeDepartment) ProtoReflect() protoreflect.Message {
+	mi := &file_mdm_entity_employee_entity_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmployeeDepartment.ProtoReflect.Descriptor instead.
+func (*EmployeeDepartment) Descriptor() ([]byte, []int) {
+	return file_mdm_entity_employee_entity_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *EmployeeDepartment) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *EmployeeDepartment) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *EmployeeDepartment) GetSectors() []*EmployeeSector {
+	if x != nil {
+		return x.Sectors
+	}
+	return nil
+}
+
+type EmployeeSector struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	DepartmentId  int64                  `protobuf:"varint,2,opt,name=department_id,json=departmentId,proto3" json:"department_id,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Positions     []*EmployeePosition    `protobuf:"bytes,4,rep,name=positions,proto3" json:"positions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EmployeeSector) Reset() {
+	*x = EmployeeSector{}
+	mi := &file_mdm_entity_employee_entity_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmployeeSector) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmployeeSector) ProtoMessage() {}
+
+func (x *EmployeeSector) ProtoReflect() protoreflect.Message {
+	mi := &file_mdm_entity_employee_entity_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmployeeSector.ProtoReflect.Descriptor instead.
+func (*EmployeeSector) Descriptor() ([]byte, []int) {
+	return file_mdm_entity_employee_entity_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *EmployeeSector) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *EmployeeSector) GetDepartmentId() int64 {
+	if x != nil {
+		return x.DepartmentId
+	}
+	return 0
+}
+
+func (x *EmployeeSector) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *EmployeeSector) GetPositions() []*EmployeePosition {
+	if x != nil {
+		return x.Positions
+	}
+	return nil
+}
+
+type EmployeePosition struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	SectorId        int64                  `protobuf:"varint,2,opt,name=sector_id,json=sectorId,proto3" json:"sector_id,omitempty"`
+	Name            string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	PlannedWorkload float64                `protobuf:"fixed64,4,opt,name=planned_workload,json=plannedWorkload,proto3" json:"planned_workload,omitempty"`
+	VacantWorkload  float64                `protobuf:"fixed64,5,opt,name=vacant_workload,json=vacantWorkload,proto3" json:"vacant_workload,omitempty"`
+	FilledWorkload  float64                `protobuf:"fixed64,6,opt,name=filled_workload,json=filledWorkload,proto3" json:"filled_workload,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *EmployeePosition) Reset() {
+	*x = EmployeePosition{}
+	mi := &file_mdm_entity_employee_entity_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmployeePosition) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmployeePosition) ProtoMessage() {}
+
+func (x *EmployeePosition) ProtoReflect() protoreflect.Message {
+	mi := &file_mdm_entity_employee_entity_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmployeePosition.ProtoReflect.Descriptor instead.
+func (*EmployeePosition) Descriptor() ([]byte, []int) {
+	return file_mdm_entity_employee_entity_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *EmployeePosition) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *EmployeePosition) GetSectorId() int64 {
+	if x != nil {
+		return x.SectorId
+	}
+	return 0
+}
+
+func (x *EmployeePosition) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *EmployeePosition) GetPlannedWorkload() float64 {
+	if x != nil {
+		return x.PlannedWorkload
+	}
+	return 0
+}
+
+func (x *EmployeePosition) GetVacantWorkload() float64 {
+	if x != nil {
+		return x.VacantWorkload
+	}
+	return 0
+}
+
+func (x *EmployeePosition) GetFilledWorkload() float64 {
+	if x != nil {
+		return x.FilledWorkload
+	}
+	return 0
+}
+
 var File_mdm_entity_employee_entity_proto protoreflect.FileDescriptor
 
 const file_mdm_entity_employee_entity_proto_rawDesc = "" +
 	"\n" +
-	" mdm/entity/employee.entity.proto\x12\x0fcontract.entity\x1a\x18mdm/enum/user.enum.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc7\x02\n" +
+	" mdm/entity/employee.entity.proto\x12\x0fcontract.entity\x1a\x18mdm/enum/user.enum.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xae\x02\n" +
 	"\bEmployee\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12E\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x129\n" +
+	"\x06status\x18\x03 \x01(\x0e2!.contract.enum.UserEmployeeStatusR\x06status\x129\n" +
 	"\n" +
-	"department\x18\x03 \x01(\x0e2%.contract.enum.UserEmployeeDepartmentR\n" +
-	"department\x129\n" +
-	"\x06status\x18\x04 \x01(\x0e2!.contract.enum.UserEmployeeStatusR\x06status\x12\x1a\n" +
-	"\bposition\x18\x05 \x01(\tR\bposition\x129\n" +
+	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"updated_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12H\n" +
+	"\fappointments\x18\x06 \x03(\v2$.contract.entity.EmployeeAppointmentR\fappointments\"\xd5\x01\n" +
+	"\x13EmployeeAppointment\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1f\n" +
+	"\vposition_id\x18\x02 \x01(\x03R\n" +
+	"positionId\x12\x1a\n" +
+	"\bworkload\x18\x03 \x01(\x01R\bworkload\x12+\n" +
+	"\x11employment_status\x18\x04 \x01(\tR\x10employmentStatus\x12%\n" +
+	"\x0esource_details\x18\x05 \x01(\tR\rsourceDetails\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\xa2\x01\n" +
+	"source_row\x18\x06 \x01(\x05R\tsourceRow\"s\n" +
+	"\x12EmployeeDepartment\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x129\n" +
+	"\asectors\x18\x03 \x03(\v2\x1f.contract.entity.EmployeeSectorR\asectors\"\x9a\x01\n" +
+	"\x0eEmployeeSector\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12#\n" +
+	"\rdepartment_id\x18\x02 \x01(\x03R\fdepartmentId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12?\n" +
+	"\tpositions\x18\x04 \x03(\v2!.contract.entity.EmployeePositionR\tpositions\"\xd0\x01\n" +
+	"\x10EmployeePosition\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
+	"\tsector_id\x18\x02 \x01(\x03R\bsectorId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12)\n" +
+	"\x10planned_workload\x18\x04 \x01(\x01R\x0fplannedWorkload\x12'\n" +
+	"\x0fvacant_workload\x18\x05 \x01(\x01R\x0evacantWorkload\x12'\n" +
+	"\x0ffilled_workload\x18\x06 \x01(\x01R\x0efilledWorkloadB\xa2\x01\n" +
 	"\x13com.contract.entityB\x13EmployeeEntityProtoP\x01Z\x19fesmu/contract/mdm/entity\xa2\x02\x03CEX\xaa\x02\x0fContract.Entity\xca\x02\x0fContract\\Entity\xe2\x02\x1bContract\\Entity\\GPBMetadata\xea\x02\x10Contract::Entityb\x06proto3"
 
 var (
@@ -146,23 +456,28 @@ func file_mdm_entity_employee_entity_proto_rawDescGZIP() []byte {
 	return file_mdm_entity_employee_entity_proto_rawDescData
 }
 
-var file_mdm_entity_employee_entity_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_mdm_entity_employee_entity_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_mdm_entity_employee_entity_proto_goTypes = []any{
-	(*Employee)(nil),                 // 0: contract.entity.Employee
-	(enum.UserEmployeeDepartment)(0), // 1: contract.enum.UserEmployeeDepartment
-	(enum.UserEmployeeStatus)(0),     // 2: contract.enum.UserEmployeeStatus
-	(*timestamppb.Timestamp)(nil),    // 3: google.protobuf.Timestamp
+	(*Employee)(nil),              // 0: contract.entity.Employee
+	(*EmployeeAppointment)(nil),   // 1: contract.entity.EmployeeAppointment
+	(*EmployeeDepartment)(nil),    // 2: contract.entity.EmployeeDepartment
+	(*EmployeeSector)(nil),        // 3: contract.entity.EmployeeSector
+	(*EmployeePosition)(nil),      // 4: contract.entity.EmployeePosition
+	(enum.UserEmployeeStatus)(0),  // 5: contract.enum.UserEmployeeStatus
+	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
 }
 var file_mdm_entity_employee_entity_proto_depIdxs = []int32{
-	1, // 0: contract.entity.Employee.department:type_name -> contract.enum.UserEmployeeDepartment
-	2, // 1: contract.entity.Employee.status:type_name -> contract.enum.UserEmployeeStatus
-	3, // 2: contract.entity.Employee.created_at:type_name -> google.protobuf.Timestamp
-	3, // 3: contract.entity.Employee.updated_at:type_name -> google.protobuf.Timestamp
-	4, // [4:4] is the sub-list for method output_type
-	4, // [4:4] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	5, // 0: contract.entity.Employee.status:type_name -> contract.enum.UserEmployeeStatus
+	6, // 1: contract.entity.Employee.created_at:type_name -> google.protobuf.Timestamp
+	6, // 2: contract.entity.Employee.updated_at:type_name -> google.protobuf.Timestamp
+	1, // 3: contract.entity.Employee.appointments:type_name -> contract.entity.EmployeeAppointment
+	3, // 4: contract.entity.EmployeeDepartment.sectors:type_name -> contract.entity.EmployeeSector
+	4, // 5: contract.entity.EmployeeSector.positions:type_name -> contract.entity.EmployeePosition
+	6, // [6:6] is the sub-list for method output_type
+	6, // [6:6] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_mdm_entity_employee_entity_proto_init() }
@@ -176,7 +491,7 @@ func file_mdm_entity_employee_entity_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mdm_entity_employee_entity_proto_rawDesc), len(file_mdm_entity_employee_entity_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -11,12 +11,14 @@ type Test struct {
 	FacultyCode             int32      `gorm:"column:faculty_code;not null;default:0"`
 	Course                  int32      `gorm:"not null;default:0"`
 	LegacyGroupCodes        []string   `gorm:"column:group_codes;serializer:json;type:jsonb;not null;default:'[]'"`
+	TeachingSectorIDs       []int64    `gorm:"column:teaching_sector_ids;serializer:json;type:jsonb;not null;default:'[]'"`
 	ExcellentFromPercent    int32      `gorm:"not null;default:90"`
 	GoodFromPercent         int32      `gorm:"not null;default:80"`
 	SatisfactoryFromPercent int32      `gorm:"not null;default:70"`
 	Type                    string     `gorm:"column:test_type;size:16;not null"`
 	ExamKind                string     `gorm:"column:exam_kind;size:20;not null;default:''"`
 	Archived                bool       `gorm:"not null;default:false"`
+	VariantSourceTestID     int64      `gorm:"column:variant_source_test_id;not null;default:0;index"`
 	QuestionCount           int32      `gorm:"->;-:migration"`
 	Questions               []Question `gorm:"foreignKey:TestID"`
 	CreatedAt               time.Time  `gorm:"not null"`
@@ -26,12 +28,22 @@ type Test struct {
 func (Test) TableName() string { return "tests" }
 
 type Question struct {
-	ID       int64    `gorm:"primaryKey"`
-	TestID   int64    `gorm:"not null;index"`
-	Position int32    `gorm:"not null"`
-	Prompt   string   `gorm:"not null"`
-	Section  string   `gorm:"not null;default:''"`
-	Options  []Option `gorm:"foreignKey:QuestionID"`
+	ID           int64       `gorm:"primaryKey"`
+	TestID       int64       `gorm:"not null;index"`
+	Position     int32       `gorm:"not null"`
+	Prompt       string      `gorm:"not null"`
+	Section      string      `gorm:"not null;default:''"`
+	ImageFileIDs []int64     `gorm:"column:image_file_ids;serializer:json;type:jsonb;not null;default:'[]'"`
+	Active       bool        `gorm:"column:is_active;not null;default:true"`
+	Images       []TestImage `gorm:"-"`
+	Options      []Option    `gorm:"foreignKey:QuestionID"`
+}
+
+type TestImage struct {
+	FileID      int64
+	OwnerUserID int64
+	MIME        string
+	Content     []byte
 }
 
 func (Question) TableName() string { return "test_questions" }
@@ -67,6 +79,7 @@ type Session struct {
 	StudentAdmissionYear int32                 `gorm:"column:student_admission_year"`
 	Status               string                `gorm:"size:16;not null"`
 	Archived             bool                  `gorm:"not null;default:false"`
+	TestSnapshotJSON     []byte                `gorm:"column:test_snapshot_json;type:jsonb;not null;default:'{}'"`
 	CreatedAt            time.Time             `gorm:"not null"`
 	OpensAt              *time.Time            `gorm:"column:opens_at"`
 	ClosesAt             *time.Time            `gorm:"column:closes_at"`

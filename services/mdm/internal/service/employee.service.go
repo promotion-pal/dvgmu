@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"strings"
 
 	"dvgmu/mdm/internal/domain/models"
 	"dvgmu/mdm/internal/utils"
@@ -11,6 +12,10 @@ import (
 type EmployeeRepository interface {
 	FetchByUserID(context.Context, int64) (*models.Employee, error)
 	Upsert(context.Context, *models.Employee) error
+	Organization(context.Context) ([]models.EmployeeDepartment, error)
+	SaveDepartment(context.Context, int64, string) (*models.EmployeeDepartment, error)
+	SaveSector(context.Context, int64, int64, string) (*models.EmployeeSector, error)
+	SavePosition(context.Context, int64, int64, string) (*models.EmployeePosition, error)
 }
 
 type EmployeeService struct{ repository EmployeeRepository }
@@ -26,8 +31,8 @@ func (s *EmployeeService) FetchByUserID(ctx context.Context, userID int64) (*mod
 	return s.repository.FetchByUserID(ctx, userID)
 }
 
-func (s *EmployeeService) Upsert(ctx context.Context, userID int64, department enum.UserEmployeeDepartment, status enum.UserEmployeeStatus, position string) (*models.Employee, error) {
-	employee, err := models.NewEmployee(userID, department, status, position)
+func (s *EmployeeService) Upsert(ctx context.Context, userID, positionID int64, status enum.UserEmployeeStatus) (*models.Employee, error) {
+	employee, err := models.NewEmployee(userID, positionID, status)
 	if err != nil {
 		return nil, err
 	}
@@ -35,4 +40,30 @@ func (s *EmployeeService) Upsert(ctx context.Context, userID int64, department e
 		return nil, err
 	}
 	return s.repository.FetchByUserID(ctx, userID)
+}
+
+func (s *EmployeeService) Organization(ctx context.Context) ([]models.EmployeeDepartment, error) {
+	return s.repository.Organization(ctx)
+}
+func validCatalogName(name string) bool { return name != "" && len([]rune(name)) <= 160 }
+func (s *EmployeeService) SaveDepartment(ctx context.Context, id int64, name string) (*models.EmployeeDepartment, error) {
+	name = strings.TrimSpace(name)
+	if !validCatalogName(name) {
+		return nil, utils.ErrInvalidUser
+	}
+	return s.repository.SaveDepartment(ctx, id, name)
+}
+func (s *EmployeeService) SaveSector(ctx context.Context, id, departmentID int64, name string) (*models.EmployeeSector, error) {
+	name = strings.TrimSpace(name)
+	if departmentID <= 0 || !validCatalogName(name) {
+		return nil, utils.ErrInvalidUser
+	}
+	return s.repository.SaveSector(ctx, id, departmentID, name)
+}
+func (s *EmployeeService) SavePosition(ctx context.Context, id, sectorID int64, name string) (*models.EmployeePosition, error) {
+	name = strings.TrimSpace(name)
+	if sectorID <= 0 || !validCatalogName(name) {
+		return nil, utils.ErrInvalidUser
+	}
+	return s.repository.SavePosition(ctx, id, sectorID, name)
 }

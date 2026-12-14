@@ -59,6 +59,22 @@ func (c *TestController) TestUpdate(ctx context.Context, req *connect.Request[se
 	return connect.NewResponse(&servicepb.TestUpdateResponse{Test: toProtoTest(test)}), nil
 }
 
+func (c *TestController) TestGiaVariantsGenerate(ctx context.Context, req *connect.Request[servicepb.TestGiaVariantsGenerateRequest]) (*connect.Response[servicepb.TestGiaVariantsGenerateResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	variants, err := c.service.GenerateGiaVariants(ctx, userID, req.Msg.GetSourceTestId(), req.Msg.GetVariantCount(), sectionQuotaInputs(req.Msg.GetSectionQuotas()))
+	if err != nil {
+		return nil, testError(err)
+	}
+	response := &servicepb.TestGiaVariantsGenerateResponse{Variants: make([]*entity.TestSummary, 0, len(variants))}
+	for i := range variants {
+		response.Variants = append(response.Variants, toProtoTestSummary(&variants[i]))
+	}
+	return connect.NewResponse(response), nil
+}
+
 func (c *TestController) TestDelete(ctx context.Context, req *connect.Request[servicepb.TestDeleteRequest]) (*connect.Response[servicepb.TestDeleteResponse], error) {
 	userID, err := c.authenticatedUserID(req.Header())
 	if err != nil {
@@ -137,15 +153,34 @@ func (c *TestController) TestImport(ctx context.Context, req *connect.Request[se
 	if err != nil {
 		return nil, testError(err)
 	}
-	response := &servicepb.TestImportResponse{Questions: make([]*servicepb.TestQuestionInput, 0, len(questions)), Warnings: warnings}
+	response := &servicepb.TestImportResponse{Questions: make([]*servicepb.ImportedTestQuestion, 0, len(questions)), Warnings: warnings}
 	for _, question := range questions {
-		converted := &servicepb.TestQuestionInput{Prompt: question.Prompt, Options: make([]*servicepb.TestOptionInput, 0, len(question.Options))}
+		converted := &servicepb.ImportedTestQuestion{Prompt: question.Prompt, Section: question.Section, ImageFileIds: question.ImageFileIDs, Options: make([]*servicepb.TestOptionInput, 0, len(question.Options))}
+		for _, image := range question.Images {
+			converted.PreviewImages = append(converted.PreviewImages, &entity.TestImage{MimeType: image.MIME, Content: image.Content})
+		}
 		for _, option := range question.Options {
 			converted.Options = append(converted.Options, &servicepb.TestOptionInput{Text: option.Text, IsCorrect: option.IsCorrect})
 		}
 		response.Questions = append(response.Questions, converted)
 	}
 	return connect.NewResponse(response), nil
+}
+
+func (c *TestController) TestImageUpload(ctx context.Context, req *connect.Request[servicepb.TestImageUploadRequest]) (*connect.Response[servicepb.TestImageUploadResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	kind, err := testType(req.Msg.GetType())
+	if err != nil {
+		return nil, testError(err)
+	}
+	file, err := c.service.UploadTestImage(ctx, userID, kind, req.Msg.GetFilename(), req.Msg.GetContent())
+	if err != nil {
+		return nil, testError(err)
+	}
+	return connect.NewResponse(&servicepb.TestImageUploadResponse{File: file}), nil
 }
 
 func (c *TestController) StudentLookupByRecordBook(ctx context.Context, req *connect.Request[servicepb.StudentLookupByRecordBookRequest]) (*connect.Response[servicepb.StudentLookupByRecordBookResponse], error) {
@@ -320,10 +355,7 @@ func (c *TestController) PublicAttemptSubmit(ctx context.Context, req *connect.R
 	if err != nil {
 		return nil, testError(err)
 	}
-	return connect.NewResponse(&servicepb.AttemptSubmitResponse{Result: &entity.AttemptResult{
-		AttemptId: attempt.ID, CorrectCount: attempt.CorrectCount, TotalCount: attempt.TotalCount,
-		ScorePercent: attempt.ScorePercent, CompletedAt: timestampOrNil(attempt.CompletedAt),
-	}}), nil
+	return connect.NewResponse(&servicepb.AttemptSubmitResponse{Result: toProtoStudentAttemptResult(attempt)}), nil
 }
 
 func (c *TestController) AttemptStart(ctx context.Context, req *connect.Request[servicepb.AttemptStartRequest]) (*connect.Response[servicepb.AttemptStartResponse], error) {
@@ -365,10 +397,7 @@ func (c *TestController) AttemptSubmit(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, testError(err)
 	}
-	return connect.NewResponse(&servicepb.AttemptSubmitResponse{Result: &entity.AttemptResult{
-		AttemptId: attempt.ID, CorrectCount: attempt.CorrectCount, TotalCount: attempt.TotalCount,
-		ScorePercent: attempt.ScorePercent, CompletedAt: timestampOrNil(attempt.CompletedAt),
-	}}), nil
+	return connect.NewResponse(&servicepb.AttemptSubmitResponse{Result: toProtoStudentAttemptResult(attempt)}), nil
 }
 
 func (c *TestController) SessionStatistics(ctx context.Context, req *connect.Request[servicepb.SessionStatisticsRequest]) (*connect.Response[servicepb.SessionStatisticsResponse], error) {
@@ -468,7 +497,7 @@ func testInput(title, subject string, discipline entity.TestDiscipline, faculty 
 		if question == nil {
 			return service.TestInput{}, utils.ErrInvalidTest
 		}
-		item := service.QuestionInput{Prompt: question.GetPrompt(), Section: question.GetSection(), Options: make([]service.OptionInput, 0, len(question.GetOptions()))}
+		item := service.QuestionInput{Prompt: question.GetPrompt(), Section: question.GetSection(), ImageFileIDs: question.GetImageFileIds(), Options: make([]service.OptionInput, 0, len(question.GetOptions()))}
 		for _, option := range question.GetOptions() {
 			if option == nil {
 				return service.TestInput{}, utils.ErrInvalidTest
@@ -624,13 +653,13 @@ func toProtoTest(test *models.Test) *entity.Test {
 		Id: test.ID, OwnerUserId: test.OwnerUserID, Title: test.Title, Subject: test.Subject,
 		Type: testTypeProto(test.Type), ExamKind: examKindProto(test.ExamKind), Discipline: testDisciplineProto(test.Discipline), Faculty: enum.UserStudentFaculty(test.FacultyCode), Course: enum.UserStudentCourse(test.Course),
 		ExcellentFromPercent: test.ExcellentFromPercent, GoodFromPercent: test.GoodFromPercent, SatisfactoryFromPercent: test.SatisfactoryFromPercent,
-		Archived:  test.Archived,
+		Archived: test.Archived, VariantSourceTestId: test.VariantSourceTestID,
 		CreatedAt: timestamppb.New(test.CreatedAt), UpdatedAt: timestamppb.New(test.UpdatedAt),
 		Questions: make([]*entity.TestQuestion, 0, len(test.Questions)),
 	}
 	for i := range test.Questions {
 		question := &test.Questions[i]
-		item := &entity.TestQuestion{Id: question.ID, Position: question.Position, Prompt: utils.StripQuestionNumbering(question.Prompt), Section: question.Section, Options: make([]*entity.TestOption, 0, len(question.Options))}
+		item := &entity.TestQuestion{Id: question.ID, Position: question.Position, Prompt: utils.StripQuestionNumbering(question.Prompt), Section: question.Section, ImageFileIds: question.ImageFileIDs, Options: make([]*entity.TestOption, 0, len(question.Options))}
 		for j := range question.Options {
 			option := &question.Options[j]
 			item.Options = append(item.Options, &entity.TestOption{Id: option.ID, Position: option.Position, Text: option.Text, IsCorrect: option.IsCorrect})
@@ -645,7 +674,7 @@ func toProtoTestSummary(test *models.Test) *entity.TestSummary {
 		Id: test.ID, OwnerUserId: test.OwnerUserID, Title: test.Title, Subject: test.Subject,
 		Type: testTypeProto(test.Type), ExamKind: examKindProto(test.ExamKind), Discipline: testDisciplineProto(test.Discipline), Faculty: enum.UserStudentFaculty(test.FacultyCode), Course: enum.UserStudentCourse(test.Course), QuestionCount: testQuestionCount(test),
 		ExcellentFromPercent: test.ExcellentFromPercent, GoodFromPercent: test.GoodFromPercent, SatisfactoryFromPercent: test.SatisfactoryFromPercent,
-		Archived:  test.Archived,
+		Archived: test.Archived, VariantSourceTestId: test.VariantSourceTestID,
 		CreatedAt: timestamppb.New(test.CreatedAt), UpdatedAt: timestamppb.New(test.UpdatedAt),
 	}
 }
@@ -770,13 +799,19 @@ func toProtoStudentSession(studentSession *models.StudentSession) *entity.Studen
 		result.AttemptId = studentSession.Attempt.ID
 		result.StartedAt = timestamppb.New(studentSession.Attempt.StartedAt)
 		result.CompletedAt = timestampOrNil(studentSession.Attempt.CompletedAt)
-		if studentSession.Session.ShowResult && studentSession.Session.ResultsApproved && studentSession.Attempt.Status == "completed" {
-			result.Result = &entity.AttemptResult{
-				AttemptId: studentSession.Attempt.ID, CorrectCount: studentSession.Attempt.CorrectCount,
-				TotalCount: studentSession.Attempt.TotalCount, ScorePercent: studentSession.Attempt.ScorePercent,
-				CompletedAt: timestampOrNil(studentSession.Attempt.CompletedAt),
-			}
+		if studentSession.Session.Test.Type == "exam" && studentSession.Session.ShowResult && studentSession.Session.ResultsApproved && studentSession.Attempt.Status == "completed" {
+			result.Result = toProtoStudentAttemptResult(&models.Attempt{ID: studentSession.Attempt.ID, Status: studentSession.Attempt.Status, CorrectCount: studentSession.Attempt.CorrectCount, TotalCount: studentSession.Attempt.TotalCount, ScorePercent: studentSession.Attempt.ScorePercent, CompletedAt: studentSession.Attempt.CompletedAt, Session: studentSession.Session})
 		}
+	}
+	return result
+}
+
+func toProtoStudentAttemptResult(attempt *models.Attempt) *entity.AttemptResult {
+	result := &entity.AttemptResult{AttemptId: attempt.ID, CompletedAt: timestampOrNil(attempt.CompletedAt)}
+	if attempt.Status == "completed" && attempt.Session.Test.Type == "exam" && attempt.Session.ShowResult && attempt.Session.ResultsApproved {
+		result.CorrectCount = attempt.CorrectCount
+		result.TotalCount = attempt.TotalCount
+		result.ScorePercent = attempt.ScorePercent
 	}
 	return result
 }
@@ -786,6 +821,7 @@ func toProtoAttempt(attempt *models.Attempt) *entity.Attempt {
 	result := &entity.Attempt{
 		Id: attempt.ID, SessionId: attempt.SessionID, Status: attemptStatus(attempt.Status),
 		StartedAt: timestamppb.New(attempt.StartedAt), DurationSeconds: attempt.DurationMinutes * 60,
+		DeadlineAt: timestamppb.New(attempt.StartedAt.Add(time.Duration(attempt.DurationMinutes) * time.Minute)), ServerTime: timestamppb.Now(),
 		Questions: make([]*entity.AttemptQuestion, 0, len(questions)),
 		Answers:   make([]*entity.AttemptAnswer, 0, len(attempt.Answers)),
 	}
@@ -795,7 +831,10 @@ func toProtoAttempt(attempt *models.Attempt) *entity.Attempt {
 	}
 	for i := range questions {
 		question := &questions[i]
-		item := &entity.AttemptQuestion{Id: question.ID, Position: question.Position, Prompt: utils.StripQuestionNumbering(question.Prompt), Section: question.Section, Options: make([]*entity.AttemptOption, 0, len(question.Options))}
+		item := &entity.AttemptQuestion{Id: question.ID, Position: question.Position, Prompt: utils.StripQuestionNumbering(question.Prompt), Section: question.Section, Options: make([]*entity.AttemptOption, 0, len(question.Options)), Images: make([]*entity.TestImage, 0, len(question.Images))}
+		for _, image := range question.Images {
+			item.Images = append(item.Images, &entity.TestImage{MimeType: image.MIME, Content: image.Content})
+		}
 		for j := range question.Options {
 			option := &question.Options[j]
 			item.Options = append(item.Options, &entity.AttemptOption{Id: option.ID, Position: option.Position, Text: option.Text})

@@ -2,17 +2,19 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { KeyRound, Pencil, Plus, RefreshCw, Search, UsersRound, X } from "lucide-react";
 import type { PermissionGroup, User, UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
-import { UserDormitoryBuilding, UserEmployeeDepartment, UserEmployeeStatus, UserPermission, UserRole, UserStatus, UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import type { EmployeeDepartment } from "@fesmu/contract/mdm/entity/employee.entity_pb";
+import { UserDormitoryBuilding, UserEmployeeStatus, UserPermission, UserRole, UserStatus, UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { CommonModal } from "@/shared/components/modal";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { CommonPopover } from "@/shared/components/menu";
 import { Button } from "@/shared/ui/button";
+import { Pagination } from "@/shared/components/pagination/pagination";
 import { Card, CardContent, CardHeader } from "@/shared/ui/card";
-import { PromFieldInput } from "@/features/lib/form/text/prom.form.text";
-import { PromFieldSelect } from "@/features/lib/form/select/prom.form.select";
-import { PromFieldSwitch } from "@/features/lib/form/switch/prom.form.switch";
-import { promAllowedPatternEmail, promAllowedPatternNaturalNumbers, promAllowedPatternPhoneInput } from "@/features/lib/form/text/prom.form.pattern";
-import { promMaskFIO } from "@/features/lib/form/text/prom.form.mask";
+import { PromFieldInput } from "@/shared/ui/form/text/prom.form.text";
+import { PromFieldSelect } from "@/shared/ui/form/select/prom.form.select";
+import { PromFieldSwitch } from "@/shared/ui/form/switch/prom.form.switch";
+import { promAllowedPatternEmail, promAllowedPatternNaturalNumbers, promAllowedPatternPhoneInput } from "@/shared/ui/form/text/prom.form.pattern";
+import { promMaskFIO } from "@/shared/ui/form/text/prom.form.mask";
 import { dormitoryBuildings, suggestedFesmuEmail, userInputClass, userRoleLabel, userRoles, type CreateUserInput } from "./users.utils";
 
 interface UsersViewProps {
@@ -27,6 +29,11 @@ interface UsersViewProps {
   onReload: () => void;
   onCreate: (input: CreateUserInput) => Promise<boolean>;
   permissionGroups: PermissionGroup[];
+  employeeDepartments: EmployeeDepartment[];
+  onReloadEmployeeOrganization: () => void;
+  onSaveEmployeeDepartment: (name:string) => Promise<void>;
+  onSaveEmployeeSector: (departmentId:bigint,name:string) => Promise<void>;
+  onSaveEmployeePosition: (sectorId:bigint,name:string) => Promise<void>;
   onSetUserGroups: (id: bigint, groupIds: bigint[], clearDirectPermissions: boolean) => Promise<void>;
   onSavePermissionGroup: (input: { id?: bigint; name: string; description: string; permissions: UserPermission[] }) => Promise<void>;
   onDeletePermissionGroup: (id: bigint) => Promise<void>;
@@ -55,6 +62,11 @@ export function UsersView({
   onReload,
   onCreate,
   permissionGroups,
+  employeeDepartments,
+  onReloadEmployeeOrganization,
+  onSaveEmployeeDepartment,
+  onSaveEmployeeSector,
+  onSaveEmployeePosition,
   onSetUserGroups,
   onSavePermissionGroup,
   onDeletePermissionGroup,
@@ -72,6 +84,13 @@ export function UsersView({
 }: UsersViewProps) {
   const [permissionUser, setPermissionUser] = useState<User | null>(null);
   const [groupManagerOpen, setGroupManagerOpen] = useState(false);
+  const [employeeStructureOpen, setEmployeeStructureOpen] = useState(false);
+  const [departmentName,setDepartmentName]=useState("");
+  const [sectorName,setSectorName]=useState("");
+  const [positionName,setPositionName]=useState("");
+  const [selectedDepartment,setSelectedDepartment]=useState("");
+  const [selectedSector,setSelectedSector]=useState("");
+  const sectorOptions=employeeDepartments.flatMap((department)=>department.sectors.map((sector)=>({id:sector.id,departmentId:department.id,label:`${department.name} · ${sector.name}`})));
   const [detailsUser, setDetailsUser] = useState<User | null>(null);
   const [passwordUser, setPasswordUser] = useState<User | null>(null);
   const [newPassword, setNewPassword] = useState("");
@@ -80,6 +99,8 @@ export function UsersView({
   const [editingProfile, setEditingProfile] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<UserRole | "all">("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
   const profileStats = [
     { label: "Всего", role: "all" as const, count: users.length, color: "bg-blue-50 text-blue-700" },
     { label: "Студенты", role: UserRole.STUDENT, count: users.filter((candidate) => candidate.roles.includes(UserRole.STUDENT)).length, color: "bg-violet-50 text-violet-700" },
@@ -93,6 +114,9 @@ export function UsersView({
     const matchesRole = roleFilter === "all" || candidate.roles.includes(roleFilter);
     return matchesQuery && matchesRole;
   });
+  const pageCount = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleUsers = filteredUsers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const renderUserActions = (candidate: User) => <CommonPopover items={[{
     label: "Задать пароль",
     icon: <KeyRound aria-hidden="true" className="size-4" />,
@@ -128,21 +152,21 @@ export function UsersView({
               <p className="mt-0.5 text-sm text-slate-500">Профили и роли из MDM</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" className="h-9 gap-1.5 px-2.5 sm:h-10 sm:px-3" aria-label="Группы доступов" onClick={() => { onReloadPermissionGroups(); setGroupManagerOpen(true); }}>
-              <KeyRound aria-hidden="true" className="size-4" />
-              <span className="hidden sm:inline">Группы доступов</span>
-            </Button>
-            <Button variant="outline" className="h-9 gap-1.5 px-2.5 sm:h-10 sm:px-3" aria-label="Обновить список" onClick={onReload} disabled={loading}>
-              <RefreshCw aria-hidden="true" className="size-4" />
-              <span className="hidden sm:inline">Обновить</span>
-            </Button>
-            <Button className="h-9 gap-1.5 px-2.5 text-xs sm:h-10 sm:px-3 sm:text-sm" onClick={onOpenCreate}>
-              <Plus aria-hidden="true" className="size-4" />
-              <span className="sm:hidden">Создать</span><span className="hidden sm:inline">Создать пользователя</span>
-            </Button>
-          </div>
         </header>
+
+        <CommonModal open={employeeStructureOpen} onOpenChange={setEmployeeStructureOpen} title="Структура сотрудников" description="Настройте отделы, секторы и должности, которые будут доступны в профилях сотрудников." className="max-h-[calc(100dvh-1rem)] max-w-4xl overflow-y-auto p-4 sm:p-6">
+          <div className="grid gap-3 md:grid-cols-3">
+            <form className="space-y-2" onSubmit={async(e)=>{e.preventDefault();if(!departmentName.trim())return;await onSaveEmployeeDepartment(departmentName.trim());setDepartmentName("");}}>
+              <p className="text-sm font-semibold">Добавить отдел</p><input className={userInputClass} value={departmentName} onChange={(e)=>setDepartmentName(e.target.value)} placeholder="Название отдела" maxLength={160}/><Button type="submit">Сохранить отдел</Button>
+            </form>
+            <form className="space-y-2" onSubmit={async(e)=>{e.preventDefault();if(!selectedDepartment||!sectorName.trim())return;await onSaveEmployeeSector(BigInt(selectedDepartment),sectorName.trim());setSectorName("");onReloadEmployeeOrganization();}}>
+              <p className="text-sm font-semibold">Добавить сектор</p><select className={userInputClass} value={selectedDepartment} onChange={(e)=>setSelectedDepartment(e.target.value)}><option value="">Выберите отдел</option>{employeeDepartments.map((department)=><option key={String(department.id)} value={String(department.id)}>{department.name}</option>)}</select><input className={userInputClass} value={sectorName} onChange={(e)=>setSectorName(e.target.value)} placeholder="Название сектора" maxLength={160}/><Button type="submit">Сохранить сектор</Button>
+            </form>
+            <form className="space-y-2" onSubmit={async(e)=>{e.preventDefault();if(!selectedSector||!positionName.trim())return;await onSaveEmployeePosition(BigInt(selectedSector),positionName.trim());setPositionName("");onReloadEmployeeOrganization();}}>
+              <p className="text-sm font-semibold">Добавить должность</p><select className={userInputClass} value={selectedSector} onChange={(e)=>setSelectedSector(e.target.value)}><option value="">Выберите сектор</option>{sectorOptions.map((sector)=><option key={String(sector.id)} value={String(sector.id)}>{sector.label}</option>)}</select><input className={userInputClass} value={positionName} onChange={(e)=>setPositionName(e.target.value)} placeholder="Название должности" maxLength={160}/><Button type="submit">Сохранить должность</Button>
+            </form>
+          </div>
+        </CommonModal>
 
         {notice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{notice}</p>}
         {saveError && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{saveError}</p>}
@@ -153,18 +177,26 @@ export function UsersView({
               <h2 className="m-0 text-base font-semibold text-slate-900">Список профилей</h2>
               <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-1.5" aria-label="Фильтр по роли">
                 {profileStats.map((stat) => (
-                  <button key={stat.label} type="button" aria-pressed={roleFilter === stat.role} onClick={() => setRoleFilter(stat.role)} className={`inline-flex w-full min-w-0 items-center justify-between gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium transition sm:w-auto sm:justify-center ${roleFilter === stat.role ? `${stat.color} ring-1 ring-current/20` : "bg-slate-50 text-slate-500 hover:bg-slate-100"}`}>
+                  <button key={stat.label} type="button" aria-pressed={roleFilter === stat.role} onClick={() => { setRoleFilter(stat.role); setPage(1); }} className={`inline-flex w-full min-w-0 items-center justify-between gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium transition sm:w-auto sm:justify-center ${roleFilter === stat.role ? `${stat.color} ring-1 ring-current/20` : "bg-slate-50 text-slate-500 hover:bg-slate-100"}`}>
                     {stat.label}<strong className="text-sm font-semibold">{stat.count}</strong>
                   </button>
                 ))}
               </div>
+              <CommonPopover
+                items={[
+                  { label: "Группы доступов", icon: <KeyRound aria-hidden="true" className="size-4" />, onClick: () => { onReloadPermissionGroups(); setGroupManagerOpen(true); } },
+                  { label: "Структура сотрудников", icon: <UsersRound aria-hidden="true" className="size-4" />, onClick: () => { onReloadEmployeeOrganization(); setEmployeeStructureOpen(true); } },
+                  { label: loading ? "Обновление…" : "Обновить список", icon: <RefreshCw aria-hidden="true" className={`size-4 ${loading ? "animate-spin" : ""}`} />, disabled: loading, onClick: onReload },
+                  { label: "Создать пользователя", icon: <Plus aria-hidden="true" className="size-4" />, onClick: onOpenCreate },
+                ]}
+              />
             </div>
           </CardHeader>
           <CardContent className="w-full min-w-0 space-y-3 overflow-hidden px-3 py-3 sm:px-6 sm:py-4">
             <label className="flex h-11 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
               <Search aria-hidden="true" className="size-4 shrink-0 text-slate-400" />
-              <input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Поиск по ФИО, почте или UUID" aria-label="Поиск пользователей по ФИО, почте или UUID" className="min-w-0 flex-1 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400" />
-              {searchQuery && <button type="button" aria-label="Очистить поиск" onClick={() => setSearchQuery("")} className="grid size-7 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-slate-200 hover:text-slate-700"><X className="size-4" /></button>}
+              <input value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setPage(1); }} placeholder="Поиск по ФИО, почте или UUID" aria-label="Поиск пользователей по ФИО, почте или UUID" className="min-w-0 flex-1 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400" />
+              {searchQuery && <button type="button" aria-label="Очистить поиск" onClick={() => { setSearchQuery(""); setPage(1); }} className="grid size-7 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-slate-200 hover:text-slate-700"><X className="size-4" /></button>}
             </label>
             <CommonControlState
               isLoading={loading}
@@ -176,7 +208,7 @@ export function UsersView({
             >
               {filteredUsers.length === 0 ? <p className="py-5 text-sm text-slate-500">По заданным условиям пользователи не найдены.</p> : <>
               <div className="space-y-2 md:hidden">
-                {filteredUsers.map((candidate) => <article key={candidate.id.toString()} className="flex min-w-0 items-start gap-2 rounded-xl border border-slate-100 bg-white p-3">
+                {visibleUsers.map((candidate) => <article key={candidate.id.toString()} className="flex min-w-0 items-start gap-2 rounded-xl border border-slate-100 bg-white p-3">
                   <div className="min-w-0 flex-1"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{[candidate.lastName, candidate.firstName, candidate.patronymic].filter(Boolean).join(" ") || "ФИО не указано"}</h3><p className="mb-0 mt-1 break-all text-xs text-slate-500">{candidate.email || "Почта не указана"}</p><div className="mt-2 flex flex-wrap gap-1">{candidate.roles.map((role) => <span key={role} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{userRoleLabel(role)}</span>)}</div></div>
                   <div className="shrink-0">{renderUserActions(candidate)}</div>
                 </article>)}
@@ -185,7 +217,7 @@ export function UsersView({
                 <table className="w-full min-w-[760px] border-collapse text-left text-sm">
                   <thead><tr className="border-b border-slate-100 text-xs text-slate-500"><th className="px-2 py-2 font-medium">UUID</th><th className="px-2 py-2 font-medium">ФИО</th><th className="px-2 py-2 font-medium">Электронная почта</th><th className="px-2 py-2 font-medium">Роль</th><th className="px-2 py-2 text-center font-medium">Действия</th></tr></thead>
                   <tbody>
-                    {filteredUsers.map((candidate) => (
+                    {visibleUsers.map((candidate) => (
                       <tr className="border-b border-slate-50 last:border-0" key={candidate.id.toString()}>
                         <td className="whitespace-nowrap px-2 py-3 font-mono text-xs text-slate-500">{candidate.uuid}</td>
                         <td className="whitespace-nowrap px-2 py-3 font-medium text-slate-800">{[candidate.lastName, candidate.firstName, candidate.patronymic].filter(Boolean).join(" ")}</td>
@@ -197,6 +229,7 @@ export function UsersView({
                   </tbody>
                 </table>
               </div>
+              <Pagination page={currentPage} pageCount={pageCount} pageSize={pageSize} totalItems={filteredUsers.length} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
               </>}
             </CommonControlState>
           </CardContent>
@@ -210,7 +243,7 @@ export function UsersView({
         description="Базовые данные, роль и профиль студента или сотрудника сохраняются в MDM."
         className="max-h-[calc(100dvh-1rem)] max-w-3xl gap-4 p-4 sm:p-5"
       >
-        <CreateUserForm saving={saving} error={saveError} onSubmit={onCreate} onSuccess={onCloseModal} />
+        <CreateUserForm saving={saving} error={saveError} onSubmit={onCreate} onSuccess={onCloseModal} employeeDepartments={employeeDepartments} />
       </CommonModal>
       <CommonModal
         open={permissionUser !== null}
@@ -275,6 +308,7 @@ export function UsersView({
             submitLabel="Сохранить профиль"
             onSubmit={(input) => onUpdateProfile(detailsUser, input)}
             onSuccess={() => setEditingProfile(false)}
+            employeeDepartments={employeeDepartments}
           />
         ) : <CommonControlState
           isLoading={detailsLoading}
@@ -284,7 +318,7 @@ export function UsersView({
           empty={<p className="py-5 text-sm text-slate-500">Полный профиль не найден.</p>}
           styleWrapper="min-h-0 w-full min-w-0 overflow-hidden"
         >
-          {profileDetails && <UserFullDetails profile={profileDetails} onEdit={() => setEditingProfile(true)} />}
+          {profileDetails && <UserFullDetails profile={profileDetails} employeeDepartments={employeeDepartments} onEdit={() => setEditingProfile(true)} />}
         </CommonControlState>}
       </CommonModal>
     </main>
@@ -302,9 +336,9 @@ const permissionOptions = [
   { value: UserPermission.DORMITORY_VIEW, label: "Просмотр записавшихся на дежурство" },
   { value: UserPermission.DORMITORY_REGISTER, label: "Запись на дежурство и просмотр своих записей (студентам назначается автоматически)" },
   { value: UserPermission.DEAN_STUDENTS_VIEW, label: "Просмотр студентов деканата" },
-  { value: UserPermission.TEST_CURRENT_MANAGE, label: "Управление тестами текущего контроля" },
-  { value: UserPermission.TEST_EXAM_MANAGE, label: "Управление экзаменационными тестами" },
-  { value: UserPermission.TEST_RESULTS_APPROVE, label: "Подтверждение результатов тестирования" },
+  { value: UserPermission.TEST_CURRENT_MANAGE, label: "Преподаватель: текущие тесты своей кафедры" },
+  { value: UserPermission.TEST_EXAM_MANAGE, label: "Отдел тестирования: экзаменационные тесты" },
+  { value: UserPermission.TEST_RESULTS_APPROVE, label: "Отдел тестирования: подтверждение результатов экзаменов" },
   { value: UserPermission.TEST_MANAGE, label: "Управление всеми тестами (совместимость)" },
 ] as const;
 
@@ -408,8 +442,15 @@ function permissionGroupErrorMessage(cause: unknown): string {
   return message || "Не удалось выполнить действие с группой доступов.";
 }
 
-function UserFullDetails({ profile, onEdit }: { profile: UserFull; onEdit: () => void }) {
+function UserFullDetails({ profile, employeeDepartments, onEdit }: { profile: UserFull; employeeDepartments: EmployeeDepartment[]; onEdit: () => void }) {
   const user = profile.user;
+  const employeePositions = profile.employee?.appointments.map((appointment) => {
+    for (const department of employeeDepartments) for (const sector of department.sectors) {
+      const position = sector.positions.find((item) => item.id === appointment.positionId);
+      if (position) return { appointment, label: `${department.name} · ${sector.name} · ${position.name}` };
+    }
+    return { appointment, label: "Должность не найдена в справочнике" };
+  }) ?? [];
   const hasStudentRole = user?.roles.includes(UserRole.STUDENT) ?? false;
   const hasEmployeeRole = user?.roles.includes(UserRole.EMPLOYEE) ?? false;
 
@@ -468,8 +509,8 @@ function UserFullDetails({ profile, onEdit }: { profile: UserFull; onEdit: () =>
 
       {profile.employee && <ProfileDetailSection title="Профиль сотрудника">
         <ProfileDetail label="ID профиля" value={profile.employee.id.toString()} />
-        <ProfileDetail label="Должность" value={profile.employee.position} />
-        <ProfileDetail label="Подразделение" value={profile.employee.department === UserEmployeeDepartment.IT ? "ИТ-отдел" : "Не указано"} />
+        {employeePositions.map(({ appointment, label }, index) => <ProfileDetail key={appointment.id.toString()} label={`Назначение ${index + 1}`} value={`${label} · ${appointment.workload.toLocaleString("ru-RU")} ставки${appointment.employmentStatus ? ` · ${appointment.employmentStatus}` : ""}`} />)}
+        {employeePositions.length === 0 && <ProfileNotice>Назначения сотрудника не указаны.</ProfileNotice>}
         <ProfileDetail label="Статус" value={employeeStatusLabel(profile.employee.status)} />
         <ProfileDetail label="Создан" value={formatTimestamp(profile.employee.createdAt)} />
         <ProfileDetail label="Обновлён" value={formatTimestamp(profile.employee.updatedAt)} />
@@ -551,10 +592,10 @@ function employeeStatusLabel(status: UserEmployeeStatus): string {
 interface UserFormValues {
   firstName: string; lastName: string; patronymic: string; email: string; phone: string; birthday: string;
   role: string; studentGroup: string; recordBook: string; educationForm: string; needsDormitory: boolean;
-  dormitoryBuilding: string; dormitoryRoom: string; employeeDepartment: string; employeeStatus: string; employeePosition: string;
+  dormitoryBuilding: string; dormitoryRoom: string; employeeStatus: string; employeePosition: string;
 }
 
-function CreateUserForm({ saving, error, onSubmit, onSuccess, initialValues, showRole = true, submitLabel = "Создать профиль" }: {
+function CreateUserForm({ saving, error, onSubmit, onSuccess, initialValues, showRole = true, submitLabel = "Создать профиль", employeeDepartments }: {
   saving: boolean;
   error: string;
   onSubmit: (input: CreateUserInput) => Promise<boolean>;
@@ -562,15 +603,16 @@ function CreateUserForm({ saving, error, onSubmit, onSuccess, initialValues, sho
   initialValues?: CreateUserInput;
   showRole?: boolean;
   submitLabel?: string;
+  employeeDepartments: EmployeeDepartment[];
 }) {
   const form = useForm<UserFormValues>({ defaultValues: initialValues ? {
     firstName: initialValues.firstName, lastName: initialValues.lastName, patronymic: initialValues.patronymic, email: initialValues.email, phone: initialValues.phone, birthday: initialValues.birthday,
     role: String(initialValues.role), studentGroup: initialValues.studentGroup, recordBook: initialValues.recordBook, educationForm: String(initialValues.educationForm), needsDormitory: initialValues.needsDormitory,
-    dormitoryBuilding: initialValues.dormitoryBuilding ? String(initialValues.dormitoryBuilding) : "", dormitoryRoom: initialValues.dormitoryRoom, employeeDepartment: String(initialValues.employeeDepartment), employeeStatus: String(initialValues.employeeStatus), employeePosition: initialValues.employeePosition,
+    dormitoryBuilding: initialValues.dormitoryBuilding ? String(initialValues.dormitoryBuilding) : "", dormitoryRoom: initialValues.dormitoryRoom, employeeStatus: String(initialValues.employeeStatus), employeePosition: String(initialValues.employeePosition),
   } : {
     firstName: "", lastName: "", patronymic: "", email: "", phone: "", birthday: "",
     role: String(UserRole.STUDENT), studentGroup: "", recordBook: "", educationForm: String(UserStudentEducationForm.BUDGET), needsDormitory: false,
-    dormitoryBuilding: "", dormitoryRoom: "", employeeDepartment: String(UserEmployeeDepartment.IT), employeeStatus: String(UserEmployeeStatus.USER_PRESENCE_STATUS_AVAILABLE), employeePosition: "",
+    dormitoryBuilding: "", dormitoryRoom: "", employeeStatus: String(UserEmployeeStatus.USER_PRESENCE_STATUS_AVAILABLE), employeePosition: "",
   } });
 
   const role = Number(form.watch("role")) as UserRole;
@@ -597,7 +639,7 @@ function CreateUserForm({ saving, error, onSubmit, onSuccess, initialValues, sho
       role: Number(values.role) as UserRole, studentGroup: values.studentGroup, recordBook: values.recordBook,
       educationForm: Number(values.educationForm) as UserStudentEducationForm, needsDormitory: values.needsDormitory,
       dormitoryBuilding: Number(values.dormitoryBuilding) as UserDormitoryBuilding, dormitoryRoom: values.dormitoryRoom,
-      employeeDepartment: Number(values.employeeDepartment) as UserEmployeeDepartment, employeeStatus: Number(values.employeeStatus) as UserEmployeeStatus, employeePosition: values.employeePosition,
+      employeeStatus: Number(values.employeeStatus) as UserEmployeeStatus, employeePosition: BigInt(values.employeePosition || "0"),
     });
     if (!ok) return;
     form.reset();
@@ -643,13 +685,13 @@ function CreateUserForm({ saving, error, onSubmit, onSuccess, initialValues, sho
         <section className="border-t border-slate-100 pt-5">
           <h3 className="mb-4 text-sm font-semibold text-slate-800">Профиль сотрудника</h3>
           <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-            <PromFieldSelect<UserFormValues> name="employeeDepartment" label="Подразделение" className={userInputClass} options={[{ value: UserEmployeeDepartment.IT, label: "ИТ-отдел" }]} />
+            <PromFieldSelect<UserFormValues> name="employeePosition" label="Добавить должность (отдел · сектор · должность)" className={`${userInputClass} sm:col-span-2`} options={employeeDepartments.flatMap((department) => department.sectors.flatMap((sector) => sector.positions.map((position) => ({ value: String(position.id), label: `${department.name} · ${sector.name} · ${position.name} (штат ${position.plannedWorkload}, занято ${position.filledWorkload}, свободно ${position.vacantWorkload})` }))))} placeholder="Выберите должность" rules={{ required: "Выберите должность" }} />
             <PromFieldSelect<UserFormValues> name="employeeStatus" label="Статус" className={userInputClass} options={[
               { value: UserEmployeeStatus.USER_PRESENCE_STATUS_AVAILABLE, label: "Работает" }, { value: UserEmployeeStatus.USER_PRESENCE_STATUS_VACATION, label: "В отпуске" },
               { value: UserEmployeeStatus.USER_PRESENCE_STATUS_SICK_LEAVE, label: "На больничном" }, { value: UserEmployeeStatus.USER_PRESENCE_STATUS_PARENTAL_LEAVE, label: "В декретном отпуске" },
               { value: UserEmployeeStatus.USER_PRESENCE_STATUS_OUT_OF_OFFICE, label: "Отсутствует" }, { value: UserEmployeeStatus.USER_PRESENCE_STATUS_BUSINESS_TRIP, label: "В командировке" },
             ]} />
-            <PromFieldInput<UserFormValues> name="employeePosition" label="Должность" className={`${userInputClass} sm:col-span-2`} maxLength={255} required placeholder="Например, системный администратор" rules={{ required: "Укажите должность", validate: (value) => typeof value === "string" && Boolean(value.trim()) || "Укажите должность" }} />
+            {employeeDepartments.length === 0 && <p className="text-sm text-amber-700 sm:col-span-2">Справочник должностей пуст. Создайте отдел, сектор и должность в справочнике сотрудников.</p>}
           </div>
         </section>
       )}
@@ -685,8 +727,7 @@ function userToFormValues(profile: UserFull): CreateUserInput {
     needsDormitory: Boolean(profile.dormitory),
     dormitoryBuilding: profile.dormitory?.building ?? UserDormitoryBuilding.USER_DORMITORY_BUILDING_UNSPECIFIED,
     dormitoryRoom: profile.dormitory?.room ?? "",
-    employeeDepartment: profile.employee?.department ?? UserEmployeeDepartment.IT,
     employeeStatus: profile.employee?.status ?? UserEmployeeStatus.USER_PRESENCE_STATUS_AVAILABLE,
-    employeePosition: profile.employee?.position ?? "",
+    employeePosition: profile.employee?.appointments[0]?.positionId ?? 0n,
   };
 }

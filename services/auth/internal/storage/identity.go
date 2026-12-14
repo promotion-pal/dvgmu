@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"dvgmu/auth/internal/utils"
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
 
@@ -37,6 +38,42 @@ func (s *IdentityStore) ByEmail(ctx context.Context, email string) (*AuthIdentit
 	}
 	return &identity, err
 }
+
+func (s *IdentityStore) ByLogin(ctx context.Context, login string) (*AuthIdentity, error) {
+	login = strings.ToLower(strings.TrimSpace(login))
+	var identity AuthIdentity
+	err := s.db.WithContext(ctx).Where("email = ? OR mdm_user_id IN (SELECT mdm_user_id FROM auth_identity_aliases WHERE login = ?)", login, login).First(&identity).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, utils.ErrIdentityNotFound
+	}
+	return &identity, err
+}
+
+func (s *IdentityStore) ReplaceAliases(ctx context.Context, userID int64, aliases []string) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("mdm_user_id = ?", userID).Delete(&AuthIdentityAlias{}).Error; err != nil {
+			return err
+		}
+		for _, alias := range aliases {
+			alias = strings.ToLower(strings.TrimSpace(alias))
+			if alias == "" {
+				continue
+			}
+			if err := tx.Create(&AuthIdentityAlias{MDMUserID: userID, Login: alias}).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+type AuthIdentityAlias struct {
+	ID        int64  `gorm:"primaryKey;autoIncrement"`
+	MDMUserID int64  `gorm:"not null;index"`
+	Login     string `gorm:"size:255;not null;uniqueIndex"`
+}
+
+func (AuthIdentityAlias) TableName() string { return "auth_identity_aliases" }
 
 func (s *IdentityStore) BySubject(ctx context.Context, subject string) (*AuthIdentity, error) {
 	var identity AuthIdentity
@@ -74,4 +111,18 @@ func (s *IdentityStore) SetPassword(ctx context.Context, userID int64, email, pa
 		return err
 	}
 	return s.db.WithContext(ctx).Model(&identity).Updates(map[string]any{"email": strings.ToLower(strings.TrimSpace(email)), "password_hash": passwordHash, "updated_at": time.Now()}).Error
+}
+
+func (s *IdentityStore) ChangePassword(ctx context.Context, userID int64, currentPassword, passwordHash string) error {
+	var identity AuthIdentity
+	if err := s.db.WithContext(ctx).Where("mdm_user_id = ?", userID).First(&identity).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return utils.ErrIdentityNotFound
+		}
+		return err
+	}
+	if bcrypt.CompareHashAndPassword([]byte(identity.PasswordHash), []byte(currentPassword)) != nil {
+		return utils.ErrInvalidCurrentPassword
+	}
+	return s.db.WithContext(ctx).Model(&identity).Updates(map[string]any{"password_hash": passwordHash, "updated_at": time.Now()}).Error
 }

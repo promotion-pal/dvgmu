@@ -423,6 +423,222 @@ func (x *DownloadDocumentResponse) GetChunkContent() []byte {
 	return nil
 }
 
+type TestImageSaveInternalRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OwnerUserId   int64                  `protobuf:"varint,1,opt,name=owner_user_id,json=ownerUserId,proto3" json:"owner_user_id,omitempty"`
+	FileName      string                 `protobuf:"bytes,2,opt,name=file_name,json=fileName,proto3" json:"file_name,omitempty"`
+	Content       []byte                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TestImageSaveInternalRequest) Reset() {
+	*x = TestImageSaveInternalRequest{}
+	mi := &file_file_service_file_service_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TestImageSaveInternalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TestImageSaveInternalRequest) ProtoMessage() {}
+
+func (x *TestImageSaveInternalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_file_service_file_service_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TestImageSaveInternalRequest.ProtoReflect.Descriptor instead.
+func (*TestImageSaveInternalRequest) Descriptor() ([]byte, []int) {
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *TestImageSaveInternalRequest) GetOwnerUserId() int64 {
+	if x != nil {
+		return x.OwnerUserId
+	}
+	return 0
+}
+
+func (x *TestImageSaveInternalRequest) GetFileName() string {
+	if x != nil {
+		return x.FileName
+	}
+	return ""
+}
+
+func (x *TestImageSaveInternalRequest) GetContent() []byte {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+type TestImagesFetchInternalRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FileIds       []int64                `protobuf:"varint,1,rep,packed,name=file_ids,json=fileIds,proto3" json:"file_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TestImagesFetchInternalRequest) Reset() {
+	*x = TestImagesFetchInternalRequest{}
+	mi := &file_file_service_file_service_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TestImagesFetchInternalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TestImagesFetchInternalRequest) ProtoMessage() {}
+
+func (x *TestImagesFetchInternalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_file_service_file_service_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TestImagesFetchInternalRequest.ProtoReflect.Descriptor instead.
+func (*TestImagesFetchInternalRequest) Descriptor() ([]byte, []int) {
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *TestImagesFetchInternalRequest) GetFileIds() []int64 {
+	if x != nil {
+		return x.FileIds
+	}
+	return nil
+}
+
+type TestImagesFetchInternalResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Images        []*TestImageData       `protobuf:"bytes,1,rep,name=images,proto3" json:"images,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TestImagesFetchInternalResponse) Reset() {
+	*x = TestImagesFetchInternalResponse{}
+	mi := &file_file_service_file_service_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TestImagesFetchInternalResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TestImagesFetchInternalResponse) ProtoMessage() {}
+
+func (x *TestImagesFetchInternalResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_file_service_file_service_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TestImagesFetchInternalResponse.ProtoReflect.Descriptor instead.
+func (*TestImagesFetchInternalResponse) Descriptor() ([]byte, []int) {
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *TestImagesFetchInternalResponse) GetImages() []*TestImageData {
+	if x != nil {
+		return x.Images
+	}
+	return nil
+}
+
+type TestImageData struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FileId        int64                  `protobuf:"varint,1,opt,name=file_id,json=fileId,proto3" json:"file_id,omitempty"`
+	MimeType      string                 `protobuf:"bytes,2,opt,name=mime_type,json=mimeType,proto3" json:"mime_type,omitempty"`
+	Content       []byte                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
+	OwnerUserId   int64                  `protobuf:"varint,4,opt,name=owner_user_id,json=ownerUserId,proto3" json:"owner_user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TestImageData) Reset() {
+	*x = TestImageData{}
+	mi := &file_file_service_file_service_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TestImageData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TestImageData) ProtoMessage() {}
+
+func (x *TestImageData) ProtoReflect() protoreflect.Message {
+	mi := &file_file_service_file_service_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TestImageData.ProtoReflect.Descriptor instead.
+func (*TestImageData) Descriptor() ([]byte, []int) {
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *TestImageData) GetFileId() int64 {
+	if x != nil {
+		return x.FileId
+	}
+	return 0
+}
+
+func (x *TestImageData) GetMimeType() string {
+	if x != nil {
+		return x.MimeType
+	}
+	return ""
+}
+
+func (x *TestImageData) GetContent() []byte {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+func (x *TestImageData) GetOwnerUserId() int64 {
+	if x != nil {
+		return x.OwnerUserId
+	}
+	return 0
+}
+
 type DocumentRequestCreateRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Type          enum.DocumentType      `protobuf:"varint,1,opt,name=type,proto3,enum=contract.file.enum.DocumentType" json:"type,omitempty"`
@@ -433,7 +649,7 @@ type DocumentRequestCreateRequest struct {
 
 func (x *DocumentRequestCreateRequest) Reset() {
 	*x = DocumentRequestCreateRequest{}
-	mi := &file_file_service_file_service_proto_msgTypes[8]
+	mi := &file_file_service_file_service_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -445,7 +661,7 @@ func (x *DocumentRequestCreateRequest) String() string {
 func (*DocumentRequestCreateRequest) ProtoMessage() {}
 
 func (x *DocumentRequestCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[8]
+	mi := &file_file_service_file_service_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -458,7 +674,7 @@ func (x *DocumentRequestCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DocumentRequestCreateRequest.ProtoReflect.Descriptor instead.
 func (*DocumentRequestCreateRequest) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{8}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *DocumentRequestCreateRequest) GetType() enum.DocumentType {
@@ -484,7 +700,7 @@ type DocumentRequestCreateResponse struct {
 
 func (x *DocumentRequestCreateResponse) Reset() {
 	*x = DocumentRequestCreateResponse{}
-	mi := &file_file_service_file_service_proto_msgTypes[9]
+	mi := &file_file_service_file_service_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -496,7 +712,7 @@ func (x *DocumentRequestCreateResponse) String() string {
 func (*DocumentRequestCreateResponse) ProtoMessage() {}
 
 func (x *DocumentRequestCreateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[9]
+	mi := &file_file_service_file_service_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -509,7 +725,7 @@ func (x *DocumentRequestCreateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DocumentRequestCreateResponse.ProtoReflect.Descriptor instead.
 func (*DocumentRequestCreateResponse) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{9}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *DocumentRequestCreateResponse) GetRequest() *entity.DocumentRequest {
@@ -527,7 +743,7 @@ type DocumentRequestFetchMineRequest struct {
 
 func (x *DocumentRequestFetchMineRequest) Reset() {
 	*x = DocumentRequestFetchMineRequest{}
-	mi := &file_file_service_file_service_proto_msgTypes[10]
+	mi := &file_file_service_file_service_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -539,7 +755,7 @@ func (x *DocumentRequestFetchMineRequest) String() string {
 func (*DocumentRequestFetchMineRequest) ProtoMessage() {}
 
 func (x *DocumentRequestFetchMineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[10]
+	mi := &file_file_service_file_service_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -552,7 +768,7 @@ func (x *DocumentRequestFetchMineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DocumentRequestFetchMineRequest.ProtoReflect.Descriptor instead.
 func (*DocumentRequestFetchMineRequest) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{10}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{14}
 }
 
 type DocumentRequestFetchAllRequest struct {
@@ -563,7 +779,7 @@ type DocumentRequestFetchAllRequest struct {
 
 func (x *DocumentRequestFetchAllRequest) Reset() {
 	*x = DocumentRequestFetchAllRequest{}
-	mi := &file_file_service_file_service_proto_msgTypes[11]
+	mi := &file_file_service_file_service_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -575,7 +791,7 @@ func (x *DocumentRequestFetchAllRequest) String() string {
 func (*DocumentRequestFetchAllRequest) ProtoMessage() {}
 
 func (x *DocumentRequestFetchAllRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[11]
+	mi := &file_file_service_file_service_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -588,7 +804,7 @@ func (x *DocumentRequestFetchAllRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DocumentRequestFetchAllRequest.ProtoReflect.Descriptor instead.
 func (*DocumentRequestFetchAllRequest) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{11}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{15}
 }
 
 type DocumentRequestFetchResponse struct {
@@ -600,7 +816,7 @@ type DocumentRequestFetchResponse struct {
 
 func (x *DocumentRequestFetchResponse) Reset() {
 	*x = DocumentRequestFetchResponse{}
-	mi := &file_file_service_file_service_proto_msgTypes[12]
+	mi := &file_file_service_file_service_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -612,7 +828,7 @@ func (x *DocumentRequestFetchResponse) String() string {
 func (*DocumentRequestFetchResponse) ProtoMessage() {}
 
 func (x *DocumentRequestFetchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[12]
+	mi := &file_file_service_file_service_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -625,7 +841,7 @@ func (x *DocumentRequestFetchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DocumentRequestFetchResponse.ProtoReflect.Descriptor instead.
 func (*DocumentRequestFetchResponse) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{12}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DocumentRequestFetchResponse) GetRequests() []*entity.DocumentRequest {
@@ -645,7 +861,7 @@ type DocumentRequestSetStatusRequest struct {
 
 func (x *DocumentRequestSetStatusRequest) Reset() {
 	*x = DocumentRequestSetStatusRequest{}
-	mi := &file_file_service_file_service_proto_msgTypes[13]
+	mi := &file_file_service_file_service_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -657,7 +873,7 @@ func (x *DocumentRequestSetStatusRequest) String() string {
 func (*DocumentRequestSetStatusRequest) ProtoMessage() {}
 
 func (x *DocumentRequestSetStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[13]
+	mi := &file_file_service_file_service_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -670,7 +886,7 @@ func (x *DocumentRequestSetStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DocumentRequestSetStatusRequest.ProtoReflect.Descriptor instead.
 func (*DocumentRequestSetStatusRequest) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{13}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *DocumentRequestSetStatusRequest) GetId() int64 {
@@ -696,7 +912,7 @@ type DocumentRequestSetStatusResponse struct {
 
 func (x *DocumentRequestSetStatusResponse) Reset() {
 	*x = DocumentRequestSetStatusResponse{}
-	mi := &file_file_service_file_service_proto_msgTypes[14]
+	mi := &file_file_service_file_service_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -708,7 +924,7 @@ func (x *DocumentRequestSetStatusResponse) String() string {
 func (*DocumentRequestSetStatusResponse) ProtoMessage() {}
 
 func (x *DocumentRequestSetStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[14]
+	mi := &file_file_service_file_service_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -721,7 +937,7 @@ func (x *DocumentRequestSetStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DocumentRequestSetStatusResponse.ProtoReflect.Descriptor instead.
 func (*DocumentRequestSetStatusResponse) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{14}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *DocumentRequestSetStatusResponse) GetRequest() *entity.DocumentRequest {
@@ -760,7 +976,20 @@ const file_file_service_file_service_proto_rawDesc = "" +
 	"\x17DownloadDocumentRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"?\n" +
 	"\x18DownloadDocumentResponse\x12#\n" +
-	"\rchunk_content\x18\x01 \x01(\fR\fchunkContent\"p\n" +
+	"\rchunk_content\x18\x01 \x01(\fR\fchunkContent\"y\n" +
+	"\x1cTestImageSaveInternalRequest\x12\"\n" +
+	"\rowner_user_id\x18\x01 \x01(\x03R\vownerUserId\x12\x1b\n" +
+	"\tfile_name\x18\x02 \x01(\tR\bfileName\x12\x18\n" +
+	"\acontent\x18\x03 \x01(\fR\acontent\";\n" +
+	"\x1eTestImagesFetchInternalRequest\x12\x19\n" +
+	"\bfile_ids\x18\x01 \x03(\x03R\afileIds\"_\n" +
+	"\x1fTestImagesFetchInternalResponse\x12<\n" +
+	"\x06images\x18\x01 \x03(\v2$.contract.file.service.TestImageDataR\x06images\"\x83\x01\n" +
+	"\rTestImageData\x12\x17\n" +
+	"\afile_id\x18\x01 \x01(\x03R\x06fileId\x12\x1b\n" +
+	"\tmime_type\x18\x02 \x01(\tR\bmimeType\x12\x18\n" +
+	"\acontent\x18\x03 \x01(\fR\acontent\x12\"\n" +
+	"\rowner_user_id\x18\x04 \x01(\x03R\vownerUserId\"p\n" +
 	"\x1cDocumentRequestCreateRequest\x124\n" +
 	"\x04type\x18\x01 \x01(\x0e2 .contract.file.enum.DocumentTypeR\x04type\x12\x1a\n" +
 	"\bquantity\x18\x02 \x01(\x05R\bquantity\"`\n" +
@@ -774,7 +1003,8 @@ const file_file_service_file_service_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12A\n" +
 	"\x06status\x18\x02 \x01(\x0e2).contract.file.enum.DocumentRequestStatusR\x06status\"c\n" +
 	" DocumentRequestSetStatusResponse\x12?\n" +
-	"\arequest\x18\x01 \x01(\v2%.contract.file.entity.DocumentRequestR\arequest2\xaf\b\n" +
+	"\arequest\x18\x01 \x01(\v2%.contract.file.entity.DocumentRequestR\arequest2\xb9\n" +
+	"\n" +
 	"\vFileService\x12s\n" +
 	"\x10GenerateDocument\x12..contract.file.service.GenerateDocumentRequest\x1a/.contract.file.service.GenerateDocumentResponse\x12\x93\x01\n" +
 	" GenerateTemplateDocumentInternal\x12>.contract.file.service.GenerateTemplateDocumentInternalRequest\x1a/.contract.file.service.GenerateDocumentResponse\x12y\n" +
@@ -783,7 +1013,9 @@ const file_file_service_file_service_proto_rawDesc = "" +
 	"\x15DocumentRequestCreate\x123.contract.file.service.DocumentRequestCreateRequest\x1a4.contract.file.service.DocumentRequestCreateResponse\x12\x87\x01\n" +
 	"\x18DocumentRequestFetchMine\x126.contract.file.service.DocumentRequestFetchMineRequest\x1a3.contract.file.service.DocumentRequestFetchResponse\x12\x85\x01\n" +
 	"\x17DocumentRequestFetchAll\x125.contract.file.service.DocumentRequestFetchAllRequest\x1a3.contract.file.service.DocumentRequestFetchResponse\x12\x8b\x01\n" +
-	"\x18DocumentRequestSetStatus\x126.contract.file.service.DocumentRequestSetStatusRequest\x1a7.contract.file.service.DocumentRequestSetStatusResponseB\xc0\x01\n" +
+	"\x18DocumentRequestSetStatus\x126.contract.file.service.DocumentRequestSetStatusRequest\x1a7.contract.file.service.DocumentRequestSetStatusResponse\x12}\n" +
+	"\x15TestImageSaveInternal\x123.contract.file.service.TestImageSaveInternalRequest\x1a/.contract.file.service.GenerateDocumentResponse\x12\x88\x01\n" +
+	"\x17TestImagesFetchInternal\x125.contract.file.service.TestImagesFetchInternalRequest\x1a6.contract.file.service.TestImagesFetchInternalResponseB\xc0\x01\n" +
 	"\x19com.contract.file.serviceB\x10FileServiceProtoP\x01Z\x1bfesmu/contract/file/service\xa2\x02\x03CFS\xaa\x02\x15Contract.File.Service\xca\x02\x15Contract\\File\\Service\xe2\x02!Contract\\File\\Service\\GPBMetadata\xea\x02\x17Contract::File::Serviceb\x06proto3"
 
 var (
@@ -798,7 +1030,7 @@ func file_file_service_file_service_proto_rawDescGZIP() []byte {
 	return file_file_service_file_service_proto_rawDescData
 }
 
-var file_file_service_file_service_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_file_service_file_service_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_file_service_file_service_proto_goTypes = []any{
 	(*GenerateDocumentRequest)(nil),                 // 0: contract.file.service.GenerateDocumentRequest
 	(*GenerateDocumentResponse)(nil),                // 1: contract.file.service.GenerateDocumentResponse
@@ -808,52 +1040,61 @@ var file_file_service_file_service_proto_goTypes = []any{
 	(*FetchUserDocumentsResponse)(nil),              // 5: contract.file.service.FetchUserDocumentsResponse
 	(*DownloadDocumentRequest)(nil),                 // 6: contract.file.service.DownloadDocumentRequest
 	(*DownloadDocumentResponse)(nil),                // 7: contract.file.service.DownloadDocumentResponse
-	(*DocumentRequestCreateRequest)(nil),            // 8: contract.file.service.DocumentRequestCreateRequest
-	(*DocumentRequestCreateResponse)(nil),           // 9: contract.file.service.DocumentRequestCreateResponse
-	(*DocumentRequestFetchMineRequest)(nil),         // 10: contract.file.service.DocumentRequestFetchMineRequest
-	(*DocumentRequestFetchAllRequest)(nil),          // 11: contract.file.service.DocumentRequestFetchAllRequest
-	(*DocumentRequestFetchResponse)(nil),            // 12: contract.file.service.DocumentRequestFetchResponse
-	(*DocumentRequestSetStatusRequest)(nil),         // 13: contract.file.service.DocumentRequestSetStatusRequest
-	(*DocumentRequestSetStatusResponse)(nil),        // 14: contract.file.service.DocumentRequestSetStatusResponse
-	nil,                                             // 15: contract.file.service.GenerateTemplateDocumentInternalRequest.FieldsEntry
-	(enum.DocumentType)(0),                          // 16: contract.file.enum.DocumentType
-	(*entity.File)(nil),                             // 17: contract.file.entity.File
-	(*entity.DocumentRequest)(nil),                  // 18: contract.file.entity.DocumentRequest
-	(enum.DocumentRequestStatus)(0),                 // 19: contract.file.enum.DocumentRequestStatus
+	(*TestImageSaveInternalRequest)(nil),            // 8: contract.file.service.TestImageSaveInternalRequest
+	(*TestImagesFetchInternalRequest)(nil),          // 9: contract.file.service.TestImagesFetchInternalRequest
+	(*TestImagesFetchInternalResponse)(nil),         // 10: contract.file.service.TestImagesFetchInternalResponse
+	(*TestImageData)(nil),                           // 11: contract.file.service.TestImageData
+	(*DocumentRequestCreateRequest)(nil),            // 12: contract.file.service.DocumentRequestCreateRequest
+	(*DocumentRequestCreateResponse)(nil),           // 13: contract.file.service.DocumentRequestCreateResponse
+	(*DocumentRequestFetchMineRequest)(nil),         // 14: contract.file.service.DocumentRequestFetchMineRequest
+	(*DocumentRequestFetchAllRequest)(nil),          // 15: contract.file.service.DocumentRequestFetchAllRequest
+	(*DocumentRequestFetchResponse)(nil),            // 16: contract.file.service.DocumentRequestFetchResponse
+	(*DocumentRequestSetStatusRequest)(nil),         // 17: contract.file.service.DocumentRequestSetStatusRequest
+	(*DocumentRequestSetStatusResponse)(nil),        // 18: contract.file.service.DocumentRequestSetStatusResponse
+	nil,                                             // 19: contract.file.service.GenerateTemplateDocumentInternalRequest.FieldsEntry
+	(enum.DocumentType)(0),                          // 20: contract.file.enum.DocumentType
+	(*entity.File)(nil),                             // 21: contract.file.entity.File
+	(*entity.DocumentRequest)(nil),                  // 22: contract.file.entity.DocumentRequest
+	(enum.DocumentRequestStatus)(0),                 // 23: contract.file.enum.DocumentRequestStatus
 }
 var file_file_service_file_service_proto_depIdxs = []int32{
-	16, // 0: contract.file.service.GenerateDocumentRequest.type:type_name -> contract.file.enum.DocumentType
-	17, // 1: contract.file.service.GenerateDocumentResponse.file:type_name -> contract.file.entity.File
-	16, // 2: contract.file.service.GenerateTemplateDocumentInternalRequest.type:type_name -> contract.file.enum.DocumentType
-	15, // 3: contract.file.service.GenerateTemplateDocumentInternalRequest.fields:type_name -> contract.file.service.GenerateTemplateDocumentInternalRequest.FieldsEntry
+	20, // 0: contract.file.service.GenerateDocumentRequest.type:type_name -> contract.file.enum.DocumentType
+	21, // 1: contract.file.service.GenerateDocumentResponse.file:type_name -> contract.file.entity.File
+	20, // 2: contract.file.service.GenerateTemplateDocumentInternalRequest.type:type_name -> contract.file.enum.DocumentType
+	19, // 3: contract.file.service.GenerateTemplateDocumentInternalRequest.fields:type_name -> contract.file.service.GenerateTemplateDocumentInternalRequest.FieldsEntry
 	2,  // 4: contract.file.service.GenerateTemplateDocumentInternalRequest.rows:type_name -> contract.file.service.TemplateDocumentRow
-	17, // 5: contract.file.service.FetchUserDocumentsResponse.files:type_name -> contract.file.entity.File
-	16, // 6: contract.file.service.DocumentRequestCreateRequest.type:type_name -> contract.file.enum.DocumentType
-	18, // 7: contract.file.service.DocumentRequestCreateResponse.request:type_name -> contract.file.entity.DocumentRequest
-	18, // 8: contract.file.service.DocumentRequestFetchResponse.requests:type_name -> contract.file.entity.DocumentRequest
-	19, // 9: contract.file.service.DocumentRequestSetStatusRequest.status:type_name -> contract.file.enum.DocumentRequestStatus
-	18, // 10: contract.file.service.DocumentRequestSetStatusResponse.request:type_name -> contract.file.entity.DocumentRequest
-	0,  // 11: contract.file.service.FileService.GenerateDocument:input_type -> contract.file.service.GenerateDocumentRequest
-	3,  // 12: contract.file.service.FileService.GenerateTemplateDocumentInternal:input_type -> contract.file.service.GenerateTemplateDocumentInternalRequest
-	4,  // 13: contract.file.service.FileService.FetchUserDocuments:input_type -> contract.file.service.FetchUserDocumentsRequest
-	6,  // 14: contract.file.service.FileService.DownloadDocument:input_type -> contract.file.service.DownloadDocumentRequest
-	8,  // 15: contract.file.service.FileService.DocumentRequestCreate:input_type -> contract.file.service.DocumentRequestCreateRequest
-	10, // 16: contract.file.service.FileService.DocumentRequestFetchMine:input_type -> contract.file.service.DocumentRequestFetchMineRequest
-	11, // 17: contract.file.service.FileService.DocumentRequestFetchAll:input_type -> contract.file.service.DocumentRequestFetchAllRequest
-	13, // 18: contract.file.service.FileService.DocumentRequestSetStatus:input_type -> contract.file.service.DocumentRequestSetStatusRequest
-	1,  // 19: contract.file.service.FileService.GenerateDocument:output_type -> contract.file.service.GenerateDocumentResponse
-	1,  // 20: contract.file.service.FileService.GenerateTemplateDocumentInternal:output_type -> contract.file.service.GenerateDocumentResponse
-	5,  // 21: contract.file.service.FileService.FetchUserDocuments:output_type -> contract.file.service.FetchUserDocumentsResponse
-	7,  // 22: contract.file.service.FileService.DownloadDocument:output_type -> contract.file.service.DownloadDocumentResponse
-	9,  // 23: contract.file.service.FileService.DocumentRequestCreate:output_type -> contract.file.service.DocumentRequestCreateResponse
-	12, // 24: contract.file.service.FileService.DocumentRequestFetchMine:output_type -> contract.file.service.DocumentRequestFetchResponse
-	12, // 25: contract.file.service.FileService.DocumentRequestFetchAll:output_type -> contract.file.service.DocumentRequestFetchResponse
-	14, // 26: contract.file.service.FileService.DocumentRequestSetStatus:output_type -> contract.file.service.DocumentRequestSetStatusResponse
-	19, // [19:27] is the sub-list for method output_type
-	11, // [11:19] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	21, // 5: contract.file.service.FetchUserDocumentsResponse.files:type_name -> contract.file.entity.File
+	11, // 6: contract.file.service.TestImagesFetchInternalResponse.images:type_name -> contract.file.service.TestImageData
+	20, // 7: contract.file.service.DocumentRequestCreateRequest.type:type_name -> contract.file.enum.DocumentType
+	22, // 8: contract.file.service.DocumentRequestCreateResponse.request:type_name -> contract.file.entity.DocumentRequest
+	22, // 9: contract.file.service.DocumentRequestFetchResponse.requests:type_name -> contract.file.entity.DocumentRequest
+	23, // 10: contract.file.service.DocumentRequestSetStatusRequest.status:type_name -> contract.file.enum.DocumentRequestStatus
+	22, // 11: contract.file.service.DocumentRequestSetStatusResponse.request:type_name -> contract.file.entity.DocumentRequest
+	0,  // 12: contract.file.service.FileService.GenerateDocument:input_type -> contract.file.service.GenerateDocumentRequest
+	3,  // 13: contract.file.service.FileService.GenerateTemplateDocumentInternal:input_type -> contract.file.service.GenerateTemplateDocumentInternalRequest
+	4,  // 14: contract.file.service.FileService.FetchUserDocuments:input_type -> contract.file.service.FetchUserDocumentsRequest
+	6,  // 15: contract.file.service.FileService.DownloadDocument:input_type -> contract.file.service.DownloadDocumentRequest
+	12, // 16: contract.file.service.FileService.DocumentRequestCreate:input_type -> contract.file.service.DocumentRequestCreateRequest
+	14, // 17: contract.file.service.FileService.DocumentRequestFetchMine:input_type -> contract.file.service.DocumentRequestFetchMineRequest
+	15, // 18: contract.file.service.FileService.DocumentRequestFetchAll:input_type -> contract.file.service.DocumentRequestFetchAllRequest
+	17, // 19: contract.file.service.FileService.DocumentRequestSetStatus:input_type -> contract.file.service.DocumentRequestSetStatusRequest
+	8,  // 20: contract.file.service.FileService.TestImageSaveInternal:input_type -> contract.file.service.TestImageSaveInternalRequest
+	9,  // 21: contract.file.service.FileService.TestImagesFetchInternal:input_type -> contract.file.service.TestImagesFetchInternalRequest
+	1,  // 22: contract.file.service.FileService.GenerateDocument:output_type -> contract.file.service.GenerateDocumentResponse
+	1,  // 23: contract.file.service.FileService.GenerateTemplateDocumentInternal:output_type -> contract.file.service.GenerateDocumentResponse
+	5,  // 24: contract.file.service.FileService.FetchUserDocuments:output_type -> contract.file.service.FetchUserDocumentsResponse
+	7,  // 25: contract.file.service.FileService.DownloadDocument:output_type -> contract.file.service.DownloadDocumentResponse
+	13, // 26: contract.file.service.FileService.DocumentRequestCreate:output_type -> contract.file.service.DocumentRequestCreateResponse
+	16, // 27: contract.file.service.FileService.DocumentRequestFetchMine:output_type -> contract.file.service.DocumentRequestFetchResponse
+	16, // 28: contract.file.service.FileService.DocumentRequestFetchAll:output_type -> contract.file.service.DocumentRequestFetchResponse
+	18, // 29: contract.file.service.FileService.DocumentRequestSetStatus:output_type -> contract.file.service.DocumentRequestSetStatusResponse
+	1,  // 30: contract.file.service.FileService.TestImageSaveInternal:output_type -> contract.file.service.GenerateDocumentResponse
+	10, // 31: contract.file.service.FileService.TestImagesFetchInternal:output_type -> contract.file.service.TestImagesFetchInternalResponse
+	22, // [22:32] is the sub-list for method output_type
+	12, // [12:22] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_file_service_file_service_proto_init() }
@@ -867,7 +1108,7 @@ func file_file_service_file_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_file_service_file_service_proto_rawDesc), len(file_file_service_file_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

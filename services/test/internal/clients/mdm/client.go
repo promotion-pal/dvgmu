@@ -3,6 +3,7 @@ package mdmclient
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -43,6 +44,58 @@ func (c *Client) MDMCheckPermission(ctx context.Context, userID int64, required 
 		}
 	}
 	return utils.ErrPermissionDenied
+}
+
+// MDMTeachingSectorIDs resolves the employee's appointments to sectors in the
+// seeded teaching department. These IDs define the current-control bank scope.
+func (c *Client) MDMTeachingSectorIDs(ctx context.Context, userID int64) ([]int64, error) {
+	if userID <= 0 {
+		return nil, utils.ErrUserIDRequired
+	}
+	employeeRequest := connect.NewRequest(&mdmservice.EmployeeFetchByUserIDRequest{UserId: userID})
+	c.addIdentity(employeeRequest.Header(), userID)
+	employeeResponse, err := c.client.EmployeeFetchByUserID(ctx, employeeRequest)
+	if err != nil {
+		return nil, fmt.Errorf("fetch MDM employee appointments for user %d: %w", userID, err)
+	}
+	employee := employeeResponse.Msg.GetEmployee()
+	if employee == nil || len(employee.GetAppointments()) == 0 {
+		return nil, utils.ErrPermissionDenied
+	}
+	appointmentPositions := make(map[int64]struct{}, len(employee.GetAppointments()))
+	for _, appointment := range employee.GetAppointments() {
+		if appointment.GetPositionId() > 0 {
+			appointmentPositions[appointment.GetPositionId()] = struct{}{}
+		}
+	}
+	organizationRequest := connect.NewRequest(&mdmservice.EmployeeOrganizationFetchRequest{})
+	c.addIdentity(organizationRequest.Header(), userID)
+	organizationResponse, err := c.client.EmployeeOrganizationFetch(ctx, organizationRequest)
+	if err != nil {
+		return nil, fmt.Errorf("fetch MDM employee organization for user %d: %w", userID, err)
+	}
+	sectorIDs := make(map[int64]struct{})
+	for _, department := range organizationResponse.Msg.GetDepartments() {
+		if strings.TrimSpace(department.GetName()) != "Образование (кафедры)" {
+			continue
+		}
+		for _, sector := range department.GetSectors() {
+			for _, position := range sector.GetPositions() {
+				if _, assigned := appointmentPositions[position.GetId()]; assigned && sector.GetId() > 0 {
+					sectorIDs[sector.GetId()] = struct{}{}
+				}
+			}
+		}
+	}
+	if len(sectorIDs) == 0 {
+		return nil, utils.ErrPermissionDenied
+	}
+	result := make([]int64, 0, len(sectorIDs))
+	for id := range sectorIDs {
+		result = append(result, id)
+	}
+	sort.Slice(result, func(i, j int) bool { return result[i] < result[j] })
+	return result, nil
 }
 
 func (c *Client) MDMStudentProfile(ctx context.Context, userID int64) (string, int32, int32, error) {

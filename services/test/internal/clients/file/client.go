@@ -1,13 +1,15 @@
 package fileclient
 
 import (
-	"connectrpc.com/connect"
 	"context"
+	"fmt"
+
+	"connectrpc.com/connect"
+	"dvgmu/test/internal/domain/models"
 	fileentity "fesmu/contract/file/entity"
 	fileenum "fesmu/contract/file/enum"
 	filepb "fesmu/contract/file/service"
 	fileconnect "fesmu/contract/file/service/serviceconnect"
-	"fmt"
 )
 
 type Client struct {
@@ -38,4 +40,42 @@ func (c *Client) GenerateTemplateDocument(ctx context.Context, userID int64, kin
 		return nil, fmt.Errorf("Files service returned no document")
 	}
 	return response.Msg.GetFile(), nil
+}
+
+func (c *Client) SaveTestImage(ctx context.Context, ownerID int64, filename string, content []byte) (*fileentity.File, error) {
+	if c.token == "" {
+		return nil, fmt.Errorf("internal Files service token is not configured")
+	}
+	request := connect.NewRequest(&filepb.TestImageSaveInternalRequest{OwnerUserId: ownerID, FileName: filename, Content: content})
+	request.Header().Set("X-Internal-Service-Token", c.token)
+	response, err := c.client.TestImageSaveInternal(ctx, request)
+	if err != nil {
+		return nil, fmt.Errorf("save test image in Files: %w", err)
+	}
+	if response.Msg.GetFile() == nil {
+		return nil, fmt.Errorf("Files service returned no image")
+	}
+	return response.Msg.GetFile(), nil
+}
+
+func (c *Client) FetchTestImages(ctx context.Context, ids []int64) ([]models.TestImage, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	if c.token == "" {
+		return nil, fmt.Errorf("internal Files service token is not configured")
+	}
+	request := connect.NewRequest(&filepb.TestImagesFetchInternalRequest{FileIds: ids})
+	request.Header().Set("X-Internal-Service-Token", c.token)
+	response, err := c.client.TestImagesFetchInternal(ctx, request)
+	if err != nil {
+		return nil, fmt.Errorf("fetch test images from Files: %w", err)
+	}
+	images := make([]models.TestImage, 0, len(response.Msg.GetImages()))
+	for _, item := range response.Msg.GetImages() {
+		if item != nil {
+			images = append(images, models.TestImage{FileID: item.GetFileId(), OwnerUserID: item.GetOwnerUserId(), MIME: item.GetMimeType(), Content: item.GetContent()})
+		}
+	}
+	return images, nil
 }

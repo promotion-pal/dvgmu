@@ -1,9 +1,16 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	_ "golang.org/x/image/webp"
+	"image"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
 	"io/fs"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -149,8 +156,128 @@ func (s *Service) save(ctx context.Context, userID int64, kind fileenum.Document
 	}
 	return item, nil
 }
+
+// SaveImportSource stores a validated import file through the same metadata
+// and filesystem path used by generated test documents.
+func (s *Service) SaveImportSource(ctx context.Context, userID int64, name string, content []byte) (*models.File, error) {
+	if userID <= 0 {
+		return nil, fmt.Errorf("invalid import owner user_id")
+	}
+	if len(content) == 0 || len(content) > 20<<20 {
+		return nil, fmt.Errorf("import file size is outside the allowed range")
+	}
+	name = filepath.Base(strings.TrimSpace(name))
+	if name == "." || name == "" || len(name) > 255 {
+		return nil, fmt.Errorf("import file name is invalid")
+	}
+	var mime string
+	switch strings.ToLower(filepath.Ext(filepath.Base(name))) {
+	case ".xlsx":
+		mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+	case ".csv":
+		mime = "text/csv; charset=utf-8"
+	case ".tsv":
+		mime = "text/tab-separated-values; charset=utf-8"
+	default:
+		return nil, fmt.Errorf("unsupported import file format")
+	}
+	return s.save(ctx, userID, fileenum.DocumentType_DOCUMENT_TYPE_USER_IMPORT_SOURCE, name, mime, content)
+}
+
+func (s *Service) SaveTestImage(ctx context.Context, userID int64, name string, content []byte) (*models.File, error) {
+	if userID <= 0 || len(content) == 0 || len(content) > 5<<20 {
+		return nil, fmt.Errorf("invalid test image owner or size")
+	}
+	name = filepath.Base(strings.TrimSpace(name))
+	if name == "." || name == "" || len(name) > 255 {
+		return nil, fmt.Errorf("invalid test image name")
+	}
+	mime := http.DetectContentType(content)
+	allowed := map[string]bool{"image/jpeg": true, "image/png": true, "image/gif": true, "image/webp": true}
+	if !allowed[mime] {
+		return nil, fmt.Errorf("unsupported image content; use JPEG, PNG, or GIF")
+	}
+	config, _, err := image.DecodeConfig(bytes.NewReader(content))
+	if err != nil || config.Width < 1 || config.Height < 1 || config.Width > 8192 || config.Height > 8192 || int64(config.Width)*int64(config.Height) > 25_000_000 {
+		return nil, fmt.Errorf("invalid image or image dimensions exceed the allowed limit")
+	}
+	switch strings.ToLower(filepath.Ext(name)) {
+	case ".jpg", ".jpeg":
+		if mime != "image/jpeg" {
+			return nil, fmt.Errorf("image extension does not match content")
+		}
+	case ".png":
+		if mime != "image/png" {
+			return nil, fmt.Errorf("image extension does not match content")
+		}
+	case ".gif":
+		if mime != "image/gif" {
+			return nil, fmt.Errorf("image extension does not match content")
+		}
+	case ".webp":
+		if mime != "image/webp" {
+			return nil, fmt.Errorf("image extension does not match content")
+		}
+	default:
+		return nil, fmt.Errorf("unsupported image extension")
+	}
+	return s.save(ctx, userID, fileenum.DocumentType_DOCUMENT_TYPE_TEST_IMAGE, name, mime, content)
+}
+
+func (s *Service) FetchTestImages(ctx context.Context, ids []int64) ([]TestImageData, error) {
+	if len(ids) == 0 || len(ids) > 500 {
+		return nil, fmt.Errorf("invalid test image count")
+	}
+	images := make([]TestImageData, 0, len(ids))
+	total := 0
+	seen := make(map[int64]bool, len(ids))
+	for _, id := range ids {
+		if id <= 0 || seen[id] {
+			return nil, fmt.Errorf("invalid or duplicate test image id")
+		}
+		seen[id] = true
+		item, err := s.repo.FetchByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if item == nil || item.Type != fileenum.DocumentType_DOCUMENT_TYPE_TEST_IMAGE {
+			return nil, fmt.Errorf("test image not found")
+		}
+		if item.FileSize <= 0 || item.FileSize > 5<<20 {
+			return nil, fmt.Errorf("stored test image exceeds the size limit")
+		}
+		_, content, err := s.Download(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		total += len(content)
+		if total > 20<<20 {
+			return nil, fmt.Errorf("test images exceed the transfer size limit")
+		}
+		images = append(images, TestImageData{FileID: id, OwnerUserID: item.UserID, MimeType: item.MimeType, Content: content})
+	}
+	return images, nil
+}
+
+type TestImageData struct {
+	FileID      int64
+	OwnerUserID int64
+	MimeType    string
+	Content     []byte
+}
+
 func (s *Service) Fetch(ctx context.Context, id int64) ([]models.File, error) {
-	return s.repo.FetchByUser(ctx, id)
+	items, err := s.repo.FetchByUser(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	visible := items[:0]
+	for _, item := range items {
+		if item.Type != fileenum.DocumentType_DOCUMENT_TYPE_TEST_IMAGE && item.Type != fileenum.DocumentType_DOCUMENT_TYPE_USER_IMPORT_SOURCE {
+			visible = append(visible, item)
+		}
+	}
+	return visible, nil
 }
 func (s *Service) Download(ctx context.Context, id int64) (*models.File, []byte, error) {
 	item, err := s.repo.FetchByID(ctx, id)

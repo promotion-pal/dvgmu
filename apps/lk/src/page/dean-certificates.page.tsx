@@ -4,9 +4,10 @@ import { Link } from "react-router";
 import { DocumentRequestStatus, DocumentType } from "@fesmu/contract/file/enum/file.enum_pb";
 import type { DocumentRequest } from "@fesmu/contract/file/entity/file.entity_pb";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
-import { useUserProvider } from "@/features/provider/user.provider";
+import { useUserProvider } from "@/widgets/session";
 import { ROUTER } from "@/shared/config/path";
 import { Card } from "@/shared/ui/card";
+import { CommonWrapper } from "@/shared/components/common-wrapper";
 import { documentTitle, StatusPill } from "./my-document-requests.page";
 
 const certificates = [
@@ -61,12 +62,9 @@ export function DeanCertificatesPage() {
 
 
   return (
-    <main className="min-h-screen bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-9">
-      <div className="mx-auto w-full max-w-6xl space-y-5">
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div><p className="mb-1 text-sm font-medium text-blue-700">Деканат</p><h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Справки и ведомости</h1></div>
-          <span className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">2 бланка справок · 1 отчёт</span>
-        </header>
+    <CommonWrapper contentClassName="max-w-6xl" eyebrow="Деканат" title="Справки и ведомости" actions={
+      <span className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">2 бланка справок · 1 отчёт</span>
+    }>
 
         <div className="flex gap-2 border-b border-slate-200" role="tablist" aria-label="Раздел справок">
           <button type="button" role="tab" aria-selected={activeTab === "catalog"} onClick={() => setActiveTab("catalog")} className={`border-b-2 px-3 py-2 text-sm font-medium ${activeTab === "catalog" ? "border-blue-700 text-blue-800" : "border-transparent text-slate-500 hover:text-slate-800"}`}>Справки</button>
@@ -96,8 +94,7 @@ export function DeanCertificatesPage() {
           </section>
         </>}
 
-      </div>
-    </main>
+    </CommonWrapper>
   );
 }
 

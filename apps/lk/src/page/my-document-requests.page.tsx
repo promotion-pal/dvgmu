@@ -2,8 +2,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { FileText, RefreshCw, Send } from "lucide-react";
 import { DocumentRequestStatus, DocumentType } from "@fesmu/contract/file/enum/file.enum_pb";
 import type { DocumentRequest } from "@fesmu/contract/file/entity/file.entity_pb";
-import { useUserProvider } from "@/features/provider/user.provider";
+import { useUserProvider } from "@/widgets/session";
 import { Card } from "@/shared/ui/card";
+import { CommonWrapper } from "@/shared/components/common-wrapper";
 
 const documentTypes = [
   { type: DocumentType.STUDY_CERTIFICATE, title: "Справка об обучении" },
@@ -41,8 +42,7 @@ export function MyDocumentRequestsPage() {
     finally { setSaving(false); }
   }
 
-  return <main className="min-h-screen bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-9"><div className="mx-auto w-full max-w-5xl space-y-5">
-    <header><p className="mb-1 text-sm font-medium text-blue-700">Личный кабинет</p><h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Мои справки</h1></header>
+  return <CommonWrapper contentClassName="max-w-5xl" title="Мои справки" eyebrow="Личный кабинет">
     <Card className="gap-4 p-4 sm:p-5">
       <h2 className="m-0 text-base font-semibold text-slate-900">Новая заявка</h2>
       <form onSubmit={(event) => void submit(event)} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px_auto] sm:items-end">
@@ -66,7 +66,7 @@ export function MyDocumentRequestsPage() {
     <section><div className="mb-3 flex items-center justify-between gap-3"><h2 className="m-0 text-lg font-semibold text-slate-900">История заявок</h2><button onClick={() => void refresh()} disabled={loading} type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 disabled:opacity-50"><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />Обновить</button></div>
       {loading ? <Card className="p-5 text-sm text-slate-500">Загружаем…</Card> : requests.length === 0 ? <Card className="p-5 text-sm text-slate-500">Заявок пока нет.</Card> : <Card className="divide-y divide-slate-100 p-0">{requests.map((request) => <div key={request.id.toString()} className="flex flex-wrap items-center gap-3 px-4 py-3.5"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700"><FileText className="size-4" /></span><span className="min-w-0 flex-1"><strong className="block text-sm font-medium text-slate-900">{documentTitle(request.type)}</strong><span className="mt-0.5 block text-xs text-slate-500">{request.quantity} экз. · {formatDate(request.createdAt?.seconds)}</span></span><StatusPill status={request.status} /></div>)}</Card>}
     </section>
-  </div></main>;
+  </CommonWrapper>;
 }
 
 export function documentTitle(type: DocumentType) { return documentTypes.find((item) => item.type === type)?.title ?? "Документ"; }

@@ -3,7 +3,7 @@ import { BriefcaseBusiness, ExternalLink as ExternalLinkIcon, LifeBuoy as LifeBu
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
-import { DocImage } from "./doc-image";
+import { DocImage } from "./doc-image.ui";
 
 export interface DocEntry {
   id: string;

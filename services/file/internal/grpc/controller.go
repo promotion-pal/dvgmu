@@ -76,6 +76,32 @@ func (c *Controller) GenerateTemplateDocumentInternal(ctx context.Context, req *
 	return connect.NewResponse(&filepb.GenerateDocumentResponse{File: item.ToProto()}), nil
 }
 
+func (c *Controller) TestImageSaveInternal(ctx context.Context, req *connect.Request[filepb.TestImageSaveInternalRequest]) (*connect.Response[filepb.GenerateDocumentResponse], error) {
+	if c.internalToken == "" || subtle.ConstantTimeCompare([]byte(req.Header().Get("X-Internal-Service-Token")), []byte(c.internalToken)) != 1 {
+		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("internal service token required"))
+	}
+	item, err := c.svc.SaveTestImage(ctx, req.Msg.GetOwnerUserId(), req.Msg.GetFileName(), req.Msg.GetContent())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	return connect.NewResponse(&filepb.GenerateDocumentResponse{File: item.ToProto()}), nil
+}
+
+func (c *Controller) TestImagesFetchInternal(ctx context.Context, req *connect.Request[filepb.TestImagesFetchInternalRequest]) (*connect.Response[filepb.TestImagesFetchInternalResponse], error) {
+	if c.internalToken == "" || subtle.ConstantTimeCompare([]byte(req.Header().Get("X-Internal-Service-Token")), []byte(c.internalToken)) != 1 {
+		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("internal service token required"))
+	}
+	images, err := c.svc.FetchTestImages(ctx, req.Msg.GetFileIds())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	response := &filepb.TestImagesFetchInternalResponse{Images: make([]*filepb.TestImageData, 0, len(images))}
+	for _, item := range images {
+		response.Images = append(response.Images, &filepb.TestImageData{FileId: item.FileID, MimeType: item.MimeType, Content: item.Content, OwnerUserId: item.OwnerUserID})
+	}
+	return connect.NewResponse(response), nil
+}
+
 func (c *Controller) FetchUserDocuments(ctx context.Context, req *connect.Request[filepb.FetchUserDocumentsRequest]) (*connect.Response[filepb.FetchUserDocumentsResponse], error) {
 	actor, err := c.authorize(req.Header(), req.Msg.GetUserId(), false)
 	if err != nil {
@@ -106,7 +132,11 @@ func (c *Controller) DownloadDocument(ctx context.Context, req *connect.Request[
 		return connect.NewError(connect.CodeNotFound, errors.New("файл не найден"))
 	}
 	actor, _ := strconv.ParseInt(req.Header().Get("X-Authenticated-User-ID"), 10, 64)
-	if item.UserID != actor && !canManage(req.Header()) {
+	if item.Type == fileenum.DocumentType_DOCUMENT_TYPE_USER_IMPORT_SOURCE {
+		if item.UserID != actor {
+			return connect.NewError(connect.CodePermissionDenied, errors.New("исходный файл импорта доступен только загрузившему его администратору"))
+		}
+	} else if item.UserID != actor && !canManage(req.Header()) {
 		return connect.NewError(connect.CodePermissionDenied, errors.New("недостаточно прав для скачивания файла"))
 	}
 	for len(data) > 0 {

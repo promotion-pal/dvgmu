@@ -11,11 +11,13 @@ import (
 	"strings"
 	"time"
 
+	"connectrpc.com/connect"
 	authservice "dvgmu/auth"
 	mdmclient "dvgmu/auth/internal/clients/mdm"
 	"dvgmu/auth/internal/config"
 	"dvgmu/auth/internal/storage"
 	mdmenum "fesmu/contract/mdm/enum"
+	mdmservice "fesmu/contract/mdm/service"
 	"fesmu/contract/mdm/service/serviceconnect"
 	"github.com/pressly/goose/v3"
 	"golang.org/x/crypto/bcrypt"
@@ -81,8 +83,22 @@ func main() {
 		Email:        email,
 		PasswordHash: string(passwordHash),
 	}
-	if err := storage.NewIdentityStore(db).Upsert(context.Background(), identity); err != nil {
+	store := storage.NewIdentityStore(db)
+	if err := store.Upsert(context.Background(), identity); err != nil {
 		fatal(fmt.Errorf("сохранить учетные данные: %w", err))
+	}
+	request := connect.NewRequest(&mdmservice.StudentFetchByUserIDRequest{UserId: userID})
+	request.Header().Set("X-Internal-Service-Token", cfg.MDMInternalToken)
+	students, err := mdmRPC.StudentFetchByUserID(context.Background(), request)
+	if err != nil {
+		fatal(fmt.Errorf("получить зачетные книжки пользователя: %w", err))
+	}
+	aliases := make([]string, 0, len(students.Msg.GetStudents()))
+	for _, student := range students.Msg.GetStudents() {
+		aliases = append(aliases, student.GetRecordBook())
+	}
+	if err := store.ReplaceAliases(context.Background(), userID, aliases); err != nil {
+		fatal(fmt.Errorf("сохранить логины по зачетным книжкам: %w", err))
 	}
 	fmt.Printf("Данные для входа сохранены: MDM ID=%d, email=%s\n", userID, email)
 }

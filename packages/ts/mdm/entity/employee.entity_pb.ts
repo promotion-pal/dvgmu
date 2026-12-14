@@ -4,7 +4,7 @@
 
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
-import type { UserEmployeeDepartment, UserEmployeeStatus } from "../enum/user.enum_pb";
+import type { UserEmployeeStatus } from "../enum/user.enum_pb";
 import { file_mdm_enum_user_enum } from "../enum/user.enum_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file mdm/entity/employee.entity.proto.
  */
 export const file_mdm_entity_employee_entity: GenFile = /*@__PURE__*/
-  fileDesc("CiBtZG0vZW50aXR5L2VtcGxveWVlLmVudGl0eS5wcm90bxIPY29udHJhY3QuZW50aXR5IocCCghFbXBsb3llZRIKCgJpZBgBIAEoAxIPCgd1c2VyX2lkGAIgASgDEjkKCmRlcGFydG1lbnQYAyABKA4yJS5jb250cmFjdC5lbnVtLlVzZXJFbXBsb3llZURlcGFydG1lbnQSMQoGc3RhdHVzGAQgASgOMiEuY29udHJhY3QuZW51bS5Vc2VyRW1wbG95ZWVTdGF0dXMSEAoIcG9zaXRpb24YBSABKAkSLgoKY3JlYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCogEKE2NvbS5jb250cmFjdC5lbnRpdHlCE0VtcGxveWVlRW50aXR5UHJvdG9QAVoZZmVzbXUvY29udHJhY3QvbWRtL2VudGl0eaICA0NFWKoCD0NvbnRyYWN0LkVudGl0ecoCD0NvbnRyYWN0XEVudGl0eeICG0NvbnRyYWN0XEVudGl0eVxHUEJNZXRhZGF0YeoCEENvbnRyYWN0OjpFbnRpdHliBnByb3RvMw", [file_mdm_enum_user_enum, file_google_protobuf_timestamp]);
+  fileDesc("CiBtZG0vZW50aXR5L2VtcGxveWVlLmVudGl0eS5wcm90bxIPY29udHJhY3QuZW50aXR5IvYBCghFbXBsb3llZRIKCgJpZBgBIAEoAxIPCgd1c2VyX2lkGAIgASgDEjEKBnN0YXR1cxgDIAEoDjIhLmNvbnRyYWN0LmVudW0uVXNlckVtcGxveWVlU3RhdHVzEi4KCmNyZWF0ZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjoKDGFwcG9pbnRtZW50cxgGIAMoCzIkLmNvbnRyYWN0LmVudGl0eS5FbXBsb3llZUFwcG9pbnRtZW50Io8BChNFbXBsb3llZUFwcG9pbnRtZW50EgoKAmlkGAEgASgDEhMKC3Bvc2l0aW9uX2lkGAIgASgDEhAKCHdvcmtsb2FkGAMgASgBEhkKEWVtcGxveW1lbnRfc3RhdHVzGAQgASgJEhYKDnNvdXJjZV9kZXRhaWxzGAUgASgJEhIKCnNvdXJjZV9yb3cYBiABKAUiYAoSRW1wbG95ZWVEZXBhcnRtZW50EgoKAmlkGAEgASgDEgwKBG5hbWUYAiABKAkSMAoHc2VjdG9ycxgDIAMoCzIfLmNvbnRyYWN0LmVudGl0eS5FbXBsb3llZVNlY3RvciJ3Cg5FbXBsb3llZVNlY3RvchIKCgJpZBgBIAEoAxIVCg1kZXBhcnRtZW50X2lkGAIgASgDEgwKBG5hbWUYAyABKAkSNAoJcG9zaXRpb25zGAQgAygLMiEuY29udHJhY3QuZW50aXR5LkVtcGxveWVlUG9zaXRpb24iiwEKEEVtcGxveWVlUG9zaXRpb24SCgoCaWQYASABKAMSEQoJc2VjdG9yX2lkGAIgASgDEgwKBG5hbWUYAyABKAkSGAoQcGxhbm5lZF93b3JrbG9hZBgEIAEoARIXCg92YWNhbnRfd29ya2xvYWQYBSABKAESFwoPZmlsbGVkX3dvcmtsb2FkGAYgASgBQqIBChNjb20uY29udHJhY3QuZW50aXR5QhNFbXBsb3llZUVudGl0eVByb3RvUAFaGWZlc211L2NvbnRyYWN0L21kbS9lbnRpdHmiAgNDRViqAg9Db250cmFjdC5FbnRpdHnKAg9Db250cmFjdFxFbnRpdHniAhtDb250cmFjdFxFbnRpdHlcR1BCTWV0YWRhdGHqAhBDb250cmFjdDo6RW50aXR5YgZwcm90bzM", [file_mdm_enum_user_enum, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message contract.entity.Employee
@@ -31,29 +31,24 @@ export type Employee = Message<"contract.entity.Employee"> & {
   userId: bigint;
 
   /**
-   * @generated from field: contract.enum.UserEmployeeDepartment department = 3;
-   */
-  department: UserEmployeeDepartment;
-
-  /**
-   * @generated from field: contract.enum.UserEmployeeStatus status = 4;
+   * @generated from field: contract.enum.UserEmployeeStatus status = 3;
    */
   status: UserEmployeeStatus;
 
   /**
-   * @generated from field: string position = 5;
-   */
-  position: string;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp created_at = 6;
+   * @generated from field: google.protobuf.Timestamp created_at = 4;
    */
   createdAt?: Timestamp | undefined;
 
   /**
-   * @generated from field: google.protobuf.Timestamp updated_at = 7;
+   * @generated from field: google.protobuf.Timestamp updated_at = 5;
    */
   updatedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: repeated contract.entity.EmployeeAppointment appointments = 6;
+   */
+  appointments: EmployeeAppointment[];
 };
 
 /**
@@ -62,4 +57,147 @@ export type Employee = Message<"contract.entity.Employee"> & {
  */
 export const EmployeeSchema: GenMessage<Employee> = /*@__PURE__*/
   messageDesc(file_mdm_entity_employee_entity, 0);
+
+/**
+ * @generated from message contract.entity.EmployeeAppointment
+ */
+export type EmployeeAppointment = Message<"contract.entity.EmployeeAppointment"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: int64 position_id = 2;
+   */
+  positionId: bigint;
+
+  /**
+   * @generated from field: double workload = 3;
+   */
+  workload: number;
+
+  /**
+   * @generated from field: string employment_status = 4;
+   */
+  employmentStatus: string;
+
+  /**
+   * @generated from field: string source_details = 5;
+   */
+  sourceDetails: string;
+
+  /**
+   * @generated from field: int32 source_row = 6;
+   */
+  sourceRow: number;
+};
+
+/**
+ * Describes the message contract.entity.EmployeeAppointment.
+ * Use `create(EmployeeAppointmentSchema)` to create a new message.
+ */
+export const EmployeeAppointmentSchema: GenMessage<EmployeeAppointment> = /*@__PURE__*/
+  messageDesc(file_mdm_entity_employee_entity, 1);
+
+/**
+ * @generated from message contract.entity.EmployeeDepartment
+ */
+export type EmployeeDepartment = Message<"contract.entity.EmployeeDepartment"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: repeated contract.entity.EmployeeSector sectors = 3;
+   */
+  sectors: EmployeeSector[];
+};
+
+/**
+ * Describes the message contract.entity.EmployeeDepartment.
+ * Use `create(EmployeeDepartmentSchema)` to create a new message.
+ */
+export const EmployeeDepartmentSchema: GenMessage<EmployeeDepartment> = /*@__PURE__*/
+  messageDesc(file_mdm_entity_employee_entity, 2);
+
+/**
+ * @generated from message contract.entity.EmployeeSector
+ */
+export type EmployeeSector = Message<"contract.entity.EmployeeSector"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: int64 department_id = 2;
+   */
+  departmentId: bigint;
+
+  /**
+   * @generated from field: string name = 3;
+   */
+  name: string;
+
+  /**
+   * @generated from field: repeated contract.entity.EmployeePosition positions = 4;
+   */
+  positions: EmployeePosition[];
+};
+
+/**
+ * Describes the message contract.entity.EmployeeSector.
+ * Use `create(EmployeeSectorSchema)` to create a new message.
+ */
+export const EmployeeSectorSchema: GenMessage<EmployeeSector> = /*@__PURE__*/
+  messageDesc(file_mdm_entity_employee_entity, 3);
+
+/**
+ * @generated from message contract.entity.EmployeePosition
+ */
+export type EmployeePosition = Message<"contract.entity.EmployeePosition"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: int64 sector_id = 2;
+   */
+  sectorId: bigint;
+
+  /**
+   * @generated from field: string name = 3;
+   */
+  name: string;
+
+  /**
+   * @generated from field: double planned_workload = 4;
+   */
+  plannedWorkload: number;
+
+  /**
+   * @generated from field: double vacant_workload = 5;
+   */
+  vacantWorkload: number;
+
+  /**
+   * @generated from field: double filled_workload = 6;
+   */
+  filledWorkload: number;
+};
+
+/**
+ * Describes the message contract.entity.EmployeePosition.
+ * Use `create(EmployeePositionSchema)` to create a new message.
+ */
+export const EmployeePositionSchema: GenMessage<EmployeePosition> = /*@__PURE__*/
+  messageDesc(file_mdm_entity_employee_entity, 4);
 

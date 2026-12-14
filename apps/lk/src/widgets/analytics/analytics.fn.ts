@@ -1,27 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import type { Analytic } from "@fesmu/contract/analytics/entity/analytic.entity_pb";
-import { fetchAnalytics } from "./analytics.api";
+import { fetchAnalytics } from "@/widgets/analytics/analytics.api";
+import { useRemoteList } from "@/shared/lib/remote-list.fn";
 
 export function useAnalytics() {
-  const [analytics, setAnalytics] = useState<Analytic[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  const refetch = useCallback(async () => {
-    setLoading(true);
-    setError(false);
-    try {
-      setAnalytics(await fetchAnalytics());
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void refetch();
-  }, [refetch]);
+  const loadAnalytics = useCallback(() => fetchAnalytics(), []);
+  const { items: analytics, loading, error, reload: refetch } = useRemoteList<Analytic>(loadAnalytics);
 
   return { analytics, loading, error, refetch };
 }

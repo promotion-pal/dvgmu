@@ -98,6 +98,18 @@ const (
 	// UserServiceEmployeeUpsertProcedure is the fully-qualified name of the UserService's
 	// EmployeeUpsert RPC.
 	UserServiceEmployeeUpsertProcedure = "/contract.service.UserService/EmployeeUpsert"
+	// UserServiceEmployeeOrganizationFetchProcedure is the fully-qualified name of the UserService's
+	// EmployeeOrganizationFetch RPC.
+	UserServiceEmployeeOrganizationFetchProcedure = "/contract.service.UserService/EmployeeOrganizationFetch"
+	// UserServiceEmployeeDepartmentSaveProcedure is the fully-qualified name of the UserService's
+	// EmployeeDepartmentSave RPC.
+	UserServiceEmployeeDepartmentSaveProcedure = "/contract.service.UserService/EmployeeDepartmentSave"
+	// UserServiceEmployeeSectorSaveProcedure is the fully-qualified name of the UserService's
+	// EmployeeSectorSave RPC.
+	UserServiceEmployeeSectorSaveProcedure = "/contract.service.UserService/EmployeeSectorSave"
+	// UserServiceEmployeePositionSaveProcedure is the fully-qualified name of the UserService's
+	// EmployeePositionSave RPC.
+	UserServiceEmployeePositionSaveProcedure = "/contract.service.UserService/EmployeePositionSave"
 )
 
 // UserServiceClient is a client for the contract.service.UserService service.
@@ -125,6 +137,10 @@ type UserServiceClient interface {
 	DormitoryFetchByUserIDs(context.Context, *connect.Request[service.DormitoryFetchByUserIDsRequest]) (*connect.Response[service.DormitoryFetchByUserIDsResponse], error)
 	EmployeeFetchByUserID(context.Context, *connect.Request[service.EmployeeFetchByUserIDRequest]) (*connect.Response[service.EmployeeFetchByUserIDResponse], error)
 	EmployeeUpsert(context.Context, *connect.Request[service.EmployeeUpsertRequest]) (*connect.Response[service.EmployeeUpsertResponse], error)
+	EmployeeOrganizationFetch(context.Context, *connect.Request[service.EmployeeOrganizationFetchRequest]) (*connect.Response[service.EmployeeOrganizationFetchResponse], error)
+	EmployeeDepartmentSave(context.Context, *connect.Request[service.EmployeeDepartmentSaveRequest]) (*connect.Response[service.EmployeeDepartmentSaveResponse], error)
+	EmployeeSectorSave(context.Context, *connect.Request[service.EmployeeSectorSaveRequest]) (*connect.Response[service.EmployeeSectorSaveResponse], error)
+	EmployeePositionSave(context.Context, *connect.Request[service.EmployeePositionSaveRequest]) (*connect.Response[service.EmployeePositionSaveResponse], error)
 }
 
 // NewUserServiceClient constructs a client for the contract.service.UserService service. By
@@ -276,34 +292,62 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(userServiceMethods.ByName("EmployeeUpsert")),
 			connect.WithClientOptions(opts...),
 		),
+		employeeOrganizationFetch: connect.NewClient[service.EmployeeOrganizationFetchRequest, service.EmployeeOrganizationFetchResponse](
+			httpClient,
+			baseURL+UserServiceEmployeeOrganizationFetchProcedure,
+			connect.WithSchema(userServiceMethods.ByName("EmployeeOrganizationFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		employeeDepartmentSave: connect.NewClient[service.EmployeeDepartmentSaveRequest, service.EmployeeDepartmentSaveResponse](
+			httpClient,
+			baseURL+UserServiceEmployeeDepartmentSaveProcedure,
+			connect.WithSchema(userServiceMethods.ByName("EmployeeDepartmentSave")),
+			connect.WithClientOptions(opts...),
+		),
+		employeeSectorSave: connect.NewClient[service.EmployeeSectorSaveRequest, service.EmployeeSectorSaveResponse](
+			httpClient,
+			baseURL+UserServiceEmployeeSectorSaveProcedure,
+			connect.WithSchema(userServiceMethods.ByName("EmployeeSectorSave")),
+			connect.WithClientOptions(opts...),
+		),
+		employeePositionSave: connect.NewClient[service.EmployeePositionSaveRequest, service.EmployeePositionSaveResponse](
+			httpClient,
+			baseURL+UserServiceEmployeePositionSaveProcedure,
+			connect.WithSchema(userServiceMethods.ByName("EmployeePositionSave")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // userServiceClient implements UserServiceClient.
 type userServiceClient struct {
-	userFetch                *connect.Client[service.UserFetchRequest, service.UserFetchResponse]
-	userFetchByID            *connect.Client[service.UserFetchByIDRequest, service.UserFetchByIDResponse]
-	userFetchByIDs           *connect.Client[service.UserFetchByIDsRequest, service.UserFetchByIDsResponse]
-	userFullFetchByID        *connect.Client[service.UserFullFetchByIDRequest, service.UserFullFetchByIDResponse]
-	userSearch               *connect.Client[service.UserSearchRequest, service.UserSearchResponse]
-	studentDirectorySearch   *connect.Client[service.StudentDirectorySearchRequest, service.StudentDirectorySearchResponse]
-	studentGroupsList        *connect.Client[service.StudentGroupsListRequest, service.StudentGroupsListResponse]
-	studentGroupMembersList  *connect.Client[service.StudentGroupMembersListRequest, service.StudentGroupMembersListResponse]
-	userCreate               *connect.Client[service.UserCreateRequest, service.UserCreateResponse]
-	userUpdate               *connect.Client[service.UserUpdateRequest, service.UserUpdateResponse]
-	userRolesSet             *connect.Client[service.UserRolesSetRequest, service.UserRolesSetResponse]
-	userPermissionsSet       *connect.Client[service.UserPermissionsSetRequest, service.UserPermissionsSetResponse]
-	userPermissionGroupsSet  *connect.Client[service.UserPermissionGroupsSetRequest, service.UserPermissionGroupsSetResponse]
-	permissionGroupsFetch    *connect.Client[service.PermissionGroupsFetchRequest, service.PermissionGroupsFetchResponse]
-	permissionGroupSave      *connect.Client[service.PermissionGroupSaveRequest, service.PermissionGroupSaveResponse]
-	permissionGroupDelete    *connect.Client[service.PermissionGroupDeleteRequest, service.PermissionGroupDeleteResponse]
-	studentFetchByUserID     *connect.Client[service.StudentFetchByUserIDRequest, service.StudentFetchByUserIDResponse]
-	studentFetchByRecordBook *connect.Client[service.StudentFetchByRecordBookRequest, service.StudentFetchByRecordBookResponse]
-	studentUpsert            *connect.Client[service.StudentUpsertRequest, service.StudentUpsertResponse]
-	dormitoryUpsert          *connect.Client[service.DormitoryUpsertRequest, service.DormitoryUpsertResponse]
-	dormitoryFetchByUserIDs  *connect.Client[service.DormitoryFetchByUserIDsRequest, service.DormitoryFetchByUserIDsResponse]
-	employeeFetchByUserID    *connect.Client[service.EmployeeFetchByUserIDRequest, service.EmployeeFetchByUserIDResponse]
-	employeeUpsert           *connect.Client[service.EmployeeUpsertRequest, service.EmployeeUpsertResponse]
+	userFetch                 *connect.Client[service.UserFetchRequest, service.UserFetchResponse]
+	userFetchByID             *connect.Client[service.UserFetchByIDRequest, service.UserFetchByIDResponse]
+	userFetchByIDs            *connect.Client[service.UserFetchByIDsRequest, service.UserFetchByIDsResponse]
+	userFullFetchByID         *connect.Client[service.UserFullFetchByIDRequest, service.UserFullFetchByIDResponse]
+	userSearch                *connect.Client[service.UserSearchRequest, service.UserSearchResponse]
+	studentDirectorySearch    *connect.Client[service.StudentDirectorySearchRequest, service.StudentDirectorySearchResponse]
+	studentGroupsList         *connect.Client[service.StudentGroupsListRequest, service.StudentGroupsListResponse]
+	studentGroupMembersList   *connect.Client[service.StudentGroupMembersListRequest, service.StudentGroupMembersListResponse]
+	userCreate                *connect.Client[service.UserCreateRequest, service.UserCreateResponse]
+	userUpdate                *connect.Client[service.UserUpdateRequest, service.UserUpdateResponse]
+	userRolesSet              *connect.Client[service.UserRolesSetRequest, service.UserRolesSetResponse]
+	userPermissionsSet        *connect.Client[service.UserPermissionsSetRequest, service.UserPermissionsSetResponse]
+	userPermissionGroupsSet   *connect.Client[service.UserPermissionGroupsSetRequest, service.UserPermissionGroupsSetResponse]
+	permissionGroupsFetch     *connect.Client[service.PermissionGroupsFetchRequest, service.PermissionGroupsFetchResponse]
+	permissionGroupSave       *connect.Client[service.PermissionGroupSaveRequest, service.PermissionGroupSaveResponse]
+	permissionGroupDelete     *connect.Client[service.PermissionGroupDeleteRequest, service.PermissionGroupDeleteResponse]
+	studentFetchByUserID      *connect.Client[service.StudentFetchByUserIDRequest, service.StudentFetchByUserIDResponse]
+	studentFetchByRecordBook  *connect.Client[service.StudentFetchByRecordBookRequest, service.StudentFetchByRecordBookResponse]
+	studentUpsert             *connect.Client[service.StudentUpsertRequest, service.StudentUpsertResponse]
+	dormitoryUpsert           *connect.Client[service.DormitoryUpsertRequest, service.DormitoryUpsertResponse]
+	dormitoryFetchByUserIDs   *connect.Client[service.DormitoryFetchByUserIDsRequest, service.DormitoryFetchByUserIDsResponse]
+	employeeFetchByUserID     *connect.Client[service.EmployeeFetchByUserIDRequest, service.EmployeeFetchByUserIDResponse]
+	employeeUpsert            *connect.Client[service.EmployeeUpsertRequest, service.EmployeeUpsertResponse]
+	employeeOrganizationFetch *connect.Client[service.EmployeeOrganizationFetchRequest, service.EmployeeOrganizationFetchResponse]
+	employeeDepartmentSave    *connect.Client[service.EmployeeDepartmentSaveRequest, service.EmployeeDepartmentSaveResponse]
+	employeeSectorSave        *connect.Client[service.EmployeeSectorSaveRequest, service.EmployeeSectorSaveResponse]
+	employeePositionSave      *connect.Client[service.EmployeePositionSaveRequest, service.EmployeePositionSaveResponse]
 }
 
 // UserFetch calls contract.service.UserService.UserFetch.
@@ -421,6 +465,26 @@ func (c *userServiceClient) EmployeeUpsert(ctx context.Context, req *connect.Req
 	return c.employeeUpsert.CallUnary(ctx, req)
 }
 
+// EmployeeOrganizationFetch calls contract.service.UserService.EmployeeOrganizationFetch.
+func (c *userServiceClient) EmployeeOrganizationFetch(ctx context.Context, req *connect.Request[service.EmployeeOrganizationFetchRequest]) (*connect.Response[service.EmployeeOrganizationFetchResponse], error) {
+	return c.employeeOrganizationFetch.CallUnary(ctx, req)
+}
+
+// EmployeeDepartmentSave calls contract.service.UserService.EmployeeDepartmentSave.
+func (c *userServiceClient) EmployeeDepartmentSave(ctx context.Context, req *connect.Request[service.EmployeeDepartmentSaveRequest]) (*connect.Response[service.EmployeeDepartmentSaveResponse], error) {
+	return c.employeeDepartmentSave.CallUnary(ctx, req)
+}
+
+// EmployeeSectorSave calls contract.service.UserService.EmployeeSectorSave.
+func (c *userServiceClient) EmployeeSectorSave(ctx context.Context, req *connect.Request[service.EmployeeSectorSaveRequest]) (*connect.Response[service.EmployeeSectorSaveResponse], error) {
+	return c.employeeSectorSave.CallUnary(ctx, req)
+}
+
+// EmployeePositionSave calls contract.service.UserService.EmployeePositionSave.
+func (c *userServiceClient) EmployeePositionSave(ctx context.Context, req *connect.Request[service.EmployeePositionSaveRequest]) (*connect.Response[service.EmployeePositionSaveResponse], error) {
+	return c.employeePositionSave.CallUnary(ctx, req)
+}
+
 // UserServiceHandler is an implementation of the contract.service.UserService service.
 type UserServiceHandler interface {
 	UserFetch(context.Context, *connect.Request[service.UserFetchRequest]) (*connect.Response[service.UserFetchResponse], error)
@@ -446,6 +510,10 @@ type UserServiceHandler interface {
 	DormitoryFetchByUserIDs(context.Context, *connect.Request[service.DormitoryFetchByUserIDsRequest]) (*connect.Response[service.DormitoryFetchByUserIDsResponse], error)
 	EmployeeFetchByUserID(context.Context, *connect.Request[service.EmployeeFetchByUserIDRequest]) (*connect.Response[service.EmployeeFetchByUserIDResponse], error)
 	EmployeeUpsert(context.Context, *connect.Request[service.EmployeeUpsertRequest]) (*connect.Response[service.EmployeeUpsertResponse], error)
+	EmployeeOrganizationFetch(context.Context, *connect.Request[service.EmployeeOrganizationFetchRequest]) (*connect.Response[service.EmployeeOrganizationFetchResponse], error)
+	EmployeeDepartmentSave(context.Context, *connect.Request[service.EmployeeDepartmentSaveRequest]) (*connect.Response[service.EmployeeDepartmentSaveResponse], error)
+	EmployeeSectorSave(context.Context, *connect.Request[service.EmployeeSectorSaveRequest]) (*connect.Response[service.EmployeeSectorSaveResponse], error)
+	EmployeePositionSave(context.Context, *connect.Request[service.EmployeePositionSaveRequest]) (*connect.Response[service.EmployeePositionSaveResponse], error)
 }
 
 // NewUserServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -593,6 +661,30 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(userServiceMethods.ByName("EmployeeUpsert")),
 		connect.WithHandlerOptions(opts...),
 	)
+	userServiceEmployeeOrganizationFetchHandler := connect.NewUnaryHandler(
+		UserServiceEmployeeOrganizationFetchProcedure,
+		svc.EmployeeOrganizationFetch,
+		connect.WithSchema(userServiceMethods.ByName("EmployeeOrganizationFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceEmployeeDepartmentSaveHandler := connect.NewUnaryHandler(
+		UserServiceEmployeeDepartmentSaveProcedure,
+		svc.EmployeeDepartmentSave,
+		connect.WithSchema(userServiceMethods.ByName("EmployeeDepartmentSave")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceEmployeeSectorSaveHandler := connect.NewUnaryHandler(
+		UserServiceEmployeeSectorSaveProcedure,
+		svc.EmployeeSectorSave,
+		connect.WithSchema(userServiceMethods.ByName("EmployeeSectorSave")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceEmployeePositionSaveHandler := connect.NewUnaryHandler(
+		UserServiceEmployeePositionSaveProcedure,
+		svc.EmployeePositionSave,
+		connect.WithSchema(userServiceMethods.ByName("EmployeePositionSave")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.service.UserService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case UserServiceUserFetchProcedure:
@@ -641,6 +733,14 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 			userServiceEmployeeFetchByUserIDHandler.ServeHTTP(w, r)
 		case UserServiceEmployeeUpsertProcedure:
 			userServiceEmployeeUpsertHandler.ServeHTTP(w, r)
+		case UserServiceEmployeeOrganizationFetchProcedure:
+			userServiceEmployeeOrganizationFetchHandler.ServeHTTP(w, r)
+		case UserServiceEmployeeDepartmentSaveProcedure:
+			userServiceEmployeeDepartmentSaveHandler.ServeHTTP(w, r)
+		case UserServiceEmployeeSectorSaveProcedure:
+			userServiceEmployeeSectorSaveHandler.ServeHTTP(w, r)
+		case UserServiceEmployeePositionSaveProcedure:
+			userServiceEmployeePositionSaveHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -740,4 +840,20 @@ func (UnimplementedUserServiceHandler) EmployeeFetchByUserID(context.Context, *c
 
 func (UnimplementedUserServiceHandler) EmployeeUpsert(context.Context, *connect.Request[service.EmployeeUpsertRequest]) (*connect.Response[service.EmployeeUpsertResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.EmployeeUpsert is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) EmployeeOrganizationFetch(context.Context, *connect.Request[service.EmployeeOrganizationFetchRequest]) (*connect.Response[service.EmployeeOrganizationFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.EmployeeOrganizationFetch is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) EmployeeDepartmentSave(context.Context, *connect.Request[service.EmployeeDepartmentSaveRequest]) (*connect.Response[service.EmployeeDepartmentSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.EmployeeDepartmentSave is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) EmployeeSectorSave(context.Context, *connect.Request[service.EmployeeSectorSaveRequest]) (*connect.Response[service.EmployeeSectorSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.EmployeeSectorSave is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) EmployeePositionSave(context.Context, *connect.Request[service.EmployeePositionSaveRequest]) (*connect.Response[service.EmployeePositionSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.EmployeePositionSave is not implemented"))
 }

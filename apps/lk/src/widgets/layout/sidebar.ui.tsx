@@ -1,0 +1,359 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { NavLink, useLocation } from "react-router";
+import { AnimatePresence, domAnimation, LazyMotion, MotionConfig } from "motion/react";
+import * as m from "motion/react-m";
+import { ROUTER } from "@/shared/config/path";
+import { useUserProvider, userHasPermission } from "@/widgets/session";
+import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import {
+  BarChart3,
+  ClipboardCheck,
+  CircleHelp,
+  ClipboardList,
+  FileText,
+  House,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings2,
+  UserRound,
+  UsersRound,
+  X,
+} from "lucide-react";
+
+const navigation = [
+  { title: "Главная", icon: House, href: ROUTER.INDEX },
+  { title: "Мои задачи", icon: ClipboardList, href: ROUTER.TASKS },
+  { title: "Аналитика", icon: BarChart3, href: ROUTER.ANALYTICS },
+];
+
+const workspaceItems = [
+  { title: "Мои справки", icon: FileText, href: ROUTER.MY_DOCUMENT_REQUESTS },
+  { title: "Документы", icon: FileText, href: ROUTER.DOCUMENTS },
+];
+
+export function Sidebar({ children }: { children: ReactNode }) {
+  const { user, status } = useUserProvider();
+  const location = useLocation();
+  const logout = useUserProvider((state) => state.logout);
+  const canOpenTasks = userHasPermission(user, UserPermission.TASK_READ) || userHasPermission(user, UserPermission.TASK_CREATE);
+  const isStudent = user?.roles.includes(UserRole.STUDENT) === true;
+  const canApproveTestResults = userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE);
+  const canUseCurrentTesting = isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
+  const canUseExamTesting = isStudent || canApproveTestResults || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
+  const canViewDeanStudents = userHasPermission(user, UserPermission.DEAN_STUDENTS_VIEW);
+  const canManageUsers = user?.roles.includes(UserRole.ADMIN) ?? false;
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
+  const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
+  const isDesktopCollapsed = collapsed && !isMobile;
+  const sidebarWidth = isDesktopCollapsed ? 72 : isMobile ? Math.min(288, viewportWidth - 16) : 256;
+  const activeTestingCategory = new URLSearchParams(location.search).get("category");
+  const examPath = isStudent ? ROUTER.EXAM_ACCESS : ROUTER.EXAM_TEST;
+  const testingNavClass = (category: string) => {
+    const active = category === "exam"
+      ? location.pathname === examPath || location.pathname === ROUTER.EXAM_TEST || (location.pathname === ROUTER.TESTING && activeTestingCategory === "exam")
+      : location.pathname === ROUTER.TESTING && activeTestingCategory === category;
+    return `group flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${active ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`;
+  };
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const updateViewport = () => {
+      setIsMobile(media.matches);
+      setViewportWidth(window.innerWidth);
+      if (!media.matches) setMobileOpen(false);
+    };
+
+    media.addEventListener("change", updateViewport);
+    window.addEventListener("resize", updateViewport);
+    return () => {
+      media.removeEventListener("change", updateViewport);
+      window.removeEventListener("resize", updateViewport);
+    };
+  }, []);
+
+  return (
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion="user">
+        <div className="flex min-h-screen overflow-x-clip bg-slate-100">
+          <AnimatePresence>
+            {mobileOpen && (
+              <m.button
+                aria-label="Закрыть меню"
+                className="fixed inset-0 z-30 bg-slate-950/40 md:hidden"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                onClick={() => setMobileOpen(false)}
+              />
+            )}
+          </AnimatePresence>
+
+          <m.aside
+            aria-hidden={isMobile && !mobileOpen}
+            inert={isMobile && !mobileOpen}
+            className="fixed inset-y-0 left-0 z-40 flex h-screen flex-col border-r border-slate-200 bg-white md:sticky md:top-0 md:z-10"
+            initial={false}
+            animate={{
+              width: sidebarWidth,
+              x: isMobile && !mobileOpen ? -sidebarWidth - 2 : 0,
+              visibility: isMobile && !mobileOpen ? "hidden" : "visible",
+            }}
+            transition={{
+              width: { type: "spring", stiffness: 360, damping: 38 },
+              x: { type: "spring", stiffness: 360, damping: 38 },
+            }}
+          >
+            <header className={`relative flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-3 ${isDesktopCollapsed ? "md:justify-center md:px-0" : ""}`}>
+              <div className={`flex min-w-0 flex-1 items-center gap-3 p-1.5 text-left ${isDesktopCollapsed ? "md:flex-none md:justify-center md:gap-0 md:p-0" : ""}`}>
+                <span className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-blue-700">
+                  <img aria-hidden="true" alt="" src="/brand-mark.png" className="absolute size-16 max-w-none mix-blend-screen" />
+                </span>
+                <SidebarLabel collapsed={isDesktopCollapsed} className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-slate-900">ДВГМУ</span>
+                  <span className="block truncate text-xs text-slate-500">Личный кабинет</span>
+                </SidebarLabel>
+              </div>
+              <button
+                aria-label="Закрыть меню"
+                className="rounded-md p-2 text-slate-500 hover:bg-slate-100 md:hidden"
+                onClick={() => setMobileOpen(false)}
+                type="button"
+              >
+                <X className="size-4" />
+              </button>
+              {isDesktopCollapsed && (
+                <button
+                  aria-label="Развернуть меню"
+                  className="absolute -right-3 top-6 z-20 hidden size-6 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-slate-50 md:grid"
+                  onClick={() => setCollapsed(false)}
+                  title="Развернуть меню"
+                  type="button"
+                >
+                  <PanelLeftOpen className="size-3.5 shrink-0" />
+                </button>
+              )}
+              {!isDesktopCollapsed && (
+                <button
+                  aria-label="Свернуть меню"
+                  className="hidden shrink-0 rounded-md p-2 text-slate-500 hover:bg-slate-100 md:inline-flex"
+                  onClick={() => setCollapsed(true)}
+                  type="button"
+                >
+                  <PanelLeftClose className="size-4 shrink-0" />
+                </button>
+              )}
+            </header>
+
+            <nav aria-label="Основная навигация" className="flex-1 overflow-y-auto px-3 py-4">
+              <SidebarSection title="Платформа" collapsed={collapsed}>
+                {navigation.filter((item) => {
+                  if (item.href === ROUTER.TASKS) return canOpenTasks;
+                  return true;
+                }).map(({ title, icon: Icon, href }) => (
+                  <NavLink
+                    className={({ isActive }) => `group flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
+                    end
+                    to={href}
+                    key={title}
+                    onClick={() => setMobileOpen(false)}
+                    title={isDesktopCollapsed ? title : undefined}
+                  >
+                    <Icon aria-hidden="true" className="size-4 shrink-0" />
+                    <SidebarLabel collapsed={isDesktopCollapsed}>{title}</SidebarLabel>
+                  </NavLink>
+                ))}
+              </SidebarSection>
+
+              {(canUseCurrentTesting || canUseExamTesting) && <SidebarSection className="mt-7" title="Обучение" collapsed={collapsed}>
+                {canUseCurrentTesting && <NavLink className={testingNavClass("current")} end to={`${ROUTER.TESTING}?category=current`} onClick={() => setMobileOpen(false)} title={isDesktopCollapsed ? "Текущий контроль" : undefined}>
+                  <ClipboardList aria-hidden="true" className="size-4 shrink-0" /><SidebarLabel collapsed={isDesktopCollapsed}>Текущий контроль</SidebarLabel>
+                </NavLink>}
+                {canUseExamTesting && <NavLink className={testingNavClass("exam")} end to={examPath} onClick={() => setMobileOpen(false)} title={isDesktopCollapsed ? "Экзамены" : undefined}>
+                  <ClipboardCheck aria-hidden="true" className="size-4 shrink-0" /><SidebarLabel collapsed={isDesktopCollapsed}>Экзамены</SidebarLabel>
+                </NavLink>}
+              </SidebarSection>}
+
+              <SidebarSection className="mt-7" title="Общежитие" collapsed={collapsed}>
+                    <NavLink
+                      className={({ isActive }) => `flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
+                      end
+                      to={ROUTER.DORMITORY}
+                      onClick={() => setMobileOpen(false)}
+                      title={isDesktopCollapsed ? "Дежурство" : undefined}
+                    >
+                      <ClipboardList aria-hidden="true" className="size-4 shrink-0" />
+                      <SidebarLabel collapsed={isDesktopCollapsed}>Дежурство</SidebarLabel>
+                    </NavLink>
+                    <div className={`flex h-9 cursor-not-allowed items-center gap-3 rounded-md px-2.5 text-sm text-slate-400 ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`} title="Регистрация: скоро">
+                      <UsersRound aria-hidden="true" className="size-4 shrink-0" />
+                      <SidebarLabel collapsed={isDesktopCollapsed}>Регистрация</SidebarLabel>
+                      </div>
+              </SidebarSection>
+
+              {canViewDeanStudents && <SidebarSection className="mt-7" title="Деканат" collapsed={collapsed}>
+                <NavLink
+                  className={({ isActive }) => `flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
+                  end
+                  to={ROUTER.DEAN_CERTIFICATES}
+                  onClick={() => setMobileOpen(false)}
+                  title={isDesktopCollapsed ? "Справки" : undefined}
+                >
+                  <FileText aria-hidden="true" className="size-4 shrink-0" />
+                  <SidebarLabel collapsed={isDesktopCollapsed}>Справки</SidebarLabel>
+                </NavLink>
+                <NavLink
+                  className={({ isActive }) => `flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
+                  end
+                  to={ROUTER.DEAN_STUDENTS}
+                  onClick={() => setMobileOpen(false)}
+                  title={isDesktopCollapsed ? "Студенты" : undefined}
+                >
+                  <UsersRound aria-hidden="true" className="size-4 shrink-0" />
+                  <SidebarLabel collapsed={isDesktopCollapsed}>Студенты</SidebarLabel>
+                </NavLink>
+                <NavLink
+                  className={({ isActive }) => `flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
+                  end
+                  to={ROUTER.DEAN_EDUCATION}
+                  onClick={() => setMobileOpen(false)}
+                  title={isDesktopCollapsed ? "Ведомость" : undefined}
+                >
+                  <ClipboardCheck aria-hidden="true" className="size-4 shrink-0" />
+                  <SidebarLabel collapsed={isDesktopCollapsed}>Ведомость</SidebarLabel>
+                </NavLink>
+              </SidebarSection>}
+
+              {canManageUsers && (
+                <SidebarSection className="mt-7" title="Управление" collapsed={collapsed}>
+                  <NavLink
+                    className={({ isActive }) => `group flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
+                    end
+                    to={ROUTER.USERS}
+                    onClick={() => setMobileOpen(false)}
+                    title={isDesktopCollapsed ? "Пользователи" : undefined}
+                  >
+                    <UsersRound aria-hidden="true" className="size-4 shrink-0" />
+                    <SidebarLabel collapsed={isDesktopCollapsed}>Пользователи</SidebarLabel>
+                  </NavLink>
+                </SidebarSection>
+              )}
+
+              <SidebarSection className="mt-7" title="Рабочая область" collapsed={collapsed}>
+                {workspaceItems.map(({ title, icon: Icon, href }) => (
+                  <NavLink
+                    className={({ isActive }) => `flex h-9 w-full items-center gap-3 rounded-md px-2.5 text-left text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
+                    end
+                    to={href}
+                    key={title}
+                    title={isDesktopCollapsed ? title : undefined}
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    <Icon aria-hidden="true" className="size-4 shrink-0" />
+                    <SidebarLabel collapsed={isDesktopCollapsed}>{title}</SidebarLabel>
+                  </NavLink>
+                ))}
+              </SidebarSection>
+            </nav>
+
+            <footer className="shrink-0 border-t border-slate-100 p-3">
+              <NavLink
+                className={`flex min-h-12 min-w-0 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-2.5 py-2 hover:bg-slate-100 ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:border-0 md:bg-transparent md:px-0 md:hover:bg-transparent" : ""}`}
+                to={ROUTER.PROFILE}
+                title="Открыть профиль"
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-slate-600">
+                  <UserRound aria-hidden="true" className="size-4" />
+                </span>
+                <SidebarLabel collapsed={isDesktopCollapsed} className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-slate-800">
+                    {user ? `${user.firstName} ${user.lastName}` : status === "loading" ? "Загружаю профиль…" : "Профиль"}
+                  </span>
+                  <span className="block truncate text-xs text-slate-500">
+                    {user?.email || user?.phone || "Открыть профиль"}
+                  </span>
+                </SidebarLabel>
+              </NavLink>
+              <div className={`mt-2 grid grid-cols-2 gap-1 ${isDesktopCollapsed ? "md:grid-cols-1" : ""}`}>
+                <button className={`flex h-9 min-w-0 cursor-not-allowed items-center justify-center gap-2 rounded-md px-2 text-xs text-slate-400 ${isDesktopCollapsed ? "md:w-full md:flex-none md:gap-0 md:px-0" : ""}`} disabled type="button" title="Раздел скоро появится">
+                  <CircleHelp aria-hidden="true" className="size-4 shrink-0" />
+                  <SidebarLabel collapsed={isDesktopCollapsed} className="min-w-0">Помощь</SidebarLabel>
+                </button>
+                <button className={`flex h-9 min-w-0 cursor-not-allowed items-center justify-center gap-2 rounded-md px-2 text-xs text-slate-400 ${isDesktopCollapsed ? "md:w-full md:flex-none md:gap-0 md:px-0" : ""}`} disabled type="button" title="Раздел скоро появится">
+                  <Settings2 aria-hidden="true" className="size-4 shrink-0" />
+                  <SidebarLabel collapsed={isDesktopCollapsed} className="min-w-0">Настройки</SidebarLabel>
+                </button>
+              </div>
+              <button
+                className={`mt-1 flex h-9 w-full items-center justify-center gap-2 rounded-md px-2 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-900 ${isDesktopCollapsed ? "md:gap-0 md:px-0" : ""}`}
+                onClick={() => void logout()}
+                title="Выйти"
+                type="button"
+              >
+                <LogOut aria-hidden="true" className="size-4 shrink-0" />
+                <SidebarLabel collapsed={isDesktopCollapsed}>Выйти</SidebarLabel>
+              </button>
+            </footer>
+          </m.aside>
+
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 md:hidden">
+              <button aria-label="Открыть меню" className="rounded-md p-2 text-slate-600 hover:bg-slate-100" onClick={() => setMobileOpen(true)} type="button">
+                <Menu className="size-5" />
+              </button>
+              <span className="text-sm font-medium text-slate-800">Личный кабинет</span>
+            </div>
+            <div className="min-w-0 flex-1">{children}</div>
+          </div>
+        </div>
+      </MotionConfig>
+    </LazyMotion>
+  );
+}
+
+function SidebarSection({
+  children,
+  className = "",
+  collapsed,
+  title,
+}: {
+  children: ReactNode;
+  className?: string;
+  collapsed: boolean;
+  title: string;
+}) {
+  return (
+    <section className={className}>
+      <h2 className={`mb-2 px-2.5 text-xs font-medium text-slate-400 ${collapsed ? "md:sr-only md:mb-0" : ""}`}>{title}</h2>
+      <div className="space-y-1">{children}</div>
+    </section>
+  );
+}
+
+function SidebarLabel({
+  children,
+  className = "",
+  collapsed,
+}: {
+  children: ReactNode;
+  className?: string;
+  collapsed: boolean;
+}) {
+  return (
+    <m.span
+      aria-hidden={collapsed}
+      animate={{ opacity: collapsed ? 0 : 1, width: collapsed ? 0 : "auto" }}
+      className={`overflow-hidden whitespace-nowrap ${className}`}
+      transition={{
+        opacity: { duration: 0.12, delay: collapsed ? 0 : 0.12 },
+        width: { duration: 0.18, ease: "easeInOut" },
+      }}
+    >
+      {children}
+    </m.span>
+  );
+}

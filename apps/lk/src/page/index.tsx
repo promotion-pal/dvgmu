@@ -1,18 +1,19 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, BarChart3, Building2, ClipboardCheck, ClipboardList, FileText, GraduationCap, LoaderCircle, UsersRound } from "lucide-react";
 import { Navigate, NavLink, Route, Routes, useParams, useSearchParams } from "react-router";
 import { ROUTER } from "@/shared/config/path";
-import { useUserProvider } from "@/features/provider/user.provider";
-import { TicketsWidget } from "@/widgets/tickets";
-import { AnalyticsWidget } from "@/widgets/analytics";
-import { EducationWidget } from "@/widgets/education";
-import { DormitoryWidget } from "@/widgets/dormitory";
-import { UsersWidget } from "@/widgets/users";
+import { useUserProvider } from "@/widgets/session";
+import { changeMyPasswordRequest } from "@/widgets/auth/auth.api";
+import { TasksPage } from "./tasks.page";
+import { AnalyticsPage } from "./analytics.page";
+import { DeanEducationPage } from "./dean-education";
+import { DormitoryPage } from "./dormitory.page";
+import { UsersPage } from "./users.page";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader } from "@/shared/ui/card";
 import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
-import { userHasPermission } from "@/features/provider/user.provider";
-import { useFetchState } from "@/features/lib/fetch";
+import { userHasPermission } from "@/widgets/session";
+import { useFetchState } from "@/shared/lib/fetch-state.fn";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { CommonControlState, CommonEmpty, CommonError, CommonSkeleton } from "@/shared/components/state";
@@ -24,7 +25,7 @@ import { DocumentsPage } from "./documents.page";
 import { DeanCertificatesPage } from "./dean-certificates.page";
 import { MyDocumentRequestsPage } from "./my-document-requests.page";
 
-const TestWidget = lazy(() => import("@/widgets/test").then(({ TestWidget: widget }) => ({ default: widget })));
+const TestingPage = lazy(() => import("./testing.page").then(({ TestingPage: page }) => ({ default: page })));
 
 const modules = [
   {
@@ -56,21 +57,21 @@ const learningModules = [
   { title: "Экзаменационные тесты", description: "Создание и прохождение тестов ГИА и предэкзаменационной подготовки.", category: "exam", icon: GraduationCap, color: "bg-violet-50 text-violet-700" },
 ];
 
-export function IndexPage() {
+export function PageRoutes() {
   return (
     <Routes>
       <Route path={ROUTER.INDEX} element={<DashboardPage />} />
       <Route path={ROUTER.PROFILE} element={<ProfilePage />} />
-      <Route path={ROUTER.USERS} element={<UsersWidget />} />
-      <Route path={ROUTER.TASKS} element={<TicketsWidget />} />
-      <Route path={ROUTER.ANALYTICS} element={<AnalyticsWidget />} />
-      <Route path={ROUTER.TESTING} element={<TestProtectedPage><Suspense fallback={<SectionPage title="Загружаю тестирование…" />}><TestWidget key="current-testing" /></Suspense></TestProtectedPage>} />
+      <Route path={ROUTER.USERS} element={<UsersPage />} />
+      <Route path={ROUTER.TASKS} element={<TasksPage />} />
+      <Route path={ROUTER.ANALYTICS} element={<AnalyticsPage />} />
+      <Route path={ROUTER.TESTING} element={<TestProtectedPage><Suspense fallback={<SectionPage title="Загружаю тестирование…" />}><TestingPage key="current-testing" /></Suspense></TestProtectedPage>} />
       <Route path={ROUTER.TEST_SESSION_ANALYSIS} element={<TestProtectedPage><SessionAnalysisRoute /></TestProtectedPage>} />
-      <Route path={ROUTER.EXAM_TEST} element={<TestProtectedPage><Suspense fallback={<SectionPage title="Загружаю экзамены…" />}><TestWidget key="exam-testing" initialCategory="exam" /></Suspense></TestProtectedPage>} />
-      <Route path={ROUTER.DORMITORY} element={<DormitoryWidget />} />
+      <Route path={ROUTER.EXAM_TEST} element={<TestProtectedPage><Suspense fallback={<SectionPage title="Загружаю экзамены…" />}><TestingPage key="exam-testing" initialCategory="exam" /></Suspense></TestProtectedPage>} />
+      <Route path={ROUTER.DORMITORY} element={<DormitoryPage />} />
       <Route path={ROUTER.DEAN_CERTIFICATES} element={<DeanProtectedPage><DeanCertificatesPage /></DeanProtectedPage>} />
       <Route path={ROUTER.DEAN_STUDENTS} element={<DeanProtectedPage><DeanStudentsPage /></DeanProtectedPage>} />
-      <Route path={ROUTER.DEAN_EDUCATION} element={<DeanProtectedPage><EducationWidget /></DeanProtectedPage>} />
+      <Route path={ROUTER.DEAN_EDUCATION} element={<DeanProtectedPage><DeanEducationPage /></DeanProtectedPage>} />
       <Route path={ROUTER.MY_DOCUMENT_REQUESTS} element={<MyDocumentRequestsPage />} />
       <Route path={ROUTER.EDUCATION} element={<Navigate to={ROUTER.DEAN_EDUCATION} replace />} />
       <Route path={ROUTER.DOCUMENTS} element={<DocumentsPage />} />
@@ -91,7 +92,7 @@ function SessionAnalysisRoute() {
   const categoryParam = searchParams.get("category");
   const category = categoryParam === "current" || categoryParam === "exam" ? categoryParam : "all";
   if (!sessionId || !/^[1-9]\d*$/.test(sessionId)) return <SectionPage title="Сессия не найдена" />;
-  return <Suspense fallback={<SectionPage title="Загружаю анализ сессии…" />}><TestWidget initialCategory={category} analysisSessionId={BigInt(sessionId)} /></Suspense>;
+  return <Suspense fallback={<SectionPage title="Загружаю анализ сессии…" />}><TestingPage initialCategory={category} analysisSessionId={BigInt(sessionId)} /></Suspense>;
 }
 
 function TestProtectedPage({ children }: { children: React.ReactNode }) {
@@ -196,7 +197,7 @@ function DashboardPage() {
   const canOpenTasks = userHasPermission(user, UserPermission.TASK_READ) || userHasPermission(user, UserPermission.TASK_CREATE);
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true;
   const canApproveTestResults = userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE);
-  const canUseCurrentTesting = isStudent || canApproveTestResults || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
+  const canUseCurrentTesting = isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
   const canUseExamTesting = isStudent || canApproveTestResults || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
   const visibleLearningModules = learningModules.filter(({ category }) => category === "current" ? canUseCurrentTesting : canUseExamTesting);
   const canViewDeanStudents = userHasPermission(user, UserPermission.DEAN_STUDENTS_VIEW);
@@ -357,7 +358,26 @@ function DashboardPage() {
 
 function ProfilePage() {
   const { status, user, availableUsers, fetchUsers, fetchById } = useUserProvider();
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
+  const [passwordMessage, setPasswordMessage] = useState("");
+  const [passwordSaving, setPasswordSaving] = useState(false);
   const canManageUsers = user?.roles.includes(UserRole.ADMIN) ?? false;
+
+  const submitPasswordChange = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setPasswordMessage("");
+    if (newPassword !== passwordConfirmation) { setPasswordMessage("Новые пароли не совпадают."); return; }
+    setPasswordSaving(true);
+    try {
+      await changeMyPasswordRequest(currentPassword, newPassword);
+      setCurrentPassword(""); setNewPassword(""); setPasswordConfirmation("");
+      setPasswordMessage("Пароль изменён.");
+    } catch (error) {
+      setPasswordMessage(error instanceof Error ? error.message : "Не удалось изменить пароль.");
+    } finally { setPasswordSaving(false); }
+  };
 
   useEffect(() => {
     if (import.meta.env.DEV && canManageUsers) void fetchUsers();
@@ -430,6 +450,18 @@ function ProfilePage() {
                 } as Record<number, string>)[permission]).filter(Boolean).join(", ") || "Не назначены"}
               />
             </dl>
+          </CardContent>
+        )}
+        {user && (
+          <CardContent className="border-t border-slate-100">
+            <form className="max-w-xl space-y-4" onSubmit={submitPasswordChange}>
+              <div><h2 className="m-0 text-lg font-semibold text-slate-900">Смена пароля</h2><p className="mt-1 text-sm text-slate-500">Для подтверждения введи текущий пароль. Новый пароль — не менее 8 символов.</p></div>
+              <label className="block space-y-1.5 text-sm font-medium text-slate-700">Текущий пароль<input className="h-10 w-full rounded-md border border-slate-300 bg-white px-3" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required /></label>
+              <label className="block space-y-1.5 text-sm font-medium text-slate-700">Новый пароль<input className="h-10 w-full rounded-md border border-slate-300 bg-white px-3" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /></label>
+              <label className="block space-y-1.5 text-sm font-medium text-slate-700">Повтори новый пароль<input className="h-10 w-full rounded-md border border-slate-300 bg-white px-3" type="password" autoComplete="new-password" minLength={8} value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} required /></label>
+              {passwordMessage && <p className="text-sm text-slate-700" role="status">{passwordMessage}</p>}
+              <Button type="submit" disabled={passwordSaving || newPassword.length < 8}>{passwordSaving ? "Сохраняю…" : "Изменить пароль"}</Button>
+            </form>
           </CardContent>
         )}
         {status === "error" && <CardContent><p className="text-sm text-red-700" role="alert">Не удалось загрузить данные пользователя.</p></CardContent>}

@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -56,6 +57,10 @@ type PasswordSetter interface {
 	SetPassword(context.Context, int64, string, string) error
 }
 
+type PasswordChanger interface {
+	ChangePassword(context.Context, int64, string, string) error
+}
+
 type tokenResponse struct {
 	UserID    string `json:"user_id"`
 	ExpiresIn int64  `json:"expires_in"`
@@ -88,8 +93,58 @@ func (s *Service) Handler() http.Handler {
 	s.provider.RegisterRoutes(mux, s.completeLogin)
 	mux.HandleFunc("GET /v1/auth/session", s.session)
 	mux.HandleFunc("POST /v1/auth/logout", s.logout)
+	mux.HandleFunc("PUT /v1/auth/password", s.changeOwnPassword)
 	mux.HandleFunc("PUT /v1/admin/users/{id}/password", s.setUserPassword)
 	return mux
+}
+
+func (s *Service) changeOwnPassword(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie(token.AccessTokenCookieName)
+	if err != nil {
+		http.Error(w, "authentication required", http.StatusUnauthorized)
+		return
+	}
+	claims, err := token.Verify(cookie.Value, []byte(s.config.JWTSecret), s.config.JWTIssuer, time.Now())
+	if err != nil {
+		http.Error(w, "authentication required", http.StatusUnauthorized)
+		return
+	}
+	user, err := s.users.MDMUserFetchByID(r.Context(), claims.UserID)
+	if err != nil || !user.Active || user.UUID != claims.Subject {
+		http.Error(w, "authentication required", http.StatusUnauthorized)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
+	var input struct {
+		CurrentPassword string `json:"current_password"`
+		NewPassword     string `json:"new_password"`
+	}
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if decoder.Decode(&input) != nil || input.CurrentPassword == "" || len([]rune(input.NewPassword)) < 8 {
+		http.Error(w, "current password is required and new password must contain at least 8 characters", http.StatusBadRequest)
+		return
+	}
+	changer, ok := s.passwords.(PasswordChanger)
+	if !ok {
+		http.Error(w, "password change is unavailable", http.StatusInternalServerError)
+		return
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(input.NewPassword), bcrypt.DefaultCost)
+	if err != nil {
+		http.Error(w, "could not process password", http.StatusInternalServerError)
+		return
+	}
+	if err := changer.ChangePassword(r.Context(), claims.UserID, input.CurrentPassword, string(hash)); err != nil {
+		if errors.Is(err, utils.ErrInvalidCurrentPassword) {
+			http.Error(w, "current password is incorrect", http.StatusUnauthorized)
+			return
+		}
+		s.log.Error("could not change own password", slog.Int64("user_id", claims.UserID), slog.String("error", err.Error()))
+		http.Error(w, "could not save password", http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Service) setUserPassword(w http.ResponseWriter, r *http.Request) {

@@ -6,6 +6,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -15,7 +16,9 @@ import (
 )
 
 const maxImportBytes = 20 << 20
-const maxImportedQuestions = 500
+const maxImportedImages = 50
+const maxImportedImageBytes = 5 << 20
+const maxImportedImagesBytes = 15 << 20
 
 type ImportedOption struct {
 	Text      string
@@ -23,8 +26,22 @@ type ImportedOption struct {
 }
 
 type ImportedQuestion struct {
-	Prompt  string
-	Options []ImportedOption
+	Prompt       string
+	Section      string
+	Options      []ImportedOption
+	Images       []ImportedImage
+	ImageFileIDs []int64
+}
+
+type ImportedImage struct {
+	FileName string
+	Content  []byte
+	MIME     string
+}
+
+type docxParagraph struct {
+	Text      string
+	ImageRefs []string
 }
 
 var numberedQuestion = regexp.MustCompile(`^\s*\d+\s*[.)]?\s*(.*)$`)
@@ -69,7 +86,6 @@ func parseTXT(content []byte) ([]ImportedQuestion, []string, error) {
 	}
 	var warnings []string
 	var questions []ImportedQuestion
-	truncated := false
 	var prompt []string
 	var options []ImportedOption
 	flush := func() {
@@ -87,10 +103,8 @@ func parseTXT(content []byte) ([]ImportedQuestion, []string, error) {
 			}
 			if !correct {
 				warnings = append(warnings, fmt.Sprintf("Вопрос «%s» пропущен: не отмечен правильный ответ (@).", shorten(questionText)))
-			} else if len(questions) < maxImportedQuestions {
-				questions = append(questions, ImportedQuestion{Prompt: questionText, Options: append([]ImportedOption(nil), options...)})
 			} else {
-				truncated = true
+				questions = append(questions, ImportedQuestion{Prompt: questionText, Section: "Раздел 1", Options: append([]ImportedOption(nil), options...)})
 			}
 		}
 		prompt, options = nil, nil
@@ -116,6 +130,10 @@ func parseTXT(content []byte) ([]ImportedQuestion, []string, error) {
 
 		isCorrect, answer, isOption := parseAnswerLine(trimmed)
 		if isOption {
+			if answer == "" {
+				warnings = append(warnings, "Пустой вариант ответа пропущен.")
+				continue
+			}
 			options = append(options, ImportedOption{Text: answer, IsCorrect: isCorrect})
 			continue
 		}
@@ -128,9 +146,6 @@ func parseTXT(content []byte) ([]ImportedQuestion, []string, error) {
 		}
 	}
 	flush()
-	if truncated {
-		warnings = append(warnings, "Импорт ограничен первыми 500 вопросами.")
-	}
 	if len(questions) == 0 {
 		return nil, warnings, fmt.Errorf("%w: no valid questions found", ErrInvalidImport)
 	}
@@ -143,13 +158,18 @@ func parseDOCX(content []byte) ([]ImportedQuestion, []string, error) {
 		return nil, nil, fmt.Errorf("%w: invalid DOCX archive", ErrInvalidImport)
 	}
 	var document *zip.File
-	hasImages := false
+	var relationships *zip.File
+	var expandedBytes uint64
 	for _, file := range archive.File {
+		expandedBytes += file.UncompressedSize64
+		if expandedBytes > 80<<20 {
+			return nil, nil, fmt.Errorf("%w: DOCX expands beyond the safety limit", ErrInvalidImport)
+		}
 		if file.Name == "word/document.xml" {
 			document = file
 		}
-		if strings.HasPrefix(file.Name, "word/media/") {
-			hasImages = true
+		if file.Name == "word/_rels/document.xml.rels" {
+			relationships = file
 		}
 	}
 	if document == nil || document.UncompressedSize64 > maxImportBytes {
@@ -167,14 +187,56 @@ func parseDOCX(content []byte) ([]ImportedQuestion, []string, error) {
 	if closeErr != nil {
 		return nil, nil, fmt.Errorf("%w: cannot finish reading DOCX document", ErrInvalidImport)
 	}
+	imageTargets, err := readDOCXImageRelationships(relationships)
+	if err != nil {
+		return nil, nil, err
+	}
+	imagesByRef := make(map[string]ImportedImage)
+	totalImageBytes := 0
+	for _, paragraph := range paragraphs {
+		for _, ref := range paragraph.ImageRefs {
+			if _, ok := imagesByRef[ref]; ok {
+				continue
+			}
+			target, ok := imageTargets[ref]
+			if !ok {
+				return nil, nil, fmt.Errorf("%w: image relationship is missing", ErrInvalidImport)
+			}
+			mediaPath := path.Clean(path.Join("word", target))
+			if !strings.HasPrefix(mediaPath, "word/media/") {
+				return nil, nil, fmt.Errorf("%w: invalid image path in DOCX", ErrInvalidImport)
+			}
+			var media *zip.File
+			for _, file := range archive.File {
+				if path.Clean(file.Name) == mediaPath {
+					media = file
+					break
+				}
+			}
+			if media == nil || media.UncompressedSize64 == 0 || media.UncompressedSize64 > maxImportedImageBytes {
+				return nil, nil, fmt.Errorf("%w: embedded image exceeds the size limit", ErrInvalidImport)
+			}
+			imageReader, err := media.Open()
+			if err != nil {
+				return nil, nil, fmt.Errorf("%w: cannot open embedded image", ErrInvalidImport)
+			}
+			data, readErr := io.ReadAll(io.LimitReader(imageReader, maxImportedImageBytes+1))
+			closeErr := imageReader.Close()
+			if readErr != nil || closeErr != nil || len(data) == 0 || len(data) > maxImportedImageBytes {
+				return nil, nil, fmt.Errorf("%w: cannot safely read embedded image", ErrInvalidImport)
+			}
+			totalImageBytes += len(data)
+			if totalImageBytes > maxImportedImagesBytes || len(imagesByRef) >= maxImportedImages {
+				return nil, nil, fmt.Errorf("%w: embedded image count or total size exceeds the limit", ErrInvalidImport)
+			}
+			imagesByRef[ref] = ImportedImage{FileName: filepath.Base(media.Name), Content: data}
+		}
+	}
 
 	var warnings []string
-	if hasImages {
-		warnings = append(warnings, "Изображения в документе не импортированы; проверьте вопросы с иллюстрациями вручную.")
-	}
 	var block []string
+	var blockImages []ImportedImage
 	var questions []ImportedQuestion
-	truncated := false
 	flush := func() {
 		if len(block) == 0 {
 			return
@@ -185,9 +247,11 @@ func parseDOCX(content []byte) ([]ImportedQuestion, []string, error) {
 			if text := strings.TrimSpace(paragraph); text != "" {
 				correct, answer, isOption := parseAnswerLine(text)
 				if !isOption {
-				answer = stripOptionNumbering(text)
+					answer = stripOptionNumbering(text)
 				}
-				options = append(options, ImportedOption{Text: answer, IsCorrect: correct})
+				if strings.TrimSpace(answer) != "" {
+					options = append(options, ImportedOption{Text: strings.TrimSpace(answer), IsCorrect: correct})
+				}
 			}
 		}
 		if questionText != "" {
@@ -195,35 +259,37 @@ func parseDOCX(content []byte) ([]ImportedQuestion, []string, error) {
 				warnings = append(warnings, fmt.Sprintf("Вопрос «%s» пропущен: нужно не меньше двух абзацев с вариантами ответа.", shorten(questionText)))
 			} else if !hasCorrectOption(options) {
 				warnings = append(warnings, fmt.Sprintf("Вопрос «%s» пропущен: не отмечен правильный ответ (@).", shorten(questionText)))
-			} else if len(questions) < maxImportedQuestions {
-				questions = append(questions, ImportedQuestion{Prompt: questionText, Options: options})
 			} else {
-				truncated = true
+				questions = append(questions, ImportedQuestion{Prompt: questionText, Section: "Раздел 1", Options: options, Images: append([]ImportedImage(nil), blockImages...)})
 			}
 		}
 		block = nil
+		blockImages = nil
 	}
 	for _, paragraph := range paragraphs {
-		if strings.TrimSpace(paragraph) == "" {
+		for _, ref := range paragraph.ImageRefs {
+			blockImages = append(blockImages, imagesByRef[ref])
+		}
+		if strings.TrimSpace(paragraph.Text) == "" && len(paragraph.ImageRefs) == 0 {
 			flush()
 			continue
 		}
-		block = append(block, paragraph)
+		if strings.TrimSpace(paragraph.Text) != "" {
+			block = append(block, paragraph.Text)
+		}
 	}
 	flush()
-	if truncated {
-		warnings = append(warnings, "Импорт ограничен первыми 500 вопросами.")
-	}
 	if len(questions) == 0 {
 		return nil, warnings, fmt.Errorf("%w: no valid questions found", ErrInvalidImport)
 	}
 	return questions, warnings, nil
 }
 
-func readDOCXParagraphs(reader io.Reader) ([]string, error) {
+func readDOCXParagraphs(reader io.Reader) ([]docxParagraph, error) {
 	decoder := xml.NewDecoder(reader)
-	var paragraphs []string
+	var paragraphs []docxParagraph
 	var paragraph strings.Builder
+	var imageRefs []string
 	inParagraph := false
 	inText := false
 	for {
@@ -240,6 +306,15 @@ func readDOCXParagraphs(reader io.Reader) ([]string, error) {
 			case "p":
 				inParagraph = true
 				paragraph.Reset()
+				imageRefs = nil
+			case "blip":
+				if inParagraph {
+					for _, attr := range value.Attr {
+						if attr.Name.Local == "embed" && attr.Value != "" {
+							imageRefs = append(imageRefs, attr.Value)
+						}
+					}
+				}
 			case "t":
 				inText = inParagraph
 			}
@@ -253,10 +328,50 @@ func readDOCXParagraphs(reader io.Reader) ([]string, error) {
 				inText = false
 			case "p":
 				if inParagraph {
-					paragraphs = append(paragraphs, paragraph.String())
+					paragraphs = append(paragraphs, docxParagraph{Text: paragraph.String(), ImageRefs: append([]string(nil), imageRefs...)})
 				}
 				inParagraph = false
 			}
+		}
+	}
+}
+
+func readDOCXImageRelationships(file *zip.File) (map[string]string, error) {
+	result := make(map[string]string)
+	if file == nil {
+		return result, nil
+	}
+	reader, err := file.Open()
+	if err != nil {
+		return nil, fmt.Errorf("%w: cannot read DOCX image relationships", ErrInvalidImport)
+	}
+	defer reader.Close()
+	decoder := xml.NewDecoder(io.LimitReader(reader, 1<<20))
+	for {
+		token, err := decoder.Token()
+		if err == io.EOF {
+			return result, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("%w: invalid DOCX image relationships", ErrInvalidImport)
+		}
+		start, ok := token.(xml.StartElement)
+		if !ok || start.Name.Local != "Relationship" {
+			continue
+		}
+		id, target, external := "", "", false
+		for _, attr := range start.Attr {
+			switch attr.Name.Local {
+			case "Id":
+				id = attr.Value
+			case "Target":
+				target = attr.Value
+			case "TargetMode":
+				external = strings.EqualFold(attr.Value, "External")
+			}
+		}
+		if strings.HasPrefix(id, "rId") && target != "" && !external {
+			result[id] = target
 		}
 	}
 }
@@ -275,11 +390,11 @@ func parseAnswerLine(line string) (bool, string, bool) {
 			line = strings.TrimSpace(strings.TrimPrefix(line, "@"))
 		}
 		line = stripOptionNumbering(line)
-		return isCorrect, line, line != ""
+		return isCorrect, line, true
 	}
 	if isCorrect {
 		line = stripOptionNumbering(line)
-		return true, line, line != ""
+		return true, line, true
 	}
 	return false, line, false
 }

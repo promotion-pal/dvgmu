@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file file/service/file.service.proto.
  */
 export const file_file_service_file_service: GenFile = /*@__PURE__*/
-  fileDesc("Ch9maWxlL3NlcnZpY2UvZmlsZS5zZXJ2aWNlLnByb3RvEhVjb250cmFjdC5maWxlLnNlcnZpY2UidwoXR2VuZXJhdGVEb2N1bWVudFJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxIuCgR0eXBlGAIgASgOMiAuY29udHJhY3QuZmlsZS5lbnVtLkRvY3VtZW50VHlwZRIbChNkb2N1bWVudF9yZXF1ZXN0X2lkGAMgASgDIkQKGEdlbmVyYXRlRG9jdW1lbnRSZXNwb25zZRIoCgRmaWxlGAEgASgLMhouY29udHJhY3QuZmlsZS5lbnRpdHkuRmlsZSI1ChNUZW1wbGF0ZURvY3VtZW50Um93Eg0KBWNlbGxzGAEgAygJEg8KB3NlY3Rpb24YAiABKAkirwIKJ0dlbmVyYXRlVGVtcGxhdGVEb2N1bWVudEludGVybmFsUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEi4KBHR5cGUYAiABKA4yIC5jb250cmFjdC5maWxlLmVudW0uRG9jdW1lbnRUeXBlEloKBmZpZWxkcxgDIAMoCzJKLmNvbnRyYWN0LmZpbGUuc2VydmljZS5HZW5lcmF0ZVRlbXBsYXRlRG9jdW1lbnRJbnRlcm5hbFJlcXVlc3QuRmllbGRzRW50cnkSOAoEcm93cxgEIAMoCzIqLmNvbnRyYWN0LmZpbGUuc2VydmljZS5UZW1wbGF0ZURvY3VtZW50Um93Gi0KC0ZpZWxkc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiLAoZRmV0Y2hVc2VyRG9jdW1lbnRzUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIkcKGkZldGNoVXNlckRvY3VtZW50c1Jlc3BvbnNlEikKBWZpbGVzGAEgAygLMhouY29udHJhY3QuZmlsZS5lbnRpdHkuRmlsZSIlChdEb3dubG9hZERvY3VtZW50UmVxdWVzdBIKCgJpZBgBIAEoAyIxChhEb3dubG9hZERvY3VtZW50UmVzcG9uc2USFQoNY2h1bmtfY29udGVudBgBIAEoDCJgChxEb2N1bWVudFJlcXVlc3RDcmVhdGVSZXF1ZXN0Ei4KBHR5cGUYASABKA4yIC5jb250cmFjdC5maWxlLmVudW0uRG9jdW1lbnRUeXBlEhAKCHF1YW50aXR5GAIgASgFIlcKHURvY3VtZW50UmVxdWVzdENyZWF0ZVJlc3BvbnNlEjYKB3JlcXVlc3QYASABKAsyJS5jb250cmFjdC5maWxlLmVudGl0eS5Eb2N1bWVudFJlcXVlc3QiIQofRG9jdW1lbnRSZXF1ZXN0RmV0Y2hNaW5lUmVxdWVzdCIgCh5Eb2N1bWVudFJlcXVlc3RGZXRjaEFsbFJlcXVlc3QiVwocRG9jdW1lbnRSZXF1ZXN0RmV0Y2hSZXNwb25zZRI3CghyZXF1ZXN0cxgBIAMoCzIlLmNvbnRyYWN0LmZpbGUuZW50aXR5LkRvY3VtZW50UmVxdWVzdCJoCh9Eb2N1bWVudFJlcXVlc3RTZXRTdGF0dXNSZXF1ZXN0EgoKAmlkGAEgASgDEjkKBnN0YXR1cxgCIAEoDjIpLmNvbnRyYWN0LmZpbGUuZW51bS5Eb2N1bWVudFJlcXVlc3RTdGF0dXMiWgogRG9jdW1lbnRSZXF1ZXN0U2V0U3RhdHVzUmVzcG9uc2USNgoHcmVxdWVzdBgBIAEoCzIlLmNvbnRyYWN0LmZpbGUuZW50aXR5LkRvY3VtZW50UmVxdWVzdDKvCAoLRmlsZVNlcnZpY2UScwoQR2VuZXJhdGVEb2N1bWVudBIuLmNvbnRyYWN0LmZpbGUuc2VydmljZS5HZW5lcmF0ZURvY3VtZW50UmVxdWVzdBovLmNvbnRyYWN0LmZpbGUuc2VydmljZS5HZW5lcmF0ZURvY3VtZW50UmVzcG9uc2USkwEKIEdlbmVyYXRlVGVtcGxhdGVEb2N1bWVudEludGVybmFsEj4uY29udHJhY3QuZmlsZS5zZXJ2aWNlLkdlbmVyYXRlVGVtcGxhdGVEb2N1bWVudEludGVybmFsUmVxdWVzdBovLmNvbnRyYWN0LmZpbGUuc2VydmljZS5HZW5lcmF0ZURvY3VtZW50UmVzcG9uc2USeQoSRmV0Y2hVc2VyRG9jdW1lbnRzEjAuY29udHJhY3QuZmlsZS5zZXJ2aWNlLkZldGNoVXNlckRvY3VtZW50c1JlcXVlc3QaMS5jb250cmFjdC5maWxlLnNlcnZpY2UuRmV0Y2hVc2VyRG9jdW1lbnRzUmVzcG9uc2USdQoQRG93bmxvYWREb2N1bWVudBIuLmNvbnRyYWN0LmZpbGUuc2VydmljZS5Eb3dubG9hZERvY3VtZW50UmVxdWVzdBovLmNvbnRyYWN0LmZpbGUuc2VydmljZS5Eb3dubG9hZERvY3VtZW50UmVzcG9uc2UwARKCAQoVRG9jdW1lbnRSZXF1ZXN0Q3JlYXRlEjMuY29udHJhY3QuZmlsZS5zZXJ2aWNlLkRvY3VtZW50UmVxdWVzdENyZWF0ZVJlcXVlc3QaNC5jb250cmFjdC5maWxlLnNlcnZpY2UuRG9jdW1lbnRSZXF1ZXN0Q3JlYXRlUmVzcG9uc2UShwEKGERvY3VtZW50UmVxdWVzdEZldGNoTWluZRI2LmNvbnRyYWN0LmZpbGUuc2VydmljZS5Eb2N1bWVudFJlcXVlc3RGZXRjaE1pbmVSZXF1ZXN0GjMuY29udHJhY3QuZmlsZS5zZXJ2aWNlLkRvY3VtZW50UmVxdWVzdEZldGNoUmVzcG9uc2UShQEKF0RvY3VtZW50UmVxdWVzdEZldGNoQWxsEjUuY29udHJhY3QuZmlsZS5zZXJ2aWNlLkRvY3VtZW50UmVxdWVzdEZldGNoQWxsUmVxdWVzdBozLmNvbnRyYWN0LmZpbGUuc2VydmljZS5Eb2N1bWVudFJlcXVlc3RGZXRjaFJlc3BvbnNlEosBChhEb2N1bWVudFJlcXVlc3RTZXRTdGF0dXMSNi5jb250cmFjdC5maWxlLnNlcnZpY2UuRG9jdW1lbnRSZXF1ZXN0U2V0U3RhdHVzUmVxdWVzdBo3LmNvbnRyYWN0LmZpbGUuc2VydmljZS5Eb2N1bWVudFJlcXVlc3RTZXRTdGF0dXNSZXNwb25zZULAAQoZY29tLmNvbnRyYWN0LmZpbGUuc2VydmljZUIQRmlsZVNlcnZpY2VQcm90b1ABWhtmZXNtdS9jb250cmFjdC9maWxlL3NlcnZpY2WiAgNDRlOqAhVDb250cmFjdC5GaWxlLlNlcnZpY2XKAhVDb250cmFjdFxGaWxlXFNlcnZpY2XiAiFDb250cmFjdFxGaWxlXFNlcnZpY2VcR1BCTWV0YWRhdGHqAhdDb250cmFjdDo6RmlsZTo6U2VydmljZWIGcHJvdG8z", [file_file_entity_file_entity, file_file_enum_file_enum]);
+  fileDesc("Ch9maWxlL3NlcnZpY2UvZmlsZS5zZXJ2aWNlLnByb3RvEhVjb250cmFjdC5maWxlLnNlcnZpY2UidwoXR2VuZXJhdGVEb2N1bWVudFJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxIuCgR0eXBlGAIgASgOMiAuY29udHJhY3QuZmlsZS5lbnVtLkRvY3VtZW50VHlwZRIbChNkb2N1bWVudF9yZXF1ZXN0X2lkGAMgASgDIkQKGEdlbmVyYXRlRG9jdW1lbnRSZXNwb25zZRIoCgRmaWxlGAEgASgLMhouY29udHJhY3QuZmlsZS5lbnRpdHkuRmlsZSI1ChNUZW1wbGF0ZURvY3VtZW50Um93Eg0KBWNlbGxzGAEgAygJEg8KB3NlY3Rpb24YAiABKAkirwIKJ0dlbmVyYXRlVGVtcGxhdGVEb2N1bWVudEludGVybmFsUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEi4KBHR5cGUYAiABKA4yIC5jb250cmFjdC5maWxlLmVudW0uRG9jdW1lbnRUeXBlEloKBmZpZWxkcxgDIAMoCzJKLmNvbnRyYWN0LmZpbGUuc2VydmljZS5HZW5lcmF0ZVRlbXBsYXRlRG9jdW1lbnRJbnRlcm5hbFJlcXVlc3QuRmllbGRzRW50cnkSOAoEcm93cxgEIAMoCzIqLmNvbnRyYWN0LmZpbGUuc2VydmljZS5UZW1wbGF0ZURvY3VtZW50Um93Gi0KC0ZpZWxkc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiLAoZRmV0Y2hVc2VyRG9jdW1lbnRzUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIkcKGkZldGNoVXNlckRvY3VtZW50c1Jlc3BvbnNlEikKBWZpbGVzGAEgAygLMhouY29udHJhY3QuZmlsZS5lbnRpdHkuRmlsZSIlChdEb3dubG9hZERvY3VtZW50UmVxdWVzdBIKCgJpZBgBIAEoAyIxChhEb3dubG9hZERvY3VtZW50UmVzcG9uc2USFQoNY2h1bmtfY29udGVudBgBIAEoDCJZChxUZXN0SW1hZ2VTYXZlSW50ZXJuYWxSZXF1ZXN0EhUKDW93bmVyX3VzZXJfaWQYASABKAMSEQoJZmlsZV9uYW1lGAIgASgJEg8KB2NvbnRlbnQYAyABKAwiMgoeVGVzdEltYWdlc0ZldGNoSW50ZXJuYWxSZXF1ZXN0EhAKCGZpbGVfaWRzGAEgAygDIlcKH1Rlc3RJbWFnZXNGZXRjaEludGVybmFsUmVzcG9uc2USNAoGaW1hZ2VzGAEgAygLMiQuY29udHJhY3QuZmlsZS5zZXJ2aWNlLlRlc3RJbWFnZURhdGEiWwoNVGVzdEltYWdlRGF0YRIPCgdmaWxlX2lkGAEgASgDEhEKCW1pbWVfdHlwZRgCIAEoCRIPCgdjb250ZW50GAMgASgMEhUKDW93bmVyX3VzZXJfaWQYBCABKAMiYAocRG9jdW1lbnRSZXF1ZXN0Q3JlYXRlUmVxdWVzdBIuCgR0eXBlGAEgASgOMiAuY29udHJhY3QuZmlsZS5lbnVtLkRvY3VtZW50VHlwZRIQCghxdWFudGl0eRgCIAEoBSJXCh1Eb2N1bWVudFJlcXVlc3RDcmVhdGVSZXNwb25zZRI2CgdyZXF1ZXN0GAEgASgLMiUuY29udHJhY3QuZmlsZS5lbnRpdHkuRG9jdW1lbnRSZXF1ZXN0IiEKH0RvY3VtZW50UmVxdWVzdEZldGNoTWluZVJlcXVlc3QiIAoeRG9jdW1lbnRSZXF1ZXN0RmV0Y2hBbGxSZXF1ZXN0IlcKHERvY3VtZW50UmVxdWVzdEZldGNoUmVzcG9uc2USNwoIcmVxdWVzdHMYASADKAsyJS5jb250cmFjdC5maWxlLmVudGl0eS5Eb2N1bWVudFJlcXVlc3QiaAofRG9jdW1lbnRSZXF1ZXN0U2V0U3RhdHVzUmVxdWVzdBIKCgJpZBgBIAEoAxI5CgZzdGF0dXMYAiABKA4yKS5jb250cmFjdC5maWxlLmVudW0uRG9jdW1lbnRSZXF1ZXN0U3RhdHVzIloKIERvY3VtZW50UmVxdWVzdFNldFN0YXR1c1Jlc3BvbnNlEjYKB3JlcXVlc3QYASABKAsyJS5jb250cmFjdC5maWxlLmVudGl0eS5Eb2N1bWVudFJlcXVlc3QyuQoKC0ZpbGVTZXJ2aWNlEnMKEEdlbmVyYXRlRG9jdW1lbnQSLi5jb250cmFjdC5maWxlLnNlcnZpY2UuR2VuZXJhdGVEb2N1bWVudFJlcXVlc3QaLy5jb250cmFjdC5maWxlLnNlcnZpY2UuR2VuZXJhdGVEb2N1bWVudFJlc3BvbnNlEpMBCiBHZW5lcmF0ZVRlbXBsYXRlRG9jdW1lbnRJbnRlcm5hbBI+LmNvbnRyYWN0LmZpbGUuc2VydmljZS5HZW5lcmF0ZVRlbXBsYXRlRG9jdW1lbnRJbnRlcm5hbFJlcXVlc3QaLy5jb250cmFjdC5maWxlLnNlcnZpY2UuR2VuZXJhdGVEb2N1bWVudFJlc3BvbnNlEnkKEkZldGNoVXNlckRvY3VtZW50cxIwLmNvbnRyYWN0LmZpbGUuc2VydmljZS5GZXRjaFVzZXJEb2N1bWVudHNSZXF1ZXN0GjEuY29udHJhY3QuZmlsZS5zZXJ2aWNlLkZldGNoVXNlckRvY3VtZW50c1Jlc3BvbnNlEnUKEERvd25sb2FkRG9jdW1lbnQSLi5jb250cmFjdC5maWxlLnNlcnZpY2UuRG93bmxvYWREb2N1bWVudFJlcXVlc3QaLy5jb250cmFjdC5maWxlLnNlcnZpY2UuRG93bmxvYWREb2N1bWVudFJlc3BvbnNlMAESggEKFURvY3VtZW50UmVxdWVzdENyZWF0ZRIzLmNvbnRyYWN0LmZpbGUuc2VydmljZS5Eb2N1bWVudFJlcXVlc3RDcmVhdGVSZXF1ZXN0GjQuY29udHJhY3QuZmlsZS5zZXJ2aWNlLkRvY3VtZW50UmVxdWVzdENyZWF0ZVJlc3BvbnNlEocBChhEb2N1bWVudFJlcXVlc3RGZXRjaE1pbmUSNi5jb250cmFjdC5maWxlLnNlcnZpY2UuRG9jdW1lbnRSZXF1ZXN0RmV0Y2hNaW5lUmVxdWVzdBozLmNvbnRyYWN0LmZpbGUuc2VydmljZS5Eb2N1bWVudFJlcXVlc3RGZXRjaFJlc3BvbnNlEoUBChdEb2N1bWVudFJlcXVlc3RGZXRjaEFsbBI1LmNvbnRyYWN0LmZpbGUuc2VydmljZS5Eb2N1bWVudFJlcXVlc3RGZXRjaEFsbFJlcXVlc3QaMy5jb250cmFjdC5maWxlLnNlcnZpY2UuRG9jdW1lbnRSZXF1ZXN0RmV0Y2hSZXNwb25zZRKLAQoYRG9jdW1lbnRSZXF1ZXN0U2V0U3RhdHVzEjYuY29udHJhY3QuZmlsZS5zZXJ2aWNlLkRvY3VtZW50UmVxdWVzdFNldFN0YXR1c1JlcXVlc3QaNy5jb250cmFjdC5maWxlLnNlcnZpY2UuRG9jdW1lbnRSZXF1ZXN0U2V0U3RhdHVzUmVzcG9uc2USfQoVVGVzdEltYWdlU2F2ZUludGVybmFsEjMuY29udHJhY3QuZmlsZS5zZXJ2aWNlLlRlc3RJbWFnZVNhdmVJbnRlcm5hbFJlcXVlc3QaLy5jb250cmFjdC5maWxlLnNlcnZpY2UuR2VuZXJhdGVEb2N1bWVudFJlc3BvbnNlEogBChdUZXN0SW1hZ2VzRmV0Y2hJbnRlcm5hbBI1LmNvbnRyYWN0LmZpbGUuc2VydmljZS5UZXN0SW1hZ2VzRmV0Y2hJbnRlcm5hbFJlcXVlc3QaNi5jb250cmFjdC5maWxlLnNlcnZpY2UuVGVzdEltYWdlc0ZldGNoSW50ZXJuYWxSZXNwb25zZULAAQoZY29tLmNvbnRyYWN0LmZpbGUuc2VydmljZUIQRmlsZVNlcnZpY2VQcm90b1ABWhtmZXNtdS9jb250cmFjdC9maWxlL3NlcnZpY2WiAgNDRlOqAhVDb250cmFjdC5GaWxlLlNlcnZpY2XKAhVDb250cmFjdFxGaWxlXFNlcnZpY2XiAiFDb250cmFjdFxGaWxlXFNlcnZpY2VcR1BCTWV0YWRhdGHqAhdDb250cmFjdDo6RmlsZTo6U2VydmljZWIGcHJvdG8z", [file_file_entity_file_entity, file_file_enum_file_enum]);
 
 /**
  * @generated from message contract.file.service.GenerateDocumentRequest
@@ -183,6 +183,99 @@ export const DownloadDocumentResponseSchema: GenMessage<DownloadDocumentResponse
   messageDesc(file_file_service_file_service, 7);
 
 /**
+ * @generated from message contract.file.service.TestImageSaveInternalRequest
+ */
+export type TestImageSaveInternalRequest = Message<"contract.file.service.TestImageSaveInternalRequest"> & {
+  /**
+   * @generated from field: int64 owner_user_id = 1;
+   */
+  ownerUserId: bigint;
+
+  /**
+   * @generated from field: string file_name = 2;
+   */
+  fileName: string;
+
+  /**
+   * @generated from field: bytes content = 3;
+   */
+  content: Uint8Array;
+};
+
+/**
+ * Describes the message contract.file.service.TestImageSaveInternalRequest.
+ * Use `create(TestImageSaveInternalRequestSchema)` to create a new message.
+ */
+export const TestImageSaveInternalRequestSchema: GenMessage<TestImageSaveInternalRequest> = /*@__PURE__*/
+  messageDesc(file_file_service_file_service, 8);
+
+/**
+ * @generated from message contract.file.service.TestImagesFetchInternalRequest
+ */
+export type TestImagesFetchInternalRequest = Message<"contract.file.service.TestImagesFetchInternalRequest"> & {
+  /**
+   * @generated from field: repeated int64 file_ids = 1;
+   */
+  fileIds: bigint[];
+};
+
+/**
+ * Describes the message contract.file.service.TestImagesFetchInternalRequest.
+ * Use `create(TestImagesFetchInternalRequestSchema)` to create a new message.
+ */
+export const TestImagesFetchInternalRequestSchema: GenMessage<TestImagesFetchInternalRequest> = /*@__PURE__*/
+  messageDesc(file_file_service_file_service, 9);
+
+/**
+ * @generated from message contract.file.service.TestImagesFetchInternalResponse
+ */
+export type TestImagesFetchInternalResponse = Message<"contract.file.service.TestImagesFetchInternalResponse"> & {
+  /**
+   * @generated from field: repeated contract.file.service.TestImageData images = 1;
+   */
+  images: TestImageData[];
+};
+
+/**
+ * Describes the message contract.file.service.TestImagesFetchInternalResponse.
+ * Use `create(TestImagesFetchInternalResponseSchema)` to create a new message.
+ */
+export const TestImagesFetchInternalResponseSchema: GenMessage<TestImagesFetchInternalResponse> = /*@__PURE__*/
+  messageDesc(file_file_service_file_service, 10);
+
+/**
+ * @generated from message contract.file.service.TestImageData
+ */
+export type TestImageData = Message<"contract.file.service.TestImageData"> & {
+  /**
+   * @generated from field: int64 file_id = 1;
+   */
+  fileId: bigint;
+
+  /**
+   * @generated from field: string mime_type = 2;
+   */
+  mimeType: string;
+
+  /**
+   * @generated from field: bytes content = 3;
+   */
+  content: Uint8Array;
+
+  /**
+   * @generated from field: int64 owner_user_id = 4;
+   */
+  ownerUserId: bigint;
+};
+
+/**
+ * Describes the message contract.file.service.TestImageData.
+ * Use `create(TestImageDataSchema)` to create a new message.
+ */
+export const TestImageDataSchema: GenMessage<TestImageData> = /*@__PURE__*/
+  messageDesc(file_file_service_file_service, 11);
+
+/**
  * @generated from message contract.file.service.DocumentRequestCreateRequest
  */
 export type DocumentRequestCreateRequest = Message<"contract.file.service.DocumentRequestCreateRequest"> & {
@@ -202,7 +295,7 @@ export type DocumentRequestCreateRequest = Message<"contract.file.service.Docume
  * Use `create(DocumentRequestCreateRequestSchema)` to create a new message.
  */
 export const DocumentRequestCreateRequestSchema: GenMessage<DocumentRequestCreateRequest> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 8);
+  messageDesc(file_file_service_file_service, 12);
 
 /**
  * @generated from message contract.file.service.DocumentRequestCreateResponse
@@ -219,7 +312,7 @@ export type DocumentRequestCreateResponse = Message<"contract.file.service.Docum
  * Use `create(DocumentRequestCreateResponseSchema)` to create a new message.
  */
 export const DocumentRequestCreateResponseSchema: GenMessage<DocumentRequestCreateResponse> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 9);
+  messageDesc(file_file_service_file_service, 13);
 
 /**
  * @generated from message contract.file.service.DocumentRequestFetchMineRequest
@@ -232,7 +325,7 @@ export type DocumentRequestFetchMineRequest = Message<"contract.file.service.Doc
  * Use `create(DocumentRequestFetchMineRequestSchema)` to create a new message.
  */
 export const DocumentRequestFetchMineRequestSchema: GenMessage<DocumentRequestFetchMineRequest> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 10);
+  messageDesc(file_file_service_file_service, 14);
 
 /**
  * @generated from message contract.file.service.DocumentRequestFetchAllRequest
@@ -245,7 +338,7 @@ export type DocumentRequestFetchAllRequest = Message<"contract.file.service.Docu
  * Use `create(DocumentRequestFetchAllRequestSchema)` to create a new message.
  */
 export const DocumentRequestFetchAllRequestSchema: GenMessage<DocumentRequestFetchAllRequest> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 11);
+  messageDesc(file_file_service_file_service, 15);
 
 /**
  * @generated from message contract.file.service.DocumentRequestFetchResponse
@@ -262,7 +355,7 @@ export type DocumentRequestFetchResponse = Message<"contract.file.service.Docume
  * Use `create(DocumentRequestFetchResponseSchema)` to create a new message.
  */
 export const DocumentRequestFetchResponseSchema: GenMessage<DocumentRequestFetchResponse> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 12);
+  messageDesc(file_file_service_file_service, 16);
 
 /**
  * @generated from message contract.file.service.DocumentRequestSetStatusRequest
@@ -284,7 +377,7 @@ export type DocumentRequestSetStatusRequest = Message<"contract.file.service.Doc
  * Use `create(DocumentRequestSetStatusRequestSchema)` to create a new message.
  */
 export const DocumentRequestSetStatusRequestSchema: GenMessage<DocumentRequestSetStatusRequest> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 13);
+  messageDesc(file_file_service_file_service, 17);
 
 /**
  * @generated from message contract.file.service.DocumentRequestSetStatusResponse
@@ -301,7 +394,7 @@ export type DocumentRequestSetStatusResponse = Message<"contract.file.service.Do
  * Use `create(DocumentRequestSetStatusResponseSchema)` to create a new message.
  */
 export const DocumentRequestSetStatusResponseSchema: GenMessage<DocumentRequestSetStatusResponse> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 14);
+  messageDesc(file_file_service_file_service, 18);
 
 /**
  * @generated from service contract.file.service.FileService
@@ -370,6 +463,22 @@ export const FileService: GenService<{
     methodKind: "unary";
     input: typeof DocumentRequestSetStatusRequestSchema;
     output: typeof DocumentRequestSetStatusResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.file.service.FileService.TestImageSaveInternal
+   */
+  testImageSaveInternal: {
+    methodKind: "unary";
+    input: typeof TestImageSaveInternalRequestSchema;
+    output: typeof GenerateDocumentResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.file.service.FileService.TestImagesFetchInternal
+   */
+  testImagesFetchInternal: {
+    methodKind: "unary";
+    input: typeof TestImagesFetchInternalRequestSchema;
+    output: typeof TestImagesFetchInternalResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_file_service_file_service, 0);

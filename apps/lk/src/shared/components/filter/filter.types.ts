@@ -1,4 +1,4 @@
-import type { PromSelectOption } from "@/features/lib/form/select";
+import type { PromSelectOption } from "@/shared/ui/form/select";
 
 export type FilterFieldType = "text" | "number" | "date" | "select" | "multi-select" | "boolean";
 export type FilterConjunction = "and" | "or";

@@ -26,7 +26,7 @@ type App struct {
 
 func New(log *slog.Logger, controller *testgrpc.TestController, port int, allowedOrigins []string) *App {
 	mux := http.NewServeMux()
-	path, handler := testserviceconnect.NewTestServiceHandler(controller, connect.WithReadMaxBytes(28<<20))
+	path, handler := testserviceconnect.NewTestServiceHandler(controller, connect.WithReadMaxBytes(28<<20), connect.WithSendMaxBytes(28<<20))
 	mux.Handle(path, handler)
 	reflector := grpcreflect.NewStaticReflector(testserviceconnect.TestServiceName)
 	mux.Handle(grpcreflect.NewHandlerV1(reflector))

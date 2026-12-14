@@ -4,7 +4,8 @@ import { Link, useSearchParams } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { ROUTER } from "@/shared/config/path";
-import { DOCS, DOC_INDEX, type DocCategory, type DocGroup, type SearchableDoc } from "@/widgets/docs/docs.data";
+import { DOCS, DOC_INDEX, type DocCategory, type DocGroup, type SearchableDoc } from "@/widgets/docs";
+import { CommonWrapper } from "@/shared/components/common-wrapper";
 
 export function DocumentsPage() {
   const [params, setParams] = useSearchParams();
@@ -52,25 +53,14 @@ export function DocumentsPage() {
   const activeNavGroup = activeDoc?.group.title ?? activeGroup?.title;
 
   return (
-    <main className="min-h-screen bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-8">
-      <div className="mx-auto w-full max-w-screen-2xl space-y-5">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-4">
-            <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
-              <FileText aria-hidden="true" className="size-6" />
-            </span>
-            <div className="min-w-0">
-              <h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Материалы</h1>
-              <p className="m-0 mt-1 text-sm text-slate-500 sm:text-base">Справочные материалы</p>
-            </div>
-          </div>
-          <Button asChild variant="outline" className="rounded-lg">
-            <Link to={ROUTER.INDEX}>В личный кабинет</Link>
-          </Button>
-        </header>
-
-        <Card className="space-y-6 p-4 sm:p-8">
-          <div className="space-y-2">
+    <CommonWrapper
+      contentClassName="max-w-screen-2xl"
+      title="Материалы"
+      description="Справочные материалы"
+      icon={<FileText aria-hidden="true" className="size-6" />}
+      iconClassName="bg-emerald-50 text-emerald-700"
+      actions={<Button asChild variant="outline" className="rounded-lg"><Link to={ROUTER.INDEX}>В личный кабинет</Link></Button>}
+      filters={<div className="space-y-2">
             <label htmlFor="docs-search" className="block text-sm font-medium text-slate-700">Поиск по документации</label>
             <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
@@ -92,8 +82,9 @@ export function DocumentsPage() {
                 </Button>
               )}
             </div>
-          </div>
-
+      </div>}
+    >
+        <Card className="space-y-6 p-4 sm:p-8">
           <div className="space-y-6">
             <DocumentationNavigation
               categoryId={activeNavCategoryId}
@@ -124,8 +115,7 @@ export function DocumentsPage() {
             </section>
           </div>
         </Card>
-      </div>
-    </main>
+    </CommonWrapper>
   );
 }
 

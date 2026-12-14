@@ -19,7 +19,8 @@ type Provider struct {
 }
 
 type loginRequest struct {
-	Email    string `json:"email"`
+	Login    string `json:"login"`
+	Email    string `json:"email"` // legacy client compatibility
 	Password string `json:"password"`
 }
 
@@ -33,11 +34,19 @@ func (p *Provider) RegisterRoutes(mux *http.ServeMux, complete auth.CompleteLogi
 		var input loginRequest
 		decoder := json.NewDecoder(r.Body)
 		decoder.DisallowUnknownFields()
-		if err := decoder.Decode(&input); err != nil || strings.TrimSpace(input.Email) == "" || input.Password == "" {
-			http.Error(w, "email and password are required", http.StatusBadRequest)
+		if err := decoder.Decode(&input); err != nil {
+			http.Error(w, "invalid login request", http.StatusBadRequest)
 			return
 		}
-		identity, err := p.identities.ByEmail(r.Context(), input.Email)
+		login := input.Login
+		if strings.TrimSpace(login) == "" {
+			login = input.Email
+		}
+		if strings.TrimSpace(login) == "" || input.Password == "" {
+			http.Error(w, "login and password are required", http.StatusBadRequest)
+			return
+		}
+		identity, err := p.identities.ByLogin(r.Context(), login)
 		if errors.Is(err, utils.ErrIdentityNotFound) || err == nil && bcrypt.CompareHashAndPassword([]byte(identity.PasswordHash), []byte(input.Password)) != nil {
 			http.Error(w, "invalid credentials", http.StatusUnauthorized)
 			return
