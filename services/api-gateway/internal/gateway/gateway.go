@@ -157,6 +157,7 @@ func isPublicTestRoute(r *http.Request) bool {
 	switch r.URL.Path {
 	case "/api/test/contract.test.service.TestService/PublicStudentSessionsList",
 		"/api/test/contract.test.service.TestService/PublicAttemptStart",
+		"/api/test/contract.test.service.TestService/PublicAttemptAnswerSave",
 		"/api/test/contract.test.service.TestService/PublicAttemptSubmit":
 		return true
 	default:
