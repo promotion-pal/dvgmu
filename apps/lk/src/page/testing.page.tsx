@@ -664,18 +664,24 @@ function GiaVariantsPage({ tests, busy, onGenerate, onCreate, onIssue, onView, o
   onEdit: (test: TestSummary) => void;
   onArchive: (test: TestSummary) => void;
 }) {
+  const [view, setView] = useState<"banks" | "generation" | "variants">("banks");
   const giaTests = tests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.GIA && !test.archived);
   const sourceTests = giaTests.filter((test) => test.variantSourceTestId === 0n);
   const variants = giaTests.filter((test) => test.variantSourceTestId > 0n);
 
-  return <section aria-label="Формирование вариантов ГИА" className="space-y-4">
+  return <section aria-label="ГИА: банки и варианты" className="space-y-4">
     <header className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <h2 className="m-0 text-lg font-semibold text-slate-900">Формирование вариантов ГИА</h2>
-      <p className="mb-0 mt-1 text-sm text-slate-500">Сформируйте фиксированные варианты из банков и затем выдайте каждый вариант отдельной сессией.</p>
+      <h2 className="m-0 text-lg font-semibold text-slate-900">ГИА</h2>
+      <p className="mb-0 mt-1 text-sm text-slate-500">Управляйте банками, формируйте варианты и выдавайте их студентам.</p>
+      <div aria-label="Разделы ГИА" className="mt-4 flex w-fit flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist">
+        <TabButton active={view === "banks"} onClick={() => setView("banks")}>Банки вопросов · {sourceTests.length}</TabButton>
+        <TabButton active={view === "generation"} onClick={() => setView("generation")}>Формирование вариантов</TabButton>
+        <TabButton active={view === "variants"} onClick={() => setView("variants")}>Готовые варианты · {variants.length}</TabButton>
+      </div>
     </header>
-    <TestGroup title="Банки вопросов ГИА" description="Создайте банк и распределите вопросы по разделам перед формированием вариантов." tests={sourceTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} onCreate={onCreate} canIssueTests={false} />
-    <GiaVariantGenerator sourceTests={sourceTests} busy={busy} onGenerate={onGenerate} />
-    <TestGroup title="Сформированные варианты" description="Состав вопросов зафиксирован; готовый вариант можно выдать студентам." tests={variants} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} />
+    {view === "banks" && <TestGroup title="Банки вопросов ГИА" description="Создайте банк, разделите вопросы по темам и подготовьте его к формированию вариантов." tests={sourceTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} onCreate={onCreate} canIssueTests={false} />}
+    {view === "generation" && <GiaVariantGenerator sourceTests={sourceTests} busy={busy} onGenerate={onGenerate} />}
+    {view === "variants" && <TestGroup title="Сформированные варианты ГИА" description="Состав вопросов зафиксирован; готовый вариант можно выдать студентам отдельной сессией." tests={variants} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} />}
   </section>;
 }
 const MemoTestCatalog = memo(TestCatalog);
@@ -748,9 +754,15 @@ function GiaVariantGenerator({ sourceTests, busy, onGenerate }: { sourceTests: T
   const [loadError, setLoadError] = useState("");
   const [variantCount, setVariantCount] = useState(1);
   const [quotas, setQuotas] = useState<{ section: string; questionCount: number }[]>([]);
+  const [sectionPage, setSectionPage] = useState(1);
+  const [sectionPageSize, setSectionPageSize] = useState(10);
   const sourceIdsKey = sourceTests.map((test) => test.id.toString()).join(",");
   const sectionPools = sourceTest ? sectionQuestionPools(sourceTest) : [];
   const poolKey = sectionPools.map((pool) => `${pool.section}:${pool.available}`).join("\u0000");
+  const sectionPageCount = Math.max(1, Math.ceil(sectionPools.length / sectionPageSize));
+  const currentSectionPage = Math.min(sectionPage, sectionPageCount);
+  const sectionPageOffset = (currentSectionPage - 1) * sectionPageSize;
+  const visibleSectionPools = sectionPools.slice(sectionPageOffset, sectionPageOffset + sectionPageSize);
   const totalQuestions = quotas.reduce((total, quota) => total + quota.questionCount, 0);
   const totalAvailable = sectionPools.reduce((total, pool) => total + pool.available, 0);
   const hasCompleteSections = sectionPools.length > 0 && sectionPools.every((pool) => pool.section.trim() !== "");
@@ -770,6 +782,7 @@ function GiaVariantGenerator({ sourceTests, busy, onGenerate }: { sourceTests: T
   }, [sourceTestId, sourceIdsKey]);
 
   useEffect(() => {
+    setSectionPage(1);
     if (!sourceTest) { setQuotas([]); return; }
     setQuotas(initialSectionQuotaValues(sectionPools, undefined, totalAvailable));
   }, [sourceTest?.id, poolKey]);
@@ -795,9 +808,13 @@ function GiaVariantGenerator({ sourceTests, busy, onGenerate }: { sourceTests: T
         <div className="overflow-x-auto rounded-lg border border-slate-200">
           <table className="w-full min-w-[28rem] border-collapse text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600"><tr><th className="px-3 py-2" scope="col">Раздел</th><th className="px-3 py-2 text-right" scope="col">В банке</th><th className="w-36 px-3 py-2" scope="col">В вариант</th></tr></thead>
-            <tbody>{sectionPools.map((pool, index) => <tr className="border-t border-slate-100" key={pool.section}><th className="px-3 py-2 font-medium text-slate-800" scope="row">{pool.label}</th><td className="px-3 py-2 text-right text-slate-500">{pool.available}</td><td className="px-3 py-2"><input aria-label={`Количество вопросов из раздела ${pool.label}`} className={`${inputClass} h-9 px-2.5 text-sm`} type="number" min={0} max={pool.available} value={quotas[index]?.questionCount ?? 0} onChange={(event) => { const count = Math.max(0, Math.min(pool.available, Number(event.target.value) || 0)); setQuotas((current) => current.map((quota, quotaIndex) => quotaIndex === index ? { ...quota, questionCount: count } : quota)); }} /></td></tr>)}</tbody>
+            <tbody>{visibleSectionPools.map((pool, pageIndex) => {
+              const index = sectionPageOffset + pageIndex;
+              return <tr className="border-t border-slate-100" key={pool.section}><th className="px-3 py-2 font-medium text-slate-800" scope="row">{pool.label}</th><td className="px-3 py-2 text-right text-slate-500">{pool.available}</td><td className="px-3 py-2"><input aria-label={`Количество вопросов из раздела ${pool.label}`} className={`${inputClass} h-9 px-2.5 text-sm`} type="number" min={0} max={pool.available} value={quotas[index]?.questionCount ?? 0} onChange={(event) => { const count = Math.max(0, Math.min(pool.available, Number(event.target.value) || 0)); setQuotas((current) => current.map((quota, quotaIndex) => quotaIndex === index ? { ...quota, questionCount: count } : quota)); }} /></td></tr>;
+            })}</tbody>
           </table>
         </div>
+        {sectionPools.length > sectionPageSize && <Pagination page={currentSectionPage} pageCount={sectionPageCount} pageSize={sectionPageSize} totalItems={sectionPools.length} onPageChange={setSectionPage} onPageSizeChange={(size) => { setSectionPageSize(size); setSectionPage(1); }} />}
       </div>}
       <div className="flex justify-end border-t border-slate-100 pt-3"><Button className="gap-2 bg-violet-700 text-white hover:bg-violet-800" disabled={busy || !sourceTest || !hasCompleteSections || totalQuestions < 1 || totalQuestions > 500} type="submit"><Shuffle aria-hidden="true" className="size-4" />{busy ? "Формирую варианты…" : "Сформировать варианты"}</Button></div>
     </form>}
