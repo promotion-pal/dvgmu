@@ -131,3 +131,23 @@ sync-create-staff: sync-build
 
 sync-up:
 	@cd services/sync && docker compose up -d --build sync_api
+
+# Самостоятельный сервис заявок, пока доступный в локальном окружении.
+TASKS_COMPOSE := docker compose -f services/tasks/docker-compose.dev.yml
+
+.PHONY: tasks-dev tasks-dev-stop tasks-migrate-diff tasks-migrate-lint tasks-migrate-status
+
+tasks-dev:
+	@$(TASKS_COMPOSE) up -d --build
+
+tasks-dev-stop:
+	@$(TASKS_COMPOSE) down
+
+tasks-migrate-diff:
+	@cd services/tasks && atlas migrate diff --env gorm
+
+tasks-migrate-lint:
+	@cd services/tasks && atlas migrate lint --env gorm --latest 1
+
+tasks-migrate-status:
+	@cd services/tasks && atlas migrate status --env gorm

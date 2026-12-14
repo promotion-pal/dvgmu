@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import type { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListIcon, ListTodoIcon, MessagesSquareIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
 import { ACCESS, isLocalStaff } from "@/shared/config/access";
+import { ENV } from "@/shared/config/env";
 import { FACILITIES_PERMISSIONS, PermissionSection, PURCHASE_SECTIONS, permsFor, permsForAny } from "@/shared/config/permissions";
 import { payrollDemo, payrollServer, payslipsDemo, ROUTE } from "@/shared/config/path";
 import type { PayrollAccess } from "@/features/salaria/payroll-access";
@@ -110,6 +111,20 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
             { title: "Задолженность студентов", url: ROUTE.ADMIN.DEBTORS, icon: ReceiptTextIcon, roles: [...ACCESS.ADMIN] },
         ],
     },
+    ...(ENV.LOCAL_TASKS
+        ? [{
+            label: "Сервис заявок",
+            items: [
+                { title: "Заявки", url: ROUTE.TASKS, icon: ListChecksIcon, end: true },
+                { title: "Мои заявки", url: ROUTE.MY_TASKS, icon: ClipboardListIcon },
+                { title: "Назначено мне", url: ROUTE.ASSIGNED_TASKS, icon: ListTodoIcon },
+                { title: "На проверке", url: ROUTE.TASK_REVIEW, icon: ClipboardListIcon },
+                { title: "Рабочие очереди", url: ROUTE.WORK_QUEUES, icon: ListChecksIcon },
+                { title: "Аналитика заявок", url: ROUTE.TASK_SLA_REPORT, icon: ChartColumnIcon },
+                { title: "Справочники", url: ROUTE.TASK_DICTIONARIES, icon: ClipboardListIcon, roles: [...ACCESS.ADMIN] },
+            ],
+        }]
+        : []),
 ];
 
 type HasRole = (...roles: UserRole[]) => boolean;

@@ -32,6 +32,7 @@ CMD ["./adfs"]
 FROM golang:1.26-alpine AS build
 WORKDIR /src
 COPY packages/go packages/go
+COPY packages/authsession packages/authsession
 COPY apps/fesmu/api apps/fesmu/api
 WORKDIR /src/apps/fesmu/api
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \

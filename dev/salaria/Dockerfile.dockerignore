@@ -1,8 +1,10 @@
-# Сборка идёт из корня монорепо — пускаем в контекст только этот api и packages/go.
+# Сборка идёт из корня монорепо — пускаем в контекст только этот api, общие пакеты и данные стенда.
 *
 !packages/
 !packages/go/
 !packages/go/**
+!packages/authsession/
+!packages/authsession/**
 !apps/
 !apps/fesmu/
 !apps/fesmu/api/
@@ -19,6 +21,7 @@ apps/fesmu/api/coverage.html
 
 !dev/adfs-mock/**
 !dev/salaria/**
+!apps/fesmu/web/src/features/salaria/format.ts
 !apps/fesmu/web/src/page/payslips/demo-data.ts
 !apps/fesmu/web/src/page/payslips/demo-pdf/*.pdf
 !apps/fesmu/web/src/page/payroll-analytics/sample.ts

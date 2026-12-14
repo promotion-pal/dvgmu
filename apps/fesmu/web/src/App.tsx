@@ -19,6 +19,17 @@ import UserPage from "./page/User";
 import StudentPage from "./page/Student";
 import EmployeePage from "./page/Employee";
 import TicketsPage from "./page/Tickets";
+import TasksPage from "./page/Tasks";
+import MyTaskPage from "./page/tasks/MyTask";
+import MyTasksPage from "./page/tasks/MyTasks";
+import AssignedTaskPage from "./page/tasks/AssignedTask";
+import AssignedTasksPage from "./page/tasks/AssignedTasks";
+import TaskReviewPage from "./page/tasks/TaskReview";
+import TaskSlaReportPage from "./page/tasks/TaskSlaReport";
+import WorkQueuesPage from "./page/tasks/WorkQueues";
+import TaskDictionaries from "./page/tasks/Dictionaries";
+import TaskServiceEditor from "./page/tasks/ServiceEditor";
+import { ENV } from "./shared/config/env";
 import SchedulePage from "./page/Schedule";
 import ScheduleEditorPage from "./page/ScheduleEditor";
 import ScheduleHallPage from "./page/ScheduleHall";
@@ -128,6 +139,26 @@ function App() {
               <Route path={payrollServer.summary.path} element={<ServerPayrollRoute Page={ServerPayroll} capability="canSummarize" />} />
               <Route path={payrollServer.permissions.path} element={<ServerPayrollRoute Page={PayrollPermissions} capability="canManage" />} />
             </>
+          )}
+          {ENV.LOCAL_TASKS && (
+            <>
+              <Route path={ROUTE.TASKS} element={<TasksPage />} />
+              <Route path={ROUTE.MY_TASKS} element={<MyTasksPage />} />
+              <Route path={ROUTE.MY_TASK} element={<MyTaskPage />} />
+              <Route path={ROUTE.ASSIGNED_TASKS} element={<AssignedTasksPage />} />
+              <Route path={ROUTE.ASSIGNED_TASK} element={<AssignedTaskPage />} />
+              <Route path={ROUTE.TASK_REVIEW} element={<TaskReviewPage />} />
+              <Route path={ROUTE.TASK_SLA_REPORT} element={<TaskSlaReportPage />} />
+              <Route path={ROUTE.WORK_QUEUES} element={<WorkQueuesPage />} />
+              <Route path={ROUTE.QUEUE_TASK} element={<WorkQueuesPage />} />
+            </>
+          )}
+          {ENV.LOCAL_TASKS && (
+            <Route element={<Allow roles={ACCESS.ADMIN} />}>
+              <Route path={ROUTE.TASK_DICTIONARIES} element={<TaskDictionaries />} />
+              <Route path={ROUTE.TASK_SERVICE_NEW} element={<TaskServiceEditor />} />
+              <Route path={ROUTE.TASK_SERVICE_EDIT} element={<TaskServiceEditor />} />
+            </Route>
           )}
 
           {/* Библиотека и методички в кабинете — всем, кто вошёл (опубликованные открыты и на /manuals). */}

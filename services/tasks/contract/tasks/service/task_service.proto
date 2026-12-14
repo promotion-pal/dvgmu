@@ -1,0 +1,695 @@
+syntax = "proto3";
+
+package tasks.service;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "tasks/entity/service_form.proto";
+import "tasks/entity/queue.proto";
+import "tasks/entity/task.proto";
+
+service TaskService {
+  rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
+  rpc ListTaskApplicants(ListTaskApplicantsRequest) returns (ListTaskApplicantsResponse);
+  rpc RegisterTaskForApplicant(RegisterTaskForApplicantRequest) returns (RegisterTaskForApplicantResponse);
+  rpc ListMyTasks(ListMyTasksRequest) returns (ListMyTasksResponse);
+  rpc GetMyTask(GetMyTaskRequest) returns (GetMyTaskResponse);
+  rpc GetMyTaskHistory(GetMyTaskHistoryRequest) returns (GetMyTaskHistoryResponse);
+  // Aggregates tasks in queues the caller has a personal view grant for.
+  rpc GetTaskSlaSummary(GetTaskSlaSummaryRequest) returns (GetTaskSlaSummaryResponse);
+  // Requires a personal view grant for the requested queue.
+  rpc ListQueueTasks(ListQueueTasksRequest) returns (ListQueueTasksResponse);
+  // Requires a personal view grant and a task currently in the requested queue.
+  rpc GetQueueTask(GetQueueTaskRequest) returns (GetQueueTaskResponse);
+  rpc UpdateTaskPriority(UpdateTaskPriorityRequest) returns (UpdateTaskPriorityResponse);
+  rpc UpdateTaskDeadline(UpdateTaskDeadlineRequest) returns (UpdateTaskDeadlineResponse);
+  rpc GetQueueTaskHistory(GetQueueTaskHistoryRequest) returns (GetQueueTaskHistoryResponse);
+  rpc ListEligibleAssignees(ListEligibleAssigneesRequest) returns (ListEligibleAssigneesResponse);
+  rpc AssignTask(AssignTaskRequest) returns (AssignTaskResponse);
+  rpc ListTransferTargets(ListTransferTargetsRequest) returns (ListTransferTargetsResponse);
+  rpc TransferTask(TransferTaskRequest) returns (TransferTaskResponse);
+  rpc ListAssignedTasks(ListAssignedTasksRequest) returns (ListAssignedTasksResponse);
+  rpc GetAssignedTask(GetAssignedTaskRequest) returns (GetAssignedTaskResponse);
+  rpc ListTaskClarifications(ListTaskClarificationsRequest) returns (ListTaskClarificationsResponse);
+  rpc RequestTaskClarification(RequestTaskClarificationRequest) returns (RequestTaskClarificationResponse);
+  rpc AnswerTaskClarification(AnswerTaskClarificationRequest) returns (AnswerTaskClarificationResponse);
+  rpc AddTaskWorkNote(AddTaskWorkNoteRequest) returns (AddTaskWorkNoteResponse);
+  rpc ListTaskWorkNotes(ListTaskWorkNotesRequest) returns (ListTaskWorkNotesResponse);
+  rpc StartTask(StartTaskRequest) returns (StartTaskResponse);
+  rpc ListTaskResultReviews(ListTaskResultReviewsRequest) returns (ListTaskResultReviewsResponse);
+  rpc GetTaskResultReview(GetTaskResultReviewRequest) returns (GetTaskResultReviewResponse);
+  rpc RateTaskResult(RateTaskResultRequest) returns (RateTaskResultResponse);
+  rpc DisputeTaskResult(DisputeTaskResultRequest) returns (DisputeTaskResultResponse);
+  rpc DecideTaskResult(DecideTaskResultRequest) returns (DecideTaskResultResponse);
+  rpc CompleteTask(CompleteTaskRequest) returns (CompleteTaskResponse);
+  rpc GetTaskWorkflowActions(GetTaskWorkflowActionsRequest) returns (GetTaskWorkflowActionsResponse);
+  rpc ExecuteTaskWorkflowAction(ExecuteTaskWorkflowActionRequest) returns (ExecuteTaskWorkflowActionResponse);
+}
+
+message GetTaskWorkflowActionsRequest {
+  string uuid = 1;
+}
+
+message TaskWorkflowActionOption {
+  string code = 1;
+  string name = 2;
+  bool requires_comment = 3;
+}
+
+message GetTaskWorkflowActionsResponse {
+  int64 version = 1;
+  string stage_code = 2;
+  repeated TaskWorkflowActionOption actions = 3;
+}
+
+message ExecuteTaskWorkflowActionRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  string action_code = 3;
+  string comment = 4;
+}
+
+message ExecuteTaskWorkflowActionResponse {
+  int64 version = 1;
+  string stage_code = 2;
+  int64 status_id = 3;
+  google.protobuf.Timestamp completed_at = 4;
+}
+
+message CreateTaskRequest {
+  int64 service_id = 1;
+  string title = 2;
+  string description = 3;
+  // Use 0 when the service has no saved form.
+  int64 form_version = 4;
+  google.protobuf.Struct extra_fields = 5;
+  // Required. Reuse for retries of the same submission, scoped to the applicant.
+  string idempotency_key = 6;
+  // Required for services that use a room.
+  string room_id = 7;
+}
+
+message CreateTaskResponse {
+  tasks.entity.Task task = 1;
+}
+
+message MyTasksCursor {
+  google.protobuf.Timestamp created_at = 1;
+  string uuid = 2;
+}
+
+message ListMyTasksRequest {
+  // Defaults to 50 and accepts up to 100 tasks per page.
+  int32 page_size = 1;
+  // Use the previous page's next_cursor with the same filters.
+  MyTasksCursor after = 2;
+  optional int64 service_id = 3;
+  optional int64 status_id = 4;
+  optional int64 priority_id = 5;
+  // Inclusive start and exclusive end of the creation period.
+  google.protobuf.Timestamp created_from = 6;
+  google.protobuf.Timestamp created_before = 7;
+}
+
+message MyTaskListItem {
+  string uuid = 1;
+  string number = 2;
+  string title = 3;
+  google.protobuf.Timestamp created_at = 4;
+  int64 service_id = 5;
+  string service_name = 6;
+  int64 status_id = 7;
+  string status_name = 8;
+  int64 priority_id = 9;
+  string priority_name = 10;
+  string status_color = 11;
+  tasks.entity.TaskSla sla = 12;
+}
+
+message ListMyTasksResponse {
+  // Ordered by creation time and UUID, newest first.
+  repeated MyTaskListItem tasks = 1;
+  MyTasksCursor next_cursor = 2;
+}
+
+message GetMyTaskRequest {
+  string uuid = 1;
+}
+
+message GetMyTaskResponse {
+  tasks.entity.Task task = 1;
+  string service_name = 2;
+  string status_name = 3;
+  string priority_name = 4;
+  // The form version recorded on the task. Absent if submitted without a saved form.
+  tasks.entity.ServiceFormSchema form_schema = 5;
+  string status_color = 6;
+  optional int32 result_rating = 7;
+  bool can_rate_result = 8;
+}
+
+message GetMyTaskHistoryRequest {
+  string uuid = 1;
+}
+
+message MyTaskHistoryEvent {
+  // Event type, such as "registered" or "result_returned".
+  string kind = 1;
+  google.protobuf.Timestamp created_at = 2;
+  optional string reason = 3;
+  TaskIntake intake = 4;
+}
+
+message GetMyTaskHistoryResponse {
+  // Events visible to the applicant, oldest first.
+  repeated MyTaskHistoryEvent events = 1;
+}
+
+message QueueTasksCursor {
+  google.protobuf.Timestamp created_at = 1;
+  string uuid = 2;
+  optional int64 priority_order = 3;
+}
+
+message ListQueueTasksRequest {
+  string queue_code = 1;
+  // Defaults to 50 and accepts up to 100 tasks per page.
+  int32 page_size = 2;
+  // Use next_cursor from the preceding page for the same queue and filters.
+  QueueTasksCursor after = 3;
+  optional int64 service_id = 4;
+  optional int64 status_id = 5;
+  optional int64 priority_id = 6;
+  // Inclusive start and exclusive end of the creation period.
+  google.protobuf.Timestamp created_from = 7;
+  google.protobuf.Timestamp created_before = 8;
+  optional int64 direction_id = 9;
+  QueueTaskScope scope = 10;
+  bool priority_first = 11;
+  // MDM department of the current assignee. Zero selects assignees without a department.
+  optional int32 assignee_department = 12;
+  // MDM department of the applicant at registration. Zero selects missing departments.
+  optional int32 applicant_department = 13;
+}
+
+enum QueueTaskScope {
+  QUEUE_TASK_SCOPE_UNSPECIFIED = 0;
+  QUEUE_TASK_SCOPE_OPEN = 1;
+  QUEUE_TASK_SCOPE_UNASSIGNED = 2;
+  QUEUE_TASK_SCOPE_OVERDUE = 3;
+}
+
+message QueueTaskListItem {
+  string uuid = 1;
+  string number = 2;
+  string title = 3;
+  google.protobuf.Timestamp created_at = 4;
+  int64 service_id = 5;
+  string service_name = 6;
+  int64 status_id = 7;
+  string status_name = 8;
+  int64 priority_id = 9;
+  string priority_name = 10;
+  string status_color = 11;
+  tasks.entity.TaskSla sla = 12;
+  optional string assignee_uuid = 13;
+  string assignee_full_name = 14;
+}
+
+message ListQueueTasksResponse {
+  // Newest first within the requested ordering.
+  repeated QueueTaskListItem tasks = 1;
+  QueueTasksCursor next_cursor = 2;
+}
+
+message GetQueueTaskRequest {
+  string queue_code = 1;
+  string uuid = 2;
+}
+
+message GetQueueTaskResponse {
+  tasks.entity.Task task = 1;
+  string service_name = 2;
+  string status_name = 3;
+  string priority_name = 4;
+  // The form version recorded on the task. Absent if submitted without a saved form.
+  tasks.entity.ServiceFormSchema form_schema = 5;
+  optional string assignee_uuid = 6;
+  // Original routing decision, including the reason why review was needed.
+  string routing_outcome = 7;
+  string status_color = 8;
+  bool can_update_priority = 9;
+  bool can_update_deadline = 10;
+}
+
+message ListEligibleAssigneesRequest {
+  string uuid = 1;
+  // Defaults to 20 and accepts up to 50 roster entries per page.
+  int32 page_size = 2;
+  string after_user_uuid = 3;
+}
+
+message ListEligibleAssigneesResponse {
+  repeated string user_uuids = 1;
+  // Continue while present, even if all users on this page were inactive.
+  string next_after_user_uuid = 2;
+  repeated EligibleAssignee assignees = 3;
+}
+
+message EligibleAssignee {
+  string user_uuid = 1;
+  string full_name = 2;
+}
+
+message AssignTaskRequest {
+  string uuid = 1;
+  string assignee_uuid = 2;
+  // Version from the task card.
+  int64 expected_version = 3;
+  // Replace the current executor of an open task in its existing queue.
+  bool replace_existing = 4;
+  // Required when replacing the current executor.
+  string reason = 5;
+}
+
+message AssignTaskResponse {
+  string assignee_uuid = 1;
+  int64 version = 2;
+}
+
+message AssignedTasksCursor {
+  google.protobuf.Timestamp created_at = 1;
+  string uuid = 2;
+}
+
+message ListAssignedTasksRequest {
+  // Defaults to 50 and accepts up to 100 tasks per page.
+  int32 page_size = 1;
+  // Use next_cursor from the preceding page with the same filters.
+  AssignedTasksCursor after = 2;
+  optional int64 service_id = 3;
+  optional int64 status_id = 4;
+  optional int64 priority_id = 5;
+  // Inclusive start and exclusive end of the creation period.
+  google.protobuf.Timestamp created_from = 6;
+  google.protobuf.Timestamp created_before = 7;
+}
+
+message AssignedTaskListItem {
+  string uuid = 1;
+  string number = 2;
+  string title = 3;
+  google.protobuf.Timestamp created_at = 4;
+  int64 service_id = 5;
+  string service_name = 6;
+  int64 status_id = 7;
+  string status_name = 8;
+  int64 priority_id = 9;
+  string priority_name = 10;
+  string status_color = 11;
+  tasks.entity.TaskSla sla = 12;
+}
+
+message ListAssignedTasksResponse {
+  // Ordered by creation time and UUID, newest first.
+  repeated AssignedTaskListItem tasks = 1;
+  AssignedTasksCursor next_cursor = 2;
+}
+
+message GetAssignedTaskRequest {
+  string uuid = 1;
+}
+
+message GetAssignedTaskResponse {
+  tasks.entity.Task task = 1;
+  string service_name = 2;
+  string status_name = 3;
+  string priority_name = 4;
+  // The form version recorded on the task. Absent if submitted without a saved form.
+  tasks.entity.ServiceFormSchema form_schema = 5;
+  bool can_start = 6;
+  bool can_complete = 7;
+  bool can_request_clarification = 9;
+  string status_color = 8;
+  string result_return_reason = 10;
+}
+
+message StartTaskRequest {
+  string uuid = 1;
+  // Version from the task card.
+  int64 expected_version = 2;
+}
+
+message StartTaskResponse {
+  int64 status_id = 1;
+  int64 version = 2;
+  google.protobuf.Timestamp updated_at = 3;
+}
+
+message CompleteTaskRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  // Required. Up to 4000 characters after trimming.
+  string result = 3;
+}
+
+message CompleteTaskResponse {
+  int64 status_id = 1;
+  int64 version = 2;
+  google.protobuf.Timestamp completed_at = 3;
+  google.protobuf.Timestamp review_due_at = 4;
+  google.protobuf.Timestamp dispute_due_at = 5;
+}
+
+message TransferTaskRequest {
+  string uuid = 1;
+  string target_queue_code = 2;
+  int64 expected_version = 3;
+  // Required. Up to 4000 characters after trimming.
+  string reason = 4;
+}
+
+message TransferTaskResponse {
+  string queue_code = 1;
+  int64 version = 2;
+}
+
+message ListTransferTargetsRequest {
+  string uuid = 1;
+  int32 page_size = 2;
+  string after_code = 3;
+}
+
+message ListTransferTargetsResponse {
+  repeated tasks.entity.Queue queues = 1;
+  string next_after_code = 2;
+}
+
+message TaskClarification {
+  int64 id = 1;
+  string question = 2;
+  string requested_by = 3;
+  google.protobuf.Timestamp requested_at = 4;
+  optional string answer = 5;
+  string answered_by = 6;
+  google.protobuf.Timestamp answered_at = 7;
+}
+
+message ListTaskClarificationsRequest {
+  string uuid = 1;
+  int64 after_id = 2;
+}
+
+message ListTaskClarificationsResponse {
+  repeated TaskClarification clarifications = 1;
+  int64 next_after_id = 2;
+}
+
+message RequestTaskClarificationRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  string question = 3;
+}
+
+message RequestTaskClarificationResponse {
+  int64 status_id = 1;
+  int64 version = 2;
+}
+
+message AnswerTaskClarificationRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  int64 clarification_id = 3;
+  string answer = 4;
+}
+
+message AnswerTaskClarificationResponse {
+  int64 status_id = 1;
+  int64 version = 2;
+}
+
+message GetTaskResultReviewRequest {
+  string uuid = 1;
+}
+
+message GetTaskResultReviewResponse {
+  string result = 1;
+  google.protobuf.Timestamp due_at = 2;
+  bool can_decide = 3;
+  int64 version = 4;
+}
+
+enum TaskResultDecision {
+  TASK_RESULT_DECISION_UNSPECIFIED = 0;
+  TASK_RESULT_DECISION_ACCEPT = 1;
+  TASK_RESULT_DECISION_RETURN = 2;
+}
+
+message DecideTaskResultRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  TaskResultDecision decision = 3;
+  // Required when returning the task for rework.
+  string reason = 4;
+}
+
+message DecideTaskResultResponse {
+  int64 status_id = 1;
+  int64 version = 2;
+  google.protobuf.Timestamp completed_at = 3;
+}
+
+message GetTaskSlaSummaryRequest {
+  optional int64 service_id = 1;
+  // Inclusive lower bound on registration time.
+  google.protobuf.Timestamp created_from = 2;
+  // Exclusive upper bound on registration time.
+  google.protobuf.Timestamp created_before = 3;
+  optional int64 direction_id = 4;
+  // Match the current status and priority of the task.
+  optional int64 status_id = 5;
+  optional int64 priority_id = 6;
+  // MDM department of the current assignee. Zero selects assignees without a department.
+  optional int32 assignee_department = 7;
+  // MDM department of the applicant at registration. Zero selects missing departments.
+  optional int32 applicant_department = 8;
+}
+
+message GetTaskSlaSummaryResponse {
+  int64 total_tasks = 1;
+  int64 open_in_time = 2;
+  int64 open_overdue = 3;
+  int64 completed_in_time = 4;
+  int64 completed_late = 5;
+  // Includes open and completed tasks without a deadline.
+  int64 without_deadline = 6;
+  // Completed in time divided by completed tasks with a deadline. Absent for an empty denominator.
+  optional double completion_on_time_ratio = 7;
+  int64 with_first_response = 8;
+  // Includes all tasks without a recorded first response.
+  int64 without_first_response = 9;
+  // Absent if no first responses are recorded in the selection.
+  optional double average_first_response_seconds = 10;
+  int64 completed_without_deadline = 11;
+  repeated TaskActivityPeriod activity = 12;
+  // Day, week, month or year. Period boundaries use UTC.
+  string activity_interval = 13;
+  // Number of ratings for each score from 1 to 5.
+  repeated int64 rating_counts = 14;
+  int64 result_returns = 15;
+  int64 result_disputes = 16;
+  repeated TaskQueueSummary queues = 17;
+  repeated TaskAssigneeSummary assignees = 18;
+  bool assignee_directory_unavailable = 19;
+}
+
+message TaskAssigneeSummary {
+  string full_name = 1;
+  // MDM department codes. An employee with multiple departments is listed separately.
+  repeated int32 department_codes = 2;
+  int64 open = 3;
+  int64 completed = 4;
+  double completion_seconds = 5;
+  int64 completed_with_sla = 6;
+  int64 completed_on_time = 7;
+  int64 ratings = 8;
+  int64 rating_sum = 9;
+}
+
+message TaskQueueSummary {
+  string queue_code = 1;
+  string queue_name = 2;
+  int64 open = 3;
+  int64 unassigned = 4;
+  int64 overdue = 5;
+}
+
+message TaskActivityPeriod {
+  // Start of the period as a UTC calendar date (YYYY-MM-DD).
+  string date = 1;
+  int64 received = 2;
+  int64 completed = 3;
+}
+
+message ListTaskApplicantsRequest {
+  int64 service_id = 1;
+  // An empty query checks intake access for this service without returning employee records.
+  string query = 2;
+}
+
+message TaskApplicant {
+  string uuid = 1;
+  string full_name = 2;
+}
+
+message ListTaskApplicantsResponse {
+  repeated TaskApplicant applicants = 1;
+  bool has_more = 2;
+}
+
+message RegisterTaskForApplicantRequest {
+  CreateTaskRequest task = 1;
+  string applicant_uuid = 2;
+  string channel = 3;
+  google.protobuf.Timestamp received_at = 4;
+}
+
+message RegisterTaskForApplicantResponse {
+  tasks.entity.Task task = 1;
+}
+
+message TaskIntake {
+  string registered_by = 1;
+  string channel = 2;
+  google.protobuf.Timestamp received_at = 3;
+}
+
+message GetQueueTaskHistoryRequest {
+  string queue_code = 1;
+  string uuid = 2;
+  int64 after_id = 3;
+}
+
+message GetQueueTaskHistoryResponse {
+  // Assignment, queue transfer and scheduling events, oldest first.
+  repeated QueueTaskHistoryEvent events = 1;
+  int64 next_after_id = 2;
+}
+
+message QueueTaskHistoryEvent {
+  int64 id = 1;
+  string kind = 2;
+  optional string actor_uuid = 3;
+  google.protobuf.Timestamp created_at = 4;
+  optional string previous_assignee_uuid = 5;
+  optional string assignee_uuid = 6;
+  optional string from_queue_code = 7;
+  optional string to_queue_code = 8;
+  optional string reason = 9;
+  optional int64 previous_priority_id = 10;
+  optional int64 priority_id = 11;
+  google.protobuf.Timestamp previous_due_at = 12;
+  google.protobuf.Timestamp due_at = 13;
+  string actor_full_name = 14;
+  string previous_assignee_full_name = 15;
+  string assignee_full_name = 16;
+}
+
+message DisputeTaskResultRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  string reason = 3;
+}
+
+message DisputeTaskResultResponse {
+  int64 status_id = 1;
+  int64 version = 2;
+}
+
+message RateTaskResultRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  // From 1 to 5.
+  int32 rating = 3;
+}
+
+message RateTaskResultResponse {
+  int32 rating = 1;
+  int64 version = 2;
+}
+
+message UpdateTaskPriorityRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  int64 priority_id = 3;
+}
+
+message UpdateTaskPriorityResponse {
+  int64 version = 1;
+  int64 priority_id = 2;
+}
+
+message UpdateTaskDeadlineRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  // Set a deadline or explicitly clear it.
+  oneof deadline_change {
+    google.protobuf.Timestamp due_at = 3;
+    bool clear = 4;
+  }
+}
+
+message UpdateTaskDeadlineResponse {
+  int64 version = 1;
+  google.protobuf.Timestamp due_at = 2;
+}
+
+message TaskResultReviewsCursor {
+  google.protobuf.Timestamp due_at = 1;
+  int64 task_id = 2;
+}
+
+message ListTaskResultReviewsRequest {
+  int32 page_size = 1;
+  TaskResultReviewsCursor after = 2;
+}
+
+message TaskResultReviewListItem {
+  string uuid = 1;
+  string number = 2;
+  string title = 3;
+  google.protobuf.Timestamp due_at = 4;
+}
+
+message ListTaskResultReviewsResponse {
+  // Open reviews for the caller, ordered by deadline, soonest first.
+  repeated TaskResultReviewListItem reviews = 1;
+  TaskResultReviewsCursor next_cursor = 2;
+}
+
+message AddTaskWorkNoteRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  string text = 3;
+}
+
+message AddTaskWorkNoteResponse {
+  int64 version = 1;
+}
+
+message ListTaskWorkNotesRequest {
+  string uuid = 1;
+  int64 before_id = 2;
+}
+
+message TaskWorkNote {
+  int64 id = 1;
+  string text = 2;
+  string author_name = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message ListTaskWorkNotesResponse {
+  repeated TaskWorkNote notes = 1;
+  int64 next_before_id = 2;
+}
