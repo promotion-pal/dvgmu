@@ -31,6 +31,12 @@ import TaskDictionaries from "./page/tasks/Dictionaries";
 import TaskServiceEditor from "./page/tasks/ServiceEditor";
 import { ENV } from "./shared/config/env";
 import SchedulePage from "./page/Schedule";
+import SchedulaTermsPage from "./page/SchedulaTerms";
+import SchedulaPlannerPage from "./page/SchedulaPlanner";
+import SchedulaWorkloadPage from "./page/SchedulaWorkload";
+import SchedulaPage from "./page/Schedula";
+import SchedulaFeedbackPage from "./page/SchedulaFeedback";
+import PublicSchedulaPage from "./page/public/Schedula";
 import ScheduleEditorPage from "./page/ScheduleEditor";
 import ScheduleHallPage from "./page/ScheduleHall";
 import ComputerClassPage from "./page/ComputerClass";
@@ -131,6 +137,21 @@ function App() {
         <Route element={<CabinetLayout />}>
           <Route path={ROUTE.FACILITIES} element={<FacilitiesPage />} />
           <Route path={ROUTE.HOME} element={<HomePage />} />
+          <Route path={ROUTE.SCHEDULA} element={<SchedulaPage />} />
+          <Route element={<AllowSection section={PermissionSection.SCHEDULE_FEEDBACK} />}>
+            <Route path={ROUTE.SCHEDULA_FEEDBACK} element={<SchedulaFeedbackPage />} />
+          </Route>
+          <Route element={<AllowSection section={PermissionSection.SCHEDULE_DRAFTS} />}>
+            <Route path={ROUTE.SCHEDULA_WORKLOAD} element={<SchedulaWorkloadPage />} />
+          </Route>
+          <Route element={<PermissionGate permissions={[
+            ...permsFor(PermissionSection.SCHEDULE_DRAFTS),
+            ...permsFor(PermissionSection.SCHEDULE_CATALOG, PermissionAction.POST),
+          ]}><Outlet /></PermissionGate>}>
+            <Route path={ROUTE.SCHEDULA_SUBJECTS} element={<SchedulaWorkloadPage />} />
+          </Route>
+          <Route path={ROUTE.SCHEDULA_TERMS} element={<SchedulaTermsPage />} />
+          <Route path={ROUTE.SCHEDULA_PLANNER} element={<SchedulaPlannerPage />} />
           <Route path={ROUTE.USER.PROFILE} element={<ProfilePage />} />
           {payslipsDemo && <Route path={payslipsDemo.path} element={<LocalSalaria Page={LocalPayslips} />} />}
           {payrollDemo && <Route path={payrollDemo.path} element={<LocalSalaria Page={LocalPayroll} />} />}
@@ -267,6 +288,7 @@ function App() {
       <Route element={<Layout notViewHeader notViewSidebar />}>
         <Route path={ROUTE.DOCS.COMMON} element={<DocsPage />} />
         <Route path={ROUTE.PUBLIC.SCHEDULE} element={<PublicSchedulePage />} />
+        <Route path={ROUTE.PUBLIC.SCHEDULA} element={<PublicSchedulaPage />} />
         <Route path={ROUTE.PUBLIC.SCHEDULE_HALL} element={<PublicScheduleHallPage />} />
         <Route path={ROUTE.PUBLIC.HALL_BOOKING} element={<HallBookingPage />} />
         <Route path={ROUTE.PUBLIC.COMPUTER_CLASS} element={<PublicComputerClassPage />} />

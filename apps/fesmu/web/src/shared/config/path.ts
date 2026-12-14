@@ -49,6 +49,12 @@ export const payrollServer =
 
 const ROUTE = {
   HOME: LK,
+  SCHEDULA: `${LK}/schedula`,
+  SCHEDULA_FEEDBACK: `${LK}/schedula/feedback`,
+  SCHEDULA_WORKLOAD: `${LK}/schedula/workload`,
+  SCHEDULA_SUBJECTS: `${LK}/schedula/workload/subjects`,
+  SCHEDULA_TERMS: `${LK}/schedula/terms`,
+  SCHEDULA_PLANNER: `${LK}/schedula/planner`,
   FACILITIES: `${LK}/infrastructure/rooms`,
   TASKS: `${LK}/tasks`,
   MY_TASKS: `${LK}/tasks/my`,
@@ -136,6 +142,7 @@ const ROUTE = {
    * Read-only, except the forms anyone may fill in (collector, hall booking). */
   PUBLIC: {
     SCHEDULE: "/schedule",
+    SCHEDULA: "/schedula",
     SCHEDULE_HALL: "/schedule/halls",
     HALL_BOOKING: "/schedule/halls/booking",
     COMPUTER_CLASS: "/schedule/computer-classes",

@@ -114,6 +114,38 @@ services:
       interval: 2s
       retries: 30
 
+  schedula-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: schedula
+      POSTGRES_PASSWORD: schedula
+      POSTGRES_DB: schedula
+    volumes:
+      - schedula-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "schedula", "-d", "schedula"]
+      interval: 2s
+      retries: 30
+
+  schedula:
+    build: { context: .., dockerfile: services/schedula/api/Dockerfile }
+    environment:
+      DB_HOST: schedula-db
+      DB_USER: schedula
+      DB_PASSWORD: schedula
+      DB_NAME: schedula
+      PACKAGE_MDM: http://mdm:4000
+      SCHEDULA_PUBLIC_ARCHIVE_TERMS: "${SCHEDULA_PUBLIC_ARCHIVE_TERMS-demo-schedula-archive}"
+      SCHEDULA_LECTURE_HALL_IDS: "${SCHEDULA_LECTURE_HALL_IDS-demo-schedula-hall}"
+      PACKAGE_FACILITIES: http://facilities:4000
+      FACILITIES_INTERNAL_TOKEN: dev-facilities-write
+      SCHEDULA_INTERNAL_TOKEN: dev-schedula-token
+    depends_on: { schedula-db: { condition: service_healthy }, facilities: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4000/healthz"]
+      interval: 2s
+      retries: 30
+
   file:
     build: { context: .., dockerfile: services/file/api/Dockerfile }
     environment: { <<: *db, DB_NAME: file, GRPC_PORT: "4000", STORAGE_BASE_PATH: /tmp/storage }
@@ -193,6 +225,8 @@ services:
       PACKAGE_MDM: http://mdm:4000
       PACKAGE_FACILITIES: http://facilities:4000
       FACILITIES_INTERNAL_TOKEN: dev-facilities-write
+      PACKAGE_SCHEDULA: http://schedula:4000
+      SCHEDULA_INTERNAL_TOKEN: dev-schedula-token
       PACKAGE_AUTH: http://auth:4000
       PACKAGE_ANALYTICS: http://analytics:4000
       PACKAGE_FILES: http://file:4000
@@ -214,6 +248,7 @@ services:
       tickets: { condition: service_started }
       facilities: { condition: service_healthy }
       tasks: { condition: service_started }
+      schedula: { condition: service_healthy }
 
   seed-students:
     profiles: [tools]
@@ -238,6 +273,7 @@ services:
         VITE_SALARIA_DEMO: "${VITE_SALARIA_DEMO:-0}"
         ENABLE_LOCAL_TASKS: "true"
     environment:
+      CALENDAR_API_URL: http://api:4000
       TASKS_PROXY_TARGET: http://tasks:4052
     ports: ["127.0.0.1:18300:3000"]
     depends_on: [api, tasks]
@@ -246,3 +282,4 @@ volumes:
   pgdata:
   facilities-pgdata:
   tasks-pgdata:
+  schedula-pgdata:

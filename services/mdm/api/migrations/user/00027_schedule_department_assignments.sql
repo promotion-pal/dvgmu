@@ -1,0 +1,12 @@
+-- +goose Up
+WITH new_group AS (
+    INSERT INTO user_permission_groups (name, description)
+    VALUES ('Расписание: заведующий кафедрой', 'Назначение преподавателей и аудиторий на пары своих кафедр в MDM')
+    ON CONFLICT (name) DO NOTHING
+    RETURNING id
+)
+INSERT INTO user_permission_group_permissions (group_id, permission)
+SELECT id, 'schedule_assignments.post' FROM new_group;
+
+-- +goose Down
+SELECT 1;

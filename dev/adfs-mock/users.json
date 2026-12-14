@@ -22,5 +22,69 @@
     "email": "nolink@fesmu.local",
     "first_name": "Нет",
     "last_name": "ВMDM"
+  },
+  {
+    "login": "demo-biochemistry",
+    "password": "schedule-demo",
+    "object_guid": "20261201-0000-4000-8000-00000000000a",
+    "email": "a.belyaev@fesmu.local",
+    "first_name": "Алексей",
+    "last_name": "Беляев"
+  },
+  {
+    "login": "demo-student-1",
+    "password": "schedule-demo",
+    "object_guid": "20261201-0000-4000-8000-00000000000b",
+    "email": "p.andreeva@fesmu.local",
+    "first_name": "Полина",
+    "last_name": "Андреева"
+  },
+  {
+    "login": "demo-student-2",
+    "password": "schedule-demo",
+    "object_guid": "20261201-0000-4000-8000-00000000000c",
+    "email": "e.smirnov@fesmu.local",
+    "first_name": "Егор",
+    "last_name": "Смирнов"
+  },
+  {
+    "login": "demo-scheduler",
+    "password": "schedule-demo",
+    "object_guid": "20261201-0000-4000-8000-00000000000d",
+    "email": "n.mikhailova@fesmu.local",
+    "first_name": "Наталья",
+    "last_name": "Михайлова"
+  },
+  {
+    "login": "demo-instructor-2",
+    "password": "schedule-demo",
+    "object_guid": "20261201-0000-4000-8000-00000000000e",
+    "email": "i.orlova@fesmu.local",
+    "first_name": "Ирина",
+    "last_name": "Орлова"
+  },
+  {
+    "login": "demo-student-3",
+    "password": "schedule-demo",
+    "object_guid": "20261201-0000-4000-8000-00000000000f",
+    "email": "s.vasilieva@fesmu.local",
+    "first_name": "София",
+    "last_name": "Васильева"
+  },
+  {
+    "login": "demo-department-head",
+    "password": "schedule-demo",
+    "object_guid": "20261204-0000-4000-8000-000000000001",
+    "email": "v.kuznetsova@fesmu.local",
+    "first_name": "Вера",
+    "last_name": "Кузнецова"
+  },
+  {
+    "login": "demo-dean",
+    "password": "schedule-demo",
+    "object_guid": "20261204-0000-4000-8000-000000000002",
+    "email": "o.deanova@fesmu.local",
+    "first_name": "Ольга",
+    "last_name": "Деанова"
   }
 ]

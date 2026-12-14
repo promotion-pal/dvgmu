@@ -30,13 +30,14 @@
 | **fesmu web** | `apps/fesmu/web` | Интерфейс портала | — | браузер |
 | **fesmu api** | `apps/fesmu/api` | Логика портала: расписание, закупки, тесты, экзаменационное тестирование, справки, опросы, права. Шлюз к сервисам. | 5 баз: purchase, infrastructure, tests, exam tests, library | fesmu web |
 | **auth** | `services/auth` | Вход через AD (AD FS), токены fesmu, SAML IdP для Yandex 360, активация и смена пароля в AD | identities, refresh_tokens | браузер, fesmu api, Yandex 360 |
-| **mdm** | `services/mdm` | Главный справочник людей: пользователи, студенты, сотрудники, роли, доступы, подразделения, связка с AD (`ad_object_id`) | да | auth, fesmu api, sync |
+| **mdm** | `services/mdm` | Главный справочник людей: пользователи, студенты, сотрудники, роли, доступы, подразделения, связка с AD (`ad_object_id`) | да | auth, fesmu api, schedula, sync |
 | **analytics** | `services/analytics` | Опросы по QR и их ответы | да | fesmu api |
 | **tickets** | `services/tickets` | Заявки (общежитие, здания) | да | fesmu api |
 | **tasks** | `services/tasks` | Каталог услуг, формы и регистрация заявок | да | fesmu api |
 | **file** | `services/file` | Генерация документов (справки), разбор Excel | да | fesmu api |
 | **notification** | `services/notification` | Отправка писем (SMTP) | — | сейчас в репозитории никто не вызывает |
-| **facilities** | [`services/facilities`](services/facilities/README.md) | Помещения, корпуса, клинические базы, закрепление за кафедрами и закрытия | PostgreSQL | fesmu api |
+| **facilities** | [`services/facilities`](services/facilities/README.md) | Помещения, корпуса, клинические базы, закрепление за кафедрами и закрытия | PostgreSQL | fesmu api, schedula |
+| **schedula** | [`services/schedula`](services/schedula/README.md) | Учебная нагрузка, назначения, проверки конфликтов и публикация датированных занятий | PostgreSQL | fesmu api |
 | **sync** | `services/sync` | Сверка MDM ↔ AD: читает обе стороны и пишет расхождения в лог | — | запускается по таймеру |
 
 Продовый `apps/fesmu/docker-compose.yml` содержит API, веб и все шесть БД
@@ -91,7 +92,10 @@
 | fesmu api | tasks | прокси `GetReviewQueue`, `UpdateReviewQueue` через `PACKAGE_REQUESTS` | администратор выбирает очередь разбора для новых заявок с неудачной маршрутизацией |
 | tasks | auth | `/.well-known/jwks.json` | проверка сессии FESMU через общий пакет `packages/authsession` |
 | tasks | mdm | `UserFetchByUUID` | проверка профиля и подразделения заявителя, роли администратора и активного профиля получателя права |
-| fesmu api | facilities | `RoomService` | Управление фондом |
+| fesmu api | schedula | Connect RPC со служебным токеном и UUID подтверждённой сессии для закрытых RPC | Личное расписание, планирование и публичный архив |
+| fesmu api | facilities | `RoomService` | Управление фондом и отчёт по выбранным помещениям |
+| schedula | facilities | `RoomService` | Перенос прежнего фонда, обновление локальных данных для размещения и запись через совместимые RPC расписания |
+| schedula | mdm | `UserService`, `UserDirectoryService` | Эффективные права, группы и численность студентов, справочник преподавателей |
 | fesmu api | file | клиент `FilesService` | справки |
 | auth | AD FS | WS-Trust | проверка пароля → objectGUID |
 | auth | mdm | `UserFetchByADObjectID` (служебный токен) | человек и роли по objectGUID |
@@ -122,6 +126,7 @@
 services/mdm/api/contract/mdm/{entity,enum,service}/…
 services/analytics/api/contract/analytics/…
 services/facilities/api/contract/facilities/…
+services/schedula/api/contract/schedula/…
 apps/fesmu/api/contract/fesmu/{entity,enum,service}/vN/…
 services/auth/api/contract/auth/{v1,v2}/…
 ```

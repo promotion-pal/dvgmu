@@ -9,8 +9,11 @@ import {
     PermissionAction,
     SECTIONS,
     SECTION_GROUPS,
+    hasSingleSectionAction,
     perm,
+    permsFor,
     purchasePerm,
+    sectionToggleAction,
     summarizePermissions,
 } from "@/shared/config/permissions";
 import { CommonControlState } from "@/shared/components/state/control-state";
@@ -21,7 +24,7 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Switch } from "@/shared/ui/switch";
 import { Textarea } from "@/shared/ui/textarea";
-import { toggleSectionAction, toggleSectionManagement, toggleSections } from "./user-permission-group-admin.fn";
+import { toggleSectionAction, toggleSections } from "./user-permission-group-admin.fn";
 import type { UserPermissionGroupDraft } from "./user-permission-group-admin.fn";
 
 interface UserPermissionGroupListProps extends ComponentProps<typeof CommonControlState> {
@@ -67,7 +70,9 @@ const SectionsPicker: FC<{ value: string[]; onChange: (codes: string[]) => void 
         {SECTION_GROUPS.map((group) => {
             const sections = SECTIONS.filter((s) => s.group === group);
             const opened = sections.filter((s) =>
-                value.includes(perm(s.key, s.manageOnly ? PermissionAction.POST : PermissionAction.FETCH)),
+                hasSingleSectionAction(s.key)
+                    ? permsFor(s.key).some((code) => value.includes(code))
+                    : value.includes(perm(s.key, PermissionAction.FETCH)),
             ).length;
             return (
                 <section key={group} className="rounded-lg border">
@@ -89,18 +94,21 @@ const SectionsPicker: FC<{ value: string[]; onChange: (codes: string[]) => void 
                             const canFetch = value.includes(perm(section.key, PermissionAction.FETCH));
                             const canPost = value.includes(perm(section.key, PermissionAction.POST));
                             const title = section.short ?? section.label;
-                            if (section.manageOnly) {
+                            if (hasSingleSectionAction(section.key)) {
+                                const action = sectionToggleAction(section.key);
+                                const code = perm(section.key, action);
+                                const enabled = permsFor(section.key).some((permission) => value.includes(permission));
                                 return (
                                     <li key={section.key} className="flex items-center gap-3 px-3 py-2.5">
                                         <Switch
-                                            aria-label={`${section.label}: ${section.postLabel ?? ACTION_LABEL[PermissionAction.POST]}`}
-                                            checked={canPost}
-                                            onCheckedChange={(on) => onChange(toggleSectionManagement(value, section.key, on))}
+                                            aria-label={section.label}
+                                            checked={enabled}
+                                            onCheckedChange={(on) => onChange(toggleSectionAction(value, section.key, action, on))}
                                         />
                                         <span className="flex min-w-0 flex-1 flex-col">
-                                            <span className={canPost ? "text-sm font-medium" : "text-sm"}>{title}</span>
+                                            <span className={enabled ? "text-sm font-medium" : "text-sm"}>{title}</span>
                                             <span className="text-xs text-muted-foreground">{section.description}</span>
-                                            <code className="text-[11px] text-muted-foreground">Permission: {perm(section.key, PermissionAction.POST)}</code>
+                                            <code className="text-[11px] text-muted-foreground">Permission: {code}</code>
                                         </span>
                                     </li>
                                 );

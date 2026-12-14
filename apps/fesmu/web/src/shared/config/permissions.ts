@@ -13,7 +13,12 @@ import { PurchasePermission } from "@fesmu/contract/fesmu/enum/v3/purchase.enum_
 export { PermissionAction, PermissionSection };
 
 const POST_ONLY_SECTIONS: PermissionSection[] = [
-    PermissionSection.HALLS, PermissionSection.SCHEDULE_DRAFTS, PermissionSection.SCHEDULE_CATALOG,
+    PermissionSection.HALLS, PermissionSection.SCHEDULE_DRAFTS, PermissionSection.SCHEDULE_PUBLICATION,
+    PermissionSection.SCHEDULE_CHANGES, PermissionSection.SCHEDULE_CATALOG, PermissionSection.SCHEDULE_TRANSFER_REVIEW, PermissionSection.SCHEDULE_ASSIGNMENTS,
+];
+
+const FETCH_ONLY_SECTIONS: PermissionSection[] = [
+    PermissionSection.SCHEDULE_TESTING, PermissionSection.SCHEDULE_REPORTS, PermissionSection.SCHEDULE_FEEDBACK,
 ];
 
 /** Право action на раздел: "schedule.post". */
@@ -36,6 +41,12 @@ export const FACILITIES_PERMISSIONS = permsForAny([
     PermissionSection.INFRASTRUCTURE, PermissionSection.SCHEDULE_CATALOG, PermissionSection.SCHEDULE_DRAFTS,
 ]);
 
+export const sectionToggleAction = (section: PermissionSection) =>
+    POST_ONLY_SECTIONS.includes(section) ? PermissionAction.POST : PermissionAction.FETCH;
+
+export const hasSingleSectionAction = (section: PermissionSection) =>
+    POST_ONLY_SECTIONS.includes(section) || FETCH_ONLY_SECTIONS.includes(section);
+
 /** Разделы закупок v2 — по разделу на роль в процессе; просмотр любого открывает страницу. */
 export const PURCHASE_SECTIONS = [
     PermissionSection.PURCHASE_REQUEST,
@@ -54,7 +65,7 @@ export const ACTION_LABEL: Record<(typeof ACTIONS)[number], string> = {
 };
 
 /** Группы разделов в окне «Доступ». */
-export const SECTION_GROUPS = ["Хозяйство", "Учёба", "Библиотека", "Студентам", "Аналитика", "Демо"] as const;
+export const SECTION_GROUPS = ["Хозяйство", "Учёба", "Расписание", "Библиотека", "Студентам", "Аналитика", "Демо"] as const;
 
 /** Подписи разделов для окна «Доступ» и профиля. short — подпись внутри своей группы. */
 export const SECTIONS: {
@@ -64,22 +75,26 @@ export const SECTIONS: {
     short?: string;
     description: string;
     postLabel?: string;
-    /** A single permission grants both viewing and management for this section. */
-    manageOnly?: boolean;
 }[] = [
     { key: PermissionSection.INFRASTRUCTURE, group: "Хозяйство", label: "Инфраструктура", description: "Корпуса, этажи, помещения" },
     { key: PermissionSection.INVENTORY, group: "Хозяйство", label: "Инвентарь", description: "Учёт инвентаря" },
     { key: PermissionSection.TICKETS, group: "Хозяйство", label: "Заявки", description: "Заявки общежития и хозяйственные" },
     { key: PermissionSection.SCHEDULE, group: "Учёба", label: "Расписание", description: "Расписание групп, сбор пожеланий" },
-    { key: PermissionSection.SCHEDULE_DRAFTS, group: "Учёба", label: "Отдел образования · черновики расписания", description: "Создавать, редактировать и проверять черновики, искать время и площадку", postLabel: "Подготавливать черновики", manageOnly: true },
-    { key: PermissionSection.SCHEDULE_CATALOG, group: "Учёба", label: "Справочники расписания", description: "Настраивать семестры, периоды и ресурсы расписания", postLabel: "Настраивать справочники", manageOnly: true },
+    { key: PermissionSection.SCHEDULE_DRAFTS, group: "Расписание", label: "Отдел образования · черновики расписания", description: "Создавать, редактировать и проверять черновики, искать время и площадку", postLabel: "Подготавливать черновики" },
+    { key: PermissionSection.SCHEDULE_PUBLICATION, group: "Расписание", label: "Публикация расписания", description: "Проверять и публиковать сохранённые черновики", postLabel: "Публиковать" },
+    { key: PermissionSection.SCHEDULE_CHANGES, group: "Расписание", label: "Заявки на изменение расписания", description: "Рассматривать и согласовывать изменения опубликованных занятий", postLabel: "Согласовывать изменения" },
+    { key: PermissionSection.SCHEDULE_ASSIGNMENTS, group: "Расписание", label: "Заведующий кафедрой", description: "Назначать преподавателей и аудитории на пары своей кафедры", postLabel: "Назначать ресурсы" },
+    { key: PermissionSection.SCHEDULE_TRANSFER_REVIEW, group: "Расписание", label: "Согласование переносов на кафедре и в деканате", description: "Передавать и отклонять заявки в пределах своего подразделения в MDM", postLabel: "Рассматривать переносы" },
+    { key: PermissionSection.SCHEDULE_TESTING, group: "Расписание", label: "Расписание для отдела тестирования", description: "Просматривать общую сетку расписания" },
+    { key: PermissionSection.SCHEDULE_REPORTS, group: "Расписание", label: "Отчёты по расписанию", description: "Просматривать нагрузку преподавателей" },
+    { key: PermissionSection.SCHEDULE_CATALOG, group: "Расписание", label: "Справочники расписания", description: "Настраивать семестры, периоды и ресурсы расписания", postLabel: "Настраивать справочники" },
+    { key: PermissionSection.SCHEDULE_FEEDBACK, group: "Расписание", label: "Отзывы о занятиях", description: "Просматривать оценки и жалобы на занятия" },
     {
         key: PermissionSection.HALLS,
         group: "Учёба",
         label: "Расписание лекционных залов",
         description: "Просмотр — общий календарь и заявки; изменение — создавать и снимать бронирования, одобрять и отклонять заявки",
         postLabel: "Расписание, заявки и модерация",
-        manageOnly: true,
     },
     { key: PermissionSection.COMPUTER_CLASSES, group: "Учёба", label: "Компьютерные классы", description: "Расписание компьютерных классов" },
     { key: PermissionSection.TESTS, group: "Учёба", label: "Тесты", description: "Просмотр — тесты, сессии и результаты, выгрузка в RTF; изменение — создавать, импортировать, выдавать студентам, удалять" },
