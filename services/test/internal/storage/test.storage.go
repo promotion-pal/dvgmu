@@ -910,6 +910,23 @@ func (s *TestStorage) SessionStatistics(ctx context.Context, sessionID int64) (*
 	if err := s.db.WithContext(ctx).Where("session_id = ?", sessionID).Order("started_at, id").Find(&attempts).Error; err != nil {
 		return nil, fmt.Errorf("list session attempts: %w", err)
 	}
+	now := time.Now().UTC()
+	for i := range attempts {
+		attempt := &attempts[i]
+		if attempt.Status != "in_progress" {
+			continue
+		}
+		deadline := attempt.StartedAt.Add(time.Duration(attempt.DurationMinutes) * time.Minute)
+		if now.Before(deadline) {
+			continue
+		}
+		if err := s.ExpireAttempt(ctx, attempt.ID, attempt.UserID, now); err != nil {
+			return nil, fmt.Errorf("complete overdue attempt %d for session statistics: %w", attempt.ID, err)
+		}
+	}
+	if err := s.db.WithContext(ctx).Where("session_id = ?", sessionID).Order("started_at, id").Find(&attempts).Error; err != nil {
+		return nil, fmt.Errorf("refresh session attempts after deadline processing: %w", err)
+	}
 	return &models.SessionStatistics{Session: session, Attempts: attempts}, nil
 }
 

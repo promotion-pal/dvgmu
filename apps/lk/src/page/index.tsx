@@ -15,7 +15,7 @@ import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb"
 import { userHasPermission } from "@/widgets/session";
 import { useFetchState } from "@/shared/lib/fetch-state.fn";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
-import { UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { UserDormitoryBuilding, UserEmployeeStatus, UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { CommonControlState, CommonEmpty, CommonError, CommonSkeleton } from "@/shared/components/state";
 import { CommonPopover } from "@/shared/components/menu";
 import { FilterBar, type FilterField } from "@/shared/components/filter";
@@ -98,7 +98,7 @@ function SessionAnalysisRoute() {
 
 function TestProtectedPage({ children }: { children: React.ReactNode }) {
   const user = useUserProvider((state) => state.user);
-  const isStudent = user?.roles.includes(UserRole.STUDENT) === true;
+  const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
   const canUseTesting = isStudent || userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE) || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
   return canUseTesting ? children : <SectionPage title="Нет доступа к тестированию" />;
 }
@@ -196,12 +196,13 @@ function studentStatusLabel(value?: UserStudentStatus) { return ({ [UserStudentS
 function DashboardPage() {
   const { status, user } = useUserProvider();
   const canOpenTasks = userHasPermission(user, UserPermission.TASK_READ) || userHasPermission(user, UserPermission.TASK_CREATE);
-  const isStudent = user?.roles.includes(UserRole.STUDENT) === true;
+  const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
   const canApproveTestResults = userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE);
   const canUseCurrentTesting = isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
   const canUseExamTesting = isStudent || canApproveTestResults || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
-  const visibleLearningModules = learningModules.filter(({ category }) => category === "current" ? canUseCurrentTesting : canUseExamTesting);
+  const visibleLearningModules = learningModules.filter(({ category }) => category === "current" ? canUseCurrentTesting : !isStudent && canUseExamTesting);
   const canViewDeanStudents = userHasPermission(user, UserPermission.DEAN_STUDENTS_VIEW);
+  const showGeneralBlocks = status === "ready" && !isStudent;
 
   return (
     <main className="min-h-screen bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-10">
@@ -210,25 +211,24 @@ function DashboardPage() {
           <h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Главная</h1>
         </header>
 
-        <Card className="w-full gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5" role="region" aria-label="Профиль">
+        {showGeneralBlocks && <Card className="w-full gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5" role="region" aria-label="Профиль">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><UsersRound aria-hidden="true" className="size-5" /></span>
           <div className="min-w-0 flex-1">
             <h2 className="m-0 truncate text-lg font-semibold text-slate-900">
-              {status === "loading" ? "Загружаю профиль…" : user ? `${user.firstName} ${user.lastName}` : "Профиль недоступен"}
+              {user ? `${user.firstName} ${user.lastName}` : "Профиль недоступен"}
             </h2>
             {user && <div className="mt-2 grid gap-2 text-sm min-[420px]:grid-cols-2 lg:grid-cols-3">
               <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Электронная почта</span><span className="block truncate font-medium text-slate-700">{user.email || "Не указана"}</span></div>
               <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Телефон</span><span className="block truncate font-medium text-slate-700">{user.phone || "Не указан"}</span></div>
               <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Роль</span><span className="block truncate font-medium text-slate-700">{user.roles.map(userRoleTitle).join(", ") || "Пользователь"}</span></div>
             </div>}
-            {status === "error" && <p className="mb-0 mt-2 text-sm text-red-700">Не удалось загрузить пользователя</p>}
           </div>
           <Button asChild size="lg" className="h-10 w-full shrink-0 gap-2 rounded-lg bg-blue-700 px-4 text-white hover:bg-blue-800 sm:w-auto">
             <NavLink to={ROUTER.PROFILE}>Профиль<ArrowRight aria-hidden="true" /></NavLink>
           </Button>
-        </Card>
+        </Card>}
 
-        <section aria-labelledby="modules-heading">
+        {showGeneralBlocks && <section aria-labelledby="modules-heading">
           <div className="mb-3 flex items-end justify-between gap-3">
             <div>
               <h2 className="m-0 text-lg font-semibold text-slate-900" id="modules-heading">Разделы</h2>
@@ -257,10 +257,10 @@ function DashboardPage() {
               </NavLink>
             ))}
           </div>
-        </section>
+        </section>}
 
         {visibleLearningModules.length > 0 && <section aria-labelledby="learning-heading">
-          <div className="mb-3"><h2 className="m-0 text-lg font-semibold text-slate-900" id="learning-heading">Обучение</h2></div>
+          <div className="mb-3"><h2 className="m-0 text-lg font-semibold text-slate-900" id="learning-heading">{isStudent ? "Текущий контроль" : "Обучение"}</h2></div>
           <div className="grid gap-3 md:grid-cols-2">
             {visibleLearningModules.map(({ title, description, category, icon: Icon, color }) => <NavLink className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" key={category} to={category === "gia" ? (isStudent ? ROUTER.EXAM_ACCESS + "?category=gia" : ROUTER.TESTING + "?category=gia") : category === "exam" ? (isStudent ? ROUTER.EXAM_ACCESS + "?category=exam" : ROUTER.EXAM_TEST) : ROUTER.TESTING + "?category=current"}>
               <Card variant="interactive" className="h-full p-5"><div className="flex items-start justify-between gap-3"><span className={`grid size-11 place-items-center rounded-xl ${color}`}><Icon aria-hidden="true" className="size-5" /></span><ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" /></div><h3 className="mt-4 text-base font-semibold text-slate-900">{title}</h3><p className="mt-1 text-sm leading-5 text-slate-500">{description}</p></Card>
@@ -268,7 +268,7 @@ function DashboardPage() {
           </div>
         </section>}
 
-        <section aria-labelledby="dormitory-heading">
+        {showGeneralBlocks && <section aria-labelledby="dormitory-heading">
           <div className="mb-3">
             <h2 className="m-0 text-lg font-semibold text-slate-900" id="dormitory-heading">Общежитие</h2>
           </div>
@@ -292,9 +292,9 @@ function DashboardPage() {
               <p className="mt-1 text-sm leading-5 text-slate-500">Регистрация в общежитии</p>
             </Card>
           </div>
-        </section>
+        </section>}
 
-        {canViewDeanStudents && <section aria-labelledby="dean-heading">
+        {showGeneralBlocks && canViewDeanStudents && <section aria-labelledby="dean-heading">
           <div className="mb-3">
             <h2 className="m-0 text-lg font-semibold text-slate-900" id="dean-heading">Деканат</h2>
           </div>
@@ -358,7 +358,11 @@ function DashboardPage() {
 }
 
 function ProfilePage() {
-  const { status, user, availableUsers, fetchUsers, fetchById } = useUserProvider();
+  const { status, user, availableUsers, fetchUsers, fetchById, fetchFullByID } = useUserProvider();
+  const [fullProfile, setFullProfile] = useState<UserFull | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState("");
+  const [profileReload, setProfileReload] = useState(0);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
@@ -383,6 +387,25 @@ function ProfilePage() {
   useEffect(() => {
     if (import.meta.env.DEV && canManageUsers) void fetchUsers();
   }, [canManageUsers, fetchUsers]);
+
+  useEffect(() => {
+    if (!user) {
+      setFullProfile(null);
+      return;
+    }
+    let cancelled = false;
+    setFullProfile(null);
+    setProfileLoading(true);
+    setProfileError("");
+    void fetchFullByID(user.id).then((profile) => {
+      if (!cancelled) setFullProfile(profile);
+    }).catch((error) => {
+      if (!cancelled) setProfileError(error instanceof Error ? error.message : "Не удалось загрузить учебный профиль.");
+    }).finally(() => {
+      if (!cancelled) setProfileLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [fetchFullByID, profileReload, user?.id]);
 
   return (
     <main className="min-h-screen bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-10">
@@ -442,17 +465,54 @@ function ProfilePage() {
               />
               <ProfileField
                 label="Доступы"
-                value={user.permission?.permissions.map((permission) => ({
-                  [UserPermission.TASK_READ]: "TASK_READ",
-                  [UserPermission.TASK_CREATE]: "TASK_CREATE",
-                  [UserPermission.TASK_UPDATE]: "TASK_UPDATE",
-                  [UserPermission.TASK_DELETE]: "TASK_DELETE",
-                  [UserPermission.TEST_MANAGE]: "TEST_MANAGE",
-                } as Record<number, string>)[permission]).filter(Boolean).join(", ") || "Не назначены"}
+                value={user.permission?.permissions.map((permission) => String(UserPermission[permission] ?? permission).replace(/^USER_PERMISSION_/, "")).join(", ") || "Не назначены"}
               />
             </dl>
           </CardContent>
         )}
+        {user && <CardContent className="border-t border-slate-100">
+          <h2 className="mb-4 mt-0 text-lg font-semibold text-slate-900">Учебный профиль</h2>
+          {profileLoading && <p className="m-0 text-sm text-slate-500" role="status">Загружаю сведения из MDM…</p>}
+          {profileError && <div className="flex flex-wrap items-center gap-3" role="alert"><p className="m-0 text-sm text-red-700">{profileError}</p><Button type="button" size="sm" variant="outline" onClick={() => setProfileReload((value) => value + 1)}>Повторить</Button></div>}
+          {fullProfile?.student && <section className="mt-3 rounded-xl bg-blue-50/70 p-4">
+            <h3 className="mb-3 mt-0 text-sm font-semibold text-blue-950">Данные студента</h3>
+            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ProfileField label="Номер зачётной книжки" value={fullProfile.student.recordBook || "Не указан"} />
+              <ProfileField label="Учебная группа" value={fullProfile.student.group || "Не указана"} />
+              <ProfileField label="Факультет" value={fullProfile.student.faculty || (fullProfile.student.facultyCode ? `Код ${fullProfile.student.facultyCode}` : "Не указан")} />
+              <ProfileField label="Курс" value={Number(fullProfile.student.course) > 0 ? `${Number(fullProfile.student.course)} курс` : "Не указан"} />
+              <ProfileField label="Год поступления" value={fullProfile.student.admissionYear ? String(fullProfile.student.admissionYear) : "Не указан"} />
+              <ProfileField label="Форма обучения" value={educationFormLabel(fullProfile.student.educationForm)} />
+              <ProfileField label="Статус обучения" value={studentStatusLabel(fullProfile.student.status)} />
+              <ProfileField label="Декан" value={fullProfile.student.dean || "Не указан"} />
+              <ProfileField label="Записей об обучении" value={String(fullProfile.student.education.length)} />
+            </dl>
+            {fullProfile.student.education.length > 0 && <div className="mt-4 space-y-2">
+              <h4 className="mb-0 mt-0 text-xs font-semibold uppercase tracking-wide text-slate-500">Дисциплины и успеваемость</h4>
+              {fullProfile.student.education.map((record, index) => <div className="grid gap-1 rounded-lg bg-white px-3 py-2 text-sm sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] sm:items-center" key={`${record.subject}-${record.semester}-${index}`}>
+                <span className="font-medium text-slate-800">{record.subject || "Дисциплина не указана"}</span>
+                <span className="text-slate-500">{[record.teacher, record.semester].filter(Boolean).join(" · ") || "Преподаватель и семестр не указаны"}</span>
+                <span className="font-medium text-slate-700">{record.grade ? `Оценка: ${record.grade}` : "Без оценки"}</span>
+              </div>)}
+            </div>}
+          </section>}
+          {fullProfile?.employee && <section className="mt-3 rounded-xl bg-violet-50/70 p-4">
+            <h3 className="mb-3 mt-0 text-sm font-semibold text-violet-950">Данные сотрудника</h3>
+            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ProfileField label="Статус" value={fullProfile.employee.status === UserEmployeeStatus.USER_PRESENCE_STATUS_AVAILABLE ? "Работает" : String(UserEmployeeStatus[fullProfile.employee.status] ?? "Не указан").replace(/^USER_PRESENCE_STATUS_/, "")} />
+              <ProfileField label="Назначений" value={String(fullProfile.employee.appointments.length)} />
+              <ProfileField label="ID профиля сотрудника" value={fullProfile.employee.id.toString()} />
+            </dl>
+          </section>}
+          {fullProfile?.dormitory && <section className="mt-3 rounded-xl bg-emerald-50/70 p-4">
+            <h3 className="mb-3 mt-0 text-sm font-semibold text-emerald-950">Проживание в общежитии</h3>
+            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+              <ProfileField label="Общежитие" value={fullProfile.dormitory.building === UserDormitoryBuilding.USER_DORMITORY_BUILDING_2 ? "Общежитие № 2" : fullProfile.dormitory.building === UserDormitoryBuilding.USER_DORMITORY_BUILDING_3 ? "Общежитие № 3" : fullProfile.dormitory.building === UserDormitoryBuilding.USER_DORMITORY_BUILDING_4 ? "Общежитие № 4" : "Не указано"} />
+              <ProfileField label="Комната" value={fullProfile.dormitory.room || "Не указана"} />
+            </dl>
+          </section>}
+          {!profileLoading && !profileError && fullProfile && !fullProfile.student && !fullProfile.employee && !fullProfile.dormitory && <p className="m-0 text-sm text-slate-500">Дополнительные учебные данные в MDM не заполнены.</p>}
+        </CardContent>}
         {user && (
           <CardContent className="border-t border-slate-100">
             <form className="max-w-xl space-y-4" onSubmit={submitPasswordChange}>

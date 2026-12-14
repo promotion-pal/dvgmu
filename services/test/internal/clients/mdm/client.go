@@ -35,7 +35,15 @@ func (c *Client) MDMCheckPermission(ctx context.Context, userID int64, required 
 	if err != nil {
 		return fmt.Errorf("fetch MDM permissions for user %d: %w", userID, err)
 	}
-	if response.Msg.GetUser() == nil || response.Msg.GetUser().GetPermission() == nil {
+	if response.Msg.GetUser() == nil {
+		return utils.ErrPermissionDenied
+	}
+	for _, role := range response.Msg.GetUser().GetRoles() {
+		if role == enum.UserRole_USER_ROLE_ADMIN {
+			return nil
+		}
+	}
+	if response.Msg.GetUser().GetPermission() == nil {
 		return utils.ErrPermissionDenied
 	}
 	for _, permission := range response.Msg.GetUser().GetPermission().GetPermissions() {

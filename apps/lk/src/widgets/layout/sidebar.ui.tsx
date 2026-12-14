@@ -39,7 +39,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
   const location = useLocation();
   const logout = useUserProvider((state) => state.logout);
   const canOpenTasks = userHasPermission(user, UserPermission.TASK_READ) || userHasPermission(user, UserPermission.TASK_CREATE);
-  const isStudent = user?.roles.includes(UserRole.STUDENT) === true;
+  const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
   const canApproveTestResults = userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE);
   const canUseCurrentTesting = isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
   const canUseExamTesting = isStudent || canApproveTestResults || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
@@ -50,7 +50,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
   const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
   const isDesktopCollapsed = collapsed && !isMobile;
-  const sidebarWidth = isDesktopCollapsed ? 72 : isMobile ? Math.min(288, viewportWidth - 16) : 256;
+  const sidebarWidth = isDesktopCollapsed ? 72 : isMobile ? Math.min(320, viewportWidth - 16) : 256;
   const activeTestingCategory = new URLSearchParams(location.search).get("category");
   const examPath = isStudent ? ROUTER.EXAM_ACCESS + "?category=exam" : ROUTER.EXAM_TEST;
   const giaPath = isStudent ? ROUTER.EXAM_ACCESS + "?category=gia" : ROUTER.TESTING + "?category=gia";
@@ -79,10 +79,28 @@ export function Sidebar({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname, location.search, location.hash]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [mobileOpen]);
+
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
-        <div className="flex min-h-screen overflow-x-clip bg-slate-100">
+        <div className="relative flex min-h-screen w-full bg-slate-100">
           <AnimatePresence>
             {mobileOpen && (
               <m.button
@@ -100,7 +118,10 @@ export function Sidebar({ children }: { children: ReactNode }) {
           <m.aside
             aria-hidden={isMobile && !mobileOpen}
             inert={isMobile && !mobileOpen}
-            className="fixed inset-y-0 left-0 z-40 flex h-screen flex-col border-r border-slate-200 bg-white md:sticky md:top-0 md:z-10"
+            aria-label="Навигационное меню"
+            aria-modal={isMobile && mobileOpen ? true : undefined}
+            role={isMobile && mobileOpen ? "dialog" : undefined}
+            className="fixed inset-y-0 left-0 z-40 flex h-[100dvh] max-h-[100dvh] flex-col border-r border-slate-200 bg-white pt-[env(safe-area-inset-top)] shadow-xl md:sticky md:top-0 md:z-10 md:h-screen md:max-h-screen md:pt-0 md:shadow-none"
             initial={false}
             animate={{
               width: sidebarWidth,
@@ -153,7 +174,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
               )}
             </header>
 
-            <nav aria-label="Основная навигация" className="flex-1 overflow-y-auto px-3 py-4">
+            <nav aria-label="Основная навигация" className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-3 py-4">
               <SidebarSection title="Платформа" collapsed={collapsed}>
                 {navigation.filter((item) => {
                   if (item.href === ROUTER.TASKS) return canOpenTasks;
@@ -267,7 +288,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
               </SidebarSection>
             </nav>
 
-            <footer className="shrink-0 border-t border-slate-100 p-3">
+            <footer className="shrink-0 border-t border-slate-100 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
               <NavLink
                 className={`flex min-h-12 min-w-0 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-2.5 py-2 hover:bg-slate-100 ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:border-0 md:bg-transparent md:px-0 md:hover:bg-transparent" : ""}`}
                 to={ROUTER.PROFILE}
@@ -308,7 +329,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
           </m.aside>
 
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 md:hidden">
+            <div className="flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 pt-[env(safe-area-inset-top)] md:hidden">
               <button aria-label="Открыть меню" className="rounded-md p-2 text-slate-600 hover:bg-slate-100" onClick={() => setMobileOpen(true)} type="button">
                 <Menu className="size-5" />
               </button>
