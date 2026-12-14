@@ -120,9 +120,20 @@ func (s *TestStorage) UpdateTest(ctx context.Context, test *models.Test) error {
 		} else if err != nil {
 			return fmt.Errorf("fetch test for update: %w", err)
 		}
+		sectorIDs := test.TeachingSectorIDs
+		if sectorIDs == nil {
+			sectorIDs = current.TeachingSectorIDs
+		}
+		if sectorIDs == nil {
+			sectorIDs = []int64{}
+		}
+		sectorIDsJSON, err := json.Marshal(sectorIDs)
+		if err != nil {
+			return fmt.Errorf("encode test teaching sectors: %w", err)
+		}
 		if err := tx.Model(&current).Updates(map[string]any{
 			"title": test.Title, "subject": test.Subject, "discipline": test.Discipline, "faculty_code": test.FacultyCode, "course": test.Course,
-			"teaching_sector_ids":    test.TeachingSectorIDs,
+			"teaching_sector_ids":    gorm.Expr("?::jsonb", string(sectorIDsJSON)),
 			"excellent_from_percent": test.ExcellentFromPercent, "good_from_percent": test.GoodFromPercent, "satisfactory_from_percent": test.SatisfactoryFromPercent,
 			"test_type": test.Type, "exam_kind": test.ExamKind,
 			"updated_at": test.UpdatedAt,

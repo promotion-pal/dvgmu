@@ -11,6 +11,7 @@ import { educationDisciplineCatalog } from "@/widgets/education/education.discip
 import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { CommonPopover } from "@/shared/components/menu";
+import { Pagination } from "@/shared/components/pagination/pagination";
 import { Card } from "@/shared/ui/card";
 import { CommonWrapper, CommonWrapperTitle } from "@/shared/components/common-wrapper";
 import { ROUTER } from "@/shared/config/path";
@@ -930,6 +931,10 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
   const [sectionNameError, setSectionNameError] = useState("");
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
   const [builderTab, setBuilderTab] = useState<"sections" | "questions">("sections");
+  const [sectionPage, setSectionPage] = useState(1);
+  const [sectionPageSize, setSectionPageSize] = useState(25);
+  const [questionPage, setQuestionPage] = useState(1);
+  const [questionPageSize, setQuestionPageSize] = useState(10);
   const [sections, setSections] = useState(() => initialBuilderSections(initialTest));
   const [questions, setQuestions] = useState(() => initialBuilderQuestions(initialTest));
   const sectionImportInputRef = useRef<HTMLInputElement | null>(null);
@@ -970,6 +975,7 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
         return;
       }
       if (targetSectionId) {
+        setQuestionPage(1);
         const importedQuestionDrafts = importedQuestions.map((question) => ({
           id: createDraftId("question"),
           prompt: question.prompt,
@@ -981,6 +987,8 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
         setQuestions((current) => [...current.filter((question) => !isBlankQuestionDraft(question)), ...importedQuestionDrafts]);
         setActiveSectionId(targetSectionId);
       } else {
+        setSectionPage(1);
+        setQuestionPage(1);
         const sectionEntries = normalizeBuilderSectionNames(importedQuestions.map((question) => question.section));
         const importSections = sectionEntries.map((section, index) => ({ id: `import-section-${index}`, title: section.title }));
         const sectionIds = new Map(sectionEntries.flatMap((section, index) => section.sources.map((source) => [source, importSections[index].id] as const)));
@@ -1009,6 +1017,8 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
   const addSection = () => {
     const id = createDraftId("section");
     setSections((current) => [...current, { id, title: nextBuilderSectionTitle(current) }]);
+    setSectionPage(Math.max(1, Math.ceil((sections.length + 1) / sectionPageSize)));
+    setQuestionPage(1);
     setActiveSectionId(id);
     setSectionError("");
     setSectionNameError("");
@@ -1020,6 +1030,7 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
     const hasContent = sectionQuestions.some((question) => question.prompt.trim() || question.imageFileIds.length > 0 || question.imagePreviews.length > 0 || question.options.some((option) => option.text.trim()));
     if (hasContent && !window.confirm(`Удалить раздел «${section.title.trim() || "Без названия"}» и его вопросы?`)) return;
     setSections((current) => current.filter((section) => section.id !== sectionId));
+    setSectionPage((page) => Math.min(page, Math.max(1, Math.ceil((sections.length - 1) / sectionPageSize))));
     setQuestions((current) => current.filter((question) => question.sectionId !== sectionId));
     setActiveSectionId(null);
     setBuilderTab("sections");
@@ -1059,10 +1070,13 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
     return { ...question, options: question.options.map((option, j) => j === optionIndex ? { ...option, isCorrect: !option.isCorrect } : option) };
   })), [singleCorrectAnswer]);
   const addQuestion = useCallback((sectionId: string) => {
+    const sectionCount = questions.reduce((count, question) => count + Number(question.sectionId === sectionId), 0);
+    setQuestionPage(Math.floor(sectionCount / questionPageSize) + 1);
     const question: TestBuilderQuestionDraft = { id: createDraftId("question"), prompt: "", sectionId, imageFileIds: [], imagePreviews: [], options: [{ text: "", isCorrect: true }, { text: "", isCorrect: false }] };
     setQuestions((current) => [...current, question]);
-  }, [createDraftId]);
+  }, [createDraftId, questionPageSize, questions]);
   const openSection = (sectionId: string) => {
+    setQuestionPage(1);
     setActiveSectionId(sectionId);
     setBuilderTab("questions");
     if (!questions.some((question) => question.sectionId === sectionId)) addQuestion(sectionId);
@@ -1121,7 +1135,26 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
   };
   const activeSection = sections.find((section) => section.id === activeSectionId) ?? null;
   const activeSectionTitle = activeSection?.title.trim() || (sections.length === 1 ? "Раздел 1" : "Без раздела");
+  const sectionQuestionCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const question of questions) counts.set(question.sectionId, (counts.get(question.sectionId) ?? 0) + 1);
+    return counts;
+  }, [questions]);
+  const sectionPageCount = Math.max(1, Math.ceil(sections.length / sectionPageSize));
+  const currentSectionPage = Math.min(sectionPage, sectionPageCount);
+  const visibleSections = sections.slice((currentSectionPage - 1) * sectionPageSize, currentSectionPage * sectionPageSize);
   const activeSectionQuestions = useMemo(() => activeSection ? questions.filter((question) => question.sectionId === activeSection.id) : [], [activeSection?.id, questions]);
+  const questionPageCount = Math.max(1, Math.ceil(activeSectionQuestions.length / questionPageSize));
+  const currentQuestionPage = Math.min(questionPage, questionPageCount);
+  const questionPageOffset = (currentQuestionPage - 1) * questionPageSize;
+  const visibleQuestions = activeSectionQuestions.slice(questionPageOffset, questionPageOffset + questionPageSize);
+  const handleRemoveQuestion = (questionId: string) => {
+    const removesQuestion = questions.length > 1 && activeSectionQuestions.some((question) => question.id === questionId);
+    const remaining = activeSectionQuestions.length - Number(removesQuestion);
+    const pageCount = Math.max(1, Math.ceil(remaining / questionPageSize));
+    setQuestionPage((page) => Math.min(page, pageCount));
+    removeQuestion(questionId);
+  };
   const canRemoveActiveSection = activeSection !== null;
 
   return <Card className="w-full p-3.5 sm:p-4">
@@ -1165,8 +1198,8 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
           {importedQuestionCount !== null && <p className="m-0 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800" role="status">Документ загружен: 1 тест, {questionCountTitle(importedQuestionCount)}.</p>}
           {importWarnings.length > 0 && <div className="space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{importWarnings.map((warning, index) => <p className="m-0" key={index}>{warning}</p>)}</div>}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {sections.map((section) => {
-              const questionCount = questions.filter((question) => question.sectionId === section.id).length;
+            {visibleSections.map((section) => {
+              const questionCount = sectionQuestionCounts.get(section.id) ?? 0;
               const title = section.title.trim() || (sections.length === 1 ? "Раздел 1" : "Без раздела");
               return <button className="group flex min-h-24 items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-violet-300 hover:bg-violet-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600" key={section.id} onClick={() => openSection(section.id)} type="button">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700"><BookOpen aria-hidden="true" className="size-5" /></span>
@@ -1175,6 +1208,7 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
               </button>;
             })}
           </div>
+          {sections.length > sectionPageSize && <Pagination page={currentSectionPage} pageCount={sectionPageCount} pageSize={sectionPageSize} totalItems={sections.length} onPageChange={setSectionPage} onPageSizeChange={(size) => { setSectionPageSize(size); setSectionPage(1); }} />}
           {sectionError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{sectionError}</p>}
         </> : <div className="space-y-4">
           <header className="flex flex-wrap items-end gap-3">
@@ -1197,8 +1231,9 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
           {importWarnings.length > 0 && <div className="space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{importWarnings.map((warning, index) => <p className="m-0" key={index}>{warning}</p>)}</div>}
           {sectionError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{sectionError}</p>}
           {activeSectionQuestions.length === 0 ? <p className="m-0 rounded-lg bg-white px-3 py-3 text-sm text-slate-500">В этом разделе пока нет вопросов. Добавьте первый вопрос.</p> : <div className="space-y-3">
-            {activeSectionQuestions.map((question, sectionQuestionIndex) => <MemoTestQuestionEditor key={question.id} question={question} number={questionNumber(sectionQuestionIndex, isGia)} singleAnswer={singleCorrectAnswer} canRemoveQuestion={questions.length > 1} onUpdateQuestion={updateQuestion} onToggleCorrect={toggleCorrect} onUpdateOption={updateOption} onRemoveOption={removeOption} onAddOption={addOption} onRemoveQuestion={removeQuestion} onUploadImage={uploadImage} onRemoveImage={(questionId, imageIndex) => updateQuestion(questionId, { imageFileIds: question.imageFileIds.filter((_, i) => i !== imageIndex), imagePreviews: question.imagePreviews.filter((_, i) => i !== imageIndex) })} />)}
+            {visibleQuestions.map((question, pageIndex) => <MemoTestQuestionEditor key={question.id} question={question} number={questionNumber(questionPageOffset + pageIndex, isGia)} singleAnswer={singleCorrectAnswer} canRemoveQuestion={questions.length > 1} onUpdateQuestion={updateQuestion} onToggleCorrect={toggleCorrect} onUpdateOption={updateOption} onRemoveOption={removeOption} onAddOption={addOption} onRemoveQuestion={handleRemoveQuestion} onUploadImage={uploadImage} onRemoveImage={(questionId, imageIndex) => updateQuestion(questionId, { imageFileIds: question.imageFileIds.filter((_, i) => i !== imageIndex), imagePreviews: question.imagePreviews.filter((_, i) => i !== imageIndex) })} />)}
           </div>}
+          {activeSectionQuestions.length > questionPageSize && <Pagination page={currentQuestionPage} pageCount={questionPageCount} pageSize={questionPageSize} totalItems={activeSectionQuestions.length} onPageChange={setQuestionPage} onPageSizeChange={(size) => { setQuestionPageSize(size); setQuestionPage(1); }} />}
         </div>}
       </section>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
@@ -1694,10 +1729,13 @@ function ManagerSessions({ category, sessions, busy, reviewOnly, onClose, onStat
               {session.sectionQuotas.filter((quota) => quota.questionCount > 0).map((quota, index) => <span className={`rounded-full px-2 py-0.5 font-medium ring-1 ring-inset ${["bg-fuchsia-50 text-fuchsia-800 ring-fuchsia-200", "bg-violet-50 text-violet-800 ring-violet-200", "bg-blue-50 text-blue-800 ring-blue-200"][index % 3]}`} key={quota.section || "unassigned"}>{quota.section || "Без раздела"} · {quota.questionCount}</span>)}
             </div>}
 
-            <div className={`mt-2.5 grid gap-2.5 border-t border-slate-100 pt-2.5 ${session.mode === SessionMode.SUPERVISED ? "sm:grid-cols-2" : ""}`}>
+            <div className={`mt-2.5 grid gap-2.5 border-t border-slate-100 pt-2.5 ${session.mode === SessionMode.SUPERVISED ? "sm:grid-cols-[minmax(14rem,0.75fr)_minmax(0,1.25fr)]" : ""}`}>
               {session.mode === SessionMode.SUPERVISED && <section className="min-w-0">
                 <h4 className="mb-1 mt-0 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Окно прохождения</h4>
-                <div className="grid grid-cols-2 gap-1.5"><SessionTimeBlock compact label="Открытие" value={formatSessionClock(session.opensAt)} /><SessionTimeBlock compact label="Закрытие" value={formatSessionClock(session.closesAt)} /></div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <div className="min-w-0 rounded-lg bg-blue-50 px-3 py-2"><span className="block text-[10px] font-semibold uppercase tracking-wide text-blue-700">Открытие</span><strong className="mt-1 block text-sm font-semibold tabular-nums text-slate-900">{formatSessionClock(session.opensAt)}</strong></div>
+                  <div className="min-w-0 rounded-lg bg-blue-50 px-3 py-2"><span className="block text-[10px] font-semibold uppercase tracking-wide text-blue-700">Закрытие</span><strong className="mt-1 block text-sm font-semibold tabular-nums text-slate-900">{formatSessionClock(session.closesAt)}</strong></div>
+                </div>
               </section>}
 
               <section className="min-w-0">
@@ -1800,14 +1838,23 @@ function SessionAudience({ session }: { session: TestSession }) {
       </div>)}
     </div>;
   }
-  return <div className="flex flex-wrap gap-2">
-    {session.targets.length === 0 ? <p className="m-0 text-xs text-slate-500">Группы не указаны</p> : session.targets.map((target) => {
-      const details = [target.faculty || educationFacultyOptionLabels[session.faculty], target.specialty, target.discipline, target.semester].filter(Boolean).join(" · ");
-      return <div className="min-w-0 max-w-full rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-2" key={target.id.toString()}>
-        <strong className="block text-xs font-semibold text-blue-950">Группа {target.groupCode}</strong>
-        {details && <span className="mt-0.5 block break-words text-[11px] leading-4 text-blue-900">{details}</span>}
-      </div>;
-    })}
+  const targets = session.targets;
+  if (targets.length === 0) return <p className="m-0 text-xs text-slate-500">Группы не указаны</p>;
+  const targetDetails = [...new Set(targets.map((target) =>
+    [target.faculty || educationFacultyOptionLabels[session.faculty], target.specialty, target.discipline, target.semester].filter(Boolean).join(" · "),
+  ).filter(Boolean))];
+  return <div className="space-y-2">
+    {targetDetails.length === 1 && <p className="m-0 text-xs leading-5 text-slate-500">{targetDetails[0]}</p>}
+    <div className="flex flex-wrap gap-1.5">
+      {targets.map((target) => <span className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-900" key={target.id.toString()}>Группа {target.groupCode}</span>)}
+    </div>
+    {targetDetails.length > 1 && <details className="text-xs text-slate-500">
+      <summary className="w-fit cursor-pointer select-none font-medium text-blue-700">Подробнее о группах</summary>
+      <ul className="mb-0 mt-1 list-disc space-y-1 pl-5">{targets.map((target) => {
+        const details = [target.faculty || educationFacultyOptionLabels[session.faculty], target.specialty, target.discipline, target.semester].filter(Boolean).join(" · ");
+        return <li key={target.id.toString()}>Группа {target.groupCode}{details ? " · " + details : ""}</li>;
+      })}</ul>
+    </details>}
   </div>;
 }
 function saveStoredFile(file: { fileName: string; mimeType: string }, content: Uint8Array) {
@@ -1839,6 +1886,8 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
   const [notice, setNotice] = useState("");
   const [resettingUserId, setResettingUserId] = useState<bigint | null>(null);
   const [groupFilter, setGroupFilter] = useState("");
+  const [resultsPage, setResultsPage] = useState(1);
+  const [resultsPageSize, setResultsPageSize] = useState(25);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -1883,6 +1932,9 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
   const learners = [...rows.values()].sort((a, b) => a.groupCode.localeCompare(b.groupCode, "ru") || a.fullName.localeCompare(b.fullName, "ru"));
   const groups = [...new Set(learners.map((learner) => learner.groupCode).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru"));
   const filteredLearners = groupFilter ? learners.filter((learner) => learner.groupCode === groupFilter) : learners;
+  const resultsPageCount = Math.max(1, Math.ceil(filteredLearners.length / resultsPageSize));
+  const currentResultsPage = Math.min(resultsPage, resultsPageCount);
+  const visibleLearners = filteredLearners.slice((currentResultsPage - 1) * resultsPageSize, currentResultsPage * resultsPageSize);
   const session = statistics?.session;
   const canApproveResults = userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE);
   const canManageSession = userHasPermission(user, UserPermission.TEST_MANAGE) || (session?.type === TestType.CURRENT
@@ -1977,12 +2029,12 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
           <div><h3 className="m-0 text-base font-semibold text-slate-900">Студенты и попытки</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">{canManageSession ? "Завершённую попытку можно сбросить, чтобы студент прошёл сессию повторно." : "Результаты студентов станут доступны после подтверждения."}</p></div>
           <div className="flex flex-wrap items-center gap-2"><label className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">Группа
-            <select aria-label="Фильтр по группе" className="h-9 min-w-36 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700" value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)}><option value="">Все группы</option>{groups.map((group) => <option key={group} value={group}>{group}</option>)}</select>
+            <select aria-label="Фильтр по группе" className="h-9 min-w-36 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700" value={groupFilter} onChange={(event) => { setGroupFilter(event.target.value); setResultsPage(1); }}><option value="">Все группы</option>{groups.map((group) => <option key={group} value={group}>{group}</option>)}</select>
           </label><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{filteredLearners.length}/{learners.length}</span></div>
         </header>
         {learners.length ? <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm">
           <thead><tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><th className="px-4 py-2.5 sm:px-5">Студент</th><th className="px-4 py-2.5">Зачётка</th><th className="px-4 py-2.5">Группа</th><th className="px-4 py-2.5">Статус</th><th className="px-4 py-2.5">Результат</th><th className="w-14 px-4 py-2.5"><span className="sr-only">Действия</span></th></tr></thead>
-          <tbody>{filteredLearners.map((learner) => {
+          <tbody>{visibleLearners.map((learner) => {
             const status = attemptStatusPresentation(learner.attempt?.status);
             const completed = learner.attempt?.status === AttemptStatus.COMPLETED;
             return <tr className="border-b border-slate-50 last:border-0" key={learner.userId.toString()}>
@@ -1994,6 +2046,7 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
             </tr>;
           })}{filteredLearners.length === 0 && <tr><td className="px-4 py-8 text-center text-sm text-slate-500" colSpan={6}>В этой группе нет записей.</td></tr>}</tbody>
         </table></div> : <p className="m-0 px-4 py-6 text-sm text-slate-500 sm:px-5">В назначенных группах пока нет активных студентов.</p>}
+        {filteredLearners.length > resultsPageSize && <div className="px-4 pb-4 sm:px-5"><Pagination page={currentResultsPage} pageCount={resultsPageCount} pageSize={resultsPageSize} totalItems={filteredLearners.length} onPageChange={setResultsPage} onPageSizeChange={(size) => { setResultsPageSize(size); setResultsPage(1); }} /></div>}
       </Card>
     </>}
   </div>;
