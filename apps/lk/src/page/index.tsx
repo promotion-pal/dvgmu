@@ -54,7 +54,8 @@ const modules = [
 
 const learningModules = [
   { title: "Текущий контроль", description: "Самостоятельное тестирование или прохождение под контролем преподавателя.", category: "current", icon: ClipboardCheck, color: "bg-blue-50 text-blue-700" },
-  { title: "Экзаменационные тесты", description: "Создание и прохождение тестов ГИА и предэкзаменационной подготовки.", category: "exam", icon: GraduationCap, color: "bg-violet-50 text-violet-700" },
+  { title: "Экзаменационные тесты", description: "Предэкзаменационная подготовка и экзаменационные сессии.", category: "exam", icon: GraduationCap, color: "bg-violet-50 text-violet-700" },
+  { title: "ГИА", description: "Государственная итоговая аттестация и результаты её прохождения.", category: "gia", icon: ClipboardCheck, color: "bg-fuchsia-50 text-fuchsia-700" },
 ];
 
 export function PageRoutes() {
@@ -261,7 +262,7 @@ function DashboardPage() {
         {visibleLearningModules.length > 0 && <section aria-labelledby="learning-heading">
           <div className="mb-3"><h2 className="m-0 text-lg font-semibold text-slate-900" id="learning-heading">Обучение</h2></div>
           <div className="grid gap-3 md:grid-cols-2">
-            {visibleLearningModules.map(({ title, description, category, icon: Icon, color }) => <NavLink className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" key={category} to={category === "exam" ? (isStudent ? ROUTER.EXAM_ACCESS : ROUTER.EXAM_TEST) : `${ROUTER.TESTING}?category=${category}`}>
+            {visibleLearningModules.map(({ title, description, category, icon: Icon, color }) => <NavLink className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" key={category} to={category === "gia" ? (isStudent ? ROUTER.EXAM_ACCESS + "?category=gia" : ROUTER.TESTING + "?category=gia") : category === "exam" ? (isStudent ? ROUTER.EXAM_ACCESS + "?category=exam" : ROUTER.EXAM_TEST) : ROUTER.TESTING + "?category=current"}>
               <Card variant="interactive" className="h-full p-5"><div className="flex items-start justify-between gap-3"><span className={`grid size-11 place-items-center rounded-xl ${color}`}><Icon aria-hidden="true" className="size-5" /></span><ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" /></div><h3 className="mt-4 text-base font-semibold text-slate-900">{title}</h3><p className="mt-1 text-sm leading-5 text-slate-500">{description}</p></Card>
             </NavLink>)}
           </div>

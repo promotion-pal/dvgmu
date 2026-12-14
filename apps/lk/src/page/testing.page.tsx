@@ -33,10 +33,10 @@ type TestDraft = {
 type TestCategory = { type: TestType; examKind: ExamKind };
 type TestBuilderSectionDraft = { id: string; title: string };
 type TestBuilderQuestionDraft = { id: string; prompt: string; sectionId: string; imageFileIds: bigint[]; imagePreviews: string[]; options: { text: string; isCorrect: boolean }[] };
-type CatalogCategory = "all" | "current" | "exam";
+type CatalogCategory = "all" | "current" | "exam" | "gia";
 type ManagerTab = "bank" | "builder" | "gia" | "sessions" | "archive";
-type ExamCatalogSection = "gia" | "preExam" | "legacy";
-type ExamSessionSection = "gia" | "preExam" | "legacy";
+type ExamCatalogSection = "preExam" | "legacy";
+type ExamSessionSection = "preExam" | "legacy";
 type SessionTargetDraft = { groupCode: string; faculty: string; specialty: string; discipline: string; semester: string };
 
 export function TestingPage({ initialCategory, analysisSessionId }: { initialCategory?: CatalogCategory; analysisSessionId?: bigint } = {}) {
@@ -44,7 +44,7 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const categoryParam = searchParams.get("category");
-  const catalogCategory: CatalogCategory = initialCategory ?? (categoryParam === "current" || categoryParam === "exam" ? categoryParam : "all");
+  const catalogCategory: CatalogCategory = initialCategory ?? (categoryParam === "current" || categoryParam === "exam" || categoryParam === "gia" ? categoryParam : "all");
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true;
   const canManageCurrent = userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
   const canManageExam = userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
@@ -54,7 +54,14 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
   const [tests, setTests] = useState<TestSummary[]>([]);
   const [sessions, setSessions] = useState<TestSession[]>([]);
   const [studentSessions, setStudentSessions] = useState<StudentSession[]>([]);
-  const visibleStudentSessions = useMemo(() => studentSessions.filter((item) => catalogCategory === "all" || (catalogCategory === "current" ? item.session?.type === TestType.CURRENT : item.session?.type === TestType.EXAM)), [catalogCategory, studentSessions]);
+  const visibleStudentSessions = useMemo(() => studentSessions.filter((item) => {
+    const session = item.session;
+    if (!session || session.examKind === ExamKind.PRE_EXAM) return false;
+    if (catalogCategory === "current") return session.type === TestType.CURRENT;
+    if (catalogCategory === "gia") return session.type === TestType.EXAM && session.examKind === ExamKind.GIA;
+    if (catalogCategory === "exam") return session.type === TestType.EXAM && session.examKind !== ExamKind.GIA;
+    return session.examKind !== ExamKind.GIA;
+  }), [catalogCategory, studentSessions]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -63,7 +70,10 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
   const defaultBuilderCategory: TestCategory = canManageCurrent && (!canManageExam || catalogCategory !== "exam")
     ? { type: TestType.CURRENT, examKind: ExamKind.UNSPECIFIED }
     : { type: TestType.EXAM, examKind: ExamKind.GIA };
-  const [managerTab, setManagerTab] = useState<ManagerTab>(analysisSessionId ? "sessions" : "bank");
+  const [managerTab, setManagerTab] = useState<ManagerTab>(analysisSessionId ? "sessions" : catalogCategory === "gia" && canManageExam ? "gia" : "bank");
+  useEffect(() => {
+    if (!analysisSessionId && !isStudent && catalogCategory === "gia") setManagerTab(canManageExam ? "gia" : "sessions");
+  }, [analysisSessionId, canManageExam, catalogCategory, isStudent]);
   const [buildingCategory, setBuildingCategory] = useState<TestCategory | null>(null);
   const [editingTest, setEditingTest] = useState<Test | null>(null);
   const [viewingTest, setViewingTest] = useState<Test | null>(null);
@@ -398,8 +408,8 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
   return (
     <CommonWrapper>
         <CommonWrapperTitle
-          title={analysisSessionId ? "Анализ сессии" : catalogCategory === "exam" ? "Экзаменационные тесты" : "Тестирование"}
-          description={analysisSessionId ? "Студенты, статусы и результаты прохождения." : catalogCategory === "exam" ? "Банк, выдача сессий и результаты экзаменационных тестов." : "Банк тестов, назначенные сессии и результаты."}
+          title={analysisSessionId ? "Анализ сессии" : catalogCategory === "gia" ? "ГИА" : catalogCategory === "exam" ? "Экзаменационные тесты" : "Тестирование"}
+          description={analysisSessionId ? "Студенты, статусы и результаты прохождения." : catalogCategory === "gia" ? "Формирование вариантов ГИА, выдача сессий и результаты." : catalogCategory === "exam" ? "Банк, выдача сессий и результаты экзаменационных тестов." : "Банк тестов, назначенные сессии и результаты."}
           actions={<Button aria-label="Обновить" variant="outline" size="icon" onClick={() => analysisSessionId ? setAnalysisReloadKey((value) => value + 1) : void reload()}><RefreshCw aria-hidden="true" className="size-4" /></Button>}
         />
 
@@ -430,7 +440,7 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
               ) : managerTab === "archive" ? (
                 <ArchiveManager tests={archivedTests} sessions={archivedSessions} busy={busy} onRestoreTest={handleTestRestore} onRestoreSession={handleSessionRestore} />
               ) : managerTab === "gia" ? (
-                <GiaVariantsPage tests={activeTests} busy={busy} onGenerate={handleGenerateGiaVariants} onIssue={handleCatalogIssue} onView={handleCatalogView} onEdit={handleCatalogEdit} onArchive={handleCatalogArchive} />
+                <GiaVariantsPage tests={activeTests} busy={busy} onGenerate={handleGenerateGiaVariants} onCreate={() => beginCreate({ type: TestType.EXAM, examKind: ExamKind.GIA })} onIssue={handleCatalogIssue} onView={handleCatalogView} onEdit={handleCatalogEdit} onArchive={handleCatalogArchive} />
               ) : managerTab === "bank" ? (
                 issuingTest ? <SessionIssueForm key={issuingTest.id.toString()} test={issuingTest} busy={busy} onCancel={() => setIssuingTest(null)} onIssue={handleIssue} />
                   : viewingTest ? <MemoTestDetails test={viewingTest} onBack={handleTestDetailsBack} onEdit={handleTestDetailsEdit} />
@@ -441,7 +451,7 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
                   : <MemoManagerSessions category={catalogCategory} sessions={activeSessions} busy={busy} reviewOnly={!canManageBank} onClose={handleCloseSession} onStatistics={handleStatistics} onEditSession={handleEditSession} onViewTest={handleSessionViewTest} onEditTest={handleSessionEditTest} onArchive={handleSessionArchive} />
               )
             ) : (
-              <StudentSessions sessions={visibleStudentSessions} historySessions={studentSessions} busy={busy} result={lastResult} gradeLabel={lastResultGrade} onStart={handleStartAttempt} />
+              <StudentSessions category={catalogCategory} sessions={visibleStudentSessions} historySessions={studentSessions} busy={busy} result={lastResult} gradeLabel={lastResultGrade} onStart={handleStartAttempt} />
             )}
           </>
         )}
@@ -450,6 +460,14 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
 }
 
 export function PublicExamTestPage() {
+  const [searchParams] = useSearchParams();
+  const studentCategory: CatalogCategory = searchParams.get("category") === "gia" ? "gia" : "exam";
+  const filterPublicSessions = (items: StudentSession[]) => items.filter((item) => {
+    const session = item.session;
+    return session?.type === TestType.EXAM &&
+      session.examKind !== ExamKind.PRE_EXAM &&
+      (studentCategory === "gia" ? session.examKind === ExamKind.GIA : session.examKind !== ExamKind.GIA);
+  });
   const [recordBook, setRecordBook] = useState("");
   const [sessions, setSessions] = useState<StudentSession[]>([]);
   const [studentProfile, setStudentProfile] = useState<PublicStudentProfile>();
@@ -471,7 +489,7 @@ export function PublicExamTestPage() {
     setStudentProfile(undefined);
     try {
       const result = await listPublicExamSessions(recordBook);
-      setSessions(result.sessions);
+      setSessions(filterPublicSessions(result.sessions));
       setStudentProfile(result.student);
       setSearched(true);
     } catch (cause) {
@@ -509,7 +527,7 @@ export function PublicExamTestPage() {
       }
       setActiveAttempt(null);
       const refreshed = await listPublicExamSessions(recordBook);
-      setSessions(refreshed.sessions);
+      setSessions(filterPublicSessions(refreshed.sessions));
       setStudentProfile(refreshed.student);
     } catch (cause) {
       if (isAttemptExpired(cause) || remainingSeconds(attempt) === 0) {
@@ -517,7 +535,7 @@ export function PublicExamTestPage() {
         setError("Время вышло. Попытка завершена.");
         try {
           const refreshed = await listPublicExamSessions(recordBook);
-          setSessions(refreshed.sessions);
+          setSessions(filterPublicSessions(refreshed.sessions));
           setStudentProfile(refreshed.student);
         } catch {
           // Keep the expired attempt closed even if refreshing the public list fails.
@@ -535,7 +553,7 @@ export function PublicExamTestPage() {
   const activeAttemptSession = activeAttempt ? sessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session : undefined;
 
   return <CommonWrapper>
-    <CommonWrapperTitle title="Тестирование по зачётной книжке" />
+    <CommonWrapperTitle title={studentCategory === "gia" ? "ГИА по зачётной книжке" : "Экзаменационные тесты по зачётной книжке"} />
     {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
     {activeAttempt ? <><PublicStudentIdentity student={studentProfile} /><AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={activeAttemptSession?.testTitle ?? "Тестирование"} singleAnswer={testRequiresSingleAnswer(activeAttemptSession?.type, activeAttemptSession?.examKind)} busy={busy} onSaveAnswer={(questionId, optionIds) => savePublicExamAttemptAnswer({ recordBook, attemptId: activeAttempt.id, questionId, optionIds })} onSubmit={finishAttempt} /></> : <>
       <Card className="max-w-3xl gap-4 p-4 sm:p-5">
@@ -548,7 +566,7 @@ export function PublicExamTestPage() {
         </form>
       </Card>
       {searched && studentProfile && <PublicStudentIdentity student={studentProfile} />}
-      {searched && <StudentSessions sessions={sessions} busy={busy} result={lastResult} gradeLabel={lastResultGrade} onStart={(sessionId) => void beginAttempt(sessionId)} />}
+      {searched && <StudentSessions category={studentCategory} sessions={sessions} busy={busy} result={lastResult} gradeLabel={lastResultGrade} onStart={(sessionId) => void beginAttempt(sessionId)} />}
     </>}
   </CommonWrapper>;
 }
@@ -607,8 +625,6 @@ function TestCatalog({ tests, category, canManageCurrent, canManageExam, onCreat
   });
   const preExamTests = sortExamTests(filteredExamTests.filter((test) => test.examKind === ExamKind.PRE_EXAM));
   const currentTests = sortExamTests(tests.filter((test) => test.type === TestType.CURRENT && matchesExamFilters(test)));
-  const giaTests = sortExamTests(filteredExamTests.filter((test) => test.examKind === ExamKind.GIA));
-  const giaSourceTests = giaTests.filter((test) => test.variantSourceTestId === 0n);
   const legacyExamTests = sortExamTests(filteredExamTests.filter((test) => test.examKind === ExamKind.UNSPECIFIED));
   const showCurrent = canManageCurrent && (category === "all" || category === "current");
   const showExam = canManageExam && (category === "all" || category === "exam");
@@ -620,15 +636,11 @@ function TestCatalog({ tests, category, canManageCurrent, canManageExam, onCreat
       {selectedExamSection === null ? <>
         <header><h2 className="m-0 text-lg font-semibold text-slate-900">Экзаменационные тесты</h2><p className="mb-0 mt-1 text-sm text-slate-500">Выберите раздел для работы с тестами.</p></header>
         <div className="grid gap-3 md:grid-cols-2">
-          <ExamSectionCard title="ГИА" description="Государственная итоговая аттестация" count={giaSourceTests.length} onClick={() => setSelectedExamSection("gia")} />
           <ExamSectionCard title="Предэкзаменационное тестирование" description="Тесты для подготовки к экзамену" count={preExamTests.length} onClick={() => setSelectedExamSection("preExam")} />
           {legacyExamTests.length > 0 && <ExamSectionCard title="Не классифицированы" description="Старые тесты без выбранного вида" count={legacyExamTests.length} onClick={() => setSelectedExamSection("legacy")} />}
         </div>
       </> : <>
         <Button className="h-9 gap-2 px-3 text-sm" type="button" variant="outline" onClick={() => setSelectedExamSection(null)}><ChevronLeft aria-hidden="true" className="size-4" />К разделам</Button>
-        {selectedExamSection === "gia" && <div className="space-y-5">
-          <TestGroup title="Банки ГИА" description="Исходные банки вопросов. Сначала сформируйте фиксированные варианты, затем выдайте их студентам." tests={giaSourceTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} onCreate={() => onCreate({ type: TestType.EXAM, examKind: ExamKind.GIA })} headerTools={filters} canIssueTests={false} />
-        </div>}
         {selectedExamSection === "preExam" && <TestGroup title="Предэкзаменационное тестирование" description="Тесты для подготовки к экзамену и итоговой аттестации." tests={preExamTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} onCreate={() => onCreate({ type: TestType.EXAM, examKind: ExamKind.PRE_EXAM })} headerTools={filters} />}
         {selectedExamSection === "legacy" && <TestGroup title="Не классифицированы" description="У старых экзаменационных тестов пока не выбран вид." tests={legacyExamTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} headerTools={filters} />}
       </>}
@@ -637,10 +649,11 @@ function TestCatalog({ tests, category, canManageCurrent, canManageExam, onCreat
   </div>;
 }
 
-function GiaVariantsPage({ tests, busy, onGenerate, onIssue, onView, onEdit, onArchive }: {
+function GiaVariantsPage({ tests, busy, onGenerate, onCreate, onIssue, onView, onEdit, onArchive }: {
   tests: TestSummary[];
   busy: boolean;
   onGenerate: (sourceTestId: bigint, variantCount: number, quotas: { section: string; questionCount: number }[]) => Promise<void>;
+  onCreate: () => void;
   onIssue: (test: TestSummary) => void;
   onView: (test: TestSummary) => void;
   onEdit: (test: TestSummary) => void;
@@ -655,6 +668,7 @@ function GiaVariantsPage({ tests, busy, onGenerate, onIssue, onView, onEdit, onA
       <h2 className="m-0 text-lg font-semibold text-slate-900">Формирование вариантов ГИА</h2>
       <p className="mb-0 mt-1 text-sm text-slate-500">Сформируйте фиксированные варианты из банков и затем выдайте каждый вариант отдельной сессией.</p>
     </header>
+    <TestGroup title="Банки вопросов ГИА" description="Создайте банк и распределите вопросы по разделам перед формированием вариантов." tests={sourceTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} onCreate={onCreate} canIssueTests={false} />
     <GiaVariantGenerator sourceTests={sourceTests} busy={busy} onGenerate={onGenerate} />
     <TestGroup title="Сформированные варианты" description="Состав вопросов зафиксирован; готовый вариант можно выдать студентам." tests={variants} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} />
   </section>;
@@ -662,22 +676,28 @@ function GiaVariantsPage({ tests, busy, onGenerate, onIssue, onView, onEdit, onA
 const MemoTestCatalog = memo(TestCatalog);
 
 function ArchiveManager({ tests, sessions, busy, onRestoreTest, onRestoreSession }: { tests: TestSummary[]; sessions: TestSession[]; busy: boolean; onRestoreTest: (test: TestSummary) => void; onRestoreSession: (session: TestSession) => void }) {
-  return <section aria-label="Архив тестов и сессий" className="space-y-5">
-    <header><h2 className="m-0 text-lg font-semibold text-slate-900">Архив</h2><p className="mb-0 mt-1 text-sm text-slate-500">Архивированные тесты и сессии. Их можно восстановить.</p></header>
-    <section aria-label="Архивированные тесты" className="space-y-2">
-      <h3 className="m-0 text-sm font-semibold text-slate-800">Тесты</h3>
-      {tests.length === 0 ? <EmptyPanel title="Архивных тестов нет" description="Архивированные тесты появятся здесь." /> : tests.map((test) => <Card className="flex flex-wrap items-center justify-between gap-3 p-3" key={test.id.toString()}>
-        <div className="min-w-0"><h4 className="m-0 break-words text-sm font-semibold text-slate-900">{test.title}</h4><p className="mb-0 mt-1 text-xs text-slate-500">{testCategoryTitle(test.type, test.examKind)} · {questionCountTitle(test.questionCount)}</p></div>
-        <Button type="button" variant="outline" disabled={busy} onClick={() => onRestoreTest(test)}><RotateCcw aria-hidden="true" className="size-4" />Восстановить тест</Button>
-      </Card>)}
-    </section>
-    <section aria-label="Архивированные сессии" className="space-y-2">
-      <h3 className="m-0 text-sm font-semibold text-slate-800">Сессии</h3>
-      {sessions.length === 0 ? <EmptyPanel title="Архивных сессий нет" description="Архивированные сессии появятся здесь." /> : sessions.map((session) => <Card className="flex flex-wrap items-center justify-between gap-3 p-3" key={session.id.toString()}>
-        <div className="min-w-0"><h4 className="m-0 break-words text-sm font-semibold text-slate-900">{session.testTitle}</h4><p className="mb-0 mt-1 text-xs text-slate-500">{testCategoryTitle(session.type, session.examKind)} · {formatSessionDateTime(session.createdAt)}</p></div>
-        <Button type="button" variant="outline" disabled={busy} onClick={() => onRestoreSession(session)}><RotateCcw aria-hidden="true" className="size-4" />Восстановить сессию</Button>
-      </Card>)}
-    </section>
+  const [section, setSection] = useState<"tests" | "sessions">("tests");
+  const isTests = section === "tests";
+  return <section aria-label="Архив тестов и сессий" className="space-y-4">
+    <header className="flex flex-wrap items-end justify-between gap-3">
+      <div><h2 className="m-0 text-lg font-semibold text-slate-900">Архив</h2><p className="mb-0 mt-1 text-sm text-slate-500">Архивированные материалы можно восстановить.</p></div>
+      <div aria-label="Содержимое архива" className="flex w-fit gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist">
+        <TabButton active={isTests} onClick={() => setSection("tests")}>Тесты · {tests.length}</TabButton>
+        <TabButton active={!isTests} onClick={() => setSection("sessions")}>Сессии · {sessions.length}</TabButton>
+      </div>
+    </header>
+    {isTests ? tests.length === 0
+      ? <EmptyPanel title="Архивных тестов нет" description="Архивированные тесты появятся здесь." />
+      : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{tests.map((test) => <Card className="gap-3 p-4" key={test.id.toString()}>
+        <div className="flex items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700"><ArchiveIcon aria-hidden="true" className="size-4" /></span><div className="min-w-0 flex-1"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{test.title}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{testCategoryTitle(test.type, test.examKind)} · {questionCountTitle(test.questionCount)}</p></div></div>
+        <Button className="w-full" type="button" variant="outline" disabled={busy} onClick={() => onRestoreTest(test)}><RotateCcw aria-hidden="true" className="size-4" />Восстановить тест</Button>
+      </Card>)}</div>
+      : sessions.length === 0
+        ? <EmptyPanel title="Архивных сессий нет" description="Архивированные сессии появятся здесь." />
+        : <div className="space-y-2">{sessions.map((session) => <Card className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:px-4" key={session.id.toString()}>
+          <div className="flex min-w-0 items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600"><ArchiveIcon aria-hidden="true" className="size-4" /></span><div className="min-w-0"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{session.testTitle}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{testCategoryTitle(session.type, session.examKind)} · {formatSessionDateTime(session.createdAt)}</p></div></div>
+          <Button className="shrink-0" type="button" variant="outline" disabled={busy} onClick={() => onRestoreSession(session)}><RotateCcw aria-hidden="true" className="size-4" />Восстановить сессию</Button>
+        </Card>)}</div>}
   </section>;
 }
 
@@ -911,9 +931,11 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
   const sectionImportInputRef = useRef<HTMLInputElement | null>(null);
   const nextDraftId = useRef(0);
   const createDraftId = useCallback((kind: "section" | "question") => `new-${kind}-${nextDraftId.current++}`, []);
-  const disciplineOptions = [...new Set(educationDisciplineCatalog
+  const disciplineOptionSet = new Set(educationDisciplineCatalog
     .filter((entry) => faculty !== "" && course !== "" && entry.facultyCode === faculty && entry.course === course)
-    .map((entry) => entry.subject))].sort((a, b) => a.localeCompare(b, "ru"));
+    .map((entry) => entry.subject));
+  if (category.type === TestType.CURRENT && course === UserStudentCourse.FIRST) disciplineOptionSet.add("Анатомия");
+  const disciplineOptions = [...disciplineOptionSet].sort((a, b) => a.localeCompare(b, "ru"));
   if (initialTest && subject === initialTest.subject && faculty === initialTest.faculty && course === initialTest.course && !disciplineOptions.includes(subject)) disciplineOptions.unshift(subject);
 
   const handleImportDocument = async (event: ChangeEvent<HTMLInputElement>, targetSectionId?: string) => {
@@ -1554,7 +1576,12 @@ function ManagerSessions({ category, sessions, busy, reviewOnly, onClose, onStat
   const [createdSort, setCreatedSort] = useState<"newest" | "oldest">("newest");
   const [selectedExamSection, setSelectedExamSection] = useState<ExamSessionSection | null>(null);
   useEffect(() => setSelectedExamSection(null), [category]);
-  const categorySessions = sessions.filter((session) => category === "all" || (category === "current" ? session.type === TestType.CURRENT : session.type === TestType.EXAM));
+  const categorySessions = sessions.filter((session) => {
+    if (category === "current") return session.type === TestType.CURRENT;
+    if (category === "gia") return session.type === TestType.EXAM && session.examKind === ExamKind.GIA;
+    if (category === "exam") return session.type === TestType.EXAM && session.examKind !== ExamKind.GIA;
+    return session.type !== TestType.EXAM || session.examKind !== ExamKind.GIA;
+  });
   const filteredSessions = categorySessions.filter((session) =>
     (facultyFilter === "all" || String(session.faculty) === facultyFilter) &&
     (courseFilter === "all" || String(session.course) === courseFilter),
@@ -1563,33 +1590,34 @@ function ManagerSessions({ category, sessions, busy, reviewOnly, onClose, onStat
     return createdSort === "newest" ? -difference : difference;
   });
   const visibleSessions = filteredSessions.filter((session) => dateMatchesRange(sessionDate(session), datePreset, dateFrom, dateTo));
-  const giaSessions = visibleSessions.filter((session) => session.examKind === ExamKind.GIA);
+  const giaSessions = visibleSessions.filter((session) => session.type === TestType.EXAM && session.examKind === ExamKind.GIA);
   const preExamSessions = visibleSessions.filter((session) => session.examKind === ExamKind.PRE_EXAM);
   const legacyExamSessions = visibleSessions.filter((session) => session.examKind === ExamKind.UNSPECIFIED);
-  const allExamSessions = sessions.filter((session) => session.type === TestType.EXAM);
-  const examSessionSections: Record<ExamSessionSection, TestSession[]> = { gia: giaSessions, preExam: preExamSessions, legacy: legacyExamSessions };
-  const examSectionTitles: Record<ExamSessionSection, string> = { gia: "ГИА", preExam: "Предэкзаменационное тестирование", legacy: "Без категории" };
-  const sessionsToRender = category === "exam" && selectedExamSection ? examSessionSections[selectedExamSection] : category === "exam" ? [] : visibleSessions;
+  const allExamSessions = sessions.filter((session) => session.type === TestType.EXAM && session.examKind !== ExamKind.GIA);
+  const examSessionSections: Record<ExamSessionSection, TestSession[]> = { preExam: preExamSessions, legacy: legacyExamSessions };
+  const examSectionTitles: Record<ExamSessionSection, string> = { preExam: "Предэкзаменационное тестирование", legacy: "Без категории" };
+  const sessionsToRender = category === "gia" ? giaSessions : category === "exam" && selectedExamSection ? examSessionSections[selectedExamSection] : category === "exam" ? [] : visibleSessions;
+  const focusedExamSection = category === "gia" || (category === "exam" && selectedExamSection !== null);
+  const focusedExamTitle = category === "gia" ? "ГИА" : selectedExamSection ? examSectionTitles[selectedExamSection] : "";
   const dateGroups = groupSessionsByDate(sessionsToRender, createdSort);
 
   return <div className="space-y-5" aria-label="Выданные сессии">
     {category === "exam" && selectedExamSection === null ? <section aria-label="Разделы экзаменационных сессий" className="space-y-3">
-      <header><h2 className="m-0 text-lg font-semibold text-slate-900">Сессии и результаты экзаменов</h2><p className="mb-0 mt-1 text-sm text-slate-500">Выберите раздел, чтобы открыть его сессии и результаты.</p></header>
+      <header><h2 className="m-0 text-lg font-semibold text-slate-900">Сессии и результаты экзаменационных тестов</h2><p className="mb-0 mt-1 text-sm text-slate-500">Выберите раздел, чтобы открыть сессии и результаты.</p></header>
       <div className="grid gap-3 md:grid-cols-2">
-        <ExamSectionCard title="ГИА" description="Сессии государственной итоговой аттестации" count={allExamSessions.filter((session) => session.examKind === ExamKind.GIA).length} countLabel="сессий" onClick={() => setSelectedExamSection("gia")} />
         <ExamSectionCard title="Предэкзаменационное тестирование" description="Сессии для подготовки к экзамену" count={allExamSessions.filter((session) => session.examKind === ExamKind.PRE_EXAM).length} countLabel="сессий" onClick={() => setSelectedExamSection("preExam")} />
         {allExamSessions.some((session) => session.examKind === ExamKind.UNSPECIFIED) && <ExamSectionCard title="Без категории" description="Старые сессии без выбранного вида тестирования" count={allExamSessions.filter((session) => session.examKind === ExamKind.UNSPECIFIED).length} countLabel="сессий" onClick={() => setSelectedExamSection("legacy")} />}
       </div>
     </section> : <>
       {category === "exam" && selectedExamSection && <Button className="h-9 gap-2 px-3 text-sm" type="button" variant="outline" onClick={() => setSelectedExamSection(null)}><ChevronLeft aria-hidden="true" className="size-4" />К разделам</Button>}
       <section aria-label="Открытый раздел сессий" className="space-y-4">
-        <div className={category === "exam" && selectedExamSection ? "space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" : "space-y-2"}>
-        {category === "exam" && selectedExamSection && <header>
-          <h2 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{examSectionTitles[selectedExamSection]}</h2>
-          <p className="mb-0 mt-1 text-sm text-slate-500">{selectedExamSection === "gia" ? "Сессии государственной итоговой аттестации." : selectedExamSection === "preExam" ? "Сессии предэкзаменационного тестирования." : "Сессии без указанного вида тестирования."}</p>
+        <div className={focusedExamSection ? "space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" : "space-y-2"}>
+        {focusedExamSection && <header>
+          <h2 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{focusedExamTitle}</h2>
+          <p className="mb-0 mt-1 text-sm text-slate-500">{category === "gia" ? "Сессии государственной итоговой аттестации." : selectedExamSection === "preExam" ? "Сессии предэкзаменационного тестирования." : "Сессии без указанного вида тестирования."}</p>
         </header>}
-      <section aria-label="Фильтры сессий" className={category === "exam" ? "border-t border-slate-100 pt-3" : "flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"}>
-      {category !== "exam" && <h2 className="m-0 shrink-0 text-sm font-semibold text-slate-900">Период сессий</h2>}
+      <section aria-label="Фильтры сессий" className={focusedExamSection ? "border-t border-slate-100 pt-3" : "flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"}>
+      {!focusedExamSection && <h2 className="m-0 shrink-0 text-sm font-semibold text-slate-900">Период сессий</h2>}
       <div className="flex flex-wrap items-center gap-2">
         <label className="w-40 space-y-1.5 text-xs font-medium text-slate-600">Даты
           <select aria-label="Период сессий" className={`${inputClass} h-9 !w-full px-2.5 text-xs`} value={datePreset} onChange={(event) => setDatePreset(event.target.value as DatePreset)}>
@@ -1607,9 +1635,9 @@ function ManagerSessions({ category, sessions, busy, reviewOnly, onClose, onStat
       </div>
     </section>
         </div>
-      {!sessions.length && category !== "exam" ? <EmptyPanel title="Сессий пока нет" description="Создайте тест и выдайте его курсу или выбранным группам." />
-        : !categorySessions.length && category !== "exam" ? <EmptyPanel title="В этой категории сессий пока нет" description="Выберите другую категорию или посмотрите все сессии." />
-          : !sessionsToRender.length ? <EmptyPanel title={category === "exam" && selectedExamSection ? `В разделе «${examSectionTitles[selectedExamSection]}» пока нет сессий` : "За этот период сессий нет"} description="Измените фильтры или выберите другой период." />
+      {!sessions.length && category !== "exam" && category !== "gia" ? <EmptyPanel title="Сессий пока нет" description="Создайте тест и выдайте его курсу или выбранным группам." />
+        : !categorySessions.length && category !== "exam" && category !== "gia" ? <EmptyPanel title="В этой категории сессий пока нет" description="Выберите другую категорию или посмотрите все сессии." />
+          : !sessionsToRender.length ? <EmptyPanel title={category === "gia" ? "Сессий ГИА за этот период нет" : selectedExamSection ? "В разделе сессий за этот период нет" : "За этот период сессий нет"} description="Измените фильтры или выберите другой период." />
           : dateGroups.map((group) => <section key={group.key} className="space-y-2">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="m-0 text-base font-semibold capitalize text-slate-900">{group.date ? formatSessionDate(group.date) : "Дата не указана"}</h2>
@@ -1965,7 +1993,7 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
   </div>;
 }
 
-function StudentSessions({ sessions, historySessions = sessions, busy, result, gradeLabel, onStart }: { sessions: StudentSession[]; historySessions?: StudentSession[]; busy: boolean; result: AttemptResult | null; gradeLabel: string; onStart: (sessionId: bigint) => void }) {
+function StudentSessions({ category, sessions, historySessions = sessions, busy, result, gradeLabel, onStart }: { category: CatalogCategory; sessions: StudentSession[]; historySessions?: StudentSession[]; busy: boolean; result: AttemptResult | null; gradeLabel: string; onStart: (sessionId: bigint) => void }) {
   const [now, setNow] = useState(() => new Date());
   const [pendingSession, setPendingSession] = useState<TestSession | null>(null);
   const [rulesAccepted, setRulesAccepted] = useState(false);
@@ -1983,23 +2011,53 @@ function StudentSessions({ sessions, historySessions = sessions, busy, result, g
     onStart(pendingSession.id);
     setPendingSession(null);
   };
-  const studentVisibleSessions = sessions.filter((item) => item.session?.examKind !== ExamKind.PRE_EXAM);
+  const studentVisibleSessions = sessions.filter((item) => {
+    const session = item.session;
+    if (!session || session.examKind === ExamKind.PRE_EXAM) return false;
+    if (category === "current") return session.type === TestType.CURRENT;
+    if (category === "gia") return session.type === TestType.EXAM && session.examKind === ExamKind.GIA;
+    if (category === "exam") return session.type === TestType.EXAM && session.examKind !== ExamKind.GIA;
+    return session.examKind !== ExamKind.GIA;
+  });
   const availableSessions = studentVisibleSessions.filter((item) => studentSessionIsAvailable(item, now));
-  const completedSessions = historySessions
-    .filter((item) => item.session?.type === TestType.EXAM && item.session.examKind !== ExamKind.PRE_EXAM && item.attemptStatus === AttemptStatus.COMPLETED)
+  const completedExamSessions = historySessions
+    .filter((item) => item.session?.type === TestType.EXAM && item.session.examKind !== ExamKind.GIA && item.session.examKind !== ExamKind.PRE_EXAM && item.attemptStatus === AttemptStatus.COMPLETED)
     .sort((a, b) => (timestampDate(b.completedAt)?.getTime() ?? 0) - (timestampDate(a.completedAt)?.getTime() ?? 0));
+  const completedGiaSessions = historySessions
+    .filter((item) => item.session?.type === TestType.EXAM && item.session.examKind === ExamKind.GIA && item.attemptStatus === AttemptStatus.COMPLETED)
+    .sort((a, b) => (timestampDate(b.completedAt)?.getTime() ?? 0) - (timestampDate(a.completedAt)?.getTime() ?? 0));
+  const completedSessions = category === "gia" ? completedGiaSessions : category === "exam" ? completedExamSessions : category === "all" ? [...completedExamSessions, ...completedGiaSessions].sort((a, b) => (timestampDate(b.completedAt)?.getTime() ?? 0) - (timestampDate(a.completedAt)?.getTime() ?? 0)) : [];
   const current = availableSessions.filter((item) => item.session?.type === TestType.CURRENT);
-  const exam = availableSessions.filter((item) => item.session?.type === TestType.EXAM);
+  const exam = availableSessions.filter((item) => item.session?.type === TestType.EXAM && item.session.examKind !== ExamKind.GIA);
+  const gia = availableSessions.filter((item) => item.session?.type === TestType.EXAM && item.session.examKind === ExamKind.GIA);
+  const emptyDescription = category === "current"
+    ? "Назначенные тесты текущего контроля появятся здесь."
+    : category === "gia"
+      ? "Назначенные тесты ГИА появятся здесь."
+      : category === "exam"
+        ? "Назначенные экзаменационные тесты появятся здесь."
+        : "Назначенные тесты доступны в соответствующих разделах.";
+  const historyTitle = category === "gia" ? "История ГИА" : category === "exam" ? "История экзаменационных тестов" : "История экзаменов";
+  const resultTitle = category === "current" ? "Текущий контроль завершён" : category === "gia" ? "Тест ГИА завершён" : "Экзаменационный тест завершён";
+
   return <div className="space-y-5">
-    {result && <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3" role="status"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-emerald-700"><CheckCircle2 aria-hidden="true" className="size-5" /></span><div><p className="m-0 text-sm font-semibold text-emerald-900">Экзамен завершён · результат опубликован</p><p className="mb-0 mt-0.5 text-sm text-emerald-800">Верно {result.correctCount} из {result.totalCount} · {Math.round(result.scorePercent)}%{gradeLabel ? ` · Оценка: ${gradeLabel}` : ""}</p></div></div>}
-    {showFullHistory ? <section className="space-y-3" aria-label="История пройденных экзаменов и ГИА">
-      <header className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="m-0 text-xl font-semibold text-slate-900">История экзаменов и ГИА</h2><p className="mb-0 mt-1 text-sm text-slate-500">Все завершённые экзаменационные тесты и ГИА.</p></div><Button className="shrink-0 gap-2" type="button" variant="outline" onClick={() => setShowFullHistory(false)}><ArrowLeft aria-hidden="true" className="size-4" />К тестам</Button></header>
-      {completedSessions.length > 0 ? <StudentSessionGroup title="Пройденные тесты" sessions={completedSessions} busy={busy} now={now} onStart={requestStart} /> : <EmptyPanel title="История пока пуста" description="Завершённые экзаменационные тесты и ГИА появятся здесь после прохождения." />}
+    {result && <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3" role="status"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-emerald-700"><CheckCircle2 aria-hidden="true" className="size-5" /></span><div><p className="m-0 text-sm font-semibold text-emerald-900">{resultTitle} · результат опубликован</p><p className="mb-0 mt-0.5 text-sm text-emerald-800">Верно {result.correctCount} из {result.totalCount} · {Math.round(result.scorePercent)}%{gradeLabel ? " · Оценка: " + gradeLabel : ""}</p></div></div>}
+    {showFullHistory ? <section className="space-y-3" aria-label={historyTitle}>
+      <header className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="m-0 text-xl font-semibold text-slate-900">{historyTitle}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{category === "gia" ? "Завершённые попытки ГИА." : category === "exam" ? "Завершённые экзаменационные тесты." : "Завершённые экзаменационные тесты и ГИА."}</p></div><Button className="shrink-0 gap-2" type="button" variant="outline" onClick={() => setShowFullHistory(false)}><ArrowLeft aria-hidden="true" className="size-4" />К тестам</Button></header>
+      {category === "all" ? <>
+        {completedExamSessions.length > 0 && <StudentSessionGroup title="Экзаменационные тесты" sessions={completedExamSessions} busy={busy} now={now} onStart={requestStart} />}
+        {completedGiaSessions.length > 0 && <StudentSessionGroup title="ГИА" sessions={completedGiaSessions} busy={busy} now={now} onStart={requestStart} />}
+        {completedSessions.length === 0 && <EmptyPanel title="История пока пуста" description="Завершённые экзаменационные тесты появятся здесь после прохождения." />}
+      </> : completedSessions.length > 0
+        ? <StudentSessionGroup title={category === "gia" ? "Пройденные тесты ГИА" : "Пройденные экзаменационные тесты"} sessions={completedSessions} busy={busy} now={now} onStart={requestStart} />
+        : <EmptyPanel title="История пока пуста" description={category === "gia" ? "Завершённые тесты ГИА появятся здесь после прохождения." : "Завершённые экзаменационные тесты появятся здесь после прохождения."} />}
     </section> : <>
-      {completedSessions.length > 0 && <StudentExamOverview sessions={completedSessions} onViewHistory={() => setShowFullHistory(true)} />}
-      {availableSessions.length === 0 && completedSessions.length === 0 ? <EmptyPanel title="Нет доступных тестов" description="Завершённые экзамены и ГИА появятся здесь после прохождения." /> : <>
+      {category !== "current" && completedExamSessions.length > 0 && <StudentExamOverview title="Мои экзамены" sessions={completedExamSessions} onViewHistory={() => setShowFullHistory(true)} />}
+      {category !== "current" && completedGiaSessions.length > 0 && <StudentExamOverview title="Мои результаты ГИА" sessions={completedGiaSessions} onViewHistory={() => setShowFullHistory(true)} />}
+      {availableSessions.length === 0 && completedSessions.length === 0 ? <EmptyPanel title="Нет доступных тестов" description={emptyDescription} /> : <>
         {current.length > 0 && <StudentSessionGroup title="Текущий контроль" sessions={current} busy={busy} now={now} onStart={requestStart} />}
         {exam.length > 0 && <StudentSessionGroup title="Экзаменационные тесты" sessions={exam} busy={busy} now={now} onStart={requestStart} />}
+        {gia.length > 0 && <StudentSessionGroup title="ГИА" sessions={gia} busy={busy} now={now} onStart={requestStart} />}
       </>}
     </>}
     {pendingSession && (
@@ -2037,7 +2095,7 @@ function StudentSessions({ sessions, historySessions = sessions, busy, result, g
   </div>;
 }
 
-function StudentExamOverview({ sessions, onViewHistory }: { sessions: StudentSession[]; onViewHistory: () => void }) {
+function StudentExamOverview({ title, sessions, onViewHistory }: { title: string; sessions: StudentSession[]; onViewHistory: () => void }) {
   const publishedResults = sessions.flatMap((item) => item.result ? [item.result] : []);
   const averageScore = publishedResults.length
     ? Math.round(publishedResults.reduce((total, item) => total + item.scorePercent, 0) / publishedResults.length)
@@ -2045,7 +2103,7 @@ function StudentExamOverview({ sessions, onViewHistory }: { sessions: StudentSes
   const recentSessions = sessions.slice(0, 2);
 
   return <Card className="gap-3 p-3.5 sm:p-4">
-    <header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold text-slate-900">Мои экзамены и ГИА</h2><p className="mb-0 mt-0.5 text-sm text-slate-500">Завершённые тесты и опубликованные результаты.</p></div><Button className="shrink-0 gap-2" type="button" variant="outline" onClick={onViewHistory}>Вся история<ChevronRight aria-hidden="true" className="size-4" /></Button></header>
+    <header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold text-slate-900">{title}</h2><p className="mb-0 mt-0.5 text-sm text-slate-500">Завершённые тесты и опубликованные результаты.</p></div><Button className="shrink-0 gap-2" type="button" variant="outline" onClick={onViewHistory}>Вся история<ChevronRight aria-hidden="true" className="size-4" /></Button></header>
     <div className="grid gap-x-6 gap-y-2 border-y border-slate-100 py-2 sm:grid-cols-3">
       <p className="m-0 text-xs text-slate-500">Завершено тестов <strong className="ml-1 text-sm text-slate-900">{sessions.length}</strong></p>
       <p className="m-0 text-xs text-slate-500">Опубликовано результатов <strong className="ml-1 text-sm text-slate-900">{publishedResults.length}</strong></p>
@@ -2081,7 +2139,7 @@ function StudentSessionGroup({ title, sessions, busy, now, onStart }: { title: s
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500"><span>{questionCountTitle(session.questionCount)}</span><span>{session.durationMinutes} мин. на попытку</span>{session.type === TestType.EXAM && <span>1 попытка</span>}</div>
           {completed ? <div className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 ${item.result ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-blue-200 bg-blue-50 text-blue-900"}`}>
             <CheckCircle2 aria-hidden="true" className={`mt-0.5 size-4 shrink-0 ${item.result ? "text-emerald-700" : "text-blue-700"}`} />
-            <div className="min-w-0"><p className="m-0 text-sm font-semibold">Экзаменационный тест завершён</p>
+            <div className="min-w-0"><p className="m-0 text-sm font-semibold">{session.type === TestType.CURRENT ? "Текущий контроль завершён" : session.examKind === ExamKind.GIA ? "Тест ГИА завершён" : "Экзаменационный тест завершён"}</p>
               {item.result ? <p className="mb-0 mt-0.5 text-xs">Результат: {item.result.correctCount} из {item.result.totalCount} · {Math.round(item.result.scorePercent)}% · {gradeTitle(item.result.scorePercent, session)}</p>
                 : session.showResult ? <p className="mb-0 mt-0.5 text-xs">Результат появится в личном кабинете после подтверждения отделом тестирования.</p>
                   : <p className="mb-0 mt-0.5 text-xs">Повторное прохождение недоступно.</p>}
@@ -2595,7 +2653,8 @@ function gradeTitle(scorePercent: number, thresholds?: Pick<TestSession, "excell
 }
 function categoryPath(category: CatalogCategory) {
   if (category === "exam") return ROUTER.EXAM_TEST;
-  if (category === "current") return `${ROUTER.TESTING}?category=current`;
+  if (category === "gia") return ROUTER.TESTING + "?category=gia";
+  if (category === "current") return ROUTER.TESTING + "?category=current";
   return ROUTER.TESTING;
 }
 
