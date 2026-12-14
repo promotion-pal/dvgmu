@@ -148,6 +148,14 @@ func (c catalog) availableSlots(details, original models.Event, from, to time.Ti
 		copy(rooms[1:i+1], rooms[:i])
 		rooms[0] = preferred
 	}
+	result := &rpc.SlotsFetchResponse{}
+	if scope.proposal && details.RoomID == nil {
+		total := len(rooms)
+		rooms = slices.DeleteFunc(rooms, func(room models.Room) bool { return room.Capacity <= 0 })
+		if len(rooms) < total {
+			result.Issues = append(result.Issues, &pb.Issue{Type: scheduleenum.IssueType_ISSUE_TYPE_CAPACITY, Message: "Аудитории без указанной вместимости исключены из подбора"})
+		}
+	}
 	starts := slotStarts(rooms, details.DurationMinutes)
 	var preferredDate *time.Time
 	var preferredStarts []int32
@@ -172,7 +180,6 @@ func (c catalog) availableSlots(details, original models.Event, from, to time.Ti
 	if siteID == "" {
 		siteID = original.Room.SiteID
 	}
-	result := &rpc.SlotsFetchResponse{}
 	blockers := make(map[scheduleenum.IssueType]bool)
 	requested := details.ExpectedAttendance
 	for day := from; !day.After(to); day = day.AddDate(0, 0, 1) {

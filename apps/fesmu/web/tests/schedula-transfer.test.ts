@@ -57,6 +57,18 @@ test("request cards distinguish a new slot from a transfer", async (t) => {
         assert.match(html, /Предложено.*25 января.*08:30–10:10.*116-ЛД.*История решений.*Свободно.*Назначить/s);
     });
 
+    await t.test("slot reviewers and history see participants and seats, including missing counts", () => {
+        const gia = event("2026-12-21", EventType.GIA, "404-ЛД");
+        const after = { ...gia, details: { ...gia.details, expectedAttendance: 7 }, room: { name: "Лаборатория", capacity: 8 } };
+        for (const status of [ChangeStatus.PENDING, ChangeStatus.APPROVED, ChangeStatus.REJECTED]) {
+            const html = render({ type: ChangeType.SLOT, after, status, canDecide: status === ChangeStatus.PENDING });
+            assert.match(html, /Число участников<.*>7<.*Мест в аудитории<.*>8</s);
+        }
+        const missing = render({ type: ChangeType.SLOT, after: { ...gia, room: { name: "Аудитория 213", capacity: 0 } } });
+        assert.match(missing, /Число участников<.*>Не указано<.*Мест в аудитории<.*>Не указано</s);
+        assert.doesNotMatch(render({ type: ChangeType.MOVE, before: after, after }), /Число участников|Мест в аудитории/);
+    });
+
     await t.test("automatic closure keeps earlier decisions and the final reason", () => {
         const html = render({ type: ChangeType.MOVE, before: event("2027-01-13", EventType.CLASS, "115-ЛД"),
             status: ChangeStatus.REJECTED, canDecide: false, reviewerId: "schedula", decidedAt: submittedAt,

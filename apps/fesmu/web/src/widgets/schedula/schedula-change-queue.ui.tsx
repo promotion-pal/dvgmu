@@ -201,6 +201,7 @@ export function SchedulaChangeCard({ change, names, readOnly, onChanged }: {
 function ChangeComparison({ change, names }: { change: Change; names?: Map<string, string> }) {
     const { before, after, seriesDates = [], cycleTargetDates = [] } = change;
     const cancelled = change.type === ChangeType.CANCEL;
+    const slot = change.type === ChangeType.SLOT;
     const approved = change.status === ChangeStatus.APPROVED;
     const proposed = approved ? before ? "Стало" : "Назначено" : "Предложено";
     const columns: { title: string; event: Event; dates: string[] }[] = [];
@@ -216,6 +217,8 @@ function ChangeComparison({ change, names }: { change: Change; names?: Map<strin
             return event.instructorName || (id && (names?.get(id) || id));
         }],
         ["Аудитория", event => eventRoomsLabel(event)],
+        ["Число участников", event => slot ? String(event.details?.expectedAttendance || "Не указано") : undefined],
+        ["Мест в аудитории", event => slot ? String(event.room?.capacity || "Не указано") : undefined],
         ["Точка сбора", event => event.details?.meetingPoint],
         ["Даты цикла", (_, dates) => cycleTargetDates.length ? dates.map(date => dateLabel(date)).join(", ") : ""],
     ];

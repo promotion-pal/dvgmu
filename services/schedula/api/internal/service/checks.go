@@ -48,7 +48,9 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, scope slot
 		} else if event.LectureHallAssigned && event.Room.Site.Archived {
 			add(scheduleenum.IssueType_ISSUE_TYPE_AVAILABILITY, "Площадка лекционного зала находится в архиве", nil)
 		}
-		if event.LectureHallAssigned && event.Room.Capacity <= 0 {
+		if scope.proposal && event.Room.Capacity <= 0 {
+			add(scheduleenum.IssueType_ISSUE_TYPE_CAPACITY, "Не указана вместимость аудитории «"+roomLabel(event.Room)+"»", nil)
+		} else if event.LectureHallAssigned && event.Room.Capacity <= 0 {
 			add(scheduleenum.IssueType_ISSUE_TYPE_CAPACITY, "Не указана вместимость лекционного зала", nil)
 		} else if event.DepartmentID != 0 && len(event.Audiences) > 1 && event.Room.Capacity <= 0 {
 			add(scheduleenum.IssueType_ISSUE_TYPE_CAPACITY, "Для совместного занятия укажите вместимость аудитории", nil)
