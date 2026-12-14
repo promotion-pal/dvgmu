@@ -1,0 +1,83 @@
+package grpc
+
+import (
+	"context"
+	"errors"
+	"regexp"
+	"slices"
+	"strings"
+
+	"connectrpc.com/connect"
+
+	"dvgmu/schedula/internal/service"
+	mdm "fesmu/contract/mdm/service"
+	mdmconnect "fesmu/contract/mdm/service/serviceconnect"
+)
+
+func studentGroups(ctx context.Context, directory mdmconnect.UserDirectoryServiceClient, id string) ([]string, error) {
+	response, err := directory.UserDirectoryFetch(ctx, connect.NewRequest(&mdm.UserDirectoryFetchRequest{
+		ProfileKind: "student", ActiveStudentsOnly: true, UserUuids: []string{id}, Limit: 1,
+	}))
+	if err != nil || response.Msg.GetProfileKind() != "student" {
+		return nil, directoryUnavailable()
+	}
+	var groups []string
+	for _, user := range response.Msg.GetUsers() {
+		if user.GetUuid() != id {
+			continue
+		}
+		for _, student := range user.GetStudents() {
+			group := strings.TrimSpace(student.GetGroup())
+			if group != "" && !slices.Contains(groups, group) {
+				groups = append(groups, group)
+			}
+		}
+	}
+	return groups, nil
+}
+
+var recordBookNumber = regexp.MustCompile(`^[0-9]{7}$`)
+
+func enrollmentForAssignment(ctx context.Context, directory mdmconnect.UserDirectoryServiceClient, recordBook, group string) (string, string, error) {
+	recordBook, group = strings.TrimSpace(recordBook), strings.TrimSpace(group)
+	if !recordBookNumber.MatchString(recordBook) || group == "" {
+		return "", "", connect.NewError(connect.CodeInvalidArgument, errors.New("укажите группу и семь цифр номера зачётной книжки"))
+	}
+	resp, err := directory.UserDirectoryFetch(ctx, connect.NewRequest(&mdm.UserDirectoryFetchRequest{
+		ProfileKind: "student", ActiveStudentsOnly: true, RecordBook: recordBook, StudentGroup: group, Limit: 2,
+	}))
+	if err != nil || resp.Msg.GetProfileKind() != "student" {
+		return "", "", directoryUnavailable()
+	}
+	users := resp.Msg.GetUsers()
+	if len(users) == 1 && resp.Msg.GetNextOffset() == 0 && users[0].GetUuid() != "" {
+		for _, enrollment := range users[0].GetStudents() {
+			canonical := strings.TrimSpace(enrollment.GetGroup())
+			if strings.EqualFold(canonical, group) {
+				return users[0].GetUuid(), canonical, nil
+			}
+		}
+	}
+	return "", "", connect.NewError(connect.CodeInvalidArgument, errors.New("проверьте группу и номер зачётной книжки: требуется одно действующее зачисление"))
+}
+
+func Students(directory mdmconnect.UserDirectoryServiceClient) service.GroupsFetch {
+	return func(ctx context.Context) ([]service.Group, error) {
+		response, err := directory.UserDirectoryFetch(ctx, connect.NewRequest(&mdm.UserDirectoryFetchRequest{
+			ProfileKind: "student", ActiveStudentsOnly: true, IncludeFacets: true, Limit: 1,
+		}))
+		if err != nil || response.Msg.GetProfileKind() != "student" {
+			return nil, directoryUnavailable()
+		}
+		rows := response.Msg.GetStudentFacets()
+		groups := make([]service.Group, 0, len(rows))
+		for _, row := range rows {
+			var faculty int32
+			if row.FacultyName != "" {
+				faculty = row.FacultyCode
+			}
+			groups = append(groups, service.Group{Code: row.Group, Course: row.Course, Count: row.Count, Faculty: faculty})
+		}
+		return groups, nil
+	}
+}

@@ -25,6 +25,7 @@ import (
 	"dvgmu/api/internal/modules/purchasev3"
 	"dvgmu/api/internal/modules/questionnaire"
 	"dvgmu/api/internal/modules/salaria"
+	"dvgmu/api/internal/modules/schedula"
 	"dvgmu/api/internal/modules/survey"
 	"dvgmu/api/internal/service"
 	"dvgmu/api/internal/service/packages/certificate"
@@ -337,6 +338,7 @@ func New(
 		survey.New(log, cfg.Packages.Analytics),
 		deanery.New(log, cfg.Packages.MDM, cfg.Deanery.Demo),
 		facilities.New(cfg.Packages.Facilities, cfg.Packages.FacilitiesToken, authInterceptor),
+		schedula.New(cfg.Packages.Schedula, cfg.Packages.SchedulaToken, authInterceptor),
 	)
 
 	return &App{

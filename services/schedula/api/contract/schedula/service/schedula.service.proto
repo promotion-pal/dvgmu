@@ -1,0 +1,1047 @@
+syntax = "proto3";
+
+package contract.schedula.service;
+
+import "google/protobuf/timestamp.proto";
+import "schedula/entity/schedule.entity.proto";
+import "schedula/enum/schedule.enum.proto";
+
+service SchedulaService {
+  rpc ScheduleFetch(ScheduleFetchRequest) returns (ScheduleFetchResponse);
+  rpc CalendarEventFetch(CalendarEventFetchRequest) returns (CalendarEventFetchResponse);
+  rpc PublicScheduleFetch(PublicScheduleFetchRequest) returns (PublicScheduleFetchResponse);
+  rpc CatalogFetch(CatalogFetchRequest) returns (CatalogFetchResponse);
+  rpc CatalogSave(CatalogSaveRequest) returns (CatalogSaveResponse);
+  rpc SubjectImportPreview(ImportWorkbookRequest) returns (SubjectImportPreviewResponse);
+  rpc RoomImportPreview(ImportWorkbookRequest) returns (RoomImportPreviewResponse);
+  rpc EventSave(EventSaveRequest) returns (EventSaveResponse);
+  rpc CompletenessFetch(CompletenessFetchRequest) returns (CompletenessFetchResponse);
+  rpc EventCheckFetch(EventCheckFetchRequest) returns (EventCheckFetchResponse);
+  rpc EventPublish(EventPublishRequest) returns (EventPublishResponse);
+  rpc SlotsFetch(SlotsFetchRequest) returns (SlotsFetchResponse);
+  rpc ChangeCreate(ChangeCreateRequest) returns (ChangeCreateResponse);
+  rpc ChangeDecide(ChangeDecideRequest) returns (ChangeDecideResponse);
+  rpc ChangeHistoryFetch(ChangeHistoryFetchRequest) returns (ChangeHistoryFetchResponse);
+  rpc ChangeQueueFetch(ChangeQueueFetchRequest) returns (ChangeQueueFetchResponse);
+  rpc ChangeOptionsFetch(ChangeOptionsFetchRequest) returns (ChangeOptionsFetchResponse);
+  rpc CoursePlanFetch(CoursePlanFetchRequest) returns (CoursePlanFetchResponse);
+  rpc CoursePlanOptionsFetch(CoursePlanOptionsFetchRequest) returns (CoursePlanOptionsFetchResponse);
+  rpc CoursePlanDisciplinesFetch(CoursePlanDisciplinesFetchRequest) returns (CoursePlanDisciplinesFetchResponse);
+  rpc FacultySave(FacultySaveRequest) returns (FacultySaveResponse);
+  rpc CoursePlanSave(CoursePlanSaveRequest) returns (CoursePlanSaveResponse);
+  rpc CoursePlanPreview(CoursePlanSaveRequest) returns (CoursePlanSaveResponse);
+  rpc WorkloadFetch(WorkloadFetchRequest) returns (WorkloadFetchResponse);
+  rpc WorkloadSave(WorkloadSaveRequest) returns (WorkloadSaveResponse);
+  rpc GroupWeekFetch(GroupWeekFetchRequest) returns (GroupWeekFetchResponse);
+  rpc DepartmentBoardFetch(DepartmentBoardFetchRequest) returns (DepartmentBoardFetchResponse);
+  rpc DepartmentMakeup(DepartmentMakeupRequest) returns (DepartmentMakeupResponse);
+  rpc DepartmentAssign(DepartmentAssignRequest) returns (DepartmentAssignResponse);
+  rpc DepartmentRoomSave(DepartmentRoomSaveRequest) returns (DepartmentRoomSaveResponse);
+  rpc DepartmentRoomReplace(DepartmentRoomReplaceRequest) returns (DepartmentRoomReplaceResponse);
+  rpc WorkloadGridFetch(WorkloadGridFetchRequest) returns (WorkloadGridFetchResponse);
+  rpc WorkloadPlace(WorkloadPlaceRequest) returns (WorkloadPlaceResponse);
+  rpc LectureHallsFetch(LectureHallsFetchRequest) returns (LectureHallsFetchResponse);
+  rpc WorkloadUnplace(WorkloadUnplaceRequest) returns (WorkloadUnplaceResponse);
+  rpc EventMove(EventMoveRequest) returns (EventMoveResponse);
+  rpc EventCancel(EventCancelRequest) returns (EventCancelResponse);
+  rpc EventWorkloadFetch(EventWorkloadFetchRequest) returns (EventWorkloadFetchResponse);
+  rpc HolidayDelete(HolidayDeleteRequest) returns (HolidayDeleteResponse);
+  rpc TermFetch(TermFetchRequest) returns (TermFetchResponse);
+  rpc HolidayFetch(HolidayFetchRequest) returns (HolidayFetchResponse);
+  rpc EventRemote(EventRemoteRequest) returns (EventRemoteResponse);
+  rpc FeedbackStatusFetch(FeedbackStatusFetchRequest) returns (FeedbackStatusFetchResponse);
+  rpc FeedbackSubmit(FeedbackSubmitRequest) returns (FeedbackSubmitResponse);
+  rpc FeedbackFetch(FeedbackFetchRequest) returns (FeedbackFetchResponse);
+  rpc CyclesFetch(CyclesFetchRequest) returns (CyclesFetchResponse);
+  rpc CyclePlan(CyclePlanRequest) returns (CyclePlanResponse);
+  rpc CycleAssign(CycleAssignRequest) returns (CycleAssignResponse);
+  rpc GroupWeekUnplace(GroupWeekUnplaceRequest) returns (GroupWeekUnplaceResponse);
+  rpc CoursePlanDelete(CoursePlanDeleteRequest) returns (CoursePlanDeleteResponse);
+  rpc WorkloadDelete(WorkloadDeleteRequest) returns (WorkloadDeleteResponse);
+  rpc SubjectDelete(SubjectDeleteRequest) returns (SubjectDeleteResponse);
+  rpc PlxDepartmentSave(PlxDepartmentSaveRequest) returns (PlxDepartmentSaveResponse);
+}
+
+message CyclesFetchRequest {
+  string term_id = 1;
+  int32 department_id = 2;
+  repeated string workload_ids = 3;
+  string cycle_id = 4;
+  repeated string cycle_ids = 5;
+}
+
+message CyclesFetchResponse {
+  repeated contract.schedula.entity.Term terms = 1;
+  repeated WorkloadItem workload = 2;
+  repeated contract.schedula.entity.Subject subjects = 3;
+  repeated Cycle cycles = 4;
+  repeated CycleBusyDay busy_days = 5;
+  repeated contract.schedula.entity.Holiday holidays = 6;
+  repeated contract.schedula.entity.Instructor instructors = 7;
+  repeated contract.schedula.entity.Room rooms = 8;
+}
+
+message CycleBusyDay {
+  string date = 1;
+  string group = 2;
+  string title = 3;
+  string cycle_id = 4;
+}
+
+message Cycle {
+  string id = 1;
+  int32 revision = 2;
+  WorkloadItem workload = 3;
+  CycleSchedule schedule = 4;
+  CycleResources resources = 5;
+  repeated CycleDay days = 6;
+  bool confirmed = 7;
+  repeated WorkloadItem workloads = 8;
+}
+
+message CycleSchedule {
+  string date = 1;
+  int32 start_minute = 2;
+  int32 hours_per_day = 3;
+  repeated CycleTiming overrides = 4;
+  repeated string dates = 5;
+}
+
+message CycleTiming {
+  string date = 1;
+  optional int32 start_minute = 2;
+  optional int32 hours = 3;
+}
+
+message CycleResources {
+  string instructor_id = 1;
+  repeated string room_ids = 2;
+  repeated CycleResourceOverride overrides = 3;
+}
+
+message CycleResourceOverride {
+  string event_id = 1;
+  optional string instructor_id = 2;
+  ResourceSelection rooms = 3;
+}
+
+message CycleDay {
+  contract.schedula.entity.Event event = 1;
+  repeated ResourceOption instructors = 2;
+  repeated ResourceOption rooms = 3;
+}
+
+message CyclePlanRequest {
+  string term_id = 1;
+  repeated WorkloadRef workload = 2;
+  WorkloadRef cycle = 3;
+  CycleSchedule schedule = 4;
+  bool remove = 5;
+}
+
+message CyclePlanResponse {}
+
+message CycleAssignment {
+  WorkloadRef cycle = 1;
+  CycleResources resources = 2;
+}
+
+message CycleAssignRequest {
+  int32 department_id = 1;
+  repeated CycleAssignment assignments = 2;
+  bool preview = 3;
+  string confirmation = 4;
+  bool assess_resources = 5;
+  optional string instructor_options_for_event = 6;
+  optional string room_options_for_event = 7;
+}
+
+message CycleResourceAssessment {
+  string instructor_problem = 1;
+  string room_problem = 2;
+  repeated ResourceOption instructors = 3;
+  repeated ResourceOption rooms = 4;
+  repeated string warnings = 5;
+  int32 expected_attendance = 6;
+  repeated contract.schedula.entity.RoomAllocation room_allocations = 7;
+}
+
+message CycleAssignResponse {
+  repeated string warnings = 1;
+  string confirmation = 2;
+  map<string, CycleResourceAssessment> days = 3;
+}
+
+message FeedbackStatusFetchRequest {
+  string event_id = 1;
+}
+
+message FeedbackStatusFetchResponse {
+  bool available = 1;
+  bool rating_submitted = 2;
+  bool complaint_submitted = 3;
+}
+
+message FeedbackSubmitRequest {
+  string event_id = 1;
+  int32 event_revision = 2;
+  string comment = 3;
+  oneof feedback {
+    int32 rating = 4;
+    contract.schedula.enum.FeedbackComplaintReason complaint_reason = 5;
+  }
+  bool lesson_held = 6;
+}
+
+message FeedbackSubmitResponse {}
+
+message FeedbackCursor {
+  int64 id = 1;
+  bool complaint = 2;
+}
+
+message FeedbackFetchRequest {
+  FeedbackCursor after = 1;
+  optional bool complaint = 2;
+}
+
+message FeedbackEntry {
+  int64 id = 1;
+  contract.schedula.entity.EventReference event = 2;
+  repeated string groups = 3;
+  contract.schedula.entity.Instructor instructor = 4;
+  string comment = 5;
+  oneof feedback {
+    int32 rating = 6;
+    contract.schedula.enum.FeedbackComplaintReason complaint_reason = 7;
+  }
+  google.protobuf.Timestamp submitted_at = 8;
+}
+
+message FeedbackFetchResponse {
+  repeated FeedbackEntry entries = 1;
+  FeedbackCursor next = 2;
+}
+
+message ScheduleFetchRequest {
+  contract.schedula.entity.ScheduleFilter filter = 1;
+  bool personal = 2;
+  bool include_drafts = 3;
+  bool by_group = 4;
+  bool upcoming_moves = 5;
+  bool capabilities_only = 6;
+  bool include_group_options = 7;
+  bool compact_calendar = 8;
+  bool transfers_in_range = 9;
+  bool upcoming_makeups = 10;
+}
+
+message ScheduleFetchResponse {
+  repeated contract.schedula.entity.Event events = 1;
+  repeated contract.schedula.entity.AcademicPeriod periods = 2;
+  string date_from = 3;
+  string date_to = 4;
+  int32 academic_week = 5;
+  bool can_edit = 6;
+  bool can_search_slots = 7;
+  repeated contract.schedula.entity.Event transfers = 8;
+  bool can_request_change = 9;
+  bool can_publish = 10;
+  bool can_review_changes = 11;
+  bool can_view_reports = 12;
+  bool can_edit_catalog = 13;
+  repeated string workload_draft_ids = 14;
+  map<string, int32> workload_hours = 15;
+  repeated string group_options = 16;
+  repeated contract.schedula.entity.Event upcoming_moves = 17;
+  repeated contract.schedula.entity.Audience subgroup_options = 18;
+  repeated contract.schedula.entity.Room room_options = 19;
+  ScheduleArchiveLinks archive_links = 20;
+  bool group_options_included = 21;
+  bool can_open_change_queue = 22;
+  repeated int32 assignment_departments = 23;
+  bool compact_calendar = 24;
+  repeated int32 cycle_departments = 25;
+  repeated contract.schedula.entity.Event upcoming_makeups = 26;
+}
+
+message CalendarEventFetchRequest {
+  string event_id = 1;
+}
+
+message CalendarEventFetchResponse {
+  contract.schedula.entity.Event event = 1;
+}
+
+message ScheduleArchiveLinks {
+  repeated string event_ids = 1;
+}
+
+message PublicScheduleFetchRequest {
+  contract.schedula.entity.ScheduleFilter filter = 1;
+  bool omit_filter_options = 2;
+  bool filter_options_only = 3;
+}
+
+message PublicScheduleFetchResponse {
+  repeated contract.schedula.entity.PublicEvent events = 1;
+  string date_from = 2;
+  string date_to = 3;
+  int32 academic_week = 4;
+  repeated contract.schedula.entity.Subject subjects = 5;
+  repeated contract.schedula.entity.PublicOption sites = 6;
+  repeated contract.schedula.entity.PublicOption rooms = 7;
+  PublicScheduleGroupOptions group_options = 8;
+}
+
+message PublicScheduleGroupOptions {
+  repeated string groups = 1;
+}
+
+enum CatalogProjection {
+  CATALOG_PROJECTION_UNSPECIFIED = 0;
+  CATALOG_PROJECTION_SUBJECTS = 1;
+  CATALOG_PROJECTION_WORKLOAD = 2;
+  CATALOG_PROJECTION_PLANNER = 3;
+}
+
+message CatalogFetchRequest {
+  bool summary_only = 1;
+  bool department_rooms_only = 2;
+  CatalogProjection projection = 3;
+  CoursePlanFetchRequest course_plan = 4;
+  int32 department_id = 5;
+}
+
+message CatalogFetchResponse {
+  contract.schedula.entity.Catalog catalog = 1;
+  repeated contract.schedula.entity.Instructor instructors = 2;
+  repeated int32 academic_durations = 3;
+  repeated StudentGroupOption student_groups = 4;
+  repeated DepartmentRoom department_rooms = 5;
+}
+
+message TermFetchRequest {
+  string date = 1;
+}
+
+message TermFetchResponse {
+  repeated contract.schedula.entity.Term terms = 1;
+}
+
+message HolidayFetchRequest {
+  string date_from = 1;
+  string date_to = 2;
+}
+
+message HolidayFetchResponse {
+  repeated contract.schedula.entity.Holiday holidays = 1;
+}
+
+message CatalogSaveRequest {
+  contract.schedula.entity.Catalog catalog = 1;
+  SubgroupAssignment subgroup_assignment = 2;
+  bool subjects_create_only = 3;
+}
+
+message CatalogSaveResponse {
+  string facilities_warning = 1;
+  int32 subjects_created = 2;
+  int32 subjects_unchanged = 3;
+}
+
+message ImportWorkbookRequest {
+  string file_name = 1;
+  bytes content = 2;
+}
+
+message SubjectImportPreviewResponse {
+  repeated SubjectImportRow subjects = 1;
+}
+
+message SubjectImportRow {
+  string source = 1;
+  string plan = 2;
+  string code = 3;
+  string name = 4;
+  string department = 5;
+  string department_code = 6;
+  string faculty = 7;
+  string program = 8;
+}
+
+message RoomImportPreviewResponse {
+  repeated RoomImportRow rooms = 1;
+}
+
+message RoomImportRow {
+  string source = 1;
+  string site = 2;
+  string address = 3;
+  string number = 4;
+  string name = 5;
+  string department = 6;
+  optional int32 capacity = 7;
+  bool clinical = 8;
+  string kind = 9;
+  string capacity_text = 10;
+}
+
+message EventSaveRequest {
+  string id = 1;
+  int32 revision = 2;
+  contract.schedula.entity.EventInput details = 3;
+  contract.schedula.entity.Series series = 4;
+}
+
+message EventSaveResponse {
+  repeated contract.schedula.entity.Event events = 1;
+}
+
+message CompletenessFetchRequest {
+  string term_id = 1;
+}
+
+message CompletenessFetchResponse {
+  repeated contract.schedula.entity.CompletenessGap gaps = 1;
+}
+
+message EventCheckFetchRequest {
+  string id = 1;
+}
+
+message EventCheckFetchResponse {
+  repeated contract.schedula.entity.Issue issues = 1;
+}
+
+message EventPublishRequest {
+  string id = 1;
+  int32 revision = 2;
+  bool series = 3;
+}
+
+message EventPublishResponse {
+  repeated contract.schedula.entity.Event events = 1;
+  repeated contract.schedula.entity.Issue issues = 2;
+}
+
+message SlotsFetchRequest {
+  contract.schedula.entity.EventInput details = 1;
+  string date_from = 2;
+  string date_to = 3;
+  string exclude_event_id = 4;
+  bool for_proposal = 5;
+}
+
+message SlotsFetchResponse {
+  repeated contract.schedula.entity.Slot slots = 1;
+  repeated contract.schedula.entity.Issue issues = 2;
+}
+
+message ChangeCreateRequest {
+  string event_id = 1;
+  int32 revision = 2;
+  contract.schedula.enum.ChangeType type = 3;
+  string reason = 4;
+  string date = 5;
+  optional int32 start_minute = 6;
+  string instructor_id = 7;
+  string room_id = 8;
+  string meeting_point = 9;
+  int32 requesting_department_id = 10;
+  contract.schedula.entity.EventInput slot_details = 11;
+  bool whole_cycle = 12;
+}
+
+message ChangeCreateResponse {
+  contract.schedula.entity.Change change = 1;
+  repeated contract.schedula.entity.Issue issues = 2;
+}
+
+message ChangeDecideRequest {
+  string id = 1;
+  bool approve = 2;
+  string decision = 3;
+  int32 review_step = 4;
+}
+
+message ChangeDecideResponse {
+  contract.schedula.entity.Change change = 1;
+  repeated contract.schedula.entity.Issue issues = 2;
+}
+
+message ChangeHistoryFetchRequest {
+  string event_id = 1;
+}
+
+message ChangeHistoryFetchResponse {
+  repeated contract.schedula.entity.Change changes = 1;
+}
+
+message ChangeQueueFetchRequest {
+  optional int32 requesting_department_id = 3;
+  optional contract.schedula.enum.ChangeStatus status = 1;
+  int32 offset = 2;
+}
+
+message ChangeQueueFetchResponse {
+  repeated contract.schedula.entity.Change changes = 1;
+  bool has_more = 2;
+}
+
+message ChangeOptionsFetchRequest {
+  string date = 1;
+  string event_id = 2;
+  contract.schedula.enum.ChangeType type = 3;
+  int32 requesting_department_id = 4;
+  bool direct_move = 5;
+  bool events_only = 6;
+}
+
+message ChangeOptionsFetchResponse {
+  repeated contract.schedula.entity.Event events = 1;
+  repeated contract.schedula.entity.Room rooms = 2;
+  repeated contract.schedula.entity.Instructor instructors = 3;
+  repeated ChangeSlot slots = 4;
+}
+
+message ChangeSlot {
+  int32 start_minute = 1;
+  repeated string room_ids = 2;
+}
+
+message SubgroupAssignment {
+  string record_book = 1;
+  string group = 2;
+  string subgroup = 3;
+  string date_from = 4;
+  string date_to = 5;
+}
+
+message WorkloadItem {
+  reserved 20;
+  reserved "senior";
+
+  string id = 1;
+  int32 revision = 2;
+  string term_id = 3;
+  string subject_id = 4;
+  contract.schedula.enum.EventType type = 5;
+  repeated contract.schedula.entity.Audience audiences = 6;
+  string instructor_id = 7 [deprecated = true];
+  string date_from = 8;
+  string date_to = 9;
+  int32 planned_hours = 10;
+  int32 hours_per_class = 11;
+  int32 duration_minutes = 12;
+  repeated string equipment = 13;
+  int32 draft_hours = 14;
+  int32 published_hours = 15;
+  int32 expected_attendance = 16;
+  repeated int32 audience_attendance = 17;
+  string course_plan_id = 18;
+  string faculty_name = 19;
+  int32 department_id = 21;
+  string discipline_id = 22;
+  int32 semester = 23;
+}
+
+message WorkloadFetchRequest {
+  string term_id = 1;
+  LectureWorkloadFilter lecture = 2;
+}
+
+message WorkloadFetchResponse {
+  repeated WorkloadItem items = 1;
+}
+
+message WorkloadSaveRequest {
+  WorkloadItem item = 1;
+  repeated WorkloadItem items = 2;
+}
+
+message WorkloadSaveResponse {
+  WorkloadItem item = 1;
+  repeated WorkloadItem items = 2;
+}
+
+message WorkloadDeleteRequest {
+  string item_id = 1;
+  int32 revision = 2;
+}
+
+message WorkloadDeleteResponse {}
+
+message WorkloadRef {
+  string id = 1;
+  int32 revision = 2;
+}
+
+message WorkloadDay {
+  string workload_id = 1;
+  int32 revision = 2;
+  string date = 3;
+  int32 expected_attendance = 4;
+  string department = 5;
+  string meeting_point = 6;
+  WorkloadRepeat repeat = 7;
+  repeated WorkloadRef additional_workloads = 8;
+  int32 department_id = 9;
+}
+
+message WorkloadCell {
+  string room_id = 1;
+  int32 start_minute = 2;
+  repeated string blockers = 3;
+  repeated string warnings = 4;
+  int32 available_count = 5;
+}
+
+message WorkloadGridFetchRequest {
+  WorkloadDay day = 1;
+  string room_id = 2;
+  int32 start_minute = 3;
+}
+
+message WorkloadGridFetchResponse {
+  repeated WorkloadCell cells = 1;
+  WorkloadItem item = 2;
+  int32 date_count = 3;
+  repeated WorkloadDate dates = 4;
+  int32 expected_attendance = 5;
+  repeated contract.schedula.entity.Event drafts = 6;
+  repeated WorkloadItem selected_items = 7;
+}
+
+message WorkloadPlaceRequest {
+  WorkloadDay day = 1;
+  string room_id = 2;
+  int32 start_minute = 3;
+  string request_id = 4;
+  repeated string selected_dates = 5;
+}
+
+message WorkloadPlaceResponse {
+  string event_id = 1;
+  repeated string event_ids = 2;
+}
+
+message LectureHallsFetchRequest {
+  WorkloadDay day = 1;
+  int32 start_minute = 2;
+  repeated string selected_dates = 3;
+}
+
+message LectureHallOption {
+  contract.schedula.entity.Room room = 1;
+  repeated WorkloadDate dates = 2;
+}
+
+message LectureHallsFetchResponse {
+  repeated LectureHallOption options = 1;
+  string recommended_room_id = 2;
+}
+
+message WorkloadRepeat {
+  string date_to = 1;
+  int32 weekday = 2;
+  contract.schedula.enum.Recurrence recurrence = 3;
+}
+
+message WorkloadDate {
+  string date = 1;
+  repeated string blockers = 2;
+  repeated string warnings = 3;
+}
+
+message WorkloadUnplaceRequest {
+  bool series = 3;
+  string event_id = 1;
+  int32 revision = 2;
+  bool allow_unlinked_draft = 4;
+}
+
+message WorkloadUnplaceResponse {}
+
+message EventMoveRequest {
+  string event_id = 1;
+  int32 revision = 2;
+  string date = 3;
+  optional int32 start_minute = 4;
+  string room_id = 5;
+  string reason = 6;
+}
+
+message EventMoveResponse {
+  contract.schedula.entity.Event event = 1;
+  repeated contract.schedula.entity.Issue issues = 2;
+}
+
+message EventCancelRequest {
+  string event_id = 1;
+  int32 revision = 2;
+  string reason = 3;
+}
+
+message EventCancelResponse {
+  contract.schedula.entity.Event event = 1;
+  EventWorkload workload = 2;
+}
+
+message EventRemoteRequest {
+  oneof target {
+    RemoteEventRef event = 1;
+    RemoteDay day = 2;
+  }
+}
+
+message RemoteEventRef {
+  string id = 1;
+  int32 revision = 2;
+}
+
+message RemoteDay {
+  string date = 1;
+  bool all_groups = 2;
+  repeated string groups = 3;
+  optional int32 start_minute = 4;
+  optional int32 end_minute = 5;
+}
+
+message EventRemoteResponse {
+  int32 updated = 1;
+  int32 skipped_shared = 2;
+}
+
+message EventWorkload {
+  WorkloadItem item = 1;
+  int32 placement_hours = 2;
+  int32 remaining_hours = 3;
+  repeated WorkloadItem items = 4;
+}
+
+message EventWorkloadFetchRequest {
+  string event_id = 1;
+}
+
+message EventWorkloadFetchResponse {
+  EventWorkload workload = 1;
+}
+
+message StudentGroupOption {
+  string group = 1;
+  repeated int32 courses = 2;
+  repeated string subgroups = 3;
+}
+
+message LectureWorkloadFilter {
+  string subject_id = 1;
+  string instructor_id = 2 [deprecated = true];
+  string date = 3;
+  bool include_all_periods = 4;
+}
+
+message HolidayDeleteRequest {
+  string term_id = 1;
+  string date = 2;
+}
+
+message HolidayDeleteResponse {}
+
+message Faculty {
+  reserved 3;
+  reserved "senior_from";
+
+  string id = 1;
+  string name = 2;
+  int32 revision = 4;
+  int32 cycle_from_course = 5;
+}
+
+message CoursePlan {
+  reserved 11;
+  reserved "senior";
+
+  string id = 1;
+  int32 revision = 2;
+  string term_id = 3;
+  string faculty_id = 4;
+  int32 course = 5;
+  string date_from = 6;
+  string date_to = 7;
+  repeated string groups = 8;
+  repeated CourseDiscipline disciplines = 9;
+  repeated CoursePeriod calendar = 10;
+  int32 semester = 12;
+}
+
+message CourseDiscipline {
+  string id = 1;
+  string subject_id = 2;
+  contract.schedula.enum.EventType type = 3;
+  string instructor_id = 4 [deprecated = true];
+  int32 planned_hours = 5;
+  int32 hours_per_class = 6;
+  string subgroup = 7;
+  int32 department_id = 8;
+}
+
+message CoursePeriod {
+  contract.schedula.enum.PeriodType type = 1;
+  string date_from = 2;
+  string date_to = 3;
+}
+
+message CoursePlanFetchRequest {
+  string term_id = 1;
+  string faculty_id = 2;
+  int32 course = 3;
+}
+message CoursePlanFetchResponse {
+  repeated Faculty faculties = 1;
+  repeated CoursePlan plans = 2;
+  bool can_manage = 3;
+  repeated PlxDepartmentMapping plx_departments = 4;
+}
+
+message CoursePlanOptionsFetchRequest {
+  string term_id = 1;
+}
+
+message CoursePlanOptionsFetchResponse {
+  repeated CoursePlanOption options = 1;
+}
+
+message CoursePlanOption {
+  string term_id = 1;
+  string term_name = 2;
+  string faculty_id = 3;
+  string faculty_name = 4;
+  int32 course = 5;
+  int32 semester = 6;
+}
+
+message CoursePlanDisciplinesFetchRequest {
+  string term_id = 1;
+  string faculty_id = 2;
+  int32 course = 3;
+  int32 semester = 4;
+  int32 department_id = 5;
+}
+
+message CoursePlanDisciplinesFetchResponse {
+  string term_id = 1;
+  string faculty_id = 2;
+  string faculty_name = 3;
+  int32 course = 4;
+  repeated string groups = 5;
+  repeated CoursePlanDiscipline disciplines = 6;
+  string plan_id = 7;
+  int32 semester = 8;
+}
+
+message CoursePlanDiscipline {
+  string id = 1;
+  string subject_id = 2;
+  string subject_name = 3;
+  int32 department_id = 4;
+  contract.schedula.enum.EventType type = 5;
+  int32 planned_hours = 6;
+  int32 hours_per_class = 7;
+  string subgroup = 8;
+}
+
+message FacultySaveRequest {
+  Faculty faculty = 1;
+  string term_id = 2;
+}
+message FacultySaveResponse { Faculty faculty = 1; }
+message CoursePlanSaveRequest { CoursePlan plan = 1; CoursePlan second_plan = 2; }
+message CoursePlanSaveResponse { CoursePlan plan = 1; CoursePlan second_plan = 2; }
+
+message CoursePlanDeleteRequest {
+  string plan_id = 1;
+  int32 revision = 2;
+}
+
+message CoursePlanDeleteResponse {}
+
+message GroupWeekFetchRequest {
+  WorkloadDay day = 1;
+  string group = 2;
+  optional int32 custom_start = 3;
+  optional int32 preview_start = 4;
+  bool allow_partial = 5;
+}
+
+message DayGap {
+  string date = 1;
+  string audience = 2;
+  optional int32 before = 3;
+  optional int32 after = 4;
+}
+
+message GroupSlot {
+  int32 start = 1;
+  int32 idle = 2;
+  string blocker = 3;
+  repeated DayGap gaps = 4;
+  int32 available_count = 5;
+  map<string, string> date_blockers = 6;
+}
+
+message GroupDay {
+  int32 weekday = 1;
+  repeated string dates = 2;
+  repeated GroupSlot slots = 3;
+  optional int32 best_start = 4;
+  repeated contract.schedula.entity.Event events = 5;
+}
+
+message GroupWeekFetchResponse {
+  repeated GroupDay days = 1;
+  optional int32 remaining_hours = 2;
+}
+
+message DepartmentRoom { int32 department_id = 1; string room_id = 2; }
+message DepartmentRoomSaveRequest { DepartmentRoom room = 1; bool assigned = 2; }
+message DepartmentRoomSaveResponse {}
+
+message DepartmentRoomReplaceRequest {
+  string room_id = 1;
+  int32 department_id = 2;
+  repeated int32 expected_department_ids = 3;
+}
+message DepartmentRoomReplaceResponse {}
+
+message DepartmentBoardFetchRequest {
+  int32 department_id = 1;
+  string term_id = 2;
+  int32 min_break = 3;
+  bool terms_only = 4;
+  bool omit_occupied = 5;
+  string lesson_id = 6;
+  bool makeups_only = 7;
+  int32 semester = 8;
+}
+
+message ResourceOption {
+  string id = 1;
+  string blocker = 2;
+  repeated DayGap gaps = 3;
+  string warning = 4;
+}
+
+message DepartmentLesson {
+  repeated contract.schedula.entity.Event events = 1;
+  repeated ResourceOption rooms = 2;
+  repeated ResourceOption instructors = 3;
+  repeated string warnings = 4;
+}
+
+message BusyInterval {
+  repeated string room_ids = 9;
+  repeated string instructor_ids = 10;
+  string date = 1;
+  int32 start = 2;
+  int32 duration = 3;
+  string title = 4;
+  string room_id = 5;
+  string instructor_id = 6;
+  repeated contract.schedula.entity.Audience audiences = 7;
+  string event_id = 8;
+}
+
+message DepartmentBoardFetchResponse {
+  repeated contract.schedula.entity.Term terms = 1;
+  repeated DepartmentLesson lessons = 2;
+  repeated contract.schedula.entity.Room rooms = 3;
+  repeated contract.schedula.entity.Instructor instructors = 4;
+  repeated BusyInterval occupied = 5;
+  repeated contract.schedula.entity.Event published_events = 6;
+  repeated contract.schedula.entity.Event makeups = 7;
+  repeated int32 academic_durations = 8;
+  int32 academic_year = 9;
+  string semester_from = 10;
+  string semester_to = 11;
+}
+
+message DepartmentAssignRequest {
+  DepartmentBoardFetchRequest board = 1;
+  repeated WorkloadRef members = 2;
+  oneof resource { string room_id = 3; string instructor_id = 4; ResourceSelection rooms = 8; ResourceSelection instructors = 9; }
+  bool preview = 10;
+  string confirmation = 11;
+  bool suggested = 5;
+  contract.schedula.enum.Recurrence visible_weeks = 6;
+  string visible_date = 7;
+}
+message ResourceSelection { repeated string ids = 1; }
+message DepartmentAllocation { string date = 1; repeated contract.schedula.entity.RoomAllocation rooms = 2; }
+message DepartmentAssignResponse { repeated string warnings = 1; string confirmation = 2; string blocker = 3; repeated DepartmentAllocation allocations = 4; }
+
+message GroupWeekUnplaceRequest {
+  string event_id = 1;
+  int32 revision = 2;
+  string reason = 3;
+}
+
+message GroupWeekUnplaceResponse {
+  bool requires_cancellation_reason = 1;
+}
+
+message SubjectDeleteRequest {
+  string subject_id = 1;
+  string expected_name = 2;
+  int32 expected_department_id = 3;
+}
+
+message SubjectDeleteResponse {}
+
+message DepartmentMakeupRequest {
+  int32 department_id = 1;
+  string term_id = 2;
+  string instructor_id = 3;
+  string room_id = 4;
+  int32 start_week = 5;
+  contract.schedula.enum.Recurrence recurrence = 6;
+  int32 weekday = 7;
+  int32 start_minute = 8;
+  int32 hours = 9;
+  string confirmation = 10;
+  int32 semester = 11;
+  int32 grid_week = 12;
+  repeated int32 grid_starts = 13;
+}
+
+message MakeupDay {
+  string date = 1;
+  int32 week = 2;
+  repeated string busy_groups = 3;
+  string blocker = 4;
+  int32 start_minute = 5;
+}
+
+message DepartmentMakeupResponse {
+  repeated string groups = 1;
+  repeated MakeupDay days = 2;
+  string confirmation = 3;
+  int32 duration_minutes = 4;
+}
+
+message PlxDepartmentMapping {
+  string number = 1;
+  string abbreviation = 2;
+  string name = 3;
+  int32 department_id = 4;
+  int32 revision = 5;
+}
+
+message PlxDepartmentSaveRequest {
+  PlxDepartmentMapping mapping = 1;
+  bool remove = 2;
+}
+
+message PlxDepartmentSaveResponse {
+  PlxDepartmentMapping mapping = 1;
+}
