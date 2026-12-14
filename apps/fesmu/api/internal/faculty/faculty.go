@@ -71,10 +71,15 @@ func OfDepartments(departments []mdmenum.UserEmployeeDepartment) map[int32]bool 
 	return out
 }
 
-// Course — курс по группе: первая цифра номера группы (309 → 3), то же
-// правило, что в services/dormitory (User.ParseCourse). 0 — не определён.
+// Course — третья цифра пятизначного номера (10601 → 6), первая у коротких групп (309 → 3).
 func Course(group string) int32 {
 	g := strings.TrimSpace(group)
+	if len(g) == 5 && strings.Trim(g, "0123456789") == "" {
+		if g[2] < '1' || g[2] > '6' {
+			return 0
+		}
+		return int32(g[2] - '0')
+	}
 	if g == "" || g[0] < '1' || g[0] > '9' {
 		return 0
 	}
