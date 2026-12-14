@@ -352,6 +352,80 @@ func setRoomPlacement(tx *gorm.DB, room, previous *pb.Room, placement *pb.RoomPl
 	return nil
 }
 
+type roomPlacementKey struct {
+	siteID  string
+	address string
+	number  string
+}
+
+func normalizeRoomLocation(value string) string {
+	return strings.ReplaceAll(strings.ToLower(strings.Join(strings.Fields(value), " ")), "ё", "е")
+}
+
+func normalizeRoomNumber(value string) string {
+	number := normalizeRoomLocation(value)
+	for _, prefix := range []string{"№", "no.", "no"} {
+		if suffix, found := strings.CutPrefix(number, prefix); found {
+			suffix = strings.TrimSpace(suffix)
+			if suffix != "" && suffix[0] >= '0' && suffix[0] <= '9' {
+				return suffix
+			}
+			break
+		}
+	}
+	return number
+}
+
+func placementKey(room *pb.Room) roomPlacementKey {
+	key := roomPlacementKey{siteID: room.GetSiteId(), number: normalizeRoomNumber(room.GetRoomNumber())}
+	if key.siteID == "" {
+		key.address = normalizeRoomLocation(room.GetLocation())
+	}
+	return key
+}
+
+func checkRoomPlacement(tx *gorm.DB, room, previous *pb.Room) error {
+	key := placementKey(room)
+	if key.number == "" || (key.siteID == "" && key.address == "") || key == placementKey(previous) {
+		return nil
+	}
+	var candidates []struct {
+		Address string
+		Number  string
+	}
+	err := tx.Table("current_rooms").Select("COALESCE(details->>'location', '') AS address, details->>'roomNumber' AS number").
+		Where("COALESCE(details->>'siteId', '') = ? AND room_id <> ? AND details->>'roomNumber' <> ''", key.siteID, room.Id).
+		Find(&candidates).Error
+	if err != nil {
+		return err
+	}
+	for _, candidate := range candidates {
+		if normalizeRoomNumber(candidate.Number) == key.number &&
+			(key.siteID != "" || normalizeRoomLocation(candidate.Address) == key.address) {
+			return connect.NewError(connect.CodeAlreadyExists, errors.New("помещение с таким номером уже есть в этом корпусе или по этому адресу"))
+		}
+	}
+	return nil
+}
+
+func requireActiveTeachingRoom(tx *gorm.DB, room *pb.Room, archived bool) error {
+	if archived || room.GetPurpose() != pb.RoomPurpose_ROOM_PURPOSE_TEACHING {
+		return connect.NewError(connect.CodeFailedPrecondition, errors.New("выберите действующее учебное помещение"))
+	}
+	if room.SiteId == "" {
+		if strings.TrimSpace(room.Location) == "" {
+			return connect.NewError(connect.CodeFailedPrecondition, errors.New("укажите полный адрес помещения"))
+		}
+		return nil
+	}
+	var site siteRow
+	err := tx.Table("sites").Select("archived").Where("id = ?", room.SiteId).Take(&site).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) || (err == nil && site.Archived) {
+		return connect.NewError(connect.CodeFailedPrecondition, errors.New("выберите действующий корпус или клиническую базу"))
+	}
+	return err
+}
+
 func (s *Service) RoomSave(ctx context.Context, req *connect.Request[pb.RoomSaveRequest]) (*connect.Response[pb.RoomRecord], error) {
 	in := req.Msg
 	room := proto.CloneOf(in.Room)
@@ -375,6 +449,21 @@ func (s *Service) RoomSave(ctx context.Context, req *connect.Request[pb.RoomSave
 			return changedRoom()
 		}
 		if err := setRoomPlacement(tx, room, record.Room, in.Placement); err != nil {
+			return err
+		}
+		if in.GetRequireActiveTeaching() {
+			previous := record.Room
+			if previous != nil && (previous.Purpose != room.Purpose || previous.SiteId != room.SiteId ||
+				(room.SiteId == "" && previous.Location != room.Location)) {
+				if err := requireActiveTeachingRoom(tx, record.Room, record.Archived); err != nil {
+					return err
+				}
+			}
+			if err := requireActiveTeachingRoom(tx, room, record.Archived); err != nil {
+				return err
+			}
+		}
+		if err := checkRoomPlacement(tx, room, record.Room); err != nil {
 			return err
 		}
 		if in.Equipment != nil {
@@ -406,9 +495,17 @@ func (s *Service) RoomDepartmentSave(ctx context.Context, req *connect.Request[p
 	in := req.Msg
 	expected := slices.Clone(in.ExpectedDepartmentIds)
 	slices.Sort(expected)
-	result, err := s.changeRoom(ctx, in.RoomId, func(_ *gorm.DB, record *pb.RoomRecord) error {
+	result, err := s.changeRoom(ctx, in.RoomId, func(tx *gorm.DB, record *pb.RoomRecord) error {
 		if record.Room == nil {
 			return roomNotFound()
+		}
+		if in.ExpectedRevision != nil && record.Revision != *in.ExpectedRevision {
+			return changedRoom()
+		}
+		if in.GetRequireActiveTeaching() {
+			if err := requireActiveTeachingRoom(tx, record.Room, record.Archived); err != nil {
+				return err
+			}
 		}
 		previous := record.Room.GetDepartments().GetIds()
 		if in.RemoveOnly {

@@ -87,6 +87,7 @@ message RoomSaveRequest {
   optional int32 department_id = 3;
   RoomPlacement placement = 4;
   RoomEquipmentSelection equipment = 5;
+  bool require_active_teaching = 6;
 }
 message RoomPlacement {
   string site_id = 1;
@@ -105,6 +106,8 @@ message RoomDepartmentSaveRequest {
   int32 department_id = 2;
   repeated int32 expected_department_ids = 3;
   bool remove_only = 4;
+  optional int64 expected_revision = 5;
+  bool require_active_teaching = 6;
 }
 message RoomDepartmentSaveResponse { RoomRecord record = 1; }
 
