@@ -31,12 +31,16 @@ interface CommonFilterSelectProps {
     /** Label of the "nothing chosen" option; omit to make a choice mandatory. */
     allLabel?: string;
     className?: string;
+    searchable?: boolean;
+    compact?: boolean;
+    disabled?: boolean;
 }
 
-export const CommonFilterSelect: FC<CommonFilterSelectProps> = ({ label, value, onChange, options, allLabel, className }) => (
+export const CommonFilterSelect: FC<CommonFilterSelectProps> = ({ label, value, onChange, options, allLabel, className, searchable, compact, disabled }) => (
     <CommonFilterField label={label} className={className}>
-        <Select value={value ?? ALL_VALUE} onValueChange={(next) => onChange(next === ALL_VALUE ? undefined : next)}>
-            <SelectTrigger className="h-9 min-w-40 bg-background">
+        {searchable ? <SearchableFilterSelect {...{ label, options, allLabel, compact, disabled }}
+            values={value === undefined ? [] : [value]} onChange={([next]) => onChange(next)} /> : <Select value={value ?? ALL_VALUE} disabled={disabled} onValueChange={(next) => onChange(next === ALL_VALUE ? undefined : next)}>
+            <SelectTrigger size={compact ? "sm" : "default"} className={cn("bg-background", compact ? "w-full min-w-0 text-xs" : "h-9 min-w-40")}>
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -47,13 +51,11 @@ export const CommonFilterSelect: FC<CommonFilterSelectProps> = ({ label, value, 
                     </SelectItem>
                 ))}
             </SelectContent>
-        </Select>
+        </Select>}
     </CommonFilterField>
 );
 
-interface CommonFilterMultiSelectProps extends Omit<CommonFilterSelectProps, "value" | "onChange"> {
-    compact?: boolean;
-    disabled?: boolean;
+interface CommonFilterMultiSelectProps extends Omit<CommonFilterSelectProps, "value" | "onChange" | "searchable"> {
     values: string[];
     onChange: (values: string[]) => void;
     emptyLabel?: string;
@@ -66,8 +68,8 @@ export const CommonFilterMultiSelect: FC<CommonFilterMultiSelectProps> = ({ clas
 );
 
 export function SearchableFilterSelect({
-    label, values, onChange, options, allLabel, emptyLabel, compact, disabled, multiple, id, name, required, triggerClassName,
-}: CommonFilterMultiSelectProps & { multiple?: boolean; id?: string; name?: string; required?: boolean; triggerClassName?: string }) {
+    label, values, onChange, options, allLabel, emptyLabel, compact, disabled, multiple, id, name, required, triggerClassName, modal,
+}: CommonFilterMultiSelectProps & { multiple?: boolean; id?: string; name?: string; required?: boolean; triggerClassName?: string; modal?: boolean }) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
     const [invalid, setInvalid] = useState(false);
@@ -101,7 +103,7 @@ export function SearchableFilterSelect({
                 setSearch("");
                 setOpen(true);
             }} />}
-        <Popover open={open} onOpenChange={(next) => {
+        <Popover modal={modal} open={open} onOpenChange={(next) => {
             setOpen(next);
             if (next) setSearch("");
         }}>

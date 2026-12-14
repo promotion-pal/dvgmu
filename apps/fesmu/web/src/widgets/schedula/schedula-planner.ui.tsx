@@ -1,0 +1,77 @@
+import { usePlanningDesktop } from "./schedula.fn";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { CommonServiceError } from "@/shared/components/state";
+import { ROUTE } from "@/shared/config/path";
+import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
+import { schedulaClient } from "./schedula.api";
+import { SchedulaEducation } from "./schedula-education.ui";
+import { SchedulaChangeQueue } from "./schedula-change-queue.ui";
+import { departments } from "./schedula-planner.utils";
+import { SchedulaDepartment } from "./schedula-department.ui";
+import { SchedulaCycles } from "./schedula-cycles.ui";
+import { usePlannerQuery } from "./schedula-planner.fn";
+import "./schedula-planner.css";
+import { SchedulaSelect } from "./schedula-select.ui";
+
+function plannerParams(current: URLSearchParams, values: Record<string, string | string[]>) {
+    const next = new URLSearchParams(current);
+    for (const [key, value] of Object.entries(values)) {
+        if (Array.isArray(value)) next.set(key, value.join(","));
+        else if (value) next.set(key, value);
+        else next.delete(key);
+    }
+    return next;
+}
+
+export function SchedulaPlanner() {
+    const planningDesktop = usePlanningDesktop();
+    const [params, setParams] = useSearchParams();
+    const [version, setVersion] = useState(0);
+    const access = usePlannerQuery(schedulaClient.scheduleFetch, { personal: true, capabilitiesOnly: true }, version);
+    const permissions = access?.data;
+    const update = (values: Record<string, string | string[]>) =>
+        setParams(current => plannerParams(current, values), { replace: !("stage" in values || "tab" in values) });
+    const to = (values: Record<string, string>) => ({ search: plannerParams(params, values).toString() });
+    if (access?.error) return <CommonServiceError service="schedula" hint={access.error} onRetry={() => setVersion(v => v + 1)} />;
+    if (!permissions) return <p role="status">Загружаем шахматку…</p>;
+    const allowed = permissions.assignmentDepartments;
+    if (!permissions.canEdit && !allowed.length) return <p>Нет доступа к формированию расписания. Для назначений укажите кафедру сотрудника в MDM.</p>;
+    const department = allowed.length > 0 && (!permissions.canEdit || params.get("stage") === "department");
+    const requests = (department || permissions.canReviewChanges) && params.get("tab") === "transfers";
+    const makeups = department && params.get("tab") === "makeups";
+    const cycleDepartments = permissions.cycleDepartments;
+    const canOpenCycles = !department || cycleDepartments.length > 0;
+    const cycles = canOpenCycles && params.get("tab") === "cycles";
+    const wantedCycleDepartment = Number(params.get("cycleDepartment"));
+    const cycleDepartment = cycleDepartments.includes(wantedCycleDepartment) ? wantedCycleDepartment : cycleDepartments[0];
+    const wanted = Number(params.get("department"));
+    const dep = allowed.includes(wanted) ? wanted : allowed[0];
+    return <main className={department ? "staged-planner stage-department-planner" : "staged-planner"}>
+        <header className="stage-nav">
+            <nav className="min-w-0 flex-1" aria-label="Рабочее место">
+                <Link aria-current={!requests && !cycles && !makeups ? "page" : undefined} to={to({ tab: "" })}>{department ? "Назначения кафедры" : "Формирование расписания"}</Link>
+                {canOpenCycles && <Link aria-current={cycles ? "page" : undefined} to={to({ tab: "cycles" })}>Циклы</Link>}
+                {department && <Link aria-current={makeups ? "page" : undefined} to={to({ tab: "makeups" })}>Отработки</Link>}
+                {(department || permissions.canReviewChanges) && <Link aria-current={requests ? "page" : undefined}
+                    to={to({ tab: "transfers" })}>Заявки на перенос</Link>}
+            </nav>
+            {permissions.canEdit && !!allowed.length && <Link className="stage-button"
+                to={to({ stage: department ? "education" : "department", tab: "" })}>
+                {department ? "К сетке отдела" : "К назначениям кафедры"}
+            </Link>}
+            <Link className="ms-auto" to={ROUTE.SCHEDULA}>К календарю</Link>
+        </header>
+        {!planningDesktop ? <SchedulaDesktopNotice /> : requests ? <section className="space-y-4">
+            <div className="stage-heading"><h1>{department ? "Отправленные заявки" : "Заявки кафедр на перенос"}</h1>
+                {department && allowed.length > 1 && <SchedulaSelect label="Кафедра" value={dep} onChange={department => update({ department: String(department), lesson: "" })}
+                    options={departments.filter(d => allowed.includes(d.value))} />}</div>
+            <SchedulaChangeQueue key={department ? dep : 0} departmentId={department ? dep : 0} />
+        </section> : cycles ? <SchedulaCycles params={params} update={update} departmentId={department ? cycleDepartment : undefined}
+            allowed={cycleDepartments} canPublish={permissions.canPublish} /> :
+            department ? <SchedulaDepartment key={[makeups, params.get("workload"), params.get("semester")].join("/")} departmentId={dep} departments={allowed} params={params} update={update} /> :
+            <SchedulaEducation allowed={allowed} params={params} update={update} canPublish={permissions.canPublish} canEditCatalog={permissions.canEditCatalog}
+                openDepartment={allowed.length ? (event, semester) => update({ semester: semester ? String(semester) : "", stage: "department", tab: "", department: String(event.departmentId),
+                    lesson: event.seriesId || event.id, workload: event.details!.termId, chartDate: event.details!.date, departmentWeeks: "", view: "resources" }) : undefined} />}
+    </main>;
+}

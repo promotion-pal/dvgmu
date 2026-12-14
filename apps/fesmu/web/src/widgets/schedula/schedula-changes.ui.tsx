@@ -1,0 +1,104 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { ConnectError } from "@connectrpc/connect";
+import type { Change, Event, Issue } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
+import { ChangeStatus, ChangeType, EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
+import type { CatalogFetchResponse } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import { Button } from "@/shared/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Input } from "@/shared/ui/input";
+import { Textarea } from "@/shared/ui/textarea";
+import { schedulaClient } from "./schedula.api";
+import { SchedulaDateField } from "./schedula-date-field.ui";
+import { SchedulaIssues } from "./schedula-issues.ui";
+import { SchedulaChangeCard } from "./schedula-change-queue.ui";
+import { changeTypes, isSunday, readTime, roomLabel, timeLabel } from "./schedula.utils";
+import { SchedulaSelect } from "./schedula-select.ui";
+
+interface Props {
+    event: Event;
+    catalog: CatalogFetchResponse;
+    canSubmit: boolean;
+    onClose: () => void;
+    onSaved: () => void;
+}
+
+export function SchedulaChanges({ event, catalog, canSubmit, onClose, onSaved }: Props) {
+    const [type, setType] = useState(ChangeType.MOVE);
+    const [day, setDay] = useState(() => {
+        const date = event.details?.date ?? "";
+        return isSunday(date) ? "" : date;
+    });
+    const [changes, setChanges] = useState<Change[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+    const [issues, setIssues] = useState<Issue[]>([]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        schedulaClient.changeHistoryFetch({ eventId: event.id }, { signal: controller.signal }).then(
+            (result) => { if (!controller.signal.aborted) setChanges(result.changes); },
+            (cause: unknown) => { if (!controller.signal.aborted) setError(ConnectError.from(cause).rawMessage); },
+        ).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+        return () => controller.abort();
+    }, [event.id]);
+
+    const submit = async (form: FormEvent<HTMLFormElement>) => {
+        form.preventDefault();
+        if (type === ChangeType.MOVE && !day) return;
+        const values = new FormData(form.currentTarget);
+        const value = (key: string) => String(values.get(key) ?? "").trim();
+        const start = value("start");
+        setError("");
+        setIssues([]);
+        setBusy(true);
+        try {
+            const { change, issues } = await schedulaClient.changeCreate({
+                eventId: event.id, revision: event.revision, type, reason: value("reason"),
+                date: type === ChangeType.MOVE ? day : undefined, startMinute: start ? readTime(start) : undefined,
+                instructorId: value("teacher"), roomId: value("room"), meetingPoint: value("point"),
+            });
+            setIssues(issues);
+            if (change) setChanges((items) => [...items, change]);
+        } catch (cause) {
+            setError(ConnectError.from(cause).rawMessage);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const names = new Map(catalog.instructors.map(({ id, name }) => [id, name]));
+
+    return <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
+        <DialogContent data-schedula className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+            <DialogHeader><DialogTitle>Изменения · {event.subject?.name}</DialogTitle></DialogHeader>
+            {loading && <p className="text-muted-foreground">Загрузка истории</p>}
+            {!loading && !error && !changes.length && <p className="text-muted-foreground">Заявок по занятию пока нет.</p>}
+            {changes.map((change) => <SchedulaChangeCard key={change.id} change={change} names={names} onChanged={() => { onSaved(); onClose(); }} />)}
+            {canSubmit && !changes.some((item) => item.status === ChangeStatus.PENDING) && event.status !== EventStatus.CANCELLED && !loading &&
+                <form onSubmit={submit} className="space-y-3 border-t pt-3">
+                    <SchedulaSelect label="Что изменить" value={type} onChange={setType} disabled={busy}
+                        options={[ChangeType.MOVE, ChangeType.INSTRUCTOR, ChangeType.ROOM, ChangeType.CANCEL]
+                            .filter(value => !event.lectureHallAssigned || value !== ChangeType.ROOM).map(value => ({ value, label: changeTypes[value] }))} />
+                    {type === ChangeType.MOVE && <div className="grid gap-2 sm:grid-cols-2">
+                        <SchedulaDateField label="Новая дата" value={day} disabled={busy} excludeSunday onChange={setDay} />
+                        <label className="grid gap-1">Новое время<Input name="start" type="time" required
+                            defaultValue={event.details?.startMinute === undefined ? undefined : timeLabel(event.details.startMinute)} /></label>
+                    </div>}
+                    {type === ChangeType.INSTRUCTOR && <SchedulaSelect label="Новый преподаватель" name="teacher" required disabled={busy}
+                        placeholder="Выберите преподавателя" options={catalog.instructors.filter((item) => item.id !== event.details?.instructorId)
+                            .map((item) => ({ value: item.id, label: item.name }))} />}
+                    {type === ChangeType.ROOM && <>
+                        <SchedulaSelect label="Новая площадка" name="room" required disabled={busy} placeholder="Выберите площадку"
+                            options={catalog.catalog?.rooms.filter((item) => item.id !== event.room?.id)
+                                .map((item) => ({ value: item.id, label: roomLabel(item) })) ?? []} />
+                        <label className="grid gap-1">Новая точка сбора<Input name="point" /></label>
+                    </>}
+                    <label className="grid gap-1">Причина<Textarea name="reason" required /></label>
+                    <Button type="submit" disabled={busy || (type === ChangeType.MOVE && !day)}>Подать заявку</Button>
+                </form>}
+            {issues.length > 0 && <SchedulaIssues issues={issues} />}
+            {error && <p role="alert" className="text-destructive">{error}</p>}
+        </DialogContent>
+    </Dialog>;
+}

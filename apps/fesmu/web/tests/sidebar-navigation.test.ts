@@ -19,6 +19,21 @@ async function navigationFixture(t: TestContext) {
     return { vite, ROUTE };
 }
 
+test("navigation shows Schedula and hides the legacy timetable even with full access", async (t) => {
+    const { vite, ROUTE } = await navigationFixture(t);
+    const { visibleGroups } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/nav.ts") as typeof SidebarNavigation;
+    const all = visibleGroups(() => true, () => true).flatMap(group => group.items.map(item => item.url));
+    assert.ok(!all.includes(ROUTE.MY.SCHEDULE));
+    assert.ok(!all.includes(ROUTE.STUDY.SCHEDULE));
+    assert.ok(all.includes(ROUTE.STUDY.SCHEDULE_HALL));
+    assert.ok(all.includes(ROUTE.STUDY.COMPUTER_CLASS));
+
+    const basic = visibleGroups(() => false, () => false).flatMap(group => group.items.map(item => item.url));
+    assert.ok(basic.includes(ROUTE.SCHEDULA));
+    assert.ok(!basic.includes(ROUTE.SCHEDULA_PLANNER));
+    assert.ok(!basic.includes(ROUTE.SCHEDULA_WORKLOAD));
+});
+
 test("infrastructure navigation lists only the pages each user can open", async (t) => {
     const { vite, ROUTE } = await navigationFixture(t);
     const { visibleGroups } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/nav.ts") as typeof SidebarNavigation;
@@ -37,6 +52,7 @@ test("infrastructure navigation lists only the pages each user can open", async 
     const groups = visibleGroups(() => false, (...permissions) => permissions.includes("schedule_assignments.post"));
     assert.ok(groups.every(group => group.label !== "Инфраструктура"));
     const items = groups.flatMap(group => group.items);
+    assert.ok(items.some(item => item.url === ROUTE.SCHEDULA_PLANNER));
     assert.ok(items.every(item => item.url !== ROUTE.FACILITIES));
 });
 

@@ -1,0 +1,18 @@
+import { Navigate, useLocation } from "react-router-dom";
+import { useCan } from "@/features/access";
+import { Schedula } from "@/widgets/schedula";
+import { ROUTE } from "@/shared/config/path";
+import { PermissionSection } from "@/shared/config/permissions";
+
+export default function SchedulaPage() {
+    const canEditDrafts = useCan(PermissionSection.SCHEDULE_DRAFTS);
+    const { search } = useLocation();
+    if (canEditDrafts && new URLSearchParams(search).has("workload")) {
+        return <Navigate replace to={{ pathname: ROUTE.SCHEDULA_WORKLOAD, search }} />;
+    }
+    return (
+        <div className="w-full min-w-0 px-4 py-4 sm:px-6">
+            <Schedula />
+        </div>
+    );
+}

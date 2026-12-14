@@ -3,7 +3,7 @@ import type { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListIcon, ListTodoIcon, MessagesSquareIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
 import { ACCESS, isLocalStaff } from "@/shared/config/access";
 import { ENV } from "@/shared/config/env";
-import { FACILITIES_PERMISSIONS, PermissionSection, PURCHASE_SECTIONS, permsFor, permsForAny } from "@/shared/config/permissions";
+import { FACILITIES_PERMISSIONS, PermissionAction, PermissionSection, PURCHASE_SECTIONS, permsFor, permsForAny } from "@/shared/config/permissions";
 import { payrollDemo, payrollServer, payslipsDemo, ROUTE } from "@/shared/config/path";
 import type { PayrollAccess } from "@/features/salaria/payroll-access";
 
@@ -23,7 +23,6 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         label: "Студенту",
         items: [
             { title: "Заказать справку", url: ROUTE.MY.CERTIFICATE, icon: FileTextIcon, roles: [...ACCESS.STUDENT] },
-            { title: "Расписание", url: ROUTE.MY.SCHEDULE, icon: CalendarDaysIcon, roles: [...ACCESS.STUDENT] },
         ],
     },
     {
@@ -48,7 +47,11 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     {
         label: "Учёба",
         items: [
-            { title: "Расписание", url: ROUTE.STUDY.SCHEDULE, icon: CalendarDaysIcon, permissions: permsFor(PermissionSection.SCHEDULE) },
+            { title: "Календарь занятий", url: ROUTE.SCHEDULA, icon: CalendarDaysIcon, end: true },
+            { title: "Отзывы о занятиях", url: ROUTE.SCHEDULA_FEEDBACK, icon: FileTextIcon, permissions: permsFor(PermissionSection.SCHEDULE_FEEDBACK) },
+            { title: "Шахматка", url: ROUTE.SCHEDULA_PLANNER, icon: CalendarRangeIcon, permissions: [...permsFor(PermissionSection.SCHEDULE_DRAFTS), ...permsFor(PermissionSection.SCHEDULE_ASSIGNMENTS)] },
+            { title: "Реестр нагрузки", url: ROUTE.SCHEDULA_WORKLOAD, icon: ClipboardListIcon, permissions: permsFor(PermissionSection.SCHEDULE_DRAFTS), end: true },
+            { title: "Дисциплины кафедр", url: ROUTE.SCHEDULA_SUBJECTS, icon: BookOpenTextIcon, permissions: permsFor(PermissionSection.SCHEDULE_CATALOG, PermissionAction.POST) },
             // Страница доступна всем вошедшим: halls.post открывает общее
             // расписание и модерацию, остальные видят форму личной заявки.
             { title: "Заявка / расписание лекционных залов", url: ROUTE.STUDY.SCHEDULE_HALL, icon: CalendarRangeIcon },

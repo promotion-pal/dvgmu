@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { roomClient } from "./facilities.api";
+import { roomTitle } from "./room-import.model";
 
 import { Field, selectClass } from "./fields.ui";
 
@@ -138,7 +139,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
     return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto" {...(!room && { "aria-describedby": undefined })}>
             <DialogHeader><DialogTitle>{room ? "Изменить помещение" : "Новое помещение"}</DialogTitle>
-                {room && <DialogDescription>{room.name}</DialogDescription>}
+                {room && <DialogDescription>{roomTitle(room.name, room.roomNumber, sites.find(item => item.id === room.siteId), room.location)}</DialogDescription>}
             </DialogHeader>
             <form onSubmit={submit}><fieldset disabled={busy} className="grid min-w-0 gap-4">
                 {canEditRoom && <>
