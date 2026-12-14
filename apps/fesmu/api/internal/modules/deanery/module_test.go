@@ -62,6 +62,7 @@ func student(id int64, last, group, book string, status mdmenum.UserStudentStatu
 	u := &mdmentity.User{Id: id, LastName: last, FirstName: "Имя"}
 	if linked {
 		u.AdObjectId = proto.String("guid-" + book)
+		u.Email = "s" + book + "@fesmu.local"
 	}
 	return &mdmpb.StudentWithUser{
 		Student: &mdmentity.Student{UserId: id, Group: group, RecordBook: book, Status: status},
