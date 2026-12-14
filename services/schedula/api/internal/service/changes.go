@@ -579,6 +579,11 @@ func applyPublicationChange(ctx context.Context, tx *storage.Storage, before, af
 	if err := tx.UpdateEvent(ctx, &after); err != nil {
 		return nil, err
 	}
+	if after.Status == published {
+		if err := tx.RejectChangesForUpdatedEvent(ctx, before); err != nil {
+			return nil, err
+		}
+	}
 	if err := tx.InsertChange(ctx, &models.Change{
 		ID: newID(), EventID: new(before.ID), EventRevision: before.Revision, Type: after.ChangeType, Status: approved,
 		Before: before, After: after, Reason: reason, AuthorID: actor.ID, AuthorName: actor.Name, SubmittedAt: now, DecidedAt: &now,

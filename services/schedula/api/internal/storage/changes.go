@@ -44,8 +44,19 @@ func (s *Storage) PendingCycleChanges(ctx context.Context, cycleID string) ([]mo
 }
 
 func (s *Storage) RejectStaleChange(ctx context.Context, changeID string) error {
-	return s.db.WithContext(ctx).Model(&models.Change{}).
-		Where("id = ? AND status = ?", changeID, scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING).
+	return rejectStaleChanges(s.db.WithContext(ctx).Where("id = ?", changeID))
+}
+
+func (s *Storage) RejectChangesForUpdatedEvent(ctx context.Context, before models.Event) error {
+	query := s.db.WithContext(ctx)
+	if before.CycleID != nil {
+		return rejectStaleChanges(query.Where("event_id = ? OR cycle_events @> jsonb_build_array(jsonb_build_object('ID', ?::text))", before.ID, before.ID))
+	}
+	return rejectStaleChanges(query.Where("event_id = ?", before.ID))
+}
+
+func rejectStaleChanges(query *gorm.DB) error {
+	return query.Model(&models.Change{}).Where("status = ?", scheduleenum.ChangeStatus_CHANGE_STATUS_PENDING).
 		Updates(map[string]any{
 			"status":      scheduleenum.ChangeStatus_CHANGE_STATUS_REJECTED,
 			"reviewer_id": "schedula",
