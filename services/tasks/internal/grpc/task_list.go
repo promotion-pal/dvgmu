@@ -70,6 +70,13 @@ func (c *TaskController) ListAssignedTasks(ctx context.Context, req *connect.Req
 		}
 	}
 
+	rights, err := c.taskAccess(ctx, assignee)
+	if err != nil {
+		return nil, err
+	}
+	if !rights.CanExecute {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("executor access required"))
+	}
 	tasks, next, err := c.service.ListAssigned(ctx, assignee.ID, filter, after, req.Msg.PageSize)
 	if err != nil {
 		return nil, c.rpcError(err, "listing assigned tasks failed")

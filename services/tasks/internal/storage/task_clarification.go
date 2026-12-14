@@ -21,7 +21,7 @@ func (s *TaskStorage) ListClarifications(ctx context.Context, actor, uuid string
 	err := s.db.WithContext(ctx).Table("tasks").
 		Select("clarifications.*").
 		Joins("LEFT JOIN task_clarifications clarifications ON clarifications.task_id = tasks.id AND (CAST(? AS bigint) = 0 OR clarifications.id < ?)", after, after).
-		Where("tasks.uuid = ? AND (tasks.author_id = ? OR tasks.assignee_uuid = ?)", uuid, actor, actor).
+		Where("tasks.uuid = ? AND (tasks.author_id = ? OR "+assignedExecutor+")", uuid, actor, actor).
 		Order("clarifications.id DESC").Limit(limit).Find(&rows).Error
 	if err != nil {
 		return nil, err
@@ -40,7 +40,7 @@ func (s *TaskStorage) ChangeClarification(ctx context.Context, actor, uuid strin
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		query := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("uuid = ?", uuid)
 		if clarificationID == 0 {
-			query = query.Where("assignee_uuid = ?", actor).Where(noTaskWorkflow)
+			query = query.Where(assignedExecutor, actor).Where(noTaskWorkflow)
 		} else {
 			query = query.Where("author_id = ?", actor)
 		}

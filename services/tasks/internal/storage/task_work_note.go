@@ -25,7 +25,7 @@ func (s *TaskStorage) AddWorkNote(ctx context.Context, actor, uuid string, versi
 		var task models.Task
 		if err := tx.Select("id", "version", "completed_at").
 			Clauses(clause.Locking{Strength: "UPDATE"}).
-			Where("uuid = ? AND assignee_uuid = ?", uuid, actor).Take(&task).Error; err != nil {
+			Where("uuid = ? AND "+assignedExecutor, uuid, actor).Take(&task).Error; err != nil {
 			return err
 		}
 		if task.Version != version {

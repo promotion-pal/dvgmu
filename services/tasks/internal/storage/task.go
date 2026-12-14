@@ -43,7 +43,7 @@ func (s *TaskStorage) myTasksQuery(ctx context.Context, authorID string) *gorm.D
 
 func (s *TaskStorage) assignedTasksQuery(ctx context.Context, assigneeID string) *gorm.DB {
 	return s.db.WithContext(ctx).Model(&models.Task{}).
-		Where("tasks.assignee_uuid = ?", assigneeID)
+		Where(assignedExecutor, assigneeID)
 }
 
 func (s *TaskStorage) GetAssigned(ctx context.Context, assigneeID, taskUUID string) (models.TaskDetails, error) {

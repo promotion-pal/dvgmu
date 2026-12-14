@@ -1,3 +1,4 @@
+import { TaskAccessGate, TaskAccessProvider } from "@/features/tasks/TaskAccessProvider";
 import { lazy, Suspense } from "react";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { usePayrollAccess } from "@/features/salaria/payroll-access";
@@ -75,10 +76,12 @@ const PayrollPermissions = payrollServer && lazy(payrollServer.permissions.load)
 const PayrollAccessProvider = payrollServer && lazy(payrollServer.loadProvider);
 
 function CabinetLayout() {
-  if (!PayrollAccessProvider) return <Layout />;
+  const uuid = useUserProvider((s) => s.user?.uuid);
+  const layout = ENV.LOCAL_TASKS ? <TaskAccessProvider key={uuid}><Layout /></TaskAccessProvider> : <Layout />;
+  if (!PayrollAccessProvider) return layout;
   return (
     <Suspense fallback={<p role="status">Загрузка…</p>}>
-      <PayrollAccessProvider><Layout /></PayrollAccessProvider>
+      <PayrollAccessProvider>{layout}</PayrollAccessProvider>
     </Suspense>
   );
 }
@@ -166,12 +169,18 @@ function App() {
               <Route path={ROUTE.TASKS} element={<TasksPage />} />
               <Route path={ROUTE.MY_TASKS} element={<MyTasksPage />} />
               <Route path={ROUTE.MY_TASK} element={<MyTaskPage />} />
-              <Route path={ROUTE.ASSIGNED_TASKS} element={<AssignedTasksPage />} />
-              <Route path={ROUTE.ASSIGNED_TASK} element={<AssignedTaskPage />} />
+              <Route element={<TaskAccessGate requires="canExecute" />}>
+                <Route path={ROUTE.ASSIGNED_TASKS} element={<AssignedTasksPage />} />
+                <Route path={ROUTE.ASSIGNED_TASK} element={<AssignedTaskPage />} />
+              </Route>
               <Route path={ROUTE.TASK_REVIEW} element={<TaskReviewPage />} />
-              <Route path={ROUTE.TASK_SLA_REPORT} element={<TaskSlaReportPage />} />
-              <Route path={ROUTE.WORK_QUEUES} element={<WorkQueuesPage />} />
-              <Route path={ROUTE.QUEUE_TASK} element={<WorkQueuesPage />} />
+              <Route element={<TaskAccessGate requires="canViewAnalytics" />}>
+                <Route path={ROUTE.TASK_SLA_REPORT} element={<TaskSlaReportPage />} />
+              </Route>
+              <Route element={<TaskAccessGate requires="canViewQueues" />}>
+                <Route path={ROUTE.WORK_QUEUES} element={<WorkQueuesPage />} />
+                <Route path={ROUTE.QUEUE_TASK} element={<WorkQueuesPage />} />
+              </Route>
             </>
           )}
           {ENV.LOCAL_TASKS && (

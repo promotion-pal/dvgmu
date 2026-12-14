@@ -2,6 +2,7 @@ package grpc
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"connectrpc.com/connect"
@@ -14,6 +15,13 @@ func (c *TaskController) GetTaskSlaSummary(ctx context.Context, req *connect.Req
 	actor, err := c.applicant.Resolve(ctx, req.Header())
 	if err != nil {
 		return nil, err
+	}
+	rights, err := c.taskAccess(ctx, actor)
+	if err != nil {
+		return nil, err
+	}
+	if !rights.CanViewAnalytics {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("task analytics access required"))
 	}
 	from, err := taskListTimestamp(req.Msg.CreatedFrom, "created_from")
 	if err != nil {

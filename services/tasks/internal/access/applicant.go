@@ -17,6 +17,7 @@ import (
 )
 
 type Applicant struct {
+	IsAdmin      bool
 	ID           string
 	DepartmentID string
 	FullName     string
@@ -105,7 +106,12 @@ func (r *ApplicantResolver) ResolveApplicant(ctx context.Context, uuid string) (
 
 func applicantFromProfile(profile *mdm.UserFetchByUUIDResponse) Applicant {
 	user := profile.GetUser()
-	applicant := Applicant{ID: user.GetUuid(), FullName: strings.Join(strings.Fields(strings.Join([]string{user.GetLastName(), user.GetFirstName(), user.GetPatronymic()}, " ")), " ")}
+	name := strings.Join([]string{user.GetLastName(), user.GetFirstName(), user.GetPatronymic()}, " ")
+	applicant := Applicant{
+		ID:       user.GetUuid(),
+		FullName: strings.Join(strings.Fields(name), " "),
+		IsAdmin:  slices.Contains(user.GetRoles(), mdmenum.UserRole_USER_ROLE_ADMIN),
+	}
 	departments := profile.GetDepartments()
 	if len(departments) == 1 && departments[0] != mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_UNSPECIFIED {
 		applicant.DepartmentID = departments[0].String()

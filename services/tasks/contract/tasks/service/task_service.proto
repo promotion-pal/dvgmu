@@ -9,6 +9,7 @@ import "tasks/entity/queue.proto";
 import "tasks/entity/task.proto";
 
 service TaskService {
+  rpc GetMyTaskAccess(GetMyTaskAccessRequest) returns (GetMyTaskAccessResponse);
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
   rpc ListTaskApplicants(ListTaskApplicantsRequest) returns (ListTaskApplicantsResponse);
   rpc RegisterTaskForApplicant(RegisterTaskForApplicantRequest) returns (RegisterTaskForApplicantResponse);
@@ -692,4 +693,12 @@ message TaskWorkNote {
 message ListTaskWorkNotesResponse {
   repeated TaskWorkNote notes = 1;
   int64 next_before_id = 2;
+}
+
+message GetMyTaskAccessRequest {}
+
+message GetMyTaskAccessResponse {
+  bool can_execute = 1;
+  bool can_view_queues = 2;
+  bool can_view_analytics = 3;
 }
