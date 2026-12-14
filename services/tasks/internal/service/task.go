@@ -284,3 +284,7 @@ func (s *TaskService) CheckIntakeGrant(ctx context.Context, actor string, servic
 	}
 	return s.storage.CheckIntakeGrant(ctx, actor, serviceID)
 }
+
+func (s *TaskService) Access(ctx context.Context, actor string) (storage.TaskAccess, error) {
+	return s.storage.Access(ctx, actor)
+}

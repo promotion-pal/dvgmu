@@ -33,6 +33,9 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// TaskServiceGetMyTaskAccessProcedure is the fully-qualified name of the TaskService's
+	// GetMyTaskAccess RPC.
+	TaskServiceGetMyTaskAccessProcedure = "/tasks.service.TaskService/GetMyTaskAccess"
 	// TaskServiceCreateTaskProcedure is the fully-qualified name of the TaskService's CreateTask RPC.
 	TaskServiceCreateTaskProcedure = "/tasks.service.TaskService/CreateTask"
 	// TaskServiceListTaskApplicantsProcedure is the fully-qualified name of the TaskService's
@@ -128,6 +131,7 @@ const (
 
 // TaskServiceClient is a client for the tasks.service.TaskService service.
 type TaskServiceClient interface {
+	GetMyTaskAccess(context.Context, *connect.Request[service.GetMyTaskAccessRequest]) (*connect.Response[service.GetMyTaskAccessResponse], error)
 	CreateTask(context.Context, *connect.Request[service.CreateTaskRequest]) (*connect.Response[service.CreateTaskResponse], error)
 	ListTaskApplicants(context.Context, *connect.Request[service.ListTaskApplicantsRequest]) (*connect.Response[service.ListTaskApplicantsResponse], error)
 	RegisterTaskForApplicant(context.Context, *connect.Request[service.RegisterTaskForApplicantRequest]) (*connect.Response[service.RegisterTaskForApplicantResponse], error)
@@ -176,6 +180,12 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 	baseURL = strings.TrimRight(baseURL, "/")
 	taskServiceMethods := service.File_tasks_service_task_service_proto.Services().ByName("TaskService").Methods()
 	return &taskServiceClient{
+		getMyTaskAccess: connect.NewClient[service.GetMyTaskAccessRequest, service.GetMyTaskAccessResponse](
+			httpClient,
+			baseURL+TaskServiceGetMyTaskAccessProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("GetMyTaskAccess")),
+			connect.WithClientOptions(opts...),
+		),
 		createTask: connect.NewClient[service.CreateTaskRequest, service.CreateTaskResponse](
 			httpClient,
 			baseURL+TaskServiceCreateTaskProcedure,
@@ -373,6 +383,7 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // taskServiceClient implements TaskServiceClient.
 type taskServiceClient struct {
+	getMyTaskAccess           *connect.Client[service.GetMyTaskAccessRequest, service.GetMyTaskAccessResponse]
 	createTask                *connect.Client[service.CreateTaskRequest, service.CreateTaskResponse]
 	listTaskApplicants        *connect.Client[service.ListTaskApplicantsRequest, service.ListTaskApplicantsResponse]
 	registerTaskForApplicant  *connect.Client[service.RegisterTaskForApplicantRequest, service.RegisterTaskForApplicantResponse]
@@ -405,6 +416,11 @@ type taskServiceClient struct {
 	completeTask              *connect.Client[service.CompleteTaskRequest, service.CompleteTaskResponse]
 	getTaskWorkflowActions    *connect.Client[service.GetTaskWorkflowActionsRequest, service.GetTaskWorkflowActionsResponse]
 	executeTaskWorkflowAction *connect.Client[service.ExecuteTaskWorkflowActionRequest, service.ExecuteTaskWorkflowActionResponse]
+}
+
+// GetMyTaskAccess calls tasks.service.TaskService.GetMyTaskAccess.
+func (c *taskServiceClient) GetMyTaskAccess(ctx context.Context, req *connect.Request[service.GetMyTaskAccessRequest]) (*connect.Response[service.GetMyTaskAccessResponse], error) {
+	return c.getMyTaskAccess.CallUnary(ctx, req)
 }
 
 // CreateTask calls tasks.service.TaskService.CreateTask.
@@ -569,6 +585,7 @@ func (c *taskServiceClient) ExecuteTaskWorkflowAction(ctx context.Context, req *
 
 // TaskServiceHandler is an implementation of the tasks.service.TaskService service.
 type TaskServiceHandler interface {
+	GetMyTaskAccess(context.Context, *connect.Request[service.GetMyTaskAccessRequest]) (*connect.Response[service.GetMyTaskAccessResponse], error)
 	CreateTask(context.Context, *connect.Request[service.CreateTaskRequest]) (*connect.Response[service.CreateTaskResponse], error)
 	ListTaskApplicants(context.Context, *connect.Request[service.ListTaskApplicantsRequest]) (*connect.Response[service.ListTaskApplicantsResponse], error)
 	RegisterTaskForApplicant(context.Context, *connect.Request[service.RegisterTaskForApplicantRequest]) (*connect.Response[service.RegisterTaskForApplicantResponse], error)
@@ -613,6 +630,12 @@ type TaskServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	taskServiceMethods := service.File_tasks_service_task_service_proto.Services().ByName("TaskService").Methods()
+	taskServiceGetMyTaskAccessHandler := connect.NewUnaryHandler(
+		TaskServiceGetMyTaskAccessProcedure,
+		svc.GetMyTaskAccess,
+		connect.WithSchema(taskServiceMethods.ByName("GetMyTaskAccess")),
+		connect.WithHandlerOptions(opts...),
+	)
 	taskServiceCreateTaskHandler := connect.NewUnaryHandler(
 		TaskServiceCreateTaskProcedure,
 		svc.CreateTask,
@@ -807,6 +830,8 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 	)
 	return "/tasks.service.TaskService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case TaskServiceGetMyTaskAccessProcedure:
+			taskServiceGetMyTaskAccessHandler.ServeHTTP(w, r)
 		case TaskServiceCreateTaskProcedure:
 			taskServiceCreateTaskHandler.ServeHTTP(w, r)
 		case TaskServiceListTaskApplicantsProcedure:
@@ -879,6 +904,10 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 
 // UnimplementedTaskServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedTaskServiceHandler struct{}
+
+func (UnimplementedTaskServiceHandler) GetMyTaskAccess(context.Context, *connect.Request[service.GetMyTaskAccessRequest]) (*connect.Response[service.GetMyTaskAccessResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.GetMyTaskAccess is not implemented"))
+}
 
 func (UnimplementedTaskServiceHandler) CreateTask(context.Context, *connect.Request[service.CreateTaskRequest]) (*connect.Response[service.CreateTaskResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.CreateTask is not implemented"))

@@ -1,3 +1,4 @@
+import type { TaskAccess, TaskCapability } from "@/features/tasks/task-access";
 import type { ComponentType } from "react";
 import type { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListIcon, ListTodoIcon, MessagesSquareIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
@@ -15,6 +16,7 @@ interface NavItem {
     roles?: UserRole[];
     /** And/or only with one of these rights (ADMIN has all). */
     permissions?: string[];
+    taskCapability?: TaskCapability;
     end?: boolean;
 }
 
@@ -120,12 +122,12 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
             items: [
                 { title: "Заявки", url: ROUTE.TASKS, icon: ListChecksIcon, end: true },
                 { title: "Мои заявки", url: ROUTE.MY_TASKS, icon: ClipboardListIcon },
-                { title: "Назначено мне", url: ROUTE.ASSIGNED_TASKS, icon: ListTodoIcon },
+                { title: "Назначено мне", url: ROUTE.ASSIGNED_TASKS, taskCapability: "canExecute", icon: ListTodoIcon },
                 { title: "На проверке", url: ROUTE.TASK_REVIEW, icon: ClipboardListIcon },
-                { title: "Рабочие очереди", url: ROUTE.WORK_QUEUES, icon: ListChecksIcon },
-                { title: "Аналитика заявок", url: ROUTE.TASK_SLA_REPORT, icon: ChartColumnIcon },
+                { title: "Рабочие очереди", url: ROUTE.WORK_QUEUES, taskCapability: "canViewQueues", icon: ListChecksIcon },
+                { title: "Аналитика заявок", url: ROUTE.TASK_SLA_REPORT, taskCapability: "canViewAnalytics", icon: ChartColumnIcon },
                 { title: "Справочники", url: ROUTE.TASK_DICTIONARIES, icon: ClipboardListIcon, roles: [...ACCESS.ADMIN] },
-            ],
+            ] satisfies NavItem[],
         }]
         : []),
 ];
@@ -139,12 +141,14 @@ export const visibleGroups = (
     hasPermission: HasPermission,
     roles?: UserRole[],
     payroll?: Pick<PayrollAccess, "status" | "canSummarize" | "canSummarizeUniversity" | "canManage" | "hasPersonalPayslips" | "canAnswerQuestions"> | null,
+    tasks?: TaskAccess,
 ) => {
     const groups = NAV_GROUPS
         .map((group) => ({
             ...group,
             items: group.items.filter(
                 (item) =>
+                    (!item.taskCapability || tasks?.[item.taskCapability]) &&
                     (!item.roles || hasRole(...item.roles)) &&
                     (!item.permissions || hasPermission(...item.permissions)),
             ),

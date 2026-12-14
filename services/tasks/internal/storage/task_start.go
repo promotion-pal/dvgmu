@@ -33,7 +33,7 @@ func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, acto
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Select("id", "service_id", "status_id", "version", "completed_at", "author_id", "queue_id").
 			Clauses(clause.Locking{Strength: "UPDATE"}).
-			Where("uuid = ? AND assignee_uuid = ?", taskUUID, actorID).
+			Where("uuid = ? AND "+assignedExecutor, taskUUID, actorID).
 			Where(noTaskWorkflow).
 			Take(&task).Error; err != nil {
 			return err

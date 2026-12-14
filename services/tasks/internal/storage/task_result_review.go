@@ -20,7 +20,7 @@ func (s *TaskStorage) GetResultReview(ctx context.Context, actor, uuid string) (
 	err := s.db.WithContext(ctx).Table("tasks").
 		Select("tasks.result, tasks.version, review.due_at, (review.reviewer_uuid = CAST(? AS uuid) AND review.due_at > clock_timestamp()) AS can_decide", actor).
 		Joins("JOIN task_result_reviews review ON review.task_id = tasks.id").
-		Where("tasks.uuid = ? AND (tasks.author_id = ? OR tasks.assignee_uuid = ? OR review.reviewer_uuid = ?)", uuid, actor, actor, actor).
+		Where("tasks.uuid = ? AND (tasks.author_id = ? OR "+assignedExecutor+" OR review.reviewer_uuid = ?)", uuid, actor, actor, actor).
 		Take(&review).Error
 	return review, err
 }
