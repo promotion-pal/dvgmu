@@ -72,9 +72,7 @@ export function AnalyticsPage() {
   return (
     <CommonWrapper>
         <CommonWrapperTitle
-          eyebrow="ДВГМУ · Личный кабинет"
           title="Аналитика"
-          description="Опросы университета и ответы респондентов в одном месте."
           actions={<button onClick={() => void refetch()} type="button" disabled={loading} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"><RefreshCw aria-hidden="true" className={`size-4 ${loading ? "animate-spin" : ""}`} />Обновить данные</button>}
         />
 
