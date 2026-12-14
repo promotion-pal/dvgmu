@@ -411,14 +411,11 @@ func syncPlanCalendar(ctx context.Context, tx *storage.Storage, c catalog, term 
 	}
 	periods = slices.DeleteFunc(periods, func(span models.AcademicPeriod) bool { return slices.Contains(adopted, span.ID) })
 	after := catalogFromRows(storage.Catalog{Periods: append(periods, inherited...)})
-	events, err := tx.TermEvents(ctx, term)
+	events, err := tx.PlanCalendarEvents(ctx, term, p.Groups)
 	if err != nil {
 		return err
 	}
 	for _, e := range events {
-		if e.Date == nil {
-			continue
-		}
 		for _, a := range e.Audiences {
 			if !slices.Contains(p.Groups, a.Group) {
 				continue

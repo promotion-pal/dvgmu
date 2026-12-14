@@ -162,17 +162,54 @@ func (s *Storage) PlannerEvents(ctx context.Context, dates []time.Time, groups, 
 	return events, err
 }
 
-func (s *Storage) TermEvents(ctx context.Context, term models.Term) ([]models.Event, error) {
-	var events []models.Event
-	err := s.events(ctx).Where("(events.date BETWEEN ? AND ? OR events.date IS NULL)", term.DateFrom, term.DateTo).
+func (s *Storage) activeTermEvents(ctx context.Context, term models.Term) *gorm.DB {
+	return s.db.WithContext(ctx).Model(&models.Event{}).
+		Where("(events.date BETWEEN ? AND ? OR events.date IS NULL)", term.DateFrom, term.DateTo).
 		Where("events.term_id = ? AND events.status IN ?", term.ID, []scheduleenum.EventStatus{
 			scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED,
-		}).Find(&events).Error
+		})
+}
+
+const eventOrder = "events.date, events.start_minute, events.id"
+
+func (s *Storage) PlanCalendarEvents(ctx context.Context, term models.Term, groups []string) ([]models.Event, error) {
+	if len(groups) == 0 {
+		return nil, nil
+	}
+	var events []models.Event
+	query := matchingResources(s.activeTermEvents(ctx, term), groups, nil, nil)
+	err := query.Select("term_id", "type", "date", "audiences").Where("events.date IS NOT NULL").
+		Order(eventOrder).Find(&events).Error
 	return events, err
 }
 
+func (s *Storage) TermEvents(ctx context.Context, term models.Term) ([]models.Event, error) {
+	var events []models.Event
+	err := s.activeTermEvents(ctx, term).Joins("Subject").Joins("Room.Site").Order(eventOrder).Find(&events).Error
+	if err != nil || len(events) == 0 {
+		return events, err
+	}
+	// Preloading allocations by ID can exceed PostgreSQL's parameter limit for a full year.
+	var rooms []models.EventRoom
+	err = s.db.WithContext(ctx).Joins("Room.Site").Where("event_id IN (?)", s.activeTermEvents(ctx, term).Select("id")).
+		Order("event_rooms.room_id").Find(&rooms).Error
+	if err != nil {
+		return nil, err
+	}
+	if len(rooms) > 0 {
+		byEvent := make(map[string][]models.EventRoom)
+		for _, room := range rooms {
+			byEvent[room.EventID] = append(byEvent[room.EventID], room)
+		}
+		for i := range events {
+			events[i].Allocations = byEvent[events[i].ID]
+		}
+	}
+	return events, nil
+}
+
 func (s *Storage) events(ctx context.Context) *gorm.DB {
-	return s.db.WithContext(ctx).Model(&models.Event{}).Joins("Subject").Joins("Room.Site").Preload("Allocations", func(q *gorm.DB) *gorm.DB { return q.Order("room_id") }).Preload("Allocations.Room.Site").Order("events.date, events.start_minute, events.id")
+	return s.db.WithContext(ctx).Model(&models.Event{}).Joins("Subject").Joins("Room.Site").Preload("Allocations", func(q *gorm.DB) *gorm.DB { return q.Order("room_id") }).Preload("Allocations.Room.Site").Order(eventOrder)
 }
 
 func (s *Storage) InsertEvents(ctx context.Context, events []models.Event) error {
