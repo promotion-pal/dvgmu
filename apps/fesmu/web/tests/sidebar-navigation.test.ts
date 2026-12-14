@@ -1,17 +1,26 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { createServer } from "vite";
-import { ROUTE } from "../src/shared/config/path.ts";
+import type * as Paths from "../src/shared/config/path.ts";
 import type * as SidebarNavigation from "../src/widgets/layout/sidebar/nav.ts";
 
-test("infrastructure navigation lists only the pages each user can open", async (t) => {
+async function navigationFixture(t: TestContext) {
     const vite = await createServer({
         root: fileURLToPath(new URL("../", import.meta.url)),
         optimizeDeps: { noDiscovery: true },
         server: { middlewareMode: true, ws: false },
     });
     t.after(() => vite.close());
+    const { ROUTE } = await vite.ssrLoadModule("/src/shared/config/path.ts") as typeof Paths;
+    return { vite, ROUTE };
+}
+
+test("infrastructure navigation lists only the pages each user can open", async (t) => {
+    const { vite, ROUTE } = await navigationFixture(t);
     const { visibleGroups } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/nav.ts") as typeof SidebarNavigation;
 
     for (const permission of ["infrastructure.fetch", "infrastructure.post", "schedule_catalog.post", "schedule_drafts.post"]) {
@@ -29,4 +38,22 @@ test("infrastructure navigation lists only the pages each user can open", async 
     assert.ok(groups.every(group => group.label !== "Инфраструктура"));
     const items = groups.flatMap(group => group.items);
     assert.ok(items.every(item => item.url !== ROUTE.FACILITIES));
+});
+
+test("only the current infrastructure page is active with or without a trailing slash", async (t) => {
+    const { vite, ROUTE } = await navigationFixture(t);
+    const { AppSidebar } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/app-sidebar.tsx");
+    const { SidebarProvider } = await vite.ssrLoadModule("/src/shared/ui/sidebar.tsx");
+    const { useUserProvider } = await vite.ssrLoadModule("/src/features/provider/user.provider.ts");
+    t.mock.method(useUserProvider.getInitialState(), "hasPermission", (...codes: string[]) => codes.includes("infrastructure.fetch"));
+
+    for (const url of [ROUTE.USER.INFRASTRUCTURE, ROUTE.FACILITIES]) {
+        for (const entry of [url, url + "/"]) {
+            const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [entry] },
+                createElement(SidebarProvider, null, createElement(AppSidebar))));
+            const active = [...html.matchAll(/<a\b[^>]*>/g)].filter(([tag]) => tag.includes('data-active="true"'));
+            assert.equal(active.length, 1, entry);
+            assert.ok(active[0][0].includes(`href="${url}"`), entry);
+        }
+    }
 });

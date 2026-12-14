@@ -2,6 +2,51 @@
  *  Открытые страницы (PUBLIC, DOCS) — в корне сайта. */
 const LK = "/lk";
 
+// Keep the import inside the build-time branch so release builds omit all demo assets.
+export const payslipsDemo =
+  import.meta.env.VITE_APP_VERSION === "local" &&
+  (import.meta.env.VITE_SALARIA_LOCAL === "1" || import.meta.env.VITE_SALARIA_DEMO === "1")
+    ? {
+        path: `${LK}/my/payslips`,
+        title: "Расчётные листки",
+        load: import.meta.env.VITE_SALARIA_LOCAL === "1"
+          ? () => import("@/page/payslips/ServerPayslipsPage")
+          : () => import("@/page/payslips/PayslipsPage"),
+      }
+    : null;
+
+export const payrollDemo =
+  import.meta.env.VITE_SALARIA_LOCAL !== "1" &&
+  import.meta.env.VITE_SALARIA_DEMO === "1" && import.meta.env.VITE_APP_VERSION === "local"
+    ? {
+        path: `${LK}/my/payroll-analytics`,
+        title: "Аналитика зарплаты",
+        load: () => import("@/page/payroll-analytics/PayrollAnalyticsPage"),
+      }
+    : null;
+
+export const payrollServer =
+  import.meta.env.VITE_APP_VERSION === "local" && import.meta.env.VITE_SALARIA_LOCAL === "1"
+    ? {
+        questionQueue: {
+          view: "question-queue",
+          path: `${LK}/my/payslips?view=question-queue`,
+          title: "Обращения в бухгалтерию",
+        },
+        summary: {
+          path: `${LK}/my/payroll-analytics`,
+          title: "Аналитика зарплаты",
+          load: () => import("@/page/payroll-analytics/ServerPayrollPage"),
+        },
+        permissions: {
+          path: `${LK}/admin/payroll-access`,
+          title: "Доступ к аналитике",
+          load: () => import("@/page/payroll-analytics/PayrollPermissionsPage"),
+        },
+        loadProvider: () => import("@/features/salaria/PayrollAccessProvider"),
+      }
+    : null;
+
 const ROUTE = {
   HOME: LK,
   FACILITIES: `${LK}/infrastructure/rooms`,

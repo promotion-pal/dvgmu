@@ -24,6 +24,7 @@ import (
 	"dvgmu/api/internal/modules/purchase"
 	"dvgmu/api/internal/modules/purchasev3"
 	"dvgmu/api/internal/modules/questionnaire"
+	"dvgmu/api/internal/modules/salaria"
 	"dvgmu/api/internal/modules/survey"
 	"dvgmu/api/internal/service"
 	"dvgmu/api/internal/service/packages/certificate"
@@ -325,6 +326,7 @@ func New(
 		cfg.GRPC.AllowedOrigins,
 		cfg.GRPC.Port,
 		debtorModule,
+		salaria.NewLocal(cfg.Env, cfg.SalariaDSN, authInterceptor),
 		purchaseModule,
 		purchaseV3Module,
 		libraryModule,

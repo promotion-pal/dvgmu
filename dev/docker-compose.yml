@@ -202,6 +202,7 @@ services:
         API_URL: http://localhost:18200
         AUTH_URL: http://localhost:18201
         VERSION: local
+        VITE_SALARIA_DEMO: "${VITE_SALARIA_DEMO:-0}"
     ports: ["127.0.0.1:18300:3000"]
     depends_on: [api]
 

@@ -1,0 +1,26 @@
+.months {
+  --month-accent: #6723d2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 4px;
+}
+:global(.dark) .months {
+  --month-accent: #bf9bff;
+}
+.months button {
+  min-width: 0;
+  height: auto;
+  min-height: 2.25rem;
+  font-size: 13px;
+  padding: 4px;
+  white-space: normal;
+}
+.months button[aria-pressed="true"] {
+  color: var(--month-accent);
+  background: color-mix(in srgb, var(--month-accent) 8%, var(--card));
+}
+.months button:focus-visible {
+  outline: 2px solid var(--month-accent);
+  outline-offset: 2px;
+}

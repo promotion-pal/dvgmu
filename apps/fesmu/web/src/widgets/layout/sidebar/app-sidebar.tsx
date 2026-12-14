@@ -1,4 +1,4 @@
-import { Link, matchPath, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import type { ComponentProps } from "react";
 import { CircleUserIcon, LogOutIcon, TerminalIcon } from "lucide-react";
 import {
@@ -13,19 +13,28 @@ import {
     SidebarMenuItem,
 } from "@/shared/ui/sidebar";
 import { appConfig } from "@/shared/config/app";
-import { ROUTE } from "@/shared/config/path";
+import { payrollServer, payslipsDemo, ROUTE } from "@/shared/config/path";
 import { signOut } from "@/shared/config/session";
 import { visibleGroups } from "./nav";
 import { TooltipProvider } from "@/shared/ui/tooltip";
 import { useUserProvider } from "@/features/provider/user.provider";
+import { usePayrollAccess } from "@/features/salaria/payroll-access";
 
 export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
-    const { pathname } = useLocation();
+    const location = useLocation();
+    const pathname = location.pathname.replace(/\/+$/, "");
+    const queue = payrollServer?.questionQueue;
+    const activeUrl = queue && pathname === payslipsDemo?.path &&
+        new URLSearchParams(location.search).get("view") === queue.view
+        ? queue.path
+        : pathname;
     const hasRole = useUserProvider((s) => s.hasRole);
     const hasPermission = useUserProvider((s) => s.hasPermission);
     const profile = useUserProvider((s) => s.profile);
 
-    const groups = visibleGroups(hasRole, hasPermission);
+    const roles = useUserProvider((s) => s.user?.roles);
+    const payroll = usePayrollAccess();
+    const groups = visibleGroups(hasRole, hasPermission, roles, payroll);
     const userName = profile ? `${profile.lastName} ${profile.firstName}`.trim() || profile.username : "";
 
     return (
@@ -58,7 +67,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
                                 <SidebarMenuItem key={item.url}>
                                     <SidebarMenuButton
                                         asChild
-                                        isActive={!!matchPath({ path: item.url, caseSensitive: true, end: item.end ?? false }, pathname)}
+                                        isActive={activeUrl === item.url || (!item.end && activeUrl.startsWith(`${item.url}/`))}
                                         tooltip={item.title}
                                     >
                                         <Link to={item.url}>
