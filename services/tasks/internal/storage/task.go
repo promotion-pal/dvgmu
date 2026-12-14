@@ -116,7 +116,7 @@ func taskDetailsQuery(query *gorm.DB, taskUUID string) *gorm.DB {
 }
 
 func assignedTransitionAvailable(table, destinationColumn string) string {
-	return `(tasks.completed_at IS NULL AND statuses.active AND NOT statuses.terminal AND ` + noPendingClarification + ` AND ` + noPendingResultReview + ` AND EXISTS (
+	return `(tasks.completed_at IS NULL AND statuses.active AND NOT statuses.terminal AND ` + noTaskWorkflow + ` AND ` + noPendingClarification + ` AND ` + noPendingResultReview + ` AND EXISTS (
 		SELECT 1 FROM ` + table + ` AS transition
 		JOIN statuses AS destination ON destination.id = transition.` + destinationColumn + `
 		WHERE transition.service_id = tasks.service_id AND transition.from_status_id = tasks.status_id
@@ -295,23 +295,6 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			}
 		}
 
-		routes, err := readServiceRoutes(tx, serviceID)
-		if err != nil {
-			return err
-		}
-		// All applicants for the same service use its common route.
-		resolution := routes.Resolve("")
-		if resolution.Outcome == models.RouteMatched {
-			active, err := lockRouteQueues(tx, []string{resolution.QueueID})
-			if err != nil {
-				return err
-			}
-			if enabled, exists := active[resolution.QueueID]; !exists {
-				resolution.Outcome = models.RouteQueueNotFound
-			} else if !enabled {
-				resolution.Outcome = models.RouteQueueInactive
-			}
-		}
 		task.ServiceID = &serviceID
 		task.DirectionID = &service.DirectionID
 		task.StatusID = &settings.InitialStatusID
@@ -323,15 +306,25 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		if formVersion != 0 {
 			task.FormVersion = &formVersion
 		}
-		task.RoutingOutcome = resolution.Outcome
-		if resolution.Outcome == models.RouteMatched {
-			task.QueueID = &resolution.QueueID
+		config, err := readServiceWorkflow(tx, serviceID)
+		if err != nil {
+			return err
+		}
+		var routeVersion int64
+		if len(config.Stages) > 0 {
+			if err := snapshotWorkflowClarificationStatuses(tx, &config); err != nil {
+				return err
+			}
+			entry := config.Stages[0]
+			if err := lockWorkflowStageDestination(tx, entry); err != nil {
+				return err
+			}
+			task.QueueID, task.StatusID, task.RoutingOutcome = &entry.QueueCode, &entry.StatusID, models.RouteMatched
 		} else {
-			queueID, err := activeReviewQueue(tx)
+			routeVersion, err = routeNewTask(tx, &task, serviceID)
 			if err != nil {
 				return err
 			}
-			task.QueueID = queueID
 		}
 
 		var sequence int64
@@ -349,12 +342,47 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		if err := tx.Create(&task).Error; err != nil {
 			return err
 		}
-		if err := recordTaskRegistration(tx, task, routes.Version, intake); err != nil {
+		if len(config.Stages) > 0 {
+			instance := models.TaskWorkflow{TaskID: task.ID, WorkflowVersion: config.Version, StageCode: config.Stages[0].Code, Stages: config.Stages}
+			if err := tx.Create(&instance).Error; err != nil {
+				return err
+			}
+		} else if err := snapshotTaskHandoffs(tx, task.ID, serviceID, settings.InitialStatusID); err != nil {
+			return err
+		}
+		if err := recordTaskRegistration(tx, task, routeVersion, intake); err != nil {
 			return err
 		}
 		return tx.Model(&key).Update("task_id", task.ID).Error
 	})
 	return task, err
+}
+
+func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64) (int64, error) {
+	routes, err := readServiceRoutes(tx, serviceID)
+	if err != nil {
+		return 0, err
+	}
+	// All applicants for the same service use its common route.
+	resolution := routes.Resolve("")
+	if resolution.Outcome == models.RouteMatched {
+		active, err := lockRouteQueues(tx, []string{resolution.QueueID})
+		if err != nil {
+			return 0, err
+		}
+		if enabled, exists := active[resolution.QueueID]; !exists {
+			resolution.Outcome = models.RouteQueueNotFound
+		} else if !enabled {
+			resolution.Outcome = models.RouteQueueInactive
+		}
+	}
+	task.RoutingOutcome = resolution.Outcome
+	if resolution.Outcome == models.RouteMatched {
+		task.QueueID = &resolution.QueueID
+	} else {
+		task.QueueID, err = activeReviewQueue(tx)
+	}
+	return routes.Version, err
 }
 
 func claimTaskRegistrationKey(tx *gorm.DB, key models.TaskRegistrationKey) (*models.Task, error) {

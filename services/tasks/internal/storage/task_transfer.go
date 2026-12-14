@@ -94,6 +94,13 @@ func transferableTask(tx *gorm.DB, taskUUID, actorID string, lock bool) (models.
 	if task.CompletedAt != nil {
 		return task, ErrTaskTransferUnavailable
 	}
+	var allowed bool
+	if err := tx.Model(&models.Task{}).Where("id = ?", task.ID).Select(noTaskWorkflow).Scan(&allowed).Error; err != nil {
+		return task, err
+	}
+	if !allowed {
+		return task, ErrTaskTransferUnavailable
+	}
 	return task, nil
 }
 

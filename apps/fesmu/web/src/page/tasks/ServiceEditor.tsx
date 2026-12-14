@@ -1,3 +1,4 @@
+import { WorkflowEditor } from "./workflow-editor";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ArrowLeftIcon } from "lucide-react";
 import { useCallback, useId, useState, type FormEvent } from "react";
@@ -395,6 +396,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
       </form>
       {service && (
         <>
+          <WorkflowEditor serviceId={service.id} statuses={statuses} queues={queues} fields={fields} />
           <ServiceTransitions serviceId={service.id} statuses={statuses} />
           <ServiceRoomsSettings key={String(service.id)} serviceId={service.id} />
           <AutoPrioritySettings serviceId={service.id} fields={configuration?.form?.fields ?? []} priorities={priorities} />

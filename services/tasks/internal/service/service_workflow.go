@@ -1,0 +1,95 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"maps"
+	"math"
+	"slices"
+	"strings"
+
+	"dvgmu/tasks/internal/domain/models"
+)
+
+var ErrInvalidServiceWorkflow = errors.New("invalid service workflow")
+
+func (s *ServiceRoutesService) GetWorkflow(ctx context.Context, serviceID int64) (models.ServiceWorkflow, error) {
+	if serviceID <= 0 {
+		return models.ServiceWorkflow{}, fmt.Errorf("%w: service_id must be positive", ErrInvalidServiceWorkflow)
+	}
+	return s.storage.GetWorkflow(ctx, serviceID)
+}
+
+func (s *ServiceRoutesService) UpdateWorkflow(ctx context.Context, serviceID, expectedVersion int64, stages []models.WorkflowStage) (models.ServiceWorkflow, error) {
+	if serviceID <= 0 || expectedVersion < 0 || expectedVersion == math.MaxInt64 {
+		return models.ServiceWorkflow{}, fmt.Errorf("%w: provide a positive service_id and valid expected_version", ErrInvalidServiceWorkflow)
+	}
+	if err := validateWorkflowStages(stages); err != nil {
+		return models.ServiceWorkflow{}, err
+	}
+	if stages == nil {
+		stages = []models.WorkflowStage{}
+	}
+	workflow := models.ServiceWorkflow{ServiceID: serviceID, Version: expectedVersion + 1, Stages: stages}
+	return workflow, s.storage.ReplaceWorkflow(ctx, workflow, expectedVersion)
+}
+
+func validateWorkflowStages(stages []models.WorkflowStage) error {
+	stageCodes := make(map[string]bool, len(stages))
+	for _, stage := range stages {
+		if !catalogCodePattern.MatchString(stage.Code) || !validCatalogName(strings.TrimSpace(stage.Name)) {
+			return fmt.Errorf("%w: stage %q requires a valid code and name", ErrInvalidServiceWorkflow, stage.Code)
+		}
+		if stageCodes[stage.Code] {
+			return fmt.Errorf("%w: duplicate stage %q", ErrInvalidServiceWorkflow, stage.Code)
+		}
+		if !validQueueLookupCode(stage.QueueCode) || stage.StatusID <= 0 {
+			return fmt.Errorf("%w: stage %q requires a queue and status", ErrInvalidServiceWorkflow, stage.Code)
+		}
+		stageCodes[stage.Code] = true
+	}
+	for _, stage := range stages {
+		actionCodes := make(map[string]bool, len(stage.Actions))
+		for _, action := range stage.Actions {
+			if !catalogCodePattern.MatchString(action.Code) || !validCatalogName(strings.TrimSpace(action.Name)) {
+				return fmt.Errorf("%w: action %q in stage %q requires a valid code and name", ErrInvalidServiceWorkflow, action.Code, stage.Code)
+			}
+			if actionCodes[action.Code] {
+				return fmt.Errorf("%w: duplicate action %q in stage %q", ErrInvalidServiceWorkflow, action.Code, stage.Code)
+			}
+			actionCodes[action.Code] = true
+			if branch := action.FieldTransition; branch != nil {
+				if action.NextStageCode != "" || action.CloseStatusID != 0 || action.RequestClarification || action.ClarificationStatusID != 0 {
+					return fmt.Errorf("%w: action %q in stage %q requires one valid transition", ErrInvalidServiceWorkflow, action.Code, stage.Code)
+				}
+				if !catalogCodePattern.MatchString(branch.FieldCode) || len(branch.NextStageByValue) == 0 {
+					return fmt.Errorf("%w: action %q in stage %q requires a field code and at least one branch", ErrInvalidServiceWorkflow, action.Code, stage.Code)
+				}
+				for _, value := range slices.Sorted(maps.Keys(branch.NextStageByValue)) {
+					target := branch.NextStageByValue[value]
+					if !catalogCodePattern.MatchString(value) || !stageCodes[target] {
+						return fmt.Errorf("%w: action %q in stage %q has an invalid option %q or stage %q", ErrInvalidServiceWorkflow, action.Code, stage.Code, value, target)
+					}
+				}
+				continue
+			}
+			switch {
+			case action.NextStageCode != "" && action.CloseStatusID == 0 && !action.RequestClarification && action.ClarificationStatusID == 0:
+				if !stageCodes[action.NextStageCode] {
+					return fmt.Errorf("%w: action %q in stage %q points to unknown stage %q", ErrInvalidServiceWorkflow, action.Code, stage.Code, action.NextStageCode)
+				}
+			case action.NextStageCode == "" && action.CloseStatusID > 0 && !action.RequestClarification && action.ClarificationStatusID == 0:
+			case action.NextStageCode == "" && action.CloseStatusID == 0 &&
+				((action.RequestClarification && action.ClarificationStatusID == 0) ||
+					(!action.RequestClarification && action.ClarificationStatusID > 0 && action.ClarificationStatusID != stage.StatusID)):
+				if !action.RequiresComment {
+					return fmt.Errorf("%w: clarification action %q in stage %q requires a comment", ErrInvalidServiceWorkflow, action.Code, stage.Code)
+				}
+			default:
+				return fmt.Errorf("%w: action %q in stage %q requires one valid transition", ErrInvalidServiceWorkflow, action.Code, stage.Code)
+			}
+		}
+	}
+	return nil
+}

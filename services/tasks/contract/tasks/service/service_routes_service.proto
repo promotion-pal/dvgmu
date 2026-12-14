@@ -5,6 +5,63 @@ package tasks.service;
 service ServiceRoutesService {
   rpc GetServiceRoutes(GetServiceRoutesRequest) returns (GetServiceRoutesResponse);
   rpc UpdateServiceRoutes(UpdateServiceRoutesRequest) returns (UpdateServiceRoutesResponse);
+  rpc GetServiceWorkflow(GetServiceWorkflowRequest) returns (GetServiceWorkflowResponse);
+  rpc UpdateServiceWorkflow(UpdateServiceWorkflowRequest) returns (UpdateServiceWorkflowResponse);
+}
+
+message WorkflowAction {
+  string code = 1;
+  string name = 2;
+  bool requires_comment = 3;
+  oneof transition {
+    string next_stage_code = 4;
+    int64 close_status_id = 5;
+    // Uses the service's existing clarification transition for this stage.
+    bool request_clarification = 6;
+    // Uses this waiting status. The comment holds the question.
+    int64 clarification_status_id = 7;
+    WorkflowFieldTransition field_transition = 8;
+  }
+}
+
+message WorkflowFieldTransition {
+  // Code of a single-choice field in the service form.
+  string field_code = 1;
+  // Maps choice option codes to stage codes. An unmatched value blocks the action.
+  map<string, string> next_stage_by_value = 2;
+}
+
+message WorkflowStage {
+  string code = 1;
+  string name = 2;
+  string queue_code = 3;
+  int64 status_id = 4;
+  repeated WorkflowAction actions = 5;
+}
+
+message GetServiceWorkflowRequest {
+  int64 service_id = 1;
+}
+
+message GetServiceWorkflowResponse {
+  int64 service_id = 1;
+  int64 version = 2;
+  // The first stage is the entry stage.
+  repeated WorkflowStage stages = 3;
+}
+
+message UpdateServiceWorkflowRequest {
+  int64 service_id = 1;
+  // Use 0 for an unconfigured service and the current version otherwise.
+  int64 expected_version = 2;
+  // Replaces the configuration. An empty list clears it.
+  repeated WorkflowStage stages = 3;
+}
+
+message UpdateServiceWorkflowResponse {
+  int64 service_id = 1;
+  int64 version = 2;
+  repeated WorkflowStage stages = 3;
 }
 
 message ServiceRouteRule {
