@@ -330,11 +330,32 @@ test("weekly calendar starts with early lessons and keeps untimed lessons last",
         from, to: "2026-12-12", today: from, days: new Map([[from, items]]), desktop: true, eventOpen: false, onDay() {},
         renderEvent: (event: { id: string }) => createElement("span", { key: event.id }, event.id),
     }));
-    const rows = [...render(lessons).matchAll(/<th scope="row"[^>]*>([^<]+)<\/th>.*?<span>([^<]+)<\/span>/g)];
-    assert.deepEqual(rows.map((match) => match.slice(1)), [
-        ["До 08:30", "early"], ["08:30", "regular"], ["10:30", "late"], ["Без времени", "untimed"],
-    ]);
-    assert.doesNotMatch(render([lessons[2]]), /До 08:30|Без времени/);
+    const html = render(lessons);
+    assert.match(html, /08:00.*09:00.*10:00.*early.*regular.*late.*Без времени.*untimed/);
+    assert.match(html, /top:1.5rem;[^"]*"><span>early/);
+    assert.doesNotMatch(render([lessons[2]]), /08:00|Без времени/);
+});
+
+test("weekly calendar positions public and private lessons by minute and shares space only during overlaps", async () => {
+    const { WeekGrid } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-calendar-grid.ui.tsx");
+    const from = "2026-12-07";
+    const lesson = (id: string, startMinute: number, durationMinutes: number) => ({
+        id, $typeName: "contract.schedula.entity.PublicEvent", date: from, startMinute, durationMinutes,
+    });
+    const lessons = [
+        lesson("next", 615, 45),
+        { id: "private", $typeName: "contract.schedula.entity.Event", details: { date: from, startMinute: 525, durationMinutes: 90 } },
+        lesson("parallel", 530, 60),
+    ];
+    const html = renderToStaticMarkup(createElement(WeekGrid, {
+        from, to: "2026-12-12", today: from, days: new Map([[from, lessons]]), desktop: true, eventOpen: false, onDay() {},
+        renderEvent: (event: { id: string }) => createElement("span", { key: event.id }, event.id),
+    }));
+    assert.equal(html.match(/<tbody>.*<\/tbody>/)?.[0].match(/<tr/g)?.length, 1);
+    assert.match(html, /08:30.*09:30.*10:30/);
+    assert.match(html, /top:1.5rem;height:9rem;left:0%;width:50%"><span>private/);
+    assert.match(html, /top:2rem;height:6rem;left:50%;width:50%"><span>parallel/);
+    assert.match(html, /top:10.5rem;height:4.5rem;left:0%;width:100%"><span>next/);
 });
 
 test("collapsed lessons keep a count and preview distinct subjects in both calendar layouts", async () => {

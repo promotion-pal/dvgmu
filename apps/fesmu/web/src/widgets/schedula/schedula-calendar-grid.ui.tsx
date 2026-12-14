@@ -9,7 +9,7 @@ import { Button } from "@/shared/ui/button";
 import { CollapsibleTrigger } from "@/shared/ui/collapsible";
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { addDays, calendarEventsByStart, changeTypes, dateLabel, eventFields, eventStatuses, eventSubjectBorder, eventTime, eventTypes, isDepartmentMakeup, isSunday, mobileCalendarRange, scheduleDate, scheduleDayInRange, timeLabel } from "./schedula.utils";
+import { addDays, calendarEventTiming, calendarEventsByStart, changeTypes, dateLabel, eventFields, eventStatuses, eventSubjectBorder, eventTime, eventTypes, isDepartmentMakeup, isSunday, mobileCalendarRange, scheduleDate, scheduleDayInRange, timeLabel } from "./schedula.utils";
 
 export type CalendarEvent = Event | PublicEvent;
 const lessonCountRules = new Intl.PluralRules("ru");
@@ -74,38 +74,52 @@ export function MobileCalendarNav({ from, to, day, today, days, loaded, list, on
     </div>;
 }
 
+function calendarColumn(date: string, items: CalendarEvent[]) {
+    const groups = calendarEventsByStart(items);
+    const blocks = [];
+    let lanes: number[] = [];
+    for (const [start, events] of [...groups].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))) {
+        if (start === undefined) continue;
+        const duration = events.reduce((max, event) => Math.max(max, calendarEventTiming(event)?.durationMinutes ?? 0), 0);
+        const end = start + (duration || 60);
+        if (lanes.every(finish => finish <= start)) lanes = [];
+        const free = lanes.findIndex(finish => finish <= start);
+        const lane = free < 0 ? lanes.length : free;
+        lanes[lane] = end;
+        blocks.push({ start, end, events, lane, lanes });
+    }
+    const width = blocks.reduce((width, block) => Math.max(width, block.lanes.length * 160), 160);
+    return { date, blocks, width, untimed: groups.get(undefined) };
+}
+
+const calendarHeight = (minutes: number) => `${minutes / 10}rem`;
+
 export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, renderEvent }: {
     from: string; to: string; today: string; days: Map<string, CalendarEvent[]>; desktop: boolean; eventOpen: boolean;
     onDay: (date: string) => void; renderEvent: (event: CalendarEvent) => ReactNode;
 }) {
-    const dayStart = 8 * 60 + 30;
-    type Slot = number | "early" | "untimed";
-    type EventGroup = { start: number | undefined; events: CalendarEvent[] };
-    const columns: { date: string; slots: Map<Slot, EventGroup[]> }[] = [];
-    const startTimes = new Set<Slot>([dayStart]);
+    const columns = [];
+    let dayStart = 8 * 60 + 30;
+    let dayEnd = dayStart + 60;
     for (let date = from; date <= to; date = addDays(date, 1)) {
         if (isSunday(date)) continue;
-        const slots = new Map<Slot, EventGroup[]>();
-        for (const [start, events] of calendarEventsByStart(days.get(date) ?? [])) {
-            const slot = start === undefined ? "untimed" : start < dayStart ? "early" : start;
-            startTimes.add(slot);
-            const groups = slots.get(slot) ?? [];
-            groups.push({ start, events });
-            slots.set(slot, groups);
+        const column = calendarColumn(date, days.get(date) ?? []);
+        for (const { start, end } of column.blocks) {
+            dayStart = Math.min(dayStart, Math.floor(start / 30) * 30);
+            dayEnd = Math.max(dayEnd, end);
         }
-        columns.push({ date, slots });
+        columns.push(column);
     }
-    const rows: Slot[] = [...startTimes].filter((slot) => typeof slot === "number").sort((a, b) => a - b);
-    if (startTimes.has("early")) rows.unshift("early");
-    if (startTimes.has("untimed")) rows.push("untimed");
+    const hours = Array.from({ length: Math.ceil((dayEnd - dayStart) / 60) }, (_, index) => dayStart + index * 60);
+    const hourHeight = calendarHeight(60);
     const unscheduled = days.get("") ?? [];
 
     return <>
         <div className="scroll-hidden rounded-xl border focus-visible:outline-2 focus-visible:outline-ring" role="region" aria-label="Недельная сетка" tabIndex={0}>
-            <table className="w-full table-fixed text-left text-sm" style={{ minWidth: 96 + columns.length * 160 }}>
+            <table className="w-full table-fixed text-left text-sm" style={{ minWidth: columns.reduce((sum, column) => sum + column.width, 96) }}>
                 <colgroup>
                     <col className="w-24" />
-                    <col span={columns.length} />
+                    {columns.map(({ date, width }) => <col key={date} style={{ width }} />)}
                 </colgroup>
                 <thead>
                     <tr className="border-b bg-muted/70">
@@ -116,17 +130,33 @@ export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, ren
                     </tr>
                 </thead>
                 <tbody>
-                    {rows.map((start) => <tr key={start} className="border-b last:border-b-0">
-                        <th scope="row" className="sticky left-0 z-10 bg-card px-3 py-2 align-top text-xs">
-                            {start === "early" ? `До ${timeLabel(dayStart)}` : start === "untimed" ? "Без времени" : timeLabel(start)}
+                    <tr>
+                        <th scope="row" className="sticky left-0 z-10 bg-card p-0 align-top text-xs">
+                            {hours.map(hour => <div key={hour} className="border-b px-3 pt-1 last:border-0" style={{ height: hourHeight }}>
+                                {timeLabel(hour)}
+                            </div>)}
                         </th>
-                        {columns.map(({ date, slots }) => <td key={date} className="border-l p-1 align-top">
-                            <div className="space-y-1">{slots.get(start)?.map(({ start, events }) =>
-                                <CalendarEventGroup key={start ?? "untimed"} date={date} start={start} events={events} desktop={desktop} eventOpen={eventOpen}>
-                                    {events.map(renderEvent)}
-                                </CalendarEventGroup>)}</div>
+                        {columns.map(({ date, blocks }) => <td key={date} className="border-l p-0 align-top">
+                            <div className="relative">
+                                {hours.map(hour => <div key={hour} className="border-b last:border-0" style={{ height: hourHeight }} />)}
+                                {blocks.map(({ start, end, events, lane, lanes }) =>
+                                    <div key={start} className="absolute px-0.5 [&>*]:h-full" style={{
+                                        top: calendarHeight(start - dayStart), height: calendarHeight(end - start),
+                                        left: `${lane * 100 / lanes.length}%`, width: `${100 / lanes.length}%`,
+                                    }}>
+                                        <CalendarEventGroup date={date} start={start} events={events} desktop={desktop} eventOpen={eventOpen}>
+                                            {events.map(renderEvent)}
+                                        </CalendarEventGroup>
+                                    </div>)}
+                            </div>
                         </td>)}
-                    </tr>)}
+                    </tr>
+                    {columns.some(column => column.untimed) && <tr className="border-t">
+                        <th scope="row" className="sticky left-0 z-10 bg-card px-3 py-2 align-top text-xs">Без времени</th>
+                        {columns.map(({ date, untimed }) => <td key={date} className="border-l p-1 align-top">
+                            <div className="space-y-1">{untimed?.map(renderEvent)}</div>
+                        </td>)}
+                    </tr>}
                 </tbody>
             </table>
         </div>
