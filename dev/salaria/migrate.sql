@@ -96,5 +96,4 @@ FROM (VALUES ('local-payroll-111','aup'),('local-payroll-112','aup'),
 JOIN mappings m ON m.person=f.person AND m.assignment='main'
 JOIN new_fixture_profiles n ON n.id=m.owner
 CROSS JOIN generate_series(date '2026-01-01', date '2026-12-01', interval '1 month') month;
-\i /fixtures/010.sql
 COMMIT;

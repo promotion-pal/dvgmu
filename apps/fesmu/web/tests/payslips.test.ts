@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readdirSync } from "node:fs";
 import { documents, months, scenarios, type Scenario } from "../src/page/payslips/demo-data.ts";
-import { currentFile, isPaidInFull, money, questionFor, revision } from "../src/page/payslips/model.ts";
+import { currentFile, hasPartialPayment, isPaidInFull, money, questionFor, revision } from "../src/page/payslips/model.ts";
 import { areAllPayslipsPaid, groupEarnings, summarize, sourceTotals } from "../src/page/payslips/summary.ts";
 
 function first(scenario: Scenario) {
@@ -32,6 +32,15 @@ test("an unknown field does not invalidate other fields or become a zero", () =>
   assert.equal(money(summarize(documents(9, "regular")).sums.due), "0,00 ₽");
   assert.deepEqual(documents(12, "pending"), []);
   assert.equal(summarize([]).sums.due, null);
+});
+
+test("partial payment requires a positive payment and a known outstanding amount", () => {
+  assert.equal(hasPartialPayment({ paid: 100, due: 50 }), true);
+  assert.equal(hasPartialPayment({ paid: 100, due: 0, balanceDue: 50 }), true);
+  assert.equal(hasPartialPayment({ paid: 100, due: null }), false);
+  assert.equal(hasPartialPayment({ paid: 100, due: 0 }), false);
+  assert.equal(hasPartialPayment({ paid: 0, due: 50 }), false);
+  assert.equal(hasPartialPayment({ paid: null, due: 50 }), false);
 });
 
 test("full payment requires a recorded payment and an explicit zero balance", () => {

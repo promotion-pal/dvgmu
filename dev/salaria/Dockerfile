@@ -1,6 +1,7 @@
 FROM node:22-alpine AS fixtures
 WORKDIR /src
-COPY apps/fesmu/web/src/page/payslips/demo-data.ts apps/fesmu/web/src/page/payslips/demo-data.ts
+COPY apps/fesmu/web/src/page/payslips/demo-data.ts apps/fesmu/web/src/page/payslips/model.ts apps/fesmu/web/src/page/payslips/
+COPY apps/fesmu/web/src/features/salaria/format.ts apps/fesmu/web/src/features/salaria/format.ts
 COPY dev/salaria/events.mjs dev/salaria/events.mjs
 COPY apps/fesmu/web/src/page/payroll-analytics/sample.ts apps/fesmu/web/src/page/payroll-analytics/sample.ts
 COPY apps/fesmu/web/src/widgets/payroll-analytics/model.ts apps/fesmu/web/src/widgets/payroll-analytics/aggregate.ts apps/fesmu/web/src/widgets/payroll-analytics/demo-data.ts apps/fesmu/web/src/widgets/payroll-analytics/
@@ -35,6 +36,9 @@ COPY apps/fesmu/api apps/fesmu/api
 WORKDIR /src/apps/fesmu/api
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 go build -trimpath -o /loader ./cmd/salaria-local
+
+FROM database AS migration
+COPY --from=build /loader /loader
 
 FROM alpine:3.20 AS exchange
 WORKDIR /fixtures

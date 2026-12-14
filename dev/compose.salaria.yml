@@ -146,10 +146,10 @@ services:
         exit 1
 
   migrate:
-    build: { context: .., dockerfile: dev/salaria/Dockerfile, target: database }
-    environment: { PGHOST: postgres, PGUSER: postgres, PGPASSWORD: postgres, PGDATABASE: fesmu_salaria }
+    build: { context: .., dockerfile: dev/salaria/Dockerfile, target: migration }
+    environment: { ENV: local, PGHOST: postgres, PGUSER: postgres, PGPASSWORD: postgres, PGDATABASE: fesmu_salaria }
     depends_on: { postgres: { condition: service_healthy } }
-    entrypoint: [psql, -X, -v, ON_ERROR_STOP=1, -f, /fixtures/migrate.sql]
+    entrypoint: [sh, -ec, "psql -X -v ON_ERROR_STOP=1 -f /fixtures/migrate.sql && exec /loader reclassify-corrections"]
 
   exchange:
     build: { context: .., dockerfile: dev/salaria/Dockerfile, target: exchange }

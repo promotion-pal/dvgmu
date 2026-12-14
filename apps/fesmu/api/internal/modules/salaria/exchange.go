@@ -153,6 +153,7 @@ func Apply(ctx context.Context, db *sql.DB, e Event) (string, error) {
 		}
 	}
 	var owner sql.NullString
+	var corrected bool
 	switch {
 	case !validPeriod(d.Period):
 		d.Period = ""
@@ -168,7 +169,7 @@ func Apply(ctx context.Context, db *sql.DB, e Event) (string, error) {
 		if d.Id == "" {
 			result, err = applyStatus(ctx, tx, e, owner.String)
 		} else {
-			result, err = checkRevision(ctx, tx, e, d, owner.String)
+			result, corrected, err = checkRevision(ctx, tx, e, d, owner.String)
 		}
 		if err != nil {
 			return "", err
@@ -180,6 +181,7 @@ func Apply(ctx context.Context, db *sql.DB, e Event) (string, error) {
 			e.PDF = nil
 		}
 		d.HasPdf = len(e.PDF) > 0
+		// The verified PDF hash includes the original exchange flag.
 		d.Corrected = result == "corrected"
 		if d.Received == "" {
 			d.Received = time.Now().Format(time.DateOnly)
@@ -214,7 +216,7 @@ func Apply(ctx context.Context, db *sql.DB, e Event) (string, error) {
 	}
 	if wire != nil {
 		_, err = tx.ExecContext(ctx, `INSERT INTO revisions(doc,version,period,person,assignment,unit,owner,document,active,corrected,pdf,exchange_seq)
- VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, d.Id, d.Version, d.Period, e.Person, e.Assignment, e.Unit, owner, wire, d.Slip != nil, d.Corrected, e.PDF, seq)
+ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, d.Id, d.Version, d.Period, e.Person, e.Assignment, e.Unit, owner, wire, d.Slip != nil, corrected, e.PDF, seq)
 		if err != nil {
 			return "", err
 		}
@@ -226,30 +228,32 @@ func Apply(ctx context.Context, db *sql.DB, e Event) (string, error) {
 	return result, tx.Commit()
 }
 
-func checkRevision(ctx context.Context, tx *sql.Tx, e Event, d *pb.Document, owner string) (string, error) {
+func checkRevision(ctx context.Context, tx *sql.Tx, e Event, d *pb.Document, owner string) (string, bool, error) {
 	if !e.Approved {
-		return "unapproved", nil
+		return "unapproved", false, nil
 	}
 	var version uint32
 	var same bool
-	err := tx.QueryRowContext(ctx, `SELECT version, (owner=$2 AND period=$3 AND person=$4 AND assignment=$5 AND unit=$6)
- FROM current_documents WHERE doc=$1`, d.Id, owner, d.Period, e.Person, e.Assignment, e.Unit).Scan(&version, &same)
+	var previous []byte
+	err := tx.QueryRowContext(ctx, `SELECT version, (owner=$2 AND period=$3 AND person=$4 AND assignment=$5 AND unit=$6), document
+ FROM current_documents WHERE doc=$1`, d.Id, owner, d.Period, e.Person, e.Assignment, e.Unit).Scan(&version, &same, &previous)
 	if err != nil && err != sql.ErrNoRows {
-		return "", err
+		return "", false, err
 	}
 	if err == nil && !same {
-		return "conflict", nil
+		return "conflict", false, nil
 	}
 	if d.Version <= version {
-		return "stale", nil
+		return "stale", false, nil
 	}
 	if e.Kind == "revoke" {
-		return "revoked", nil
+		return "revoked", false, nil
 	}
 	if version != 0 || d.Slip.GetUpdated() != "" {
-		return "corrected", nil
+		corrected, err := hasCorrection(previous, d)
+		return "corrected", corrected, err
 	}
-	return "published", nil
+	return "published", false, nil
 }
 
 func applyStatus(ctx context.Context, tx *sql.Tx, e Event, owner string) (string, error) {

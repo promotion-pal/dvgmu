@@ -23,8 +23,23 @@ type input struct {
 }
 
 func run() error {
-	if os.Getenv("ENV") != "local" || os.Getenv("SALARIA_LOCAL_DSN") == "" || len(os.Args) != 2 {
+	if os.Getenv("ENV") != "local" || len(os.Args) != 2 {
 		return errors.New("local only")
+	}
+	dsn := os.Getenv("SALARIA_LOCAL_DSN")
+	reclassify := os.Args[1] == "reclassify-corrections"
+	if dsn == "" && !reclassify {
+		return errors.New("local only")
+	}
+	db, err := sql.Open("pgx", dsn)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	if reclassify {
+		return salaria.ReclassifyCorrections(ctx, db)
 	}
 	data, err := os.ReadFile("events.json")
 	if err != nil {
@@ -38,13 +53,6 @@ func run() error {
 	if !ok {
 		return errors.New("unknown scenario")
 	}
-	db, err := sql.Open("pgx", os.Getenv("SALARIA_LOCAL_DSN"))
-	if err != nil {
-		return err
-	}
-	defer db.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
 	// Each event commits independently. A malformed item with an identifiable
 	// unit is recorded for that unit. Never guess the scope of an unknown item.
 	var failure error

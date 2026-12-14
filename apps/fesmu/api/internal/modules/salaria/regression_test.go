@@ -1,8 +1,8 @@
 package salaria
 
 import (
+	"context"
 	"database/sql"
-	"os"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -75,7 +75,7 @@ func TestPDFBoundToCurrentSnapshot(t *testing.T) {
 	code(t, err, connect.CodeNotFound)
 }
 
-func TestApprovedReplacementsNotify(t *testing.T) {
+func TestApprovedReplacementsClassifyCorrections(t *testing.T) {
 	db := database(t)
 	m := &Module{db}
 	if _, err := m.PayrollPermissionsSet(profile(6), connect.NewRequest(&pb.PayrollPermissionsSetRequest{
@@ -102,10 +102,10 @@ func TestApprovedReplacementsNotify(t *testing.T) {
 				t.Fatalf("wrong notice for revision %d: %v", version, notices)
 			}
 		} else if len(notices) != 0 {
-			t.Fatalf("unexpected notice on first publication: %v", notices)
+			t.Fatalf("unexpected notice for revision %d: %v", version, notices)
 		}
 		analytics, err := m.PayrollAnalyticsFetch(profile(8), connect.NewRequest(&pb.PayrollAnalyticsRequest{
-			Period: period, UnitId: "nursing", Roster: true,
+			Period: period, UnitId: "nursing", Roster: true, Annual: true,
 		}))
 		if err != nil || len(analytics.Msg.Documents) != 1 || analytics.Msg.Documents[0].PaidInFull != paidInFull ||
 			analytics.Msg.Documents[0].Corrected != corrected || analytics.Msg.Series[9].HasCorrections != corrected {
@@ -116,12 +116,15 @@ func TestApprovedReplacementsNotify(t *testing.T) {
 	initial := publish("A", 1, 10000)
 	initial.Document.Period = period
 	initial.Document.Slip.Paid, initial.Document.Slip.Due = proto.Int64(4000), proto.Int64(6000)
+	initial.Document.Slip.BalanceDue = proto.Int64(6000)
 	accept(t, db, initial, "published")
 	check(1, false, false)
 
 	settled := publish("A", 2, 10000)
 	settled.Document.Period = period
 	settled.Document.Slip.Paid, settled.Document.Slip.Due = proto.Int64(10000), proto.Int64(0)
+	settled.Document.Slip.BalanceDue = proto.Int64(0)
+	settled.Document.Slip.Updated = "2026-11-10"
 	settled.Document.Slip.Payments = []*pb.Row{{Id: "balance", Label: "Final payment", Amount: proto.Int64(6000)}}
 	settled = verified(t, db, settled, "%PDF-settlement")
 	accept(t, db, settled, "corrected")
@@ -129,7 +132,7 @@ func TestApprovedReplacementsNotify(t *testing.T) {
 	replay := settled
 	replay.Key = "duplicate-settlement"
 	accept(t, db, replay, "stale")
-	check(2, true, true)
+	check(2, false, true)
 	file, err := m.Download(profile(1), connect.NewRequest(&pb.DownloadRequest{Period: period, Id: "A", Version: 2}))
 	if err != nil || string(file.Msg.Pdf) != "%PDF-settlement" {
 		t.Fatalf("settled revision PDF unavailable: %v, %v", file, err)
@@ -140,13 +143,13 @@ func TestApprovedReplacementsNotify(t *testing.T) {
 	unchanged.Document = proto.CloneOf(settled.Document)
 	unchanged.Document.Version = 3
 	accept(t, db, unchanged, "corrected")
-	check(3, true, true)
+	check(3, false, true)
 
 	reversed := publish("A", 4, 10000)
 	reversed.Document.Period = period
 	reversed.Document.Slip.Paid, reversed.Document.Slip.Due = proto.Int64(4000), proto.Int64(6000)
 	accept(t, db, reversed, "corrected")
-	check(4, true, false)
+	check(4, false, false)
 
 	amended := publish("A", 5, 12000)
 	amended.Key = "settled-A-5"
@@ -155,30 +158,48 @@ func TestApprovedReplacementsNotify(t *testing.T) {
 	accept(t, db, amended, "corrected")
 	check(5, true, true)
 
-	// Simulate a volume where the old migration also hid a genuine earnings change.
-	if _, err := db.Exec("UPDATE revisions SET corrected = false WHERE doc='A' AND version IN (2,5)"); err != nil {
-		t.Fatal(err)
-	}
-	migration, err := os.ReadFile("migrations/010.sql")
-	if err != nil {
+	if _, err := db.Exec("UPDATE revisions SET corrected = (version = 2) WHERE doc='A'"); err != nil {
 		t.Fatal(err)
 	}
 	for range 2 {
-		if _, err := db.Exec(string(migration)); err != nil {
+		if err := ReclassifyCorrections(context.Background(), db); err != nil {
 			t.Fatal(err)
 		}
 		check(5, true, true)
-		var firstCorrected, settledCorrected, validPDF bool
-		if err := db.QueryRow(`SELECT initial.corrected, settled.corrected,
- pdf_matches(settled.doc,settled.version,settled.period,settled.owner,settled.person,settled.assignment,settled.unit,settled.document,settled.pdf)
- FROM revisions initial JOIN revisions settled USING (doc)
- WHERE initial.doc='A' AND initial.version=1 AND settled.version=2`).Scan(&firstCorrected, &settledCorrected, &validPDF); err != nil {
+		var historicalFlags, validPDF bool
+		var revisionCount, exchangeCount int
+		if err := db.QueryRow(`SELECT
+ (SELECT count(*) FROM revisions WHERE doc='A'),
+ (SELECT count(*) FROM exchange WHERE doc='A' AND result='corrected'),
+ (SELECT bool_or(corrected) FROM revisions WHERE doc='A' AND version<5),
+ pdf_matches(doc,version,period,owner,person,assignment,unit,document,pdf)
+ FROM revisions WHERE doc='A' AND version=2`).Scan(&revisionCount, &exchangeCount, &historicalFlags, &validPDF); err != nil {
 			t.Fatal(err)
 		}
-		if firstCorrected || !settledCorrected || !validPDF {
-			t.Fatalf("wrong migration result: first corrected=%t settlement corrected=%t valid PDF=%t", firstCorrected, settledCorrected, validPDF)
+		if revisionCount != 5 || exchangeCount != 4 || historicalFlags || !validPDF {
+			t.Fatalf("versions=%d, replacements=%d, unexpected correction=%t, valid PDF=%t", revisionCount, exchangeCount, historicalFlags, validPDF)
 		}
 	}
+
+	partial := publish("A", 6, 12000)
+	partial.Document.Period = period
+	partial.Document.Slip.Paid, partial.Document.Slip.Due = proto.Int64(9000), proto.Int64(3000)
+	accept(t, db, partial, "corrected")
+	check(6, false, false)
+
+	changed := publish("A", 7, 12000)
+	changed.Document.Period = period
+	changed.Document.Slip.Paid, changed.Document.Slip.Due = proto.Int64(10000), proto.Int64(1000)
+	changed.Document.Slip.Deductions = []*pb.Row{{Id: "tax", Label: "Tax", Amount: proto.Int64(1000)}}
+	accept(t, db, changed, "corrected")
+	check(7, true, false)
+
+	balance := changed
+	balance.Key, balance.Document = "balance-A-8", proto.CloneOf(changed.Document)
+	balance.Document.Version = 8
+	balance.Document.Slip.Due = proto.Int64(1500)
+	accept(t, db, balance, "corrected")
+	check(8, true, false)
 }
 
 func TestStatusesBelongToAppointments(t *testing.T) {

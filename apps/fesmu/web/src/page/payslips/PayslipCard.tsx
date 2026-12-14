@@ -9,6 +9,7 @@ import {
   period,
   titles,
   description,
+  hasPartialPayment,
   isPaidInFull,
   revision,
   type Document,
@@ -30,8 +31,12 @@ export function Updated({ d }: { d: Slip }) {
   return (d.corrected ?? !!d.updated) ? <span className={s.statusChip}>Листок обновлён</span> : null;
 }
 
-export function PaidInFullBadge() {
-  return <span className={cn(s.statusChip, s.paidStatus)}>{paidInFullLabel}</span>;
+export function PaymentBadge({ fullyPaid }: { fullyPaid: boolean }) {
+  return (
+    <span className={cn(s.statusChip, fullyPaid && s.paidStatus)}>
+      {fullyPaid ? paidInFullLabel : "Выплачено частично"}
+    </span>
+  );
 }
 
 type Ask = (doc: Slip, row?: Row) => void;
@@ -245,7 +250,7 @@ export function PayslipCard({ d, employee, revokeStatus, pdf, ask, download, bus
               <strong className={s.money}>
                 <Amount kind="due" value={d.due} />
               </strong>
-              {isPaidInFull(d) && <PaidInFullBadge />}
+              {(isPaidInFull(d) || hasPartialPayment(d)) && <PaymentBadge fullyPaid={isPaidInFull(d)} />}
             </div>
           </div>
         </div>
@@ -254,7 +259,7 @@ export function PayslipCard({ d, employee, revokeStatus, pdf, ask, download, bus
           <span>{description(d)}</span>
           <span>Получен порталом {d.received}</span>
           {d.formed && <span>Сформирован бухгалтерией {d.formed}</span>}
-          {d.updated && <span>Обновлён бухгалтерией {d.updated}</span>}
+          {d.updated && <span>Дата версии в бухгалтерии {d.updated}</span>}
         </div>
         {([d.add, d.take, d.paid, d.due].includes(null) ||
           Object.values(d.rows).some((rows) => rows.some((row) => row.amount === null))) && (

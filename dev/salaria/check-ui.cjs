@@ -75,6 +75,7 @@ async function month(p, current, next) {
 async function first(p) {
   await visible(p, "Соколова Анна");
   await p.getByRole("link", { name: "Расчётные листки", exact: true }).first().waitFor();
+  await p.locator("article").getByText("Выплачено частично", { exact: true }).first().waitFor();
   await p.locator("article").nth(1).waitFor();
   assert.equal(await p.getByRole("link", { name: "Обращения в бухгалтерию", exact: true }).count(), 0);
   assert.equal(await p.locator("article").getByText("Выплачено полностью", { exact: true }).count(), 0);
@@ -93,13 +94,16 @@ async function first(p) {
   await p.locator("article").last().waitFor();
   await month(p, "Ноябрь 2026", "Декабрь 2026");
   await visible(p, "Дата неизвестна");
-  await button(p, "Уведомления об обновлении").click();
-  const notices = p.getByRole("dialog");
-  assert.ok(!(await notices.innerText()).includes("₽"));
-  await button(notices, "Листок обновлён · Октябрь 2026 · № А-1026").click();
-  await p.waitForURL((u) => u.searchParams.get("period") === "2026-10" && u.searchParams.get("slip") === "А-1026");
-  await p.locator("article#А-1026").getByText("Листок обновлён", { exact: true }).waitFor();
-  await p.locator("article#А-1026").getByText("Выплачено полностью", { exact: true }).waitFor();
+  const noticesButton = button(p, "Уведомления об обновлении");
+  if (await noticesButton.count()) {
+    await noticesButton.click();
+    assert.equal(await p.getByRole("dialog").getByRole("button", { name: /Листок обновлён · Октябрь 2026/ }).count(), 0);
+    await p.keyboard.press("Escape");
+  }
+  await month(p, "Декабрь 2026", "Октябрь 2026");
+  const settledSlip = p.locator("article#А-1026");
+  await settledSlip.getByText("Выплачено полностью", { exact: true }).waitFor();
+  assert.equal(await settledSlip.getByText("Листок обновлён", { exact: true }).count(), 0);
   await pdf(p, "А-1026-v2.pdf");
   await month(p, "Октябрь 2026", "Сентябрь 2026");
   await pdf(p, "А-926-v1.pdf");
@@ -158,9 +162,12 @@ async function first(p) {
   await visible(p, "Не удалось скачать эту версию");
   await visible(p, "версия 2");
   await pdf(p, "А-1126-v2.pdf");
+  await month(p, "Ноябрь 2026", "Октябрь 2026");
   await button(p, "Уведомления об обновлении").click();
   assert.ok(!(await p.getByRole("dialog").innerText()).includes("₽"));
-  await button(p.getByRole("dialog"), "Листок обновлён · Ноябрь 2026 · № А-1126").click();
+  await p.getByRole("dialog").getByRole("button", { name: /^Листок обновлён · Ноябрь 2026/ }).click();
+  await p.waitForURL((u) => u.searchParams.get("period") === "2026-11" && u.searchParams.get("slip") === "А-1126");
+  await p.locator("article#А-1126").getByText("Листок обновлён", { exact: true }).waitFor();
   feed("delay");
   await button(p, "Обновить данные").click();
   await visible(p, "Обновление задерживается");
@@ -204,7 +211,7 @@ async function main() {
       const errors = [];
       p.on("pageerror", (e) => errors.push(e.message));
       await p.goto(url);
-      await button(p, "Войти").first().click();
+      await p.getByText("Войти", { exact: true }).first().click();
       await p.locator("#username").fill(login);
       await p.locator("#password").fill("local123");
       await p.locator("button[type=submit]").click();

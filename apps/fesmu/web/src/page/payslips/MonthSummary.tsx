@@ -2,11 +2,15 @@ import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { areAllPayslipsPaid, summarize, summaryKeys } from "./summary";
-import { titles, money, type Totals, type Document } from "./model";
-import { Amount, Updated, IncomePeriod, PaidInFullBadge } from "./PayslipCard";
+import { titles, money, hasPartialPayment, isPaidInFull, type Totals, type Document } from "./model";
+import { Amount, Updated, IncomePeriod, PaymentBadge } from "./PayslipCard";
 import s from "./payslips.module.css";
 
-function Metrics({ totals, paidInFull = false }: { totals: Totals; paidInFull?: boolean }) {
+function Metrics({ totals, paidInFull = false, partiallyPaid = false }: {
+  totals: Totals;
+  paidInFull?: boolean;
+  partiallyPaid?: boolean;
+}) {
   return (
     <dl className={s.sumGrid}>
       {summaryKeys.map((k) => (
@@ -16,7 +20,7 @@ function Metrics({ totals, paidInFull = false }: { totals: Totals; paidInFull?: 
             <strong className={s.money}>
               <Amount kind={k} value={totals[k]} />
             </strong>
-            {k === "due" && paidInFull && <PaidInFullBadge />}
+            {k === "due" && (paidInFull || partiallyPaid) && <PaymentBadge fullyPaid={paidInFull} />}
           </dd>
         </div>
       ))}
@@ -65,7 +69,7 @@ export function MonthSummary({
             {d.revoked === true ? (
               <p className={s.banner}>{d.revokeStatus ?? revokeStatus}</p>
             ) : (
-              <Metrics totals={d} />
+              <Metrics totals={d} paidInFull={isPaidInFull(d)} partiallyPaid={hasPartialPayment(d)} />
             )}
           </section>
         ))}

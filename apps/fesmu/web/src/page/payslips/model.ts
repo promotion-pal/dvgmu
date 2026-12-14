@@ -51,6 +51,10 @@ export function isPaidInFull({ paid, due, balanceDue }: Pick<Slip, "paid" | "due
   return paid !== null && paid > 0 && due === 0 && (balanceDue ?? 0) === 0;
 }
 
+export function hasPartialPayment({ paid, due, balanceDue }: Pick<Slip, "paid" | "due" | "balanceDue">) {
+  return (paid ?? 0) > 0 && ((due ?? 0) > 0 || (balanceDue ?? 0) > 0);
+}
+
 export interface PayslipSource {
   months: readonly number[];
   documents(month: number): Document[];
