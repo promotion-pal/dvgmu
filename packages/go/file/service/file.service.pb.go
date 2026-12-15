@@ -947,6 +947,130 @@ func (x *DocumentRequestSetStatusResponse) GetRequest() *entity.DocumentRequest 
 	return nil
 }
 
+type GetStudyCertificateTemplateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStudyCertificateTemplateRequest) Reset() {
+	*x = GetStudyCertificateTemplateRequest{}
+	mi := &file_file_service_file_service_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStudyCertificateTemplateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStudyCertificateTemplateRequest) ProtoMessage() {}
+
+func (x *GetStudyCertificateTemplateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_file_service_file_service_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStudyCertificateTemplateRequest.ProtoReflect.Descriptor instead.
+func (*GetStudyCertificateTemplateRequest) Descriptor() ([]byte, []int) {
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{19}
+}
+
+type SaveStudyCertificateTemplateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Content       string                 `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveStudyCertificateTemplateRequest) Reset() {
+	*x = SaveStudyCertificateTemplateRequest{}
+	mi := &file_file_service_file_service_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveStudyCertificateTemplateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveStudyCertificateTemplateRequest) ProtoMessage() {}
+
+func (x *SaveStudyCertificateTemplateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_file_service_file_service_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveStudyCertificateTemplateRequest.ProtoReflect.Descriptor instead.
+func (*SaveStudyCertificateTemplateRequest) Descriptor() ([]byte, []int) {
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *SaveStudyCertificateTemplateRequest) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+type StudyCertificateTemplateResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Content       string                 `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StudyCertificateTemplateResponse) Reset() {
+	*x = StudyCertificateTemplateResponse{}
+	mi := &file_file_service_file_service_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StudyCertificateTemplateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StudyCertificateTemplateResponse) ProtoMessage() {}
+
+func (x *StudyCertificateTemplateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_file_service_file_service_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StudyCertificateTemplateResponse.ProtoReflect.Descriptor instead.
+func (*StudyCertificateTemplateResponse) Descriptor() ([]byte, []int) {
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *StudyCertificateTemplateResponse) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
 var File_file_service_file_service_proto protoreflect.FileDescriptor
 
 const file_file_service_file_service_proto_rawDesc = "" +
@@ -1003,8 +1127,12 @@ const file_file_service_file_service_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12A\n" +
 	"\x06status\x18\x02 \x01(\x0e2).contract.file.enum.DocumentRequestStatusR\x06status\"c\n" +
 	" DocumentRequestSetStatusResponse\x12?\n" +
-	"\arequest\x18\x01 \x01(\v2%.contract.file.entity.DocumentRequestR\arequest2\xb9\n" +
-	"\n" +
+	"\arequest\x18\x01 \x01(\v2%.contract.file.entity.DocumentRequestR\arequest\"$\n" +
+	"\"GetStudyCertificateTemplateRequest\"?\n" +
+	"#SaveStudyCertificateTemplateRequest\x12\x18\n" +
+	"\acontent\x18\x01 \x01(\tR\acontent\"<\n" +
+	" StudyCertificateTemplateResponse\x12\x18\n" +
+	"\acontent\x18\x01 \x01(\tR\acontent2\xe3\f\n" +
 	"\vFileService\x12s\n" +
 	"\x10GenerateDocument\x12..contract.file.service.GenerateDocumentRequest\x1a/.contract.file.service.GenerateDocumentResponse\x12\x93\x01\n" +
 	" GenerateTemplateDocumentInternal\x12>.contract.file.service.GenerateTemplateDocumentInternalRequest\x1a/.contract.file.service.GenerateDocumentResponse\x12y\n" +
@@ -1013,7 +1141,9 @@ const file_file_service_file_service_proto_rawDesc = "" +
 	"\x15DocumentRequestCreate\x123.contract.file.service.DocumentRequestCreateRequest\x1a4.contract.file.service.DocumentRequestCreateResponse\x12\x87\x01\n" +
 	"\x18DocumentRequestFetchMine\x126.contract.file.service.DocumentRequestFetchMineRequest\x1a3.contract.file.service.DocumentRequestFetchResponse\x12\x85\x01\n" +
 	"\x17DocumentRequestFetchAll\x125.contract.file.service.DocumentRequestFetchAllRequest\x1a3.contract.file.service.DocumentRequestFetchResponse\x12\x8b\x01\n" +
-	"\x18DocumentRequestSetStatus\x126.contract.file.service.DocumentRequestSetStatusRequest\x1a7.contract.file.service.DocumentRequestSetStatusResponse\x12}\n" +
+	"\x18DocumentRequestSetStatus\x126.contract.file.service.DocumentRequestSetStatusRequest\x1a7.contract.file.service.DocumentRequestSetStatusResponse\x12\x91\x01\n" +
+	"\x1bGetStudyCertificateTemplate\x129.contract.file.service.GetStudyCertificateTemplateRequest\x1a7.contract.file.service.StudyCertificateTemplateResponse\x12\x93\x01\n" +
+	"\x1cSaveStudyCertificateTemplate\x12:.contract.file.service.SaveStudyCertificateTemplateRequest\x1a7.contract.file.service.StudyCertificateTemplateResponse\x12}\n" +
 	"\x15TestImageSaveInternal\x123.contract.file.service.TestImageSaveInternalRequest\x1a/.contract.file.service.GenerateDocumentResponse\x12\x88\x01\n" +
 	"\x17TestImagesFetchInternal\x125.contract.file.service.TestImagesFetchInternalRequest\x1a6.contract.file.service.TestImagesFetchInternalResponseB\xc0\x01\n" +
 	"\x19com.contract.file.serviceB\x10FileServiceProtoP\x01Z\x1bfesmu/contract/file/service\xa2\x02\x03CFS\xaa\x02\x15Contract.File.Service\xca\x02\x15Contract\\File\\Service\xe2\x02!Contract\\File\\Service\\GPBMetadata\xea\x02\x17Contract::File::Serviceb\x06proto3"
@@ -1030,7 +1160,7 @@ func file_file_service_file_service_proto_rawDescGZIP() []byte {
 	return file_file_service_file_service_proto_rawDescData
 }
 
-var file_file_service_file_service_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_file_service_file_service_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_file_service_file_service_proto_goTypes = []any{
 	(*GenerateDocumentRequest)(nil),                 // 0: contract.file.service.GenerateDocumentRequest
 	(*GenerateDocumentResponse)(nil),                // 1: contract.file.service.GenerateDocumentResponse
@@ -1051,25 +1181,28 @@ var file_file_service_file_service_proto_goTypes = []any{
 	(*DocumentRequestFetchResponse)(nil),            // 16: contract.file.service.DocumentRequestFetchResponse
 	(*DocumentRequestSetStatusRequest)(nil),         // 17: contract.file.service.DocumentRequestSetStatusRequest
 	(*DocumentRequestSetStatusResponse)(nil),        // 18: contract.file.service.DocumentRequestSetStatusResponse
-	nil,                                             // 19: contract.file.service.GenerateTemplateDocumentInternalRequest.FieldsEntry
-	(enum.DocumentType)(0),                          // 20: contract.file.enum.DocumentType
-	(*entity.File)(nil),                             // 21: contract.file.entity.File
-	(*entity.DocumentRequest)(nil),                  // 22: contract.file.entity.DocumentRequest
-	(enum.DocumentRequestStatus)(0),                 // 23: contract.file.enum.DocumentRequestStatus
+	(*GetStudyCertificateTemplateRequest)(nil),      // 19: contract.file.service.GetStudyCertificateTemplateRequest
+	(*SaveStudyCertificateTemplateRequest)(nil),     // 20: contract.file.service.SaveStudyCertificateTemplateRequest
+	(*StudyCertificateTemplateResponse)(nil),        // 21: contract.file.service.StudyCertificateTemplateResponse
+	nil,                                             // 22: contract.file.service.GenerateTemplateDocumentInternalRequest.FieldsEntry
+	(enum.DocumentType)(0),                          // 23: contract.file.enum.DocumentType
+	(*entity.File)(nil),                             // 24: contract.file.entity.File
+	(*entity.DocumentRequest)(nil),                  // 25: contract.file.entity.DocumentRequest
+	(enum.DocumentRequestStatus)(0),                 // 26: contract.file.enum.DocumentRequestStatus
 }
 var file_file_service_file_service_proto_depIdxs = []int32{
-	20, // 0: contract.file.service.GenerateDocumentRequest.type:type_name -> contract.file.enum.DocumentType
-	21, // 1: contract.file.service.GenerateDocumentResponse.file:type_name -> contract.file.entity.File
-	20, // 2: contract.file.service.GenerateTemplateDocumentInternalRequest.type:type_name -> contract.file.enum.DocumentType
-	19, // 3: contract.file.service.GenerateTemplateDocumentInternalRequest.fields:type_name -> contract.file.service.GenerateTemplateDocumentInternalRequest.FieldsEntry
+	23, // 0: contract.file.service.GenerateDocumentRequest.type:type_name -> contract.file.enum.DocumentType
+	24, // 1: contract.file.service.GenerateDocumentResponse.file:type_name -> contract.file.entity.File
+	23, // 2: contract.file.service.GenerateTemplateDocumentInternalRequest.type:type_name -> contract.file.enum.DocumentType
+	22, // 3: contract.file.service.GenerateTemplateDocumentInternalRequest.fields:type_name -> contract.file.service.GenerateTemplateDocumentInternalRequest.FieldsEntry
 	2,  // 4: contract.file.service.GenerateTemplateDocumentInternalRequest.rows:type_name -> contract.file.service.TemplateDocumentRow
-	21, // 5: contract.file.service.FetchUserDocumentsResponse.files:type_name -> contract.file.entity.File
+	24, // 5: contract.file.service.FetchUserDocumentsResponse.files:type_name -> contract.file.entity.File
 	11, // 6: contract.file.service.TestImagesFetchInternalResponse.images:type_name -> contract.file.service.TestImageData
-	20, // 7: contract.file.service.DocumentRequestCreateRequest.type:type_name -> contract.file.enum.DocumentType
-	22, // 8: contract.file.service.DocumentRequestCreateResponse.request:type_name -> contract.file.entity.DocumentRequest
-	22, // 9: contract.file.service.DocumentRequestFetchResponse.requests:type_name -> contract.file.entity.DocumentRequest
-	23, // 10: contract.file.service.DocumentRequestSetStatusRequest.status:type_name -> contract.file.enum.DocumentRequestStatus
-	22, // 11: contract.file.service.DocumentRequestSetStatusResponse.request:type_name -> contract.file.entity.DocumentRequest
+	23, // 7: contract.file.service.DocumentRequestCreateRequest.type:type_name -> contract.file.enum.DocumentType
+	25, // 8: contract.file.service.DocumentRequestCreateResponse.request:type_name -> contract.file.entity.DocumentRequest
+	25, // 9: contract.file.service.DocumentRequestFetchResponse.requests:type_name -> contract.file.entity.DocumentRequest
+	26, // 10: contract.file.service.DocumentRequestSetStatusRequest.status:type_name -> contract.file.enum.DocumentRequestStatus
+	25, // 11: contract.file.service.DocumentRequestSetStatusResponse.request:type_name -> contract.file.entity.DocumentRequest
 	0,  // 12: contract.file.service.FileService.GenerateDocument:input_type -> contract.file.service.GenerateDocumentRequest
 	3,  // 13: contract.file.service.FileService.GenerateTemplateDocumentInternal:input_type -> contract.file.service.GenerateTemplateDocumentInternalRequest
 	4,  // 14: contract.file.service.FileService.FetchUserDocuments:input_type -> contract.file.service.FetchUserDocumentsRequest
@@ -1078,20 +1211,24 @@ var file_file_service_file_service_proto_depIdxs = []int32{
 	14, // 17: contract.file.service.FileService.DocumentRequestFetchMine:input_type -> contract.file.service.DocumentRequestFetchMineRequest
 	15, // 18: contract.file.service.FileService.DocumentRequestFetchAll:input_type -> contract.file.service.DocumentRequestFetchAllRequest
 	17, // 19: contract.file.service.FileService.DocumentRequestSetStatus:input_type -> contract.file.service.DocumentRequestSetStatusRequest
-	8,  // 20: contract.file.service.FileService.TestImageSaveInternal:input_type -> contract.file.service.TestImageSaveInternalRequest
-	9,  // 21: contract.file.service.FileService.TestImagesFetchInternal:input_type -> contract.file.service.TestImagesFetchInternalRequest
-	1,  // 22: contract.file.service.FileService.GenerateDocument:output_type -> contract.file.service.GenerateDocumentResponse
-	1,  // 23: contract.file.service.FileService.GenerateTemplateDocumentInternal:output_type -> contract.file.service.GenerateDocumentResponse
-	5,  // 24: contract.file.service.FileService.FetchUserDocuments:output_type -> contract.file.service.FetchUserDocumentsResponse
-	7,  // 25: contract.file.service.FileService.DownloadDocument:output_type -> contract.file.service.DownloadDocumentResponse
-	13, // 26: contract.file.service.FileService.DocumentRequestCreate:output_type -> contract.file.service.DocumentRequestCreateResponse
-	16, // 27: contract.file.service.FileService.DocumentRequestFetchMine:output_type -> contract.file.service.DocumentRequestFetchResponse
-	16, // 28: contract.file.service.FileService.DocumentRequestFetchAll:output_type -> contract.file.service.DocumentRequestFetchResponse
-	18, // 29: contract.file.service.FileService.DocumentRequestSetStatus:output_type -> contract.file.service.DocumentRequestSetStatusResponse
-	1,  // 30: contract.file.service.FileService.TestImageSaveInternal:output_type -> contract.file.service.GenerateDocumentResponse
-	10, // 31: contract.file.service.FileService.TestImagesFetchInternal:output_type -> contract.file.service.TestImagesFetchInternalResponse
-	22, // [22:32] is the sub-list for method output_type
-	12, // [12:22] is the sub-list for method input_type
+	19, // 20: contract.file.service.FileService.GetStudyCertificateTemplate:input_type -> contract.file.service.GetStudyCertificateTemplateRequest
+	20, // 21: contract.file.service.FileService.SaveStudyCertificateTemplate:input_type -> contract.file.service.SaveStudyCertificateTemplateRequest
+	8,  // 22: contract.file.service.FileService.TestImageSaveInternal:input_type -> contract.file.service.TestImageSaveInternalRequest
+	9,  // 23: contract.file.service.FileService.TestImagesFetchInternal:input_type -> contract.file.service.TestImagesFetchInternalRequest
+	1,  // 24: contract.file.service.FileService.GenerateDocument:output_type -> contract.file.service.GenerateDocumentResponse
+	1,  // 25: contract.file.service.FileService.GenerateTemplateDocumentInternal:output_type -> contract.file.service.GenerateDocumentResponse
+	5,  // 26: contract.file.service.FileService.FetchUserDocuments:output_type -> contract.file.service.FetchUserDocumentsResponse
+	7,  // 27: contract.file.service.FileService.DownloadDocument:output_type -> contract.file.service.DownloadDocumentResponse
+	13, // 28: contract.file.service.FileService.DocumentRequestCreate:output_type -> contract.file.service.DocumentRequestCreateResponse
+	16, // 29: contract.file.service.FileService.DocumentRequestFetchMine:output_type -> contract.file.service.DocumentRequestFetchResponse
+	16, // 30: contract.file.service.FileService.DocumentRequestFetchAll:output_type -> contract.file.service.DocumentRequestFetchResponse
+	18, // 31: contract.file.service.FileService.DocumentRequestSetStatus:output_type -> contract.file.service.DocumentRequestSetStatusResponse
+	21, // 32: contract.file.service.FileService.GetStudyCertificateTemplate:output_type -> contract.file.service.StudyCertificateTemplateResponse
+	21, // 33: contract.file.service.FileService.SaveStudyCertificateTemplate:output_type -> contract.file.service.StudyCertificateTemplateResponse
+	1,  // 34: contract.file.service.FileService.TestImageSaveInternal:output_type -> contract.file.service.GenerateDocumentResponse
+	10, // 35: contract.file.service.FileService.TestImagesFetchInternal:output_type -> contract.file.service.TestImagesFetchInternalResponse
+	24, // [24:36] is the sub-list for method output_type
+	12, // [12:24] is the sub-list for method input_type
 	12, // [12:12] is the sub-list for extension type_name
 	12, // [12:12] is the sub-list for extension extendee
 	0,  // [0:12] is the sub-list for field type_name
@@ -1108,7 +1245,7 @@ func file_file_service_file_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_file_service_file_service_proto_rawDesc), len(file_file_service_file_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   20,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

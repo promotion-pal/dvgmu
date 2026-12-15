@@ -34,6 +34,12 @@ type DocumentRequest struct {
 	CompletedAt *time.Time
 }
 
+type DocumentTemplate struct {
+	Key       string    `gorm:"primaryKey;size:100"`
+	Content   string    `gorm:"not null;type:text"`
+	UpdatedAt time.Time `gorm:"not null"`
+}
+
 func (r DocumentRequest) ToProto() *entity.DocumentRequest {
 	item := &entity.DocumentRequest{Id: r.ID, UserId: r.UserID, Type: r.Type, Quantity: r.Quantity, Status: r.Status, CreatedAt: timestamppb.New(r.CreatedAt), UpdatedAt: timestamppb.New(r.UpdatedAt)}
 	if r.CompletedAt != nil {

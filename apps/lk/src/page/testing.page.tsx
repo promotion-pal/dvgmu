@@ -1,14 +1,14 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ComponentProps, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
 import { Archive as ArchiveIcon, ArrowLeft, BarChart3, BookOpen, CalendarDays, CheckCircle2, Download, FileSpreadsheet, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, Eye, Pencil, Plus, RefreshCw, RotateCcw, Shuffle, UsersRound, X } from "lucide-react";
-import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, approveSessionResults, archiveTest, archiveTestSession, closeTestSession, createTest, fetchSessionStatistics, fetchTest, generateExamStatementDocument, generateSessionResultsDocument, generateTestQuestionDocument, generateGiaVariants, importTestDocument, issueTestSession, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, resetCompletedAttempt, saveAttemptAnswer, savePublicExamAttemptAnswer, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession, uploadTestImage } from "@/widgets/test";
+import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, approveSessionResults, archiveTest, archiveTestSession, closeTestSession, createTest, fetchSessionStatistics, fetchTest, generateExamStatementDocument, generateSessionResultsDocument, generateTestQuestionDocument, saveTestStructure, importTestDocument, issueTestSession, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, resetCompletedAttempt, saveAttemptAnswer, savePublicExamAttemptAnswer, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession, uploadTestImage } from "@/widgets/test";
 import type { Attempt, AttemptResult, PublicStudentProfile, SessionStatistics, SessionStudentTarget, StudentSession, Test, TestSession, TestSummary } from "@/widgets/test";
 import { SessionStudentTargetSchema } from "@fesmu/contract/test/entity/test.entity_pb";
 import { useUserProvider, userHasPermission } from "@/widgets/session";
 import { UserPermission, UserRole, UserStudentCourse, UserStudentFaculty, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { educationCourseTitle, educationCoursesByFaculty, educationFacultyOptionLabels, educationFacultyOptions, educationSpecialtyOptions } from "@/widgets/education/education.catalog";
 import { educationDisciplineCatalog } from "@/widgets/education/education.disciplines.data";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { CommonPopover } from "@/shared/components/menu";
 import { Pagination } from "@/shared/components/pagination/pagination";
@@ -16,7 +16,7 @@ import { Card } from "@/shared/ui/card";
 import { CommonWrapper, CommonWrapperTitle } from "@/shared/components/common-wrapper";
 import { ROUTER } from "@/shared/config/path";
 import type { StudentGroupMember } from "@/widgets/users";
-import { TestingLanguageSelect, localizedDateTime, localizedQuestionCount, useTestingLanguage } from "@/widgets/test/testing-i18n";
+import { localizedDateTime, localizedQuestionCount, testingLocale, useTestingLanguage } from "@/widgets/test/testing-i18n";
 
 type TestDraft = {
   title: string;
@@ -36,9 +36,7 @@ type TestCategory = { type: TestType; examKind: ExamKind };
 type TestBuilderSectionDraft = { id: string; title: string };
 type TestBuilderQuestionDraft = { id: string; prompt: string; sectionId: string; imageFileIds: bigint[]; imagePreviews: string[]; options: { text: string; isCorrect: boolean }[] };
 type CatalogCategory = "all" | "current" | "exam" | "gia";
-type ManagerTab = "bank" | "builder" | "gia" | "sessions" | "archive";
-type GiaManagementView = "banks" | "generation" | "variants";
-type ExamCatalogSection = "preExam" | "legacy";
+type ManagerTab = "bank" | "builder" | "sessions" | "archive";
 type ExamSessionSection = "preExam" | "legacy";
 type SessionTargetDraft = { groupCode: string; faculty: string; specialty: string; discipline: string; semester: string };
 
@@ -46,7 +44,7 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
   const user = useUserProvider((state) => state.user);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { t: testingText } = useTestingLanguage();
+  const { t: testingText, tr } = useTestingLanguage();
   const categoryParam = searchParams.get("category");
   const catalogCategory: CatalogCategory = initialCategory ?? (categoryParam === "current" || categoryParam === "exam" || categoryParam === "gia" ? categoryParam : "all");
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true;
@@ -74,10 +72,10 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
   const defaultBuilderCategory: TestCategory = canManageCurrent && (!canManageExam || catalogCategory !== "exam")
     ? { type: TestType.CURRENT, examKind: ExamKind.UNSPECIFIED }
     : { type: TestType.EXAM, examKind: ExamKind.GIA };
-  const [managerTab, setManagerTab] = useState<ManagerTab>(analysisSessionId ? "sessions" : catalogCategory === "gia" && canManageExam ? "gia" : "bank");
-  const [giaView, setGiaView] = useState<GiaManagementView>("banks");
+  const [managerTab, setManagerTab] = useState<ManagerTab>(analysisSessionId ? "sessions" : "bank");
+  const [generationSource, setGenerationSource] = useState<TestSummary | null>(null);
   useEffect(() => {
-    if (!analysisSessionId && !isStudent && catalogCategory === "gia") setManagerTab(canManageExam ? "gia" : "sessions");
+    if (!analysisSessionId && !isStudent && catalogCategory === "gia") setManagerTab(canManageExam ? "bank" : "sessions");
   }, [analysisSessionId, canManageExam, catalogCategory, isStudent]);
   const [buildingCategory, setBuildingCategory] = useState<TestCategory | null>(null);
   const [editingTest, setEditingTest] = useState<Test | null>(null);
@@ -196,12 +194,13 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
     }
   }, []);
 
-  const handleGenerateGiaVariants = async (sourceTestId: bigint, variantCount: number, sectionQuotas: { section: string; questionCount: number }[]) => {
+  const handleSaveTestStructure = async (testId: bigint, sectionQuotas: { section: string; questionCount: number }[]) => {
     setBusy(true);
     setActionError("");
     try {
-      const variants = await generateGiaVariants({ sourceTestId, variantCount, sectionQuotas });
-      setNotice(`Сформировано вариантов ГИА: ${variants.length}. Теперь их можно выдавать студентам.`);
+      await saveTestStructure(testId, sectionQuotas);
+      setGenerationSource(null);
+      setNotice("Структура теста сохранена.");
       await reload();
     } catch (cause) {
       setActionError(errorMessage(cause));
@@ -210,11 +209,11 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
     }
   };
 
-  const handleIssue = async (test: Test, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[]) => {
+  const handleIssue = async (test: Test | TestSummary, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[], giaRandomPerStudent = false) => {
     setBusy(true);
     setActionError("");
     try {
-      await issueTestSession({ testId: test.id, mode, targetScope, targets, durationMinutes, questionCount, opensAt, closesAt, showResult, recordBook: studentRecordBooks[0] ?? "", studentRecordBooks, sectionQuotas });
+      await issueTestSession({ testId: test.id, mode, targetScope, targets, durationMinutes, questionCount, opensAt, closesAt, showResult, recordBook: studentRecordBooks[0] ?? "", studentRecordBooks, sectionQuotas, giaRandomPerStudent });
       setIssuingTest(null);
       setManagerTab("sessions");
       setNotice(targetScope === SessionScope.STUDENT ? `Сессия тестирования выдана ${studentRecordBooks.length} студент${studentRecordBooks.length === 1 ? "у" : "ам"}.` : targetScope === SessionScope.COURSE ? "Сессия тестирования выдана всему курсу." : `Сессия тестирования выдана ${targets.length} групп${targets.length === 1 ? "е" : "ам"}.`);
@@ -243,7 +242,7 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
   };
 
   const handleCloseSession = useCallback(async (session: TestSession) => {
-    if (!window.confirm("Закрыть сессию? Новые попытки начинать будет нельзя.")) return;
+    if (!window.confirm(tr("Закрыть сессию? Новые попытки начинать будет нельзя."))) return;
     setBusy(true);
     setActionError("");
     try {
@@ -255,7 +254,7 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
     } finally {
       setBusy(false);
     }
-  }, [reload]);
+  }, [reload, tr]);
 
   const handleArchiveTest = useCallback(async (test: TestSummary, archived: boolean) => {
     setBusy(true);
@@ -413,30 +412,33 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
   return (
     <CommonWrapper>
         <CommonWrapperTitle
-          title={analysisSessionId ? "Анализ сессии" : isStudent ? catalogCategory === "current" ? testingText("current") : catalogCategory === "gia" ? testingText("gia") : catalogCategory === "exam" ? testingText("exams") : testingText("testing") : catalogCategory === "gia" ? "ГИА" : catalogCategory === "exam" ? "Экзаменационные тесты" : "Тестирование"}
-          description={analysisSessionId ? "Студенты, статусы и результаты прохождения." : isStudent ? testingText("studentTestingDescription") : catalogCategory === "gia" ? "Формирование вариантов ГИА, выдача сессий и результаты." : catalogCategory === "exam" ? "Банк, выдача сессий и результаты экзаменационных тестов." : "Банк тестов, назначенные сессии и результаты."}
-          actions={<Button aria-label="Обновить" variant="outline" size="icon" onClick={() => analysisSessionId ? setAnalysisReloadKey((value) => value + 1) : void reload()}><RefreshCw aria-hidden="true" className="size-4" /></Button>}
+          title={analysisSessionId ? tr("Анализ сессии") : isStudent ? catalogCategory === "current" ? testingText("current") : catalogCategory === "gia" ? testingText("gia") : catalogCategory === "exam" ? testingText("exams") : testingText("testing") : catalogCategory === "gia" ? tr("ГИА") : catalogCategory === "exam" ? tr("Экзаменационные тесты") : tr("Тестирование")}
+          description={analysisSessionId ? tr("Студенты, статусы и результаты прохождения.") : isStudent ? testingText("studentTestingDescription") : catalogCategory === "gia" ? undefined : catalogCategory === "exam" ? tr("Банк, выдача сессий и результаты экзаменационных тестов.") : tr("Банк тестов, назначенные сессии и результаты.")}
+          actions={<>
+            {!activeAttempt && <Button asChild variant="outline" className="gap-2"><Link to={`${ROUTER.DOCUMENTS}?doc=testing-guide`}><BookOpen aria-hidden="true" className="size-4" />{testingText("guide")}</Link></Button>}
+            <Button aria-label={tr("Обновить")} variant="outline" size="icon" onClick={() => analysisSessionId ? setAnalysisReloadKey((value) => value + 1) : void reload()}><RefreshCw aria-hidden="true" className="size-4" /></Button>
+          </>}
         />
 
+        {generationSource && <TestStructureDialog source={generationSource} busy={busy} error={actionError} onClose={() => { setGenerationSource(null); setActionError(""); }} onSave={handleSaveTestStructure} />}
         {notice && <Notice tone="success" onClose={() => setNotice("")}>{notice}</Notice>}
         {actionError && <Notice tone="error" onClose={() => setActionError("")}>{actionError}</Notice>}
 
         {activeAttempt ? (
-          <AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={activeAttemptSession?.testTitle ?? "Тестирование"} singleAnswer={testRequiresSingleAnswer(activeAttemptSession?.type, activeAttemptSession?.examKind)} autoSubmitOnLeave={activeAttemptSession?.type === TestType.CURRENT} busy={busy} onSaveAnswer={(questionId, optionIds) => saveAttemptAnswer({ attemptId: activeAttempt.id, questionId, optionIds })} onSubmit={handleSubmitAttempt} />
+          <AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={activeAttemptSession?.testTitle ?? testingText("testing")} singleAnswer={testRequiresSingleAnswer(activeAttemptSession?.type, activeAttemptSession?.examKind)} autoSubmitOnLeave={activeAttemptSession?.type === TestType.CURRENT} busy={busy} onSaveAnswer={(questionId, optionIds) => saveAttemptAnswer({ attemptId: activeAttempt.id, questionId, optionIds })} onSubmit={handleSubmitAttempt} />
         ) : (
           <>
-            {canManage && !analysisSessionId && <div aria-label="Раздел тестирования" className="flex w-fit flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist">
-              {canManageBank && <TabButton active={managerTab === "bank" || managerTab === "builder"} onClick={() => { setManagerTab("bank"); setViewingTest(null); setIssuingTest(null); setEditingSession(null); setEditingSessionTest(null); }}>Банк тестов</TabButton>}
-              {canManageExam && <TabButton active={managerTab === "gia"} onClick={() => { setManagerTab("gia"); setEditingTest(null); setBuildingCategory(null); setViewingTest(null); setIssuingTest(null); setEditingSession(null); setEditingSessionTest(null); }}>Формирование ГИА</TabButton>}
-              <TabButton active={managerTab === "sessions"} onClick={() => { setManagerTab("sessions"); setEditingTest(null); setBuildingCategory(null); setViewingTest(null); setIssuingTest(null); }}>Сессии и результаты</TabButton>
-              {canManageBank && <TabButton active={managerTab === "archive"} onClick={() => { setManagerTab("archive"); setEditingTest(null); setBuildingCategory(null); setViewingTest(null); setIssuingTest(null); setEditingSession(null); setEditingSessionTest(null); }}>Архив</TabButton>}
+            {canManage && !analysisSessionId && <div aria-label={tr("Раздел тестирования")} className="flex w-fit flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist">
+              {canManageBank && <TabButton active={managerTab === "bank" || managerTab === "builder"} onClick={() => { setManagerTab("bank"); setViewingTest(null); setIssuingTest(null); setEditingSession(null); setEditingSessionTest(null); }}>{tr("Банк тестов")}</TabButton>}
+              <TabButton active={managerTab === "sessions"} onClick={() => { setManagerTab("sessions"); setEditingTest(null); setBuildingCategory(null); setViewingTest(null); setIssuingTest(null); }}>{tr("Сессии и результаты")}</TabButton>
+              {canManageBank && <TabButton active={managerTab === "archive"} onClick={() => { setManagerTab("archive"); setEditingTest(null); setBuildingCategory(null); setViewingTest(null); setIssuingTest(null); setEditingSession(null); setEditingSessionTest(null); }}>{tr("Архив")}</TabButton>}
             </div>}
 
 
             {error ? (
-              <Card className="border border-red-200 p-5"><p className="m-0 text-sm text-red-700">{error}</p><Button className="mt-3" variant="outline" size="sm" onClick={() => void reload()}>Повторить</Button></Card>
+              <Card className="border border-red-200 p-5"><p className="m-0 text-sm text-red-700">{tr(error)}</p><Button className="mt-3" variant="outline" size="sm" onClick={() => void reload()}>{tr("Повторить")}</Button></Card>
             ) : loading ? (
-              <Card className="p-6"><p className="m-0 text-sm text-slate-500">Загружаю тесты…</p></Card>
+              <Card className="p-6"><p className="m-0 text-sm text-slate-500">{tr("Загружаю тесты…")}</p></Card>
             ) : canManage ? (
               analysisSessionId ? (
                 <SessionAnalysisPage key={`${analysisSessionId}:${analysisReloadKey}`} sessionId={analysisSessionId} onBack={() => navigate(categoryPath(catalogCategory))} />
@@ -444,12 +446,10 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
                 <TestBuilder key={editingTest?.id.toString() ?? "new-test"} category={buildingCategory ?? defaultBuilderCategory} initialTest={editingTest ?? undefined} busy={busy} onCancel={() => { setEditingTest(null); setBuildingCategory(null); setManagerTab("bank"); }} onCreate={handleSave} />
               ) : managerTab === "archive" ? (
                 <ArchiveManager tests={archivedTests} sessions={archivedSessions} busy={busy} onRestoreTest={handleTestRestore} onRestoreSession={handleSessionRestore} />
-              ) : managerTab === "gia" ? (
-                <GiaVariantsPage tests={activeTests} busy={busy} view={giaView} onViewChange={setGiaView} issuingTest={issuingTest} onCancelIssue={() => setIssuingTest(null)} onIssueSession={handleIssue} onGenerate={handleGenerateGiaVariants} onCreate={() => beginCreate({ type: TestType.EXAM, examKind: ExamKind.GIA })} onIssue={handleCatalogIssue} onView={handleCatalogView} onEdit={handleCatalogEdit} onArchive={handleCatalogArchive} />
               ) : managerTab === "bank" ? (
                 issuingTest ? <SessionIssueForm key={issuingTest.id.toString()} test={issuingTest} busy={busy} onCancel={() => setIssuingTest(null)} onIssue={handleIssue} />
                   : viewingTest ? <MemoTestDetails test={viewingTest} onBack={handleTestDetailsBack} onEdit={handleTestDetailsEdit} />
-                  : <MemoTestCatalog tests={activeTests} category={catalogCategory} canManageCurrent={canManageCurrent} canManageExam={canManageExam} onCreate={beginCreate} onIssue={handleCatalogIssue} onView={handleCatalogView} onEdit={handleCatalogEdit} onArchive={handleCatalogArchive} />
+                  : <MemoTestCatalog tests={activeTests} onConfigureStructure={(test) => { setActionError(""); setGenerationSource(test); }} category={catalogCategory} canManageCurrent={canManageCurrent} canManageExam={canManageExam} onCreate={beginCreate} onIssue={handleCatalogIssue} onView={handleCatalogView} onEdit={handleCatalogEdit} onArchive={handleCatalogArchive} />
               ) : (
                 editingSession && editingSessionTest
                   ? <SessionIssueForm key={`edit-session-${editingSession.id}`} test={editingSessionTest} initialSession={editingSession} busy={busy} onCancel={() => { setEditingSession(null); setEditingSessionTest(null); }} onIssue={handleIssue} onUpdate={handleUpdateSession} />
@@ -465,7 +465,7 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
 }
 
 export function PublicExamTestPage() {
-  const { language, setLanguage, t } = useTestingLanguage();
+  const { t } = useTestingLanguage();
   const [searchParams] = useSearchParams();
   const studentCategory: CatalogCategory = searchParams.get("category") === "gia" ? "gia" : searchParams.get("category") === "exam" ? "exam" : "all";
   const filterPublicSessions = (items: StudentSession[]) => items.filter((item) => {
@@ -559,10 +559,9 @@ export function PublicExamTestPage() {
   const activeAttemptSession = activeAttempt ? sessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session : undefined;
 
   return <CommonWrapper>
-    {!activeAttempt && <div className="mb-2 flex justify-end"><TestingLanguageSelect language={language} setLanguage={setLanguage} /></div>}
-    <CommonWrapperTitle title={studentCategory === "gia" ? t("giaByRecordBook") : studentCategory === "all" ? t("examsAndGiaByRecordBook") : t("examByRecordBook")} />
+    <CommonWrapperTitle title={studentCategory === "gia" ? t("giaByRecordBook") : studentCategory === "all" ? t("examsAndGiaByRecordBook") : t("examByRecordBook")} actions={!activeAttempt && <Button asChild variant="outline" className="gap-2"><Link to={`${ROUTER.DOCUMENTS}?doc=testing-guide`}><BookOpen aria-hidden="true" className="size-4" />{t("guide")}</Link></Button>} />
     {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
-    {activeAttempt ? <><PublicStudentIdentity student={studentProfile} /><AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={activeAttemptSession?.testTitle ?? "Тестирование"} singleAnswer={testRequiresSingleAnswer(activeAttemptSession?.type, activeAttemptSession?.examKind)} busy={busy} onSaveAnswer={(questionId, optionIds) => savePublicExamAttemptAnswer({ recordBook, attemptId: activeAttempt.id, questionId, optionIds })} onSubmit={finishAttempt} /></> : <>
+    {activeAttempt ? <><PublicStudentIdentity student={studentProfile} /><AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={activeAttemptSession?.testTitle ?? t("testing")} singleAnswer={testRequiresSingleAnswer(activeAttemptSession?.type, activeAttemptSession?.examKind)} busy={busy} onSaveAnswer={(questionId, optionIds) => savePublicExamAttemptAnswer({ recordBook, attemptId: activeAttempt.id, questionId, optionIds })} onSubmit={finishAttempt} /></> : <>
       <Card className="max-w-3xl gap-4 p-4 sm:p-5">
         <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={search}>
           <label className="min-w-0 flex-1 space-y-1.5 text-sm font-medium text-slate-700">
@@ -586,14 +585,14 @@ function publicExamError(cause: unknown) {
 }
 
 function PublicStudentIdentity({ student }: { student?: PublicStudentProfile }) {
-  const { t } = useTestingLanguage();
+  const { t, tr } = useTestingLanguage();
   if (!student) return null;
   const details = [
     t("recordBook") + " " + student.recordBook,
     student.groupCode ? t("groupName") + " " + student.groupCode : "",
-    student.faculty,
-    educationCourseTitle(student.course),
-    student.educationForm,
+    tr(student.faculty || ""),
+    tr(educationCourseTitle(student.course)),
+    tr(student.educationForm || ""),
     student.admissionYear ? student.admissionYear : "",
   ].filter(Boolean).join(" · ");
   return <Card className="mt-3 max-w-3xl gap-1 border-emerald-200 bg-emerald-50 p-4 shadow-none">
@@ -602,25 +601,25 @@ function PublicStudentIdentity({ student }: { student?: PublicStudentProfile }) 
     <p className="m-0 break-words text-sm text-emerald-900">{details}</p>
   </Card>;
 }
-function TestCatalog({ tests, category, canManageCurrent, canManageExam, onCreate, onIssue, onView, onEdit, onArchive }: {
+function TestCatalog({ tests, category, canManageCurrent, canManageExam, onCreate, onIssue, onView, onEdit, onArchive, onConfigureStructure }: {
   tests: TestSummary[];
   category: CatalogCategory;
   canManageCurrent: boolean;
   canManageExam: boolean;
+  onConfigureStructure: (test: TestSummary) => void;
   onCreate: (category: TestCategory) => void;
   onIssue: (test: TestSummary) => void;
   onView: (test: TestSummary) => void;
   onEdit: (test: TestSummary) => void;
   onArchive: (test: TestSummary) => void;
 }) {
+  const { tr } = useTestingLanguage();
   const [facultyFilter, setFacultyFilter] = useState("all");
   const [courseFilter, setCourseFilter] = useState("all");
   const [createdSort, setCreatedSort] = useState<"newest" | "oldest">("newest");
   const [datePreset, setDatePreset] = useState<DatePreset>("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [selectedExamSection, setSelectedExamSection] = useState<ExamCatalogSection | null>(null);
-  useEffect(() => setSelectedExamSection(null), [category]);
   const matchesExamFilters = (test: TestSummary) =>
     (facultyFilter === "all" || String(test.faculty) === facultyFilter) &&
     (courseFilter === "all" || String(test.course) === courseFilter) &&
@@ -633,138 +632,111 @@ function TestCatalog({ tests, category, canManageCurrent, canManageExam, onCreat
   const preExamTests = sortExamTests(filteredExamTests.filter((test) => test.examKind === ExamKind.PRE_EXAM));
   const currentTests = sortExamTests(tests.filter((test) => test.type === TestType.CURRENT && matchesExamFilters(test)));
   const legacyExamTests = sortExamTests(filteredExamTests.filter((test) => test.examKind === ExamKind.UNSPECIFIED));
+  const giaBanks = sortExamTests(filteredExamTests.filter((test) => test.examKind === ExamKind.GIA && test.variantSourceTestId === 0n));
+  const showGiaBanks = canManageExam && (category === "all" || category === "gia");
   const showCurrent = canManageCurrent && (category === "all" || category === "current");
   const showExam = canManageExam && (category === "all" || category === "exam");
   const filters = <TestListFilters faculty={facultyFilter} course={courseFilter} sort={createdSort} datePreset={datePreset} dateFrom={dateFrom} dateTo={dateTo} onFacultyChange={setFacultyFilter} onCourseChange={setCourseFilter} onSortChange={setCreatedSort} onDatePresetChange={setDatePreset} onDateFromChange={setDateFrom} onDateToChange={setDateTo} />;
 
-  return <div aria-label="Банк тестов" className="space-y-6">
-    {showCurrent && <TestGroup title="Текущий контроль" description="Самостоятельное тестирование или прохождение под контролем преподавателя." tests={currentTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} onCreate={() => onCreate({ type: TestType.CURRENT, examKind: ExamKind.UNSPECIFIED })} headerTools={filters} />}
-    {showExam && <section aria-label="Экзаменационные тесты" className="space-y-4">
-      {selectedExamSection === null ? <>
-        <header><h2 className="m-0 text-lg font-semibold text-slate-900">Экзаменационные тесты</h2><p className="mb-0 mt-1 text-sm text-slate-500">Выберите раздел для работы с тестами.</p></header>
-        <div className="grid gap-3 md:grid-cols-2">
-          <ExamSectionCard title="Предэкзаменационное тестирование" description="Тесты для подготовки к экзамену" count={preExamTests.length} onClick={() => setSelectedExamSection("preExam")} />
-          {legacyExamTests.length > 0 && <ExamSectionCard title="Не классифицированы" description="Старые тесты без выбранного вида" count={legacyExamTests.length} onClick={() => setSelectedExamSection("legacy")} />}
-        </div>
-      </> : <>
-        <Button className="h-9 gap-2 px-3 text-sm" type="button" variant="outline" onClick={() => setSelectedExamSection(null)}><ChevronLeft aria-hidden="true" className="size-4" />К разделам</Button>
-        {selectedExamSection === "preExam" && <TestGroup title="Предэкзаменационное тестирование" description="Тесты для подготовки к экзамену и итоговой аттестации." tests={preExamTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} onCreate={() => onCreate({ type: TestType.EXAM, examKind: ExamKind.PRE_EXAM })} headerTools={filters} />}
-        {selectedExamSection === "legacy" && <TestGroup title="Не классифицированы" description="У старых экзаменационных тестов пока не выбран вид." tests={legacyExamTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} headerTools={filters} />}
-      </>}
-    </section>}
-    {!showCurrent && !showExam && <EmptyPanel title="Нет доступа к разделу" description="Для этого раздела тестирования не назначено право доступа." />}
+  return <div aria-label={tr("Банк тестов")} className="space-y-6">
+    {showGiaBanks && <TestGroup title={tr("Банк вопросов ГИА")} tests={giaBanks} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} onCreate={() => onCreate({ type: TestType.EXAM, examKind: ExamKind.GIA })} createLabel={tr("Создать банк")} emptyMessage={tr("Банков вопросов ГИА пока нет.")} headerTools={filters} onConfigureStructure={onConfigureStructure} />}
+    {showCurrent && <TestGroup title={tr("Текущий контроль")} description={tr("Самостоятельное тестирование или прохождение под контролем преподавателя.")} tests={currentTests} onConfigureStructure={onConfigureStructure} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} onCreate={() => onCreate({ type: TestType.CURRENT, examKind: ExamKind.UNSPECIFIED })} headerTools={filters} />}
+    {showExam && <div aria-label={tr("Экзаменационные тесты")} className="space-y-6">
+      <TestGroup title={tr("Предэкзаменационное тестирование")} tests={preExamTests} onConfigureStructure={onConfigureStructure} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} onCreate={() => onCreate({ type: TestType.EXAM, examKind: ExamKind.PRE_EXAM })} createLabel={tr("Создать тест")} emptyMessage={tr("Тестов для предэкзаменационной подготовки пока нет.")} headerTools={filters} />
+      {legacyExamTests.length > 0 && <TestGroup title={tr("Не классифицированы")} tests={legacyExamTests} onConfigureStructure={onConfigureStructure} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} headerTools={filters} />}
+    </div>}
+    {!showCurrent && !showExam && !showGiaBanks && <EmptyPanel title={tr("Нет доступа к разделу")} description={tr("Для этого раздела тестирования не назначено право доступа.")} />}
   </div>;
 }
 
-function GiaVariantsPage({ tests, busy, view, onViewChange, issuingTest, onCancelIssue, onIssueSession, onGenerate, onCreate, onIssue, onView, onEdit, onArchive }: {
-  tests: TestSummary[];
-  busy: boolean;
-  view: GiaManagementView;
-  onViewChange: (view: GiaManagementView) => void;
-  issuingTest: Test | null;
-  onCancelIssue: () => void;
-  onIssueSession: (test: Test, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[]) => Promise<void>;
-  onGenerate: (sourceTestId: bigint, variantCount: number, quotas: { section: string; questionCount: number }[]) => Promise<void>;
-  onCreate: () => void;
-  onIssue: (test: TestSummary) => void;
-  onView: (test: TestSummary) => void;
-  onEdit: (test: TestSummary) => void;
-  onArchive: (test: TestSummary) => void;
-}) {
-  const giaTests = tests.filter((test) => test.type === TestType.EXAM && test.examKind === ExamKind.GIA && !test.archived);
-  const sourceTests = giaTests.filter((test) => test.variantSourceTestId === 0n);
-  const variants = giaTests.filter((test) => test.variantSourceTestId > 0n);
-
-  if (issuingTest) return <SessionIssueForm key={`issue-gia-${issuingTest.id}`} test={issuingTest} busy={busy} onCancel={onCancelIssue} onIssue={onIssueSession} />;
-
-  return <section aria-label="ГИА: банки и варианты" className="space-y-4">
-    <header className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <h2 className="m-0 text-lg font-semibold text-slate-900">ГИА</h2>
-      <p className="mb-0 mt-1 text-sm text-slate-500">Управляйте банками, формируйте варианты и выдавайте их студентам.</p>
-      <div aria-label="Разделы ГИА" className="mt-4 flex w-fit flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist">
-        <TabButton active={view === "banks"} onClick={() => onViewChange("banks")}>Банки вопросов · {sourceTests.length}</TabButton>
-        <TabButton active={view === "generation"} onClick={() => onViewChange("generation")}>Формирование вариантов</TabButton>
-        <TabButton active={view === "variants"} onClick={() => onViewChange("variants")}>Готовые варианты · {variants.length}</TabButton>
-      </div>
-    </header>
-    {view === "banks" && <TestGroup title="Банки вопросов ГИА" description="Создайте банк, разделите вопросы по темам и подготовьте его к формированию вариантов." tests={sourceTests} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} onCreate={onCreate} canIssueTests={false} />}
-    {view === "generation" && <GiaVariantGenerator sourceTests={sourceTests} busy={busy} onGenerate={onGenerate} />}
-    {view === "variants" && <TestGroup title="Сформированные варианты ГИА" description="Состав вопросов зафиксирован; готовый вариант можно выдать студентам отдельной сессией." tests={variants} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} />}
-  </section>;
+function TestStructureDialog({ source, busy, error, onClose, onSave }: { source: TestSummary; busy: boolean; error: string; onClose: () => void; onSave: (testId: bigint, quotas: { section: string; questionCount: number }[]) => Promise<void> }) {
+  const { tr } = useTestingLanguage();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => { dialogRef.current?.showModal(); }, []);
+  return <dialog ref={dialogRef} aria-labelledby="gia-structure-title" className="m-auto max-h-[90dvh] w-[min(42rem,calc(100%-2rem))] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/50 sm:p-6" onCancel={(event) => { if (busy) event.preventDefault(); else onClose(); }}>
+    <header className="mb-4 flex items-start justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold" id="gia-structure-title">{tr("Структура теста")}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{source.title}</p></div><Button aria-label={tr("Закрыть")} disabled={busy} onClick={onClose} size="icon" type="button" variant="outline"><X aria-hidden="true" className="size-4" /></Button></header>
+    {error && <p className="mb-3 text-sm text-red-700" role="alert">{tr(error)}</p>}
+    <TestStructureEditor source={source} busy={busy} onSave={onSave} />
+  </dialog>;
 }
 const MemoTestCatalog = memo(TestCatalog);
 
 function ArchiveManager({ tests, sessions, busy, onRestoreTest, onRestoreSession }: { tests: TestSummary[]; sessions: TestSession[]; busy: boolean; onRestoreTest: (test: TestSummary) => void; onRestoreSession: (session: TestSession) => void }) {
+  const { tr } = useTestingLanguage();
   const [section, setSection] = useState<"tests" | "sessions">("tests");
   const isTests = section === "tests";
-  return <section aria-label="Архив тестов и сессий" className="space-y-4">
+  return <section aria-label={tr("Архив тестов и сессий")} className="space-y-4">
     <header className="flex flex-wrap items-end justify-between gap-3">
-      <div><h2 className="m-0 text-lg font-semibold text-slate-900">Архив</h2><p className="mb-0 mt-1 text-sm text-slate-500">Архивированные материалы можно восстановить.</p></div>
-      <div aria-label="Содержимое архива" className="flex w-fit gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist">
-        <TabButton active={isTests} onClick={() => setSection("tests")}>Тесты · {tests.length}</TabButton>
-        <TabButton active={!isTests} onClick={() => setSection("sessions")}>Сессии · {sessions.length}</TabButton>
+      <div><h2 className="m-0 text-lg font-semibold text-slate-900">{tr("Архив")}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{tr("Архивированные материалы можно восстановить.")}</p></div>
+      <div aria-label={tr("Содержимое архива")} className="flex w-fit gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist">
+        <TabButton active={isTests} onClick={() => setSection("tests")}>{tr("Тесты ·")} {tests.length}</TabButton>
+        <TabButton active={!isTests} onClick={() => setSection("sessions")}>{tr("Сессии ·")} {sessions.length}</TabButton>
       </div>
     </header>
     {isTests ? tests.length === 0
-      ? <EmptyPanel title="Архивных тестов нет" description="Архивированные тесты появятся здесь." />
+      ? <EmptyPanel title={tr("Архивных тестов нет")} description={tr("Архивированные тесты появятся здесь.")} />
       : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{tests.map((test) => <Card className="gap-3 p-4" key={test.id.toString()}>
-        <div className="flex items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700"><ArchiveIcon aria-hidden="true" className="size-4" /></span><div className="min-w-0 flex-1"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{test.title}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{testCategoryTitle(test.type, test.examKind)} · {questionCountTitle(test.questionCount)}</p></div></div>
-        <Button className="w-full" type="button" variant="outline" disabled={busy} onClick={() => onRestoreTest(test)}><RotateCcw aria-hidden="true" className="size-4" />Восстановить тест</Button>
+        <div className="flex items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700"><ArchiveIcon aria-hidden="true" className="size-4" /></span><div className="min-w-0 flex-1"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{test.title}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr(testCategoryTitle(test.type, test.examKind))} · {tr(questionCountTitle(test.questionCount))}</p></div></div>
+        <Button className="w-full" type="button" variant="outline" disabled={busy} onClick={() => onRestoreTest(test)}><RotateCcw aria-hidden="true" className="size-4" />{tr("Восстановить тест")}</Button>
       </Card>)}</div>
       : sessions.length === 0
-        ? <EmptyPanel title="Архивных сессий нет" description="Архивированные сессии появятся здесь." />
+        ? <EmptyPanel title={tr("Архивных сессий нет")} description={tr("Архивированные сессии появятся здесь.")} />
         : <div className="space-y-2">{sessions.map((session) => <Card className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:px-4" key={session.id.toString()}>
-          <div className="flex min-w-0 items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600"><ArchiveIcon aria-hidden="true" className="size-4" /></span><div className="min-w-0"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{session.testTitle}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{testCategoryTitle(session.type, session.examKind)} · {formatSessionDateTime(session.createdAt)}</p></div></div>
-          <Button className="shrink-0" type="button" variant="outline" disabled={busy} onClick={() => onRestoreSession(session)}><RotateCcw aria-hidden="true" className="size-4" />Восстановить сессию</Button>
+          <div className="flex min-w-0 items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600"><ArchiveIcon aria-hidden="true" className="size-4" /></span><div className="min-w-0"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{session.testTitle}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr(testCategoryTitle(session.type, session.examKind))} · {formatSessionDateTime(session.createdAt)}</p></div></div>
+          <Button className="shrink-0" type="button" variant="outline" disabled={busy} onClick={() => onRestoreSession(session)}><RotateCcw aria-hidden="true" className="size-4" />{tr("Восстановить сессию")}</Button>
         </Card>)}</div>}
   </section>;
 }
 
 function ExamSectionCard({ title, description, count, countLabel = "тестов", onClick }: { title: string; description: string; count: number; countLabel?: "тестов" | "сессий"; onClick: () => void }) {
+  const { tr } = useTestingLanguage();
   return <button className="group flex min-h-20 items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-violet-300 hover:bg-violet-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600" onClick={onClick} type="button">
     <ClipboardCheck aria-hidden="true" className="size-4 shrink-0 text-violet-700" />
-    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-900">{title}</span><span className="mt-0.5 block text-xs text-slate-500">{description}</span></span>
-    <span className="shrink-0 text-xs text-slate-500">{countLabel === "сессий" ? sessionCountTitle(count) : `${count} тестов`}</span>
+    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-900">{tr(title)}</span><span className="mt-0.5 block text-xs text-slate-500">{tr(description)}</span></span>
+    <span className="shrink-0 text-xs text-slate-500">{countLabel === "сессий" ? tr(sessionCountTitle(count)) : tr(count + (count === 1 ? " тест" : " тестов"))}</span>
     <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-violet-700" />
   </button>;
 }
 
-function TestGroup({ title, description, tests, onIssue, onView, onEdit, onArchive, onCreate, headerTools, canIssueTests = true }: {
+function TestGroup({ title, description, tests, onIssue, onView, onEdit, onArchive, onCreate, createLabel = "Создать тест", emptyMessage, headerTools, canIssueTests = true, onConfigureStructure }: {
   title: string;
-  description: string;
+  description?: string;
   tests: TestSummary[];
   onIssue: (test: TestSummary) => void;
   onView: (test: TestSummary) => void;
   onEdit: (test: TestSummary) => void;
   onArchive: (test: TestSummary) => void;
   onCreate?: () => void;
+  createLabel?: string;
+  emptyMessage?: string;
   headerTools?: ReactNode;
   canIssueTests?: boolean;
+  onConfigureStructure?: (test: TestSummary) => void;
 }) {
+  const { tr } = useTestingLanguage();
   const header = <header className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0"><h3 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{title}</h3><p className="mb-0 mt-1 text-sm text-slate-500">{description}</p></div>
-      {onCreate && <Button className="h-9 shrink-0 gap-2 px-3 text-sm" onClick={onCreate}><Plus aria-hidden="true" className="size-4" />Создать тест</Button>}
+      <div className="min-w-0"><h3 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{tr(title)}</h3>{description && <p className="mb-0 mt-1 text-sm text-slate-500">{tr(description)}</p>}</div>
+      {onCreate && <Button className="h-9 shrink-0 gap-2 px-3 text-sm" onClick={onCreate}><Plus aria-hidden="true" className="size-4" />{tr(createLabel)}</Button>}
     </div>
     {headerTools && <div className="border-t border-slate-100 pt-3">{headerTools}</div>}
+    {tests.length === 0 && emptyMessage && <p className="m-0 border-t border-slate-100 pt-3 text-sm text-slate-500">{tr(emptyMessage)}</p>}
   </header>;
   const testCards = tests.length === 0
-    ? <p className="m-0 px-1 py-2 text-sm text-slate-500">В этом блоке пока нет тестов.</p>
-    : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{tests.map((test) => <MemoTestCard key={test.id.toString()} test={test} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} canIssueTest={canIssueTests} />)}</div>;
-  return <section aria-label={title} className="space-y-3">
+    ? emptyMessage ? null : <p className="m-0 px-1 py-2 text-sm text-slate-500">{tr("В этом блоке пока нет тестов.")}</p>
+    : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{tests.map((test) => <MemoTestCard key={test.id.toString()} test={test} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} canIssueTest={canIssueTests} onConfigureStructure={onConfigureStructure} />)}</div>;
+  return <section aria-label={tr(title)} className="space-y-3">
     <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">{header}</div>
     {testCards}
   </section>;
 }
-function GiaVariantGenerator({ sourceTests, busy, onGenerate }: { sourceTests: TestSummary[]; busy: boolean; onGenerate: (sourceTestId: bigint, variantCount: number, quotas: { section: string; questionCount: number }[]) => Promise<void> }) {
-  const [sourceTestId, setSourceTestId] = useState("");
+function TestStructureEditor({ source, busy, onSave }: { source: TestSummary; busy: boolean; onSave: (testId: bigint, quotas: { section: string; questionCount: number }[]) => Promise<void> }) {
+  const { tr } = useTestingLanguage();
   const [sourceTest, setSourceTest] = useState<Test | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [variantCount, setVariantCount] = useState(1);
   const [quotas, setQuotas] = useState<{ section: string; questionCount: number }[]>([]);
   const [sectionPage, setSectionPage] = useState(1);
   const [sectionPageSize, setSectionPageSize] = useState(10);
-  const sourceIdsKey = sourceTests.map((test) => test.id.toString()).join(",");
   const sectionPools = sourceTest ? sectionQuestionPools(sourceTest) : [];
   const poolKey = sectionPools.map((pool) => `${pool.section}:${pool.available}`).join("\u0000");
   const sectionPageCount = Math.max(1, Math.ceil(sectionPools.length / sectionPageSize));
@@ -774,84 +746,82 @@ function GiaVariantGenerator({ sourceTests, busy, onGenerate }: { sourceTests: T
   const totalQuestions = quotas.reduce((total, quota) => total + quota.questionCount, 0);
   const totalAvailable = sectionPools.reduce((total, pool) => total + pool.available, 0);
   const hasCompleteSections = sectionPools.length > 0 && sectionPools.every((pool) => pool.section.trim() !== "");
-  const selectedSummary = sourceTests.find((test) => test.id.toString() === sourceTestId);
-
-  useEffect(() => {
-    setSourceTestId((current) => sourceTests.some((test) => test.id.toString() === current) ? current : sourceTests[0]?.id.toString() ?? "");
-  }, [sourceIdsKey]);
 
   useEffect(() => {
     let cancelled = false;
     setSourceTest(null);
     setLoadError("");
-    if (!selectedSummary) return () => { cancelled = true; };
-    void fetchTest(selectedSummary.id).then((test) => { if (!cancelled) setSourceTest(test); }).catch((cause) => { if (!cancelled) setLoadError(errorMessage(cause)); });
+    void fetchTest(source.id).then((test) => { if (!cancelled) setSourceTest(test); }).catch((cause) => { if (!cancelled) setLoadError(errorMessage(cause)); });
     return () => { cancelled = true; };
-  }, [sourceTestId, sourceIdsKey]);
+  }, [source.id]);
 
   useEffect(() => {
     setSectionPage(1);
     if (!sourceTest) { setQuotas([]); return; }
-    setQuotas(initialSectionQuotaValues(sectionPools, undefined, totalAvailable));
+    const saved = sourceTest.giaSectionQuotas;
+    const target = saved.length ? saved.reduce((sum, quota) => sum + quota.questionCount, 0) : totalAvailable;
+    setQuotas(initialSectionQuotaValues(sectionPools, saved.length ? saved : undefined, target));
   }, [sourceTest?.id, poolKey]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!sourceTest || !hasCompleteSections || totalQuestions < 1 || totalQuestions > 500 || variantCount < 1 || variantCount > 50 || busy) return;
-    void onGenerate(sourceTest.id, variantCount, quotas.filter((quota) => quota.questionCount > 0));
+    if (!sourceTest || !hasCompleteSections || totalQuestions < 1 || busy) return;
+    void onSave(sourceTest.id, quotas.filter((quota) => quota.questionCount > 0));
   };
 
-  return <Card className="gap-3 border border-violet-200 bg-white p-3.5 shadow-sm sm:p-4">
-    <header><h3 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><Shuffle aria-hidden="true" className="size-4 text-violet-700" />Формирование вариантов ГИА</h3><p className="mb-0 mt-1 text-sm text-slate-500">Сначала сохраните варианты с выбранными разделами и числом вопросов. Затем выдайте каждый вариант отдельной сессией.</p></header>
-    {sourceTests.length === 0 ? <p className="m-0 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">Сначала создайте банк вопросов ГИА.</p> : <form className="space-y-3" onSubmit={submit}>
-      <div className="grid items-end gap-3 sm:grid-cols-[minmax(16rem,1fr)_10rem]">
-        <Field label="Банк вопросов"><select className={inputClass} value={sourceTestId} onChange={(event) => setSourceTestId(event.target.value)}>{sourceTests.map((test) => <option key={test.id.toString()} value={test.id.toString()}>{test.title}</option>)}</select></Field>
-        <Field label="Количество вариантов"><input className={inputClass} type="number" min={1} max={50} value={variantCount} onChange={(event) => setVariantCount(Math.max(1, Math.min(50, Number(event.target.value) || 1)))} /></Field>
-      </div>
-      {loadError && <p className="m-0 text-sm text-red-700" role="alert">{loadError}</p>}
-      {!loadError && !sourceTest && <p className="m-0 text-sm text-slate-500">Загружаю банк вопросов…</p>}
-      {sourceTest && !hasCompleteSections && <p className="m-0 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Перед формированием укажите раздел для каждого вопроса в банке.</p>}
+  return <form className="space-y-3" onSubmit={submit}>
+      {loadError && <p className="m-0 text-sm text-red-700" role="alert">{tr(loadError)}</p>}
+      {!loadError && !sourceTest && <p className="m-0 text-sm text-slate-500">{tr("Загружаю банк вопросов…")}</p>}
+      {sourceTest && !hasCompleteSections && <p className="m-0 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{tr("Укажите раздел для каждого вопроса в банке.")}</p>}
       {sourceTest && hasCompleteSections && <div className="space-y-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2"><h4 className="m-0 text-sm font-semibold text-slate-800">Вопросы из разделов на каждый вариант</h4><span className="text-xs font-medium text-slate-600">{totalQuestions} из {totalAvailable} вопросов</span></div>
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><h4 className="m-0 text-sm font-semibold text-slate-800">{tr("Количество вопросов по разделам")}</h4><span className="text-xs font-medium text-slate-600">{totalQuestions} {tr("из")} {totalAvailable} {tr("вопросов")}</span></div>
         <div className="overflow-x-auto rounded-lg border border-slate-200">
           <table className="w-full min-w-[28rem] border-collapse text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600"><tr><th className="px-3 py-2" scope="col">Раздел</th><th className="px-3 py-2 text-right" scope="col">В банке</th><th className="w-36 px-3 py-2" scope="col">В вариант</th></tr></thead>
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600"><tr><th className="px-3 py-2" scope="col">{tr("Раздел")}</th><th className="px-3 py-2 text-right" scope="col">{tr("В банке")}</th><th className="w-36 px-3 py-2" scope="col">{tr("В набор")}</th></tr></thead>
             <tbody>{visibleSectionPools.map((pool, pageIndex) => {
               const index = sectionPageOffset + pageIndex;
-              return <tr className="border-t border-slate-100" key={pool.section}><th className="px-3 py-2 font-medium text-slate-800" scope="row">{pool.label}</th><td className="px-3 py-2 text-right text-slate-500">{pool.available}</td><td className="px-3 py-2"><input aria-label={`Количество вопросов из раздела ${pool.label}`} className={`${inputClass} h-9 px-2.5 text-sm`} type="number" min={0} max={pool.available} value={quotas[index]?.questionCount ?? 0} onChange={(event) => { const count = Math.max(0, Math.min(pool.available, Number(event.target.value) || 0)); setQuotas((current) => current.map((quota, quotaIndex) => quotaIndex === index ? { ...quota, questionCount: count } : quota)); }} /></td></tr>;
+              return <tr className="border-t border-slate-100" key={pool.section}><th className="px-3 py-2 font-medium text-slate-800" scope="row">{pool.label}</th><td className="px-3 py-2 text-right text-slate-500">{pool.available}</td><td className="px-3 py-2"><input aria-label={tr`Количество вопросов из раздела ${pool.label}`} className={`${inputClass} h-9 px-2.5 text-sm`} type="number" min={0} max={pool.available} value={quotas[index]?.questionCount ?? 0} onChange={(event) => { const count = Math.max(0, Math.min(pool.available, Number(event.target.value) || 0)); setQuotas((current) => current.map((quota, quotaIndex) => quotaIndex === index ? { ...quota, questionCount: count } : quota)); }} /></td></tr>;
             })}</tbody>
           </table>
         </div>
-        {sectionPools.length > sectionPageSize && <Pagination page={currentSectionPage} pageCount={sectionPageCount} pageSize={sectionPageSize} totalItems={sectionPools.length} onPageChange={setSectionPage} onPageSizeChange={(size) => { setSectionPageSize(size); setSectionPage(1); }} />}
+        {sectionPools.length > sectionPageSize && <TestingPagination page={currentSectionPage} pageCount={sectionPageCount} pageSize={sectionPageSize} totalItems={sectionPools.length} onPageChange={setSectionPage} onPageSizeChange={(size) => { setSectionPageSize(size); setSectionPage(1); }} />}
       </div>}
-      <div className="flex justify-end border-t border-slate-100 pt-3"><Button className="gap-2 bg-violet-700 text-white hover:bg-violet-800" disabled={busy || !sourceTest || !hasCompleteSections || totalQuestions < 1 || totalQuestions > 500} type="submit"><Shuffle aria-hidden="true" className="size-4" />{busy ? "Формирую варианты…" : "Сформировать варианты"}</Button></div>
-    </form>}
-  </Card>;
+      <div className="flex justify-end border-t border-slate-100 pt-3"><Button className="gap-2 bg-violet-700 text-white hover:bg-violet-800" disabled={busy || !sourceTest || !hasCompleteSections || totalQuestions < 1} type="submit"><Shuffle aria-hidden="true" className="size-4" />{busy ? tr("Сохраняю…") : tr("Сохранить структуру")}</Button></div>
+    </form>;
 }
 
-function TestCard({ test, onIssue, onView, onEdit, onArchive, canIssueTest = true }: { test: TestSummary; onIssue: (test: TestSummary) => void; onView: (test: TestSummary) => void; onEdit: (test: TestSummary) => void; onArchive: (test: TestSummary) => void; canIssueTest?: boolean }) {
+function TestCard({ test, onIssue, onView, onEdit, onArchive, canIssueTest = true, onConfigureStructure }: { test: TestSummary; onIssue: (test: TestSummary) => void; onView: (test: TestSummary) => void; onEdit: (test: TestSummary) => void; onArchive: (test: TestSummary) => void; canIssueTest?: boolean; onConfigureStructure?: (test: TestSummary) => void }) {
+  const { tr } = useTestingLanguage();
   const metadataChipClass = "inline-flex min-w-0 max-w-full items-baseline rounded-full border px-2.5 py-1 text-xs font-medium";
   return <Card className="gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
     <header className="flex min-w-0 items-center gap-2.5">
       <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700"><ClipboardCheck aria-hidden="true" className="size-4" /></span>
       <h4 className="m-0 min-w-0 flex-1 break-words text-base font-semibold leading-5 text-slate-900">{test.title}</h4>
-      <CommonPopover items={[
-        { label: "Просмотр", icon: <Eye aria-hidden="true" className="size-4" />, onClick: () => onView(test) },
-        { label: "Редактировать", icon: <Pencil aria-hidden="true" className="size-4" />, onClick: () => onEdit(test) },
-        ...(canIssueTest ? [{ label: "Выдать", icon: <UsersRound aria-hidden="true" className="size-4" />, onClick: () => onIssue(test) }] : []),
-        { label: "В архив", icon: <ArchiveIcon aria-hidden="true" className="size-4" />, onClick: () => onArchive(test) },
+      <CommonPopover triggerLabel={tr("Действия")} items={[
+        { label: tr("Просмотр"), icon: <Eye aria-hidden="true" className="size-4" />, onClick: () => onView(test) },
+        { label: tr("Редактировать"), icon: <Pencil aria-hidden="true" className="size-4" />, onClick: () => onEdit(test) },
+        ...(onConfigureStructure && test.variantSourceTestId === 0n ? [{ label: tr("Настроить структуру теста"), icon: <Shuffle aria-hidden="true" className="size-4" />, onClick: () => onConfigureStructure(test) }] : []),
+        ...((canIssueTest && (test.variantSourceTestId > 0n || test.giaSectionQuotas.length > 0)) ? [{ label: tr("Выдать"), icon: <UsersRound aria-hidden="true" className="size-4" />, onClick: () => onIssue(test) }] : []),
+        { label: tr("В архив"), icon: <ArchiveIcon aria-hidden="true" className="size-4" />, onClick: () => onArchive(test) },
       ]} />
     </header>
-    <div aria-label={test.examKind === ExamKind.GIA ? "Специальность и курс" : "Дисциплина, курс и факультет"} className="flex flex-wrap gap-1.5">
-      <span className={`${metadataChipClass} border-violet-200 bg-violet-50/80 text-violet-900`}><span className="min-w-0 break-words">{disciplineTitle(test.discipline, test.subject)}</span></span>
-      <span className={`${metadataChipClass} border-blue-200 bg-blue-50/80 text-blue-900`}>{educationCourseTitle(test.course)}</span>
-      {test.examKind !== ExamKind.GIA && <span className={`${metadataChipClass} border-emerald-200 bg-emerald-50/80 text-emerald-950`}><span className="min-w-0 break-words">{educationFacultyOptionLabels[test.faculty] ?? "Факультет не указан"}</span></span>}
+    <div aria-label={test.examKind === ExamKind.GIA ? tr("Специальность и курс") : tr("Дисциплина, курс и факультет")} className="flex flex-wrap gap-1.5">
+      <span className={`${metadataChipClass} border-violet-200 bg-violet-50/80 text-violet-900`}><span className="min-w-0 break-words">{tr(disciplineTitle(test.discipline, test.subject))}</span></span>
+      <span className={`${metadataChipClass} border-blue-200 bg-blue-50/80 text-blue-900`}>{tr(educationCourseTitle(test.course))}</span>
+      {test.examKind !== ExamKind.GIA && <span className={`${metadataChipClass} border-emerald-200 bg-emerald-50/80 text-emerald-950`}><span className="min-w-0 break-words">{tr(educationFacultyOptionLabels[test.faculty] ?? "Факультет не указан")}</span></span>}
     </div>
-    <footer><span className="inline-flex rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">{questionCountTitle(test.questionCount)}</span></footer>
+    <footer className="flex flex-wrap items-start gap-2"><span className="inline-flex rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">{tr(questionCountTitle(test.questionCount))}</span>
+      {onConfigureStructure && test.variantSourceTestId === 0n && <span className="rounded-md bg-violet-50 px-2 py-1 text-xs font-medium text-violet-800">{test.giaSectionQuotas.length ? tr`Структура · ${tr(questionCountTitle(test.giaSectionQuotas.reduce((sum, quota) => sum + quota.questionCount, 0)))}` : tr("Структура не настроена")}</span>}
+    </footer>
+    {test.giaSectionQuotas.length > 0 && <div className="space-y-1.5 border-t border-slate-100 pt-2" aria-label={tr("Распределение вопросов")}>
+      <div className="flex flex-wrap gap-1.5">{test.giaSectionQuotas.slice(0, 3).map((quota, index) => <span key={quota.section} className={`rounded-md px-2 py-1 text-xs font-medium ${["bg-fuchsia-50 text-fuchsia-800 ring-1 ring-fuchsia-200", "bg-violet-50 text-violet-800 ring-1 ring-violet-200", "bg-blue-50 text-blue-800 ring-1 ring-blue-200"][index % 3]}`}>{quota.section} · {tr(questionCountTitle(quota.questionCount))}</span>)}</div>
+      {test.giaSectionQuotas.length > 3 && <details className="text-xs text-slate-600"><summary className="cursor-pointer text-violet-700">{tr("Все разделы")}</summary><div className="mt-1.5 flex flex-wrap gap-1.5">{test.giaSectionQuotas.slice(3).map((quota, index) => <span key={quota.section} className={`rounded-md px-2 py-1 font-medium ${["bg-fuchsia-50 text-fuchsia-800 ring-1 ring-fuchsia-200", "bg-violet-50 text-violet-800 ring-1 ring-violet-200", "bg-blue-50 text-blue-800 ring-1 ring-blue-200"][index % 3]}`}>{quota.section} · {tr(questionCountTitle(quota.questionCount))}</span>)}</div></details>}
+    </div>}
   </Card>;
 }
 const MemoTestCard = memo(TestCard);
 function TestDetails({ test, onBack, onEdit }: { test: Test; onBack: () => void; onEdit: () => void }) {
+  const { tr } = useTestingLanguage();
   const downloadUserDocument = useUserProvider((state) => state.downloadUserDocument);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
@@ -872,36 +842,36 @@ function TestDetails({ test, onBack, onEdit }: { test: Test; onBack: () => void;
       <div className="flex min-w-0 items-start gap-2.5">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700"><ClipboardCheck aria-hidden="true" className="size-4" /></span>
         <div className="min-w-0">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-violet-700">{testCategoryTitle(test.type, test.examKind)}</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-violet-700">{tr(testCategoryTitle(test.type, test.examKind))}</span>
           <h2 className="m-0 mt-0.5 break-words text-lg font-semibold leading-5 text-slate-900">{test.title}</h2>
-          <p className="mb-0 mt-0.5 text-xs text-slate-500">Банк тестов · {questionCountTitle(test.questions.length)}</p>
+          <p className="mb-0 mt-0.5 text-xs text-slate-500">{tr("Банк тестов ·")} {tr(questionCountTitle(test.questions.length))}</p>
         </div>
       </div>
-      <CommonPopover items={[
-        { label: "К банку", icon: <ArrowLeft aria-hidden="true" className="size-4" />, onClick: onBack },
-        { label: exporting ? "Формирую документ…" : "Экспорт теста с ответами", icon: <Download aria-hidden="true" className="size-4" />, disabled: exporting, onClick: () => { void exportTest(); } },
-        { label: "Редактировать", icon: <Pencil aria-hidden="true" className="size-4" />, onClick: onEdit },
+      <CommonPopover triggerLabel={tr("Действия")} items={[
+        { label: tr("К банку"), icon: <ArrowLeft aria-hidden="true" className="size-4" />, onClick: onBack },
+        { label: exporting ? tr("Формирую документ…") : tr("Экспорт теста с ответами"), icon: <Download aria-hidden="true" className="size-4" />, disabled: exporting, onClick: () => { void exportTest(); } },
+        { label: tr("Редактировать"), icon: <Pencil aria-hidden="true" className="size-4" />, onClick: onEdit },
       ]} />
     </header>
-    {exportError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{exportError}</p>}
+    {exportError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{tr(exportError)}</p>}
 
-    <section className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-y border-slate-100 py-2 text-xs" aria-label="Параметры теста">
-      <TestDetailChip label={test.examKind === ExamKind.GIA ? "Специальность" : "Дисциплина"} value={disciplineTitle(test.discipline, test.subject)} />
-      {test.examKind !== ExamKind.GIA && <TestDetailChip label="Факультет" value={educationFacultyOptionLabels[test.faculty] ?? "Факультет не указан"} />}
-      <TestDetailChip label="Курс" value={educationCourseTitle(test.course)} />
+    <section className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-y border-slate-100 py-2 text-xs" aria-label={tr("Параметры теста")}>
+      <TestDetailChip label={test.examKind === ExamKind.GIA ? tr("Специальность") : tr("Дисциплина")} value={disciplineTitle(test.discipline, test.subject)} />
+      {test.examKind !== ExamKind.GIA && <TestDetailChip label={tr("Факультет")} value={tr(educationFacultyOptionLabels[test.faculty] ?? "Факультет не указан")} />}
+      <TestDetailChip label={tr("Курс")} value={educationCourseTitle(test.course)} />
     </section>
 
-    <section className="space-y-1" aria-label="Пороги оценок">
-      <h3 className="m-0 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Пороги оценок</h3>
+    <section className="space-y-1" aria-label={tr("Пороги оценок")}>
+      <h3 className="m-0 text-[10px] font-semibold uppercase tracking-wide text-slate-500">{tr("Пороги оценок")}</h3>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
-        <GradeThreshold label="Отлично" value={test.excellentFromPercent} tone="emerald" />
-        <GradeThreshold label="Хорошо" value={test.goodFromPercent} tone="blue" />
-        <GradeThreshold label="Удовлетворительно" value={test.satisfactoryFromPercent} tone="amber" />
+        <GradeThreshold label={tr("Отлично")} value={test.excellentFromPercent} tone="emerald" />
+        <GradeThreshold label={tr("Хорошо")} value={test.goodFromPercent} tone="blue" />
+        <GradeThreshold label={tr("Удовлетворительно")} value={test.satisfactoryFromPercent} tone="amber" />
       </div>
     </section>
 
-    <section className="space-y-2" aria-label="Вопросы теста">
-      <div className="flex items-center justify-between gap-2"><h3 className="m-0 text-sm font-semibold text-slate-900">Вопросы</h3><span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">{questionCountTitle(test.questions.length)}</span></div>
+    <section className="space-y-2" aria-label={tr("Вопросы теста")}>
+      <div className="flex items-center justify-between gap-2"><h3 className="m-0 text-sm font-semibold text-slate-900">{tr("Вопросы")}</h3><span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">{tr(questionCountTitle(test.questions.length))}</span></div>
       <div className="space-y-2">
         {test.questions.map((question, index) => <article key={question.id.toString()} className="border-b border-slate-100 py-2.5 last:border-0">
           <div className="flex min-w-0 items-start gap-2"><span className="grid size-7 shrink-0 place-items-center rounded-lg bg-violet-100 text-xs font-semibold text-violet-800 ring-1 ring-inset ring-violet-200">{questionNumber(index, test.examKind === ExamKind.GIA)}</span><div className="min-w-0 flex-1"><h4 className="m-0 break-words pt-0.5 text-sm font-semibold leading-5 text-slate-900">{question.prompt}</h4>{question.section.trim() && <span className="mt-1 inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-medium text-violet-700">{question.section}</span>}</div></div>
@@ -909,7 +879,7 @@ function TestDetails({ test, onBack, onEdit }: { test: Test; onBack: () => void;
             {question.options.map((option, optionIndex) => <li key={option.id.toString()} className={`flex min-h-9 min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-sm ${option.isCorrect ? "bg-emerald-50/70 text-emerald-900" : "bg-slate-50 text-slate-700"}`}>
               <span className={`grid size-6 shrink-0 place-items-center rounded-md text-[10px] font-semibold ${option.isCorrect ? "bg-white text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{optionIndex + 1}</span>
               <span className="min-w-0 flex-1 break-words">{option.text}</span>
-              {option.isCorrect && <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-emerald-700"><CheckCircle2 aria-hidden="true" className="size-3" />Верный ответ</span>}
+              {option.isCorrect && <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-emerald-700"><CheckCircle2 aria-hidden="true" className="size-3" />{tr("Верный ответ")}</span>}
             </li>)}
           </ul>
         </article>)}
@@ -920,16 +890,18 @@ function TestDetails({ test, onBack, onEdit }: { test: Test; onBack: () => void;
 const MemoTestDetails = memo(TestDetails);
 
 function TestDetailChip({ label, value }: { label: string; value: string }) {
-  return <p className="m-0 min-w-0 break-words text-xs"><span className="text-slate-500">{label}:</span> <span className="font-medium text-slate-800">{value}</span></p>;
+  const { tr } = useTestingLanguage();
+  return <p className="m-0 min-w-0 break-words text-xs"><span className="text-slate-500">{label}:</span> <span className="font-medium text-slate-800">{tr(value)}</span></p>;
 }
 
 function GradeThreshold({ label, value, tone }: { label: string; value: number; tone: "emerald" | "blue" | "amber" }) {
+  const { tr } = useTestingLanguage();
   const styles = {
     emerald: "text-emerald-700",
     blue: "text-blue-700",
     amber: "text-amber-700",
   };
-  return <span className={`text-xs font-medium ${styles[tone]}`}>{label} от {value}%</span>;
+  return <span className={`text-xs font-medium ${styles[tone]}`}>{label} {tr("от")} {value}%</span>;
 }
 
 function testRequiresSingleAnswer(type?: TestType, examKind?: ExamKind) {
@@ -937,6 +909,7 @@ function testRequiresSingleAnswer(type?: TestType, examKind?: ExamKind) {
 }
 
 function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { category: TestCategory; initialTest?: Test; busy: boolean; onCancel: () => void; onCreate: (input: TestDraft) => Promise<void> }) {
+  const { tr } = useTestingLanguage();
   const isGia = category.type === TestType.EXAM && category.examKind === ExamKind.GIA;
   const singleCorrectAnswer = testRequiresSingleAnswer(category.type, category.examKind);
   const [title, setTitle] = useState(() => initialTest?.title ?? "");
@@ -1053,7 +1026,7 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
     if (!section) return;
     const sectionQuestions = questions.filter((question) => question.sectionId === sectionId);
     const hasContent = sectionQuestions.some((question) => question.prompt.trim() || question.imageFileIds.length > 0 || question.imagePreviews.length > 0 || question.options.some((option) => option.text.trim()));
-    if (hasContent && !window.confirm(`Удалить раздел «${section.title.trim() || "Без названия"}» и его вопросы?`)) return;
+    if (hasContent && !window.confirm(tr`Удалить раздел «${section.title.trim() || tr("Без названия")}» и его вопросы?`)) return;
     setSections((current) => current.filter((section) => section.id !== sectionId));
     setSectionPage((page) => Math.min(page, Math.max(1, Math.ceil((sections.length - 1) / sectionPageSize))));
     setQuestions((current) => current.filter((question) => question.sectionId !== sectionId));
@@ -1185,85 +1158,85 @@ function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { cate
   return <Card className="w-full p-3.5 sm:p-4">
     <form className="space-y-4" onSubmit={submit}>
       <header className="flex items-start justify-between gap-3">
-        <div><h2 className="m-0 text-lg font-semibold text-slate-900">{initialTest ? "Редактирование теста" : category.type === TestType.CURRENT ? "Новый тест текущего контроля" : `Новый экзаменационный тест · ${examKindTitle(category.examKind)}`}</h2></div>
-        <Button aria-label="Назад к выбору теста" className="shrink-0 gap-2" type="button" variant="outline" onClick={onCancel}><ArrowLeft aria-hidden="true" className="size-4" />Назад</Button>
+        <div><h2 className="m-0 text-lg font-semibold text-slate-900">{initialTest ? tr("Редактирование теста") : category.type === TestType.CURRENT ? tr("Новый тест текущего контроля") : tr`Новый экзаменационный тест · ${tr(examKindTitle(category.examKind))}`}</h2></div>
+        <Button aria-label={tr("Назад к выбору теста")} className="shrink-0 gap-2" type="button" variant="outline" onClick={onCancel}><ArrowLeft aria-hidden="true" className="size-4" />{tr("Назад")}</Button>
       </header>
       <div className={`grid gap-3 ${isGia ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"}`}>
-        <Field label="Название"><input className={inputClass} required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} placeholder={isGia ? "Например, ГИА: Педиатрия" : "Например, Анатомия: контрольная работа"} /></Field>
-        {isGia ? <Field label="Специальность"><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">Выберите специальность</option>{educationSpecialtyOptions.map((item) => <option key={item.facultyCode} value={item.facultyCode}>{item.label}</option>)}</select></Field> : <Field label="Факультет"><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">Выберите факультет</option>{educationFacultyOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></Field>}
-        <Field label="Курс"><select className={inputClass} required disabled={faculty === ""} value={course} onChange={(event) => { const nextCourse = event.target.value === "" ? "" : Number(event.target.value) as UserStudentCourse; setCourse(nextCourse); if (subject && !educationDisciplineCatalog.some((entry) => entry.facultyCode === faculty && entry.course === nextCourse && entry.subject === subject)) setSubject(""); }}><option value="">Выберите курс</option>{(faculty === "" ? [] : educationCoursesByFaculty[faculty] ?? []).map((value) => <option key={value} value={value}>{educationCourseTitle(value)}</option>)}</select></Field>
-        {!isGia && <Field label="Дисциплина"><select className={inputClass} required disabled={faculty === "" || course === ""} value={subject} onChange={(event) => setSubject(event.target.value)}><option value="">{faculty === "" ? "Сначала выберите факультет" : course === "" ? "Сначала выберите курс" : "Выберите дисциплину"}</option>{disciplineOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></Field>}
+        <Field label={tr("Название")}><input className={inputClass} required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} placeholder={isGia ? tr("Например, ГИА: Педиатрия") : tr("Например, Анатомия: контрольная работа")} /></Field>
+        {isGia ? <Field label={tr("Специальность")}><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">{tr("Выберите специальность")}</option>{educationSpecialtyOptions.map((item) => <option key={item.facultyCode} value={item.facultyCode}>{tr(item.label)}</option>)}</select></Field> : <Field label={tr("Факультет")}><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">{tr("Выберите факультет")}</option>{educationFacultyOptions.map((item) => <option key={item.value} value={item.value}>{tr(item.label)}</option>)}</select></Field>}
+        <Field label={tr("Курс")}><select className={inputClass} required disabled={faculty === ""} value={course} onChange={(event) => { const nextCourse = event.target.value === "" ? "" : Number(event.target.value) as UserStudentCourse; setCourse(nextCourse); if (subject && !educationDisciplineCatalog.some((entry) => entry.facultyCode === faculty && entry.course === nextCourse && entry.subject === subject)) setSubject(""); }}><option value="">{tr("Выберите курс")}</option>{(faculty === "" ? [] : educationCoursesByFaculty[faculty] ?? []).map((value) => <option key={value} value={value}>{tr(educationCourseTitle(value))}</option>)}</select></Field>
+        {!isGia && <Field label={tr("Дисциплина")}><select className={inputClass} required disabled={faculty === "" || course === ""} value={subject} onChange={(event) => setSubject(event.target.value)}><option value="">{faculty === "" ? tr("Сначала выберите факультет") : course === "" ? tr("Сначала выберите курс") : tr("Выберите дисциплину")}</option>{disciplineOptions.map((value) => <option key={value} value={value}>{tr(value)}</option>)}</select></Field>}
       </div>
       <section className="space-y-2 border-t border-slate-100 pt-3">
-        <header><h3 className="m-0 text-sm font-semibold text-slate-800">Пороги оценок</h3><p className="mb-0 mt-1 text-xs text-slate-500">Минимальный процент правильных ответов для каждой оценки.</p></header>
+        <header><h3 className="m-0 text-sm font-semibold text-slate-800">{tr("Пороги оценок")}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr("Минимальный процент правильных ответов для каждой оценки.")}</p></header>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Отлично, от %"><input className={inputClass} type="number" min={1} max={100} required value={excellentFromPercent} onChange={(event) => setExcellentFromPercent(Number(event.target.value))} /></Field>
-          <Field label="Хорошо, от %"><input className={inputClass} type="number" min={1} max={100} required value={goodFromPercent} onChange={(event) => setGoodFromPercent(Number(event.target.value))} /></Field>
-          <Field label="Удовлетворительно, от %"><input className={inputClass} type="number" min={1} max={100} required value={satisfactoryFromPercent} onChange={(event) => setSatisfactoryFromPercent(Number(event.target.value))} /></Field>
+          <Field label={tr("Отлично, от %")}><input className={inputClass} type="number" min={1} max={100} required value={excellentFromPercent} onChange={(event) => setExcellentFromPercent(Number(event.target.value))} /></Field>
+          <Field label={tr("Хорошо, от %")}><input className={inputClass} type="number" min={1} max={100} required value={goodFromPercent} onChange={(event) => setGoodFromPercent(Number(event.target.value))} /></Field>
+          <Field label={tr("Удовлетворительно, от %")}><input className={inputClass} type="number" min={1} max={100} required value={satisfactoryFromPercent} onChange={(event) => setSatisfactoryFromPercent(Number(event.target.value))} /></Field>
         </div>
-        {gradeError && <p className="m-0 text-sm text-red-700" role="alert">{gradeError}</p>}
+        {gradeError && <p className="m-0 text-sm text-red-700" role="alert">{tr(gradeError)}</p>}
       </section>
-      <section className="space-y-4" aria-label={builderTab === "questions" && activeSection ? `Вопросы раздела ${activeSectionTitle}` : "Разделы теста"}>
-        <div aria-label="Разделы банка" className="flex w-fit flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1" role="tablist">
-          <TabButton active={builderTab === "sections"} onClick={() => { setBuilderTab("sections"); setActiveSectionId(null); }}>Разделы</TabButton>
-          <TabButton active={builderTab === "questions"} disabled={!activeSectionId} onClick={() => { if (activeSectionId) openSection(activeSectionId); }}>Вопросы</TabButton>
+      <section className="space-y-4" aria-label={builderTab === "questions" && activeSection ? tr`Вопросы раздела ${activeSectionTitle}` : tr("Разделы теста")}>
+        <div aria-label={tr("Разделы банка")} className="flex w-fit flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1" role="tablist">
+          <TabButton active={builderTab === "sections"} onClick={() => { setBuilderTab("sections"); setActiveSectionId(null); }}>{tr("Разделы")}</TabButton>
+          <TabButton active={builderTab === "questions"} disabled={!activeSectionId} onClick={() => { if (activeSectionId) openSection(activeSectionId); }}>{tr("Вопросы")}</TabButton>
         </div>
         {builderTab !== "questions" || !activeSection ? <>
           <header className="flex flex-wrap items-center justify-between gap-3">
-            <div><h3 className="m-0 text-sm font-semibold text-slate-800">{category.examKind === ExamKind.GIA ? "Структура ГИА" : "Разделы теста"}</h3><p className="mb-0 mt-1 text-xs text-slate-500">Откройте раздел, чтобы добавить в него вопросы и ответы.</p></div>
+            <div><h3 className="m-0 text-sm font-semibold text-slate-800">{category.examKind === ExamKind.GIA ? tr("Структура ГИА") : tr("Разделы теста")}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr("Откройте раздел, чтобы добавить в него вопросы и ответы.")}</p></div>
             <div className="flex flex-wrap gap-2">
-              <Button className="h-9" type="button" variant="outline" onClick={addSection}><Plus className="size-4" />Добавить раздел</Button>
+              <Button className="h-9" type="button" variant="outline" onClick={addSection}><Plus className="size-4" />{tr("Добавить раздел")}</Button>
               <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 ${importBusy ? "pointer-events-none opacity-60" : ""}`}>
                 <input accept=".txt,.docx" className="sr-only" disabled={importBusy} onChange={(event) => void handleImportDocument(event)} type="file" />
-                <BookOpen aria-hidden="true" className="size-4" />{importBusy ? "Импортирую…" : "Импортировать документ"}
+                <BookOpen aria-hidden="true" className="size-4" />{importBusy ? tr("Импортирую…") : tr("Импортировать документ")}
               </label>
             </div>
           </header>
-          {importError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{importError}</p>}
-          {importedQuestionCount !== null && <p className="m-0 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800" role="status">Документ загружен: 1 тест, {questionCountTitle(importedQuestionCount)}.</p>}
-          {importWarnings.length > 0 && <div className="space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{importWarnings.map((warning, index) => <p className="m-0" key={index}>{warning}</p>)}</div>}
+          {importError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{tr(importError)}</p>}
+          {importedQuestionCount !== null && <p className="m-0 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800" role="status">{tr("Документ загружен: 1 тест,")} {tr(questionCountTitle(importedQuestionCount))}.</p>}
+          {importWarnings.length > 0 && <div className="space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{importWarnings.map((warning, index) => <p className="m-0" key={index}>{tr(warning)}</p>)}</div>}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {visibleSections.map((section) => {
               const questionCount = sectionQuestionCounts.get(section.id) ?? 0;
               const title = section.title.trim() || (sections.length === 1 ? "Раздел 1" : "Без раздела");
               return <button className="group flex min-h-24 items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-violet-300 hover:bg-violet-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600" key={section.id} onClick={() => openSection(section.id)} type="button">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700"><BookOpen aria-hidden="true" className="size-5" /></span>
-                <span className="min-w-0 flex-1"><span className="block font-semibold text-slate-900">{title}</span><span className="mt-0.5 block text-sm text-slate-500">{questionCountTitle(questionCount)}</span></span>
+                <span className="min-w-0 flex-1"><span className="block font-semibold text-slate-900">{title}</span><span className="mt-0.5 block text-sm text-slate-500">{tr(questionCountTitle(questionCount))}</span></span>
                 <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-violet-700" />
               </button>;
             })}
           </div>
-          {sections.length > sectionPageSize && <Pagination page={currentSectionPage} pageCount={sectionPageCount} pageSize={sectionPageSize} totalItems={sections.length} onPageChange={setSectionPage} onPageSizeChange={(size) => { setSectionPageSize(size); setSectionPage(1); }} />}
-          {sectionError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{sectionError}</p>}
+          {sections.length > sectionPageSize && <TestingPagination page={currentSectionPage} pageCount={sectionPageCount} pageSize={sectionPageSize} totalItems={sections.length} onPageChange={setSectionPage} onPageSizeChange={(size) => { setSectionPageSize(size); setSectionPage(1); }} />}
+          {sectionError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{tr(sectionError)}</p>}
         </> : <div className="space-y-4">
           <header className="flex flex-wrap items-end gap-3">
-            <Button className="h-10 shrink-0 gap-2 px-3 text-sm" type="button" variant="outline" onClick={() => { setActiveSectionId(null); setBuilderTab("sections"); }}><ChevronLeft aria-hidden="true" className="size-4" />К разделам</Button>
+            <Button className="h-10 shrink-0 gap-2 px-3 text-sm" type="button" variant="outline" onClick={() => { setActiveSectionId(null); setBuilderTab("sections"); }}><ChevronLeft aria-hidden="true" className="size-4" />{tr("К разделам")}</Button>
             <div className="min-w-[220px] flex-1 space-y-1">
-              <label className="flex items-center justify-between gap-3 text-xs font-medium text-slate-600" htmlFor={`section-title-${activeSection.id}`}><span>Название раздела</span><span className="shrink-0 text-[11px] font-normal text-slate-500">{questionCountTitle(activeSectionQuestions.length)}</span></label>
+              <label className="flex items-center justify-between gap-3 text-xs font-medium text-slate-600" htmlFor={`section-title-${activeSection.id}`}><span>{tr("Название раздела")}</span><span className="shrink-0 text-[11px] font-normal text-slate-500">{tr(questionCountTitle(activeSectionQuestions.length))}</span></label>
               <input aria-describedby={sectionNameError ? `section-title-error-${activeSection.id}` : undefined} aria-invalid={Boolean(sectionNameError)} className={`${inputClass} h-10 w-full text-sm font-semibold`} id={`section-title-${activeSection.id}`} maxLength={120} required value={activeSection.title} onChange={(event) => updateSectionTitle(activeSection.id, event.target.value)} />
             </div>
             <input ref={sectionImportInputRef} accept=".txt,.docx" className="sr-only" disabled={importBusy} onChange={(event) => void handleImportDocument(event, activeSection.id)} type="file" />
-            <div className="flex h-10 shrink-0 items-center"><CommonPopover items={[
-              { label: importBusy ? "Импортирую…" : "Импорт вопросов", icon: <BookOpen aria-hidden="true" className="size-4" />, disabled: importBusy, onClick: () => sectionImportInputRef.current?.click() },
-              { label: "Добавить вопрос", icon: <Plus aria-hidden="true" className="size-4" />, onClick: () => addQuestion(activeSection.id) },
-              { label: "Перемешать ответы раздела", icon: <Shuffle aria-hidden="true" className="size-4" />, disabled: !activeSectionQuestions.some((question) => question.options.length > 1), onClick: () => shuffleSectionOptions(activeSection.id) },
-              { label: "Удалить раздел", icon: <X aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: !canRemoveActiveSection, onClick: () => removeSection(activeSection.id) },
+            <div className="flex h-10 shrink-0 items-center"><CommonPopover triggerLabel={tr("Действия")} items={[
+              { label: importBusy ? tr("Импортирую…") : tr("Импорт вопросов"), icon: <BookOpen aria-hidden="true" className="size-4" />, disabled: importBusy, onClick: () => sectionImportInputRef.current?.click() },
+              { label: tr("Добавить вопрос"), icon: <Plus aria-hidden="true" className="size-4" />, onClick: () => addQuestion(activeSection.id) },
+              { label: tr("Перемешать ответы раздела"), icon: <Shuffle aria-hidden="true" className="size-4" />, disabled: !activeSectionQuestions.some((question) => question.options.length > 1), onClick: () => shuffleSectionOptions(activeSection.id) },
+              { label: tr("Удалить раздел"), icon: <X aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: !canRemoveActiveSection, onClick: () => removeSection(activeSection.id) },
             ]} /></div>
           </header>
-          {sectionNameError && <p className="m-0 text-sm text-red-700" id={`section-title-error-${activeSection.id}`} role="alert">{sectionNameError}</p>}
-          {importError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{importError}</p>}
-          {importedQuestionCount !== null && <p className="m-0 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800" role="status">Импортировано вопросов: {questionCountTitle(importedQuestionCount)}.</p>}
-          {importWarnings.length > 0 && <div className="space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{importWarnings.map((warning, index) => <p className="m-0" key={index}>{warning}</p>)}</div>}
-          {sectionError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{sectionError}</p>}
-          {activeSectionQuestions.length === 0 ? <p className="m-0 rounded-lg bg-white px-3 py-3 text-sm text-slate-500">В этом разделе пока нет вопросов. Добавьте первый вопрос.</p> : <div className="space-y-3">
+          {sectionNameError && <p className="m-0 text-sm text-red-700" id={`section-title-error-${activeSection.id}`} role="alert">{tr(sectionNameError)}</p>}
+          {importError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{tr(importError)}</p>}
+          {importedQuestionCount !== null && <p className="m-0 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800" role="status">{tr("Импортировано вопросов:")} {tr(questionCountTitle(importedQuestionCount))}.</p>}
+          {importWarnings.length > 0 && <div className="space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{importWarnings.map((warning, index) => <p className="m-0" key={index}>{tr(warning)}</p>)}</div>}
+          {sectionError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{tr(sectionError)}</p>}
+          {activeSectionQuestions.length === 0 ? <p className="m-0 rounded-lg bg-white px-3 py-3 text-sm text-slate-500">{tr("В этом разделе пока нет вопросов. Добавьте первый вопрос.")}</p> : <div className="space-y-3">
             {visibleQuestions.map((question, pageIndex) => <MemoTestQuestionEditor key={question.id} question={question} number={questionNumber(questionPageOffset + pageIndex, isGia)} singleAnswer={singleCorrectAnswer} canRemoveQuestion={questions.length > 1} onUpdateQuestion={updateQuestion} onToggleCorrect={toggleCorrect} onUpdateOption={updateOption} onRemoveOption={removeOption} onAddOption={addOption} onRemoveQuestion={handleRemoveQuestion} onUploadImage={uploadImage} onRemoveImage={(questionId, imageIndex) => updateQuestion(questionId, { imageFileIds: question.imageFileIds.filter((_, i) => i !== imageIndex), imagePreviews: question.imagePreviews.filter((_, i) => i !== imageIndex) })} />)}
           </div>}
-          {activeSectionQuestions.length > questionPageSize && <Pagination page={currentQuestionPage} pageCount={questionPageCount} pageSize={questionPageSize} totalItems={activeSectionQuestions.length} onPageChange={setQuestionPage} onPageSizeChange={(size) => { setQuestionPageSize(size); setQuestionPage(1); }} />}
+          {activeSectionQuestions.length > questionPageSize && <TestingPagination page={currentQuestionPage} pageCount={questionPageCount} pageSize={questionPageSize} totalItems={activeSectionQuestions.length} onPageChange={setQuestionPage} onPageSizeChange={(size) => { setQuestionPageSize(size); setQuestionPage(1); }} />}
         </div>}
       </section>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
-        <span className="text-sm text-slate-500">Всего вопросов: {questionCountTitle(questions.length)}</span>
-        <div className="flex gap-2"><Button type="button" variant="outline" onClick={onCancel}>Отмена</Button><Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy}>{busy ? "Сохраняю…" : initialTest ? "Сохранить изменения" : "Сохранить тест"}</Button></div>
+        <span className="text-sm text-slate-500">{tr("Всего вопросов:")} {tr(questionCountTitle(questions.length))}</span>
+        <div className="flex gap-2"><Button type="button" variant="outline" onClick={onCancel}>{tr("Отмена")}</Button><Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy}>{busy ? tr("Сохраняю…") : initialTest ? tr("Сохранить изменения") : tr("Сохранить тест")}</Button></div>
       </div>
     </form>
   </Card>;
@@ -1283,13 +1256,14 @@ const MemoTestQuestionEditor = memo(function TestQuestionEditor({ question, numb
   onUploadImage: (questionId: string, file: File) => Promise<void>;
   onRemoveImage: (questionId: string, imageIndex: number) => void;
 }) {
+  const { tr } = useTestingLanguage();
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imageError, setImageError] = useState("");
   return <article className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
-    <div className="mb-3 flex items-center justify-between gap-3"><h4 className="m-0 text-sm font-semibold text-slate-800">Вопрос {number}</h4><Button className="h-8 px-2 text-slate-500" variant="ghost" type="button" onClick={() => onRemoveQuestion(question.id)} disabled={!canRemoveQuestion}>Удалить</Button></div>
-    <Field label="Текст вопроса"><textarea className={`${inputClass} h-auto min-h-20 resize-y py-2`} required value={question.prompt} onChange={(event) => onUpdateQuestion(question.id, { prompt: event.target.value })} /></Field>
+    <div className="mb-3 flex items-center justify-between gap-3"><h4 className="m-0 text-sm font-semibold text-slate-800">{tr("Вопрос")} {number}</h4><Button className="h-8 px-2 text-slate-500" variant="ghost" type="button" onClick={() => onRemoveQuestion(question.id)} disabled={!canRemoveQuestion}>{tr("Удалить")}</Button></div>
+    <Field label={tr("Текст вопроса")}><textarea className={`${inputClass} h-auto min-h-20 resize-y py-2`} required value={question.prompt} onChange={(event) => onUpdateQuestion(question.id, { prompt: event.target.value })} /></Field>
     <div className="mt-3 space-y-2">
-      <label className="block text-xs font-medium text-slate-600">Фото к вопросу</label>
+      <label className="block text-xs font-medium text-slate-600">{tr("Фото к вопросу")}</label>
       <input accept="image/jpeg,image/png,image/gif,image/webp" className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blue-700" disabled={uploadingImage} onChange={async (event) => {
         const input = event.currentTarget;
         const file = input.files?.[0];
@@ -1298,19 +1272,19 @@ const MemoTestQuestionEditor = memo(function TestQuestionEditor({ question, numb
         setUploadingImage(true); setImageError("");
         try { await onUploadImage(question.id, file); } catch (cause) { setImageError(errorMessage(cause)); } finally { setUploadingImage(false); }
       }} type="file" />
-      {question.imageFileIds.length > 0 && <p className="m-0 text-xs text-slate-500">Сохранено в Files: {question.imageFileIds.length} фото</p>}
-      {question.imageFileIds.length > 0 && <div className="flex flex-wrap gap-2">{question.imageFileIds.map((id, index) => <div className="relative" key={id.toString()}>{question.imagePreviews[index] ? <img alt={`Иллюстрация к вопросу ${number}`} className="h-24 max-w-48 rounded-md border border-slate-200 object-contain" src={question.imagePreviews[index]} /> : <div className="grid h-24 min-w-32 place-items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-xs text-slate-500">Фото из Files</div>}<button aria-label="Удалить фото из вопроса" className="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-white text-slate-600 shadow ring-1 ring-slate-200" onClick={() => onRemoveImage(question.id, index)} type="button"><X className="size-3.5" /></button></div>)}</div>}
-      {imageError && <p className="m-0 text-xs text-red-700" role="alert">{imageError}</p>}
-      <p className="m-0 text-[11px] text-slate-500">JPEG, PNG, GIF или WebP, до 5 МиБ. Files проверит содержимое изображения.</p>
+      {question.imageFileIds.length > 0 && <p className="m-0 text-xs text-slate-500">{tr("Сохранено в Files:")} {question.imageFileIds.length} {tr("фото")}</p>}
+      {question.imageFileIds.length > 0 && <div className="flex flex-wrap gap-2">{question.imageFileIds.map((id, index) => <div className="relative" key={id.toString()}>{question.imagePreviews[index] ? <img alt={tr`Иллюстрация к вопросу ${number}`} className="h-24 max-w-48 rounded-md border border-slate-200 object-contain" src={question.imagePreviews[index]} /> : <div className="grid h-24 min-w-32 place-items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-xs text-slate-500">{tr("Фото из Files")}</div>}<button aria-label={tr("Удалить фото из вопроса")} className="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-white text-slate-600 shadow ring-1 ring-slate-200" onClick={() => onRemoveImage(question.id, index)} type="button"><X className="size-3.5" /></button></div>)}</div>}
+      {imageError && <p className="m-0 text-xs text-red-700" role="alert">{tr(imageError)}</p>}
+      <p className="m-0 text-[11px] text-slate-500">{tr("JPEG, PNG, GIF или WebP, до 5 МиБ. Files проверит содержимое изображения.")}</p>
     </div>
     <fieldset className="mt-4 space-y-2">
-      <legend className="sr-only">Варианты ответа</legend>
+      <legend className="sr-only">{tr("Варианты ответа")}</legend>
       {question.options.map((option, optionIndex) => <div className="flex items-center gap-2" key={optionIndex}>
-        <input aria-label={`Вариант ${optionIndex + 1} правильный`} checked={option.isCorrect} className="size-4 accent-blue-700" name={singleAnswer ? `correct-answer-${question.id}` : undefined} onChange={() => onToggleCorrect(question.id, optionIndex)} type={singleAnswer ? "radio" : "checkbox"} />
-        <input className={`${inputClass} flex-1`} required value={option.text} onChange={(event) => onUpdateOption(question.id, optionIndex, event.target.value)} placeholder={`Вариант ${optionIndex + 1}`} />
-        <Button aria-label={`Удалить вариант ${optionIndex + 1}`} className="size-8 p-0 text-slate-500" disabled={question.options.length <= 2} type="button" variant="ghost" onClick={() => onRemoveOption(question.id, optionIndex)}><X className="size-4" /></Button>
+        <input aria-label={tr`Вариант ${optionIndex + 1} правильный`} checked={option.isCorrect} className="size-4 accent-blue-700" name={singleAnswer ? `correct-answer-${question.id}` : undefined} onChange={() => onToggleCorrect(question.id, optionIndex)} type={singleAnswer ? "radio" : "checkbox"} />
+        <input className={`${inputClass} flex-1`} required value={option.text} onChange={(event) => onUpdateOption(question.id, optionIndex, event.target.value)} placeholder={tr`Вариант ${optionIndex + 1}`} />
+        <Button aria-label={tr`Удалить вариант ${optionIndex + 1}`} className="size-8 p-0 text-slate-500" disabled={question.options.length <= 2} type="button" variant="ghost" onClick={() => onRemoveOption(question.id, optionIndex)}><X className="size-4" /></Button>
       </div>)}
-      <Button className="h-8 px-2 text-blue-700" type="button" variant="ghost" onClick={() => onAddOption(question.id)}><Plus className="size-4" />Добавить вариант</Button>
+      <Button className="h-8 px-2 text-blue-700" type="button" variant="ghost" onClick={() => onAddOption(question.id)}><Plus className="size-4" />{tr("Добавить вариант")}</Button>
     </fieldset>
   </article>;
 });
@@ -1373,14 +1347,17 @@ function bytesToDataURL(mimeType: string, bytes: Uint8Array) {
   return `data:${mimeType || "application/octet-stream"};base64,${btoa(binary)}`;
 }
 
-function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue, onUpdate }: { test: TestSummary | Test; initialSession?: TestSession; busy: boolean; onCancel: () => void; onIssue: (test: Test, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[]) => Promise<void>; onUpdate?: (sessionId: bigint, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, status: SessionStatus, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[]) => Promise<void> }) {
+function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue, onUpdate }: { test: TestSummary | Test; initialSession?: TestSession; busy: boolean; onCancel: () => void; onIssue: (test: Test | TestSummary, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[], giaRandomPerStudent?: boolean) => Promise<void>; onUpdate?: (sessionId: bigint, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, status: SessionStatus, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[]) => Promise<void> }) {
+  const { tr } = useTestingLanguage();
   const listStudentGroups = useUserProvider((state) => state.listStudentGroups);
   const searchStudentProfiles = useUserProvider((state) => state.searchStudentProfiles);
   const isExam = test.type === TestType.EXAM;
-  const testQuestionCount = "questions" in test ? test.questions.length : test.questionCount;
+  const isGiaVariant = test.type === TestType.EXAM && test.examKind === ExamKind.GIA && test.variantSourceTestId > 0n;
+  const isStructured = test.variantSourceTestId === 0n && (initialSession ? initialSession.sectionQuotas.length > 0 && test.giaSectionQuotas.length > 0 : test.giaSectionQuotas.length > 0);
+  const [mixVariants, setMixVariants] = useState(initialSession?.giaRandomPerStudent ?? false);
+  const testQuestionCount = isStructured ? (initialSession?.questionCount ?? test.giaSectionQuotas.reduce((sum, quota) => sum + quota.questionCount, 0)) : "questions" in test ? test.questions.length : test.questionCount;
   const sectionPools = sectionQuestionPools(test);
-  const isGiaVariant = test.type === TestType.EXAM && test.examKind === ExamKind.GIA && "variantSourceTestId" in test && test.variantSourceTestId > 0n;
-  const sectionedTest = test.type === TestType.EXAM && test.examKind === ExamKind.GIA && !isGiaVariant && Boolean(initialSession) && sectionPools.some((pool) => pool.section !== "");
+  const sectionedTest = test.type === TestType.EXAM && test.examKind === ExamKind.GIA && !isGiaVariant && !isStructured && Boolean(initialSession) && sectionPools.some((pool) => pool.section !== "");
   const initialOpen = timestampDate(initialSession?.opensAt);
   const initialClose = timestampDate(initialSession?.closesAt);
   const [mode, setMode] = useState<SessionMode>(initialSession?.mode ?? (isExam ? SessionMode.SUPERVISED : SessionMode.SELF));
@@ -1390,7 +1367,7 @@ function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue, onUpd
   const [questionCount, setQuestionCount] = useState(initialSession?.questionCount ?? testQuestionCount);
   const [sectionQuotas, setSectionQuotas] = useState(() => sectionedTest ? initialSectionQuotaValues(sectionPools, initialSession?.sectionQuotas, initialSession?.questionCount ?? testQuestionCount) : []);
   const sectionQuotaTotal = sectionQuotas.reduce((total, quota) => total + quota.questionCount, 0);
-  const effectiveQuestionCount = sectionedTest ? sectionQuotaTotal : isGiaVariant ? testQuestionCount : questionCount;
+  const effectiveQuestionCount = sectionedTest ? sectionQuotaTotal : (isGiaVariant || isStructured) ? testQuestionCount : questionCount;
   const sectionQuotaInputs = sectionedTest ? sectionQuotas : [];
   const [showResult, setShowResult] = useState(() => isExam && (initialSession?.showResult ?? true));
   const [sessionDate, setSessionDate] = useState(initialHasWindow && initialOpen ? dateInputValue(initialOpen) : "");
@@ -1477,44 +1454,44 @@ function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue, onUpd
     if (initialSession && onUpdate) {
       void onUpdate(initialSession.id, mode, targetScope, targets, durationMinutes, effectiveQuestionCount, opensAt, closesAt, status, showResult, studentRecordBooks, sectionQuotaInputs);
     } else if ("questions" in test) {
-      void onIssue(test, mode, targetScope, targets, durationMinutes, effectiveQuestionCount, opensAt, closesAt, showResult, studentRecordBooks, sectionQuotaInputs);
+      void onIssue(test, mode, targetScope, targets, durationMinutes, effectiveQuestionCount, opensAt, closesAt, showResult, studentRecordBooks, sectionQuotaInputs, isStructured && mixVariants);
     }
   };
 
   return <Card className="w-full overflow-visible p-3.5 sm:p-4">
     <form className="space-y-4" onSubmit={submit}>
-      <header className="flex items-start justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold text-slate-900">{initialSession ? "Редактировать сессию" : "Выдать тестирование"}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{test.title} · {disciplineTitle(test.discipline, test.subject)} · {educationFacultyOptionLabels[test.faculty]} · {educationCourseTitle(test.course)}</p></div><Button aria-label="Назад к списку сессий" className="shrink-0 gap-2" type="button" variant="outline" onClick={onCancel}><ArrowLeft aria-hidden="true" className="size-4" />Назад</Button></header>
+      <header className="flex items-start justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold text-slate-900">{initialSession ? tr("Редактировать сессию") : tr("Выдать тестирование")}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{test.title} · {tr(disciplineTitle(test.discipline, test.subject))} · {tr(educationFacultyOptionLabels[test.faculty] ?? "Факультет не указан")} · {tr(educationCourseTitle(test.course))}</p></div><Button aria-label={tr("Назад к списку сессий")} className="shrink-0 gap-2" type="button" variant="outline" onClick={onCancel}><ArrowLeft aria-hidden="true" className="size-4" />{tr("Назад")}</Button></header>
 
-      <Field label="Кому назначить"><select className={inputClass} required value={targetScope} onChange={(event) => { setTargetScope(Number(event.target.value) as SessionScope); setSelectedGroups([]); setSelectedStudents([]); setStudentResults([]); setStudentSearchQuery(""); setStudentSearchGroup(""); setStudentSearchError(""); setSessionDate(""); setOpeningTime(""); setClosingTime(""); }}><option value={SessionScope.UNSPECIFIED}>Выберите аудиторию</option><option value={SessionScope.COURSE}>Всему курсу</option><option value={SessionScope.GROUPS}>Отдельным группам</option><option value={SessionScope.STUDENT}>Отдельным студентам</option></select></Field>
+      <Field label={tr("Кому назначить")}><select className={inputClass} required value={targetScope} onChange={(event) => { setTargetScope(Number(event.target.value) as SessionScope); setSelectedGroups([]); setSelectedStudents([]); setStudentResults([]); setStudentSearchQuery(""); setStudentSearchGroup(""); setStudentSearchError(""); setSessionDate(""); setOpeningTime(""); setClosingTime(""); }}><option value={SessionScope.UNSPECIFIED}>{tr("Выберите аудиторию")}</option><option value={SessionScope.COURSE}>{tr("Всему курсу")}</option><option value={SessionScope.GROUPS}>{tr("Отдельным группам")}</option><option value={SessionScope.STUDENT}>{tr("Отдельным студентам")}</option></select></Field>
 
       {targetScope === SessionScope.STUDENT && <section className="space-y-3 rounded-lg border border-slate-200 p-3">
         <div className="grid items-end gap-2 sm:grid-cols-[minmax(12rem,1fr)_minmax(12rem,1.3fr)_auto]">
-          <Field label="Группа"><select className={inputClass} value={studentSearchGroup} onChange={(event) => setStudentSearchGroup(event.target.value)}><option value="">Все группы курса</option>{availableGroups.map((group) => <option key={group} value={group}>{group}</option>)}</select></Field>
-          <Field label="Поиск по ФИО или зачётной книжке"><input autoComplete="off" className={inputClass} onChange={(event) => setStudentSearchQuery(event.target.value)} placeholder="Фамилия, имя или номер" value={studentSearchQuery} /></Field>
-          <Button className="shrink-0" disabled={studentSearchBusy || (!studentSearchQuery.trim() && !studentSearchGroup)} onClick={() => void searchStudents()} type="button" variant="outline">{studentSearchBusy ? "Ищу…" : "Найти"}</Button>
+          <Field label={tr("Группа")}><select className={inputClass} value={studentSearchGroup} onChange={(event) => setStudentSearchGroup(event.target.value)}><option value="">{tr("Все группы курса")}</option>{availableGroups.map((group) => <option key={group} value={group}>{group}</option>)}</select></Field>
+          <Field label={tr("Поиск по ФИО или зачётной книжке")}><input autoComplete="off" className={inputClass} onChange={(event) => setStudentSearchQuery(event.target.value)} placeholder={tr("Фамилия, имя или номер")} value={studentSearchQuery} /></Field>
+          <Button className="shrink-0" disabled={studentSearchBusy || (!studentSearchQuery.trim() && !studentSearchGroup)} onClick={() => void searchStudents()} type="button" variant="outline">{studentSearchBusy ? tr("Ищу…") : tr("Найти")}</Button>
         </div>
-        {groupsError && <p className="m-0 text-sm text-red-700" role="alert">{groupsError}</p>}
-        {studentSearchError && <p className="m-0 text-sm text-red-700" role="alert">{studentSearchError}</p>}
-        {selectedStudents.length > 0 && <div className="flex flex-wrap gap-1.5" aria-label="Выбранные студенты">
-          {selectedStudents.map((student) => <button className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-900 ring-1 ring-inset ring-emerald-200" key={student.userId.toString()} onClick={() => setSelectedStudents((current) => current.filter((item) => item.userId !== student.userId))} type="button" title="Убрать студента из списка">{student.fullName} · {student.recordBook} ×</button>)}
+        {groupsError && <p className="m-0 text-sm text-red-700" role="alert">{tr(groupsError)}</p>}
+        {studentSearchError && <p className="m-0 text-sm text-red-700" role="alert">{tr(studentSearchError)}</p>}
+        {selectedStudents.length > 0 && <div className="flex flex-wrap gap-1.5" aria-label={tr("Выбранные студенты")}>
+          {selectedStudents.map((student) => <button className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-900 ring-1 ring-inset ring-emerald-200" key={student.userId.toString()} onClick={() => setSelectedStudents((current) => current.filter((item) => item.userId !== student.userId))} type="button" title={tr("Убрать студента из списка")}>{student.fullName} · {student.recordBook} ×</button>)}
         </div>}
         {studentResults.length > 0 ? <div className="grid max-h-56 gap-1.5 overflow-y-auto sm:grid-cols-2">
           {studentResults.map((student) => {
             const selected = selectedStudents.some((item) => item.userId === student.userId);
             return <label className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${selected ? "border-emerald-200 bg-emerald-50" : "border-slate-200 bg-white"}`} key={student.userId.toString()}>
               <input checked={selected} className="mt-0.5 size-4 shrink-0 accent-blue-700" onChange={(event) => setSelectedStudents((current) => event.target.checked ? current.some((item) => item.userId === student.userId) ? current : [...current, student] : current.filter((item) => item.userId !== student.userId))} type="checkbox" />
-              <span className="min-w-0"><strong className="block font-medium text-slate-900">{student.fullName}</strong><span className="block text-xs text-slate-500">Зачётка {student.recordBook} · группа {student.groupCode}</span></span>
+              <span className="min-w-0"><strong className="block font-medium text-slate-900">{student.fullName}</strong><span className="block text-xs text-slate-500">{tr("Зачётка")} {student.recordBook} {tr("· группа")} {student.groupCode}</span></span>
             </label>;
           })}
-        </div> : !studentSearchBusy && (studentSearchQuery.trim() || studentSearchGroup) && !studentSearchError && <p className="m-0 text-sm text-slate-500">По заданным условиям студенты не найдены.</p>}
-        {groupsLoading && <p className="m-0 text-xs text-slate-500">Загружаю список групп…</p>}
+        </div> : !studentSearchBusy && (studentSearchQuery.trim() || studentSearchGroup) && !studentSearchError && <p className="m-0 text-sm text-slate-500">{tr("По заданным условиям студенты не найдены.")}</p>}
+        {groupsLoading && <p className="m-0 text-xs text-slate-500">{tr("Загружаю список групп…")}</p>}
       </section>}
 
       {targetScope === SessionScope.GROUPS && <section className="space-y-3 rounded-lg border border-slate-200 p-3">
-        <header className="flex flex-wrap items-center justify-between gap-2"><h3 className="m-0 text-sm font-semibold text-slate-800">Выберите группы</h3><span className="rounded-full bg-white px-2.5 py-1 text-xs text-slate-600">Выбрано: {selectedGroups.length}</span></header>
-        {groupsLoading ? <p className="m-0 text-sm text-slate-500">Загружаю группы из MDM…</p>
-          : groupsError ? <p className="m-0 text-sm text-red-700" role="alert">{groupsError}</p>
-            : availableGroups.length === 0 ? <p className="m-0 text-sm text-slate-500">Для этого факультета и курса группы не найдены.</p>
+        <header className="flex flex-wrap items-center justify-between gap-2"><h3 className="m-0 text-sm font-semibold text-slate-800">{tr("Выберите группы")}</h3><span className="rounded-full bg-white px-2.5 py-1 text-xs text-slate-600">{tr("Выбрано:")} {selectedGroups.length}</span></header>
+        {groupsLoading ? <p className="m-0 text-sm text-slate-500">{tr("Загружаю группы из MDM…")}</p>
+          : groupsError ? <p className="m-0 text-sm text-red-700" role="alert">{tr(groupsError)}</p>
+            : availableGroups.length === 0 ? <p className="m-0 text-sm text-slate-500">{tr("Для этого факультета и курса группы не найдены.")}</p>
               : <div className="grid max-h-56 gap-1.5 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
                 {availableGroups.map((group) => <label className="flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm text-slate-700" key={group}>
                   <input checked={selectedGroups.includes(group)} className="size-4 accent-blue-700" onChange={(event) => setSelectedGroups((current) => event.target.checked ? [...current, group] : current.filter((item) => item !== group))} type="checkbox" />
@@ -1524,30 +1501,40 @@ function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue, onUpd
       </section>}
 
       {validTargetSelection && !isExam && <section className="space-y-2.5" aria-labelledby="session-mode-title">
-        <div><h3 className="m-0 text-sm font-semibold text-slate-800" id="session-mode-title">Как проходит тестирование</h3><p className="mb-0 mt-1 text-xs text-slate-500">Выберите формат для студентов выбранной аудитории.</p></div>
+        <div><h3 className="m-0 text-sm font-semibold text-slate-800" id="session-mode-title">{tr("Как проходит тестирование")}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr("Выберите формат для студентов выбранной аудитории.")}</p></div>
         <div className="grid gap-2 sm:grid-cols-2">
           <button aria-pressed={mode === SessionMode.SELF} className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${mode === SessionMode.SELF ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:bg-slate-50"}`} onClick={() => changeMode(SessionMode.SELF)} type="button">
-            <span className="block text-sm font-semibold text-slate-900">Самостоятельно</span>
+            <span className="block text-sm font-semibold text-slate-900">{tr("Самостоятельно")}</span>
           </button>
           <button aria-pressed={mode === SessionMode.SUPERVISED} className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${mode === SessionMode.SUPERVISED ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:bg-slate-50"}`} onClick={() => changeMode(SessionMode.SUPERVISED)} type="button">
-            <span className="block text-sm font-semibold text-slate-900">Под контролем преподавателя</span><span className="mt-1 block text-xs leading-5 text-slate-600">Укажите дату и время, когда студентам будет разрешено начать тест.</span>
+            <span className="block text-sm font-semibold text-slate-900">{tr("Под контролем преподавателя")}</span><span className="mt-1 block text-xs leading-5 text-slate-600">{tr("Укажите дату и время, когда студентам будет разрешено начать тест.")}</span>
           </button>
         </div>
       </section>}
 
       {validTargetSelection && needsAvailabilityWindow && <div className="grid items-start gap-3 md:grid-cols-3">
-        <SessionDatePicker label="Дата сессии" value={sessionDate} min={!initialSession ? dateInputValue(new Date()) : undefined} onChange={(value) => { setSessionDate(value); setOpeningTime(""); setClosingTime(""); }} />
-        {canShowOpening && <TimePicker label="Время открытия" value={openingTime} onChange={(value) => { setOpeningTime(value); setClosingTime(""); }} />}
-        {canShowClosing && <TimePicker label="Время закрытия" value={closingTime} onChange={setClosingTime} />}
+        <SessionDatePicker label={tr("Дата сессии")} value={sessionDate} min={!initialSession ? dateInputValue(new Date()) : undefined} onChange={(value) => { setSessionDate(value); setOpeningTime(""); setClosingTime(""); }} />
+        {canShowOpening && <TimePicker label={tr("Время открытия")} value={openingTime} onChange={(value) => { setOpeningTime(value); setClosingTime(""); }} />}
+        {canShowClosing && <TimePicker label={tr("Время закрытия")} value={closingTime} onChange={setClosingTime} />}
       </div>}
 
-      {canShowAttemptSettings && needsAvailabilityWindow && !validWindow && <p className="m-0 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Время закрытия должно быть позже времени открытия и не должно быть в прошлом.</p>}
+      {canShowAttemptSettings && needsAvailabilityWindow && !validWindow && <p className="m-0 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{tr("Время закрытия должно быть позже времени открытия и не должно быть в прошлом.")}</p>}
 
-      {canShowAttemptSettings && isGiaVariant && <p className="m-0 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-800">Вариант содержит фиксированный набор из {questionCountTitle(testQuestionCount)}. Для сессии будет выдан весь вариант.</p>}
-      {canShowAttemptSettings && <div className={`grid items-start gap-3 ${isGiaVariant ? "sm:grid-cols-1" : "sm:grid-cols-2"}`}>
-        <div className="space-y-1.5"><label className="block h-5 text-xs font-medium leading-5 text-slate-600" htmlFor="session-duration">Время на попытку, минут</label><input className={inputClass} id="session-duration" type="number" min={1} max={600} required value={durationMinutes} onChange={(event) => setDurationMinutes(Number(event.target.value))} /></div>
-        {!isGiaVariant && <div className="space-y-1.5">
-          <div className="flex h-5 items-center justify-between gap-2 text-xs font-medium leading-5 text-slate-600"><label htmlFor="session-question-count">{sectionedTest ? "Максимум вопросов в варианте" : "Вопросов в одной попытке"}</label><span className="h-5 rounded-full bg-slate-100 px-2 text-[10px] leading-5 text-slate-500">Всего в тесте: {questionCountTitle(testQuestionCount)}</span></div>
+      {(isStructured || isGiaVariant) && <section className="space-y-2" aria-label={tr("Распределение вопросов")}>
+        {initialSession || isGiaVariant ? <>
+          <h3 className="m-0 text-sm font-semibold text-slate-900">{tr("Распределение вопросов")}</h3>
+          <p className="m-0 text-sm text-slate-600">{mixVariants ? tr("Случайные вопросы для каждого студента") : tr("Один набор вопросов для всей сессии")}</p>
+        </> : <>
+          <Field label={tr("Распределение вопросов")}><select className={inputClass} value={mixVariants ? "individual" : "shared"} onChange={(event) => setMixVariants(event.target.value === "individual")}>
+            <option value="shared">{tr("Один набор для всей сессии")}</option>
+            <option value="individual">{tr("Случайный набор для каждого студента")}</option>
+          </select></Field>
+        </>}
+      </section>}
+      {canShowAttemptSettings && <div className={`grid items-start gap-3 ${isGiaVariant || isStructured ? "sm:grid-cols-1" : "sm:grid-cols-2"}`}>
+        <div className="space-y-1.5"><label className="block h-5 text-xs font-medium leading-5 text-slate-600" htmlFor="session-duration">{tr("Время на попытку, минут")}</label><input className={inputClass} id="session-duration" type="number" min={1} max={600} required value={durationMinutes} onChange={(event) => setDurationMinutes(Number(event.target.value))} /></div>
+        {!isGiaVariant && !isStructured && <div className="space-y-1.5">
+          <div className="flex h-5 items-center justify-between gap-2 text-xs font-medium leading-5 text-slate-600"><label htmlFor="session-question-count">{sectionedTest ? tr("Максимум вопросов в варианте") : tr("Вопросов в одной попытке")}</label><span className="h-5 rounded-full bg-slate-100 px-2 text-[10px] leading-5 text-slate-500">{tr("Всего в тесте:")} {tr(questionCountTitle(testQuestionCount))}</span></div>
           <input aria-invalid={!validQuestionCount} className={inputClass} id="session-question-count" type="number" min={1} max={testQuestionCount} required value={questionCount} onChange={(event) => {
             const nextCount = Math.max(0, Math.min(testQuestionCount, Number(event.target.value) || 0));
             setQuestionCount(nextCount);
@@ -1555,15 +1542,15 @@ function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue, onUpd
           }} />
         </div>}
       </div>}
-      {canShowAttemptSettings && sectionedTest && <section className="space-y-3 rounded-lg border border-slate-200 p-3" aria-label="Формирование варианта">
-        <header className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="m-0 text-sm font-semibold text-slate-800">Формирование варианта</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">Выберите, сколько вопросов включить из каждого раздела. Вариант сформируется случайно.</p></div><span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-600">Выбрано {questionCountTitle(sectionQuotaTotal)} из {questionCountTitle(questionCount)}</span></header>
+      {canShowAttemptSettings && sectionedTest && <section className="space-y-3 rounded-lg border border-slate-200 p-3" aria-label={tr("Формирование варианта")}>
+        <header className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="m-0 text-sm font-semibold text-slate-800">{tr("Формирование варианта")}</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">{tr("Выберите, сколько вопросов включить из каждого раздела. Вариант сформируется случайно.")}</p></div><span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-600">{tr("Выбрано")} {tr(questionCountTitle(sectionQuotaTotal))} {tr("из")} {tr(questionCountTitle(questionCount))}</span></header>
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
           <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
-            <thead className="bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-600"><tr><th className="px-3 py-2" scope="col">Раздел</th><th className="px-3 py-2 text-right" scope="col">В тесте</th><th className="w-40 px-3 py-2" scope="col">В вариант</th></tr></thead>
+            <thead className="bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-600"><tr><th className="px-3 py-2" scope="col">{tr("Раздел")}</th><th className="px-3 py-2 text-right" scope="col">{tr("В тесте")}</th><th className="w-40 px-3 py-2" scope="col">{tr("В вариант")}</th></tr></thead>
             <tbody>{sectionPools.map((pool, index) => <tr className="border-t border-slate-100" key={pool.section || "unassigned"}>
               <th className="px-3 py-2 text-left font-medium text-slate-800" scope="row">{pool.label}</th>
               <td className="px-3 py-2 text-right text-slate-500">{pool.available}</td>
-              <td className="px-3 py-2"><input aria-label={`Число вопросов из раздела ${pool.label}`} className={`${inputClass} h-9 !w-32 px-2.5 text-sm`} type="number" min={0} max={pool.available} step={1} value={sectionQuotas[index]?.questionCount ?? 0} onChange={(event) => {
+              <td className="px-3 py-2"><input aria-label={tr`Число вопросов из раздела ${pool.label}`} className={`${inputClass} h-9 !w-32 px-2.5 text-sm`} type="number" min={0} max={pool.available} step={1} value={sectionQuotas[index]?.questionCount ?? 0} onChange={(event) => {
                 const nextCount = Math.max(0, Math.min(pool.available, Number(event.target.value) || 0));
                 const nextQuotas = sectionQuotas.map((quota, quotaIndex) => quotaIndex === index ? { ...quota, questionCount: nextCount } : quota);
                 setSectionQuotas(nextQuotas);
@@ -1574,9 +1561,9 @@ function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue, onUpd
         </div>
       </section>}
 
-      {canShowAttemptSettings && isExam && <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700"><input checked={showResult} className="mt-0.5 size-4 shrink-0 accent-blue-700" onChange={(event) => setShowResult(event.target.checked)} type="checkbox" /><span><strong className="block font-medium text-slate-800">Показывать результат в личном кабинете</strong><span className="mt-0.5 block text-xs text-slate-500">Завершённый экзаменационный тест появится в кабинете после подтверждения отделом тестирования.</span></span></label>}
-      {canShowAttemptSettings && initialSession && <Field label="Статус сессии"><select className={inputClass} value={status} onChange={(event) => setStatus(Number(event.target.value) as SessionStatus)}><option value={SessionStatus.OPEN}>Открыта</option><option value={SessionStatus.CLOSED}>Закрыта</option></select></Field>}
-      {canShowAttemptSettings && <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><Button type="button" variant="outline" onClick={onCancel}>Отмена</Button><Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy || !validWindow || !validQuestionCount || !validTargetSelection || groupsLoading}>{busy ? "Сохраняю…" : initialSession ? "Сохранить сессию" : "Выдать сессию"}</Button></div>}
+      {canShowAttemptSettings && isExam && <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700"><input checked={showResult} className="mt-0.5 size-4 shrink-0 accent-blue-700" onChange={(event) => setShowResult(event.target.checked)} type="checkbox" /><span><strong className="block font-medium text-slate-800">{tr("Показывать результат в личном кабинете")}</strong><span className="mt-0.5 block text-xs text-slate-500">{tr("Завершённый экзаменационный тест появится в кабинете после подтверждения отделом тестирования.")}</span></span></label>}
+      {canShowAttemptSettings && initialSession && <Field label={tr("Статус сессии")}><select className={inputClass} value={status} onChange={(event) => setStatus(Number(event.target.value) as SessionStatus)}><option value={SessionStatus.OPEN}>{tr("Открыта")}</option><option value={SessionStatus.CLOSED}>{tr("Закрыта")}</option></select></Field>}
+      {canShowAttemptSettings && <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><Button type="button" variant="outline" onClick={onCancel}>{tr("Отмена")}</Button><Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy || !validWindow || !validQuestionCount || !validTargetSelection || groupsLoading}>{busy ? tr("Сохраняю…") : initialSession ? tr("Сохранить сессию") : tr("Выдать сессию")}</Button></div>}
     </form>
   </Card>;
 }
@@ -1632,6 +1619,7 @@ function initialSectionQuotaValues(pools: SectionQuestionPool[], saved: { sectio
 type DatePreset = "all" | "today" | "tomorrow" | "week" | "custom";
 
 function ManagerSessions({ category, sessions, busy, reviewOnly, onClose, onStatistics, onEditSession, onViewTest, onEditTest, onArchive }: { category: CatalogCategory; sessions: TestSession[]; busy: boolean; reviewOnly: boolean; onClose: (session: TestSession) => void; onStatistics: (session: TestSession) => void; onEditSession: (session: TestSession) => void; onViewTest: (session: TestSession) => void; onEditTest: (session: TestSession) => void; onArchive: (session: TestSession) => void }) {
+  const { tr } = useTestingLanguage();
   const [datePreset, setDatePreset] = useState<DatePreset>("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -1665,47 +1653,47 @@ function ManagerSessions({ category, sessions, busy, reviewOnly, onClose, onStat
   const focusedExamTitle = category === "gia" ? "ГИА" : selectedExamSection ? examSectionTitles[selectedExamSection] : "";
   const dateGroups = groupSessionsByDate(sessionsToRender, createdSort);
 
-  return <div className="space-y-5" aria-label="Выданные сессии">
-    {category === "exam" && selectedExamSection === null ? <section aria-label="Разделы экзаменационных сессий" className="space-y-3">
-      <header><h2 className="m-0 text-lg font-semibold text-slate-900">Сессии и результаты экзаменационных тестов</h2><p className="mb-0 mt-1 text-sm text-slate-500">Выберите раздел, чтобы открыть сессии и результаты.</p></header>
+  return <div className="space-y-5" aria-label={tr("Выданные сессии")}>
+    {category === "exam" && selectedExamSection === null ? <section aria-label={tr("Разделы экзаменационных сессий")} className="space-y-3">
+      <header><h2 className="m-0 text-lg font-semibold text-slate-900">{tr("Сессии и результаты экзаменационных тестов")}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{tr("Выберите раздел, чтобы открыть сессии и результаты.")}</p></header>
       <div className="grid gap-3 md:grid-cols-2">
-        <ExamSectionCard title="Предэкзаменационное тестирование" description="Сессии для подготовки к экзамену" count={allExamSessions.filter((session) => session.examKind === ExamKind.PRE_EXAM).length} countLabel="сессий" onClick={() => setSelectedExamSection("preExam")} />
-        {allExamSessions.some((session) => session.examKind === ExamKind.UNSPECIFIED) && <ExamSectionCard title="Без категории" description="Старые сессии без выбранного вида тестирования" count={allExamSessions.filter((session) => session.examKind === ExamKind.UNSPECIFIED).length} countLabel="сессий" onClick={() => setSelectedExamSection("legacy")} />}
+        <ExamSectionCard title={tr("Предэкзаменационное тестирование")} description={tr("Сессии для подготовки к экзамену")} count={allExamSessions.filter((session) => session.examKind === ExamKind.PRE_EXAM).length} countLabel="сессий" onClick={() => setSelectedExamSection("preExam")} />
+        {allExamSessions.some((session) => session.examKind === ExamKind.UNSPECIFIED) && <ExamSectionCard title={tr("Без категории")} description={tr("Старые сессии без выбранного вида тестирования")} count={allExamSessions.filter((session) => session.examKind === ExamKind.UNSPECIFIED).length} countLabel="сессий" onClick={() => setSelectedExamSection("legacy")} />}
       </div>
     </section> : <>
-      {category === "exam" && selectedExamSection && <Button className="h-9 gap-2 px-3 text-sm" type="button" variant="outline" onClick={() => setSelectedExamSection(null)}><ChevronLeft aria-hidden="true" className="size-4" />К разделам</Button>}
-      <section aria-label="Открытый раздел сессий" className="space-y-4">
+      {category === "exam" && selectedExamSection && <Button className="h-9 gap-2 px-3 text-sm" type="button" variant="outline" onClick={() => setSelectedExamSection(null)}><ChevronLeft aria-hidden="true" className="size-4" />{tr("К разделам")}</Button>}
+      <section aria-label={tr("Открытый раздел сессий")} className="space-y-4">
         <div className={focusedExamSection ? "space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" : "space-y-2"}>
         {focusedExamSection && <header>
-          <h2 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{focusedExamTitle}</h2>
-          <p className="mb-0 mt-1 text-sm text-slate-500">{category === "gia" ? "Сессии государственной итоговой аттестации." : selectedExamSection === "preExam" ? "Сессии предэкзаменационного тестирования." : "Сессии без указанного вида тестирования."}</p>
+          <h2 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{tr(focusedExamTitle)}</h2>
+          <p className="mb-0 mt-1 text-sm text-slate-500">{category === "gia" ? tr("Сессии государственной итоговой аттестации.") : selectedExamSection === "preExam" ? tr("Сессии предэкзаменационного тестирования.") : tr("Сессии без указанного вида тестирования.")}</p>
         </header>}
-      <section aria-label="Фильтры сессий" className={focusedExamSection ? "border-t border-slate-100 pt-3" : "flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"}>
-      {!focusedExamSection && <h2 className="m-0 shrink-0 text-sm font-semibold text-slate-900">Период сессий</h2>}
+      <section aria-label={tr("Фильтры сессий")} className={focusedExamSection ? "border-t border-slate-100 pt-3" : "flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"}>
+      {!focusedExamSection && <h2 className="m-0 shrink-0 text-sm font-semibold text-slate-900">{tr("Период сессий")}</h2>}
       <div className="flex flex-wrap items-center gap-2">
-        <label className="w-40 space-y-1.5 text-xs font-medium text-slate-600">Даты
-          <select aria-label="Период сессий" className={`${inputClass} h-9 !w-full px-2.5 text-xs`} value={datePreset} onChange={(event) => setDatePreset(event.target.value as DatePreset)}>
-            <option value="all">Весь период</option><option value="today">Сегодня</option><option value="tomorrow">Завтра</option><option value="week">7 дней</option><option value="custom">Свои даты</option>
+        <label className="w-40 space-y-1.5 text-xs font-medium text-slate-600">{tr("Даты")}
+          <select aria-label={tr("Период сессий")} className={`${inputClass} h-9 !w-full px-2.5 text-xs`} value={datePreset} onChange={(event) => setDatePreset(event.target.value as DatePreset)}>
+            <option value="all">{tr("Весь период")}</option><option value="today">{tr("Сегодня")}</option><option value="tomorrow">{tr("Завтра")}</option><option value="week">{tr("7 дней")}</option><option value="custom">{tr("Свои даты")}</option>
           </select>
         </label>
         {datePreset === "custom" && <>
-          <label className="flex items-center gap-1 text-xs text-slate-500">С <input aria-label="Дата начала периода" className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" max={dateTo || undefined} type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
-          <label className="flex items-center gap-1 text-xs text-slate-500">По <input aria-label="Дата окончания периода" className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" min={dateFrom || undefined} type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
+          <label className="flex items-center gap-1 text-xs text-slate-500">{tr("С")} <input aria-label={tr("Дата начала периода")} className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" max={dateTo || undefined} type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
+          <label className="flex items-center gap-1 text-xs text-slate-500">{tr("По")} <input aria-label={tr("Дата окончания периода")} className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" min={dateFrom || undefined} type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
         </>}
         <EducationFilterSelects faculty={facultyFilter} course={courseFilter} onFacultyChange={(value) => { setFacultyFilter(value); setCourseFilter("all"); }} onCourseChange={setCourseFilter} />
-        <label className="space-y-1.5 text-xs font-medium text-slate-600">Порядок
-          <select aria-label="Порядок сессий по дате" className={inputClass} value={createdSort} onChange={(event) => setCreatedSort(event.target.value as "newest" | "oldest")}><option value="newest">Сначала новые</option><option value="oldest">Сначала старые</option></select>
+        <label className="space-y-1.5 text-xs font-medium text-slate-600">{tr("Порядок")}
+          <select aria-label={tr("Порядок сессий по дате")} className={inputClass} value={createdSort} onChange={(event) => setCreatedSort(event.target.value as "newest" | "oldest")}><option value="newest">{tr("Сначала новые")}</option><option value="oldest">{tr("Сначала старые")}</option></select>
         </label>
       </div>
     </section>
         </div>
-      {!sessions.length && category !== "exam" && category !== "gia" ? <EmptyPanel title="Сессий пока нет" description="Создайте тест и выдайте его курсу или выбранным группам." />
-        : !categorySessions.length && category !== "exam" && category !== "gia" ? <EmptyPanel title="В этой категории сессий пока нет" description="Выберите другую категорию или посмотрите все сессии." />
-          : !sessionsToRender.length ? <EmptyPanel title={category === "gia" ? "Сессий ГИА за этот период нет" : selectedExamSection ? "В разделе сессий за этот период нет" : "За этот период сессий нет"} description="Измените фильтры или выберите другой период." />
+      {!sessions.length && category !== "exam" && category !== "gia" ? <EmptyPanel title={tr("Сессий пока нет")} description={tr("Создайте тест и выдайте его курсу или выбранным группам.")} />
+        : !categorySessions.length && category !== "exam" && category !== "gia" ? <EmptyPanel title={tr("В этой категории сессий пока нет")} description={tr("Выберите другую категорию или посмотрите все сессии.")} />
+          : !sessionsToRender.length ? <EmptyPanel title={category === "gia" ? tr("Сессий ГИА за этот период нет") : selectedExamSection ? tr("В разделе сессий за этот период нет") : tr("За этот период сессий нет")} description={tr("Измените фильтры или выберите другой период.")} />
           : dateGroups.map((group) => <section key={group.key} className="space-y-2">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-base font-semibold capitalize text-slate-900">{group.date ? formatSessionDate(group.date) : "Дата не указана"}</h2>
-        <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700">{sessionCountTitle(group.sessions.length)}</span>
+        <h2 className="m-0 text-base font-semibold capitalize text-slate-900">{group.date ? formatSessionDate(group.date) : tr("Дата не указана")}</h2>
+        <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700">{tr(sessionCountTitle(group.sessions.length))}</span>
       </header>
       <div className="space-y-2">
         {group.sessions.map((session) => {
@@ -1724,47 +1712,52 @@ function ManagerSessions({ category, sessions, busy, reviewOnly, onClose, onStat
               <div className="min-w-0">
                 <h3 className="m-0 break-words text-base font-semibold leading-5 text-slate-900">{session.testTitle}</h3>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className={`rounded-full px-2.5 py-1 font-semibold ring-1 ring-inset ${session.type === TestType.CURRENT ? "bg-blue-50 text-blue-800 ring-blue-200" : session.examKind === ExamKind.GIA ? "bg-fuchsia-50 text-fuchsia-800 ring-fuchsia-200" : "bg-violet-50 text-violet-800 ring-violet-200"}`}>{testCategoryTitle(session.type, session.examKind)}</span>
-                  <span className="rounded-full bg-cyan-50 px-2.5 py-1 font-medium text-cyan-800 ring-1 ring-inset ring-cyan-200">{session.mode === SessionMode.SUPERVISED ? "Под контролем" : "Самостоятельно"}</span>
-                  <span className="rounded-full bg-indigo-50 px-2.5 py-1 font-medium text-indigo-800 ring-1 ring-inset ring-indigo-200">{questionCountTitle(session.questionCount)}</span>
-                  <span className="rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-800 ring-1 ring-inset ring-amber-200">{session.durationMinutes} мин. на попытку</span>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-medium text-emerald-800 ring-1 ring-inset ring-emerald-200">{session.targetScope === SessionScope.COURSE ? "Весь курс" : session.targetScope === SessionScope.STUDENT ? `${targetCount} ${targetCount === 1 ? "студент" : "студентов"}` : groupCountTitle(targetCount)}</span>
-                  {session.type === TestType.EXAM && <span className={`rounded-full px-2.5 py-1 font-medium ring-1 ring-inset ${!session.showResult ? "bg-slate-100 text-slate-600 ring-slate-200" : session.resultsApproved ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-amber-50 text-amber-800 ring-amber-200"}`}>{!session.showResult ? "Результат скрыт" : session.resultsApproved ? "Результат опубликован" : "Ожидает подтверждения"}</span>}
+                  <span className={`rounded-full px-2.5 py-1 font-semibold ring-1 ring-inset ${session.type === TestType.CURRENT ? "bg-blue-50 text-blue-800 ring-blue-200" : session.examKind === ExamKind.GIA ? "bg-fuchsia-50 text-fuchsia-800 ring-fuchsia-200" : "bg-violet-50 text-violet-800 ring-violet-200"}`}>{tr(testCategoryTitle(session.type, session.examKind))}</span>
+                  <span className="rounded-full bg-cyan-50 px-2.5 py-1 font-medium text-cyan-800 ring-1 ring-inset ring-cyan-200">{session.mode === SessionMode.SUPERVISED ? tr("Под контролем") : tr("Самостоятельно")}</span>
+                  <span className="rounded-full bg-indigo-50 px-2.5 py-1 font-medium text-indigo-800 ring-1 ring-inset ring-indigo-200">{tr(questionCountTitle(session.questionCount))}</span>
+                  <span className="rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-800 ring-1 ring-inset ring-amber-200">{session.durationMinutes} {tr("мин. на попытку")}</span>
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-medium text-emerald-800 ring-1 ring-inset ring-emerald-200">{session.targetScope === SessionScope.COURSE ? tr("Весь курс") : session.targetScope === SessionScope.STUDENT ? tr(`${targetCount} ${targetCount === 1 ? "студент" : "студентов"}`) : tr(groupCountTitle(targetCount))}</span>
+                  {session.type === TestType.EXAM && <span className={`rounded-full px-2.5 py-1 font-medium ring-1 ring-inset ${!session.showResult ? "bg-slate-100 text-slate-600 ring-slate-200" : session.resultsApproved ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-amber-50 text-amber-800 ring-amber-200"}`}>{!session.showResult ? tr("Результат скрыт") : session.resultsApproved ? tr("Результат опубликован") : tr("Ожидает подтверждения")}</span>}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass}`}>
                   <span aria-hidden="true" className={`size-1.5 rounded-full ${windowState === "open" ? "bg-emerald-500" : windowState === "scheduled" ? "bg-blue-500" : "bg-slate-400"}`} />
-                  {statusLabel}
+                  {tr(statusLabel)}
                 </span>
-                <CommonPopover items={reviewOnly ? [
-                  { label: "Результаты и подтверждение", icon: <BarChart3 aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onStatistics(session) },
+                <CommonPopover triggerLabel={tr("Действия")} items={reviewOnly ? [
+                  { label: tr("Результаты и подтверждение"), icon: <BarChart3 aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onStatistics(session) },
                 ] : [
-                  { label: "Результаты", icon: <BarChart3 aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onStatistics(session) },
-                  { label: "Редактировать сессию", icon: <Pencil aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onEditSession(session) },
-                  { label: "Просмотр теста", icon: <Eye aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onViewTest(session) },
-                  { label: "Редактировать тест", icon: <BookOpen aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onEditTest(session) },
-                  ...(session.status === SessionStatus.OPEN ? [{ label: "Закрыть сессию", icon: <X aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: busy, onClick: () => onClose(session) }] : []),
-                  { label: "В архив", icon: <ArchiveIcon aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onArchive(session) },
+                  { label: tr("Результаты"), icon: <BarChart3 aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onStatistics(session) },
+                  { label: tr("Редактировать сессию"), icon: <Pencil aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onEditSession(session) },
+                  { label: tr("Просмотр теста"), icon: <Eye aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onViewTest(session) },
+                  { label: tr("Редактировать тест"), icon: <BookOpen aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onEditTest(session) },
+                  ...(session.status === SessionStatus.OPEN ? [{ label: tr("Закрыть сессию"), icon: <X aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: busy, onClick: () => onClose(session) }] : []),
+                  { label: tr("В архив"), icon: <ArchiveIcon aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onArchive(session) },
                 ]} />
               </div>
             </header>
-            {session.sectionQuotas.some((quota) => quota.questionCount > 0) && <div aria-label="Распределение вопросов по разделам" className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span className="font-medium text-slate-500">Разделы:</span>
-              {session.sectionQuotas.filter((quota) => quota.questionCount > 0).map((quota, index) => <span className={`rounded-full px-2 py-0.5 font-medium ring-1 ring-inset ${["bg-fuchsia-50 text-fuchsia-800 ring-fuchsia-200", "bg-violet-50 text-violet-800 ring-violet-200", "bg-blue-50 text-blue-800 ring-blue-200"][index % 3]}`} key={quota.section || "unassigned"}>{quota.section || "Без раздела"} · {quota.questionCount}</span>)}
+            {session.type === TestType.EXAM && session.examKind === ExamKind.GIA && session.variantTestIds.length === 0 && session.sectionQuotas.length > 0 && <p className="m-0 text-xs font-medium text-violet-800">{session.giaRandomPerStudent ? tr("Случайный подбор вопросов для каждого студента") : tr("Один набор вопросов для всей сессии")}</p>}
+            {session.type === TestType.EXAM && session.examKind === ExamKind.GIA && session.variantTestIds.length > 0 && <section aria-label={tr("Бланки ГИА в сессии")} className="mt-2 space-y-1.5">
+              <h4 className="m-0 text-[10px] font-semibold uppercase tracking-wide text-slate-500">{tr("Бланки ГИА ·")} {session.variantTestIds.length} · {session.variantTestIds.length > 1 ? tr("Случайное распределение") : tr("Один вариант")}</h4>
+              <div className="flex flex-wrap gap-1.5">{session.variantTestIds.map((id, index) => <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-800 ring-1 ring-inset ring-violet-200" key={id.toString()}>{session.variantTestTitles[index] || tr`Вариант #${id}`}</span>)}</div>
+            </section>}
+            {session.sectionQuotas.some((quota) => quota.questionCount > 0) && <div aria-label={tr("Распределение вопросов по разделам")} className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="font-medium text-slate-500">{tr("Разделы:")}</span>
+              {session.sectionQuotas.filter((quota) => quota.questionCount > 0).map((quota, index) => <span className={`rounded-full px-2 py-0.5 font-medium ring-1 ring-inset ${["bg-fuchsia-50 text-fuchsia-800 ring-fuchsia-200", "bg-violet-50 text-violet-800 ring-violet-200", "bg-blue-50 text-blue-800 ring-blue-200"][index % 3]}`} key={quota.section || "unassigned"}>{quota.section || tr("Без раздела")} · {quota.questionCount}</span>)}
             </div>}
 
             <div className={`mt-2.5 grid gap-2.5 border-t border-slate-100 pt-2.5 ${session.mode === SessionMode.SUPERVISED ? "sm:grid-cols-[minmax(14rem,0.75fr)_minmax(0,1.25fr)]" : ""}`}>
               {session.mode === SessionMode.SUPERVISED && <section className="min-w-0">
-                <h4 className="mb-1 mt-0 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Окно прохождения</h4>
+                <h4 className="mb-1 mt-0 text-[10px] font-semibold uppercase tracking-wide text-slate-500">{tr("Окно прохождения")}</h4>
                 <div className="grid grid-cols-2 gap-1.5">
-                  <div className="min-w-0 rounded-lg bg-blue-50 px-3 py-2"><span className="block text-[10px] font-semibold uppercase tracking-wide text-blue-700">Открытие</span><strong className="mt-1 block text-sm font-semibold tabular-nums text-slate-900">{formatSessionClock(session.opensAt)}</strong></div>
-                  <div className="min-w-0 rounded-lg bg-blue-50 px-3 py-2"><span className="block text-[10px] font-semibold uppercase tracking-wide text-blue-700">Закрытие</span><strong className="mt-1 block text-sm font-semibold tabular-nums text-slate-900">{formatSessionClock(session.closesAt)}</strong></div>
+                  <div className="min-w-0 rounded-lg bg-blue-50 px-3 py-2"><span className="block text-[10px] font-semibold uppercase tracking-wide text-blue-700">{tr("Открытие")}</span><strong className="mt-1 block text-sm font-semibold tabular-nums text-slate-900">{formatSessionClock(session.opensAt)}</strong></div>
+                  <div className="min-w-0 rounded-lg bg-blue-50 px-3 py-2"><span className="block text-[10px] font-semibold uppercase tracking-wide text-blue-700">{tr("Закрытие")}</span><strong className="mt-1 block text-sm font-semibold tabular-nums text-slate-900">{formatSessionClock(session.closesAt)}</strong></div>
                 </div>
               </section>}
 
               <section className="min-w-0">
-                <h4 className="mb-1 mt-0 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Кому назначено</h4>
+                <h4 className="mb-1 mt-0 text-[10px] font-semibold uppercase tracking-wide text-slate-500">{tr("Кому назначено")}</h4>
                 <SessionAudience session={session} />
               </section>
             </div>
@@ -1792,30 +1785,32 @@ function TestListFilters({ faculty, course, sort, datePreset, dateFrom, dateTo, 
   onDateFromChange: (value: string) => void;
   onDateToChange: (value: string) => void;
 }) {
-  return <section aria-label="Фильтры тестов" className="flex flex-wrap items-end gap-2">
+  const { tr } = useTestingLanguage();
+  return <section aria-label={tr("Фильтры тестов")} className="flex flex-wrap items-end gap-2">
     <EducationFilterSelects faculty={faculty} course={course} onFacultyChange={(value) => { onFacultyChange(value); onCourseChange("all"); }} onCourseChange={onCourseChange} />
-    <DateRangeControl preset={datePreset} dateFrom={dateFrom} dateTo={dateTo} onPresetChange={onDatePresetChange} onDateFromChange={onDateFromChange} onDateToChange={onDateToChange} label="Дата создания" />
-    <label className="w-36 space-y-1.5 text-xs font-medium text-slate-600">Порядок
-      <select aria-label="Сортировка по дате создания" className={`${inputClass} h-9 !w-full px-2.5 text-xs`} value={sort} onChange={(event) => onSortChange(event.target.value as "newest" | "oldest")}><option value="newest">Сначала новые</option><option value="oldest">Сначала старые</option></select>
+    <DateRangeControl preset={datePreset} dateFrom={dateFrom} dateTo={dateTo} onPresetChange={onDatePresetChange} onDateFromChange={onDateFromChange} onDateToChange={onDateToChange} label={tr("Дата создания")} />
+    <label className="w-36 space-y-1.5 text-xs font-medium text-slate-600">{tr("Порядок")}
+      <select aria-label={tr("Сортировка по дате создания")} className={`${inputClass} h-9 !w-full px-2.5 text-xs`} value={sort} onChange={(event) => onSortChange(event.target.value as "newest" | "oldest")}><option value="newest">{tr("Сначала новые")}</option><option value="oldest">{tr("Сначала старые")}</option></select>
     </label>
   </section>;
 }
 
 function EducationFilterSelects({ faculty, course, onFacultyChange, onCourseChange }: { faculty: string; course: string; onFacultyChange: (value: string) => void; onCourseChange: (value: string) => void }) {
+  const { tr } = useTestingLanguage();
   const availableCourses = faculty === "all"
     ? [...new Set(Object.values(educationCoursesByFaculty).flatMap((values) => values ?? []))]
     : educationCoursesByFaculty[Number(faculty) as UserStudentFaculty] ?? [];
   return <>
-    <label className="w-56 space-y-1.5 text-xs font-medium text-slate-600">Факультет
-      <select aria-label="Фильтр по факультету" className={`${inputClass} h-9 !w-full px-2.5 text-xs`} value={faculty} onChange={(event) => onFacultyChange(event.target.value)}>
-        <option value="all">Все факультеты</option>
-        {educationFacultyOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+    <label className="w-56 space-y-1.5 text-xs font-medium text-slate-600">{tr("Факультет")}
+      <select aria-label={tr("Фильтр по факультету")} className={`${inputClass} h-9 !w-full px-2.5 text-xs`} value={faculty} onChange={(event) => onFacultyChange(event.target.value)}>
+        <option value="all">{tr("Все факультеты")}</option>
+        {educationFacultyOptions.map((option) => <option key={option.value} value={option.value}>{tr(option.label)}</option>)}
       </select>
     </label>
-    <label className="w-32 space-y-1.5 text-xs font-medium text-slate-600">Курс
-      <select aria-label="Фильтр по курсу" className={`${inputClass} h-9 !w-full px-2.5 text-xs`} value={course} onChange={(event) => onCourseChange(event.target.value)}>
-        <option value="all">Все курсы</option>
-        {availableCourses.map((value) => <option key={value} value={value}>{educationCourseTitle(value)}</option>)}
+    <label className="w-32 space-y-1.5 text-xs font-medium text-slate-600">{tr("Курс")}
+      <select aria-label={tr("Фильтр по курсу")} className={`${inputClass} h-9 !w-full px-2.5 text-xs`} value={course} onChange={(event) => onCourseChange(event.target.value)}>
+        <option value="all">{tr("Все курсы")}</option>
+        {availableCourses.map((value) => <option key={value} value={value}>{tr(educationCourseTitle(value))}</option>)}
       </select>
     </label>
   </>;
@@ -1830,15 +1825,16 @@ function DateRangeControl({ preset, dateFrom, dateTo, onPresetChange, onDateFrom
   onDateToChange: (value: string) => void;
   label: string;
 }) {
+  const { tr } = useTestingLanguage();
   return <fieldset className="m-0 min-w-0 border-0 p-0">
     <legend className="mb-1.5 text-xs font-medium text-slate-600">{label}</legend>
     <div className="flex flex-wrap items-end gap-1.5">
       <select aria-label={label} className={`${inputClass} h-9 !w-40 px-2.5 text-xs`} value={preset} onChange={(event) => onPresetChange(event.target.value as DatePreset)}>
-        <option value="all">Весь период</option><option value="today">Сегодня</option><option value="tomorrow">Завтра</option><option value="week">7 дней</option><option value="custom">Свои даты</option>
+        <option value="all">{tr("Весь период")}</option><option value="today">{tr("Сегодня")}</option><option value="tomorrow">{tr("Завтра")}</option><option value="week">{tr("7 дней")}</option><option value="custom">{tr("Свои даты")}</option>
       </select>
       {preset === "custom" && <>
-        <label className="flex h-9 items-center gap-1 text-xs text-slate-500">С <input aria-label="Дата начала периода" className="h-9 w-32 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" max={dateTo || undefined} type="date" value={dateFrom} onChange={(event) => onDateFromChange(event.target.value)} /></label>
-        <label className="flex h-9 items-center gap-1 text-xs text-slate-500">По <input aria-label="Дата окончания периода" className="h-9 w-32 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" min={dateFrom || undefined} type="date" value={dateTo} onChange={(event) => onDateToChange(event.target.value)} /></label>
+        <label className="flex h-9 items-center gap-1 text-xs text-slate-500">{tr("С")} <input aria-label={tr("Дата начала периода")} className="h-9 w-32 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" max={dateTo || undefined} type="date" value={dateFrom} onChange={(event) => onDateFromChange(event.target.value)} /></label>
+        <label className="flex h-9 items-center gap-1 text-xs text-slate-500">{tr("По")} <input aria-label={tr("Дата окончания периода")} className="h-9 w-32 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" min={dateFrom || undefined} type="date" value={dateTo} onChange={(event) => onDateToChange(event.target.value)} /></label>
       </>}
     </div>
   </fieldset>;
@@ -1851,33 +1847,34 @@ function SessionTimeBlock({ label, value, compact = false }: { label: string; va
 }
 
 function SessionAudience({ session }: { session: TestSession }) {
+  const { tr } = useTestingLanguage();
   if (session.targetScope === SessionScope.COURSE) {
-    return <div className="flex flex-wrap gap-2"><span className="inline-flex max-w-full items-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium leading-5 text-emerald-900">Весь курс · {educationFacultyOptionLabels[session.faculty] ?? "Факультет не указан"} · {educationCourseTitle(session.course)}</span></div>;
+    return <div className="flex flex-wrap gap-2"><span className="inline-flex max-w-full items-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium leading-5 text-emerald-900">{tr("Весь курс ·")} {tr(educationFacultyOptionLabels[session.faculty] ?? "Факультет не указан")} · {tr(educationCourseTitle(session.course))}</span></div>;
   }
   if (session.targetScope === SessionScope.STUDENT && session.student) {
     const students = session.students.length > 0 ? session.students : [session.student];
     return <div className="flex flex-wrap gap-2">
       {students.map((student) => <div className="min-w-0 max-w-full rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2" key={student.userId.toString()}>
         <strong className="block text-xs font-semibold text-emerald-950">{student.fullName || "Студент"}</strong>
-        <span className="mt-0.5 block break-words text-[11px] leading-4 text-emerald-900">Зачётная книжка {student.recordBook} · группа {student.groupCode || "—"} · {student.faculty || "Факультет не указан"} · {educationCourseTitle(student.course)}</span>
+        <span className="mt-0.5 block break-words text-[11px] leading-4 text-emerald-900">{tr("Зачётная книжка")} {student.recordBook} {tr("· группа")} {student.groupCode || "—"} · {tr(student.faculty || "Факультет не указан")} · {tr(educationCourseTitle(student.course))}</span>
       </div>)}
     </div>;
   }
   const targets = session.targets;
-  if (targets.length === 0) return <p className="m-0 text-xs text-slate-500">Группы не указаны</p>;
+  if (targets.length === 0) return <p className="m-0 text-xs text-slate-500">{tr("Группы не указаны")}</p>;
   const targetDetails = [...new Set(targets.map((target) =>
     [target.faculty || educationFacultyOptionLabels[session.faculty], target.specialty, target.discipline, target.semester].filter(Boolean).join(" · "),
   ).filter(Boolean))];
   return <div className="space-y-2">
-    {targetDetails.length === 1 && <p className="m-0 text-xs leading-5 text-slate-500">{targetDetails[0]}</p>}
+    {targetDetails.length === 1 && <p className="m-0 text-xs leading-5 text-slate-500">{tr(targetDetails[0])}</p>}
     <div className="flex flex-wrap gap-1.5">
-      {targets.map((target) => <span className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-900" key={target.id.toString()}>Группа {target.groupCode}</span>)}
+      {targets.map((target) => <span className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-900" key={target.id.toString()}>{tr("Группа")} {target.groupCode}</span>)}
     </div>
     {targetDetails.length > 1 && <details className="text-xs text-slate-500">
-      <summary className="w-fit cursor-pointer select-none font-medium text-blue-700">Подробнее о группах</summary>
+      <summary className="w-fit cursor-pointer select-none font-medium text-blue-700">{tr("Подробнее о группах")}</summary>
       <ul className="mb-0 mt-1 list-disc space-y-1 pl-5">{targets.map((target) => {
         const details = [target.faculty || educationFacultyOptionLabels[session.faculty], target.specialty, target.discipline, target.semester].filter(Boolean).join(" · ");
-        return <li key={target.id.toString()}>Группа {target.groupCode}{details ? " · " + details : ""}</li>;
+        return <li key={target.id.toString()}>{tr("Группа")} {target.groupCode}{details ? " · " + tr(details) : ""}</li>;
       })}</ul>
     </details>}
   </div>;
@@ -1895,6 +1892,7 @@ type SessionAttempt = SessionStatistics["attempts"][number];
 type SessionLearner = { userId: bigint; fullName: string; recordBook?: string; groupCode: string; attempt?: SessionAttempt };
 
 function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack: () => void }) {
+  const { tr } = useTestingLanguage();
   const listStudentGroupMembers = useUserProvider((state) => state.listStudentGroupMembers);
   const downloadUserDocument = useUserProvider((state) => state.downloadUserDocument);
   const user = useUserProvider((state) => state.user);
@@ -1994,7 +1992,7 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
 
   async function resetAttempt(learner: SessionLearner) {
     if (!learner.attempt || learner.attempt.status !== AttemptStatus.COMPLETED) return;
-    const confirmed = window.confirm(`Удалить результат студента «${learner.fullName}»? Ответы и оценка будут удалены. Он сможет начать заново, пока сессия доступна.`);
+    const confirmed = window.confirm(tr`Удалить результат студента «${learner.fullName}»? Ответы и оценка будут удалены. Он сможет начать заново, пока сессия доступна.`);
     if (!confirmed) return;
     setResettingUserId(learner.userId);
     setResetError("");
@@ -2014,71 +2012,71 @@ function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack:
     <Card className="space-y-2 p-3 sm:p-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex flex-wrap gap-1.5 text-xs"><span className="rounded-full bg-violet-50 px-2.5 py-1 font-medium text-violet-800">{session ? testCategoryTitle(session.type, session.examKind) : "Сессия"}</span>{session && <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{session.mode === SessionMode.SUPERVISED ? "Под контролем" : "Самостоятельно"}</span>}</div>
+          <div className="flex flex-wrap gap-1.5 text-xs"><span className="rounded-full bg-violet-50 px-2.5 py-1 font-medium text-violet-800">{session ? tr(testCategoryTitle(session.type, session.examKind)) : tr("Сессия")}</span>{session && <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{session.mode === SessionMode.SUPERVISED ? tr("Под контролем") : tr("Самостоятельно")}</span>}</div>
           <h2 className="mb-0 mt-1 text-lg font-semibold text-slate-900">{session?.testTitle ?? "Анализ сессии"}</h2>
-          {session && <p className="mb-0 mt-0.5 text-sm text-slate-500">{disciplineTitle(session.discipline, session.subject)} · {educationFacultyOptionLabels[session.faculty] ?? "Факультет не указан"} · {educationCourseTitle(session.course)}</p>}
+          {session && <p className="mb-0 mt-0.5 text-sm text-slate-500">{tr(disciplineTitle(session.discipline, session.subject))} · {tr(educationFacultyOptionLabels[session.faculty] ?? "Факультет не указан")} · {tr(educationCourseTitle(session.course))}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {session?.type === TestType.EXAM && session.showResult && canApproveResults && !session.resultsApproved && <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={approvingResults} onClick={() => void approveResults()} type="button">{approvingResults ? "Подтверждаю…" : "Подтвердить результаты студентам"}</Button>}
-          {session && <CommonPopover items={[
-            { label: exportingDocument === "results" ? "Формирую ведомость…" : "Ведомость результатов (DOCX)", icon: <Download aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null, onClick: () => void exportSessionDocument("results") },
-            ...(session.type === TestType.EXAM ? [{ label: exportingDocument === "statement" ? "Формирую экзаменационную ведомость…" : "Экзаменационная ведомость по образцу", icon: <FileSpreadsheet aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null, onClick: () => void exportSessionDocument("statement") }] : []),
+          {session?.type === TestType.EXAM && session.showResult && canApproveResults && !session.resultsApproved && <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={approvingResults} onClick={() => void approveResults()} type="button">{approvingResults ? tr("Подтверждаю…") : tr("Подтвердить результаты студентам")}</Button>}
+          {session && <CommonPopover triggerLabel={tr("Действия")} items={[
+            { label: exportingDocument === "results" ? tr("Формирую ведомость…") : tr("Ведомость результатов (DOCX)"), icon: <Download aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null, onClick: () => void exportSessionDocument("results") },
+            ...(session.type === TestType.EXAM ? [{ label: exportingDocument === "statement" ? tr("Формирую экзаменационную ведомость…") : tr("Экзаменационная ведомость по образцу"), icon: <FileSpreadsheet aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null, onClick: () => void exportSessionDocument("statement") }] : []),
           ]} />}
-          <Button type="button" variant="outline" className="gap-2" onClick={onBack}><ArrowLeft aria-hidden="true" className="size-4" />К сессиям</Button>
+          <Button type="button" variant="outline" className="gap-2" onClick={onBack}><ArrowLeft aria-hidden="true" className="size-4" />{tr("К сессиям")}</Button>
         </div>
       </header>
-      {exportError && <p role="alert" className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{exportError}</p>}
+      {exportError && <p role="alert" className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{tr(exportError)}</p>}
       {session && <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2 text-xs">
-        <span className="rounded-lg bg-blue-50 px-2.5 py-1.5 font-medium text-blue-800">Окно: {formatSessionClock(session.opensAt)} — {formatSessionClock(session.closesAt)}</span>
-        <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{questionCountTitle(session.questionCount)}</span>
-        <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{session.durationMinutes} мин. на попытку</span>
+        <span className="rounded-lg bg-blue-50 px-2.5 py-1.5 font-medium text-blue-800">{tr("Окно:")} {formatSessionClock(session.opensAt)} — {formatSessionClock(session.closesAt)}</span>
+        <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{tr(questionCountTitle(session.questionCount))}</span>
+        <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{session.durationMinutes} {tr("мин. на попытку")}</span>
         <SessionAudience session={session} />
-        {session.type === TestType.EXAM && <span className={`rounded-lg px-2.5 py-1.5 font-medium ${session.resultsApproved ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>{session.resultsApproved ? session.showResult ? "Результаты опубликованы" : "Результаты подтверждены, показ отключён" : "Ожидает подтверждения отдела тестирования"}</span>}
+        {session.type === TestType.EXAM && <span className={`rounded-lg px-2.5 py-1.5 font-medium ${session.resultsApproved ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>{session.resultsApproved ? session.showResult ? tr("Результаты опубликованы") : tr("Результаты подтверждены, показ отключён") : tr("Ожидает подтверждения отдела тестирования")}</span>}
       </div>}
     </Card>
 
     {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
-    {rosterError && <Notice tone="error" onClose={() => setRosterError("")}>{`Не удалось получить список студентов MDM. Показаны сохранённые попытки: ${rosterError}`}</Notice>}
+    {rosterError && <Notice tone="error" onClose={() => setRosterError("")}>{tr`Не удалось получить список студентов MDM. Показаны сохранённые попытки: ${rosterError}`}</Notice>}
     {approvalError && <Notice tone="error" onClose={() => setApprovalError("")}>{approvalError}</Notice>}
     {resetError && <Notice tone="error" onClose={() => setResetError("")}>{resetError}</Notice>}
     {notice && <Notice tone="success" onClose={() => setNotice("")}>{notice}</Notice>}
 
-    {loading ? <Card className="p-5"><p className="m-0 text-sm text-slate-500">Загружаю студентов и результаты…</p></Card> : statistics && <>
+    {loading ? <Card className="p-5"><p className="m-0 text-sm text-slate-500">{tr("Загружаю студентов и результаты…")}</p></Card> : statistics && <>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        <KPI label="Назначено студентам" value={String(learners.length)} />
-        <KPI label="Начали" value={String(statistics.startedCount)} />
-        <KPI label="Завершили" value={String(statistics.completedCount)} />
-        <KPI label="Средний результат" value={`${Math.round(statistics.averageScorePercent)}%`} />
+        <KPI label={tr("Назначено студентам")} value={String(learners.length)} />
+        <KPI label={tr("Начали")} value={String(statistics.startedCount)} />
+        <KPI label={tr("Завершили")} value={String(statistics.completedCount)} />
+        <KPI label={tr("Средний результат")} value={`${Math.round(statistics.averageScorePercent)}%`} />
       </div>
       <Card className="overflow-hidden p-0">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
-          <div><h3 className="m-0 text-base font-semibold text-slate-900">Студенты и попытки</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">{canManageSession ? "Завершённую попытку можно сбросить, чтобы студент прошёл сессию повторно." : "Результаты студентов станут доступны после подтверждения."}</p></div>
-          <div className="flex flex-wrap items-center gap-2"><label className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">Группа
-            <select aria-label="Фильтр по группе" className="h-9 min-w-36 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700" value={groupFilter} onChange={(event) => { setGroupFilter(event.target.value); setResultsPage(1); }}><option value="">Все группы</option>{groups.map((group) => <option key={group} value={group}>{group}</option>)}</select>
+          <div><h3 className="m-0 text-base font-semibold text-slate-900">{tr("Студенты и попытки")}</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">{canManageSession ? tr("Завершённую попытку можно сбросить, чтобы студент прошёл сессию повторно.") : tr("Результаты студентов станут доступны после подтверждения.")}</p></div>
+          <div className="flex flex-wrap items-center gap-2"><label className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">{tr("Группа")}
+            <select aria-label={tr("Фильтр по группе")} className="h-9 min-w-36 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700" value={groupFilter} onChange={(event) => { setGroupFilter(event.target.value); setResultsPage(1); }}><option value="">{tr("Все группы")}</option>{groups.map((group) => <option key={group} value={group}>{group}</option>)}</select>
           </label><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{filteredLearners.length}/{learners.length}</span></div>
         </header>
         {learners.length ? <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm">
-          <thead><tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><th className="px-4 py-2.5 sm:px-5">Студент</th><th className="px-4 py-2.5">Зачётка</th><th className="px-4 py-2.5">Группа</th><th className="px-4 py-2.5">Статус</th><th className="px-4 py-2.5">Результат</th><th className="w-14 px-4 py-2.5"><span className="sr-only">Действия</span></th></tr></thead>
+          <thead><tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><th className="px-4 py-2.5 sm:px-5">{tr("Студент")}</th><th className="px-4 py-2.5">{tr("Зачётка")}</th><th className="px-4 py-2.5">{tr("Группа")}</th><th className="px-4 py-2.5">{tr("Статус")}</th><th className="px-4 py-2.5">{tr("Результат")}</th><th className="w-14 px-4 py-2.5"><span className="sr-only">{tr("Действия")}</span></th></tr></thead>
           <tbody>{visibleLearners.map((learner) => {
             const status = attemptStatusPresentation(learner.attempt?.status);
             const completed = learner.attempt?.status === AttemptStatus.COMPLETED;
             return <tr className="border-b border-slate-50 last:border-0" key={learner.userId.toString()}>
-              <td className="px-4 py-3 sm:px-5"><span className="block font-medium text-slate-900">{learner.fullName}</span><span className="block text-xs text-slate-500">Студент</span></td>
+              <td className="px-4 py-3 sm:px-5"><span className="block font-medium text-slate-900">{learner.fullName}</span><span className="block text-xs text-slate-500">{tr("Студент")}</span></td>
               <td className="px-4 py-3 text-slate-600">{learner.recordBook || "—"}</td><td className="px-4 py-3 text-slate-600">{learner.groupCode || "—"}</td>
-              <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}>{status.title}</span></td>
-              <td className="px-4 py-3 text-slate-600">{completed && learner.attempt ? <><strong className="text-slate-800">{learner.attempt.correctCount}/{learner.attempt.totalCount} · {Math.round(learner.attempt.scorePercent)}%</strong><span className="ml-1 text-xs">{gradeTitle(learner.attempt.scorePercent, statistics.session)}</span></> : learner.attempt?.status === AttemptStatus.IN_PROGRESS ? `В процессе · ${durationTitle(Number(learner.attempt.durationSeconds))}` : learner.attempt?.status === AttemptStatus.EXPIRED ? "Время попытки истекло" : "—"}</td>
-              <td className="px-3 py-2 text-right">{canManageSession && completed && learner.attempt && <CommonPopover items={[{ label: resettingUserId === learner.userId ? "Сбрасываю…" : "Сбросить попытку", icon: <RotateCcw aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: resettingUserId !== null, onClick: () => void resetAttempt(learner) }]} />}</td>
+              <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}>{tr(status.title)}</span></td>
+              <td className="px-4 py-3 text-slate-600">{completed && learner.attempt ? <><strong className="text-slate-800">{learner.attempt.correctCount}/{learner.attempt.totalCount} · {Math.round(learner.attempt.scorePercent)}%</strong><span className="ml-1 text-xs">{tr(gradeTitle(learner.attempt.scorePercent, statistics.session))}</span></> : learner.attempt?.status === AttemptStatus.IN_PROGRESS ? tr`В процессе · ${tr(durationTitle(Number(learner.attempt.durationSeconds)))}` : learner.attempt?.status === AttemptStatus.EXPIRED ? tr("Время попытки истекло") : "—"}</td>
+              <td className="px-3 py-2 text-right">{canManageSession && completed && learner.attempt && <CommonPopover triggerLabel={tr("Действия")} items={[{ label: resettingUserId === learner.userId ? tr("Сбрасываю…") : tr("Сбросить попытку"), icon: <RotateCcw aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: resettingUserId !== null, onClick: () => void resetAttempt(learner) }]} />}</td>
             </tr>;
-          })}{filteredLearners.length === 0 && <tr><td className="px-4 py-8 text-center text-sm text-slate-500" colSpan={6}>В этой группе нет записей.</td></tr>}</tbody>
-        </table></div> : <p className="m-0 px-4 py-6 text-sm text-slate-500 sm:px-5">В назначенных группах пока нет активных студентов.</p>}
-        {filteredLearners.length > resultsPageSize && <div className="px-4 pb-4 sm:px-5"><Pagination page={currentResultsPage} pageCount={resultsPageCount} pageSize={resultsPageSize} totalItems={filteredLearners.length} onPageChange={setResultsPage} onPageSizeChange={(size) => { setResultsPageSize(size); setResultsPage(1); }} /></div>}
+          })}{filteredLearners.length === 0 && <tr><td className="px-4 py-8 text-center text-sm text-slate-500" colSpan={6}>{tr("В этой группе нет записей.")}</td></tr>}</tbody>
+        </table></div> : <p className="m-0 px-4 py-6 text-sm text-slate-500 sm:px-5">{tr("В назначенных группах пока нет активных студентов.")}</p>}
+        {filteredLearners.length > resultsPageSize && <div className="px-4 pb-4 sm:px-5"><TestingPagination page={currentResultsPage} pageCount={resultsPageCount} pageSize={resultsPageSize} totalItems={filteredLearners.length} onPageChange={setResultsPage} onPageSizeChange={(size) => { setResultsPageSize(size); setResultsPage(1); }} /></div>}
       </Card>
     </>}
   </div>;
 }
 
 function StudentSessions({ category, sessions, historySessions = sessions, busy, result, gradeLabel, onStart }: { category: CatalogCategory; sessions: StudentSession[]; historySessions?: StudentSession[]; busy: boolean; result: AttemptResult | null; gradeLabel: string; onStart: (sessionId: bigint) => void }) {
-  const { language, setLanguage, t } = useTestingLanguage();
+  const { t, tr } = useTestingLanguage();
   const [now, setNow] = useState(() => new Date());
   const [pendingSession, setPendingSession] = useState<TestSession | null>(null);
   const [rulesAccepted, setRulesAccepted] = useState(false);
@@ -2113,8 +2111,7 @@ function StudentSessions({ category, sessions, historySessions = sessions, busy,
   const resultTitle = category === "current" ? t("currentCompleted") : category === "gia" ? t("giaCompleted") : t("examCompleted");
 
   return <div className="space-y-5">
-    <div className="flex justify-end"><TestingLanguageSelect language={language} setLanguage={setLanguage} /></div>
-    {result && <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3" role="status"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-emerald-700"><CheckCircle2 aria-hidden="true" className="size-5" /></span><div><p className="m-0 text-sm font-semibold text-emerald-900">{resultTitle} · {t("resultPublished")}</p><p className="mb-0 mt-0.5 text-sm text-emerald-800">{t("resultScore").replace("{correct}", String(result.correctCount)).replace("{total}", String(result.totalCount)).replace("{score}", String(Math.round(result.scorePercent)))}{gradeLabel ? " · " + t("grade") + ": " + gradeLabel : ""}</p></div></div>}
+    {result && <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3" role="status"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-emerald-700"><CheckCircle2 aria-hidden="true" className="size-5" /></span><div><p className="m-0 text-sm font-semibold text-emerald-900">{resultTitle} · {t("resultPublished")}</p><p className="mb-0 mt-0.5 text-sm text-emerald-800">{t("resultScore").replace("{correct}", String(result.correctCount)).replace("{total}", String(result.totalCount)).replace("{score}", String(Math.round(result.scorePercent)))}{gradeLabel ? " · " + t("grade") + ": " + tr(gradeLabel) : ""}</p></div></div>}
     {showFullHistory ? <section className="space-y-3" aria-label={historyTitle}>
       <header className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="m-0 text-xl font-semibold text-slate-900">{historyTitle}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{category === "gia" ? t("finishedGia") : category === "exam" ? t("finishedExams") : t("finishedExamsAndGia")}</p></div><Button className="shrink-0 gap-2" type="button" variant="outline" onClick={() => setShowFullHistory(false)}><ArrowLeft aria-hidden="true" className="size-4" />{t("backToTests")}</Button></header>
       {completed.length ? <StudentHistoryJournal sessions={completed} /> : <EmptyPanel title={t("noHistory")} description={category === "gia" ? t("noFinishedGia") : t("noFinishedExams")} />}
@@ -2134,6 +2131,7 @@ function StudentSessions({ category, sessions, historySessions = sessions, busy,
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6"><ul className="m-0 list-none space-y-3 p-0">
           <li className="flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 px-4 py-3.5 text-sm font-medium leading-6 text-slate-700"><span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-blue-600" /><span>{t("testDuration")} <strong className="font-semibold text-slate-950">{pendingSession.durationMinutes}</strong> {t("minutes")}</span></li>
           <li className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-sm leading-6 text-slate-700 sm:p-5"><p className="m-0 border-l-2 border-amber-400 pl-3.5">{t("rulesInstruction")}</p></li>
+          <li className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-700">{t(pendingSession.type === TestType.CURRENT ? "rulesCurrentLeave" : "rulesTimedLeave")}</li>
         </ul>
         <label className={"mt-4 flex cursor-pointer items-center gap-4 rounded-2xl border px-4 py-4 transition-colors " + (rulesAccepted ? "border-blue-300 bg-blue-50 shadow-sm" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50")}><span className="min-w-0 flex-1 text-sm font-medium leading-6 text-slate-800">{t("rulesAgree")}</span><input aria-checked={rulesAccepted} checked={rulesAccepted} className="peer sr-only" onChange={(event) => setRulesAccepted(event.target.checked)} role="switch" type="checkbox" /><span aria-hidden="true" className={"relative h-6 w-11 shrink-0 rounded-full transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-2 " + (rulesAccepted ? "bg-blue-700 after:translate-x-5" : "bg-slate-300")} /></label></div>
         <div className="flex shrink-0 flex-col gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:justify-end sm:px-7"><Button className="h-11 rounded-xl px-5" disabled={busy} onClick={() => setPendingSession(null)} type="button" variant="outline">{t("cancel")}</Button><Button className="h-11 rounded-xl bg-blue-700 px-5 text-white shadow-sm hover:bg-blue-800" disabled={!rulesAccepted || busy} onClick={confirmStart} type="button">{busy ? t("starting") : t("start")}</Button></div>
@@ -2143,9 +2141,9 @@ function StudentSessions({ category, sessions, historySessions = sessions, busy,
 }
 
 function StudentHistoryJournal({ sessions }: { sessions: StudentSession[] }) {
-  const { language, t } = useTestingLanguage();
+  const { language, t, tr } = useTestingLanguage();
   const rows = sessions.flatMap((item) => item.session ? [{ item, session: item.session }] : []);
-  const resultLabel = (item: StudentSession, session: TestSession) => item.result ? Math.round(item.result.scorePercent) + "% · " + gradeTitle(item.result.scorePercent, session) : session.showResult ? t("waitApproval") : t("completed");
+  const resultLabel = (item: StudentSession, session: TestSession) => item.result ? Math.round(item.result.scorePercent) + "% · " + tr(gradeTitle(item.result.scorePercent, session)) : session.showResult ? t("waitApproval") : t("completed");
   const resultClass = (item: StudentSession) => item.result ? "bg-emerald-50 text-emerald-800" : item.session?.showResult ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600";
   return <Card className="overflow-hidden p-0">
     <div className="hidden overflow-x-auto sm:block"><table aria-label={t("testHistory")} className="w-full min-w-[680px] text-left text-sm"><thead><tr className="border-b border-slate-100 bg-slate-50 text-xs font-semibold text-slate-500"><th className="px-4 py-3">{t("date")}</th><th className="px-4 py-3">{t("testName")}</th><th className="px-4 py-3">{t("testing")}</th><th className="px-4 py-3">{t("status")}</th><th className="px-4 py-3">{t("score")}</th></tr></thead><tbody>
@@ -2156,17 +2154,17 @@ function StudentHistoryJournal({ sessions }: { sessions: StudentSession[] }) {
 }
 
 function StudentExamOverview({ title, sessions, onViewHistory }: { title: string; sessions: StudentSession[]; onViewHistory: () => void }) {
-  const { language, t } = useTestingLanguage();
+  const { language, t, tr } = useTestingLanguage();
   const published = sessions.flatMap((item) => item.result ? [item.result] : []);
   const average = published.length ? Math.round(published.reduce((total, item) => total + item.scorePercent, 0) / published.length) : null;
   return <Card className="gap-3 p-3.5 sm:p-4"><header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold text-slate-900">{title}</h2><p className="mb-0 mt-0.5 text-sm text-slate-500">{t("finishedExamsAndGia")}</p></div><Button className="shrink-0 gap-2" type="button" variant="outline" onClick={onViewHistory}>{t("allHistoryButton")}<ChevronRight aria-hidden="true" className="size-4" /></Button></header>
     <div className="grid gap-x-6 gap-y-2 border-y border-slate-100 py-2 sm:grid-cols-3"><p className="m-0 text-xs text-slate-500">{t("completedTests")} <strong className="ml-1 text-sm text-slate-900">{sessions.length}</strong></p><p className="m-0 text-xs text-slate-500">{t("publishedResults")} <strong className="ml-1 text-sm text-slate-900">{published.length}</strong></p><p className="m-0 text-xs text-slate-500">{t("averageResult")} <strong className="ml-1 text-sm text-slate-900">{average === null ? "—" : average + "%"}</strong></p></div>
-    <div className="space-y-1.5" aria-label={t("recentTests")}>{sessions.slice(0, 2).map((item) => { const session = item.session; if (!session) return null; return <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-100 py-2 last:border-0" key={session.id.toString()}><div className="min-w-0"><p className="m-0 truncate text-sm font-medium text-slate-900">{session.testTitle}</p><p className="mb-0 mt-0.5 text-xs text-slate-500">{session.examKind === ExamKind.GIA ? t("gia") : t("exams")}{timestampDate(item.completedAt) ? " · " + localizedDateTime(timestampDate(item.completedAt), language) : ""}</p></div><span className={"shrink-0 rounded-full px-2.5 py-1 text-xs font-medium " + (item.result ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800")}>{item.result ? Math.round(item.result.scorePercent) + "% · " + gradeTitle(item.result.scorePercent, session) : session.showResult ? t("resultWaiting") : t("noPublishedResult")}</span></div>; })}</div>
+    <div className="space-y-1.5" aria-label={t("recentTests")}>{sessions.slice(0, 2).map((item) => { const session = item.session; if (!session) return null; return <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-100 py-2 last:border-0" key={session.id.toString()}><div className="min-w-0"><p className="m-0 truncate text-sm font-medium text-slate-900">{session.testTitle}</p><p className="mb-0 mt-0.5 text-xs text-slate-500">{session.examKind === ExamKind.GIA ? t("gia") : t("exams")}{timestampDate(item.completedAt) ? " · " + localizedDateTime(timestampDate(item.completedAt), language) : ""}</p></div><span className={"shrink-0 rounded-full px-2.5 py-1 text-xs font-medium " + (item.result ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800")}>{item.result ? Math.round(item.result.scorePercent) + "% · " + tr(gradeTitle(item.result.scorePercent, session)) : session.showResult ? t("resultWaiting") : t("noPublishedResult")}</span></div>; })}</div>
   </Card>;
 }
 
 function StudentSessionGroup({ title, sessions, busy, now, onStart }: { title: string; sessions: StudentSession[]; busy: boolean; now: Date; onStart: (session: TestSession) => void }) {
-  const { language, t } = useTestingLanguage();
+  const { language, t, tr } = useTestingLanguage();
   return <section aria-label={title} className="space-y-2.5"><h2 className="m-0 text-lg font-semibold text-slate-900">{title}</h2><div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
     {sessions.map((item) => {
       const session = item.session;
@@ -2177,17 +2175,17 @@ function StudentSessionGroup({ title, sessions, busy, now, onStart }: { title: s
       const availability = sessionWindowState(session, now);
       const completedTitle = session.type === TestType.CURRENT ? t("currentCompleted") : session.examKind === ExamKind.GIA ? t("giaCompleted") : t("examCompleted");
       return <Card className="gap-2.5 p-3 shadow-none sm:p-3.5" key={session.id.toString()}>
-        <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{session.testTitle}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{disciplineTitle(session.discipline, session.subject)} · {educationCourseTitle(session.course)}</p></div><div className="flex shrink-0 flex-wrap justify-end gap-1"><span className="rounded-full bg-blue-50 px-2 py-1 text-[11px] text-blue-700">{session.mode === SessionMode.SUPERVISED ? t("supervised") : t("independent")}</span>{completed && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800"><CheckCircle2 aria-hidden="true" className="size-3.5" />{session.examKind === ExamKind.GIA ? t("passedGia") : t("passedExam")}</span>}</div></div>
+        <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{session.testTitle}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr(disciplineTitle(session.discipline, session.subject))} · {tr(educationCourseTitle(session.course))}</p></div><div className="flex shrink-0 flex-wrap justify-end gap-1"><span className="rounded-full bg-blue-50 px-2 py-1 text-[11px] text-blue-700">{session.mode === SessionMode.SUPERVISED ? t("supervised") : t("independent")}</span>{completed && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800"><CheckCircle2 aria-hidden="true" className="size-3.5" />{session.examKind === ExamKind.GIA ? t("passedGia") : t("passedExam")}</span>}</div></div>
         {session.mode === SessionMode.SUPERVISED && <div className="grid grid-cols-2 gap-1.5"><SessionTimeBlock label={t("opens")} value={localizedDateTime(timestampDate(session.opensAt), language)} /><SessionTimeBlock label={t("closes")} value={localizedDateTime(timestampDate(session.closesAt), language)} /></div>}
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500"><span>{localizedQuestionCount(session.questionCount, language)}</span><span>{session.durationMinutes} {t("minutesPerAttempt")}</span>{session.type === TestType.EXAM && <span>{t("oneAttempt")}</span>}</div>
-        {completed ? <div className={"flex items-start gap-2.5 rounded-xl border px-3 py-2.5 " + (item.result ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-blue-200 bg-blue-50 text-blue-900")}><CheckCircle2 aria-hidden="true" className={"mt-0.5 size-4 shrink-0 " + (item.result ? "text-emerald-700" : "text-blue-700")} /><div className="min-w-0"><p className="m-0 text-sm font-semibold">{completedTitle}</p>{item.result ? <p className="mb-0 mt-0.5 text-xs">{t("result")}: {item.result.correctCount} {t("of")} {item.result.totalCount} · {Math.round(item.result.scorePercent)}% · {t("grade")}: {gradeTitle(item.result.scorePercent, session)}</p> : session.showResult ? <p className="mb-0 mt-0.5 text-xs">{t("resultWaiting")}</p> : <p className="mb-0 mt-0.5 text-xs">{t("resultHidden")}</p>}</div></div>
+        {completed ? <div className={"flex items-start gap-2.5 rounded-xl border px-3 py-2.5 " + (item.result ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-blue-200 bg-blue-50 text-blue-900")}><CheckCircle2 aria-hidden="true" className={"mt-0.5 size-4 shrink-0 " + (item.result ? "text-emerald-700" : "text-blue-700")} /><div className="min-w-0"><p className="m-0 text-sm font-semibold">{completedTitle}</p>{item.result ? <p className="mb-0 mt-0.5 text-xs">{t("result")}: {item.result.correctCount} {t("of")} {item.result.totalCount} · {Math.round(item.result.scorePercent)}% · {t("grade")}: {tr(gradeTitle(item.result.scorePercent, session))}</p> : session.showResult ? <p className="mb-0 mt-0.5 text-xs">{t("resultWaiting")}</p> : <p className="mb-0 mt-0.5 text-xs">{t("resultHidden")}</p>}</div></div>
           : expired ? <p className="m-0 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{t("attemptExpired")}</p> : inProgress ? <Button className="w-full bg-blue-700 text-white hover:bg-blue-800" disabled={busy} onClick={() => onStart(session)}>{t("continue")}</Button> : availability === "scheduled" ? <p className="m-0 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">{t("opens")} {localizedDateTime(timestampDate(session.opensAt), language)}</p> : availability === "finished" || availability === "closed" ? <p className="m-0 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600">{t("windowClosed")}</p> : <Button className="w-full bg-blue-700 text-white hover:bg-blue-800" disabled={busy} onClick={() => onStart(session)}>{t("start")}</Button>}
       </Card>;
     })}
   </div></section>;
 }
 function AttemptRunner({ attempt, title, singleAnswer, autoSubmitOnLeave = false, busy, onSaveAnswer, onSubmit }: { attempt: Attempt; title: string; singleAnswer: boolean; autoSubmitOnLeave?: boolean; busy: boolean; onSaveAnswer: (questionId: bigint, optionIds: bigint[]) => Promise<void>; onSubmit: (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[], autoSubmitted: boolean) => Promise<void> }) {
-  const { language, setLanguage, t } = useTestingLanguage();
+  const { t, tr } = useTestingLanguage();
   const [answers, setAnswers] = useState<Record<string, bigint[]>>(() => attempt.answers.reduce<Record<string, bigint[]>>((current, answer) => {
     const key = answer.questionId.toString();
     return { ...current, [key]: [...(current[key] ?? []), answer.optionId] };
@@ -2385,7 +2383,6 @@ function AttemptRunner({ attempt, title, singleAnswer, autoSubmitOnLeave = false
 
   return <Card className="select-none p-3.5 sm:p-5"><form className="select-none space-y-4" onCopy={(event) => event.preventDefault()} onCut={(event) => event.preventDefault()} onContextMenu={(event) => event.preventDefault()} onDragStart={(event) => event.preventDefault()} onKeyDown={advanceOnEnter} onSubmit={submit}>
     <header className="space-y-3 border-b border-slate-100 pb-3">
-      <div className="flex justify-end"><TestingLanguageSelect language={language} setLanguage={setLanguage} /></div>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0"><p className="m-0 text-xs font-semibold uppercase tracking-wide text-blue-700">{t("testing")}</p><h1 className="mt-1 break-words text-xl font-semibold text-slate-900">{title}</h1></div>
         <span className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold tabular-nums ${secondsLeft < 60 ? "bg-red-50 text-red-700" : "bg-blue-50 text-blue-700"}`}><Clock3 aria-hidden="true" className="size-4" />{formatRemaining(secondsLeft)}</span>
@@ -2403,15 +2400,15 @@ function AttemptRunner({ attempt, title, singleAnswer, autoSubmitOnLeave = false
           {questions.map((question, index) => {
             const answered = (answers[question.id.toString()]?.length ?? 0) > 0;
             const current = index === currentIndex;
-            return <button aria-current={current ? "step" : undefined} aria-label={`Вопрос ${index + 1}${answered ? ", отвечен" : ", без ответа"}`} className={`flex size-8 shrink-0 items-center justify-center gap-0.5 rounded-md border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${current ? "border-blue-700 bg-blue-700 text-white" : answered ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"}`} key={question.id.toString()} disabled={busy || timeoutSubmitting} onClick={() => setCurrentIndex(index)} type="button">{index + 1}{answered && !current && <CheckCircle2 aria-hidden="true" className="size-3 shrink-0 text-emerald-600" />}</button>;
+            return <button aria-current={current ? "step" : undefined} aria-label={tr("Вопрос") + " " + (index + 1) + ", " + (answered ? t("answeredStatus") : t("unansweredStatus"))} className={`flex size-8 shrink-0 items-center justify-center gap-0.5 rounded-md border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${current ? "border-blue-700 bg-blue-700 text-white" : answered ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"}`} key={question.id.toString()} disabled={busy || timeoutSubmitting} onClick={() => setCurrentIndex(index)} type="button">{index + 1}{answered && !current && <CheckCircle2 aria-hidden="true" className="size-3 shrink-0 text-emerald-600" />}</button>;
           })}
         </div>
         <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-slate-100 pt-2 text-xs text-slate-500"><span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-blue-700" />{t("currentLabel")}</span><span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-500" />{t("answeredLabel")}</span><span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-slate-300" />{t("noAnswerLabel")}</span></div>
       </aside>
 
-      <section aria-label={`Вопрос ${currentIndex + 1}`} className="min-w-0 border-t border-slate-100 pt-3">
+      <section aria-label={tr`Вопрос ${currentIndex + 1}`} className="min-w-0 border-t border-slate-100 pt-3">
         <div className="mb-3 flex items-start gap-2.5"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-sm font-semibold text-blue-700">{currentIndex + 1}</span><h2 className="m-0 whitespace-pre-wrap break-words pt-1 text-base font-semibold leading-6 text-slate-900 sm:text-lg">{currentQuestion.prompt}</h2></div>
-        {currentImageUrls.length > 0 && <div className="mb-4 flex flex-wrap gap-3">{currentImageUrls.map((src, index) => <img alt={`Иллюстрация к вопросу ${currentIndex + 1}`} className="max-h-96 max-w-full rounded-lg border border-slate-200 object-contain" key={index} src={src} />)}</div>}
+        {currentImageUrls.length > 0 && <div className="mb-4 flex flex-wrap gap-3">{currentImageUrls.map((src, index) => <img alt={tr`Иллюстрация к вопросу ${currentIndex + 1}`} className="max-h-96 max-w-full rounded-lg border border-slate-200 object-contain" key={index} src={src} />)}</div>}
         <fieldset className="min-w-0 space-y-1.5">
           <legend className="sr-only">{t("options")}</legend>
           {currentQuestion.options.map((option, optionIndex) => {
@@ -2432,7 +2429,7 @@ function AttemptRunner({ attempt, title, singleAnswer, autoSubmitOnLeave = false
       </section>
       {savingCount > 0 && <p className="m-0 text-xs text-slate-500" role="status">{t("save")}</p>}
       {Object.entries(answerSaveErrors).map(([questionId, error]) => <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" key={questionId} role="alert">{t("saveError")}: {error}</p>)}
-      {submitError && <p className="m-0 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800" role="alert">{submitError}</p>}
+      {submitError && <p className="m-0 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800" role="alert">{tr(submitError)}</p>}
     </div> : <p className="m-0 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{t("emptyAttempt")}</p>}
 
     <footer className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-3">
@@ -2447,15 +2444,26 @@ function AttemptRunner({ attempt, title, singleAnswer, autoSubmitOnLeave = false
   </form></Card>;
 }
 
+function TestingPagination(props: Omit<ComponentProps<typeof Pagination>, "labels">) {
+  const { tr } = useTestingLanguage();
+  return <Pagination {...props} labels={{
+    navigation: tr("Постраничная навигация"), shown: tr("Показано"), of: tr("из"),
+    perPage: tr("На странице"), pageSize: tr("Количество записей на странице"),
+    previous: tr("Предыдущая"), next: tr("Следующая"),
+  }} />;
+}
+
 function TabButton({ active, children, onClick, disabled = false }: { active: boolean; children: ReactNode; onClick: () => void; disabled?: boolean }) {
   return <button aria-selected={active} className={`rounded-lg px-3 py-2 text-sm font-medium transition ${active ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50"} ${disabled ? "cursor-not-allowed opacity-50" : ""}`} disabled={disabled} onClick={onClick} role="tab" type="button">{children}</button>;
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="block min-w-0"><span className="mb-1.5 block text-xs font-medium text-slate-600">{label}</span>{children}</label>;
+  const { tr } = useTestingLanguage();
+  return <label className="block min-w-0"><span className="mb-1.5 block text-xs font-medium text-slate-600">{tr(label)}</span>{children}</label>;
 }
 
 function TimePicker({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const { tr } = useTestingLanguage();
   const rootRef = useRef<HTMLDivElement>(null);
   const hourListRef = useRef<HTMLDivElement>(null);
   const minuteListRef = useRef<HTMLDivElement>(null);
@@ -2497,24 +2505,25 @@ function TimePicker({ label, value, onChange }: { label: string; value: string; 
 
   return <div className="relative min-w-0" ref={rootRef}>
     <span className="mb-1.5 block text-xs font-medium text-slate-600">{label}</span>
-    <button aria-expanded={open} aria-haspopup="dialog" aria-label={`${label}${value ? `: ${value}` : ": выберите время"}`} className={`${inputClass} flex items-center justify-between text-left`} type="button" onClick={() => setOpen((current) => !current)}>
-      <span className={value ? "text-slate-800 tabular-nums" : "text-slate-500"}>{value || "Выберите время"}</span>
+    <button aria-expanded={open} aria-haspopup="dialog" aria-label={label + (value ? ": " + value : ": " + tr("Выберите время"))} className={`${inputClass} flex items-center justify-between text-left`} type="button" onClick={() => setOpen((current) => !current)}>
+      <span className={value ? "text-slate-800 tabular-nums" : "text-slate-500"}>{value || tr("Выберите время")}</span>
       <span aria-hidden="true" className="ml-3 text-slate-400">▾</span>
     </button>
-    {open && <div aria-label={`${label}: выбор времени`} className="absolute left-0 top-[calc(100%+0.5rem)] z-50 w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-3 shadow-lg" role="dialog">
-      <div className="mb-2 grid grid-cols-2 gap-2 text-center text-xs font-medium text-slate-500"><span>Часы</span><span>Минуты</span></div>
+    {open && <div aria-label={tr`${label}: выбор времени`} className="absolute left-0 top-[calc(100%+0.5rem)] z-50 w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-3 shadow-lg" role="dialog">
+      <div className="mb-2 grid grid-cols-2 gap-2 text-center text-xs font-medium text-slate-500"><span>{tr("Часы")}</span><span>{tr("Минуты")}</span></div>
       <div className="grid grid-cols-2 gap-2">
-        <div aria-label="Часы" className="h-40 snap-y overflow-y-auto rounded-lg bg-slate-50 p-1" ref={hourListRef} role="listbox">
-          {hours.map((hour) => <button aria-label={`${String(hour).padStart(2, "0")} часов`} aria-selected={selectedHour === hour} className={optionClass((selectedHour ?? initialHour) === hour)} key={hour} role="option" type="button" onClick={() => selectHour(hour)}>{String(hour).padStart(2, "0")}</button>)}
+        <div aria-label={tr("Часы")} className="h-40 snap-y overflow-y-auto rounded-lg bg-slate-50 p-1" ref={hourListRef} role="listbox">
+          {hours.map((hour) => <button aria-label={tr`${String(hour).padStart(2, "0")} часов`} aria-selected={selectedHour === hour} className={optionClass((selectedHour ?? initialHour) === hour)} key={hour} role="option" type="button" onClick={() => selectHour(hour)}>{String(hour).padStart(2, "0")}</button>)}
         </div>
-        <div aria-label="Минуты" className="h-40 snap-y overflow-y-auto rounded-lg bg-slate-50 p-1" ref={minuteListRef} role="listbox">
-          {minutes.map((minute) => <button aria-label={`${String(minute).padStart(2, "0")} минут`} aria-selected={selectedMinute === minute} className={optionClass((selectedMinute ?? initialMinute) === minute)} key={minute} role="option" type="button" onClick={() => selectMinute(minute)}>{String(minute).padStart(2, "0")}</button>)}
+        <div aria-label={tr("Минуты")} className="h-40 snap-y overflow-y-auto rounded-lg bg-slate-50 p-1" ref={minuteListRef} role="listbox">
+          {minutes.map((minute) => <button aria-label={tr`${String(minute).padStart(2, "0")} минут`} aria-selected={selectedMinute === minute} className={optionClass((selectedMinute ?? initialMinute) === minute)} key={minute} role="option" type="button" onClick={() => selectMinute(minute)}>{String(minute).padStart(2, "0")}</button>)}
         </div>
       </div>
     </div>}
   </div>;
 }
 function SessionDatePicker({ label, value, min, onChange }: { label: string; value: string; min?: string; onChange: (value: string) => void }) {
+  const { tr } = useTestingLanguage();
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(() => startOfCalendarMonth(parseCalendarDate(value) ?? parseCalendarDate(min) ?? new Date()));
@@ -2526,7 +2535,7 @@ function SessionDatePicker({ label, value, min, onChange }: { label: string; val
   const leadingDays = (firstDay.getDay() + 6) % 7;
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const calendarDays = Array.from({ length: leadingDays + daysInMonth }, (_, index) => index < leadingDays ? null : new Date(month.getFullYear(), month.getMonth(), index - leadingDays + 1));
-  const monthLabel = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric" }).format(month);
+  const monthLabel = new Intl.DateTimeFormat(testingLocale(), { month: "long", year: "numeric" }).format(month);
   const currentMonthKey = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
   const minMonthKey = min?.slice(0, 7);
 
@@ -2554,19 +2563,19 @@ function SessionDatePicker({ label, value, min, onChange }: { label: string; val
     <div className="relative" ref={rootRef}>
       <Button aria-expanded={open} aria-haspopup="dialog" className={`${inputClass} justify-start gap-2 text-left font-normal`} type="button" variant="outline" onClick={() => setOpen((current) => !current)}>
         <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-slate-500" />
-        <span className={value ? "truncate text-slate-800" : "truncate text-slate-500"}>{value ? formatSessionDate(parseCalendarDate(value) ?? new Date()) : "Выберите дату"}</span>
+        <span className={value ? "truncate text-slate-800" : "truncate text-slate-500"}>{value ? formatSessionDate(parseCalendarDate(value) ?? new Date()) : tr("Выберите дату")}</span>
       </Button>
-      {open && <div aria-label="Выбор даты сессии" className="absolute left-0 top-[calc(100%+0.5rem)] z-40 w-[min(20rem,calc(100vw-2.5rem))] rounded-xl border border-slate-200 bg-white p-3 shadow-lg" role="dialog">
+      {open && <div aria-label={tr("Выбор даты сессии")} className="absolute left-0 top-[calc(100%+0.5rem)] z-40 w-[min(20rem,calc(100vw-2.5rem))] rounded-xl border border-slate-200 bg-white p-3 shadow-lg" role="dialog">
         <div className="mb-3 flex gap-2">
-          <Button className={`h-8 flex-1 ${value === today ? "border-blue-200 bg-blue-50 text-blue-700" : "text-slate-700"}`} size="sm" type="button" variant="outline" onClick={() => selectDate(parseCalendarDate(today) ?? new Date())}>Сегодня</Button>
-          <Button className={`h-8 flex-1 ${value === tomorrow ? "border-blue-200 bg-blue-50 text-blue-700" : "text-slate-700"}`} size="sm" type="button" variant="outline" onClick={() => selectDate(parseCalendarDate(tomorrow) ?? tomorrowDate)}>Завтра</Button>
+          <Button className={`h-8 flex-1 ${value === today ? "border-blue-200 bg-blue-50 text-blue-700" : "text-slate-700"}`} size="sm" type="button" variant="outline" onClick={() => selectDate(parseCalendarDate(today) ?? new Date())}>{tr("Сегодня")}</Button>
+          <Button className={`h-8 flex-1 ${value === tomorrow ? "border-blue-200 bg-blue-50 text-blue-700" : "text-slate-700"}`} size="sm" type="button" variant="outline" onClick={() => selectDate(parseCalendarDate(tomorrow) ?? tomorrowDate)}>{tr("Завтра")}</Button>
         </div>
         <div className="mb-2 flex items-center justify-between gap-2">
-          <Button aria-label="Предыдущий месяц" className="size-8" disabled={Boolean(minMonthKey && currentMonthKey <= minMonthKey)} size="icon-sm" type="button" variant="ghost" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft aria-hidden="true" className="size-4" /></Button>
+          <Button aria-label={tr("Предыдущий месяц")} className="size-8" disabled={Boolean(minMonthKey && currentMonthKey <= minMonthKey)} size="icon-sm" type="button" variant="ghost" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft aria-hidden="true" className="size-4" /></Button>
           <h4 className="m-0 text-sm font-semibold capitalize text-slate-800">{monthLabel}</h4>
-          <Button aria-label="Следующий месяц" className="size-8" size="icon-sm" type="button" variant="ghost" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight aria-hidden="true" className="size-4" /></Button>
+          <Button aria-label={tr("Следующий месяц")} className="size-8" size="icon-sm" type="button" variant="ghost" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight aria-hidden="true" className="size-4" /></Button>
         </div>
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-slate-500">{["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((weekday) => <span className="py-1" key={weekday}>{weekday}</span>)}</div>
+        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-slate-500">{Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(testingLocale(), { weekday: "short" }).format(new Date(2024, 0, index + 1))).map((weekday, index) => <span className="py-1" key={index}>{weekday}</span>)}</div>
         <div className="grid grid-cols-7 gap-1">
           {calendarDays.map((date, index) => {
             if (!date) return <span aria-hidden="true" className="h-9" key={`blank-${index}`} />;
@@ -2587,11 +2596,13 @@ function parseCalendarDate(value?: string) {
 }
 function startOfCalendarMonth(date: Date) { return new Date(date.getFullYear(), date.getMonth(), 1); }
 function KPI({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-lg bg-white px-3 py-2"><span className="block text-xs text-slate-500">{label}</span><strong className="mt-1 block text-base text-slate-900">{value}</strong></div>;
+  const { tr } = useTestingLanguage();
+  return <div className="rounded-lg bg-white px-3 py-2"><span className="block text-xs text-slate-500">{tr(label)}</span><strong className="mt-1 block text-base text-slate-900">{value}</strong></div>;
 }
 
 function EmptyPanel({ title, description }: { title: string; description: string }) {
-  return <div className="rounded-xl bg-white px-4 py-6 text-center"><h2 className="m-0 text-sm font-semibold text-slate-900">{title}</h2><p className="mb-0 mt-1 text-xs text-slate-500">{description}</p></div>;
+  const { tr } = useTestingLanguage();
+  return <div className="rounded-xl bg-white px-4 py-6 text-center"><h2 className="m-0 text-sm font-semibold text-slate-900">{tr(title)}</h2><p className="mb-0 mt-1 text-xs text-slate-500">{tr(description)}</p></div>;
 }
 
 function questionNumber(index: number, padded: boolean) {
@@ -2600,7 +2611,8 @@ function questionNumber(index: number, padded: boolean) {
 }
 
 function Notice({ tone, children, onClose }: { tone: "success" | "error"; children: string; onClose: () => void }) {
-  return <div className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${tone === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-800"}`} role="status"><span>{children}</span><button aria-label="Закрыть сообщение" className="opacity-70 hover:opacity-100" onClick={onClose} type="button"><X className="size-4" /></button></div>;
+  const { tr } = useTestingLanguage();
+  return <div className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${tone === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-800"}`} role="status"><span>{tr(children)}</span><button aria-label={tr("Закрыть сообщение")} className="opacity-70 hover:opacity-100" onClick={onClose} type="button"><X className="size-4" /></button></div>;
 }
 
 const inputClass = "h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:opacity-50";
@@ -2653,9 +2665,9 @@ function dateMatchesRange(date: Date | null, preset: DatePreset, dateFrom: strin
   }
   return (!from || date >= from) && (!until || date < until);
 }
-function formatSessionDate(value: Date) { return value.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
-function formatSessionClock(value?: { seconds: bigint; nanos: number }) { const date = timestampDate(value); return date ? date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) : "—"; }
-function formatSessionDateTime(value?: { seconds: bigint; nanos: number }) { const date = timestampDate(value); return date ? date.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"; }
+function formatSessionDate(value: Date) { return value.toLocaleDateString(testingLocale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+function formatSessionClock(value?: { seconds: bigint; nanos: number }) { const date = timestampDate(value); return date ? date.toLocaleTimeString(testingLocale(), { hour: "2-digit", minute: "2-digit" }) : "—"; }
+function formatSessionDateTime(value?: { seconds: bigint; nanos: number }) { const date = timestampDate(value); return date ? date.toLocaleString(testingLocale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"; }
 function sessionWindowState(session: TestSession, now = new Date()): SessionWindowState {
   if (session.status === SessionStatus.CLOSED) return "closed";
   const opensAt = timestampDate(session.opensAt);

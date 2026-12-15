@@ -84,3 +84,17 @@ func (r *Repository) UpdateDocumentRequestStatus(ctx context.Context, id int64, 
 	}
 	return r.FetchDocumentRequest(ctx, id)
 }
+
+func (r *Repository) GetDocumentTemplate(ctx context.Context, key string) (*models.DocumentTemplate, error) {
+	var template models.DocumentTemplate
+	err := r.db.WithContext(ctx).First(&template, "key = ?", key).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	return &template, err
+}
+
+func (r *Repository) SaveDocumentTemplate(ctx context.Context, key, content string) error {
+	template := models.DocumentTemplate{Key: key, Content: content, UpdatedAt: time.Now().UTC()}
+	return r.db.WithContext(ctx).Save(&template).Error
+}

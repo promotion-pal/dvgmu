@@ -75,6 +75,7 @@ message Test {
   int32 satisfactory_from_percent = 17;
   bool archived = 18;
   int64 variant_source_test_id = 19;
+  repeated SectionQuestionQuota gia_section_quotas = 20;
 }
 
 message TestSummary {
@@ -99,6 +100,7 @@ message TestSummary {
   int32 satisfactory_from_percent = 17;
   bool archived = 18;
   int64 variant_source_test_id = 19;
+  repeated SectionQuestionQuota gia_section_quotas = 20;
 }
 
 message TestQuestion {
@@ -145,6 +147,9 @@ message TestSession {
   repeated SectionQuestionQuota section_quotas = 25;
   bool archived = 26;
   bool results_approved = 27;
+  repeated int64 variant_test_ids = 28;
+  repeated string variant_test_titles = 29;
+  bool gia_random_per_student = 30;
 }
 
 message SectionQuestionQuota {

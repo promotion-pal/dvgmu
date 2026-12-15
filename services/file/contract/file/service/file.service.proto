@@ -14,6 +14,8 @@ service FileService {
   rpc DocumentRequestFetchMine(DocumentRequestFetchMineRequest) returns (DocumentRequestFetchResponse);
   rpc DocumentRequestFetchAll(DocumentRequestFetchAllRequest) returns (DocumentRequestFetchResponse);
   rpc DocumentRequestSetStatus(DocumentRequestSetStatusRequest) returns (DocumentRequestSetStatusResponse);
+  rpc GetStudyCertificateTemplate(GetStudyCertificateTemplateRequest) returns (StudyCertificateTemplateResponse);
+  rpc SaveStudyCertificateTemplate(SaveStudyCertificateTemplateRequest) returns (StudyCertificateTemplateResponse);
   rpc TestImageSaveInternal(TestImageSaveInternalRequest) returns (GenerateDocumentResponse);
   rpc TestImagesFetchInternal(TestImagesFetchInternalRequest) returns (TestImagesFetchInternalResponse);
 }
@@ -53,3 +55,6 @@ message DocumentRequestSetStatusRequest {
   contract.file.enum.DocumentRequestStatus status = 2;
 }
 message DocumentRequestSetStatusResponse { contract.file.entity.DocumentRequest request = 1; }
+message GetStudyCertificateTemplateRequest {}
+message SaveStudyCertificateTemplateRequest { string content = 1; }
+message StudyCertificateTemplateResponse { string content = 1; }

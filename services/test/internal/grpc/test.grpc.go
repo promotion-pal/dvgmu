@@ -59,6 +59,18 @@ func (c *TestController) TestUpdate(ctx context.Context, req *connect.Request[se
 	return connect.NewResponse(&servicepb.TestUpdateResponse{Test: toProtoTest(test)}), nil
 }
 
+func (c *TestController) TestGiaStructureSave(ctx context.Context, req *connect.Request[servicepb.TestGiaStructureSaveRequest]) (*connect.Response[servicepb.TestGiaStructureSaveResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	test, err := c.service.SaveTestStructure(ctx, userID, req.Msg.GetTestId(), sectionQuotaInputs(req.Msg.GetSectionQuotas()))
+	if err != nil {
+		return nil, testError(err)
+	}
+	return connect.NewResponse(&servicepb.TestGiaStructureSaveResponse{Test: toProtoTestSummary(test)}), nil
+}
+
 func (c *TestController) TestGiaVariantsGenerate(ctx context.Context, req *connect.Request[servicepb.TestGiaVariantsGenerateRequest]) (*connect.Response[servicepb.TestGiaVariantsGenerateResponse], error) {
 	userID, err := c.authenticatedUserID(req.Header())
 	if err != nil {
@@ -217,7 +229,7 @@ func (c *TestController) TestSessionIssue(ctx context.Context, req *connect.Requ
 	if req.Msg.ShowResult == nil {
 		showResult = true
 	}
-	input := service.SessionInput{TestID: req.Msg.GetTestId(), Mode: mode, Scope: scope, DurationMinutes: req.Msg.GetDurationMinutes(), QuestionCount: req.Msg.GetQuestionCount(), ShowResult: &showResult, RecordBook: req.Msg.GetRecordBook(), StudentRecordBooks: req.Msg.GetStudentRecordBooks(), SectionQuotas: sectionQuotaInputs(req.Msg.GetSectionQuotas()), OpensAt: openTime, ClosesAt: closeTime, Targets: make([]service.SessionTargetInput, 0, len(req.Msg.GetTargets()))}
+	input := service.SessionInput{TestID: req.Msg.GetTestId(), Mode: mode, Scope: scope, DurationMinutes: req.Msg.GetDurationMinutes(), QuestionCount: req.Msg.GetQuestionCount(), ShowResult: &showResult, RecordBook: req.Msg.GetRecordBook(), StudentRecordBooks: req.Msg.GetStudentRecordBooks(), SectionQuotas: sectionQuotaInputs(req.Msg.GetSectionQuotas()), VariantTestIDs: req.Msg.GetVariantTestIds(), GiaRandomPerStudent: req.Msg.GetGiaRandomPerStudent(), OpensAt: openTime, ClosesAt: closeTime, Targets: make([]service.SessionTargetInput, 0, len(req.Msg.GetTargets()))}
 	for _, target := range req.Msg.GetTargets() {
 		if target == nil {
 			return nil, testError(utils.ErrInvalidTest)
@@ -653,7 +665,7 @@ func toProtoTest(test *models.Test) *entity.Test {
 		Id: test.ID, OwnerUserId: test.OwnerUserID, Title: test.Title, Subject: test.Subject,
 		Type: testTypeProto(test.Type), ExamKind: examKindProto(test.ExamKind), Discipline: testDisciplineProto(test.Discipline), Faculty: enum.UserStudentFaculty(test.FacultyCode), Course: enum.UserStudentCourse(test.Course),
 		ExcellentFromPercent: test.ExcellentFromPercent, GoodFromPercent: test.GoodFromPercent, SatisfactoryFromPercent: test.SatisfactoryFromPercent,
-		Archived: test.Archived, VariantSourceTestId: test.VariantSourceTestID,
+		Archived: test.Archived, VariantSourceTestId: test.VariantSourceTestID, GiaSectionQuotas: protoGiaQuotas(test.GiaSectionQuotas),
 		CreatedAt: timestamppb.New(test.CreatedAt), UpdatedAt: timestamppb.New(test.UpdatedAt),
 		Questions: make([]*entity.TestQuestion, 0, len(test.Questions)),
 	}
@@ -674,9 +686,17 @@ func toProtoTestSummary(test *models.Test) *entity.TestSummary {
 		Id: test.ID, OwnerUserId: test.OwnerUserID, Title: test.Title, Subject: test.Subject,
 		Type: testTypeProto(test.Type), ExamKind: examKindProto(test.ExamKind), Discipline: testDisciplineProto(test.Discipline), Faculty: enum.UserStudentFaculty(test.FacultyCode), Course: enum.UserStudentCourse(test.Course), QuestionCount: testQuestionCount(test),
 		ExcellentFromPercent: test.ExcellentFromPercent, GoodFromPercent: test.GoodFromPercent, SatisfactoryFromPercent: test.SatisfactoryFromPercent,
-		Archived: test.Archived, VariantSourceTestId: test.VariantSourceTestID,
+		Archived: test.Archived, VariantSourceTestId: test.VariantSourceTestID, GiaSectionQuotas: protoGiaQuotas(test.GiaSectionQuotas),
 		CreatedAt: timestamppb.New(test.CreatedAt), UpdatedAt: timestamppb.New(test.UpdatedAt),
 	}
+}
+
+func protoGiaQuotas(quotas []models.GiaSectionQuota) []*entity.SectionQuestionQuota {
+	result := make([]*entity.SectionQuestionQuota, 0, len(quotas))
+	for _, quota := range quotas {
+		result = append(result, &entity.SectionQuestionQuota{Section: quota.Section, QuestionCount: quota.QuestionCount})
+	}
+	return result
 }
 
 func toProtoSession(session *models.Session) *entity.TestSession {
@@ -691,10 +711,14 @@ func toProtoSession(session *models.Session) *entity.TestSession {
 		DurationMinutes: session.DurationMinutes, Mode: sessionModeProto(session.Mode),
 		Status: sessionStatus(session.Status), CreatedAt: timestamppb.New(session.CreatedAt),
 		OpensAt: timestampOrNil(session.OpensAt), ClosesAt: timestampOrNil(session.ClosesAt), ShowResult: session.ShowResult, Archived: session.Archived,
-		ResultsApproved: session.ResultsApproved,
-		Targets:         make([]*entity.SessionTarget, 0, len(session.Targets)),
-		Students:        make([]*entity.SessionStudentTarget, 0, len(session.Students)),
-		SectionQuotas:   make([]*entity.SectionQuestionQuota, 0, len(session.SectionQuotas)),
+		GiaRandomPerStudent: session.GiaRandomPerStudent, ResultsApproved: session.ResultsApproved, VariantTestIds: session.Test.SessionVariantIDs, VariantTestTitles: session.Test.SessionVariantTitles,
+		Targets:       make([]*entity.SessionTarget, 0, len(session.Targets)),
+		Students:      make([]*entity.SessionStudentTarget, 0, len(session.Students)),
+		SectionQuotas: make([]*entity.SectionQuestionQuota, 0, len(session.SectionQuotas)),
+	}
+	if session.Test.ExamKind == "gia" && session.Test.VariantSourceTestID > 0 && len(result.VariantTestIds) == 0 {
+		result.VariantTestIds = []int64{session.Test.ID}
+		result.VariantTestTitles = []string{session.Test.Title}
 	}
 	if session.StudentUserID > 0 {
 		result.Student = toProtoStudentTarget(models.StudentProfile{

@@ -3,6 +3,8 @@ import { NavLink, useLocation } from "react-router";
 import { AnimatePresence, domAnimation, LazyMotion, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
 import { ROUTER } from "@/shared/config/path";
+import { TestingLanguageControl } from "@/widgets/test/testing-i18n";
+import { ThemeMenu } from "./theme-menu.ui";
 import { useUserProvider, userHasPermission } from "@/widgets/session";
 import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import {
@@ -43,6 +45,9 @@ export function Sidebar({ children }: { children: ReactNode }) {
   const canApproveTestResults = userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE);
   const canUseCurrentTesting = isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
   const canUseExamTesting = isStudent || canApproveTestResults || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
+  const canAccessDormitory = userHasPermission(user, UserPermission.DORMITORY_VIEW)
+    || userHasPermission(user, UserPermission.DORMITORY_REGISTER)
+    || userHasPermission(user, UserPermission.DORMITORY_MANAGE);
   const canViewDeanStudents = userHasPermission(user, UserPermission.DEAN_STUDENTS_VIEW);
   const canManageUsers = user?.roles.includes(UserRole.ADMIN) ?? false;
   const [collapsed, setCollapsed] = useState(false);
@@ -199,29 +204,25 @@ export function Sidebar({ children }: { children: ReactNode }) {
                   <ClipboardList aria-hidden="true" className="size-4 shrink-0" /><SidebarLabel collapsed={isDesktopCollapsed}>Текущий контроль</SidebarLabel>
                 </NavLink>}
                 {canUseExamTesting && <NavLink className={testingNavClass("exam")} end to={examPath} onClick={() => setMobileOpen(false)} title={isDesktopCollapsed ? "Экзамены" : undefined}>
-                  <ClipboardCheck aria-hidden="true" className="size-4 shrink-0" /><SidebarLabel collapsed={isDesktopCollapsed}>{isStudent ? "Экзамены и ГИА" : "Экзамены"}</SidebarLabel>
+                  <ClipboardCheck aria-hidden="true" className="size-4 shrink-0" /><SidebarLabel collapsed={isDesktopCollapsed}>Экзамены</SidebarLabel>
                 </NavLink>}
                 {canUseExamTesting && <NavLink className={testingNavClass("gia")} end to={giaPath} onClick={() => setMobileOpen(false)} title={isDesktopCollapsed ? "ГИА" : undefined}>
                   <GraduationCap aria-hidden="true" className="size-4 shrink-0" /><SidebarLabel collapsed={isDesktopCollapsed}>ГИА</SidebarLabel>
                 </NavLink>}
               </SidebarSection>}
 
-              <SidebarSection className="mt-7" title="Общежитие" collapsed={collapsed}>
-                    <NavLink
-                      className={({ isActive }) => `flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
-                      end
-                      to={ROUTER.DORMITORY}
-                      onClick={() => setMobileOpen(false)}
-                      title={isDesktopCollapsed ? "Дежурство" : undefined}
-                    >
-                      <ClipboardList aria-hidden="true" className="size-4 shrink-0" />
-                      <SidebarLabel collapsed={isDesktopCollapsed}>Дежурство</SidebarLabel>
-                    </NavLink>
-                    <div className={`flex h-9 cursor-not-allowed items-center gap-3 rounded-md px-2.5 text-sm text-slate-400 ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`} title="Регистрация: скоро">
-                      <UsersRound aria-hidden="true" className="size-4 shrink-0" />
-                      <SidebarLabel collapsed={isDesktopCollapsed}>Регистрация</SidebarLabel>
-                      </div>
-              </SidebarSection>
+              {canAccessDormitory && <SidebarSection className="mt-7" title="Общежитие" collapsed={collapsed}>
+                <NavLink
+                  className={({ isActive }) => `flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
+                  end
+                  to={ROUTER.DORMITORY}
+                  onClick={() => setMobileOpen(false)}
+                  title={isDesktopCollapsed ? "Дежурство" : undefined}
+                >
+                  <ClipboardList aria-hidden="true" className="size-4 shrink-0" />
+                  <SidebarLabel collapsed={isDesktopCollapsed}>Дежурство</SidebarLabel>
+                </NavLink>
+              </SidebarSection>}
 
               {canViewDeanStudents && <SidebarSection className="mt-7" title="Деканат" collapsed={collapsed}>
                 <NavLink
@@ -329,18 +330,25 @@ export function Sidebar({ children }: { children: ReactNode }) {
           </m.aside>
 
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 pt-[env(safe-area-inset-top)] md:hidden">
-              <button aria-label="Открыть меню" className="rounded-md p-2 text-slate-600 hover:bg-slate-100" onClick={() => setMobileOpen(true)} type="button">
+            <ApplicationHeader>
+              <button aria-label="Открыть меню" className="rounded-md p-2 text-slate-600 hover:bg-slate-100 md:hidden" onClick={() => setMobileOpen(true)} type="button">
                 <Menu className="size-5" />
               </button>
-              <span className="text-sm font-medium text-slate-800">Личный кабинет</span>
-            </div>
+              <span className="flex-1 text-sm font-medium text-slate-800">Личный кабинет</span>
+            </ApplicationHeader>
             <div className="min-w-0 flex-1">{children}</div>
           </div>
         </div>
       </MotionConfig>
     </LazyMotion>
   );
+}
+
+export function ApplicationHeader({ children }: { children?: ReactNode }) {
+  return <header className="flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 pt-[env(safe-area-inset-top)] md:h-14 md:pt-0">
+    {children}
+    <div className="ml-auto flex items-center gap-2"><TestingLanguageControl /><ThemeMenu /></div>
+  </header>;
 }
 
 function SidebarSection({

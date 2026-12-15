@@ -17,6 +17,7 @@ service TestService {
   rpc TestsList(TestsListRequest) returns (TestsListResponse);
   rpc TestFetch(TestFetchRequest) returns (TestFetchResponse);
   rpc TestGiaVariantsGenerate(TestGiaVariantsGenerateRequest) returns (TestGiaVariantsGenerateResponse);
+  rpc TestGiaStructureSave(TestGiaStructureSaveRequest) returns (TestGiaStructureSaveResponse);
   rpc TestImport(TestImportRequest) returns (TestImportResponse);
   rpc TestImageUpload(TestImageUploadRequest) returns (TestImageUploadResponse);
   rpc StudentLookupByRecordBook(StudentLookupByRecordBookRequest) returns (StudentLookupByRecordBookResponse);
@@ -103,6 +104,11 @@ message TestsListRequest { contract.test.entity.TestType type = 1; }
 message TestsListResponse { repeated contract.test.entity.TestSummary tests = 1; }
 message TestFetchRequest { int64 test_id = 1; }
 message TestFetchResponse { contract.test.entity.Test test = 1; }
+message TestGiaStructureSaveRequest {
+  int64 test_id = 1;
+  repeated contract.test.entity.SectionQuestionQuota section_quotas = 2;
+}
+message TestGiaStructureSaveResponse { contract.test.entity.TestSummary test = 1; }
 message TestGiaVariantsGenerateRequest {
   int64 source_test_id = 1;
   int32 variant_count = 2;
@@ -123,6 +129,8 @@ message TestSessionIssueRequest {
   string record_book = 10;
   repeated string student_record_books = 11;
   repeated contract.test.entity.SectionQuestionQuota section_quotas = 12;
+  repeated int64 variant_test_ids = 13;
+  bool gia_random_per_student = 14;
 }
 
 message SessionTargetInput {

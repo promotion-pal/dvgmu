@@ -24,6 +24,12 @@ export async function setDocumentRequestStatus(id: bigint, status: DocumentReque
   if (!response.request) throw new Error("File не вернул обновлённую заявку");
   return response.request;
 }
+export async function getStudyCertificateTemplate(): Promise<string> {
+  return (await client.getStudyCertificateTemplate({})).content;
+}
+export async function saveStudyCertificateTemplate(content: string): Promise<void> {
+  await client.saveStudyCertificateTemplate({ content });
+}
 export async function fetchUserDocuments(userId: bigint): Promise<StoredFile[]> { return (await client.fetchUserDocuments({ userId })).files; }
 export async function downloadUserDocument(id: bigint): Promise<Uint8Array> {
   const chunks: Uint8Array[] = [];

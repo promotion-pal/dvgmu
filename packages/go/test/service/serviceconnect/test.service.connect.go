@@ -48,6 +48,9 @@ const (
 	// TestServiceTestGiaVariantsGenerateProcedure is the fully-qualified name of the TestService's
 	// TestGiaVariantsGenerate RPC.
 	TestServiceTestGiaVariantsGenerateProcedure = "/contract.test.service.TestService/TestGiaVariantsGenerate"
+	// TestServiceTestGiaStructureSaveProcedure is the fully-qualified name of the TestService's
+	// TestGiaStructureSave RPC.
+	TestServiceTestGiaStructureSaveProcedure = "/contract.test.service.TestService/TestGiaStructureSave"
 	// TestServiceTestImportProcedure is the fully-qualified name of the TestService's TestImport RPC.
 	TestServiceTestImportProcedure = "/contract.test.service.TestService/TestImport"
 	// TestServiceTestImageUploadProcedure is the fully-qualified name of the TestService's
@@ -124,6 +127,7 @@ type TestServiceClient interface {
 	TestsList(context.Context, *connect.Request[service.TestsListRequest]) (*connect.Response[service.TestsListResponse], error)
 	TestFetch(context.Context, *connect.Request[service.TestFetchRequest]) (*connect.Response[service.TestFetchResponse], error)
 	TestGiaVariantsGenerate(context.Context, *connect.Request[service.TestGiaVariantsGenerateRequest]) (*connect.Response[service.TestGiaVariantsGenerateResponse], error)
+	TestGiaStructureSave(context.Context, *connect.Request[service.TestGiaStructureSaveRequest]) (*connect.Response[service.TestGiaStructureSaveResponse], error)
 	TestImport(context.Context, *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error)
 	TestImageUpload(context.Context, *connect.Request[service.TestImageUploadRequest]) (*connect.Response[service.TestImageUploadResponse], error)
 	StudentLookupByRecordBook(context.Context, *connect.Request[service.StudentLookupByRecordBookRequest]) (*connect.Response[service.StudentLookupByRecordBookResponse], error)
@@ -199,6 +203,12 @@ func NewTestServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+TestServiceTestGiaVariantsGenerateProcedure,
 			connect.WithSchema(testServiceMethods.ByName("TestGiaVariantsGenerate")),
+			connect.WithClientOptions(opts...),
+		),
+		testGiaStructureSave: connect.NewClient[service.TestGiaStructureSaveRequest, service.TestGiaStructureSaveResponse](
+			httpClient,
+			baseURL+TestServiceTestGiaStructureSaveProcedure,
+			connect.WithSchema(testServiceMethods.ByName("TestGiaStructureSave")),
 			connect.WithClientOptions(opts...),
 		),
 		testImport: connect.NewClient[service.TestImportRequest, service.TestImportResponse](
@@ -345,6 +355,7 @@ type testServiceClient struct {
 	testsList                      *connect.Client[service.TestsListRequest, service.TestsListResponse]
 	testFetch                      *connect.Client[service.TestFetchRequest, service.TestFetchResponse]
 	testGiaVariantsGenerate        *connect.Client[service.TestGiaVariantsGenerateRequest, service.TestGiaVariantsGenerateResponse]
+	testGiaStructureSave           *connect.Client[service.TestGiaStructureSaveRequest, service.TestGiaStructureSaveResponse]
 	testImport                     *connect.Client[service.TestImportRequest, service.TestImportResponse]
 	testImageUpload                *connect.Client[service.TestImageUploadRequest, service.TestImageUploadResponse]
 	studentLookupByRecordBook      *connect.Client[service.StudentLookupByRecordBookRequest, service.StudentLookupByRecordBookResponse]
@@ -402,6 +413,11 @@ func (c *testServiceClient) TestFetch(ctx context.Context, req *connect.Request[
 // TestGiaVariantsGenerate calls contract.test.service.TestService.TestGiaVariantsGenerate.
 func (c *testServiceClient) TestGiaVariantsGenerate(ctx context.Context, req *connect.Request[service.TestGiaVariantsGenerateRequest]) (*connect.Response[service.TestGiaVariantsGenerateResponse], error) {
 	return c.testGiaVariantsGenerate.CallUnary(ctx, req)
+}
+
+// TestGiaStructureSave calls contract.test.service.TestService.TestGiaStructureSave.
+func (c *testServiceClient) TestGiaStructureSave(ctx context.Context, req *connect.Request[service.TestGiaStructureSaveRequest]) (*connect.Response[service.TestGiaStructureSaveResponse], error) {
+	return c.testGiaStructureSave.CallUnary(ctx, req)
 }
 
 // TestImport calls contract.test.service.TestService.TestImport.
@@ -526,6 +542,7 @@ type TestServiceHandler interface {
 	TestsList(context.Context, *connect.Request[service.TestsListRequest]) (*connect.Response[service.TestsListResponse], error)
 	TestFetch(context.Context, *connect.Request[service.TestFetchRequest]) (*connect.Response[service.TestFetchResponse], error)
 	TestGiaVariantsGenerate(context.Context, *connect.Request[service.TestGiaVariantsGenerateRequest]) (*connect.Response[service.TestGiaVariantsGenerateResponse], error)
+	TestGiaStructureSave(context.Context, *connect.Request[service.TestGiaStructureSaveRequest]) (*connect.Response[service.TestGiaStructureSaveResponse], error)
 	TestImport(context.Context, *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error)
 	TestImageUpload(context.Context, *connect.Request[service.TestImageUploadRequest]) (*connect.Response[service.TestImageUploadResponse], error)
 	StudentLookupByRecordBook(context.Context, *connect.Request[service.StudentLookupByRecordBookRequest]) (*connect.Response[service.StudentLookupByRecordBookResponse], error)
@@ -597,6 +614,12 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 		TestServiceTestGiaVariantsGenerateProcedure,
 		svc.TestGiaVariantsGenerate,
 		connect.WithSchema(testServiceMethods.ByName("TestGiaVariantsGenerate")),
+		connect.WithHandlerOptions(opts...),
+	)
+	testServiceTestGiaStructureSaveHandler := connect.NewUnaryHandler(
+		TestServiceTestGiaStructureSaveProcedure,
+		svc.TestGiaStructureSave,
+		connect.WithSchema(testServiceMethods.ByName("TestGiaStructureSave")),
 		connect.WithHandlerOptions(opts...),
 	)
 	testServiceTestImportHandler := connect.NewUnaryHandler(
@@ -747,6 +770,8 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 			testServiceTestFetchHandler.ServeHTTP(w, r)
 		case TestServiceTestGiaVariantsGenerateProcedure:
 			testServiceTestGiaVariantsGenerateHandler.ServeHTTP(w, r)
+		case TestServiceTestGiaStructureSaveProcedure:
+			testServiceTestGiaStructureSaveHandler.ServeHTTP(w, r)
 		case TestServiceTestImportProcedure:
 			testServiceTestImportHandler.ServeHTTP(w, r)
 		case TestServiceTestImageUploadProcedure:
@@ -826,6 +851,10 @@ func (UnimplementedTestServiceHandler) TestFetch(context.Context, *connect.Reque
 
 func (UnimplementedTestServiceHandler) TestGiaVariantsGenerate(context.Context, *connect.Request[service.TestGiaVariantsGenerateRequest]) (*connect.Response[service.TestGiaVariantsGenerateResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestGiaVariantsGenerate is not implemented"))
+}
+
+func (UnimplementedTestServiceHandler) TestGiaStructureSave(context.Context, *connect.Request[service.TestGiaStructureSaveRequest]) (*connect.Response[service.TestGiaStructureSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestGiaStructureSave is not implemented"))
 }
 
 func (UnimplementedTestServiceHandler) TestImport(context.Context, *connect.Request[service.TestImportRequest]) (*connect.Response[service.TestImportResponse], error) {

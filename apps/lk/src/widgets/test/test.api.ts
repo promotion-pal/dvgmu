@@ -70,6 +70,13 @@ export async function fetchTest(testId: bigint) {
   return response.test;
 }
 
+// The existing RPC and field names are retained for compatibility with deployed clients.
+export async function saveTestStructure(testId: bigint, quotas: { section: string; questionCount: number }[]) {
+  const response = await testClient.testGiaStructureSave({ testId, sectionQuotas: quotas.map((quota) => create(SectionQuestionQuotaSchema, quota)) });
+  if (!response.test) throw new Error("Сервис тестирования не вернул структуру теста");
+  return response.test;
+}
+
 export async function generateGiaVariants(input: { sourceTestId: bigint; variantCount: number; sectionQuotas: { section: string; questionCount: number }[] }) {
   const response = await testClient.testGiaVariantsGenerate({
     ...input,
@@ -94,6 +101,8 @@ export async function issueTestSession(input: {
   recordBook: string;
   studentRecordBooks: string[];
   sectionQuotas: { section: string; questionCount: number }[];
+  variantTestIds?: bigint[];
+  giaRandomPerStudent?: boolean;
   opensAt: Date | null;
   closesAt: Date | null;
   targets: { groupCode: string; faculty: string; specialty: string; discipline: string; semester: string }[];

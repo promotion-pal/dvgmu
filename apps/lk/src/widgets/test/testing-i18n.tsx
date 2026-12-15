@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
+import { translateTestingText } from "./testing-translations";
+import { Globe } from "lucide-react";
+import { ChoiceDropdown } from "@/shared/ui/choice-dropdown";
 
 export type TestingLanguage = "ru" | "en" | "zh";
 
@@ -7,6 +10,7 @@ const CHANGE_EVENT = "fesmu-testing-language-change";
 
 const messages = {
   ru: {
+    guide: "Руководство",
     language: "Язык", testing: "Тестирование", current: "Текущий контроль", exams: "Экзаменационные тесты", gia: "ГИА", examByRecordBook: "Экзаменационные тесты по зачётной книжке", examsAndGiaByRecordBook: "Экзаменационные тесты и ГИА по зачётной книжке", giaByRecordBook: "ГИА по зачётной книжке", sevenDigits: "7 цифр", findTests: "Найти мои тесты", searching: "Ищу тесты…", groupName: "группа",
     noAvailable: "Нет доступных тестов", noAvailableDescription: "Сейчас нет тестов, которые можно начать или продолжить.",
     currentEmpty: "Назначенные тесты текущего контроля появятся здесь.", examEmpty: "Назначенные экзаменационные тесты появятся здесь.", giaEmpty: "Назначенные тесты ГИА появятся здесь.", otherEmpty: "Назначенные тесты доступны в соответствующих разделах.", allExamEmpty: "Назначенные экзаменационные тесты и ГИА появятся здесь.",
@@ -15,10 +19,11 @@ const messages = {
     back: "Назад", next: "Далее", finish: "Завершить тест", answerAll: "Ответьте на все вопросы, чтобы завершить тест.", confirmFinish: "Завершить тест? После отправки изменить ответы будет нельзя.", sending: "Отправляю…", timeUp: "Время вышло. Попытка завершается…", timeExpired: "Время вышло. Попытка завершена.", attemptExpired: "Время попытки истекло — повторное прохождение недоступно",
     start: "Начать тест", continue: "Продолжить попытку", opens: "Откроется", windowClosed: "Окно прохождения закрыто", supervised: "Под контролем", independent: "Самостоятельно", oneAttempt: "1 попытка", minutesPerAttempt: "мин. на попытку", questionsCount: "вопросов", closes: "Закрытие",
     examHistory: "История экзаменационных тестов", giaHistory: "История ГИА", allHistory: "История экзаменов", history: "История тестирования", allHistoryButton: "Вся история", backToTests: "К тестам", finishedExams: "Завершённые экзаменационные тесты.", finishedGia: "Завершённые попытки ГИА.", finishedExamsAndGia: "Завершённые экзаменационные тесты и ГИА.", noHistory: "История пока пуста", noFinishedExams: "Завершённые экзаменационные тесты появятся здесь после прохождения.", noFinishedGia: "Завершённые тесты ГИА появятся здесь после прохождения.", passedExams: "Пройденные экзаменационные тесты", myExams: "Мои экзамены", myGiaResults: "Мои результаты ГИА", completedTests: "Завершено тестов", publishedResults: "Опубликовано результатов", averageResult: "Средний результат", recentTests: "Последние завершённые тесты", noPublishedResult: "Завершено", studentTestingDescription: "Назначенные тесты, прохождение и история результатов.",
-    beforeStart: "Перед началом", rules: "Правила прохождения", testDuration: "Продолжительность тестирования", minutes: "минут", rulesInstruction: "При проведении тестирования каждое действие фиксируется. По истечении времени программа автоматически завершает работу с сохранением ответов.", rulesAgree: "Я ознакомлен(а) и согласен(на) с правилами прохождения тестирования", cancel: "Отмена", starting: "Открываю тест…",
+    beforeStart: "Перед началом", rules: "Правила прохождения", testDuration: "Продолжительность тестирования", minutes: "минут", rulesInstruction: "Ответы сохраняются во время тестирования. По истечении времени попытка автоматически завершается с сохранёнными ответами. Не открывайте другие страницы и папки, не делайте скриншоты и не сворачивайте страницу тестирования.", rulesCurrentLeave: "При переходе на другую вкладку или в другое приложение попытка текущего тестирования автоматически завершается.", rulesTimedLeave: "При переключении вкладок или приложений попытка продолжается. Таймер не останавливается.", rulesAgree: "Я ознакомлен(а) и согласен(на) с правилами прохождения тестирования", cancel: "Отмена", starting: "Открываю тест…",
     noAnswerLabel: "Без ответа", answeredLabel: "Отвечен", currentLabel: "Текущий", resultScore: "Верно {correct} из {total} · {score}%", groupFilter: "Группа", allGroups: "Все группы", student: "Студент", recordBook: "Зачётная книжка", date: "Дата завершения", testName: "Тест", status: "Статус", score: "Результат", waitApproval: "Ожидает публикации", testHistory: "Журнал истории тестирования", noHistoryMatches: "По выбранной группе записей нет.",
   },
   en: {
+    guide: "Guide",
     language: "Language", testing: "Testing", current: "Current assessment", exams: "Examinations", gia: "Final state examination", examByRecordBook: "Examinations by record book", examsAndGiaByRecordBook: "Examinations and final state examinations by record book", giaByRecordBook: "Final state examination by record book", sevenDigits: "7 digits", findTests: "Find my tests", searching: "Searching…", groupName: "Group",
     noAvailable: "No tests available", noAvailableDescription: "There are no tests to start or continue right now.",
     currentEmpty: "Assigned current assessment tests will appear here.", examEmpty: "Assigned examination tests will appear here.", giaEmpty: "Assigned final state examinations will appear here.", otherEmpty: "Assigned tests are available in their respective sections.", allExamEmpty: "Assigned examination and final state examination sessions will appear here.",
@@ -27,10 +32,11 @@ const messages = {
     back: "Back", next: "Next", finish: "Finish test", answerAll: "Answer every question before finishing.", confirmFinish: "Finish the test? Your answers cannot be changed after submission.", sending: "Submitting…", timeUp: "Time is up. Finishing your attempt…", timeExpired: "Time is up. Your attempt has ended.", attemptExpired: "Time expired — retaking is unavailable",
     start: "Start test", continue: "Continue attempt", opens: "Opens", windowClosed: "The test window is closed", supervised: "Supervised", independent: "Independent", oneAttempt: "1 attempt", minutesPerAttempt: "min per attempt", questionsCount: "questions", closes: "Closes",
     examHistory: "Examination history", giaHistory: "Final examination history", allHistory: "Exam history", history: "Testing history", allHistoryButton: "Full history", backToTests: "Back to tests", finishedExams: "Completed examination tests.", finishedGia: "Completed final examination attempts.", finishedExamsAndGia: "Completed examinations and final state examinations.", noHistory: "No history yet", noFinishedExams: "Completed examination tests will appear here.", noFinishedGia: "Completed final state examinations will appear here.", passedExams: "Completed examinations", myExams: "My exams", myGiaResults: "My final examination results", completedTests: "Tests completed", publishedResults: "Results published", averageResult: "Average result", recentTests: "Recently completed tests", noPublishedResult: "Completed", studentTestingDescription: "Your assigned tests, attempts, and result history.",
-    beforeStart: "Before you begin", rules: "Test instructions", testDuration: "Test duration", minutes: "minutes", rulesInstruction: "Actions are recorded during the test. When time expires, the system automatically submits the attempt and saves your answers.", rulesAgree: "I have read and agree to the test instructions", cancel: "Cancel", starting: "Opening test…",
+    beforeStart: "Before you begin", rules: "Test instructions", testDuration: "Test duration", minutes: "minutes", rulesInstruction: "Answers are saved during the test. When time expires, the attempt is automatically submitted with the saved answers. Do not open other pages or folders, take screenshots, or minimize the test page.", rulesCurrentLeave: "Switching to another tab or application automatically ends a current assessment attempt.", rulesTimedLeave: "Switching tabs or applications does not end the attempt. The timer continues running.", rulesAgree: "I have read and agree to the test instructions", cancel: "Cancel", starting: "Opening test…",
     noAnswerLabel: "Unanswered", answeredLabel: "Answered", currentLabel: "Current", resultScore: "Correct: {correct} of {total} · {score}%", groupFilter: "Group", allGroups: "All groups", student: "Student", recordBook: "Record book", date: "Completion date", testName: "Test", status: "Status", score: "Result", waitApproval: "Awaiting publication", testHistory: "Testing history journal", noHistoryMatches: "No entries for the selected group.",
   },
   zh: {
+    guide: "使用指南",
     language: "语言", testing: "测试", current: "当前测验", exams: "考试测验", gia: "国家最终认证", examByRecordBook: "按学号查询考试测验", examsAndGiaByRecordBook: "按学号查询考试与国家最终认证测验", giaByRecordBook: "按学号查询国家最终认证", sevenDigits: "7位数字", findTests: "查找我的测验", searching: "正在查找…", groupName: "班级",
     noAvailable: "暂无可用测验", noAvailableDescription: "目前没有可开始或继续的测验。",
     currentEmpty: "分配的当前测验将在此处显示。", examEmpty: "分配的考试测验将在此处显示。", giaEmpty: "分配的国家最终认证测验将在此处显示。", otherEmpty: "已分配的测验可在相应栏目中查看。", allExamEmpty: "已分配的考试测验与国家最终认证将在此处显示。",
@@ -39,7 +45,7 @@ const messages = {
     back: "上一步", next: "下一步", finish: "结束测验", answerAll: "请回答所有题目后再结束测验。", confirmFinish: "确定结束测验吗？提交后将无法修改答案。", sending: "正在提交…", timeUp: "时间到，正在结束本次测验…", timeExpired: "时间已到，本次测验已结束。", attemptExpired: "测验时间已过，无法重新参加",
     start: "开始测验", continue: "继续作答", opens: "开放时间", windowClosed: "测验时间窗口已关闭", supervised: "监考模式", independent: "自主完成", oneAttempt: "1 次机会", minutesPerAttempt: "分钟/次", questionsCount: "题", closes: "截止",
     examHistory: "考试历史", giaHistory: "国家最终认证历史", allHistory: "考试历史", history: "测验历史", allHistoryButton: "查看全部历史", backToTests: "返回测验", finishedExams: "已完成的考试测验。", finishedGia: "已完成的国家最终认证测验。", finishedExamsAndGia: "已完成的考试与国家最终认证测验。", noHistory: "暂无历史记录", noFinishedExams: "完成考试测验后将在此处显示。", noFinishedGia: "完成国家最终认证测验后将在此处显示。", passedExams: "已完成的考试测验", myExams: "我的考试", myGiaResults: "我的最终认证成绩", completedTests: "已完成测验", publishedResults: "已公布成绩", averageResult: "平均成绩", recentTests: "最近完成的测验", noPublishedResult: "已完成", studentTestingDescription: "已分配的测验、作答记录和成绩历史。",
-    beforeStart: "开始前", rules: "测验须知", testDuration: "测验时长", minutes: "分钟", rulesInstruction: "测验期间的操作将被记录。时间结束后，系统将自动提交测验并保存已有答案。", rulesAgree: "我已阅读并同意测验须知", cancel: "取消", starting: "正在打开测验…",
+    beforeStart: "开始前", rules: "测验须知", testDuration: "测验时长", minutes: "分钟", rulesInstruction: "作答期间答案会保存。时间结束后，系统将自动提交已保存的答案。请勿打开其他页面或文件夹、截图或最小化测验页面。", rulesCurrentLeave: "切换到其他标签页或应用程序会自动结束当前测验。", rulesTimedLeave: "切换标签页或应用程序不会结束测验。计时将继续。", rulesAgree: "我已阅读并同意测验须知", cancel: "取消", starting: "正在打开测验…",
     noAnswerLabel: "未作答", answeredLabel: "已作答", currentLabel: "当前", resultScore: "答对 {correct}/{total} · {score}%", groupFilter: "班级", allGroups: "全部班级", student: "学生", recordBook: "学号", date: "完成日期", testName: "测验", status: "状态", score: "成绩", waitApproval: "等待公布", testHistory: "测验历史记录", noHistoryMatches: "所选班级暂无记录。",
   },
 } as const;
@@ -54,35 +60,44 @@ function readLanguage(): TestingLanguage {
   return browserLanguage.startsWith("zh") ? "zh" : browserLanguage.startsWith("en") ? "en" : "ru";
 }
 
+function subscribeLanguage(listener: () => void) {
+  window.addEventListener(CHANGE_EVENT, listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+
+export function testingLocale() {
+  const language = readLanguage();
+  return language === "en" ? "en-US" : language === "zh" ? "zh-CN" : "ru-RU";
+}
+
 export function useTestingLanguage() {
-  const [language, setLocalLanguage] = useState<TestingLanguage>(readLanguage);
-  useEffect(() => {
-    const sync = () => setLocalLanguage(readLanguage());
-    window.addEventListener(CHANGE_EVENT, sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener(CHANGE_EVENT, sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
+  const language = useSyncExternalStore(subscribeLanguage, readLanguage, () => "ru" as const);
   const setLanguage = useCallback((next: TestingLanguage) => {
     window.localStorage.setItem(STORAGE_KEY, next);
-    setLocalLanguage(next);
     window.dispatchEvent(new Event(CHANGE_EVENT));
   }, []);
   const t = useCallback((key: MessageKey) => messages[language][key], [language]);
-  return { language, setLanguage, t };
+  const tr = useCallback((input: string | TemplateStringsArray, ...values: unknown[]): string => {
+    if (typeof input === "string") return translateTestingText(input, language);
+    const key = input[0] + input.slice(1).map((part, index) => "{" + index + "}" + part).join("");
+    return translateTestingText(key, language).replace(/[{]([0-9]+)[}]/g, (match, index: string) => index in values ? String(values[Number(index)]) : match);
+  }, [language]);
+  return { language, setLanguage, t, tr };
 }
 
-export function TestingLanguageSelect({ language, setLanguage }: { language: TestingLanguage; setLanguage: (language: TestingLanguage) => void }) {
-  return <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
-    <span>{messages[language].language}</span>
-    <select aria-label={messages[language].language} className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" value={language} onChange={(event) => setLanguage(event.target.value as TestingLanguage)}>
-      <option value="ru">Русский</option>
-      <option value="en">English</option>
-      <option value="zh">中文</option>
-    </select>
-  </label>;
+const languageOptions = [
+  { value: "ru", label: "Русский" },
+  { value: "en", label: "English" },
+  { value: "zh", label: "中文" },
+] as const;
+
+export function TestingLanguageControl() {
+  const { language, setLanguage } = useTestingLanguage();
+  return <ChoiceDropdown<TestingLanguage> label={messages[language].language} value={language} options={languageOptions} icon={<Globe className="size-4" />} onChange={setLanguage} />;
 }
 
 export function localizedQuestionCount(count: number, language: TestingLanguage) {

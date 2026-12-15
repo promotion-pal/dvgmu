@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	_ "golang.org/x/image/webp"
+	htmltemplate "html/template"
 	"image"
 	_ "image/gif"
 	_ "image/jpeg"
@@ -50,14 +51,6 @@ func (s *Service) Generate(ctx context.Context, userID int64, kind fileenum.Docu
 	}
 	if profile.GetUser() == nil || profile.GetStudent() == nil {
 		return nil, fmt.Errorf("пользователь не имеет профиля студента в MDM")
-	}
-	template, filename, err := templateName(int32(kind))
-	if err != nil {
-		return nil, err
-	}
-	data, err := fs.ReadFile(s.templates, "docs/"+template)
-	if err != nil {
-		return nil, err
 	}
 	u, st := profile.GetUser(), profile.GetStudent()
 	patronymic := u.GetPatronymic()
@@ -111,11 +104,74 @@ func (s *Service) Generate(ctx context.Context, userID int64, kind fileenum.Docu
 		"fundingSource": fundingSource, "facultyAbj": facultyAdjective, "dean": st.GetDean(),
 		"scholarship": scholarship,
 	}
+	if kind == fileenum.DocumentType_DOCUMENT_TYPE_STUDY_CERTIFICATE {
+		templateContent, err := s.GetStudyCertificateTemplate(ctx)
+		if err != nil {
+			return nil, err
+		}
+		t, err := htmltemplate.New("study-certificate.html").Option("missingkey=error").Parse(templateContent)
+		if err != nil {
+			return nil, fmt.Errorf("parse study certificate template: %w", err)
+		}
+		var rendered bytes.Buffer
+		if err := t.Execute(&rendered, values); err != nil {
+			return nil, fmt.Errorf("render study certificate template: %w", err)
+		}
+		return s.save(ctx, userID, kind, "Справка_об_обучении.html", "text/html; charset=utf-8", rendered.Bytes())
+	}
+	template, filename, err := templateName(int32(kind))
+	if err != nil {
+		return nil, err
+	}
+	data, err := fs.ReadFile(s.templates, "docs/"+template)
+	if err != nil {
+		return nil, err
+	}
 	content, err := renderDOCX(data, values)
 	if err != nil {
 		return nil, fmt.Errorf("render certificate: %w", err)
 	}
 	return s.save(ctx, userID, kind, filename, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", content)
+}
+
+const studyCertificateTemplateKey = "study_certificate"
+
+func (s *Service) GetStudyCertificateTemplate(ctx context.Context) (string, error) {
+	saved, err := s.repo.GetDocumentTemplate(ctx, studyCertificateTemplateKey)
+	if err != nil {
+		return "", fmt.Errorf("load study certificate template: %w", err)
+	}
+	if saved != nil {
+		return saved.Content, nil
+	}
+	content, err := fs.ReadFile(s.templates, "docs/certificates/study-certificate.html")
+	if err != nil {
+		return "", fmt.Errorf("read default study certificate template: %w", err)
+	}
+	return string(content), nil
+}
+
+func (s *Service) SaveStudyCertificateTemplate(ctx context.Context, content string) error {
+	if len(content) == 0 || len(content) > 1024*1024 {
+		return fmt.Errorf("шаблон должен содержать от 1 байта до 1 МБ")
+	}
+	template, err := htmltemplate.New("study-certificate.html").Option("missingkey=error").Parse(content)
+	if err != nil {
+		return fmt.Errorf("ошибка в HTML-шаблоне: %w", err)
+	}
+	values := map[string]string{
+		"first_name": "Иван", "last_name": "Иванов", "patronymic": "Иванович", "birthday": "01.01.2000",
+		"course": "1", "specialty": "31.05.01 Лечебное дело", "startDate": "01.09.2025", "endDate": "30.06.2031",
+		"normativeTerm": "6 лет", "fundingSource": "федерального бюджета", "facultyAbj": "Лечебного", "dean": "И.О. Фамилия", "scholarship": "получает",
+	}
+	var preview bytes.Buffer
+	if err := template.Execute(&preview, values); err != nil {
+		return fmt.Errorf("ошибка переменных шаблона: %w", err)
+	}
+	if err := s.repo.SaveDocumentTemplate(ctx, studyCertificateTemplateKey, content); err != nil {
+		return fmt.Errorf("save study certificate template: %w", err)
+	}
+	return nil
 }
 
 func (s *Service) GenerateTemplateDocument(ctx context.Context, userID int64, kind fileenum.DocumentType, fields map[string]string, tables map[string][][]string) (*models.File, error) {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { KeyRound, Pencil, Plus, RefreshCw, Search, UsersRound, X } from "lucide-react";
+import { Building2, KeyRound, Pencil, Plus, RefreshCw, Search, UsersRound, X } from "lucide-react";
 import type { PermissionGroup, User, UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import type { EmployeeDepartment } from "@fesmu/contract/mdm/entity/employee.entity_pb";
 import { UserDormitoryBuilding, UserEmployeeStatus, UserPermission, UserRole, UserStatus, UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
@@ -85,6 +85,7 @@ export function UsersView({
   const [permissionUser, setPermissionUser] = useState<User | null>(null);
   const [groupManagerOpen, setGroupManagerOpen] = useState(false);
   const [employeeStructureOpen, setEmployeeStructureOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"users" | "organization">("users");
   const [departmentName,setDepartmentName]=useState("");
   const [sectorName,setSectorName]=useState("");
   const [positionName,setPositionName]=useState("");
@@ -154,7 +155,41 @@ export function UsersView({
           </div>
         </header>
 
-        <CommonModal open={employeeStructureOpen} onOpenChange={setEmployeeStructureOpen} title="Структура сотрудников" description="Настройте отделы, секторы и должности, которые будут доступны в профилях сотрудников." className="max-h-[calc(100dvh-1rem)] max-w-4xl overflow-y-auto p-4 sm:p-6">
+        <div className="flex w-fit gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist" aria-label="Разделы управления пользователями">
+          <button type="button" role="tab" aria-selected={activeTab === "users"} onClick={() => setActiveTab("users")} className={`rounded-lg px-4 py-2 text-sm font-medium ${activeTab === "users" ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50"}`}>Пользователи</button>
+          <button type="button" role="tab" aria-selected={activeTab === "organization"} onClick={() => { setActiveTab("organization"); onReloadEmployeeOrganization(); }} className={`rounded-lg px-4 py-2 text-sm font-medium ${activeTab === "organization" ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50"}`}>Структура подразделений</button>
+        </div>
+
+        {activeTab === "organization" && <Card className="w-full min-w-0 overflow-hidden">
+          <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-6">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><Building2 aria-hidden="true" className="size-5" /></span>
+              <div><h2 className="m-0 text-base font-semibold text-slate-900">Структура подразделений</h2><p className="m-0 mt-1 text-sm text-slate-500">Отделы, секторы и должности сотрудников</p></div>
+            </div>
+            <Button type="button" variant="outline" onClick={() => { onReloadEmployeeOrganization(); setEmployeeStructureOpen(true); }}><Plus aria-hidden="true" className="mr-2 size-4" />Настроить</Button>
+          </CardHeader>
+          <CardContent className="p-4 sm:p-6">
+            {employeeDepartments.length === 0 ? <p className="m-0 text-sm text-slate-500">Структура пока не заполнена.</p> : <div className="space-y-2">
+              {employeeDepartments.map((department) => <details key={String(department.id)} className="group overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700"><Building2 aria-hidden="true" className="size-4" /></span>
+                  <span className="min-w-0 flex-1 text-sm font-semibold text-slate-900">{department.name}</span>
+                  <span className="text-xs text-slate-500">{department.sectors.length} сект.</span>
+                  <span aria-hidden="true" className="text-slate-400 transition-transform group-open:rotate-180">⌄</span>
+                </summary>
+                <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3 pl-16">
+                  {department.sectors.length === 0 ? <p className="m-0 text-xs text-slate-500">Секторов пока нет</p> : <ul className="m-0 space-y-3 p-0">
+                    {department.sectors.map((sector) => <li key={String(sector.id)} className="list-none text-sm text-slate-700"><span className="font-medium">{sector.name}</span>
+                      {sector.positions.length > 0 && <ul className="mt-1 space-y-1 pl-4 text-xs text-slate-500">{sector.positions.map((position) => <li key={String(position.id)}>{position.name}</li>)}</ul>}
+                    </li>)}
+                  </ul>}
+                </div>
+              </details>)}
+            </div>}
+          </CardContent>
+        </Card>}
+
+        <CommonModal open={employeeStructureOpen} onOpenChange={setEmployeeStructureOpen} title="Настройка структуры подразделений" description="Добавьте отделы, секторы и должности, которые будут доступны в профилях сотрудников." className="max-h-[calc(100dvh-1rem)] max-w-4xl overflow-y-auto p-4 sm:p-6">
           <div className="grid gap-3 md:grid-cols-3">
             <form className="space-y-2" onSubmit={async(e)=>{e.preventDefault();if(!departmentName.trim())return;await onSaveEmployeeDepartment(departmentName.trim());setDepartmentName("");}}>
               <p className="text-sm font-semibold">Добавить отдел</p><input className={userInputClass} value={departmentName} onChange={(e)=>setDepartmentName(e.target.value)} placeholder="Название отдела" maxLength={160}/><Button type="submit">Сохранить отдел</Button>
@@ -168,10 +203,10 @@ export function UsersView({
           </div>
         </CommonModal>
 
-        {notice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{notice}</p>}
-        {saveError && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{saveError}</p>}
+        {activeTab === "users" && notice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{notice}</p>}
+        {activeTab === "users" && saveError && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{saveError}</p>}
 
-        <Card className="w-full min-w-0 overflow-hidden">
+        {activeTab === "users" && <Card className="w-full min-w-0 overflow-hidden">
           <CardHeader className="min-w-0 border-b border-slate-100 px-3 py-3 sm:px-6 sm:py-4">
             <div className="flex w-full min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <h2 className="m-0 text-base font-semibold text-slate-900">Список профилей</h2>
@@ -233,7 +268,7 @@ export function UsersView({
               </>}
             </CommonControlState>
           </CardContent>
-        </Card>
+        </Card>}
       </div>
 
       <CommonModal

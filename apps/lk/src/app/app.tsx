@@ -3,7 +3,7 @@ import { BrowserRouter, useLocation } from "react-router";
 import { PageRoutes } from "../page";
 import { DocumentsPage } from "../page/documents.page";
 import { SupportPage } from "../page/support.page";
-import { Sidebar } from "@/widgets/layout/sidebar.ui";
+import { ApplicationHeader, Sidebar } from "@/widgets/layout/sidebar.ui";
 import { useUserProvider } from "@/widgets/session";
 import { LoginPage } from "@/widgets/auth";
 import { clearLegacyAuthStorage } from "@/widgets/auth";
@@ -22,7 +22,7 @@ function App() {
 
 function RoutedApp() {
   const { pathname } = useLocation();
-  if (pathname === ROUTER.EXAM_ACCESS) return <Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-100 text-sm text-slate-500">Загружаю тесты…</main>}><PublicExamTestPage /></Suspense>;
+  if (pathname === ROUTER.EXAM_ACCESS) return <PublicLayout><Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-100 text-sm text-slate-500">Загружаю тесты…</main>}><PublicExamTestPage /></Suspense></PublicLayout>;
   if (pathname === ROUTER.DOCUMENTS || pathname === ROUTER.DOCUMENTS_LEGACY) return <PublicPageRoute page={<DocumentsPage />} />;
   if (pathname === ROUTER.SUPPORT) return <PublicPageRoute page={<SupportPage />} />;
   return <AuthenticatedApp />;
@@ -30,7 +30,14 @@ function RoutedApp() {
 
 function PublicPageRoute({ page }: { page: React.ReactNode }) {
   const status = useUserProvider((state) => state.status);
-  return status === "ready" ? <Sidebar>{page}</Sidebar> : page;
+  return status === "ready" ? <Sidebar>{page}</Sidebar> : <PublicLayout>{page}</PublicLayout>;
+}
+
+function PublicLayout({ children }: { children: React.ReactNode }) {
+  return <div className="flex min-h-screen flex-col">
+    <ApplicationHeader><span className="text-sm font-medium text-slate-800">Личный кабинет</span></ApplicationHeader>
+    <div className="min-w-0 flex-1">{children}</div>
+  </div>;
 }
 
 function AuthenticatedApp() {

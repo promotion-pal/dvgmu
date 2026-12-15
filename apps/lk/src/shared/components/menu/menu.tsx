@@ -14,16 +14,17 @@ export interface CommonPopoverItem {
 
 export interface CommonPopoverProps {
   items: CommonPopoverItem[];
+  triggerLabel?: string;
 }
 
-const CommonPopover: FC<CommonPopoverProps> = ({ items }) => {
+const CommonPopover: FC<CommonPopoverProps> = ({ items, triggerLabel = "Действия" }) => {
   if (items.length === 0) return null;
 
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
         <Button
-          aria-label="Действия"
+          aria-label={triggerLabel}
           variant="ghost"
           size="icon-sm"
           className="size-7 shrink-0"

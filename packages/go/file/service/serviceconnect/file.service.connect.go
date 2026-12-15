@@ -57,6 +57,12 @@ const (
 	// FileServiceDocumentRequestSetStatusProcedure is the fully-qualified name of the FileService's
 	// DocumentRequestSetStatus RPC.
 	FileServiceDocumentRequestSetStatusProcedure = "/contract.file.service.FileService/DocumentRequestSetStatus"
+	// FileServiceGetStudyCertificateTemplateProcedure is the fully-qualified name of the FileService's
+	// GetStudyCertificateTemplate RPC.
+	FileServiceGetStudyCertificateTemplateProcedure = "/contract.file.service.FileService/GetStudyCertificateTemplate"
+	// FileServiceSaveStudyCertificateTemplateProcedure is the fully-qualified name of the FileService's
+	// SaveStudyCertificateTemplate RPC.
+	FileServiceSaveStudyCertificateTemplateProcedure = "/contract.file.service.FileService/SaveStudyCertificateTemplate"
 	// FileServiceTestImageSaveInternalProcedure is the fully-qualified name of the FileService's
 	// TestImageSaveInternal RPC.
 	FileServiceTestImageSaveInternalProcedure = "/contract.file.service.FileService/TestImageSaveInternal"
@@ -75,6 +81,8 @@ type FileServiceClient interface {
 	DocumentRequestFetchMine(context.Context, *connect.Request[service.DocumentRequestFetchMineRequest]) (*connect.Response[service.DocumentRequestFetchResponse], error)
 	DocumentRequestFetchAll(context.Context, *connect.Request[service.DocumentRequestFetchAllRequest]) (*connect.Response[service.DocumentRequestFetchResponse], error)
 	DocumentRequestSetStatus(context.Context, *connect.Request[service.DocumentRequestSetStatusRequest]) (*connect.Response[service.DocumentRequestSetStatusResponse], error)
+	GetStudyCertificateTemplate(context.Context, *connect.Request[service.GetStudyCertificateTemplateRequest]) (*connect.Response[service.StudyCertificateTemplateResponse], error)
+	SaveStudyCertificateTemplate(context.Context, *connect.Request[service.SaveStudyCertificateTemplateRequest]) (*connect.Response[service.StudyCertificateTemplateResponse], error)
 	TestImageSaveInternal(context.Context, *connect.Request[service.TestImageSaveInternalRequest]) (*connect.Response[service.GenerateDocumentResponse], error)
 	TestImagesFetchInternal(context.Context, *connect.Request[service.TestImagesFetchInternalRequest]) (*connect.Response[service.TestImagesFetchInternalResponse], error)
 }
@@ -138,6 +146,18 @@ func NewFileServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(fileServiceMethods.ByName("DocumentRequestSetStatus")),
 			connect.WithClientOptions(opts...),
 		),
+		getStudyCertificateTemplate: connect.NewClient[service.GetStudyCertificateTemplateRequest, service.StudyCertificateTemplateResponse](
+			httpClient,
+			baseURL+FileServiceGetStudyCertificateTemplateProcedure,
+			connect.WithSchema(fileServiceMethods.ByName("GetStudyCertificateTemplate")),
+			connect.WithClientOptions(opts...),
+		),
+		saveStudyCertificateTemplate: connect.NewClient[service.SaveStudyCertificateTemplateRequest, service.StudyCertificateTemplateResponse](
+			httpClient,
+			baseURL+FileServiceSaveStudyCertificateTemplateProcedure,
+			connect.WithSchema(fileServiceMethods.ByName("SaveStudyCertificateTemplate")),
+			connect.WithClientOptions(opts...),
+		),
 		testImageSaveInternal: connect.NewClient[service.TestImageSaveInternalRequest, service.GenerateDocumentResponse](
 			httpClient,
 			baseURL+FileServiceTestImageSaveInternalProcedure,
@@ -163,6 +183,8 @@ type fileServiceClient struct {
 	documentRequestFetchMine         *connect.Client[service.DocumentRequestFetchMineRequest, service.DocumentRequestFetchResponse]
 	documentRequestFetchAll          *connect.Client[service.DocumentRequestFetchAllRequest, service.DocumentRequestFetchResponse]
 	documentRequestSetStatus         *connect.Client[service.DocumentRequestSetStatusRequest, service.DocumentRequestSetStatusResponse]
+	getStudyCertificateTemplate      *connect.Client[service.GetStudyCertificateTemplateRequest, service.StudyCertificateTemplateResponse]
+	saveStudyCertificateTemplate     *connect.Client[service.SaveStudyCertificateTemplateRequest, service.StudyCertificateTemplateResponse]
 	testImageSaveInternal            *connect.Client[service.TestImageSaveInternalRequest, service.GenerateDocumentResponse]
 	testImagesFetchInternal          *connect.Client[service.TestImagesFetchInternalRequest, service.TestImagesFetchInternalResponse]
 }
@@ -208,6 +230,17 @@ func (c *fileServiceClient) DocumentRequestSetStatus(ctx context.Context, req *c
 	return c.documentRequestSetStatus.CallUnary(ctx, req)
 }
 
+// GetStudyCertificateTemplate calls contract.file.service.FileService.GetStudyCertificateTemplate.
+func (c *fileServiceClient) GetStudyCertificateTemplate(ctx context.Context, req *connect.Request[service.GetStudyCertificateTemplateRequest]) (*connect.Response[service.StudyCertificateTemplateResponse], error) {
+	return c.getStudyCertificateTemplate.CallUnary(ctx, req)
+}
+
+// SaveStudyCertificateTemplate calls
+// contract.file.service.FileService.SaveStudyCertificateTemplate.
+func (c *fileServiceClient) SaveStudyCertificateTemplate(ctx context.Context, req *connect.Request[service.SaveStudyCertificateTemplateRequest]) (*connect.Response[service.StudyCertificateTemplateResponse], error) {
+	return c.saveStudyCertificateTemplate.CallUnary(ctx, req)
+}
+
 // TestImageSaveInternal calls contract.file.service.FileService.TestImageSaveInternal.
 func (c *fileServiceClient) TestImageSaveInternal(ctx context.Context, req *connect.Request[service.TestImageSaveInternalRequest]) (*connect.Response[service.GenerateDocumentResponse], error) {
 	return c.testImageSaveInternal.CallUnary(ctx, req)
@@ -228,6 +261,8 @@ type FileServiceHandler interface {
 	DocumentRequestFetchMine(context.Context, *connect.Request[service.DocumentRequestFetchMineRequest]) (*connect.Response[service.DocumentRequestFetchResponse], error)
 	DocumentRequestFetchAll(context.Context, *connect.Request[service.DocumentRequestFetchAllRequest]) (*connect.Response[service.DocumentRequestFetchResponse], error)
 	DocumentRequestSetStatus(context.Context, *connect.Request[service.DocumentRequestSetStatusRequest]) (*connect.Response[service.DocumentRequestSetStatusResponse], error)
+	GetStudyCertificateTemplate(context.Context, *connect.Request[service.GetStudyCertificateTemplateRequest]) (*connect.Response[service.StudyCertificateTemplateResponse], error)
+	SaveStudyCertificateTemplate(context.Context, *connect.Request[service.SaveStudyCertificateTemplateRequest]) (*connect.Response[service.StudyCertificateTemplateResponse], error)
 	TestImageSaveInternal(context.Context, *connect.Request[service.TestImageSaveInternalRequest]) (*connect.Response[service.GenerateDocumentResponse], error)
 	TestImagesFetchInternal(context.Context, *connect.Request[service.TestImagesFetchInternalRequest]) (*connect.Response[service.TestImagesFetchInternalResponse], error)
 }
@@ -287,6 +322,18 @@ func NewFileServiceHandler(svc FileServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(fileServiceMethods.ByName("DocumentRequestSetStatus")),
 		connect.WithHandlerOptions(opts...),
 	)
+	fileServiceGetStudyCertificateTemplateHandler := connect.NewUnaryHandler(
+		FileServiceGetStudyCertificateTemplateProcedure,
+		svc.GetStudyCertificateTemplate,
+		connect.WithSchema(fileServiceMethods.ByName("GetStudyCertificateTemplate")),
+		connect.WithHandlerOptions(opts...),
+	)
+	fileServiceSaveStudyCertificateTemplateHandler := connect.NewUnaryHandler(
+		FileServiceSaveStudyCertificateTemplateProcedure,
+		svc.SaveStudyCertificateTemplate,
+		connect.WithSchema(fileServiceMethods.ByName("SaveStudyCertificateTemplate")),
+		connect.WithHandlerOptions(opts...),
+	)
 	fileServiceTestImageSaveInternalHandler := connect.NewUnaryHandler(
 		FileServiceTestImageSaveInternalProcedure,
 		svc.TestImageSaveInternal,
@@ -317,6 +364,10 @@ func NewFileServiceHandler(svc FileServiceHandler, opts ...connect.HandlerOption
 			fileServiceDocumentRequestFetchAllHandler.ServeHTTP(w, r)
 		case FileServiceDocumentRequestSetStatusProcedure:
 			fileServiceDocumentRequestSetStatusHandler.ServeHTTP(w, r)
+		case FileServiceGetStudyCertificateTemplateProcedure:
+			fileServiceGetStudyCertificateTemplateHandler.ServeHTTP(w, r)
+		case FileServiceSaveStudyCertificateTemplateProcedure:
+			fileServiceSaveStudyCertificateTemplateHandler.ServeHTTP(w, r)
 		case FileServiceTestImageSaveInternalProcedure:
 			fileServiceTestImageSaveInternalHandler.ServeHTTP(w, r)
 		case FileServiceTestImagesFetchInternalProcedure:
@@ -360,6 +411,14 @@ func (UnimplementedFileServiceHandler) DocumentRequestFetchAll(context.Context, 
 
 func (UnimplementedFileServiceHandler) DocumentRequestSetStatus(context.Context, *connect.Request[service.DocumentRequestSetStatusRequest]) (*connect.Response[service.DocumentRequestSetStatusResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.file.service.FileService.DocumentRequestSetStatus is not implemented"))
+}
+
+func (UnimplementedFileServiceHandler) GetStudyCertificateTemplate(context.Context, *connect.Request[service.GetStudyCertificateTemplateRequest]) (*connect.Response[service.StudyCertificateTemplateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.file.service.FileService.GetStudyCertificateTemplate is not implemented"))
+}
+
+func (UnimplementedFileServiceHandler) SaveStudyCertificateTemplate(context.Context, *connect.Request[service.SaveStudyCertificateTemplateRequest]) (*connect.Response[service.StudyCertificateTemplateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.file.service.FileService.SaveStudyCertificateTemplate is not implemented"))
 }
 
 func (UnimplementedFileServiceHandler) TestImageSaveInternal(context.Context, *connect.Request[service.TestImageSaveInternalRequest]) (*connect.Response[service.GenerateDocumentResponse], error) {

@@ -83,18 +83,20 @@ type SessionTargetInput struct {
 }
 
 type SessionInput struct {
-	TestID             int64
-	Mode               string
-	Scope              string
-	DurationMinutes    int32
-	QuestionCount      int32
-	ShowResult         *bool
-	RecordBook         string
-	StudentRecordBooks []string
-	SectionQuotas      []SessionSectionQuotaInput
-	OpensAt            time.Time
-	ClosesAt           time.Time
-	Targets            []SessionTargetInput
+	TestID              int64
+	Mode                string
+	Scope               string
+	DurationMinutes     int32
+	QuestionCount       int32
+	ShowResult          *bool
+	RecordBook          string
+	StudentRecordBooks  []string
+	SectionQuotas       []SessionSectionQuotaInput
+	VariantTestIDs      []int64
+	GiaRandomPerStudent bool
+	OpensAt             time.Time
+	ClosesAt            time.Time
+	Targets             []SessionTargetInput
 }
 
 type SessionSectionQuotaInput struct {
@@ -446,6 +448,44 @@ func (s *TestService) Fetch(ctx context.Context, userID, testID int64) (*models.
 	return test, nil
 }
 
+func (s *TestService) SaveTestStructure(ctx context.Context, userID, testID int64, inputs []SessionSectionQuotaInput) (*models.Test, error) {
+	if testID <= 0 || len(inputs) == 0 {
+		return nil, utils.ErrInvalidTest
+	}
+	test, err := s.storage.TestFetch(ctx, testID)
+	if err != nil {
+		return nil, err
+	}
+	if (test.Type != "current" && test.Type != "exam") || test.Archived || test.VariantSourceTestID != 0 {
+		return nil, utils.ErrInvalidTest
+	}
+	if err := s.requireTestAccess(ctx, userID, test); err != nil {
+		return nil, err
+	}
+	var count int32
+	for _, input := range inputs {
+		if input.QuestionCount < 1 || input.QuestionCount > int32(len(test.Questions))-count {
+			return nil, utils.ErrInvalidTest
+		}
+		count += input.QuestionCount
+	}
+	quotas, err := prepareSessionSectionQuotas(test.Questions, count, inputs)
+	if err != nil {
+		return nil, err
+	}
+	structure := make([]models.GiaSectionQuota, 0, len(quotas))
+	for _, quota := range quotas {
+		if quota.Section == "" {
+			return nil, utils.ErrInvalidTest
+		}
+		structure = append(structure, models.GiaSectionQuota{Section: quota.Section, QuestionCount: quota.QuestionCount})
+	}
+	if err := s.storage.SaveTestStructure(ctx, testID, structure); err != nil {
+		return nil, err
+	}
+	return s.storage.TestFetch(ctx, testID)
+}
+
 func (s *TestService) GenerateGiaVariants(ctx context.Context, userID, sourceTestID int64, variantCount int32, inputs []SessionSectionQuotaInput) ([]models.Test, error) {
 	if sourceTestID <= 0 || variantCount < 1 || variantCount > 50 || len(inputs) == 0 {
 		return nil, utils.ErrInvalidTest
@@ -584,8 +624,17 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 		return nil, utils.ErrInvalidTest
 	}
 	isGiaVariant := test.Type == "exam" && test.ExamKind == "gia" && test.VariantSourceTestID > 0
-	if test.Type == "exam" && test.ExamKind == "gia" && !isGiaVariant {
-		return nil, fmt.Errorf("%w: сначала сформируйте вариант ГИА, затем выдайте его студентам", utils.ErrInvalidTest)
+	isStructured := !isGiaVariant && test.VariantSourceTestID == 0 && len(test.GiaSectionQuotas) > 0
+	if !isGiaVariant && !isStructured {
+		return nil, fmt.Errorf("%w: сначала сохраните структуру теста", utils.ErrInvalidTest)
+	}
+	if isStructured {
+		input.SectionQuotas = nil
+		input.QuestionCount = 0
+		for _, quota := range test.GiaSectionQuotas {
+			input.SectionQuotas = append(input.SectionQuotas, SessionSectionQuotaInput{Section: quota.Section, QuestionCount: quota.QuestionCount})
+			input.QuestionCount += quota.QuestionCount
+		}
 	}
 	if input.QuestionCount == 0 {
 		input.QuestionCount = int32(len(test.Questions))
@@ -628,11 +677,26 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 	if test.Type == "exam" && input.ShowResult != nil {
 		showResult = *input.ShowResult
 	}
+	if isStructured && !input.GiaRandomPerStudent {
+		ids := storage.RandomizedQuestionIDs(test.Questions, input.QuestionCount, sectionQuotas)
+		if len(ids) != int(input.QuestionCount) {
+			return nil, utils.ErrInvalidTest
+		}
+		snapshot := *test
+		snapshot.Questions = storage.QuestionsInAttemptOrder(test.Questions, ids)
+		test = &snapshot
+	}
+	if len(input.VariantTestIDs) > 0 {
+		test, err = s.prepareGiaSessionVariants(ctx, userID, test, input.VariantTestIDs)
+		if err != nil {
+			return nil, err
+		}
+	}
 	session := &models.Session{
 		TestID: input.TestID, CreatedByUserID: userID, Mode: input.Mode, TargetScope: input.Scope,
 		DurationMinutes: input.DurationMinutes, QuestionCount: input.QuestionCount, ShowResult: showResult,
 		OpensAt: opensAt, ClosesAt: closesAt,
-		Status: "open", CreatedAt: now,
+		Status: "open", CreatedAt: now, GiaRandomPerStudent: isStructured && input.GiaRandomPerStudent,
 		Targets: make([]models.SessionGroup, 0, len(input.Targets)), Students: make([]models.SessionStudent, 0, len(students)), SectionQuotas: sectionQuotas, Test: *test,
 	}
 	if len(students) > 0 {
@@ -663,6 +727,46 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 	return session, nil
 }
 
+func (s *TestService) prepareGiaSessionVariants(ctx context.Context, userID int64, source *models.Test, ids []int64) (*models.Test, error) {
+	if source.Type != "exam" || source.ExamKind != "gia" || source.VariantSourceTestID == 0 || len(ids) < 2 {
+		return nil, utils.ErrInvalidTest
+	}
+	combined := *source
+	combined.Questions = nil
+	combined.SessionVariantIDs = nil
+	combined.SessionVariantTitles = nil
+	seen := make(map[int64]bool, len(ids))
+	hasSource := false
+	for _, id := range ids {
+		if id <= 0 || seen[id] {
+			return nil, utils.ErrInvalidTest
+		}
+		seen[id] = true
+		variant := source
+		if id != source.ID {
+			var err error
+			variant, err = s.storage.TestFetch(ctx, id)
+			if err != nil {
+				return nil, err
+			}
+			if err := s.requireTestAccess(ctx, userID, variant); err != nil {
+				return nil, err
+			}
+		}
+		if variant.Archived || variant.Type != "exam" || variant.ExamKind != "gia" || variant.VariantSourceTestID != source.VariantSourceTestID || len(variant.Questions) != len(source.Questions) {
+			return nil, fmt.Errorf("%w: варианты должны принадлежать одному банку и содержать одинаковое число вопросов", utils.ErrInvalidTest)
+		}
+		hasSource = hasSource || id == source.ID
+		combined.Questions = append(combined.Questions, variant.Questions...)
+		combined.SessionVariantIDs = append(combined.SessionVariantIDs, id)
+		combined.SessionVariantTitles = append(combined.SessionVariantTitles, variant.Title)
+	}
+	if !hasSource {
+		return nil, utils.ErrInvalidTest
+	}
+	return &combined, nil
+}
+
 func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64, input SessionInput, status string) (*models.Session, error) {
 	if sessionID <= 0 {
 		return nil, utils.ErrSessionNotFound
@@ -682,6 +786,13 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 	existingSession, err := s.storage.SessionFetch(ctx, sessionID)
 	if err != nil {
 		return nil, err
+	}
+	structuredTest := existingSession.Test.VariantSourceTestID == 0 && len(existingSession.Test.GiaSectionQuotas) > 0 && len(existingSession.SectionQuotas) > 0
+	if structuredTest {
+		test = &existingSession.Test
+		isGiaVariant = false
+		input.QuestionCount = existingSession.QuestionCount
+		input.SectionQuotas = nil
 	}
 	showResult := test.Type == "exam" && existingSession.ShowResult
 	if test.Type == "exam" && input.ShowResult != nil {
@@ -704,6 +815,9 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 	sectionQuotas, err := prepareSessionSectionQuotas(test.Questions, input.QuestionCount, input.SectionQuotas)
 	if err != nil {
 		return nil, err
+	}
+	if structuredTest {
+		sectionQuotas = existingSession.SectionQuotas
 	}
 	if test.Type == "exam" && input.Mode != "supervised" {
 		return nil, fmt.Errorf("%w: экзаменационные тесты проводятся под контролем", utils.ErrInvalidTest)

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Справка об обучении</title>
+  <style>
+    @page { size: A4; margin: 22mm 24mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #111; font: 14pt/1.55 "Times New Roman", serif; }
+    main { max-width: 162mm; margin: 0 auto; }
+    .institution, .title { text-align: center; }
+    .institution { font-size: 11pt; line-height: 1.35; }
+    .title { margin: 24mm 0 16mm; font-size: 16pt; font-weight: bold; letter-spacing: .06em; }
+    .number { display: flex; justify-content: space-between; margin-bottom: 12mm; font-size: 11pt; }
+    p { margin: 0 0 8mm; text-align: justify; text-indent: 12mm; }
+    .signature { display: flex; justify-content: space-between; gap: 12mm; margin-top: 24mm; font-size: 11pt; }
+    .signature span { flex: 1; border-top: 1px solid #111; padding-top: 2mm; text-align: center; }
+    @media screen { body { background: #e5e7eb; padding: 18px; } main { min-height: 257mm; padding: 22mm 24mm; background: white; box-shadow: 0 2px 12px #0002; } }
+  </style>
+</head>
+<body>
+<main>
+  <header class="institution">Федеральное государственное бюджетное образовательное учреждение<br>высшего образования<br><strong>«Дальневосточный государственный медицинский университет»</strong><br>Министерства здравоохранения Российской Федерации</header>
+  <h1 class="title">СПРАВКА</h1>
+  <div class="number"><span>№ __________</span><span>«___» __________ 20___ г.</span></div>
+  <p>Выдана {{.last_name}} {{.first_name}} {{.patronymic}}, {{.birthday}} года рождения, в том, что он(а) действительно обучается в ФГБОУ ВО «Дальневосточный государственный медицинский университет» Минздрава России.</p>
+  <p>Факультет: {{.facultyAbj}}. Специальность: {{.specialty}}. Курс: {{.course}}. Нормативный срок обучения — {{.normativeTerm}}; период обучения: с {{.startDate}} по {{.endDate}}. Источник финансирования: {{.fundingSource}}.</p>
+  <p>Справка выдана для предъявления по месту требования.</p>
+  <div class="signature"><span>Декан {{.facultyAbj}} факультета<br>{{.dean}}</span><span>Подпись / печать</span></div>
+</main>
+</body>
+</html>

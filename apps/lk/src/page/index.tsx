@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, BarChart3, Building2, ClipboardCheck, ClipboardList, FileText, GraduationCap, LoaderCircle, UsersRound } from "lucide-react";
+import { ArrowRight, BarChart3, Building2, ClipboardCheck, ClipboardList, Eye, EyeOff, FileText, GraduationCap, KeyRound, LoaderCircle, RefreshCw, UsersRound } from "lucide-react";
 import { Navigate, NavLink, Route, Routes, useParams, useSearchParams } from "react-router";
 import { ROUTER } from "@/shared/config/path";
 import { useUserProvider } from "@/widgets/session";
@@ -18,6 +18,7 @@ import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { UserDormitoryBuilding, UserEmployeeStatus, UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { CommonControlState, CommonEmpty, CommonError, CommonSkeleton } from "@/shared/components/state";
 import { CommonPopover } from "@/shared/components/menu";
+import { CommonModal } from "@/shared/components/modal";
 import { FilterBar, type FilterField } from "@/shared/components/filter";
 import { DocumentType } from "@fesmu/contract/file/enum/file.enum_pb";
 import type { File as StoredFile } from "@fesmu/contract/file/entity/file.entity_pb";
@@ -228,6 +229,21 @@ function DashboardPage() {
           </Button>
         </Card>}
 
+        {status === "ready" && isStudent && <section aria-labelledby="certificate-order-heading">
+          <NavLink className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" to={ROUTER.MY_DOCUMENT_REQUESTS}>
+            <Card variant="interactive" className="flex flex-col gap-5 border-blue-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+              <div className="flex min-w-0 items-start gap-4">
+                <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><FileText aria-hidden="true" className="size-6" /></span>
+                <div>
+                  <h2 className="m-0 text-lg font-semibold text-slate-900" id="certificate-order-heading">Заказать справку</h2>
+                  <p className="mt-1 mb-0 text-sm leading-5 text-slate-600">Подайте заявку в деканат и следите за её статусом в личном кабинете.</p>
+                </div>
+              </div>
+              <span className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-medium text-white transition group-hover:bg-blue-800">Перейти к заказу<ArrowRight aria-hidden="true" className="size-4" /></span>
+            </Card>
+          </NavLink>
+        </section>}
+
         {showGeneralBlocks && <section aria-labelledby="modules-heading">
           <div className="mb-3 flex items-end justify-between gap-3">
             <div>
@@ -368,7 +384,32 @@ function ProfilePage() {
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [passwordMessage, setPasswordMessage] = useState("");
   const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+  const [visiblePasswords, setVisiblePasswords] = useState({ current: false, next: false, confirmation: false });
   const canManageUsers = user?.roles.includes(UserRole.ADMIN) ?? false;
+
+  const student = fullProfile?.student;
+  const employee = fullProfile?.employee;
+  const dormitory = fullProfile?.dormitory;
+  const hasStudentData = Boolean(student && (
+    student.recordBook || student.group || student.faculty || student.facultyCode || Number(student.course) > 0
+    || student.admissionYear > 0 || student.educationForm || student.status || student.dean || student.education.length > 0
+  ));
+  const hasEmployeeData = Boolean(employee && (
+    employee.status || employee.appointments.length > 0
+  ));
+  const hasDormitoryData = Boolean(dormitory && (
+    dormitory.building || dormitory.room
+  ));
+  const hasProfileData = hasStudentData || hasEmployeeData || hasDormitoryData;
+
+  const resetPasswordForm = () => {
+    setCurrentPassword("");
+    setNewPassword("");
+    setPasswordConfirmation("");
+    setPasswordMessage("");
+    setVisiblePasswords({ current: false, next: false, confirmation: false });
+  };
 
   const submitPasswordChange = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -418,27 +459,42 @@ function ProfilePage() {
             </CardDescription>
           </div>
           <CardAction>
-            <div className="flex flex-col items-end gap-2">
-              <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
-                UUID: {user?.uuid ?? "—"}
-              </span>
-              {import.meta.env.DEV && canManageUsers && (
-                <label className="flex items-center gap-2 text-xs text-slate-500">
-                  Тестовый профиль
-                  <select
-                    aria-label="Тестовый профиль"
-                    className="max-w-44 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
-                    value={user?.id.toString() ?? ""}
-                    onChange={(event) => void fetchById(BigInt(event.target.value))}
-                  >
-                    {availableUsers.map((candidate) => (
-                      <option key={candidate.id.toString()} value={candidate.id.toString()}>
-                        {candidate.firstName} {candidate.lastName} · {candidate.uuid}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+            <div className="flex items-start gap-2">
+              <div className="flex flex-col items-end gap-2">
+                <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
+                  UUID: {user?.uuid ?? "—"}
+                </span>
+                {import.meta.env.DEV && canManageUsers && (
+                  <label className="flex items-center gap-2 text-xs text-slate-500">
+                    Тестовый профиль
+                    <select
+                      aria-label="Тестовый профиль"
+                      className="max-w-44 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
+                      value={user?.id.toString() ?? ""}
+                      onChange={(event) => void fetchById(BigInt(event.target.value))}
+                    >
+                      {availableUsers.map((candidate) => (
+                        <option key={candidate.id.toString()} value={candidate.id.toString()}>
+                          {candidate.firstName} {candidate.lastName} · {candidate.uuid}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+              {user && <CommonPopover items={[
+                {
+                  label: profileLoading ? "Обновление данных…" : "Обновить данные MDM",
+                  icon: <RefreshCw aria-hidden="true" className={`size-4 ${profileLoading ? "animate-spin" : ""}`} />,
+                  disabled: profileLoading,
+                  onClick: () => setProfileReload((value) => value + 1),
+                },
+                {
+                  label: "Сменить пароль",
+                  icon: <KeyRound aria-hidden="true" className="size-4" />,
+                  onClick: () => { resetPasswordForm(); setPasswordDialogOpen(true); },
+                },
+              ]} />}
             </div>
           </CardAction>
         </CardHeader>
@@ -447,12 +503,12 @@ function ProfilePage() {
             <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
               <ProfileField label="Имя" value={user.firstName} />
               <ProfileField label="Фамилия" value={user.lastName} />
-              <ProfileField label="Отчество" value={user.patronymic || "Не указано"} />
-              <ProfileField label="Электронная почта" value={user.email || "Не указана"} />
-              <ProfileField label="Телефон" value={user.phone || "Не указан"} />
+              <ProfileField label="Отчество" value={user.patronymic} />
+              <ProfileField label="Электронная почта" value={user.email} />
+              <ProfileField label="Телефон" value={user.phone} />
               <ProfileField
                 label="Дата рождения"
-                value={user.birthday ? new Date(Number(user.birthday.seconds) * 1000).toLocaleDateString("ru-RU") : "Не указана"}
+                value={user.birthday ? new Date(Number(user.birthday.seconds) * 1000).toLocaleDateString("ru-RU") : ""}
               />
               <ProfileField label="UUID" value={user.uuid} />
               <ProfileField
@@ -461,82 +517,131 @@ function ProfilePage() {
                   [UserRole.STUDENT]: "STUDENT",
                   [UserRole.EMPLOYEE]: "EMPLOYEE",
                   [UserRole.ADMIN]: "ADMIN",
-                } as Record<number, string>)[role]).filter(Boolean).join(", ") || "Не назначены"}
+                } as Record<number, string>)[role]).filter(Boolean).join(", ")}
               />
               <ProfileField
                 label="Доступы"
-                value={user.permission?.permissions.map((permission) => String(UserPermission[permission] ?? permission).replace(/^USER_PERMISSION_/, "")).join(", ") || "Не назначены"}
+                value={user.permission?.permissions.map((permission) => String(UserPermission[permission] ?? permission).replace(/^USER_PERMISSION_/, "")).join(", ")}
               />
             </dl>
           </CardContent>
         )}
-        {user && <CardContent className="border-t border-slate-100">
+        {user && (profileLoading || profileError || hasProfileData) && <CardContent className="border-t border-slate-100">
           <h2 className="mb-4 mt-0 text-lg font-semibold text-slate-900">Учебный профиль</h2>
           {profileLoading && <p className="m-0 text-sm text-slate-500" role="status">Загружаю сведения из MDM…</p>}
           {profileError && <div className="flex flex-wrap items-center gap-3" role="alert"><p className="m-0 text-sm text-red-700">{profileError}</p><Button type="button" size="sm" variant="outline" onClick={() => setProfileReload((value) => value + 1)}>Повторить</Button></div>}
-          {fullProfile?.student && <section className="mt-3 rounded-xl bg-blue-50/70 p-4">
+          {hasStudentData && student && <section className="mt-3 rounded-xl bg-blue-50/70 p-4">
             <h3 className="mb-3 mt-0 text-sm font-semibold text-blue-950">Данные студента</h3>
             <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-              <ProfileField label="Номер зачётной книжки" value={fullProfile.student.recordBook || "Не указан"} />
-              <ProfileField label="Учебная группа" value={fullProfile.student.group || "Не указана"} />
-              <ProfileField label="Факультет" value={fullProfile.student.faculty || (fullProfile.student.facultyCode ? `Код ${fullProfile.student.facultyCode}` : "Не указан")} />
-              <ProfileField label="Курс" value={Number(fullProfile.student.course) > 0 ? `${Number(fullProfile.student.course)} курс` : "Не указан"} />
-              <ProfileField label="Год поступления" value={fullProfile.student.admissionYear ? String(fullProfile.student.admissionYear) : "Не указан"} />
-              <ProfileField label="Форма обучения" value={educationFormLabel(fullProfile.student.educationForm)} />
-              <ProfileField label="Статус обучения" value={studentStatusLabel(fullProfile.student.status)} />
-              <ProfileField label="Декан" value={fullProfile.student.dean || "Не указан"} />
-              <ProfileField label="Записей об обучении" value={String(fullProfile.student.education.length)} />
+              <ProfileField label="Номер зачётной книжки" value={student.recordBook} />
+              <ProfileField label="Учебная группа" value={student.group} />
+              <ProfileField label="Факультет" value={student.faculty || (student.facultyCode ? `Код ${student.facultyCode}` : "")} />
+              <ProfileField label="Курс" value={Number(student.course) > 0 ? `${Number(student.course)} курс` : ""} />
+              <ProfileField label="Год поступления" value={student.admissionYear ? String(student.admissionYear) : ""} />
+              <ProfileField label="Форма обучения" value={student.educationForm ? educationFormLabel(student.educationForm) : ""} />
+              <ProfileField label="Статус обучения" value={student.status ? studentStatusLabel(student.status) : ""} />
+              <ProfileField label="Декан" value={student.dean} />
+              <ProfileField label="Записей об обучении" value={student.education.length ? String(student.education.length) : ""} />
             </dl>
-            {fullProfile.student.education.length > 0 && <div className="mt-4 space-y-2">
+            {student.education.length > 0 && <div className="mt-4 space-y-2">
               <h4 className="mb-0 mt-0 text-xs font-semibold uppercase tracking-wide text-slate-500">Дисциплины и успеваемость</h4>
-              {fullProfile.student.education.map((record, index) => <div className="grid gap-1 rounded-lg bg-white px-3 py-2 text-sm sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] sm:items-center" key={`${record.subject}-${record.semester}-${index}`}>
+              {student.education.map((record, index) => <div className="grid gap-1 rounded-lg bg-white px-3 py-2 text-sm sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] sm:items-center" key={`${record.subject}-${record.semester}-${index}`}>
                 <span className="font-medium text-slate-800">{record.subject || "Дисциплина не указана"}</span>
                 <span className="text-slate-500">{[record.teacher, record.semester].filter(Boolean).join(" · ") || "Преподаватель и семестр не указаны"}</span>
                 <span className="font-medium text-slate-700">{record.grade ? `Оценка: ${record.grade}` : "Без оценки"}</span>
               </div>)}
             </div>}
           </section>}
-          {fullProfile?.employee && <section className="mt-3 rounded-xl bg-violet-50/70 p-4">
+          {hasEmployeeData && employee && <section className="mt-3 rounded-xl bg-violet-50/70 p-4">
             <h3 className="mb-3 mt-0 text-sm font-semibold text-violet-950">Данные сотрудника</h3>
             <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-              <ProfileField label="Статус" value={fullProfile.employee.status === UserEmployeeStatus.USER_PRESENCE_STATUS_AVAILABLE ? "Работает" : String(UserEmployeeStatus[fullProfile.employee.status] ?? "Не указан").replace(/^USER_PRESENCE_STATUS_/, "")} />
-              <ProfileField label="Назначений" value={String(fullProfile.employee.appointments.length)} />
-              <ProfileField label="ID профиля сотрудника" value={fullProfile.employee.id.toString()} />
+              <ProfileField label="Статус" value={employee.status ? employee.status === UserEmployeeStatus.USER_PRESENCE_STATUS_AVAILABLE ? "Работает" : String(UserEmployeeStatus[employee.status] ?? "").replace(/^USER_PRESENCE_STATUS_/, "") : ""} />
+              <ProfileField label="Назначений" value={employee.appointments.length ? String(employee.appointments.length) : ""} />
+              <ProfileField label="ID профиля сотрудника" value={employee.id.toString()} />
             </dl>
           </section>}
-          {fullProfile?.dormitory && <section className="mt-3 rounded-xl bg-emerald-50/70 p-4">
+          {hasDormitoryData && dormitory && <section className="mt-3 rounded-xl bg-emerald-50/70 p-4">
             <h3 className="mb-3 mt-0 text-sm font-semibold text-emerald-950">Проживание в общежитии</h3>
             <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-              <ProfileField label="Общежитие" value={fullProfile.dormitory.building === UserDormitoryBuilding.USER_DORMITORY_BUILDING_2 ? "Общежитие № 2" : fullProfile.dormitory.building === UserDormitoryBuilding.USER_DORMITORY_BUILDING_3 ? "Общежитие № 3" : fullProfile.dormitory.building === UserDormitoryBuilding.USER_DORMITORY_BUILDING_4 ? "Общежитие № 4" : "Не указано"} />
-              <ProfileField label="Комната" value={fullProfile.dormitory.room || "Не указана"} />
+              <ProfileField label="Общежитие" value={dormitory.building === UserDormitoryBuilding.USER_DORMITORY_BUILDING_2 ? "Общежитие № 2" : dormitory.building === UserDormitoryBuilding.USER_DORMITORY_BUILDING_3 ? "Общежитие № 3" : dormitory.building === UserDormitoryBuilding.USER_DORMITORY_BUILDING_4 ? "Общежитие № 4" : ""} />
+              <ProfileField label="Комната" value={dormitory.room} />
             </dl>
           </section>}
-          {!profileLoading && !profileError && fullProfile && !fullProfile.student && !fullProfile.employee && !fullProfile.dormitory && <p className="m-0 text-sm text-slate-500">Дополнительные учебные данные в MDM не заполнены.</p>}
         </CardContent>}
-        {user && (
-          <CardContent className="border-t border-slate-100">
-            <form className="max-w-xl space-y-4" onSubmit={submitPasswordChange}>
-              <div><h2 className="m-0 text-lg font-semibold text-slate-900">Смена пароля</h2><p className="mt-1 text-sm text-slate-500">Для подтверждения введи текущий пароль. Новый пароль — не менее 8 символов.</p></div>
-              <label className="block space-y-1.5 text-sm font-medium text-slate-700">Текущий пароль<input className="h-10 w-full rounded-md border border-slate-300 bg-white px-3" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required /></label>
-              <label className="block space-y-1.5 text-sm font-medium text-slate-700">Новый пароль<input className="h-10 w-full rounded-md border border-slate-300 bg-white px-3" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /></label>
-              <label className="block space-y-1.5 text-sm font-medium text-slate-700">Повтори новый пароль<input className="h-10 w-full rounded-md border border-slate-300 bg-white px-3" type="password" autoComplete="new-password" minLength={8} value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} required /></label>
-              {passwordMessage && <p className="text-sm text-slate-700" role="status">{passwordMessage}</p>}
-              <Button type="submit" disabled={passwordSaving || newPassword.length < 8}>{passwordSaving ? "Сохраняю…" : "Изменить пароль"}</Button>
-            </form>
-          </CardContent>
-        )}
         {status === "error" && <CardContent><p className="text-sm text-red-700" role="alert">Не удалось загрузить данные пользователя.</p></CardContent>}
       </Card>
+      <CommonModal
+        open={passwordDialogOpen}
+        onOpenChange={(open) => { setPasswordDialogOpen(open); if (!open) resetPasswordForm(); }}
+        title="Сменить пароль"
+        description="Подтверди текущий пароль и укажи новый. Минимум 8 символов."
+        className="gap-4 sm:p-6"
+      >
+        <form className="space-y-4" onSubmit={submitPasswordChange}>
+          <PasswordField label="Текущий пароль" autoComplete="current-password" value={currentPassword} visible={visiblePasswords.current} onChange={(value) => setCurrentPassword(value)} onToggle={() => setVisiblePasswords((state) => ({ ...state, current: !state.current }))} />
+          <PasswordField label="Новый пароль" autoComplete="new-password" value={newPassword} visible={visiblePasswords.next} onChange={(value) => setNewPassword(value)} onToggle={() => setVisiblePasswords((state) => ({ ...state, next: !state.next }))} minLength={8} />
+          <PasswordField label="Повтор нового пароля" autoComplete="new-password" value={passwordConfirmation} visible={visiblePasswords.confirmation} onChange={(value) => setPasswordConfirmation(value)} onToggle={() => setVisiblePasswords((state) => ({ ...state, confirmation: !state.confirmation }))} minLength={8} />
+          {passwordMessage && <p className={`m-0 text-sm ${passwordMessage === "Пароль изменён." ? "text-emerald-700" : "text-red-700"}`} role="status">{passwordMessage}</p>}
+          <div className="flex justify-end gap-2 pt-1">
+            <Button type="button" variant="outline" onClick={() => setPasswordDialogOpen(false)}>Отмена</Button>
+            <Button type="submit" disabled={passwordSaving || newPassword.length < 8}>{passwordSaving ? "Сохраняю…" : "Сохранить пароль"}</Button>
+          </div>
+        </form>
+      </CommonModal>
     </main>
   );
 }
 
-function ProfileField({ label, value }: { label: string; value: string }) {
+function ProfileField({ label, value }: { label: string; value?: string | null }) {
+  if (!value?.trim()) return null;
   return (
     <div>
       <dt className="text-xs text-slate-500">{label}</dt>
       <dd className="mt-1 break-all text-sm font-medium text-slate-800">{value}</dd>
     </div>
+  );
+}
+
+function PasswordField({
+  label,
+  autoComplete,
+  value,
+  visible,
+  onChange,
+  onToggle,
+  minLength,
+}: {
+  label: string;
+  autoComplete: string;
+  value: string;
+  visible: boolean;
+  onChange: (value: string) => void;
+  onToggle: () => void;
+  minLength?: number;
+}) {
+  return (
+    <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+      <span>{label}</span>
+      <span className="relative block">
+        <input
+          className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 pr-11 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+          type={visible ? "text" : "password"}
+          autoComplete={autoComplete}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          minLength={minLength}
+          required
+        />
+        <button
+          type="button"
+          aria-label={visible ? `Скрыть поле «${label}»` : `Показать поле «${label}»`}
+          onClick={onToggle}
+          className="absolute inset-y-0 right-1 grid size-8 place-items-center self-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-blue-700"
+        >
+          {visible ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+        </button>
+      </span>
+    </label>
   );
 }
 

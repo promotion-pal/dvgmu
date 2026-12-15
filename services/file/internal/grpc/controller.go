@@ -234,6 +234,33 @@ func (c *Controller) DocumentRequestSetStatus(ctx context.Context, req *connect.
 	return connect.NewResponse(&filepb.DocumentRequestSetStatusResponse{Request: request.ToProto()}), nil
 }
 
+func (c *Controller) GetStudyCertificateTemplate(ctx context.Context, req *connect.Request[filepb.GetStudyCertificateTemplateRequest]) (*connect.Response[filepb.StudyCertificateTemplateResponse], error) {
+	if _, err := c.authorize(req.Header(), 0, false); err != nil {
+		return nil, err
+	}
+	if !canManage(req.Header()) {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("доступ только деканату"))
+	}
+	content, err := c.svc.GetStudyCertificateTemplate(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&filepb.StudyCertificateTemplateResponse{Content: content}), nil
+}
+
+func (c *Controller) SaveStudyCertificateTemplate(ctx context.Context, req *connect.Request[filepb.SaveStudyCertificateTemplateRequest]) (*connect.Response[filepb.StudyCertificateTemplateResponse], error) {
+	if _, err := c.authorize(req.Header(), 0, false); err != nil {
+		return nil, err
+	}
+	if !canManage(req.Header()) {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("доступ только деканату"))
+	}
+	if err := c.svc.SaveStudyCertificateTemplate(ctx, req.Msg.GetContent()); err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	return connect.NewResponse(&filepb.StudyCertificateTemplateResponse{Content: req.Msg.GetContent()}), nil
+}
+
 func documentRequestsToProto(requests []models.DocumentRequest) []*entity.DocumentRequest {
 	result := make([]*entity.DocumentRequest, 0, len(requests))
 	for _, request := range requests {
