@@ -150,19 +150,24 @@ func (a actor) mayLot(st stage[enum.PurchaseLotStatus], l *Lot) error {
 	return nil
 }
 
-// actingOnLot is the stage the purchase is at, if the user may act there.
-func (a actor) actingOnLot(l *Lot) (stage[enum.PurchaseLotStatus], error) {
+// A regulated move signs off the stage. Full editing has its own LotStatusSet.
+func (a actor) lotMoveStage(l *Lot) (stage[enum.PurchaseLotStatus], error) {
 	st, _, ok := stageOf(lotRoute, l.Status)
 	if !ok {
-		if a.can(permLotFullEdit) {
-			return stage[enum.PurchaseLotStatus]{role: roleImplementerHead}, nil
-		}
 		return st, wrongState("закупка %s — на этом этапе с ней ничего не делают", lotStatusLabel[l.Status])
 	}
-	if a.can(permLotFullEdit) {
-		return st, nil
-	}
 	return st, a.mayLot(st, l)
+}
+
+func (a actor) actingOnLot(l *Lot) (stage[enum.PurchaseLotStatus], error) {
+	if !a.can(permLotFullEdit) {
+		return a.lotMoveStage(l)
+	}
+	st, _, ok := stageOf(lotRoute, l.Status)
+	if !ok {
+		st.role = roleImplementerHead
+	}
+	return st, nil
 }
 
 // allowedRequest is what the user may do with the request now.
@@ -191,12 +196,8 @@ func (a actor) allowedRequest(r *Request) *entity.PurchaseAllowed {
 
 // allowedLot is what the user may do with the purchase now.
 func (a actor) allowedLot(l *Lot) *entity.PurchaseAllowed {
-	out := &entity.PurchaseAllowed{}
-	if a.can(permLotFullEdit) {
-		out.Edit, out.Mine = true, true
-		return out
-	}
-	st, err := a.actingOnLot(l)
+	out := &entity.PurchaseAllowed{Edit: a.can(permLotFullEdit)}
+	st, err := a.lotMoveStage(l)
 	if err != nil {
 		return out
 	}
@@ -206,7 +207,7 @@ func (a actor) allowedLot(l *Lot) *entity.PurchaseAllowed {
 	if st.prev != 0 {
 		out.Moves = append(out.Moves, moveReturn)
 	}
-	out.Edit = l.Status != lotCommission
+	out.Edit = out.Edit || l.Status != lotCommission
 	out.Remove = l.Status == lotForming
 	out.Mine = a.own().mayLot(st, l) == nil
 	return out

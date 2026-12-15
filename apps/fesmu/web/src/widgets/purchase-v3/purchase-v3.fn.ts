@@ -17,8 +17,8 @@ import type { MessageInitShape } from "@bufbuild/protobuf";
 import type { PurchaseLotUpdateRequestSchema, PurchaseProtocolDecisionInputSchema } from "@fesmu/contract/fesmu/service/v3/purchase.service_pb";
 import { connectTransport } from "@/shared/config/api";
 import { DEPARTMENT_LABEL } from "@/shared/config/departments";
-import { isOverdue, isTask, LOT_STAGES, lotKey, lotStage, parseRub, PurchaseItemType, PurchaseLotStatus, PurchaseMove, PurchasePlanType, PurchaseRequestStatus, requestKey } from "./purchase-v3.schema";
-import type { PurchaseDocumentKind, PurchasePermission } from "./purchase-v3.schema";
+import { isOverdue, isTask, LOT_STAGES, lotKey, lotStage, parseRub, PurchaseLotStatus, PurchaseMove, PurchaseRequestStatus, requestKey } from "./purchase-v3.schema";
+import type { PurchaseDocumentKind, PurchaseItemType, PurchasePermission, PurchasePlanType } from "./purchase-v3.schema";
 
 const client = createClient(PurchaseService, connectTransport);
 

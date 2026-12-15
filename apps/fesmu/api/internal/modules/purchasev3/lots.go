@@ -112,7 +112,7 @@ func (s *Service) LotRequests(ctx context.Context, lotID int64, addIDs, removeID
 		if l.Status != lotForming {
 			return wrongState("состав меняют, пока закупка формируется; сейчас она %s", lotStatusLabel[l.Status])
 		}
-		if _, err := a.actingOnLot(l); err != nil {
+		if _, err := a.lotMoveStage(l); err != nil {
 			return err
 		}
 		now := s.now()
@@ -190,7 +190,7 @@ func (s *Service) LotDisband(ctx context.Context, id int64, comment string) erro
 		if l.Status != lotForming {
 			return wrongState("расформировать можно, пока закупка формируется; сейчас она %s", lotStatusLabel[l.Status])
 		}
-		if _, err := a.actingOnLot(l); err != nil {
+		if _, err := a.lotMoveStage(l); err != nil {
 			return err
 		}
 		list, err := tx.lotRequests(ctx, l.ID)
@@ -229,7 +229,7 @@ func (s *Service) LotMove(ctx context.Context, id int64, move enum.PurchaseMove,
 		if err != nil {
 			return err
 		}
-		st, err := a.actingOnLot(l)
+		st, err := a.lotMoveStage(l)
 		if err != nil {
 			return err
 		}
@@ -451,7 +451,7 @@ func (s *Service) LotUpdate(ctx context.Context, req *pb.PurchaseLotUpdateReques
 		switch p := req.GetPatch().(type) {
 		case *pb.PurchaseLotUpdateRequest_Content:
 			stages = append(slices.Clone(stageOne), stageTwo...)
-			if a.can(permLotFullEdit) {
+			if a.can(permLotFullEdit) && !(slices.Contains(stageTwo, l.Status) && technicalContentOnly(p.Content)) {
 				status := l.Status
 				l.Status = lotSpecCheck
 				err = patchContent(l, p.Content, &c)
@@ -584,6 +584,12 @@ func (s *Service) lotReview(ctx context.Context, tx *storage, a actor, l *Lot, p
 		return err
 	}
 	return tx.addLogs(ctx, a.logAs(role, logLot, l.ID, "review", text, "", now))
+}
+
+// A stage II update may contain just the description and technical assignment.
+func technicalContentOnly(p *pb.PurchaseLotContentPatch) bool {
+	return p.GetTitle() == "" && p.GetQuantity() == 0 && p.GetUnit() == "" && p.GetSpecification() == "" &&
+		p.GetOkpd2() == "" && p.GetKtru() == "" && p.GetOkved() == ""
 }
 
 // patchContent: before the commission — the object, its characteristics and
