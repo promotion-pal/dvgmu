@@ -1,1 +1,0 @@
-export { CommonStyleProps } from "./style";
