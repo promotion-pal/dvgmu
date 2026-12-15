@@ -14,7 +14,8 @@ const accounts = new Map(JSON.parse(read("./generated/users.json")).map(account 
 const departments = new Map(Array.from(read("../../services/mdm/api/contract/mdm/enum/user.enum.proto")
     .matchAll(/\/\/ ([^\r\n]+)\s+USER_EMPLOYEE_DEPARTMENT_KAFEDRA_\w+\s*=\s*(\d+);/g), m => [Number(m[2]), m[1]]));
 const labels = new Map([["admin", "Администратор"], ["facilities", "Помещения"], ["inventory", "Приёмка"],
-    ["task-executor", "Исполнитель заявок"], ["task-dispatch", "Диспетчер заявок"], ["testing", "Тестирование"]]);
+    ["task-executor", "Исполнитель заявок"], ["task-dispatch", "Диспетчер заявок"], ["testing", "Отдел тестирования"],
+    ["approval", "Утверждение результатов"], ["clinic", "Редактор клиники"], ["warden", "Комендант общежития"]]);
 const users = Array.from(accounts.values(), ({ login, object_guid, first_name, last_name }) => {
     const person = directory.get(login);
     if (!person || person.object_guid !== object_guid) throw Error("Профили стенда устарели");

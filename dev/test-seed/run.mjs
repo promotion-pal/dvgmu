@@ -71,7 +71,7 @@ assert.deepEqual(studentFacets.map(f => [f.group, String(f.facultyCode), f.count
 assert.ok(studentFacets.every(f => f.course === Number(f.group[2])), "Неверные курсы в MDM");
 
 const portal = "http://127.0.0.1:28300/";
-for (const username of ["admin", "staff", "staff2", "audit", "head", "rector", "office-1", "office-2", "chair-35", "teacher-42-1", "student-10101-1", "task-dispatch", "dean", "accounting"]) {
+async function login(username) {
     const { password } = logins.find(p => p.login === username);
     const response = await fetch("http://127.0.0.1:28201/login", {
         method: "POST", redirect: "manual", body: new URLSearchParams({ username, password, return: portal }),
@@ -79,7 +79,7 @@ for (const username of ["admin", "staff", "staff2", "audit", "head", "rector", "
     });
     const cookie = response.headers.getSetCookie().find(c => c.startsWith("fesmu_at="))?.split(";")[0];
     if (response.status !== 302 || !cookie) throw Error("Не выполнен вход " + username);
-    async function rpc(path, body = {}, status = 200) {
+    return async function rpc(path, body = {}, status = 200) {
         const res = await fetch("http://127.0.0.1:28200/" + path, {
             method: "POST", headers: { cookie, "Content-Type": "application/json" }, body: JSON.stringify(body),
             signal: AbortSignal.timeout(15000),
@@ -87,6 +87,29 @@ for (const username of ["admin", "staff", "staff2", "audit", "head", "rector", "
         assert.equal(res.status, status, username + " " + path + " HTTP " + res.status);
         return res.json();
     }
+}
+
+const campus = "contract.campus.portal.PortalService/";
+const test = "contract.campus.test.service.TestService/";
+const dorm = "contract.campus.dormitory.service.DormitoryService/";
+const resident = await login("student-10101-2");
+const { user } = await resident("contract.service.v1.UserService/UserMe");
+const warden = await login("warden");
+await warden(campus + "ResidenceSave", { residence: { userId: user.mdmId, building: 3, room: "305" } });
+const { profile } = await resident(campus + "Profile");
+assert.equal(profile.dormitory.room, "305");
+assert.equal(profile.dormitory.building, "USER_DORMITORY_BUILDING_3");
+await resident(dorm + "RegistrationCalendar");
+await resident(dorm + "RegistrationFetch", { includeAll: true }, 403);
+await warden(dorm + "RegistrationFetch", { includeAll: true });
+
+const deanPrograms = {
+    dean: ["10"], "dean-20": ["20"], "dean-30": ["30"], "dean-40": ["11", "40"],
+    "dean-60": ["60", "62", "64"], "dean-71": ["55", "56", "57", "71"],
+};
+for (const username of ["admin", "staff", "staff2", "audit", "head", "rector", "office-1", "office-2", "chair-35",
+    "teacher-42-1", "student-10101-1", "task-dispatch", "accounting", "testing", "approval", "clinic", ...Object.keys(deanPrograms)]) {
+    const rpc = await login(username);
     const schedula = (method, body, status) => rpc("contract.schedula.service.SchedulaService/" + method, body, status);
     const planner = username.startsWith("office-") || username === "admin";
     if (planner || username === "teacher-42-1" || username === "chair-35") {
@@ -117,9 +140,22 @@ for (const username of ["admin", "staff", "staff2", "audit", "head", "rector", "
         const catalog = await rpc("tasks.service.CatalogService/ListRequestServices");
         assert.ok(catalog.services.some(service => service.code === "portal"));
     }
-    if (username === "admin" || username === "dean") {
+    if (username === "clinic") await rpc("contract.campus.control.service.ContentService/ContentList");
+    if (username === "student-10101-1") await rpc(test + "StudentSessionsList");
+    if (["teacher-42-1", "testing", "approval"].includes(username)) {
+        await rpc(test + "TestsList", { type: 1 }, username === "teacher-42-1" ? 200 : 403);
+        await rpc(test + "TestsList", { type: 2 }, username === "testing" ? 200 : 403);
+        await rpc(test + "TestSessionsList", { type: 2 }, username === "teacher-42-1" ? 403 : 200);
+    }
+    const programs = deanPrograms[username];
+    if (username === "admin" || programs) {
         const { students } = await rpc("contract.service.v1.DeaneryService/DeaneryStudentFetch");
-        assert.equal(students.length, username === "admin" ? 3092 : 1340);
+        const books = users.filter(u => u.book && (!programs || programs.includes(u.book.slice(0, 2)))).map(u => u.book).sort();
+        assert.deepEqual(students.map(s => s.recordBook).sort(), books, username);
+        if (programs) {
+            const grades = await rpc(campus + "Grades");
+            assert.deepEqual(grades.students.map(s => s.student.recordBook).sort(), books, username);
+        }
         assert.ok(students.every(s => s.course === Number(s.group[2]) && s.login && Boolean(s.hasAccount) === enabled.has(s.login)));
     }
 }

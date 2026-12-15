@@ -8,12 +8,13 @@ const groups = JSON.parse(readFileSync(new URL("./groups.json", import.meta.url)
 const users = people(new Date("2026-09-01T00:00:00Z"));
 const byLogin = new Map(users.map(u => [u.login, u]));
 
-test("вход доступен всем сотрудникам и восьми студентам со связанным профилем", () => {
+test("вход доступен всем сотрудникам и студентам всех программ со связанным профилем", () => {
     const logins = accounts(users);
-    assert.equal(logins.length, users.filter(u => u.department).length + 8);
+    assert.equal(logins.length, users.filter(u => u.department).length + 15);
     assert.ok(users.filter(u => u.department).every(u => u.object_guid && u.roles.includes(2)));
     assert.deepEqual(logins.filter(u => u.login.startsWith("student-")).map(u => u.login),
-        ["10101-1", "10101-2", "10102-1", "10601-1", "20101-1", "30101-1", "40101-1", "71101-1"].map(id => "student-" + id));
+        ["10101-1", "10101-2", "10102-1", "10503-11", "10601-1", "20101-1", "30101-1", "40101-1",
+            "55101-1", "56301-1", "57101-1", "60101-1", "62101-1", "64101-1", "71101-1"].map(id => "student-" + id));
     assert.equal(new Set(logins.map(u => u.object_guid)).size, logins.length);
     assert.equal(new Set(users.map(u => u.uuid)).size, users.length);
     assert.equal(byLogin.size, users.length);
@@ -70,4 +71,18 @@ test("состав групп и курсов совпадает с реестр
     }
     assert.deepEqual(courses, [730, 696, 515, 461, 390, 300]);
     assert.deepEqual(Object.entries(counts).sort().map(([key, n]) => [...key.split("-"), n]), groups);
+});
+
+test("профили Campus охватывают все программы и разделяют полномочия", () => {
+    const students = users.filter(u => u.book && u.object_guid);
+    assert.deepEqual(new Set(students.map(u => u.book.slice(0, 2))), new Set(groups.map(g => g[1])));
+    assert.ok(students.every(u => u.permissions.includes("dormitory.register")));
+    assert.ok(byLogin.get("student-10101-2").dormitory);
+    assert.equal(byLogin.get("dean-60").department, 54);
+    assert.deepEqual(byLogin.get("dean-60").permissions, ["deanery.post", "certificate.post"]);
+    assert.deepEqual(byLogin.get("approval").permissions, ["test.results_approve"]);
+    assert.deepEqual(byLogin.get("clinic").permissions, ["clinic.content_manage"]);
+    assert.deepEqual(byLogin.get("warden").permissions, [
+        "dormitory.view", "dormitory.manage", "dormitory.edit", "dormitory.generate_docs",
+    ]);
 });

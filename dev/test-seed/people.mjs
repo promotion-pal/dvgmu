@@ -12,7 +12,10 @@ for (const [id, name] of chairCodes) {
 export const chairs = [...firstCode.values()];
 const profiles = JSON.parse(read("../salaria/users.json"));
 const payroll = { staff: 1, staff2: 2, audit: 4, admin: 5, rector: 7, head: 8, accounting: 10 };
-const studentLogins = new Set(["10101-1", "10101-2", "10102-1", "10601-1", "20101-1", "30101-1", "40101-1", "71101-1"]);
+const studentLogins = new Set([
+    "10101-1", "10101-2", "10102-1", "10503-11", "10601-1", "20101-1", "30101-1", "40101-1",
+    "55101-1", "56301-1", "57101-1", "60101-1", "62101-1", "64101-1", "71101-1",
+]);
 const surnames = "Савельев Тихонов Лукин Орлов Крылов Лавров Миронов Фомин Беляев Зотов Игнатов Соколов Петров Зайцев Власов Макаров Белов Громов Астафьев Серов Кузнецов Быков Павлов Ковалёв Осипов Демидов Волков Дроздов Киселёв Леонов Карпов Головин".split(" ");
 const names = "Андрей Пётр Михаил Егор Сергей Алексей Павел Денис Илья Роман Максим Фёдор".split(" ");
 const femaleNames = "Елена Юлия Марина Анна Вера Ирина Полина Алёна Виктория Алиса Ольга Татьяна".split(" ");
@@ -83,9 +86,9 @@ export function people(date = new Date()) {
     }
 
     const year = date.getFullYear();
+    const deanRights = "deanery.post certificate.post schedule_transfer_review.post schedule_feedback.fetch";
     for (const [faculty, department] of [[10, 64], [20, 66], [30, 67], [40, 68], [71, 65]]) {
-        employee(faculty === 10 ? "dean" : "dean-" + faculty, department, 66, "Декан",
-            "deanery.post certificate.post schedule_transfer_review.post schedule_feedback.fetch");
+        employee(faculty === 10 ? "dean" : "dean-" + faculty, department, 66, "Декан", deanRights);
     }
 
     const sequences = new Map();
@@ -100,11 +103,16 @@ export function people(date = new Date()) {
             sequences.set(prefix, number);
             const student = person("student-" + group + "-" + index, personIndex++);
             if (!studentLogins.has(group + "-" + index)) student.object_guid = null;
-            users.push({ ...student, roles: [1], group, book: prefix + number,
+            users.push({ ...student, roles: [1], permissions: student.object_guid ? ["dormitory.register"] : [], group, book: prefix + number,
                 birthday: (start - 18) + "-05-" + String(1 + number % 28).padStart(2, "0"),
                 education: 1 + number % 3, dormitory: index % 2 === 0 });
         }
     }
+
+    employee("dean-60", 54, 68, "Директор колледжа", "deanery.post certificate.post");
+    employee("approval", 48, 162, "Специалист отдела тестирования", "test.results_approve");
+    employee("warden", 144, 103, "Комендант", "dormitory.view dormitory.manage dormitory.edit dormitory.generate_docs");
+    employee("clinic", 85, 148, "Редактор", "clinic.content_manage");
     return users;
 }
 

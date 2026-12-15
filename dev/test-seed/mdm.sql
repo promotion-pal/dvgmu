@@ -17,6 +17,12 @@ INSERT INTO user_roles(user_id, role)
 SELECT u.id, unnest(p.roles) FROM people p JOIN users u USING (uuid);
 INSERT INTO user_permissions(user_id, permission)
 SELECT u.id, unnest(p.permissions) FROM people p JOIN users u USING (uuid);
+INSERT INTO user_permission_group_users(user_id, group_id)
+SELECT u.id, g.id FROM people p JOIN users u USING (uuid)
+JOIN user_permission_groups g ON g.name = CASE
+    WHEN 3 = ANY(p.roles) THEN 'Преподаватель текущего контроля'
+    WHEN p.login = 'testing' THEN 'Отдел тестирования'
+END;
 INSERT INTO employees(user_id, department, position, status, source_key, created_at, updated_at)
 SELECT u.id, p.department, p.position, 1, 'test:' || p.login, now(), now()
 FROM people p JOIN users u USING (uuid) WHERE department IS NOT NULL;
