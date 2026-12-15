@@ -35,6 +35,15 @@ func NewGenerator(templatesDir string, log *slog.Logger) *Generator {
 
 var placeholderRe = regexp.MustCompile(`\{\{\s*([A-Za-z0-9_]+)\s*\}\}`)
 
+// Word may split the braces and the field name into separate runs.
+var splitField = regexp.MustCompile(`\{\{(?:<[^>]+>)+([A-Za-z0-9_]+)(?:<[^>]+>)+\}\}`)
+
+var dormitoryAddressee = regexp.MustCompile(`декану \{\{facultyAbj\}\}((?:<[^>]+>)+) ф-((?:<[^>]+>)+)та`)
+
+// The enrollment template ships with a sample order in a separate table row.
+var enrollmentOrderRow = regexp.MustCompile(`(?s)Приказ №.*?</w:tr>`)
+var orderNumberCell = regexp.MustCompile(`<w:t>[0-9]+</w:t>`)
+
 func (g *Generator) fill(templateName string, replacements map[string]string) ([]byte, error) {
 	path := filepath.Join(g.templatesDir, templateName)
 	if _, err := os.Stat(path); err != nil {
@@ -66,6 +75,20 @@ func (g *Generator) fill(templateName string, replacements map[string]string) ([
 		}
 
 		if isWordTextPart(entry.Name) {
+			if templateName == TemplateApplicationDormitoryStudent {
+				data = dormitoryAddressee.ReplaceAll(data, []byte("{{addressee}}${1}${2}"))
+			}
+			if templateName == TemplateApplicationCertificateEnrollment {
+				data = splitField.ReplaceAll(data, []byte("{{${1}}}"))
+				data = enrollmentOrderRow.ReplaceAllFunc(data, func(row []byte) []byte {
+					return orderNumberCell.ReplaceAll(row, []byte("<w:t/>"))
+				})
+			}
+			if templateName == TemplateStudyCertificate || templateName == TemplateApplicationCertificateEnrollment {
+				data = bytes.ReplaceAll(data, []byte("Декан {{facultyAbj}} факультета"), []byte("{{signature}}"))
+				data = bytes.ReplaceAll(data, []byte("очной форме обучения"), []byte("{{attendanceForm}} форме обучения"))
+				data = bytes.ReplaceAll(data, []byte("очную форму обучения"), []byte("{{attendanceFormAccusative}} форму обучения"))
+			}
 			data = placeholderRe.ReplaceAllFunc(data, func(m []byte) []byte {
 				key := string(placeholderRe.FindSubmatch(m)[1])
 				value, ok := replacements[key]
