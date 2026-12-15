@@ -55,7 +55,7 @@ func transferReviewRoute(route []models.ChangeReviewStep, event models.Event, gr
 	for _, audience := range event.Audiences {
 		known := false
 		for _, group := range groups {
-			if group.Code == audience.Group && group.Course == audience.Course && group.Faculty > 0 {
+			if group.Code == audience.Group && group.Course == audience.Course {
 				faculties[group.Faculty] = true
 				known = true
 			}

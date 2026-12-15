@@ -9,6 +9,7 @@ import { EventStatus, EventType } from "@fesmu/contract/schedula/enum/schedule.e
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { CatalogProjection, type GroupDay, type LectureHallsFetchResponse, type WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { CommonError, CommonServiceError } from "@/shared/components/state";
+import { teachingDepartmentLabel } from "@/shared/config/departments";
 import { ROUTE } from "@/shared/config/path";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Button } from "@/shared/ui/button";
@@ -301,7 +302,7 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
         setBusy(true); setError("");
         try {
             if (preview && previewDay && previewInput) {
-                await schedulaClient.workloadPlace({ day: { ...previewInput, department: departmentName },
+                await schedulaClient.workloadPlace({ day: { ...previewInput, department: department ? teachingDepartmentLabel(department) : undefined },
                     startMinute: preview.start, requestId: preview.id, selectedDates, roomId });
                 toast.success("Пара передана кафедре");
             } else if (removal) {

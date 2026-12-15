@@ -9,7 +9,8 @@ import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
 import { CommonServiceError } from "@/shared/components/state";
 import { schedulaClient } from "./schedula.api";
-import { departments, departmentSubjectOptions } from "./schedula-planner.utils";
+import { TEACHING_DEPARTMENT_OPTIONS as departments } from "@/shared/config/departments";
+import { departmentSubjectOptions } from "./schedula-planner.utils";
 import { usePlannerQuery } from "./schedula-planner.fn";
 import { SchedulaSelect } from "./schedula-select.ui";
 import { SchedulaDeleteButton } from "./schedula-delete.ui";
@@ -20,7 +21,7 @@ import { PlxDepartmentChoice, PlxDepartmentMappings } from "./schedula-plx-depar
 import { defaultCycleFromCourse } from "./schedula-plx.utils";
 import { PlxFileForm, type PlxDraft } from "./schedula-plx-file.ui";
 import {
-    conflictingElectiveLines, freePlanSemesters, planDates, mergePlxLines, planDiscipline, plxDepartmentGroups,
+    catalogDepartments, conflictingElectiveLines, freePlanSemesters, planDates, mergePlxLines, planDiscipline, plxDepartmentGroups,
     plxPlanChanges, plxPlanLines, selectPlanDepartment, type PlanLine,
 } from "./schedula-plx-plan.utils";
 
@@ -276,6 +277,7 @@ function SemesterFields({ editor, firstGroups, prepared, catalog, course, term, 
     const { changes, electiveConflicts, payload: { dateFrom: from, dateTo: to } } = prepared;
     const subjects = catalog.catalog?.subjects ?? [];
     const availableSubjects = plxDraft ? subjects.filter(subject => subject.departmentId) : subjects;
+    const departmentOptions = catalogDepartments(departments, [...subjects, ...lines]);
     const subjectOptions = new Map(Array.from(new Set(lines.map(line => line.departmentId)),
         id => [id, departmentSubjectOptions(availableSubjects, id)]));
     const setGroups = (groups: Editor["groups"]) => update({ groups });
@@ -334,7 +336,7 @@ function SemesterFields({ editor, firstGroups, prepared, catalog, course, term, 
                         ? "Не удалось однозначно сопоставить дисциплину. Проверьте кафедру и выберите дисциплину вручную."
                         : "За этим кодом MDM нет дисциплин в каталоге. Проверьте кафедру или дополните справочник."}
                 </p>}
-                <SchedulaSelect required label="Кафедра" placeholder="Выберите кафедру" options={departments}
+                <SchedulaSelect required label="Кафедра" placeholder="Выберите кафедру" options={departmentOptions}
                     value={d.departmentId || undefined} disabled={busy} onChange={(departmentId) => setLine(d.id, selectPlanDepartment(d, departmentId, subjects))} />
                 <SchedulaSelect key={d.departmentId} required label="Дисциплина" placeholder="Выберите дисциплину"
                     options={subjectOptions.get(d.departmentId) ?? []}

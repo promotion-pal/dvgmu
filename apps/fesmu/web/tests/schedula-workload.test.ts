@@ -261,6 +261,17 @@ test("department choices distinguish MDM codes and offer only own or unassigned 
     ]);
 });
 
+test("в ручной план можно добавить дисциплину прежней кафедры без новых закреплений за её кодом", async () => {
+    const { departmentSubjectOptions } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.utils.ts");
+    const { catalogDepartments } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-plx-plan.utils.ts");
+    const { TEACHING_DEPARTMENT_OPTIONS } = await vite.ssrLoadModule("/src/shared/config/departments.ts");
+    const subjects = [{ id: "surgery", name: "Хирургия", departmentId: 118 }, { id: "new", name: "Новая", departmentId: 0 }];
+    const ids = catalogDepartments(TEACHING_DEPARTMENT_OPTIONS, subjects).map((d: { value: number }) => d.value);
+    assert.ok(ids.includes(11) && ids.includes(118) && !ids.includes(112));
+    assert.deepEqual(departmentSubjectOptions(subjects, 118), [{ value: "surgery", label: "Хирургия" }]);
+    assert.deepEqual(departmentSubjectOptions(subjects, 11), [{ value: "new", label: "Новая · закрепить за кафедрой" }]);
+});
+
 test("workload with any hours left precedes completed positions while preserving order within each group", () => {
     const row = { plannedHours: 4, hoursPerClass: 2, draftHours: 0, publishedHours: 0 };
     const published = { ...row, id: "published", publishedHours: 4 };

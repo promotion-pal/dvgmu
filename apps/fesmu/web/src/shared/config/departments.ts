@@ -114,7 +114,7 @@ export const DEPARTMENT_LABEL: Record<UserEmployeeDepartment, string> = {
     [UserEmployeeDepartment.KAFEDRA_GOSPITALNOY_I_FAKULTETSKOY_PEDIATRII_S_KURSOM_PROPEDEVTIKI_DETSKIKH_BOLEZNEY]: "Кафедра госпитальной и факультетской педиатрии с курсом пропедевтики детских болезней",
     [UserEmployeeDepartment.KAFEDRA_GOSPITALNOY_TERAPII]: "Кафедра госпитальной терапии",
     [UserEmployeeDepartment.KAFEDRA_DETSKOY_KHIRURGII_TRAVMATOLOGII_I_ORTOPEDII]: "Кафедра детской хирургии, травматологии и ортопедии",
-    [UserEmployeeDepartment.KAFEDRA_INOSTRANNYKH_YAZYKOVOV]: "Кафедра иностранных языковов",
+    [UserEmployeeDepartment.KAFEDRA_INOSTRANNYKH_YAZYKOVOV]: "Кафедра иностранных языков",
     [UserEmployeeDepartment.KAFEDRA_INFEKTSIONNYKH_BOLEZNEY_I_EPIDEMIOLOGII]: "Кафедра инфекционных болезней и эпидемиологии",
     [UserEmployeeDepartment.KAFEDRA_KLINICHESKOY_TOKSIKOLOGII_I_EKSTREMALNOY_MEDITSINY]: "Кафедра клинической токсикологии и экстремальной медицины",
     [UserEmployeeDepartment.KAFEDRA_NEVROLOGII_I_NEYROKHIRURGII]: "Кафедра неврологии и нейрохирургии",
@@ -194,18 +194,39 @@ export const DEPARTMENT_LABEL: Record<UserEmployeeDepartment, string> = {
     [UserEmployeeDepartment.YURIDICHESKIY_OTDEL]: "Юридический отдел",
 };
 
-/** Все подразделения, по названию — для выпадающих списков. */
-export const DEPARTMENT_OPTIONS = (Object.keys(DEPARTMENT_LABEL).map(Number) as UserEmployeeDepartment[])
-    .filter((d) => d !== UserEmployeeDepartment.UNSPECIFIED)
-    .map((value) => ({ value, label: DEPARTMENT_LABEL[value] }))
+// Числовые ключи идут по возрастанию. Для новых записей выбираем первый код MDM,
+// а подписи остальных сохраняем для уже записанных назначений.
+const byLabel = new Map<string, UserEmployeeDepartment>();
+for (const [id, label] of Object.entries(DEPARTMENT_LABEL)) {
+    if (Number(id) !== UserEmployeeDepartment.UNSPECIFIED && !byLabel.has(label)) byLabel.set(label, Number(id));
+}
+
+export const DEPARTMENT_OPTIONS = Array.from(byLabel, ([label, value]) => ({ value, label }))
     .sort((a, b) => a.label.localeCompare(b.label, "ru"));
 
-const teachingDepartments = DEPARTMENT_OPTIONS.filter(d => UserEmployeeDepartment[d.value]?.startsWith("KAFEDRA_"));
-export const TEACHING_DEPARTMENT_OPTIONS = teachingDepartments.map(({ value, label }) => ({
-    value: Number(value),
-    label: teachingDepartments.some(d => d.value !== value && d.label === label) ? `${label} (код MDM ${value})` : label,
-}));
+export function departmentOptionLabel(id: UserEmployeeDepartment) {
+    const label = DEPARTMENT_LABEL[id];
+    return label && byLabel.get(label) !== id ? `${label} (код MDM ${id})` : label;
+}
+
+export const DEPARTMENT_FILTER_OPTIONS = (Object.keys(DEPARTMENT_LABEL).map(Number) as UserEmployeeDepartment[])
+    .filter(value => value !== UserEmployeeDepartment.UNSPECIFIED)
+    .map(value => ({ value, label: departmentOptionLabel(value), legacy: byLabel.get(DEPARTMENT_LABEL[value]) !== value }))
+    .sort((a, b) => a.label.localeCompare(b.label, "ru"));
+
+const isTeaching = (id: number) => UserEmployeeDepartment[id]?.startsWith("KAFEDRA_");
+export const TEACHING_DEPARTMENT_OPTIONS = DEPARTMENT_OPTIONS.filter(d => isTeaching(d.value))
+    .map(({ value, label }) => ({ value: Number(value), label }));
+
+export const TEACHING_DEPARTMENT_FILTER_OPTIONS = DEPARTMENT_FILTER_OPTIONS.filter(d => isTeaching(d.value))
+    .map(({ value, label }) => ({ value: Number(value), label }));
+
+export function teachingDepartmentChoices(currentId?: number) {
+    if (!currentId || TEACHING_DEPARTMENT_OPTIONS.some(d => d.value === currentId)) return TEACHING_DEPARTMENT_OPTIONS;
+    const current = TEACHING_DEPARTMENT_FILTER_OPTIONS.find(d => d.value === currentId);
+    return current ? [current, ...TEACHING_DEPARTMENT_OPTIONS] : TEACHING_DEPARTMENT_OPTIONS;
+}
 
 export function teachingDepartmentLabel(id: number) {
-    return TEACHING_DEPARTMENT_OPTIONS.find(d => d.value === id)?.label ?? `Кафедра (код MDM ${id})`;
+    return isTeaching(id) ? DEPARTMENT_LABEL[id as UserEmployeeDepartment] : `Кафедра (код MDM ${id})`;
 }

@@ -2,6 +2,7 @@ import { EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { CoursePlan, PlxDepartmentMapping } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import type { Subject, Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type { PlxHours, PlxOption, PlxPlan, PlxSemester } from "./schedula-plx.utils";
+import { teachingDepartmentLabel } from "../../shared/config/departments";
 import { addDays } from "./schedula.utils";
 import { academicYearSemesters } from "./schedula-terms.utils";
 import { groupImportRows, indexDepartments, sourceDepartmentChoices, sourceDepartmentKey, subjectImportName, type Department } from "./schedula-subject-import.utils";
@@ -99,6 +100,21 @@ const suggestedNames = new Map([
     ["факультетская терапия с курсом эндокринологии", "факультетской и поликлинической терапии с курсом эндокринологии"],
 ]);
 
+// Для старых каталогов и закреплений PLX учитываем только реально использованные дополнительные коды.
+export function catalogDepartments(departments: Department[], references: { departmentId: number }[]) {
+    const ids = new Set(departments.map(d => d.value));
+    const labels = new Set(departments.map(d => d.label));
+    const options = [...departments];
+    for (const { departmentId: value } of references) {
+        if (!value || ids.has(value)) continue;
+        const label = teachingDepartmentLabel(value);
+        if (!labels.has(label)) continue;
+        options.push({ value, label: `${label} (код MDM ${value})` });
+        ids.add(value);
+    }
+    return options;
+}
+
 export function plxDepartmentGroups(lines: PlanLine[], subjects: Subject[], departments: Department[]) {
     const groups = new Map<string, { source: PlxHours; lines: Set<PlanLine> }>();
     for (const line of lines) {
@@ -110,7 +126,7 @@ export function plxDepartmentGroups(lines: PlanLine[], subjects: Subject[], depa
         groups.set(key, group);
     }
     if (!groups.size) return [];
-    const byName = indexDepartments(departments);
+    const byName = indexDepartments(catalogDepartments(departments, subjects));
     const counts = new Map<number, number>();
     for (const { departmentId } of subjects) counts.set(departmentId, (counts.get(departmentId) ?? 0) + 1);
     return [...groups].map(([key, group]) => {
@@ -138,9 +154,10 @@ export function selectPlanDepartment(line: PlanLine, departmentId: number, subje
 
 export function plxPlanLines(current: PlanLine[], hours: PlxHours[], subjects: Subject[], departments: Department[], electives: PlxOption[],
     mappings: PlxDepartmentMapping[] = []) {
-    const byName = indexDepartments(departments);
+    const options = catalogDepartments(departments, [...subjects, ...mappings]);
+    const byName = indexDepartments(options);
     const byCode = groupImportRows(hours, row => row.code);
-    const available = new Set(departments.map(d => d.value));
+    const available = new Set(options.map(d => d.value));
     const pinned = new Map(mappings.filter(m => available.has(m.departmentId)).map(m => [mappingKey(m), m.departmentId]));
     const sourceKeys = new Set(hours.map(row => row.sourceKey));
     const replaced = new Set(otherVariants(electives, sourceKeys).map(row => row.sourceKey));

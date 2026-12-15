@@ -1,10 +1,11 @@
 import { Recurrence } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { Audience, Event, Subject, Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type { Cycle, DayGap, ResourceOption, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import { TEACHING_DEPARTMENT_OPTIONS } from "@/shared/config/departments";
 import { academicYearSemesters } from "./schedula-terms.utils";
 import { eventInstructors, eventTime as formatEventTime, scheduleDate, today } from "./schedula.utils";
 
-export { TEACHING_DEPARTMENT_OPTIONS as departments } from "@/shared/config/departments";
+export { TEACHING_DEPARTMENT_FILTER_OPTIONS as departments } from "@/shared/config/departments";
 
 export const plannerSemesters = [
     { value: "1", label: "1-й семестр" },
@@ -43,7 +44,8 @@ export function changePlannerPeriod(workload: string, semester = "") {
 }
 
 export function departmentSubjectOptions(subjects: Subject[], department: number) {
-    return subjects.filter(s => !s.departmentId || s.departmentId === department)
+    const canBind = TEACHING_DEPARTMENT_OPTIONS.some(d => d.value === department);
+    return subjects.filter(s => s.departmentId === department || !s.departmentId && canBind)
         .map(s => ({ value: s.id, label: s.departmentId ? s.name : s.name + " · закрепить за кафедрой" }));
 }
 

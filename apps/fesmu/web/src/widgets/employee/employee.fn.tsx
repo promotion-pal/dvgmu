@@ -18,13 +18,10 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { EmployeeCreateModal, EmployeeDetails } from "./employee.ui";
 import { DEPARTMENT_LABEL } from "@/shared/config/departments";
-import { EMPLOYEE_POSITION_LABEL, EMPLOYEE_STATUS_LABEL } from "@/shared/config/employee-directory";
 import { employeeSchema } from "./employee.schema";
 import type { EmployeeSchema } from "./employee.schema";
 
 const mdmClient = createClient(UserService, connectTransport);
-
-const EMPLOYEE_DEPARTMENT_LABEL: Record<UserEmployeeDepartment, string> = { ...DEPARTMENT_LABEL };
 
 const exportEmployeesToWord = async (list: EmployeeWithUser[]) => {
     if (list.length === 0) {
@@ -38,7 +35,7 @@ const exportEmployeesToWord = async (list: EmployeeWithUser[]) => {
             fileName: "Сотрудники",
             columns: [
                 { header: "ФИО", render: (row: EmployeeWithUser) => (row.user ? formatUserFullName(row.user) : "") },
-                { header: "Отдел", render: (row: EmployeeWithUser) => EMPLOYEE_DEPARTMENT_LABEL[row.employee?.department ?? UserEmployeeDepartment.UNSPECIFIED] },
+                { header: "Отдел", render: (row: EmployeeWithUser) => DEPARTMENT_LABEL[row.employee?.department ?? UserEmployeeDepartment.UNSPECIFIED] },
                 { header: "Логин", render: (row: EmployeeWithUser) => row.user?.email || "" },
                 { header: "Пароль", render: () => DEFAULT_USER_PASSWORD },
             ],
@@ -158,4 +155,4 @@ const useEmployee = () => {
     };
 };
 
-export { useEmployee, useEmployeeForm, EMPLOYEE_DEPARTMENT_LABEL, EMPLOYEE_POSITION_LABEL, EMPLOYEE_STATUS_LABEL, exportEmployeesToWord };
+export { useEmployee, useEmployeeForm, exportEmployeesToWord };

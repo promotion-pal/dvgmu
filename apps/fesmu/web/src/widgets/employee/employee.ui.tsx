@@ -9,7 +9,7 @@ import { PersonDetails, PersonSummary } from "@/shared/components/person";
 import { CommonControlState } from "@/shared/components/state/control-state";
 import { CommonModal } from "@/shared/components/modal";
 import { DEFAULT_USER_PASSWORD, formatUserFullName } from "@/widgets/user";
-import { EMPLOYEE_DEPARTMENT_LABEL } from "./employee.fn";
+import { DEPARTMENT_LABEL as EMPLOYEE_DEPARTMENT_LABEL } from "@/shared/config/departments";
 import type { useEmployee } from "./employee.fn";
 import { EmployeeForm } from "./employee.form";
 
