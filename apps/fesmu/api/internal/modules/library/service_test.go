@@ -3,10 +3,14 @@ package library
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"os"
+	"slices"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/pressly/goose/v3"
@@ -14,14 +18,14 @@ import (
 	"gorm.io/gorm"
 
 	"dvgmu/api"
+	"dvgmu/api/internal/auth"
 	entity "fesmu/contract/fesmu/entity/v2"
 	enum "fesmu/contract/fesmu/enum/v2"
+	pb "fesmu/contract/fesmu/service/v2"
 	filesentity "fesmu/contract/file/entity"
 	filesenum "fesmu/contract/file/enum"
 	filespb "fesmu/contract/file/service"
 	"fesmu/contract/file/service/serviceconnect"
-	pb "fesmu/contract/fesmu/service/v2"
-	"dvgmu/api/internal/auth"
 )
 
 // fakeFiles stores uploads in memory and remembers each one's type.
@@ -45,7 +49,7 @@ func (f *fakeFiles) FileDownload(context.Context, *connect.Request[filespb.FileD
 	return nil, connect.NewError(connect.CodeUnimplemented, nil)
 }
 
-// newTestService runs the library migrations on an empty database given by
+// newTestService runs the library migrations in an isolated schema of the database given by
 // LIBRARY_TEST_DSN, e.g. a throwaway container:
 //
 //	docker run --rm -d -p 55433:5432 -e POSTGRES_PASSWORD=pass postgres:17
@@ -59,12 +63,27 @@ func newTestService(t *testing.T) (*Service, *fakeFiles) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sqlDB, _ := db.DB()
-	goose.SetBaseFS(api.MigrationsFS)
-	if err := goose.SetDialect("postgres"); err != nil {
+	sqlDB, err := db.DB()
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := sqlDB.Exec("DROP SCHEMA public CASCADE; CREATE SCHEMA public"); err != nil {
+	sqlDB.SetMaxOpenConns(1)
+	t.Cleanup(func() { sqlDB.Close() })
+	schema := fmt.Sprintf("library_test_%d", time.Now().UnixNano())
+	if _, err := sqlDB.Exec("CREATE SCHEMA " + schema); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := sqlDB.Exec("DROP SCHEMA " + schema + " CASCADE"); err != nil {
+			t.Error(err)
+		}
+	})
+	if _, err := sqlDB.Exec("SET search_path TO " + schema); err != nil {
+		t.Fatal(err)
+	}
+	goose.SetBaseFS(api.MigrationsFS)
+	defer goose.SetBaseFS(nil)
+	if err := goose.SetDialect("postgres"); err != nil {
 		t.Fatal(err)
 	}
 	if err := goose.Up(sqlDB, "migrations/library"); err != nil {
@@ -89,6 +108,36 @@ func TestLibraryEndToEnd(t *testing.T) {
 	librarian := as("librarian", "library.post")
 	teacher := as("teacher", "manuals.post")
 	student := as("student")
+	anonymous := context.Background()
+
+	seeded, err := s.Manuals(teacher, "", "")
+	must(err)
+	published := make(map[int64]enum.ManualStatus)
+	for _, manual := range seeded {
+		if manual.Status == enum.ManualStatus_MANUAL_STATUS_PUBLISHED {
+			published[manual.Id] = manual.Status
+		}
+	}
+	checkReaders := func() {
+		t.Helper()
+		for name, ctx := range map[string]context.Context{"student": student, "anonymous": anonymous} {
+			list, err := s.Manuals(ctx, "", "")
+			must(err)
+			got := make(map[int64]enum.ManualStatus, len(list))
+			for _, m := range list {
+				got[m.Id] = m.Status
+				if m.DraftChanged {
+					t.Errorf("%s sees the draft marker on manual %d", name, m.Id)
+				}
+			}
+			if len(list) != len(published) || !maps.Equal(got, published) {
+				t.Fatalf("%s sees manuals %v, want %v", name, got, published)
+			}
+		}
+	}
+	checkReaders()
+	originalDisciplines, err := s.Disciplines(student)
+	must(err)
 
 	// The catalog: only library.post adds; the file goes to library/books.
 	book := &pb.LibraryItemInput{Kind: enum.LibraryItemKind_LIBRARY_ITEM_KIND_FILE, Title: "Анатомия человека", Discipline: "Анатомия"}
@@ -109,7 +158,7 @@ func TestLibraryEndToEnd(t *testing.T) {
 		t.Fatalf("search: %v", items)
 	}
 
-	// A manual: the teacher writes the draft, students see nothing until it is published.
+	// A manual becomes visible to readers only after publication.
 	id, err := s.ManualCreate(teacher, &pb.ManualInput{Discipline: "Анатомия", Title: "Остеология", Course: 1})
 	must(err)
 	figure, err := s.FileUpload(teacher, "scheme.png", []byte("png"))
@@ -125,9 +174,17 @@ func TestLibraryEndToEnd(t *testing.T) {
 	in := &pb.ManualInput{Discipline: "Анатомия", Title: "Остеология", Course: 1}
 	must(s.ManualUpdate(teacher, id, in, sections))
 
-	if list, _ := s.Manuals(student, "", ""); len(list) != 0 {
-		t.Fatalf("student sees a draft: %v", list)
+	checkEditor := func(status enum.ManualStatus, changed bool) {
+		t.Helper()
+		list, err := s.Manuals(teacher, "", "")
+		must(err)
+		i := slices.IndexFunc(list, func(m *entity.Manual) bool { return m.Id == id })
+		if i == -1 || list[i].Status != status || list[i].DraftChanged != changed {
+			t.Fatalf("manual %d: want status %v, draft changed %t", id, status, changed)
+		}
 	}
+	checkEditor(enum.ManualStatus_MANUAL_STATUS_DRAFT, true)
+	checkReaders()
 	if _, _, err := s.Manual(student, id, false); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("student opens a draft: %v", err)
 	}
@@ -136,6 +193,9 @@ func TestLibraryEndToEnd(t *testing.T) {
 	}
 
 	must(s.ManualPublish(teacher, id))
+	published[id] = enum.ManualStatus_MANUAL_STATUS_PUBLISHED
+	checkEditor(enum.ManualStatus_MANUAL_STATUS_PUBLISHED, false)
+	checkReaders()
 	m, literature, err := s.Manual(student, id, false)
 	must(err)
 	if len(m.GetSections()) != 1 || len(literature) != 1 || literature[0].GetId() != bookID {
@@ -149,10 +209,6 @@ func TestLibraryEndToEnd(t *testing.T) {
 	// figures, but not the catalog's files. The fake files service cannot
 	// download, so a passed check ends in ErrFiles, a refused one in
 	// Unauthenticated.
-	anonymous := context.Background()
-	if list, _ := s.Manuals(anonymous, "", ""); len(list) != 1 {
-		t.Fatalf("anonymous list: %v", list)
-	}
 	if _, _, err := s.Manual(anonymous, id, false); err != nil {
 		t.Fatalf("anonymous reads a published manual: %v", err)
 	}
@@ -166,13 +222,13 @@ func TestLibraryEndToEnd(t *testing.T) {
 	// Editing after publishing changes only the draft.
 	sections[0].Blocks = sections[0].Blocks[:1]
 	must(s.ManualUpdate(teacher, id, in, sections))
-	m, _, _ = s.Manual(student, id, false)
+	m, _, err = s.Manual(student, id, false)
+	must(err)
 	if len(m.GetSections()[0].GetBlocks()) != 3 {
 		t.Errorf("students see the unpublished edit")
 	}
-	if list, _ := s.Manuals(teacher, "", ""); !list[0].GetDraftChanged() {
-		t.Errorf("draft change not marked")
-	}
+	checkEditor(enum.ManualStatus_MANUAL_STATUS_PUBLISHED, true)
+	checkReaders()
 
 	// A file the module did not store cannot be put into a manual.
 	sections[0].Blocks = append(sections[0].Blocks, &entity.ManualBlock{Id: "b9", Body: &entity.ManualBlock_Attachment{Attachment: &entity.ManualAttachmentBlock{File: &entity.LibraryFile{Id: 999}}}})
@@ -196,13 +252,19 @@ func TestLibraryEndToEnd(t *testing.T) {
 	}
 
 	must(s.ManualArchive(teacher, id))
-	if list, _ := s.Manuals(student, "", ""); len(list) != 0 {
-		t.Errorf("archived manual listed for students")
+	delete(published, id)
+	checkEditor(enum.ManualStatus_MANUAL_STATUS_ARCHIVED, true)
+	checkReaders()
+	if _, _, err := s.Manual(student, id, false); !errors.Is(err, ErrNotFound) {
+		t.Errorf("student opens an archived manual: %v", err)
 	}
 	disciplines, err := s.Disciplines(student)
 	must(err)
-	if len(disciplines) != 1 || disciplines[0] != "Анатомия" {
-		t.Errorf("disciplines %v", disciplines)
+	expected := append(originalDisciplines, book.Discipline)
+	slices.Sort(expected)
+	slices.Sort(disciplines)
+	if !slices.Equal(disciplines, slices.Compact(expected)) {
+		t.Errorf("disciplines %v, want %v", disciplines, expected)
 	}
 	must(s.ItemDelete(librarian, bookID))
 }
