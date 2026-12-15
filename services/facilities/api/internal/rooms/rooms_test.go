@@ -384,6 +384,25 @@ func TestRoomPlacementAndEquipment(t *testing.T) {
 	}
 }
 
+func TestUniversityOwnershipChecksPreservedFloor(t *testing.T) {
+	s := New(roomDB(t))
+	site := &pb.Site{Id: "building", Name: "Корпус", Address: "Учебная, 1", Floors: &pb.SiteFloors{Numbers: []int32{2}}}
+	if _, err := s.SiteSave(t.Context(), connect.NewRequest(&pb.SiteSaveRequest{Site: site})); err != nil {
+		t.Fatal(err)
+	}
+	room := &pb.Room{Id: "external", Name: "Кабинет", Purpose: pb.RoomPurpose_ROOM_PURPOSE_TEACHING, Ownership: pb.RoomOwnership_ROOM_OWNERSHIP_EXTERNAL}
+	placement := &pb.RoomPlacement{SiteId: site.Id, Floor: new(int32(1))}
+	saved, err := s.RoomSave(t.Context(), connect.NewRequest(&pb.RoomSaveRequest{Room: room, Placement: placement}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved.Msg.Room.Ownership = pb.RoomOwnership_ROOM_OWNERSHIP_UNIVERSITY
+	update := &pb.RoomSaveRequest{Room: saved.Msg.Room, ExpectedRevision: saved.Msg.Revision}
+	if _, err := s.RoomSave(t.Context(), connect.NewRequest(update)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatal(err)
+	}
+}
+
 func TestSiteFloors(t *testing.T) {
 	s := New(roomDB(t))
 	ctx := t.Context()

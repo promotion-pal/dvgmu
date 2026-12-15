@@ -10,14 +10,15 @@ import (
 	mdmenum "fesmu/contract/mdm/enum"
 )
 
-// Факультет — первые две цифры номера зачётки (FFYYNNN), то же правило, что
-// в services/dormitory (User.ParseFaculty). 0 — не определён.
+// Первые две цифры зачётки (FFYYNNN) обозначают программу обучения.
+// Несколько программ могут относиться к одному факультету.
 const (
 	Unknown    int32 = 0
 	Medical    int32 = 10 // лечебный
 	Pediatric  int32 = 20 // педиатрический
 	Dental     int32 = 30 // стоматологический
 	Pharmacy   int32 = 40 // фармации и биомедицины
+	College    int32 = 60 // медико-фармацевтический колледж
 	Humanities int32 = 71 // медико-гуманитарный
 )
 
@@ -26,33 +27,54 @@ var facultyLabels = map[int32]string{
 	Pediatric:  "Педиатрический факультет",
 	Dental:     "Стоматологический факультет",
 	Pharmacy:   "Факультет фармации и биомедицины",
+	College:    "Медико-фармацевтический колледж",
 	Humanities: "Медико-гуманитарный факультет",
 }
 
-// FromRecordBook — код факультета по зачётке; неизвестный код — 0.
+func OfProgram(code int32) int32 {
+	switch code {
+	case 11:
+		return Pharmacy
+	case 55, 56, 57:
+		return Humanities
+	case 62, 64:
+		return College
+	}
+	if _, ok := facultyLabels[code]; ok {
+		return code
+	}
+	return Unknown
+}
+
 func FromRecordBook(recordBook string) int32 {
+	return OfProgram(ProgramFromRecordBook(recordBook))
+}
+
+func ProgramFromRecordBook(recordBook string) int32 {
 	rb := strings.TrimSpace(recordBook)
-	if len(rb) < 2 {
+	if len(rb) != 7 || strings.Trim(rb, "0123456789") != "" {
 		return Unknown
 	}
 	code, err := strconv.Atoi(rb[:2])
 	if err != nil {
 		return Unknown
 	}
-	if _, ok := facultyLabels[int32(code)]; !ok {
+	if OfProgram(int32(code)) == Unknown {
 		return Unknown
 	}
 	return int32(code)
 }
 
 // All — коды факультетов по порядку (для списков и подписей).
-var All = []int32{Medical, Pediatric, Dental, Pharmacy, Humanities}
+var All = []int32{Medical, Pediatric, Dental, Pharmacy, College, Humanities}
 
 // Label — название для журнала и кабинета; "" — не определён.
-func Label(code int32) string { return facultyLabels[code] }
+func Label(code int32) string { return facultyLabels[OfProgram(code)] }
 
 // deaneries — деканат (подразделение сотрудника в MDM) → его факультет.
 var deaneries = map[mdmenum.UserEmployeeDepartment]int32{
+	mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_MEDIKO_FARMATSEVTICHESKII_KOLLEDZH:         College,
+	mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_MEDIKO_FARMATSEVTICHESKIY_KOLLEDZH:         College,
 	mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_DEKANAT_LECHEBNOGO_FAKULTETA:               Medical,
 	mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_DEKANAT_PEDIATRICHESKOGO_FAKULTETA:         Pediatric,
 	mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_DEKANAT_STOMATOLOGICHESKOGO_FAKULTETA:      Dental,
@@ -80,7 +102,7 @@ func Course(group string) int32 {
 		}
 		return int32(g[2] - '0')
 	}
-	if g == "" || g[0] < '1' || g[0] > '9' {
+	if g == "" || g[0] < '1' || g[0] > '6' {
 		return 0
 	}
 	return int32(g[0] - '0')

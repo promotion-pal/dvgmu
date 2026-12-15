@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/features/campus/shared/ui/button";
+import { Button } from "@/shared/ui/button";
 
 interface PaginationProps {
   page: number;
@@ -26,9 +26,9 @@ export function Pagination({
   return (
     <nav
       aria-label="Постраничная навигация"
-      className="flex flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between"
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-500">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
         <span>
           Показано {firstItem}–{lastItem} из {totalItems}
         </span>
@@ -36,7 +36,7 @@ export function Pagination({
           <span>На странице</span>
           <select
             aria-label="Количество записей на странице"
-            className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus-visible:ring-2 focus-visible:ring-blue-600/30"
+            className="h-8 rounded-md border border-border bg-card px-2 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-blue-600/30"
             value={pageSize}
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
           >
@@ -61,7 +61,7 @@ export function Pagination({
         </Button>
         <span
           aria-live="polite"
-          className="min-w-16 text-center text-xs tabular-nums text-slate-600"
+          className="min-w-16 text-center text-xs tabular-nums text-muted-foreground"
         >
           {page} из {pageCount}
         </span>

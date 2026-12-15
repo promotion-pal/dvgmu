@@ -1,8 +1,9 @@
+import { activeResidentStudent } from "./dormitory.utils";
 import { createClient } from "@connectrpc/connect";
-import { DormitoryService } from "@fesmu/contract/campus/dormitory/service/dormitory.service_pb";
+import { DormitoryService } from "@fesmu/contract/fesmu/campus/dormitory/service/dormitory.service_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
-import type { CalendarSlot } from "@fesmu/contract/campus/dormitory/service/dormitory.service_pb";
-import type { RegistrationView } from "@fesmu/contract/campus/dormitory/service/dormitory.service_pb";
+import type { CalendarSlot } from "@fesmu/contract/fesmu/campus/dormitory/service/dormitory.service_pb";
+import type { RegistrationView } from "@fesmu/contract/fesmu/campus/dormitory/service/dormitory.service_pb";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { connectTransport } from "@/shared/config/api";
 
@@ -35,6 +36,8 @@ export function editRegistration(input: { id: bigint; dutyDate: Timestamp }) {
   return dormitoryClient.registrationEdit(input);
 }
 
-export function searchDormitoryUsers(query: string): Promise<UserFull[]> {
-  return dormitoryClient.userSearch({ query }).then((response) => response.users);
+export function searchDormitoryUsers(query: string, includeFormerResidents = false): Promise<UserFull[]> {
+  return dormitoryClient.userSearch({ query }).then(({ users }) =>
+    includeFormerResidents ? users : users.filter(({ student }) => activeResidentStudent(student?.status)),
+  );
 }

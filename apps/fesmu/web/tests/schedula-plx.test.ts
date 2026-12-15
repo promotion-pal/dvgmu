@@ -13,11 +13,22 @@ const vite = await createSchedulaServer();
 const { SubjectSchema } = await vite.ssrLoadModule("@fesmu/contract/schedula/entity/schedule.entity_pb") as typeof entities;
 const { EventType, PeriodType } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb") as typeof enums;
 const { CoursePlanSchema, PlxDepartmentMappingSchema } = await vite.ssrLoadModule("@fesmu/contract/schedula/service/schedula.service_pb") as typeof service;
-const { TEACHING_DEPARTMENT_OPTIONS: mdm } = await vite.ssrLoadModule("/src/shared/config/departments.ts") as typeof departments;
+const { TEACHING_DEPARTMENT_OPTIONS: mdm, DEPARTMENT_OPTIONS, teachingDepartmentLabel } = await vite.ssrLoadModule("/src/shared/config/departments.ts") as typeof departments;
 const { availablePlxSemesters, conflictingElectiveLines, freePlanSemesters, mergePlxLines, planDates, planDiscipline,
     plxDepartmentGroups, plxPlanChanges, plxPlanLines, plxSemesterHours, selectPlanDepartment } =
     await vite.ssrLoadModule("/src/widgets/schedula/schedula-plx-plan.utils.ts") as typeof plxPlan;
 const { parsePlx, readPlxFile, plxWorkType } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-plx.utils.ts") as typeof plx;
+
+test("новые назначения используют один код MDM на название, прежние коды читаются", () => {
+    assert.equal(new Set(DEPARTMENT_OPTIONS.map(d => d.label)).size, DEPARTMENT_OPTIONS.length);
+    assert.equal(mdm.length, 46);
+    for (const [id, alias] of [[11, 118], [32, 112], [35, 117]]) {
+        const label = teachingDepartmentLabel(id);
+        assert.equal(teachingDepartmentLabel(alias), label);
+        assert.deepEqual(mdm.filter(d => d.label === label).map(d => d.value), [id]);
+    }
+    assert.deepEqual(DEPARTMENT_OPTIONS.filter(d => d.label === "Ректорат").map(d => d.value), [46]);
+});
 
 const department = { value: 12, label: "Кафедра физического воспитания" };
 const oldSubject = create(SubjectSchema, { id: "athletics", name: "Лёгкая атлетика", departmentId: department.value });

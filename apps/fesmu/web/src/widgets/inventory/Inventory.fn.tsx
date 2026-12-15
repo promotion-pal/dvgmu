@@ -83,9 +83,9 @@ const useInventoryForm = ({ refresh, onCloseModal }: UseInventoryFormProps) => {
             } else {
                 toast.error(response.message || "Не удалось добавить объект инвентаря");
             }
-        } catch (error: any) {
+        } catch (error) {
             console.error("Ошибка при создании объекта инвентаря:", error);
-            toast.error(error.message || "Произошла ошибка при добавлении объекта");
+            toast.error((error instanceof Error && error.message) || "Произошла ошибка при добавлении объекта");
         }
     });
 

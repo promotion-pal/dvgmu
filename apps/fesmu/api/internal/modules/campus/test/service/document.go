@@ -9,10 +9,11 @@ import (
 	"strings"
 	"time"
 
+	"dvgmu/api/internal/faculty"
 	"dvgmu/api/internal/modules/campus/test/domain/models"
 	"dvgmu/api/internal/modules/campus/test/utils"
-	fileentity "fesmu/contract/campus/file/entity"
-	fileenum "fesmu/contract/campus/file/enum"
+	fileentity "fesmu/contract/fesmu/campus/file/entity"
+	fileenum "fesmu/contract/fesmu/campus/file/enum"
 )
 
 var documentLocation = time.FixedZone("VLAT", 10*60*60)
@@ -145,45 +146,63 @@ func (s *TestService) generateSessionDocument(ctx context.Context, userID, sessi
 }
 
 func (s *TestService) sessionDocumentLearners(ctx context.Context, userID int64, session models.Session, testType string, attempts []models.Attempt) ([]documentLearner, error) {
-	byID := make(map[int64]*models.Attempt, len(attempts))
-	for i := range attempts {
-		byID[attempts[i].UserID] = &attempts[i]
+	var learners []documentLearner
+	byID := make(map[int64]int)
+	add := func(id int64, name, group string) {
+		byID[id] = len(learners)
+		learners = append(learners, documentLearner{userID: id, fullName: name, groupCode: group})
 	}
 	if session.TargetScope == "student" {
-		if len(session.Students) > 0 {
-			learners := make([]documentLearner, 0, len(session.Students))
-			for i := range session.Students {
-				student := &session.Students[i]
-				learners = append(learners, documentLearner{userID: student.UserID, fullName: student.FullName, groupCode: student.GroupCode, attempt: byID[student.UserID]})
+		for _, student := range session.Students {
+			add(student.UserID, student.FullName, student.GroupCode)
+		}
+		if len(session.Students) == 0 && session.StudentUserID > 0 {
+			add(session.StudentUserID, session.StudentFullName, session.StudentGroupCode)
+		}
+	} else {
+		var groups []string
+		if session.TargetScope == "groups" {
+			for _, target := range session.Targets {
+				groups = append(groups, target.GroupCode)
 			}
-			return learners, nil
 		}
-		name := strings.TrimSpace(session.StudentFullName)
-		if name == "" {
-			name = fmt.Sprintf("Студент · ID %d", session.StudentUserID)
+		students, err := s.mdm.MDMStudentGroupMembersList(ctx, userID, session.Test.FacultyCode, session.Test.Course, groups, testType)
+		if err != nil {
+			return nil, err
 		}
-		return []documentLearner{{userID: session.StudentUserID, fullName: name, groupCode: session.StudentGroupCode, attempt: byID[session.StudentUserID]}}, nil
-	}
-	groups := []string(nil)
-	if session.TargetScope == "groups" {
-		for _, target := range session.Targets {
-			groups = append(groups, target.GroupCode)
+		for _, student := range students {
+			add(student.UserID, student.FullName, student.GroupCode)
 		}
 	}
-	students, err := s.mdm.MDMStudentGroupMembersList(ctx, userID, session.Test.FacultyCode, session.Test.Course, groups, testType)
-	if err != nil {
-		return nil, err
-	}
-	learners := make([]documentLearner, 0, len(students)+len(attempts))
-	seen := map[int64]bool{}
-	for _, student := range students {
-		learners = append(learners, documentLearner{userID: student.UserID, fullName: student.FullName, groupCode: student.GroupCode, attempt: byID[student.UserID]})
-		seen[student.UserID] = true
-	}
+	var previousGroups []string
 	for i := range attempts {
-		a := &attempts[i]
-		if !seen[a.UserID] {
-			learners = append(learners, documentLearner{userID: a.UserID, fullName: fmt.Sprintf("Студент · ID %d", a.UserID), groupCode: a.GroupCode, attempt: a})
+		attempt := &attempts[i]
+		if _, ok := byID[attempt.UserID]; !ok {
+			add(attempt.UserID, "", attempt.GroupCode)
+			if attempt.GroupCode != "" {
+				previousGroups = append(previousGroups, attempt.GroupCode)
+			}
+		}
+		learner := &learners[byID[attempt.UserID]]
+		learner.attempt = attempt
+		if attempt.GroupCode != "" {
+			learner.groupCode = attempt.GroupCode
+		}
+	}
+	if len(previousGroups) > 0 {
+		students, err := s.mdm.MDMStudentGroupMembersList(ctx, userID, session.Test.FacultyCode, session.Test.Course, previousGroups, testType)
+		if err != nil {
+			return nil, err
+		}
+		for _, student := range students {
+			if i, ok := byID[student.UserID]; ok && learners[i].fullName == "" {
+				learners[i].fullName = student.FullName
+			}
+		}
+	}
+	for i := range learners {
+		if strings.TrimSpace(learners[i].fullName) == "" {
+			learners[i].fullName = fmt.Sprintf("Студент · ID %d", learners[i].userID)
 		}
 	}
 	return learners, nil
@@ -233,24 +252,10 @@ func disciplineLabel(d, s string) string {
 }
 
 func facultyLabel(c int32) string {
-	switch c {
-	case 10, 11:
-		return "Лечебный факультет"
-	case 20:
-		return "Педиатрический факультет"
-	case 30:
-		return "Стоматологический факультет"
-	case 40:
-		return "Фармацевтический факультет"
-	case 55:
-		return "Факультет клинической психологии"
-	case 56, 57, 71:
-		return "Медико-гуманитарный факультет"
-	case 60, 62, 64:
-		return "Медико-фармацевтический колледж"
-	default:
-		return fmt.Sprintf("Факультет %d", c)
+	if label := faculty.Label(c); label != "" {
+		return label
 	}
+	return fmt.Sprintf("Факультет %d", c)
 }
 
 func courseLabel(c int32) string { return fmt.Sprintf("%d курс", c) }

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import type { PlxDepartmentMapping } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
+import { TEACHING_DEPARTMENT_OPTIONS, teachingDepartmentChoices } from "@/shared/config/departments";
 import { departments } from "./schedula-planner.utils";
 import { plxDepartmentSource, type plxDepartmentGroups } from "./schedula-plx-plan.utils";
 import { SchedulaSelect } from "./schedula-select.ui";
@@ -49,7 +50,7 @@ export function PlxDepartmentChoice({ group, busy, setBusy, onApply }: {
         </div>
         <div className="grid min-w-0 gap-2">
             {manual ? <>
-                <SchedulaSelect label="Кафедра" placeholder="Выберите кафедру" options={departments} disabled={busy}
+                <SchedulaSelect label="Кафедра" placeholder="Выберите кафедру" options={TEACHING_DEPARTMENT_OPTIONS} disabled={busy}
                     value={selected} onChange={setSelected} />
                 <Button type="button" size="sm" disabled={busy || !selected} onClick={() => selected && void choose(selected)}>
                     {remember ? "Применить и закрепить" : "Применить"}
@@ -98,7 +99,7 @@ export function PlxDepartmentMappings({ mappings, onSaved }: { mappings: PlxDepa
             </div>
             {editing?.mapping === mapping ? <div className="grid gap-2">
                 {editing.remove ? <p>Снять закрепление для всех пользователей?</p> :
-                    <SchedulaSelect label="Новая кафедра" options={departments} value={editing.departmentId} disabled={busy}
+                    <SchedulaSelect label="Новая кафедра" options={teachingDepartmentChoices(mapping.departmentId)} value={editing.departmentId} disabled={busy}
                         onChange={departmentId => setEditing({ ...editing, departmentId })} />}
                 {error && <p role="alert" className="text-destructive">{error}</p>}
                 <div className="flex flex-wrap gap-2">

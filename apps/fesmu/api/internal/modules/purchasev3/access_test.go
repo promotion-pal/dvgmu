@@ -169,3 +169,25 @@ func TestAdminTasksAreOwnOnly(t *testing.T) {
 		t.Error("an administrator who is also the IT head: the purchase is theirs")
 	}
 }
+
+func TestFullEditDoesNotAssignTasks(t *testing.T) {
+	l := &Lot{Status: lotApproved, ImplementingDepartment: depIT}
+	for _, a := range []actor{
+		who("editor", []int32{depIT}, nil, permLotFullEdit),
+		who("other", []int32{depAHU}, nil, permLotFullEdit, permLotManage),
+	} {
+		if got := a.allowedLot(l); !got.Edit || got.Mine || got.Remove || len(got.Moves) > 0 {
+			t.Errorf("full editor %s: %v", a.uuid, got)
+		}
+	}
+	head := who("head", []int32{depIT}, nil, permLotFullEdit, permLotManage)
+	if got := head.allowedLot(l); !got.Edit || !got.Mine || !slices.Equal(got.Moves, []enum.PurchaseMove{moveForward}) {
+		t.Errorf("responsible head: %v", got)
+	}
+	for _, status := range []enum.PurchaseLotStatus{lotCompleted, lotRejected, lotReserved} {
+		l.Status = status
+		if got := head.allowedLot(l); !got.Edit || got.Mine || got.Remove || len(got.Moves) > 0 {
+			t.Errorf("off route %s: %v", status, got)
+		}
+	}
+}

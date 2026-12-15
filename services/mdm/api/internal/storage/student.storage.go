@@ -44,12 +44,19 @@ func (s *StudentStorage) StudentCreate(ctx context.Context, student *models.Stud
 	return existing.ID, nil
 }
 
-// StudentFetch отдаёт всех студентов вместе с их пользователем одним SQL
+// StudentFetch отдаёт студентов вместе с их пользователем одним SQL
 // JOIN (без отдельного запроса на каждого User).
-func (s *StudentStorage) StudentFetch(ctx context.Context) ([]*models.Student, error) {
+func (s *StudentStorage) StudentFetch(ctx context.Context, userID int64, recordBook string) ([]*models.Student, error) {
 	var records []*models.Student
 
-	if err := s.db.WithContext(ctx).Joins("User").Find(&records).Error; err != nil {
+	query := s.db.WithContext(ctx).Joins("User")
+	if userID != 0 {
+		query = query.Where("students.user_id = ?", userID)
+	}
+	if recordBook != "" {
+		query = query.Where(directoryBook+" = ?", recordBook)
+	}
+	if err := query.Find(&records).Error; err != nil {
 		return nil, err
 	}
 

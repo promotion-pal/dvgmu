@@ -84,9 +84,9 @@ const useInfrastructureForm = ({ item, refresh, onCloseModal }: UseInfrastructur
             } else {
                 toast.error(response.message || "Не удалось сохранить помещение");
             }
-        } catch (error: any) {
+        } catch (error) {
             console.error("Ошибка при сохранении помещения:", error);
-            toast.error(error.message || "Не удалось сохранить помещение");
+            toast.error((error instanceof Error && error.message) || "Не удалось сохранить помещение");
         }
     });
 

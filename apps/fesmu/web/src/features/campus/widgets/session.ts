@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { createClient } from "@connectrpc/connect";
-import { PortalService } from "@fesmu/contract/campus/portal/portal_pb";
+import { PortalService } from "@fesmu/contract/fesmu/campus/portal/portal_pb";
 import { UserRole, UserPermission as P } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { UserRole as Role } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { connectTransport } from "@/shared/config/api";

@@ -1,3 +1,7 @@
+import type { BankSection } from "@fesmu/contract/fesmu/exam/service/v2/exam_bank.service_pb";
+
+export const sectionQuestions = (section: BankSection) => [...section.questions, ...section.topics.flatMap(topic => topic.questions)];
+
 export type GeneratableBank={id:bigint;revision:bigint};
 export function generationBlocker(bank:GeneratableBank|undefined):string|undefined{
  if(!bank)return "Выберите банк во вкладке «Банки вопросов».";

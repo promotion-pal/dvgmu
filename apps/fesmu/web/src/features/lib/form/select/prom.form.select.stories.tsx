@@ -75,7 +75,7 @@ export const WithoutLabel: Story = {
 
 // Мультиселект (для демонстрации)
 export const MultiSelect: Story = {
-  render: () => {
+  render: function Render() {
     const skillOptions: PromSelectOption[] = [
       { value: "react", label: "React" },
       { value: "typescript", label: "TypeScript" },

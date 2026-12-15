@@ -2,21 +2,19 @@ import { PromFieldSelect } from "@/features/lib/form";
 import { UserFieldSelect } from "@/widgets/user";
 import type { FC } from "react";
 import { FormProvider } from "react-hook-form";
-import { EMPLOYEE_DEPARTMENT_LABEL } from "./employee.fn";
+import { DEPARTMENT_OPTIONS } from "@/shared/config/departments";
 import { EMPLOYEE_POSITION_LABEL, EMPLOYEE_STATUS_LABEL } from "@/shared/config/employee-directory";
 import { UserEmployeePosition, UserEmployeeStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import type { useEmployeeForm } from "./employee.fn";
 import type { EmployeeSchema } from "./employee.schema";
 
-const buildDepartmentOptions = () =>
-    Object.entries(EMPLOYEE_DEPARTMENT_LABEL)
-        .filter(([value]) => Number(value) !== 0)
-        .map(([value, label]) => ({ value: Number(value), label }));
-
 const buildEnumOptions = (labels: Record<number, string>, unspecified: number) =>
     Object.entries(labels)
         .filter(([value]) => Number(value) !== unspecified)
         .map(([value, label]) => ({ value: Number(value), label }));
+
+const positionOptions = buildEnumOptions(EMPLOYEE_POSITION_LABEL, UserEmployeePosition.UNSPECIFIED)
+    .filter(({ value }) => value !== UserEmployeePosition.DOKUMENTOVED_II_KATEGORII && value !== UserEmployeePosition.ROSTER_186);
 
 type EmployeeFormProps = ReturnType<typeof useEmployeeForm>;
 const EmployeeForm: FC<EmployeeFormProps> = ({ form, handleSubmit }) => {
@@ -32,14 +30,14 @@ const EmployeeForm: FC<EmployeeFormProps> = ({ form, handleSubmit }) => {
                     name="department"
                     label="Отдел"
                     placeholder="Выберите отдел"
-                    options={buildDepartmentOptions()}
+                    options={DEPARTMENT_OPTIONS}
                 />
 
                 <FieldSelect
                     name="position"
                     label="Должность"
                     placeholder="Выберите должность"
-                    options={buildEnumOptions(EMPLOYEE_POSITION_LABEL, UserEmployeePosition.UNSPECIFIED)}
+                    options={positionOptions}
                 />
 
                 <FieldSelect

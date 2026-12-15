@@ -19,6 +19,7 @@ import (
 	rpc "fesmu/contract/fesmu/exam/service/v2/servicev2connect"
 	servicepb "fesmu/contract/fesmu/service/v1"
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -225,7 +226,7 @@ func (m *Module) BankSave(ctx context.Context, req *connect.Request[pb.BankSaveR
 	if err := m.guard(ctx, true); err != nil {
 		return nil, err
 	}
-	b := req.Msg.Bank
+	b := proto.CloneOf(req.Msg.Bank)
 	if err := Validate(b); err != nil {
 		return nil, err
 	}

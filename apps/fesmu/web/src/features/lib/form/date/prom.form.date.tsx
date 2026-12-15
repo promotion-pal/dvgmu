@@ -2,18 +2,9 @@ import { cn } from "@/shared/lib/utils";
 import { Field, FieldLabel } from "@/shared/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { useEffect, useMemo, useState } from "react";
-import type { FieldValues, Path} from "react-hook-form";
+import type { FieldValues, Path, PathValue } from "react-hook-form";
 import { useFormContext } from "react-hook-form";
-
-const parseDateParts = (value: unknown) => {
-    if (typeof value === "string") {
-        const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-        if (match) {
-            return { year: match[1], month: match[2], day: match[3] };
-        }
-    }
-    return { year: "", month: "", day: "" };
-};
+import { parseDateParts } from "./parse-date-parts";
 
 interface PromDateFieldProps<T extends FieldValues> {
     name: Path<T>;
@@ -56,12 +47,12 @@ export const PromDateField = <T extends FieldValues>({
     useEffect(() => {
         if (selectedDay && selectedMonth && selectedYear) {
             const dateString = `${selectedYear}-${selectedMonth}-${selectedDay}`;
-            setValue(name, dateString as any, {
+            setValue(name, dateString as PathValue<T, Path<T>>, {
                 shouldValidate: true,
                 shouldDirty: true,
             });
         } else {
-            setValue(name, "" as any, { shouldValidate: true, shouldDirty: true });
+            setValue(name, "" as PathValue<T, Path<T>>, { shouldValidate: true, shouldDirty: true });
         }
     }, [selectedDay, selectedMonth, selectedYear, name, setValue]);
 

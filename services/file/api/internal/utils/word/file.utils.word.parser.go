@@ -43,11 +43,21 @@ func (g *Generator) ApplicationDormitoryStudent(profile *mdmentity.UserFull, p D
 		g.log.Warn("failed to derive faculty from record book, leaving it blank", "error", err.Error())
 	}
 
+	specialty, _, err := specialtyInfo(student.GetRecordBook())
+	if err != nil {
+		g.log.Warn("failed to derive specialty from record book, leaving it blank", "error", err.Error())
+	}
+
+	addressee := strings.Replace(certificateSignature(facultyAdj), "Декан ", "декану ", 1)
+	if faculty == "Медико-фармацевтический колледж" {
+		addressee = "Медико-фармацевтическому колледжу"
+	}
 	r := merge(
 		fullName(user),
 		g.passportFields(profile),
 		map[string]string{
-			"faculty":    faculty,
+			"addressee":  addressee,
+			"faculty":    specialty,
 			"facultyAbj": facultyAdj,
 			"dean":       dean,
 			"group":      student.GetGroup(),
@@ -149,59 +159,7 @@ func (g *Generator) StudyCertificate(profile *mdmentity.UserFull) ([]byte, error
 		return nil, err
 	}
 
-	_, facultyAdj, dean, err := facultyInfo(student.GetRecordBook())
-	if err != nil {
-		g.log.Warn("failed to derive faculty from record book, leaving it blank", "error", err.Error())
-	}
-	// facultyInfo's adjective is meant for "... ф." phrasing elsewhere; this
-	// template's static text already reads "Декан <adj> факультета".
-	facultyAdjLower := strings.ToLower(strings.TrimSuffix(facultyAdj, " ф."))
-
-	admissionYear, course, err := courseFromRecordBook(student.GetRecordBook())
-	courseStr := ""
-	if student.GetAdmissionYear() > 0 {
-		admissionYear = int(student.GetAdmissionYear())
-	}
-	if student.GetCourse() > 0 {
-		courseStr = strconv.Itoa(int(student.GetCourse()))
-	} else if err != nil {
-		g.log.Warn("failed to derive course from record book, leaving it blank", "error", err.Error())
-	} else {
-		courseStr = strconv.Itoa(course)
-	}
-
-	specialty, years, err := specialtyInfo(student.GetRecordBook())
-	if err != nil {
-		g.log.Warn("no confirmed specialty/term for this faculty, leaving dates blank", "error", err.Error())
-	}
-
-	startDate, endDate, normativeTerm := "", "", ""
-	if admissionYear > 0 && years > 0 {
-		startDate = fmt.Sprintf("01.09.%d", admissionYear)
-		endDate = fmt.Sprintf("30.06.%d", admissionYear+years)
-		normativeTerm = fmt.Sprintf("%d %s", years, yearsWord(years))
-	}
-
-	fundingSource, err := fundingSourceLabel(student.GetEducationForm())
-	if err != nil {
-		g.log.Warn("failed to derive funding source, leaving it blank", "error", err.Error())
-	}
-
-	r := merge(
-		fullName(user),
-		map[string]string{
-			"birthday":      formatBirthday(user),
-			"course":        courseStr,
-			"specialty":     specialty,
-			"startDate":     startDate,
-			"endDate":       endDate,
-			"normativeTerm": normativeTerm,
-			"fundingSource": fundingSource,
-			"facultyAbj":    facultyAdjLower,
-			"dean":          dean,
-		},
-	)
-	return g.fill(TemplateStudyCertificate, r)
+	return g.fill(TemplateStudyCertificate, g.certificateFields(user, student))
 }
 
 // ApplicationCertificateEnrollment renders another wording of the same
@@ -216,11 +174,16 @@ func (g *Generator) ApplicationCertificateEnrollment(profile *mdmentity.UserFull
 		return nil, err
 	}
 
+	fields := g.certificateFields(user, student)
+	fields["scholarship"] = "получает/не получает"
+	return g.fill(TemplateApplicationCertificateEnrollment, fields)
+}
+
+func (g *Generator) certificateFields(user *mdmentity.User, student *mdmentity.Student) map[string]string {
 	_, facultyAdj, dean, err := facultyInfo(student.GetRecordBook())
 	if err != nil {
 		g.log.Warn("failed to derive faculty from record book, leaving it blank", "error", err.Error())
 	}
-	facultyAdjLower := strings.ToLower(strings.TrimSuffix(facultyAdj, " ф."))
 
 	admissionYear, course, err := courseFromRecordBook(student.GetRecordBook())
 	courseStr := ""
@@ -229,6 +192,8 @@ func (g *Generator) ApplicationCertificateEnrollment(profile *mdmentity.UserFull
 	}
 	if student.GetCourse() > 0 {
 		courseStr = strconv.Itoa(int(student.GetCourse()))
+	} else if groupCourse := courseFromGroup(student.GetGroup()); groupCourse != 0 {
+		courseStr = strconv.Itoa(groupCourse)
 	} else if err != nil {
 		g.log.Warn("failed to derive course from record book, leaving it blank", "error", err.Error())
 	} else {
@@ -247,32 +212,36 @@ func (g *Generator) ApplicationCertificateEnrollment(profile *mdmentity.UserFull
 		normativeTerm = fmt.Sprintf("%d %s", years, yearsWord(years))
 	}
 
+	form, accusative := "очной", "очную"
+	if err == nil {
+		switch strings.TrimSpace(student.GetRecordBook())[:2] {
+		case "57":
+			form, accusative = "заочной", "заочную"
+		case "71":
+			form, accusative = "очно-заочной", "очно-заочную"
+		}
+	}
 	fundingSource, err := fundingSourceLabel(student.GetEducationForm())
 	if err != nil {
 		g.log.Warn("failed to derive funding source, leaving it blank", "error", err.Error())
 	}
 
-	scholarship, err := scholarshipLabel(student.GetEducationForm())
-	if err != nil {
-		g.log.Warn("failed to derive scholarship availability, leaving it blank", "error", err.Error())
-	}
-
-	r := merge(
+	return merge(
 		fullName(user),
 		map[string]string{
-			"birthday":      formatBirthday(user),
-			"course":        courseStr,
-			"specialty":     specialty,
-			"startDate":     startDate,
-			"endDate":       endDate,
-			"normativeTerm": normativeTerm,
-			"fundingSource": fundingSource,
-			"facultyAbj":    facultyAdjLower,
-			"dean":          dean,
-			"scholarship":   scholarship,
+			"attendanceForm":           form,
+			"attendanceFormAccusative": accusative,
+			"birthday":                 formatBirthday(user),
+			"course":                   courseStr,
+			"specialty":                specialty,
+			"startDate":                startDate,
+			"endDate":                  endDate,
+			"normativeTerm":            normativeTerm,
+			"fundingSource":            fundingSource,
+			"signature":                certificateSignature(facultyAdj),
+			"dean":                     dean,
 		},
 	)
-	return g.fill(TemplateApplicationCertificateEnrollment, r)
 }
 
 func (g *Generator) MilitaryRegistrationCard(profile *mdmentity.UserFull) ([]byte, error) {
@@ -403,6 +372,21 @@ func educationFormLabel(f mdmenum.UserStudentEducationForm) (string, error) {
 	}
 }
 
+func certificateSignature(adjective string) string {
+	switch adjective {
+	case "":
+		return ""
+	case "Медико-фармацевтического колледжа":
+		return "Медико-фармацевтический колледж"
+	case "Фармации и биомедицины", "Фармацевтического ф.":
+		return "Декан факультета фармации и биомедицины"
+	case "МГФ":
+		return "Декан медико-гуманитарного факультета"
+	default:
+		return "Декан " + strings.ToLower(strings.TrimSuffix(adjective, " ф.")) + " факультета"
+	}
+}
+
 func facultyInfo(recordBook string) (faculty, adjective, dean string, err error) {
 	digits := strings.TrimSpace(recordBook)
 	if len(digits) != 7 {
@@ -420,17 +404,31 @@ func facultyInfo(recordBook string) (faculty, adjective, dean string, err error)
 		return "Педиатрический ф.", "Педиатрического ф.", "Каплиева О. В.", nil
 	case 30:
 		return "Стоматологический ф.", "Стоматологического ф.", "Юркевич А. В.", nil
+	case 11:
+		return "Факультет фармации и биомедицины", "Фармации и биомедицины", "Слободенюк Е. В.", nil
 	case 40:
 		return "Фармацевтический ф.", "Фармацевтического ф.", "Слободенюк Е. В.", nil
-	case 71:
+	case 60, 62, 64:
+		return "Медико-фармацевтический колледж", "Медико-фармацевтического колледжа", "", nil
+	case 55, 56, 57, 71:
 		return "МГФ", "МГФ", "Витько Е. В.", nil
 	default:
 		return "", "", "", fmt.Errorf("%w: %d", ErrUnknownFacultyCode, code/100000)
 	}
 }
 
-// courseFromRecordBook mirrors Student.ParseCourse in services/mdm
-// (student.models.go): MDM is the source of truth, keep the two in sync.
+// Match MDM for profiles created before Student.course was added.
+func courseFromGroup(value string) int {
+	group := strings.TrimSpace(value)
+	if len(group) == 5 && strings.Trim(group, "0123456789") == "" {
+		group = group[2:]
+	}
+	if group != "" && group[0] >= '1' && group[0] <= '6' {
+		return int(group[0] - '0')
+	}
+	return 0
+}
+
 func courseFromRecordBook(recordBook string) (admissionYear, course int, err error) {
 	digits := strings.TrimSpace(recordBook)
 	if len(digits) != 7 {
@@ -454,10 +452,7 @@ func courseFromRecordBook(recordBook string) (admissionYear, course int, err err
 	return admissionYear, course, nil
 }
 
-// specialtyInfo gives the nationally standardized FGOS code/name and the
-// program's normative length in years for a faculty derived from the record
-// book. Only the specialties we've confirmed for this university are filled
-// in; МГФ (code 71) isn't confirmed yet, so it errors rather than guessing.
+// Program names match the Campus catalog. A zero term leaves unconfirmed study dates blank.
 func specialtyInfo(recordBook string) (specialty string, years int, err error) {
 	digits := strings.TrimSpace(recordBook)
 	if len(digits) != 7 {
@@ -477,25 +472,22 @@ func specialtyInfo(recordBook string) (specialty string, years int, err error) {
 		return "31.05.03 Стоматология", 5, nil
 	case 40:
 		return "33.05.01 Фармация", 5, nil
+	case 11:
+		return "30.05.01 Медицинская биохимия", 0, nil
+	case 55:
+		return "37.05.01 Клиническая психология", 0, nil
+	case 56, 57:
+		return "39.03.02 Социальная работа", 0, nil
+	case 60:
+		return "33.02.01 Фармация", 0, nil
+	case 62:
+		return "31.02.06 Стоматология профилактическая", 0, nil
+	case 64:
+		return "31.02.05 Стоматология ортопедическая", 0, nil
+	case 71:
+		return "34.03.02 Сестринское дело", 0, nil
 	default:
 		return "", 0, fmt.Errorf("%w: %d", ErrUnknownFacultyCode, code/100000)
-	}
-}
-
-// scholarshipLabel says whether a student on this funding basis receives a
-// stipend, for ApplicationCertificateEnrollment's "Стипендию {}" line — MDM
-// has no explicit scholarship flag, so this reuses the education-form signal
-// educationFormLabel/fundingSourceLabel already key off of.
-func scholarshipLabel(f mdmenum.UserStudentEducationForm) (string, error) {
-	switch f {
-	case mdmenum.UserStudentEducationForm_USER_STUDENT_EDUCATION_FORM_BUDGET,
-		mdmenum.UserStudentEducationForm_USER_STUDENT_EDUCATION_FORM_TARGET,
-		mdmenum.UserStudentEducationForm_USER_STUDENT_EDUCATION_FORM_SPECIAL_QUOTA:
-		return "получает", nil
-	case mdmenum.UserStudentEducationForm_USER_STUDENT_EDUCATION_FORM_CONTRACT:
-		return "не получает", nil
-	default:
-		return "", fmt.Errorf("%w: %d", ErrUnknownEducationForm, f)
 	}
 }
 

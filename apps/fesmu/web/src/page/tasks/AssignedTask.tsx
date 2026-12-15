@@ -9,6 +9,7 @@ import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 import { dictionaryCard, dictionaryPage } from "./dictionary-shared";
+import { taskCompletion } from "./task-completion";
 import { TaskWorkNotes } from "./task-work-notes";
 import { TaskClarifications } from "./task-clarifications";
 import { TaskDetails } from "./task-details";
@@ -67,15 +68,22 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
   function complete(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!task || !canComplete || !valid) return;
+    let handedOff = false;
     void run(
       async () => {
-        const { reviewDueAt } = await taskClient.completeTask(
+        const response = await taskClient.completeTask(
           { uuid, expectedVersion: task.version, result: trimmed }, taskCallOptions,
         );
-        toast.success(reviewDueAt ? "Результат отправлен. Ожидает проверки." : "Заявка завершена.");
+        const completion = taskCompletion(response);
+        handedOff = completion.handedOff;
+        toast.success(completion.message);
       },
       "Не удалось завершить заявку. Попробуйте ещё раз.",
       () => {
+        if (handedOff) {
+          void navigate({ pathname: ROUTE.ASSIGNED_TASKS, search }, { replace: true });
+          return;
+        }
         setWritingResult(false);
         setResult("");
         retry();

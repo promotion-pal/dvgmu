@@ -1,0 +1,9 @@
+[
+  {"login":"student","password":"campus","first_name":"Первый","last_name":"Студент","email":"student@example.invalid","object_guid":"ab000001-0000-4000-8000-000000000001"},
+  {"login":"teacher","password":"campus","first_name":"Кафедра","last_name":"Преподаватель","email":"teacher@example.invalid","object_guid":"ab000001-0000-4000-8000-000000000002"},
+  {"login":"testing","password":"campus","first_name":"Отдел","last_name":"Тестирование","email":"testing@example.invalid","object_guid":"ab000001-0000-4000-8000-000000000003"},
+  {"login":"approval","password":"campus","first_name":"Приёмка","last_name":"Утверждение","email":"approval@example.invalid","object_guid":"ab000001-0000-4000-8000-000000000004"},
+  {"login":"dean","password":"campus","first_name":"Лечебный","last_name":"Деканат","email":"dean@example.invalid","object_guid":"ab000001-0000-4000-8000-000000000005"},
+  {"login":"warden","password":"campus","first_name":"Третье","last_name":"Общежитие","email":"warden@example.invalid","object_guid":"ab000001-0000-4000-8000-000000000006"},
+  {"login":"clinic","password":"campus","first_name":"Клиника","last_name":"Редактор","email":"clinic@example.invalid","object_guid":"ab000001-0000-4000-8000-000000000007"}
+]

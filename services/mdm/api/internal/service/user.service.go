@@ -47,7 +47,7 @@ type MilitarySaver interface {
 
 type StudentRepo interface {
 	StudentCreate(ctx context.Context, student *models.Student) (int64, error)
-	StudentFetch(ctx context.Context) ([]*models.Student, error)
+	StudentFetch(ctx context.Context, userID int64, recordBook string) ([]*models.Student, error)
 }
 
 type EmployeeRepo interface {
@@ -410,11 +410,15 @@ func (s *UserService) EmployeeCreate(ctx context.Context, params models.Employee
 	return id, nil
 }
 
-func (s *UserService) StudentFetch(ctx context.Context) ([]*models.Student, error) {
+func (s *UserService) StudentFetch(ctx context.Context, userID int64, recordBook string) ([]*models.Student, error) {
 	const op = "User.StudentFetch"
 	log := s.log.With(slog.String("op", op))
 
-	list, err := s.students.StudentFetch(ctx)
+	book := strings.TrimSpace(recordBook)
+	if userID < 0 || recordBook != "" && !directoryRecordBook.MatchString(book) {
+		return nil, ErrDirectoryQuery
+	}
+	list, err := s.students.StudentFetch(ctx, userID, book)
 	if err != nil {
 		log.Error(utils.MSGFetchError("student", err))
 		return nil, err

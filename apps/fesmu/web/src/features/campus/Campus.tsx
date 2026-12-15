@@ -1,11 +1,11 @@
 import { UserRole as Role } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useUserProvider } from "@/features/provider/user.provider";
-import { ROUTE } from "@/shared/config/path";
+import { ConnectError } from "@connectrpc/connect";
 import { DormitoryPage } from "./page/dormitory.page";
 import { TestingPage } from "./page/testing.page";
-import { searchDormitoryUsers } from "./widgets/dormitory";
+import { activeResidentStudent, searchDormitoryUsers } from "./widgets/dormitory";
 import { portal } from "./widgets/session";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 
@@ -13,25 +13,27 @@ function Residence({ refresh }: { refresh: () => void }) {
   const [results, setResults] = useState<UserFull[]>([]);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  async function submit(data: FormData, userId?: bigint) {
+  async function submit(data: FormData, userId?: bigint, confirmEviction = false) {
     setBusy(true);
     setNotice("");
     try {
       if (!userId) {
-        const list = await searchDormitoryUsers(String(data.get("query")).trim());
+        const list = await searchDormitoryUsers(String(data.get("query")).trim(), true);
         setResults(list);
         if (!list.length) setNotice("Студенты не найдены");
       } else {
-        const room = String(data.get("room")).trim();
+        const room = String(data.get("room") ?? "").trim();
+        if (!room && !confirmEviction) return;
         await portal.residenceSave({
+          confirmEviction,
           residence: { userId, building: room ? Number(data.get("building")) : 0, room },
         });
         setNotice(room ? "Комната сохранена" : "Студент выселен");
         setResults([]);
         refresh();
       }
-    } catch {
-      setNotice("Не удалось выполнить операцию. Проверьте данные и права доступа.");
+    } catch (error) {
+      setNotice(error instanceof ConnectError ? error.rawMessage : "Не удалось выполнить операцию. Проверьте данные и права доступа.");
     } finally {
       setBusy(false);
     }
@@ -47,7 +49,7 @@ function Residence({ refresh }: { refresh: () => void }) {
         }}
       >
         <input
-          className="rounded border p-2"
+          className="min-w-0 flex-1 rounded border p-2"
           required
           minLength={2}
           name="query"
@@ -71,35 +73,43 @@ function Residence({ refresh }: { refresh: () => void }) {
                 {user.lastName} {user.firstName} {user.patronymic} · {student?.group} ·{" "}
                 {student?.recordBook}
               </span>
-              <select
-                aria-label="Общежитие"
-                name="building"
-                defaultValue={dormitory?.building ?? 2}
-              >
-                {[2, 3, 4].map((n) => (
-                  <option key={n} value={n}>
-                    Общежитие №{n}
-                  </option>
-                ))}
-              </select>
-              <input
-                className="w-28 rounded border p-2"
-                name="room"
-                required
-                type="number"
-                min={100}
-                max={5099}
-                defaultValue={dormitory?.room}
-                placeholder="Комната"
-              />
-              <button disabled={busy}>Сохранить</button>
+              {activeResidentStudent(student?.status) ? (
+                <>
+                  <select
+                    aria-label="Общежитие"
+                    name="building"
+                    required
+                    defaultValue={dormitory?.building ?? ""}
+                  >
+                    <option value="" disabled>Выберите общежитие</option>
+                    {[2, 3, 4].map((n) => (
+                      <option key={n} value={n}>
+                        Общежитие №{n}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    className="w-28 rounded border p-2"
+                    name="room"
+                    required
+                    type="number"
+                    min={100}
+                    max={5099}
+                    defaultValue={dormitory?.room}
+                    placeholder="Комната"
+                  />
+                  <button disabled={busy}>Сохранить</button>
+                </>
+              ) : (
+                <span>Общежитие №{dormitory?.building}, комната {dormitory?.room} · нет активного зачисления</span>
+              )}
               {dormitory && (
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => {
-                    if (window.confirm("Выселить студента из комнаты?"))
-                      void submit(new FormData(), user.id);
+                    if (window.confirm("Выселить студента и отменить все его дежурства с сегодняшнего дня?"))
+                      void submit(new FormData(), user.id, true);
                   }}
                 >
                   Выселить
@@ -111,29 +121,25 @@ function Residence({ refresh }: { refresh: () => void }) {
     </details>
   );
 }
-export default function Campus({ dormitory }: { dormitory?: boolean }) {
+
+export default function Campus({ mode }: { mode: "dormitory" | "student" | "manager" }) {
   const [revision, setRevision] = useState(0);
   const can = useUserProvider((s) => s.hasPermission);
   const student = useUserProvider((s) => s.user?.roles.includes(Role.STUDENT));
   const { sessionId } = useParams();
-  const { pathname } = useLocation();
-  if (dormitory)
+  if (mode === "dormitory")
     return (
       <>
         {can("dormitory.manage") && <Residence refresh={() => setRevision((n) => n + 1)} />}
         <DormitoryPage key={revision} />
       </>
     );
-  if (
-    !student &&
-    !can("test.manage", "test.current_manage", "test.exam_manage", "test.results_approve")
-  )
-    return <p>Нет доступа к тестированию</p>;
+  if (mode === "student" && !student) return <p>Раздел доступен студентам.</p>;
   if (sessionId && !/^[1-9]\d{0,17}$/.test(sessionId)) return <p>Некорректный номер сессии</p>;
   return (
     <TestingPage
-      key={pathname}
-      initialCategory={pathname === ROUTE.EXAM_TEST ? "all" : undefined}
+      key={`${mode}:${sessionId ?? "list"}`}
+      mode={mode}
       analysisSessionId={sessionId ? BigInt(sessionId) : undefined}
     />
   );

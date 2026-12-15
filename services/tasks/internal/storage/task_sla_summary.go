@@ -63,18 +63,15 @@ func (s *TaskStorage) getTaskActivity(ctx context.Context, actor string, filter 
 	visible := s.reportTasks(ctx, actor, filter).Select("tasks.id, tasks.created_at")
 	received := s.db.WithContext(ctx).Table("visible_tasks").
 		Select("created_at AS occurred_at, 'registered' AS kind, NULL::text AS rating")
-	events := s.db.WithContext(ctx).Table("task_events AS events").
+	events := reportEvents(s.db.WithContext(ctx), filter).
 		Joins("JOIN visible_tasks ON visible_tasks.id = events.task_id").
-		Select("events.created_at AS occurred_at, events.kind, events.data->>'rating' AS rating").
-		Where("events.kind IN ?", []string{"completed", "result_accepted", "result_auto_closed", "result_returned", "result_disputed", "result_rated"})
+		Select("events.created_at AS occurred_at, events.kind, events.data->>'rating' AS rating")
 
 	if filter.CreatedFrom != nil {
 		received = received.Where("created_at >= ?", *filter.CreatedFrom)
-		events = events.Where("events.created_at >= ?", *filter.CreatedFrom)
 	}
 	if filter.CreatedBefore != nil {
 		received = received.Where("created_at < ?", *filter.CreatedBefore)
-		events = events.Where("events.created_at < ?", *filter.CreatedBefore)
 	}
 
 	var activity []models.TaskActivityPeriod
@@ -96,6 +93,18 @@ func (s *TaskStorage) getTaskActivity(ctx context.Context, actor string, filter 
 			COUNT(*) FILTER (WHERE kind = 'result_disputed') AS disputes
 		FROM activity GROUP BY bucket ORDER BY bucket`, visible, filter.ActivityInterval(), received, events).Scan(&activity).Error
 	return activity, err
+}
+
+func reportEvents(db *gorm.DB, filter models.TaskSLASummaryFilter) *gorm.DB {
+	events := db.Table("task_events AS events").
+		Where("events.kind IN ?", []string{"completed", "result_accepted", "result_auto_closed", "result_returned", "result_disputed", "result_rated"})
+	if filter.CreatedFrom != nil {
+		events = events.Where("events.created_at >= ?", *filter.CreatedFrom)
+	}
+	if filter.CreatedBefore != nil {
+		events = events.Where("events.created_at < ?", *filter.CreatedBefore)
+	}
+	return events
 }
 
 func filterReportDates(query *gorm.DB, filter models.TaskSLASummaryFilter) *gorm.DB {
@@ -145,10 +154,13 @@ func (s *TaskStorage) getTaskAssigneeSummary(ctx context.Context, actor string, 
 }
 
 func (s *TaskStorage) ListReportAssigneeIDs(ctx context.Context, actor, queueCode string, filter models.TaskSLASummaryFilter) ([]string, error) {
-	query := filterReportDates(s.reportTasks(ctx, actor, filter), filter).
-		Where("tasks.assignee_uuid IS NOT NULL")
+	query := s.reportTasks(ctx, actor, filter).Where("tasks.assignee_uuid IS NOT NULL")
 	if queueCode != "" {
-		query = query.Where("tasks.queue_id = ?", queueCode)
+		query = filterReportDates(query, filter).Where("tasks.queue_id = ?", queueCode)
+	} else if filter.CreatedFrom != nil || filter.CreatedBefore != nil {
+		created := filterReportDates(s.db.WithContext(ctx), filter)
+		events := reportEvents(s.db.WithContext(ctx), filter).Select("1").Where("events.task_id = tasks.id")
+		query = query.Where(created.Or("EXISTS (?)", events))
 	}
 	var ids []string
 	err := query.Distinct().Pluck("tasks.assignee_uuid", &ids).Error

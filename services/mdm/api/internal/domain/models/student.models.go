@@ -34,13 +34,6 @@ func (s *Student) ToProto() *entity.Student {
 	faculty, _ := FacultyName(code)
 	dean, _ := s.ParseDeanFaculty()
 	course, _ := s.ParseCourse()
-	group := strings.TrimSpace(s.Group)
-	if len(group) == 5 && strings.Trim(group, "0123456789") == "" {
-		group = group[2:]
-	}
-	if group != "" && group[0] >= '1' && group[0] <= '6' {
-		course = int(group[0] - '0')
-	}
 	return &entity.Student{
 		Faculty: faculty, Dean: dean, Course: enum.UserStudentCourse(course),
 		FacultyCode: enum.UserStudentFaculty(code), AdmissionYear: int32(year),
@@ -86,10 +79,8 @@ func NewStudent(params StudentCreateParams) (*Student, error) {
 	}, nil
 }
 
-// Ниже — производные от RecordBook/EducationForm значения (факультет, курс,
-// декан и т.п.). Они намеренно не хранятся отдельными колонками: номер
-// зачётки — источник истины, а отдельные поля рано или поздно разойдутся
-// с ним при правках. Разбираем на лету.
+// Производные от группы, номера зачётки и формы обучения значения
+// не храним отдельно, чтобы они не расходились при правках.
 
 // ParseRecordBookCode разбирает 7-значный номер зачётной книжки вида
 // FFYYNNN, где FF — код факультета, YY — год поступления, NNN — порядковый
@@ -131,13 +122,17 @@ func FacultyName(facultyCode int) (string, error) {
 	switch facultyCode {
 	case 10:
 		return "Лечебный ф.", nil
+	case 11:
+		return "Факультет фармации и биомедицины", nil
 	case 20:
 		return "Педиатрический ф.", nil
 	case 30:
 		return "Стоматологический ф.", nil
 	case 40:
 		return "Фармацевтический ф.", nil
-	case 71:
+	case 60, 62, 64:
+		return "Медико-фармацевтический колледж", nil
+	case 55, 56, 57, 71:
 		return "МГФ", nil
 	default:
 		return "", fmt.Errorf("неизвестный код факультета: %d", facultyCode)
@@ -157,9 +152,13 @@ func (s *Student) ParseFacultyAdjective() (string, error) {
 		return "Педиатрического ф.", nil
 	case 30:
 		return "Стоматологического ф.", nil
+	case 11:
+		return "Фармации и биомедицины", nil
+	case 60, 62, 64:
+		return "Медико-фармацевтического колледжа", nil
 	case 40:
 		return "Фармацевтического ф.", nil
-	case 71:
+	case 55, 56, 57, 71:
 		return "МГФ", nil
 	default:
 		return "", fmt.Errorf("неизвестный код факультета: %d", facultyCode)
@@ -194,9 +193,9 @@ func (s *Student) ParseDeanFaculty() (string, error) {
 		return "Каплиева О. В.", nil
 	case 30:
 		return "Юркевич А. В.", nil
-	case 40:
+	case 11, 40:
 		return "Слободенюк Е. В.", nil
-	case 71:
+	case 55, 56, 57, 71:
 		return "Витько Е. В.", nil
 	default:
 		return "", fmt.Errorf("неизвестный код факультета: %d", facultyCode)
@@ -204,6 +203,14 @@ func (s *Student) ParseDeanFaculty() (string, error) {
 }
 
 func (s *Student) ParseCourse() (int, error) {
+	group := strings.TrimSpace(s.Group)
+	if len(group) == 5 && strings.Trim(group, "0123456789") == "" {
+		group = group[2:]
+	}
+	if group != "" && group[0] >= '1' && group[0] <= '6' {
+		return int(group[0] - '0'), nil
+	}
+
 	_, admissionYear, err := s.ParseRecordBookCode()
 	if err != nil {
 		return 0, err

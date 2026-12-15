@@ -307,7 +307,8 @@ func setRoomPlacement(tx *gorm.DB, room, previous *pb.Room, placement *pb.RoomPl
 		if previous != nil && room.SiteId == previous.SiteId && (room.SiteId != "" || room.Location == previous.Location) {
 			room.Floor, room.RoomNumber = previous.Floor, previous.RoomNumber
 		}
-		if room.SiteId == "" || room.SiteId == previous.GetSiteId() {
+		checkFloor := room.Floor != nil && room.Ownership == pb.RoomOwnership_ROOM_OWNERSHIP_UNIVERSITY && previous.GetOwnership() != room.Ownership
+		if room.SiteId == "" || room.SiteId == previous.GetSiteId() && !checkFloor {
 			return nil
 		}
 	} else {

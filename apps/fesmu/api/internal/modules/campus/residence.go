@@ -2,13 +2,15 @@ package campus
 
 import (
 	"context"
+	"errors"
 	"strconv"
 
 	"connectrpc.com/connect"
 
+	"dvgmu/api/internal/modules/campus/dormitory/storage"
 	du "dvgmu/api/internal/modules/campus/dormitory/utils"
 	"dvgmu/api/internal/modules/campus/identity"
-	p "fesmu/contract/campus/portal"
+	p "fesmu/contract/fesmu/campus/portal"
 	e "fesmu/contract/mdm/entity"
 	en "fesmu/contract/mdm/enum"
 )
@@ -18,37 +20,48 @@ func (m *Module) MDMStudentsByUserID(ctx context.Context, id int64) ([]*e.Studen
 	if err != nil {
 		return nil, err
 	}
-	if v.Student == nil {
+	if !activeStudent(v.Student) {
 		return nil, nil
 	}
 	return []*e.Student{v.Student}, nil
 }
 
 func (m *Module) MDMStudentsByRecordBook(ctx context.Context, book string) ([]*e.Student, error) {
-	a, err := m.search(ctx, &p.StudentsRequest{Query: book})
-	if err != nil {
+	row, err := m.enrollmentByBook(ctx, nil, book)
+	if err != nil || row == nil {
 		return nil, err
 	}
-	for _, v := range a {
-		if v.Student.RecordBook == book {
-			return []*e.Student{v.Student}, nil
-		}
-	}
-	return nil, nil
+	return []*e.Student{row.Student}, nil
 }
 
 func (m *Module) MDMUsersFullSearch(ctx context.Context, q string) ([]*e.UserFull, error) {
-	a, err := m.search(ctx, &p.StudentsRequest{Query: q})
+	var current []int64
+	if err := m.db.WithContext(ctx).Table("campus_residences").Pluck("user_id", &current).Error; err != nil {
+		return nil, err
+	}
+	residents := make(map[int64]bool, len(current))
+	for _, id := range current {
+		residents[id] = true
+	}
+	a, err := m.enrollments(ctx, &p.StudentsRequest{Query: q}, nil, "", residents)
 	if err != nil {
 		return nil, err
 	}
-	if len(a) > 60 {
-		a = a[:60]
-	}
+	seen := make(map[int64]bool)
 	var ids []int64
+	unique := a[:0]
 	for _, v := range a {
+		if seen[v.User.Id] {
+			continue
+		}
+		seen[v.User.Id] = true
 		ids = append(ids, v.User.Id)
+		unique = append(unique, v)
+		if len(ids) == 60 {
+			break
+		}
 	}
+	a = unique
 	rooms, err := m.MDMDormitoriesByUserIDs(ctx, ids)
 	if err != nil {
 		return nil, err
@@ -69,6 +82,9 @@ func (m *Module) MDMUsersByIDs(ctx context.Context, ids []int64) ([]*e.User, err
 	}
 	if len(ids) == 1 {
 		v, err := m.profile(ctx, ids[0])
+		if connect.CodeOf(err) == connect.CodeNotFound {
+			return nil, nil
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -141,18 +157,22 @@ func (m *Module) ResidenceSave(ctx context.Context, r *connect.Request[p.Residen
 	if err != nil {
 		return nil, err
 	}
-	db := m.db.WithContext(ctx)
-	if a.Room == "" && a.Building == 0 {
-		err = db.Exec("DELETE FROM campus_residences WHERE user_id=?", a.UserId).Error
-	} else {
-		n, e := strconv.Atoi(a.Room)
-		if v.Student == nil || a.Building < 2 || a.Building > 4 || e != nil || n < 100 || n > 5099 {
+	var room int32
+	if a.Room != "" || a.Building != 0 {
+		n, parseErr := strconv.Atoi(a.Room)
+		if !activeStudent(v.Student) || a.Building < 2 || a.Building > 4 || parseErr != nil || n < 100 || n > 5099 {
 			return nil, connect.NewError(connect.CodeInvalidArgument, du.ErrInvalidRegistration)
 		}
-		err = db.Exec("INSERT INTO campus_residences(user_id,building,room) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET building=excluded.building,room=excluded.room", a.UserId, a.Building, strconv.Itoa(n)).Error
-		v.Dormitory = a
+		room = int32(n)
+		v.Dormitory = &e.Dormitory{UserId: a.UserId, Building: a.Building, Room: strconv.Itoa(n)}
 	}
-	if err != nil {
+	err = storage.NewRegistrationStorage(m.db).SaveResidence(ctx, a.UserId, int32(a.Building), room, r.Msg.GetConfirmEviction())
+	switch {
+	case errors.Is(err, du.ErrDutyDisabled), errors.Is(err, du.ErrEvictionConfirmation):
+		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+	case errors.Is(err, du.ErrDutySlotTaken), errors.Is(err, du.ErrDutyMonthTaken):
+		return nil, connect.NewError(connect.CodeAlreadyExists, err)
+	case err != nil:
 		return nil, err
 	}
 	return connect.NewResponse(&p.ProfileResponse{Profile: v}), nil

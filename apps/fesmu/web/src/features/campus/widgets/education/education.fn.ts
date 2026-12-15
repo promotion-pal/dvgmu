@@ -32,16 +32,16 @@ export function isMissed(attendance: UserStudentAttendanceStatus): boolean {
 
 export function attendanceTone(attendance: UserStudentAttendanceStatus): string {
   return attendance === UserStudentAttendanceStatus.PRESENT
-    ? "bg-emerald-50 text-emerald-700"
+    ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"
     : attendance === UserStudentAttendanceStatus.LATE
-      ? "bg-amber-50 text-amber-800"
-      : "bg-rose-50 text-rose-700";
+      ? "bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200"
+      : "bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300";
 }
 
 export function mapStudentProfiles(profiles: UserFull[]): StudentRow[] {
   return profiles.flatMap((profile) => {
     const student = profile.student;
-    if (!student || student.education.length === 0) return [];
+    if (!student) return [];
 
     const records: Lesson[] = student.education.map((record) => ({
       subject: record.subject,

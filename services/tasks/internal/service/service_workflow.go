@@ -91,5 +91,39 @@ func validateWorkflowStages(stages []models.WorkflowStage) error {
 			}
 		}
 	}
+	return validateWorkflowCompletion(stages)
+}
+
+func validateWorkflowCompletion(stages []models.WorkflowStage) error {
+	previous := make(map[string][]string)
+	var pending []string
+	for _, stage := range stages {
+		for _, action := range stage.Actions {
+			switch {
+			case action.CloseStatusID > 0:
+				pending = append(pending, stage.Code)
+			case action.NextStageCode != "":
+				previous[action.NextStageCode] = append(previous[action.NextStageCode], stage.Code)
+			case action.FieldTransition != nil:
+				for _, next := range action.FieldTransition.NextStageByValue {
+					previous[next] = append(previous[next], stage.Code)
+				}
+			}
+		}
+	}
+	canClose := make(map[string]bool)
+	for len(pending) > 0 {
+		code := pending[0]
+		pending = pending[1:]
+		if !canClose[code] {
+			canClose[code] = true
+			pending = append(pending, previous[code]...)
+		}
+	}
+	for _, stage := range stages {
+		if !canClose[stage.Code] {
+			return fmt.Errorf("%w: stage %q has no path to completion", ErrInvalidServiceWorkflow, stage.Code)
+		}
+	}
 	return nil
 }

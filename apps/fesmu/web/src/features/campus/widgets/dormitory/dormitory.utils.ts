@@ -1,3 +1,4 @@
+import { UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { create } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
@@ -6,6 +7,15 @@ export interface DutyDateRange {
   min: string;
   max: string;
   label: string;
+}
+
+export function activeResidentStudent(status?: UserStudentStatus) {
+  return status === UserStudentStatus.STUDYING || status === UserStudentStatus.RESTORED;
+}
+
+export function historicalDuty(date: string, now = new Date()) {
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Vladivostok" }).format(now);
+  return !!date && date < today;
 }
 
 export function nextDutyDateRange(now = new Date()): DutyDateRange {
@@ -28,6 +38,17 @@ export function nextDutyDateRange(now = new Date()): DutyDateRange {
       timeZone: "UTC",
     }).format(start),
   };
+}
+
+export function availableDutyDate(preferred: string, range: DutyDateRange, occupied: string[]) {
+  if (preferred >= range.min && preferred <= range.max && !occupied.includes(preferred)) return preferred;
+  const candidate = new Date(range.min + "T00:00:00Z");
+  while (candidate.toISOString().slice(0, 10) <= range.max) {
+    const date = candidate.toISOString().slice(0, 10);
+    if (!occupied.includes(date)) return date;
+    candidate.setUTCDate(candidate.getUTCDate() + 1);
+  }
+  return "";
 }
 
 export function dateKey(value?: Timestamp): string {
@@ -65,7 +86,7 @@ export function dormitoryErrorMessage(cause: unknown): string {
   if (normalized.includes("дежурство назначается на следующий месяц"))
     return "Выберите дату следующего месяца.";
   if (normalized.includes("student profile not found"))
-    return "В MDM не найден активный профиль студента.";
+    return "Не найден активный профиль студента.";
   if (normalized.includes("permission denied")) return "Для этого действия недостаточно прав.";
   return message;
 }

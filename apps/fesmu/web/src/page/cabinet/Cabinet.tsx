@@ -11,7 +11,7 @@ import {
   PhoneIcon,
   UsersIcon,
 } from "lucide-react";
-import { FileGenerateType } from "@fesmu/contract/file/enum/file.enum_pb";
+import type { FileGenerateType } from "@fesmu/contract/file/enum/file.enum_pb";
 import { useCatalog } from "@/features/certificate/catalog";
 import { CERTIFICATE_TYPES, typeLabel } from "@/widgets/certificate-journal/certificate-journal.fn";
 import { CertificateOrderStatus } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";

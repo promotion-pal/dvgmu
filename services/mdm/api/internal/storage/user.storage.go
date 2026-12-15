@@ -37,7 +37,12 @@ func (s *UserStorage) UserByID(ctx context.Context, id int64) (*models.User, err
 		Preload("Passport").
 		Preload("Educations").
 		Preload("Military").
-		Preload("Student").
+		Preload("Student", func(db *gorm.DB) *gorm.DB {
+			return db.Order(clause.OrderBy{Expression: clause.Expr{
+				SQL:  "(status IN (?, ?)) DESC, id DESC",
+				Vars: []any{enum.UserStudentStatus_USER_STUDENT_STATUS_STUDYING, enum.UserStudentStatus_USER_STUDENT_STATUS_RESTORED},
+			}}).Limit(1)
+		}).
 		Preload("Employee").
 		Preload("Roles").Preload("Permissions").Preload("UserPermissionGroups.Permissions").Preload("Employees").
 		First(&record, "id = ?", id).Error

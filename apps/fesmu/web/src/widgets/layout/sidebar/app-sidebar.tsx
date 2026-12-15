@@ -1,5 +1,5 @@
 import { useTaskAccess } from "@/features/tasks/task-access";
-import { Link, useLocation } from "react-router-dom";
+import { Link, matchPath, useLocation } from "react-router-dom";
 import type { ComponentProps } from "react";
 import { CircleUserIcon, LogOutIcon, TerminalIcon } from "lucide-react";
 import {
@@ -28,7 +28,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
     const activeUrl = queue && pathname === payslipsDemo?.path &&
         new URLSearchParams(location.search).get("view") === queue.view
         ? queue.path
-        : pathname;
+        : matchPath(ROUTE.TEST_SESSION_ANALYSIS, pathname) ? ROUTE.TESTING : pathname;
     const hasRole = useUserProvider((s) => s.hasRole);
     const hasPermission = useUserProvider((s) => s.hasPermission);
     const profile = useUserProvider((s) => s.profile);

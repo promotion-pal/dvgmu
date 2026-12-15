@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { UserRound } from "lucide-react";
+import type { UserRound } from "lucide-react";
 import type { StudentRow } from "./education.types";
 import { educationFacultyLabels, educationFacultyOptionLabels } from "./education.catalog";
 import { educationDisciplineCatalog } from "./education.disciplines.data";
 import { attendanceLabels, attendanceTone, isMissed, reasonLabels } from "./education.fn";
-import { Card } from "@/features/campus/shared/ui/card";
+import { Card } from "@/shared/ui/card";
 
 export function StudentTableRow({
   student,
@@ -36,23 +36,23 @@ export function StudentTableRow({
       }}
       tabIndex={0}
       aria-selected={selected}
-      className={`cursor-pointer border-b border-slate-100 last:border-0 hover:bg-blue-50/60 ${selected ? "bg-blue-50" : ""}`}
+      className={`cursor-pointer border-b border-border last:border-0 hover:bg-blue-50/60 dark:hover:bg-blue-950 ${selected ? "bg-blue-50 dark:bg-blue-950" : ""}`}
     >
       <td className="px-4 py-3">
-        <div className="font-medium text-slate-900">{student.name}</div>
-        <div className="mt-0.5 text-xs text-slate-400">{student.faculty}</div>
+        <div className="font-medium text-foreground">{student.name}</div>
+        <div className="mt-0.5 text-xs text-muted-foreground">{student.faculty}</div>
       </td>
       <td className="px-3 py-3">{student.group}</td>
-      <td className="px-3 py-3 font-semibold text-violet-700">{average}</td>
+      <td className="px-3 py-3 font-semibold text-violet-700 dark:text-violet-300">{average}</td>
       <td className="px-3 py-3">
         <span
-          className={`rounded-full px-2 py-1 text-xs font-semibold ${absences.length ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}
+          className={`rounded-full px-2 py-1 text-xs font-semibold ${absences.length ? "bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300" : "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"}`}
         >
           {absences.length}
         </span>
       </td>
-      <td className="px-3 py-3 text-xs text-slate-600">
-        {mainReason?.count ? mainReason.label : "Нет пропусков"}
+      <td className="px-3 py-3 text-xs text-muted-foreground">
+        {!student.records.length ? "Нет записей" : mainReason?.count ? mainReason.label : "Нет пропусков"}
       </td>
     </tr>
   );
@@ -62,6 +62,14 @@ export function StudentDetail({ student }: { student: StudentRow }) {
   const grades = student.records
     .map((record) => record.grade)
     .filter((grade) => grade >= 2 && grade <= 5);
+  if (!student.records.length) {
+    return (
+      <Card className="p-4">
+        <h2 className="font-semibold">{student.name} · группа {student.group}</h2>
+        <p className="text-sm text-muted-foreground">В ведомости пока нет записей.</p>
+      </Card>
+    );
+  }
   const subjectsSummary = [...new Set(student.records.map((record) => record.subject))].map(
     (subject) => {
       const records = student.records.filter((record) => record.subject === subject);
@@ -71,7 +79,7 @@ export function StudentDetail({ student }: { student: StudentRow }) {
       const absences = records.filter((record) => isMissed(record.attendance)).length;
       return {
         subject,
-        teacher: records[0]?.teacher ?? "",
+        teacher: [...new Set(records.map((record) => record.teacher).filter(Boolean))].join(", "),
         marks,
         average: marks.length
           ? (marks.reduce((sum, mark) => sum + mark, 0) / marks.length).toFixed(1)
@@ -83,15 +91,15 @@ export function StudentDetail({ student }: { student: StudentRow }) {
   const entries = [...student.records].sort((a, b) => b.date.getTime() - a.date.getTime());
   return (
     <Card className="min-w-0 overflow-hidden p-0">
-      <div className="border-b border-slate-100 p-4 sm:p-5">
+      <div className="border-b border-border p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="m-0 text-lg font-semibold text-slate-900">{student.name}</h2>
-            <p className="mb-0 mt-1 text-sm text-slate-500">
+            <h2 className="m-0 text-lg font-semibold text-foreground">{student.name}</h2>
+            <p className="mb-0 mt-1 text-sm text-muted-foreground">
               {student.faculty} · группа {student.group} · зачётная книжка {student.recordBook}
             </p>
           </div>
-          <span className="rounded-xl bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-800">
+          <span className="rounded-xl bg-violet-50 dark:bg-violet-950 px-3 py-2 text-sm font-semibold text-violet-800 dark:text-violet-200">
             Средний балл:{" "}
             {grades.length
               ? (grades.reduce((sum, grade) => sum + grade, 0) / grades.length).toFixed(2)
@@ -100,27 +108,27 @@ export function StudentDetail({ student }: { student: StudentRow }) {
         </div>
       </div>
       <div className="p-4 sm:p-5">
-        <h3 className="m-0 text-sm font-semibold text-slate-800">Оценки по предметам</h3>
+        <h3 className="m-0 text-sm font-semibold text-foreground">Оценки по предметам</h3>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {subjectsSummary.map((item) => (
-            <div key={item.subject} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+            <div key={item.subject} className="rounded-xl border border-border bg-muted p-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="m-0 text-sm font-semibold text-slate-800">{item.subject}</p>
-                  <p className="mb-0 mt-1 text-xs text-slate-500">{item.teacher}</p>
+                  <p className="m-0 text-sm font-semibold text-foreground">{item.subject}</p>
+                  <p className="mb-0 mt-1 text-xs text-muted-foreground">{item.teacher}</p>
                 </div>
-                <span className="rounded-full bg-white px-2 py-1 text-sm font-semibold text-violet-700 ring-1 ring-slate-200">
+                <span className="rounded-full bg-card px-2 py-1 text-sm font-semibold text-violet-700 dark:text-violet-300 ring-1 ring-border">
                   {item.average}
                 </span>
               </div>
-              <p className="mb-0 mt-2 text-xs text-slate-500">
+              <p className="mb-0 mt-2 text-xs text-muted-foreground">
                 Оценок: {item.marks.length} · пропусков: {item.absences}
               </p>
               <div className="mt-2 flex flex-wrap gap-1">
                 {item.marks.map((mark, index) => (
                   <span
                     key={`${mark}-${index}`}
-                    className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${mark <= 2 ? "bg-red-100 text-red-700" : mark === 3 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-700"}`}
+                    className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${mark <= 2 ? "bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300" : mark === 3 ? "bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200" : "bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300"}`}
                   >
                     {mark}
                   </span>
@@ -129,28 +137,29 @@ export function StudentDetail({ student }: { student: StudentRow }) {
             </div>
           ))}
         </div>
-        <h3 className="mb-0 mt-6 text-sm font-semibold text-slate-800">Занятия и пропуски</h3>
+        <h3 className="mb-0 mt-6 text-sm font-semibold text-foreground">Занятия и пропуски</h3>
         <div className="mt-3 space-y-2 md:hidden">
           {entries.map((record, index) => (
             <article
               key={`${record.subject}-${record.date.toISOString()}-${index}`}
-              className="rounded-xl border border-slate-100 bg-slate-50 p-3"
+              className="rounded-xl border border-border bg-muted p-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <h4 className="m-0 break-words text-sm font-medium text-slate-800">
+                  <h4 className="m-0 break-words text-sm font-medium text-foreground">
                     {record.subject}
                   </h4>
-                  <p className="mb-0 mt-0.5 text-xs text-slate-500">{record.teacher}</p>
+                  <p className="mb-0 mt-0.5 text-xs text-muted-foreground">{record.teacher}</p>
+                  {record.semester && <p className="text-xs">Семестр — {record.semester}</p>}
                 </div>
-                <span className="shrink-0 rounded-lg bg-white px-2 py-1 text-sm font-semibold text-violet-700">
+                <span className="shrink-0 rounded-lg bg-card px-2 py-1 text-sm font-semibold text-violet-700 dark:text-violet-300">
                   {record.grade || "—"}
                 </span>
               </div>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-muted-foreground">
                   {record.date.getTime() > 0
-                    ? record.date.toLocaleDateString("ru-RU")
+                    ? record.date.toLocaleDateString("ru-RU", { timeZone: "UTC" })
                     : "Дата не указана"}
                 </span>
                 <span
@@ -160,16 +169,17 @@ export function StudentDetail({ student }: { student: StudentRow }) {
                 </span>
               </div>
               {isMissed(record.attendance) && (
-                <p className="mb-0 mt-2 border-t border-slate-200 pt-2 text-xs text-slate-600">
-                  {(reasonLabels[record.reason] ?? record.note) || "Причина не указана"}
+                <p className="mb-0 mt-2 border-t border-border pt-2 text-xs text-muted-foreground">
+                  {reasonLabels[record.reason] ?? "Причина не указана"}
                 </p>
               )}
+              {record.note && <p className="mt-2 wrap-anywhere text-xs">{record.note}</p>}
             </article>
           ))}
         </div>
-        <div className="mt-3 hidden max-h-[460px] overflow-auto rounded-xl border border-slate-100 md:block">
+        <div className="mt-3 hidden max-h-[460px] overflow-auto rounded-xl border border-border md:block">
           <table className="w-full min-w-[700px] text-left text-sm">
-            <thead className="sticky top-0 bg-slate-50 text-xs text-slate-500">
+            <thead className="sticky top-0 bg-muted text-xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-3 font-medium">Дата</th>
                 <th className="px-3 py-3 font-medium">Предмет</th>
@@ -182,14 +192,16 @@ export function StudentDetail({ student }: { student: StudentRow }) {
               {entries.map((record, index) => (
                 <tr
                   key={`${record.subject}-${record.date.toISOString()}-${index}`}
-                  className="border-t border-slate-100"
+                  className="border-t border-border"
                 >
-                  <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">
-                    {record.date.getTime() > 0 ? record.date.toLocaleDateString("ru-RU") : "—"}
+                  <td className="whitespace-nowrap px-3 py-2.5 text-muted-foreground">
+                    {record.date.getTime() > 0 ? record.date.toLocaleDateString("ru-RU", { timeZone: "UTC" }) : "—"}
                   </td>
                   <td className="px-3 py-2.5">
-                    <div className="font-medium text-slate-800">{record.subject}</div>
-                    <div className="text-xs text-slate-400">{record.teacher}</div>
+                    <div className="font-medium text-foreground">{record.subject}</div>
+                    <div className="text-xs text-muted-foreground">{record.teacher}</div>
+                    {record.semester && <div className="text-xs">Семестр — {record.semester}</div>}
+                    {record.note && <div className="wrap-anywhere text-xs">{record.note}</div>}
                   </td>
                   <td className="px-3 py-2.5">{record.grade || "—"}</td>
                   <td className="px-3 py-2.5">
@@ -199,9 +211,9 @@ export function StudentDetail({ student }: { student: StudentRow }) {
                       {attendanceLabels[record.attendance] ?? "Статус не указан"}
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 text-slate-600">
+                  <td className="px-3 py-2.5 text-muted-foreground">
                     {isMissed(record.attendance)
-                      ? (reasonLabels[record.reason] ?? record.note) || "Причина не указана"
+                      ? reasonLabels[record.reason] ?? "Причина не указана"
                       : "—"}
                   </td>
                 </tr>
@@ -228,10 +240,10 @@ export function Metric({
   tone: "blue" | "violet" | "rose" | "emerald";
 }) {
   const colors = {
-    blue: "bg-blue-50 text-blue-700",
-    violet: "bg-violet-50 text-violet-700",
-    rose: "bg-rose-50 text-rose-700",
-    emerald: "bg-emerald-50 text-emerald-700",
+    blue: "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300",
+    violet: "bg-violet-50 dark:bg-violet-950 text-violet-700 dark:text-violet-300",
+    rose: "bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300",
+    emerald: "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300",
   }[tone];
   return (
     <Card
@@ -242,11 +254,11 @@ export function Metric({
         <Icon className="size-4 sm:size-5" />
       </span>
       <span className="min-w-0">
-        <span className="block text-[11px] leading-4 text-slate-500 sm:text-xs">{label}</span>
-        <span className="mt-0.5 block text-lg font-semibold text-slate-900 sm:text-xl">
+        <span className="block text-[11px] leading-4 text-muted-foreground sm:text-xs">{label}</span>
+        <span className="mt-0.5 block text-lg font-semibold text-foreground sm:text-xl">
           {value}{" "}
           {suffix && (
-            <small className="text-[10px] font-normal text-slate-500 sm:text-xs">{suffix}</small>
+            <small className="text-[10px] font-normal text-muted-foreground sm:text-xs">{suffix}</small>
           )}
         </span>
       </span>
@@ -276,17 +288,17 @@ export function EducationDisciplineCatalog() {
 
   return (
     <Card className="min-w-0 overflow-hidden p-0">
-      <div className="border-b border-slate-100 p-4 sm:p-5">
+      <div className="border-b border-border p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="m-0 text-base font-semibold text-slate-900">
+            <h2 className="m-0 text-base font-semibold text-foreground">
               Дисциплины учебных планов
             </h2>
-            <p className="mb-0 mt-1 text-xs text-slate-500">
+            <p className="mb-0 mt-1 text-xs text-muted-foreground">
               Список связан с факультетом и курсом по зимнему перечню.
             </p>
           </div>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">
+          <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
             {visible.length} {disciplineCountTitle(visible.length)}
           </span>
         </div>
@@ -298,7 +310,7 @@ export function EducationDisciplineCatalog() {
               setCourse("all");
             }}
             aria-label="Фильтр дисциплин по факультету"
-            className="h-10 min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700"
+            className="h-10 min-w-0 rounded-lg border border-border bg-muted px-3 text-sm text-foreground"
           >
             <option value="all">Все факультеты</option>
             {facultyCodes.map((code) => (
@@ -311,7 +323,7 @@ export function EducationDisciplineCatalog() {
             value={course}
             onChange={(event) => setCourse(event.target.value)}
             aria-label="Фильтр дисциплин по курсу"
-            className="h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700"
+            className="h-10 rounded-lg border border-border bg-muted px-3 text-sm text-foreground"
           >
             <option value="all">Все курсы</option>
             {courses.map((value) => (
@@ -325,14 +337,14 @@ export function EducationDisciplineCatalog() {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Поиск дисциплины"
             aria-label="Поиск дисциплины"
-            className="h-10 min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
+            className="h-10 min-w-0 rounded-lg border border-border bg-muted px-3 text-sm text-foreground outline-none focus:border-blue-300 dark:focus:border-blue-800 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-800"
           />
         </div>
       </div>
       {visible.length ? (
         <div className="max-h-[420px] overflow-auto">
           <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="sticky top-0 bg-slate-50 text-xs text-slate-500">
+            <thead className="sticky top-0 bg-muted text-xs text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 font-medium">Факультет и программа</th>
                 <th className="px-3 py-3 font-medium">Курс · семестр</th>
@@ -343,24 +355,24 @@ export function EducationDisciplineCatalog() {
               {visible.map((entry, index) => (
                 <tr
                   key={`${entry.facultyCode}-${entry.course}-${entry.subject}-${index}`}
-                  className="border-t border-slate-100"
+                  className="border-t border-border"
                 >
-                  <td className="px-4 py-2.5 text-slate-600">
+                  <td className="px-4 py-2.5 text-muted-foreground">
                     {educationFacultyOptionLabels[entry.facultyCode] ??
                       educationFacultyLabels[entry.facultyCode] ??
                       "Факультет"}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">
+                  <td className="whitespace-nowrap px-3 py-2.5 text-muted-foreground">
                     {entry.course} курс · {entry.semester} семестр
                   </td>
-                  <td className="px-3 py-2.5 font-medium text-slate-800">{entry.subject}</td>
+                  <td className="px-3 py-2.5 font-medium text-foreground">{entry.subject}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       ) : (
-        <p className="m-0 p-5 text-sm text-slate-500">По выбранным фильтрам дисциплин нет.</p>
+        <p className="m-0 p-5 text-sm text-muted-foreground">По выбранным фильтрам дисциплин нет.</p>
       )}
     </Card>
   );

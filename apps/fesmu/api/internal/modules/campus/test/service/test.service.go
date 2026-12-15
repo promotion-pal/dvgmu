@@ -10,15 +10,15 @@ import (
 	"dvgmu/api/internal/modules/campus/test/domain/models"
 	"dvgmu/api/internal/modules/campus/test/storage"
 	"dvgmu/api/internal/modules/campus/test/utils"
-	fileentity "fesmu/contract/campus/file/entity"
-	fileenum "fesmu/contract/campus/file/enum"
+	fileentity "fesmu/contract/fesmu/campus/file/entity"
+	fileenum "fesmu/contract/fesmu/campus/file/enum"
 	enum "fesmu/contract/mdm/enum"
 )
 
 type MDM interface {
 	MDMCheckPermission(context.Context, int64, enum.UserPermission) error
 	MDMTeachingSectorIDs(context.Context, int64) ([]int64, error)
-	MDMStudentProfile(context.Context, int64) (groupCode string, facultyCode int32, course int32, err error)
+	MDMStudentProfiles(context.Context, int64) ([]models.StudentProfile, error)
 	MDMTargetStudent(context.Context, string) (models.StudentProfile, error)
 	MDMStudentProfileByRecordBook(context.Context, string) (models.StudentProfile, error)
 	MDMStudentGroupMembersList(context.Context, int64, int32, int32, []string, string) ([]models.StudentGroupMember, error)
@@ -131,7 +131,7 @@ func (s *TestService) Create(ctx context.Context, userID int64, input TestInput)
 			}
 		}
 	}
-	if err := s.validateQuestionImages(ctx, userID, test.Questions); err != nil {
+	if err := s.validateQuestionImages(ctx, userID, test.Questions, nil); err != nil {
 		return nil, err
 	}
 	now := time.Now().UTC()
@@ -217,7 +217,7 @@ func (s *TestService) Update(ctx context.Context, userID, testID int64, input Te
 			}
 		}
 	}
-	if err := s.validateQuestionImages(ctx, userID, test.Questions); err != nil {
+	if err := s.validateQuestionImages(ctx, userID, test.Questions, existing.Questions); err != nil {
 		return nil, err
 	}
 	test.ID = testID
@@ -320,7 +320,13 @@ func prepareTest(input TestInput) (*models.Test, error) {
 	return test, nil
 }
 
-func (s *TestService) validateQuestionImages(ctx context.Context, ownerID int64, questions []models.Question) error {
+func (s *TestService) validateQuestionImages(ctx context.Context, ownerID int64, questions, existing []models.Question) error {
+	linked := make(map[int64]bool)
+	for _, question := range existing {
+		for _, id := range question.ImageFileIDs {
+			linked[id] = true
+		}
+	}
 	ids := make([]int64, 0)
 	seen := make(map[int64]bool)
 	for _, question := range questions {
@@ -357,7 +363,7 @@ func (s *TestService) validateQuestionImages(ctx context.Context, ownerID int64,
 		return fmt.Errorf("%w: some test images are unavailable", utils.ErrInvalidTest)
 	}
 	for _, image := range images {
-		if image.OwnerUserID != ownerID {
+		if image.OwnerUserID != ownerID && !linked[image.FileID] {
 			return fmt.Errorf("%w: an image belongs to another user", utils.ErrInvalidTest)
 		}
 	}
@@ -365,18 +371,17 @@ func (s *TestService) validateQuestionImages(ctx context.Context, ownerID int64,
 }
 
 func (s *TestService) hydrateAttemptImages(ctx context.Context, attempt *models.Attempt) (*models.Attempt, error) {
-	if s.images == nil {
-		for i := range attempt.Session.Test.Questions {
-			if len(attempt.Session.Test.Questions[i].ImageFileIDs) > 0 {
-				return nil, fmt.Errorf("test image storage is not configured")
-			}
-		}
-		return attempt, nil
+	if err := s.hydrateQuestionImages(ctx, attempt.Session.Test.Questions); err != nil {
+		return nil, err
 	}
+	return attempt, nil
+}
+
+func (s *TestService) hydrateQuestionImages(ctx context.Context, questions []models.Question) error {
 	ids := make([]int64, 0)
 	seen := make(map[int64]bool)
-	for i := range attempt.Session.Test.Questions {
-		for _, id := range attempt.Session.Test.Questions[i].ImageFileIDs {
+	for i := range questions {
+		for _, id := range questions[i].ImageFileIDs {
 			if !seen[id] {
 				seen[id] = true
 				ids = append(ids, id)
@@ -384,28 +389,31 @@ func (s *TestService) hydrateAttemptImages(ctx context.Context, attempt *models.
 		}
 	}
 	if len(ids) == 0 {
-		return attempt, nil
+		return nil
+	}
+	if s.images == nil {
+		return fmt.Errorf("test image storage is not configured")
 	}
 	images, err := s.images.FetchTestImages(ctx, ids)
 	if err != nil {
-		return nil, fmt.Errorf("fetch test images from Files: %w", err)
+		return fmt.Errorf("fetch test images from Files: %w", err)
 	}
 	byID := make(map[int64]models.TestImage, len(images))
 	for _, image := range images {
 		byID[image.FileID] = image
 	}
-	for i := range attempt.Session.Test.Questions {
-		question := &attempt.Session.Test.Questions[i]
+	for i := range questions {
+		question := &questions[i]
 		question.Images = make([]models.TestImage, 0, len(question.ImageFileIDs))
 		for _, id := range question.ImageFileIDs {
 			image, ok := byID[id]
 			if !ok {
-				return nil, fmt.Errorf("test image %d was not returned by Files", id)
+				return fmt.Errorf("test image %d was not returned by Files", id)
 			}
 			question.Images = append(question.Images, image)
 		}
 	}
-	return attempt, nil
+	return nil
 }
 
 func validFaculty(code int32) bool {
@@ -442,6 +450,37 @@ func (s *TestService) Fetch(ctx context.Context, userID, testID int64) (*models.
 		return nil, err
 	}
 	if err := s.requireTestAccess(ctx, userID, test); err != nil {
+		return nil, err
+	}
+	return test, nil
+}
+
+func (s *TestService) testForEditor(ctx context.Context, userID, testID, sessionID int64) (*models.Test, error) {
+	if sessionID == 0 {
+		return s.Fetch(ctx, userID, testID)
+	}
+	if sessionID < 0 {
+		return nil, utils.ErrSessionNotFound
+	}
+	test, err := s.storage.SessionTestFetch(ctx, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.requireTestAccess(ctx, userID, test); err != nil {
+		return nil, err
+	}
+	if testID != 0 && testID != test.ID {
+		return nil, utils.ErrInvalidTest
+	}
+	return test, nil
+}
+
+func (s *TestService) FetchForEditor(ctx context.Context, userID, testID, sessionID int64) (*models.Test, error) {
+	test, err := s.testForEditor(ctx, userID, testID, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.hydrateQuestionImages(ctx, test.Questions); err != nil {
 		return nil, err
 	}
 	return test, nil
@@ -668,22 +707,15 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 	if sessionID <= 0 {
 		return nil, utils.ErrSessionNotFound
 	}
-	test, err := s.storage.SessionTestFetch(ctx, sessionID)
-	if err != nil {
-		return nil, err
-	}
-	if err := s.requireTestAccess(ctx, userID, test); err != nil {
-		return nil, err
-	}
-	test, err = s.storage.TestFetch(ctx, test.ID)
-	if err != nil {
-		return nil, err
-	}
-	isGiaVariant := test.Type == "exam" && test.ExamKind == "gia" && test.VariantSourceTestID > 0
 	existingSession, err := s.storage.SessionFetch(ctx, sessionID)
 	if err != nil {
 		return nil, err
 	}
+	test := &existingSession.Test
+	if err := s.requireTestAccess(ctx, userID, test); err != nil {
+		return nil, err
+	}
+	isGiaVariant := test.Type == "exam" && test.ExamKind == "gia" && test.VariantSourceTestID > 0
 	showResult := test.Type == "exam" && existingSession.ShowResult
 	if test.Type == "exam" && input.ShowResult != nil {
 		showResult = *input.ShowResult
@@ -751,15 +783,9 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 	return s.storage.SessionFetch(ctx, sessionID)
 }
 
-func (s *TestService) StudentLookupByRecordBook(ctx context.Context, userID, testID int64, recordBook string) (models.StudentProfile, error) {
-	if testID <= 0 {
-		return models.StudentProfile{}, utils.ErrInvalidTest
-	}
-	test, err := s.storage.TestFetch(ctx, testID)
+func (s *TestService) StudentLookupByRecordBook(ctx context.Context, userID, testID, sessionID int64, recordBook string) (models.StudentProfile, error) {
+	test, err := s.testForEditor(ctx, userID, testID, sessionID)
 	if err != nil {
-		return models.StudentProfile{}, err
-	}
-	if err := s.requireTestAccess(ctx, userID, test); err != nil {
 		return models.StudentProfile{}, err
 	}
 	return s.studentProfileForTest(ctx, test, recordBook)
@@ -915,11 +941,11 @@ func (s *TestService) SessionsList(ctx context.Context, userID int64, testType s
 }
 
 func (s *TestService) StudentSessionsList(ctx context.Context, userID int64) ([]models.StudentSession, error) {
-	groupCode, facultyCode, course, err := s.mdm.MDMStudentProfile(ctx, userID)
+	profiles, err := s.mdm.MDMStudentProfiles(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	return s.storage.StudentSessionsList(ctx, userID, groupCode, facultyCode, course)
+	return s.storage.StudentSessionsList(ctx, userID, profiles)
 }
 
 func (s *TestService) PublicStudentSessionsList(ctx context.Context, recordBook string) ([]models.StudentSession, models.StudentProfile, error) {
@@ -927,7 +953,7 @@ func (s *TestService) PublicStudentSessionsList(ctx context.Context, recordBook 
 	if err != nil {
 		return nil, models.StudentProfile{}, err
 	}
-	sessions, err := s.storage.StudentSessionsList(ctx, profile.UserID, profile.GroupCode, profile.FacultyCode, profile.Course)
+	sessions, err := s.storage.StudentSessionsList(ctx, profile.UserID, []models.StudentProfile{profile})
 	if err != nil {
 		return nil, models.StudentProfile{}, err
 	}
@@ -945,7 +971,7 @@ func (s *TestService) PublicAttemptStart(ctx context.Context, recordBook string,
 	if sessionID <= 0 {
 		return nil, utils.ErrSessionNotFound
 	}
-	attempt, err := s.storage.AttemptStart(ctx, sessionID, profile.UserID, profile.GroupCode, profile.FacultyCode, profile.Course, time.Now().UTC())
+	attempt, err := s.storage.AttemptStart(ctx, sessionID, profile.UserID, []models.StudentProfile{profile}, time.Now().UTC())
 	if err != nil {
 		return nil, err
 	}
@@ -960,7 +986,7 @@ func (s *TestService) PublicAttemptSubmit(ctx context.Context, recordBook string
 	if attemptID <= 0 {
 		return nil, utils.ErrAttemptNotFound
 	}
-	return s.AttemptSubmit(ctx, profile.UserID, attemptID, submitted, autoSubmitted)
+	return s.attemptSubmit(ctx, profile.UserID, attemptID, []models.StudentProfile{profile}, submitted, autoSubmitted)
 }
 
 func (s *TestService) studentAccessProfile(ctx context.Context, recordBook string) (models.StudentProfile, error) {
@@ -984,14 +1010,14 @@ func (s *TestService) AttemptStart(ctx context.Context, userID, sessionID int64,
 	if !rulesAccepted {
 		return nil, utils.ErrRulesNotAccepted
 	}
-	groupCode, facultyCode, course, err := s.mdm.MDMStudentProfile(ctx, userID)
+	profiles, err := s.mdm.MDMStudentProfiles(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 	if sessionID <= 0 {
 		return nil, utils.ErrSessionNotFound
 	}
-	attempt, err := s.storage.AttemptStart(ctx, sessionID, userID, groupCode, facultyCode, course, time.Now().UTC())
+	attempt, err := s.storage.AttemptStart(ctx, sessionID, userID, profiles, time.Now().UTC())
 	if err != nil {
 		return nil, err
 	}
@@ -999,14 +1025,22 @@ func (s *TestService) AttemptStart(ctx context.Context, userID, sessionID int64,
 }
 
 func (s *TestService) PublicAttemptAnswerSave(ctx context.Context, recordBook string, attemptID, questionID int64, optionIDs []int64) error {
-	profile, err := s.mdm.MDMStudentProfileByRecordBook(ctx, recordBook)
+	profile, err := s.studentAccessProfile(ctx, recordBook)
 	if err != nil {
 		return err
 	}
-	return s.AttemptAnswerSave(ctx, profile.UserID, attemptID, questionID, optionIDs)
+	return s.attemptAnswerSave(ctx, profile.UserID, attemptID, questionID, optionIDs, []models.StudentProfile{profile})
 }
 
 func (s *TestService) AttemptAnswerSave(ctx context.Context, userID, attemptID, questionID int64, optionIDs []int64) error {
+	profiles, err := s.mdm.MDMStudentProfiles(ctx, userID)
+	if err != nil {
+		return err
+	}
+	return s.attemptAnswerSave(ctx, userID, attemptID, questionID, optionIDs, profiles)
+}
+
+func (s *TestService) attemptAnswerSave(ctx context.Context, userID, attemptID, questionID int64, optionIDs []int64, profiles []models.StudentProfile) error {
 	if attemptID <= 0 || questionID <= 0 {
 		return utils.ErrInvalidAnswer
 	}
@@ -1063,25 +1097,28 @@ func (s *TestService) AttemptAnswerSave(ctx context.Context, userID, attemptID, 
 		}
 		answers = append(answers, models.Answer{QuestionID: questionID, OptionID: optionID})
 	}
-	return s.storage.SaveAttemptQuestionAnswers(ctx, attemptID, userID, questionID, answers)
+	return s.storage.SaveAttemptQuestionAnswers(ctx, attemptID, userID, questionID, answers, profiles)
 }
 
-func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64, _ []AnswerInput, autoSubmitted bool) (*models.Attempt, error) {
+func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64, submitted []AnswerInput, autoSubmitted bool) (*models.Attempt, error) {
+	profiles, err := s.mdm.MDMStudentProfiles(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	return s.attemptSubmit(ctx, userID, attemptID, profiles, submitted, autoSubmitted)
+}
+
+func (s *TestService) attemptSubmit(ctx context.Context, userID, attemptID int64, profiles []models.StudentProfile, submitted []AnswerInput, autoSubmitted bool) (*models.Attempt, error) {
 	if attemptID <= 0 {
 		return nil, utils.ErrAttemptNotFound
 	}
-	attempt, err := s.storage.AttemptFetch(ctx, attemptID)
-	if err != nil {
-		return nil, err
+	var answers []models.Answer
+	if !autoSubmitted {
+		for _, answer := range submitted {
+			answers = append(answers, models.Answer{QuestionID: answer.QuestionID, OptionID: answer.OptionID})
+		}
 	}
-	if attempt.UserID != userID {
-		return nil, utils.ErrPermissionDenied
-	}
-	completed, err := s.storage.CompleteAttempt(ctx, attemptID, userID, time.Now().UTC(), autoSubmitted)
-	if err != nil {
-		return nil, err
-	}
-	return s.hydrateAttemptImages(ctx, completed)
+	return s.storage.CompleteAttempt(ctx, attemptID, userID, profiles, answers, autoSubmitted)
 }
 
 func (s *TestService) SessionStatistics(ctx context.Context, userID, sessionID int64) (*models.SessionStatistics, int32, int32, float64, error) {
@@ -1127,18 +1164,11 @@ func (s *TestService) ApproveSessionResults(ctx context.Context, userID, session
 	if err := s.mdm.MDMCheckPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_RESULTS_APPROVE); err != nil {
 		return err
 	}
-	test, err := s.storage.SessionTestFetch(ctx, sessionID)
-	if err != nil {
-		return err
-	}
-	if test.Type != "exam" {
-		return utils.ErrInvalidTest
-	}
 	session, err := s.storage.SessionFetch(ctx, sessionID)
 	if err != nil {
 		return err
 	}
-	if !session.ShowResult {
+	if session.Test.Type != "exam" || !session.ShowResult {
 		return utils.ErrInvalidTest
 	}
 	return s.storage.ApproveSessionResults(ctx, sessionID)

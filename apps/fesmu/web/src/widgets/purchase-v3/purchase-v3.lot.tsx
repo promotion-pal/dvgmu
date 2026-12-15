@@ -696,7 +696,7 @@ const Documents: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l })
 
 /** While forming: the requests in the purchase, and the department's queue to add from. */
 const Composition: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l }) => {
-    const forming = l.status === PurchaseLotStatus.FORMING && Boolean(l.allowed?.edit);
+    const forming = l.status === PurchaseLotStatus.FORMING && Boolean(l.allowed?.remove);
     const inside = l.requestIds.map((id) => state.requestById(id)).filter((r) => r !== undefined);
     const queue = forming
         ? state.requests.filter(

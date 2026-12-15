@@ -374,6 +374,8 @@ message StudentCreateResponse {
 }
 
 message StudentFetchRequest {
+    int64 user_id = 1;
+    string record_book = 2;
 }
 
 // Данные учащегося вместе с его профилем пользователя — одним запросом,

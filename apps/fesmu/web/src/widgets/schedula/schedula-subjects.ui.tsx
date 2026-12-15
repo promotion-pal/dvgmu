@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useCan } from "@/features/access";
 import { CommonFilterSelect } from "@/shared/components/filter";
 import { CommonControlState } from "@/shared/components/state";
+import { TEACHING_DEPARTMENT_OPTIONS, teachingDepartmentChoices } from "@/shared/config/departments";
 import { PermissionSection } from "@/shared/config/permissions";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -54,7 +55,7 @@ export function SchedulaSubjects({ subjects, onSaved }: { subjects: Subject[]; o
     };
 
     if (editor && canEdit) return <SubjectForm key={editor === "new" ? "new" : `edit-${editor.id}`} subject={editor === "new" ? undefined : editor}
-        defaultDepartment={Number(department) || undefined} busy={busy} setBusy={setBusy}
+        defaultDepartment={TEACHING_DEPARTMENT_OPTIONS.find(d => d.value === Number(department))?.value} busy={busy} setBusy={setBusy}
         onClose={() => setEditor(undefined)} onSaved={() => { setEditor(undefined); onSaved(); }} />;
     if (importing && canEdit) return <SchedulaSubjectImport subjects={subjects} onSaved={onSaved} onClose={() => setImporting(false)} />;
 
@@ -155,7 +156,7 @@ function SubjectForm({ subject, defaultDepartment, busy, setBusy, onClose, onSav
         <h2 id="schedula-subject-title" className="text-lg font-semibold">{subject ? "Изменить дисциплину" : "Новая дисциплина"}</h2>
         <fieldset disabled={busy} className="grid min-w-0 gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2">
             <label className="grid min-w-0 gap-1 text-sm font-medium">Название<Input ref={nameRef} name="name" defaultValue={subject?.name} required /></label>
-            <SchedulaSelect label="Кафедра" name="department" options={departments} value={department} onChange={setDepartment}
+            <SchedulaSelect label="Кафедра" name="department" options={teachingDepartmentChoices(subject?.departmentId)} value={department} onChange={setDepartment}
                 required disabled={busy} placeholder="Выберите кафедру" />
             {subject && !!department && department !== subject.departmentId && <p role="status" className="text-sm text-muted-foreground sm:col-span-2">
                 Все занятия дисциплины, включая прошедшие опубликованные пары, вернутся в черновики новой кафедры. Преподавателей и аудитории потребуется назначить заново.

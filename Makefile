@@ -18,6 +18,15 @@ proto-check: proto
 		|| { git status --short -- $(GENERATED); echo "сгенерированный код отстал от схем — make proto и закоммитить" >&2; exit 1; }
 	@echo "сгенерированный код совпадает со схемами"
 
+.PHONY: test-seed test-seed-down
+
+test-seed:
+	@node --test dev/test-seed/people.test.mjs
+	@node dev/test-seed/run.mjs
+
+test-seed-down:
+	@node dev/test-seed/run.mjs down
+
 .PHONY: dev-up dev-seed dev-seed-students dev-down dev-logs dev-import
 
 dev-up:
@@ -150,4 +159,4 @@ tasks-migrate-lint:
 	@cd services/tasks && atlas migrate lint --env gorm --latest 1
 
 tasks-migrate-status:
-	@cd services/tasks && atlas migrate status --env gorm
+	@$(TASKS_COMPOSE) exec -T dvgmu_tasks_db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c "SELECT version_id, is_applied, tstamp FROM goose_db_version ORDER BY id"'

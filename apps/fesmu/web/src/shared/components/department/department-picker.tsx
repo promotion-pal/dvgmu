@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { FC, ReactNode } from "react";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import type { UserEmployeeDepartment } from "@fesmu/contract/mdm/enum/user.enum_pb";
-import { DEPARTMENT_LABEL, DEPARTMENT_OPTIONS } from "@/shared/config/departments";
+import { DEPARTMENT_FILTER_OPTIONS, departmentOptionLabel } from "@/shared/config/departments";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -14,12 +14,13 @@ const DepartmentList: FC<{
     isSelected: (d: UserEmployeeDepartment) => boolean;
     onPick: (d: UserEmployeeDepartment) => void;
     top?: ReactNode;
-}> = ({ isSelected, onPick, top }) => {
+    filter?: boolean;
+}> = ({ isSelected, onPick, top, filter }) => {
     const [query, setQuery] = useState("");
-    const options = useMemo(() => {
-        const q = query.trim().toLowerCase();
-        return q ? DEPARTMENT_OPTIONS.filter((o) => o.label.toLowerCase().includes(q)) : DEPARTMENT_OPTIONS;
-    }, [query]);
+    const q = query.trim().toLowerCase();
+    const options = DEPARTMENT_FILTER_OPTIONS.filter(o =>
+        (filter || !o.legacy || isSelected(o.value)) &&
+        (o.label.toLowerCase().includes(q) || String(o.value).includes(q)));
 
     return (
         <div className="flex flex-col gap-2">
@@ -64,7 +65,7 @@ export const DepartmentMultiPicker: FC<DepartmentMultiPickerProps> = ({ value, o
     const toggle = (d: UserEmployeeDepartment) =>
         onChange(value.includes(d) ? value.filter((x) => x !== d) : [...value, d].sort((a, b) => a - b));
     const summary =
-        value.length === 0 ? placeholder : value.length === 1 ? DEPARTMENT_LABEL[value[0]] : `${value.length} подразделения`;
+        value.length === 0 ? placeholder : value.length === 1 ? departmentOptionLabel(value[0]) : `${value.length} подразделения`;
 
     return (
         <Popover>
@@ -74,7 +75,7 @@ export const DepartmentMultiPicker: FC<DepartmentMultiPickerProps> = ({ value, o
                     variant="ghost"
                     size="sm"
                     disabled={disabled}
-                    title={value.map((d) => DEPARTMENT_LABEL[d]).join("\n")}
+                    title={value.map(departmentOptionLabel).join("\n")}
                     className={cn("h-auto min-h-8 max-w-64 justify-between gap-1 px-2 py-1 text-left font-normal", className)}
                 >
                     <span className={cn("line-clamp-2 whitespace-normal", value.length === 0 && "text-muted-foreground")}>{summary}</span>
@@ -110,7 +111,7 @@ export const DepartmentFilter: FC<DepartmentFilterProps> = ({ value, onChange, w
         setOpen(false);
     };
     const label =
-        value === "all" ? (withAll ? "Все подразделения" : "Выберите подразделение") : value === "none" ? "Без подразделения" : DEPARTMENT_LABEL[value];
+        value === "all" ? (withAll ? "Все подразделения" : "Выберите подразделение") : value === "none" ? "Без подразделения" : departmentOptionLabel(value);
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -122,6 +123,7 @@ export const DepartmentFilter: FC<DepartmentFilterProps> = ({ value, onChange, w
             </PopoverTrigger>
             <PopoverContent align="start" className="w-96 max-w-[calc(100vw-2rem)]">
                 <DepartmentList
+                    filter={withAll}
                     isSelected={(d) => value === d}
                     onPick={pick}
                     top={

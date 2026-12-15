@@ -6,7 +6,7 @@ import type { Change, Event, Issue } from "@fesmu/contract/schedula/entity/sched
 import { ChangeStage, ChangeStatus, ChangeType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { ChangeQueueFetchResponse } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
-import { DEPARTMENT_OPTIONS } from "@/shared/config/departments";
+import { DEPARTMENT_FILTER_OPTIONS } from "@/shared/config/departments";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
@@ -101,7 +101,7 @@ export function SchedulaChangeCard({ change, names, readOnly, onChanged }: {
         ? change.reviewStep < change.reviewRoute.length
         : change.stage === ChangeStage.DEPARTMENT || change.stage === ChangeStage.DEANERY;
     const slot = change.type === ChangeType.SLOT;
-    const departmentName = DEPARTMENT_OPTIONS.find(d => d.value === change.requestingDepartmentId)?.label ?? "Кафедра";
+    const departmentName = DEPARTMENT_FILTER_OPTIONS.find(d => d.value === change.requestingDepartmentId)?.label ?? "Кафедра";
     const decide = async (approve: boolean) => {
         setBusy(true);
         setIssues([]);

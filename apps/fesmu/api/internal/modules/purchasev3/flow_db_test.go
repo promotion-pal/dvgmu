@@ -10,16 +10,17 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
+	"dvgmu/api/internal/auth"
+	"dvgmu/api/internal/modules/purchase"
 	entity "fesmu/contract/fesmu/entity/v3"
 	enum "fesmu/contract/fesmu/enum/v3"
 	pb "fesmu/contract/fesmu/service/v3"
-	"dvgmu/api/internal/auth"
-	"dvgmu/api/internal/modules/purchase"
 )
 
 // The whole route against a real purchase_db with migrations applied (its
@@ -96,6 +97,15 @@ func TestFlowAgainstDatabase(t *testing.T) {
 
 	lotID, err := s.LotCreate(ithead, []int64{id}, "Ноутбуки", "", 0)
 	must(err)
+	if err := s.LotRequests(other, lotID, nil, []int64{id}); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("full editing alone must not change the lot composition: %v", err)
+	}
+	if err := s.LotDisband(other, lotID, ""); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("full editing alone must not disband a lot: %v", err)
+	}
+	if err := s.LotMove(other, lotID, moveForward, "", "itexec"); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("full editing alone must not sign off the department's stage: %v", err)
+	}
 	must(s.LotMove(ithead, lotID, moveForward, "", "itexec"))
 	must(s.LotUpdate(itexec, &pb.PurchaseLotUpdateRequest{Id: lotID, Patch: &pb.PurchaseLotUpdateRequest_Content{
 		Content: &pb.PurchaseLotContentPatch{Title: "Ноутбуки", Quantity: 2, Specification: "14\", 16 ГБ, SSD 512 ГБ"}}}))
@@ -171,6 +181,9 @@ func TestFlowAgainstDatabase(t *testing.T) {
 	if l.Status != lotCompleted || l.CompletedAt == nil || !slices.Equal(l.InventoryNumbers, []string{"ИН-001", "ИН-002"}) {
 		t.Errorf("purchase ended %s, inventory %v", l.Status, l.InventoryNumbers)
 	}
+	if l.Title != "Ноутбуки" || l.Quantity != 2 || l.Okpd2 != "26.20.11.110" || l.TechSpec != "Техническое задание" {
+		t.Errorf("technical update changed approved content: %q, %v, %q, %q", l.Title, l.Quantity, l.Okpd2, l.TechSpec)
+	}
 	if l.TotalAmount != 195_000_00 || l.Nmck != 200_000_00 {
 		t.Errorf("amount %d, НМЦК %d", l.TotalAmount, l.Nmck)
 	}
@@ -180,14 +193,27 @@ func TestFlowAgainstDatabase(t *testing.T) {
 	if len(ov.Requests[0].GetAllowed().GetMoves()) != 0 {
 		t.Error("vice-rector may still move the request")
 	}
-	if ov, err := s.Overview(other, 0, false); err != nil || len(ov.Lots) != 0 || len(ov.Requests) != 0 {
-		t.Errorf("head of another department sees %d/%d (%v)", len(ov.Requests), len(ov.Lots), err)
+	for _, ctx := range []context.Context{other, as("nobody")} {
+		view, err := s.Overview(ctx, 0, false)
+		must(err)
+		if len(view.Lots) != 1 || view.Lots[0].Id != lotID || len(view.Requests) != 1 || view.Requests[0].Id != id ||
+			len(view.Protocols) != 0 || !slices.Contains(view.Me.Permissions, permLotFullEdit) {
+			t.Fatal("signed-in users must see the purchase and its request, but not the protocol")
+		}
+		if allowed := view.Lots[0].GetAllowed(); !allowed.GetEdit() || allowed.GetMine() || allowed.GetRemove() || len(allowed.GetMoves()) != 0 {
+			t.Errorf("completed purchase: %v", allowed)
+		}
+		q, err := s.QuotationFile(ctx, l.Quotations[0].Id)
+		must(err)
+		if string(q.FileContent) != "pdf" {
+			t.Error("wrong offer for a signed-in user")
+		}
 	}
-	if _, err := s.Overview(as("nobody"), 0, false); !errors.Is(err, ErrForbidden) {
-		t.Errorf("a user without rights opened purchases: %v", err)
+	if _, err := s.Overview(context.Background(), 0, false); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Errorf("unsigned user opened purchases: %v", err)
 	}
-	if _, err := s.QuotationFile(other, l.Quotations[0].Id); !errors.Is(err, ErrNotFound) {
-		t.Errorf("an outsider downloaded an offer: %v", err)
+	if _, err := s.QuotationFile(context.Background(), l.Quotations[0].Id); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Errorf("unsigned user downloaded an offer: %v", err)
 	}
 	if q, err := s.QuotationFile(vr, l.Quotations[0].Id); err != nil || string(q.FileContent) != "pdf" {
 		t.Errorf("vice-rector could not download the offer: %v", err)
@@ -239,4 +265,14 @@ func TestFlowAgainstDatabase(t *testing.T) {
 		t.Fatalf("a head picked a direction: %v", err)
 	}
 	must(s.RequestMove(admin, ahu, moveForward, "", 0, direction))
+
+	editor := as("nobody")
+	must(s.LotStatusSet(editor, &pb.PurchaseLotStatusSetRequest{
+		Id: lotID, Status: lotReserved, ItemType: l.ItemType, PlanType: l.PlanType, PlanYear: l.PlanYear,
+	}))
+	view, err := s.Overview(editor, 0, false)
+	must(err)
+	if len(view.Lots) != 1 || view.Lots[0].Status != lotReserved || view.Lots[0].GetAllowed().GetMine() {
+		t.Error("direct status editing must stay available without assigning a task")
+	}
 }

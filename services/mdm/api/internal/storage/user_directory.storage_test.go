@@ -106,3 +106,52 @@ func TestStudentProfilePostgresIncludesInactiveAccountWithoutManualRole(t *testi
 		t.Fatalf("student without login access was hidden: %v", page)
 	}
 }
+
+func TestUserDirectoryCourseMatchesProfileAndFacets(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	dir := UserDirectoryStorageNew(db)
+	year := (time.Now().Year() - 1) % 100
+	user := &models.User{FirstName: "Test", LastName: "Reenrolled", Email: "reenrolled@example.test"}
+	if err := db.Create(user).Error; err != nil {
+		t.Fatal(err)
+	}
+	for i, tc := range []struct {
+		group  string
+		want   int32
+		status enum.UserStudentStatus
+	}{
+		{" 11601 ", 6, enum.UserStudentStatus_USER_STUDENT_STATUS_STUDYING},
+		{"\t11602\u00a0", 6, enum.UserStudentStatus_USER_STUDENT_STATUS_STUDYING},
+		{"3А", 3, enum.UserStudentStatus_USER_STUDENT_STATUS_RESTORED},
+		{"10701", 2, enum.UserStudentStatus_USER_STUDENT_STATUS_GRADUATED},
+	} {
+		st := &models.Student{UserID: user.ID, Group: tc.group, RecordBook: fmt.Sprintf("11%02d%03d", year, i+1), Status: tc.status}
+		if err := db.Create(st).Error; err != nil {
+			t.Fatal(err)
+		}
+		page, err := dir.UserDirectoryFetch(ctx, &pb.UserDirectoryFetchRequest{ProfileKind: "student", RecordBook: st.RecordBook, StudentGroup: strings.TrimSpace(tc.group), Course: tc.want, Limit: 1, IncludeFacets: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(page.Users) != 1 || len(page.Users[0].Students) != 1 || page.Users[0].Students[0].Course != tc.want || page.Users[0].Students[0].Group != strings.TrimSpace(tc.group) {
+			t.Fatalf("group %q, want course %d: %v", tc.group, tc.want, page)
+		}
+		found := false
+		for _, f := range page.StudentFacets {
+			if f.Group == strings.TrimSpace(tc.group) && f.Course == tc.want && f.FacultyCode == 11 && f.FacultyName != "" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("group %q missing from facets: %v", tc.group, page.StudentFacets)
+		}
+	}
+	profile, err := UserStorageNew(db).UserByID(ctx, user.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st := profile.ToFullProto().Student; st.GetGroup() != "3А" || st.GetCourse() != 3 {
+		t.Fatalf("expected latest active enrollment: %v", st)
+	}
+}

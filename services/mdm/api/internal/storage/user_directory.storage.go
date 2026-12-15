@@ -27,10 +27,20 @@ func UserDirectoryStorageNew(db *gorm.DB) *UserDirectoryStorage { return &UserDi
 
 // The same derivation as Student.ParseCourse/ParseRecordBookCode, evaluated in
 // SQL before pagination. Invalid record books never get cast to numbers.
-const directoryFaculty = `CASE WHEN btrim(students.record_book) ~ '^[0-9]{7}$' THEN substring(btrim(students.record_book),1,2)::int ELSE 0 END`
+const (
+	// strings.TrimSpace also removes tabs and non-breaking spaces from imported data.
+	directorySpaces  = "\t\n\v\f\r \u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
+	directoryBook    = "btrim(students.record_book, '" + directorySpaces + "')"
+	directoryGroup   = `btrim(students."group", '` + directorySpaces + `')`
+	directoryFaculty = `CASE WHEN ` + directoryBook + ` ~ '^[0-9]{7}$' THEN substring(` + directoryBook + `,1,2)::int ELSE 0 END`
+)
 
 func directoryCourse() string {
-	return `CASE WHEN btrim(students.record_book) ~ '^[0-9]{7}$' THEN LEAST(6,GREATEST(1,` + time.Now().Format("2006") + `-(2000+substring(btrim(students.record_book),3,2)::int)+1)) ELSE 0 END`
+	return `CASE
+		WHEN ` + directoryGroup + ` ~ '^[0-9]{2}[1-6][0-9]{2}$' THEN substring(` + directoryGroup + `,3,1)::int
+		WHEN ` + directoryGroup + ` !~ '^[0-9]{5}$' AND ` + directoryGroup + ` ~ '^[1-6]' THEN left(` + directoryGroup + `,1)::int
+		WHEN ` + directoryBook + ` ~ '^[0-9]{7}$' THEN LEAST(6,GREATEST(1,` + time.Now().Format("2006") + `-(2000+substring(` + directoryBook + `,3,2)::int)+1))
+		ELSE 0 END`
 }
 func directoryStudents(q *pb.UserDirectoryFetchRequest, db *gorm.DB) *gorm.DB {
 	if q.ActiveStudentsOnly {
@@ -43,10 +53,10 @@ func directoryStudents(q *pb.UserDirectoryFetchRequest, db *gorm.DB) *gorm.DB {
 		db = db.Where(directoryCourse()+" = ?", q.Course)
 	}
 	if q.StudentGroup != "" {
-		db = db.Where(`lower(btrim(students."group")) = lower(?)`, q.StudentGroup)
+		db = db.Where("lower("+directoryGroup+") = lower(?)", q.StudentGroup)
 	}
 	if q.RecordBook != "" {
-		db = db.Where("btrim(students.record_book) = ?", q.RecordBook)
+		db = db.Where(directoryBook+" = ?", q.RecordBook)
 	}
 	if q.StudentStatus != 0 {
 		db = db.Where("students.status = ?", q.StudentStatus)
@@ -110,7 +120,7 @@ func (s *UserDirectoryStorage) UserDirectoryFetch(ctx context.Context, q *pb.Use
 			faculty, _, _ := st.ParseRecordBookCode()
 			course, _ := st.ParseCourse()
 			facultyName, _ := st.ParseFaculty()
-			entry.Students = append(entry.Students, &pb.UserDirectoryStudent{FacultyCode: int32(faculty), Course: int32(course), Group: st.Group, Status: st.Status, FacultyName: facultyName})
+			entry.Students = append(entry.Students, &pb.UserDirectoryStudent{FacultyCode: int32(faculty), Course: int32(course), Group: strings.TrimSpace(st.Group), Status: st.Status, FacultyName: facultyName})
 		}
 		for _, e := range u.Employees {
 			entry.Employees = append(entry.Employees, &pb.UserDirectoryEmployee{Department: e.Department, Position: u.Position})
@@ -136,9 +146,9 @@ func (s *UserDirectoryStorage) UserDirectoryFetch(ctx context.Context, q *pb.Use
 			Group               string
 			Count               int32
 		}
-		query := s.db.WithContext(ctx).Table("students").Select(directoryFaculty+" AS faculty_code,"+directoryCourse()+` AS course, btrim(students."group") AS "group",count(DISTINCT students.user_id) AS count`).Where("students.user_id IN (?)", ids)
+		query := s.db.WithContext(ctx).Table("students").Select(directoryFaculty+" AS faculty_code,"+directoryCourse()+` AS course, `+directoryGroup+` AS "group",count(DISTINCT students.user_id) AS count`).Where("students.user_id IN (?)", ids)
 		query = directoryStudents(f, query)
-		if err := query.Group(`faculty_code,course,btrim(students."group")`).Order(`faculty_code,course,btrim(students."group")`).Scan(&rows).Error; err != nil {
+		if err := query.Group("faculty_code,course," + directoryGroup).Order("faculty_code,course," + directoryGroup).Scan(&rows).Error; err != nil {
 			return nil, err
 		}
 		for _, row := range rows {

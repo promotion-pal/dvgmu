@@ -1,6 +1,7 @@
 package campus
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -15,7 +16,7 @@ import (
 	"dvgmu/api/internal/modules/campus/identity"
 	"dvgmu/api/internal/modules/campus/test/domain/models"
 	tu "dvgmu/api/internal/modules/campus/test/utils"
-	p "fesmu/contract/campus/portal"
+	p "fesmu/contract/fesmu/campus/portal"
 	e "fesmu/contract/mdm/entity"
 	en "fesmu/contract/mdm/enum"
 	mdm "fesmu/contract/mdm/service"
@@ -107,14 +108,26 @@ func name(u *e.User) string {
 	return strings.TrimSpace(u.LastName + " " + u.FirstName + " " + u.GetPatronymic())
 }
 
+func activeStudent(s *e.Student) bool {
+	return s.GetStatus() == en.UserStudentStatus_USER_STUDENT_STATUS_STUDYING || s.GetStatus() == en.UserStudentStatus_USER_STUDENT_STATUS_RESTORED
+}
+
+func activeRank(s *e.Student) int {
+	if activeStudent(s) {
+		return 1
+	}
+	return 0
+}
+
 func student(s *e.Student) *e.Student {
 	if s == nil {
 		return nil
 	}
-	f := faculty.FromRecordBook(s.RecordBook)
+	book := strings.TrimSpace(s.RecordBook)
+	f := faculty.ProgramFromRecordBook(book)
 	var year int
-	if len(s.RecordBook) == 7 && strings.Trim(s.RecordBook, "0123456789") == "" {
-		if n, err := strconv.Atoi(s.RecordBook); err == nil {
+	if len(book) == 7 && strings.Trim(book, "0123456789") == "" {
+		if n, err := strconv.Atoi(book); err == nil {
 			year = 2000 + n/1000%100
 		}
 	}
@@ -132,7 +145,7 @@ func student(s *e.Student) *e.Student {
 	if label == "" {
 		label = s.Faculty
 	}
-	return &e.Student{Id: s.Id, UserId: s.UserId, Group: s.Group, RecordBook: s.RecordBook, Status: en.UserStudentStatus(s.Status), EducationForm: en.UserStudentEducationForm(s.EducationForm), FacultyCode: en.UserStudentFaculty(f), Faculty: label, Course: course, AdmissionYear: int32(year)}
+	return &e.Student{Id: s.Id, UserId: s.UserId, Group: strings.TrimSpace(s.Group), RecordBook: book, Status: s.Status, EducationForm: s.EducationForm, FacultyCode: en.UserStudentFaculty(f), Faculty: label, Course: course, AdmissionYear: int32(year)}
 }
 
 func (m *Module) profile(ctx context.Context, id int64) (*e.UserFull, error) {
@@ -144,28 +157,52 @@ func (m *Module) profile(ctx context.Context, id int64) (*e.UserFull, error) {
 	if id <= 0 || f.GetUser().GetId() != id {
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("нет пользователя"))
 	}
-	return &e.UserFull{User: person(f.User), Student: student(f.Student)}, nil
+	profile := &e.UserFull{User: person(f.User)}
+	if activeStudent(f.Student) && f.Student.UserId == id {
+		profile.Student = student(f.Student)
+	}
+	return profile, nil
 }
 
 func (m *Module) search(ctx context.Context, q *p.StudentsRequest) ([]*e.UserFull, error) {
-	r, err := m.mdm.StudentFetch(ctx, connect.NewRequest(&mdm.StudentFetchRequest{}))
+	return m.enrollments(ctx, q, nil, "", nil)
+}
+
+func (m *Module) enrollments(ctx context.Context, q *p.StudentsRequest, owner *e.User, book string, residents map[int64]bool) ([]*e.UserFull, error) {
+	r, err := m.mdm.StudentFetch(ctx, connect.NewRequest(&mdm.StudentFetchRequest{UserId: owner.GetId(), RecordBook: book}))
 	if err != nil {
 		return nil, err
 	}
 	var out []*e.UserFull
+	query := strings.ToLower(strings.TrimSpace(q.Query))
 	for _, v := range r.Msg.Students {
-		s := student(v.Student)
-		if s == nil || s.Status != en.UserStudentStatus_USER_STUDENT_STATUS_STUDYING || s.UserId <= 0 || s.UserId != v.User.GetId() {
+		if v.GetStudent().GetUserId() <= 0 || (!activeStudent(v.Student) && !residents[v.Student.UserId]) || v.Student.UserId != v.User.GetId() {
 			continue
 		}
+		if owner != nil && (v.User.Id != owner.Id || v.User.Uuid != owner.Uuid) {
+			continue
+		}
+		if book != "" && strings.TrimSpace(v.Student.RecordBook) != book {
+			continue
+		}
+		s := student(v.Student)
 		if q.Faculty != 0 && int32(s.FacultyCode) != q.Faculty || q.Course != 0 && int32(s.Course) != q.Course || len(q.Groups) > 0 && !slices.Contains(q.Groups, s.Group) {
 			continue
 		}
 		u := person(v.User)
-		if strings.Contains(strings.ToLower(name(u)+" "+s.Group+" "+s.RecordBook), strings.ToLower(strings.TrimSpace(q.Query))) {
+		if query == "" || strings.Contains(strings.ToLower(name(u)+" "+s.Group+" "+s.RecordBook), query) {
 			out = append(out, &e.UserFull{User: u, Student: s})
 		}
 	}
+	slices.SortFunc(out, func(a, b *e.UserFull) int {
+		return cmp.Or(
+			cmp.Compare(a.User.LastName, b.User.LastName),
+			cmp.Compare(a.User.FirstName, b.User.FirstName),
+			cmp.Compare(a.User.Id, b.User.Id),
+			cmp.Compare(activeRank(b.Student), activeRank(a.Student)),
+			cmp.Compare(b.Student.Id, a.Student.Id),
+		)
+	})
 	return out, nil
 }
 
@@ -189,54 +226,76 @@ func (m *Module) MDMStudentGroupMembersList(ctx context.Context, id int64, f, c 
 		return nil, err
 	}
 	var out []models.StudentGroupMember
+	seen := make(map[int64]bool)
 	for _, v := range a {
+		if seen[v.User.Id] {
+			continue
+		}
+		seen[v.User.Id] = true
 		out = append(out, models.StudentGroupMember{UserID: v.User.Id, FullName: name(v.User), GroupCode: v.Student.Group, RecordBook: v.Student.RecordBook})
 	}
 	return out, nil
 }
 
-func (m *Module) MDMStudentProfile(ctx context.Context, id int64) (string, int32, int32, error) {
-	v, err := m.profile(ctx, id)
+func (m *Module) MDMStudentProfiles(ctx context.Context, id int64) ([]models.StudentProfile, error) {
+	actor, err := identity.ID(ctx)
 	if err != nil {
-		return "", 0, 0, err
+		return nil, err
 	}
-	s := v.Student
-	if s == nil || s.Status != en.UserStudentStatus_USER_STUDENT_STATUS_STUDYING {
-		return "", 0, 0, tu.ErrStudentProfileRequired
+	if actor != id {
+		return nil, tu.ErrPermissionDenied
 	}
-	return s.Group, int32(s.FacultyCode), int32(s.Course), nil
+	rows, err := m.enrollments(ctx, &p.StudentsRequest{}, identity.Profile(ctx).User, "", nil)
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return nil, tu.ErrStudentProfileRequired
+	}
+	profiles := make([]models.StudentProfile, 0, len(rows))
+	for _, row := range rows {
+		profiles = append(profiles, studentDetails(row))
+	}
+	return profiles, nil
 }
 
 // A record book number never authenticates another student on the portal.
 func (m *Module) MDMStudentProfileByRecordBook(ctx context.Context, book string) (models.StudentProfile, error) {
-	id, err := identity.ID(ctx)
-	if err != nil {
+	if _, err := identity.ID(ctx); err != nil {
 		return models.StudentProfile{}, err
 	}
-	v, err := m.profile(ctx, id)
-	if err != nil {
-		return models.StudentProfile{}, err
-	}
-	s := v.Student
-	if s == nil || s.Status != en.UserStudentStatus_USER_STUDENT_STATUS_STUDYING || s.RecordBook != book || book == "" {
-		return models.StudentProfile{}, tu.ErrStudentProfileRequired
-	}
-	return studentDetails(v), nil
+	return m.studentByBook(ctx, identity.Profile(ctx).User, book)
 }
 
 // Only the manager's assignment flow may look up another student's record.
 func (m *Module) MDMTargetStudent(ctx context.Context, book string) (models.StudentProfile, error) {
-	if !can(ctx, "test.manage", "test.current_manage", "test.exam_manage") || len(book) != 7 {
+	if !can(ctx, "test.manage", "test.current_manage", "test.exam_manage") {
 		return models.StudentProfile{}, tu.ErrPermissionDenied
 	}
-	matches, err := m.search(ctx, &p.StudentsRequest{Query: book})
+	return m.studentByBook(ctx, nil, book)
+}
+
+func (m *Module) studentByBook(ctx context.Context, owner *e.User, book string) (models.StudentProfile, error) {
+	row, err := m.enrollmentByBook(ctx, owner, book)
 	if err != nil {
 		return models.StudentProfile{}, err
 	}
-	if len(matches) != 1 || matches[0].Student.RecordBook != book {
+	if row == nil {
 		return models.StudentProfile{}, tu.ErrStudentProfileRequired
 	}
-	return studentDetails(matches[0]), nil
+	return studentDetails(row), nil
+}
+
+func (m *Module) enrollmentByBook(ctx context.Context, owner *e.User, book string) (*e.UserFull, error) {
+	book = strings.TrimSpace(book)
+	if len(book) != 7 || strings.Trim(book, "0123456789") != "" {
+		return nil, nil
+	}
+	matches, err := m.enrollments(ctx, &p.StudentsRequest{}, owner, book, nil)
+	if err != nil || len(matches) != 1 {
+		return nil, err
+	}
+	return matches[0], nil
 }
 
 func studentDetails(v *e.UserFull) models.StudentProfile {

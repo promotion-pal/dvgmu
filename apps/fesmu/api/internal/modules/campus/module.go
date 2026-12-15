@@ -21,10 +21,11 @@ import (
 	tg "dvgmu/api/internal/modules/campus/test/grpc"
 	ts "dvgmu/api/internal/modules/campus/test/service"
 	tr "dvgmu/api/internal/modules/campus/test/storage"
-	cc "fesmu/contract/campus/control/service/serviceconnect"
-	dc "fesmu/contract/campus/dormitory/service/serviceconnect"
-	pc "fesmu/contract/campus/portal/portalconnect"
-	tc "fesmu/contract/campus/test/service/serviceconnect"
+	cc "fesmu/contract/fesmu/campus/control/service/serviceconnect"
+	dc "fesmu/contract/fesmu/campus/dormitory/service/serviceconnect"
+	pc "fesmu/contract/fesmu/campus/portal/portalconnect"
+	tc "fesmu/contract/fesmu/campus/test/service/serviceconnect"
+	en "fesmu/contract/mdm/enum"
 	mdm "fesmu/contract/mdm/service"
 	mc "fesmu/contract/mdm/service/serviceconnect"
 )
@@ -55,6 +56,10 @@ func services() []string {
 
 func (m *Module) resolve(next connect.UnaryFunc) connect.UnaryFunc {
 	return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+		switch req.Spec().Procedure {
+		case cc.ContentServicePublicContentListProcedure, cc.ContentServicePublicContentFetchBySlugProcedure:
+			return next(ctx, req)
+		}
 		u, ok := auth.UserFromContext(ctx)
 		if !ok || u.UUID == "" {
 			return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("требуется вход"))
@@ -65,6 +70,9 @@ func (m *Module) resolve(next connect.UnaryFunc) connect.UnaryFunc {
 		r, e := m.mdm.UserFetchByUUID(ctx, connect.NewRequest(&mdm.UserFetchByUUIDRequest{Uuid: u.UUID}))
 		if e != nil {
 			return nil, e
+		}
+		if r.Msg.GetUser().GetStatus() != en.UserStatus_USER_STATUS_ACTIVE {
+			return nil, denied
 		}
 		if strings.HasPrefix(req.Spec().Procedure, "/"+dc.DormitoryServiceName+"/") && !can(ctx, "dormitory.view", "dormitory.manage", "dormitory.edit", "dormitory.generate_docs", "dormitory.register") {
 			return nil, denied
@@ -81,8 +89,8 @@ func (m *Module) resolve(next connect.UnaryFunc) connect.UnaryFunc {
 }
 
 func (m *Module) Mount(mux *http.ServeMux, opts ...connect.HandlerOption) []string {
-	mux.Handle(cc.NewContentServiceHandler(cg.NewContentController(cs.NewContentService(cr.NewContentStorage(m.db))), opts...))
 	opts = append(opts, connect.WithInterceptors(connect.UnaryInterceptorFunc(m.resolve)))
+	mux.Handle(cc.NewContentServiceHandler(cg.NewContentController(cs.NewContentService(cr.NewContentStorage(m.db))), opts...))
 	dorm := dg.NewRegistrationController(ds.NewRegistrationService(dr.NewRegistrationStorage(m.db)), m, m)
 	tests := tg.NewTestController(ts.NewTestService(tr.NewTestStorage(m.db), m, m))
 	mux.Handle(dc.NewDormitoryServiceHandler(dorm, opts...))

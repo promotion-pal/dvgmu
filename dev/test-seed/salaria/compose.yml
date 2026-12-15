@@ -1,0 +1,57 @@
+services:
+  salaria-db:
+    build: { context: .., dockerfile: dev/salaria/Dockerfile, target: database }
+    command: [postgres, -c, log_error_verbosity=terse, -c, log_min_error_statement=panic]
+    environment:
+      POSTGRES_DB: fesmu_salaria
+      POSTGRES_PASSWORD: local-salaria
+    volumes:
+      - salaria-pgdata:/var/lib/postgresql/data
+      - ./test-seed/salaria/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "fesmu_salaria"]
+      interval: 2s
+      retries: 30
+
+  salaria-migrate:
+    build: { context: .., dockerfile: dev/salaria/Dockerfile, target: migration }
+    environment: { ENV: local, PGHOST: salaria-db, PGUSER: postgres, PGPASSWORD: local-salaria, PGDATABASE: fesmu_salaria }
+    depends_on: { salaria-db: { condition: service_healthy } }
+    volumes:
+      - ./test-seed/generated/employees.json:/fixtures/employees.json:ro
+      - ./test-seed/salaria/post-migrate.sql:/fixtures/post-migrate.sql:ro
+    entrypoint: [sh, -ec]
+    command:
+      - |
+        psql -X -v ON_ERROR_STOP=1 -f /fixtures/migrate.sql -f /fixtures/post-migrate.sql
+        exec /loader reclassify-corrections
+
+  salaria-exchange:
+    build: { context: .., dockerfile: dev/salaria/Dockerfile, target: exchange }
+    environment:
+      ENV: local
+      SALARIA_LOCAL_DSN: postgres://salaria_writer:local@salaria-db/fesmu_salaria?sslmode=disable
+    volumes:
+      - ./test-seed/generated/events.json:/employees/events.json:ro
+    entrypoint: [sh, -ec]
+    command:
+      - |
+        /loader seed
+        cd /employees
+        exec /loader seed
+    depends_on: { salaria-migrate: { condition: service_completed_successfully } }
+
+  api:
+    environment:
+      SALARIA_LOCAL_DSN: postgres://salaria_reader:local@salaria-db/fesmu_salaria?sslmode=disable
+    depends_on:
+      salaria-exchange: { condition: service_completed_successfully }
+
+  web:
+    build:
+      args:
+        VITE_SALARIA_LOCAL: "1"
+        VITE_SALARIA_DEMO: "0"
+
+volumes:
+  salaria-pgdata:

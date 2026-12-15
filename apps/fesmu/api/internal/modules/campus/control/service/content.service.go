@@ -6,6 +6,7 @@ import (
 	"errors"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"gorm.io/gorm"
 
@@ -33,13 +34,13 @@ func (s *ContentService) Save(ctx context.Context, entry models.ContentEntry) (*
 	entry.Collection = strings.TrimSpace(entry.Collection)
 	entry.Slug = strings.TrimSpace(strings.ToLower(entry.Slug))
 	entry.Title = strings.TrimSpace(entry.Title)
-	if entry.Collection == "" || len(entry.Collection) > 80 {
+	if entry.Collection == "" || utf8.RuneCountInString(entry.Collection) > 80 {
 		return nil, errors.New("collection must be 1..80 characters")
 	}
 	if !slugPattern.MatchString(entry.Slug) {
 		return nil, errors.New("slug must contain lowercase latin letters, digits and hyphens")
 	}
-	if entry.Title == "" || len(entry.Title) > 300 {
+	if entry.Title == "" || utf8.RuneCountInString(entry.Title) > 300 {
 		return nil, errors.New("title must be 1..300 characters")
 	}
 	if entry.DataJSON == "" {
