@@ -4,6 +4,7 @@ import { PencilIcon, Trash2Icon } from "lucide-react";
 import type { UserPermissionGroup } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import {
     ACTION_LABEL,
+    LK_ACTIONS,
     PURCHASE_PERMISSIONS,
     PURCHASE_PERMISSION_GROUPS,
     PermissionAction,
@@ -148,6 +149,16 @@ const SectionsPicker: FC<{ value: string[]; onChange: (codes: string[]) => void 
                 </section>
             );
         })}
+        <section className="rounded-lg border">
+            <h4 className="border-b bg-muted/40 px-3 py-2 text-sm font-medium">Дежурства, тестирование и клиника</h4>
+            {Object.entries(LK_ACTIONS).map(([code, label]) => (
+                <label key={code} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                    {label}
+                    <Switch checked={value.includes(code)} onCheckedChange={(on) =>
+                        onChange(on ? [...value, code].sort() : value.filter(v => v !== code))} />
+                </label>
+            ))}
+        </section>
         <p className="text-xs text-muted-foreground">
             Включённый раздел виден в меню; «Изменение» — добавлять, править и удалять в нём.
         </p>

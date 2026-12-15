@@ -30,7 +30,20 @@ type Student struct {
 }
 
 func (s *Student) ToProto() *entity.Student {
+	code, year, _ := s.ParseRecordBookCode()
+	faculty, _ := FacultyName(code)
+	dean, _ := s.ParseDeanFaculty()
+	course, _ := s.ParseCourse()
+	group := strings.TrimSpace(s.Group)
+	if len(group) == 5 && strings.Trim(group, "0123456789") == "" {
+		group = group[2:]
+	}
+	if group != "" && group[0] >= '1' && group[0] <= '6' {
+		course = int(group[0] - '0')
+	}
 	return &entity.Student{
+		Faculty: faculty, Dean: dean, Course: enum.UserStudentCourse(course),
+		FacultyCode: enum.UserStudentFaculty(code), AdmissionYear: int32(year),
 		Id:             s.ID,
 		UserId:         s.UserID,
 		Group:          s.Group,

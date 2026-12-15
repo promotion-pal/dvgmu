@@ -106,3 +106,19 @@ test("task menu and direct links require the same grants", async (t) => {
         }
     }
 });
+
+test("LK actions open only their own portal modules", async (t) => {
+    const { vite, ROUTE } = await navigationFixture(t);
+    const { visibleGroups } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/nav.ts") as typeof SidebarNavigation;
+    const pages = [ROUTE.DORMITORY, ROUTE.TESTING, ROUTE.GRADES, ROUTE.CLINIC_CONTENT, ROUTE.SURVEY_DASHBOARD];
+    for (const [permission, page] of [
+        ["dormitory.register", ROUTE.DORMITORY], ["dormitory.view", ROUTE.DORMITORY],
+        ["test.current_manage", ROUTE.TESTING], ["test.results_approve", ROUTE.TESTING],
+        ["clinic.content_manage", ROUTE.CLINIC_CONTENT], ["analytics.fetch", ROUTE.SURVEY_DASHBOARD],
+        ["deanery.fetch", ROUTE.GRADES], ["tasks.post", ""],
+    ]) {
+        const urls = visibleGroups(() => false, (...codes) => codes.includes(permission))
+            .flatMap(group => group.items.map(item => item.url)).filter(url => pages.includes(url));
+        assert.deepEqual(urls, page ? [page] : [], permission);
+    }
+});

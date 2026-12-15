@@ -1,3 +1,4 @@
+import { DORMITORY_PERMISSIONS, TESTING_PERMISSIONS } from "@/shared/config/permissions";
 import type { TaskAccess, TaskCapability } from "@/features/tasks/task-access";
 import type { ComponentType } from "react";
 import type { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
@@ -24,6 +25,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     {
         label: "Студенту",
         items: [
+            { title: "Мои тесты и ГИА", url: ROUTE.EXAM_TEST, icon: GraduationCapIcon, roles: [...ACCESS.STUDENT] },
             { title: "Заказать справку", url: ROUTE.MY.CERTIFICATE, icon: FileTextIcon, roles: [...ACCESS.STUDENT] },
         ],
     },
@@ -36,6 +38,9 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
             { title: "Пользователи", url: ROUTE.USER.USERS, icon: UsersIcon, roles: [...ACCESS.ADMIN] },
             { title: "Студенты", url: ROUTE.USER.STUDENTS, icon: GraduationCapIcon, roles: [...ACCESS.ADMIN] },
             { title: "Сотрудники", url: ROUTE.USER.EMPLOYEES, icon: BriefcaseIcon, roles: [...ACCESS.ADMIN] },
+            { title: "Дежурства в общежитии", url: ROUTE.DORMITORY, icon: Building2Icon, permissions: DORMITORY_PERMISSIONS },
+            { title: "Контент клиники", url: ROUTE.CLINIC_CONTENT, icon: FileTextIcon, permissions: ["clinic.content_manage"] },
+            { title: "Ведомости", url: ROUTE.GRADES, icon: ClipboardListIcon, permissions: permsFor(PermissionSection.DEANERY) },
             { title: "Заявки", url: ROUTE.USER.TICKETS, icon: TicketIcon, permissions: permsFor(PermissionSection.TICKETS) },
         ],
     },
@@ -63,6 +68,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     {
         label: "Тесты",
         items: [
+            { title: "Тестирование и ГИА", url: ROUTE.TESTING, icon: GraduationCapIcon, permissions: TESTING_PERMISSIONS },
             { title: "Тесты V1 · Банк вопросов", url: ROUTE.TESTS.BUILDER, icon: ListChecksIcon, permissions: permsFor(PermissionSection.TESTS) },
             { title: "Тесты V2 · Верные и неверные", url: ROUTE.TESTS.BUILDER_V2, icon: ListTodoIcon, permissions: permsFor(PermissionSection.TESTS) },
             { title: "Сессии тестирования", url: ROUTE.TESTS.SESSIONS, icon: HourglassIcon, permissions: permsFor(PermissionSection.TESTS) },
@@ -83,6 +89,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     {
         label: "Аналитика",
         items: [
+            { title: "Сводка отзывов", url: ROUTE.SURVEY_DASHBOARD, icon: ChartColumnIcon, permissions: permsFor(PermissionSection.ANALYTICS) },
             { title: "Опросники", url: ROUTE.ANALYTICS.SURVEYS, icon: QrCodeIcon, permissions: permsFor(PermissionSection.ANALYTICS) },
             { title: "Дашборд аналитики", url: ROUTE.ANALYTICS.REPORT, icon: ChartColumnIcon, permissions: permsFor(PermissionSection.ANALYTICS) },
         ],

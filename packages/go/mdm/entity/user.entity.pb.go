@@ -247,6 +247,7 @@ type UserFull struct {
 	Military      *Military              `protobuf:"bytes,4,opt,name=military,proto3" json:"military,omitempty"`
 	Employee      *Employee              `protobuf:"bytes,5,opt,name=employee,proto3" json:"employee,omitempty"`
 	Educations    []*Education           `protobuf:"bytes,6,rep,name=educations,proto3" json:"educations,omitempty"`
+	Dormitory     *Dormitory             `protobuf:"bytes,7,opt,name=dormitory,proto3" json:"dormitory,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -323,11 +324,18 @@ func (x *UserFull) GetEducations() []*Education {
 	return nil
 }
 
+func (x *UserFull) GetDormitory() *Dormitory {
+	if x != nil {
+		return x.Dormitory
+	}
+	return nil
+}
+
 var File_mdm_entity_user_entity_proto protoreflect.FileDescriptor
 
 const file_mdm_entity_user_entity_proto_rawDesc = "" +
 	"\n" +
-	"\x1cmdm/entity/user.entity.proto\x12\x0fcontract.entity\x1a\x18mdm/enum/user.enum.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a mdm/entity/passport.entity.proto\x1a!mdm/entity/education.entity.proto\x1a mdm/entity/military.entity.proto\x1a\x1fmdm/entity/student.entity.proto\x1a mdm/entity/employee.entity.proto\"\xd6\x04\n" +
+	"\x1cmdm/entity/user.entity.proto\x12\x0fcontract.entity\x1a\x18mdm/enum/user.enum.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a mdm/entity/passport.entity.proto\x1a!mdm/entity/education.entity.proto\x1a mdm/entity/military.entity.proto\x1a\x1fmdm/entity/student.entity.proto\x1a!mdm/entity/dormitory.entity.proto\x1a mdm/entity/employee.entity.proto\"\xd6\x04\n" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04uuid\x18\x02 \x01(\tR\x04uuid\x12%\n" +
@@ -358,7 +366,7 @@ const file_mdm_entity_user_entity_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12 \n" +
-	"\vpermissions\x18\x04 \x03(\tR\vpermissions\"\xca\x02\n" +
+	"\vpermissions\x18\x04 \x03(\tR\vpermissions\"\x84\x03\n" +
 	"\bUserFull\x12)\n" +
 	"\x04user\x18\x01 \x01(\v2\x15.contract.entity.UserR\x04user\x122\n" +
 	"\astudent\x18\x02 \x01(\v2\x18.contract.entity.StudentR\astudent\x125\n" +
@@ -367,7 +375,8 @@ const file_mdm_entity_user_entity_proto_rawDesc = "" +
 	"\bemployee\x18\x05 \x01(\v2\x19.contract.entity.EmployeeR\bemployee\x12:\n" +
 	"\n" +
 	"educations\x18\x06 \x03(\v2\x1a.contract.entity.EducationR\n" +
-	"educationsB\x9e\x01\n" +
+	"educations\x128\n" +
+	"\tdormitory\x18\a \x01(\v2\x1a.contract.entity.DormitoryR\tdormitoryB\x9e\x01\n" +
 	"\x13com.contract.entityB\x0fUserEntityProtoP\x01Z\x19fesmu/contract/mdm/entity\xa2\x02\x03CEX\xaa\x02\x0fContract.Entity\xca\x02\x0fContract\\Entity\xe2\x02\x1bContract\\Entity\\GPBMetadata\xea\x02\x10Contract::Entityb\x06proto3"
 
 var (
@@ -395,6 +404,7 @@ var file_mdm_entity_user_entity_proto_goTypes = []any{
 	(*Military)(nil),              // 8: contract.entity.Military
 	(*Employee)(nil),              // 9: contract.entity.Employee
 	(*Education)(nil),             // 10: contract.entity.Education
+	(*Dormitory)(nil),             // 11: contract.entity.Dormitory
 }
 var file_mdm_entity_user_entity_proto_depIdxs = []int32{
 	3,  // 0: contract.entity.User.status:type_name -> contract.enum.UserStatus
@@ -408,11 +418,12 @@ var file_mdm_entity_user_entity_proto_depIdxs = []int32{
 	8,  // 8: contract.entity.UserFull.military:type_name -> contract.entity.Military
 	9,  // 9: contract.entity.UserFull.employee:type_name -> contract.entity.Employee
 	10, // 10: contract.entity.UserFull.educations:type_name -> contract.entity.Education
-	11, // [11:11] is the sub-list for method output_type
-	11, // [11:11] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	11, // 11: contract.entity.UserFull.dormitory:type_name -> contract.entity.Dormitory
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_mdm_entity_user_entity_proto_init() }
@@ -424,6 +435,7 @@ func file_mdm_entity_user_entity_proto_init() {
 	file_mdm_entity_education_entity_proto_init()
 	file_mdm_entity_military_entity_proto_init()
 	file_mdm_entity_student_entity_proto_init()
+	file_mdm_entity_dormitory_entity_proto_init()
 	file_mdm_entity_employee_entity_proto_init()
 	file_mdm_entity_user_entity_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
