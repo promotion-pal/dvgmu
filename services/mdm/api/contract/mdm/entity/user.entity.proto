@@ -10,6 +10,7 @@ import "mdm/entity/passport.entity.proto";
 import "mdm/entity/education.entity.proto";
 import "mdm/entity/military.entity.proto";
 import "mdm/entity/student.entity.proto";
+import "mdm/entity/dormitory.entity.proto";
 import "mdm/entity/employee.entity.proto";
 
 message User {
@@ -45,4 +46,5 @@ message UserFull {
     contract.entity.Military military = 4;
     contract.entity.Employee employee = 5;
     repeated contract.entity.Education educations = 6;
+    contract.entity.Dormitory dormitory = 7;
 }

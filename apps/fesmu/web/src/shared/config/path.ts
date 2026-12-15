@@ -49,6 +49,13 @@ export const payrollServer =
 
 const ROUTE = {
   HOME: LK,
+  SURVEY_DASHBOARD: `${LK}/survey-dashboard`,
+  GRADES: `${LK}/deanery/grades`,
+  CLINIC_CONTENT: `${LK}/clinic/content`,
+  DORMITORY: `${LK}/dormitory`,
+  TESTING: `${LK}/testing`,
+  EXAM_TEST: `${LK}/testing/exam`,
+  TEST_SESSION_ANALYSIS: `${LK}/testing/session/:sessionId`,
   SCHEDULA: `${LK}/schedula`,
   SCHEDULA_FEEDBACK: `${LK}/schedula/feedback`,
   SCHEDULA_WORKLOAD: `${LK}/schedula/workload`,

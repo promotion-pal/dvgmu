@@ -79,3 +79,12 @@ func recordBookFor(facultyCode, admissionYear int) string {
 	num := facultyCode*100000 + yearCode*1000 + 1
 	return fmt.Sprintf("%07d", num)
 }
+
+func TestPortalStudentGroupCourse(t *testing.T) {
+	for group, want := range map[string]int32{"20309": 3, "409": 4} {
+		s := (&Student{RecordBook: "2024139", Group: group}).ToProto()
+		if int32(s.GetCourse()) != want || s.GetFacultyCode() != 20 || s.GetAdmissionYear() != 2024 {
+			t.Errorf("group %s: %v", group, s)
+		}
+	}
+}

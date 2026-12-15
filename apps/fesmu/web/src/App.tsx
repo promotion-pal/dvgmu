@@ -1,3 +1,4 @@
+import { DORMITORY_PERMISSIONS } from "@/shared/config/permissions";
 import { TaskAccessGate, TaskAccessProvider } from "@/features/tasks/TaskAccessProvider";
 import { lazy, Suspense } from "react";
 import { useUserProvider } from "@/features/provider/user.provider";
@@ -75,6 +76,11 @@ const ServerPayroll = payrollServer && lazy(payrollServer.summary.load);
 const PayrollPermissions = payrollServer && lazy(payrollServer.permissions.load);
 const PayrollAccessProvider = payrollServer && lazy(payrollServer.loadProvider);
 
+const SurveyDashboard = lazy(() => import("@/features/campus/page/analytics.page").then(m => ({ default: m.AnalyticsPage })));
+const Grades = lazy(() => import("@/features/campus/page/dean-education/dean-education.page").then(m => ({ default: m.DeanEducationPage })));
+const Clinic = lazy(() => import("@/features/campus/Clinic"));
+const Campus = lazy(() => import("@/features/campus/Campus"));
+
 function CabinetLayout() {
   const uuid = useUserProvider((s) => s.user?.uuid);
   const layout = ENV.LOCAL_TASKS ? <TaskAccessProvider key={uuid}><Layout /></TaskAccessProvider> : <Layout />;
@@ -138,6 +144,18 @@ function App() {
       {/* Личный кабинет (/lk): всё после входа. */}
       <Route element={<UserGate><Outlet /></UserGate>}>
         <Route element={<CabinetLayout />}>
+          <Route element={<PermissionGate permissions={DORMITORY_PERMISSIONS}><Outlet /></PermissionGate>}>
+            <Route path={ROUTE.DORMITORY} element={<Suspense fallback="Загрузка…"><Campus dormitory /></Suspense>} />
+          </Route>
+          {[ROUTE.TESTING, ROUTE.EXAM_TEST, ROUTE.TEST_SESSION_ANALYSIS].map(path =>
+            <Route key={path} path={path} element={<Suspense fallback="Загрузка…"><Campus /></Suspense>} />
+          )}
+          <Route element={<AllowSection section={PermissionSection.DEANERY} />}>
+            <Route path={ROUTE.GRADES} element={<Suspense fallback="Загрузка…"><Grades /></Suspense>} />
+          </Route>
+          <Route element={<PermissionGate permissions={["clinic.content_manage"]}><Outlet /></PermissionGate>}>
+            <Route path={ROUTE.CLINIC_CONTENT} element={<Suspense fallback="Загрузка…"><Clinic /></Suspense>} />
+          </Route>
           <Route path={ROUTE.FACILITIES} element={<FacilitiesPage />} />
           <Route path={ROUTE.HOME} element={<HomePage />} />
           <Route path={ROUTE.SCHEDULA} element={<SchedulaPage />} />
@@ -197,6 +215,7 @@ function App() {
           <Route path={ROUTE.LIBRARY.MANUALS} element={<ManualsPage />} />
           <Route path={ROUTE.LIBRARY.MANUAL} element={<ManualReadPage />} />
           <Route element={<AllowSection section={PermissionSection.ANALYTICS} />}>
+            <Route path={ROUTE.SURVEY_DASHBOARD} element={<Suspense fallback="Загрузка…"><SurveyDashboard /></Suspense>} />
             <Route path={ROUTE.ANALYTICS.SURVEYS} element={<AnalyticSurveysPage />} />
             <Route path={ROUTE.ANALYTICS.REPORT} element={<AnalyticReportPage />} />
             <Route path={ROUTE.ANALYTICS.REPORT_DETAIL} element={<AnalyticReportDetailPage />} />

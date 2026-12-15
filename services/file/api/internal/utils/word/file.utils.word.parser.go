@@ -159,7 +159,12 @@ func (g *Generator) StudyCertificate(profile *mdmentity.UserFull) ([]byte, error
 
 	admissionYear, course, err := courseFromRecordBook(student.GetRecordBook())
 	courseStr := ""
-	if err != nil {
+	if student.GetAdmissionYear() > 0 {
+		admissionYear = int(student.GetAdmissionYear())
+	}
+	if student.GetCourse() > 0 {
+		courseStr = strconv.Itoa(int(student.GetCourse()))
+	} else if err != nil {
 		g.log.Warn("failed to derive course from record book, leaving it blank", "error", err.Error())
 	} else {
 		courseStr = strconv.Itoa(course)
@@ -219,7 +224,12 @@ func (g *Generator) ApplicationCertificateEnrollment(profile *mdmentity.UserFull
 
 	admissionYear, course, err := courseFromRecordBook(student.GetRecordBook())
 	courseStr := ""
-	if err != nil {
+	if student.GetAdmissionYear() > 0 {
+		admissionYear = int(student.GetAdmissionYear())
+	}
+	if student.GetCourse() > 0 {
+		courseStr = strconv.Itoa(int(student.GetCourse()))
+	} else if err != nil {
 		g.log.Warn("failed to derive course from record book, leaving it blank", "error", err.Error())
 	} else {
 		courseStr = strconv.Itoa(course)

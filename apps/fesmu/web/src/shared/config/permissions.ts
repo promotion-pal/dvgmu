@@ -163,9 +163,27 @@ export const PURCHASE_PERMISSIONS: {
 /** Любое право закупок v3 открывает страницу «Закупки»; что на ней можно — решает api. */
 export const PURCHASE_V3_PERMS = PURCHASE_PERMISSIONS.map((p) => purchasePerm(p.key));
 
+// Имена действий UserPermission из ЛК в формате MDM «раздел.действие».
+// Не объединяем просмотр, изменение и печать в одно разрешение.
+export const LK_ACTIONS = {
+    "dormitory.view": "Просматривать дежурства",
+    "dormitory.register": "Записываться на дежурство",
+    "dormitory.manage": "Управлять заселением и назначать дежурства",
+    "dormitory.edit": "Переносить дежурства",
+    "dormitory.generate_docs": "Печатать графики дежурств",
+    "test.manage": "Управлять всеми банками тестов",
+    "test.current_manage": "Управлять текущим контролем кафедры",
+    "test.exam_manage": "Управлять экзаменами и ГИА",
+    "test.results_approve": "Утверждать результаты тестирования",
+    "clinic.content_manage": "Управлять контентом клиники",
+};
+export const DORMITORY_PERMISSIONS = Object.keys(LK_ACTIONS).filter(k => k.startsWith("dormitory."));
+export const TESTING_PERMISSIONS = Object.keys(LK_ACTIONS).filter(k => k.startsWith("test."));
+
 /** Права человека/доступа по разделам: «Расписание: изменение», «Справки: просмотр»;
  *  права закупок — подписью действия. */
 export const summarizePermissions = (codes: string[]) => [
+    ...Object.entries(LK_ACTIONS).filter(([code]) => codes.includes(code)).map(([,label]) => label),
     ...SECTIONS.flatMap((s) =>
         codes.includes(perm(s.key, PermissionAction.POST))
             ? [`${s.label}: ${(s.postLabel ?? ACTION_LABEL[PermissionAction.POST]).toLowerCase()}`]

@@ -12,6 +12,7 @@ import {
   UsersIcon,
 } from "lucide-react";
 import { FileGenerateType } from "@fesmu/contract/file/enum/file.enum_pb";
+import { CERTIFICATE_TYPES, typeLabel } from "@/widgets/certificate-journal/certificate-journal.fn";
 import { CertificateOrderStatus } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import { CERTIFICATE_STATUS, useCertificateOrder, useMyCertificates } from "@/features/certificate/certificate.fn";
 import { formatDate } from "@/features/utils/date";
@@ -39,6 +40,7 @@ export function StudentCabinet() {
   const mine = useMyCertificates();
   const { step, order, reset } = useCertificateOrder(() => void mine.fetch());
   const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<FileGenerateType>(CERTIFICATE_TYPES[0].type);
   const [copies, setCopies] = useState(1);
 
   useEffect(() => {
@@ -55,12 +57,13 @@ export function StudentCabinet() {
     setOpen(next);
     if (!next) {
       setCopies(1);
+      setKind(CERTIFICATE_TYPES[0].type);
       reset();
     }
   };
 
   const handleSubmit = async () => {
-    const success = await order(FileGenerateType.WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT, copies);
+    const success = await order(kind, copies);
     if (success) handleOpenChange(false);
   };
 
@@ -155,7 +158,7 @@ export function StudentCabinet() {
                 <div key={o.id.toString()} className="flex flex-col gap-1.5 rounded-lg border border-border p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-medium text-slate-800">
-                      Справка об обучении · {o.copies} экз.
+                      Справка · {typeLabel(o.type)} · {o.copies} экз.
                     </p>
                     <Badge variant={st.tone}>{st.label}</Badge>
                   </div>
@@ -194,8 +197,11 @@ export function StudentCabinet() {
 
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
-                  <Label>Тип справки</Label>
-                  <p className="text-sm font-medium text-slate-800">Справка об обучении</p>
+                  <Label htmlFor="certificate-kind">Тип справки</Label>
+                  <select id="certificate-kind" className="rounded-md border bg-background p-2 text-sm" value={kind}
+                    onChange={event => setKind(Number(event.target.value))}>
+                    {CERTIFICATE_TYPES.map(item => <option key={item.type} value={item.type}>{item.label}</option>)}
+                  </select>
                 </div>
 
                 <div className="flex flex-col gap-1.5">

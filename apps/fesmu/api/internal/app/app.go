@@ -16,6 +16,7 @@ import (
 	"dvgmu/api/internal/config"
 	"dvgmu/api/internal/grpc"
 	"dvgmu/api/internal/mdm"
+	"dvgmu/api/internal/modules/campus"
 	"dvgmu/api/internal/modules/deanery"
 	"dvgmu/api/internal/modules/debtor"
 	"dvgmu/api/internal/modules/examv2"
@@ -336,6 +337,7 @@ func New(
 		examV2Module,
 		questionnaire.New(log, cfg.Packages.Analytics),
 		survey.New(log, cfg.Packages.Analytics),
+		campus.New(db, cfg.Packages.MDM, authInterceptor),
 		deanery.New(log, cfg.Packages.MDM, cfg.Deanery.Demo),
 		facilities.New(cfg.Packages.Facilities, cfg.Packages.FacilitiesToken, authInterceptor),
 		schedula.New(cfg.Packages.Schedula, cfg.Packages.SchedulaToken, authInterceptor),
