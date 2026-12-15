@@ -4,7 +4,7 @@
 //
 // Путь справки: студент заказывает (ORDERED) → деканат его факультета печатает
 // (READY) → студент расписывается и забирает (ISSUED); деканат может отклонить
-// (CANCELLED). Студент файл не получает, только видит статус.
+// (CANCELLED). Студент получает DOCX при заказе, выдачу оригинала отмечает деканат.
 package certificate
 
 import (
@@ -189,26 +189,17 @@ func (s *Service) CertificateOrder(ctx context.Context, req *pb.CertificateOrder
 		OrderedBy:    me.name,
 	}
 
-	var doc *renderedDoc
+	doc, failed := s.render(ctx, log, studentID, req.GetType())
+	if failed != nil {
+		return failed, nil
+	}
+	fillStudent(order, doc.UserFull)
 	if onBehalf {
-		// За студента — документ сразу: проверяет и данные, и шаблон.
-		var failed *pb.CertificateOrderResponse
-		if doc, failed = s.render(ctx, log, studentID, req.GetType()); failed != nil {
-			return failed, nil
-		}
-		fillStudent(order, doc.UserFull)
 		now := s.now()
 		order.Status = statusIssued
 		order.IssuedBy, order.IssuedAt = me.name, &now
 	} else {
 		order.TaskAuthor = me.token.UUID
-		// На себя — только профиль: документ напечатает деканат.
-		profile, err := s.profile(ctx, studentID)
-		if err != nil {
-			log.Error("mdm profile lookup failed", slog.String("error", err.Error()))
-			return &pb.CertificateOrderResponse{Message: "не удалось найти ваши данные студента"}, nil
-		}
-		fillStudent(order, profile)
 	}
 
 	if err := s.store.CertificateOrderCreate(ctx, order); err != nil {
@@ -220,13 +211,7 @@ func (s *Service) CertificateOrder(ctx context.Context, req *pb.CertificateOrder
 	}
 
 	log.Info("certificate ordered", slog.Int64("order_id", order.ID), slog.Bool("on_behalf", onBehalf), slog.Int("faculty", int(order.FacultyCode)))
-	resp := &pb.CertificateOrderResponse{Success: true}
-	if doc != nil {
-		resp.FileName, resp.Content = doc.fileName, doc.content
-	} else {
-		resp.Message = "Заказ принят. Деканат подготовит справку — статус виден в кабинете."
-	}
-	return resp, nil
+	return &pb.CertificateOrderResponse{Success: true, FileName: doc.fileName, Content: doc.content}, nil
 }
 
 // CertificateMyFetch — свои заказы студента, новые сверху.
@@ -438,6 +423,9 @@ func (s *Service) render(ctx context.Context, log *slog.Logger, studentID int64,
 	if !genResp.Msg.GetSuccess() {
 		log.Warn("file generation reported failure", slog.String("message", genResp.Msg.GetMessage()))
 		return nil, &pb.CertificateOrderResponse{Message: genResp.Msg.GetMessage()}
+	}
+	if len(genResp.Msg.GetContent()) == 0 {
+		return nil, &pb.CertificateOrderResponse{Message: "Сервис документов вернул пустой файл"}
 	}
 	return &renderedDoc{UserFull: profile, fileName: genResp.Msg.GetFile().GetFileName(), content: genResp.Msg.GetContent()}, nil
 }

@@ -205,6 +205,10 @@ func (g *Generator) certificateFields(user *mdmentity.User, student *mdmentity.S
 		g.log.Warn("no confirmed specialty/term for this faculty, leaving dates blank", "error", err.Error())
 	}
 
+	if name := strings.TrimSpace(student.GetDean()); name != "" {
+		dean = name
+	}
+
 	startDate, endDate, normativeTerm := "", "", ""
 	if admissionYear > 0 && years > 0 {
 		startDate = fmt.Sprintf("01.09.%d", admissionYear)

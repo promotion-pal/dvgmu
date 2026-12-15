@@ -413,8 +413,8 @@ export const CertificateOrderStatusSchema: GenEnum<CertificateOrderStatus> = /*@
  *
  * Путь справки: студент заказывает (ORDERED) → деканат его факультета печатает
  * (READY, «готова к выдаче») → студент расписывается и забирает (ISSUED).
- * Деканат может отклонить заказ с причиной (CANCELLED). Студент файл не
- * получает — видит только статус своих заказов.
+ * Деканат может отклонить заказ с причиной (CANCELLED). DOCX возвращается
+ * при заказе. Получение оригинала отмечается отдельно.
  *
  * Факультет студента — по первым двум цифрам зачётки; деканат — подразделение
  * сотрудника в MDM. Сотрудник с правом certificate.* видит заказы только своих
@@ -424,7 +424,7 @@ export const CertificateOrderStatusSchema: GenEnum<CertificateOrderStatus> = /*@
  */
 export const CertificateService: GenService<{
   /**
-   * Заказ. Студент — только на себя, без файла. Сотрудник с certificate.post —
+   * Заказ. Студент — только на себя, с файлом. Сотрудник с certificate.post —
    * за любого студента: сразу выдана, файл в ответе.
    *
    * @generated from rpc contract.service.v1.CertificateService.CertificateOrder

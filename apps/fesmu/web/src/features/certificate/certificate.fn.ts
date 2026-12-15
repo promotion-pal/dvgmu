@@ -28,9 +28,11 @@ const CERTIFICATE_STATUS: Record<CertificateOrderStatus, { label: string; hint: 
 
 type CertificateOrderStep = "idle" | "loading" | "done";
 
-/** Заказ справки студентом на себя: файла нет — справку печатает деканат. */
+/** Студент получает DOCX сразу, статус выдачи оригинала ведёт деканат. */
 const useCertificateOrder = (onOrdered?: () => void) => {
   const [step, setStep] = useState<CertificateOrderStep>("idle");
+
+  const [document, setDocument] = useState<{ fileName: string; content: Uint8Array }>();
 
   const order = async (type: FileGenerateType, copies: number) => {
     setStep("loading");
@@ -41,7 +43,12 @@ const useCertificateOrder = (onOrdered?: () => void) => {
         setStep("idle");
         return false;
       }
-      toast.success(response.message || "Заказ принят");
+      if (response.content.length) {
+        setDocument({ fileName: response.fileName, content: response.content });
+        downloadFile(response.fileName, response.content);
+      } else {
+        toast.success(response.message || "Заказ принят");
+      }
       setStep("done");
       onOrdered?.();
       return true;
@@ -53,9 +60,12 @@ const useCertificateOrder = (onOrdered?: () => void) => {
     }
   };
 
-  const reset = () => setStep("idle");
+  const reset = () => {
+    setStep("idle");
+    setDocument(undefined);
+  };
 
-  return { step, order, reset };
+  return { step, order, reset, document };
 };
 
 /** Свои заказы студента — статусы в кабинете. */
