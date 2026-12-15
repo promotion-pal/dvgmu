@@ -44,6 +44,7 @@ services:
       DB_SSLMODE: disable
       GRPC_PORT: "4000"
       MDM_INTERNAL_TOKEN: dev-mdm-token
+      MDM_GROUPS_TOKEN: dev-groups-token
       # 32 байта hex — только для локальных данных.
       PASSPORT_ENCRYPTION_KEY: 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
       ALLOWED_ORIGINS: http://localhost:18300
@@ -180,6 +181,8 @@ services:
       GRPC_PORT: "4052"
       TASKS_AUTH_JWKS_URL: http://auth:4000/.well-known/jwks.json
       TASKS_MDM_URL: http://mdm:4000
+      CERTIFICATE_TASK_TOKEN: dev-certificates
+      MDM_GROUPS_TOKEN: dev-groups-token
       TASKS_FACILITIES_URL: ${TASKS_FACILITIES_URL:-http://facilities:4000}
       TASKS_FACILITIES_READ_TOKEN: ${TASKS_FACILITIES_READ_TOKEN:-dev-facilities-read}
     ports: ["127.0.0.1:${TASKS_GRPC_PORT:-4052}:4052"]
@@ -233,6 +236,7 @@ services:
       PACKAGE_FILES: http://file:4000
       PACKAGE_TASKS: http://tickets:4000
       PACKAGE_REQUESTS: http://tasks:4052
+      CERTIFICATE_TASK_TOKEN: dev-certificates
       AUTH_SERVICE_URL: http://auth:4000
       AUTH_JWKS_URL: http://auth:4000/.well-known/jwks.json
       AUTH_PUBLIC_URL: http://localhost:18201

@@ -14,6 +14,8 @@ type Config struct {
 	Database       DatabaseConfig   `yaml:"database"`
 	Encryption     EncryptionConfig `yaml:"encryption"`
 	AllowedOrigins []string         `yaml:"allowed_origins" env:"ALLOWED_ORIGINS" env-separator:","`
+	GroupsToken    string           `yaml:"-" env:"MDM_GROUPS_TOKEN"`
+
 	// InternalToken — секрет служебных RPC (UserLinkService). Пусто — они
 	// отклоняют любой запрос.
 	InternalToken string `yaml:"-" env:"MDM_INTERNAL_TOKEN"`

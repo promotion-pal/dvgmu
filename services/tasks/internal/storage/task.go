@@ -87,11 +87,11 @@ func (s *TaskStorage) GetInQueue(ctx context.Context, viewerID, queueCode, taskU
 	err := s.withQueueView(ctx, viewerID, queueCode, func(query *gorm.DB) error {
 		return taskDetailsQuery(query, taskUUID).Select(taskDetailsColumns+`,
 			tasks.completed_at IS NULL AND EXISTS (
-				SELECT 1 FROM direction_access grants
+				SELECT 1 FROM effective_direction_access grants
 				WHERE grants.direction_id = tasks.direction_id AND grants.user_uuid = ? AND grants.role = ?
 			) AS can_update_priority,
 			tasks.completed_at IS NULL AND EXISTS (
-				SELECT 1 FROM direction_access grants
+				SELECT 1 FROM effective_direction_access grants
 				WHERE grants.direction_id = tasks.direction_id AND grants.user_uuid = ? AND grants.role = ?
 			) AS can_update_deadline`, viewerID, models.DirectionPriorityEditor, viewerID, models.DirectionDeadlineEditor).
 			Take(&task).Error
@@ -183,7 +183,7 @@ func (s *TaskStorage) withQueueView(ctx context.Context, viewerID, queueCode str
 	// Check the grant and read tasks from the same database snapshot.
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var grant models.QueueViewAccess
-		err := tx.Take(&grant, "queue_code = ? AND user_uuid = ?", queueCode, viewerID).Error
+		err := tx.Table("effective_queue_view_access").Take(&grant, "queue_code = ? AND user_uuid = ?", queueCode, viewerID).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return ErrQueueViewAccessDenied
 		}
@@ -363,8 +363,7 @@ func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64) (int64, error
 	if err != nil {
 		return 0, err
 	}
-	// All applicants for the same service use its common route.
-	resolution := routes.Resolve("")
+	resolution := routes.Resolve(task.CertificateRoute)
 	if resolution.Outcome == models.RouteMatched {
 		active, err := lockRouteQueues(tx, []string{resolution.QueueID})
 		if err != nil {

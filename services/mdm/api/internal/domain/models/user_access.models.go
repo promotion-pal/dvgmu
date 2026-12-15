@@ -218,3 +218,9 @@ func NormalizeIDs(ids []int64) []int64 {
 	slices.Sort(out)
 	return slices.Compact(out)
 }
+
+// GroupSummary excludes permission details and personal data.
+type GroupSummary struct {
+	ID   int64  `json:"id,string"`
+	Name string `json:"name"`
+}

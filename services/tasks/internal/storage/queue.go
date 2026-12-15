@@ -39,8 +39,8 @@ func (s *QueueStorage) ListMine(ctx context.Context, viewerID, afterCode string,
 		return nil, ErrQueueViewAccessDenied
 	}
 	query := s.db.WithContext(ctx).Model(&models.Queue{}).
-		Joins("JOIN queue_view_access ON queue_view_access.queue_code = queues.code").
-		Where("queue_view_access.user_uuid = ?", viewerID)
+		Joins("JOIN effective_queue_view_access ON effective_queue_view_access.queue_code = queues.code").
+		Where("effective_queue_view_access.user_uuid = ?", viewerID)
 	return listQueues(query, afterCode, active, limit)
 }
 

@@ -6,24 +6,37 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	fileenum "fesmu/contract/file/enum"
 	pb "fesmu/contract/fesmu/service/v1"
+	fileenum "fesmu/contract/file/enum"
 )
+
+var ErrCertificateUnavailable = errors.New("certificate unavailable")
 
 var ErrCertificateOrderNotFound = errors.New("certificate order not found")
 
 // CertificateOrder — строка журнала справок.
+type CertificateKind struct {
+	Type        int32  `json:"type"`
+	Label       string `json:"label"`
+	Archived    bool   `json:"archived"`
+	Destination int32  `json:"destination"`
+	Revision    int32  `json:"revision"`
+}
+
 type CertificateOrder struct {
-	ID           int64 `gorm:"primaryKey;autoIncrement"`
-	StudentMdmID int64
-	StudentName  string
-	Type         fileenum.FileGenerateType `gorm:"type:integer"`
-	Copies       int32
-	Status       pb.CertificateOrderStatus `gorm:"type:smallint"`
-	OrderedBy    string
-	IssuedBy     string
-	IssuedAt     *time.Time
-	CreatedAt    time.Time
+	TaskAuthor      string `gorm:"-"`
+	Destination     int32
+	CatalogRevision int32
+	ID              int64 `gorm:"primaryKey;autoIncrement"`
+	StudentMdmID    int64
+	StudentName     string
+	Type            fileenum.FileGenerateType `gorm:"type:integer"`
+	Copies          int32
+	Status          pb.CertificateOrderStatus `gorm:"type:smallint"`
+	OrderedBy       string
+	IssuedBy        string
+	IssuedAt        *time.Time
+	CreatedAt       time.Time
 
 	// Факультет по зачётке на момент заказа (0 — не определён), снимок группы
 	// и зачётки — для журнала деканата.

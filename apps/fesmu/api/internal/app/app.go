@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/pressly/goose/v3"
@@ -43,7 +44,8 @@ import (
 )
 
 type App struct {
-	GRPCServer *grpcapp.App
+	DeliverCertificates func(context.Context)
+	GRPCServer          *grpcapp.App
 }
 
 func New(
@@ -287,8 +289,10 @@ func New(
 	userImportService := user.NewImportService(log, filesClient, mdmImportClient)
 	userImportHandler := grpc.UserImportNewController(userImportService)
 
-	certificateService := certificate.NewService(log, mdmImportClient, filesClient, storage.CertificateStorageNew(db))
+	certStore := storage.CertificateStorageNew(db)
+	certificateService := certificate.NewService(log, mdmImportClient, filesClient, certStore)
 	certificateHandler := grpc.CertificateNewController(certificateService)
+	certificateHandler.Catalog = certStore
 
 	// The library lives in library_db; its files go to the files service
 	// (library/books, library/manuals). If the database is unreachable, only
@@ -345,6 +349,9 @@ func New(
 
 	return &App{
 		GRPCServer: grpcApp,
+		DeliverCertificates: func(ctx context.Context) {
+			certStore.RunDelivery(ctx, strings.TrimRight(cfg.Packages.Requests, "/"), os.Getenv("CERTIFICATE_TASK_TOKEN"), log)
+		},
 	}
 }
 

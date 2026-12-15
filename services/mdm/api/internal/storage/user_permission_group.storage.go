@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"dvgmu/api/internal/domain/models"
+	"fesmu/contract/mdm/enum"
 )
 
 type UserPermissionGroupStorage struct {
@@ -140,4 +141,25 @@ func (s *UserPermissionGroupStorage) UserPermissionGroupsSet(ctx context.Context
 		}
 		return tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&rows).Error
 	})
+}
+
+func (s *UserPermissionGroupStorage) Groups(ctx context.Context, userUUID string) ([]models.GroupSummary, error) {
+	groups := make([]models.GroupSummary, 0)
+	q := s.db.WithContext(ctx).Table("user_permission_groups AS g").Select("g.id, g.name")
+	if userUUID != "" {
+		q = q.Joins("JOIN user_permission_group_users m ON m.group_id = g.id").
+			Joins("JOIN users u ON u.id = m.user_id").
+			Where("u.uuid = ? AND u.status = ?", userUUID, enum.UserStatus_USER_STATUS_ACTIVE)
+	}
+	err := q.Order("g.id").Scan(&groups).Error
+	return groups, err
+}
+
+func (s *UserPermissionGroupStorage) Members(ctx context.Context, groupID int64) ([]string, error) {
+	members := make([]string, 0)
+	err := s.db.WithContext(ctx).Table("user_permission_group_users AS m").
+		Joins("JOIN users u ON u.id = m.user_id").
+		Where("m.group_id = ? AND u.status = ?", groupID, enum.UserStatus_USER_STATUS_ACTIVE).
+		Order("u.uuid").Pluck("u.uuid", &members).Error
+	return members, err
 }

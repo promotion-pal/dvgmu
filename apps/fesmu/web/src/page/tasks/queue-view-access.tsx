@@ -1,3 +1,4 @@
+import { GroupAccess } from "./group-access";
 import { useCallback } from "react";
 import { listQueueViewers, queueAccess, taskCallOptions } from "@/features/tasks/api";
 import { UserAccessList } from "./user-access-list";
@@ -8,6 +9,8 @@ export function QueueViewAccess({ queueCode }: { queueCode: string }) {
   const load = useCallback((signal: AbortSignal) => listQueueViewers(queueCode, signal), [queueCode]);
 
   return (
+    <>
+    <GroupAccess scope={queueCode} role="view" />
     <UserAccessList
       directoryState={directoryState}
       title="У кого есть доступ"
@@ -20,5 +23,6 @@ export function QueueViewAccess({ queueCode }: { queueCode: string }) {
           : queueAccess.revokeQueueViewAccess(request, taskCallOptions);
       }}
     />
+    </>
   );
 }

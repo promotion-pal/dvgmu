@@ -29,9 +29,12 @@ func New(
 	userLinkHandler *grpc.UserLinkHandler,
 	allowedOrigins []string,
 	port int,
+	groups http.Handler,
 	directoryHandlers ...*grpc.UserDirectoryHandler,
 ) *App {
 	mux := http.NewServeMux()
+	mux.Handle("/internal/v1/groups", groups)
+	mux.Handle("/internal/v1/groups/", groups)
 	if len(directoryHandlers) > 0 && directoryHandlers[0] != nil {
 		path, handler := serviceconnect.NewUserDirectoryServiceHandler(directoryHandlers[0])
 		mux.Handle(path, handler)

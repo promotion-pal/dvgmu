@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { CERTIFICATE_STATUS } from "@/features/certificate/certificate.fn";
 import { Textarea } from "@/shared/ui/textarea";
+import { useCatalog } from "@/features/certificate/catalog";
 import { CERTIFICATE_TYPES, typeLabel } from "./certificate-journal.fn";
 
 interface CertificateJournalTableProps extends ComponentProps<typeof CommonControlState> {
@@ -34,7 +35,9 @@ const progress = (o: CertificateOrderEntry) => {
     return `заказал ${o.orderedBy}`;
 };
 
-const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, canIssue, busy, onPrint, onIssue, onCancel, ...state }) => (
+const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, canIssue, busy, onPrint, onIssue, onCancel, ...state }) => {
+    const catalog = useCatalog();
+    return (
     <CommonControlState {...state}>
         <Table>
             <TableHeader>
@@ -71,7 +74,7 @@ const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, canIs
                             <TableCell>
                                 {order.faculty || <span className="text-muted-foreground">не определён</span>}
                             </TableCell>
-                            <TableCell>{typeLabel(order.type)}</TableCell>
+                            <TableCell>{catalog.label(order.type) ?? typeLabel(order.type)}</TableCell>
                             <TableCell className="text-center">{order.copies}</TableCell>
                             <TableCell>
                                 <div className="flex flex-col gap-1">
@@ -110,6 +113,7 @@ const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, canIs
         </Table>
     </CommonControlState>
 );
+};
 
 interface CancelDialogProps {
     order: CertificateOrderEntry | null;
@@ -169,7 +173,9 @@ interface OrderForDialogProps {
 const OrderForDialog: FC<OrderForDialogProps> = ({ open, users, loading, onClose, onSubmit }) => {
     const [query, setQuery] = useState("");
     const [student, setStudent] = useState<User | null>(null);
-    const [type, setType] = useState<FileGenerateType>(CERTIFICATE_TYPES[0].type);
+    const catalog = useCatalog();
+    const [selectedType, setType] = useState<FileGenerateType>(CERTIFICATE_TYPES[0].type);
+    const type = catalog.active.find(i=>i.type===selectedType)?.type ?? catalog.active[0]?.type;
     const [copies, setCopies] = useState(1);
     const [sending, setSending] = useState(false);
 
@@ -234,7 +240,7 @@ const OrderForDialog: FC<OrderForDialogProps> = ({ open, users, loading, onClose
                     <Select value={String(type)} onValueChange={(v) => setType(Number(v) as FileGenerateType)}>
                         <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                            {CERTIFICATE_TYPES.map((t) => (
+                            {catalog.active.map((t) => (
                                 <SelectItem key={t.type} value={String(t.type)}>{t.label}</SelectItem>
                             ))}
                         </SelectContent>
@@ -251,7 +257,7 @@ const OrderForDialog: FC<OrderForDialogProps> = ({ open, users, loading, onClose
 
                 <DialogFooter>
                     <Button variant="outline" onClick={close}>Отмена</Button>
-                    <Button disabled={!student || sending} onClick={submit}>
+                    <Button disabled={!type || !student || sending} onClick={submit}>
                         <PrinterIcon className="size-4" />
                         Сформировать
                     </Button>

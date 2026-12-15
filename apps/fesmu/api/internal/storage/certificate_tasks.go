@@ -1,0 +1,83 @@
+package storage
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"time"
+)
+
+// Claim a pending order with a short lease. A crash after Tasks commits is
+// safe because Tasks deduplicates by author and journal order ID.
+func (s *CertificateStorage) RunDelivery(ctx context.Context, url, token string, log *slog.Logger) {
+	if url == "" || token == "" {
+		log.Warn("certificate task delivery disabled: configure PACKAGE_REQUESTS and CERTIFICATE_TASK_TOKEN")
+		return
+	}
+	client := &http.Client{Timeout: 8 * time.Second}
+	ticker := time.NewTicker(2 * time.Second)
+	defer ticker.Stop()
+	for {
+		for i := 0; i < 20 && ctx.Err() == nil; i++ {
+			var order struct {
+				ID                        int64
+				Type, Copies, Destination int32
+				Author, Label             string
+			}
+			err := s.db.WithContext(ctx).Raw(`WITH pending AS (
+ SELECT order_id FROM certificate_tasks WHERE task_uuid IS NULL AND retry_at<=now()
+ ORDER BY retry_at,order_id LIMIT 1 FOR UPDATE SKIP LOCKED)
+ UPDATE certificate_tasks c SET retry_at=now()+interval '30 seconds'
+ FROM pending p,certificate_orders o WHERE c.order_id=p.order_id AND o.id=p.order_id
+ RETURNING o.id,o.type,o.copies,c.author,c.label,
+ CASE WHEN o.destination=-1 THEN o.faculty_code ELSE o.destination END AS destination`).Scan(&order).Error
+			if err != nil {
+				log.Error("claim certificate order", "error", err)
+				break
+			}
+			if order.ID == 0 {
+				break
+			}
+			body, err := json.Marshal(order)
+			if err == nil {
+				err = s.deliver(ctx, client, url, token, order.ID, body)
+			}
+			if err != nil {
+				log.Error("certificate task pending retry", "order", order.ID, "error", err)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
+}
+
+func (s *CertificateStorage) deliver(ctx context.Context, client *http.Client, url, token string, id int64, body []byte) error {
+	req, err := http.NewRequestWithContext(ctx, "POST", url+"/internal/certificate-orders", bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return fmt.Errorf("Tasks returned %d", res.StatusCode)
+	}
+	var task struct{ UUID, Number string }
+	if err = json.NewDecoder(res.Body).Decode(&task); err != nil {
+		return err
+	}
+	if task.UUID == "" || task.Number == "" {
+		return fmt.Errorf("incomplete Tasks response")
+	}
+	return s.db.WithContext(ctx).Exec("UPDATE certificate_tasks SET task_uuid=?,task_number=? WHERE order_id=? AND task_uuid IS NULL", task.UUID, task.Number, id).Error
+}

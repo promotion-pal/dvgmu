@@ -9,7 +9,7 @@ import (
 
 // An assignment survives revocation. Check its own direction on every read and change.
 const assignedExecutor = `(tasks.assignee_uuid = ? AND EXISTS (
- SELECT 1 FROM direction_access executor
+ SELECT 1 FROM effective_direction_access executor
  WHERE executor.direction_id = tasks.direction_id
  AND executor.user_uuid = tasks.assignee_uuid AND executor.role = 'executor'
 ))`
@@ -22,8 +22,8 @@ type TaskAccess struct {
 func taskAccess(db *gorm.DB, actor string) (TaskAccess, error) {
 	var rights TaskAccess
 	err := db.Raw(`SELECT
- EXISTS (SELECT 1 FROM direction_access WHERE user_uuid = ? AND role = ?) AS can_execute,
- EXISTS (SELECT 1 FROM queue_view_access WHERE user_uuid = ?) AS can_view_queues`,
+ EXISTS (SELECT 1 FROM effective_direction_access WHERE user_uuid = ? AND role = ?) AS can_execute,
+ EXISTS (SELECT 1 FROM effective_queue_view_access WHERE user_uuid = ?) AS can_view_queues`,
 		actor, models.DirectionExecutor, actor).Scan(&rights).Error
 	return rights, err
 }

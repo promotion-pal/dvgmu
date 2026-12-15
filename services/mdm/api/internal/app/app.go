@@ -62,7 +62,8 @@ func New(
 
 	userService := service.NewUserService(log, userStorage, userStorage, passportStorage, educationStorage, militaryStorage, studentStorage, employeeStorage)
 	activationService := service.NewActivationService(log, userStorage, storage.ActivationStorageNew(db))
-	accessService := service.NewUserPermissionGroupService(log, userStorage, storage.UserPermissionGroupStorageNew(db))
+	groups := storage.UserPermissionGroupStorageNew(db)
+	accessService := service.NewUserPermissionGroupService(log, userStorage, groups)
 	userHandler := grpc.UserNewController(userService, activationService, accessService)
 	directoryHandler := grpc.UserDirectoryNewController(service.NewUserDirectoryService(storage.UserDirectoryStorageNew(db)))
 	userLinkHandler := grpc.UserLinkNewController(userService, activationService, cfg.InternalToken)
@@ -76,6 +77,7 @@ func New(
 		userLinkHandler,
 		cfg.AllowedOrigins,
 		cfg.GRPC.Port,
+		grpc.GroupDirectory(groups, cfg.GroupsToken),
 		directoryHandler,
 	)
 

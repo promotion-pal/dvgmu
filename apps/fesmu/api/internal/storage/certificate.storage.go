@@ -7,8 +7,8 @@ import (
 
 	"gorm.io/gorm"
 
-	pb "fesmu/contract/fesmu/service/v1"
 	"dvgmu/api/internal/domain/models"
+	pb "fesmu/contract/fesmu/service/v1"
 )
 
 type CertificateStorage struct {
@@ -20,7 +20,23 @@ func CertificateStorageNew(db *gorm.DB) *CertificateStorage {
 }
 
 func (s *CertificateStorage) CertificateOrderCreate(ctx context.Context, o *models.CertificateOrder) error {
-	return s.db.WithContext(ctx).Create(o).Error
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var kind models.CertificateKind
+		if err := tx.Raw("SELECT * FROM certificate_catalog WHERE type=? AND NOT archived FOR SHARE", o.Type).Scan(&kind).Error; err != nil {
+			return err
+		}
+		if kind.Type == 0 {
+			return models.ErrCertificateUnavailable
+		}
+		o.Destination, o.CatalogRevision = kind.Destination, kind.Revision
+		if err := tx.Create(o).Error; err != nil {
+			return err
+		}
+		if o.TaskAuthor == "" {
+			return nil
+		}
+		return tx.Exec("INSERT INTO certificate_tasks(order_id,author,label) VALUES(?,?,?)", o.ID, o.TaskAuthor, kind.Label).Error
+	})
 }
 
 // CertificateOrderFetch — журнал, новые сверху; status UNSPECIFIED — все.
@@ -89,4 +105,15 @@ func (s *CertificateStorage) CertificateOrderCancel(ctx context.Context, id int6
 	return s.db.WithContext(ctx).Model(&models.CertificateOrder{}).
 		Where("id = ? AND status IN ?", id, []pb.CertificateOrderStatus{statusOrdered, statusReady}).
 		Updates(map[string]any{"status": statusCancelled, "cancel_reason": reason, "prepared_by": by}).Error
+}
+
+func (s *CertificateStorage) Kinds(ctx context.Context) ([]models.CertificateKind, error) {
+	var list []models.CertificateKind
+	err := s.db.WithContext(ctx).Table("certificate_catalog").Order("type DESC").Find(&list).Error
+	return list, err
+}
+
+func (s *CertificateStorage) SaveKind(ctx context.Context, k models.CertificateKind) (bool, error) {
+	res := s.db.WithContext(ctx).Exec("UPDATE certificate_catalog SET label=?,archived=?,destination=?,revision=revision+1 WHERE type=? AND revision=?", k.Label, k.Archived, k.Destination, k.Type, k.Revision)
+	return res.RowsAffected == 1, res.Error
 }
