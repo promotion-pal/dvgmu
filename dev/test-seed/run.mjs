@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { payroll } from "./salaria/slips.mjs";
+import { seedSchedula } from "./schedula.mjs";
+import { accounts, people } from "./people.mjs";
+
+process.chdir(import.meta.dirname);
+const project = "fesmu_test_seed";
+const args = ["compose", "-p", project, "-f", "../docker-compose.yml", "-f", "compose.yml", "-f", "salaria/compose.yml"];
+function compose(...command) {
+    execFileSync("docker", [...args, ...command], { stdio: "inherit" });
+}
+function sql(service, database, user, script, ...params) {
+    execFileSync("docker", [...args, "exec", "-T", service,
+        "psql", "-X", "-U", user, "-d", database, "-v", "ON_ERROR_STOP=1", ...params],
+        { input: script, stdio: ["pipe", "inherit", "inherit"] });
+}
+const file = name => readFileSync(name, "utf8");
+const endpoint = execFileSync("docker",
+    ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], { encoding: "utf8" }).trim();
+if (!endpoint.startsWith("unix://")) throw Error("Для test-seed нужен локальный Docker");
+if (process.argv[2] === "down") {
+    compose("down");
+    process.exit(0);
+}
+
+const users = people();
+const logins = accounts(users);
+const enabled = new Set(logins.map(u => u.login));
+const { events, employees } = payroll(users);
+mkdirSync("generated", { recursive: true });
+writeFileSync("generated/employees.json", JSON.stringify(employees));
+writeFileSync("generated/events.json", JSON.stringify({ seed: events }));
+writeFileSync("generated/users.json", JSON.stringify(logins, null, 2));
+compose("--parallel", "1", "build");
+console.log("Сброс тестовых томов " + project);
+compose("down", "--volumes");
+compose("up", "-d", "--no-build");
+for (const [service, port] of [["mdm", 4000], ["tasks", 4052], ["api", 4000], ["auth", 4000], ["web", 3000]]) {
+    compose("exec", "-T", "postgres", "sh", "-ec",
+        'for i in $(seq 1 90); do nc -z -w 1 "$1" "$2" && exit 0; sleep 1; done; echo "Не готов $1"; exit 1',
+        "wait", service, String(port));
+}
+
+sql("salaria-db", "fesmu_salaria", "postgres", `
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT owner FROM unnest(ARRAY[${users.filter(u => u.department).map(u => "'" + u.uuid + "'::uuid")}] ) AS staff(owner)
+        LEFT JOIN current_documents USING (owner)
+        GROUP BY owner HAVING count(DISTINCT period) FILTER (WHERE active AND period BETWEEN '2026-01' AND '2026-11') <> 11
+    ) THEN RAISE EXCEPTION 'Не все сотрудники получили листки за январь–ноябрь'; END IF;
+END $$;`);
+
+sql("postgres", "mdm", "postgres", file("mdm.sql").replace("__PEOPLE__", JSON.stringify(users).replaceAll("\\", "\\\\")));
+sql("facilities-db", "facilities", "facilities", file("facilities.sql"));
+sql("tasks-db", "tasks", "postgres", file("tasks.sql"));
+const curator = users.find(p => p.login === "vice-rector");
+sql("postgres", "fesmu_purchase", "postgres", file("purchase.sql"),
+    "-v", "uuid=" + curator.uuid, "-v", "name=" + curator.last_name + " " + curator.first_name);
+
+const directory = await fetch("http://127.0.0.1:28205/contract.service.UserDirectoryService/UserDirectoryFetch", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer dev-mdm-token" },
+    body: JSON.stringify({ profileKind: "student", activeStudentsOnly: true, limit: 1, includeFacets: true }),
+    signal: AbortSignal.timeout(15000),
+});
+assert.ok(directory.ok, "Справочник MDM недоступен");
+const { studentFacets } = await directory.json();
+assert.deepEqual(studentFacets.map(f => [f.group, String(f.facultyCode), f.count]).sort(), JSON.parse(file("groups.json")));
+assert.ok(studentFacets.every(f => f.course === Number(f.group[2])), "Неверные курсы в MDM");
+
+const portal = "http://127.0.0.1:28300/";
+for (const username of ["admin", "staff", "staff2", "audit", "head", "rector", "office-1", "office-2", "chair-35", "teacher-42-1", "student-10101-1", "task-dispatch", "dean", "accounting"]) {
+    const { password } = logins.find(p => p.login === username);
+    const response = await fetch("http://127.0.0.1:28201/login", {
+        method: "POST", redirect: "manual", body: new URLSearchParams({ username, password, return: portal }),
+        signal: AbortSignal.timeout(15000),
+    });
+    const cookie = response.headers.getSetCookie().find(c => c.startsWith("fesmu_at="))?.split(";")[0];
+    if (response.status !== 302 || !cookie) throw Error("Не выполнен вход " + username);
+    async function rpc(path, body = {}, status = 200) {
+        const res = await fetch("http://127.0.0.1:28200/" + path, {
+            method: "POST", headers: { cookie, "Content-Type": "application/json" }, body: JSON.stringify(body),
+            signal: AbortSignal.timeout(15000),
+        });
+        assert.equal(res.status, status, username + " " + path + " HTTP " + res.status);
+        return res.json();
+    }
+    const schedula = (method, body, status) => rpc("contract.schedula.service.SchedulaService/" + method, body, status);
+    const planner = username.startsWith("office-") || username === "admin";
+    if (planner || username === "teacher-42-1" || username === "chair-35") {
+        const capabilities = await schedula("ScheduleFetch", { personal: true, capabilitiesOnly: true });
+        assert.equal(Boolean(capabilities.canEdit), planner, username);
+        assert.equal(Boolean(capabilities.canPublish), planner, username);
+    }
+    if (!planner) await schedula("WorkloadFetch", { termId: "ld-2026" }, 403);
+    if (username === "office-1") await seedSchedula(schedula, users);
+    const salary = "contract.fesmu.salaria.v1.SalariaService/";
+    if (username.startsWith("student-")) {
+        await rpc(salary + "Overview", {}, 403);
+    } else {
+        const { latest, periods } = await rpc(salary + "Overview");
+        assert.ok(periods.length >= 11 && latest === "2026-11", username);
+        const { documents } = await rpc(salary + "Month", { period: latest });
+        const user = users.find(u => u.login === username);
+        assert.ok(documents.some(d => d.slip?.employee === [user.last_name, user.first_name, user.patronymic].filter(Boolean).join(" ")), username);
+    }
+    if (username === "admin") assert.ok((await rpc(salary + "PayrollAccessFetch")).canManage);
+    if (username === "accounting") {
+        const overview = await rpc(salary + "Overview");
+        assert.ok(overview.canAnswerQuestions && overview.canMonitor);
+        assert.ok(!(await rpc(salary + "PayrollAccessFetch")).canManage);
+    }
+    if (username === "rector") assert.ok((await rpc(salary + "PayrollAccessFetch")).grants.length);
+    if (username === "task-dispatch") {
+        const catalog = await rpc("tasks.service.CatalogService/ListRequestServices");
+        assert.ok(catalog.services.some(service => service.code === "portal"));
+    }
+    if (username === "admin" || username === "dean") {
+        const { students } = await rpc("contract.service.v1.DeaneryService/DeaneryStudentFetch");
+        assert.equal(students.length, username === "admin" ? 3092 : 1340);
+        assert.ok(students.every(s => s.course === Number(s.group[2]) && s.login && Boolean(s.hasAccount) === enabled.has(s.login)));
+    }
+}
+console.log(portal, users.length, "профилей,", logins.length, "логинов,", employees.length + 2, "сотрудников с листками. Пароль — логин + 123. См. dev/test-seed/README.md");

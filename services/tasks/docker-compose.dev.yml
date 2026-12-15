@@ -26,6 +26,10 @@ services:
     ports:
       - "127.0.0.1:${TASKS_GRPC_PORT:-4052}:4052"
     environment:
+      TASKS_AUTH_JWKS_URL: ${TASKS_AUTH_JWKS_URL:-}
+      TASKS_MDM_URL: ${TASKS_MDM_URL:-}
+      TASKS_FACILITIES_URL: ${TASKS_FACILITIES_URL:-}
+      TASKS_FACILITIES_READ_TOKEN: ${TASKS_FACILITIES_READ_TOKEN:-}
       DB_HOST: dvgmu_tasks_db
       DB_PORT: "5432"
       DB_USER: ${TASKS_POSTGRES_USER:-root}

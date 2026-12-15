@@ -1,0 +1,42 @@
+services:
+  adfs:
+    volumes:
+      - ./test-seed/generated/users.json:/app/users.json:ro
+
+  mdm:
+    environment:
+      ALLOWED_ORIGINS: http://127.0.0.1:28300
+    ports: !override ["127.0.0.1:28205:4000"]
+
+  auth:
+    environment:
+      AUTH_LOGIN_ALLOWED_RETURN_HOSTS: 127.0.0.1:28300
+      AUTH_LOGIN_DEFAULT_RETURN_URL: http://127.0.0.1:28300/
+      AUTH_SAML_IDP_BASE_URL: http://127.0.0.1:28201
+      AUTH_SAML_IDP_COOKIE_DOMAIN: 127.0.0.1
+      ALLOWED_ORIGINS: http://127.0.0.1:28300
+    ports: !override ["127.0.0.1:28201:4000"]
+
+  schedula:
+    environment:
+      SCHEDULA_LECTURE_HALL_IDS: test-101
+      SCHEDULA_PUBLIC_ARCHIVE_TERMS: ""
+
+  tasks:
+    environment:
+      TASKS_FACILITIES_URL: http://facilities:4000
+      TASKS_FACILITIES_READ_TOKEN: dev-facilities-read
+    ports: !override ["127.0.0.1:28452:4052"]
+
+  api:
+    environment:
+      AUTH_PUBLIC_URL: http://127.0.0.1:28201
+      ALLOWED_ORIGINS: http://127.0.0.1:28300
+    ports: !override ["127.0.0.1:28200:4000"]
+
+  web:
+    build:
+      args:
+        API_URL: http://127.0.0.1:28200
+        AUTH_URL: http://127.0.0.1:28201
+    ports: !override ["127.0.0.1:28300:3000"]

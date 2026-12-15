@@ -25,6 +25,10 @@ services:
       dvgmu_tasks_db:
         condition: service_healthy
     environment:
+      TASKS_AUTH_JWKS_URL: ${TASKS_AUTH_JWKS_URL:-}
+      TASKS_MDM_URL: ${TASKS_MDM_URL:-}
+      TASKS_FACILITIES_URL: ${TASKS_FACILITIES_URL:-}
+      TASKS_FACILITIES_READ_TOKEN: ${TASKS_FACILITIES_READ_TOKEN:-}
       DB_HOST: ${TASKS_POSTGRES_HOST:-dvgmu_tasks_db}
       DB_PORT: "5432"
       DB_USER: ${TASKS_POSTGRES_USER:-tasks}

@@ -149,6 +149,7 @@ services:
   file:
     build: { context: .., dockerfile: services/file/api/Dockerfile }
     environment: { <<: *db, DB_NAME: file, GRPC_PORT: "4000", STORAGE_BASE_PATH: /tmp/storage }
+    volumes: ["../services/file/docs:/app/docs:ro"]
     depends_on: { postgres: { condition: service_healthy } }
 
   tickets:
@@ -179,8 +180,8 @@ services:
       GRPC_PORT: "4052"
       TASKS_AUTH_JWKS_URL: http://auth:4000/.well-known/jwks.json
       TASKS_MDM_URL: http://mdm:4000
-      TASKS_FACILITIES_URL: ${TASKS_FACILITIES_URL:-}
-      TASKS_FACILITIES_READ_TOKEN: ${TASKS_FACILITIES_READ_TOKEN:-}
+      TASKS_FACILITIES_URL: ${TASKS_FACILITIES_URL:-http://facilities:4000}
+      TASKS_FACILITIES_READ_TOKEN: ${TASKS_FACILITIES_READ_TOKEN:-dev-facilities-read}
     ports: ["127.0.0.1:${TASKS_GRPC_PORT:-4052}:4052"]
     depends_on:
       tasks-db: { condition: service_healthy }

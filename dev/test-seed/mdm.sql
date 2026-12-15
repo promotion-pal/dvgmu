@@ -1,0 +1,39 @@
+BEGIN;
+CREATE TEMP TABLE payload (data jsonb) ON COMMIT DROP;
+\copy payload FROM stdin
+__PEOPLE__
+\.
+CREATE TEMP TABLE people ON COMMIT DROP AS
+SELECT p.* FROM payload, jsonb_to_recordset(data) AS p(
+    login text, uuid uuid, object_guid uuid, first_name text, last_name text, patronymic text,
+    email text, title text, birthday date, roles integer[], permissions text[],
+    department integer, position integer, "group" text, book text, education integer, dormitory boolean
+);
+INSERT INTO users(uuid, ad_object_id, username, first_name, last_name, patronymic, email, position, birthday, created_at, updated_at)
+SELECT uuid, object_guid, login, first_name, last_name, patronymic, email, coalesce(title,''), birthday, now(), now()
+FROM people ORDER BY login;
+
+INSERT INTO user_roles(user_id, role)
+SELECT u.id, unnest(p.roles) FROM people p JOIN users u USING (uuid);
+INSERT INTO user_permissions(user_id, permission)
+SELECT u.id, unnest(p.permissions) FROM people p JOIN users u USING (uuid);
+INSERT INTO employees(user_id, department, position, status, source_key, created_at, updated_at)
+SELECT u.id, p.department, p.position, 1, 'test:' || p.login, now(), now()
+FROM people p JOIN users u USING (uuid) WHERE department IS NOT NULL;
+INSERT INTO students(user_id, "group", record_book, status, education_form, needs_dormitory, created_at, updated_at)
+SELECT u.id, p."group", book, 1, education, dormitory, now(), now()
+FROM people p JOIN users u USING (uuid) WHERE book IS NOT NULL;
+
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT FROM people p LEFT JOIN users u USING (uuid)
+        LEFT JOIN employees e ON e.user_id=u.id LEFT JOIN students s ON s.user_id=u.id
+        WHERE u.ad_object_id IS DISTINCT FROM p.object_guid OR u.status <> 1
+           OR e.department IS DISTINCT FROM p.department OR s.record_book IS DISTINCT FROM p.book
+           OR NOT EXISTS (SELECT FROM user_roles r WHERE r.user_id=u.id)
+    ) THEN RAISE EXCEPTION 'Не все профили связаны с MDM'; END IF;
+END $$;
+INSERT INTO employees(user_id, department, position, status, source_key, created_at, updated_at)
+SELECT id, 17, 7, 1, 'test:staff:nursing', now(), now() FROM users WHERE username='staff';
+COMMIT;
