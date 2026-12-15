@@ -6,6 +6,7 @@ import (
 )
 
 func (a *App) RunResultReviewWorker(ctx context.Context) {
+	go a.groups.run(ctx)
 	const (
 		interval     = time.Minute
 		batchTimeout = 15 * time.Second

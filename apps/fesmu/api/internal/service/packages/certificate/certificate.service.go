@@ -18,14 +18,14 @@ import (
 
 	"connectrpc.com/connect"
 
+	"dvgmu/api/internal/auth"
+	"dvgmu/api/internal/domain/models"
+	pb "fesmu/contract/fesmu/service/v1"
 	fileenum "fesmu/contract/file/enum"
 	filespb "fesmu/contract/file/service"
 	entity "fesmu/contract/mdm/entity"
 	mdmenum "fesmu/contract/mdm/enum"
 	mdmpb "fesmu/contract/mdm/service"
-	pb "fesmu/contract/fesmu/service/v1"
-	"dvgmu/api/internal/auth"
-	"dvgmu/api/internal/domain/models"
 )
 
 // Only these are certificates; the files service renders other documents too.
@@ -129,6 +129,16 @@ func (a *actor) scope() scope {
 
 // Заказ с неопределённым факультетом видят только «все факультеты»: деканат
 // его не получит, его обрабатывает сотрудник без привязки к деканату.
+func (sc scope) receives(o *models.CertificateOrder) bool {
+	if o.CatalogRevision == 0 || o.Destination < 0 {
+		return sc.allows(o.FacultyCode)
+	}
+	if o.Destination == 0 {
+		return sc.all
+	}
+	return sc.allows(o.Destination)
+}
+
 func (sc scope) allows(faculty int32) bool { return sc.all || sc.faculties[faculty] }
 
 func (sc scope) labels() []string {
@@ -201,6 +211,9 @@ func (s *Service) CertificateOrder(ctx context.Context, req *pb.CertificateOrder
 	}
 
 	if err := s.store.CertificateOrderCreate(ctx, order); err != nil {
+		if errors.Is(err, models.ErrCertificateUnavailable) {
+			return &pb.CertificateOrderResponse{Message: "Заказ этой справки закрыт"}, nil
+		}
 		log.Error("journal write failed", slog.String("error", err.Error()))
 		return nil, errJournalUnavailable
 	}
@@ -256,7 +269,7 @@ func (s *Service) CertificateFetch(ctx context.Context, req *pb.CertificateFetch
 	resp := &pb.CertificateFetchResponse{AllFaculties: sc.all, Faculties: sc.labels()}
 	for _, o := range orders {
 		s.backfillFaculty(ctx, o)
-		if sc.allows(o.FacultyCode) {
+		if sc.receives(o) {
 			resp.Orders = append(resp.Orders, o.ToProto(faculty.Label))
 		}
 	}
@@ -356,7 +369,7 @@ func (s *Service) ownOrder(ctx context.Context, id int64) (*models.CertificateOr
 		return nil, nil, err
 	}
 	s.backfillFaculty(ctx, order)
-	if !me.scope().allows(order.FacultyCode) {
+	if !me.scope().receives(order) {
 		return nil, nil, errNotYourFaculty
 	}
 	return order, me, nil

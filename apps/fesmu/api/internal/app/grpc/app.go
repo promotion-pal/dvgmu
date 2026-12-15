@@ -107,6 +107,10 @@ func New(
 
 	certificatePath, certificateConnectHandler := serviceconnect.NewCertificateServiceHandler(certificateHandler, opts...)
 	mux.Handle(certificatePath, certificateConnectHandler)
+	if authInterceptor != nil {
+		mux.Handle("GET /certificate-catalog", authInterceptor.HTTPMiddleware(http.HandlerFunc(certificateHandler.ListCatalog)))
+		mux.Handle("POST /certificate-catalog", authInterceptor.HTTPMiddleware(auth.RequireAnyRoleHTTP(http.HandlerFunc(certificateHandler.SaveKind), auth.RoleAdmin)))
+	}
 
 	schedulePath, scheduleConnectHandler := serviceconnect.NewScheduleServiceHandler(scheduleHandler, opts...)
 	mux.Handle(schedulePath, scheduleConnectHandler)
@@ -181,6 +185,7 @@ func New(
 	mux.Handle("/"+tasksserviceconnect.TicketBuildServiceName+"/", tasksProxy)
 	if requestsURL != "" {
 		requestsProxy := proxy.NewServicePassthrough(requestsURL)
+		mux.Handle("/task-group-access", requestsProxy)
 		mux.Handle("/"+requestserviceconnect.CatalogServiceName+"/", requestsProxy)
 		mux.Handle("/"+requestserviceconnect.DirectionServiceName+"/", requestsProxy)
 		mux.Handle("/"+requestserviceconnect.StatusServiceName+"/", requestsProxy)

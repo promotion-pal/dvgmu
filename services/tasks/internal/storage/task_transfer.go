@@ -111,6 +111,9 @@ func requireTaskQueueView(tx *gorm.DB, queue, actor string, lock bool) error {
 	}
 	err := query.Take(&models.QueueViewAccess{}).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
+		err = tx.Table("effective_queue_view_access").Where("queue_code = ? AND user_uuid = ?", queue, actor).Take(&models.QueueViewAccess{}).Error
+	}
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return ErrQueueViewAccessDenied
 	}
 	return err

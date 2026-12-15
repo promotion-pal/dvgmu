@@ -2,15 +2,21 @@ package grpc
 
 import (
 	"context"
+	"dvgmu/api/internal/domain/models"
+	"dvgmu/api/internal/storage"
+	"encoding/json"
 	"errors"
+	"net/http"
+	"strings"
 
 	"connectrpc.com/connect"
 
-	pb "fesmu/contract/fesmu/service/v1"
 	"dvgmu/api/internal/service/packages/certificate"
+	pb "fesmu/contract/fesmu/service/v1"
 )
 
 type CertificateHandler struct {
+	Catalog *storage.CertificateStorage
 	service *certificate.Service
 }
 
@@ -92,4 +98,38 @@ func asConnect(err error) error {
 		return ce
 	}
 	return connect.NewError(connect.CodeInternal, err)
+}
+
+func (h *CertificateHandler) ListCatalog(w http.ResponseWriter, r *http.Request) {
+	list, err := h.Catalog.Kinds(r.Context())
+	if err != nil {
+		w.WriteHeader(500)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	json.NewEncoder(w).Encode(list)
+}
+
+func (h *CertificateHandler) SaveKind(w http.ResponseWriter, r *http.Request) {
+	var k models.CertificateKind
+	if r.Header.Get("Content-Type") != "application/json" || json.NewDecoder(r.Body).Decode(&k) != nil {
+		w.WriteHeader(400)
+		return
+	}
+	k.Label = strings.TrimSpace(k.Label)
+	if k.Label == "" || len([]rune(k.Label)) > 120 {
+		w.WriteHeader(400)
+		return
+	}
+	ok, err := h.Catalog.SaveKind(r.Context(), k)
+	if err != nil {
+		w.WriteHeader(500)
+		return
+	}
+	if !ok {
+		w.WriteHeader(409)
+		return
+	}
+	w.WriteHeader(204)
 }

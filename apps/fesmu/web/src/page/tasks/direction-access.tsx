@@ -1,3 +1,4 @@
+import { GroupAccess } from "./group-access";
 import { DirectionAccessRole } from "@fesmu/contract/tasks/service/direction_access_service_pb";
 import { useCallback } from "react";
 import { directionAccess, listDirectionUsers, taskCallOptions } from "@/features/tasks/api";
@@ -75,6 +76,8 @@ function DirectionAccessList({ directionId, role, emptyMessage, directoryState }
   );
 
   return (
+    <>
+    {(role === DirectionAccessRole.ASSIGNER || role === DirectionAccessRole.EXECUTOR) && <GroupAccess scope={String(directionId)} role={role === DirectionAccessRole.ASSIGNER ? "assigner" : "executor"} />}
     <UserAccessList
       directoryState={directoryState}
       title="Пользователи с доступом"
@@ -87,5 +90,6 @@ function DirectionAccessList({ directionId, role, emptyMessage, directoryState }
           : directionAccess.revokeDirectionAccess(request, taskCallOptions);
       }}
     />
+    </>
   );
 }

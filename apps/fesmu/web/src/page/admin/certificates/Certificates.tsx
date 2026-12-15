@@ -1,3 +1,4 @@
+import { CatalogSettings } from "@/features/certificate/catalog";
 import { useEffect, useState } from "react";
 import { FilePlusIcon } from "lucide-react";
 import { CertificateOrderStatus } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
@@ -78,6 +79,7 @@ export default function CertificatesPage() {
             }
         >
             <>
+                <CatalogSettings />
                 {canView && (
                     <CertificateJournalTable
                         list={journal.orders.list}

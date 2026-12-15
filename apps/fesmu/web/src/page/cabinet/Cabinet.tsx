@@ -12,6 +12,7 @@ import {
   UsersIcon,
 } from "lucide-react";
 import { FileGenerateType } from "@fesmu/contract/file/enum/file.enum_pb";
+import { useCatalog } from "@/features/certificate/catalog";
 import { CERTIFICATE_TYPES, typeLabel } from "@/widgets/certificate-journal/certificate-journal.fn";
 import { CertificateOrderStatus } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import { CERTIFICATE_STATUS, useCertificateOrder, useMyCertificates } from "@/features/certificate/certificate.fn";
@@ -40,7 +41,9 @@ export function StudentCabinet() {
   const mine = useMyCertificates();
   const { step, order, reset } = useCertificateOrder(() => void mine.fetch());
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<FileGenerateType>(CERTIFICATE_TYPES[0].type);
+  const catalog = useCatalog();
+  const [selected, setKind] = useState<FileGenerateType>(CERTIFICATE_TYPES[0].type);
+  const kind = catalog.active.find(i=>i.type===selected)?.type ?? catalog.active[0]?.type;
   const [copies, setCopies] = useState(1);
 
   useEffect(() => {
@@ -63,6 +66,7 @@ export function StudentCabinet() {
   };
 
   const handleSubmit = async () => {
+    if (!kind) return;
     const success = await order(kind, copies);
     if (success) handleOpenChange(false);
   };
@@ -134,7 +138,8 @@ export function StudentCabinet() {
                   <p className="text-xs text-muted-foreground">Для предъявления по месту требования</p>
                 </div>
               </div>
-              <Button onClick={() => setOpen(true)}>Заказать справку</Button>
+              <Button disabled={!kind} onClick={() => setOpen(true)}>Заказать справку</Button>
+              {catalog.error ? <p>Справочник недоступен</p> : !kind && <p>Нет доступных видов справок</p>}
             </div>
           </CardContent>
         </Card>
@@ -158,7 +163,7 @@ export function StudentCabinet() {
                 <div key={o.id.toString()} className="flex flex-col gap-1.5 rounded-lg border border-border p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-medium text-slate-800">
-                      Справка · {typeLabel(o.type)} · {o.copies} экз.
+                      Справка · {catalog.label(o.type) ?? typeLabel(o.type)} · {o.copies} экз.
                     </p>
                     <Badge variant={st.tone}>{st.label}</Badge>
                   </div>
@@ -200,7 +205,7 @@ export function StudentCabinet() {
                   <Label htmlFor="certificate-kind">Тип справки</Label>
                   <select id="certificate-kind" className="rounded-md border bg-background p-2 text-sm" value={kind}
                     onChange={event => setKind(Number(event.target.value))}>
-                    {CERTIFICATE_TYPES.map(item => <option key={item.type} value={item.type}>{item.label}</option>)}
+                    {catalog.active.map(item => <option key={item.type} value={item.type}>{item.label}</option>)}
                   </select>
                 </div>
 
@@ -222,7 +227,7 @@ export function StudentCabinet() {
                 <Button variant="outline" onClick={() => handleOpenChange(false)}>
                   Отмена
                 </Button>
-                <Button onClick={handleSubmit}>Отправить заявку</Button>
+                <Button disabled={!kind} onClick={handleSubmit}>Отправить заявку</Button>
               </DialogFooter>
             </>
           )}

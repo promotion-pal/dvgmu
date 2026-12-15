@@ -43,7 +43,7 @@ func (s *TaskStorage) GetSLASummary(ctx context.Context, actor string, filter mo
 
 func (s *TaskStorage) reportTasks(ctx context.Context, actor string, filter models.TaskSLASummaryFilter) *gorm.DB {
 	query := s.db.WithContext(ctx).Table("tasks").
-		Where("EXISTS (SELECT 1 FROM queue_view_access grants WHERE grants.queue_code = tasks.queue_id AND grants.user_uuid = ?)", actor)
+		Where("EXISTS (SELECT 1 FROM effective_queue_view_access grants WHERE grants.queue_code = tasks.queue_id AND grants.user_uuid = ?)", actor)
 	if filter.ServiceID != nil {
 		query = query.Where("tasks.service_id = ?", *filter.ServiceID)
 	}
@@ -115,7 +115,7 @@ func (s *TaskStorage) getTaskQueueSummary(ctx context.Context, actor string, fil
 
 	var queues []models.TaskQueueSummary
 	err := s.db.WithContext(ctx).Table("queues").
-		Joins("JOIN queue_view_access grants ON grants.queue_code = queues.code AND grants.user_uuid = ?", actor).
+		Joins("JOIN effective_queue_view_access grants ON grants.queue_code = queues.code AND grants.user_uuid = ?", actor).
 		Joins("LEFT JOIN (?) AS open_tasks ON open_tasks.queue_id = queues.code", open).
 		Select(`queues.code AS queue_code, queues.name AS queue_name,
 			COUNT(open_tasks.queue_id) AS open,

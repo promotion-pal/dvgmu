@@ -26,7 +26,7 @@ func (s *TaskStorage) ListAssignmentRoster(ctx context.Context, taskUUID, actorI
 		if err != nil {
 			return err
 		}
-		users, err = NewDirectionStorage(tx).ListAccess(ctx, *task.DirectionID, models.DirectionExecutor, after, limit)
+		users, err = NewDirectionStorage(tx.Table("effective_direction_access")).ListAccess(ctx, *task.DirectionID, models.DirectionExecutor, after, limit)
 		return err
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	return users, err
@@ -108,5 +108,9 @@ func directionGrant(tx *gorm.DB, directionID int64, role models.DirectionAccessR
 	if lock {
 		query = query.Clauses(clause.Locking{Strength: "SHARE"})
 	}
-	return query.Take(&models.DirectionAccess{}).Error
+	err := query.Take(&models.DirectionAccess{}).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		err = tx.Table("effective_direction_access").Where("direction_id = ? AND role = ? AND user_uuid = ?", directionID, role, userID).Take(&models.DirectionAccess{}).Error
+	}
+	return err
 }
