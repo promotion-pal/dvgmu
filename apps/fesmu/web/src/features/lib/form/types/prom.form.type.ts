@@ -5,4 +5,4 @@ export interface PromCommonFormProps {
     onCloseModal: () => void
 }
 
-export interface PromCommonFieldProps extends Partial<Pick<FieldValues, "label">> { }
+export type PromCommonFieldProps = Partial<Pick<FieldValues, "label">>;

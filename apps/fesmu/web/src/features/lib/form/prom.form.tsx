@@ -1,9 +1,9 @@
 import type { InputHTMLAttributes } from "react";
-import type { FieldValues, Path} from "react-hook-form";
+import type { FieldValues, Path, PathValue } from "react-hook-form";
 import { get, useFormContext, useWatch } from "react-hook-form";
 import type z from "zod";
 
-export interface PromFormFields extends InputHTMLAttributes<HTMLInputElement> { }
+export type PromFormFields = InputHTMLAttributes<HTMLInputElement>;
 
 export interface PromFieldsConfig<S extends z.ZodSchema> {
   schema: S;
@@ -36,7 +36,7 @@ export const useFormField = <T extends FieldValues>({
     register: register(name),
     error,
     value,
-    setValue: (val: any) => setValue(name, val),
+    setValue: (val: unknown) => setValue(name, val as PathValue<T, Path<T>>),
     getValue: () => getValues(name),
   };
 };

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 import type { FieldValues, Path } from "react-hook-form";
 import { useFormField } from "../prom.form";
 
@@ -29,36 +29,18 @@ export const PromFieldFile = <T extends FieldValues>({
   className = "",
 }: PromFieldFileProps<T>) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-
   const { setValue, error, value } = useFormField<T>({ name });
-  const currentValue = value;
-  const selectedFile = (currentValue as unknown) instanceof File ? (currentValue as unknown as File) : null;
+  const currentValue: unknown = value;
+  const selectedFile = currentValue instanceof File ? currentValue : null;
+  const previewUrl = typeof currentValue === "string" ? currentValue : undefined;
+  const hasValue = Boolean(selectedFile || previewUrl);
 
-  useEffect(() => {
-    if (currentValue) {
-      if (typeof currentValue === "string") {
-        setPreviewUrl(currentValue);
-      } else if (
-        currentValue &&
-        typeof currentValue === "object" &&
-        "name" in currentValue
-      ) {
-        const url = URL.createObjectURL(currentValue as File);
-        setPreviewUrl(url);
-      }
-    } else {
-      setPreviewUrl(null);
-    }
-  }, [currentValue]);
-
-  useEffect(() => {
-    return () => {
-      if (previewUrl && previewUrl.startsWith("blob:")) {
-        URL.revokeObjectURL(previewUrl);
-      }
-    };
-  }, [previewUrl]);
+  const attachPreview = useCallback((image: HTMLImageElement | null) => {
+    if (!image || !selectedFile) return;
+    const url = URL.createObjectURL(selectedFile);
+    image.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [selectedFile]);
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
@@ -73,7 +55,7 @@ export const PromFieldFile = <T extends FieldValues>({
       return;
     }
 
-    setValue(file as any);
+    setValue(file);
 
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
@@ -81,8 +63,7 @@ export const PromFieldFile = <T extends FieldValues>({
   };
 
   const handleRemoveFile = () => {
-    setValue(null as any);
-    setPreviewUrl(null);
+    setValue(null);
   };
 
   const handleReplaceFile = () => {
@@ -94,9 +75,10 @@ export const PromFieldFile = <T extends FieldValues>({
       {label && <label className="font-medium text-sm">{label}</label>}
 
       <div>
-        {preview && previewUrl && (
+        {preview && hasValue && (
           <div className="mb-3 relative group">
             <img
+              ref={attachPreview}
               src={previewUrl}
               alt="Preview"
               className="w-full h-[120px] object-cover rounded-lg border"
@@ -177,7 +159,7 @@ export const PromFieldFile = <T extends FieldValues>({
           disabled={disabled}
         />
 
-        {!previewUrl && (
+        {!hasValue && (
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}

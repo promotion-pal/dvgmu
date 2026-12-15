@@ -2,8 +2,10 @@ import { cn } from "@/shared/lib/utils";
 import { Field, FieldDescription, FieldLabel } from "@/shared/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { useEffect, useMemo, useState } from "react";
-import type { FieldValues, Path} from "react-hook-form";
+import type { FieldValues, Path, PathValue } from "react-hook-form";
 import { useFormContext } from "react-hook-form";
+
+import { parseDateParts } from "../date/parse-date-parts";
 
 interface PromBirthdayFieldProps<T extends FieldValues> {
   name: Path<T>;
@@ -24,9 +26,9 @@ export const PromBirthdayField = <T extends FieldValues>({
   } = useFormContext<T>();
   const error = errors[name]?.message as string | undefined;
 
-  const [selectedDay, setSelectedDay] = useState("");
-  const [selectedMonth, setSelectedMonth] = useState("");
-  const [selectedYear, setSelectedYear] = useState("");
+  const [selectedDay, setSelectedDay] = useState(() => parseDateParts(getValues(name)).day);
+  const [selectedMonth, setSelectedMonth] = useState(() => parseDateParts(getValues(name)).month);
+  const [selectedYear, setSelectedYear] = useState(() => parseDateParts(getValues(name)).year);
 
   const days = useMemo(
     () => Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0")),
@@ -44,26 +46,14 @@ export const PromBirthdayField = <T extends FieldValues>({
   }, []);
 
   useEffect(() => {
-    const value = getValues(name);
-    if (value && typeof value === "string") {
-      const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (match) {
-        setSelectedYear(match[1]);
-        setSelectedMonth(match[2]);
-        setSelectedDay(match[3]);
-      }
-    }
-  }, [getValues, name]);
-
-  useEffect(() => {
     if (selectedDay && selectedMonth && selectedYear) {
       const dateString = `${selectedYear}-${selectedMonth}-${selectedDay}`;
-      setValue(name, dateString as any, {
+      setValue(name, dateString as PathValue<T, Path<T>>, {
         shouldValidate: true,
         shouldDirty: true,
       });
     } else {
-      setValue(name, "" as any, { shouldValidate: true, shouldDirty: true });
+      setValue(name, "" as PathValue<T, Path<T>>, { shouldValidate: true, shouldDirty: true });
     }
   }, [selectedDay, selectedMonth, selectedYear, name, setValue]);
 

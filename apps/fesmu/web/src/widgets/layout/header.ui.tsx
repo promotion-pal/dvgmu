@@ -1,20 +1,8 @@
 import { appConfig } from "@/shared/config/app";
 import { SidebarTrigger } from "@/shared/ui/sidebar";
 import { Separator } from "@/shared/ui/separator";
-import React, { createContext, useContext, useState } from "react";
-
-interface HeaderContextType {
-  title: string;
-  description?: string;
-  actions?: React.ReactNode;
-  setHeader: (
-    title: string,
-    description?: string,
-    actions?: React.ReactNode,
-  ) => void;
-}
-
-const HeaderContext = createContext<HeaderContextType | undefined>(undefined);
+import React, { useState } from "react";
+import { HeaderContext, useHeader } from "./header.fn";
 
 export const HeaderProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -38,13 +26,6 @@ export const HeaderProvider: React.FC<{ children: React.ReactNode }> = ({
       {children}
     </HeaderContext.Provider>
   );
-};
-
-export const useHeader = () => {
-  const context = useContext(HeaderContext);
-  if (!context)
-    throw new Error("useHeader должен использоваться внутри HeaderProvider");
-  return context;
 };
 
 export const Header = () => {
