@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package contract.dormitory.entity;
+
+option go_package = "dormitory/entity;entity_pb";
+
+import "google/protobuf/timestamp.proto";
+
+message Registration {
+  int64 id = 1;
+  int64 user_id = 2;
+  google.protobuf.Timestamp duty_date = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp updated_at = 5;
+}

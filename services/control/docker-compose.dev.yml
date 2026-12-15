@@ -1,0 +1,45 @@
+services:
+  dvgmu_control_db:
+    image: ${POSTGRES_IMAGE:-postgres:17}
+    command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
+    environment:
+      POSTGRES_USER: ${CONTROL_DB_USER:-root}
+      POSTGRES_PASSWORD: ${CONTROL_DB_PASSWORD:-password}
+      POSTGRES_DB: ${CONTROL_DB_NAME:-dvgmu_control_db}
+      DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
+    networks: [dvgmu-dev]
+    volumes:
+      - control_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  dvgmu_control_api:
+    build:
+      context: ../..
+      dockerfile: services/control/Dockerfile
+    depends_on:
+      dvgmu_control_db:
+        condition: service_healthy
+    environment:
+      DB_HOST: dvgmu_control_db
+      DB_PORT: "${DB_INTERNAL_PORT:-5432}"
+      DB_USER: ${CONTROL_DB_USER:-root}
+      DB_PASSWORD: ${CONTROL_DB_PASSWORD:-password}
+      DB_NAME: ${CONTROL_DB_NAME:-dvgmu_control_db}
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+      GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
+      GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
+      CONTROL_ALLOWED_ORIGINS: ${ORIGINS:-http://localhost:3000,http://localhost:5173}
+    networks: [dvgmu-dev]
+    restart: unless-stopped
+
+networks:
+  dvgmu-dev:
+    external: true
+    name: dvgmu-dev
+
+volumes:
+  control_pgdata:

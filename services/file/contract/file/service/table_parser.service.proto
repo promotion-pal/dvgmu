@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package contract.file.service;
+
+option go_package = "service;service_pb";
+
+// TableParserService is the reusable parsing submodule of Files. It extracts
+// requested columns from a bounded spreadsheet without persisting the source.
+service TableParserService {
+  rpc ParseTable(ParseTableRequest) returns (ParseTableResponse);
+}
+
+message TableFieldMapping {
+  // Stable output key chosen by the calling Files submodule.
+  string field = 1;
+  // One-based spreadsheet column letters, such as A or AC.
+  string column = 2;
+}
+
+message ParseTableRequest {
+  string file_name = 1;
+  bytes content = 2;
+  string sheet_name = 3;
+  // One-based first row to read. A value of zero means the first row.
+  int32 first_row = 4;
+  repeated TableFieldMapping fields = 5;
+}
+
+message ParsedTableRow {
+  int32 row_number = 1;
+  map<string, string> values = 2;
+}
+
+message ParseTableResponse {
+  string sheet_name = 1;
+  repeated ParsedTableRow rows = 2;
+}

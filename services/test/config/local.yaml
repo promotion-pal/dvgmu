@@ -1,0 +1,16 @@
+env: local
+grpc:
+  port: 4000
+  timeout: 5s
+  allowed_origins:
+    - http://localhost:5173
+    - http://localhost:3000
+database:
+  host: dvgmu_test_db
+  port: 5432
+  user: root
+  password: password
+  dbname: dvgmu_test_db
+  sslmode: disable
+mdm:
+  url: http://dvgmu_mdm_api:4000

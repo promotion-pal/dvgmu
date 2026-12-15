@@ -1,0 +1,32 @@
+{
+  "name": "@fesmu/contract",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tickets/entity/ticket.entity_pb": "./tickets/entity/ticket.entity_pb.ts",
+    "./tickets/service/ticket.service_pb": "./tickets/service/ticket.service_pb.ts",
+    "./mdm/entity/user.entity_pb": "./mdm/entity/user.entity_pb.ts",
+    "./mdm/entity/dormitory.entity_pb": "./mdm/entity/dormitory.entity_pb.ts",
+    "./mdm/entity/student.entity_pb": "./mdm/entity/student.entity_pb.ts",
+    "./mdm/entity/employee.entity_pb": "./mdm/entity/employee.entity_pb.ts",
+    "./mdm/enum/user.enum_pb": "./mdm/enum/user.enum_pb.ts",
+    "./mdm/service/user.service_pb": "./mdm/service/user.service_pb.ts",
+    "./dormitory/entity/registration.entity_pb": "./dormitory/entity/registration.entity_pb.ts",
+    "./dormitory/entity/user.entity_pb": "./dormitory/entity/user.entity_pb.ts",
+    "./dormitory/service/dormitory.service_pb": "./dormitory/service/dormitory.service_pb.ts",
+    "./file/entity/file.entity_pb": "./file/entity/file.entity_pb.ts",
+    "./file/enum/file.enum_pb": "./file/enum/file.enum_pb.ts",
+    "./file/service/file.service_pb": "./file/service/file.service_pb.ts",
+    "./analytics/entity/analytic.entity_pb": "./analytics/entity/analytic.entity_pb.ts",
+    "./analytics/enum/analytic.enum_pb": "./analytics/enum/analytic.enum_pb.ts",
+    "./analytics/service/analytic.service_pb": "./analytics/service/analytic.service_pb.ts",
+    "./test/entity/test.entity_pb": "./test/entity/test.entity_pb.ts",
+    "./test/service/test.service_pb": "./test/service/test.service_pb.ts",
+    "./control/entity/content.entity_pb": "./control/entity/content.entity_pb.ts",
+    "./control/service/content.service_pb": "./control/service/content.service_pb.ts"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.12.1"
+  }
+}
