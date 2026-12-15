@@ -112,6 +112,7 @@ test("questions distinguish identical labels and preserve their original revisio
   assert.equal(salary.label, before.rows.add[0].label);
   const q = questionFor(before, salary);
   assert.notEqual(q.key, questionFor(before, before.rows.add[0]).key);
+  assert.notEqual(questionFor(before).key, questionFor(before, { ...salary, id: "document" }).key);
   assert.equal(salary.id, after.rows.add[4].id);
   assert.notEqual(q.key, questionFor(after, after.rows.add[4]).key);
   assert.match(q.details, /версия 1/);

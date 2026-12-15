@@ -80,7 +80,7 @@ export interface Question {
 
 export function questionFor(d: Slip, row?: Row): Question {
   return {
-    key: revision(d) + "/" + (row?.id ?? "document"),
+    key: JSON.stringify([revision(d), row?.id ?? null]),
     details: d.job + " · " + description(d),
     title: row
       ? [row.part, row.label, row.period, row.note, money(row.amount)].filter(Boolean).join(" · ")
