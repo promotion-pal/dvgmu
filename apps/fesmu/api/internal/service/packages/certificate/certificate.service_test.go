@@ -187,14 +187,14 @@ func TestFacultyFromRecordBook(t *testing.T) {
 	}
 }
 
-func TestOrder_StudentGetsNoFileOnlyStatus(t *testing.T) {
+func TestOrder_StudentGetsDocumentAndPendingOrder(t *testing.T) {
 	s, store := newService()
 	resp, err := s.CertificateOrder(as("u-student"), &pb.CertificateOrderRequest{Type: enrollment, Copies: 2})
-	if err != nil || !resp.GetSuccess() || len(resp.GetContent()) != 0 {
-		t.Fatalf("student order must succeed without a file: %v %v", resp, err)
+	if err != nil || !resp.GetSuccess() || string(resp.GetContent()) != "doc" || resp.GetFileName() != "справка.docx" {
+		t.Fatalf("student order must include the generated file: %v %v", resp, err)
 	}
 	o := store.rows[0]
-	if o.StudentMdmID != studentID || o.Status != statusOrdered || o.Copies != 2 || o.FacultyCode != faculty.Medical || o.Group != "101" {
+	if o.TaskAuthor != "u-student" || o.StudentMdmID != studentID || o.Status != statusOrdered || o.Copies != 2 || o.FacultyCode != faculty.Medical || o.Group != "101" {
 		t.Fatalf("journal row: %+v", o)
 	}
 

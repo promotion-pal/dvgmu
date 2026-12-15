@@ -15,7 +15,7 @@ import type { FileGenerateType } from "@fesmu/contract/file/enum/file.enum_pb";
 import { useCatalog } from "@/features/certificate/catalog";
 import { CERTIFICATE_TYPES, typeLabel } from "@/widgets/certificate-journal/certificate-journal.fn";
 import { CertificateOrderStatus } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
-import { CERTIFICATE_STATUS, useCertificateOrder, useMyCertificates } from "@/features/certificate/certificate.fn";
+import { CERTIFICATE_STATUS, downloadFile, useCertificateOrder, useMyCertificates } from "@/features/certificate/certificate.fn";
 import { formatDate } from "@/features/utils/date";
 import { useLoadUser } from "@/features/provider/user.provider";
 import { CommonWrapper } from "@/shared/components/wrapper";
@@ -39,7 +39,7 @@ import { Label } from "@/shared/ui/label";
 export function StudentCabinet() {
   const { profile, student, status } = useLoadUser();
   const mine = useMyCertificates();
-  const { step, order, reset } = useCertificateOrder(() => void mine.fetch());
+  const { step, order, reset, document } = useCertificateOrder(() => void mine.fetch());
   const [open, setOpen] = useState(false);
   const catalog = useCatalog();
   const [selected, setKind] = useState<FileGenerateType>(CERTIFICATE_TYPES[0].type);
@@ -57,6 +57,7 @@ export function StudentCabinet() {
   const initials = `${profile.lastName[0] ?? ""}${profile.firstName[0] ?? ""}`.toUpperCase();
 
   const handleOpenChange = (next: boolean) => {
+    if (step === "loading") return;
     setOpen(next);
     if (!next) {
       setCopies(1);
@@ -67,8 +68,7 @@ export function StudentCabinet() {
 
   const handleSubmit = async () => {
     if (!kind) return;
-    const success = await order(kind, copies);
-    if (success) handleOpenChange(false);
+    await order(kind, copies);
   };
 
   return (
@@ -126,21 +126,23 @@ export function StudentCabinet() {
 
         <Card className="p-5">
           <CardHeader className="px-0 pt-0">
-            <CardTitle>Услуги</CardTitle>
-            <CardDescription>Закажите справку — её подготовит деканат вашего факультета. Когда она будет готова, статус ниже сменится на «Готова к выдаче».</CardDescription>
+            <CardTitle>Заказ справок</CardTitle>
+            <CardDescription>После заказа скачается файл Word с вашими данными. Подписанный оригинал можно забрать в деканате.</CardDescription>
           </CardHeader>
-          <CardContent className="px-0">
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border p-4">
-              <div className="icon-inline gap-3">
-                <FileTextIcon className="size-5 text-muted-foreground shrink-0" />
-                <div>
-                  <p className="text-sm font-medium text-slate-800">Справка об обучении</p>
-                  <p className="text-xs text-muted-foreground">Для предъявления по месту требования</p>
+          <CardContent className="grid gap-3 px-0 sm:grid-cols-2">
+            {catalog.active.map((item) => (
+              <div key={item.type} className="flex items-center justify-between gap-3 rounded-lg border p-4">
+                <div className="flex items-center gap-3">
+                  <FileTextIcon className="size-5 shrink-0 text-muted-foreground" />
+                  <p className="text-sm font-medium">{item.label}</p>
                 </div>
+                <Button aria-label={`Заказать справку «${item.label}»`} onClick={() => {
+                  setKind(item.type);
+                  setOpen(true);
+                }}>Заказать</Button>
               </div>
-              <Button disabled={!kind} onClick={() => setOpen(true)}>Заказать справку</Button>
-              {catalog.error ? <p>Справочник недоступен</p> : !kind && <p>Нет доступных видов справок</p>}
-            </div>
+            ))}
+            {catalog.error ? <p>Справочник недоступен</p> : !kind && <p>Нет доступных видов справок</p>}
           </CardContent>
         </Card>
 
@@ -191,13 +193,28 @@ export function StudentCabinet() {
           {step === "loading" ? (
             <CommonLoadingOverlay
               title="Отправляем заказ..."
-              description="Заказ уйдёт в деканат вашего факультета"
+              description="Заполняем шаблон данными из профиля"
             />
+          ) : step === "done" ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Заказ принят</DialogTitle>
+                <DialogDescription>
+                  {document && "Файл Word сформирован. "}Статус выдачи оригинала появится в разделе «Мои справки».
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => handleOpenChange(false)}>Закрыть</Button>
+                {document && (
+                  <Button onClick={() => downloadFile(document.fileName, document.content)}>Скачать DOCX</Button>
+                )}
+              </DialogFooter>
+            </>
           ) : (
             <>
               <DialogHeader>
                 <DialogTitle>Заказ справки</DialogTitle>
-                <DialogDescription>Справку подготовит деканат. Статус заказа появится в разделе «Мои справки».</DialogDescription>
+                <DialogDescription>Вы получите один файл DOCX. Укажите, сколько бумажных экземпляров подготовить в деканате.</DialogDescription>
               </DialogHeader>
 
               <div className="flex flex-col gap-4">
