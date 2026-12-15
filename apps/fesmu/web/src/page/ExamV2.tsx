@@ -1,8 +1,9 @@
 import { statementDocument, statementStudents } from "./exam-v2/statement";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   generationBlocker,
+  sectionQuestions,
   generateSavedVariants,
   isReadyExam,
   variantsForBank,
@@ -38,7 +39,7 @@ import {
 import type { TestSession } from "@/widgets/test-session/test-session.schema";
 import { Can } from "@/features/access";
 import { PermissionSection } from "@/shared/config/permissions";
-import { SectionEditor, sectionQuestions } from "./exam-v2/SectionEditor";
+import { SectionEditor } from "./exam-v2/SectionEditor";
 import type { SourceTest } from "./exam-v2/SectionEditor";
 import { validateImportedTopic } from "./exam-v2/question-validation";
 const client = createClient(ExamBankService, connectTransport);
@@ -180,11 +181,12 @@ function ReportView({ report }: { report: Report }) {
   const groupOptions = [...new Set(report.students.map((s) => s.group))].sort((a, b) =>
     a.localeCompare(b, "ru", { numeric: true }),
   );
-  const [statementGroups, setStatementGroups] = useState<string[]>(groupOptions);
+  const [statementGroups, updateStatementGroups] = useState<string[]>(groupOptions);
   const visibleStudents = statementStudents(report.students, statementGroups);
-  useEffect(() => {
+  const setStatementGroups = (groups: React.SetStateAction<string[]>) => {
+    updateStatementGroups(groups);
     setSelected([]);
-  }, [statementGroups]);
+  };
 
   const protocols = () =>
     report.students
@@ -475,9 +477,14 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
     setVariants(r.variants);
     setSessions(s.filter((item) => item.examV2 && (item.assessmentKind || "") === assessmentKind));
   };
-  useEffect(() => {
-    void run(load);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const scheduleReload = useEffectEvent(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) void run(load);
+    });
+    return () => { cancelled = true; };
+  });
+  useEffect(() => scheduleReload(), []);
   useEffect(() => {
     if (!preview || previewDone) return;
     const tick = () => {
@@ -490,8 +497,8 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
     return () => clearInterval(t);
   }, [preview, previewDone, previewDeadline]);
   useEffect(() => {
-    if (sessionCreate.created) void run(load);
-  }, [sessionCreate.created]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (sessionCreate.created) return scheduleReload();
+  }, [sessionCreate.created]);
   const patch = (values: Partial<Bank>) => {
     setBank((b) => (b ? { ...b, ...values } : b));
     setDirty(true);
@@ -565,7 +572,9 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
       ? "Сохранить и сформировать варианты"
       : "Сформировать варианты";
   const bankRef = useRef(bank);
-  bankRef.current = bank;
+  useLayoutEffect(() => {
+    bankRef.current = bank;
+  }, [bank]);
   const [sources, setSources] = useState<SourceTest[]>([]);
   const [sourcesLoaded, setSourcesLoaded] = useState(false);
   const [sectionName, setSectionName] = useState("");
