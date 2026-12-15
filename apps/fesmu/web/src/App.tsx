@@ -1,4 +1,4 @@
-import { DORMITORY_PERMISSIONS } from "@/shared/config/permissions";
+import { DORMITORY_PERMISSIONS, TESTING_PERMISSIONS } from "@/shared/config/permissions";
 import { TaskAccessGate, TaskAccessProvider } from "@/features/tasks/TaskAccessProvider";
 import { lazy, Suspense } from "react";
 import { useUserProvider } from "@/features/provider/user.provider";
@@ -12,7 +12,7 @@ import { PermissionAction, PermissionSection, PURCHASE_SECTIONS, permsFor, perms
 import CertificatesPage from "./page/admin/certificates/Certificates";
 import DeaneryStudentsPage from "./page/deanery/DeaneryStudents";
 import { ACCESS, isLocalStaff } from "./shared/config/access";
-import { LEGACY_LK_PREFIXES, LK, payrollDemo, payrollServer, payslipsDemo, ROUTE } from "./shared/config/path";
+import { legacyCampusLocation, LEGACY_LK_PREFIXES, LK, payrollDemo, payrollServer, payslipsDemo, ROUTE } from "./shared/config/path";
 import { DocsPage } from "./page/Docs";
 import FacilitiesPage from "./page/Facilities";
 import InfrastructurePage from "./page/Infrastructure";
@@ -131,8 +131,17 @@ function AllowSection({ section, action = PermissionAction.FETCH }: { section: P
 /** Старый адрес раздела кабинета (до /lk) — в кабинет по тому же пути; иначе «не найдено». */
 function LegacyRedirect() {
   const { pathname, search, hash } = useLocation();
+  const campus = legacyCampusLocation(pathname, search, hash, ENV.LOCAL_TASKS);
+  if (campus) return <Navigate to={campus} replace />;
   const legacy = LEGACY_LK_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   return legacy ? <Navigate to={`${LK}${pathname}${search}${hash}`} replace /> : <NotFoundPage />;
+}
+
+function TestingEntry() {
+  const canManage = useUserProvider((s) => s.hasPermission(...TESTING_PERMISSIONS));
+  const { search, hash } = useLocation();
+  if (!canManage) return <Navigate replace to={{ pathname: ROUTE.EXAM_TEST, search, hash }} />;
+  return <Suspense fallback="Загрузка…"><Campus mode="manager" /></Suspense>;
 }
 
 function App() {
@@ -145,11 +154,13 @@ function App() {
       <Route element={<UserGate><Outlet /></UserGate>}>
         <Route element={<CabinetLayout />}>
           <Route element={<PermissionGate permissions={DORMITORY_PERMISSIONS}><Outlet /></PermissionGate>}>
-            <Route path={ROUTE.DORMITORY} element={<Suspense fallback="Загрузка…"><Campus dormitory /></Suspense>} />
+            <Route path={ROUTE.DORMITORY} element={<Suspense fallback="Загрузка…"><Campus mode="dormitory" /></Suspense>} />
           </Route>
-          {[ROUTE.TESTING, ROUTE.EXAM_TEST, ROUTE.TEST_SESSION_ANALYSIS].map(path =>
-            <Route key={path} path={path} element={<Suspense fallback="Загрузка…"><Campus /></Suspense>} />
-          )}
+          <Route path={ROUTE.EXAM_TEST} element={<Suspense fallback="Загрузка…"><Campus mode="student" /></Suspense>} />
+          <Route path={ROUTE.TESTING} element={<TestingEntry />} />
+          <Route element={<PermissionGate permissions={TESTING_PERMISSIONS}><Outlet /></PermissionGate>}>
+            <Route path={ROUTE.TEST_SESSION_ANALYSIS} element={<Suspense fallback="Загрузка…"><Campus mode="manager" /></Suspense>} />
+          </Route>
           <Route element={<AllowSection section={PermissionSection.DEANERY} />}>
             <Route path={ROUTE.GRADES} element={<Suspense fallback="Загрузка…"><Grades /></Suspense>} />
           </Route>

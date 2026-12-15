@@ -5,7 +5,7 @@ export type TestingLanguage = "ru" | "en" | "zh";
 const STORAGE_KEY = "fesmu-testing-language";
 const CHANGE_EVENT = "fesmu-testing-language-change";
 
-const messages = {
+export const messages = {
   ru: {
     language: "Язык",
     testing: "Тестирование",
@@ -50,12 +50,14 @@ const messages = {
     options: "Варианты ответа",
     save: "Сохраняю ответы…",
     saveError: "Не удалось сохранить ответ",
+    retrySave: "Повторить сохранение ответов",
     saveRetry: "Не удалось сохранить часть ответов. Проверьте соединение и повторите завершение.",
     questionMissing: "Вопрос не найден",
     emptyAttempt: "В этой попытке нет доступных вопросов. Вернитесь к списку тестов.",
     back: "Назад",
     next: "Далее",
     finish: "Завершить тест",
+    retrySubmit: "Повторить отправку",
     answerAll: "Ответьте на все вопросы, чтобы завершить тест.",
     confirmFinish: "Завершить тест? После отправки изменить ответы будет нельзя.",
     sending: "Отправляю…",
@@ -162,12 +164,14 @@ const messages = {
     options: "Answer options",
     save: "Saving answers…",
     saveError: "Could not save answer",
+    retrySave: "Retry saving answers",
     saveRetry: "Some answers could not be saved. Check your connection and try submitting again.",
     questionMissing: "Question not found",
     emptyAttempt: "There are no questions available in this attempt. Return to the test list.",
     back: "Back",
     next: "Next",
     finish: "Finish test",
+    retrySubmit: "Retry submission",
     answerAll: "Answer every question before finishing.",
     confirmFinish: "Finish the test? Your answers cannot be changed after submission.",
     sending: "Submitting…",
@@ -274,12 +278,14 @@ const messages = {
     options: "答案选项",
     save: "正在保存答案…",
     saveError: "无法保存答案",
+    retrySave: "重新保存答案",
     saveRetry: "部分答案未能保存。请检查网络连接后重试提交。",
     questionMissing: "未找到题目",
     emptyAttempt: "本次测验没有可用题目。请返回测验列表。",
     back: "上一步",
     next: "下一步",
     finish: "结束测验",
+    retrySubmit: "重新提交",
     answerAll: "请回答所有题目后再结束测验。",
     confirmFinish: "确定结束测验吗？提交后将无法修改答案。",
     sending: "正在提交…",
@@ -371,30 +377,6 @@ export function useTestingLanguage() {
   }, []);
   const t = useCallback((key: MessageKey) => messages[language][key], [language]);
   return { language, setLanguage, t };
-}
-
-export function TestingLanguageSelect({
-  language,
-  setLanguage,
-}: {
-  language: TestingLanguage;
-  setLanguage: (language: TestingLanguage) => void;
-}) {
-  return (
-    <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
-      <span>{messages[language].language}</span>
-      <select
-        aria-label={messages[language].language}
-        className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700"
-        value={language}
-        onChange={(event) => setLanguage(event.target.value as TestingLanguage)}
-      >
-        <option value="ru">Русский</option>
-        <option value="en">English</option>
-        <option value="zh">中文</option>
-      </select>
-    </label>
-  );
 }
 
 export function localizedQuestionCount(count: number, language: TestingLanguage) {

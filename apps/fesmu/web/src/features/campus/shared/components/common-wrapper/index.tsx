@@ -40,7 +40,7 @@ export function CommonWrapper({
   return (
     <main
       className={cn(
-        "min-h-screen w-full min-w-0 bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-8 lg:px-8",
+        "min-h-screen w-full min-w-0 bg-muted px-3 py-5 text-foreground sm:px-6 sm:py-8 lg:px-8",
         className,
       )}
       {...props}
@@ -62,7 +62,7 @@ export function CommonWrapper({
           <section
             aria-label="Фильтры"
             className={cn(
-              "rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4",
+              "rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4",
               filtersClassName,
             )}
           >
@@ -95,7 +95,7 @@ export function CommonWrapperTitle({
         {icon && (
           <span
             className={cn(
-              "grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 sm:size-11",
+              "grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 sm:size-11",
               iconClassName,
             )}
           >
@@ -103,12 +103,12 @@ export function CommonWrapperTitle({
           </span>
         )}
         <div className="min-w-0">
-          {eyebrow && <p className="mb-1 text-sm font-medium text-blue-700">{eyebrow}</p>}
-          <h1 className="m-0 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl lg:text-3xl">
+          {eyebrow && <p className="mb-1 text-sm font-medium text-blue-700 dark:text-blue-300">{eyebrow}</p>}
+          <h1 className="m-0 text-xl font-semibold tracking-tight text-foreground sm:text-2xl lg:text-3xl">
             {title}
           </h1>
           {description && (
-            <p className="mb-0 mt-1 text-sm leading-6 text-slate-500">{description}</p>
+            <p className="mb-0 mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
           )}
         </div>
       </div>

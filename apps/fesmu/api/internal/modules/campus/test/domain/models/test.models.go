@@ -66,7 +66,7 @@ type Session struct {
 	TargetScope          string                `gorm:"size:16;not null;default:'groups'"`
 	DurationMinutes      int32                 `gorm:"not null;default:30"`
 	QuestionCount        int32                 `gorm:"not null;default:0"`
-	ShowResult           bool                  `gorm:"not null;default:true"`
+	ShowResult           bool                  `gorm:"not null"`
 	ResultsApproved      bool                  `gorm:"not null;default:false"`
 	StudentUserID        int64                 `gorm:"column:student_user_id"`
 	StudentFullName      string                `gorm:"column:student_full_name"`

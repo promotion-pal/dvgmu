@@ -44,13 +44,13 @@ type docxParagraph struct {
 	ImageRefs []string
 }
 
-var numberedQuestion = regexp.MustCompile(`^\s*\d+\s*[.)]?\s*(.*)$`)
-var questionNumberPrefix = regexp.MustCompile(`(?i)^\s*(?:вопрос\s*)?\d+\s*[-.):–—]\s*`)
+var numberedQuestion = regexp.MustCompile(`^\d+(?:\s+|$)(.*)$`)
+var questionNumberPrefix = regexp.MustCompile(`(?i)^\s*(?:вопрос\s*)?\d+\s*(?:\)\s*|[-.:–—](?:\s+|$)|\.(\pL))`)
 var optionNumberPrefix = regexp.MustCompile(`^\s*\d+\s*[.)]\s+`)
 
 // StripQuestionNumbering removes a leading question label, avoiding duplicate numbering in views and exports.
 func StripQuestionNumbering(prompt string) string {
-	return strings.TrimSpace(questionNumberPrefix.ReplaceAllString(prompt, ""))
+	return strings.TrimSpace(questionNumberPrefix.ReplaceAllString(prompt, "$1"))
 }
 
 func stripOptionNumbering(answer string) string {
@@ -112,9 +112,13 @@ func parseTXT(content []byte) ([]ImportedQuestion, []string, error) {
 
 	for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
 		trimmed := strings.TrimSpace(line)
-		if match := numberedQuestion.FindStringSubmatch(trimmed); match != nil {
+		questionText := StripQuestionNumbering(trimmed)
+		if questionText == trimmed && (len(prompt) == 0 || len(options) > 0) {
+			questionText = numberedQuestion.ReplaceAllString(trimmed, "$1")
+		}
+		if questionText != trimmed {
 			flush()
-			if questionText := strings.TrimSpace(match[1]); questionText != "" {
+			if questionText != "" {
 				prompt = append(prompt, questionText)
 			}
 			continue
@@ -192,10 +196,18 @@ func parseDOCX(content []byte) ([]ImportedQuestion, []string, error) {
 		return nil, nil, err
 	}
 	imagesByRef := make(map[string]ImportedImage)
-	totalImageBytes := 0
+	imageCount, totalImageBytes := 0, 0
 	for _, paragraph := range paragraphs {
 		for _, ref := range paragraph.ImageRefs {
-			if _, ok := imagesByRef[ref]; ok {
+			imageCount++
+			if imageCount > maxImportedImages {
+				return nil, nil, fmt.Errorf("%w: embedded image count exceeds the limit", ErrInvalidImport)
+			}
+			if image, ok := imagesByRef[ref]; ok {
+				totalImageBytes += len(image.Content)
+				if totalImageBytes > maxImportedImagesBytes {
+					return nil, nil, fmt.Errorf("%w: embedded image total size exceeds the limit", ErrInvalidImport)
+				}
 				continue
 			}
 			target, ok := imageTargets[ref]
@@ -226,8 +238,8 @@ func parseDOCX(content []byte) ([]ImportedQuestion, []string, error) {
 				return nil, nil, fmt.Errorf("%w: cannot safely read embedded image", ErrInvalidImport)
 			}
 			totalImageBytes += len(data)
-			if totalImageBytes > maxImportedImagesBytes || len(imagesByRef) >= maxImportedImages {
-				return nil, nil, fmt.Errorf("%w: embedded image count or total size exceeds the limit", ErrInvalidImport)
+			if totalImageBytes > maxImportedImagesBytes {
+				return nil, nil, fmt.Errorf("%w: embedded image total size exceeds the limit", ErrInvalidImport)
 			}
 			imagesByRef[ref] = ImportedImage{FileName: filepath.Base(media.Name), Content: data}
 		}
@@ -239,6 +251,7 @@ func parseDOCX(content []byte) ([]ImportedQuestion, []string, error) {
 	var questions []ImportedQuestion
 	flush := func() {
 		if len(block) == 0 {
+			blockImages = nil
 			return
 		}
 		questionText := StripQuestionNumbering(block[0])

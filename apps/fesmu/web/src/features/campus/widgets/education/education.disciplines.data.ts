@@ -1,4 +1,5 @@
 import { UserStudentFaculty } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { educationCoursesByFaculty } from "./education.catalog";
 
 export type EducationDiscipline = {
   facultyCode: UserStudentFaculty;
@@ -7,18 +8,12 @@ export type EducationDiscipline = {
   subject: string;
 };
 
-// Match curriculum entries to MDM student courses; only medical and pediatric
-// use the same course numbering as the source curriculum.
 function course(
   facultyCode: UserStudentFaculty,
-  curriculumCourse: number,
+  course: number,
   subjects: string[],
 ): EducationDiscipline[] {
-  const offset =
-    facultyCode === UserStudentFaculty.MEDICAL || facultyCode === UserStudentFaculty.PEDIATRIC
-      ? 0
-      : -1;
-  const course = Math.max(1, curriculumCourse + offset);
+  if (!educationCoursesByFaculty[facultyCode]?.includes(course)) return [];
   return subjects.map((subject) => ({ facultyCode, course, semester: course * 2 - 1, subject }));
 }
 

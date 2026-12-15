@@ -9,50 +9,47 @@ import {
 } from "lucide-react";
 import {
   AnalyticType,
-  InformationSecurityInfoType,
-  InformationSecurityOs,
+  type InformationSecurityInfoType,
+  type InformationSecurityOs,
   InformationSecurityResource,
   type AnalyticType as AnalyticTypeValue,
 } from "@fesmu/contract/analytics/enum/analytic.enum_pb";
 import type { Analytic, AnalyticRating } from "@fesmu/contract/analytics/entity/analytic.entity_pb";
-import { Card } from "@/features/campus/shared/ui/card";
+import { Card } from "@/shared/ui/card";
 import {
   CommonWrapper,
   CommonWrapperTitle,
 } from "@/features/campus/shared/components/common-wrapper";
+import { ENABLED_ANALYTIC_TYPES } from "@/widgets/analytic";
 import { useAnalytics } from "@/features/campus/widgets/analytics";
 
 const typeInfo: Record<number, { label: string; short: string; color: string }> = {
-  [AnalyticType.TOILET]: { label: "Санузлы", short: "Санузлы", color: "bg-sky-50 text-sky-700" },
+  [AnalyticType.TOILET]: { label: "Санузлы", short: "Санузлы", color: "bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300" },
   [AnalyticType.LECTURE]: {
     label: "Лекционные залы",
     short: "Залы",
-    color: "bg-violet-50 text-violet-700",
+    color: "bg-violet-50 dark:bg-violet-950 text-violet-700 dark:text-violet-300",
   },
   [AnalyticType.WORKPLACE]: {
     label: "Рабочее пространство",
     short: "Рабочие места",
-    color: "bg-blue-50 text-blue-700",
+    color: "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300",
   },
   [AnalyticType.INFORMATION_SECURITY]: {
     label: "Информационная безопасность",
     short: "ИБ",
-    color: "bg-rose-50 text-rose-700",
+    color: "bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300",
   },
   [AnalyticType.TECHNICAL_SUPPLY]: {
     label: "Техническое снабжение",
     short: "Снабжение",
-    color: "bg-amber-50 text-amber-800",
+    color: "bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200",
   },
 };
 
 const filters = [
   { value: "all", label: "Все" },
-  { value: String(AnalyticType.TOILET), label: "Санузлы" },
-  { value: String(AnalyticType.LECTURE), label: "Залы" },
-  { value: String(AnalyticType.WORKPLACE), label: "Рабочие места" },
-  { value: String(AnalyticType.INFORMATION_SECURITY), label: "ИБ" },
-  { value: String(AnalyticType.TECHNICAL_SUPPLY), label: "Снабжение" },
+  ...ENABLED_ANALYTIC_TYPES.map((type) => ({ value: String(type), label: typeInfo[type].short })),
 ];
 
 export function AnalyticsPage() {
@@ -116,8 +113,8 @@ export function AnalyticsPage() {
       total + item.ratings.filter((rating) => getIssueLabels(rating, item.type).length > 0).length,
     0,
   );
-  const typeSummaries = Object.entries(typeInfo).map(([value, info]) => {
-    const type = Number(value) as AnalyticTypeValue;
+  const typeSummaries = ENABLED_ANALYTIC_TYPES.map((type) => {
+    const info = typeInfo[type];
     const forms = datedAnalytics.filter((item) => item.type === type);
     const ratings = forms.flatMap((item) => item.ratings);
     const issueResponses = ratings.filter(
@@ -144,7 +141,7 @@ export function AnalyticsPage() {
             onClick={() => void refetch()}
             type="button"
             disabled={loading}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-sm transition hover:bg-muted disabled:opacity-60"
           >
             <RefreshCw aria-hidden="true" className={`size-4 ${loading ? "animate-spin" : ""}`} />
             Обновить данные
@@ -184,12 +181,12 @@ export function AnalyticsPage() {
       </section>
 
       <section
-        className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
         aria-label="Период ответов"
       >
         <div>
-          <h2 className="m-0 text-sm font-semibold text-slate-900">Период ответов</h2>
-          <p className="mb-0 mt-1 text-xs text-slate-500">
+          <h2 className="m-0 text-sm font-semibold text-foreground">Период ответов</h2>
+          <p className="mb-0 mt-1 text-xs text-muted-foreground">
             Сводки и список учитывают дату получения ответа.
           </p>
         </div>
@@ -205,31 +202,31 @@ export function AnalyticsPage() {
               type="button"
               onClick={() => setDatePreset(value as typeof datePreset)}
               aria-pressed={datePreset === value}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium ${datePreset === value ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
+              className={`rounded-full px-3 py-1.5 text-xs font-medium ${datePreset === value ? "bg-slate-900 text-white" : "bg-muted text-muted-foreground hover:bg-secondary"}`}
             >
               {label}
             </button>
           ))}
           {datePreset === "custom" && (
             <>
-              <label className="flex items-center gap-2 text-xs text-slate-500">
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 С{" "}
                 <input
                   type="date"
                   value={dateFrom}
                   max={dateTo || undefined}
                   onChange={(event) => setDateFrom(event.target.value)}
-                  className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-700"
+                  className="rounded-lg border border-border px-2 py-1.5 text-sm text-foreground"
                 />
               </label>
-              <label className="flex items-center gap-2 text-xs text-slate-500">
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 До{" "}
                 <input
                   type="date"
                   value={dateTo}
                   min={dateFrom || undefined}
                   onChange={(event) => setDateTo(event.target.value)}
-                  className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-700"
+                  className="rounded-lg border border-border px-2 py-1.5 text-sm text-foreground"
                 />
               </label>
             </>
@@ -239,10 +236,10 @@ export function AnalyticsPage() {
 
       <section aria-labelledby="analytics-directions-title">
         <div className="mb-3">
-          <h2 id="analytics-directions-title" className="m-0 text-lg font-semibold text-slate-900">
+          <h2 id="analytics-directions-title" className="m-0 text-lg font-semibold text-foreground">
             Итоги по разделам
           </h2>
-          <p className="mb-0 mt-1 text-sm text-slate-500">
+          <p className="mb-0 mt-1 text-sm text-muted-foreground">
             Общие результаты всех анкет раздела за выбранный период.
           </p>
         </div>
@@ -251,8 +248,8 @@ export function AnalyticsPage() {
             <Card key={summary.type} className="min-w-0 gap-0 p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="m-0 text-base font-semibold text-slate-900">{summary.label}</h3>
-                  <p className="mb-0 mt-1 text-xs text-slate-500">
+                  <h3 className="m-0 text-base font-semibold text-foreground">{summary.label}</h3>
+                  <p className="mb-0 mt-1 text-xs text-muted-foreground">
                     {summary.formCount} анкет · {summary.ratings.length} ответов
                   </p>
                 </div>
@@ -265,11 +262,11 @@ export function AnalyticsPage() {
               {summary.ratings.length > 0 && (
                 <>
                   <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                    <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                    <div className="min-w-0 rounded-xl border border-border bg-muted p-3">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="m-0 text-xs text-slate-600">Средняя оценка</p>
+                        <p className="m-0 text-xs text-muted-foreground">Средняя оценка</p>
                         {summary.average === null ? (
-                          <span className="text-xs text-slate-400">—</span>
+                          <span className="text-xs text-muted-foreground">—</span>
                         ) : (
                           <span
                             className={`shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold ring-1 ring-inset ${averageTone(summary.average)}`}
@@ -279,7 +276,7 @@ export function AnalyticsPage() {
                         )}
                       </div>
                       <div
-                        className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200"
+                        className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary"
                         role="progressbar"
                         aria-label="Средняя оценка по шкале от 1 до 5"
                         aria-valuemin={0}
@@ -287,25 +284,25 @@ export function AnalyticsPage() {
                         aria-valuenow={summary.average ?? 0}
                       >
                         <div
-                          className={`h-full rounded-full ${summary.average === null ? "bg-slate-300" : summary.average <= 2 ? "bg-rose-500" : summary.average <= 3 ? "bg-amber-500" : "bg-emerald-500"}`}
+                          className={`h-full rounded-full ${summary.average === null ? "bg-secondary" : summary.average <= 2 ? "bg-rose-500" : summary.average <= 3 ? "bg-amber-500" : "bg-emerald-500"}`}
                           style={{
                             width: `${summary.average === null ? 0 : Math.min(100, Math.max(0, (summary.average / 5) * 100))}%`,
                           }}
                         />
                       </div>
                     </div>
-                    <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                    <div className="min-w-0 rounded-xl border border-border bg-muted p-3">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="m-0 text-xs text-slate-600">{summary.issueSummary.title}</p>
-                        <span className="shrink-0 text-sm font-semibold text-rose-700">
+                        <p className="m-0 text-xs text-muted-foreground">{summary.issueSummary.title}</p>
+                        <span className="shrink-0 text-sm font-semibold text-rose-700 dark:text-rose-300">
                           {summary.issueResponses}{" "}
-                          <span className="font-normal text-slate-400">
+                          <span className="font-normal text-muted-foreground">
                             / {summary.ratings.length}
                           </span>
                         </span>
                       </div>
                       <div
-                        className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200"
+                        className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary"
                         role="progressbar"
                         aria-label="Доля проблемных ответов"
                         aria-valuemin={0}
@@ -322,24 +319,24 @@ export function AnalyticsPage() {
                     </div>
                   </div>
                   {summary.metrics.length > 0 && (
-                    <div className="mt-4 border-t border-slate-100 pt-3">
-                      <h4 className="m-0 text-xs font-semibold text-slate-700">
+                    <div className="mt-4 border-t border-border pt-3">
+                      <h4 className="m-0 text-xs font-semibold text-foreground">
                         Оценки по каждому пункту
                       </h4>
                       <dl className="mb-0 mt-2 grid gap-2 sm:grid-cols-2">
                         {summary.metrics.map((metric) => (
                           <div
                             key={metric.label}
-                            className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-2"
+                            className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-muted px-2.5 py-2"
                           >
-                            <dt className="min-w-0 text-xs text-slate-600">{metric.label}</dt>
+                            <dt className="min-w-0 text-xs text-muted-foreground">{metric.label}</dt>
                             <dd className="mb-0 shrink-0 text-right">
                               <span
                                 className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${metric.tone}`}
                               >
                                 {metric.value}
                               </span>
-                              <span className="mt-0.5 block text-[10px] text-slate-400">
+                              <span className="mt-0.5 block text-[10px] text-muted-foreground">
                                 {metric.detail}
                               </span>
                             </dd>
@@ -348,7 +345,7 @@ export function AnalyticsPage() {
                       </dl>
                     </div>
                   )}
-                  <p className="mb-0 mt-3 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-600">
+                  <p className="mb-0 mt-3 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">
                     {summary.issueSummary.description}
                   </p>
                 </>
@@ -360,20 +357,20 @@ export function AnalyticsPage() {
 
       <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.7fr)]">
         <Card className="min-w-0 overflow-hidden p-0">
-          <div className="border-b border-slate-100 p-4 sm:p-5">
+          <div className="border-b border-border p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="m-0 text-base font-semibold text-slate-900">Опросы</h2>
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+              <h2 className="m-0 text-base font-semibold text-foreground">Опросы</h2>
+              <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
                 {filtered.length}
               </span>
             </div>
-            <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 focus-within:border-blue-400 focus-within:bg-white">
-              <Search aria-hidden="true" className="size-4 shrink-0 text-slate-400" />
+            <label className="flex h-10 items-center gap-2 rounded-lg border border-border bg-muted px-3 focus-within:border-blue-400 focus-within:bg-card">
+              <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Название, корпус или QR"
-                className="min-w-0 flex-1 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400"
+                className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                 aria-label="Поиск по опросам"
               />
             </label>
@@ -386,7 +383,7 @@ export function AnalyticsPage() {
                   key={filter.value}
                   onClick={() => setActiveType(filter.value)}
                   type="button"
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${activeType === filter.value ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${activeType === filter.value ? "bg-slate-900 text-white" : "bg-muted text-muted-foreground hover:bg-secondary"}`}
                 >
                   {filter.label}
                 </button>
@@ -396,13 +393,13 @@ export function AnalyticsPage() {
 
           {error ? (
             <div className="p-5">
-              <p className="m-0 text-sm text-red-700" role="alert">
+              <p className="m-0 text-sm text-red-700 dark:text-red-300" role="alert">
                 Не удалось загрузить опросы. Проверьте соединение с Analytics.
               </p>
               <button
                 onClick={() => void refetch()}
                 type="button"
-                className="mt-3 rounded-md px-2 py-1 text-sm font-medium text-blue-700 hover:bg-blue-50"
+                className="mt-3 rounded-md px-2 py-1 text-sm font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950"
               >
                 Повторить
               </button>
@@ -410,15 +407,15 @@ export function AnalyticsPage() {
           ) : loading ? (
             <div className="space-y-3 p-4" aria-label="Загрузка опросов">
               {[0, 1, 2].map((item) => (
-                <div key={item} className="h-[76px] animate-pulse rounded-lg bg-slate-100" />
+                <div key={item} className="h-[76px] animate-pulse rounded-lg bg-muted" />
               ))}
             </div>
           ) : filtered.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-slate-500">
+            <p className="px-5 py-8 text-center text-sm text-muted-foreground">
               {analytics.length ? "По этому фильтру ничего не найдено." : "Опросы пока не созданы."}
             </p>
           ) : (
-            <ul className="m-0 max-h-[600px] list-none divide-y divide-slate-100 overflow-y-auto p-0">
+            <ul className="m-0 max-h-[600px] list-none divide-y divide-border overflow-y-auto p-0">
               {filtered.map((analytic) => (
                 <SurveyListItem
                   key={analytic.id.toString()}
@@ -437,11 +434,11 @@ export function AnalyticsPage() {
           ) : (
             <Card className="grid min-h-72 place-items-center p-6 text-center">
               <div>
-                <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-100 text-slate-500">
+                <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground">
                   <BarChart3 className="size-5" />
                 </span>
-                <h2 className="mb-1 mt-4 text-base font-semibold text-slate-900">Выберите опрос</h2>
-                <p className="m-0 text-sm text-slate-500">
+                <h2 className="mb-1 mt-4 text-base font-semibold text-foreground">Выберите опрос</h2>
+                <p className="m-0 text-sm text-muted-foreground">
                   Здесь появится сводка и ответы респондентов.
                 </p>
               </div>
@@ -465,7 +462,7 @@ function SurveyListItem({
   const type = typeInfo[analytic.type] ?? {
     label: "Опрос",
     short: "Опрос",
-    color: "bg-slate-100 text-slate-600",
+    color: "bg-muted text-muted-foreground",
   };
   const average = getSurveyAverage(analytic);
   const issueCount = analytic.ratings.filter(
@@ -483,7 +480,7 @@ function SurveyListItem({
         onClick={onSelect}
         type="button"
         aria-pressed={active}
-        className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition hover:bg-slate-50 ${active ? "bg-blue-50/70" : "bg-white"}`}
+        className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition hover:bg-muted ${active ? "bg-blue-50/70 dark:bg-blue-950" : "bg-card"}`}
       >
         <span
           className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg text-xs font-semibold ${type.color}`}
@@ -491,20 +488,20 @@ function SurveyListItem({
           {type.short.slice(0, 2).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-slate-900">
+          <span className="block truncate text-sm font-semibold text-foreground">
             {analytic.name || "Без названия"}
           </span>
-          <span className="mt-1 block truncate text-xs text-slate-500">
+          <span className="mt-1 block truncate text-xs text-muted-foreground">
             QR {analytic.qr.toString()} · {type.label}
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
-          <span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">
+          <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
             {analytic.ratings.length} отв.
           </span>
           {analytic.ratings.length > 0 && (
             <span
-              className={`rounded-full px-2 py-1 text-[10px] font-semibold ${average === null ? "bg-rose-50 text-rose-700" : averageTone(average)}`}
+              className={`rounded-full px-2 py-1 text-[10px] font-semibold ${average === null ? "bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300" : averageTone(average)}`}
             >
               {average === null
                 ? `${issueCount} ${issueLabel}`
@@ -521,7 +518,7 @@ function SurveyDetails({ analytic }: { analytic: Analytic }) {
   const type = typeInfo[analytic.type] ?? {
     label: "Опрос",
     short: "Опрос",
-    color: "bg-slate-100 text-slate-600",
+    color: "bg-muted text-muted-foreground",
   };
   const dated = analytic.ratings.filter((rating) => rating.createdAt);
   const firstTimestamp = dated.reduce<bigint | null>(
@@ -543,36 +540,36 @@ function SurveyDetails({ analytic }: { analytic: Analytic }) {
   return (
     <>
       <Card className="gap-0 overflow-hidden p-0">
-        <div className="border-b border-slate-100 p-5 sm:p-6">
+        <div className="border-b border-border p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${type.color}`}>
                   {type.label}
                 </span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">
+                <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
                   QR {analytic.qr.toString()}
                 </span>
               </div>
-              <h2 className="m-0 text-xl font-semibold tracking-tight text-slate-900">
+              <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground">
                 {analytic.name}
               </h2>
               {analytic.transcript && (
-                <p className="mb-0 mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-500">
+                <p className="mb-0 mt-2 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
                   {analytic.transcript}
                 </p>
               )}
             </div>
-            <span className="inline-flex shrink-0 items-baseline gap-1.5 rounded-full bg-slate-50 px-3 py-2">
-              <span className="text-xl font-semibold leading-none text-slate-900">
+            <span className="inline-flex shrink-0 items-baseline gap-1.5 rounded-full bg-muted px-3 py-2">
+              <span className="text-xl font-semibold leading-none text-foreground">
                 {analytic.ratings.length}
               </span>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-muted-foreground">
                 {responseWord(analytic.ratings.length)}
               </span>
             </span>
           </div>
-          <div className="mt-5 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-3">
+          <div className="mt-5 grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
             <Meta label="Создан" value={formatTimestamp(analytic.createdAt?.seconds)} />
             <Meta
               label="Период ответов"
@@ -588,30 +585,30 @@ function SurveyDetails({ analytic }: { analytic: Analytic }) {
               tone={average === null ? undefined : averageTone(average)}
             />
           </div>
-          <div className="mt-4 rounded-xl border border-rose-100 bg-rose-50/60 p-3">
+          <div className="mt-4 rounded-xl border border-rose-100 dark:border-rose-800 bg-rose-50/60 dark:bg-rose-950 p-3">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span className="text-sm font-medium text-slate-700">{issueSummary.title}</span>
-              <span className="text-base font-semibold text-rose-700">{issueResponses}</span>
-              <span className="text-xs text-slate-500">из {analytic.ratings.length} ответов</span>
+              <span className="text-sm font-medium text-foreground">{issueSummary.title}</span>
+              <span className="text-base font-semibold text-rose-700 dark:text-rose-300">{issueResponses}</span>
+              <span className="text-xs text-muted-foreground">из {analytic.ratings.length} ответов</span>
             </div>
-            <p className="mb-0 mt-1 text-xs leading-5 text-slate-600">{issueSummary.description}</p>
+            <p className="mb-0 mt-1 text-xs leading-5 text-muted-foreground">{issueSummary.description}</p>
           </div>
         </div>
 
         <div className="p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
-              <h3 className="m-0 text-base font-semibold text-slate-900">Ответы</h3>
-              <p className="mb-0 mt-1 text-xs text-slate-500">
+              <h3 className="m-0 text-base font-semibold text-foreground">Ответы</h3>
+              <p className="mb-0 mt-1 text-xs text-muted-foreground">
                 Последние ответы отображаются первыми
               </p>
             </div>
           </div>
           {analytic.ratings.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-5 py-8 text-center">
-              <MessageSquareText aria-hidden="true" className="mx-auto size-5 text-slate-400" />
-              <p className="mb-0 mt-2 text-sm font-medium text-slate-700">Пока нет ответов</p>
-              <p className="mb-0 mt-1 text-xs text-slate-500">
+            <div className="rounded-xl border border-dashed border-border bg-muted px-5 py-8 text-center">
+              <MessageSquareText aria-hidden="true" className="mx-auto size-5 text-muted-foreground" />
+              <p className="mb-0 mt-2 text-sm font-medium text-foreground">Пока нет ответов</p>
+              <p className="mb-0 mt-1 text-xs text-muted-foreground">
                 Данные появятся после прохождения опроса.
               </p>
             </div>
@@ -657,29 +654,29 @@ function RatingCard({ rating, type }: { rating: AnalyticRating; type: AnalyticTy
     .filter(Boolean)
     .join(" · ");
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+    <article className="rounded-xl border border-border bg-card p-4 sm:p-5">
       <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="m-0 text-sm font-semibold text-slate-800">
+          <p className="m-0 text-sm font-semibold text-foreground">
             {respondent || "Анонимный ответ"}
           </p>
-          {context && <p className="mb-0 mt-1 text-xs text-slate-500">{context}</p>}
+          {context && <p className="mb-0 mt-1 text-xs text-muted-foreground">{context}</p>}
         </div>
-        <time className="whitespace-nowrap text-xs text-slate-400">
+        <time className="whitespace-nowrap text-xs text-muted-foreground">
           {formatTimestamp(rating.createdAt?.seconds)}
         </time>
       </header>
       {details.length > 0 && (
-        <dl className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+        <dl className="flex flex-wrap gap-2 border-t border-border pt-3">
           {details.map(([label, value]) => {
             const tone = ratingTone(type, label, value);
             return (
               <div
-                className="flex min-w-0 items-center gap-2 rounded-lg bg-slate-50 px-3 py-2"
+                className="flex min-w-0 items-center gap-2 rounded-lg bg-muted px-3 py-2"
                 key={label}
               >
-                <dt className="shrink-0 text-xs text-slate-500">{label}</dt>
-                <dd className="mb-0 min-w-0 break-words text-sm text-slate-700">
+                <dt className="shrink-0 text-xs text-muted-foreground">{label}</dt>
+                <dd className="mb-0 min-w-0 break-words text-sm text-foreground">
                   {tone ? (
                     <span
                       className={`inline-flex min-w-8 justify-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${tone}`}
@@ -696,12 +693,12 @@ function RatingCard({ rating, type }: { rating: AnalyticRating; type: AnalyticTy
         </dl>
       )}
       {rating.comment && (
-        <blockquote className="mb-0 mt-2 border-l-2 border-blue-200 pl-3 text-sm leading-6 text-slate-700">
+        <blockquote className="mb-0 mt-2 border-l-2 border-blue-200 dark:border-blue-800 pl-3 text-sm leading-6 text-foreground">
           {rating.comment}
         </blockquote>
       )}
       {details.length === 0 && !rating.comment && (
-        <p className="mb-0 mt-2 text-sm text-slate-400">Дополнительных полей в ответе нет.</p>
+        <p className="mb-0 mt-2 text-sm text-muted-foreground">Дополнительных полей в ответе нет.</p>
       )}
     </article>
   );
@@ -727,11 +724,11 @@ function ratingTone(type: AnalyticTypeValue, label: string, value: string): stri
   };
   if (!scoreFields[type]?.includes(label)) return null;
   const tones: Record<string, string> = {
-    "1": "bg-red-50 text-red-700 ring-red-200",
-    "2": "bg-orange-50 text-orange-700 ring-orange-200",
-    "3": "bg-amber-50 text-amber-800 ring-amber-200",
-    "4": "bg-lime-50 text-lime-800 ring-lime-200",
-    "5": "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    "1": "bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 ring-red-200 dark:ring-red-800",
+    "2": "bg-orange-50 dark:bg-orange-950 text-orange-700 dark:text-orange-300 ring-orange-200 dark:ring-orange-800",
+    "3": "bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200 ring-amber-200 dark:ring-amber-800",
+    "4": "bg-lime-50 dark:bg-lime-950 text-lime-800 dark:text-lime-200 ring-lime-200 dark:ring-lime-800",
+    "5": "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 ring-emerald-200 dark:ring-emerald-800",
   };
   return tones[value] ?? null;
 }
@@ -991,21 +988,21 @@ function getRatingBreakdown(
       detail: `${available} из ${ratings.length} ответов`,
       tone:
         percent >= 80
-          ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+          ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 ring-emerald-200 dark:ring-emerald-800"
           : percent >= 50
-            ? "bg-amber-50 text-amber-800 ring-amber-200"
-            : "bg-red-50 text-red-700 ring-red-200",
+            ? "bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200 ring-amber-200 dark:ring-amber-800"
+            : "bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 ring-red-200 dark:ring-red-800",
     });
   }
   return metrics;
 }
 
 function averageTone(average: number): string {
-  if (average <= 2) return "bg-red-50 text-red-700 ring-red-200";
-  if (average <= 3) return "bg-orange-50 text-orange-700 ring-orange-200";
-  if (average <= 4) return "bg-amber-50 text-amber-800 ring-amber-200";
-  if (average < 4.5) return "bg-lime-50 text-lime-800 ring-lime-200";
-  return "bg-emerald-50 text-emerald-700 ring-emerald-200";
+  if (average <= 2) return "bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 ring-red-200 dark:ring-red-800";
+  if (average <= 3) return "bg-orange-50 dark:bg-orange-950 text-orange-700 dark:text-orange-300 ring-orange-200 dark:ring-orange-800";
+  if (average <= 4) return "bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200 ring-amber-200 dark:ring-amber-800";
+  if (average < 4.5) return "bg-lime-50 dark:bg-lime-950 text-lime-800 dark:text-lime-200 ring-lime-200 dark:ring-lime-800";
+  return "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 ring-emerald-200 dark:ring-emerald-800";
 }
 
 function getSurveyAverage(analytic: Analytic): number | null {
@@ -1063,10 +1060,10 @@ function SummaryCard({
   tone: "blue" | "violet" | "emerald" | "rose";
 }) {
   const toneClass = {
-    blue: "bg-blue-50 text-blue-700",
-    violet: "bg-violet-50 text-violet-700",
-    emerald: "bg-emerald-50 text-emerald-700",
-    rose: "bg-rose-50 text-rose-700",
+    blue: "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300",
+    violet: "bg-violet-50 dark:bg-violet-950 text-violet-700 dark:text-violet-300",
+    emerald: "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300",
+    rose: "bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300",
   }[tone];
   return (
     <Card style={{ flexDirection: "row", alignItems: "center" }} className="gap-3.5 p-4 sm:p-5">
@@ -1074,8 +1071,8 @@ function SummaryCard({
         <Icon aria-hidden="true" className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-xs text-slate-500">{label}</span>
-        <span className="mt-0.5 block text-xl font-semibold leading-6 text-slate-900">{value}</span>
+        <span className="block text-xs text-muted-foreground">{label}</span>
+        <span className="mt-0.5 block text-xl font-semibold leading-6 text-foreground">{value}</span>
       </span>
     </Card>
   );
@@ -1084,8 +1081,8 @@ function SummaryCard({
 function Meta({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{label}</dt>
-      <dd className="mb-0 mt-1 break-words text-sm font-semibold text-slate-700">
+      <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dd className="mb-0 mt-1 break-words text-sm font-semibold text-foreground">
         {tone ? (
           <span className={`inline-flex rounded-full px-2.5 py-1 ring-1 ring-inset ${tone}`}>
             {value}

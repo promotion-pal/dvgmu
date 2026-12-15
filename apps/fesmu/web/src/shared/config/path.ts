@@ -185,4 +185,31 @@ const LEGACY_LK_PREFIXES = [
   "/my", "/study", "/tests", "/exam-testing", "/purchases", "/library", "/analytics", "/deanery", "/admin",
 ] as const;
 
+const LEGACY_CAMPUS_PATHS = new Map([
+  ["/exam-test", ROUTE.EXAM_TEST],
+  ["/education/testing", ROUTE.TESTING],
+  ["/education/exam-test", ROUTE.TESTING],
+  ["/dormitory", ROUTE.DORMITORY],
+  ["/dean/certificates", ROUTE.ADMIN.CERTIFICATES],
+  ["/dean/students", ROUTE.DEANERY.STUDENTS],
+  ["/dean/reports/education", ROUTE.GRADES],
+  ["/education", ROUTE.GRADES],
+  ["/my-document-requests", ROUTE.MY.CERTIFICATE],
+  ["/documents", ROUTE.DOCS.COMMON],
+  ["/support", ROUTE.DOCS.COMMON],
+]);
+
+export function legacyCampusLocation(path: string, search: string, hash: string, tasksEnabled: boolean) {
+  const name = path.replace(/\/+$/, "");
+  const session = /^\/education\/testing\/sessions\/([1-9]\d{0,17})$/.exec(name);
+  const pathname = session ? ROUTE.TEST_SESSION_ANALYSIS.replace(":sessionId", session[1])
+    : name === "/tasks" ? (tasksEnabled ? ROUTE.MY_TASKS : ROUTE.HOME)
+    : LEGACY_CAMPUS_PATHS.get(name);
+  if (!pathname) return undefined;
+  const params = new URLSearchParams(search);
+  if (name === "/education/exam-test") params.set("category", "exam");
+  if (name === "/support") params.set("doc", "staff-sso-problems");
+  return { pathname, search: params.size ? `?${params}` : "", hash };
+}
+
 export { LEGACY_LK_PREFIXES, LK, ROUTE };

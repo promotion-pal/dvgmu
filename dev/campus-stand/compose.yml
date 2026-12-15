@@ -1,0 +1,37 @@
+name: fesmu_campus
+
+services:
+  adfs:
+    volumes:
+      - ./campus-stand/users.json:/app/users.json:ro
+  mdm:
+    ports: !reset []
+  tasks:
+    ports: !reset []
+    environment:
+      TASKS_FACILITIES_URL: ""
+      TASKS_FACILITIES_READ_TOKEN: ""
+  schedula:
+    environment:
+      SCHEDULA_PUBLIC_ARCHIVE_TERMS: ""
+      SCHEDULA_LECTURE_HALL_IDS: ""
+  auth:
+    ports: !override ["127.0.0.1:18601:4000"]
+    environment:
+      AUTH_LOGIN_ALLOWED_RETURN_HOSTS: campus.localhost:18700
+      AUTH_LOGIN_DEFAULT_RETURN_URL: http://campus.localhost:18700/
+      AUTH_SAML_IDP_BASE_URL: http://campus.localhost:18601
+      AUTH_SAML_IDP_COOKIE_DOMAIN: campus.localhost
+      ALLOWED_ORIGINS: http://campus.localhost:18700
+  api:
+    ports: !override ["127.0.0.1:18600:4000"]
+    environment:
+      ALLOWED_ORIGINS: http://campus.localhost:18700
+      AUTH_PUBLIC_URL: http://campus.localhost:18601
+  web:
+    ports: !override ["127.0.0.1:18700:3000"]
+    build:
+      args:
+        VITE_SALARIA_DEMO: "0"
+        API_URL: http://campus.localhost:18600
+        AUTH_URL: http://campus.localhost:18601

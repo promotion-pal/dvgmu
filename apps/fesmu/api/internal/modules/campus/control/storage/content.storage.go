@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"dvgmu/api/internal/modules/campus/control/domain/models"
 )
@@ -45,7 +46,7 @@ func (s *ContentStorage) Save(ctx context.Context, entry *models.ContentEntry) e
 	if entry.ID == 0 {
 		return s.db.WithContext(ctx).Create(entry).Error
 	}
-	result := s.db.WithContext(ctx).Model(entry).Updates(map[string]any{"collection": entry.Collection, "slug": entry.Slug, "title": entry.Title, "data_json": entry.DataJSON, "sort_order": entry.SortOrder, "updated_at": time.Now().UTC()})
+	result := s.db.WithContext(ctx).Model(entry).Clauses(clause.Returning{}).Updates(map[string]any{"collection": entry.Collection, "slug": entry.Slug, "title": entry.Title, "data_json": entry.DataJSON, "sort_order": entry.SortOrder, "updated_at": time.Now().UTC()})
 	if result.Error != nil {
 		return result.Error
 	}
@@ -57,21 +58,18 @@ func (s *ContentStorage) Save(ctx context.Context, entry *models.ContentEntry) e
 
 func (s *ContentStorage) Publish(ctx context.Context, id int64, published bool) (*models.ContentEntry, error) {
 	var entry models.ContentEntry
-	if err := s.db.WithContext(ctx).First(&entry, id).Error; err != nil {
-		return nil, err
-	}
-	entry.Status = "draft"
-	entry.PublishedAt = nil
+	now := time.Now().UTC()
+	changes := map[string]any{"status": "draft", "published_at": nil, "updated_at": now}
 	if published {
-		now := time.Now().UTC()
-		entry.Status = "published"
-		entry.PublishedAt = &now
-		entry.UpdatedAt = now
-	} else {
-		entry.UpdatedAt = time.Now().UTC()
+		changes["status"] = "published"
+		changes["published_at"] = now
 	}
-	if err := s.db.WithContext(ctx).Save(&entry).Error; err != nil {
-		return nil, err
+	result := s.db.WithContext(ctx).Model(&entry).Where("id = ?", id).Clauses(clause.Returning{}).Updates(changes)
+	if result.Error != nil {
+		return nil, result.Error
+	}
+	if result.RowsAffected == 0 {
+		return nil, gorm.ErrRecordNotFound
 	}
 	return &entry, nil
 }

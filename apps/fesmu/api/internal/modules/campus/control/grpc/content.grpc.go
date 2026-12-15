@@ -10,8 +10,8 @@ import (
 	"dvgmu/api/internal/auth"
 	"dvgmu/api/internal/modules/campus/control/domain/models"
 	"dvgmu/api/internal/modules/campus/control/service"
-	entity "fesmu/contract/campus/control/entity"
-	servicepb "fesmu/contract/campus/control/service"
+	entity "fesmu/contract/fesmu/campus/control/entity"
+	servicepb "fesmu/contract/fesmu/campus/control/service"
 )
 
 type ContentController struct {
@@ -65,6 +65,9 @@ func (c *ContentController) ContentSave(ctx context.Context, req *connect.Reques
 		return nil, err
 	}
 	entry, err := c.service.Save(ctx, models.ContentEntry{ID: req.Msg.GetId(), Collection: req.Msg.GetCollection(), Slug: req.Msg.GetSlug(), Title: req.Msg.GetTitle(), DataJSON: req.Msg.GetDataJson(), SortOrder: int(req.Msg.GetSortOrder())})
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, mapError(err)
+	}
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}

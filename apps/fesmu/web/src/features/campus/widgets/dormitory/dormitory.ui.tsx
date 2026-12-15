@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   Building2,
   CalendarDays,
@@ -12,22 +12,22 @@ import {
 import type {
   CalendarSlot,
   RegistrationView,
-} from "@fesmu/contract/campus/dormitory/service/dormitory.service_pb";
+} from "@fesmu/contract/fesmu/campus/dormitory/service/dormitory.service_pb";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import type { Dormitory } from "@fesmu/contract/mdm/entity/dormitory.entity_pb";
 import type { Student } from "@fesmu/contract/mdm/entity/student.entity_pb";
-import { UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
-import { Button } from "@/features/campus/shared/ui/button";
-import { Card, CardContent, CardHeader } from "@/features/campus/shared/ui/card";
-import { CommonControlState, CommonServiceError } from "@/features/campus/shared/components/state";
-import { CommonModal } from "@/features/campus/shared/components/modal";
+import { Button } from "@/shared/ui/button";
+import { Card, CardContent, CardHeader } from "@/shared/ui/card";
+import { CommonControlState, CommonServiceError } from "@/shared/components/state";
+import { CommonModal } from "@/shared/components/modal";
 import { CommonPopover } from "@/features/campus/shared/components/menu";
 import { CalendarPicker } from "@/features/campus/shared/components/calendar";
 import {
   CommonWrapper,
   CommonWrapperTitle,
 } from "@/features/campus/shared/components/common-wrapper";
-import { dateKey, formatDutyDate, nextDutyDateRange, roomFloor } from "./dormitory.utils";
+import { printDutyFloor } from "./dormitory.print";
+import { activeResidentStudent, availableDutyDate, dateKey, formatDutyDate, historicalDuty, nextDutyDateRange, roomFloor } from "./dormitory.utils";
 
 interface DormitoryViewProps {
   registrations: RegistrationView[];
@@ -68,8 +68,8 @@ interface DormitoryViewProps {
 }
 
 const inputClass =
-  "mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15";
-const labelClass = "block text-sm font-medium text-slate-700";
+  "mt-1.5 min-h-10 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15";
+const labelClass = "block text-sm font-medium text-foreground";
 const scheduleMonths = [
   "Январь",
   "Февраль",
@@ -124,36 +124,36 @@ export function DormitoryView({
 }: DormitoryViewProps) {
   const dateRange = nextDutyDateRange();
   const [scheduleMonth, setScheduleMonth] = useState(() => dateRange.min.slice(0, 7));
-  const [dutyDate, setDutyDate] = useState(dateRange.min);
+  const [preferredDate, setDutyDate] = useState(dateRange.min);
   const [userQuery, setUserQuery] = useState("");
   const [searchedUserQuery, setSearchedUserQuery] = useState("");
   const [selectedUser, setSelectedUser] = useState<UserFull | null>(null);
-  const [managedDate, setManagedDate] = useState(dateRange.min);
+  const [preferredManagedDate, setManagedDate] = useState(dateRange.min);
   const [editDate, setEditDate] = useState("");
   const room = Number(residence?.room);
   const floor = roomFloor(room);
   const occupiedDutyDates = calendar
     .filter((slot) => slot.floor === floor && slot.building === residence?.building)
     .map((slot) => dateKey(slot.dutyDate));
-  const floorIsTaken = occupiedDutyDates.includes(dutyDate);
-  const occupiedDutyDatesKey = occupiedDutyDates.join("|");
+  const dutyDate = availableDutyDate(preferredDate, dateRange, occupiedDutyDates);
   const managedFloor = roomFloor(Number(selectedUser?.dormitory?.room));
   const managedOccupiedDates = calendar
     .filter(
       (slot) => slot.floor === managedFloor && slot.building === selectedUser?.dormitory?.building,
     )
     .map((slot) => dateKey(slot.dutyDate));
+  const managedDate = availableDutyDate(preferredManagedDate, dateRange, managedOccupiedDates);
   const editFloor = roomFloor(Number(editingRegistration?.dormitory?.room));
   const currentEditDate = dateKey(editingRegistration?.registration?.dutyDate);
-  const editOccupiedDates = calendar
+  const historical = historicalDuty(currentEditDate);
+  const editOccupiedDates = historical ? [] : calendar
     .filter(
       (slot) =>
         slot.floor === editFloor && slot.building === editingRegistration?.dormitory?.building,
     )
     .map((slot) => dateKey(slot.dutyDate))
     .filter((key) => key !== currentEditDate);
-  const canBookDuty =
-    canRegisterDuty && student?.status === UserStudentStatus.STUDYING && Boolean(residence);
+  const activeStudent = activeResidentStudent(student?.status);
   const hasPersonalDutiesCard =
     registrationsLoading || registrationsError || registrations.length > 0;
   const visibleManagedRegistrations = managedRegistrations.filter((view) => {
@@ -177,26 +177,14 @@ export function DormitoryView({
     timeZone: "UTC",
   }).format(new Date(`${scheduleMonth}-01T00:00:00Z`));
 
-  useEffect(() => {
-    if (!floorIsTaken) return;
-    const occupiedDates = new Set(occupiedDutyDatesKey.split("|"));
-    let candidate = new Date(`${dutyDate}T00:00:00Z`);
-    const lastDate = new Date(`${dateRange.max}T00:00:00Z`);
-    while (candidate <= lastDate && occupiedDates.has(candidate.toISOString().slice(0, 10))) {
-      candidate.setUTCDate(candidate.getUTCDate() + 1);
-    }
-    const nextDate = candidate.toISOString().slice(0, 10);
-    if (candidate <= lastDate && nextDate !== dutyDate) setDutyDate(nextDate);
-  }, [dateRange.max, dutyDate, floorIsTaken, occupiedDutyDatesKey]);
-
   async function submitDuty(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (await createDuty(dutyDate)) setDutyDate(dateRange.min);
+    if (dutyDate && await createDuty(dutyDate)) setDutyDate(dateRange.min);
   }
 
   async function submitManagedDuty(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedUser) return;
+    if (!selectedUser || !managedDate) return;
     const userId = selectedUser?.user?.id;
     if (userId !== undefined && (await createManagedDuty({ userId, dutyDate: managedDate }))) {
       setScheduleMonth(managedDate.slice(0, 7));
@@ -215,7 +203,7 @@ export function DormitoryView({
     <CommonWrapper>
       <CommonWrapperTitle
         icon={<Building2 aria-hidden="true" className="size-5" />}
-        iconClassName="bg-emerald-50 text-emerald-700"
+        iconClassName="bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"
         title="Дежурства"
         description="Расписание и запись на дежурство"
         actions={
@@ -232,7 +220,7 @@ export function DormitoryView({
 
       {notice && (
         <p
-          className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          className="rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-200"
           role="status"
         >
           {notice}
@@ -240,7 +228,7 @@ export function DormitoryView({
       )}
       {actionError && (
         <p
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950 px-4 py-3 text-sm text-red-800 dark:text-red-200"
           role="alert"
         >
           {actionError}
@@ -248,16 +236,16 @@ export function DormitoryView({
       )}
 
       <Card>
-        <CardHeader className="flex w-full flex-col items-start justify-between gap-3 border-b border-slate-100 sm:flex-row sm:items-center sm:gap-4">
+        <CardHeader className="flex w-full flex-col items-start justify-between gap-3 border-b border-border sm:flex-row sm:items-center sm:gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
               <CalendarDays aria-hidden="true" className="size-4" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-base font-semibold capitalize text-slate-900">
+              <h2 className="text-base font-semibold capitalize text-foreground">
                 График на {scheduleMonthLabel}
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 {canViewRegistrations
                   ? "Общежитие, этаж, дата и пользователь"
                   : "Занятые этажи и комнаты"}
@@ -276,7 +264,7 @@ export function DormitoryView({
                   onChange={(event) =>
                     setScheduleMonth(`${event.target.value}-${scheduleMonthNumber}`)
                   }
-                  className="h-10 min-w-24 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                  className="h-10 min-w-24 rounded-lg border border-border bg-card px-3 text-sm text-foreground outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-800"
                 >
                   {availableScheduleYears.map((year) => (
                     <option key={year} value={year}>
@@ -293,7 +281,7 @@ export function DormitoryView({
                   onChange={(event) =>
                     setScheduleMonth(`${scheduleYearText}-${event.target.value}`)
                   }
-                  className="h-10 min-w-36 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                  className="h-10 min-w-36 rounded-lg border border-border bg-card px-3 text-sm text-foreground outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-800"
                 >
                   {scheduleMonths.map((month, index) => (
                     <option key={month} value={String(index + 1).padStart(2, "0")}>
@@ -324,7 +312,7 @@ export function DormitoryView({
                 : calendar.length === 0
             }
             error={<CommonServiceError service="общежития" onRetry={() => void reload()} />}
-            empty={<p className="py-5 text-sm text-slate-500">В этом месяце пока нет записей.</p>}
+            empty={<p className="py-5 text-sm text-muted-foreground">В этом месяце пока нет записей.</p>}
             styleWrapper="min-h-0"
           >
             {canViewRegistrations ? (
@@ -338,16 +326,16 @@ export function DormitoryView({
                 }}
               />
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-border">
                 {calendar.map((slot) => (
                   <div
                     className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0"
                     key={`${slot.building}-${dateKey(slot.dutyDate)}-${slot.floor}`}
                   >
-                    <span className="text-sm font-medium text-slate-800">
+                    <span className="text-sm font-medium text-foreground">
                       {formatDutyDate(slot.dutyDate)}
                     </span>
-                    <span className="text-sm text-slate-500">
+                    <span className="text-sm text-muted-foreground">
                       Общежитие {slot.building} · этаж {slot.floor} · комната {slot.room}
                     </span>
                   </div>
@@ -358,12 +346,12 @@ export function DormitoryView({
         </CardContent>
       </Card>
 
-      {(canBookDuty || hasPersonalDutiesCard) && (
+      {(canRegisterDuty || hasPersonalDutiesCard) && (
         <div className="grid items-stretch gap-5 lg:grid-cols-2">
           {hasPersonalDutiesCard && (
-            <Card className={`h-full ${canBookDuty ? "" : "lg:col-span-2"}`}>
-              <CardHeader className="flex w-full flex-row items-center justify-between gap-4 border-b border-slate-100">
-                <h2 className="text-base font-semibold text-slate-900">Мои дежурства</h2>
+            <Card className={`h-full ${canRegisterDuty ? "" : "lg:col-span-2"}`}>
+              <CardHeader className="flex w-full flex-row items-center justify-between gap-4 border-b border-border">
+                <h2 className="text-base font-semibold text-foreground">Мои дежурства</h2>
                 <CountBadge
                   value={registrations.length}
                   label={pluralizeCount(registrations.length, "запись", "записи", "записей")}
@@ -377,7 +365,7 @@ export function DormitoryView({
                   error={<CommonServiceError service="общежития" onRetry={() => void reload()} />}
                   styleWrapper="min-h-0"
                 >
-                  <ul className="divide-y divide-slate-100">
+                  <ul className="divide-y divide-border">
                     {registrations.map((view) => (
                       <RegistrationRow
                         key={view.registration?.id.toString()}
@@ -396,25 +384,31 @@ export function DormitoryView({
             </Card>
           )}
 
-          {canBookDuty && (
+          {canRegisterDuty && (
             <Card
               className={`h-full ${hasPersonalDutiesCard ? "" : "lg:col-span-2 lg:w-full lg:max-w-2xl"}`}
             >
-              <CardHeader className="border-b border-slate-100">
+              <CardHeader className="border-b border-border">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900">
+                  <h2 className="text-base font-semibold text-foreground">
                     Записаться на дежурство
                   </h2>
-                  <p className="mt-1 text-xs text-slate-500">Запись доступна на следующий месяц</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Запись доступна на следующий месяц</p>
                 </div>
               </CardHeader>
               <CardContent className="py-4">
                 <CommonControlState
                   isLoading={studentLoading}
                   isError={studentError}
-                  isEmpty={!student || !residence}
+                  isEmpty={!activeStudent || !residence}
                   error={<CommonServiceError service="MDM" onRetry={() => void reload()} />}
-                  empty={null}
+                  empty={
+                    <p className="text-sm text-muted-foreground" role="status">
+                      {!activeStudent
+                        ? "Для записи нужен действующий профиль студента."
+                        : "Комната не указана. Обратитесь к коменданту для заселения."}
+                    </p>
+                  }
                   styleWrapper="min-h-0"
                 >
                   <form className="space-y-4" onSubmit={submitDuty}>
@@ -430,20 +424,20 @@ export function DormitoryView({
                       />
                     </div>
                     {residence && (
-                      <p className="m-0 text-sm text-slate-600">
+                      <p className="m-0 text-sm text-muted-foreground">
                         Корпус {residence.building}, комната {residence.room}
                       </p>
                     )}
-                    {floorIsTaken && (
-                      <p className="m-0 text-sm text-amber-700" role="status">
+                    {!dutyDate && !calendarLoading && (
+                      <p className="m-0 text-sm text-amber-700 dark:text-amber-300" role="status">
                         На доступные даты следующего месяца уже есть дежурные на вашем этаже.
                       </p>
                     )}
                     <Button
-                      className="w-full bg-blue-600 text-white hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500"
+                      className="w-full bg-blue-600 text-white hover:bg-blue-700 disabled:bg-secondary disabled:text-muted-foreground"
                       size="lg"
                       type="submit"
-                      disabled={!student || !residence || !dutyDate || floorIsTaken || saving}
+                      disabled={!student || !residence || !dutyDate || calendarLoading || calendarError || saving}
                     >
                       {saving ? "Записываю…" : "Записаться"}
                     </Button>
@@ -457,10 +451,10 @@ export function DormitoryView({
 
       {canManage && (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-slate-100">
-            <h2 className="text-base font-semibold text-slate-900">Управление дежурствами</h2>
+          <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border">
+            <h2 className="text-base font-semibold text-foreground">Управление дежурствами</h2>
             <span
-              className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600"
+              className="shrink-0 rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground"
               title="USER_PERMISSION_DORMITORY_MANAGE"
             >
               Доступ: управление
@@ -469,10 +463,10 @@ export function DormitoryView({
           <CardContent className="space-y-4 py-4">
             <section className="space-y-4">
               <div>
-                <h3 className="m-0 text-sm font-semibold text-slate-900">
+                <h3 className="m-0 text-sm font-semibold text-foreground">
                   1. Выберите пользователя
                 </h3>
-                <p className="mt-1 text-xs text-slate-500">Поиск по ФИО или электронной почте</p>
+                <p className="mt-1 text-xs text-muted-foreground">Поиск по ФИО, группе или номеру зачётки</p>
               </div>
               <form
                 className="flex flex-col gap-2 sm:flex-row"
@@ -483,7 +477,7 @@ export function DormitoryView({
                 }}
               >
                 <label className={`${labelClass} min-w-0 flex-1`}>
-                  <span className="sr-only">ФИО или электронная почта</span>
+                  <span className="sr-only">ФИО, группа или номер зачётки</span>
                   <div className="relative">
                     <input
                       className={`${inputClass} pr-10`}
@@ -492,10 +486,10 @@ export function DormitoryView({
                         setUserQuery(event.target.value);
                         setSelectedUser(null);
                       }}
-                      placeholder="Введите фамилию, имя или почту"
+                      placeholder="ФИО, группа или номер зачётки"
                       minLength={2}
                     />
-                    <Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                    <Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                   </div>
                 </label>
                 <Button
@@ -508,7 +502,7 @@ export function DormitoryView({
                 </Button>
               </form>
               {userSearchError && searchedUserQuery === userQuery.trim() && (
-                <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+                <p className="m-0 rounded-lg bg-red-50 dark:bg-red-950 px-3 py-2 text-sm text-red-700 dark:text-red-300" role="alert">
                   {userSearchMessage || "Не удалось выполнить поиск пользователей."}
                 </p>
               )}
@@ -517,7 +511,7 @@ export function DormitoryView({
                 searchedUserQuery === userQuery.trim() &&
                 userQuery.trim().length >= 2 &&
                 userCandidates.length === 0 && (
-                  <p className="m-0 text-sm text-slate-500">
+                  <p className="m-0 text-sm text-muted-foreground">
                     Пользователи не найдены. Проверьте запрос и попробуйте снова.
                   </p>
                 )}
@@ -534,16 +528,16 @@ export function DormitoryView({
                         <button
                           type="button"
                           onClick={() => setSelectedUser(candidate)}
-                          className={`w-full rounded-lg border bg-white p-3 text-left transition hover:border-blue-400 ${selectedUser?.user?.id === user?.id ? "border-blue-600 ring-2 ring-blue-600/15" : "border-slate-200"}`}
+                          className={`w-full rounded-lg border bg-card p-3 text-left transition hover:border-blue-400 ${selectedUser?.user?.id === user?.id ? "border-blue-600 ring-2 ring-blue-600/15" : "border-border"}`}
                         >
-                          <span className="block text-sm font-medium text-slate-800">{name}</span>
-                          <span className="mt-1 block text-xs text-slate-500">
-                            {user?.email || `UUID ${user?.uuid ?? "—"}`}
+                          <span className="block text-sm font-medium text-foreground">{name}</span>
+                          <span className="mt-1 block text-xs text-muted-foreground">
+                            {[candidate.student?.group, candidate.student?.recordBook].filter(Boolean).join(" · ")}
                           </span>
-                          <span className="mt-1 block text-xs text-slate-500">
+                          <span className="mt-1 block text-xs text-muted-foreground">
                             {dormitory?.room
                               ? `Корпус ${dormitory.building}, комната ${dormitory.room}`
-                              : "Место проживания не заполнено в MDM"}
+                              : "Место проживания не указано"}
                           </span>
                         </button>
                       </li>
@@ -555,22 +549,22 @@ export function DormitoryView({
 
             {selectedUser?.dormitory?.room ? (
               <form
-                className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-[1fr_auto] sm:items-end"
+                className="grid gap-4 border-t border-border pt-4 sm:grid-cols-[1fr_auto] sm:items-end"
                 onSubmit={submitManagedDuty}
               >
                 <div className="min-w-0">
-                  <h3 className="m-0 mb-3 text-sm font-semibold text-slate-900">
+                  <h3 className="m-0 mb-3 text-sm font-semibold text-foreground">
                     2. Назначьте дату
                   </h3>
                   <div className="mb-3">
-                    <p className="m-0 text-sm font-medium text-slate-900">
+                    <p className="m-0 text-sm font-medium text-foreground">
                       {selectedUser.user?.lastName} {selectedUser.user?.firstName}{" "}
                       {selectedUser.user?.patronymic}
                     </p>
-                    <p className="m-0 mt-1 break-all text-xs text-slate-500">
-                      {selectedUser.user?.email} · UUID {selectedUser.user?.uuid}
+                    <p className="m-0 mt-1 break-all text-xs text-muted-foreground">
+                      {[selectedUser.student?.group, selectedUser.student?.recordBook].filter(Boolean).join(" · ")}
                     </p>
-                    <p className="m-0 mt-1 text-xs text-slate-500">
+                    <p className="m-0 mt-1 text-xs text-muted-foreground">
                       Корпус {selectedUser.dormitory?.building}, комната{" "}
                       {selectedUser.dormitory?.room}
                     </p>
@@ -598,18 +592,19 @@ export function DormitoryView({
                   >
                     Изменить пользователя
                   </Button>
-                  <Button type="submit" disabled={saving || !selectedUser.user}>
+                  {!managedDate && !calendarLoading && <p role="status">На этом этаже нет свободных дат.</p>}
+                  <Button type="submit" disabled={saving || !selectedUser.user || !managedDate || calendarLoading || calendarError}>
                     {saving ? "Сохраняю…" : "Назначить дежурство"}
                   </Button>
                 </div>
               </form>
             ) : selectedUser ? (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                <p className="m-0 text-sm font-medium text-amber-900">
+              <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950 p-4">
+                <p className="m-0 text-sm font-medium text-amber-900 dark:text-amber-200">
                   Для пользователя не указано место проживания
                 </p>
-                <p className="m-0 mt-1 text-sm text-amber-800">
-                  Заполните общежитие и комнату в профиле MDM, затем выберите пользователя снова.
+                <p className="m-0 mt-1 text-sm text-amber-800 dark:text-amber-200">
+                  Укажите общежитие и комнату в разделе «Заселение и смена комнаты», затем выберите студента снова.
                 </p>
                 <Button
                   className="mt-3"
@@ -632,14 +627,17 @@ export function DormitoryView({
         open={editModalOpen}
         onOpenChange={onEditModalOpenChange}
         title="Редактировать дежурство"
-        description="Комната и корпус берутся из профиля MDM."
+        description={historical
+          ? "Указана комната на дату дежурства. При переносе на сегодня или позднее сервер проверит занятость по текущему месту проживания."
+          : "Проверьте корпус и комнату перед переносом."}
         className="sm:max-w-lg"
       >
         <form className="space-y-4" onSubmit={submitEdit}>
-          <div className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
+          {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
+          <div className="rounded-lg bg-muted px-3 py-2.5 text-sm text-muted-foreground">
             {editingRegistration?.dormitory
-              ? `Корпус ${editingRegistration.dormitory.building}, комната ${editingRegistration.dormitory.room}`
-              : "Место проживания пользователя не заполнено в MDM"}
+              ? `Корпус ${editingRegistration.dormitory.building}, комната ${editingRegistration.dormitory.room || "не указана"}`
+              : "Место проживания не указано"}
           </div>
           <div className={labelClass}>
             <p className="m-0 mb-1.5">Дата дежурства</p>
@@ -667,10 +665,10 @@ export function DormitoryView({
 function CountBadge({ value, label }: { value: number; label: string }) {
   return (
     <span
-      className="inline-flex shrink-0 items-baseline gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-slate-600"
+      className="inline-flex shrink-0 items-baseline gap-1.5 rounded-full bg-muted px-3 py-1.5 text-muted-foreground"
       aria-label={`${value} ${label}`}
     >
-      <strong className="text-sm font-semibold text-slate-900">{value}</strong>
+      <strong className="text-sm font-semibold text-foreground">{value}</strong>
       <span className="text-xs">{label}</span>
     </span>
   );
@@ -706,7 +704,7 @@ function DutyScheduleTable({
   for (const view of registrations) {
     const building = view.dormitory?.building ? view.dormitory.building.toString() : "—";
     const room = Number(view.dormitory?.room);
-    const floor = Number.isInteger(room) && room > 0 ? roomFloor(room) : 0;
+    const floor = view.floor || (Number.isInteger(room) && room > 0 ? roomFloor(room) : 0);
     const floors = buildings.get(building) ?? new Map<number, RegistrationView[]>();
     const floorRegistrations = floors.get(floor) ?? [];
     floorRegistrations.push(view);
@@ -719,9 +717,10 @@ function DutyScheduleTable({
 
   return (
     <div className="space-y-3">
-      {sortedBuildings.map(([building, floors]) => (
-        <details className="group" key={building}>
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-b border-slate-200 px-1 py-2 text-sm font-semibold text-slate-900 marker:hidden">
+      {sortedBuildings.map(([building, floors]) => {
+        const total = [...floors.values()].reduce((count, items) => count + items.length, 0);
+        return <details className="group" key={building}>
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-b border-border px-1 py-2 text-sm font-semibold text-foreground marker:hidden">
             <span className="flex items-center gap-2">
               <ChevronDown
                 aria-hidden="true"
@@ -729,11 +728,11 @@ function DutyScheduleTable({
               />
               {building === "—" ? "Общежитие не указано" : `Общежитие ${building}`}
             </span>
-            <span className="text-xs font-normal text-slate-500">
-              {[...floors.values()].reduce((count, items) => count + items.length, 0)} дежурств
+            <span className="text-xs font-normal text-muted-foreground">
+              {total} {pluralizeCount(total, "дежурство", "дежурства", "дежурств")}
             </span>
           </summary>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-border">
             {[...floors.entries()]
               .sort(([a], [b]) => a - b)
               .map(([floor, floorRegistrations]) => {
@@ -741,11 +740,11 @@ function DutyScheduleTable({
                 return (
                   <section className="min-w-0 py-1.5 first:pt-0" key={`${building}-${floor}`}>
                     <header className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5">
-                      <h4 className="m-0 text-sm font-medium text-slate-800">
+                      <h4 className="m-0 text-sm font-medium text-foreground">
                         {floor > 0 ? `${floor} этаж` : "Этаж не определён"}
                       </h4>
                       <div className="flex items-center gap-3">
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-muted-foreground">
                           {floorRegistrations.length}{" "}
                           {pluralizeCount(
                             floorRegistrations.length,
@@ -771,7 +770,7 @@ function DutyScheduleTable({
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[620px] border-collapse text-left text-sm">
                         <thead>
-                          <tr className="border-b border-slate-100 text-xs text-slate-500">
+                          <tr className="border-b border-border text-xs text-muted-foreground">
                             <th className="px-2 py-2 font-medium">Дата</th>
                             <th className="px-2 py-2 font-medium">Пользователь</th>
                             <th className="px-2 py-2 font-medium">Комната</th>
@@ -787,32 +786,32 @@ function DutyScheduleTable({
                             )
                             .map((view) => (
                               <tr
-                                className="border-b border-slate-50 last:border-0"
+                                className="border-b border-border last:border-0"
                                 key={view.registration?.id.toString()}
                               >
-                                <td className="whitespace-nowrap px-2 py-3 font-medium text-slate-800">
+                                <td className="whitespace-nowrap px-2 py-3 font-medium text-foreground">
                                   {formatDutyDate(view.registration?.dutyDate)}
                                 </td>
                                 <td className="px-2 py-3">
                                   {view.userDisplayName && (
-                                    <p className="m-0 font-medium text-slate-800">
+                                    <p className="m-0 font-medium text-foreground">
                                       {view.userDisplayName}
                                     </p>
                                   )}
                                   {view.userEmail && (
                                     <p
-                                      className={`m-0 break-all text-xs text-slate-500 ${view.userDisplayName ? "mt-0.5" : "font-medium text-slate-700"}`}
+                                      className={`m-0 break-all text-xs text-muted-foreground ${view.userDisplayName ? "mt-0.5" : "font-medium text-foreground"}`}
                                     >
                                       {view.userEmail}
                                     </p>
                                   )}
                                   {!view.userDisplayName && !view.userEmail && (
-                                    <span className="text-slate-500">
+                                    <span className="text-muted-foreground">
                                       Пользователь #{view.registration?.userId.toString()}
                                     </span>
                                   )}
                                 </td>
-                                <td className="whitespace-nowrap px-2 py-3 text-slate-600">
+                                <td className="whitespace-nowrap px-2 py-3 text-muted-foreground">
                                   {view.dormitory?.room || "—"}
                                 </td>
                                 <td className="px-2 py-3 text-center">
@@ -837,35 +836,10 @@ function DutyScheduleTable({
                 );
               })}
           </div>
-        </details>
-      ))}
+        </details>;
+      })}
     </div>
   );
-}
-
-function printDutyFloor(title: string, registrations: RegistrationView[]) {
-  const escapeHtml = (value: string) =>
-    value.replace(
-      /[&<>"']/g,
-      (character) =>
-        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] ??
-        character,
-    );
-  const rows = [...registrations]
-    .sort((a, b) =>
-      dateKey(a.registration?.dutyDate).localeCompare(dateKey(b.registration?.dutyDate)),
-    )
-    .map(
-      (view) =>
-        `<tr><td>${escapeHtml(formatDutyDate(view.registration?.dutyDate))}</td><td>${escapeHtml(view.userDisplayName || "")}</td><td>${escapeHtml(view.userEmail || "")}</td><td>${escapeHtml(view.dormitory?.room || "")}</td></tr>`,
-    )
-    .join("");
-  const printWindow = window.open("", "_blank", "noopener,noreferrer,width=900,height=700");
-  if (!printWindow) return;
-  printWindow.document.write(
-    `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>body{font:14px Arial,sans-serif;color:#172033;padding:24px}h1{font-size:20px;margin:0 0 20px}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #dbe2ea}th{color:#64748b;font-weight:600}@media print{body{padding:0}}</style></head><body><h1>${escapeHtml(title)}</h1><table><thead><tr><th>Дата</th><th>Пользователь</th><th>Электронная почта</th><th>Комната</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print()</script></body></html>`,
-  );
-  printWindow.document.close();
 }
 
 function RegistrationRow({
@@ -884,14 +858,14 @@ function RegistrationRow({
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
       <div>
-        <p className="m-0 text-sm font-medium text-slate-800">
+        <p className="m-0 text-sm font-medium text-foreground">
           {formatDutyDate(registration?.dutyDate)}
           {view.userDisplayName ? ` · ${view.userDisplayName}` : ""}
         </p>
-        {view.userEmail && <p className="m-0 mt-1 text-xs text-slate-500">{view.userEmail}</p>}
-        <p className="m-0 mt-1 text-xs text-slate-500">
+        {view.userEmail && <p className="m-0 mt-1 text-xs text-muted-foreground">{view.userEmail}</p>}
+        <p className="m-0 mt-1 text-xs text-muted-foreground">
           {view.dormitory
-            ? `Общежитие ${view.dormitory.building} · этаж ${roomFloor(room)} · комната ${view.dormitory.room}`
+            ? `Общежитие ${view.dormitory.building} · этаж ${view.floor || roomFloor(room)} · комната ${view.dormitory.room || "не указана"}`
             : ""}
         </p>
       </div>

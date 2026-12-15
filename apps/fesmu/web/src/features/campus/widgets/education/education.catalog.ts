@@ -5,7 +5,7 @@ export const educationFacultyLabels: Partial<Record<UserStudentFaculty, string>>
   [UserStudentFaculty.MEDICAL_BIOCHEMISTRY]: "Факультет фармации и биомедицины",
   [UserStudentFaculty.PEDIATRIC]: "Педиатрический факультет",
   [UserStudentFaculty.DENTISTRY]: "Стоматологический факультет",
-  [UserStudentFaculty.PHARMACY]: "Фармацевтический факультет",
+  [UserStudentFaculty.PHARMACY]: "Факультет фармации и биомедицины",
   [UserStudentFaculty.CLINICAL_PSYCHOLOGY]: "Медико-гуманитарный факультет",
   [UserStudentFaculty.SOCIAL_WORK_FULL_TIME]: "Медико-гуманитарный факультет",
   [UserStudentFaculty.SOCIAL_WORK_DISTANCE]: "Медико-гуманитарный факультет",
@@ -64,7 +64,7 @@ const coursesOneToSix = [...coursesOneToFive, UserStudentCourse.SIXTH] as const;
 const coursesOneToFour = coursesOneToFive.slice(0, 4);
 const coursesOneToTwo = coursesOneToFive.slice(0, 2);
 
-// Course ranges follow the registered programs; MDM derives the same range from record-book codes.
+// Course ranges match the supported programs in Campus validCourse.
 export const educationCoursesByFaculty: Partial<
   Record<UserStudentFaculty, readonly UserStudentCourse[]>
 > = {
@@ -72,7 +72,7 @@ export const educationCoursesByFaculty: Partial<
   [UserStudentFaculty.MEDICAL_BIOCHEMISTRY]: coursesOneToSix,
   [UserStudentFaculty.PEDIATRIC]: coursesOneToSix,
   [UserStudentFaculty.DENTISTRY]: coursesOneToFive,
-  [UserStudentFaculty.PHARMACY]: coursesOneToSix,
+  [UserStudentFaculty.PHARMACY]: coursesOneToFive,
   [UserStudentFaculty.CLINICAL_PSYCHOLOGY]: coursesOneToSix,
   [UserStudentFaculty.SOCIAL_WORK_FULL_TIME]: coursesOneToFour,
   [UserStudentFaculty.SOCIAL_WORK_DISTANCE]: coursesOneToFive,

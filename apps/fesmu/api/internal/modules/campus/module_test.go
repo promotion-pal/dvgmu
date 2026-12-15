@@ -13,8 +13,8 @@ import (
 	du "dvgmu/api/internal/modules/campus/dormitory/utils"
 	"dvgmu/api/internal/modules/campus/identity"
 	tu "dvgmu/api/internal/modules/campus/test/utils"
-	p "fesmu/contract/campus/portal"
-	pc "fesmu/contract/campus/portal/portalconnect"
+	p "fesmu/contract/fesmu/campus/portal"
+	pc "fesmu/contract/fesmu/campus/portal/portalconnect"
 	md "fesmu/contract/mdm/entity"
 	en "fesmu/contract/mdm/enum"
 	mdm "fesmu/contract/mdm/service"
@@ -24,7 +24,11 @@ import (
 type directoryStub struct{ mc.UserServiceClient }
 
 func (directoryStub) UserFetchByUUID(ctx context.Context, r *connect.Request[mdm.UserFetchByUUIDRequest]) (*connect.Response[mdm.UserFetchByUUIDResponse], error) {
-	return connect.NewResponse(&mdm.UserFetchByUUIDResponse{User: &md.User{Id: 42, Uuid: "known"}}), nil
+	user := &md.User{Id: 42, Uuid: "known", Status: en.UserStatus_USER_STATUS_ACTIVE}
+	if r.Msg.Uuid == "disabled" {
+		user.Uuid, user.Status = r.Msg.Uuid, en.UserStatus_USER_STATUS_INACTIVE
+	}
+	return connect.NewResponse(&mdm.UserFetchByUUIDResponse{User: user}), nil
 }
 
 func (directoryStub) StudentFetch(ctx context.Context, r *connect.Request[mdm.StudentFetchRequest]) (*connect.Response[mdm.StudentFetchResponse], error) {
@@ -36,6 +40,7 @@ func TestPortalSession(t *testing.T) {
 		name, uuid, permission string
 		code                   connect.Code
 	}{
+		{"disabled", "disabled", "test.manage", connect.CodePermissionDenied},
 		{"anonymous", "", "", connect.CodeUnauthenticated}, {"wrong MDM identity", "other", "test.current_manage", connect.CodeUnauthenticated}, {"view only", "known", "test.view", connect.CodePermissionDenied}, {"teacher", "known", "test.current_manage", 0},
 	} {
 		t.Run(test.name, func(t *testing.T) {

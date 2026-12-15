@@ -10,9 +10,9 @@ import (
 
 	"dvgmu/api/internal/modules/campus/identity"
 	"dvgmu/api/internal/modules/campus/test/domain/models"
-	fe "fesmu/contract/campus/file/entity"
-	en "fesmu/contract/campus/file/enum"
-	p "fesmu/contract/campus/portal"
+	fe "fesmu/contract/fesmu/campus/file/entity"
+	en "fesmu/contract/fesmu/campus/file/enum"
+	p "fesmu/contract/fesmu/campus/portal"
 )
 
 //go:embed *.docx

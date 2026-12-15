@@ -1,30 +1,30 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { CommonServiceError } from "@/shared/components/state";
+import { useRemoteList } from "./shared/lib/remote-list.fn";
 import { createClient } from "@connectrpc/connect";
 import { connectTransport } from "@/shared/config/api";
-import { ContentService } from "@fesmu/contract/campus/control/service/content.service_pb";
+import { ContentService } from "@fesmu/contract/fesmu/campus/control/service/content.service_pb";
 import {
   ContentStatus,
   type ContentEntry,
-} from "@fesmu/contract/campus/control/entity/content.entity_pb";
+} from "@fesmu/contract/fesmu/campus/control/entity/content.entity_pb";
 
 const client = createClient(ContentService, connectTransport);
+
+async function fetchEntries(signal: AbortSignal) {
+  return (await client.contentList({}, { signal })).entries;
+}
+
 export default function Clinic() {
-  const [entries, setEntries] = useState<ContentEntry[]>([]);
+  const { items: entries, loading, error, reload } = useRemoteList(fetchEntries);
   const [edit, setEdit] = useState<ContentEntry>();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  async function refresh() {
-    setEntries((await client.contentList({})).entries);
-  }
-  useEffect(() => {
-    void refresh().catch(() => setMessage("Не удалось загрузить записи"));
-  }, []);
   async function apply(action: () => Promise<unknown>) {
     setBusy(true);
     try {
       await action();
-      setEdit(undefined);
-      await refresh();
+      reload();
       setMessage("Изменения сохранены");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Не удалось выполнить операцию");
@@ -44,6 +44,7 @@ export default function Clinic() {
         sortOrder: Number(read("sort")),
         dataJson: read("json"),
       });
+      setEdit(undefined);
       form.reset();
     });
   };
@@ -79,13 +80,15 @@ export default function Clinic() {
           {edit ? "Сохранить изменения" : "Создать черновик"}
         </button>
         {edit && (
-          <button type="button" onClick={() => setEdit(undefined)}>
+          <button type="button" disabled={busy} onClick={() => setEdit(undefined)}>
             Отмена
           </button>
         )}
       </form>
       <p role="status">{message}</p>
-      {entries.map((entry) => {
+      {loading && <p role="status">Загружаем записи…</p>}
+      {error && <CommonServiceError service="клиники" onRetry={reload} />}
+      {!loading && entries.map((entry) => {
         const published = entry.status === ContentStatus.PUBLISHED;
         return (
           <div key={entry.id} className="flex flex-wrap items-center gap-4 border-b pb-3 text-sm">
@@ -104,11 +107,14 @@ export default function Clinic() {
               {published ? "Снять с публикации" : "Опубликовать"}
             </button>
             <button
-              className="text-red-700"
+              className="text-red-700 dark:text-red-300"
               disabled={busy}
               onClick={() => {
                 if (window.confirm("Удалить запись?"))
-                  void apply(() => client.contentDelete({ id: entry.id }));
+                  void apply(async () => {
+                    await client.contentDelete({ id: entry.id });
+                    if (entry.id === edit?.id) setEdit(undefined);
+                  });
               }}
             >
               Удалить

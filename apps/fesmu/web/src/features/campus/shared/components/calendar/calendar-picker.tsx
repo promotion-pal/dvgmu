@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/features/campus/shared/ui/button";
+import { Button } from "@/shared/ui/button";
 
 interface CalendarPickerProps {
   value: string;
@@ -51,7 +51,7 @@ export function CalendarPicker({
   return (
     <section
       aria-label={label}
-      className="mx-auto w-full max-w-sm rounded-xl border border-slate-200 bg-white p-3"
+      className="mx-auto w-full max-w-sm rounded-xl border border-border bg-card p-3"
     >
       <header className="mb-2 flex items-center justify-between gap-2">
         <Button
@@ -60,23 +60,25 @@ export function CalendarPicker({
           size="icon"
           className="size-8"
           aria-label="Предыдущий месяц"
+          disabled={Boolean(min && month <= monthStart(min))}
           onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
         >
           <ChevronLeft aria-hidden="true" className="size-4" />
         </Button>
-        <h3 className="m-0 text-sm font-semibold capitalize text-slate-800">{monthLabel}</h3>
+        <h3 className="m-0 text-sm font-semibold capitalize text-foreground">{monthLabel}</h3>
         <Button
           type="button"
           variant="outline"
           size="icon"
           className="size-8"
           aria-label="Следующий месяц"
+          disabled={Boolean(max && month >= monthStart(max))}
           onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
         >
           <ChevronRight aria-hidden="true" className="size-4" />
         </Button>
       </header>
-      <div className="grid grid-cols-7 gap-1 text-center text-xs text-slate-500">
+      <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
         {weekdays.map((day) => (
           <span className="py-1" key={day}>
             {day}
@@ -99,24 +101,24 @@ export function CalendarPicker({
               aria-label={`${new Intl.DateTimeFormat("ru-RU", { dateStyle: "long" }).format(day)}${occupied ? ", этаж уже занят" : ""}`}
               title={occupied ? "На этом этаже уже есть дежурный" : undefined}
               onClick={() => onChange(key)}
-              className={`grid h-9 place-items-center rounded-lg text-sm transition focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed ${selected ? "bg-blue-600 font-semibold text-white" : occupied ? "bg-amber-50 font-medium text-amber-700 line-through" : disabled ? "text-slate-300" : "text-slate-700 hover:bg-blue-50"}`}
+              className={`grid h-9 place-items-center rounded-lg text-sm transition focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed ${selected ? "bg-blue-600 font-semibold text-white" : occupied ? "bg-amber-50 dark:bg-amber-950 font-medium text-amber-700 dark:text-amber-300 line-through" : disabled ? "text-muted-foreground" : "text-foreground hover:bg-blue-50 dark:hover:bg-blue-950"}`}
             >
               {day.getDate()}
             </button>
           );
         })}
       </div>
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-100 pt-2 text-xs text-slate-500">
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <i className="size-2.5 rounded-sm bg-blue-600" />
           Выбрано
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <i className="size-2.5 rounded-sm bg-amber-100" />
+          <i className="size-2.5 rounded-sm bg-amber-100 dark:bg-amber-900" />
           Этаж занят
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <i className="size-2.5 rounded-sm border border-slate-300 bg-white" />
+          <i className="size-2.5 rounded-sm border border-border bg-card" />
           Свободно
         </span>
       </div>

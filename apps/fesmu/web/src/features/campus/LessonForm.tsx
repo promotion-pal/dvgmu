@@ -11,7 +11,7 @@ export function LessonForm({
   reload,
 }: {
   profiles: UserFull[];
-  reload: () => Promise<void>;
+  reload: () => void;
 }) {
   const can = useUserProvider((s) => s.hasRole);
   const [notice, setNotice] = useState("");
@@ -37,7 +37,7 @@ export function LessonForm({
       });
       setNotice("Запись добавлена");
       form.reset();
-      await reload();
+      reload();
     } catch {
       setNotice("Не удалось добавить запись. Проверьте поля и доступ к факультету.");
     } finally {
@@ -70,7 +70,7 @@ export function LessonForm({
         <input required name="subject" placeholder="Дисциплина" />
         <input required name="teacher" placeholder="Преподаватель" />
         <input required name="semester" placeholder="Семестр" />
-        <input type="number" min={1} max={5} name="grade" placeholder="Оценка, если есть" />
+        <input type="number" min={2} max={5} name="grade" placeholder="Оценка, если есть" />
         <select aria-label="Посещаемость" name="attendance">
           {Object.entries(attendanceLabels).map(([v, t]) => (
             <option key={v} value={v}>

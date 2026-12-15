@@ -1,7 +1,7 @@
 import { MoreVerticalIcon } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
-import { Button } from "@/features/campus/shared/ui/button";
+import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 
 export interface CommonPopoverItem {
@@ -37,14 +37,14 @@ const CommonPopover: FC<CommonPopoverProps> = ({ items }) => {
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           align="end"
-          className="z-50 min-w-32 rounded-md border border-slate-200 bg-white p-1 shadow-md"
+          className="z-50 min-w-32 rounded-md border border-border bg-card p-1 shadow-md"
         >
           {items.map((item, index) => (
             <DropdownMenu.Item
               key={`${item.label}-${index}`}
               aria-disabled={item.disabled || undefined}
               className={cn(
-                "flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-slate-100 disabled:pointer-events-none disabled:opacity-50",
+                "flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-muted disabled:pointer-events-none disabled:opacity-50",
                 item.style,
               )}
               disabled={item.disabled}

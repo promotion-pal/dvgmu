@@ -1,7 +1,7 @@
 import { DORMITORY_PERMISSIONS, TESTING_PERMISSIONS } from "@/shared/config/permissions";
 import type { TaskAccess, TaskCapability } from "@/features/tasks/task-access";
 import type { ComponentType } from "react";
-import type { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
+import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListIcon, ListTodoIcon, MessagesSquareIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
 import { ACCESS, isLocalStaff } from "@/shared/config/access";
 import { ENV } from "@/shared/config/env";
@@ -68,7 +68,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     {
         label: "Тесты",
         items: [
-            { title: "Тестирование и ГИА", url: ROUTE.TESTING, icon: GraduationCapIcon, permissions: TESTING_PERMISSIONS },
+            { title: "Тестирование и ГИА", url: ROUTE.TESTING, icon: GraduationCapIcon, permissions: TESTING_PERMISSIONS, end: true },
             { title: "Тесты V1 · Банк вопросов", url: ROUTE.TESTS.BUILDER, icon: ListChecksIcon, permissions: permsFor(PermissionSection.TESTS) },
             { title: "Тесты V2 · Верные и неверные", url: ROUTE.TESTS.BUILDER_V2, icon: ListTodoIcon, permissions: permsFor(PermissionSection.TESTS) },
             { title: "Сессии тестирования", url: ROUTE.TESTS.SESSIONS, icon: HourglassIcon, permissions: permsFor(PermissionSection.TESTS) },
@@ -155,6 +155,7 @@ export const visibleGroups = (
             ...group,
             items: group.items.filter(
                 (item) =>
+                    (item.url !== ROUTE.EXAM_TEST || !roles || roles.includes(UserRole.STUDENT)) &&
                     (!item.taskCapability || tasks?.[item.taskCapability]) &&
                     (!item.roles || hasRole(...item.roles)) &&
                     (!item.permissions || hasPermission(...item.permissions)),

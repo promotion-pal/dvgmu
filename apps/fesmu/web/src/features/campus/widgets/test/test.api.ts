@@ -1,8 +1,8 @@
 import { create } from "@bufbuild/protobuf";
 import { createClient } from "@connectrpc/connect";
-import type { File as StoredFile } from "@fesmu/contract/campus/file/entity/file.entity_pb";
+import type { File as StoredFile } from "@fesmu/contract/fesmu/campus/file/entity/file.entity_pb";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
-import { TestService } from "@fesmu/contract/campus/test/service/test.service_pb";
+import { TestService } from "@fesmu/contract/fesmu/campus/test/service/test.service_pb";
 import {
   AttemptStatus,
   ExamKind,
@@ -12,8 +12,8 @@ import {
   TestDiscipline,
   TestType,
   SectionQuestionQuotaSchema,
-} from "@fesmu/contract/campus/test/entity/test.entity_pb";
-import type { SessionStudentTarget } from "@fesmu/contract/campus/test/entity/test.entity_pb";
+} from "@fesmu/contract/fesmu/campus/test/entity/test.entity_pb";
+import type { SessionStudentTarget } from "@fesmu/contract/fesmu/campus/test/entity/test.entity_pb";
 import { connectTransport } from "@/shared/config/api";
 
 const testClient = createClient(TestService, connectTransport);
@@ -37,7 +37,7 @@ export type {
   Test,
   TestSession,
   TestSummary,
-} from "@fesmu/contract/campus/test/entity/test.entity_pb";
+} from "@fesmu/contract/fesmu/campus/test/entity/test.entity_pb";
 export type { SessionStudentTarget };
 export async function listTests(type = TestType.UNSPECIFIED) {
   return (await testClient.testsList({ type })).tests;
@@ -85,8 +85,8 @@ export async function updateTest(testId: bigint, input: TestInput) {
   return response.test;
 }
 
-export async function fetchTest(testId: bigint) {
-  const response = await testClient.testFetch({ testId });
+export async function fetchTest(testId: bigint, sessionId?: bigint) {
+  const response = await testClient.testFetch({ testId, sessionId });
   if (!response.test) throw new Error("Сервис тестирования не вернул тест");
   return response.test;
 }
@@ -106,8 +106,9 @@ export async function generateGiaVariants(input: {
 export async function lookupStudentByRecordBook(
   testId: bigint,
   recordBook: string,
+  sessionId?: bigint,
 ): Promise<SessionStudentTarget> {
-  const response = await testClient.studentLookupByRecordBook({ testId, recordBook });
+  const response = await testClient.studentLookupByRecordBook({ testId, recordBook, sessionId });
   if (!response.student) throw new Error("MDM не вернул данные студента");
   return response.student;
 }

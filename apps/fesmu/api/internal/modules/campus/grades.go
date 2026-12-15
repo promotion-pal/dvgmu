@@ -12,7 +12,7 @@ import (
 	"dvgmu/api/internal/auth"
 	"dvgmu/api/internal/faculty"
 	"dvgmu/api/internal/modules/campus/identity"
-	p "fesmu/contract/campus/portal"
+	p "fesmu/contract/fesmu/campus/portal"
 	e "fesmu/contract/mdm/entity"
 	en "fesmu/contract/mdm/enum"
 )
@@ -32,7 +32,7 @@ func (m *Module) roster(ctx context.Context, q *p.StudentsRequest) ([]*e.UserFul
 	}
 	filtered := a[:0]
 	for _, v := range a {
-		if scope[int32(v.Student.FacultyCode)] {
+		if scope[faculty.OfProgram(int32(v.Student.FacultyCode))] {
 			filtered = append(filtered, v)
 		}
 	}
@@ -74,7 +74,7 @@ func (m *Module) LessonAdd(ctx context.Context, r *connect.Request[p.LessonReque
 		return nil, denied
 	}
 	l := r.Msg.Lesson
-	if l == nil || !l.LessonDate.IsValid() || strings.TrimSpace(l.Subject) == "" || l.Grade < 0 || l.Grade > 5 || l.Attendance < 1 || l.Attendance > 4 || l.AbsenceReason < 0 || l.AbsenceReason > 6 {
+	if l == nil || !l.LessonDate.IsValid() || strings.TrimSpace(l.Subject) == "" || l.Grade != 0 && (l.Grade < 2 || l.Grade > 5) || l.Attendance < 1 || l.Attendance > 4 || l.AbsenceReason < 0 || l.AbsenceReason > 6 {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("проверьте параметры занятия"))
 	}
 	a, err := m.roster(ctx, &p.StudentsRequest{})

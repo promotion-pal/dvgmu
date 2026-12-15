@@ -12,8 +12,8 @@ import (
 	"dvgmu/api/internal/modules/campus/test/domain/models"
 	"dvgmu/api/internal/modules/campus/test/service"
 	"dvgmu/api/internal/modules/campus/test/utils"
-	entity "fesmu/contract/campus/test/entity"
-	servicepb "fesmu/contract/campus/test/service"
+	entity "fesmu/contract/fesmu/campus/test/entity"
+	servicepb "fesmu/contract/fesmu/campus/test/service"
 	enum "fesmu/contract/mdm/enum"
 )
 
@@ -131,7 +131,7 @@ func (c *TestController) TestFetch(ctx context.Context, req *connect.Request[ser
 	if err != nil {
 		return nil, err
 	}
-	test, err := c.service.Fetch(ctx, userID, req.Msg.GetTestId())
+	test, err := c.service.FetchForEditor(ctx, userID, req.Msg.GetTestId(), req.Msg.GetSessionId())
 	if err != nil {
 		return nil, testError(err)
 	}
@@ -186,7 +186,7 @@ func (c *TestController) StudentLookupByRecordBook(ctx context.Context, req *con
 	if err != nil {
 		return nil, err
 	}
-	student, err := c.service.StudentLookupByRecordBook(ctx, userID, req.Msg.GetTestId(), req.Msg.GetRecordBook())
+	student, err := c.service.StudentLookupByRecordBook(ctx, userID, req.Msg.GetTestId(), req.Msg.GetSessionId(), req.Msg.GetRecordBook())
 	if err != nil {
 		return nil, testError(err)
 	}
@@ -319,9 +319,7 @@ func (c *TestController) PublicStudentSessionsList(ctx context.Context, req *con
 		Student:  toProtoPublicStudentProfile(student),
 	}
 	for i := range sessions {
-		studentSession := sessions[i]
-		studentSession.Session.Targets = nil
-		response.Sessions = append(response.Sessions, toProtoStudentSession(&studentSession))
+		response.Sessions = append(response.Sessions, toProtoStudentSession(&sessions[i]))
 	}
 	return connect.NewResponse(response), nil
 }
@@ -647,6 +645,9 @@ func toProtoTest(test *models.Test) *entity.Test {
 	for i := range test.Questions {
 		question := &test.Questions[i]
 		item := &entity.TestQuestion{Id: question.ID, Position: question.Position, Prompt: utils.StripQuestionNumbering(question.Prompt), Section: question.Section, ImageFileIds: question.ImageFileIDs, Options: make([]*entity.TestOption, 0, len(question.Options))}
+		for _, image := range question.Images {
+			item.PreviewImages = append(item.PreviewImages, &entity.TestImage{MimeType: image.MIME, Content: image.Content})
+		}
 		for j := range question.Options {
 			option := &question.Options[j]
 			item.Options = append(item.Options, &entity.TestOption{Id: option.ID, Position: option.Position, Text: option.Text, IsCorrect: option.IsCorrect})
@@ -666,7 +667,7 @@ func toProtoTestSummary(test *models.Test) *entity.TestSummary {
 	}
 }
 
-func toProtoSession(session *models.Session) *entity.TestSession {
+func toProtoSessionSummary(session *models.Session) *entity.TestSession {
 	questionCount := session.QuestionCount
 	if questionCount == 0 {
 		questionCount = testQuestionCount(&session.Test)
@@ -679,10 +680,12 @@ func toProtoSession(session *models.Session) *entity.TestSession {
 		Status: sessionStatus(session.Status), CreatedAt: timestamppb.New(session.CreatedAt),
 		OpensAt: timestampOrNil(session.OpensAt), ClosesAt: timestampOrNil(session.ClosesAt), ShowResult: session.ShowResult, Archived: session.Archived,
 		ResultsApproved: session.ResultsApproved,
-		Targets:         make([]*entity.SessionTarget, 0, len(session.Targets)),
-		Students:        make([]*entity.SessionStudentTarget, 0, len(session.Students)),
-		SectionQuotas:   make([]*entity.SectionQuestionQuota, 0, len(session.SectionQuotas)),
 	}
+	return result
+}
+
+func toProtoSession(session *models.Session) *entity.TestSession {
+	result := toProtoSessionSummary(session)
 	if session.StudentUserID > 0 {
 		result.Student = toProtoStudentTarget(models.StudentProfile{
 			UserID: session.StudentUserID, FullName: session.StudentFullName, RecordBook: session.StudentRecordBook,
@@ -780,9 +783,13 @@ func attemptStatus(status string) entity.AttemptStatus {
 }
 
 func toProtoStudentSession(studentSession *models.StudentSession) *entity.StudentSession {
-	result := &entity.StudentSession{Session: toProtoSession(&studentSession.Session)}
+	result := &entity.StudentSession{Session: toProtoSessionSummary(&studentSession.Session)}
 	if studentSession.Attempt != nil {
 		result.AttemptStatus = attemptStatus(studentSession.Attempt.Status)
+		result.Session.DurationMinutes = studentSession.Attempt.DurationMinutes
+		if len(studentSession.Attempt.QuestionIDs) > 0 {
+			result.Session.QuestionCount = int32(len(studentSession.Attempt.QuestionIDs))
+		}
 		result.AttemptId = studentSession.Attempt.ID
 		result.StartedAt = timestamppb.New(studentSession.Attempt.StartedAt)
 		result.CompletedAt = timestampOrNil(studentSession.Attempt.CompletedAt)

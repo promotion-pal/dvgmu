@@ -13,7 +13,7 @@ type RegistrationRepository interface {
 	ByID(context.Context, int64) (*models.Registration, error)
 	Fetch(context.Context, *int64, *time.Time, *time.Time) ([]models.Registration, error)
 	FetchByUserIDs(context.Context, []int64, *time.Time, *time.Time) ([]models.Registration, error)
-	UpdateDate(context.Context, int64, time.Time) error
+	UpdateDate(context.Context, *models.Registration, time.Time) error
 }
 
 type RegistrationService struct{ repository RegistrationRepository }
@@ -60,7 +60,7 @@ func (s *RegistrationService) AdminCreate(ctx context.Context, userID int64, dut
 	if date.IsZero() || userID <= 0 {
 		return nil, utils.ErrInvalidRegistration
 	}
-	registration := &models.Registration{UserID: userID, DutyDate: date}
+	registration := &models.Registration{UserID: userID, DutyDate: date, ByAdmin: true}
 	if err := s.repository.Create(ctx, registration); err != nil {
 		return nil, err
 	}
@@ -76,7 +76,7 @@ func (s *RegistrationService) Edit(ctx context.Context, id int64, dutyDate time.
 	if err != nil {
 		return nil, err
 	}
-	if err := s.repository.UpdateDate(ctx, id, date); err != nil {
+	if err := s.repository.UpdateDate(ctx, registration, date); err != nil {
 		return nil, err
 	}
 	registration.DutyDate = date

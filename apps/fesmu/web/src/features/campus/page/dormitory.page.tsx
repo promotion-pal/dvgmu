@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import type { RegistrationView } from "@fesmu/contract/campus/dormitory/service/dormitory.service_pb";
-import type { CalendarSlot } from "@fesmu/contract/campus/dormitory/service/dormitory.service_pb";
+import type { RegistrationView } from "@fesmu/contract/fesmu/campus/dormitory/service/dormitory.service_pb";
+import type { CalendarSlot } from "@fesmu/contract/fesmu/campus/dormitory/service/dormitory.service_pb";
 import { UserPermission } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
-import { useFetchState } from "@/features/campus/shared/lib/fetch-state.fn";
-import { useCommonModal } from "@/features/campus/shared/components/modal";
+import { useFetchState } from "@/features/lib/fetch";
+import { useCommonModal } from "@/shared/components/modal";
 import {
   fetchRegistrations,
   fetchDutyCalendar,
@@ -17,7 +17,7 @@ import { useUserProvider, userHasPermission } from "@/features/campus/widgets/se
 import { DormitoryView } from "@/features/campus/widgets/dormitory";
 import { dormitoryErrorMessage, dutyDateTimestamp } from "@/features/campus/widgets/dormitory";
 
-export function useDormitory() {
+function useDormitory() {
   const user = useUserProvider((state) => state.user);
   const fetchFullByID = useUserProvider((state) => state.fetchFullByID);
   const {
@@ -247,6 +247,7 @@ export function useDormitory() {
     editModalOpen: editModal.open,
     editingRegistration,
     openEdit: (registration: RegistrationView) => {
+      setActionError("");
       setEditingRegistration(registration);
       editModal.openModal("update", registration.registration?.id);
     },
