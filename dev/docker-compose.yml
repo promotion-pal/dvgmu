@@ -180,6 +180,7 @@ services:
       GRPC_PORT: "4052"
       TASKS_AUTH_JWKS_URL: http://auth:4000/.well-known/jwks.json
       TASKS_MDM_URL: http://mdm:4000
+      CERTIFICATE_TASK_TOKEN: dev-certificates
       MDM_GROUPS_TOKEN: dev-groups-token
       TASKS_FACILITIES_URL: ${TASKS_FACILITIES_URL:-}
       TASKS_FACILITIES_READ_TOKEN: ${TASKS_FACILITIES_READ_TOKEN:-}
@@ -234,6 +235,7 @@ services:
       PACKAGE_FILES: http://file:4000
       PACKAGE_TASKS: http://tickets:4000
       PACKAGE_REQUESTS: http://tasks:4052
+      CERTIFICATE_TASK_TOKEN: dev-certificates
       AUTH_SERVICE_URL: http://auth:4000
       AUTH_JWKS_URL: http://auth:4000/.well-known/jwks.json
       AUTH_PUBLIC_URL: http://localhost:18201

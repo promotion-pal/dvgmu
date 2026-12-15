@@ -29,7 +29,13 @@ func (s *CertificateStorage) CertificateOrderCreate(ctx context.Context, o *mode
 			return models.ErrCertificateUnavailable
 		}
 		o.Destination, o.CatalogRevision = kind.Destination, kind.Revision
-		return tx.Create(o).Error
+		if err := tx.Create(o).Error; err != nil {
+			return err
+		}
+		if o.TaskAuthor == "" {
+			return nil
+		}
+		return tx.Exec("INSERT INTO certificate_tasks(order_id,author,label) VALUES(?,?,?)", o.ID, o.TaskAuthor, kind.Label).Error
 	})
 }
 

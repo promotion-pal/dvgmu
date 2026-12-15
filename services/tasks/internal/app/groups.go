@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
@@ -12,6 +13,7 @@ import (
 )
 
 type groupAccess struct {
+	active     func(context.Context, string) error
 	db         *gorm.DB
 	url, token string
 	admin      func(context.Context, http.Header) error
@@ -48,6 +50,9 @@ func (g *groupAccess) refresh(ctx context.Context, id int64) error {
 		if err := tx.Exec("DELETE FROM task_group_members WHERE group_id=?", id).Error; err != nil {
 			return err
 		}
+		if err := tx.Exec("INSERT INTO task_group_sync VALUES (?, now()+interval '60 seconds') ON CONFLICT(group_id) DO UPDATE SET valid_until=excluded.valid_until", id).Error; err != nil {
+			return err
+		}
 		return tx.Exec("INSERT INTO task_group_members SELECT ?, value::uuid, now()+interval '60 seconds' FROM jsonb_array_elements_text(?::jsonb)", id, encodeMembers(members.UserUuids)).Error
 	})
 }
@@ -62,9 +67,17 @@ func (g *groupAccess) run(ctx context.Context) {
 	defer ticker.Stop()
 	for {
 		var ids []int64
-		g.db.WithContext(ctx).Table("task_group_grants").Where("expires_at IS NULL OR expires_at>now()").Distinct().Pluck("group_id", &ids)
+		err := g.db.WithContext(ctx).Table("task_group_grants").Where("expires_at IS NULL OR expires_at>now()").Distinct().Pluck("group_id", &ids).Error
 		for _, id := range ids {
-			_ = g.refresh(ctx, id)
+			if refreshErr := g.refresh(ctx, id); refreshErr != nil {
+				err = refreshErr
+			}
+		}
+		if err == nil {
+			err = g.reconcile(ctx)
+		}
+		if err != nil {
+			slog.Error("task access sync", "error", err)
 		}
 		select {
 		case <-ctx.Done():

@@ -25,6 +25,8 @@ services:
       dvgmu_tasks_db:
         condition: service_healthy
     environment:
+      CERTIFICATE_TASK_TOKEN: ${CERTIFICATE_TASK_TOKEN:-}
+      MDM_GROUPS_TOKEN: ${MDM_GROUPS_TOKEN:-}
       DB_HOST: ${TASKS_POSTGRES_HOST:-dvgmu_tasks_db}
       DB_PORT: "5432"
       DB_USER: ${TASKS_POSTGRES_USER:-tasks}

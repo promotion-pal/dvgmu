@@ -24,6 +24,7 @@ type CertificateKind struct {
 }
 
 type CertificateOrder struct {
+	TaskAuthor      string `gorm:"-"`
 	Destination     int32
 	CatalogRevision int32
 	ID              int64 `gorm:"primaryKey;autoIncrement"`

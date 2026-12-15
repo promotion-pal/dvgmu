@@ -69,6 +69,7 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	if err != nil {
 		panic(err)
 	}
+	taskService := service.NewTaskService(taskStore, numberLocation, rooms)
 	var taskHandler serviceconnect.TaskServiceHandler
 	var queueAccessHandler serviceconnect.QueueAccessServiceHandler
 	var directionAccessHandler serviceconnect.DirectionAccessServiceHandler
@@ -87,12 +88,12 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 		applicant = access.NewApplicantResolver(verifier, mdm, directory, log)
 		requireAdmin = applicant.RequireAdmin
 		requireActiveUser = applicant.RequireActiveUser
-		taskHandler = taskgrpc.NewTaskController(service.NewTaskService(taskStore, numberLocation, rooms), applicant, log)
+		taskHandler = taskgrpc.NewTaskController(taskService, applicant, log)
 		queueAccessHandler = taskgrpc.NewQueueAccessController(service.NewQueueAccessService(queueStore, applicant.RequireActiveUser), applicant.RequireAdmin, log)
 		directionAccessHandler = taskgrpc.NewDirectionAccessController(service.NewDirectionAccessService(directionStore, applicant.RequireActiveUser), applicant.RequireAdmin, log)
 	}
 	settings := taskgrpc.NewServiceSettingsController(service.NewServiceSettingsService(storage.NewServiceSettingsStorage(db), rooms), requireAdmin, requireActiveUser, log)
 	queues := taskgrpc.NewQueueController(service.NewQueueService(queueStore), applicant, log)
-	groups := &groupAccess{db: db, url: cfg.Auth.MDMURL, token: os.Getenv("MDM_GROUPS_TOKEN"), admin: requireAdmin}
-	return &App{groups: groups, taskStore: taskStore, log: log, GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, applicant, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler, groups)}
+	groups := &groupAccess{active: requireActiveUser, db: db, url: cfg.Auth.MDMURL, token: os.Getenv("MDM_GROUPS_TOKEN"), admin: requireAdmin}
+	return &App{groups: groups, taskStore: taskStore, log: log, GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, applicant, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler, groups, certificateIntake(db, taskService, os.Getenv("CERTIFICATE_TASK_TOKEN"), log))}
 }

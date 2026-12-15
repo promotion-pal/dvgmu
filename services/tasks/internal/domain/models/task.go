@@ -3,13 +3,14 @@ package models
 import "time"
 
 type Task struct {
-	ID        int64     `gorm:"primaryKey;autoIncrement"`
-	UUID      string    `gorm:"type:uuid;not null;default:gen_random_uuid();uniqueIndex:tasks_uuid_key;index:tasks_author_created_uuid_idx,priority:3;index:tasks_queue_created_uuid_idx,priority:3;index:tasks_assignee_created_uuid_idx,priority:3"`
-	Number    string    `gorm:"type:text;not null;uniqueIndex:tasks_number_key"`
-	Title     string    `gorm:"type:varchar(150);not null"`
-	Version   int64     `gorm:"not null;default:1"`
-	CreatedAt time.Time `gorm:"not null;index:tasks_author_created_uuid_idx,priority:2;index:tasks_queue_created_uuid_idx,priority:2;index:tasks_assignee_created_uuid_idx,priority:2"`
-	UpdatedAt time.Time `gorm:"not null"`
+	CertificateRoute string    `gorm:"-"`
+	ID               int64     `gorm:"primaryKey;autoIncrement"`
+	UUID             string    `gorm:"type:uuid;not null;default:gen_random_uuid();uniqueIndex:tasks_uuid_key;index:tasks_author_created_uuid_idx,priority:3;index:tasks_queue_created_uuid_idx,priority:3;index:tasks_assignee_created_uuid_idx,priority:3"`
+	Number           string    `gorm:"type:text;not null;uniqueIndex:tasks_number_key"`
+	Title            string    `gorm:"type:varchar(150);not null"`
+	Version          int64     `gorm:"not null;default:1"`
+	CreatedAt        time.Time `gorm:"not null;index:tasks_author_created_uuid_idx,priority:2;index:tasks_queue_created_uuid_idx,priority:2;index:tasks_assignee_created_uuid_idx,priority:2"`
+	UpdatedAt        time.Time `gorm:"not null"`
 
 	DirectionID                  *int64
 	Direction                    Direction `gorm:"constraint:fk_tasks_direction,OnDelete:RESTRICT"`

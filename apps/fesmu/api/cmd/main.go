@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -25,6 +26,8 @@ func main() {
 	log.Info("starting dvgmu-api", "version", Version)
 
 	application := app.New(log, cfg)
+	ctx, cancel := context.WithCancel(context.Background())
+	go application.DeliverCertificates(ctx)
 
 	go func() {
 		application.GRPCServer.MustRun()
@@ -34,6 +37,7 @@ func main() {
 	signal.Notify(stop, syscall.SIGTERM, syscall.SIGINT)
 
 	<-stop
+	cancel()
 
 	application.GRPCServer.Stop()
 	log.Info("Server gracefully stopped")

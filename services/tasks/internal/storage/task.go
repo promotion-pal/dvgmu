@@ -363,8 +363,7 @@ func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64) (int64, error
 	if err != nil {
 		return 0, err
 	}
-	// All applicants for the same service use its common route.
-	resolution := routes.Resolve("")
+	resolution := routes.Resolve(task.CertificateRoute)
 	if resolution.Outcome == models.RouteMatched {
 		active, err := lockRouteQueues(tx, []string{resolution.QueueID})
 		if err != nil {

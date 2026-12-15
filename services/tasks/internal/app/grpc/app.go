@@ -38,10 +38,12 @@ func New(
 	tasks serviceconnect.TaskServiceHandler,
 	queueAccess serviceconnect.QueueAccessServiceHandler,
 	directionAccess serviceconnect.DirectionAccessServiceHandler,
-groups http.Handler,
+	groups http.Handler,
+	certificates http.Handler,
 ) *App {
 	mux := http.NewServeMux()
 	mux.Handle("/task-group-access", groups)
+	mux.Handle("POST /internal/certificate-orders", certificates)
 	catalogAuth := connect.WithInterceptors(catalogAuthorization(applicant))
 	mux.Handle(serviceconnect.NewDirectionServiceHandler(directions, catalogAuth))
 	mux.Handle(serviceconnect.NewCatalogServiceHandler(catalog, catalogAuth))

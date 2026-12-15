@@ -201,6 +201,7 @@ func (s *Service) CertificateOrder(ctx context.Context, req *pb.CertificateOrder
 		order.Status = statusIssued
 		order.IssuedBy, order.IssuedAt = me.name, &now
 	} else {
+		order.TaskAuthor = me.token.UUID
 		// На себя — только профиль: документ напечатает деканат.
 		profile, err := s.profile(ctx, studentID)
 		if err != nil {

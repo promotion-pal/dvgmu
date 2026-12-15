@@ -24,14 +24,15 @@ var (
 )
 
 type TaskRegistration struct {
-	RoomID         string
-	ServiceID      int64
-	FormVersion    int64
-	Title          string
-	Description    string
-	ExtraFields    *structpb.Struct
-	IdempotencyKey string
-	Intake         *models.TaskIntake
+	CertificateRoute string
+	RoomID           string
+	ServiceID        int64
+	FormVersion      int64
+	Title            string
+	Description      string
+	ExtraFields      *structpb.Struct
+	IdempotencyKey   string
+	Intake           *models.TaskIntake
 }
 
 type TaskService struct {
@@ -215,6 +216,7 @@ func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applic
 		Description:                  strings.TrimSpace(input.Description),
 		AuthorID:                     applicantID,
 		AuthorDepartmentIDAtCreation: departmentID,
+		CertificateRoute:             input.CertificateRoute,
 		CreatedAt:                    now,
 		UpdatedAt:                    now,
 	}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/pressly/goose/v3"
@@ -43,7 +44,8 @@ import (
 )
 
 type App struct {
-	GRPCServer *grpcapp.App
+	DeliverCertificates func(context.Context)
+	GRPCServer          *grpcapp.App
 }
 
 func New(
@@ -347,6 +349,9 @@ func New(
 
 	return &App{
 		GRPCServer: grpcApp,
+		DeliverCertificates: func(ctx context.Context) {
+			certStore.RunDelivery(ctx, strings.TrimRight(cfg.Packages.Requests, "/"), os.Getenv("CERTIFICATE_TASK_TOKEN"), log)
+		},
 	}
 }
 
