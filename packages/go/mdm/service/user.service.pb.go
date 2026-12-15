@@ -2958,6 +2958,8 @@ func (x *StudentCreateResponse) GetStudentId() int64 {
 
 type StudentFetchRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	RecordBook    string                 `protobuf:"bytes,2,opt,name=record_book,json=recordBook,proto3" json:"record_book,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2990,6 +2992,20 @@ func (x *StudentFetchRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use StudentFetchRequest.ProtoReflect.Descriptor instead.
 func (*StudentFetchRequest) Descriptor() ([]byte, []int) {
 	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *StudentFetchRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *StudentFetchRequest) GetRecordBook() string {
+	if x != nil {
+		return x.RecordBook
+	}
+	return ""
 }
 
 // Данные учащегося вместе с его профилем пользователя — одним запросом,
@@ -3587,8 +3603,11 @@ const file_mdm_service_user_service_proto_rawDesc = "" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12\x1d\n" +
 	"\n" +
-	"student_id\x18\x03 \x01(\x03R\tstudentId\"\x15\n" +
-	"\x13StudentFetchRequest\"p\n" +
+	"student_id\x18\x03 \x01(\x03R\tstudentId\"O\n" +
+	"\x13StudentFetchRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1f\n" +
+	"\vrecord_book\x18\x02 \x01(\tR\n" +
+	"recordBook\"p\n" +
 	"\x0fStudentWithUser\x122\n" +
 	"\astudent\x18\x01 \x01(\v2\x18.contract.entity.StudentR\astudent\x12)\n" +
 	"\x04user\x18\x02 \x01(\v2\x15.contract.entity.UserR\x04user\"U\n" +

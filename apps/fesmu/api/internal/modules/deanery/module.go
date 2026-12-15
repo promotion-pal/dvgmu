@@ -166,11 +166,15 @@ func issueBlocker(s *mdmentity.Student, u *mdmentity.User) string {
 func toStudent(sw *mdmpb.StudentWithUser, code int32, demo bool) *pb.DeaneryStudent {
 	s, u := sw.GetStudent(), sw.GetUser()
 	blocker := issueBlocker(s, u)
+	course := int32(s.GetCourse())
+	if course == 0 {
+		course = faculty.Course(s.GetGroup())
+	}
 	return &pb.DeaneryStudent{
 		UserId:       u.GetId(),
 		FullName:     fullName(u),
 		Group:        strings.TrimSpace(s.GetGroup()),
-		Course:       faculty.Course(s.GetGroup()),
+		Course:       course,
 		Faculty:      faculty.Label(code),
 		RecordBook:   strings.TrimSpace(s.GetRecordBook()),
 		Login:        userLogin(u),
@@ -182,32 +186,38 @@ func toStudent(sw *mdmpb.StudentWithUser, code int32, demo bool) *pb.DeaneryStud
 }
 
 // students — студенты в пределах sc, по группе и ФИО. У студента может быть
-// несколько записей (перевод) — берём одну на человека, первую подходящую
-// под выдачу кода.
+// несколько записей (перевод) — как и в профиле MDM, выбираем последнюю
+// действующую запись в пределах доступных факультетов.
 func (m *Module) students(ctx context.Context, sc scope) ([]*pb.DeaneryStudent, error) {
 	resp, err := m.mdm.StudentFetch(ctx, connect.NewRequest(&mdmpb.StudentFetchRequest{}))
 	if err != nil {
 		m.log.Error("deanery: mdm student fetch failed", slog.String("error", err.Error()))
 		return nil, errUnavailable
 	}
-	byUser := map[int64]*pb.DeaneryStudent{}
+	type enrollment struct {
+		student *pb.DeaneryStudent
+		id      int64
+		active  bool
+	}
+	byUser := map[int64]enrollment{}
 	for _, sw := range resp.Msg.GetStudents() {
-		if sw.GetStudent() == nil || sw.GetUser() == nil || sw.GetUser().GetId() == 0 {
+		s := sw.GetStudent()
+		if s == nil || sw.GetUser().GetId() <= 0 || s.GetUserId() != sw.GetUser().GetId() {
 			continue
 		}
-		code := faculty.FromRecordBook(sw.GetStudent().GetRecordBook())
+		code := faculty.FromRecordBook(s.GetRecordBook())
 		if !sc.allows(code) {
 			continue
 		}
-		st := toStudent(sw, code, m.demo)
-		if prev, ok := byUser[st.UserId]; ok && (prev.CanIssue || !st.CanIssue) {
+		active := s.GetStatus() == mdmenum.UserStudentStatus_USER_STUDENT_STATUS_STUDYING || s.GetStatus() == mdmenum.UserStudentStatus_USER_STUDENT_STATUS_RESTORED
+		if prev, ok := byUser[s.UserId]; ok && (prev.active && !active || prev.active == active && prev.id >= s.Id) {
 			continue
 		}
-		byUser[st.UserId] = st
+		byUser[s.UserId] = enrollment{student: toStudent(sw, code, m.demo), id: s.Id, active: active}
 	}
 	out := make([]*pb.DeaneryStudent, 0, len(byUser))
-	for _, st := range byUser {
-		out = append(out, st)
+	for _, entry := range byUser {
+		out = append(out, entry.student)
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Group != out[j].Group {

@@ -88,3 +88,32 @@ func TestPortalStudentGroupCourse(t *testing.T) {
 		}
 	}
 }
+
+func TestStudentCoursePrefersGroup(t *testing.T) {
+	book := recordBookFor(10, time.Now().Year()-1)
+	for group, want := range map[string]int{
+		" 10601 ": 6, "409": 4, "3А": 3, "10001": 2, "10701": 2, "DIR201": 2, "": 2,
+	} {
+		s := &Student{RecordBook: book, Group: group}
+		if got, err := s.ParseCourse(); err != nil || got != want || int(s.ToProto().GetCourse()) != want {
+			t.Errorf("group %q: course=%d, err=%v, want %d", group, got, err, want)
+		}
+	}
+	s := &Student{Group: "10101", RecordBook: "invalid"}
+	if got, err := s.ParseCourse(); err != nil || got != 1 {
+		t.Errorf("valid group without record book: course=%d, err=%v", got, err)
+	}
+}
+
+func TestStudentProgramLabels(t *testing.T) {
+	for code := range enum.UserStudentFaculty_name {
+		if code == 0 {
+			continue
+		}
+		s := &Student{RecordBook: recordBookFor(int(code), 2026)}
+		student := s.ToProto()
+		if int32(student.FacultyCode) != code || student.Faculty == "" {
+			t.Errorf("missing program %d: %v", code, student)
+		}
+	}
+}

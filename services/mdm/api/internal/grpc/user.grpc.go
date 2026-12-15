@@ -594,10 +594,13 @@ func (h *UserHandler) EmployeeCreate(
 
 func (h *UserHandler) StudentFetch(
 	ctx context.Context,
-	_ *connect.Request[pb.StudentFetchRequest],
+	req *connect.Request[pb.StudentFetchRequest],
 ) (*connect.Response[pb.StudentFetchResponse], error) {
-	list, err := h.service.StudentFetch(ctx)
+	list, err := h.service.StudentFetch(ctx, req.Msg.GetUserId(), req.Msg.GetRecordBook())
 	if err != nil {
+		if errors.Is(err, service.ErrDirectoryQuery) {
+			return nil, connect.NewError(connect.CodeInvalidArgument, err)
+		}
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 
