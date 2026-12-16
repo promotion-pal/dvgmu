@@ -30,6 +30,7 @@ services:
 
   api:
     environment:
+      MDM_INTERNAL_TOKEN: dev-mdm-token
       AUTH_PUBLIC_URL: http://127.0.0.1:28201
       ALLOWED_ORIGINS: http://127.0.0.1:28300
     ports: !override ["127.0.0.1:28200:4000"]

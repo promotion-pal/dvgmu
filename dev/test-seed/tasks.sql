@@ -31,10 +31,6 @@ BEGIN
 
     INSERT INTO queues (code, name) VALUES ('it', 'Поддержка портала');
     INSERT INTO service_routes (service_id, version, rules) VALUES (service, 1, '[{"queue_id":"it","active":true}]');
-    -- Групповые права выдаются через API Tasks. Для этих действий доступны только личные назначения.
+    -- Старое назначение по очереди хранится отдельно от прав групп на направление.
     INSERT INTO queue_assign_access VALUES ('it', dispatcher), ('it', admin_id);
-    INSERT INTO direction_access (direction_id, role, user_uuid)
-    SELECT direction, permission, person
-    FROM unnest(ARRAY[dispatcher, admin_id]) AS person
-    CROSS JOIN unnest(ARRAY['registrar', 'priority_editor', 'deadline_editor']) AS permission;
 END $$;

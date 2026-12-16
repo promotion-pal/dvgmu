@@ -114,6 +114,7 @@ export function people(date = new Date()) {
     employee("approval", 48, 162, "Специалист отдела тестирования", ["Тестирование: утверждение результатов"]);
     employee("warden", 144, 103, "Комендант", ["Общежитие: коменданты"]);
     employee("clinic", 85, 148, "Редактор", ["Клиника: редакторы"]);
+    employee("admin-review", 1, 2, "Согласующий доступ в Salaria");
     return users;
 }
 

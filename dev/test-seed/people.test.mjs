@@ -47,6 +47,8 @@ test("вход доступен всем сотрудникам и студен�
         assert.equal(byLogin.get(u.login).object_guid, u.object_guid);
     }
     assert.deepEqual(byLogin.get("admin").roles, [4, 2]);
+    assert.deepEqual(byLogin.get("admin-review").roles, [2]);
+    assert.deepEqual(byLogin.get("admin-review").permissionGroups, []);
     assert.deepEqual(users.filter(u => u.roles.includes(4)).map(u => u.login), ["admin"]);
     for (const right of ["schedule_drafts.post", "schedule_publication.post"]) {
         assert.deepEqual(users.filter(u => effective(u).includes(right)).map(u => u.login), ["office-1", "office-2"]);

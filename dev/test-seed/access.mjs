@@ -39,7 +39,7 @@ export const permissionGroups = [
     group("Закупки: контрактная служба", "purchase.lot_contract_service purchase.lot_procurement", "Выбор способа закупки, проведение процедуры и исполнение контракта"),
     group("Закупки: приёмка", "purchase.lot_acceptance purchase.lot_inventory", "Приёмка поставок и постановка на учёт"),
     group("Закупки: ректорат", "purchase.view_all purchase.view_plan purchase.view_activity", "Просмотр закупок университета, финансового плана и статистики работы"),
-    group(dispatchers, "", "Просмотр очереди «Поддержка портала» и назначение заявок в направлении «ИТ-поддержка»"),
+    group(dispatchers, "", "Просмотр очереди «Поддержка портала», регистрация и назначение заявок, изменение приоритета и срока"),
     group(executors, "", "Просмотр очереди «Поддержка портала» и выполнение назначенных заявок в направлении «ИТ-поддержка»"),
 ];
 
@@ -67,9 +67,12 @@ export async function setupAccess(rpc, users) {
     const { directions } = await rpc("tasks.service.DirectionService/ListDirections");
     const support = directions.find(d => d.code === "it");
     assert.ok(support, "Нет направления ИТ-поддержки");
-    for (const [name, role] of [[dispatchers, "assigner"], [executors, "executor"]]) {
-        const groupId = byName.get(name).id;
-        await rpc("task-group-access", { groupId, scope: "it", role: "view" }, 204);
-        await rpc("task-group-access", { groupId, scope: support.id, role }, 204);
+    for (const [name, roles] of [
+        [dispatchers, ["assigner", "registrar", "priority_editor", "deadline_editor"]],
+        [executors, ["executor"]],
+    ]) {
+        const { id: groupId, description: reason } = byName.get(name);
+        await rpc("task-group-access", { groupId, scope: "it", role: "view", reason }, 204);
+        for (const role of roles) await rpc("task-group-access", { groupId, scope: support.id, role, reason }, 204);
     }
 }

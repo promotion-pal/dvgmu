@@ -29,6 +29,7 @@ if (process.argv[2] === "down") {
 const users = people();
 const logins = accounts(users);
 const enabled = new Set(logins.map(u => u.login));
+const uuid = login => users.find(u => u.login === login).uuid;
 const { events, employees } = payroll(users);
 mkdirSync("generated", { recursive: true });
 writeFileSync("generated/employees.json", JSON.stringify(employees));
@@ -47,6 +48,8 @@ for (const [service, port] of [["mdm", 4000], ["tasks", 4052], ["api", 4000], ["
 sql("salaria-db", "fesmu_salaria", "postgres", `
 DO $$
 BEGIN
+    IF EXISTS (SELECT FROM grants) OR EXISTS (SELECT FROM payroll_analytics_grants)
+    THEN RAISE EXCEPTION 'Права Salaria должны быть выданы через защищённые группы и исключения'; END IF;
     IF EXISTS (
         SELECT owner FROM unnest(ARRAY[${users.filter(u => u.department).map(u => "'" + u.uuid + "'::uuid")}] ) AS staff(owner)
         LEFT JOIN current_documents USING (owner)
@@ -92,6 +95,24 @@ async function login(username) {
 }
 
 await setupAccess(await login("admin"), users);
+sql("tasks-db", "tasks", "postgres", `
+DO $$
+DECLARE
+    support bigint := (SELECT id FROM directions WHERE code='it');
+BEGIN
+    IF EXISTS (SELECT FROM direction_access WHERE direction_id=support)
+       OR EXISTS (
+        WITH expected(actor, roles) AS (VALUES
+            ('${uuid("task-dispatch")}'::uuid, ARRAY['assigner','deadline_editor','priority_editor','registrar']),
+            ('${uuid("task-executor")}'::uuid, ARRAY['executor']),
+            ('${uuid("admin")}'::uuid, ARRAY['assigner','deadline_editor','executor','priority_editor','registrar'])
+        ), actual AS (
+            SELECT user_uuid AS actor, array_agg(role::text ORDER BY role) AS roles
+            FROM effective_direction_access WHERE direction_id=support GROUP BY user_uuid
+        )
+        SELECT FROM expected FULL JOIN actual USING(actor) WHERE expected.roles IS DISTINCT FROM actual.roles
+    ) THEN RAISE EXCEPTION 'Проверьте группы доступа к заявкам ИТ-поддержки'; END IF;
+END $$;`);
 for (const username of ["admin", "task-dispatch", "task-executor", "staff"]) {
     const rpc = await login(username);
     const access = await rpc("tasks.service.TaskService/GetMyTaskAccess");
@@ -117,7 +138,7 @@ const deanPrograms = {
     dean: ["10"], "dean-20": ["20"], "dean-30": ["30"], "dean-40": ["11", "40"],
     "dean-60": ["60", "62", "64"], "dean-71": ["55", "56", "57", "71"],
 };
-for (const username of ["admin", "staff", "staff2", "audit", "head", "rector", "office-1", "office-2", "chair-35",
+for (const username of ["admin", "admin-review", "staff", "staff2", "audit", "head", "rector", "office-1", "office-2", "chair-35", "chair-17",
     "teacher-42-1", "student-10101-1", "task-dispatch", "accounting", "testing", "approval", "clinic", ...Object.keys(deanPrograms)]) {
     const rpc = await login(username);
     const schedula = (method, body, status) => rpc("contract.schedula.service.SchedulaService/" + method, body, status);
@@ -133,19 +154,54 @@ for (const username of ["admin", "staff", "staff2", "audit", "head", "rector", "
     if (username.startsWith("student-")) {
         await rpc(salary + "Overview", {}, 403);
     } else {
-        const { latest, periods } = await rpc(salary + "Overview");
+        const overview = await rpc(salary + "Overview");
+        const { latest, periods } = overview;
         assert.ok(periods.length >= 11 && latest === "2026-11", username);
+        assert.equal(Boolean(overview.canMonitor), ["admin", "accounting"].includes(username), username);
+        assert.equal(Boolean(overview.canAnswerQuestions), ["admin", "accounting"].includes(username), username);
+        assert.equal(Boolean(overview.canAudit), ["admin", "audit"].includes(username), username);
+        const { canManage, managementScopes = [], grants = [] } = await rpc(salary + "PayrollAccessFetch");
+        const managesAccess = username === "admin" || username === "admin-review";
+        assert.equal(Boolean(canManage), managesAccess, username);
+        assert.deepEqual(managementScopes.sort(), managesAccess ? ["analytics", "audit", "monitor", "payslip_question"] : [], username);
+        if (username === "head" || username === "chair-17") {
+            assert.deepEqual(grants, [{ permission: "PAYROLL_PERMISSION_UNIT_SUMMARY", unitId: username === "head" ? "it" : "nursing" }], username);
+        } else if (username === "admin" || username === "rector") {
+            const units = [...new Set(employees.map(e => e.unit))].sort();
+            const expected = [{ permission: "PAYROLL_PERMISSION_UNIVERSITY_SUMMARY" }];
+            for (const unitId of units) expected.push({ permission: "PAYROLL_PERMISSION_UNIT_SUMMARY", unitId });
+            if (username === "admin") {
+                for (const unitId of units) expected.push({ permission: "PAYROLL_PERMISSION_UNIT_DETAIL", unitId });
+            }
+            assert.deepEqual(grants, expected, username);
+        } else {
+            assert.deepEqual(grants, [], username);
+        }
         const { documents } = await rpc(salary + "Month", { period: latest });
         const user = users.find(u => u.login === username);
         assert.ok(documents.some(d => d.slip?.employee === [user.last_name, user.first_name, user.patronymic].filter(Boolean).join(" ")), username);
     }
-    if (username === "admin") assert.ok((await rpc(salary + "PayrollAccessFetch")).canManage);
-    if (username === "accounting") {
-        const overview = await rpc(salary + "Overview");
-        assert.ok(overview.canAnswerQuestions && overview.canMonitor);
-        assert.ok(!(await rpc(salary + "PayrollAccessFetch")).canManage);
+    if (username === "admin") {
+        const { pending } = await rpc(salary + "ProtectedAccessSave", {
+            scope: "analytics", expectedRevision: "0", reason: "Проверка начислений руководителем отдела ИТ-сопровождения",
+            group: {
+                name: "Детализация отдела ИТ-сопровождения", members: [uuid("head")],
+                rights: [{ permission: "unit_detail", unitId: "it" }],
+            },
+        });
+        assert.ok(pending, "Расширение доступа требует второго согласующего");
     }
-    if (username === "rector") assert.ok((await rpc(salary + "PayrollAccessFetch")).grants.length);
+    if (username === "admin-review") {
+        await rpc(salary + "PayrollPermissionsFetch", {}, 403);
+        const { pending } = await rpc(salary + "ProtectedAccessFetch", { scope: "analytics" });
+        assert.equal(pending.length, 1);
+        assert.deepEqual(pending[0].change.group.members, [uuid("head")]);
+        assert.deepEqual(pending[0].change.group.rights, [{ permission: "unit_detail", unitId: "it" }]);
+        const { groups } = await rpc(salary + "ProtectedAccessFetch", { scope: "audit" });
+        const exception = login => groups.find(g => g.individual && g.members.includes(uuid(login)));
+        assert.ok(exception("audit")?.reason && !exception("audit").expiresAt);
+        assert.ok(Date.parse(exception("staff2")?.expiresAt) < Date.now());
+    }
     if (username === "task-dispatch") {
         const catalog = await rpc("tasks.service.CatalogService/ListRequestServices");
         assert.ok(catalog.services.some(service => service.code === "portal"));
