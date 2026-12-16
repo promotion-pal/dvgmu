@@ -363,7 +363,7 @@ func (c *TestController) PublicAttemptSubmit(ctx context.Context, req *connect.R
 		}
 		answers = append(answers, service.AnswerInput{QuestionID: answer.GetQuestionId(), OptionID: answer.GetOptionId()})
 	}
-	attempt, err := c.service.PublicAttemptSubmit(ctx, req.Msg.GetRecordBook(), req.Msg.GetAttemptId(), answers, req.Msg.GetAutoSubmitted())
+	attempt, err := c.service.PublicAttemptSubmit(ctx, req.Msg.GetRecordBook(), req.Msg.GetAttemptId(), answers, req.Msg.GetAutoSubmitted(), req.Msg.GetScreenshotDetected())
 	if err != nil {
 		return nil, testError(err)
 	}
@@ -405,7 +405,7 @@ func (c *TestController) AttemptSubmit(ctx context.Context, req *connect.Request
 		}
 		answers = append(answers, service.AnswerInput{QuestionID: answer.GetQuestionId(), OptionID: answer.GetOptionId()})
 	}
-	attempt, err := c.service.AttemptSubmit(ctx, userID, req.Msg.GetAttemptId(), answers, req.Msg.GetAutoSubmitted())
+	attempt, err := c.service.AttemptSubmit(ctx, userID, req.Msg.GetAttemptId(), answers, req.Msg.GetAutoSubmitted(), req.Msg.GetScreenshotDetected())
 	if err != nil {
 		return nil, testError(err)
 	}

@@ -173,6 +173,7 @@ export async function submitPublicExamAttempt(input: {
   attemptId: bigint;
   answers: { questionId: bigint; optionId: bigint }[];
   autoSubmitted?: boolean;
+  screenshotDetected?: boolean;
 }) {
   const response = await testClient.publicAttemptSubmit({ ...input, autoSubmitted: input.autoSubmitted ?? false });
   if (!response.result) throw new Error("Сервис тестирования не вернул результат");
@@ -193,6 +194,7 @@ export async function submitAttempt(input: {
   attemptId: bigint;
   answers: { questionId: bigint; optionId: bigint }[];
   autoSubmitted?: boolean;
+  screenshotDetected?: boolean;
 }) {
   const response = await testClient.attemptSubmit({ ...input, autoSubmitted: input.autoSubmitted ?? false });
   if (!response.result) throw new Error("Сервис тестирования не вернул результат");

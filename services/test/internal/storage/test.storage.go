@@ -773,7 +773,18 @@ func (s *TestStorage) SaveAttemptQuestionAnswers(ctx context.Context, attemptID,
 	return nil
 }
 
-func (s *TestStorage) CompleteAttempt(ctx context.Context, attemptID, userID int64, completedAt time.Time, autoSubmitted bool) (*models.Attempt, error) {
+// Browser screenshot signals are advisory and cannot verify OS-level captures.
+func validateAutomaticSubmission(testType string, autoSubmitted, screenshotDetected, deadlineReached bool) error {
+	if screenshotDetected && !autoSubmitted {
+		return utils.ErrInvalidAnswer
+	}
+	if autoSubmitted && !deadlineReached && testType != "current" && !screenshotDetected {
+		return utils.ErrAttemptTimeRemaining
+	}
+	return nil
+}
+
+func (s *TestStorage) CompleteAttempt(ctx context.Context, attemptID, userID int64, completedAt time.Time, autoSubmitted, screenshotDetected bool) (*models.Attempt, error) {
 	var result models.Attempt
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var attempt models.Attempt
@@ -805,8 +816,8 @@ func (s *TestStorage) CompleteAttempt(ctx context.Context, attemptID, userID int
 			completedAt = time.Now().UTC()
 		}
 		deadlineReached := !completedAt.Before(deadline)
-		if autoSubmitted && !deadlineReached && attempt.Session.Test.Type != "current" {
-			return utils.ErrAttemptTimeRemaining
+		if err := validateAutomaticSubmission(attempt.Session.Test.Type, autoSubmitted, screenshotDetected, deadlineReached); err != nil {
+			return err
 		}
 		if deadlineReached {
 			autoSubmitted = true
@@ -910,7 +921,7 @@ func (s *TestStorage) ExpireAttempt(ctx context.Context, attemptID, userID int64
 	if expiredAt.Before(deadline) {
 		return utils.ErrAttemptTimeRemaining
 	}
-	_, err = s.CompleteAttempt(ctx, attemptID, userID, deadline, true)
+	_, err = s.CompleteAttempt(ctx, attemptID, userID, deadline, true, false)
 	if errors.Is(err, utils.ErrAttemptExpired) || errors.Is(err, utils.ErrAttemptCompleted) {
 		return nil
 	}

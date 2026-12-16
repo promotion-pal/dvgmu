@@ -196,6 +196,8 @@ message AttemptSubmitRequest {
   int64 attempt_id = 1;
   repeated AttemptAnswerInput answers = 2;
   bool auto_submitted = 3;
+  // Advisory browser signal. The browser cannot reliably detect OS screenshots.
+  bool screenshot_detected = 4;
 }
 
 message AttemptAnswerInput {
@@ -209,6 +211,8 @@ message PublicAttemptSubmitRequest {
   int64 attempt_id = 2;
   repeated AttemptAnswerInput answers = 3;
   bool auto_submitted = 4;
+  // Advisory browser signal. The browser cannot reliably detect OS screenshots.
+  bool screenshot_detected = 5;
 }
 message SessionStatisticsRequest { int64 session_id = 1; }
 message SessionStatisticsResponse { contract.test.entity.SessionStatistics statistics = 1; }

@@ -2170,8 +2170,10 @@ type AttemptSubmitRequest struct {
 	AttemptId     int64                  `protobuf:"varint,1,opt,name=attempt_id,json=attemptId,proto3" json:"attempt_id,omitempty"`
 	Answers       []*AttemptAnswerInput  `protobuf:"bytes,2,rep,name=answers,proto3" json:"answers,omitempty"`
 	AutoSubmitted bool                   `protobuf:"varint,3,opt,name=auto_submitted,json=autoSubmitted,proto3" json:"auto_submitted,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Advisory browser signal. The browser cannot reliably detect OS screenshots.
+	ScreenshotDetected bool `protobuf:"varint,4,opt,name=screenshot_detected,json=screenshotDetected,proto3" json:"screenshot_detected,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *AttemptSubmitRequest) Reset() {
@@ -2221,6 +2223,13 @@ func (x *AttemptSubmitRequest) GetAnswers() []*AttemptAnswerInput {
 func (x *AttemptSubmitRequest) GetAutoSubmitted() bool {
 	if x != nil {
 		return x.AutoSubmitted
+	}
+	return false
+}
+
+func (x *AttemptSubmitRequest) GetScreenshotDetected() bool {
+	if x != nil {
+		return x.ScreenshotDetected
 	}
 	return false
 }
@@ -2327,8 +2336,10 @@ type PublicAttemptSubmitRequest struct {
 	AttemptId     int64                  `protobuf:"varint,2,opt,name=attempt_id,json=attemptId,proto3" json:"attempt_id,omitempty"`
 	Answers       []*AttemptAnswerInput  `protobuf:"bytes,3,rep,name=answers,proto3" json:"answers,omitempty"`
 	AutoSubmitted bool                   `protobuf:"varint,4,opt,name=auto_submitted,json=autoSubmitted,proto3" json:"auto_submitted,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Advisory browser signal. The browser cannot reliably detect OS screenshots.
+	ScreenshotDetected bool `protobuf:"varint,5,opt,name=screenshot_detected,json=screenshotDetected,proto3" json:"screenshot_detected,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *PublicAttemptSubmitRequest) Reset() {
@@ -2385,6 +2396,13 @@ func (x *PublicAttemptSubmitRequest) GetAnswers() []*AttemptAnswerInput {
 func (x *PublicAttemptSubmitRequest) GetAutoSubmitted() bool {
 	if x != nil {
 		return x.AutoSubmitted
+	}
+	return false
+}
+
+func (x *PublicAttemptSubmitRequest) GetScreenshotDetected() bool {
+	if x != nil {
+		return x.ScreenshotDetected
 	}
 	return false
 }
@@ -3410,25 +3428,27 @@ const file_test_service_test_service_proto_rawDesc = "" +
 	"recordBook\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x02 \x01(\x03R\tsessionId\x12%\n" +
-	"\x0erules_accepted\x18\x03 \x01(\bR\rrulesAccepted\"\xa1\x01\n" +
+	"\x0erules_accepted\x18\x03 \x01(\bR\rrulesAccepted\"\xd2\x01\n" +
 	"\x14AttemptSubmitRequest\x12\x1d\n" +
 	"\n" +
 	"attempt_id\x18\x01 \x01(\x03R\tattemptId\x12C\n" +
 	"\aanswers\x18\x02 \x03(\v2).contract.test.service.AttemptAnswerInputR\aanswers\x12%\n" +
-	"\x0eauto_submitted\x18\x03 \x01(\bR\rautoSubmitted\"R\n" +
+	"\x0eauto_submitted\x18\x03 \x01(\bR\rautoSubmitted\x12/\n" +
+	"\x13screenshot_detected\x18\x04 \x01(\bR\x12screenshotDetected\"R\n" +
 	"\x12AttemptAnswerInput\x12\x1f\n" +
 	"\vquestion_id\x18\x01 \x01(\x03R\n" +
 	"questionId\x12\x1b\n" +
 	"\toption_id\x18\x02 \x01(\x03R\boptionId\"T\n" +
 	"\x15AttemptSubmitResponse\x12;\n" +
-	"\x06result\x18\x01 \x01(\v2#.contract.test.entity.AttemptResultR\x06result\"\xc8\x01\n" +
+	"\x06result\x18\x01 \x01(\v2#.contract.test.entity.AttemptResultR\x06result\"\xf9\x01\n" +
 	"\x1aPublicAttemptSubmitRequest\x12\x1f\n" +
 	"\vrecord_book\x18\x01 \x01(\tR\n" +
 	"recordBook\x12\x1d\n" +
 	"\n" +
 	"attempt_id\x18\x02 \x01(\x03R\tattemptId\x12C\n" +
 	"\aanswers\x18\x03 \x03(\v2).contract.test.service.AttemptAnswerInputR\aanswers\x12%\n" +
-	"\x0eauto_submitted\x18\x04 \x01(\bR\rautoSubmitted\"9\n" +
+	"\x0eauto_submitted\x18\x04 \x01(\bR\rautoSubmitted\x12/\n" +
+	"\x13screenshot_detected\x18\x05 \x01(\bR\x12screenshotDetected\"9\n" +
 	"\x18SessionStatisticsRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\x03R\tsessionId\"d\n" +

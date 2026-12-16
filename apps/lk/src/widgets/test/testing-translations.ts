@@ -1,5 +1,8 @@
 // Interface labels and catalog terms. User-authored test content is kept as entered.
 export const testingTranslations: Record<string, readonly [string, string]> = {
+  "Попытка завершается после выхода со страницы.": ["The attempt is being submitted after leaving the page.", "离开页面后正在提交作答。"],
+  "Обнаружена попытка снимка экрана. Тестирование завершается.": ["A screenshot attempt was detected. The test is ending.", "检测到截图尝试，测试即将结束。"],
+  "Не удалось завершить попытку. Повторите отправку.": ["Could not finish the attempt. Please retry.", "无法结束作答，请重试。"],
   "Вид экзамена не указан": ["Exam type not specified", "未指定考试类型"],
   "Дисциплина не указана": ["Subject not specified", "未指定学科"],
   "Структура теста": ["Test structure", "测试结构"],

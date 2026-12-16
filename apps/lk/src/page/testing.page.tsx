@@ -375,12 +375,12 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
     }
   };
 
-  const handleSubmitAttempt = async (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[], autoSubmitted: boolean) => {
+  const handleSubmitAttempt = async (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[], autoSubmitted: boolean, screenshotDetected = false) => {
     setBusy(true);
     setActionError("");
     try {
       const resultSession = visibleStudentSessions.find((item) => item.session?.id === attempt.sessionId)?.session;
-      const result = await submitAttempt({ attemptId: attempt.id, answers, autoSubmitted });
+      const result = await submitAttempt({ attemptId: attempt.id, answers, autoSubmitted, screenshotDetected });
       const showExamResult = resultSession?.type === TestType.EXAM && resultSession.showResult && resultSession.resultsApproved;
       if (showExamResult) {
         setLastResult(result);
@@ -392,16 +392,18 @@ export function TestingPage({ initialCategory, analysisSessionId }: { initialCat
       setActiveAttempt(null);
       setNotice(resultSession?.type === TestType.CURRENT ? "Тестирование завершено." : showExamResult ? "Тест завершён. Результат опубликован в личном кабинете." : "Тест завершён. Результат появится в личном кабинете после подтверждения отделом тестирования.");
       await reload();
+      return true;
     } catch (cause) {
-      if (isAttemptExpired(cause) || remainingSeconds(attempt) === 0) {
+      if (isAttemptExpired(cause)) {
         setActiveAttempt(null);
         setNotice("Время вышло. Попытка завершена.");
         await reload();
-      } else if (isAttemptTimeRemaining(cause) && autoSubmitted) {
+      } else if (isAttemptTimeRemaining(cause) && autoSubmitted && !screenshotDetected) {
         window.setTimeout(() => void handleSubmitAttempt(attempt, answers, true), 1000);
       } else {
         setActionError(errorMessage(cause));
       }
+      return false;
     } finally {
       setBusy(false);
     }
@@ -518,12 +520,12 @@ export function PublicExamTestPage() {
     }
   };
 
-  const finishAttempt = async (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[], autoSubmitted: boolean) => {
+  const finishAttempt = async (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[], autoSubmitted: boolean, screenshotDetected = false) => {
     setBusy(true);
     setError("");
     try {
       const resultSession = sessions.find((item) => item.session?.id === attempt.sessionId)?.session;
-      const result = await submitPublicExamAttempt({ recordBook, attemptId: attempt.id, answers, autoSubmitted });
+      const result = await submitPublicExamAttempt({ recordBook, attemptId: attempt.id, answers, autoSubmitted, screenshotDetected });
       if (resultSession?.type === TestType.EXAM && resultSession.showResult && resultSession.resultsApproved) {
         setLastResult(result);
         setLastResultGrade(resultSession ? gradeTitle(result.scorePercent, resultSession) : "");
@@ -535,8 +537,9 @@ export function PublicExamTestPage() {
       const refreshed = await listPublicExamSessions(recordBook);
       setSessions(filterPublicSessions(refreshed.sessions));
       setStudentProfile(refreshed.student);
+      return true;
     } catch (cause) {
-      if (isAttemptExpired(cause) || remainingSeconds(attempt) === 0) {
+      if (isAttemptExpired(cause)) {
         setActiveAttempt(null);
         setError("Время вышло. Попытка завершена.");
         try {
@@ -546,11 +549,12 @@ export function PublicExamTestPage() {
         } catch {
           // Keep the expired attempt closed even if refreshing the public list fails.
         }
-      } else if (isAttemptTimeRemaining(cause) && autoSubmitted) {
+      } else if (isAttemptTimeRemaining(cause) && autoSubmitted && !screenshotDetected) {
         window.setTimeout(() => void finishAttempt(attempt, answers, true), 1000);
       } else {
         setError(publicExamError(cause));
       }
+      return false;
     } finally {
       setBusy(false);
     }
@@ -2184,7 +2188,7 @@ function StudentSessionGroup({ title, sessions, busy, now, onStart }: { title: s
     })}
   </div></section>;
 }
-function AttemptRunner({ attempt, title, singleAnswer, autoSubmitOnLeave = false, busy, onSaveAnswer, onSubmit }: { attempt: Attempt; title: string; singleAnswer: boolean; autoSubmitOnLeave?: boolean; busy: boolean; onSaveAnswer: (questionId: bigint, optionIds: bigint[]) => Promise<void>; onSubmit: (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[], autoSubmitted: boolean) => Promise<void> }) {
+function AttemptRunner({ attempt, title, singleAnswer, autoSubmitOnLeave = false, busy, onSaveAnswer, onSubmit }: { attempt: Attempt; title: string; singleAnswer: boolean; autoSubmitOnLeave?: boolean; busy: boolean; onSaveAnswer: (questionId: bigint, optionIds: bigint[]) => Promise<void>; onSubmit: (attempt: Attempt, answers: { questionId: bigint; optionId: bigint }[], autoSubmitted: boolean, screenshotDetected?: boolean) => Promise<boolean> }) {
   const { t, tr } = useTestingLanguage();
   const [answers, setAnswers] = useState<Record<string, bigint[]>>(() => attempt.answers.reduce<Record<string, bigint[]>>((current, answer) => {
     const key = answer.questionId.toString();
@@ -2197,8 +2201,9 @@ function AttemptRunner({ attempt, title, singleAnswer, autoSubmitOnLeave = false
   const pendingQuestionIds = useRef(new Set<string>());
   const submitting = useRef(false);
   const leaveHandled = useRef(false);
-  const leaveTimer = useRef<number | null>(null);
   const screenshotHandled = useRef(false);
+  const [screenshotPending, setScreenshotPending] = useState(false);
+  const [leavePending, setLeavePending] = useState(false);
   const answersRef = useRef(answers);
   answersRef.current = answers;
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -2257,8 +2262,8 @@ function AttemptRunner({ attempt, title, singleAnswer, autoSubmitOnLeave = false
     return () => window.clearInterval(timer);
   }, [attempt, serverOffsetMs]);
 
-  const submitAnswers = useCallback(async (autoSubmitted = false) => {
-    if (submitting.current || busy) return;
+  const submitAnswers = useCallback(async (autoSubmitted = false, screenshotDetected = false) => {
+    if (submitting.current || busy) return false;
     submitting.current = true;
     setSubmissionInProgress(true);
     setSubmitError("");
@@ -2280,14 +2285,16 @@ function AttemptRunner({ attempt, title, singleAnswer, autoSubmitOnLeave = false
         }
       }));
       const failedRetries = retryResults.filter((item) => item.error);
-      if (failedRetries.length && !autoSubmitted) {
+      if (failedRetries.length && (!autoSubmitted || screenshotDetected)) {
         setSubmitError("Не удалось сохранить часть ответов. Проверьте соединение и повторите завершение.");
-        return;
+        return false;
       }
       const selected = attempt.questions.flatMap((question) =>
         (answersRef.current[question.id.toString()] ?? []).map((optionId) => ({ questionId: question.id, optionId })),
       );
-      await onSubmit(attempt, selected, autoSubmitted);
+      const success = await onSubmit(attempt, selected, autoSubmitted, screenshotDetected);
+      if (!success) setSubmitError("Не удалось завершить попытку. Повторите отправку.");
+      return success;
     } finally {
       submitting.current = false;
       setSubmissionInProgress(false);
@@ -2300,76 +2307,77 @@ function AttemptRunner({ attempt, title, singleAnswer, autoSubmitOnLeave = false
   };
 
   const finishTest = () => {
-    if (answeredCount < totalQuestions || busy || timeoutSubmitting || submitting.current) return;
+    if (answeredCount < totalQuestions || busy || timeoutSubmitting || screenshotPending || leavePending || submitting.current) return;
     if (window.confirm(t("confirmFinish"))) void submitAnswers(false);
   };
 
   useEffect(() => {
     if (!autoSubmitOnLeave) return;
-    const cancelLeaveTimer = () => {
-      if (leaveTimer.current !== null) {
-        window.clearTimeout(leaveTimer.current);
-        leaveTimer.current = null;
-      }
+    const finishOnLeave = () => {
+      if (leaveHandled.current) return;
+      leaveHandled.current = true;
+      setLeavePending(true);
+      void submitAnswers(true);
     };
-    const scheduleLeaveSubmit = () => {
-      if (leaveHandled.current || leaveTimer.current !== null) return;
-      leaveTimer.current = window.setTimeout(() => {
-        leaveTimer.current = null;
-        if (document.visibilityState === "visible" && document.hasFocus()) return;
-        if (!leaveHandled.current) {
-          leaveHandled.current = true;
-          void submitAnswers(true);
-        }
-      }, 3000);
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") finishOnLeave();
     };
-    const handleVisibility = () => document.visibilityState === "hidden" ? scheduleLeaveSubmit() : cancelLeaveTimer();
     document.addEventListener("visibilitychange", handleVisibility);
-    window.addEventListener("blur", scheduleLeaveSubmit);
-    window.addEventListener("focus", cancelLeaveTimer);
+    window.addEventListener("blur", finishOnLeave);
     return () => {
-      cancelLeaveTimer();
       document.removeEventListener("visibilitychange", handleVisibility);
-      window.removeEventListener("blur", scheduleLeaveSubmit);
-      window.removeEventListener("focus", cancelLeaveTimer);
+      window.removeEventListener("blur", finishOnLeave);
     };
   }, [autoSubmitOnLeave, submitAnswers]);
 
   useEffect(() => {
     const preventRestrictedAction = (event: Event) => event.preventDefault();
+    const reportScreenshot = () => {
+      if (screenshotHandled.current) return;
+      screenshotHandled.current = true;
+      setScreenshotPending(true);
+      void submitAnswers(true, true);
+    };
     const preventShortcuts = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
       const isAppleDevice = /Mac|iPhone|iPad/.test(window.navigator.platform);
-      const screenshotShortcut = event.key === "PrintScreen" ||
-        (event.shiftKey && event.metaKey && (isAppleDevice ? ["3", "4", "5"].includes(key) : key === "s"));
+      const screenshotShortcut = event.key === "PrintScreen" || event.code === "PrintScreen" ||
+        (event.shiftKey && event.metaKey && (isAppleDevice
+          ? ["Digit3", "Digit4", "Digit5"].includes(event.code) || ["3", "4", "5"].includes(key)
+          : key === "s"));
       if (screenshotShortcut) {
         event.preventDefault();
-        if (!screenshotHandled.current) {
-          screenshotHandled.current = true;
-          void submitAnswers(true);
-        }
+        reportScreenshot();
         return;
       }
       if ((event.ctrlKey || event.metaKey) && ["c", "x", "a", "p", "s"].includes(key)) event.preventDefault();
+    };
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.key === "PrintScreen" || event.code === "PrintScreen") {
+        event.preventDefault();
+        reportScreenshot();
+      }
     };
     document.addEventListener("copy", preventRestrictedAction);
     document.addEventListener("cut", preventRestrictedAction);
     document.addEventListener("contextmenu", preventRestrictedAction);
     document.addEventListener("dragstart", preventRestrictedAction);
     window.addEventListener("keydown", preventShortcuts, true);
+    window.addEventListener("keyup", handleKeyUp, true);
     return () => {
       document.removeEventListener("copy", preventRestrictedAction);
       document.removeEventListener("cut", preventRestrictedAction);
       document.removeEventListener("contextmenu", preventRestrictedAction);
       document.removeEventListener("dragstart", preventRestrictedAction);
       window.removeEventListener("keydown", preventShortcuts, true);
+      window.removeEventListener("keyup", handleKeyUp, true);
     };
   }, [submitAnswers]);
 
   const advanceOnEnter = (event: ReactKeyboardEvent<HTMLFormElement>) => {
     if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement) || (event.target.type !== "checkbox" && event.target.type !== "radio")) return;
     event.preventDefault();
-    if (!busy && !timeoutSubmitting && currentIndex < totalQuestions - 1) {
+    if (!busy && !timeoutSubmitting && !screenshotPending && !leavePending && currentIndex < totalQuestions - 1) {
       setCurrentIndex((index) => Math.min(totalQuestions - 1, index + 1));
     }
   };
@@ -2381,7 +2389,7 @@ function AttemptRunner({ attempt, title, singleAnswer, autoSubmitOnLeave = false
     void submitAnswers(true);
   }, [secondsLeft, submitAnswers]);
 
-  return <Card className="select-none p-3.5 sm:p-5"><form className="select-none space-y-4" onCopy={(event) => event.preventDefault()} onCut={(event) => event.preventDefault()} onContextMenu={(event) => event.preventDefault()} onDragStart={(event) => event.preventDefault()} onKeyDown={advanceOnEnter} onSubmit={submit}>
+  return <Card className="select-none p-3.5 sm:p-5"><form className="select-none space-y-4" style={{ userSelect: "none", WebkitUserSelect: "none" }} onCopy={(event) => event.preventDefault()} onCut={(event) => event.preventDefault()} onContextMenu={(event) => event.preventDefault()} onDragStart={(event) => event.preventDefault()} onKeyDown={advanceOnEnter} onSubmit={submit}>
     <header className="space-y-3 border-b border-slate-100 pb-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0"><p className="m-0 text-xs font-semibold uppercase tracking-wide text-blue-700">{t("testing")}</p><h1 className="mt-1 break-words text-xl font-semibold text-slate-900">{title}</h1></div>
@@ -2400,7 +2408,7 @@ function AttemptRunner({ attempt, title, singleAnswer, autoSubmitOnLeave = false
           {questions.map((question, index) => {
             const answered = (answers[question.id.toString()]?.length ?? 0) > 0;
             const current = index === currentIndex;
-            return <button aria-current={current ? "step" : undefined} aria-label={tr("Вопрос") + " " + (index + 1) + ", " + (answered ? t("answeredStatus") : t("unansweredStatus"))} className={`flex size-8 shrink-0 items-center justify-center gap-0.5 rounded-md border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${current ? "border-blue-700 bg-blue-700 text-white" : answered ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"}`} key={question.id.toString()} disabled={busy || timeoutSubmitting} onClick={() => setCurrentIndex(index)} type="button">{index + 1}{answered && !current && <CheckCircle2 aria-hidden="true" className="size-3 shrink-0 text-emerald-600" />}</button>;
+            return <button aria-current={current ? "step" : undefined} aria-label={tr("Вопрос") + " " + (index + 1) + ", " + (answered ? t("answeredStatus") : t("unansweredStatus"))} className={`flex size-8 shrink-0 items-center justify-center gap-0.5 rounded-md border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${current ? "border-blue-700 bg-blue-700 text-white" : answered ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"}`} key={question.id.toString()} disabled={busy || timeoutSubmitting || screenshotPending || leavePending} onClick={() => setCurrentIndex(index)} type="button">{index + 1}{answered && !current && <CheckCircle2 aria-hidden="true" className="size-3 shrink-0 text-emerald-600" />}</button>;
           })}
         </div>
         <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-slate-100 pt-2 text-xs text-slate-500"><span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-blue-700" />{t("currentLabel")}</span><span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-500" />{t("answeredLabel")}</span><span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-slate-300" />{t("noAnswerLabel")}</span></div>
@@ -2414,7 +2422,7 @@ function AttemptRunner({ attempt, title, singleAnswer, autoSubmitOnLeave = false
           {currentQuestion.options.map((option, optionIndex) => {
             const selected = answers[currentQuestion.id.toString()]?.includes(option.id) ?? false;
             return <label className={`flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors ${selected ? "border-blue-300 bg-blue-50 text-slate-900 ring-1 ring-blue-100" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`} key={option.id.toString()}>
-              <input checked={selected} className="size-4 shrink-0 accent-blue-700" disabled={busy || timeoutSubmitting} name={singleAnswer ? `answer-${currentQuestion.id}` : undefined} onChange={(event) => {
+              <input checked={selected} className="size-4 shrink-0 accent-blue-700" disabled={busy || timeoutSubmitting || screenshotPending || leavePending} name={singleAnswer ? `answer-${currentQuestion.id}` : undefined} onChange={(event) => {
                 const key = currentQuestion.id.toString();
                 const selectedOptions = answers[key] ?? [];
                 const nextOptions = singleAnswer ? [option.id] : event.target.checked ? [...selectedOptions, option.id] : selectedOptions.filter((id) => id !== option.id);
@@ -2433,14 +2441,21 @@ function AttemptRunner({ attempt, title, singleAnswer, autoSubmitOnLeave = false
     </div> : <p className="m-0 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{t("emptyAttempt")}</p>}
 
     <footer className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-3">
-      <Button disabled={busy || submissionInProgress || timeoutSubmitting || currentIndex === 0 || !currentQuestion} type="button" variant="outline" onClick={() => setCurrentIndex((index) => Math.max(0, index - 1))}><ChevronLeft aria-hidden="true" className="mr-1 size-4" />{t("back")}</Button>
+      <Button disabled={busy || submissionInProgress || timeoutSubmitting || screenshotPending || leavePending || currentIndex === 0 || !currentQuestion} type="button" variant="outline" onClick={() => setCurrentIndex((index) => Math.max(0, index - 1))}><ChevronLeft aria-hidden="true" className="mr-1 size-4" />{t("back")}</Button>
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-        {currentIndex < totalQuestions - 1 && <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy || submissionInProgress || timeoutSubmitting || !currentQuestion} type="button" onClick={() => setCurrentIndex((index) => Math.min(totalQuestions - 1, index + 1))}>{t("next")}<ChevronRight aria-hidden="true" className="ml-1 size-4" /></Button>}
-        {totalQuestions > 0 && answeredCount === totalQuestions && <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy || submissionInProgress || timeoutSubmitting || !currentQuestion} onClick={finishTest} type="button">{busy || submissionInProgress ? t("sending") : t("finish")}</Button>}
+        {currentIndex < totalQuestions - 1 && <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy || submissionInProgress || timeoutSubmitting || screenshotPending || leavePending || !currentQuestion} type="button" onClick={() => setCurrentIndex((index) => Math.min(totalQuestions - 1, index + 1))}>{t("next")}<ChevronRight aria-hidden="true" className="ml-1 size-4" /></Button>}
+        {totalQuestions > 0 && answeredCount === totalQuestions && <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy || submissionInProgress || timeoutSubmitting || screenshotPending || leavePending || !currentQuestion} onClick={finishTest} type="button">{busy || submissionInProgress ? t("sending") : t("finish")}</Button>}
       </div>
     </footer>
     {answeredCount < totalQuestions && <p className="m-0 text-right text-xs text-amber-700">{t("answerAll")}</p>}
-    {timeoutSubmitting && <p className="m-0 text-right text-xs font-medium text-red-700">{t("timeUp")}</p>}
+    {screenshotPending && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+      <span>{tr("Обнаружена попытка снимка экрана. Тестирование завершается.")}</span>
+      <Button disabled={busy || submissionInProgress} type="button" variant="outline" onClick={() => void submitAnswers(true, true)}>{tr("Повторить")}</Button>
+    </div>}
+    {(leavePending && !screenshotPending || timeoutSubmitting && !screenshotPending) && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="status">
+      <span>{timeoutSubmitting ? t("timeUp") : tr("Попытка завершается после выхода со страницы.")}</span>
+      <Button disabled={busy || submissionInProgress} type="button" variant="outline" onClick={() => void submitAnswers(true)}>{tr("Повторить")}</Button>
+    </div>}
   </form></Card>;
 }
 

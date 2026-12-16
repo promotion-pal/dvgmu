@@ -46,7 +46,7 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	permissions := mdmclient.New(mdmRPC, cfg.GatewaySharedSecret, cfg.MDM.InternalServiceToken)
 	fileRPC := fileconnect.NewFileServiceClient(&http.Client{Timeout: cfg.GRPC.Timeout}, cfg.FileURL, connect.WithGRPC())
 	documents := fileclient.New(fileRPC, cfg.MDM.InternalServiceToken)
-	testService := service.NewTestService(testStorage, permissions, documents)
+	testService := service.NewTestService(testStorage, permissions, log, documents)
 	controller := testgrpc.NewTestController(testService, cfg.GatewaySharedSecret)
 	return &App{GRPCServer: grpcapp.New(log, controller, cfg.GRPC.Port, cfg.GRPC.AllowedOrigins)}
 }

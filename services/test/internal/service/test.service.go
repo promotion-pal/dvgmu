@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -33,14 +34,15 @@ type TestImageStorage interface {
 }
 
 type TestService struct {
+	log       *slog.Logger
 	storage   *storage.TestStorage
 	mdm       MDM
 	documents DocumentGenerator
 	images    TestImageStorage
 }
 
-func NewTestService(testStorage *storage.TestStorage, mdm MDM, documents ...DocumentGenerator) *TestService {
-	service := &TestService{storage: testStorage, mdm: mdm}
+func NewTestService(testStorage *storage.TestStorage, mdm MDM, log *slog.Logger, documents ...DocumentGenerator) *TestService {
+	service := &TestService{log: log, storage: testStorage, mdm: mdm}
 	if len(documents) > 0 {
 		service.documents = documents[0]
 		service.images, _ = documents[0].(TestImageStorage)
@@ -1065,7 +1067,7 @@ func (s *TestService) PublicAttemptStart(ctx context.Context, recordBook string,
 	return s.hydrateAttemptImages(ctx, attempt)
 }
 
-func (s *TestService) PublicAttemptSubmit(ctx context.Context, recordBook string, attemptID int64, submitted []AnswerInput, autoSubmitted bool) (*models.Attempt, error) {
+func (s *TestService) PublicAttemptSubmit(ctx context.Context, recordBook string, attemptID int64, submitted []AnswerInput, autoSubmitted, screenshotDetected bool) (*models.Attempt, error) {
 	profile, err := s.studentAccessProfile(ctx, recordBook)
 	if err != nil {
 		return nil, err
@@ -1073,7 +1075,7 @@ func (s *TestService) PublicAttemptSubmit(ctx context.Context, recordBook string
 	if attemptID <= 0 {
 		return nil, utils.ErrAttemptNotFound
 	}
-	return s.AttemptSubmit(ctx, profile.UserID, attemptID, submitted, autoSubmitted)
+	return s.AttemptSubmit(ctx, profile.UserID, attemptID, submitted, autoSubmitted, screenshotDetected)
 }
 
 func (s *TestService) studentAccessProfile(ctx context.Context, recordBook string) (models.StudentProfile, error) {
@@ -1179,7 +1181,7 @@ func (s *TestService) AttemptAnswerSave(ctx context.Context, userID, attemptID, 
 	return s.storage.SaveAttemptQuestionAnswers(ctx, attemptID, userID, questionID, answers)
 }
 
-func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64, _ []AnswerInput, autoSubmitted bool) (*models.Attempt, error) {
+func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64, _ []AnswerInput, autoSubmitted, screenshotDetected bool) (*models.Attempt, error) {
 	if attemptID <= 0 {
 		return nil, utils.ErrAttemptNotFound
 	}
@@ -1190,9 +1192,12 @@ func (s *TestService) AttemptSubmit(ctx context.Context, userID, attemptID int64
 	if attempt.UserID != userID {
 		return nil, utils.ErrPermissionDenied
 	}
-	completed, err := s.storage.CompleteAttempt(ctx, attemptID, userID, time.Now().UTC(), autoSubmitted)
+	completed, err := s.storage.CompleteAttempt(ctx, attemptID, userID, time.Now().UTC(), autoSubmitted, screenshotDetected)
 	if err != nil {
 		return nil, err
+	}
+	if screenshotDetected && attempt.Status == "in_progress" {
+		s.log.WarnContext(ctx, "test attempt ended after browser screenshot signal", "attempt_id", attemptID, "user_id", userID)
 	}
 	return s.hydrateAttemptImages(ctx, completed)
 }
