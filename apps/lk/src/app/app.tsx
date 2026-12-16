@@ -11,7 +11,7 @@ import { AUTH_EXPIRED_EVENT } from "@/shared/lib/connect-transport";
 import { ROUTER } from "@/shared/config/path";
 import { useAppLanguage } from "@/widgets/test/testing-i18n";
 
-const PublicExamTestPage = lazy(() => import("../page/testing.page").then(({ PublicExamTestPage: page }) => ({ default: page })));
+const PublicExamTestPage = lazy(() => import("../page/test.page").then(({ PublicExamTestPage: page }) => ({ default: page })));
 
 function App() {
   const { language } = useAppLanguage();

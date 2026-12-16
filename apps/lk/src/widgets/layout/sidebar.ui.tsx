@@ -44,8 +44,8 @@ export function Sidebar({ children }: { children: ReactNode }) {
   const canOpenTasks = userHasPermission(user, UserPermission.TASK_READ) || userHasPermission(user, UserPermission.TASK_CREATE);
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
   const canApproveTestResults = userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE);
-  const canUseCurrentTesting = isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
-  const canUseExamTesting = isStudent || canApproveTestResults || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
+  const canUseCurrentTesting = user?.roles.includes(UserRole.ADMIN) === true || isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
+  const canUseExamTesting = user?.roles.includes(UserRole.ADMIN) === true || isStudent || canApproveTestResults || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
   const canAccessDormitory = userHasPermission(user, UserPermission.DORMITORY_VIEW)
     || userHasPermission(user, UserPermission.DORMITORY_REGISTER)
     || userHasPermission(user, UserPermission.DORMITORY_MANAGE);

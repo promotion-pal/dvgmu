@@ -11,6 +11,8 @@ enum TestType {
   TEST_TYPE_UNSPECIFIED = 0;
   TEST_TYPE_CURRENT = 1;
   TEST_TYPE_EXAM = 2;
+  TEST_TYPE_GIA = 3;
+  TEST_TYPE_PRE_EXAM = 4;
 }
 
 enum TestDiscipline {
@@ -26,12 +28,6 @@ enum SessionScope {
   SESSION_SCOPE_COURSE = 1;
   SESSION_SCOPE_GROUPS = 2;
   SESSION_SCOPE_STUDENT = 3;
-}
-
-enum ExamKind {
-  EXAM_KIND_UNSPECIFIED = 0;
-  EXAM_KIND_GIA = 1;
-  EXAM_KIND_PRE_EXAM = 2;
 }
 
 enum SessionMode {
@@ -64,7 +60,8 @@ message Test {
   repeated TestQuestion questions = 7;
   google.protobuf.Timestamp created_at = 8;
   google.protobuf.Timestamp updated_at = 9;
-  ExamKind exam_kind = 10;
+  reserved 10;
+  reserved "exam_kind";
   TestDiscipline discipline = 11;
   contract.enum.UserStudentFaculty faculty = 12;
   contract.enum.UserStudentCourse course = 13;
@@ -75,7 +72,7 @@ message Test {
   int32 satisfactory_from_percent = 17;
   bool archived = 18;
   int64 variant_source_test_id = 19;
-  repeated SectionQuestionQuota gia_section_quotas = 20;
+  repeated SectionQuestionQuota section_quotas = 20;
 }
 
 message TestSummary {
@@ -89,7 +86,8 @@ message TestSummary {
   reserved "duration_minutes";
   google.protobuf.Timestamp created_at = 8;
   google.protobuf.Timestamp updated_at = 9;
-  ExamKind exam_kind = 10;
+  reserved 10;
+  reserved "exam_kind";
   TestDiscipline discipline = 11;
   contract.enum.UserStudentFaculty faculty = 12;
   contract.enum.UserStudentCourse course = 13;
@@ -100,7 +98,7 @@ message TestSummary {
   int32 satisfactory_from_percent = 17;
   bool archived = 18;
   int64 variant_source_test_id = 19;
-  repeated SectionQuestionQuota gia_section_quotas = 20;
+  repeated SectionQuestionQuota section_quotas = 20;
 }
 
 message TestQuestion {
@@ -131,7 +129,8 @@ message TestSession {
   SessionStatus status = 9;
   repeated SessionTarget targets = 10;
   google.protobuf.Timestamp created_at = 11;
-  ExamKind exam_kind = 12;
+  reserved 12;
+  reserved "exam_kind";
   TestDiscipline discipline = 13;
   contract.enum.UserStudentFaculty faculty = 14;
   contract.enum.UserStudentCourse course = 15;
@@ -149,7 +148,7 @@ message TestSession {
   bool results_approved = 27;
   repeated int64 variant_test_ids = 28;
   repeated string variant_test_titles = 29;
-  bool gia_random_per_student = 30;
+  bool random_per_student = 30;
 }
 
 message SectionQuestionQuota {

@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 	"sort"
-	"strconv"
 	"strings"
 
 	"connectrpc.com/connect"
 	"dvgmu/test/internal/domain/models"
 	"dvgmu/test/internal/utils"
+	"fesmu/contract/interservice"
 	enum "fesmu/contract/mdm/enum"
 	mdmservice "fesmu/contract/mdm/service"
 	"fesmu/contract/mdm/service/serviceconnect"
@@ -130,7 +130,7 @@ func (c *Client) MDMStudentProfileByRecordBook(ctx context.Context, recordBook s
 		return models.StudentProfile{}, utils.ErrStudentProfileRequired
 	}
 	request := connect.NewRequest(&mdmservice.StudentFetchByRecordBookRequest{RecordBook: recordBook})
-	request.Header().Set("X-Internal-Service-Token", c.internalServiceToken)
+	interservice.SetInternalServiceToken(request.Header(), c.internalServiceToken)
 	response, err := c.client.StudentFetchByRecordBook(ctx, request)
 	if err != nil {
 		return models.StudentProfile{}, fmt.Errorf("fetch MDM student by record book: %w", err)
@@ -151,7 +151,7 @@ func (c *Client) MDMStudentProfileByRecordBook(ctx context.Context, recordBook s
 		return models.StudentProfile{}, utils.ErrStudentProfileRequired
 	}
 	userRequest := connect.NewRequest(&mdmservice.UserFetchByIDRequest{Id: studentProfile.userID})
-	userRequest.Header().Set("X-Internal-Service-Token", c.internalServiceToken)
+	interservice.SetInternalServiceToken(userRequest.Header(), c.internalServiceToken)
 	userResponse, err := c.client.UserFetchByID(ctx, userRequest)
 	if err != nil {
 		return models.StudentProfile{}, fmt.Errorf("fetch MDM user for record book: %w", err)
@@ -200,14 +200,14 @@ func (c *Client) MDMStudentGroupMembersList(ctx context.Context, userID int64, f
 		return nil, utils.ErrUserIDRequired
 	}
 	permission := enum.UserPermission_USER_PERMISSION_TEST_CURRENT_MANAGE
-	if testType == "exam" {
+	if testType == "exam" || testType == "pre_exam" || testType == "gia" {
 		permission = enum.UserPermission_USER_PERMISSION_TEST_EXAM_MANAGE
 	}
 	request := connect.NewRequest(&mdmservice.StudentGroupMembersListRequest{
 		Faculty: enum.UserStudentFaculty(faculty), Course: enum.UserStudentCourse(course), GroupCodes: groupCodes,
 	})
 	c.addIdentity(request.Header(), userID)
-	request.Header().Set("X-Authenticated-Permissions", permission.String())
+	interservice.SetGatewayPermission(request.Header(), permission.String())
 	response, err := c.client.StudentGroupMembersList(ctx, request)
 	if err != nil {
 		return nil, fmt.Errorf("fetch assigned group roster from MDM: %w", err)
@@ -220,6 +220,5 @@ func (c *Client) MDMStudentGroupMembersList(ctx context.Context, userID int64, f
 }
 
 func (c *Client) addIdentity(header interface{ Set(string, string) }, userID int64) {
-	header.Set("X-Authenticated-User-ID", strconv.FormatInt(userID, 10))
-	header.Set("X-Gateway-Secret", c.sharedSecret)
+	interservice.SetGatewayIdentity(header, c.sharedSecret, userID)
 }

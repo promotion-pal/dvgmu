@@ -1,11 +1,9 @@
 package app
 
 import (
+	"context"
 	"log/slog"
-	"net/http"
 
-	"connectrpc.com/connect"
-	"dvgmu/test"
 	grpcapp "dvgmu/test/internal/app/grpc"
 	fileclient "dvgmu/test/internal/clients/file"
 	mdmclient "dvgmu/test/internal/clients/mdm"
@@ -14,12 +12,13 @@ import (
 	"dvgmu/test/internal/service"
 	"dvgmu/test/internal/storage"
 	fileconnect "fesmu/contract/file/service/serviceconnect"
+	"fesmu/contract/interservice"
 	"fesmu/contract/mdm/service/serviceconnect"
-	"github.com/pressly/goose/v3"
 )
 
 type App struct {
-	GRPCServer *grpcapp.App
+	GRPCServer       *grpcapp.App
+	releaseStoreLock func()
 }
 
 func New(log *slog.Logger, cfg *config.Config) *App {
@@ -27,26 +26,34 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	if err != nil {
 		panic(err)
 	}
-	sqlDB, err := db.DB()
+	release, err := storage.AcquireStoreLock(context.Background(), db, false)
 	if err != nil {
 		panic(err)
 	}
-	if err := goose.SetDialect("postgres"); err != nil {
+	if err := storage.MigrateDatabase(db, log); err != nil {
+		release()
 		panic(err)
 	}
-	goose.SetBaseFS(test.MigrationsFS)
-	log.Info("running test database migrations")
-	if err := goose.Up(sqlDB, "db/migrations/test"); err != nil {
+	testStorage, err := storage.OpenTestStorage(cfg.Database, db, log)
+	if err != nil {
+		release()
 		panic(err)
 	}
-	log.Info("test database migrations applied")
-
-	testStorage := storage.NewTestStorage(db)
-	mdmRPC := serviceconnect.NewUserServiceClient(&http.Client{Timeout: cfg.GRPC.Timeout}, cfg.MDM.URL)
+	mdmRPC := serviceconnect.NewUserServiceClient(
+		interservice.NewHTTPClient(cfg.GRPC.Timeout),
+		cfg.MDM.URL,
+		interservice.GRPCOption(),
+	)
 	permissions := mdmclient.New(mdmRPC, cfg.GatewaySharedSecret, cfg.MDM.InternalServiceToken)
-	fileRPC := fileconnect.NewFileServiceClient(&http.Client{Timeout: cfg.GRPC.Timeout}, cfg.FileURL, connect.WithGRPC())
+	fileRPC := fileconnect.NewFileServiceClient(
+		interservice.NewHTTPClient(cfg.GRPC.Timeout),
+		cfg.FileURL,
+		interservice.GRPCOption(),
+	)
 	documents := fileclient.New(fileRPC, cfg.MDM.InternalServiceToken)
 	testService := service.NewTestService(testStorage, permissions, log, documents)
 	controller := testgrpc.NewTestController(testService, cfg.GatewaySharedSecret)
-	return &App{GRPCServer: grpcapp.New(log, controller, cfg.GRPC.Port, cfg.GRPC.AllowedOrigins)}
+	return &App{GRPCServer: grpcapp.New(log, controller, cfg.GRPC.Port, cfg.GRPC.AllowedOrigins), releaseStoreLock: release}
 }
+
+func (a *App) Close() { a.releaseStoreLock() }

@@ -26,7 +26,7 @@ import { DocumentsPage } from "./documents.page";
 import { DeanCertificatesPage } from "./dean-certificates.page";
 import { MyDocumentRequestsPage } from "./my-document-requests.page";
 
-const TestingPage = lazy(() => import("./testing.page").then(({ TestingPage: page }) => ({ default: page })));
+const TestingPage = lazy(() => import("./test.page").then(({ TestingPage: page }) => ({ default: page })));
 
 const modules = [
   {
@@ -100,7 +100,7 @@ function SessionAnalysisRoute() {
 function TestProtectedPage({ children }: { children: React.ReactNode }) {
   const user = useUserProvider((state) => state.user);
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
-  const canUseTesting = isStudent || userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE) || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
+  const canUseTesting = user?.roles.includes(UserRole.ADMIN) === true || isStudent || userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE) || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
   return canUseTesting ? children : <SectionPage title="Нет доступа к тестированию" />;
 }
 
@@ -199,8 +199,8 @@ function DashboardPage() {
   const canOpenTasks = userHasPermission(user, UserPermission.TASK_READ) || userHasPermission(user, UserPermission.TASK_CREATE);
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
   const canApproveTestResults = userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE);
-  const canUseCurrentTesting = isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
-  const canUseExamTesting = isStudent || canApproveTestResults || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
+  const canUseCurrentTesting = user?.roles.includes(UserRole.ADMIN) === true || isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
+  const canUseExamTesting = user?.roles.includes(UserRole.ADMIN) === true || isStudent || canApproveTestResults || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
   const visibleLearningModules = learningModules.filter(({ category }) => category === "current" ? canUseCurrentTesting : !isStudent && canUseExamTesting);
   const canViewDeanStudents = userHasPermission(user, UserPermission.DEAN_STUDENTS_VIEW);
   const showGeneralBlocks = status === "ready" && !isStudent;

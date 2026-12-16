@@ -25,5 +25,6 @@ func main() {
 	signal.Notify(stop, syscall.SIGTERM, syscall.SIGINT)
 	<-stop
 	application.GRPCServer.Stop()
+	application.Close()
 	log.Info("test API stopped")
 }

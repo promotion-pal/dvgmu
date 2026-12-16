@@ -16,8 +16,7 @@ service TestService {
   rpc TestArchive(TestArchiveRequest) returns (TestArchiveResponse);
   rpc TestsList(TestsListRequest) returns (TestsListResponse);
   rpc TestFetch(TestFetchRequest) returns (TestFetchResponse);
-  rpc TestGiaVariantsGenerate(TestGiaVariantsGenerateRequest) returns (TestGiaVariantsGenerateResponse);
-  rpc TestGiaStructureSave(TestGiaStructureSaveRequest) returns (TestGiaStructureSaveResponse);
+  rpc TestStructureSave(TestStructureSaveRequest) returns (TestStructureSaveResponse);
   rpc TestImport(TestImportRequest) returns (TestImportResponse);
   rpc TestImageUpload(TestImageUploadRequest) returns (TestImageUploadResponse);
   rpc StudentLookupByRecordBook(StudentLookupByRecordBookRequest) returns (StudentLookupByRecordBookResponse);
@@ -50,7 +49,8 @@ message TestCreateRequest {
   reserved 4;
   reserved "duration_minutes";
   repeated TestQuestionInput questions = 5;
-  contract.test.entity.ExamKind exam_kind = 6;
+  reserved 6;
+  reserved "exam_kind";
   contract.test.entity.TestDiscipline discipline = 7;
   contract.enum.UserStudentFaculty faculty = 8;
   contract.enum.UserStudentCourse course = 9;
@@ -83,7 +83,8 @@ message TestUpdateRequest {
   reserved 5;
   reserved "duration_minutes";
   repeated TestQuestionInput questions = 6;
-  contract.test.entity.ExamKind exam_kind = 7;
+  reserved 7;
+  reserved "exam_kind";
   contract.test.entity.TestDiscipline discipline = 8;
   contract.enum.UserStudentFaculty faculty = 9;
   contract.enum.UserStudentCourse course = 10;
@@ -104,17 +105,11 @@ message TestsListRequest { contract.test.entity.TestType type = 1; }
 message TestsListResponse { repeated contract.test.entity.TestSummary tests = 1; }
 message TestFetchRequest { int64 test_id = 1; }
 message TestFetchResponse { contract.test.entity.Test test = 1; }
-message TestGiaStructureSaveRequest {
+message TestStructureSaveRequest {
   int64 test_id = 1;
   repeated contract.test.entity.SectionQuestionQuota section_quotas = 2;
 }
-message TestGiaStructureSaveResponse { contract.test.entity.TestSummary test = 1; }
-message TestGiaVariantsGenerateRequest {
-  int64 source_test_id = 1;
-  int32 variant_count = 2;
-  repeated contract.test.entity.SectionQuestionQuota section_quotas = 3;
-}
-message TestGiaVariantsGenerateResponse { repeated contract.test.entity.TestSummary variants = 1; }
+message TestStructureSaveResponse { contract.test.entity.TestSummary test = 1; }
 
 message TestSessionIssueRequest {
   int64 test_id = 1;
@@ -129,8 +124,9 @@ message TestSessionIssueRequest {
   string record_book = 10;
   repeated string student_record_books = 11;
   repeated contract.test.entity.SectionQuestionQuota section_quotas = 12;
-  repeated int64 variant_test_ids = 13;
-  bool gia_random_per_student = 14;
+  reserved 13;
+  reserved "variant_test_ids";
+  bool random_per_student = 14;
 }
 
 message SessionTargetInput {

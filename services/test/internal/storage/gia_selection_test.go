@@ -46,14 +46,14 @@ func TestTestStructureStillValid(t *testing.T) {
 	questions := []models.Question{{Section: " A "}, {Section: "a"}, {Section: "B"}}
 	cases := []struct {
 		name   string
-		quotas []models.GiaSectionQuota
+		quotas []models.SectionQuestionQuota
 		valid  bool
 	}{
-		{"valid", []models.GiaSectionQuota{{Section: "a", QuestionCount: 2}, {Section: "B", QuestionCount: 1}}, true},
-		{"too many", []models.GiaSectionQuota{{Section: "A", QuestionCount: 3}}, false},
-		{"removed section", []models.GiaSectionQuota{{Section: "C", QuestionCount: 1}}, false},
-		{"duplicate", []models.GiaSectionQuota{{Section: "A", QuestionCount: 1}, {Section: "a", QuestionCount: 1}}, false},
-		{"unnamed", []models.GiaSectionQuota{{Section: "", QuestionCount: 1}}, false},
+		{"valid", []models.SectionQuestionQuota{{Section: "a", QuestionCount: 2}, {Section: "B", QuestionCount: 1}}, true},
+		{"too many", []models.SectionQuestionQuota{{Section: "A", QuestionCount: 3}}, false},
+		{"removed section", []models.SectionQuestionQuota{{Section: "C", QuestionCount: 1}}, false},
+		{"duplicate", []models.SectionQuestionQuota{{Section: "A", QuestionCount: 1}, {Section: "a", QuestionCount: 1}}, false},
+		{"unnamed", []models.SectionQuestionQuota{{Section: "", QuestionCount: 1}}, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

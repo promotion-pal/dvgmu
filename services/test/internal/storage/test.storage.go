@@ -16,7 +16,8 @@ import (
 )
 
 type TestStorage struct {
-	db *gorm.DB
+	db     *gorm.DB
+	stores map[string]*TestStorage
 }
 
 func NewTestStorage(db *gorm.DB) *TestStorage {
@@ -24,6 +25,13 @@ func NewTestStorage(db *gorm.DB) *TestStorage {
 }
 
 func (s *TestStorage) CreateTest(ctx context.Context, test *models.Test) error {
+	if s.stores != nil {
+		target, err := s.storeForType(test.Type)
+		if err != nil {
+			return err
+		}
+		return target.CreateTest(ctx, test)
+	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		questions := test.Questions
 		test.Questions = nil
@@ -38,86 +46,19 @@ func (s *TestStorage) CreateTest(ctx context.Context, test *models.Test) error {
 	})
 }
 
-func (s *TestStorage) CreateGiaVariants(ctx context.Context, sourceTestID int64, variantCount int32, quotas []models.SessionSectionQuota) ([]models.Test, error) {
-	variants := make([]models.Test, 0, variantCount)
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var source models.Test
-		query := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Preload("Questions", func(db *gorm.DB) *gorm.DB { return db.Order("position") }).
-			Preload("Questions.Options", func(db *gorm.DB) *gorm.DB { return db.Order("position") })
-		if err := query.First(&source, sourceTestID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
-			return utils.ErrTestNotFound
-		} else if err != nil {
-			return fmt.Errorf("fetch GIA source bank: %w", err)
+func (s *TestStorage) SaveTestStructure(ctx context.Context, testID int64, quotas []models.SectionQuestionQuota) error {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "test", testID)
+		if err != nil {
+			return err
 		}
-		if source.Type != "exam" || source.ExamKind != "gia" || source.Archived || source.VariantSourceTestID != 0 {
-			return utils.ErrInvalidTest
-		}
-		var lastSequence int64
-		if err := tx.Model(&models.Test{}).
-			Where("variant_source_test_id = ?", source.ID).
-			Select("COALESCE(MAX((substring(title from 'Вариант ([0-9]+)$'))::bigint), 0)").
-			Scan(&lastSequence).Error; err != nil {
-			return fmt.Errorf("find last GIA variant number: %w", err)
-		}
-		byID := make(map[int64]models.Question, len(source.Questions))
-		for i := range source.Questions {
-			byID[source.Questions[i].ID] = source.Questions[i]
-		}
-		var questionCount int32
-		for _, quota := range quotas {
-			questionCount += quota.QuestionCount
-		}
-		now := time.Now().UTC()
-		for index := int32(0); index < variantCount; index++ {
-			selectedIDs := RandomizedQuestionIDs(source.Questions, questionCount, quotas)
-			if len(selectedIDs) != int(questionCount) {
-				return utils.ErrInvalidTest
-			}
-			questions := make([]models.Question, 0, len(selectedIDs))
-			for _, id := range selectedIDs {
-				question, ok := byID[id]
-				if !ok {
-					return fmt.Errorf("selected question %d is missing from source bank", id)
-				}
-				options := make([]models.Option, 0, len(question.Options))
-				for _, option := range question.Options {
-					options = append(options, models.Option{Position: int32(len(options) + 1), Text: option.Text, IsCorrect: option.IsCorrect})
-				}
-				questions = append(questions, models.Question{Position: int32(len(questions) + 1), Prompt: question.Prompt, Section: question.Section, ImageFileIDs: append([]int64(nil), question.ImageFileIDs...), Options: options})
-			}
-			variant := models.Test{
-				OwnerUserID: source.OwnerUserID, Title: fmt.Sprintf("%s · Вариант %03d", source.Title, lastSequence+int64(index)+1),
-				Subject: source.Subject, Discipline: source.Discipline, FacultyCode: source.FacultyCode, Course: source.Course,
-				ExcellentFromPercent: source.ExcellentFromPercent, GoodFromPercent: source.GoodFromPercent, SatisfactoryFromPercent: source.SatisfactoryFromPercent,
-				Type: source.Type, ExamKind: source.ExamKind, VariantSourceTestID: source.ID, CreatedAt: now, UpdatedAt: now, Questions: questions,
-			}
-			variantQuestions := variant.Questions
-			variant.Questions = nil
-			if err := tx.Omit(clause.Associations).Create(&variant).Error; err != nil {
-				return fmt.Errorf("create GIA variant %d: %w", index+1, err)
-			}
-			variant.Questions = variantQuestions
-			if err := insertQuestions(tx, &variant); err != nil {
-				return err
-			}
-			variant.QuestionCount = int32(len(variant.Questions))
-			variants = append(variants, variant)
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
+		return target.SaveTestStructure(ctx, testID, quotas)
 	}
-	return variants, nil
-}
-
-func (s *TestStorage) SaveTestStructure(ctx context.Context, testID int64, quotas []models.GiaSectionQuota) error {
 	data, err := json.Marshal(quotas)
 	if err != nil {
 		return fmt.Errorf("encode test structure: %w", err)
 	}
-	result := s.db.WithContext(ctx).Model(&models.Test{}).Where("id = ? AND test_type IN ? AND variant_source_test_id = 0 AND archived = FALSE", testID, []string{"current", "exam"}).Updates(map[string]any{"gia_section_quotas": gorm.Expr("?::jsonb", string(data)), "updated_at": time.Now().UTC()})
+	result := s.db.WithContext(ctx).Model(&models.Test{}).Where("id = ? AND test_type IN ? AND variant_source_test_id = 0 AND archived = FALSE", testID, []string{"current", "exam", "pre_exam", "gia"}).Updates(map[string]any{"section_quotas": gorm.Expr("?::jsonb", string(data)), "updated_at": time.Now().UTC()})
 	if result.Error != nil {
 		return fmt.Errorf("save test structure: %w", result.Error)
 	}
@@ -128,6 +69,13 @@ func (s *TestStorage) SaveTestStructure(ctx context.Context, testID int64, quota
 }
 
 func (s *TestStorage) UpdateTest(ctx context.Context, test *models.Test) error {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "test", test.ID)
+		if err != nil {
+			return err
+		}
+		return target.UpdateTest(ctx, test)
+	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var current models.Test
 		if err := tx.First(&current, test.ID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
@@ -148,8 +96,8 @@ func (s *TestStorage) UpdateTest(ctx context.Context, test *models.Test) error {
 		}
 		// Keep the saved structure when the edited bank can still satisfy it.
 		// Issued sessions retain their own snapshots.
-		if len(current.GiaSectionQuotas) > 0 && !testStructureStillValid(test.Questions, current.GiaSectionQuotas) {
-			if err := tx.Model(&current).Update("gia_section_quotas", gorm.Expr("'[]'::jsonb")).Error; err != nil {
+		if len(current.SectionQuotas) > 0 && !testStructureStillValid(test.Questions, current.SectionQuotas) {
+			if err := tx.Model(&current).Update("section_quotas", gorm.Expr("'[]'::jsonb")).Error; err != nil {
 				return fmt.Errorf("clear invalid test structure: %w", err)
 			}
 		}
@@ -157,7 +105,7 @@ func (s *TestStorage) UpdateTest(ctx context.Context, test *models.Test) error {
 			"title": test.Title, "subject": test.Subject, "discipline": test.Discipline, "faculty_code": test.FacultyCode, "course": test.Course,
 			"teaching_sector_ids":    gorm.Expr("?::jsonb", string(sectorIDsJSON)),
 			"excellent_from_percent": test.ExcellentFromPercent, "good_from_percent": test.GoodFromPercent, "satisfactory_from_percent": test.SatisfactoryFromPercent,
-			"test_type": test.Type, "exam_kind": test.ExamKind,
+			"test_type":  test.Type,
 			"updated_at": test.UpdatedAt,
 		}).Error; err != nil {
 			return fmt.Errorf("update test: %w", err)
@@ -172,8 +120,7 @@ func (s *TestStorage) UpdateTest(ctx context.Context, test *models.Test) error {
 	})
 }
 
-// The database column retains its original GIA name for compatibility.
-func testStructureStillValid(questions []models.Question, quotas []models.GiaSectionQuota) bool {
+func testStructureStillValid(questions []models.Question, quotas []models.SectionQuestionQuota) bool {
 	available := make(map[string]int32, len(questions))
 	for _, question := range questions {
 		available[strings.ToLower(strings.TrimSpace(question.Section))]++
@@ -212,6 +159,13 @@ func insertQuestions(tx *gorm.DB, test *models.Test) error {
 }
 
 func (s *TestStorage) TestFetch(ctx context.Context, testID int64) (*models.Test, error) {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "test", testID)
+		if err != nil {
+			return nil, err
+		}
+		return target.TestFetch(ctx, testID)
+	}
 	var test models.Test
 	if err := s.db.WithContext(ctx).
 		Preload("Questions", func(db *gorm.DB) *gorm.DB { return db.Where("is_active = TRUE").Order("position") }).
@@ -225,6 +179,16 @@ func (s *TestStorage) TestFetch(ctx context.Context, testID int64) (*models.Test
 }
 
 func (s *TestStorage) TestsList(ctx context.Context, testType string) ([]models.Test, error) {
+	if s.stores != nil {
+		if testType == "" {
+			return s.listAllTestsList(ctx)
+		}
+		target, err := s.storeForType(testType)
+		if err != nil {
+			return nil, err
+		}
+		return target.TestsList(ctx, testType)
+	}
 	var tests []models.Test
 	query := s.db.WithContext(ctx).
 		Select("tests.*, (SELECT COUNT(*) FROM test_questions WHERE test_questions.test_id = tests.id AND test_questions.is_active = TRUE) AS question_count").
@@ -239,6 +203,13 @@ func (s *TestStorage) TestsList(ctx context.Context, testType string) ([]models.
 }
 
 func (s *TestStorage) DeleteTest(ctx context.Context, testID int64) error {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "test", testID)
+		if err != nil {
+			return err
+		}
+		return target.DeleteTest(ctx, testID)
+	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var test models.Test
 		if err := tx.First(&test, testID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
@@ -261,6 +232,13 @@ func (s *TestStorage) DeleteTest(ctx context.Context, testID int64) error {
 }
 
 func (s *TestStorage) SetTestArchived(ctx context.Context, testID int64, archived bool) error {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "test", testID)
+		if err != nil {
+			return err
+		}
+		return target.SetTestArchived(ctx, testID, archived)
+	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		result := tx.Model(&models.Test{}).Where("id = ?", testID).Update("archived", archived)
 		if result.Error != nil {
@@ -281,6 +259,13 @@ func (s *TestStorage) SetTestArchived(ctx context.Context, testID int64, archive
 }
 
 func (s *TestStorage) SetSessionArchived(ctx context.Context, sessionID int64, archived bool) error {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "session", sessionID)
+		if err != nil {
+			return err
+		}
+		return target.SetSessionArchived(ctx, sessionID, archived)
+	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var session models.Session
 		if err := tx.First(&session, sessionID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
@@ -305,6 +290,13 @@ func (s *TestStorage) SetSessionArchived(ctx context.Context, sessionID int64, a
 }
 
 func (s *TestStorage) TestSessionUpdate(ctx context.Context, session *models.Session) error {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "session", session.ID)
+		if err != nil {
+			return err
+		}
+		return target.TestSessionUpdate(ctx, session)
+	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var existing models.Session
 		if err := tx.First(&existing, session.ID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
@@ -355,6 +347,13 @@ func (s *TestStorage) TestSessionUpdate(ctx context.Context, session *models.Ses
 }
 
 func (s *TestStorage) SessionFetch(ctx context.Context, sessionID int64) (*models.Session, error) {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "session", sessionID)
+		if err != nil {
+			return nil, err
+		}
+		return target.SessionFetch(ctx, sessionID)
+	}
 	var session models.Session
 	if err := s.db.WithContext(ctx).Preload("Test").Preload("Targets").Preload("Students").Preload("SectionQuotas").First(&session, sessionID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, utils.ErrSessionNotFound
@@ -368,6 +367,13 @@ func (s *TestStorage) SessionFetch(ctx context.Context, sessionID int64) (*model
 }
 
 func (s *TestStorage) TestSessionIssue(ctx context.Context, session *models.Session) error {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "test", session.TestID)
+		if err != nil {
+			return err
+		}
+		return target.TestSessionIssue(ctx, session)
+	}
 	snapshot, err := json.Marshal(session.Test)
 	if err != nil {
 		return fmt.Errorf("serialize issued test snapshot: %w", err)
@@ -409,6 +415,16 @@ func (s *TestStorage) TestSessionIssue(ctx context.Context, session *models.Sess
 }
 
 func (s *TestStorage) TestSessionsList(ctx context.Context, testType string) ([]models.Session, error) {
+	if s.stores != nil {
+		if testType == "" {
+			return s.listAllTestSessionsList(ctx)
+		}
+		target, err := s.storeForType(testType)
+		if err != nil {
+			return nil, err
+		}
+		return target.TestSessionsList(ctx, testType)
+	}
 	var sessions []models.Session
 	query := s.db.WithContext(ctx).
 		Preload("Test", func(db *gorm.DB) *gorm.DB {
@@ -433,8 +449,19 @@ func (s *TestStorage) TestSessionsList(ctx context.Context, testType string) ([]
 }
 
 func (s *TestStorage) StudentSessionsList(ctx context.Context, userID int64, groupCode string, facultyCode, course int32) ([]models.StudentSession, error) {
+	if s.stores != nil {
+		return s.listStudentSessions(ctx, userID, groupCode, facultyCode, course)
+	}
+	return s.studentSessionsList(ctx, userID, groupCode, facultyCode, course, "")
+}
+
+func (s *TestStorage) studentSessionsList(ctx context.Context, userID int64, groupCode string, facultyCode, course int32, kind string) ([]models.StudentSession, error) {
 	var sessions []models.Session
-	if err := s.db.WithContext(ctx).
+	query := s.db.WithContext(ctx)
+	if kind != "" {
+		query = query.Joins("JOIN tests ON tests.id = test_sessions.test_id").Where("tests.test_type = ?", kind)
+	}
+	if err := query.
 		Where("test_sessions.archived = FALSE AND ((test_sessions.status = ? AND EXISTS (SELECT 1 FROM tests WHERE tests.id = test_sessions.test_id AND tests.archived = FALSE)) OR EXISTS (SELECT 1 FROM test_attempts WHERE test_attempts.session_id = test_sessions.id AND test_attempts.user_id = ? AND test_attempts.status IN ?))", "open", userID, []string{"in_progress", "completed"}).
 		Preload("Test", func(db *gorm.DB) *gorm.DB {
 			return db.Select("tests.*, (SELECT COUNT(*) FROM test_questions WHERE test_questions.test_id = tests.id AND test_questions.is_active = TRUE) AS question_count")
@@ -529,6 +556,13 @@ func (s *TestStorage) StudentSessionsList(ctx context.Context, userID int64, gro
 }
 
 func (s *TestStorage) AttemptStart(ctx context.Context, sessionID, userID int64, groupCode string, facultyCode, course int32, startedAt time.Time) (*models.Attempt, error) {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "session", sessionID)
+		if err != nil {
+			return nil, err
+		}
+		return target.AttemptStart(ctx, sessionID, userID, groupCode, facultyCode, course, startedAt)
+	}
 	var attempt models.Attempt
 	attemptExpired := false
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -613,7 +647,7 @@ func (s *TestStorage) AttemptStart(ctx context.Context, sessionID, userID int64,
 			}
 		}
 		questionIDs := RandomizedQuestionIDs(questions, session.QuestionCount, session.SectionQuotas)
-		if (session.Test.ExamKind == "gia" && session.Test.VariantSourceTestID > 0) || (len(session.Test.GiaSectionQuotas) > 0 && len(session.SectionQuotas) > 0 && !session.GiaRandomPerStudent) {
+		if (session.Test.Type == "gia" && session.Test.VariantSourceTestID > 0) || (len(session.Test.SectionQuotas) > 0 && len(session.SectionQuotas) > 0 && !session.RandomPerStudent) {
 			questionIDs = make([]int64, 0, len(questions))
 			for _, question := range questions {
 				questionIDs = append(questionIDs, question.ID)
@@ -704,6 +738,13 @@ func QuestionsInAttemptOrder(questions []models.Question, ids []int64) []models.
 }
 
 func (s *TestStorage) AttemptFetch(ctx context.Context, attemptID int64) (*models.Attempt, error) {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "attempt", attemptID)
+		if err != nil {
+			return nil, err
+		}
+		return target.AttemptFetch(ctx, attemptID)
+	}
 	var attempt models.Attempt
 	if err := s.db.WithContext(ctx).
 		Preload("Session").
@@ -724,6 +765,13 @@ func (s *TestStorage) AttemptFetch(ctx context.Context, attemptID int64) (*model
 }
 
 func (s *TestStorage) SaveAttemptQuestionAnswers(ctx context.Context, attemptID, userID, questionID int64, answers []models.Answer) error {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "attempt", attemptID)
+		if err != nil {
+			return err
+		}
+		return target.SaveAttemptQuestionAnswers(ctx, attemptID, userID, questionID, answers)
+	}
 	attemptExpired := false
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var attempt models.Attempt
@@ -785,6 +833,13 @@ func validateAutomaticSubmission(testType string, autoSubmitted, screenshotDetec
 }
 
 func (s *TestStorage) CompleteAttempt(ctx context.Context, attemptID, userID int64, completedAt time.Time, autoSubmitted, screenshotDetected bool) (*models.Attempt, error) {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "attempt", attemptID)
+		if err != nil {
+			return nil, err
+		}
+		return target.CompleteAttempt(ctx, attemptID, userID, completedAt, autoSubmitted, screenshotDetected)
+	}
 	var result models.Attempt
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var attempt models.Attempt
@@ -847,7 +902,7 @@ func (s *TestStorage) CompleteAttempt(ctx context.Context, attemptID, userID int
 			if selectedByQuestion[answer.QuestionID] == nil {
 				selectedByQuestion[answer.QuestionID] = make(map[int64]struct{})
 			}
-			if attempt.Session.Test.Type == "exam" && (attempt.Session.Test.ExamKind == "gia" || attempt.Session.Test.ExamKind == "pre_exam") && len(selectedByQuestion[answer.QuestionID]) > 0 {
+			if (attempt.Session.Test.Type == "gia" || attempt.Session.Test.Type == "pre_exam" || attempt.Session.Test.Type == "exam") && len(selectedByQuestion[answer.QuestionID]) > 0 {
 				if _, duplicate := selectedByQuestion[answer.QuestionID][answer.OptionID]; !duplicate {
 					return utils.ErrInvalidAnswer
 				}
@@ -910,6 +965,13 @@ func (s *TestStorage) CompleteAttempt(ctx context.Context, attemptID, userID int
 }
 
 func (s *TestStorage) ExpireAttempt(ctx context.Context, attemptID, userID int64, expiredAt time.Time) error {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "attempt", attemptID)
+		if err != nil {
+			return err
+		}
+		return target.ExpireAttempt(ctx, attemptID, userID, expiredAt)
+	}
 	attempt, err := s.AttemptFetch(ctx, attemptID)
 	if err != nil {
 		return err
@@ -929,6 +991,13 @@ func (s *TestStorage) ExpireAttempt(ctx context.Context, attemptID, userID int64
 }
 
 func (s *TestStorage) SessionTestFetch(ctx context.Context, sessionID int64) (*models.Test, error) {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "session", sessionID)
+		if err != nil {
+			return nil, err
+		}
+		return target.SessionTestFetch(ctx, sessionID)
+	}
 	var session models.Session
 	if err := s.db.WithContext(ctx).Preload("Test").First(&session, sessionID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, utils.ErrSessionNotFound
@@ -957,6 +1026,13 @@ func applyTestSnapshot(session *models.Session) error {
 }
 
 func (s *TestStorage) ResetCompletedAttempt(ctx context.Context, sessionID, userID int64) error {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "session", sessionID)
+		if err != nil {
+			return err
+		}
+		return target.ResetCompletedAttempt(ctx, sessionID, userID)
+	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var attempt models.Attempt
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("session_id = ? AND user_id = ?", sessionID, userID).First(&attempt).Error; errors.Is(err, gorm.ErrRecordNotFound) {
@@ -975,6 +1051,13 @@ func (s *TestStorage) ResetCompletedAttempt(ctx context.Context, sessionID, user
 }
 
 func (s *TestStorage) SessionStatistics(ctx context.Context, sessionID int64) (*models.SessionStatistics, error) {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "session", sessionID)
+		if err != nil {
+			return nil, err
+		}
+		return target.SessionStatistics(ctx, sessionID)
+	}
 	var session models.Session
 	if err := s.db.WithContext(ctx).
 		Preload("Test").
@@ -1024,6 +1107,13 @@ func sessionStudentAssigned(session *models.Session, userID int64) bool {
 }
 
 func (s *TestStorage) SessionClose(ctx context.Context, sessionID int64) error {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "session", sessionID)
+		if err != nil {
+			return err
+		}
+		return target.SessionClose(ctx, sessionID)
+	}
 	result := s.db.WithContext(ctx).Model(&models.Session{}).Where("id = ?", sessionID).Update("status", "closed")
 	if result.Error != nil {
 		return fmt.Errorf("close test session: %w", result.Error)
@@ -1035,6 +1125,13 @@ func (s *TestStorage) SessionClose(ctx context.Context, sessionID int64) error {
 }
 
 func (s *TestStorage) ApproveSessionResults(ctx context.Context, sessionID int64) error {
+	if s.stores != nil {
+		target, err := s.storeForID(ctx, "session", sessionID)
+		if err != nil {
+			return err
+		}
+		return target.ApproveSessionResults(ctx, sessionID)
+	}
 	result := s.db.WithContext(ctx).Model(&models.Session{}).Where("id = ?", sessionID).Update("results_approved", true)
 	if result.Error != nil {
 		return fmt.Errorf("approve test session results: %w", result.Error)

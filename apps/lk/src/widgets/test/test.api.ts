@@ -3,14 +3,14 @@ import { createClient } from "@connectrpc/connect";
 import type { File as StoredFile } from "@fesmu/contract/file/entity/file.entity_pb";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { TestService } from "@fesmu/contract/test/service/test.service_pb";
-import { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, SectionQuestionQuotaSchema } from "@fesmu/contract/test/entity/test.entity_pb";
+import { AttemptStatus, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType, SectionQuestionQuotaSchema } from "@fesmu/contract/test/entity/test.entity_pb";
 import type { SessionStudentTarget } from "@fesmu/contract/test/entity/test.entity_pb";
 import { ENV } from "@/shared/config/env";
 import { createAuthenticatedTransport } from "@/shared/lib/connect-transport";
 
 const testClient = createClient(TestService, createAuthenticatedTransport(ENV.TEST));
 
-export { AttemptStatus, ExamKind, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType };
+export { AttemptStatus, SessionMode, SessionScope, SessionStatus, TestDiscipline, TestType };
 export type {
   Attempt,
   AttemptResult,
@@ -48,7 +48,6 @@ type TestInput = {
   goodFromPercent: number;
   satisfactoryFromPercent: number;
   type: TestType;
-  examKind: ExamKind;
   questions: { prompt: string; section: string; imageFileIds: bigint[]; options: { text: string; isCorrect: boolean }[] }[];
 };
 
@@ -70,19 +69,10 @@ export async function fetchTest(testId: bigint) {
   return response.test;
 }
 
-// The existing RPC and field names are retained for compatibility with deployed clients.
 export async function saveTestStructure(testId: bigint, quotas: { section: string; questionCount: number }[]) {
-  const response = await testClient.testGiaStructureSave({ testId, sectionQuotas: quotas.map((quota) => create(SectionQuestionQuotaSchema, quota)) });
+  const response = await testClient.testStructureSave({ testId, sectionQuotas: quotas.map((quota) => create(SectionQuestionQuotaSchema, quota)) });
   if (!response.test) throw new Error("Сервис тестирования не вернул структуру теста");
   return response.test;
-}
-
-export async function generateGiaVariants(input: { sourceTestId: bigint; variantCount: number; sectionQuotas: { section: string; questionCount: number }[] }) {
-  const response = await testClient.testGiaVariantsGenerate({
-    ...input,
-    sectionQuotas: input.sectionQuotas.map((quota) => create(SectionQuestionQuotaSchema, quota)),
-  });
-  return response.variants;
 }
 
 export async function lookupStudentByRecordBook(testId: bigint, recordBook: string): Promise<SessionStudentTarget> {
@@ -101,8 +91,7 @@ export async function issueTestSession(input: {
   recordBook: string;
   studentRecordBooks: string[];
   sectionQuotas: { section: string; questionCount: number }[];
-  variantTestIds?: bigint[];
-  giaRandomPerStudent?: boolean;
+  randomPerStudent?: boolean;
   opensAt: Date | null;
   closesAt: Date | null;
   targets: { groupCode: string; faculty: string; specialty: string; discipline: string; semester: string }[];

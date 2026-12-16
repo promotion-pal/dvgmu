@@ -10,6 +10,7 @@ import (
 	fileenum "fesmu/contract/file/enum"
 	filepb "fesmu/contract/file/service"
 	fileconnect "fesmu/contract/file/service/serviceconnect"
+	"fesmu/contract/interservice"
 )
 
 type Client struct {
@@ -31,7 +32,7 @@ func (c *Client) GenerateTemplateDocument(ctx context.Context, userID int64, kin
 		}
 	}
 	request := connect.NewRequest(&filepb.GenerateTemplateDocumentInternalRequest{UserId: userID, Type: kind, Fields: fields, Rows: templateRows})
-	request.Header().Set("X-Internal-Service-Token", c.token)
+	interservice.SetInternalServiceToken(request.Header(), c.token)
 	response, err := c.client.GenerateTemplateDocumentInternal(ctx, request)
 	if err != nil {
 		return nil, fmt.Errorf("generate DOCX in Files service: %w", err)
@@ -47,7 +48,7 @@ func (c *Client) SaveTestImage(ctx context.Context, ownerID int64, filename stri
 		return nil, fmt.Errorf("internal Files service token is not configured")
 	}
 	request := connect.NewRequest(&filepb.TestImageSaveInternalRequest{OwnerUserId: ownerID, FileName: filename, Content: content})
-	request.Header().Set("X-Internal-Service-Token", c.token)
+	interservice.SetInternalServiceToken(request.Header(), c.token)
 	response, err := c.client.TestImageSaveInternal(ctx, request)
 	if err != nil {
 		return nil, fmt.Errorf("save test image in Files: %w", err)
@@ -66,7 +67,7 @@ func (c *Client) FetchTestImages(ctx context.Context, ids []int64) ([]models.Tes
 		return nil, fmt.Errorf("internal Files service token is not configured")
 	}
 	request := connect.NewRequest(&filepb.TestImagesFetchInternalRequest{FileIds: ids})
-	request.Header().Set("X-Internal-Service-Token", c.token)
+	interservice.SetInternalServiceToken(request.Header(), c.token)
 	response, err := c.client.TestImagesFetchInternal(ctx, request)
 	if err != nil {
 		return nil, fmt.Errorf("fetch test images from Files: %w", err)

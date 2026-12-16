@@ -1,3 +1,11 @@
 export * from "./test.api";
 export * from "./test.demo.data";
+export * from "./testing.types";
+export * from "./testing.utils";
 export { TestingResults } from "./test-results.ui";
+export { TestCatalog, TestStructureDialog, MemoTestCatalog, ArchiveManager, MemoTestDetails, ExamSectionCard, TestListFilters, EducationFilterSelects, DateRangeControl } from "./test-catalog.ui";
+export { TestBuilder } from "./test-builder.ui";
+export { SessionIssueForm, MemoManagerSessions, SessionAudience, SessionTimeBlock } from "./test-sessions.ui";
+export { SessionAnalysisPage } from "./test-analysis.ui";
+export { StudentSessions, AttemptRunner } from "./test-student.ui";
+export { TestingPagination, TabButton, Field, TimePicker, SessionDatePicker, KPI, EmptyPanel, Notice, inputClass, questionNumber } from "./test-common.ui";

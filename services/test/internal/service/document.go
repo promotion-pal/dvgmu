@@ -35,7 +35,7 @@ func (s *TestService) GenerateTestQuestionDocument(ctx context.Context, userID, 
 	rows := make([][]string, 0, len(test.Questions))
 	for i, question := range test.Questions {
 		questionNumber := strconv.Itoa(i + 1)
-		if test.Type == "exam" && test.ExamKind == "gia" {
+		if test.Type == "gia" {
 			questionNumber = fmt.Sprintf("%03d", i+1)
 		}
 		options := make([]string, 0, len(question.Options))
@@ -72,7 +72,7 @@ func (s *TestService) generateSessionDocument(ctx context.Context, userID, sessi
 		return nil, err
 	}
 	session, test := stats.Session, stats.Session.Test
-	if examStatement && test.Type != "exam" {
+	if examStatement && !isExamType(test.Type) {
 		return nil, utils.ErrInvalidTest
 	}
 	learners, err := s.sessionDocumentLearners(ctx, userID, session, test.Type, stats.Attempts)

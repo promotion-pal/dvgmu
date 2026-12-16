@@ -3,29 +3,28 @@ package models
 import "time"
 
 type Test struct {
-	ID                      int64             `gorm:"primaryKey"`
-	OwnerUserID             int64             `gorm:"not null;index"`
-	Title                   string            `gorm:"not null"`
-	Subject                 string            `gorm:"not null"`
-	Discipline              string            `gorm:"type:text;not null;default:'unspecified'"`
-	FacultyCode             int32             `gorm:"column:faculty_code;not null;default:0"`
-	Course                  int32             `gorm:"not null;default:0"`
-	LegacyGroupCodes        []string          `gorm:"column:group_codes;serializer:json;type:jsonb;not null;default:'[]'"`
-	TeachingSectorIDs       []int64           `gorm:"column:teaching_sector_ids;serializer:json;type:jsonb;not null;default:'[]'"`
-	ExcellentFromPercent    int32             `gorm:"not null;default:90"`
-	GoodFromPercent         int32             `gorm:"not null;default:80"`
-	SatisfactoryFromPercent int32             `gorm:"not null;default:70"`
-	Type                    string            `gorm:"column:test_type;size:16;not null"`
-	ExamKind                string            `gorm:"column:exam_kind;size:20;not null;default:''"`
-	Archived                bool              `gorm:"not null;default:false"`
-	VariantSourceTestID     int64             `gorm:"column:variant_source_test_id;not null;default:0;index"`
-	SessionVariantIDs       []int64           `gorm:"-" json:",omitempty"`
-	SessionVariantTitles    []string          `gorm:"-" json:",omitempty"`
-	GiaSectionQuotas        []GiaSectionQuota `gorm:"column:gia_section_quotas;serializer:json;type:jsonb;not null;default:'[]'"`
-	QuestionCount           int32             `gorm:"->;-:migration"`
-	Questions               []Question        `gorm:"foreignKey:TestID"`
-	CreatedAt               time.Time         `gorm:"not null"`
-	UpdatedAt               time.Time         `gorm:"not null"`
+	ID                      int64                  `gorm:"primaryKey"`
+	OwnerUserID             int64                  `gorm:"not null;index"`
+	Title                   string                 `gorm:"not null"`
+	Subject                 string                 `gorm:"not null"`
+	Discipline              string                 `gorm:"type:text;not null;default:'unspecified'"`
+	FacultyCode             int32                  `gorm:"column:faculty_code;not null;default:0"`
+	Course                  int32                  `gorm:"not null;default:0"`
+	LegacyGroupCodes        []string               `gorm:"column:group_codes;serializer:json;type:jsonb;not null;default:'[]'"`
+	TeachingSectorIDs       []int64                `gorm:"column:teaching_sector_ids;serializer:json;type:jsonb;not null;default:'[]'"`
+	ExcellentFromPercent    int32                  `gorm:"not null;default:90"`
+	GoodFromPercent         int32                  `gorm:"not null;default:80"`
+	SatisfactoryFromPercent int32                  `gorm:"not null;default:70"`
+	Type                    string                 `gorm:"column:test_type;size:16;not null"`
+	Archived                bool                   `gorm:"not null;default:false"`
+	VariantSourceTestID     int64                  `gorm:"column:variant_source_test_id;not null;default:0;index"`
+	SessionVariantIDs       []int64                `gorm:"-" json:",omitempty"`
+	SessionVariantTitles    []string               `gorm:"-" json:",omitempty"`
+	SectionQuotas           []SectionQuestionQuota `gorm:"column:section_quotas;serializer:json;type:jsonb;not null;default:'[]'"`
+	QuestionCount           int32                  `gorm:"->;-:migration"`
+	Questions               []Question             `gorm:"foreignKey:TestID"`
+	CreatedAt               time.Time              `gorm:"not null"`
+	UpdatedAt               time.Time              `gorm:"not null"`
 }
 
 func (Test) TableName() string { return "tests" }
@@ -70,7 +69,7 @@ type Session struct {
 	DurationMinutes      int32                 `gorm:"not null;default:30"`
 	QuestionCount        int32                 `gorm:"not null;default:0"`
 	ShowResult           bool                  `gorm:"not null;default:true"`
-	GiaRandomPerStudent  bool                  `gorm:"column:gia_random_per_student;not null;default:false"`
+	RandomPerStudent     bool                  `gorm:"column:random_per_student;not null;default:false"`
 	ResultsApproved      bool                  `gorm:"not null;default:false"`
 	StudentUserID        int64                 `gorm:"column:student_user_id"`
 	StudentFullName      string                `gorm:"column:student_full_name"`
@@ -135,7 +134,7 @@ type SessionStudent struct {
 
 func (SessionStudent) TableName() string { return "test_session_students" }
 
-type GiaSectionQuota struct {
+type SectionQuestionQuota struct {
 	Section       string
 	QuestionCount int32
 }
