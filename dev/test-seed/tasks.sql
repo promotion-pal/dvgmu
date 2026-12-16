@@ -1,7 +1,6 @@
 DO $$
 DECLARE
     dispatcher CONSTANT uuid := '10000000-0000-4000-8000-000000000001';
-    executor CONSTANT uuid := '10000000-0000-4000-8000-000000000002';
     admin_id CONSTANT uuid := '00000000-0000-4000-8000-000000000005';
     direction bigint;
     service bigint;
@@ -32,11 +31,10 @@ BEGIN
 
     INSERT INTO queues (code, name) VALUES ('it', 'Поддержка портала');
     INSERT INTO service_routes (service_id, version, rules) VALUES (service, 1, '[{"queue_id":"it","active":true}]');
-    INSERT INTO queue_view_access VALUES ('it', dispatcher), ('it', executor), ('it', admin_id);
+    -- Групповые права выдаются через API Tasks. Для этих действий доступны только личные назначения.
     INSERT INTO queue_assign_access VALUES ('it', dispatcher), ('it', admin_id);
     INSERT INTO direction_access (direction_id, role, user_uuid)
     SELECT direction, permission, person
     FROM unnest(ARRAY[dispatcher, admin_id]) AS person
-    CROSS JOIN unnest(ARRAY['assigner', 'registrar', 'priority_editor', 'deadline_editor']) AS permission;
-    INSERT INTO direction_access VALUES (direction, 'executor', executor), (direction, 'executor', admin_id);
+    CROSS JOIN unnest(ARRAY['registrar', 'priority_editor', 'deadline_editor']) AS permission;
 END $$;

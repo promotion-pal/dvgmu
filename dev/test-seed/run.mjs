@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { payroll } from "./salaria/slips.mjs";
 import { seedSchedula } from "./schedula.mjs";
+import { permissionGroups, setupAccess } from "./access.mjs";
 import { accounts, people } from "./people.mjs";
 
 process.chdir(import.meta.dirname);
@@ -53,7 +54,8 @@ BEGIN
     ) THEN RAISE EXCEPTION 'Не все сотрудники получили листки за январь–ноябрь'; END IF;
 END $$;`);
 
-sql("postgres", "mdm", "postgres", file("mdm.sql").replace("__PEOPLE__", JSON.stringify(users).replaceAll("\\", "\\\\")));
+const payload = JSON.stringify({ users, groups: permissionGroups });
+sql("postgres", "mdm", "postgres", file("mdm.sql").replace("__PAYLOAD__", payload.replaceAll("\\", "\\\\")));
 sql("facilities-db", "facilities", "facilities", file("facilities.sql"));
 sql("tasks-db", "tasks", "postgres", file("tasks.sql"));
 const curator = users.find(p => p.login === "vice-rector");
@@ -85,8 +87,16 @@ async function login(username) {
             signal: AbortSignal.timeout(15000),
         });
         assert.equal(res.status, status, username + " " + path + " HTTP " + res.status);
-        return res.json();
+        if (res.status !== 204) return res.json();
     }
+}
+
+await setupAccess(await login("admin"), users);
+for (const username of ["admin", "task-dispatch", "task-executor", "staff"]) {
+    const rpc = await login(username);
+    const access = await rpc("tasks.service.TaskService/GetMyTaskAccess");
+    assert.equal(Boolean(access.canViewQueues), username !== "staff", username);
+    assert.equal(Boolean(access.canExecute), username === "admin" || username === "task-executor", username);
 }
 
 const campus = "contract.campus.portal.PortalService/";

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { dispatchers, executors } from "./access.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const contract = read("../../services/mdm/api/contract/mdm/enum/user.enum.proto");
@@ -42,53 +43,52 @@ function person(login, index = 0) {
 export function people(date = new Date()) {
     const users = [];
     let personIndex = 0;
-    function employee(login, department, position, title, rights = "", roles = [2]) {
-        const user = { ...person(login, personIndex++), department, position, title, roles, permissions: rights.split(" ").filter(Boolean) };
+    function employee(login, department, position, title, permissionGroups = [], roles = [2]) {
+        const user = { ...person(login, personIndex++), department, position, title, roles, permissionGroups, permissions: [] };
         users.push(user);
         return user;
     }
 
-    employee("admin", 1, 2, "Администратор баз данных", "", [4, 2]);
-    employee("staff", 70, 126, "Оператор ЭВМ", "purchase_request.post purchase.request_create");
+    employee("admin", 1, 2, "Администратор баз данных", [dispatchers, executors], [4, 2]);
+    employee("staff", 70, 126, "Оператор ЭВМ", ["Закупки: заявители"]);
     employee("staff2", 70, 94, "Инженер");
     employee("audit", 47, 59, "Главный бухгалтер");
     employee("accounting", 98, 12, "Ведущий бухгалтер");
-    employee("rector", 46, 1, "Ректор", "purchase.view_all purchase.view_plan purchase.view_activity");
-    const head = "purchase_head.post purchase.request_head_review purchase.view_department purchase.lot_manage";
-    employee("head", 70, 120, "Начальник отдела", head);
-    employee("vice-rector", 46, 144, "Проректор", "purchase_vice_rector.post purchase.request_curator_review purchase.lot_curator_review purchase.view_direction");
-    employee("economist", 80, 21, "Ведущий экономист", "purchase_economist.post purchase.lot_economist");
-    employee("commission", 80, 120, "Начальник планово-экономического отдела", "purchase_commission.post purchase.lot_commission");
-    employee("contract", 51, 19, "Ведущий специалист по закупкам", "purchase.lot_contract_service purchase.lot_procurement");
-    employee("supplier", 70, 155, "Специалист по закупкам", "purchase.lot_prepare");
-    employee("inventory", 55, 94, "Инженер", "inventory.post purchase.lot_acceptance purchase.lot_inventory");
-    employee("facilities", 49, 94, "Инженер", "infrastructure.post inventory.post halls.post computer_classes.post");
-    employee("library", 71, 11, "Ведущий библиотекарь", "library.post manuals.post");
-    employee("analytics", 78, 4, "Аналитик", "analytics.post");
-    employee("vaccination", 85, 110, "Медицинская сестра", "vaccination.post");
-    employee("task-dispatch", 1, 70, "Диспетчер").uuid = "10000000-0000-4000-8000-000000000001";
-    employee("task-executor", 1, 94, "Инженер").uuid = "10000000-0000-4000-8000-000000000002";
+    employee("rector", 46, 1, "Ректор", ["Закупки: ректорат"]);
+    employee("head", 70, 120, "Начальник отдела", ["Закупки: руководители отделов"]);
+    employee("vice-rector", 46, 144, "Проректор", ["Закупки: кураторы направлений"]);
+    employee("economist", 80, 21, "Ведущий экономист", ["Закупки: экономисты"]);
+    employee("commission", 80, 120, "Начальник планово-экономического отдела", ["Закупки: бюджетная комиссия"]);
+    employee("contract", 51, 19, "Ведущий специалист по закупкам", ["Закупки: контрактная служба"]);
+    employee("supplier", 70, 155, "Специалист по закупкам", ["Закупки: исполнители"]);
+    employee("inventory", 55, 94, "Инженер", ["Закупки: приёмка", "Инвентарь: ответственные за учёт"]);
+    employee("facilities", 49, 94, "Инженер", ["Помещения: администраторы", "Инвентарь: ответственные за учёт"]);
+    employee("library", 71, 11, "Ведущий библиотекарь", ["Библиотека: редакторы"]);
+    employee("analytics", 78, 4, "Аналитик", ["Опросы: организаторы"]);
+    employee("vaccination", 85, 110, "Медицинская сестра", ["Вакцинация: регистраторы"]);
+    employee("task-dispatch", 1, 70, "Диспетчер", [dispatchers]).uuid = "10000000-0000-4000-8000-000000000001";
+    employee("task-executor", 1, 94, "Инженер", [executors]).uuid = "10000000-0000-4000-8000-000000000002";
 
     for (const n of [1, 2]) {
         employee("office-" + n, 53, 161 + n, "Специалист отдела расписания",
-            "schedule.post schedule_drafts.post schedule_publication.post schedule_catalog.post schedule_changes.post schedule_reports.fetch");
+            ["Расписание: отдел расписания", "Расписание: редакторы учебного расписания"]);
     }
-    employee("testing", 48, 162, "Специалист отдела тестирования", "tests.post exam_tests.post schedule_testing.fetch");
+    employee("testing", 48, 162, "Специалист отдела тестирования", ["Отдел тестирования", "Тестирование: редакторы банков", "Расписание: отдел тестирования"]);
     for (const [id, name] of chairCodes) {
         if (id !== firstCode.get(name)) {
             // Сохраняем ФИО остальных пользователей при исключении трёх профилей дубля.
             personIndex += 3;
             continue;
         }
-        employee("chair-" + id, id, 82, "Заведующий кафедрой", "schedule_assignments.post schedule_transfer_review.post");
-        employee("teacher-" + id + "-1", id, 138, "Преподаватель", "", [3, 2]);
-        employee("teacher-" + id + "-2", id, 74, "Доцент", "", [3, 2]);
+        employee("chair-" + id, id, 82, "Заведующий кафедрой", ["Расписание: заведующий кафедрой", "Расписание: согласование переносов"]);
+        employee("teacher-" + id + "-1", id, 138, "Преподаватель", ["Преподаватель текущего контроля"], [3, 2]);
+        employee("teacher-" + id + "-2", id, 74, "Доцент", ["Преподаватель текущего контроля"], [3, 2]);
     }
 
     const year = date.getFullYear();
-    const deanRights = "deanery.post certificate.post schedule_transfer_review.post schedule_feedback.fetch";
+    const deanGroups = ["Деканат: студенты и справки", "Расписание: согласование переносов", "Расписание: отзывы о занятиях"];
     for (const [faculty, department] of [[10, 64], [20, 66], [30, 67], [40, 68], [71, 65]]) {
-        employee(faculty === 10 ? "dean" : "dean-" + faculty, department, 66, "Декан", deanRights);
+        employee(faculty === 10 ? "dean" : "dean-" + faculty, department, 66, "Декан", deanGroups);
     }
 
     const sequences = new Map();
@@ -103,16 +103,17 @@ export function people(date = new Date()) {
             sequences.set(prefix, number);
             const student = person("student-" + group + "-" + index, personIndex++);
             if (!studentLogins.has(group + "-" + index)) student.object_guid = null;
-            users.push({ ...student, roles: [1], permissions: student.object_guid ? ["dormitory.register"] : [], group, book: prefix + number,
+            users.push({ ...student, roles: [1], permissions: [], group, book: prefix + number,
+                permissionGroups: student.object_guid ? ["Общежитие: запись на дежурство"] : [],
                 birthday: (start - 18) + "-05-" + String(1 + number % 28).padStart(2, "0"),
                 education: 1 + number % 3, dormitory: index % 2 === 0 });
         }
     }
 
-    employee("dean-60", 54, 68, "Директор колледжа", "deanery.post certificate.post");
-    employee("approval", 48, 162, "Специалист отдела тестирования", "test.results_approve");
-    employee("warden", 144, 103, "Комендант", "dormitory.view dormitory.manage dormitory.edit dormitory.generate_docs");
-    employee("clinic", 85, 148, "Редактор", "clinic.content_manage");
+    employee("dean-60", 54, 68, "Директор колледжа", ["Деканат: студенты и справки"]);
+    employee("approval", 48, 162, "Специалист отдела тестирования", ["Тестирование: утверждение результатов"]);
+    employee("warden", 144, 103, "Комендант", ["Общежитие: коменданты"]);
+    employee("clinic", 85, 148, "Редактор", ["Клиника: редакторы"]);
     return users;
 }
 

@@ -1,12 +1,12 @@
 BEGIN;
 CREATE TEMP TABLE payload (data jsonb) ON COMMIT DROP;
 \copy payload FROM stdin
-__PEOPLE__
+__PAYLOAD__
 \.
 CREATE TEMP TABLE people ON COMMIT DROP AS
-SELECT p.* FROM payload, jsonb_to_recordset(data) AS p(
+SELECT p.* FROM payload, jsonb_to_recordset(data->'users') AS p(
     login text, uuid uuid, object_guid uuid, first_name text, last_name text, patronymic text,
-    email text, title text, birthday date, roles integer[], permissions text[],
+    email text, title text, birthday date, roles integer[], permissions text[], "permissionGroups" text[],
     department integer, position integer, "group" text, book text, education integer, dormitory boolean
 );
 INSERT INTO users(uuid, ad_object_id, username, first_name, last_name, patronymic, email, position, birthday, created_at, updated_at)
@@ -17,12 +17,22 @@ INSERT INTO user_roles(user_id, role)
 SELECT u.id, unnest(p.roles) FROM people p JOIN users u USING (uuid);
 INSERT INTO user_permissions(user_id, permission)
 SELECT u.id, unnest(p.permissions) FROM people p JOIN users u USING (uuid);
+
+WITH definitions AS (
+    SELECT g.* FROM payload, jsonb_to_recordset(data->'groups') AS g(name text, description text, permissions text[])
+), created AS (
+    INSERT INTO user_permission_groups(name, description)
+    SELECT name, description FROM definitions WHERE description IS NOT NULL
+    RETURNING id, name
+)
+INSERT INTO user_permission_group_permissions(group_id, permission)
+SELECT id, unnest(permissions) FROM created JOIN definitions USING (name);
+
 INSERT INTO user_permission_group_users(user_id, group_id)
 SELECT u.id, g.id FROM people p JOIN users u USING (uuid)
-JOIN user_permission_groups g ON g.name = CASE
-    WHEN 3 = ANY(p.roles) THEN 'Преподаватель текущего контроля'
-    WHEN p.login = 'testing' THEN 'Отдел тестирования'
-END;
+CROSS JOIN unnest(p."permissionGroups") AS membership(name)
+LEFT JOIN user_permission_groups g ON g.name = membership.name;
+
 INSERT INTO employees(user_id, department, position, status, source_key, created_at, updated_at)
 SELECT u.id, p.department, p.position, 1, 'test:' || p.login, now(), now()
 FROM people p JOIN users u USING (uuid) WHERE department IS NOT NULL;
