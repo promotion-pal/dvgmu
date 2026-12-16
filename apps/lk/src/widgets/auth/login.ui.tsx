@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useUserProvider } from "@/widgets/session";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/shared/ui/card";
+import { LanguageControl } from "@/widgets/test/testing-i18n";
 
 export function LoginPage() {
   const login = useUserProvider((state) => state.login);
@@ -26,6 +27,7 @@ export function LoginPage() {
 
   return (
     <main className="grid min-h-screen place-items-center bg-slate-100 px-4 py-10">
+      <div className="fixed right-4 top-4 z-10"><LanguageControl /></div>
       <Card className="w-full max-w-md" size="lg">
         <CardHeader>
           <h1 className="text-2xl font-semibold text-slate-900">Вход в личный кабинет</h1>

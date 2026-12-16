@@ -9,14 +9,18 @@ import { LoginPage } from "@/widgets/auth";
 import { clearLegacyAuthStorage } from "@/widgets/auth";
 import { AUTH_EXPIRED_EVENT } from "@/shared/lib/connect-transport";
 import { ROUTER } from "@/shared/config/path";
+import { useAppLanguage } from "@/widgets/test/testing-i18n";
 
 const PublicExamTestPage = lazy(() => import("../page/testing.page").then(({ PublicExamTestPage: page }) => ({ default: page })));
 
 function App() {
+  const { language } = useAppLanguage();
   return (
-    <BrowserRouter>
-      <RoutedApp />
-    </BrowserRouter>
+    <div data-app-language={language}>
+      <BrowserRouter>
+        <RoutedApp />
+      </BrowserRouter>
+    </div>
   );
 }
 

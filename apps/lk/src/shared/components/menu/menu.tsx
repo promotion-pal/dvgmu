@@ -3,6 +3,7 @@ import type { FC, ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
+import { appText } from "@/widgets/test/testing-i18n";
 
 export interface CommonPopoverItem {
   label: string;
@@ -47,7 +48,7 @@ const CommonPopover: FC<CommonPopoverProps> = ({ items, triggerLabel = "Дейс
               onSelect={item.onClick}
             >
               {item.icon}
-              {item.label}
+              {appText(item.label)}
             </DropdownMenu.Item>
           ))}
         </DropdownMenu.Content>

@@ -3,7 +3,8 @@ import { NavLink, useLocation } from "react-router";
 import { AnimatePresence, domAnimation, LazyMotion, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
 import { ROUTER } from "@/shared/config/path";
-import { TestingLanguageControl } from "@/widgets/test/testing-i18n";
+import { appText, TestingLanguageControl } from "@/widgets/test/testing-i18n";
+import { localizeReactNode } from "@/shared/lib/localize-react-node";
 import { ThemeMenu } from "./theme-menu.ui";
 import { useUserProvider, userHasPermission } from "@/widgets/session";
 import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
@@ -293,7 +294,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
               <NavLink
                 className={`flex min-h-12 min-w-0 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-2.5 py-2 hover:bg-slate-100 ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:border-0 md:bg-transparent md:px-0 md:hover:bg-transparent" : ""}`}
                 to={ROUTER.PROFILE}
-                title="Открыть профиль"
+                title={appText("Открыть профиль")}
               >
                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-slate-600">
                   <UserRound aria-hidden="true" className="size-4" />
@@ -346,7 +347,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
 
 export function ApplicationHeader({ children }: { children?: ReactNode }) {
   return <header className="flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 pt-[env(safe-area-inset-top)] md:h-14 md:pt-0">
-    {children}
+    {localizeReactNode(children)}
     <div className="ml-auto flex items-center gap-2"><TestingLanguageControl /><ThemeMenu /></div>
   </header>;
 }
@@ -364,7 +365,7 @@ function SidebarSection({
 }) {
   return (
     <section className={className}>
-      <h2 className={`mb-2 px-2.5 text-xs font-medium text-slate-400 ${collapsed ? "md:sr-only md:mb-0" : ""}`}>{title}</h2>
+      <h2 className={`mb-2 px-2.5 text-xs font-medium text-slate-400 ${collapsed ? "md:sr-only md:mb-0" : ""}`}>{appText(title)}</h2>
       <div className="space-y-1">{children}</div>
     </section>
   );
@@ -389,7 +390,7 @@ function SidebarLabel({
         width: { duration: 0.18, ease: "easeInOut" },
       }}
     >
-      {children}
+      {localizeReactNode(children)}
     </m.span>
   );
 }

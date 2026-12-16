@@ -1,6 +1,7 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
+import { localizeReactNode } from "@/shared/lib/localize-react-node"
 
 const cardVariants = cva(
   "group/card flex flex-col gap-(--card-spacing) has-[>[data-slot=card-header].border-b]:gap-0 overflow-hidden rounded-xl py-(--card-spacing) text-sm text-slate-900 [--card-spacing:--spacing(6)] data-[size=sm]:[--card-spacing:--spacing(4)] data-[size=lg]:[--card-spacing:--spacing(8)]",
@@ -22,6 +23,7 @@ function Card({
   className,
   variant = "default",
   size = "default",
+  children,
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof cardVariants> & { size?: "default" | "sm" | "lg" }) {
   return (
@@ -31,7 +33,7 @@ function Card({
       data-variant={variant}
       className={cn(cardVariants({ variant }), className)}
       {...props}
-    />
+    >{localizeReactNode(children)}</div>
   )
 }
 

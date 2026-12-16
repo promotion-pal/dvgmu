@@ -4,9 +4,11 @@ import { Globe } from "lucide-react";
 import { ChoiceDropdown } from "@/shared/ui/choice-dropdown";
 
 export type TestingLanguage = "ru" | "en" | "zh";
+export type AppLanguage = TestingLanguage;
 
-const STORAGE_KEY = "fesmu-testing-language";
-const CHANGE_EVENT = "fesmu-testing-language-change";
+const STORAGE_KEY = "fesmu-app-language";
+const LEGACY_STORAGE_KEY = "fesmu-testing-language";
+const CHANGE_EVENT = "fesmu-app-language-change";
 
 const messages = {
   ru: {
@@ -54,7 +56,7 @@ type MessageKey = keyof typeof messages.ru;
 
 function readLanguage(): TestingLanguage {
   if (typeof window === "undefined") return "ru";
-  const saved = window.localStorage.getItem(STORAGE_KEY);
+  const saved = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
   if (saved === "ru" || saved === "en" || saved === "zh") return saved;
   const browserLanguage = window.navigator.language.toLowerCase();
   return browserLanguage.startsWith("zh") ? "zh" : browserLanguage.startsWith("en") ? "en" : "ru";
@@ -89,6 +91,12 @@ export function useTestingLanguage() {
   return { language, setLanguage, t, tr };
 }
 
+export const useAppLanguage = useTestingLanguage;
+
+export function appText(text: string) {
+  return translateTestingText(text, readLanguage());
+}
+
 const languageOptions = [
   { value: "ru", label: "Русский" },
   { value: "en", label: "English" },
@@ -99,6 +107,8 @@ export function TestingLanguageControl() {
   const { language, setLanguage } = useTestingLanguage();
   return <ChoiceDropdown<TestingLanguage> label={messages[language].language} value={language} options={languageOptions} icon={<Globe className="size-4" />} onChange={setLanguage} />;
 }
+
+export const LanguageControl = TestingLanguageControl;
 
 export function localizedQuestionCount(count: number, language: TestingLanguage) {
   if (language === "en") return `${count} ${count === 1 ? "question" : "questions"}`;

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/shared/ui/button";
+import { localizeReactNode } from "@/shared/lib/localize-react-node";
 import type { FilterField, FilterValue } from "./filter.types";
 
 export type FilterValues = Record<string, FilterValue | undefined>;
@@ -35,7 +36,7 @@ export function FilterBar({ fields, onApply, onReset, searchLabel = "Найти"
     onReset?.();
   }
 
-  return <form className={`flex flex-wrap items-end gap-x-6 gap-y-4 ${className}`} onSubmit={submit}>
+  return localizeReactNode(<form className={`flex flex-wrap items-end gap-x-6 gap-y-4 ${className}`} onSubmit={submit}>
     {fields.map((field) => {
       const value = values[field.name];
       const control = field.type === "select" ? <select aria-label={field.label} className={controlClassName} value={Array.isArray(value) ? value[0] ?? "" : value ?? ""} disabled={disabled} onChange={(event) => setValue(field.name, event.target.value || undefined)}>
@@ -58,5 +59,5 @@ export function FilterBar({ fields, onApply, onReset, searchLabel = "Найти"
       <Button type="submit" disabled={disabled} className="h-10 rounded-lg">{searchLabel}</Button>
       <Button type="button" variant="outline" disabled={disabled} className="h-10 rounded-lg" onClick={reset}>{resetLabel}</Button>
     </div>
-  </form>;
+  </form>);
 }
