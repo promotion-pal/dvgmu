@@ -1,15 +1,10 @@
-import { Code, ConnectError } from "@connectrpc/connect";
 import type { User } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { UserStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { Popover } from "radix-ui";
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import type { useAccessDirectory } from "./use-access-directory";
-
-type AccessState =
-  | { status: "loading" | "denied" | "error" }
-  | { status: "ready"; uuids: string[] };
 
 function fullName(user: User) {
   return [user.lastName, user.firstName, user.patronymic].filter(Boolean).join(" ") || user.uuid;
@@ -20,16 +15,16 @@ function matchesSearch(uuid: string, user: User | undefined, term: string) {
   return searchable.toLocaleLowerCase("ru").includes(term);
 }
 
-export function UserAccessList({ directoryState, title, emptyMessage, load, change }: {
+export function UserAccessList({ directoryState, uuids, info, initial, change }: {
   directoryState: ReturnType<typeof useAccessDirectory>;
-  title: string;
-  emptyMessage: string;
-  load: (signal: AbortSignal) => Promise<string[]>;
-  change: (uuid: string, action: "grant" | "revoke") => Promise<unknown>;
+  uuids: string[];
+  info: (uuid: string) => ReactNode;
+  initial: (uuid: string) => { reason: string; until: string };
+  change: (uuid: string, action: "grant" | "revoke", reason: string, until: string) => Promise<boolean>;
 }) {
   const { directory, directoryError, retryDirectory, users } = directoryState;
-  const [access, setAccess] = useState<AccessState>({ status: "loading" });
-  const [revision, setRevision] = useState(0);
+  const [reason, setReason] = useState("");
+  const [until, setUntil] = useState("");
   const [query, setQuery] = useState("");
   const [grantedQuery, setGrantedQuery] = useState("");
   const [selected, setSelected] = useState("");
@@ -37,54 +32,20 @@ export function UserAccessList({ directoryState, title, emptyMessage, load, chan
   const [activeIndex, setActiveIndex] = useState(-1);
   const [searchBoundary, setSearchBoundary] = useState<HTMLElement | null>(null);
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState("");
   const headingId = useId();
   const inputId = useId();
   const listId = useId();
   const grantedList = useRef<HTMLUListElement>(null);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    load(signal).then(
-      (uuids) => { if (!signal.aborted) setAccess({ status: "ready", uuids }); },
-      (error: unknown) => {
-        if (!signal.aborted) {
-          setAccess({ status: ConnectError.from(error).code === Code.PermissionDenied ? "denied" : "error" });
-        }
-      },
-    );
-    return () => controller.abort();
-  }, [load, revision]);
-
-  function refresh() {
-    setAccess({ status: "loading" });
-    setRevision((value) => value + 1);
-  }
-
   async function changeAccess(userUuid: string, action: "grant" | "revoke") {
-    if (!userUuid || pending || access.status !== "ready") return;
+    if (!userUuid || pending) return;
     setPending(true);
-    setMessage("");
     try {
-      await change(userUuid, action);
-      if (action === "grant") {
+      if (await change(userUuid, action, reason, until) && action === "grant") {
         setSelected("");
         setQuery("");
-      }
-      refresh();
-    } catch (error) {
-      const rpcError = ConnectError.from(error);
-      switch (rpcError.code) {
-        case Code.PermissionDenied:
-          setAccess({ status: "denied" });
-          break;
-        case Code.NotFound:
-        case Code.FailedPrecondition:
-          setMessage(rpcError.rawMessage || "Не удалось изменить доступ. Попробуйте ещё раз.");
-          break;
-        default:
-          setMessage("Не удалось изменить доступ. Попробуйте ещё раз.");
+        setReason("");
+        setUntil("");
       }
     } finally {
       setPending(false);
@@ -96,32 +57,23 @@ export function UserAccessList({ directoryState, title, emptyMessage, load, chan
     void changeAccess(selected, "grant");
   }
 
-  if (access.status === "loading") return <p role="status" className="text-sm text-muted-foreground">Загружаем список пользователей…</p>;
-  if (access.status === "denied") return <p role="alert" className="text-sm text-destructive">Для управления доступом нужны права администратора FESMU.</p>;
-  if (access.status !== "ready") {
-    return (
-      <div className="space-y-2">
-        <p role="alert" className="text-sm text-destructive">Не удалось загрузить список пользователей.</p>
-        <Button variant="outline" size="sm" onClick={refresh}>Повторить</Button>
-      </div>
-    );
-  }
-
   const term = query.trim().toLocaleLowerCase("ru");
-  const granted = new Set(access.uuids);
   const matches = term ? directory?.filter((user) =>
-    user.status === UserStatus.ACTIVE && user.uuid && !granted.has(user.uuid)
+    user.status === UserStatus.ACTIVE && user.uuid
       && matchesSearch(user.uuid, user, term),
   ) ?? [] : [];
   const grantedTerm = grantedQuery.trim().toLocaleLowerCase("ru");
   const visibleGrants = grantedTerm
-    ? access.uuids.filter((uuid) => matchesSearch(uuid, users.get(uuid), grantedTerm))
-    : access.uuids;
+    ? uuids.filter((uuid) => matchesSearch(uuid, users.get(uuid), grantedTerm))
+    : uuids;
   const options = matches.slice(0, 50);
   const resultsOpen = searchOpen && Boolean(term) && !selected && !pending;
   const activeUser = options[activeIndex];
 
   function chooseUser(user: User) {
+    const existing = initial(user.uuid);
+    setReason(existing.reason);
+    setUntil(existing.until);
     setSelected(user.uuid);
     setQuery(fullName(user));
     setSearchOpen(false);
@@ -224,7 +176,17 @@ export function UserAccessList({ directoryState, title, emptyMessage, load, chan
                 </Popover.Content>
               </Popover.Root>
             </div>
-            <Button className="w-fit" type="submit" size="sm" disabled={!selected}>Выдать доступ</Button>
+            <label className="grid gap-1 text-sm">
+              Основание для исключения
+              <Input required maxLength={500} value={reason} onChange={event => setReason(event.target.value)} />
+            </label>
+            <label className="grid gap-1 text-sm">
+              До даты (необязательно)
+              <Input type="datetime-local" value={until} onChange={event => setUntil(event.target.value)} />
+            </label>
+            <Button className="w-fit" type="submit" size="sm" disabled={!selected || !reason.trim()}>
+              {uuids.includes(selected) ? "Обновить исключение" : "Добавить исключение"}
+            </Button>
           </fieldset>
         </form>
       ) : directoryError ? (
@@ -233,10 +195,9 @@ export function UserAccessList({ directoryState, title, emptyMessage, load, chan
           <Button variant="outline" size="sm" onClick={retryDirectory}>Повторить</Button>
         </div>
       ) : <p role="status" className="text-sm text-muted-foreground">Загружаем каталог MDM…</p>}
-      {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
       <section aria-labelledby={headingId} className="space-y-2 border-t pt-4">
-        <h3 id={headingId} className="text-sm font-semibold">{title}</h3>
-        {access.uuids.length ? (
+        <h3 id={headingId} className="text-sm font-semibold">Индивидуальные назначения</h3>
+        {uuids.length ? (
           <>
             <Input
               type="search"
@@ -260,13 +221,14 @@ export function UserAccessList({ directoryState, title, emptyMessage, load, chan
                   return (
                     <li key={uuid} className="flex flex-wrap items-center justify-between gap-2 py-2">
                       <div className="min-w-0 wrap-anywhere text-sm">
-                        <p>{user ? fullName(user) : "Имя пользователя недоступно"}{user && user.status !== UserStatus.ACTIVE && " (неактивен)"}</p>
+                        <p>{user ? fullName(user) : uuid}{user && user.status !== UserStatus.ACTIVE && " (неактивен)"}</p>
+                        {info(uuid)}
                       </div>
                       <Button
                         size="sm"
                         variant="outline"
                         disabled={pending}
-                        aria-label={`Отозвать доступ у ${user ? fullName(user) : uuid}`}
+                        aria-label={`Отозвать исключение у ${user ? fullName(user) : uuid}`}
                         onClick={() => void changeAccess(uuid, "revoke")}
                       >
                         Отозвать
@@ -277,7 +239,7 @@ export function UserAccessList({ directoryState, title, emptyMessage, load, chan
               </ul>
             ) : <p role="status" className="text-sm text-muted-foreground">Среди добавленных никто не найден.</p>}
           </>
-        ) : <p className="text-sm text-muted-foreground">{emptyMessage}</p>}
+        ) : <p className="text-sm text-muted-foreground">Индивидуальных назначений нет.</p>}
       </section>
     </div>
   );

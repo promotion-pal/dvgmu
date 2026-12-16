@@ -65,7 +65,8 @@ func (s *DirectionStorage) GrantAccess(ctx context.Context, grant models.Directi
 func (s *DirectionStorage) ListAccess(ctx context.Context, directionID int64, role models.DirectionAccessRole, after string, limit int) ([]string, error) {
 	var users []string
 	query := s.db.WithContext(ctx).Model(&models.DirectionAccess{}).
-		Where("direction_id = ? AND role = ?", directionID, role)
+		Where("direction_id = ? AND role = ?", directionID, role).
+		Where("expires_at IS NULL OR expires_at > now()")
 	if after != "" {
 		query = query.Where("user_uuid > ?", after)
 	}

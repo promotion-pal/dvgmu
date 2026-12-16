@@ -75,6 +75,9 @@ func (s *QueueStorage) GrantAccess(ctx context.Context, permission models.QueueP
 func (s *QueueStorage) ListAccess(ctx context.Context, permission models.QueuePermission, code, afterUserUUID string, limit int) ([]string, error) {
 	userUUIDs := make([]string, 0, limit)
 	query := s.db.WithContext(ctx).Table(string(permission)).Where("queue_code = ?", code)
+	if permission == models.QueueViewPermission {
+		query = query.Where("expires_at IS NULL OR expires_at > now()")
+	}
 	if afterUserUUID != "" {
 		query = query.Where("user_uuid > ?", afterUserUUID)
 	}
