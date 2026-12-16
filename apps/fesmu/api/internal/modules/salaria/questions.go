@@ -16,7 +16,7 @@ import (
 const questionColumns = `q.id,q.period,q.doc,q.version,q.job,q.row_id,q.row_context,q.body,q.created,
  coalesce(q.reply,''),q.replied,u.name,`
 
-const questionQueueGrant = `EXISTS (SELECT 1 FROM grants g
+const questionQueueGrant = `EXISTS (SELECT 1 FROM effective_grants g
  WHERE g.actor=$1 AND g.unit=q.unit AND g.permission='payslip_question')`
 
 type questionRecord struct {
@@ -59,7 +59,7 @@ func invalidQuestion() error {
 
 func (r request) canAnswerQuestions() (bool, error) {
 	var allowed bool
-	err := r.tx.QueryRowContext(r.ctx, `SELECT EXISTS (SELECT 1 FROM grants WHERE actor=$1 AND permission='payslip_question')`,
+	err := r.tx.QueryRowContext(r.ctx, `SELECT EXISTS (SELECT 1 FROM effective_grants WHERE actor=$1 AND permission='payslip_question')`,
 		r.actor).Scan(&allowed)
 	return allowed, err
 }

@@ -33,6 +33,15 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// SalariaServiceProtectedAccessFetchProcedure is the fully-qualified name of the SalariaService's
+	// ProtectedAccessFetch RPC.
+	SalariaServiceProtectedAccessFetchProcedure = "/contract.fesmu.salaria.v1.SalariaService/ProtectedAccessFetch"
+	// SalariaServiceProtectedAccessSaveProcedure is the fully-qualified name of the SalariaService's
+	// ProtectedAccessSave RPC.
+	SalariaServiceProtectedAccessSaveProcedure = "/contract.fesmu.salaria.v1.SalariaService/ProtectedAccessSave"
+	// SalariaServiceProtectedAccessDecideProcedure is the fully-qualified name of the SalariaService's
+	// ProtectedAccessDecide RPC.
+	SalariaServiceProtectedAccessDecideProcedure = "/contract.fesmu.salaria.v1.SalariaService/ProtectedAccessDecide"
 	// SalariaServiceOverviewProcedure is the fully-qualified name of the SalariaService's Overview RPC.
 	SalariaServiceOverviewProcedure = "/contract.fesmu.salaria.v1.SalariaService/Overview"
 	// SalariaServiceMonthProcedure is the fully-qualified name of the SalariaService's Month RPC.
@@ -77,6 +86,9 @@ const (
 
 // SalariaServiceClient is a client for the contract.fesmu.salaria.v1.SalariaService service.
 type SalariaServiceClient interface {
+	ProtectedAccessFetch(context.Context, *connect.Request[v1.ProtectedScope]) (*connect.Response[v1.ProtectedAccess], error)
+	ProtectedAccessSave(context.Context, *connect.Request[v1.ProtectedChange]) (*connect.Response[v1.ProtectedResult], error)
+	ProtectedAccessDecide(context.Context, *connect.Request[v1.ProtectedDecision]) (*connect.Response[v1.ProtectedResult], error)
 	Overview(context.Context, *connect.Request[v1.Empty]) (*connect.Response[v1.OverviewResponse], error)
 	Month(context.Context, *connect.Request[v1.MonthRequest]) (*connect.Response[v1.MonthResponse], error)
 	Download(context.Context, *connect.Request[v1.DownloadRequest]) (*connect.Response[v1.DownloadResponse], error)
@@ -105,6 +117,24 @@ func NewSalariaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 	baseURL = strings.TrimRight(baseURL, "/")
 	salariaServiceMethods := v1.File_fesmu_salaria_v1_salaria_proto.Services().ByName("SalariaService").Methods()
 	return &salariaServiceClient{
+		protectedAccessFetch: connect.NewClient[v1.ProtectedScope, v1.ProtectedAccess](
+			httpClient,
+			baseURL+SalariaServiceProtectedAccessFetchProcedure,
+			connect.WithSchema(salariaServiceMethods.ByName("ProtectedAccessFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		protectedAccessSave: connect.NewClient[v1.ProtectedChange, v1.ProtectedResult](
+			httpClient,
+			baseURL+SalariaServiceProtectedAccessSaveProcedure,
+			connect.WithSchema(salariaServiceMethods.ByName("ProtectedAccessSave")),
+			connect.WithClientOptions(opts...),
+		),
+		protectedAccessDecide: connect.NewClient[v1.ProtectedDecision, v1.ProtectedResult](
+			httpClient,
+			baseURL+SalariaServiceProtectedAccessDecideProcedure,
+			connect.WithSchema(salariaServiceMethods.ByName("ProtectedAccessDecide")),
+			connect.WithClientOptions(opts...),
+		),
 		overview: connect.NewClient[v1.Empty, v1.OverviewResponse](
 			httpClient,
 			baseURL+SalariaServiceOverviewProcedure,
@@ -200,6 +230,9 @@ func NewSalariaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 
 // salariaServiceClient implements SalariaServiceClient.
 type salariaServiceClient struct {
+	protectedAccessFetch      *connect.Client[v1.ProtectedScope, v1.ProtectedAccess]
+	protectedAccessSave       *connect.Client[v1.ProtectedChange, v1.ProtectedResult]
+	protectedAccessDecide     *connect.Client[v1.ProtectedDecision, v1.ProtectedResult]
 	overview                  *connect.Client[v1.Empty, v1.OverviewResponse]
 	month                     *connect.Client[v1.MonthRequest, v1.MonthResponse]
 	download                  *connect.Client[v1.DownloadRequest, v1.DownloadResponse]
@@ -215,6 +248,21 @@ type salariaServiceClient struct {
 	payslipQuestionQueueFetch *connect.Client[v1.LogRequest, v1.PayslipQuestionsResponse]
 	payslipQuestionReply      *connect.Client[v1.PayslipQuestionReplyRequest, v1.PayslipQuestion]
 	payrollAnalyticsFetch     *connect.Client[v1.PayrollAnalyticsRequest, v1.PayrollAnalyticsResponse]
+}
+
+// ProtectedAccessFetch calls contract.fesmu.salaria.v1.SalariaService.ProtectedAccessFetch.
+func (c *salariaServiceClient) ProtectedAccessFetch(ctx context.Context, req *connect.Request[v1.ProtectedScope]) (*connect.Response[v1.ProtectedAccess], error) {
+	return c.protectedAccessFetch.CallUnary(ctx, req)
+}
+
+// ProtectedAccessSave calls contract.fesmu.salaria.v1.SalariaService.ProtectedAccessSave.
+func (c *salariaServiceClient) ProtectedAccessSave(ctx context.Context, req *connect.Request[v1.ProtectedChange]) (*connect.Response[v1.ProtectedResult], error) {
+	return c.protectedAccessSave.CallUnary(ctx, req)
+}
+
+// ProtectedAccessDecide calls contract.fesmu.salaria.v1.SalariaService.ProtectedAccessDecide.
+func (c *salariaServiceClient) ProtectedAccessDecide(ctx context.Context, req *connect.Request[v1.ProtectedDecision]) (*connect.Response[v1.ProtectedResult], error) {
+	return c.protectedAccessDecide.CallUnary(ctx, req)
 }
 
 // Overview calls contract.fesmu.salaria.v1.SalariaService.Overview.
@@ -296,6 +344,9 @@ func (c *salariaServiceClient) PayrollAnalyticsFetch(ctx context.Context, req *c
 // SalariaServiceHandler is an implementation of the contract.fesmu.salaria.v1.SalariaService
 // service.
 type SalariaServiceHandler interface {
+	ProtectedAccessFetch(context.Context, *connect.Request[v1.ProtectedScope]) (*connect.Response[v1.ProtectedAccess], error)
+	ProtectedAccessSave(context.Context, *connect.Request[v1.ProtectedChange]) (*connect.Response[v1.ProtectedResult], error)
+	ProtectedAccessDecide(context.Context, *connect.Request[v1.ProtectedDecision]) (*connect.Response[v1.ProtectedResult], error)
 	Overview(context.Context, *connect.Request[v1.Empty]) (*connect.Response[v1.OverviewResponse], error)
 	Month(context.Context, *connect.Request[v1.MonthRequest]) (*connect.Response[v1.MonthResponse], error)
 	Download(context.Context, *connect.Request[v1.DownloadRequest]) (*connect.Response[v1.DownloadResponse], error)
@@ -320,6 +371,24 @@ type SalariaServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewSalariaServiceHandler(svc SalariaServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	salariaServiceMethods := v1.File_fesmu_salaria_v1_salaria_proto.Services().ByName("SalariaService").Methods()
+	salariaServiceProtectedAccessFetchHandler := connect.NewUnaryHandler(
+		SalariaServiceProtectedAccessFetchProcedure,
+		svc.ProtectedAccessFetch,
+		connect.WithSchema(salariaServiceMethods.ByName("ProtectedAccessFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	salariaServiceProtectedAccessSaveHandler := connect.NewUnaryHandler(
+		SalariaServiceProtectedAccessSaveProcedure,
+		svc.ProtectedAccessSave,
+		connect.WithSchema(salariaServiceMethods.ByName("ProtectedAccessSave")),
+		connect.WithHandlerOptions(opts...),
+	)
+	salariaServiceProtectedAccessDecideHandler := connect.NewUnaryHandler(
+		SalariaServiceProtectedAccessDecideProcedure,
+		svc.ProtectedAccessDecide,
+		connect.WithSchema(salariaServiceMethods.ByName("ProtectedAccessDecide")),
+		connect.WithHandlerOptions(opts...),
+	)
 	salariaServiceOverviewHandler := connect.NewUnaryHandler(
 		SalariaServiceOverviewProcedure,
 		svc.Overview,
@@ -412,6 +481,12 @@ func NewSalariaServiceHandler(svc SalariaServiceHandler, opts ...connect.Handler
 	)
 	return "/contract.fesmu.salaria.v1.SalariaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case SalariaServiceProtectedAccessFetchProcedure:
+			salariaServiceProtectedAccessFetchHandler.ServeHTTP(w, r)
+		case SalariaServiceProtectedAccessSaveProcedure:
+			salariaServiceProtectedAccessSaveHandler.ServeHTTP(w, r)
+		case SalariaServiceProtectedAccessDecideProcedure:
+			salariaServiceProtectedAccessDecideHandler.ServeHTTP(w, r)
 		case SalariaServiceOverviewProcedure:
 			salariaServiceOverviewHandler.ServeHTTP(w, r)
 		case SalariaServiceMonthProcedure:
@@ -450,6 +525,18 @@ func NewSalariaServiceHandler(svc SalariaServiceHandler, opts ...connect.Handler
 
 // UnimplementedSalariaServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedSalariaServiceHandler struct{}
+
+func (UnimplementedSalariaServiceHandler) ProtectedAccessFetch(context.Context, *connect.Request[v1.ProtectedScope]) (*connect.Response[v1.ProtectedAccess], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.fesmu.salaria.v1.SalariaService.ProtectedAccessFetch is not implemented"))
+}
+
+func (UnimplementedSalariaServiceHandler) ProtectedAccessSave(context.Context, *connect.Request[v1.ProtectedChange]) (*connect.Response[v1.ProtectedResult], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.fesmu.salaria.v1.SalariaService.ProtectedAccessSave is not implemented"))
+}
+
+func (UnimplementedSalariaServiceHandler) ProtectedAccessDecide(context.Context, *connect.Request[v1.ProtectedDecision]) (*connect.Response[v1.ProtectedResult], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.fesmu.salaria.v1.SalariaService.ProtectedAccessDecide is not implemented"))
+}
 
 func (UnimplementedSalariaServiceHandler) Overview(context.Context, *connect.Request[v1.Empty]) (*connect.Response[v1.OverviewResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.fesmu.salaria.v1.SalariaService.Overview is not implemented"))

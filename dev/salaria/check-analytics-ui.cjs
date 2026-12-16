@@ -56,21 +56,41 @@ async function month(page, current, next) {
   await button(page, next).waitFor();
 }
 
-async function detailControl(manager, name) {
-  await manager.getByRole("combobox", { name: "Пользователь" }).click();
-  await manager.getByRole("option", { name, exact: true }).click();
-  return manager.getByRole("group", { name: nursing }).getByRole("checkbox", { name: "Персональная детализация" });
-}
+const approverLogin = process.env.SALARIA_APPROVER_LOGIN;
+const pendingOnly = process.env.SALARIA_PENDING_ONLY === "1";
+assert.ok(pendingOnly || (approverLogin && approverLogin !== "payroll-manager"),
+  "Set SALARIA_APPROVER_LOGIN to a second authorized fixture login, or SALARIA_PENDING_ONLY=1 for the one-manager fixture");
 
-async function setGrant(manager, control, enabled) {
-  await control.setChecked(enabled);
-  const [response] = await Promise.all([
-    manager.waitForResponse((response) => response.url().endsWith("/PayrollPermissionsSet") && response.request().method() === "POST"),
-    button(manager, "Сохранить права").click(),
-  ]);
-  assert.equal(response.status(), 200);
-  await text(manager, "Права сохранены.");
-  await control.waitFor();
+async function grant(manager, user, approver, university = false) {
+  await button(manager, "Личное исключение").click();
+  const dialog = manager.getByRole("dialog");
+  await dialog.getByRole("radio", { name: user, exact: true }).check();
+  const control = university
+    ? dialog.getByRole("checkbox", { name: "Сводка университета", exact: true })
+    : dialog.getByRole("group", { name: nursing, exact: true }).getByRole("checkbox", { name: "Персональная детализация" });
+  assert.equal(await control.isChecked(), false);
+  await control.check();
+  const reason = "Проверка интерфейса " + Date.now();
+  await dialog.getByLabel("Основание").fill(reason);
+  await button(dialog, "Отправить на согласование").click();
+  await text(manager, "Заявка отправлена. До подтверждения доступ не расширен.");
+  const proposal = manager.getByRole("article").filter({ hasText: reason });
+  assert.equal(await button(proposal, "Подтвердить").isDisabled(), true);
+  if (!approver) return async () => {
+    await button(proposal, "Отклонить").click();
+    await text(manager, "Изменения применены.");
+  };
+  await approver.reload();
+  await approver.getByRole("button", { name: /^На согласовании/ }).click();
+  await button(approver.getByRole("article").filter({ hasText: reason }), "Подтвердить").click();
+  await text(approver, "Изменения применены.");
+  return async () => {
+    await manager.reload();
+    await button(manager.getByRole("article").filter({ hasText: reason }), "Отозвать").click();
+    await dialog.getByLabel("Основание").fill("Окончание проверки интерфейса");
+    await button(dialog, "Отозвать сейчас").click();
+    await text(manager, "Изменения применены.");
+  };
 }
 
 async function run(browser) {
@@ -135,11 +155,23 @@ async function run(browser) {
   const manager = await login(browser, "payroll-manager", permissions);
   assert.equal((await rpc(manager, "PayrollAnalyticsFetch", request)).data.code, "permission_denied");
   assert.equal((await rpc(manager, "Audit")).data.code, "permission_denied");
-  await button(manager, "Настроить доступ").click();
-  const rectorGrant = await detailControl(manager, "Громов Алексей");
-  const rectorHadDetail = await rectorGrant.isChecked();
+  const protectedDirectory = await rpc(manager, "ProtectedAccessFetch", { scope: "analytics" });
+  assert.equal(protectedDirectory.status, 200);
+  assert.equal(protectedDirectory.cache, "private, no-store");
+  assert.equal((await rpc(manager, "ProtectedAccessFetch", { scope: "audit" })).data.code, "permission_denied");
+  if (pendingOnly) {
+    const cancel = await grant(manager, "Лебедева Вера");
+    try {
+      assert.equal((await rpc(head, "PayrollAnalyticsFetch", { ...request, roster: true })).data.code, "permission_denied");
+    } finally {
+      await cancel();
+    }
+    console.log("one-manager fixture / unconfirmed grants remain inactive; full check requires SALARIA_APPROVER_LOGIN");
+    return;
+  }
+  const approver = await login(browser, approverLogin, permissions);
+  const revokeRector = await grant(manager, "Громов Алексей", approver);
   try {
-    if (!rectorHadDetail) await setGrant(manager, rectorGrant, true);
     await rector.goto(url(analytics + "?period=2026-11"));
     await waitScope(rector, "Весь университет");
     await rector.getByRole("button", { name: new RegExp(nursing) }).first().click();
@@ -163,16 +195,12 @@ async function run(browser) {
     assert.equal(otherScope.data.code, "permission_denied");
     console.log("rector / waiting table, scoped detail, preserved period and account switch in the same tab");
   } finally {
-    if (!rectorHadDetail && await rectorGrant.isChecked().catch(() => false)) await setGrant(manager, rectorGrant, false);
+    await revokeRector();
     await rector.close();
   }
 
-  await manager.getByRole("combobox", { name: "Пользователь" }).click();
-  await manager.getByRole("option", { name: "Соколова Анна", exact: true }).click();
-  const universityGrant = manager.getByRole("checkbox", { name: "Сводка университета", exact: true });
-  assert.equal(await universityGrant.isChecked(), false);
+  const revokeStaff = await grant(manager, "Соколова Анна", approver, true);
   try {
-    await setGrant(manager, universityGrant, true);
     const staff = await login(browser, "staff", analytics);
     try {
       await waitScope(staff, "Весь университет");
@@ -183,13 +211,12 @@ async function run(browser) {
       await staff.close();
     }
   } finally {
-    if (await universityGrant.isChecked().catch(() => false)) await setGrant(manager, universityGrant, false);
+    await revokeStaff();
   }
 
-  const grant = await detailControl(manager, "Лебедева Вера");
-  assert.equal(await grant.isChecked(), false);
+  const revokeHead = await grant(manager, "Лебедева Вера", approver);
+  let revoked = false;
   try {
-    await setGrant(manager, grant, true);
     await head.goto(url(analytics));
     await head.getByRole("searchbox", { name: "Поиск по ФИО или должности" }).fill("соколова");
     await head.getByRole("button", { name: /Соколова Анна/ }).click();
@@ -207,7 +234,8 @@ async function run(browser) {
     await head.goForward();
     await waitScope(head, nursing);
     await head.waitForFunction(() => document.documentElement.classList.contains("dark"));
-    await setGrant(manager, grant, false);
+    await revokeHead();
+    revoked = true;
     assert.equal((await rpc(head, "PayrollAnalyticsFetch", { ...request, person: card.searchParams.get("person") })).data.code, "permission_denied");
     await head.goBack();
     await text(head, "Сводка недоступна");
@@ -218,7 +246,7 @@ async function run(browser) {
     assert.ok(log.data.entries.some((row) => row.action === "payroll_person" && row.period === "2026-11" && row.unit === nursing));
     console.log("access manager, staff, monitor, auditor and admin / permission, detail, theme, focus and audit");
   } finally {
-    if (await grant.isChecked().catch(() => false)) await setGrant(manager, grant, false);
+    if (!revoked) await revokeHead();
   }
 }
 

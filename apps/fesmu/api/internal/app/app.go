@@ -334,7 +334,7 @@ func New(
 		cfg.GRPC.AllowedOrigins,
 		cfg.GRPC.Port,
 		debtorModule,
-		salaria.NewLocal(cfg.Env, cfg.SalariaDSN, authInterceptor),
+		salaria.NewLocal(cfg.Env, cfg.SalariaDSN, cfg.Packages.MDM, authInterceptor),
 		purchaseModule,
 		purchaseV3Module,
 		libraryModule,

@@ -11,6 +11,7 @@ import (
 	"connectrpc.com/connect"
 	"dvgmu/api/internal/auth"
 	pb "fesmu/contract/fesmu/salaria/v1"
+	en "fesmu/contract/mdm/enum"
 	"github.com/google/uuid"
 )
 
@@ -33,13 +34,14 @@ func servePayroll[T any](ctx context.Context, m *Module, change bool, run func(r
 	if err != nil || actor == uuid.Nil || (!admin && !slices.Contains(u.Roles, auth.RoleStaff)) {
 		return nil, connect.NewError(connect.CodePermissionDenied, denied)
 	}
-	return transact(ctx, m, actor.String(), func(r request, out *T) error {
-		lock := "SELECT pg_advisory_xact_lock_shared($1)"
-		if change {
-			lock = "SELECT pg_advisory_xact_lock($1)"
-		}
-		if _, err := r.tx.ExecContext(r.ctx, lock, payrollAccessLock); err != nil {
+	return transact(ctx, m, actor.String(), change, func(r request, out *T) error {
+		roles, err := r.activeRoles(r.actor)
+		if err != nil {
 			return err
+		}
+		admin = admin && slices.Contains(roles, en.UserRole_USER_ROLE_ADMIN)
+		if !admin && !(slices.Contains(u.Roles, auth.RoleStaff) && slices.Contains(roles, en.UserRole_USER_ROLE_STAFF)) {
+			return denied
 		}
 		var profileExists bool
 		if err := r.tx.QueryRowContext(r.ctx, "SELECT EXISTS(SELECT 1 FROM profiles WHERE id=$1)", r.actor).Scan(&profileExists); err != nil {
@@ -63,7 +65,7 @@ func (r request) canManagePayroll(admin bool) (bool, error) {
 
 func (r request) hasPayrollGrant(permission pb.PayrollPermission, unit string) (bool, error) {
 	var allowed bool
-	err := r.tx.QueryRowContext(r.ctx, `SELECT EXISTS(SELECT 1 FROM payroll_analytics_grants
+	err := r.tx.QueryRowContext(r.ctx, `SELECT EXISTS(SELECT 1 FROM effective_payroll_analytics_grants
  WHERE actor=$1 AND permission=$2 AND unit IS NOT DISTINCT FROM NULLIF($3,''))`, r.actor, permission, unit).Scan(&allowed)
 	return allowed, err
 }
@@ -94,8 +96,12 @@ func (g payrollGrant) message() *pb.PayrollGrant {
 	return &pb.PayrollGrant{Permission: g.Permission, UnitId: g.Unit}
 }
 
-func (r request) payrollGrants(actor string) ([]payrollGrant, error) {
-	rows, err := r.tx.QueryContext(r.ctx, `SELECT permission,coalesce(unit,'') FROM payroll_analytics_grants
+func (r request) payrollGrants(actor string, effective bool) ([]payrollGrant, error) {
+	source := "payroll_analytics_grants"
+	if effective {
+		source = "effective_payroll_analytics_grants"
+	}
+	rows, err := r.tx.QueryContext(r.ctx, `SELECT permission,coalesce(unit,'') FROM `+source+`
  WHERE actor=$1 AND (unit IS NULL OR unit IN (SELECT id FROM units WHERE NOT example_only))
  ORDER BY permission,unit COLLATE "C"`, actor)
 	if err != nil {
@@ -115,12 +121,13 @@ func (r request) payrollGrants(actor string) ([]payrollGrant, error) {
 
 func (m *Module) PayrollAccessFetch(ctx context.Context, _ *connect.Request[pb.Empty]) (*connect.Response[pb.PayrollAccessResponse], error) {
 	return servePayroll(ctx, m, false, func(r request, admin bool, out *pb.PayrollAccessResponse) error {
-		var err error
-		out.CanManage, err = r.canManagePayroll(admin)
+		scopes, err := r.managementScopes(admin)
 		if err != nil {
 			return err
 		}
-		grants, err := r.payrollGrants(r.actor)
+		out.CanManage = len(scopes) > 0
+		out.ManagementScopes = scopes
+		grants, err := r.payrollGrants(r.actor, true)
 		if err != nil {
 			return err
 		}
@@ -226,16 +233,28 @@ func validatePayrollGrants(grants []*pb.PayrollGrant, units []*pb.PayrollUnit) (
 	return requested, nil
 }
 
-func (r request) replacePayrollGrants(out *pb.PayrollProfileAccess, before, after []payrollGrant) error {
-	if _, err := r.tx.ExecContext(r.ctx, `DELETE FROM payroll_analytics_grants WHERE actor=$1
- AND (unit IS NULL OR unit IN (SELECT id FROM units WHERE NOT example_only))`, out.ProfileId); err != nil {
-		return err
-	}
+func (r request) revokePayrollGrants(out *pb.PayrollProfileAccess, before, after []payrollGrant) error {
+	// Legacy clients may revoke individual grants, never create or renew them.
 	for _, grant := range after {
-		if _, err := r.tx.ExecContext(r.ctx, `INSERT INTO payroll_analytics_grants(actor,permission,unit)
- VALUES ($1,$2,NULLIF($3,''))`, out.ProfileId, grant.Permission, grant.Unit); err != nil {
+		if !slices.Contains(before, grant) {
+			return denied
+		}
+	}
+	for _, grant := range before {
+		if slices.Contains(after, grant) {
+			continue
+		}
+		if _, err := r.tx.ExecContext(r.ctx, `DELETE FROM payroll_analytics_grants
+ WHERE actor=$1 AND permission=$2 AND unit IS NOT DISTINCT FROM NULLIF($3,'')`, out.ProfileId, grant.Permission, grant.Unit); err != nil {
 			return err
 		}
+	}
+	updated, err := r.tx.ExecContext(r.ctx, `UPDATE protected_access_scopes SET revision=revision+1 WHERE scope='analytics'`)
+	if err != nil {
+		return err
+	}
+	if n, err := updated.RowsAffected(); err != nil || n != 1 {
+		return unavailable
 	}
 	previous, err := json.Marshal(before)
 	if err != nil {
@@ -286,12 +305,18 @@ func (m *Module) PayrollPermissionsSet(ctx context.Context, in *connect.Request[
 		if err != nil {
 			return err
 		}
-		before, err := r.payrollGrants(out.ProfileId)
+		before, err := r.payrollGrants(out.ProfileId, false)
 		if err != nil {
 			return err
 		}
 		if !slices.Equal(before, after) {
-			if err := r.replacePayrollGrants(out, before, after); err != nil {
+			if err := r.revokePayrollGrants(out, before, after); err != nil {
+				return err
+			}
+			if _, err := r.tx.ExecContext(r.ctx, `INSERT INTO protected_access_events(scope,actor,action,reason,group_name,before_group,after_group)
+ SELECT 'analytics',actor,'revoked','Отзыв через PayrollPermissionsSet','Личное назначение',
+ jsonb_build_object('actor',subject,'rights',before_grants),jsonb_build_object('actor',subject,'rights',after_grants)
+ FROM payroll_access_changes WHERE seq=$1`, out.Revision); err != nil {
 				return err
 			}
 		}

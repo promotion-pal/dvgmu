@@ -13,14 +13,22 @@ import (
 	"dvgmu/api/internal/auth"
 	pb "fesmu/contract/fesmu/salaria/v1"
 	rpc "fesmu/contract/fesmu/salaria/v1/salariav1connect"
+	en "fesmu/contract/mdm/enum"
+	mdm "fesmu/contract/mdm/service"
+	mc "fesmu/contract/mdm/service/serviceconnect"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"google.golang.org/protobuf/proto"
 )
 
-type Module struct{ db *sql.DB }
+type userLookup func(context.Context, *connect.Request[mdm.UserFetchByUUIDRequest]) (*connect.Response[mdm.UserFetchByUUIDResponse], error)
 
-func NewLocal(env, dsn string, guard *auth.Interceptor) *Module {
-	if env != "local" || dsn == "" || guard == nil {
+type Module struct {
+	db     *sql.DB
+	lookup userLookup
+}
+
+func NewLocal(env, dsn, mdmURL string, guard *auth.Interceptor) *Module {
+	if env != "local" || dsn == "" || mdmURL == "" || guard == nil {
 		return nil
 	}
 	guard.Access[rpc.SalariaServiceName] = []string{auth.RoleStaff, auth.RoleAdmin}
@@ -29,7 +37,8 @@ func NewLocal(env, dsn string, guard *auth.Interceptor) *Module {
 		return &Module{}
 	}
 	db.SetMaxOpenConns(8)
-	return &Module{db: db}
+	client := mc.NewUserServiceClient(&http.Client{Timeout: 3 * time.Second}, mdmURL)
+	return &Module{db: db, lookup: client.UserFetchByUUID}
 }
 
 func (m *Module) Mount(mux *http.ServeMux, opts ...connect.HandlerOption) []string {
@@ -52,6 +61,36 @@ type request struct {
 	tx             *sql.Tx
 	actor          string
 	monitor, audit bool
+	lookup         userLookup
+}
+
+func (r request) activeRoles(id string) ([]en.UserRole, error) {
+	if r.lookup == nil {
+		return nil, unavailable
+	}
+	response, err := r.lookup(r.ctx, connect.NewRequest(&mdm.UserFetchByUUIDRequest{Uuid: id}))
+	if connect.CodeOf(err) == connect.CodeNotFound {
+		return nil, denied
+	}
+	if err != nil || response == nil || response.Msg == nil {
+		return nil, unavailable
+	}
+	user := response.Msg.GetUser()
+	if user.GetUuid() != id || user.GetStatus() != en.UserStatus_USER_STATUS_ACTIVE {
+		return nil, denied
+	}
+	return user.GetRoles(), nil
+}
+
+func (r request) requireAdmin(id string) error {
+	roles, err := r.activeRoles(id)
+	if err != nil {
+		return err
+	}
+	if !slices.Contains(roles, en.UserRole_USER_ROLE_ADMIN) {
+		return denied
+	}
+	return nil
 }
 
 func serve[T any](ctx context.Context, m *Module, read func(request, *T) error) (*connect.Response[T], error) {
@@ -59,9 +98,16 @@ func serve[T any](ctx context.Context, m *Module, read func(request, *T) error) 
 	if !ok || u == nil || !slices.Contains(u.Roles, auth.RoleStaff) {
 		return nil, connect.NewError(connect.CodePermissionDenied, denied)
 	}
-	return transact(ctx, m, u.UUID, func(r request, out *T) error {
-		err := r.tx.QueryRowContext(r.ctx, `SELECT EXISTS(SELECT 1 FROM grants WHERE actor=p.id AND permission='monitor'),
- EXISTS(SELECT 1 FROM grants WHERE actor=p.id AND permission='audit') FROM profiles p WHERE p.id=$1`, r.actor).Scan(&r.monitor, &r.audit)
+	return transact(ctx, m, u.UUID, false, func(r request, out *T) error {
+		roles, err := r.activeRoles(r.actor)
+		if err != nil {
+			return err
+		}
+		if !slices.Contains(roles, en.UserRole_USER_ROLE_STAFF) {
+			return denied
+		}
+		err = r.tx.QueryRowContext(r.ctx, `SELECT EXISTS(SELECT 1 FROM effective_grants WHERE actor=p.id AND permission='monitor'),
+ EXISTS(SELECT 1 FROM effective_grants WHERE actor=p.id AND permission='audit') FROM profiles p WHERE p.id=$1`, r.actor).Scan(&r.monitor, &r.audit)
 		if err == sql.ErrNoRows {
 			return denied
 		}
@@ -74,14 +120,14 @@ func serve[T any](ctx context.Context, m *Module, read func(request, *T) error) 
 
 // A failed audit insert or commit must never return financial data.
 // No provider payloads, SQL errors or names are sent to technical logs.
-func transact[T any](ctx context.Context, m *Module, actor string, run func(request, *T) error) (*connect.Response[T], error) {
+func transact[T any](ctx context.Context, m *Module, actor string, changeAccess bool, run func(request, *T) error) (*connect.Response[T], error) {
 	failure := connect.NewError(connect.CodeUnavailable, unavailable)
 	if m.db == nil {
 		return nil, failure
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	tx, err := m.db.BeginTx(ctx, nil)
+	tx, err := m.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
 		return nil, failure
 	}
@@ -89,7 +135,14 @@ func transact[T any](ctx context.Context, m *Module, actor string, run func(requ
 	if _, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock_shared($1)", exchangeLock); err != nil {
 		return nil, failure
 	}
-	r := request{ctx: ctx, tx: tx, actor: actor}
+	lock := "SELECT pg_advisory_xact_lock_shared($1)"
+	if changeAccess {
+		lock = "SELECT pg_advisory_xact_lock($1)"
+	}
+	if _, err = tx.ExecContext(ctx, lock, payrollAccessLock); err != nil {
+		return nil, failure
+	}
+	r := request{ctx: ctx, tx: tx, actor: actor, lookup: m.lookup}
 	out := new(T)
 	err = run(r, out)
 	switch err {

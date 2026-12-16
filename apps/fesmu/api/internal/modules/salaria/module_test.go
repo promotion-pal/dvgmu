@@ -15,15 +15,32 @@ import (
 	"dvgmu/api/internal/auth"
 	pb "fesmu/contract/fesmu/salaria/v1"
 	"fesmu/contract/fesmu/salaria/v1/salariav1connect"
+	entity "fesmu/contract/mdm/entity"
+	en "fesmu/contract/mdm/enum"
+	mdm "fesmu/contract/mdm/service"
 	"google.golang.org/protobuf/proto"
 )
 
 func TestGate(t *testing.T) {
-	for _, m := range []*Module{NewLocal("prod", "test", &auth.Interceptor{}), NewLocal("local", "", &auth.Interceptor{}), NewLocal("local", "test", nil)} {
+	for _, m := range []*Module{NewLocal("prod", "test", "mdm", &auth.Interceptor{}),
+		NewLocal("local", "", "mdm", &auth.Interceptor{}),
+		NewLocal("local", "test", "", &auth.Interceptor{}),
+		NewLocal("local", "test", "mdm", nil)} {
 		if len(m.Mount(http.NewServeMux())) != 0 {
 			t.Fatal("unexpected registration")
 		}
 	}
+}
+
+func testModule(db *sql.DB) *Module {
+	return &Module{db: db, lookup: func(_ context.Context, req *connect.Request[mdm.UserFetchByUUIDRequest]) (*connect.Response[mdm.UserFetchByUUIDResponse], error) {
+		id := req.Msg.Uuid
+		role := en.UserRole_USER_ROLE_STAFF
+		if id == "00000000-0000-4000-8000-000000000005" || id == "00000000-0000-4000-8000-000000000006" {
+			role = en.UserRole_USER_ROLE_ADMIN
+		}
+		return connect.NewResponse(&mdm.UserFetchByUUIDResponse{User: &entity.User{Uuid: id, Roles: []en.UserRole{role}, Status: en.UserStatus_USER_STATUS_ACTIVE}}), nil
+	}}
 }
 
 func profile(i int) context.Context {
@@ -63,7 +80,7 @@ func database(t *testing.T) *sql.DB {
 	for _, file := range []string{
 		"migrations/001.sql", "../../../../../../dev/salaria/seed.sql", "migrations/002.sql",
 		"migrations/003.sql", "migrations/004.sql", "../../../../../../dev/salaria/payroll-access.sql", "migrations/005.sql",
-		"migrations/006.sql", "migrations/007.sql", "migrations/008.sql", "migrations/009.sql", "migrations/010.sql",
+		"migrations/006.sql", "migrations/007.sql", "migrations/008.sql", "migrations/009.sql", "migrations/010.sql", "migrations/011.sql",
 	} {
 		data, err := os.ReadFile(file)
 		if err != nil {
@@ -95,7 +112,7 @@ func code(t *testing.T, err error, want connect.Code) {
 }
 func TestOwnershipAndRevisions(t *testing.T) {
 	db := database(t)
-	m := &Module{db}
+	m := testModule(db)
 	a, b := publish("A", 1, 4000000), publish("B", 1, 2000000)
 	b.Assignment = "second"
 	b.Unit = "it"
@@ -230,7 +247,7 @@ func TestOwnershipAndRevisions(t *testing.T) {
 
 func TestExchangeAndStatus(t *testing.T) {
 	db := database(t)
-	m := &Module{db}
+	m := testModule(db)
 	for _, tc := range []struct {
 		person, result string
 		approved       bool
@@ -298,7 +315,7 @@ func TestExchangeAndStatus(t *testing.T) {
 
 func TestHistoryPagingAndPermissions(t *testing.T) {
 	db := database(t)
-	m := &Module{db}
+	m := testModule(db)
 	ctx := profile(1)
 	if _, err := m.Overview(context.Background(), nil); err == nil {
 		t.Fatal("anonymous overview")
@@ -352,5 +369,104 @@ func TestHistoryPagingAndPermissions(t *testing.T) {
 	}
 	if len(seen) != pageSize+1 {
 		t.Fatal("audit pages incomplete")
+	}
+}
+
+func TestPermissionChangesExcludeReads(t *testing.T) {
+	m := testModule(database(t))
+	check := func(r request, mode string) error {
+		var locked bool
+		err := r.tx.QueryRowContext(r.ctx, `SELECT EXISTS(
+ SELECT 1 FROM pg_locks WHERE locktype='advisory' AND pid=pg_backend_pid()
+ AND classid=0 AND objid=$1 AND objsubid=1 AND mode=$2 AND granted)`, payrollAccessLock, mode).Scan(&locked)
+		if err == nil && !locked {
+			t.Errorf("missing %s on payroll access", mode)
+		}
+		return err
+	}
+	if _, err := serve(profile(3), m, func(r request, _ *pb.Empty) error {
+		return check(r, "ShareLock")
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for change, mode := range map[bool]string{false: "ShareLock", true: "ExclusiveLock"} {
+		if _, err := servePayroll(profile(6), m, change, func(r request, _ bool, _ *pb.Empty) error {
+			return check(r, mode)
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestLiveMDMIdentityRequired(t *testing.T) {
+	db := database(t)
+	m := testModule(db)
+	empty := connect.NewRequest(&pb.Empty{})
+	actor := profile(3)
+	original := m.lookup
+	for _, test := range []struct {
+		name   string
+		mutate func(*entity.User)
+	}{
+		{"inactive", func(u *entity.User) { u.Status = en.UserStatus_USER_STATUS_INACTIVE }},
+		{"another profile", func(u *entity.User) { u.Uuid = "00000000-0000-4000-8000-000000000001" }},
+		{"no staff role", func(u *entity.User) { u.Roles = []en.UserRole{en.UserRole_USER_ROLE_STUDENT} }},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			m.lookup = func(ctx context.Context, req *connect.Request[mdm.UserFetchByUUIDRequest]) (*connect.Response[mdm.UserFetchByUUIDResponse], error) {
+				res, err := original(ctx, req)
+				test.mutate(res.Msg.User)
+				return res, err
+			}
+			_, err := m.Overview(actor, empty)
+			code(t, err, connect.CodePermissionDenied)
+			_, err = m.PayrollAccessFetch(actor, empty)
+			code(t, err, connect.CodePermissionDenied)
+		})
+	}
+	m.lookup = func(context.Context, *connect.Request[mdm.UserFetchByUUIDRequest]) (*connect.Response[mdm.UserFetchByUUIDResponse], error) {
+		return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("private MDM failure"))
+	}
+	result, err := m.Overview(actor, empty)
+	code(t, err, connect.CodeUnavailable)
+	if result != nil || err.Error() != "unavailable: service unavailable" {
+		t.Fatal("MDM failure exposed a result or internal error")
+	}
+	_, err = m.PayrollPermissionsFetch(profile(6), empty)
+	code(t, err, connect.CodeUnavailable)
+}
+
+func TestReviewChecksCurrentAuthorRole(t *testing.T) {
+	db := database(t)
+	m := testModule(db)
+	if _, err := db.Exec("INSERT INTO protected_access_reviewers VALUES ('00000000-0000-4000-8000-000000000002','analytics')"); err != nil {
+		t.Fatal(err)
+	}
+	_, err := m.ProtectedAccessSave(profile(6), connect.NewRequest(&pb.ProtectedChange{
+		Scope: "analytics", Reason: "test", ExpectedRevision: proto.Int64(0),
+		Group: &pb.ProtectedGroup{Name: "Summary", Members: []string{"00000000-0000-4000-8000-000000000001"}, Rights: []*pb.ProtectedRight{{Permission: "university_summary"}}},
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var key string
+	if err := db.QueryRow("SELECT id FROM protected_access_proposals").Scan(&key); err != nil {
+		t.Fatal(err)
+	}
+	original := m.lookup
+	m.lookup = func(ctx context.Context, req *connect.Request[mdm.UserFetchByUUIDRequest]) (*connect.Response[mdm.UserFetchByUUIDResponse], error) {
+		res, err := original(ctx, req)
+		if req.Msg.Uuid == "00000000-0000-4000-8000-000000000006" {
+			res.Msg.User.Roles = []en.UserRole{en.UserRole_USER_ROLE_STAFF}
+		}
+		return res, err
+	}
+	_, err = m.ProtectedAccessDecide(profile(2), connect.NewRequest(&pb.ProtectedDecision{Scope: "analytics", Id: key, Approve: true}))
+	code(t, err, connect.CodePermissionDenied)
+	_, err = m.PayrollPermissionsFetch(profile(6), connect.NewRequest(&pb.Empty{}))
+	code(t, err, connect.CodePermissionDenied)
+	var pending bool
+	if err := db.QueryRow("SELECT approved IS NULL FROM protected_access_proposals WHERE id=$1", key).Scan(&pending); err != nil || !pending {
+		t.Fatal("approval persisted after author lost admin role", err)
 	}
 }

@@ -32,7 +32,7 @@ func verified(t *testing.T, db *sql.DB, e Event, file string) Event {
 
 func TestPDFBoundToCurrentSnapshot(t *testing.T) {
 	db := database(t)
-	m := &Module{db}
+	m := testModule(db)
 	a := verified(t, db, publish("A", 1, 3220000), "%PDF-first")
 	b := verified(t, db, publish("A", 2, 3481000), "%PDF-second")
 	accept(t, db, a, "published")
@@ -77,13 +77,8 @@ func TestPDFBoundToCurrentSnapshot(t *testing.T) {
 
 func TestApprovedReplacementsClassifyCorrections(t *testing.T) {
 	db := database(t)
-	m := &Module{db}
-	if _, err := m.PayrollPermissionsSet(profile(6), connect.NewRequest(&pb.PayrollPermissionsSetRequest{
-		ProfileId: "00000000-0000-4000-8000-000000000008", ExpectedRevision: proto.Int64(0),
-		Grants: []*pb.PayrollGrant{{Permission: unitSummary, UnitId: "nursing"}, {Permission: unitDetail, UnitId: "nursing"}},
-	})); err != nil {
-		t.Fatal(err)
-	}
+	m := testModule(db)
+	seedHeadDetail(t, db)
 	const period = "2026-10"
 	check := func(version uint32, corrected, paidInFull bool) {
 		t.Helper()
@@ -208,7 +203,7 @@ func TestStatusesBelongToAppointments(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := &Module{db}
+	m := testModule(db)
 	statuses := func() []*pb.Status {
 		t.Helper()
 		res, err := m.Month(profile(1), connect.NewRequest(&pb.MonthRequest{Period: "2026-11"}))
@@ -246,7 +241,7 @@ func TestStatusesBelongToAppointments(t *testing.T) {
 
 func TestInvalidPeriodInExchangeHistory(t *testing.T) {
 	db := database(t)
-	m := &Module{db}
+	m := testModule(db)
 	bad := publish("bad", 1, 100)
 	bad.Document.Period = "2026-13"
 	accept(t, db, bad, "invalid_period")

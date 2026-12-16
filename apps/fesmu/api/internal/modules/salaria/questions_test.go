@@ -11,7 +11,7 @@ import (
 
 func TestPayslipQuestions(t *testing.T) {
 	db := database(t)
-	m := &Module{db}
+	m := testModule(db)
 	if _, err := db.Exec(`INSERT INTO grants VALUES
  ('00000000-0000-4000-8000-000000000003','payslip_question','nursing'),
  ('00000000-0000-4000-8000-000000000009','payslip_question','it')`); err != nil {

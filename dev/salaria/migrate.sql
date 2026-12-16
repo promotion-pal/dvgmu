@@ -96,4 +96,17 @@ FROM (VALUES ('local-payroll-111','aup'),('local-payroll-112','aup'),
 JOIN mappings m ON m.person=f.person AND m.assignment='main'
 JOIN new_fixture_profiles n ON n.id=m.owner
 CROSS JOIN generate_series(date '2026-01-01', date '2026-12-01', interval '1 month') month;
+SELECT to_regclass('protected_access_scopes') IS NULL AS needs_protected_access \gset
+\if :needs_protected_access
+\i /fixtures/011.sql
+GRANT SELECT ON protected_access_reviewers,protected_access_scopes,protected_access_managers,protected_access_groups,
+    protected_access_members,protected_access_rights,protected_access_proposals,protected_access_events,
+    effective_grants,effective_payroll_analytics_grants TO salaria_reader;
+GRANT UPDATE(revision) ON protected_access_scopes TO salaria_reader;
+GRANT INSERT,DELETE ON protected_access_groups,protected_access_members,protected_access_rights TO salaria_reader;
+GRANT INSERT ON protected_access_proposals,protected_access_events TO salaria_reader;
+GRANT UPDATE(decided_by,approved) ON protected_access_proposals TO salaria_reader;
+REVOKE INSERT ON payroll_analytics_grants FROM salaria_reader;
+GRANT DELETE ON grants TO salaria_reader;
+\endif
 COMMIT;

@@ -26,7 +26,7 @@ func (m *Module) Monitor(ctx context.Context, in *connect.Request[pb.LogRequest]
 		err := r.rows(`SELECT u.name,
  max(recorded) FILTER(WHERE result IN ('published','corrected','revoked','ok','pending','awaiting')),
  max(recorded) FILTER(WHERE result IN ('unmatched','ambiguous','conflict','delayed','invalid','invalid_period','pdf_mismatch','pdf_missing','key_reused'))
- FROM grants g JOIN units u ON u.id=g.unit LEFT JOIN exchange e ON e.unit=u.id
+ FROM effective_grants g JOIN units u ON u.id=g.unit LEFT JOIN exchange e ON e.unit=u.id
  WHERE g.actor=$1 AND permission='monitor' GROUP BY u.id ORDER BY u.id`, func(rows *sql.Rows) error {
 			s := new(pb.UnitState)
 			var success, failure sql.NullTime
@@ -43,7 +43,7 @@ func (m *Module) Monitor(ctx context.Context, in *connect.Request[pb.LogRequest]
 		}
 		var last int64
 		return r.rows(`SELECT seq,recorded,u.name,period,doc,version,coalesce(p.name,''),result,event,expected
- FROM exchange e JOIN grants g ON e.unit=g.unit JOIN units u ON u.id=e.unit LEFT JOIN profiles p ON owner=p.id
+ FROM exchange e JOIN effective_grants g ON e.unit=g.unit JOIN units u ON u.id=e.unit LEFT JOIN profiles p ON owner=p.id
  WHERE g.actor=$1 AND g.permission='monitor' AND ($2::bigint=0 OR seq<$2) ORDER BY seq DESC LIMIT $3`, func(rows *sql.Rows) error {
 			if len(out.Events) == pageSize {
 				out.Next = last
@@ -74,7 +74,7 @@ func (m *Module) Audit(ctx context.Context, in *connect.Request[pb.LogRequest]) 
    UNION ALL
    SELECT e.seq,e.recorded,e.actor,d.document->>'name',e.action,e.period,e.doc,e.version,e.unit
    FROM payroll_example_audit e JOIN payroll_example_documents d USING (scenario,period,unit,doc)
- ) e JOIN grants g ON e.unit=g.unit JOIN units u ON u.id=e.unit JOIN profiles a ON e.actor=a.id
+ ) e JOIN effective_grants g ON e.unit=g.unit JOIN units u ON u.id=e.unit JOIN profiles a ON e.actor=a.id
  WHERE g.actor=$1 AND g.permission='audit' AND ($2::bigint=0 OR e.seq<$2) ORDER BY e.seq DESC LIMIT $3`, func(rows *sql.Rows) error {
 			if len(out.Entries) == pageSize {
 				out.Next = last

@@ -15,12 +15,12 @@ export function payrollDenied(error: unknown) {
   return code === Code.PermissionDenied || code === Code.Unauthenticated;
 }
 
-export function usePayrollRequest<T>(load: (signal: AbortSignal) => Promise<T>): RequestState<T> {
-  const [result, setResult] = useState<{ load: typeof load; state: RequestState<T> }>();
+export function usePayrollRequest<T>(load: (signal: AbortSignal) => Promise<T>, generation = 0): RequestState<T> {
+  const [result, setResult] = useState<{ load: typeof load; generation: number; state: RequestState<T> }>();
   useEffect(() => {
     const controller = new AbortController();
     const finish = (state: RequestState<T>) => {
-      if (!controller.signal.aborted) setResult({ load, state });
+      if (!controller.signal.aborted) setResult({ load, generation, state });
     };
     load(controller.signal).then(
       (data) => finish({ status: "ready", data }),
@@ -29,6 +29,6 @@ export function usePayrollRequest<T>(load: (signal: AbortSignal) => Promise<T>):
       }),
     );
     return () => controller.abort();
-  }, [load]);
-  return result?.load === load ? result.state : { status: "loading" };
+  }, [load, generation]);
+  return result?.load === load && result.generation === generation ? result.state : { status: "loading" };
 }

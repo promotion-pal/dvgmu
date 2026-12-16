@@ -153,7 +153,7 @@ func (r request) exampleMonths(scenario, unit string, end int) ([]exampleMonth, 
 func (r request) payrollSummaryScopes(unit string, includeExample bool) ([]*pb.PayrollUnit, error) {
 	var units []*pb.PayrollUnit
 	err := r.rows(`SELECT u.id,u.name FROM units u
- JOIN payroll_analytics_grants g ON g.actor=$1 AND g.unit=u.id AND g.permission=$3
+ JOIN effective_payroll_analytics_grants g ON g.actor=$1 AND g.unit=u.id AND g.permission=$3
  WHERE ($2='' OR u.id=$2) AND ($4 OR NOT u.example_only) ORDER BY u.id`, func(rows *sql.Rows) error {
 		u := new(pb.PayrollUnit)
 		if err := rows.Scan(&u.Id, &u.Name); err != nil {

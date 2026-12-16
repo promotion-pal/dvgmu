@@ -3,6 +3,9 @@ syntax = "proto3";
 package contract.fesmu.salaria.v1;
 
 service SalariaService {
+  rpc ProtectedAccessFetch(ProtectedScope) returns (ProtectedAccess);
+  rpc ProtectedAccessSave(ProtectedChange) returns (ProtectedResult);
+  rpc ProtectedAccessDecide(ProtectedDecision) returns (ProtectedResult);
   rpc Overview(Empty) returns (OverviewResponse);
   rpc Month(MonthRequest) returns (MonthResponse);
   rpc Download(DownloadRequest) returns (DownloadResponse);
@@ -156,6 +159,7 @@ message PayrollUnit {
 message PayrollAccessResponse {
   repeated PayrollGrant grants = 1;
   bool can_manage = 2;
+  repeated string management_scopes = 4;
   repeated PayrollUnit units = 3;
 }
 
@@ -319,3 +323,53 @@ message PayrollCategorySummary {
   string code = 1;
   PayrollSummaryResponse summary = 2;
 }
+
+message ProtectedScope { string scope = 1; }
+message ProtectedRight {
+  string permission = 1;
+  string unit_id = 2;
+}
+message ProtectedGroup {
+  string id = 1;
+  string name = 2;
+  repeated string members = 3;
+  repeated ProtectedRight rights = 4;
+  string expires_at = 5;
+  bool individual = 6;
+  string reason = 7;
+}
+message ProtectedChange {
+  string scope = 1;
+  ProtectedGroup group = 2;
+  optional int64 expected_revision = 3;
+  string reason = 4;
+}
+message ProtectedProposal {
+  string id = 1;
+  ProtectedChange change = 2;
+  string author = 3;
+  string created_at = 4;
+}
+message ProtectedDecision {
+  string id = 1;
+  bool approve = 2;
+  string scope = 3;
+}
+message ProtectedEvent {
+  string actor = 1;
+  string action = 2;
+  string recorded = 3;
+  string reason = 4;
+  string group_name = 5;
+}
+message ProtectedAccess {
+  string actor_id = 1;
+  int64 revision = 2;
+  repeated PayrollProfileAccess profiles = 3;
+  repeated PayrollUnit units = 4;
+  repeated ProtectedGroup groups = 5;
+  repeated ProtectedProposal pending = 6;
+  repeated ProtectedEvent history = 7;
+  bool review_only = 8;
+}
+message ProtectedResult { bool pending = 1; }
