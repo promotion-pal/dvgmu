@@ -64,11 +64,11 @@ func New(
 	activationService := service.NewActivationService(log, userStorage, storage.ActivationStorageNew(db))
 	groups := storage.UserPermissionGroupStorageNew(db)
 	accessService := service.NewUserPermissionGroupService(log, userStorage, groups)
-	userHandler := grpc.UserNewController(userService, activationService, accessService)
+	userHandler := grpc.UserNewController(userService, activationService, accessService, cfg.InternalToken)
 	directoryHandler := grpc.UserDirectoryNewController(service.NewUserDirectoryService(storage.UserDirectoryStorageNew(db)))
 	userLinkHandler := grpc.UserLinkNewController(userService, activationService, cfg.InternalToken)
 	if cfg.InternalToken == "" {
-		log.Warn("MDM_INTERNAL_TOKEN is empty — UserLinkService rejects every request")
+		log.Warn("MDM_INTERNAL_TOKEN is empty — UserLinkService and permission exception RPCs unavailable")
 	}
 
 	grpcApp := grpcapp.New(

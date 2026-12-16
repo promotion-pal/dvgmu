@@ -1,19 +1,35 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { groupSearchText } from "@/widgets/user-permission-group-admin";
 import { CommonWrapper } from "@/shared/components/wrapper";
 import { CommonPagination, CommonSearchInput, usePagination } from "@/shared/components/filter";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { BulkBar, IssuedCodeDialog, ROLES, ROLE_LABEL, RoleUserTable, formatUserFullName, useRoleAdmin } from "@/widgets/role-admin";
+import {
+    BulkBar, IssuedCodeDialog, PortalAccessDialog, ROLES, ROLE_LABEL, RoleUserTable,
+    exceptionActive, formatUserFullName, portalPermissions, useRoleAdmin,
+} from "@/widgets/role-admin";
 
 const ALL = "all";
 const NO_ROLE = "none";
 const NO_GROUP = "none";
+const EXCEPTIONS = "exceptions";
 
 export function RoleAdmin() {
     const admin = useRoleAdmin();
-    const { fetch, users, selected } = admin;
+    const { fetch, users, selected, groups, groupIdsForUser, exceptions } = admin;
+    const [accessId, setAccessId] = useState<bigint>();
+    const accessUser = users.list.find((user) => user.id === accessId);
     const [search, setSearch] = useState("");
     const [roleFilter, setRoleFilter] = useState<string>(ALL);
-    const [groupFilter, setGroupFilter] = useState<string>(ALL);
+    const [params, setParams] = useSearchParams();
+    const groupFilter = params.get("group") || ALL;
+    const setGroupFilter = (value: string) => {
+        const next = new URLSearchParams(params);
+        if (value === ALL) next.delete("group");
+        else next.set("group", value);
+        setParams(next, { replace: true });
+    };
 
     useEffect(() => {
         fetch();
@@ -23,17 +39,23 @@ export function RoleAdmin() {
     const query = search.trim().toLowerCase();
 
     const filteredUsers = useMemo(() => {
+        const matchingGroups = new Set(groups.filter((g) => groupSearchText(g).includes(query)).map((g) => g.id));
+        const codes = portalPermissions.filter(({ code, label }) => [code, label].some((s) => s.toLowerCase().includes(query)));
         return users.list.filter((user) => {
             if (roleFilter === NO_ROLE && user.roles.length > 0) return false;
             if (roleFilter !== ALL && roleFilter !== NO_ROLE && !user.roles.includes(Number(roleFilter))) return false;
-            const groupIds = admin.groupIdsForUser(user.id);
+            const groupIds = groupIdsForUser(user.id);
+            const direct = (exceptions.byUser.get(user.id) ?? []).filter((e) => exceptionActive(e, exceptions.now));
             if (groupFilter === NO_GROUP && groupIds.length > 0) return false;
-            if (groupFilter !== ALL && groupFilter !== NO_GROUP && !groupIds.some((id) => String(id) === groupFilter)) return false;
-            if (!query) return true;
+            if (groupFilter === EXCEPTIONS && !direct.length) return false;
+            if (![ALL, NO_GROUP, EXCEPTIONS].includes(groupFilter) && !groupIds.some((id) => String(id) === groupFilter)) return false;
+            if (!query || groupIds.some((id) => matchingGroups.has(id))) return true;
+            if (codes.length && user.roles.includes(UserRole.ADMIN)) return true;
+            if (direct.some((e) => codes.some(({ grants }) => grants.includes(e.permission)))) return true;
             return [formatUserFullName(user), user.email.split("@")[0], user.email]
                 .some((value) => value.toLowerCase().includes(query));
         });
-    }, [users.list, query, roleFilter, groupFilter, admin.groupIdsForUser]);
+    }, [users.list, query, roleFilter, groupFilter, groups, groupIdsForUser, exceptions.byUser, exceptions.now]);
 
     const usersPage = usePagination(filteredUsers, { resetKey: `${query}|${roleFilter}|${groupFilter}` });
     const allFoundSelected = filteredUsers.length > 0 && filteredUsers.every((user) => selected.has(user.id));
@@ -50,10 +72,10 @@ export function RoleAdmin() {
                             <CommonSearchInput
                                 value={search}
                                 onChange={setSearch}
-                                placeholder="Поиск по ФИО, логину или email"
+                                placeholder="ФИО, логин, email, группа или функция"
                             />
                             <Select value={roleFilter} onValueChange={setRoleFilter}>
-                                <SelectTrigger className="w-auto min-w-48">
+                                <SelectTrigger className="w-auto max-w-full min-w-48">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -65,12 +87,13 @@ export function RoleAdmin() {
                                 </SelectContent>
                             </Select>
                             <Select value={groupFilter} onValueChange={setGroupFilter}>
-                                <SelectTrigger className="w-auto min-w-48">
+                                <SelectTrigger className="w-auto max-w-full min-w-48">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value={ALL}>Любые доступы</SelectItem>
-                                    <SelectItem value={NO_GROUP}>Без доступа</SelectItem>
+                                    <SelectItem value={NO_GROUP}>Без групп прав</SelectItem>
+                                    <SelectItem value={EXCEPTIONS} disabled={exceptions.busy || exceptions.error}>С личными исключениями</SelectItem>
                                     {admin.groups.map((g) => (
                                         <SelectItem key={g.id.toString()} value={g.id.toString()}>{g.name}</SelectItem>
                                     ))}
@@ -82,6 +105,11 @@ export function RoleAdmin() {
             }}
         >
             <div className="flex flex-col gap-3">
+                {exceptions.error && (
+                    <p role="alert" className="text-sm text-destructive">
+                        Не удалось загрузить индивидуальные исключения. Поиск по функциям может быть неполным.
+                    </p>
+                )}
                 <BulkBar
                     groups={admin.groups}
                     selectedCount={selected.size}
@@ -103,11 +131,22 @@ export function RoleAdmin() {
                     onToggleRole={admin.toggleRole}
                     onToggleGroup={admin.toggleGroup}
                     onIssueCode={admin.issueCode}
-                    isLoading={users.loading}
-                    isError={users.error}
+                    onAccess={(user) => setAccessId(user.id)}
+                    exceptionCount={(id) => exceptions.byUser.get(id)?.filter((e) => exceptionActive(e, exceptions.now)).length ?? 0}
+                    isLoading={users.loading || (groupFilter === EXCEPTIONS && exceptions.busy)}
+                    isError={users.error || (groupFilter === EXCEPTIONS && exceptions.error)}
                     isEmpty={filteredUsers.length === 0}
                 />
                 <CommonPagination {...usersPage.paginationProps} />
+                {accessUser && (
+                    <PortalAccessDialog
+                        user={accessUser}
+                        users={users.list}
+                        groups={groups.filter((group) => groupIdsForUser(accessUser.id).includes(group.id))}
+                        exceptions={exceptions}
+                        onClose={() => setAccessId(undefined)}
+                    />
+                )}
                 <IssuedCodeDialog issued={admin.issued} onClose={admin.closeIssued} />
             </div>
         </CommonWrapper>

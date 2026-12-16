@@ -25,7 +25,7 @@ func (s *studentQueryStore) StudentFetch(_ context.Context, userID int64, book s
 
 func TestStudentFetchFilters(t *testing.T) {
 	store := &studentQueryStore{}
-	handler := UserNewController(service.NewUserService(slog.Default(), nil, nil, nil, nil, nil, store, nil), nil, nil)
+	handler := UserNewController(service.NewUserService(slog.Default(), nil, nil, nil, nil, nil, store, nil), nil, nil, "")
 	_, err := handler.StudentFetch(t.Context(), connect.NewRequest(&pb.StudentFetchRequest{UserId: 42, RecordBook: " 1126001 "}))
 	if err != nil || store.userID != 42 || store.book != "1126001" {
 		t.Fatalf("filtered query: %v, %v", store, err)

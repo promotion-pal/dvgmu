@@ -1,17 +1,42 @@
+import { useState } from "react";
 import { useFetchState } from "@/features/lib/fetch";
 import type { UserPermissionGroup } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { UserService } from "@fesmu/contract/mdm/service/user.service_pb";
 import { connectTransport } from "@/shared/config/api";
 import { ConnectError, createClient } from "@connectrpc/connect";
 import { toast } from "sonner";
-import { PermissionAction, PermissionSection, hasSingleSectionAction, perm, sectionToggleAction } from "@/shared/config/permissions";
-import type { PermissionSection as PermissionSectionType } from "@/shared/config/permissions";
+import {
+    PermissionAction, type PermissionSection, SECTIONS, hasSingleSectionAction, perm,
+    permsFor, sectionToggleAction, summarizePermissions,
+} from "@/shared/config/permissions";
 
 const userClient = createClient(UserService, connectTransport);
 
+export const sectionIsOpen = (codes: string[], section: PermissionSection) =>
+    permsFor(section).some((code) => codes.includes(code));
+
+const sectionCodes = SECTIONS.flatMap(({ key }) => [perm(key, PermissionAction.FETCH), perm(key, PermissionAction.POST)]);
+const effectiveCodes = (codes: string[]) => {
+    const active = codes.filter((code) => !sectionCodes.includes(code));
+    for (const { key } of SECTIONS) {
+        if (!sectionIsOpen(codes, key)) continue;
+        active.push(perm(key, sectionToggleAction(key)));
+        const post = perm(key, PermissionAction.POST);
+        if (!hasSingleSectionAction(key) && codes.includes(post)) active.push(post);
+    }
+    return active;
+};
+
+export const groupLabels = (codes: string[]) => summarizePermissions(effectiveCodes(codes));
+
+export const groupSearchText = (group: Pick<UserPermissionGroup, "name" | "description" | "permissions">) => {
+    const codes = effectiveCodes(group.permissions);
+    return [group.name, group.description, ...codes, ...codes.flatMap((code) => summarizePermissions([code]))].join(" ").toLowerCase();
+};
+
 /** Галочка «Просмотр»/«Изменение» раздела: изменение включает просмотр,
  *  снятый просмотр снимает и изменение. */
-const toggleSectionAction = (codes: string[], section: PermissionSectionType, action: PermissionAction, on: boolean) => {
+const toggleSectionAction = (codes: string[], section: PermissionSection, action: PermissionAction, on: boolean) => {
     if (hasSingleSectionAction(section)) return toggleSections(codes, [section], on);
     const fetch = perm(section, PermissionAction.FETCH);
     const post = perm(section, PermissionAction.POST);
@@ -22,13 +47,14 @@ const toggleSectionAction = (codes: string[], section: PermissionSectionType, ac
     } else {
         next.delete(post);
         if (action === PermissionAction.FETCH) next.delete(fetch);
+        else if (codes.includes(post)) next.add(fetch);
     }
     return [...next].sort();
 };
 
 /** Переключатель группы: включить — открыть все её разделы на просмотр,
  *  выключить — снять с них всё. */
-const toggleSections = (codes: string[], sections: PermissionSectionType[], on: boolean) => {
+const toggleSections = (codes: string[], sections: PermissionSection[], on: boolean) => {
     const next = new Set(codes);
     for (const section of sections) {
         if (!on || hasSingleSectionAction(section)) {
@@ -54,19 +80,24 @@ const toDraft = (g: UserPermissionGroup): UserPermissionGroupDraft => ({
     id: g.id,
     name: g.name,
     description: g.description,
-    // Migrate the legacy view-only hall bit away without silently granting
-    // moderation; halls.post is the sole permission for this section.
-    permissions: g.permissions.filter((permission) => permission !== perm(PermissionSection.HALLS, PermissionAction.FETCH)),
+    permissions: [...g.permissions],
 });
 
 const useUserPermissionGroups = () => {
     const state = useFetchState<UserPermissionGroup>();
+    const [counts, setCounts] = useState(new Map<bigint, number>());
 
     const fetch = async () => {
         state.setLoading(true);
         state.setError(false);
         try {
-            const response = await userClient.userPermissionGroupFetch({});
+            const [response, { assignments }] = await Promise.all([
+                userClient.userPermissionGroupFetch({}),
+                userClient.userPermissionGroupAssignmentsFetch({}),
+            ]);
+            const members = new Map<bigint, number>();
+            for (const { groupId } of assignments) members.set(groupId, (members.get(groupId) ?? 0) + 1);
+            setCounts(members);
             state.setList(response.groups);
         } catch (error) {
             console.error("Ошибка при получении наборов доступа:", error);
@@ -108,7 +139,7 @@ const useUserPermissionGroups = () => {
         }
     };
 
-    return { groups: state, fetch, save, remove };
+    return { groups: state, counts, fetch, save, remove };
 };
 
 export { emptyDraft, toDraft, toggleSectionAction, toggleSections, useUserPermissionGroups };

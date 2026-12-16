@@ -65,6 +65,15 @@ const (
 	// UserServiceUserPermissionsSetProcedure is the fully-qualified name of the UserService's
 	// UserPermissionsSet RPC.
 	UserServiceUserPermissionsSetProcedure = "/contract.service.UserService/UserPermissionsSet"
+	// UserServiceUserPermissionExceptionsFetchProcedure is the fully-qualified name of the
+	// UserService's UserPermissionExceptionsFetch RPC.
+	UserServiceUserPermissionExceptionsFetchProcedure = "/contract.service.UserService/UserPermissionExceptionsFetch"
+	// UserServiceUserPermissionExceptionSaveProcedure is the fully-qualified name of the UserService's
+	// UserPermissionExceptionSave RPC.
+	UserServiceUserPermissionExceptionSaveProcedure = "/contract.service.UserService/UserPermissionExceptionSave"
+	// UserServiceUserPermissionExceptionDeleteProcedure is the fully-qualified name of the
+	// UserService's UserPermissionExceptionDelete RPC.
+	UserServiceUserPermissionExceptionDeleteProcedure = "/contract.service.UserService/UserPermissionExceptionDelete"
 	// UserServiceUserPermissionGroupsSetProcedure is the fully-qualified name of the UserService's
 	// UserPermissionGroupsSet RPC.
 	UserServiceUserPermissionGroupsSetProcedure = "/contract.service.UserService/UserPermissionGroupsSet"
@@ -129,6 +138,9 @@ type UserServiceClient interface {
 	UserRolesSet(context.Context, *connect.Request[service.UserRolesSetRequest]) (*connect.Response[service.UserRolesSetResponse], error)
 	// UserPermissionsSet заменяет набор прав пользователя целиком.
 	UserPermissionsSet(context.Context, *connect.Request[service.UserPermissionsSetRequest]) (*connect.Response[service.UserPermissionsSetResponse], error)
+	UserPermissionExceptionsFetch(context.Context, *connect.Request[service.UserPermissionExceptionsFetchRequest]) (*connect.Response[service.UserPermissionExceptionsFetchResponse], error)
+	UserPermissionExceptionSave(context.Context, *connect.Request[service.UserPermissionExceptionSaveRequest]) (*connect.Response[service.UserPermissionExceptionSaveResponse], error)
+	UserPermissionExceptionDelete(context.Context, *connect.Request[service.UserPermissionExceptionDeleteRequest]) (*connect.Response[service.UserPermissionExceptionDeleteResponse], error)
 	// UserPermissionGroupsSet заменяет выданные пользователю группы прав целиком.
 	UserPermissionGroupsSet(context.Context, *connect.Request[service.UserPermissionGroupsSetRequest]) (*connect.Response[service.UserPermissionGroupsSetResponse], error)
 	UserPermissionGroupAssignmentsFetch(context.Context, *connect.Request[service.UserPermissionGroupAssignmentsFetchRequest]) (*connect.Response[service.UserPermissionGroupAssignmentsFetchResponse], error)
@@ -235,6 +247,24 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(userServiceMethods.ByName("UserPermissionsSet")),
 			connect.WithClientOptions(opts...),
 		),
+		userPermissionExceptionsFetch: connect.NewClient[service.UserPermissionExceptionsFetchRequest, service.UserPermissionExceptionsFetchResponse](
+			httpClient,
+			baseURL+UserServiceUserPermissionExceptionsFetchProcedure,
+			connect.WithSchema(userServiceMethods.ByName("UserPermissionExceptionsFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		userPermissionExceptionSave: connect.NewClient[service.UserPermissionExceptionSaveRequest, service.UserPermissionExceptionSaveResponse](
+			httpClient,
+			baseURL+UserServiceUserPermissionExceptionSaveProcedure,
+			connect.WithSchema(userServiceMethods.ByName("UserPermissionExceptionSave")),
+			connect.WithClientOptions(opts...),
+		),
+		userPermissionExceptionDelete: connect.NewClient[service.UserPermissionExceptionDeleteRequest, service.UserPermissionExceptionDeleteResponse](
+			httpClient,
+			baseURL+UserServiceUserPermissionExceptionDeleteProcedure,
+			connect.WithSchema(userServiceMethods.ByName("UserPermissionExceptionDelete")),
+			connect.WithClientOptions(opts...),
+		),
 		userPermissionGroupsSet: connect.NewClient[service.UserPermissionGroupsSetRequest, service.UserPermissionGroupsSetResponse](
 			httpClient,
 			baseURL+UserServiceUserPermissionGroupsSetProcedure,
@@ -336,6 +366,9 @@ type userServiceClient struct {
 	activationIssue                     *connect.Client[service.ActivationIssueRequest, service.ActivationIssueResponse]
 	userRolesSet                        *connect.Client[service.UserRolesSetRequest, service.UserRolesSetResponse]
 	userPermissionsSet                  *connect.Client[service.UserPermissionsSetRequest, service.UserPermissionsSetResponse]
+	userPermissionExceptionsFetch       *connect.Client[service.UserPermissionExceptionsFetchRequest, service.UserPermissionExceptionsFetchResponse]
+	userPermissionExceptionSave         *connect.Client[service.UserPermissionExceptionSaveRequest, service.UserPermissionExceptionSaveResponse]
+	userPermissionExceptionDelete       *connect.Client[service.UserPermissionExceptionDeleteRequest, service.UserPermissionExceptionDeleteResponse]
 	userPermissionGroupsSet             *connect.Client[service.UserPermissionGroupsSetRequest, service.UserPermissionGroupsSetResponse]
 	userPermissionGroupAssignmentsFetch *connect.Client[service.UserPermissionGroupAssignmentsFetchRequest, service.UserPermissionGroupAssignmentsFetchResponse]
 	userDepartmentsSet                  *connect.Client[service.UserDepartmentsSetRequest, service.UserDepartmentsSetResponse]
@@ -410,6 +443,21 @@ func (c *userServiceClient) UserRolesSet(ctx context.Context, req *connect.Reque
 // UserPermissionsSet calls contract.service.UserService.UserPermissionsSet.
 func (c *userServiceClient) UserPermissionsSet(ctx context.Context, req *connect.Request[service.UserPermissionsSetRequest]) (*connect.Response[service.UserPermissionsSetResponse], error) {
 	return c.userPermissionsSet.CallUnary(ctx, req)
+}
+
+// UserPermissionExceptionsFetch calls contract.service.UserService.UserPermissionExceptionsFetch.
+func (c *userServiceClient) UserPermissionExceptionsFetch(ctx context.Context, req *connect.Request[service.UserPermissionExceptionsFetchRequest]) (*connect.Response[service.UserPermissionExceptionsFetchResponse], error) {
+	return c.userPermissionExceptionsFetch.CallUnary(ctx, req)
+}
+
+// UserPermissionExceptionSave calls contract.service.UserService.UserPermissionExceptionSave.
+func (c *userServiceClient) UserPermissionExceptionSave(ctx context.Context, req *connect.Request[service.UserPermissionExceptionSaveRequest]) (*connect.Response[service.UserPermissionExceptionSaveResponse], error) {
+	return c.userPermissionExceptionSave.CallUnary(ctx, req)
+}
+
+// UserPermissionExceptionDelete calls contract.service.UserService.UserPermissionExceptionDelete.
+func (c *userServiceClient) UserPermissionExceptionDelete(ctx context.Context, req *connect.Request[service.UserPermissionExceptionDeleteRequest]) (*connect.Response[service.UserPermissionExceptionDeleteResponse], error) {
+	return c.userPermissionExceptionDelete.CallUnary(ctx, req)
 }
 
 // UserPermissionGroupsSet calls contract.service.UserService.UserPermissionGroupsSet.
@@ -503,6 +551,9 @@ type UserServiceHandler interface {
 	UserRolesSet(context.Context, *connect.Request[service.UserRolesSetRequest]) (*connect.Response[service.UserRolesSetResponse], error)
 	// UserPermissionsSet заменяет набор прав пользователя целиком.
 	UserPermissionsSet(context.Context, *connect.Request[service.UserPermissionsSetRequest]) (*connect.Response[service.UserPermissionsSetResponse], error)
+	UserPermissionExceptionsFetch(context.Context, *connect.Request[service.UserPermissionExceptionsFetchRequest]) (*connect.Response[service.UserPermissionExceptionsFetchResponse], error)
+	UserPermissionExceptionSave(context.Context, *connect.Request[service.UserPermissionExceptionSaveRequest]) (*connect.Response[service.UserPermissionExceptionSaveResponse], error)
+	UserPermissionExceptionDelete(context.Context, *connect.Request[service.UserPermissionExceptionDeleteRequest]) (*connect.Response[service.UserPermissionExceptionDeleteResponse], error)
 	// UserPermissionGroupsSet заменяет выданные пользователю группы прав целиком.
 	UserPermissionGroupsSet(context.Context, *connect.Request[service.UserPermissionGroupsSetRequest]) (*connect.Response[service.UserPermissionGroupsSetResponse], error)
 	UserPermissionGroupAssignmentsFetch(context.Context, *connect.Request[service.UserPermissionGroupAssignmentsFetchRequest]) (*connect.Response[service.UserPermissionGroupAssignmentsFetchResponse], error)
@@ -603,6 +654,24 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		UserServiceUserPermissionsSetProcedure,
 		svc.UserPermissionsSet,
 		connect.WithSchema(userServiceMethods.ByName("UserPermissionsSet")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceUserPermissionExceptionsFetchHandler := connect.NewUnaryHandler(
+		UserServiceUserPermissionExceptionsFetchProcedure,
+		svc.UserPermissionExceptionsFetch,
+		connect.WithSchema(userServiceMethods.ByName("UserPermissionExceptionsFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceUserPermissionExceptionSaveHandler := connect.NewUnaryHandler(
+		UserServiceUserPermissionExceptionSaveProcedure,
+		svc.UserPermissionExceptionSave,
+		connect.WithSchema(userServiceMethods.ByName("UserPermissionExceptionSave")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceUserPermissionExceptionDeleteHandler := connect.NewUnaryHandler(
+		UserServiceUserPermissionExceptionDeleteProcedure,
+		svc.UserPermissionExceptionDelete,
+		connect.WithSchema(userServiceMethods.ByName("UserPermissionExceptionDelete")),
 		connect.WithHandlerOptions(opts...),
 	)
 	userServiceUserPermissionGroupsSetHandler := connect.NewUnaryHandler(
@@ -715,6 +784,12 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 			userServiceUserRolesSetHandler.ServeHTTP(w, r)
 		case UserServiceUserPermissionsSetProcedure:
 			userServiceUserPermissionsSetHandler.ServeHTTP(w, r)
+		case UserServiceUserPermissionExceptionsFetchProcedure:
+			userServiceUserPermissionExceptionsFetchHandler.ServeHTTP(w, r)
+		case UserServiceUserPermissionExceptionSaveProcedure:
+			userServiceUserPermissionExceptionSaveHandler.ServeHTTP(w, r)
+		case UserServiceUserPermissionExceptionDeleteProcedure:
+			userServiceUserPermissionExceptionDeleteHandler.ServeHTTP(w, r)
 		case UserServiceUserPermissionGroupsSetProcedure:
 			userServiceUserPermissionGroupsSetHandler.ServeHTTP(w, r)
 		case UserServiceUserPermissionGroupAssignmentsFetchProcedure:
@@ -798,6 +873,18 @@ func (UnimplementedUserServiceHandler) UserRolesSet(context.Context, *connect.Re
 
 func (UnimplementedUserServiceHandler) UserPermissionsSet(context.Context, *connect.Request[service.UserPermissionsSetRequest]) (*connect.Response[service.UserPermissionsSetResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.UserPermissionsSet is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) UserPermissionExceptionsFetch(context.Context, *connect.Request[service.UserPermissionExceptionsFetchRequest]) (*connect.Response[service.UserPermissionExceptionsFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.UserPermissionExceptionsFetch is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) UserPermissionExceptionSave(context.Context, *connect.Request[service.UserPermissionExceptionSaveRequest]) (*connect.Response[service.UserPermissionExceptionSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.UserPermissionExceptionSave is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) UserPermissionExceptionDelete(context.Context, *connect.Request[service.UserPermissionExceptionDeleteRequest]) (*connect.Response[service.UserPermissionExceptionDeleteResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.UserPermissionExceptionDelete is not implemented"))
 }
 
 func (UnimplementedUserServiceHandler) UserPermissionGroupsSet(context.Context, *connect.Request[service.UserPermissionGroupsSetRequest]) (*connect.Response[service.UserPermissionGroupsSetResponse], error) {

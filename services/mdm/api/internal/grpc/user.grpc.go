@@ -16,10 +16,11 @@ type UserHandler struct {
 	service              *service.UserService
 	activation           *service.ActivationService
 	userPermissionGroups *service.UserPermissionGroupService
+	internalToken        string
 }
 
-func UserNewController(service *service.UserService, activation *service.ActivationService, userPermissionGroups *service.UserPermissionGroupService) *UserHandler {
-	return &UserHandler{service: service, activation: activation, userPermissionGroups: userPermissionGroups}
+func UserNewController(service *service.UserService, activation *service.ActivationService, userPermissionGroups *service.UserPermissionGroupService, internalToken string) *UserHandler {
+	return &UserHandler{service: service, activation: activation, userPermissionGroups: userPermissionGroups, internalToken: internalToken}
 }
 
 func (h *UserHandler) UserFetch(

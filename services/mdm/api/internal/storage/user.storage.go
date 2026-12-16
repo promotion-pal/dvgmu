@@ -282,7 +282,7 @@ func (s *UserStorage) UserPermissionsSet(ctx context.Context, userID int64, perm
 
 		rows := make([]models.UserPermission, 0, len(perms))
 		for _, p := range perms {
-			rows = append(rows, models.UserPermission{UserID: userID, Permission: p})
+			rows = append(rows, models.UserPermission{UserID: userID, Permission: p, Reason: "Назначено через прежний метод UserPermissionsSet"})
 		}
 		return tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&rows).Error
 	})

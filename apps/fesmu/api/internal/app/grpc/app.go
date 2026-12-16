@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
 	"time"
 
 	"connectrpc.com/connect"
@@ -147,7 +148,7 @@ func New(
 	// mdm and tasks aren't implemented by this api at all — every request
 	// under their service paths is forwarded byte-for-byte to the
 	// upstream package service. See internal/proxy for the tradeoffs.
-	mdmProxy := proxy.NewServicePassthrough(mdmURL)
+	mdmProxy := mdmPermissionExceptions(proxy.NewServicePassthrough(mdmURL), os.Getenv("MDM_INTERNAL_TOKEN"))
 	tasksProxy := proxy.NewServicePassthrough(tasksURL)
 	// Аналитика опросов — свой сервис со своей БД; панель в fesmu только
 	// читает результаты и заводит опросы. Анкеты по QR заполняют мимо fesmu.
@@ -321,5 +322,28 @@ func mdmAccess(next http.Handler) http.Handler {
 			return
 		}
 		w.WriteHeader(http.StatusForbidden)
+	})
+}
+
+func mdmPermissionExceptions(next http.Handler, token string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case mdmserviceconnect.UserServiceUserPermissionExceptionsFetchProcedure,
+			mdmserviceconnect.UserServiceUserPermissionExceptionSaveProcedure,
+			mdmserviceconnect.UserServiceUserPermissionExceptionDeleteProcedure:
+			user, ok := auth.UserFromContext(r.Context())
+			if !ok || !user.HasRole(auth.RoleAdmin) || user.UUID == "" {
+				w.WriteHeader(http.StatusForbidden)
+				return
+			}
+			if token == "" {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			r = r.Clone(r.Context())
+			r.Header.Set("Authorization", "Bearer "+token)
+			r.Header.Set("X-MDM-Admin-UUID", user.UUID)
+		}
+		next.ServeHTTP(w, r)
 	})
 }

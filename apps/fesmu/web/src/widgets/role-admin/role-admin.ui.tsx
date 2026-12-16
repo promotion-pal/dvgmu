@@ -39,12 +39,12 @@ const Picker = <T extends string | number>({ options, value, disabled, empty, ti
                 {options
                     .filter((o) => value.includes(o.value))
                     .map((o) => (
-                        <Badge key={o.value} variant="secondary">{o.label}</Badge>
+                        <Badge key={o.value} variant="secondary" className="h-auto max-w-full whitespace-normal py-1 text-left">{o.label}</Badge>
                     ))}
                 <ChevronDownIcon className="size-3.5 opacity-50" />
             </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-56">
+        <DropdownMenuContent align="start" className="max-w-[min(26rem,90vw)] min-w-56">
             <DropdownMenuLabel>{title}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {options.map((o) => (
@@ -78,6 +78,8 @@ interface RoleUserTableProps extends ComponentProps<typeof CommonControlState> {
     onToggleRole: (user: User, role: UserRole, on: boolean) => void;
     onToggleGroup: (user: User, id: bigint, on: boolean) => void;
     onIssueCode: (user: User) => void;
+    onAccess: (user: User) => void;
+    exceptionCount: (id: bigint) => number;
 }
 const RoleUserTable: FC<RoleUserTableProps> = ({
     list,
@@ -90,6 +92,8 @@ const RoleUserTable: FC<RoleUserTableProps> = ({
     onToggleRole,
     onToggleGroup,
     onIssueCode,
+    onAccess,
+    exceptionCount,
     ...state
 }) => {
     // id набора строкой: Picker работает со строками/числами.
@@ -116,7 +120,8 @@ const RoleUserTable: FC<RoleUserTableProps> = ({
                         <TableHead>Логин</TableHead>
                         <TableHead>Email</TableHead>
                         <TableHead>Роли</TableHead>
-                        <TableHead>Доступы</TableHead>
+                        <TableHead>Группы прав</TableHead>
+                        <TableHead>Доступ портала</TableHead>
                         <TableHead className="text-center">Активация</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -155,6 +160,12 @@ const RoleUserTable: FC<RoleUserTableProps> = ({
                                         disabled={busy}
                                         onToggle={(id, on) => onToggleGroup(user, BigInt(id), on)}
                                     />
+                                </TableCell>
+                                <TableCell>
+                                    <Button variant="outline" size="sm" disabled={busy} onClick={() => onAccess(user)}>
+                                        Основания
+                                        {exceptionCount(user.id) > 0 && <Badge variant="secondary">Исключения ({exceptionCount(user.id)})</Badge>}
+                                    </Button>
                                 </TableCell>
                                 <TableCell className="text-center">
                                     <Button
@@ -259,6 +270,7 @@ const BulkBar: FC<BulkBarProps> = ({ groups, selectedCount, foundCount, allFound
                         <DialogTitle>{mode === ADD ? "Добавить" : "Убрать"} {targetLabel}?</DialogTitle>
                         <DialogDescription>
                             Отмечено пользователей: {selectedCount}. У кого уже так — не изменится.
+                            {mode === REMOVE && " Права из других источников сохранятся."}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

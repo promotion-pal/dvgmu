@@ -13,6 +13,8 @@ import (
 )
 
 type UserSaver interface {
+	UserPermissionExceptionSave(ctx context.Context, grant *models.UserPermission) error
+	UserPermissionExceptionDelete(ctx context.Context, id int64) error
 	UserCreate(ctx context.Context, user *models.User) (int64, error)
 	UserUpdate(ctx context.Context, user *models.User) error
 	UserDelete(ctx context.Context, id int64) error
@@ -24,6 +26,7 @@ type UserSaver interface {
 }
 
 type UserProvider interface {
+	UserPermissionExceptionsFetch(ctx context.Context) ([]models.UserPermission, error)
 	UserFetch(ctx context.Context) ([]*models.User, error)
 	UserByID(ctx context.Context, id int64) (*models.User, error)
 	UserByUUID(ctx context.Context, id string) (*models.User, error)

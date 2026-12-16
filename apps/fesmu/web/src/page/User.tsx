@@ -1,20 +1,34 @@
+import { CommonServiceError } from "@/shared/components/state";
 import { CommonWrapper } from "@/shared/components/wrapper";
 import { CommonPagination, CommonSearchInput, usePagination } from "@/shared/components/filter";
 import { UserList, exportUsersToWord, useUser } from "@/widgets/user";
 import { FileDownIcon, PlusIcon, SquareCheckBigIcon, Trash2Icon } from "lucide-react";
 import { UserImportButton } from "@/widgets/user-import";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { RoleAdmin } from "./admin/roles/RoleAdmin";
 import { PermissionGroupAdmin } from "./admin/permission-groups/PermissionGroupAdmin";
 import { useSearchParams } from "react-router-dom";
+import { ENV } from "@/shared/config/env";
+import { payrollServer } from "@/shared/config/path";
+import { useUserProvider } from "@/features/provider/user.provider";
+import { usePayrollAccess } from "@/features/salaria/payroll-access";
+import { TaskAccessAdmin } from "./tasks/TaskAccessAdmin";
+
+const PayrollPermissions = payrollServer && lazy(payrollServer.permissions.load);
 
 export default function UserPage() {
+    const payroll = usePayrollAccess();
+    const actor = useUserProvider((state) => state.user?.mdmId);
+    const canManagePayroll = PayrollPermissions && actor !== undefined && payroll?.status === "ready" && payroll.canManage;
     const [searchParams, setSearchParams] = useSearchParams();
     const tab = searchParams.get("tab");
-    const section = tab === "roles" || tab === "permissions" ? tab : "directory";
-    const setSection = (value: "directory" | "roles" | "permissions") => {
+    const checkingPayroll = tab === "salaria" && PayrollPermissions && (payroll?.status === "loading" || payroll?.status === "error");
+    const section = tab === "roles" || tab === "permissions" ||
+        (tab === "tasks" && ENV.LOCAL_TASKS) || (tab === "salaria" && (canManagePayroll || checkingPayroll)) ? tab : "directory";
+    const setSection = (value: "directory" | "roles" | "permissions" | "tasks" | "salaria") => {
         const next = new URLSearchParams(searchParams);
+        next.delete("group");
         if (value === "directory") next.delete("tab");
         else next.set("tab", value);
         setSearchParams(next, { replace: true });
@@ -27,14 +41,33 @@ export default function UserPage() {
                     Пользователи
                 </Button>
                 <Button variant={section === "roles" ? "default" : "outline"} onClick={() => setSection("roles")}>
-                    Роли и подразделения
+                    Роли и группы прав
                 </Button>
                 <Button variant={section === "permissions" ? "default" : "outline"} onClick={() => setSection("permissions")}>
                     Права по функциям
                 </Button>
+                {ENV.LOCAL_TASKS && (
+                    <Button variant={section === "tasks" ? "default" : "outline"} onClick={() => setSection("tasks")}>
+                        Права на заявки
+                    </Button>
+                )}
+                {canManagePayroll && (
+                    <Button variant={section === "salaria" ? "default" : "outline"} onClick={() => setSection("salaria")}>
+                        Права Salaria
+                    </Button>
+                )}
             </nav>
+            {section === "tasks" && <div className="p-4 sm:px-6"><TaskAccessAdmin /></div>}
+            {checkingPayroll && (payroll?.status === "error"
+                ? <CommonServiceError onRetry={payroll.refresh} />
+                : <p role="status">Загрузка…</p>)}
+            {section === "salaria" && canManagePayroll && PayrollPermissions && (
+                <Suspense fallback={<p role="status">Загрузка…</p>}>
+                    <PayrollPermissions key={String(actor)} />
+                </Suspense>
+            )}
             {section === "directory" && <UserDirectory />}
-            {section === "roles" && <RoleAdmin />}
+            {section === "roles" && <RoleAdmin key={String(actor)} />}
             {section === "permissions" && <PermissionGroupAdmin />}
         </div>
     );

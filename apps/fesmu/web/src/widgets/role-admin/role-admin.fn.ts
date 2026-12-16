@@ -1,11 +1,11 @@
 import { useFetchState } from "@/features/lib/fetch";
 import type { UserPermissionGroup, User } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
-import { UserService } from "@fesmu/contract/mdm/service/user.service_pb";
+import { UserService, type UserPermissionException } from "@fesmu/contract/mdm/service/user.service_pb";
 import { connectTransport } from "@/shared/config/api";
 import { ConnectError, createClient } from "@connectrpc/connect";
-import { useState } from "react";
-import { timestampDate } from "@bufbuild/protobuf/wkt";
+import { useEffect, useState } from "react";
+import { timestampDate, timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { toast } from "sonner";
 
 const userClient = createClient(UserService, connectTransport);
@@ -41,7 +41,82 @@ const sameSet = <T,>(a: T[], b: T[]) => a.length === b.length && a.every((x) => 
 
 type BulkTarget = { user: User; save: () => Promise<{ user?: User }> };
 
+const useExceptions = () => {
+    const [list, setList] = useState<UserPermissionException[]>([]);
+    const [error, setError] = useState(false);
+    const [now, setNow] = useState(Date.now);
+    const [busy, setBusy] = useState(true);
+
+    useEffect(() => {
+        const dates = list.flatMap(({ expiresAt }) => expiresAt ? [timestampDate(expiresAt).getTime()] : []);
+        const next = dates.filter((date) => date > now).sort((a, b) => a - b)[0];
+        if (!next) return;
+        const timer = window.setTimeout(() => setNow(Date.now()), Math.min(next - Date.now(), 2_147_483_647));
+        return () => window.clearTimeout(timer);
+    }, [list, now]);
+
+    const fetch = async () => {
+        setBusy(true);
+        try {
+            const response = await userClient.userPermissionExceptionsFetch({});
+            setList(response.exceptions);
+            setNow(Date.now());
+            setError(false);
+        } catch {
+            setList([]);
+            setError(true);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const save = async (userId: bigint, permission: string, reason: string, expiry: string) => {
+        setBusy(true);
+        try {
+            const { exception } = await userClient.userPermissionExceptionSave({
+                userId, permission, reason: reason.trim(),
+                expiresAt: expiry ? timestampFromDate(new Date(expiry)) : undefined,
+            });
+            if (!exception) {
+                await fetch();
+                return false;
+            }
+            setList((items) => [...items.filter((x) => x.userId !== userId || x.permission !== permission), exception]);
+            setNow(Date.now());
+            toast.success("Исключение сохранено");
+            return true;
+        } catch (failure) {
+            toast.error(`Не удалось сохранить исключение: ${ConnectError.from(failure).rawMessage}`);
+            return false;
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const revoke = async (id: bigint) => {
+        setBusy(true);
+        try {
+            await userClient.userPermissionExceptionDelete({ id });
+            setList((items) => items.filter((x) => x.id !== id));
+            toast.success("Исключение отозвано");
+        } catch (failure) {
+            toast.error(`Не удалось отозвать исключение: ${ConnectError.from(failure).rawMessage}`);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const byUser = new Map<bigint, UserPermissionException[]>();
+    for (const item of list) {
+        const assignments = byUser.get(item.userId) ?? [];
+        assignments.push(item);
+        byUser.set(item.userId, assignments);
+    }
+    return { byUser, error, now, busy, fetch, save, revoke };
+};
+
 const useRoleAdmin = () => {
+    const exceptions = useExceptions();
     const userState = useFetchState<User>();
     // id пользователей, по которым сейчас идёт сохранение — их чекбоксы блокируются.
     const [saving, setSaving] = useState<Set<bigint>>(new Set());
@@ -52,6 +127,7 @@ const useRoleAdmin = () => {
     const groupIdsForUser = (userID: bigint) => groupAssignments.get(userID) ?? [];
 
     const fetchUsers = async () => {
+        void exceptions.fetch();
         userState.setLoading(true);
         userState.setError(false);
 
@@ -206,6 +282,7 @@ const useRoleAdmin = () => {
 
     return {
         fetch: fetchUsers,
+        exceptions,
         users: userState,
         saving,
         toggleRole,

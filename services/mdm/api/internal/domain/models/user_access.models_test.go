@@ -4,6 +4,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"fesmu/contract/mdm/enum"
 )
@@ -69,5 +70,25 @@ func TestNormalizePermissions(t *testing.T) {
 	}
 	if got, err := NormalizePermissions(nil); err != nil || len(got) != 0 {
 		t.Fatalf("empty: %v %v", got, err)
+	}
+}
+
+func TestExpiredExceptionsDoNotCancelGroupsOrGrantAccess(t *testing.T) {
+	now := time.Now()
+	future := now.Add(time.Hour)
+	u := User{
+		Permissions: []UserPermission{
+			{PermissionID: 1, Permission: "library.post", ExpiresAt: &now},
+			{PermissionID: 2, Permission: "certificate.post", ExpiresAt: &now},
+			{PermissionID: 3, Permission: "analytics.post", ExpiresAt: &future},
+			{PermissionID: 4, Permission: "inventory.post"},
+		},
+		UserPermissionGroups: []UserPermissionGroup{{Permissions: []UserPermissionGroupPermission{{Permission: "library.post"}}}},
+	}
+	if got := u.ToProto().PermissionIds; !slices.Equal(got, []int64{3, 4}) {
+		t.Fatalf("active individual ids: %v", got)
+	}
+	if got := u.EffectivePermissions(); !slices.Equal(got, []string{"analytics.post", "inventory.post", "library.post"}) {
+		t.Fatalf("effective permissions: %v", got)
 	}
 }

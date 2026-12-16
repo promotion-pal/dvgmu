@@ -30,6 +30,9 @@ service UserService {
     rpc UserRolesSet (UserRolesSetRequest) returns (UserRolesSetResponse);
     // UserPermissionsSet заменяет набор прав пользователя целиком.
     rpc UserPermissionsSet (UserPermissionsSetRequest) returns (UserPermissionsSetResponse);
+    rpc UserPermissionExceptionsFetch (UserPermissionExceptionsFetchRequest) returns (UserPermissionExceptionsFetchResponse);
+    rpc UserPermissionExceptionSave (UserPermissionExceptionSaveRequest) returns (UserPermissionExceptionSaveResponse);
+    rpc UserPermissionExceptionDelete (UserPermissionExceptionDeleteRequest) returns (UserPermissionExceptionDeleteResponse);
     // UserPermissionGroupsSet заменяет выданные пользователю группы прав целиком.
     rpc UserPermissionGroupsSet (UserPermissionGroupsSetRequest) returns (UserPermissionGroupsSetResponse);
     rpc UserPermissionGroupAssignmentsFetch (UserPermissionGroupAssignmentsFetchRequest) returns (UserPermissionGroupAssignmentsFetchResponse);
@@ -161,6 +164,41 @@ message UserPermissionsSetRequest {
 
 message UserPermissionsSetResponse {
     contract.entity.User user = 1;
+}
+
+message UserPermissionException {
+    int64 id = 1;
+    int64 user_id = 2;
+    string permission = 3;
+    string reason = 4;
+    string granted_by = 5;
+    google.protobuf.Timestamp created_at = 6;
+    google.protobuf.Timestamp expires_at = 7;
+}
+
+message UserPermissionExceptionsFetchRequest {
+}
+
+message UserPermissionExceptionsFetchResponse {
+    repeated UserPermissionException exceptions = 1;
+}
+
+message UserPermissionExceptionSaveRequest {
+    int64 user_id = 1;
+    string permission = 2;
+    string reason = 3;
+    google.protobuf.Timestamp expires_at = 4;
+}
+
+message UserPermissionExceptionSaveResponse {
+    UserPermissionException exception = 1;
+}
+
+message UserPermissionExceptionDeleteRequest {
+    int64 id = 1;
+}
+
+message UserPermissionExceptionDeleteResponse {
 }
 
 message UserPermissionGroupsSetRequest {

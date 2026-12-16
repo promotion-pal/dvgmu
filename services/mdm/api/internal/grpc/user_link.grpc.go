@@ -31,7 +31,7 @@ func (h *UserLinkHandler) UserADLinkBatch(
 	ctx context.Context,
 	req *connect.Request[pb.UserADLinkBatchRequest],
 ) (*connect.Response[pb.UserADLinkBatchResponse], error) {
-	if !h.authorized(req.Header().Get("Authorization")) {
+	if !authorizedInternal(req.Header().Get("Authorization"), h.internalToken) {
 		return nil, errPermissionDenied
 	}
 
@@ -71,7 +71,7 @@ func (h *UserLinkHandler) activationCheck(
 	req *connect.Request[pb.ActivationCheckRequest],
 	check func(ctx context.Context, username, code string) (*models.User, error),
 ) (*connect.Response[pb.ActivationCheckResponse], error) {
-	if !h.authorized(req.Header().Get("Authorization")) {
+	if !authorizedInternal(req.Header().Get("Authorization"), h.internalToken) {
 		return nil, errPermissionDenied
 	}
 
@@ -88,13 +88,13 @@ func (h *UserLinkHandler) activationCheck(
 	return connect.NewResponse(&pb.ActivationCheckResponse{User: user.ToProto()}), nil
 }
 
-func (h *UserLinkHandler) authorized(header string) bool {
-	if h.internalToken == "" {
+func authorizedInternal(header, internalToken string) bool {
+	if internalToken == "" {
 		return false
 	}
 	token, ok := strings.CutPrefix(header, "Bearer ")
 	if !ok {
 		return false
 	}
-	return subtle.ConstantTimeCompare([]byte(token), []byte(h.internalToken)) == 1
+	return subtle.ConstantTimeCompare([]byte(token), []byte(internalToken)) == 1
 }

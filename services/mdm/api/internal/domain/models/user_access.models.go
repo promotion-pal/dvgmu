@@ -56,6 +56,7 @@ type ADLink struct {
 	ADObjectID string
 }
 
+var ErrPermissionExceptionNotFound = errors.New("индивидуальное назначение не найдено")
 var ErrInvalidPermission = errors.New("invalid permission: want section.action")
 
 var permissionFormat = regexp.MustCompile(`^[a-z][a-z_]*\.[a-z][a-z_]*$`)
@@ -67,14 +68,24 @@ type UserPermission struct {
 	UserID       int64  `gorm:"primaryKey"`
 	Permission   string `gorm:"primaryKey;size:64"`
 	CreatedAt    time.Time
+	Reason       string
+	GrantedBy    *string `gorm:"type:uuid"`
+	ExpiresAt    *time.Time
 }
 
 func (UserPermission) TableName() string { return "user_permissions" }
 
+func (p UserPermission) active(now time.Time) bool {
+	return p.ExpiresAt == nil || p.ExpiresAt.After(now)
+}
+
 func (u *User) PermissionList() []string {
+	now := time.Now()
 	out := make([]string, 0, len(u.Permissions))
 	for _, p := range u.Permissions {
-		out = append(out, p.Permission)
+		if p.active(now) {
+			out = append(out, p.Permission)
+		}
 	}
 	slices.Sort(out)
 	return out
@@ -91,9 +102,10 @@ func (u *User) PermissionGroupIDs() []int64 {
 
 // PermissionIDs returns the stable database ids for the user's individual permissions.
 func (u *User) PermissionIDs() []int64 {
+	now := time.Now()
 	out := make([]int64, 0, len(u.Permissions))
 	for _, p := range u.Permissions {
-		if p.PermissionID > 0 {
+		if p.PermissionID > 0 && p.active(now) {
 			out = append(out, p.PermissionID)
 		}
 	}

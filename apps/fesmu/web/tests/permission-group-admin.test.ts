@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
+import type * as AccessUtils from "../src/widgets/role-admin/role-admin.utils.ts";
 import type * as Permissions from "../src/shared/config/permissions.ts";
 import type * as PermissionGroupAdmin from "../src/widgets/user-permission-group-admin/user-permission-group-admin.fn.ts";
 
@@ -42,4 +43,54 @@ test("single-action switches and group toggles grant only the supported permissi
     const expected = ["inventory.post", "schedule.fetch", "schedule.post", "schedule_drafts.post", "schedule_reports.fetch"];
     assert.deepEqual(toggleSections(existing, mixed, true), expected);
     assert.deepEqual(toggleSections(existing, mixed, false), ["inventory.post"]);
+});
+
+test("изменение открывает просмотр и при снятии сохраняет просмотр", async (t) => {
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)),
+        optimizeDeps: { noDiscovery: true },
+        server: { middlewareMode: true, ws: false },
+    });
+    t.after(() => vite.close());
+    const { SECTIONS, PermissionAction, PermissionSection, hasSingleSectionAction, perm } = await vite.ssrLoadModule(
+        "/src/shared/config/permissions.ts",
+    ) as typeof Permissions;
+    const { sectionIsOpen, groupLabels, groupSearchText, toggleSectionAction } = await vite.ssrLoadModule(
+        "/src/widgets/user-permission-group-admin/user-permission-group-admin.fn.ts",
+    ) as typeof PermissionGroupAdmin;
+    for (const { key } of SECTIONS.filter(({ key }) => !hasSingleSectionAction(key))) {
+        const post = perm(key, PermissionAction.POST);
+        const fetch = perm(key, PermissionAction.FETCH);
+        const codes = [post];
+        assert.equal(sectionIsOpen(codes, key), true, post);
+        assert.deepEqual(codes, [post]);
+        assert.deepEqual(toggleSectionAction(codes, key, PermissionAction.POST, false), [fetch]);
+        assert.deepEqual(toggleSectionAction(codes, key, PermissionAction.FETCH, false), []);
+        assert.deepEqual(toggleSectionAction([], key, PermissionAction.POST, true), [fetch, post]);
+        assert.deepEqual(toggleSectionAction([fetch, post], key, PermissionAction.POST, false), [fetch]);
+    }
+    assert.equal(sectionIsOpen(["halls.fetch"], PermissionSection.HALLS), false);
+    assert.equal(sectionIsOpen(["halls.post"], PermissionSection.HALLS), true);
+    assert.equal(sectionIsOpen(["schedule_reports.fetch"], PermissionSection.SCHEDULE_REPORTS), true);
+
+    assert.deepEqual(groupLabels(["halls.fetch", "schedule_drafts.fetch"]), []);
+    assert.deepEqual(groupLabels(["certificate.post"]), ["Справки: изменение"]);
+    assert.deepEqual(groupLabels(["certificate.post", "certificate.fetch"]), ["Справки: изменение"]);
+    assert.ok(groupSearchText({ name: "Операторы", description: "", permissions: ["certificate.post"] }).includes("certificate.fetch"));
+
+    const { permissionSources, portalPermissions } = await vite.ssrLoadModule(
+        "/src/widgets/role-admin/role-admin.utils.ts",
+    ) as typeof AccessUtils;
+    const { timestampFromMs } = await import("@bufbuild/protobuf/wkt");
+    const groups = [{ name: "Деканат", permissions: ["certificate.post"] }, { name: "Архив", permissions: ["certificate.fetch"] }];
+    const exceptions = [{ permission: "certificate.fetch", expiresAt: timestampFromMs(1000) }];
+    const active = permissionSources(groups, exceptions, false, 999);
+    assert.deepEqual(active.find((p) => p.code === "certificate.fetch")?.sources, ["Деканат", "Архив", "Исключение (certificate.fetch)"]);
+    assert.deepEqual(active.find((p) => p.code === "certificate.post")?.sources, ["Деканат"]);
+    assert.deepEqual(permissionSources([], exceptions, false, 1000), []);
+    assert.deepEqual(permissionSources(groups, exceptions, true, 1000).find((p) => p.code === "certificate.fetch")?.sources,
+        ["Деканат", "Архив", "Роль администратора"]);
+    assert.equal(new Set(portalPermissions.map((p) => p.code)).size, portalPermissions.length);
+    assert.ok(portalPermissions.every((p) => p.label));
+    assert.ok(!portalPermissions.some((p) => ["halls.fetch", "schedule_reports.post"].includes(p.code)));
 });
