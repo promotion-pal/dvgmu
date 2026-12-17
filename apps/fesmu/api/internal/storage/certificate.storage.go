@@ -87,17 +87,22 @@ func (s *CertificateStorage) CertificateOrderSetFaculty(ctx context.Context, id 
 // CertificateOrderMarkReady — напечатана, ждёт студента. Только из «заказана»:
 // перепечатка не меняет, кто и когда напечатал впервые.
 func (s *CertificateStorage) CertificateOrderMarkReady(ctx context.Context, id int64, by string, at time.Time) error {
-	return s.db.WithContext(ctx).Model(&models.CertificateOrder{}).
-		Where("id = ? AND status = ?", id, statusOrdered).
-		Updates(map[string]any{"status": statusReady, "prepared_by": by, "ready_at": at}).Error
+	return s.db.WithContext(ctx).Exec(`WITH prepared AS (
+ UPDATE certificate_orders SET status=?, prepared_by=?, ready_at=?
+ WHERE id=? AND status=? RETURNING id,delivery_method)
+ UPDATE certificate_tasks SET ready_pending=true,retry_at=now()
+ FROM prepared WHERE order_id=prepared.id AND prepared.delivery_method='paper'`,
+		statusReady, by, at, id, statusOrdered).Error
 }
 
-// CertificateOrderMarkIssued — выдана (студент расписался). Из «заказана» или
-// «готова»; повторная отметка не меняет, кто и когда выдал впервые.
-func (s *CertificateStorage) CertificateOrderMarkIssued(ctx context.Context, id int64, by string, at time.Time) error {
-	return s.db.WithContext(ctx).Model(&models.CertificateOrder{}).
-		Where("id = ? AND status IN ?", id, []pb.CertificateOrderStatus{statusOrdered, statusReady}).
-		Updates(map[string]any{"status": statusIssued, "issued_by": by, "issued_at": at}).Error
+// The first receipt wins, even if the student and clerk submit concurrently.
+func (s *CertificateStorage) CertificateOrderMarkIssued(ctx context.Context, id int64, by, actorID string, at time.Time) error {
+	return s.db.WithContext(ctx).Exec(`WITH issued AS (
+ UPDATE certificate_orders SET status=?,issued_by=?,issued_at=?
+ WHERE id=? AND status IN (?,?) RETURNING id,delivery_method)
+ UPDATE certificate_tasks SET pickup_pending=true,pickup_actor=?,retry_at=now()
+ FROM issued WHERE order_id=issued.id AND issued.delivery_method='paper'`,
+		statusIssued, by, at, id, statusOrdered, statusReady, actorID).Error
 }
 
 // CertificateOrderCancel — отклонена с причиной. Выданную отклонить нельзя.
@@ -116,4 +121,15 @@ func (s *CertificateStorage) Kinds(ctx context.Context) ([]models.CertificateKin
 func (s *CertificateStorage) SaveKind(ctx context.Context, k models.CertificateKind) (bool, error) {
 	res := s.db.WithContext(ctx).Exec("UPDATE certificate_catalog SET label=?,archived=?,destination=?,revision=revision+1 WHERE type=? AND revision=?", k.Label, k.Archived, k.Destination, k.Type, k.Revision)
 	return res.RowsAffected == 1, res.Error
+}
+
+// ConfirmPaperPickup writes the receipt and schedules delivery to Tasks atomically.
+// Orders predating the Tasks integration have no matching certificate_tasks row.
+func (s *CertificateStorage) ConfirmPaperPickup(ctx context.Context, id, studentID int64, by string, at time.Time) error {
+	return s.db.WithContext(ctx).Exec(`WITH received AS (
+ UPDATE certificate_orders SET status=?, issued_by=?, issued_at=?
+ WHERE id=? AND student_mdm_id=? AND delivery_method='paper' AND status=?
+ RETURNING id)
+ UPDATE certificate_tasks SET pickup_pending=true,retry_at=now()
+ FROM received WHERE order_id=received.id`, statusIssued, by, at, id, studentID, statusReady).Error
 }

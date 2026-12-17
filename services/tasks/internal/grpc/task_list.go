@@ -43,7 +43,7 @@ func (c *TaskController) ListMyTasks(ctx context.Context, req *connect.Request[a
 			Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
 			ServiceId: item.ServiceID, ServiceName: item.ServiceName,
 			StatusId: item.StatusID, StatusName: item.StatusName, StatusColor: item.StatusColor,
-			Sla:        taskSLA(item.SLADueAt, item.ResultSubmittedAt, item.CompletedAt, item.FirstResponseAt, item.CreatedAt, now),
+			Sla:        taskSLA(item.CertificateReadyAt, item.SLADueAt, item.ResultSubmittedAt, item.CompletedAt, item.FirstResponseAt, item.CreatedAt, now),
 			PriorityId: item.PriorityID, PriorityName: item.PriorityName,
 		})
 	}
@@ -89,7 +89,7 @@ func (c *TaskController) ListAssignedTasks(ctx context.Context, req *connect.Req
 			Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
 			ServiceId: item.ServiceID, ServiceName: item.ServiceName,
 			StatusId: item.StatusID, StatusName: item.StatusName, StatusColor: item.StatusColor,
-			Sla:        taskSLA(item.SLADueAt, item.ResultSubmittedAt, item.CompletedAt, item.FirstResponseAt, item.CreatedAt, now),
+			Sla:        taskSLA(item.CertificateReadyAt, item.SLADueAt, item.ResultSubmittedAt, item.CompletedAt, item.FirstResponseAt, item.CreatedAt, now),
 			PriorityId: item.PriorityID, PriorityName: item.PriorityName,
 		})
 	}
@@ -168,7 +168,7 @@ func (c *TaskController) ListQueueTasks(ctx context.Context, req *connect.Reques
 			Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
 			ServiceId: item.ServiceID, ServiceName: item.ServiceName,
 			StatusId: item.StatusID, StatusName: item.StatusName, StatusColor: item.StatusColor,
-			Sla:        taskSLA(item.SLADueAt, item.ResultSubmittedAt, item.CompletedAt, item.FirstResponseAt, item.CreatedAt, now),
+			Sla:        taskSLA(item.CertificateReadyAt, item.SLADueAt, item.ResultSubmittedAt, item.CompletedAt, item.FirstResponseAt, item.CreatedAt, now),
 			PriorityId: item.PriorityID, PriorityName: item.PriorityName, AssigneeUuid: item.AssigneeUUID,
 		}
 		if item.AssigneeUUID != nil {

@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"dvgmu/tasks/internal/service"
+	"dvgmu/tasks/internal/storage"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
@@ -19,12 +20,28 @@ func certificateIntake(db *gorm.DB, tasks *service.TaskService, token string, lo
 			return
 		}
 		var order struct {
-			ID                            int64
-			Type, Copies, Destination     int32
-			DeliveryMethod, Author, Label string
+			storage.CertificateProgress
+			Type, Copies, Destination int32
+			DeliveryMethod, Label     string
 		}
 		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&order) != nil || order.ID <= 0 || order.Copies < 1 || order.Copies > 10 || uuid.Validate(order.Author) != nil {
 			w.WriteHeader(400)
+			return
+		}
+		if r.URL.Path != "/internal/certificate-orders" {
+			pickup := r.URL.Path == "/internal/certificate-orders/pickup"
+			if order.DeliveryMethod != "paper" || uuid.Validate(order.TaskUUID) != nil ||
+				(pickup && (order.IssuedAt == nil || uuid.Validate(order.PickupActor) != nil)) ||
+				(!pickup && (order.ReadyAt == nil || order.IssuedAt != nil)) {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			if err := storage.NewTaskStorage(db).ApplyCertificateProgress(r.Context(), order.CertificateProgress); err != nil {
+				log.Error("certificate progress", "order", order.ID, "error", err)
+				w.WriteHeader(503)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
 			return
 		}
 		delivery := fmt.Sprintf("Бумажная копия, %d экз.", order.Copies)

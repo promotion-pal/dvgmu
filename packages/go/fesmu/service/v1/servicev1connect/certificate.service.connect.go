@@ -42,6 +42,9 @@ const (
 	// CertificateServiceCertificateIssueProcedure is the fully-qualified name of the
 	// CertificateService's CertificateIssue RPC.
 	CertificateServiceCertificateIssueProcedure = "/contract.service.v1.CertificateService/CertificateIssue"
+	// CertificateServiceCertificateConfirmPickupProcedure is the fully-qualified name of the
+	// CertificateService's CertificateConfirmPickup RPC.
+	CertificateServiceCertificateConfirmPickupProcedure = "/contract.service.v1.CertificateService/CertificateConfirmPickup"
 	// CertificateServiceCertificateMyFetchProcedure is the fully-qualified name of the
 	// CertificateService's CertificateMyFetch RPC.
 	CertificateServiceCertificateMyFetchProcedure = "/contract.service.v1.CertificateService/CertificateMyFetch"
@@ -62,6 +65,8 @@ type CertificateServiceClient interface {
 	CertificateFetch(context.Context, *connect.Request[v1.CertificateFetchRequest]) (*connect.Response[v1.CertificateFetchResponse], error)
 	// Отметить выданной: студент расписался и забрал (certificate.post).
 	CertificateIssue(context.Context, *connect.Request[v1.CertificateIssueRequest]) (*connect.Response[v1.CertificateIssueResponse], error)
+	// Студент подтверждает получение своей готовой бумажной справки.
+	CertificateConfirmPickup(context.Context, *connect.Request[v1.CertificateIssueRequest]) (*connect.Response[v1.CertificateIssueResponse], error)
 	// Свои заказы студента, новые сверху — для статуса в кабинете.
 	CertificateMyFetch(context.Context, *connect.Request[v1.CertificateMyFetchRequest]) (*connect.Response[v1.CertificateFetchResponse], error)
 	// Сформировать документ для печати; заказ становится «готова к выдаче»
@@ -100,6 +105,12 @@ func NewCertificateServiceClient(httpClient connect.HTTPClient, baseURL string, 
 			connect.WithSchema(certificateServiceMethods.ByName("CertificateIssue")),
 			connect.WithClientOptions(opts...),
 		),
+		certificateConfirmPickup: connect.NewClient[v1.CertificateIssueRequest, v1.CertificateIssueResponse](
+			httpClient,
+			baseURL+CertificateServiceCertificateConfirmPickupProcedure,
+			connect.WithSchema(certificateServiceMethods.ByName("CertificateConfirmPickup")),
+			connect.WithClientOptions(opts...),
+		),
 		certificateMyFetch: connect.NewClient[v1.CertificateMyFetchRequest, v1.CertificateFetchResponse](
 			httpClient,
 			baseURL+CertificateServiceCertificateMyFetchProcedure,
@@ -123,12 +134,13 @@ func NewCertificateServiceClient(httpClient connect.HTTPClient, baseURL string, 
 
 // certificateServiceClient implements CertificateServiceClient.
 type certificateServiceClient struct {
-	certificateOrder   *connect.Client[v1.CertificateOrderRequest, v1.CertificateOrderResponse]
-	certificateFetch   *connect.Client[v1.CertificateFetchRequest, v1.CertificateFetchResponse]
-	certificateIssue   *connect.Client[v1.CertificateIssueRequest, v1.CertificateIssueResponse]
-	certificateMyFetch *connect.Client[v1.CertificateMyFetchRequest, v1.CertificateFetchResponse]
-	certificatePrint   *connect.Client[v1.CertificatePrintRequest, v1.CertificatePrintResponse]
-	certificateCancel  *connect.Client[v1.CertificateCancelRequest, v1.CertificateCancelResponse]
+	certificateOrder         *connect.Client[v1.CertificateOrderRequest, v1.CertificateOrderResponse]
+	certificateFetch         *connect.Client[v1.CertificateFetchRequest, v1.CertificateFetchResponse]
+	certificateIssue         *connect.Client[v1.CertificateIssueRequest, v1.CertificateIssueResponse]
+	certificateConfirmPickup *connect.Client[v1.CertificateIssueRequest, v1.CertificateIssueResponse]
+	certificateMyFetch       *connect.Client[v1.CertificateMyFetchRequest, v1.CertificateFetchResponse]
+	certificatePrint         *connect.Client[v1.CertificatePrintRequest, v1.CertificatePrintResponse]
+	certificateCancel        *connect.Client[v1.CertificateCancelRequest, v1.CertificateCancelResponse]
 }
 
 // CertificateOrder calls contract.service.v1.CertificateService.CertificateOrder.
@@ -144,6 +156,11 @@ func (c *certificateServiceClient) CertificateFetch(ctx context.Context, req *co
 // CertificateIssue calls contract.service.v1.CertificateService.CertificateIssue.
 func (c *certificateServiceClient) CertificateIssue(ctx context.Context, req *connect.Request[v1.CertificateIssueRequest]) (*connect.Response[v1.CertificateIssueResponse], error) {
 	return c.certificateIssue.CallUnary(ctx, req)
+}
+
+// CertificateConfirmPickup calls contract.service.v1.CertificateService.CertificateConfirmPickup.
+func (c *certificateServiceClient) CertificateConfirmPickup(ctx context.Context, req *connect.Request[v1.CertificateIssueRequest]) (*connect.Response[v1.CertificateIssueResponse], error) {
+	return c.certificateConfirmPickup.CallUnary(ctx, req)
 }
 
 // CertificateMyFetch calls contract.service.v1.CertificateService.CertificateMyFetch.
@@ -171,6 +188,8 @@ type CertificateServiceHandler interface {
 	CertificateFetch(context.Context, *connect.Request[v1.CertificateFetchRequest]) (*connect.Response[v1.CertificateFetchResponse], error)
 	// Отметить выданной: студент расписался и забрал (certificate.post).
 	CertificateIssue(context.Context, *connect.Request[v1.CertificateIssueRequest]) (*connect.Response[v1.CertificateIssueResponse], error)
+	// Студент подтверждает получение своей готовой бумажной справки.
+	CertificateConfirmPickup(context.Context, *connect.Request[v1.CertificateIssueRequest]) (*connect.Response[v1.CertificateIssueResponse], error)
 	// Свои заказы студента, новые сверху — для статуса в кабинете.
 	CertificateMyFetch(context.Context, *connect.Request[v1.CertificateMyFetchRequest]) (*connect.Response[v1.CertificateFetchResponse], error)
 	// Сформировать документ для печати; заказ становится «готова к выдаче»
@@ -205,6 +224,12 @@ func NewCertificateServiceHandler(svc CertificateServiceHandler, opts ...connect
 		connect.WithSchema(certificateServiceMethods.ByName("CertificateIssue")),
 		connect.WithHandlerOptions(opts...),
 	)
+	certificateServiceCertificateConfirmPickupHandler := connect.NewUnaryHandler(
+		CertificateServiceCertificateConfirmPickupProcedure,
+		svc.CertificateConfirmPickup,
+		connect.WithSchema(certificateServiceMethods.ByName("CertificateConfirmPickup")),
+		connect.WithHandlerOptions(opts...),
+	)
 	certificateServiceCertificateMyFetchHandler := connect.NewUnaryHandler(
 		CertificateServiceCertificateMyFetchProcedure,
 		svc.CertificateMyFetch,
@@ -231,6 +256,8 @@ func NewCertificateServiceHandler(svc CertificateServiceHandler, opts ...connect
 			certificateServiceCertificateFetchHandler.ServeHTTP(w, r)
 		case CertificateServiceCertificateIssueProcedure:
 			certificateServiceCertificateIssueHandler.ServeHTTP(w, r)
+		case CertificateServiceCertificateConfirmPickupProcedure:
+			certificateServiceCertificateConfirmPickupHandler.ServeHTTP(w, r)
 		case CertificateServiceCertificateMyFetchProcedure:
 			certificateServiceCertificateMyFetchHandler.ServeHTTP(w, r)
 		case CertificateServiceCertificatePrintProcedure:
@@ -256,6 +283,10 @@ func (UnimplementedCertificateServiceHandler) CertificateFetch(context.Context, 
 
 func (UnimplementedCertificateServiceHandler) CertificateIssue(context.Context, *connect.Request[v1.CertificateIssueRequest]) (*connect.Response[v1.CertificateIssueResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.CertificateService.CertificateIssue is not implemented"))
+}
+
+func (UnimplementedCertificateServiceHandler) CertificateConfirmPickup(context.Context, *connect.Request[v1.CertificateIssueRequest]) (*connect.Response[v1.CertificateIssueResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.CertificateService.CertificateConfirmPickup is not implemented"))
 }
 
 func (UnimplementedCertificateServiceHandler) CertificateMyFetch(context.Context, *connect.Request[v1.CertificateMyFetchRequest]) (*connect.Response[v1.CertificateFetchResponse], error) {

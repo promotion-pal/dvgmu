@@ -139,7 +139,7 @@ func (f *fakeStore) CertificateOrderMarkReady(_ context.Context, id int64, by st
 	return nil
 }
 
-func (f *fakeStore) CertificateOrderMarkIssued(_ context.Context, id int64, by string, at time.Time) error {
+func (f *fakeStore) CertificateOrderMarkIssued(_ context.Context, id int64, by, actorID string, at time.Time) error {
 	if r := f.row(id); r.Status == statusOrdered || r.Status == pb.CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_READY {
 		r.Status, r.IssuedBy, r.IssuedAt = statusIssued, by, &at
 	}
@@ -377,5 +377,45 @@ func TestDeliveryMethod(t *testing.T) {
 		if err != nil || len(mine.GetOrders()) != 1 || mine.GetOrders()[0].GetDeliveryMethod() != tc.want {
 			t.Errorf("%+v: %v %v", tc, mine, err)
 		}
+	}
+}
+
+func (f *fakeStore) ConfirmPaperPickup(ctx context.Context, id, studentID int64, by string, at time.Time) error {
+	if r := f.row(id); r != nil && r.StudentMdmID == studentID && r.DeliveryMethod == "paper" && r.Status == pb.CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_READY {
+		return f.CertificateOrderMarkIssued(ctx, id, by, "", at)
+	}
+	return nil
+}
+
+func TestStudentPickup(t *testing.T) {
+	s, store := newService()
+	ready := pb.CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_READY
+	order := &models.CertificateOrder{StudentMdmID: studentID, Status: ready, DeliveryMethod: "paper"}
+	if err := store.CertificateOrderCreate(context.Background(), order); err != nil {
+		t.Fatal(err)
+	}
+	confirm := func(ctx context.Context) error {
+		_, err := s.CertificateConfirmPickup(ctx, &pb.CertificateIssueRequest{Id: order.ID})
+		return err
+	}
+	if code(confirm(context.Background())) != connect.CodeUnauthenticated || code(confirm(as("u-other"))) != connect.CodeNotFound || order.Status != ready {
+		t.Fatal("unauthorized pickup")
+	}
+	for _, status := range []pb.CertificateOrderStatus{statusOrdered, statusCancelled, ready} {
+		order.Status = status
+		if status == ready {
+			order.DeliveryMethod = "electronic"
+		}
+		if code(confirm(as("u-student"))) != connect.CodeFailedPrecondition || order.Status != status {
+			t.Fatal("invalid pickup", status)
+		}
+	}
+	order.DeliveryMethod = "paper"
+	if err := confirm(as("u-student")); err != nil || order.Status != statusIssued || order.IssuedAt == nil {
+		t.Fatal("pickup", err)
+	}
+	first := order.IssuedAt
+	if err := confirm(as("u-student")); err != nil || first != order.IssuedAt {
+		t.Fatal("duplicate pickup", err)
 	}
 }

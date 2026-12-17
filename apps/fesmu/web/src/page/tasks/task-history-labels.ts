@@ -7,6 +7,7 @@ export const historyLabels = new Map([
   ["priority_changed", "Приоритет изменён"],
   ["deadline_changed", "Срок изменён"],
   ["started", "Взята в работу"],
+  ["certificate_ready", "Бумажная справка готова к выдаче"],
   ["completed", "Заявка завершена"],
   ["clarification_requested", "Запрошено уточнение"],
   ["clarification_answered", "Получен ответ на уточнение"],

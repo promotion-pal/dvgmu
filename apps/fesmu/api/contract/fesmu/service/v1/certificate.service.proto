@@ -28,6 +28,8 @@ service CertificateService {
     rpc CertificateFetch (CertificateFetchRequest) returns (CertificateFetchResponse);
     // Отметить выданной: студент расписался и забрал (certificate.post).
     rpc CertificateIssue (CertificateIssueRequest) returns (CertificateIssueResponse);
+    // Студент подтверждает получение своей готовой бумажной справки.
+    rpc CertificateConfirmPickup (CertificateIssueRequest) returns (CertificateIssueResponse);
     // Свои заказы студента, новые сверху — для статуса в кабинете.
     rpc CertificateMyFetch (CertificateMyFetchRequest) returns (CertificateFetchResponse);
     // Сформировать документ для печати; заказ становится «готова к выдаче»

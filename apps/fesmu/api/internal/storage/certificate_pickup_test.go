@@ -1,0 +1,137 @@
+package storage
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"github.com/pressly/goose/v3"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+)
+
+func TestPaperPickupBeforeRegistration(t *testing.T) {
+	dsn := os.Getenv("CERTIFICATE_TEST_DSN")
+	if dsn == "" {
+		t.Skip("set CERTIFICATE_TEST_DSN for PostgreSQL")
+	}
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	db, err := gorm.Open(postgres.Open(dsn))
+	must(err)
+	pool, err := db.DB()
+	must(err)
+	defer pool.Close()
+	pool.SetMaxOpenConns(1)
+	schema := fmt.Sprintf("pickup_%d", time.Now().UnixNano())
+	must(db.Exec("CREATE SCHEMA " + schema).Error)
+	defer db.Exec("DROP SCHEMA " + schema + " CASCADE")
+	must(db.Exec("SET search_path TO " + schema).Error)
+	files, err := filepath.Glob("../../migrations/infrastructure/*_certificate_*.sql")
+	must(err)
+	migrations := fstest.MapFS{}
+	for _, file := range files {
+		raw, err := os.ReadFile(file)
+		must(err)
+		migrations[filepath.Base(file)] = &fstest.MapFile{Data: raw}
+	}
+	provider, err := goose.NewProvider(goose.DialectPostgres, pool, migrations)
+	must(err)
+	_, err = provider.Up(t.Context())
+	must(err)
+	must(db.Exec(`INSERT INTO certificate_orders(student_mdm_id,student_name,type,status,ordered_by) VALUES(5,'test',6,1,'test'),(5,'staff',6,1,'test'),(5,'wait',6,1,'test');
+ INSERT INTO certificate_tasks(order_id,author,label) VALUES(1,'00000000-0000-4000-8000-000000000001','Об обучении'),(2,'00000000-0000-4000-8000-000000000001','Об обучении'),(3,'00000000-0000-4000-8000-000000000001','Об обучении')`).Error)
+	store := CertificateStorageNew(db)
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Second)
+	defer cancel()
+	const clerk = "00000000-0000-4000-8000-000000000003"
+	ready := time.Now().Add(-10 * 24 * time.Hour).Truncate(time.Microsecond)
+	for _, n := range []int64{1, 2, 3} {
+		must(store.CertificateOrderMarkReady(ctx, n, "dean", ready))
+		must(store.CertificateOrderMarkReady(ctx, n, "duplicate", time.Now()))
+		o, err := store.CertificateOrderByID(ctx, n)
+		must(err)
+		if o.Status != statusReady || !o.ReadyAt.Equal(ready) {
+			t.Fatal("preparation lost")
+		}
+	}
+	must(store.CertificateOrderMarkIssued(ctx, 2, "dean", clerk, time.Now()))
+	must(store.ConfirmPaperPickup(ctx, 2, 5, "student", time.Now()))
+	second, err := store.CertificateOrderByID(ctx, 2)
+	must(err)
+	if second.IssuedBy != "dean" {
+		t.Fatal("staff receipt overwritten")
+	}
+	must(store.ConfirmPaperPickup(ctx, 1, 6, "other", time.Now()))
+	must(store.ConfirmPaperPickup(ctx, 1, 5, "student", time.Now()))
+	must(store.ConfirmPaperPickup(ctx, 1, 5, "duplicate", time.Now()))
+	must(store.CertificateOrderMarkIssued(ctx, 1, "dean", clerk, time.Now()))
+	order, err := store.CertificateOrderByID(ctx, 1)
+	must(err)
+	if order.Status != statusIssued || order.IssuedBy != "student" {
+		t.Fatal(order)
+	}
+	var actor string
+	must(db.Raw("SELECT pickup_actor FROM certificate_tasks WHERE order_id=2 AND pickup_pending").Scan(&actor).Error)
+	if actor != clerk {
+		t.Fatal("missing clerk receipt")
+	}
+	must(db.Exec("UPDATE certificate_tasks SET task_uuid=gen_random_uuid() WHERE order_id IN (2,3)").Error)
+	const id = "00000000-0000-4000-8000-000000000002"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/internal/certificate-orders" {
+			fmt.Fprintf(w, `{"UUID":"%s","Number":"42"}`, id)
+			return
+		}
+		var body struct {
+			ID                                    int64
+			TaskUUID, DeliveryMethod, PickupActor string
+			ReadyAt                               time.Time
+		}
+		if json.NewDecoder(r.Body).Decode(&body) != nil || !body.ReadyAt.Equal(ready) || body.DeliveryMethod != "paper" {
+			t.Error("wrong progress data")
+		}
+		switch body.ID {
+		case 1:
+			if body.TaskUUID != id || body.PickupActor != "00000000-0000-4000-8000-000000000001" || r.URL.Path != "/internal/certificate-orders/pickup" {
+				t.Error("wrong student pickup")
+			}
+		case 2:
+			if body.PickupActor != clerk || r.URL.Path != "/internal/certificate-orders/pickup" {
+				t.Error("wrong clerk pickup")
+			}
+		case 3:
+			if r.URL.Path != "/internal/certificate-orders/ready" {
+				t.Error("ready order closed")
+			}
+		default:
+			t.Error("unexpected order")
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	done := make(chan struct{})
+	go func() { defer close(done); store.RunDelivery(ctx, server.URL, "test", slog.Default()) }()
+	defer func() { cancel(); <-done }()
+	for ctx.Err() == nil {
+		var delivered bool
+		must(db.Raw("SELECT bool_and(NOT pickup_pending AND NOT ready_pending AND task_uuid IS NOT NULL AND (order_id<>1 OR task_uuid=?)) FROM certificate_tasks", id).Scan(&delivered).Error)
+		if delivered {
+			return
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+	t.Fatal("pickup not delivered")
+}

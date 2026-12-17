@@ -57,6 +57,17 @@ func (h *CertificateHandler) CertificateIssue(
 	return connect.NewResponse(resp), nil
 }
 
+func (h *CertificateHandler) CertificateConfirmPickup(
+	ctx context.Context,
+	req *connect.Request[pb.CertificateIssueRequest],
+) (*connect.Response[pb.CertificateIssueResponse], error) {
+	resp, err := h.service.CertificateConfirmPickup(ctx, req.Msg)
+	if err != nil {
+		return nil, asConnect(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
 func (h *CertificateHandler) CertificateMyFetch(
 	ctx context.Context,
 	req *connect.Request[pb.CertificateMyFetchRequest],

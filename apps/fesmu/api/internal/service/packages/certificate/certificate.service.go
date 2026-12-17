@@ -63,7 +63,8 @@ type Store interface {
 	CertificateOrderByID(ctx context.Context, id int64) (*models.CertificateOrder, error)
 	CertificateOrderSetFaculty(ctx context.Context, id int64, faculty int32, group, recordBook string) error
 	CertificateOrderMarkReady(ctx context.Context, id int64, by string, at time.Time) error
-	CertificateOrderMarkIssued(ctx context.Context, id int64, by string, at time.Time) error
+	ConfirmPaperPickup(ctx context.Context, id, studentID int64, by string, at time.Time) error
+	CertificateOrderMarkIssued(ctx context.Context, id int64, by, actorID string, at time.Time) error
 	CertificateOrderCancel(ctx context.Context, id int64, reason, by string) error
 }
 
@@ -311,7 +312,7 @@ func (s *Service) CertificateIssue(ctx context.Context, req *pb.CertificateIssue
 	if order.Status == statusCancelled {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("заказ отклонён"))
 	}
-	if err := s.store.CertificateOrderMarkIssued(ctx, order.ID, me.name, s.now()); err != nil {
+	if err := s.store.CertificateOrderMarkIssued(ctx, order.ID, me.name, me.token.UUID, s.now()); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	if order, err = s.store.CertificateOrderByID(ctx, order.ID); err != nil {
@@ -445,4 +446,32 @@ func (s *Service) render(ctx context.Context, log *slog.Logger, studentID int64,
 
 func fullName(u *entity.User) string {
 	return strings.TrimSpace(u.GetLastName() + " " + u.GetFirstName() + " " + u.GetPatronymic())
+}
+
+// CertificateConfirmPickup is independent of the staff-only issue action.
+func (s *Service) CertificateConfirmPickup(ctx context.Context, req *pb.CertificateIssueRequest) (*pb.CertificateIssueResponse, error) {
+	if s.store == nil {
+		return nil, errJournalUnavailable
+	}
+	me, err := s.caller(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if me.id <= 0 || req.GetId() <= 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("не удалось определить студента или заказ"))
+	}
+	if err = s.store.ConfirmPaperPickup(ctx, req.GetId(), me.id, me.name, s.now()); err != nil {
+		return nil, connect.NewError(connect.CodeInternal, errors.New("не удалось подтвердить получение"))
+	}
+	order, err := s.store.CertificateOrderByID(ctx, req.GetId())
+	if errors.Is(err, models.ErrCertificateOrderNotFound) || (err == nil && order.StudentMdmID != me.id) {
+		return nil, connect.NewError(connect.CodeNotFound, models.ErrCertificateOrderNotFound)
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	if order.DeliveryMethod != "paper" || order.Status != statusIssued {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("подтвердить можно только получение готовой бумажной справки"))
+	}
+	return &pb.CertificateIssueResponse{Order: order.ToProto(faculty.Label)}, nil
 }
