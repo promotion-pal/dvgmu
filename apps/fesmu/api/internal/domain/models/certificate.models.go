@@ -32,6 +32,7 @@ type CertificateOrder struct {
 	StudentName     string
 	Type            fileenum.FileGenerateType `gorm:"type:integer"`
 	Copies          int32
+	DeliveryMethod  string
 	Status          pb.CertificateOrderStatus `gorm:"type:smallint"`
 	OrderedBy       string
 	IssuedBy        string
@@ -53,20 +54,21 @@ func (CertificateOrder) TableName() string { return "certificate_orders" }
 // ToProto — facultyLabel передаёт пакет certificate (там правило факультетов).
 func (o *CertificateOrder) ToProto(facultyLabel func(int32) string) *pb.CertificateOrderEntry {
 	e := &pb.CertificateOrderEntry{
-		Id:           o.ID,
-		StudentMdmId: o.StudentMdmID,
-		StudentName:  o.StudentName,
-		Type:         o.Type,
-		Copies:       o.Copies,
-		Status:       o.Status,
-		OrderedBy:    o.OrderedBy,
-		CreatedAt:    timestamppb.New(o.CreatedAt),
-		IssuedBy:     o.IssuedBy,
-		Faculty:      facultyLabel(o.FacultyCode),
-		Group:        o.Group,
-		RecordBook:   o.RecordBook,
-		PreparedBy:   o.PreparedBy,
-		CancelReason: o.CancelReason,
+		Id:             o.ID,
+		StudentMdmId:   o.StudentMdmID,
+		StudentName:    o.StudentName,
+		Type:           o.Type,
+		Copies:         o.Copies,
+		DeliveryMethod: o.DeliveryMethod,
+		Status:         o.Status,
+		OrderedBy:      o.OrderedBy,
+		CreatedAt:      timestamppb.New(o.CreatedAt),
+		IssuedBy:       o.IssuedBy,
+		Faculty:        facultyLabel(o.FacultyCode),
+		Group:          o.Group,
+		RecordBook:     o.RecordBook,
+		PreparedBy:     o.PreparedBy,
+		CancelReason:   o.CancelReason,
 	}
 	if o.IssuedAt != nil {
 		e.IssuedAt = timestamppb.New(*o.IssuedAt)

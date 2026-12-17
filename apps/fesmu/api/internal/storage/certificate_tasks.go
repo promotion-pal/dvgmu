@@ -23,16 +23,16 @@ func (s *CertificateStorage) RunDelivery(ctx context.Context, url, token string,
 	for {
 		for i := 0; i < 20 && ctx.Err() == nil; i++ {
 			var order struct {
-				ID                        int64
-				Type, Copies, Destination int32
-				Author, Label             string
+				ID                            int64
+				Type, Copies, Destination     int32
+				DeliveryMethod, Author, Label string
 			}
 			err := s.db.WithContext(ctx).Raw(`WITH pending AS (
  SELECT order_id FROM certificate_tasks WHERE task_uuid IS NULL AND retry_at<=now()
  ORDER BY retry_at,order_id LIMIT 1 FOR UPDATE SKIP LOCKED)
  UPDATE certificate_tasks c SET retry_at=now()+interval '30 seconds'
  FROM pending p,certificate_orders o WHERE c.order_id=p.order_id AND o.id=p.order_id
- RETURNING o.id,o.type,o.copies,c.author,c.label,
+ RETURNING o.id,o.type,o.copies,o.delivery_method,c.author,c.label,
  CASE WHEN o.destination=-1 THEN o.faculty_code ELSE o.destination END AS destination`).Scan(&order).Error
 			if err != nil {
 				log.Error("claim certificate order", "error", err)

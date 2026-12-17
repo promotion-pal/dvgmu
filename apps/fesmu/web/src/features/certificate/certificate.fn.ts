@@ -34,10 +34,10 @@ const useCertificateOrder = (onOrdered?: () => void) => {
 
   const [document, setDocument] = useState<{ fileName: string; content: Uint8Array }>();
 
-  const order = async (type: FileGenerateType, copies: number) => {
+  const order = async (type: FileGenerateType, copies: number, deliveryMethod: "paper" | "electronic") => {
     setStep("loading");
     try {
-      const response = await certificateClient.certificateOrder({ type, copies });
+      const response = await certificateClient.certificateOrder({ type, copies, deliveryMethod });
       if (!response.success) {
         toast.error(response.message || "Не удалось оформить заказ");
         setStep("idle");
