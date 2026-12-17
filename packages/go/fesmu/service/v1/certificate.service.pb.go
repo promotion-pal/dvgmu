@@ -911,11 +911,12 @@ const file_fesmu_service_v1_certificate_service_proto_rawDesc = "" +
 	" CERTIFICATE_ORDER_STATUS_ORDERED\x10\x01\x12#\n" +
 	"\x1fCERTIFICATE_ORDER_STATUS_ISSUED\x10\x02\x12\"\n" +
 	"\x1eCERTIFICATE_ORDER_STATUS_READY\x10\x03\x12&\n" +
-	"\"CERTIFICATE_ORDER_STATUS_CANCELLED\x10\x042\xc1\x05\n" +
+	"\"CERTIFICATE_ORDER_STATUS_CANCELLED\x10\x042\xba\x06\n" +
 	"\x12CertificateService\x12o\n" +
 	"\x10CertificateOrder\x12,.contract.service.v1.CertificateOrderRequest\x1a-.contract.service.v1.CertificateOrderResponse\x12o\n" +
 	"\x10CertificateFetch\x12,.contract.service.v1.CertificateFetchRequest\x1a-.contract.service.v1.CertificateFetchResponse\x12o\n" +
-	"\x10CertificateIssue\x12,.contract.service.v1.CertificateIssueRequest\x1a-.contract.service.v1.CertificateIssueResponse\x12s\n" +
+	"\x10CertificateIssue\x12,.contract.service.v1.CertificateIssueRequest\x1a-.contract.service.v1.CertificateIssueResponse\x12w\n" +
+	"\x18CertificateConfirmPickup\x12,.contract.service.v1.CertificateIssueRequest\x1a-.contract.service.v1.CertificateIssueResponse\x12s\n" +
 	"\x12CertificateMyFetch\x12..contract.service.v1.CertificateMyFetchRequest\x1a-.contract.service.v1.CertificateFetchResponse\x12o\n" +
 	"\x10CertificatePrint\x12,.contract.service.v1.CertificatePrintRequest\x1a-.contract.service.v1.CertificatePrintResponse\x12r\n" +
 	"\x11CertificateCancel\x12-.contract.service.v1.CertificateCancelRequest\x1a..contract.service.v1.CertificateCancelResponseB\xcb\x01\n" +
@@ -967,17 +968,19 @@ var file_fesmu_service_v1_certificate_service_proto_depIdxs = []int32{
 	11, // 11: contract.service.v1.CertificateService.CertificateOrder:input_type -> contract.service.v1.CertificateOrderRequest
 	2,  // 12: contract.service.v1.CertificateService.CertificateFetch:input_type -> contract.service.v1.CertificateFetchRequest
 	9,  // 13: contract.service.v1.CertificateService.CertificateIssue:input_type -> contract.service.v1.CertificateIssueRequest
-	4,  // 14: contract.service.v1.CertificateService.CertificateMyFetch:input_type -> contract.service.v1.CertificateMyFetchRequest
-	5,  // 15: contract.service.v1.CertificateService.CertificatePrint:input_type -> contract.service.v1.CertificatePrintRequest
-	7,  // 16: contract.service.v1.CertificateService.CertificateCancel:input_type -> contract.service.v1.CertificateCancelRequest
-	12, // 17: contract.service.v1.CertificateService.CertificateOrder:output_type -> contract.service.v1.CertificateOrderResponse
-	3,  // 18: contract.service.v1.CertificateService.CertificateFetch:output_type -> contract.service.v1.CertificateFetchResponse
-	10, // 19: contract.service.v1.CertificateService.CertificateIssue:output_type -> contract.service.v1.CertificateIssueResponse
-	3,  // 20: contract.service.v1.CertificateService.CertificateMyFetch:output_type -> contract.service.v1.CertificateFetchResponse
-	6,  // 21: contract.service.v1.CertificateService.CertificatePrint:output_type -> contract.service.v1.CertificatePrintResponse
-	8,  // 22: contract.service.v1.CertificateService.CertificateCancel:output_type -> contract.service.v1.CertificateCancelResponse
-	17, // [17:23] is the sub-list for method output_type
-	11, // [11:17] is the sub-list for method input_type
+	9,  // 14: contract.service.v1.CertificateService.CertificateConfirmPickup:input_type -> contract.service.v1.CertificateIssueRequest
+	4,  // 15: contract.service.v1.CertificateService.CertificateMyFetch:input_type -> contract.service.v1.CertificateMyFetchRequest
+	5,  // 16: contract.service.v1.CertificateService.CertificatePrint:input_type -> contract.service.v1.CertificatePrintRequest
+	7,  // 17: contract.service.v1.CertificateService.CertificateCancel:input_type -> contract.service.v1.CertificateCancelRequest
+	12, // 18: contract.service.v1.CertificateService.CertificateOrder:output_type -> contract.service.v1.CertificateOrderResponse
+	3,  // 19: contract.service.v1.CertificateService.CertificateFetch:output_type -> contract.service.v1.CertificateFetchResponse
+	10, // 20: contract.service.v1.CertificateService.CertificateIssue:output_type -> contract.service.v1.CertificateIssueResponse
+	10, // 21: contract.service.v1.CertificateService.CertificateConfirmPickup:output_type -> contract.service.v1.CertificateIssueResponse
+	3,  // 22: contract.service.v1.CertificateService.CertificateMyFetch:output_type -> contract.service.v1.CertificateFetchResponse
+	6,  // 23: contract.service.v1.CertificateService.CertificatePrint:output_type -> contract.service.v1.CertificatePrintResponse
+	8,  // 24: contract.service.v1.CertificateService.CertificateCancel:output_type -> contract.service.v1.CertificateCancelResponse
+	18, // [18:25] is the sub-list for method output_type
+	11, // [11:18] is the sub-list for method input_type
 	11, // [11:11] is the sub-list for extension type_name
 	11, // [11:11] is the sub-list for extension extendee
 	0,  // [0:11] is the sub-list for field type_name

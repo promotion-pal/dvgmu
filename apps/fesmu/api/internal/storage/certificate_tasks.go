@@ -24,15 +24,16 @@ func (s *CertificateStorage) RunDelivery(ctx context.Context, url, token string,
 		for i := 0; i < 20 && ctx.Err() == nil; i++ {
 			var order struct {
 				ID                            int64
+				TaskUUID                      string
 				Type, Copies, Destination     int32
 				DeliveryMethod, Author, Label string
 			}
 			err := s.db.WithContext(ctx).Raw(`WITH pending AS (
- SELECT order_id FROM certificate_tasks WHERE task_uuid IS NULL AND retry_at<=now()
+ SELECT order_id FROM certificate_tasks WHERE (task_uuid IS NULL OR pickup_pending) AND retry_at<=now()
  ORDER BY retry_at,order_id LIMIT 1 FOR UPDATE SKIP LOCKED)
  UPDATE certificate_tasks c SET retry_at=now()+interval '30 seconds'
  FROM pending p,certificate_orders o WHERE c.order_id=p.order_id AND o.id=p.order_id
- RETURNING o.id,o.type,o.copies,o.delivery_method,c.author,c.label,
+ RETURNING c.task_uuid,o.id,o.type,o.copies,o.delivery_method,c.author,c.label,
  CASE WHEN o.destination=-1 THEN o.faculty_code ELSE o.destination END AS destination`).Scan(&order).Error
 			if err != nil {
 				log.Error("claim certificate order", "error", err)
@@ -43,7 +44,7 @@ func (s *CertificateStorage) RunDelivery(ctx context.Context, url, token string,
 			}
 			body, err := json.Marshal(order)
 			if err == nil {
-				err = s.deliver(ctx, client, url, token, order.ID, body)
+				err = s.deliver(ctx, client, url, token, order.ID, order.TaskUUID, body)
 			}
 			if err != nil {
 				log.Error("certificate task pending retry", "order", order.ID, "error", err)
@@ -57,8 +58,12 @@ func (s *CertificateStorage) RunDelivery(ctx context.Context, url, token string,
 	}
 }
 
-func (s *CertificateStorage) deliver(ctx context.Context, client *http.Client, url, token string, id int64, body []byte) error {
-	req, err := http.NewRequestWithContext(ctx, "POST", url+"/internal/certificate-orders", bytes.NewReader(body))
+func (s *CertificateStorage) deliver(ctx context.Context, client *http.Client, url, token string, id int64, taskUUID string, body []byte) error {
+	endpoint := url + "/internal/certificate-orders"
+	if taskUUID != "" {
+		endpoint += "/pickup"
+	}
+	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
@@ -69,6 +74,12 @@ func (s *CertificateStorage) deliver(ctx context.Context, client *http.Client, u
 		return err
 	}
 	defer res.Body.Close()
+	if taskUUID != "" {
+		if res.StatusCode != http.StatusNoContent {
+			return fmt.Errorf("Tasks pickup returned %d", res.StatusCode)
+		}
+		return s.db.WithContext(ctx).Exec("UPDATE certificate_tasks SET pickup_pending=false WHERE order_id=? AND task_uuid=?", id, taskUUID).Error
+	}
 	if res.StatusCode != 200 {
 		return fmt.Errorf("Tasks returned %d", res.StatusCode)
 	}
@@ -79,5 +90,5 @@ func (s *CertificateStorage) deliver(ctx context.Context, client *http.Client, u
 	if task.UUID == "" || task.Number == "" {
 		return fmt.Errorf("incomplete Tasks response")
 	}
-	return s.db.WithContext(ctx).Exec("UPDATE certificate_tasks SET task_uuid=?,task_number=? WHERE order_id=? AND task_uuid IS NULL", task.UUID, task.Number, id).Error
+	return s.db.WithContext(ctx).Exec("UPDATE certificate_tasks SET task_uuid=?,task_number=?,retry_at=now() WHERE order_id=? AND task_uuid IS NULL", task.UUID, task.Number, id).Error
 }

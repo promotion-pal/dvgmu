@@ -180,6 +180,19 @@ export function StudentCabinet() {
                     {o.deliveryMethod === "electronic" && o.status === CertificateOrderStatus.READY ? "Электронная справка подготовлена." : st.hint}
                     {o.deliveryMethod !== "electronic" && o.status === CertificateOrderStatus.READY && o.faculty && ` Деканат: ${o.faculty}.`}
                   </p>
+                  {o.status === CertificateOrderStatus.READY && o.deliveryMethod === "paper" && (
+                    <Button
+                      size="sm"
+                      disabled={mine.confirming !== undefined}
+                      onClick={() => {
+                        if (window.confirm(`Вы получили бумажную справку «${catalog.label(o.type) ?? typeLabel(o.type)}»? После подтверждения заказ будет закрыт.`)) {
+                          void mine.confirmPickup(o.id);
+                        }
+                      }}
+                    >
+                      {mine.confirming === o.id ? "Подтверждаем…" : "Забрал справку"}
+                    </Button>
+                  )}
                   {o.status === CertificateOrderStatus.CANCELLED && o.cancelReason && (
                     <p className="text-sm text-destructive">Причина: {o.cancelReason}</p>
                   )}

@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"dvgmu/tasks/internal/service"
+	"dvgmu/tasks/internal/storage"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
@@ -19,12 +20,26 @@ func certificateIntake(db *gorm.DB, tasks *service.TaskService, token string, lo
 			return
 		}
 		var order struct {
+			TaskUUID                      string
 			ID                            int64
 			Type, Copies, Destination     int32
 			DeliveryMethod, Author, Label string
 		}
 		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&order) != nil || order.ID <= 0 || order.Copies < 1 || order.Copies > 10 || uuid.Validate(order.Author) != nil {
 			w.WriteHeader(400)
+			return
+		}
+		if r.URL.Path == "/internal/certificate-orders/pickup" {
+			if order.DeliveryMethod != "paper" || uuid.Validate(order.TaskUUID) != nil {
+				w.WriteHeader(400)
+				return
+			}
+			if err := storage.NewTaskStorage(db).ConfirmCertificatePickup(r.Context(), order.TaskUUID, order.Author, order.ID); err != nil {
+				log.Error("certificate pickup", "order", order.ID, "error", err)
+				w.WriteHeader(503)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
 			return
 		}
 		delivery := fmt.Sprintf("Бумажная копия, %d экз.", order.Copies)

@@ -86,7 +86,22 @@ const useMyCertificates = () => {
     }
   };
 
-  return { orders, fetch };
+  const [confirming, setConfirming] = useState<CertificateOrderEntry["id"]>();
+  const confirmPickup = async (id: CertificateOrderEntry["id"]) => {
+    if (confirming !== undefined) return;
+    setConfirming(id);
+    try {
+      await certificateClient.certificateConfirmPickup({ id });
+      toast.success("Получение справки подтверждено");
+    } catch (error) {
+      toast.error(ConnectError.from(error).rawMessage || "Не удалось подтвердить получение");
+    } finally {
+      await fetch();
+      setConfirming(undefined);
+    }
+  };
+
+  return { orders, fetch, confirming, confirmPickup };
 };
 
 function downloadFile(fileName: string, content: Uint8Array) {

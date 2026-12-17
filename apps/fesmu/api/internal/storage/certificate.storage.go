@@ -117,3 +117,14 @@ func (s *CertificateStorage) SaveKind(ctx context.Context, k models.CertificateK
 	res := s.db.WithContext(ctx).Exec("UPDATE certificate_catalog SET label=?,archived=?,destination=?,revision=revision+1 WHERE type=? AND revision=?", k.Label, k.Archived, k.Destination, k.Type, k.Revision)
 	return res.RowsAffected == 1, res.Error
 }
+
+// ConfirmPaperPickup writes the receipt and schedules delivery to Tasks atomically.
+// Orders predating the Tasks integration have no matching certificate_tasks row.
+func (s *CertificateStorage) ConfirmPaperPickup(ctx context.Context, id, studentID int64, by string, at time.Time) error {
+	return s.db.WithContext(ctx).Exec(`WITH received AS (
+ UPDATE certificate_orders SET status=?, issued_by=?, issued_at=?
+ WHERE id=? AND student_mdm_id=? AND delivery_method='paper' AND status=?
+ RETURNING id)
+ UPDATE certificate_tasks SET pickup_pending=true,retry_at=now()
+ FROM received WHERE order_id=received.id`, statusIssued, by, at, id, studentID, statusReady).Error
+}
