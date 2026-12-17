@@ -25,6 +25,7 @@ type Config struct {
 	FileURL        string
 	AnalyticsURL   string
 	ControlURL     string
+	PurchaseURL    string
 	JWTSecret      string
 	JWTIssuer      string
 	AllowedOrigins []string
@@ -58,6 +59,7 @@ func New(config Config, log *slog.Logger) (*Gateway, error) {
 		"/api/file/":      config.FileURL,
 		"/api/analytics/": config.AnalyticsURL,
 		"/api/control/":   config.ControlURL,
+		"/api/purchase/":  config.PurchaseURL,
 	} {
 		proxy, err := newProxy(prefix, target)
 		if err != nil {

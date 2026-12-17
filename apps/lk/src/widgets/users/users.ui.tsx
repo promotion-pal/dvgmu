@@ -15,7 +15,7 @@ import { PromFieldSelect } from "@/shared/ui/form/select/prom.form.select";
 import { PromFieldSwitch } from "@/shared/ui/form/switch/prom.form.switch";
 import { promAllowedPatternEmail, promAllowedPatternNaturalNumbers, promAllowedPatternPhoneInput } from "@/shared/ui/form/text/prom.form.pattern";
 import { promMaskFIO } from "@/shared/ui/form/text/prom.form.mask";
-import { dormitoryBuildings, suggestedFesmuEmail, userInputClass, userRoleLabel, userRoles, type CreateUserInput } from "./users.utils";
+import { dormitoryBuildings, permissionOptions, suggestedFesmuEmail, userInputClass, userRoleLabel, userRoles, type CreateUserInput } from "./users.utils";
 
 interface UsersViewProps {
   isAdmin: boolean;
@@ -359,23 +359,6 @@ export function UsersView({
     </main>
   );
 }
-
-const permissionOptions = [
-  { value: UserPermission.TASK_READ, label: "Чтение задач" },
-  { value: UserPermission.TASK_CREATE, label: "Создание задач" },
-  { value: UserPermission.TASK_UPDATE, label: "Изменение задач" },
-  { value: UserPermission.TASK_DELETE, label: "Удаление задач" },
-  { value: UserPermission.DORMITORY_MANAGE, label: "Управление дежурствами" },
-  { value: UserPermission.DORMITORY_EDIT, label: "Редактирование дежурств" },
-  { value: UserPermission.DORMITORY_GENERATE_DOCS, label: "Формирование документов общежития" },
-  { value: UserPermission.DORMITORY_VIEW, label: "Просмотр записавшихся на дежурство" },
-  { value: UserPermission.DORMITORY_REGISTER, label: "Запись на дежурство и просмотр своих записей (студентам назначается автоматически)" },
-  { value: UserPermission.DEAN_STUDENTS_VIEW, label: "Просмотр студентов деканата" },
-  { value: UserPermission.TEST_CURRENT_MANAGE, label: "Преподаватель: текущие тесты своей кафедры" },
-  { value: UserPermission.TEST_EXAM_MANAGE, label: "Отдел тестирования: экзаменационные тесты" },
-  { value: UserPermission.TEST_RESULTS_APPROVE, label: "Отдел тестирования: подтверждение результатов экзаменов" },
-  { value: UserPermission.TEST_MANAGE, label: "Управление всеми тестами (совместимость)" },
-] as const;
 
 function PermissionForm({ user, groups, onSave, onClose }: {
   user: User;

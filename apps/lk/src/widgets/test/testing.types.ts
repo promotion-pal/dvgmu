@@ -25,8 +25,6 @@ export type CatalogCategory = "all" | "current" | "exam" | "gia";
 
 export type ManagerTab = "bank" | "builder" | "sessions" | "archive";
 
-export type ExamSessionSection = "preExam" | "legacy";
-
 export type SessionTargetDraft = { groupCode: string; faculty: string; specialty: string; discipline: string; semester: string };
 
 export type SectionQuestionPool = { section: string; label: string; available: number };

@@ -1,7 +1,7 @@
 import { isExamTestType } from "./testing.utils";
 import { memo, useEffect, useState, type FormEvent } from "react";
 import { create } from "@bufbuild/protobuf";
-import { Archive as ArchiveIcon, ArrowLeft, BarChart3, BookOpen, ChevronLeft, Eye, Pencil, X } from "lucide-react";
+import { Archive as ArchiveIcon, ArrowLeft, BarChart3, BookOpen, Eye, Pencil, X } from "lucide-react";
 import { SessionMode, SessionScope, SessionStatus, TestType } from "./test.api";
 import type { SessionStudentTarget, Test, TestSession, TestSummary } from "./test.api";
 import { SessionStudentTargetSchema } from "@fesmu/contract/test/entity/test.entity_pb";
@@ -12,21 +12,23 @@ import { Button } from "@/shared/ui/button";
 import { CommonPopover } from "@/shared/components/menu";
 import { Card } from "@/shared/ui/card";
 import { useTestingLanguage } from "@/widgets/test/testing-i18n";
-import type { CatalogCategory, ExamSessionSection, SessionTargetDraft, DatePreset } from "./testing.types";
+import type { CatalogCategory, SessionTargetDraft, DatePreset } from "./testing.types";
 import { EmptyPanel, Field, SessionDatePicker, TimePicker, inputClass } from "./test-common.ui";
 import { sectionQuestionPools, initialSectionQuotaValues, dateInputValue, dateMatchesRange, disciplineTitle, errorMessage, formatSessionClock, formatSessionDate, groupCountTitle, groupSessionsByDate, localDateTimeValue, questionCountTitle, sessionCountTitle, sessionDate, sessionWindowState, testCategoryTitle, timeInputValue, timestampDate } from "./testing.utils";
-import { EducationFilterSelects, ExamSectionCard } from "./test-catalog.ui";
+import { EducationFilterSelects } from "./test-catalog.ui";
 import { useCommonAccess } from "@/shared/components/wrapper";
 
-export function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue, onUpdate }: { test: TestSummary | Test; initialSession?: TestSession; busy: boolean; onCancel: () => void; onIssue: (test: Test | TestSummary, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[], randomPerStudent?: boolean) => Promise<void>; onUpdate?: (sessionId: bigint, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, status: SessionStatus, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[]) => Promise<void> }) {
+export function SessionIssueForm({ test, selectedTests, initialSession, busy, onCancel, onIssue, onUpdate }: { test: TestSummary | Test; selectedTests?: TestSummary[]; initialSession?: TestSession; busy: boolean; onCancel: () => void; onIssue: (test: Test | TestSummary, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[], randomPerStudent?: boolean) => Promise<void>; onUpdate?: (sessionId: bigint, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, status: SessionStatus, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[]) => Promise<void> }) {
   const { tr } = useTestingLanguage();
   const listStudentGroups = useUserProvider((state) => state.listStudentGroups);
   const searchStudentProfiles = useUserProvider((state) => state.searchStudentProfiles);
   const isExam = isExamTestType(test.type);
+  const hasStructuredSelection = selectedTests?.some((item) => item.sectionQuotas.length > 0) ?? false;
   const isGiaVariant = test.type === TestType.GIA && test.variantSourceTestId > 0n;
   const isStructured = test.variantSourceTestId === 0n && (initialSession ? initialSession.sectionQuotas.length > 0 && test.sectionQuotas.length > 0 : test.sectionQuotas.length > 0);
   const [mixVariants, setMixVariants] = useState(initialSession?.randomPerStudent ?? false);
   const testQuestionCount = isStructured ? (initialSession?.questionCount ?? test.sectionQuotas.reduce((sum, quota) => sum + quota.questionCount, 0)) : "questions" in test ? test.questions.length : test.questionCount;
+  const fullPreExam = test.type === TestType.PRE_EXAM && !isStructured && !initialSession;
   const sectionPools = sectionQuestionPools(test);
   const sectionedTest = test.type === TestType.GIA && !isGiaVariant && !isStructured && Boolean(initialSession) && sectionPools.some((pool) => pool.section !== "");
   const initialOpen = timestampDate(initialSession?.opensAt);
@@ -38,7 +40,7 @@ export function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue
   const [questionCount, setQuestionCount] = useState(initialSession?.questionCount ?? testQuestionCount);
   const [sectionQuotas, setSectionQuotas] = useState(() => sectionedTest ? initialSectionQuotaValues(sectionPools, initialSession?.sectionQuotas, initialSession?.questionCount ?? testQuestionCount) : []);
   const sectionQuotaTotal = sectionQuotas.reduce((total, quota) => total + quota.questionCount, 0);
-  const effectiveQuestionCount = sectionedTest ? sectionQuotaTotal : (isGiaVariant || isStructured) ? testQuestionCount : questionCount;
+  const effectiveQuestionCount = sectionedTest ? sectionQuotaTotal : (isGiaVariant || isStructured || fullPreExam) ? testQuestionCount : questionCount;
   const sectionQuotaInputs = sectionedTest ? sectionQuotas : [];
   const [showResult, setShowResult] = useState(() => isExam && (initialSession?.showResult ?? true));
   const [sessionDate, setSessionDate] = useState(initialHasWindow && initialOpen ? dateInputValue(initialOpen) : "");
@@ -125,7 +127,7 @@ export function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue
     if (initialSession && onUpdate) {
       void onUpdate(initialSession.id, mode, targetScope, targets, durationMinutes, effectiveQuestionCount, opensAt, closesAt, status, showResult, studentRecordBooks, sectionQuotaInputs);
     } else if ("questions" in test) {
-      void onIssue(test, mode, targetScope, targets, durationMinutes, effectiveQuestionCount, opensAt, closesAt, showResult, studentRecordBooks, sectionQuotaInputs, isStructured && mixVariants);
+      void onIssue(test, mode, targetScope, targets, durationMinutes, effectiveQuestionCount, opensAt, closesAt, showResult, studentRecordBooks, sectionQuotaInputs, (isStructured || hasStructuredSelection) && mixVariants);
     }
   };
 
@@ -133,6 +135,11 @@ export function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue
     <form className="space-y-4" onSubmit={submit}>
       <header className="flex items-start justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold text-slate-900">{initialSession ? tr("Редактировать сессию") : tr("Выдать тестирование")}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{test.title} · {tr(disciplineTitle(test.discipline, test.subject))} · {tr(educationFacultyOptionLabels[test.faculty] ?? "Факультет не указан")} · {tr(educationCourseTitle(test.course))}</p></div><Button aria-label={tr("Назад к списку сессий")} className="shrink-0 gap-2" type="button" variant="outline" onClick={onCancel}><ArrowLeft aria-hidden="true" className="size-4" />{tr("Назад")}</Button></header>
 
+      {selectedTests && selectedTests.length > 1 && <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/50 p-3">
+        <h3 className="m-0 text-sm font-semibold text-violet-900">{tr("Выбранные тесты")}</h3>
+        <div className="flex flex-wrap gap-2">{selectedTests.map((item) => <span key={item.id.toString()} className="rounded-full bg-white px-2.5 py-1 text-xs text-violet-900 ring-1 ring-violet-200">{item.title}</span>)}</div>
+        <p className="m-0 text-xs text-slate-600">{tr("Для каждого выбранного теста будет создана отдельная сессия.")}</p>
+      </div>}
       <Field label={tr("Кому назначить")}><select className={inputClass} required value={targetScope} onChange={(event) => { setTargetScope(Number(event.target.value) as SessionScope); setSelectedGroups([]); setSelectedStudents([]); setStudentResults([]); setStudentSearchQuery(""); setStudentSearchGroup(""); setStudentSearchError(""); setSessionDate(""); setOpeningTime(""); setClosingTime(""); }}><option value={SessionScope.UNSPECIFIED}>{tr("Выберите аудиторию")}</option><option value={SessionScope.COURSE}>{tr("Всему курсу")}</option><option value={SessionScope.GROUPS}>{tr("Отдельным группам")}</option><option value={SessionScope.STUDENT}>{tr("Отдельным студентам")}</option></select></Field>
 
       {targetScope === SessionScope.STUDENT && <section className="space-y-3 rounded-lg border border-slate-200 p-3">
@@ -191,20 +198,20 @@ export function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue
 
       {canShowAttemptSettings && needsAvailabilityWindow && !validWindow && <p className="m-0 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{tr("Время закрытия должно быть позже времени открытия и не должно быть в прошлом.")}</p>}
 
-      {(isStructured || isGiaVariant) && <section className="space-y-2" aria-label={tr("Распределение вопросов")}>
+      {(isStructured || isGiaVariant || hasStructuredSelection) && <section className="space-y-2" aria-label={tr("Распределение вопросов")}>
         {initialSession || isGiaVariant ? <>
           <h3 className="m-0 text-sm font-semibold text-slate-900">{tr("Распределение вопросов")}</h3>
           <p className="m-0 text-sm text-slate-600">{mixVariants ? tr("Случайные вопросы для каждого студента") : tr("Один набор вопросов для всей сессии")}</p>
         </> : <>
           <Field label={tr("Распределение вопросов")}><select className={inputClass} value={mixVariants ? "individual" : "shared"} onChange={(event) => setMixVariants(event.target.value === "individual")}>
-            <option value="shared">{tr("Один набор для всей сессии")}</option>
-            <option value="individual">{tr("Случайный набор для каждого студента")}</option>
+            <option value="shared">{tr("Вариант для сессии")}</option>
+            <option value="individual">{tr("Вариант для каждого студента")}</option>
           </select></Field>
         </>}
       </section>}
       {canShowAttemptSettings && <div className={`grid items-start gap-3 ${isGiaVariant || isStructured ? "sm:grid-cols-1" : "sm:grid-cols-2"}`}>
         <div className="space-y-1.5"><label className="block h-5 text-xs font-medium leading-5 text-slate-600" htmlFor="session-duration">{tr("Время на попытку, минут")}</label><input className={inputClass} id="session-duration" type="number" min={1} max={600} required value={durationMinutes} onChange={(event) => setDurationMinutes(Number(event.target.value))} /></div>
-        {!isGiaVariant && !isStructured && <div className="space-y-1.5">
+        {!isGiaVariant && !isStructured && !fullPreExam && <div className="space-y-1.5">
           <div className="flex h-5 items-center justify-between gap-2 text-xs font-medium leading-5 text-slate-600"><label htmlFor="session-question-count">{sectionedTest ? tr("Максимум вопросов в варианте") : tr("Вопросов в одной попытке")}</label><span className="h-5 rounded-full bg-slate-100 px-2 text-[10px] leading-5 text-slate-500">{tr("Всего в тесте:")} {tr(questionCountTitle(testQuestionCount))}</span></div>
           <input aria-invalid={!validQuestionCount} className={inputClass} id="session-question-count" type="number" min={1} max={testQuestionCount} required value={questionCount} onChange={(event) => {
             const nextCount = Math.max(0, Math.min(testQuestionCount, Number(event.target.value) || 0));
@@ -250,8 +257,6 @@ export function ManagerSessions({ category, sessions, busy, onClose, onStatistic
   const [facultyFilter, setFacultyFilter] = useState("all");
   const [courseFilter, setCourseFilter] = useState("all");
   const [createdSort, setCreatedSort] = useState<"newest" | "oldest">("newest");
-  const [selectedExamSection, setSelectedExamSection] = useState<ExamSessionSection | null>(null);
-  useEffect(() => setSelectedExamSection(null), [category]);
   const categorySessions = sessions.filter((session) => {
     if (category === "current") return session.type === TestType.CURRENT;
     if (category === "gia") return session.type === TestType.GIA;
@@ -266,31 +271,16 @@ export function ManagerSessions({ category, sessions, busy, onClose, onStatistic
     return createdSort === "newest" ? -difference : difference;
   });
   const visibleSessions = filteredSessions.filter((session) => dateMatchesRange(sessionDate(session), datePreset, dateFrom, dateTo));
-  const giaSessions = visibleSessions.filter((session) => session.type === TestType.GIA);
-  const preExamSessions = visibleSessions.filter((session) => session.type === TestType.PRE_EXAM);
-  const allExamSessions = sessions.filter((session) => session.type === TestType.PRE_EXAM);
-  const legacyExamSessions = visibleSessions.filter((session) => session.type === TestType.EXAM);
-  const examSessionSections: Record<ExamSessionSection, TestSession[]> = { preExam: preExamSessions, legacy: legacyExamSessions };
-  const examSectionTitles: Record<ExamSessionSection, string> = { preExam: "Предэкзаменационное тестирование", legacy: "Без категории" };
-  const sessionsToRender = category === "gia" ? giaSessions : category === "exam" && selectedExamSection ? examSessionSections[selectedExamSection] : category === "exam" ? [] : visibleSessions;
-  const focusedExamSection = category === "gia" || (category === "exam" && selectedExamSection !== null);
-  const focusedExamTitle = category === "gia" ? "ГИА" : selectedExamSection ? examSectionTitles[selectedExamSection] : "";
+  const sessionsToRender = visibleSessions;
+  const focusedExamSection = category === "gia";
   const dateGroups = groupSessionsByDate(sessionsToRender, createdSort);
 
   return <div className="space-y-5" aria-label={tr("Выданные сессии")}>
-    {category === "exam" && selectedExamSection === null ? <section aria-label={tr("Разделы экзаменационных сессий")} className="space-y-3">
-      <header><h2 className="m-0 text-lg font-semibold text-slate-900">{tr("Сессии и результаты экзаменационных тестов")}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{tr("Выберите раздел, чтобы открыть сессии и результаты.")}</p></header>
-      <div className="grid gap-3 md:grid-cols-2">
-        {legacyExamSessions.length > 0 && <ExamSectionCard title={tr("Экзаменационные тесты")} description={tr("Экзаменационные сессии")} count={legacyExamSessions.length} countLabel="сессий" onClick={() => setSelectedExamSection("legacy")} />}
-        <ExamSectionCard title={tr("Предэкзаменационное тестирование")} description={tr("Сессии для подготовки к экзамену")} count={allExamSessions.filter((session) => session.type === TestType.PRE_EXAM).length} countLabel="сессий" onClick={() => setSelectedExamSection("preExam")} />
-      </div>
-    </section> : <>
-      {category === "exam" && selectedExamSection && <Button className="h-9 gap-2 px-3 text-sm" type="button" variant="outline" onClick={() => setSelectedExamSection(null)}><ChevronLeft aria-hidden="true" className="size-4" />{tr("К разделам")}</Button>}
       <section aria-label={tr("Открытый раздел сессий")} className="space-y-4">
         <div className={focusedExamSection ? "space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" : "space-y-2"}>
         {focusedExamSection && <header>
-          <h2 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{tr(focusedExamTitle)}</h2>
-          <p className="mb-0 mt-1 text-sm text-slate-500">{category === "gia" ? tr("Сессии государственной итоговой аттестации.") : selectedExamSection === "preExam" ? tr("Сессии предэкзаменационного тестирования.") : tr("Сессии без указанного вида тестирования.")}</p>
+          <h2 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{tr("ГИА")}</h2>
+          <p className="mb-0 mt-1 text-sm text-slate-500">{tr("Сессии государственной итоговой аттестации.")}</p>
         </header>}
       <section aria-label={tr("Фильтры сессий")} className={focusedExamSection ? "border-t border-slate-100 pt-3" : "flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"}>
       {!focusedExamSection && <h2 className="m-0 shrink-0 text-sm font-semibold text-slate-900">{tr("Период сессий")}</h2>}
@@ -313,7 +303,7 @@ export function ManagerSessions({ category, sessions, busy, onClose, onStatistic
         </div>
       {!sessions.length && category !== "exam" && category !== "gia" ? <EmptyPanel title={tr("Сессий пока нет")} description={tr("Создайте тест и выдайте его курсу или выбранным группам.")} />
         : !categorySessions.length && category !== "exam" && category !== "gia" ? <EmptyPanel title={tr("В этой категории сессий пока нет")} description={tr("Выберите другую категорию или посмотрите все сессии.")} />
-          : !sessionsToRender.length ? <EmptyPanel title={category === "gia" ? tr("Сессий ГИА за этот период нет") : selectedExamSection ? tr("В разделе сессий за этот период нет") : tr("За этот период сессий нет")} description={tr("Измените фильтры или выберите другой период.")} />
+          : !sessionsToRender.length ? <EmptyPanel title={category === "gia" ? tr("Сессий ГИА за этот период нет") : tr("За этот период сессий нет")} description={tr("Измените фильтры или выберите другой период.")} />
           : dateGroups.map((group) => <section key={group.key} className="space-y-2">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="m-0 text-base font-semibold capitalize text-slate-900">{group.date ? formatSessionDate(group.date) : tr("Дата не указана")}</h2>
@@ -390,7 +380,6 @@ export function ManagerSessions({ category, sessions, busy, onClose, onStatistic
       </div>
     </section>)}
       </section>
-    </>}
   </div>;
 }
 export const MemoManagerSessions = memo(ManagerSessions);

@@ -22,6 +22,7 @@ func main() {
 		FileURL:        env("FILE_URL", "http://dvgmu_file_api:4000"),
 		AnalyticsURL:   env("ANALYTICS_URL", "http://dvgmu_analytics_api:4000"),
 		ControlURL:     env("CONTROL_URL", "http://dvgmu_control_api:4000"),
+		PurchaseURL:    env("PURCHASE_URL", "http://dvgmu_purchase_api:4000"),
 		JWTSecret:      os.Getenv("JWT_SECRET"),
 		SharedSecret:   os.Getenv("GATEWAY_SHARED_SECRET"),
 		JWTIssuer:      env("JWT_ISSUER", "dvgmu-auth"),

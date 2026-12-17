@@ -6,13 +6,14 @@ import { ROUTER } from "@/shared/config/path";
 import { appText, TestingLanguageControl } from "@/widgets/test/testing-i18n";
 import { localizeReactNode } from "@/shared/lib/localize-react-node";
 import { ThemeMenu } from "./theme-menu.ui";
-import { useUserProvider, userHasPermission } from "@/widgets/session";
-import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { hasServiceAccess, SERVICE_ACCESS, useUserProvider } from "@/widgets/session";
+import { UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import {
   BarChart3,
   ClipboardCheck,
   CircleHelp,
   ClipboardList,
+  ShoppingCart,
   GraduationCap,
   FileText,
   House,
@@ -28,7 +29,7 @@ import {
 
 const navigation = [
   { title: "Главная", icon: House, href: ROUTER.INDEX },
-  { title: "Мои задачи", icon: ClipboardList, href: ROUTER.TASKS },
+  { title: "Закупки", icon: ShoppingCart, href: ROUTER.PURCHASE, access: SERVICE_ACCESS.purchase },
   { title: "Аналитика", icon: BarChart3, href: ROUTER.ANALYTICS },
 ];
 
@@ -41,16 +42,12 @@ export function Sidebar({ children }: { children: ReactNode }) {
   const { user, status } = useUserProvider();
   const location = useLocation();
   const logout = useUserProvider((state) => state.logout);
-  const canOpenTasks = userHasPermission(user, UserPermission.TASK_READ) || userHasPermission(user, UserPermission.TASK_CREATE);
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
-  const canApproveTestResults = userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE);
-  const canUseCurrentTesting = user?.roles.includes(UserRole.ADMIN) === true || isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
-  const canUseExamTesting = user?.roles.includes(UserRole.ADMIN) === true || isStudent || canApproveTestResults || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
-  const canAccessDormitory = userHasPermission(user, UserPermission.DORMITORY_VIEW)
-    || userHasPermission(user, UserPermission.DORMITORY_REGISTER)
-    || userHasPermission(user, UserPermission.DORMITORY_MANAGE);
-  const canViewDeanStudents = userHasPermission(user, UserPermission.DEAN_STUDENTS_VIEW);
-  const canManageUsers = user?.roles.includes(UserRole.ADMIN) ?? false;
+  const canUseCurrentTesting = hasServiceAccess(user, SERVICE_ACCESS.testingCurrent);
+  const canUseExamTesting = hasServiceAccess(user, SERVICE_ACCESS.testingExam);
+  const canAccessDormitory = hasServiceAccess(user, SERVICE_ACCESS.dormitory);
+  const canViewDeanStudents = hasServiceAccess(user, SERVICE_ACCESS.dean);
+  const canManageUsers = hasServiceAccess(user, SERVICE_ACCESS.users);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
@@ -182,10 +179,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
 
             <nav aria-label="Основная навигация" className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-3 py-4">
               <SidebarSection title="Платформа" collapsed={collapsed}>
-                {navigation.filter((item) => {
-                  if (item.href === ROUTER.TASKS) return canOpenTasks;
-                  return true;
-                }).map(({ title, icon: Icon, href }) => (
+                {navigation.filter((item) => !("access" in item) || Boolean(item.access && hasServiceAccess(user, item.access))).map(({ title, icon: Icon, href }) => (
                   <NavLink
                     className={({ isActive }) => `group flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
                     end

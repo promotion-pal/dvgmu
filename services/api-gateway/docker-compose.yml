@@ -14,6 +14,7 @@ services:
       FILE_URL: ${FILE_URL:-http://dvgmu_file_api:${API_INTERNAL_PORT:-4000}}
       ANALYTICS_URL: ${ANALYTICS_URL:-http://dvgmu_analytics_api:${API_INTERNAL_PORT:-4000}}
       CONTROL_URL: ${CONTROL_URL:-http://dvgmu_control_api:${API_INTERNAL_PORT:-4000}}
+      PURCHASE_URL: ${PURCHASE_URL:-http://dvgmu_apps_api:${API_INTERNAL_PORT:-4000}}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET}
       JWT_ISSUER: ${JWT_ISSUER:-dvgmu-auth}

@@ -5,7 +5,7 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { ROUTER } from "@/shared/config/path";
 import { DOCS, DOC_INDEX, type DocCategory, type DocGroup, type SearchableDoc } from "@/widgets/docs";
-import { CommonWrapper } from "@/shared/components/common-wrapper";
+import { CommonWrapperPage } from "@/shared/components/wrapper";
 
 export function DocumentsPage() {
   const [params, setParams] = useSearchParams();
@@ -53,7 +53,7 @@ export function DocumentsPage() {
   const activeNavGroup = activeDoc?.group.title ?? activeGroup?.title;
 
   return (
-    <CommonWrapper
+    <CommonWrapperPage
       contentClassName="max-w-screen-2xl"
       title="Материалы"
       description="Справочные материалы"
@@ -115,7 +115,7 @@ export function DocumentsPage() {
             </section>
           </div>
         </Card>
-    </CommonWrapper>
+    </CommonWrapperPage>
   );
 }
 

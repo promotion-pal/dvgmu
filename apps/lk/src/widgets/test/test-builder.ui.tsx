@@ -1,8 +1,8 @@
 import { bytesToDataURL } from "./testing.utils";
-import { memo, useCallback, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Plus, Shuffle, X } from "lucide-react";
-import { TestDiscipline, TestType, importTestDocument, uploadTestImage } from "./test.api";
-import type { Test } from "./test.api";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Copy, Plus, Shuffle, X } from "lucide-react";
+import { TestDiscipline, TestType, copyTestSection, fetchTest, importTestDocument, uploadTestImage } from "./test.api";
+import type { Test, TestSummary } from "./test.api";
 import { UserStudentCourse, UserStudentFaculty } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { educationCourseTitle, educationCoursesByFaculty, educationFacultyOptions, educationSpecialtyOptions } from "@/widgets/education/education.catalog";
 import { educationDisciplineCatalog } from "@/widgets/education/education.disciplines.data";
@@ -12,17 +12,17 @@ import { Card } from "@/shared/ui/card";
 import { useTestingLanguage } from "@/widgets/test/testing-i18n";
 import type { TestDraft, TestCategory, TestBuilderSectionDraft, TestBuilderQuestionDraft } from "./testing.types";
 import { Field, TabButton, TestingPagination, inputClass, questionNumber } from "./test-common.ui";
-import { disciplineTitle, errorMessage, testCategoryTitle, questionCountTitle, testDisciplineCode, testRequiresSingleAnswer } from "./testing.utils";
+import { sectionQuestionPools, disciplineTitle, errorMessage, testCategoryTitle, questionCountTitle, testDisciplineCode, testRequiresSingleAnswer } from "./testing.utils";
 
 
-export function TestBuilder({ category, initialTest, busy, onCancel, onCreate }: { category: TestCategory; initialTest?: Test; busy: boolean; onCancel: () => void; onCreate: (input: TestDraft) => Promise<void> }) {
+export function TestBuilder({ category, initialTest, selection, cloning = false, availableBanks = [], busy, onCancel, onCreate }: { category: TestCategory; availableBanks?: TestSummary[]; initialTest?: Test; selection?: import("./test-selection.ui").TestSelection; cloning?: boolean; busy: boolean; onCancel: () => void; onCreate: (input: TestDraft) => Promise<void> }) {
   const { tr } = useTestingLanguage();
   const isGia = category.type === TestType.GIA;
   const singleCorrectAnswer = testRequiresSingleAnswer(category.type);
-  const [title, setTitle] = useState(() => initialTest?.title ?? "");
-  const [subject, setSubject] = useState(() => initialTest?.subject || disciplineTitle(initialTest?.discipline ?? TestDiscipline.UNSPECIFIED));
-  const [faculty, setFaculty] = useState<UserStudentFaculty | "">(() => initialTest?.faculty ?? "");
-  const [course, setCourse] = useState<UserStudentCourse | "">(() => initialTest?.course ?? "");
+  const [title, setTitle] = useState(() => cloning && initialTest ? initialTest.title + " (копия)" : initialTest?.title ?? "");
+  const [subject, setSubject] = useState(() => selection?.subject ?? initialTest?.subject ?? "");
+  const [faculty, setFaculty] = useState<UserStudentFaculty | "">(() => selection?.faculty ?? initialTest?.faculty ?? "");
+  const [course, setCourse] = useState<UserStudentCourse | "">(() => selection?.course ?? initialTest?.course ?? "");
   const selectedSpecialty = educationSpecialtyOptions.find((item) => item.facultyCode === faculty);
   const [excellentFromPercent, setExcellentFromPercent] = useState(() => initialTest?.excellentFromPercent ?? 90);
   const [goodFromPercent, setGoodFromPercent] = useState(() => initialTest?.goodFromPercent ?? 80);
@@ -34,6 +34,7 @@ export function TestBuilder({ category, initialTest, busy, onCancel, onCreate }:
   const [importedQuestionCount, setImportedQuestionCount] = useState<number | null>(null);
   const [sectionError, setSectionError] = useState("");
   const [sectionNameError, setSectionNameError] = useState("");
+  const [copyDialogOpen, setCopyDialogOpen] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
   const [builderTab, setBuilderTab] = useState<"sections" | "questions">("sections");
   const [sectionPage, setSectionPage] = useState(1);
@@ -141,6 +142,35 @@ export function TestBuilder({ category, initialTest, busy, onCancel, onCreate }:
     setBuilderTab("sections");
     setSectionError("");
     setSectionNameError("");
+  };
+  const appendCopiedSection = (title: string, copied: Awaited<ReturnType<typeof copyTestSection>>) => {
+    const id = createDraftId("section");
+    const names = new Set(sections.map((section) => section.title.trim().toLocaleLowerCase("ru")));
+    let unique = title;
+    for (let n = 1; names.has(unique.toLocaleLowerCase("ru")); n += 1) unique = title + " (копия " + n + ")";
+    setSections((current) => [...current, { id, title: unique }]);
+    setQuestions((current) => [...current, ...copied.map((question) => ({
+      id: createDraftId("question"), prompt: question.prompt, sectionId: id,
+      imageFileIds: [...question.imageFileIds], imagePreviews: [],
+      options: question.options.map((option) => ({ text: option.text, isCorrect: option.isCorrect })),
+    }))]);
+    setSectionPage(Math.max(1, Math.ceil((sections.length + 1) / sectionPageSize)));
+    setActiveSectionId(null); setBuilderTab("sections"); setCopyDialogOpen(false);
+  };
+  const cloneSection = (sectionId: string) => {
+    const source = sections.find((section) => section.id === sectionId);
+    if (!source) return;
+    const id = createDraftId("section");
+    const names = new Set(sections.map((section) => section.title.trim().toLocaleLowerCase("ru")));
+    let title = source.title.trim() + " (копия)";
+    for (let n = 2; names.has(title.toLocaleLowerCase("ru")); n += 1) title = source.title.trim() + " (копия " + n + ")";
+    setSections((current) => [...current, { id, title }]);
+    setQuestions((current) => [...current, ...current.filter((question) => question.sectionId === sectionId).map((question) => ({
+      ...question, id: createDraftId("question"), sectionId: id, options: question.options.map((option) => ({ ...option })),
+    }))]);
+    setSectionPage(Math.max(1, Math.ceil((sections.length + 1) / sectionPageSize)));
+    setActiveSectionId(null);
+    setBuilderTab("sections");
   };
   const updateSectionTitle = (sectionId: string, title: string) => {
     setSections((current) => current.map((section) => section.id === sectionId ? { ...section, title } : section));
@@ -265,7 +295,7 @@ export function TestBuilder({ category, initialTest, busy, onCancel, onCreate }:
   return <Card className="w-full p-3.5 sm:p-4">
     <form className="space-y-4" onSubmit={submit}>
       <header className="flex items-start justify-between gap-3">
-        <div><h2 className="m-0 text-lg font-semibold text-slate-900">{initialTest ? tr("Редактирование теста") : category.type === TestType.CURRENT ? tr("Новый тест текущего контроля") : tr`Новый экзаменационный тест · ${tr(testCategoryTitle(category.type))}`}</h2></div>
+        <div><h2 className="m-0 text-lg font-semibold text-slate-900">{cloning ? tr("Копирование банка") : initialTest ? tr("Редактирование теста") : category.type === TestType.CURRENT ? tr("Новый тест текущего контроля") : tr`Новый экзаменационный тест · ${tr(testCategoryTitle(category.type))}`}</h2></div>
         <Button aria-label={tr("Назад к выбору теста")} className="shrink-0 gap-2" type="button" variant="outline" onClick={onCancel}><ArrowLeft aria-hidden="true" className="size-4" />{tr("Назад")}</Button>
       </header>
       <div className={`grid gap-3 ${isGia ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"}`}>
@@ -283,6 +313,7 @@ export function TestBuilder({ category, initialTest, busy, onCancel, onCreate }:
         </div>
         {gradeError && <p className="m-0 text-sm text-red-700" role="alert">{tr(gradeError)}</p>}
       </section>
+      {copyDialogOpen && <SectionCopyDialog banks={availableBanks.filter((bank) => bank.type === category.type && bank.variantSourceTestId === 0n && !bank.archived)} onClose={() => setCopyDialogOpen(false)} onCopy={appendCopiedSection} />}
       <section className="space-y-4" aria-label={builderTab === "questions" && activeSection ? tr`Вопросы раздела ${activeSectionTitle}` : tr("Разделы теста")}>
         <div aria-label={tr("Разделы банка")} className="flex w-fit flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1" role="tablist">
           <TabButton active={builderTab === "sections"} onClick={() => { setBuilderTab("sections"); setActiveSectionId(null); }}>{tr("Разделы")}</TabButton>
@@ -292,6 +323,7 @@ export function TestBuilder({ category, initialTest, busy, onCancel, onCreate }:
           <header className="flex flex-wrap items-center justify-between gap-3">
             <div><h3 className="m-0 text-sm font-semibold text-slate-800">{category.type === TestType.GIA ? tr("Структура ГИА") : tr("Разделы теста")}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr("Откройте раздел, чтобы добавить в него вопросы и ответы.")}</p></div>
             <div className="flex flex-wrap gap-2">
+              <Button className="h-9" type="button" variant="outline" onClick={() => setCopyDialogOpen(true)}><Copy className="size-4" />{tr("Копировать из банка")}</Button>
               <Button className="h-9" type="button" variant="outline" onClick={addSection}><Plus className="size-4" />{tr("Добавить раздел")}</Button>
               <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 ${importBusy ? "pointer-events-none opacity-60" : ""}`}>
                 <input accept=".txt,.docx" className="sr-only" disabled={importBusy} onChange={(event) => void handleImportDocument(event)} type="file" />
@@ -327,6 +359,7 @@ export function TestBuilder({ category, initialTest, busy, onCancel, onCreate }:
               { label: importBusy ? tr("Импортирую…") : tr("Импорт вопросов"), icon: <BookOpen aria-hidden="true" className="size-4" />, disabled: importBusy, onClick: () => sectionImportInputRef.current?.click() },
               { label: tr("Добавить вопрос"), icon: <Plus aria-hidden="true" className="size-4" />, onClick: () => addQuestion(activeSection.id) },
               { label: tr("Перемешать ответы раздела"), icon: <Shuffle aria-hidden="true" className="size-4" />, disabled: !activeSectionQuestions.some((question) => question.options.length > 1), onClick: () => shuffleSectionOptions(activeSection.id) },
+              { label: tr("Копировать раздел"), icon: <Copy aria-hidden="true" className="size-4" />, onClick: () => cloneSection(activeSection.id) },
               { label: tr("Удалить раздел"), icon: <X aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: !canRemoveActiveSection, onClick: () => removeSection(activeSection.id) },
             ]} /></div>
           </header>
@@ -443,4 +476,51 @@ function initialBuilderQuestions(test?: Test): TestBuilderQuestionDraft[] {
     imagePreviews: [],
     options: question.options.map((option) => ({ text: option.text, isCorrect: option.isCorrect })),
   }));
+}
+
+function SectionCopyDialog({ banks, onClose, onCopy }: { banks: TestSummary[]; onClose: () => void; onCopy: (title: string, questions: Awaited<ReturnType<typeof copyTestSection>>) => void }) {
+  const { tr } = useTestingLanguage();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [bankId, setBankId] = useState("");
+  const [bank, setBank] = useState<Test | null>(null);
+  const [section, setSection] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  useEffect(() => { dialog.current?.showModal(); }, []);
+  useEffect(() => {
+    let cancelled = false;
+    setBank(null); setSection(""); setError("");
+    if (bankId) {
+      setBusy(true);
+      void fetchTest(BigInt(bankId)).then((value) => { if (!cancelled) setBank(value); })
+        .catch((cause) => { if (!cancelled) setError(errorMessage(cause)); })
+        .finally(() => { if (!cancelled) setBusy(false); });
+    } else setBusy(false);
+    return () => { cancelled = true; };
+  }, [bankId]);
+  const copy = async () => {
+    if (!bank || !section || busy) return;
+    setBusy(true); setError("");
+    try { onCopy(section, await copyTestSection(bank.id, section)); }
+    catch (cause) { setError(errorMessage(cause)); }
+    finally { setBusy(false); }
+  };
+  return <dialog ref={dialog} className="m-auto w-[min(36rem,calc(100%-2rem))] rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/50" onCancel={(event) => { if (busy) event.preventDefault(); else onClose(); }}>
+    <div className="space-y-4">
+      <h2 className="m-0 text-lg font-semibold">{tr("Копировать из банка")}</h2>
+      <Field label={tr("Поиск по названию")}><input className={inputClass} value={query} onChange={(event) => setQuery(event.target.value)} /></Field>
+      <Field label={tr("Банк тестов")}><select className={inputClass} value={bankId} onChange={(event) => setBankId(event.target.value)}>
+        <option value="">{tr("Выберите банк")}</option>
+        {banks.filter((item) => item.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).map((item) => <option value={item.id.toString()} key={item.id.toString()}>{item.title} · {tr(disciplineTitle(item.discipline, item.subject))} · {item.course}</option>)}
+      </select></Field>
+      {bank && <Field label={tr("Раздел")}><select className={inputClass} value={section} onChange={(event) => setSection(event.target.value)}>
+        <option value="">{tr("Выберите раздел")}</option>
+        {sectionQuestionPools(bank).filter((pool) => pool.section).map((pool) => <option key={pool.section} value={pool.section}>{pool.label} · {pool.available}</option>)}
+      </select></Field>}
+      {error && <p className="text-sm text-red-700" role="alert">{tr(error)}</p>}
+      <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>{tr("Отмена")}</Button>
+        <Button type="button" disabled={busy || !section} onClick={() => void copy()}>{busy ? tr("Загрузка…") : tr("Копировать раздел")}</Button></div>
+    </div>
+  </dialog>;
 }

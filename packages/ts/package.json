@@ -24,7 +24,9 @@
     "./test/entity/test.entity_pb": "./test/entity/test.entity_pb.ts",
     "./test/service/test.service_pb": "./test/service/test.service_pb.ts",
     "./control/entity/content.entity_pb": "./control/entity/content.entity_pb.ts",
-    "./control/service/content.service_pb": "./control/service/content.service_pb.ts"
+    "./control/service/content.service_pb": "./control/service/content.service_pb.ts",
+    "./purchase/entity/purchase.entity_pb": "./purchase/entity/purchase.entity_pb.ts",
+    "./purchase/service/purchase.service_pb": "./purchase/service/purchase.service_pb.ts"
   },
   "dependencies": {
     "@bufbuild/protobuf": "2.12.1"

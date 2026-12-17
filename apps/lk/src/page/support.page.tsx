@@ -3,11 +3,11 @@ import { Link } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { ROUTER } from "@/shared/config/path";
-import { CommonWrapper } from "@/shared/components/common-wrapper";
+import { CommonWrapperPage } from "@/shared/components/wrapper";
 
 export function SupportPage() {
   return (
-    <CommonWrapper contentClassName="max-w-5xl" title="IT-поддержка" description="Сервисы и справочная информация" icon={<Headset aria-hidden="true" className="size-6" />} actions={
+    <CommonWrapperPage contentClassName="max-w-5xl" title="IT-поддержка" description="Сервисы и справочная информация" icon={<Headset aria-hidden="true" className="size-6" />} actions={
           <Button asChild variant="outline" className="shrink-0 rounded-lg">
             <Link to={ROUTER.INDEX}>В личный кабинет</Link>
           </Button>
@@ -47,6 +47,6 @@ export function SupportPage() {
             </a>
           </div>
         </section>
-    </CommonWrapper>
+    </CommonWrapperPage>
   );
 }

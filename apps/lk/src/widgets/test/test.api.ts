@@ -39,6 +39,7 @@ export async function uploadTestImage(filename: string, content: Uint8Array, typ
 }
 
 type TestInput = {
+  cloneSourceTestId?: bigint;
   title: string;
   subject: string;
   discipline: TestDiscipline;
@@ -50,6 +51,11 @@ type TestInput = {
   type: TestType;
   questions: { prompt: string; section: string; imageFileIds: bigint[]; options: { text: string; isCorrect: boolean }[] }[];
 };
+
+export async function copyTestSection(sourceTestId: bigint, section: string) {
+  const response = await testClient.testSectionCopy({ sourceTestId, section });
+  return response.questions;
+}
 
 export async function createTest(input: TestInput) {
   const response = await testClient.testCreate(input);
@@ -195,13 +201,13 @@ export async function generateTestQuestionDocument(testId: bigint): Promise<Stor
   if (!response.file) throw new Error("Сервис тестирования не вернул DOCX-файл");
   return response.file;
 }
-export async function generateSessionResultsDocument(sessionId: bigint): Promise<StoredFile> {
-  const response = await testClient.sessionResultsDocumentGenerate({ sessionId });
+export async function generateSessionResultsDocument(sessionId: bigint, groupCode = ""): Promise<StoredFile> {
+  const response = await testClient.sessionResultsDocumentGenerate({ sessionId, groupCode });
   if (!response.file) throw new Error("Сервис тестирования не вернул DOCX-файл");
   return response.file;
 }
-export async function generateExamStatementDocument(sessionId: bigint): Promise<StoredFile> {
-  const response = await testClient.examStatementDocumentGenerate({ sessionId });
+export async function generateExamStatementDocument(sessionId: bigint, groupCode = ""): Promise<StoredFile> {
+  const response = await testClient.examStatementDocumentGenerate({ sessionId, groupCode });
   if (!response.file) throw new Error("Сервис тестирования не вернул DOCX-файл");
   return response.file;
 }

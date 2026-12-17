@@ -8,24 +8,16 @@ import { UserDormitoryBuilding, UserEmployeeStatus, UserPermission, UserRole, Us
 import type { EmployeeDepartment } from "@fesmu/contract/mdm/entity/employee.entity_pb";
 import { fetchEmployeeOrganization, saveEmployeeDepartment, saveEmployeeSector, saveEmployeePosition } from "@/widgets/users/users.api";
 import { create } from "zustand";
-import { fetchSessionUserId, loginRequest, logoutRequest, setUserPasswordRequest } from "@/widgets/auth/auth.api";
+import { setUserPasswordRequest } from "@/widgets/auth/auth.api";
 import * as usersAPI from "@/widgets/users/users.api";
 import * as documentsAPI from "@/widgets/docs/docs.api";
 import type { StudentGroupMember } from "@/widgets/users/users.api";
-import { clearLegacyAuthStorage } from "@/widgets/auth/auth.session";
-
-type UserStatus = "idle" | "checking" | "loading" | "ready" | "unauthenticated" | "error";
+import { userProvider, type UserProvider, type UserStatus } from "@/features/provider/user.provider";
 
 export type { StudentGroupMember };
 
-interface UserProviderState {
-  status: UserStatus;
-  user: User | null;
+interface UserProviderState extends UserProvider {
   availableUsers: User[];
-  userId: bigint | null;
-  error: Error | null;
-  me: () => Promise<void>;
-  fetchById: (id: bigint) => Promise<User>;
   fetchFullByID: (id: bigint) => Promise<UserFull>;
   fetchUsers: () => Promise<User[]>;
   searchStudentProfiles: (query: string, facultyCode?: number, studentGroup?: string) => Promise<{ students: UserFull[]; faculties: { code: number; name: string }[]; groups: string[] }>;
@@ -55,49 +47,11 @@ interface UserProviderState {
   saveEmployeeSector: (input:{id?:bigint;departmentId:bigint;name:string}) => Promise<unknown>;
   saveEmployeePosition: (input:{id?:bigint;sectorId:bigint;name:string}) => Promise<unknown>;
   upsertDormitory: (input: { userId: bigint; building?: UserDormitoryBuilding; room?: string; isResident: boolean }) => Promise<Dormitory | undefined>;
-  login: (email: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
-  refreshSession: () => Promise<void>;
-  expireSession: () => void;
-  reset: () => void;
 }
 
-export const useUserProvider = create<UserProviderState>((set, get) => ({
-  status: "idle",
-  user: null,
+export const useUserProvider = create<UserProviderState>((set, get, api) => ({
+  ...userProvider<UserProviderState>()(set, get, api),
   availableUsers: [],
-  userId: null,
-  error: null,
-
-  me: async () => {
-    if (["checking", "loading", "ready"].includes(get().status)) return;
-    clearLegacyAuthStorage();
-    set({ status: "checking", user: null, userId: null, error: null });
-    try {
-      const sessionUserId = await fetchSessionUserId();
-      if (sessionUserId === null) {
-        set({ status: "unauthenticated", user: null, userId: null, error: null });
-        return;
-      }
-      await get().fetchById(sessionUserId);
-    } catch (cause) {
-      const error = cause instanceof Error ? cause : new Error("Не удалось проверить сессию");
-      set({ status: "error", user: null, userId: null, error });
-    }
-  },
-
-  fetchById: async (id) => {
-    set({ status: "loading", userId: id, error: null });
-    try {
-      const user = await usersAPI.fetchUserById(id);
-      set({ status: "ready", user, userId: id });
-      return user;
-    } catch (cause) {
-      const error = cause instanceof Error ? cause : new Error("Не удалось получить пользователя");
-      set({ status: "error", user: null, userId: id, error });
-      throw error;
-    }
-  },
 
   fetchFullByID: async (id) => {
     return usersAPI.fetchFullUserById(id);
@@ -208,58 +162,34 @@ export const useUserProvider = create<UserProviderState>((set, get) => ({
     return usersAPI.upsertDormitory(input);
   },
 
-  login: async (login, password) => {
-    set({ status: "loading", error: null });
-    try {
-      const userId = await loginRequest(login, password);
-      clearLegacyAuthStorage();
-      await get().fetchById(userId);
-    } catch (cause) {
-      const error = cause instanceof Error ? cause : new Error("Не удалось войти");
-      set({ status: "unauthenticated", user: null, userId: null, error });
-      throw error;
-    }
-  },
-
-  logout: async () => {
-    try {
-      await logoutRequest();
-    } catch {
-    } finally {
-      clearLegacyAuthStorage();
-      set({ status: "unauthenticated", user: null, userId: null, error: null });
-    }
-  },
-
-  refreshSession: async () => {
-    if (get().status !== "ready") return;
-    try {
-      const refreshedID = await fetchSessionUserId();
-      if (refreshedID === null) {
-        get().expireSession();
-        return;
-      }
-      const currentID = get().userId;
-      const user = await usersAPI.fetchUserById(refreshedID);
-      set({ status: "ready", user, userId: refreshedID, error: null });
-      if (currentID !== refreshedID) set({ availableUsers: [] });
-    } catch (cause) {
-      set({ error: cause instanceof Error ? cause : new Error("Не удалось обновить сессию") });
-    }
-  },
-
-  expireSession: () => {
-    clearLegacyAuthStorage();
-    set({ status: "unauthenticated", user: null, userId: null, error: null });
-  },
-
-  reset: () => {
-    clearLegacyAuthStorage();
-    set({ status: "idle", user: null, userId: null, error: null });
-  },
 }));
 
 export type { User, UserStatus };
+
+export interface ServiceAccessRule {
+  permissions?: readonly UserPermission[];
+  roles?: readonly UserRole[];
+  allowStudents?: boolean;
+}
+
+export const SERVICE_ACCESS = {
+  tasks: { permissions: [UserPermission.TASK_READ, UserPermission.TASK_CREATE] },
+  purchase: { permissions: [UserPermission.PURCHASE_READ, UserPermission.PURCHASE_CREATE] },
+  testingCurrent: { permissions: [UserPermission.TEST_MANAGE, UserPermission.TEST_CURRENT_MANAGE], roles: [UserRole.ADMIN], allowStudents: true },
+  testingExam: { permissions: [UserPermission.TEST_RESULTS_APPROVE, UserPermission.TEST_MANAGE, UserPermission.TEST_EXAM_MANAGE], roles: [UserRole.ADMIN], allowStudents: true },
+  testing: { permissions: [UserPermission.TEST_RESULTS_APPROVE, UserPermission.TEST_MANAGE, UserPermission.TEST_CURRENT_MANAGE, UserPermission.TEST_EXAM_MANAGE], roles: [UserRole.ADMIN], allowStudents: true },
+  dormitory: { permissions: [UserPermission.DORMITORY_VIEW, UserPermission.DORMITORY_REGISTER, UserPermission.DORMITORY_MANAGE] },
+  dean: { permissions: [UserPermission.DEAN_STUDENTS_VIEW] },
+  users: { roles: [UserRole.ADMIN] },
+} as const satisfies Record<string, ServiceAccessRule>;
+
+export function hasServiceAccess(user: User | null, rule: ServiceAccessRule): boolean {
+  const isAdmin = user?.roles.includes(UserRole.ADMIN) === true;
+  const studentAccess = rule.allowStudents && !isAdmin && user?.roles.includes(UserRole.STUDENT) === true;
+  const roleAccess = rule.roles?.some((role) => user?.roles.includes(role) === true) ?? false;
+  const permissionAccess = rule.permissions?.some((permission) => userHasPermission(user, permission)) ?? false;
+  return Boolean(studentAccess || roleAccess || permissionAccess);
+}
 
 export function userHasPermission(user: User | null, permission: UserPermission): boolean {
   return user?.permission?.permissions.includes(permission) ?? false;

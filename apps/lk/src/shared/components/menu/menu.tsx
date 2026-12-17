@@ -47,7 +47,11 @@ const CommonPopover: FC<CommonPopoverProps> = ({ items, triggerLabel = "Дейс
               onClick={(event) => event.stopPropagation()}
               onSelect={item.onClick}
             >
-              {item.icon}
+              {item.icon && (
+                <span className="grid size-4 shrink-0 place-items-center text-current [&_svg]:size-4 [&_svg]:shrink-0">
+                  {item.icon}
+                </span>
+              )}
               {appText(item.label)}
             </DropdownMenu.Item>
           ))}

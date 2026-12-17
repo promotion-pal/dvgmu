@@ -1,4 +1,4 @@
-import { UserDormitoryBuilding, UserEmployeeStatus, UserRole, UserStudentEducationForm } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { UserDormitoryBuilding, UserEmployeeStatus, UserPermission, UserRole, UserStudentEducationForm } from "@fesmu/contract/mdm/enum/user.enum_pb";
 
 export interface CreateUserInput {
   firstName: string;
@@ -35,6 +35,32 @@ export const userLabelClass = "block text-sm font-medium text-slate-700";
 
 export function userRoleLabel(role: UserRole): string {
   return userRoles.find((option) => option.value === role)?.label ?? "Неизвестная роль";
+}
+
+export const permissionOptions = [
+  { value: UserPermission.TASK_READ, label: "Чтение задач" },
+  { value: UserPermission.TASK_CREATE, label: "Создание задач" },
+  { value: UserPermission.TASK_UPDATE, label: "Изменение задач" },
+  { value: UserPermission.TASK_DELETE, label: "Удаление задач" },
+  { value: UserPermission.PURCHASE_READ, label: "Просмотр закупок" },
+  { value: UserPermission.PURCHASE_CREATE, label: "Создание закупок" },
+  { value: UserPermission.PURCHASE_UPDATE, label: "Изменение закупок" },
+  { value: UserPermission.PURCHASE_DELETE, label: "Удаление закупок" },
+  { value: UserPermission.DORMITORY_MANAGE, label: "Управление дежурствами" },
+  { value: UserPermission.DORMITORY_EDIT, label: "Редактирование дежурств" },
+  { value: UserPermission.DORMITORY_GENERATE_DOCS, label: "Формирование документов общежития" },
+  { value: UserPermission.DORMITORY_VIEW, label: "Просмотр записавшихся на дежурство" },
+  { value: UserPermission.DORMITORY_REGISTER, label: "Запись на дежурство и просмотр своих записей" },
+  { value: UserPermission.DEAN_STUDENTS_VIEW, label: "Просмотр студентов деканата" },
+  { value: UserPermission.TEST_CURRENT_MANAGE, label: "Управление текущими тестами кафедры" },
+  { value: UserPermission.TEST_EXAM_MANAGE, label: "Управление экзаменационными тестами" },
+  { value: UserPermission.TEST_RESULTS_APPROVE, label: "Подтверждение результатов экзаменов" },
+  { value: UserPermission.TEST_MANAGE, label: "Управление всеми тестами" },
+  { value: UserPermission.CLINIC_CONTENT_MANAGE, label: "Управление содержимым клиники" },
+] as const;
+
+export function userPermissionLabel(permission: UserPermission): string {
+  return permissionOptions.find((option) => option.value === permission)?.label ?? "Неизвестное разрешение";
 }
 
 const transliteration: Record<string, string> = {

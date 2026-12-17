@@ -3,7 +3,7 @@ import { Activity, BarChart3, ClipboardList, MessageSquareText, RefreshCw, Searc
 import { AnalyticType, InformationSecurityInfoType, InformationSecurityOs, InformationSecurityResource, type AnalyticType as AnalyticTypeValue } from "@fesmu/contract/analytics/enum/analytic.enum_pb";
 import type { Analytic, AnalyticRating } from "@fesmu/contract/analytics/entity/analytic.entity_pb";
 import { Card } from "@/shared/ui/card";
-import { CommonWrapper, CommonWrapperTitle } from "@/shared/components/common-wrapper";
+import { CommonWrapperPage } from "@/shared/components/wrapper";
 import { useAnalytics } from "@/widgets/analytics";
 
 const typeInfo: Record<number, { label: string; short: string; color: string }> = {
@@ -70,11 +70,10 @@ export function AnalyticsPage() {
   });
 
   return (
-    <CommonWrapper>
-        <CommonWrapperTitle
-          title="Аналитика"
-          actions={<button onClick={() => void refetch()} type="button" disabled={loading} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"><RefreshCw aria-hidden="true" className={`size-4 ${loading ? "animate-spin" : ""}`} />Обновить данные</button>}
-        />
+    <CommonWrapperPage
+      title="Аналитика"
+      actions={<button onClick={() => void refetch()} type="button" disabled={loading} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"><RefreshCw aria-hidden="true" className={`size-4 ${loading ? "animate-spin" : ""}`} />Обновить данные</button>}
+    >
 
         <section className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))" }} aria-label="Сводка по опросам">
           <SummaryCard icon={ClipboardList} label="Всего анкет" value={loading ? "—" : String(analytics.length)} tone="blue" />
@@ -160,7 +159,7 @@ export function AnalyticsPage() {
             )}
           </div>
         </section>
-    </CommonWrapper>
+    </CommonWrapperPage>
   );
 }
 

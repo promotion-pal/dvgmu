@@ -1,18 +1,18 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, BarChart3, Building2, ClipboardCheck, ClipboardList, Eye, EyeOff, FileText, GraduationCap, KeyRound, LoaderCircle, RefreshCw, UsersRound } from "lucide-react";
+import { ArrowRight, BarChart3, Building2, ClipboardCheck, ClipboardList, Eye, EyeOff, FileText, GraduationCap, KeyRound, LoaderCircle, RefreshCw, ShoppingCart, UsersRound } from "lucide-react";
 import { Navigate, NavLink, Route, Routes, useParams, useSearchParams } from "react-router";
 import { ROUTER } from "@/shared/config/path";
-import { useUserProvider } from "@/widgets/session";
+import { hasServiceAccess, SERVICE_ACCESS, useUserProvider, type ServiceAccessRule } from "@/widgets/session";
 import { changeMyPasswordRequest } from "@/widgets/auth/auth.api";
-import { TasksPage } from "./tasks.page";
+import { PurchasePage } from "./purchase.page";
 import { AnalyticsPage } from "./analytics.page";
-import { DeanEducationPage } from "./dean-education";
+import { DeanEducationPage } from "./dean";
 import { DormitoryPage } from "./dormitory.page";
 import { UsersPage } from "./users.page";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader } from "@/shared/ui/card";
-import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
-import { userHasPermission } from "@/widgets/session";
+import { UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { userPermissionLabel, userRoleLabel } from "@/widgets/users/users.utils";
 import { useFetchState } from "@/shared/lib/fetch-state.fn";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { UserDormitoryBuilding, UserEmployeeStatus, UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
@@ -23,19 +23,12 @@ import { FilterBar, type FilterField } from "@/shared/components/filter";
 import { DocumentType } from "@fesmu/contract/file/enum/file.enum_pb";
 import type { File as StoredFile } from "@fesmu/contract/file/entity/file.entity_pb";
 import { DocumentsPage } from "./documents.page";
-import { DeanCertificatesPage } from "./dean-certificates.page";
+import { DeanCertificatesPage } from "./dean";
 import { MyDocumentRequestsPage } from "./my-document-requests.page";
 
 const TestingPage = lazy(() => import("./test.page").then(({ TestingPage: page }) => ({ default: page })));
-
 const modules = [
-  {
-    title: "Мои задачи",
-    description: "Список задач",
-    href: ROUTER.TASKS,
-    icon: ClipboardList,
-    color: "bg-blue-50 text-blue-700",
-  },
+  { title: "Закупки", description: "Мои закупки", href: ROUTER.PURCHASE, icon: ShoppingCart, color: "bg-emerald-50 text-emerald-700", access: SERVICE_ACCESS.purchase },
   {
     title: "Документы",
     description: "Справки и документы",
@@ -65,15 +58,15 @@ export function PageRoutes() {
       <Route path={ROUTER.INDEX} element={<DashboardPage />} />
       <Route path={ROUTER.PROFILE} element={<ProfilePage />} />
       <Route path={ROUTER.USERS} element={<UsersPage />} />
-      <Route path={ROUTER.TASKS} element={<TasksPage />} />
+      <Route path={ROUTER.PURCHASE} element={<PurchasePage />} />
       <Route path={ROUTER.ANALYTICS} element={<AnalyticsPage />} />
-      <Route path={ROUTER.TESTING} element={<TestProtectedPage><Suspense fallback={<SectionPage title="Загружаю тестирование…" />}><TestingPage key="current-testing" /></Suspense></TestProtectedPage>} />
-      <Route path={ROUTER.TEST_SESSION_ANALYSIS} element={<TestProtectedPage><SessionAnalysisRoute /></TestProtectedPage>} />
-      <Route path={ROUTER.EXAM_TEST} element={<TestProtectedPage><Suspense fallback={<SectionPage title="Загружаю экзамены…" />}><TestingPage key="exam-testing" initialCategory="exam" /></Suspense></TestProtectedPage>} />
+      <Route path={ROUTER.TESTING} element={<ServiceAccess policy={SERVICE_ACCESS.testing} deniedTitle="Нет доступа к тестированию"><Suspense fallback={<SectionPage title="Загружаю тестирование…" />}><TestingPage key="current-testing" /></Suspense></ServiceAccess>} />
+      <Route path={ROUTER.TEST_SESSION_ANALYSIS} element={<ServiceAccess policy={SERVICE_ACCESS.testing} deniedTitle="Нет доступа к тестированию"><SessionAnalysisRoute /></ServiceAccess>} />
+      <Route path={ROUTER.EXAM_TEST} element={<ServiceAccess policy={SERVICE_ACCESS.testing} deniedTitle="Нет доступа к тестированию"><Suspense fallback={<SectionPage title="Загружаю экзамены…" />}><TestingPage key="exam-testing" initialCategory="exam" /></Suspense></ServiceAccess>} />
       <Route path={ROUTER.DORMITORY} element={<DormitoryPage />} />
-      <Route path={ROUTER.DEAN_CERTIFICATES} element={<DeanProtectedPage><DeanCertificatesPage /></DeanProtectedPage>} />
-      <Route path={ROUTER.DEAN_STUDENTS} element={<DeanProtectedPage><DeanStudentsPage /></DeanProtectedPage>} />
-      <Route path={ROUTER.DEAN_EDUCATION} element={<DeanProtectedPage><DeanEducationPage /></DeanProtectedPage>} />
+      <Route path={ROUTER.DEAN_CERTIFICATES} element={<ServiceAccess policy={SERVICE_ACCESS.dean} deniedTitle="Нет доступа к разделу деканата"><DeanCertificatesPage /></ServiceAccess>} />
+      <Route path={ROUTER.DEAN_STUDENTS} element={<ServiceAccess policy={SERVICE_ACCESS.dean} deniedTitle="Нет доступа к разделу деканата"><DeanStudentsPage /></ServiceAccess>} />
+      <Route path={ROUTER.DEAN_EDUCATION} element={<ServiceAccess policy={SERVICE_ACCESS.dean} deniedTitle="Нет доступа к разделу деканата"><DeanEducationPage /></ServiceAccess>} />
       <Route path={ROUTER.MY_DOCUMENT_REQUESTS} element={<MyDocumentRequestsPage />} />
       <Route path={ROUTER.EDUCATION} element={<Navigate to={ROUTER.DEAN_EDUCATION} replace />} />
       <Route path={ROUTER.DOCUMENTS} element={<DocumentsPage />} />
@@ -81,11 +74,6 @@ export function PageRoutes() {
       <Route path={ROUTER.NOT_FOUND} element={<SectionPage title="Страница не найдена" />} />
     </Routes>
   );
-}
-
-function DeanProtectedPage({ children }: { children: React.ReactNode }) {
-  const user = useUserProvider((state) => state.user);
-  return userHasPermission(user, UserPermission.DEAN_STUDENTS_VIEW) ? children : <SectionPage title="Нет доступа к разделу деканата" />;
 }
 
 function SessionAnalysisRoute() {
@@ -97,11 +85,17 @@ function SessionAnalysisRoute() {
   return <Suspense fallback={<SectionPage title="Загружаю анализ сессии…" />}><TestingPage initialCategory={category} analysisSessionId={BigInt(sessionId)} /></Suspense>;
 }
 
-function TestProtectedPage({ children }: { children: React.ReactNode }) {
+function ServiceAccess({
+  children,
+  policy,
+  deniedTitle,
+}: {
+  children: React.ReactNode;
+  policy: ServiceAccessRule;
+  deniedTitle: string;
+}) {
   const user = useUserProvider((state) => state.user);
-  const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
-  const canUseTesting = user?.roles.includes(UserRole.ADMIN) === true || isStudent || userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE) || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
-  return canUseTesting ? children : <SectionPage title="Нет доступа к тестированию" />;
+  return hasServiceAccess(user, policy) ? children : <SectionPage title={deniedTitle} />;
 }
 
 function DeanStudentsPage() {
@@ -196,13 +190,11 @@ function studentStatusLabel(value?: UserStudentStatus) { return ({ [UserStudentS
 
 function DashboardPage() {
   const { status, user } = useUserProvider();
-  const canOpenTasks = userHasPermission(user, UserPermission.TASK_READ) || userHasPermission(user, UserPermission.TASK_CREATE);
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
-  const canApproveTestResults = userHasPermission(user, UserPermission.TEST_RESULTS_APPROVE);
-  const canUseCurrentTesting = user?.roles.includes(UserRole.ADMIN) === true || isStudent || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_CURRENT_MANAGE);
-  const canUseExamTesting = user?.roles.includes(UserRole.ADMIN) === true || isStudent || canApproveTestResults || userHasPermission(user, UserPermission.TEST_MANAGE) || userHasPermission(user, UserPermission.TEST_EXAM_MANAGE);
+  const canUseCurrentTesting = hasServiceAccess(user, SERVICE_ACCESS.testingCurrent);
+  const canUseExamTesting = hasServiceAccess(user, SERVICE_ACCESS.testingExam);
   const visibleLearningModules = learningModules.filter(({ category }) => category === "current" ? canUseCurrentTesting : !isStudent && canUseExamTesting);
-  const canViewDeanStudents = userHasPermission(user, UserPermission.DEAN_STUDENTS_VIEW);
+  const canViewDeanStudents = hasServiceAccess(user, SERVICE_ACCESS.dean);
   const showGeneralBlocks = status === "ready" && !isStudent;
 
   return (
@@ -251,10 +243,7 @@ function DashboardPage() {
             </div>
           </div>
           <div className="grid gap-3 md:grid-cols-3">
-            {modules.filter((module) => {
-              if (module.href === ROUTER.TASKS) return canOpenTasks;
-              return true;
-            }).map(({ title, description, href, icon: Icon, color }) => (
+            {modules.filter((module) => !("access" in module) || Boolean(module.access && hasServiceAccess(user, module.access))).map(({ title, description, href, icon: Icon, color }) => (
               <NavLink
                 className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                 key={href}
@@ -387,6 +376,7 @@ function ProfilePage() {
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
   const [visiblePasswords, setVisiblePasswords] = useState({ current: false, next: false, confirmation: false });
   const canManageUsers = user?.roles.includes(UserRole.ADMIN) ?? false;
+  const canChangeLocalPassword = user?.roles.includes(UserRole.STUDENT) ?? false;
 
   const student = fullProfile?.student;
   const employee = fullProfile?.employee;
@@ -450,18 +440,18 @@ function ProfilePage() {
 
   return (
     <main className="min-h-screen bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-10">
-      <Card className="mx-auto w-full max-w-5xl" size="lg">
-        <CardHeader className="border-b border-slate-100">
-          <div>
+      <Card className="mx-auto w-full max-w-5xl py-0" size="lg">
+        <CardHeader className="flex flex-col gap-4 border-b border-slate-100 py-5 sm:flex-row sm:items-start sm:justify-between sm:gap-6 sm:py-6">
+          <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-semibold text-slate-900">Профиль</h1>
-            <CardDescription className="mt-1">
+            <CardDescription className="mt-1 break-words">
               {status === "loading" ? "Загружаю данные…" : user ? `${user.firstName} ${user.lastName}` : "Не удалось загрузить пользователя"}
             </CardDescription>
           </div>
-          <CardAction>
-            <div className="flex items-start gap-2">
-              <div className="flex flex-col items-end gap-2">
-                <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
+          <CardAction className="w-full sm:w-auto">
+            <div className="flex min-w-0 items-start justify-between gap-2 sm:justify-end">
+              <div className="flex min-w-0 flex-col items-start gap-2 sm:items-end">
+                <span className="max-w-full break-all rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 sm:max-w-sm">
                   UUID: {user?.uuid ?? "—"}
                 </span>
                 {import.meta.env.DEV && canManageUsers && (
@@ -489,17 +479,17 @@ function ProfilePage() {
                   disabled: profileLoading,
                   onClick: () => setProfileReload((value) => value + 1),
                 },
-                {
+                ...(canChangeLocalPassword ? [{
                   label: "Сменить пароль",
                   icon: <KeyRound aria-hidden="true" className="size-4" />,
                   onClick: () => { resetPasswordForm(); setPasswordDialogOpen(true); },
-                },
+                }] : []),
               ]} />}
             </div>
           </CardAction>
         </CardHeader>
         {user && (
-          <CardContent>
+          <CardContent className="py-5 sm:py-6">
             <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
               <ProfileField label="Имя" value={user.firstName} />
               <ProfileField label="Фамилия" value={user.lastName} />
@@ -511,22 +501,19 @@ function ProfilePage() {
                 value={user.birthday ? new Date(Number(user.birthday.seconds) * 1000).toLocaleDateString("ru-RU") : ""}
               />
               <ProfileField label="UUID" value={user.uuid} />
-              <ProfileField
-                label="Роли"
-                value={user.roles.map((role) => ({
-                  [UserRole.STUDENT]: "STUDENT",
-                  [UserRole.EMPLOYEE]: "EMPLOYEE",
-                  [UserRole.ADMIN]: "ADMIN",
-                } as Record<number, string>)[role]).filter(Boolean).join(", ")}
-              />
-              <ProfileField
-                label="Доступы"
-                value={user.permission?.permissions.map((permission) => String(UserPermission[permission] ?? permission).replace(/^USER_PERMISSION_/, "")).join(", ")}
-              />
             </dl>
           </CardContent>
         )}
-        {user && (profileLoading || profileError || hasProfileData) && <CardContent className="border-t border-slate-100">
+        {user && <CardContent className="border-t border-slate-100 py-5 sm:py-6">
+          <h2 className="mb-4 mt-0 text-lg font-semibold text-slate-900">Роли и права доступа</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <ProfileList label="Роли" values={user.roles.map(userRoleLabel)} emptyText="Роли не назначены." />
+            <ProfileList label="Итоговые права" values={(user.permission?.permissions ?? []).map(userPermissionLabel)} emptyText="Права не назначены." />
+            <ProfileList label="Права, назначенные напрямую" values={(user.permission?.directPermissions ?? []).map(userPermissionLabel)} emptyText="Прямых назначений нет." />
+            <ProfileList label="Группы прав" values={(user.permission?.groups ?? []).map((group) => group.name)} emptyText="Группы не назначены." />
+          </div>
+        </CardContent>}
+        {user && (profileLoading || profileError || hasProfileData) && <CardContent className="border-t border-slate-100 py-5 sm:py-6">
           <h2 className="mb-4 mt-0 text-lg font-semibold text-slate-900">Учебный профиль</h2>
           {profileLoading && <p className="m-0 text-sm text-slate-500" role="status">Загружаю сведения из MDM…</p>}
           {profileError && <div className="flex flex-wrap items-center gap-3" role="alert"><p className="m-0 text-sm text-red-700">{profileError}</p><Button type="button" size="sm" variant="outline" onClick={() => setProfileReload((value) => value + 1)}>Повторить</Button></div>}
@@ -599,6 +586,17 @@ function ProfileField({ label, value }: { label: string; value?: string | null }
       <dt className="text-xs text-slate-500">{label}</dt>
       <dd className="mt-1 break-all text-sm font-medium text-slate-800">{value}</dd>
     </div>
+  );
+}
+
+function ProfileList({ label, values, emptyText }: { label: string; values: string[]; emptyText: string }) {
+  return (
+    <section className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <h3 className="m-0 text-sm font-semibold text-slate-800">{label}</h3>
+      {values.length > 0 ? <ul className="mt-3 flex list-none flex-wrap gap-2 p-0">
+        {values.map((value, index) => <li className="max-w-full break-words rounded-lg bg-white px-2.5 py-1.5 text-xs text-slate-700 ring-1 ring-slate-200" key={`${value}-${index}`}>{value}</li>)}
+      </ul> : <p className="mb-0 mt-2 text-sm text-slate-500">{emptyText}</p>}
+    </section>
   );
 }
 

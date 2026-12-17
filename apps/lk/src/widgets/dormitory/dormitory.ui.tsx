@@ -11,7 +11,7 @@ import { CommonControlState, CommonServiceError } from "@/shared/components/stat
 import { CommonModal } from "@/shared/components/modal";
 import { CommonPopover } from "@/shared/components/menu";
 import { CalendarPicker } from "@/shared/components/calendar";
-import { CommonWrapper, CommonWrapperTitle } from "@/shared/components/common-wrapper";
+import { CommonWrapperPage } from "@/shared/components/wrapper";
 import { dateKey, formatDutyDate, nextDutyDateRange, roomFloor } from "./dormitory.utils";
 
 interface DormitoryViewProps {
@@ -133,14 +133,13 @@ export function DormitoryView({
   }
 
   return (
-    <CommonWrapper>
-        <CommonWrapperTitle
-          icon={<Building2 aria-hidden="true" className="size-5" />}
-          iconClassName="bg-emerald-50 text-emerald-700"
-          title="Дежурства"
-          description="Расписание и запись на дежурство"
-          actions={<Button variant="outline" onClick={() => void reload()} disabled={calendarLoading || registrationsLoading}><RefreshCw aria-hidden="true" className="size-4" />Обновить</Button>}
-        />
+    <CommonWrapperPage
+      icon={<Building2 aria-hidden="true" className="size-5" />}
+      iconClassName="bg-emerald-50 text-emerald-700"
+      title="Дежурства"
+      description="Расписание и запись на дежурство"
+      actions={<Button variant="outline" onClick={() => void reload()} disabled={calendarLoading || registrationsLoading}><RefreshCw aria-hidden="true" className="size-4" />Обновить</Button>}
+    >
 
         {notice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{notice}</p>}
         {actionError && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{actionError}</p>}
@@ -256,7 +255,7 @@ export function DormitoryView({
           <div className="flex justify-end gap-2"><Button variant="outline" type="button" onClick={closeEdit}>Отмена</Button><Button type="submit" disabled={saving || !editDate}>{saving ? "Сохраняю…" : "Сохранить"}</Button></div>
         </form>
       </CommonModal>
-    </CommonWrapper>
+    </CommonWrapperPage>
   );
 }
 

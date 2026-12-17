@@ -7,9 +7,9 @@ import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { useUserProvider } from "@/widgets/session";
 import { ROUTER } from "@/shared/config/path";
 import { Card } from "@/shared/ui/card";
-import { CommonWrapper } from "@/shared/components/common-wrapper";
-import { documentTitle, StatusPill } from "./my-document-requests.page";
-import { CertificateTemplateEditor } from "./certificate-template-editor.ui";
+import { CommonWrapperPage } from "@/shared/components/wrapper";
+import { documentTitle, StatusPill } from "../my-document-requests.page";
+import { CertificateTemplateEditor } from "../certificate-template-editor.ui";
 
 const certificates = [
   { type: DocumentType.STUDY_CERTIFICATE, title: "Справка об обучении", description: "Подтверждает, что студент обучается в университете. Формируется по данным профиля MDM." },
@@ -68,7 +68,7 @@ export function DeanCertificatesPage() {
 
 
   return (
-    <CommonWrapper contentClassName="max-w-6xl" title="Справки и ведомости" actions={
+    <CommonWrapperPage contentClassName="max-w-6xl" title="Справки и ведомости" actions={
       <span className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">1 бланк справки · 1 отчёт</span>
     }>
 
@@ -103,7 +103,7 @@ export function DeanCertificatesPage() {
           </section>
         </>}
 
-    </CommonWrapper>
+    </CommonWrapperPage>
   );
 }
 

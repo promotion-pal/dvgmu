@@ -2,7 +2,7 @@ export const ROUTER = {
     INDEX: "/",
     PROFILE: "/profile",
     USERS: "/users",
-    TASKS: "/tasks",
+    PURCHASE: "/purchase",
     TESTING: "/education/testing",
     TEST_SESSION_ANALYSIS: "/education/testing/sessions/:sessionId",
     EXAM_TEST: "/education/exam-test",

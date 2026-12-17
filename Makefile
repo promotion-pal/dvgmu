@@ -12,12 +12,13 @@ DORMITORY_COMPOSE := docker compose --env-file .env -f services/dormitory/docker
 FILE_COMPOSE := docker compose --env-file .env -f services/file/docker-compose.dev.yml
 ANALYTICS_COMPOSE := docker compose --env-file .env -f services/analytics/docker-compose.dev.yml
 CONTROL_COMPOSE := docker compose --env-file .env -f services/control/docker-compose.dev.yml
+PURCHASE_COMPOSE := docker compose --env-file .env -f services/purchase/docker-compose.dev.yml
 PROD_COMPOSE := docker compose --env-file .env
 LK_PROD_COMPOSE := $(PROD_COMPOSE) -f apps/lk/docker-compose.yml
 PANEL_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml --env-file apps/panel/plane-app/plane.env
 PANEL_TRAEFIK_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml -f apps/panel/plane-app/docker-compose.traefik.yaml --env-file apps/panel/plane-app/plane.env --env-file apps/panel/plane-app/plane.prod.env
 
-.PHONY: proto dev dev-stop dev-reset prod-up prod-down prod-reset update lk-prod-up lk-prod-down set-admin set-login set-admin-dev set-login-dev panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status dormitory-migrate-status
+.PHONY: proto dev dev-stop dev-reset prod-up prod-down prod-reset update lk-prod-up lk-prod-down set-admin set-login set-admin-dev set-login-dev panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status dormitory-migrate-status purchase-dev purchase-dev-stop purchase-migrate-status
 
 dev:
 	@docker network inspect dvgmu-dev >/dev/null 2>&1 || docker network create dvgmu-dev >/dev/null
@@ -26,6 +27,7 @@ dev:
 	@$(MDM_COMPOSE) up -d --build
 	@$(TEST_COMPOSE) up -d --build
 	@$(AUTH_COMPOSE) up -d --build
+	@$(PURCHASE_COMPOSE) up -d --build
 	@$(GATEWAY_COMPOSE) up -d --build
 	@$(DORMITORY_COMPOSE) up -d --build
 	@$(FILE_COMPOSE) up -d --build
@@ -39,6 +41,7 @@ dev-stop:
 	@$(TEST_COMPOSE) down
 	@$(AUTH_COMPOSE) down
 	@$(GATEWAY_COMPOSE) down
+	@$(PURCHASE_COMPOSE) down
 	@$(DORMITORY_COMPOSE) down
 	@$(FILE_COMPOSE) down
 	@$(CONTROL_COMPOSE) down
@@ -50,6 +53,7 @@ dev-reset:
 	@$(MDM_COMPOSE) down --volumes --rmi local --remove-orphans
 	@$(TEST_COMPOSE) down --volumes --rmi local --remove-orphans
 	@$(AUTH_COMPOSE) down --volumes --rmi local --remove-orphans
+	@$(PURCHASE_COMPOSE) down --volumes --rmi local --remove-orphans
 	@$(GATEWAY_COMPOSE) down --volumes --rmi local --remove-orphans
 	@$(DORMITORY_COMPOSE) down --volumes --rmi local --remove-orphans
 	@$(FILE_COMPOSE) down --volumes --rmi local --remove-orphans
@@ -67,6 +71,7 @@ prod-up:
 	@$(PROD_COMPOSE) -f services/file/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/control/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/auth/docker-compose.yml up -d --build
+	@$(PROD_COMPOSE) -f services/purchase/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/api-gateway/docker-compose.yml up -d --build
 	@$(LK_PROD_COMPOSE) up -d --build
 
@@ -77,6 +82,7 @@ update:
 prod-down:
 	@$(LK_PROD_COMPOSE) down
 	@$(PROD_COMPOSE) -f services/api-gateway/docker-compose.yml down
+	@$(PROD_COMPOSE) -f services/purchase/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/auth/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/test/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/tickets/docker-compose.yml down

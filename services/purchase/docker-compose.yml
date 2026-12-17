@@ -1,0 +1,55 @@
+services:
+  dvgmu_purchase_db:
+    container_name: dvgmu_purchase_db
+    image: ${POSTGRES_IMAGE:-postgres:17}
+    command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
+    environment:
+      GRPC_ALLOWED_ORIGINS: ${ORIGINS:-https://api.mentor.fesmu.ru}
+      POSTGRES_USER: ${PURCHASE_DB_USER:-root}
+      POSTGRES_PASSWORD: ${PURCHASE_DB_PASSWORD:-password}
+      POSTGRES_DB: ${PURCHASE_DB_NAME:-dvgmu_purchase_db}
+      DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
+    volumes:
+      - dvgmu_purchase_pgdata:/var/lib/postgresql/data
+    networks:
+      - dvgmu-backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  dvgmu_apps_api:
+    container_name: "dvgmu_apps_api"
+    build:
+      context: "../.."
+      dockerfile: "services/purchase/Dockerfile"
+      network: host
+    restart: unless-stopped
+    depends_on:
+      dvgmu_purchase_db:
+        condition: service_healthy
+    environment:
+      DB_HOST: ${PURCHASE_DB_HOST:-dvgmu_purchase_db}
+      DB_PORT: "${DB_INTERNAL_PORT:-5432}"
+      DB_USER: ${PURCHASE_DB_USER:-root}
+      DB_PASSWORD: ${PURCHASE_DB_PASSWORD:-password}
+      DB_NAME: ${PURCHASE_DB_NAME:-dvgmu_purchase_db}
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+      GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
+      MDM_URL: ${MDM_URL:-http://dvgmu_mdm_api:4000}
+      GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
+    networks:
+      dvgmu-backend:
+        aliases:
+          - dvgmu_purchase_api
+
+networks:
+  dvgmu-backend:
+    external: true
+    name: dvgmu-backend
+
+volumes:
+  dvgmu_purchase_pgdata:
+    name: dvgmu_purchase_pgdata

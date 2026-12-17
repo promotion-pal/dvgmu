@@ -5,7 +5,7 @@ import { TestingResults } from "@/widgets/test";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { useUserProvider } from "@/widgets/session";
 import { Card } from "@/shared/ui/card";
-import { CommonWrapper, CommonWrapperTitle } from "@/shared/components/common-wrapper";
+import { CommonWrapperPage } from "@/shared/components/wrapper";
 
 export function DeanEducationPage() {
   const searchStudents = useUserProvider((state) => state.searchStudentProfiles);
@@ -44,12 +44,11 @@ export function DeanEducationPage() {
   const facultyOptions = [...new Set(students.map((student) => student.facultyCode))].filter(Boolean);
 
   return (
-    <CommonWrapper>
-        <CommonWrapperTitle
-          title="Ведомости"
-          description="Успеваемость и посещаемость студентов."
-          actions={<button onClick={() => void load()} disabled={loading} type="button" aria-label="Обновить ведомость" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /><span>Обновить</span></button>}
-        />
+    <CommonWrapperPage
+      title="Ведомости"
+      description="Успеваемость и посещаемость студентов."
+      actions={<button onClick={() => void load()} disabled={loading} type="button" aria-label="Обновить ведомость" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /><span>Обновить</span></button>}
+    >
 
         <EducationDisciplineCatalog />
 
@@ -101,6 +100,6 @@ export function DeanEducationPage() {
         </section>
 
         {selected && <StudentDetail student={selected} />}
-    </CommonWrapper>
+    </CommonWrapperPage>
   );
 }

@@ -1,0 +1,11 @@
+.test-results-print { display: none; }
+@media print {
+  body > :not(.test-results-print) { display: none !important; }
+  body > .test-results-print { display: block !important; color: #000; background: #fff; font: 12pt "Times New Roman", serif; }
+  .test-results-print h1 { font-size: 15pt; margin: 0 0 8pt; }
+  .test-results-print p { margin: 0 0 12pt; }
+  .test-results-print table { width: 100%; border-collapse: collapse; }
+  .test-results-print th, .test-results-print td { border: 1px solid #444; padding: 5pt; text-align: left; }
+  .test-results-print thead { display: table-header-group; }
+  .test-results-print tr { break-inside: avoid; }
+}

@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package contract.purchase.entity;
+
+option go_package = "entity;entity_pb";
+
+message Purchase {
+  int64 id = 1;
+  string title = 2;
+
+  int64 created_at = 3;
+  int64 updated_at = 4;
+}

@@ -16,18 +16,20 @@ interface CommonModalProps extends ComponentProps<typeof Dialog> {
   className?: string;
 }
 export const CommonModal: FC<CommonModalProps> = ({
-      title = "Are you absolutely sure?",
-  description = "This action cannot be undone. This will permanently delete your account and remove your data from our servers.",
+  title,
+  description,
   children,
   className,
   ...dialog
 }) => {
   return (
-    <Dialog {...dialog} >
+    <Dialog {...dialog}>
       <DialogContent className={className}>
-        <DialogHeader>
-          <DialogTitle>{appText(title)}</DialogTitle>
-          {description && <DialogDescription>{appText(description)}</DialogDescription>}
+        <DialogHeader className="gap-1">
+          <DialogTitle className={title ? "text-lg leading-6" : "sr-only"}>
+            {title ? appText(title) : "Диалоговое окно"}
+          </DialogTitle>
+          {description && <DialogDescription className="text-sm leading-5">{appText(description)}</DialogDescription>}
         </DialogHeader>
 
         {localizeReactNode(children)}
