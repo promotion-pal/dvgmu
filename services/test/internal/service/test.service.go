@@ -965,7 +965,7 @@ func (s *TestService) PublicStudentSessionsList(ctx context.Context, recordBook 
 	return visible, profile, nil
 }
 
-func publicTestType(kind string) bool { return kind == "exam" || kind == "gia" }
+func publicTestType(kind string) bool { return kind == "exam" || kind == "pre_exam" || kind == "gia" }
 
 func (s *TestService) publicAttemptProfile(ctx context.Context, recordBook string, attemptID int64) (models.StudentProfile, error) {
 	profile, err := s.studentAccessProfile(ctx, recordBook)

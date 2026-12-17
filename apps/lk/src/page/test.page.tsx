@@ -464,7 +464,7 @@ export function PublicExamTestPage() {
   const studentCategory: CatalogCategory = searchParams.get("category") === "gia" ? "gia" : searchParams.get("category") === "exam" ? "exam" : "all";
   const filterPublicSessions = (items: StudentSession[]) => items.filter((item) => {
     const session = item.session;
-    return (session?.type === TestType.GIA && studentCategory !== "exam") || (session?.type === TestType.EXAM && studentCategory !== "gia");
+    return (session?.type === TestType.GIA && studentCategory !== "exam") || ((session?.type === TestType.EXAM || session?.type === TestType.PRE_EXAM) && studentCategory !== "gia");
   });
   const [recordBook, setRecordBook] = useState("");
   const [sessions, setSessions] = useState<StudentSession[]>([]);
@@ -552,7 +552,7 @@ export function PublicExamTestPage() {
 
   const activeAttemptSession = activeAttempt ? sessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session : undefined;
 
-  return <CommonWrapperPage title={t("testing")} actions={!activeAttempt && <Button asChild variant="outline" className="gap-2"><Link to={`${ROUTER.DOCUMENTS}?doc=testing-guide`}><BookOpen aria-hidden="true" className="size-4" />{t("guide")}</Link></Button>}>
+  return <CommonWrapperPage title={t("testing")}>
     {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
     {activeAttempt ? <><PublicStudentIdentity student={studentProfile} /><AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={activeAttemptSession?.testTitle ?? t("testing")} singleAnswer={testRequiresSingleAnswer(activeAttemptSession?.type)} busy={busy} onSaveAnswer={(questionId, optionIds) => savePublicExamAttemptAnswer({ recordBook, attemptId: activeAttempt.id, questionId, optionIds })} onSubmit={finishAttempt} /></> : <>
       <Card className="max-w-3xl gap-4 p-4 sm:p-5">
@@ -565,7 +565,7 @@ export function PublicExamTestPage() {
         </form>
       </Card>
       {searched && studentProfile && <PublicStudentIdentity student={studentProfile} />}
-      {searched && <StudentSessions category={studentCategory} sessions={sessions} busy={busy} result={lastResult} gradeLabel={lastResultGrade} onStart={(sessionId) => void beginAttempt(sessionId)} />}
+      {searched && <StudentSessions category={studentCategory} sessions={sessions} includePreExam busy={busy} result={lastResult} gradeLabel={lastResultGrade} onStart={(sessionId) => void beginAttempt(sessionId)} />}
     </>}
   </CommonWrapperPage>;
 }
