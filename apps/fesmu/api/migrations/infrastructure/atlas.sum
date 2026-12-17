@@ -1,4 +1,4 @@
-h1:T5akG5hVOodqynvR/CmwOO4ONnwISwd2UUn4NtBvsEY=
+h1:47LFBCjqBw7p+v6SkjEmFY15xzUmadLLgntbtqPoQKI=
 20260912063019_init.sql h1:9UEzQ+HHxNKihGYPvA7huFO5jc1OgFOTTSEo1T3FU24=
 20260928120000_schedule.sql h1:c53MryCsTf6qIV1HzwI3I9L9KKKLS1uxsTesngonJaE=
 20260928130000_hall.sql h1:tlojHShXQCvJnVzYAy8meuYM8M/hKGIMhIdboM76Mk8=
@@ -26,5 +26,6 @@ h1:T5akG5hVOodqynvR/CmwOO4ONnwISwd2UUn4NtBvsEY=
 20261215140000_certificate_tasks.sql h1:zB8KeOguWEmqioQR5pEkc3BuMvNIILVmUnLi2Y7Yqsc=
 20261215150000_certificate_catalog.sql h1:fyEjsgpPc5PjSjUqYy4fEIg4dZ/dpKQEyjVVT3ExEpc=
 20261215160000_campus_duty.sql h1:OQDIjddiXTKP5gCPGAi8oGhuQGcK0ZA4ShzSmS9Tv5o=
-20261217100000_certificate_delivery.sql h1:3xPTzP7ATF3FwIg+iaKHi88AJb7XkznyCYMQroLkkOQ=
-20261217110000_certificate_pickup.sql h1:P7Wuzcf7DpqV8BpFl31ifY9k5VRY4uCJ5vaNvKQlmdk=
+20261217100000_certificate_delivery.sql h1:ieVKWkFFE8j3TNr9dJKLGF0VYHTSZo7Mj/EWCfvAlQ8=
+20261217110000_certificate_pickup.sql h1:Ym3LPGeu4lqPTuVkElbiqhQ/Bmkt9H7tjVHKw5sIQFA=
+20261217120000_certificate_ready.sql h1:aM+QzgSBqYOONacAyG7X437MkxzIDcrsXaIU+g10VH8=

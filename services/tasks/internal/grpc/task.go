@@ -58,7 +58,7 @@ func registeredTaskMessage(task models.Task, input service.TaskRegistration) *en
 		ServiceId: *task.ServiceID, DirectionId: *task.DirectionID, StatusId: *task.StatusID, PriorityId: *task.PriorityID,
 		FormVersion: input.FormVersion, ExtraFields: input.ExtraFields,
 		RoomId: task.RoomID, RoomName: task.RoomName, RoomLocation: task.RoomLocation,
-		Sla: taskSLA(task.SLADueAt, task.ResultSubmittedAt, task.CompletedAt, task.FirstResponseAt, task.CreatedAt, time.Now()),
+		Sla: taskSLA(task.CertificateReadyAt, task.SLADueAt, task.ResultSubmittedAt, task.CompletedAt, task.FirstResponseAt, task.CreatedAt, time.Now()),
 	}
 }
 
@@ -151,7 +151,7 @@ func taskDetailsMessage(details models.TaskDetails) (*entity.Task, *entity.Servi
 		ServiceId: details.ServiceID, DirectionId: details.DirectionID, StatusId: details.StatusID, PriorityId: details.PriorityID,
 		RoomId: details.RoomID, RoomName: details.RoomName, RoomLocation: details.RoomLocation,
 		FormVersion: details.FormVersion, ExtraFields: extraFields, Result: details.Result, CompletedAt: completedAt, DisputeDueAt: disputeDueAt,
-		Sla: taskSLA(details.SLADueAt, details.ResultSubmittedAt, details.CompletedAt, details.FirstResponseAt, details.CreatedAt, time.Now()),
+		Sla: taskSLA(details.CertificateReadyAt, details.SLADueAt, details.ResultSubmittedAt, details.CompletedAt, details.FirstResponseAt, details.CreatedAt, time.Now()),
 	}, formSchema, nil
 }
 

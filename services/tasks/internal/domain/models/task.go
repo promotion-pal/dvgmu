@@ -34,6 +34,7 @@ type Task struct {
 	ResultRating                 *int32             `gorm:"check:tasks_result_rating_check,result_rating BETWEEN 1 AND 5"`
 	Result                       *string            `gorm:"type:text"`
 	SLADueAt                     *time.Time
+	CertificateReadyAt           *time.Time
 	ResultSubmittedAt            *time.Time
 	FirstResponseAt              *time.Time
 	CompletedAt                  *time.Time

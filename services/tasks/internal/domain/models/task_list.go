@@ -3,23 +3,24 @@ package models
 import "time"
 
 type TaskListItem struct {
-	PriorityOrder     int64
-	UUID              string
-	Number            string
-	Title             string
-	CreatedAt         time.Time
-	ServiceID         int64
-	ServiceName       string
-	StatusID          int64
-	StatusName        string
-	StatusColor       string
-	PriorityID        int64
-	PriorityName      string
-	SLADueAt          *time.Time
-	ResultSubmittedAt *time.Time
-	FirstResponseAt   *time.Time
-	CompletedAt       *time.Time
-	AssigneeUUID      *string
+	PriorityOrder      int64
+	UUID               string
+	Number             string
+	Title              string
+	CreatedAt          time.Time
+	ServiceID          int64
+	ServiceName        string
+	StatusID           int64
+	StatusName         string
+	StatusColor        string
+	PriorityID         int64
+	PriorityName       string
+	SLADueAt           *time.Time
+	CertificateReadyAt *time.Time
+	ResultSubmittedAt  *time.Time
+	FirstResponseAt    *time.Time
+	CompletedAt        *time.Time
+	AssigneeUUID       *string
 }
 
 type TaskDetails struct {

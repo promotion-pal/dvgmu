@@ -139,7 +139,7 @@ func (f *fakeStore) CertificateOrderMarkReady(_ context.Context, id int64, by st
 	return nil
 }
 
-func (f *fakeStore) CertificateOrderMarkIssued(_ context.Context, id int64, by string, at time.Time) error {
+func (f *fakeStore) CertificateOrderMarkIssued(_ context.Context, id int64, by, actorID string, at time.Time) error {
 	if r := f.row(id); r.Status == statusOrdered || r.Status == pb.CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_READY {
 		r.Status, r.IssuedBy, r.IssuedAt = statusIssued, by, &at
 	}
@@ -382,7 +382,7 @@ func TestDeliveryMethod(t *testing.T) {
 
 func (f *fakeStore) ConfirmPaperPickup(ctx context.Context, id, studentID int64, by string, at time.Time) error {
 	if r := f.row(id); r != nil && r.StudentMdmID == studentID && r.DeliveryMethod == "paper" && r.Status == pb.CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_READY {
-		return f.CertificateOrderMarkIssued(ctx, id, by, at)
+		return f.CertificateOrderMarkIssued(ctx, id, by, "", at)
 	}
 	return nil
 }

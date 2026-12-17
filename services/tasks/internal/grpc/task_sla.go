@@ -11,7 +11,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func taskSLA(dueAt, submittedAt, completedAt, firstResponseAt *time.Time, createdAt, now time.Time) *entity.TaskSla {
+func taskSLA(readyAt, dueAt, submittedAt, completedAt, firstResponseAt *time.Time, createdAt, now time.Time) *entity.TaskSla {
 	sla := &entity.TaskSla{State: entity.TaskSlaState_TASK_SLA_STATE_NO_DEADLINE}
 	if firstResponseAt != nil {
 		sla.FirstResponseAt = timestamppb.New(*firstResponseAt)
@@ -30,6 +30,11 @@ func taskSLA(dueAt, submittedAt, completedAt, firstResponseAt *time.Time, create
 		sla.State = entity.TaskSlaState_TASK_SLA_STATE_COMPLETED_IN_TIME
 		if finishedAt.After(*dueAt) {
 			sla.State = entity.TaskSlaState_TASK_SLA_STATE_COMPLETED_LATE
+		}
+	} else if readyAt != nil {
+		sla.State = entity.TaskSlaState_TASK_SLA_STATE_IN_TIME
+		if readyAt.After(*dueAt) {
+			sla.State = entity.TaskSlaState_TASK_SLA_STATE_OVERDUE
 		}
 	} else if !now.Before(*dueAt) {
 		sla.State = entity.TaskSlaState_TASK_SLA_STATE_OVERDUE

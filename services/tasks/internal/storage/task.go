@@ -31,7 +31,7 @@ func NewTaskStorage(db *gorm.DB) *TaskStorage {
 	return &TaskStorage{db: db}
 }
 
-const taskSummaryColumns = `tasks.uuid, tasks.number, tasks.title, tasks.created_at, tasks.sla_due_at, tasks.result_submitted_at, tasks.first_response_at, tasks.completed_at, tasks.assignee_uuid,
+const taskSummaryColumns = `tasks.uuid, tasks.number, tasks.title, tasks.created_at, tasks.sla_due_at, tasks.certificate_ready_at, tasks.result_submitted_at, tasks.first_response_at, tasks.completed_at, tasks.assignee_uuid,
 	COALESCE(tasks.service_id, 0) AS service_id, COALESCE(services.name, '') AS service_name,
 	COALESCE(tasks.status_id, 0) AS status_id, COALESCE(statuses.name, '') AS status_name, COALESCE(statuses.color, '') AS status_color,
 	COALESCE(tasks.priority_id, 0) AS priority_id, COALESCE(priorities.name, '') AS priority_name`
@@ -171,7 +171,7 @@ func (s *TaskStorage) ListQueue(ctx context.Context, viewerID, queueCode string,
 		case models.QueueTaskUnassigned:
 			query = query.Where("tasks.assignee_uuid IS NULL")
 		case models.QueueTaskOverdue:
-			query = query.Where("tasks.sla_due_at <= statement_timestamp()")
+			query = query.Where("CASE WHEN tasks.certificate_ready_at IS NULL THEN tasks.sla_due_at <= statement_timestamp() ELSE tasks.sla_due_at < tasks.certificate_ready_at END")
 		}
 		tasks, err = listTasks(query, filter, after, limit)
 		return err
