@@ -96,11 +96,12 @@ type CertificateOrderEntry struct {
 	Group      string `protobuf:"bytes,12,opt,name=group,proto3" json:"group,omitempty"`
 	RecordBook string `protobuf:"bytes,13,opt,name=record_book,json=recordBook,proto3" json:"record_book,omitempty"`
 	// Кто и когда напечатал (READY).
-	PreparedBy    string                 `protobuf:"bytes,14,opt,name=prepared_by,json=preparedBy,proto3" json:"prepared_by,omitempty"`
-	ReadyAt       *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=ready_at,json=readyAt,proto3,oneof" json:"ready_at,omitempty"`
-	CancelReason  string                 `protobuf:"bytes,16,opt,name=cancel_reason,json=cancelReason,proto3" json:"cancel_reason,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	PreparedBy     string                 `protobuf:"bytes,14,opt,name=prepared_by,json=preparedBy,proto3" json:"prepared_by,omitempty"`
+	ReadyAt        *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=ready_at,json=readyAt,proto3,oneof" json:"ready_at,omitempty"`
+	CancelReason   string                 `protobuf:"bytes,16,opt,name=cancel_reason,json=cancelReason,proto3" json:"cancel_reason,omitempty"`
+	DeliveryMethod string                 `protobuf:"bytes,17,opt,name=delivery_method,json=deliveryMethod,proto3" json:"delivery_method,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CertificateOrderEntry) Reset() {
@@ -241,6 +242,13 @@ func (x *CertificateOrderEntry) GetReadyAt() *timestamppb.Timestamp {
 func (x *CertificateOrderEntry) GetCancelReason() string {
 	if x != nil {
 		return x.CancelReason
+	}
+	return ""
+}
+
+func (x *CertificateOrderEntry) GetDeliveryMethod() string {
+	if x != nil {
+		return x.DeliveryMethod
 	}
 	return ""
 }
@@ -700,9 +708,11 @@ type CertificateOrderRequest struct {
 	// How many copies the student needs. MDM/Files don't track this — it's
 	// carried through for the deanery's own paperwork; the document itself
 	// is still generated once per request.
-	Copies        int32 `protobuf:"varint,3,opt,name=copies,proto3" json:"copies,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Copies int32 `protobuf:"varint,3,opt,name=copies,proto3" json:"copies,omitempty"`
+	// paper (default for legacy clients) or electronic.
+	DeliveryMethod string `protobuf:"bytes,4,opt,name=delivery_method,json=deliveryMethod,proto3" json:"delivery_method,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CertificateOrderRequest) Reset() {
@@ -754,6 +764,13 @@ func (x *CertificateOrderRequest) GetCopies() int32 {
 		return x.Copies
 	}
 	return 0
+}
+
+func (x *CertificateOrderRequest) GetDeliveryMethod() string {
+	if x != nil {
+		return x.DeliveryMethod
+	}
+	return ""
 }
 
 type CertificateOrderResponse struct {
@@ -828,7 +845,7 @@ var File_fesmu_service_v1_certificate_service_proto protoreflect.FileDescriptor
 
 const file_fesmu_service_v1_certificate_service_proto_rawDesc = "" +
 	"\n" +
-	"*fesmu/service/v1/certificate.service.proto\x12\x13contract.service.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x19file/enum/file.enum.proto\"\xaa\x05\n" +
+	"*fesmu/service/v1/certificate.service.proto\x12\x13contract.service.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x19file/enum/file.enum.proto\"\xd3\x05\n" +
 	"\x15CertificateOrderEntry\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12$\n" +
 	"\x0estudent_mdm_id\x18\x02 \x01(\x03R\fstudentMdmId\x12!\n" +
@@ -850,7 +867,8 @@ const file_fesmu_service_v1_certificate_service_proto_rawDesc = "" +
 	"\vprepared_by\x18\x0e \x01(\tR\n" +
 	"preparedBy\x12:\n" +
 	"\bready_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampH\x01R\areadyAt\x88\x01\x01\x12#\n" +
-	"\rcancel_reason\x18\x10 \x01(\tR\fcancelReasonB\f\n" +
+	"\rcancel_reason\x18\x10 \x01(\tR\fcancelReason\x12'\n" +
+	"\x0fdelivery_method\x18\x11 \x01(\tR\x0edeliveryMethodB\f\n" +
 	"\n" +
 	"_issued_atB\v\n" +
 	"\t_ready_at\"^\n" +
@@ -877,11 +895,12 @@ const file_fesmu_service_v1_certificate_service_proto_rawDesc = "" +
 	"\x18CertificateIssueResponse\x12@\n" +
 	"\x05order\x18\x01 \x01(\v2*.contract.service.v1.CertificateOrderEntryR\x05order\x12\x1b\n" +
 	"\tfile_name\x18\x02 \x01(\tR\bfileName\x12\x18\n" +
-	"\acontent\x18\x03 \x01(\fR\acontent\"\x84\x01\n" +
+	"\acontent\x18\x03 \x01(\fR\acontent\"\xad\x01\n" +
 	"\x17CertificateOrderRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x128\n" +
 	"\x04type\x18\x02 \x01(\x0e2$.contract.file.enum.FileGenerateTypeR\x04type\x12\x16\n" +
-	"\x06copies\x18\x03 \x01(\x05R\x06copies\"\x85\x01\n" +
+	"\x06copies\x18\x03 \x01(\x05R\x06copies\x12'\n" +
+	"\x0fdelivery_method\x18\x04 \x01(\tR\x0edeliveryMethod\"\x85\x01\n" +
 	"\x18CertificateOrderResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12\x1b\n" +

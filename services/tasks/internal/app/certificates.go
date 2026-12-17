@@ -19,12 +19,21 @@ func certificateIntake(db *gorm.DB, tasks *service.TaskService, token string, lo
 			return
 		}
 		var order struct {
-			ID                        int64
-			Type, Copies, Destination int32
-			Author, Label             string
+			ID                            int64
+			Type, Copies, Destination     int32
+			DeliveryMethod, Author, Label string
 		}
 		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&order) != nil || order.ID <= 0 || order.Copies < 1 || order.Copies > 10 || uuid.Validate(order.Author) != nil {
 			w.WriteHeader(400)
+			return
+		}
+		delivery := fmt.Sprintf("Бумажная копия, %d экз.", order.Copies)
+		switch order.DeliveryMethod {
+		case "", "paper":
+		case "electronic":
+			delivery = "Электронная справка."
+		default:
+			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
 		var serviceID int64
@@ -39,7 +48,7 @@ func certificateIntake(db *gorm.DB, tasks *service.TaskService, token string, lo
 		}
 		task, err := tasks.Create(r.Context(), service.TaskRegistration{
 			ServiceID: serviceID, Title: order.Label,
-			Description:      fmt.Sprintf("Заказ справки №%d. Количество экземпляров — %d.", order.ID, order.Copies),
+			Description:      fmt.Sprintf("Заказ справки №%d. %s", order.ID, delivery),
 			IdempotencyKey:   fmt.Sprintf("fesmu-certificate:%d", order.ID),
 			CertificateRoute: route,
 		}, order.Author, "")

@@ -65,6 +65,7 @@ message CertificateOrderEntry {
     string prepared_by = 14;
     optional google.protobuf.Timestamp ready_at = 15;
     string cancel_reason = 16;
+    string delivery_method = 17;
 }
 
 message CertificateFetchRequest {
@@ -119,6 +120,8 @@ message CertificateOrderRequest {
     // carried through for the deanery's own paperwork; the document itself
     // is still generated once per request.
     int32 copies = 3;
+    // paper (default for legacy clients) or electronic.
+    string delivery_method = 4;
 }
 
 message CertificateOrderResponse {

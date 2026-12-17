@@ -161,6 +161,18 @@ func (s *Service) CertificateOrder(ctx context.Context, req *pb.CertificateOrder
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("такой справки нет"))
 	}
 	copies := req.GetCopies()
+	method := req.GetDeliveryMethod()
+	switch method {
+	case "":
+		method = "paper"
+	case "paper":
+	case "electronic":
+		if copies != 1 {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("электронная справка оформляется в одном экземпляре"))
+		}
+	default:
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("неизвестный способ получения справки"))
+	}
 	if copies < 1 || copies > maxCopies {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("число экземпляров — от 1 до 10"))
 	}
@@ -182,11 +194,12 @@ func (s *Service) CertificateOrder(ctx context.Context, req *pb.CertificateOrder
 	}
 
 	order := &models.CertificateOrder{
-		StudentMdmID: studentID,
-		Type:         req.GetType(),
-		Copies:       copies,
-		Status:       statusOrdered,
-		OrderedBy:    me.name,
+		StudentMdmID:   studentID,
+		Type:           req.GetType(),
+		Copies:         copies,
+		DeliveryMethod: method,
+		Status:         statusOrdered,
+		OrderedBy:      me.name,
 	}
 
 	doc, failed := s.render(ctx, log, studentID, req.GetType())

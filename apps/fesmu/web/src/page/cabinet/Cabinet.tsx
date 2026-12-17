@@ -44,6 +44,7 @@ export function StudentCabinet() {
   const catalog = useCatalog();
   const [selected, setKind] = useState<FileGenerateType>(CERTIFICATE_TYPES[0].type);
   const kind = catalog.active.find(i=>i.type===selected)?.type ?? catalog.active[0]?.type;
+  const [delivery, setDelivery] = useState<"paper" | "electronic">("paper");
   const [copies, setCopies] = useState(1);
 
   useEffect(() => {
@@ -60,6 +61,7 @@ export function StudentCabinet() {
     if (step === "loading") return;
     setOpen(next);
     if (!next) {
+      setDelivery("paper");
       setCopies(1);
       setKind(CERTIFICATE_TYPES[0].type);
       reset();
@@ -68,7 +70,7 @@ export function StudentCabinet() {
 
   const handleSubmit = async () => {
     if (!kind) return;
-    await order(kind, copies);
+    await order(kind, delivery === "paper" ? copies : 1, delivery);
   };
 
   return (
@@ -149,7 +151,7 @@ export function StudentCabinet() {
         <Card className="p-5">
           <CardHeader className="px-0 pt-0">
             <CardTitle>Мои справки</CardTitle>
-            <CardDescription>Статус заказов. Готовую справку заберите в деканате и распишитесь в получении.</CardDescription>
+            <CardDescription>Статус заказов. Здесь указан выбранный способ получения.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 px-0">
             {mine.orders.loading && mine.orders.list.length === 0 && (
@@ -165,7 +167,7 @@ export function StudentCabinet() {
                 <div key={o.id.toString()} className="flex flex-col gap-1.5 rounded-lg border border-border p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-medium text-slate-800">
-                      Справка · {catalog.label(o.type) ?? typeLabel(o.type)} · {o.copies} экз.
+                      Справка · {catalog.label(o.type) ?? typeLabel(o.type)} · {o.deliveryMethod === "electronic" ? "Электронная справка" : `Бумажная копия · ${o.copies} экз.`}
                     </p>
                     <Badge variant={st.tone}>{st.label}</Badge>
                   </div>
@@ -175,8 +177,8 @@ export function StudentCabinet() {
                     {o.issuedAt && ` · выдана ${formatDate("datetime", o.issuedAt)}`}
                   </p>
                   <p className="text-sm">
-                    {st.hint}
-                    {o.status === CertificateOrderStatus.READY && o.faculty && ` Деканат: ${o.faculty}.`}
+                    {o.deliveryMethod === "electronic" && o.status === CertificateOrderStatus.READY ? "Электронная справка подготовлена." : st.hint}
+                    {o.deliveryMethod !== "electronic" && o.status === CertificateOrderStatus.READY && o.faculty && ` Деканат: ${o.faculty}.`}
                   </p>
                   {o.status === CertificateOrderStatus.CANCELLED && o.cancelReason && (
                     <p className="text-sm text-destructive">Причина: {o.cancelReason}</p>
@@ -200,7 +202,7 @@ export function StudentCabinet() {
               <DialogHeader>
                 <DialogTitle>Заказ принят</DialogTitle>
                 <DialogDescription>
-                  {document && "Файл Word сформирован. "}Статус выдачи оригинала появится в разделе «Мои справки».
+                  {document && "Файл Word сформирован. "}Статус заказа появится в разделе «Мои справки».
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -214,7 +216,7 @@ export function StudentCabinet() {
             <>
               <DialogHeader>
                 <DialogTitle>Заказ справки</DialogTitle>
-                <DialogDescription>Вы получите один файл DOCX. Укажите, сколько бумажных экземпляров подготовить в деканате.</DialogDescription>
+                <DialogDescription>Выберите вид справки и способ получения.</DialogDescription>
               </DialogHeader>
 
               <div className="flex flex-col gap-4">
@@ -226,18 +228,31 @@ export function StudentCabinet() {
                   </select>
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="certificate-copies">Количество экземпляров</Label>
-                  <Input
-                    id="certificate-copies"
-                    type="number"
-                    min={1}
-                    max={10}
-                    value={copies}
-                    onChange={(event) => setCopies(Math.max(1, Number(event.target.value) || 1))}
-                    className="w-24"
-                  />
-                </div>
+                <fieldset className="flex flex-col gap-2 text-sm">
+                  <legend className="mb-2 font-medium">Способ получения</legend>
+                  {(["paper", "electronic"] as const).map(method => (
+                    <label key={method} className="flex items-center gap-2">
+                      <input type="radio" name="delivery" value={method} checked={delivery === method}
+                        onChange={() => setDelivery(method)} />
+                      {method === "paper" ? "Бумажная копия" : "Электронная справка"}
+                    </label>
+                  ))}
+                </fieldset>
+
+                {delivery === "paper" && (
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="certificate-copies">Количество экземпляров</Label>
+                    <Input
+                      id="certificate-copies"
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={copies}
+                      onChange={(event) => setCopies(Math.max(1, Number(event.target.value) || 1))}
+                      className="w-24"
+                    />
+                  </div>
+                )}
               </div>
 
               <DialogFooter>

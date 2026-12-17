@@ -12,15 +12,15 @@ import (
 
 	"connectrpc.com/connect"
 
+	"dvgmu/api/internal/auth"
+	"dvgmu/api/internal/domain/models"
+	pb "fesmu/contract/fesmu/service/v1"
 	fileentity "fesmu/contract/file/entity"
 	fileenum "fesmu/contract/file/enum"
 	filespb "fesmu/contract/file/service"
 	entity "fesmu/contract/mdm/entity"
 	mdmenum "fesmu/contract/mdm/enum"
 	mdmpb "fesmu/contract/mdm/service"
-	pb "fesmu/contract/fesmu/service/v1"
-	"dvgmu/api/internal/auth"
-	"dvgmu/api/internal/domain/models"
 )
 
 const (
@@ -351,5 +351,31 @@ func TestJournal_UnknownFacultyOnlyForAll(t *testing.T) {
 	all, _ := s.CertificateFetch(as("u-clerk", view), &pb.CertificateFetchRequest{})
 	if len(all.GetOrders()) != 2 || all.GetOrders()[0].GetFaculty() != "" {
 		t.Fatalf("unknown faculty visible to all-faculty staff: %v", all.GetOrders())
+	}
+}
+
+func TestDeliveryMethod(t *testing.T) {
+	for _, tc := range []struct {
+		method string
+		copies int32
+		want   string
+	}{
+		{"", 2, "paper"}, {"paper", 3, "paper"}, {"electronic", 1, "electronic"}, {"electronic", 2, ""}, {"unknown", 1, ""},
+	} {
+		s, store := newService()
+		_, err := s.CertificateOrder(as("u-student"), &pb.CertificateOrderRequest{Type: enrollment, Copies: tc.copies, DeliveryMethod: tc.method})
+		if tc.want == "" {
+			if code(err) != connect.CodeInvalidArgument || len(store.rows) != 0 {
+				t.Errorf("%+v: %v", tc, err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		mine, err := s.CertificateMyFetch(as("u-student"), &pb.CertificateMyFetchRequest{})
+		if err != nil || len(mine.GetOrders()) != 1 || mine.GetOrders()[0].GetDeliveryMethod() != tc.want {
+			t.Errorf("%+v: %v %v", tc, mine, err)
+		}
 	}
 }
