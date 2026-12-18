@@ -22,7 +22,9 @@ func catalogAuthorization(applicant *access.ApplicantResolver) connect.UnaryInte
 				serviceconnect.StatusServiceGetStatusProcedure, serviceconnect.StatusServiceListStatusesProcedure,
 				serviceconnect.PriorityServiceGetPriorityProcedure, serviceconnect.PriorityServiceListPrioritiesProcedure,
 				serviceconnect.ServiceFormServiceGetServiceFormProcedure, serviceconnect.ServiceSettingsServiceListAvailableRoomsProcedure:
-				_, err = applicant.Resolve(ctx, req.Header())
+				var user access.Applicant
+				user, err = applicant.Resolve(ctx, req.Header())
+				ctx = access.WithApplicant(ctx, user)
 			case serviceconnect.QueueServiceListMyQueuesProcedure, serviceconnect.QueueServiceGetReviewQueueProcedure,
 				serviceconnect.QueueServiceUpdateReviewQueueProcedure:
 				// These methods already enforce session or admin access in the controller.

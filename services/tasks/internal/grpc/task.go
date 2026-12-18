@@ -36,7 +36,7 @@ func (c *TaskController) CreateTask(ctx context.Context, req *connect.Request[ap
 		return nil, err
 	}
 	input := taskRegistrationInput(req.Msg)
-	task, err := c.service.Create(ctx, input, applicant.ID, applicant.DepartmentID)
+	task, err := c.service.Create(access.WithApplicant(ctx, applicant), input, applicant.ID, applicant.DepartmentID)
 	if err != nil {
 		return nil, c.rpcError(err, "task registration failed")
 	}
@@ -190,7 +190,7 @@ func (c *TaskController) rpcError(err error, failureMessage string) error {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, service.ErrTaskApplicantRequired):
 		return connect.NewError(connect.CodeUnauthenticated, err)
-	case errors.Is(err, storage.ErrTaskScheduleAccessDenied), errors.Is(err, storage.ErrQueueViewAccessDenied), errors.Is(err, storage.ErrTaskIntakeAccessDenied), errors.Is(err, storage.ErrTaskWorkflowAccess):
+	case errors.Is(err, storage.ErrApplicantRole), errors.Is(err, storage.ErrTaskScheduleAccessDenied), errors.Is(err, storage.ErrQueueViewAccessDenied), errors.Is(err, storage.ErrTaskIntakeAccessDenied), errors.Is(err, storage.ErrTaskWorkflowAccess):
 		return connect.NewError(connect.CodePermissionDenied, err)
 	case errors.Is(err, storage.ErrTaskWorkflowUnavailable), errors.Is(err, storage.ErrTaskWorkflowFieldValue), errors.Is(err, storage.ErrServiceWorkflowReference):
 		return connect.NewError(connect.CodeFailedPrecondition, err)

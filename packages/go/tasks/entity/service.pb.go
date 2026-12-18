@@ -22,16 +22,20 @@ const (
 )
 
 type Service struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	DirectionId   int64                  `protobuf:"varint,2,opt,name=direction_id,json=directionId,proto3" json:"direction_id,omitempty"`
-	Code          string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
-	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
-	Description   string                 `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
-	SortOrder     int32                  `protobuf:"varint,6,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
-	Active        *bool                  `protobuf:"varint,7,opt,name=active,proto3,oneof" json:"active,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	DirectionId int64                  `protobuf:"varint,2,opt,name=direction_id,json=directionId,proto3" json:"direction_id,omitempty"`
+	Code        string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
+	Name        string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	Description string                 `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
+	SortOrder   int32                  `protobuf:"varint,6,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	Active      *bool                  `protobuf:"varint,7,opt,name=active,proto3,oneof" json:"active,omitempty"`
+	// Self-service submission scope: all, student, staff or teacher.
+	ApplicantRole *string `protobuf:"bytes,8,opt,name=applicant_role,json=applicantRole,proto3,oneof" json:"applicant_role,omitempty"`
+	// Set by ListRequestServices for registrars without self-service access.
+	RegistrationOnly bool `protobuf:"varint,9,opt,name=registration_only,json=registrationOnly,proto3" json:"registration_only,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Service) Reset() {
@@ -113,11 +117,25 @@ func (x *Service) GetActive() bool {
 	return false
 }
 
+func (x *Service) GetApplicantRole() string {
+	if x != nil && x.ApplicantRole != nil {
+		return *x.ApplicantRole
+	}
+	return ""
+}
+
+func (x *Service) GetRegistrationOnly() bool {
+	if x != nil {
+		return x.RegistrationOnly
+	}
+	return false
+}
+
 var File_tasks_entity_service_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1atasks/entity/service.proto\x12\ftasks.entity\"\xcd\x01\n" +
+	"\x1atasks/entity/service.proto\x12\ftasks.entity\"\xb9\x02\n" +
 	"\aService\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12!\n" +
 	"\fdirection_id\x18\x02 \x01(\x03R\vdirectionId\x12\x12\n" +
@@ -126,8 +144,11 @@ const file_tasks_entity_service_proto_rawDesc = "" +
 	"\vdescription\x18\x05 \x01(\tR\vdescription\x12\x1d\n" +
 	"\n" +
 	"sort_order\x18\x06 \x01(\x05R\tsortOrder\x12\x1b\n" +
-	"\x06active\x18\a \x01(\bH\x00R\x06active\x88\x01\x01B\t\n" +
-	"\a_activeB\x8e\x01\n" +
+	"\x06active\x18\a \x01(\bH\x00R\x06active\x88\x01\x01\x12*\n" +
+	"\x0eapplicant_role\x18\b \x01(\tH\x01R\rapplicantRole\x88\x01\x01\x12+\n" +
+	"\x11registration_only\x18\t \x01(\bR\x10registrationOnlyB\t\n" +
+	"\a_activeB\x11\n" +
+	"\x0f_applicant_roleB\x8e\x01\n" +
 	"\x10com.tasks.entityB\fServiceProtoP\x01Z\x1bfesmu/contract/tasks/entity\xa2\x02\x03TEX\xaa\x02\fTasks.Entity\xca\x02\fTasks\\Entity\xe2\x02\x18Tasks\\Entity\\GPBMetadata\xea\x02\rTasks::Entityb\x06proto3"
 
 var (

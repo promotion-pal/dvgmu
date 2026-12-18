@@ -29,6 +29,11 @@ func (s *CatalogService) GetConfiguration(ctx context.Context, id int64) (storag
 func (s *CatalogService) SaveConfiguration(ctx context.Context, entry models.Service, expectedVersion string,
 	form *entity.ServiceFormSchema, settings *models.ServiceSettings, routes []models.ServiceRouteRule,
 ) (int64, error) {
+	switch entry.ApplicantRole {
+	case "", "all", "staff", "student", "teacher":
+	default:
+		return 0, ErrInvalidService
+	}
 	entry.Code = strings.TrimSpace(entry.Code)
 	entry.Name = strings.TrimSpace(entry.Name)
 	entry.Description = strings.TrimSpace(entry.Description)

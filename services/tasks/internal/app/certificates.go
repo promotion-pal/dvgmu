@@ -7,13 +7,14 @@ import (
 	"log/slog"
 	"net/http"
 
+	"dvgmu/tasks/internal/access"
 	"dvgmu/tasks/internal/service"
 	"dvgmu/tasks/internal/storage"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
-func certificateIntake(db *gorm.DB, tasks *service.TaskService, token string, log *slog.Logger) http.HandlerFunc {
+func certificateIntake(db *gorm.DB, tasks *service.TaskService, resolver *access.ApplicantResolver, token string, log *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if token == "" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1 {
 			w.WriteHeader(403)
@@ -53,8 +54,11 @@ func certificateIntake(db *gorm.DB, tasks *service.TaskService, token string, lo
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		var serviceID int64
-		if err := db.WithContext(r.Context()).Table("certificate_services").Select("service_id").Where("type_id=?", order.Type).Take(&serviceID).Error; err != nil {
+		var entry struct {
+			ServiceID     int64
+			ApplicantRole string
+		}
+		if err := db.WithContext(r.Context()).Table("certificate_services").Joins("JOIN services ON services.id = certificate_services.service_id").Select("service_id, services.applicant_role").Where("type_id=?", order.Type).Take(&entry).Error; err != nil {
 			log.Error("certificate service lookup", "error", err)
 			w.WriteHeader(503)
 			return
@@ -63,8 +67,22 @@ func certificateIntake(db *gorm.DB, tasks *service.TaskService, token string, lo
 		if order.Destination > 0 {
 			route = fmt.Sprintf("faculty:%d", order.Destination)
 		}
-		task, err := tasks.Create(r.Context(), service.TaskRegistration{
-			ServiceID: serviceID, Title: order.Label,
+		ctx := r.Context()
+		if entry.ApplicantRole != "all" {
+			if resolver == nil {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			applicant, err := resolver.ResolveApplicant(ctx, order.Author)
+			if err != nil {
+				log.Error("certificate applicant lookup", "order", order.ID, "error", err)
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			ctx = access.WithApplicant(ctx, applicant)
+		}
+		task, err := tasks.Create(ctx, service.TaskRegistration{
+			ServiceID: entry.ServiceID, Title: order.Label,
 			Description:      fmt.Sprintf("Заказ справки №%d. %s", order.ID, delivery),
 			IdempotencyKey:   fmt.Sprintf("fesmu-certificate:%d", order.ID),
 			CertificateRoute: route,

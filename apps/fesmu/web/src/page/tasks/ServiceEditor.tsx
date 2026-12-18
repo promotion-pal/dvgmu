@@ -242,6 +242,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
         description: String(form.get("description")).trim(),
         sortOrder: Number(form.get("sortOrder")),
         active: form.has("active"),
+        applicantRole: String(form.get("applicantRole")),
       },
       form: { fields },
       settings: initialStatusId ? { initialStatusId, defaultPriorityId } : undefined,
@@ -328,6 +329,18 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
                   </select>
                 </label>
               </DictionaryFields>
+              <label className="grid gap-1.5 text-sm font-medium">
+                Кто может подать заявку
+                <select name="applicantRole" className={selectClass} defaultValue={service?.applicantRole ?? "all"}>
+                  <option value="all">Все пользователи портала</option>
+                  <option value="student">Студенты</option>
+                  <option value="staff">Сотрудники</option>
+                  <option value="teacher">Преподаватели</option>
+                </select>
+                <span className="text-sm font-normal text-muted-foreground">
+                  При регистрации за другого человека проверяется роль заявителя.
+                </span>
+              </label>
               <label className="grid gap-1.5 text-sm font-medium">
                 Описание
                 <Textarea name="description" defaultValue={service?.description} />

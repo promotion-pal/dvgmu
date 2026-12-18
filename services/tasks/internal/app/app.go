@@ -98,5 +98,5 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	if applicant != nil {
 		groups.resolve = applicant.Resolve
 	}
-	return &App{groups: groups, taskStore: taskStore, log: log, GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, applicant, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler, groups, certificateIntake(db, taskService, os.Getenv("CERTIFICATE_TASK_TOKEN"), log))}
+	return &App{groups: groups, taskStore: taskStore, log: log, GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, applicant, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler, groups, certificateIntake(db, taskService, applicant, os.Getenv("CERTIFICATE_TASK_TOKEN"), log))}
 }

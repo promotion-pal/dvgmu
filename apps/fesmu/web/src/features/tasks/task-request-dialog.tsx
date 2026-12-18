@@ -48,13 +48,14 @@ type TaskRequestDialogProps = {
 
 export function TaskRequestDialog(props: TaskRequestDialogProps) {
   const { service } = props;
+  const action = service.registrationOnly ? "Зарегистрировать за сотрудника" : "Подать заявку";
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" aria-label={`Подать заявку на услугу «${service.name}»`}>
-          Подать заявку
+        <Button size="sm" variant="outline" aria-label={`${action} на услугу «${service.name}»`}>
+          {action}
         </Button>
       </DialogTrigger>
       {open && <TaskRequestPanel {...props} />}
@@ -67,7 +68,7 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
   const [form, setForm] = useState<FormState>({ status: "loading" });
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [restored] = useState(() => getPendingRequest(serviceId));
-  const [delegated, setDelegated] = useState(Boolean(restored?.intake));
+  const [delegated, setDelegated] = useState(service.registrationOnly || Boolean(restored?.intake));
   const { access: intakeAccess, retry: retryIntake } = useTaskIntakeAccess(serviceId);
   const [submission, setSubmission] = useState<SubmissionState>(() =>
     restored
@@ -251,7 +252,7 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
             <fieldset disabled={!canSubmit} className="grid min-w-0 gap-4">
               {(intakeAccess === "allowed" || delegated) && (
                 <label className="flex items-center gap-2 text-sm font-medium">
-                  <input type="checkbox" checked={delegated} onChange={({ target }) => setDelegated(target.checked)} />
+                  <input type="checkbox" disabled={service.registrationOnly} checked={delegated} onChange={({ target }) => setDelegated(target.checked)} />
                   Зарегистрировать за сотрудника
                 </label>
               )}
@@ -474,10 +475,10 @@ function rejectedSubmission(
       return { status: "signedOut" };
     case Code.PermissionDenied:
       return {
-        status: "retry",
+        status: "error",
         message: delegated
-          ? "Для этой услуги нужен доступ регистратора. Повторите отправку после восстановления доступа."
-          : "Для подачи заявки нужен активный профиль в MDM. Повторите отправку после восстановления доступа.",
+          ? "Проверьте право регистрации и доступ выбранного заявителя к услуге."
+          : "Проверьте, что профиль активен и услуга доступна вашей роли.",
       };
     case Code.InvalidArgument: {
       const fieldCode = /\bfield "([a-z0-9_-]+)"/.exec(rawMessage)?.[1];

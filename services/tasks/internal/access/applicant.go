@@ -17,10 +17,11 @@ import (
 )
 
 type Applicant struct {
-	IsAdmin      bool
-	ID           string
-	DepartmentID string
-	FullName     string
+	IsStudent, IsStaff, IsTeacher bool
+	IsAdmin                       bool
+	ID                            string
+	DepartmentID                  string
+	FullName                      string
 }
 
 type ApplicantResolver struct {
@@ -108,9 +109,12 @@ func applicantFromProfile(profile *mdm.UserFetchByUUIDResponse) Applicant {
 	user := profile.GetUser()
 	name := strings.Join([]string{user.GetLastName(), user.GetFirstName(), user.GetPatronymic()}, " ")
 	applicant := Applicant{
-		ID:       user.GetUuid(),
-		FullName: strings.Join(strings.Fields(name), " "),
-		IsAdmin:  slices.Contains(user.GetRoles(), mdmenum.UserRole_USER_ROLE_ADMIN),
+		ID:        user.GetUuid(),
+		FullName:  strings.Join(strings.Fields(name), " "),
+		IsStudent: slices.Contains(user.GetRoles(), mdmenum.UserRole_USER_ROLE_STUDENT),
+		IsStaff:   slices.Contains(user.GetRoles(), mdmenum.UserRole_USER_ROLE_STAFF),
+		IsTeacher: slices.Contains(user.GetRoles(), mdmenum.UserRole_USER_ROLE_TEACHER),
+		IsAdmin:   slices.Contains(user.GetRoles(), mdmenum.UserRole_USER_ROLE_ADMIN),
 	}
 	departments := profile.GetDepartments()
 	if len(departments) == 1 && departments[0] != mdmenum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_UNSPECIFIED {

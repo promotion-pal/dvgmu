@@ -45,8 +45,11 @@ func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID 
 		if current.Version != expectedVersion {
 			return ErrTaskVersionConflict
 		}
+		if current.CompletedAt != nil {
+			return ErrTaskReassignmentUnavailable
+		}
 		if replaceExisting {
-			if current.AssigneeUUID == nil || *current.AssigneeUUID == assigneeID || current.CompletedAt != nil || current.QueueID == nil {
+			if current.AssigneeUUID == nil || *current.AssigneeUUID == assigneeID {
 				return ErrTaskReassignmentUnavailable
 			}
 		} else if current.AssigneeUUID != nil {
@@ -95,12 +98,18 @@ func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID 
 
 func assignmentTask(tx *gorm.DB, taskUUID, actorID string, lock bool) (models.Task, error) {
 	var task models.Task
-	query := tx.Select("id", "direction_id", "assignee_uuid", "version", "queue_id", "completed_at").
+	query := tx.Select("id", "service_id", "direction_id", "assignee_uuid", "version", "queue_id", "completed_at").
 		Where("uuid = ? AND direction_id IS NOT NULL", taskUUID)
 	if lock {
 		query = query.Clauses(clause.Locking{Strength: "UPDATE"})
 	}
 	if err := query.Take(&task).Error; err != nil {
+		return task, err
+	}
+	if task.QueueID == nil {
+		return task, ErrQueueViewAccessDenied
+	}
+	if err := requireTaskQueueView(tx, *task.QueueID, actorID, lock); err != nil {
 		return task, err
 	}
 	return task, directionGrant(tx, *task.DirectionID, models.DirectionAssigner, actorID, lock)
