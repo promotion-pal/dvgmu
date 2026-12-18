@@ -3,10 +3,12 @@ package rooms
 import (
 	"context"
 	"errors"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"connectrpc.com/connect"
 	pb "fesmu/contract/facilities/service"
@@ -24,6 +26,7 @@ type version struct {
 	RoomID    string
 	Revision  int64
 	Details   string
+	Profile   *string
 	Archived  bool
 	ChangedAt time.Time
 	Clinical  bool
@@ -33,6 +36,12 @@ func (v version) record() (*pb.RoomRecord, error) {
 	r := &pb.Room{}
 	if err := protojson.Unmarshal([]byte(v.Details), r); err != nil {
 		return nil, err
+	}
+	if v.Profile != nil {
+		r.Profile = &pb.RoomProfile{}
+		if err := protojson.Unmarshal([]byte(*v.Profile), r.Profile); err != nil {
+			return nil, err
+		}
 	}
 	if r.Purpose == pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING {
 		r.Capacity = nil
@@ -59,6 +68,17 @@ func validate(r *pb.Room) error {
 	if r.Capacity != nil && *r.Capacity < 1 {
 		return invalid("вместимость должна быть положительной")
 	}
+	if profile := r.Profile; profile != nil {
+		if area := profile.AreaM2; area != nil && (*area <= 0 || math.IsNaN(*area) || math.IsInf(*area, 0)) {
+			return invalid("площадь должна быть положительным числом")
+		}
+		if id := profile.ResponsibleDepartmentId; id != nil && (*id == 0 || mdm.UserEmployeeDepartment_name[*id] == "") {
+			return invalid("выберите ответственное подразделение из справочника")
+		}
+		if utf8.RuneCountInString(profile.ResponsibleContact) > 256 {
+			return invalid("контакт ответственного не должен превышать 256 символов")
+		}
+	}
 	if (r.OpensAt == nil) != (r.ClosesAt == nil) || r.OpensAt != nil && (r.GetOpensAt() < 0 || r.GetClosesAt() > 1440 || r.GetOpensAt() >= r.GetClosesAt()) {
 		return invalid("проверьте начало и конец рабочего дня")
 	}
@@ -76,14 +96,16 @@ func validate(r *pb.Room) error {
 	return nil
 }
 
+const currentVersion = "current_rooms.*, (SELECT profile FROM room_versions WHERE revision = current_rooms.revision) AS profile"
+
 func latest(db *gorm.DB, id string) (version, error) {
 	var v version
-	err := db.Table("current_rooms").Where("room_id = ?", id).Take(&v).Error
+	err := db.Table("current_rooms").Select(currentVersion).Where("room_id = ?", id).Take(&v).Error
 	return v, err
 }
 
 func currentRoomQuery(db *gorm.DB) *gorm.DB {
-	return db.Table("current_rooms").Select("current_rooms.*, COALESCE(sites.clinical, FALSE) AS clinical").
+	return db.Table("current_rooms").Select(currentVersion + ", COALESCE(sites.clinical, FALSE) AS clinical").
 		Joins("LEFT JOIN sites ON sites.id = COALESCE(details->>'siteId', '')")
 }
 
@@ -427,11 +449,18 @@ func requireActiveTeachingRoom(tx *gorm.DB, room *pb.Room, archived bool) error 
 	return err
 }
 
+func (s *Service) RoomProfileSave(ctx context.Context, req *connect.Request[pb.RoomSaveRequest]) (*connect.Response[pb.RoomRecord], error) {
+	return s.RoomSave(ctx, req)
+}
+
 func (s *Service) RoomSave(ctx context.Context, req *connect.Request[pb.RoomSaveRequest]) (*connect.Response[pb.RoomRecord], error) {
 	in := req.Msg
 	room := proto.CloneOf(in.Room)
 	if room.GetPurpose() == pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING {
 		room.Capacity = nil
+	}
+	if profile := room.GetProfile(); profile != nil {
+		profile.ResponsibleContact = strings.TrimSpace(profile.ResponsibleContact)
 	}
 	if err := validate(room); err != nil {
 		return nil, err
@@ -478,6 +507,9 @@ func (s *Service) RoomSave(ctx context.Context, req *connect.Request[pb.RoomSave
 		room.Departments = record.Room.GetDepartments()
 		if room.TypeCode == nil && record.Room != nil {
 			room.TypeCode = record.Room.TypeCode
+		}
+		if room.Profile == nil {
+			room.Profile = record.Room.GetProfile()
 		}
 		if room.Description != nil {
 			room.Description = new(strings.TrimSpace(*room.Description))

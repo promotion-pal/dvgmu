@@ -62,10 +62,10 @@ const useInfrastructureFilter = (list: Infrastructure[]) => {
 
     const floorOptions = useMemo(
         () =>
-            [...new Set(list.map((item) => item.floor))]
+            [...new Set([...list.map((item) => item.floor), ...filter.floors])]
                 .sort((a, b) => a - b)
                 .map((floor) => ({ value: floor, label: floor ? String(floor) : "—" })),
-        [list],
+        [list, filter.floors],
     );
 
     const filtered = useMemo(() => filterInfrastructure(list, filter), [list, filter]);

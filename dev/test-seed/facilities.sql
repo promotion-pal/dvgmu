@@ -1,7 +1,9 @@
 BEGIN;
 INSERT INTO sites (id, name, address, floors)
-VALUES ('test-campus', 'Учебный корпус', 'ул. Учебная, 1', '[1, 2]')
-ON CONFLICT (id) DO NOTHING;
+VALUES ('test-campus', 'Учебный корпус № 1', 'ул. Учебная, 1', '[1, 2]')
+ON CONFLICT (id) DO UPDATE
+SET name = EXCLUDED.name, revision = sites.revision + 1
+WHERE sites.name = 'Учебный корпус';
 
 INSERT INTO room_versions (room_id, details, archived)
 SELECT 'test-' || number, jsonb_strip_nulls(jsonb_build_object(

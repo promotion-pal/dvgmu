@@ -25,7 +25,7 @@ func (m *Module) Mount(mux *http.ServeMux, _ ...connect.HandlerOption) []string 
 	}
 	procedures := []string{
 		api.RoomServiceRoomFetchProcedure, api.RoomServiceRoomByIDProcedure, api.RoomServiceRoomChangesFetchProcedure,
-		api.RoomServiceRoomSaveProcedure, api.RoomServiceRoomArchiveProcedure, api.RoomServiceRoomDepartmentSaveProcedure,
+		api.RoomServiceRoomSaveProcedure, api.RoomServiceRoomProfileSaveProcedure, api.RoomServiceRoomArchiveProcedure, api.RoomServiceRoomDepartmentSaveProcedure,
 		api.RoomServiceSiteFetchProcedure, api.RoomServiceSiteSaveProcedure, api.RoomServiceRoomTypeFetchProcedure,
 		api.RoomServiceRoomEquipmentFetchProcedure, api.RoomServiceRoomEquipmentSaveProcedure,
 		api.RoomServiceRoomEquipmentDeleteProcedure,

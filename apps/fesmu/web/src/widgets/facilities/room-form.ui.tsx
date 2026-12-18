@@ -1,14 +1,14 @@
 import { useId, useState, type FormEvent } from "react";
-import { create, equals } from "@bufbuild/protobuf";
+import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { RoomOwnership, RoomPurpose, RoomSchema, type Room, type RoomPlacement, type RoomRecord, type RoomType, type Site } from "@fesmu/contract/facilities/service/room.service_pb";
+import { RoomOwnership, RoomPurpose, RoomSchema, type RoomRecord, type RoomType, type Site } from "@fesmu/contract/facilities/service/room.service_pb";
 import { SearchableFilterSelect } from "@/shared/components/filter";
-import { TEACHING_DEPARTMENT_OPTIONS, teachingDepartmentLabel } from "@/shared/config/departments";
+import { DEPARTMENT_OPTIONS, TEACHING_DEPARTMENT_OPTIONS, teachingDepartmentLabel } from "@/shared/config/departments";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
-import { roomClient } from "./facilities.api";
+import { roomClient, saveRoom } from "./facilities.api";
 import { roomTitle } from "./room-import.model";
 
 import { Field, selectClass } from "./fields.ui";
@@ -24,21 +24,6 @@ function minute(value: string) {
     return hour * 60 + min;
 }
 
-async function saveRoom(room: Room, placement: Pick<RoomPlacement, "siteId" | "address" | "floor" | "roomNumber">, record?: RoomRecord, departmentId?: number) {
-    try {
-        await roomClient.roomSave({ room, placement, equipment: { names: room.equipment }, expectedRevision: record?.revision ?? 0n, departmentId });
-        return true;
-    } catch (cause) {
-        if (ConnectError.from(cause).code !== Code.Aborted) throw cause;
-        const latest = await roomClient.roomByID({ id: room.id }).catch(() => undefined);
-        if (!latest?.room) return false;
-        const ids = latest.room.departments?.ids ?? [];
-        const sameDepartment = departmentId === undefined || (departmentId === 0 ? ids.length === 0 : ids.length === 1 && ids[0] === departmentId);
-        return latest.archived === (record?.archived ?? false) && sameDepartment &&
-            equals(RoomSchema, create(RoomSchema, { ...latest.room, departments: undefined }), room);
-    }
-}
-
 const multipleDepartments = -1;
 
 export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentError, canEditRoom, canAssignDepartment, onClose, onSaved, onConflict, onReload, onRetryEquipment }: {
@@ -47,6 +32,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
     onConflict: () => void; onReload: (record: RoomRecord) => void; onRetryEquipment: () => void;
 }) {
     const room = record?.room;
+    const profile = room?.profile;
     const equipmentId = useId();
     const [id] = useState(() => room?.id ?? crypto.randomUUID());
     const [purpose, setPurpose] = useState(room?.purpose ?? RoomPurpose.TEACHING);
@@ -89,6 +75,12 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                     description: text("description") || (room?.description === undefined ? undefined : ""),
                     typeCode: text("typeCode") || (room?.typeCode === undefined ? undefined : ""),
                     capacity: isTeaching && text("capacity") ? Number(text("capacity")) : undefined,
+                    profile: {
+                        areaM2: text("area") ? Number(text("area")) : undefined,
+                        responsibleDepartmentId: text("responsibleDepartment") ? Number(text("responsibleDepartment")) : undefined,
+                        responsibleContact: text("responsibleContact"),
+                        bookable: text("bookable") ? text("bookable") === "true" : undefined,
+                    },
                     siteId, location: siteId && !site && siteId === room?.siteId ? room.location : placement.address,
                     floor: placement.floor, roomNumber: placement.roomNumber,
                     equipment,
@@ -174,7 +166,26 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                     {department === multipleDepartments && <p className="text-sm text-muted-foreground">{departmentIds.map(teachingDepartmentLabel).join(", ")}</p>}
                 </div>}
                 {canEditRoom && <>
-                    {isTeaching && <Field title="Вместимость, мест"><Input name="capacity" type="number" min={1} max={2147483647} defaultValue={room?.capacity} placeholder="Не указана" /></Field>}
+                    <Field title="Ответственное подразделение">
+                        <select className={`${selectClass} w-full min-w-0`} name="responsibleDepartment" defaultValue={profile?.responsibleDepartmentId ?? ""}>
+                            <option value="">Не указано</option>
+                            {profile?.responsibleDepartmentId !== undefined && !DEPARTMENT_OPTIONS.some(d => d.value === profile.responsibleDepartmentId) &&
+                                <option value={profile.responsibleDepartmentId}>Подразделение (код MDM {profile.responsibleDepartmentId})</option>}
+                            {DEPARTMENT_OPTIONS.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
+                        </select>
+                    </Field>
+                    <Field title="Рабочий контакт ответственного">
+                        <Input name="responsibleContact" maxLength={256} defaultValue={profile?.responsibleContact} placeholder="Телефон или электронная почта" />
+                    </Field>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <Field title="Площадь, м²"><Input name="area" type="number" min={Number.MIN_VALUE} step="any" defaultValue={profile?.areaM2} placeholder="Не указана" /></Field>
+                        {isTeaching && <Field title="Вместимость, мест"><Input name="capacity" type="number" min={1} max={2147483647} defaultValue={room?.capacity} placeholder="Не указана" /></Field>}
+                    </div>
+                    <Field title="Можно бронировать (справочно)">
+                        <select className={selectClass} name="bookable" defaultValue={profile?.bookable?.toString() ?? ""}>
+                            <option value="">Не указано</option><option value="true">Да</option><option value="false">Нет</option>
+                        </select>
+                    </Field>
                     <div className="grid min-w-0 gap-3">
                         <Field title="Корпус или клиническая база"><select className={selectClass} value={siteId} onChange={event => {
                             setSiteId(event.target.value);

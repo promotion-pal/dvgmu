@@ -5,8 +5,12 @@ import { urlCodec, useUrlState } from "@/features/lib/url-state";
 import type { UrlStateSchema } from "@/features/lib/url-state";
 import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui/card";
-import { InfrastructureList, useInfrastructure, useInfrastructureFilter } from "@/widgets/infrastructure";
+import { InfrastructureList, filterInfrastructureMap, indexInfrastructureRooms, useInfrastructure, useInfrastructureFilter } from "@/widgets/infrastructure";
 import { LOCATION_COMMON_TYPE_LABEL } from "@/widgets/infrastructure/infrastructure.fn";
+import { RoomDetails, mapSelection, useMapRooms } from "@/widgets/facilities";
+import { ROUTE } from "@/shared/config/path";
+import { CommonServiceError } from "@/shared/components/state";
+import { Link } from "react-router-dom";
 import { useInventory } from "@/widgets/inventory";
 import { LocationCommonType } from "@fesmu/contract/fesmu/enum/v1/location.enum_pb";
 import { BoxIcon, ListIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react";
@@ -20,9 +24,11 @@ type InfrastructureView = "list" | "model";
 interface ViewState {
     view: InfrastructureView;
     roomId?: number;
+    facilityId?: string;
 }
 const VIEW_SCHEMA: UrlStateSchema<ViewState> = {
     view: { key: "view", codec: urlCodec.oneOf(["list", "model"] as const) },
+    facilityId: { key: "facility", codec: urlCodec.text },
     roomId: { key: "room", codec: urlCodec.integer },
 };
 const VIEW_FALLBACK: ViewState = { view: "list" };
@@ -32,15 +38,22 @@ const LOCATION_OPTIONS = Object.entries(LOCATION_COMMON_TYPE_LABEL).map(([value,
 export default function InfrastructurePage() {
     const { infrastructureRes, infrastructureModal, activeMenu } = useInfrastructure();
     const { filter, setFilter, floorOptions, filtered } = useInfrastructureFilter(infrastructureRes.list);
-    const [{ view, roomId }, setView] = useUrlState(VIEW_SCHEMA, VIEW_FALLBACK);
+    const [{ view, roomId, facilityId }, setView] = useUrlState(VIEW_SCHEMA, VIEW_FALLBACK);
+
+    const map = useMapRooms(view === "model");
+    const facilities = map.data?.rooms;
+    const itemsByKey = useMemo(() => indexInfrastructureRooms(infrastructureRes.list), [infrastructureRes.list]);
+    const mapFilter = useMemo(() => filterInfrastructureMap(map.plan?.floors ?? [], itemsByKey, facilities, filter),
+        [map.plan, itemsByKey, facilities, filter]);
+    const closeRoom = () => setView(current => ({ ...current, roomId: undefined, facilityId: undefined }));
 
     useEffect(() => {
         infrastructureRes.fetch();
     }, []);
 
-    const highlighted = useMemo(() => new Set(filtered.map((item) => item.id)), [filtered]);
     const selectedId = roomId !== undefined ? BigInt(roomId) : undefined;
-    const selected = infrastructureRes.list.find((item) => item.id === selectedId);
+    const { facility, selected } = mapSelection(facilities, facilityId,
+        infrastructureRes.list.find(item => item.id === selectedId));
 
     return (
         <CommonWrapper
@@ -57,7 +70,7 @@ export default function InfrastructurePage() {
             }
             filter={{
                 render: {
-                    count: filtered.length,
+                    count: view === "model" ? mapFilter.highlighted.size : filtered.length,
                     children: (
                         <div className="flex flex-wrap items-end gap-4">
                             <CommonSearchInput
@@ -68,8 +81,8 @@ export default function InfrastructurePage() {
 
                             <CommonFilterChips
                                 label="Этаж"
-                                options={floorOptions}
-                                value={filter.floors}
+                                options={view === "model" ? mapFilter.floorOptions : floorOptions}
+                                value={view === "model" ? mapFilter.floors : filter.floors}
                                 onChange={(floors) => setFilter((current) => ({ ...current, floors }))}
                             />
 
@@ -100,19 +113,33 @@ export default function InfrastructurePage() {
                 <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
                     <Suspense fallback={<div className="h-[70vh] min-h-105 animate-pulse rounded-xl bg-muted/40" />}>
                         <InfrastructureModel
-                            list={infrastructureRes.list}
-                            highlighted={highlighted}
-                            floors={filter.floors}
-                            selectedId={selectedId}
-                            onSelect={(id) => setView((current) => ({ ...current, roomId: id !== undefined ? Number(id) : undefined }))}
+                            itemsByKey={itemsByKey}
+                            highlighted={mapFilter.highlighted}
+                            floors={mapFilter.floors}
+                            selectedId={selected?.id}
+                            facilities={facilities}
+                            selectedFacility={facility?.id}
+                            onSelect={(id, facilityId) => setView(current => ({ ...current, roomId: id !== undefined ? Number(id) : undefined, facilityId }))}
                         />
                     </Suspense>
 
-                    <RoomPanel
-                        room={selected}
-                        onClose={() => setView((current) => ({ ...current, roomId: undefined }))}
-                        onEdit={(id) => infrastructureModal.openModal("update", id)}
-                    />
+                    <div className="grid min-w-0 content-start gap-3">
+                        {map.error && <CommonServiceError hint={map.error} onRetry={map.retry} />}
+                        {map.loading && <p role="status" className="text-sm text-muted-foreground">Загрузка карточек…</p>}
+                        {facility && <Card className="grid gap-3 p-4">
+                            <div className="flex items-center justify-between gap-2">
+                                <Link className="text-sm underline" to={`${ROUTE.FACILITIES}?room=${encodeURIComponent(facility.id)}`}>Открыть в реестре</Link>
+                                <button type="button" aria-label="Закрыть карточку" onClick={closeRoom}><XIcon className="size-4" /></button>
+                            </div>
+                            <RoomDetails room={facility} site={map.data?.site} types={map.data?.types} />
+                        </Card>}
+                        {selected && facility && <h3 className="text-sm font-medium">Учёт инвентаря</h3>}
+                        {(selected || !facility) && <RoomPanel
+                            room={selected}
+                            onClose={closeRoom}
+                            onEdit={(id) => infrastructureModal.openModal("update", id)}
+                        />}
+                    </div>
 
                     <CommonModal
                         {...infrastructureModal}

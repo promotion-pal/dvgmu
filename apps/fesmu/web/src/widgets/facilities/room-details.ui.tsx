@@ -1,0 +1,31 @@
+import { RoomOwnership, RoomPurpose, type Room, type RoomType, type Site } from "@fesmu/contract/facilities/service/room.service_pb";
+import { DEPARTMENT_OPTIONS, teachingDepartmentLabel } from "@/shared/config/departments";
+import { roomTitle } from "./room-import.model";
+
+function time(minutes: number) {
+    return [Math.floor(minutes / 60), minutes % 60].map(value => String(value).padStart(2, "0")).join(":");
+}
+
+export function RoomDetails({ room, site, types }: { room: Room; site?: Site; types?: RoomType[] }) {
+    const profile = room.profile;
+    const department = profile?.responsibleDepartmentId;
+    const labels = room.departments?.ids.map(teachingDepartmentLabel) ?? [];
+    const typeName = types?.find(type => type.code === room.typeCode)?.name;
+    const place = [site?.address || room.location, site?.archived && "Площадка в архиве",
+        room.floor !== undefined && `${room.floor} этаж`].filter(Boolean).join(" · ");
+    return <div className="min-w-0 space-y-1 wrap-anywhere"><h2 className="font-semibold">{roomTitle(room.name, room.roomNumber, site, room.location)}</h2>
+        <p className="text-sm">{typeName && `${typeName} · `}{room.purpose === RoomPurpose.TEACHING ? "Учебное" : "Неучебное"} · {room.ownership === RoomOwnership.EXTERNAL ? "Внешняя площадка" : room.ownership === RoomOwnership.UNIVERSITY ? "ДВГМУ" : "Принадлежность не уточнена"}
+            {room.purpose === RoomPurpose.TEACHING && (room.capacity === undefined ? " · Вместимость не указана" : ` · Мест: ${room.capacity}`)}</p>
+        {labels.length > 0 ? <p className="text-sm text-muted-foreground">{labels.join(" · ")}</p> :
+            room.purpose === RoomPurpose.TEACHING && <p className="text-sm text-muted-foreground">За кафедрой не закреплено</p>}
+        {place && <p className="text-sm text-muted-foreground">{place}</p>}
+        {profile?.areaM2 !== undefined && <p className="text-sm">Площадь {profile.areaM2.toLocaleString("ru")} м²</p>}
+        {!!room.equipment.length && <p className="text-sm">Оборудование · {room.equipment.join(", ")}</p>}
+        {department !== undefined && <p className="text-sm">Ответственное подразделение · {DEPARTMENT_OPTIONS.find(d => d.value === department)?.label ?? `Код MDM ${department}`}</p>}
+        {profile?.responsibleContact && <p className="text-sm">Контакт ответственного · {profile.responsibleContact}</p>}
+        {profile?.bookable !== undefined && <p className="text-sm">{profile.bookable ? "Можно бронировать" : "Бронирование недоступно"}</p>}
+        {room.opensAt !== undefined && room.closesAt !== undefined && <p className="text-sm">Время работы · {time(room.opensAt)}–{time(room.closesAt)}</p>}
+        {room.description && <p className="text-sm text-muted-foreground wrap-anywhere whitespace-pre-wrap">{room.description}</p>}
+        {room.closures.map(c => <p key={c.dateFrom} className="text-sm">Закрыто с {c.dateFrom} по {c.dateTo}{c.reason && ` · ${c.reason}`}</p>)}
+    </div>;
+}

@@ -31,7 +31,7 @@ export function normalize(value: string) {
     return value.replace(/\p{White_Space}+/gu, " ").trim().toLowerCase().replaceAll("ё", "е");
 }
 
-function siteName(value: string) {
+export function siteName(value: string) {
     const name = normalize(value);
     const building = /^(?:учебный )?корпус\s*(?:(?:№|no\.?)\s*)?(\d+)(?:\s*\([^)]*\))?$/u.exec(name);
     return building ? `корпус ${building[1]}` : name;
