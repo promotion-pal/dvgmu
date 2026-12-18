@@ -29,6 +29,9 @@ services:
       AUTH_COOKIE_SECURE: "${AUTH_COOKIE_SECURE:-false}"
       AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
       AUTH_PROVIDER: ${AUTH_PROVIDER:-auth-test-db}
+      AUTH_RUNTIME_ENV: local
+      AUTH_ADFS_MODE: mock
+      AUTH_ADFS_MOCK_PASSWORD: ${AUTH_ADFS_MOCK_PASSWORD:-local-only-adfs-pass}
       AUTH_MDM_URL: ${MDM_URL:-http://dvgmu_mdm_api:4000}
       DB_HOST: ${AUTH_DB_HOST:-dvgmu_auth_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"

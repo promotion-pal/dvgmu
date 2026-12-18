@@ -16,7 +16,7 @@ type AuthIdentity struct {
 	ID           int64     `gorm:"primaryKey;autoIncrement"`
 	MDMUserID    int64     `gorm:"not null;uniqueIndex"`
 	Subject      string    `gorm:"size:128;not null;uniqueIndex"`
-	Email        string    `gorm:"size:320;not null;uniqueIndex"`
+	Email        *string   `gorm:"size:320;uniqueIndex"`
 	PasswordHash string    `gorm:"not null"`
 	CreatedAt    time.Time `gorm:"not null"`
 	UpdatedAt    time.Time `gorm:"not null"`
@@ -49,9 +49,20 @@ func (s *IdentityStore) ByLogin(ctx context.Context, login string) (*AuthIdentit
 	return &identity, err
 }
 
+func (s *IdentityStore) AliasType(ctx context.Context, userID int64, login string) (string, error) {
+	var alias AuthIdentityAlias
+	err := s.db.WithContext(ctx).
+		Where("mdm_user_id = ? AND login = ?", userID, strings.ToLower(strings.TrimSpace(login))).
+		First(&alias).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return "", nil
+	}
+	return alias.Type, err
+}
+
 func (s *IdentityStore) ReplaceAliases(ctx context.Context, userID int64, aliases []string) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("mdm_user_id = ?", userID).Delete(&AuthIdentityAlias{}).Error; err != nil {
+		if err := tx.Where("mdm_user_id = ? AND login_type = ?", userID, "record_book").Delete(&AuthIdentityAlias{}).Error; err != nil {
 			return err
 		}
 		for _, alias := range aliases {
@@ -59,7 +70,7 @@ func (s *IdentityStore) ReplaceAliases(ctx context.Context, userID int64, aliase
 			if alias == "" {
 				continue
 			}
-			if err := tx.Create(&AuthIdentityAlias{MDMUserID: userID, Login: alias}).Error; err != nil {
+			if err := tx.Create(&AuthIdentityAlias{MDMUserID: userID, Login: alias, Type: "record_book"}).Error; err != nil {
 				return err
 			}
 		}
@@ -71,6 +82,7 @@ type AuthIdentityAlias struct {
 	ID        int64  `gorm:"primaryKey;autoIncrement"`
 	MDMUserID int64  `gorm:"not null;index"`
 	Login     string `gorm:"size:255;not null;uniqueIndex"`
+	Type      string `gorm:"column:login_type;size:32;not null"`
 }
 
 func (AuthIdentityAlias) TableName() string { return "auth_identity_aliases" }
@@ -101,16 +113,21 @@ func (s *IdentityStore) Upsert(ctx context.Context, identity *AuthIdentity) erro
 }
 
 func (s *IdentityStore) SetPassword(ctx context.Context, userID int64, email, passwordHash string) error {
+	email = strings.ToLower(strings.TrimSpace(email))
+	var emailValue *string
+	if email != "" {
+		emailValue = &email
+	}
 	var identity AuthIdentity
 	err := s.db.WithContext(ctx).Where("mdm_user_id = ?", userID).First(&identity).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		identity = AuthIdentity{MDMUserID: userID, Subject: fmt.Sprintf("auth-user-%d", userID), Email: strings.ToLower(strings.TrimSpace(email)), PasswordHash: passwordHash, CreatedAt: time.Now(), UpdatedAt: time.Now()}
+		identity = AuthIdentity{MDMUserID: userID, Subject: fmt.Sprintf("auth-user-%d", userID), Email: emailValue, PasswordHash: passwordHash, CreatedAt: time.Now(), UpdatedAt: time.Now()}
 		return s.db.WithContext(ctx).Create(&identity).Error
 	}
 	if err != nil {
 		return err
 	}
-	return s.db.WithContext(ctx).Model(&identity).Updates(map[string]any{"email": strings.ToLower(strings.TrimSpace(email)), "password_hash": passwordHash, "updated_at": time.Now()}).Error
+	return s.db.WithContext(ctx).Model(&identity).Updates(map[string]any{"email": emailValue, "password_hash": passwordHash, "updated_at": time.Now()}).Error
 }
 
 func (s *IdentityStore) ChangePassword(ctx context.Context, userID int64, currentPassword, passwordHash string) error {

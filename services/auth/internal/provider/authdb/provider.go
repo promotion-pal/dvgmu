@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"dvgmu/auth/internal/auth"
+	"dvgmu/auth/internal/provider/adfs"
 	"dvgmu/auth/internal/storage"
 	"dvgmu/auth/internal/utils"
 	"golang.org/x/crypto/bcrypt"
@@ -16,6 +17,12 @@ import (
 
 type Provider struct {
 	identities *storage.IdentityStore
+	employees  EmployeeResolver
+	adfs       adfs.Authenticator
+}
+
+type EmployeeResolver interface {
+	IsEmployee(context.Context, int64) (bool, error)
 }
 
 type loginRequest struct {
@@ -24,8 +31,8 @@ type loginRequest struct {
 	Password string `json:"password"`
 }
 
-func New(identities *storage.IdentityStore) *Provider {
-	return &Provider{identities: identities}
+func New(identities *storage.IdentityStore, employees EmployeeResolver, authenticator adfs.Authenticator) *Provider {
+	return &Provider{identities: identities, employees: employees, adfs: authenticator}
 }
 
 func (p *Provider) RegisterRoutes(mux *http.ServeMux, complete auth.CompleteLogin) {
@@ -47,7 +54,7 @@ func (p *Provider) RegisterRoutes(mux *http.ServeMux, complete auth.CompleteLogi
 			return
 		}
 		identity, err := p.identities.ByLogin(r.Context(), login)
-		if errors.Is(err, utils.ErrIdentityNotFound) || err == nil && bcrypt.CompareHashAndPassword([]byte(identity.PasswordHash), []byte(input.Password)) != nil {
+		if errors.Is(err, utils.ErrIdentityNotFound) {
 			http.Error(w, "invalid credentials", http.StatusUnauthorized)
 			return
 		}
@@ -56,8 +63,51 @@ func (p *Provider) RegisterRoutes(mux *http.ServeMux, complete auth.CompleteLogi
 			http.Error(w, "identity provider unavailable", http.StatusServiceUnavailable)
 			return
 		}
+		aliasType, err := p.identities.AliasType(r.Context(), identity.MDMUserID, login)
+		if err != nil {
+			slog.Error("Auth alias lookup failed", slog.String("error", err.Error()))
+			http.Error(w, "identity provider unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		isStudentLogin := isLocalStudentLogin(aliasType, login)
+		if !isStudentLogin && p.employees != nil {
+			isEmployee, err := p.employees.IsEmployee(r.Context(), identity.MDMUserID)
+			if err != nil {
+				slog.Error("MDM employee lookup failed", slog.String("error", err.Error()))
+				http.Error(w, "identity provider unavailable", http.StatusServiceUnavailable)
+				return
+			}
+			if isEmployee {
+				if p.adfs == nil {
+					http.Error(w, "employee authentication is unavailable", http.StatusServiceUnavailable)
+					return
+				}
+				if err := p.adfs.Authenticate(r.Context(), login, input.Password); err != nil {
+					if !errors.Is(err, adfs.ErrInvalidCredentials) {
+						slog.Error("AD FS authentication failed", slog.String("error", err.Error()))
+						http.Error(w, "identity provider unavailable", http.StatusBadGateway)
+						return
+					}
+					http.Error(w, "invalid credentials", http.StatusUnauthorized)
+					return
+				}
+				complete(w, r, auth.ExternalIdentity{Issuer: "adfs", Subject: identity.Subject})
+				return
+			}
+		}
+		if bcrypt.CompareHashAndPassword([]byte(identity.PasswordHash), []byte(input.Password)) != nil {
+			http.Error(w, "invalid credentials", http.StatusUnauthorized)
+			return
+		}
 		complete(w, r, auth.ExternalIdentity{Issuer: "auth-test-db", Subject: identity.Subject})
 	})
+}
+
+func isLocalStudentLogin(aliasType, login string) bool {
+	if aliasType == "record_book" {
+		return true
+	}
+	return aliasType == "email" && !strings.HasSuffix(strings.ToLower(strings.TrimSpace(login)), "@fesmu.ru")
 }
 
 type Mapper struct {
@@ -69,7 +119,7 @@ func NewMapper(identities *storage.IdentityStore) *Mapper {
 }
 
 func (m *Mapper) ResolveUserID(ctx context.Context, identity auth.ExternalIdentity) (int64, error) {
-	if identity.Issuer != "auth-test-db" {
+	if identity.Issuer != "auth-test-db" && identity.Issuer != "adfs" {
 		return 0, utils.ErrUnsupportedIdentityIssuer
 	}
 	linked, err := m.identities.BySubject(ctx, identity.Subject)

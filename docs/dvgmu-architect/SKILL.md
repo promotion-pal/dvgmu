@@ -1,6 +1,6 @@
 ---
 name: dvgmu-architect
-description: Apply and review architecture conventions in the DVGМУ repository, especially FSD boundaries in apps/lk and service, gRPC, and proto layering in services.
+description: Apply and review architecture conventions across ДВГМУ frontends, especially FSD boundaries in apps/lk, plus service, gRPC, and proto layering in services.
 metadata:
   short-description: Architecture rules for DVGМУ
 ---
@@ -8,6 +8,12 @@ metadata:
 # DVGМУ architecture
 
 Use this skill when adding or restructuring application code, reviewing architecture, or deciding where a module belongs. First inspect the current branch, repository instructions, neighboring modules, package scripts, and generated-code workflow. Follow the established behavior of the target service; do not assume every service has identical internals. Keep changes scoped to the requested application/service and preserve unrelated working-tree edits.
+
+## Frontend: all applications
+
+For every frontend task in `apps/*` or a service-owned web UI, read and apply [`docs/frontend-architecture.md`](../frontend-architecture.md). That document is the normative repository-wide standard for page/widget boundaries, API and controller ownership, access control, shared UI, localization, accessibility, file-size limits, and completion checks. Treat its requirements as mandatory when creating code or substantially changing it.
+
+Inspect the target application's local instructions and architecture before editing. The repository contains multiple frontend stacks, so preserve the target app's established structure and tooling. Apply the document's responsibility boundaries across all stacks. Apply the concrete `apps/lk` directory layout and `Common*` component rules only to LK. If a valid app-specific convention conflicts with a general example in the document, retain the app-specific convention and preserve the responsibility boundaries.
 
 ## Frontend: `apps/lk`
 

@@ -19,6 +19,7 @@ import (
 	"dvgmu/file/internal/service/userimport"
 	"dvgmu/file/internal/storage"
 	fileconnect "fesmu/contract/file/service/serviceconnect"
+	"fesmu/contract/interservice"
 	"fesmu/contract/mdm/service/serviceconnect"
 	"github.com/pressly/goose/v3"
 	"golang.org/x/net/http2"
@@ -47,8 +48,12 @@ func main() {
 		os.Exit(1)
 	}
 	repo := storage.NewRepository(db)
-	httpClient := &http.Client{Timeout: cfg.GRPC.Timeout}
-	mdmClient := mdm.New(serviceconnect.NewUserServiceClient(httpClient, cfg.MDMURL, connect.WithGRPC()), cfg.InternalToken, cfg.GatewaySecret)
+	httpClient := interservice.NewHTTPClient(cfg.GRPC.Timeout)
+	mdmClient := mdm.New(
+		serviceconnect.NewUserServiceClient(httpClient, cfg.MDMURL, interservice.GRPCOption()),
+		cfg.InternalToken,
+		cfg.GatewaySecret,
+	)
 	svc := service.New(repo, mdmClient, fileassets.Assets, cfg.StoragePath)
 	controller := filegrpc.New(svc, repo, cfg.GatewaySecret, cfg.InternalToken)
 	path, handler := fileconnect.NewFileServiceHandler(controller, connect.WithReadMaxBytes(21<<20), connect.WithSendMaxBytes(21<<20))

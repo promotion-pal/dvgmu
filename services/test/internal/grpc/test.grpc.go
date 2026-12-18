@@ -27,6 +27,26 @@ func NewTestController(testService *service.TestService, sharedSecret string) *T
 	return &TestController{service: testService, sharedSecret: sharedSecret}
 }
 
+func (c *TestController) TestSectionCopy(ctx context.Context, req *connect.Request[servicepb.TestSectionCopyRequest]) (*connect.Response[servicepb.TestSectionCopyResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	questions, err := c.service.CopySection(ctx, userID, req.Msg.GetSourceTestId(), req.Msg.GetSection())
+	if err != nil {
+		return nil, testError(err)
+	}
+	result := make([]*servicepb.TestQuestionInput, 0, len(questions))
+	for _, question := range questions {
+		item := &servicepb.TestQuestionInput{Prompt: question.Prompt, Section: question.Section, ImageFileIds: question.ImageFileIDs}
+		for _, option := range question.Options {
+			item.Options = append(item.Options, &servicepb.TestOptionInput{Text: option.Text, IsCorrect: option.IsCorrect})
+		}
+		result = append(result, item)
+	}
+	return connect.NewResponse(&servicepb.TestSectionCopyResponse{Questions: result}), nil
+}
+
 func (c *TestController) TestCreate(ctx context.Context, req *connect.Request[servicepb.TestCreateRequest]) (*connect.Response[servicepb.TestCreateResponse], error) {
 	userID, err := c.authenticatedUserID(req.Header())
 	if err != nil {
@@ -36,6 +56,7 @@ func (c *TestController) TestCreate(ctx context.Context, req *connect.Request[se
 	if err != nil {
 		return nil, testError(err)
 	}
+	input.CloneSourceTestID = req.Msg.GetCloneSourceTestId()
 	test, err := c.service.Create(ctx, userID, input)
 	if err != nil {
 		return nil, testError(err)
@@ -875,7 +896,7 @@ func (c *TestController) SessionResultsDocumentGenerate(ctx context.Context, req
 	if err != nil {
 		return nil, err
 	}
-	file, err := c.service.GenerateSessionResultsDocument(ctx, userID, req.Msg.GetSessionId())
+	file, err := c.service.GenerateSessionResultsDocument(ctx, userID, req.Msg.GetSessionId(), req.Msg.GetGroupCode())
 	if err != nil {
 		return nil, testError(err)
 	}
@@ -886,7 +907,7 @@ func (c *TestController) ExamStatementDocumentGenerate(ctx context.Context, req 
 	if err != nil {
 		return nil, err
 	}
-	file, err := c.service.GenerateExamStatementDocument(ctx, userID, req.Msg.GetSessionId())
+	file, err := c.service.GenerateExamStatementDocument(ctx, userID, req.Msg.GetSessionId(), req.Msg.GetGroupCode())
 	if err != nil {
 		return nil, testError(err)
 	}

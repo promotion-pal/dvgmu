@@ -120,3 +120,23 @@ func templateName(kind int32) (string, string, error) {
 }
 
 func safeName(name string) string { return filepath.Base(name) }
+
+// resultDocumentName keeps the test title as the visible download name.
+func resultDocumentName(title, fallback string) string {
+	title = strings.TrimSpace(title)
+	title = strings.Map(func(r rune) rune {
+		if r < 32 || strings.ContainsRune(`<>:"/\|?*`, r) {
+			return '_'
+		}
+		return r
+	}, title)
+	title = strings.Trim(title, " .")
+	if title == "" {
+		return fallback
+	}
+	for len([]byte(title)) > 220 {
+		runes := []rune(title)
+		title = string(runes[:len(runes)-1])
+	}
+	return title + ".docx"
+}

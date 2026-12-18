@@ -33,6 +33,9 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// TestServiceTestSectionCopyProcedure is the fully-qualified name of the TestService's
+	// TestSectionCopy RPC.
+	TestServiceTestSectionCopyProcedure = "/contract.test.service.TestService/TestSectionCopy"
 	// TestServiceTestCreateProcedure is the fully-qualified name of the TestService's TestCreate RPC.
 	TestServiceTestCreateProcedure = "/contract.test.service.TestService/TestCreate"
 	// TestServiceTestUpdateProcedure is the fully-qualified name of the TestService's TestUpdate RPC.
@@ -117,6 +120,7 @@ const (
 
 // TestServiceClient is a client for the contract.test.service.TestService service.
 type TestServiceClient interface {
+	TestSectionCopy(context.Context, *connect.Request[service.TestSectionCopyRequest]) (*connect.Response[service.TestSectionCopyResponse], error)
 	TestCreate(context.Context, *connect.Request[service.TestCreateRequest]) (*connect.Response[service.TestCreateResponse], error)
 	TestUpdate(context.Context, *connect.Request[service.TestUpdateRequest]) (*connect.Response[service.TestUpdateResponse], error)
 	TestDelete(context.Context, *connect.Request[service.TestDeleteRequest]) (*connect.Response[service.TestDeleteResponse], error)
@@ -159,6 +163,12 @@ func NewTestServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 	baseURL = strings.TrimRight(baseURL, "/")
 	testServiceMethods := service.File_test_service_test_service_proto.Services().ByName("TestService").Methods()
 	return &testServiceClient{
+		testSectionCopy: connect.NewClient[service.TestSectionCopyRequest, service.TestSectionCopyResponse](
+			httpClient,
+			baseURL+TestServiceTestSectionCopyProcedure,
+			connect.WithSchema(testServiceMethods.ByName("TestSectionCopy")),
+			connect.WithClientOptions(opts...),
+		),
 		testCreate: connect.NewClient[service.TestCreateRequest, service.TestCreateResponse](
 			httpClient,
 			baseURL+TestServiceTestCreateProcedure,
@@ -338,6 +348,7 @@ func NewTestServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // testServiceClient implements TestServiceClient.
 type testServiceClient struct {
+	testSectionCopy                *connect.Client[service.TestSectionCopyRequest, service.TestSectionCopyResponse]
 	testCreate                     *connect.Client[service.TestCreateRequest, service.TestCreateResponse]
 	testUpdate                     *connect.Client[service.TestUpdateRequest, service.TestUpdateResponse]
 	testDelete                     *connect.Client[service.TestDeleteRequest, service.TestDeleteResponse]
@@ -367,6 +378,11 @@ type testServiceClient struct {
 	testQuestionDocumentGenerate   *connect.Client[service.TestQuestionDocumentGenerateRequest, service.TestDocumentGenerateResponse]
 	sessionResultsDocumentGenerate *connect.Client[service.SessionDocumentGenerateRequest, service.TestDocumentGenerateResponse]
 	examStatementDocumentGenerate  *connect.Client[service.SessionDocumentGenerateRequest, service.TestDocumentGenerateResponse]
+}
+
+// TestSectionCopy calls contract.test.service.TestService.TestSectionCopy.
+func (c *testServiceClient) TestSectionCopy(ctx context.Context, req *connect.Request[service.TestSectionCopyRequest]) (*connect.Response[service.TestSectionCopyResponse], error) {
+	return c.testSectionCopy.CallUnary(ctx, req)
 }
 
 // TestCreate calls contract.test.service.TestService.TestCreate.
@@ -519,6 +535,7 @@ func (c *testServiceClient) ExamStatementDocumentGenerate(ctx context.Context, r
 
 // TestServiceHandler is an implementation of the contract.test.service.TestService service.
 type TestServiceHandler interface {
+	TestSectionCopy(context.Context, *connect.Request[service.TestSectionCopyRequest]) (*connect.Response[service.TestSectionCopyResponse], error)
 	TestCreate(context.Context, *connect.Request[service.TestCreateRequest]) (*connect.Response[service.TestCreateResponse], error)
 	TestUpdate(context.Context, *connect.Request[service.TestUpdateRequest]) (*connect.Response[service.TestUpdateResponse], error)
 	TestDelete(context.Context, *connect.Request[service.TestDeleteRequest]) (*connect.Response[service.TestDeleteResponse], error)
@@ -557,6 +574,12 @@ type TestServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	testServiceMethods := service.File_test_service_test_service_proto.Services().ByName("TestService").Methods()
+	testServiceTestSectionCopyHandler := connect.NewUnaryHandler(
+		TestServiceTestSectionCopyProcedure,
+		svc.TestSectionCopy,
+		connect.WithSchema(testServiceMethods.ByName("TestSectionCopy")),
+		connect.WithHandlerOptions(opts...),
+	)
 	testServiceTestCreateHandler := connect.NewUnaryHandler(
 		TestServiceTestCreateProcedure,
 		svc.TestCreate,
@@ -733,6 +756,8 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 	)
 	return "/contract.test.service.TestService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case TestServiceTestSectionCopyProcedure:
+			testServiceTestSectionCopyHandler.ServeHTTP(w, r)
 		case TestServiceTestCreateProcedure:
 			testServiceTestCreateHandler.ServeHTTP(w, r)
 		case TestServiceTestUpdateProcedure:
@@ -799,6 +824,10 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 
 // UnimplementedTestServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedTestServiceHandler struct{}
+
+func (UnimplementedTestServiceHandler) TestSectionCopy(context.Context, *connect.Request[service.TestSectionCopyRequest]) (*connect.Response[service.TestSectionCopyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestSectionCopy is not implemented"))
+}
 
 func (UnimplementedTestServiceHandler) TestCreate(context.Context, *connect.Request[service.TestCreateRequest]) (*connect.Response[service.TestCreateResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestCreate is not implemented"))

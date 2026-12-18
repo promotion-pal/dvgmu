@@ -63,6 +63,7 @@ type QuestionInput struct {
 }
 
 type TestInput struct {
+	CloneSourceTestID       int64
 	Title                   string
 	Subject                 string
 	Discipline              string
@@ -109,6 +110,32 @@ type AnswerInput struct {
 	OptionID   int64
 }
 
+// CopySection returns an independent draft, including copies of its images.
+func (s *TestService) CopySection(ctx context.Context, userID, sourceID int64, section string) ([]models.Question, error) {
+	source, err := s.Fetch(ctx, userID, sourceID)
+	if err != nil {
+		return nil, err
+	}
+	if source.Archived || source.VariantSourceTestID != 0 || strings.TrimSpace(section) == "" {
+		return nil, utils.ErrInvalidTest
+	}
+	questions := make([]models.Question, 0)
+	for _, question := range source.Questions {
+		if strings.EqualFold(strings.TrimSpace(question.Section), strings.TrimSpace(section)) {
+			question.ImageFileIDs = append([]int64(nil), question.ImageFileIDs...)
+			questions = append(questions, question)
+		}
+	}
+	if len(questions) == 0 {
+		return nil, utils.ErrInvalidTest
+	}
+	target := &models.Test{Type: source.Type, Questions: questions}
+	if err := s.copyCloneImages(ctx, userID, sourceID, target); err != nil {
+		return nil, err
+	}
+	return target.Questions, nil
+}
+
 func (s *TestService) Create(ctx context.Context, userID int64, input TestInput) (*models.Test, error) {
 	test, err := prepareTest(input)
 	if err != nil {
@@ -130,6 +157,11 @@ func (s *TestService) Create(ctx context.Context, userID int64, input TestInput)
 			if len(test.TeachingSectorIDs) == 0 {
 				return nil, utils.ErrPermissionDenied
 			}
+		}
+	}
+	if input.CloneSourceTestID > 0 {
+		if err := s.copyCloneImages(ctx, userID, input.CloneSourceTestID, test); err != nil {
+			return nil, err
 		}
 	}
 	if err := s.validateQuestionImages(ctx, userID, test.Questions); err != nil {
@@ -221,7 +253,7 @@ func (s *TestService) Update(ctx context.Context, userID, testID int64, input Te
 			}
 		}
 	}
-	if err := s.validateQuestionImages(ctx, userID, test.Questions); err != nil {
+	if err := s.validateQuestionImages(ctx, userID, test.Questions, existing.Questions); err != nil {
 		return nil, err
 	}
 	test.ID = testID
@@ -318,7 +350,84 @@ func prepareTest(input TestInput) (*models.Test, error) {
 	return test, nil
 }
 
-func (s *TestService) validateQuestionImages(ctx context.Context, ownerID int64, questions []models.Question) error {
+// Copy only images referenced by a source bank the caller may manage.
+// Other images are validated as ordinary uploads owned by the caller.
+func (s *TestService) copyCloneImages(ctx context.Context, userID, sourceID int64, target *models.Test) error {
+	source, err := s.Fetch(ctx, userID, sourceID)
+	if err != nil {
+		return err
+	}
+	if source.Type != target.Type || source.Archived || source.VariantSourceTestID != 0 {
+		return utils.ErrInvalidTest
+	}
+	allowed := map[int64]bool{}
+	for _, question := range source.Questions {
+		for _, id := range question.ImageFileIDs {
+			allowed[id] = true
+		}
+	}
+	if len(allowed) == 0 {
+		return nil
+	}
+	needed := []int64{}
+	seen := map[int64]bool{}
+	for _, question := range target.Questions {
+		for _, id := range question.ImageFileIDs {
+			if allowed[id] && !seen[id] {
+				needed = append(needed, id)
+				seen[id] = true
+			}
+		}
+	}
+	if len(needed) == 0 {
+		return nil
+	}
+	if s.images == nil {
+		return fmt.Errorf("test image storage is not configured")
+	}
+	images, err := s.images.FetchTestImages(ctx, needed)
+	if err != nil {
+		return err
+	}
+	replacements := map[int64]int64{}
+	for _, image := range images {
+		extension := ".png"
+		switch image.MIME {
+		case "image/jpeg":
+			extension = ".jpg"
+		case "image/webp":
+			extension = ".webp"
+		case "image/gif":
+			extension = ".gif"
+		}
+		file, err := s.images.SaveTestImage(ctx, userID, "copy"+extension, image.Content)
+		if err != nil {
+			return err
+		}
+		replacements[image.FileID] = file.GetId()
+	}
+	if len(replacements) != len(needed) {
+		return fmt.Errorf("%w: source image unavailable", utils.ErrInvalidTest)
+	}
+	for i := range target.Questions {
+		for j, id := range target.Questions[i].ImageFileIDs {
+			if replacement, ok := replacements[id]; ok {
+				target.Questions[i].ImageFileIDs[j] = replacement
+			}
+		}
+	}
+	return nil
+}
+
+func (s *TestService) validateQuestionImages(ctx context.Context, ownerID int64, questions []models.Question, existing ...[]models.Question) error {
+	previous := map[int64]bool{}
+	for _, list := range existing {
+		for _, question := range list {
+			for _, id := range question.ImageFileIDs {
+				previous[id] = true
+			}
+		}
+	}
 	ids := make([]int64, 0)
 	seen := make(map[int64]bool)
 	for _, question := range questions {
@@ -355,7 +464,7 @@ func (s *TestService) validateQuestionImages(ctx context.Context, ownerID int64,
 		return fmt.Errorf("%w: some test images are unavailable", utils.ErrInvalidTest)
 	}
 	for _, image := range images {
-		if image.OwnerUserID != ownerID {
+		if image.OwnerUserID != ownerID && !previous[image.FileID] {
 			return fmt.Errorf("%w: an image belongs to another user", utils.ErrInvalidTest)
 		}
 	}
@@ -583,8 +692,15 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 	}
 	isGiaVariant := test.Type == "gia" && test.VariantSourceTestID > 0
 	isStructured := !isGiaVariant && test.VariantSourceTestID == 0 && len(test.SectionQuotas) > 0
-	if !isGiaVariant && !isStructured {
+	// A ready-made pre-exam test can be issued in full without section quotas.
+	isFullPreExam := test.Type == "pre_exam" && !isStructured && !isGiaVariant
+	if !isGiaVariant && !isStructured && !isFullPreExam {
 		return nil, fmt.Errorf("%w: сначала сохраните структуру теста", utils.ErrInvalidTest)
+	}
+	if isFullPreExam {
+		input.QuestionCount = int32(len(test.Questions))
+		input.SectionQuotas = nil
+		input.RandomPerStudent = false
 	}
 	if isStructured {
 		input.SectionQuotas = nil

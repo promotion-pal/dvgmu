@@ -2,7 +2,6 @@ package app
 
 import (
 	"log/slog"
-	"net/http"
 
 	dormitory "dvgmu/dormitory"
 	grpcapp "dvgmu/dormitory/internal/app/grpc"
@@ -11,6 +10,7 @@ import (
 	dormitorygrpc "dvgmu/dormitory/internal/grpc"
 	"dvgmu/dormitory/internal/service"
 	"dvgmu/dormitory/internal/storage"
+	"fesmu/contract/interservice"
 	"fesmu/contract/mdm/service/serviceconnect"
 	"github.com/pressly/goose/v3"
 )
@@ -39,7 +39,11 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 
 	registrationStorage := storage.NewRegistrationStorage(db)
 	registrationService := service.NewRegistrationService(registrationStorage)
-	mdmClient := serviceconnect.NewUserServiceClient(&http.Client{Timeout: cfg.GRPC.Timeout}, cfg.MDM.URL)
+	mdmClient := serviceconnect.NewUserServiceClient(
+		interservice.NewHTTPClient(cfg.GRPC.Timeout),
+		cfg.MDM.URL,
+		interservice.GRPCOption(),
+	)
 	permissionChecker := mdmclient.New(mdmClient, cfg.GatewaySharedSecret, cfg.InternalServiceToken)
 	controller := dormitorygrpc.NewRegistrationController(registrationService, permissionChecker, permissionChecker, cfg.GatewaySharedSecret)
 	return &App{GRPCServer: grpcapp.New(log, controller, cfg.GRPC.Port, cfg.GRPC.AllowedOrigins)}

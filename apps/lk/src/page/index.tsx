@@ -376,7 +376,7 @@ function ProfilePage() {
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
   const [visiblePasswords, setVisiblePasswords] = useState({ current: false, next: false, confirmation: false });
   const canManageUsers = user?.roles.includes(UserRole.ADMIN) ?? false;
-  const canChangeLocalPassword = user?.roles.includes(UserRole.STUDENT) ?? false;
+  const canChangeLocalPassword = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.EMPLOYEE);
 
   const student = fullProfile?.student;
   const employee = fullProfile?.employee;

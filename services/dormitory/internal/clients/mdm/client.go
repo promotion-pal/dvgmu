@@ -3,10 +3,10 @@ package mdmclient
 import (
 	"context"
 	"fmt"
-	"strconv"
 
 	"connectrpc.com/connect"
 	"dvgmu/dormitory/internal/utils"
+	"fesmu/contract/interservice"
 	mdmentity "fesmu/contract/mdm/entity"
 	"fesmu/contract/mdm/enum"
 	mdmservice "fesmu/contract/mdm/service"
@@ -28,8 +28,7 @@ func (c *Client) MDMCheckPermission(ctx context.Context, userID int64, required 
 		return utils.ErrUserIDRequired
 	}
 	request := connect.NewRequest(&mdmservice.UserFetchByIDRequest{Id: userID})
-	request.Header().Set("X-Authenticated-User-ID", strconv.FormatInt(userID, 10))
-	request.Header().Set("X-Gateway-Secret", c.sharedSecret)
+	interservice.SetGatewayIdentity(request.Header(), c.sharedSecret, userID)
 	response, err := c.client.UserFetchByID(ctx, request)
 	if err != nil {
 		if connect.CodeOf(err) == connect.CodeNotFound || connect.CodeOf(err) == connect.CodePermissionDenied {
@@ -50,8 +49,7 @@ func (c *Client) MDMCheckPermission(ctx context.Context, userID int64, required 
 
 func (c *Client) MDMStudentsByUserID(ctx context.Context, userID int64) ([]*mdmentity.Student, error) {
 	request := connect.NewRequest(&mdmservice.StudentFetchByUserIDRequest{UserId: userID})
-	request.Header().Set("X-Authenticated-User-ID", strconv.FormatInt(userID, 10))
-	request.Header().Set("X-Gateway-Secret", c.sharedSecret)
+	interservice.SetGatewayIdentity(request.Header(), c.sharedSecret, userID)
 	response, err := c.client.StudentFetchByUserID(ctx, request)
 	if err != nil {
 		return nil, fmt.Errorf("fetch MDM student profile for user %d: %w", userID, err)
@@ -64,7 +62,7 @@ func (c *Client) MDMStudentsByUserID(ctx context.Context, userID int64) ([]*mdme
 
 func (c *Client) MDMStudentsByRecordBook(ctx context.Context, recordBook string) ([]*mdmentity.Student, error) {
 	request := connect.NewRequest(&mdmservice.StudentFetchByRecordBookRequest{RecordBook: recordBook})
-	request.Header().Set("X-Internal-Service-Token", c.internalToken)
+	interservice.SetInternalServiceToken(request.Header(), c.internalToken)
 	response, err := c.client.StudentFetchByRecordBook(ctx, request)
 	if err != nil {
 		return nil, fmt.Errorf("fetch MDM students by record book: %w", err)
@@ -74,7 +72,7 @@ func (c *Client) MDMStudentsByRecordBook(ctx context.Context, recordBook string)
 
 func (c *Client) MDMUsersSearch(ctx context.Context, query string) ([]*mdmentity.User, error) {
 	request := connect.NewRequest(&mdmservice.UserSearchRequest{Query: query, Limit: 20})
-	request.Header().Set("X-Internal-Service-Token", c.internalToken)
+	interservice.SetInternalServiceToken(request.Header(), c.internalToken)
 	response, err := c.client.UserSearch(ctx, request)
 	if err != nil {
 		return nil, fmt.Errorf("search MDM users: %w", err)
@@ -90,7 +88,7 @@ func (c *Client) MDMUsersFullSearch(ctx context.Context, query string) ([]*mdmen
 	result := make([]*mdmentity.UserFull, 0, len(users))
 	for _, user := range users {
 		request := connect.NewRequest(&mdmservice.UserFullFetchByIDRequest{Id: user.GetId()})
-		request.Header().Set("X-Internal-Service-Token", c.internalToken)
+		interservice.SetInternalServiceToken(request.Header(), c.internalToken)
 		response, fetchErr := c.client.UserFullFetchByID(ctx, request)
 		if fetchErr != nil {
 			return nil, fmt.Errorf("fetch MDM full profile for user %d: %w", user.GetId(), fetchErr)
@@ -104,7 +102,7 @@ func (c *Client) MDMUsersFullSearch(ctx context.Context, query string) ([]*mdmen
 
 func (c *Client) MDMUsersByIDs(ctx context.Context, userIDs []int64) ([]*mdmentity.User, error) {
 	request := connect.NewRequest(&mdmservice.UserFetchByIDsRequest{Ids: userIDs})
-	request.Header().Set("X-Internal-Service-Token", c.internalToken)
+	interservice.SetInternalServiceToken(request.Header(), c.internalToken)
 	response, err := c.client.UserFetchByIDs(ctx, request)
 	if err != nil {
 		return nil, fmt.Errorf("fetch MDM users by IDs: %w", err)
@@ -114,7 +112,7 @@ func (c *Client) MDMUsersByIDs(ctx context.Context, userIDs []int64) ([]*mdmenti
 
 func (c *Client) MDMDormitoriesByUserIDs(ctx context.Context, userIDs []int64) ([]*mdmentity.Dormitory, error) {
 	request := connect.NewRequest(&mdmservice.DormitoryFetchByUserIDsRequest{UserIds: userIDs})
-	request.Header().Set("X-Internal-Service-Token", c.internalToken)
+	interservice.SetInternalServiceToken(request.Header(), c.internalToken)
 	response, err := c.client.DormitoryFetchByUserIDs(ctx, request)
 	if err != nil {
 		return nil, fmt.Errorf("fetch MDM dormitory profiles: %w", err)

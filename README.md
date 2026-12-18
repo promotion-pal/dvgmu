@@ -60,7 +60,7 @@ pnpm install
 docker compose -f services/tickets/docker-compose.yml config
 ```
 
-Auth сейчас использует провайдер `auth-test-db`: проверяет пароль по bcrypt-хэшу в таблице `auth_identities`, получает профиль, роли и permissions из MDM и выдаёт JWT. Позже этот адаптер можно заменить на OIDC-подключение к AD FS; данные профиля и роли остаются в MDM. Для начального доступа создай MDM-профиль командой `make set-admin`, затем привяжи пароль через `make set-login`. Настройки БД и upstream-адреса Gateway находятся в `.env.example`.
+Auth выбирает способ проверки по типу входа. Студенты входят по email или номеру зачётной книжки, пароль проверяется по bcrypt-хэшу в `auth_identities`. Сотрудники входят по email и проверяются через AD FS WS-Trust. Для пользователя с обеими ролями вход по зачётной книжке остаётся внутренним, а вход по email проходит через AD FS. Профиль, роли и permissions Auth загружает из MDM. В `docker-compose.dev.yml` вместо AD FS включена локальная заглушка с паролем `local-only-adfs-pass`; production Compose принудительно использует WS-Trust, требует HTTPS URL AD FS и Relying Party ID. Сотрудники меняют доменный пароль через штатный AD-процесс, студенты — в профиле LK. Для начального доступа создай MDM-профиль командой `make set-admin`, затем привяжи пароль через `make set-login`. Настройки БД и upstream-адреса Gateway находятся в `.env.example`.
 
 ## Архитектура API
 

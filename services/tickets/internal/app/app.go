@@ -2,7 +2,6 @@ package app
 
 import (
 	"log/slog"
-	"net/http"
 
 	"dvgmu/tickets"
 	grpcapp "dvgmu/tickets/internal/app/grpc"
@@ -11,6 +10,7 @@ import (
 	ticketgrpc "dvgmu/tickets/internal/grpc"
 	"dvgmu/tickets/internal/service"
 	"dvgmu/tickets/internal/storage"
+	"fesmu/contract/interservice"
 	"fesmu/contract/mdm/service/serviceconnect"
 	"github.com/pressly/goose/v3"
 )
@@ -39,7 +39,11 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	log.Info("task database migrations applied")
 
 	taskStorage := storage.NewTaskStorage(db)
-	mdmClient := serviceconnect.NewUserServiceClient(&http.Client{Timeout: cfg.GRPC.Timeout}, cfg.MDM.URL)
+	mdmClient := serviceconnect.NewUserServiceClient(
+		interservice.NewHTTPClient(cfg.GRPC.Timeout),
+		cfg.MDM.URL,
+		interservice.GRPCOption(),
+	)
 	permissionChecker := mdmclient.New(mdmClient, cfg.GatewaySharedSecret)
 	taskService := service.NewTaskService(taskStorage, permissionChecker)
 	controller := ticketgrpc.NewTaskController(taskService, cfg.GatewaySharedSecret)

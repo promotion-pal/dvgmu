@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"context"
 	"fmt"
-	"net/http"
 	"net/mail"
 	"os"
 	"strconv"
@@ -16,6 +15,7 @@ import (
 	mdmclient "dvgmu/auth/internal/clients/mdm"
 	"dvgmu/auth/internal/config"
 	"dvgmu/auth/internal/storage"
+	"fesmu/contract/interservice"
 	mdmenum "fesmu/contract/mdm/enum"
 	mdmservice "fesmu/contract/mdm/service"
 	"fesmu/contract/mdm/service/serviceconnect"
@@ -40,7 +40,11 @@ func main() {
 	cfg := config.Load()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	mdmRPC := serviceconnect.NewUserServiceClient(&http.Client{Timeout: 5 * time.Second}, cfg.MDMURL)
+	mdmRPC := serviceconnect.NewUserServiceClient(
+		interservice.NewHTTPClient(5*time.Second),
+		cfg.MDMURL,
+		interservice.GRPCOption(),
+	)
 	mdm := mdmclient.New(mdmRPC, cfg.MDMInternalToken)
 	user, err := mdm.MDMUserEntityByID(ctx, userID)
 	if err != nil {
@@ -50,9 +54,11 @@ func main() {
 		fatal(fmt.Errorf("пользователь MDM с ID %d отсутствует или неактивен", userID))
 	}
 	email := strings.ToLower(strings.TrimSpace(user.GetEmail()))
-	address, err := mail.ParseAddress(email)
-	if err != nil || address.Address != email {
-		fatal(fmt.Errorf("у пользователя MDM с ID %d не задан корректный email", userID))
+	if email != "" {
+		address, err := mail.ParseAddress(email)
+		if err != nil || address.Address != email {
+			fatal(fmt.Errorf("у пользователя MDM с ID %d не задан корректный email", userID))
+		}
 	}
 
 	passwordHash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
@@ -80,7 +86,7 @@ func main() {
 	identity := &storage.AuthIdentity{
 		MDMUserID:    userID,
 		Subject:      fmt.Sprintf("auth-user-%d", userID),
-		Email:        email,
+		Email:        optionalEmail(email),
 		PasswordHash: string(passwordHash),
 	}
 	store := storage.NewIdentityStore(db)
@@ -88,7 +94,7 @@ func main() {
 		fatal(fmt.Errorf("сохранить учетные данные: %w", err))
 	}
 	request := connect.NewRequest(&mdmservice.StudentFetchByUserIDRequest{UserId: userID})
-	request.Header().Set("X-Internal-Service-Token", cfg.MDMInternalToken)
+	interservice.SetInternalServiceToken(request.Header(), cfg.MDMInternalToken)
 	students, err := mdmRPC.StudentFetchByUserID(context.Background(), request)
 	if err != nil {
 		fatal(fmt.Errorf("получить зачетные книжки пользователя: %w", err))
@@ -101,6 +107,13 @@ func main() {
 		fatal(fmt.Errorf("сохранить логины по зачетным книжкам: %w", err))
 	}
 	fmt.Printf("Данные для входа сохранены: MDM ID=%d, email=%s\n", userID, email)
+}
+
+func optionalEmail(email string) *string {
+	if email == "" {
+		return nil
+	}
+	return &email
 }
 
 func readInput(reader *bufio.Reader) ([2]string, error) {

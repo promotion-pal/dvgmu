@@ -10,6 +10,7 @@ import "mdm/enum/user.enum.proto";
 import "google/protobuf/timestamp.proto";
 
 service TestService {
+  rpc TestSectionCopy(TestSectionCopyRequest) returns (TestSectionCopyResponse);
   rpc TestCreate(TestCreateRequest) returns (TestCreateResponse);
   rpc TestUpdate(TestUpdateRequest) returns (TestUpdateResponse);
   rpc TestDelete(TestDeleteRequest) returns (TestDeleteResponse);
@@ -42,6 +43,9 @@ service TestService {
   rpc ExamStatementDocumentGenerate(SessionDocumentGenerateRequest) returns (TestDocumentGenerateResponse);
 }
 
+message TestSectionCopyRequest { int64 source_test_id = 1; string section = 2; }
+message TestSectionCopyResponse { repeated TestQuestionInput questions = 1; }
+
 message TestCreateRequest {
   string title = 1;
   string subject = 2;
@@ -59,6 +63,7 @@ message TestCreateRequest {
   int32 excellent_from_percent = 11;
   int32 good_from_percent = 12;
   int32 satisfactory_from_percent = 13;
+  int64 clone_source_test_id = 14;
 }
 
 message TestQuestionInput {
@@ -244,5 +249,5 @@ message TestImageUploadRequest { string filename = 1; bytes content = 2; contrac
 message TestImageUploadResponse { contract.file.entity.File file = 1; }
 
 message TestQuestionDocumentGenerateRequest { int64 test_id = 1; }
-message SessionDocumentGenerateRequest { int64 session_id = 1; }
+message SessionDocumentGenerateRequest { int64 session_id = 1; string group_code = 2; }
 message TestDocumentGenerateResponse { contract.file.entity.File file = 1; }

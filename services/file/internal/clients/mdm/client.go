@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"strconv"
 
 	"connectrpc.com/connect"
+	"fesmu/contract/interservice"
 	"fesmu/contract/mdm/entity"
 	mdmservice "fesmu/contract/mdm/service"
 	"fesmu/contract/mdm/service/serviceconnect"
@@ -27,8 +27,7 @@ func New(client serviceconnect.UserServiceClient, secret string, gatewaySecrets 
 }
 func (c *Client) UserFull(ctx context.Context, id int64) (*entity.UserFull, error) {
 	req := connect.NewRequest(&mdmservice.UserFullFetchByIDRequest{Id: id})
-	req.Header().Set("X-Internal-Service-Token", c.secret)
-	req.Header().Set("X-Authenticated-User-ID", strconv.FormatInt(id, 10))
+	interservice.SetInternalServiceIdentity(req.Header(), c.secret, id)
 	res, err := c.client.UserFullFetchByID(ctx, req)
 	if err != nil {
 		return nil, fmt.Errorf("fetch MDM UserFull for user_id %d: %w", id, err)
@@ -90,12 +89,9 @@ func (c *Client) EmployeeUpsert(ctx context.Context, actorID int64, body *mdmser
 }
 
 func (c *Client) setInternalHeaders(headers http.Header) {
-	headers.Set("X-Internal-Service-Token", c.secret)
-	headers.Set("X-Authenticated-User-ID", "1")
+	interservice.SetInternalServiceIdentity(headers, c.secret, 1)
 }
 
 func (c *Client) setAdminHeaders(headers http.Header, actorID int64) {
-	headers.Set("X-Gateway-Secret", c.gatewaySecret)
-	headers.Set("X-Authenticated-User-ID", strconv.FormatInt(actorID, 10))
-	headers.Set("X-Authenticated-Roles", "USER_ROLE_ADMIN")
+	interservice.SetGatewayAdminIdentity(headers, c.gatewaySecret, actorID)
 }

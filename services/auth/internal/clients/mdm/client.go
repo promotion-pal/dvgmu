@@ -6,6 +6,7 @@ import (
 
 	"connectrpc.com/connect"
 	"dvgmu/auth/internal/auth"
+	"fesmu/contract/interservice"
 	entity "fesmu/contract/mdm/entity"
 	mdmenum "fesmu/contract/mdm/enum"
 	mdmservice "fesmu/contract/mdm/service"
@@ -31,7 +32,7 @@ func (c *Client) MDMUserFetchByID(ctx context.Context, id int64) (*auth.User, er
 
 func (c *Client) MDMUserEntityByID(ctx context.Context, id int64) (*entity.User, error) {
 	request := connect.NewRequest(&mdmservice.UserFetchByIDRequest{Id: id})
-	request.Header().Set("X-Internal-Service-Token", c.internalToken)
+	interservice.SetInternalServiceToken(request.Header(), c.internalToken)
 	response, err := c.client.UserFetchByID(ctx, request)
 	if err != nil {
 		return nil, err
@@ -41,6 +42,26 @@ func (c *Client) MDMUserEntityByID(ctx context.Context, id int64) (*entity.User,
 		return nil, fmt.Errorf("MDM returned no user")
 	}
 	return user, nil
+}
+
+func (c *Client) IsEmployee(ctx context.Context, userID int64) (bool, error) {
+	request := connect.NewRequest(&mdmservice.EmployeeFetchByUserIDRequest{UserId: userID})
+	interservice.SetInternalServiceToken(request.Header(), c.internalToken)
+	response, err := c.client.EmployeeFetchByUserID(ctx, request)
+	if err != nil {
+		return false, err
+	}
+	return response.Msg.GetEmployee() != nil, nil
+}
+
+func (c *Client) IsStudent(ctx context.Context, userID int64) (bool, error) {
+	request := connect.NewRequest(&mdmservice.StudentFetchByUserIDRequest{UserId: userID})
+	interservice.SetInternalServiceToken(request.Header(), c.internalToken)
+	response, err := c.client.StudentFetchByUserID(ctx, request)
+	if err != nil {
+		return false, err
+	}
+	return len(response.Msg.GetStudents()) > 0, nil
 }
 
 func mapUser(user *entity.User) *auth.User {

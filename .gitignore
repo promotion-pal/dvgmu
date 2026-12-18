@@ -64,3 +64,9 @@ services/file/storage/
 *.sw?
 
 /docs
+!/docs/
+/docs/*
+!/docs/frontend-architecture.md
+!/docs/dvgmu-architect/
+/docs/dvgmu-architect/*
+!/docs/dvgmu-architect/SKILL.md

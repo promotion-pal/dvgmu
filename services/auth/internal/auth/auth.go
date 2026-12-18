@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	"dvgmu/auth/internal/utils"
@@ -51,6 +50,11 @@ type Service struct {
 
 type UserClient interface {
 	MDMUserFetchByID(context.Context, int64) (*User, error)
+}
+
+type AccountTypeResolver interface {
+	IsEmployee(context.Context, int64) (bool, error)
+	IsStudent(context.Context, int64) (bool, error)
 }
 
 type PasswordSetter interface {
@@ -112,6 +116,14 @@ func (s *Service) changeOwnPassword(w http.ResponseWriter, r *http.Request) {
 	user, err := s.users.MDMUserFetchByID(r.Context(), claims.UserID)
 	if err != nil || !user.Active || user.UUID != claims.Subject {
 		http.Error(w, "authentication required", http.StatusUnauthorized)
+		return
+	}
+	if isEmployeeOnly, err := s.employeeOnlyAccount(r.Context(), claims.UserID); err != nil {
+		s.log.Error("could not resolve account type", slog.Int64("user_id", claims.UserID), slog.String("error", err.Error()))
+		http.Error(w, "could not load user profile", http.StatusBadGateway)
+		return
+	} else if isEmployeeOnly {
+		http.Error(w, "Пароль сотрудника меняется средствами Active Directory", http.StatusForbidden)
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -190,8 +202,16 @@ func (s *Service) setUserPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	target, err := s.users.MDMUserFetchByID(r.Context(), targetID)
-	if err != nil || !target.Active || strings.TrimSpace(target.Email) == "" {
-		http.Error(w, "active MDM user with email is required", http.StatusUnprocessableEntity)
+	if err != nil || !target.Active {
+		http.Error(w, "active MDM user is required", http.StatusUnprocessableEntity)
+		return
+	}
+	if isEmployeeOnly, err := s.employeeOnlyAccount(r.Context(), targetID); err != nil {
+		s.log.Error("could not resolve target account type", slog.Int64("user_id", targetID), slog.String("error", err.Error()))
+		http.Error(w, "could not load user profile", http.StatusBadGateway)
+		return
+	} else if isEmployeeOnly {
+		http.Error(w, "Пароль сотрудника задаётся средствами Active Directory", http.StatusUnprocessableEntity)
 		return
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)
@@ -205,6 +225,19 @@ func (s *Service) setUserPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Service) employeeOnlyAccount(ctx context.Context, userID int64) (bool, error) {
+	resolver, ok := s.users.(AccountTypeResolver)
+	if !ok {
+		return false, nil
+	}
+	employee, err := resolver.IsEmployee(ctx, userID)
+	if err != nil || !employee {
+		return false, err
+	}
+	student, err := resolver.IsStudent(ctx, userID)
+	return employee && !student, err
 }
 
 func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, external ExternalIdentity) {

@@ -3,10 +3,10 @@ package mdmclient
 import (
 	"context"
 	"fmt"
-	"strconv"
 
 	"connectrpc.com/connect"
 	"dvgmu/tickets/internal/utils"
+	"fesmu/contract/interservice"
 	enum "fesmu/contract/mdm/enum"
 	mdmservice "fesmu/contract/mdm/service"
 	"fesmu/contract/mdm/service/serviceconnect"
@@ -26,8 +26,7 @@ func (c *Client) MDMCheckPermission(ctx context.Context, userID int64, required 
 		return utils.ErrUserIDRequired
 	}
 	request := connect.NewRequest(&mdmservice.UserFetchByIDRequest{Id: userID})
-	request.Header().Set("X-Authenticated-User-ID", strconv.FormatInt(userID, 10))
-	request.Header().Set("X-Gateway-Secret", c.sharedSecret)
+	interservice.SetGatewayIdentity(request.Header(), c.sharedSecret, userID)
 	response, err := c.client.UserFetchByID(ctx, request)
 	if err != nil {
 		return fmt.Errorf("fetch MDM permissions for user %d: %w", userID, err)

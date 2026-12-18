@@ -57,13 +57,13 @@ func (s *TestService) GenerateTestQuestionDocument(ctx context.Context, userID, 
 	return s.documents.GenerateTemplateDocument(ctx, userID, fileenum.DocumentType_DOCUMENT_TYPE_TEST_QUESTION_SHEET, fields, map[string][][]string{"rows": rows})
 }
 
-func (s *TestService) GenerateSessionResultsDocument(ctx context.Context, userID, sessionID int64) (*fileentity.File, error) {
-	return s.generateSessionDocument(ctx, userID, sessionID, false)
+func (s *TestService) GenerateSessionResultsDocument(ctx context.Context, userID, sessionID int64, group string) (*fileentity.File, error) {
+	return s.generateSessionDocument(ctx, userID, sessionID, group, false)
 }
-func (s *TestService) GenerateExamStatementDocument(ctx context.Context, userID, sessionID int64) (*fileentity.File, error) {
-	return s.generateSessionDocument(ctx, userID, sessionID, true)
+func (s *TestService) GenerateExamStatementDocument(ctx context.Context, userID, sessionID int64, group string) (*fileentity.File, error) {
+	return s.generateSessionDocument(ctx, userID, sessionID, group, true)
 }
-func (s *TestService) generateSessionDocument(ctx context.Context, userID, sessionID int64, examStatement bool) (*fileentity.File, error) {
+func (s *TestService) generateSessionDocument(ctx context.Context, userID, sessionID int64, group string, examStatement bool) (*fileentity.File, error) {
 	if s.documents == nil {
 		return nil, fmt.Errorf("document generation is not configured")
 	}
@@ -78,6 +78,30 @@ func (s *TestService) generateSessionDocument(ctx context.Context, userID, sessi
 	learners, err := s.sessionDocumentLearners(ctx, userID, session, test.Type, stats.Attempts)
 	if err != nil {
 		return nil, err
+	}
+	group = strings.TrimSpace(group)
+	if group != "" {
+		filtered := make([]documentLearner, 0)
+		for _, learner := range learners {
+			if strings.EqualFold(strings.TrimSpace(learner.groupCode), group) {
+				filtered = append(filtered, learner)
+			}
+		}
+		learners = filtered
+		started, completed, average = 0, 0, 0
+		for _, learner := range learners {
+			if learner.attempt == nil {
+				continue
+			}
+			started++
+			if learner.attempt.Status == "completed" {
+				completed++
+				average += attemptScorePercent(*learner.attempt)
+			}
+		}
+		if completed > 0 {
+			average /= float64(completed)
+		}
 	}
 	sort.SliceStable(learners, func(i, j int) bool {
 		a, b := learners[i], learners[j]
@@ -134,6 +158,9 @@ func (s *TestService) generateSessionDocument(ctx context.Context, userID, sessi
 		"average_score": fmt.Sprintf("%.0f%%", average), "generated_at": time.Now().In(documentLocation).Format("02.01.2006, 15:04"),
 	}
 	tables := map[string][][]string{"students": rows, "summary": examStatementSummaryRows(learners, test, "По курсу")}
+	if test.Type == "current" {
+		fields["current_assessment"] = "true"
+	}
 	if examStatement {
 		fields["statement_heading"] = examStatementHeading(session)
 		fields["header_date"] = time.Now().In(documentLocation).Format("02/01/06, 15:04")

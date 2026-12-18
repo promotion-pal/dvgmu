@@ -185,6 +185,12 @@ func (s *Service) GenerateTemplateDocument(ctx context.Context, userID int64, ki
 	if err != nil {
 		return nil, err
 	}
+	if kind == fileenum.DocumentType_DOCUMENT_TYPE_TEST_SESSION_RESULTS && fields["current_assessment"] == "true" {
+		templateFile = "test_session_results_current.docx"
+	}
+	if kind == fileenum.DocumentType_DOCUMENT_TYPE_TEST_SESSION_RESULTS || kind == fileenum.DocumentType_DOCUMENT_TYPE_EXAM_SESSION_STATEMENT {
+		filename = resultDocumentName(fields["test_title"], filename)
+	}
 	template, err := fs.ReadFile(s.templates, "docs/"+templateFile)
 	if err != nil {
 		return nil, fmt.Errorf("read document template: %w", err)

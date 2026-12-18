@@ -118,11 +118,12 @@ export function UsersView({
   const pageCount = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const visibleUsers = filteredUsers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const renderUserActions = (candidate: User) => <CommonPopover items={[{
-    label: "Задать пароль",
-    icon: <KeyRound aria-hidden="true" className="size-4" />,
-    onClick: () => { setPasswordUser(candidate); setNewPassword(""); setPasswordError(""); },
-  }, {
+  const renderUserActions = (candidate: User) => <CommonPopover items={[
+    ...(candidate.roles.includes(UserRole.STUDENT) ? [{
+      label: "Задать пароль",
+      icon: <KeyRound aria-hidden="true" className="size-4" />,
+      onClick: () => { setPasswordUser(candidate); setNewPassword(""); setPasswordError(""); },
+    }] : []), {
     label: "Настроить доступы",
     icon: <KeyRound aria-hidden="true" className="size-4" />,
     onClick: () => { onReloadPermissionGroups(); setPermissionUser(candidate); },
