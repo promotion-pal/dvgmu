@@ -21,7 +21,7 @@ services:
       retries: 10
 
   dvgmu_apps_api:
-    container_name: "dvgmu_apps_api"
+    container_name: dvgmu_purchase_api
     build:
       context: "../.."
       dockerfile: "services/purchase/Dockerfile"
