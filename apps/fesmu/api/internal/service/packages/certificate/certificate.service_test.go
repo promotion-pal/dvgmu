@@ -187,11 +187,11 @@ func TestFacultyFromRecordBook(t *testing.T) {
 	}
 }
 
-func TestOrder_StudentGetsDocumentAndPendingOrder(t *testing.T) {
+func TestOrder_StudentGetsReceiptWithoutDocument(t *testing.T) {
 	s, store := newService()
 	resp, err := s.CertificateOrder(as("u-student"), &pb.CertificateOrderRequest{Type: enrollment, Copies: 2})
-	if err != nil || !resp.GetSuccess() || string(resp.GetContent()) != "doc" || resp.GetFileName() != "справка.docx" {
-		t.Fatalf("student order must include the generated file: %v %v", resp, err)
+	if err != nil || !resp.GetSuccess() || len(resp.GetContent()) != 0 || resp.GetFileName() != "" || resp.GetOrder().GetId() != 1 || resp.GetOrder().GetStatus() != statusOrdered {
+		t.Fatalf("expected receipt without file: %v %v", resp, err)
 	}
 	o := store.rows[0]
 	if o.TaskAuthor != "u-student" || o.StudentMdmID != studentID || o.Status != statusOrdered || o.Copies != 2 || o.FacultyCode != faculty.Medical || o.Group != "101" {
@@ -224,6 +224,15 @@ func TestOrder_OnBehalfIssuedWithFile(t *testing.T) {
 	}
 	if o := store.rows[0]; o.Status != statusIssued || o.IssuedAt == nil || o.FacultyCode != faculty.Pediatric {
 		t.Fatalf("on-behalf order must be issued at once: %+v", o)
+	}
+}
+
+func TestOrder_DeniesOtherFacultyBeforeRendering(t *testing.T) {
+	s, store := newService()
+	s.files = nil
+	_, err := s.CertificateOrder(as("u-meddean", post), &pb.CertificateOrderRequest{UserId: otherID, Type: enrollment, Copies: 1})
+	if code(err) != connect.CodePermissionDenied || len(store.rows) != 0 {
+		t.Fatalf("outside faculty: %v", err)
 	}
 }
 
@@ -304,6 +313,12 @@ func TestFlow_PrintReadyIssue(t *testing.T) {
 	if err != nil || issued.GetOrder().GetStatus() != statusIssued || len(issued.GetContent()) != 0 {
 		t.Fatalf("issue: %v %v", issued, err)
 	}
+	// Even a user with printing rights may not reprint their own order.
+	for _, ctx := range []context.Context{as("u-student"), as("u-student", post)} {
+		if _, err := s.CertificatePrint(ctx, &pb.CertificatePrintRequest{Id: 1}); code(err) != connect.CodePermissionDenied {
+			t.Fatalf("self reprint: %v", err)
+		}
+	}
 	// Студент видит «выдана».
 	mine, _ := s.CertificateMyFetch(as("u-student"), &pb.CertificateMyFetchRequest{})
 	if mine.GetOrders()[0].GetStatus() != statusIssued {
@@ -363,15 +378,19 @@ func TestDeliveryMethod(t *testing.T) {
 		{"", 2, "paper"}, {"paper", 3, "paper"}, {"electronic", 1, "electronic"}, {"electronic", 2, ""}, {"unknown", 1, ""},
 	} {
 		s, store := newService()
-		_, err := s.CertificateOrder(as("u-student"), &pb.CertificateOrderRequest{Type: enrollment, Copies: tc.copies, DeliveryMethod: tc.method})
+		s.files = nil // Self-service must not call the document renderer.
+		resp, err := s.CertificateOrder(as("u-student"), &pb.CertificateOrderRequest{Type: enrollment, Copies: tc.copies, DeliveryMethod: tc.method})
 		if tc.want == "" {
 			if code(err) != connect.CodeInvalidArgument || len(store.rows) != 0 {
 				t.Errorf("%+v: %v", tc, err)
 			}
 			continue
 		}
-		if err != nil {
-			t.Fatal(err)
+		if err != nil || !resp.GetSuccess() || len(resp.GetContent()) != 0 || resp.GetFileName() != "" || resp.GetOrder().GetDeliveryMethod() != tc.want {
+			t.Fatalf("unexpected receipt: %v %v", resp, err)
+		}
+		if _, err := s.CertificatePrint(as("u-student"), &pb.CertificatePrintRequest{Id: resp.Order.Id}); code(err) != connect.CodePermissionDenied {
+			t.Fatalf("student print: %v", err)
 		}
 		mine, err := s.CertificateMyFetch(as("u-student"), &pb.CertificateMyFetchRequest{})
 		if err != nil || len(mine.GetOrders()) != 1 || mine.GetOrders()[0].GetDeliveryMethod() != tc.want {

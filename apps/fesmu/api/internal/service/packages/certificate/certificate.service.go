@@ -4,7 +4,7 @@
 //
 // Путь справки: студент заказывает (ORDERED) → деканат его факультета печатает
 // (READY) → студент расписывается и забирает (ISSUED); деканат может отклонить
-// (CANCELLED). Студент получает DOCX при заказе, выдачу оригинала отмечает деканат.
+// (CANCELLED). Документ для печати получает только уполномоченный сотрудник.
 package certificate
 
 import (
@@ -203,12 +203,22 @@ func (s *Service) CertificateOrder(ctx context.Context, req *pb.CertificateOrder
 		OrderedBy:      me.name,
 	}
 
-	doc, failed := s.render(ctx, log, studentID, req.GetType())
-	if failed != nil {
-		return failed, nil
+	profile, err := s.profile(ctx, studentID)
+	if err != nil {
+		log.Error("mdm profile lookup failed", slog.Any("error", err))
+		return &pb.CertificateOrderResponse{Message: "не удалось найти данные студента"}, nil
 	}
-	fillStudent(order, doc.UserFull)
+	fillStudent(order, profile)
+	response := &pb.CertificateOrderResponse{}
 	if onBehalf {
+		if !me.scope().allows(order.FacultyCode) {
+			return nil, errNotYourFaculty
+		}
+		doc, failed := s.render(ctx, log, profile, req.GetType())
+		if failed != nil {
+			return failed, nil
+		}
+		response.FileName, response.Content = doc.fileName, doc.content
 		now := s.now()
 		order.Status = statusIssued
 		order.IssuedBy, order.IssuedAt = me.name, &now
@@ -225,7 +235,9 @@ func (s *Service) CertificateOrder(ctx context.Context, req *pb.CertificateOrder
 	}
 
 	log.Info("certificate ordered", slog.Int64("order_id", order.ID), slog.Bool("on_behalf", onBehalf), slog.Int("faculty", int(order.FacultyCode)))
-	return &pb.CertificateOrderResponse{Success: true, FileName: doc.fileName, Content: doc.content}, nil
+	response.Success = true
+	response.Order = order.ToProto(faculty.Label)
+	return response, nil
 }
 
 // CertificateMyFetch — свои заказы студента, новые сверху.
@@ -289,7 +301,14 @@ func (s *Service) CertificatePrint(ctx context.Context, req *pb.CertificatePrint
 	if order.Status == statusCancelled {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("заказ отклонён — печатать нечего"))
 	}
-	doc, failed := s.render(ctx, log, order.StudentMdmID, order.Type)
+	if order.StudentMdmID == me.id {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("нельзя печатать собственную справку"))
+	}
+	profile, err := s.profile(ctx, order.StudentMdmID)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось найти данные студента"))
+	}
+	doc, failed := s.render(ctx, log, profile, order.Type)
 	if failed != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New(failed.GetMessage()))
 	}
@@ -415,20 +434,11 @@ func (s *Service) profile(ctx context.Context, studentID int64) (*entity.UserFul
 }
 
 type renderedDoc struct {
-	*entity.UserFull
 	fileName string
 	content  []byte
 }
 
-// render looks the student up in mdm and has the files service build the
-// document. A business failure comes back as a ready response to return.
-func (s *Service) render(ctx context.Context, log *slog.Logger, studentID int64, kind fileenum.FileGenerateType) (*renderedDoc, *pb.CertificateOrderResponse) {
-	profile, err := s.profile(ctx, studentID)
-	if err != nil {
-		log.Error("mdm profile lookup failed", slog.Any("error", err))
-		return nil, &pb.CertificateOrderResponse{Message: "не удалось найти данные студента"}
-	}
-
+func (s *Service) render(ctx context.Context, log *slog.Logger, profile *entity.UserFull, kind fileenum.FileGenerateType) (*renderedDoc, *pb.CertificateOrderResponse) {
 	genResp, err := s.files.FileGenerate(ctx, connect.NewRequest(&filespb.FileGenerateRequest{Profile: profile, Type: kind}))
 	if err != nil {
 		log.Error("file generation failed", slog.String("error", err.Error()))
@@ -441,7 +451,7 @@ func (s *Service) render(ctx context.Context, log *slog.Logger, studentID int64,
 	if len(genResp.Msg.GetContent()) == 0 {
 		return nil, &pb.CertificateOrderResponse{Message: "Сервис документов вернул пустой файл"}
 	}
-	return &renderedDoc{UserFull: profile, fileName: genResp.Msg.GetFile().GetFileName(), content: genResp.Msg.GetContent()}, nil
+	return &renderedDoc{fileName: genResp.Msg.GetFile().GetFileName(), content: genResp.Msg.GetContent()}, nil
 }
 
 func fullName(u *entity.User) string {

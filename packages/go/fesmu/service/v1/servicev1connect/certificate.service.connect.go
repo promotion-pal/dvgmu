@@ -58,7 +58,7 @@ const (
 
 // CertificateServiceClient is a client for the contract.service.v1.CertificateService service.
 type CertificateServiceClient interface {
-	// Заказ. Студент — только на себя, с файлом. Сотрудник с certificate.post —
+	// Заказ. Студент — только на себя, без файла. Сотрудник с certificate.post —
 	// за любого студента: сразу выдана, файл в ответе.
 	CertificateOrder(context.Context, *connect.Request[v1.CertificateOrderRequest]) (*connect.Response[v1.CertificateOrderResponse], error)
 	// Журнал деканата, новые сверху (certificate.fetch) — только свои факультеты.
@@ -181,7 +181,7 @@ func (c *certificateServiceClient) CertificateCancel(ctx context.Context, req *c
 // CertificateServiceHandler is an implementation of the contract.service.v1.CertificateService
 // service.
 type CertificateServiceHandler interface {
-	// Заказ. Студент — только на себя, с файлом. Сотрудник с certificate.post —
+	// Заказ. Студент — только на себя, без файла. Сотрудник с certificate.post —
 	// за любого студента: сразу выдана, файл в ответе.
 	CertificateOrder(context.Context, *connect.Request[v1.CertificateOrderRequest]) (*connect.Response[v1.CertificateOrderResponse], error)
 	// Журнал деканата, новые сверху (certificate.fetch) — только свои факультеты.

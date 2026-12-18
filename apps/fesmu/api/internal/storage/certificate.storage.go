@@ -73,7 +73,10 @@ const (
 // CertificateOrderFetchByStudent — заказы студента, новые сверху.
 func (s *CertificateStorage) CertificateOrderFetchByStudent(ctx context.Context, studentID int64) ([]*models.CertificateOrder, error) {
 	var out []*models.CertificateOrder
-	err := s.db.WithContext(ctx).Where("student_mdm_id = ?", studentID).Order("created_at DESC, id DESC").Find(&out).Error
+	err := s.db.WithContext(ctx).Select("certificate_orders.*, certificate_tasks.task_number").
+		Joins("LEFT JOIN certificate_tasks ON certificate_tasks.order_id = certificate_orders.id").
+		Where("certificate_orders.student_mdm_id = ?", studentID).
+		Order("certificate_orders.created_at DESC, certificate_orders.id DESC").Find(&out).Error
 	return out, err
 }
 
