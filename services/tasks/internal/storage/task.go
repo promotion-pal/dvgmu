@@ -154,6 +154,7 @@ func (s *TaskStorage) GetHistoryMine(ctx context.Context, authorID, taskUUID str
 	err := s.myTasksQuery(ctx, authorID).
 		Select(`events.id AS event_id, events.kind, events.created_at,
 			CASE WHEN events.kind IN ('result_returned', 'result_disputed') THEN events.data->>'reason' END AS reason,
+			CASE WHEN events.kind IN ('registered', 'stage_advanced') THEN events.data->>'stage_name' END AS stage_name,
 			CASE WHEN events.kind = 'registered' THEN events.data->>'registered_by' END AS registered_by,
 			CASE WHEN events.kind = 'registered' THEN events.data->>'channel' END AS intake_channel,
 			CASE WHEN events.kind = 'registered' THEN (events.data->>'received_at')::timestamptz END AS received_at`).
@@ -354,16 +355,15 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			return err
 		}
 		var routeVersion int64
-		var entryCode string
+		var entry models.WorkflowStage
 		if len(config.Stages) > 0 {
 			if err := snapshotWorkflowClarificationStatuses(tx, &config); err != nil {
 				return err
 			}
-			entry, err := workflowEntry(config.Stages, task.ExtraFields)
+			entry, err = workflowEntry(config.Stages, task.ExtraFields)
 			if err != nil {
 				return err
 			}
-			entryCode = entry.Code
 			if err := lockWorkflowStageDestination(tx, entry); err != nil {
 				return err
 			}
@@ -400,14 +400,14 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			return err
 		}
 		if len(config.Stages) > 0 {
-			instance := models.TaskWorkflow{TaskID: task.ID, WorkflowVersion: config.Version, StageCode: entryCode, Stages: config.Stages}
+			instance := models.TaskWorkflow{TaskID: task.ID, WorkflowVersion: config.Version, StageCode: entry.Code, Stages: config.Stages}
 			if err := tx.Create(&instance).Error; err != nil {
 				return err
 			}
 		} else if err := snapshotTaskHandoffs(tx, task.ID, serviceID, settings.InitialStatusID); err != nil {
 			return err
 		}
-		if err := recordTaskRegistration(tx, task, routeVersion, intake); err != nil {
+		if err := recordTaskRegistration(tx, task, routeVersion, entry.Name, intake); err != nil {
 			return err
 		}
 		if err := registrationStatus(tx, &task); err != nil {
@@ -478,7 +478,7 @@ func claimTaskRegistrationKey(tx *gorm.DB, key models.TaskRegistrationKey) (*mod
 	return &task, nil
 }
 
-func recordTaskRegistration(tx *gorm.DB, task models.Task, routeVersion int64, intake *models.TaskIntake) error {
+func recordTaskRegistration(tx *gorm.DB, task models.Task, routeVersion int64, stageName string, intake *models.TaskIntake) error {
 	data, err := json.Marshal(struct {
 		Outcome      models.RouteOutcome `json:"outcome"`
 		QueueID      *string             `json:"queue_id,omitempty"`
@@ -487,13 +487,16 @@ func recordTaskRegistration(tx *gorm.DB, task models.Task, routeVersion int64, i
 	if err != nil {
 		return err
 	}
-	registration := models.TaskEvent{TaskID: task.ID, Kind: "registered", ActorID: &task.AuthorID, Data: "{}", CreatedAt: task.CreatedAt}
+	publicData, err := json.Marshal(struct {
+		*models.TaskIntake
+		StageName string `json:"stage_name,omitempty"`
+	}{TaskIntake: intake, StageName: stageName})
+	if err != nil {
+		return err
+	}
+	registration := models.TaskEvent{TaskID: task.ID, Kind: "registered", ActorID: &task.AuthorID, Data: string(publicData), CreatedAt: task.CreatedAt}
 	if intake != nil {
-		intakeData, err := json.Marshal(intake)
-		if err != nil {
-			return err
-		}
-		registration.ActorID, registration.Data = &intake.RegisteredBy, string(intakeData)
+		registration.ActorID = &intake.RegisteredBy
 	}
 	events := []models.TaskEvent{
 		registration,

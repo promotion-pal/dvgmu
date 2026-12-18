@@ -152,6 +152,7 @@ function HistoryEvents({ events }: { events: MyTaskHistoryEvent[] }) {
         <li key={index} className="space-y-0.5 text-sm wrap-anywhere">
           <p className="font-medium">{historyLabels.get(event.kind) ?? "Событие заявки"}</p>
           <p className="text-muted-foreground"><TaskTime value={event.createdAt} /></p>
+          {event.stageName && <p>Этап · {event.stageName}</p>}
           {event.reason && <p className="whitespace-pre-wrap">Причина · {event.reason}</p>}
           {event.intake && (
             <>

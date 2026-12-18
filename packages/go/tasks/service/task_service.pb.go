@@ -1134,6 +1134,7 @@ type MyTaskHistoryEvent struct {
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	Reason        *string                `protobuf:"bytes,3,opt,name=reason,proto3,oneof" json:"reason,omitempty"`
 	Intake        *TaskIntake            `protobuf:"bytes,4,opt,name=intake,proto3" json:"intake,omitempty"`
+	StageName     *string                `protobuf:"bytes,5,opt,name=stage_name,json=stageName,proto3,oneof" json:"stage_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1194,6 +1195,13 @@ func (x *MyTaskHistoryEvent) GetIntake() *TaskIntake {
 		return x.Intake
 	}
 	return nil
+}
+
+func (x *MyTaskHistoryEvent) GetStageName() string {
+	if x != nil && x.StageName != nil {
+		return *x.StageName
+	}
+	return ""
 }
 
 type GetMyTaskHistoryResponse struct {
@@ -6244,14 +6252,17 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\x0fcan_rate_result\x18\b \x01(\bR\rcanRateResultB\x10\n" +
 	"\x0e_result_rating\"-\n" +
 	"\x17GetMyTaskHistoryRequest\x12\x12\n" +
-	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\xbe\x01\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\xf1\x01\n" +
 	"\x12MyTaskHistoryEvent\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x129\n" +
 	"\n" +
 	"created_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x1b\n" +
 	"\x06reason\x18\x03 \x01(\tH\x00R\x06reason\x88\x01\x01\x121\n" +
-	"\x06intake\x18\x04 \x01(\v2\x19.tasks.service.TaskIntakeR\x06intakeB\t\n" +
-	"\a_reason\"U\n" +
+	"\x06intake\x18\x04 \x01(\v2\x19.tasks.service.TaskIntakeR\x06intake\x12\"\n" +
+	"\n" +
+	"stage_name\x18\x05 \x01(\tH\x01R\tstageName\x88\x01\x01B\t\n" +
+	"\a_reasonB\r\n" +
+	"\v_stage_name\"U\n" +
 	"\x18GetMyTaskHistoryResponse\x129\n" +
 	"\x06events\x18\x01 \x03(\v2!.tasks.service.MyTaskHistoryEventR\x06events\"\xa0\x01\n" +
 	"\x10QueueTasksCursor\x129\n" +

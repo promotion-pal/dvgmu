@@ -173,7 +173,7 @@ func (c *TaskController) GetMyTaskHistory(ctx context.Context, req *connect.Requ
 	response := &api.GetMyTaskHistoryResponse{Events: make([]*api.MyTaskHistoryEvent, 0, len(events))}
 	for _, event := range events {
 		item := &api.MyTaskHistoryEvent{
-			Kind: event.Kind, Reason: event.Reason, CreatedAt: timestamppb.New(event.CreatedAt),
+			Kind: event.Kind, Reason: event.Reason, StageName: event.StageName, CreatedAt: timestamppb.New(event.CreatedAt),
 		}
 		if event.RegisteredBy != nil && event.IntakeChannel != nil && event.ReceivedAt != nil {
 			item.Intake = &api.TaskIntake{RegisteredBy: *event.RegisteredBy, Channel: *event.IntakeChannel, ReceivedAt: timestamppb.New(*event.ReceivedAt)}
