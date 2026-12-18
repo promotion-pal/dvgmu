@@ -23,6 +23,7 @@ const (
 
 type WorkflowAction struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
+	ResultText      string                 `protobuf:"bytes,9,opt,name=result_text,json=resultText,proto3" json:"result_text,omitempty"`
 	Code            string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
 	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	RequiresComment bool                   `protobuf:"varint,3,opt,name=requires_comment,json=requiresComment,proto3" json:"requires_comment,omitempty"`
@@ -66,6 +67,13 @@ func (x *WorkflowAction) ProtoReflect() protoreflect.Message {
 // Deprecated: Use WorkflowAction.ProtoReflect.Descriptor instead.
 func (*WorkflowAction) Descriptor() ([]byte, []int) {
 	return file_tasks_service_service_routes_service_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *WorkflowAction) GetResultText() string {
+	if x != nil {
+		return x.ResultText
+	}
+	return ""
 }
 
 func (x *WorkflowAction) GetCode() string {
@@ -851,8 +859,10 @@ var File_tasks_service_service_routes_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_service_routes_service_proto_rawDesc = "" +
 	"\n" +
-	"*tasks/service/service_routes_service.proto\x12\rtasks.service\"\x8b\x03\n" +
-	"\x0eWorkflowAction\x12\x12\n" +
+	"*tasks/service/service_routes_service.proto\x12\rtasks.service\"\xac\x03\n" +
+	"\x0eWorkflowAction\x12\x1f\n" +
+	"\vresult_text\x18\t \x01(\tR\n" +
+	"resultText\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12)\n" +
 	"\x10requires_comment\x18\x03 \x01(\bR\x0frequiresComment\x12(\n" +

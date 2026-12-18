@@ -186,6 +186,7 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
             function transition(value: Transition) {
               change(a => {
                 a.transition = value;
+                if (value.case !== "closeStatusId") a.resultText = "";
                 if (value.case === "clarificationStatusId" || value.case === "requestClarification") a.requiresComment = true;
               });
             }
@@ -210,6 +211,13 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
                   <option value="fieldTransition">Переход по полю формы</option>
                 </select></label>
                 {t.case === "nextStageCode" && destination("Следующий этап", t.value, value => transition({ case: "nextStageCode", value }))}
+                {t.case === "closeStatusId" && (
+                  <label>Результат для заявителя
+                    <Input value={action.resultText} maxLength={150} placeholder="Пропуск согласован"
+                      onChange={e => change(a => a.resultText = e.target.value)} />
+                    <span className="text-muted-foreground">Если сотрудник оставит комментарий, заявитель увидит его. Без комментария и текста результата отобразится название действия.</span>
+                  </label>
+                )}
                 {(t.case === "closeStatusId" || t.case === "clarificationStatusId") &&
                   <label>{question ? "Статус ожидания" : "Итоговый статус"}
                     <select className={selectClass} required value={String(t.value)} onChange={e => transition({ ...t, value: BigInt(e.target.value) })}>

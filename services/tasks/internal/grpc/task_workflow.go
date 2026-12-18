@@ -17,7 +17,7 @@ func (c *TaskController) GetTaskWorkflowActions(ctx context.Context, req *connec
 	if err != nil {
 		return nil, c.taskReadError(err, "loading workflow actions failed")
 	}
-	response := &api.GetTaskWorkflowActionsResponse{Version: actions.Version, StageCode: actions.StageCode}
+	response := &api.GetTaskWorkflowActionsResponse{Version: actions.Version, StageCode: actions.StageCode, StageName: actions.StageName}
 	for _, action := range actions.Actions {
 		response.Actions = append(response.Actions, &api.TaskWorkflowActionOption{
 			Code: action.Code, Name: action.Name, RequiresComment: action.RequiresComment,
@@ -35,7 +35,7 @@ func (c *TaskController) ExecuteTaskWorkflowAction(ctx context.Context, req *con
 	if err != nil {
 		return nil, c.taskReadError(err, "executing workflow action failed")
 	}
-	response := &api.ExecuteTaskWorkflowActionResponse{Version: result.Version, StageCode: result.StageCode, StatusId: result.StatusID}
+	response := &api.ExecuteTaskWorkflowActionResponse{Version: result.Version, StageCode: result.StageCode, StageName: result.StageName, StatusId: result.StatusID}
 	if result.CompletedAt != nil {
 		response.CompletedAt = timestamppb.New(*result.CompletedAt)
 	}

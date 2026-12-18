@@ -62,6 +62,7 @@ message GetTaskWorkflowActionsResponse {
   int64 version = 1;
   string stage_code = 2;
   repeated TaskWorkflowActionOption actions = 3;
+  string stage_name = 4;
 }
 
 message ExecuteTaskWorkflowActionRequest {
@@ -72,6 +73,7 @@ message ExecuteTaskWorkflowActionRequest {
 }
 
 message ExecuteTaskWorkflowActionResponse {
+  string stage_name = 5;
   int64 version = 1;
   string stage_code = 2;
   int64 status_id = 3;

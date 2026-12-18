@@ -10,6 +10,7 @@ service ServiceRoutesService {
 }
 
 message WorkflowAction {
+  string result_text = 9;
   string code = 1;
   string name = 2;
   bool requires_comment = 3;

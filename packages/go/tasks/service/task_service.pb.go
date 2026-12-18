@@ -234,6 +234,7 @@ type GetTaskWorkflowActionsResponse struct {
 	Version       int64                       `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
 	StageCode     string                      `protobuf:"bytes,2,opt,name=stage_code,json=stageCode,proto3" json:"stage_code,omitempty"`
 	Actions       []*TaskWorkflowActionOption `protobuf:"bytes,3,rep,name=actions,proto3" json:"actions,omitempty"`
+	StageName     string                      `protobuf:"bytes,4,opt,name=stage_name,json=stageName,proto3" json:"stage_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -287,6 +288,13 @@ func (x *GetTaskWorkflowActionsResponse) GetActions() []*TaskWorkflowActionOptio
 		return x.Actions
 	}
 	return nil
+}
+
+func (x *GetTaskWorkflowActionsResponse) GetStageName() string {
+	if x != nil {
+		return x.StageName
+	}
+	return ""
 }
 
 type ExecuteTaskWorkflowActionRequest struct {
@@ -359,6 +367,7 @@ func (x *ExecuteTaskWorkflowActionRequest) GetComment() string {
 
 type ExecuteTaskWorkflowActionResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	StageName     string                 `protobuf:"bytes,5,opt,name=stage_name,json=stageName,proto3" json:"stage_name,omitempty"`
 	Version       int64                  `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
 	StageCode     string                 `protobuf:"bytes,2,opt,name=stage_code,json=stageCode,proto3" json:"stage_code,omitempty"`
 	StatusId      int64                  `protobuf:"varint,3,opt,name=status_id,json=statusId,proto3" json:"status_id,omitempty"`
@@ -395,6 +404,13 @@ func (x *ExecuteTaskWorkflowActionResponse) ProtoReflect() protoreflect.Message 
 // Deprecated: Use ExecuteTaskWorkflowActionResponse.ProtoReflect.Descriptor instead.
 func (*ExecuteTaskWorkflowActionResponse) Descriptor() ([]byte, []int) {
 	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ExecuteTaskWorkflowActionResponse) GetStageName() string {
+	if x != nil {
+		return x.StageName
+	}
+	return ""
 }
 
 func (x *ExecuteTaskWorkflowActionResponse) GetVersion() int64 {
@@ -6134,19 +6150,23 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\x18TaskWorkflowActionOption\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12)\n" +
-	"\x10requires_comment\x18\x03 \x01(\bR\x0frequiresComment\"\x9c\x01\n" +
+	"\x10requires_comment\x18\x03 \x01(\bR\x0frequiresComment\"\xbb\x01\n" +
 	"\x1eGetTaskWorkflowActionsResponse\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\x03R\aversion\x12\x1d\n" +
 	"\n" +
 	"stage_code\x18\x02 \x01(\tR\tstageCode\x12A\n" +
-	"\aactions\x18\x03 \x03(\v2'.tasks.service.TaskWorkflowActionOptionR\aactions\"\x9c\x01\n" +
+	"\aactions\x18\x03 \x03(\v2'.tasks.service.TaskWorkflowActionOptionR\aactions\x12\x1d\n" +
+	"\n" +
+	"stage_name\x18\x04 \x01(\tR\tstageName\"\x9c\x01\n" +
 	" ExecuteTaskWorkflowActionRequest\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12)\n" +
 	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\x12\x1f\n" +
 	"\vaction_code\x18\x03 \x01(\tR\n" +
 	"actionCode\x12\x18\n" +
-	"\acomment\x18\x04 \x01(\tR\acomment\"\xb8\x01\n" +
-	"!ExecuteTaskWorkflowActionResponse\x12\x18\n" +
+	"\acomment\x18\x04 \x01(\tR\acomment\"\xd7\x01\n" +
+	"!ExecuteTaskWorkflowActionResponse\x12\x1d\n" +
+	"\n" +
+	"stage_name\x18\x05 \x01(\tR\tstageName\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\x03R\aversion\x12\x1d\n" +
 	"\n" +
 	"stage_code\x18\x02 \x01(\tR\tstageCode\x12\x1b\n" +

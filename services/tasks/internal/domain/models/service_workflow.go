@@ -1,6 +1,7 @@
 package models
 
 type WorkflowAction struct {
+	ResultText            string                   `json:"result_text,omitempty"`
 	Code                  string                   `json:"code"`
 	Name                  string                   `json:"name"`
 	RequiresComment       bool                     `json:"requires_comment"`

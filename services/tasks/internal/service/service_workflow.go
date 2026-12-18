@@ -74,6 +74,9 @@ func validateWorkflowStages(stages []models.WorkflowStage) error {
 		}
 		actionCodes := make(map[string]bool, len(stage.Actions))
 		for _, action := range stage.Actions {
+			if action.ResultText != "" && (action.CloseStatusID <= 0 || !validCatalogName(strings.TrimSpace(action.ResultText))) {
+				return fmt.Errorf("%w: invalid closing result text", ErrInvalidServiceWorkflow)
+			}
 			if !catalogCodePattern.MatchString(action.Code) || !validCatalogName(strings.TrimSpace(action.Name)) {
 				return fmt.Errorf("%w: action %q in stage %q requires a valid code and name", ErrInvalidServiceWorkflow, action.Code, stage.Code)
 			}

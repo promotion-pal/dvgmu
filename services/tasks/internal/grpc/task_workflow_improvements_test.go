@@ -65,7 +65,7 @@ func TestVisitorWorkflow(t *testing.T) {
 	_, e = service.NewServiceRoutesService(storage.NewServiceRoutesStorage(db)).UpdateWorkflow(ctx, id, 0, workflowStageModels(workflowStageMessages([]models.WorkflowStage{
 		{Code: "host", ExecutorUUIDs: []string{host}, EntryByField: &models.WorkflowFieldTransition{FieldCode: "department", NextStageByValue: map[string]string{"a": "host", "b": "alternate"}}, Name: "Принимающая сторона", QueueCode: "host", StatusID: first, Actions: []models.WorkflowAction{{Code: "confirm", Name: "Подтвердить", NextStageCode: "security"}, reject}},
 		{Code: "alternate", Name: "Другой отдел", QueueCode: "alternate", StatusID: first, Actions: []models.WorkflowAction{{Code: "confirm", Name: "Подтвердить", NextStageCode: "security"}, reject}},
-		{Code: "security", ExecutorGroupIDs: []int64{7}, Name: "Безопасность", QueueCode: "security", StatusID: second, Actions: []models.WorkflowAction{{Code: "approve", Name: "Согласовать", CloseStatusID: approved}, reject}},
+		{Code: "security", ExecutorGroupIDs: []int64{7}, Name: "Безопасность", QueueCode: "security", StatusID: second, Actions: []models.WorkflowAction{{Code: "approve", Name: "Согласовать", ResultText: "Пропуск согласован", CloseStatusID: approved}, reject}},
 	})))
 	must(e)
 	_, e = storage.NewServiceFormStorage(db).Replace(ctx, id, cfg.Form.Version, "{}")
@@ -114,8 +114,16 @@ func TestVisitorWorkflow(t *testing.T) {
 			t.Fatal("ineligible assignee")
 		}
 		must(assign(u, host, 1))
+		available, err := svc.GetWorkflowActions(ctx, host, u)
+		must(err)
+		if available.StageName != "Принимающая сторона" {
+			t.Fatal(available.StageName)
+		}
 		act := func(user, action, comment string, v int64) error {
-			_, e := svc.ExecuteWorkflowAction(ctx, user, u, action, comment, v)
+			result, e := svc.ExecuteWorkflowAction(ctx, user, u, action, comment, v)
+			if e == nil && action == "confirm" && result.StageName != "Безопасность" {
+				t.Fatal(result.StageName)
+			}
 			return e
 		}
 		if act(host, "approve", "", 2) == nil || act(guard, "approve", "", 2) == nil || act(host, "reject", "", 2) == nil {
@@ -193,6 +201,9 @@ func TestVisitorWorkflow(t *testing.T) {
 		want := rejected
 		if scenario == "approve" {
 			want = approved
+			if *mine.Result != "Пропуск согласован" {
+				t.Fatal(*mine.Result)
+			}
 		}
 		if mine.StatusID != want {
 			t.Fatal(scenario, mine.StatusName, *mine.Result)

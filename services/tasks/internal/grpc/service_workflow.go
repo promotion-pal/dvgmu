@@ -46,6 +46,7 @@ func workflowStageModels(messages []*api.WorkflowStage) []models.WorkflowStage {
 			waitingStatusID := action.GetClarificationStatusId()
 			model := models.WorkflowAction{
 				Code: strings.TrimSpace(action.GetCode()), Name: strings.TrimSpace(action.GetName()),
+				ResultText:           strings.TrimSpace(action.GetResultText()),
 				RequiresComment:      action.GetRequiresComment() || clarification || waitingStatusID != 0,
 				RequestClarification: clarification, ClarificationStatusID: waitingStatusID,
 				NextStageCode: strings.TrimSpace(action.GetNextStageCode()), CloseStatusID: action.GetCloseStatusId(),
@@ -70,7 +71,7 @@ func workflowStageMessages(stages []models.WorkflowStage) []*api.WorkflowStage {
 			message.EntryByField = &api.WorkflowFieldTransition{FieldCode: b.FieldCode, NextStageByValue: b.NextStageByValue}
 		}
 		for _, action := range stage.Actions {
-			entry := &api.WorkflowAction{Code: action.Code, Name: action.Name, RequiresComment: action.RequiresComment}
+			entry := &api.WorkflowAction{ResultText: action.ResultText, Code: action.Code, Name: action.Name, RequiresComment: action.RequiresComment}
 			switch {
 			case action.NextStageCode != "":
 				entry.Transition = &api.WorkflowAction_NextStageCode{NextStageCode: action.NextStageCode}
