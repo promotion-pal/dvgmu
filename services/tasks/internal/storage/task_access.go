@@ -11,7 +11,7 @@ import (
 const assignedExecutor = `(tasks.assignee_uuid = ? AND EXISTS (
  SELECT 1 FROM effective_direction_access executor
  WHERE executor.direction_id = tasks.direction_id
- AND executor.user_uuid = tasks.assignee_uuid AND executor.role = 'executor'
+ AND executor.user_uuid = tasks.assignee_uuid AND executor.role = 'executor' AND task_stage_allows(tasks.id,tasks.assignee_uuid)
 ))`
 
 type TaskAccess struct {
@@ -44,4 +44,10 @@ func dispatchable(query *gorm.DB, actor string) *gorm.DB {
 
 func dispatchSummary(item models.TaskListItem) models.TaskListItem {
 	return models.TaskListItem{Confidential: true, UUID: item.UUID, Number: item.Number, Title: confidentialTitle, CreatedAt: item.CreatedAt}
+}
+
+func stageAllows(tx *gorm.DB, taskID int64, user string) (bool, error) {
+	var allowed bool
+	err := tx.Raw("SELECT task_stage_allows(?,?::uuid)", taskID, user).Scan(&allowed).Error
+	return allowed, err
 }

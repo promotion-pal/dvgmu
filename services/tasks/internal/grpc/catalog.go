@@ -171,6 +171,8 @@ func (c *CatalogController) rpcError(err error) error {
 	case errors.Is(err, service.ErrFacilitiesUnavailable):
 		c.log.Warn("facilities catalog request failed", "error", err)
 		return connect.NewError(connect.CodeUnavailable, service.ErrFacilitiesUnavailable)
+	case errors.Is(err, storage.ErrServiceWorkflowFormReference):
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("Поле или вариант используется в маршруте. Сначала измените переходы в настройках этапов."))
 	case errors.Is(err, service.ErrInvalidService), errors.Is(err, service.ErrInvalidServiceForm),
 		errors.Is(err, service.ErrInvalidServiceRoutes), errors.Is(err, service.ErrInvalidServiceSettings):
 		return connect.NewError(connect.CodeInvalidArgument, err)

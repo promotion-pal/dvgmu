@@ -92,6 +92,21 @@ func validateFormFields(fields []*entity.FormField) error {
 			return fmt.Errorf("field %q: %w", field.Code, err)
 		}
 	}
+	for _, f := range fields {
+		if f.AfterTimeField == "" {
+			continue
+		}
+		valid := false
+		for _, start := range fields {
+			if start.Code == f.AfterTimeField && start.AfterTimeField == "" && start.Type == entity.FormFieldType_FORM_FIELD_TYPE_TIME {
+				valid = true
+				break
+			}
+		}
+		if !valid || f.Type != entity.FormFieldType_FORM_FIELD_TYPE_TIME {
+			return fmt.Errorf("field %q: выберите время начала интервала", f.Code)
+		}
+	}
 	return nil
 }
 
@@ -116,7 +131,7 @@ func validateFieldSettings(field *entity.FormField) error {
 				return errors.New("number bounds must be finite and min must not exceed max")
 			}
 		}
-	case entity.FormFieldType_FORM_FIELD_TYPE_DATE, entity.FormFieldType_FORM_FIELD_TYPE_BOOLEAN:
+	case entity.FormFieldType_FORM_FIELD_TYPE_TIME, entity.FormFieldType_FORM_FIELD_TYPE_DATE, entity.FormFieldType_FORM_FIELD_TYPE_BOOLEAN:
 		if field.Settings != nil {
 			return errors.New("this field type has no settings")
 		}

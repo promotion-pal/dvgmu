@@ -59,9 +59,23 @@ func (s *ServiceRoutesStorage) ReplaceWorkflow(ctx context.Context, workflow mod
 	})
 }
 
+func checkEntryAfterFormChange(tx *gorm.DB, id int64) error {
+	workflow, err := readServiceWorkflow(tx, id)
+	if err != nil {
+		return err
+	}
+	if len(workflow.Stages) == 0 || workflow.Stages[0].EntryByField == nil {
+		return nil
+	}
+	return checkWorkflowFormReferences(tx, workflow)
+}
+
 func checkWorkflowFormReferences(tx *gorm.DB, workflow models.ServiceWorkflow) error {
 	var branches []*models.WorkflowFieldTransition
 	for _, stage := range workflow.Stages {
+		if stage.EntryByField != nil {
+			branches = append(branches, stage.EntryByField)
+		}
 		for _, action := range stage.Actions {
 			if action.FieldTransition != nil {
 				branches = append(branches, action.FieldTransition)
@@ -87,6 +101,9 @@ func checkWorkflowFormReferences(tx *gorm.DB, workflow models.ServiceWorkflow) e
 				options[option.GetCode()] = true
 			}
 			choices[field.GetCode()] = options
+			if b := workflow.Stages[0].EntryByField; b != nil && b.FieldCode == field.Code && (!field.GetRequired() || len(options) != len(b.NextStageByValue)) {
+				return fmt.Errorf("%w: entry field must be required and cover every option", ErrServiceWorkflowFormReference)
+			}
 		}
 	}
 	for _, branch := range branches {

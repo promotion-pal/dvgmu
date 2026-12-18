@@ -12,10 +12,13 @@ enum FormFieldType {
   FORM_FIELD_TYPE_SINGLE_CHOICE = 6;
   FORM_FIELD_TYPE_MULTIPLE_CHOICE = 7;
   FORM_FIELD_TYPE_ATTACHMENT = 8;
+  FORM_FIELD_TYPE_TIME = 9;
 }
 
 message FormField {
   string code = 1;
+  // For a same-day end time, require a strictly earlier start time.
+  string after_time_field = 10;
   string name = 2;
   FormFieldType type = 3;
   optional bool required = 4;

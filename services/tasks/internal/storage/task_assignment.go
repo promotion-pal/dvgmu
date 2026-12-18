@@ -27,6 +27,7 @@ func (s *TaskStorage) ListAssignmentRoster(ctx context.Context, taskUUID, actorI
 			return err
 		}
 		query := tx.Table("effective_direction_access").Where("direction_id = ? AND role = ?", *task.DirectionID, models.DirectionExecutor)
+		query = query.Where("task_stage_allows(?, user_uuid)", task.ID)
 		if task.Confidential {
 			query = query.Where("user_uuid <> ?", actorID)
 			if task.AssigneeUUID != nil {
@@ -69,6 +70,11 @@ func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID 
 				return ErrAssigneeIneligible
 			}
 			return err
+		}
+		if ok, err := stageAllows(tx, current.ID, assigneeID); err != nil {
+			return err
+		} else if !ok {
+			return ErrAssigneeIneligible
 		}
 		if err := requireActiveUser(ctx, assigneeID); err != nil {
 			return err

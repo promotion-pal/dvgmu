@@ -124,7 +124,7 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
         : <CommonError title={actions ? "Версия заявки изменилась" : "Не удалось получить действия"} onRetry={retry} />)}
       {task && !task.completedAt && current && actions.stageCode && (
         <section className={dictionaryCard + " space-y-3"}>
-          <h2 className="text-lg font-semibold">Этап · {actions.stageCode}</h2>
+          <h2 className="text-lg font-semibold">{actions.stageName ? "Этап · " + actions.stageName : "Текущий этап"}</h2>
           {!actions.actions.length && <p>Сейчас нет доступных действий.</p>}
           <div className="flex flex-wrap gap-2">
             {actions.actions.map(item => <Button key={item.code} disabled={pending}
@@ -138,7 +138,7 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
             void run(async () => {
               const result = await taskClient.executeTaskWorkflowAction(request, taskCallOptions);
               leave = !!result.completedAt || result.stageCode !== actions.stageCode;
-              toast.success(result.completedAt ? "Заявка закрыта" : leave ? "Заявка передана на этап " + result.stageCode : "Действие выполнено");
+              toast.success(result.completedAt ? "Заявка закрыта" : leave ? (result.stageName ? "Заявка передана на этап «" + result.stageName + "»" : "Заявка передана на следующий этап") : "Действие выполнено");
             }, "Не удалось подтвердить действие. Проверьте заявку или повторите запрос.",
               () => leave ? navigate({ pathname: ROUTE.ASSIGNED_TASKS, search }, { replace: true }) : retry());
           }}>

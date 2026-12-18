@@ -62,6 +62,7 @@ message GetTaskWorkflowActionsResponse {
   int64 version = 1;
   string stage_code = 2;
   repeated TaskWorkflowActionOption actions = 3;
+  string stage_name = 4;
 }
 
 message ExecuteTaskWorkflowActionRequest {
@@ -72,6 +73,7 @@ message ExecuteTaskWorkflowActionRequest {
 }
 
 message ExecuteTaskWorkflowActionResponse {
+  string stage_name = 5;
   int64 version = 1;
   string stage_code = 2;
   int64 status_id = 3;
@@ -712,11 +714,13 @@ message GetMyTaskAccessResponse {
 }
 
 message PreviewTaskRecipientRequest {
+  map<string, string> choices = 3;
   int64 service_id = 1;
   string applicant_uuid = 2;
 }
 
 message PreviewTaskRecipientResponse {
+  bool waiting_for_choice = 3;
   string queue_code = 1;
   string queue_name = 2;
 }

@@ -26,6 +26,7 @@ const fieldTypes = [
   [FormFieldType.LONG_TEXT, "Текст"],
   [FormFieldType.NUMBER, "Число"],
   [FormFieldType.DATE, "Дата"],
+  [FormFieldType.TIME, "Время"],
   [FormFieldType.BOOLEAN, "Да / нет"],
   [FormFieldType.SINGLE_CHOICE, "Список значений"],
   [FormFieldType.MULTIPLE_CHOICE, "Список с множественным выбором"],
@@ -64,7 +65,7 @@ export function ServiceFormFields({
         <p className="text-sm text-muted-foreground">Дополнительных полей пока нет.</p>
       )}
       {fields.map((field, index) => (
-        <FieldEditor
+        <FieldEditor fields={fields}
           key={field.code}
           field={field}
           index={index}
@@ -83,11 +84,13 @@ export function ServiceFormFields({
 }
 
 function FieldEditor({
+  fields,
   field,
   index,
   onChange,
   onRemove,
 }: {
+  fields: FormField[];
   field: FormField;
   index: number;
   onChange: (field: FormField) => void;
@@ -116,7 +119,7 @@ function FieldEditor({
         value: create(FormAttachmentSettingsSchema, { maxFiles: 1 }),
       };
     }
-    onChange({ ...field, type, settings: nextSettings });
+    onChange({ ...field, type, afterTimeField: "", settings: nextSettings });
   }
 
   return (
@@ -146,6 +149,17 @@ function FieldEditor({
           </select>
         </label>
       </div>
+      {field.type === FormFieldType.TIME && (
+        <label className={labelClass}>Начало интервала
+          <select className={selectClass} value={field.afterTimeField}
+            onChange={e => onChange({ ...field, afterTimeField: e.target.value })}>
+            <option value="">Отдельное время</option>
+            {fields.filter(f => f !== field && f.type === FormFieldType.TIME && !f.afterTimeField)
+              .map(f => <option key={f.code} value={f.code}>{f.name || f.code}</option>)}
+          </select>
+          {field.afterTimeField && <span>Окончание должно быть позже начала в тот же день.</span>}
+        </label>
+      )}
       {settings.case === "choice" && (
         <ChoiceEditor
           options={settings.value.options}

@@ -294,9 +294,9 @@ func (s *TaskService) Access(ctx context.Context, actor string) (storage.TaskAcc
 	return s.storage.Access(ctx, actor)
 }
 
-func (s *TaskService) PreviewRecipient(ctx context.Context, id int64, department string) (models.Queue, error) {
+func (s *TaskService) PreviewRecipient(ctx context.Context, id int64, department string, choices map[string]string) (models.Queue, error) {
 	if id <= 0 {
 		return models.Queue{}, ErrInvalidTask
 	}
-	return s.storage.PreviewRecipient(ctx, id, department)
+	return s.storage.PreviewRecipient(ctx, id, department, choices)
 }

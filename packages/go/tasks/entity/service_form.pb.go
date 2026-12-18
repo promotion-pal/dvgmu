@@ -33,6 +33,7 @@ const (
 	FormFieldType_FORM_FIELD_TYPE_SINGLE_CHOICE   FormFieldType = 6
 	FormFieldType_FORM_FIELD_TYPE_MULTIPLE_CHOICE FormFieldType = 7
 	FormFieldType_FORM_FIELD_TYPE_ATTACHMENT      FormFieldType = 8
+	FormFieldType_FORM_FIELD_TYPE_TIME            FormFieldType = 9
 )
 
 // Enum value maps for FormFieldType.
@@ -47,6 +48,7 @@ var (
 		6: "FORM_FIELD_TYPE_SINGLE_CHOICE",
 		7: "FORM_FIELD_TYPE_MULTIPLE_CHOICE",
 		8: "FORM_FIELD_TYPE_ATTACHMENT",
+		9: "FORM_FIELD_TYPE_TIME",
 	}
 	FormFieldType_value = map[string]int32{
 		"FORM_FIELD_TYPE_UNSPECIFIED":     0,
@@ -58,6 +60,7 @@ var (
 		"FORM_FIELD_TYPE_SINGLE_CHOICE":   6,
 		"FORM_FIELD_TYPE_MULTIPLE_CHOICE": 7,
 		"FORM_FIELD_TYPE_ATTACHMENT":      8,
+		"FORM_FIELD_TYPE_TIME":            9,
 	}
 )
 
@@ -89,12 +92,14 @@ func (FormFieldType) EnumDescriptor() ([]byte, []int) {
 }
 
 type FormField struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	Code      string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
-	Name      string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Type      FormFieldType          `protobuf:"varint,3,opt,name=type,proto3,enum=tasks.entity.FormFieldType" json:"type,omitempty"`
-	Required  *bool                  `protobuf:"varint,4,opt,name=required,proto3,oneof" json:"required,omitempty"`
-	SortOrder int32                  `protobuf:"varint,5,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Code  string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	// For a same-day end time, require a strictly earlier start time.
+	AfterTimeField string        `protobuf:"bytes,10,opt,name=after_time_field,json=afterTimeField,proto3" json:"after_time_field,omitempty"`
+	Name           string        `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Type           FormFieldType `protobuf:"varint,3,opt,name=type,proto3,enum=tasks.entity.FormFieldType" json:"type,omitempty"`
+	Required       *bool         `protobuf:"varint,4,opt,name=required,proto3,oneof" json:"required,omitempty"`
+	SortOrder      int32         `protobuf:"varint,5,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
 	// Types that are valid to be assigned to Settings:
 	//
 	//	*FormField_Text
@@ -139,6 +144,13 @@ func (*FormField) Descriptor() ([]byte, []int) {
 func (x *FormField) GetCode() string {
 	if x != nil {
 		return x.Code
+	}
+	return ""
+}
+
+func (x *FormField) GetAfterTimeField() string {
+	if x != nil {
+		return x.AfterTimeField
 	}
 	return ""
 }
@@ -542,9 +554,11 @@ var File_tasks_entity_service_form_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_service_form_proto_rawDesc = "" +
 	"\n" +
-	"\x1ftasks/entity/service_form.proto\x12\ftasks.entity\"\xb3\x03\n" +
+	"\x1ftasks/entity/service_form.proto\x12\ftasks.entity\"\xdd\x03\n" +
 	"\tFormField\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12(\n" +
+	"\x10after_time_field\x18\n" +
+	" \x01(\tR\x0eafterTimeField\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12/\n" +
 	"\x04type\x18\x03 \x01(\x0e2\x1b.tasks.entity.FormFieldTypeR\x04type\x12\x1f\n" +
 	"\brequired\x18\x04 \x01(\bH\x01R\brequired\x88\x01\x01\x12\x1d\n" +
@@ -577,7 +591,7 @@ const file_tasks_entity_service_form_proto_rawDesc = "" +
 	"\tmax_files\x18\x02 \x01(\x05R\bmaxFiles\x12-\n" +
 	"\x13max_file_size_bytes\x18\x03 \x01(\x03R\x10maxFileSizeBytes\"D\n" +
 	"\x11ServiceFormSchema\x12/\n" +
-	"\x06fields\x18\x01 \x03(\v2\x17.tasks.entity.FormFieldR\x06fields*\xaa\x02\n" +
+	"\x06fields\x18\x01 \x03(\v2\x17.tasks.entity.FormFieldR\x06fields*\xc4\x02\n" +
 	"\rFormFieldType\x12\x1f\n" +
 	"\x1bFORM_FIELD_TYPE_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aFORM_FIELD_TYPE_SHORT_TEXT\x10\x01\x12\x1d\n" +
@@ -587,7 +601,8 @@ const file_tasks_entity_service_form_proto_rawDesc = "" +
 	"\x17FORM_FIELD_TYPE_BOOLEAN\x10\x05\x12!\n" +
 	"\x1dFORM_FIELD_TYPE_SINGLE_CHOICE\x10\x06\x12#\n" +
 	"\x1fFORM_FIELD_TYPE_MULTIPLE_CHOICE\x10\a\x12\x1e\n" +
-	"\x1aFORM_FIELD_TYPE_ATTACHMENT\x10\bB\x92\x01\n" +
+	"\x1aFORM_FIELD_TYPE_ATTACHMENT\x10\b\x12\x18\n" +
+	"\x14FORM_FIELD_TYPE_TIME\x10\tB\x92\x01\n" +
 	"\x10com.tasks.entityB\x10ServiceFormProtoP\x01Z\x1bfesmu/contract/tasks/entity\xa2\x02\x03TEX\xaa\x02\fTasks.Entity\xca\x02\fTasks\\Entity\xe2\x02\x18Tasks\\Entity\\GPBMetadata\xea\x02\rTasks::Entityb\x06proto3"
 
 var (

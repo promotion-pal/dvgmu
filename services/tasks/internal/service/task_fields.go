@@ -43,6 +43,14 @@ func validateTaskFields(encoded string, fields map[string]*structpb.Value) error
 			return fmt.Errorf("%w: field %q: %v", ErrInvalidTask, definition.Code, err)
 		}
 	}
+	for _, f := range schema.Fields {
+		if f.AfterTimeField != "" && fields[f.Code] != nil {
+			start := fields[f.AfterTimeField].GetStringValue()
+			if start == "" || fields[f.Code].GetStringValue() <= start {
+				return fmt.Errorf("%w: field %q: время окончания должно быть позже начала", ErrInvalidTask, f.Code)
+			}
+		}
+	}
 	for _, code := range slices.Sorted(maps.Keys(fields)) {
 		if _, exists := known[code]; !exists {
 			return fmt.Errorf("%w: unknown field %q", ErrInvalidTask, code)
@@ -83,6 +91,11 @@ func validateTaskField(field *entity.FormField, value *structpb.Value) error {
 			if bounds.Max != nil && number.NumberValue > *bounds.Max {
 				return fmt.Errorf("maximum value is %g", *bounds.Max)
 			}
+		}
+	case entity.FormFieldType_FORM_FIELD_TYPE_TIME:
+		s := value.GetStringValue()
+		if _, err := time.Parse("15:04", s); err != nil || len(s) != 5 {
+			return errors.New("укажите время в формате ЧЧ:ММ")
 		}
 	case entity.FormFieldType_FORM_FIELD_TYPE_DATE:
 		date, ok := value.Kind.(*structpb.Value_StringValue)

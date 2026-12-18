@@ -120,6 +120,9 @@ export function TaskRequestField({
       case FormFieldType.NUMBER:
         control = <Input {...controlProps} type="number" step="any" min={bounds?.min} max={bounds?.max} />;
         break;
+      case FormFieldType.TIME:
+        control = <Input {...controlProps} type="time" step={60} />;
+        break;
       case FormFieldType.DATE:
         control = <Input {...controlProps} type="date" />;
         break;

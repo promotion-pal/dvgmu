@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"dvgmu/tasks/internal/domain/models"
+	"github.com/google/uuid"
 )
 
 var ErrInvalidServiceWorkflow = errors.New("invalid service workflow")
@@ -49,9 +50,33 @@ func validateWorkflowStages(stages []models.WorkflowStage) error {
 		}
 		stageCodes[stage.Code] = true
 	}
-	for _, stage := range stages {
+	for i, stage := range stages {
+		for _, id := range stage.ExecutorUUIDs {
+			u, err := uuid.Parse(id)
+			if err != nil || u == uuid.Nil || u.String() != id {
+				return fmt.Errorf("%w: invalid stage executor", ErrInvalidServiceWorkflow)
+			}
+		}
+		for _, id := range stage.ExecutorGroupIDs {
+			if id <= 0 {
+				return fmt.Errorf("%w: invalid stage group", ErrInvalidServiceWorkflow)
+			}
+		}
+		if b := stage.EntryByField; b != nil {
+			if i != 0 || !catalogCodePattern.MatchString(b.FieldCode) || len(b.NextStageByValue) == 0 {
+				return fmt.Errorf("%w: invalid entry field", ErrInvalidServiceWorkflow)
+			}
+			for _, target := range b.NextStageByValue {
+				if !stageCodes[target] {
+					return fmt.Errorf("%w: unknown initial stage", ErrInvalidServiceWorkflow)
+				}
+			}
+		}
 		actionCodes := make(map[string]bool, len(stage.Actions))
 		for _, action := range stage.Actions {
+			if action.ResultText != "" && (action.CloseStatusID <= 0 || !validCatalogName(strings.TrimSpace(action.ResultText))) {
+				return fmt.Errorf("%w: invalid closing result text", ErrInvalidServiceWorkflow)
+			}
 			if !catalogCodePattern.MatchString(action.Code) || !validCatalogName(strings.TrimSpace(action.Name)) {
 				return fmt.Errorf("%w: action %q in stage %q requires a valid code and name", ErrInvalidServiceWorkflow, action.Code, stage.Code)
 			}

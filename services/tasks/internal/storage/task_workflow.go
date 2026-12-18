@@ -54,10 +54,12 @@ func snapshotWorkflowClarificationStatuses(tx *gorm.DB, workflow *models.Service
 type TaskWorkflowActions struct {
 	Version   int64
 	StageCode string
+	StageName string
 	Actions   []models.WorkflowAction
 }
 
 type TaskWorkflowResult struct {
+	StageName   string     `json:"stage_name,omitempty"`
 	Version     int64      `json:"version"`
 	StageCode   string     `json:"stage_code"`
 	StatusID    int64      `json:"status_id"`
@@ -93,6 +95,7 @@ func (s *TaskStorage) GetWorkflowActions(ctx context.Context, uuid, actor string
 		}
 		actions.StageCode = workflow.StageCode
 		stage, err := actionableWorkflowStage(tx, task, workflow)
+		actions.StageName = stage.Name
 		if errors.Is(err, ErrTaskWorkflowUnavailable) {
 			return nil
 		}
@@ -165,6 +168,11 @@ func (s *TaskStorage) ExecuteWorkflowAction(ctx context.Context, uuid, actor, co
 
 func requireWorkflowExecutor(tx *gorm.DB, task models.Task, actor string, lock bool) error {
 	if task.AssigneeUUID == nil || *task.AssigneeUUID != actor || task.DirectionID == nil {
+		return ErrTaskWorkflowAccess
+	}
+	if ok, err := stageAllows(tx, task.ID, actor); err != nil {
+		return err
+	} else if !ok {
 		return ErrTaskWorkflowAccess
 	}
 	err := directionGrant(tx, *task.DirectionID, models.DirectionExecutor, actor, lock)
@@ -261,7 +269,7 @@ func applyWorkflowAction(tx *gorm.DB, task models.Task, workflow models.TaskWork
 		if err := tx.Model(&workflow).Update("stage_code", next.Code).Error; err != nil {
 			return result, err
 		}
-		result.StageCode, result.StatusID = next.Code, next.StatusID
+		result.StageCode, result.StatusID, result.StageName = next.Code, next.StatusID, next.Name
 		changes["queue_id"], changes["assignee_uuid"] = next.QueueCode, nil
 		data, err := json.Marshal(struct {
 			FromQueueCode        string `json:"from_queue_code"`
@@ -277,10 +285,13 @@ func applyWorkflowAction(tx *gorm.DB, task models.Task, workflow models.TaskWork
 			return result, err
 		}
 		result.StatusID, result.CompletedAt = action.CloseStatusID, &now
-		if comment == "" {
-			changes["result"] = action.Name
-		} else {
+		switch {
+		case comment != "":
 			changes["result"] = comment
+		case action.ResultText != "":
+			changes["result"] = action.ResultText
+		default:
+			changes["result"] = action.Name
 		}
 		changes["result_submitted_at"], changes["completed_at"] = now, now
 		event.Kind = "completed"
@@ -308,6 +319,23 @@ func applyWorkflowAction(tx *gorm.DB, task models.Task, workflow models.TaskWork
 		Internal: true, Data: string(data),
 	}
 	return result, tx.Create(&[]models.TaskEvent{event, receipt}).Error
+}
+
+func workflowEntry(stages []models.WorkflowStage, fields string) (models.WorkflowStage, error) {
+	branch := stages[0].EntryByField
+	if branch == nil {
+		return stages[0], nil
+	}
+	code, err := workflowFieldDestination(fields, *branch)
+	if err != nil {
+		return models.WorkflowStage{}, err
+	}
+	for _, stage := range stages {
+		if stage.Code == code {
+			return stage, nil
+		}
+	}
+	return models.WorkflowStage{}, ErrTaskWorkflowFieldValue
 }
 
 func workflowFieldDestination(extraFields string, branch models.WorkflowFieldTransition) (string, error) {
