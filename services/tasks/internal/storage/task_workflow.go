@@ -275,8 +275,7 @@ func applyWorkflowAction(tx *gorm.DB, task models.Task, workflow models.TaskWork
 			FromQueueCode        string `json:"from_queue_code"`
 			ToQueueCode          string `json:"to_queue_code"`
 			PreviousAssigneeUUID string `json:"previous_assignee_uuid"`
-			StageName            string `json:"stage_name"`
-		}{*task.QueueID, next.QueueCode, actor, next.Name})
+		}{*task.QueueID, next.QueueCode, actor})
 		if err != nil {
 			return result, err
 		}

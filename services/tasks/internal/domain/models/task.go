@@ -84,7 +84,6 @@ type MyTaskHistoryEvent struct {
 	IntakeChannel *string
 	ReceivedAt    *time.Time
 	Reason        *string
-	StageName     *string
 	Kind          string
 	CreatedAt     time.Time
 }
