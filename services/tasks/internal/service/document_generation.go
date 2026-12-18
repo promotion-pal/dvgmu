@@ -8,6 +8,7 @@ import (
 	files "fesmu/contract/file/service"
 	api "fesmu/contract/tasks/service"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 func bindingFor(draft *api.DocumentDraft, target *api.DocumentTarget) (*api.ScenarioBinding, error) {
@@ -38,25 +39,61 @@ func (s DocumentTemplates) Preview(ctx context.Context, req *api.PreviewDocument
 	if err != nil {
 		return nil, err
 	}
+	return fillDocument(ctx, req.Draft, fields, req.Values, req.Manual, req.PrepareOnly)
+}
+
+func publishedFields(snapshot *api.DocumentDraft, target *api.DocumentTarget) ([]*api.DocumentField, error) {
+	b, err := bindingFor(snapshot, target)
+	if err != nil {
+		return nil, err
+	}
+	sources := b.Snapshot
+	if len(snapshot.Scenarios) == 0 {
+		sources = systemSources()
+	}
+	return scenarioFields(snapshot, b, sources)
+}
+
+func (s DocumentTemplates) PublishedFields(ctx context.Context, versionID int64, target *api.DocumentTarget) ([]*api.DocumentField, error) {
+	snapshot, err := s.PublishedSnapshot(ctx, versionID)
+	if err != nil {
+		return nil, err
+	}
+	return publishedFields(snapshot, target)
+}
+
+func (s DocumentTemplates) GeneratePublished(ctx context.Context, versionID int64, target *api.DocumentTarget, values, manual *structpb.Struct, prepareOnly bool) (*api.DocumentResult, error) {
+	snapshot, err := s.PublishedSnapshot(ctx, versionID)
+	if err != nil {
+		return nil, err
+	}
+	fields, err := publishedFields(snapshot, target)
+	if err != nil {
+		return nil, err
+	}
+	return fillDocument(ctx, snapshot, fields, values, manual, prepareOnly)
+}
+
+func fillDocument(ctx context.Context, draft *api.DocumentDraft, fields []*api.DocumentField, input, manual *structpb.Struct, prepareOnly bool) (*api.DocumentResult, error) {
 	location, err := time.LoadLocation("Asia/Vladivostok")
 	if err != nil {
 		return nil, err
 	}
-	values, err := supplySystemValues(fields, req.Values, time.Now().In(location))
+	values, err := supplySystemValues(fields, input, time.Now().In(location))
 	if err != nil {
 		return nil, err
 	}
-	result, render, err := prepareDocumentValues(fields, values, req.Manual)
+	result, render, err := prepareDocumentValues(fields, values, manual)
 	if err != nil {
 		return nil, err
 	}
-	if req.PrepareOnly {
+	if prepareOnly {
 		return result, nil
 	}
 	if len(result.Missing) > 0 {
 		return nil, invalidDocument("заполните обязательные поля: " + strings.Join(result.Missing, ", "))
 	}
-	result.Content, err = renderDocument(ctx, &files.RenderDocumentRequest{Html: req.Draft.Html, Css: req.Draft.Css, Fields: render})
+	result.Content, err = renderDocument(ctx, &files.RenderDocumentRequest{Html: draft.Html, Css: draft.Css, Fields: render})
 	if err != nil {
 		return nil, err
 	}

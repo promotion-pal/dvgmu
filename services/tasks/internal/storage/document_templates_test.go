@@ -72,6 +72,16 @@ func TestDocumentTemplatesStandalone(t *testing.T) {
 	if len(m.Versions) != 2 || m.Versions[0].Version != 2 || !proto.Equal(m.Draft, m.Versions[0].Snapshot) || !proto.Equal(first, m.Versions[1].Snapshot) {
 		t.Fatalf("versions must be independent: %v", m)
 	}
+	for _, version := range m.Versions {
+		snapshot, err := s.PublishedSnapshot(ctx, version.Id)
+		must(err)
+		if !proto.Equal(snapshot, version.Snapshot) {
+			t.Fatalf("wrong snapshot for version %d: %v", version.Id, snapshot)
+		}
+	}
+	if _, err := s.PublishedSnapshot(ctx, 0); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("unknown version returned a draft or latest version: %v", err)
+	}
 	list, err := s.List(ctx)
 	must(err)
 	if len(list) != 2 || list[0].Draft.Title != "New" || list[0].Versions[0].Version != 2 {

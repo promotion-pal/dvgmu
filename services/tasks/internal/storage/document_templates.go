@@ -67,6 +67,18 @@ func (s DocumentTemplates) Get(ctx context.Context, id int64) (*api.DocumentTemp
 	return item, nil
 }
 
+func (s DocumentTemplates) PublishedSnapshot(ctx context.Context, versionID int64) (*api.DocumentDraft, error) {
+	var row struct{ Snapshot string }
+	if err := s.DB.WithContext(ctx).Table("document_versions").Select("snapshot").Where("id = ?", versionID).Take(&row).Error; err != nil {
+		return nil, err
+	}
+	snapshot := &api.DocumentDraft{}
+	if err := protojson.Unmarshal([]byte(row.Snapshot), snapshot); err != nil {
+		return nil, err
+	}
+	return snapshot, nil
+}
+
 func (s DocumentTemplates) Save(ctx context.Context, m *api.DocumentTemplate) (*api.DocumentTemplate, error) {
 	raw, err := protojson.Marshal(m.Draft)
 	if err != nil {
