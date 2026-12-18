@@ -6,8 +6,6 @@ import "google/protobuf/timestamp.proto";
 import "google/protobuf/struct.proto";
 
 service DocumentTemplateService {
-  rpc ListDocumentScenarios(ListDocumentScenariosRequest) returns (ListDocumentScenariosResponse);
-  rpc GetDocumentSources(DocumentTarget) returns (DocumentSourcesResponse);
   rpc PreviewDocument(PreviewDocumentRequest) returns (DocumentResult);
   rpc ListDocumentTemplates(ListDocumentTemplatesRequest) returns (ListDocumentTemplatesResponse);
   rpc GetDocumentTemplate(GetDocumentTemplateRequest) returns (DocumentTemplate);
@@ -17,19 +15,40 @@ service DocumentTemplateService {
 
 message DocumentField {
   string name = 1;
-  string source = 2;
+  reserved 2, 9, 18;
+  reserved "source", "fallback", "name_case";
   string type = 3;
   bool required = 4;
   string label = 5;
   string hint = 6;
   string display = 7;
   repeated DocumentOption options = 8;
-  bool fallback = 9;
   google.protobuf.Value default_value = 10;
   google.protobuf.Value example = 11;
   int32 max_length = 12;
   optional double min = 13;
   optional double max = 14;
+  // Only one key may be set. Both empty means manual entry at print time.
+  string mdm_key = 15;
+  string source_key = 16;
+  map<string, google.protobuf.Value> service_values = 17;
+  // Service ID to form field code or a built-in task attribute.
+  map<string, string> task_fields = 19;
+}
+
+message DocumentMdmSource {
+  string key = 1;
+  string label = 2;
+  string type = 3;
+  string category = 4;
+  string hint = 5;
+  reserved 6;
+  reserved "supports_name_case";
+}
+
+message DocumentPrintFields {
+  int64 version_id = 1;
+  repeated DocumentField fields = 2;
 }
 
 message DocumentDraft {
@@ -37,9 +56,9 @@ message DocumentDraft {
   string html = 2;
   string css = 3;
   repeated DocumentField fields = 4;
-  reserved 5, 7;
-  reserved "bindings", "module_template";
-  repeated ScenarioBinding scenarios = 6;
+  reserved 5, 6, 7;
+  reserved "bindings", "scenarios", "module_template";
+  repeated int64 auto_pdf_service_ids = 8;
 }
 
 message DocumentVersion {
@@ -55,6 +74,14 @@ message DocumentTemplate {
   int64 revision = 2;
   DocumentDraft draft = 3;
   repeated DocumentVersion versions = 4;
+  // Omit on save to keep the draft service assignments.
+  DocumentTemplateServices services = 5;
+  // Read-only. The draft service assignments differ from the published ones.
+  bool has_unpublished_service_changes = 6;
+}
+
+message DocumentTemplateServices {
+  repeated int64 service_ids = 1;
 }
 
 message ListDocumentTemplatesRequest {}
@@ -62,6 +89,8 @@ message ListDocumentTemplatesResponse {
   repeated DocumentTemplate templates = 1;
   reserved 2;
   reserved "mdm_sources";
+  repeated DocumentMdmSource sources = 3;
+  repeated int64 certificate_service_ids = 4;
 }
 message GetDocumentTemplateRequest { int64 id = 1; }
 message PublishDocumentTemplateRequest {
@@ -74,56 +103,18 @@ message DocumentOption {
   string label = 2;
 }
 
-message DocumentTarget {
-  string module = 1;
-  string scenario = 2;
-  string purpose = 3;
-}
-
-message ScenarioBinding {
-  DocumentTarget target = 1;
-  map<string, string> sources = 2;
-  repeated DocumentSource snapshot = 3;
-}
-
-message DocumentScenario {
-  DocumentTarget target = 1;
-  string module_label = 2;
-  string scenario_label = 3;
-  string purpose_label = 4;
-  repeated DocumentSource sources = 5;
-}
-
-message DocumentSource {
-  string key = 1;
-  string label = 2;
-  string type = 3;
-  repeated DocumentOption options = 4;
-  bool allow_fallback = 5;
-  google.protobuf.Value example = 6;
-}
-
-message ListDocumentScenariosRequest {}
-message ListDocumentScenariosResponse {
-  repeated DocumentScenario scenarios = 1;
-}
-message DocumentSourcesResponse {
-  repeated DocumentSource sources = 1;
-}
-
 message PreviewDocumentRequest {
   DocumentDraft draft = 1;
-  DocumentTarget target = 2;
+  reserved 2, 4;
+  reserved "target", "manual";
   google.protobuf.Struct values = 3;
-  google.protobuf.Struct manual = 4;
   bool prepare_only = 5;
 }
 
 message DocumentResult {
-  reserved 1;
-  reserved "version_id";
+  reserved 1, 3;
+  reserved "version_id", "editable";
   google.protobuf.Struct resolved = 2;
-  repeated string editable = 3;
   repeated string missing = 4;
   bytes content = 5;
 }

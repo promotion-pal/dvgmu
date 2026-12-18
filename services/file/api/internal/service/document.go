@@ -14,6 +14,7 @@ import (
 	"time"
 
 	servicepb "fesmu/contract/file/service"
+	mdm "fesmu/contract/mdm/entity"
 	"golang.org/x/net/html"
 )
 
@@ -33,6 +34,10 @@ var (
 
 //go:embed render.py
 var renderScript string
+
+func (s *FileService) StudyCertificateValues(profile *mdm.UserFull) (map[string]string, error) {
+	return s.wordGen.StudyCertificateValues(profile)
+}
 
 func (s *FileService) RenderDocument(ctx context.Context, req *servicepb.RenderDocumentRequest) ([]byte, error) {
 	markup, err := s.documentHTML(req)

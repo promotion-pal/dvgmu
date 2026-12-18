@@ -203,6 +203,7 @@ func New(
 		mux.Handle(requestserviceconnect.TaskServiceRegisterTaskForApplicantProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceListMyTasksProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceGetMyTaskProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceGetMyTaskPDFProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceGetMyTaskHistoryProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceListQueueTasksProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceGetTaskSlaSummaryProcedure, requestsProxy)

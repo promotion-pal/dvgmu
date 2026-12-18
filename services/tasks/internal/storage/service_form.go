@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"dvgmu/tasks/internal/domain/models"
+	api "fesmu/contract/tasks/service"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -32,7 +33,7 @@ func readServiceForm(db *gorm.DB, serviceID int64) (models.ServiceFormVersion, e
 	return form, err
 }
 
-func (s *ServiceFormStorage) Replace(ctx context.Context, serviceID, expectedVersion int64, schema string) (int64, error) {
+func (s *ServiceFormStorage) Replace(ctx context.Context, serviceID, expectedVersion int64, schema string, checkPDF FormPDFCheck) (int64, error) {
 	nextVersion := expectedVersion + 1
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var service models.Service
@@ -50,7 +51,29 @@ func (s *ServiceFormStorage) Replace(ctx context.Context, serviceID, expectedVer
 		if err := tx.Create(&models.ServiceFormVersion{ServiceID: serviceID, Version: nextVersion, Schema: schema}).Error; err != nil {
 			return err
 		}
-		return checkEntryAfterFormChange(tx, serviceID)
+		return checkFormChange(tx, serviceID, checkPDF)
 	})
 	return nextVersion, err
+}
+
+type FormPDFCheck func(int64, *api.DocumentDraft) error
+
+func checkFormChange(tx *gorm.DB, id int64, checkPDF FormPDFCheck) error {
+	if err := checkEntryAfterFormChange(tx, id); err != nil {
+		return err
+	}
+	templates := DocumentTemplates{DB: tx}
+	ctx := tx.Statement.Context
+	version, err := templates.PublishedVersionForService(ctx, id)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	draft, err := templates.PublishedSnapshot(ctx, version)
+	if err != nil {
+		return err
+	}
+	return checkPDF(id, draft)
 }

@@ -51,6 +51,9 @@ const (
 	TaskServiceListMyTasksProcedure = "/tasks.service.TaskService/ListMyTasks"
 	// TaskServiceGetMyTaskProcedure is the fully-qualified name of the TaskService's GetMyTask RPC.
 	TaskServiceGetMyTaskProcedure = "/tasks.service.TaskService/GetMyTask"
+	// TaskServiceGetMyTaskPDFProcedure is the fully-qualified name of the TaskService's GetMyTaskPDF
+	// RPC.
+	TaskServiceGetMyTaskPDFProcedure = "/tasks.service.TaskService/GetMyTaskPDF"
 	// TaskServiceGetMyTaskHistoryProcedure is the fully-qualified name of the TaskService's
 	// GetMyTaskHistory RPC.
 	TaskServiceGetMyTaskHistoryProcedure = "/tasks.service.TaskService/GetMyTaskHistory"
@@ -141,6 +144,7 @@ type TaskServiceClient interface {
 	RegisterTaskForApplicant(context.Context, *connect.Request[service.RegisterTaskForApplicantRequest]) (*connect.Response[service.RegisterTaskForApplicantResponse], error)
 	ListMyTasks(context.Context, *connect.Request[service.ListMyTasksRequest]) (*connect.Response[service.ListMyTasksResponse], error)
 	GetMyTask(context.Context, *connect.Request[service.GetMyTaskRequest]) (*connect.Response[service.GetMyTaskResponse], error)
+	GetMyTaskPDF(context.Context, *connect.Request[service.GetMyTaskPDFRequest]) (*connect.Response[service.GetMyTaskPDFResponse], error)
 	GetMyTaskHistory(context.Context, *connect.Request[service.GetMyTaskHistoryRequest]) (*connect.Response[service.GetMyTaskHistoryResponse], error)
 	// Aggregates tasks in queues the caller has a personal view grant for.
 	GetTaskSlaSummary(context.Context, *connect.Request[service.GetTaskSlaSummaryRequest]) (*connect.Response[service.GetTaskSlaSummaryResponse], error)
@@ -224,6 +228,12 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+TaskServiceGetMyTaskProcedure,
 			connect.WithSchema(taskServiceMethods.ByName("GetMyTask")),
+			connect.WithClientOptions(opts...),
+		),
+		getMyTaskPDF: connect.NewClient[service.GetMyTaskPDFRequest, service.GetMyTaskPDFResponse](
+			httpClient,
+			baseURL+TaskServiceGetMyTaskPDFProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("GetMyTaskPDF")),
 			connect.WithClientOptions(opts...),
 		),
 		getMyTaskHistory: connect.NewClient[service.GetMyTaskHistoryRequest, service.GetMyTaskHistoryResponse](
@@ -400,6 +410,7 @@ type taskServiceClient struct {
 	registerTaskForApplicant  *connect.Client[service.RegisterTaskForApplicantRequest, service.RegisterTaskForApplicantResponse]
 	listMyTasks               *connect.Client[service.ListMyTasksRequest, service.ListMyTasksResponse]
 	getMyTask                 *connect.Client[service.GetMyTaskRequest, service.GetMyTaskResponse]
+	getMyTaskPDF              *connect.Client[service.GetMyTaskPDFRequest, service.GetMyTaskPDFResponse]
 	getMyTaskHistory          *connect.Client[service.GetMyTaskHistoryRequest, service.GetMyTaskHistoryResponse]
 	getTaskSlaSummary         *connect.Client[service.GetTaskSlaSummaryRequest, service.GetTaskSlaSummaryResponse]
 	listQueueTasks            *connect.Client[service.ListQueueTasksRequest, service.ListQueueTasksResponse]
@@ -462,6 +473,11 @@ func (c *taskServiceClient) ListMyTasks(ctx context.Context, req *connect.Reques
 // GetMyTask calls tasks.service.TaskService.GetMyTask.
 func (c *taskServiceClient) GetMyTask(ctx context.Context, req *connect.Request[service.GetMyTaskRequest]) (*connect.Response[service.GetMyTaskResponse], error) {
 	return c.getMyTask.CallUnary(ctx, req)
+}
+
+// GetMyTaskPDF calls tasks.service.TaskService.GetMyTaskPDF.
+func (c *taskServiceClient) GetMyTaskPDF(ctx context.Context, req *connect.Request[service.GetMyTaskPDFRequest]) (*connect.Response[service.GetMyTaskPDFResponse], error) {
+	return c.getMyTaskPDF.CallUnary(ctx, req)
 }
 
 // GetMyTaskHistory calls tasks.service.TaskService.GetMyTaskHistory.
@@ -608,6 +624,7 @@ type TaskServiceHandler interface {
 	RegisterTaskForApplicant(context.Context, *connect.Request[service.RegisterTaskForApplicantRequest]) (*connect.Response[service.RegisterTaskForApplicantResponse], error)
 	ListMyTasks(context.Context, *connect.Request[service.ListMyTasksRequest]) (*connect.Response[service.ListMyTasksResponse], error)
 	GetMyTask(context.Context, *connect.Request[service.GetMyTaskRequest]) (*connect.Response[service.GetMyTaskResponse], error)
+	GetMyTaskPDF(context.Context, *connect.Request[service.GetMyTaskPDFRequest]) (*connect.Response[service.GetMyTaskPDFResponse], error)
 	GetMyTaskHistory(context.Context, *connect.Request[service.GetMyTaskHistoryRequest]) (*connect.Response[service.GetMyTaskHistoryResponse], error)
 	// Aggregates tasks in queues the caller has a personal view grant for.
 	GetTaskSlaSummary(context.Context, *connect.Request[service.GetTaskSlaSummaryRequest]) (*connect.Response[service.GetTaskSlaSummaryResponse], error)
@@ -687,6 +704,12 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		TaskServiceGetMyTaskProcedure,
 		svc.GetMyTask,
 		connect.WithSchema(taskServiceMethods.ByName("GetMyTask")),
+		connect.WithHandlerOptions(opts...),
+	)
+	taskServiceGetMyTaskPDFHandler := connect.NewUnaryHandler(
+		TaskServiceGetMyTaskPDFProcedure,
+		svc.GetMyTaskPDF,
+		connect.WithSchema(taskServiceMethods.ByName("GetMyTaskPDF")),
 		connect.WithHandlerOptions(opts...),
 	)
 	taskServiceGetMyTaskHistoryHandler := connect.NewUnaryHandler(
@@ -867,6 +890,8 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 			taskServiceListMyTasksHandler.ServeHTTP(w, r)
 		case TaskServiceGetMyTaskProcedure:
 			taskServiceGetMyTaskHandler.ServeHTTP(w, r)
+		case TaskServiceGetMyTaskPDFProcedure:
+			taskServiceGetMyTaskPDFHandler.ServeHTTP(w, r)
 		case TaskServiceGetMyTaskHistoryProcedure:
 			taskServiceGetMyTaskHistoryHandler.ServeHTTP(w, r)
 		case TaskServiceGetTaskSlaSummaryProcedure:
@@ -956,6 +981,10 @@ func (UnimplementedTaskServiceHandler) ListMyTasks(context.Context, *connect.Req
 
 func (UnimplementedTaskServiceHandler) GetMyTask(context.Context, *connect.Request[service.GetMyTaskRequest]) (*connect.Response[service.GetMyTaskResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.GetMyTask is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) GetMyTaskPDF(context.Context, *connect.Request[service.GetMyTaskPDFRequest]) (*connect.Response[service.GetMyTaskPDFResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.GetMyTaskPDF is not implemented"))
 }
 
 func (UnimplementedTaskServiceHandler) GetMyTaskHistory(context.Context, *connect.Request[service.GetMyTaskHistoryRequest]) (*connect.Response[service.GetMyTaskHistoryResponse], error) {

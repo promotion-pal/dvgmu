@@ -85,16 +85,18 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 		mdm := mdmconnect.NewUserServiceClient(httpClient, cfg.Auth.MDMURL)
 		directory := mdmconnect.NewUserDirectoryServiceClient(httpClient, cfg.Auth.MDMURL)
 		applicant = access.NewApplicantResolver(verifier, mdm, directory, log)
+		taskStore.SetResultRenderer(service.TaskPDFRenderer{Profiles: applicant}.Render)
 		requireAdmin = applicant.RequireAdmin
 		requireActiveUser = applicant.RequireActiveUser
 		taskHandler = taskgrpc.NewTaskController(taskService, applicant, log)
 		queueAccessHandler = taskgrpc.NewQueueAccessController(service.NewQueueAccessService(queueStore, applicant.RequireActiveUser), applicant.RequireAdmin, log)
 		directionAccessHandler = taskgrpc.NewDirectionAccessController(service.NewDirectionAccessService(directionStore, applicant.RequireActiveUser), applicant.RequireAdmin, log)
 	}
+	templates := service.DocumentTemplates{DocumentTemplates: storage.DocumentTemplates{DB: db}}
 	catalog := grpcapp.CatalogHandlers{
 		Services: taskgrpc.NewCatalogController(service.NewCatalogService(storage.NewServiceStorage(db), rooms), log),
 		Templates: &taskgrpc.DocumentTemplateController{
-			Service:   service.DocumentTemplates{DocumentTemplates: storage.DocumentTemplates{DB: db}},
+			Service:   templates,
 			Applicant: applicant, Log: log,
 		},
 	}
@@ -104,5 +106,6 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	if applicant != nil {
 		groups.resolve = applicant.Resolve
 	}
-	return &App{groups: groups, taskStore: taskStore, log: log, GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, applicant, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler, groups, certificateIntake(db, taskService, applicant, os.Getenv("CERTIFICATE_TASK_TOKEN"), log))}
+	certificateToken := os.Getenv("CERTIFICATE_TASK_TOKEN")
+	return &App{groups: groups, taskStore: taskStore, log: log, GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, applicant, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler, groups, certificateIntake(db, taskService, applicant, certificateToken, log), studyCertificateDocument(db, templates, certificateToken, log))}
 }

@@ -23,11 +23,7 @@ func invalidField(f *api.DocumentField, reason string) error {
 	return invalidDocument(fmt.Sprintf("Поле «%s» (%s): %s", f.Label, f.Name, reason))
 }
 
-func validateDocumentFields(fields []*api.DocumentField, sources []*api.DocumentSource) error {
-	byKey := make(map[string]*api.DocumentSource, len(sources))
-	for _, source := range sources {
-		byKey[source.GetKey()] = source
-	}
+func validateDocumentFields(fields []*api.DocumentField) error {
 	seen := make(map[string]bool, len(fields))
 	for _, f := range fields {
 		if !documentFieldName.MatchString(f.GetName()) || seen[f.Name] {
@@ -37,24 +33,8 @@ func validateDocumentFields(fields []*api.DocumentField, sources []*api.Document
 		if !validCatalogName(f.Label) || strings.TrimSpace(f.Label) == "" || utf8.RuneCountInString(f.Hint) > 500 || strings.ContainsRune(f.Hint, 0) {
 			return invalidDocument(fmt.Sprintf("Проверьте название и подсказку поля %q", f.Name))
 		}
-		var source *api.DocumentSource
-		if f.Source != "manual" && f.Source != "constant" {
-			source = byKey[f.Source]
-			if source == nil || source.Type != f.Type {
-				return invalidField(f, "источник недоступен или имеет другой тип")
-			}
-			if f.DefaultValue != nil {
-				return invalidField(f, "для автоматического источника нельзя задавать значение по умолчанию")
-			}
-		}
-		if f.Fallback && !source.GetAllowFallback() {
-			return invalidField(f, "резервный ввод недоступен для этого источника")
-		}
-		if err := validateDocumentFieldSettings(f, source); err != nil {
+		if err := validateDocumentFieldSettings(f); err != nil {
 			return err
-		}
-		if f.Source == "constant" && emptyDocumentValue(f, f.DefaultValue) {
-			return invalidField(f, "задайте постоянное значение")
 		}
 		for _, value := range []*structpb.Value{f.DefaultValue, f.Example} {
 			if _, err := formatDocumentValue(f, value); err != nil {
@@ -65,7 +45,7 @@ func validateDocumentFields(fields []*api.DocumentField, sources []*api.Document
 	return nil
 }
 
-func validateDocumentFieldSettings(f *api.DocumentField, source *api.DocumentSource) error {
+func validateDocumentFieldSettings(f *api.DocumentField) error {
 	choice := f.Type == "choice" || f.Type == "multi"
 	text := f.Type == "text" || f.Type == "multiline"
 	if !text && !choice && f.Type != "boolean" && f.Type != "date" && f.Type != "number" {
@@ -101,13 +81,6 @@ func validateDocumentFieldSettings(f *api.DocumentField, source *api.DocumentSou
 	if f.Type == "boolean" {
 		if len(codes) != 2 || !codes["true"] || !codes["false"] {
 			return invalidField(f, "нужны варианты true и false")
-		}
-	} else if source != nil {
-		for _, option := range source.Options {
-			delete(codes, option.GetCode())
-		}
-		if len(codes) != 0 || len(source.Options) != len(f.Options) {
-			return invalidField(f, "варианты не соответствуют источнику")
 		}
 	}
 	return nil
@@ -213,23 +186,15 @@ func formatDocumentValue(f *api.DocumentField, v *structpb.Value) (*files.Render
 	return out, nil
 }
 
-func prepareDocumentValues(fields []*api.DocumentField, values, manual *structpb.Struct) (*api.DocumentResult, []*files.RenderField, error) {
+func prepareDocumentValues(fields []*api.DocumentField, values *structpb.Struct) (*api.DocumentResult, []*files.RenderField, error) {
 	result := &api.DocumentResult{Resolved: &structpb.Struct{Fields: make(map[string]*structpb.Value)}}
 	render := make([]*files.RenderField, 0, len(fields))
 	used := make(map[string]bool)
-	editable := make(map[string]bool)
 	for _, f := range fields {
-		value := f.DefaultValue
-		if f.Source != "manual" && f.Source != "constant" {
-			used[f.Source] = true
-			value = values.GetFields()[f.Source]
-		}
-		if f.Source == "manual" || (f.Fallback && emptyDocumentValue(f, value)) {
-			editable[f.Name] = true
-			result.Editable = append(result.Editable, f.Name)
-			if input, ok := manual.GetFields()[f.Name]; ok {
-				value = input
-			}
+		used[f.Name] = true
+		value, ok := values.GetFields()[f.Name]
+		if !ok {
+			value = f.DefaultValue
 		}
 		formatted, err := formatDocumentValue(f, value)
 		if err != nil {
@@ -244,12 +209,7 @@ func prepareDocumentValues(fields []*api.DocumentField, values, manual *structpb
 	}
 	for key := range values.GetFields() {
 		if !used[key] {
-			return nil, nil, invalidDocument(fmt.Sprintf("Не запрошен источник %q", key))
-		}
-	}
-	for key := range manual.GetFields() {
-		if !editable[key] {
-			return nil, nil, invalidDocument(fmt.Sprintf("Ручной ввод для поля %q недоступен", key))
+			return nil, nil, invalidDocument(fmt.Sprintf("Неизвестное поле %q", key))
 		}
 	}
 	return result, render, nil

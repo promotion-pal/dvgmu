@@ -11,6 +11,7 @@ import type { User } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { UserService } from "@fesmu/contract/mdm/service/user.service_pb";
 import { useFetchState } from "@/features/lib/fetch";
 import { CERTIFICATE_STATUS, downloadFile } from "@/features/certificate/certificate.fn";
+import type { PrintValues } from "./certificate-print-values";
 import { connectTransport } from "@/shared/config/api";
 
 const certificateClient = createClient(CertificateService, connectTransport);
@@ -63,17 +64,19 @@ const useCertificateJournal = () => {
         try {
             await run();
             await fetch();
+            return true;
         } catch (error) {
             toast.error(`${failure}: ${errorText(error)}`);
+            return false;
         } finally {
             setBusy(null);
         }
     };
 
     // Печать: документ скачивается, заказ — «готова к выдаче» (повторно — перепечатка).
-    const print = (order: CertificateOrderEntry) =>
+    const print = (order: CertificateOrderEntry, values?: PrintValues) =>
         act(order, async () => {
-            const response = await certificateClient.certificatePrint({ id: order.id });
+            const response = await certificateClient.certificatePrint({ id: order.id, ...values });
             downloadFile(response.fileName, response.content);
             if (order.status === CertificateOrderStatus.ORDERED) {
                 toast.success(`Готова к выдаче: ${order.studentName}. Студент увидит это в кабинете.`);
@@ -88,16 +91,17 @@ const useCertificateJournal = () => {
         }, "Не удалось отметить выдачу");
 
     // Отклонить с причиной — её увидит студент.
-    const cancel = (order: CertificateOrderEntry, reason: string) =>
-        act(order, async () => {
+    const cancel = async (order: CertificateOrderEntry, reason: string) => {
+        await act(order, async () => {
             await certificateClient.certificateCancel({ id: order.id, reason });
             toast.success(`Заказ отклонён: ${order.studentName}`);
         }, "Не удалось отклонить заказ");
+    };
 
     // Сформировать за студента: сразу записывается выданной.
-    const orderFor = async (student: User, type: FileGenerateType, copies: number) => {
+    const orderFor = async (student: User, type: FileGenerateType, copies: number, values?: PrintValues) => {
         try {
-            const response = await certificateClient.certificateOrder({ userId: student.id, type, copies });
+            const response = await certificateClient.certificateOrder({ userId: student.id, type, copies, ...values });
             if (!response.success) {
                 toast.error(response.message || "Не удалось сформировать справку");
                 return false;

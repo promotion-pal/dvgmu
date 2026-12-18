@@ -20,20 +20,15 @@ after(() => vite.close());
 const { FormFieldSchema, FormFieldType } = await vite.ssrLoadModule("@fesmu/contract/tasks/entity/service_form_pb") as typeof form;
 const { bindingChoices, bindingErrors } = await vite.ssrLoadModule("/src/page/tasks/service-template-binding.ts") as typeof bindings;
 
-const target = { module: "tasks", scenario: "example", purpose: "application" };
 const version = create(DocumentVersionSchema, {
   id: 21n, version: 3n,
   snapshot: {
     title: "Заявление",
     fields: [
-      { name: "reason", type: "text", label: "Причина", source: "manual", required: true, maxLength: 80 },
-      { name: "copy", type: "text", label: "Повтор", source: "form.reason" },
-      { name: "note", type: "text", label: "Примечание", source: "manual" },
-      { name: "year", type: "number", label: "Год", source: "system.year" },
-    ],
-    scenarios: [
-      { target, sources: { reason: "form.reason" } },
-      { target: { module: "certificates", scenario: "study", purpose: "main" } },
+      { name: "reason", type: "text", label: "Причина", required: true, maxLength: 80 },
+      { name: "copy", type: "text", label: "Повтор" },
+      { name: "note", type: "text", label: "Примечание" },
+      { name: "year", type: "number", label: "Год" },
     ],
   },
 });
@@ -43,19 +38,19 @@ const text = create(FormFieldSchema, {
 });
 const context = { versions: [version], stages: [{ code: "review", name: "Проверка" }], fields: [text] };
 const binding: bindings.ServiceTemplateBinding = {
-  versionId: 21n, target: version.snapshot!.scenarios[0].target, stageCode: "review",
-  fields: { "form.reason": { code: text.code, options: {} } },
+  versionId: 21n, stageCode: "review",
+  fields: { reason: { code: text.code, options: {} } },
 };
 
-test("привязка использует снимок версии и объединяет переменные с одним источником", () => {
+test("модуль связывает разные переменные одной версии с одним полем формы", () => {
   const choices = bindingChoices([version, create(DocumentVersionSchema, { id: 22n })]);
   assert.equal(choices.length, 1);
-  assert.deepEqual([...choices[0].groups.keys()], ["form.reason", "manual.note"]);
-  assert.equal(choices[0].groups.get("form.reason")?.length, 2);
+  assert.deepEqual(choices[0].variables.map(f => f.name), ["reason", "copy", "note", "year"]);
+  assert.deepEqual(bindingErrors(context, { ...binding, fields: { ...binding.fields, copy: binding.fields.reason } }), []);
   assert.deepEqual(bindingErrors(context, binding), []);
   assert.deepEqual(bindingErrors(context), []);
   assert.ok(bindingErrors(context, { ...binding, versionId: 22n }).length);
-  assert.ok(bindingErrors(context, { ...binding, target: undefined }).length);
+  assert.ok(bindingErrors(context, { ...binding, fields: { unknown: binding.fields.reason } }).length);
   assert.ok(bindingErrors({ ...context, stages: [] }, binding).length);
 });
 
@@ -65,12 +60,12 @@ test("обязательное поле нельзя связать с необ�
     [{ ...text, type: FormFieldType.DATE }], [{ ...text, type: FormFieldType.ATTACHMENT }],
     [create(FormFieldSchema, { ...text, settings: { case: "text", value: { maxLength: 81 } } })],
   ]) assert.ok(bindingErrors({ ...context, fields }, binding).length);
-  assert.ok(bindingErrors(context, { ...binding, fields: {} }).length);
+  assert.deepEqual(bindingErrors(context, { ...binding, fields: {} }), []);
 });
 
-test("без набора ручное поле можно заполнить отдельно или сопоставить все коды формы", () => {
+test("переменную можно заполнить отдельно или сопоставить все коды формы", () => {
   const choice = create(DocumentVersionSchema, { id: 37n, version: 1n, snapshot: {
-    title: "Варианты", fields: [{ name: "kind", type: "multi", source: "manual", label: "Вид",
+    title: "Варианты", fields: [{ name: "kind", type: "multi", label: "Вид",
       options: [{ code: "one", label: "Первый" }, { code: "two", label: "Второй" }] }],
   } });
   const field = create(FormFieldSchema, { code: "field-b", type: FormFieldType.MULTIPLE_CHOICE, settings: {
@@ -78,7 +73,7 @@ test("без набора ручное поле можно заполнить о
   } });
   const data = { versions: [choice], stages: [], fields: [field] };
   const blank = { versionId: 37n, stageCode: "", fields: {} };
-  const map = (options: Record<string, string>) => ({ ...blank, fields: { "manual.kind": { code: field.code, options } } });
+  const map = (options: Record<string, string>) => ({ ...blank, fields: { kind: { code: field.code, options } } });
   assert.deepEqual(bindingErrors(data, blank), []);
   assert.deepEqual(bindingErrors(data, map({ "opt-a": "one", "opt-b": "two" })), []);
   assert.ok(bindingErrors(data, map({ "opt-a": "one" })).length);
@@ -89,5 +84,5 @@ test("компонент показывает версию, этап и поля
   const { ServiceTemplateFields } = await vite.ssrLoadModule("/src/page/tasks/service-template-fields.tsx");
   const html = renderToStaticMarkup(createElement(ServiceTemplateFields, { ...context, value: binding, onChange: () => assert.fail() }));
   for (const label of ["Заявление", "Версия 3", "Проверка", "Цель обращения", "Ввести вручную"]) assert.ok(html.includes(label));
-  assert.doesNotMatch(html, /certificates|system.year|role="alert"/);
+  assert.doesNotMatch(html, /role="alert"/);
 });

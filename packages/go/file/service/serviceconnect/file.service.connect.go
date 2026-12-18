@@ -41,6 +41,9 @@ const (
 	// FilesServiceRenderDocumentProcedure is the fully-qualified name of the FilesService's
 	// RenderDocument RPC.
 	FilesServiceRenderDocumentProcedure = "/contract.file.service.FilesService/RenderDocument"
+	// FilesServiceGetStudyCertificateValuesProcedure is the fully-qualified name of the FilesService's
+	// GetStudyCertificateValues RPC.
+	FilesServiceGetStudyCertificateValuesProcedure = "/contract.file.service.FilesService/GetStudyCertificateValues"
 	// FilesServiceFileDownloadProcedure is the fully-qualified name of the FilesService's FileDownload
 	// RPC.
 	FilesServiceFileDownloadProcedure = "/contract.file.service.FilesService/FileDownload"
@@ -51,6 +54,7 @@ type FilesServiceClient interface {
 	FileUpload(context.Context, *connect.Request[service.FileUploadRequest]) (*connect.Response[service.FileUploadResponse], error)
 	FileGenerate(context.Context, *connect.Request[service.FileGenerateRequest]) (*connect.Response[service.FileGenerateResponse], error)
 	RenderDocument(context.Context, *connect.Request[service.RenderDocumentRequest]) (*connect.Response[service.RenderDocumentResponse], error)
+	GetStudyCertificateValues(context.Context, *connect.Request[service.GetStudyCertificateValuesRequest]) (*connect.Response[service.GetStudyCertificateValuesResponse], error)
 	FileDownload(context.Context, *connect.Request[service.FileDownloadRequest]) (*connect.ServerStreamForClient[service.FileDownloadResponse], error)
 }
 
@@ -83,6 +87,12 @@ func NewFilesServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(filesServiceMethods.ByName("RenderDocument")),
 			connect.WithClientOptions(opts...),
 		),
+		getStudyCertificateValues: connect.NewClient[service.GetStudyCertificateValuesRequest, service.GetStudyCertificateValuesResponse](
+			httpClient,
+			baseURL+FilesServiceGetStudyCertificateValuesProcedure,
+			connect.WithSchema(filesServiceMethods.ByName("GetStudyCertificateValues")),
+			connect.WithClientOptions(opts...),
+		),
 		fileDownload: connect.NewClient[service.FileDownloadRequest, service.FileDownloadResponse](
 			httpClient,
 			baseURL+FilesServiceFileDownloadProcedure,
@@ -94,10 +104,11 @@ func NewFilesServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // filesServiceClient implements FilesServiceClient.
 type filesServiceClient struct {
-	fileUpload     *connect.Client[service.FileUploadRequest, service.FileUploadResponse]
-	fileGenerate   *connect.Client[service.FileGenerateRequest, service.FileGenerateResponse]
-	renderDocument *connect.Client[service.RenderDocumentRequest, service.RenderDocumentResponse]
-	fileDownload   *connect.Client[service.FileDownloadRequest, service.FileDownloadResponse]
+	fileUpload                *connect.Client[service.FileUploadRequest, service.FileUploadResponse]
+	fileGenerate              *connect.Client[service.FileGenerateRequest, service.FileGenerateResponse]
+	renderDocument            *connect.Client[service.RenderDocumentRequest, service.RenderDocumentResponse]
+	getStudyCertificateValues *connect.Client[service.GetStudyCertificateValuesRequest, service.GetStudyCertificateValuesResponse]
+	fileDownload              *connect.Client[service.FileDownloadRequest, service.FileDownloadResponse]
 }
 
 // FileUpload calls contract.file.service.FilesService.FileUpload.
@@ -115,6 +126,11 @@ func (c *filesServiceClient) RenderDocument(ctx context.Context, req *connect.Re
 	return c.renderDocument.CallUnary(ctx, req)
 }
 
+// GetStudyCertificateValues calls contract.file.service.FilesService.GetStudyCertificateValues.
+func (c *filesServiceClient) GetStudyCertificateValues(ctx context.Context, req *connect.Request[service.GetStudyCertificateValuesRequest]) (*connect.Response[service.GetStudyCertificateValuesResponse], error) {
+	return c.getStudyCertificateValues.CallUnary(ctx, req)
+}
+
 // FileDownload calls contract.file.service.FilesService.FileDownload.
 func (c *filesServiceClient) FileDownload(ctx context.Context, req *connect.Request[service.FileDownloadRequest]) (*connect.ServerStreamForClient[service.FileDownloadResponse], error) {
 	return c.fileDownload.CallServerStream(ctx, req)
@@ -125,6 +141,7 @@ type FilesServiceHandler interface {
 	FileUpload(context.Context, *connect.Request[service.FileUploadRequest]) (*connect.Response[service.FileUploadResponse], error)
 	FileGenerate(context.Context, *connect.Request[service.FileGenerateRequest]) (*connect.Response[service.FileGenerateResponse], error)
 	RenderDocument(context.Context, *connect.Request[service.RenderDocumentRequest]) (*connect.Response[service.RenderDocumentResponse], error)
+	GetStudyCertificateValues(context.Context, *connect.Request[service.GetStudyCertificateValuesRequest]) (*connect.Response[service.GetStudyCertificateValuesResponse], error)
 	FileDownload(context.Context, *connect.Request[service.FileDownloadRequest], *connect.ServerStream[service.FileDownloadResponse]) error
 }
 
@@ -153,6 +170,12 @@ func NewFilesServiceHandler(svc FilesServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(filesServiceMethods.ByName("RenderDocument")),
 		connect.WithHandlerOptions(opts...),
 	)
+	filesServiceGetStudyCertificateValuesHandler := connect.NewUnaryHandler(
+		FilesServiceGetStudyCertificateValuesProcedure,
+		svc.GetStudyCertificateValues,
+		connect.WithSchema(filesServiceMethods.ByName("GetStudyCertificateValues")),
+		connect.WithHandlerOptions(opts...),
+	)
 	filesServiceFileDownloadHandler := connect.NewServerStreamHandler(
 		FilesServiceFileDownloadProcedure,
 		svc.FileDownload,
@@ -167,6 +190,8 @@ func NewFilesServiceHandler(svc FilesServiceHandler, opts ...connect.HandlerOpti
 			filesServiceFileGenerateHandler.ServeHTTP(w, r)
 		case FilesServiceRenderDocumentProcedure:
 			filesServiceRenderDocumentHandler.ServeHTTP(w, r)
+		case FilesServiceGetStudyCertificateValuesProcedure:
+			filesServiceGetStudyCertificateValuesHandler.ServeHTTP(w, r)
 		case FilesServiceFileDownloadProcedure:
 			filesServiceFileDownloadHandler.ServeHTTP(w, r)
 		default:
@@ -188,6 +213,10 @@ func (UnimplementedFilesServiceHandler) FileGenerate(context.Context, *connect.R
 
 func (UnimplementedFilesServiceHandler) RenderDocument(context.Context, *connect.Request[service.RenderDocumentRequest]) (*connect.Response[service.RenderDocumentResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.file.service.FilesService.RenderDocument is not implemented"))
+}
+
+func (UnimplementedFilesServiceHandler) GetStudyCertificateValues(context.Context, *connect.Request[service.GetStudyCertificateValuesRequest]) (*connect.Response[service.GetStudyCertificateValuesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.file.service.FilesService.GetStudyCertificateValues is not implemented"))
 }
 
 func (UnimplementedFilesServiceHandler) FileDownload(context.Context, *connect.Request[service.FileDownloadRequest], *connect.ServerStream[service.FileDownloadResponse]) error {

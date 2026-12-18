@@ -33,12 +33,6 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// DocumentTemplateServiceListDocumentScenariosProcedure is the fully-qualified name of the
-	// DocumentTemplateService's ListDocumentScenarios RPC.
-	DocumentTemplateServiceListDocumentScenariosProcedure = "/tasks.service.DocumentTemplateService/ListDocumentScenarios"
-	// DocumentTemplateServiceGetDocumentSourcesProcedure is the fully-qualified name of the
-	// DocumentTemplateService's GetDocumentSources RPC.
-	DocumentTemplateServiceGetDocumentSourcesProcedure = "/tasks.service.DocumentTemplateService/GetDocumentSources"
 	// DocumentTemplateServicePreviewDocumentProcedure is the fully-qualified name of the
 	// DocumentTemplateService's PreviewDocument RPC.
 	DocumentTemplateServicePreviewDocumentProcedure = "/tasks.service.DocumentTemplateService/PreviewDocument"
@@ -58,8 +52,6 @@ const (
 
 // DocumentTemplateServiceClient is a client for the tasks.service.DocumentTemplateService service.
 type DocumentTemplateServiceClient interface {
-	ListDocumentScenarios(context.Context, *connect.Request[service.ListDocumentScenariosRequest]) (*connect.Response[service.ListDocumentScenariosResponse], error)
-	GetDocumentSources(context.Context, *connect.Request[service.DocumentTarget]) (*connect.Response[service.DocumentSourcesResponse], error)
 	PreviewDocument(context.Context, *connect.Request[service.PreviewDocumentRequest]) (*connect.Response[service.DocumentResult], error)
 	ListDocumentTemplates(context.Context, *connect.Request[service.ListDocumentTemplatesRequest]) (*connect.Response[service.ListDocumentTemplatesResponse], error)
 	GetDocumentTemplate(context.Context, *connect.Request[service.GetDocumentTemplateRequest]) (*connect.Response[service.DocumentTemplate], error)
@@ -78,18 +70,6 @@ func NewDocumentTemplateServiceClient(httpClient connect.HTTPClient, baseURL str
 	baseURL = strings.TrimRight(baseURL, "/")
 	documentTemplateServiceMethods := service.File_tasks_service_document_template_service_proto.Services().ByName("DocumentTemplateService").Methods()
 	return &documentTemplateServiceClient{
-		listDocumentScenarios: connect.NewClient[service.ListDocumentScenariosRequest, service.ListDocumentScenariosResponse](
-			httpClient,
-			baseURL+DocumentTemplateServiceListDocumentScenariosProcedure,
-			connect.WithSchema(documentTemplateServiceMethods.ByName("ListDocumentScenarios")),
-			connect.WithClientOptions(opts...),
-		),
-		getDocumentSources: connect.NewClient[service.DocumentTarget, service.DocumentSourcesResponse](
-			httpClient,
-			baseURL+DocumentTemplateServiceGetDocumentSourcesProcedure,
-			connect.WithSchema(documentTemplateServiceMethods.ByName("GetDocumentSources")),
-			connect.WithClientOptions(opts...),
-		),
 		previewDocument: connect.NewClient[service.PreviewDocumentRequest, service.DocumentResult](
 			httpClient,
 			baseURL+DocumentTemplateServicePreviewDocumentProcedure,
@@ -125,23 +105,11 @@ func NewDocumentTemplateServiceClient(httpClient connect.HTTPClient, baseURL str
 
 // documentTemplateServiceClient implements DocumentTemplateServiceClient.
 type documentTemplateServiceClient struct {
-	listDocumentScenarios   *connect.Client[service.ListDocumentScenariosRequest, service.ListDocumentScenariosResponse]
-	getDocumentSources      *connect.Client[service.DocumentTarget, service.DocumentSourcesResponse]
 	previewDocument         *connect.Client[service.PreviewDocumentRequest, service.DocumentResult]
 	listDocumentTemplates   *connect.Client[service.ListDocumentTemplatesRequest, service.ListDocumentTemplatesResponse]
 	getDocumentTemplate     *connect.Client[service.GetDocumentTemplateRequest, service.DocumentTemplate]
 	saveDocumentTemplate    *connect.Client[service.DocumentTemplate, service.DocumentTemplate]
 	publishDocumentTemplate *connect.Client[service.PublishDocumentTemplateRequest, service.DocumentTemplate]
-}
-
-// ListDocumentScenarios calls tasks.service.DocumentTemplateService.ListDocumentScenarios.
-func (c *documentTemplateServiceClient) ListDocumentScenarios(ctx context.Context, req *connect.Request[service.ListDocumentScenariosRequest]) (*connect.Response[service.ListDocumentScenariosResponse], error) {
-	return c.listDocumentScenarios.CallUnary(ctx, req)
-}
-
-// GetDocumentSources calls tasks.service.DocumentTemplateService.GetDocumentSources.
-func (c *documentTemplateServiceClient) GetDocumentSources(ctx context.Context, req *connect.Request[service.DocumentTarget]) (*connect.Response[service.DocumentSourcesResponse], error) {
-	return c.getDocumentSources.CallUnary(ctx, req)
 }
 
 // PreviewDocument calls tasks.service.DocumentTemplateService.PreviewDocument.
@@ -172,8 +140,6 @@ func (c *documentTemplateServiceClient) PublishDocumentTemplate(ctx context.Cont
 // DocumentTemplateServiceHandler is an implementation of the tasks.service.DocumentTemplateService
 // service.
 type DocumentTemplateServiceHandler interface {
-	ListDocumentScenarios(context.Context, *connect.Request[service.ListDocumentScenariosRequest]) (*connect.Response[service.ListDocumentScenariosResponse], error)
-	GetDocumentSources(context.Context, *connect.Request[service.DocumentTarget]) (*connect.Response[service.DocumentSourcesResponse], error)
 	PreviewDocument(context.Context, *connect.Request[service.PreviewDocumentRequest]) (*connect.Response[service.DocumentResult], error)
 	ListDocumentTemplates(context.Context, *connect.Request[service.ListDocumentTemplatesRequest]) (*connect.Response[service.ListDocumentTemplatesResponse], error)
 	GetDocumentTemplate(context.Context, *connect.Request[service.GetDocumentTemplateRequest]) (*connect.Response[service.DocumentTemplate], error)
@@ -188,18 +154,6 @@ type DocumentTemplateServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewDocumentTemplateServiceHandler(svc DocumentTemplateServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	documentTemplateServiceMethods := service.File_tasks_service_document_template_service_proto.Services().ByName("DocumentTemplateService").Methods()
-	documentTemplateServiceListDocumentScenariosHandler := connect.NewUnaryHandler(
-		DocumentTemplateServiceListDocumentScenariosProcedure,
-		svc.ListDocumentScenarios,
-		connect.WithSchema(documentTemplateServiceMethods.ByName("ListDocumentScenarios")),
-		connect.WithHandlerOptions(opts...),
-	)
-	documentTemplateServiceGetDocumentSourcesHandler := connect.NewUnaryHandler(
-		DocumentTemplateServiceGetDocumentSourcesProcedure,
-		svc.GetDocumentSources,
-		connect.WithSchema(documentTemplateServiceMethods.ByName("GetDocumentSources")),
-		connect.WithHandlerOptions(opts...),
-	)
 	documentTemplateServicePreviewDocumentHandler := connect.NewUnaryHandler(
 		DocumentTemplateServicePreviewDocumentProcedure,
 		svc.PreviewDocument,
@@ -232,10 +186,6 @@ func NewDocumentTemplateServiceHandler(svc DocumentTemplateServiceHandler, opts 
 	)
 	return "/tasks.service.DocumentTemplateService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case DocumentTemplateServiceListDocumentScenariosProcedure:
-			documentTemplateServiceListDocumentScenariosHandler.ServeHTTP(w, r)
-		case DocumentTemplateServiceGetDocumentSourcesProcedure:
-			documentTemplateServiceGetDocumentSourcesHandler.ServeHTTP(w, r)
 		case DocumentTemplateServicePreviewDocumentProcedure:
 			documentTemplateServicePreviewDocumentHandler.ServeHTTP(w, r)
 		case DocumentTemplateServiceListDocumentTemplatesProcedure:
@@ -254,14 +204,6 @@ func NewDocumentTemplateServiceHandler(svc DocumentTemplateServiceHandler, opts 
 
 // UnimplementedDocumentTemplateServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedDocumentTemplateServiceHandler struct{}
-
-func (UnimplementedDocumentTemplateServiceHandler) ListDocumentScenarios(context.Context, *connect.Request[service.ListDocumentScenariosRequest]) (*connect.Response[service.ListDocumentScenariosResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.DocumentTemplateService.ListDocumentScenarios is not implemented"))
-}
-
-func (UnimplementedDocumentTemplateServiceHandler) GetDocumentSources(context.Context, *connect.Request[service.DocumentTarget]) (*connect.Response[service.DocumentSourcesResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.DocumentTemplateService.GetDocumentSources is not implemented"))
-}
 
 func (UnimplementedDocumentTemplateServiceHandler) PreviewDocument(context.Context, *connect.Request[service.PreviewDocumentRequest]) (*connect.Response[service.DocumentResult], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.DocumentTemplateService.PreviewDocument is not implemented"))

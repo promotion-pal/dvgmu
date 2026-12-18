@@ -101,7 +101,9 @@ const useMyCertificates = () => {
 
 function downloadFile(fileName: string, content: Uint8Array) {
   const blob = new Blob([new Uint8Array(content)], {
-    type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    type: fileName.toLowerCase().endsWith(".pdf")
+      ? "application/pdf"
+      : "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

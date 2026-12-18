@@ -38,7 +38,6 @@ func (r testDocumentRenderer) RenderDocument(_ context.Context, req *connect.Req
 }
 
 func TestDocumentPreviewWithoutDatabase(t *testing.T) {
-	t.Setenv("TASKS_DOCUMENT_CATALOG", "")
 	ctx := t.Context()
 	must := func(err error) {
 		t.Helper()
@@ -55,59 +54,29 @@ func TestDocumentPreviewWithoutDatabase(t *testing.T) {
 	t.Setenv("DOCUMENT_RENDER_TOKEN", "renderer")
 	t.Setenv("PACKAGE_FILES", srv.URL)
 	client := serviceconnect.NewDocumentTemplateServiceClient(srv.Client(), srv.URL)
-	list, err := client.ListDocumentScenarios(ctx, connect.NewRequest(&api.ListDocumentScenariosRequest{}))
-	must(err)
-	var cert, task *api.DocumentTarget
-	for _, item := range list.Msg.Scenarios {
-		if item.Target.Module == "certificates" {
-			cert = item.Target
-		}
-		if item.Target.Module == "tasks" && item.Target.Purpose == "application" {
-			task = item.Target
-		}
-	}
-	if cert == nil || task == nil {
-		t.Fatal("missing scenarios")
-	}
 	draft := &api.DocumentDraft{Title: "Справка", Html: `<p>{{student}} {{course}} <span data-option="stipend:true">получает</span> / <span data-option="stipend:false">не получает</span> {{reason}}</p>`,
 		Fields: []*api.DocumentField{
-			{Name: "student", Label: "ФИО", Type: "text", Source: "mdm.full_name", Required: true},
-			{Name: "course", Label: "Курс", Type: "number", Source: "study.course", Required: true, Fallback: true},
-			{Name: "stipend", Label: "Стипендия", Type: "boolean", Source: "certificate.scholarship", Display: "underline", Options: []*api.DocumentOption{{Code: "true", Label: "Получает"}, {Code: "false", Label: "Не получает"}}},
-			{Name: "reason", Label: "Причина", Type: "text", Source: "manual", Required: true},
-		}, Scenarios: []*api.ScenarioBinding{{Target: cert}, {Target: task, Sources: map[string]string{"reason": "form.reason"}}}}
-	in := connect.NewRequest(&api.PreviewDocumentRequest{Draft: draft, Target: task, PrepareOnly: true})
-	if _, err = client.PreviewDocument(ctx, in); connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("certificate source should be unavailable to task: %v", err)
-	}
-	draft.Scenarios[1].Sources["stipend"] = "manual"
-	in.Msg.Target = cert
-	in.Msg.Values, err = structpb.NewStruct(map[string]any{"mdm.full_name": "Тест", "certificate.scholarship": false})
-	must(err)
+			{Name: "student", Label: "ФИО", Type: "text", Example: structpb.NewStringValue("Тест"), Required: true},
+			{Name: "course", Label: "Курс", Type: "number", Required: true},
+			{Name: "stipend", Label: "Стипендия", Type: "boolean", Example: structpb.NewBoolValue(false), Display: "underline", Options: []*api.DocumentOption{{Code: "true", Label: "Получает"}, {Code: "false", Label: "Не получает"}}},
+			{Name: "reason", Label: "Причина", Type: "text", Required: true},
+		}}
+	in := connect.NewRequest(&api.PreviewDocumentRequest{Draft: draft, PrepareOnly: true})
 	prepared, err := client.PreviewDocument(ctx, in)
 	must(err)
-	if !slices.Equal(prepared.Msg.Missing, []string{"course", "reason"}) || !slices.Equal(prepared.Msg.Editable, prepared.Msg.Missing) || len(prepared.Msg.Content) > 0 {
+	if !slices.Equal(prepared.Msg.Missing, []string{"course", "reason"}) || len(prepared.Msg.Content) > 0 {
 		t.Fatal(prepared.Msg)
 	}
 	in.Msg.PrepareOnly = false
 	if _, err = client.PreviewDocument(ctx, in); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatal("rendered without required inputs")
 	}
-	in.Msg.Manual, err = structpb.NewStruct(map[string]any{"course": 3, "reason": "В банк"})
+	values, err := structpb.NewStruct(map[string]any{"course": 3, "reason": "В банк"})
 	must(err)
+	in.Msg.Values = values
 	result, err := client.PreviewDocument(ctx, in)
 	must(err)
 	if string(result.Msg.Content) != "%PDF-test" {
 		t.Fatal(result.Msg)
-	}
-	in.Msg.Target = task
-	in.Msg.Values, err = structpb.NewStruct(map[string]any{"mdm.full_name": "Тест", "form.reason": "Документ", "study.course": 3})
-	must(err)
-	in.Msg.Manual, err = structpb.NewStruct(map[string]any{"stipend": false})
-	must(err)
-	result, err = client.PreviewDocument(ctx, in)
-	must(err)
-	if result.Msg.Resolved.Fields["reason"].GetStringValue() != "Документ" {
-		t.Fatal("lost form example")
 	}
 }

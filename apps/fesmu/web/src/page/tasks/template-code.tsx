@@ -1,24 +1,28 @@
 import type { DocumentField } from "@fesmu/contract/tasks/service/document_template_service_pb";
-import { useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { selectClass } from "./dictionary-shared";
 import { documentFragment, type MarkupAction } from "./document-markup";
+import type { CodeEdit, CodeSelection } from "./template-history";
 import { indentTemplate } from "./template-indent";
 
-type Language = "html" | "css";
+function selection(input: HTMLTextAreaElement): CodeSelection {
+  return [input.selectionStart, input.selectionEnd, input.selectionDirection];
+}
 
 const tokens = {
   html: /(<\/?[a-zA-Z][^<>]*>|\{\{\s*\w+\s*\}\}|&\w+;)/g,
   css: /([@.#]?[\w-]{1,64}(?=\s*[{:,])|#[\da-fA-F]+|\b\d+(?:\.\d+)?(?:mm|cm|px|pt|em|%)?|"[^"\n]*"|'[^'\n]*')/g,
 };
 
-function highlight(language: Language, value: string) {
+function highlight(language: CodeEdit["language"], value: string) {
   return value.split(tokens[language]).map((part, i) => {
     if (i % 2 === 0) return part;
-    const color = part.startsWith("{{") ? "text-violet-700 dark:text-violet-300"
-      : /^[&"'0-9#]/.test(part) ? "text-emerald-700 dark:text-emerald-300"
+    if (part.startsWith("{{")) return <span key={i} className="rounded-sm bg-violet-200 text-violet-950 dark:bg-violet-800 dark:text-violet-50">{part}</span>;
+    if (part.includes("data-option=")) return <span key={i} className="rounded-sm bg-teal-200 text-teal-950 dark:bg-teal-800 dark:text-teal-50">{part}</span>;
+    const color = /^[&"'0-9#]/.test(part) ? "text-emerald-700 dark:text-emerald-300"
       : "text-blue-700 dark:text-blue-300";
     return <span key={i} className={color}>{part}</span>;
   });
@@ -26,16 +30,30 @@ function highlight(language: Language, value: string) {
 
 const code = "block w-full border px-3 py-2 font-mono text-sm leading-6 font-normal whitespace-pre-wrap wrap-break-word [scrollbar-gutter:stable]";
 
-export function TemplateCode({ language, value, onChange, fields }: {
+export function TemplateCode({ language, value, onChange, fields, restore }: {
   fields?: DocumentField[];
-  language: Language;
+  language: CodeEdit["language"];
+  restore?: CodeSelection;
   value: string;
-  onChange: (value: string) => void;
+  onChange: (value: string, edit: CodeEdit) => void;
 }) {
   const id = useId();
   const textarea = useRef<HTMLTextAreaElement>(null);
   const preview = useRef<HTMLSpanElement>(null);
   const escape = useRef(false);
+  const caret = useRef<CodeSelection>([0, 0, "none"]);
+  useLayoutEffect(() => {
+    if (restore) {
+      textarea.current?.setSelectionRange(...restore);
+      caret.current = restore;
+    }
+  }, [restore]);
+
+  function changed(input: HTMLTextAreaElement, before: CodeSelection, inputType?: string) {
+    caret.current = selection(input);
+    onChange(input.value, { language, before, after: caret.current, inputType, time: performance.now() });
+  }
+
   return (
     <div className="grid min-w-0 self-start gap-1.5 text-sm">
       <label htmlFor={id} className="font-medium">{language.toUpperCase()}</label>
@@ -44,9 +62,10 @@ export function TemplateCode({ language, value, onChange, fields }: {
           className={code + " pointer-events-none absolute inset-0 overflow-hidden border-transparent select-none forced-colors:hidden"}>
           {highlight(language, value)}{"\u200b"}
         </span>
-        <Textarea id={id} ref={textarea} className={code + " relative h-[clamp(20rem,48vh,36rem)] resize-y field-sizing-fixed text-transparent caret-foreground selection:bg-primary/20 dark:bg-transparent forced-colors:text-foreground"}
+        <Textarea id={id} ref={textarea} data-template-code className={code + " relative h-[clamp(20rem,48vh,36rem)] resize-y field-sizing-fixed text-transparent caret-foreground selection:bg-primary/20 dark:bg-transparent forced-colors:text-foreground"}
           value={value} required={language === "html"} spellCheck={false} autoCapitalize="off" autoCorrect="off"
           aria-description="Tab добавляет отступ, Shift+Tab убирает. Для выхода нажмите Escape, затем Tab."
+          onSelect={e => { caret.current = selection(e.currentTarget); }}
           onBlur={() => { escape.current = false; }}
           onKeyDown={e => {
             if (e.key === "Shift") return;
@@ -60,19 +79,20 @@ export function TemplateCode({ language, value, onChange, fields }: {
             if (next.value === input.value) return;
             input.setRangeText(next.value, 0, input.value.length);
             input.setSelectionRange(next.start, next.end, selectionDirection);
-            onChange(next.value);
+            changed(input, [selectionStart, selectionEnd, selectionDirection]);
           }}
           onScroll={e => { if (preview.current) preview.current.scrollTop = e.currentTarget.scrollTop; }}
-          onChange={e => onChange(e.target.value)} />
+          onChange={e => changed(e.currentTarget, caret.current, (e.nativeEvent as InputEvent).inputType)} />
       </span>
       {language === "html" && !!fields?.length && (
         <MarkupTools fields={fields} insert={(field, action) => {
           const input = textarea.current!;
           const result = documentFragment(input.value, input.selectionStart, input.selectionEnd, field, action);
           if ("error" in result) return result.error;
+          const before = selection(input);
           input.setRangeText(result.text, input.selectionStart, input.selectionEnd, "end");
           input.focus();
-          onChange(input.value);
+          changed(input, before);
         }} />
       )}
     </div>

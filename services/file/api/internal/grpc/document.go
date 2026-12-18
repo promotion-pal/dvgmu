@@ -11,10 +11,17 @@ import (
 	servicepb "fesmu/contract/file/service"
 )
 
-func (h *FilesHandler) RenderDocument(ctx context.Context, req *connect.Request[servicepb.RenderDocumentRequest]) (*connect.Response[servicepb.RenderDocumentResponse], error) {
+func authorizeDocumentRender(authorization string) error {
 	token := os.Getenv("DOCUMENT_RENDER_TOKEN")
-	if token == "" || subtle.ConstantTimeCompare([]byte(req.Header().Get("Authorization")), []byte("Bearer "+token)) != 1 {
-		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("нет доступа к формированию документа"))
+	if token == "" || subtle.ConstantTimeCompare([]byte(authorization), []byte("Bearer "+token)) != 1 {
+		return connect.NewError(connect.CodePermissionDenied, errors.New("нет доступа к формированию документа"))
+	}
+	return nil
+}
+
+func (h *FilesHandler) RenderDocument(ctx context.Context, req *connect.Request[servicepb.RenderDocumentRequest]) (*connect.Response[servicepb.RenderDocumentResponse], error) {
+	if err := authorizeDocumentRender(req.Header().Get("Authorization")); err != nil {
+		return nil, err
 	}
 	pdf, err := h.service.RenderDocument(ctx, req.Msg)
 	if errors.Is(err, service.ErrInvalidDocument) {
@@ -28,4 +35,15 @@ func (h *FilesHandler) RenderDocument(ctx context.Context, req *connect.Request[
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось сформировать PDF"))
 	}
 	return connect.NewResponse(&servicepb.RenderDocumentResponse{Content: pdf}), nil
+}
+
+func (h *FilesHandler) GetStudyCertificateValues(_ context.Context, req *connect.Request[servicepb.GetStudyCertificateValuesRequest]) (*connect.Response[servicepb.GetStudyCertificateValuesResponse], error) {
+	if err := authorizeDocumentRender(req.Header().Get("Authorization")); err != nil {
+		return nil, err
+	}
+	values, err := h.service.StudyCertificateValues(req.Msg.GetProfile())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	return connect.NewResponse(&servicepb.GetStudyCertificateValuesResponse{Values: values}), nil
 }

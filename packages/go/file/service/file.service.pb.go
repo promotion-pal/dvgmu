@@ -7,9 +7,9 @@
 package service
 
 import (
-	entity "fesmu/contract/file/entity"
+	entity1 "fesmu/contract/file/entity"
 	enum "fesmu/contract/file/enum"
-	entity1 "fesmu/contract/mdm/entity"
+	entity "fesmu/contract/mdm/entity"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	_ "google.golang.org/protobuf/types/known/timestamppb"
@@ -229,6 +229,94 @@ func (x *RenderDocumentResponse) GetContent() []byte {
 	return nil
 }
 
+type GetStudyCertificateValuesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Profile       *entity.UserFull       `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStudyCertificateValuesRequest) Reset() {
+	*x = GetStudyCertificateValuesRequest{}
+	mi := &file_file_service_file_service_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStudyCertificateValuesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStudyCertificateValuesRequest) ProtoMessage() {}
+
+func (x *GetStudyCertificateValuesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_file_service_file_service_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStudyCertificateValuesRequest.ProtoReflect.Descriptor instead.
+func (*GetStudyCertificateValuesRequest) Descriptor() ([]byte, []int) {
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetStudyCertificateValuesRequest) GetProfile() *entity.UserFull {
+	if x != nil {
+		return x.Profile
+	}
+	return nil
+}
+
+type GetStudyCertificateValuesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Values        map[string]string      `protobuf:"bytes,1,rep,name=values,proto3" json:"values,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStudyCertificateValuesResponse) Reset() {
+	*x = GetStudyCertificateValuesResponse{}
+	mi := &file_file_service_file_service_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStudyCertificateValuesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStudyCertificateValuesResponse) ProtoMessage() {}
+
+func (x *GetStudyCertificateValuesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_file_service_file_service_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStudyCertificateValuesResponse.ProtoReflect.Descriptor instead.
+func (*GetStudyCertificateValuesResponse) Descriptor() ([]byte, []int) {
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetStudyCertificateValuesResponse) GetValues() map[string]string {
+	if x != nil {
+		return x.Values
+	}
+	return nil
+}
+
 type FileUploadRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -241,7 +329,7 @@ type FileUploadRequest struct {
 
 func (x *FileUploadRequest) Reset() {
 	*x = FileUploadRequest{}
-	mi := &file_file_service_file_service_proto_msgTypes[3]
+	mi := &file_file_service_file_service_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -253,7 +341,7 @@ func (x *FileUploadRequest) String() string {
 func (*FileUploadRequest) ProtoMessage() {}
 
 func (x *FileUploadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[3]
+	mi := &file_file_service_file_service_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -266,7 +354,7 @@ func (x *FileUploadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileUploadRequest.ProtoReflect.Descriptor instead.
 func (*FileUploadRequest) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{3}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *FileUploadRequest) GetUserId() int64 {
@@ -301,8 +389,8 @@ type FileUploadResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
 	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	File          *entity.File           `protobuf:"bytes,3,opt,name=file,proto3" json:"file,omitempty"`
-	Employees     []*entity1.User        `protobuf:"bytes,4,rep,name=employees,proto3" json:"employees,omitempty"`
+	File          *entity1.File          `protobuf:"bytes,3,opt,name=file,proto3" json:"file,omitempty"`
+	Employees     []*entity.User         `protobuf:"bytes,4,rep,name=employees,proto3" json:"employees,omitempty"`
 	Students      []*ParsedStudent       `protobuf:"bytes,5,rep,name=students,proto3" json:"students,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -310,7 +398,7 @@ type FileUploadResponse struct {
 
 func (x *FileUploadResponse) Reset() {
 	*x = FileUploadResponse{}
-	mi := &file_file_service_file_service_proto_msgTypes[4]
+	mi := &file_file_service_file_service_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -322,7 +410,7 @@ func (x *FileUploadResponse) String() string {
 func (*FileUploadResponse) ProtoMessage() {}
 
 func (x *FileUploadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[4]
+	mi := &file_file_service_file_service_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -335,7 +423,7 @@ func (x *FileUploadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileUploadResponse.ProtoReflect.Descriptor instead.
 func (*FileUploadResponse) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{4}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *FileUploadResponse) GetSuccess() bool {
@@ -352,14 +440,14 @@ func (x *FileUploadResponse) GetMessage() string {
 	return ""
 }
 
-func (x *FileUploadResponse) GetFile() *entity.File {
+func (x *FileUploadResponse) GetFile() *entity1.File {
 	if x != nil {
 		return x.File
 	}
 	return nil
 }
 
-func (x *FileUploadResponse) GetEmployees() []*entity1.User {
+func (x *FileUploadResponse) GetEmployees() []*entity.User {
 	if x != nil {
 		return x.Employees
 	}
@@ -375,7 +463,7 @@ func (x *FileUploadResponse) GetStudents() []*ParsedStudent {
 
 type ParsedStudent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Profile       *entity1.UserFull      `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	Profile       *entity.UserFull       `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	Raw           *RawStudentValues      `protobuf:"bytes,2,opt,name=raw,proto3" json:"raw,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -383,7 +471,7 @@ type ParsedStudent struct {
 
 func (x *ParsedStudent) Reset() {
 	*x = ParsedStudent{}
-	mi := &file_file_service_file_service_proto_msgTypes[5]
+	mi := &file_file_service_file_service_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -395,7 +483,7 @@ func (x *ParsedStudent) String() string {
 func (*ParsedStudent) ProtoMessage() {}
 
 func (x *ParsedStudent) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[5]
+	mi := &file_file_service_file_service_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -408,10 +496,10 @@ func (x *ParsedStudent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ParsedStudent.ProtoReflect.Descriptor instead.
 func (*ParsedStudent) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{5}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *ParsedStudent) GetProfile() *entity1.UserFull {
+func (x *ParsedStudent) GetProfile() *entity.UserFull {
 	if x != nil {
 		return x.Profile
 	}
@@ -446,7 +534,7 @@ type RawStudentValues struct {
 
 func (x *RawStudentValues) Reset() {
 	*x = RawStudentValues{}
-	mi := &file_file_service_file_service_proto_msgTypes[6]
+	mi := &file_file_service_file_service_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -458,7 +546,7 @@ func (x *RawStudentValues) String() string {
 func (*RawStudentValues) ProtoMessage() {}
 
 func (x *RawStudentValues) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[6]
+	mi := &file_file_service_file_service_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -471,7 +559,7 @@ func (x *RawStudentValues) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RawStudentValues.ProtoReflect.Descriptor instead.
 func (*RawStudentValues) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{6}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RawStudentValues) GetBirthday() string {
@@ -570,7 +658,7 @@ func (x *RawStudentValues) GetMilitaryTicket() string {
 // defines; `type` picks the template and which `params` variant it needs.
 type FileGenerateRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
-	Profile *entity1.UserFull      `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	Profile *entity.UserFull       `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	Type    enum.FileGenerateType  `protobuf:"varint,2,opt,name=type,proto3,enum=contract.file.enum.FileGenerateType" json:"type,omitempty"`
 	// Types that are valid to be assigned to Params:
 	//
@@ -583,7 +671,7 @@ type FileGenerateRequest struct {
 
 func (x *FileGenerateRequest) Reset() {
 	*x = FileGenerateRequest{}
-	mi := &file_file_service_file_service_proto_msgTypes[7]
+	mi := &file_file_service_file_service_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -595,7 +683,7 @@ func (x *FileGenerateRequest) String() string {
 func (*FileGenerateRequest) ProtoMessage() {}
 
 func (x *FileGenerateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[7]
+	mi := &file_file_service_file_service_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -608,10 +696,10 @@ func (x *FileGenerateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileGenerateRequest.ProtoReflect.Descriptor instead.
 func (*FileGenerateRequest) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{7}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{9}
 }
 
-func (x *FileGenerateRequest) GetProfile() *entity1.UserFull {
+func (x *FileGenerateRequest) GetProfile() *entity.UserFull {
 	if x != nil {
 		return x.Profile
 	}
@@ -684,7 +772,7 @@ type DormitoryApplicationParams struct {
 
 func (x *DormitoryApplicationParams) Reset() {
 	*x = DormitoryApplicationParams{}
-	mi := &file_file_service_file_service_proto_msgTypes[8]
+	mi := &file_file_service_file_service_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -696,7 +784,7 @@ func (x *DormitoryApplicationParams) String() string {
 func (*DormitoryApplicationParams) ProtoMessage() {}
 
 func (x *DormitoryApplicationParams) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[8]
+	mi := &file_file_service_file_service_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -709,7 +797,7 @@ func (x *DormitoryApplicationParams) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DormitoryApplicationParams.ProtoReflect.Descriptor instead.
 func (*DormitoryApplicationParams) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{8}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *DormitoryApplicationParams) GetRoom() int32 {
@@ -760,7 +848,7 @@ type TemporaryResidenceParams struct {
 
 func (x *TemporaryResidenceParams) Reset() {
 	*x = TemporaryResidenceParams{}
-	mi := &file_file_service_file_service_proto_msgTypes[9]
+	mi := &file_file_service_file_service_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -772,7 +860,7 @@ func (x *TemporaryResidenceParams) String() string {
 func (*TemporaryResidenceParams) ProtoMessage() {}
 
 func (x *TemporaryResidenceParams) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[9]
+	mi := &file_file_service_file_service_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -785,7 +873,7 @@ func (x *TemporaryResidenceParams) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TemporaryResidenceParams.ProtoReflect.Descriptor instead.
 func (*TemporaryResidenceParams) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{9}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *TemporaryResidenceParams) GetPeriodFrom() string {
@@ -828,7 +916,7 @@ type FileGenerateResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
 	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	File          *entity.File           `protobuf:"bytes,3,opt,name=file,proto3" json:"file,omitempty"`
+	File          *entity1.File          `protobuf:"bytes,3,opt,name=file,proto3" json:"file,omitempty"`
 	Content       []byte                 `protobuf:"bytes,4,opt,name=content,proto3" json:"content,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -836,7 +924,7 @@ type FileGenerateResponse struct {
 
 func (x *FileGenerateResponse) Reset() {
 	*x = FileGenerateResponse{}
-	mi := &file_file_service_file_service_proto_msgTypes[10]
+	mi := &file_file_service_file_service_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -848,7 +936,7 @@ func (x *FileGenerateResponse) String() string {
 func (*FileGenerateResponse) ProtoMessage() {}
 
 func (x *FileGenerateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[10]
+	mi := &file_file_service_file_service_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -861,7 +949,7 @@ func (x *FileGenerateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileGenerateResponse.ProtoReflect.Descriptor instead.
 func (*FileGenerateResponse) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{10}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *FileGenerateResponse) GetSuccess() bool {
@@ -878,7 +966,7 @@ func (x *FileGenerateResponse) GetMessage() string {
 	return ""
 }
 
-func (x *FileGenerateResponse) GetFile() *entity.File {
+func (x *FileGenerateResponse) GetFile() *entity1.File {
 	if x != nil {
 		return x.File
 	}
@@ -901,7 +989,7 @@ type FileDownloadRequest struct {
 
 func (x *FileDownloadRequest) Reset() {
 	*x = FileDownloadRequest{}
-	mi := &file_file_service_file_service_proto_msgTypes[11]
+	mi := &file_file_service_file_service_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -913,7 +1001,7 @@ func (x *FileDownloadRequest) String() string {
 func (*FileDownloadRequest) ProtoMessage() {}
 
 func (x *FileDownloadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[11]
+	mi := &file_file_service_file_service_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -926,7 +1014,7 @@ func (x *FileDownloadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileDownloadRequest.ProtoReflect.Descriptor instead.
 func (*FileDownloadRequest) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{11}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *FileDownloadRequest) GetId() int64 {
@@ -945,7 +1033,7 @@ type FileDownloadResponse struct {
 
 func (x *FileDownloadResponse) Reset() {
 	*x = FileDownloadResponse{}
-	mi := &file_file_service_file_service_proto_msgTypes[12]
+	mi := &file_file_service_file_service_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -957,7 +1045,7 @@ func (x *FileDownloadResponse) String() string {
 func (*FileDownloadResponse) ProtoMessage() {}
 
 func (x *FileDownloadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_file_service_file_service_proto_msgTypes[12]
+	mi := &file_file_service_file_service_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -970,7 +1058,7 @@ func (x *FileDownloadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileDownloadResponse.ProtoReflect.Descriptor instead.
 func (*FileDownloadResponse) Descriptor() ([]byte, []int) {
-	return file_file_service_file_service_proto_rawDescGZIP(), []int{12}
+	return file_file_service_file_service_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *FileDownloadResponse) GetChunkContent() []byte {
@@ -999,7 +1087,14 @@ const file_file_service_file_service_proto_rawDesc = "" +
 	"\x06fields\x18\x03 \x03(\v2\".contract.file.service.RenderFieldR\x06fields\x12#\n" +
 	"\rvalidate_only\x18\x05 \x01(\bR\fvalidateOnlyJ\x04\b\x04\x10\x05R\aprofile\"2\n" +
 	"\x16RenderDocumentResponse\x12\x18\n" +
-	"\acontent\x18\x01 \x01(\fR\acontent\"\x95\x01\n" +
+	"\acontent\x18\x01 \x01(\fR\acontent\"W\n" +
+	" GetStudyCertificateValuesRequest\x123\n" +
+	"\aprofile\x18\x01 \x01(\v2\x19.contract.entity.UserFullR\aprofile\"\xbc\x01\n" +
+	"!GetStudyCertificateValuesResponse\x12\\\n" +
+	"\x06values\x18\x01 \x03(\v2D.contract.file.service.GetStudyCertificateValuesResponse.ValuesEntryR\x06values\x1a9\n" +
+	"\vValuesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x95\x01\n" +
 	"\x11FileUploadRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1b\n" +
 	"\tfile_name\x18\x02 \x01(\tR\bfileName\x120\n" +
@@ -1058,12 +1153,13 @@ const file_file_service_file_service_proto_rawDesc = "" +
 	"\x13FileDownloadRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\";\n" +
 	"\x14FileDownloadResponse\x12#\n" +
-	"\rchunk_content\x18\x01 \x01(\fR\fchunkContent2\xb4\x03\n" +
+	"\rchunk_content\x18\x01 \x01(\fR\fchunkContent2\xc5\x04\n" +
 	"\fFilesService\x12a\n" +
 	"\n" +
 	"FileUpload\x12(.contract.file.service.FileUploadRequest\x1a).contract.file.service.FileUploadResponse\x12g\n" +
 	"\fFileGenerate\x12*.contract.file.service.FileGenerateRequest\x1a+.contract.file.service.FileGenerateResponse\x12m\n" +
-	"\x0eRenderDocument\x12,.contract.file.service.RenderDocumentRequest\x1a-.contract.file.service.RenderDocumentResponse\x12i\n" +
+	"\x0eRenderDocument\x12,.contract.file.service.RenderDocumentRequest\x1a-.contract.file.service.RenderDocumentResponse\x12\x8e\x01\n" +
+	"\x19GetStudyCertificateValues\x127.contract.file.service.GetStudyCertificateValuesRequest\x1a8.contract.file.service.GetStudyCertificateValuesResponse\x12i\n" +
 	"\fFileDownload\x12*.contract.file.service.FileDownloadRequest\x1a+.contract.file.service.FileDownloadResponse0\x01B\xc0\x01\n" +
 	"\x19com.contract.file.serviceB\x10FileServiceProtoP\x01Z\x1bfesmu/contract/file/service\xa2\x02\x03CFS\xaa\x02\x15Contract.File.Service\xca\x02\x15Contract\\File\\Service\xe2\x02!Contract\\File\\Service\\GPBMetadata\xea\x02\x17Contract::File::Serviceb\x06proto3"
 
@@ -1079,53 +1175,60 @@ func file_file_service_file_service_proto_rawDescGZIP() []byte {
 	return file_file_service_file_service_proto_rawDescData
 }
 
-var file_file_service_file_service_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_file_service_file_service_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_file_service_file_service_proto_goTypes = []any{
-	(*RenderField)(nil),                // 0: contract.file.service.RenderField
-	(*RenderDocumentRequest)(nil),      // 1: contract.file.service.RenderDocumentRequest
-	(*RenderDocumentResponse)(nil),     // 2: contract.file.service.RenderDocumentResponse
-	(*FileUploadRequest)(nil),          // 3: contract.file.service.FileUploadRequest
-	(*FileUploadResponse)(nil),         // 4: contract.file.service.FileUploadResponse
-	(*ParsedStudent)(nil),              // 5: contract.file.service.ParsedStudent
-	(*RawStudentValues)(nil),           // 6: contract.file.service.RawStudentValues
-	(*FileGenerateRequest)(nil),        // 7: contract.file.service.FileGenerateRequest
-	(*DormitoryApplicationParams)(nil), // 8: contract.file.service.DormitoryApplicationParams
-	(*TemporaryResidenceParams)(nil),   // 9: contract.file.service.TemporaryResidenceParams
-	(*FileGenerateResponse)(nil),       // 10: contract.file.service.FileGenerateResponse
-	(*FileDownloadRequest)(nil),        // 11: contract.file.service.FileDownloadRequest
-	(*FileDownloadResponse)(nil),       // 12: contract.file.service.FileDownloadResponse
-	(enum.FileType)(0),                 // 13: contract.file.enum.FileType
-	(*entity.File)(nil),                // 14: contract.file.entity.File
-	(*entity1.User)(nil),               // 15: contract.entity.User
-	(*entity1.UserFull)(nil),           // 16: contract.entity.UserFull
-	(enum.FileGenerateType)(0),         // 17: contract.file.enum.FileGenerateType
+	(*RenderField)(nil),                       // 0: contract.file.service.RenderField
+	(*RenderDocumentRequest)(nil),             // 1: contract.file.service.RenderDocumentRequest
+	(*RenderDocumentResponse)(nil),            // 2: contract.file.service.RenderDocumentResponse
+	(*GetStudyCertificateValuesRequest)(nil),  // 3: contract.file.service.GetStudyCertificateValuesRequest
+	(*GetStudyCertificateValuesResponse)(nil), // 4: contract.file.service.GetStudyCertificateValuesResponse
+	(*FileUploadRequest)(nil),                 // 5: contract.file.service.FileUploadRequest
+	(*FileUploadResponse)(nil),                // 6: contract.file.service.FileUploadResponse
+	(*ParsedStudent)(nil),                     // 7: contract.file.service.ParsedStudent
+	(*RawStudentValues)(nil),                  // 8: contract.file.service.RawStudentValues
+	(*FileGenerateRequest)(nil),               // 9: contract.file.service.FileGenerateRequest
+	(*DormitoryApplicationParams)(nil),        // 10: contract.file.service.DormitoryApplicationParams
+	(*TemporaryResidenceParams)(nil),          // 11: contract.file.service.TemporaryResidenceParams
+	(*FileGenerateResponse)(nil),              // 12: contract.file.service.FileGenerateResponse
+	(*FileDownloadRequest)(nil),               // 13: contract.file.service.FileDownloadRequest
+	(*FileDownloadResponse)(nil),              // 14: contract.file.service.FileDownloadResponse
+	nil,                                       // 15: contract.file.service.GetStudyCertificateValuesResponse.ValuesEntry
+	(*entity.UserFull)(nil),                   // 16: contract.entity.UserFull
+	(enum.FileType)(0),                        // 17: contract.file.enum.FileType
+	(*entity1.File)(nil),                      // 18: contract.file.entity.File
+	(*entity.User)(nil),                       // 19: contract.entity.User
+	(enum.FileGenerateType)(0),                // 20: contract.file.enum.FileGenerateType
 }
 var file_file_service_file_service_proto_depIdxs = []int32{
 	0,  // 0: contract.file.service.RenderDocumentRequest.fields:type_name -> contract.file.service.RenderField
-	13, // 1: contract.file.service.FileUploadRequest.type:type_name -> contract.file.enum.FileType
-	14, // 2: contract.file.service.FileUploadResponse.file:type_name -> contract.file.entity.File
-	15, // 3: contract.file.service.FileUploadResponse.employees:type_name -> contract.entity.User
-	5,  // 4: contract.file.service.FileUploadResponse.students:type_name -> contract.file.service.ParsedStudent
-	16, // 5: contract.file.service.ParsedStudent.profile:type_name -> contract.entity.UserFull
-	6,  // 6: contract.file.service.ParsedStudent.raw:type_name -> contract.file.service.RawStudentValues
-	16, // 7: contract.file.service.FileGenerateRequest.profile:type_name -> contract.entity.UserFull
-	17, // 8: contract.file.service.FileGenerateRequest.type:type_name -> contract.file.enum.FileGenerateType
-	8,  // 9: contract.file.service.FileGenerateRequest.dormitory_application:type_name -> contract.file.service.DormitoryApplicationParams
-	9,  // 10: contract.file.service.FileGenerateRequest.temporary_residence:type_name -> contract.file.service.TemporaryResidenceParams
-	14, // 11: contract.file.service.FileGenerateResponse.file:type_name -> contract.file.entity.File
-	3,  // 12: contract.file.service.FilesService.FileUpload:input_type -> contract.file.service.FileUploadRequest
-	7,  // 13: contract.file.service.FilesService.FileGenerate:input_type -> contract.file.service.FileGenerateRequest
-	1,  // 14: contract.file.service.FilesService.RenderDocument:input_type -> contract.file.service.RenderDocumentRequest
-	11, // 15: contract.file.service.FilesService.FileDownload:input_type -> contract.file.service.FileDownloadRequest
-	4,  // 16: contract.file.service.FilesService.FileUpload:output_type -> contract.file.service.FileUploadResponse
-	10, // 17: contract.file.service.FilesService.FileGenerate:output_type -> contract.file.service.FileGenerateResponse
-	2,  // 18: contract.file.service.FilesService.RenderDocument:output_type -> contract.file.service.RenderDocumentResponse
-	12, // 19: contract.file.service.FilesService.FileDownload:output_type -> contract.file.service.FileDownloadResponse
-	16, // [16:20] is the sub-list for method output_type
-	12, // [12:16] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	16, // 1: contract.file.service.GetStudyCertificateValuesRequest.profile:type_name -> contract.entity.UserFull
+	15, // 2: contract.file.service.GetStudyCertificateValuesResponse.values:type_name -> contract.file.service.GetStudyCertificateValuesResponse.ValuesEntry
+	17, // 3: contract.file.service.FileUploadRequest.type:type_name -> contract.file.enum.FileType
+	18, // 4: contract.file.service.FileUploadResponse.file:type_name -> contract.file.entity.File
+	19, // 5: contract.file.service.FileUploadResponse.employees:type_name -> contract.entity.User
+	7,  // 6: contract.file.service.FileUploadResponse.students:type_name -> contract.file.service.ParsedStudent
+	16, // 7: contract.file.service.ParsedStudent.profile:type_name -> contract.entity.UserFull
+	8,  // 8: contract.file.service.ParsedStudent.raw:type_name -> contract.file.service.RawStudentValues
+	16, // 9: contract.file.service.FileGenerateRequest.profile:type_name -> contract.entity.UserFull
+	20, // 10: contract.file.service.FileGenerateRequest.type:type_name -> contract.file.enum.FileGenerateType
+	10, // 11: contract.file.service.FileGenerateRequest.dormitory_application:type_name -> contract.file.service.DormitoryApplicationParams
+	11, // 12: contract.file.service.FileGenerateRequest.temporary_residence:type_name -> contract.file.service.TemporaryResidenceParams
+	18, // 13: contract.file.service.FileGenerateResponse.file:type_name -> contract.file.entity.File
+	5,  // 14: contract.file.service.FilesService.FileUpload:input_type -> contract.file.service.FileUploadRequest
+	9,  // 15: contract.file.service.FilesService.FileGenerate:input_type -> contract.file.service.FileGenerateRequest
+	1,  // 16: contract.file.service.FilesService.RenderDocument:input_type -> contract.file.service.RenderDocumentRequest
+	3,  // 17: contract.file.service.FilesService.GetStudyCertificateValues:input_type -> contract.file.service.GetStudyCertificateValuesRequest
+	13, // 18: contract.file.service.FilesService.FileDownload:input_type -> contract.file.service.FileDownloadRequest
+	6,  // 19: contract.file.service.FilesService.FileUpload:output_type -> contract.file.service.FileUploadResponse
+	12, // 20: contract.file.service.FilesService.FileGenerate:output_type -> contract.file.service.FileGenerateResponse
+	2,  // 21: contract.file.service.FilesService.RenderDocument:output_type -> contract.file.service.RenderDocumentResponse
+	4,  // 22: contract.file.service.FilesService.GetStudyCertificateValues:output_type -> contract.file.service.GetStudyCertificateValuesResponse
+	14, // 23: contract.file.service.FilesService.FileDownload:output_type -> contract.file.service.FileDownloadResponse
+	19, // [19:24] is the sub-list for method output_type
+	14, // [14:19] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_file_service_file_service_proto_init() }
@@ -1133,7 +1236,7 @@ func file_file_service_file_service_proto_init() {
 	if File_file_service_file_service_proto != nil {
 		return
 	}
-	file_file_service_file_service_proto_msgTypes[7].OneofWrappers = []any{
+	file_file_service_file_service_proto_msgTypes[9].OneofWrappers = []any{
 		(*FileGenerateRequest_DormitoryApplication)(nil),
 		(*FileGenerateRequest_TemporaryResidence)(nil),
 	}
@@ -1143,7 +1246,7 @@ func file_file_service_file_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_file_service_file_service_proto_rawDesc), len(file_file_service_file_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

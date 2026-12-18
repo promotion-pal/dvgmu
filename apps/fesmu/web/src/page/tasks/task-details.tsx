@@ -3,6 +3,7 @@ import { FormFieldType, type FormField } from "@fesmu/contract/tasks/entity/serv
 import type { GetMyTaskResponse } from "@fesmu/contract/tasks/service/task_service_pb";
 import type { ReactNode } from "react";
 import { downloadTaskAttachment, isTaskAttachment } from "@/features/tasks/task-attachments";
+import { TaskResultPdf } from "./task-result-pdf";
 import { TaskTime } from "./task-time";
 import { StatusBadge } from "./status-badge";
 import { formatResponseTime, slaStateLabel } from "./task-sla";
@@ -14,8 +15,9 @@ const routingIssueLabels = new Map([
   ["queue_inactive", "Очередь маршрута неактивна"],
 ]);
 
-export function TaskDetails({ data: { task, serviceName, statusName, statusColor, priorityName, formSchema }, assignee, assigneeAction, routingOutcome }: {
-  data: Pick<GetMyTaskResponse, "task" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "formSchema">;
+export function TaskDetails({ data: { task, serviceName, statusName, statusColor, priorityName, formSchema, hasResultPdf }, assignee, assigneeAction, routingOutcome }: {
+  data: Pick<GetMyTaskResponse, "task" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "formSchema">
+    & Partial<Pick<GetMyTaskResponse, "hasResultPdf">>;
   assignee?: string;
   assigneeAction?: ReactNode;
   routingOutcome?: string;
@@ -63,10 +65,11 @@ export function TaskDetails({ data: { task, serviceName, statusName, statusColor
           </>
         )}
       </dl>
-      {task.result && (
+      {(task.result || hasResultPdf) && (
         <div className="space-y-1 border-t pt-4">
           <h2 className="text-sm font-semibold">Результат</h2>
-          <p className="text-sm whitespace-pre-wrap wrap-anywhere">{task.result}</p>
+          {task.result && <p className="text-sm whitespace-pre-wrap wrap-anywhere">{task.result}</p>}
+          {hasResultPdf && <TaskResultPdf uuid={task.uuid} number={task.number} />}
         </div>
       )}
       {task.description && (

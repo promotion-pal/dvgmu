@@ -12,6 +12,8 @@ import (
 
 var ErrCertificateUnavailable = errors.New("certificate unavailable")
 
+var ErrCertificateCancelled = errors.New("заказ отклонён — печатать нечего")
+
 var ErrCertificateOrderNotFound = errors.New("certificate order not found")
 
 // CertificateOrder — строка журнала справок.
@@ -24,8 +26,10 @@ type CertificateKind struct {
 }
 
 type CertificateOrder struct {
-	TaskNumber      string `gorm:"->;-:migration"`
-	TaskAuthor      string `gorm:"-"`
+	TaskNumber      string     `gorm:"->;-:migration"`
+	RegistryNumber  string     `gorm:"->;type:bigint"`
+	RegisteredAt    *time.Time `gorm:"->"`
+	TaskAuthor      string     `gorm:"-"`
 	Destination     int32
 	CatalogRevision int32
 	ID              int64 `gorm:"primaryKey;autoIncrement"`
@@ -57,6 +61,7 @@ func (o *CertificateOrder) ToProto(facultyLabel func(int32) string) *pb.Certific
 	e := &pb.CertificateOrderEntry{
 		Id:             o.ID,
 		TaskNumber:     o.TaskNumber,
+		RegistryNumber: o.RegistryNumber,
 		StudentMdmId:   o.StudentMdmID,
 		StudentName:    o.StudentName,
 		Type:           o.Type,
@@ -71,6 +76,9 @@ func (o *CertificateOrder) ToProto(facultyLabel func(int32) string) *pb.Certific
 		RecordBook:     o.RecordBook,
 		PreparedBy:     o.PreparedBy,
 		CancelReason:   o.CancelReason,
+	}
+	if o.RegisteredAt != nil {
+		e.RegisteredAt = timestamppb.New(*o.RegisteredAt)
 	}
 	if o.IssuedAt != nil {
 		e.IssuedAt = timestamppb.New(*o.IssuedAt)

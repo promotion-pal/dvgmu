@@ -2,88 +2,81 @@ package service
 
 import (
 	"context"
+	"errors"
+	"maps"
 	"strings"
-	"time"
 
 	files "fesmu/contract/file/service"
+	mdm "fesmu/contract/mdm/entity"
 	api "fesmu/contract/tasks/service"
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
+	"gorm.io/gorm"
 )
-
-func bindingFor(draft *api.DocumentDraft, target *api.DocumentTarget) (*api.ScenarioBinding, error) {
-	if len(draft.Scenarios) == 0 && (target == nil || proto.Equal(target, &api.DocumentTarget{})) {
-		return &api.ScenarioBinding{}, nil
-	}
-	for _, b := range draft.GetScenarios() {
-		if target != nil && proto.Equal(b.GetTarget(), target) {
-			return b, nil
-		}
-	}
-	return nil, invalidDocument("выберите сценарий шаблона")
-}
 
 func (s DocumentTemplates) Preview(ctx context.Context, req *api.PreviewDocumentRequest) (*api.DocumentResult, error) {
 	if req.Draft == nil || !validDraftSize(req.Draft) {
 		return nil, invalidDocument("проверьте размер шаблона")
 	}
-	b, err := bindingFor(req.Draft, req.Target)
-	if err != nil {
-		return nil, err
+	values := &structpb.Struct{Fields: make(map[string]*structpb.Value)}
+	for _, field := range req.Draft.Fields {
+		if field.GetExample() != nil {
+			values.Fields[field.Name] = field.Example
+		}
 	}
-	sources, err := s.Sources(req.Target)
-	if err != nil {
-		return nil, err
-	}
-	fields, err := scenarioFields(req.Draft, b, sources)
-	if err != nil {
-		return nil, err
-	}
-	return fillDocument(ctx, req.Draft, fields, req.Values, req.Manual, req.PrepareOnly)
+	maps.Copy(values.Fields, req.Values.GetFields())
+	return fillDocument(ctx, req.Draft, values, req.PrepareOnly)
 }
 
-func publishedFields(snapshot *api.DocumentDraft, target *api.DocumentTarget) ([]*api.DocumentField, error) {
-	b, err := bindingFor(snapshot, target)
-	if err != nil {
-		return nil, err
-	}
-	sources := b.Snapshot
-	if len(snapshot.Scenarios) == 0 {
-		sources = systemSources()
-	}
-	return scenarioFields(snapshot, b, sources)
-}
-
-func (s DocumentTemplates) PublishedFields(ctx context.Context, versionID int64, target *api.DocumentTarget) ([]*api.DocumentField, error) {
+func (s DocumentTemplates) PublishedFields(ctx context.Context, versionID int64) ([]*api.DocumentField, error) {
 	snapshot, err := s.PublishedSnapshot(ctx, versionID)
 	if err != nil {
 		return nil, err
 	}
-	return publishedFields(snapshot, target)
+	for _, field := range snapshot.Fields {
+		field.Example = nil
+	}
+	return snapshot.Fields, nil
 }
 
-func (s DocumentTemplates) GeneratePublished(ctx context.Context, versionID int64, target *api.DocumentTarget, values, manual *structpb.Struct, prepareOnly bool) (*api.DocumentResult, error) {
+func (s DocumentTemplates) GeneratePublished(ctx context.Context, versionID int64, values *structpb.Struct, prepareOnly bool) (*api.DocumentResult, error) {
 	snapshot, err := s.PublishedSnapshot(ctx, versionID)
 	if err != nil {
 		return nil, err
 	}
-	fields, err := publishedFields(snapshot, target)
-	if err != nil {
-		return nil, err
-	}
-	return fillDocument(ctx, snapshot, fields, values, manual, prepareOnly)
+	return fillDocument(ctx, snapshot, values, prepareOnly)
 }
 
-func fillDocument(ctx context.Context, draft *api.DocumentDraft, fields []*api.DocumentField, input, manual *structpb.Struct, prepareOnly bool) (*api.DocumentResult, error) {
-	location, err := time.LoadLocation("Asia/Vladivostok")
+func (s DocumentTemplates) GenerateStudyCertificate(ctx context.Context, serviceID, expectedVersion int64, profile *mdm.UserFull, manual *structpb.Struct, attributes map[string]string) ([]byte, error) {
+	versionID, err := s.PublishedVersionForService(ctx, serviceID)
+	if errors.Is(err, gorm.ErrRecordNotFound) && expectedVersion == 0 && len(manual.GetFields()) == 0 {
+		return nil, nil
+	}
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+	if err != nil || (expectedVersion != 0 && expectedVersion != versionID) {
+		return nil, invalidDocument("шаблон изменился, откройте форму печати заново")
+	}
+	snapshot, err := s.PublishedSnapshot(ctx, versionID)
 	if err != nil {
 		return nil, err
 	}
-	values, err := supplySystemValues(fields, input, time.Now().In(location))
+	values, err := s.studyValues(ctx, serviceID, snapshot.Fields, profile, manual, attributes)
 	if err != nil {
 		return nil, err
 	}
-	result, render, err := prepareDocumentValues(fields, values, manual)
+	result, err := fillDocument(ctx, snapshot, values, false)
+	if err != nil {
+		return nil, err
+	}
+	return result.Content, nil
+}
+
+func fillDocument(ctx context.Context, draft *api.DocumentDraft, values *structpb.Struct, prepareOnly bool) (*api.DocumentResult, error) {
+	if err := validateDocumentFields(draft.Fields); err != nil {
+		return nil, err
+	}
+	result, render, err := prepareDocumentValues(draft.Fields, values)
 	if err != nil {
 		return nil, err
 	}

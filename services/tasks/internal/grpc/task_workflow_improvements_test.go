@@ -68,7 +68,7 @@ func TestVisitorWorkflow(t *testing.T) {
 		{Code: "security", ExecutorGroupIDs: []int64{7}, Name: "Безопасность", QueueCode: "security", StatusID: second, Actions: []models.WorkflowAction{{Code: "approve", Name: "Согласовать", ResultText: "Пропуск согласован", CloseStatusID: approved}, reject}},
 	})))
 	must(e)
-	_, e = storage.NewServiceFormStorage(db).Replace(ctx, id, cfg.Form.Version, "{}")
+	_, _, e = service.NewServiceFormService(storage.NewServiceFormStorage(db)).Update(ctx, id, cfg.Form.Version, &entity.ServiceFormSchema{})
 	if !errors.Is(e, storage.ErrServiceWorkflowFormReference) {
 		t.Fatal("removed routing field", e)
 	}

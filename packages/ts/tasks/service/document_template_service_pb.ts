@@ -12,7 +12,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file tasks/service/document_template_service.proto.
  */
 export const file_tasks_service_document_template_service: GenFile = /*@__PURE__*/
-  fileDesc("Ci10YXNrcy9zZXJ2aWNlL2RvY3VtZW50X3RlbXBsYXRlX3NlcnZpY2UucHJvdG8SDXRhc2tzLnNlcnZpY2Ui3QIKDURvY3VtZW50RmllbGQSDAoEbmFtZRgBIAEoCRIOCgZzb3VyY2UYAiABKAkSDAoEdHlwZRgDIAEoCRIQCghyZXF1aXJlZBgEIAEoCBINCgVsYWJlbBgFIAEoCRIMCgRoaW50GAYgASgJEg8KB2Rpc3BsYXkYByABKAkSLgoHb3B0aW9ucxgIIAMoCzIdLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRPcHRpb24SEAoIZmFsbGJhY2sYCSABKAgSLQoNZGVmYXVsdF92YWx1ZRgKIAEoCzIWLmdvb2dsZS5wcm90b2J1Zi5WYWx1ZRInCgdleGFtcGxlGAsgASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlEhIKCm1heF9sZW5ndGgYDCABKAUSEAoDbWluGA0gASgBSACIAQESEAoDbWF4GA4gASgBSAGIAQFCBgoEX21pbkIGCgRfbWF4IsEBCg1Eb2N1bWVudERyYWZ0Eg0KBXRpdGxlGAEgASgJEgwKBGh0bWwYAiABKAkSCwoDY3NzGAMgASgJEiwKBmZpZWxkcxgEIAMoCzIcLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRGaWVsZBIxCglzY2VuYXJpb3MYBiADKAsyHi50YXNrcy5zZXJ2aWNlLlNjZW5hcmlvQmluZGluZ0oECAUQBkoECAcQCFIIYmluZGluZ3NSD21vZHVsZV90ZW1wbGF0ZSKiAQoPRG9jdW1lbnRWZXJzaW9uEgoKAmlkGAEgASgDEg8KB3ZlcnNpb24YAiABKAMSLgoKY3JlYXRlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKY3JlYXRlZF9ieRgEIAEoCRIuCghzbmFwc2hvdBgFIAEoCzIcLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnREcmFmdCKPAQoQRG9jdW1lbnRUZW1wbGF0ZRIKCgJpZBgBIAEoAxIQCghyZXZpc2lvbhgCIAEoAxIrCgVkcmFmdBgDIAEoCzIcLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnREcmFmdBIwCgh2ZXJzaW9ucxgEIAMoCzIeLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRWZXJzaW9uIh4KHExpc3REb2N1bWVudFRlbXBsYXRlc1JlcXVlc3QiZgodTGlzdERvY3VtZW50VGVtcGxhdGVzUmVzcG9uc2USMgoJdGVtcGxhdGVzGAEgAygLMh8udGFza3Muc2VydmljZS5Eb2N1bWVudFRlbXBsYXRlSgQIAhADUgttZG1fc291cmNlcyIoChpHZXREb2N1bWVudFRlbXBsYXRlUmVxdWVzdBIKCgJpZBgBIAEoAyI+Ch5QdWJsaXNoRG9jdW1lbnRUZW1wbGF0ZVJlcXVlc3QSCgoCaWQYASABKAMSEAoIcmV2aXNpb24YAiABKAMiLQoORG9jdW1lbnRPcHRpb24SDAoEY29kZRgBIAEoCRINCgVsYWJlbBgCIAEoCSJDCg5Eb2N1bWVudFRhcmdldBIOCgZtb2R1bGUYASABKAkSEAoIc2NlbmFyaW8YAiABKAkSDwoHcHVycG9zZRgDIAEoCSLfAQoPU2NlbmFyaW9CaW5kaW5nEi0KBnRhcmdldBgBIAEoCzIdLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRUYXJnZXQSPAoHc291cmNlcxgCIAMoCzIrLnRhc2tzLnNlcnZpY2UuU2NlbmFyaW9CaW5kaW5nLlNvdXJjZXNFbnRyeRIvCghzbmFwc2hvdBgDIAMoCzIdLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRTb3VyY2UaLgoMU291cmNlc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEitgEKEERvY3VtZW50U2NlbmFyaW8SLQoGdGFyZ2V0GAEgASgLMh0udGFza3Muc2VydmljZS5Eb2N1bWVudFRhcmdldBIUCgxtb2R1bGVfbGFiZWwYAiABKAkSFgoOc2NlbmFyaW9fbGFiZWwYAyABKAkSFQoNcHVycG9zZV9sYWJlbBgEIAEoCRIuCgdzb3VyY2VzGAUgAygLMh0udGFza3Muc2VydmljZS5Eb2N1bWVudFNvdXJjZSKrAQoORG9jdW1lbnRTb3VyY2USCwoDa2V5GAEgASgJEg0KBWxhYmVsGAIgASgJEgwKBHR5cGUYAyABKAkSLgoHb3B0aW9ucxgEIAMoCzIdLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRPcHRpb24SFgoOYWxsb3dfZmFsbGJhY2sYBSABKAgSJwoHZXhhbXBsZRgGIAEoCzIWLmdvb2dsZS5wcm90b2J1Zi5WYWx1ZSIeChxMaXN0RG9jdW1lbnRTY2VuYXJpb3NSZXF1ZXN0IlMKHUxpc3REb2N1bWVudFNjZW5hcmlvc1Jlc3BvbnNlEjIKCXNjZW5hcmlvcxgBIAMoCzIfLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRTY2VuYXJpbyJJChdEb2N1bWVudFNvdXJjZXNSZXNwb25zZRIuCgdzb3VyY2VzGAEgAygLMh0udGFza3Muc2VydmljZS5Eb2N1bWVudFNvdXJjZSLcAQoWUHJldmlld0RvY3VtZW50UmVxdWVzdBIrCgVkcmFmdBgBIAEoCzIcLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnREcmFmdBItCgZ0YXJnZXQYAiABKAsyHS50YXNrcy5zZXJ2aWNlLkRvY3VtZW50VGFyZ2V0EicKBnZhbHVlcxgDIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSJwoGbWFudWFsGAQgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIUCgxwcmVwYXJlX29ubHkYBSABKAgigQEKDkRvY3VtZW50UmVzdWx0EikKCHJlc29sdmVkGAIgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIQCghlZGl0YWJsZRgDIAMoCRIPCgdtaXNzaW5nGAQgAygJEg8KB2NvbnRlbnQYBSABKAxKBAgBEAJSCnZlcnNpb25faWQy3wUKF0RvY3VtZW50VGVtcGxhdGVTZXJ2aWNlEnIKFUxpc3REb2N1bWVudFNjZW5hcmlvcxIrLnRhc2tzLnNlcnZpY2UuTGlzdERvY3VtZW50U2NlbmFyaW9zUmVxdWVzdBosLnRhc2tzLnNlcnZpY2UuTGlzdERvY3VtZW50U2NlbmFyaW9zUmVzcG9uc2USWwoSR2V0RG9jdW1lbnRTb3VyY2VzEh0udGFza3Muc2VydmljZS5Eb2N1bWVudFRhcmdldBomLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRTb3VyY2VzUmVzcG9uc2USVwoPUHJldmlld0RvY3VtZW50EiUudGFza3Muc2VydmljZS5QcmV2aWV3RG9jdW1lbnRSZXF1ZXN0Gh0udGFza3Muc2VydmljZS5Eb2N1bWVudFJlc3VsdBJyChVMaXN0RG9jdW1lbnRUZW1wbGF0ZXMSKy50YXNrcy5zZXJ2aWNlLkxpc3REb2N1bWVudFRlbXBsYXRlc1JlcXVlc3QaLC50YXNrcy5zZXJ2aWNlLkxpc3REb2N1bWVudFRlbXBsYXRlc1Jlc3BvbnNlEmEKE0dldERvY3VtZW50VGVtcGxhdGUSKS50YXNrcy5zZXJ2aWNlLkdldERvY3VtZW50VGVtcGxhdGVSZXF1ZXN0Gh8udGFza3Muc2VydmljZS5Eb2N1bWVudFRlbXBsYXRlElgKFFNhdmVEb2N1bWVudFRlbXBsYXRlEh8udGFza3Muc2VydmljZS5Eb2N1bWVudFRlbXBsYXRlGh8udGFza3Muc2VydmljZS5Eb2N1bWVudFRlbXBsYXRlEmkKF1B1Ymxpc2hEb2N1bWVudFRlbXBsYXRlEi0udGFza3Muc2VydmljZS5QdWJsaXNoRG9jdW1lbnRUZW1wbGF0ZVJlcXVlc3QaHy50YXNrcy5zZXJ2aWNlLkRvY3VtZW50VGVtcGxhdGVCpAEKEWNvbS50YXNrcy5zZXJ2aWNlQhxEb2N1bWVudFRlbXBsYXRlU2VydmljZVByb3RvUAFaHGZlc211L2NvbnRyYWN0L3Rhc2tzL3NlcnZpY2WiAgNUU1iqAg1UYXNrcy5TZXJ2aWNlygINVGFza3NcU2VydmljZeICGVRhc2tzXFNlcnZpY2VcR1BCTWV0YWRhdGHqAg5UYXNrczo6U2VydmljZWIGcHJvdG8z", [file_google_protobuf_timestamp, file_google_protobuf_struct]);
+  fileDesc("Ci10YXNrcy9zZXJ2aWNlL2RvY3VtZW50X3RlbXBsYXRlX3NlcnZpY2UucHJvdG8SDXRhc2tzLnNlcnZpY2UinAUKDURvY3VtZW50RmllbGQSDAoEbmFtZRgBIAEoCRIMCgR0eXBlGAMgASgJEhAKCHJlcXVpcmVkGAQgASgIEg0KBWxhYmVsGAUgASgJEgwKBGhpbnQYBiABKAkSDwoHZGlzcGxheRgHIAEoCRIuCgdvcHRpb25zGAggAygLMh0udGFza3Muc2VydmljZS5Eb2N1bWVudE9wdGlvbhItCg1kZWZhdWx0X3ZhbHVlGAogASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlEicKB2V4YW1wbGUYCyABKAsyFi5nb29nbGUucHJvdG9idWYuVmFsdWUSEgoKbWF4X2xlbmd0aBgMIAEoBRIQCgNtaW4YDSABKAFIAIgBARIQCgNtYXgYDiABKAFIAYgBARIPCgdtZG1fa2V5GA8gASgJEhIKCnNvdXJjZV9rZXkYECABKAkSRwoOc2VydmljZV92YWx1ZXMYESADKAsyLy50YXNrcy5zZXJ2aWNlLkRvY3VtZW50RmllbGQuU2VydmljZVZhbHVlc0VudHJ5EkEKC3Rhc2tfZmllbGRzGBMgAygLMiwudGFza3Muc2VydmljZS5Eb2N1bWVudEZpZWxkLlRhc2tGaWVsZHNFbnRyeRpMChJTZXJ2aWNlVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEiUKBXZhbHVlGAIgASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlOgI4ARoxCg9UYXNrRmllbGRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4AUIGCgRfbWluQgYKBF9tYXhKBAgCEANKBAgJEApKBAgSEBNSBnNvdXJjZVIIZmFsbGJhY2tSCW5hbWVfY2FzZSJ3ChFEb2N1bWVudE1kbVNvdXJjZRILCgNrZXkYASABKAkSDQoFbGFiZWwYAiABKAkSDAoEdHlwZRgDIAEoCRIQCghjYXRlZ29yeRgEIAEoCRIMCgRoaW50GAUgASgJSgQIBhAHUhJzdXBwb3J0c19uYW1lX2Nhc2UiVwoTRG9jdW1lbnRQcmludEZpZWxkcxISCgp2ZXJzaW9uX2lkGAEgASgDEiwKBmZpZWxkcxgCIAMoCzIcLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRGaWVsZCK9AQoNRG9jdW1lbnREcmFmdBINCgV0aXRsZRgBIAEoCRIMCgRodG1sGAIgASgJEgsKA2NzcxgDIAEoCRIsCgZmaWVsZHMYBCADKAsyHC50YXNrcy5zZXJ2aWNlLkRvY3VtZW50RmllbGQSHAoUYXV0b19wZGZfc2VydmljZV9pZHMYCCADKANKBAgFEAZKBAgGEAdKBAgHEAhSCGJpbmRpbmdzUglzY2VuYXJpb3NSD21vZHVsZV90ZW1wbGF0ZSKiAQoPRG9jdW1lbnRWZXJzaW9uEgoKAmlkGAEgASgDEg8KB3ZlcnNpb24YAiABKAMSLgoKY3JlYXRlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKY3JlYXRlZF9ieRgEIAEoCRIuCghzbmFwc2hvdBgFIAEoCzIcLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnREcmFmdCLzAQoQRG9jdW1lbnRUZW1wbGF0ZRIKCgJpZBgBIAEoAxIQCghyZXZpc2lvbhgCIAEoAxIrCgVkcmFmdBgDIAEoCzIcLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnREcmFmdBIwCgh2ZXJzaW9ucxgEIAMoCzIeLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRWZXJzaW9uEjkKCHNlcnZpY2VzGAUgASgLMicudGFza3Muc2VydmljZS5Eb2N1bWVudFRlbXBsYXRlU2VydmljZXMSJwofaGFzX3VucHVibGlzaGVkX3NlcnZpY2VfY2hhbmdlcxgGIAEoCCIvChhEb2N1bWVudFRlbXBsYXRlU2VydmljZXMSEwoLc2VydmljZV9pZHMYASADKAMiHgocTGlzdERvY3VtZW50VGVtcGxhdGVzUmVxdWVzdCK6AQodTGlzdERvY3VtZW50VGVtcGxhdGVzUmVzcG9uc2USMgoJdGVtcGxhdGVzGAEgAygLMh8udGFza3Muc2VydmljZS5Eb2N1bWVudFRlbXBsYXRlEjEKB3NvdXJjZXMYAyADKAsyIC50YXNrcy5zZXJ2aWNlLkRvY3VtZW50TWRtU291cmNlEh8KF2NlcnRpZmljYXRlX3NlcnZpY2VfaWRzGAQgAygDSgQIAhADUgttZG1fc291cmNlcyIoChpHZXREb2N1bWVudFRlbXBsYXRlUmVxdWVzdBIKCgJpZBgBIAEoAyI+Ch5QdWJsaXNoRG9jdW1lbnRUZW1wbGF0ZVJlcXVlc3QSCgoCaWQYASABKAMSEAoIcmV2aXNpb24YAiABKAMiLQoORG9jdW1lbnRPcHRpb24SDAoEY29kZRgBIAEoCRINCgVsYWJlbBgCIAEoCSKgAQoWUHJldmlld0RvY3VtZW50UmVxdWVzdBIrCgVkcmFmdBgBIAEoCzIcLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnREcmFmdBInCgZ2YWx1ZXMYAyABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0EhQKDHByZXBhcmVfb25seRgFIAEoCEoECAIQA0oECAQQBVIGdGFyZ2V0UgZtYW51YWwifwoORG9jdW1lbnRSZXN1bHQSKQoIcmVzb2x2ZWQYAiABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0Eg8KB21pc3NpbmcYBCADKAkSDwoHY29udGVudBgFIAEoDEoECAEQAkoECAMQBFIKdmVyc2lvbl9pZFIIZWRpdGFibGUyjgQKF0RvY3VtZW50VGVtcGxhdGVTZXJ2aWNlElcKD1ByZXZpZXdEb2N1bWVudBIlLnRhc2tzLnNlcnZpY2UuUHJldmlld0RvY3VtZW50UmVxdWVzdBodLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRSZXN1bHQScgoVTGlzdERvY3VtZW50VGVtcGxhdGVzEisudGFza3Muc2VydmljZS5MaXN0RG9jdW1lbnRUZW1wbGF0ZXNSZXF1ZXN0GiwudGFza3Muc2VydmljZS5MaXN0RG9jdW1lbnRUZW1wbGF0ZXNSZXNwb25zZRJhChNHZXREb2N1bWVudFRlbXBsYXRlEikudGFza3Muc2VydmljZS5HZXREb2N1bWVudFRlbXBsYXRlUmVxdWVzdBofLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRUZW1wbGF0ZRJYChRTYXZlRG9jdW1lbnRUZW1wbGF0ZRIfLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRUZW1wbGF0ZRofLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRUZW1wbGF0ZRJpChdQdWJsaXNoRG9jdW1lbnRUZW1wbGF0ZRItLnRhc2tzLnNlcnZpY2UuUHVibGlzaERvY3VtZW50VGVtcGxhdGVSZXF1ZXN0Gh8udGFza3Muc2VydmljZS5Eb2N1bWVudFRlbXBsYXRlQqQBChFjb20udGFza3Muc2VydmljZUIcRG9jdW1lbnRUZW1wbGF0ZVNlcnZpY2VQcm90b1ABWhxmZXNtdS9jb250cmFjdC90YXNrcy9zZXJ2aWNlogIDVFNYqgINVGFza3MuU2VydmljZcoCDVRhc2tzXFNlcnZpY2XiAhlUYXNrc1xTZXJ2aWNlXEdQQk1ldGFkYXRh6gIOVGFza3M6OlNlcnZpY2ViBnByb3RvMw", [file_google_protobuf_timestamp, file_google_protobuf_struct]);
 
 /**
  * @generated from message tasks.service.DocumentField
@@ -22,11 +22,6 @@ export type DocumentField = Message<"tasks.service.DocumentField"> & {
    * @generated from field: string name = 1;
    */
   name: string;
-
-  /**
-   * @generated from field: string source = 2;
-   */
-  source: string;
 
   /**
    * @generated from field: string type = 3;
@@ -59,11 +54,6 @@ export type DocumentField = Message<"tasks.service.DocumentField"> & {
   options: DocumentOption[];
 
   /**
-   * @generated from field: bool fallback = 9;
-   */
-  fallback: boolean;
-
-  /**
    * @generated from field: google.protobuf.Value default_value = 10;
    */
   defaultValue?: Value | undefined;
@@ -87,6 +77,30 @@ export type DocumentField = Message<"tasks.service.DocumentField"> & {
    * @generated from field: optional double max = 14;
    */
   max?: number | undefined;
+
+  /**
+   * Only one key may be set. Both empty means manual entry at print time.
+   *
+   * @generated from field: string mdm_key = 15;
+   */
+  mdmKey: string;
+
+  /**
+   * @generated from field: string source_key = 16;
+   */
+  sourceKey: string;
+
+  /**
+   * @generated from field: map<string, google.protobuf.Value> service_values = 17;
+   */
+  serviceValues: { [key: string]: Value };
+
+  /**
+   * Service ID to form field code or a built-in task attribute.
+   *
+   * @generated from field: map<string, string> task_fields = 19;
+   */
+  taskFields: { [key: string]: string };
 };
 
 /**
@@ -95,6 +109,65 @@ export type DocumentField = Message<"tasks.service.DocumentField"> & {
  */
 export const DocumentFieldSchema: GenMessage<DocumentField> = /*@__PURE__*/
   messageDesc(file_tasks_service_document_template_service, 0);
+
+/**
+ * @generated from message tasks.service.DocumentMdmSource
+ */
+export type DocumentMdmSource = Message<"tasks.service.DocumentMdmSource"> & {
+  /**
+   * @generated from field: string key = 1;
+   */
+  key: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * @generated from field: string type = 3;
+   */
+  type: string;
+
+  /**
+   * @generated from field: string category = 4;
+   */
+  category: string;
+
+  /**
+   * @generated from field: string hint = 5;
+   */
+  hint: string;
+};
+
+/**
+ * Describes the message tasks.service.DocumentMdmSource.
+ * Use `create(DocumentMdmSourceSchema)` to create a new message.
+ */
+export const DocumentMdmSourceSchema: GenMessage<DocumentMdmSource> = /*@__PURE__*/
+  messageDesc(file_tasks_service_document_template_service, 1);
+
+/**
+ * @generated from message tasks.service.DocumentPrintFields
+ */
+export type DocumentPrintFields = Message<"tasks.service.DocumentPrintFields"> & {
+  /**
+   * @generated from field: int64 version_id = 1;
+   */
+  versionId: bigint;
+
+  /**
+   * @generated from field: repeated tasks.service.DocumentField fields = 2;
+   */
+  fields: DocumentField[];
+};
+
+/**
+ * Describes the message tasks.service.DocumentPrintFields.
+ * Use `create(DocumentPrintFieldsSchema)` to create a new message.
+ */
+export const DocumentPrintFieldsSchema: GenMessage<DocumentPrintFields> = /*@__PURE__*/
+  messageDesc(file_tasks_service_document_template_service, 2);
 
 /**
  * @generated from message tasks.service.DocumentDraft
@@ -121,9 +194,9 @@ export type DocumentDraft = Message<"tasks.service.DocumentDraft"> & {
   fields: DocumentField[];
 
   /**
-   * @generated from field: repeated tasks.service.ScenarioBinding scenarios = 6;
+   * @generated from field: repeated int64 auto_pdf_service_ids = 8;
    */
-  scenarios: ScenarioBinding[];
+  autoPdfServiceIds: bigint[];
 };
 
 /**
@@ -131,7 +204,7 @@ export type DocumentDraft = Message<"tasks.service.DocumentDraft"> & {
  * Use `create(DocumentDraftSchema)` to create a new message.
  */
 export const DocumentDraftSchema: GenMessage<DocumentDraft> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 1);
+  messageDesc(file_tasks_service_document_template_service, 3);
 
 /**
  * @generated from message tasks.service.DocumentVersion
@@ -168,7 +241,7 @@ export type DocumentVersion = Message<"tasks.service.DocumentVersion"> & {
  * Use `create(DocumentVersionSchema)` to create a new message.
  */
 export const DocumentVersionSchema: GenMessage<DocumentVersion> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 2);
+  messageDesc(file_tasks_service_document_template_service, 4);
 
 /**
  * @generated from message tasks.service.DocumentTemplate
@@ -193,6 +266,20 @@ export type DocumentTemplate = Message<"tasks.service.DocumentTemplate"> & {
    * @generated from field: repeated tasks.service.DocumentVersion versions = 4;
    */
   versions: DocumentVersion[];
+
+  /**
+   * Omit on save to keep the draft service assignments.
+   *
+   * @generated from field: tasks.service.DocumentTemplateServices services = 5;
+   */
+  services?: DocumentTemplateServices | undefined;
+
+  /**
+   * Read-only. The draft service assignments differ from the published ones.
+   *
+   * @generated from field: bool has_unpublished_service_changes = 6;
+   */
+  hasUnpublishedServiceChanges: boolean;
 };
 
 /**
@@ -200,7 +287,24 @@ export type DocumentTemplate = Message<"tasks.service.DocumentTemplate"> & {
  * Use `create(DocumentTemplateSchema)` to create a new message.
  */
 export const DocumentTemplateSchema: GenMessage<DocumentTemplate> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 3);
+  messageDesc(file_tasks_service_document_template_service, 5);
+
+/**
+ * @generated from message tasks.service.DocumentTemplateServices
+ */
+export type DocumentTemplateServices = Message<"tasks.service.DocumentTemplateServices"> & {
+  /**
+   * @generated from field: repeated int64 service_ids = 1;
+   */
+  serviceIds: bigint[];
+};
+
+/**
+ * Describes the message tasks.service.DocumentTemplateServices.
+ * Use `create(DocumentTemplateServicesSchema)` to create a new message.
+ */
+export const DocumentTemplateServicesSchema: GenMessage<DocumentTemplateServices> = /*@__PURE__*/
+  messageDesc(file_tasks_service_document_template_service, 6);
 
 /**
  * @generated from message tasks.service.ListDocumentTemplatesRequest
@@ -213,7 +317,7 @@ export type ListDocumentTemplatesRequest = Message<"tasks.service.ListDocumentTe
  * Use `create(ListDocumentTemplatesRequestSchema)` to create a new message.
  */
 export const ListDocumentTemplatesRequestSchema: GenMessage<ListDocumentTemplatesRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 4);
+  messageDesc(file_tasks_service_document_template_service, 7);
 
 /**
  * @generated from message tasks.service.ListDocumentTemplatesResponse
@@ -223,6 +327,16 @@ export type ListDocumentTemplatesResponse = Message<"tasks.service.ListDocumentT
    * @generated from field: repeated tasks.service.DocumentTemplate templates = 1;
    */
   templates: DocumentTemplate[];
+
+  /**
+   * @generated from field: repeated tasks.service.DocumentMdmSource sources = 3;
+   */
+  sources: DocumentMdmSource[];
+
+  /**
+   * @generated from field: repeated int64 certificate_service_ids = 4;
+   */
+  certificateServiceIds: bigint[];
 };
 
 /**
@@ -230,7 +344,7 @@ export type ListDocumentTemplatesResponse = Message<"tasks.service.ListDocumentT
  * Use `create(ListDocumentTemplatesResponseSchema)` to create a new message.
  */
 export const ListDocumentTemplatesResponseSchema: GenMessage<ListDocumentTemplatesResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 5);
+  messageDesc(file_tasks_service_document_template_service, 8);
 
 /**
  * @generated from message tasks.service.GetDocumentTemplateRequest
@@ -247,7 +361,7 @@ export type GetDocumentTemplateRequest = Message<"tasks.service.GetDocumentTempl
  * Use `create(GetDocumentTemplateRequestSchema)` to create a new message.
  */
 export const GetDocumentTemplateRequestSchema: GenMessage<GetDocumentTemplateRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 6);
+  messageDesc(file_tasks_service_document_template_service, 9);
 
 /**
  * @generated from message tasks.service.PublishDocumentTemplateRequest
@@ -269,7 +383,7 @@ export type PublishDocumentTemplateRequest = Message<"tasks.service.PublishDocum
  * Use `create(PublishDocumentTemplateRequestSchema)` to create a new message.
  */
 export const PublishDocumentTemplateRequestSchema: GenMessage<PublishDocumentTemplateRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 7);
+  messageDesc(file_tasks_service_document_template_service, 10);
 
 /**
  * @generated from message tasks.service.DocumentOption
@@ -291,187 +405,7 @@ export type DocumentOption = Message<"tasks.service.DocumentOption"> & {
  * Use `create(DocumentOptionSchema)` to create a new message.
  */
 export const DocumentOptionSchema: GenMessage<DocumentOption> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 8);
-
-/**
- * @generated from message tasks.service.DocumentTarget
- */
-export type DocumentTarget = Message<"tasks.service.DocumentTarget"> & {
-  /**
-   * @generated from field: string module = 1;
-   */
-  module: string;
-
-  /**
-   * @generated from field: string scenario = 2;
-   */
-  scenario: string;
-
-  /**
-   * @generated from field: string purpose = 3;
-   */
-  purpose: string;
-};
-
-/**
- * Describes the message tasks.service.DocumentTarget.
- * Use `create(DocumentTargetSchema)` to create a new message.
- */
-export const DocumentTargetSchema: GenMessage<DocumentTarget> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 9);
-
-/**
- * @generated from message tasks.service.ScenarioBinding
- */
-export type ScenarioBinding = Message<"tasks.service.ScenarioBinding"> & {
-  /**
-   * @generated from field: tasks.service.DocumentTarget target = 1;
-   */
-  target?: DocumentTarget | undefined;
-
-  /**
-   * @generated from field: map<string, string> sources = 2;
-   */
-  sources: { [key: string]: string };
-
-  /**
-   * @generated from field: repeated tasks.service.DocumentSource snapshot = 3;
-   */
-  snapshot: DocumentSource[];
-};
-
-/**
- * Describes the message tasks.service.ScenarioBinding.
- * Use `create(ScenarioBindingSchema)` to create a new message.
- */
-export const ScenarioBindingSchema: GenMessage<ScenarioBinding> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 10);
-
-/**
- * @generated from message tasks.service.DocumentScenario
- */
-export type DocumentScenario = Message<"tasks.service.DocumentScenario"> & {
-  /**
-   * @generated from field: tasks.service.DocumentTarget target = 1;
-   */
-  target?: DocumentTarget | undefined;
-
-  /**
-   * @generated from field: string module_label = 2;
-   */
-  moduleLabel: string;
-
-  /**
-   * @generated from field: string scenario_label = 3;
-   */
-  scenarioLabel: string;
-
-  /**
-   * @generated from field: string purpose_label = 4;
-   */
-  purposeLabel: string;
-
-  /**
-   * @generated from field: repeated tasks.service.DocumentSource sources = 5;
-   */
-  sources: DocumentSource[];
-};
-
-/**
- * Describes the message tasks.service.DocumentScenario.
- * Use `create(DocumentScenarioSchema)` to create a new message.
- */
-export const DocumentScenarioSchema: GenMessage<DocumentScenario> = /*@__PURE__*/
   messageDesc(file_tasks_service_document_template_service, 11);
-
-/**
- * @generated from message tasks.service.DocumentSource
- */
-export type DocumentSource = Message<"tasks.service.DocumentSource"> & {
-  /**
-   * @generated from field: string key = 1;
-   */
-  key: string;
-
-  /**
-   * @generated from field: string label = 2;
-   */
-  label: string;
-
-  /**
-   * @generated from field: string type = 3;
-   */
-  type: string;
-
-  /**
-   * @generated from field: repeated tasks.service.DocumentOption options = 4;
-   */
-  options: DocumentOption[];
-
-  /**
-   * @generated from field: bool allow_fallback = 5;
-   */
-  allowFallback: boolean;
-
-  /**
-   * @generated from field: google.protobuf.Value example = 6;
-   */
-  example?: Value | undefined;
-};
-
-/**
- * Describes the message tasks.service.DocumentSource.
- * Use `create(DocumentSourceSchema)` to create a new message.
- */
-export const DocumentSourceSchema: GenMessage<DocumentSource> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 12);
-
-/**
- * @generated from message tasks.service.ListDocumentScenariosRequest
- */
-export type ListDocumentScenariosRequest = Message<"tasks.service.ListDocumentScenariosRequest"> & {
-};
-
-/**
- * Describes the message tasks.service.ListDocumentScenariosRequest.
- * Use `create(ListDocumentScenariosRequestSchema)` to create a new message.
- */
-export const ListDocumentScenariosRequestSchema: GenMessage<ListDocumentScenariosRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 13);
-
-/**
- * @generated from message tasks.service.ListDocumentScenariosResponse
- */
-export type ListDocumentScenariosResponse = Message<"tasks.service.ListDocumentScenariosResponse"> & {
-  /**
-   * @generated from field: repeated tasks.service.DocumentScenario scenarios = 1;
-   */
-  scenarios: DocumentScenario[];
-};
-
-/**
- * Describes the message tasks.service.ListDocumentScenariosResponse.
- * Use `create(ListDocumentScenariosResponseSchema)` to create a new message.
- */
-export const ListDocumentScenariosResponseSchema: GenMessage<ListDocumentScenariosResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 14);
-
-/**
- * @generated from message tasks.service.DocumentSourcesResponse
- */
-export type DocumentSourcesResponse = Message<"tasks.service.DocumentSourcesResponse"> & {
-  /**
-   * @generated from field: repeated tasks.service.DocumentSource sources = 1;
-   */
-  sources: DocumentSource[];
-};
-
-/**
- * Describes the message tasks.service.DocumentSourcesResponse.
- * Use `create(DocumentSourcesResponseSchema)` to create a new message.
- */
-export const DocumentSourcesResponseSchema: GenMessage<DocumentSourcesResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 15);
 
 /**
  * @generated from message tasks.service.PreviewDocumentRequest
@@ -483,19 +417,9 @@ export type PreviewDocumentRequest = Message<"tasks.service.PreviewDocumentReque
   draft?: DocumentDraft | undefined;
 
   /**
-   * @generated from field: tasks.service.DocumentTarget target = 2;
-   */
-  target?: DocumentTarget | undefined;
-
-  /**
    * @generated from field: google.protobuf.Struct values = 3;
    */
   values?: JsonObject | undefined;
-
-  /**
-   * @generated from field: google.protobuf.Struct manual = 4;
-   */
-  manual?: JsonObject | undefined;
 
   /**
    * @generated from field: bool prepare_only = 5;
@@ -508,7 +432,7 @@ export type PreviewDocumentRequest = Message<"tasks.service.PreviewDocumentReque
  * Use `create(PreviewDocumentRequestSchema)` to create a new message.
  */
 export const PreviewDocumentRequestSchema: GenMessage<PreviewDocumentRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 16);
+  messageDesc(file_tasks_service_document_template_service, 12);
 
 /**
  * @generated from message tasks.service.DocumentResult
@@ -518,11 +442,6 @@ export type DocumentResult = Message<"tasks.service.DocumentResult"> & {
    * @generated from field: google.protobuf.Struct resolved = 2;
    */
   resolved?: JsonObject | undefined;
-
-  /**
-   * @generated from field: repeated string editable = 3;
-   */
-  editable: string[];
 
   /**
    * @generated from field: repeated string missing = 4;
@@ -540,28 +459,12 @@ export type DocumentResult = Message<"tasks.service.DocumentResult"> & {
  * Use `create(DocumentResultSchema)` to create a new message.
  */
 export const DocumentResultSchema: GenMessage<DocumentResult> = /*@__PURE__*/
-  messageDesc(file_tasks_service_document_template_service, 17);
+  messageDesc(file_tasks_service_document_template_service, 13);
 
 /**
  * @generated from service tasks.service.DocumentTemplateService
  */
 export const DocumentTemplateService: GenService<{
-  /**
-   * @generated from rpc tasks.service.DocumentTemplateService.ListDocumentScenarios
-   */
-  listDocumentScenarios: {
-    methodKind: "unary";
-    input: typeof ListDocumentScenariosRequestSchema;
-    output: typeof ListDocumentScenariosResponseSchema;
-  },
-  /**
-   * @generated from rpc tasks.service.DocumentTemplateService.GetDocumentSources
-   */
-  getDocumentSources: {
-    methodKind: "unary";
-    input: typeof DocumentTargetSchema;
-    output: typeof DocumentSourcesResponseSchema;
-  },
   /**
    * @generated from rpc tasks.service.DocumentTemplateService.PreviewDocument
    */

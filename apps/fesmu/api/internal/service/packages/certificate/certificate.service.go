@@ -26,6 +26,7 @@ import (
 	entity "fesmu/contract/mdm/entity"
 	mdmenum "fesmu/contract/mdm/enum"
 	mdmpb "fesmu/contract/mdm/service"
+	tasks "fesmu/contract/tasks/service"
 )
 
 // Only these are certificates; the files service renders other documents too.
@@ -56,7 +57,12 @@ type Renderer interface {
 	FileGenerate(context.Context, *connect.Request[filespb.FileGenerateRequest]) (*connect.Response[filespb.FileGenerateResponse], error)
 }
 
+type EmployeeDirectory interface {
+	Fetch(context.Context, *mdmpb.UserDirectoryFetchRequest) (*mdmpb.UserDirectoryFetchResponse, error)
+}
+
 type Store interface {
+	CertificateOrderPrint(ctx context.Context, order *models.CertificateOrder, by string, at time.Time, render func(*models.CertificateOrder) (bool, error)) error
 	CertificateOrderCreate(ctx context.Context, o *models.CertificateOrder) error
 	CertificateOrderFetch(ctx context.Context, status pb.CertificateOrderStatus) ([]*models.CertificateOrder, error)
 	CertificateOrderFetchByStudent(ctx context.Context, studentID int64) ([]*models.CertificateOrder, error)
@@ -69,15 +75,17 @@ type Store interface {
 }
 
 type Service struct {
-	log      *slog.Logger
-	profiles Profiles
-	files    Renderer
-	store    Store // nil — journal unavailable (database down)
-	now      func() time.Time
+	log       *slog.Logger
+	directory EmployeeDirectory
+	profiles  Profiles
+	files     Renderer
+	study     *StudyDocuments
+	store     Store // nil — journal unavailable (database down)
+	now       func() time.Time
 }
 
-func NewService(log *slog.Logger, profiles Profiles, files Renderer, store Store) *Service {
-	return &Service{log: log, profiles: profiles, files: files, store: store, now: time.Now}
+func NewService(log *slog.Logger, profiles Profiles, files Renderer, store Store, study *StudyDocuments, directory EmployeeDirectory) *Service {
+	return &Service{directory: directory, log: log, profiles: profiles, files: files, store: store, study: study, now: time.Now}
 }
 
 var (
@@ -89,6 +97,7 @@ var (
 type actor struct {
 	id          int64
 	name        string
+	user        *entity.User
 	departments []mdmenum.UserEmployeeDepartment
 	token       *auth.User
 }
@@ -107,7 +116,7 @@ func (s *Service) caller(ctx context.Context) (*actor, error) {
 	if name == "" {
 		name = user.Username
 	}
-	return &actor{id: u.GetId(), name: name, departments: resp.Msg.GetDepartments(), token: user}, nil
+	return &actor{user: u, id: u.GetId(), name: name, departments: resp.Msg.GetDepartments(), token: user}, nil
 }
 
 // scope — чьи заказы видит и обрабатывает сотрудник: факультеты его
@@ -190,6 +199,9 @@ func (s *Service) CertificateOrder(ctx context.Context, req *pb.CertificateOrder
 		studentID = me.id
 	}
 	onBehalf := studentID != me.id
+	if !onBehalf && (req.GetManual() != nil || req.GetVersionId() != 0) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("поля печати доступны только при оформлении за студента"))
+	}
 	if onBehalf && !me.token.Can(auth.SectionCertificate, auth.ActionPost) {
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("справку можно заказать только на себя"))
 	}
@@ -214,19 +226,24 @@ func (s *Service) CertificateOrder(ctx context.Context, req *pb.CertificateOrder
 		if !me.scope().allows(order.FacultyCode) {
 			return nil, errNotYourFaculty
 		}
-		doc, failed := s.render(ctx, log, profile, req.GetType())
-		if failed != nil {
-			return failed, nil
-		}
-		response.FileName, response.Content = doc.fileName, doc.content
 		now := s.now()
 		order.Status = statusIssued
 		order.IssuedBy, order.IssuedAt = me.name, &now
+		var doc *renderedDoc
+		var failed *pb.CertificateOrderResponse
+		doc, failed, err = s.renderAndSave(ctx, log, profile, me, order, printValues{Manual: req.GetManual(), VersionID: req.GetVersionId()})
+		if failed != nil {
+			return failed, nil
+		}
+		if err == nil {
+			response.FileName, response.Content = doc.fileName, doc.content
+		}
 	} else {
 		order.TaskAuthor = me.token.UUID
+		err = s.store.CertificateOrderCreate(ctx, order)
 	}
 
-	if err := s.store.CertificateOrderCreate(ctx, order); err != nil {
+	if err != nil {
 		if errors.Is(err, models.ErrCertificateUnavailable) {
 			return &pb.CertificateOrderResponse{Message: "Заказ этой справки закрыт"}, nil
 		}
@@ -288,6 +305,24 @@ func (s *Service) CertificateFetch(ctx context.Context, req *pb.CertificateFetch
 	return resp, nil
 }
 
+func (s *Service) CertificatePrintFields(ctx context.Context, req *pb.CertificatePrintFieldsRequest) (*tasks.DocumentPrintFields, error) {
+	if err := auth.RequireCan(ctx, auth.SectionCertificate, auth.ActionPost); err != nil {
+		return nil, err
+	}
+	if !orderable[req.GetType()] {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("такой справки нет"))
+	}
+	if s.study == nil || req.GetType() != fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_STUDY_CERTIFICATE {
+		return &tasks.DocumentPrintFields{}, nil
+	}
+	fields, err := s.study.fields(ctx)
+	if err != nil {
+		s.log.Error("study certificate fields lookup failed", "error", err)
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось загрузить поля для печати"))
+	}
+	return fields, nil
+}
+
 // CertificatePrint — документ для печати; «заказана» → «готова к выдаче».
 // Перепечатка готовой или выданной статус не меняет.
 func (s *Service) CertificatePrint(ctx context.Context, req *pb.CertificatePrintRequest) (*pb.CertificatePrintResponse, error) {
@@ -299,20 +334,28 @@ func (s *Service) CertificatePrint(ctx context.Context, req *pb.CertificatePrint
 		return nil, err
 	}
 	if order.Status == statusCancelled {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("заказ отклонён — печатать нечего"))
+		return nil, connect.NewError(connect.CodeFailedPrecondition, models.ErrCertificateCancelled)
 	}
 	if order.StudentMdmID == me.id {
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("нельзя печатать собственную справку"))
+	}
+	if len(req.GetRequisites()) != 0 && req.GetManual() != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("передайте поля печати только в одном формате"))
 	}
 	profile, err := s.profile(ctx, order.StudentMdmID)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось найти данные студента"))
 	}
-	doc, failed := s.render(ctx, log, profile, order.Type)
+	doc, failed, err := s.renderAndSave(ctx, log, profile, me, order, printValues{
+		Manual: req.GetManual(), VersionID: req.GetVersionId(), Requisites: req.GetRequisites(),
+	})
 	if failed != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New(failed.GetMessage()))
 	}
-	if err := s.store.CertificateOrderMarkReady(ctx, order.ID, me.name, s.now()); err != nil {
+	if errors.Is(err, models.ErrCertificateCancelled) {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+	}
+	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	if order, err = s.store.CertificateOrderByID(ctx, order.ID); err != nil {
@@ -434,11 +477,28 @@ func (s *Service) profile(ctx context.Context, studentID int64) (*entity.UserFul
 }
 
 type renderedDoc struct {
+	template bool
 	fileName string
 	content  []byte
 }
 
-func (s *Service) render(ctx context.Context, log *slog.Logger, profile *entity.UserFull, kind fileenum.FileGenerateType) (*renderedDoc, *pb.CertificateOrderResponse) {
+func (s *Service) render(ctx context.Context, log *slog.Logger, profile *entity.UserFull, kind fileenum.FileGenerateType, values printValues) (*renderedDoc, *pb.CertificateOrderResponse) {
+	if s.study != nil && kind == fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_STUDY_CERTIFICATE {
+		doc, err := s.study.render(ctx, profile, values)
+		if err != nil {
+			log.Error("study certificate generation failed", "error", err)
+			if errors.Is(err, errStudyRequisites) {
+				return nil, &pb.CertificateOrderResponse{Message: err.Error()}
+			}
+			return nil, &pb.CertificateOrderResponse{Message: "не удалось сформировать документ"}
+		}
+		if doc != nil {
+			return doc, nil
+		}
+	}
+	if !values.empty() {
+		return nil, &pb.CertificateOrderResponse{Message: "для услуги нет опубликованного шаблона с реквизитами"}
+	}
 	genResp, err := s.files.FileGenerate(ctx, connect.NewRequest(&filespb.FileGenerateRequest{Profile: profile, Type: kind}))
 	if err != nil {
 		log.Error("file generation failed", slog.String("error", err.Error()))

@@ -18,7 +18,8 @@ import (
 	"gorm.io/gorm"
 )
 
-func TestPaperPickupBeforeRegistration(t *testing.T) {
+func certificateTestDB(t *testing.T) (*gorm.DB, string) {
+	t.Helper()
 	dsn := os.Getenv("CERTIFICATE_TEST_DSN")
 	if dsn == "" {
 		t.Skip("set CERTIFICATE_TEST_DSN for PostgreSQL")
@@ -33,11 +34,11 @@ func TestPaperPickupBeforeRegistration(t *testing.T) {
 	must(err)
 	pool, err := db.DB()
 	must(err)
-	defer pool.Close()
+	t.Cleanup(func() { pool.Close() })
 	pool.SetMaxOpenConns(1)
 	schema := fmt.Sprintf("pickup_%d", time.Now().UnixNano())
 	must(db.Exec("CREATE SCHEMA " + schema).Error)
-	defer db.Exec("DROP SCHEMA " + schema + " CASCADE")
+	t.Cleanup(func() { db.Exec("DROP SCHEMA " + schema + " CASCADE") })
 	must(db.Exec("SET search_path TO " + schema).Error)
 	files, err := filepath.Glob("../../migrations/infrastructure/*_certificate_*.sql")
 	must(err)
@@ -51,6 +52,17 @@ func TestPaperPickupBeforeRegistration(t *testing.T) {
 	must(err)
 	_, err = provider.Up(t.Context())
 	must(err)
+	return db, schema
+}
+
+func TestPaperPickupBeforeRegistration(t *testing.T) {
+	db, _ := certificateTestDB(t)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
 	must(db.Exec(`INSERT INTO certificate_orders(student_mdm_id,student_name,type,status,ordered_by) VALUES(5,'test',6,1,'test'),(5,'staff',6,1,'test'),(5,'wait',6,1,'test');
  INSERT INTO certificate_tasks(order_id,author,label) VALUES(1,'00000000-0000-4000-8000-000000000001','Об обучении'),(2,'00000000-0000-4000-8000-000000000001','Об обучении'),(3,'00000000-0000-4000-8000-000000000001','Об обучении')`).Error)
 	store := CertificateStorageNew(db)

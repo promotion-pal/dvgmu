@@ -13,6 +13,7 @@ service FilesService {
   rpc FileUpload (FileUploadRequest) returns (FileUploadResponse);
   rpc FileGenerate (FileGenerateRequest) returns (FileGenerateResponse);
   rpc RenderDocument (RenderDocumentRequest) returns (RenderDocumentResponse);
+  rpc GetStudyCertificateValues (GetStudyCertificateValuesRequest) returns (GetStudyCertificateValuesResponse);
   rpc FileDownload (FileDownloadRequest) returns (stream FileDownloadResponse);
  }
 
@@ -37,6 +38,14 @@ message RenderDocumentRequest {
 
 message RenderDocumentResponse {
   bytes content = 1;
+}
+
+message GetStudyCertificateValuesRequest {
+  contract.entity.UserFull profile = 1;
+}
+
+message GetStudyCertificateValuesResponse {
+  map<string, string> values = 1;
 }
 
 message FileUploadRequest {

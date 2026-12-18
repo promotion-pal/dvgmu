@@ -5,16 +5,18 @@
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
-import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_struct, file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
+import type { DocumentPrintFieldsSchema } from "../../../tasks/service/document_template_service_pb";
+import { file_tasks_service_document_template_service } from "../../../tasks/service/document_template_service_pb";
 import type { FileGenerateType } from "../../../file/enum/file.enum_pb";
 import { file_file_enum_file_enum } from "../../../file/enum/file.enum_pb";
-import type { Message } from "@bufbuild/protobuf";
+import type { JsonObject, Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file fesmu/service/v1/certificate.service.proto.
  */
 export const file_fesmu_service_v1_certificate_service: GenFile = /*@__PURE__*/
-  fileDesc("CipmZXNtdS9zZXJ2aWNlL3YxL2NlcnRpZmljYXRlLnNlcnZpY2UucHJvdG8SE2NvbnRyYWN0LnNlcnZpY2UudjEiugQKFUNlcnRpZmljYXRlT3JkZXJFbnRyeRIKCgJpZBgBIAEoAxIWCg5zdHVkZW50X21kbV9pZBgCIAEoAxIUCgxzdHVkZW50X25hbWUYAyABKAkSMgoEdHlwZRgEIAEoDjIkLmNvbnRyYWN0LmZpbGUuZW51bS5GaWxlR2VuZXJhdGVUeXBlEg4KBmNvcGllcxgFIAEoBRI7CgZzdGF0dXMYBiABKA4yKy5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlT3JkZXJTdGF0dXMSEgoKb3JkZXJlZF9ieRgHIAEoCRIuCgpjcmVhdGVkX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIRCglpc3N1ZWRfYnkYCSABKAkSMgoJaXNzdWVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEgAiAEBEg8KB2ZhY3VsdHkYCyABKAkSDQoFZ3JvdXAYDCABKAkSEwoLcmVjb3JkX2Jvb2sYDSABKAkSEwoLcHJlcGFyZWRfYnkYDiABKAkSMQoIcmVhZHlfYXQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAGIAQESFQoNY2FuY2VsX3JlYXNvbhgQIAEoCRIXCg9kZWxpdmVyeV9tZXRob2QYESABKAkSEwoLdGFza19udW1iZXIYEiABKAlCDAoKX2lzc3VlZF9hdEILCglfcmVhZHlfYXQiVgoXQ2VydGlmaWNhdGVGZXRjaFJlcXVlc3QSOwoGc3RhdHVzGAEgASgOMisuY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZU9yZGVyU3RhdHVzIoABChhDZXJ0aWZpY2F0ZUZldGNoUmVzcG9uc2USOgoGb3JkZXJzGAEgAygLMiouY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZU9yZGVyRW50cnkSEQoJZmFjdWx0aWVzGAIgAygJEhUKDWFsbF9mYWN1bHRpZXMYAyABKAgiGwoZQ2VydGlmaWNhdGVNeUZldGNoUmVxdWVzdCIlChdDZXJ0aWZpY2F0ZVByaW50UmVxdWVzdBIKCgJpZBgBIAEoAyJ5ChhDZXJ0aWZpY2F0ZVByaW50UmVzcG9uc2USOQoFb3JkZXIYASABKAsyKi5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlT3JkZXJFbnRyeRIRCglmaWxlX25hbWUYAiABKAkSDwoHY29udGVudBgDIAEoDCI2ChhDZXJ0aWZpY2F0ZUNhbmNlbFJlcXVlc3QSCgoCaWQYASABKAMSDgoGcmVhc29uGAIgASgJIlYKGUNlcnRpZmljYXRlQ2FuY2VsUmVzcG9uc2USOQoFb3JkZXIYASABKAsyKi5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlT3JkZXJFbnRyeSIlChdDZXJ0aWZpY2F0ZUlzc3VlUmVxdWVzdBIKCgJpZBgBIAEoAyJ5ChhDZXJ0aWZpY2F0ZUlzc3VlUmVzcG9uc2USOQoFb3JkZXIYASABKAsyKi5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlT3JkZXJFbnRyeRIRCglmaWxlX25hbWUYAiABKAkSDwoHY29udGVudBgDIAEoDCKHAQoXQ2VydGlmaWNhdGVPcmRlclJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxIyCgR0eXBlGAIgASgOMiQuY29udHJhY3QuZmlsZS5lbnVtLkZpbGVHZW5lcmF0ZVR5cGUSDgoGY29waWVzGAMgASgFEhcKD2RlbGl2ZXJ5X21ldGhvZBgEIAEoCSKbAQoYQ2VydGlmaWNhdGVPcmRlclJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSDwoHbWVzc2FnZRgCIAEoCRIRCglmaWxlX25hbWUYAyABKAkSDwoHY29udGVudBgEIAEoDBI5CgVvcmRlchgFIAEoCzIqLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlckVudHJ5KtkBChZDZXJ0aWZpY2F0ZU9yZGVyU3RhdHVzEigKJENFUlRJRklDQVRFX09SREVSX1NUQVRVU19VTlNQRUNJRklFRBAAEiQKIENFUlRJRklDQVRFX09SREVSX1NUQVRVU19PUkRFUkVEEAESIwofQ0VSVElGSUNBVEVfT1JERVJfU1RBVFVTX0lTU1VFRBACEiIKHkNFUlRJRklDQVRFX09SREVSX1NUQVRVU19SRUFEWRADEiYKIkNFUlRJRklDQVRFX09SREVSX1NUQVRVU19DQU5DRUxMRUQQBDK6BgoSQ2VydGlmaWNhdGVTZXJ2aWNlEm8KEENlcnRpZmljYXRlT3JkZXISLC5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlT3JkZXJSZXF1ZXN0Gi0uY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZU9yZGVyUmVzcG9uc2USbwoQQ2VydGlmaWNhdGVGZXRjaBIsLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVGZXRjaFJlcXVlc3QaLS5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlRmV0Y2hSZXNwb25zZRJvChBDZXJ0aWZpY2F0ZUlzc3VlEiwuY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZUlzc3VlUmVxdWVzdBotLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVJc3N1ZVJlc3BvbnNlEncKGENlcnRpZmljYXRlQ29uZmlybVBpY2t1cBIsLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVJc3N1ZVJlcXVlc3QaLS5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlSXNzdWVSZXNwb25zZRJzChJDZXJ0aWZpY2F0ZU15RmV0Y2gSLi5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlTXlGZXRjaFJlcXVlc3QaLS5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlRmV0Y2hSZXNwb25zZRJvChBDZXJ0aWZpY2F0ZVByaW50EiwuY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZVByaW50UmVxdWVzdBotLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVQcmludFJlc3BvbnNlEnIKEUNlcnRpZmljYXRlQ2FuY2VsEi0uY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZUNhbmNlbFJlcXVlc3QaLi5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlQ2FuY2VsUmVzcG9uc2VCywEKF2NvbS5jb250cmFjdC5zZXJ2aWNlLnYxQhdDZXJ0aWZpY2F0ZVNlcnZpY2VQcm90b1ABWilmZXNtdS9jb250cmFjdC9mZXNtdS9zZXJ2aWNlL3YxO3NlcnZpY2V2MaICA0NTWKoCE0NvbnRyYWN0LlNlcnZpY2UuVjHKAhNDb250cmFjdFxTZXJ2aWNlXFYx4gIfQ29udHJhY3RcU2VydmljZVxWMVxHUEJNZXRhZGF0YeoCFUNvbnRyYWN0OjpTZXJ2aWNlOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp, file_file_enum_file_enum]);
+  fileDesc("CipmZXNtdS9zZXJ2aWNlL3YxL2NlcnRpZmljYXRlLnNlcnZpY2UucHJvdG8SE2NvbnRyYWN0LnNlcnZpY2UudjEihgUKFUNlcnRpZmljYXRlT3JkZXJFbnRyeRIKCgJpZBgBIAEoAxIWCg5zdHVkZW50X21kbV9pZBgCIAEoAxIUCgxzdHVkZW50X25hbWUYAyABKAkSMgoEdHlwZRgEIAEoDjIkLmNvbnRyYWN0LmZpbGUuZW51bS5GaWxlR2VuZXJhdGVUeXBlEg4KBmNvcGllcxgFIAEoBRI7CgZzdGF0dXMYBiABKA4yKy5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlT3JkZXJTdGF0dXMSEgoKb3JkZXJlZF9ieRgHIAEoCRIuCgpjcmVhdGVkX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIRCglpc3N1ZWRfYnkYCSABKAkSMgoJaXNzdWVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEgAiAEBEg8KB2ZhY3VsdHkYCyABKAkSDQoFZ3JvdXAYDCABKAkSEwoLcmVjb3JkX2Jvb2sYDSABKAkSEwoLcHJlcGFyZWRfYnkYDiABKAkSMQoIcmVhZHlfYXQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAGIAQESFQoNY2FuY2VsX3JlYXNvbhgQIAEoCRIXCg9kZWxpdmVyeV9tZXRob2QYESABKAkSEwoLdGFza19udW1iZXIYEiABKAkSFwoPcmVnaXN0cnlfbnVtYmVyGBMgASgJEjEKDXJlZ2lzdGVyZWRfYXQYFCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgwKCl9pc3N1ZWRfYXRCCwoJX3JlYWR5X2F0IlYKF0NlcnRpZmljYXRlRmV0Y2hSZXF1ZXN0EjsKBnN0YXR1cxgBIAEoDjIrLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlclN0YXR1cyKAAQoYQ2VydGlmaWNhdGVGZXRjaFJlc3BvbnNlEjoKBm9yZGVycxgBIAMoCzIqLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlckVudHJ5EhEKCWZhY3VsdGllcxgCIAMoCRIVCg1hbGxfZmFjdWx0aWVzGAMgASgIIhsKGUNlcnRpZmljYXRlTXlGZXRjaFJlcXVlc3QiUwodQ2VydGlmaWNhdGVQcmludEZpZWxkc1JlcXVlc3QSMgoEdHlwZRgBIAEoDjIkLmNvbnRyYWN0LmZpbGUuZW51bS5GaWxlR2VuZXJhdGVUeXBlIucBChdDZXJ0aWZpY2F0ZVByaW50UmVxdWVzdBIKCgJpZBgBIAEoAxJQCgpyZXF1aXNpdGVzGAIgAygLMjwuY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZVByaW50UmVxdWVzdC5SZXF1aXNpdGVzRW50cnkSJwoGbWFudWFsGAMgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBISCgp2ZXJzaW9uX2lkGAQgASgDGjEKD1JlcXVpc2l0ZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBInkKGENlcnRpZmljYXRlUHJpbnRSZXNwb25zZRI5CgVvcmRlchgBIAEoCzIqLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlckVudHJ5EhEKCWZpbGVfbmFtZRgCIAEoCRIPCgdjb250ZW50GAMgASgMIjYKGENlcnRpZmljYXRlQ2FuY2VsUmVxdWVzdBIKCgJpZBgBIAEoAxIOCgZyZWFzb24YAiABKAkiVgoZQ2VydGlmaWNhdGVDYW5jZWxSZXNwb25zZRI5CgVvcmRlchgBIAEoCzIqLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlckVudHJ5IiUKF0NlcnRpZmljYXRlSXNzdWVSZXF1ZXN0EgoKAmlkGAEgASgDInkKGENlcnRpZmljYXRlSXNzdWVSZXNwb25zZRI5CgVvcmRlchgBIAEoCzIqLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlckVudHJ5EhEKCWZpbGVfbmFtZRgCIAEoCRIPCgdjb250ZW50GAMgASgMIsQBChdDZXJ0aWZpY2F0ZU9yZGVyUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEjIKBHR5cGUYAiABKA4yJC5jb250cmFjdC5maWxlLmVudW0uRmlsZUdlbmVyYXRlVHlwZRIOCgZjb3BpZXMYAyABKAUSFwoPZGVsaXZlcnlfbWV0aG9kGAQgASgJEicKBm1hbnVhbBgFIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSEgoKdmVyc2lvbl9pZBgGIAEoAyKbAQoYQ2VydGlmaWNhdGVPcmRlclJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSDwoHbWVzc2FnZRgCIAEoCRIRCglmaWxlX25hbWUYAyABKAkSDwoHY29udGVudBgEIAEoDBI5CgVvcmRlchgFIAEoCzIqLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlckVudHJ5KtkBChZDZXJ0aWZpY2F0ZU9yZGVyU3RhdHVzEigKJENFUlRJRklDQVRFX09SREVSX1NUQVRVU19VTlNQRUNJRklFRBAAEiQKIENFUlRJRklDQVRFX09SREVSX1NUQVRVU19PUkRFUkVEEAESIwofQ0VSVElGSUNBVEVfT1JERVJfU1RBVFVTX0lTU1VFRBACEiIKHkNFUlRJRklDQVRFX09SREVSX1NUQVRVU19SRUFEWRADEiYKIkNFUlRJRklDQVRFX09SREVSX1NUQVRVU19DQU5DRUxMRUQQBDKsBwoSQ2VydGlmaWNhdGVTZXJ2aWNlEm8KEENlcnRpZmljYXRlT3JkZXISLC5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlT3JkZXJSZXF1ZXN0Gi0uY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZU9yZGVyUmVzcG9uc2USbwoQQ2VydGlmaWNhdGVGZXRjaBIsLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVGZXRjaFJlcXVlc3QaLS5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlRmV0Y2hSZXNwb25zZRJvChBDZXJ0aWZpY2F0ZUlzc3VlEiwuY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZUlzc3VlUmVxdWVzdBotLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVJc3N1ZVJlc3BvbnNlEncKGENlcnRpZmljYXRlQ29uZmlybVBpY2t1cBIsLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVJc3N1ZVJlcXVlc3QaLS5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlSXNzdWVSZXNwb25zZRJzChJDZXJ0aWZpY2F0ZU15RmV0Y2gSLi5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlTXlGZXRjaFJlcXVlc3QaLS5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlRmV0Y2hSZXNwb25zZRJwChZDZXJ0aWZpY2F0ZVByaW50RmllbGRzEjIuY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZVByaW50RmllbGRzUmVxdWVzdBoiLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRQcmludEZpZWxkcxJvChBDZXJ0aWZpY2F0ZVByaW50EiwuY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZVByaW50UmVxdWVzdBotLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVQcmludFJlc3BvbnNlEnIKEUNlcnRpZmljYXRlQ2FuY2VsEi0uY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZUNhbmNlbFJlcXVlc3QaLi5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlQ2FuY2VsUmVzcG9uc2VCywEKF2NvbS5jb250cmFjdC5zZXJ2aWNlLnYxQhdDZXJ0aWZpY2F0ZVNlcnZpY2VQcm90b1ABWilmZXNtdS9jb250cmFjdC9mZXNtdS9zZXJ2aWNlL3YxO3NlcnZpY2V2MaICA0NTWKoCE0NvbnRyYWN0LlNlcnZpY2UuVjHKAhNDb250cmFjdFxTZXJ2aWNlXFYx4gIfQ29udHJhY3RcU2VydmljZVxWMVxHUEJNZXRhZGF0YeoCFUNvbnRyYWN0OjpTZXJ2aWNlOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp, file_google_protobuf_struct, file_tasks_service_document_template_service, file_file_enum_file_enum]);
 
 /**
  * @generated from message contract.service.v1.CertificateOrderEntry
@@ -115,6 +117,16 @@ export type CertificateOrderEntry = Message<"contract.service.v1.CertificateOrde
    * @generated from field: string task_number = 18;
    */
   taskNumber: string;
+
+  /**
+   * @generated from field: string registry_number = 19;
+   */
+  registryNumber: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp registered_at = 20;
+   */
+  registeredAt?: Timestamp | undefined;
 };
 
 /**
@@ -186,6 +198,23 @@ export const CertificateMyFetchRequestSchema: GenMessage<CertificateMyFetchReque
   messageDesc(file_fesmu_service_v1_certificate_service, 3);
 
 /**
+ * @generated from message contract.service.v1.CertificatePrintFieldsRequest
+ */
+export type CertificatePrintFieldsRequest = Message<"contract.service.v1.CertificatePrintFieldsRequest"> & {
+  /**
+   * @generated from field: contract.file.enum.FileGenerateType type = 1;
+   */
+  type: FileGenerateType;
+};
+
+/**
+ * Describes the message contract.service.v1.CertificatePrintFieldsRequest.
+ * Use `create(CertificatePrintFieldsRequestSchema)` to create a new message.
+ */
+export const CertificatePrintFieldsRequestSchema: GenMessage<CertificatePrintFieldsRequest> = /*@__PURE__*/
+  messageDesc(file_fesmu_service_v1_certificate_service, 4);
+
+/**
  * @generated from message contract.service.v1.CertificatePrintRequest
  */
 export type CertificatePrintRequest = Message<"contract.service.v1.CertificatePrintRequest"> & {
@@ -193,6 +222,21 @@ export type CertificatePrintRequest = Message<"contract.service.v1.CertificatePr
    * @generated from field: int64 id = 1;
    */
   id: bigint;
+
+  /**
+   * @generated from field: map<string, string> requisites = 2;
+   */
+  requisites: { [key: string]: string };
+
+  /**
+   * @generated from field: google.protobuf.Struct manual = 3;
+   */
+  manual?: JsonObject | undefined;
+
+  /**
+   * @generated from field: int64 version_id = 4;
+   */
+  versionId: bigint;
 };
 
 /**
@@ -200,7 +244,7 @@ export type CertificatePrintRequest = Message<"contract.service.v1.CertificatePr
  * Use `create(CertificatePrintRequestSchema)` to create a new message.
  */
 export const CertificatePrintRequestSchema: GenMessage<CertificatePrintRequest> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_certificate_service, 4);
+  messageDesc(file_fesmu_service_v1_certificate_service, 5);
 
 /**
  * @generated from message contract.service.v1.CertificatePrintResponse
@@ -227,7 +271,7 @@ export type CertificatePrintResponse = Message<"contract.service.v1.CertificateP
  * Use `create(CertificatePrintResponseSchema)` to create a new message.
  */
 export const CertificatePrintResponseSchema: GenMessage<CertificatePrintResponse> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_certificate_service, 5);
+  messageDesc(file_fesmu_service_v1_certificate_service, 6);
 
 /**
  * @generated from message contract.service.v1.CertificateCancelRequest
@@ -249,7 +293,7 @@ export type CertificateCancelRequest = Message<"contract.service.v1.CertificateC
  * Use `create(CertificateCancelRequestSchema)` to create a new message.
  */
 export const CertificateCancelRequestSchema: GenMessage<CertificateCancelRequest> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_certificate_service, 6);
+  messageDesc(file_fesmu_service_v1_certificate_service, 7);
 
 /**
  * @generated from message contract.service.v1.CertificateCancelResponse
@@ -266,7 +310,7 @@ export type CertificateCancelResponse = Message<"contract.service.v1.Certificate
  * Use `create(CertificateCancelResponseSchema)` to create a new message.
  */
 export const CertificateCancelResponseSchema: GenMessage<CertificateCancelResponse> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_certificate_service, 7);
+  messageDesc(file_fesmu_service_v1_certificate_service, 8);
 
 /**
  * @generated from message contract.service.v1.CertificateIssueRequest
@@ -283,7 +327,7 @@ export type CertificateIssueRequest = Message<"contract.service.v1.CertificateIs
  * Use `create(CertificateIssueRequestSchema)` to create a new message.
  */
 export const CertificateIssueRequestSchema: GenMessage<CertificateIssueRequest> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_certificate_service, 8);
+  messageDesc(file_fesmu_service_v1_certificate_service, 9);
 
 /**
  * @generated from message contract.service.v1.CertificateIssueResponse
@@ -312,7 +356,7 @@ export type CertificateIssueResponse = Message<"contract.service.v1.CertificateI
  * Use `create(CertificateIssueResponseSchema)` to create a new message.
  */
 export const CertificateIssueResponseSchema: GenMessage<CertificateIssueResponse> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_certificate_service, 9);
+  messageDesc(file_fesmu_service_v1_certificate_service, 10);
 
 /**
  * @generated from message contract.service.v1.CertificateOrderRequest
@@ -345,6 +389,16 @@ export type CertificateOrderRequest = Message<"contract.service.v1.CertificateOr
    * @generated from field: string delivery_method = 4;
    */
   deliveryMethod: string;
+
+  /**
+   * @generated from field: google.protobuf.Struct manual = 5;
+   */
+  manual?: JsonObject | undefined;
+
+  /**
+   * @generated from field: int64 version_id = 6;
+   */
+  versionId: bigint;
 };
 
 /**
@@ -352,7 +406,7 @@ export type CertificateOrderRequest = Message<"contract.service.v1.CertificateOr
  * Use `create(CertificateOrderRequestSchema)` to create a new message.
  */
 export const CertificateOrderRequestSchema: GenMessage<CertificateOrderRequest> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_certificate_service, 10);
+  messageDesc(file_fesmu_service_v1_certificate_service, 11);
 
 /**
  * @generated from message contract.service.v1.CertificateOrderResponse
@@ -389,7 +443,7 @@ export type CertificateOrderResponse = Message<"contract.service.v1.CertificateO
  * Use `create(CertificateOrderResponseSchema)` to create a new message.
  */
 export const CertificateOrderResponseSchema: GenMessage<CertificateOrderResponse> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_certificate_service, 11);
+  messageDesc(file_fesmu_service_v1_certificate_service, 12);
 
 /**
  * @generated from enum contract.service.v1.CertificateOrderStatus
@@ -497,6 +551,14 @@ export const CertificateService: GenService<{
     methodKind: "unary";
     input: typeof CertificateMyFetchRequestSchema;
     output: typeof CertificateFetchResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.service.v1.CertificateService.CertificatePrintFields
+   */
+  certificatePrintFields: {
+    methodKind: "unary";
+    input: typeof CertificatePrintFieldsRequestSchema;
+    output: typeof DocumentPrintFieldsSchema;
   },
   /**
    * Сформировать документ для печати; заказ становится «готова к выдаче»

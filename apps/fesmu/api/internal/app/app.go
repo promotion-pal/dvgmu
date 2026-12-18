@@ -290,7 +290,9 @@ func New(
 	userImportHandler := grpc.UserImportNewController(userImportService)
 
 	certStore := storage.CertificateStorageNew(db)
-	certificateService := certificate.NewService(log, mdmImportClient, filesClient, certStore)
+	certificateTaskToken := os.Getenv("CERTIFICATE_TASK_TOKEN")
+	studyDocuments := certificate.NewStudyDocuments(cfg.Packages.Requests, certificateTaskToken)
+	certificateService := certificate.NewService(log, mdmImportClient, filesClient, certStore, studyDocuments, mdm.NewDirectory(cfg.Packages.MDM))
 	certificateHandler := grpc.CertificateNewController(certificateService)
 	certificateHandler.Catalog = certStore
 
@@ -350,7 +352,7 @@ func New(
 	return &App{
 		GRPCServer: grpcApp,
 		DeliverCertificates: func(ctx context.Context) {
-			certStore.RunDelivery(ctx, strings.TrimRight(cfg.Packages.Requests, "/"), os.Getenv("CERTIFICATE_TASK_TOKEN"), log)
+			certStore.RunDelivery(ctx, strings.TrimRight(cfg.Packages.Requests, "/"), certificateTaskToken, log)
 		},
 	}
 }

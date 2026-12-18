@@ -8,8 +8,10 @@ package servicev1
 
 import (
 	enum "fesmu/contract/file/enum"
+	service "fesmu/contract/tasks/service"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	structpb "google.golang.org/protobuf/types/known/structpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -101,9 +103,11 @@ type CertificateOrderEntry struct {
 	CancelReason   string                 `protobuf:"bytes,16,opt,name=cancel_reason,json=cancelReason,proto3" json:"cancel_reason,omitempty"`
 	DeliveryMethod string                 `protobuf:"bytes,17,opt,name=delivery_method,json=deliveryMethod,proto3" json:"delivery_method,omitempty"`
 	// Filled after asynchronous registration in tasks.
-	TaskNumber    string `protobuf:"bytes,18,opt,name=task_number,json=taskNumber,proto3" json:"task_number,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	TaskNumber     string                 `protobuf:"bytes,18,opt,name=task_number,json=taskNumber,proto3" json:"task_number,omitempty"`
+	RegistryNumber string                 `protobuf:"bytes,19,opt,name=registry_number,json=registryNumber,proto3" json:"registry_number,omitempty"`
+	RegisteredAt   *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=registered_at,json=registeredAt,proto3" json:"registered_at,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CertificateOrderEntry) Reset() {
@@ -262,6 +266,20 @@ func (x *CertificateOrderEntry) GetTaskNumber() string {
 	return ""
 }
 
+func (x *CertificateOrderEntry) GetRegistryNumber() string {
+	if x != nil {
+		return x.RegistryNumber
+	}
+	return ""
+}
+
+func (x *CertificateOrderEntry) GetRegisteredAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.RegisteredAt
+	}
+	return nil
+}
+
 type CertificateFetchRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// UNSPECIFIED — all.
@@ -404,16 +422,63 @@ func (*CertificateMyFetchRequest) Descriptor() ([]byte, []int) {
 	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{3}
 }
 
+type CertificatePrintFieldsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Type          enum.FileGenerateType  `protobuf:"varint,1,opt,name=type,proto3,enum=contract.file.enum.FileGenerateType" json:"type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CertificatePrintFieldsRequest) Reset() {
+	*x = CertificatePrintFieldsRequest{}
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CertificatePrintFieldsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CertificatePrintFieldsRequest) ProtoMessage() {}
+
+func (x *CertificatePrintFieldsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CertificatePrintFieldsRequest.ProtoReflect.Descriptor instead.
+func (*CertificatePrintFieldsRequest) Descriptor() ([]byte, []int) {
+	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *CertificatePrintFieldsRequest) GetType() enum.FileGenerateType {
+	if x != nil {
+		return x.Type
+	}
+	return enum.FileGenerateType(0)
+}
+
 type CertificatePrintRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Requisites    map[string]string      `protobuf:"bytes,2,rep,name=requisites,proto3" json:"requisites,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Manual        *structpb.Struct       `protobuf:"bytes,3,opt,name=manual,proto3" json:"manual,omitempty"`
+	VersionId     int64                  `protobuf:"varint,4,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CertificatePrintRequest) Reset() {
 	*x = CertificatePrintRequest{}
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[4]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -425,7 +490,7 @@ func (x *CertificatePrintRequest) String() string {
 func (*CertificatePrintRequest) ProtoMessage() {}
 
 func (x *CertificatePrintRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[4]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -438,12 +503,33 @@ func (x *CertificatePrintRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertificatePrintRequest.ProtoReflect.Descriptor instead.
 func (*CertificatePrintRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{4}
+	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CertificatePrintRequest) GetId() int64 {
 	if x != nil {
 		return x.Id
+	}
+	return 0
+}
+
+func (x *CertificatePrintRequest) GetRequisites() map[string]string {
+	if x != nil {
+		return x.Requisites
+	}
+	return nil
+}
+
+func (x *CertificatePrintRequest) GetManual() *structpb.Struct {
+	if x != nil {
+		return x.Manual
+	}
+	return nil
+}
+
+func (x *CertificatePrintRequest) GetVersionId() int64 {
+	if x != nil {
+		return x.VersionId
 	}
 	return 0
 }
@@ -459,7 +545,7 @@ type CertificatePrintResponse struct {
 
 func (x *CertificatePrintResponse) Reset() {
 	*x = CertificatePrintResponse{}
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[5]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -471,7 +557,7 @@ func (x *CertificatePrintResponse) String() string {
 func (*CertificatePrintResponse) ProtoMessage() {}
 
 func (x *CertificatePrintResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[5]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -484,7 +570,7 @@ func (x *CertificatePrintResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertificatePrintResponse.ProtoReflect.Descriptor instead.
 func (*CertificatePrintResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{5}
+	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CertificatePrintResponse) GetOrder() *CertificateOrderEntry {
@@ -518,7 +604,7 @@ type CertificateCancelRequest struct {
 
 func (x *CertificateCancelRequest) Reset() {
 	*x = CertificateCancelRequest{}
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[6]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -530,7 +616,7 @@ func (x *CertificateCancelRequest) String() string {
 func (*CertificateCancelRequest) ProtoMessage() {}
 
 func (x *CertificateCancelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[6]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -543,7 +629,7 @@ func (x *CertificateCancelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertificateCancelRequest.ProtoReflect.Descriptor instead.
 func (*CertificateCancelRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{6}
+	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CertificateCancelRequest) GetId() int64 {
@@ -569,7 +655,7 @@ type CertificateCancelResponse struct {
 
 func (x *CertificateCancelResponse) Reset() {
 	*x = CertificateCancelResponse{}
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[7]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -581,7 +667,7 @@ func (x *CertificateCancelResponse) String() string {
 func (*CertificateCancelResponse) ProtoMessage() {}
 
 func (x *CertificateCancelResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[7]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -594,7 +680,7 @@ func (x *CertificateCancelResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertificateCancelResponse.ProtoReflect.Descriptor instead.
 func (*CertificateCancelResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{7}
+	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CertificateCancelResponse) GetOrder() *CertificateOrderEntry {
@@ -613,7 +699,7 @@ type CertificateIssueRequest struct {
 
 func (x *CertificateIssueRequest) Reset() {
 	*x = CertificateIssueRequest{}
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[8]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -625,7 +711,7 @@ func (x *CertificateIssueRequest) String() string {
 func (*CertificateIssueRequest) ProtoMessage() {}
 
 func (x *CertificateIssueRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[8]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -638,7 +724,7 @@ func (x *CertificateIssueRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertificateIssueRequest.ProtoReflect.Descriptor instead.
 func (*CertificateIssueRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{8}
+	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CertificateIssueRequest) GetId() int64 {
@@ -660,7 +746,7 @@ type CertificateIssueResponse struct {
 
 func (x *CertificateIssueResponse) Reset() {
 	*x = CertificateIssueResponse{}
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[9]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -672,7 +758,7 @@ func (x *CertificateIssueResponse) String() string {
 func (*CertificateIssueResponse) ProtoMessage() {}
 
 func (x *CertificateIssueResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[9]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -685,7 +771,7 @@ func (x *CertificateIssueResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertificateIssueResponse.ProtoReflect.Descriptor instead.
 func (*CertificateIssueResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{9}
+	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CertificateIssueResponse) GetOrder() *CertificateOrderEntry {
@@ -719,14 +805,16 @@ type CertificateOrderRequest struct {
 	// is still generated once per request.
 	Copies int32 `protobuf:"varint,3,opt,name=copies,proto3" json:"copies,omitempty"`
 	// paper (default for legacy clients) or electronic.
-	DeliveryMethod string `protobuf:"bytes,4,opt,name=delivery_method,json=deliveryMethod,proto3" json:"delivery_method,omitempty"`
+	DeliveryMethod string           `protobuf:"bytes,4,opt,name=delivery_method,json=deliveryMethod,proto3" json:"delivery_method,omitempty"`
+	Manual         *structpb.Struct `protobuf:"bytes,5,opt,name=manual,proto3" json:"manual,omitempty"`
+	VersionId      int64            `protobuf:"varint,6,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CertificateOrderRequest) Reset() {
 	*x = CertificateOrderRequest{}
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[10]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -738,7 +826,7 @@ func (x *CertificateOrderRequest) String() string {
 func (*CertificateOrderRequest) ProtoMessage() {}
 
 func (x *CertificateOrderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[10]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -751,7 +839,7 @@ func (x *CertificateOrderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertificateOrderRequest.ProtoReflect.Descriptor instead.
 func (*CertificateOrderRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{10}
+	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CertificateOrderRequest) GetUserId() int64 {
@@ -782,6 +870,20 @@ func (x *CertificateOrderRequest) GetDeliveryMethod() string {
 	return ""
 }
 
+func (x *CertificateOrderRequest) GetManual() *structpb.Struct {
+	if x != nil {
+		return x.Manual
+	}
+	return nil
+}
+
+func (x *CertificateOrderRequest) GetVersionId() int64 {
+	if x != nil {
+		return x.VersionId
+	}
+	return 0
+}
+
 type CertificateOrderResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
@@ -795,7 +897,7 @@ type CertificateOrderResponse struct {
 
 func (x *CertificateOrderResponse) Reset() {
 	*x = CertificateOrderResponse{}
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[11]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -807,7 +909,7 @@ func (x *CertificateOrderResponse) String() string {
 func (*CertificateOrderResponse) ProtoMessage() {}
 
 func (x *CertificateOrderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[11]
+	mi := &file_fesmu_service_v1_certificate_service_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -820,7 +922,7 @@ func (x *CertificateOrderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertificateOrderResponse.ProtoReflect.Descriptor instead.
 func (*CertificateOrderResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{11}
+	return file_fesmu_service_v1_certificate_service_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CertificateOrderResponse) GetSuccess() bool {
@@ -862,7 +964,7 @@ var File_fesmu_service_v1_certificate_service_proto protoreflect.FileDescriptor
 
 const file_fesmu_service_v1_certificate_service_proto_rawDesc = "" +
 	"\n" +
-	"*fesmu/service/v1/certificate.service.proto\x12\x13contract.service.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x19file/enum/file.enum.proto\"\xf4\x05\n" +
+	"*fesmu/service/v1/certificate.service.proto\x12\x13contract.service.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a-tasks/service/document_template_service.proto\x1a\x19file/enum/file.enum.proto\"\xde\x06\n" +
 	"\x15CertificateOrderEntry\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12$\n" +
 	"\x0estudent_mdm_id\x18\x02 \x01(\x03R\fstudentMdmId\x12!\n" +
@@ -887,7 +989,9 @@ const file_fesmu_service_v1_certificate_service_proto_rawDesc = "" +
 	"\rcancel_reason\x18\x10 \x01(\tR\fcancelReason\x12'\n" +
 	"\x0fdelivery_method\x18\x11 \x01(\tR\x0edeliveryMethod\x12\x1f\n" +
 	"\vtask_number\x18\x12 \x01(\tR\n" +
-	"taskNumberB\f\n" +
+	"taskNumber\x12'\n" +
+	"\x0fregistry_number\x18\x13 \x01(\tR\x0eregistryNumber\x12?\n" +
+	"\rregistered_at\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\fregisteredAtB\f\n" +
 	"\n" +
 	"_issued_atB\v\n" +
 	"\t_ready_at\"^\n" +
@@ -897,9 +1001,20 @@ const file_fesmu_service_v1_certificate_service_proto_rawDesc = "" +
 	"\x06orders\x18\x01 \x03(\v2*.contract.service.v1.CertificateOrderEntryR\x06orders\x12\x1c\n" +
 	"\tfaculties\x18\x02 \x03(\tR\tfaculties\x12#\n" +
 	"\rall_faculties\x18\x03 \x01(\bR\fallFaculties\"\x1b\n" +
-	"\x19CertificateMyFetchRequest\")\n" +
+	"\x19CertificateMyFetchRequest\"Y\n" +
+	"\x1dCertificatePrintFieldsRequest\x128\n" +
+	"\x04type\x18\x01 \x01(\x0e2$.contract.file.enum.FileGenerateTypeR\x04type\"\x96\x02\n" +
 	"\x17CertificatePrintRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\"\x93\x01\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\\\n" +
+	"\n" +
+	"requisites\x18\x02 \x03(\v2<.contract.service.v1.CertificatePrintRequest.RequisitesEntryR\n" +
+	"requisites\x12/\n" +
+	"\x06manual\x18\x03 \x01(\v2\x17.google.protobuf.StructR\x06manual\x12\x1d\n" +
+	"\n" +
+	"version_id\x18\x04 \x01(\x03R\tversionId\x1a=\n" +
+	"\x0fRequisitesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x93\x01\n" +
 	"\x18CertificatePrintResponse\x12@\n" +
 	"\x05order\x18\x01 \x01(\v2*.contract.service.v1.CertificateOrderEntryR\x05order\x12\x1b\n" +
 	"\tfile_name\x18\x02 \x01(\tR\bfileName\x12\x18\n" +
@@ -914,12 +1029,15 @@ const file_fesmu_service_v1_certificate_service_proto_rawDesc = "" +
 	"\x18CertificateIssueResponse\x12@\n" +
 	"\x05order\x18\x01 \x01(\v2*.contract.service.v1.CertificateOrderEntryR\x05order\x12\x1b\n" +
 	"\tfile_name\x18\x02 \x01(\tR\bfileName\x12\x18\n" +
-	"\acontent\x18\x03 \x01(\fR\acontent\"\xad\x01\n" +
+	"\acontent\x18\x03 \x01(\fR\acontent\"\xfd\x01\n" +
 	"\x17CertificateOrderRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x128\n" +
 	"\x04type\x18\x02 \x01(\x0e2$.contract.file.enum.FileGenerateTypeR\x04type\x12\x16\n" +
 	"\x06copies\x18\x03 \x01(\x05R\x06copies\x12'\n" +
-	"\x0fdelivery_method\x18\x04 \x01(\tR\x0edeliveryMethod\"\xc7\x01\n" +
+	"\x0fdelivery_method\x18\x04 \x01(\tR\x0edeliveryMethod\x12/\n" +
+	"\x06manual\x18\x05 \x01(\v2\x17.google.protobuf.StructR\x06manual\x12\x1d\n" +
+	"\n" +
+	"version_id\x18\x06 \x01(\x03R\tversionId\"\xc7\x01\n" +
 	"\x18CertificateOrderResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12\x1b\n" +
@@ -931,13 +1049,14 @@ const file_fesmu_service_v1_certificate_service_proto_rawDesc = "" +
 	" CERTIFICATE_ORDER_STATUS_ORDERED\x10\x01\x12#\n" +
 	"\x1fCERTIFICATE_ORDER_STATUS_ISSUED\x10\x02\x12\"\n" +
 	"\x1eCERTIFICATE_ORDER_STATUS_READY\x10\x03\x12&\n" +
-	"\"CERTIFICATE_ORDER_STATUS_CANCELLED\x10\x042\xba\x06\n" +
+	"\"CERTIFICATE_ORDER_STATUS_CANCELLED\x10\x042\xac\a\n" +
 	"\x12CertificateService\x12o\n" +
 	"\x10CertificateOrder\x12,.contract.service.v1.CertificateOrderRequest\x1a-.contract.service.v1.CertificateOrderResponse\x12o\n" +
 	"\x10CertificateFetch\x12,.contract.service.v1.CertificateFetchRequest\x1a-.contract.service.v1.CertificateFetchResponse\x12o\n" +
 	"\x10CertificateIssue\x12,.contract.service.v1.CertificateIssueRequest\x1a-.contract.service.v1.CertificateIssueResponse\x12w\n" +
 	"\x18CertificateConfirmPickup\x12,.contract.service.v1.CertificateIssueRequest\x1a-.contract.service.v1.CertificateIssueResponse\x12s\n" +
-	"\x12CertificateMyFetch\x12..contract.service.v1.CertificateMyFetchRequest\x1a-.contract.service.v1.CertificateFetchResponse\x12o\n" +
+	"\x12CertificateMyFetch\x12..contract.service.v1.CertificateMyFetchRequest\x1a-.contract.service.v1.CertificateFetchResponse\x12p\n" +
+	"\x16CertificatePrintFields\x122.contract.service.v1.CertificatePrintFieldsRequest\x1a\".tasks.service.DocumentPrintFields\x12o\n" +
 	"\x10CertificatePrint\x12,.contract.service.v1.CertificatePrintRequest\x1a-.contract.service.v1.CertificatePrintResponse\x12r\n" +
 	"\x11CertificateCancel\x12-.contract.service.v1.CertificateCancelRequest\x1a..contract.service.v1.CertificateCancelResponseB\xcb\x01\n" +
 	"\x17com.contract.service.v1B\x17CertificateServiceProtoP\x01Z)fesmu/contract/fesmu/service/v1;servicev1\xa2\x02\x03CSX\xaa\x02\x13Contract.Service.V1\xca\x02\x13Contract\\Service\\V1\xe2\x02\x1fContract\\Service\\V1\\GPBMetadata\xea\x02\x15Contract::Service::V1b\x06proto3"
@@ -955,56 +1074,67 @@ func file_fesmu_service_v1_certificate_service_proto_rawDescGZIP() []byte {
 }
 
 var file_fesmu_service_v1_certificate_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_fesmu_service_v1_certificate_service_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_fesmu_service_v1_certificate_service_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_fesmu_service_v1_certificate_service_proto_goTypes = []any{
-	(CertificateOrderStatus)(0),       // 0: contract.service.v1.CertificateOrderStatus
-	(*CertificateOrderEntry)(nil),     // 1: contract.service.v1.CertificateOrderEntry
-	(*CertificateFetchRequest)(nil),   // 2: contract.service.v1.CertificateFetchRequest
-	(*CertificateFetchResponse)(nil),  // 3: contract.service.v1.CertificateFetchResponse
-	(*CertificateMyFetchRequest)(nil), // 4: contract.service.v1.CertificateMyFetchRequest
-	(*CertificatePrintRequest)(nil),   // 5: contract.service.v1.CertificatePrintRequest
-	(*CertificatePrintResponse)(nil),  // 6: contract.service.v1.CertificatePrintResponse
-	(*CertificateCancelRequest)(nil),  // 7: contract.service.v1.CertificateCancelRequest
-	(*CertificateCancelResponse)(nil), // 8: contract.service.v1.CertificateCancelResponse
-	(*CertificateIssueRequest)(nil),   // 9: contract.service.v1.CertificateIssueRequest
-	(*CertificateIssueResponse)(nil),  // 10: contract.service.v1.CertificateIssueResponse
-	(*CertificateOrderRequest)(nil),   // 11: contract.service.v1.CertificateOrderRequest
-	(*CertificateOrderResponse)(nil),  // 12: contract.service.v1.CertificateOrderResponse
-	(enum.FileGenerateType)(0),        // 13: contract.file.enum.FileGenerateType
-	(*timestamppb.Timestamp)(nil),     // 14: google.protobuf.Timestamp
+	(CertificateOrderStatus)(0),           // 0: contract.service.v1.CertificateOrderStatus
+	(*CertificateOrderEntry)(nil),         // 1: contract.service.v1.CertificateOrderEntry
+	(*CertificateFetchRequest)(nil),       // 2: contract.service.v1.CertificateFetchRequest
+	(*CertificateFetchResponse)(nil),      // 3: contract.service.v1.CertificateFetchResponse
+	(*CertificateMyFetchRequest)(nil),     // 4: contract.service.v1.CertificateMyFetchRequest
+	(*CertificatePrintFieldsRequest)(nil), // 5: contract.service.v1.CertificatePrintFieldsRequest
+	(*CertificatePrintRequest)(nil),       // 6: contract.service.v1.CertificatePrintRequest
+	(*CertificatePrintResponse)(nil),      // 7: contract.service.v1.CertificatePrintResponse
+	(*CertificateCancelRequest)(nil),      // 8: contract.service.v1.CertificateCancelRequest
+	(*CertificateCancelResponse)(nil),     // 9: contract.service.v1.CertificateCancelResponse
+	(*CertificateIssueRequest)(nil),       // 10: contract.service.v1.CertificateIssueRequest
+	(*CertificateIssueResponse)(nil),      // 11: contract.service.v1.CertificateIssueResponse
+	(*CertificateOrderRequest)(nil),       // 12: contract.service.v1.CertificateOrderRequest
+	(*CertificateOrderResponse)(nil),      // 13: contract.service.v1.CertificateOrderResponse
+	nil,                                   // 14: contract.service.v1.CertificatePrintRequest.RequisitesEntry
+	(enum.FileGenerateType)(0),            // 15: contract.file.enum.FileGenerateType
+	(*timestamppb.Timestamp)(nil),         // 16: google.protobuf.Timestamp
+	(*structpb.Struct)(nil),               // 17: google.protobuf.Struct
+	(*service.DocumentPrintFields)(nil),   // 18: tasks.service.DocumentPrintFields
 }
 var file_fesmu_service_v1_certificate_service_proto_depIdxs = []int32{
-	13, // 0: contract.service.v1.CertificateOrderEntry.type:type_name -> contract.file.enum.FileGenerateType
+	15, // 0: contract.service.v1.CertificateOrderEntry.type:type_name -> contract.file.enum.FileGenerateType
 	0,  // 1: contract.service.v1.CertificateOrderEntry.status:type_name -> contract.service.v1.CertificateOrderStatus
-	14, // 2: contract.service.v1.CertificateOrderEntry.created_at:type_name -> google.protobuf.Timestamp
-	14, // 3: contract.service.v1.CertificateOrderEntry.issued_at:type_name -> google.protobuf.Timestamp
-	14, // 4: contract.service.v1.CertificateOrderEntry.ready_at:type_name -> google.protobuf.Timestamp
-	0,  // 5: contract.service.v1.CertificateFetchRequest.status:type_name -> contract.service.v1.CertificateOrderStatus
-	1,  // 6: contract.service.v1.CertificateFetchResponse.orders:type_name -> contract.service.v1.CertificateOrderEntry
-	1,  // 7: contract.service.v1.CertificatePrintResponse.order:type_name -> contract.service.v1.CertificateOrderEntry
-	1,  // 8: contract.service.v1.CertificateCancelResponse.order:type_name -> contract.service.v1.CertificateOrderEntry
-	1,  // 9: contract.service.v1.CertificateIssueResponse.order:type_name -> contract.service.v1.CertificateOrderEntry
-	13, // 10: contract.service.v1.CertificateOrderRequest.type:type_name -> contract.file.enum.FileGenerateType
-	1,  // 11: contract.service.v1.CertificateOrderResponse.order:type_name -> contract.service.v1.CertificateOrderEntry
-	11, // 12: contract.service.v1.CertificateService.CertificateOrder:input_type -> contract.service.v1.CertificateOrderRequest
-	2,  // 13: contract.service.v1.CertificateService.CertificateFetch:input_type -> contract.service.v1.CertificateFetchRequest
-	9,  // 14: contract.service.v1.CertificateService.CertificateIssue:input_type -> contract.service.v1.CertificateIssueRequest
-	9,  // 15: contract.service.v1.CertificateService.CertificateConfirmPickup:input_type -> contract.service.v1.CertificateIssueRequest
-	4,  // 16: contract.service.v1.CertificateService.CertificateMyFetch:input_type -> contract.service.v1.CertificateMyFetchRequest
-	5,  // 17: contract.service.v1.CertificateService.CertificatePrint:input_type -> contract.service.v1.CertificatePrintRequest
-	7,  // 18: contract.service.v1.CertificateService.CertificateCancel:input_type -> contract.service.v1.CertificateCancelRequest
-	12, // 19: contract.service.v1.CertificateService.CertificateOrder:output_type -> contract.service.v1.CertificateOrderResponse
-	3,  // 20: contract.service.v1.CertificateService.CertificateFetch:output_type -> contract.service.v1.CertificateFetchResponse
-	10, // 21: contract.service.v1.CertificateService.CertificateIssue:output_type -> contract.service.v1.CertificateIssueResponse
-	10, // 22: contract.service.v1.CertificateService.CertificateConfirmPickup:output_type -> contract.service.v1.CertificateIssueResponse
-	3,  // 23: contract.service.v1.CertificateService.CertificateMyFetch:output_type -> contract.service.v1.CertificateFetchResponse
-	6,  // 24: contract.service.v1.CertificateService.CertificatePrint:output_type -> contract.service.v1.CertificatePrintResponse
-	8,  // 25: contract.service.v1.CertificateService.CertificateCancel:output_type -> contract.service.v1.CertificateCancelResponse
-	19, // [19:26] is the sub-list for method output_type
-	12, // [12:19] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	16, // 2: contract.service.v1.CertificateOrderEntry.created_at:type_name -> google.protobuf.Timestamp
+	16, // 3: contract.service.v1.CertificateOrderEntry.issued_at:type_name -> google.protobuf.Timestamp
+	16, // 4: contract.service.v1.CertificateOrderEntry.ready_at:type_name -> google.protobuf.Timestamp
+	16, // 5: contract.service.v1.CertificateOrderEntry.registered_at:type_name -> google.protobuf.Timestamp
+	0,  // 6: contract.service.v1.CertificateFetchRequest.status:type_name -> contract.service.v1.CertificateOrderStatus
+	1,  // 7: contract.service.v1.CertificateFetchResponse.orders:type_name -> contract.service.v1.CertificateOrderEntry
+	15, // 8: contract.service.v1.CertificatePrintFieldsRequest.type:type_name -> contract.file.enum.FileGenerateType
+	14, // 9: contract.service.v1.CertificatePrintRequest.requisites:type_name -> contract.service.v1.CertificatePrintRequest.RequisitesEntry
+	17, // 10: contract.service.v1.CertificatePrintRequest.manual:type_name -> google.protobuf.Struct
+	1,  // 11: contract.service.v1.CertificatePrintResponse.order:type_name -> contract.service.v1.CertificateOrderEntry
+	1,  // 12: contract.service.v1.CertificateCancelResponse.order:type_name -> contract.service.v1.CertificateOrderEntry
+	1,  // 13: contract.service.v1.CertificateIssueResponse.order:type_name -> contract.service.v1.CertificateOrderEntry
+	15, // 14: contract.service.v1.CertificateOrderRequest.type:type_name -> contract.file.enum.FileGenerateType
+	17, // 15: contract.service.v1.CertificateOrderRequest.manual:type_name -> google.protobuf.Struct
+	1,  // 16: contract.service.v1.CertificateOrderResponse.order:type_name -> contract.service.v1.CertificateOrderEntry
+	12, // 17: contract.service.v1.CertificateService.CertificateOrder:input_type -> contract.service.v1.CertificateOrderRequest
+	2,  // 18: contract.service.v1.CertificateService.CertificateFetch:input_type -> contract.service.v1.CertificateFetchRequest
+	10, // 19: contract.service.v1.CertificateService.CertificateIssue:input_type -> contract.service.v1.CertificateIssueRequest
+	10, // 20: contract.service.v1.CertificateService.CertificateConfirmPickup:input_type -> contract.service.v1.CertificateIssueRequest
+	4,  // 21: contract.service.v1.CertificateService.CertificateMyFetch:input_type -> contract.service.v1.CertificateMyFetchRequest
+	5,  // 22: contract.service.v1.CertificateService.CertificatePrintFields:input_type -> contract.service.v1.CertificatePrintFieldsRequest
+	6,  // 23: contract.service.v1.CertificateService.CertificatePrint:input_type -> contract.service.v1.CertificatePrintRequest
+	8,  // 24: contract.service.v1.CertificateService.CertificateCancel:input_type -> contract.service.v1.CertificateCancelRequest
+	13, // 25: contract.service.v1.CertificateService.CertificateOrder:output_type -> contract.service.v1.CertificateOrderResponse
+	3,  // 26: contract.service.v1.CertificateService.CertificateFetch:output_type -> contract.service.v1.CertificateFetchResponse
+	11, // 27: contract.service.v1.CertificateService.CertificateIssue:output_type -> contract.service.v1.CertificateIssueResponse
+	11, // 28: contract.service.v1.CertificateService.CertificateConfirmPickup:output_type -> contract.service.v1.CertificateIssueResponse
+	3,  // 29: contract.service.v1.CertificateService.CertificateMyFetch:output_type -> contract.service.v1.CertificateFetchResponse
+	18, // 30: contract.service.v1.CertificateService.CertificatePrintFields:output_type -> tasks.service.DocumentPrintFields
+	7,  // 31: contract.service.v1.CertificateService.CertificatePrint:output_type -> contract.service.v1.CertificatePrintResponse
+	9,  // 32: contract.service.v1.CertificateService.CertificateCancel:output_type -> contract.service.v1.CertificateCancelResponse
+	25, // [25:33] is the sub-list for method output_type
+	17, // [17:25] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_fesmu_service_v1_certificate_service_proto_init() }
@@ -1019,7 +1149,7 @@ func file_fesmu_service_v1_certificate_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_fesmu_service_v1_certificate_service_proto_rawDesc), len(file_fesmu_service_v1_certificate_service_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   12,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

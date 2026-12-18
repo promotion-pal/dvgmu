@@ -52,7 +52,19 @@ func (s *TaskService) GetMine(ctx context.Context, applicantID, taskUUID string)
 	if err != nil {
 		return models.TaskDetails{}, err
 	}
-	return s.storage.GetMine(ctx, applicantID, id)
+	details, err := s.storage.GetMine(ctx, applicantID, id)
+	if err == nil && details.CompletedAt != nil {
+		details.HasResultPDF, err = s.storage.HasResultPDF(ctx, applicantID, id)
+	}
+	return details, err
+}
+
+func (s *TaskService) MyResultPDF(ctx context.Context, applicantID, taskUUID string) ([]byte, error) {
+	id, err := validateTaskLookup(applicantID, taskUUID)
+	if err != nil {
+		return nil, err
+	}
+	return s.storage.MyResultPDF(ctx, applicantID, id)
 }
 
 func (s *TaskService) GetInQueue(ctx context.Context, viewerID, queueCode, taskUUID string) (models.TaskDetails, error) {

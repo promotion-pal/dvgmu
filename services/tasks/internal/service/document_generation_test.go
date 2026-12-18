@@ -5,58 +5,29 @@ import (
 	"testing"
 
 	api "fesmu/contract/tasks/service"
-	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
-func TestPublishedFieldsUseFrozenSources(t *testing.T) {
-	t.Setenv("TASKS_DOCUMENT_CATALOG", `{"scenarios":[{"target":{"module":"library","scenario":"return","purpose":"receipt"},"moduleLabel":"Библиотека","scenarioLabel":"Возврат","purposeLabel":"Квитанция","sources":[{"key":"book.title","type":"text","label":"Название"}]}]}`)
-	target := &api.DocumentTarget{Module: "library", Scenario: "return", Purpose: "receipt"}
-	draft := &api.DocumentDraft{
-		Html:      "<p>{{title}}</p>",
-		Fields:    []*api.DocumentField{{Name: "title", Label: "Название", Type: "text", Source: "manual", Required: true}},
-		Scenarios: []*api.ScenarioBinding{{Target: target, Sources: map[string]string{"title": "book.title"}}},
-	}
-	if err := freezeScenarios(draft); err != nil {
-		t.Fatal(err)
-	}
-	snapshot := proto.CloneOf(draft)
-	draft.Fields[0].Name = "changed"
-	t.Setenv("TASKS_DOCUMENT_CATALOG", "")
-	if _, err := (DocumentTemplates{}).Sources(target); err == nil {
-		t.Fatal("example still in catalog")
-	}
-	fields, err := publishedFields(snapshot, target)
-	if err != nil || len(fields) != 1 || fields[0].Source != "book.title" || fields[0].Name != "title" {
-		t.Fatalf("unexpected published fields: %v %v", fields, err)
-	}
-	result, err := fillDocument(t.Context(), snapshot, fields, nil, nil, true)
-	if err != nil || !slices.Equal(result.Missing, []string{"title"}) || len(result.Editable) != 0 {
-		t.Fatalf("unexpected required fields: %v %v", result, err)
-	}
-	values := documentInputs(t, map[string]any{"book.title": "Анатомия"})
-	result, err = fillDocument(t.Context(), snapshot, fields, values, nil, true)
-	if err != nil || result.Resolved.Fields["title"].GetStringValue() != "Анатомия" {
-		t.Fatalf("unexpected published values: %v %v", result, err)
-	}
-	if _, err := fillDocument(t.Context(), snapshot, fields, values, documentInputs(t, map[string]any{"title": "Другое"}), true); err == nil {
-		t.Fatal("manual override accepted for automatic source")
-	}
-	if _, err := publishedFields(snapshot, nil); err == nil {
-		t.Fatal("missing scenario accepted")
-	}
-	target.Purpose = "other"
-	if _, err := publishedFields(snapshot, target); err == nil {
-		t.Fatal("unpublished scenario accepted")
-	}
-}
-
-func TestPublishedFieldsWithoutScenario(t *testing.T) {
-	snapshot := &api.DocumentDraft{Fields: []*api.DocumentField{
-		{Name: "year", Label: "Год", Type: "number", Source: "system.year"},
-		{Name: "name", Label: "Имя", Type: "text", Source: "manual"},
+func TestExamplesOnlyApplyToPreview(t *testing.T) {
+	draft := &api.DocumentDraft{Fields: []*api.DocumentField{
+		{Name: "title", Label: "Заголовок", Type: "text", Example: structpb.NewStringValue("Пример"), DefaultValue: structpb.NewStringValue("По умолчанию"), Required: true},
+		{Name: "count", Label: "Количество", Type: "number", Example: structpb.NewNumberValue(0), Required: true},
+		{Name: "answer", Label: "Ответ", Type: "boolean", Example: structpb.NewBoolValue(false), DefaultValue: structpb.NewBoolValue(true)},
 	}}
-	fields, err := publishedFields(snapshot, nil)
-	if err != nil || len(fields) != 2 || fields[0].Source != "system.year" || fields[1].Source != "manual" {
-		t.Fatalf("unexpected fields: %v %v", fields, err)
+	s := DocumentTemplates{}
+	ctx := t.Context()
+	req := &api.PreviewDocumentRequest{Draft: draft, PrepareOnly: true}
+	preview, err := s.Preview(ctx, req)
+	if err != nil || len(preview.Missing) != 0 || preview.Resolved.AsMap()["title"] != "Пример" || preview.Resolved.AsMap()["count"] != float64(0) || preview.Resolved.AsMap()["answer"] != false {
+		t.Fatalf("preview %v %v", preview, err)
+	}
+	req.Values = documentInputs(t, map[string]any{"title": nil, "count": 4, "answer": true})
+	preview, err = s.Preview(ctx, req)
+	if err != nil || !slices.Equal(preview.Missing, []string{"title"}) || preview.Resolved.AsMap()["count"] != float64(4) || preview.Resolved.AsMap()["answer"] != true {
+		t.Fatalf("override %v %v", preview, err)
+	}
+	result, err := fillDocument(ctx, draft, nil, true)
+	if err != nil || !slices.Equal(result.Missing, []string{"count"}) || result.Resolved.AsMap()["title"] != "По умолчанию" || result.Resolved.AsMap()["answer"] != true {
+		t.Fatalf("example escaped preview %v %v", result, err)
 	}
 }

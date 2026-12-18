@@ -1,0 +1,45 @@
+package storage
+
+import (
+	"context"
+
+	"dvgmu/tasks/internal/domain/models"
+	"gorm.io/gorm"
+)
+
+func (s *TaskStorage) SetResultRenderer(render func(context.Context, *gorm.DB, models.Task) (int64, []byte, error)) {
+	s.resultRenderer = render
+}
+
+func (s *TaskStorage) saveResultPDF(ctx context.Context, tx *gorm.DB, taskID int64) error {
+	if s.resultRenderer == nil {
+		return nil
+	}
+	var task models.Task
+	if err := tx.Take(&task, taskID).Error; err != nil {
+		return err
+	}
+	versionID, content, err := s.resultRenderer(ctx, tx, task)
+	if err != nil || (versionID == 0 && len(content) == 0) {
+		return err
+	}
+	return tx.Exec("INSERT INTO task_result_documents(task_id, version_id, content) VALUES(?, ?, ?)", task.ID, versionID, content).Error
+}
+
+func (s *TaskStorage) resultPDFQuery(ctx context.Context, actor, uuid string) *gorm.DB {
+	return s.myTasksQuery(ctx, actor).
+		Joins("JOIN task_result_documents doc ON doc.task_id = tasks.id").
+		Where("tasks.uuid = ? AND tasks.author_id <> '' AND tasks.completed_at IS NOT NULL", uuid)
+}
+
+func (s *TaskStorage) MyResultPDF(ctx context.Context, actor, uuid string) ([]byte, error) {
+	var doc struct{ Content []byte }
+	err := s.resultPDFQuery(ctx, actor, uuid).Select("doc.content").Take(&doc).Error
+	return doc.Content, err
+}
+
+func (s *TaskStorage) HasResultPDF(ctx context.Context, actor, uuid string) (bool, error) {
+	var count int64
+	err := s.resultPDFQuery(ctx, actor, uuid).Count(&count).Error
+	return count != 0, err
+}
