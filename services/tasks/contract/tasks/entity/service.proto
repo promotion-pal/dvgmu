@@ -16,4 +16,5 @@ message Service {
   bool registration_only = 9;
   optional bool confidential = 10;
   optional bool required_route = 11;
+  optional bool description_required = 12;
 }

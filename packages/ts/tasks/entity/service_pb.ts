@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/entity/service.proto.
  */
 export const file_tasks_entity_service: GenFile = /*@__PURE__*/
-  fileDesc("Chp0YXNrcy9lbnRpdHkvc2VydmljZS5wcm90bxIMdGFza3MuZW50aXR5IrcCCgdTZXJ2aWNlEgoKAmlkGAEgASgDEhQKDGRpcmVjdGlvbl9pZBgCIAEoAxIMCgRjb2RlGAMgASgJEgwKBG5hbWUYBCABKAkSEwoLZGVzY3JpcHRpb24YBSABKAkSEgoKc29ydF9vcmRlchgGIAEoBRITCgZhY3RpdmUYByABKAhIAIgBARIbCg5hcHBsaWNhbnRfcm9sZRgIIAEoCUgBiAEBEhkKEXJlZ2lzdHJhdGlvbl9vbmx5GAkgASgIEhkKDGNvbmZpZGVudGlhbBgKIAEoCEgCiAEBEhsKDnJlcXVpcmVkX3JvdXRlGAsgASgISAOIAQFCCQoHX2FjdGl2ZUIRCg9fYXBwbGljYW50X3JvbGVCDwoNX2NvbmZpZGVudGlhbEIRCg9fcmVxdWlyZWRfcm91dGVCjgEKEGNvbS50YXNrcy5lbnRpdHlCDFNlcnZpY2VQcm90b1ABWhtmZXNtdS9jb250cmFjdC90YXNrcy9lbnRpdHmiAgNURViqAgxUYXNrcy5FbnRpdHnKAgxUYXNrc1xFbnRpdHniAhhUYXNrc1xFbnRpdHlcR1BCTWV0YWRhdGHqAg1UYXNrczo6RW50aXR5YgZwcm90bzM");
+  fileDesc("Chp0YXNrcy9lbnRpdHkvc2VydmljZS5wcm90bxIMdGFza3MuZW50aXR5IvMCCgdTZXJ2aWNlEgoKAmlkGAEgASgDEhQKDGRpcmVjdGlvbl9pZBgCIAEoAxIMCgRjb2RlGAMgASgJEgwKBG5hbWUYBCABKAkSEwoLZGVzY3JpcHRpb24YBSABKAkSEgoKc29ydF9vcmRlchgGIAEoBRITCgZhY3RpdmUYByABKAhIAIgBARIbCg5hcHBsaWNhbnRfcm9sZRgIIAEoCUgBiAEBEhkKEXJlZ2lzdHJhdGlvbl9vbmx5GAkgASgIEhkKDGNvbmZpZGVudGlhbBgKIAEoCEgCiAEBEhsKDnJlcXVpcmVkX3JvdXRlGAsgASgISAOIAQESIQoUZGVzY3JpcHRpb25fcmVxdWlyZWQYDCABKAhIBIgBAUIJCgdfYWN0aXZlQhEKD19hcHBsaWNhbnRfcm9sZUIPCg1fY29uZmlkZW50aWFsQhEKD19yZXF1aXJlZF9yb3V0ZUIXChVfZGVzY3JpcHRpb25fcmVxdWlyZWRCjgEKEGNvbS50YXNrcy5lbnRpdHlCDFNlcnZpY2VQcm90b1ABWhtmZXNtdS9jb250cmFjdC90YXNrcy9lbnRpdHmiAgNURViqAgxUYXNrcy5FbnRpdHnKAgxUYXNrc1xFbnRpdHniAhhUYXNrc1xFbnRpdHlcR1BCTWV0YWRhdGHqAg1UYXNrczo6RW50aXR5YgZwcm90bzM");
 
 /**
  * @generated from message tasks.entity.Service
@@ -74,6 +74,11 @@ export type Service = Message<"tasks.entity.Service"> & {
    * @generated from field: optional bool required_route = 11;
    */
   requiredRoute?: boolean | undefined;
+
+  /**
+   * @generated from field: optional bool description_required = 12;
+   */
+  descriptionRequired?: boolean | undefined;
 };
 
 /**

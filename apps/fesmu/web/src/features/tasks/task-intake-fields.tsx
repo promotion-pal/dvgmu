@@ -7,14 +7,14 @@ import { taskCallOptions, taskClient } from "./api";
 
 const selectClass = "h-9 w-full min-w-0 rounded-md border border-input bg-background px-2.5 focus-visible:ring-2 focus-visible:ring-ring";
 
-export function TaskIntakeFields({ serviceId, initialApplicantUuid, initialChannel, initialReceivedAt }: {
+export function TaskIntakeFields({ serviceId, selected, setSelected, initialChannel, initialReceivedAt }: {
   serviceId: bigint;
-  initialApplicantUuid?: string;
+  selected: string;
+  setSelected: (uuid: string) => void;
   initialChannel?: string;
   initialReceivedAt?: Timestamp;
 }) {
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState(initialApplicantUuid ?? "");
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ query: string; data?: ListTaskApplicantsResponse }>();
   const term = query.trim().replace(/\s+/gu, " ");

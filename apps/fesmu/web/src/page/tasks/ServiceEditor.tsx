@@ -247,6 +247,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
         applicantRole: String(form.get("applicantRole")),
         confidential,
         requiredRoute,
+        descriptionRequired: form.has("descriptionRequired"),
       },
       form: { fields },
       settings: initialStatusId ? { initialStatusId, defaultPriorityId } : undefined,
@@ -366,6 +367,10 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
               </label>
             </section>
             <ServiceFormFields fields={fields} onChange={setFields} />
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <Switch name="descriptionRequired" defaultChecked={service?.descriptionRequired ?? false} />
+              Обязательное описание заявки
+            </label>
             <ServiceRouteFields
               routes={routes}
               queues={queues}

@@ -9,6 +9,7 @@ const (
 )
 
 type Service struct {
+	DescriptionRequired  bool
 	Confidential         bool
 	RequiredRoute        bool
 	ApplicantRole        string          `gorm:"not null;default:all"`

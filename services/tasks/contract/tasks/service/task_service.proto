@@ -10,6 +10,7 @@ import "tasks/entity/task.proto";
 
 service TaskService {
   rpc GetMyTaskAccess(GetMyTaskAccessRequest) returns (GetMyTaskAccessResponse);
+  rpc PreviewTaskRecipient(PreviewTaskRecipientRequest) returns (PreviewTaskRecipientResponse);
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
   rpc ListTaskApplicants(ListTaskApplicantsRequest) returns (ListTaskApplicantsResponse);
   rpc RegisterTaskForApplicant(RegisterTaskForApplicantRequest) returns (RegisterTaskForApplicantResponse);
@@ -90,10 +91,13 @@ message CreateTaskRequest {
   string room_id = 7;
   // Reject submission if the privacy notice shown to the applicant is stale.
   optional bool expected_confidential = 8;
+  // Empty string means no assigned queue was shown.
+  optional string expected_queue_code = 9;
 }
 
 message CreateTaskResponse {
   tasks.entity.Task task = 1;
+  string status_name = 2;
 }
 
 message MyTasksCursor {
@@ -560,6 +564,7 @@ message RegisterTaskForApplicantRequest {
 
 message RegisterTaskForApplicantResponse {
   tasks.entity.Task task = 1;
+  string status_name = 2;
 }
 
 message TaskIntake {
@@ -704,4 +709,14 @@ message GetMyTaskAccessResponse {
   bool can_execute = 1;
   bool can_view_queues = 2;
   bool can_view_analytics = 3;
+}
+
+message PreviewTaskRecipientRequest {
+  int64 service_id = 1;
+  string applicant_uuid = 2;
+}
+
+message PreviewTaskRecipientResponse {
+  string queue_code = 1;
+  string queue_name = 2;
 }

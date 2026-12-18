@@ -36,6 +36,9 @@ const (
 	// TaskServiceGetMyTaskAccessProcedure is the fully-qualified name of the TaskService's
 	// GetMyTaskAccess RPC.
 	TaskServiceGetMyTaskAccessProcedure = "/tasks.service.TaskService/GetMyTaskAccess"
+	// TaskServicePreviewTaskRecipientProcedure is the fully-qualified name of the TaskService's
+	// PreviewTaskRecipient RPC.
+	TaskServicePreviewTaskRecipientProcedure = "/tasks.service.TaskService/PreviewTaskRecipient"
 	// TaskServiceCreateTaskProcedure is the fully-qualified name of the TaskService's CreateTask RPC.
 	TaskServiceCreateTaskProcedure = "/tasks.service.TaskService/CreateTask"
 	// TaskServiceListTaskApplicantsProcedure is the fully-qualified name of the TaskService's
@@ -132,6 +135,7 @@ const (
 // TaskServiceClient is a client for the tasks.service.TaskService service.
 type TaskServiceClient interface {
 	GetMyTaskAccess(context.Context, *connect.Request[service.GetMyTaskAccessRequest]) (*connect.Response[service.GetMyTaskAccessResponse], error)
+	PreviewTaskRecipient(context.Context, *connect.Request[service.PreviewTaskRecipientRequest]) (*connect.Response[service.PreviewTaskRecipientResponse], error)
 	CreateTask(context.Context, *connect.Request[service.CreateTaskRequest]) (*connect.Response[service.CreateTaskResponse], error)
 	ListTaskApplicants(context.Context, *connect.Request[service.ListTaskApplicantsRequest]) (*connect.Response[service.ListTaskApplicantsResponse], error)
 	RegisterTaskForApplicant(context.Context, *connect.Request[service.RegisterTaskForApplicantRequest]) (*connect.Response[service.RegisterTaskForApplicantResponse], error)
@@ -184,6 +188,12 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+TaskServiceGetMyTaskAccessProcedure,
 			connect.WithSchema(taskServiceMethods.ByName("GetMyTaskAccess")),
+			connect.WithClientOptions(opts...),
+		),
+		previewTaskRecipient: connect.NewClient[service.PreviewTaskRecipientRequest, service.PreviewTaskRecipientResponse](
+			httpClient,
+			baseURL+TaskServicePreviewTaskRecipientProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("PreviewTaskRecipient")),
 			connect.WithClientOptions(opts...),
 		),
 		createTask: connect.NewClient[service.CreateTaskRequest, service.CreateTaskResponse](
@@ -384,6 +394,7 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 // taskServiceClient implements TaskServiceClient.
 type taskServiceClient struct {
 	getMyTaskAccess           *connect.Client[service.GetMyTaskAccessRequest, service.GetMyTaskAccessResponse]
+	previewTaskRecipient      *connect.Client[service.PreviewTaskRecipientRequest, service.PreviewTaskRecipientResponse]
 	createTask                *connect.Client[service.CreateTaskRequest, service.CreateTaskResponse]
 	listTaskApplicants        *connect.Client[service.ListTaskApplicantsRequest, service.ListTaskApplicantsResponse]
 	registerTaskForApplicant  *connect.Client[service.RegisterTaskForApplicantRequest, service.RegisterTaskForApplicantResponse]
@@ -421,6 +432,11 @@ type taskServiceClient struct {
 // GetMyTaskAccess calls tasks.service.TaskService.GetMyTaskAccess.
 func (c *taskServiceClient) GetMyTaskAccess(ctx context.Context, req *connect.Request[service.GetMyTaskAccessRequest]) (*connect.Response[service.GetMyTaskAccessResponse], error) {
 	return c.getMyTaskAccess.CallUnary(ctx, req)
+}
+
+// PreviewTaskRecipient calls tasks.service.TaskService.PreviewTaskRecipient.
+func (c *taskServiceClient) PreviewTaskRecipient(ctx context.Context, req *connect.Request[service.PreviewTaskRecipientRequest]) (*connect.Response[service.PreviewTaskRecipientResponse], error) {
+	return c.previewTaskRecipient.CallUnary(ctx, req)
 }
 
 // CreateTask calls tasks.service.TaskService.CreateTask.
@@ -586,6 +602,7 @@ func (c *taskServiceClient) ExecuteTaskWorkflowAction(ctx context.Context, req *
 // TaskServiceHandler is an implementation of the tasks.service.TaskService service.
 type TaskServiceHandler interface {
 	GetMyTaskAccess(context.Context, *connect.Request[service.GetMyTaskAccessRequest]) (*connect.Response[service.GetMyTaskAccessResponse], error)
+	PreviewTaskRecipient(context.Context, *connect.Request[service.PreviewTaskRecipientRequest]) (*connect.Response[service.PreviewTaskRecipientResponse], error)
 	CreateTask(context.Context, *connect.Request[service.CreateTaskRequest]) (*connect.Response[service.CreateTaskResponse], error)
 	ListTaskApplicants(context.Context, *connect.Request[service.ListTaskApplicantsRequest]) (*connect.Response[service.ListTaskApplicantsResponse], error)
 	RegisterTaskForApplicant(context.Context, *connect.Request[service.RegisterTaskForApplicantRequest]) (*connect.Response[service.RegisterTaskForApplicantResponse], error)
@@ -634,6 +651,12 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		TaskServiceGetMyTaskAccessProcedure,
 		svc.GetMyTaskAccess,
 		connect.WithSchema(taskServiceMethods.ByName("GetMyTaskAccess")),
+		connect.WithHandlerOptions(opts...),
+	)
+	taskServicePreviewTaskRecipientHandler := connect.NewUnaryHandler(
+		TaskServicePreviewTaskRecipientProcedure,
+		svc.PreviewTaskRecipient,
+		connect.WithSchema(taskServiceMethods.ByName("PreviewTaskRecipient")),
 		connect.WithHandlerOptions(opts...),
 	)
 	taskServiceCreateTaskHandler := connect.NewUnaryHandler(
@@ -832,6 +855,8 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		switch r.URL.Path {
 		case TaskServiceGetMyTaskAccessProcedure:
 			taskServiceGetMyTaskAccessHandler.ServeHTTP(w, r)
+		case TaskServicePreviewTaskRecipientProcedure:
+			taskServicePreviewTaskRecipientHandler.ServeHTTP(w, r)
 		case TaskServiceCreateTaskProcedure:
 			taskServiceCreateTaskHandler.ServeHTTP(w, r)
 		case TaskServiceListTaskApplicantsProcedure:
@@ -907,6 +932,10 @@ type UnimplementedTaskServiceHandler struct{}
 
 func (UnimplementedTaskServiceHandler) GetMyTaskAccess(context.Context, *connect.Request[service.GetMyTaskAccessRequest]) (*connect.Response[service.GetMyTaskAccessResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.GetMyTaskAccess is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) PreviewTaskRecipient(context.Context, *connect.Request[service.PreviewTaskRecipientRequest]) (*connect.Response[service.PreviewTaskRecipientResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.PreviewTaskRecipient is not implemented"))
 }
 
 func (UnimplementedTaskServiceHandler) CreateTask(context.Context, *connect.Request[service.CreateTaskRequest]) (*connect.Response[service.CreateTaskResponse], error) {

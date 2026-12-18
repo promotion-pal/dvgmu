@@ -40,14 +40,14 @@ func (c *TaskController) CreateTask(ctx context.Context, req *connect.Request[ap
 	if err != nil {
 		return nil, c.rpcError(err, "task registration failed")
 	}
-	return connect.NewResponse(&api.CreateTaskResponse{Task: registeredTaskMessage(task, input)}), nil
+	return connect.NewResponse(&api.CreateTaskResponse{Task: registeredTaskMessage(task, input), StatusName: task.RegistrationStatusName}), nil
 }
 
 func taskRegistrationInput(req *api.CreateTaskRequest) service.TaskRegistration {
 	return service.TaskRegistration{
 		ServiceID: req.ServiceId, FormVersion: req.FormVersion,
-		ExpectedConfidential: req.ExpectedConfidential,
-		Title:                req.Title, Description: req.Description, ExtraFields: req.ExtraFields,
+		ExpectedConfidential: req.ExpectedConfidential, ExpectedQueueCode: req.ExpectedQueueCode,
+		Title: req.Title, Description: req.Description, ExtraFields: req.ExtraFields,
 		IdempotencyKey: req.IdempotencyKey, RoomID: req.RoomId,
 	}
 }
@@ -207,7 +207,7 @@ func (c *TaskController) rpcError(err error, failureMessage string) error {
 		return connect.NewError(connect.CodeUnavailable, service.ErrFacilitiesUnavailable)
 	case errors.Is(err, service.ErrCatalogRoomUnavailable), errors.Is(err, storage.ErrTaskRoomRequired), errors.Is(err, storage.ErrTaskRoomNotAllowed):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, storage.ErrRequiredRouteUnavailable), errors.Is(err, storage.ErrConfidentialityChanged), errors.Is(err, storage.ErrTaskServiceUnavailable), errors.Is(err, storage.ErrTaskDefaultsMissing),
+	case errors.Is(err, storage.ErrRecipientChanged), errors.Is(err, storage.ErrDescriptionRequired), errors.Is(err, storage.ErrRequiredRouteUnavailable), errors.Is(err, storage.ErrConfidentialityChanged), errors.Is(err, storage.ErrTaskServiceUnavailable), errors.Is(err, storage.ErrTaskDefaultsMissing),
 		errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, storage.ErrTaskWorkNoteUnavailable), errors.Is(err, storage.ErrTaskScheduleUnavailable), errors.Is(err, storage.ErrTaskPriorityUnavailable), errors.Is(err, storage.ErrResultRatingUnavailable), errors.Is(err, storage.ErrResultDisputeUnavailable), errors.Is(err, storage.ErrResultReviewUnavailable), errors.Is(err, storage.ErrClarificationUnavailable), errors.Is(err, storage.ErrTaskStartUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable),

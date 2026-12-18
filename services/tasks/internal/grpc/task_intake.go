@@ -73,5 +73,31 @@ func (c *TaskController) RegisterTaskForApplicant(ctx context.Context, req *conn
 	if err != nil {
 		return nil, c.rpcError(err, failureMessage)
 	}
-	return connect.NewResponse(&api.RegisterTaskForApplicantResponse{Task: registeredTaskMessage(task, input)}), nil
+	return connect.NewResponse(&api.RegisterTaskForApplicantResponse{Task: registeredTaskMessage(task, input), StatusName: task.RegistrationStatusName}), nil
+}
+
+func (c *TaskController) PreviewTaskRecipient(ctx context.Context, req *connect.Request[api.PreviewTaskRecipientRequest]) (*connect.Response[api.PreviewTaskRecipientResponse], error) {
+	const failure = "preview task recipient failed"
+	actor, err := c.applicant.Resolve(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	if req.Msg.ApplicantUuid != "" {
+		if err := c.service.CheckIntakeGrant(ctx, actor.ID, req.Msg.ServiceId); err != nil {
+			return nil, c.rpcError(err, failure)
+		}
+		id, err := uuid.Parse(req.Msg.ApplicantUuid)
+		if err != nil || id == uuid.Nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid applicant"))
+		}
+		actor, err = c.applicant.ResolveApplicant(ctx, id.String())
+		if err != nil {
+			return nil, err
+		}
+	}
+	queue, err := c.service.PreviewRecipient(access.WithApplicant(ctx, actor), req.Msg.ServiceId, actor.DepartmentID)
+	if err != nil {
+		return nil, c.rpcError(err, failure)
+	}
+	return connect.NewResponse(&api.PreviewTaskRecipientResponse{QueueCode: queue.Code, QueueName: queue.Name}), nil
 }

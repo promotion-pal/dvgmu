@@ -24,6 +24,7 @@ var (
 )
 
 type TaskRegistration struct {
+	ExpectedQueueCode    *string
 	ExpectedConfidential *bool
 	CertificateRoute     string
 	RoomID               string
@@ -212,7 +213,7 @@ func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applic
 		input.Intake = &models.TaskIntake{RegisteredBy: intake.RegisteredBy, Channel: channel, ReceivedAt: intake.ReceivedAt.UTC()}
 	}
 	task := models.Task{
-		ExpectedConfidential:         input.ExpectedConfidential,
+		ExpectedConfidential: input.ExpectedConfidential, ExpectedQueueCode: input.ExpectedQueueCode,
 		RoomID:                       input.RoomID,
 		Title:                        title,
 		Description:                  strings.TrimSpace(input.Description),
@@ -291,4 +292,11 @@ func (s *TaskService) CheckIntakeGrant(ctx context.Context, actor string, servic
 
 func (s *TaskService) Access(ctx context.Context, actor string) (storage.TaskAccess, error) {
 	return s.storage.Access(ctx, actor)
+}
+
+func (s *TaskService) PreviewRecipient(ctx context.Context, id int64, department string) (models.Queue, error) {
+	if id <= 0 {
+		return models.Queue{}, ErrInvalidTask
+	}
+	return s.storage.PreviewRecipient(ctx, id, department)
 }
