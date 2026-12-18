@@ -129,6 +129,11 @@ func TestPaperPickupBeforeRegistration(t *testing.T) {
 		var delivered bool
 		must(db.Raw("SELECT bool_and(NOT pickup_pending AND NOT ready_pending AND task_uuid IS NOT NULL AND (order_id<>1 OR task_uuid=?)) FROM certificate_tasks", id).Scan(&delivered).Error)
 		if delivered {
+			orders, err := store.CertificateOrderFetchByStudent(ctx, 5)
+			must(err)
+			if len(orders) != 3 || orders[2].ID != 1 || orders[2].TaskNumber != "42" || orders[0].TaskNumber != "" {
+				t.Fatal("incorrect task numbers in student journal")
+			}
 			return
 		}
 		time.Sleep(30 * time.Millisecond)

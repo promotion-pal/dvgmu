@@ -24,6 +24,7 @@ type CertificateKind struct {
 }
 
 type CertificateOrder struct {
+	TaskNumber      string `gorm:"->;-:migration"`
 	TaskAuthor      string `gorm:"-"`
 	Destination     int32
 	CatalogRevision int32
@@ -55,6 +56,7 @@ func (CertificateOrder) TableName() string { return "certificate_orders" }
 func (o *CertificateOrder) ToProto(facultyLabel func(int32) string) *pb.CertificateOrderEntry {
 	e := &pb.CertificateOrderEntry{
 		Id:             o.ID,
+		TaskNumber:     o.TaskNumber,
 		StudentMdmId:   o.StudentMdmID,
 		StudentName:    o.StudentName,
 		Type:           o.Type,

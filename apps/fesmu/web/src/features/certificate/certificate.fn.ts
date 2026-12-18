@@ -28,11 +28,11 @@ const CERTIFICATE_STATUS: Record<CertificateOrderStatus, { label: string; hint: 
 
 type CertificateOrderStep = "idle" | "loading" | "done";
 
-/** Студент получает DOCX сразу, статус выдачи оригинала ведёт деканат. */
+/** Самостоятельный заказ возвращает квитанцию без файла. */
 const useCertificateOrder = (onOrdered?: () => void) => {
   const [step, setStep] = useState<CertificateOrderStep>("idle");
 
-  const [document, setDocument] = useState<{ fileName: string; content: Uint8Array }>();
+  const [receipt, setReceipt] = useState<CertificateOrderEntry>();
 
   const order = async (type: FileGenerateType, copies: number, deliveryMethod: "paper" | "electronic") => {
     setStep("loading");
@@ -43,12 +43,7 @@ const useCertificateOrder = (onOrdered?: () => void) => {
         setStep("idle");
         return false;
       }
-      if (response.content.length) {
-        setDocument({ fileName: response.fileName, content: response.content });
-        downloadFile(response.fileName, response.content);
-      } else {
-        toast.success(response.message || "Заказ принят");
-      }
+      setReceipt(response.order);
       setStep("done");
       onOrdered?.();
       return true;
@@ -62,10 +57,10 @@ const useCertificateOrder = (onOrdered?: () => void) => {
 
   const reset = () => {
     setStep("idle");
-    setDocument(undefined);
+    setReceipt(undefined);
   };
 
-  return { step, order, reset, document };
+  return { step, order, reset, receipt };
 };
 
 /** Свои заказы студента — статусы в кабинете. */

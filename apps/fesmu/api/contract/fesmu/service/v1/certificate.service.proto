@@ -14,14 +14,14 @@ option go_package = "service_v1;service_pb";
 //
 // Путь справки: студент заказывает (ORDERED) → деканат его факультета печатает
 // (READY, «готова к выдаче») → студент расписывается и забирает (ISSUED).
-// Деканат может отклонить заказ с причиной (CANCELLED). DOCX возвращается
-// при заказе. Получение оригинала отмечается отдельно.
+// Деканат может отклонить заказ с причиной (CANCELLED). При самостоятельном заказе
+// студенту возвращаются данные заказа без файла.
 //
 // Факультет студента — по первым двум цифрам зачётки; деканат — подразделение
 // сотрудника в MDM. Сотрудник с правом certificate.* видит заказы только своих
 // факультетов; без подразделения-деканата (и ADMIN) — все.
 service CertificateService {
-    // Заказ. Студент — только на себя, с файлом. Сотрудник с certificate.post —
+    // Заказ. Студент — только на себя, без файла. Сотрудник с certificate.post —
     // за любого студента: сразу выдана, файл в ответе.
     rpc CertificateOrder (CertificateOrderRequest) returns (CertificateOrderResponse);
     // Журнал деканата, новые сверху (certificate.fetch) — только свои факультеты.
@@ -68,6 +68,8 @@ message CertificateOrderEntry {
     optional google.protobuf.Timestamp ready_at = 15;
     string cancel_reason = 16;
     string delivery_method = 17;
+    // Filled after asynchronous registration in tasks.
+    string task_number = 18;
 }
 
 message CertificateFetchRequest {
@@ -131,4 +133,5 @@ message CertificateOrderResponse {
     string message = 2;
     string file_name = 3;
     bytes content = 4;
+    CertificateOrderEntry order = 5;
 }
