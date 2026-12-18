@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 
+	"dvgmu/tasks/internal/access"
 	"dvgmu/tasks/internal/domain/models"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -22,13 +23,13 @@ func (s *ServiceStorage) Create(ctx context.Context, service *models.Service) er
 
 func (s *ServiceStorage) Get(ctx context.Context, id int64) (models.Service, error) {
 	var service models.Service
-	err := s.db.WithContext(ctx).First(&service, id).Error
+	err := visibleServices(ctx, s.db.WithContext(ctx), false).First(&service, id).Error
 	return service, err
 }
 
 func (s *ServiceStorage) List(ctx context.Context, directionID *int64, afterID int64, limit int) ([]models.Service, error) {
 	var services []models.Service
-	query := s.db.WithContext(ctx).Where("id > ?", afterID)
+	query := visibleServices(ctx, s.db.WithContext(ctx), false).Where("id > ?", afterID)
 	if directionID != nil {
 		query = query.Where("direction_id = ?", *directionID)
 	}
@@ -67,6 +68,7 @@ func (s *ServiceStorage) ListRequestServices(ctx context.Context, roomID string,
 	query := s.db.WithContext(ctx).Table("services").
 		Joins("JOIN directions ON directions.id = services.direction_id AND directions.active").
 		Where("services.id > ? AND services.active", afterID)
+	query = visibleServices(ctx, query, true)
 	if roomID == "" {
 		query = query.Where("services.room_mode = ?", models.ServiceRoomNone)
 	} else {
@@ -76,4 +78,19 @@ func (s *ServiceStorage) ListRequestServices(ctx context.Context, roomID string,
 	}
 	err := query.Select("services.*").Order("services.id ASC").Limit(limit).Find(&entries).Error
 	return entries, err
+}
+
+// Filter before pagination. Registrars need the form to file on behalf of
+// an eligible user, but the user's own role is checked again on submission.
+func visibleServices(ctx context.Context, db *gorm.DB, requests bool) *gorm.DB {
+	user := access.CurrentApplicant(ctx)
+	if user.IsAdmin && !requests {
+		return db
+	}
+	if user.ID == "" {
+		return db.Where("services.applicant_role = 'all'")
+	}
+	return db.Where(`(services.applicant_role IN ? OR EXISTS (
+ SELECT 1 FROM effective_direction_access grants WHERE grants.direction_id=services.direction_id
+ AND grants.user_uuid=? AND grants.role='registrar'))`, user.ServiceRoles(), user.ID)
 }

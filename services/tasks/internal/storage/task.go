@@ -8,12 +8,14 @@ import (
 	"fmt"
 	"time"
 
+	"dvgmu/tasks/internal/access"
 	"dvgmu/tasks/internal/domain/models"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
 var (
+	ErrApplicantRole               = errors.New("услуга недоступна для роли заявителя")
 	ErrTaskServiceUnavailable      = errors.New("service or its direction is inactive")
 	ErrTaskDefaultsMissing         = errors.New("initial status and default priority are not configured for the service")
 	ErrTaskRoomRequired            = errors.New("для этой услуги необходимо выбрать помещение")
@@ -249,7 +251,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		}
 
 		var service models.Service
-		if err := tx.Select("id", "direction_id", "active", "sla_completion_minutes", "room_mode", "auto_priority_rules").Clauses(clause.Locking{Strength: "SHARE"}).
+		if err := tx.Select("id", "direction_id", "active", "applicant_role", "sla_completion_minutes", "room_mode", "auto_priority_rules").Clauses(clause.Locking{Strength: "SHARE"}).
 			Take(&service, serviceID).Error; err != nil {
 			return err
 		}
@@ -262,6 +264,9 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			return ErrTaskServiceUnavailable
 		}
 
+		if !access.CurrentApplicant(ctx).CanApply(service.ApplicantRole) {
+			return ErrApplicantRole
+		}
 		var settings models.ServiceSettings
 		err = tx.Take(&settings, "service_id = ?", serviceID).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {

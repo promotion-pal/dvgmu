@@ -20,7 +20,7 @@ func NewServiceFormStorage(db *gorm.DB) *ServiceFormStorage {
 }
 
 func (s *ServiceFormStorage) Get(ctx context.Context, serviceID int64) (models.ServiceFormVersion, error) {
-	return readServiceForm(s.db.WithContext(ctx), serviceID)
+	return readServiceForm(visibleServices(ctx, s.db.WithContext(ctx), false), serviceID)
 }
 
 func readServiceForm(db *gorm.DB, serviceID int64) (models.ServiceFormVersion, error) {

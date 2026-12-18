@@ -6,6 +6,7 @@ import (
 	"log/slog"
 
 	"connectrpc.com/connect"
+	"dvgmu/tasks/internal/access"
 	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/service"
 	"dvgmu/tasks/internal/storage"
@@ -60,8 +61,11 @@ func (c *CatalogController) ListRequestServices(ctx context.Context, req *connec
 	if req.Msg.RoomId != "" {
 		response.Room = &api.ServiceRoom{Id: req.Msg.RoomId, Name: roomName}
 	}
+	actor := access.CurrentApplicant(ctx)
 	for _, entry := range entries {
-		response.Services = append(response.Services, entryMessage(entry))
+		msg := entryMessage(entry)
+		msg.RegistrationOnly = !actor.CanApply(entry.ApplicantRole)
+		response.Services = append(response.Services, msg)
 	}
 	return connect.NewResponse(response), nil
 }
@@ -110,13 +114,14 @@ func (c *CatalogController) SaveServiceConfiguration(ctx context.Context, req *c
 		return nil, c.rpcError(service.ErrInvalidService)
 	}
 	entry := models.Service{
-		ID:          input.Id,
-		DirectionID: input.DirectionId,
-		Code:        input.Code,
-		Name:        input.Name,
-		Description: input.Description,
-		SortOrder:   input.SortOrder,
-		Active:      input.Active == nil || input.GetActive(),
+		ApplicantRole: input.GetApplicantRole(),
+		ID:            input.Id,
+		DirectionID:   input.DirectionId,
+		Code:          input.Code,
+		Name:          input.Name,
+		Description:   input.Description,
+		SortOrder:     input.SortOrder,
+		Active:        input.Active == nil || input.GetActive(),
 	}
 	var settings *models.ServiceSettings
 	if input := req.Msg.Settings; input != nil {
@@ -135,7 +140,7 @@ func (c *CatalogController) SaveServiceConfiguration(ctx context.Context, req *c
 func entryMessage(entry models.Service) *entity.Service {
 	return &entity.Service{
 		Id: entry.ID, DirectionId: entry.DirectionID, Description: entry.Description, Code: entry.Code, Name: entry.Name,
-		SortOrder: entry.SortOrder, Active: &entry.Active,
+		SortOrder: entry.SortOrder, Active: &entry.Active, ApplicantRole: &entry.ApplicantRole,
 	}
 }
 

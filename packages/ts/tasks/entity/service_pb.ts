@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/entity/service.proto.
  */
 export const file_tasks_entity_service: GenFile = /*@__PURE__*/
-  fileDesc("Chp0YXNrcy9lbnRpdHkvc2VydmljZS5wcm90bxIMdGFza3MuZW50aXR5IpABCgdTZXJ2aWNlEgoKAmlkGAEgASgDEhQKDGRpcmVjdGlvbl9pZBgCIAEoAxIMCgRjb2RlGAMgASgJEgwKBG5hbWUYBCABKAkSEwoLZGVzY3JpcHRpb24YBSABKAkSEgoKc29ydF9vcmRlchgGIAEoBRITCgZhY3RpdmUYByABKAhIAIgBAUIJCgdfYWN0aXZlQo4BChBjb20udGFza3MuZW50aXR5QgxTZXJ2aWNlUHJvdG9QAVobZmVzbXUvY29udHJhY3QvdGFza3MvZW50aXR5ogIDVEVYqgIMVGFza3MuRW50aXR5ygIMVGFza3NcRW50aXR54gIYVGFza3NcRW50aXR5XEdQQk1ldGFkYXRh6gINVGFza3M6OkVudGl0eWIGcHJvdG8z");
+  fileDesc("Chp0YXNrcy9lbnRpdHkvc2VydmljZS5wcm90bxIMdGFza3MuZW50aXR5ItsBCgdTZXJ2aWNlEgoKAmlkGAEgASgDEhQKDGRpcmVjdGlvbl9pZBgCIAEoAxIMCgRjb2RlGAMgASgJEgwKBG5hbWUYBCABKAkSEwoLZGVzY3JpcHRpb24YBSABKAkSEgoKc29ydF9vcmRlchgGIAEoBRITCgZhY3RpdmUYByABKAhIAIgBARIbCg5hcHBsaWNhbnRfcm9sZRgIIAEoCUgBiAEBEhkKEXJlZ2lzdHJhdGlvbl9vbmx5GAkgASgIQgkKB19hY3RpdmVCEQoPX2FwcGxpY2FudF9yb2xlQo4BChBjb20udGFza3MuZW50aXR5QgxTZXJ2aWNlUHJvdG9QAVobZmVzbXUvY29udHJhY3QvdGFza3MvZW50aXR5ogIDVEVYqgIMVGFza3MuRW50aXR5ygIMVGFza3NcRW50aXR54gIYVGFza3NcRW50aXR5XEdQQk1ldGFkYXRh6gINVGFza3M6OkVudGl0eWIGcHJvdG8z");
 
 /**
  * @generated from message tasks.entity.Service
@@ -50,6 +50,20 @@ export type Service = Message<"tasks.entity.Service"> & {
    * @generated from field: optional bool active = 7;
    */
   active?: boolean | undefined;
+
+  /**
+   * Self-service submission scope: all, student, staff or teacher.
+   *
+   * @generated from field: optional string applicant_role = 8;
+   */
+  applicantRole?: string | undefined;
+
+  /**
+   * Set by ListRequestServices for registrars without self-service access.
+   *
+   * @generated from field: bool registration_only = 9;
+   */
+  registrationOnly: boolean;
 };
 
 /**

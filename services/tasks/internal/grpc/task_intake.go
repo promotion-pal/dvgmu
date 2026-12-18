@@ -2,6 +2,7 @@ package grpc
 
 import (
 	"context"
+	"dvgmu/tasks/internal/access"
 	"errors"
 	"strings"
 	"unicode/utf8"
@@ -68,7 +69,7 @@ func (c *TaskController) RegisterTaskForApplicant(ctx context.Context, req *conn
 	}
 	input := taskRegistrationInput(req.Msg.Task)
 	input.Intake = &models.TaskIntake{RegisteredBy: registrar.ID, Channel: req.Msg.Channel, ReceivedAt: *receivedAt}
-	task, err := c.service.Create(ctx, input, applicant.ID, applicant.DepartmentID)
+	task, err := c.service.Create(access.WithApplicant(ctx, applicant), input, applicant.ID, applicant.DepartmentID)
 	if err != nil {
 		return nil, c.rpcError(err, failureMessage)
 	}

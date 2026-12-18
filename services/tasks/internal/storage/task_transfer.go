@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 	"time"
 
 	"dvgmu/tasks/internal/domain/models"
@@ -14,7 +15,7 @@ import (
 
 var (
 	ErrTaskTransferUnavailable  = errors.New("transfer requires an open task in a different queue")
-	ErrTransferQueueUnavailable = errors.New("target queue must exist and be active")
+	ErrTransferQueueUnavailable = errors.New("target queue must be active and configured for the service")
 )
 
 func (s *TaskStorage) Transfer(ctx context.Context, taskUUID, actorID, target, reason string, expectedVersion int64) (models.Task, error) {
@@ -29,6 +30,13 @@ func (s *TaskStorage) Transfer(ctx context.Context, taskUUID, actorID, target, r
 		}
 		if *current.QueueID == target {
 			return ErrTaskTransferUnavailable
+		}
+		targets, err := transferDestinations(tx, current, true)
+		if err != nil {
+			return err
+		}
+		if !slices.Contains(targets, target) {
+			return ErrTransferQueueUnavailable
 		}
 		queues, err := lockRouteQueues(tx, []string{target})
 		if err != nil {
@@ -73,8 +81,12 @@ func (s *TaskStorage) ListTransferTargets(ctx context.Context, taskUUID, actorID
 		if err != nil {
 			return err
 		}
+		targets, err := transferDestinations(tx, current, false)
+		if err != nil || len(targets) == 0 {
+			return err
+		}
 		active := true
-		queues, err = listQueues(tx.Model(&models.Queue{}).Where("queues.code <> ?", *current.QueueID), after, &active, limit)
+		queues, err = listQueues(tx.Model(&models.Queue{}).Where("queues.code IN ?", targets), after, &active, limit)
 		return err
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	return queues, err
@@ -85,13 +97,7 @@ func transferableTask(tx *gorm.DB, taskUUID, actorID string, lock bool) (models.
 	if err != nil {
 		return task, err
 	}
-	if task.QueueID == nil {
-		return task, ErrTaskTransferUnavailable
-	}
-	if err := requireTaskQueueView(tx, *task.QueueID, actorID, lock); err != nil {
-		return task, err
-	}
-	if task.CompletedAt != nil {
+	if task.ServiceID == nil || task.CompletedAt != nil {
 		return task, ErrTaskTransferUnavailable
 	}
 	var allowed bool
@@ -117,4 +123,28 @@ func requireTaskQueueView(tx *gorm.DB, queue, actor string, lock bool) error {
 		return ErrQueueViewAccessDenied
 	}
 	return err
+}
+
+// Manual transfers can only use routes of the current service. Workflow
+// actions and handoffs have their own stage transitions.
+func transferDestinations(tx *gorm.DB, task models.Task, lock bool) ([]string, error) {
+	var routes models.ServiceRoutes
+	query := tx.Where("service_id = ?", *task.ServiceID)
+	if lock {
+		query = query.Clauses(clause.Locking{Strength: "SHARE"})
+	}
+	err := query.Take(&routes).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var codes []string
+	for _, rule := range routes.Rules {
+		if rule.Active && rule.QueueID != *task.QueueID {
+			codes = append(codes, rule.QueueID)
+		}
+	}
+	return codes, nil
 }

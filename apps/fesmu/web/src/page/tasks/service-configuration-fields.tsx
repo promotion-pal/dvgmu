@@ -361,6 +361,7 @@ export function ServiceRouteFields({
       <p className="text-sm text-muted-foreground">
         Оставьте ID подразделения пустым для маршрута по умолчанию. Если подходящей очереди нет или
         их несколько, используется настроенная очередь разбора.
+        Для ручной передачи доступны только другие активные очереди из включённых маршрутов услуги.
       </p>
       {routes.map((route, index) => {
         const selected = queues.find(({ code }) => code === route.queueId);

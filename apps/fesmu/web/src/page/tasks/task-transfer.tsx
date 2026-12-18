@@ -85,7 +85,7 @@ export function TaskTransfer({ uuid, pending, onTransfer }: {
           </Button>
         </form>
       ) : (
-        <p className="text-sm text-muted-foreground">Нет других активных очередей.</p>
+        <p className="text-sm text-muted-foreground">Для этой услуги нет других разрешённых очередей.</p>
       )}
     </section>
   );
