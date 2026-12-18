@@ -18,7 +18,7 @@ CREATE TEMP TABLE payload (data jsonb) ON COMMIT DROP;
 \copy payload FROM '/fixtures/employees.json' WITH (FORMAT csv, QUOTE E'\x01', DELIMITER E'\x02')
 CREATE TEMP TABLE staff ON COMMIT DROP AS
 SELECT s.* FROM payload, jsonb_to_recordset(data) AS s(
-    owner uuid, name text, person text, unit text, department text, category text
+    owner uuid, name text, person text, unit text, department text, category text, months integer
 );
 INSERT INTO profiles SELECT owner,name FROM staff ON CONFLICT (id) DO NOTHING;
 INSERT INTO units(id,name) SELECT DISTINCT unit,department FROM staff ON CONFLICT (id) DO NOTHING;
@@ -26,7 +26,8 @@ INSERT INTO mappings SELECT person,'main',unit,owner FROM staff ON CONFLICT DO N
 
 CREATE TEMP TABLE monthly ON COMMIT DROP AS
 SELECT s.*, to_char(month,'YYYY-MM') AS period FROM staff s
-CROSS JOIN generate_series(date '2026-01-01', date '2026-11-01', interval '1 month') month;
+CROSS JOIN LATERAL generate_series(date '2026-12-01' - make_interval(months => s.months),
+    date '2026-11-01', interval '1 month') month;
 INSERT INTO expected_payroll_periods SELECT DISTINCT unit,period FROM monthly ON CONFLICT DO NOTHING;
 INSERT INTO expected_payroll_documents(unit,period,person,assignment,doc)
 SELECT unit,period,person,'main',person||'-'||period FROM monthly ON CONFLICT DO NOTHING;

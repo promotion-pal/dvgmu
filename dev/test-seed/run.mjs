@@ -45,16 +45,20 @@ for (const [service, port] of [["mdm", 4000], ["tasks", 4052], ["api", 4000], ["
         "wait", service, String(port));
 }
 
+const history = new Map(employees.map(e => [e.owner, e.months]));
+const staff = users.filter(u => u.department).map(u => "('" + u.uuid + "'::uuid," + (history.get(u.uuid) ?? 11) + ")");
 sql("salaria-db", "fesmu_salaria", "postgres", `
 DO $$
 BEGIN
     IF EXISTS (SELECT FROM grants) OR EXISTS (SELECT FROM payroll_analytics_grants)
     THEN RAISE EXCEPTION 'Права Salaria должны быть выданы через защищённые группы и исключения'; END IF;
     IF EXISTS (
-        SELECT owner FROM unnest(ARRAY[${users.filter(u => u.department).map(u => "'" + u.uuid + "'::uuid")}] ) AS staff(owner)
-        LEFT JOIN current_documents USING (owner)
-        GROUP BY owner HAVING count(DISTINCT period) FILTER (WHERE active AND period BETWEEN '2026-01' AND '2026-11') <> 11
-    ) THEN RAISE EXCEPTION 'Не все сотрудники получили листки за январь–ноябрь'; END IF;
+        SELECT e.owner FROM (VALUES ${staff.join(",")}) e(owner, months)
+        LEFT JOIN current_documents d ON d.owner=e.owner AND d.active
+            AND d.period BETWEEN to_char(date '2026-12-01' - make_interval(months => e.months), 'YYYY-MM') AND '2026-11'
+        GROUP BY e.owner, e.months
+        HAVING count(DISTINCT d.period) <> e.months
+    ) THEN RAISE EXCEPTION 'Периоды начислений не совпадают со стажем'; END IF;
 END $$;`);
 
 const payload = JSON.stringify({ users, groups: permissionGroups });
@@ -139,7 +143,7 @@ const deanPrograms = {
     "dean-60": ["60", "62", "64"], "dean-71": ["55", "56", "57", "71"],
 };
 for (const username of ["admin", "admin-review", "staff", "staff2", "audit", "head", "rector", "office-1", "office-2", "chair-35", "chair-17",
-    "teacher-42-1", "student-10101-1", "task-dispatch", "accounting", "testing", "approval", "clinic", ...Object.keys(deanPrograms)]) {
+    "teacher-42-1", "teacher-35-2", "student-10101-1", "task-dispatch", "accounting", "testing", "approval", "clinic", ...Object.keys(deanPrograms)]) {
     const rpc = await login(username);
     const schedula = (method, body, status) => rpc("contract.schedula.service.SchedulaService/" + method, body, status);
     const planner = username.startsWith("office-") || username === "admin";
@@ -149,14 +153,20 @@ for (const username of ["admin", "admin-review", "staff", "staff2", "audit", "he
         assert.equal(Boolean(capabilities.canPublish), planner, username);
     }
     if (!planner) await schedula("WorkloadFetch", { termId: "ld-2026" }, 403);
-    if (username === "office-1") await seedSchedula(schedula, users);
+    if (username === "office-1") await seedSchedula(schedula, users, async department => {
+        const chair = await login("chair-" + department);
+        return (method, body) => chair("contract.schedula.service.SchedulaService/" + method, body);
+    });
     const salary = "contract.fesmu.salaria.v1.SalariaService/";
     if (username.startsWith("student-")) {
         await rpc(salary + "Overview", {}, 403);
     } else {
         const overview = await rpc(salary + "Overview");
         const { latest, periods } = overview;
-        assert.ok(periods.length >= 11 && latest === "2026-11", username);
+        assert.equal(latest, "2026-11", username);
+        const employee = employees.find(e => e.login === username);
+        if (employee) assert.equal(periods.length, employee.months, username);
+        else assert.ok(periods.length >= 11, username);
         assert.equal(Boolean(overview.canMonitor), ["admin", "accounting"].includes(username), username);
         assert.equal(Boolean(overview.canAnswerQuestions), ["admin", "accounting"].includes(username), username);
         assert.equal(Boolean(overview.canAudit), ["admin", "audit"].includes(username), username);

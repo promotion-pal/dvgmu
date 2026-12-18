@@ -114,6 +114,12 @@ export function people(date = new Date()) {
     employee("approval", 48, 162, "Специалист отдела тестирования", ["Тестирование: утверждение результатов"]);
     employee("warden", 144, 103, "Комендант", ["Общежитие: коменданты"]);
     employee("clinic", 85, 148, "Редактор", ["Клиника: редакторы"]);
+    const parallel = { 32: 5, 35: 10, 39: 4, 40: 5, 41: 6, 42: 5, 44: 4, 45: 4 };
+    for (const id of chairs) {
+        for (let i = 3; i <= (parallel[id] ?? 2); i++) {
+            employee("teacher-" + id + "-" + i, id, 138, "Преподаватель", ["Преподаватель текущего контроля"], [3, 2]);
+        }
+    }
     employee("admin-review", 1, 2, "Согласующий доступ в Salaria");
     return users;
 }

@@ -6,6 +6,11 @@ const departments = new Map(Array.from(contract.matchAll(/\/\/ ([^\r\n]+)\s+USER
     ([, name, id]) => [Number(id), name]));
 const salaries = { 1: 165000, 59: 100000, 66: 95000, 74: 68000, 82: 85000, 120: 78000, 138: 52000, 144: 125000 };
 
+const historyMonths = new Map([
+    ["office-1", 36], ["teacher-35-1", 36],
+    ["teacher-42-1", 2], ["teacher-35-2", 3],
+]);
+
 function category(position) {
     if ([74, 82, 138].includes(position)) return "pps";
     if ([1, 59, 66, 120, 144].includes(position)) return "aup";
@@ -41,20 +46,23 @@ export function payroll(users) {
         if (!label || !title) throw Error("Нет подразделения или должности для " + login);
         const unit = department === 17 ? "nursing" : department === 70 ? "it" : "mdm-" + department;
         const name = [user.last_name, user.first_name, user.patronymic].filter(Boolean).join(" ");
-        employees.push({ login, owner: uuid, name, person: login, unit, department: label, category: category(position) });
+        const months = historyMonths.get(login) ?? 11;
+        employees.push({ login, months, owner: uuid, name, person: login, unit, department: label, category: category(position) });
 
         const seed = createHash("sha256").update("payroll/" + uuid).digest();
         const salary = ((salaries[position] ?? 46000) + seed[0] * 40) * 100;
-        for (let month = 1; month <= 11; month++) {
-            const period = "2026-" + String(month).padStart(2, "0");
-            const received = "2026-" + String(month + 1).padStart(2, "0") + (month < 11 ? "-10" : "-05");
+        for (let offset = months - 1; offset >= 0; offset--) {
+            const period = new Date(Date.UTC(2026, 10 - offset, 1)).toISOString().slice(0, 7);
+            const settled = offset > 0;
+            const received = new Date(Date.UTC(2026, 11 - offset, settled ? 10 : 5)).toISOString().slice(0, 10);
             const id = login + "-" + period;
-            const bonus = (1500 + seed[month] * 35) * 100;
+            const rate = offset < 11 ? seed[11 - offset] : createHash("sha256").update(id).digest()[0];
+            const bonus = (1500 + rate * 35) * 100;
             events.push({
                 Key: id, Person: login, Assignment: "main", Unit: unit, Approved: true, Kind: "publish",
                 Document: {
                     id, version: 1, period, job: title, department: label, received,
-                    slip: slip(name, salary, bonus, received, month < 11),
+                    slip: slip(name, salary, bonus, received, settled),
                 },
             });
         }

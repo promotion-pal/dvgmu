@@ -64,13 +64,15 @@ test("каждая кафедра имеет заведующего и преп�
     assert.deepEqual(chairs, codes.filter(id => id < 106 || id > 127));
     assert.equal(chairs.length, 46);
     assert.equal(users.filter(u => u.position === 82).length, chairs.length);
-    assert.equal(users.filter(u => u.roles.includes(3)).length, chairs.length * 2);
+    assert.equal(users.filter(u => u.roles.includes(3)).length, chairs.length * 2 + 27);
     assert.ok(byLogin.has("chair-11"));
     assert.ok(!byLogin.has("chair-118"));
     for (const id of chairs) {
         const staff = users.filter(u => u.department === id);
         assert.equal(staff.filter(u => u.position === 82).length, 1);
-        assert.ok(staff.filter(u => u.roles.includes(3)).length >= 2);
+        const count = { 32: 5, 35: 10, 39: 4, 40: 5, 41: 6, 42: 5, 44: 4, 45: 4 }[id] ?? 2;
+        assert.deepEqual(staff.filter(u => u.roles.includes(3)).map(u => u.login),
+            Array.from({ length: count }, (_, i) => "teacher-" + id + "-" + (i + 1)));
     }
     for (const user of users.filter(u => u.position === 82)) {
         assert.deepEqual(effective(user), ["schedule_assignments.post", "schedule_transfer_review.post"]);
