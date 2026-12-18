@@ -47,7 +47,10 @@ func (s *ServiceFormStorage) Replace(ctx context.Context, serviceID, expectedVer
 		if current != expectedVersion {
 			return ErrServiceFormVersionConflict
 		}
-		return tx.Create(&models.ServiceFormVersion{ServiceID: serviceID, Version: nextVersion, Schema: schema}).Error
+		if err := tx.Create(&models.ServiceFormVersion{ServiceID: serviceID, Version: nextVersion, Schema: schema}).Error; err != nil {
+			return err
+		}
+		return checkEntryAfterFormChange(tx, serviceID)
 	})
 	return nextVersion, err
 }

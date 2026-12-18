@@ -167,6 +167,11 @@ func requireWorkflowExecutor(tx *gorm.DB, task models.Task, actor string, lock b
 	if task.AssigneeUUID == nil || *task.AssigneeUUID != actor || task.DirectionID == nil {
 		return ErrTaskWorkflowAccess
 	}
+	if ok, err := stageAllows(tx, task.ID, actor); err != nil {
+		return err
+	} else if !ok {
+		return ErrTaskWorkflowAccess
+	}
 	err := directionGrant(tx, *task.DirectionID, models.DirectionExecutor, actor, lock)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return ErrTaskWorkflowAccess
@@ -308,6 +313,23 @@ func applyWorkflowAction(tx *gorm.DB, task models.Task, workflow models.TaskWork
 		Internal: true, Data: string(data),
 	}
 	return result, tx.Create(&[]models.TaskEvent{event, receipt}).Error
+}
+
+func workflowEntry(stages []models.WorkflowStage, fields string) (models.WorkflowStage, error) {
+	branch := stages[0].EntryByField
+	if branch == nil {
+		return stages[0], nil
+	}
+	code, err := workflowFieldDestination(fields, *branch)
+	if err != nil {
+		return models.WorkflowStage{}, err
+	}
+	for _, stage := range stages {
+		if stage.Code == code {
+			return stage, nil
+		}
+	}
+	return models.WorkflowStage{}, ErrTaskWorkflowFieldValue
 }
 
 func workflowFieldDestination(extraFields string, branch models.WorkflowFieldTransition) (string, error) {

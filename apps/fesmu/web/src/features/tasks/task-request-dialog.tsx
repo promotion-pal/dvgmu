@@ -4,7 +4,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
 import { FormFieldType, type FormField } from "@fesmu/contract/tasks/entity/service_form_pb";
 import { CreateTaskRequestSchema } from "@fesmu/contract/tasks/service/task_service_pb";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { generatePath, Link } from "react-router-dom";
 import { ROUTE } from "@/shared/config/path";
 import { signIn } from "@/shared/config/session";
@@ -27,6 +27,8 @@ import { maxTaskAttachmentBytes, readAttachment } from "./task-attachments";
 import { useTaskRecipient } from "./use-task-recipient";
 import { TaskIntakeFields } from "./task-intake-fields";
 import { TaskRequestField } from "./task-request-fields";
+
+const emptyFields: FormField[] = [];
 
 type FieldError = { fieldName: string; message: string };
 type SubmissionState =
@@ -71,7 +73,7 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
   const [restored] = useState(() => service.confidential ? undefined : getPendingRequest(serviceId));
   const [delegated, setDelegated] = useState(service.registrationOnly || Boolean(restored?.intake));
   const [applicant, setApplicant] = useState(restored?.intake?.applicantUuid ?? "");
-  const { recipient, waitingForApplicant, refreshRecipient } = useTaskRecipient(serviceId, delegated, applicant);
+  const [selected, setSelected] = useState<Record<string, string>>({});
   const { access: intakeAccess, retry: retryIntake } = useTaskIntakeAccess(serviceId);
   const [submission, setSubmission] = useState<SubmissionState>(() =>
     restored
@@ -112,9 +114,18 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
     }
   }, [fieldError]);
 
-  const fields = form.current?.schema?.fields ?? [];
+  const fields = form.current?.schema?.fields ?? emptyFields;
   const restoredFields =
     restored && restored.task.formVersion === form.current?.version ? restored.task.extraFields : undefined;
+  const choices = useMemo(() => {
+    const answers: Record<string, string> = {};
+    for (const f of fields) {
+      const value = selected[f.code] ?? restoredFields?.[f.code];
+      if (f.type === FormFieldType.SINGLE_CHOICE && typeof value === "string" && value) answers[f.code] = value;
+    }
+    return answers;
+  }, [selected, restoredFields, fields]);
+  const { recipient, waitingForApplicant, refreshRecipient } = useTaskRecipient(serviceId, delegated, applicant, choices);
   const sending = submission.status === "sending";
   const canSubmit =
     form.status === "ready" &&
@@ -266,6 +277,10 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
           onSubmit={submit}
           onChange={(event) => {
             const target = event.target;
+            if (target instanceof HTMLSelectElement) {
+              const field = fields.find(f => f.type === FormFieldType.SINGLE_CHOICE && fieldName(f) === target.name);
+              if (field) setSelected({ ...selected, [field.code]: target.value });
+            }
             if (target instanceof HTMLElement && fieldError && target.getAttribute("name") === fieldError.fieldName) {
               setSubmission({ status: "idle" });
             }
@@ -296,6 +311,7 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
               )}
               {!waitingForApplicant && (
                 <div className="text-sm" aria-live="polite">
+                  {recipient?.status === "waiting" && "Выберите вариант в форме, чтобы определить получателя."}
                   {!recipient && "Проверяем получателя…"}
                   {recipient?.status === "ready" && (
                     <p>Получатель · <strong>{recipient.name || "Пока не назначен"}</strong></p>
@@ -488,6 +504,15 @@ async function readExtraFields(form: HTMLFormElement, data: FormData, fields: Fo
           if (max !== undefined && number > max) return error(`Введите число не больше ${max}.`);
         }
         extra[field.code] = number;
+        break;
+      }
+      case FormFieldType.TIME: {
+        if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value)) return error("Укажите время в формате ЧЧ:ММ.");
+        if (field.afterTimeField) {
+          const start = String(data.get("field-" + field.afterTimeField) ?? "");
+          if (!start || value <= start) return error("Время окончания должно быть позже начала в тот же день.");
+        }
+        extra[field.code] = value;
         break;
       }
       case FormFieldType.DATE:

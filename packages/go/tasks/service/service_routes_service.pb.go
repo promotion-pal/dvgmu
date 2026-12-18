@@ -232,12 +232,16 @@ func (x *WorkflowFieldTransition) GetNextStageByValue() map[string]string {
 }
 
 type WorkflowStage struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	QueueCode     string                 `protobuf:"bytes,3,opt,name=queue_code,json=queueCode,proto3" json:"queue_code,omitempty"`
-	StatusId      int64                  `protobuf:"varint,4,opt,name=status_id,json=statusId,proto3" json:"status_id,omitempty"`
-	Actions       []*WorkflowAction      `protobuf:"bytes,5,rep,name=actions,proto3" json:"actions,omitempty"`
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Code             string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Name             string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	QueueCode        string                 `protobuf:"bytes,3,opt,name=queue_code,json=queueCode,proto3" json:"queue_code,omitempty"`
+	StatusId         int64                  `protobuf:"varint,4,opt,name=status_id,json=statusId,proto3" json:"status_id,omitempty"`
+	Actions          []*WorkflowAction      `protobuf:"bytes,5,rep,name=actions,proto3" json:"actions,omitempty"`
+	ExecutorUuids    []string               `protobuf:"bytes,6,rep,name=executor_uuids,json=executorUuids,proto3" json:"executor_uuids,omitempty"`
+	ExecutorGroupIds []int64                `protobuf:"varint,7,rep,packed,name=executor_group_ids,json=executorGroupIds,proto3" json:"executor_group_ids,omitempty"`
+	// Only on the first stage. Select the actual entry stage at submission.
+	EntryByField  *WorkflowFieldTransition `protobuf:"bytes,8,opt,name=entry_by_field,json=entryByField,proto3" json:"entry_by_field,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -303,6 +307,27 @@ func (x *WorkflowStage) GetStatusId() int64 {
 func (x *WorkflowStage) GetActions() []*WorkflowAction {
 	if x != nil {
 		return x.Actions
+	}
+	return nil
+}
+
+func (x *WorkflowStage) GetExecutorUuids() []string {
+	if x != nil {
+		return x.ExecutorUuids
+	}
+	return nil
+}
+
+func (x *WorkflowStage) GetExecutorGroupIds() []int64 {
+	if x != nil {
+		return x.ExecutorGroupIds
+	}
+	return nil
+}
+
+func (x *WorkflowStage) GetEntryByField() *WorkflowFieldTransition {
+	if x != nil {
+		return x.EntryByField
 	}
 	return nil
 }
@@ -844,14 +869,17 @@ const file_tasks_service_service_routes_service_proto_rawDesc = "" +
 	"\x13next_stage_by_value\x18\x02 \x03(\v2<.tasks.service.WorkflowFieldTransition.NextStageByValueEntryR\x10nextStageByValue\x1aC\n" +
 	"\x15NextStageByValueEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xac\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xcf\x02\n" +
 	"\rWorkflowStage\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
 	"queue_code\x18\x03 \x01(\tR\tqueueCode\x12\x1b\n" +
 	"\tstatus_id\x18\x04 \x01(\x03R\bstatusId\x127\n" +
-	"\aactions\x18\x05 \x03(\v2\x1d.tasks.service.WorkflowActionR\aactions\":\n" +
+	"\aactions\x18\x05 \x03(\v2\x1d.tasks.service.WorkflowActionR\aactions\x12%\n" +
+	"\x0eexecutor_uuids\x18\x06 \x03(\tR\rexecutorUuids\x12,\n" +
+	"\x12executor_group_ids\x18\a \x03(\x03R\x10executorGroupIds\x12L\n" +
+	"\x0eentry_by_field\x18\b \x01(\v2&.tasks.service.WorkflowFieldTransitionR\fentryByField\":\n" +
 	"\x19GetServiceWorkflowRequest\x12\x1d\n" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\"\x8b\x01\n" +
@@ -932,25 +960,26 @@ var file_tasks_service_service_routes_service_proto_depIdxs = []int32{
 	1,  // 0: tasks.service.WorkflowAction.field_transition:type_name -> tasks.service.WorkflowFieldTransition
 	12, // 1: tasks.service.WorkflowFieldTransition.next_stage_by_value:type_name -> tasks.service.WorkflowFieldTransition.NextStageByValueEntry
 	0,  // 2: tasks.service.WorkflowStage.actions:type_name -> tasks.service.WorkflowAction
-	2,  // 3: tasks.service.GetServiceWorkflowResponse.stages:type_name -> tasks.service.WorkflowStage
-	2,  // 4: tasks.service.UpdateServiceWorkflowRequest.stages:type_name -> tasks.service.WorkflowStage
-	2,  // 5: tasks.service.UpdateServiceWorkflowResponse.stages:type_name -> tasks.service.WorkflowStage
-	7,  // 6: tasks.service.GetServiceRoutesResponse.rules:type_name -> tasks.service.ServiceRouteRule
-	7,  // 7: tasks.service.UpdateServiceRoutesRequest.rules:type_name -> tasks.service.ServiceRouteRule
-	7,  // 8: tasks.service.UpdateServiceRoutesResponse.rules:type_name -> tasks.service.ServiceRouteRule
-	8,  // 9: tasks.service.ServiceRoutesService.GetServiceRoutes:input_type -> tasks.service.GetServiceRoutesRequest
-	10, // 10: tasks.service.ServiceRoutesService.UpdateServiceRoutes:input_type -> tasks.service.UpdateServiceRoutesRequest
-	3,  // 11: tasks.service.ServiceRoutesService.GetServiceWorkflow:input_type -> tasks.service.GetServiceWorkflowRequest
-	5,  // 12: tasks.service.ServiceRoutesService.UpdateServiceWorkflow:input_type -> tasks.service.UpdateServiceWorkflowRequest
-	9,  // 13: tasks.service.ServiceRoutesService.GetServiceRoutes:output_type -> tasks.service.GetServiceRoutesResponse
-	11, // 14: tasks.service.ServiceRoutesService.UpdateServiceRoutes:output_type -> tasks.service.UpdateServiceRoutesResponse
-	4,  // 15: tasks.service.ServiceRoutesService.GetServiceWorkflow:output_type -> tasks.service.GetServiceWorkflowResponse
-	6,  // 16: tasks.service.ServiceRoutesService.UpdateServiceWorkflow:output_type -> tasks.service.UpdateServiceWorkflowResponse
-	13, // [13:17] is the sub-list for method output_type
-	9,  // [9:13] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	1,  // 3: tasks.service.WorkflowStage.entry_by_field:type_name -> tasks.service.WorkflowFieldTransition
+	2,  // 4: tasks.service.GetServiceWorkflowResponse.stages:type_name -> tasks.service.WorkflowStage
+	2,  // 5: tasks.service.UpdateServiceWorkflowRequest.stages:type_name -> tasks.service.WorkflowStage
+	2,  // 6: tasks.service.UpdateServiceWorkflowResponse.stages:type_name -> tasks.service.WorkflowStage
+	7,  // 7: tasks.service.GetServiceRoutesResponse.rules:type_name -> tasks.service.ServiceRouteRule
+	7,  // 8: tasks.service.UpdateServiceRoutesRequest.rules:type_name -> tasks.service.ServiceRouteRule
+	7,  // 9: tasks.service.UpdateServiceRoutesResponse.rules:type_name -> tasks.service.ServiceRouteRule
+	8,  // 10: tasks.service.ServiceRoutesService.GetServiceRoutes:input_type -> tasks.service.GetServiceRoutesRequest
+	10, // 11: tasks.service.ServiceRoutesService.UpdateServiceRoutes:input_type -> tasks.service.UpdateServiceRoutesRequest
+	3,  // 12: tasks.service.ServiceRoutesService.GetServiceWorkflow:input_type -> tasks.service.GetServiceWorkflowRequest
+	5,  // 13: tasks.service.ServiceRoutesService.UpdateServiceWorkflow:input_type -> tasks.service.UpdateServiceWorkflowRequest
+	9,  // 14: tasks.service.ServiceRoutesService.GetServiceRoutes:output_type -> tasks.service.GetServiceRoutesResponse
+	11, // 15: tasks.service.ServiceRoutesService.UpdateServiceRoutes:output_type -> tasks.service.UpdateServiceRoutesResponse
+	4,  // 16: tasks.service.ServiceRoutesService.GetServiceWorkflow:output_type -> tasks.service.GetServiceWorkflowResponse
+	6,  // 17: tasks.service.ServiceRoutesService.UpdateServiceWorkflow:output_type -> tasks.service.UpdateServiceWorkflowResponse
+	14, // [14:18] is the sub-list for method output_type
+	10, // [10:14] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_tasks_service_service_routes_service_proto_init() }

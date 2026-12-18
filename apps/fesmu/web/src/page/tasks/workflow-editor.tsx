@@ -15,7 +15,10 @@ import { Input } from "@/shared/ui/input";
 import { DictionaryData, dictionaryCard, selectClass } from "./dictionary-shared";
 import { availableStatuses } from "./service-transition-settings";
 
-type Props = { serviceId: bigint; queues: Queue[]; statuses: Status[]; fields: FormField[] };
+import { useGroupDirectory } from "./use-group-directory";
+import { useAccessDirectory } from "./use-access-directory";
+
+type Props = { directionId: bigint; serviceId: bigint; queues: Queue[]; statuses: Status[]; fields: FormField[] };
 type Config = { version: bigint; stages: WorkflowStage[] };
 type Transition = WorkflowAction["transition"];
 const grid = "grid min-w-0 gap-3 sm:grid-cols-2";
@@ -28,14 +31,14 @@ export function WorkflowEditor(props: Props) {
     taskServiceRoutes.getServiceWorkflow({ serviceId }, { ...taskCallOptions, signal }), [serviceId]);
   return <section className={dictionaryCard + " space-y-3"}>
     <h2 className="text-lg font-semibold">Этапы и действия</h2>
-    <p className="text-sm text-muted-foreground">Первый этап определяет начальную очередь. Изменения действуют только для новых заявок. Сначала сохраните поля формы в настройках услуги.</p>
+    <p className="text-sm text-muted-foreground">По умолчанию заявка поступает на первый этап. Изменения действуют только для новых заявок. Сначала сохраните поля формы в настройках услуги.</p>
     <DictionaryData key={revision} load={load}>
       {data => <Editor {...props} initial={data} reload={() => reset(revision + 1)} />}
     </DictionaryData>
   </section>;
 }
 
-function Editor({ serviceId, queues, statuses, fields, initial, reload }: Props & { initial: Config; reload: () => void }) {
+function Editor({ directionId, serviceId, queues, statuses, fields, initial, reload }: Props & { initial: Config; reload: () => void }) {
   const [config, setConfig] = useState<Config>(initial);
   const { stages, version } = config;
   const [saved, setSaved] = useState(initial);
@@ -43,9 +46,27 @@ function Editor({ serviceId, queues, statuses, fields, initial, reload }: Props 
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
   const choices = fields.filter(f => f.type === FormFieldType.SINGLE_CHOICE && f.settings.case === "choice");
+  const entry = stages[0]?.entryByField;
+  const entryField = choices.find(f => f.required && f.code === entry?.fieldCode);
+  const options = entryField?.settings.case === "choice" ? entryField.settings.value.options : [];
+  const { groups, details, loadError } = useGroupDirectory();
+  const { users, directoryError } = useAccessDirectory();
+  const eligible = (row: { scope: string; role: string }) =>
+    row.scope === String(directionId) && row.role === "executor";
+  const employees = new Set(details?.effective.filter(eligible).map(row => row.userUuid));
+  const teams = details?.groups.filter(g => eligible(g) && !g.expired && g.groupId).map(g => g.groupId!) ?? [];
+  function employeeName(id: string) {
+    const user = users.get(id);
+    return user ? [user.lastName, user.firstName, user.patronymic].filter(Boolean).join(" ") : id;
+  }
   function edit(change: (draft: WorkflowStage[]) => void) {
     const draft = stages.map(stage => clone(WorkflowStageSchema, stage));
+    const first = draft[0];
     change(draft);
+    if (first?.entryByField && draft.length && draft[0] !== first) {
+      draft[0].entryByField = first.entryByField;
+      first.entryByField = undefined;
+    }
     setConfig({ version, stages: draft });
     if (!conflict) setError("");
   }
@@ -53,6 +74,10 @@ function Editor({ serviceId, queues, statuses, fields, initial, reload }: Props 
     event.preventDefault();
     if (busy || conflict) return;
     if (new Set(stages.map(s => s.code)).size !== stages.length) return setError("Коды этапов должны быть уникальными.");
+    if (entry && (!options.length || Object.keys(entry.nextStageByValue).length !== options.length ||
+      options.some(o => !stages.some(s => s.code && s.code === entry.nextStageByValue[o.code])))) {
+      return setError("Проверьте поле и укажите начальный этап для каждого варианта.");
+    }
     for (const stage of stages) {
       if (!stage.actions.length) return setError("Добавьте действие для этапа «" + stage.name + "».");
       if (new Set(stage.actions.map(a => a.code)).size !== stage.actions.length) return setError("На одном этапе коды действий должны различаться.");
@@ -95,12 +120,24 @@ function Editor({ serviceId, queues, statuses, fields, initial, reload }: Props 
   return <form onSubmit={save} className="space-y-3 text-sm">
     <fieldset disabled={busy || conflict} className="grid min-w-0 gap-3">
       {!stages.length && <p>Без этапов используются обычные правила услуги.</p>}
+      {stages.length > 0 && <div className={grid}>
+        <label>Начальный этап при подаче
+          <select className={selectClass} value={entry?.fieldCode ?? ""} onChange={e => edit(d => {
+            d[0].entryByField = e.target.value ? create(WorkflowFieldTransitionSchema, { fieldCode: e.target.value }) : undefined;
+          })}>
+            <option value="">Первый этап списка</option>
+            {choices.filter(f => f.required).map(f => <option key={f.code} value={f.code}>По полю «{f.name}»</option>)}
+          </select>
+        </label>
+        {entry && options.map(o => destination(o.name, entry.nextStageByValue[o.code] ?? "",
+          code => edit(d => d[0].entryByField!.nextStageByValue[o.code] = code)))}
+      </div>}
       {stages.map((stage, i) => {
         const update = (fn: (s: WorkflowStage) => void) => edit(d => fn(d[i]));
         return <section key={i} className="grid min-w-0 gap-3 rounded-lg border bg-muted/30 p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="mr-auto font-semibold">Этап {i + 1}{!i && " · Начальный"}</h3>
-            {i > 0 && <Button type="button" size="sm" variant="outline" onClick={() => edit(d => d.unshift(...d.splice(i, 1)))}>Сделать начальным</Button>}
+            <h3 className="mr-auto font-semibold">Этап {i + 1}{!i && !entry && " · Начальный"}</h3>
+            {!entry && i > 0 && <Button type="button" size="sm" variant="outline" onClick={() => edit(d => d.unshift(...d.splice(i, 1)))}>Сделать начальным</Button>}
             <Button type="button" size="sm" variant="ghost" onClick={() => edit(d => d.splice(i, 1))}>Удалить этап</Button>
           </div>
           <div className={grid}>
@@ -114,6 +151,33 @@ function Editor({ serviceId, queues, statuses, fields, initial, reload }: Props 
               <option value="">Выберите статус</option>{statusOptions(false)}
             </select></label>
           </div>
+          <details>
+            <summary className="cursor-pointer">Исполнители этапа · {stage.executorUuids.length + stage.executorGroupIds.length || "все исполнители направления"}</summary>
+            <p className="my-2 text-muted-foreground">Если список заполнен, назначить можно только выбранных сотрудников или участников выбранных групп с правами исполнителя направления.</p>
+            {(loadError || directoryError) && <p role="alert">Не удалось загрузить справочник прав. Сохранённые ограничения остаются в силе.</p>}
+            <div className={grid}>
+              <label>Сотрудник
+                <select className={selectClass} value="" onChange={e => update(s => s.executorUuids.push(e.target.value))}>
+                  <option value="" disabled>Добавить сотрудника</option>
+                  {[...employees].filter(id => !stage.executorUuids.includes(id)).map(id =>
+                    <option key={id} value={id}>{employeeName(id)}</option>)}
+                </select>
+              </label>
+              <label>Группа
+                <select className={selectClass} value="" onChange={e => update(s => s.executorGroupIds.push(BigInt(e.target.value)))}>
+                  <option value="" disabled>Добавить группу</option>
+                  {teams.filter(id => !stage.executorGroupIds.includes(BigInt(id))).map(id =>
+                    <option key={id} value={id}>{groups.get(id) ?? id}</option>)}
+                </select>
+              </label>
+            </div>
+            {stage.executorUuids.map(id => <div key={id}>{employeeName(id)}
+              <Button type="button" variant="ghost" onClick={() => update(s => s.executorUuids = s.executorUuids.filter(v => v !== id))}>Убрать</Button>
+            </div>)}
+            {stage.executorGroupIds.map(id => <div key={String(id)}>Группа · {groups.get(String(id)) ?? String(id)}
+              <Button type="button" variant="ghost" onClick={() => update(s => s.executorGroupIds = s.executorGroupIds.filter(v => v !== id))}>Убрать</Button>
+            </div>)}
+          </details>
           {stage.actions.map((action, j) => {
             const change = (fn: (a: WorkflowAction) => void) => update(s => fn(s.actions[j]));
             const t = action.transition;

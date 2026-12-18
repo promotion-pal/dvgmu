@@ -9,6 +9,7 @@ import (
 
 	"connectrpc.com/connect"
 	"dvgmu/tasks/internal/domain/models"
+	"dvgmu/tasks/internal/storage"
 	api "fesmu/contract/tasks/service"
 	"github.com/google/uuid"
 )
@@ -95,7 +96,10 @@ func (c *TaskController) PreviewTaskRecipient(ctx context.Context, req *connect.
 			return nil, err
 		}
 	}
-	queue, err := c.service.PreviewRecipient(access.WithApplicant(ctx, actor), req.Msg.ServiceId, actor.DepartmentID)
+	queue, err := c.service.PreviewRecipient(access.WithApplicant(ctx, actor), req.Msg.ServiceId, actor.DepartmentID, req.Msg.Choices)
+	if errors.Is(err, storage.ErrTaskWorkflowFieldValue) {
+		return connect.NewResponse(&api.PreviewTaskRecipientResponse{WaitingForChoice: true}), nil
+	}
 	if err != nil {
 		return nil, c.rpcError(err, failure)
 	}

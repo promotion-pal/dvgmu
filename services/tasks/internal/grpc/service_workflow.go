@@ -33,9 +33,13 @@ func workflowStageModels(messages []*api.WorkflowStage) []models.WorkflowStage {
 	stages := make([]models.WorkflowStage, 0, len(messages))
 	for _, message := range messages {
 		stage := models.WorkflowStage{
+			ExecutorUUIDs: message.GetExecutorUuids(), ExecutorGroupIDs: message.GetExecutorGroupIds(),
 			Code: strings.TrimSpace(message.GetCode()), Name: strings.TrimSpace(message.GetName()),
 			QueueCode: strings.TrimSpace(message.GetQueueCode()), StatusID: message.GetStatusId(),
 			Actions: make([]models.WorkflowAction, 0, len(message.GetActions())),
+		}
+		if b := message.GetEntryByField(); b != nil {
+			stage.EntryByField = &models.WorkflowFieldTransition{FieldCode: b.FieldCode, NextStageByValue: b.NextStageByValue}
 		}
 		for _, action := range message.GetActions() {
 			clarification := action.GetRequestClarification()
@@ -61,7 +65,10 @@ func workflowStageModels(messages []*api.WorkflowStage) []models.WorkflowStage {
 func workflowStageMessages(stages []models.WorkflowStage) []*api.WorkflowStage {
 	messages := make([]*api.WorkflowStage, 0, len(stages))
 	for _, stage := range stages {
-		message := &api.WorkflowStage{Code: stage.Code, Name: stage.Name, QueueCode: stage.QueueCode, StatusId: stage.StatusID}
+		message := &api.WorkflowStage{ExecutorUuids: stage.ExecutorUUIDs, ExecutorGroupIds: stage.ExecutorGroupIDs, Code: stage.Code, Name: stage.Name, QueueCode: stage.QueueCode, StatusId: stage.StatusID}
+		if b := stage.EntryByField; b != nil {
+			message.EntryByField = &api.WorkflowFieldTransition{FieldCode: b.FieldCode, NextStageByValue: b.NextStageByValue}
+		}
 		for _, action := range stage.Actions {
 			entry := &api.WorkflowAction{Code: action.Code, Name: action.Name, RequiresComment: action.RequiresComment}
 			switch {

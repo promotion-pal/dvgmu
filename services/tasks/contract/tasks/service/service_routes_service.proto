@@ -37,6 +37,10 @@ message WorkflowStage {
   string queue_code = 3;
   int64 status_id = 4;
   repeated WorkflowAction actions = 5;
+  repeated string executor_uuids = 6;
+  repeated int64 executor_group_ids = 7;
+  // Only on the first stage. Select the actual entry stage at submission.
+  WorkflowFieldTransition entry_by_field = 8;
 }
 
 message GetServiceWorkflowRequest {

@@ -110,6 +110,9 @@ func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Ser
 			if err := tx.Create(&form).Error; err != nil {
 				return err
 			}
+			if err := checkEntryAfterFormChange(tx, entry.ID); err != nil {
+				return err
+			}
 		}
 		if !slices.Equal(current.Routes.Rules, rules) {
 			routes := models.ServiceRoutes{ServiceID: entry.ID, Version: current.Routes.Version + 1, Rules: rules}

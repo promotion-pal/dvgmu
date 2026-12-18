@@ -1,3 +1,4 @@
+import { FormFieldType } from "@fesmu/contract/tasks/entity/service_form_pb";
 import { WorkflowEditor } from "./workflow-editor";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ArrowLeftIcon } from "lucide-react";
@@ -204,6 +205,11 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
       )
     ) {
       return setError("Добавьте и заполните варианты для каждого списка значений.");
+    }
+    for (const field of fields) {
+      if (field.afterTimeField && !fields.some(f =>
+        f.code === field.afterTimeField && f.type === FormFieldType.TIME && !f.afterTimeField
+      )) return setError("Заново выберите начало интервала для поля «" + field.name + "».");
     }
     for (const { name, settings } of fields) {
       if (settings.case === "number") {
@@ -436,7 +442,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
       </form>
       {service && (
         <>
-          <WorkflowEditor serviceId={service.id} statuses={statuses} queues={queues} fields={fields} />
+          <WorkflowEditor directionId={service.directionId} serviceId={service.id} statuses={statuses} queues={queues} fields={fields} />
           <ServiceTransitions serviceId={service.id} statuses={statuses} />
           <ServiceRoomsSettings key={String(service.id)} serviceId={service.id} />
           <AutoPrioritySettings serviceId={service.id} fields={configuration?.form?.fields ?? []} priorities={priorities} />
@@ -509,6 +515,7 @@ function saveError(error: unknown) {
     case Code.AlreadyExists:
       return "В этом направлении уже есть услуга с таким кодом.";
     case Code.InvalidArgument:
+      if (ConnectError.from(error).rawMessage.startsWith("Поле или вариант используется")) return ConnectError.from(error).rawMessage;
       return "Проверьте основные сведения, поля формы и маршруты.";
     case Code.NotFound:
       return "Услуга больше недоступна. Обновите страницу.";

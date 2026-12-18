@@ -354,11 +354,16 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			return err
 		}
 		var routeVersion int64
+		var entryCode string
 		if len(config.Stages) > 0 {
 			if err := snapshotWorkflowClarificationStatuses(tx, &config); err != nil {
 				return err
 			}
-			entry := config.Stages[0]
+			entry, err := workflowEntry(config.Stages, task.ExtraFields)
+			if err != nil {
+				return err
+			}
+			entryCode = entry.Code
 			if err := lockWorkflowStageDestination(tx, entry); err != nil {
 				return err
 			}
@@ -395,7 +400,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			return err
 		}
 		if len(config.Stages) > 0 {
-			instance := models.TaskWorkflow{TaskID: task.ID, WorkflowVersion: config.Version, StageCode: config.Stages[0].Code, Stages: config.Stages}
+			instance := models.TaskWorkflow{TaskID: task.ID, WorkflowVersion: config.Version, StageCode: entryCode, Stages: config.Stages}
 			if err := tx.Create(&instance).Error; err != nil {
 				return err
 			}
@@ -524,7 +529,7 @@ func registrationStatus(tx *gorm.DB, task *models.Task) error {
 
 // Preview uses the same server-side routing rules as registration. Create checks
 // the displayed queue again under lock before assigning a registration number.
-func (s *TaskStorage) PreviewRecipient(ctx context.Context, id int64, department string) (models.Queue, error) {
+func (s *TaskStorage) PreviewRecipient(ctx context.Context, id int64, department string, choices map[string]string) (models.Queue, error) {
 	var queue models.Queue
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var entry models.Service
@@ -540,7 +545,15 @@ func (s *TaskStorage) PreviewRecipient(ctx context.Context, id int64, department
 		}
 		task := models.Task{AuthorDepartmentIDAtCreation: department}
 		if len(workflow.Stages) > 0 {
-			task.QueueID = &workflow.Stages[0].QueueCode
+			raw, err := json.Marshal(choices)
+			if err != nil {
+				return err
+			}
+			stage, err := workflowEntry(workflow.Stages, string(raw))
+			if err != nil {
+				return err
+			}
+			task.QueueID = &stage.QueueCode
 		} else if _, err := routeNewTask(tx, &task, id, entry.RequiredRoute || entry.Confidential); err != nil {
 			return err
 		}

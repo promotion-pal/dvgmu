@@ -1,25 +1,10 @@
-import { useEffect, useState } from "react";
-import { createClient } from "@connectrpc/connect";
+import { useState } from "react";
+import { useGroupDirectory, groupAccessUrl, type Target, type Grant } from "./use-group-directory";
 import { UserStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
-import { UserService } from "@fesmu/contract/mdm/service/user.service_pb";
-import { connectTransport } from "@/shared/config/api";
-import { ENV } from "@/shared/config/env";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import type { useAccessDirectory } from "./use-access-directory";
 import { UserAccessList } from "./user-access-list";
-
-const mdm = createClient(UserService, connectTransport);
-const url = ENV.API + "/task-group-access";
-type Target = { groupId?: string; userUuid?: string };
-type Grant = Target & {
-  scope: string; role: string; expiresAt: string | null; reason: string;
-  grantedBy?: string; grantedAt?: string; source: "legacy" | "group" | "individual"; synced: boolean; expired: boolean;
-};
-type Details = {
-  groups: Grant[]; exceptions: Grant[];
-  effective: { groupId?: string; userUuid: string; scope: string; role: string }[];
-};
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" });
@@ -34,43 +19,12 @@ function inputDate(value?: string | null) {
 export function GroupAccess({ scope, role, directoryState }: {
   scope: string; role: string; directoryState: ReturnType<typeof useAccessDirectory>;
 }) {
-  const [groups, setGroups] = useState(new Map<string, string>());
-  const [details, setDetails] = useState<Details>();
   const [groupId, setGroupId] = useState("");
   const [until, setUntil] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
-  const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    let timer: number;
-    async function load() {
-      try {
-        const [directory, response] = await Promise.all([
-          mdm.userPermissionGroupFetch({}, { signal }),
-          fetch(url + "?details=1", { credentials: "include", signal }),
-        ]);
-        if (!response.ok) throw Error();
-        const data: Details = await response.json();
-        if (!data.effective || signal.aborted) {
-          if (!signal.aborted) setLoadError(true);
-          return;
-        }
-        setGroups(new Map(directory.groups.map(g => [String(g.id), g.name])));
-        setDetails(data);
-        setLoadError(false);
-        timer = window.setTimeout(load, 15000);
-      } catch {
-        if (!signal.aborted) setLoadError(true);
-      }
-    }
-    void load();
-    return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [revision]);
-
+  const { groups, details, loadError, setRevision } = useGroupDirectory();
   if (loadError) return (
     <div className="space-y-2">
       <p role="alert" className="text-sm text-destructive">Не удалось загрузить права заявок. Проверьте подключение к сервису и права администратора.</p>
@@ -118,7 +72,7 @@ export function GroupAccess({ scope, role, directoryState }: {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(url, {
+      const response = await fetch(groupAccessUrl, {
         method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ scope, role, ...target, remove, reason: remove ? "" : reason.trim(), expiresAt }),
       });
