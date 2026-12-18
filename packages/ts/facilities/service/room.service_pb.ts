@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file facilities/service/room.service.proto.
  */
 export const file_facilities_service_room_service: GenFile = /*@__PURE__*/
-  fileDesc("CiVmYWNpbGl0aWVzL3NlcnZpY2Uvcm9vbS5zZXJ2aWNlLnByb3RvEhtjb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UiPQoHQ2xvc3VyZRIRCglkYXRlX2Zyb20YASABKAkSDwoHZGF0ZV90bxgCIAEoCRIOCgZyZWFzb24YAyABKAkiHgoPUm9vbURlcGFydG1lbnRzEgsKA2lkcxgBIAMoBSK8BAoEUm9vbRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEjkKB3B1cnBvc2UYAyABKA4yKC5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbVB1cnBvc2USPQoJb3duZXJzaGlwGAQgASgOMiouY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21Pd25lcnNoaXASFQoIY2FwYWNpdHkYBSABKAVIAIgBARIPCgdzaXRlX2lkGAYgASgJEhAKCGxvY2F0aW9uGAcgASgJEhEKCWVxdWlwbWVudBgIIAMoCRIVCghvcGVuc19hdBgJIAEoBUgBiAEBEhYKCWNsb3Nlc19hdBgKIAEoBUgCiAEBEjYKCGNsb3N1cmVzGAsgAygLMiQuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLkNsb3N1cmUSQQoLZGVwYXJ0bWVudHMYDCABKAsyLC5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbURlcGFydG1lbnRzEhYKCXR5cGVfY29kZRgNIAEoCUgDiAEBEhIKBWZsb29yGA4gASgFSASIAQESEwoLcm9vbV9udW1iZXIYDyABKAkSGAoLZGVzY3JpcHRpb24YECABKAlIBYgBAUILCglfY2FwYWNpdHlCCwoJX29wZW5zX2F0QgwKCl9jbG9zZXNfYXRCDAoKX3R5cGVfY29kZUIICgZfZmxvb3JCDgoMX2Rlc2NyaXB0aW9uInUKClJvb21SZWNvcmQSLwoEcm9vbRgBIAEoCzIhLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tEhAKCHJldmlzaW9uGAIgASgDEhAKCGFyY2hpdmVkGAMgASgIEhIKCmNoYW5nZWRfYXQYBCABKAkiuAQKEFJvb21GZXRjaFJlcXVlc3QSOQoHcHVycG9zZRgBIAEoDjIoLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tUHVycG9zZRI9Cglvd25lcnNoaXAYAiABKA4yKi5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbU93bmVyc2hpcBIVCghhcmNoaXZlZBgDIAEoCEgAiAEBEhAKCGFmdGVyX2lkGAQgASgJEg0KBWxpbWl0GAUgASgFEhEKCXR5cGVfY29kZRgGIAEoCRIUCgdzaXRlX2lkGAcgASgJSAGIAQESEgoFZmxvb3IYCCABKAVIAogBARIgChhpbmNsdWRlX2F2YWlsYWJsZV9mbG9vcnMYCSABKAgSPgoKb3duZXJzaGlwcxgKIAMoDjIqLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tT3duZXJzaGlwEhIKCnR5cGVfY29kZXMYCyADKAkSEAoIc2l0ZV9pZHMYDCADKAkSDgoGZmxvb3JzGA0gAygFEhAKCHJvb21faWRzGA4gAygJEhoKDXNpdGVfYXJjaGl2ZWQYDyABKAhIA4gBARI6CghwdXJwb3NlcxgQIAMoDjIoLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tUHVycG9zZUILCglfYXJjaGl2ZWRCCgoIX3NpdGVfaWRCCAoGX2Zsb29yQhAKDl9zaXRlX2FyY2hpdmVkInwKEVJvb21GZXRjaFJlc3BvbnNlEjYKBXJvb21zGAEgAygLMicuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21SZWNvcmQSFQoNbmV4dF9hZnRlcl9pZBgCIAEoCRIYChBhdmFpbGFibGVfZmxvb3JzGAMgAygFIh0KD1Jvb21CeUlEUmVxdWVzdBIKCgJpZBgBIAEoCSJjChdSb29tQ2hhbmdlc0ZldGNoUmVxdWVzdBIWCg5hZnRlcl9yZXZpc2lvbhgBIAEoAxIPCgdyb29tX2lkGAIgASgJEg0KBWxpbWl0GAMgASgFEhAKCHJvb21faWRzGAQgAygJIlQKGFJvb21DaGFuZ2VzRmV0Y2hSZXNwb25zZRI4CgdjaGFuZ2VzGAEgAygLMicuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21SZWNvcmQiswIKD1Jvb21TYXZlUmVxdWVzdBIvCgRyb29tGAEgASgLMiEuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb20SGQoRZXhwZWN0ZWRfcmV2aXNpb24YAiABKAMSGgoNZGVwYXJ0bWVudF9pZBgDIAEoBUgAiAEBEj0KCXBsYWNlbWVudBgEIAEoCzIqLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tUGxhY2VtZW50EkYKCWVxdWlwbWVudBgFIAEoCzIzLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tRXF1aXBtZW50U2VsZWN0aW9uEh8KF3JlcXVpcmVfYWN0aXZlX3RlYWNoaW5nGAYgASgIQhAKDl9kZXBhcnRtZW50X2lkImQKDVJvb21QbGFjZW1lbnQSDwoHc2l0ZV9pZBgBIAEoCRIPCgdhZGRyZXNzGAIgASgJEhIKBWZsb29yGAMgASgFSACIAQESEwoLcm9vbV9udW1iZXIYBCABKAlCCAoGX2Zsb29yIk0KElJvb21BcmNoaXZlUmVxdWVzdBIKCgJpZBgBIAEoCRIZChFleHBlY3RlZF9yZXZpc2lvbhgCIAEoAxIQCghhcmNoaXZlZBgDIAEoCCLQAQoZUm9vbURlcGFydG1lbnRTYXZlUmVxdWVzdBIPCgdyb29tX2lkGAEgASgJEhUKDWRlcGFydG1lbnRfaWQYAiABKAUSHwoXZXhwZWN0ZWRfZGVwYXJ0bWVudF9pZHMYAyADKAUSEwoLcmVtb3ZlX29ubHkYBCABKAgSHgoRZXhwZWN0ZWRfcmV2aXNpb24YBSABKANIAIgBARIfChdyZXF1aXJlX2FjdGl2ZV90ZWFjaGluZxgGIAEoCEIUChJfZXhwZWN0ZWRfcmV2aXNpb24iVQoaUm9vbURlcGFydG1lbnRTYXZlUmVzcG9uc2USNwoGcmVjb3JkGAEgASgLMicuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21SZWNvcmQitwEKBFNpdGUSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgdhZGRyZXNzGAMgASgJEhUKDW1lZXRpbmdfcG9pbnQYBCABKAkSEAoIY2xpbmljYWwYBSABKAgSEAoIcmV2aXNpb24YBiABKAMSNwoGZmxvb3JzGAcgASgLMicuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlNpdGVGbG9vcnMSEAoIYXJjaGl2ZWQYCCABKAgiiQEKEFNpdGVGZXRjaFJlcXVlc3QSEAoIYWZ0ZXJfaWQYASABKAkSDQoFbGltaXQYAiABKAUSHgoWa25vd25fY2F0YWxvZ19yZXZpc2lvbhgDIAEoAxIVCghhcmNoaXZlZBgEIAEoCEgAiAEBEhAKCHNpdGVfaWRzGAUgAygJQgsKCV9hcmNoaXZlZCJ2ChFTaXRlRmV0Y2hSZXNwb25zZRIwCgVzaXRlcxgBIAMoCzIhLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5TaXRlEhUKDW5leHRfYWZ0ZXJfaWQYAiABKAkSGAoQY2F0YWxvZ19yZXZpc2lvbhgDIAEoAyJCCg9TaXRlU2F2ZVJlcXVlc3QSLwoEc2l0ZRgBIAEoCzIhLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5TaXRlIkMKEFNpdGVTYXZlUmVzcG9uc2USLwoEc2l0ZRgBIAEoCzIhLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5TaXRlIk0KElNpdGVBcmNoaXZlUmVxdWVzdBIKCgJpZBgBIAEoCRIZChFleHBlY3RlZF9yZXZpc2lvbhgCIAEoAxIQCghhcmNoaXZlZBgDIAEoCCJAChVMZWdhY3lSb29tRGVwYXJ0bWVudHMSDwoHcm9vbV9pZBgBIAEoCRIWCg5kZXBhcnRtZW50X2lkcxgCIAMoBSKYAQoWRGlyZWN0b3J5SW1wb3J0UmVxdWVzdBIwCgVzaXRlcxgBIAMoCzIhLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5TaXRlEkwKEHJvb21fZGVwYXJ0bWVudHMYAiADKAsyMi5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuTGVnYWN5Um9vbURlcGFydG1lbnRzIhkKF0RpcmVjdG9yeUltcG9ydFJlc3BvbnNlIiYKCFJvb21UeXBlEgwKBGNvZGUYASABKAkSDAoEbmFtZRgCIAEoCSIWChRSb29tVHlwZUZldGNoUmVxdWVzdCJNChVSb29tVHlwZUZldGNoUmVzcG9uc2USNAoFdHlwZXMYASADKAsyJS5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbVR5cGUiGwoZUm9vbUVxdWlwbWVudEZldGNoUmVxdWVzdCIrChpSb29tRXF1aXBtZW50RmV0Y2hSZXNwb25zZRINCgVuYW1lcxgBIAMoCSInChZSb29tRXF1aXBtZW50U2VsZWN0aW9uEg0KBW5hbWVzGAEgAygJIigKGFJvb21FcXVpcG1lbnRTYXZlUmVxdWVzdBIMCgRuYW1lGAEgASgJIhsKGVJvb21FcXVpcG1lbnRTYXZlUmVzcG9uc2UiKgoaUm9vbUVxdWlwbWVudERlbGV0ZVJlcXVlc3QSDAoEbmFtZRgBIAEoCSIdChtSb29tRXF1aXBtZW50RGVsZXRlUmVzcG9uc2UiHQoKU2l0ZUZsb29ycxIPCgdudW1iZXJzGAEgAygFKmUKC1Jvb21QdXJwb3NlEhwKGFJPT01fUFVSUE9TRV9VTlNQRUNJRklFRBAAEhkKFVJPT01fUFVSUE9TRV9URUFDSElORxABEh0KGVJPT01fUFVSUE9TRV9OT05fVEVBQ0hJTkcQAiprCg1Sb29tT3duZXJzaGlwEh4KGlJPT01fT1dORVJTSElQX1VOU1BFQ0lGSUVEEAASHQoZUk9PTV9PV05FUlNISVBfVU5JVkVSU0lUWRABEhsKF1JPT01fT1dORVJTSElQX0VYVEVSTkFMEAIy9wwKC1Jvb21TZXJ2aWNlEmoKCVJvb21GZXRjaBItLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tRmV0Y2hSZXF1ZXN0Gi4uY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21GZXRjaFJlc3BvbnNlEmEKCFJvb21CeUlEEiwuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21CeUlEUmVxdWVzdBonLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tUmVjb3JkEn8KEFJvb21DaGFuZ2VzRmV0Y2gSNC5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbUNoYW5nZXNGZXRjaFJlcXVlc3QaNS5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbUNoYW5nZXNGZXRjaFJlc3BvbnNlEmEKCFJvb21TYXZlEiwuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21TYXZlUmVxdWVzdBonLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tUmVjb3JkEmcKC1Jvb21BcmNoaXZlEi8uY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21BcmNoaXZlUmVxdWVzdBonLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tUmVjb3JkEoUBChJSb29tRGVwYXJ0bWVudFNhdmUSNi5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbURlcGFydG1lbnRTYXZlUmVxdWVzdBo3LmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tRGVwYXJ0bWVudFNhdmVSZXNwb25zZRJqCglTaXRlRmV0Y2gSLS5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuU2l0ZUZldGNoUmVxdWVzdBouLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5TaXRlRmV0Y2hSZXNwb25zZRJnCghTaXRlU2F2ZRIsLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5TaXRlU2F2ZVJlcXVlc3QaLS5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuU2l0ZVNhdmVSZXNwb25zZRJ8Cg9EaXJlY3RvcnlJbXBvcnQSMy5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuRGlyZWN0b3J5SW1wb3J0UmVxdWVzdBo0LmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5EaXJlY3RvcnlJbXBvcnRSZXNwb25zZRJ2Cg1Sb29tVHlwZUZldGNoEjEuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21UeXBlRmV0Y2hSZXF1ZXN0GjIuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21UeXBlRmV0Y2hSZXNwb25zZRKFAQoSUm9vbUVxdWlwbWVudEZldGNoEjYuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21FcXVpcG1lbnRGZXRjaFJlcXVlc3QaNy5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbUVxdWlwbWVudEZldGNoUmVzcG9uc2USggEKEVJvb21FcXVpcG1lbnRTYXZlEjUuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21FcXVpcG1lbnRTYXZlUmVxdWVzdBo2LmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tRXF1aXBtZW50U2F2ZVJlc3BvbnNlEogBChNSb29tRXF1aXBtZW50RGVsZXRlEjcuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21FcXVpcG1lbnREZWxldGVSZXF1ZXN0GjguY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21FcXVpcG1lbnREZWxldGVSZXNwb25zZRJhCgtTaXRlQXJjaGl2ZRIvLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5TaXRlQXJjaGl2ZVJlcXVlc3QaIS5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuU2l0ZULkAQofY29tLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZUIQUm9vbVNlcnZpY2VQcm90b1ABWiFmZXNtdS9jb250cmFjdC9mYWNpbGl0aWVzL3NlcnZpY2WiAgNDRlOqAhtDb250cmFjdC5GYWNpbGl0aWVzLlNlcnZpY2XKAhtDb250cmFjdFxGYWNpbGl0aWVzXFNlcnZpY2XiAidDb250cmFjdFxGYWNpbGl0aWVzXFNlcnZpY2VcR1BCTWV0YWRhdGHqAh1Db250cmFjdDo6RmFjaWxpdGllczo6U2VydmljZWIGcHJvdG8z");
+  fileDesc("CiVmYWNpbGl0aWVzL3NlcnZpY2Uvcm9vbS5zZXJ2aWNlLnByb3RvEhtjb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UiPQoHQ2xvc3VyZRIRCglkYXRlX2Zyb20YASABKAkSDwoHZGF0ZV90bxgCIAEoCRIOCgZyZWFzb24YAyABKAkiHgoPUm9vbURlcGFydG1lbnRzEgsKA2lkcxgBIAMoBSL3BAoEUm9vbRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEjkKB3B1cnBvc2UYAyABKA4yKC5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbVB1cnBvc2USPQoJb3duZXJzaGlwGAQgASgOMiouY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21Pd25lcnNoaXASFQoIY2FwYWNpdHkYBSABKAVIAIgBARIPCgdzaXRlX2lkGAYgASgJEhAKCGxvY2F0aW9uGAcgASgJEhEKCWVxdWlwbWVudBgIIAMoCRIVCghvcGVuc19hdBgJIAEoBUgBiAEBEhYKCWNsb3Nlc19hdBgKIAEoBUgCiAEBEjYKCGNsb3N1cmVzGAsgAygLMiQuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLkNsb3N1cmUSQQoLZGVwYXJ0bWVudHMYDCABKAsyLC5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbURlcGFydG1lbnRzEhYKCXR5cGVfY29kZRgNIAEoCUgDiAEBEhIKBWZsb29yGA4gASgFSASIAQESEwoLcm9vbV9udW1iZXIYDyABKAkSGAoLZGVzY3JpcHRpb24YECABKAlIBYgBARI5Cgdwcm9maWxlGBEgASgLMiguY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21Qcm9maWxlQgsKCV9jYXBhY2l0eUILCglfb3BlbnNfYXRCDAoKX2Nsb3Nlc19hdEIMCgpfdHlwZV9jb2RlQggKBl9mbG9vckIOCgxfZGVzY3JpcHRpb24itgEKC1Jvb21Qcm9maWxlEhQKB2FyZWFfbTIYASABKAFIAIgBARImChlyZXNwb25zaWJsZV9kZXBhcnRtZW50X2lkGAIgASgFSAGIAQESGwoTcmVzcG9uc2libGVfY29udGFjdBgDIAEoCRIVCghib29rYWJsZRgEIAEoCEgCiAEBQgoKCF9hcmVhX20yQhwKGl9yZXNwb25zaWJsZV9kZXBhcnRtZW50X2lkQgsKCV9ib29rYWJsZSJ1CgpSb29tUmVjb3JkEi8KBHJvb20YASABKAsyIS5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbRIQCghyZXZpc2lvbhgCIAEoAxIQCghhcmNoaXZlZBgDIAEoCBISCgpjaGFuZ2VkX2F0GAQgASgJIrgEChBSb29tRmV0Y2hSZXF1ZXN0EjkKB3B1cnBvc2UYASABKA4yKC5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbVB1cnBvc2USPQoJb3duZXJzaGlwGAIgASgOMiouY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21Pd25lcnNoaXASFQoIYXJjaGl2ZWQYAyABKAhIAIgBARIQCghhZnRlcl9pZBgEIAEoCRINCgVsaW1pdBgFIAEoBRIRCgl0eXBlX2NvZGUYBiABKAkSFAoHc2l0ZV9pZBgHIAEoCUgBiAEBEhIKBWZsb29yGAggASgFSAKIAQESIAoYaW5jbHVkZV9hdmFpbGFibGVfZmxvb3JzGAkgASgIEj4KCm93bmVyc2hpcHMYCiADKA4yKi5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbU93bmVyc2hpcBISCgp0eXBlX2NvZGVzGAsgAygJEhAKCHNpdGVfaWRzGAwgAygJEg4KBmZsb29ycxgNIAMoBRIQCghyb29tX2lkcxgOIAMoCRIaCg1zaXRlX2FyY2hpdmVkGA8gASgISAOIAQESOgoIcHVycG9zZXMYECADKA4yKC5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbVB1cnBvc2VCCwoJX2FyY2hpdmVkQgoKCF9zaXRlX2lkQggKBl9mbG9vckIQCg5fc2l0ZV9hcmNoaXZlZCJ8ChFSb29tRmV0Y2hSZXNwb25zZRI2CgVyb29tcxgBIAMoCzInLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tUmVjb3JkEhUKDW5leHRfYWZ0ZXJfaWQYAiABKAkSGAoQYXZhaWxhYmxlX2Zsb29ycxgDIAMoBSIdCg9Sb29tQnlJRFJlcXVlc3QSCgoCaWQYASABKAkiYwoXUm9vbUNoYW5nZXNGZXRjaFJlcXVlc3QSFgoOYWZ0ZXJfcmV2aXNpb24YASABKAMSDwoHcm9vbV9pZBgCIAEoCRINCgVsaW1pdBgDIAEoBRIQCghyb29tX2lkcxgEIAMoCSJUChhSb29tQ2hhbmdlc0ZldGNoUmVzcG9uc2USOAoHY2hhbmdlcxgBIAMoCzInLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tUmVjb3JkIrMCCg9Sb29tU2F2ZVJlcXVlc3QSLwoEcm9vbRgBIAEoCzIhLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tEhkKEWV4cGVjdGVkX3JldmlzaW9uGAIgASgDEhoKDWRlcGFydG1lbnRfaWQYAyABKAVIAIgBARI9CglwbGFjZW1lbnQYBCABKAsyKi5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbVBsYWNlbWVudBJGCgllcXVpcG1lbnQYBSABKAsyMy5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbUVxdWlwbWVudFNlbGVjdGlvbhIfChdyZXF1aXJlX2FjdGl2ZV90ZWFjaGluZxgGIAEoCEIQCg5fZGVwYXJ0bWVudF9pZCJkCg1Sb29tUGxhY2VtZW50Eg8KB3NpdGVfaWQYASABKAkSDwoHYWRkcmVzcxgCIAEoCRISCgVmbG9vchgDIAEoBUgAiAEBEhMKC3Jvb21fbnVtYmVyGAQgASgJQggKBl9mbG9vciJNChJSb29tQXJjaGl2ZVJlcXVlc3QSCgoCaWQYASABKAkSGQoRZXhwZWN0ZWRfcmV2aXNpb24YAiABKAMSEAoIYXJjaGl2ZWQYAyABKAgi0AEKGVJvb21EZXBhcnRtZW50U2F2ZVJlcXVlc3QSDwoHcm9vbV9pZBgBIAEoCRIVCg1kZXBhcnRtZW50X2lkGAIgASgFEh8KF2V4cGVjdGVkX2RlcGFydG1lbnRfaWRzGAMgAygFEhMKC3JlbW92ZV9vbmx5GAQgASgIEh4KEWV4cGVjdGVkX3JldmlzaW9uGAUgASgDSACIAQESHwoXcmVxdWlyZV9hY3RpdmVfdGVhY2hpbmcYBiABKAhCFAoSX2V4cGVjdGVkX3JldmlzaW9uIlUKGlJvb21EZXBhcnRtZW50U2F2ZVJlc3BvbnNlEjcKBnJlY29yZBgBIAEoCzInLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tUmVjb3JkIrcBCgRTaXRlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDwoHYWRkcmVzcxgDIAEoCRIVCg1tZWV0aW5nX3BvaW50GAQgASgJEhAKCGNsaW5pY2FsGAUgASgIEhAKCHJldmlzaW9uGAYgASgDEjcKBmZsb29ycxgHIAEoCzInLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5TaXRlRmxvb3JzEhAKCGFyY2hpdmVkGAggASgIIokBChBTaXRlRmV0Y2hSZXF1ZXN0EhAKCGFmdGVyX2lkGAEgASgJEg0KBWxpbWl0GAIgASgFEh4KFmtub3duX2NhdGFsb2dfcmV2aXNpb24YAyABKAMSFQoIYXJjaGl2ZWQYBCABKAhIAIgBARIQCghzaXRlX2lkcxgFIAMoCUILCglfYXJjaGl2ZWQidgoRU2l0ZUZldGNoUmVzcG9uc2USMAoFc2l0ZXMYASADKAsyIS5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuU2l0ZRIVCg1uZXh0X2FmdGVyX2lkGAIgASgJEhgKEGNhdGFsb2dfcmV2aXNpb24YAyABKAMiQgoPU2l0ZVNhdmVSZXF1ZXN0Ei8KBHNpdGUYASABKAsyIS5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuU2l0ZSJDChBTaXRlU2F2ZVJlc3BvbnNlEi8KBHNpdGUYASABKAsyIS5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuU2l0ZSJNChJTaXRlQXJjaGl2ZVJlcXVlc3QSCgoCaWQYASABKAkSGQoRZXhwZWN0ZWRfcmV2aXNpb24YAiABKAMSEAoIYXJjaGl2ZWQYAyABKAgiQAoVTGVnYWN5Um9vbURlcGFydG1lbnRzEg8KB3Jvb21faWQYASABKAkSFgoOZGVwYXJ0bWVudF9pZHMYAiADKAUimAEKFkRpcmVjdG9yeUltcG9ydFJlcXVlc3QSMAoFc2l0ZXMYASADKAsyIS5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuU2l0ZRJMChByb29tX2RlcGFydG1lbnRzGAIgAygLMjIuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLkxlZ2FjeVJvb21EZXBhcnRtZW50cyIZChdEaXJlY3RvcnlJbXBvcnRSZXNwb25zZSImCghSb29tVHlwZRIMCgRjb2RlGAEgASgJEgwKBG5hbWUYAiABKAkiFgoUUm9vbVR5cGVGZXRjaFJlcXVlc3QiTQoVUm9vbVR5cGVGZXRjaFJlc3BvbnNlEjQKBXR5cGVzGAEgAygLMiUuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21UeXBlIhsKGVJvb21FcXVpcG1lbnRGZXRjaFJlcXVlc3QiKwoaUm9vbUVxdWlwbWVudEZldGNoUmVzcG9uc2USDQoFbmFtZXMYASADKAkiJwoWUm9vbUVxdWlwbWVudFNlbGVjdGlvbhINCgVuYW1lcxgBIAMoCSIoChhSb29tRXF1aXBtZW50U2F2ZVJlcXVlc3QSDAoEbmFtZRgBIAEoCSIbChlSb29tRXF1aXBtZW50U2F2ZVJlc3BvbnNlIioKGlJvb21FcXVpcG1lbnREZWxldGVSZXF1ZXN0EgwKBG5hbWUYASABKAkiHQobUm9vbUVxdWlwbWVudERlbGV0ZVJlc3BvbnNlIh0KClNpdGVGbG9vcnMSDwoHbnVtYmVycxgBIAMoBSplCgtSb29tUHVycG9zZRIcChhST09NX1BVUlBPU0VfVU5TUEVDSUZJRUQQABIZChVST09NX1BVUlBPU0VfVEVBQ0hJTkcQARIdChlST09NX1BVUlBPU0VfTk9OX1RFQUNISU5HEAIqawoNUm9vbU93bmVyc2hpcBIeChpST09NX09XTkVSU0hJUF9VTlNQRUNJRklFRBAAEh0KGVJPT01fT1dORVJTSElQX1VOSVZFUlNJVFkQARIbChdST09NX09XTkVSU0hJUF9FWFRFUk5BTBACMuENCgtSb29tU2VydmljZRJqCglSb29tRmV0Y2gSLS5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbUZldGNoUmVxdWVzdBouLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tRmV0Y2hSZXNwb25zZRJhCghSb29tQnlJRBIsLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tQnlJRFJlcXVlc3QaJy5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbVJlY29yZBJ/ChBSb29tQ2hhbmdlc0ZldGNoEjQuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21DaGFuZ2VzRmV0Y2hSZXF1ZXN0GjUuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21DaGFuZ2VzRmV0Y2hSZXNwb25zZRJhCghSb29tU2F2ZRIsLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tU2F2ZVJlcXVlc3QaJy5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbVJlY29yZBJoCg9Sb29tUHJvZmlsZVNhdmUSLC5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbVNhdmVSZXF1ZXN0GicuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21SZWNvcmQSZwoLUm9vbUFyY2hpdmUSLy5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbUFyY2hpdmVSZXF1ZXN0GicuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21SZWNvcmQShQEKElJvb21EZXBhcnRtZW50U2F2ZRI2LmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tRGVwYXJ0bWVudFNhdmVSZXF1ZXN0GjcuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21EZXBhcnRtZW50U2F2ZVJlc3BvbnNlEmoKCVNpdGVGZXRjaBItLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5TaXRlRmV0Y2hSZXF1ZXN0Gi4uY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlNpdGVGZXRjaFJlc3BvbnNlEmcKCFNpdGVTYXZlEiwuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlNpdGVTYXZlUmVxdWVzdBotLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5TaXRlU2F2ZVJlc3BvbnNlEnwKD0RpcmVjdG9yeUltcG9ydBIzLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5EaXJlY3RvcnlJbXBvcnRSZXF1ZXN0GjQuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLkRpcmVjdG9yeUltcG9ydFJlc3BvbnNlEnYKDVJvb21UeXBlRmV0Y2gSMS5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbVR5cGVGZXRjaFJlcXVlc3QaMi5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbVR5cGVGZXRjaFJlc3BvbnNlEoUBChJSb29tRXF1aXBtZW50RmV0Y2gSNi5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbUVxdWlwbWVudEZldGNoUmVxdWVzdBo3LmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5Sb29tRXF1aXBtZW50RmV0Y2hSZXNwb25zZRKCAQoRUm9vbUVxdWlwbWVudFNhdmUSNS5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbUVxdWlwbWVudFNhdmVSZXF1ZXN0GjYuY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlJvb21FcXVpcG1lbnRTYXZlUmVzcG9uc2USiAEKE1Jvb21FcXVpcG1lbnREZWxldGUSNy5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbUVxdWlwbWVudERlbGV0ZVJlcXVlc3QaOC5jb250cmFjdC5mYWNpbGl0aWVzLnNlcnZpY2UuUm9vbUVxdWlwbWVudERlbGV0ZVJlc3BvbnNlEmEKC1NpdGVBcmNoaXZlEi8uY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlLlNpdGVBcmNoaXZlUmVxdWVzdBohLmNvbnRyYWN0LmZhY2lsaXRpZXMuc2VydmljZS5TaXRlQuQBCh9jb20uY29udHJhY3QuZmFjaWxpdGllcy5zZXJ2aWNlQhBSb29tU2VydmljZVByb3RvUAFaIWZlc211L2NvbnRyYWN0L2ZhY2lsaXRpZXMvc2VydmljZaICA0NGU6oCG0NvbnRyYWN0LkZhY2lsaXRpZXMuU2VydmljZcoCG0NvbnRyYWN0XEZhY2lsaXRpZXNcU2VydmljZeICJ0NvbnRyYWN0XEZhY2lsaXRpZXNcU2VydmljZVxHUEJNZXRhZGF0YeoCHUNvbnRyYWN0OjpGYWNpbGl0aWVzOjpTZXJ2aWNlYgZwcm90bzM");
 
 /**
  * @generated from message contract.facilities.service.Closure
@@ -139,6 +139,11 @@ export type Room = Message<"contract.facilities.service.Room"> & {
    * @generated from field: optional string description = 16;
    */
   description?: string | undefined;
+
+  /**
+   * @generated from field: contract.facilities.service.RoomProfile profile = 17;
+   */
+  profile?: RoomProfile | undefined;
 };
 
 /**
@@ -147,6 +152,38 @@ export type Room = Message<"contract.facilities.service.Room"> & {
  */
 export const RoomSchema: GenMessage<Room> = /*@__PURE__*/
   messageDesc(file_facilities_service_room_service, 2);
+
+/**
+ * @generated from message contract.facilities.service.RoomProfile
+ */
+export type RoomProfile = Message<"contract.facilities.service.RoomProfile"> & {
+  /**
+   * @generated from field: optional double area_m2 = 1;
+   */
+  areaM2?: number | undefined;
+
+  /**
+   * @generated from field: optional int32 responsible_department_id = 2;
+   */
+  responsibleDepartmentId?: number | undefined;
+
+  /**
+   * @generated from field: string responsible_contact = 3;
+   */
+  responsibleContact: string;
+
+  /**
+   * @generated from field: optional bool bookable = 4;
+   */
+  bookable?: boolean | undefined;
+};
+
+/**
+ * Describes the message contract.facilities.service.RoomProfile.
+ * Use `create(RoomProfileSchema)` to create a new message.
+ */
+export const RoomProfileSchema: GenMessage<RoomProfile> = /*@__PURE__*/
+  messageDesc(file_facilities_service_room_service, 3);
 
 /**
  * @generated from message contract.facilities.service.RoomRecord
@@ -178,7 +215,7 @@ export type RoomRecord = Message<"contract.facilities.service.RoomRecord"> & {
  * Use `create(RoomRecordSchema)` to create a new message.
  */
 export const RoomRecordSchema: GenMessage<RoomRecord> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 3);
+  messageDesc(file_facilities_service_room_service, 4);
 
 /**
  * @generated from message contract.facilities.service.RoomFetchRequest
@@ -270,7 +307,7 @@ export type RoomFetchRequest = Message<"contract.facilities.service.RoomFetchReq
  * Use `create(RoomFetchRequestSchema)` to create a new message.
  */
 export const RoomFetchRequestSchema: GenMessage<RoomFetchRequest> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 4);
+  messageDesc(file_facilities_service_room_service, 5);
 
 /**
  * @generated from message contract.facilities.service.RoomFetchResponse
@@ -297,7 +334,7 @@ export type RoomFetchResponse = Message<"contract.facilities.service.RoomFetchRe
  * Use `create(RoomFetchResponseSchema)` to create a new message.
  */
 export const RoomFetchResponseSchema: GenMessage<RoomFetchResponse> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 5);
+  messageDesc(file_facilities_service_room_service, 6);
 
 /**
  * @generated from message contract.facilities.service.RoomByIDRequest
@@ -314,7 +351,7 @@ export type RoomByIDRequest = Message<"contract.facilities.service.RoomByIDReque
  * Use `create(RoomByIDRequestSchema)` to create a new message.
  */
 export const RoomByIDRequestSchema: GenMessage<RoomByIDRequest> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 6);
+  messageDesc(file_facilities_service_room_service, 7);
 
 /**
  * @generated from message contract.facilities.service.RoomChangesFetchRequest
@@ -346,7 +383,7 @@ export type RoomChangesFetchRequest = Message<"contract.facilities.service.RoomC
  * Use `create(RoomChangesFetchRequestSchema)` to create a new message.
  */
 export const RoomChangesFetchRequestSchema: GenMessage<RoomChangesFetchRequest> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 7);
+  messageDesc(file_facilities_service_room_service, 8);
 
 /**
  * @generated from message contract.facilities.service.RoomChangesFetchResponse
@@ -363,7 +400,7 @@ export type RoomChangesFetchResponse = Message<"contract.facilities.service.Room
  * Use `create(RoomChangesFetchResponseSchema)` to create a new message.
  */
 export const RoomChangesFetchResponseSchema: GenMessage<RoomChangesFetchResponse> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 8);
+  messageDesc(file_facilities_service_room_service, 9);
 
 /**
  * @generated from message contract.facilities.service.RoomSaveRequest
@@ -405,7 +442,7 @@ export type RoomSaveRequest = Message<"contract.facilities.service.RoomSaveReque
  * Use `create(RoomSaveRequestSchema)` to create a new message.
  */
 export const RoomSaveRequestSchema: GenMessage<RoomSaveRequest> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 9);
+  messageDesc(file_facilities_service_room_service, 10);
 
 /**
  * @generated from message contract.facilities.service.RoomPlacement
@@ -437,7 +474,7 @@ export type RoomPlacement = Message<"contract.facilities.service.RoomPlacement">
  * Use `create(RoomPlacementSchema)` to create a new message.
  */
 export const RoomPlacementSchema: GenMessage<RoomPlacement> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 10);
+  messageDesc(file_facilities_service_room_service, 11);
 
 /**
  * @generated from message contract.facilities.service.RoomArchiveRequest
@@ -464,7 +501,7 @@ export type RoomArchiveRequest = Message<"contract.facilities.service.RoomArchiv
  * Use `create(RoomArchiveRequestSchema)` to create a new message.
  */
 export const RoomArchiveRequestSchema: GenMessage<RoomArchiveRequest> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 11);
+  messageDesc(file_facilities_service_room_service, 12);
 
 /**
  * @generated from message contract.facilities.service.RoomDepartmentSaveRequest
@@ -506,7 +543,7 @@ export type RoomDepartmentSaveRequest = Message<"contract.facilities.service.Roo
  * Use `create(RoomDepartmentSaveRequestSchema)` to create a new message.
  */
 export const RoomDepartmentSaveRequestSchema: GenMessage<RoomDepartmentSaveRequest> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 12);
+  messageDesc(file_facilities_service_room_service, 13);
 
 /**
  * @generated from message contract.facilities.service.RoomDepartmentSaveResponse
@@ -523,7 +560,7 @@ export type RoomDepartmentSaveResponse = Message<"contract.facilities.service.Ro
  * Use `create(RoomDepartmentSaveResponseSchema)` to create a new message.
  */
 export const RoomDepartmentSaveResponseSchema: GenMessage<RoomDepartmentSaveResponse> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 13);
+  messageDesc(file_facilities_service_room_service, 14);
 
 /**
  * @generated from message contract.facilities.service.Site
@@ -575,7 +612,7 @@ export type Site = Message<"contract.facilities.service.Site"> & {
  * Use `create(SiteSchema)` to create a new message.
  */
 export const SiteSchema: GenMessage<Site> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 14);
+  messageDesc(file_facilities_service_room_service, 15);
 
 /**
  * @generated from message contract.facilities.service.SiteFetchRequest
@@ -614,7 +651,7 @@ export type SiteFetchRequest = Message<"contract.facilities.service.SiteFetchReq
  * Use `create(SiteFetchRequestSchema)` to create a new message.
  */
 export const SiteFetchRequestSchema: GenMessage<SiteFetchRequest> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 15);
+  messageDesc(file_facilities_service_room_service, 16);
 
 /**
  * @generated from message contract.facilities.service.SiteFetchResponse
@@ -641,7 +678,7 @@ export type SiteFetchResponse = Message<"contract.facilities.service.SiteFetchRe
  * Use `create(SiteFetchResponseSchema)` to create a new message.
  */
 export const SiteFetchResponseSchema: GenMessage<SiteFetchResponse> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 16);
+  messageDesc(file_facilities_service_room_service, 17);
 
 /**
  * @generated from message contract.facilities.service.SiteSaveRequest
@@ -658,7 +695,7 @@ export type SiteSaveRequest = Message<"contract.facilities.service.SiteSaveReque
  * Use `create(SiteSaveRequestSchema)` to create a new message.
  */
 export const SiteSaveRequestSchema: GenMessage<SiteSaveRequest> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 17);
+  messageDesc(file_facilities_service_room_service, 18);
 
 /**
  * @generated from message contract.facilities.service.SiteSaveResponse
@@ -675,7 +712,7 @@ export type SiteSaveResponse = Message<"contract.facilities.service.SiteSaveResp
  * Use `create(SiteSaveResponseSchema)` to create a new message.
  */
 export const SiteSaveResponseSchema: GenMessage<SiteSaveResponse> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 18);
+  messageDesc(file_facilities_service_room_service, 19);
 
 /**
  * @generated from message contract.facilities.service.SiteArchiveRequest
@@ -702,7 +739,7 @@ export type SiteArchiveRequest = Message<"contract.facilities.service.SiteArchiv
  * Use `create(SiteArchiveRequestSchema)` to create a new message.
  */
 export const SiteArchiveRequestSchema: GenMessage<SiteArchiveRequest> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 19);
+  messageDesc(file_facilities_service_room_service, 20);
 
 /**
  * @generated from message contract.facilities.service.LegacyRoomDepartments
@@ -724,7 +761,7 @@ export type LegacyRoomDepartments = Message<"contract.facilities.service.LegacyR
  * Use `create(LegacyRoomDepartmentsSchema)` to create a new message.
  */
 export const LegacyRoomDepartmentsSchema: GenMessage<LegacyRoomDepartments> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 20);
+  messageDesc(file_facilities_service_room_service, 21);
 
 /**
  * @generated from message contract.facilities.service.DirectoryImportRequest
@@ -746,7 +783,7 @@ export type DirectoryImportRequest = Message<"contract.facilities.service.Direct
  * Use `create(DirectoryImportRequestSchema)` to create a new message.
  */
 export const DirectoryImportRequestSchema: GenMessage<DirectoryImportRequest> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 21);
+  messageDesc(file_facilities_service_room_service, 22);
 
 /**
  * @generated from message contract.facilities.service.DirectoryImportResponse
@@ -759,7 +796,7 @@ export type DirectoryImportResponse = Message<"contract.facilities.service.Direc
  * Use `create(DirectoryImportResponseSchema)` to create a new message.
  */
 export const DirectoryImportResponseSchema: GenMessage<DirectoryImportResponse> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 22);
+  messageDesc(file_facilities_service_room_service, 23);
 
 /**
  * @generated from message contract.facilities.service.RoomType
@@ -781,7 +818,7 @@ export type RoomType = Message<"contract.facilities.service.RoomType"> & {
  * Use `create(RoomTypeSchema)` to create a new message.
  */
 export const RoomTypeSchema: GenMessage<RoomType> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 23);
+  messageDesc(file_facilities_service_room_service, 24);
 
 /**
  * @generated from message contract.facilities.service.RoomTypeFetchRequest
@@ -794,7 +831,7 @@ export type RoomTypeFetchRequest = Message<"contract.facilities.service.RoomType
  * Use `create(RoomTypeFetchRequestSchema)` to create a new message.
  */
 export const RoomTypeFetchRequestSchema: GenMessage<RoomTypeFetchRequest> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 24);
+  messageDesc(file_facilities_service_room_service, 25);
 
 /**
  * @generated from message contract.facilities.service.RoomTypeFetchResponse
@@ -811,7 +848,7 @@ export type RoomTypeFetchResponse = Message<"contract.facilities.service.RoomTyp
  * Use `create(RoomTypeFetchResponseSchema)` to create a new message.
  */
 export const RoomTypeFetchResponseSchema: GenMessage<RoomTypeFetchResponse> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 25);
+  messageDesc(file_facilities_service_room_service, 26);
 
 /**
  * @generated from message contract.facilities.service.RoomEquipmentFetchRequest
@@ -824,7 +861,7 @@ export type RoomEquipmentFetchRequest = Message<"contract.facilities.service.Roo
  * Use `create(RoomEquipmentFetchRequestSchema)` to create a new message.
  */
 export const RoomEquipmentFetchRequestSchema: GenMessage<RoomEquipmentFetchRequest> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 26);
+  messageDesc(file_facilities_service_room_service, 27);
 
 /**
  * @generated from message contract.facilities.service.RoomEquipmentFetchResponse
@@ -841,7 +878,7 @@ export type RoomEquipmentFetchResponse = Message<"contract.facilities.service.Ro
  * Use `create(RoomEquipmentFetchResponseSchema)` to create a new message.
  */
 export const RoomEquipmentFetchResponseSchema: GenMessage<RoomEquipmentFetchResponse> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 27);
+  messageDesc(file_facilities_service_room_service, 28);
 
 /**
  * @generated from message contract.facilities.service.RoomEquipmentSelection
@@ -858,7 +895,7 @@ export type RoomEquipmentSelection = Message<"contract.facilities.service.RoomEq
  * Use `create(RoomEquipmentSelectionSchema)` to create a new message.
  */
 export const RoomEquipmentSelectionSchema: GenMessage<RoomEquipmentSelection> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 28);
+  messageDesc(file_facilities_service_room_service, 29);
 
 /**
  * @generated from message contract.facilities.service.RoomEquipmentSaveRequest
@@ -875,7 +912,7 @@ export type RoomEquipmentSaveRequest = Message<"contract.facilities.service.Room
  * Use `create(RoomEquipmentSaveRequestSchema)` to create a new message.
  */
 export const RoomEquipmentSaveRequestSchema: GenMessage<RoomEquipmentSaveRequest> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 29);
+  messageDesc(file_facilities_service_room_service, 30);
 
 /**
  * @generated from message contract.facilities.service.RoomEquipmentSaveResponse
@@ -888,7 +925,7 @@ export type RoomEquipmentSaveResponse = Message<"contract.facilities.service.Roo
  * Use `create(RoomEquipmentSaveResponseSchema)` to create a new message.
  */
 export const RoomEquipmentSaveResponseSchema: GenMessage<RoomEquipmentSaveResponse> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 30);
+  messageDesc(file_facilities_service_room_service, 31);
 
 /**
  * @generated from message contract.facilities.service.RoomEquipmentDeleteRequest
@@ -905,7 +942,7 @@ export type RoomEquipmentDeleteRequest = Message<"contract.facilities.service.Ro
  * Use `create(RoomEquipmentDeleteRequestSchema)` to create a new message.
  */
 export const RoomEquipmentDeleteRequestSchema: GenMessage<RoomEquipmentDeleteRequest> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 31);
+  messageDesc(file_facilities_service_room_service, 32);
 
 /**
  * @generated from message contract.facilities.service.RoomEquipmentDeleteResponse
@@ -918,7 +955,7 @@ export type RoomEquipmentDeleteResponse = Message<"contract.facilities.service.R
  * Use `create(RoomEquipmentDeleteResponseSchema)` to create a new message.
  */
 export const RoomEquipmentDeleteResponseSchema: GenMessage<RoomEquipmentDeleteResponse> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 32);
+  messageDesc(file_facilities_service_room_service, 33);
 
 /**
  * @generated from message contract.facilities.service.SiteFloors
@@ -935,7 +972,7 @@ export type SiteFloors = Message<"contract.facilities.service.SiteFloors"> & {
  * Use `create(SiteFloorsSchema)` to create a new message.
  */
 export const SiteFloorsSchema: GenMessage<SiteFloors> = /*@__PURE__*/
-  messageDesc(file_facilities_service_room_service, 33);
+  messageDesc(file_facilities_service_room_service, 34);
 
 /**
  * @generated from enum contract.facilities.service.RoomPurpose
@@ -1021,6 +1058,14 @@ export const RoomService: GenService<{
    * @generated from rpc contract.facilities.service.RoomService.RoomSave
    */
   roomSave: {
+    methodKind: "unary";
+    input: typeof RoomSaveRequestSchema;
+    output: typeof RoomRecordSchema;
+  },
+  /**
+   * @generated from rpc contract.facilities.service.RoomService.RoomProfileSave
+   */
+  roomProfileSave: {
     methodKind: "unary";
     input: typeof RoomSaveRequestSchema;
     output: typeof RoomRecordSchema;

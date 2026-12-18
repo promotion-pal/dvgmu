@@ -3,6 +3,7 @@ package rooms
 import (
 	"crypto/rand"
 	"io/fs"
+	"math"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -12,6 +13,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/pressly/goose/v3"
+	"google.golang.org/protobuf/proto"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
@@ -26,6 +28,12 @@ func TestRoomValidation(t *testing.T) {
 		name   string
 		change func(*pb.Room)
 	}{
+		{"zero area", func(r *pb.Room) { r.Profile = &pb.RoomProfile{AreaM2: new(0.0)} }},
+		{"negative area", func(r *pb.Room) { r.Profile = &pb.RoomProfile{AreaM2: new(-1.0)} }},
+		{"infinite area", func(r *pb.Room) { r.Profile = &pb.RoomProfile{AreaM2: new(math.Inf(1))} }},
+		{"NaN area", func(r *pb.Room) { r.Profile = &pb.RoomProfile{AreaM2: new(math.NaN())} }},
+		{"unknown department", func(r *pb.Room) { r.Profile = &pb.RoomProfile{ResponsibleDepartmentId: new(int32(-1))} }},
+		{"long contact", func(r *pb.Room) { r.Profile = &pb.RoomProfile{ResponsibleContact: strings.Repeat("Я", 257)} }},
 		{"negative capacity", func(r *pb.Room) { r.Capacity = new(int32(-1)) }},
 		{"missing closing time", func(r *pb.Room) { r.OpensAt = new(int32(480)) }},
 		{"overlapping dates", func(r *pb.Room) {
@@ -108,6 +116,83 @@ func request[T any](msg *T, token string) *connect.Request[T] {
 	r := connect.NewRequest(msg)
 	r.Header().Set("Authorization", "Bearer "+token)
 	return r
+}
+
+func TestRoomProfileFromVersion(t *testing.T) {
+	v := version{Details: `{"profile":{"areaM2":23.5,"responsibleDepartmentId":1,"responsibleContact":"ИТ","bookable":false}}`}
+	record, err := v.record()
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile := record.Room.Profile
+	if profile.GetAreaM2() != 23.5 || profile.GetResponsibleDepartmentId() != 1 ||
+		profile.GetResponsibleContact() != "ИТ" || profile.Bookable == nil || *profile.Bookable {
+		t.Fatal(profile)
+	}
+}
+
+func TestRoomProfile(t *testing.T) {
+	s := New(roomDB(t))
+	profile := &pb.RoomProfile{
+		AreaM2: new(23.5), Bookable: new(false),
+		ResponsibleDepartmentId: new(int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_IT)),
+		ResponsibleContact:      "  ИТ-отдел, доб. 123  ",
+	}
+	room := &pb.Room{Id: "office", Name: "Кабинет", Purpose: pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING, Profile: profile}
+	save := &pb.RoomSaveRequest{Room: room}
+	created, err := s.RoomProfileSave(t.Context(), connect.NewRequest(save))
+	if err != nil {
+		t.Fatal(err)
+	}
+	save.ExpectedRevision = created.Msg.Revision
+	room.Profile = nil
+	room.Name = "Новый кабинет"
+	updated, err := s.RoomSave(t.Context(), connect.NewRequest(save))
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile.ResponsibleContact = "ИТ-отдел, доб. 123"
+	if !proto.Equal(updated.Msg.Room.Profile, profile) {
+		t.Fatal(updated.Msg.Room.Profile)
+	}
+	save.ExpectedRevision = updated.Msg.Revision
+	room.Profile = &pb.RoomProfile{}
+	cleared, err := s.RoomProfileSave(t.Context(), connect.NewRequest(save))
+	if err != nil || !proto.Equal(cleared.Msg.Room.Profile, room.Profile) {
+		t.Fatal(cleared, err)
+	}
+}
+
+func TestPreviousServiceCanReadAndUpdateProfiledRoom(t *testing.T) {
+	db := roomDB(t)
+	s := New(db)
+	ctx := t.Context()
+	room := &pb.Room{Id: "office", Name: "Кабинет", Purpose: pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING,
+		Profile: &pb.RoomProfile{AreaM2: new(23.5), Bookable: new(false)}}
+	if _, err := s.RoomProfileSave(ctx, connect.NewRequest(&pb.RoomSaveRequest{Room: room})); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec(`INSERT INTO room_versions (room_id, details, archived)
+		SELECT room_id, details, true FROM current_rooms WHERE room_id = 'office'`).Error; err != nil {
+		t.Fatal(err)
+	}
+	var incompatible int64
+	if err := db.Table("room_versions").Where("details->'profile' IS NOT NULL").Count(&incompatible).Error; err != nil || incompatible != 0 {
+		t.Fatal(incompatible, err)
+	}
+	current, err := s.RoomByID(ctx, connect.NewRequest(&pb.RoomByIDRequest{Id: room.Id}))
+	if err != nil || !current.Msg.Archived || !proto.Equal(current.Msg.Room.Profile, room.Profile) {
+		t.Fatal(current, err)
+	}
+	history, err := s.RoomChangesFetch(ctx, connect.NewRequest(&pb.RoomChangesFetchRequest{RoomId: room.Id}))
+	if err != nil || len(history.Msg.Changes) != 2 {
+		t.Fatal(history, err)
+	}
+	for _, change := range history.Msg.Changes {
+		if !proto.Equal(change.Room.Profile, room.Profile) {
+			t.Fatal(change)
+		}
+	}
 }
 
 func TestRoomLifecycle(t *testing.T) {

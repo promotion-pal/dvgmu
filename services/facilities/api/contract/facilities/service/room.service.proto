@@ -41,6 +41,14 @@ message Room {
   optional int32 floor = 14;
   string room_number = 15;
   optional string description = 16;
+  RoomProfile profile = 17;
+}
+
+message RoomProfile {
+  optional double area_m2 = 1;
+  optional int32 responsible_department_id = 2;
+  string responsible_contact = 3;
+  optional bool bookable = 4;
 }
 
 message RoomRecord {
@@ -177,6 +185,7 @@ service RoomService {
   rpc RoomByID(RoomByIDRequest) returns (RoomRecord);
   rpc RoomChangesFetch(RoomChangesFetchRequest) returns (RoomChangesFetchResponse);
   rpc RoomSave(RoomSaveRequest) returns (RoomRecord);
+  rpc RoomProfileSave(RoomSaveRequest) returns (RoomRecord);
   rpc RoomArchive(RoomArchiveRequest) returns (RoomRecord);
   rpc RoomDepartmentSave(RoomDepartmentSaveRequest) returns (RoomDepartmentSaveResponse);
   rpc SiteFetch(SiteFetchRequest) returns (SiteFetchResponse);
