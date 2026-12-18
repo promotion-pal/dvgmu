@@ -15,8 +15,13 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+type IdentityLookup interface {
+	ByLogin(context.Context, string) (*storage.AuthIdentity, error)
+	AliasType(context.Context, int64, string) (string, error)
+}
+
 type Provider struct {
-	identities *storage.IdentityStore
+	identities IdentityLookup
 	employees  EmployeeResolver
 	adfs       adfs.Authenticator
 }
@@ -25,13 +30,17 @@ type EmployeeResolver interface {
 	IsEmployee(context.Context, int64) (bool, error)
 }
 
+type EmployeeEmailResolver interface {
+	FindEmployeeByEmail(context.Context, string) (int64, bool, error)
+}
+
 type loginRequest struct {
 	Login    string `json:"login"`
 	Email    string `json:"email"` // legacy client compatibility
 	Password string `json:"password"`
 }
 
-func New(identities *storage.IdentityStore, employees EmployeeResolver, authenticator adfs.Authenticator) *Provider {
+func New(identities IdentityLookup, employees EmployeeResolver, authenticator adfs.Authenticator) *Provider {
 	return &Provider{identities: identities, employees: employees, adfs: authenticator}
 }
 
@@ -55,6 +64,33 @@ func (p *Provider) RegisterRoutes(mux *http.ServeMux, complete auth.CompleteLogi
 		}
 		identity, err := p.identities.ByLogin(r.Context(), login)
 		if errors.Is(err, utils.ErrIdentityNotFound) {
+			if isCorporateEmail(login) {
+				if resolver, ok := p.employees.(EmployeeEmailResolver); ok {
+					userID, found, lookupErr := resolver.FindEmployeeByEmail(r.Context(), login)
+					if lookupErr != nil {
+						slog.Error("MDM employee email lookup failed", slog.String("error", lookupErr.Error()))
+						http.Error(w, "identity provider unavailable", http.StatusServiceUnavailable)
+						return
+					}
+					if found {
+						if p.adfs == nil {
+							http.Error(w, "employee authentication is unavailable", http.StatusServiceUnavailable)
+							return
+						}
+						if authErr := p.adfs.Authenticate(r.Context(), login, input.Password); authErr != nil {
+							if !errors.Is(authErr, adfs.ErrInvalidCredentials) {
+								slog.Error("AD FS authentication failed", slog.String("error", authErr.Error()))
+								http.Error(w, "identity provider unavailable", http.StatusBadGateway)
+								return
+							}
+							http.Error(w, "invalid credentials", http.StatusUnauthorized)
+							return
+						}
+						complete(w, r, auth.ExternalIdentity{Issuer: "adfs", MDMUserID: userID})
+						return
+					}
+				}
+			}
 			http.Error(w, "invalid credentials", http.StatusUnauthorized)
 			return
 		}
@@ -101,6 +137,10 @@ func (p *Provider) RegisterRoutes(mux *http.ServeMux, complete auth.CompleteLogi
 		}
 		complete(w, r, auth.ExternalIdentity{Issuer: "auth-test-db", Subject: identity.Subject})
 	})
+}
+
+func isCorporateEmail(login string) bool {
+	return strings.HasSuffix(strings.ToLower(strings.TrimSpace(login)), "@fesmu.ru")
 }
 
 func isLocalStudentLogin(aliasType, login string) bool {

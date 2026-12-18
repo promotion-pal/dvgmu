@@ -3,6 +3,7 @@ package mdmclient
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"connectrpc.com/connect"
 	"dvgmu/auth/internal/auth"
@@ -42,6 +43,42 @@ func (c *Client) MDMUserEntityByID(ctx context.Context, id int64) (*entity.User,
 		return nil, fmt.Errorf("MDM returned no user")
 	}
 	return user, nil
+}
+
+func (c *Client) FindEmployeeByEmail(ctx context.Context, email string) (int64, bool, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	if email == "" {
+		return 0, false, nil
+	}
+	request := connect.NewRequest(&mdmservice.UserSearchRequest{
+		Query: email,
+		Limit: 50,
+	})
+	interservice.SetInternalServiceToken(request.Header(), c.internalToken)
+	response, err := c.client.UserSearch(ctx, request)
+	if err != nil {
+		return 0, false, err
+	}
+	var match *entity.User
+	for _, user := range response.Msg.GetUsers() {
+		if !strings.EqualFold(strings.TrimSpace(user.GetEmail()), email) || user.GetStatus() != mdmenum.UserStatus_USER_STATUS_ACTIVE {
+			continue
+		}
+		if match != nil {
+			return 0, false, fmt.Errorf("multiple active MDM users have email %q", email)
+		}
+		match = user
+	}
+	if match == nil {
+		return 0, false, nil
+	}
+	requestEmployee := connect.NewRequest(&mdmservice.EmployeeFetchByUserIDRequest{UserId: match.GetId()})
+	interservice.SetInternalServiceToken(requestEmployee.Header(), c.internalToken)
+	employee, err := c.client.EmployeeFetchByUserID(ctx, requestEmployee)
+	if err != nil {
+		return 0, false, err
+	}
+	return match.GetId(), employee.Msg.GetEmployee() != nil, nil
 }
 
 func (c *Client) IsEmployee(ctx context.Context, userID int64) (bool, error) {

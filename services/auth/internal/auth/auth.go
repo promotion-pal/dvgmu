@@ -24,8 +24,9 @@ type Config struct {
 }
 
 type ExternalIdentity struct {
-	Issuer  string
-	Subject string
+	Issuer    string
+	Subject   string
+	MDMUserID int64
 }
 
 type IdentityMapper interface {
@@ -241,8 +242,12 @@ func (s *Service) employeeOnlyAccount(ctx context.Context, userID int64) (bool, 
 }
 
 func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, external ExternalIdentity) {
-	userID, err := s.mapper.ResolveUserID(r.Context(), external)
-	if err != nil {
+	userID := external.MDMUserID
+	var err error
+	if userID <= 0 {
+		userID, err = s.mapper.ResolveUserID(r.Context(), external)
+	}
+	if err != nil || userID <= 0 {
 		http.Error(w, "identity could not be linked to a local user", http.StatusUnauthorized)
 		return
 	}
