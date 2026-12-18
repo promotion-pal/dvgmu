@@ -243,6 +243,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
         sortOrder: Number(form.get("sortOrder")),
         active: form.has("active"),
         applicantRole: String(form.get("applicantRole")),
+        confidential: Boolean(service?.confidential || form.has("confidential")),
       },
       form: { fields },
       settings: initialStatusId ? { initialStatusId, defaultPriorityId } : undefined,
@@ -341,6 +342,17 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
                   При регистрации за другого человека проверяется роль заявителя.
                 </span>
               </label>
+              <div className="grid gap-1.5 text-sm">
+                <label className="flex items-center gap-2 font-medium">
+                  <Switch name="confidential" defaultChecked={service?.confidential} disabled={service?.confidential} />
+                  Конфиденциальные обращения
+                </label>
+                <p className="text-muted-foreground">
+                  Содержание доступно автору и назначенному специалисту. Диспетчер может назначить
+                  другого специалиста без просмотра обращения. Подача за другого человека отключена.
+                  Режим распространяется на ранее поданные заявки. После сохранения отключить его нельзя.
+                </p>
+              </div>
               <label className="grid gap-1.5 text-sm font-medium">
                 Описание
                 <Textarea name="description" defaultValue={service?.description} />

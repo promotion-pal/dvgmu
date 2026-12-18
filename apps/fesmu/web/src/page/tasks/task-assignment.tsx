@@ -14,6 +14,7 @@ function assigneeLabel({ userUuid, fullName }: EligibleAssigneeOption) {
 type AssignmentFormProps = {
   candidates: AssigneeCandidates;
   currentAssigneeUuid: string;
+  replacing: boolean;
   pending: boolean;
   onRetry: () => void;
   onAssign: (userUuid: string, reason: string) => void;
@@ -24,19 +25,19 @@ export function TaskAssignment({ open, onOpenChange, error, ...props }: Assignme
   onOpenChange: (open: boolean) => void;
   error: string;
 }) {
-  const { candidates, currentAssigneeUuid, pending } = props;
+  const { candidates, replacing, pending } = props;
   if (candidates.status === "hidden" || (!open && candidates.status === "loading")) return null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button type="button" size="sm" variant={currentAssigneeUuid ? "outline" : "default"} disabled={pending}>
-          {currentAssigneeUuid ? "Сменить" : "Назначить"}
+        <Button type="button" size="sm" variant={replacing ? "outline" : "default"} disabled={pending}>
+          {replacing ? "Сменить" : "Назначить"}
         </Button>
       </DialogTrigger>
       <DialogContent aria-describedby={undefined}>
         <DialogTitle className="pr-8">
-          {currentAssigneeUuid ? "Замена исполнителя" : "Назначение исполнителя"}
+          {replacing ? "Замена исполнителя" : "Назначение исполнителя"}
         </DialogTitle>
         <AssignmentForm {...props} />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -45,10 +46,9 @@ export function TaskAssignment({ open, onOpenChange, error, ...props }: Assignme
   );
 }
 
-function AssignmentForm({ candidates, currentAssigneeUuid, pending, onRetry, onAssign }: AssignmentFormProps) {
+function AssignmentForm({ candidates, currentAssigneeUuid, replacing, pending, onRetry, onAssign }: AssignmentFormProps) {
   const [assignee, setAssignee] = useState("");
   const [reason, setReason] = useState("");
-  const replacing = Boolean(currentAssigneeUuid);
   const trimmedReason = reason.trim();
   const validReason = validTaskText(trimmedReason);
   const canAssign = assignee !== "" && assignee !== currentAssigneeUuid && !pending && (!replacing || validReason);

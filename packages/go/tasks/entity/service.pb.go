@@ -34,6 +34,7 @@ type Service struct {
 	ApplicantRole *string `protobuf:"bytes,8,opt,name=applicant_role,json=applicantRole,proto3,oneof" json:"applicant_role,omitempty"`
 	// Set by ListRequestServices for registrars without self-service access.
 	RegistrationOnly bool `protobuf:"varint,9,opt,name=registration_only,json=registrationOnly,proto3" json:"registration_only,omitempty"`
+	Confidential     bool `protobuf:"varint,10,opt,name=confidential,proto3" json:"confidential,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -131,11 +132,18 @@ func (x *Service) GetRegistrationOnly() bool {
 	return false
 }
 
+func (x *Service) GetConfidential() bool {
+	if x != nil {
+		return x.Confidential
+	}
+	return false
+}
+
 var File_tasks_entity_service_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1atasks/entity/service.proto\x12\ftasks.entity\"\xb9\x02\n" +
+	"\x1atasks/entity/service.proto\x12\ftasks.entity\"\xdd\x02\n" +
 	"\aService\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12!\n" +
 	"\fdirection_id\x18\x02 \x01(\x03R\vdirectionId\x12\x12\n" +
@@ -146,7 +154,9 @@ const file_tasks_entity_service_proto_rawDesc = "" +
 	"sort_order\x18\x06 \x01(\x05R\tsortOrder\x12\x1b\n" +
 	"\x06active\x18\a \x01(\bH\x00R\x06active\x88\x01\x01\x12*\n" +
 	"\x0eapplicant_role\x18\b \x01(\tH\x01R\rapplicantRole\x88\x01\x01\x12+\n" +
-	"\x11registration_only\x18\t \x01(\bR\x10registrationOnlyB\t\n" +
+	"\x11registration_only\x18\t \x01(\bR\x10registrationOnly\x12\"\n" +
+	"\fconfidential\x18\n" +
+	" \x01(\bR\fconfidentialB\t\n" +
 	"\a_activeB\x11\n" +
 	"\x0f_applicant_roleB\x8e\x01\n" +
 	"\x10com.tasks.entityB\fServiceProtoP\x01Z\x1bfesmu/contract/tasks/entity\xa2\x02\x03TEX\xaa\x02\fTasks.Entity\xca\x02\fTasks\\Entity\xe2\x02\x18Tasks\\Entity\\GPBMetadata\xea\x02\rTasks::Entityb\x06proto3"

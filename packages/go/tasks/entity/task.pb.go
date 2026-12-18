@@ -100,12 +100,14 @@ type Task struct {
 	CompletedAt *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
 	Sla         *TaskSla               `protobuf:"bytes,16,opt,name=sla,proto3" json:"sla,omitempty"`
 	// Deadline for the author to dispute a directly completed result.
-	DisputeDueAt  *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=dispute_due_at,json=disputeDueAt,proto3" json:"dispute_due_at,omitempty"`
-	RoomId        string                 `protobuf:"bytes,18,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	RoomName      string                 `protobuf:"bytes,19,opt,name=room_name,json=roomName,proto3" json:"room_name,omitempty"`
-	RoomLocation  string                 `protobuf:"bytes,20,opt,name=room_location,json=roomLocation,proto3" json:"room_location,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	DisputeDueAt   *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=dispute_due_at,json=disputeDueAt,proto3" json:"dispute_due_at,omitempty"`
+	RoomId         string                 `protobuf:"bytes,18,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	RoomName       string                 `protobuf:"bytes,19,opt,name=room_name,json=roomName,proto3" json:"room_name,omitempty"`
+	RoomLocation   string                 `protobuf:"bytes,20,opt,name=room_location,json=roomLocation,proto3" json:"room_location,omitempty"`
+	AssignmentOnly bool                   `protobuf:"varint,21,opt,name=assignment_only,json=assignmentOnly,proto3" json:"assignment_only,omitempty"`
+	HasAssignee    bool                   `protobuf:"varint,22,opt,name=has_assignee,json=hasAssignee,proto3" json:"has_assignee,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Task) Reset() {
@@ -278,6 +280,20 @@ func (x *Task) GetRoomLocation() string {
 	return ""
 }
 
+func (x *Task) GetAssignmentOnly() bool {
+	if x != nil {
+		return x.AssignmentOnly
+	}
+	return false
+}
+
+func (x *Task) GetHasAssignee() bool {
+	if x != nil {
+		return x.HasAssignee
+	}
+	return false
+}
+
 type TaskSla struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	DueAt           *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=due_at,json=dueAt,proto3" json:"due_at,omitempty"`
@@ -351,7 +367,7 @@ var File_tasks_entity_task_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_task_proto_rawDesc = "" +
 	"\n" +
-	"\x17tasks/entity/task.proto\x12\ftasks.entity\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\"\x86\x06\n" +
+	"\x17tasks/entity/task.proto\x12\ftasks.entity\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xd2\x06\n" +
 	"\x04Task\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\tR\x06number\x12\x14\n" +
@@ -377,7 +393,9 @@ const file_tasks_entity_task_proto_rawDesc = "" +
 	"\x0edispute_due_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\fdisputeDueAt\x12\x17\n" +
 	"\aroom_id\x18\x12 \x01(\tR\x06roomId\x12\x1b\n" +
 	"\troom_name\x18\x13 \x01(\tR\broomName\x12#\n" +
-	"\rroom_location\x18\x14 \x01(\tR\froomLocationB\t\n" +
+	"\rroom_location\x18\x14 \x01(\tR\froomLocation\x12'\n" +
+	"\x0fassignment_only\x18\x15 \x01(\bR\x0eassignmentOnly\x12!\n" +
+	"\fhas_assignee\x18\x16 \x01(\bR\vhasAssigneeB\t\n" +
 	"\a_result\"\x8c\x02\n" +
 	"\aTaskSla\x121\n" +
 	"\x06due_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05dueAt\x120\n" +

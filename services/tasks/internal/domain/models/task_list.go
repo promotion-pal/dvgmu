@@ -3,6 +3,7 @@ package models
 import "time"
 
 type TaskListItem struct {
+	Confidential       bool
 	PriorityOrder      int64
 	UUID               string
 	Number             string
@@ -24,6 +25,7 @@ type TaskListItem struct {
 }
 
 type TaskDetails struct {
+	HasAssignee             bool `gorm:"-"`
 	TaskListItem            `gorm:"embedded"`
 	RoomID                  string
 	RoomName                string

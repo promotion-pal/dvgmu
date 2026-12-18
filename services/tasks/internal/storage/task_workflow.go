@@ -121,6 +121,9 @@ func (s *TaskStorage) ExecuteWorkflowAction(ctx context.Context, uuid, actor, co
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Take(&task, task.ID).Error; err != nil {
 			return err
 		}
+		if task.Confidential && (task.AssigneeUUID == nil || *task.AssigneeUUID != actor) {
+			return ErrTaskWorkflowAccess
+		}
 		if task.Version != expectedVersion {
 			previous, err := readWorkflowReceipt(tx, task.ID, actor, receiptVersion)
 			if err != nil {

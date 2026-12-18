@@ -215,6 +215,7 @@ message QueueTaskListItem {
   tasks.entity.TaskSla sla = 12;
   optional string assignee_uuid = 13;
   string assignee_full_name = 14;
+  bool assignment_only = 15;
 }
 
 message ListQueueTasksResponse {

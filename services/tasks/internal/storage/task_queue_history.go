@@ -11,7 +11,7 @@ func (s *TaskStorage) GetQueueTaskHistory(ctx context.Context, viewer, queue, uu
 	var events []models.TaskEvent
 	err := s.withQueueView(ctx, viewer, queue, func(query *gorm.DB) error {
 		var task models.Task
-		if err := query.Select("tasks.id").Where("tasks.uuid = ?", uuid).Take(&task).Error; err != nil {
+		if err := query.Where("NOT tasks.confidential").Select("tasks.id").Where("tasks.uuid = ?", uuid).Take(&task).Error; err != nil {
 			return err
 		}
 		return query.Session(&gorm.Session{NewDB: true}).

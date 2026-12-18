@@ -20,7 +20,7 @@ func (s *TaskStorage) GetResultReview(ctx context.Context, actor, uuid string) (
 	err := s.db.WithContext(ctx).Table("tasks").
 		Select("tasks.result, tasks.version, review.due_at, (review.reviewer_uuid = CAST(? AS uuid) AND review.due_at > clock_timestamp()) AS can_decide", actor).
 		Joins("JOIN task_result_reviews review ON review.task_id = tasks.id").
-		Where("tasks.uuid = ? AND (tasks.author_id = ? OR "+assignedExecutor+" OR review.reviewer_uuid = ?)", uuid, actor, actor, actor).
+		Where("tasks.uuid = ? AND (tasks.author_id = ? OR "+assignedExecutor+" OR (NOT tasks.confidential AND review.reviewer_uuid = ?))", uuid, actor, actor, actor).
 		Take(&review).Error
 	return review, err
 }
@@ -30,6 +30,9 @@ func (s *TaskStorage) DecideResult(ctx context.Context, actor, uuid string, vers
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Where("uuid = ?", uuid).Clauses(clause.Locking{Strength: "UPDATE"}).Take(&task).Error; err != nil {
 			return err
+		}
+		if task.Confidential && actor != task.AuthorID {
+			return gorm.ErrRecordNotFound
 		}
 		var review models.TaskResultReview
 		if err := tx.Where("reviewer_uuid = ?", actor).Take(&review, task.ID).Error; err != nil {
@@ -140,7 +143,7 @@ func prepareResultReview(tx *gorm.DB, task models.Task, finalStatusID int64, now
 		return nil, err
 	}
 	reviewer := task.AuthorID
-	if config.ReviewerUUID != nil {
+	if config.ReviewerUUID != nil && !task.Confidential {
 		reviewer = *config.ReviewerUUID
 	}
 	if reviewer == "" {
@@ -190,7 +193,7 @@ func (s *TaskStorage) ListResultReviews(ctx context.Context, reviewer string, af
 	query := s.db.WithContext(ctx).Table("task_result_reviews review").
 		Select("review.task_id, review.due_at, tasks.uuid, tasks.number, tasks.title").
 		Joins("JOIN tasks ON tasks.id = review.task_id AND tasks.status_id = review.waiting_status_id").
-		Where("review.reviewer_uuid = ? AND review.due_at > statement_timestamp() AND tasks.completed_at IS NULL", reviewer)
+		Where("(NOT tasks.confidential OR tasks.author_id = review.reviewer_uuid::text) AND review.reviewer_uuid = ? AND review.due_at > statement_timestamp() AND tasks.completed_at IS NULL", reviewer)
 	if after != nil {
 		query = query.Where("(review.due_at, review.task_id) > (?, ?)", after.DueAt, after.TaskID)
 	}

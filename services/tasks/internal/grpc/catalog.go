@@ -115,6 +115,7 @@ func (c *CatalogController) SaveServiceConfiguration(ctx context.Context, req *c
 	}
 	entry := models.Service{
 		ApplicantRole: input.GetApplicantRole(),
+		Confidential:  input.GetConfidential(),
 		ID:            input.Id,
 		DirectionID:   input.DirectionId,
 		Code:          input.Code,
@@ -140,7 +141,7 @@ func (c *CatalogController) SaveServiceConfiguration(ctx context.Context, req *c
 func entryMessage(entry models.Service) *entity.Service {
 	return &entity.Service{
 		Id: entry.ID, DirectionId: entry.DirectionID, Description: entry.Description, Code: entry.Code, Name: entry.Name,
-		SortOrder: entry.SortOrder, Active: &entry.Active, ApplicantRole: &entry.ApplicantRole,
+		SortOrder: entry.SortOrder, Active: &entry.Active, ApplicantRole: &entry.ApplicantRole, Confidential: entry.Confidential,
 	}
 }
 

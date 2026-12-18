@@ -67,7 +67,7 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
   const serviceId = service.id;
   const [form, setForm] = useState<FormState>({ status: "loading" });
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const [restored] = useState(() => getPendingRequest(serviceId));
+  const [restored] = useState(() => service.confidential ? undefined : getPendingRequest(serviceId));
   const [delegated, setDelegated] = useState(service.registrationOnly || Boolean(restored?.intake));
   const { access: intakeAccess, retry: retryIntake } = useTaskIntakeAccess(serviceId);
   const [submission, setSubmission] = useState<SubmissionState>(() =>
@@ -79,6 +79,7 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
       : { status: "idle" },
   );
   const inFlight = useRef(false);
+  const privateRetry = useRef<TaskSubmission | undefined>(undefined);
   const formRef = useRef<HTMLFormElement>(null);
   const titleErrorId = useId();
   const fieldError = submission.status === "error" && submission.fieldName ? submission : undefined;
@@ -125,7 +126,8 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
     if (inFlight.current) return;
     inFlight.current = true;
     // A reload can interrupt the response after the server has already created the request.
-    rememberRequest(input);
+    if (service.confidential) privateRetry.current = input;
+    else rememberRequest(input);
     setSubmission({ status: "sending" });
     // Apply the timeout locally so the portal call needs no Connect-Timeout-Ms header.
     const signal = AbortSignal.timeout(30000);
@@ -133,7 +135,10 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
       const { task } = input.intake
         ? await taskClient.registerTaskForApplicant({ task: input.task, ...input.intake }, { signal })
         : await taskClient.createTask(input.task, { signal });
-      if (task?.number) forgetRequest(input);
+      if (task?.number) {
+        privateRetry.current = undefined;
+        forgetRequest(input);
+      }
       setSubmission(task?.number
         ? { status: "success", number: task.number, uuid: task.uuid, delegated: Boolean(input.intake) }
         : { status: "retry", message: "Не удалось получить номер заявки. Повторите отправку." });
@@ -149,7 +154,7 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
   }
 
   function retrySubmission() {
-    const request = getPendingRequest(serviceId) ?? restored;
+    const request = service.confidential ? privateRetry.current : getPendingRequest(serviceId) ?? restored;
     if (request) void send(request);
   }
 
@@ -250,7 +255,7 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
         >
           {form.current && (
             <fieldset disabled={!canSubmit} className="grid min-w-0 gap-4">
-              {(intakeAccess === "allowed" || delegated) && (
+              {!service.confidential && (intakeAccess === "allowed" || delegated) && (
                 <label className="flex items-center gap-2 text-sm font-medium">
                   <input type="checkbox" disabled={service.registrationOnly} checked={delegated} onChange={({ target }) => setDelegated(target.checked)} />
                   Зарегистрировать за сотрудника
@@ -264,18 +269,25 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
                   initialReceivedAt={restored?.intake?.receivedAt}
                 />
               )}
-              {intakeAccess === "error" && (
+              {!service.confidential && intakeAccess === "error" && (
                 <p className="text-sm text-muted-foreground">
                   Не удалось проверить доступ регистратора.{" "}
                   <button type="button" className="text-primary underline" onClick={retryIntake}>Повторить</button>
                 </p>
               )}
+              {service.confidential && (
+                <p className="rounded-md bg-muted p-3 text-sm">
+                  Ваше сообщение и файлы увидите только вы и назначенный специалист службы «{service.name}».
+                  Диспетчер назначит специалиста без доступа к тексту и файлам.
+                </p>
+              )}
               <div className="grid gap-1.5">
                 <label className="grid gap-1.5 font-medium">
-                  Заголовок *
+                  {service.confidential ? "Заголовок" : "Заголовок *"}
                   <Input
                     name="title"
-                    defaultValue={restored?.task.title}
+                    readOnly={service.confidential}
+                    defaultValue={service.confidential ? "Конфиденциальное обращение" : restored?.task.title}
                     required
                     aria-invalid={fieldError?.fieldName === "title" || undefined}
                     aria-describedby={fieldError?.fieldName === "title" ? titleErrorId : undefined}

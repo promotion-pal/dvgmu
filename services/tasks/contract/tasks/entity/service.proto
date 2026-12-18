@@ -14,4 +14,5 @@ message Service {
   optional string applicant_role = 8;
   // Set by ListRequestServices for registrars without self-service access.
   bool registration_only = 9;
+  bool confidential = 10;
 }

@@ -226,6 +226,31 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
     return () => controller.abort();
   }, [queueCode, uuid, attempt, onDenied]);
 
+  const assignment = task && !task.completedAt && (
+    <TaskAssignment
+      candidates={candidates}
+      open={assignmentOpen}
+      onOpenChange={setAssignmentOpen}
+      currentAssigneeUuid={assigneeUuid}
+      replacing={task.hasAssignee || Boolean(assigneeUuid)}
+      pending={pending}
+      error={assignmentError}
+      onRetry={reloadAssignees}
+      onAssign={(userUuid, reason) => void assign(
+        () => taskClient.assignTask({
+          uuid,
+          assigneeUuid: userUuid,
+          expectedVersion: task.version,
+          replaceExisting: task.hasAssignee || Boolean(assigneeUuid),
+          reason,
+        }, taskCallOptions),
+        task.hasAssignee || assigneeUuid
+          ? "Не удалось заменить исполнителя. Попробуйте ещё раз."
+          : "Не удалось назначить исполнителя. Попробуйте ещё раз.",
+      )}
+    />
+  );
+
   return (
     <>
       {state.status === "loading" && <p role="status" className="text-sm text-muted-foreground">Загружаем заявку…</p>}
@@ -240,52 +265,41 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
             <p className="text-sm text-muted-foreground">Заявка № {task.number}</p>
             <h2 className="wrap-anywhere text-2xl font-semibold">{task.title}</h2>
           </div>
-          <TaskDetails
-            data={state.data}
-            assignee={assigneeName || assigneeUuid}
-            assigneeAction={!task.completedAt && (
-              <TaskAssignment
-                candidates={candidates}
-                open={assignmentOpen}
-                onOpenChange={setAssignmentOpen}
-                currentAssigneeUuid={assigneeUuid}
-                pending={pending}
-                error={assignmentError}
-                onRetry={reloadAssignees}
-                onAssign={(userUuid, reason) => void assign(
-                  () => taskClient.assignTask({
-                    uuid,
-                    assigneeUuid: userUuid,
-                    expectedVersion: task.version,
-                    replaceExisting: Boolean(assigneeUuid),
-                    reason,
-                  }, taskCallOptions),
-                  assigneeUuid
-                    ? "Не удалось заменить исполнителя. Попробуйте ещё раз."
-                    : "Не удалось назначить исполнителя. Попробуйте ещё раз.",
+          {task.assignmentOnly ? (
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Содержание и файлы доступны только автору и назначенному специалисту.
+              </p>
+              {assignment}
+            </div>
+          ) : (
+            <>
+              <TaskDetails
+                data={state.data}
+                assignee={assigneeName || assigneeUuid}
+                assigneeAction={assignment}
+                routingOutcome={state.data.routingOutcome}
+              />
+              <TaskSchedule
+                data={state.data} priorities={priorityEntries} pending={pending}
+                onPriority={(priorityId) => void run(
+                  () => taskClient.updateTaskPriority({ uuid, expectedVersion: task.version, priorityId }, taskCallOptions),
+                  "Не удалось изменить приоритет.",
+                )}
+                onDeadline={(deadlineChange) => void run(
+                  () => taskClient.updateTaskDeadline({ uuid, expectedVersion: task.version, deadlineChange }, taskCallOptions),
+                  "Не удалось изменить срок.",
                 )}
               />
-            )}
-            routingOutcome={state.data.routingOutcome}
-          />
-          <TaskSchedule
-            data={state.data} priorities={priorityEntries} pending={pending}
-            onPriority={(priorityId) => void run(
-              () => taskClient.updateTaskPriority({ uuid, expectedVersion: task.version, priorityId }, taskCallOptions),
-              "Не удалось изменить приоритет.",
-            )}
-            onDeadline={(deadlineChange) => void run(
-              () => taskClient.updateTaskDeadline({ uuid, expectedVersion: task.version, deadlineChange }, taskCallOptions),
-              "Не удалось изменить срок.",
-            )}
-          />
-          {state.data.canUpdatePriority && (priorities.state.status === "error" || priorities.state.status === "missing") && (
-            <CommonError title="Не удалось загрузить приоритеты" onRetry={priorities.retry} />
+              {state.data.canUpdatePriority && (priorities.state.status === "error" || priorities.state.status === "missing") && (
+                <CommonError title="Не удалось загрузить приоритеты" onRetry={priorities.retry} />
+              )}
+              <QueueTaskHistory queueCode={queueCode} uuid={uuid} priorityNames={new Map(priorityEntries?.map(({ id, name }) => [id, name]))} />
+            </>
           )}
-          <QueueTaskHistory queueCode={queueCode} uuid={uuid} priorityNames={new Map(priorityEntries?.map(({ id, name }) => [id, name]))} />
         </>
       )}
-      {state.status === "ready" && task && !task.completedAt && (
+      {state.status === "ready" && task && !task.assignmentOnly && !task.completedAt && (
         <TaskTransfer uuid={uuid} pending={pending} onTransfer={(targetQueueCode, reason) => void run(
           async () => {
             await taskClient.transferTask({ uuid, targetQueueCode, expectedVersion: task.version, reason }, taskCallOptions);

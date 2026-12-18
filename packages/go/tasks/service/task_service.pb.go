@@ -1420,6 +1420,7 @@ type QueueTaskListItem struct {
 	Sla              *entity.TaskSla        `protobuf:"bytes,12,opt,name=sla,proto3" json:"sla,omitempty"`
 	AssigneeUuid     *string                `protobuf:"bytes,13,opt,name=assignee_uuid,json=assigneeUuid,proto3,oneof" json:"assignee_uuid,omitempty"`
 	AssigneeFullName string                 `protobuf:"bytes,14,opt,name=assignee_full_name,json=assigneeFullName,proto3" json:"assignee_full_name,omitempty"`
+	AssignmentOnly   bool                   `protobuf:"varint,15,opt,name=assignment_only,json=assignmentOnly,proto3" json:"assignment_only,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -1550,6 +1551,13 @@ func (x *QueueTaskListItem) GetAssigneeFullName() string {
 		return x.AssigneeFullName
 	}
 	return ""
+}
+
+func (x *QueueTaskListItem) GetAssignmentOnly() bool {
+	if x != nil {
+		return x.AssignmentOnly
+	}
+	return false
 }
 
 type ListQueueTasksResponse struct {
@@ -6096,7 +6104,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\f_priority_idB\x0f\n" +
 	"\r_direction_idB\x16\n" +
 	"\x14_assignee_departmentB\x17\n" +
-	"\x15_applicant_department\"\x8c\x04\n" +
+	"\x15_applicant_department\"\xb5\x04\n" +
 	"\x11QueueTaskListItem\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\tR\x06number\x12\x14\n" +
@@ -6116,7 +6124,8 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\fstatus_color\x18\v \x01(\tR\vstatusColor\x12'\n" +
 	"\x03sla\x18\f \x01(\v2\x15.tasks.entity.TaskSlaR\x03sla\x12(\n" +
 	"\rassignee_uuid\x18\r \x01(\tH\x00R\fassigneeUuid\x88\x01\x01\x12,\n" +
-	"\x12assignee_full_name\x18\x0e \x01(\tR\x10assigneeFullNameB\x10\n" +
+	"\x12assignee_full_name\x18\x0e \x01(\tR\x10assigneeFullName\x12'\n" +
+	"\x0fassignment_only\x18\x0f \x01(\bR\x0eassignmentOnlyB\x10\n" +
 	"\x0e_assignee_uuid\"\x92\x01\n" +
 	"\x16ListQueueTasksResponse\x126\n" +
 	"\x05tasks\x18\x01 \x03(\v2 .tasks.service.QueueTaskListItemR\x05tasks\x12@\n" +

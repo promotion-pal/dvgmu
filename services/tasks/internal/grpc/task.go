@@ -118,6 +118,11 @@ func (c *TaskController) GetQueueTask(ctx context.Context, req *connect.Request[
 	if err != nil {
 		return nil, c.rpcError(err, failureMessage)
 	}
+	task.AssignmentOnly = details.Confidential
+	task.HasAssignee = details.HasAssignee || details.AssigneeUUID != nil
+	if details.Confidential {
+		task.Sla = nil
+	}
 	return connect.NewResponse(&api.GetQueueTaskResponse{
 		Task: task, FormSchema: formSchema, AssigneeUuid: details.AssigneeUUID, RoutingOutcome: string(details.RoutingOutcome),
 		ServiceName: details.ServiceName, StatusName: details.StatusName, StatusColor: details.StatusColor, PriorityName: details.PriorityName,

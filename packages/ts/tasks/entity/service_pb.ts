@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/entity/service.proto.
  */
 export const file_tasks_entity_service: GenFile = /*@__PURE__*/
-  fileDesc("Chp0YXNrcy9lbnRpdHkvc2VydmljZS5wcm90bxIMdGFza3MuZW50aXR5ItsBCgdTZXJ2aWNlEgoKAmlkGAEgASgDEhQKDGRpcmVjdGlvbl9pZBgCIAEoAxIMCgRjb2RlGAMgASgJEgwKBG5hbWUYBCABKAkSEwoLZGVzY3JpcHRpb24YBSABKAkSEgoKc29ydF9vcmRlchgGIAEoBRITCgZhY3RpdmUYByABKAhIAIgBARIbCg5hcHBsaWNhbnRfcm9sZRgIIAEoCUgBiAEBEhkKEXJlZ2lzdHJhdGlvbl9vbmx5GAkgASgIQgkKB19hY3RpdmVCEQoPX2FwcGxpY2FudF9yb2xlQo4BChBjb20udGFza3MuZW50aXR5QgxTZXJ2aWNlUHJvdG9QAVobZmVzbXUvY29udHJhY3QvdGFza3MvZW50aXR5ogIDVEVYqgIMVGFza3MuRW50aXR5ygIMVGFza3NcRW50aXR54gIYVGFza3NcRW50aXR5XEdQQk1ldGFkYXRh6gINVGFza3M6OkVudGl0eWIGcHJvdG8z");
+  fileDesc("Chp0YXNrcy9lbnRpdHkvc2VydmljZS5wcm90bxIMdGFza3MuZW50aXR5IvEBCgdTZXJ2aWNlEgoKAmlkGAEgASgDEhQKDGRpcmVjdGlvbl9pZBgCIAEoAxIMCgRjb2RlGAMgASgJEgwKBG5hbWUYBCABKAkSEwoLZGVzY3JpcHRpb24YBSABKAkSEgoKc29ydF9vcmRlchgGIAEoBRITCgZhY3RpdmUYByABKAhIAIgBARIbCg5hcHBsaWNhbnRfcm9sZRgIIAEoCUgBiAEBEhkKEXJlZ2lzdHJhdGlvbl9vbmx5GAkgASgIEhQKDGNvbmZpZGVudGlhbBgKIAEoCEIJCgdfYWN0aXZlQhEKD19hcHBsaWNhbnRfcm9sZUKOAQoQY29tLnRhc2tzLmVudGl0eUIMU2VydmljZVByb3RvUAFaG2Zlc211L2NvbnRyYWN0L3Rhc2tzL2VudGl0eaICA1RFWKoCDFRhc2tzLkVudGl0ecoCDFRhc2tzXEVudGl0eeICGFRhc2tzXEVudGl0eVxHUEJNZXRhZGF0YeoCDVRhc2tzOjpFbnRpdHliBnByb3RvMw");
 
 /**
  * @generated from message tasks.entity.Service
@@ -64,6 +64,11 @@ export type Service = Message<"tasks.entity.Service"> & {
    * @generated from field: bool registration_only = 9;
    */
   registrationOnly: boolean;
+
+  /**
+   * @generated from field: bool confidential = 10;
+   */
+  confidential: boolean;
 };
 
 /**

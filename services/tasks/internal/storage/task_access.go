@@ -31,3 +31,17 @@ func taskAccess(db *gorm.DB, actor string) (TaskAccess, error) {
 func (s *TaskStorage) Access(ctx context.Context, actor string) (TaskAccess, error) {
 	return taskAccess(s.db.WithContext(ctx), actor)
 }
+
+const confidentialTitle = "Конфиденциальное обращение"
+
+// A queue is only a dispatch surface. Full details are served separately
+// through GetMine and GetAssigned, even for users with multiple roles.
+func dispatchable(query *gorm.DB, actor string) *gorm.DB {
+	return query.Where(`(NOT tasks.confidential OR (tasks.completed_at IS NULL AND EXISTS (
+ SELECT 1 FROM effective_direction_access d WHERE d.direction_id=tasks.direction_id
+ AND d.user_uuid=? AND d.role='assigner')))`, actor)
+}
+
+func dispatchSummary(item models.TaskListItem) models.TaskListItem {
+	return models.TaskListItem{Confidential: true, UUID: item.UUID, Number: item.Number, Title: confidentialTitle, CreatedAt: item.CreatedAt}
+}

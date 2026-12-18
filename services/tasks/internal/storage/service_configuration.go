@@ -25,8 +25,8 @@ func (c ServiceConfiguration) Version() string {
 	entry := c.Entry
 	// The independent form and routing APIs already maintain versions. Include the
 	// catalog and defaults values so edits through their APIs are detected as well.
-	data := fmt.Sprintf("%d/%d/%q/%q/%q/%d/%t/%q/%d/%d/%d/%d",
-		entry.ID, entry.DirectionID, entry.Code, entry.Name, entry.Description, entry.SortOrder, entry.Active, entry.ApplicantRole,
+	data := fmt.Sprintf("%d/%d/%q/%q/%q/%d/%t/%t/%q/%d/%d/%d/%d",
+		entry.ID, entry.DirectionID, entry.Code, entry.Name, entry.Description, entry.SortOrder, entry.Active, entry.Confidential, entry.ApplicantRole,
 		c.Form.Version, c.Routes.Version, c.Settings.InitialStatusID, c.Settings.DefaultPriorityID)
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(data)))
 }
@@ -87,8 +87,23 @@ func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Ser
 			}
 		}
 
+		// Enabling protection covers existing requests too. An old editor
+		// omitting the flag must never make them public again.
+		if current.Entry.Confidential {
+			entry.Confidential = true
+		}
+		if entry.Confidential && !current.Entry.Confidential {
+			if err := tx.Model(&models.Task{}).Where("service_id = ?", entry.ID).UpdateColumn("confidential", true).Error; err != nil {
+				return err
+			}
+			// A pending external review must no longer expose a result to a third party.
+			if err := tx.Exec(`UPDATE task_result_reviews AS r SET reviewer_uuid=t.author_id::uuid
+ FROM tasks t WHERE t.id=r.task_id AND t.service_id=?`, entry.ID).Error; err != nil {
+				return err
+			}
+		}
 		if entry != current.Entry {
-			if err := tx.Model(&entry).Select("direction_id", "code", "name", "description", "sort_order", "active", "applicant_role").
+			if err := tx.Model(&entry).Select("direction_id", "code", "name", "description", "sort_order", "active", "applicant_role", "confidential").
 				Updates(&entry).Error; err != nil {
 				return err
 			}
