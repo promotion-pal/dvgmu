@@ -363,7 +363,12 @@ func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64) (int64, error
 	if err != nil {
 		return 0, err
 	}
-	resolution := routes.Resolve(task.CertificateRoute)
+	routeKey := task.AuthorDepartmentIDAtCreation
+	// Certificate orders can specify a faculty instead of a staff department.
+	if task.CertificateRoute != "" {
+		routeKey = task.CertificateRoute
+	}
+	resolution := routes.Resolve(routeKey)
 	if resolution.Outcome == models.RouteMatched {
 		active, err := lockRouteQueues(tx, []string{resolution.QueueID})
 		if err != nil {

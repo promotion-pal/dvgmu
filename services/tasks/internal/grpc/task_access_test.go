@@ -37,11 +37,12 @@ import (
 
 type accessProfiles struct {
 	mdmconnect.UnimplementedUserServiceHandler
-	roles map[string][]mdmenum.UserRole
+	roles       map[string][]mdmenum.UserRole
+	departments map[string][]mdmenum.UserEmployeeDepartment
 }
 
 func (m accessProfiles) UserFetchByUUID(_ context.Context, req *connect.Request[mdm.UserFetchByUUIDRequest]) (*connect.Response[mdm.UserFetchByUUIDResponse], error) {
-	return connect.NewResponse(&mdm.UserFetchByUUIDResponse{User: &mdmentity.User{
+	return connect.NewResponse(&mdm.UserFetchByUUIDResponse{Departments: m.departments[req.Msg.Uuid], User: &mdmentity.User{
 		Uuid: req.Msg.Uuid, Status: mdmenum.UserStatus_USER_STATUS_ACTIVE, Roles: m.roles[req.Msg.Uuid],
 	}}), nil
 }
@@ -88,6 +89,33 @@ func taskAccessDB(t *testing.T) *gorm.DB {
 	return db
 }
 
+func testTaskAuth(t *testing.T, profiles accessProfiles) (*access.ApplicantResolver, func(http.Header, string)) {
+	t.Helper()
+	public, private, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.Handle(mdmconnect.NewUserServiceHandler(profiles))
+	mux.HandleFunc("/jwks", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprintf(w, `{"keys":[{"kty":"OKP","crv":"Ed25519","kid":"test","x":"%s"}]}`, base64.RawURLEncoding.EncodeToString(public))
+	})
+	server := httptest.NewServer(mux)
+	t.Cleanup(server.Close)
+	verifier := authsession.NewVerifier(authsession.NewJWKS(server.URL+"/jwks"), "test", "fesmu", "fesmu_at")
+	resolver := access.NewApplicantResolver(verifier, mdmconnect.NewUserServiceClient(server.Client(), server.URL), nil, slog.Default())
+	authorize := func(h http.Header, id string) {
+		token := jwt.NewWithClaims(jwt.SigningMethodEdDSA, jwt.MapClaims{"sub": id, "iss": "test", "aud": "fesmu", "exp": time.Now().Add(time.Hour).Unix()})
+		token.Header["kid"] = "test"
+		raw, err := token.SignedString(private)
+		if err != nil {
+			t.Fatal(err)
+		}
+		h.Set("Cookie", "fesmu_at="+raw)
+	}
+	return resolver, authorize
+}
+
 func TestTaskAccess(t *testing.T) {
 	db := taskAccessDB(t)
 	ctx := t.Context()
@@ -104,27 +132,10 @@ func TestTaskAccess(t *testing.T) {
 		dispatcher: {mdmenum.UserRole_USER_ROLE_STAFF},
 		admin:      {mdmenum.UserRole_USER_ROLE_ADMIN},
 	}}
-	public, private, err := ed25519.GenerateKey(rand.Reader)
-	must(err)
-	mux := http.NewServeMux()
-	mux.Handle(mdmconnect.NewUserServiceHandler(profiles))
-	mux.HandleFunc("/jwks", func(w http.ResponseWriter, _ *http.Request) {
-		fmt.Fprintf(w, `{"keys":[{"kty":"OKP","crv":"Ed25519","kid":"test","x":"%s"}]}`, base64.RawURLEncoding.EncodeToString(public))
-	})
-	server := httptest.NewServer(mux)
-	defer server.Close()
-	verifier := authsession.NewVerifier(authsession.NewJWKS(server.URL+"/jwks"), "test", "fesmu", "fesmu_at")
-	resolver := access.NewApplicantResolver(verifier, mdmconnect.NewUserServiceClient(server.Client(), server.URL), nil, slog.Default())
+	resolver, authorize := testTaskAuth(t, profiles)
 	store := storage.NewTaskStorage(db)
 	controller := NewTaskController(service.NewTaskService(store, time.UTC, nil), resolver, slog.Default())
 	queues := NewQueueController(service.NewQueueService(storage.NewQueueStorage(db)), resolver, slog.Default())
-	authorize := func(h http.Header, id string) {
-		token := jwt.NewWithClaims(jwt.SigningMethodEdDSA, jwt.MapClaims{"sub": id, "iss": "test", "aud": "fesmu", "exp": time.Now().Add(time.Hour).Unix()})
-		token.Header["kid"] = "test"
-		raw, err := token.SignedString(private)
-		must(err)
-		h.Set("Cookie", "fesmu_at="+raw)
-	}
 	dirs := []models.Direction{{Code: "a", Name: "A"}, {Code: "b", Name: "B"}}
 	must(db.Create(&dirs).Error)
 	must(db.Create(&[]models.Queue{{Code: "one", Name: "One"}, {Code: "two", Name: "Two"}}).Error)
@@ -192,7 +203,7 @@ func TestTaskAccess(t *testing.T) {
 	}
 	var task models.Task
 	must(db.Where("number = ?", "one").Take(&task).Error)
-	_, err = store.GetAssigned(ctx, executor, task.UUID)
+	_, err := store.GetAssigned(ctx, executor, task.UUID)
 	must(err)
 	_, err = store.ListClarifications(ctx, executor, task.UUID, 0, 10)
 	must(err)
