@@ -12,6 +12,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"os"
+	"slices"
 	"testing"
 	"time"
 )
@@ -207,6 +208,21 @@ func TestVisitorWorkflow(t *testing.T) {
 		}
 		if mine.StatusID != want {
 			t.Fatal(scenario, mine.StatusName, *mine.Result)
+		}
+		events, e := svc.GetHistoryMine(ctx, author, u)
+		must(e)
+		var stages []string
+		for _, event := range events {
+			if event.StageName != nil {
+				stages = append(stages, *event.StageName)
+			}
+		}
+		wantStages := []string{"Принимающая сторона"}
+		if scenario != "first refusal" {
+			wantStages = append(wantStages, "Безопасность")
+		}
+		if !slices.Equal(stages, wantStages) {
+			t.Fatalf("%s: history stages %v, want %v", scenario, stages, wantStages)
 		}
 	}
 }
