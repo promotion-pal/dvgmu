@@ -92,3 +92,94 @@ func TestTaskDepartmentRouting(t *testing.T) {
 		}
 	}
 }
+
+func TestRequiredRoute(t *testing.T) {
+	db := taskAccessDB(t)
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	dir := models.Direction{Code: "office", Name: "Приёмная"}
+	must(db.Create(&dir).Error)
+	entry := models.Service{DirectionID: dir.ID, Code: "letter", Name: "Обращение"}
+	must(db.Create(&entry).Error)
+	must(db.Exec(`INSERT INTO service_settings(service_id,initial_status_id,default_priority_id)
+ SELECT ?, s.id, p.id FROM statuses s CROSS JOIN priorities p
+ WHERE s.code='certificate-new' AND p.code='certificate-standard'`, entry.ID).Error)
+	must(db.Exec("INSERT INTO queues(code,name) VALUES ('one','One'),('two','Two'),('triage','Triage')").Error)
+	must(db.Exec("INSERT INTO review_queue_settings VALUES (1,'triage')").Error)
+	catalog := NewCatalogController(service.NewCatalogService(storage.NewServiceStorage(db), nil), slog.Default())
+	config := func() *api.GetServiceConfigurationResponse {
+		res, err := catalog.GetServiceConfiguration(ctx, connect.NewRequest(&api.GetServiceConfigurationRequest{ServiceId: entry.ID}))
+		must(err)
+		return res.Msg
+	}
+	save := func(required *bool, routes ...*api.ServiceRouteRule) {
+		c := config()
+		c.Service.RequiredRoute = required
+		_, err := catalog.SaveServiceConfiguration(ctx, connect.NewRequest(&api.SaveServiceConfigurationRequest{
+			Service: c.Service, Form: c.Form, Routes: routes, ExpectedVersion: c.Version,
+		}))
+		must(err)
+	}
+	resolver, authorize := testTaskAuth(t, accessProfiles{})
+	controller := NewTaskController(service.NewTaskService(storage.NewTaskStorage(db), time.UTC, nil), resolver, slog.Default())
+	author := uuid.NewString()
+	req := connect.NewRequest(&api.CreateTaskRequest{ServiceId: entry.ID, Title: "Letter", IdempotencyKey: uuid.NewString()})
+	authorize(req.Header(), author)
+	blocked := func() {
+		t.Helper()
+		_, err := controller.CreateTask(ctx, req)
+		if connect.CodeOf(err) != connect.CodeFailedPrecondition || err == nil {
+			t.Fatalf("expected routing failure, got %v", err)
+		}
+		var total int64
+		must(db.Model(&models.Task{}).Where("service_id=?", entry.ID).Count(&total).Error)
+		if total != 0 {
+			t.Fatal("unroutable letter persisted")
+		}
+	}
+	on, off := true, false
+	initial := config()
+	if initial.Service.GetRequiredRoute() {
+		t.Fatal("unexpected default")
+	}
+	save(&on)
+	if initial.Version == config().Version {
+		t.Fatal("version unchanged")
+	}
+	blocked()
+	save(nil) // An older editor must preserve the setting.
+	if !config().Service.GetRequiredRoute() {
+		t.Fatal("lost route policy")
+	}
+	save(&on, &api.ServiceRouteRule{QueueId: "one", Active: &off})
+	blocked()
+	one := &api.ServiceRouteRule{QueueId: "one", Active: &on}
+	save(&on, one, &api.ServiceRouteRule{QueueId: "two", Active: &on})
+	blocked()
+	save(&on, one)
+	must(db.Exec("UPDATE queues SET active=false WHERE code='one'").Error)
+	blocked()
+	must(db.Exec("UPDATE queues SET active=true WHERE code='one'").Error)
+	submit := func(want string) string {
+		res, err := controller.CreateTask(ctx, req)
+		must(err)
+		var task models.Task
+		must(db.Where("uuid=?", res.Msg.Task.Uuid).Take(&task).Error)
+		if task.QueueID == nil || *task.QueueID != want {
+			t.Fatalf("expected queue %s", want)
+		}
+		return task.UUID
+	}
+	id := submit("one")
+	save(&off)
+	if submit("one") != id {
+		t.Fatal("duplicate after retry")
+	}
+	req.Msg.IdempotencyKey = uuid.NewString()
+	submit("triage")
+}

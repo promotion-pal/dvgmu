@@ -16,6 +16,7 @@ import (
 
 var (
 	ErrApplicantRole               = errors.New("услуга недоступна для роли заявителя")
+	ErrRequiredRouteUnavailable    = errors.New("required route unavailable")
 	ErrTaskServiceUnavailable      = errors.New("service or its direction is inactive")
 	ErrTaskDefaultsMissing         = errors.New("initial status and default priority are not configured for the service")
 	ErrTaskRoomRequired            = errors.New("для этой услуги необходимо выбрать помещение")
@@ -276,7 +277,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		}
 
 		var service models.Service
-		if err := tx.Select("id", "direction_id", "active", "confidential", "applicant_role", "sla_completion_minutes", "room_mode", "auto_priority_rules").Clauses(clause.Locking{Strength: "SHARE"}).
+		if err := tx.Select("id", "direction_id", "active", "confidential", "required_route", "applicant_role", "sla_completion_minutes", "room_mode", "auto_priority_rules").Clauses(clause.Locking{Strength: "SHARE"}).
 			Take(&service, serviceID).Error; err != nil {
 			return err
 		}
@@ -358,15 +359,12 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			}
 			task.QueueID, task.StatusID, task.RoutingOutcome = &entry.QueueCode, &entry.StatusID, models.RouteMatched
 		} else {
-			routeVersion, err = routeNewTask(tx, &task, serviceID)
+			routeVersion, err = routeNewTask(tx, &task, serviceID, service.RequiredRoute || task.Confidential)
 			if err != nil {
 				return err
 			}
 		}
 
-		if task.Confidential && task.RoutingOutcome != models.RouteMatched {
-			return ErrTaskServiceUnavailable
-		}
 		var sequence int64
 		if err := tx.Raw(`
 			INSERT INTO task_number_counters (year, last_value) VALUES (?, 1)
@@ -398,7 +396,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 	return task, err
 }
 
-func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64) (int64, error) {
+func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64, required bool) (int64, error) {
 	routes, err := readServiceRoutes(tx, serviceID)
 	if err != nil {
 		return 0, err
@@ -423,6 +421,8 @@ func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64) (int64, error
 	task.RoutingOutcome = resolution.Outcome
 	if resolution.Outcome == models.RouteMatched {
 		task.QueueID = &resolution.QueueID
+	} else if required {
+		return 0, ErrRequiredRouteUnavailable
 	} else {
 		task.QueueID, err = activeReviewQueue(tx)
 	}

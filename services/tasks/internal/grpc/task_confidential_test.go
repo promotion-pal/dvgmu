@@ -68,7 +68,7 @@ func TestConfidentialDispatch(t *testing.T) {
 		submit := func() (models.Task, error) {
 			return tasks.Create(ctx, service.TaskRegistration{ServiceID: id, FormVersion: config.Form.Version, Title: "secret title", Description: "secret body", ExtraFields: files, IdempotencyKey: uuid.NewString()}, author, "")
 		}
-		if _, err := submit(); !errors.Is(err, storage.ErrTaskServiceUnavailable) {
+		if _, err := submit(); !errors.Is(err, storage.ErrRequiredRouteUnavailable) {
 			t.Fatalf("triage fallback: %v", err)
 		}
 		version := config.Version()

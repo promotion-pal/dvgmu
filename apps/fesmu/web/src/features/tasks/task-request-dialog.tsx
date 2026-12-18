@@ -515,6 +515,9 @@ function rejectedSubmission(
         message: "Ключ отправки уже использован для другой заявки. Проверьте данные и отправьте заявку снова.",
       };
     case Code.FailedPrecondition:
+      if (rawMessage === "required route unavailable") {
+        return { status: "error", message: "Заявка не отправлена. Не удалось определить получателя. Обратитесь к администратору услуги." };
+      }
       if (rawMessage === "service confidentiality changed") {
         return { status: "error", message: "Режим конфиденциальности изменился. Заявка не отправлена. Обновите страницу и проверьте условия подачи." };
       }

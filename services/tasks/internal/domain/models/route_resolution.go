@@ -16,7 +16,7 @@ type RouteResolution struct {
 }
 
 // Resolve uses the applicant's department from the server-side identity.
-// Either unresolved outcome sends the request to triage.
+// The service policy determines whether unresolved requests may go to triage.
 func (routes ServiceRoutes) Resolve(applicantDepartmentID string) RouteResolution {
 	if applicantDepartmentID != "" {
 		exact := routes.resolveTier(applicantDepartmentID)
