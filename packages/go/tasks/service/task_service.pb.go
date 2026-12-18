@@ -436,9 +436,11 @@ type CreateTaskRequest struct {
 	// Required. Reuse for retries of the same submission, scoped to the applicant.
 	IdempotencyKey string `protobuf:"bytes,6,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// Required for services that use a room.
-	RoomId        string `protobuf:"bytes,7,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	RoomId string `protobuf:"bytes,7,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Reject submission if the privacy notice shown to the applicant is stale.
+	ExpectedConfidential *bool `protobuf:"varint,8,opt,name=expected_confidential,json=expectedConfidential,proto3,oneof" json:"expected_confidential,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *CreateTaskRequest) Reset() {
@@ -518,6 +520,13 @@ func (x *CreateTaskRequest) GetRoomId() string {
 		return x.RoomId
 	}
 	return ""
+}
+
+func (x *CreateTaskRequest) GetExpectedConfidential() bool {
+	if x != nil && x.ExpectedConfidential != nil {
+		return *x.ExpectedConfidential
+	}
+	return false
 }
 
 type CreateTaskResponse struct {
@@ -1420,6 +1429,7 @@ type QueueTaskListItem struct {
 	Sla              *entity.TaskSla        `protobuf:"bytes,12,opt,name=sla,proto3" json:"sla,omitempty"`
 	AssigneeUuid     *string                `protobuf:"bytes,13,opt,name=assignee_uuid,json=assigneeUuid,proto3,oneof" json:"assignee_uuid,omitempty"`
 	AssigneeFullName string                 `protobuf:"bytes,14,opt,name=assignee_full_name,json=assigneeFullName,proto3" json:"assignee_full_name,omitempty"`
+	AssignmentOnly   bool                   `protobuf:"varint,15,opt,name=assignment_only,json=assignmentOnly,proto3" json:"assignment_only,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -1550,6 +1560,13 @@ func (x *QueueTaskListItem) GetAssigneeFullName() string {
 		return x.AssigneeFullName
 	}
 	return ""
+}
+
+func (x *QueueTaskListItem) GetAssignmentOnly() bool {
+	if x != nil {
+		return x.AssignmentOnly
+	}
+	return false
 }
 
 type ListQueueTasksResponse struct {
@@ -5989,7 +6006,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\n" +
 	"stage_code\x18\x02 \x01(\tR\tstageCode\x12\x1b\n" +
 	"\tstatus_id\x18\x03 \x01(\x03R\bstatusId\x12=\n" +
-	"\fcompleted_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"\x8b\x02\n" +
+	"\fcompleted_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"\xdf\x02\n" +
 	"\x11CreateTaskRequest\x12\x1d\n" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\x12\x14\n" +
@@ -5998,7 +6015,9 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\fform_version\x18\x04 \x01(\x03R\vformVersion\x12:\n" +
 	"\fextra_fields\x18\x05 \x01(\v2\x17.google.protobuf.StructR\vextraFields\x12'\n" +
 	"\x0fidempotency_key\x18\x06 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
-	"\aroom_id\x18\a \x01(\tR\x06roomId\"<\n" +
+	"\aroom_id\x18\a \x01(\tR\x06roomId\x128\n" +
+	"\x15expected_confidential\x18\b \x01(\bH\x00R\x14expectedConfidential\x88\x01\x01B\x18\n" +
+	"\x16_expected_confidential\"<\n" +
 	"\x12CreateTaskResponse\x12&\n" +
 	"\x04task\x18\x01 \x01(\v2\x12.tasks.entity.TaskR\x04task\"^\n" +
 	"\rMyTasksCursor\x129\n" +
@@ -6096,7 +6115,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\f_priority_idB\x0f\n" +
 	"\r_direction_idB\x16\n" +
 	"\x14_assignee_departmentB\x17\n" +
-	"\x15_applicant_department\"\x8c\x04\n" +
+	"\x15_applicant_department\"\xb5\x04\n" +
 	"\x11QueueTaskListItem\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\tR\x06number\x12\x14\n" +
@@ -6116,7 +6135,8 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\fstatus_color\x18\v \x01(\tR\vstatusColor\x12'\n" +
 	"\x03sla\x18\f \x01(\v2\x15.tasks.entity.TaskSlaR\x03sla\x12(\n" +
 	"\rassignee_uuid\x18\r \x01(\tH\x00R\fassigneeUuid\x88\x01\x01\x12,\n" +
-	"\x12assignee_full_name\x18\x0e \x01(\tR\x10assigneeFullNameB\x10\n" +
+	"\x12assignee_full_name\x18\x0e \x01(\tR\x10assigneeFullName\x12'\n" +
+	"\x0fassignment_only\x18\x0f \x01(\bR\x0eassignmentOnlyB\x10\n" +
 	"\x0e_assignee_uuid\"\x92\x01\n" +
 	"\x16ListQueueTasksResponse\x126\n" +
 	"\x05tasks\x18\x01 \x03(\v2 .tasks.service.QueueTaskListItemR\x05tasks\x12@\n" +
@@ -6813,6 +6833,7 @@ func file_tasks_service_task_service_proto_init() {
 	if File_tasks_service_task_service_proto != nil {
 		return
 	}
+	file_tasks_service_task_service_proto_msgTypes[5].OneofWrappers = []any{}
 	file_tasks_service_task_service_proto_msgTypes[8].OneofWrappers = []any{}
 	file_tasks_service_task_service_proto_msgTypes[12].OneofWrappers = []any{}
 	file_tasks_service_task_service_proto_msgTypes[14].OneofWrappers = []any{}

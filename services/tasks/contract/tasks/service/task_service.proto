@@ -88,6 +88,8 @@ message CreateTaskRequest {
   string idempotency_key = 6;
   // Required for services that use a room.
   string room_id = 7;
+  // Reject submission if the privacy notice shown to the applicant is stale.
+  optional bool expected_confidential = 8;
 }
 
 message CreateTaskResponse {
@@ -215,6 +217,7 @@ message QueueTaskListItem {
   tasks.entity.TaskSla sla = 12;
   optional string assignee_uuid = 13;
   string assignee_full_name = 14;
+  bool assignment_only = 15;
 }
 
 message ListQueueTasksResponse {

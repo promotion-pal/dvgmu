@@ -90,7 +90,7 @@ func visibleServices(ctx context.Context, db *gorm.DB, requests bool) *gorm.DB {
 	if user.ID == "" {
 		return db.Where("services.applicant_role = 'all'")
 	}
-	return db.Where(`(services.applicant_role IN ? OR EXISTS (
+	return db.Where(`(services.applicant_role IN ? OR (NOT services.confidential AND EXISTS (
  SELECT 1 FROM effective_direction_access grants WHERE grants.direction_id=services.direction_id
- AND grants.user_uuid=? AND grants.role='registrar'))`, user.ServiceRoles(), user.ID)
+ AND grants.user_uuid=? AND grants.role='registrar')))`, user.ServiceRoles(), user.ID)
 }

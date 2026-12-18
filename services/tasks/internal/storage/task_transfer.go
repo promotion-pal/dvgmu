@@ -97,7 +97,7 @@ func transferableTask(tx *gorm.DB, taskUUID, actorID string, lock bool) (models.
 	if err != nil {
 		return task, err
 	}
-	if task.ServiceID == nil || task.CompletedAt != nil {
+	if task.Confidential || task.ServiceID == nil || task.CompletedAt != nil {
 		return task, ErrTaskTransferUnavailable
 	}
 	var allowed bool

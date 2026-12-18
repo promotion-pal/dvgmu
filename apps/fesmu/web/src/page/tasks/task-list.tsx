@@ -8,7 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { TaskTime } from "./task-time";
 import { formatResponseTime, slaStateLabel } from "./task-sla";
 
-type TaskSummary = Pick<MyTaskListItem, "uuid" | "number" | "title" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "createdAt" | "sla"> & { assigneeUuid?: string; assigneeFullName?: string };
+type TaskSummary = Pick<MyTaskListItem, "uuid" | "number" | "title" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "createdAt" | "sla"> & { assignmentOnly?: boolean; assigneeUuid?: string; assigneeFullName?: string };
 
 type ListState<Cursor> = {
   status: "loading" | "ready" | "error" | "denied";
@@ -95,9 +95,13 @@ export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, on
               <p className="wrap-anywhere text-sm text-muted-foreground">{task.serviceName}</p>
             </div>
             <div className="grid content-start gap-1 text-sm">
-              <div><StatusBadge name={task.statusName} color={task.statusColor} /></div>
-              <p className="wrap-anywhere text-muted-foreground">Приоритет · {task.priorityName}</p>
-              {showAssignee && <p className="wrap-anywhere text-muted-foreground">Исполнитель · {task.assigneeFullName || (task.assigneeUuid ? "Имя недоступно" : "Не назначен")}</p>}
+              {!task.assignmentOnly && (
+                <>
+                  <div><StatusBadge name={task.statusName} color={task.statusColor} /></div>
+                  <p className="wrap-anywhere text-muted-foreground">Приоритет · {task.priorityName}</p>
+                  {showAssignee && <p className="wrap-anywhere text-muted-foreground">Исполнитель · {task.assigneeFullName || (task.assigneeUuid ? "Имя недоступно" : "Не назначен")}</p>}
+                </>
+              )}
               <p className="text-muted-foreground">Подана <TaskTime value={task.createdAt} /></p>
               {task.sla && (
                 <>

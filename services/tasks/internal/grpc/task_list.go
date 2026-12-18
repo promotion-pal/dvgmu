@@ -165,11 +165,15 @@ func (c *TaskController) ListQueueTasks(ctx context.Context, req *connect.Reques
 
 	for _, item := range tasks {
 		message := &api.QueueTaskListItem{
-			Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
+			AssignmentOnly: item.Confidential,
+			Uuid:           item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
 			ServiceId: item.ServiceID, ServiceName: item.ServiceName,
 			StatusId: item.StatusID, StatusName: item.StatusName, StatusColor: item.StatusColor,
 			Sla:        taskSLA(item.CertificateReadyAt, item.SLADueAt, item.ResultSubmittedAt, item.CompletedAt, item.FirstResponseAt, item.CreatedAt, now),
 			PriorityId: item.PriorityID, PriorityName: item.PriorityName, AssigneeUuid: item.AssigneeUUID,
+		}
+		if item.Confidential {
+			message.Sla = nil
 		}
 		if item.AssigneeUUID != nil {
 			message.AssigneeFullName = names[*item.AssigneeUUID]

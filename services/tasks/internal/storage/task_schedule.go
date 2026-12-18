@@ -20,7 +20,7 @@ var (
 func (s *TaskStorage) UpdateSchedule(ctx context.Context, actor, uuid string, version int64, priorityID *int64, dueAt *time.Time) (models.Task, error) {
 	var task models.Task
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("uuid = ?", uuid).Clauses(clause.Locking{Strength: "UPDATE"}).Take(&task).Error; err != nil {
+		if err := tx.Where("uuid = ? AND NOT confidential", uuid).Clauses(clause.Locking{Strength: "UPDATE"}).Take(&task).Error; err != nil {
 			return err
 		}
 		if task.QueueID == nil || task.DirectionID == nil {

@@ -27,6 +27,12 @@ func (s *TaskStorage) ListAssignmentRoster(ctx context.Context, taskUUID, actorI
 			return err
 		}
 		query := tx.Table("effective_direction_access").Where("direction_id = ? AND role = ?", *task.DirectionID, models.DirectionExecutor)
+		if task.Confidential {
+			query = query.Where("user_uuid <> ?", actorID)
+			if task.AssigneeUUID != nil {
+				query = query.Where("user_uuid <> ?", *task.AssigneeUUID)
+			}
+		}
 		if after != "" {
 			query = query.Where("user_uuid > ?", after)
 		}
@@ -44,6 +50,9 @@ func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID 
 		}
 		if current.Version != expectedVersion {
 			return ErrTaskVersionConflict
+		}
+		if current.Confidential && actorID == assigneeID {
+			return ErrAssigneeIneligible
 		}
 		if current.CompletedAt != nil {
 			return ErrTaskReassignmentUnavailable
@@ -98,7 +107,7 @@ func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID 
 
 func assignmentTask(tx *gorm.DB, taskUUID, actorID string, lock bool) (models.Task, error) {
 	var task models.Task
-	query := tx.Select("id", "service_id", "direction_id", "assignee_uuid", "version", "queue_id", "completed_at").
+	query := tx.Select("id", "confidential", "service_id", "direction_id", "assignee_uuid", "version", "queue_id", "completed_at").
 		Where("uuid = ? AND direction_id IS NOT NULL", taskUUID)
 	if lock {
 		query = query.Clauses(clause.Locking{Strength: "UPDATE"})

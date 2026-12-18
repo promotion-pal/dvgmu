@@ -20,6 +20,7 @@ var (
 	ErrTaskDefaultsMissing         = errors.New("initial status and default priority are not configured for the service")
 	ErrTaskRoomRequired            = errors.New("для этой услуги необходимо выбрать помещение")
 	ErrTaskRoomNotAllowed          = errors.New("услуга недоступна в выбранном помещении")
+	ErrConfidentialityChanged      = errors.New("service confidentiality changed")
 	ErrTaskFormChanged             = errors.New("service form version changed")
 	ErrTaskRegistrationKeyConflict = errors.New("idempotency key was already used with different task data")
 	ErrQueueViewAccessDenied       = errors.New("queue view access required")
@@ -33,7 +34,7 @@ func NewTaskStorage(db *gorm.DB) *TaskStorage {
 	return &TaskStorage{db: db}
 }
 
-const taskSummaryColumns = `tasks.uuid, tasks.number, tasks.title, tasks.created_at, tasks.sla_due_at, tasks.certificate_ready_at, tasks.result_submitted_at, tasks.first_response_at, tasks.completed_at, tasks.assignee_uuid,
+const taskSummaryColumns = `tasks.confidential, tasks.uuid, tasks.number, tasks.title, tasks.created_at, tasks.sla_due_at, tasks.certificate_ready_at, tasks.result_submitted_at, tasks.first_response_at, tasks.completed_at, tasks.assignee_uuid,
 	COALESCE(tasks.service_id, 0) AS service_id, COALESCE(services.name, '') AS service_name,
 	COALESCE(tasks.status_id, 0) AS status_id, COALESCE(statuses.name, '') AS status_name, COALESCE(statuses.color, '') AS status_color,
 	COALESCE(tasks.priority_id, 0) AS priority_id, COALESCE(priorities.name, '') AS priority_name`
@@ -87,7 +88,9 @@ func (s *TaskStorage) GetMine(ctx context.Context, authorID, taskUUID string) (m
 func (s *TaskStorage) GetInQueue(ctx context.Context, viewerID, queueCode, taskUUID string) (models.TaskDetails, error) {
 	var task models.TaskDetails
 	err := s.withQueueView(ctx, viewerID, queueCode, func(query *gorm.DB) error {
-		return taskDetailsQuery(query, taskUUID).Select(taskDetailsColumns+`,
+		// Never fetch confidential bodies or attachments into the queue handler.
+		normal := query.Session(&gorm.Session{}).Where("NOT tasks.confidential")
+		err := taskDetailsQuery(normal, taskUUID).Select(taskDetailsColumns+`,
 			tasks.completed_at IS NULL AND EXISTS (
 				SELECT 1 FROM effective_direction_access grants
 				WHERE grants.direction_id = tasks.direction_id AND grants.user_uuid = ? AND grants.role = ?
@@ -97,6 +100,19 @@ func (s *TaskStorage) GetInQueue(ctx context.Context, viewerID, queueCode, taskU
 				WHERE grants.direction_id = tasks.direction_id AND grants.user_uuid = ? AND grants.role = ?
 			) AS can_update_deadline`, viewerID, models.DirectionPriorityEditor, viewerID, models.DirectionDeadlineEditor).
 			Take(&task).Error
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		var stub models.Task
+		if err := dispatchable(query, viewerID).Where("tasks.confidential AND tasks.uuid = ?", taskUUID).
+			Select("uuid", "number", "created_at", "version", "assignee_uuid").Take(&stub).Error; err != nil {
+			return err
+		}
+		task = models.TaskDetails{
+			TaskListItem: dispatchSummary(models.TaskListItem{UUID: stub.UUID, Number: stub.Number, CreatedAt: stub.CreatedAt}),
+			HasAssignee:  stub.AssigneeUUID != nil, Version: stub.Version, UpdatedAt: stub.CreatedAt, ExtraFields: "{}",
+		}
+		return nil
 	})
 	return task, err
 }
@@ -175,7 +191,16 @@ func (s *TaskStorage) ListQueue(ctx context.Context, viewerID, queueCode string,
 		case models.QueueTaskOverdue:
 			query = query.Where("CASE WHEN tasks.certificate_ready_at IS NULL THEN tasks.sla_due_at <= statement_timestamp() ELSE tasks.sla_due_at < tasks.certificate_ready_at END")
 		}
-		tasks, err = listTasks(query, filter, after, limit)
+		if filter.ApplicantDepartmentID != nil || filter.AssigneeIDs != nil || filter.PriorityID != nil ||
+			filter.DirectionID != nil || filter.ServiceID != nil || filter.StatusID != nil || filter.QueueScope == models.QueueTaskOverdue {
+			query = query.Where("NOT tasks.confidential")
+		}
+		tasks, err = listTasks(dispatchable(query, viewerID), filter, after, limit)
+		for i, item := range tasks {
+			if item.Confidential {
+				tasks[i] = dispatchSummary(item)
+			}
+		}
 		return err
 	})
 	return tasks, err
@@ -217,7 +242,7 @@ func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskL
 	if filter.CreatedBefore != nil {
 		query = query.Where("tasks.created_at < ?", *filter.CreatedBefore)
 	}
-	const priorityOrder = "COALESCE(priorities.sort_order::bigint, -2147483649)"
+	const priorityOrder = "CASE WHEN tasks.confidential THEN 0 ELSE COALESCE(priorities.sort_order::bigint, -2147483649) END"
 	if filter.PriorityFirst {
 		query = query.Select(taskSummaryColumns + ", " + priorityOrder + " AS priority_order").
 			Order(priorityOrder + " DESC")
@@ -251,7 +276,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		}
 
 		var service models.Service
-		if err := tx.Select("id", "direction_id", "active", "applicant_role", "sla_completion_minutes", "room_mode", "auto_priority_rules").Clauses(clause.Locking{Strength: "SHARE"}).
+		if err := tx.Select("id", "direction_id", "active", "confidential", "applicant_role", "sla_completion_minutes", "room_mode", "auto_priority_rules").Clauses(clause.Locking{Strength: "SHARE"}).
 			Take(&service, serviceID).Error; err != nil {
 			return err
 		}
@@ -264,6 +289,9 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			return ErrTaskServiceUnavailable
 		}
 
+		if task.ExpectedConfidential != nil && *task.ExpectedConfidential != service.Confidential {
+			return ErrConfidentialityChanged
+		}
 		if !access.CurrentApplicant(ctx).CanApply(service.ApplicantRole) {
 			return ErrApplicantRole
 		}
@@ -300,6 +328,10 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			}
 		}
 
+		task.Confidential = service.Confidential
+		if task.Confidential {
+			task.Title = confidentialTitle
+		}
 		task.ServiceID = &serviceID
 		task.DirectionID = &service.DirectionID
 		task.StatusID = &settings.InitialStatusID
@@ -332,6 +364,9 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			}
 		}
 
+		if task.Confidential && task.RoutingOutcome != models.RouteMatched {
+			return ErrTaskServiceUnavailable
+		}
 		var sequence int64
 		if err := tx.Raw(`
 			INSERT INTO task_number_counters (year, last_value) VALUES (?, 1)

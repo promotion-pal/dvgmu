@@ -27,6 +27,8 @@ message Task {
   string room_id = 18;
   string room_name = 19;
   string room_location = 20;
+  bool assignment_only = 21;
+  bool has_assignee = 22;
 }
 
 enum TaskSlaState {
