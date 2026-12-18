@@ -38,7 +38,7 @@ func New(cfg config.Config, log *slog.Logger) (*App, error) {
 				return nil, fmt.Errorf("production AD FS WS-Trust endpoint must be a valid HTTPS URL")
 			}
 		}
-		client, err := adfs.NewClient(cfg.ADFSWSTrustURL, cfg.ADFSRelyingParty, cfg.ADFSTimeout)
+		client, err := adfs.NewClientWithCA(cfg.ADFSWSTrustURL, cfg.ADFSRelyingParty, cfg.ADFSTimeout, cfg.ADFSCACertFile)
 		if err != nil {
 			return nil, fmt.Errorf("configure AD FS authenticator: %w", err)
 		}

@@ -2,10 +2,12 @@ package adfs
 
 import (
 	"context"
+	"encoding/pem"
 	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -59,5 +61,25 @@ func TestMockRequiresConfiguredPassword(t *testing.T) {
 	}
 	if err := mock.Authenticate(context.Background(), "staff@fesmu.ru", "wrong"); !errors.Is(err, ErrInvalidCredentials) {
 		t.Fatalf("invalid credentials error = %v", err)
+	}
+}
+
+func TestClientAuthenticateWithAdditionalTrustedCA(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`<s:Envelope xmlns:s="urn:soap"><s:Body><Assertion xmlns="urn:saml"/></s:Body></s:Envelope>`))
+	}))
+	defer server.Close()
+
+	caFile := t.TempDir() + "/adfs-ca.pem"
+	certificatePEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw})
+	if err := os.WriteFile(caFile, certificatePEM, 0600); err != nil {
+		t.Fatal(err)
+	}
+	client, err := NewClientWithCA(server.URL, "urn:fesmu:staff", time.Second, caFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Authenticate(context.Background(), "staff@fesmu.ru", "domain-password"); err != nil {
+		t.Fatalf("Authenticate with trusted CA: %v", err)
 	}
 }

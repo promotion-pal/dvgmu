@@ -18,6 +18,7 @@ type Config struct {
 	ADFSMode         string
 	ADFSWSTrustURL   string
 	ADFSRelyingParty string
+	ADFSCACertFile   string
 	ADFSTimeout      time.Duration
 	ADFSMockPassword string
 	Database         Database
@@ -46,6 +47,7 @@ func Load() Config {
 		ADFSMode:         env("AUTH_ADFS_MODE", "ws-trust"),
 		ADFSWSTrustURL:   os.Getenv("AUTH_ADFS_WSTRUST_URL"),
 		ADFSRelyingParty: os.Getenv("AUTH_ADFS_RELYING_PARTY_ID"),
+		ADFSCACertFile:   os.Getenv("AUTH_ADFS_CA_FILE"),
 		ADFSTimeout:      envDuration("AUTH_ADFS_TIMEOUT", 10*time.Second),
 		ADFSMockPassword: os.Getenv("AUTH_ADFS_MOCK_PASSWORD"),
 		Database: Database{

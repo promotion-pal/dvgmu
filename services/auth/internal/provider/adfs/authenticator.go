@@ -4,12 +4,15 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/hex"
 	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 )
@@ -27,13 +30,40 @@ type Client struct {
 }
 
 func NewClient(url, relyingPartyID string, timeout time.Duration) (*Client, error) {
+	return NewClientWithCA(url, relyingPartyID, timeout, "")
+}
+
+func NewClientWithCA(url, relyingPartyID string, timeout time.Duration, caCertFile string) (*Client, error) {
 	if strings.TrimSpace(url) == "" || strings.TrimSpace(relyingPartyID) == "" {
 		return nil, errors.New("AD FS WS-Trust URL and relying party ID are required")
 	}
 	if timeout <= 0 {
 		timeout = 10 * time.Second
 	}
-	return &Client{url: url, relyingPartyID: relyingPartyID, http: &http.Client{Timeout: timeout}}, nil
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	if strings.TrimSpace(caCertFile) != "" {
+		caCert, err := os.ReadFile(caCertFile)
+		if err != nil {
+			return nil, fmt.Errorf("read AD FS CA certificate: %w", err)
+		}
+		roots, err := x509.SystemCertPool()
+		if err != nil {
+			return nil, fmt.Errorf("load system certificate pool: %w", err)
+		}
+		if roots == nil {
+			roots = x509.NewCertPool()
+		}
+		if !roots.AppendCertsFromPEM(caCert) {
+			return nil, errors.New("AD FS CA certificate file contains no valid PEM certificates")
+		}
+		tlsConfig := &tls.Config{RootCAs: roots}
+		if transport.TLSClientConfig != nil {
+			tlsConfig = transport.TLSClientConfig.Clone()
+			tlsConfig.RootCAs = roots
+		}
+		transport.TLSClientConfig = tlsConfig
+	}
+	return &Client{url: url, relyingPartyID: relyingPartyID, http: &http.Client{Timeout: timeout, Transport: transport}}, nil
 }
 
 func (c *Client) Authenticate(ctx context.Context, login, password string) error {
