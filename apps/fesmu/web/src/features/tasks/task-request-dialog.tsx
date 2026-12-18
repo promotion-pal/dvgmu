@@ -1,5 +1,5 @@
 import { create, type JsonObject } from "@bufbuild/protobuf";
-import { timestampFromDate } from "@bufbuild/protobuf/wkt";
+import { timestampDate, timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
 import { FormFieldType, type FormField } from "@fesmu/contract/tasks/entity/service_form_pb";
@@ -24,6 +24,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { getTaskServiceForm, taskCallOptions, taskClient } from "./api";
 import type { TaskSubmission } from "./pending-task-submission";
 import { maxTaskAttachmentBytes, readAttachment } from "./task-attachments";
+import { useTaskRecipient } from "./use-task-recipient";
 import { TaskIntakeFields } from "./task-intake-fields";
 import { TaskRequestField } from "./task-request-fields";
 
@@ -32,7 +33,7 @@ type SubmissionState =
   | { status: "idle" | "sending" | "stale" | "signedOut" }
   | { status: "error"; message: string; fieldName?: string }
   | { status: "retry"; message: string }
-  | { status: "success"; number: string; uuid: string; delegated: boolean };
+  | { status: "success"; number: string; uuid: string; delegated: boolean; statusName: string; date?: string };
 type ServiceForm = Awaited<ReturnType<typeof getTaskServiceForm>>;
 type FormState =
   | { status: "loading" | "error"; current?: ServiceForm }
@@ -69,6 +70,8 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [restored] = useState(() => service.confidential ? undefined : getPendingRequest(serviceId));
   const [delegated, setDelegated] = useState(service.registrationOnly || Boolean(restored?.intake));
+  const [applicant, setApplicant] = useState(restored?.intake?.applicantUuid ?? "");
+  const { recipient, waitingForApplicant, refreshRecipient } = useTaskRecipient(serviceId, delegated, applicant);
   const { access: intakeAccess, retry: retryIntake } = useTaskIntakeAccess(serviceId);
   const [submission, setSubmission] = useState<SubmissionState>(() =>
     restored
@@ -132,7 +135,7 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
     // Apply the timeout locally so the portal call needs no Connect-Timeout-Ms header.
     const signal = AbortSignal.timeout(30000);
     try {
-      const { task } = input.intake
+      const { task, statusName } = input.intake
         ? await taskClient.registerTaskForApplicant({ task: input.task, ...input.intake }, { signal })
         : await taskClient.createTask(input.task, { signal });
       if (task?.number) {
@@ -140,9 +143,13 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
         forgetRequest(input);
       }
       setSubmission(task?.number
-        ? { status: "success", number: task.number, uuid: task.uuid, delegated: Boolean(input.intake) }
+        ? {
+            status: "success", number: task.number, uuid: task.uuid, delegated: Boolean(input.intake),
+            statusName, date: task.createdAt ? timestampDate(task.createdAt).toLocaleString("ru-RU") : undefined,
+          }
         : { status: "retry", message: "Не удалось получить номер заявки. Повторите отправку." });
     } catch (error) {
+      if (ConnectError.from(error).rawMessage === "task recipient changed") refreshRecipient();
       const result = rejectedSubmission(error, fields, signal.aborted, Boolean(input.intake));
       if (result.status === "stale" || result.status === "error") {
         forgetRequest(input);
@@ -160,7 +167,7 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canSubmit || form.status !== "ready" || inFlight.current) return;
+    if (!canSubmit || recipient?.status !== "ready" || form.status !== "ready" || inFlight.current) return;
 
     const element = event.currentTarget;
     const data = new FormData(element);
@@ -171,6 +178,11 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
         fieldName: "title",
         message: "Укажите заголовок от 1 до 150 символов.",
       });
+      return;
+    }
+    const description = String(data.get("description") ?? "").trim();
+    if (service.descriptionRequired && !description) {
+      setSubmission({ status: "error", fieldName: "description", message: "Заполните описание заявки." });
       return;
     }
     let intake: TaskSubmission["intake"];
@@ -204,7 +216,8 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
         serviceId,
         roomId: room?.id ?? "",
         title,
-        description: String(data.get("description") ?? "").trim(),
+        description,
+        expectedQueueCode: recipient.code,
         formVersion: version,
         expectedConfidential: service.confidential ?? false,
         extraFields: extra.values,
@@ -231,7 +244,11 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
 
       {submission.status === "success" ? (
         <>
-          <p role="status">Номер заявки <strong>{submission.number}</strong></p>
+          <div role="status" className="grid gap-1">
+            <p>Номер заявки <strong>{submission.number}</strong></p>
+            {submission.date && <p>Дата регистрации · {submission.date}</p>}
+            {submission.statusName && <p>Статус · {submission.statusName}</p>}
+          </div>
           <DialogFooter>
             {submission.uuid && !submission.delegated && (
               <Button variant="outline" asChild>
@@ -265,7 +282,8 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
               {delegated && intakeAccess === "allowed" && (
                 <TaskIntakeFields
                   serviceId={serviceId}
-                  initialApplicantUuid={restored?.intake?.applicantUuid}
+                  selected={applicant}
+                  setSelected={setApplicant}
                   initialChannel={restored?.intake?.channel}
                   initialReceivedAt={restored?.intake?.receivedAt}
                 />
@@ -275,6 +293,20 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
                   Не удалось проверить доступ регистратора.{" "}
                   <button type="button" className="text-primary underline" onClick={retryIntake}>Повторить</button>
                 </p>
+              )}
+              {!waitingForApplicant && (
+                <div className="text-sm" aria-live="polite">
+                  {!recipient && "Проверяем получателя…"}
+                  {recipient?.status === "ready" && (
+                    <p>Получатель · <strong>{recipient.name || "Пока не назначен"}</strong></p>
+                  )}
+                  {recipient?.status === "error" && (
+                    <p role="alert" className="text-destructive">
+                      {recipient.message}{" "}
+                      <button type="button" className="underline" onClick={refreshRecipient}>Проверить ещё раз</button>
+                    </p>
+                  )}
+                </div>
               )}
               {service.confidential && (
                 <p className="rounded-md bg-muted p-3 text-sm">
@@ -299,8 +331,12 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
                 )}
               </div>
               <label className="grid gap-1.5 font-medium">
-                Описание
-                <Textarea name="description" rows={3} defaultValue={restored?.task.description} />
+                {service.descriptionRequired ? "Описание *" : "Описание"}
+                <Textarea name="description" rows={3} required={service.descriptionRequired}
+                  aria-invalid={fieldError?.fieldName === "description" || undefined} defaultValue={restored?.task.description} />
+                {fieldError?.fieldName === "description" && (
+                  <span role="alert" className="text-sm text-destructive">{fieldError.message}</span>
+                )}
               </label>
               <div key={String(form.current.version)} className="contents">
                 {fields.map((field) => {
@@ -357,7 +393,7 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
             )}
             {((form.status === "ready" && (submission.status === "idle" || submission.status === "error")) ||
               sending) && (
-              <Button type="submit" disabled={!canSubmit}>
+              <Button type="submit" disabled={!canSubmit || recipient?.status !== "ready"}>
                 {sending ? "Отправляем…" : "Отправить заявку"}
               </Button>
             )}
@@ -515,6 +551,15 @@ function rejectedSubmission(
         message: "Ключ отправки уже использован для другой заявки. Проверьте данные и отправьте заявку снова.",
       };
     case Code.FailedPrecondition:
+      if (rawMessage === "task description required") {
+        return { status: "error", fieldName: "description", message: "Заполните описание заявки." };
+      }
+      if (rawMessage === "task recipient changed") {
+        return { status: "error", message: "Получатель изменился. Проверьте его и отправьте заявку ещё раз." };
+      }
+      if (rawMessage === "required route unavailable") {
+        return { status: "error", message: "Заявка не отправлена. Не удалось определить получателя. Обратитесь к администратору услуги." };
+      }
       if (rawMessage === "service confidentiality changed") {
         return { status: "error", message: "Режим конфиденциальности изменился. Заявка не отправлена. Обновите страницу и проверьте условия подачи." };
       }

@@ -344,7 +344,13 @@ export function ServiceRouteFields({
   routes,
   queues,
   onChange,
+  confidential,
+  requiredRoute,
+  onRequiredRouteChange,
 }: {
+  confidential: boolean;
+  requiredRoute: boolean;
+  onRequiredRouteChange: (value: boolean) => void;
   routes: RouteDraft[];
   queues: Queue[];
   onChange: (routes: RouteDraft[]) => void;
@@ -358,9 +364,18 @@ export function ServiceRouteFields({
       <h2 id="task-service-routing" className="text-lg font-semibold">
         Маршрутизация
       </h2>
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <Switch checked={confidential || requiredRoute} disabled={confidential} onCheckedChange={onRequiredRouteChange} />
+        Обязательный маршрут
+      </label>
       <p className="text-sm text-muted-foreground">
-        Оставьте ID подразделения пустым для маршрута по умолчанию. Если подходящей очереди нет или
-        их несколько, используется настроенная очередь разбора.
+        {confidential && "Для конфиденциальных обращений маршрут всегда обязателен. "}
+        {confidential || requiredRoute
+          ? "Если не удастся определить одну активную очередь, заявка не будет зарегистрирована."
+          : "Если получатель не определён, заявка поступит в очередь разбора, если она настроена."}
+      </p>
+      <p className="text-sm text-muted-foreground">
+        Оставьте ID подразделения пустым для маршрута по умолчанию.
         Для ручной передачи доступны только другие активные очереди из включённых маршрутов услуги.
       </p>
       {routes.map((route, index) => {

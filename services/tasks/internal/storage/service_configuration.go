@@ -25,8 +25,8 @@ func (c ServiceConfiguration) Version() string {
 	entry := c.Entry
 	// The independent form and routing APIs already maintain versions. Include the
 	// catalog and defaults values so edits through their APIs are detected as well.
-	data := fmt.Sprintf("%d/%d/%q/%q/%q/%d/%t/%t/%q/%d/%d/%d/%d",
-		entry.ID, entry.DirectionID, entry.Code, entry.Name, entry.Description, entry.SortOrder, entry.Active, entry.Confidential, entry.ApplicantRole,
+	data := fmt.Sprintf("%d/%d/%q/%q/%q/%d/%t/%t/%t/%t/%q/%d/%d/%d/%d",
+		entry.ID, entry.DirectionID, entry.Code, entry.Name, entry.Description, entry.SortOrder, entry.Active, entry.Confidential, entry.RequiredRoute, entry.DescriptionRequired, entry.ApplicantRole,
 		c.Form.Version, c.Routes.Version, c.Settings.InitialStatusID, c.Settings.DefaultPriorityID)
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(data)))
 }
@@ -89,7 +89,7 @@ func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Ser
 
 		// Existing tasks retain the access mode captured on submission.
 		if entry != current.Entry {
-			if err := tx.Model(&entry).Select("direction_id", "code", "name", "description", "sort_order", "active", "applicant_role", "confidential").
+			if err := tx.Model(&entry).Select("direction_id", "code", "name", "description", "sort_order", "active", "applicant_role", "confidential", "required_route", "description_required").
 				Updates(&entry).Error; err != nil {
 				return err
 			}

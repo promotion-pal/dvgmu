@@ -15,4 +15,6 @@ message Service {
   // Set by ListRequestServices for registrars without self-service access.
   bool registration_only = 9;
   optional bool confidential = 10;
+  optional bool required_route = 11;
+  optional bool description_required = 12;
 }

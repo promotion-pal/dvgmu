@@ -33,10 +33,12 @@ type Service struct {
 	// Self-service submission scope: all, student, staff or teacher.
 	ApplicantRole *string `protobuf:"bytes,8,opt,name=applicant_role,json=applicantRole,proto3,oneof" json:"applicant_role,omitempty"`
 	// Set by ListRequestServices for registrars without self-service access.
-	RegistrationOnly bool  `protobuf:"varint,9,opt,name=registration_only,json=registrationOnly,proto3" json:"registration_only,omitempty"`
-	Confidential     *bool `protobuf:"varint,10,opt,name=confidential,proto3,oneof" json:"confidential,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	RegistrationOnly    bool  `protobuf:"varint,9,opt,name=registration_only,json=registrationOnly,proto3" json:"registration_only,omitempty"`
+	Confidential        *bool `protobuf:"varint,10,opt,name=confidential,proto3,oneof" json:"confidential,omitempty"`
+	RequiredRoute       *bool `protobuf:"varint,11,opt,name=required_route,json=requiredRoute,proto3,oneof" json:"required_route,omitempty"`
+	DescriptionRequired *bool `protobuf:"varint,12,opt,name=description_required,json=descriptionRequired,proto3,oneof" json:"description_required,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *Service) Reset() {
@@ -139,11 +141,25 @@ func (x *Service) GetConfidential() bool {
 	return false
 }
 
+func (x *Service) GetRequiredRoute() bool {
+	if x != nil && x.RequiredRoute != nil {
+		return *x.RequiredRoute
+	}
+	return false
+}
+
+func (x *Service) GetDescriptionRequired() bool {
+	if x != nil && x.DescriptionRequired != nil {
+		return *x.DescriptionRequired
+	}
+	return false
+}
+
 var File_tasks_entity_service_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1atasks/entity/service.proto\x12\ftasks.entity\"\xf3\x02\n" +
+	"\x1atasks/entity/service.proto\x12\ftasks.entity\"\x83\x04\n" +
 	"\aService\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12!\n" +
 	"\fdirection_id\x18\x02 \x01(\x03R\vdirectionId\x12\x12\n" +
@@ -156,10 +172,14 @@ const file_tasks_entity_service_proto_rawDesc = "" +
 	"\x0eapplicant_role\x18\b \x01(\tH\x01R\rapplicantRole\x88\x01\x01\x12+\n" +
 	"\x11registration_only\x18\t \x01(\bR\x10registrationOnly\x12'\n" +
 	"\fconfidential\x18\n" +
-	" \x01(\bH\x02R\fconfidential\x88\x01\x01B\t\n" +
+	" \x01(\bH\x02R\fconfidential\x88\x01\x01\x12*\n" +
+	"\x0erequired_route\x18\v \x01(\bH\x03R\rrequiredRoute\x88\x01\x01\x126\n" +
+	"\x14description_required\x18\f \x01(\bH\x04R\x13descriptionRequired\x88\x01\x01B\t\n" +
 	"\a_activeB\x11\n" +
 	"\x0f_applicant_roleB\x0f\n" +
-	"\r_confidentialB\x8e\x01\n" +
+	"\r_confidentialB\x11\n" +
+	"\x0f_required_routeB\x17\n" +
+	"\x15_description_requiredB\x8e\x01\n" +
 	"\x10com.tasks.entityB\fServiceProtoP\x01Z\x1bfesmu/contract/tasks/entity\xa2\x02\x03TEX\xaa\x02\fTasks.Entity\xca\x02\fTasks\\Entity\xe2\x02\x18Tasks\\Entity\\GPBMetadata\xea\x02\rTasks::Entityb\x06proto3"
 
 var (

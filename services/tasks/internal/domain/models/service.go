@@ -9,7 +9,9 @@ const (
 )
 
 type Service struct {
+	DescriptionRequired  bool
 	Confidential         bool
+	RequiredRoute        bool
 	ApplicantRole        string          `gorm:"not null;default:all"`
 	AutoPriorityRules    string          `gorm:"type:jsonb;not null;default:'{}'"`
 	RoomMode             ServiceRoomMode `gorm:"type:text;not null;default:none;check:services_room_mode_check,room_mode IN ('none','any','selected')"`

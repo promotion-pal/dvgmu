@@ -16,6 +16,9 @@ import (
 
 var (
 	ErrApplicantRole               = errors.New("услуга недоступна для роли заявителя")
+	ErrRecipientChanged            = errors.New("task recipient changed")
+	ErrDescriptionRequired         = errors.New("task description required")
+	ErrRequiredRouteUnavailable    = errors.New("required route unavailable")
 	ErrTaskServiceUnavailable      = errors.New("service or its direction is inactive")
 	ErrTaskDefaultsMissing         = errors.New("initial status and default priority are not configured for the service")
 	ErrTaskRoomRequired            = errors.New("для этой услуги необходимо выбрать помещение")
@@ -272,11 +275,11 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		}
 		if existing != nil {
 			task = *existing
-			return nil
+			return registrationStatus(tx, &task)
 		}
 
 		var service models.Service
-		if err := tx.Select("id", "direction_id", "active", "confidential", "applicant_role", "sla_completion_minutes", "room_mode", "auto_priority_rules").Clauses(clause.Locking{Strength: "SHARE"}).
+		if err := tx.Select("id", "direction_id", "active", "confidential", "required_route", "description_required", "applicant_role", "sla_completion_minutes", "room_mode", "auto_priority_rules").Clauses(clause.Locking{Strength: "SHARE"}).
 			Take(&service, serviceID).Error; err != nil {
 			return err
 		}
@@ -291,6 +294,9 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 
 		if task.ExpectedConfidential != nil && *task.ExpectedConfidential != service.Confidential {
 			return ErrConfidentialityChanged
+		}
+		if service.DescriptionRequired && task.Description == "" {
+			return ErrDescriptionRequired
 		}
 		if !access.CurrentApplicant(ctx).CanApply(service.ApplicantRole) {
 			return ErrApplicantRole
@@ -358,14 +364,20 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			}
 			task.QueueID, task.StatusID, task.RoutingOutcome = &entry.QueueCode, &entry.StatusID, models.RouteMatched
 		} else {
-			routeVersion, err = routeNewTask(tx, &task, serviceID)
+			routeVersion, err = routeNewTask(tx, &task, serviceID, service.RequiredRoute || task.Confidential)
 			if err != nil {
 				return err
 			}
 		}
 
-		if task.Confidential && task.RoutingOutcome != models.RouteMatched {
-			return ErrTaskServiceUnavailable
+		if task.ExpectedQueueCode != nil {
+			code := ""
+			if task.QueueID != nil {
+				code = *task.QueueID
+			}
+			if code != *task.ExpectedQueueCode {
+				return ErrRecipientChanged
+			}
 		}
 		var sequence int64
 		if err := tx.Raw(`
@@ -393,12 +405,15 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		if err := recordTaskRegistration(tx, task, routeVersion, intake); err != nil {
 			return err
 		}
+		if err := registrationStatus(tx, &task); err != nil {
+			return err
+		}
 		return tx.Model(&key).Update("task_id", task.ID).Error
 	})
 	return task, err
 }
 
-func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64) (int64, error) {
+func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64, required bool) (int64, error) {
 	routes, err := readServiceRoutes(tx, serviceID)
 	if err != nil {
 		return 0, err
@@ -423,6 +438,8 @@ func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64) (int64, error
 	task.RoutingOutcome = resolution.Outcome
 	if resolution.Outcome == models.RouteMatched {
 		task.QueueID = &resolution.QueueID
+	} else if required {
+		return 0, ErrRequiredRouteUnavailable
 	} else {
 		task.QueueID, err = activeReviewQueue(tx)
 	}
@@ -499,4 +516,38 @@ func validateRegistrationRoom(tx *gorm.DB, service models.Service, roomID string
 		return ErrTaskRoomNotAllowed
 	}
 	return err
+}
+
+func registrationStatus(tx *gorm.DB, task *models.Task) error {
+	return tx.Model(&models.Status{}).Select("name").Where("id=?", task.StatusID).Scan(&task.RegistrationStatusName).Error
+}
+
+// Preview uses the same server-side routing rules as registration. Create checks
+// the displayed queue again under lock before assigning a registration number.
+func (s *TaskStorage) PreviewRecipient(ctx context.Context, id int64, department string) (models.Queue, error) {
+	var queue models.Queue
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var entry models.Service
+		if err := tx.Where("id=? AND active AND EXISTS (SELECT 1 FROM directions WHERE id=services.direction_id AND active)", id).Take(&entry).Error; err != nil {
+			return err
+		}
+		if !access.CurrentApplicant(ctx).CanApply(entry.ApplicantRole) {
+			return ErrApplicantRole
+		}
+		workflow, err := readServiceWorkflow(tx, id)
+		if err != nil {
+			return err
+		}
+		task := models.Task{AuthorDepartmentIDAtCreation: department}
+		if len(workflow.Stages) > 0 {
+			task.QueueID = &workflow.Stages[0].QueueCode
+		} else if _, err := routeNewTask(tx, &task, id, entry.RequiredRoute || entry.Confidential); err != nil {
+			return err
+		}
+		if task.QueueID == nil {
+			return nil
+		}
+		return tx.Where("code=? AND active", *task.QueueID).Take(&queue).Error
+	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
+	return queue, err
 }

@@ -131,6 +131,8 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
   const formId = useId();
   const { directions, statuses, priorities, configuration } = data;
   const service = configuration?.service;
+  const [confidential, setConfidential] = useState(service?.confidential ?? false);
+  const [requiredRoute, setRequiredRoute] = useState(service?.requiredRoute ?? false);
   const defaults = configuration?.settings;
   const [fields, setFields] = useState(configuration?.form?.fields ?? []);
   const [queues, setQueues] = useState(data.queues);
@@ -243,7 +245,9 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
         sortOrder: Number(form.get("sortOrder")),
         active: form.has("active"),
         applicantRole: String(form.get("applicantRole")),
-        confidential: form.has("confidential"),
+        confidential,
+        requiredRoute,
+        descriptionRequired: form.has("descriptionRequired"),
       },
       form: { fields },
       settings: initialStatusId ? { initialStatusId, defaultPriorityId } : undefined,
@@ -344,7 +348,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
               </label>
               <div className="grid gap-1.5 text-sm">
                 <label className="flex items-center gap-2 font-medium">
-                  <Switch name="confidential" defaultChecked={service?.confidential} />
+                  <Switch name="confidential" checked={confidential} onCheckedChange={setConfidential} />
                   Конфиденциальные обращения
                 </label>
                 <p className="text-muted-foreground">
@@ -363,7 +367,18 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
               </label>
             </section>
             <ServiceFormFields fields={fields} onChange={setFields} />
-            <ServiceRouteFields routes={routes} queues={queues} onChange={setRoutes} />
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <Switch name="descriptionRequired" defaultChecked={service?.descriptionRequired ?? false} />
+              Обязательное описание заявки
+            </label>
+            <ServiceRouteFields
+              routes={routes}
+              queues={queues}
+              onChange={setRoutes}
+              confidential={confidential}
+              requiredRoute={requiredRoute}
+              onRequiredRouteChange={setRequiredRoute}
+            />
             <section className={`${dictionaryCard} grid gap-3`} aria-labelledby="task-service-defaults">
               <h2 id="task-service-defaults" className="text-lg font-semibold">
                 Настройки новой заявки
