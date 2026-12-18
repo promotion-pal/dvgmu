@@ -2,6 +2,7 @@ import { createClient } from "@connectrpc/connect";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
 import { CatalogService } from "@fesmu/contract/tasks/service/catalog_service_pb";
 import { DirectionAccessService, type DirectionAccessRole } from "@fesmu/contract/tasks/service/direction_access_service_pb";
+import { DocumentTemplateService } from "@fesmu/contract/tasks/service/document_template_service_pb";
 import { DirectionService } from "@fesmu/contract/tasks/service/direction_service_pb";
 import {
   PriorityService,
@@ -16,6 +17,7 @@ import { StatusService, type StatusCursor } from "@fesmu/contract/tasks/service/
 import { TaskService, type EligibleAssignee } from "@fesmu/contract/tasks/service/task_service_pb";
 import { connectTransport } from "@/shared/config/api";
 
+export const documentTemplates = createClient(DocumentTemplateService, connectTransport);
 export const taskCatalog = createClient(CatalogService, connectTransport);
 export const taskDirections = createClient(DirectionService, connectTransport);
 export const taskPriorities = createClient(PriorityService, connectTransport);

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { Loader2Icon, ZoomInIcon, ZoomOutIcon } from "lucide-react";
-import { GlobalWorkerOptions, getDocument } from "pdfjs-dist";
+import { getDocument } from "pdfjs-dist";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { PdfPage } from "@/shared/components/pdf-pages";
 import { loadFile } from "@/features/library";
 import { CommonError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
@@ -11,55 +11,9 @@ import { useReaderProgress } from "./reader.fn";
 import type { TocEntry } from "./reader.shell";
 import { ReaderShell } from "./reader.shell";
 
-GlobalWorkerOptions.workerSrc = workerUrl;
-
 const ZOOMS = [0.75, 1, 1.25, 1.5, 2] as const;
 const TOP_OFFSET = 128;
 const pageAnchor = (n: number) => `pdf-page-${n}`;
-
-/** Одна страница: рисуется, только когда подходит к экрану. */
-const PdfPage: FC<{ doc: PDFDocumentProxy; n: number; width: number; ratio: number; zoom: number }> = ({ doc, n, width, ratio, zoom }) => {
-    const box = useRef<HTMLDivElement>(null);
-    const canvas = useRef<HTMLCanvasElement>(null);
-    const [near, setNear] = useState(false);
-    const cssWidth = width * zoom;
-
-    useEffect(() => {
-        const el = box.current;
-        if (!el) return;
-        const io = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: "1200px 0px" });
-        io.observe(el);
-        return () => io.disconnect();
-    }, []);
-
-    useEffect(() => {
-        if (!near || !canvas.current) return;
-        let task: { cancel: () => void } | undefined;
-        let alive = true;
-        doc.getPage(n).then((page) => {
-            if (!alive || !canvas.current) return;
-            const base = page.getViewport({ scale: 1 });
-            const dpr = window.devicePixelRatio || 1;
-            const viewport = page.getViewport({ scale: (cssWidth / base.width) * dpr });
-            const c = canvas.current;
-            c.width = viewport.width;
-            c.height = viewport.height;
-            const t = page.render({ canvas: c, viewport });
-            task = t;
-            t.promise.catch(() => {});
-        });
-        return () => {
-            alive = false;
-            task?.cancel();
-        };
-    }, [near, doc, n, cssWidth]);
-
-    return (
-        <div ref={box} id={pageAnchor(n)} data-pdf-page={n} className="mx-auto mb-4 bg-white shadow-sm ring-1 ring-border" style={{ width: cssWidth, height: cssWidth * ratio }}>
-            {near && <canvas ref={canvas} className="size-full" />}
-        </div>
-    );
-};
 
 interface PdfReaderProps {
     refId: string;

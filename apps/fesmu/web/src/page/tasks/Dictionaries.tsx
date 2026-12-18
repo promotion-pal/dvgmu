@@ -36,10 +36,12 @@ import {
 import { StatusBadge } from "./status-badge";
 import { DirectionAccess } from "./direction-access";
 import "./dictionaries.css";
+import { DocumentTemplates } from "./document-templates";
 import { QueueDictionary } from "./queue-dictionary";
 
 const tabs = [
   { value: "services", label: "Услуги" },
+  { value: "templates", label: "Шаблоны документов" },
   { value: "directions", label: "Направления" },
   { value: "statuses", label: "Статусы" },
   { value: "priorities", label: "Приоритеты" },
@@ -55,7 +57,7 @@ export default function TaskDictionaries() {
     <div className={dictionaryPage}>
       <DictionaryHeading
         title="Справочники"
-        description="Настройки сервиса заявок"
+        description={tab === "templates" ? "Создание и проверка шаблонов документов" : "Настройки сервиса заявок"}
         action={tab === "services" && (
           <Button asChild>
             <Link to={ROUTE.TASK_SERVICE_NEW}>
@@ -84,6 +86,9 @@ export default function TaskDictionaries() {
         </Tabs.List>
         <Tabs.Content value="services" className="outline-none">
           <Services />
+        </Tabs.Content>
+        <Tabs.Content value="templates" className="outline-none">
+          <DocumentTemplates />
         </Tabs.Content>
         <Tabs.Content value="directions" className="outline-none">
           <Directions />

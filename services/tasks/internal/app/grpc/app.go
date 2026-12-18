@@ -22,13 +22,18 @@ type App struct {
 	port       int
 }
 
+type CatalogHandlers struct {
+	Services  serviceconnect.CatalogServiceHandler
+	Templates serviceconnect.DocumentTemplateServiceHandler
+}
+
 func New(
 	log *slog.Logger,
 	ping func(context.Context) error,
 	cfg *config.Config,
 	applicant *access.ApplicantResolver,
 	directions serviceconnect.DirectionServiceHandler,
-	catalog serviceconnect.CatalogServiceHandler,
+	catalog CatalogHandlers,
 	statuses serviceconnect.StatusServiceHandler,
 	priorities serviceconnect.PriorityServiceHandler,
 	forms serviceconnect.ServiceFormServiceHandler,
@@ -48,7 +53,8 @@ func New(
 	mux.Handle("POST /internal/certificate-orders/ready", certificates)
 	catalogAuth := connect.WithInterceptors(catalogAuthorization(applicant))
 	mux.Handle(serviceconnect.NewDirectionServiceHandler(directions, catalogAuth))
-	mux.Handle(serviceconnect.NewCatalogServiceHandler(catalog, catalogAuth))
+	mux.Handle(serviceconnect.NewCatalogServiceHandler(catalog.Services, catalogAuth))
+	mux.Handle(serviceconnect.NewDocumentTemplateServiceHandler(catalog.Templates, catalogAuth, connect.WithReadMaxBytes(1<<20)))
 	mux.Handle(serviceconnect.NewStatusServiceHandler(statuses, catalogAuth))
 	mux.Handle(serviceconnect.NewPriorityServiceHandler(priorities, catalogAuth))
 	mux.Handle(serviceconnect.NewServiceFormServiceHandler(forms, catalogAuth))

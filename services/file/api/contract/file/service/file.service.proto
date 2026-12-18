@@ -12,8 +12,32 @@ option go_package = "service;service_pb";
 service FilesService {
   rpc FileUpload (FileUploadRequest) returns (FileUploadResponse);
   rpc FileGenerate (FileGenerateRequest) returns (FileGenerateResponse);
+  rpc RenderDocument (RenderDocumentRequest) returns (RenderDocumentResponse);
   rpc FileDownload (FileDownloadRequest) returns (stream FileDownloadResponse);
  }
+
+message RenderField {
+  string name = 1;
+  string source = 2;
+  string value = 3;
+  bool required = 4;
+  repeated string option_codes = 5;
+  repeated string selected_codes = 6;
+  bool multiple = 7;
+}
+
+message RenderDocumentRequest {
+  string html = 1;
+  string css = 2;
+  repeated RenderField fields = 3;
+  reserved 4;
+  reserved "profile";
+  bool validate_only = 5;
+}
+
+message RenderDocumentResponse {
+  bytes content = 1;
+}
 
 message FileUploadRequest {
   int64 user_id = 1;

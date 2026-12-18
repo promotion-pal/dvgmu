@@ -1,0 +1,129 @@
+syntax = "proto3";
+
+package tasks.service;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+
+service DocumentTemplateService {
+  rpc ListDocumentScenarios(ListDocumentScenariosRequest) returns (ListDocumentScenariosResponse);
+  rpc GetDocumentSources(DocumentTarget) returns (DocumentSourcesResponse);
+  rpc PreviewDocument(PreviewDocumentRequest) returns (DocumentResult);
+  rpc ListDocumentTemplates(ListDocumentTemplatesRequest) returns (ListDocumentTemplatesResponse);
+  rpc GetDocumentTemplate(GetDocumentTemplateRequest) returns (DocumentTemplate);
+  rpc SaveDocumentTemplate(DocumentTemplate) returns (DocumentTemplate);
+  rpc PublishDocumentTemplate(PublishDocumentTemplateRequest) returns (DocumentTemplate);
+}
+
+message DocumentField {
+  string name = 1;
+  string source = 2;
+  string type = 3;
+  bool required = 4;
+  string label = 5;
+  string hint = 6;
+  string display = 7;
+  repeated DocumentOption options = 8;
+  bool fallback = 9;
+  google.protobuf.Value default_value = 10;
+  google.protobuf.Value example = 11;
+  int32 max_length = 12;
+  optional double min = 13;
+  optional double max = 14;
+}
+
+message DocumentDraft {
+  string title = 1;
+  string html = 2;
+  string css = 3;
+  repeated DocumentField fields = 4;
+  reserved 5, 7;
+  reserved "bindings", "module_template";
+  repeated ScenarioBinding scenarios = 6;
+}
+
+message DocumentVersion {
+  int64 id = 1;
+  int64 version = 2;
+  google.protobuf.Timestamp created_at = 3;
+  string created_by = 4;
+  DocumentDraft snapshot = 5;
+}
+
+message DocumentTemplate {
+  int64 id = 1;
+  int64 revision = 2;
+  DocumentDraft draft = 3;
+  repeated DocumentVersion versions = 4;
+}
+
+message ListDocumentTemplatesRequest {}
+message ListDocumentTemplatesResponse {
+  repeated DocumentTemplate templates = 1;
+  reserved 2;
+  reserved "mdm_sources";
+}
+message GetDocumentTemplateRequest { int64 id = 1; }
+message PublishDocumentTemplateRequest {
+  int64 id = 1;
+  int64 revision = 2;
+}
+
+message DocumentOption {
+  string code = 1;
+  string label = 2;
+}
+
+message DocumentTarget {
+  string module = 1;
+  string scenario = 2;
+  string purpose = 3;
+}
+
+message ScenarioBinding {
+  DocumentTarget target = 1;
+  map<string, string> sources = 2;
+  repeated DocumentSource snapshot = 3;
+}
+
+message DocumentScenario {
+  DocumentTarget target = 1;
+  string module_label = 2;
+  string scenario_label = 3;
+  string purpose_label = 4;
+  repeated DocumentSource sources = 5;
+}
+
+message DocumentSource {
+  string key = 1;
+  string label = 2;
+  string type = 3;
+  repeated DocumentOption options = 4;
+  bool allow_fallback = 5;
+  google.protobuf.Value example = 6;
+}
+
+message ListDocumentScenariosRequest {}
+message ListDocumentScenariosResponse {
+  repeated DocumentScenario scenarios = 1;
+}
+message DocumentSourcesResponse {
+  repeated DocumentSource sources = 1;
+}
+
+message PreviewDocumentRequest {
+  DocumentDraft draft = 1;
+  DocumentTarget target = 2;
+  google.protobuf.Struct values = 3;
+  google.protobuf.Struct manual = 4;
+  bool prepare_only = 5;
+}
+
+message DocumentResult {
+  reserved 1;
+  reserved "version_id";
+  google.protobuf.Struct resolved = 2;
+  repeated string editable = 3;
+  repeated string missing = 4;
+  bytes content = 5;
+}

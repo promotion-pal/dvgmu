@@ -17,7 +17,103 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file file/service/file.service.proto.
  */
 export const file_file_service_file_service: GenFile = /*@__PURE__*/
-  fileDesc("Ch9maWxlL3NlcnZpY2UvZmlsZS5zZXJ2aWNlLnByb3RvEhVjb250cmFjdC5maWxlLnNlcnZpY2UidAoRRmlsZVVwbG9hZFJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxIRCglmaWxlX25hbWUYAiABKAkSKgoEdHlwZRgDIAEoDjIcLmNvbnRyYWN0LmZpbGUuZW51bS5GaWxlVHlwZRIPCgdjb250ZW50GAQgASgMIsIBChJGaWxlVXBsb2FkUmVzcG9uc2USDwoHc3VjY2VzcxgBIAEoCBIPCgdtZXNzYWdlGAIgASgJEigKBGZpbGUYAyABKAsyGi5jb250cmFjdC5maWxlLmVudGl0eS5GaWxlEigKCWVtcGxveWVlcxgEIAMoCzIVLmNvbnRyYWN0LmVudGl0eS5Vc2VyEjYKCHN0dWRlbnRzGAUgAygLMiQuY29udHJhY3QuZmlsZS5zZXJ2aWNlLlBhcnNlZFN0dWRlbnQicQoNUGFyc2VkU3R1ZGVudBIqCgdwcm9maWxlGAEgASgLMhkuY29udHJhY3QuZW50aXR5LlVzZXJGdWxsEjQKA3JhdxgCIAEoCzInLmNvbnRyYWN0LmZpbGUuc2VydmljZS5SYXdTdHVkZW50VmFsdWVzItwCChBSYXdTdHVkZW50VmFsdWVzEhAKCGJpcnRoZGF5GAEgASgJEg4KBmdlbmRlchgCIAEoCRITCgtuYXRpb25hbGl0eRgDIAEoCRIeChZwYXNzcG9ydF9zZXJpZXNfbnVtYmVyGAQgASgJEhYKDmVkdWNhdGlvbl90eXBlGAUgASgJEh8KF2VkdWNhdGlvbl9zZXJpZXNfbnVtYmVyGAYgASgJEhwKFGVkdWNhdGlvbl9pc3N1ZV9kYXRlGAcgASgJEhYKDmVkdWNhdGlvbl9mb3JtGAggASgJEg4KBnN0YXR1cxgJIAEoCRIXCg9uZWVkc19kb3JtaXRvcnkYCiABKAkSFQoNbWlsaXRhcnlfcmFuaxgLIAEoCRIpCiFtaWxpdGFyeV9yZWdpc3RyYXRpb25fY2VydGlmaWNhdGUYDCABKAkSFwoPbWlsaXRhcnlfdGlja2V0GA0gASgJIqMCChNGaWxlR2VuZXJhdGVSZXF1ZXN0EioKB3Byb2ZpbGUYASABKAsyGS5jb250cmFjdC5lbnRpdHkuVXNlckZ1bGwSMgoEdHlwZRgCIAEoDjIkLmNvbnRyYWN0LmZpbGUuZW51bS5GaWxlR2VuZXJhdGVUeXBlElIKFWRvcm1pdG9yeV9hcHBsaWNhdGlvbhgDIAEoCzIxLmNvbnRyYWN0LmZpbGUuc2VydmljZS5Eb3JtaXRvcnlBcHBsaWNhdGlvblBhcmFtc0gAEk4KE3RlbXBvcmFyeV9yZXNpZGVuY2UYBCABKAsyLy5jb250cmFjdC5maWxlLnNlcnZpY2UuVGVtcG9yYXJ5UmVzaWRlbmNlUGFyYW1zSABCCAoGcGFyYW1zIn8KGkRvcm1pdG9yeUFwcGxpY2F0aW9uUGFyYW1zEgwKBHJvb20YASABKAUSEAoIYnVpbGRpbmcYAiABKAUSEwoLcGVyaW9kX2Zyb20YAyABKAkSEQoJcGVyaW9kX3RvGAQgASgJEhkKEWRvcm1pdG9yeV9hZGRyZXNzGAUgASgJIoUBChhUZW1wb3JhcnlSZXNpZGVuY2VQYXJhbXMSEwoLcGVyaW9kX2Zyb20YASABKAkSEQoJcGVyaW9kX3RvGAIgASgJEhAKCG9mZmljaWFsGAMgASgJEhIKCnJvb21fb3duZXIYBCABKAkSGwoTcm9vbV9vd25lcl9wb3NpdGlvbhgFIAEoCSJzChRGaWxlR2VuZXJhdGVSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg8KB21lc3NhZ2UYAiABKAkSKAoEZmlsZRgDIAEoCzIaLmNvbnRyYWN0LmZpbGUuZW50aXR5LkZpbGUSDwoHY29udGVudBgEIAEoDCIhChNGaWxlRG93bmxvYWRSZXF1ZXN0EgoKAmlkGAEgASgDIi0KFEZpbGVEb3dubG9hZFJlc3BvbnNlEhUKDWNodW5rX2NvbnRlbnQYASABKAwyxQIKDEZpbGVzU2VydmljZRJhCgpGaWxlVXBsb2FkEiguY29udHJhY3QuZmlsZS5zZXJ2aWNlLkZpbGVVcGxvYWRSZXF1ZXN0GikuY29udHJhY3QuZmlsZS5zZXJ2aWNlLkZpbGVVcGxvYWRSZXNwb25zZRJnCgxGaWxlR2VuZXJhdGUSKi5jb250cmFjdC5maWxlLnNlcnZpY2UuRmlsZUdlbmVyYXRlUmVxdWVzdBorLmNvbnRyYWN0LmZpbGUuc2VydmljZS5GaWxlR2VuZXJhdGVSZXNwb25zZRJpCgxGaWxlRG93bmxvYWQSKi5jb250cmFjdC5maWxlLnNlcnZpY2UuRmlsZURvd25sb2FkUmVxdWVzdBorLmNvbnRyYWN0LmZpbGUuc2VydmljZS5GaWxlRG93bmxvYWRSZXNwb25zZTABQsABChljb20uY29udHJhY3QuZmlsZS5zZXJ2aWNlQhBGaWxlU2VydmljZVByb3RvUAFaG2Zlc211L2NvbnRyYWN0L2ZpbGUvc2VydmljZaICA0NGU6oCFUNvbnRyYWN0LkZpbGUuU2VydmljZcoCFUNvbnRyYWN0XEZpbGVcU2VydmljZeICIUNvbnRyYWN0XEZpbGVcU2VydmljZVxHUEJNZXRhZGF0YeoCF0NvbnRyYWN0OjpGaWxlOjpTZXJ2aWNlYgZwcm90bzM", [file_google_protobuf_timestamp, file_file_entity_file_entity, file_file_enum_file_enum, file_mdm_entity_user_entity]);
+  fileDesc("Ch9maWxlL3NlcnZpY2UvZmlsZS5zZXJ2aWNlLnByb3RvEhVjb250cmFjdC5maWxlLnNlcnZpY2UijAEKC1JlbmRlckZpZWxkEgwKBG5hbWUYASABKAkSDgoGc291cmNlGAIgASgJEg0KBXZhbHVlGAMgASgJEhAKCHJlcXVpcmVkGAQgASgIEhQKDG9wdGlvbl9jb2RlcxgFIAMoCRIWCg5zZWxlY3RlZF9jb2RlcxgGIAMoCRIQCghtdWx0aXBsZRgHIAEoCCKMAQoVUmVuZGVyRG9jdW1lbnRSZXF1ZXN0EgwKBGh0bWwYASABKAkSCwoDY3NzGAIgASgJEjIKBmZpZWxkcxgDIAMoCzIiLmNvbnRyYWN0LmZpbGUuc2VydmljZS5SZW5kZXJGaWVsZBIVCg12YWxpZGF0ZV9vbmx5GAUgASgISgQIBBAFUgdwcm9maWxlIikKFlJlbmRlckRvY3VtZW50UmVzcG9uc2USDwoHY29udGVudBgBIAEoDCJ0ChFGaWxlVXBsb2FkUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEhEKCWZpbGVfbmFtZRgCIAEoCRIqCgR0eXBlGAMgASgOMhwuY29udHJhY3QuZmlsZS5lbnVtLkZpbGVUeXBlEg8KB2NvbnRlbnQYBCABKAwiwgEKEkZpbGVVcGxvYWRSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg8KB21lc3NhZ2UYAiABKAkSKAoEZmlsZRgDIAEoCzIaLmNvbnRyYWN0LmZpbGUuZW50aXR5LkZpbGUSKAoJZW1wbG95ZWVzGAQgAygLMhUuY29udHJhY3QuZW50aXR5LlVzZXISNgoIc3R1ZGVudHMYBSADKAsyJC5jb250cmFjdC5maWxlLnNlcnZpY2UuUGFyc2VkU3R1ZGVudCJxCg1QYXJzZWRTdHVkZW50EioKB3Byb2ZpbGUYASABKAsyGS5jb250cmFjdC5lbnRpdHkuVXNlckZ1bGwSNAoDcmF3GAIgASgLMicuY29udHJhY3QuZmlsZS5zZXJ2aWNlLlJhd1N0dWRlbnRWYWx1ZXMi3AIKEFJhd1N0dWRlbnRWYWx1ZXMSEAoIYmlydGhkYXkYASABKAkSDgoGZ2VuZGVyGAIgASgJEhMKC25hdGlvbmFsaXR5GAMgASgJEh4KFnBhc3Nwb3J0X3Nlcmllc19udW1iZXIYBCABKAkSFgoOZWR1Y2F0aW9uX3R5cGUYBSABKAkSHwoXZWR1Y2F0aW9uX3Nlcmllc19udW1iZXIYBiABKAkSHAoUZWR1Y2F0aW9uX2lzc3VlX2RhdGUYByABKAkSFgoOZWR1Y2F0aW9uX2Zvcm0YCCABKAkSDgoGc3RhdHVzGAkgASgJEhcKD25lZWRzX2Rvcm1pdG9yeRgKIAEoCRIVCg1taWxpdGFyeV9yYW5rGAsgASgJEikKIW1pbGl0YXJ5X3JlZ2lzdHJhdGlvbl9jZXJ0aWZpY2F0ZRgMIAEoCRIXCg9taWxpdGFyeV90aWNrZXQYDSABKAkiowIKE0ZpbGVHZW5lcmF0ZVJlcXVlc3QSKgoHcHJvZmlsZRgBIAEoCzIZLmNvbnRyYWN0LmVudGl0eS5Vc2VyRnVsbBIyCgR0eXBlGAIgASgOMiQuY29udHJhY3QuZmlsZS5lbnVtLkZpbGVHZW5lcmF0ZVR5cGUSUgoVZG9ybWl0b3J5X2FwcGxpY2F0aW9uGAMgASgLMjEuY29udHJhY3QuZmlsZS5zZXJ2aWNlLkRvcm1pdG9yeUFwcGxpY2F0aW9uUGFyYW1zSAASTgoTdGVtcG9yYXJ5X3Jlc2lkZW5jZRgEIAEoCzIvLmNvbnRyYWN0LmZpbGUuc2VydmljZS5UZW1wb3JhcnlSZXNpZGVuY2VQYXJhbXNIAEIICgZwYXJhbXMifwoaRG9ybWl0b3J5QXBwbGljYXRpb25QYXJhbXMSDAoEcm9vbRgBIAEoBRIQCghidWlsZGluZxgCIAEoBRITCgtwZXJpb2RfZnJvbRgDIAEoCRIRCglwZXJpb2RfdG8YBCABKAkSGQoRZG9ybWl0b3J5X2FkZHJlc3MYBSABKAkihQEKGFRlbXBvcmFyeVJlc2lkZW5jZVBhcmFtcxITCgtwZXJpb2RfZnJvbRgBIAEoCRIRCglwZXJpb2RfdG8YAiABKAkSEAoIb2ZmaWNpYWwYAyABKAkSEgoKcm9vbV9vd25lchgEIAEoCRIbChNyb29tX293bmVyX3Bvc2l0aW9uGAUgASgJInMKFEZpbGVHZW5lcmF0ZVJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSDwoHbWVzc2FnZRgCIAEoCRIoCgRmaWxlGAMgASgLMhouY29udHJhY3QuZmlsZS5lbnRpdHkuRmlsZRIPCgdjb250ZW50GAQgASgMIiEKE0ZpbGVEb3dubG9hZFJlcXVlc3QSCgoCaWQYASABKAMiLQoURmlsZURvd25sb2FkUmVzcG9uc2USFQoNY2h1bmtfY29udGVudBgBIAEoDDK0AwoMRmlsZXNTZXJ2aWNlEmEKCkZpbGVVcGxvYWQSKC5jb250cmFjdC5maWxlLnNlcnZpY2UuRmlsZVVwbG9hZFJlcXVlc3QaKS5jb250cmFjdC5maWxlLnNlcnZpY2UuRmlsZVVwbG9hZFJlc3BvbnNlEmcKDEZpbGVHZW5lcmF0ZRIqLmNvbnRyYWN0LmZpbGUuc2VydmljZS5GaWxlR2VuZXJhdGVSZXF1ZXN0GisuY29udHJhY3QuZmlsZS5zZXJ2aWNlLkZpbGVHZW5lcmF0ZVJlc3BvbnNlEm0KDlJlbmRlckRvY3VtZW50EiwuY29udHJhY3QuZmlsZS5zZXJ2aWNlLlJlbmRlckRvY3VtZW50UmVxdWVzdBotLmNvbnRyYWN0LmZpbGUuc2VydmljZS5SZW5kZXJEb2N1bWVudFJlc3BvbnNlEmkKDEZpbGVEb3dubG9hZBIqLmNvbnRyYWN0LmZpbGUuc2VydmljZS5GaWxlRG93bmxvYWRSZXF1ZXN0GisuY29udHJhY3QuZmlsZS5zZXJ2aWNlLkZpbGVEb3dubG9hZFJlc3BvbnNlMAFCwAEKGWNvbS5jb250cmFjdC5maWxlLnNlcnZpY2VCEEZpbGVTZXJ2aWNlUHJvdG9QAVobZmVzbXUvY29udHJhY3QvZmlsZS9zZXJ2aWNlogIDQ0ZTqgIVQ29udHJhY3QuRmlsZS5TZXJ2aWNlygIVQ29udHJhY3RcRmlsZVxTZXJ2aWNl4gIhQ29udHJhY3RcRmlsZVxTZXJ2aWNlXEdQQk1ldGFkYXRh6gIXQ29udHJhY3Q6OkZpbGU6OlNlcnZpY2ViBnByb3RvMw", [file_google_protobuf_timestamp, file_file_entity_file_entity, file_file_enum_file_enum, file_mdm_entity_user_entity]);
+
+/**
+ * @generated from message contract.file.service.RenderField
+ */
+export type RenderField = Message<"contract.file.service.RenderField"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string source = 2;
+   */
+  source: string;
+
+  /**
+   * @generated from field: string value = 3;
+   */
+  value: string;
+
+  /**
+   * @generated from field: bool required = 4;
+   */
+  required: boolean;
+
+  /**
+   * @generated from field: repeated string option_codes = 5;
+   */
+  optionCodes: string[];
+
+  /**
+   * @generated from field: repeated string selected_codes = 6;
+   */
+  selectedCodes: string[];
+
+  /**
+   * @generated from field: bool multiple = 7;
+   */
+  multiple: boolean;
+};
+
+/**
+ * Describes the message contract.file.service.RenderField.
+ * Use `create(RenderFieldSchema)` to create a new message.
+ */
+export const RenderFieldSchema: GenMessage<RenderField> = /*@__PURE__*/
+  messageDesc(file_file_service_file_service, 0);
+
+/**
+ * @generated from message contract.file.service.RenderDocumentRequest
+ */
+export type RenderDocumentRequest = Message<"contract.file.service.RenderDocumentRequest"> & {
+  /**
+   * @generated from field: string html = 1;
+   */
+  html: string;
+
+  /**
+   * @generated from field: string css = 2;
+   */
+  css: string;
+
+  /**
+   * @generated from field: repeated contract.file.service.RenderField fields = 3;
+   */
+  fields: RenderField[];
+
+  /**
+   * @generated from field: bool validate_only = 5;
+   */
+  validateOnly: boolean;
+};
+
+/**
+ * Describes the message contract.file.service.RenderDocumentRequest.
+ * Use `create(RenderDocumentRequestSchema)` to create a new message.
+ */
+export const RenderDocumentRequestSchema: GenMessage<RenderDocumentRequest> = /*@__PURE__*/
+  messageDesc(file_file_service_file_service, 1);
+
+/**
+ * @generated from message contract.file.service.RenderDocumentResponse
+ */
+export type RenderDocumentResponse = Message<"contract.file.service.RenderDocumentResponse"> & {
+  /**
+   * @generated from field: bytes content = 1;
+   */
+  content: Uint8Array;
+};
+
+/**
+ * Describes the message contract.file.service.RenderDocumentResponse.
+ * Use `create(RenderDocumentResponseSchema)` to create a new message.
+ */
+export const RenderDocumentResponseSchema: GenMessage<RenderDocumentResponse> = /*@__PURE__*/
+  messageDesc(file_file_service_file_service, 2);
 
 /**
  * @generated from message contract.file.service.FileUploadRequest
@@ -49,7 +145,7 @@ export type FileUploadRequest = Message<"contract.file.service.FileUploadRequest
  * Use `create(FileUploadRequestSchema)` to create a new message.
  */
 export const FileUploadRequestSchema: GenMessage<FileUploadRequest> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 0);
+  messageDesc(file_file_service_file_service, 3);
 
 /**
  * @generated from message contract.file.service.FileUploadResponse
@@ -86,7 +182,7 @@ export type FileUploadResponse = Message<"contract.file.service.FileUploadRespon
  * Use `create(FileUploadResponseSchema)` to create a new message.
  */
 export const FileUploadResponseSchema: GenMessage<FileUploadResponse> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 1);
+  messageDesc(file_file_service_file_service, 4);
 
 /**
  * @generated from message contract.file.service.ParsedStudent
@@ -108,7 +204,7 @@ export type ParsedStudent = Message<"contract.file.service.ParsedStudent"> & {
  * Use `create(ParsedStudentSchema)` to create a new message.
  */
 export const ParsedStudentSchema: GenMessage<ParsedStudent> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 2);
+  messageDesc(file_file_service_file_service, 5);
 
 /**
  * @generated from message contract.file.service.RawStudentValues
@@ -185,7 +281,7 @@ export type RawStudentValues = Message<"contract.file.service.RawStudentValues">
  * Use `create(RawStudentValuesSchema)` to create a new message.
  */
 export const RawStudentValuesSchema: GenMessage<RawStudentValues> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 3);
+  messageDesc(file_file_service_file_service, 6);
 
 /**
  * FileGenerateRequest renders one document. `profile` is MDM's own UserFull
@@ -235,7 +331,7 @@ export type FileGenerateRequest = Message<"contract.file.service.FileGenerateReq
  * Use `create(FileGenerateRequestSchema)` to create a new message.
  */
 export const FileGenerateRequestSchema: GenMessage<FileGenerateRequest> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 4);
+  messageDesc(file_file_service_file_service, 7);
 
 /**
  * Data the dormitory applications need that MDM's profile doesn't carry.
@@ -276,7 +372,7 @@ export type DormitoryApplicationParams = Message<"contract.file.service.Dormitor
  * Use `create(DormitoryApplicationParamsSchema)` to create a new message.
  */
 export const DormitoryApplicationParamsSchema: GenMessage<DormitoryApplicationParams> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 5);
+  messageDesc(file_file_service_file_service, 8);
 
 /**
  * @generated from message contract.file.service.TemporaryResidenceParams
@@ -313,7 +409,7 @@ export type TemporaryResidenceParams = Message<"contract.file.service.TemporaryR
  * Use `create(TemporaryResidenceParamsSchema)` to create a new message.
  */
 export const TemporaryResidenceParamsSchema: GenMessage<TemporaryResidenceParams> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 6);
+  messageDesc(file_file_service_file_service, 9);
 
 /**
  * The generated document comes back in the same call; nothing is stored.
@@ -347,7 +443,7 @@ export type FileGenerateResponse = Message<"contract.file.service.FileGenerateRe
  * Use `create(FileGenerateResponseSchema)` to create a new message.
  */
 export const FileGenerateResponseSchema: GenMessage<FileGenerateResponse> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 7);
+  messageDesc(file_file_service_file_service, 10);
 
 /**
  * @generated from message contract.file.service.FileDownloadRequest
@@ -364,7 +460,7 @@ export type FileDownloadRequest = Message<"contract.file.service.FileDownloadReq
  * Use `create(FileDownloadRequestSchema)` to create a new message.
  */
 export const FileDownloadRequestSchema: GenMessage<FileDownloadRequest> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 8);
+  messageDesc(file_file_service_file_service, 11);
 
 /**
  * @generated from message contract.file.service.FileDownloadResponse
@@ -381,7 +477,7 @@ export type FileDownloadResponse = Message<"contract.file.service.FileDownloadRe
  * Use `create(FileDownloadResponseSchema)` to create a new message.
  */
 export const FileDownloadResponseSchema: GenMessage<FileDownloadResponse> = /*@__PURE__*/
-  messageDesc(file_file_service_file_service, 9);
+  messageDesc(file_file_service_file_service, 12);
 
 /**
  * @generated from service contract.file.service.FilesService
@@ -402,6 +498,14 @@ export const FilesService: GenService<{
     methodKind: "unary";
     input: typeof FileGenerateRequestSchema;
     output: typeof FileGenerateResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.file.service.FilesService.RenderDocument
+   */
+  renderDocument: {
+    methodKind: "unary";
+    input: typeof RenderDocumentRequestSchema;
+    output: typeof RenderDocumentResponseSchema;
   },
   /**
    * @generated from rpc contract.file.service.FilesService.FileDownload

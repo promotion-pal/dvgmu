@@ -18,7 +18,9 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 FROM alpine:3.20
 
-RUN apk add --no-cache ca-certificates tzdata
+RUN apk add --no-cache ca-certificates tzdata weasyprint font-liberation
+RUN --network=none --mount=type=bind,source=services/file/api/internal/service/render.py,target=/render.py \
+    echo '<p>Тест</p>' | python3 -I -B /render.py > /dev/null
 
 WORKDIR /app
 
