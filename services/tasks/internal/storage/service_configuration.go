@@ -58,7 +58,7 @@ func readServiceConfiguration(tx *gorm.DB, id int64, lock string) (ServiceConfig
 }
 
 func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Service, expectedVersion, schema string,
-	settings models.ServiceSettings, rules []models.ServiceRouteRule,
+	settings models.ServiceSettings, rules []models.ServiceRouteRule, checkPDF FormPDFCheck,
 ) (int64, error) {
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		current := ServiceConfiguration{Form: models.ServiceFormVersion{Schema: "{}"}}
@@ -110,7 +110,7 @@ func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Ser
 			if err := tx.Create(&form).Error; err != nil {
 				return err
 			}
-			if err := checkEntryAfterFormChange(tx, entry.ID); err != nil {
+			if err := checkFormChange(tx, entry.ID, checkPDF); err != nil {
 				return err
 			}
 		}

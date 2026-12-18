@@ -20,6 +20,7 @@ import { useTaskRequest } from "./use-task-request";
 const getTask = (uuid: string, options: CallOptions) => taskClient.getAssignedTask({ uuid }, options);
 const getActions = (uuid: string, options: CallOptions) => taskClient.getTaskWorkflowActions({ uuid }, options);
 const resultLimit = 4000;
+const completionOptions = { timeoutMs: 30000 };
 
 export default function AssignedTaskPage() {
   const { uuid = "" } = useParams<"uuid">();
@@ -72,7 +73,7 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
     void run(
       async () => {
         const response = await taskClient.completeTask(
-          { uuid, expectedVersion: task.version, result: trimmed }, taskCallOptions,
+          { uuid, expectedVersion: task.version, result: trimmed }, completionOptions,
         );
         const completion = taskCompletion(response);
         handedOff = completion.handedOff;
@@ -136,7 +137,7 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
             const request = { uuid, expectedVersion: actions.version, actionCode: action.code, comment: comment.trim() };
             let leave = false;
             void run(async () => {
-              const result = await taskClient.executeTaskWorkflowAction(request, taskCallOptions);
+              const result = await taskClient.executeTaskWorkflowAction(request, completionOptions);
               leave = !!result.completedAt || result.stageCode !== actions.stageCode;
               toast.success(result.completedAt ? "Заявка закрыта" : leave ? (result.stageName ? "Заявка передана на этап «" + result.stageName + "»" : "Заявка передана на следующий этап") : "Действие выполнено");
             }, "Не удалось подтвердить действие. Проверьте заявку или повторите запрос.",

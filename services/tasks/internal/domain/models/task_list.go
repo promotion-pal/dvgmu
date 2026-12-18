@@ -25,6 +25,7 @@ type TaskListItem struct {
 }
 
 type TaskDetails struct {
+	HasResultPDF            bool `gorm:"-"`
 	HasAssignee             bool `gorm:"-"`
 	TaskListItem            `gorm:"embedded"`
 	RoomID                  string

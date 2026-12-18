@@ -16,6 +16,7 @@ service TaskService {
   rpc RegisterTaskForApplicant(RegisterTaskForApplicantRequest) returns (RegisterTaskForApplicantResponse);
   rpc ListMyTasks(ListMyTasksRequest) returns (ListMyTasksResponse);
   rpc GetMyTask(GetMyTaskRequest) returns (GetMyTaskResponse);
+  rpc GetMyTaskPDF(GetMyTaskPDFRequest) returns (GetMyTaskPDFResponse);
   rpc GetMyTaskHistory(GetMyTaskHistoryRequest) returns (GetMyTaskHistoryResponse);
   // Aggregates tasks in queues the caller has a personal view grant for.
   rpc GetTaskSlaSummary(GetTaskSlaSummaryRequest) returns (GetTaskSlaSummaryResponse);
@@ -155,6 +156,15 @@ message GetMyTaskResponse {
   string status_color = 6;
   optional int32 result_rating = 7;
   bool can_rate_result = 8;
+  bool has_result_pdf = 9;
+}
+
+message GetMyTaskPDFRequest {
+  string uuid = 1;
+}
+
+message GetMyTaskPDFResponse {
+  bytes content = 1;
 }
 
 message GetMyTaskHistoryRequest {

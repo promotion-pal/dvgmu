@@ -1,0 +1,111 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+
+	"connectrpc.com/connect"
+	"dvgmu/tasks/internal/storage"
+	files "fesmu/contract/file/service"
+	api "fesmu/contract/tasks/service"
+	"google.golang.org/protobuf/proto"
+)
+
+type DocumentTemplates struct{ storage.DocumentTemplates }
+
+func invalidDocument(msg string) error {
+	return connect.NewError(connect.CodeInvalidArgument, errors.New(msg))
+}
+
+func validDraftSize(d *api.DocumentDraft) bool {
+	return len(d.Html) <= 128<<10 && len(d.Css) <= 32<<10 && len(d.Fields) <= 100 && proto.Size(d) <= 512<<10
+}
+
+func (s DocumentTemplates) Save(ctx context.Context, m *api.DocumentTemplate) (*api.DocumentTemplate, error) {
+	if m.Id < 0 || m.Revision < 0 || (m.Id == 0) != (m.Revision == 0) || m.Draft == nil {
+		return nil, invalidDocument("укажите шаблон и ревизию")
+	}
+	m.Draft.Title = strings.TrimSpace(m.Draft.Title)
+	if !validCatalogName(m.Draft.Title) || !validDraftSize(m.Draft) {
+		return nil, invalidDocument("проверьте название и размер шаблона")
+	}
+	seen := make(map[int64]bool)
+	for _, id := range m.GetServices().GetServiceIds() {
+		if id <= 0 || seen[id] {
+			return nil, invalidDocument("укажите услуги без повторов")
+		}
+		seen[id] = true
+	}
+	return s.DocumentTemplates.Save(ctx, m)
+}
+
+func (s DocumentTemplates) Publish(ctx context.Context, id, revision int64, actor string) (*api.DocumentTemplate, error) {
+	m, err := s.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if m.Revision != revision {
+		return nil, storage.ErrTemplateConflict
+	}
+	if err := validateDocumentFields(m.Draft.Fields); err != nil {
+		return nil, err
+	}
+	serviceIDs := m.GetServices().GetServiceIds()
+	if err := s.validateSources(ctx, m.Draft.Fields, serviceIDs); err != nil {
+		return nil, err
+	}
+	if fieldErr := validateStudyCertificateFields(m.Draft.Fields); fieldErr != nil && len(serviceIDs) > 0 {
+		hasStudyCertificate, err := s.HasStudyCertificateService(ctx, serviceIDs)
+		if err != nil {
+			return nil, err
+		}
+		if hasStudyCertificate {
+			return nil, fieldErr
+		}
+	}
+	if len(m.Draft.AutoPdfServiceIds) > 0 {
+		ids, err := s.CertificateServiceIDs(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, id := range m.Draft.AutoPdfServiceIds {
+			if slices.Contains(ids, id) {
+				return nil, invalidDocument("автоматическая выдача PDF при завершении заявки недоступна для услуг выдачи справок")
+			}
+		}
+	}
+	check := &files.RenderDocumentRequest{Html: m.Draft.Html, Css: m.Draft.Css, ValidateOnly: true}
+	for _, f := range m.Draft.Fields {
+		item, err := formatDocumentValue(f, nil)
+		if err != nil {
+			return nil, err
+		}
+		check.Fields = append(check.Fields, item)
+	}
+	if _, err := renderDocument(ctx, check); err != nil {
+		return nil, err
+	}
+	checkPDF := func(store storage.DocumentTemplates) error {
+		return DocumentTemplates{store}.validateTaskPDF(ctx, m.Draft, serviceIDs)
+	}
+	if err := s.DocumentTemplates.PublishChecked(ctx, m, actor, checkPDF); err != nil {
+		return nil, err
+	}
+	return s.Get(ctx, id)
+}
+
+func validateStudyCertificateFields(fields []*api.DocumentField) error {
+	for _, f := range fields {
+		switch f.SourceKey {
+		case "task.field":
+			return invalidField(f, "источник «Поле заявки» недоступен для справки об обучении")
+		case "order.task_number":
+			if needsRequiredTaskAnswer(f) {
+				return invalidField(f, "при оформлении справки за студента номер заявки отсутствует, сделайте поле необязательным или задайте значение по умолчанию")
+			}
+		}
+	}
+	return nil
+}

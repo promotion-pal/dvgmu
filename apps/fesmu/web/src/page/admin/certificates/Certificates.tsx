@@ -1,6 +1,7 @@
 import { CatalogSettings } from "@/features/certificate/catalog";
 import { useEffect, useState } from "react";
 import { FilePlusIcon } from "lucide-react";
+import { FileGenerateType } from "@fesmu/contract/file/enum/file.enum_pb";
 import { CertificateOrderStatus } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import type { CertificateOrderEntry } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import { CommonWrapper } from "@/shared/components/wrapper";
@@ -8,7 +9,7 @@ import { PermissionAction, PermissionSection } from "@/shared/config/permissions
 import { Button } from "@/shared/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { useCan } from "@/features/access";
-import { CancelDialog, CertificateJournalTable, OrderForDialog, STATUS_LABEL, useCertificateJournal, useStudentPicker } from "@/widgets/certificate-journal";
+import { CancelDialog, CertificateJournalTable, OrderForDialog, StudyPrintDialog, STATUS_LABEL, useCertificateJournal, useStudentPicker } from "@/widgets/certificate-journal";
 
 const STATUSES = [
     CertificateOrderStatus.ORDERED,
@@ -25,6 +26,7 @@ export default function CertificatesPage() {
     const canIssue = useCan(PermissionSection.CERTIFICATE, PermissionAction.POST);
     const [orderOpen, setOrderOpen] = useState(false);
     const [cancelling, setCancelling] = useState<CertificateOrderEntry | null>(null);
+    const [printing, setPrinting] = useState<CertificateOrderEntry | null>(null);
     const scopeText = journal.scope.all
         ? "все факультеты"
         : journal.scope.faculties.join(", ");
@@ -85,13 +87,20 @@ export default function CertificatesPage() {
                         list={journal.orders.list}
                         canIssue={canIssue}
                         busy={journal.busy}
-                        onPrint={journal.print}
+                        onPrint={order => {
+                            if (order.type === FileGenerateType.WORD_GEN_STUDY_CERTIFICATE) setPrinting(order);
+                            else void journal.print(order);
+                        }}
                         onIssue={journal.issue}
                         onCancel={setCancelling}
                         isLoading={journal.orders.loading}
                         isError={journal.orders.error}
                         isEmpty={journal.orders.list.length === 0}
                     />
+                )}
+                {printing && (
+                    <StudyPrintDialog order={printing} busy={journal.busy === printing.id}
+                        onClose={() => setPrinting(null)} onSubmit={values => journal.print(printing, values)} />
                 )}
                 <CancelDialog order={cancelling} onClose={() => setCancelling(null)} onSubmit={journal.cancel} />
                 <OrderForDialog

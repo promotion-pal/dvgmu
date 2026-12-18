@@ -13,6 +13,7 @@ import (
 
 	"dvgmu/api/internal/service/packages/certificate"
 	pb "fesmu/contract/fesmu/service/v1"
+	tasks "fesmu/contract/tasks/service"
 )
 
 type CertificateHandler struct {
@@ -73,6 +74,17 @@ func (h *CertificateHandler) CertificateMyFetch(
 	req *connect.Request[pb.CertificateMyFetchRequest],
 ) (*connect.Response[pb.CertificateFetchResponse], error) {
 	resp, err := h.service.CertificateMyFetch(ctx, req.Msg)
+	if err != nil {
+		return nil, asConnect(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (h *CertificateHandler) CertificatePrintFields(
+	ctx context.Context,
+	req *connect.Request[pb.CertificatePrintFieldsRequest],
+) (*connect.Response[tasks.DocumentPrintFields], error) {
+	resp, err := h.service.CertificatePrintFields(ctx, req.Msg)
 	if err != nil {
 		return nil, asConnect(err)
 	}

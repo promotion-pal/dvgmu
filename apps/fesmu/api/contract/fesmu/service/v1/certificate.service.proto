@@ -3,6 +3,8 @@ syntax = "proto3";
 package contract.service.v1;
 
 import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+import "tasks/service/document_template_service.proto";
 import "file/enum/file.enum.proto";
 
 option go_package = "service_v1;service_pb";
@@ -32,6 +34,7 @@ service CertificateService {
     rpc CertificateConfirmPickup (CertificateIssueRequest) returns (CertificateIssueResponse);
     // Свои заказы студента, новые сверху — для статуса в кабинете.
     rpc CertificateMyFetch (CertificateMyFetchRequest) returns (CertificateFetchResponse);
+    rpc CertificatePrintFields (CertificatePrintFieldsRequest) returns (tasks.service.DocumentPrintFields);
     // Сформировать документ для печати; заказ становится «готова к выдаче»
     // (certificate.post). Повторно — перепечатка, статус не меняется.
     rpc CertificatePrint (CertificatePrintRequest) returns (CertificatePrintResponse);
@@ -70,6 +73,8 @@ message CertificateOrderEntry {
     string delivery_method = 17;
     // Filled after asynchronous registration in tasks.
     string task_number = 18;
+    string registry_number = 19;
+    google.protobuf.Timestamp registered_at = 20;
 }
 
 message CertificateFetchRequest {
@@ -86,8 +91,15 @@ message CertificateFetchResponse {
 
 message CertificateMyFetchRequest {}
 
+message CertificatePrintFieldsRequest {
+    contract.file.enum.FileGenerateType type = 1;
+}
+
 message CertificatePrintRequest {
     int64 id = 1;
+    map<string, string> requisites = 2;
+    google.protobuf.Struct manual = 3;
+    int64 version_id = 4;
 }
 
 message CertificatePrintResponse {
@@ -126,6 +138,8 @@ message CertificateOrderRequest {
     int32 copies = 3;
     // paper (default for legacy clients) or electronic.
     string delivery_method = 4;
+    google.protobuf.Struct manual = 5;
+    int64 version_id = 6;
 }
 
 message CertificateOrderResponse {

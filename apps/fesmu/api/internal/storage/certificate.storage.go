@@ -21,22 +21,76 @@ func CertificateStorageNew(db *gorm.DB) *CertificateStorage {
 
 func (s *CertificateStorage) CertificateOrderCreate(ctx context.Context, o *models.CertificateOrder) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var kind models.CertificateKind
-		if err := tx.Raw("SELECT * FROM certificate_catalog WHERE type=? AND NOT archived FOR SHARE", o.Type).Scan(&kind).Error; err != nil {
-			return err
-		}
-		if kind.Type == 0 {
-			return models.ErrCertificateUnavailable
-		}
-		o.Destination, o.CatalogRevision = kind.Destination, kind.Revision
-		if err := tx.Create(o).Error; err != nil {
-			return err
-		}
-		if o.TaskAuthor == "" {
-			return nil
-		}
-		return tx.Exec("INSERT INTO certificate_tasks(order_id,author,label) VALUES(?,?,?)", o.ID, o.TaskAuthor, kind.Label).Error
+		return createCertificateOrder(tx, o)
 	})
+}
+
+func createCertificateOrder(tx *gorm.DB, o *models.CertificateOrder) error {
+	var kind models.CertificateKind
+	if err := tx.Raw("SELECT * FROM certificate_catalog WHERE type=? AND NOT archived FOR SHARE", o.Type).Scan(&kind).Error; err != nil {
+		return err
+	}
+	if kind.Type == 0 {
+		return models.ErrCertificateUnavailable
+	}
+	o.Destination, o.CatalogRevision = kind.Destination, kind.Revision
+	if err := tx.Create(o).Error; err != nil {
+		return err
+	}
+	if o.TaskAuthor == "" {
+		return nil
+	}
+	return tx.Exec("INSERT INTO certificate_tasks(order_id,author,label) VALUES(?,?,?)", o.ID, o.TaskAuthor, kind.Label).Error
+}
+
+// CertificateOrderPrint резервирует номер до рендера, но записывает его только вместе с успешно сформированной справкой.
+func (s *CertificateStorage) CertificateOrderPrint(ctx context.Context, order *models.CertificateOrder, by string, at time.Time, render func(*models.CertificateOrder) (bool, error)) error {
+	o := *order
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if order.ID == 0 {
+			if err := createCertificateOrder(tx, &o); err != nil {
+				return err
+			}
+		} else {
+			o = models.CertificateOrder{}
+			if err := tx.Raw(`SELECT o.*, t.task_number FROM certificate_orders o
+LEFT JOIN certificate_tasks t ON t.order_id=o.id WHERE o.id=? FOR UPDATE OF o`, order.ID).Scan(&o).Error; err != nil {
+				return err
+			}
+			if o.ID == 0 {
+				return models.ErrCertificateOrderNotFound
+			}
+			if o.Status == statusCancelled {
+				return models.ErrCertificateCancelled
+			}
+		}
+		first := o.RegistryNumber == ""
+		if first {
+			if err := tx.Raw("SELECT nextval('certificate_registry_number_seq')::text").Scan(&o.RegistryNumber).Error; err != nil {
+				return err
+			}
+			o.RegisteredAt = &at
+		}
+		registered, err := render(&o)
+		if err != nil {
+			return err
+		}
+		if first && registered {
+			if err := tx.Exec("UPDATE certificate_orders SET registry_number=?, registered_at=? WHERE id=?", o.RegistryNumber, at, o.ID).Error; err != nil {
+				return err
+			}
+		} else if first {
+			o.RegistryNumber, o.RegisteredAt = "", nil
+		}
+		if o.Status == statusOrdered {
+			return CertificateStorageNew(tx).CertificateOrderMarkReady(ctx, o.ID, by, at)
+		}
+		return nil
+	})
+	if err == nil {
+		*order = o
+	}
+	return err
 }
 
 // CertificateOrderFetch — журнал, новые сверху; status UNSPECIFIED — все.

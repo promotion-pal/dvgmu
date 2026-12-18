@@ -7,10 +7,12 @@ import (
 	"math"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"dvgmu/tasks/internal/storage"
 	entity "fesmu/contract/tasks/entity"
+	api "fesmu/contract/tasks/service"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 )
@@ -50,8 +52,26 @@ func (s *ServiceFormService) Update(ctx context.Context, serviceID, expectedVers
 	if err != nil {
 		return nil, 0, err
 	}
-	version, err := s.storage.Replace(ctx, serviceID, expectedVersion, encoded)
+	version, err := s.storage.Replace(ctx, serviceID, expectedVersion, encoded, checkPublishedPDF(schema))
 	return schema, version, err
+}
+
+func checkPublishedPDF(schema *entity.ServiceFormSchema) storage.FormPDFCheck {
+	return func(id int64, draft *api.DocumentDraft) error {
+		if !slices.Contains(draft.AutoPdfServiceIds, id) {
+			return nil
+		}
+		for _, f := range draft.Fields {
+			if f.SourceKey != "task.field" || !needsRequiredTaskAnswer(f) {
+				continue
+			}
+			code := f.TaskFields[strconv.FormatInt(id, 10)]
+			if _, err := validateTaskFieldBinding(f, code, schema, true); err != nil {
+				return fmt.Errorf("%w: поле «%s» используется в опубликованном шаблоне «%s». Сначала измените привязку или задайте значение по умолчанию и опубликуйте шаблон", ErrInvalidServiceForm, code, draft.Title)
+			}
+		}
+		return nil
+	}
 }
 
 func normalizeServiceForm(input *entity.ServiceFormSchema) (*entity.ServiceFormSchema, string, error) {

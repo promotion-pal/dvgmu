@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"strconv"
 	"testing"
 	"time"
 
@@ -87,6 +88,30 @@ func (f *fakeStore) CertificateOrderCreate(_ context.Context, o *models.Certific
 	return nil
 }
 
+func (f *fakeStore) CertificateOrderPrint(ctx context.Context, order *models.CertificateOrder, by string, at time.Time, render func(*models.CertificateOrder) (bool, error)) error {
+	fresh := order.ID == 0
+	if fresh {
+		order.ID, order.CreatedAt = int64(len(f.rows)+1), at
+	}
+	if order.RegistryNumber == "" {
+		order.RegistryNumber, order.RegisteredAt = strconv.FormatInt(order.ID+100, 10), &at
+	}
+	registered, err := render(order)
+	if err != nil {
+		return err
+	}
+	if !registered {
+		order.RegistryNumber, order.RegisteredAt = "", nil
+	}
+	if fresh {
+		f.rows = append(f.rows, order)
+		return nil
+	}
+	row := f.row(order.ID)
+	row.RegistryNumber, row.RegisteredAt = order.RegistryNumber, order.RegisteredAt
+	return f.CertificateOrderMarkReady(ctx, order.ID, by, at)
+}
+
 func (f *fakeStore) CertificateOrderFetch(_ context.Context, status pb.CertificateOrderStatus) ([]*models.CertificateOrder, error) {
 	var out []*models.CertificateOrder
 	for _, r := range f.rows {
@@ -155,7 +180,7 @@ func (f *fakeStore) CertificateOrderCancel(_ context.Context, id int64, reason, 
 
 func newService() (*Service, *fakeStore) {
 	store := &fakeStore{}
-	return NewService(slog.New(slog.NewTextHandler(io.Discard, nil)), fakeMDM{}, fakeFiles{}, store), store
+	return NewService(slog.New(slog.NewTextHandler(io.Discard, nil)), fakeMDM{}, fakeFiles{}, store, nil, nil), store
 }
 
 func as(uuid string, perms ...string) context.Context {

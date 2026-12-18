@@ -78,9 +78,24 @@ func (c *TaskController) GetMyTask(ctx context.Context, req *connect.Request[api
 		return nil, c.rpcError(err, failureMessage)
 	}
 	return connect.NewResponse(&api.GetMyTaskResponse{
-		Task: task, FormSchema: formSchema, ResultRating: details.ResultRating, CanRateResult: details.CanRateResult,
+		HasResultPdf: details.HasResultPDF,
+		Task:         task, FormSchema: formSchema, ResultRating: details.ResultRating, CanRateResult: details.CanRateResult,
 		ServiceName: details.ServiceName, StatusName: details.StatusName, StatusColor: details.StatusColor, PriorityName: details.PriorityName,
 	}), nil
+}
+
+func (c *TaskController) GetMyTaskPDF(ctx context.Context, req *connect.Request[api.GetMyTaskPDFRequest]) (*connect.Response[api.GetMyTaskPDFResponse], error) {
+	applicant, err := c.applicant.Resolve(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	content, err := c.service.MyResultPDF(ctx, applicant.ID, req.Msg.Uuid)
+	if err != nil {
+		return nil, c.taskReadError(err, "loading task PDF failed")
+	}
+	resp := connect.NewResponse(&api.GetMyTaskPDFResponse{Content: content})
+	resp.Header().Set("Cache-Control", "private, no-store")
+	return resp, nil
 }
 
 func (c *TaskController) GetAssignedTask(ctx context.Context, req *connect.Request[api.GetAssignedTaskRequest]) (*connect.Response[api.GetAssignedTaskResponse], error) {
@@ -192,6 +207,8 @@ func (c *TaskController) taskReadError(err error, failureMessage string) error {
 
 func (c *TaskController) rpcError(err error, failureMessage string) error {
 	switch {
+	case errors.Is(err, service.ErrTaskPDF):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, service.ErrInvalidTask), errors.Is(err, storage.ErrTaskWorkflowComment):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, service.ErrTaskApplicantRequired):

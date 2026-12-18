@@ -154,12 +154,19 @@ func (g *Generator) ApplicationTemporaryResidence(profile *mdmentity.UserFull, p
 // tracked anywhere in MDM, so those stay blank on the template for the
 // deanery to fill in by hand when they countersign it.
 func (g *Generator) StudyCertificate(profile *mdmentity.UserFull) ([]byte, error) {
+	fields, err := g.StudyCertificateValues(profile)
+	if err != nil {
+		return nil, err
+	}
+	return g.fill(TemplateStudyCertificate, fields)
+}
+
+func (g *Generator) StudyCertificateValues(profile *mdmentity.UserFull) (map[string]string, error) {
 	user, student, err := requireStudent(profile)
 	if err != nil {
 		return nil, err
 	}
-
-	return g.fill(TemplateStudyCertificate, g.certificateFields(user, student))
+	return g.certificateFields(user, student), nil
 }
 
 // ApplicationCertificateEnrollment renders another wording of the same

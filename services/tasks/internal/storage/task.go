@@ -30,7 +30,8 @@ var (
 )
 
 type TaskStorage struct {
-	db *gorm.DB
+	db             *gorm.DB
+	resultRenderer func(context.Context, *gorm.DB, models.Task) (int64, []byte, error)
 }
 
 func NewTaskStorage(db *gorm.DB) *TaskStorage {

@@ -120,6 +120,11 @@ func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, acto
 		if err := tx.Model(&task).Updates(changes).Error; err != nil {
 			return err
 		}
+		if result != nil {
+			if err := s.saveResultPDF(ctx, tx, task.ID); err != nil {
+				return err
+			}
+		}
 		event := models.TaskEvent{TaskID: task.ID, Kind: eventKind, ActorID: &actorID, Data: string(data), CreatedAt: now}
 		return tx.Create(&event).Error
 	})

@@ -43,7 +43,7 @@ func (s *CatalogService) SaveConfiguration(ctx context.Context, entry models.Ser
 	if form == nil {
 		return 0, ErrInvalidServiceForm
 	}
-	_, schema, err := normalizeServiceForm(form)
+	normalized, schema, err := normalizeServiceForm(form)
 	if err != nil {
 		return 0, err
 	}
@@ -58,5 +58,5 @@ func (s *CatalogService) SaveConfiguration(ctx context.Context, entry models.Ser
 		}
 		defaults = *settings
 	}
-	return s.storage.SaveConfiguration(ctx, entry, expectedVersion, schema, defaults, rules)
+	return s.storage.SaveConfiguration(ctx, entry, expectedVersion, schema, defaults, rules, checkPublishedPDF(normalized))
 }

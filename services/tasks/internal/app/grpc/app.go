@@ -22,13 +22,18 @@ type App struct {
 	port       int
 }
 
+type CatalogHandlers struct {
+	Services  serviceconnect.CatalogServiceHandler
+	Templates serviceconnect.DocumentTemplateServiceHandler
+}
+
 func New(
 	log *slog.Logger,
 	ping func(context.Context) error,
 	cfg *config.Config,
 	applicant *access.ApplicantResolver,
 	directions serviceconnect.DirectionServiceHandler,
-	catalog serviceconnect.CatalogServiceHandler,
+	catalog CatalogHandlers,
 	statuses serviceconnect.StatusServiceHandler,
 	priorities serviceconnect.PriorityServiceHandler,
 	forms serviceconnect.ServiceFormServiceHandler,
@@ -40,15 +45,19 @@ func New(
 	directionAccess serviceconnect.DirectionAccessServiceHandler,
 	groups http.Handler,
 	certificates http.Handler,
+	studyCertificate http.Handler,
 ) *App {
 	mux := http.NewServeMux()
 	mux.Handle("/task-group-access", groups)
 	mux.Handle("POST /internal/certificate-orders", certificates)
 	mux.Handle("POST /internal/certificate-orders/pickup", certificates)
 	mux.Handle("POST /internal/certificate-orders/ready", certificates)
+	mux.Handle("GET /internal/certificate-orders/study-document", studyCertificate)
+	mux.Handle("POST /internal/certificate-orders/study-document", studyCertificate)
 	catalogAuth := connect.WithInterceptors(catalogAuthorization(applicant))
 	mux.Handle(serviceconnect.NewDirectionServiceHandler(directions, catalogAuth))
-	mux.Handle(serviceconnect.NewCatalogServiceHandler(catalog, catalogAuth))
+	mux.Handle(serviceconnect.NewCatalogServiceHandler(catalog.Services, catalogAuth))
+	mux.Handle(serviceconnect.NewDocumentTemplateServiceHandler(catalog.Templates, catalogAuth, connect.WithReadMaxBytes(1<<20)))
 	mux.Handle(serviceconnect.NewStatusServiceHandler(statuses, catalogAuth))
 	mux.Handle(serviceconnect.NewPriorityServiceHandler(priorities, catalogAuth))
 	mux.Handle(serviceconnect.NewServiceFormServiceHandler(forms, catalogAuth))

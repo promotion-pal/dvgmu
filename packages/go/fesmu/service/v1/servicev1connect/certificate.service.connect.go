@@ -9,6 +9,7 @@ import (
 	context "context"
 	errors "errors"
 	v1 "fesmu/contract/fesmu/service/v1"
+	service "fesmu/contract/tasks/service"
 	http "net/http"
 	strings "strings"
 )
@@ -48,6 +49,9 @@ const (
 	// CertificateServiceCertificateMyFetchProcedure is the fully-qualified name of the
 	// CertificateService's CertificateMyFetch RPC.
 	CertificateServiceCertificateMyFetchProcedure = "/contract.service.v1.CertificateService/CertificateMyFetch"
+	// CertificateServiceCertificatePrintFieldsProcedure is the fully-qualified name of the
+	// CertificateService's CertificatePrintFields RPC.
+	CertificateServiceCertificatePrintFieldsProcedure = "/contract.service.v1.CertificateService/CertificatePrintFields"
 	// CertificateServiceCertificatePrintProcedure is the fully-qualified name of the
 	// CertificateService's CertificatePrint RPC.
 	CertificateServiceCertificatePrintProcedure = "/contract.service.v1.CertificateService/CertificatePrint"
@@ -69,6 +73,7 @@ type CertificateServiceClient interface {
 	CertificateConfirmPickup(context.Context, *connect.Request[v1.CertificateIssueRequest]) (*connect.Response[v1.CertificateIssueResponse], error)
 	// Свои заказы студента, новые сверху — для статуса в кабинете.
 	CertificateMyFetch(context.Context, *connect.Request[v1.CertificateMyFetchRequest]) (*connect.Response[v1.CertificateFetchResponse], error)
+	CertificatePrintFields(context.Context, *connect.Request[v1.CertificatePrintFieldsRequest]) (*connect.Response[service.DocumentPrintFields], error)
 	// Сформировать документ для печати; заказ становится «готова к выдаче»
 	// (certificate.post). Повторно — перепечатка, статус не меняется.
 	CertificatePrint(context.Context, *connect.Request[v1.CertificatePrintRequest]) (*connect.Response[v1.CertificatePrintResponse], error)
@@ -117,6 +122,12 @@ func NewCertificateServiceClient(httpClient connect.HTTPClient, baseURL string, 
 			connect.WithSchema(certificateServiceMethods.ByName("CertificateMyFetch")),
 			connect.WithClientOptions(opts...),
 		),
+		certificatePrintFields: connect.NewClient[v1.CertificatePrintFieldsRequest, service.DocumentPrintFields](
+			httpClient,
+			baseURL+CertificateServiceCertificatePrintFieldsProcedure,
+			connect.WithSchema(certificateServiceMethods.ByName("CertificatePrintFields")),
+			connect.WithClientOptions(opts...),
+		),
 		certificatePrint: connect.NewClient[v1.CertificatePrintRequest, v1.CertificatePrintResponse](
 			httpClient,
 			baseURL+CertificateServiceCertificatePrintProcedure,
@@ -139,6 +150,7 @@ type certificateServiceClient struct {
 	certificateIssue         *connect.Client[v1.CertificateIssueRequest, v1.CertificateIssueResponse]
 	certificateConfirmPickup *connect.Client[v1.CertificateIssueRequest, v1.CertificateIssueResponse]
 	certificateMyFetch       *connect.Client[v1.CertificateMyFetchRequest, v1.CertificateFetchResponse]
+	certificatePrintFields   *connect.Client[v1.CertificatePrintFieldsRequest, service.DocumentPrintFields]
 	certificatePrint         *connect.Client[v1.CertificatePrintRequest, v1.CertificatePrintResponse]
 	certificateCancel        *connect.Client[v1.CertificateCancelRequest, v1.CertificateCancelResponse]
 }
@@ -168,6 +180,11 @@ func (c *certificateServiceClient) CertificateMyFetch(ctx context.Context, req *
 	return c.certificateMyFetch.CallUnary(ctx, req)
 }
 
+// CertificatePrintFields calls contract.service.v1.CertificateService.CertificatePrintFields.
+func (c *certificateServiceClient) CertificatePrintFields(ctx context.Context, req *connect.Request[v1.CertificatePrintFieldsRequest]) (*connect.Response[service.DocumentPrintFields], error) {
+	return c.certificatePrintFields.CallUnary(ctx, req)
+}
+
 // CertificatePrint calls contract.service.v1.CertificateService.CertificatePrint.
 func (c *certificateServiceClient) CertificatePrint(ctx context.Context, req *connect.Request[v1.CertificatePrintRequest]) (*connect.Response[v1.CertificatePrintResponse], error) {
 	return c.certificatePrint.CallUnary(ctx, req)
@@ -192,6 +209,7 @@ type CertificateServiceHandler interface {
 	CertificateConfirmPickup(context.Context, *connect.Request[v1.CertificateIssueRequest]) (*connect.Response[v1.CertificateIssueResponse], error)
 	// Свои заказы студента, новые сверху — для статуса в кабинете.
 	CertificateMyFetch(context.Context, *connect.Request[v1.CertificateMyFetchRequest]) (*connect.Response[v1.CertificateFetchResponse], error)
+	CertificatePrintFields(context.Context, *connect.Request[v1.CertificatePrintFieldsRequest]) (*connect.Response[service.DocumentPrintFields], error)
 	// Сформировать документ для печати; заказ становится «готова к выдаче»
 	// (certificate.post). Повторно — перепечатка, статус не меняется.
 	CertificatePrint(context.Context, *connect.Request[v1.CertificatePrintRequest]) (*connect.Response[v1.CertificatePrintResponse], error)
@@ -236,6 +254,12 @@ func NewCertificateServiceHandler(svc CertificateServiceHandler, opts ...connect
 		connect.WithSchema(certificateServiceMethods.ByName("CertificateMyFetch")),
 		connect.WithHandlerOptions(opts...),
 	)
+	certificateServiceCertificatePrintFieldsHandler := connect.NewUnaryHandler(
+		CertificateServiceCertificatePrintFieldsProcedure,
+		svc.CertificatePrintFields,
+		connect.WithSchema(certificateServiceMethods.ByName("CertificatePrintFields")),
+		connect.WithHandlerOptions(opts...),
+	)
 	certificateServiceCertificatePrintHandler := connect.NewUnaryHandler(
 		CertificateServiceCertificatePrintProcedure,
 		svc.CertificatePrint,
@@ -260,6 +284,8 @@ func NewCertificateServiceHandler(svc CertificateServiceHandler, opts ...connect
 			certificateServiceCertificateConfirmPickupHandler.ServeHTTP(w, r)
 		case CertificateServiceCertificateMyFetchProcedure:
 			certificateServiceCertificateMyFetchHandler.ServeHTTP(w, r)
+		case CertificateServiceCertificatePrintFieldsProcedure:
+			certificateServiceCertificatePrintFieldsHandler.ServeHTTP(w, r)
 		case CertificateServiceCertificatePrintProcedure:
 			certificateServiceCertificatePrintHandler.ServeHTTP(w, r)
 		case CertificateServiceCertificateCancelProcedure:
@@ -291,6 +317,10 @@ func (UnimplementedCertificateServiceHandler) CertificateConfirmPickup(context.C
 
 func (UnimplementedCertificateServiceHandler) CertificateMyFetch(context.Context, *connect.Request[v1.CertificateMyFetchRequest]) (*connect.Response[v1.CertificateFetchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.CertificateService.CertificateMyFetch is not implemented"))
+}
+
+func (UnimplementedCertificateServiceHandler) CertificatePrintFields(context.Context, *connect.Request[v1.CertificatePrintFieldsRequest]) (*connect.Response[service.DocumentPrintFields], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.CertificateService.CertificatePrintFields is not implemented"))
 }
 
 func (UnimplementedCertificateServiceHandler) CertificatePrint(context.Context, *connect.Request[v1.CertificatePrintRequest]) (*connect.Response[v1.CertificatePrintResponse], error) {

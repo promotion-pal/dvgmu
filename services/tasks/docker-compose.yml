@@ -25,6 +25,8 @@ services:
       dvgmu_tasks_db:
         condition: service_healthy
     environment:
+      DOCUMENT_RENDER_TOKEN: ${DOCUMENT_RENDER_TOKEN:-}
+      PACKAGE_FILES: ${PACKAGE_FILES:-}
       CERTIFICATE_TASK_TOKEN: ${CERTIFICATE_TASK_TOKEN:-}
       MDM_GROUPS_TOKEN: ${MDM_GROUPS_TOKEN:-}
       TASKS_AUTH_JWKS_URL: ${TASKS_AUTH_JWKS_URL:-}
