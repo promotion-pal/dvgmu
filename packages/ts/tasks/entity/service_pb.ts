@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/entity/service.proto.
  */
 export const file_tasks_entity_service: GenFile = /*@__PURE__*/
-  fileDesc("Chp0YXNrcy9lbnRpdHkvc2VydmljZS5wcm90bxIMdGFza3MuZW50aXR5IvEBCgdTZXJ2aWNlEgoKAmlkGAEgASgDEhQKDGRpcmVjdGlvbl9pZBgCIAEoAxIMCgRjb2RlGAMgASgJEgwKBG5hbWUYBCABKAkSEwoLZGVzY3JpcHRpb24YBSABKAkSEgoKc29ydF9vcmRlchgGIAEoBRITCgZhY3RpdmUYByABKAhIAIgBARIbCg5hcHBsaWNhbnRfcm9sZRgIIAEoCUgBiAEBEhkKEXJlZ2lzdHJhdGlvbl9vbmx5GAkgASgIEhQKDGNvbmZpZGVudGlhbBgKIAEoCEIJCgdfYWN0aXZlQhEKD19hcHBsaWNhbnRfcm9sZUKOAQoQY29tLnRhc2tzLmVudGl0eUIMU2VydmljZVByb3RvUAFaG2Zlc211L2NvbnRyYWN0L3Rhc2tzL2VudGl0eaICA1RFWKoCDFRhc2tzLkVudGl0ecoCDFRhc2tzXEVudGl0eeICGFRhc2tzXEVudGl0eVxHUEJNZXRhZGF0YeoCDVRhc2tzOjpFbnRpdHliBnByb3RvMw");
+  fileDesc("Chp0YXNrcy9lbnRpdHkvc2VydmljZS5wcm90bxIMdGFza3MuZW50aXR5IocCCgdTZXJ2aWNlEgoKAmlkGAEgASgDEhQKDGRpcmVjdGlvbl9pZBgCIAEoAxIMCgRjb2RlGAMgASgJEgwKBG5hbWUYBCABKAkSEwoLZGVzY3JpcHRpb24YBSABKAkSEgoKc29ydF9vcmRlchgGIAEoBRITCgZhY3RpdmUYByABKAhIAIgBARIbCg5hcHBsaWNhbnRfcm9sZRgIIAEoCUgBiAEBEhkKEXJlZ2lzdHJhdGlvbl9vbmx5GAkgASgIEhkKDGNvbmZpZGVudGlhbBgKIAEoCEgCiAEBQgkKB19hY3RpdmVCEQoPX2FwcGxpY2FudF9yb2xlQg8KDV9jb25maWRlbnRpYWxCjgEKEGNvbS50YXNrcy5lbnRpdHlCDFNlcnZpY2VQcm90b1ABWhtmZXNtdS9jb250cmFjdC90YXNrcy9lbnRpdHmiAgNURViqAgxUYXNrcy5FbnRpdHnKAgxUYXNrc1xFbnRpdHniAhhUYXNrc1xFbnRpdHlcR1BCTWV0YWRhdGHqAg1UYXNrczo6RW50aXR5YgZwcm90bzM");
 
 /**
  * @generated from message tasks.entity.Service
@@ -66,9 +66,9 @@ export type Service = Message<"tasks.entity.Service"> & {
   registrationOnly: boolean;
 
   /**
-   * @generated from field: bool confidential = 10;
+   * @generated from field: optional bool confidential = 10;
    */
-  confidential: boolean;
+  confidential?: boolean | undefined;
 };
 
 /**

@@ -24,15 +24,16 @@ var (
 )
 
 type TaskRegistration struct {
-	CertificateRoute string
-	RoomID           string
-	ServiceID        int64
-	FormVersion      int64
-	Title            string
-	Description      string
-	ExtraFields      *structpb.Struct
-	IdempotencyKey   string
-	Intake           *models.TaskIntake
+	ExpectedConfidential *bool
+	CertificateRoute     string
+	RoomID               string
+	ServiceID            int64
+	FormVersion          int64
+	Title                string
+	Description          string
+	ExtraFields          *structpb.Struct
+	IdempotencyKey       string
+	Intake               *models.TaskIntake
 }
 
 type TaskService struct {
@@ -211,6 +212,7 @@ func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applic
 		input.Intake = &models.TaskIntake{RegisteredBy: intake.RegisteredBy, Channel: channel, ReceivedAt: intake.ReceivedAt.UTC()}
 	}
 	task := models.Task{
+		ExpectedConfidential:         input.ExpectedConfidential,
 		RoomID:                       input.RoomID,
 		Title:                        title,
 		Description:                  strings.TrimSpace(input.Description),

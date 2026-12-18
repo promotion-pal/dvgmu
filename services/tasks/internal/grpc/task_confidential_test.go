@@ -72,7 +72,7 @@ func TestConfidentialDispatch(t *testing.T) {
 			t.Fatalf("triage fallback: %v", err)
 		}
 		version := config.Version()
-		config.Entry.Confidential = false // simulate an older client omitting this field
+
 		_, err = catalog.SaveConfiguration(ctx, config.Entry, version, form, &settings, []models.ServiceRouteRule{{QueueID: code, Active: true}})
 		must(err)
 		if err := store.CheckIntakeGrant(ctx, dispatcher, id); !errors.Is(err, storage.ErrTaskIntakeAccessDenied) {
@@ -145,53 +145,40 @@ func TestConfidentialDispatch(t *testing.T) {
 		if summary.TotalTasks != 0 || len(summary.Assignees) != 0 || len(summary.Activity) != 0 {
 			t.Fatal("included in report")
 		}
-	}
-}
-
-func TestProtectExistingRequests(t *testing.T) {
-	db := taskAccessDB(t)
-	ctx := t.Context()
-	must := func(err error) {
-		t.Helper()
-		if err != nil {
-			t.Fatal(err)
+		if code == "security" {
+			setMode := func(enabled bool) {
+				current, schema, err := catalog.GetConfiguration(ctx, id)
+				must(err)
+				version := current.Version()
+				current.Entry.Confidential = enabled
+				_, err = catalog.SaveConfiguration(ctx, current.Entry, version, schema, &settings, current.Routes.Rules)
+				must(err)
+			}
+			setMode(false)
+			stale := connect.NewRequest(&api.CreateTaskRequest{ServiceId: id, Title: "secret", FormVersion: config.Form.Version, ExpectedConfidential: &entry.Confidential, IdempotencyKey: uuid.NewString()})
+			authorize(stale.Header(), author)
+			if _, err := controller.CreateTask(ctx, stale); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+				t.Fatalf("stale privacy notice: %v", err)
+			}
+			ordinary, err := submit()
+			must(err)
+			if ordinary.Confidential {
+				t.Fatal("new request still confidential")
+			}
+			checkHiddenCard := func() {
+				if _, err := store.GetInQueue(ctx, first, code, task.UUID); !errors.Is(err, gorm.ErrRecordNotFound) {
+					t.Fatalf("private request exposed: %v", err)
+				}
+				checkContent(store.GetInQueue(ctx, first, code, ordinary.UUID))
+			}
+			checkHiddenCard()
+			setMode(true)
+			checkHiddenCard()
+			protected, err := submit()
+			must(err)
+			if !protected.Confidential {
+				t.Fatal("new request should be confidential")
+			}
 		}
-	}
-	dir := models.Direction{Code: "support", Name: "Support"}
-	must(db.Create(&dir).Error)
-	code := "support"
-	viewer, author := uuid.NewString(), uuid.NewString()
-	must(db.Create(&models.Queue{Code: code, Name: code, Active: true}).Error)
-	must(db.Create(&models.QueueViewAccess{QueueCode: code, UserUUID: viewer}).Error)
-	catalog := service.NewCatalogService(storage.NewServiceStorage(db), nil)
-	store := storage.NewTaskStorage(db)
-	var cards []models.Task
-	for _, name := range []string{"private", "ordinary"} {
-		id, err := catalog.SaveConfiguration(ctx, models.Service{DirectionID: dir.ID, Code: name, Name: name, Active: true}, "", &entity.ServiceFormSchema{}, nil, nil)
-		must(err)
-		task := models.Task{Number: name, Title: name, Description: "message", ServiceID: &id, DirectionID: &dir.ID, AuthorID: author, QueueID: &code, RoutingOutcome: models.RouteMatched}
-		must(db.Create(&task).Error)
-		cards = append(cards, task)
-		_, err = store.GetInQueue(ctx, viewer, code, task.UUID)
-		must(err)
-	}
-	config, form, err := catalog.GetConfiguration(ctx, *cards[0].ServiceID)
-	must(err)
-	version := config.Version()
-	config.Entry.Confidential = true
-	_, err = catalog.SaveConfiguration(ctx, config.Entry, version, form, nil, nil)
-	must(err)
-	if _, err := store.GetInQueue(ctx, viewer, code, cards[0].UUID); !errors.Is(err, gorm.ErrRecordNotFound) {
-		t.Fatalf("old card still visible: %v", err)
-	}
-	own, err := store.GetMine(ctx, author, cards[0].UUID)
-	must(err)
-	if own.Description != "message" {
-		t.Fatal("lost original content")
-	}
-	visible, err := store.ListQueue(ctx, viewer, code, models.TaskListFilter{}, nil, 10)
-	must(err)
-	if len(visible) != 1 || visible[0].UUID != cards[1].UUID {
-		t.Fatal("incorrect mixed queue")
 	}
 }

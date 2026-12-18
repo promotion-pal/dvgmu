@@ -206,6 +206,7 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
         title,
         description: String(data.get("description") ?? "").trim(),
         formVersion: version,
+        expectedConfidential: service.confidential ?? false,
         extraFields: extra.values,
         idempotencyKey: crypto.randomUUID(),
       }),
@@ -514,6 +515,9 @@ function rejectedSubmission(
         message: "Ключ отправки уже использован для другой заявки. Проверьте данные и отправьте заявку снова.",
       };
     case Code.FailedPrecondition:
+      if (rawMessage === "service confidentiality changed") {
+        return { status: "error", message: "Режим конфиденциальности изменился. Заявка не отправлена. Обновите страницу и проверьте условия подачи." };
+      }
       return {
         status: "error",
         message: rawMessage.includes("помещени") ? rawMessage : "Услуга или направление отключены либо для услуги требуется настроить начальный статус и приоритет.",

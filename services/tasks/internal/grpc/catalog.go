@@ -124,6 +124,15 @@ func (c *CatalogController) SaveServiceConfiguration(ctx context.Context, req *c
 		SortOrder:     input.SortOrder,
 		Active:        input.Active == nil || input.GetActive(),
 	}
+	// Older editors omit this field. The version check on save protects
+	// against concurrent changes between this read and the write.
+	if entry.ID != 0 && input.Confidential == nil {
+		current, _, err := c.service.GetConfiguration(ctx, entry.ID)
+		if err != nil {
+			return nil, c.rpcError(err)
+		}
+		entry.Confidential = current.Entry.Confidential
+	}
 	var settings *models.ServiceSettings
 	if input := req.Msg.Settings; input != nil {
 		settings = &models.ServiceSettings{
@@ -141,7 +150,7 @@ func (c *CatalogController) SaveServiceConfiguration(ctx context.Context, req *c
 func entryMessage(entry models.Service) *entity.Service {
 	return &entity.Service{
 		Id: entry.ID, DirectionId: entry.DirectionID, Description: entry.Description, Code: entry.Code, Name: entry.Name,
-		SortOrder: entry.SortOrder, Active: &entry.Active, ApplicantRole: &entry.ApplicantRole, Confidential: entry.Confidential,
+		SortOrder: entry.SortOrder, Active: &entry.Active, ApplicantRole: &entry.ApplicantRole, Confidential: &entry.Confidential,
 	}
 }
 

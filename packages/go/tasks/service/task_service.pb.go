@@ -436,9 +436,11 @@ type CreateTaskRequest struct {
 	// Required. Reuse for retries of the same submission, scoped to the applicant.
 	IdempotencyKey string `protobuf:"bytes,6,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// Required for services that use a room.
-	RoomId        string `protobuf:"bytes,7,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	RoomId string `protobuf:"bytes,7,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Reject submission if the privacy notice shown to the applicant is stale.
+	ExpectedConfidential *bool `protobuf:"varint,8,opt,name=expected_confidential,json=expectedConfidential,proto3,oneof" json:"expected_confidential,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *CreateTaskRequest) Reset() {
@@ -518,6 +520,13 @@ func (x *CreateTaskRequest) GetRoomId() string {
 		return x.RoomId
 	}
 	return ""
+}
+
+func (x *CreateTaskRequest) GetExpectedConfidential() bool {
+	if x != nil && x.ExpectedConfidential != nil {
+		return *x.ExpectedConfidential
+	}
+	return false
 }
 
 type CreateTaskResponse struct {
@@ -5997,7 +6006,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\n" +
 	"stage_code\x18\x02 \x01(\tR\tstageCode\x12\x1b\n" +
 	"\tstatus_id\x18\x03 \x01(\x03R\bstatusId\x12=\n" +
-	"\fcompleted_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"\x8b\x02\n" +
+	"\fcompleted_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"\xdf\x02\n" +
 	"\x11CreateTaskRequest\x12\x1d\n" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\x12\x14\n" +
@@ -6006,7 +6015,9 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\fform_version\x18\x04 \x01(\x03R\vformVersion\x12:\n" +
 	"\fextra_fields\x18\x05 \x01(\v2\x17.google.protobuf.StructR\vextraFields\x12'\n" +
 	"\x0fidempotency_key\x18\x06 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
-	"\aroom_id\x18\a \x01(\tR\x06roomId\"<\n" +
+	"\aroom_id\x18\a \x01(\tR\x06roomId\x128\n" +
+	"\x15expected_confidential\x18\b \x01(\bH\x00R\x14expectedConfidential\x88\x01\x01B\x18\n" +
+	"\x16_expected_confidential\"<\n" +
 	"\x12CreateTaskResponse\x12&\n" +
 	"\x04task\x18\x01 \x01(\v2\x12.tasks.entity.TaskR\x04task\"^\n" +
 	"\rMyTasksCursor\x129\n" +
@@ -6822,6 +6833,7 @@ func file_tasks_service_task_service_proto_init() {
 	if File_tasks_service_task_service_proto != nil {
 		return
 	}
+	file_tasks_service_task_service_proto_msgTypes[5].OneofWrappers = []any{}
 	file_tasks_service_task_service_proto_msgTypes[8].OneofWrappers = []any{}
 	file_tasks_service_task_service_proto_msgTypes[12].OneofWrappers = []any{}
 	file_tasks_service_task_service_proto_msgTypes[14].OneofWrappers = []any{}

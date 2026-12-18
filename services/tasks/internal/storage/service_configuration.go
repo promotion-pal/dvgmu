@@ -87,21 +87,7 @@ func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Ser
 			}
 		}
 
-		// Enabling protection covers existing requests too. An old editor
-		// omitting the flag must never make them public again.
-		if current.Entry.Confidential {
-			entry.Confidential = true
-		}
-		if entry.Confidential && !current.Entry.Confidential {
-			if err := tx.Model(&models.Task{}).Where("service_id = ?", entry.ID).UpdateColumn("confidential", true).Error; err != nil {
-				return err
-			}
-			// A pending external review must no longer expose a result to a third party.
-			if err := tx.Exec(`UPDATE task_result_reviews AS r SET reviewer_uuid=t.author_id::uuid
- FROM tasks t WHERE t.id=r.task_id AND t.service_id=?`, entry.ID).Error; err != nil {
-				return err
-			}
-		}
+		// Existing tasks retain the access mode captured on submission.
 		if entry != current.Entry {
 			if err := tx.Model(&entry).Select("direction_id", "code", "name", "description", "sort_order", "active", "applicant_role", "confidential").
 				Updates(&entry).Error; err != nil {

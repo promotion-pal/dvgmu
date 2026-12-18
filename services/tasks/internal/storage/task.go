@@ -20,6 +20,7 @@ var (
 	ErrTaskDefaultsMissing         = errors.New("initial status and default priority are not configured for the service")
 	ErrTaskRoomRequired            = errors.New("для этой услуги необходимо выбрать помещение")
 	ErrTaskRoomNotAllowed          = errors.New("услуга недоступна в выбранном помещении")
+	ErrConfidentialityChanged      = errors.New("service confidentiality changed")
 	ErrTaskFormChanged             = errors.New("service form version changed")
 	ErrTaskRegistrationKeyConflict = errors.New("idempotency key was already used with different task data")
 	ErrQueueViewAccessDenied       = errors.New("queue view access required")
@@ -288,6 +289,9 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			return ErrTaskServiceUnavailable
 		}
 
+		if task.ExpectedConfidential != nil && *task.ExpectedConfidential != service.Confidential {
+			return ErrConfidentialityChanged
+		}
 		if !access.CurrentApplicant(ctx).CanApply(service.ApplicantRole) {
 			return ErrApplicantRole
 		}

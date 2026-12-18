@@ -88,6 +88,8 @@ message CreateTaskRequest {
   string idempotency_key = 6;
   // Required for services that use a room.
   string room_id = 7;
+  // Reject submission if the privacy notice shown to the applicant is stale.
+  optional bool expected_confidential = 8;
 }
 
 message CreateTaskResponse {
