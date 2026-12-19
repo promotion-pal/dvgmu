@@ -13,6 +13,7 @@ import { taskCompletion } from "./task-completion";
 import { TaskWorkNotes } from "./task-work-notes";
 import { TaskClarifications } from "./task-clarifications";
 import { TaskDetails } from "./task-details";
+import { TaskReports } from "./task-reports";
 import { TaskResultReview } from "./task-result-review";
 import { useTaskAction } from "./use-task-action";
 import { useTaskRequest } from "./use-task-request";
@@ -106,6 +107,7 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
             <h1 className="wrap-anywhere text-2xl font-semibold">{task.title}</h1>
           </div>
           <TaskDetails data={state.data} />
+          <TaskReports key={String(task.version)} uuid={uuid} version={task.version} onRefresh={retry} />
           {state.data.resultReturnReason && (
             <section aria-label="Причина возврата" className={`${dictionaryCard} space-y-2`}>
               <h2 className="text-lg font-semibold">Причина возврата</h2>
@@ -126,7 +128,7 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
       {task && !task.completedAt && current && actions.stageCode && (
         <section className={dictionaryCard + " space-y-3"}>
           <h2 className="text-lg font-semibold">{actions.stageName ? "Этап · " + actions.stageName : "Текущий этап"}</h2>
-          {!actions.actions.length && <p>Сейчас нет доступных действий.</p>}
+          {!actions.actions.length && <><p>Сейчас нет доступных действий.</p><Button variant="outline" type="button" onClick={retry}>Обновить</Button></>}
           <div className="flex flex-wrap gap-2">
             {actions.actions.map(item => <Button key={item.code} disabled={pending}
               variant={item === action ? "default" : "outline"} aria-pressed={item === action}
@@ -147,7 +149,7 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
               <Textarea disabled={pending} required={action.requiresComment} value={comment}
                 onChange={event => setComment(event.target.value)} />
             </label>
-            <p className="text-sm text-muted-foreground">При уточнении студент увидит вопрос, при закрытии — результат. {Array.from(comment.trim()).length} / 4000</p>
+            <p className="text-sm text-muted-foreground">При уточнении, возврате или закрытии комментарий увидит автор заявки. {Array.from(comment.trim()).length} / 4000</p>
             <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={pending || (action.requiresComment && !comment.trim()) || Array.from(comment.trim()).length > 4000}>
                 Подтвердить «{action.name}»

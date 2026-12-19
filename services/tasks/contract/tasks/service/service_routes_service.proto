@@ -22,6 +22,7 @@ message WorkflowAction {
     // Uses this waiting status. The comment holds the question.
     int64 clarification_status_id = 7;
     WorkflowFieldTransition field_transition = 8;
+    bool return_report = 10;
   }
 }
 
@@ -42,6 +43,7 @@ message WorkflowStage {
   repeated int64 executor_group_ids = 7;
   // Only on the first stage. Select the actual entry stage at submission.
   WorkflowFieldTransition entry_by_field = 8;
+  bool report_required = 9;
 }
 
 message GetServiceWorkflowRequest {

@@ -15,7 +15,7 @@ func main() {
 		&models.ServiceFormVersion{}, &models.ServiceSettings{}, &models.ServiceRoom{}, &models.ServiceStartTransition{}, &models.ServiceCompleteTransition{}, &models.ServiceClarificationTransition{}, &models.TaskClarification{}, &models.ServiceResultReviewSettings{}, &models.TaskResultReview{}, &models.ServiceResultDisputeSettings{}, &models.ServiceRoutes{},
 		&models.QueueViewAccess{}, &models.QueueAssignAccess{}, &models.DirectionAccess{},
 		&models.TaskNumberCounter{}, &models.TaskEvent{}, &models.TaskRegistrationKey{}, &models.ServiceHandoff{}, &models.TaskHandoff{},
-		&models.ServiceWorkflow{}, &models.TaskWorkflow{},
+		&models.ServiceWorkflow{}, &models.TaskWorkflow{}, &models.TaskReport{}, &models.TaskReportFile{},
 	)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "failed to load GORM schema: %v\n", err)

@@ -11,6 +11,7 @@ import { dictionaryCard, selectClass } from "./dictionary-shared";
 import { TaskActionForm } from "./task-action-form";
 import { TaskClarifications } from "./task-clarifications";
 import { TaskDetails } from "./task-details";
+import { TaskReports } from "./task-reports";
 import { historyLabels } from "./task-history-labels";
 import { TaskResultReview } from "./task-result-review";
 import { TaskTime } from "./task-time";
@@ -60,6 +61,7 @@ function MyTaskContent({ uuid }: { uuid: string }) {
         </h1>
       </div>
       <TaskDetails data={state.data} />
+      <TaskReports key={String(task.version)} uuid={uuid} version={task.version} onRefresh={retry} />
       {action.error && <p role="alert" className="text-sm text-destructive">{action.error}</p>}
       <TaskResultReview uuid={uuid} resultShown={Boolean(task.result)} action={action} onRefresh={retry} />
       <TaskClarifications task={task} mode="applicant" pending={action.pending} run={action.run} />

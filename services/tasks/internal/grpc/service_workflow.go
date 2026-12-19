@@ -33,7 +33,8 @@ func workflowStageModels(messages []*api.WorkflowStage) []models.WorkflowStage {
 	stages := make([]models.WorkflowStage, 0, len(messages))
 	for _, message := range messages {
 		stage := models.WorkflowStage{
-			ExecutorUUIDs: message.GetExecutorUuids(), ExecutorGroupIDs: message.GetExecutorGroupIds(),
+			ReportRequired: message.GetReportRequired(),
+			ExecutorUUIDs:  message.GetExecutorUuids(), ExecutorGroupIDs: message.GetExecutorGroupIds(),
 			Code: strings.TrimSpace(message.GetCode()), Name: strings.TrimSpace(message.GetName()),
 			QueueCode: strings.TrimSpace(message.GetQueueCode()), StatusID: message.GetStatusId(),
 			Actions: make([]models.WorkflowAction, 0, len(message.GetActions())),
@@ -47,7 +48,8 @@ func workflowStageModels(messages []*api.WorkflowStage) []models.WorkflowStage {
 			model := models.WorkflowAction{
 				Code: strings.TrimSpace(action.GetCode()), Name: strings.TrimSpace(action.GetName()),
 				ResultText:           strings.TrimSpace(action.GetResultText()),
-				RequiresComment:      action.GetRequiresComment() || clarification || waitingStatusID != 0,
+				RequiresComment:      action.GetRequiresComment() || clarification || waitingStatusID != 0 || action.GetReturnReport(),
+				ReturnReport:         action.GetReturnReport(),
 				RequestClarification: clarification, ClarificationStatusID: waitingStatusID,
 				NextStageCode: strings.TrimSpace(action.GetNextStageCode()), CloseStatusID: action.GetCloseStatusId(),
 			}
@@ -67,12 +69,15 @@ func workflowStageMessages(stages []models.WorkflowStage) []*api.WorkflowStage {
 	messages := make([]*api.WorkflowStage, 0, len(stages))
 	for _, stage := range stages {
 		message := &api.WorkflowStage{ExecutorUuids: stage.ExecutorUUIDs, ExecutorGroupIds: stage.ExecutorGroupIDs, Code: stage.Code, Name: stage.Name, QueueCode: stage.QueueCode, StatusId: stage.StatusID}
+		message.ReportRequired = stage.ReportRequired
 		if b := stage.EntryByField; b != nil {
 			message.EntryByField = &api.WorkflowFieldTransition{FieldCode: b.FieldCode, NextStageByValue: b.NextStageByValue}
 		}
 		for _, action := range stage.Actions {
 			entry := &api.WorkflowAction{ResultText: action.ResultText, Code: action.Code, Name: action.Name, RequiresComment: action.RequiresComment}
 			switch {
+			case action.ReturnReport:
+				entry.Transition = &api.WorkflowAction_ReturnReport{ReturnReport: true}
 			case action.NextStageCode != "":
 				entry.Transition = &api.WorkflowAction_NextStageCode{NextStageCode: action.NextStageCode}
 			case action.CloseStatusID != 0:

@@ -1,4 +1,6 @@
 export const historyLabels = new Map([
+  ["report_submitted", "Отчёт подан"],
+  ["report_returned", "Отчёт возвращён на доработку"],
   ["registered", "Заявка зарегистрирована"],
   ["assigned", "Назначен исполнитель"],
   ["reassigned", "Исполнитель изменён"],

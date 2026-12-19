@@ -133,6 +133,15 @@ const (
 	// TaskServiceExecuteTaskWorkflowActionProcedure is the fully-qualified name of the TaskService's
 	// ExecuteTaskWorkflowAction RPC.
 	TaskServiceExecuteTaskWorkflowActionProcedure = "/tasks.service.TaskService/ExecuteTaskWorkflowAction"
+	// TaskServiceGetTaskReportsProcedure is the fully-qualified name of the TaskService's
+	// GetTaskReports RPC.
+	TaskServiceGetTaskReportsProcedure = "/tasks.service.TaskService/GetTaskReports"
+	// TaskServiceSubmitTaskReportProcedure is the fully-qualified name of the TaskService's
+	// SubmitTaskReport RPC.
+	TaskServiceSubmitTaskReportProcedure = "/tasks.service.TaskService/SubmitTaskReport"
+	// TaskServiceDownloadTaskReportFileProcedure is the fully-qualified name of the TaskService's
+	// DownloadTaskReportFile RPC.
+	TaskServiceDownloadTaskReportFileProcedure = "/tasks.service.TaskService/DownloadTaskReportFile"
 )
 
 // TaskServiceClient is a client for the tasks.service.TaskService service.
@@ -175,6 +184,9 @@ type TaskServiceClient interface {
 	CompleteTask(context.Context, *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error)
 	GetTaskWorkflowActions(context.Context, *connect.Request[service.GetTaskWorkflowActionsRequest]) (*connect.Response[service.GetTaskWorkflowActionsResponse], error)
 	ExecuteTaskWorkflowAction(context.Context, *connect.Request[service.ExecuteTaskWorkflowActionRequest]) (*connect.Response[service.ExecuteTaskWorkflowActionResponse], error)
+	GetTaskReports(context.Context, *connect.Request[service.GetTaskReportsRequest]) (*connect.Response[service.GetTaskReportsResponse], error)
+	SubmitTaskReport(context.Context, *connect.Request[service.SubmitTaskReportRequest]) (*connect.Response[service.SubmitTaskReportResponse], error)
+	DownloadTaskReportFile(context.Context, *connect.Request[service.DownloadTaskReportFileRequest]) (*connect.Response[service.DownloadTaskReportFileResponse], error)
 }
 
 // NewTaskServiceClient constructs a client for the tasks.service.TaskService service. By default,
@@ -398,6 +410,24 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(taskServiceMethods.ByName("ExecuteTaskWorkflowAction")),
 			connect.WithClientOptions(opts...),
 		),
+		getTaskReports: connect.NewClient[service.GetTaskReportsRequest, service.GetTaskReportsResponse](
+			httpClient,
+			baseURL+TaskServiceGetTaskReportsProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("GetTaskReports")),
+			connect.WithClientOptions(opts...),
+		),
+		submitTaskReport: connect.NewClient[service.SubmitTaskReportRequest, service.SubmitTaskReportResponse](
+			httpClient,
+			baseURL+TaskServiceSubmitTaskReportProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("SubmitTaskReport")),
+			connect.WithClientOptions(opts...),
+		),
+		downloadTaskReportFile: connect.NewClient[service.DownloadTaskReportFileRequest, service.DownloadTaskReportFileResponse](
+			httpClient,
+			baseURL+TaskServiceDownloadTaskReportFileProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("DownloadTaskReportFile")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -438,6 +468,9 @@ type taskServiceClient struct {
 	completeTask              *connect.Client[service.CompleteTaskRequest, service.CompleteTaskResponse]
 	getTaskWorkflowActions    *connect.Client[service.GetTaskWorkflowActionsRequest, service.GetTaskWorkflowActionsResponse]
 	executeTaskWorkflowAction *connect.Client[service.ExecuteTaskWorkflowActionRequest, service.ExecuteTaskWorkflowActionResponse]
+	getTaskReports            *connect.Client[service.GetTaskReportsRequest, service.GetTaskReportsResponse]
+	submitTaskReport          *connect.Client[service.SubmitTaskReportRequest, service.SubmitTaskReportResponse]
+	downloadTaskReportFile    *connect.Client[service.DownloadTaskReportFileRequest, service.DownloadTaskReportFileResponse]
 }
 
 // GetMyTaskAccess calls tasks.service.TaskService.GetMyTaskAccess.
@@ -615,6 +648,21 @@ func (c *taskServiceClient) ExecuteTaskWorkflowAction(ctx context.Context, req *
 	return c.executeTaskWorkflowAction.CallUnary(ctx, req)
 }
 
+// GetTaskReports calls tasks.service.TaskService.GetTaskReports.
+func (c *taskServiceClient) GetTaskReports(ctx context.Context, req *connect.Request[service.GetTaskReportsRequest]) (*connect.Response[service.GetTaskReportsResponse], error) {
+	return c.getTaskReports.CallUnary(ctx, req)
+}
+
+// SubmitTaskReport calls tasks.service.TaskService.SubmitTaskReport.
+func (c *taskServiceClient) SubmitTaskReport(ctx context.Context, req *connect.Request[service.SubmitTaskReportRequest]) (*connect.Response[service.SubmitTaskReportResponse], error) {
+	return c.submitTaskReport.CallUnary(ctx, req)
+}
+
+// DownloadTaskReportFile calls tasks.service.TaskService.DownloadTaskReportFile.
+func (c *taskServiceClient) DownloadTaskReportFile(ctx context.Context, req *connect.Request[service.DownloadTaskReportFileRequest]) (*connect.Response[service.DownloadTaskReportFileResponse], error) {
+	return c.downloadTaskReportFile.CallUnary(ctx, req)
+}
+
 // TaskServiceHandler is an implementation of the tasks.service.TaskService service.
 type TaskServiceHandler interface {
 	GetMyTaskAccess(context.Context, *connect.Request[service.GetMyTaskAccessRequest]) (*connect.Response[service.GetMyTaskAccessResponse], error)
@@ -655,6 +703,9 @@ type TaskServiceHandler interface {
 	CompleteTask(context.Context, *connect.Request[service.CompleteTaskRequest]) (*connect.Response[service.CompleteTaskResponse], error)
 	GetTaskWorkflowActions(context.Context, *connect.Request[service.GetTaskWorkflowActionsRequest]) (*connect.Response[service.GetTaskWorkflowActionsResponse], error)
 	ExecuteTaskWorkflowAction(context.Context, *connect.Request[service.ExecuteTaskWorkflowActionRequest]) (*connect.Response[service.ExecuteTaskWorkflowActionResponse], error)
+	GetTaskReports(context.Context, *connect.Request[service.GetTaskReportsRequest]) (*connect.Response[service.GetTaskReportsResponse], error)
+	SubmitTaskReport(context.Context, *connect.Request[service.SubmitTaskReportRequest]) (*connect.Response[service.SubmitTaskReportResponse], error)
+	DownloadTaskReportFile(context.Context, *connect.Request[service.DownloadTaskReportFileRequest]) (*connect.Response[service.DownloadTaskReportFileResponse], error)
 }
 
 // NewTaskServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -874,6 +925,24 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(taskServiceMethods.ByName("ExecuteTaskWorkflowAction")),
 		connect.WithHandlerOptions(opts...),
 	)
+	taskServiceGetTaskReportsHandler := connect.NewUnaryHandler(
+		TaskServiceGetTaskReportsProcedure,
+		svc.GetTaskReports,
+		connect.WithSchema(taskServiceMethods.ByName("GetTaskReports")),
+		connect.WithHandlerOptions(opts...),
+	)
+	taskServiceSubmitTaskReportHandler := connect.NewUnaryHandler(
+		TaskServiceSubmitTaskReportProcedure,
+		svc.SubmitTaskReport,
+		connect.WithSchema(taskServiceMethods.ByName("SubmitTaskReport")),
+		connect.WithHandlerOptions(opts...),
+	)
+	taskServiceDownloadTaskReportFileHandler := connect.NewUnaryHandler(
+		TaskServiceDownloadTaskReportFileProcedure,
+		svc.DownloadTaskReportFile,
+		connect.WithSchema(taskServiceMethods.ByName("DownloadTaskReportFile")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/tasks.service.TaskService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TaskServiceGetMyTaskAccessProcedure:
@@ -946,6 +1015,12 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 			taskServiceGetTaskWorkflowActionsHandler.ServeHTTP(w, r)
 		case TaskServiceExecuteTaskWorkflowActionProcedure:
 			taskServiceExecuteTaskWorkflowActionHandler.ServeHTTP(w, r)
+		case TaskServiceGetTaskReportsProcedure:
+			taskServiceGetTaskReportsHandler.ServeHTTP(w, r)
+		case TaskServiceSubmitTaskReportProcedure:
+			taskServiceSubmitTaskReportHandler.ServeHTTP(w, r)
+		case TaskServiceDownloadTaskReportFileProcedure:
+			taskServiceDownloadTaskReportFileHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1093,4 +1168,16 @@ func (UnimplementedTaskServiceHandler) GetTaskWorkflowActions(context.Context, *
 
 func (UnimplementedTaskServiceHandler) ExecuteTaskWorkflowAction(context.Context, *connect.Request[service.ExecuteTaskWorkflowActionRequest]) (*connect.Response[service.ExecuteTaskWorkflowActionResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.ExecuteTaskWorkflowAction is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) GetTaskReports(context.Context, *connect.Request[service.GetTaskReportsRequest]) (*connect.Response[service.GetTaskReportsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.GetTaskReports is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) SubmitTaskReport(context.Context, *connect.Request[service.SubmitTaskReportRequest]) (*connect.Response[service.SubmitTaskReportResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.SubmitTaskReport is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) DownloadTaskReportFile(context.Context, *connect.Request[service.DownloadTaskReportFileRequest]) (*connect.Response[service.DownloadTaskReportFileResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.DownloadTaskReportFile is not implemented"))
 }

@@ -139,8 +139,7 @@ func validateTaskAttachments(field *entity.FormField, value *structpb.Value, rem
 	for _, item := range list.Values {
 		file := item.GetStructValue().GetFields()
 		name, content := file["name"].GetStringValue(), file["content"].GetStringValue()
-		if len(file) != 2 || strings.TrimSpace(name) == "" || len(name) > 255 ||
-			name == "." || name == ".." || strings.ContainsAny(name, "/\\\x00\r\n") {
+		if len(file) != 2 || !validAttachmentName(name) {
 			return 0, errors.New("invalid attachment filename")
 		}
 		if content == "" || len(content) > base64.StdEncoding.EncodedLen(remaining-total) {
@@ -162,6 +161,11 @@ func validateTaskAttachments(field *entity.FormField, value *structpb.Value, rem
 		}
 	}
 	return total, nil
+}
+
+func validAttachmentName(name string) bool {
+	return strings.TrimSpace(name) != "" && len(name) <= 255 && name != "." && name != ".." &&
+		!strings.ContainsAny(name, "/\\\x00\r\n")
 }
 
 func matchesAttachmentType(name string, data []byte, allowed []string) bool {

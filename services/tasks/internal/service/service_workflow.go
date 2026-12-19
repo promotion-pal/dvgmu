@@ -73,6 +73,7 @@ func validateWorkflowStages(stages []models.WorkflowStage) error {
 			}
 		}
 		actionCodes := make(map[string]bool, len(stage.Actions))
+		hasReportReturn := false
 		for _, action := range stage.Actions {
 			if action.ResultText != "" && (action.CloseStatusID <= 0 || !validCatalogName(strings.TrimSpace(action.ResultText))) {
 				return fmt.Errorf("%w: invalid closing result text", ErrInvalidServiceWorkflow)
@@ -84,6 +85,21 @@ func validateWorkflowStages(stages []models.WorkflowStage) error {
 				return fmt.Errorf("%w: duplicate action %q in stage %q", ErrInvalidServiceWorkflow, action.Code, stage.Code)
 			}
 			actionCodes[action.Code] = true
+			if stage.ReportRequired {
+				if action.NextStageCode != "" || action.FieldTransition != nil || action.RequestClarification || action.ClarificationStatusID != 0 {
+					return fmt.Errorf("%w: этап отчёта поддерживает только принятие и возврат отчёта", ErrInvalidServiceWorkflow)
+				}
+				if action.ReturnReport && action.CloseStatusID == 0 && action.RequiresComment {
+					hasReportReturn = true
+					continue
+				}
+				if action.CloseStatusID <= 0 {
+					return fmt.Errorf("%w: для возврата отчёта нужна причина", ErrInvalidServiceWorkflow)
+				}
+			}
+			if action.ReturnReport {
+				return fmt.Errorf("%w: возврат отчёта доступен только на этапе отчёта", ErrInvalidServiceWorkflow)
+			}
 			if branch := action.FieldTransition; branch != nil {
 				if action.NextStageCode != "" || action.CloseStatusID != 0 || action.RequestClarification || action.ClarificationStatusID != 0 {
 					return fmt.Errorf("%w: action %q in stage %q requires one valid transition", ErrInvalidServiceWorkflow, action.Code, stage.Code)
@@ -114,6 +130,9 @@ func validateWorkflowStages(stages []models.WorkflowStage) error {
 			default:
 				return fmt.Errorf("%w: action %q in stage %q requires one valid transition", ErrInvalidServiceWorkflow, action.Code, stage.Code)
 			}
+		}
+		if stage.ReportRequired && !hasReportReturn {
+			return fmt.Errorf("%w: добавьте действие «Вернуть отчёт»", ErrInvalidServiceWorkflow)
 		}
 	}
 	return validateWorkflowCompletion(stages)
