@@ -48,6 +48,7 @@ func workflowStageModels(messages []*api.WorkflowStage) []models.WorkflowStage {
 			model := models.WorkflowAction{
 				Code: strings.TrimSpace(action.GetCode()), Name: strings.TrimSpace(action.GetName()),
 				ResultText:           strings.TrimSpace(action.GetResultText()),
+				IssueResultPDF:       action.IssueResultPdf,
 				RequiresComment:      action.GetRequiresComment() || clarification || waitingStatusID != 0 || action.GetReturnReport(),
 				ReturnReport:         action.GetReturnReport(),
 				RequestClarification: clarification, ClarificationStatusID: waitingStatusID,
@@ -74,7 +75,10 @@ func workflowStageMessages(stages []models.WorkflowStage) []*api.WorkflowStage {
 			message.EntryByField = &api.WorkflowFieldTransition{FieldCode: b.FieldCode, NextStageByValue: b.NextStageByValue}
 		}
 		for _, action := range stage.Actions {
-			entry := &api.WorkflowAction{ResultText: action.ResultText, Code: action.Code, Name: action.Name, RequiresComment: action.RequiresComment}
+			entry := &api.WorkflowAction{
+				ResultText: action.ResultText, IssueResultPdf: action.IssueResultPDF,
+				Code: action.Code, Name: action.Name, RequiresComment: action.RequiresComment,
+			}
 			switch {
 			case action.ReturnReport:
 				entry.Transition = &api.WorkflowAction_ReturnReport{ReturnReport: true}

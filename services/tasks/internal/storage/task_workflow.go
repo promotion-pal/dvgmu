@@ -167,7 +167,7 @@ func (s *TaskStorage) ExecuteWorkflowAction(ctx context.Context, uuid, actor, co
 				if err != nil || result.CompletedAt == nil {
 					return err
 				}
-				return s.saveResultPDF(ctx, tx, task.ID)
+				return s.saveWorkflowResultPDF(ctx, tx, task, stage.Code, action)
 			}
 		}
 		return ErrTaskWorkflowUnavailable

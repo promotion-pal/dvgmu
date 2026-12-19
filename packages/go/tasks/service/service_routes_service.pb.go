@@ -22,11 +22,13 @@ const (
 )
 
 type WorkflowAction struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	ResultText      string                 `protobuf:"bytes,9,opt,name=result_text,json=resultText,proto3" json:"result_text,omitempty"`
-	Code            string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
-	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	RequiresComment bool                   `protobuf:"varint,3,opt,name=requires_comment,json=requiresComment,proto3" json:"requires_comment,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	ResultText string                 `protobuf:"bytes,9,opt,name=result_text,json=resultText,proto3" json:"result_text,omitempty"`
+	// Issue the service's configured PDF when this action closes the task.
+	IssueResultPdf  *bool  `protobuf:"varint,11,opt,name=issue_result_pdf,json=issueResultPdf,proto3,oneof" json:"issue_result_pdf,omitempty"`
+	Code            string `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Name            string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	RequiresComment bool   `protobuf:"varint,3,opt,name=requires_comment,json=requiresComment,proto3" json:"requires_comment,omitempty"`
 	// Types that are valid to be assigned to Transition:
 	//
 	//	*WorkflowAction_NextStageCode
@@ -75,6 +77,13 @@ func (x *WorkflowAction) GetResultText() string {
 		return x.ResultText
 	}
 	return ""
+}
+
+func (x *WorkflowAction) GetIssueResultPdf() bool {
+	if x != nil && x.IssueResultPdf != nil {
+		return *x.IssueResultPdf
+	}
+	return false
 }
 
 func (x *WorkflowAction) GetCode() string {
@@ -883,10 +892,11 @@ var File_tasks_service_service_routes_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_service_routes_service_proto_rawDesc = "" +
 	"\n" +
-	"*tasks/service/service_routes_service.proto\x12\rtasks.service\"\xd3\x03\n" +
+	"*tasks/service/service_routes_service.proto\x12\rtasks.service\"\x97\x04\n" +
 	"\x0eWorkflowAction\x12\x1f\n" +
 	"\vresult_text\x18\t \x01(\tR\n" +
-	"resultText\x12\x12\n" +
+	"resultText\x12-\n" +
+	"\x10issue_result_pdf\x18\v \x01(\bH\x01R\x0eissueResultPdf\x88\x01\x01\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12)\n" +
 	"\x10requires_comment\x18\x03 \x01(\bR\x0frequiresComment\x12(\n" +
@@ -898,7 +908,8 @@ const file_tasks_service_service_routes_service_proto_rawDesc = "" +
 	"\rreturn_report\x18\n" +
 	" \x01(\bH\x00R\freturnReportB\f\n" +
 	"\n" +
-	"transition\"\xea\x01\n" +
+	"transitionB\x13\n" +
+	"\x11_issue_result_pdf\"\xea\x01\n" +
 	"\x17WorkflowFieldTransition\x12\x1d\n" +
 	"\n" +
 	"field_code\x18\x01 \x01(\tR\tfieldCode\x12k\n" +

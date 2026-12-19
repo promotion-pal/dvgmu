@@ -191,7 +191,10 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
             function transition(value: Transition) {
               change(a => {
                 a.transition = value;
-                if (value.case !== "closeStatusId") a.resultText = "";
+                if (value.case !== "closeStatusId") {
+                  a.resultText = "";
+                  a.issueResultPdf = undefined;
+                }
                 if (value.case === "clarificationStatusId" || value.case === "requestClarification" || value.case === "returnReport") a.requiresComment = true;
               });
             }
@@ -249,6 +252,10 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label><input type="checkbox" disabled={question || returnReport} checked={action.requiresComment} onChange={e => change(a => a.requiresComment = e.target.checked)} /> Обязательный комментарий</label>
+                {t.case === "closeStatusId" && (
+                  <label><input type="checkbox" checked={action.issueResultPdf ?? false}
+                    onChange={e => change(a => a.issueResultPdf = e.target.checked)} /> Выдать PDF при этом действии</label>
+                )}
                 <Button type="button" size="sm" variant="ghost" onClick={() => update(s => s.actions.splice(j, 1))}>Удалить действие</Button>
               </div>
             </div>;
