@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	enum "fesmu/contract/fesmu/enum/v1"
 	pb "fesmu/contract/fesmu/service/v1"
 	"dvgmu/api/internal/domain/models"
 	"dvgmu/api/internal/service"
@@ -29,7 +30,8 @@ func (m *memoryHallStorage) HallBookingFetch(_ context.Context, f models.HallBoo
 	for _, b := range m.bookings {
 		if (f.HallID == 0 || b.HallID == f.HallID) &&
 			(f.DateFrom == "" || b.Date >= f.DateFrom) &&
-			(f.DateTo == "" || b.Date <= f.DateTo) {
+			(f.DateTo == "" || b.Date <= f.DateTo) &&
+			(!f.OccupyingOnly || b.Status == "PENDING" || b.Status == "APPROVED" || b.Status == "") {
 			out = append(out, b)
 		}
 	}
@@ -98,11 +100,11 @@ func TestHallBookingCreateFetchDelete(t *testing.T) {
 
 	public, _ := h.HallBookingPublicFetch(ctx, connect.NewRequest(&pb.HallBookingFetchRequest{}))
 	got := public.Msg.GetList()
-	if len(got) != 1 || got[0].GetTimeEnd() != "10:30" {
-		t.Fatalf("public fetch must return the booking, got %v", got)
+	if len(got) != 1 || got[0].GetTimeEnd() != "10:30" || got[0].GetStatus() != enum.HallBookingStatus_HALL_BOOKING_STATUS_PENDING {
+		t.Fatalf("public fetch must return the pending interval, got %v", got)
 	}
-	if got[0].GetOrganizer() != "" || got[0].GetContact() != "" {
-		t.Fatalf("public fetch must not reveal who booked: %v", got[0])
+	if got[0].GetOrganizer() != "" || got[0].GetContact() != "" || got[0].GetTitle() != "Заявка на рассмотрении" {
+		t.Fatalf("public fetch exposed details of the pending request: %v", got[0])
 	}
 
 	other, _ := h.HallBookingFetch(ctx, connect.NewRequest(&pb.HallBookingFetchRequest{DateFrom: "2099-10-01"}))

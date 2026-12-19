@@ -38,8 +38,8 @@ const fromBookingMessage = (message: HallBookingMessage): HallEvent =>
         reviewedBy: message.reviewedBy || undefined,
     });
 
-/** Who is looking: staff see who booked a hall, everyone else only when. */
-export type HallViewer = "staff" | "public" | "applicant";
+/** Staff get the review queue and applicant details. Other viewers get occupancy. */
+export type HallViewer = "staff" | "public";
 
 /** The only place the hall widgets talk to the hall service. */
 export const hallApi = {
@@ -49,7 +49,6 @@ export const hallApi = {
     },
 
     async fetchBookings(viewer: HallViewer): Promise<HallEvent[]> {
-        if (viewer === "applicant") return [];
         const response =
             viewer === "staff" ? await client.hallBookingFetch({}) : await client.hallBookingPublicFetch({});
         return response.list.map(fromBookingMessage);

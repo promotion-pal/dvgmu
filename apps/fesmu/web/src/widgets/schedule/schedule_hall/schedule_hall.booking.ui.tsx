@@ -11,10 +11,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
 import type { useHallBookingPage } from "./schedule_hall.booking.fn";
 import { HALL_DAY_END, HALL_DAY_START } from "./schedule_hall.schema";
-import type { HallBookingSchema } from "./schedule_hall.schema";
+import type { HallBookingSchema, HallEvent } from "./schedule_hall.schema";
 import { HallBookingFields } from "./schedule_hall.ui";
 import { formatInterval, formatLongDate, isoToLocalDate } from "./schedule_hall.utils";
-import type { HallDayLoad } from "./schedule_hall.utils";
+import type { HallDayLoad, HallInterval } from "./schedule_hall.utils";
 
 type HallBookingPage = ReturnType<typeof useHallBookingPage>;
 
@@ -78,6 +78,60 @@ const HallBookingDayPicker: FC<{ page: HallBookingPage }> = ({ page }) => (
     </Section>
 );
 
+interface HallDayAvailabilityProps {
+    bookings: HallEvent[];
+    free: HallInterval[];
+    pickInterval: (interval: HallInterval) => void;
+}
+
+export const HallDayAvailability: FC<HallDayAvailabilityProps> = ({ bookings, free, pickInterval }) => (
+    <>
+        <div className="flex flex-col gap-2">
+            <h4 className="text-sm font-medium">Занято</h4>
+            {bookings.length === 0 ? (
+                <p className="text-sm text-muted-foreground">В этот день зал свободен.</p>
+            ) : (
+                <ul className="flex flex-col gap-1.5">
+                    {bookings.map((booking) => (
+                        <li key={booking.id} className="flex items-center gap-2 text-sm">
+                            <Badge variant="destructive" className="shrink-0 tabular-nums">
+                                {formatInterval({ start: booking.timeStart, end: booking.timeEnd })}
+                            </Badge>
+                            <span className="truncate">{booking.title}</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+
+        <div className="flex flex-col gap-2">
+            <h4 className="text-sm font-medium">Свободно — нажмите, чтобы выбрать</h4>
+            {free.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Свободного времени нет — выберите другой день.</p>
+            ) : (
+                <div className="flex flex-wrap gap-2">
+                    {free.map((interval) => (
+                        <Button
+                            key={interval.start}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="tabular-nums"
+                            onClick={() => pickInterval(interval)}
+                        >
+                            <ClockIcon className="size-3.5" />
+                            {formatInterval(interval)}
+                        </Button>
+                    ))}
+                </div>
+            )}
+            <p className="text-xs text-muted-foreground">
+                Время можно сузить вручную: главное, чтобы оно не пересекалось с занятым.
+            </p>
+        </div>
+    </>
+);
+
 /** Step 2: what is already on that day, the free windows, and the booking itself. */
 const HallBookingDayPanel: FC<{ page: HallBookingPage }> = ({ page }) => {
     const { form, handleSubmit, pickInterval } = page.bookingForm;
@@ -103,49 +157,7 @@ const HallBookingDayPanel: FC<{ page: HallBookingPage }> = ({ page }) => {
             title={`2. ${page.hall.name}, ${formatLongDate(page.date)}`}
             description={`${page.hall.building}. Зал работает с ${HALL_DAY_START} до ${HALL_DAY_END}.`}
         >
-            <div className="flex flex-col gap-2">
-                <h4 className="text-sm font-medium">Занято</h4>
-                {page.dayBookings.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">В этот день зал свободен.</p>
-                ) : (
-                    <ul className="flex flex-col gap-1.5">
-                        {page.dayBookings.map((booking) => (
-                            <li key={booking.id} className="flex items-center gap-2 text-sm">
-                                <Badge variant="destructive" className="shrink-0 tabular-nums">
-                                    {formatInterval({ start: booking.timeStart, end: booking.timeEnd })}
-                                </Badge>
-                                <span className="truncate">{booking.title}</span>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </div>
-
-            <div className="flex flex-col gap-2">
-                <h4 className="text-sm font-medium">Свободно — нажмите, чтобы выбрать</h4>
-                {page.dayFree.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Свободного времени нет — выберите другой день.</p>
-                ) : (
-                    <div className="flex flex-wrap gap-2">
-                        {page.dayFree.map((interval) => (
-                            <Button
-                                key={interval.start}
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="tabular-nums"
-                                onClick={() => pickInterval(interval)}
-                            >
-                                <ClockIcon className="size-3.5" />
-                                {formatInterval(interval)}
-                            </Button>
-                        ))}
-                    </div>
-                )}
-                <p className="text-xs text-muted-foreground">
-                    Время можно сузить вручную: главное, чтобы оно не пересекалось с занятым.
-                </p>
-            </div>
+            <HallDayAvailability bookings={page.dayBookings} free={page.dayFree} pickInterval={pickInterval} />
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4 border-t pt-4">
                 <HallBookingFields hallOptions={page.hallOptions} withDate={false} withHall={false} />
