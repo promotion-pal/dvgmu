@@ -164,9 +164,11 @@ func (s *CertificateStorage) CertificateOrderMarkIssued(ctx context.Context, id 
 
 // CertificateOrderCancel — отклонена с причиной. Выданную отклонить нельзя.
 func (s *CertificateStorage) CertificateOrderCancel(ctx context.Context, id int64, reason, by string) error {
-	return s.db.WithContext(ctx).Model(&models.CertificateOrder{}).
-		Where("id = ? AND status IN ?", id, []pb.CertificateOrderStatus{statusOrdered, statusReady}).
-		Updates(map[string]any{"status": statusCancelled, "cancel_reason": reason, "prepared_by": by}).Error
+	return s.db.WithContext(ctx).Exec(`WITH refused AS (
+ UPDATE certificate_orders SET status=?,cancel_reason=?,prepared_by=?
+ WHERE id=? AND status IN (?,?) RETURNING id)
+ UPDATE certificate_tasks SET refusal_pending_at=now(),ready_pending=false,retry_at=now()
+ FROM refused WHERE order_id=refused.id`, statusCancelled, reason, by, id, statusOrdered, statusReady).Error
 }
 
 func (s *CertificateStorage) Kinds(ctx context.Context) ([]models.CertificateKind, error) {

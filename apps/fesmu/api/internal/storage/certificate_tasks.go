@@ -23,8 +23,8 @@ func (s *CertificateStorage) RunDelivery(ctx context.Context, url, token string,
 	for {
 		for i := 0; i < 20 && ctx.Err() == nil; i++ {
 			var order struct {
-				ReadyAt, IssuedAt             *time.Time
-				PickupActor                   string
+				ReadyAt, IssuedAt, RefusedAt  *time.Time
+				PickupActor, CancelReason     string
 				PickupPending                 bool
 				ID                            int64
 				TaskUUID                      string
@@ -32,11 +32,13 @@ func (s *CertificateStorage) RunDelivery(ctx context.Context, url, token string,
 				DeliveryMethod, Author, Label string
 			}
 			err := s.db.WithContext(ctx).Raw(`WITH pending AS (
- SELECT order_id FROM certificate_tasks WHERE (task_uuid IS NULL OR pickup_pending OR ready_pending) AND retry_at<=now()
+ SELECT order_id FROM certificate_tasks
+ WHERE (task_uuid IS NULL OR pickup_pending OR ready_pending OR refusal_pending_at IS NOT NULL) AND retry_at<=now()
  ORDER BY retry_at,order_id LIMIT 1 FOR UPDATE SKIP LOCKED)
  UPDATE certificate_tasks c SET retry_at=now()+interval '30 seconds'
  FROM pending p,certificate_orders o WHERE c.order_id=p.order_id AND o.id=p.order_id
- RETURNING c.task_uuid,c.pickup_pending,COALESCE(c.pickup_actor,c.author) AS pickup_actor,o.ready_at,o.issued_at,o.id,o.type,o.copies,o.delivery_method,c.author,c.label,
+ RETURNING c.task_uuid,c.pickup_pending,COALESCE(c.pickup_actor,c.author) AS pickup_actor,
+ c.refusal_pending_at AS refused_at,o.cancel_reason,o.ready_at,o.issued_at,o.id,o.type,o.copies,o.delivery_method,c.author,c.label,
  CASE WHEN o.destination=-1 THEN o.faculty_code ELSE o.destination END AS destination`).Scan(&order).Error
 			if err != nil {
 				log.Error("claim certificate order", "error", err)
@@ -47,7 +49,7 @@ func (s *CertificateStorage) RunDelivery(ctx context.Context, url, token string,
 			}
 			body, err := json.Marshal(order)
 			if err == nil {
-				err = s.deliver(ctx, client, url, token, order.ID, order.TaskUUID, order.PickupPending, body)
+				err = s.deliver(ctx, client, url, token, order.ID, order.TaskUUID, order.PickupPending, order.RefusedAt != nil, body)
 			}
 			if err != nil {
 				log.Error("certificate task pending retry", "order", order.ID, "error", err)
@@ -61,12 +63,15 @@ func (s *CertificateStorage) RunDelivery(ctx context.Context, url, token string,
 	}
 }
 
-func (s *CertificateStorage) deliver(ctx context.Context, client *http.Client, url, token string, id int64, taskUUID string, pickup bool, body []byte) error {
+func (s *CertificateStorage) deliver(ctx context.Context, client *http.Client, url, token string, id int64, taskUUID string, pickup, refusal bool, body []byte) error {
 	endpoint := url + "/internal/certificate-orders"
 	if taskUUID != "" {
-		if pickup {
+		switch {
+		case refusal:
+			endpoint += "/refusal"
+		case pickup:
 			endpoint += "/pickup"
-		} else {
+		default:
 			endpoint += "/ready"
 		}
 	}
@@ -83,7 +88,10 @@ func (s *CertificateStorage) deliver(ctx context.Context, client *http.Client, u
 	defer res.Body.Close()
 	if taskUUID != "" {
 		if res.StatusCode != http.StatusNoContent {
-			return fmt.Errorf("Tasks pickup returned %d", res.StatusCode)
+			return fmt.Errorf("Tasks certificate progress returned %d", res.StatusCode)
+		}
+		if refusal {
+			return s.db.WithContext(ctx).Exec("UPDATE certificate_tasks SET refusal_pending_at=NULL WHERE order_id=? AND task_uuid=?", id, taskUUID).Error
 		}
 		// A late readiness acknowledgement must not erase a concurrent receipt.
 		if !pickup {

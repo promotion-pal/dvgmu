@@ -52,6 +52,7 @@ func New(
 	mux.Handle("POST /internal/certificate-orders", certificates)
 	mux.Handle("POST /internal/certificate-orders/pickup", certificates)
 	mux.Handle("POST /internal/certificate-orders/ready", certificates)
+	mux.Handle("POST /internal/certificate-orders/refusal", certificates)
 	mux.Handle("GET /internal/certificate-orders/study-document", studyCertificate)
 	mux.Handle("POST /internal/certificate-orders/study-document", studyCertificate)
 	catalogAuth := connect.WithInterceptors(catalogAuthorization(applicant))

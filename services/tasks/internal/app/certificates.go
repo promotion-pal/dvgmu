@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
+	"unicode/utf8"
 
 	"dvgmu/tasks/internal/access"
 	"dvgmu/tasks/internal/service"
@@ -31,9 +33,17 @@ func certificateIntake(db *gorm.DB, tasks *service.TaskService, resolver *access
 		}
 		if r.URL.Path != "/internal/certificate-orders" {
 			pickup := r.URL.Path == "/internal/certificate-orders/pickup"
-			if order.DeliveryMethod != "paper" || uuid.Validate(order.TaskUUID) != nil ||
-				(pickup && (order.IssuedAt == nil || uuid.Validate(order.PickupActor) != nil)) ||
-				(!pickup && (order.ReadyAt == nil || order.IssuedAt != nil)) {
+			refusal := r.URL.Path == "/internal/certificate-orders/refusal"
+			valid := uuid.Validate(order.TaskUUID) == nil
+			if refusal {
+				valid = valid && order.RefusedAt != nil && order.IssuedAt == nil &&
+					strings.TrimSpace(order.CancelReason) != "" && utf8.RuneCountInString(order.CancelReason) <= 500
+			} else {
+				valid = valid && order.RefusedAt == nil && order.DeliveryMethod == "paper" &&
+					((pickup && order.IssuedAt != nil && uuid.Validate(order.PickupActor) == nil) ||
+						(!pickup && order.ReadyAt != nil && order.IssuedAt == nil))
+			}
+			if !valid {
 				w.WriteHeader(http.StatusBadRequest)
 				return
 			}
