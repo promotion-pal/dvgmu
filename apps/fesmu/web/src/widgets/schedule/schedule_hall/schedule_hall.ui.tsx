@@ -101,16 +101,13 @@ const HallScheduleCalendar: FC<HallScheduleCalendarProps> = ({ weeks, onRemove }
                                 <div className="min-w-0 flex-1">
                                     <p className="font-medium">{event.title}</p>
                                     <p className="text-sm text-muted-foreground">{event.hallName}</p>
-                                    {event.status === "pending" && event.organizer && (
-                                        <p className="text-xs text-muted-foreground">На проверке</p>
-                                    )}
                                     {(event.organizer || event.contact) && (
                                         <p className="mt-1 truncate text-xs text-muted-foreground">
                                             {[event.organizer, event.contact].filter(Boolean).join(" · ")}
                                         </p>
                                     )}
                                 </div>
-                                {onRemove && event.status === "approved" && (
+                                {onRemove && (
                                     <button
                                         type="button"
                                         onClick={() => onRemove(event.id)}
@@ -183,7 +180,7 @@ const HallBookingModal: FC<HallBookingModalProps> = ({ modal, bookingForm, hallO
             open={modal.open}
             onOpenChange={modal.onOpenChange}
             title={readOnlyApplicant ? "Заявка на лекционный зал" : "Бронирование зала"}
-            description="Заявка резервирует выбранное время сразу после отправки. При отказе время освобождается."
+            description={readOnlyApplicant ? "После отправки заявку проверит ответственный сотрудник." : "Заявки после одобрения занимают выбранное время."}
         >
             <FormProvider {...form}>
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">

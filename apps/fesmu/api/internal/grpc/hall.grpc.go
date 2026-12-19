@@ -61,13 +61,13 @@ func (h *HallHandler) hallBookingFetch(
 	ctx context.Context,
 	msg *pb.HallBookingFetchRequest,
 	toProto func(*models.HallBooking) *entity.HallBooking,
-	occupyingOnly bool,
+	approvedOnly bool,
 ) (*connect.Response[pb.HallBookingFetchResponse], error) {
 	list, err := h.service.HallBookingFetch(ctx, models.HallBookingFilter{
-		HallID:        msg.GetHallId(),
-		DateFrom:      msg.GetDateFrom(),
-		DateTo:        msg.GetDateTo(),
-		OccupyingOnly: occupyingOnly,
+		HallID:   msg.GetHallId(),
+		DateFrom: msg.GetDateFrom(),
+		DateTo:   msg.GetDateTo(),
+		ApprovedOnly: approvedOnly,
 	})
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Code, ConnectError } from "@connectrpc/connect";
+import { ConnectError } from "@connectrpc/connect";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -13,7 +13,6 @@ import {
     buildHallOptions,
     buildMonthWeeks,
     formatMonthTitle,
-    isOccupyingBooking,
     monthCursorOf,
     monthCursorToIso,
     shiftMonth,
@@ -55,13 +54,12 @@ interface UseHallBookingFormProps {
     defaultDate: string;
     /** Called after a successful booking, e.g. to reload the calendar. */
     onBooked: () => Promise<void> | void;
-    onConflict: () => Promise<void>;
 }
 
 /** The "book a hall" form — shared by the public booking page and the admin
  * modal. A successful booking keeps the hall/date/organizer, since the same
  * person often books several slots in a row. */
-const useHallBookingForm = ({ defaultDate, onBooked, onConflict }: UseHallBookingFormProps) => {
+const useHallBookingForm = ({ defaultDate, onBooked }: UseHallBookingFormProps) => {
     const emptyValues = (): HallBookingSchema => ({
         hallId: "",
         date: defaultDate,
@@ -92,7 +90,6 @@ const useHallBookingForm = ({ defaultDate, onBooked, onConflict }: UseHallBookin
         } catch (error) {
             console.error("Ошибка при бронировании зала:", error);
             toast.error(errorText(error, "Не удалось забронировать зал"));
-            if (ConnectError.from(error).code === Code.AlreadyExists) await onConflict();
         }
     });
 
@@ -115,7 +112,6 @@ interface UseScheduleHallProps {
  * being viewed and the hall filter — plus, for staff, booking and cancelling. */
 const useScheduleHall = ({ viewer, onBooked }: UseScheduleHallProps) => {
     const { halls, events, loading, error, fetch } = useHallData(viewer);
-    const occupied = useMemo(() => viewer === "staff" ? events.filter(isOccupyingBooking) : events, [viewer, events]);
 
     const [today] = useState(todayIso);
     const [cursor, setCursor] = useState(() => monthCursorOf(today));
@@ -124,11 +120,10 @@ const useScheduleHall = ({ viewer, onBooked }: UseScheduleHallProps) => {
     const bookingModal = useCommonModal();
     const bookingForm = useHallBookingForm({
         defaultDate: today,
-        onConflict: fetch,
         onBooked: async () => {
             bookingModal.closeModal();
             await fetch();
-            await onBooked?.();
+        await onBooked?.();
         },
     });
 
@@ -152,8 +147,8 @@ const useScheduleHall = ({ viewer, onBooked }: UseScheduleHallProps) => {
     };
 
     const weeks = useMemo(
-        () => buildMonthWeeks(cursor, occupied, halls, filters, today),
-        [cursor, occupied, halls, filters, today],
+        () => buildMonthWeeks(cursor, events.filter((event) => event.status === "approved"), halls, filters, today),
+        [cursor, events, halls, filters, today],
     );
     const hallOptions = useMemo(() => buildHallOptions(halls), [halls]);
 
@@ -170,7 +165,6 @@ const useScheduleHall = ({ viewer, onBooked }: UseScheduleHallProps) => {
         empty: halls.length === 0,
         halls,
         events,
-        occupied,
         hallOptions,
         filters,
         changeHall,

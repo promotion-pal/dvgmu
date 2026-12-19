@@ -52,8 +52,8 @@ func (h *Hall) ToProto() *entity.Hall {
 	}
 }
 
-// HallBooking records a request for a hall on a date from TimeStart to TimeEnd.
-// Pending and approved bookings hold the hall and cannot overlap.
+// HallBooking holds a hall on a date from TimeStart to TimeEnd. Bookings of
+// one hall never overlap (enforced in storage, under a lock on the hall).
 type HallBooking struct {
 	ID int64 `gorm:"primaryKey;autoIncrement"`
 
@@ -101,42 +101,28 @@ func (b *HallBooking) ToProto() *entity.HallBooking {
 
 func hallStatusProto(status string) enum.HallBookingStatus {
 	switch status {
-	case "APPROVED", "":
-		return enum.HallBookingStatus_HALL_BOOKING_STATUS_APPROVED
-	case "REJECTED":
-		return enum.HallBookingStatus_HALL_BOOKING_STATUS_REJECTED
-	case "CANCELLED":
-		return enum.HallBookingStatus_HALL_BOOKING_STATUS_CANCELLED
-	default:
-		return enum.HallBookingStatus_HALL_BOOKING_STATUS_PENDING
+	case "APPROVED": return enum.HallBookingStatus_HALL_BOOKING_STATUS_APPROVED
+	case "REJECTED": return enum.HallBookingStatus_HALL_BOOKING_STATUS_REJECTED
+	case "CANCELLED": return enum.HallBookingStatus_HALL_BOOKING_STATUS_CANCELLED
+	default: return enum.HallBookingStatus_HALL_BOOKING_STATUS_PENDING
 	}
 }
 
-// ToPublicProto shows occupancy. Details of a pending request stay private.
+// ToPublicProto is the booking as anyone may see it: what and when, not who.
 func (b *HallBooking) ToPublicProto() *entity.HallBooking {
-	status := hallStatusProto(b.Status)
-	title := b.Title
-	if status == enum.HallBookingStatus_HALL_BOOKING_STATUS_PENDING {
-		title = "Заявка на рассмотрении"
-	}
-	return &entity.HallBooking{
-		Id:        b.ID,
-		HallId:    b.HallID,
-		Date:      b.Date,
-		TimeStart: b.TimeStart,
-		TimeEnd:   b.TimeEnd,
-		Title:     title,
-		Status:    status,
-	}
+	p := b.ToProto()
+	p.Organizer = ""
+	p.Contact = ""
+	return p
 }
 
 // HallBookingFilter narrows the list; zero values mean "any". Dates are inclusive.
 type HallBookingFilter struct {
-	HallID        int64
-	DateFrom      string
-	DateTo        string
-	OccupyingOnly bool
-	ApplicantID   string
+	HallID   int64
+	DateFrom string
+	DateTo   string
+	ApprovedOnly bool
+	ApplicantID string
 }
 
 type HallBookingCreateParams struct {

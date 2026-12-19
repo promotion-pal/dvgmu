@@ -1,4 +1,4 @@
-import { HALL_DAY_END, HALL_DAY_START } from "./schedule_hall.schema";
+import { HALL_DAY_END, HALL_DAY_START, HALL_MIN_SLOT_MINUTES } from "./schedule_hall.schema";
 import type { Hall, HallEvent, HallScheduleFilters } from "./schedule_hall.schema";
 
 /* Pure helpers for the month grid: dates are ISO `YYYY-MM-DD` strings handled in
@@ -60,7 +60,6 @@ export interface HallCalendarEvent {
     timeStart: string;
     timeEnd: string;
     title: string;
-    status: HallEvent["status"];
     organizer?: string;
     contact?: string;
     hallName: string;
@@ -105,7 +104,6 @@ export const buildMonthWeeks = (
             timeStart: event.timeStart,
             timeEnd: event.timeEnd,
             title: event.title,
-            status: event.status,
             organizer: event.organizer,
             contact: event.contact,
             hallName: hall.name,
@@ -150,7 +148,7 @@ export const buildHallOptions = (halls: Hall[]) => halls.map((hall) => ({ value:
 /* Occupancy of one hall on one day: which intervals are taken and which are
  * still free inside the working day. HH:MM strings compare in time order. */
 
-export const isOccupyingBooking = (event: HallEvent) => event.status === "pending" || event.status === "approved";
+const toMinutes = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
 
 export interface HallInterval {
     start: string;
@@ -163,13 +161,13 @@ export const bookingsOn = (events: HallEvent[], hallId: string, date: string) =>
         .filter((event) => event.hallId === hallId && event.date === date)
         .sort((a, b) => a.timeStart.localeCompare(b.timeStart));
 
-/** Non-empty gaps between the day's bookings, at the form's minute precision. */
+/** Gaps of at least HALL_MIN_SLOT_MINUTES between the day's bookings. */
 export const freeIntervals = (dayBookings: HallEvent[]): HallInterval[] => {
     const free: HallInterval[] = [];
     let cursor = HALL_DAY_START;
 
     const pushGap = (end: string) => {
-        if (end > cursor) free.push({ start: cursor, end });
+        if (toMinutes(end) - toMinutes(cursor) >= HALL_MIN_SLOT_MINUTES) free.push({ start: cursor, end });
     };
 
     for (const booking of dayBookings) {
