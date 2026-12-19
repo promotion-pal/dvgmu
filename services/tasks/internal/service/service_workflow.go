@@ -29,8 +29,15 @@ func (s *ServiceRoutesService) UpdateWorkflow(ctx context.Context, serviceID, ex
 	if err := validateWorkflowStages(stages); err != nil {
 		return models.ServiceWorkflow{}, err
 	}
-	if stages == nil {
-		stages = []models.WorkflowStage{}
+	stages = append([]models.WorkflowStage{}, stages...)
+	issuePDF := false
+	for i, stage := range stages {
+		stages[i].Actions = slices.Clone(stage.Actions)
+		for j, action := range stage.Actions {
+			if action.CloseStatusID > 0 && action.IssueResultPDF == nil {
+				stages[i].Actions[j].IssueResultPDF = &issuePDF
+			}
+		}
 	}
 	workflow := models.ServiceWorkflow{ServiceID: serviceID, Version: expectedVersion + 1, Stages: stages}
 	return workflow, s.storage.ReplaceWorkflow(ctx, workflow, expectedVersion)
@@ -75,6 +82,9 @@ func validateWorkflowStages(stages []models.WorkflowStage) error {
 		actionCodes := make(map[string]bool, len(stage.Actions))
 		hasReportReturn := false
 		for _, action := range stage.Actions {
+			if action.IssueResultPDF != nil && *action.IssueResultPDF && action.CloseStatusID <= 0 {
+				return fmt.Errorf("%w: выдача PDF доступна только при закрытии заявки", ErrInvalidServiceWorkflow)
+			}
 			if action.ResultText != "" && (action.CloseStatusID <= 0 || !validCatalogName(strings.TrimSpace(action.ResultText))) {
 				return fmt.Errorf("%w: invalid closing result text", ErrInvalidServiceWorkflow)
 			}

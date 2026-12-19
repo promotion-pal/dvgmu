@@ -11,6 +11,7 @@ import (
 	"dvgmu/tasks"
 	"dvgmu/tasks/internal/domain/models"
 	"github.com/google/uuid"
+	"google.golang.org/protobuf/proto"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -56,7 +57,8 @@ func TestTaskResultDocuments(t *testing.T) {
 	must(tx.Create(&q).Error)
 	must(tx.Create(&models.DirectionAccess{DirectionID: dir.ID, Role: models.DirectionExecutor, UserUUID: executor}).Error)
 	working, waiting, done := models.Status{Code: "working", Name: "working"}, models.Status{Code: "waiting", Name: "waiting"}, models.Status{Code: "done", Name: "done", Terminal: true}
-	for _, status := range []*models.Status{&working, &waiting, &done} {
+	archived := models.Status{Code: "archived-test", Name: "archived", Terminal: true}
+	for _, status := range []*models.Status{&working, &waiting, &done, &archived} {
 		must(tx.Create(status).Error)
 	}
 	must(tx.Exec("INSERT INTO service_complete_transitions(service_id,from_status_id,to_status_id) VALUES(?,?,?)", service.ID, working.ID, done.ID).Error)
@@ -180,19 +182,70 @@ func TestTaskResultDocuments(t *testing.T) {
 	if calls != 0 {
 		t.Fatal("attempted to render an intermediate result")
 	}
-	task = newTask()
-	action := models.WorkflowAction{Code: "finish", CloseStatusID: done.ID, ResultText: "approved"}
-	stage := models.WorkflowStage{Code: "last", StatusID: working.ID, QueueCode: q.Code, Actions: []models.WorkflowAction{action}}
-	must(tx.Create(&models.TaskWorkflow{TaskID: task.ID, WorkflowVersion: 1, StageCode: stage.Code, Stages: []models.WorkflowStage{stage}}).Error)
-	if _, err := store.ExecuteWorkflowAction(ctx, task.UUID, executor, action.Code, "fail", 1); !errors.Is(err, broken) {
+	issue := models.WorkflowAction{Code: "issue", CloseStatusID: done.ID, ResultText: "Справка подготовлена", IssueResultPDF: proto.Bool(true)}
+	reject := models.WorkflowAction{Code: "reject", CloseStatusID: done.ID, RequiresComment: true, IssueResultPDF: proto.Bool(false)}
+	stage := models.WorkflowStage{Code: "last", StatusID: working.ID, QueueCode: q.Code, Actions: []models.WorkflowAction{issue, reject}}
+	addWorkflow := func(stage models.WorkflowStage) models.Task {
+		t.Helper()
+		task := newTask()
+		must(tx.Create(&models.TaskWorkflow{TaskID: task.ID, WorkflowVersion: 1, StageCode: stage.Code, Stages: []models.WorkflowStage{stage}}).Error)
+		return task
+	}
+
+	task = addWorkflow(stage)
+	if _, err := store.ExecuteWorkflowAction(ctx, task.UUID, executor, issue.Code, "fail", 1); !errors.Is(err, broken) {
 		t.Fatal("workflow did not roll back", err)
 	}
 	for range 2 {
-		_, err = store.ExecuteWorkflowAction(ctx, task.UUID, executor, action.Code, "", 1)
+		_, err = store.ExecuteWorkflowAction(ctx, task.UUID, executor, issue.Code, "", 1)
 		must(err)
 	}
-	check(task, author, "approved")
+	check(task, author, "Справка подготовлена")
 	if calls != 2 {
 		t.Fatal("replayed workflow rendered twice")
+	}
+
+	// Both actions can share the same final status. PDF issuance belongs to
+	// the action, while the rejection reason is the owner's result.
+	assertRejected := func(task models.Task) {
+		t.Helper()
+		if _, err := store.ExecuteWorkflowAction(ctx, task.UUID, executor, reject.Code, "", 1); !errors.Is(err, ErrTaskWorkflowComment) {
+			t.Fatalf("rejection accepted without a reason: %v", err)
+		}
+		reason := "Отказ в оформлении"
+		_, err := store.ExecuteWorkflowAction(ctx, task.UUID, executor, reject.Code, reason, 1)
+		must(err)
+		details, err := store.GetMine(ctx, author, task.UUID)
+		must(err)
+		if details.CompletedAt == nil || details.Result == nil || *details.Result != reason {
+			t.Fatalf("owner does not see completed rejection and its reason: %+v", details)
+		}
+		check(task, author, "")
+		stored(task, false)
+	}
+	assertRejected(addWorkflow(stage))
+	if calls != 2 {
+		t.Fatal("rejection called the PDF renderer")
+	}
+
+	legacyStage := stage
+	legacyStage.Actions = []models.WorkflowAction{issue, reject}
+	legacyStage.Actions[0].IssueResultPDF, legacyStage.Actions[1].IssueResultPDF = nil, nil
+	// The active setting also covers open requests with legacy snapshots.
+	must(tx.Create(&models.ServiceWorkflow{ServiceID: service.ID, Version: 2, Stages: []models.WorkflowStage{stage}}).Error)
+	legacy := addWorkflow(legacyStage)
+	_, err = store.ExecuteWorkflowAction(ctx, legacy.UUID, executor, issue.Code, "", 1)
+	must(err)
+	check(legacy, author, "Справка подготовлена")
+	assertRejected(addWorkflow(legacyStage))
+
+	// A reused action code with a different final status must not issue a PDF.
+	legacyStage.Actions[0].CloseStatusID = archived.ID
+	legacy = addWorkflow(legacyStage)
+	_, err = store.ExecuteWorkflowAction(ctx, legacy.UUID, executor, issue.Code, "", 1)
+	must(err)
+	check(legacy, author, "")
+	if calls != 3 {
+		t.Fatalf("unexpected render calls: %d", calls)
 	}
 }

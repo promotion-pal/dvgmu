@@ -26,6 +26,9 @@ test("карточка сохраняет текст результата и п�
   const pending = render(false, "Запись оформлена");
   assert.match(pending, /Запись оформлена/);
   assert.doesNotMatch(pending, /Открыть PDF/);
+  const rejected = render(false, "Недостаточно данных о месте работы");
+  assert.match(rejected, /Недостаточно данных о месте работы/);
+  assert.doesNotMatch(rejected, /Открыть PDF/);
   const completed = render(true, "Запись оформлена");
   assert.match(completed, /Запись оформлена/);
   assert.match(completed, /aria-haspopup="dialog"/);
