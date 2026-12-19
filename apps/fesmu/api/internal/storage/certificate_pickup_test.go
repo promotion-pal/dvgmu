@@ -4,16 +4,17 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/pressly/goose/v3"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"testing/fstest"
 	"time"
 
+	"github.com/pressly/goose/v3"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
@@ -55,7 +56,7 @@ func certificateTestDB(t *testing.T) (*gorm.DB, string) {
 	return db, schema
 }
 
-func TestPaperPickupBeforeRegistration(t *testing.T) {
+func TestCertificateDelivery(t *testing.T) {
 	db, _ := certificateTestDB(t)
 	must := func(err error) {
 		t.Helper()
@@ -66,7 +67,7 @@ func TestPaperPickupBeforeRegistration(t *testing.T) {
 	must(db.Exec(`INSERT INTO certificate_orders(student_mdm_id,student_name,type,status,ordered_by) VALUES(5,'test',6,1,'test'),(5,'staff',6,1,'test'),(5,'wait',6,1,'test');
  INSERT INTO certificate_tasks(order_id,author,label) VALUES(1,'00000000-0000-4000-8000-000000000001','Об обучении'),(2,'00000000-0000-4000-8000-000000000001','Об обучении'),(3,'00000000-0000-4000-8000-000000000001','Об обучении')`).Error)
 	store := CertificateStorageNew(db)
-	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	const clerk = "00000000-0000-4000-8000-000000000003"
 	ready := time.Now().Add(-10 * 24 * time.Hour).Truncate(time.Microsecond)
@@ -95,24 +96,60 @@ func TestPaperPickupBeforeRegistration(t *testing.T) {
 	if order.Status != statusIssued || order.IssuedBy != "student" {
 		t.Fatal(order)
 	}
+	must(db.Exec(`INSERT INTO certificate_orders(student_mdm_id,student_name,type,status,ordered_by,delivery_method)
+ VALUES(5,'refused',6,1,'test','electronic');
+ INSERT INTO certificate_tasks(order_id,author,label) VALUES(4,'00000000-0000-4000-8000-000000000001','Об обучении')`).Error)
+	const reason = "Нет данных о зачислении"
+	must(store.CertificateOrderCancel(ctx, 4, reason, "dean"))
+	must(store.CertificateOrderCancel(ctx, 4, "Другой текст", "dean"))
+	refused, err := store.CertificateOrderByID(ctx, 4)
+	must(err)
+	if refused.Status != statusCancelled || refused.CancelReason != reason {
+		t.Fatal("student journal lost the refusal")
+	}
 	var actor string
 	must(db.Raw("SELECT pickup_actor FROM certificate_tasks WHERE order_id=2 AND pickup_pending").Scan(&actor).Error)
 	if actor != clerk {
 		t.Fatal("missing clerk receipt")
 	}
 	must(db.Exec("UPDATE certificate_tasks SET task_uuid=gen_random_uuid() WHERE order_id IN (2,3)").Error)
-	const id = "00000000-0000-4000-8000-000000000002"
+	const (
+		id          = "00000000-0000-4000-8000-000000000002"
+		refusedTask = "00000000-0000-4000-8000-000000000004"
+	)
+	var attempts atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/internal/certificate-orders" {
-			fmt.Fprintf(w, `{"UUID":"%s","Number":"42"}`, id)
+		var body struct {
+			ID                                                  int64
+			TaskUUID, DeliveryMethod, PickupActor, CancelReason string
+			ReadyAt, RefusedAt                                  *time.Time
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		var body struct {
-			ID                                    int64
-			TaskUUID, DeliveryMethod, PickupActor string
-			ReadyAt                               time.Time
+		if r.URL.Path == "/internal/certificate-orders" {
+			if body.ID == 4 {
+				fmt.Fprintf(w, `{"UUID":"%s","Number":"43"}`, refusedTask)
+			} else {
+				fmt.Fprintf(w, `{"UUID":"%s","Number":"42"}`, id)
+			}
+			return
 		}
-		if json.NewDecoder(r.Body).Decode(&body) != nil || !body.ReadyAt.Equal(ready) || body.DeliveryMethod != "paper" {
+		if body.ID == 4 {
+			if r.URL.Path != "/internal/certificate-orders/refusal" || body.TaskUUID != refusedTask ||
+				body.RefusedAt == nil || body.CancelReason != reason || body.DeliveryMethod != "electronic" {
+				t.Error("wrong refusal data")
+			}
+			if attempts.Add(1) == 1 {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		if body.ReadyAt == nil || !body.ReadyAt.Equal(ready) || body.DeliveryMethod != "paper" {
 			t.Error("wrong progress data")
 		}
 		switch body.ID {
@@ -137,18 +174,28 @@ func TestPaperPickupBeforeRegistration(t *testing.T) {
 	done := make(chan struct{})
 	go func() { defer close(done); store.RunDelivery(ctx, server.URL, "test", slog.Default()) }()
 	defer func() { cancel(); <-done }()
+	retryScheduled := false
 	for ctx.Err() == nil {
+		if attempts.Load() == 1 && !retryScheduled {
+			// Advance the retry deadline without waiting out the worker lease.
+			res := db.Exec("UPDATE certificate_tasks SET retry_at=now() WHERE order_id=4 AND refusal_pending_at IS NOT NULL AND retry_at>now()")
+			must(res.Error)
+			retryScheduled = res.RowsAffected == 1
+		}
 		var delivered bool
-		must(db.Raw("SELECT bool_and(NOT pickup_pending AND NOT ready_pending AND task_uuid IS NOT NULL AND (order_id<>1 OR task_uuid=?)) FROM certificate_tasks", id).Scan(&delivered).Error)
+		must(db.Raw("SELECT bool_and(NOT pickup_pending AND NOT ready_pending AND refusal_pending_at IS NULL AND task_uuid IS NOT NULL AND (order_id<>1 OR task_uuid=?)) FROM certificate_tasks", id).Scan(&delivered).Error)
 		if delivered {
+			if !retryScheduled || attempts.Load() != 2 {
+				t.Fatal("refusal was not retried")
+			}
 			orders, err := store.CertificateOrderFetchByStudent(ctx, 5)
 			must(err)
-			if len(orders) != 3 || orders[2].ID != 1 || orders[2].TaskNumber != "42" || orders[0].TaskNumber != "" {
+			if len(orders) != 4 || orders[3].ID != 1 || orders[3].TaskNumber != "42" || orders[0].TaskNumber != "43" {
 				t.Fatal("incorrect task numbers in student journal")
 			}
 			return
 		}
 		time.Sleep(30 * time.Millisecond)
 	}
-	t.Fatal("pickup not delivered")
+	t.Fatal("certificate events not delivered")
 }
