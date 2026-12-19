@@ -34,6 +34,7 @@ type WorkflowAction struct {
 	//	*WorkflowAction_RequestClarification
 	//	*WorkflowAction_ClarificationStatusId
 	//	*WorkflowAction_FieldTransition
+	//	*WorkflowAction_ReturnReport
 	Transition    isWorkflowAction_Transition `protobuf_oneof:"transition"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -149,6 +150,15 @@ func (x *WorkflowAction) GetFieldTransition() *WorkflowFieldTransition {
 	return nil
 }
 
+func (x *WorkflowAction) GetReturnReport() bool {
+	if x != nil {
+		if x, ok := x.Transition.(*WorkflowAction_ReturnReport); ok {
+			return x.ReturnReport
+		}
+	}
+	return false
+}
+
 type isWorkflowAction_Transition interface {
 	isWorkflowAction_Transition()
 }
@@ -175,6 +185,10 @@ type WorkflowAction_FieldTransition struct {
 	FieldTransition *WorkflowFieldTransition `protobuf:"bytes,8,opt,name=field_transition,json=fieldTransition,proto3,oneof"`
 }
 
+type WorkflowAction_ReturnReport struct {
+	ReturnReport bool `protobuf:"varint,10,opt,name=return_report,json=returnReport,proto3,oneof"`
+}
+
 func (*WorkflowAction_NextStageCode) isWorkflowAction_Transition() {}
 
 func (*WorkflowAction_CloseStatusId) isWorkflowAction_Transition() {}
@@ -184,6 +198,8 @@ func (*WorkflowAction_RequestClarification) isWorkflowAction_Transition() {}
 func (*WorkflowAction_ClarificationStatusId) isWorkflowAction_Transition() {}
 
 func (*WorkflowAction_FieldTransition) isWorkflowAction_Transition() {}
+
+func (*WorkflowAction_ReturnReport) isWorkflowAction_Transition() {}
 
 type WorkflowFieldTransition struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -249,9 +265,10 @@ type WorkflowStage struct {
 	ExecutorUuids    []string               `protobuf:"bytes,6,rep,name=executor_uuids,json=executorUuids,proto3" json:"executor_uuids,omitempty"`
 	ExecutorGroupIds []int64                `protobuf:"varint,7,rep,packed,name=executor_group_ids,json=executorGroupIds,proto3" json:"executor_group_ids,omitempty"`
 	// Only on the first stage. Select the actual entry stage at submission.
-	EntryByField  *WorkflowFieldTransition `protobuf:"bytes,8,opt,name=entry_by_field,json=entryByField,proto3" json:"entry_by_field,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	EntryByField   *WorkflowFieldTransition `protobuf:"bytes,8,opt,name=entry_by_field,json=entryByField,proto3" json:"entry_by_field,omitempty"`
+	ReportRequired bool                     `protobuf:"varint,9,opt,name=report_required,json=reportRequired,proto3" json:"report_required,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *WorkflowStage) Reset() {
@@ -338,6 +355,13 @@ func (x *WorkflowStage) GetEntryByField() *WorkflowFieldTransition {
 		return x.EntryByField
 	}
 	return nil
+}
+
+func (x *WorkflowStage) GetReportRequired() bool {
+	if x != nil {
+		return x.ReportRequired
+	}
+	return false
 }
 
 type GetServiceWorkflowRequest struct {
@@ -859,7 +883,7 @@ var File_tasks_service_service_routes_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_service_routes_service_proto_rawDesc = "" +
 	"\n" +
-	"*tasks/service/service_routes_service.proto\x12\rtasks.service\"\xac\x03\n" +
+	"*tasks/service/service_routes_service.proto\x12\rtasks.service\"\xd3\x03\n" +
 	"\x0eWorkflowAction\x12\x1f\n" +
 	"\vresult_text\x18\t \x01(\tR\n" +
 	"resultText\x12\x12\n" +
@@ -870,7 +894,9 @@ const file_tasks_service_service_routes_service_proto_rawDesc = "" +
 	"\x0fclose_status_id\x18\x05 \x01(\x03H\x00R\rcloseStatusId\x125\n" +
 	"\x15request_clarification\x18\x06 \x01(\bH\x00R\x14requestClarification\x128\n" +
 	"\x17clarification_status_id\x18\a \x01(\x03H\x00R\x15clarificationStatusId\x12S\n" +
-	"\x10field_transition\x18\b \x01(\v2&.tasks.service.WorkflowFieldTransitionH\x00R\x0ffieldTransitionB\f\n" +
+	"\x10field_transition\x18\b \x01(\v2&.tasks.service.WorkflowFieldTransitionH\x00R\x0ffieldTransition\x12%\n" +
+	"\rreturn_report\x18\n" +
+	" \x01(\bH\x00R\freturnReportB\f\n" +
 	"\n" +
 	"transition\"\xea\x01\n" +
 	"\x17WorkflowFieldTransition\x12\x1d\n" +
@@ -879,7 +905,7 @@ const file_tasks_service_service_routes_service_proto_rawDesc = "" +
 	"\x13next_stage_by_value\x18\x02 \x03(\v2<.tasks.service.WorkflowFieldTransition.NextStageByValueEntryR\x10nextStageByValue\x1aC\n" +
 	"\x15NextStageByValueEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xcf\x02\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xf8\x02\n" +
 	"\rWorkflowStage\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -889,7 +915,8 @@ const file_tasks_service_service_routes_service_proto_rawDesc = "" +
 	"\aactions\x18\x05 \x03(\v2\x1d.tasks.service.WorkflowActionR\aactions\x12%\n" +
 	"\x0eexecutor_uuids\x18\x06 \x03(\tR\rexecutorUuids\x12,\n" +
 	"\x12executor_group_ids\x18\a \x03(\x03R\x10executorGroupIds\x12L\n" +
-	"\x0eentry_by_field\x18\b \x01(\v2&.tasks.service.WorkflowFieldTransitionR\fentryByField\":\n" +
+	"\x0eentry_by_field\x18\b \x01(\v2&.tasks.service.WorkflowFieldTransitionR\fentryByField\x12'\n" +
+	"\x0freport_required\x18\t \x01(\bR\x0ereportRequired\":\n" +
 	"\x19GetServiceWorkflowRequest\x12\x1d\n" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\"\x8b\x01\n" +
@@ -1003,6 +1030,7 @@ func file_tasks_service_service_routes_service_proto_init() {
 		(*WorkflowAction_RequestClarification)(nil),
 		(*WorkflowAction_ClarificationStatusId)(nil),
 		(*WorkflowAction_FieldTransition)(nil),
+		(*WorkflowAction_ReturnReport)(nil),
 	}
 	file_tasks_service_service_routes_service_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}

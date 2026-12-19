@@ -215,7 +215,7 @@ func (c *TaskController) rpcError(err error, failureMessage string) error {
 		return connect.NewError(connect.CodeUnauthenticated, err)
 	case errors.Is(err, storage.ErrApplicantRole), errors.Is(err, storage.ErrTaskScheduleAccessDenied), errors.Is(err, storage.ErrQueueViewAccessDenied), errors.Is(err, storage.ErrTaskIntakeAccessDenied), errors.Is(err, storage.ErrTaskWorkflowAccess):
 		return connect.NewError(connect.CodePermissionDenied, err)
-	case errors.Is(err, storage.ErrTaskWorkflowUnavailable), errors.Is(err, storage.ErrTaskWorkflowFieldValue), errors.Is(err, storage.ErrServiceWorkflowReference):
+	case errors.Is(err, storage.ErrTaskWorkflowUnavailable), errors.Is(err, storage.ErrTaskWorkflowFieldValue), errors.Is(err, storage.ErrServiceWorkflowReference), errors.Is(err, storage.ErrTaskReportRequired):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("service not found"))

@@ -47,6 +47,9 @@ service TaskService {
   rpc CompleteTask(CompleteTaskRequest) returns (CompleteTaskResponse);
   rpc GetTaskWorkflowActions(GetTaskWorkflowActionsRequest) returns (GetTaskWorkflowActionsResponse);
   rpc ExecuteTaskWorkflowAction(ExecuteTaskWorkflowActionRequest) returns (ExecuteTaskWorkflowActionResponse);
+  rpc GetTaskReports(GetTaskReportsRequest) returns (GetTaskReportsResponse);
+  rpc SubmitTaskReport(SubmitTaskReportRequest) returns (SubmitTaskReportResponse);
+  rpc DownloadTaskReportFile(DownloadTaskReportFileRequest) returns (DownloadTaskReportFileResponse);
 }
 
 message GetTaskWorkflowActionsRequest {
@@ -733,4 +736,55 @@ message PreviewTaskRecipientResponse {
   bool waiting_for_choice = 3;
   string queue_code = 1;
   string queue_name = 2;
+}
+
+message GetTaskReportsRequest {
+  string uuid = 1;
+}
+
+message TaskReportFile {
+  int64 id = 1;
+  string name = 2;
+  bool main_report = 3;
+}
+
+message TaskReport {
+  int64 id = 1;
+  string author_name = 2;
+  google.protobuf.Timestamp created_at = 3;
+  repeated TaskReportFile files = 4;
+  string return_reason = 5;
+  bool accepted = 6;
+}
+
+message GetTaskReportsResponse {
+  repeated TaskReport reports = 1;
+  bool can_submit = 2;
+  bool report_stage = 3;
+}
+
+message TaskReportUpload {
+  string name = 1;
+  bytes content = 2;
+}
+
+message SubmitTaskReportRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  TaskReportUpload report = 3;
+  repeated TaskReportUpload supporting_files = 4;
+}
+
+message SubmitTaskReportResponse {
+  int64 version = 1;
+}
+
+message DownloadTaskReportFileRequest {
+  string uuid = 1;
+  int64 file_id = 2;
+}
+
+message DownloadTaskReportFileResponse {
+  string name = 1;
+  bytes content = 2;
 }
