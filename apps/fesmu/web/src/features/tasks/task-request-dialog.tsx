@@ -23,6 +23,7 @@ import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { getTaskServiceForm, taskCallOptions, taskClient } from "./api";
 import type { TaskSubmission } from "./pending-task-submission";
+import type { QuickTaskDraft } from "./quick-task-draft";
 import { maxTaskAttachmentBytes, readAttachment } from "./task-attachments";
 import { useTaskRecipient } from "./use-task-recipient";
 import { TaskIntakeFields } from "./task-intake-fields";
@@ -44,6 +45,7 @@ type FormState =
 type TaskRequestDialogProps = {
   service: Service;
   room?: { id: string; name: string };
+  draft?: QuickTaskDraft;
   getPendingRequest: (serviceId: bigint) => TaskSubmission | undefined;
   rememberRequest: (request: TaskSubmission) => void;
   forgetRequest: (request: TaskSubmission) => void;
@@ -66,7 +68,7 @@ export function TaskRequestDialog(props: TaskRequestDialogProps) {
   );
 }
 
-function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, forgetRequest }: TaskRequestDialogProps) {
+function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberRequest, forgetRequest }: TaskRequestDialogProps) {
   const serviceId = service.id;
   const [form, setForm] = useState<FormState>({ status: "loading" });
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -152,6 +154,7 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
       if (task?.number) {
         privateRetry.current = undefined;
         forgetRequest(input);
+        draft?.setDescription((current) => current.trim() === input.task.description ? "" : current);
       }
       setSubmission(task?.number
         ? {
@@ -349,7 +352,9 @@ function TaskRequestPanel({ service, room, getPendingRequest, rememberRequest, f
               <label className="grid gap-1.5 font-medium">
                 {service.descriptionRequired ? "Описание *" : "Описание"}
                 <Textarea name="description" rows={3} required={service.descriptionRequired}
-                  aria-invalid={fieldError?.fieldName === "description" || undefined} defaultValue={restored?.task.description} />
+                  aria-invalid={fieldError?.fieldName === "description" || undefined}
+                  defaultValue={restored?.task.description ?? draft?.description}
+                  onChange={draft && ((event) => draft.setDescription(event.currentTarget.value))} />
                 {fieldError?.fieldName === "description" && (
                   <span role="alert" className="text-sm text-destructive">{fieldError.message}</span>
                 )}

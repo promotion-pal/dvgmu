@@ -4,6 +4,7 @@ import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { usePayrollAccess } from "@/features/salaria/payroll-access";
 import { useTaskAccess } from "@/features/tasks/task-access";
+import { QuickTaskRequest } from "@/features/tasks/quick-task-request";
 import { CommonWrapper } from "@/shared/components/wrapper";
 import { summarizePermissions } from "@/shared/config/permissions";
 import { ROUTE } from "@/shared/config/path";
@@ -33,6 +34,7 @@ export default function HomePage() {
     <CommonWrapper
       title={`Здравствуйте${fullName ? `, ${fullName}` : ""}!`}
       description="Личный кабинет ДВГМУ: ваши данные и доступные разделы собраны на одной странице."
+      action={<QuickTaskRequest />}
     >
       <Card className="mb-6 gap-3 p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
