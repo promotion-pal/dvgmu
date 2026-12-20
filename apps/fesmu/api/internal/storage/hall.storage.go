@@ -75,9 +75,6 @@ func (s *HallStorage) HallBookingCreate(ctx context.Context, booking *models.Hal
 			return err
 		}
 
-		if err := s.checkRoom(tx, hall, booking); err != nil {
-			return err
-		}
 		rules, err := s.authorizeHall(tx, hall.ID, false)
 		if err != nil {
 			return err
@@ -86,24 +83,9 @@ func (s *HallStorage) HallBookingCreate(ctx context.Context, booking *models.Hal
 			due := time.Now().Add(time.Duration(rules.ReviewHours) * time.Hour)
 			booking.ReviewDueAt = &due
 		}
-		busy := []string{"APPROVED", ""}
-		if !rules.AllowCompeting {
-			busy = append(busy, "PENDING")
-		}
-		// [start, end) intervals overlap when each starts before the other ends.
-		var overlapping int64
-		err = tx.Model(&models.HallBooking{}).
-			Where("status IN ?", busy).
-			Where("hall_id = ? AND date = ? AND time_start < ? AND time_end > ?",
-				booking.HallID, booking.Date, booking.TimeEnd, booking.TimeStart).
-			Count(&overlapping).Error
-		if err != nil {
+		if err := s.checkSlot(tx, hall, booking, !rules.AllowCompeting); err != nil {
 			return err
 		}
-		if overlapping > 0 {
-			return models.ErrHallBookingTaken
-		}
-
 		return tx.Create(booking).Error
 	}, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
@@ -133,15 +115,8 @@ func (s *HallStorage) HallBookingStatusUpdate(ctx context.Context, id int64, sta
 			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&hall, "id = ?", booking.HallID).Error; err != nil {
 				return err
 			}
-			if err := s.checkRoom(tx, hall, &booking); err != nil {
+			if err := s.checkSlot(tx, hall, &booking, false); err != nil {
 				return err
-			}
-			var overlaps int64
-			if err := tx.Model(&models.HallBooking{}).Where("hall_id = ? AND date = ? AND status IN ? AND time_start < ? AND time_end > ?", booking.HallID, booking.Date, []string{"APPROVED", ""}, booking.TimeEnd, booking.TimeStart).Count(&overlaps).Error; err != nil {
-				return err
-			}
-			if overlaps > 0 {
-				return models.ErrHallBookingTaken
 			}
 		}
 		return tx.Model(&booking).Updates(map[string]any{"status": status, "review_comment": comment, "reviewed_by": reviewer, "reviewed_at": gorm.Expr("NOW()")}).Error

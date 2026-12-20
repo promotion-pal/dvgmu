@@ -1,3 +1,4 @@
+import type { HallAvailability } from "@fesmu/contract/fesmu/service/v1/hall.service_pb";
 import { z } from "zod";
 import { scheduleToneSchema } from "../schedule.schema";
 
@@ -44,7 +45,7 @@ export const hallEventSchema = z.object({
 });
 
 export type HallTone = z.infer<typeof scheduleToneSchema>;
-export type Hall = z.infer<typeof hallSchema>;
+export type Hall = z.infer<typeof hallSchema> & { availability?: HallAvailability };
 export type HallEvent = z.infer<typeof hallEventSchema>;
 
 /** The "book a hall" form — the same on the public page and in the admin. */

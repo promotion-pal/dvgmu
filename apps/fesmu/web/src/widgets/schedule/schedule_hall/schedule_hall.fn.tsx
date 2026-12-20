@@ -38,8 +38,11 @@ const useHallData = (viewer: HallViewer) => {
 
         try {
             const [hallList, eventList] = await Promise.all([hallApi.fetchHalls(), hallApi.fetchBookings(viewer)]);
-            setHalls(hallList);
-            setEvents(eventList);
+            setHalls(hallList.map(hall => {
+                const availability = eventList.availability[hall.id];
+                return { ...hall, availability, unavailable: hall.unavailable || (!hall.calendarHidden && !availability?.hours) };
+            }));
+            setEvents(eventList.events);
         } catch (err) {
             console.error("Ошибка при получении расписания залов:", err);
             setError(true);
@@ -116,7 +119,11 @@ interface UseScheduleHallProps {
  * being viewed and the hall filter — plus, for staff, booking and cancelling. */
 const useScheduleHall = ({ viewer, onBooked }: UseScheduleHallProps) => {
     const { halls, events, loading, error, fetch } = useHallData(viewer);
-    const occupied = useMemo(() => viewer === "staff" ? events.filter(isOccupyingBooking) : events, [viewer, events]);
+    const occupied = useMemo(() => {
+        if (viewer !== "staff") return events;
+        const reserves = new Set(halls.filter(h => h.availability?.reservePending).map(h => h.id));
+        return events.filter(event => isOccupyingBooking(event, reserves.has(event.hallId)));
+    }, [viewer, events, halls]);
 
     const [today] = useState(todayIso);
     const [cursor, setCursor] = useState(() => monthCursorOf(today));

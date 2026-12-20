@@ -10,17 +10,16 @@ import { Calendar } from "@/shared/ui/calendar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
 import type { useHallBookingPage } from "./schedule_hall.booking.fn";
-import { HALL_DAY_END, HALL_DAY_START } from "./schedule_hall.schema";
 import type { HallEvent } from "./schedule_hall.schema";
 import { HallBookingFields } from "./schedule_hall.ui";
-import { formatInterval, formatLongDate, isoToLocalDate } from "./schedule_hall.utils";
+import { isClosed, formatInterval, formatLongDate, isoToLocalDate } from "./schedule_hall.utils";
 import type { HallDayLoad, HallInterval } from "./schedule_hall.utils";
 
 type HallBookingPage = ReturnType<typeof useHallBookingPage>;
 
 /** How a day of the picker is coloured by its load, and what the legend calls it. */
 const LOAD_STYLE: Record<HallDayLoad, { cell: string; dot: string; label: string }> = {
-    free: { cell: "bg-emerald-50 text-emerald-900", dot: "bg-emerald-500", label: "нет подтверждённых броней" },
+    free: { cell: "bg-emerald-50 text-emerald-900", dot: "bg-emerald-500", label: "свободно в часы работы" },
     partial: { cell: "bg-amber-50 text-amber-900", dot: "bg-amber-500", label: "занято частично" },
     full: { cell: "bg-rose-50 text-rose-900 line-through", dot: "bg-rose-500", label: "занято весь день" },
 };
@@ -89,7 +88,7 @@ export const HallDayAvailability: FC<HallDayAvailabilityProps> = ({ bookings, fr
         <div className="flex flex-col gap-2">
             <h4 className="text-sm font-medium">Занято</h4>
             {bookings.length === 0 ? (
-                <p className="text-sm text-muted-foreground">На этот день нет подтверждённых броней.</p>
+                <p className="text-sm text-muted-foreground">В календаре нет занятых интервалов.</p>
             ) : (
                 <ul className="flex flex-col gap-1.5">
                     {bookings.map((booking) => (
@@ -106,7 +105,7 @@ export const HallDayAvailability: FC<HallDayAvailabilityProps> = ({ bookings, fr
 
         <div className="flex flex-col gap-2">
             <h4 className="text-sm font-medium">Выберите интервал</h4>
-            <p className="text-sm text-muted-foreground">Заявки на рассмотрении могут занимать время. При отправке система проверит выбранный интервал.</p>
+            <p className="text-sm text-muted-foreground">При отправке система повторно проверит выбранное время.</p>
             {free.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Свободного времени нет — выберите другой день.</p>
             ) : (
@@ -156,7 +155,11 @@ const HallBookingDayPanel: FC<{ page: HallBookingPage }> = ({ page }) => {
     return (
         <Section
             title={`2. ${page.hall.name}, ${formatLongDate(page.date)}`}
-            description={`${page.hall.building}. Зал работает с ${HALL_DAY_START} до ${HALL_DAY_END}.`}
+            description={page.hall.calendarHidden ? page.hall.building : isClosed(page.hall, page.date)
+                ? "В этот день помещение закрыто."
+                : page.hall.availability?.hours
+                    ? `${page.hall.building} · Часы бронирования ${formatInterval(page.hall.availability.hours)}`
+                    : "Бронирование недоступно"}
         >
             {!page.hall.calendarHidden && <HallDayAvailability bookings={page.dayBookings} free={page.dayFree} pickInterval={pickInterval} />}
 
@@ -164,7 +167,7 @@ const HallBookingDayPanel: FC<{ page: HallBookingPage }> = ({ page }) => {
                 <HallBookingFields hallOptions={page.hallOptions} withDate={false} withHall={false} />
 
                 {page.conflict && <HallAlternatives alternatives={page.alternatives} onSelect={value => form.setValue("hallId", value, { shouldValidate: true })} />}
-                <Button type="submit" className="ml-auto w-fit" disabled={form.formState.isSubmitting || page.conflict || page.dayFree.length === 0}>
+                <Button type="submit" className="ml-auto w-fit" disabled={form.formState.isSubmitting || page.conflict || (!page.hall.calendarHidden && page.dayFree.length === 0)}>
                     {form.formState.isSubmitting ? "Бронирование…" : "Забронировать"}
                 </Button>
             </form>

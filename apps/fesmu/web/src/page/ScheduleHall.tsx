@@ -35,7 +35,7 @@ export default function ScheduleHallPage() {
     }, [isReviewer]);
     const scheduleHall = useScheduleHall({ viewer: isReviewer ? "staff" : "public", onBooked: fetchMine });
     const [hallId, date] = useWatch({ control: scheduleHall.bookingForm.form.control, name: ["hallId", "date"] });
-    const { conflict, alternatives } = useHallAlternatives(scheduleHall.bookingForm, scheduleHall.hallOptions, scheduleHall.occupied);
+    const { conflict, alternatives } = useHallAlternatives(scheduleHall.bookingForm, scheduleHall.hallOptions);
     const dayBookings = bookingsOn(scheduleHall.occupied, hallId, date);
 
     useEffect(() => {
@@ -111,7 +111,7 @@ export default function ScheduleHallPage() {
                                 <form onSubmit={scheduleHall.bookingForm.handleSubmit} className="flex flex-col gap-4">
                                     <HallBookingFields hallOptions={scheduleHall.hallOptions} readOnlyApplicant />
                                     {hallId && date >= todayIso() && (
-                                        <HallDayAvailability bookings={dayBookings} free={freeIntervals(dayBookings)} pickInterval={scheduleHall.bookingForm.pickInterval} />
+                                        <HallDayAvailability bookings={dayBookings} free={freeIntervals(scheduleHall.halls.find(h => h.id === hallId), date)} pickInterval={scheduleHall.bookingForm.pickInterval} />
                                     )}
                                     {conflict && <HallAlternatives alternatives={alternatives} onSelect={value => scheduleHall.bookingForm.form.setValue("hallId", value, { shouldValidate: true })} />}
                                     <Button type="submit" className="w-fit" disabled={conflict || scheduleHall.bookingForm.form.formState.isSubmitting}>Отправить на проверку</Button>

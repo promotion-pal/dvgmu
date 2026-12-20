@@ -146,20 +146,25 @@ func (h *HallHandler) hallBookingFetch(
 	}
 	_, signed := auth.UserFromContext(ctx)
 	allowed := map[*pb.HallRules]bool{}
-	if !approvedOnly {
-		for _, item := range list {
-			r := storage.HallRulesFor(cfg, item.HallID)
-			if _, seen := allowed[r]; seen {
-				continue
+	visible := func(id int64) (*pb.HallRules, error) {
+		r := storage.HallRulesFor(cfg, id)
+		if approvedOnly {
+			if r.PrivateCalendar && !signed {
+				return nil, nil
 			}
-			allowed[r] = true
-			if h.Settings != nil {
-				allowed[r], err = h.Settings.Allowed(ctx, r, true)
+		} else if h.Settings != nil {
+			if _, ok := allowed[r]; !ok {
+				ok, err := h.Settings.Allowed(ctx, r, true)
 				if err != nil {
 					return nil, err
 				}
+				allowed[r] = ok
+			}
+			if !allowed[r] {
+				return nil, nil
 			}
 		}
+		return r, nil
 	}
 	resp := &pb.HallBookingFetchResponse{List: make([]*entity.HallBooking, 0, len(list))}
 	if h.Settings != nil {
@@ -167,32 +172,22 @@ func (h *HallHandler) hallBookingFetch(
 		if err != nil {
 			return nil, hallRPCError(err)
 		}
+		resp.Availability, err = h.Settings.Availability(ctx, msg, classes, visible)
+		if err != nil {
+			return nil, hallRPCError(err)
+		}
 		for _, c := range classes {
-			r := storage.HallRulesFor(cfg, c.HallId)
-			if approvedOnly {
-				if r.PrivateCalendar && !signed {
-					continue
-				}
-			} else {
-				if _, ok := allowed[r]; !ok {
-					allowed[r], err = h.Settings.Allowed(ctx, r, true)
-					if err != nil {
-						return nil, err
-					}
-				}
-				if !allowed[r] {
-					continue
-				}
+			if resp.Availability[c.HallId] != nil {
+				resp.Classes = append(resp.Classes, c)
 			}
-			resp.Classes = append(resp.Classes, c)
 		}
 	}
 	for _, item := range list {
-		r := storage.HallRulesFor(cfg, item.HallID)
-		if approvedOnly && r.PrivateCalendar && !signed {
-			continue
+		r, err := visible(item.HallID)
+		if err != nil {
+			return nil, err
 		}
-		if !approvedOnly && !allowed[r] {
+		if r == nil {
 			continue
 		}
 		out := toProto(item)

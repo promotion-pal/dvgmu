@@ -75,7 +75,33 @@ message ClassInterval {
     string time_end = 5;
 }
 
+message HallWindow {
+    string start = 1;
+    string end = 2;
+}
+
+message HallFreeDay {
+    repeated HallWindow free = 1;
+    // Anonymous holds, without applicant or request identifiers.
+    repeated HallWindow reserved = 2;
+}
+
+message HallAvailability {
+    // Missing hours means the room is unavailable. Days without entries
+    // use hours, except for inclusive ISO date ranges in closures.
+    HallWindow hours = 1;
+    repeated HallDateRange closures = 2;
+    map<string, HallFreeDay> days = 3;
+    bool reserve_pending = 4;
+}
+
+message HallDateRange {
+    string date_from = 1;
+    string date_to = 2;
+}
+
 message HallBookingFetchResponse {
+    map<int64, HallAvailability> availability = 3;
     repeated ClassInterval classes = 2;
     repeated contract.entity.v1.HallBooking list = 1;
 }

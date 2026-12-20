@@ -10,7 +10,7 @@ import { CommonFilterSelect } from "@/shared/components/filter";
 import { CommonModal } from "@/shared/components/modal";
 import type { useHallBookingForm, useScheduleHall } from "./schedule_hall.fn";
 import type { HallBookingSchema } from "./schedule_hall.schema";
-import { formatHallDay } from "./schedule_hall.utils";
+import { formatHallDay, freeIntervals, formatInterval, isClosed } from "./schedule_hall.utils";
 import type { HallCalendarEvent } from "./schedule_hall.utils";
 
 type ScheduleHall = ReturnType<typeof useScheduleHall>;
@@ -59,6 +59,11 @@ const HallScheduleToolbar: FC<HallScheduleToolbarProps> = ({
             allLabel="Все аудитории"
             className="ml-auto"
         />
+        {hallOptions.filter(option => option.value === hallId).map(({ hall }) => (
+            <p key={hall.id} className="w-full text-sm text-muted-foreground">
+                {hall.availability?.hours ? `Часы бронирования · ${formatInterval(hall.availability.hours)}` : "Часы бронирования недоступны"}
+            </p>
+        ))}
     </div>
 );
 
@@ -184,20 +189,29 @@ interface HallBookingModalProps {
 
 /** Staff booking from the admin calendar: the same fields as the public page. */
 const HallBookingModal: FC<HallBookingModalProps> = ({ modal, bookingForm, hallOptions, readOnlyApplicant = false }) => {
-    const { form, handleSubmit } = bookingForm;
+    const { form, handleSubmit, pickInterval } = bookingForm;
+    const [id, date, start, end] = useWatch({ control: form.control, name: ["hallId", "date", "timeStart", "timeEnd"] });
+    const room = hallOptions.find(item => item.value === id)?.hall;
+    const showSlots = room && date && !room.calendarHidden;
+    const free = freeIntervals(room, date);
+    const blocked = !!showSlots && (!free.length || (!!start && !!end && start < end && !free.some(slot => slot.start <= start && end <= slot.end)));
 
     return (
         <CommonModal
             open={modal.open}
             onOpenChange={modal.onOpenChange}
             title={readOnlyApplicant ? "Заявка на лекционный зал" : "Бронирование зала"}
-            description="Заявка резервирует выбранное время сразу после отправки. При отказе время освобождается."
+            description="Выберите помещение и дату, чтобы увидеть доступное время."
         >
             <FormProvider {...form}>
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     <HallBookingFields hallOptions={hallOptions} readOnlyApplicant={readOnlyApplicant} />
 
-                    <Button type="submit" className="ml-auto w-fit" disabled={form.formState.isSubmitting}>
+                    {showSlots && <div className="flex flex-wrap gap-2 text-sm">
+                        {free.map(slot => <Button key={slot.start} type="button" variant="outline" size="sm" onClick={() => pickInterval(slot)}>{formatInterval(slot)}</Button>)}
+                        {blocked && <p role="status">{isClosed(room, date) ? "Помещение закрыто." : "Выбранное время недоступно."}</p>}
+                    </div>}
+                    <Button type="submit" className="ml-auto w-fit" disabled={form.formState.isSubmitting || blocked}>
                         {readOnlyApplicant ? "Отправить заявку" : "Отправить заявку"}
                     </Button>
                 </form>

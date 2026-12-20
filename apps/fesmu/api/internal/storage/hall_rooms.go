@@ -116,48 +116,12 @@ func (s *HallStorage) LinkRoom(ctx context.Context, hallID int64, id, class stri
 	return nil
 }
 
-func (s *HallStorage) checkRoom(tx *gorm.DB, h models.Hall, b *models.HallBooking) error {
-	if h.RoomID == "" {
-		if len(b.Equipment) > 0 {
-			return errUnavailable
-		}
-		return nil
-	}
-	r, err := s.lookup(tx.Statement.Context, h.RoomID)
-	if err != nil {
-		return err
-	}
-	for _, c := range r.Closures {
-		if c.DateFrom <= b.Date && b.Date <= c.DateTo {
-			return models.ErrHallBookingTaken
-		}
-	}
-	minutes := func(clock string) int32 { t, _ := time.Parse("15:04", clock); return int32(t.Hour()*60 + t.Minute()) }
-	if r.OpensAt != nil && (minutes(b.TimeStart) < r.GetOpensAt() || minutes(b.TimeEnd) > r.GetClosesAt()) {
-		return errUnavailable
-	}
-	seen := map[string]bool{}
-	for _, name := range b.Equipment {
-		if seen[name] || !slices.Contains(r.Equipment, name) {
-			return fmt.Errorf("%w: проверьте оснащение помещения", models.ErrHallBookingInvalid)
-		}
-		seen[name] = true
-	}
-	if h.ClassRoom != "" {
-		var n int64
-		if err := tx.Model(&models.ComputerClassSession{}).Where("lower(trim(room))=lower(?) AND date=? AND time_start<? AND time_end>?", h.ClassRoom, b.Date, b.TimeEnd, b.TimeStart).Count(&n).Error; err != nil {
-			return err
-		}
-		if n > 0 {
-			return models.ErrHallBookingTaken
-		}
-	}
-	return nil
-}
-
 // ClassIntervals exposes times only, never groups, notes or session titles.
 func (s *HallStorage) ClassIntervals(ctx context.Context, filter *service.HallBookingFetchRequest) ([]*service.ClassInterval, error) {
-	q := s.db.WithContext(ctx).Table("computer_class_sessions AS c").Select("c.id AS session_id, h.id AS hall_id,c.date,c.time_start,c.time_end").Joins("JOIN halls h ON h.class_room <> '' AND lower(trim(h.class_room))=lower(trim(c.room))")
+	return classIntervals(s.db.WithContext(ctx), filter)
+}
+func classIntervals(db *gorm.DB, filter *service.HallBookingFetchRequest) ([]*service.ClassInterval, error) {
+	q := db.Table("computer_class_sessions AS c").Select("c.id AS session_id, h.id AS hall_id,c.date,c.time_start,c.time_end").Joins("JOIN halls h ON h.class_room <> '' AND lower(trim(h.class_room))=lower(trim(c.room))")
 	if filter.HallId != 0 {
 		q = q.Where("h.id=?", filter.HallId)
 	}

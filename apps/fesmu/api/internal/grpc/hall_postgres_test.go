@@ -140,6 +140,18 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 		}
 	}
 	assertPublic(0, 0)
+	slots := func(date string) *pb.HallAvailability {
+		t.Helper()
+		res, err := h.HallBookingPublicFetch(ctx, connect.NewRequest(&pb.HallBookingFetchRequest{HallId: hall.ID, DateFrom: date, DateTo: date}))
+		if err != nil || res.Msg.Availability[hall.ID] == nil {
+			t.Fatal("availability", err)
+		}
+		return res.Msg.Availability[hall.ID]
+	}
+	hold := slots("2099-09-01").Days["2099-09-01"]
+	if hold == nil || len(hold.Reserved) != 1 || len(hold.Free) != 2 || hold.Free[0].End != "09:00" || hold.Free[1].Start != "10:00" {
+		t.Fatal("pending availability", hold)
+	}
 
 	_, err = h.HallBookingStatusUpdate(ctx, connect.NewRequest(&pb.HallBookingStatusUpdateRequest{
 		Id: reservedID, Status: enum.HallBookingStatus_HALL_BOOKING_STATUS_REJECTED, ReviewComment: "Отклонено",
@@ -211,7 +223,8 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 		}
 		enabled := !disabled.Load()
 		capacity := int32(32)
-		room := &rooms.Room{Id: "lab", Name: "Класс", Capacity: &capacity, Equipment: []string{"Проектор"}, Profile: &rooms.RoomProfile{Bookable: &enabled}}
+		open, closeAt := int32(9*60), int32(18*60)
+		room := &rooms.Room{OpensAt: &open, ClosesAt: &closeAt, Closures: []*rooms.Closure{{DateFrom: "2099-11-01", DateTo: "2099-11-02"}}, Id: "lab", Name: "Класс", Capacity: &capacity, Equipment: []string{"Проектор"}, Profile: &rooms.RoomProfile{Bookable: &enabled}}
 		return connect.NewResponse(&rooms.RoomFetchResponse{Rooms: []*rooms.RoomRecord{{Room: room}}}), nil
 	}))
 	defer server.Close()
@@ -262,7 +275,30 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	calendar := slots("2099-09-01")
+	if calendar.GetHours().GetStart() != "09:00" || calendar.Hours.End != "18:00" || len(calendar.Closures) != 1 {
+		t.Fatal("hours", calendar)
+	}
+	for _, w := range calendar.Days["2099-09-01"].Free {
+		if w.Start < "16:00" && w.End > "14:00" {
+			t.Fatal("class and hold", w)
+		}
+	}
+	for _, date := range []string{"2099-11-01", "2099-11-02"} {
+		b := booking("12:00", "13:00")
+		b.Date = date
+		b.HallId = hall.ID
+		if _, err := h.HallBookingCreate(ctx, connect.NewRequest(b)); connect.CodeOf(err) != connect.CodeAlreadyExists {
+			t.Fatal("closure", err)
+		}
+	}
+	if _, err := create("08:00", "09:00"); err == nil {
+		t.Fatal("outside hours")
+	}
 	disabled.Store(true)
+	if slots("2099-09-01").Hours != nil {
+		t.Fatal("disabled calendar")
+	}
 	if err := store.HallBookingStatusUpdate(ctx, response.Msg.HallBookingId, "APPROVED", "", "user"); err == nil {
 		t.Fatal("disabled room approved")
 	}
@@ -391,6 +427,9 @@ func testHallRules(t *testing.T, ctx context.Context, h *HallHandler, store *sto
 	filter := connect.NewRequest(&pb.HallBookingFetchRequest{HallId: id, DateFrom: "2099-10-10"})
 	data, err := h.HallBookingFetch(reviewer, filter)
 	check(err)
+	if cal := data.Msg.Availability[id]; cal == nil || cal.ReservePending || cal.Days["2099-10-10"] != nil {
+		t.Fatal("competing requests blocked calendar", cal)
+	}
 	for _, row := range data.Msg.List {
 		if row.Id == first && row.ReviewDueAt == nil {
 			t.Fatal("no review deadline")
@@ -414,11 +453,14 @@ func testHallRules(t *testing.T, ctx context.Context, h *HallHandler, store *sto
 	}
 	guest, err := h.HallBookingPublicFetch(ctx, filter)
 	check(err)
-	if len(guest.Msg.List) != 0 {
+	if len(guest.Msg.List) != 0 || len(guest.Msg.Availability) != 0 {
 		t.Fatal("private calendar visible to guest")
 	}
 	signed, err := h.HallBookingPublicFetch(bob, filter)
 	check(err)
+	if day := signed.Msg.Availability[id].GetDays()["2099-10-10"]; day == nil || len(day.Free) != 2 || day.Free[0].End != "11:00" || day.Free[1].Start != "12:00" {
+		t.Fatal("approved availability", day)
+	}
 	if len(signed.Msg.List) != 1 || signed.Msg.List[0].Title != "Занято" || signed.Msg.List[0].ReviewComment != "" {
 		t.Fatal(signed.Msg.List)
 	}
