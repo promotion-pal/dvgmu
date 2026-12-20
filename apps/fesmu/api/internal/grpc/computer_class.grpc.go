@@ -6,10 +6,10 @@ import (
 
 	"connectrpc.com/connect"
 
-	entity "fesmu/contract/fesmu/entity/v1"
-	pb "fesmu/contract/fesmu/service/v1"
 	"dvgmu/api/internal/domain/models"
 	"dvgmu/api/internal/service"
+	entity "fesmu/contract/fesmu/entity/v1"
+	pb "fesmu/contract/fesmu/service/v1"
 )
 
 type ComputerClassHandler struct {
@@ -114,6 +114,8 @@ func (h *ComputerClassHandler) ComputerClassSessionDelete(
 
 func computerClassConnectError(err error) error {
 	switch {
+	case errors.Is(err, models.ErrHallBookingTaken):
+		return connect.NewError(connect.CodeAlreadyExists, errors.New("В это время помещение зарезервировано. Выберите другое время или помещение."))
 	case errors.Is(err, models.ErrComputerClassSessionInvalid):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, models.ErrComputerClassSessionNotFound):

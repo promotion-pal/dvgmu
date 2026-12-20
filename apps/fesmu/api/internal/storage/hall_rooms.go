@@ -13,6 +13,7 @@ import (
 	"dvgmu/api/internal/domain/models"
 	pb "fesmu/contract/facilities/service"
 	"fesmu/contract/facilities/service/serviceconnect"
+	service "fesmu/contract/fesmu/service/v1"
 	"gorm.io/gorm"
 )
 
@@ -152,4 +153,21 @@ func (s *HallStorage) checkRoom(tx *gorm.DB, h models.Hall, b *models.HallBookin
 		}
 	}
 	return nil
+}
+
+// ClassIntervals exposes times only, never groups, notes or session titles.
+func (s *HallStorage) ClassIntervals(ctx context.Context, filter *service.HallBookingFetchRequest) ([]*service.ClassInterval, error) {
+	q := s.db.WithContext(ctx).Table("computer_class_sessions AS c").Select("c.id AS session_id, h.id AS hall_id,c.date,c.time_start,c.time_end").Joins("JOIN halls h ON h.class_room <> '' AND lower(trim(h.class_room))=lower(trim(c.room))")
+	if filter.HallId != 0 {
+		q = q.Where("h.id=?", filter.HallId)
+	}
+	if filter.DateFrom != "" {
+		q = q.Where("c.date>=?", filter.DateFrom)
+	}
+	if filter.DateTo != "" {
+		q = q.Where("c.date<=?", filter.DateTo)
+	}
+	var rows []*service.ClassInterval
+	err := q.Order("c.date,c.time_start,c.id").Scan(&rows).Error
+	return rows, err
 }

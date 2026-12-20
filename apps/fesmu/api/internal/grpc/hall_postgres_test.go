@@ -63,6 +63,7 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 	if err != nil || len(files) == 0 {
 		t.Fatal("hall migrations", err)
 	}
+	files = append(files, "../../migrations/infrastructure/20261001100000_computer_class.sql", "../../migrations/infrastructure/20261013100000_computer_class_kind.sql")
 	for _, file := range files {
 		raw, err := os.ReadFile(file)
 		if err != nil {
@@ -203,14 +204,6 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 		t.Fatal(a, b)
 	}
 
-	raw, err := os.ReadFile("../../migrations/infrastructure/20261001100000_computer_class.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	up, _, _ := strings.Cut(string(raw), "-- +goose Down")
-	if _, err = pool.ExecContext(ctx, up); err != nil {
-		t.Fatal(err)
-	}
 	var disabled atomic.Bool
 	server := httptest.NewServer(connect.NewUnaryHandler(api.RoomServiceRoomFetchProcedure, func(_ context.Context, req *connect.Request[rooms.RoomFetchRequest]) (*connect.Response[rooms.RoomFetchResponse], error) {
 		if req.Header().Get("Authorization") != "Bearer test" || len(req.Msg.RoomIds) != 1 || req.Msg.RoomIds[0] != "lab" || req.Msg.Archived == nil || req.Msg.SiteArchived == nil {
@@ -284,8 +277,56 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 		t.Fatal("lost old booking", err)
 	}
 
+	t.Run("ClassCalendar", func(t *testing.T) {
+		classes := storage.ComputerClassStorageNew(db)
+		lesson := &models.ComputerClassSession{Room: " класс 1 ", Date: "2099-09-01", TimeStart: "15:30", TimeEnd: "16:30", Title: "Закрытое название"}
+		if _, err := classes.ComputerClassSessionCreate(ctx, lesson); err != models.ErrHallBookingTaken {
+			t.Fatal("approved overlap", err)
+		}
+		lesson.TimeStart = "16:00"
+		id, err := classes.ComputerClassSessionCreate(ctx, lesson)
+		if err != nil {
+			t.Fatal(err)
+		}
+		lesson.TimeStart = "15:59"
+		if err := classes.ComputerClassSessionUpdate(ctx, lesson); err != models.ErrHallBookingTaken {
+			t.Fatal("overlap on edit", err)
+		}
+		res, err := h.HallBookingPublicFetch(ctx, connect.NewRequest(&pb.HallBookingFetchRequest{HallId: hall.ID, DateFrom: lesson.Date, DateTo: lesson.Date}))
+		if err != nil || len(res.Msg.Classes) != 2 || res.Msg.Classes[1].TimeStart != "16:00" {
+			t.Fatal("class calendar", res, err)
+		}
+		if err := classes.ComputerClassSessionDelete(ctx, id); err != nil {
+			t.Fatal(err)
+		}
+	})
 	t.Run("Settings", func(t *testing.T) {
 		testHallRules(t, ctx, h, store, hall.ID)
+	})
+	t.Run("ClassPriority", func(t *testing.T) {
+		classes := storage.ComputerClassStorageNew(db)
+		lesson := &models.ComputerClassSession{Room: "Класс 1", Date: "2099-12-01", TimeStart: "09:00", TimeEnd: "10:00", Title: "Занятие"}
+		item := models.HallBooking{HallID: hall.ID, Date: lesson.Date, TimeStart: lesson.TimeStart, TimeEnd: lesson.TimeEnd, Status: "PENDING"}
+		if err := db.Create(&item).Error; err != nil {
+			t.Fatal(err)
+		}
+		if _, err := classes.ComputerClassSessionCreate(ctx, lesson); err != models.ErrHallBookingTaken {
+			t.Fatal("reserved pending", err)
+		}
+		cfg, err := store.Settings(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg.Defaults.ClassPriority = true
+		if err := store.SaveSettings(ctx, cfg); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := classes.ComputerClassSessionCreate(ctx, lesson); err != nil {
+			t.Fatal(err)
+		}
+		if err := store.HallBookingStatusUpdate(ctx, item.ID, "APPROVED", "", "user"); err != models.ErrHallBookingTaken {
+			t.Fatal("double booking", err)
+		}
 	})
 }
 

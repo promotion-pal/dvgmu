@@ -14,7 +14,8 @@ import { useUserProvider } from "@/features/provider/user.provider";
 import { PermissionAction, PermissionSection, permsFor } from "@/shared/config/permissions";
 import { HallBookingFields, HallBookingModal, HallScheduleCalendar, HallScheduleToolbar, useScheduleHall } from "@/widgets/schedule/schedule_hall";
 import { hallApi } from "@/widgets/schedule/schedule_hall/schedule_hall.api";
-import { HallDayAvailability } from "@/widgets/schedule/schedule_hall/schedule_hall.booking.ui";
+import { useHallAlternatives } from "@/widgets/schedule/schedule_hall/schedule_hall.booking.fn";
+import { HallAlternatives, HallDayAvailability } from "@/widgets/schedule/schedule_hall/schedule_hall.booking.ui";
 import type { HallEvent } from "@/widgets/schedule/schedule_hall/schedule_hall.schema";
 import { bookingsOn, freeIntervals, todayIso } from "@/widgets/schedule/schedule_hall/schedule_hall.utils";
 
@@ -34,6 +35,7 @@ export default function ScheduleHallPage() {
     }, [isReviewer]);
     const scheduleHall = useScheduleHall({ viewer: isReviewer ? "staff" : "public", onBooked: fetchMine });
     const [hallId, date] = useWatch({ control: scheduleHall.bookingForm.form.control, name: ["hallId", "date"] });
+    const { conflict, alternatives } = useHallAlternatives(scheduleHall.bookingForm, scheduleHall.hallOptions, scheduleHall.occupied);
     const dayBookings = bookingsOn(scheduleHall.occupied, hallId, date);
 
     useEffect(() => {
@@ -111,7 +113,8 @@ export default function ScheduleHallPage() {
                                     {hallId && date >= todayIso() && (
                                         <HallDayAvailability bookings={dayBookings} free={freeIntervals(dayBookings)} pickInterval={scheduleHall.bookingForm.pickInterval} />
                                     )}
-                                    <Button type="submit" className="w-fit" disabled={scheduleHall.bookingForm.form.formState.isSubmitting}>Отправить на проверку</Button>
+                                    {conflict && <HallAlternatives alternatives={alternatives} onSelect={value => scheduleHall.bookingForm.form.setValue("hallId", value, { shouldValidate: true })} />}
+                                    <Button type="submit" className="w-fit" disabled={conflict || scheduleHall.bookingForm.form.formState.isSubmitting}>Отправить на проверку</Button>
                                 </form>
                             </FormProvider>
                             <section className="space-y-3">

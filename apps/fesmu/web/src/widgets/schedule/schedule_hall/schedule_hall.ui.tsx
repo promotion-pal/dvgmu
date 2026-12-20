@@ -89,7 +89,7 @@ const HallScheduleCalendar: FC<HallScheduleCalendarProps> = ({ weeks, onRemove }
                 <section key={day.iso} className="overflow-hidden rounded-xl border">
                     <header className="flex items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3">
                         <h3 className="font-semibold capitalize">{formatHallDay(day.iso)}</h3>
-                        <span className="text-xs text-muted-foreground">{day.events.length} {day.events.length === 1 ? "бронирование" : "бронирования"}</span>
+                        <span className="text-xs text-muted-foreground">Событий за день — {day.events.length}</span>
                     </header>
                     <ul className="divide-y">
                         {day.events.map((event) => (

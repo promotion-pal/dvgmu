@@ -60,7 +60,17 @@ export const hallApi = {
     async fetchBookings(viewer: HallViewer): Promise<HallEvent[]> {
         const response =
             viewer === "staff" ? await client.hallBookingFetch({}) : await client.hallBookingPublicFetch({});
-        return response.list.map(fromBookingMessage);
+        return [
+            ...response.list.map(fromBookingMessage),
+            ...response.classes.map(item => hallEventSchema.parse({
+                id: "class-" + item.sessionId,
+                hallId: String(item.hallId),
+                date: item.date,
+                timeStart: item.timeStart,
+                timeEnd: item.timeEnd,
+                title: "Занятие или тестирование",
+            })),
+        ];
     },
     async fetchMine(): Promise<HallEvent[]> {
         const response = await client.hallBookingMineFetch({});

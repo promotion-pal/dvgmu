@@ -163,7 +163,8 @@ const HallBookingDayPanel: FC<{ page: HallBookingPage }> = ({ page }) => {
             <form onSubmit={handleSubmit} className="flex flex-col gap-4 border-t pt-4">
                 <HallBookingFields hallOptions={page.hallOptions} withDate={false} withHall={false} />
 
-                <Button type="submit" className="ml-auto w-fit" disabled={form.formState.isSubmitting || page.dayFree.length === 0}>
+                {page.conflict && <HallAlternatives alternatives={page.alternatives} onSelect={value => form.setValue("hallId", value, { shouldValidate: true })} />}
+                <Button type="submit" className="ml-auto w-fit" disabled={form.formState.isSubmitting || page.conflict || page.dayFree.length === 0}>
                     {form.formState.isSubmitting ? "Бронирование…" : "Забронировать"}
                 </Button>
             </form>
@@ -182,3 +183,19 @@ const HallBookingPanel: FC<{ page: HallBookingPage }> = ({ page }) => (
 );
 
 export { HallBookingPanel };
+
+export function HallAlternatives({ alternatives, onSelect }: { alternatives: HallBookingPage["alternatives"]; onSelect: (value: string) => void }) {
+    return <div role="status" className="flex flex-col gap-2 text-sm">
+                    <p>Интервал недоступен. Выберите другое время или дату.</p>
+                    {alternatives.length > 0 && <>
+                        <p>На это время по календарю подходят другие помещения. Проверьте вместимость и условия перед отправкой.</p>
+                        <div className="flex flex-wrap gap-2">
+                            {alternatives.map(({ hall, value }) => (
+                                <Button key={value} type="button" variant="outline" onClick={() => onSelect(value)}>
+                                    {hall.name} · {hall.building}
+                                </Button>
+                            ))}
+                        </div>
+                    </>}
+                </div>;
+}

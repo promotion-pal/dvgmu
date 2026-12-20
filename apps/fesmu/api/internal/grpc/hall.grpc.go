@@ -162,6 +162,31 @@ func (h *HallHandler) hallBookingFetch(
 		}
 	}
 	resp := &pb.HallBookingFetchResponse{List: make([]*entity.HallBooking, 0, len(list))}
+	if h.Settings != nil {
+		classes, err := h.Settings.ClassIntervals(ctx, msg)
+		if err != nil {
+			return nil, hallRPCError(err)
+		}
+		for _, c := range classes {
+			r := storage.HallRulesFor(cfg, c.HallId)
+			if approvedOnly {
+				if r.PrivateCalendar && !signed {
+					continue
+				}
+			} else {
+				if _, ok := allowed[r]; !ok {
+					allowed[r], err = h.Settings.Allowed(ctx, r, true)
+					if err != nil {
+						return nil, err
+					}
+				}
+				if !allowed[r] {
+					continue
+				}
+			}
+			resp.Classes = append(resp.Classes, c)
+		}
+	}
 	for _, item := range list {
 		r := storage.HallRulesFor(cfg, item.HallID)
 		if approvedOnly && r.PrivateCalendar && !signed {

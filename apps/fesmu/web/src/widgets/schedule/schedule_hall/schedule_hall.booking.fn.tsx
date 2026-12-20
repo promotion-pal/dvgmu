@@ -49,6 +49,8 @@ const useHallBookingPage = () => {
     const dayBookings = useMemo(() => (hallId && date ? bookingsOn(events, hallId, date) : []), [events, hallId, date]);
     const dayFree = useMemo(() => freeIntervals(dayBookings), [dayBookings]);
 
+    const { conflict, alternatives } = useHallAlternatives(bookingForm, hallOptions, events);
+
     const selectDate = (day: Date | undefined) => {
         if (!day) return;
         setValue("date", localDateToIso(day), { shouldValidate: true });
@@ -71,8 +73,29 @@ const useHallBookingPage = () => {
         loadByDay,
         dayBookings,
         dayFree,
+        conflict,
+        alternatives,
         bookingForm,
     };
 };
 
 export { useHallBookingPage };
+
+export function useHallAlternatives(bookingForm: ReturnType<typeof useHallBookingForm>, hallOptions: ReturnType<typeof buildHallOptions>, events: Parameters<typeof bookingsOn>[0]) {
+    const { control } = bookingForm.form;
+    const [hallId, date] = useWatch({ control, name: ["hallId", "date"] });
+    const hall = hallOptions.find(item => item.value === hallId)?.hall;
+    const dayFree = freeIntervals(bookingsOn(events, hallId, date));
+    const start = useWatch({ control, name: "timeStart" });
+    const end = useWatch({ control, name: "timeEnd" });
+    const equipment = useWatch({ control, name: "equipment" });
+    const fits = (slot: { start: string; end: string }) => slot.start <= start && end <= slot.end;
+    const conflict = !!date && !!hall && !hall.calendarHidden && !!start && !!end && start < end && !dayFree.some(fits);
+    const alternatives = conflict ? hallOptions.filter(({ hall: other }) =>
+        other.id !== hallId && !other.calendarHidden && !other.unavailable &&
+        (equipment ?? []).every(name => other.equipment?.includes(name)) &&
+        freeIntervals(bookingsOn(events, other.id, date)).some(fits)
+    ) : [];
+
+    return { conflict, alternatives };
+}

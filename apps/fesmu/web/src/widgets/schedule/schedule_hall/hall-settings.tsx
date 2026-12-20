@@ -113,6 +113,8 @@ function Editor({ halls, reload }: { halls: Hall[]; reload: () => Promise<void> 
                     <List title="Группы согласующих" options={groups} values={rules.reviewerGroups.map(String)} update={ids => patch({ reviewerGroups: ids.map(BigInt) })} />
                     <label>Срок рассмотрения новых заявок в часах, 0 — без срока<Input type="number" min={0} max={87600} value={rules.reviewHours} onChange={e => patch({ reviewHours: Number(e.target.value) })} /></label>
                     <label><input type="checkbox" checked={!rules.allowCompeting} onChange={e => patch({ allowCompeting: !e.target.checked })} /> Резервировать время до решения</label>
+                    {!rules.allowCompeting && <label><input type="checkbox" checked={rules.classPriority} onChange={e => patch({ classPriority: e.target.checked })} /> Разрешить занятия и тестирования поверх заявок на рассмотрении</label>}
+                    <p className="text-sm text-muted-foreground">Подтверждённая бронь всегда защищена. Заявка, которая пересекается с занятием, останется на рассмотрении без возможности одобрения до устранения конфликта.</p>
                     <p>Срок не закрывает заявку автоматически. Без резерва возможны несколько заявок, одобрить можно одну.</p>
                 </section>
                 <section className="grid content-start gap-3 rounded-lg border p-3">

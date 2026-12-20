@@ -27,6 +27,7 @@ message HallRules {
     bool private_calendar = 12;
     bool hide_title = 13;
     bool hide_review = 14;
+    bool class_priority = 15;
 }
 message HallSettings {
     int64 version = 1;
@@ -66,7 +67,16 @@ message HallBookingFetchRequest {
     string date_to = 3;
 }
 
+message ClassInterval {
+    int64 session_id = 1;
+    int64 hall_id = 2;
+    string date = 3;
+    string time_start = 4;
+    string time_end = 5;
+}
+
 message HallBookingFetchResponse {
+    repeated ClassInterval classes = 2;
     repeated contract.entity.v1.HallBooking list = 1;
 }
 
