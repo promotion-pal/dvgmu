@@ -1,291 +1,78 @@
-# ФЕСМУ — дизайн-система
-
-Единые правила оформления и поведения портала ДВГМУ для студентов, сотрудников и администраторов.
-
-Система охватывает навигацию, расписание, аналитику, обращения, списки, карточки объектов, формы и обзорные страницы. Все разделы используют один визуальный язык и сохраняют работоспособность при увеличении масштаба браузера.
-
-## 1. Визуальный характер
-
-Эталон визуальной идентичности — гибридный прототип. Он сочетает университетскую типографику, спокойные поверхности, насыщенный синий цвет действий и компактное представление данных.
-
-- **America.gov** задаёт композицию оболочки, палитру, типографику, форму элементов управления и характер поверхностей.
-- **Runner** задаёт вертикальную шкалу времени, последовательность событий и обозначение изменений в расписании.
-- **Natural** задаёт тёмные плитки истории с контрастной иконкой и подписью.
-- Размеры прототипа служат ориентирами для исходной плотности. Итоговую компоновку определяют содержимое, доступная ширина и пользовательский размер текста.
-
-Основной фон остаётся чистым. Пространство, заголовки и тонкие разделители организуют страницу. Подложка объединяет связанные элементы, тень обозначает приподнятую поверхность.
-
-Насыщенный синий ведёт к действию. Медный цвет зарезервирован для смены аудитории. Декоративные цвета не несут самостоятельного смысла.
-
-## 2. Реализация в проекте
-
-- Рабочая область портала — `apps/fesmu/web`.
-- Использовать React 19, Tailwind CSS 4, существующие компоненты shadcn/Radix, Lucide и локальный Inter Variable.
-- Базовые элементы переиспользовать из `shared/ui`, составные элементы из `shared/components`, оболочку из `widgets/layout`.
-- Семантические переменные определять в `src/index.css`. Связь с утилитами Tailwind объявлять через `@theme inline`.
-- Сохранять существующий механизм переключения темы. Компоненты обращаются к семантическим токенам без собственных палитр для каждой темы.
-- Общие варианты размеров, состояний и оформления реализовывать в компонентах. Особенности предметной области оставлять в соответствующих виджетах.
-- Сохранять маршруты, API, права ролей, обработчики, порядок данных и существующие пользовательские сценарии.
-
-## 3. Цветовые токены
-
-Значения приведены для непрозрачных цветов. Имена соответствуют назначению переменных в системе shadcn. При наличии эквивалентного токена использовать его.
-
-| Токен | Светлая тема | Тёмная тема | Назначение |
-|---|---|---|---|
-| `--background` | `#FFFFFF` | `#08111F` | Фон страницы |
-| `--card`, `--sidebar` | `#FFFFFF` | `#08111F` | Карточки, навигация |
-| `--popover` | `#FFFFFF` | `#162439` | Диалоги, выпадающие панели |
-| `--muted` | `#F2F4F7` | `#162439` | Группы, фильтры, полоса даты |
-| `--foreground` | `#000C1F` | `#F7FAFF` | Основной текст и заголовки |
-| `--muted-foreground` | `#505B6B` | `#B3C2D5` | Уточнения, подписи, placeholder |
-| `--brand` | `#0F1C7A` | `#B4CFFF` | Ссылки, значимые иконки, шкала времени |
-| `--primary` | `#0F1C7A` | `#283593` | Залитое действие, выбранная роль |
-| `--primary-foreground` | `#FFFFFF` | `#FFFFFF` | Текст и иконки на заливке |
-| `--primary-hover` | `#0C54A0` | `#0C54A0` | Наведение на залитое действие |
-| `--primary-pressed` | `#092C63` | `#092C63` | Нажатие |
-| `--border` | `#E6E7E9` | `#293850` | Декоративные разделители |
-| `--input` | `#64748B` | `#94A3B8` | Значимые границы полей и контролов |
-| `--ring` | `#0F1C7A` | `#B4CFFF` | Клавиатурный фокус |
-| `--transfer` | `#924120` | `#F1AD8A` | Смена аудитории |
-| `--success` | `#156343` | `#85E0B0` | Успешное завершение |
-| `--warning` | `#735500` | `#F5D078` | Предупреждение |
-| `--destructive` | `#B42318` | `#FFB4AB` | Ошибка, опасное действие |
-
-Текстовые токены карточек, меню и всплывающих панелей наследуют `--foreground`. Для вторичных поверхностей использовать пару `--muted` и `--foreground`.
-
-### Контраст и сочетания
-
-- Обычный текст должен иметь контраст не менее **4,5:1**, крупный текст — **3:1**. Для служебных подписей сохранять минимум 4,5:1.
-- Значимые границы, иконки, индикаторы состояния и видимый фокус должны иметь контраст не менее **3:1** с прилегающим фоном.
-- `--border` использовать только там, где удаление линии не мешает распознать элемент или его состояние.
-- Поля ввода, чекбоксы и контурные кнопки получают границу `--input` или `--brand`.
-- В тёмной теме добавлять контрастный контур залитым действиям, если их граница необходима для распознавания элемента.
-- На `--primary`, `--primary-hover` и `--primary-pressed` использовать `--primary-foreground`.
-- Цвета статусов применять как текст или знак на `--background` и `--muted`. Для иных сочетаний отдельно проверять контраст.
-- Не снижать прозрачность контейнера вместе с содержимым. Проверять итоговый цвет после смешивания, наложения и смены состояния.
-
-## 4. Типографика
-
-Корневой размер шрифта — `100%` от настройки браузера. Все размеры текста задаются в `rem`, интерлиньяж — безразмерным коэффициентом.
-
-| Роль | Семейство | Размер | Вес | Интерлиньяж |
-|---|---|---|---|---|
-| Основной текст, поля | Inter Variable | `1rem` | 400 | 1,5 |
-| Навигация, кнопки | Inter Variable | `0.9375–1rem` | 500 | 1,4 |
-| Подписи, плотные данные | Inter Variable | `0.875rem` | 400–500 | 1,45 |
-| Заголовок блока | Inter Variable | `1.125–1.5rem` | 500 | 1,3 |
-| Заголовок рабочей страницы | Inter Variable | `1.5–2rem` | 500 | 1,2 |
-| Названия групп меню | Times New Roman, Times, serif | `1.1875rem` | 500 | 1,25 |
-| Знак университета | Times New Roman, Times, serif | `1.5rem` | 600 | 1,15 |
-| Представительный заголовок | Times New Roman, Times, serif | `2.25–6rem` | 400 | 1,1 |
-| Время, интервалы | ui-monospace, Menlo, Consolas, monospace | `0.875–1rem` | 400 | 1,45 |
-
-- Использовать локальную кириллическую гарнитуру Inter с системным `sans-serif` в качестве резерва.
-- Антиква подчёркивает идентичность университета. Рабочие формы, показатели и длинные заголовки остаются в Inter.
-- Допустимый трекинг заголовков — от `-0.03em` до `0`. Для крупной антиквы допустимо до `-0.05em`, если буквы сохраняют разборчивость.
-- Числа в сравниваемых колонках набирать с `tabular-nums`. Единицы измерения указывать явно.
-- Минимальный размер смыслового текста — `0.875rem`. Плотность регулировать прежде всего промежутками.
-- Для плавных размеров использовать `clamp()` с границами в `rem` и относительной составляющей. Не привязывать текст исключительно к ширине окна.
-- Не ограничивать число строк заголовков, названий, ошибок, условий и других значимых сообщений.
-
-## 5. Геометрия и поверхности
-
-| Группа | Значения | Применение |
-|---|---|---|
-| `--space-1` … `--space-6` | `0.25`, `0.5`, `0.75`, `1`, `1.5`, `2rem` | Шкала промежутков |
-| `--space-7`, `--space-8` | `3rem`, `4rem` | Крупные разделы |
-| `--radius-sm` | `0.5rem` | Поля, небольшие элементы |
-| `--radius-md` | `0.875rem` | Строки, компактные плитки |
-| `--radius-lg` | `1.25rem` | Карточки, плитки |
-| `--radius-xl` | `1.625rem` | Диалоги, крупные панели |
-| `--radius-pill` | `9999rem` | Кнопки, переключатели, поиск |
-| `--control-min` | `2.75rem` | Минимальная высота обычного контрола |
-| `--content-max` | `76.25rem` | Ориентир ширины основной области |
-| `--shadow-lift` | `0 0.625rem 2.5rem rgb(1 14 36 / 0.08)` | Поиск и плавающие поверхности |
-
-- Между связанными элементами оставлять `0.5–0.75rem`, внутри блока — `1–1.5rem`, между разделами — `1.5–2rem`.
-- Внешние поля страницы адаптировать от `0.75rem` до `2rem`. На узких экранах отдавать приоритет ширине содержимого.
-- Использовать тонкие декоративные линии толщиной `1px`. Значимые контуры и фокус должны оставаться различимыми при масштабировании.
-- В тёмной теме отделять всплывающую поверхность контуром и фоном. Тень служит дополнительным признаком глубины.
-- Высоту контентных блоков определяет содержимое. Для интерактивных элементов задавать минимальную высоту с возможностью роста.
-
-## 6. Компоновка и масштабирование
-
-Проектировать от узкой колонки к широкой. Запрос к окну управляет оболочкой, контейнерные запросы — внутренними блоками. В колонках использовать `minmax(0, 1fr)`, у дочерних элементов `min-inline-size: 0`. Повторяющаяся карточка не должна быть шире доступных 100%. Длинные ФИО и названия переносятся; для непрерывных идентификаторов использовать `overflow-wrap: anywhere`. Порядок DOM не меняется при перестроении. Длинный текст ограничивать примерно 65–75ch.
-
-### Контракт компоновки
-
-- При ширине окна от 64rem боковая панель входит в сетку оболочки (18rem + minmax(0, 1fr)); ниже 64rem боковая панель заменяется кнопкой «Меню» в обычном потоке и теми же ссылками в диалоге. Не показывать два набора ссылок одновременно. Если тесно по высоте, не закреплять шапку.
-- Типовой порядок слоёв в основном блоке: заголовок и пояснение → фильтры и действия → результат. Верхние действия не отнимают отдельную узкую колонку. Парные рабочие блоки стоят рядом только при ширине контейнера от 45rem и помещающихся подписях; иначе идут в один столбец. У KPI при ширине контейнера от 45rem три колонки, от 30 до 45rem две, ниже 30rem одна.
-- Для истории: пять колонок от 56rem контента, три от 22rem, две от 18.5rem, одна ниже. Если длинные подписи всё равно некомфортно читать, уменьшите число колонок, но не кегль. Функции и порядок остаются теми же на всех ширинах.
-- Основной текст и поля всегда 1rem при корневом 100%. Допускается меняться лишь размеру декоративного/заголовочного акцента, без потери читаемости. При увеличенном корневом кегле пересчитывать компоновку по фактической вместимости; не полагаться только на media query, если это скрывает содержимое.
-- Для короткого окна на 400% все части диалога, включая заголовок и кнопку закрытия, могут скроллиться внутри видимой панели: ограничение по доступной высоте, `max-block-size: calc(100dvb - 1rem)` с fallback через `vh`, `overflow-y: auto`. Если кнопка закрытия или панель действий закреплены, они не должны перекрывать поле в фокусе. Ни у диалога, ни у внешней страницы нет горизонтальной прокрутки; локальное исключение относится только к двумерным данным.
-
-### Обязательные режимы
-
-| Режим | Ожидаемое поведение |
-|---|---|
-| Исходное окно `1280 CSS px`, масштаб 200% | Рабочая ширина около `640 CSS px`, компактная оболочка и перестроенные группы |
-| Исходное окно `1280 CSS px`, масштаб 400% | Рабочая ширина около `320 CSS px`, одноколоночный поток |
-| Окно шириной `320 CSS px` | Полный доступ к информации, навигации и действиям |
-| Увеличение только текста до 200% | Рост строк, полей, кнопок и панелей без наложений и потерь |
-
-Использовать штатное масштабирование браузера. Сохранять доступность жеста увеличения на мобильных устройствах. Не вводить собственный переключатель размера интерфейса и не определять зум по JavaScript или DPR.
-
-Не компенсировать масштаб уменьшением корневого шрифта, `transform: scale()`, свойством `zoom` или ограничениями `maximum-scale` и `user-scalable`.
-
-Горизонтальная прокрутка всей страницы недопустима. Не маскировать переполнение через `overflow-x: hidden`. Двумерные данные обрабатывать локально по правилам раздела 10.
-
-## 7. Оболочка и навигация
-
-- Боковая область объединяет знак ДВГМУ, поиск, избранное, группы разделов и профиль. В шапке располагаются роли и доступные действия.
-- Активный маршрут обозначать формой, контрастом и `aria-current="page"`. Для переходов использовать ссылки с действительным `href`.
-- Группы с раскрытием управляются кнопками с `aria-expanded`. Раскрытие сохраняет доступ к вложенным ссылкам с клавиатуры.
-- Переключатель ролей показывает текущую роль заливкой и семантическим состоянием выбора. При нехватке места занимает отдельную строку.
-- На узком экране кнопка меню открывает модальную боковую панель с названием, доступным закрытием и собственной вертикальной прокруткой.
-- Предусмотреть ссылку пропуска навигации к `main`. Закреплённая шапка не должна перекрывать заголовки, якоря и фокус.
-- У каждой страницы есть содержательный `h1`. Вложенность заголовков отражает структуру раздела.
-
-### Поиск
-
-- Сохранять существующие точки входа и сочетания `Ctrl+K` / `⌘K` там, где поиск предусмотрен.
-- Поле имеет доступное название, видимый фокус и понятное действие очистки. Подсказка сочетания клавиш вторична.
-- Сохранять предусмотренные состояния пустого запроса, недавних и закреплённых разделов, результатов и отсутствия совпадений.
-- Для выбора результата использовать доступный паттерн combobox либо список ссылок согласно существующей модели взаимодействия.
-- Стрелки перемещают активный вариант в combobox, Enter подтверждает выбор, Escape закрывает верхний открытый слой.
-
-## 8. Управление и взаимодействие
-
-| Элемент | Правило |
-|---|---|
-| Основная кнопка | Синяя капсула, контрастный текст, явный глагол действия |
-| Вторичная кнопка | Контрастный контур или мягкая поверхность с различимой подписью |
-| Кнопка-иконка | Lucide размером `1.125–1.5rem`, доступное имя, достаточная область нажатия |
-| Ссылка | Цвет `--brand`, подчёркивание внутри текста и при наведении |
-| Поле | Постоянная подпись, видимая граница, место для подсказки и ошибки |
-| Вкладки | Выбранное состояние, различимый фокус, перенос при нехватке места |
-| Статус | Короткое текстовое обозначение, дополнительный знак или форма, семантический цвет |
-
-Обычная область нажатия — минимум `2.75 × 2.75rem` при базовом размере шрифта. Для плотных независимых контролов допустимо `2rem` при достаточных промежутках и минимуме `24 × 24 CSS px`. На сенсорных экранах использовать обычную область от `44 × 44 CSS px`; исключение для плотных контролов не переносить на основные действия и мобильную навигацию.
-
-- **Default** — назначение и доступность действия понятны без наведения.
-- **Hover** — изменение заливки, подчёркивание или усиление контура без смещения соседних элементов.
-- **Focus-visible** — непрерывный контур не тоньше `2px` с отступом `2px`. На сложном фоне использовать дополнительную контрастную прослойку.
-- **Pressed / selected** — различать кратковременное нажатие и сохраняемый выбор. Использовать соответствующее нативное или ARIA-состояние.
-- **Disabled** — сохранять читаемость, исключать выполнение действия, при необходимости пояснять причину рядом.
-- **Loading** — сохранять название и размеры действия, предотвращать повторную отправку, сообщать о занятости.
-- **Error** — связывать сообщение с источником ошибки и указывать способ исправления.
-
-Использовать нативные `button`, `a`, `input`, `select`, `textarea`, `fieldset`, `legend` и `label`. Не вкладывать интерактивные элементы друг в друга. Декоративные SVG скрывать от вспомогательных технологий.
-
-Всё доступное по наведению должно быть достижимо с клавиатуры и касанием. Подсказки дополняют видимое содержание. При `prefers-reduced-motion: reduce` отключать необязательные переходы и перемещения. В `forced-colors` сохранять системные контуры и видимый фокус.
-
-## 9. Выпадающие панели и диалоги
-
-- Использовать существующие примитивы Radix с корректной семантикой меню, выбора, всплывающей панели или диалога.
-- Определить общий порядок слоёв — содержимое, закреплённая оболочка, выпадающие панели, модальная подложка, диалог, вложенные панели диалога.
-- Выводить плавающие элементы через подходящий Portal вне обрезающих контейнеров. Вложенная панель должна принадлежать активному диалогу и оставаться доступной для его управления фокусом.
-- Учитывать столкновения с краями окна, менять сторону открытия и ограничивать ширину доступным пространством с внешним отступом не менее 0.5rem.
-- Ограничивать высоту доступной высотой окна с учётом `dvh`, виртуальной клавиатуры и безопасных зон. Длинные списки прокручивать внутри панели.
-- Разрешать многострочные пункты. Выбранный пункт и клавиатурный фокус автоматически приводить в видимую область.
-- В модальном диалоге переводить фокус на осмысленный начальный элемент, удерживать его внутри и делать фон неинтерактивным.
-- В немодальной панели сохранять естественный обход страницы. Не захватывать Tab без необходимости.
-- Escape закрывает только верхний слой. После закрытия возвращать фокус инициатору или логически следующему элементу, если инициатор исчез.
-- При малой высоте окна заголовок, содержимое и действия диалога должны оставаться достижимыми вертикальной прокруткой.
-
-## 10. Предметные представления
-
-### Расписание
-
-Шкала дня — основной образец последовательности событий во всех разделах, где предусмотрено такое представление.
-
-- Над списком размещать дату, переходы между днями и «Сегодня». Группу разрешать переносить.
-- В строке последовательно показывать начало и конец, маркер, название, группу или тип занятия и аудиторию.
-- Время набирать моноширинным шрифтом. Начало выделять `--brand`, окончание — `--muted-foreground`.
-- Обычный маркер представляет собой контурный круг. Вертикальный пунктир соединяет события и заканчивается на последнем.
-- Смену аудитории обозначать заполненным медным маркером и явной записью «Смена аудитории · 204 → 312». Для чтения вслух сохранять смысл перехода из старой аудитории в новую.
-- При ширине карточки от 22rem держать время слева, сведения справа. Уже 22rem время становится первой строкой занятия, маркер и линия остаются слева и следуют фактической высоте записи.
-- Сохранять ролевые переходы, доступные вкладки, границы периода и состояния свободного дня.
-
-### Таблицы и плотные данные
-
-- Использовать нативную таблицу с названием, заголовками `th`, корректным `scope` и связями сложных заголовков.
-- Текст выравнивать по началу строки, сравниваемые числа — по концу. Сортировку обозначать кнопкой и `aria-sort`.
-- Минимальная вертикальная отбивка плотной ячейки — `0.375rem`, горизонтальная — `0.5rem`. Высота строки растёт вместе с содержимым.
-- При нехватке места преобразовывать независимые записи в последовательность подписанных значений, сохраняя все поля и действия.
-- Не скрывать колонки, значения и действия исключительно из-за ширины экрана. Не использовать многоточие как единственный способ представления данных.
-
-**Исключение для двумерных данных.** Таблица сравнения или сетка расписания, смысл которой зависит от обеих осей, может сохранить двумерную компоновку.
-
-Предоставить равноценное линейное представление либо локальную прокручиваемую область с доступным названием, видимым фокусом, клавиатурной прокруткой и понятным указанием на продолжение данных. Для самостоятельной области использовать `tabindex="0"` и при необходимости `role="region"` с `aria-labelledby`.
-
-Ограничивать прокрутку рамками данных. Заголовок, фильтры, пояснения и основные действия остаются в обычном потоке страницы. Закреплённые ячейки не должны закрывать данные и фокус.
-
-### Аналитика
-
-- Группировать показатель, значение, единицу измерения, период и доступное сравнение. Крупное число остаётся читаемым при переносе.
-- Фильтры выстраивать в переносимую группу перед результатами. Сохранять видимые названия выбранных условий.
-- Графики сопровождать названием, подписями осей, единицами и доступным текстовым или табличным представлением значимых данных.
-- Различать серии цветом в сочетании с формой маркеров, типом линии или прямой подписью. Обеспечивать доступ к значениям без наведения мыши.
-- На узком экране перестраивать панели последовательно. Сокращать плотность делений осей без утраты доступа к исходным значениям.
-
-### Обращения и списки
-
-- В записи обращения выделять тему, идентификатор, статус и дату. Остальные существующие атрибуты группировать по смыслу.
-- На широкой поверхности выравнивать повторяющиеся поля по колонкам. На узком экране располагать атрибуты под темой с явными подписями. Номера заявок и другие длинные значения переносятся, а не обрезаются.
-- Основной переход оформлять ссылкой. Дополнительные действия размещать отдельными кнопками с доступными названиями.
-- Сохранять доступность сортировки, фильтрации, пагинации и групповых действий там, где они предусмотрены.
-
-### Подробности и формы
-
-- Начинать с названия объекта и его состояния. Связанные сведения объединять заголовками и списками определений `dl`, `dt`, `dd`.
-- Короткие совместимые поля допустимо ставить рядом. Длинные значения, описания и многострочные поля занимают доступную ширину.
-- Подпись размещать над полем. Обязательность, формат и ограничения сообщать до ввода. Placeholder служит примером.
-- Ошибку выводить у поля, связывать через `aria-describedby`, отмечать `aria-invalid`. После неуспешной отправки обеспечивать переход к ошибке.
-- Не сбрасывать введённые данные, текущий фильтр, страницу списка, выбранную дату или раскрытую запись при перестроении окна. Разрешать перенос группы действий и вертикальную прокрутку до последней кнопки.
-
-### Избранное, история и обзорные блоки
-
-Избранное использует мягкие поверхности со знаком на контрастной подложке. История сохраняет характер Natural — белая иконка сверху слева, подпись снизу слева, тёмный фон и скругления.
-
-Последовательность фонов истории — `#10294A`, `var(--primary)`, `#1C3659`, `#285264`, `#2C4057`. Цвет определяется позицией. При наведении применяется `--primary-hover`.
-
-Плитки растут по содержимому. Сохранять отдельную историю роли: недавний раздел первым, без дублей. Полное название доступно визуально и для вспомогательных технологий.
-
-На существующем обзоре панорама и поиск остаются частью приветствия; поиск перекрывает верх рисунка, не закрывая знак ДВГМУ. На рабочих страницах панораму и приветствие не повторять. Приоритет получают заголовок раздела, управление и данные.
-
-## 11. Состояния данных
-
-| Состояние | Представление |
-|---|---|
-| Загрузка | `CommonControlState`, понятное сообщение, `aria-busy` для обновляемой области |
-| Нет данных | Краткое объяснение с учётом текущего раздела и периода |
-| Нет совпадений | Отдельное сообщение о результате поиска или фильтрации |
-| Ошибка сервиса | `CommonServiceError`, доступное описание и существующее действие повтора |
-| Частичная ошибка | Сообщение внутри затронутого блока с сохранением доступных данных |
-| Успешное действие | Видимое подтверждение, при необходимости `role="status"` |
-
-Состояния не должны неожиданно перемещать фокус. Для срочных ошибок использовать `role="alert"` адресно. Изменения статуса передавать текстом, сохраняя существующие значения и смысл предметной области.
-
-## 12. Матрица приёмки
-
-Проверять обе темы, доступные роли и реальные русскоязычные данные, включая длинные названия, ошибки и пустые состояния.
-
-| Проверка | Критерий приёмки |
-|---|---|
-| Окно `1280 CSS px`, масштаб 100% | Воспроизводятся характер гибрида, иерархия и семантические цвета |
-| Штатный масштаб браузера 200% и 400% | Все сценарии завершаются, содержимое перестраивается, нет перекрытий и потерь |
-| Ширина 320, 390, 768 CSS px и по обе стороны порогов | Нет горизонтальной прокрутки страницы, доступны меню, фильтры и действия |
-| Только текст 200% | Подписи, кнопки, сообщения, таблицы и диалоги растут без обрезания |
-| Клавиатура | Логичный Tab / Shift+Tab, видимый фокус, корректные Enter, Space, стрелки и Escape |
-| Меню и диалоги | Проверены края окна, вложенные списки, прокрутка, порядок слоёв и возврат фокуса |
-| Сенсорный ввод | Достаточные области нажатия, доступ без hover, работа с экранной клавиатурой |
-| Расписание и таблицы | Видны изменения и все значения, двумерная прокрутка изолирована и доступна |
-| Аналитика, обращения, формы | Сохранены данные, подписи, статусы, ошибки и все существующие действия |
-| Контраст и семантика | Проверены обе темы, состояния, доступные имена, заголовки и чтение вспомогательными технологиями |
-| Регрессии | Сохранены маршруты, роли, API и прежнее поведение пользовательских сценариев |
-
-Матрица определяет условия приёмки реализации. Соответствие подтверждается проверками готовых страниц в браузере и существующей тестовой инфраструктуре проекта.
-
-Справка W3C: [масштабирование текста](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html), [перекомпоновка](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html), [контраст значимых элементов](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html).
+# FESMU Design System
+
+This is the implementation spec for the entire DVGMU portal, not a homepage brief. Keep existing Russian UI copy, routes, permissions, data contracts, and behavior.
+
+## Reference and implementation order
+
+1. **This spec governs production.** The hybrid supplies the visual identity: America-inspired shell and surfaces, Runner schedule timeline, Natural recent tiles. Accessibility, reflow, and existing behavior take precedence over prototype dimensions.
+2. **Inspect [the original prototype America stylesheet](docs/design/reference/america.css) for visual details.** It is an unchanged reference from `prototypes/student/designs/america.css`, not a production dependency or a copy of the public website's styles. Its [campus illustration](docs/design/reference/america.svg) sits beside it because the CSS points to it. Do not import the stylesheet or copy its DOM selectors, fixed sizes, or breakpoints into the app.
+3. **Implement in `apps/fesmu/web`.** Reuse the React/Tailwind 4/shadcn/Radix stack, Lucide icons, `src/shared/ui`, `src/shared/components`, and `src/widgets/layout`. Define semantic tokens in `src/index.css` and map them through `@theme inline`. Prefer existing theme and component variants to per-page overrides.
+
+## Visual tokens
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--background`, `--card`, `--sidebar` | `#FFFFFF` | `#08111F` | Page, cards, navigation |
+| `--popover` | `#FFFFFF` | `#162439` | Dialogs and popovers |
+| `--muted` | `#F2F4F7` | `#162439` | Secondary surfaces, date bar |
+| `--foreground` | `#000C1F` | `#F7FAFF` | Text |
+| `--muted-foreground` | `#505B6B` | `#B3C2D5` | Supporting text |
+| `--brand`, `--ring` | `#0F1C7A` | `#B4CFFF` | Links, timeline, focus |
+| `--primary` | `#0F1C7A` | `#283593` | Primary actions, selected role |
+| `--primary-foreground` | `#FFFFFF` | `#FFFFFF` | Text and icons on primary fills |
+| `--primary-hover` | `#0C54A0` | `#0C54A0` | Hovered primary fill |
+| `--primary-pressed` | `#092C63` | `#092C63` | Pressed primary fill |
+| `--border` | `#E6E7E9` | `#293850` | Decorative dividers only |
+| `--input` | `#64748B` | `#94A3B8` | Meaningful control boundaries |
+| `--transfer` | `#924120` | `#F1AD8A` | Room changes only |
+| `--success` | `#156343` | `#85E0B0` | Successful completion |
+| `--warning` | `#735500` | `#F5D078` | Warning |
+| `--destructive` | `#B42318` | `#FFB4AB` | Error or destructive action |
+
+- Use text and shape as well as color for state. Check final rendered colors: normal text ≥4.5:1, large text ≥3:1, meaningful boundaries/icons/focus ≥3:1 against adjacent colors. Use `--input` or `--brand` for control boundaries; add a contrasting edge to a dark primary button if its fill does not distinguish it. Use status colors on `--background` or `--muted` unless another pairing is verified.
+- Keep the root at the browser default (`100%`), type in `rem`, and line heights unitless. Use local Cyrillic-capable Inter Variable with a system sans fallback: body/fields `1rem/1.5`, controls `0.9375–1rem`, supporting text and table values at least `0.875rem`, section titles `1.125–1.5rem`, working page titles `1.5–2rem`.
+- Use Times New Roman/Times/serif for the university wordmark (`1.5rem`), nav group titles (`1.1875rem`), and the existing hero (`2.25–6rem`). Use monospace for schedule times and tabular numerals for comparable values. Do not use viewport-only type sizes.
+- Spacing scale in rem: `0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4`. Page gutters `0.75–2rem`; content max `76.25rem`. Radii: fields `0.5rem`, compact panels `0.875rem`, cards `1.25rem`, dialogs `1.625rem`, primary actions and search pill-shaped. Use 1px decorative dividers and reserve a soft shadow (`0 0.625rem 2.5rem rgb(1 14 36 / .08)`) for floating surfaces. In dark mode, add an edge where shadow alone is insufficient.
+
+## Layout and native browser zoom
+
+| Pattern | Rule |
+| --- | --- |
+| App shell | From `64rem` viewport width: `18rem minmax(0, 1fr)`. Below: show one visible menu trigger and the same navigation in a named, dismissible drawer. Keep the header in flow when height is tight. |
+| Working page | Title/context, then filters/actions, then results. Paired blocks sit side by side only from `45rem` container width if labels fit. KPI columns: 3 from `45rem`, 2 from `30rem`, otherwise 1. |
+| Recent tiles | Up to 5 columns from `56rem` available, 3 from `22rem`, 2 from `18.5rem`, otherwise 1. Use fewer columns if labels need space; never shrink text to keep a column count. |
+
+- Use viewport queries for shell changes and container queries for modules. Use `minmax(0, 1fr)`, `min-inline-size: 0`, wrapping toolbars, and content-driven heights. Let Cyrillic titles and control labels wrap; use `overflow-wrap: anywhere` on unbroken IDs. Do not clip meaningful text, hide actions, or change DOM reading order to fit.
+- Support standard page zoom **200% and 400%** from a **1280 CSS px** viewport (about **640 and 320 CSS px**), a real **320 CSS px** viewport, and **200% text-only enlargement**. No custom zoom control, CSS `zoom`, inverse scaling, JS/DPR detection, disabled pinch zoom, or root overflow masking.
+- No horizontal scroll on the page or a dialog. Only genuinely two-dimensional data may use its own horizontal scroll region. Preserve the active route, role, filters, date, pagination, open record and form input when the layout reflows.
+
+## Shared interaction
+
+- Use real links for navigation, buttons for actions, labeled native fields, a skip link to `main`, and a clear `h1`. Mark current routes with `aria-current="page"` and collapsible groups with `aria-expanded`. Move the role switcher to its own line if needed. Keep existing search entry points/shortcuts and empty/no-results states; comboboxes use arrow keys and Enter, not mouse-only controls.
+- Primary actions are blue pills with a visible verb. Secondary actions use a contrast-checked outline or a soft surface. Icon-only controls need accessible names. Standard hit area: `2.75rem × 2.75rem` (44 × 44 CSS px at the default base); compact data controls may be `2rem` with spacing and at least 24 × 24 CSS px, not for core or touch actions.
+- Provide distinct hover, pressed, selected, disabled, busy and error states. Use a visible keyboard focus ring at least 2px thick with 2px offset; add a contrasting gap on filled controls. Keep the focused element clear of sticky headers. Respect `prefers-reduced-motion` and preserve focus in `forced-colors`. Do not hide information behind hover.
+- Use Radix primitives for menus, popovers and dialogs. Portal overlays out of clipping containers but keep nested overlays inside the active dialog's focus scope. Flip/shift at viewport edges; leave at least `0.5rem` space and allow vertical scroll (`max-block-size: calc(100dvb - 1rem)` with a `vh` fallback). Keep the close button and last action reachable with the on-screen keyboard open. A modal traps focus, makes the background inert, and restores focus on close. Escape closes only the topmost layer; nonmodal popovers do not trap Tab.
+
+## Module patterns
+
+- **Schedule:** Show date, previous/next and Today above the Runner timeline. Each row has start/end, marker, title, type or group, and room. Align times left of details from `22rem` card width; below it, put times above details. Outline normal markers and end the dotted line at the last event. Use a filled copper marker plus explicit old-to-new room text for transfers, e.g. «Смена аудитории · 204 → 312». Preserve empty-day states, range boundaries, tabs and role-specific links.
+- **Analytics:** Put filters before results, keep chosen values visible, and group label, value, units and period. Charts need visible axes/units and a text or table equivalent. Distinguish series by more than color and expose values without hover.
+- **Tables:** Use native table semantics, scoped headers and `aria-sort` where applicable. Align comparable numbers to the end; let cells wrap and rows grow. Independent records may become labeled stacks, but no columns or actions may disappear. A comparison table or schedule grid may retain both axes in a named, focusable, keyboard- and touch-scrollable region with a visible overflow cue; offer an equivalent linear view when practical. Keep actions and filters outside that region.
+- **Requests and forms:** Surface subject, ID, status and date; label values on narrow layouts. Separate primary navigation from row actions. Use `dl` for key/value details. Show labels and requirements before entry; placeholders are examples, not labels. Connect field errors via `aria-invalid` and `aria-describedby` and direct users to them after failed submit. Keep entered values and buttons reachable.
+- **Favorites and recent:** Keep favorites on soft surfaces. Natural recent tiles use white icon at top left and full label at bottom left. Fill by position: `#10294A`, `var(--primary)`, `#1C3659`, `#285264`, `#2C4057`; hover uses `--primary-hover`. Keep role-specific history, newest first, with no duplicates.
+- **Overview:** Use the campus panorama and overlapping search only in the existing overview, keeping the university mark visible. Do not bring the hero to working pages.
+- **Service states:** Reuse `CommonControlState` / `CommonServiceError`. Distinguish loading, empty, no results, partial failure, access limits and full failure; keep available data. Use `aria-busy` during refresh, `role="status"` for nonurgent feedback and `role="alert"` for urgent errors without unexpected focus jumps.
+
+## Acceptance checks
+
+Test relevant roles and both themes with long Russian labels, unbroken IDs, empty results, and errors. Test the actual screen, not only a resized screenshot.
+
+| Check | Pass condition |
+| --- | --- |
+| Reflow | At 320, 390, 768 and 1280 CSS px, around breakpoints, and at native 200% / 400% zoom: no page horizontal scroll, clipping, overlap or lost actions. |
+| Text and input | At 200% text-only enlargement: content and inputs grow without loss. At narrow widths and short heights, the on-screen keyboard does not trap the user away from a field, error or action. |
+| Keyboard and overlays | Tab/Shift+Tab order and focus are visible; Enter, Space, arrows and Escape behave as expected. Test a nested list at a viewport edge at 400%, including scrolling and focus return. |
+| Core flows | Navigate and inspect a room change, filter analytics and read any wide table, open and submit or cancel a request. Preserve behavior and state across reflow. |
+| Visual and semantic | Check palette and hierarchy against the hybrid, contrast in both themes, and accessible names for actions and data. |
+
+References: [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html), [resize text](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html), [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html).
