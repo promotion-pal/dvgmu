@@ -33,6 +33,15 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// HallServiceHallSettingsFetchProcedure is the fully-qualified name of the HallService's
+	// HallSettingsFetch RPC.
+	HallServiceHallSettingsFetchProcedure = "/contract.service.v1.HallService/HallSettingsFetch"
+	// HallServiceHallSettingsSaveProcedure is the fully-qualified name of the HallService's
+	// HallSettingsSave RPC.
+	HallServiceHallSettingsSaveProcedure = "/contract.service.v1.HallService/HallSettingsSave"
+	// HallServiceHallOwnerCancelProcedure is the fully-qualified name of the HallService's
+	// HallOwnerCancel RPC.
+	HallServiceHallOwnerCancelProcedure = "/contract.service.v1.HallService/HallOwnerCancel"
 	// HallServiceHallRoomLinksFetchProcedure is the fully-qualified name of the HallService's
 	// HallRoomLinksFetch RPC.
 	HallServiceHallRoomLinksFetchProcedure = "/contract.service.v1.HallService/HallRoomLinksFetch"
@@ -63,6 +72,9 @@ const (
 
 // HallServiceClient is a client for the contract.service.v1.HallService service.
 type HallServiceClient interface {
+	HallSettingsFetch(context.Context, *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallSettings], error)
+	HallSettingsSave(context.Context, *connect.Request[v1.HallSettings]) (*connect.Response[v1.HallSettings], error)
+	HallOwnerCancel(context.Context, *connect.Request[v1.HallBookingDeleteRequest]) (*connect.Response[v1.HallBookingDeleteResponse], error)
 	HallRoomLinksFetch(context.Context, *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallFetchResponse], error)
 	HallRoomLink(context.Context, *connect.Request[v1.HallRoomLinkRequest]) (*connect.Response[v1.HallFetchResponse], error)
 	HallFetch(context.Context, *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallFetchResponse], error)
@@ -87,6 +99,24 @@ func NewHallServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 	baseURL = strings.TrimRight(baseURL, "/")
 	hallServiceMethods := v1.File_fesmu_service_v1_hall_service_proto.Services().ByName("HallService").Methods()
 	return &hallServiceClient{
+		hallSettingsFetch: connect.NewClient[v1.HallFetchRequest, v1.HallSettings](
+			httpClient,
+			baseURL+HallServiceHallSettingsFetchProcedure,
+			connect.WithSchema(hallServiceMethods.ByName("HallSettingsFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		hallSettingsSave: connect.NewClient[v1.HallSettings, v1.HallSettings](
+			httpClient,
+			baseURL+HallServiceHallSettingsSaveProcedure,
+			connect.WithSchema(hallServiceMethods.ByName("HallSettingsSave")),
+			connect.WithClientOptions(opts...),
+		),
+		hallOwnerCancel: connect.NewClient[v1.HallBookingDeleteRequest, v1.HallBookingDeleteResponse](
+			httpClient,
+			baseURL+HallServiceHallOwnerCancelProcedure,
+			connect.WithSchema(hallServiceMethods.ByName("HallOwnerCancel")),
+			connect.WithClientOptions(opts...),
+		),
 		hallRoomLinksFetch: connect.NewClient[v1.HallFetchRequest, v1.HallFetchResponse](
 			httpClient,
 			baseURL+HallServiceHallRoomLinksFetchProcedure,
@@ -146,6 +176,9 @@ func NewHallServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // hallServiceClient implements HallServiceClient.
 type hallServiceClient struct {
+	hallSettingsFetch       *connect.Client[v1.HallFetchRequest, v1.HallSettings]
+	hallSettingsSave        *connect.Client[v1.HallSettings, v1.HallSettings]
+	hallOwnerCancel         *connect.Client[v1.HallBookingDeleteRequest, v1.HallBookingDeleteResponse]
 	hallRoomLinksFetch      *connect.Client[v1.HallFetchRequest, v1.HallFetchResponse]
 	hallRoomLink            *connect.Client[v1.HallRoomLinkRequest, v1.HallFetchResponse]
 	hallFetch               *connect.Client[v1.HallFetchRequest, v1.HallFetchResponse]
@@ -155,6 +188,21 @@ type hallServiceClient struct {
 	hallBookingDelete       *connect.Client[v1.HallBookingDeleteRequest, v1.HallBookingDeleteResponse]
 	hallBookingStatusUpdate *connect.Client[v1.HallBookingStatusUpdateRequest, v1.HallBookingStatusUpdateResponse]
 	hallBookingMineFetch    *connect.Client[v1.HallBookingMineFetchRequest, v1.HallBookingFetchResponse]
+}
+
+// HallSettingsFetch calls contract.service.v1.HallService.HallSettingsFetch.
+func (c *hallServiceClient) HallSettingsFetch(ctx context.Context, req *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallSettings], error) {
+	return c.hallSettingsFetch.CallUnary(ctx, req)
+}
+
+// HallSettingsSave calls contract.service.v1.HallService.HallSettingsSave.
+func (c *hallServiceClient) HallSettingsSave(ctx context.Context, req *connect.Request[v1.HallSettings]) (*connect.Response[v1.HallSettings], error) {
+	return c.hallSettingsSave.CallUnary(ctx, req)
+}
+
+// HallOwnerCancel calls contract.service.v1.HallService.HallOwnerCancel.
+func (c *hallServiceClient) HallOwnerCancel(ctx context.Context, req *connect.Request[v1.HallBookingDeleteRequest]) (*connect.Response[v1.HallBookingDeleteResponse], error) {
+	return c.hallOwnerCancel.CallUnary(ctx, req)
 }
 
 // HallRoomLinksFetch calls contract.service.v1.HallService.HallRoomLinksFetch.
@@ -204,6 +252,9 @@ func (c *hallServiceClient) HallBookingMineFetch(ctx context.Context, req *conne
 
 // HallServiceHandler is an implementation of the contract.service.v1.HallService service.
 type HallServiceHandler interface {
+	HallSettingsFetch(context.Context, *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallSettings], error)
+	HallSettingsSave(context.Context, *connect.Request[v1.HallSettings]) (*connect.Response[v1.HallSettings], error)
+	HallOwnerCancel(context.Context, *connect.Request[v1.HallBookingDeleteRequest]) (*connect.Response[v1.HallBookingDeleteResponse], error)
 	HallRoomLinksFetch(context.Context, *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallFetchResponse], error)
 	HallRoomLink(context.Context, *connect.Request[v1.HallRoomLinkRequest]) (*connect.Response[v1.HallFetchResponse], error)
 	HallFetch(context.Context, *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallFetchResponse], error)
@@ -224,6 +275,24 @@ type HallServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewHallServiceHandler(svc HallServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	hallServiceMethods := v1.File_fesmu_service_v1_hall_service_proto.Services().ByName("HallService").Methods()
+	hallServiceHallSettingsFetchHandler := connect.NewUnaryHandler(
+		HallServiceHallSettingsFetchProcedure,
+		svc.HallSettingsFetch,
+		connect.WithSchema(hallServiceMethods.ByName("HallSettingsFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	hallServiceHallSettingsSaveHandler := connect.NewUnaryHandler(
+		HallServiceHallSettingsSaveProcedure,
+		svc.HallSettingsSave,
+		connect.WithSchema(hallServiceMethods.ByName("HallSettingsSave")),
+		connect.WithHandlerOptions(opts...),
+	)
+	hallServiceHallOwnerCancelHandler := connect.NewUnaryHandler(
+		HallServiceHallOwnerCancelProcedure,
+		svc.HallOwnerCancel,
+		connect.WithSchema(hallServiceMethods.ByName("HallOwnerCancel")),
+		connect.WithHandlerOptions(opts...),
+	)
 	hallServiceHallRoomLinksFetchHandler := connect.NewUnaryHandler(
 		HallServiceHallRoomLinksFetchProcedure,
 		svc.HallRoomLinksFetch,
@@ -280,6 +349,12 @@ func NewHallServiceHandler(svc HallServiceHandler, opts ...connect.HandlerOption
 	)
 	return "/contract.service.v1.HallService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case HallServiceHallSettingsFetchProcedure:
+			hallServiceHallSettingsFetchHandler.ServeHTTP(w, r)
+		case HallServiceHallSettingsSaveProcedure:
+			hallServiceHallSettingsSaveHandler.ServeHTTP(w, r)
+		case HallServiceHallOwnerCancelProcedure:
+			hallServiceHallOwnerCancelHandler.ServeHTTP(w, r)
 		case HallServiceHallRoomLinksFetchProcedure:
 			hallServiceHallRoomLinksFetchHandler.ServeHTTP(w, r)
 		case HallServiceHallRoomLinkProcedure:
@@ -306,6 +381,18 @@ func NewHallServiceHandler(svc HallServiceHandler, opts ...connect.HandlerOption
 
 // UnimplementedHallServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedHallServiceHandler struct{}
+
+func (UnimplementedHallServiceHandler) HallSettingsFetch(context.Context, *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallSettings], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.HallService.HallSettingsFetch is not implemented"))
+}
+
+func (UnimplementedHallServiceHandler) HallSettingsSave(context.Context, *connect.Request[v1.HallSettings]) (*connect.Response[v1.HallSettings], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.HallService.HallSettingsSave is not implemented"))
+}
+
+func (UnimplementedHallServiceHandler) HallOwnerCancel(context.Context, *connect.Request[v1.HallBookingDeleteRequest]) (*connect.Response[v1.HallBookingDeleteResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.HallService.HallOwnerCancel is not implemented"))
+}
 
 func (UnimplementedHallServiceHandler) HallRoomLinksFetch(context.Context, *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallFetchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.HallService.HallRoomLinksFetch is not implemented"))

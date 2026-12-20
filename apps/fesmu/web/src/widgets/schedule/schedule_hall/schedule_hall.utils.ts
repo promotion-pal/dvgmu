@@ -60,6 +60,7 @@ export interface HallCalendarEvent {
     timeStart: string;
     timeEnd: string;
     title: string;
+    canCancel?: boolean;
     status: HallEvent["status"];
     organizer?: string;
     contact?: string;
@@ -105,6 +106,7 @@ export const buildMonthWeeks = (
             timeStart: event.timeStart,
             timeEnd: event.timeEnd,
             title: event.title,
+            canCancel: event.canCancel,
             status: event.status,
             organizer: event.organizer,
             contact: event.contact,

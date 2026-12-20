@@ -15,6 +15,7 @@ const fromHallMessage = (message: HallMessage, index: number): Hall =>
         id: message.id.toString(),
         name: message.name,
         building: message.building,
+        calendarHidden: message.calendarHidden,
         roomId: message.roomId, equipment: message.equipment, capacity: message.capacity, unavailable: message.unavailable, classRoom: message.classRoom,
         tone: scheduleToneSchema.safeParse(message.tone).data ?? scheduleToneSchema.options[index % scheduleToneSchema.options.length],
     });
@@ -37,6 +38,9 @@ const fromBookingMessage = (message: HallBookingMessage): HallEvent =>
         } as Record<number, "pending" | "approved" | "rejected" | "cancelled">)[message.status] ?? "approved",
         cancellationReason: message.cancellationReason || undefined,
         cancelledAt: message.cancelledAt ? new Date(Number(message.cancelledAt.seconds) * 1000).toLocaleString("ru-RU") : undefined,
+        canCancel: message.canCancel,
+        reasonRequired: message.reasonRequired,
+        reviewDue: message.reviewDueAt ? new Date(Number(message.reviewDueAt.seconds) * 1000).toLocaleString("ru-RU") : undefined,
         reviewComment: message.reviewComment || undefined,
         reviewedBy: message.reviewedBy || undefined,
     });
@@ -75,6 +79,7 @@ export const hallApi = {
         });
     },
 
+    cancelMine: (id: string, reason: string) => client.hallOwnerCancel({ id: BigInt(id), reason }),
     async removeBooking(id: string, reason: string): Promise<void> {
         await client.hallBookingDelete({ reason, id: BigInt(id) });
     },

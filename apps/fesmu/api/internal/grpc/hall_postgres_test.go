@@ -2,11 +2,13 @@ package grpc
 
 import (
 	"context"
+	"dvgmu/api/internal/auth"
 	rooms "fesmu/contract/facilities/service"
 	api "fesmu/contract/facilities/service/serviceconnect"
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -78,6 +80,7 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 
 	store := storage.HallStorageNew(db)
 	h := HallNewController(service.NewHallService(slog.New(slog.NewTextHandler(io.Discard, nil)), store, store))
+	h.Settings = store
 	create := func(start, end string) (int64, error) {
 		request := booking(start, end)
 		request.HallId = hall.ID
@@ -279,5 +282,131 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 	}
 	if err := db.First(&old, newID).Error; err != nil || old.Status != "CANCELLED" {
 		t.Fatal("lost old booking", err)
+	}
+
+	t.Run("Settings", func(t *testing.T) {
+		testHallRules(t, ctx, h, store, hall.ID)
+	})
+}
+
+func testHallRules(t *testing.T, ctx context.Context, h *HallHandler, store *storage.HallStorage, id int64) {
+	admin := auth.WithUser(ctx, &auth.User{Roles: []string{auth.RoleAdmin}, UUID: "admin"})
+	alice := auth.WithUser(ctx, &auth.User{Roles: []string{auth.RoleStudent}, UUID: "alice"})
+	bob := auth.WithUser(ctx, &auth.User{Roles: []string{auth.RoleStaff}, UUID: "bob"})
+	reviewerID := "2d3579a1-4984-4a14-8341-b2a30dd40529"
+	reviewer := auth.WithUser(ctx, &auth.User{UUID: reviewerID, Permissions: []string{"halls.post"}})
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	code := func(err error, want connect.Code) {
+		t.Helper()
+		if connect.CodeOf(err) != want {
+			t.Fatalf("expected %v got %v", want, err)
+		}
+	}
+	req := connect.NewRequest(&pb.HallFetchRequest{})
+	_, err := h.HallSettingsFetch(alice, req)
+	code(err, connect.CodePermissionDenied)
+	initial, err := h.HallSettingsFetch(admin, req)
+	check(err)
+	cfg := initial.Msg
+	cfg.Defaults.LoginRequired = true
+	rule := &pb.HallRules{ApplicantRoles: []string{"STUDENT"}, Reviewers: []string{reviewerID}, ReviewHours: 24, AllowCompeting: true, OwnerCancel: true, ReasonRequired: true, PrivateCalendar: true, HideTitle: true, HideReview: true}
+	cfg.Overrides = map[int64]*pb.HallRules{id: rule}
+	_, err = h.HallSettingsSave(bob, connect.NewRequest(cfg))
+	code(err, connect.CodePermissionDenied)
+	_, err = h.HallSettingsSave(admin, connect.NewRequest(cfg))
+	check(err)
+	_, err = h.HallSettingsSave(admin, connect.NewRequest(&pb.HallSettings{Defaults: &pb.HallRules{}}))
+	code(err, connect.CodeAborted)
+	create := func(c context.Context) (int64, error) {
+		b := booking("11:00", "12:00")
+		b.HallId = id
+		b.Date = "2099-10-10"
+		res, e := h.HallBookingCreate(c, connect.NewRequest(b))
+		if e != nil {
+			return 0, e
+		}
+		return res.Msg.HallBookingId, nil
+	}
+	_, err = create(ctx)
+	code(err, connect.CodePermissionDenied)
+	_, err = create(bob)
+	code(err, connect.CodePermissionDenied)
+	first, err := create(alice)
+	check(err)
+	second, err := create(alice)
+	check(err)
+	cancel := func(c context.Context, reason string) error {
+		_, e := h.HallOwnerCancel(c, connect.NewRequest(&pb.HallBookingDeleteRequest{Id: second, Reason: reason}))
+		return e
+	}
+	code(cancel(bob, "test"), connect.CodeNotFound)
+	code(cancel(alice, ""), connect.CodeInvalidArgument)
+	check(cancel(alice, "Перенос"))
+	filter := connect.NewRequest(&pb.HallBookingFetchRequest{HallId: id, DateFrom: "2099-10-10"})
+	data, err := h.HallBookingFetch(reviewer, filter)
+	check(err)
+	for _, row := range data.Msg.List {
+		if row.Id == first && row.ReviewDueAt == nil {
+			t.Fatal("no review deadline")
+		}
+	}
+	code(store.HallBookingStatusUpdate(bob, first, "APPROVED", "", "bob"), connect.CodePermissionDenied)
+	check(store.HallBookingStatusUpdate(reviewer, first, "APPROVED", "private", "reviewer"))
+	catalog, err := h.HallFetch(ctx, req)
+	check(err)
+	found := false
+	for _, hall := range catalog.Msg.List {
+		if hall.Id == id {
+			found = true
+			if !hall.CalendarHidden || !hall.Unavailable {
+				t.Fatal("guest restrictions missing")
+			}
+		}
+	}
+	if !found {
+		t.Fatal("missing hall")
+	}
+	guest, err := h.HallBookingPublicFetch(ctx, filter)
+	check(err)
+	if len(guest.Msg.List) != 0 {
+		t.Fatal("private calendar visible to guest")
+	}
+	signed, err := h.HallBookingPublicFetch(bob, filter)
+	check(err)
+	if len(signed.Msg.List) != 1 || signed.Msg.List[0].Title != "Занято" || signed.Msg.List[0].ReviewComment != "" {
+		t.Fatal(signed.Msg.List)
+	}
+	_, err = create(alice)
+	code(err, connect.CodeAlreadyExists)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/internal/v1/groups/7/members" || r.Header.Get("Authorization") != "Bearer test" {
+			t.Error("wrong MDM request")
+		}
+		fmt.Fprint(w, `{"userUuids":["bob"]}`)
+	}))
+	defer server.Close()
+	store.ConfigureGroups(server.URL, "test")
+	member, err := store.Allowed(bob, &pb.HallRules{ApplicantGroups: []int64{7}}, false)
+	check(err)
+	if !member {
+		t.Fatal("group denied")
+	}
+	member, err = store.Allowed(alice, &pb.HallRules{ReviewerGroups: []int64{7}}, true)
+	check(err)
+	if member {
+		t.Fatal("nonmember accepted")
+	}
+	cfg.Overrides = nil
+	_, err = h.HallSettingsSave(admin, connect.NewRequest(cfg))
+	check(err)
+	restored, err := store.Settings(ctx)
+	check(err)
+	if !storage.HallRulesFor(restored, id).LoginRequired {
+		t.Fatal("inheritance")
 	}
 }

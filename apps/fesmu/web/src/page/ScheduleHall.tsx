@@ -1,3 +1,5 @@
+import { HallSettingsPanel } from "@/widgets/schedule/schedule_hall/hall-settings";
+import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { LinkRoom } from "@/widgets/schedule/schedule_hall/room-picker";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useCallback, useEffect, useState } from "react";
@@ -19,6 +21,7 @@ import { bookingsOn, freeIntervals, todayIso } from "@/widgets/schedule/schedule
 const fullName = (first = "", last = "") => [last, first].filter(Boolean).join(" ");
 
 export default function ScheduleHallPage() {
+    const admin = useUserProvider(s => s.hasRole(UserRole.ADMIN));
     const hasPermission = useUserProvider((s) => s.hasPermission);
     const profile = useUserProvider((s) => s.profile);
     const canManageHalls = hasPermission(...permsFor(PermissionSection.HALLS, PermissionAction.POST));
@@ -77,6 +80,7 @@ export default function ScheduleHallPage() {
                 </Button>
             ) : undefined}
         >
+            {admin && <HallSettingsPanel halls={scheduleHall.halls} reload={scheduleHall.fetch} />}
             {isReviewer && hasPermission(...permsFor(PermissionSection.INFRASTRUCTURE, PermissionAction.FETCH)) &&
                 <LinkRoom reload={scheduleHall.fetch} />}
             {isReviewer ? (
@@ -118,6 +122,14 @@ export default function ScheduleHallPage() {
                                         <p>{request.title}</p>
                                         {!!request.equipment?.length && <p>Оснащение · {request.equipment.join(", ")}</p>}
                                         <Badge variant={request.status === "approved" ? "default" : request.status === "rejected" ? "destructive" : "secondary"}>{statusLabel(request.status)}</Badge>
+                                        {request.canCancel && <Button variant="outline" type="button" onClick={async () => {
+                                            const reason = window.prompt("Отменить заявку? Причина " + (request.reasonRequired ? "(обязательно)" : "(необязательно)"), "");
+                                            if (reason === null) return;
+                                            try {
+                                                await hallApi.cancelMine(request.id, reason.trim());
+                                                await Promise.all([fetchMine(), scheduleHall.fetch()]);
+                                            } catch (error) { window.alert(ConnectError.from(error).rawMessage); }
+                                        }}>Отменить</Button>}
                                         {request.cancelledAt && <p>Дата отмены · {request.cancelledAt}</p>}
                                         {request.cancellationReason && <p>Причина отмены · {request.cancellationReason}</p>}
                                         {request.reviewComment && <p className="text-muted-foreground">Комментарий: {request.reviewComment}</p>}
@@ -143,6 +155,7 @@ function RequestCard({ request, hallName, onDecision, canReview }: { request: Ha
             {!!request.equipment?.length && <p>Оснащение · {request.equipment.join(", ")}</p>}
             <p className="text-muted-foreground">Заявитель: {request.organizer || "не указан"}{request.contact ? ` · ${request.contact}` : ""}</p>
             <Badge variant="secondary">На проверке</Badge>
+            {request.reviewDue && <p>Рассмотреть до {request.reviewDue}</p>}
         </div>
         {canReview && <div className="flex shrink-0 gap-2">
             <Button size="sm" onClick={() => onDecision(request, "approved")}><CheckIcon className="size-4" />Одобрить</Button>

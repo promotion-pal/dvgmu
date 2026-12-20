@@ -9,6 +9,7 @@ option go_package = "entity_v1;entity_pb";
 
 // Hall is a bookable lecture hall / auditorium.
 message Hall {
+  bool calendar_hidden = 12;
   string room_id = 7;
   int32 capacity = 8;
   repeated string equipment = 9;
@@ -30,6 +31,9 @@ message Hall {
 // hall's calendar: a lecture, a meeting, a record slot — whatever holds the
 // room from time_start to time_end. Only APPROVED bookings hold the room.
 message HallBooking {
+  google.protobuf.Timestamp review_due_at = 19;
+  bool can_cancel = 20;
+  bool reason_required = 21;
   repeated string equipment = 18;
   int64 id = 1;
   int64 hall_id = 2;

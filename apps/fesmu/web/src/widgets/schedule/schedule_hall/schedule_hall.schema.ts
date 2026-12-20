@@ -15,6 +15,7 @@ export const hallSchema = z.object({
     /** Short label as it appears on the room plate, e.g. "238" or "Акт. зал". */
     name: z.string(),
     building: z.string(),
+    calendarHidden: z.boolean().optional(),
     roomId: z.string().optional(), capacity: z.number().optional(), equipment: z.array(z.string()).optional(), unavailable: z.boolean().optional(), classRoom: z.string().optional(),
     tone: scheduleToneSchema,
 });
@@ -35,6 +36,9 @@ export const hallEventSchema = z.object({
     status: z.enum(["pending", "approved", "rejected", "cancelled"]).default("approved"),
     cancellationReason: z.string().optional(),
     cancelledAt: z.string().optional(),
+    canCancel: z.boolean().optional(),
+    reasonRequired: z.boolean().optional(),
+    reviewDue: z.string().optional(),
     reviewComment: z.string().optional(),
     reviewedBy: z.string().optional(),
 });

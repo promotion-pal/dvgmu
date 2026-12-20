@@ -141,8 +141,10 @@ const useScheduleHall = ({ viewer, onBooked }: UseScheduleHallProps) => {
     };
 
     const removeBooking = async (id: string) => {
-        const reason = window.prompt("Отменить бронирование зала? Укажите причину для заявителя (необязательно).", "");
+        const required = events.find(e => e.id === id)?.reasonRequired;
+        const reason = window.prompt("Отменить бронирование? Причина для заявителя " + (required ? "(обязательно)" : "(необязательно)"), "");
         if (reason === null) return;
+        if (required && !reason.trim()) return toast.error("Укажите причину отмены");
 
         try {
             await hallApi.removeBooking(id, reason.trim());

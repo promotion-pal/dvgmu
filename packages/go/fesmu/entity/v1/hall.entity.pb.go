@@ -25,13 +25,14 @@ const (
 
 // Hall is a bookable lecture hall / auditorium.
 type Hall struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	RoomId      string                 `protobuf:"bytes,7,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	Capacity    int32                  `protobuf:"varint,8,opt,name=capacity,proto3" json:"capacity,omitempty"`
-	Equipment   []string               `protobuf:"bytes,9,rep,name=equipment,proto3" json:"equipment,omitempty"`
-	Unavailable bool                   `protobuf:"varint,10,opt,name=unavailable,proto3" json:"unavailable,omitempty"`
-	ClassRoom   string                 `protobuf:"bytes,11,opt,name=class_room,json=classRoom,proto3" json:"class_room,omitempty"`
-	Id          int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	CalendarHidden bool                   `protobuf:"varint,12,opt,name=calendar_hidden,json=calendarHidden,proto3" json:"calendar_hidden,omitempty"`
+	RoomId         string                 `protobuf:"bytes,7,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	Capacity       int32                  `protobuf:"varint,8,opt,name=capacity,proto3" json:"capacity,omitempty"`
+	Equipment      []string               `protobuf:"bytes,9,rep,name=equipment,proto3" json:"equipment,omitempty"`
+	Unavailable    bool                   `protobuf:"varint,10,opt,name=unavailable,proto3" json:"unavailable,omitempty"`
+	ClassRoom      string                 `protobuf:"bytes,11,opt,name=class_room,json=classRoom,proto3" json:"class_room,omitempty"`
+	Id             int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Short label as it appears on the room plate, e.g. "ауд. 238" or "Актовый зал".
 	Name     string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Building string `protobuf:"bytes,3,opt,name=building,proto3" json:"building,omitempty"`
@@ -71,6 +72,13 @@ func (x *Hall) ProtoReflect() protoreflect.Message {
 // Deprecated: Use Hall.ProtoReflect.Descriptor instead.
 func (*Hall) Descriptor() ([]byte, []int) {
 	return file_fesmu_entity_v1_hall_entity_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *Hall) GetCalendarHidden() bool {
+	if x != nil {
+		return x.CalendarHidden
+	}
+	return false
 }
 
 func (x *Hall) GetRoomId() string {
@@ -154,10 +162,13 @@ func (x *Hall) GetUpdatedAt() *timestamppb.Timestamp {
 // hall's calendar: a lecture, a meeting, a record slot — whatever holds the
 // room from time_start to time_end. Only APPROVED bookings hold the room.
 type HallBooking struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	Equipment []string               `protobuf:"bytes,18,rep,name=equipment,proto3" json:"equipment,omitempty"`
-	Id        int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	HallId    int64                  `protobuf:"varint,2,opt,name=hall_id,json=hallId,proto3" json:"hall_id,omitempty"`
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ReviewDueAt    *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=review_due_at,json=reviewDueAt,proto3" json:"review_due_at,omitempty"`
+	CanCancel      bool                   `protobuf:"varint,20,opt,name=can_cancel,json=canCancel,proto3" json:"can_cancel,omitempty"`
+	ReasonRequired bool                   `protobuf:"varint,21,opt,name=reason_required,json=reasonRequired,proto3" json:"reason_required,omitempty"`
+	Equipment      []string               `protobuf:"bytes,18,rep,name=equipment,proto3" json:"equipment,omitempty"`
+	Id             int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	HallId         int64                  `protobuf:"varint,2,opt,name=hall_id,json=hallId,proto3" json:"hall_id,omitempty"`
 	// ISO date (YYYY-MM-DD).
 	Date string `protobuf:"bytes,3,opt,name=date,proto3" json:"date,omitempty"`
 	// HH:MM, time_start < time_end, both within the hall's working day.
@@ -213,6 +224,27 @@ func (x *HallBooking) ProtoReflect() protoreflect.Message {
 // Deprecated: Use HallBooking.ProtoReflect.Descriptor instead.
 func (*HallBooking) Descriptor() ([]byte, []int) {
 	return file_fesmu_entity_v1_hall_entity_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *HallBooking) GetReviewDueAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ReviewDueAt
+	}
+	return nil
+}
+
+func (x *HallBooking) GetCanCancel() bool {
+	if x != nil {
+		return x.CanCancel
+	}
+	return false
+}
+
+func (x *HallBooking) GetReasonRequired() bool {
+	if x != nil {
+		return x.ReasonRequired
+	}
+	return false
 }
 
 func (x *HallBooking) GetEquipment() []string {
@@ -345,8 +377,9 @@ var File_fesmu_entity_v1_hall_entity_proto protoreflect.FileDescriptor
 
 const file_fesmu_entity_v1_hall_entity_proto_rawDesc = "" +
 	"\n" +
-	"!fesmu/entity/v1/hall.entity.proto\x12\x12contract.entity.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dfesmu/enum/v1/hall.enum.proto\"\xe4\x02\n" +
-	"\x04Hall\x12\x17\n" +
+	"!fesmu/entity/v1/hall.entity.proto\x12\x12contract.entity.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dfesmu/enum/v1/hall.enum.proto\"\x8d\x03\n" +
+	"\x04Hall\x12'\n" +
+	"\x0fcalendar_hidden\x18\f \x01(\bR\x0ecalendarHidden\x12\x17\n" +
 	"\aroom_id\x18\a \x01(\tR\x06roomId\x12\x1a\n" +
 	"\bcapacity\x18\b \x01(\x05R\bcapacity\x12\x1c\n" +
 	"\tequipment\x18\t \x03(\tR\tequipment\x12 \n" +
@@ -361,8 +394,12 @@ const file_fesmu_entity_v1_hall_entity_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xbf\x05\n" +
-	"\vHallBooking\x12\x1c\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xc7\x06\n" +
+	"\vHallBooking\x12>\n" +
+	"\rreview_due_at\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\vreviewDueAt\x12\x1d\n" +
+	"\n" +
+	"can_cancel\x18\x14 \x01(\bR\tcanCancel\x12'\n" +
+	"\x0freason_required\x18\x15 \x01(\bR\x0ereasonRequired\x12\x1c\n" +
 	"\tequipment\x18\x12 \x03(\tR\tequipment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\ahall_id\x18\x02 \x01(\x03R\x06hallId\x12\x12\n" +
@@ -411,16 +448,17 @@ var file_fesmu_entity_v1_hall_entity_proto_goTypes = []any{
 var file_fesmu_entity_v1_hall_entity_proto_depIdxs = []int32{
 	2, // 0: contract.entity.v1.Hall.created_at:type_name -> google.protobuf.Timestamp
 	2, // 1: contract.entity.v1.Hall.updated_at:type_name -> google.protobuf.Timestamp
-	2, // 2: contract.entity.v1.HallBooking.created_at:type_name -> google.protobuf.Timestamp
-	2, // 3: contract.entity.v1.HallBooking.updated_at:type_name -> google.protobuf.Timestamp
-	3, // 4: contract.entity.v1.HallBooking.status:type_name -> contract.enum.v1.HallBookingStatus
-	2, // 5: contract.entity.v1.HallBooking.reviewed_at:type_name -> google.protobuf.Timestamp
-	2, // 6: contract.entity.v1.HallBooking.cancelled_at:type_name -> google.protobuf.Timestamp
-	7, // [7:7] is the sub-list for method output_type
-	7, // [7:7] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	2, // 2: contract.entity.v1.HallBooking.review_due_at:type_name -> google.protobuf.Timestamp
+	2, // 3: contract.entity.v1.HallBooking.created_at:type_name -> google.protobuf.Timestamp
+	2, // 4: contract.entity.v1.HallBooking.updated_at:type_name -> google.protobuf.Timestamp
+	3, // 5: contract.entity.v1.HallBooking.status:type_name -> contract.enum.v1.HallBookingStatus
+	2, // 6: contract.entity.v1.HallBooking.reviewed_at:type_name -> google.protobuf.Timestamp
+	2, // 7: contract.entity.v1.HallBooking.cancelled_at:type_name -> google.protobuf.Timestamp
+	8, // [8:8] is the sub-list for method output_type
+	8, // [8:8] is the sub-list for method input_type
+	8, // [8:8] is the sub-list for extension type_name
+	8, // [8:8] is the sub-list for extension extendee
+	0, // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_fesmu_entity_v1_hall_entity_proto_init() }

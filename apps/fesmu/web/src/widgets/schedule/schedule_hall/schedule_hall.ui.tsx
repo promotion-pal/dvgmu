@@ -111,7 +111,7 @@ const HallScheduleCalendar: FC<HallScheduleCalendarProps> = ({ weeks, onRemove }
                                         </p>
                                     )}
                                 </div>
-                                {onRemove && event.status === "approved" && (
+                                {onRemove && event.canCancel && (
                                     <button
                                         type="button"
                                         onClick={() => onRemove(event.id)}

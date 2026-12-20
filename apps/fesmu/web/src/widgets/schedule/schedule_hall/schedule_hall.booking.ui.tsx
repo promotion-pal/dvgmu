@@ -66,7 +66,7 @@ const HallBookingDayPicker: FC<{ page: HallBookingPage }> = ({ page }) => (
             onMonthChange={page.setMonth}
             startMonth={isoToLocalDate(page.today)}
             disabled={[{ before: isoToLocalDate(page.today) }, ...(page.hall ? [] : [() => true])]}
-            modifiers={page.loadByDay}
+            modifiers={page.hall?.calendarHidden ? {} : page.loadByDay}
             modifiersClassNames={{
                 free: LOAD_STYLE.free.cell,
                 partial: LOAD_STYLE.partial.cell,
@@ -74,7 +74,7 @@ const HallBookingDayPicker: FC<{ page: HallBookingPage }> = ({ page }) => (
             }}
         />
 
-        {page.hall ? <LoadLegend /> : <p className="text-sm text-muted-foreground">Сначала выберите зал.</p>}
+        {page.hall?.calendarHidden ? <p>Войдите, чтобы увидеть занятость помещения.</p> : page.hall ? <LoadLegend /> : <p className="text-sm text-muted-foreground">Сначала выберите зал.</p>}
     </Section>
 );
 
@@ -158,7 +158,7 @@ const HallBookingDayPanel: FC<{ page: HallBookingPage }> = ({ page }) => {
             title={`2. ${page.hall.name}, ${formatLongDate(page.date)}`}
             description={`${page.hall.building}. Зал работает с ${HALL_DAY_START} до ${HALL_DAY_END}.`}
         >
-            <HallDayAvailability bookings={page.dayBookings} free={page.dayFree} pickInterval={pickInterval} />
+            {!page.hall.calendarHidden && <HallDayAvailability bookings={page.dayBookings} free={page.dayFree} pickInterval={pickInterval} />}
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4 border-t pt-4">
                 <HallBookingFields hallOptions={page.hallOptions} withDate={false} withHall={false} />

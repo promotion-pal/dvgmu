@@ -228,6 +228,7 @@ services:
       POSTGRES_USER_LIBRARY: postgres
       POSTGRES_PASSWORD_LIBRARY: postgres
       POSTGRES_DB_LIBRARY: fesmu_library
+      MDM_GROUPS_TOKEN: dev-groups-token
       PACKAGE_MDM: http://mdm:4000
       PACKAGE_FACILITIES: http://facilities:4000
       FACILITIES_INTERNAL_TOKEN: dev-facilities-write

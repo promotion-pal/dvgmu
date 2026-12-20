@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file fesmu/service/v1/hall.service.proto.
  */
 export const file_fesmu_service_v1_hall_service: GenFile = /*@__PURE__*/
-  fileDesc("CiNmZXNtdS9zZXJ2aWNlL3YxL2hhbGwuc2VydmljZS5wcm90bxITY29udHJhY3Quc2VydmljZS52MSJLChNIYWxsUm9vbUxpbmtSZXF1ZXN0Eg8KB2hhbGxfaWQYASABKAMSDwoHcm9vbV9pZBgCIAEoCRISCgpjbGFzc19yb29tGAMgASgJIhIKEEhhbGxGZXRjaFJlcXVlc3QiOwoRSGFsbEZldGNoUmVzcG9uc2USJgoEbGlzdBgBIAMoCzIYLmNvbnRyYWN0LmVudGl0eS52MS5IYWxsIk4KF0hhbGxCb29raW5nRmV0Y2hSZXF1ZXN0Eg8KB2hhbGxfaWQYASABKAMSEQoJZGF0ZV9mcm9tGAIgASgJEg8KB2RhdGVfdG8YAyABKAkiSQoYSGFsbEJvb2tpbmdGZXRjaFJlc3BvbnNlEi0KBGxpc3QYASADKAsyHy5jb250cmFjdC5lbnRpdHkudjEuSGFsbEJvb2tpbmcixAEKGEhhbGxCb29raW5nQ3JlYXRlUmVxdWVzdBIRCgllcXVpcG1lbnQYCSADKAkSDwoHaGFsbF9pZBgBIAEoAxIMCgRkYXRlGAIgASgJEhIKCnRpbWVfc3RhcnQYAyABKAkSEAoIdGltZV9lbmQYBCABKAkSDQoFdGl0bGUYBSABKAkSEQoJb3JnYW5pemVyGAYgASgJEg8KB2NvbnRhY3QYByABKAkSHQoVcGVyc29uYWxfZGF0YV9jb25zZW50GAggASgIIlYKGUhhbGxCb29raW5nQ3JlYXRlUmVzcG9uc2USDwoHc3VjY2VzcxgBIAEoCBIPCgdtZXNzYWdlGAIgASgJEhcKD2hhbGxfYm9va2luZ19pZBgDIAEoAyI2ChhIYWxsQm9va2luZ0RlbGV0ZVJlcXVlc3QSDgoGcmVhc29uGAIgASgJEgoKAmlkGAEgASgDIj0KGUhhbGxCb29raW5nRGVsZXRlUmVzcG9uc2USDwoHc3VjY2VzcxgBIAEoCBIPCgdtZXNzYWdlGAIgASgJInkKHkhhbGxCb29raW5nU3RhdHVzVXBkYXRlUmVxdWVzdBIKCgJpZBgBIAEoAxIzCgZzdGF0dXMYAiABKA4yIy5jb250cmFjdC5lbnVtLnYxLkhhbGxCb29raW5nU3RhdHVzEhYKDnJldmlld19jb21tZW50GAMgASgJIjIKH0hhbGxCb29raW5nU3RhdHVzVXBkYXRlUmVzcG9uc2USDwoHc3VjY2VzcxgBIAEoCCIdChtIYWxsQm9va2luZ01pbmVGZXRjaFJlcXVlc3QygAgKC0hhbGxTZXJ2aWNlEmMKEkhhbGxSb29tTGlua3NGZXRjaBIlLmNvbnRyYWN0LnNlcnZpY2UudjEuSGFsbEZldGNoUmVxdWVzdBomLmNvbnRyYWN0LnNlcnZpY2UudjEuSGFsbEZldGNoUmVzcG9uc2USYAoMSGFsbFJvb21MaW5rEiguY29udHJhY3Quc2VydmljZS52MS5IYWxsUm9vbUxpbmtSZXF1ZXN0GiYuY29udHJhY3Quc2VydmljZS52MS5IYWxsRmV0Y2hSZXNwb25zZRJaCglIYWxsRmV0Y2gSJS5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxGZXRjaFJlcXVlc3QaJi5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxGZXRjaFJlc3BvbnNlEm8KEEhhbGxCb29raW5nRmV0Y2gSLC5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxCb29raW5nRmV0Y2hSZXF1ZXN0Gi0uY29udHJhY3Quc2VydmljZS52MS5IYWxsQm9va2luZ0ZldGNoUmVzcG9uc2USdQoWSGFsbEJvb2tpbmdQdWJsaWNGZXRjaBIsLmNvbnRyYWN0LnNlcnZpY2UudjEuSGFsbEJvb2tpbmdGZXRjaFJlcXVlc3QaLS5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxCb29raW5nRmV0Y2hSZXNwb25zZRJyChFIYWxsQm9va2luZ0NyZWF0ZRItLmNvbnRyYWN0LnNlcnZpY2UudjEuSGFsbEJvb2tpbmdDcmVhdGVSZXF1ZXN0Gi4uY29udHJhY3Quc2VydmljZS52MS5IYWxsQm9va2luZ0NyZWF0ZVJlc3BvbnNlEnIKEUhhbGxCb29raW5nRGVsZXRlEi0uY29udHJhY3Quc2VydmljZS52MS5IYWxsQm9va2luZ0RlbGV0ZVJlcXVlc3QaLi5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxCb29raW5nRGVsZXRlUmVzcG9uc2UShAEKF0hhbGxCb29raW5nU3RhdHVzVXBkYXRlEjMuY29udHJhY3Quc2VydmljZS52MS5IYWxsQm9va2luZ1N0YXR1c1VwZGF0ZVJlcXVlc3QaNC5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxCb29raW5nU3RhdHVzVXBkYXRlUmVzcG9uc2USdwoUSGFsbEJvb2tpbmdNaW5lRmV0Y2gSMC5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxCb29raW5nTWluZUZldGNoUmVxdWVzdBotLmNvbnRyYWN0LnNlcnZpY2UudjEuSGFsbEJvb2tpbmdGZXRjaFJlc3BvbnNlQsQBChdjb20uY29udHJhY3Quc2VydmljZS52MUIQSGFsbFNlcnZpY2VQcm90b1ABWilmZXNtdS9jb250cmFjdC9mZXNtdS9zZXJ2aWNlL3YxO3NlcnZpY2V2MaICA0NTWKoCE0NvbnRyYWN0LlNlcnZpY2UuVjHKAhNDb250cmFjdFxTZXJ2aWNlXFYx4gIfQ29udHJhY3RcU2VydmljZVxWMVxHUEJNZXRhZGF0YeoCFUNvbnRyYWN0OjpTZXJ2aWNlOjpWMWIGcHJvdG8z", [file_fesmu_entity_v1_hall_entity, file_fesmu_enum_v1_hall_enum]);
+  fileDesc("CiNmZXNtdS9zZXJ2aWNlL3YxL2hhbGwuc2VydmljZS5wcm90bxITY29udHJhY3Quc2VydmljZS52MSJLChNIYWxsUm9vbUxpbmtSZXF1ZXN0Eg8KB2hhbGxfaWQYASABKAMSDwoHcm9vbV9pZBgCIAEoCRISCgpjbGFzc19yb29tGAMgASgJItcCCglIYWxsUnVsZXMSFgoObG9naW5fcmVxdWlyZWQYASABKAgSFwoPYXBwbGljYW50X3JvbGVzGAIgAygJEhgKEGFwcGxpY2FudF9ncm91cHMYAyADKAMSEQoJcmV2aWV3ZXJzGAQgAygJEhcKD3Jldmlld2VyX2dyb3VwcxgFIAMoAxIUCgxyZXZpZXdfaG91cnMYBiABKAUSFwoPYWxsb3dfY29tcGV0aW5nGAcgASgIEhQKDG93bmVyX2NhbmNlbBgIIAEoCBIcChRkaXNhYmxlX3N0YWZmX2NhbmNlbBgJIAEoCBIUCgxjYW5jZWxfaG91cnMYCiABKAUSFwoPcmVhc29uX3JlcXVpcmVkGAsgASgIEhgKEHByaXZhdGVfY2FsZW5kYXIYDCABKAgSEgoKaGlkZV90aXRsZRgNIAEoCBITCgtoaWRlX3JldmlldxgOIAEoCCLoAQoMSGFsbFNldHRpbmdzEg8KB3ZlcnNpb24YASABKAMSMAoIZGVmYXVsdHMYAiABKAsyHi5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxSdWxlcxJDCglvdmVycmlkZXMYAyADKAsyMC5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxTZXR0aW5ncy5PdmVycmlkZXNFbnRyeRpQCg5PdmVycmlkZXNFbnRyeRILCgNrZXkYASABKAMSLQoFdmFsdWUYAiABKAsyHi5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxSdWxlczoCOAEiEgoQSGFsbEZldGNoUmVxdWVzdCI7ChFIYWxsRmV0Y2hSZXNwb25zZRImCgRsaXN0GAEgAygLMhguY29udHJhY3QuZW50aXR5LnYxLkhhbGwiTgoXSGFsbEJvb2tpbmdGZXRjaFJlcXVlc3QSDwoHaGFsbF9pZBgBIAEoAxIRCglkYXRlX2Zyb20YAiABKAkSDwoHZGF0ZV90bxgDIAEoCSJJChhIYWxsQm9va2luZ0ZldGNoUmVzcG9uc2USLQoEbGlzdBgBIAMoCzIfLmNvbnRyYWN0LmVudGl0eS52MS5IYWxsQm9va2luZyLEAQoYSGFsbEJvb2tpbmdDcmVhdGVSZXF1ZXN0EhEKCWVxdWlwbWVudBgJIAMoCRIPCgdoYWxsX2lkGAEgASgDEgwKBGRhdGUYAiABKAkSEgoKdGltZV9zdGFydBgDIAEoCRIQCgh0aW1lX2VuZBgEIAEoCRINCgV0aXRsZRgFIAEoCRIRCglvcmdhbml6ZXIYBiABKAkSDwoHY29udGFjdBgHIAEoCRIdChVwZXJzb25hbF9kYXRhX2NvbnNlbnQYCCABKAgiVgoZSGFsbEJvb2tpbmdDcmVhdGVSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg8KB21lc3NhZ2UYAiABKAkSFwoPaGFsbF9ib29raW5nX2lkGAMgASgDIjYKGEhhbGxCb29raW5nRGVsZXRlUmVxdWVzdBIOCgZyZWFzb24YAiABKAkSCgoCaWQYASABKAMiPQoZSGFsbEJvb2tpbmdEZWxldGVSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg8KB21lc3NhZ2UYAiABKAkieQoeSGFsbEJvb2tpbmdTdGF0dXNVcGRhdGVSZXF1ZXN0EgoKAmlkGAEgASgDEjMKBnN0YXR1cxgCIAEoDjIjLmNvbnRyYWN0LmVudW0udjEuSGFsbEJvb2tpbmdTdGF0dXMSFgoOcmV2aWV3X2NvbW1lbnQYAyABKAkiMgofSGFsbEJvb2tpbmdTdGF0dXNVcGRhdGVSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIIh0KG0hhbGxCb29raW5nTWluZUZldGNoUmVxdWVzdDKrCgoLSGFsbFNlcnZpY2USXQoRSGFsbFNldHRpbmdzRmV0Y2gSJS5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxGZXRjaFJlcXVlc3QaIS5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxTZXR0aW5ncxJYChBIYWxsU2V0dGluZ3NTYXZlEiEuY29udHJhY3Quc2VydmljZS52MS5IYWxsU2V0dGluZ3MaIS5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxTZXR0aW5ncxJwCg9IYWxsT3duZXJDYW5jZWwSLS5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxCb29raW5nRGVsZXRlUmVxdWVzdBouLmNvbnRyYWN0LnNlcnZpY2UudjEuSGFsbEJvb2tpbmdEZWxldGVSZXNwb25zZRJjChJIYWxsUm9vbUxpbmtzRmV0Y2gSJS5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxGZXRjaFJlcXVlc3QaJi5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxGZXRjaFJlc3BvbnNlEmAKDEhhbGxSb29tTGluaxIoLmNvbnRyYWN0LnNlcnZpY2UudjEuSGFsbFJvb21MaW5rUmVxdWVzdBomLmNvbnRyYWN0LnNlcnZpY2UudjEuSGFsbEZldGNoUmVzcG9uc2USWgoJSGFsbEZldGNoEiUuY29udHJhY3Quc2VydmljZS52MS5IYWxsRmV0Y2hSZXF1ZXN0GiYuY29udHJhY3Quc2VydmljZS52MS5IYWxsRmV0Y2hSZXNwb25zZRJvChBIYWxsQm9va2luZ0ZldGNoEiwuY29udHJhY3Quc2VydmljZS52MS5IYWxsQm9va2luZ0ZldGNoUmVxdWVzdBotLmNvbnRyYWN0LnNlcnZpY2UudjEuSGFsbEJvb2tpbmdGZXRjaFJlc3BvbnNlEnUKFkhhbGxCb29raW5nUHVibGljRmV0Y2gSLC5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxCb29raW5nRmV0Y2hSZXF1ZXN0Gi0uY29udHJhY3Quc2VydmljZS52MS5IYWxsQm9va2luZ0ZldGNoUmVzcG9uc2UScgoRSGFsbEJvb2tpbmdDcmVhdGUSLS5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxCb29raW5nQ3JlYXRlUmVxdWVzdBouLmNvbnRyYWN0LnNlcnZpY2UudjEuSGFsbEJvb2tpbmdDcmVhdGVSZXNwb25zZRJyChFIYWxsQm9va2luZ0RlbGV0ZRItLmNvbnRyYWN0LnNlcnZpY2UudjEuSGFsbEJvb2tpbmdEZWxldGVSZXF1ZXN0Gi4uY29udHJhY3Quc2VydmljZS52MS5IYWxsQm9va2luZ0RlbGV0ZVJlc3BvbnNlEoQBChdIYWxsQm9va2luZ1N0YXR1c1VwZGF0ZRIzLmNvbnRyYWN0LnNlcnZpY2UudjEuSGFsbEJvb2tpbmdTdGF0dXNVcGRhdGVSZXF1ZXN0GjQuY29udHJhY3Quc2VydmljZS52MS5IYWxsQm9va2luZ1N0YXR1c1VwZGF0ZVJlc3BvbnNlEncKFEhhbGxCb29raW5nTWluZUZldGNoEjAuY29udHJhY3Quc2VydmljZS52MS5IYWxsQm9va2luZ01pbmVGZXRjaFJlcXVlc3QaLS5jb250cmFjdC5zZXJ2aWNlLnYxLkhhbGxCb29raW5nRmV0Y2hSZXNwb25zZULEAQoXY29tLmNvbnRyYWN0LnNlcnZpY2UudjFCEEhhbGxTZXJ2aWNlUHJvdG9QAVopZmVzbXUvY29udHJhY3QvZmVzbXUvc2VydmljZS92MTtzZXJ2aWNldjGiAgNDU1iqAhNDb250cmFjdC5TZXJ2aWNlLlYxygITQ29udHJhY3RcU2VydmljZVxWMeICH0NvbnRyYWN0XFNlcnZpY2VcVjFcR1BCTWV0YWRhdGHqAhVDb250cmFjdDo6U2VydmljZTo6VjFiBnByb3RvMw", [file_fesmu_entity_v1_hall_entity, file_fesmu_enum_v1_hall_enum]);
 
 /**
  * @generated from message contract.service.v1.HallRoomLinkRequest
@@ -44,6 +44,115 @@ export const HallRoomLinkRequestSchema: GenMessage<HallRoomLinkRequest> = /*@__P
   messageDesc(file_fesmu_service_v1_hall_service, 0);
 
 /**
+ * @generated from message contract.service.v1.HallRules
+ */
+export type HallRules = Message<"contract.service.v1.HallRules"> & {
+  /**
+   * @generated from field: bool login_required = 1;
+   */
+  loginRequired: boolean;
+
+  /**
+   * @generated from field: repeated string applicant_roles = 2;
+   */
+  applicantRoles: string[];
+
+  /**
+   * @generated from field: repeated int64 applicant_groups = 3;
+   */
+  applicantGroups: bigint[];
+
+  /**
+   * @generated from field: repeated string reviewers = 4;
+   */
+  reviewers: string[];
+
+  /**
+   * @generated from field: repeated int64 reviewer_groups = 5;
+   */
+  reviewerGroups: bigint[];
+
+  /**
+   * @generated from field: int32 review_hours = 6;
+   */
+  reviewHours: number;
+
+  /**
+   * @generated from field: bool allow_competing = 7;
+   */
+  allowCompeting: boolean;
+
+  /**
+   * @generated from field: bool owner_cancel = 8;
+   */
+  ownerCancel: boolean;
+
+  /**
+   * @generated from field: bool disable_staff_cancel = 9;
+   */
+  disableStaffCancel: boolean;
+
+  /**
+   * @generated from field: int32 cancel_hours = 10;
+   */
+  cancelHours: number;
+
+  /**
+   * @generated from field: bool reason_required = 11;
+   */
+  reasonRequired: boolean;
+
+  /**
+   * @generated from field: bool private_calendar = 12;
+   */
+  privateCalendar: boolean;
+
+  /**
+   * @generated from field: bool hide_title = 13;
+   */
+  hideTitle: boolean;
+
+  /**
+   * @generated from field: bool hide_review = 14;
+   */
+  hideReview: boolean;
+};
+
+/**
+ * Describes the message contract.service.v1.HallRules.
+ * Use `create(HallRulesSchema)` to create a new message.
+ */
+export const HallRulesSchema: GenMessage<HallRules> = /*@__PURE__*/
+  messageDesc(file_fesmu_service_v1_hall_service, 1);
+
+/**
+ * @generated from message contract.service.v1.HallSettings
+ */
+export type HallSettings = Message<"contract.service.v1.HallSettings"> & {
+  /**
+   * @generated from field: int64 version = 1;
+   */
+  version: bigint;
+
+  /**
+   * @generated from field: contract.service.v1.HallRules defaults = 2;
+   */
+  defaults?: HallRules | undefined;
+
+  /**
+   * @generated from field: map<int64, contract.service.v1.HallRules> overrides = 3;
+   */
+  overrides: { [key: string]: HallRules };
+};
+
+/**
+ * Describes the message contract.service.v1.HallSettings.
+ * Use `create(HallSettingsSchema)` to create a new message.
+ */
+export const HallSettingsSchema: GenMessage<HallSettings> = /*@__PURE__*/
+  messageDesc(file_fesmu_service_v1_hall_service, 2);
+
+/**
  * @generated from message contract.service.v1.HallFetchRequest
  */
 export type HallFetchRequest = Message<"contract.service.v1.HallFetchRequest"> & {
@@ -54,7 +163,7 @@ export type HallFetchRequest = Message<"contract.service.v1.HallFetchRequest"> &
  * Use `create(HallFetchRequestSchema)` to create a new message.
  */
 export const HallFetchRequestSchema: GenMessage<HallFetchRequest> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_hall_service, 1);
+  messageDesc(file_fesmu_service_v1_hall_service, 3);
 
 /**
  * @generated from message contract.service.v1.HallFetchResponse
@@ -71,7 +180,7 @@ export type HallFetchResponse = Message<"contract.service.v1.HallFetchResponse">
  * Use `create(HallFetchResponseSchema)` to create a new message.
  */
 export const HallFetchResponseSchema: GenMessage<HallFetchResponse> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_hall_service, 2);
+  messageDesc(file_fesmu_service_v1_hall_service, 4);
 
 /**
  * Empty fields mean "any": no hall_id — every hall, no date_from/date_to — no bound.
@@ -102,7 +211,7 @@ export type HallBookingFetchRequest = Message<"contract.service.v1.HallBookingFe
  * Use `create(HallBookingFetchRequestSchema)` to create a new message.
  */
 export const HallBookingFetchRequestSchema: GenMessage<HallBookingFetchRequest> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_hall_service, 3);
+  messageDesc(file_fesmu_service_v1_hall_service, 5);
 
 /**
  * @generated from message contract.service.v1.HallBookingFetchResponse
@@ -119,7 +228,7 @@ export type HallBookingFetchResponse = Message<"contract.service.v1.HallBookingF
  * Use `create(HallBookingFetchResponseSchema)` to create a new message.
  */
 export const HallBookingFetchResponseSchema: GenMessage<HallBookingFetchResponse> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_hall_service, 4);
+  messageDesc(file_fesmu_service_v1_hall_service, 6);
 
 /**
  * @generated from message contract.service.v1.HallBookingCreateRequest
@@ -179,7 +288,7 @@ export type HallBookingCreateRequest = Message<"contract.service.v1.HallBookingC
  * Use `create(HallBookingCreateRequestSchema)` to create a new message.
  */
 export const HallBookingCreateRequestSchema: GenMessage<HallBookingCreateRequest> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_hall_service, 5);
+  messageDesc(file_fesmu_service_v1_hall_service, 7);
 
 /**
  * @generated from message contract.service.v1.HallBookingCreateResponse
@@ -206,7 +315,7 @@ export type HallBookingCreateResponse = Message<"contract.service.v1.HallBooking
  * Use `create(HallBookingCreateResponseSchema)` to create a new message.
  */
 export const HallBookingCreateResponseSchema: GenMessage<HallBookingCreateResponse> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_hall_service, 6);
+  messageDesc(file_fesmu_service_v1_hall_service, 8);
 
 /**
  * @generated from message contract.service.v1.HallBookingDeleteRequest
@@ -228,7 +337,7 @@ export type HallBookingDeleteRequest = Message<"contract.service.v1.HallBookingD
  * Use `create(HallBookingDeleteRequestSchema)` to create a new message.
  */
 export const HallBookingDeleteRequestSchema: GenMessage<HallBookingDeleteRequest> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_hall_service, 7);
+  messageDesc(file_fesmu_service_v1_hall_service, 9);
 
 /**
  * @generated from message contract.service.v1.HallBookingDeleteResponse
@@ -250,7 +359,7 @@ export type HallBookingDeleteResponse = Message<"contract.service.v1.HallBooking
  * Use `create(HallBookingDeleteResponseSchema)` to create a new message.
  */
 export const HallBookingDeleteResponseSchema: GenMessage<HallBookingDeleteResponse> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_hall_service, 8);
+  messageDesc(file_fesmu_service_v1_hall_service, 10);
 
 /**
  * @generated from message contract.service.v1.HallBookingStatusUpdateRequest
@@ -277,7 +386,7 @@ export type HallBookingStatusUpdateRequest = Message<"contract.service.v1.HallBo
  * Use `create(HallBookingStatusUpdateRequestSchema)` to create a new message.
  */
 export const HallBookingStatusUpdateRequestSchema: GenMessage<HallBookingStatusUpdateRequest> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_hall_service, 9);
+  messageDesc(file_fesmu_service_v1_hall_service, 11);
 
 /**
  * @generated from message contract.service.v1.HallBookingStatusUpdateResponse
@@ -294,7 +403,7 @@ export type HallBookingStatusUpdateResponse = Message<"contract.service.v1.HallB
  * Use `create(HallBookingStatusUpdateResponseSchema)` to create a new message.
  */
 export const HallBookingStatusUpdateResponseSchema: GenMessage<HallBookingStatusUpdateResponse> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_hall_service, 10);
+  messageDesc(file_fesmu_service_v1_hall_service, 12);
 
 /**
  * @generated from message contract.service.v1.HallBookingMineFetchRequest
@@ -307,12 +416,36 @@ export type HallBookingMineFetchRequest = Message<"contract.service.v1.HallBooki
  * Use `create(HallBookingMineFetchRequestSchema)` to create a new message.
  */
 export const HallBookingMineFetchRequestSchema: GenMessage<HallBookingMineFetchRequest> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_hall_service, 11);
+  messageDesc(file_fesmu_service_v1_hall_service, 13);
 
 /**
  * @generated from service contract.service.v1.HallService
  */
 export const HallService: GenService<{
+  /**
+   * @generated from rpc contract.service.v1.HallService.HallSettingsFetch
+   */
+  hallSettingsFetch: {
+    methodKind: "unary";
+    input: typeof HallFetchRequestSchema;
+    output: typeof HallSettingsSchema;
+  },
+  /**
+   * @generated from rpc contract.service.v1.HallService.HallSettingsSave
+   */
+  hallSettingsSave: {
+    methodKind: "unary";
+    input: typeof HallSettingsSchema;
+    output: typeof HallSettingsSchema;
+  },
+  /**
+   * @generated from rpc contract.service.v1.HallService.HallOwnerCancel
+   */
+  hallOwnerCancel: {
+    methodKind: "unary";
+    input: typeof HallBookingDeleteRequestSchema;
+    output: typeof HallBookingDeleteResponseSchema;
+  },
   /**
    * @generated from rpc contract.service.v1.HallService.HallRoomLinksFetch
    */

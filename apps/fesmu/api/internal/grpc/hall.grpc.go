@@ -2,8 +2,10 @@ package grpc
 
 import (
 	"context"
+	"dvgmu/api/internal/storage"
 	"errors"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -16,6 +18,7 @@ import (
 )
 
 type HallHandler struct {
+	Settings *storage.HallStorage
 	LinkRoom func(context.Context, int64, string, string) error
 	service  *service.HallService
 }
@@ -69,13 +72,32 @@ func (h *HallHandler) HallFetch(
 func (h *HallHandler) fetchHallList(ctx context.Context, includeLinks bool) (*connect.Response[pb.HallFetchResponse], error) {
 	list, err := h.service.HallFetch(ctx)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return nil, hallRPCError(err)
 	}
 
+	cfg, err := h.rules(ctx)
+	if err != nil {
+		return nil, err
+	}
+	_, signed := auth.UserFromContext(ctx)
+	access := map[*pb.HallRules]bool{}
 	resp := &pb.HallFetchResponse{List: make([]*entity.Hall, 0, len(list))}
 	for _, item := range list {
 		hall := item.ToProto()
 		if !includeLinks {
+			if h.Settings != nil {
+				rules := storage.HallRulesFor(cfg, item.ID)
+				hall.CalendarHidden = rules.PrivateCalendar && !signed
+				allowed, known := access[rules]
+				if !known {
+					allowed, err = h.Settings.Allowed(ctx, rules, false)
+					if err != nil {
+						allowed = false
+					}
+					access[rules] = allowed
+				}
+				hall.Unavailable = hall.Unavailable || !allowed
+			}
 			hall.RoomId = ""
 			hall.ClassRoom = ""
 		}
@@ -115,12 +137,55 @@ func (h *HallHandler) hallBookingFetch(
 		ApprovedOnly: approvedOnly,
 	})
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return nil, hallRPCError(err)
 	}
 
+	cfg, err := h.rules(ctx)
+	if err != nil {
+		return nil, err
+	}
+	_, signed := auth.UserFromContext(ctx)
+	allowed := map[*pb.HallRules]bool{}
+	if !approvedOnly {
+		for _, item := range list {
+			r := storage.HallRulesFor(cfg, item.HallID)
+			if _, seen := allowed[r]; seen {
+				continue
+			}
+			allowed[r] = true
+			if h.Settings != nil {
+				allowed[r], err = h.Settings.Allowed(ctx, r, true)
+				if err != nil {
+					return nil, err
+				}
+			}
+		}
+	}
 	resp := &pb.HallBookingFetchResponse{List: make([]*entity.HallBooking, 0, len(list))}
 	for _, item := range list {
-		resp.List = append(resp.List, toProto(item))
+		r := storage.HallRulesFor(cfg, item.HallID)
+		if approvedOnly && r.PrivateCalendar && !signed {
+			continue
+		}
+		if !approvedOnly && !allowed[r] {
+			continue
+		}
+		out := toProto(item)
+		if approvedOnly {
+			if r.HideTitle {
+				out.Title = "Занято"
+			}
+			if r.HideReview {
+				out.ReviewComment = ""
+				out.ApplicantRole = ""
+				out.ReviewedBy = ""
+				out.ReviewedAt = nil
+			}
+		} else {
+			out.CanCancel = storage.CanCancelHall(r, item, false, time.Now())
+			out.ReasonRequired = r.ReasonRequired
+		}
+		resp.List = append(resp.List, out)
 	}
 
 	return connect.NewResponse(resp), nil
@@ -154,7 +219,7 @@ func (h *HallHandler) HallBookingCreate(
 		case errors.Is(err, models.ErrHallBookingTaken):
 			return nil, connect.NewError(connect.CodeAlreadyExists, err)
 		default:
-			return nil, connect.NewError(connect.CodeInternal, err)
+			return nil, hallRPCError(err)
 		}
 	}
 
@@ -195,7 +260,7 @@ func (h *HallHandler) HallBookingStatusUpdate(ctx context.Context, req *connect.
 		if errors.Is(err, models.ErrHallBookingTaken) {
 			return nil, connect.NewError(connect.CodeAlreadyExists, err)
 		}
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return nil, hallRPCError(err)
 	}
 	return connect.NewResponse(&pb.HallBookingStatusUpdateResponse{Success: true}), nil
 }
@@ -207,11 +272,19 @@ func (h *HallHandler) HallBookingMineFetch(ctx context.Context, _ *connect.Reque
 	}
 	list, err := h.service.HallBookingFetch(ctx, models.HallBookingFilter{ApplicantID: user.UUID})
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return nil, hallRPCError(err)
+	}
+	cfg, err := h.rules(ctx)
+	if err != nil {
+		return nil, err
 	}
 	response := &pb.HallBookingFetchResponse{List: make([]*entity.HallBooking, 0, len(list))}
 	for _, item := range list {
-		response.List = append(response.List, item.ToProto())
+		out := item.ToProto()
+		r := storage.HallRulesFor(cfg, item.HallID)
+		out.CanCancel = storage.CanCancelHall(r, item, true, time.Now())
+		out.ReasonRequired = r.ReasonRequired
+		response.List = append(response.List, out)
 	}
 	return connect.NewResponse(response), nil
 }
@@ -232,11 +305,62 @@ func (h *HallHandler) HallBookingDelete(
 		if errors.Is(err, models.ErrHallBookingNotFound) {
 			return nil, connect.NewError(connect.CodeNotFound, err)
 		}
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return nil, hallRPCError(err)
 	}
 
 	return connect.NewResponse(&pb.HallBookingDeleteResponse{
 		Success: true,
 		Message: "hall booking cancelled",
 	}), nil
+}
+
+func hallRPCError(err error) error {
+	var rpc *connect.Error
+	if errors.As(err, &rpc) {
+		return rpc
+	}
+	return connect.NewError(connect.CodeInternal, errors.New("Не удалось выполнить операцию с бронированием"))
+}
+func (h *HallHandler) rules(ctx context.Context) (*pb.HallSettings, error) {
+	if h.Settings == nil {
+		return &pb.HallSettings{Defaults: &pb.HallRules{}}, nil
+	}
+	cfg, err := h.Settings.Settings(ctx)
+	if err != nil {
+		return nil, hallRPCError(err)
+	}
+	return cfg, nil
+}
+func (h *HallHandler) HallSettingsFetch(ctx context.Context, _ *connect.Request[pb.HallFetchRequest]) (*connect.Response[pb.HallSettings], error) {
+	if err := auth.RequireRole(ctx, auth.RoleAdmin); err != nil {
+		return nil, err
+	}
+	cfg, err := h.rules(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(cfg), nil
+}
+func (h *HallHandler) HallSettingsSave(ctx context.Context, req *connect.Request[pb.HallSettings]) (*connect.Response[pb.HallSettings], error) {
+	if err := auth.RequireRole(ctx, auth.RoleAdmin); err != nil {
+		return nil, err
+	}
+	if err := h.Settings.SaveSettings(ctx, req.Msg); err != nil {
+		return nil, hallRPCError(err)
+	}
+	return connect.NewResponse(req.Msg), nil
+}
+func (h *HallHandler) HallOwnerCancel(ctx context.Context, req *connect.Request[pb.HallBookingDeleteRequest]) (*connect.Response[pb.HallBookingDeleteResponse], error) {
+	u, ok := auth.UserFromContext(ctx)
+	if !ok || u.UUID == "" {
+		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("Войдите в личный кабинет"))
+	}
+	err := h.Settings.CancelHall(ctx, req.Msg.Id, u.UUID, strings.TrimSpace(req.Msg.Reason), true)
+	if errors.Is(err, models.ErrHallBookingNotFound) {
+		return nil, connect.NewError(connect.CodeNotFound, err)
+	}
+	if err != nil {
+		return nil, hallRPCError(err)
+	}
+	return connect.NewResponse(&pb.HallBookingDeleteResponse{Success: true}), nil
 }

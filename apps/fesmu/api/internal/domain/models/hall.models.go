@@ -66,6 +66,7 @@ func (h *Hall) ToProto() *entity.Hall {
 // HallBooking holds a hall on a date from TimeStart to TimeEnd. Bookings of
 // one hall never overlap (enforced in storage, under a lock on the hall).
 type HallBooking struct {
+ ReviewDueAt *time.Time
 	Equipment []string `gorm:"serializer:json;type:jsonb"`
 	ID        int64    `gorm:"primaryKey;autoIncrement"`
 
@@ -96,7 +97,9 @@ type HallBooking struct {
 }
 
 func (b *HallBooking) ToProto() *entity.HallBooking {
-	return &entity.HallBooking{
+	var due *timestamppb.Timestamp
+ if b.ReviewDueAt!=nil{due=timestamppb.New(*b.ReviewDueAt)}
+ return &entity.HallBooking{ReviewDueAt:due,
 		Id:                 b.ID,
 		HallId:             b.HallID,
 		Date:               b.Date,
@@ -147,6 +150,7 @@ func (b *HallBooking) ToPublicProto() *entity.HallBooking {
 	p.Organizer = ""
 	p.Contact = ""
 	p.Equipment = nil
+ p.ReviewDueAt=nil
 	p.CancelledAt = nil
 	p.CancellationReason = ""
 	return p

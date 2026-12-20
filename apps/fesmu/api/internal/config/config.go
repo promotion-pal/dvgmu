@@ -72,6 +72,7 @@ type PackagesConfig struct {
 	Analytics       string `yaml:"package_analytics" env:"PACKAGE_ANALYTICS"`
 	Schedula        string `yaml:"package_schedula" env:"PACKAGE_SCHEDULA"`
 	Facilities      string `env:"PACKAGE_FACILITIES"`
+	HallGroupsToken string `env:"MDM_GROUPS_TOKEN" yaml:"-"`
 	FacilitiesToken string `env:"FACILITIES_INTERNAL_TOKEN" yaml:"-"`
 	SchedulaToken   string `yaml:"-" env:"SCHEDULA_INTERNAL_TOKEN"`
 }

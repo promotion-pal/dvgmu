@@ -1,9 +1,11 @@
 package storage
 
 import (
+	"connectrpc.com/connect"
 	"context"
 	"database/sql"
 	"errors"
+	"time"
 
 	"dvgmu/api/internal/domain/models"
 
@@ -12,8 +14,9 @@ import (
 )
 
 type HallStorage struct {
-	rooms roomLookup
-	db    *gorm.DB
+	member hallMember
+	rooms  roomLookup
+	db     *gorm.DB
 }
 
 func HallStorageNew(db *gorm.DB) *HallStorage {
@@ -75,10 +78,22 @@ func (s *HallStorage) HallBookingCreate(ctx context.Context, booking *models.Hal
 		if err := s.checkRoom(tx, hall, booking); err != nil {
 			return err
 		}
+		rules, err := s.authorizeHall(tx, hall.ID, false)
+		if err != nil {
+			return err
+		}
+		if rules.ReviewHours > 0 {
+			due := time.Now().Add(time.Duration(rules.ReviewHours) * time.Hour)
+			booking.ReviewDueAt = &due
+		}
+		busy := []string{"APPROVED", ""}
+		if !rules.AllowCompeting {
+			busy = append(busy, "PENDING")
+		}
 		// [start, end) intervals overlap when each starts before the other ends.
 		var overlapping int64
 		err = tx.Model(&models.HallBooking{}).
-			Where("status IN ?", []string{"PENDING", "APPROVED", ""}).
+			Where("status IN ?", busy).
 			Where("hall_id = ? AND date = ? AND time_start < ? AND time_end > ?",
 				booking.HallID, booking.Date, booking.TimeEnd, booking.TimeStart).
 			Count(&overlapping).Error
@@ -106,6 +121,9 @@ func (s *HallStorage) HallBookingStatusUpdate(ctx context.Context, id int64, sta
 			}
 			return err
 		}
+		if _, err := s.authorizeHall(tx, booking.HallID, true); err != nil {
+			return err
+		}
 		if booking.Status != "PENDING" {
 			return models.ErrHallBookingDecided
 		}
@@ -131,14 +149,47 @@ func (s *HallStorage) HallBookingStatusUpdate(ctx context.Context, id int64, sta
 }
 
 func (s *HallStorage) HallBookingDelete(ctx context.Context, id int64, actor, reason string) error {
-	res := s.db.WithContext(ctx).Model(&models.HallBooking{}).Where("id = ? AND status IN ?", id, []string{"APPROVED", "", "PENDING"}).Updates(map[string]any{
-		"status": "CANCELLED", "status_before_cancel": gorm.Expr("status"), "cancelled_by": actor, "cancellation_reason": reason, "cancelled_at": gorm.Expr("NOW()"),
+	return s.CancelHall(ctx, id, actor, reason, false)
+}
+
+func (s *HallStorage) CancelHall(ctx context.Context, id int64, actor, reason string, owner bool) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var b models.HallBooking
+		q := tx.Clauses(clause.Locking{Strength: "UPDATE"})
+		if owner {
+			if actor == "" {
+				return models.ErrHallBookingNotFound
+			}
+			q = q.Where("applicant_id=?", actor)
+		}
+		if err := q.First(&b, "id=?", id).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return models.ErrHallBookingNotFound
+			}
+			return err
+		}
+		cfg, err := readHallSettings(tx, true)
+		if err != nil {
+			return err
+		}
+		r := HallRulesFor(cfg, b.HallID)
+		if !owner {
+			allowed, err := s.Allowed(ctx, r, true)
+			if err != nil {
+				return err
+			}
+			if !allowed {
+				return connect.NewError(connect.CodePermissionDenied, errors.New("Нет права отмены"))
+			}
+		}
+		if !CanCancelHall(r, &b, owner, time.Now()) {
+			return connect.NewError(connect.CodeFailedPrecondition, errors.New("Отмена недоступна или срок истёк"))
+		}
+		if r.ReasonRequired && reason == "" {
+			return connect.NewError(connect.CodeInvalidArgument, errors.New("Укажите причину отмены"))
+		}
+		return tx.Model(&b).Updates(map[string]any{
+			"status": "CANCELLED", "status_before_cancel": gorm.Expr("status"), "cancelled_by": actor, "cancellation_reason": reason, "cancelled_at": gorm.Expr("NOW()"),
+		}).Error
 	})
-	if res.Error != nil {
-		return res.Error
-	}
-	if res.RowsAffected == 0 {
-		return models.ErrHallBookingNotFound
-	}
-	return nil
 }
