@@ -1,4 +1,4 @@
-h1:uMhjvhtyPn43LDD2fxc7Q0f1ttoZC9L2xcbs2nwuZ/w=
+h1:yAOMq7Q7D9Efd7kZ01cckMhrsQPYTi9J4AbyouEqNM0=
 20260912063019_init.sql h1:9UEzQ+HHxNKihGYPvA7huFO5jc1OgFOTTSEo1T3FU24=
 20260928120000_schedule.sql h1:c53MryCsTf6qIV1HzwI3I9L9KKKLS1uxsTesngonJaE=
 20260928130000_hall.sql h1:tlojHShXQCvJnVzYAy8meuYM8M/hKGIMhIdboM76Mk8=
@@ -31,3 +31,4 @@ h1:uMhjvhtyPn43LDD2fxc7Q0f1ttoZC9L2xcbs2nwuZ/w=
 20261217120000_certificate_ready.sql h1:aM+QzgSBqYOONacAyG7X437MkxzIDcrsXaIU+g10VH8=
 20261219100000_certificate_registry.sql h1:fSgDOv3XgwS59LJU/vI9I4uzHNr9XrJujW5t4YLgXR8=
 20261219110000_certificate_refusal.sql h1:F5wGLVsYE8aWZG55bhCkcRDluoWk193W5d9Ut0z146o=
+20261220193000_hall_cancel.sql h1:544c9/+0/T9XtuDDDH07azZ8DuLI62dxWrJrnX3sGm0=

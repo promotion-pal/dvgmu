@@ -1,6 +1,7 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarPlusIcon, CheckIcon, XIcon } from "lucide-react";
-import { FormProvider } from "react-hook-form";
+import { FormProvider, useWatch } from "react-hook-form";
 import { CommonWrapper } from "@/shared/components/wrapper";
 import { CommonControlState } from "@/shared/components/state/control-state";
 import { Button } from "@/shared/ui/button";
@@ -10,7 +11,9 @@ import { useUserProvider } from "@/features/provider/user.provider";
 import { PermissionAction, PermissionSection, permsFor } from "@/shared/config/permissions";
 import { HallBookingFields, HallBookingModal, HallScheduleCalendar, HallScheduleToolbar, useScheduleHall } from "@/widgets/schedule/schedule_hall";
 import { hallApi } from "@/widgets/schedule/schedule_hall/schedule_hall.api";
+import { HallDayAvailability } from "@/widgets/schedule/schedule_hall/schedule_hall.booking.ui";
 import type { HallEvent } from "@/widgets/schedule/schedule_hall/schedule_hall.schema";
+import { bookingsOn, freeIntervals, todayIso } from "@/widgets/schedule/schedule_hall/schedule_hall.utils";
 
 const fullName = (first = "", last = "") => [last, first].filter(Boolean).join(" ");
 
@@ -25,7 +28,9 @@ export default function ScheduleHallPage() {
         if (isReviewer) return;
         try { setMyRequests(await hallApi.fetchMine()); } catch (error) { console.error("Не удалось загрузить мои заявки:", error); }
     }, [isReviewer]);
-    const scheduleHall = useScheduleHall({ viewer: isReviewer ? "staff" : "applicant", onBooked: fetchMine });
+    const scheduleHall = useScheduleHall({ viewer: isReviewer ? "staff" : "public", onBooked: fetchMine });
+    const [hallId, date] = useWatch({ control: scheduleHall.bookingForm.form.control, name: ["hallId", "date"] });
+    const dayBookings = bookingsOn(scheduleHall.occupied, hallId, date);
 
     useEffect(() => {
         void scheduleHall.fetch();
@@ -49,8 +54,12 @@ export default function ScheduleHallPage() {
         try {
             await hallApi.updateStatus(event.id, status, reason);
             await scheduleHall.fetch();
-        } catch {
-            window.alert("Не удалось изменить статус заявки");
+        } catch (error) {
+            const code = ConnectError.from(error).code;
+            await scheduleHall.fetch();
+            window.alert(code === Code.FailedPrecondition ? "По заявке уже принято решение. Список обновлён."
+                : code === Code.AlreadyExists ? "Время уже занято. Выберите другой интервал."
+                : "Не удалось изменить статус заявки");
         }
     };
 
@@ -92,6 +101,9 @@ export default function ScheduleHallPage() {
                             <FormProvider {...scheduleHall.bookingForm.form}>
                                 <form onSubmit={scheduleHall.bookingForm.handleSubmit} className="flex flex-col gap-4">
                                     <HallBookingFields hallOptions={scheduleHall.hallOptions} readOnlyApplicant />
+                                    {hallId && date >= todayIso() && (
+                                        <HallDayAvailability bookings={dayBookings} free={freeIntervals(dayBookings)} pickInterval={scheduleHall.bookingForm.pickInterval} />
+                                    )}
                                     <Button type="submit" className="w-fit" disabled={scheduleHall.bookingForm.form.formState.isSubmitting}>Отправить на проверку</Button>
                                 </form>
                             </FormProvider>
@@ -102,6 +114,8 @@ export default function ScheduleHallPage() {
                                         <p className="font-medium">{request.date} · {request.timeStart}–{request.timeEnd} · {scheduleHall.halls.find((hall) => hall.id === request.hallId)?.name ?? "Зал"}</p>
                                         <p>{request.title}</p>
                                         <Badge variant={request.status === "approved" ? "default" : request.status === "rejected" ? "destructive" : "secondary"}>{statusLabel(request.status)}</Badge>
+                                        {request.cancelledAt && <p>Дата отмены · {request.cancelledAt}</p>}
+                                        {request.cancellationReason && <p>Причина отмены · {request.cancellationReason}</p>}
                                         {request.reviewComment && <p className="text-muted-foreground">Комментарий: {request.reviewComment}</p>}
                                     </CardContent></Card>
                                 ))}

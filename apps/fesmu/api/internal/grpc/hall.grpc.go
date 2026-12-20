@@ -7,12 +7,12 @@ import (
 
 	"connectrpc.com/connect"
 
+	"dvgmu/api/internal/auth"
+	"dvgmu/api/internal/domain/models"
+	"dvgmu/api/internal/service"
 	entity "fesmu/contract/fesmu/entity/v1"
 	enum "fesmu/contract/fesmu/enum/v1"
 	pb "fesmu/contract/fesmu/service/v1"
-	"dvgmu/api/internal/domain/models"
-	"dvgmu/api/internal/auth"
-	"dvgmu/api/internal/service"
 )
 
 type HallHandler struct {
@@ -64,9 +64,9 @@ func (h *HallHandler) hallBookingFetch(
 	approvedOnly bool,
 ) (*connect.Response[pb.HallBookingFetchResponse], error) {
 	list, err := h.service.HallBookingFetch(ctx, models.HallBookingFilter{
-		HallID:   msg.GetHallId(),
-		DateFrom: msg.GetDateFrom(),
-		DateTo:   msg.GetDateTo(),
+		HallID:       msg.GetHallId(),
+		DateFrom:     msg.GetDateFrom(),
+		DateTo:       msg.GetDateTo(),
 		ApprovedOnly: approvedOnly,
 	})
 	if err != nil {
@@ -94,7 +94,10 @@ func (h *HallHandler) HallBookingCreate(
 		Organizer: req.Msg.GetOrganizer(),
 		Contact:   req.Msg.GetContact(),
 	}
-	if user, ok := auth.UserFromContext(ctx); ok { params.ApplicantRole = strings.Join(user.Roles, ", "); params.ApplicantID = user.UUID }
+	if user, ok := auth.UserFromContext(ctx); ok {
+		params.ApplicantRole = strings.Join(user.Roles, ", ")
+		params.ApplicantID = user.UUID
+	}
 
 	id, err := h.service.HallBookingCreate(ctx, params)
 	if err != nil {
@@ -120,16 +123,30 @@ func (h *HallHandler) HallBookingCreate(
 func (h *HallHandler) HallBookingStatusUpdate(ctx context.Context, req *connect.Request[pb.HallBookingStatusUpdateRequest]) (*connect.Response[pb.HallBookingStatusUpdateResponse], error) {
 	status := ""
 	switch req.Msg.GetStatus() {
-	case enum.HallBookingStatus_HALL_BOOKING_STATUS_APPROVED: status = "APPROVED"
-	case enum.HallBookingStatus_HALL_BOOKING_STATUS_REJECTED: status = "REJECTED"
-	default: return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("status must be APPROVED or REJECTED"))
+	case enum.HallBookingStatus_HALL_BOOKING_STATUS_APPROVED:
+		status = "APPROVED"
+	case enum.HallBookingStatus_HALL_BOOKING_STATUS_REJECTED:
+		status = "REJECTED"
+	default:
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("status must be APPROVED or REJECTED"))
 	}
-	if status == "REJECTED" && strings.TrimSpace(req.Msg.GetReviewComment()) == "" { return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("укажите причину отказа")) }
+	if status == "REJECTED" && strings.TrimSpace(req.Msg.GetReviewComment()) == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("укажите причину отказа"))
+	}
 	reviewer := ""
-	if user, ok := auth.UserFromContext(ctx); ok { reviewer = user.Username }
+	if user, ok := auth.UserFromContext(ctx); ok {
+		reviewer = user.Username
+	}
 	if err := h.service.HallBookingStatusUpdate(ctx, req.Msg.GetId(), status, req.Msg.GetReviewComment(), reviewer); err != nil {
-		if errors.Is(err, models.ErrHallBookingNotFound) { return nil, connect.NewError(connect.CodeNotFound, err) }
-		if errors.Is(err, models.ErrHallBookingTaken) { return nil, connect.NewError(connect.CodeAlreadyExists, err) }
+		if errors.Is(err, models.ErrHallBookingDecided) {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+		}
+		if errors.Is(err, models.ErrHallBookingNotFound) {
+			return nil, connect.NewError(connect.CodeNotFound, err)
+		}
+		if errors.Is(err, models.ErrHallBookingTaken) {
+			return nil, connect.NewError(connect.CodeAlreadyExists, err)
+		}
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	return connect.NewResponse(&pb.HallBookingStatusUpdateResponse{Success: true}), nil
@@ -137,11 +154,17 @@ func (h *HallHandler) HallBookingStatusUpdate(ctx context.Context, req *connect.
 
 func (h *HallHandler) HallBookingMineFetch(ctx context.Context, _ *connect.Request[pb.HallBookingMineFetchRequest]) (*connect.Response[pb.HallBookingFetchResponse], error) {
 	user, ok := auth.UserFromContext(ctx)
-	if !ok || user.UUID == "" { return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("sign in to see your requests")) }
+	if !ok || user.UUID == "" {
+		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("sign in to see your requests"))
+	}
 	list, err := h.service.HallBookingFetch(ctx, models.HallBookingFilter{ApplicantID: user.UUID})
-	if err != nil { return nil, connect.NewError(connect.CodeInternal, err) }
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
 	response := &pb.HallBookingFetchResponse{List: make([]*entity.HallBooking, 0, len(list))}
-	for _, item := range list { response.List = append(response.List, item.ToProto()) }
+	for _, item := range list {
+		response.List = append(response.List, item.ToProto())
+	}
 	return connect.NewResponse(response), nil
 }
 
@@ -153,7 +176,11 @@ func (h *HallHandler) HallBookingDelete(
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("id is required"))
 	}
 
-	if err := h.service.HallBookingDelete(ctx, req.Msg.GetId()); err != nil {
+	actor := ""
+	if user, ok := auth.UserFromContext(ctx); ok {
+		actor = user.UUID
+	}
+	if err := h.service.HallBookingDelete(ctx, req.Msg.GetId(), actor, strings.TrimSpace(req.Msg.GetReason())); err != nil {
 		if errors.Is(err, models.ErrHallBookingNotFound) {
 			return nil, connect.NewError(connect.CodeNotFound, err)
 		}
@@ -162,6 +189,6 @@ func (h *HallHandler) HallBookingDelete(
 
 	return connect.NewResponse(&pb.HallBookingDeleteResponse{
 		Success: true,
-		Message: "hall booking deleted",
+		Message: "hall booking cancelled",
 	}), nil
 }

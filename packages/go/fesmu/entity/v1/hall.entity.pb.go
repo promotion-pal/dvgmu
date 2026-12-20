@@ -135,11 +135,13 @@ type HallBooking struct {
 	// The applicant's role(s) at the portal, as a label ("Сотрудник").
 	ApplicantRole string `protobuf:"bytes,12,opt,name=applicant_role,json=applicantRole,proto3" json:"applicant_role,omitempty"`
 	// The reviewer's decision: comment, who decided and when (empty while PENDING).
-	ReviewComment string                 `protobuf:"bytes,13,opt,name=review_comment,json=reviewComment,proto3" json:"review_comment,omitempty"`
-	ReviewedBy    string                 `protobuf:"bytes,14,opt,name=reviewed_by,json=reviewedBy,proto3" json:"reviewed_by,omitempty"`
-	ReviewedAt    *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=reviewed_at,json=reviewedAt,proto3" json:"reviewed_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	ReviewComment      string                 `protobuf:"bytes,13,opt,name=review_comment,json=reviewComment,proto3" json:"review_comment,omitempty"`
+	ReviewedBy         string                 `protobuf:"bytes,14,opt,name=reviewed_by,json=reviewedBy,proto3" json:"reviewed_by,omitempty"`
+	ReviewedAt         *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=reviewed_at,json=reviewedAt,proto3" json:"reviewed_at,omitempty"`
+	CancellationReason string                 `protobuf:"bytes,16,opt,name=cancellation_reason,json=cancellationReason,proto3" json:"cancellation_reason,omitempty"`
+	CancelledAt        *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=cancelled_at,json=cancelledAt,proto3" json:"cancelled_at,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *HallBooking) Reset() {
@@ -277,6 +279,20 @@ func (x *HallBooking) GetReviewedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *HallBooking) GetCancellationReason() string {
+	if x != nil {
+		return x.CancellationReason
+	}
+	return ""
+}
+
+func (x *HallBooking) GetCancelledAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CancelledAt
+	}
+	return nil
+}
+
 var File_fesmu_entity_v1_hall_entity_proto protoreflect.FileDescriptor
 
 const file_fesmu_entity_v1_hall_entity_proto_rawDesc = "" +
@@ -290,7 +306,7 @@ const file_fesmu_entity_v1_hall_entity_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xb1\x04\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xa1\x05\n" +
 	"\vHallBooking\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\ahall_id\x18\x02 \x01(\x03R\x06hallId\x12\x12\n" +
@@ -312,7 +328,9 @@ const file_fesmu_entity_v1_hall_entity_proto_rawDesc = "" +
 	"\vreviewed_by\x18\x0e \x01(\tR\n" +
 	"reviewedBy\x12;\n" +
 	"\vreviewed_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"reviewedAtB\xbc\x01\n" +
+	"reviewedAt\x12/\n" +
+	"\x13cancellation_reason\x18\x10 \x01(\tR\x12cancellationReason\x12=\n" +
+	"\fcancelled_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\vcancelledAtB\xbc\x01\n" +
 	"\x16com.contract.entity.v1B\x0fHallEntityProtoP\x01Z'fesmu/contract/fesmu/entity/v1;entityv1\xa2\x02\x03CEX\xaa\x02\x12Contract.Entity.V1\xca\x02\x12Contract\\Entity\\V1\xe2\x02\x1eContract\\Entity\\V1\\GPBMetadata\xea\x02\x14Contract::Entity::V1b\x06proto3"
 
 var (
@@ -341,11 +359,12 @@ var file_fesmu_entity_v1_hall_entity_proto_depIdxs = []int32{
 	2, // 3: contract.entity.v1.HallBooking.updated_at:type_name -> google.protobuf.Timestamp
 	3, // 4: contract.entity.v1.HallBooking.status:type_name -> contract.enum.v1.HallBookingStatus
 	2, // 5: contract.entity.v1.HallBooking.reviewed_at:type_name -> google.protobuf.Timestamp
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	2, // 6: contract.entity.v1.HallBooking.cancelled_at:type_name -> google.protobuf.Timestamp
+	7, // [7:7] is the sub-list for method output_type
+	7, // [7:7] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_fesmu_entity_v1_hall_entity_proto_init() }

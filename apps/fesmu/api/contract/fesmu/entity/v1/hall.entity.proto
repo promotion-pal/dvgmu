@@ -52,4 +52,6 @@ message HallBooking {
   string review_comment = 13;
   string reviewed_by = 14;
   google.protobuf.Timestamp reviewed_at = 15;
+  string cancellation_reason = 16;
+  google.protobuf.Timestamp cancelled_at = 17;
 }

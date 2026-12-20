@@ -27,7 +27,7 @@ const useHallBookingPage = () => {
     const [today] = useState(todayIso);
     const [month, setMonth] = useState(() => isoToLocalDate(today));
 
-    const bookingForm = useHallBookingForm({ defaultDate: today, onBooked: fetch });
+    const bookingForm = useHallBookingForm({ defaultDate: today, onBooked: fetch, onConflict: fetch });
     const { control, setValue } = bookingForm.form;
     const hallId = useWatch({ control, name: "hallId" });
     const date = useWatch({ control, name: "date" });

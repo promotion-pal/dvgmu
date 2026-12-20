@@ -51,7 +51,7 @@ func (m *memoryHallStorage) HallBookingCreate(_ context.Context, b *models.HallB
 	return b.ID, nil
 }
 
-func (m *memoryHallStorage) HallBookingDelete(_ context.Context, id int64) error {
+func (m *memoryHallStorage) HallBookingDelete(_ context.Context, id int64, _, _ string) error {
 	if _, ok := m.bookings[id]; !ok {
 		return models.ErrHallBookingNotFound
 	}

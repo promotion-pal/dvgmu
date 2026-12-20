@@ -8,8 +8,6 @@ const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Время в �
  * HallDayStart/HallDayEnd in api/internal/domain/models/hall.models.go. */
 export const HALL_DAY_START = "08:00";
 export const HALL_DAY_END = "20:00";
-/** The shortest free window worth offering for a booking, in minutes. */
-export const HALL_MIN_SLOT_MINUTES = 30;
 
 /** A bookable lecture hall / auditorium. */
 export const hallSchema = z.object({
@@ -33,6 +31,8 @@ export const hallEventSchema = z.object({
     organizer: z.string().optional(),
     contact: z.string().optional(),
     status: z.enum(["pending", "approved", "rejected", "cancelled"]).default("approved"),
+    cancellationReason: z.string().optional(),
+    cancelledAt: z.string().optional(),
     reviewComment: z.string().optional(),
     reviewedBy: z.string().optional(),
 });

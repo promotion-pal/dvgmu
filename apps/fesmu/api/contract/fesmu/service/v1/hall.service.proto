@@ -59,6 +59,7 @@ message HallBookingCreateResponse {
 }
 
 message HallBookingDeleteRequest {
+    string reason = 2;
     int64 id = 1;
 }
 
