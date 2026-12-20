@@ -145,7 +145,7 @@ export const buildMonthWeeks = (
     return weeks;
 };
 
-export const buildHallOptions = (halls: Hall[]) => halls.map((hall) => ({ value: hall.id, label: hall.name }));
+export const buildHallOptions = (halls: Hall[]) => halls.map((hall) => ({ value: hall.id, label: [hall.name, hall.building, hall.capacity ? hall.capacity + " мест" : ""].filter(Boolean).join(" · "), hall }));
 
 /* Occupancy of one hall on one day: which intervals are taken and which are
  * still free inside the working day. HH:MM strings compare in time order. */

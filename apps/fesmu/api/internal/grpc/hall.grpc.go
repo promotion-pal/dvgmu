@@ -16,17 +16,57 @@ import (
 )
 
 type HallHandler struct {
-	service *service.HallService
+	LinkRoom func(context.Context, int64, string, string) error
+	service  *service.HallService
 }
 
 func HallNewController(service *service.HallService) *HallHandler {
 	return &HallHandler{service: service}
 }
 
+func (h *HallHandler) HallRoomLinksFetch(ctx context.Context, req *connect.Request[pb.HallFetchRequest]) (*connect.Response[pb.HallFetchResponse], error) {
+	if err := auth.RequireCan(ctx, auth.SectionHalls, auth.ActionPost); err != nil {
+		return nil, err
+	}
+	if err := auth.RequireCan(ctx, auth.SectionInfrastructure, auth.ActionFetch); err != nil {
+		return nil, err
+	}
+	return h.fetchHallList(ctx, true)
+}
+
+func (h *HallHandler) HallRoomLink(ctx context.Context, req *connect.Request[pb.HallRoomLinkRequest]) (*connect.Response[pb.HallFetchResponse], error) {
+	if err := auth.RequireCan(ctx, auth.SectionHalls, auth.ActionPost); err != nil {
+		return nil, err
+	}
+	if err := auth.RequireCan(ctx, auth.SectionInfrastructure, auth.ActionFetch); err != nil {
+		return nil, err
+	}
+	if h.LinkRoom == nil {
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("нет доступа к реестру"))
+	}
+	if req.Msg.HallId < 0 || strings.TrimSpace(req.Msg.RoomId) == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, models.ErrHallBookingInvalid)
+	}
+	err := h.LinkRoom(ctx, req.Msg.HallId, strings.TrimSpace(req.Msg.RoomId), strings.TrimSpace(req.Msg.ClassRoom))
+	if err != nil {
+		if errors.Is(err, models.ErrHallBookingInvalid) {
+			return nil, connect.NewError(connect.CodeInvalidArgument, err)
+		}
+		if connect.CodeOf(err) == connect.CodeUnavailable {
+			return nil, err
+		}
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("Не удалось связать помещение. Проверьте существующие привязки зала и класса."))
+	}
+	return h.HallFetch(ctx, connect.NewRequest(&pb.HallFetchRequest{}))
+}
+
 func (h *HallHandler) HallFetch(
 	ctx context.Context,
 	req *connect.Request[pb.HallFetchRequest],
 ) (*connect.Response[pb.HallFetchResponse], error) {
+	return h.fetchHallList(ctx, false)
+}
+func (h *HallHandler) fetchHallList(ctx context.Context, includeLinks bool) (*connect.Response[pb.HallFetchResponse], error) {
 	list, err := h.service.HallFetch(ctx)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
@@ -34,7 +74,12 @@ func (h *HallHandler) HallFetch(
 
 	resp := &pb.HallFetchResponse{List: make([]*entity.Hall, 0, len(list))}
 	for _, item := range list {
-		resp.List = append(resp.List, item.ToProto())
+		hall := item.ToProto()
+		if !includeLinks {
+			hall.RoomId = ""
+			hall.ClassRoom = ""
+		}
+		resp.List = append(resp.List, hall)
 	}
 
 	return connect.NewResponse(resp), nil
@@ -90,7 +135,7 @@ func (h *HallHandler) HallBookingCreate(
 		Date:      req.Msg.GetDate(),
 		TimeStart: req.Msg.GetTimeStart(),
 		TimeEnd:   req.Msg.GetTimeEnd(),
-		Title:     req.Msg.GetTitle(),
+		Title:     req.Msg.GetTitle(), Equipment: req.Msg.GetEquipment(),
 		Organizer: req.Msg.GetOrganizer(),
 		Contact:   req.Msg.GetContact(),
 	}
@@ -138,6 +183,9 @@ func (h *HallHandler) HallBookingStatusUpdate(ctx context.Context, req *connect.
 		reviewer = user.Username
 	}
 	if err := h.service.HallBookingStatusUpdate(ctx, req.Msg.GetId(), status, req.Msg.GetReviewComment(), reviewer); err != nil {
+		if errors.Is(err, models.ErrHallBookingInvalid) {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+		}
 		if errors.Is(err, models.ErrHallBookingDecided) {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, err)
 		}

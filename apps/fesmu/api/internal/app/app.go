@@ -80,8 +80,10 @@ func New(
 	scheduleCollectHandler := grpc.ScheduleCollectNewController(scheduleCollectService)
 
 	hallStorage := storage.HallStorageNew(db)
+	hallStorage.ConfigureRooms(cfg.Packages.Facilities, cfg.Packages.FacilitiesToken)
 	hallService := service.NewHallService(log, hallStorage, hallStorage)
 	hallHandler := grpc.HallNewController(hallService)
+	hallHandler.LinkRoom = hallStorage.LinkRoom
 
 	computerClassStorage := storage.ComputerClassStorageNew(db)
 	computerClassService := service.NewComputerClassService(log, computerClassStorage, computerClassStorage)

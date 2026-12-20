@@ -15,6 +15,7 @@ const fromHallMessage = (message: HallMessage, index: number): Hall =>
         id: message.id.toString(),
         name: message.name,
         building: message.building,
+        roomId: message.roomId, equipment: message.equipment, capacity: message.capacity, unavailable: message.unavailable, classRoom: message.classRoom,
         tone: scheduleToneSchema.safeParse(message.tone).data ?? scheduleToneSchema.options[index % scheduleToneSchema.options.length],
     });
 
@@ -25,7 +26,7 @@ const fromBookingMessage = (message: HallBookingMessage): HallEvent =>
         date: message.date,
         timeStart: message.timeStart,
         timeEnd: message.timeEnd,
-        title: message.title,
+        title: message.title, equipment: message.equipment,
         organizer: message.organizer || undefined,
         contact: message.contact || undefined,
         status: ({
@@ -45,6 +46,8 @@ export type HallViewer = "staff" | "public";
 
 /** The only place the hall widgets talk to the hall service. */
 export const hallApi = {
+    fetchLinks: async () => (await client.hallRoomLinksFetch({})).list.map(fromHallMessage),
+    linkRoom: (hallId: bigint, roomId: string, classRoom: string) => client.hallRoomLink({ hallId, roomId, classRoom }),
     async fetchHalls(): Promise<Hall[]> {
         const response = await client.hallFetch({});
         return response.list.map(fromHallMessage);
@@ -66,7 +69,7 @@ export const hallApi = {
             date: values.date,
             timeStart: values.timeStart,
             timeEnd: values.timeEnd,
-            title: values.title,
+            title: values.title, equipment: values.equipment,
             organizer: values.organizer,
             contact: values.contact,
         });

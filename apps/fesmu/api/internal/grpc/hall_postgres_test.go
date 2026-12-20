@@ -2,12 +2,16 @@ package grpc
 
 import (
 	"context"
+	rooms "fesmu/contract/facilities/service"
+	api "fesmu/contract/facilities/service/serviceconnect"
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -194,5 +198,86 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 	a, b := <-decisions, <-decisions
 	if !(a == nil && b == models.ErrHallBookingTaken || b == nil && a == models.ErrHallBookingTaken) {
 		t.Fatal(a, b)
+	}
+
+	raw, err := os.ReadFile("../../migrations/infrastructure/20261001100000_computer_class.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	up, _, _ := strings.Cut(string(raw), "-- +goose Down")
+	if _, err = pool.ExecContext(ctx, up); err != nil {
+		t.Fatal(err)
+	}
+	var disabled atomic.Bool
+	server := httptest.NewServer(connect.NewUnaryHandler(api.RoomServiceRoomFetchProcedure, func(_ context.Context, req *connect.Request[rooms.RoomFetchRequest]) (*connect.Response[rooms.RoomFetchResponse], error) {
+		if req.Header().Get("Authorization") != "Bearer test" || len(req.Msg.RoomIds) != 1 || req.Msg.RoomIds[0] != "lab" || req.Msg.Archived == nil || req.Msg.SiteArchived == nil {
+			t.Error("wrong registry request")
+		}
+		enabled := !disabled.Load()
+		capacity := int32(32)
+		room := &rooms.Room{Id: "lab", Name: "Класс", Capacity: &capacity, Equipment: []string{"Проектор"}, Profile: &rooms.RoomProfile{Bookable: &enabled}}
+		return connect.NewResponse(&rooms.RoomFetchResponse{Rooms: []*rooms.RoomRecord{{Room: room}}}), nil
+	}))
+	defer server.Close()
+	store.ConfigureRooms(server.URL, "test")
+	if err := db.Exec("INSERT INTO computer_class_sessions(date,time_start,time_end,room,title) VALUES('2099-09-01','14:00','15:00','Класс 1','Тестирование')").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := store.LinkRoom(ctx, hall.ID, "lab", "Класс 1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.LinkRoom(ctx, 0, "lab", ""); err == nil {
+		t.Fatal("duplicate room accepted")
+	}
+	if _, err := h.HallRoomLinksFetch(ctx, connect.NewRequest(&pb.HallFetchRequest{})); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Fatal("guest read links", err)
+	}
+	if _, err := h.HallRoomLink(ctx, connect.NewRequest(&pb.HallRoomLinkRequest{})); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Fatal("guest wrote link", err)
+	}
+	public, err := h.HallFetch(ctx, connect.NewRequest(&pb.HallFetchRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range public.Msg.List {
+		if item.RoomId != "" || item.ClassRoom != "" {
+			t.Fatal("public link")
+		}
+	}
+	halls, err := store.HallFetch(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	linked := halls[len(halls)-1]
+	if linked.ID != hall.ID || linked.Capacity != 32 || len(linked.Equipment) != 1 || linked.Unavailable {
+		t.Fatal(linked)
+	}
+	if _, err := create("14:30", "15:30"); connect.CodeOf(err) != connect.CodeAlreadyExists {
+		t.Fatal("session conflict", err)
+	}
+	request := booking("15:00", "16:00")
+	request.HallId = hall.ID
+	request.Equipment = []string{"Чужая техника"}
+	if _, err := h.HallBookingCreate(ctx, connect.NewRequest(request)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatal("unknown equipment", err)
+	}
+	request.Equipment = []string{"Проектор"}
+	response, err := h.HallBookingCreate(ctx, connect.NewRequest(request))
+	if err != nil {
+		t.Fatal(err)
+	}
+	disabled.Store(true)
+	if err := store.HallBookingStatusUpdate(ctx, response.Msg.HallBookingId, "APPROVED", "", "user"); err == nil {
+		t.Fatal("disabled room approved")
+	}
+	if _, err := create("16:00", "17:00"); err == nil {
+		t.Fatal("disabled room accepted")
+	}
+	disabled.Store(false)
+	if err := store.HallBookingStatusUpdate(ctx, response.Msg.HallBookingId, "APPROVED", "", "user"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.First(&old, newID).Error; err != nil || old.Status != "CANCELLED" {
+		t.Fatal("lost old booking", err)
 	}
 }

@@ -25,8 +25,13 @@ const (
 
 // Hall is a bookable lecture hall / auditorium.
 type Hall struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	RoomId      string                 `protobuf:"bytes,7,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	Capacity    int32                  `protobuf:"varint,8,opt,name=capacity,proto3" json:"capacity,omitempty"`
+	Equipment   []string               `protobuf:"bytes,9,rep,name=equipment,proto3" json:"equipment,omitempty"`
+	Unavailable bool                   `protobuf:"varint,10,opt,name=unavailable,proto3" json:"unavailable,omitempty"`
+	ClassRoom   string                 `protobuf:"bytes,11,opt,name=class_room,json=classRoom,proto3" json:"class_room,omitempty"`
+	Id          int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Short label as it appears on the room plate, e.g. "ауд. 238" or "Актовый зал".
 	Name     string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Building string `protobuf:"bytes,3,opt,name=building,proto3" json:"building,omitempty"`
@@ -66,6 +71,41 @@ func (x *Hall) ProtoReflect() protoreflect.Message {
 // Deprecated: Use Hall.ProtoReflect.Descriptor instead.
 func (*Hall) Descriptor() ([]byte, []int) {
 	return file_fesmu_entity_v1_hall_entity_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *Hall) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *Hall) GetCapacity() int32 {
+	if x != nil {
+		return x.Capacity
+	}
+	return 0
+}
+
+func (x *Hall) GetEquipment() []string {
+	if x != nil {
+		return x.Equipment
+	}
+	return nil
+}
+
+func (x *Hall) GetUnavailable() bool {
+	if x != nil {
+		return x.Unavailable
+	}
+	return false
+}
+
+func (x *Hall) GetClassRoom() string {
+	if x != nil {
+		return x.ClassRoom
+	}
+	return ""
 }
 
 func (x *Hall) GetId() int64 {
@@ -114,9 +154,10 @@ func (x *Hall) GetUpdatedAt() *timestamppb.Timestamp {
 // hall's calendar: a lecture, a meeting, a record slot — whatever holds the
 // room from time_start to time_end. Only APPROVED bookings hold the room.
 type HallBooking struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	Id     int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	HallId int64                  `protobuf:"varint,2,opt,name=hall_id,json=hallId,proto3" json:"hall_id,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Equipment []string               `protobuf:"bytes,18,rep,name=equipment,proto3" json:"equipment,omitempty"`
+	Id        int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	HallId    int64                  `protobuf:"varint,2,opt,name=hall_id,json=hallId,proto3" json:"hall_id,omitempty"`
 	// ISO date (YYYY-MM-DD).
 	Date string `protobuf:"bytes,3,opt,name=date,proto3" json:"date,omitempty"`
 	// HH:MM, time_start < time_end, both within the hall's working day.
@@ -172,6 +213,13 @@ func (x *HallBooking) ProtoReflect() protoreflect.Message {
 // Deprecated: Use HallBooking.ProtoReflect.Descriptor instead.
 func (*HallBooking) Descriptor() ([]byte, []int) {
 	return file_fesmu_entity_v1_hall_entity_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *HallBooking) GetEquipment() []string {
+	if x != nil {
+		return x.Equipment
+	}
+	return nil
 }
 
 func (x *HallBooking) GetId() int64 {
@@ -297,8 +345,15 @@ var File_fesmu_entity_v1_hall_entity_proto protoreflect.FileDescriptor
 
 const file_fesmu_entity_v1_hall_entity_proto_rawDesc = "" +
 	"\n" +
-	"!fesmu/entity/v1/hall.entity.proto\x12\x12contract.entity.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dfesmu/enum/v1/hall.enum.proto\"\xd0\x01\n" +
-	"\x04Hall\x12\x0e\n" +
+	"!fesmu/entity/v1/hall.entity.proto\x12\x12contract.entity.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dfesmu/enum/v1/hall.enum.proto\"\xe4\x02\n" +
+	"\x04Hall\x12\x17\n" +
+	"\aroom_id\x18\a \x01(\tR\x06roomId\x12\x1a\n" +
+	"\bcapacity\x18\b \x01(\x05R\bcapacity\x12\x1c\n" +
+	"\tequipment\x18\t \x03(\tR\tequipment\x12 \n" +
+	"\vunavailable\x18\n" +
+	" \x01(\bR\vunavailable\x12\x1d\n" +
+	"\n" +
+	"class_room\x18\v \x01(\tR\tclassRoom\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
 	"\bbuilding\x18\x03 \x01(\tR\bbuilding\x12\x12\n" +
@@ -306,8 +361,9 @@ const file_fesmu_entity_v1_hall_entity_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xa1\x05\n" +
-	"\vHallBooking\x12\x0e\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xbf\x05\n" +
+	"\vHallBooking\x12\x1c\n" +
+	"\tequipment\x18\x12 \x03(\tR\tequipment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\ahall_id\x18\x02 \x01(\x03R\x06hallId\x12\x12\n" +
 	"\x04date\x18\x03 \x01(\tR\x04date\x12\x1d\n" +

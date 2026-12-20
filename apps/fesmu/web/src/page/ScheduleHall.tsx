@@ -1,3 +1,4 @@
+import { LinkRoom } from "@/widgets/schedule/schedule_hall/room-picker";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarPlusIcon, CheckIcon, XIcon } from "lucide-react";
@@ -76,6 +77,8 @@ export default function ScheduleHallPage() {
                 </Button>
             ) : undefined}
         >
+            {isReviewer && hasPermission(...permsFor(PermissionSection.INFRASTRUCTURE, PermissionAction.FETCH)) &&
+                <LinkRoom reload={scheduleHall.fetch} />}
             {isReviewer ? (
                 <CommonControlState isLoading={scheduleHall.loading} isError={scheduleHall.error} isEmpty={scheduleHall.empty}>
                     <div className="flex flex-col gap-6">
@@ -113,6 +116,7 @@ export default function ScheduleHallPage() {
                                     <Card key={request.id}><CardContent className="space-y-1 pt-4 text-sm">
                                         <p className="font-medium">{request.date} · {request.timeStart}–{request.timeEnd} · {scheduleHall.halls.find((hall) => hall.id === request.hallId)?.name ?? "Зал"}</p>
                                         <p>{request.title}</p>
+                                        {!!request.equipment?.length && <p>Оснащение · {request.equipment.join(", ")}</p>}
                                         <Badge variant={request.status === "approved" ? "default" : request.status === "rejected" ? "destructive" : "secondary"}>{statusLabel(request.status)}</Badge>
                                         {request.cancelledAt && <p>Дата отмены · {request.cancelledAt}</p>}
                                         {request.cancellationReason && <p>Причина отмены · {request.cancellationReason}</p>}
@@ -136,6 +140,7 @@ function RequestCard({ request, hallName, onDecision, canReview }: { request: Ha
         <div className="min-w-0 space-y-1 text-sm">
             <p className="font-medium">{request.date} · {request.timeStart}–{request.timeEnd} · {hallName}</p>
             <p>{request.title}</p>
+            {!!request.equipment?.length && <p>Оснащение · {request.equipment.join(", ")}</p>}
             <p className="text-muted-foreground">Заявитель: {request.organizer || "не указан"}{request.contact ? ` · ${request.contact}` : ""}</p>
             <Badge variant="secondary">На проверке</Badge>
         </div>

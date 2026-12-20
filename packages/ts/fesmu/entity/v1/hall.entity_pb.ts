@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file fesmu/entity/v1/hall.entity.proto.
  */
 export const file_fesmu_entity_v1_hall_entity: GenFile = /*@__PURE__*/
-  fileDesc("CiFmZXNtdS9lbnRpdHkvdjEvaGFsbC5lbnRpdHkucHJvdG8SEmNvbnRyYWN0LmVudGl0eS52MSKgAQoESGFsbBIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEhAKCGJ1aWxkaW5nGAMgASgJEgwKBHRvbmUYBCABKAkSLgoKY3JlYXRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi6wMKC0hhbGxCb29raW5nEgoKAmlkGAEgASgDEg8KB2hhbGxfaWQYAiABKAMSDAoEZGF0ZRgDIAEoCRISCgp0aW1lX3N0YXJ0GAQgASgJEhAKCHRpbWVfZW5kGAUgASgJEg0KBXRpdGxlGAYgASgJEhEKCW9yZ2FuaXplchgHIAEoCRIPCgdjb250YWN0GAggASgJEi4KCmNyZWF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjMKBnN0YXR1cxgLIAEoDjIjLmNvbnRyYWN0LmVudW0udjEuSGFsbEJvb2tpbmdTdGF0dXMSFgoOYXBwbGljYW50X3JvbGUYDCABKAkSFgoOcmV2aWV3X2NvbW1lbnQYDSABKAkSEwoLcmV2aWV3ZWRfYnkYDiABKAkSLwoLcmV2aWV3ZWRfYXQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhsKE2NhbmNlbGxhdGlvbl9yZWFzb24YECABKAkSMAoMY2FuY2VsbGVkX2F0GBEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEK8AQoWY29tLmNvbnRyYWN0LmVudGl0eS52MUIPSGFsbEVudGl0eVByb3RvUAFaJ2Zlc211L2NvbnRyYWN0L2Zlc211L2VudGl0eS92MTtlbnRpdHl2MaICA0NFWKoCEkNvbnRyYWN0LkVudGl0eS5WMcoCEkNvbnRyYWN0XEVudGl0eVxWMeICHkNvbnRyYWN0XEVudGl0eVxWMVxHUEJNZXRhZGF0YeoCFENvbnRyYWN0OjpFbnRpdHk6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp, file_fesmu_enum_v1_hall_enum]);
+  fileDesc("CiFmZXNtdS9lbnRpdHkvdjEvaGFsbC5lbnRpdHkucHJvdG8SEmNvbnRyYWN0LmVudGl0eS52MSL/AQoESGFsbBIPCgdyb29tX2lkGAcgASgJEhAKCGNhcGFjaXR5GAggASgFEhEKCWVxdWlwbWVudBgJIAMoCRITCgt1bmF2YWlsYWJsZRgKIAEoCBISCgpjbGFzc19yb29tGAsgASgJEgoKAmlkGAEgASgDEgwKBG5hbWUYAiABKAkSEAoIYnVpbGRpbmcYAyABKAkSDAoEdG9uZRgEIAEoCRIuCgpjcmVhdGVkX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCL+AwoLSGFsbEJvb2tpbmcSEQoJZXF1aXBtZW50GBIgAygJEgoKAmlkGAEgASgDEg8KB2hhbGxfaWQYAiABKAMSDAoEZGF0ZRgDIAEoCRISCgp0aW1lX3N0YXJ0GAQgASgJEhAKCHRpbWVfZW5kGAUgASgJEg0KBXRpdGxlGAYgASgJEhEKCW9yZ2FuaXplchgHIAEoCRIPCgdjb250YWN0GAggASgJEi4KCmNyZWF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjMKBnN0YXR1cxgLIAEoDjIjLmNvbnRyYWN0LmVudW0udjEuSGFsbEJvb2tpbmdTdGF0dXMSFgoOYXBwbGljYW50X3JvbGUYDCABKAkSFgoOcmV2aWV3X2NvbW1lbnQYDSABKAkSEwoLcmV2aWV3ZWRfYnkYDiABKAkSLwoLcmV2aWV3ZWRfYXQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhsKE2NhbmNlbGxhdGlvbl9yZWFzb24YECABKAkSMAoMY2FuY2VsbGVkX2F0GBEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEK8AQoWY29tLmNvbnRyYWN0LmVudGl0eS52MUIPSGFsbEVudGl0eVByb3RvUAFaJ2Zlc211L2NvbnRyYWN0L2Zlc211L2VudGl0eS92MTtlbnRpdHl2MaICA0NFWKoCEkNvbnRyYWN0LkVudGl0eS5WMcoCEkNvbnRyYWN0XEVudGl0eVxWMeICHkNvbnRyYWN0XEVudGl0eVxWMVxHUEJNZXRhZGF0YeoCFENvbnRyYWN0OjpFbnRpdHk6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp, file_fesmu_enum_v1_hall_enum]);
 
 /**
  * Hall is a bookable lecture hall / auditorium.
@@ -22,6 +22,31 @@ export const file_fesmu_entity_v1_hall_entity: GenFile = /*@__PURE__*/
  * @generated from message contract.entity.v1.Hall
  */
 export type Hall = Message<"contract.entity.v1.Hall"> & {
+  /**
+   * @generated from field: string room_id = 7;
+   */
+  roomId: string;
+
+  /**
+   * @generated from field: int32 capacity = 8;
+   */
+  capacity: number;
+
+  /**
+   * @generated from field: repeated string equipment = 9;
+   */
+  equipment: string[];
+
+  /**
+   * @generated from field: bool unavailable = 10;
+   */
+  unavailable: boolean;
+
+  /**
+   * @generated from field: string class_room = 11;
+   */
+  classRoom: string;
+
   /**
    * @generated from field: int64 id = 1;
    */
@@ -72,6 +97,11 @@ export const HallSchema: GenMessage<Hall> = /*@__PURE__*/
  * @generated from message contract.entity.v1.HallBooking
  */
 export type HallBooking = Message<"contract.entity.v1.HallBooking"> & {
+  /**
+   * @generated from field: repeated string equipment = 18;
+   */
+  equipment: string[];
+
   /**
    * @generated from field: int64 id = 1;
    */

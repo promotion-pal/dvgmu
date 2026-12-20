@@ -1,7 +1,8 @@
 import type { FC } from "react";
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
-import { FormProvider } from "react-hook-form";
-import { PromFieldInput, PromFieldSelect } from "@/features/lib/form";
+import { FormProvider, useFormContext, useWatch } from "react-hook-form";
+import { RoomPicker } from "./room-picker";
+import { PromFieldInput } from "@/features/lib/form";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { LESSON_TONE_STYLES } from "@/shared/components/schedule";
@@ -143,12 +144,19 @@ interface HallBookingFieldsProps {
 /** The fields of a booking — one set for the admin modal and the public page.
  * Must be rendered inside the form's FormProvider. */
 const HallBookingFields: FC<HallBookingFieldsProps> = ({ hallOptions, withDate = true, withHall = true, readOnlyApplicant = false }) => {
+    const { control, register } = useFormContext<HallBookingSchema>();
+    const selected = useWatch({ control, name: "hallId" });
+    const room = hallOptions.find(item => item.value === selected)?.hall;
     const FieldInput = PromFieldInput<HallBookingSchema>;
-    const FieldSelect = PromFieldSelect<HallBookingSchema>;
+
 
     return (
         <>
-            {withHall && <FieldSelect name="hallId" label="Зал" placeholder="Выберите зал" options={hallOptions} />}
+            {withHall && <RoomPicker options={hallOptions} />}
+            {!!room?.equipment?.length && <fieldset className="flex flex-wrap gap-3" key={selected}>
+                <legend className="mb-1 font-medium">Необходимое оснащение</legend>
+                {room.equipment.map(name => <label key={name}><input type="checkbox" value={name} {...register("equipment")} /> {name}</label>)}
+            </fieldset>}
 
             <div className={cn("grid gap-4", withDate ? "sm:grid-cols-3" : "grid-cols-2")}>
                 {withDate && <FieldInput name="date" label="Дата" type="date" />}

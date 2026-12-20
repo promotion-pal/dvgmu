@@ -12,7 +12,8 @@ import (
 )
 
 type HallStorage struct {
-	db *gorm.DB
+	rooms roomLookup
+	db    *gorm.DB
 }
 
 func HallStorageNew(db *gorm.DB) *HallStorage {
@@ -26,6 +27,7 @@ func (s *HallStorage) HallFetch(ctx context.Context) ([]*models.Hall, error) {
 		return nil, err
 	}
 
+	s.enrich(ctx, records)
 	return records, nil
 }
 
@@ -70,6 +72,9 @@ func (s *HallStorage) HallBookingCreate(ctx context.Context, booking *models.Hal
 			return err
 		}
 
+		if err := s.checkRoom(tx, hall, booking); err != nil {
+			return err
+		}
 		// [start, end) intervals overlap when each starts before the other ends.
 		var overlapping int64
 		err = tx.Model(&models.HallBooking{}).
@@ -108,6 +113,9 @@ func (s *HallStorage) HallBookingStatusUpdate(ctx context.Context, id int64, sta
 			// Different pending requests may overlap. Serialize decisions and submissions per hall.
 			var hall models.Hall
 			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&hall, "id = ?", booking.HallID).Error; err != nil {
+				return err
+			}
+			if err := s.checkRoom(tx, hall, &booking); err != nil {
 				return err
 			}
 			var overlaps int64

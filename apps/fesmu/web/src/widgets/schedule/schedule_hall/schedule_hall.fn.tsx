@@ -68,6 +68,7 @@ const useHallBookingForm = ({ defaultDate, onBooked, onConflict }: UseHallBookin
         timeStart: "",
         timeEnd: "",
         title: "",
+        equipment: [],
         organizer: "",
         contact: "",
     });
@@ -135,6 +136,7 @@ const useScheduleHall = ({ viewer, onBooked }: UseScheduleHallProps) => {
     const openBooking = () => {
         // Preselect the hall the calendar is filtered by, if any.
         bookingForm.form.setValue("hallId", filters.hallId ?? "");
+        bookingForm.form.setValue("equipment", []);
         bookingModal.openModal("create");
     };
 

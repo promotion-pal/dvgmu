@@ -33,6 +33,12 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// HallServiceHallRoomLinksFetchProcedure is the fully-qualified name of the HallService's
+	// HallRoomLinksFetch RPC.
+	HallServiceHallRoomLinksFetchProcedure = "/contract.service.v1.HallService/HallRoomLinksFetch"
+	// HallServiceHallRoomLinkProcedure is the fully-qualified name of the HallService's HallRoomLink
+	// RPC.
+	HallServiceHallRoomLinkProcedure = "/contract.service.v1.HallService/HallRoomLink"
 	// HallServiceHallFetchProcedure is the fully-qualified name of the HallService's HallFetch RPC.
 	HallServiceHallFetchProcedure = "/contract.service.v1.HallService/HallFetch"
 	// HallServiceHallBookingFetchProcedure is the fully-qualified name of the HallService's
@@ -57,6 +63,8 @@ const (
 
 // HallServiceClient is a client for the contract.service.v1.HallService service.
 type HallServiceClient interface {
+	HallRoomLinksFetch(context.Context, *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallFetchResponse], error)
+	HallRoomLink(context.Context, *connect.Request[v1.HallRoomLinkRequest]) (*connect.Response[v1.HallFetchResponse], error)
 	HallFetch(context.Context, *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallFetchResponse], error)
 	// Staff view: every field, organizer and contact included.
 	HallBookingFetch(context.Context, *connect.Request[v1.HallBookingFetchRequest]) (*connect.Response[v1.HallBookingFetchResponse], error)
@@ -79,6 +87,18 @@ func NewHallServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 	baseURL = strings.TrimRight(baseURL, "/")
 	hallServiceMethods := v1.File_fesmu_service_v1_hall_service_proto.Services().ByName("HallService").Methods()
 	return &hallServiceClient{
+		hallRoomLinksFetch: connect.NewClient[v1.HallFetchRequest, v1.HallFetchResponse](
+			httpClient,
+			baseURL+HallServiceHallRoomLinksFetchProcedure,
+			connect.WithSchema(hallServiceMethods.ByName("HallRoomLinksFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		hallRoomLink: connect.NewClient[v1.HallRoomLinkRequest, v1.HallFetchResponse](
+			httpClient,
+			baseURL+HallServiceHallRoomLinkProcedure,
+			connect.WithSchema(hallServiceMethods.ByName("HallRoomLink")),
+			connect.WithClientOptions(opts...),
+		),
 		hallFetch: connect.NewClient[v1.HallFetchRequest, v1.HallFetchResponse](
 			httpClient,
 			baseURL+HallServiceHallFetchProcedure,
@@ -126,6 +146,8 @@ func NewHallServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // hallServiceClient implements HallServiceClient.
 type hallServiceClient struct {
+	hallRoomLinksFetch      *connect.Client[v1.HallFetchRequest, v1.HallFetchResponse]
+	hallRoomLink            *connect.Client[v1.HallRoomLinkRequest, v1.HallFetchResponse]
 	hallFetch               *connect.Client[v1.HallFetchRequest, v1.HallFetchResponse]
 	hallBookingFetch        *connect.Client[v1.HallBookingFetchRequest, v1.HallBookingFetchResponse]
 	hallBookingPublicFetch  *connect.Client[v1.HallBookingFetchRequest, v1.HallBookingFetchResponse]
@@ -133,6 +155,16 @@ type hallServiceClient struct {
 	hallBookingDelete       *connect.Client[v1.HallBookingDeleteRequest, v1.HallBookingDeleteResponse]
 	hallBookingStatusUpdate *connect.Client[v1.HallBookingStatusUpdateRequest, v1.HallBookingStatusUpdateResponse]
 	hallBookingMineFetch    *connect.Client[v1.HallBookingMineFetchRequest, v1.HallBookingFetchResponse]
+}
+
+// HallRoomLinksFetch calls contract.service.v1.HallService.HallRoomLinksFetch.
+func (c *hallServiceClient) HallRoomLinksFetch(ctx context.Context, req *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallFetchResponse], error) {
+	return c.hallRoomLinksFetch.CallUnary(ctx, req)
+}
+
+// HallRoomLink calls contract.service.v1.HallService.HallRoomLink.
+func (c *hallServiceClient) HallRoomLink(ctx context.Context, req *connect.Request[v1.HallRoomLinkRequest]) (*connect.Response[v1.HallFetchResponse], error) {
+	return c.hallRoomLink.CallUnary(ctx, req)
 }
 
 // HallFetch calls contract.service.v1.HallService.HallFetch.
@@ -172,6 +204,8 @@ func (c *hallServiceClient) HallBookingMineFetch(ctx context.Context, req *conne
 
 // HallServiceHandler is an implementation of the contract.service.v1.HallService service.
 type HallServiceHandler interface {
+	HallRoomLinksFetch(context.Context, *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallFetchResponse], error)
+	HallRoomLink(context.Context, *connect.Request[v1.HallRoomLinkRequest]) (*connect.Response[v1.HallFetchResponse], error)
 	HallFetch(context.Context, *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallFetchResponse], error)
 	// Staff view: every field, organizer and contact included.
 	HallBookingFetch(context.Context, *connect.Request[v1.HallBookingFetchRequest]) (*connect.Response[v1.HallBookingFetchResponse], error)
@@ -190,6 +224,18 @@ type HallServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewHallServiceHandler(svc HallServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	hallServiceMethods := v1.File_fesmu_service_v1_hall_service_proto.Services().ByName("HallService").Methods()
+	hallServiceHallRoomLinksFetchHandler := connect.NewUnaryHandler(
+		HallServiceHallRoomLinksFetchProcedure,
+		svc.HallRoomLinksFetch,
+		connect.WithSchema(hallServiceMethods.ByName("HallRoomLinksFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	hallServiceHallRoomLinkHandler := connect.NewUnaryHandler(
+		HallServiceHallRoomLinkProcedure,
+		svc.HallRoomLink,
+		connect.WithSchema(hallServiceMethods.ByName("HallRoomLink")),
+		connect.WithHandlerOptions(opts...),
+	)
 	hallServiceHallFetchHandler := connect.NewUnaryHandler(
 		HallServiceHallFetchProcedure,
 		svc.HallFetch,
@@ -234,6 +280,10 @@ func NewHallServiceHandler(svc HallServiceHandler, opts ...connect.HandlerOption
 	)
 	return "/contract.service.v1.HallService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case HallServiceHallRoomLinksFetchProcedure:
+			hallServiceHallRoomLinksFetchHandler.ServeHTTP(w, r)
+		case HallServiceHallRoomLinkProcedure:
+			hallServiceHallRoomLinkHandler.ServeHTTP(w, r)
 		case HallServiceHallFetchProcedure:
 			hallServiceHallFetchHandler.ServeHTTP(w, r)
 		case HallServiceHallBookingFetchProcedure:
@@ -256,6 +306,14 @@ func NewHallServiceHandler(svc HallServiceHandler, opts ...connect.HandlerOption
 
 // UnimplementedHallServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedHallServiceHandler struct{}
+
+func (UnimplementedHallServiceHandler) HallRoomLinksFetch(context.Context, *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.HallService.HallRoomLinksFetch is not implemented"))
+}
+
+func (UnimplementedHallServiceHandler) HallRoomLink(context.Context, *connect.Request[v1.HallRoomLinkRequest]) (*connect.Response[v1.HallFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.HallService.HallRoomLink is not implemented"))
+}
 
 func (UnimplementedHallServiceHandler) HallFetch(context.Context, *connect.Request[v1.HallFetchRequest]) (*connect.Response[v1.HallFetchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.HallService.HallFetch is not implemented"))

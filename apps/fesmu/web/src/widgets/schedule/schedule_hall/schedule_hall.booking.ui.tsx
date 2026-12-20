@@ -2,7 +2,7 @@ import type { FC, ReactNode } from "react";
 import { FormProvider } from "react-hook-form";
 import { ru } from "react-day-picker/locale";
 import { CalendarCheckIcon, ClockIcon } from "lucide-react";
-import { PromFieldSelect } from "@/features/lib/form";
+import { RoomPicker } from "./room-picker";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
 import type { useHallBookingPage } from "./schedule_hall.booking.fn";
 import { HALL_DAY_END, HALL_DAY_START } from "./schedule_hall.schema";
-import type { HallBookingSchema, HallEvent } from "./schedule_hall.schema";
+import type { HallEvent } from "./schedule_hall.schema";
 import { HallBookingFields } from "./schedule_hall.ui";
 import { formatInterval, formatLongDate, isoToLocalDate } from "./schedule_hall.utils";
 import type { HallDayLoad, HallInterval } from "./schedule_hall.utils";
@@ -54,7 +54,7 @@ const LoadLegend: FC = () => (
 /** Step 1: which hall and which day — the picker shows each day's load. */
 const HallBookingDayPicker: FC<{ page: HallBookingPage }> = ({ page }) => (
     <Section title="1. Зал и дата" description="Цвет дня показывает, насколько зал уже занят.">
-        <PromFieldSelect<HallBookingSchema> name="hallId" label="Зал" placeholder="Выберите зал" options={page.hallOptions} />
+        <RoomPicker options={page.hallOptions} />
 
         <Calendar
             mode="single"

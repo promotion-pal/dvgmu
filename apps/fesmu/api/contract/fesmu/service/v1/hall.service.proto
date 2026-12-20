@@ -7,7 +7,14 @@ import "fesmu/enum/v1/hall.enum.proto";
 
 option go_package = "service_v1;service_pb";
 
+message HallRoomLinkRequest {
+    int64 hall_id = 1;
+    string room_id = 2;
+    string class_room = 3;
+}
 service HallService {
+    rpc HallRoomLinksFetch (HallFetchRequest) returns (HallFetchResponse);
+    rpc HallRoomLink (HallRoomLinkRequest) returns (HallFetchResponse);
     rpc HallFetch (HallFetchRequest) returns (HallFetchResponse);
 
     // Staff view: every field, organizer and contact included.
@@ -40,6 +47,7 @@ message HallBookingFetchResponse {
 }
 
 message HallBookingCreateRequest {
+    repeated string equipment = 9;
     int64 hall_id = 1;
     string date = 2;
     string time_start = 3;

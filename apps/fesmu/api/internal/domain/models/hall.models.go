@@ -32,7 +32,12 @@ const (
 
 // Hall is a bookable lecture hall / auditorium.
 type Hall struct {
-	ID int64 `gorm:"primaryKey;autoIncrement"`
+	RoomID      string
+	ClassRoom   string
+	Capacity    int32    `gorm:"-"`
+	Equipment   []string `gorm:"-"`
+	Unavailable bool     `gorm:"-"`
+	ID          int64    `gorm:"primaryKey;autoIncrement"`
 
 	Name     string `gorm:"size:255;not null"`
 	Building string `gorm:"size:255"`
@@ -44,19 +49,25 @@ type Hall struct {
 
 func (h *Hall) ToProto() *entity.Hall {
 	return &entity.Hall{
-		Id:        h.ID,
-		Name:      h.Name,
-		Building:  h.Building,
-		Tone:      h.Tone,
-		CreatedAt: timestamppb.New(h.CreatedAt),
-		UpdatedAt: timestamppb.New(h.UpdatedAt),
+		Id:          h.ID,
+		RoomId:      h.RoomID,
+		ClassRoom:   h.ClassRoom,
+		Capacity:    h.Capacity,
+		Equipment:   h.Equipment,
+		Unavailable: h.Unavailable,
+		Name:        h.Name,
+		Building:    h.Building,
+		Tone:        h.Tone,
+		CreatedAt:   timestamppb.New(h.CreatedAt),
+		UpdatedAt:   timestamppb.New(h.UpdatedAt),
 	}
 }
 
 // HallBooking holds a hall on a date from TimeStart to TimeEnd. Bookings of
 // one hall never overlap (enforced in storage, under a lock on the hall).
 type HallBooking struct {
-	ID int64 `gorm:"primaryKey;autoIncrement"`
+	Equipment []string `gorm:"serializer:json;type:jsonb"`
+	ID        int64    `gorm:"primaryKey;autoIncrement"`
 
 	HallID    int64  `gorm:"not null;index:idx_hall_bookings_hall_date,priority:1"`
 	Hall      *Hall  `gorm:"constraint:OnDelete:CASCADE"`
@@ -92,6 +103,7 @@ func (b *HallBooking) ToProto() *entity.HallBooking {
 		TimeStart:          b.TimeStart,
 		TimeEnd:            b.TimeEnd,
 		Title:              b.Title,
+		Equipment:          b.Equipment,
 		Organizer:          b.Organizer,
 		Contact:            b.Contact,
 		CreatedAt:          timestamppb.New(b.CreatedAt),
@@ -134,6 +146,7 @@ func (b *HallBooking) ToPublicProto() *entity.HallBooking {
 	p := b.ToProto()
 	p.Organizer = ""
 	p.Contact = ""
+	p.Equipment = nil
 	p.CancelledAt = nil
 	p.CancellationReason = ""
 	return p
@@ -149,6 +162,7 @@ type HallBookingFilter struct {
 }
 
 type HallBookingCreateParams struct {
+	Equipment     []string
 	HallID        int64
 	Date          string
 	TimeStart     string
@@ -171,6 +185,7 @@ func NewHallBooking(params HallBookingCreateParams, now time.Time) (*HallBooking
 		TimeStart:     params.TimeStart,
 		TimeEnd:       params.TimeEnd,
 		Title:         strings.TrimSpace(params.Title),
+		Equipment:     params.Equipment,
 		Organizer:     strings.TrimSpace(params.Organizer),
 		Contact:       strings.TrimSpace(params.Contact),
 		CreatedAt:     now,

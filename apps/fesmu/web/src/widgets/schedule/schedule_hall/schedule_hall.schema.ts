@@ -15,6 +15,7 @@ export const hallSchema = z.object({
     /** Short label as it appears on the room plate, e.g. "238" or "Акт. зал". */
     name: z.string(),
     building: z.string(),
+    roomId: z.string().optional(), capacity: z.number().optional(), equipment: z.array(z.string()).optional(), unavailable: z.boolean().optional(), classRoom: z.string().optional(),
     tone: scheduleToneSchema,
 });
 
@@ -28,6 +29,7 @@ export const hallEventSchema = z.object({
     timeStart: clockTime,
     timeEnd: clockTime,
     title: z.string(),
+    equipment: z.array(z.string()).optional(),
     organizer: z.string().optional(),
     contact: z.string().optional(),
     status: z.enum(["pending", "approved", "rejected", "cancelled"]).default("approved"),
@@ -48,6 +50,7 @@ export const hallBookingSchema = z
         date: isoDate,
         timeStart: clockTime,
         timeEnd: clockTime,
+        equipment: z.array(z.string()).optional(),
         title: z.string().trim().min(1, "Укажите, что проходит в зале"),
         organizer: z.string().trim().min(1, "Укажите, кто бронирует зал"),
         contact: z.string().trim().min(1, "Укажите телефон или e-mail для связи"),
