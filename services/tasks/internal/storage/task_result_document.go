@@ -26,6 +26,37 @@ func (s *TaskStorage) saveResultPDF(ctx context.Context, tx *gorm.DB, taskID int
 	return tx.Exec("INSERT INTO task_result_documents(task_id, version_id, content) VALUES(?, ?, ?)", task.ID, versionID, content).Error
 }
 
+func (s *TaskStorage) saveWorkflowResultPDF(ctx context.Context, tx *gorm.DB, task models.Task, stageCode string, action models.WorkflowAction) error {
+	if s.resultRenderer == nil || task.ServiceID == nil {
+		return nil
+	}
+	issuePDF := action.IssueResultPDF
+	if issuePDF == nil {
+		// Older task snapshots have no issuance setting. Apply the current
+		// setting only if the same action still closes into the same status.
+		workflow, err := readServiceWorkflow(tx, *task.ServiceID)
+		if err != nil {
+			return err
+		}
+		for _, stage := range workflow.Stages {
+			if stage.Code != stageCode {
+				continue
+			}
+			for _, current := range stage.Actions {
+				if current.Code == action.Code && current.CloseStatusID == action.CloseStatusID {
+					issuePDF = current.IssueResultPDF
+					break
+				}
+			}
+			break
+		}
+	}
+	if issuePDF == nil || !*issuePDF {
+		return nil
+	}
+	return s.saveResultPDF(ctx, tx, task.ID)
+}
+
 func (s *TaskStorage) resultPDFQuery(ctx context.Context, actor, uuid string) *gorm.DB {
 	return s.myTasksQuery(ctx, actor).
 		Joins("JOIN task_result_documents doc ON doc.task_id = tasks.id").

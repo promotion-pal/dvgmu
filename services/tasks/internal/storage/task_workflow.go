@@ -102,6 +102,12 @@ func (s *TaskStorage) GetWorkflowActions(ctx context.Context, uuid, actor string
 		if err != nil {
 			return err
 		}
+		if stage.ReportRequired {
+			report, err := latestTaskReport(tx, task.ID, stage.Code)
+			if err != nil || !report.PendingReview() {
+				return err
+			}
+		}
 		actions.Actions = stage.Actions
 		return nil
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
@@ -161,7 +167,7 @@ func (s *TaskStorage) ExecuteWorkflowAction(ctx context.Context, uuid, actor, co
 				if err != nil || result.CompletedAt == nil {
 					return err
 				}
-				return s.saveResultPDF(ctx, tx, task.ID)
+				return s.saveWorkflowResultPDF(ctx, tx, task, stage.Code, action)
 			}
 		}
 		return ErrTaskWorkflowUnavailable
@@ -260,7 +266,15 @@ func applyWorkflowAction(tx *gorm.DB, task models.Task, workflow models.TaskWork
 		"first_response_at": gorm.Expr("COALESCE(first_response_at, ?)", now),
 	}
 	event := models.TaskEvent{TaskID: task.ID, ActorID: &actor, CreatedAt: now, Data: "{}"}
+	stage, _ := workflow.FindStage(fromStage)
+	if stage.ReportRequired {
+		if err := decideTaskReport(tx, task.ID, stage, action, comment, now, &event); err != nil {
+			return result, err
+		}
+	}
 	switch {
+	case stage.ReportRequired && action.ReturnReport:
+		result.StatusID, result.StageName = stage.StatusID, stage.Name
 	case nextStageCode != "":
 		next, ok := workflow.FindStage(nextStageCode)
 		if !ok {

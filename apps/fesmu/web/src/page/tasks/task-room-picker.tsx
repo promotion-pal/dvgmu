@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { CommonError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
@@ -24,6 +24,7 @@ export function TaskRoomPicker({ hasRoom }: { hasRoom: boolean }) {
 }
 
 function RoomSearch() {
+  const [params] = useSearchParams();
   const [search, setSearch] = useState("");
   const { state, retry } = useTaskRequest(loadRooms, "");
   const query = search.trim().toLocaleLowerCase("ru");
@@ -45,16 +46,20 @@ function RoomSearch() {
           </label>
           {rooms.length === 0 ? <p className="text-sm text-muted-foreground">Помещения не найдены.</p> : (
             <ul className="max-h-64 divide-y overflow-auto rounded-md border">
-              {rooms.map(({ id, name }) => (
-                <li key={id}>
-                  <DialogClose asChild>
-                    <Link className="block px-3 py-2 text-sm hover:bg-muted"
-                      to={{ pathname: ROUTE.TASKS, search: new URLSearchParams({ roomId: id }).toString() }}>
-                      {name}
-                    </Link>
-                  </DialogClose>
-                </li>
-              ))}
+              {rooms.map(({ id, name }) => {
+                const search = new URLSearchParams(params);
+                search.set("roomId", id);
+                return (
+                  <li key={id}>
+                    <DialogClose asChild>
+                      <Link className="block px-3 py-2 text-sm hover:bg-muted"
+                        to={{ pathname: ROUTE.TASKS, search: search.toString() }}>
+                        {name}
+                      </Link>
+                    </DialogClose>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

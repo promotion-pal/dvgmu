@@ -151,6 +151,10 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
               <option value="">Выберите статус</option>{statusOptions(false)}
             </select></label>
           </div>
+          <label>
+            <input type="checkbox" checked={stage.reportRequired} onChange={e => update(s => s.reportRequired = e.target.checked)} />
+            {" "}Ждать обязательный отчёт от автора
+          </label>
           <details>
             <summary className="cursor-pointer">Исполнители этапа · {stage.executorUuids.length + stage.executorGroupIds.length || "все исполнители направления"}</summary>
             <p className="my-2 text-muted-foreground">Если список заполнен, назначить можно только выбранных сотрудников или участников выбранных групп с правами исполнителя направления.</p>
@@ -182,12 +186,16 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
             const change = (fn: (a: WorkflowAction) => void) => update(s => fn(s.actions[j]));
             const t = action.transition;
             const question = t.case === "clarificationStatusId" || t.case === "requestClarification";
+            const returnReport = t.case === "returnReport";
             const field = t.case === "fieldTransition" ? choices.find(f => f.code === t.value.fieldCode) : undefined;
             function transition(value: Transition) {
               change(a => {
                 a.transition = value;
-                if (value.case !== "closeStatusId") a.resultText = "";
-                if (value.case === "clarificationStatusId" || value.case === "requestClarification") a.requiresComment = true;
+                if (value.case !== "closeStatusId") {
+                  a.resultText = "";
+                  a.issueResultPdf = undefined;
+                }
+                if (value.case === "clarificationStatusId" || value.case === "requestClarification" || value.case === "returnReport") a.requiresComment = true;
               });
             }
             return <div key={j} className="grid min-w-0 gap-3 rounded-lg border bg-background p-3">
@@ -198,17 +206,19 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
                   switch (e.target.value) {
                     case "nextStageCode": return transition({ case: "nextStageCode", value: "" });
                     case "closeStatusId": return transition({ case: "closeStatusId", value: 0n });
+                    case "returnReport": return transition({ case: "returnReport", value: true });
                     case "clarificationStatusId": return transition({ case: "clarificationStatusId", value: 0n });
                     case "requestClarification": return transition({ case: "requestClarification", value: true });
                     case "fieldTransition": return transition({ case: "fieldTransition", value: create(WorkflowFieldTransitionSchema) });
                   }
                 }}>
                   <option value="" disabled>Выберите результат</option>
-                  <option value="nextStageCode">Передать на этап</option>
-                  <option value="closeStatusId">Закрыть заявку</option>
-                  <option value="clarificationStatusId">Запросить уточнение</option>
-                  <option value="requestClarification">Уточнение по правилу услуги</option>
-                  <option value="fieldTransition">Переход по полю формы</option>
+                  <option value="nextStageCode" disabled={stage.reportRequired}>Передать на этап</option>
+                  <option value="closeStatusId">{stage.reportRequired ? "Принять отчёт и закрыть заявку" : "Закрыть заявку"}</option>
+                  {stage.reportRequired && <option value="returnReport">Вернуть отчёт на доработку</option>}
+                  <option value="clarificationStatusId" disabled={stage.reportRequired}>Запросить уточнение</option>
+                  <option value="requestClarification" disabled={stage.reportRequired}>Уточнение по правилу услуги</option>
+                  <option value="fieldTransition" disabled={stage.reportRequired}>Переход по полю формы</option>
                 </select></label>
                 {t.case === "nextStageCode" && destination("Следующий этап", t.value, value => transition({ case: "nextStageCode", value }))}
                 {t.case === "closeStatusId" && (
@@ -241,7 +251,11 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
                 </>}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label><input type="checkbox" disabled={question} checked={action.requiresComment} onChange={e => change(a => a.requiresComment = e.target.checked)} /> Обязательный комментарий</label>
+                <label><input type="checkbox" disabled={question || returnReport} checked={action.requiresComment} onChange={e => change(a => a.requiresComment = e.target.checked)} /> Обязательный комментарий</label>
+                {t.case === "closeStatusId" && (
+                  <label><input type="checkbox" checked={action.issueResultPdf ?? false}
+                    onChange={e => change(a => a.issueResultPdf = e.target.checked)} /> Выдать PDF при этом действии</label>
+                )}
                 <Button type="button" size="sm" variant="ghost" onClick={() => update(s => s.actions.splice(j, 1))}>Удалить действие</Button>
               </div>
             </div>;

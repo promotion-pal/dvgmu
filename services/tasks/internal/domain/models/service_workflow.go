@@ -1,6 +1,8 @@
 package models
 
 type WorkflowAction struct {
+	IssueResultPDF        *bool                    `json:"issue_result_pdf,omitempty"`
+	ReturnReport          bool                     `json:"return_report,omitempty"`
 	ResultText            string                   `json:"result_text,omitempty"`
 	Code                  string                   `json:"code"`
 	Name                  string                   `json:"name"`
@@ -18,6 +20,7 @@ type WorkflowFieldTransition struct {
 }
 
 type WorkflowStage struct {
+	ReportRequired   bool                     `json:"report_required,omitempty"`
 	ExecutorUUIDs    []string                 `json:"executor_uuids,omitempty"`
 	ExecutorGroupIDs []int64                  `json:"executor_group_ids,omitempty"`
 	EntryByField     *WorkflowFieldTransition `json:"entry_by_field,omitempty"`

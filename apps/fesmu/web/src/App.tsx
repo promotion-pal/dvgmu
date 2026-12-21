@@ -1,5 +1,6 @@
 import { DORMITORY_PERMISSIONS, TESTING_PERMISSIONS } from "@/shared/config/permissions";
 import { TaskAccessGate, TaskAccessProvider } from "@/features/tasks/TaskAccessProvider";
+import { QuickTaskDraftProvider } from "@/features/tasks/quick-task-request";
 import { lazy, Suspense } from "react";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { usePayrollAccess } from "@/features/salaria/payroll-access";
@@ -83,7 +84,11 @@ const Campus = lazy(() => import("@/features/campus/Campus"));
 
 function CabinetLayout() {
   const uuid = useUserProvider((s) => s.user?.uuid);
-  const layout = ENV.LOCAL_TASKS ? <TaskAccessProvider key={uuid}><Layout /></TaskAccessProvider> : <Layout />;
+  const layout = ENV.LOCAL_TASKS ? (
+    <TaskAccessProvider key={uuid}>
+      <QuickTaskDraftProvider><Layout /></QuickTaskDraftProvider>
+    </TaskAccessProvider>
+  ) : <Layout />;
   if (!PayrollAccessProvider) return layout;
   return (
     <Suspense fallback={<p role="status">Загрузка…</p>}>

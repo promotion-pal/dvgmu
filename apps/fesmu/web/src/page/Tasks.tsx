@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import type { Direction } from "@fesmu/contract/tasks/entity/direction_pb";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -14,6 +14,7 @@ import {
 } from "@/features/tasks/pending-task-submission";
 import { TaskRoomPicker } from "./tasks/task-room-picker";
 import { TaskRequestDialog } from "@/features/tasks/task-request-dialog";
+import { QuickTaskDraftContext, quickTaskParam } from "@/features/tasks/quick-task-draft";
 import { CommonControlState, CommonError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
@@ -45,16 +46,17 @@ async function loadCatalog(signal: AbortSignal, roomId: string) {
 export default function TasksPage() {
   const [params] = useSearchParams();
   const roomId = params.get("roomId") ?? "";
-  return <TasksCatalog key={roomId} roomId={roomId} />;
+  return <TasksCatalog key={roomId} roomId={roomId} quick={params.has(quickTaskParam)} />;
 }
 
-function TasksCatalog({ roomId }: { roomId: string }) {
+function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
   const [state, setState] = useState<CatalogState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState("");
   const [directionId, setDirectionId] = useState("");
   const [pendingRequests, setPendingRequests] = useState(() => new Map<string, TaskSubmission>());
   const applicantId = useUserProvider((state) => state.user?.uuid);
+  const draft = useContext(QuickTaskDraftContext);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -83,7 +85,9 @@ function TasksCatalog({ roomId }: { roomId: string }) {
     .filter(({ direction }) => !directionId || String(direction.id) === directionId)
     .map(({ direction, services }) => ({
       direction,
-      services: services.filter(({ name }) => name.toLocaleLowerCase("ru").includes(query)),
+      services: services.filter(({ name, registrationOnly }) =>
+        (!quick || !registrationOnly) && name.toLocaleLowerCase("ru").includes(query),
+      ),
     }))
     .filter(({ services }) => services.length > 0);
   const count = results.reduce((total, { services }) => total + services.length, 0);
@@ -122,7 +126,7 @@ function TasksCatalog({ roomId }: { roomId: string }) {
       <div className="mb-[26px] flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-[clamp(1.6rem,3vw,1.875rem)] leading-tight font-semibold tracking-[-0.035em]">
-            Заявки
+            {quick ? "Подача заявки" : "Заявки"}
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
             {roomId ? "Услуги, доступные в выбранном помещении" : "Выберите университетскую услугу, чтобы подать заявку"}
@@ -130,7 +134,11 @@ function TasksCatalog({ roomId }: { roomId: string }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <TaskRoomPicker hasRoom={Boolean(roomId)} />
-          {roomId && <Button asChild variant="outline"><Link to={ROUTE.TASKS}>Общий каталог</Link></Button>}
+          {roomId && (
+            <Button asChild variant="outline">
+              <Link to={{ pathname: ROUTE.TASKS, search: quick ? `?${quickTaskParam}=1` : "" }}>Общий каталог</Link>
+            </Button>
+          )}
           <Button asChild variant="outline"><Link to={ROUTE.MY_TASKS}>Мои заявки</Link></Button>
         </div>
       </div>
@@ -200,6 +208,7 @@ function TasksCatalog({ roomId }: { roomId: string }) {
                           key={applicantId}
                           service={service}
                           room={state.room}
+                          draft={quick ? draft : undefined}
                           getPendingRequest={getPendingRequest}
                           rememberRequest={rememberRequest}
                           forgetRequest={forgetRequest}
