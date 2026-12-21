@@ -24,9 +24,9 @@ const AddBlock: FC<{ onPick: (kind: BlockKind) => void; compact?: boolean }> = (
         <DropdownMenuTrigger asChild>
             {compact ? (
                 <button type="button" className="portal-action-row group flex min-h-11 w-full items-center gap-2 rounded-xl py-1 text-xs text-muted-foreground" aria-label="Добавить блок">
-                    <span className="h-px flex-1 bg-border opacity-0 transition-opacity group-hover:opacity-100" />
+                    <span className="h-px flex-1 bg-divider opacity-0 transition-opacity group-hover:opacity-100" />
                     <PlusIcon className="size-6 rounded-full border border-input bg-background text-brand" />
-                    <span className="h-px flex-1 bg-border opacity-0 transition-opacity group-hover:opacity-100" />
+                    <span className="h-px flex-1 bg-divider opacity-0 transition-opacity group-hover:opacity-100" />
                 </button>
             ) : (
                 <Button variant="outline" className="w-full border-dashed"><PlusIcon />Добавить блок</Button>

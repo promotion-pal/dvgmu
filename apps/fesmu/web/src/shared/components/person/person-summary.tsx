@@ -40,7 +40,7 @@ const PersonSummary: FC<PersonSummaryProps> = ({
         aria-label={fullName}
         className={cn(
             "@container/person gap-2 p-4 wrap-anywhere transition-colors",
-            selected ? "bg-muted ring-2 ring-brand" : (onToggleSelect || menuItems?.length) && "portal-action-card",
+            selected ? "border-brand bg-muted" : (onToggleSelect || menuItems?.length) && "portal-action-card",
         )}
     >
         <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">

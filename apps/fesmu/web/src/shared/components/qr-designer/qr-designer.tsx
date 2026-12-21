@@ -103,7 +103,7 @@ export const QrDesigner: FC<QrDesignerProps> = ({
           }}
           className={cn(
             "flex min-w-0 flex-col items-center gap-1 rounded-xl border p-1.5 text-center text-xs transition-colors",
-            presetId === preset.id && !design.bgImage ? "border-brand bg-action-hover ring-1 ring-brand" : "portal-action-card",
+            presetId === preset.id && !design.bgImage ? "border-brand bg-action-hover" : "portal-action-card",
           )}
         >
           {thumbs[preset.id] ? (

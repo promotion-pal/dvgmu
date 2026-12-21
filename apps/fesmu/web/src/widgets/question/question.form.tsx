@@ -223,7 +223,7 @@ const RatingQuestion = <T extends FieldValues>({
                 size-12 rounded-full font-bold transition-colors
                 ${
                   value === val
-                    ? "bg-primary text-primary-foreground border-2 border-brand"
+                    ? "bg-primary text-primary-foreground border"
                     : "portal-action-card border border-input text-foreground"
                 }
               `}

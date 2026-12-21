@@ -145,7 +145,7 @@ export function UserAccessList({ directoryState, uuids, info, initial, change }:
                     sideOffset={4}
                     collisionBoundary={searchBoundary}
                     collisionPadding={8}
-                    className="z-50 max-h-[min(14rem,var(--radix-popover-content-available-height,14rem))] w-(--radix-popover-trigger-width) overflow-y-auto overscroll-contain rounded-xl border bg-popover text-popover-foreground shadow-floating"
+                    className="z-50 max-h-[min(14rem,var(--radix-popover-content-available-height,14rem))] w-(--radix-popover-trigger-width) overflow-y-auto overscroll-contain rounded-xl bg-popover text-popover-foreground shadow-floating"
                     onOpenAutoFocus={(event) => event.preventDefault()}
                     onCloseAutoFocus={(event) => event.preventDefault()}
                     onInteractOutside={(event) => {

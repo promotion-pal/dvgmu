@@ -23,18 +23,17 @@
   --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
   --action-hover: color-mix(in srgb, var(--brand) 5%, var(--muted));
-  --action-border: color-mix(in srgb, var(--brand) 42%, var(--border));
   --accent: var(--action-hover);
   --accent-foreground: var(--brand);
-  --border: #e6e7e9;
-  --input: #64748b;
+  --border: #64748b;
+  --divider: #e6e7e9;
   --transfer: #924120;
   --success: #156343;
   --warning: #735500;
   --destructive: #b42318;
   --radius: 0.625rem;
   --display: "Times New Roman", Times, serif;
-  --float-shadow: 0 0.625rem 2.5rem rgb(1 14 36 / 0.08);
+  --float-shadow: 0 0 0 1px var(--border), 0 0.625rem 2.5rem rgb(1 14 36 / 0.08);
   --gutter: clamp(0.75rem, 2.5vw, 2rem);
   --chart-1: var(--brand);
   --chart-2: #285264;
@@ -47,7 +46,7 @@
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: var(--muted);
   --sidebar-accent-foreground: var(--brand);
-  --sidebar-border: var(--border);
+  --sidebar-border: var(--divider);
   --sidebar-ring: var(--ring);
 }
 
@@ -60,15 +59,14 @@
   --muted-foreground: #b3c2d5;
   --brand: #b4cfff;
   --primary: #283593;
-  --border: #293850;
-  --input: #94a3b8;
+  --border: #94a3b8;
+  --divider: #293850;
   --transfer: #f1ad8a;
   --success: #85e0b0;
   --warning: #f5d078;
   --destructive: #ffb4ab;
   --chart-2: #8dd4e6;
   --chart-3: #d3b5f6;
-  --float-shadow: 0 0 0 1px var(--input), 0 0.625rem 2.5rem rgb(1 14 36 / 0.08);
 }
 
 @theme inline {
@@ -98,7 +96,8 @@
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
-  --color-input: var(--input);
+  --color-input: var(--border);
+  --color-divider: var(--divider);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
@@ -127,7 +126,12 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-divider outline-ring/50;
+  }
+
+  /* Full outlines match the home search. One-sided rules separate content. */
+  .border {
+    @apply border-border;
   }
 
   button:not(:disabled),
@@ -234,7 +238,11 @@
   }
 }
 
-:focus-visible {
+/* Radix initially moves focus to the popup itself. Its items keep their own focus outlines. */
+.shadow-floating[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+:focus-visible:not(.shadow-floating[tabindex="-1"]) {
   outline: 2px solid var(--ring) !important;
   outline-offset: 2px !important;
   box-shadow: 0 0 0 2px var(--background);
@@ -246,7 +254,12 @@
     .nav-search,
     .portal-roles button[aria-pressed="true"]
   ) {
-  box-shadow: inset 0 0 0 1px var(--brand);
+  &.border {
+    border-color: var(--border);
+  }
+  &:not(.border) {
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
 }
 .dark .text-primary {
   color: var(--brand);
@@ -259,7 +272,6 @@
   overflow-wrap: anywhere;
   max-block-size: calc(100vh - 1rem);
   max-block-size: min(var(--radix-popper-available-height, 100dvb), calc(100dvb - 1rem));
-  box-shadow: var(--float-shadow);
 }
 [data-slot="popover-content"],
 [data-slot="select-content"],
@@ -332,10 +344,6 @@
    the focused control while highlighting the full row. */
 :is(.portal-action-row, .portal-action-card):not(:disabled, [aria-disabled="true"], label:has(:disabled)):is(:hover, :focus-visible, :has(:focus-visible)) {
   background-color: var(--action-hover);
-  &.portal-action-card {
-    border-color: var(--action-border);
-    --tw-ring-color: var(--action-border);
-  }
   & [data-slot="button"][data-variant="ghost"]:is(:hover, :focus-visible) {
     background-color: var(--background);
   }
@@ -351,13 +359,12 @@
   background-color: var(--background);
   font-size: 1rem;
 }
-.portal-filters :is([data-slot="select-trigger"], [data-slot="popover-trigger"], select):hover {
-  border-color: var(--brand);
+.portal-filters :is([data-slot="select-trigger"], [data-slot="popover-trigger"], select):enabled:hover {
+  background-color: var(--action-hover);
 }
 .portal-filters > [data-slot="button"][aria-expanded="true"] {
   background: var(--background);
   color: var(--brand);
-  border-color: var(--brand);
 }
 .portal-pair,
 .portal-kpis {

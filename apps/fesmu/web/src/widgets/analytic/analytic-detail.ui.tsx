@@ -66,7 +66,7 @@ const FieldStatCard: FC<{
     onClick={onClick}
     className={cn(
       "min-w-0 rounded-xl border p-3 text-left tabular-nums transition-colors",
-      active ? "border-brand bg-muted ring-1 ring-brand" : "portal-action-card border-input",
+      active ? "border-brand bg-muted" : "portal-action-card border-input",
     )}
   >
     <p className="wrap-anywhere text-sm font-medium text-muted-foreground">

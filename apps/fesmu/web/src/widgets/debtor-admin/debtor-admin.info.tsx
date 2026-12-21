@@ -186,7 +186,7 @@ const DebtorInfo: FC<DebtorInfoProps> = ({ source, kindByInn }) => (
                 </span>
             </AccordionTrigger>
             <AccordionContent className={`${CONTENT} px-4`}>
-                <Accordion type="multiple" defaultValue={["columns"]} className="border-t border-border">
+                <Accordion type="multiple" defaultValue={["columns"]} className="border-t">
                     <Section value="columns" title="Описание колонок таблицы (№, Студент / Организация, Договор, К оплате сейчас, Ближайший платёж, Квитанция) и раскрытой строки">
                         <p>
                             Обороты в 1С учитываются помесячно, в связи с чем выбранный период приводится к целым календарным

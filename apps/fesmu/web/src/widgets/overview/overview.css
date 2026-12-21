@@ -177,7 +177,7 @@
   background: var(--primary-hover);
 }
 .dark .recent-links a {
-  border: 1px solid var(--input);
+  border: 1px solid var(--border);
 }
 .day-schedule {
   container: day / inline-size;
@@ -207,7 +207,7 @@
   width: 2.75rem;
   color: white;
   background: var(--primary);
-  border: 1px solid var(--brand);
+  border: 1px solid var(--border);
 }
 .day-switch .portal-icon:hover {
   background: var(--primary-hover);
