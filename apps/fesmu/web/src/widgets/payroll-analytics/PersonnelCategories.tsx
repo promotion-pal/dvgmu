@@ -37,7 +37,7 @@ export function PersonnelCategories({ rows, annual, coverage }: {
               const child = code === "pps" || code === "research";
               if (!summary || (child && !expanded)) return null;
               const Icon = expanded ? ChevronDown : ChevronRight;
-              return <tr key={code} data-child={child}>
+              return <tr key={code} data-child={child} className={code === "npr" ? "portal-action-row" : undefined}>
                 <th scope="row">{code === "npr"
                   ? <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
                       <Icon size={16} aria-hidden="true" />{names.npr}

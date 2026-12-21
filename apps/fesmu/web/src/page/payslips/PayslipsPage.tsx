@@ -262,7 +262,7 @@ export default function PayslipsPage() {
                   </Button>
                 ))}
               </div>
-              <label className="flex gap-2">
+              <label className="portal-action-row flex min-h-11 cursor-pointer items-center gap-2 rounded-xl p-2">
                 <input
                   type="checkbox"
                   checked={expected}

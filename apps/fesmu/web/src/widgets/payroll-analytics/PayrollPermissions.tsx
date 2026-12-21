@@ -7,6 +7,7 @@ import { usePayrollAccess } from "@/features/salaria/payroll-access";
 import { payrollClient, payrollDenied, usePayrollRequest } from "@/features/salaria/payroll-api";
 import { CommonControlState, CommonError, CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
+import { cn } from "@/shared/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
@@ -79,7 +80,7 @@ function Editor({ dir, edit, submit, busy }: { dir: Directory; edit: Edit; submi
     const right = { permission, unitId };
     const checked = rights.some((r) => sameRight(r, right));
     return (
-      <label className="flex items-start gap-2 py-1">
+      <label className="portal-action-row flex min-h-11 cursor-pointer items-start gap-2 rounded-xl p-2" aria-disabled={busy}>
         <input type="checkbox" className="mt-1" checked={checked} onChange={() =>
           setRights(checked ? rights.filter((r) => !sameRight(r, right)) : [...rights, right])} />
         {permissionNames[permission]}
@@ -108,7 +109,7 @@ function Editor({ dir, edit, submit, busy }: { dir: Directory; edit: Edit; submi
               <div className="max-h-36 overflow-y-auto rounded-lg border p-2">
                 {Object.entries(people).filter(([id, label]) => (id !== data.actorId || members.includes(id)) &&
                   label.toLowerCase().includes(search.trim().toLowerCase())).map(([id, label]) => (
-                  <label key={id} className="flex items-start gap-2 py-1">
+                  <label key={id} className="portal-action-row flex min-h-11 cursor-pointer items-start gap-2 rounded-xl p-2" aria-disabled={busy}>
                     <input type={individual ? "radio" : "checkbox"} className="mt-1" name="member"
                       checked={members.includes(id)} onChange={(e) => setMembers(individual ? [id]
                         : e.target.checked ? [...members, id] : members.filter((v) => v !== id))} />
@@ -172,7 +173,7 @@ function Proposals({ dir, busy, submit }: { dir: Directory; busy: boolean; submi
     const decide = (approve: boolean) => submit((signal) =>
       payrollClient.protectedAccessDecide({ id, scope, approve }, { signal }));
     return (
-      <article key={id} className="grid min-w-0 gap-3 rounded-xl border p-4">
+      <article key={id} className="portal-action-card grid min-w-0 gap-3 rounded-xl border p-4" aria-disabled={busy}>
         <p>{people[author] ?? author} · {timestamp(proposal.createdAt)}</p>
         <p className="wrap-anywhere">{change.reason}</p>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -322,7 +323,7 @@ function AccessDirectory({ scope }: { scope: string }) {
           {!matches.length && <p>{lookup ? "Назначений по запросу нет." : "Назначений пока нет."}</p>}
           <div className="grid min-w-0 gap-3 lg:grid-cols-2">
             {matches.map((group) => (
-              <article key={group.id} className="flex min-w-0 flex-col gap-2 rounded-xl border p-4">
+              <article key={group.id} className={cn("flex min-w-0 flex-col gap-2 rounded-xl border p-4", !data.reviewOnly && !busy && "portal-action-card")}>
                 <Summary dir={dir} group={group} />
                 {!activeAssignment(group, now) && <p className={c.notice}>Срок действия истёк</p>}
                 <p className="wrap-anywhere text-muted-foreground">{group.reason || "Основание не указано"}</p>

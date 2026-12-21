@@ -81,6 +81,8 @@
 }
 .month,
 .back {
+  border-radius: var(--radius-control);
+  padding-inline: 0.75rem;
   min-height: 2.75rem;
   max-width: 100%;
 }
@@ -227,9 +229,11 @@
 .track > span {
   background: color-mix(in srgb, var(--accent-money) 82%, var(--card));
 }
-.rank:hover,
-.staff:hover {
-  background: var(--tint);
+.month:is(:hover, :focus-visible),
+.back:is(:hover, :focus-visible),
+.rank:is(:hover, :focus-visible),
+.staff:is(:hover, :focus-visible) {
+  background: var(--action-hover);
 }
 .readout {
   margin: 12px 0;
@@ -272,6 +276,9 @@
   border-radius: 5px;
   color: var(--muted-foreground);
   font-size: 0.875rem;
+}
+.points button:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
 }
 .points [data-current="true"] {
   color: var(--accent-money);

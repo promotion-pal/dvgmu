@@ -60,13 +60,13 @@
 .entry td {padding-block:7px}
 .entry .kind {padding-left:9px;overflow-wrap:anywhere}
 .entry+.entry td {border-top:1px solid var(--line)}
-.entry:hover,.entry:focus-within {background:var(--tint)}
+.entry:is(:hover,:has(:focus-visible)) {background:var(--action-hover)}
 .entry .money {font-weight:520}
 .entry .aux {font-variant-numeric:tabular-nums;font-size:0.875rem;color:var(--secondary-text);text-align:center;white-space:normal}
 .group .question {color:var(--secondary-text);padding-inline:0}
 .question button {width:2rem;height:2rem;padding:0}
 .question svg {width:15px;height:15px}
-.entry:hover .question {color:var(--brand)}
+.entry:is(:hover,:has(:focus-visible)) .question {color:var(--brand)}
 .lineNote {display:block;margin-top:3px}
 .mobileInfo {display:none}
 .docFooter {background:var(--nav);border-top:1px solid var(--line);padding-bottom:14px}
@@ -189,7 +189,7 @@
 .tools {gap:6px}
 .demo {color:var(--secondary-text)}
 .month {font-size:clamp(1.3125rem, 2cqi, 1.6875rem);font-weight:680;letter-spacing:-.04em;padding-inline:4px}
-.month:hover {background:transparent;color:var(--brand)}
+.month:is(:hover,:focus-visible) {background:var(--action-hover);color:var(--brand)}
 .jumps {gap:4px}
 .jobLink {font-size:0.875rem;color:var(--secondary-text)}
 .group {border-collapse:separate}

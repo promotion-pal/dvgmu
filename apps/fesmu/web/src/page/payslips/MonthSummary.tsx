@@ -53,7 +53,7 @@ export function MonthSummary({
           <Metrics totals={sums} paidInFull={areAllPayslipsPaid(docs, pending)} />
         </div>
         {docs.map((d) => (
-          <section className={s.sumRow} key={d.id}>
+          <section className={cn(s.sumRow, !d.revoked && "portal-action-row")} key={d.id}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3>{d.job}</h3>
