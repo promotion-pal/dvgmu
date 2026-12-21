@@ -19,7 +19,7 @@ export function DocFile({ source }: { source: DocSource }) {
             target="_blank"
             rel="noreferrer"
             download
-            className="group flex min-w-0 items-center gap-3 rounded-lg border bg-background p-3 transition-colors hover:border-primary/40 hover:bg-muted/40"
+            className="portal-action-card group flex min-w-0 items-center gap-3 rounded-xl border bg-background p-3 transition-colors"
         >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
                 <FileTextIcon className="size-4" />
@@ -54,7 +54,7 @@ export function DocLinks({ ids }: { ids: string[] }) {
                     <Link
                         key={id}
                         to={`${ROUTE.DOCS.COMMON}?doc=${id}`}
-                        className="group flex items-start gap-3 rounded-lg border bg-background p-3 transition-colors hover:border-primary/40 hover:bg-muted/40"
+                        className="portal-action-card group flex items-start gap-3 rounded-xl border bg-background p-3 transition-colors"
                     >
                         <span className="min-w-0 flex-1">
                             <span className="block text-sm font-medium leading-snug">{doc.entry.title}</span>

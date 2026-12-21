@@ -73,13 +73,13 @@ export const PromFieldMultiSelect = <T extends FieldValues>({
           return option ? (
             <span
               key={val}
-              className="flex items-center gap-1 bg-muted text-brand text-sm px-2 py-0.5 rounded"
+              className="portal-action-row flex max-w-full items-center gap-1 rounded-xl bg-muted py-0.5 ps-3 pe-1 text-sm text-brand wrap-anywhere"
             >
               {option.label}
               <button
                 type="button"
                 onClick={() => handleRemove(val)}
-                className="min-h-8 min-w-8 text-brand" aria-label={`Убрать ${option.label}`}
+                className="min-h-8 min-w-8 shrink-0 rounded-full text-brand" aria-label={`Убрать ${option.label}`}
               >
                 ×
               </button>

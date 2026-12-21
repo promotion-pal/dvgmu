@@ -71,7 +71,7 @@ export function DocsList({
                     <Card key={category.id} className="mb-4 min-w-0 break-inside-avoid gap-4">
                         <CardHeader>
                             <button
-                                className="group flex min-h-11 min-w-0 items-center gap-3 text-left cursor-pointer disabled:cursor-default"
+                                className="portal-action-row group flex min-h-11 min-w-0 items-center gap-3 rounded-xl p-1 text-left transition-colors disabled:cursor-default"
                                 disabled={single}
                                 onClick={() => open(`cat=${encodeURIComponent(category.id)}`)}
                             >
@@ -112,7 +112,7 @@ export function DocsList({
                                             {items.map((item) => (
                                                 <li key={item.id}>
                                                     <Link
-                                                        className="group flex min-h-11 w-full items-center gap-2 rounded-xl px-2 py-2 text-sm transition-colors hover:bg-muted focus-visible:bg-muted"
+                                                        className="portal-action-row group flex min-h-11 w-full items-center gap-2 rounded-xl px-2 py-2 text-sm transition-colors"
                                                         to={`${ROUTE.DOCS.COMMON}?doc=${item.id}`}
                                                     >
                                                         <span className="min-w-0 flex-1">
@@ -130,7 +130,7 @@ export function DocsList({
                                         </ul>
                                         {rest > 0 && (
                                             <button
-                                                className="mt-1 min-h-11 px-2 text-sm font-medium text-brand hover:underline cursor-pointer"
+                                                className="portal-action-row mt-1 flex min-h-11 w-full items-center rounded-xl px-2 text-left text-sm font-medium text-brand transition-colors"
                                                 onClick={() =>
                                                     open(
                                                         `cat=${encodeURIComponent(category.id)}&grp=${encodeURIComponent(group.title)}`,
