@@ -205,7 +205,6 @@
   width: 2.75rem;
   color: white;
   background: var(--primary);
-  border: 1px solid var(--border);
 }
 .day-switch .portal-icon:hover {
   background: var(--primary-hover);
