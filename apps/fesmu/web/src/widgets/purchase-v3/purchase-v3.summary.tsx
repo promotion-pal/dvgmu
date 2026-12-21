@@ -103,8 +103,8 @@ export const SummaryView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                     onClick={() => state.setFilters({ overdueOnly: !state.filters.overdueOnly })}
                     title={state.filters.overdueOnly ? "Показать все" : "Показать только просроченные"}
                     className={cn(
-                        "flex flex-col gap-1 rounded-2xl border p-4 text-left transition-colors hover:bg-muted/50",
-                        state.filters.overdueOnly && "border-destructive bg-destructive/10",
+                        "flex flex-col gap-1 rounded-2xl border p-4 text-left transition-colors",
+                        state.filters.overdueOnly ? "border-destructive bg-destructive/10" : "portal-action-card",
                     )}
                 >
                     <span className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -124,7 +124,7 @@ export const SummaryView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                             type="button"
                             aria-pressed={bucket === b.key}
                             onClick={() => setBucket(bucket === b.key ? undefined : b.key)}
-                            className={cn("flex flex-col gap-1 rounded-2xl border p-4 text-left transition-colors hover:bg-muted/50", bucket === b.key && "border-brand bg-muted/50")}
+                            className={cn("flex flex-col gap-1 rounded-2xl border p-4 text-left transition-colors", bucket === b.key ? "border-brand bg-muted" : "portal-action-card")}
                         >
                             <span className="flex items-center gap-2 text-xs text-muted-foreground">
                                 <span className={`size-2.5 shrink-0 rounded-sm ${b.color}`} />
@@ -211,7 +211,7 @@ export const SummaryView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                                     <tbody key={g.key}>
                                         {group !== "none" && (
                                             <tr
-                                                className="cursor-pointer border-t bg-muted/40 hover:bg-muted/70"
+                                                className="portal-action-row cursor-pointer border-t bg-muted/40"
                                                 onClick={() => setCollapsed((c) => (folded ? c.filter((k) => k !== g.key) : [...c, g.key]))}
                                             >
                                                 <td colSpan={4} className="py-2 pr-3">
@@ -227,10 +227,10 @@ export const SummaryView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                                         )}
                                         {!folded &&
                                             g.lots.map((l) => (
-                                                <tr key={l.id.toString()} className="cursor-pointer border-t align-top hover:bg-muted/50" onClick={() => state.select(lotKey(l))}>
+                                                <tr key={l.id.toString()} className="portal-action-row cursor-pointer border-t align-top" onClick={() => state.select(lotKey(l))}>
                                                     <td className={cn("py-2 pr-3", group !== "none" && "pl-6")}>
                                                         <span className="text-xs text-muted-foreground">№{l.id.toString()} </span>
-                                                        <button type="button" className="text-left text-brand hover:underline">{l.title}</button>
+                                                        <button type="button" className="text-left text-brand">{l.title}</button>
                                                     </td>
                                                     <td className="py-2 pr-3 text-xs text-muted-foreground">
                                                         {group !== "curator" && group !== "none" ? (

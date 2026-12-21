@@ -20,7 +20,7 @@ export const PurchaseCuratorFilter: FC<{ state: PurchaseV2State }> = ({ state })
                 <p className="text-xs font-medium text-muted-foreground">Проректоры</p>
                 <button
                     type="button"
-                    className="text-xs text-brand hover:underline"
+                    className="portal-action-row min-h-11 rounded-control px-3 text-xs font-medium text-brand"
                     onClick={() => showAllCurators(hiddenCurators.length > 0)}
                 >
                     {hiddenCurators.length > 0 ? "Выбрать всех" : "Снять всех"}
@@ -28,7 +28,7 @@ export const PurchaseCuratorFilter: FC<{ state: PurchaseV2State }> = ({ state })
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-2">
                 {statCurators.map(({ curator: c }) => (
-                    <label key={c.id} className="flex cursor-pointer items-center gap-2 text-sm">
+                    <label key={c.id} className="portal-action-row flex min-h-11 cursor-pointer items-center rounded-xl px-2 gap-2 text-sm">
                         <Checkbox checked={curatorShown(c.id)} onCheckedChange={() => toggleCurator(c.id)} />
                         <span>{c.name}</span>
                     </label>

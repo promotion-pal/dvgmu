@@ -242,7 +242,7 @@ export const TermChip: FC<{ label?: string; due?: Timestamp }> = ({ label, due }
 };
 
 const rowClass = (active: boolean) =>
-    cn("flex w-full min-w-0 gap-2 rounded-lg border p-3 text-left transition-colors hover:bg-muted/50", active && "border-brand bg-muted/50");
+    cn("flex w-full min-w-0 gap-2 rounded-xl border p-3 text-left transition-colors", active ? "border-brand bg-muted ring-1 ring-brand" : "portal-action-card");
 
 const RequestRow: FC<{ state: PurchaseV3State; r: PurchaseRequest; picked?: boolean; onPick?: (on: boolean) => void }> = ({ state, r, picked, onPick }) => (
     <div
@@ -307,7 +307,7 @@ const LotCard: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l }) =
     <button
         type="button"
         onClick={() => state.select(lotKey(l))}
-        className={cn("flex min-h-40 w-full flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-colors hover:border-brand hover:bg-muted/50", state.selected === lotKey(l) && "border-brand ring-1 ring-brand")}
+        className={cn("flex min-h-40 w-full flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-colors", state.selected === lotKey(l) ? "border-brand bg-muted ring-1 ring-brand" : "portal-action-card")}
     >
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-1"><LayersIcon className="size-3.5" /> Закупка №{l.id.toString()}</span>
@@ -653,7 +653,7 @@ export const RequestDetail: FC<{ state: PurchaseV3State; r: PurchaseRequest; onE
                     <p className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">💬 {r.lastComment}</p>
                 )}
                 {lot && (
-                    <button type="button" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2 text-left text-sm hover:bg-muted/50" onClick={() => state.select(lotKey(lot))}>
+                    <button type="button" className="portal-action-card flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl border p-2 text-left text-sm" onClick={() => state.select(lotKey(lot))}>
                         <span>
                             В закупке №{lot.id.toString()} «{lot.title}»
                         </span>
@@ -661,7 +661,7 @@ export const RequestDetail: FC<{ state: PurchaseV3State; r: PurchaseRequest; onE
                     </button>
                 )}
                 {r.mergedIntoId > 0n && (
-                    <button type="button" className="text-left text-sm text-brand underline" onClick={() => state.select(`r${r.mergedIntoId}`)}>
+                    <button type="button" className="portal-action-row min-h-11 rounded-xl px-2 text-left text-sm text-brand" onClick={() => state.select(`r${r.mergedIntoId}`)}>
                         Объединена в заявку №{r.mergedIntoId.toString()}
                     </button>
                 )}

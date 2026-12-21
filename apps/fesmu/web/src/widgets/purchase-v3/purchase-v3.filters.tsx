@@ -142,11 +142,11 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
                         <option value={`l${PurchaseLotStatus.RESERVED}`}>Резервная закупка</option>
                     </optgroup>
                 </select>
-                <label className="flex cursor-pointer items-center gap-1.5 text-sm">
+                <label className="portal-action-row flex min-h-11 cursor-pointer items-center rounded-xl px-2 gap-1.5 text-sm">
                     <Checkbox checked={f.overdueOnly} onCheckedChange={(v) => set({ overdueOnly: Boolean(v) })} /> Только просроченные
                 </label>
                 {state.lots.some((l) => l.reviewNote) && (
-                    <label className="flex cursor-pointer items-center gap-1.5 text-sm">
+                    <label className="portal-action-row flex min-h-11 cursor-pointer items-center rounded-xl px-2 gap-1.5 text-sm">
                         <Checkbox checked={f.reviewOnly} onCheckedChange={(v) => set({ reviewOnly: Boolean(v) })} /> Требуют проверки (
                         {state.lots.filter((l) => l.reviewNote).length})
                     </label>

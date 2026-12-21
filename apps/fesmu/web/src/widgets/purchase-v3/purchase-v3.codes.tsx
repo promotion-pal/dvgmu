@@ -155,7 +155,7 @@ export const CodeTree: FC<{ state: PurchaseV3State; lots: PurchaseLot[]; mode: C
                 const opened = open.includes(section.key);
                 return (
                     <div key={section.key} className="rounded-lg border">
-                        <button type="button" aria-expanded={opened} onClick={() => toggle(section.key)} className="flex min-h-11 w-full flex-wrap items-center gap-2 px-3 py-2 text-left text-sm font-medium hover:bg-muted/50">
+                        <button type="button" aria-expanded={opened} onClick={() => toggle(section.key)} className="portal-action-row flex min-h-11 w-full flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium">
                             <ChevronRightIcon className={cn("size-4 shrink-0 transition-transform", opened && "rotate-90")} />
                             <span className="font-mono">{section.key}</span>
                             <span className="min-w-0 wrap-anywhere">{section.name}</span>
@@ -176,9 +176,9 @@ export const CodeTree: FC<{ state: PurchaseV3State; lots: PurchaseLot[]; mode: C
                                             type="button"
                                             onClick={() => state.select(lotKey(lot))}
                                             className={cn(
-                                                "grid w-full gap-x-3 gap-y-1 border-t px-3 py-2 pl-9 text-left text-sm first:border-t-0 hover:bg-muted/50",
+                                                "grid w-full gap-x-3 gap-y-1 border-t px-3 py-2 pl-9 text-left text-sm first:border-t-0",
                                                 wide ? "@min-[60rem]/page:grid-cols-[9rem_minmax(0,1fr)_12rem_10rem_auto]" : "grid-cols-1",
-                                                state.selected === lotKey(lot) && "bg-muted/60",
+                                                state.selected === lotKey(lot) ? "bg-muted ring-1 ring-inset ring-brand" : "portal-action-row",
                                             )}
                                         >
                                             <span className="font-mono text-xs text-muted-foreground">

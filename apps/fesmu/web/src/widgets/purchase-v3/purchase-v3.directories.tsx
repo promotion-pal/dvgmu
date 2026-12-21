@@ -28,7 +28,7 @@ const CuratorRow: FC<{ state: PurchaseV3State; c?: PurchaseCurator; onDone?: () 
         if (ok) onDone?.();
     };
     return (
-        <div className="grid grid-cols-1 items-end gap-3 rounded-xl border p-3 @min-[45rem]/page:grid-cols-2 @min-[66rem]/page:grid-cols-[1.5fr_7rem_1fr_1.2fr_auto]">
+        <div className="portal-action-card grid grid-cols-1 items-end gap-3 rounded-xl border p-3 @min-[45rem]/page:grid-cols-2 @min-[66rem]/page:grid-cols-[1.5fr_7rem_1fr_1.2fr_auto]">
             <Field label="Направление">
                 <input className={FIELD_CLASS} placeholder="Проректор по цифровой трансформации" value={title} onChange={(e) => setTitle(e.target.value)} />
             </Field>
@@ -68,7 +68,7 @@ const CategoryRow: FC<{ state: PurchaseV3State; c?: PurchaseCategory; onDone?: (
     const [prefix, setPrefix] = useState(c?.okpd2Prefix ?? "");
     const [department, setDepartment] = useState<number>(c?.implementingDepartment ?? 0);
     return (
-        <div className="grid grid-cols-1 items-end gap-3 @min-[45rem]/page:grid-cols-[1fr_9rem_1.2fr_auto]">
+        <div className="portal-action-row grid grid-cols-1 items-end gap-3 rounded-xl p-2 @min-[45rem]/page:grid-cols-[1fr_9rem_1.2fr_auto]">
             <Field label="Категория">
                 <input className={FIELD_CLASS} placeholder="Компьютерная техника" value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
@@ -143,7 +143,7 @@ export const DirectoriesView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                 <CommonSearchInput value={search} onChange={setSearch} placeholder="Найти отдел" />
                 <div className="flex max-h-[420px] flex-col gap-1 overflow-y-auto">
                     {departments.map((d) => (
-                        <div key={d.department} className="grid items-center gap-2 text-sm sm:grid-cols-[1fr_280px]">
+                        <div key={d.department} className="portal-action-row grid items-center gap-2 rounded-xl p-2 text-sm sm:grid-cols-[minmax(0,1fr)_280px]">
                             <span>{d.name}</span>
                             <select
                                 className={FIELD_CLASS}

@@ -488,7 +488,7 @@ const FullEditPanel: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, 
                         if (await state.setLotStatus(l, status, comment.trim(), { planType, planYear: Number(planYear) || 0, assigneeUuid, implementingDepartment, curatorId: BigInt(curatorId || "0"), commissionComment, itemType })) setComment("");
                     }}>Установить статус</Button>
                 </div>
-                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <label className="portal-action-row flex min-h-11 cursor-pointer items-center rounded-xl px-2 gap-2 text-sm">
                     <Checkbox checked={status === PurchaseLotStatus.RESERVED} onCheckedChange={(checked) => {
                         if (checked) {
                             if (status !== PurchaseLotStatus.RESERVED) setStatusBeforeReserve(status);
@@ -541,8 +541,8 @@ const FullEditPanel: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, 
 
 /** A file input that looks like a button and names the chosen file. */
 const FilePicker: FC<{ file: File | null; onChange: (f: File | null) => void; label?: string }> = ({ file, onChange, label = "Выбрать файл" }) => (
-    <label className="flex min-w-0 flex-wrap cursor-pointer items-center gap-2 text-sm">
-        <span className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-control border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-muted">
+    <label className="portal-action-row flex min-w-0 flex-wrap cursor-pointer items-center gap-2 rounded-xl p-1 text-sm">
+        <span className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-control border border-input px-3 py-2 text-sm font-medium">
             <UploadIcon className="size-3.5" /> {label}
         </span>
         <span className="wrap-anywhere text-xs text-muted-foreground">{file ? `${file.name} · ${fileSize(file.size)}` : "файл не выбран"}</span>
@@ -574,7 +574,7 @@ const Quotations: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l }
                         </thead>
                         <tbody>
                             {l.quotations.map((q) => (
-                                <tr key={q.id.toString()} className="border-t">
+                                <tr key={q.id.toString()} className={cn("border-t", (editable || q.fileSize > 0n) && "portal-action-row")}>
                                     <td className="py-1.5 pr-2">
                                         {q.supplier}
                                         {q.supplierInn && <span className="text-xs text-muted-foreground"> · ИНН {q.supplierInn}</span>}
@@ -651,7 +651,7 @@ const Documents: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l })
     return (
         <Section title={`Документы (${l.documents.length})`}>
             {l.documents.map((d) => (
-                <div key={d.id.toString()} className="flex items-center gap-2 text-sm">
+                <div key={d.id.toString()} className="portal-action-row flex items-center gap-2 rounded-xl px-2 text-sm wrap-anywhere">
                     <PaperclipIcon className="size-4 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1">
                         <span className="text-muted-foreground">{DOCUMENT_LABEL[d.kind]}:</span> {d.fileName}{" "}
@@ -729,8 +729,8 @@ const Composition: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l 
             }
         >
             {inside.map((r) => (
-                <div key={r.id.toString()} className="flex items-center gap-2 text-sm">
-                    <button type="button" className="min-w-0 flex-1 text-left hover:underline" onClick={() => state.select(requestKey(r))}>
+                <div key={r.id.toString()} className="portal-action-row flex min-h-11 flex-wrap items-center gap-2 rounded-xl px-2 py-1 text-sm wrap-anywhere">
+                    <button type="button" className="min-w-0 flex-[1_1_10rem] text-left text-brand" onClick={() => state.select(requestKey(r))}>
                         №{r.id.toString()} {r.title} — {qty(r.quantity)} {r.unit} <span className="text-xs text-muted-foreground">({state.departmentName(r.department)}, {r.authorName})</span>
                     </button>
                     <RequestBadge r={r} />
@@ -745,7 +745,7 @@ const Composition: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l 
                 <div className="flex flex-col gap-1 rounded-lg bg-muted/50 p-2">
                     <p className="text-xs font-medium text-muted-foreground">Ждут объединения в вашем отделе — добавить в эту закупку:</p>
                     {queue.map((r) => (
-                        <div key={r.id.toString()} className="flex items-center gap-2 text-sm">
+                        <div key={r.id.toString()} className="portal-action-row flex min-h-11 flex-wrap items-center gap-2 rounded-xl px-2 py-1 text-sm wrap-anywhere">
                             <span className="min-w-0 flex-1">
                                 №{r.id.toString()} {r.title} — {qty(r.quantity)} {r.unit}
                             </span>
@@ -1021,7 +1021,7 @@ export const LotDetail: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ stat
                 />
                 {l.lastComment && <p className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">💬 {l.lastComment}</p>}
                 {l.status !== PurchaseLotStatus.RESERVED && <details className="text-sm">
-                    <summary className="cursor-pointer text-xs text-muted-foreground">Весь маршрут закупки</summary>
+                    <summary className="portal-action-row min-h-11 cursor-pointer rounded-xl px-2 py-3 text-xs text-muted-foreground">Весь маршрут закупки</summary>
                     <div className="mt-3">
                         <LotRoute status={l.status} />
                     </div>

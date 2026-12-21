@@ -173,7 +173,7 @@ export const ActivityView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                                         type="button"
                                         aria-expanded={opened}
                                         onClick={() => setOpen(opened ? "" : a.uuid)}
-                                        className={cn("grid w-full grid-cols-2 @min-[30rem]/page:grid-cols-4 items-center gap-3 px-3 py-2 text-left hover:bg-muted/50", COLUMNS, opened && "bg-muted/40")}
+                                        className={cn("portal-action-row grid w-full grid-cols-2 @min-[30rem]/page:grid-cols-4 items-center gap-3 px-3 py-2 text-left", COLUMNS, opened && "bg-muted/40")}
                                     >
                                         <span className="col-span-full flex min-w-0 items-start gap-2 @min-[64rem]/page:col-span-1">
                                             <ChevronRightIcon className={cn("mt-0.5 size-4 shrink-0 transition-transform", opened && "rotate-90")} />
