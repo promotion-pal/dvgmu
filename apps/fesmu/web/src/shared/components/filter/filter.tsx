@@ -1,31 +1,55 @@
-import type { FC, PropsWithChildren } from "react";
-import { SearchIcon, SlidersHorizontal } from "lucide-react";
+import { useId, useState, type FC, type PropsWithChildren, type ReactNode } from "react";
+import { ChevronDown, SearchIcon, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
 
 interface CommonFilterProps extends PropsWithChildren {
     count?: number;
     className?: string;
+    /** Search remains available when the other controls are collapsed. */
+    search?: ReactNode;
+    defaultExpanded?: boolean;
+    collapsedSummary?: string;
+    onReset?: () => void;
 }
 
-export const CommonFilter: FC<CommonFilterProps> = ({ count, children, className }) => {
+export const CommonFilter: FC<CommonFilterProps> = ({
+    count, search, children, className, defaultExpanded = true, collapsedSummary, onReset,
+}) => {
+    const [expanded, setExpanded] = useState(defaultExpanded);
+    const panelId = useId();
+    // Complex toolbars with their own search and reset stay visible as one unit.
+    const collapsible = Boolean(search && children);
+
     return (
-        <section className={cn("w-full min-w-0 max-w-full flex flex-wrap items-center gap-4 p-4 bg-muted rounded-2xl", className)}>
-            <div className="flex items-center gap-2.5 text-muted-foreground text-sm font-medium flex-wrap">
-                <SlidersHorizontal className="size-4 text-primary" />
-                <span>Фильтры</span>
-
-                {typeof count === "number" && (
-                    <span className="flex items-center justify-center px-2 py-1 text-xs font-medium text-primary-foreground bg-primary rounded-full">
-                        {count}
-                    </span>
-                )}
-            </div>
-
-            <div className="min-w-0 max-w-full flex-[1_1_28rem]">
-                <div className="flex min-w-0 items-end gap-3 flex-wrap *:min-w-0 *:max-w-full">
-                    {children}
+        <section aria-label="Поиск и фильтры" className={cn("portal-filters flex w-full min-w-0 flex-wrap items-end gap-3 rounded-2xl bg-muted p-4", className)}>
+            {collapsible && (
+                <Button type="button" variant="outline" aria-expanded={expanded} aria-controls={panelId}
+                    onClick={() => setExpanded(!expanded)}>
+                    <SlidersHorizontal className="text-brand" />
+                    Фильтры
+                    <ChevronDown className={cn("text-brand", expanded && "rotate-180")} />
+                </Button>
+            )}
+            {search && <div className="min-w-0 flex-[1_1_21rem] max-w-[30rem] [&>div]:w-full">{search}</div>}
+            {children && (
+                <div id={panelId} hidden={collapsible && !expanded} className="min-w-0 max-w-full">
+                    <div className="flex min-w-0 flex-wrap items-end gap-3 *:min-w-0 *:max-w-full">
+                        {children}
+                    </div>
                 </div>
-            </div>
+            )}
+            {!expanded && collapsedSummary && <span className="min-w-0 max-w-full self-center text-sm wrap-anywhere text-muted-foreground">{collapsedSummary}</span>}
+            {onReset && (
+                <Button type="button" variant="ghost" className="text-brand hover:bg-background" onClick={onReset}>
+                    Сбросить
+                </Button>
+            )}
+            {typeof count === "number" && (
+                <span role="status" className="ms-auto flex min-h-11 flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+                    Найдено <strong className="font-semibold text-foreground tabular-nums">{count}</strong>
+                </span>
+            )}
         </section>
     );
 };
@@ -42,18 +66,16 @@ export const CommonSearchInput: FC<CommonSearchInputProps> = ({
     onChange,
     placeholder = "Поиск...",
     className,
-}) => {
-    return (
-        <div className={cn("relative min-w-0 max-w-full", className)}>
-            <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-            <input
-                type="search"
-                aria-label={placeholder}
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                placeholder={placeholder}
-                className="min-h-11 w-72 max-w-full rounded-full border border-input bg-background py-2 ps-9 pe-3 text-base placeholder:text-muted-foreground"
-            />
-        </div>
-    );
-};
+}) => (
+    <div className={cn("relative w-[23rem] min-w-0 max-w-full", className)}>
+        <SearchIcon aria-hidden="true" className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <input
+            type="search"
+            aria-label={placeholder}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={placeholder}
+            className="min-h-11 w-full rounded-control border border-input bg-background py-2 ps-10 pe-4 text-base placeholder:text-muted-foreground"
+        />
+    </div>
+);

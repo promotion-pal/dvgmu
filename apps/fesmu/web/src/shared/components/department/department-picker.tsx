@@ -117,9 +117,9 @@ export const DepartmentFilter: FC<DepartmentFilterProps> = ({ value, onChange, w
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button id={id} type="button" title={label} variant="outline" className={cn("w-auto h-auto min-w-[min(12rem,100%)] max-w-[min(18rem,100%)] justify-between text-left font-normal", className)}>
+                <Button id={id} type="button" title={label} variant="outline" className={cn("w-auto h-auto rounded-md text-base min-w-[min(12rem,100%)] max-w-[min(18rem,100%)] justify-between text-left font-normal", className)}>
                     <span className="min-w-0 wrap-anywhere">{label}</span>
-                    <ChevronDownIcon className="size-4 shrink-0 opacity-50" />
+                    <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent align="start" aria-label="Выбор подразделения" className="w-96 max-w-[calc(100vw-2rem)]">

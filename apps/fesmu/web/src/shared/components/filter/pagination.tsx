@@ -37,10 +37,10 @@ export const CommonPagination: FC<CommonPaginationProps> = ({ page, pageCount, t
             </p>
 
             <div className="flex min-w-0 flex-wrap items-center gap-1">
-                <Button variant="outline" size="icon" className="size-8" disabled={page === 1} onClick={() => onPageChange(1)} aria-label="Первая страница">
+                <Button variant="outline" size="icon" disabled={page === 1} onClick={() => onPageChange(1)} aria-label="Первая страница">
                     <ChevronsLeftIcon className="size-4" />
                 </Button>
-                <Button variant="outline" size="icon" className="size-8" disabled={page === 1} onClick={() => onPageChange(page - 1)} aria-label="Предыдущая страница">
+                <Button variant="outline" size="icon" disabled={page === 1} onClick={() => onPageChange(page - 1)} aria-label="Предыдущая страница">
                     <ChevronLeftIcon className="size-4" />
                 </Button>
 
@@ -52,7 +52,7 @@ export const CommonPagination: FC<CommonPaginationProps> = ({ page, pageCount, t
                             key={item}
                             variant={item === page ? "default" : "outline"}
                             size="icon"
-                            className={cn("min-w-8 w-auto px-2 text-sm", item === page && "pointer-events-none")}
+                            className={cn("min-w-11 w-auto px-2 tabular-nums", item === page && "pointer-events-none")}
                             aria-current={item === page ? "page" : undefined}
                             onClick={() => onPageChange(item)}
                         >
@@ -61,10 +61,10 @@ export const CommonPagination: FC<CommonPaginationProps> = ({ page, pageCount, t
                     ),
                 )}
 
-                <Button variant="outline" size="icon" className="size-8" disabled={page === pageCount} onClick={() => onPageChange(page + 1)} aria-label="Следующая страница">
+                <Button variant="outline" size="icon" disabled={page === pageCount} onClick={() => onPageChange(page + 1)} aria-label="Следующая страница">
                     <ChevronRightIcon className="size-4" />
                 </Button>
-                <Button variant="outline" size="icon" className="size-8" disabled={page === pageCount} onClick={() => onPageChange(pageCount)} aria-label="Последняя страница">
+                <Button variant="outline" size="icon" disabled={page === pageCount} onClick={() => onPageChange(pageCount)} aria-label="Последняя страница">
                     <ChevronsRightIcon className="size-4" />
                 </Button>
             </div>

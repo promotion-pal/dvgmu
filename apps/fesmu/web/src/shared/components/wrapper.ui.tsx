@@ -1,6 +1,7 @@
 import { cn } from "@/shared/lib/utils";
 import type { ComponentProps, FC, PropsWithChildren, ReactNode} from "react";
 import type { CommonWrapperViewModeType, useCommonWrapperViewMode } from "./wrapper.fn";
+import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { CommonFilter } from "./filter";
 import { LayoutGrid, Table2 } from "lucide-react";
@@ -97,23 +98,18 @@ const CommonWrapperViewModeToggle: FC<CommonWrapperViewModeToggleProps> = ({ vie
   ];
 
   return (
-    <div className="inline-flex flex-wrap items-center gap-0.5 p-0.5 rounded-lg border border-border bg-muted/40">
+    <div role="group" aria-label="Вид списка" className="flex flex-wrap gap-2">
       {options.map(({ key, label, icon: Icon }) => (
-        <button
+        <Button
           key={key}
           type="button"
+          variant={viewMode === key ? "default" : "outline"}
           aria-pressed={viewMode === key}
           onClick={() => onChange(key)}
-          className={cn(
-            "icon-inline gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors",
-            viewMode === key
-              ? "bg-card text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground"
-          )}
         >
-          <Icon className="size-3.5" />
+          <Icon />
           {label}
-        </button>
+        </Button>
       ))}
     </div>
   );

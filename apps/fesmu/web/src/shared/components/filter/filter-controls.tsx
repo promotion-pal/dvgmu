@@ -82,7 +82,7 @@ export function SearchableFilterSelect({
         : emptyLabel ?? allLabel ?? "Выбрать";
     const renderOption = (text: string, next?: string) => {
         const selected = next === undefined ? values.length === 0 : values.includes(next);
-        return <Button data-option key={next ?? "__all__"} type="button" variant="ghost" size="sm" className="h-auto min-h-11 w-full justify-between py-1.5 text-left font-normal"
+        return <Button data-option key={next ?? "__all__"} type="button" variant="ghost" size="sm" className="h-auto min-h-11 w-full justify-between rounded-md py-1.5 text-left font-normal"
             aria-pressed={selected} onClick={() => {
                 setInvalid(false);
                 if (next === undefined) onChange([]);
@@ -111,7 +111,7 @@ export function SearchableFilterSelect({
         }}>
             <PopoverTrigger asChild>
                 <Button id={id} type="button" variant="outline" size={compact ? "sm" : "default"} disabled={disabled}
-                    className={cn("justify-between font-normal", compact ? "w-full min-w-0 text-xs" : "min-w-[min(100%,10rem)] max-w-[min(100%,16rem)]", triggerClassName)}
+                    className={cn("justify-between rounded-md font-normal text-base", compact ? "w-full min-w-0 text-xs" : "min-w-[min(100%,10rem)] max-w-[min(100%,16rem)]", triggerClassName)}
                     aria-label={`${label}: ${inputLabel}`} aria-invalid={invalid && !values[0] || undefined} aria-describedby={invalid && !values[0] && open ? errorId : undefined}>
                     <span className="min-w-0 text-start wrap-anywhere">{inputLabel}</span>
                     <ChevronsUpDownIcon className="text-muted-foreground" />
@@ -153,20 +153,16 @@ export function CommonFilterChips<T extends string | number>({ label, options, v
                 {options.map((option) => {
                     const active = value.includes(option.value);
                     return (
-                        <button
+                        <Button
                             key={option.value}
                             type="button"
                             aria-pressed={active}
+                            variant={active ? "default" : "outline"}
+                            className="px-3"
                             onClick={() => toggle(option.value)}
-                            className={cn(
-                                "min-h-11 rounded-full border px-3 py-1 text-sm font-medium transition-colors",
-                                active
-                                    ? "border-primary bg-primary text-primary-foreground"
-                                    : "border-border bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-                            )}
                         >
                             {option.label}
-                        </button>
+                        </Button>
                     );
                 })}
             </div>
