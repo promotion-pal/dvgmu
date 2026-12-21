@@ -118,7 +118,24 @@ func (s *HallStorage) LinkRoom(ctx context.Context, hallID int64, id, class stri
 
 // ClassIntervals exposes times only, never groups, notes or session titles.
 func (s *HallStorage) ClassIntervals(ctx context.Context, filter *service.HallBookingFetchRequest) ([]*service.ClassInterval, error) {
-	return classIntervals(s.db.WithContext(ctx), filter)
+	local, err := classIntervals(s.db.WithContext(ctx), filter)
+	if err != nil || s.schedule == nil {
+		return local, err
+	}
+	var halls []models.Hall
+	q := s.db.WithContext(ctx).Select("id,room_id").Where("room_id<>''")
+	if filter.HallId != 0 {
+		q = q.Where("id=?", filter.HallId)
+	}
+	if err = q.Find(&halls).Error; err != nil {
+		return nil, err
+	}
+	ids := map[string]int64{}
+	for _, h := range halls {
+		ids[h.RoomID] = h.ID
+	}
+	extra, err := s.published(ctx, ids, filter, false)
+	return append(local, extra...), err
 }
 func classIntervals(db *gorm.DB, filter *service.HallBookingFetchRequest) ([]*service.ClassInterval, error) {
 	q := db.Table("computer_class_sessions AS c").Select("c.id AS session_id, h.id AS hall_id,c.date,c.time_start,c.time_end").Joins("JOIN halls h ON h.class_room <> '' AND lower(trim(h.class_room))=lower(trim(c.room))")

@@ -184,6 +184,13 @@ func (s *HallStorage) checkSlot(tx *gorm.DB, h models.Hall, b *models.HallBookin
 			return err
 		}
 	}
+	if h.RoomID != "" {
+		published, err := s.published(tx.Statement.Context, map[string]int64{h.RoomID: h.ID}, filter, true)
+		if err != nil {
+			return err
+		}
+		classes = append(classes, published...)
+	}
 	if err := fillDays(tx, map[int64]*pb.HallAvailability{h.ID: a}, filter, classes); err != nil {
 		return err
 	}

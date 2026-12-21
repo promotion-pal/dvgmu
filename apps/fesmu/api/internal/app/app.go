@@ -80,6 +80,7 @@ func New(
 	scheduleCollectHandler := grpc.ScheduleCollectNewController(scheduleCollectService)
 
 	hallStorage := storage.HallStorageNew(db)
+	hallStorage.ConfigureSchedule(cfg.Packages.Schedula, cfg.Packages.RoomCalendarToken)
 	hallStorage.ConfigureRooms(cfg.Packages.Facilities, cfg.Packages.FacilitiesToken)
 	hallService := service.NewHallService(log, hallStorage, hallStorage)
 	hallHandler := grpc.HallNewController(hallService)
@@ -351,6 +352,7 @@ func New(
 		campus.New(db, cfg.Packages.MDM, authInterceptor),
 		deanery.New(log, cfg.Packages.MDM, cfg.Deanery.Demo),
 		facilities.New(cfg.Packages.Facilities, cfg.Packages.FacilitiesToken, authInterceptor),
+		hallStorage,
 		schedula.New(cfg.Packages.Schedula, cfg.Packages.SchedulaToken, authInterceptor),
 	)
 

@@ -124,6 +124,10 @@ func (s *departmentSchedule) assessSelectionWithReservations(event models.Event,
 					continue
 				}
 				space := max(*event.StartMinute-b.StartMinute-b.DurationMinutes, b.StartMinute-event.EndMinute())
+				if space < 0 && b.PriorityDepartment > 0 && b.PriorityDepartment == event.DepartmentID {
+					warnings = append(warnings, day+" · После публикации занятия бронь будет отменена")
+					continue
+				}
 				if space < minBreak {
 					opt.Blocker = day + " · Бронь " + label + " " + clock(b.StartMinute) + "–" + clock(b.StartMinute+b.DurationMinutes)
 					return event, opt

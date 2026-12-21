@@ -62,13 +62,13 @@ export const hallApi = {
             viewer === "staff" ? await client.hallBookingFetch({}) : await client.hallBookingPublicFetch({});
         const events = [
             ...response.list.map(fromBookingMessage),
-            ...response.classes.map(item => hallEventSchema.parse({
-                id: "class-" + item.sessionId,
+            ...response.classes.map((item, index) => hallEventSchema.parse({
+                id: item.sessionId ? "class-" + item.sessionId : "published-" + index,
                 hallId: String(item.hallId),
                 date: item.date,
                 timeStart: item.timeStart,
                 timeEnd: item.timeEnd,
-                title: "Занятие или тестирование",
+                title: item.sessionId ? "Занятие или тестирование" : "Учебное занятие",
             })),
         ];
         if (viewer === "public") {

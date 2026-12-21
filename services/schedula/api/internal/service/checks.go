@@ -98,6 +98,12 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, scope slot
 			if booking.RoomID != *event.RoomID || !intersects(start, end, booking.StartMinute, booking.StartMinute+booking.DurationMinutes) {
 				continue
 			}
+			if booking.PriorityDepartment > 0 && booking.PriorityDepartment == event.DepartmentID {
+				if scope.reportDisplacement {
+					add(scheduleenum.IssueType_ISSUE_TYPE_BOOKING, "При публикации занятия подтверждённая бронь вашей аудитории будет отменена.", nil)
+				}
+				continue
+			}
 			add(scheduleenum.IssueType_ISSUE_TYPE_BOOKING, "На это время есть бронь", &pb.EventReference{
 				Id: booking.ID, Title: booking.Title, Date: booking.Date.Format(time.DateOnly),
 				StartMinute: &booking.StartMinute, DurationMinutes: booking.DurationMinutes,

@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	rc "fesmu/contract/roomcalendar"
 	"time"
 
 	"gorm.io/gorm"
@@ -14,6 +15,8 @@ import (
 type Storage struct {
 	db        *gorm.DB
 	directory *roomDirectory
+	portal    *rc.Client
+	changed   []string
 }
 
 func New(db *gorm.DB) *Storage {
@@ -21,12 +24,23 @@ func New(db *gorm.DB) *Storage {
 }
 
 func (s *Storage) Write(ctx context.Context, fn func(*Storage) error) error {
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	var queued bool
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec("SELECT pg_advisory_xact_lock(731445253)").Error; err != nil {
 			return err
 		}
-		return fn(&Storage{db: tx, directory: s.directory})
+		unit := &Storage{db: tx, directory: s.directory, portal: s.portal}
+		if err := fn(unit); err != nil {
+			return err
+		}
+		var err error
+		queued, err = unit.guardPublication(ctx)
+		return err
 	})
+	if err == nil && queued {
+		s.DeliverHallCancellations(ctx)
+	}
+	return err
 }
 
 func (s *Storage) Event(ctx context.Context, id string) (models.Event, error) {
@@ -213,11 +227,19 @@ func (s *Storage) events(ctx context.Context) *gorm.DB {
 }
 
 func (s *Storage) InsertEvents(ctx context.Context, events []models.Event) error {
+	for _, e := range events {
+		if s.portal != nil && e.Status == scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED {
+			s.changed = append(s.changed, e.ID)
+		}
+	}
 	return s.db.WithContext(ctx).Omit("Subject", "Room", "Allocations").CreateInBatches(&events, 100).Error
 }
 
 func (s *Storage) UpdateEvent(ctx context.Context, event *models.Event) error {
 	db := s.db.WithContext(ctx)
+	if s.portal != nil && event.Status == scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED {
+		s.changed = append(s.changed, event.ID)
+	}
 	omit := []string{"Subject", "Room", "Allocations"}
 	if event.IsMakeup() {
 		omit = append(omit, "SubjectID")
@@ -237,6 +259,9 @@ func (s *Storage) UpdateEvent(ctx context.Context, event *models.Event) error {
 func (s *Storage) PublishEvents(ctx context.Context, events []models.Event) error {
 	byAttendance := make(map[int32][]string)
 	for _, e := range events {
+		if s.portal != nil {
+			s.changed = append(s.changed, e.ID)
+		}
 		byAttendance[e.ExpectedAttendance] = append(byAttendance[e.ExpectedAttendance], e.ID)
 	}
 	now := time.Now()

@@ -119,13 +119,14 @@ type TravelTime struct {
 }
 
 type Booking struct {
-	ID              string
-	RoomID          string
-	Date            time.Time
-	StartMinute     int32
-	DurationMinutes int32
-	Title           string
-	Cancelled       bool
+	PriorityDepartment int32 `gorm:"-" json:"-"`
+	ID                 string
+	RoomID             string
+	Date               time.Time
+	StartMinute        int32
+	DurationMinutes    int32
+	Title              string
+	Cancelled          bool
 }
 
 type EventRoom struct {

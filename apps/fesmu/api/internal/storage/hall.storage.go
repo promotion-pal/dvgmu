@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	rc "fesmu/contract/roomcalendar"
 	"time"
 
 	"dvgmu/api/internal/domain/models"
@@ -14,9 +15,10 @@ import (
 )
 
 type HallStorage struct {
-	member hallMember
-	rooms  roomLookup
-	db     *gorm.DB
+	schedule *rc.Client
+	member   hallMember
+	rooms    roomLookup
+	db       *gorm.DB
 }
 
 func HallStorageNew(db *gorm.DB) *HallStorage {

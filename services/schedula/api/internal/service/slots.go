@@ -14,6 +14,7 @@ import (
 )
 
 type slotScope struct {
+	reportDisplacement bool
 	includeDrafts      bool
 	move               bool
 	departmentMove     bool

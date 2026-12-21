@@ -5,6 +5,7 @@ import (
 	"dvgmu/api/internal/auth"
 	rooms "fesmu/contract/facilities/service"
 	api "fesmu/contract/facilities/service/serviceconnect"
+	rc "fesmu/contract/roomcalendar"
 	"fmt"
 	"io"
 	"log/slog"
@@ -334,6 +335,49 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 		}
 		if err := classes.ComputerClassSessionDelete(ctx, id); err != nil {
 			t.Fatal(err)
+		}
+	})
+	t.Run("PublishedSchedule", func(t *testing.T) {
+		mux := http.NewServeMux()
+		rc.Handle(mux, rc.Published, "test", func(_ context.Context, in rc.Request) ([]rc.Slot, error) {
+			if len(in.Rooms) != 1 || in.Rooms[0] != "lab" {
+				t.Error(in)
+			}
+			return []rc.Slot{{Date: "2099-09-01", Room: "lab", Start: 960, End: 1020}}, nil
+		})
+		server := httptest.NewServer(mux)
+		defer server.Close()
+		store.ConfigureSchedule(server.URL, "test")
+		defer store.ConfigureSchedule("", "")
+		if _, err := create("16:00", "16:01"); connect.CodeOf(err) != connect.CodeAlreadyExists {
+			t.Fatal("published lesson", err)
+		}
+		day := slots("2099-09-01").Days["2099-09-01"]
+		if len(day.Free) == 0 || day.Free[len(day.Free)-1].Start != "17:00" {
+			t.Fatal(day)
+		}
+		local := http.NewServeMux()
+		store.Mount(local)
+		host := httptest.NewServer(local)
+		defer host.Close()
+		c := rc.Client{URL: host.URL, Token: "test"}
+		rows, err := c.Call(ctx, rc.Bookings, rc.Request{Rooms: []string{"lab"}, Guard: true, From: "2099-09-01", To: "2099-09-01"})
+		if err != nil || len(rows) == 0 {
+			t.Fatal(rows, err)
+		}
+		id := response.Msg.HallBookingId
+		for range 2 {
+			if _, err = c.Call(ctx, rc.Cancel, rc.Request{IDs: []int64{id}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var cancelled models.HallBooking
+		if err = db.First(&cancelled, id).Error; err != nil || cancelled.Status != "CANCELLED" || cancelled.CancellationReason == "" {
+			t.Fatal(cancelled, err)
+		}
+		server.Close()
+		if _, err := create("17:00", "17:10"); connect.CodeOf(err) != connect.CodeUnavailable {
+			t.Fatal("unavailable schedule", err)
 		}
 	})
 	t.Run("Settings", func(t *testing.T) {
