@@ -29,7 +29,8 @@ const CommonPopover: FC<CommonPopoverProps> = ({ items }) => {
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="size-7 shrink-0"
+                    className="shrink-0 text-brand"
+                    aria-label="Действия"
                     onClick={(e) => e.stopPropagation()}
                 >
                     <MoreVerticalIcon className="size-4" />

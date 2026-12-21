@@ -19,6 +19,7 @@ interface PromFieldInputProps<T extends FieldValues> {
   /** Suggestions offered while typing (a <datalist>); any other value is allowed too. */
   suggestions?: string[];
   readOnly?: boolean;
+  required?: boolean;
 }
 
 export const PromFieldInput = <T extends FieldValues>({
@@ -30,9 +31,10 @@ export const PromFieldInput = <T extends FieldValues>({
   label,
   placeholder,
   type = "text",
-  className = "border rounded-lg p-2 w-full",
+  className = "min-h-11 w-full rounded-md border border-input bg-background p-2 text-base",
   suggestions,
   readOnly = false,
+  required,
 }: PromFieldInputProps<T>) => {
   const { register, error } = useFormField<T>({ name });
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -64,10 +66,10 @@ export const PromFieldInput = <T extends FieldValues>({
   };
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       {label && (
         <label htmlFor={name} className="font-medium">
-          {label}
+          {label}{required && " *"}
         </label>
       )}
       <div className="relative w-full flex gap-3">
@@ -76,6 +78,9 @@ export const PromFieldInput = <T extends FieldValues>({
           type={isPassword ? (passwordVisible ? "text" : "password") : type}
           {...register}
           readOnly={readOnly}
+          aria-required={required}
+          aria-invalid={!!error}
+          aria-describedby={error ? name + "-error" : undefined}
           onChange={handleChange}
           placeholder={placeholder}
           className={cn(className, isPassword && "pr-10")}
@@ -93,7 +98,7 @@ export const PromFieldInput = <T extends FieldValues>({
           <button
             type="button"
             onClick={() => setPasswordVisible(!passwordVisible)}
-            className="absolute inset-y-0 right-0 flex items-center justify-center w-10 text-gray-500 hover:text-gray-700"
+            className="absolute inset-y-0 right-0 flex items-center justify-center w-11 text-muted-foreground hover:text-brand"
             aria-label={passwordVisible ? "Скрыть пароль" : "Показать пароль"}
           >
             {passwordVisible ? (
@@ -107,7 +112,7 @@ export const PromFieldInput = <T extends FieldValues>({
         {info && <CommonInfo {...info} />}
       </div>
 
-      {error && <span className="text-red-500 text-sm">{error}</span>}
+      {error && <span id={name + "-error"} role="alert" className="text-sm text-destructive">{error}</span>}
     </div>
   );
 };
@@ -125,12 +130,12 @@ export const PromFieldTextArea = <T extends FieldValues>({
   label,
   placeholder,
   rows = 3,
-  className = "border rounded-lg p-2 w-full resize-y",
+  className = "min-h-11 w-full rounded-md border border-input bg-background p-2 text-base resize-y",
 }: PromFieldTextareaProps<T>) => {
   const { register, error } = useFormField<T>({ name });
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       {label && (
         <label htmlFor={name} className="font-medium">
           {label}
@@ -140,12 +145,14 @@ export const PromFieldTextArea = <T extends FieldValues>({
       <textarea
         id={name}
         rows={rows}
+        aria-invalid={!!error}
+        aria-describedby={error ? name + "-error" : undefined}
         {...register}
         placeholder={placeholder}
         className={className}
       />
 
-      {error && <span className="text-red-500 text-sm">{error}</span>}
+      {error && <span id={name + "-error"} role="alert" className="text-sm text-destructive">{error}</span>}
     </div>
   );
 };

@@ -15,15 +15,15 @@ interface CommonModalProps extends ComponentProps<typeof Dialog> {
   className?: string;
 }
 export const CommonModal: FC<CommonModalProps> = ({
-  title = "Are you absolutely sure?",
-  description = "This action cannot be undone. This will permanently delete your account and remove your data from our servers.",
+  title = "Сведения",
+  description,
   children,
   className,
   ...dialog
 }) => {
   return (
-    <Dialog {...dialog} >
-      <DialogContent className={className}>
+    <Dialog {...dialog}>
+      <DialogContent className={className} {...(!description && { "aria-describedby": undefined })}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}

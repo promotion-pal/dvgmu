@@ -7,6 +7,7 @@ import { LayoutGrid, Table2 } from "lucide-react";
 
 interface WrapperStudentProps {
   title: string;
+  heading?: "h1" | "h2";
   description?: string;
   children: React.ReactNode;
   action?: ReactNode;
@@ -17,6 +18,7 @@ interface WrapperStudentProps {
 }
 const CommonWrapper = ({
   title,
+  heading: Heading = "h1",
   action,
   filter,
   children,
@@ -24,19 +26,19 @@ const CommonWrapper = ({
   styleChildren,
 }: WrapperStudentProps) => {
   return (
-    <section className="w-full min-w-0 px-4 sm:px-6 py-4 relative">
+    <section className="portal-page w-full min-w-0 px-(--gutter) py-4 relative">
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap justify-between items-center gap-3 w-full">
           <div className="flex flex-col gap-2">
             <div className="flex gap-3 items-center">
-              <h2 className="h1">{title}</h2>
+              <Heading className={Heading === "h1" ? "h1" : "h2"}>{title}</Heading>
             </div>
             {description && (
               <p className="text-sm text-muted-foreground">{description}</p>
             )}
           </div>
 
-          {action && <div>{action}</div>}
+          {action && <div className="flex min-w-0 max-w-full flex-wrap gap-2">{action}</div>}
         </div>
 
         {filter?.render && (
@@ -95,11 +97,12 @@ const CommonWrapperViewModeToggle: FC<CommonWrapperViewModeToggleProps> = ({ vie
   ];
 
   return (
-    <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-border bg-muted/40">
+    <div className="inline-flex flex-wrap items-center gap-0.5 p-0.5 rounded-lg border border-border bg-muted/40">
       {options.map(({ key, label, icon: Icon }) => (
         <button
           key={key}
           type="button"
+          aria-pressed={viewMode === key}
           onClick={() => onChange(key)}
           className={cn(
             "icon-inline gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors",

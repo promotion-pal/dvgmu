@@ -9,8 +9,8 @@ interface CommonFilterProps extends PropsWithChildren {
 
 export const CommonFilter: FC<CommonFilterProps> = ({ count, children, className }) => {
     return (
-        <section className={cn("w-fit flex flex-col md:flex-row items-start md:items-center gap-4 p-3 bg-muted/30 border border-border rounded-2xl", className)}>
-            <div className="flex items-center gap-2.5 text-muted-foreground text-sm font-medium border-b md:border-b-0 md:border-r border-border pb-2 md:pb-0 md:pr-4 shrink-0">
+        <section className={cn("w-full min-w-0 max-w-full flex flex-wrap items-center gap-4 p-4 bg-muted rounded-2xl", className)}>
+            <div className="flex items-center gap-2.5 text-muted-foreground text-sm font-medium flex-wrap">
                 <SlidersHorizontal className="size-4 text-primary" />
                 <span>Фильтры</span>
 
@@ -21,8 +21,8 @@ export const CommonFilter: FC<CommonFilterProps> = ({ count, children, className
                 )}
             </div>
 
-            <div className="w-full flex flex-wrap items-center gap-4">
-                <div className="flex items-center gap-3 flex-wrap">
+            <div className="min-w-0 max-w-full flex-[1_1_28rem]">
+                <div className="flex min-w-0 items-end gap-3 flex-wrap *:min-w-0 *:max-w-full">
                     {children}
                 </div>
             </div>
@@ -44,13 +44,15 @@ export const CommonSearchInput: FC<CommonSearchInputProps> = ({
     className,
 }) => {
     return (
-        <div className={cn("relative", className)}>
+        <div className={cn("relative min-w-0 max-w-full", className)}>
             <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
             <input
+                type="search"
+                aria-label={placeholder}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder}
-                className="border rounded-lg pl-8 pr-3 py-2 w-72 bg-background text-sm"
+                className="min-h-11 w-72 max-w-full rounded-full border border-input bg-background py-2 ps-9 pe-3 text-base placeholder:text-muted-foreground"
             />
         </div>
     );

@@ -1,14 +1,8 @@
 import { FolderIcon } from "lucide-react";
 
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle
-} from "@/shared/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
 
-export function CommonEmpty() {
+export function CommonEmpty({ filtered = false }: { filtered?: boolean }) {
   return (
     <Empty>
       <EmptyHeader>
@@ -16,14 +10,12 @@ export function CommonEmpty() {
           <FolderIcon />
         </EmptyMedia>
 
-        <EmptyTitle>Ничего не найдено</EmptyTitle>
+        <EmptyTitle>{filtered ? "Ничего не найдено" : "Здесь пока пусто"}</EmptyTitle>
 
         <EmptyDescription>
-          Здесь пока пусто. Начните добавлять данные, чтобы заполнить этот
-          раздел.
+          {filtered ? "Измените запрос или сбросьте фильтры." : "В этом разделе пока нет записей."}
         </EmptyDescription>
       </EmptyHeader>
     </Empty>
   );
 }
-

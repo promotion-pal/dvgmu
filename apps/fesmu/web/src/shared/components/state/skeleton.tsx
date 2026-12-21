@@ -12,7 +12,7 @@ const CommonSkeleton = () => {
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
-        <Skeleton className="h-4 w-[250px]" />
+        <Skeleton className="h-4 w-[min(100%,15.625rem)]" />
         <div className="flex items-center justify-between">
           <Skeleton className="h-4 w-[100px]" />
           <Skeleton className="h-6 w-[60px] rounded-full" />

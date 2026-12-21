@@ -1,3 +1,4 @@
+import { handleOptionKeys } from "../filter/option-keys";
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
@@ -23,11 +24,11 @@ const DepartmentList: FC<{
         (o.label.toLowerCase().includes(q) || String(o.value).includes(q)));
 
     return (
-        <div className="flex flex-col gap-2">
+        <div className="flex min-h-0 flex-col gap-2" onKeyDown={handleOptionKeys}>
             <Input autoFocus aria-label="Поиск подразделения" placeholder="Найти подразделение" value={query} onChange={(e) => setQuery(e.target.value)} />
-            <div className="max-h-72 overflow-y-auto">
+            <div className="max-h-72 overflow-y-auto p-1">
                 {!query && top}
-                {options.length === 0 && <p className="px-2 py-3 text-sm text-muted-foreground">Ничего не найдено</p>}
+                {options.length === 0 && <p role="status" className="px-2 py-3 text-sm text-muted-foreground">Ничего не найдено</p>}
                 {options.map((o) => (
                     <OptionRow key={o.value} selected={isSelected(o.value)} onClick={() => onPick(o.value)}>
                         {o.label}
@@ -40,10 +41,10 @@ const DepartmentList: FC<{
 
 const OptionRow: FC<{ selected: boolean; onClick: () => void; children: ReactNode }> = ({ selected, onClick, children }) => (
     <button
-        type="button"
+        type="button" data-option aria-pressed={selected}
         onClick={onClick}
         className={cn(
-            "flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground",
+            "flex min-h-11 w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground",
             selected && "font-medium",
         )}
     >
@@ -78,11 +79,11 @@ export const DepartmentMultiPicker: FC<DepartmentMultiPickerProps> = ({ value, o
                     title={value.map(departmentOptionLabel).join("\n")}
                     className={cn("h-auto min-h-8 max-w-64 justify-between gap-1 px-2 py-1 text-left font-normal", className)}
                 >
-                    <span className={cn("line-clamp-2 whitespace-normal", value.length === 0 && "text-muted-foreground")}>{summary}</span>
+                    <span className={cn("wrap-anywhere whitespace-normal", value.length === 0 && "text-muted-foreground")}>{summary}</span>
                     <ChevronDownIcon className="size-3.5 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-96 max-w-[calc(100vw-2rem)]">
+            <PopoverContent align="start" aria-label="Выбор подразделения" className="w-96 max-w-[calc(100vw-2rem)]">
                 <DepartmentList isSelected={(d) => value.includes(d)} onPick={toggle} />
                 {value.length > 0 && (
                     <Button type="button" variant="ghost" size="sm" className="mt-2 w-full" onClick={() => onChange([])}>
@@ -116,12 +117,12 @@ export const DepartmentFilter: FC<DepartmentFilterProps> = ({ value, onChange, w
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button id={id} type="button" title={label} variant="outline" className={cn("w-auto min-w-48 max-w-72 justify-between font-normal", className)}>
-                    <span className="truncate">{label}</span>
+                <Button id={id} type="button" title={label} variant="outline" className={cn("w-auto h-auto min-w-[min(12rem,100%)] max-w-[min(18rem,100%)] justify-between text-left font-normal", className)}>
+                    <span className="min-w-0 wrap-anywhere">{label}</span>
                     <ChevronDownIcon className="size-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-96 max-w-[calc(100vw-2rem)]">
+            <PopoverContent align="start" aria-label="Выбор подразделения" className="w-96 max-w-[calc(100vw-2rem)]">
                 <DepartmentList
                     filter={withAll}
                     isSelected={(d) => value === d}
