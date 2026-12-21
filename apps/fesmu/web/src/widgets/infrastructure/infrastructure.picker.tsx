@@ -1,5 +1,6 @@
 import type { Infrastructure } from "@fesmu/contract/fesmu/entity/v1/infrastructure.entity_pb";
 import { cn } from "@/shared/lib/utils";
+import { handleOptionKeys } from "@/shared/components/filter/option-keys";
 import { Input } from "@/shared/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react";
@@ -47,22 +48,22 @@ const InfrastructurePicker: FC<InfrastructurePickerProps> = ({
                 <button
                     type="button"
                     className={cn(
-                        "flex h-9 min-w-60 items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-sm",
+                        "flex min-h-11 min-w-[min(100%,15rem)] max-w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-sm",
                         className,
                     )}
                 >
-                    <span className={cn("truncate", !selected && "text-muted-foreground")}>
+                    <span className={cn("min-w-0 text-left wrap-anywhere", !selected && "text-muted-foreground")}>
                         {selected ? `${selected.title}${selected.floor ? ` · ${selected.floor} эт.` : ""}` : allLabel}
                     </span>
                     <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
                 </button>
             </PopoverTrigger>
 
-            <PopoverContent align="start" className="w-72 gap-2 p-2">
+            <PopoverContent onKeyDown={handleOptionKeys} aria-label="Выбор помещения" align="start" className="w-72 gap-2 p-2">
                 <div className="relative">
                     <SearchIcon className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
-                        autoFocus
+                        autoFocus aria-label="Поиск помещения"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
                         placeholder="Номер или название"
@@ -70,12 +71,12 @@ const InfrastructurePicker: FC<InfrastructurePickerProps> = ({
                     />
                 </div>
 
-                <div className="max-h-80 overflow-y-auto">
-                    <PickerOption label={allLabel} active={value === undefined} onClick={() => choose(undefined)} />
+                <div className="max-h-80 overflow-y-auto p-1">
+                    {!search && <PickerOption label={allLabel} active={value === undefined} onClick={() => choose(undefined)} />}
 
                     {groups.map((group) => (
                         <div key={group.floor}>
-                            <p className="sticky top-0 bg-popover px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground">
+                            <p className="bg-popover px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground">
                                 {floorLabel(group.floor)}
                             </p>
                             {group.items.map((item) => (
@@ -105,14 +106,14 @@ interface PickerOptionProps {
 }
 const PickerOption: FC<PickerOptionProps> = ({ label, active, onClick }) => (
     <button
-        type="button"
+        type="button" data-option aria-pressed={active}
         onClick={onClick}
         className={cn(
-            "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground",
+            "flex min-h-11 w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground",
             active && "font-medium",
         )}
     >
-        <span className="truncate">{label}</span>
+        <span className="min-w-0 text-left wrap-anywhere">{label}</span>
         {active && <CheckIcon className="size-4 shrink-0" />}
     </button>
 );

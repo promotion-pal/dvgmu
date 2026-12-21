@@ -44,7 +44,7 @@ const EmployeeList: FC<EmployeeListProps> = ({ list, employeeModal, activeMenu, 
                             <h2 className="mb-3 text-lg font-semibold">
                                 {EMPLOYEE_DEPARTMENT_LABEL[Number(department) as UserEmployeeDepartment]} <span className="text-muted-foreground">({rows.length})</span>
                             </h2>
-                            <div className="grid gap-4 md:grid-cols-3">
+                            <div className="portal-kpis">
                                 {rows.map((row) => (
                                     <EmployeeListItem row={row} key={memberKey(row.employee?.id, row.user)} activeMenu={activeMenu} />
                                 ))}

@@ -132,7 +132,7 @@ export function RoomDirectory() {
     const siteById = new Map(sites.map(site => [site.id, site]));
     const teachingRooms = rows?.filter(record => record.room?.purpose === RoomPurpose.TEACHING) ?? [];
     const known = teachingRooms.filter(record => record.room?.capacity !== undefined);
-    return <main className="mx-auto grid w-full max-w-5xl gap-5 p-4 sm:p-6">
+    return <section className="portal-page grid w-full grid-cols-1 gap-5 px-(--gutter) py-4">
         <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-semibold">Реестр помещений</h1>
             {canAssignDepartment && <div className="flex flex-wrap gap-2">
                 <Button variant="outline" disabled={!roomTypes} onClick={() => setImporting(true)}>Загрузить из Excel</Button>
@@ -143,7 +143,7 @@ export function RoomDirectory() {
                 </>}
             </div>}
         </header>
-        <div className="flex flex-wrap gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-end gap-3 rounded-2xl bg-muted p-4 [&_button]:max-w-full [&_button]:bg-background">
             <CommonFilterMultiSelect label="Назначение" values={purposes} onChange={setPurposes} options={purposeOptions} allLabel="Все назначения" />
             <CommonFilterMultiSelect label="Тип помещения" values={typeCodes} onChange={setTypeCodes} allLabel="Все типы" disabled={!roomTypes}
                 options={[{ value: "", label: "Без типа" }, ...(roomTypes?.map(type => ({ value: type.code, label: type.name })) ?? [])]} />
@@ -189,5 +189,5 @@ export function RoomDirectory() {
         {editingEquipment && <EquipmentForm names={equipmentNames} loadError={equipmentError} onRetry={refreshEquipment}
             onClose={() => setEditingEquipment(false)} onSaved={() => { setEditingEquipment(false); refreshEquipment(); }}
             onDeleted={name => { setEquipmentNames(names => names?.filter(item => item !== name)); refreshEquipment(); }} />}
-    </main>;
+    </section>;
 }

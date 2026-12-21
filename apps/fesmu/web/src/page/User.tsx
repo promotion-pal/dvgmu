@@ -37,22 +37,22 @@ export default function UserPage() {
     return (
         <div className="flex flex-col gap-2">
             <nav aria-label="Разделы управления пользователями" className="flex flex-wrap gap-2 px-4 pt-4 sm:px-6">
-                <Button variant={section === "directory" ? "default" : "outline"} onClick={() => setSection("directory")}>
+                <Button aria-pressed={section === "directory"} variant={section === "directory" ? "default" : "outline"} onClick={() => setSection("directory")}>
                     Пользователи
                 </Button>
-                <Button variant={section === "roles" ? "default" : "outline"} onClick={() => setSection("roles")}>
+                <Button aria-pressed={section === "roles"} variant={section === "roles" ? "default" : "outline"} onClick={() => setSection("roles")}>
                     Роли и группы прав
                 </Button>
-                <Button variant={section === "permissions" ? "default" : "outline"} onClick={() => setSection("permissions")}>
+                <Button aria-pressed={section === "permissions"} variant={section === "permissions" ? "default" : "outline"} onClick={() => setSection("permissions")}>
                     Права по функциям
                 </Button>
                 {ENV.LOCAL_TASKS && (
-                    <Button variant={section === "tasks" ? "default" : "outline"} onClick={() => setSection("tasks")}>
+                    <Button aria-pressed={section === "tasks"} variant={section === "tasks" ? "default" : "outline"} onClick={() => setSection("tasks")}>
                         Права на заявки
                     </Button>
                 )}
                 {canManagePayroll && (
-                    <Button variant={section === "salaria" ? "default" : "outline"} onClick={() => setSection("salaria")}>
+                    <Button aria-pressed={section === "salaria"} variant={section === "salaria" ? "default" : "outline"} onClick={() => setSection("salaria")}>
                         Права Salaria
                     </Button>
                 )}
@@ -117,40 +117,39 @@ function UserDirectory() {
             title="Пользователи"
             description="Список пользователей (MDM)"
             action={
-                <div className="flex items-center gap-4">
+                <div className="flex max-w-full flex-wrap items-center gap-2">
                     <UserImportButton />
                     {selectedIds.size > 0 && (
-                        <span
-                            className="icon-inline gap-1 cursor-pointer text-destructive text-xs"
+                        <Button variant="outline"
+                            className="gap-1 text-destructive"
                             onClick={removeSelected}
-                            title={`Удалить выбранных (${selectedIds.size})`}
+                            aria-label={`Удалить выбранных (${selectedIds.size})`}
                         >
                             <Trash2Icon className="size-4" />
                             {selectedIds.size}
-                        </span>
+                        </Button>
                     )}
-                    <span
-                        className="icon-inline cursor-pointer"
+                    <Button variant="outline"
+                        size="icon"
                         onClick={() => (allSelected ? clearSelected() : selectAll(filteredList.map((item) => item.id)))}
-                        title={allSelected ? "Снять выделение" : `Выбрать всех (${filteredList.length})`}
+                        aria-label={allSelected ? "Снять выделение" : `Выбрать всех (${filteredList.length})`}
                     >
                         <SquareCheckBigIcon className="size-4" />
-                    </span>
-                    <span
-                        className="icon-inline cursor-pointer"
+                    </Button>
+                    <Button variant="outline"
+                        size="icon"
                         onClick={handleExport}
-                        title={
+                        aria-label={
                             selectedIds.size > 0
                                 ? `Экспорт выбранных (${selectedIds.size}) в Word`
                                 : "Экспорт всех в Word"
                         }
                     >
                         <FileDownIcon className="size-4" />
-                    </span>
-                    <PlusIcon
-                        className="size-4 cursor-pointer"
-                        onClick={() => userModal.openModal("create")}
-                    />
+                    </Button>
+                    <Button onClick={() => userModal.openModal("create")}>
+                        <PlusIcon />Добавить пользователя
+                    </Button>
                 </div>
             }
             filter={{
@@ -175,7 +174,8 @@ function UserDirectory() {
                     toggleSelected={toggleSelected}
                     isLoading={loading}
                     isError={!!error}
-                    isEmpty={empty}
+                    filtered={!!search.trim()}
+                    isEmpty={empty || !filteredList.length}
                 />
 
                 <CommonPagination {...paginationProps} />

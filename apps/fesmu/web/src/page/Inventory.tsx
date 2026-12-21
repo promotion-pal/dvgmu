@@ -2,6 +2,7 @@ import { CommonWrapper } from "@/shared/components/wrapper";
 import { CommonSearchInput } from "@/shared/components/filter";
 import { InventoryList, useInventory } from "@/widgets/inventory";
 import { InfrastructurePicker, useInfrastructure } from "@/widgets/infrastructure";
+import { Button } from "@/shared/ui/button";
 import { PlusIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -43,16 +44,13 @@ export default function InventoryPage() {
             title="Инвентарь"
             description="Список объектов инвентаря"
             action={
-                <PlusIcon
-                    className="size-4 cursor-pointer"
-                    onClick={() => inventoryModal.openModal("create")}
-                />
+                <Button onClick={() => inventoryModal.openModal("create")}><PlusIcon />Добавить объект</Button>
             }
             filter={{
                 render: {
                     count: filteredList.length,
                     children: (
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
                             <CommonSearchInput
                                 value={search}
                                 onChange={setSearch}

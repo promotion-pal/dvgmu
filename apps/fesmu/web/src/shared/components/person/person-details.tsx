@@ -17,17 +17,18 @@ interface PersonDetailsProps {
 const PersonDetails: FC<PersonDetailsProps> = ({ badges, rows }) => {
     return (
         <div className="flex flex-col gap-3">
-            {badges && <div className="flex items-center gap-2">{badges}</div>}
+            {badges && <div className="flex flex-wrap items-center gap-2">{badges}</div>}
 
-            <div className="flex flex-col divide-y divide-border rounded-lg border border-border">
-                {rows.map((row) => (
-                    <div key={row.label} className="flex items-center gap-3 px-3 py-2.5 text-sm">
-                        <span className="text-muted-foreground shrink-0">{row.icon}</span>
-                        <span className="text-muted-foreground min-w-32 shrink-0">{row.label}</span>
-                        <span className="font-medium text-slate-800 break-all">{row.value}</span>
+            <dl className="divide-y rounded-xl border">
+                {rows.map(({ icon, label, value }) => (
+                    <div key={label} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-sm">
+                        <dt className="flex min-w-0 basis-36 items-center gap-2 text-muted-foreground">
+                            <span aria-hidden className="shrink-0">{icon}</span>{label}
+                        </dt>
+                        <dd className="min-w-0 flex-[1_1_10rem] font-medium wrap-anywhere">{value}</dd>
                     </div>
                 ))}
-            </div>
+            </dl>
         </div>
     );
 };

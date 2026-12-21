@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { CommonWrapper } from "@/shared/components/wrapper";
 import { CommonPagination, CommonSearchInput, usePagination } from "@/shared/components/filter";
 import { EmployeeList, exportEmployeesToWord, useEmployee } from "@/widgets/employee";
@@ -38,19 +39,18 @@ export default function EmployeePage() {
             title="Сотрудники"
             description="Список сотрудников (MDM)"
             action={
-                <div className="flex items-center gap-4">
+                <div className="flex max-w-full flex-wrap items-center gap-2">
                     <UserImportButton />
-                    <span
-                        className="icon-inline cursor-pointer"
+                    <Button variant="outline"
+                        size="icon"
                         onClick={() => exportEmployeesToWord(filteredList)}
-                        title="Экспорт в Word"
+                        aria-label="Экспорт в Word"
                     >
                         <FileDownIcon className="size-4" />
-                    </span>
-                    <PlusIcon
-                        className="size-4 cursor-pointer"
-                        onClick={() => employeeModal.openModal("create")}
-                    />
+                    </Button>
+                    <Button onClick={() => employeeModal.openModal("create")}>
+                        <PlusIcon />Добавить сотрудника
+                    </Button>
                 </div>
             }
             filter={{
@@ -76,7 +76,8 @@ export default function EmployeePage() {
                     activeMenu={activeMenu}
                     isLoading={loading}
                     isError={!!error}
-                    isEmpty={empty}
+                    filtered={!!search.trim() || departmentFilter !== "all"}
+                    isEmpty={empty || !filteredList.length}
                 />
 
                 <CommonPagination {...paginationProps} />

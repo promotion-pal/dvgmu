@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { PromFieldSelect } from "@/features/lib/form";
 import { UserFieldSelect } from "@/widgets/user";
 import type { FC } from "react";
@@ -47,12 +48,9 @@ const EmployeeForm: FC<EmployeeFormProps> = ({ form, handleSubmit }) => {
                     options={buildEnumOptions(EMPLOYEE_STATUS_LABEL, UserEmployeeStatus.USER_PRESENCE_STATUS_UNSPECIFIED)}
                 />
 
-                <button
-                    type="submit"
-                    className="ml-auto w-fit bg-primary text-primary-foreground py-2 px-6 rounded-lg hover:opacity-90 transition-opacity"
-                >
+                <Button type="submit" className="ms-auto">
                     Добавить сотрудника
-                </button>
+                </Button>
             </form>
         </FormProvider>
     );

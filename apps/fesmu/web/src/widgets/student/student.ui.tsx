@@ -29,7 +29,7 @@ const StudentList: FC<StudentListProps> = ({ list, studentModal, activeMenu, ...
     return (
         <>
             <CommonControlState {...state}>
-                <section className="grid md:grid-cols-3 gap-4">
+                <section className="portal-kpis">
                     {list.map((row) => (
                         <StudentListItem row={row} key={memberKey(row.student?.id, row.user)} activeMenu={activeMenu} />
                     ))}

@@ -29,7 +29,7 @@ const UserList: FC<UserListProps> = ({ list, userModal, activeMenu, selectedIds,
     return (
         <>
             <CommonControlState {...state}>
-                <section className="grid md:grid-cols-3 gap-4">
+                <section className="portal-kpis">
                     {list.map((item) => (
                         <UserListItem
                             item={item}

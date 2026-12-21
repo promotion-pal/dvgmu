@@ -39,9 +39,9 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
 
     return (
         <Card className="gap-2 p-3">
-            <div className="flex items-center gap-2">
-                <CommonSearchInput className="min-w-0 flex-1 [&_input]:w-full" value={state.search} onChange={state.setSearch} placeholder="Поиск: название, №, отдел, поставщик" />
-                <Button size="sm" variant="outline" className="shrink-0 sm:hidden" onClick={() => setOpen((o) => !o)}>
+            <div className="flex flex-wrap items-center gap-2">
+                <CommonSearchInput className="min-w-0 flex-[1_1_12rem] [&_input]:w-full" value={state.search} onChange={state.setSearch} placeholder="Поиск: название, №, отдел, поставщик" />
+                <Button size="sm" variant="outline" aria-expanded={open} className="sm:hidden" onClick={() => setOpen((o) => !o)}>
                     <FilterIcon className="size-4" /> Фильтры{state.activeFilters > 0 && ` (${state.activeFilters})`}
                 </Button>
                 {state.activeFilters > 0 && (
@@ -53,7 +53,7 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
             {state.view !== "summary" && (
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="text-muted-foreground">Вид закупок:</span>
-                    <div className="flex rounded-lg border p-0.5 text-xs" role="group" aria-label="Вид закупок">
+                    <div className="flex max-w-full flex-wrap rounded-xl bg-muted p-1 text-sm" role="group" aria-label="Вид закупок">
                         {(
                             [
                                 ["cards", "Карточками"],
@@ -64,6 +64,7 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
                         ).map(([key, label]) => (
                             <button
                                 key={key}
+                                aria-pressed={state.view === "lots" ? state.lotLayout === key : key === "cards"}
                                 type="button"
                                 onClick={() => {
                                     state.setLotLayout(key);
@@ -71,7 +72,7 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
                                     if (key === "okpd2" || key === "ktru") state.setView("lots");
                                 }}
                                 className={cn(
-                                    "rounded-md px-3 py-1",
+                                    "min-h-11 rounded-full px-3 py-1",
                                     (state.view === "lots" ? state.lotLayout === key : key === "cards")
                                         ? "bg-primary text-primary-foreground"
                                         : "text-muted-foreground hover:bg-muted",
