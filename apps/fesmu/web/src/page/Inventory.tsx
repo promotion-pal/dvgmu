@@ -1,4 +1,5 @@
 import { CommonWrapper } from "@/shared/components/wrapper";
+import { CommonServiceError } from "@/shared/components/state";
 import { CommonSearchInput } from "@/shared/components/filter";
 import { InventoryList, useInventory } from "@/widgets/inventory";
 import { InfrastructurePicker, useInfrastructure } from "@/widgets/infrastructure";
@@ -62,22 +63,27 @@ export default function InventoryPage() {
                         setSelectedLocationId(undefined);
                     } : undefined,
                     children: (
-                        <InfrastructurePicker
-                            list={infrastructureRes.list}
-                            value={selectedLocationId}
-                            onChange={setSelectedLocationId}
-                        />
+                        <div className="flex flex-col gap-1">
+                            <span className="text-sm font-medium text-muted-foreground">Помещение</span>
+                            <InfrastructurePicker
+                                list={infrastructureRes.list}
+                                value={selectedLocationId}
+                                onChange={setSelectedLocationId}
+                            />
+                        </div>
                     ),
                 },
             }}
         >
+            {infrastructureRes.error && <CommonServiceError hint="Не удалось загрузить помещения" onRetry={infrastructureRes.fetch} />}
             <InventoryList
                 list={filteredList}
                 locationLabelById={locationLabelById}
                 inventoryModal={inventoryModal}
                 isLoading={loading}
                 isError={!!error}
-                isEmpty={empty}
+                isEmpty={filteredList.length === 0}
+                filtered={!empty}
             />
         </CommonWrapper>
     )

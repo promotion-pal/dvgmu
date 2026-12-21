@@ -46,7 +46,7 @@ export function EquipmentForm({ names, loadError, onRetry, onClose, onSaved, onD
         <DialogContent aria-describedby={undefined}>
             <DialogHeader><DialogTitle>Справочник оборудования</DialogTitle></DialogHeader>
             {names?.length ? <ul className="max-h-48 space-y-1 overflow-auto text-sm">{names.map(name =>
-                <li key={name} className="flex items-center justify-between gap-2">
+                <li key={name} className="flex flex-wrap items-center justify-between gap-2">
                     <span className="min-w-0 wrap-anywhere">{name}</span>
                     <Button type="button" variant="ghost" size="sm" aria-label={`Удалить «${name}»`} disabled={busy || deleting !== undefined}
                         onClick={() => { setError(""); setDeleting(name); }}>Удалить</Button>

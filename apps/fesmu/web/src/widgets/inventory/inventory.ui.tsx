@@ -29,7 +29,7 @@ const InventoryList: FC<InventoryListProps> = ({ list, locationLabelById, invent
     return (
         <>
             <CommonControlState {...state}>
-                <section className="grid md:grid-cols-3 gap-4">
+                <section className="portal-kpis">
                     {list.map((item) => (
                         <InventoryListItem
                             item={item}
@@ -57,40 +57,38 @@ interface InventoryListItemProps {
 }
 const InventoryListItem: FC<InventoryListItemProps> = ({ item, locationLabel }) => {
     return (
-        <Card className="p-4 border border-slate-100 rounded-xl shadow-sm bg-white hover:border-slate-200 transition-colors">
-            <div className="flex flex-col gap-3">
-                <div className="flex justify-between items-start gap-4">
-                    <p className="icon-inline gap-2 font-semibold text-base text-slate-800 tracking-tight">
-                        <BoxIcon className="size-4 text-muted-foreground shrink-0" />
-                        {item.title || "Без названия"}
-                    </p>
+        <Card className="gap-3 p-4 wrap-anywhere">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="icon-inline min-w-0 gap-2 text-base font-semibold tracking-tight">
+                    <BoxIcon className="size-4 shrink-0 text-brand" />
+                    {item.title || "Без названия"}
+                </p>
 
-                    <Badge variant={INVENTORY_STATUS_BADGE_VARIANT[item.status]}>
-                        {INVENTORY_STATUS_LABEL[item.status]}
-                    </Badge>
-                </div>
+                <Badge variant={INVENTORY_STATUS_BADGE_VARIANT[item.status]}>
+                    {INVENTORY_STATUS_LABEL[item.status]}
+                </Badge>
+            </div>
 
-                {item.description && (
-                    <p className="text-sm text-slate-600 line-clamp-3">{item.description}</p>
-                )}
+            {item.description && (
+                <p className="text-sm text-muted-foreground">{item.description}</p>
+            )}
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
-                    {item.inventoryNumber && <span>Инв. №{item.inventoryNumber}</span>}
-                    {item.serialNumber && <span>С/н {item.serialNumber}</span>}
-                    <span>{INVENTORY_TYPE_LABEL[item.type]}</span>
-                </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                {item.inventoryNumber && <span>Инв. №{item.inventoryNumber}</span>}
+                {item.serialNumber && <span>С/н {item.serialNumber}</span>}
+                <span>{INVENTORY_TYPE_LABEL[item.type]}</span>
+            </div>
 
-                {locationLabel && (
-                    <p className="icon-inline gap-1.5 text-xs text-slate-400">
-                        <MapPinIcon className="size-3 shrink-0" />
-                        {locationLabel}
-                    </p>
-                )}
+            {locationLabel && (
+                <p className="icon-inline gap-1.5 text-sm text-muted-foreground">
+                    <MapPinIcon className="size-4 shrink-0" />
+                    {locationLabel}
+                </p>
+            )}
 
-                <div className="flex items-center justify-between gap-4 text-xs text-slate-400">
-                    <span>{formatMoney(item.purchasePrice)}</span>
-                    <span>{formatDate("date", item.purchaseDate)}</span>
-                </div>
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 tabular-nums text-muted-foreground">
+                <span>{formatMoney(item.purchasePrice)}</span>
+                <span>{formatDate("date", item.purchaseDate)}</span>
             </div>
         </Card>
     );

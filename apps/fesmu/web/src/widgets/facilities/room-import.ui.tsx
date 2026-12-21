@@ -214,7 +214,7 @@ export function RoomImport({ canEditRoom, roomTypes, onClose, onSaved }: {
     }
 
     return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
-        <DialogContent className="sm:max-w-5xl">
+        <DialogContent className="@container sm:max-w-5xl">
             <DialogHeader>
                 <DialogTitle>Загрузить аудитории из Excel</DialogTitle>
                 <DialogDescription>Выберите книгу «ЭКРАН», сопоставьте корпуса и отметьте проверенные помещения.</DialogDescription>
@@ -248,7 +248,7 @@ export function RoomImport({ canEditRoom, roomTypes, onClose, onSaved }: {
                                 setEditing("");
                             }} />
                         </Field>}
-                        {locationEditor && locationKey(locationEditor) === key && <form className="grid gap-2 rounded-md border p-3 sm:grid-cols-2"
+                        {locationEditor && locationKey(locationEditor) === key && <form className="grid gap-2 rounded-md border p-3 @min-[45rem]:grid-cols-2"
                             onSubmit={event => { event.preventDefault(); void saveLocation(event.currentTarget, source); }}>
                             <Field title={source.clinical ? "Название клинической базы" : "Название корпуса"}><Input name="name" required defaultValue={source.site} /></Field>
                             <Field title="Полный адрес"><Input name="address" required defaultValue={source.address} /></Field>
@@ -291,7 +291,7 @@ export function RoomImport({ canEditRoom, roomTypes, onClose, onSaved }: {
                                 {editing === row.id ? "Свернуть" : "Настроить"}
                             </Button>
                         </div>
-                        {editing === row.id && <div className="grid min-w-0 gap-3 rounded-md bg-muted/40 p-3 sm:grid-cols-2">
+                        {editing === row.id && <div className="grid min-w-0 gap-3 rounded-md bg-muted/40 p-3 @min-[45rem]:grid-cols-2">
                             <CommonFilterSelect searchable disabled={busy} label="Карточка помещения" value={preview.roomId || undefined}
                                 options={[{ value: newRoomChoice, label: "Новая карточка" }, ...preview.onSite.map(({ room, archived }) =>
                                     ({ value: room!.id, label: roomTitle(room!.name, room!.roomNumber, site) + (archived ? " (архив)" : "") }))]}
@@ -320,7 +320,7 @@ export function RoomImport({ canEditRoom, roomTypes, onClose, onSaved }: {
                         </div>}
                     </li>;
                 })}</ul>
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-sm text-muted-foreground">Готово к записи {ready.length} из {records.length}</p>
                     <Button type="button" disabled={!pending.length} onClick={() => void saveRows()}>Сохранить выбранные ({pending.length})</Button>
                 </div>

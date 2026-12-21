@@ -45,7 +45,9 @@ export default function InfrastructurePage() {
     const itemsByKey = useMemo(() => indexInfrastructureRooms(infrastructureRes.list), [infrastructureRes.list]);
     const mapFilter = useMemo(() => filterInfrastructureMap(map.plan?.floors ?? [], itemsByKey, facilities, filter),
         [map.plan, itemsByKey, facilities, filter]);
-    const closeRoom = () => setView(current => ({ ...current, roomId: undefined, facilityId: undefined }));
+    const selectRoom = (id?: bigint, facilityId?: string) =>
+        setView(current => ({ ...current, roomId: id !== undefined ? Number(id) : undefined, facilityId }));
+    const closeRoom = () => selectRoom();
 
     const loadRooms = useEffectEvent(infrastructureRes.fetch);
     useEffect(() => {
@@ -70,7 +72,8 @@ export default function InfrastructurePage() {
             }
             filter={{
                 render: {
-                    count: view === "model" ? mapFilter.highlighted.size : filtered.length,
+                    count: infrastructureRes.loading || (view === "model" && map.loading)
+                        ? undefined : view === "model" ? mapFilter.highlighted.size : filtered.length,
                     collapsedSummary: [
                         filter.floors.length > 0 && `Этажи ${filter.floors.join(", ")}`,
                         LOCATION_OPTIONS.find((v) => v.value === String(filter.location))?.label,
@@ -112,12 +115,13 @@ export default function InfrastructurePage() {
                     activeMenu={activeMenu}
                     infrastructureModal={infrastructureModal}
                     list={filtered}
-                    isEmpty={infrastructureRes.empty}
+                    isEmpty={filtered.length === 0}
+                    filtered={!infrastructureRes.empty}
                     isLoading={infrastructureRes.loading}
                     isError={!!infrastructureRes.error}
                 />
             ) : (
-                <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+                <div className="grid grid-cols-1 gap-4 @min-[45rem]/page:grid-cols-[minmax(0,1fr)_18.75rem]">
                     <Suspense fallback={<div className="h-[70vh] min-h-105 animate-pulse rounded-xl bg-muted/40" />}>
                         <InfrastructureModel
                             itemsByKey={itemsByKey}
@@ -126,16 +130,31 @@ export default function InfrastructurePage() {
                             selectedId={selected?.id}
                             facilities={facilities}
                             selectedFacility={facility?.id}
-                            onSelect={(id, facilityId) => setView(current => ({ ...current, roomId: id !== undefined ? Number(id) : undefined, facilityId }))}
+                            onSelect={selectRoom}
                         />
                     </Suspense>
 
-                    <div className="grid min-w-0 content-start gap-3">
+                    <div className="grid min-w-0 grid-cols-1 content-start gap-3 wrap-anywhere">
+                        {mapFilter.roomOptions.length > 0 && (
+                            <CommonFilterSelect
+                                searchable
+                                label="Помещение на макете"
+                                allLabel="Выберите помещение"
+                                options={mapFilter.roomOptions}
+                                value={mapFilter.roomOptions.find(option => facility
+                                    ? option.facilityId === facility.id
+                                    : selected && option.roomId === selected.id)?.value}
+                                onChange={(value) => {
+                                    const option = mapFilter.roomOptions.find(room => room.value === value);
+                                    selectRoom(option?.roomId, option?.facilityId);
+                                }}
+                            />
+                        )}
                         {map.error && <CommonServiceError hint={map.error} onRetry={map.retry} />}
                         {map.loading && <p role="status" className="text-sm text-muted-foreground">Загрузка карточек…</p>}
                         {facility && <Card className="grid gap-3 p-4">
-                            <div className="flex items-center justify-between gap-2">
-                                <Link className="text-sm underline" to={`${ROUTE.FACILITIES}?room=${encodeURIComponent(facility.id)}`}>Открыть в реестре</Link>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <Link className="text-sm text-brand underline underline-offset-4" to={`${ROUTE.FACILITIES}?room=${encodeURIComponent(facility.id)}`}>Открыть в реестре</Link>
                                 <Button type="button" variant="ghost" size="icon" aria-label="Закрыть карточку" onClick={closeRoom}><XIcon /></Button>
                             </div>
                             <RoomDetails room={facility} site={map.data?.site} types={map.data?.types} />
@@ -196,7 +215,7 @@ const RoomPanel: FC<RoomPanelProps> = ({ room, onClose, onEdit }) => {
     if (!room) {
         return (
             <Card className="h-fit p-4 text-sm text-muted-foreground">
-                Нажмите на кабинет на макете, чтобы увидеть его карточку и инвентарь.
+                Выберите кабинет на макете или в списке, чтобы увидеть его карточку и инвентарь.
             </Card>
         );
     }
@@ -224,12 +243,13 @@ const RoomPanel: FC<RoomPanelProps> = ({ room, onClose, onEdit }) => {
 
             <div className="flex flex-col gap-1.5">
                 <p className="text-xs font-medium text-muted-foreground">Инвентарь · {items.length}</p>
-                {inventory.loading && <p className="text-xs text-muted-foreground">Загрузка…</p>}
-                {!inventory.loading && items.length === 0 && <p className="text-sm text-muted-foreground">Инвентаря нет</p>}
+                {inventory.error && <CommonServiceError hint="Не удалось загрузить инвентарь" onRetry={inventory.fetch} />}
+                {inventory.loading && <p role="status" className="text-xs text-muted-foreground">Загрузка…</p>}
+                {!inventory.error && !inventory.loading && items.length === 0 && <p className="text-sm text-muted-foreground">Инвентаря нет</p>}
                 {items.map((item) => (
-                    <div key={item.id.toString()} className="flex justify-between gap-2 text-sm">
-                        <span className="truncate">{item.title}</span>
-                        <span className="shrink-0 text-xs text-muted-foreground">{item.inventoryNumber}</span>
+                    <div key={item.id.toString()} className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-sm">
+                        <span>{item.title}</span>
+                        <span className="text-sm text-muted-foreground tabular-nums">{item.inventoryNumber}</span>
                     </div>
                 ))}
             </div>

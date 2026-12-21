@@ -5,6 +5,7 @@ import { matchesSearch, type InfrastructureFilter } from "./infrastructure.filte
 
 type PlanRoom = { number: string; name: string };
 type PlanFloor = { floor: number; rooms: PlanRoom[] };
+const roomOrder = new Intl.Collator("ru", { numeric: true });
 
 export function planRoomLabel(room: PlanRoom) {
     const label = room.number || room.name;
@@ -32,6 +33,7 @@ export function filterInfrastructureMap(
     const floorOptions = plan.map(({ floor }) => ({ value: floor, label: String(floor) }));
     const floors = filter.floors.filter(floor => floorOptions.some(option => option.value === floor));
     const highlighted = new Set<string>();
+    const roomOptions: { value: string; label: string; roomId?: bigint; facilityId?: string }[] = [];
     const query = filter.search.trim().toLowerCase();
 
     for (const { floor, rooms } of plan) {
@@ -45,9 +47,17 @@ export function filterInfrastructureMap(
             const itemMatches = item && (filter.location === undefined || item.location === filter.location) && matchesSearch(item, query);
             const facilityMatches = facility && filter.location === undefined &&
                 `${facility.roomNumber} ${facility.name} ${facility.description ?? ""}`.toLowerCase().includes(query);
-            if (itemMatches || facilityMatches) highlighted.add(key);
+            if ((!itemMatches && !facilityMatches) || highlighted.has(key)) continue;
+            highlighted.add(key);
+            roomOptions.push({
+                value: key,
+                label: `${floor} этаж · ${item?.title || [label, facility?.name].filter(Boolean).join(" · ")}`,
+                roomId: item?.id,
+                facilityId: facility?.id,
+            });
         }
     }
 
-    return { floorOptions, floors, highlighted };
+    roomOptions.sort((a, b) => roomOrder.compare(a.value, b.value));
+    return { floorOptions, floors, highlighted, roomOptions };
 }

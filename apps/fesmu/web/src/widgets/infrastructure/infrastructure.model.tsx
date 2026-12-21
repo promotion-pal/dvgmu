@@ -165,7 +165,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
                     const xs = room.polygon.map(([x]) => x), ys = room.polygon.map(([, y]) => y);
                     const tag = document.createElement("span");
                     tag.textContent = room.number;
-                    tag.className = "rounded bg-background/80 px-1 text-[10px] font-medium text-foreground";
+                    tag.className = "rounded bg-background px-1 text-sm font-medium text-foreground";
                     const object = new CSS2DObject(tag);
                     object.position.set((Math.min(...xs) + Math.max(...xs)) / 2 - cx, height + 1, (Math.min(...ys) + Math.max(...ys)) / 2 - cy);
                     object.visible = false;
@@ -252,8 +252,10 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
             const rect = container.getBoundingClientRect();
             tooltip.textContent = `${room.facility?.name ?? room.item?.title} · ${room.floor} этаж`;
             tooltip.style.display = "block";
-            tooltip.style.left = `${event.clientX - rect.left + 12}px`;
-            tooltip.style.top = `${event.clientY - rect.top + 12}px`;
+            const x = Math.min(event.clientX - rect.left + 12, container.clientWidth - tooltip.offsetWidth - 8);
+            const y = Math.min(event.clientY - rect.top + 12, container.clientHeight - tooltip.offsetHeight - 8);
+            tooltip.style.left = `${Math.max(8, x)}px`;
+            tooltip.style.top = `${Math.max(8, y)}px`;
         };
 
         // A click is a press and release without dragging the camera.
@@ -331,12 +333,14 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
     }
 
     return (
-        <div ref={containerRef} className="relative h-[70vh] min-h-105 w-full overflow-hidden rounded-xl border border-border bg-muted/20">
-            <div
-                ref={tooltipRef}
-                className="pointer-events-none absolute z-10 hidden rounded-md bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md ring-1 ring-foreground/10"
-            />
-            <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-3 rounded-md bg-background/80 px-2.5 py-1.5 text-xs text-muted-foreground">
+        <div className="min-w-0 self-start rounded-2xl border bg-card">
+            <div ref={containerRef} className="relative isolate h-[70vh] min-h-105 w-full overflow-hidden rounded-t-2xl bg-muted/20">
+                <div
+                    ref={tooltipRef}
+                    className="pointer-events-none absolute z-10 hidden w-max max-w-[calc(100%-1rem)] rounded-md bg-popover px-2 py-1 text-sm wrap-anywhere text-popover-foreground ring-1 ring-border"
+                />
+            </div>
+            <div className="flex flex-wrap items-center gap-3 border-t p-3 text-sm text-muted-foreground">
                 <LegendDot color={COLOR.match} label="Подходит под фильтр" />
                 <LegendDot color={COLOR.selected} label="Выбрано" />
                 <span>ЛКМ — вращать · колесо — масштаб · ПКМ — сдвиг</span>
@@ -347,7 +351,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
 
 const LegendDot: FC<{ color: number; label: string }> = ({ color, label }) => (
     <span className="icon-inline gap-1.5">
-        <span className="size-2.5 rounded-sm" style={{ background: `#${color.toString(16).padStart(6, "0")}` }} />
+        <span className="size-3 shrink-0 rounded-sm ring-1 ring-input" style={{ background: `#${color.toString(16).padStart(6, "0")}` }} />
         {label}
     </span>
 );

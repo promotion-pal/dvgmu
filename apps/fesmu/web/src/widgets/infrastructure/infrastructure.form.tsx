@@ -1,7 +1,8 @@
+import { Button } from "@/shared/ui/button";
 import { promAllowedPatternNaturalNumbers, PromFieldInput, PromFieldSelect, PromFieldTextArea } from "@/features/lib/form";
 import { LocationCommonType } from "@fesmu/contract/fesmu/enum/v1/location.enum_pb";
 import type { FC } from "react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useEffectEvent, useMemo } from "react";
 import { FormProvider } from "react-hook-form";
 import { LOCATION_COMMON_TYPE_LABEL, useInfrastructure } from "./infrastructure.fn";
 import type { useInfrastructureForm } from "./infrastructure.fn";
@@ -23,7 +24,7 @@ const InfrastructureForm: FC<InfrastructureFormProps> = ({ form, handleSubmit, i
 
     return (
         <FormProvider {...form}>
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <form onSubmit={handleSubmit} className="@container flex flex-col gap-4">
                 <FieldInput
                     name="title"
                     label="Название"
@@ -37,7 +38,7 @@ const InfrastructureForm: FC<InfrastructureFormProps> = ({ form, handleSubmit, i
                     rows={3}
                 />
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 @min-[28rem]:grid-cols-2">
                     <FieldInput
                         name="floor"
                         label="Этаж"
@@ -61,12 +62,9 @@ const InfrastructureForm: FC<InfrastructureFormProps> = ({ form, handleSubmit, i
                     options={locationOptions}
                 />
 
-                <button
-                    type="submit"
-                    className="ml-auto w-fit bg-primary text-primary-foreground py-2 px-6 rounded-lg hover:opacity-90 transition-opacity"
-                >
+                <Button type="submit" className="self-end" disabled={form.formState.isSubmitting}>
                     {isEditing ? "Сохранить изменения" : "Добавить помещение"}
-                </button>
+                </Button>
             </form>
         </FormProvider>
     );
@@ -80,9 +78,10 @@ interface InfrastructureFieldSelectProps {
  * by ID (e.g. inventory) — mirrors UserFieldSelect/DepartmentFieldSelect. */
 const InfrastructureFieldSelect: FC<InfrastructureFieldSelectProps> = ({ name = "locationId", label = "Помещение" }) => {
     const { infrastructureRes } = useInfrastructure();
+    const loadRooms = useEffectEvent(infrastructureRes.fetch);
 
     useEffect(() => {
-        infrastructureRes.fetch();
+        void loadRooms();
     }, []);
 
     return (

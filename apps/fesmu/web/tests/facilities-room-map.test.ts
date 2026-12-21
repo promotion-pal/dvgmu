@@ -88,6 +88,25 @@ test("Facilities cards on the first building plan", async t => {
         assert.equal(filterInfrastructureMap(plan.floors, new Map(), rooms, { ...filter, floors: [0, 3] }).highlighted.size, 0);
     });
 
+    await t.test("the keyboard picker follows the visible rooms and preserves both record IDs", async () => {
+        const { filterInfrastructureMap, indexInfrastructureRooms } =
+            await vite.ssrLoadModule("/src/widgets/infrastructure/infrastructure-map.model.ts") as typeof InfrastructureMap;
+        const items = indexInfrastructureRooms([
+            { id: 5n, title: "ауд. 205", floor: 2, description: "", location: 1 },
+        ] as Infrastructure[]);
+        const rooms = mapRooms([record("a", "205", 2), record("b", "210А", 2, "Лаборатория")], site, plan.floors);
+        const { roomOptions, highlighted } = filterInfrastructureMap(plan.floors, items, rooms, { floors: [2], search: "" });
+        assert.deepEqual(roomOptions.map(option => option.value), [mapRoomKey(2, "205"), mapRoomKey(2, "210А")]);
+        assert.equal(highlighted.size, roomOptions.length);
+        assert.equal(roomOptions[0].roomId, 5n);
+        assert.equal(roomOptions[0].facilityId, "a");
+        assert.equal(roomOptions[1].roomId, undefined);
+        assert.equal(roomOptions[1].facilityId, "b");
+        assert.match(roomOptions[1].label, /Лаборатория/);
+        const filtered = filterInfrastructureMap(plan.floors, items, rooms, { floors: [2], search: "205" });
+        assert.deepEqual(filtered.roomOptions, [roomOptions[0]]);
+    });
+
     await t.test("the map counts only highlighted rooms, including Facilities-only rooms and counting shared contours once", async () => {
         const { filterInfrastructureMap, indexInfrastructureRooms } =
             await vite.ssrLoadModule("/src/widgets/infrastructure/infrastructure-map.model.ts") as typeof InfrastructureMap;
