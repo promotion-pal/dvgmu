@@ -34,10 +34,10 @@ import {
     TONE_CLASS,
 } from "./purchase-v3.schema";
 
-export const FIELD_CLASS = "border rounded-lg px-2 py-1.5 w-full bg-background text-sm disabled:opacity-60";
+export const FIELD_CLASS = "min-h-11 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground disabled:opacity-60";
 
 export const StatusBadge: FC<{ label: string; tone: keyof typeof TONE_CLASS }> = ({ label, tone }) => (
-    <span className={cn("inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap", TONE_CLASS[tone])}>
+    <span className={cn("inline-flex max-w-full items-center rounded-full border px-2 py-0.5 text-xs font-medium wrap-anywhere", TONE_CLASS[tone])}>
         {label}
     </span>
 );
@@ -46,7 +46,7 @@ export const RequestBadge: FC<{ r: PurchaseRequest }> = ({ r }) => <StatusBadge 
 export const LotBadge: FC<{ l: PurchaseLot }> = ({ l }) => <StatusBadge {...LOT_STATUS(l.status)} />;
 
 export const Field: FC<{ label: string; hint?: ReactNode; children: ReactNode; className?: string }> = ({ label, hint, children, className }) => (
-    <label className={cn("flex flex-col gap-1 text-xs font-medium text-muted-foreground", className)}>
+    <label className={cn("flex min-w-0 flex-col gap-1 text-sm font-medium text-muted-foreground", className)}>
         {label}
         {children}
         {hint && <span className="font-normal">{hint}</span>}
@@ -55,8 +55,8 @@ export const Field: FC<{ label: string; hint?: ReactNode; children: ReactNode; c
 
 export const Section: FC<{ title: string; action?: ReactNode; children: ReactNode; className?: string }> = ({ title, action, children, className }) => (
     <Card className={cn("gap-3 p-4", className)}>
-        <div className="flex items-center justify-between gap-2">
-            <p className="font-heading text-sm font-semibold">{title}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-heading text-lg font-semibold">{title}</h2>
             {action}
         </div>
         {children}
@@ -92,7 +92,7 @@ export const PurchaseMeCard: FC<{ state: PurchaseV3State }> = ({ state }) => {
             {me.departments.length > 0 ? (
                 <span className="text-muted-foreground">{me.departments.map((d) => state.departmentName(d)).join("; ")}</span>
             ) : (
-                <span className={me.admin ? "text-muted-foreground" : "text-amber-700"}>
+                <span className={me.admin ? "text-muted-foreground" : "text-warning"}>
                     {me.admin ? "без отдела — заявку подаёте от любого отдела" : "отдел в профиле не указан — подать заявку нельзя"}
                 </span>
             )}
@@ -106,7 +106,7 @@ export const PurchaseMeCard: FC<{ state: PurchaseV3State }> = ({ state }) => {
 
 /** The purchase's place on the route, phase by phase. */
 export const LotRoute: FC<{ status: PurchaseLotStatus }> = ({ status }) => {
-    if (status === PurchaseLotStatus.RESERVED) return <p className="text-sm font-medium text-violet-700 dark:text-violet-300">Резервная закупка — временно вне основного маршрута</p>;
+    if (status === PurchaseLotStatus.RESERVED) return <p className="text-sm font-medium text-chart-3">Резервная закупка — временно вне основного маршрута</p>;
     const current = status === PurchaseLotStatus.COMPLETED ? LOT_STAGES.length : lotStage(status);
     return (
         <div className="grid gap-3 sm:grid-cols-3">
@@ -120,15 +120,15 @@ export const LotRoute: FC<{ status: PurchaseLotStatus }> = ({ status }) => {
                         const Icon = done ? CheckCircle2Icon : active ? CircleDotIcon : CircleIcon;
                         return (
                             <li key={s.status} className={cn("flex items-center gap-2 text-xs", active ? "font-semibold" : done ? "" : "text-muted-foreground")}>
-                                <Icon className={cn("size-3.5 shrink-0", done ? "text-emerald-600" : active ? "text-primary" : "")} />
+                                <Icon className={cn("size-3.5 shrink-0", done ? "text-success" : active ? "text-brand" : "")} />
                                 {s.label}
                             </li>
                         );
                     })}
                 </ol>
             ))}
-            {status === PurchaseLotStatus.REJECTED && <p className="text-xs font-semibold text-red-600 sm:col-span-3">Отклонена бюджетной комиссией</p>}
-            {status === PurchaseLotStatus.COMPLETED && <p className="text-xs font-semibold text-emerald-600 sm:col-span-3">Закупка завершена</p>}
+            {status === PurchaseLotStatus.REJECTED && <p className="text-xs font-semibold text-destructive sm:col-span-3">Отклонена бюджетной комиссией</p>}
+            {status === PurchaseLotStatus.COMPLETED && <p className="text-xs font-semibold text-success sm:col-span-3">Закупка завершена</p>}
         </div>
     );
 };
@@ -140,7 +140,7 @@ export const SignOffs: FC<{ list: PurchaseSignOff[]; title?: string }> = ({ list
             <p className="text-xs font-medium text-muted-foreground">{title}</p>
             {list.map((s, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
-                    <UserCheckIcon className="size-4 text-emerald-600" />
+                    <UserCheckIcon className="size-4 text-success" />
                     <span className="text-muted-foreground">{ROLE_LABEL[s.role]}:</span>
                     <span className="font-medium">{s.name}</span>
                     <span className="text-xs text-muted-foreground">{formatDateTime(s.at)}</span>
@@ -192,8 +192,8 @@ export const MovePanel: FC<{
     const [comment, setComment] = useState("");
     if (buttons.length === 0) return null;
     return (
-        <Card className="gap-3 border-primary/40 p-4">
-            <p className="font-heading text-sm font-semibold">{title}</p>
+        <Card className="gap-3 border-brand/40 p-4">
+            <h2 className="font-heading text-lg font-semibold">{title}</h2>
             {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
             {children}
             <textarea
@@ -233,7 +233,7 @@ export const TermChip: FC<{ label?: string; due?: Timestamp }> = ({ label, due }
     const term = termText(due);
     if (!term) return null;
     return (
-        <span className={cn("inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] whitespace-nowrap", TONE_CLASS[term.tone])}>
+        <span className={cn("inline-flex max-w-full items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs wrap-anywhere", TONE_CLASS[term.tone])}>
             <ClockIcon className="size-3" />
             {label && `${label}: `}
             {term.text}
@@ -242,24 +242,29 @@ export const TermChip: FC<{ label?: string; due?: Timestamp }> = ({ label, due }
 };
 
 const rowClass = (active: boolean) =>
-    cn("flex w-full min-w-0 gap-2 rounded-lg border p-3 text-left transition-colors hover:bg-muted/50", active && "border-primary bg-muted/50");
+    cn("flex w-full min-w-0 gap-2 rounded-lg border p-3 text-left transition-colors hover:bg-muted/50", active && "border-brand bg-muted/50");
 
 const RequestRow: FC<{ state: PurchaseV3State; r: PurchaseRequest; picked?: boolean; onPick?: (on: boolean) => void }> = ({ state, r, picked, onPick }) => (
     <div
         role="button"
         tabIndex={0}
         onClick={() => state.select(requestKey(r))}
-        onKeyDown={(e) => e.key === "Enter" && state.select(requestKey(r))}
+        onKeyDown={(e) => {
+            if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                state.select(requestKey(r));
+            }
+        }}
         className={cn(rowClass(state.selected === requestKey(r)), "cursor-pointer")}
     >
-        {onPick && <Checkbox checked={picked} onClick={(e) => e.stopPropagation()} onCheckedChange={(v) => onPick(Boolean(v))} className="mt-0.5" />}
+        {onPick && <Checkbox aria-label={`Выбрать заявку №${r.id.toString()}`} checked={picked} onClick={(e) => e.stopPropagation()} onCheckedChange={(v) => onPick(Boolean(v))} className="mt-0.5" />}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span>Заявка №{r.id.toString()}</span>
                 <RequestBadge r={r} />
             </div>
-            <span className="line-clamp-2 text-sm font-medium break-words">{r.title}</span>
-            <span className="truncate text-xs text-muted-foreground">
+            <span className="wrap-anywhere text-sm font-medium">{r.title}</span>
+            <span className="wrap-anywhere text-xs text-muted-foreground">
                 {qty(r.quantity)} {r.unit} · {state.departmentName(r.department)}
             </span>
             {(r.allowed?.moves.length ?? 0) > 0 && <TermChip label="Этап" due={r.stageDue} />}
@@ -270,25 +275,25 @@ const RequestRow: FC<{ state: PurchaseV3State; r: PurchaseRequest; picked?: bool
 const LotRow: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l }) => (
     <button type="button" onClick={() => state.select(lotKey(l))} className={rowClass(state.selected === lotKey(l))}>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
                     <LayersIcon className="size-3.5" /> Закупка №{l.id.toString()}
                 </span>
                 <LotBadge l={l} />
             </div>
-            <span className="line-clamp-2 text-sm font-medium break-words">{l.title}</span>
-            <span className="flex min-w-0 justify-between gap-2 text-xs text-muted-foreground">
-                <span className="truncate">
+            <span className="wrap-anywhere text-sm font-medium">{l.title}</span>
+            <span className="flex min-w-0 flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+                <span className="wrap-anywhere">
                     {state.departmentName(l.implementingDepartment)} · {state.curatorName(l.curatorId)}
                 </span>
-                {l.totalAmount > 0n && <span className="shrink-0 tabular-nums">{rub(l.totalAmount)}</span>}
+                {l.totalAmount > 0n && <span className="tabular-nums">{rub(l.totalAmount)}</span>}
             </span>
             {((l.stageDue || l.dueAt) && l.status !== PurchaseLotStatus.COMPLETED && l.status !== PurchaseLotStatus.RESERVED) || l.reviewNote ? (
                 <span className="flex flex-wrap gap-1">
                     {l.status !== PurchaseLotStatus.COMPLETED && l.status !== PurchaseLotStatus.RESERVED && <TermChip label="Этап" due={l.stageDue} />}
                     {l.status !== PurchaseLotStatus.COMPLETED && l.status !== PurchaseLotStatus.RESERVED && <TermChip label="Срок закупки" due={l.dueAt} />}
                     {l.reviewNote && (
-                        <span className={cn("inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px]", TONE_CLASS.amber)}>
+                        <span className={cn("inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs", TONE_CLASS.amber)}>
                             <TriangleAlertIcon className="size-3" /> проверить: {l.reviewNote.split("\n").length}
                         </span>
                     )}
@@ -302,23 +307,23 @@ const LotCard: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l }) =
     <button
         type="button"
         onClick={() => state.select(lotKey(l))}
-        className={cn("flex min-h-40 w-full flex-col gap-3 rounded-xl border bg-card p-4 text-left shadow-sm transition hover:border-primary/50 hover:shadow-md", state.selected === lotKey(l) && "border-primary ring-1 ring-primary")}
+        className={cn("flex min-h-40 w-full flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-colors hover:border-brand hover:bg-muted/50", state.selected === lotKey(l) && "border-brand ring-1 ring-brand")}
     >
-        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-1"><LayersIcon className="size-3.5" /> Закупка №{l.id.toString()}</span>
             <LotBadge l={l} />
         </div>
-        <span className="line-clamp-2 text-sm font-semibold">{l.title}</span>
+        <span className="wrap-anywhere text-sm font-semibold">{l.title}</span>
         <div className="flex flex-wrap gap-x-2 gap-y-1 text-xs text-muted-foreground">
             <span>{state.departmentName(l.implementingDepartment)}</span><span>·</span><span>{state.curatorName(l.curatorId)}</span>
         </div>
-        <div className="mt-auto flex items-end justify-between gap-2">
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-2">
             <div className="flex flex-col gap-1 text-xs text-muted-foreground">
                 {l.assigneeName && <span>Исполнитель: {l.assigneeName}</span>}
                 {l.status !== PurchaseLotStatus.COMPLETED && l.status !== PurchaseLotStatus.RESERVED && l.stageDue && <TermChip label="Этап" due={l.stageDue} />}
-                {l.reviewNote && <span className="text-amber-700 dark:text-amber-300">Требует проверки</span>}
+                {l.reviewNote && <span className="text-warning">Требует проверки</span>}
             </div>
-            <span className="shrink-0 text-sm font-semibold tabular-nums">{l.totalAmount > 0n ? rub(l.totalAmount) : "Сумма не указана"}</span>
+            <span className="text-sm font-semibold tabular-nums">{l.totalAmount > 0n ? rub(l.totalAmount) : "Сумма не указана"}</span>
         </div>
     </button>
 );
@@ -348,14 +353,14 @@ export const PurchaseList: FC<{
     const empty = (text: string) => <p className="p-4 text-center text-sm text-muted-foreground">{text}</p>;
 
     return (
-        <Card className="gap-3 p-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
-            <div className="flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
+        <Card className="gap-3 p-3 @min-[52rem]/page:sticky @min-[52rem]/page:top-4 @min-[52rem]/page:max-h-[calc(100dvh-2rem)] @min-[52rem]/page:overflow-y-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
                 <span>
                     {view === "tasks" ? `Ждут вашего решения: ${tasks.length}` : view === "requests" ? `Заявок: ${requests.length}` : `Закупок: ${lots.length}`}
                     {view !== "lots" && state.activeFilters > 0 && " (с фильтрами)"}
                 </span>
                 {state.can(PurchasePermission.REQUEST_CREATE) && (
-                    <Button size="sm" className="shrink-0" onClick={onNewRequest}>
+                    <Button onClick={onNewRequest}>
                         <PlusIcon className="size-4" /> Заявка
                     </Button>
                 )}
@@ -401,7 +406,7 @@ export const PurchaseList: FC<{
             {view === "requests" && state.requestsInPurchases > 0 && state.filters.status === "" && (
                 <p className="px-1 text-xs text-muted-foreground">
                     Ещё {state.requestsInPurchases} заявок уже стали закупками или объединены — они на вкладке{" "}
-                    <button type="button" className="text-primary underline" onClick={() => state.setView("lots")}>
+                    <button type="button" className="text-brand underline" onClick={() => state.setView("lots")}>
                         «Закупки»
                     </button>
                     , внутри своей закупки.
@@ -412,7 +417,7 @@ export const PurchaseList: FC<{
             {view === "lots" && !lotsContent && (
                 lots.length === 0 ? empty(state.activeFilters ? "Под фильтр ничего не подходит" : "Закупок нет") :
                 state.lotLayout === "cards" ? (
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{lots.map((l) => <LotCard key={lotKey(l)} state={state} l={l} />)}</div>
+                    <div className="grid grid-cols-1 gap-3 @min-[45rem]/page:grid-cols-2 @min-[62rem]/page:grid-cols-3">{lots.map((l) => <LotCard key={lotKey(l)} state={state} l={l} />)}</div>
                 ) : lots.map((l) => <LotRow key={lotKey(l)} state={state} l={l} />)
             )}
         </Card>
@@ -463,7 +468,7 @@ const RequestForm: FC<{ state: PurchaseV3State; initial?: PurchaseRequest; onDon
             <Field label="Наименование товара или услуги *">
                 <input className={FIELD_CLASS} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={255} placeholder="Например: ноутбук для кафедры" />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Тип">
                     <select className={FIELD_CLASS} value={itemType} onChange={(e) => setItemType(Number(e.target.value))}>
                         <option value={PurchaseItemType.PRODUCT}>Товар</option>
@@ -490,12 +495,12 @@ const RequestForm: FC<{ state: PurchaseV3State; initial?: PurchaseRequest; onDon
                 </Field>
             )}
             {!initial && departments.length === 0 && !state.me?.admin && (
-                <p className="text-xs text-amber-700">В вашем профиле не указан отдел — заявку подать нельзя, обратитесь к администратору.</p>
+                <p className="text-xs text-warning">В вашем профиле не указан отдел — заявку подать нельзя, обратитесь к администратору.</p>
             )}
             <Field label="Зачем нужно, требования">
                 <textarea className={FIELD_CLASS} rows={4} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4096} />
             </Field>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="outline" onClick={onDone}>
                     Отмена
                 </Button>
@@ -548,7 +553,7 @@ export const MergeModal: FC<{ state: PurchaseV3State; mode?: MergeMode; ids: big
                     <textarea className={FIELD_CLASS} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
                 </Field>
                 {pickDirection && <DirectionPick state={state} department={implementing} value={direction} onChange={setDirection} />}
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
                     <Button variant="outline" onClick={onClose}>
                         Отмена
                     </Button>
@@ -645,10 +650,10 @@ export const RequestDetail: FC<{ state: PurchaseV3State; r: PurchaseRequest; onE
                     ]}
                 />
                 {r.lastComment && (r.status === PurchaseRequestStatus.REWORK || r.status === PurchaseRequestStatus.REJECTED || moves.length > 0) && (
-                    <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">💬 {r.lastComment}</p>
+                    <p className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">💬 {r.lastComment}</p>
                 )}
                 {lot && (
-                    <button type="button" className="flex items-center justify-between gap-2 rounded-lg border p-2 text-left text-sm hover:bg-muted/50" onClick={() => state.select(lotKey(lot))}>
+                    <button type="button" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2 text-left text-sm hover:bg-muted/50" onClick={() => state.select(lotKey(lot))}>
                         <span>
                             В закупке №{lot.id.toString()} «{lot.title}»
                         </span>
@@ -656,7 +661,7 @@ export const RequestDetail: FC<{ state: PurchaseV3State; r: PurchaseRequest; onE
                     </button>
                 )}
                 {r.mergedIntoId > 0n && (
-                    <button type="button" className="text-left text-sm text-primary underline" onClick={() => state.select(`r${r.mergedIntoId}`)}>
+                    <button type="button" className="text-left text-sm text-brand underline" onClick={() => state.select(`r${r.mergedIntoId}`)}>
                         Объединена в заявку №{r.mergedIntoId.toString()}
                     </button>
                 )}

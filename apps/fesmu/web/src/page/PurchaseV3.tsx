@@ -75,24 +75,24 @@ export default function PurchaseV3Page() {
             description="От заявки сотрудника до приёмки и учёта в инвентаре — по регламенту закупок"
             action={
                 <div className="flex flex-wrap gap-2">
-                    <Button size="sm" asChild>
+                    <Button asChild>
                         <a href={VIDEO_GUIDE_URL} target="_blank" rel="noopener noreferrer">
                             <PlayCircleIcon className="size-4" /> Видеоинструкция
                         </a>
                     </Button>
-                    <Button variant="outline" size="sm" asChild>
+                    <Button variant="outline" asChild>
                         <Link to={`${ROUTE.DOCS.COMMON}?doc=purchases-access-model`} target="_blank">
                             <BookOpenIcon className="size-4" /> Инструкция
                         </Link>
                     </Button>
-                    <Button variant="outline" size="sm" disabled={state.loading} onClick={() => state.fetch()}>
+                    <Button variant="outline" disabled={state.loading} onClick={() => state.fetch()}>
                         <RefreshCwIcon className="size-4" /> Обновить
                     </Button>
                 </div>
             }
         >
             <CommonControlState isLoading={state.loading && !state.overview} isError={Boolean(state.error) && !state.overview} isEmpty={false}>
-                <div className="flex flex-col gap-4">
+                <div className="flex min-w-0 flex-col gap-4 wrap-anywhere" aria-busy={state.loading}>
                     <PurchaseMeCard state={state} />
 
                     <SectionNav label="Разделы закупок">
@@ -114,7 +114,7 @@ export default function PurchaseV3Page() {
                         view === "lots" && state.lotLayout === "cards" ? (
                             state.activeLot ? (
                                 <div className="flex min-w-0 flex-col gap-3">
-                                    <Button size="sm" variant="outline" className="self-start" onClick={() => state.select(undefined)}>
+                                    <Button variant="outline" className="self-start" onClick={() => state.select(undefined)}>
                                         <ArrowLeftIcon className="size-4" /> К карточкам закупок
                                     </Button>
                                     <LotDetail state={state} l={state.activeLot} />
@@ -127,7 +127,7 @@ export default function PurchaseV3Page() {
                                 />
                             )
                         ) : (
-                            <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
+                            <div className="grid grid-cols-1 gap-4 @min-[52rem]/page:grid-cols-[22.5rem_minmax(0,1fr)]">
                                 <PurchaseList
                                     state={state}
                                     onNewRequest={() => setForm({ open: true })}
@@ -144,7 +144,7 @@ export default function PurchaseV3Page() {
                     {view === "directories" && <DirectoriesView state={state} />}
                 </div>
             </CommonControlState>
-            {state.error && state.overview === undefined && <p className="mt-2 text-sm text-red-600">{state.error}</p>}
+            {state.error && state.overview === undefined && <p role="alert" className="mt-2 text-sm text-destructive">{state.error}</p>}
 
             <RequestFormModal
                 state={state}

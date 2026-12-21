@@ -180,7 +180,7 @@ const Agenda: FC<{ state: PurchaseV3State }> = ({ state }) => {
                             <FileCheck2Icon className="size-4" /> Оформить протокол
                         </Button>
                     </div>
-                    {missingComment && <p className="text-xs text-red-600">Укажите причину для каждого отклонения и возврата.</p>}
+                    {missingComment && <p className="text-xs text-destructive">Укажите причину для каждого отклонения и возврата.</p>}
                 </div>
             )}
         </Section>
@@ -209,7 +209,7 @@ const Protocols: FC<{ state: PurchaseV3State }> = ({ state }) => {
                                 </Button>
                             )}
                             {commission && (
-                                <label className="inline-flex cursor-pointer items-center gap-1 text-xs text-primary" onClick={(e) => e.stopPropagation()}>
+                                <label className="inline-flex cursor-pointer items-center gap-1 text-xs text-brand" onClick={(e) => e.stopPropagation()}>
                                     <UploadIcon className="size-3.5" /> {p.fileSize > 0n ? "Заменить файл" : "Загрузить подписанный"}
                                     <input type="file" className="hidden" onChange={(e) => e.target.files?.[0] && state.uploadProtocolFile(p, e.target.files[0])} />
                                 </label>

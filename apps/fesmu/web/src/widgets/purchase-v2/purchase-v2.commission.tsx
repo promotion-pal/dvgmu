@@ -169,7 +169,7 @@ export const PurchaseCommissionBoard: FC<{ state: PurchaseV2State }> = ({ state 
                     />
                     {picked.length > 0 && (
                         <Can section={PermissionSection.PURCHASE_COMMISSION}>
-                        <div className="flex flex-col gap-2 rounded-lg border border-primary/40 p-3">
+                        <div className="flex flex-col gap-2 rounded-lg border border-brand/40 p-3">
                             <p className="text-sm">
                                 Выбрано: <b>{picked.length}</b> на <b className="tabular-nums">{rub(pickedSum)}</b>
                             </p>
@@ -287,7 +287,7 @@ const LotTable: FC<{
                                         </TableCell>
                                     )}
                                     <TableCell className="max-w-64">
-                                        <p className="truncate font-medium">
+                                        <p className="wrap-anywhere font-medium">
                                             #{l.id} {l.title}
                                         </p>
                                         <p className="text-xs text-muted-foreground">{ITEM_TYPE_LABEL[l.itemType]} · заявок: {l.requestIds.length} · КП: {l.quotations.length}</p>

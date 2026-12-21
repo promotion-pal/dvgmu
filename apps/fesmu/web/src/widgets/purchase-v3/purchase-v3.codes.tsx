@@ -132,8 +132,8 @@ const late = (leaves: Leaf[]) => leaves.filter((x) => x.lot.status !== PurchaseL
 const Totals: FC<{ leaves: Leaf[] }> = ({ leaves }) => {
     const overdue = late(leaves);
     return (
-        <span className="ml-auto flex shrink-0 items-center gap-2 text-xs font-normal text-muted-foreground">
-            {leaves.length} шт.{overdue > 0 && <span className="text-red-600 dark:text-red-400">· просрочено {overdue}</span>}
+        <span className="ml-auto flex flex-wrap items-center gap-2 text-xs font-normal text-muted-foreground">
+            {leaves.length} шт.{overdue > 0 && <span className="text-destructive">· просрочено {overdue}</span>}
             <span className="tabular-nums">{rub(total(leaves))}</span>
         </span>
     );
@@ -155,17 +155,17 @@ export const CodeTree: FC<{ state: PurchaseV3State; lots: PurchaseLot[]; mode: C
                 const opened = open.includes(section.key);
                 return (
                     <div key={section.key} className="rounded-lg border">
-                        <button type="button" onClick={() => toggle(section.key)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium hover:bg-muted/50">
+                        <button type="button" aria-expanded={opened} onClick={() => toggle(section.key)} className="flex min-h-11 w-full flex-wrap items-center gap-2 px-3 py-2 text-left text-sm font-medium hover:bg-muted/50">
                             <ChevronRightIcon className={cn("size-4 shrink-0 transition-transform", opened && "rotate-90")} />
-                            <span className="shrink-0 font-mono">{section.key}</span>
-                            <span className="min-w-0 truncate">{section.name}</span>
+                            <span className="font-mono">{section.key}</span>
+                            <span className="min-w-0 wrap-anywhere">{section.name}</span>
                             <Totals leaves={all} />
                         </button>
                         {opened &&
                             section.groups.map((group) => (
                                 <div key={group.key} className="border-t">
                                     {group.key !== section.key && (
-                                        <div className="flex items-center gap-2 bg-muted/40 px-3 py-1.5 pl-9 text-xs font-medium">
+                                        <div className="flex flex-wrap items-center gap-2 bg-muted/40 px-3 py-1.5 pl-9 text-xs font-medium">
                                             <span className="font-mono">{group.key}</span>
                                             <Totals leaves={group.lots} />
                                         </div>
@@ -177,14 +177,14 @@ export const CodeTree: FC<{ state: PurchaseV3State; lots: PurchaseLot[]; mode: C
                                             onClick={() => state.select(lotKey(lot))}
                                             className={cn(
                                                 "grid w-full gap-x-3 gap-y-1 border-t px-3 py-2 pl-9 text-left text-sm first:border-t-0 hover:bg-muted/50",
-                                                wide ? "sm:grid-cols-[150px_1fr_200px_auto_auto]" : "grid-cols-[1fr_auto]",
+                                                wide ? "@min-[60rem]/page:grid-cols-[9rem_minmax(0,1fr)_12rem_10rem_auto]" : "grid-cols-1",
                                                 state.selected === lotKey(lot) && "bg-muted/60",
                                             )}
                                         >
-                                            <span className={cn("font-mono text-xs text-muted-foreground", !wide && "col-span-2")}>
+                                            <span className="font-mono text-xs text-muted-foreground">
                                                 {code} · №{lot.id.toString()}
                                             </span>
-                                            <span className="line-clamp-2 min-w-0">{lot.title}</span>
+                                            <span className="wrap-anywhere min-w-0">{lot.title}</span>
                                             {wide && (
                                                 <span className="text-xs text-muted-foreground">
                                                     {state.departmentName(lot.implementingDepartment)} · {state.curatorName(lot.curatorId)}
@@ -196,9 +196,9 @@ export const CodeTree: FC<{ state: PurchaseV3State; lots: PurchaseLot[]; mode: C
                                                     {lot.status !== PurchaseLotStatus.COMPLETED && <TermChip label="этап" due={lot.stageDue} />}
                                                 </span>
                                             )}
-                                            <span className="text-right text-xs whitespace-nowrap tabular-nums">{rub(lot.totalAmount)}</span>
+                                            <span className="text-right text-xs tabular-nums">{rub(lot.totalAmount)}</span>
                                             {!wide && (
-                                                <span className="col-span-2">
+                                                <span className="col-span-full">
                                                     <LotBadge l={lot} />
                                                 </span>
                                             )}

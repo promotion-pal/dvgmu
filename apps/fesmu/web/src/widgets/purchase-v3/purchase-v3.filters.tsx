@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FC } from "react";
 import { FilterIcon, XIcon } from "lucide-react";
+import { SectionButton } from "@/shared/components/section-nav";
 import { CommonSearchInput } from "@/shared/components/filter";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -53,7 +54,7 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
             {state.view !== "summary" && (
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="text-muted-foreground">Вид закупок:</span>
-                    <div className="flex max-w-full flex-wrap rounded-xl bg-muted p-1 text-sm" role="group" aria-label="Вид закупок">
+                    <div className="flex max-w-full flex-wrap gap-1" role="group" aria-label="Вид закупок">
                         {(
                             [
                                 ["cards", "Карточками"],
@@ -62,24 +63,17 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
                                 ["ktru", "По кодам КТРУ"],
                             ] as const
                         ).map(([key, label]) => (
-                            <button
+                            <SectionButton
                                 key={key}
-                                aria-pressed={state.view === "lots" ? state.lotLayout === key : key === "cards"}
-                                type="button"
+                                active={state.lotLayout === key}
                                 onClick={() => {
                                     state.setLotLayout(key);
                                     // The code layout lists purchases: it opens their tab.
                                     if (key === "okpd2" || key === "ktru") state.setView("lots");
                                 }}
-                                className={cn(
-                                    "min-h-11 rounded-full px-3 py-1",
-                                    (state.view === "lots" ? state.lotLayout === key : key === "cards")
-                                        ? "bg-primary text-primary-foreground"
-                                        : "text-muted-foreground hover:bg-muted",
-                                )}
                             >
                                 {label}
-                            </button>
+                            </SectionButton>
                         ))}
                     </div>
                 </div>

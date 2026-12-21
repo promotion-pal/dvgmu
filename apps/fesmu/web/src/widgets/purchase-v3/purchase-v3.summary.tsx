@@ -13,11 +13,11 @@ import type { CodeMode } from "./purchase-v3.codes";
 type Bucket = "planning" | "commission" | "preparation" | "execution" | "completed";
 
 const BUCKETS: { key: Bucket; label: string; color: string }[] = [
-    { key: "planning", label: "Планирование", color: "bg-[#2a78d6] dark:bg-[#3987e5]" },
-    { key: "commission", label: "На комиссии", color: "bg-[#eda100] dark:bg-[#c98500]" },
-    { key: "preparation", label: "Подготовка (ТЗ, стоимость)", color: "bg-[#eb6834] dark:bg-[#d95926]" },
-    { key: "execution", label: "Исполнение", color: "bg-[#1baf7a] dark:bg-[#199e70]" },
-    { key: "completed", label: "Завершены", color: "bg-[#008300] dark:bg-[#008300]" },
+    { key: "planning", label: "Планирование", color: "bg-chart-1" },
+    { key: "commission", label: "На комиссии", color: "bg-chart-5" },
+    { key: "preparation", label: "Подготовка (ТЗ, стоимость)", color: "bg-chart-3" },
+    { key: "execution", label: "Исполнение", color: "bg-chart-2" },
+    { key: "completed", label: "Завершены", color: "bg-chart-4" },
 ];
 
 const bucketOf = (l: PurchaseLot): Bucket | undefined => {
@@ -91,7 +91,7 @@ export const SummaryView: FC<{ state: PurchaseV3State }> = ({ state }) => {
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+            <div className="portal-kpis">
                 <Card className="gap-1 p-4">
                     <span className="text-xs text-muted-foreground">Всего в работе</span>
                     <span className="text-lg font-semibold tabular-nums">{rubShort(total(live))}</span>
@@ -99,18 +99,19 @@ export const SummaryView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                 </Card>
                 <button
                     type="button"
+                    aria-pressed={state.filters.overdueOnly}
                     onClick={() => state.setFilters({ overdueOnly: !state.filters.overdueOnly })}
                     title={state.filters.overdueOnly ? "Показать все" : "Показать только просроченные"}
                     className={cn(
-                        "flex flex-col gap-1 rounded-xl border p-4 text-left transition-colors hover:bg-muted/50",
-                        state.filters.overdueOnly && "border-red-400 bg-red-50/60 dark:border-red-800 dark:bg-red-950/40",
+                        "flex flex-col gap-1 rounded-2xl border p-4 text-left transition-colors hover:bg-muted/50",
+                        state.filters.overdueOnly && "border-destructive bg-destructive/10",
                     )}
                 >
                     <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <ClockIcon className="size-3.5 text-red-600" />
+                        <ClockIcon className="size-3.5 text-destructive" />
                         Просрочено
                     </span>
-                    <span className={cn("text-lg font-semibold tabular-nums", overdue.length > 0 && "text-red-600 dark:text-red-400")}>{rubShort(total(overdue))}</span>
+                    <span className={cn("text-lg font-semibold tabular-nums", overdue.length > 0 && "text-destructive")}>{rubShort(total(overdue))}</span>
                     <span className="text-xs text-muted-foreground">
                         {state.filters.overdueOnly ? "показаны только они" : `закупок: ${overdue.length}`}
                     </span>
@@ -121,8 +122,9 @@ export const SummaryView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                         <button
                             key={b.key}
                             type="button"
+                            aria-pressed={bucket === b.key}
                             onClick={() => setBucket(bucket === b.key ? undefined : b.key)}
-                            className={cn("flex flex-col gap-1 rounded-xl border p-4 text-left transition-colors hover:bg-muted/50", bucket === b.key && "border-primary bg-muted/50")}
+                            className={cn("flex flex-col gap-1 rounded-2xl border p-4 text-left transition-colors hover:bg-muted/50", bucket === b.key && "border-brand bg-muted/50")}
                         >
                             <span className="flex items-center gap-2 text-xs text-muted-foreground">
                                 <span className={`size-2.5 shrink-0 rounded-sm ${b.color}`} />
@@ -170,15 +172,15 @@ export const SummaryView: FC<{ state: PurchaseV3State }> = ({ state }) => {
             <Section
                 title={`Закупки${bucket ? ` — ${BUCKETS.find((b) => b.key === bucket)?.label.toLowerCase()}` : ""} (${shown.length})`}
                 action={
-                    <div className="flex flex-wrap gap-2">
-                        <select className="rounded-lg border bg-background px-2 py-1 text-xs" value={group} onChange={(e) => setGroup(e.target.value as Group)} aria-label="Группировка">
+                    <div className="portal-filters flex max-w-full flex-wrap gap-2">
+                        <select className="max-w-full border border-input" value={group} onChange={(e) => setGroup(e.target.value as Group)} aria-label="Группировка">
                             {(Object.keys(GROUP_LABEL) as Group[]).map((g) => (
                                 <option key={g} value={g}>
                                     {GROUP_LABEL[g]}
                                 </option>
                             ))}
                         </select>
-                        <select className="rounded-lg border bg-background px-2 py-1 text-xs" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Сортировка">
+                        <select className="max-w-full border border-input" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Сортировка">
                             <option value="due">Сначала срочные</option>
                             <option value="amount">Сначала дорогие</option>
                             <option value="id">Сначала новые</option>
@@ -191,15 +193,15 @@ export const SummaryView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                 ) : group === "okpd2" || group === "ktru" ? (
                     <CodeTree state={state} lots={shown} mode={group} wide />
                 ) : (
-                    <div className="-mx-4 overflow-x-auto px-4">
+                    <div role="region" aria-label="Сводная таблица закупок" tabIndex={0} data-slot="table-container" className="overflow-x-auto">
                         <table className="w-full min-w-180 text-sm">
                             <thead className="text-left text-xs text-muted-foreground">
                                 <tr>
-                                    <th className="py-1.5 pr-3 font-medium">Закупка</th>
-                                    <th className="py-1.5 pr-3 font-medium">{group === "curator" ? "Отдел" : group === "none" ? "Отдел · направление" : "Направление"}</th>
-                                    <th className="py-1.5 pr-3 font-medium">Этап</th>
-                                    <th className="py-1.5 pr-3 font-medium">Сроки</th>
-                                    <th className="py-1.5 text-right font-medium">Сумма</th>
+                                    <th scope="col" className="py-1.5 pr-3 font-medium">Закупка</th>
+                                    <th scope="col" className="py-1.5 pr-3 font-medium">{group === "curator" ? "Отдел" : group === "none" ? "Отдел · направление" : "Направление"}</th>
+                                    <th scope="col" className="py-1.5 pr-3 font-medium">Этап</th>
+                                    <th scope="col" className="py-1.5 pr-3 font-medium">Сроки</th>
+                                    <th scope="col" className="py-1.5 text-right font-medium">Сумма</th>
                                 </tr>
                             </thead>
                             {groups.map((g) => {
@@ -213,12 +215,12 @@ export const SummaryView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                                                 onClick={() => setCollapsed((c) => (folded ? c.filter((k) => k !== g.key) : [...c, g.key]))}
                                             >
                                                 <td colSpan={4} className="py-2 pr-3">
-                                                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+                                                    <button type="button" aria-expanded={!folded} className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 text-left font-medium">
                                                         <ChevronRightIcon className={cn("size-4 transition-transform", !folded && "rotate-90")} />
                                                         {g.name}
                                                         <span className="text-xs font-normal text-muted-foreground">· {g.lots.length} шт.</span>
-                                                        {late > 0 && <span className="text-xs font-normal text-red-600 dark:text-red-400">· просрочено {late}</span>}
-                                                    </span>
+                                                        {late > 0 && <span className="text-xs font-normal text-destructive">· просрочено {late}</span>}
+                                                    </button>
                                                 </td>
                                                 <td className="py-2 text-right font-medium whitespace-nowrap tabular-nums">{rub(total(g.lots))}</td>
                                             </tr>
@@ -228,7 +230,7 @@ export const SummaryView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                                                 <tr key={l.id.toString()} className="cursor-pointer border-t align-top hover:bg-muted/50" onClick={() => state.select(lotKey(l))}>
                                                     <td className={cn("py-2 pr-3", group !== "none" && "pl-6")}>
                                                         <span className="text-xs text-muted-foreground">№{l.id.toString()} </span>
-                                                        <span className="line-clamp-2">{l.title}</span>
+                                                        <button type="button" className="text-left text-brand hover:underline">{l.title}</button>
                                                     </td>
                                                     <td className="py-2 pr-3 text-xs text-muted-foreground">
                                                         {group !== "curator" && group !== "none" ? (

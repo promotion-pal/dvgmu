@@ -5,7 +5,7 @@ import type { PurchaseCategory, PurchaseCurator } from "@fesmu/contract/fesmu/en
 import { CommonSearchInput } from "@/shared/components/filter";
 import { Button } from "@/shared/ui/button";
 import type { PurchaseV3State } from "./purchase-v3.fn";
-import { FIELD_CLASS, Section } from "./purchase-v3.ui";
+import { Field, FIELD_CLASS, Section } from "./purchase-v3.ui";
 
 /** A vice-rector's direction and the portal user who is that vice-rector. */
 const CuratorRow: FC<{ state: PurchaseV3State; c?: PurchaseCurator; onDone?: () => void }> = ({ state, c, onDone }) => {
@@ -28,21 +28,29 @@ const CuratorRow: FC<{ state: PurchaseV3State; c?: PurchaseCurator; onDone?: () 
         if (ok) onDone?.();
     };
     return (
-        <div className="grid gap-2 rounded-lg border p-3 lg:grid-cols-[1.5fr_90px_1fr_1.2fr_auto]">
-            <input className={FIELD_CLASS} placeholder="Проректор по цифровой трансформации" value={title} onChange={(e) => setTitle(e.target.value)} />
-            <input className={FIELD_CLASS} placeholder="ЦТ" value={shortTitle} onChange={(e) => setShortTitle(e.target.value)} />
-            <input className={FIELD_CLASS} placeholder="ФИО" value={personName} onChange={(e) => setPersonName(e.target.value)} />
-            <select className={FIELD_CLASS} value={userUuid} onChange={(e) => setUserUuid(e.target.value)} aria-label="Пользователь портала">
-                <option value="">— пользователь портала не привязан —</option>
-                {c?.userUuid && !people.some((p) => p.uuid === c.userUuid) && <option value={c.userUuid}>{c.userName || c.userUuid}</option>}
-                {people.map((p) => (
-                    <option key={p.uuid} value={p.uuid}>
-                        {p.name}
-                    </option>
-                ))}
-            </select>
-            <div className="flex gap-1">
-                <Button size="sm" variant="secondary" disabled={state.busy || !title.trim()} onClick={save}>
+        <div className="grid grid-cols-1 items-end gap-3 rounded-xl border p-3 @min-[45rem]/page:grid-cols-2 @min-[66rem]/page:grid-cols-[1.5fr_7rem_1fr_1.2fr_auto]">
+            <Field label="Направление">
+                <input className={FIELD_CLASS} placeholder="Проректор по цифровой трансформации" value={title} onChange={(e) => setTitle(e.target.value)} />
+            </Field>
+            <Field label="Сокращение">
+                <input className={FIELD_CLASS} placeholder="ЦТ" value={shortTitle} onChange={(e) => setShortTitle(e.target.value)} />
+            </Field>
+            <Field label="ФИО">
+                <input className={FIELD_CLASS} placeholder="ФИО" value={personName} onChange={(e) => setPersonName(e.target.value)} />
+            </Field>
+            <Field label="Пользователь портала">
+                <select className={FIELD_CLASS} value={userUuid} onChange={(e) => setUserUuid(e.target.value)}>
+                    <option value="">— пользователь портала не привязан —</option>
+                    {c?.userUuid && !people.some((p) => p.uuid === c.userUuid) && <option value={c.userUuid}>{c.userName || c.userUuid}</option>}
+                    {people.map((p) => (
+                        <option key={p.uuid} value={p.uuid}>
+                            {p.name}
+                        </option>
+                    ))}
+                </select>
+            </Field>
+            <div className="flex flex-wrap gap-1">
+                <Button variant="secondary" disabled={state.busy || !title.trim()} onClick={save}>
                     Сохранить
                 </Button>
                 {c && (
@@ -60,20 +68,25 @@ const CategoryRow: FC<{ state: PurchaseV3State; c?: PurchaseCategory; onDone?: (
     const [prefix, setPrefix] = useState(c?.okpd2Prefix ?? "");
     const [department, setDepartment] = useState<number>(c?.implementingDepartment ?? 0);
     return (
-        <div className="grid gap-2 sm:grid-cols-[1fr_110px_1.2fr_auto]">
-            <input className={FIELD_CLASS} placeholder="Компьютерная техника" value={name} onChange={(e) => setName(e.target.value)} />
-            <input className={FIELD_CLASS} placeholder="26.20" value={prefix} onChange={(e) => setPrefix(e.target.value)} />
-            <select className={FIELD_CLASS} value={department} onChange={(e) => setDepartment(Number(e.target.value))}>
-                <option value={0}>— реализующий отдел —</option>
-                {state.overview?.departments.map((d) => (
-                    <option key={d.department} value={d.department}>
-                        {d.name}
-                    </option>
-                ))}
-            </select>
-            <div className="flex gap-1">
+        <div className="grid grid-cols-1 items-end gap-3 @min-[45rem]/page:grid-cols-[1fr_9rem_1.2fr_auto]">
+            <Field label="Категория">
+                <input className={FIELD_CLASS} placeholder="Компьютерная техника" value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+            <Field label="Префикс ОКПД2">
+                <input className={FIELD_CLASS} placeholder="26.20" value={prefix} onChange={(e) => setPrefix(e.target.value)} />
+            </Field>
+            <Field label="Реализующий отдел">
+                <select className={FIELD_CLASS} value={department} onChange={(e) => setDepartment(Number(e.target.value))}>
+                    <option value={0}>— реализующий отдел —</option>
+                    {state.overview?.departments.map((d) => (
+                        <option key={d.department} value={d.department}>
+                            {d.name}
+                        </option>
+                    ))}
+                </select>
+            </Field>
+            <div className="flex flex-wrap gap-1">
                 <Button
-                    size="sm"
                     variant="secondary"
                     disabled={state.busy || !name.trim() || !prefix.trim() || !department}
                     onClick={async () => {
@@ -110,7 +123,7 @@ export const DirectoriesView: FC<{ state: PurchaseV3State }> = ({ state }) => {
             <Section
                 title="Проректоры и их направления"
                 action={
-                    <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
+                    <Button variant="outline" onClick={() => setAdding(true)}>
                         <PlusIcon className="size-4" /> Направление
                     </Button>
                 }
@@ -134,6 +147,7 @@ export const DirectoriesView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                             <span>{d.name}</span>
                             <select
                                 className={FIELD_CLASS}
+                                aria-label={`Направление для отдела «${d.name}»`}
                                 value={d.curatorId.toString()}
                                 onChange={(e) => state.saveDepartment(d.department, BigInt(e.target.value))}
                                 disabled={state.busy}
@@ -153,7 +167,7 @@ export const DirectoriesView: FC<{ state: PurchaseV3State }> = ({ state }) => {
             <Section
                 title="Виды закупок: кто реализует"
                 action={
-                    <Button size="sm" variant="outline" onClick={() => setAddingCategory(true)}>
+                    <Button variant="outline" onClick={() => setAddingCategory(true)}>
                         <PlusIcon className="size-4" /> Вид
                     </Button>
                 }
