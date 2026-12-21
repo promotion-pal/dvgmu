@@ -63,6 +63,12 @@
   color: var(--muted-foreground);
   font-weight: 600;
 }
+/* Use the same physical stroke as form controls at fractional browser zoom. */
+.portal-roles button,
+.nav-row.nav-search {
+  border: 1px solid transparent;
+  background-clip: padding-box;
+}
 .portal-roles button {
   flex: 1 1 auto;
   padding: 0.5rem 0.875rem;
@@ -76,12 +82,12 @@
 }
 .portal-roles button[aria-pressed="true"],
 .nav-row.nav-search {
-  background: var(--primary);
+  background-color: var(--primary);
   color: var(--primary-foreground);
 }
 .portal-roles button[aria-pressed="true"]:is(:hover, :focus-visible),
 .nav-row.nav-search:hover {
-  background: var(--primary-hover);
+  background-color: var(--primary-hover);
   color: white;
 }
 @container toolbar (width < 43rem) {

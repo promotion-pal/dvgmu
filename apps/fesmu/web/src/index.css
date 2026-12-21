@@ -249,17 +249,12 @@
 }
 .dark
   :is(
-    .bg-primary,
+    .bg-primary.border,
     [data-variant="default"][data-slot="button"],
     .nav-search,
     .portal-roles button[aria-pressed="true"]
   ) {
-  &.border {
-    border-color: var(--border);
-  }
-  &:not(.border) {
-    box-shadow: inset 0 0 0 1px var(--border);
-  }
+  border-color: var(--border);
 }
 .dark .text-primary {
   color: var(--brand);
