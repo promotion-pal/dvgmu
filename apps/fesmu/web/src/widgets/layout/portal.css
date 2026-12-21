@@ -122,7 +122,9 @@
   text-underline-offset: 0.25em;
 }
 .portal-icon:hover,
-.nav-row:hover {
+.nav-row:hover,
+.nav-favorite:hover,
+.nav-favorite:has(:focus-visible) {
   background: var(--muted);
   color: var(--brand);
 }
@@ -180,6 +182,10 @@
   font: 500 0.875rem/1.1 var(--font-sans);
   color: var(--muted-foreground);
 }
+.nav-row,
+.nav-favorite {
+  border-radius: 1.25rem;
+}
 .nav-row {
   display: flex;
   align-items: center;
@@ -188,7 +194,6 @@
   min-width: 0;
   min-height: 2.75rem;
   padding: 0.375rem 0.5rem;
-  border-radius: 1.25rem;
   text-align: start;
   font-weight: 500;
   font-size: 0.9375rem;
@@ -206,10 +211,14 @@
   width: 1rem;
 }
 .nav-row[aria-current="page"],
+.nav-favorite:has(> [aria-current="page"]),
 .nav-row[aria-pressed="true"] {
   background: var(--muted);
   font-weight: 650;
   color: var(--brand);
+}
+.nav-favorite > :is(.nav-row, .portal-icon) {
+  background: transparent;
 }
 .nav-row.nav-search {
   border-radius: 2rem;

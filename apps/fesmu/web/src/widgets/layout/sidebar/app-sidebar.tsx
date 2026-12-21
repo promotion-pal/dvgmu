@@ -52,7 +52,7 @@ function FavoriteRow({ item }: { item: Section }) {
   const { toggleFavorite, active } = useNavigation();
   const { setOpenMobile } = useSidebar();
   return (
-    <div className="flex items-center">
+    <div className="nav-favorite flex items-center">
       <Link
         className="nav-row"
         to={item.url}
