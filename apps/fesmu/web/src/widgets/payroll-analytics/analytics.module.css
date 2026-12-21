@@ -312,7 +312,7 @@
 }
 .staff {
   width: 100%;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--divider);
   font-weight: 580;
 }
 .staff > span:first-child,
@@ -357,10 +357,10 @@
 .total {
   font-weight: 620;
   margin-top: 8px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--divider);
 }
 .line + .line {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--divider);
 }
 .part {
   font-weight: 560;
@@ -408,7 +408,7 @@
 .table :is(td, th) {
   padding: 9px 2px;
   text-align: left;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--divider);
 }
 .table :is(td, th):last-child {
   text-align: right;
@@ -484,7 +484,7 @@
     padding: 7px 0;
   }
   .metrics > div + div {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--divider);
   }
   .metrics dd,
   .metrics .chip {
@@ -548,7 +548,7 @@
 .categoryTable :is(th, td) {
   padding: 9px 8px;
   text-align: right;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--divider);
 }
 .categoryTable tr > :nth-child(5) { text-align: center; }
 .categoryTable td { white-space: nowrap; }

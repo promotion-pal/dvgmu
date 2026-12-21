@@ -192,7 +192,7 @@ export const MovePanel: FC<{
     const [comment, setComment] = useState("");
     if (buttons.length === 0) return null;
     return (
-        <Card className="gap-3 border-brand/40 p-4">
+        <Card className="gap-3 p-4">
             <h2 className="font-heading text-lg font-semibold">{title}</h2>
             {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
             {children}
@@ -242,7 +242,7 @@ export const TermChip: FC<{ label?: string; due?: Timestamp }> = ({ label, due }
 };
 
 const rowClass = (active: boolean) =>
-    cn("flex w-full min-w-0 gap-2 rounded-xl border p-3 text-left transition-colors", active ? "border-brand bg-muted ring-1 ring-brand" : "portal-action-card");
+    cn("flex w-full min-w-0 gap-2 rounded-xl border p-3 text-left transition-colors", active ? "border-brand bg-muted" : "portal-action-card");
 
 const RequestRow: FC<{ state: PurchaseV3State; r: PurchaseRequest; picked?: boolean; onPick?: (on: boolean) => void }> = ({ state, r, picked, onPick }) => (
     <div
@@ -307,7 +307,7 @@ const LotCard: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l }) =
     <button
         type="button"
         onClick={() => state.select(lotKey(l))}
-        className={cn("flex min-h-40 w-full flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-colors", state.selected === lotKey(l) ? "border-brand bg-muted ring-1 ring-brand" : "portal-action-card")}
+        className={cn("flex min-h-40 w-full flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-colors", state.selected === lotKey(l) ? "border-brand bg-muted" : "portal-action-card")}
     >
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-1"><LayersIcon className="size-3.5" /> Закупка №{l.id.toString()}</span>

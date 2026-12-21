@@ -114,7 +114,7 @@ export function Trend({
                 <stop offset="100%" stopColor="var(--color-amount)" stopOpacity={0.01} />
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 4" />
+            <CartesianGrid vertical={false} stroke="var(--divider)" strokeDasharray="3 4" />
             <XAxis dataKey="month" type="number" domain={[0.5, n + 0.5]} hide />
             <YAxis
               width={44}

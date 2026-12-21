@@ -169,7 +169,7 @@ export const PurchaseCommissionBoard: FC<{ state: PurchaseV2State }> = ({ state 
                     />
                     {picked.length > 0 && (
                         <Can section={PermissionSection.PURCHASE_COMMISSION}>
-                        <div className="flex flex-col gap-2 rounded-lg border border-brand/40 p-3">
+                        <div className="flex flex-col gap-2 rounded-lg border p-3">
                             <p className="text-sm">
                                 Выбрано: <b>{picked.length}</b> на <b className="tabular-nums">{rub(pickedSum)}</b>
                             </p>

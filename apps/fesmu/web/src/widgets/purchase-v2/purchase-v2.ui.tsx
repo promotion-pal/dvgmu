@@ -204,7 +204,7 @@ export const StageActions: FC<{ title: string; hint?: ReactNode; buttons: StageB
     if (buttons.length === 0) return null;
     const needsComment = buttons.some((b) => b.needComment);
     return (
-        <Section title={title} className="border-brand/40">
+        <Section title={title}>
             {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
             {children}
             <textarea

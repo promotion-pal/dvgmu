@@ -886,7 +886,7 @@ const YourStep: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l }) 
     const decisionStep = formStep + (hasForm ? 1 : 0);
 
     return (
-        <Card className="gap-4 border-brand/50 p-4">
+        <Card className="gap-4 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-heading text-sm font-semibold">Ваш шаг: {stage?.label}</p>
                 <TermChip label="срок этапа" due={l.stageDue} />

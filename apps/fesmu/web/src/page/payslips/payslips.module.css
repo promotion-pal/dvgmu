@@ -1,5 +1,5 @@
 .papers {display:grid;gap:26px}
-.paper {border:1px solid var(--line);border-radius:1.25rem;background:var(--surface);scroll-margin-top:84px;min-width:0}
+.paper {border:1px solid var(--border);border-radius:1.25rem;background:var(--surface);scroll-margin-top:84px;min-width:0}
 .paperHead {padding:22px 24px 17px}
 .job {gap:14px;min-width:0}
 .jobIcon {color:var(--brand);background:var(--tint);padding:11px;display:flex;border-radius:12px}
@@ -168,7 +168,7 @@
   --nav:var(--sidebar);
   --shade:var(--muted);
   --text:var(--foreground);
-  --line:var(--border);
+  --line:var(--divider);
   --secondary-text:var(--muted-foreground);
   --tint:var(--muted);
   --warn:var(--warning);

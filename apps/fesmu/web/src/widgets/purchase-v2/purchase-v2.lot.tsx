@@ -160,7 +160,7 @@ const LotSummary: FC<{ state: PurchaseV2State; lot: PurchaseLot }> = ({ state, l
             </dl>
 
             {lot.comment && (
-                <div className="rounded-md border border-brand/40 bg-brand/10 px-3 py-2 text-sm">
+                <div className="rounded-md border bg-brand/10 px-3 py-2 text-sm">
                     <p className="text-xs font-medium text-brand">Комментарий проректора для бюджетной комиссии</p>
                     <p className="whitespace-pre-wrap">{lot.comment}</p>
                 </div>
