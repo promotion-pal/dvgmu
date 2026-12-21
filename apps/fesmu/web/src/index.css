@@ -33,7 +33,7 @@
   --destructive: #b42318;
   --radius: 0.625rem;
   --display: "Times New Roman", Times, serif;
-  --float-shadow: 0 0 0 1px var(--border), 0 0.625rem 2.5rem rgb(1 14 36 / 0.08);
+  --float-shadow: 0 0.625rem 2.5rem rgb(1 14 36 / 0.08);
   --gutter: clamp(0.75rem, 2.5vw, 2rem);
   --chart-1: var(--brand);
   --chart-2: #285264;

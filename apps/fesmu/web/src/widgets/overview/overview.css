@@ -63,6 +63,7 @@
   line-height: 1.25;
   text-align: start;
   text-wrap: balance;
+  border: 1px solid var(--border);
   box-shadow: var(--float-shadow);
 }
 .campus-window button:is(:hover, :focus-visible) {

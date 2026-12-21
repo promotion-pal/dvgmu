@@ -883,7 +883,7 @@ function TimePicker({
       {open && (
         <div
           aria-label={`${label}: выбор времени`}
-          className="absolute left-0 top-[calc(100%+0.5rem)] z-50 w-[min(18rem,calc(100vw-2rem))] rounded-xl bg-card p-3 shadow-floating"
+          className="absolute left-0 top-[calc(100%+0.5rem)] z-50 w-[min(18rem,calc(100vw-2rem))] rounded-xl bg-card p-3 border shadow-floating"
           role="dialog"
         >
           <div className="mb-2 grid grid-cols-2 gap-2 text-center text-xs font-medium text-muted-foreground">
@@ -1013,7 +1013,7 @@ function SessionDatePicker({
         {open && (
           <div
             aria-label="Выбор даты сессии"
-            className="absolute left-0 top-[calc(100%+0.5rem)] z-40 w-[min(20rem,calc(100vw-2.5rem))] rounded-xl bg-card p-3 shadow-floating"
+            className="absolute left-0 top-[calc(100%+0.5rem)] z-40 w-[min(20rem,calc(100vw-2.5rem))] rounded-xl bg-card p-3 border shadow-floating"
             role="dialog"
           >
             <div className="mb-3 flex gap-2">
