@@ -247,15 +247,6 @@
   outline-offset: 2px !important;
   box-shadow: 0 0 0 2px var(--background);
 }
-.dark
-  :is(
-    .bg-primary.border,
-    [data-variant="default"][data-slot="button"],
-    .nav-search,
-    .portal-roles button[aria-pressed="true"]
-  ) {
-  border-color: var(--border);
-}
 .dark .text-primary {
   color: var(--brand);
 }
