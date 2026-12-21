@@ -82,7 +82,7 @@ export const AnalyticReportDetail: FC = () => {
       action={
         <div className="flex flex-wrap gap-2">
           {entity && (
-            <Button variant="outline" size="sm" onClick={() => setQrModalOpen(true)}>
+            <Button variant="outline" onClick={() => setQrModalOpen(true)}>
               <QrCodeIcon className="size-3.5" />
               QR на печать
             </Button>

@@ -40,7 +40,8 @@ export const AnalyticQrScanButton: FC<{ onFound: (item: Analytic) => void }> = (
 
   return (
     <>
-      <button
+      <Button
+        variant="outline"
         type="button"
         onClick={() => {
           setMessage("");
@@ -48,11 +49,10 @@ export const AnalyticQrScanButton: FC<{ onFound: (item: Analytic) => void }> = (
           setOpen(true);
         }}
         title="Сканировать QR объекта"
-        className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm hover:bg-muted"
       >
         <ScanLineIcon className="size-4" />
-        <span className="hidden sm:inline">Сканировать</span>
-      </button>
+        Сканировать
+      </Button>
       <CommonModal
         open={open}
         onOpenChange={setOpen}
@@ -64,7 +64,7 @@ export const AnalyticQrScanButton: FC<{ onFound: (item: Analytic) => void }> = (
             <Html5QrcodePlugin scannerRef={scannerRef} fps={10} qrbox={250} disableFlip={false} qrCodeSuccessCallback={onScan} />
             {message && (
               <div className="flex flex-col items-start gap-2">
-                <p className="text-sm text-destructive">{message}</p>
+                <p role="alert" className="text-sm text-destructive">{message}</p>
                 <Button variant="outline" size="sm" onClick={again}>
                   Сканировать снова
                 </Button>

@@ -234,7 +234,7 @@ export const AnalyticCategoryReport: FC = () => {
         isEmpty={!loading && !error && objects.length === 0}
         error={<CommonServiceError service="аналитики" onRetry={retry} />}
       >
-        <section className="mb-6 rounded-2xl border bg-card p-4">
+        <section className="mb-6 rounded-2xl bg-muted p-4">
           <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="font-heading text-lg font-semibold">Фильтры отчёта</h2>
@@ -244,7 +244,7 @@ export const AnalyticCategoryReport: FC = () => {
               </p>
             </div>
             {datePreset !== "all" && (
-              <Button variant="ghost" size="sm" onClick={() => selectDatePreset("all")}>
+              <Button variant="ghost" className="text-brand hover:bg-background" onClick={() => selectDatePreset("all")}>
                 Сбросить период
               </Button>
             )}
@@ -282,7 +282,7 @@ export const AnalyticCategoryReport: FC = () => {
                     value={dateFrom}
                     onChange={(event) => setPeriod(event.target.value, dateTo, "custom")}
                     aria-label="Начало периода"
-                    className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground"
+                    className="min-h-11 w-full min-w-0 rounded-control border border-input bg-background px-3 text-base text-foreground"
                   />
                 </label>
                 <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm text-muted-foreground">
@@ -294,7 +294,7 @@ export const AnalyticCategoryReport: FC = () => {
                     value={dateTo}
                     onChange={(event) => setPeriod(dateFrom, event.target.value, "custom")}
                     aria-label="Конец периода"
-                    className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground"
+                    className="min-h-11 w-full min-w-0 rounded-control border border-input bg-background px-3 text-base text-foreground"
                   />
                 </label>
               </div>
