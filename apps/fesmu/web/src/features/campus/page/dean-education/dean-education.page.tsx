@@ -113,7 +113,7 @@ export function DeanEducationPage() {
       <section className="grid gap-4 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.7fr)]">
         <Card className="min-w-0 p-0">
           <details>
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm font-semibold text-foreground sm:p-5">
+            <summary className="portal-action-row flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-4 text-sm font-semibold text-foreground sm:p-5">
               <span>Причины пропусков и оценки</span>
               <ChevronDown
                 aria-hidden="true"
@@ -231,7 +231,7 @@ export function DeanEducationPage() {
                       key={student.id}
                       type="button"
                       onClick={() => setSelectedId(student.id)}
-                      className={`w-full rounded-xl border p-3 text-left ${selected?.id === student.id ? "border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950" : "border-border bg-card"}`}
+                      className={`w-full rounded-xl border p-3 text-left ${selected?.id === student.id ? "border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950" : "portal-action-card border-border bg-card"}`}
                     >
                       <span className="block font-medium text-foreground">{student.name}</span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">

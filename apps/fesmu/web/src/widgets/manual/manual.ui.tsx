@@ -45,7 +45,7 @@ export const ManualList: FC<{ state: ManualListState; readPath?: string }> = ({ 
                 <h2 className="mb-3 text-lg font-semibold">{discipline}</h2>
                 <div className="grid grid-cols-1 gap-4 wrap-anywhere @min-[45rem]/page:grid-cols-2 @min-[66rem]/page:grid-cols-3">
                     {list.map((m) => (
-                        <article key={m.id} className="flex flex-col min-w-0 rounded-2xl border bg-card p-4">
+                        <article key={m.id} className="portal-action-card flex flex-col min-w-0 rounded-2xl border bg-card p-4">
                             <div className="flex items-start gap-3">
                                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-brand">
                                     <BookOpenTextIcon className="size-5" />

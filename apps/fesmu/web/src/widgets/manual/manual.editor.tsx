@@ -23,7 +23,7 @@ const AddBlock: FC<{ onPick: (kind: BlockKind) => void; compact?: boolean }> = (
     <DropdownMenu>
         <DropdownMenuTrigger asChild>
             {compact ? (
-                <button type="button" className="group flex min-h-11 w-full items-center gap-2 py-1 text-xs text-muted-foreground" aria-label="Добавить блок">
+                <button type="button" className="portal-action-row group flex min-h-11 w-full items-center gap-2 rounded-xl py-1 text-xs text-muted-foreground" aria-label="Добавить блок">
                     <span className="h-px flex-1 bg-border opacity-0 transition-opacity group-hover:opacity-100" />
                     <PlusIcon className="size-6 rounded-full border border-input bg-background text-brand" />
                     <span className="h-px flex-1 bg-border opacity-0 transition-opacity group-hover:opacity-100" />
@@ -52,8 +52,8 @@ const AddBlock: FC<{ onPick: (kind: BlockKind) => void; compact?: boolean }> = (
 const BlockCard: FC<{ block: Block; index: number; total: number; state: ManualEditorState }> = ({ block, index, total, state }) => {
     const { icon: Icon, label } = BLOCKS[block.kind];
     return (
-        <div className="group rounded-xl border bg-card p-3 transition-shadow focus-within:shadow-sm hover:shadow-sm">
-            <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <div className="group rounded-xl border bg-card p-3">
+            <div className="portal-action-row -mx-2 mb-2 flex min-h-11 flex-wrap items-center gap-2 rounded-xl px-2 text-xs text-muted-foreground">
                 <Icon className="size-3.5" />
                 <span>{label}</span>
                 <div className="ml-auto flex flex-wrap">
@@ -74,9 +74,9 @@ const SectionsPanel: FC<{ state: ManualEditorState }> = ({ state }) => (
         {state.sections.map((s, i) => (
             <div
                 key={s.id}
-                className={cn("group flex items-center gap-1 rounded-md pr-1 transition-colors hover:bg-muted", state.activeId === s.id && "bg-muted")}
+                className={cn("portal-action-row flex items-center gap-1 rounded-xl pr-1", state.activeId === s.id && "bg-muted text-brand")}
             >
-                <button type="button" onClick={() => state.setActiveId(s.id)} className={cn("min-h-11 min-w-0 flex-1 wrap-anywhere px-2 py-1.5 text-left text-sm", state.activeId === s.id && "font-medium")}>
+                <button type="button" aria-current={state.activeId === s.id ? "location" : undefined} onClick={() => state.setActiveId(s.id)} className={cn("min-h-11 min-w-0 flex-1 wrap-anywhere px-2 py-1.5 text-left text-sm", state.activeId === s.id && "font-medium")}>
                     <span className="mr-1.5 text-muted-foreground">{i + 1}.</span>{s.title || "Без названия"}
                 </button>
                 <DropdownMenu>

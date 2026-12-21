@@ -132,7 +132,7 @@ const QuestionNav: FC<{ take: TestTake }> = ({ take }) => {
                         onClick={() => setCurrent(index)}
                         className={cn(
                             "flex min-h-11 min-w-11 touch-manipulation items-center justify-center rounded-md border text-sm tabular-nums transition-colors",
-                            answered ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background hover:bg-muted",
+                            answered ? "border-primary bg-primary text-primary-foreground hover:bg-primary-hover" : "border-input bg-background hover:bg-action-hover",
                             index === current && "ring-2 ring-ring ring-offset-2 ring-offset-background",
                             unsaved.has(question.id) && "border-dashed opacity-70",
                         )}
@@ -223,7 +223,7 @@ const TestTakeQuestions: FC<{ take: TestTake }> = ({ take }) => {
                                     onClick={() => pick(question.id, answer.id)}
                                     className={cn(
                                         "flex touch-manipulation items-start gap-3 rounded-lg border p-3 text-left transition-colors",
-                                        checked ? "border-brand bg-muted" : "border-input hover:bg-muted",
+                                        checked ? "border-brand bg-muted" : "portal-action-card border-input",
                                     )}
                                 >
                                     <span

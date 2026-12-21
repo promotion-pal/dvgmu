@@ -464,14 +464,15 @@ export function SessionIssueForm({
                 {studentResults.map((student) => {
                   const key = enrollmentKey(student);
                   const selected = selectedStudents.some((item) => enrollmentKey(item) === key);
+                  const selectable = canSelectEnrollment(selectedStudents, student);
                   return (
                     <label
-                      className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${selected ? "border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950" : "border-border bg-card"}`}
+                      className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm ${selectable ? "cursor-pointer" : "cursor-not-allowed"} ${selected ? "border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950" : selectable ? "portal-action-card border-border bg-card" : "border-border bg-card"}`}
                       key={key}
                     >
                       <input
                         checked={selected}
-                        disabled={!canSelectEnrollment(selectedStudents, student)}
+                        disabled={!selectable}
                         className="mt-0.5 size-4 shrink-0 accent-blue-700"
                         onChange={(event) => {
                           const checked = event.currentTarget.checked;
@@ -560,7 +561,7 @@ export function SessionIssueForm({
             <div className="grid gap-2 sm:grid-cols-2">
               <button
                 aria-pressed={mode === SessionMode.SELF}
-                className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${mode === SessionMode.SELF ? "border-blue-500 bg-blue-50 dark:bg-blue-950 ring-2 ring-blue-100 dark:ring-blue-800" : "border-border bg-card hover:bg-muted"}`}
+                className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${mode === SessionMode.SELF ? "border-brand bg-muted ring-1 ring-brand" : "portal-action-card bg-card"}`}
                 onClick={() => changeMode(SessionMode.SELF)}
                 type="button"
               >
@@ -568,7 +569,7 @@ export function SessionIssueForm({
               </button>
               <button
                 aria-pressed={mode === SessionMode.SUPERVISED}
-                className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${mode === SessionMode.SUPERVISED ? "border-blue-500 bg-blue-50 dark:bg-blue-950 ring-2 ring-blue-100 dark:ring-blue-800" : "border-border bg-card hover:bg-muted"}`}
+                className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${mode === SessionMode.SUPERVISED ? "border-brand bg-muted ring-1 ring-brand" : "portal-action-card bg-card"}`}
                 onClick={() => changeMode(SessionMode.SUPERVISED)}
                 type="button"
               >
@@ -753,7 +754,7 @@ export function SessionIssueForm({
         )}
 
         {canShowAttemptSettings && isExam && (
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground">
+          <label className="portal-action-card flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground">
             <input
               checked={showResult}
               className="mt-0.5 size-4 shrink-0 accent-blue-700"
@@ -789,7 +790,6 @@ export function SessionIssueForm({
               Отмена
             </Button>
             <Button
-              className="bg-blue-700 text-white hover:bg-blue-800"
               disabled={
                 busy ||
                 !validWindow ||

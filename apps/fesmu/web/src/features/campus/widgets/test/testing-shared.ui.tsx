@@ -25,7 +25,7 @@ export function ExamSectionCard({
 }) {
   return (
     <button
-      className="group flex min-h-20 items-center gap-2.5 rounded-xl border border-border bg-card p-3 text-left transition hover:border-violet-300 dark:hover:border-violet-800 hover:bg-violet-50/40 dark:hover:bg-violet-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+      className="group flex min-h-20 items-center gap-2.5 rounded-xl border border-border bg-card p-3 text-left portal-action-card"
       onClick={onClick}
       type="button"
     >
@@ -39,7 +39,7 @@ export function ExamSectionCard({
       </span>
       <ChevronRight
         aria-hidden="true"
-        className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-violet-700 dark:group-hover:text-violet-300"
+        className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-brand"
       />
     </button>
   );

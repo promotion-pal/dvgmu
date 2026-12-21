@@ -281,7 +281,7 @@ export function StudentSessions({
                   "mt-4 flex cursor-pointer items-center gap-4 rounded-2xl border px-4 py-4 transition-colors " +
                   (rulesAccepted
                     ? "border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950 shadow-sm"
-                    : "border-border bg-card hover:border-border hover:bg-muted")
+                    : "portal-action-card border-border bg-card")
                 }
               >
                 <span className="min-w-0 flex-1 text-sm font-medium leading-6 text-foreground">
@@ -315,7 +315,6 @@ export function StudentSessions({
                 {t("cancel")}
               </Button>
               <Button
-                className="h-11 rounded-xl bg-blue-700 px-5 text-white shadow-sm hover:bg-blue-800"
                 disabled={!rulesAccepted || busy}
                 onClick={confirmStart}
                 type="button"
@@ -562,7 +561,7 @@ function StudentSessionGroup({
                 ? t("giaCompleted")
                 : t("examCompleted");
           return (
-            <Card className="gap-2.5 p-3 shadow-none sm:p-3.5" key={session.id.toString()}>
+            <Card className="portal-action-card gap-2.5 p-3 shadow-none sm:p-3.5" key={session.id.toString()}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="m-0 break-words text-sm font-semibold text-foreground">
@@ -641,7 +640,7 @@ function StudentSessionGroup({
                 </p>
               ) : inProgress ? (
                 <Button
-                  className="w-full bg-blue-700 text-white hover:bg-blue-800"
+                  className="w-full"
                   disabled={busy}
                   onClick={() => onStart(session)}
                 >
@@ -657,7 +656,7 @@ function StudentSessionGroup({
                 </p>
               ) : (
                 <Button
-                  className="w-full bg-blue-700 text-white hover:bg-blue-800"
+                  className="w-full"
                   disabled={busy}
                   onClick={() => onStart(session)}
                 >

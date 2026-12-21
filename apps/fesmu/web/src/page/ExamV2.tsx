@@ -285,7 +285,7 @@ function ReportView({ report }: { report: Report }) {
           </thead>
           <tbody>
             {visibleStudents.map((s) => (
-              <tr key={`${s.session_id}:${s.id}`} className="border-t">
+              <tr key={`${s.session_id}:${s.id}`} className="portal-action-row border-t has-checked:bg-muted">
                 <td className="p-3">
                   <input
                     aria-label={`Выбрать ${s.name}`}
@@ -761,7 +761,7 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
           {banks.map((b) => (
             <button
               aria-pressed={bank?.id === b.id}
-              className="rounded-2xl border border-input bg-card p-4 text-left transition-colors hover:bg-muted aria-pressed:border-brand aria-pressed:bg-muted aria-pressed:text-brand"
+              className="rounded-2xl border border-input bg-card p-4 text-left transition-colors enabled:hover:bg-action-hover aria-pressed:border-brand aria-pressed:bg-muted aria-pressed:text-brand"
               key={String(b.id)}
               disabled={busy}
               onClick={() => {
@@ -1255,7 +1255,7 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
             </p>
           )}
           {visibleSessions.map((s) => (
-            <Card key={s.id} className="flex flex-row flex-wrap items-center justify-between p-4">
+            <Card key={s.id} className="portal-action-card flex flex-row flex-wrap items-center justify-between p-4">
               <div>
                 <Link
                   className="font-semibold underline"

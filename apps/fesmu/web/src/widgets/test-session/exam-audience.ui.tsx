@@ -80,12 +80,12 @@ export function ExamAudienceFields() {
   {a.kind !== "course" && a.kind!=="groups" && <label className="text-sm">Группа
    <select className={selectClass} {...form.register("audience.studentGroup")}><option value="">{a.kind === "group" ? "Выберите группу" : "Все группы"}</option>{groups.map(g => <option key={g} value={g}>{g}</option>)}</select>
   </label>}
-  {a.kind==="groups"&&<div className="grid max-h-48 gap-2 overflow-auto rounded border p-3">{groups.map(group=><label key={group} className="flex gap-2"><input type="checkbox" checked={a.studentGroups.includes(group)} onChange={e=>form.setValue("audience.studentGroups",e.target.checked?[...a.studentGroups,group]:a.studentGroups.filter(g=>g!==group))}/>{group}</label>)}</div>}
+  {a.kind==="groups"&&<div className="grid max-h-48 gap-2 overflow-auto rounded border p-3">{groups.map(group=><label key={group} className="portal-action-row flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2"><input type="checkbox" checked={a.studentGroups.includes(group)} onChange={e=>form.setValue("audience.studentGroups",e.target.checked?[...a.studentGroups,group]:a.studentGroups.filter(g=>g!==group))}/>{group}</label>)}</div>}
  {a.kind === "students" && <>
    <label className="text-sm">Поиск студента в MDM<input className={selectClass} value={query} onChange={e => setQuery(e.target.value)} placeholder="Фамилия, имя или отчество" maxLength={100}/></label>
    {!!a.studentUuids.length && <div className="flex flex-wrap gap-2">{a.studentUuids.map(id => <Button key={id} type="button" variant="secondary" size="sm" onClick={() => toggle(id)}>{labels[id] || "Студент"} ×</Button>)}</div>}
    <div className="max-h-60 overflow-y-auto rounded-md border" aria-busy={busy}>
-    {users.map(user => <label key={user.uuid} className="flex cursor-pointer items-start gap-2 border-b p-2 text-sm last:border-0">
+    {users.map(user => <label key={user.uuid} className="portal-action-row flex min-h-11 cursor-pointer items-start gap-2 border-b p-2 text-sm last:border-0">
      <input type="checkbox" className="mt-1" checked={a.studentUuids.includes(user.uuid)} disabled={!a.studentUuids.includes(user.uuid) && a.studentUuids.length >= 200} onChange={() => toggle(user.uuid)}/>
      <span>{user.fullName}<span className="block text-xs text-muted-foreground">{user.students.map(s => `${s.facultyName} · ${s.course} курс · ${s.group}`).join("; ")}</span></span>
     </label>)}

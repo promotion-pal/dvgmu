@@ -479,7 +479,7 @@ function SurveyListItem({
         onClick={onSelect}
         type="button"
         aria-pressed={active}
-        className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition hover:bg-muted ${active ? "bg-blue-50/70 dark:bg-blue-950" : "bg-card"}`}
+        className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors ${active ? "bg-muted" : "portal-action-row bg-card"}`}
       >
         <span
           className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg text-xs font-semibold ${type.color}`}

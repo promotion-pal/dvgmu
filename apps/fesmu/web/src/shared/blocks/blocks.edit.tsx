@@ -289,7 +289,7 @@ export const LiteratureEdit: FC<EditProps<"literature">> = ({ block, onChange })
             ) : (
                 <div className="max-h-64 space-y-1 overflow-y-auto rounded-md border p-2">
                     {shown.map((it) => (
-                        <label key={it.id} className="flex cursor-pointer items-start gap-2 rounded px-2 py-1 text-sm hover:bg-muted/50">
+                        <label key={it.id} className="portal-action-row flex min-h-11 cursor-pointer items-start gap-2 rounded-lg px-2 py-3 text-sm">
                             <Checkbox className="mt-0.5" checked={block.itemIds.includes(it.id)} onCheckedChange={() => toggle(it.id)} />
                             <span>{it.authors && `${it.authors}. `}{it.title}{it.year ? `, ${it.year}` : ""}</span>
                         </label>

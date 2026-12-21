@@ -359,7 +359,7 @@ function ManagerSessions({
                       return (
                         <Card
                           key={session.id.toString()}
-                          className="gap-2 p-3 shadow-none sm:p-3.5"
+                          className="portal-action-card gap-2 p-3 shadow-none sm:p-3.5"
                         >
                           <header className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
@@ -612,7 +612,7 @@ export function SessionAudience({ session }: { session: TestSession }) {
       </div>
       {targetDetails.length > 1 && (
         <details className="text-xs text-muted-foreground">
-          <summary className="w-fit cursor-pointer select-none font-medium text-blue-700 dark:text-blue-300">
+          <summary className="portal-action-row min-h-11 rounded-xl px-3 py-3 font-medium text-brand select-none">
             Подробнее о группах
           </summary>
           <ul className="mb-0 mt-1 list-disc space-y-1 pl-5">

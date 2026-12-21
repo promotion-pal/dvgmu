@@ -145,8 +145,8 @@ const TestRow: FC<{ test: Test; state: TestBuilder; onHandOut?: HandOut }> = ({ 
 
     return (
     <AccordionItem value={test.id}>
-        <div className="flex items-center gap-2 [&>h3]:min-w-0 [&>h3]:flex-1">
-            <AccordionTrigger className="items-center justify-between gap-3">
+        <div className="portal-action-row flex items-center gap-2 rounded-xl px-2 [&>h3]:min-w-0 [&>h3]:flex-1">
+            <AccordionTrigger className="items-center justify-between gap-3 hover:no-underline">
                 <span className="flex min-w-0 flex-col gap-1">
                     <span className="text-base">{test.topic}</span>
                     {test.description && <span className="text-xs font-normal text-muted-foreground">{test.description}</span>}
@@ -247,15 +247,15 @@ const TestBuilderList: FC<{ state: TestBuilder; onHandOut?: HandOut }> = ({ stat
             </div>
             <Accordion type="multiple" value={state.openDepartments} onValueChange={state.setOpenDepartments} className="flex flex-col gap-3">
                 {state.departments.map((section) => (
-                    <AccordionItem key={section.key} value={section.key} className="rounded-xl border px-4 not-last:border-b">
-                        <AccordionTrigger className="items-center gap-2 hover:no-underline">
+                    <AccordionItem key={section.key} value={section.key} className="rounded-xl border not-last:border-b">
+                        <AccordionTrigger className="portal-action-row items-center gap-2 rounded-xl px-4 hover:no-underline">
                             <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                                 <LandmarkIcon className="size-5 shrink-0 text-brand" />
                                 <span className="text-lg font-semibold">{section.title}</span>
                                 <Badge variant="secondary">{testsLabel(section.count)}</Badge>
                             </span>
                         </AccordionTrigger>
-                        <AccordionContent>
+                        <AccordionContent className="px-4">
                             {state.exam && section.semesters ? <ExamSemesters semesters={section.semesters} state={state} onHandOut={onHandOut} /> : <Accordion
                                 type="multiple"
                                 value={state.openDisciplines}
@@ -263,15 +263,15 @@ const TestBuilderList: FC<{ state: TestBuilder; onHandOut?: HandOut }> = ({ stat
                                 className="flex flex-col gap-2"
                             >
                                 {section.disciplines.map((discipline) => (
-                                    <AccordionItem key={discipline.key} value={discipline.key} className="rounded-lg border bg-muted/20 px-3 not-last:border-b">
-                                        <AccordionTrigger className="items-center gap-2 py-3 hover:no-underline">
+                                    <AccordionItem key={discipline.key} value={discipline.key} className="rounded-lg border bg-muted/20 not-last:border-b">
+                                        <AccordionTrigger className="portal-action-row items-center gap-2 rounded-lg px-3 py-3 hover:no-underline">
                                             <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                                                 <BookOpenIcon className="size-4 shrink-0 text-muted-foreground" />
                                                 <span className="font-semibold">{discipline.title}</span>
                                                 <Badge variant="outline">{testsLabel(discipline.count)}</Badge>
                                             </span>
                                         </AccordionTrigger>
-                                        <AccordionContent className="flex flex-col gap-4">
+                                        <AccordionContent className="flex flex-col gap-4 px-3">
                                             {discipline.groups.map((group) => (
                                                 <div key={group.key} className="flex flex-col gap-2">
                                                     <div className="flex flex-wrap items-center gap-2 px-1">

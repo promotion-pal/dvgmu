@@ -38,7 +38,7 @@ const Toc: FC<{ toc: TocEntry[]; activeId?: string; onPick: (id: string) => void
                 aria-current={activeId === e.id ? "location" : undefined}
                 onClick={() => onPick(e.id)}
                 className={cn(
-                    "block min-h-11 w-full wrap-anywhere rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted",
+                    "portal-action-row block min-h-11 w-full wrap-anywhere rounded-xl px-2 py-1.5 text-left",
                     e.level > 1 && "pl-5 text-muted-foreground",
                     e.level > 2 && "pl-8",
                     activeId === e.id && "bg-muted font-semibold text-brand",

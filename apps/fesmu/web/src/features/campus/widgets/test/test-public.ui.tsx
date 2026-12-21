@@ -222,7 +222,7 @@ export function PublicExamTestPage() {
                 />
               </label>
               <Button
-                className="shrink-0 bg-blue-700 text-white hover:bg-blue-800"
+                className="shrink-0"
                 disabled={loading || recordBook.length !== 7}
                 type="submit"
               >

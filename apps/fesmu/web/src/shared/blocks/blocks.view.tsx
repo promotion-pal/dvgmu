@@ -105,7 +105,7 @@ export const AttachmentView: FC<{ block: BlockOf<"attachment"> }> = ({ block }) 
         <button
             type="button"
             onClick={() => download(file)}
-            className="my-4 flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors hover:bg-muted/50"
+            className="portal-action-card my-4 flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left"
         >
             <FileIcon className="size-5 shrink-0 text-muted-foreground" />
             <span className="min-w-0 flex-1">
@@ -160,7 +160,8 @@ const QuizQuestionView: FC<{ q: QuizQuestion; n: number }> = ({ q, n }) => {
                         <label
                             key={i}
                             className={cn(
-                                "flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm",
+                                "flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm",
+                                !mark && "portal-action-card",
                                 mark === "right" && "border-emerald-500/60 bg-emerald-500/5",
                                 mark === "wrong" && "border-red-500/60 bg-red-500/5",
                             )}
@@ -200,7 +201,7 @@ export const ChecklistView: FC<{ block: BlockOf<"checklist"> }> = ({ block }) =>
             <ul className="space-y-1.5">
                 {block.steps.map((step, i) => (
                     <li key={i}>
-                        <label className="flex cursor-pointer items-start gap-2 text-sm">
+                        <label className="portal-action-row flex min-h-11 cursor-pointer items-start gap-2 rounded-lg px-2 py-3 text-sm">
                             <Checkbox
                                 className="mt-0.5"
                                 checked={done.includes(i)}
@@ -236,9 +237,9 @@ export const LiteratureView: FC<{ block: BlockOf<"literature"> }> = ({ block }) 
     return (
         <section className="my-5">
             <div className="mb-2 flex items-center gap-2 font-semibold"><BookOpenIcon className="size-4" />{block.title || "Литература"}</div>
-            <ol className="list-decimal space-y-1 pl-6 text-sm">
+            <ol className="list-inside list-decimal space-y-1 text-sm">
                 {items.map((it) => (
-                    <li key={it.id}>
+                    <li key={it.id} className="portal-action-row rounded-lg px-2 py-3">
                         <a href={it.href} target={it.external ? "_blank" : undefined} rel={it.external ? "noreferrer noopener" : undefined} className="text-primary underline-offset-4 hover:underline">
                             {it.authors && `${it.authors}. `}{it.title}{it.year ? `, ${it.year}` : ""}
                         </a>

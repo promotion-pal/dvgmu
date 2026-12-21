@@ -42,8 +42,8 @@ function Residence({ refresh }: { refresh: () => void }) {
     }
   }
   return (
-    <details className="rounded-2xl bg-muted px-4 py-2">
-      <summary className="cursor-pointer py-3 font-medium">Заселение и смена комнаты</summary>
+    <details className="rounded-2xl bg-muted px-4 open:pb-2">
+      <summary className="portal-action-row -mx-4 min-h-11 rounded-2xl px-4 py-4 font-medium">Заселение и смена комнаты</summary>
       <form
         className="portal-filters my-2 flex flex-wrap gap-3"
         onSubmit={(e) => {

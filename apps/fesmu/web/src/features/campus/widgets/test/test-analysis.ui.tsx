@@ -223,7 +223,6 @@ export function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; 
               canApproveResults &&
               !session.resultsApproved && (
                 <Button
-                  className="bg-blue-700 text-white hover:bg-blue-800"
                   disabled={approvingResults}
                   onClick={() => void approveResults()}
                   type="button"

@@ -33,11 +33,14 @@ export function StudentTableRow({
     <tr
       onClick={onSelect}
       onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") onSelect();
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onSelect();
+        }
       }}
       tabIndex={0}
       aria-selected={selected}
-      className={`cursor-pointer border-b border-border last:border-0 hover:bg-blue-50/60 dark:hover:bg-blue-950 ${selected ? "bg-blue-50 dark:bg-blue-950" : ""}`}
+      className={`cursor-pointer border-b border-border last:border-0 ${selected ? "bg-blue-50 dark:bg-blue-950" : "portal-action-row"}`}
     >
       <td className="px-4 py-3">
         <div className="font-medium text-foreground">{student.name}</div>

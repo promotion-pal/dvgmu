@@ -670,7 +670,7 @@ const TestSessionSheetModal: FC<{ sheet: SessionSheet }> = ({ sheet }) => {
                             sheet.onDays.map((attempt) => (
                                 <label
                                     key={attempt.id}
-                                    className="flex cursor-pointer flex-wrap items-center gap-3 border-b px-3 py-2 text-sm last:border-b-0 hover:bg-muted/50"
+                                    className="portal-action-row flex min-h-11 cursor-pointer flex-wrap items-center gap-3 border-b px-3 py-2 text-sm last:border-b-0"
                                 >
                                     <Checkbox checked={!sheet.excluded.has(attempt.id)} onCheckedChange={() => sheet.toggleAttempt(attempt.id)} />
                                     <span className="w-24 shrink-0 text-muted-foreground">{attempt.studentGroup}</span>

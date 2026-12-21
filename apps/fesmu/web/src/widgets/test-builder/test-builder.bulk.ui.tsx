@@ -45,7 +45,7 @@ const ItemRow: FC<{ item: BulkItem; name?: string; state: BulkImport }> = ({ ite
                 {item.error && <span className="text-destructive">{item.error}</span>}
                 {!item.error && warnings.length > 0 && (
                     <details>
-                        <summary className="flex cursor-pointer items-center gap-1 text-warning">
+                        <summary className="portal-action-row flex min-h-11 items-center gap-2 rounded-xl px-2 text-warning">
                             <TriangleAlertIcon className="size-3.5 shrink-0" />
                             Проверить: {warnings.length}
                         </summary>

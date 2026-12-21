@@ -388,7 +388,7 @@ export function ArchiveManager({
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {tests.map((test) => (
-              <Card className="gap-3 p-4" key={test.id.toString()}>
+              <Card className="portal-action-card gap-3 p-4" key={test.id.toString()}>
                 <div className="flex items-start gap-3">
                   <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-50 dark:bg-violet-950 text-violet-700 dark:text-violet-300">
                     <ArchiveIcon aria-hidden="true" className="size-4" />
@@ -744,7 +744,6 @@ function GiaVariantGenerator({
           )}
           <div className="flex justify-end border-t border-border pt-3">
             <Button
-              className="gap-2 bg-violet-700 text-white hover:bg-violet-800"
               disabled={
                 busy ||
                 !sourceTest ||
@@ -782,7 +781,7 @@ function TestCard({
   const metadataChipClass =
     "inline-flex min-w-0 max-w-full items-baseline rounded-full border px-2.5 py-1 text-xs font-medium";
   return (
-    <Card className="gap-2.5 rounded-xl border border-border bg-card p-3.5 shadow-sm">
+    <Card className="portal-action-card gap-2.5 rounded-xl border border-border bg-card p-3.5">
       <header className="flex min-w-0 items-center gap-2.5">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-violet-50 dark:bg-violet-950 text-violet-700 dark:text-violet-300">
           <ClipboardCheck aria-hidden="true" className="size-4" />

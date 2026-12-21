@@ -39,7 +39,7 @@ export const LibraryContinue: FC<{ state: LibraryCatalogState }> = ({ state }) =
                     <Link
                         key={`${p.kind}-${p.refId}`}
                         to={generatePath(p.kind === "manual" ? ROUTE.LIBRARY.MANUAL : ROUTE.LIBRARY.ITEM, { id: p.refId })}
-                        className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-4 wrap-anywhere transition-colors hover:bg-muted"
+                        className="portal-action-card flex min-w-0 flex-col gap-2 rounded-2xl border bg-card p-4 wrap-anywhere"
                     >
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                             {p.kind === "manual" ? <BookOpenTextIcon className="size-3.5" /> : <BookIcon className="size-3.5" />}
@@ -72,7 +72,7 @@ const formatOf = (it: LibraryItem) =>
 export const LibraryList: FC<{ state: LibraryCatalogState }> = ({ state }) => (
     <div className="grid grid-cols-1 gap-4 wrap-anywhere @min-[45rem]/page:grid-cols-2 @min-[66rem]/page:grid-cols-3">
         {state.visible.map((it) => (
-            <article key={it.id} className="flex gap-3 min-w-0 rounded-2xl border bg-card p-4">
+            <article key={it.id} className="portal-action-card flex gap-3 min-w-0 rounded-2xl border bg-card p-4">
                 <ItemIcon it={it} />
                 <div className="min-w-0 flex-1">
                     <a

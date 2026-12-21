@@ -51,7 +51,7 @@ export function LessonForm({
   }
   return (
     <details className="group min-w-0 rounded-2xl border bg-card">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm font-semibold sm:p-5">
+      <summary className="portal-action-row flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-4 text-sm font-semibold sm:p-5">
         Добавить занятие
         <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
       </summary>

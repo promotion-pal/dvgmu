@@ -525,7 +525,7 @@ export function DormitoryView({
                         <button
                           type="button"
                           onClick={() => setSelectedUser(candidate)}
-                          className={`w-full rounded-lg border bg-card p-3 text-left transition hover:border-blue-400 ${selectedUser?.user?.id === user?.id ? "border-blue-600 ring-2 ring-blue-600/15" : "border-border"}`}
+                          className={`w-full rounded-xl border bg-card p-3 text-left ${selectedUser?.user?.id === user?.id ? "border-brand ring-2 ring-brand/15" : "portal-action-card border-border"}`}
                         >
                           <span className="block text-sm font-medium text-foreground">{name}</span>
                           <span className="mt-1 block text-xs text-muted-foreground">
@@ -717,7 +717,7 @@ function DutyScheduleTable({
       {sortedBuildings.map(([building, floors]) => {
         const total = [...floors.values()].reduce((count, items) => count + items.length, 0);
         return <details className="group" key={building}>
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-b border-border px-1 py-2 text-sm font-semibold text-foreground marker:hidden">
+          <summary className="portal-action-row flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 border-b border-border px-2 py-2 text-sm font-semibold text-foreground marker:hidden">
             <span className="flex items-center gap-2">
               <ChevronDown
                 aria-hidden="true"
@@ -783,7 +783,7 @@ function DutyScheduleTable({
                             )
                             .map((view) => (
                               <tr
-                                className="border-b border-border last:border-0"
+                                className={`border-b border-border last:border-0 ${canEdit ? "portal-action-row" : ""}`}
                                 key={view.registration?.id.toString()}
                               >
                                 <td className="whitespace-nowrap px-2 py-3 font-medium text-foreground">
@@ -853,7 +853,7 @@ function RegistrationRow({
   const registration = view.registration;
   const room = Number(view.dormitory?.room);
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
+    <li className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 ${canEdit ? "portal-action-row rounded-lg px-2" : ""}`}>
       <div>
         <p className="m-0 text-sm font-medium text-foreground">
           {formatDutyDate(registration?.dutyDate)}
