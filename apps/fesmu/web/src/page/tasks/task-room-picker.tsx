@@ -53,7 +53,7 @@ function RoomSearch() {
                 return (
                   <li key={id}>
                     <DialogClose asChild>
-                      <Link data-option className="flex min-h-11 items-center rounded-xl px-3 py-2 text-[.9375rem] wrap-anywhere hover:bg-muted"
+                      <Link data-option className="portal-action-row flex min-h-11 items-center rounded-xl px-3 py-2 text-[.9375rem] wrap-anywhere"
                         to={{ pathname: ROUTE.TASKS, search: search.toString() }}>
                         {name}
                       </Link>

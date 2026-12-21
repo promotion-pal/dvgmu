@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import type { DocumentField } from "@fesmu/contract/tasks/service/document_template_service_pb";
 import { ChevronsUpDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
@@ -101,9 +102,9 @@ export function DocumentFieldEditor({
           {sourceKey === "task.field" ? " — выберите вопрос или реквизит заявки в разделе «Услуги» ниже." : source.hint && " — " + source.hint}
         </p>}
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
-          <label className="flex items-center gap-2">
+          <TaskToggleRow>
             <Switch checked={required} onCheckedChange={required => change({ required })} />Обязательное поле
-          </label>
+          </TaskToggleRow>
           {selectable && (
             <label className="flex min-w-0 flex-wrap items-center gap-2">Отображение
               <select className={selectClass + " @min-[45rem]/page:w-auto"} value={display || "text"} onChange={e => {

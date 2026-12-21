@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "./task-toggle-row";
 import { create, type JsonObject } from "@bufbuild/protobuf";
 import { timestampDate, timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -306,13 +307,13 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
             <fieldset disabled={!canSubmit} className="grid min-w-0 gap-4">
               <p className="text-sm text-muted-foreground">Звёздочкой отмечены обязательные поля.</p>
               {!service.confidential && (intakeAccess === "allowed" || delegated) && (
-                <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-                  <input type="checkbox" className="size-5 shrink-0 accent-primary" disabled={service.registrationOnly} checked={delegated} onChange={({ target }) => {
+                <TaskToggleRow className="font-medium">
+                  <input type="checkbox" disabled={service.registrationOnly} checked={delegated} onChange={({ target }) => {
                     setDelegated(target.checked);
                     if (fieldError) setSubmission({ status: "idle" });
                   }} />
                   Зарегистрировать за сотрудника
-                </label>
+                </TaskToggleRow>
               )}
               {delegated && intakeAccess === "allowed" && (
                 <TaskIntakeFields

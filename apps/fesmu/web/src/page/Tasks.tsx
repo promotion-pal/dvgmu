@@ -198,7 +198,7 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
                     {services.map((service) => (
                       <li
                         key={String(service.id)}
-                        className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4"
+                        className="portal-action-card flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4 transition-colors"
                       >
                         <span className="min-w-0 flex-[1_1_12rem] wrap-anywhere font-medium">{service.name}</span>
                         <TaskRequestDialog

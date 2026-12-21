@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
 import type { DocumentDraft, DocumentField } from "@fesmu/contract/tasks/service/document_template_service_pb";
 import { CommonServiceError } from "@/shared/components/state";
@@ -19,10 +20,10 @@ export function ServicePDF({ service, certificate, checked, busy, change }: {
     {checked && <Button variant="outline" type="button" size="sm" className="mt-1 block" disabled={busy}
       onClick={() => change(false)}>Отключить автовыдачу PDF<span className="sr-only"> · {documentServiceName(service)}</span></Button>}
   </div>;
-  return <label className="ml-6 flex items-start gap-2">
+  return <TaskToggleRow className="ml-6">
     <Checkbox disabled={busy} checked={checked} onCheckedChange={value => change(value === true)} />
     <span>Выдавать PDF при завершении<span className="sr-only"> · {documentServiceName(service)}</span></span>
-  </label>;
+  </TaskToggleRow>;
 }
 
 function linkedServices(fields: DocumentField[]) {

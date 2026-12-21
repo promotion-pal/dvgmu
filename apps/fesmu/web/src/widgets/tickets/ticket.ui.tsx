@@ -10,6 +10,7 @@ import { CommonModal } from "@/shared/components/modal";
 import { CommonPopover } from "@/shared/components/menu";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import { formatDate } from "@/features/utils/date";
@@ -67,7 +68,10 @@ const TicketCard: FC<TicketCardProps> = ({
   createdAt,
   onChangeStatus,
 }) => (
-  <div className="flex min-w-0 flex-col gap-2 rounded-2xl border bg-card p-4 wrap-anywhere">
+  <div className={cn(
+    "flex min-w-0 flex-col gap-2 rounded-2xl border bg-card p-4 wrap-anywhere",
+    status === TicketStatus.PENDING && "portal-action-card transition-colors",
+  )}>
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0 flex-[1_1_10rem]">
         <p className="text-sm text-muted-foreground tabular-nums">Заявка № {String(id)}</p>

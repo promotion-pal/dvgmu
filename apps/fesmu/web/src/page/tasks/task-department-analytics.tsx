@@ -117,7 +117,7 @@ export function TaskDepartmentAnalytics({
       ) : (
         departments.map(({ code, name, employees, total }) => (
           <details key={code} className="@container rounded-xl border">
-            <summary className="cursor-pointer rounded-lg px-4 py-3 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring">
+            <summary className="portal-action-row min-h-11 rounded-xl px-4 py-3">
               <strong>{name}</strong>
               <dl className="portal-kpis mt-2 text-sm">
                 {metricValues(total).map((value, index) => (

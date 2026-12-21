@@ -162,7 +162,7 @@ function QueueSummary({ queues, query }: { queues: TaskQueueSummary[]; query: st
               </thead>
               <tbody className="divide-y">
                 {queues.map((queue) => (
-                  <tr key={queue.queueCode}>
+                  <tr key={queue.queueCode} className="portal-action-row">
                     <th scope="row" className="p-3 text-start font-medium">
                       {queue.queueName}
                     </th>

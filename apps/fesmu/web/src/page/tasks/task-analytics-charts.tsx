@@ -115,7 +115,7 @@ export function TaskAnalyticsCharts({ summary }: { summary: GetTaskSlaSummaryRes
               </BarChart>
             </ChartContainer>
             <details open={activity.length <= 5} className="@container">
-              <summary className="py-3 text-sm font-medium text-brand hover:underline">
+              <summary className="portal-action-row min-h-11 rounded-xl px-3 py-3 text-sm font-medium text-brand">
                 Заявки по периодам
               </summary>
               <p className="mb-2 text-sm text-muted-foreground @min-[20rem]:hidden">

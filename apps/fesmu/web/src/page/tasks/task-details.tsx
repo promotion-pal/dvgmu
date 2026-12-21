@@ -119,7 +119,7 @@ function formatFieldValue(field: FormField, value?: JsonValue): ReactNode {
           <li key={index}>
             <button
               type="button"
-              className="text-left wrap-anywhere underline"
+              className="portal-action-row min-h-11 w-full rounded-xl px-3 py-2 text-left wrap-anywhere text-brand underline underline-offset-4"
               onClick={() => downloadTaskAttachment(file)}
             >
               Скачать {file.name}

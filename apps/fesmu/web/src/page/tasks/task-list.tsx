@@ -83,7 +83,7 @@ export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, on
     <div className="space-y-3" aria-busy={state.status === "loading"}>
       <ul className="grid gap-3" aria-label="Список заявок">
         {state.tasks.map((task) => (
-          <li key={task.uuid} className="grid min-w-0 gap-3 rounded-2xl border bg-card p-4 wrap-anywhere focus-within:border-brand @min-[45rem]/page:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
+          <li key={task.uuid} className="portal-action-card grid min-w-0 gap-3 rounded-2xl border bg-card p-4 wrap-anywhere transition-colors @min-[45rem]/page:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
             <div className="min-w-0 space-y-1">
               <p className="text-sm text-muted-foreground tabular-nums">Заявка № {task.number}</p>
               <Link

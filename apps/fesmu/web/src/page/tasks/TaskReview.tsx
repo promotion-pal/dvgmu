@@ -45,7 +45,7 @@ function ReviewList() {
       {reviews.length ? (
         <ul className={`${dictionaryCard} divide-y`}>
           {reviews.map((review) => (
-            <li key={review.uuid} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+            <li key={review.uuid} className="portal-action-row flex flex-wrap items-center justify-between gap-3 rounded-xl p-3">
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">№ {review.number}</p>
                 <Link

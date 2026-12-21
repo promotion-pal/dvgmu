@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { PencilIcon, PlusIcon } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useCallback, useState, type ReactNode } from "react";
@@ -302,18 +303,18 @@ function EditDialog({
             <>
               <DictionaryFields entry={entry} label={label} />
               {showTerminal && (
-                <label className="flex w-fit items-center gap-2 text-sm">
+                <TaskToggleRow>
                   <input type="checkbox" name="terminal" defaultChecked={entry?.terminal} />
                   Конечный статус
-                </label>
+                </TaskToggleRow>
               )}
               {showTerminal && <StatusColorField initialColor={entry?.color ?? ""} disabled={saving} />}
               {entry && (
                 <div className="grid gap-1">
-                  <label className="flex w-fit items-center gap-2 text-sm">
+                  <TaskToggleRow>
                     <Switch name="active" defaultChecked={entry?.active} />
                     Активно
-                  </label>
+                  </TaskToggleRow>
                   {showDirectionHint && (
                     <p className="text-sm text-muted-foreground">
                       Услуги отключённого направления скрыты из каталога.

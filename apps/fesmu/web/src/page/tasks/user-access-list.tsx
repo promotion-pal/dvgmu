@@ -221,7 +221,7 @@ export function UserAccessList({ directoryState, uuids, info, initial, change }:
                 {visibleGrants.map((uuid) => {
                   const user = users.get(uuid);
                   return (
-                    <li key={uuid} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <li key={uuid} className="portal-action-row flex flex-wrap items-center justify-between gap-2 rounded-xl p-2">
                       <div className="min-w-0 wrap-anywhere text-sm">
                         <p>{user ? fullName(user) : uuid}{user && user.status !== UserStatus.ACTIVE && " (неактивен)"}</p>
                         {info(uuid)}

@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { FormFieldType } from "@fesmu/contract/tasks/entity/service_form_pb";
 import { WorkflowEditor } from "./workflow-editor";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -353,10 +354,10 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
                 </span>
               </label>
               <div className="grid gap-1.5 text-sm">
-                <label className="flex items-center gap-2 font-medium">
+                <TaskToggleRow className="font-medium">
                   <Switch name="confidential" checked={confidential} onCheckedChange={setConfidential} />
                   Конфиденциальные обращения
-                </label>
+                </TaskToggleRow>
                 <p className="text-muted-foreground">
                   Содержание доступно автору и назначенному специалисту. Диспетчер может назначить
                   другого специалиста без просмотра обращения. Подача за другого человека отключена.
@@ -367,16 +368,16 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
                 Описание
                 <Textarea name="description" defaultValue={service?.description} />
               </label>
-              <label className="flex w-fit items-center gap-2 text-sm">
+              <TaskToggleRow>
                 <Switch name="active" defaultChecked={service?.active ?? true} />
                 Услуга активна
-              </label>
+              </TaskToggleRow>
             </section>
             <ServiceFormFields fields={fields} onChange={setFields} />
-            <label className="flex items-center gap-2 text-sm font-medium">
+            <TaskToggleRow className="font-medium">
               <Switch name="descriptionRequired" defaultChecked={service?.descriptionRequired ?? false} />
               Обязательное описание заявки
-            </label>
+            </TaskToggleRow>
             <ServiceRouteFields
               routes={routes}
               queues={queues}

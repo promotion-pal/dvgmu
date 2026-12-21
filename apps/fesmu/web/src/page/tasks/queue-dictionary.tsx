@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
 import { PencilIcon, PlusIcon } from "lucide-react";
@@ -190,10 +191,10 @@ function EditQueue({ queue, onSaved }: { queue?: Queue; onSaved: () => void }) {
               <Input name="name" defaultValue={queue?.name} maxLength={150} required />
             </label>
             {queue ? (
-              <label className="flex items-center gap-2 text-sm font-medium">
+              <TaskToggleRow className="font-medium">
                 <Switch name="active" defaultChecked={queue.active} />
                 Очередь активна
-              </label>
+              </TaskToggleRow>
             ) : (
               <label className="grid gap-1.5 text-sm font-medium">
                 Код

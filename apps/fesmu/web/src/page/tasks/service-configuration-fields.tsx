@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { create } from "@bufbuild/protobuf";
 import {
   FormAttachmentSettingsSchema,
@@ -220,14 +221,14 @@ function FieldEditor({
         />
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="flex w-fit items-center gap-2 text-sm">
+        <TaskToggleRow>
           <input
             type="checkbox"
             checked={field.required ?? false}
             onChange={(event) => onChange({ ...field, required: event.target.checked })}
           />
           Обязательное поле
-        </label>
+        </TaskToggleRow>
         <Button type="button" variant="ghost" className="text-destructive" onClick={onRemove}>
           Удалить поле
         </Button>
@@ -378,10 +379,10 @@ export function ServiceRouteFields({
       <h2 id="task-service-routing" className="text-lg font-semibold">
         Маршрутизация
       </h2>
-      <label className="flex items-center gap-2 text-sm font-medium">
+      <TaskToggleRow className="font-medium">
         <Switch checked={confidential || requiredRoute} disabled={confidential} onCheckedChange={onRequiredRouteChange} />
         Обязательный маршрут
-      </label>
+      </TaskToggleRow>
       <p className="text-sm text-muted-foreground">
         {confidential && "Для конфиденциальных обращений маршрут всегда обязателен. "}
         {confidential || requiredRoute
@@ -436,13 +437,13 @@ export function ServiceRouteFields({
               </label>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="flex w-fit items-center gap-2 text-sm">
+              <TaskToggleRow>
                 <Switch
                   checked={route.active}
                   onCheckedChange={(active) => updateRoute(route.key, { active })}
                 />
                 Маршрут активен
-              </label>
+              </TaskToggleRow>
               <Button
                 variant="ghost"
                 type="button"

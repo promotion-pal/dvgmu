@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "./task-toggle-row";
 import type { JsonValue } from "@bufbuild/protobuf";
 import { FormFieldType, type FormField } from "@fesmu/contract/tasks/entity/service_form_pb";
 import { useId } from "react";
@@ -30,10 +31,9 @@ export function TaskRequestField({
       <fieldset className="grid min-w-0 gap-2">
         <legend className="mb-2 text-sm font-medium">{label}</legend>
         {options.map((option, index) => (
-          <label key={option.code} className="flex min-h-11 items-center gap-2 text-sm">
+          <TaskToggleRow key={option.code}>
             <input
               type="checkbox"
-              className="size-5 shrink-0 accent-primary"
               name={name}
               value={option.code}
               defaultChecked={Array.isArray(defaultValue) && defaultValue.includes(option.code)}
@@ -41,7 +41,7 @@ export function TaskRequestField({
               aria-describedby={index === 0 ? errorId : undefined}
             />
             {option.name}
-          </label>
+          </TaskToggleRow>
         ))}
         {errorMessage}
       </fieldset>

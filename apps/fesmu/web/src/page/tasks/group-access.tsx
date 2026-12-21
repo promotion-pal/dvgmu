@@ -149,7 +149,7 @@ export function GroupAccess({ scope, role, directoryState }: {
         </fieldset>
         {!grants.length && <p className="text-muted-foreground">Группы пока не назначены.</p>}
         {grants.map(grant => (
-          <div key={grant.groupId} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+          <div key={grant.groupId} className="portal-action-row flex flex-wrap items-center justify-between gap-2 rounded-xl border-t p-2">
             <div className="min-w-0 wrap-anywhere">{groupName(grant.groupId!)}{info(grant)}</div>
             <Button disabled={busy} variant="outline" size="sm" aria-label={`Отозвать назначение группы «${groupName(grant.groupId!)}»`}
               onClick={() => void change({ groupId: grant.groupId }, true, "", "")}>Отозвать</Button>
@@ -171,7 +171,7 @@ export function GroupAccess({ scope, role, directoryState }: {
         {!sources.size && <p className="text-muted-foreground">Действующих назначений нет.</p>}
       </section>
       <details className="space-y-3 rounded-2xl border bg-card px-4 py-1 open:pb-4">
-        <summary className="min-h-11 cursor-pointer py-3 text-lg font-semibold">Индивидуальные исключения · {exceptions.length}</summary>
+        <summary className="portal-action-row -mx-4 min-h-11 rounded-xl px-4 py-3 text-lg font-semibold">Индивидуальные исключения · {exceptions.length}</summary>
         <UserAccessList directoryState={directoryState} uuids={[...personal.keys()]}
           initial={uuid => ({ reason: personal.get(uuid)?.reason ?? "", until: inputDate(personal.get(uuid)?.expiresAt) })}
           info={uuid => info(personal.get(uuid)!)}
