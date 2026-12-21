@@ -9,8 +9,8 @@ export function RadioGroup({ className, ...props }: ComponentProps<typeof Primit
 
 export function RadioGroupItem({ className, ...props }: ComponentProps<typeof Primitive.Item>) {
     return <Primitive.Item data-slot="radio-group-item" className={cn(
-        "size-4 shrink-0 rounded-full border border-input text-primary shadow-xs outline-none transition-shadow dark:bg-input/30",
-        "data-[state=checked]:border-primary focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
+        "size-4 shrink-0 rounded-full border border-input text-brand outline-none transition-shadow dark:bg-input/30",
+        "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
         className,
     )} {...props}>
         <Primitive.Indicator className="flex items-center justify-center">

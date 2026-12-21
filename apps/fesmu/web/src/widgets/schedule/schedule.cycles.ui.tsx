@@ -80,7 +80,6 @@ const CycleCard: FC<{ cycle: CycleView; children?: ReactNode }> = ({ cycle, chil
             className={cn(
                 "flex flex-col gap-2 rounded-xl border px-4 py-3",
                 tone.card,
-                cycle.state === "current" && "ring-2 ring-current ring-offset-2 ring-offset-background",
             )}
         >
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -88,7 +87,7 @@ const CycleCard: FC<{ cycle: CycleView; children?: ReactNode }> = ({ cycle, chil
                     <span className="text-xs font-medium uppercase tracking-wide">Цикл практических занятий</span>
                     <span className="text-base font-semibold leading-snug">{cycle.title}</span>
                 </div>
-                <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", tone.pill)}>{STATE_LABEL[cycle.state]}</span>
+                <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", cycle.state === "current" ? "bg-primary text-primary-foreground" : tone.pill)}>{STATE_LABEL[cycle.state]}</span>
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 <span className="font-medium">{cycle.range}</span>
@@ -251,7 +250,7 @@ const CycleMatrix: FC<{ matrix: CycleScheduleView["matrix"] }> = ({ matrix }) =>
                                                 "block rounded-md border px-2 py-1 text-center font-mono text-xs",
                                                 LESSON_TONE_STYLES[cell.tone].card,
                                                 cell.state === "past" && "border-dashed",
-                                                cell.state === "current" && "font-semibold ring-2 ring-current",
+                                                cell.state === "current" && "font-bold",
                                             )}
                                             title={STATE_LABEL[cell.state]}
                                         >

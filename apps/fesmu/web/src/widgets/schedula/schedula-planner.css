@@ -18,7 +18,7 @@
 .stage-weeks legend { margin-bottom: .25rem; font-size: .875rem; font-weight: 500; line-height: 1.25rem; }
 .stage-weeks [role="radiogroup"] {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0 .25rem; padding-inline: .25rem;
-    min-height: 2.75rem; border: 1px solid var(--input); border-radius: var(--radius-md); box-shadow: var(--shadow-xs);
+    min-height: 2.75rem; border: 1px solid var(--border); border-radius: var(--radius-md);
 }
 .stage-weeks label { display: inline-flex; align-items: center; gap: .5rem; min-height: 2rem; padding-inline: .375rem; border-radius: var(--radius-sm); cursor: pointer; }
 @container placement (width >= 58rem) {
@@ -43,7 +43,6 @@
 .cycle-list-row:is(:hover, :has(:focus-visible)) {
     --stage-hover: color-mix(in srgb, currentColor 8%, transparent);
     background-image: linear-gradient(var(--stage-hover), var(--stage-hover));
-    border-color: currentColor;
 }
 label.stage-choice:has(button:enabled) { cursor: pointer; }
 .stage-choice[aria-pressed="true"] { background: var(--secondary); box-shadow: inset 3px 0 var(--foreground); }
@@ -63,7 +62,7 @@ label.stage-choice:has(button:enabled) { cursor: pointer; }
 .stage-gaps-scroll { min-width: 0; overflow-x: auto; }
 .stage-scroll { width: 100%; max-height: 72dvh; overflow: auto; border: 1px solid var(--border); border-radius: 7px; }
 .stage-week { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: .875rem; }
-.stage-week :is(th,td) { min-width: 90px; border-inline-end: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.stage-week :is(th,td) { min-width: 90px; border-inline-end: 1px solid var(--divider); border-bottom: 1px solid var(--divider); }
 .stage-week th { padding: 8px; background: var(--muted); }
 .stage-week thead th { position: sticky; top: 0; z-index: 2; }
 .stage-week tr > th:first-child { position: sticky; left: 0; z-index: 1; }
@@ -80,9 +79,9 @@ label.stage-choice:has(button:enabled) { cursor: pointer; }
 .stage-week .stage-custom-start > th { background: var(--primary); color: var(--primary-foreground); }
 .staged-planner .stage-custom-start > th small { color: inherit; }
 .stage-week .stage-custom-start > td { box-shadow: inset 0 2px var(--primary); }
-.stage-assignment { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1fr); gap: 9px; padding-block: 8px 12px; border-bottom: 1px solid var(--border); }
+.stage-assignment { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1fr); gap: 9px; padding-block: 8px 12px; border-bottom: 1px solid var(--divider); }
 .stage-subject { grid-template-columns: minmax(0,1fr); border-color: transparent; padding: 5px 7px; }
-.stage-subject:is(:hover, :focus-visible) { background: var(--secondary); border-color: var(--input); }
+.stage-subject:is(:hover, :focus-visible) { background: var(--secondary); border-color: var(--border); }
 .stage-subject > span, .stage-context-meta span { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .stage-subject .stage-assignment-warning { color: var(--muted-foreground); }
 .stage-target { display: grid; gap: 4px; align-content: center; min-width: 0; }
@@ -106,21 +105,21 @@ label.stage-choice:has(button:enabled) { cursor: pointer; }
 .stage-option:enabled, .stage-option:has(button:enabled) { cursor: pointer; }
 .stage-chart { min-width: 40rem; }
 .stage-chart h3 { background: var(--muted); margin: 0; padding: 5px 10px; }
-.stage-lane { display: grid; grid-template-columns: 175px 1fr; min-height: 38px; border-bottom: 1px solid var(--border); font-size: .875rem; }
+.stage-lane { display: grid; grid-template-columns: 175px 1fr; min-height: 38px; border-bottom: 1px solid var(--divider); font-size: .875rem; }
 .stage-lane > :first-child { position: sticky; left: 0; z-index: 1; padding: 6px 9px; background-color: var(--signal-bg,var(--card)); text-align: left; }
 .stage-lane-resource { display: flex; align-items: flex-start; gap: 7px; }
 .stage-lane-resource small { margin-top: 2px; white-space: pre-line; }
-.stage-resource-check { flex: none; display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--input); border-radius: 4px; }
+.stage-resource-check { flex: none; display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--border); border-radius: 4px; }
 .stage-lane-resource[aria-pressed="false"] .stage-resource-check svg { visibility: hidden; }
 .stage-lane-resource[aria-pressed="true"] .stage-resource-check { background: currentColor; }
 .stage-lane-resource[aria-pressed="true"] .stage-resource-check svg { color: var(--signal-bg,var(--card)); }
-.stage-axis, .stage-track { position: relative; overflow: hidden; background: repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px calc(100% / 15)); }
+.stage-axis, .stage-track { position: relative; overflow: hidden; background: repeating-linear-gradient(to right, var(--divider) 0 1px, transparent 1px calc(100% / 15)); }
 .stage-axis span { position: absolute; top: 8px; white-space: nowrap; }
 .stage-track > i, .stage-track > button { position: absolute; }
 .stage-track > i { inset-block: 0; background: color-mix(in srgb,var(--signal-ink,var(--foreground)) 20%,transparent); border-inline: 1px dashed var(--signal-ink,var(--foreground)); }
-.stage-track button { inset-block: 4px; overflow: hidden; border: 1px solid var(--input); border-radius: 4px; padding: 1px 4px; font-size: .875rem; }
+.stage-track button { inset-block: 4px; overflow: hidden; border: 1px solid var(--border); border-radius: 4px; padding: 1px 4px; font-size: .875rem; }
 .staged-planner .stage-track.signal { background-color: var(--card); }
-.stage-track > .stage-closed { background: repeating-linear-gradient(45deg, transparent 0 3px, var(--border) 3px 5px); border: 0; }
+.stage-track > .stage-closed { background: repeating-linear-gradient(45deg, transparent 0 3px, var(--divider) 3px 5px); border: 0; }
 .stage-track small { white-space: nowrap; font-size: .875rem; }
 .stage-placement-muted, .stage-placement-meta dt, .stage-placement-gaps thead { color: var(--muted-foreground); }
 .stage-placement-meta { display: flex; flex-wrap: wrap; gap: 10px 22px; }
@@ -129,7 +128,7 @@ label.stage-choice:has(button:enabled) { cursor: pointer; }
 .stage-placement-meta dd { font-size: .875rem; font-weight: 520; }
 .stage-placement-gaps { width: 100%; min-width: 19rem; border-collapse: collapse; text-align: left; font-size: .875rem; }
 .stage-placement-gaps caption { margin-bottom: 4px; text-align: left; font-weight: 650; }
-.stage-placement-gaps :is(th, td) { padding: 4px 5px; border-bottom: 1px solid var(--border); }
+.stage-placement-gaps :is(th, td) { padding: 4px 5px; border-bottom: 1px solid var(--divider); }
 @container planner (max-width: 900px) {
     .stage-layout { grid-template-columns: minmax(0,1fr); }
     .stage-layout > aside .stage-palette { max-height: min(40dvh, 20rem); }
@@ -173,7 +172,7 @@ label.stage-choice:has(button:enabled) { cursor: pointer; }
 
 .cycle-table :is(th, td) {
     padding: .3rem .6rem;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--divider);
     text-align: left;
 }
 
@@ -183,7 +182,7 @@ label.stage-choice:has(button:enabled) { cursor: pointer; }
 
 .cycle-table td {
     min-width: 8rem;
-    border-left: 1px solid var(--border);
+    border-left: 1px solid var(--divider);
 }
 
 .cycle-table tbody th:first-child {

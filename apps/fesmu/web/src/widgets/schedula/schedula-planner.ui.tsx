@@ -55,7 +55,7 @@ export function SchedulaPlanner() {
         </Button>;
     return <div className={department ? "staged-planner stage-department-planner" : "staged-planner"}>
         {!planningDesktop && heading}
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
             <nav className="flex min-w-0 flex-wrap gap-2" aria-label="Рабочее место">
                 {tabLink("", department ? "Назначения кафедры" : "Формирование расписания", !requests && !cycles && !makeups)}
                 {canOpenCycles && tabLink("cycles", "Циклы", cycles)}

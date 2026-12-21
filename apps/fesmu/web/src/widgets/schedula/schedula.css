@@ -23,7 +23,7 @@
         min-height: 2.75rem;
         padding: .25rem .625rem;
         border-radius: var(--radius-md);
-        border-color: var(--input);
+        border-color: var(--border);
         font-size: 1rem;
         font-weight: 400;
         line-height: 1.5;
@@ -46,7 +46,6 @@
         border-radius: var(--radius-md);
         &:is(:hover, :has(:focus-visible)) {
             background-color: var(--action-hover);
-            > :is([data-slot=checkbox], [data-slot=radio-group-item]) { border-color: var(--brand); }
         }
     }
 
