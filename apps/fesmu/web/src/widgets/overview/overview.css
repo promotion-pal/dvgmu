@@ -4,6 +4,8 @@
   width: 100%;
 }
 .welcome {
+  --campus: url("../../assets/campus.svg");
+  --sky: #6b9dc7;
   isolation: isolate;
   position: relative;
   overflow: hidden;
@@ -12,12 +14,17 @@
   padding: clamp(1rem, 2cqi, 1.5rem) 0.625rem 0;
   border-radius: clamp(1.625rem, 5.5cqi, 3.5rem);
 }
+.welcome[data-night="true"] {
+  /* Distinct URLs let WebKit repaint the SVG fragment on every change. */
+  --campus: url("../../assets/campus.svg?scene=night#night");
+  --sky: #101b37;
+}
 .welcome::before {
   content: "";
   position: absolute;
   inset: -10%;
   z-index: -1;
-  background: url("../../assets/campus.svg") center 76% / cover no-repeat;
+  background: var(--campus) center 76% / cover no-repeat;
   filter: blur(1rem);
   opacity: 0.2;
   mask-image: linear-gradient(transparent, black);
@@ -39,7 +46,7 @@
   margin: clamp(0.75rem, 1.4cqi, 1rem) auto 0;
   padding: 0.75rem 1rem var(--scene-height);
   /* The bottom 180 units of the 1000-wide panorama must clear the search button. */
-  background: #6b9dc7 url("../../assets/campus.svg") center bottom no-repeat;
+  background: var(--sky) var(--campus) center bottom no-repeat;
   background-size: max(100%, calc(var(--scene-height) * 1000 / 180)) auto;
   border-radius: 3.5rem 3.5rem 0 0;
 }

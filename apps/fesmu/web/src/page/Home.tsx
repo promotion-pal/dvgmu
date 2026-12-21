@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Search, SlidersHorizontal } from "lucide-react";
 import { useUserProvider } from "@/features/provider/user.provider";
@@ -5,32 +6,30 @@ import { QuickTaskRequest } from "@/features/tasks/quick-task-request";
 import { useTaskAccess } from "@/features/tasks/task-access";
 import { roleNames, useNavigation } from "@/widgets/layout/navigation";
 import { DaySchedule } from "@/widgets/overview/day-schedule";
-import { today } from "@/widgets/schedula/schedula.utils";
+import { campusTime } from "@/widgets/overview/campus-time";
 import "@/widgets/overview/overview.css";
 
 function Welcome() {
   const profile = useUserProvider((state) => state.profile);
   const { role, setPanel } = useNavigation();
-  const hour = Number(
-    new Intl.DateTimeFormat("ru", { hour: "numeric", timeZone: "Asia/Vladivostok" }).format(),
-  );
-  const greeting =
-    hour < 5
-      ? "Доброй ночи"
-      : hour < 12
-        ? "Доброе утро"
-        : hour < 18
-          ? "Добрый день"
-          : "Добрый вечер";
+  const [{ greeting, night, date, nextChange }, setTime] = useState(campusTime);
+  useEffect(() => {
+    const refresh = () => setTime(campusTime());
+    const resume = () => {
+      if (!document.hidden) refresh();
+    };
+    const timer = window.setTimeout(refresh, Math.max(0, nextChange - Date.now()));
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("pageshow", resume);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("pageshow", resume);
+    };
+  }, [nextChange]);
   const name = profile?.firstName.trim();
-  const date = new Date(today()).toLocaleDateString("ru-RU", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  });
   return (
-    <section className="welcome">
+    <section className="welcome" data-night={night}>
       <h1>
         {greeting}
         {name && `, ${name}`}!
