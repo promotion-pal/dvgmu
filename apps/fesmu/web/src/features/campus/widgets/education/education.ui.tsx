@@ -40,7 +40,7 @@ export function StudentTableRow({
       }}
       tabIndex={0}
       aria-selected={selected}
-      className={`cursor-pointer border-b border-border last:border-0 ${selected ? "bg-blue-50 dark:bg-blue-950" : "portal-action-row"}`}
+      className={`cursor-pointer border-b last:border-0 ${selected ? "bg-blue-50 dark:bg-blue-950" : "portal-action-row"}`}
     >
       <td className="px-4 py-3">
         <div className="font-medium text-foreground">{student.name}</div>
@@ -95,7 +95,7 @@ export function StudentDetail({ student }: { student: StudentRow }) {
   const entries = [...student.records].sort((a, b) => b.date.getTime() - a.date.getTime());
   return (
     <Card className="min-w-0 overflow-hidden p-0">
-      <div className="border-b border-border p-4 sm:p-5">
+      <div className="border-b p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="m-0 text-lg font-semibold text-foreground">{student.name}</h2>
@@ -173,7 +173,7 @@ export function StudentDetail({ student }: { student: StudentRow }) {
                 </span>
               </div>
               {isMissed(record.attendance) && (
-                <p className="mb-0 mt-2 border-t border-border pt-2 text-xs text-muted-foreground">
+                <p className="mb-0 mt-2 border-t pt-2 text-xs text-muted-foreground">
                   {reasonLabels[record.reason] ?? "Причина не указана"}
                 </p>
               )}
@@ -196,7 +196,7 @@ export function StudentDetail({ student }: { student: StudentRow }) {
               {entries.map((record, index) => (
                 <tr
                   key={`${record.subject}-${record.date.toISOString()}-${index}`}
-                  className="border-t border-border"
+                  className="border-t"
                 >
                   <td className="whitespace-nowrap px-3 py-2.5 text-muted-foreground">
                     {record.date.getTime() > 0 ? record.date.toLocaleDateString("ru-RU", { timeZone: "UTC" }) : "—"}
@@ -292,7 +292,7 @@ export function EducationDisciplineCatalog() {
 
   return (
     <Card className="min-w-0 overflow-hidden p-0">
-      <div className="border-b border-border p-4 sm:p-5">
+      <div className="border-b p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 className="m-0 text-base font-semibold text-foreground">
@@ -358,7 +358,7 @@ export function EducationDisciplineCatalog() {
               {visible.map((entry, index) => (
                 <tr
                   key={`${entry.facultyCode}-${entry.course}-${entry.subject}-${index}`}
-                  className="border-t border-border @max-[45rem]:flex @max-[45rem]:flex-col @max-[45rem]:gap-1 @max-[45rem]:px-4 @max-[45rem]:py-3 @max-[45rem]:[&_td]:p-0"
+                  className="border-t @max-[45rem]:flex @max-[45rem]:flex-col @max-[45rem]:gap-1 @max-[45rem]:px-4 @max-[45rem]:py-3 @max-[45rem]:[&_td]:p-0"
                 >
                   <td className="px-4 py-2.5 text-muted-foreground">
                     {educationFacultyOptionLabels[entry.facultyCode] ??

@@ -733,7 +733,7 @@ export function TestBuilder({
             </Field>
           )}
         </div>
-        <section className="space-y-2 border-t border-border pt-3">
+        <section className="space-y-2 border-t pt-3">
           <header>
             <h3 className="m-0 text-sm font-semibold text-foreground">Пороги оценок</h3>
             <p className="mb-0 mt-1 text-xs text-muted-foreground">
@@ -1079,7 +1079,7 @@ export function TestBuilder({
             </div>
           )}
         </section>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
           <span className="text-sm text-muted-foreground">
             Всего вопросов: {questionCountTitle(questions.length)}
           </span>

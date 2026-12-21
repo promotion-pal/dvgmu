@@ -561,7 +561,7 @@ export function SessionIssueForm({
             <div className="grid gap-2 sm:grid-cols-2">
               <button
                 aria-pressed={mode === SessionMode.SELF}
-                className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${mode === SessionMode.SELF ? "border-brand bg-muted ring-1 ring-brand" : "portal-action-card bg-card"}`}
+                className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${mode === SessionMode.SELF ? "border-brand bg-muted" : "portal-action-card bg-card"}`}
                 onClick={() => changeMode(SessionMode.SELF)}
                 type="button"
               >
@@ -569,7 +569,7 @@ export function SessionIssueForm({
               </button>
               <button
                 aria-pressed={mode === SessionMode.SUPERVISED}
-                className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${mode === SessionMode.SUPERVISED ? "border-brand bg-muted ring-1 ring-brand" : "portal-action-card bg-card"}`}
+                className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${mode === SessionMode.SUPERVISED ? "border-brand bg-muted" : "portal-action-card bg-card"}`}
                 onClick={() => changeMode(SessionMode.SUPERVISED)}
                 type="button"
               >
@@ -716,7 +716,7 @@ export function SessionIssueForm({
                 </thead>
                 <tbody>
                   {sectionPools.map((pool, index) => (
-                    <tr className="border-t border-border" key={pool.section || "unassigned"}>
+                    <tr className="border-t" key={pool.section || "unassigned"}>
                       <th className="px-3 py-2 text-left font-medium text-foreground" scope="row">
                         {pool.label}
                       </th>
@@ -785,7 +785,7 @@ export function SessionIssueForm({
           </Field>
         )}
         {canShowAttemptSettings && (
-          <div className="flex justify-end gap-2 border-t border-border pt-4">
+          <div className="flex justify-end gap-2 border-t pt-4">
             <Button type="button" variant="outline" onClick={onCancel}>
               Отмена
             </Button>
@@ -883,7 +883,7 @@ function TimePicker({
       {open && (
         <div
           aria-label={`${label}: выбор времени`}
-          className="absolute left-0 top-[calc(100%+0.5rem)] z-50 w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-3 shadow-lg"
+          className="absolute left-0 top-[calc(100%+0.5rem)] z-50 w-[min(18rem,calc(100vw-2rem))] rounded-xl bg-card p-3 shadow-floating"
           role="dialog"
         >
           <div className="mb-2 grid grid-cols-2 gap-2 text-center text-xs font-medium text-muted-foreground">
@@ -1013,7 +1013,7 @@ function SessionDatePicker({
         {open && (
           <div
             aria-label="Выбор даты сессии"
-            className="absolute left-0 top-[calc(100%+0.5rem)] z-40 w-[min(20rem,calc(100vw-2.5rem))] rounded-xl border border-border bg-card p-3 shadow-lg"
+            className="absolute left-0 top-[calc(100%+0.5rem)] z-40 w-[min(20rem,calc(100vw-2.5rem))] rounded-xl bg-card p-3 shadow-floating"
             role="dialog"
           >
             <div className="mb-3 flex gap-2">

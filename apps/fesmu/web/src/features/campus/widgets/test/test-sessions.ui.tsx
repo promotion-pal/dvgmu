@@ -231,7 +231,7 @@ function ManagerSessions({
                 aria-label="Фильтры сессий"
                 className={
                   focusedExamSection
-                    ? "portal-filters border-t border-border pt-3"
+                    ? "portal-filters border-t pt-3"
                     : "portal-filters flex flex-wrap items-end gap-3 rounded-2xl bg-muted p-4"
                 }
               >
@@ -494,7 +494,7 @@ function ManagerSessions({
                           )}
 
                           <div
-                            className={`mt-2.5 grid gap-2.5 border-t border-border pt-2.5 ${session.mode === SessionMode.SUPERVISED ? "sm:grid-cols-[minmax(14rem,0.75fr)_minmax(0,1.25fr)]" : ""}`}
+                            className={`mt-2.5 grid gap-2.5 border-t pt-2.5 ${session.mode === SessionMode.SUPERVISED ? "sm:grid-cols-[minmax(14rem,0.75fr)_minmax(0,1.25fr)]" : ""}`}
                           >
                             {session.mode === SessionMode.SUPERVISED && (
                               <section className="min-w-0">

@@ -269,7 +269,7 @@ export function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; 
           </p>
         )}
         {session && (
-          <div className="flex flex-wrap gap-1.5 border-t border-border pt-2 text-xs">
+          <div className="flex flex-wrap gap-1.5 border-t pt-2 text-xs">
             <span className="rounded-lg bg-blue-50 dark:bg-blue-950 px-2.5 py-1.5 font-medium text-blue-800 dark:text-blue-200">
               Окно: {formatSessionClock(session.opensAt)} — {formatSessionClock(session.closesAt)}
             </span>
@@ -339,7 +339,7 @@ export function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; 
               />
             </div>
             <Card className="overflow-hidden p-0">
-              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
                 <div>
                   <h3 className="m-0 text-base font-semibold text-foreground">Студенты и попытки</h3>
                   {canManageSession && (
@@ -377,7 +377,7 @@ export function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; 
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[900px] text-left text-sm">
                     <thead>
-                      <tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      <tr className="border-b text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                         <th className="px-4 py-2.5 sm:px-5">Студент</th>
                         <th className="px-4 py-2.5">Зачётка</th>
                         <th className="px-4 py-2.5">Группа</th>
@@ -394,7 +394,7 @@ export function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; 
                         const completed = learner.attempt?.status === AttemptStatus.COMPLETED;
                         return (
                           <tr
-                            className="border-b border-border last:border-0"
+                            className="border-b last:border-0"
                             key={learner.userId.toString()}
                           >
                             <td className="px-4 py-3 sm:px-5">

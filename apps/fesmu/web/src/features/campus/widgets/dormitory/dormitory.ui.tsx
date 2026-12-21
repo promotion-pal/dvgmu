@@ -233,7 +233,7 @@ export function DormitoryView({
       )}
 
       <Card>
-        <CardHeader className="flex w-full flex-col items-start justify-between gap-3 border-b border-border sm:flex-row sm:items-center sm:gap-4">
+        <CardHeader className="flex w-full flex-col items-start justify-between gap-3 border-b sm:flex-row sm:items-center sm:gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-brand">
               <CalendarDays aria-hidden="true" className="size-4" />
@@ -323,7 +323,7 @@ export function DormitoryView({
                 }}
               />
             ) : (
-              <div className="divide-y divide-border">
+              <div className="divide-y">
                 {calendar.map((slot) => (
                   <div
                     className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0"
@@ -347,7 +347,7 @@ export function DormitoryView({
         <div className="grid items-stretch gap-5 lg:grid-cols-2">
           {hasPersonalDutiesCard && (
             <Card className={`h-full ${canRegisterDuty ? "" : "lg:col-span-2"}`}>
-              <CardHeader className="flex w-full flex-row items-center justify-between gap-4 border-b border-border">
+              <CardHeader className="flex w-full flex-row items-center justify-between gap-4 border-b">
                 <h2 className="text-base font-semibold text-foreground">Мои дежурства</h2>
                 <CountBadge
                   value={registrations.length}
@@ -362,7 +362,7 @@ export function DormitoryView({
                   error={<CommonServiceError service="общежития" onRetry={() => void reload()} />}
                   styleWrapper="min-h-0"
                 >
-                  <ul className="divide-y divide-border">
+                  <ul className="divide-y">
                     {registrations.map((view) => (
                       <RegistrationRow
                         key={view.registration?.id.toString()}
@@ -385,7 +385,7 @@ export function DormitoryView({
             <Card
               className={`h-full ${hasPersonalDutiesCard ? "" : "lg:col-span-2"}`}
             >
-              <CardHeader className="border-b border-border">
+              <CardHeader className="border-b">
                 <div>
                   <h2 className="text-base font-semibold text-foreground">
                     Записаться на дежурство
@@ -448,7 +448,7 @@ export function DormitoryView({
 
       {canManage && (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border">
+          <CardHeader className="flex flex-row items-center justify-between gap-3 border-b">
             <h2 className="text-base font-semibold text-foreground">Управление дежурствами</h2>
             <span
               className="shrink-0 rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground"
@@ -525,7 +525,7 @@ export function DormitoryView({
                         <button
                           type="button"
                           onClick={() => setSelectedUser(candidate)}
-                          className={`w-full rounded-xl border bg-card p-3 text-left ${selectedUser?.user?.id === user?.id ? "border-brand ring-2 ring-brand/15" : "portal-action-card border-border"}`}
+                          className={`w-full rounded-xl border p-3 text-left ${selectedUser?.user?.id === user?.id ? "border-brand bg-muted" : "portal-action-card bg-card"}`}
                         >
                           <span className="block text-sm font-medium text-foreground">{name}</span>
                           <span className="mt-1 block text-xs text-muted-foreground">
@@ -546,7 +546,7 @@ export function DormitoryView({
 
             {selectedUser?.dormitory?.room ? (
               <form
-                className="grid gap-4 border-t border-border pt-4 sm:grid-cols-[1fr_auto] sm:items-end"
+                className="grid gap-4 border-t pt-4 sm:grid-cols-[1fr_auto] sm:items-end"
                 onSubmit={submitManagedDuty}
               >
                 <div className="min-w-0">
@@ -717,7 +717,7 @@ function DutyScheduleTable({
       {sortedBuildings.map(([building, floors]) => {
         const total = [...floors.values()].reduce((count, items) => count + items.length, 0);
         return <details className="group" key={building}>
-          <summary className="portal-action-row flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 border-b border-border px-2 py-2 text-sm font-semibold text-foreground marker:hidden">
+          <summary className="portal-action-row flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 border-b px-2 py-2 text-sm font-semibold text-foreground marker:hidden">
             <span className="flex items-center gap-2">
               <ChevronDown
                 aria-hidden="true"
@@ -729,7 +729,7 @@ function DutyScheduleTable({
               {total} {pluralizeCount(total, "дежурство", "дежурства", "дежурств")}
             </span>
           </summary>
-          <div className="divide-y divide-border">
+          <div className="divide-y">
             {[...floors.entries()]
               .sort(([a], [b]) => a - b)
               .map(([floor, floorRegistrations]) => {
@@ -767,7 +767,7 @@ function DutyScheduleTable({
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[620px] border-collapse text-left text-sm">
                         <thead>
-                          <tr className="border-b border-border text-xs text-muted-foreground">
+                          <tr className="border-b text-xs text-muted-foreground">
                             <th className="px-2 py-2 font-medium">Дата</th>
                             <th className="px-2 py-2 font-medium">Пользователь</th>
                             <th className="px-2 py-2 font-medium">Комната</th>
@@ -783,7 +783,7 @@ function DutyScheduleTable({
                             )
                             .map((view) => (
                               <tr
-                                className={`border-b border-border last:border-0 ${canEdit ? "portal-action-row" : ""}`}
+                                className={`border-b last:border-0 ${canEdit ? "portal-action-row" : ""}`}
                                 key={view.registration?.id.toString()}
                               >
                                 <td className="whitespace-nowrap px-2 py-3 font-medium text-foreground">

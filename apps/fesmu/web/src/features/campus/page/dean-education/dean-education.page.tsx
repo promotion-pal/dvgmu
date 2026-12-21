@@ -120,7 +120,7 @@ export function DeanEducationPage() {
                 className="size-4 shrink-0 text-muted-foreground transition-transform open:rotate-180"
               />
             </summary>
-            <div className="border-t border-border p-4 sm:p-5">
+            <div className="border-t p-4 sm:p-5">
               {reasonCounts.length ? (
                 <ul className="m-0 list-none space-y-3 p-0">
                   {reasonCounts.map((item) => (
@@ -141,7 +141,7 @@ export function DeanEducationPage() {
               ) : (
                 <p className="mb-0 text-sm text-muted-foreground">{allRecords.length ? "Пропусков нет." : "Занятий пока нет."}</p>
               )}
-              <div className="mt-4 border-t border-border pt-3">
+              <div className="mt-4 border-t pt-3">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">Выставлено оценок</span>
                   <strong>{gradeValues.length}</strong>
@@ -158,7 +158,7 @@ export function DeanEducationPage() {
         </Card>
 
         <Card className="min-w-0 overflow-hidden p-0">
-          <div className="border-b border-border p-4 sm:p-5">
+          <div className="border-b p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>
                 <h2 className="m-0 text-base font-semibold text-foreground">Студенты</h2>
@@ -231,7 +231,7 @@ export function DeanEducationPage() {
                       key={student.id}
                       type="button"
                       onClick={() => setSelectedId(student.id)}
-                      className={`w-full rounded-xl border p-3 text-left ${selected?.id === student.id ? "border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950" : "portal-action-card border-border bg-card"}`}
+                      className={`w-full rounded-xl border p-3 text-left ${selected?.id === student.id ? "border-brand bg-muted" : "portal-action-card border-border bg-card"}`}
                     >
                       <span className="block font-medium text-foreground">{student.name}</span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">

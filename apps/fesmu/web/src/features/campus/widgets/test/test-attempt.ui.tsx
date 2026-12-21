@@ -301,7 +301,7 @@ export function AttemptRunner({
         onKeyDown={advanceOnEnter}
         onSubmit={submit}
       >
-        <header className="space-y-3 border-b border-border pb-3">
+        <header className="space-y-3 border-b pb-3">
           <div className="flex justify-end">
             <TestingLanguageSelect language={language} setLanguage={setLanguage} />
           </div>
@@ -377,7 +377,7 @@ export function AttemptRunner({
                   );
                 })}
               </div>
-              <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
+              <div className="flex flex-wrap gap-x-3 gap-y-1 border-t pt-2 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="size-2 rounded-full bg-blue-700" />
                   {t("currentLabel")}
@@ -395,7 +395,7 @@ export function AttemptRunner({
 
             <section
               aria-label={`Вопрос ${currentIndex + 1}`}
-              className="min-w-0 border-t border-border pt-3"
+              className="min-w-0 border-t pt-3"
             >
               <div className="mb-3 flex items-start gap-2.5">
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-blue-50 dark:bg-blue-950 text-sm font-semibold text-blue-700 dark:text-blue-300">
@@ -490,7 +490,7 @@ export function AttemptRunner({
           </p>
         )}
 
-        <footer className="flex flex-wrap items-center justify-between gap-2.5 border-t border-border pt-3">
+        <footer className="flex flex-wrap items-center justify-between gap-2.5 border-t pt-3">
           <Button
             disabled={inputLocked || currentIndex === 0 || !currentQuestion}
             type="button"

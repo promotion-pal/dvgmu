@@ -320,7 +320,7 @@ export function AnalyticsPage() {
                     </div>
                   </div>
                   {summary.metrics.length > 0 && (
-                    <div className="mt-4 border-t border-border pt-3">
+                    <div className="mt-4 border-t pt-3">
                       <h4 className="m-0 text-xs font-semibold text-foreground">
                         Оценки по каждому пункту
                       </h4>
@@ -346,7 +346,7 @@ export function AnalyticsPage() {
                       </dl>
                     </div>
                   )}
-                  <p className="mb-0 mt-3 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">
+                  <p className="mb-0 mt-3 border-t pt-3 text-xs leading-5 text-muted-foreground">
                     {summary.issueSummary.description}
                   </p>
                 </>
@@ -358,7 +358,7 @@ export function AnalyticsPage() {
 
       <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.7fr)]">
         <Card className="min-w-0 overflow-hidden p-0">
-          <div className="border-b border-border p-4 sm:p-5">
+          <div className="border-b p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="m-0 text-base font-semibold text-foreground">Опросы</h2>
               <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
@@ -414,7 +414,7 @@ export function AnalyticsPage() {
               {analytics.length ? "По этому фильтру ничего не найдено." : "Опросы пока не созданы."}
             </p>
           ) : (
-            <ul className="m-0 max-h-[600px] list-none divide-y divide-border overflow-y-auto p-0">
+            <ul className="m-0 max-h-[600px] list-none divide-y overflow-y-auto p-0">
               {filtered.map((analytic) => (
                 <SurveyListItem
                   key={analytic.id.toString()}
@@ -539,7 +539,7 @@ function SurveyDetails({ analytic }: { analytic: Analytic }) {
   return (
     <>
       <Card className="gap-0 overflow-hidden p-0">
-        <div className="border-b border-border p-5 sm:p-6">
+        <div className="border-b p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -568,7 +568,7 @@ function SurveyDetails({ analytic }: { analytic: Analytic }) {
               </span>
             </span>
           </div>
-          <div className="mt-5 grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
+          <div className="mt-5 grid gap-3 border-t pt-4 sm:grid-cols-3">
             <Meta label="Создан" value={formatTimestamp(analytic.createdAt?.seconds)} />
             <Meta
               label="Период ответов"
@@ -666,7 +666,7 @@ function RatingCard({ rating, type }: { rating: AnalyticRating; type: AnalyticTy
         </time>
       </header>
       {details.length > 0 && (
-        <dl className="flex flex-wrap gap-2 border-t border-border pt-3">
+        <dl className="flex flex-wrap gap-2 border-t pt-3">
           {details.map(([label, value]) => {
             const tone = ratingTone(type, label, value);
             return (

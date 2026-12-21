@@ -236,7 +236,7 @@ export function SessionTimeBlock({
 }) {
   return (
     <div
-      className={`flex min-w-0 items-baseline justify-between gap-2 border-b border-border py-1 last:border-0 ${compact ? "text-xs" : "text-sm"}`}
+      className={`flex min-w-0 items-baseline justify-between gap-2 border-b py-1 last:border-0 ${compact ? "text-xs" : "text-sm"}`}
     >
       <span className="shrink-0 text-muted-foreground">{label}</span>
       <strong className="min-w-0 break-words text-right font-medium text-foreground">{value}</strong>

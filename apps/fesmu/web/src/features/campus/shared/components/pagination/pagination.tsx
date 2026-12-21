@@ -26,7 +26,7 @@ export function Pagination({
   return (
     <nav
       aria-label="Постраничная навигация"
-      className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-border pt-3"
+      className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t pt-3"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
         <span>

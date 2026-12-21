@@ -1034,7 +1034,7 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
                     ))}
 
                 <Can section={PermissionSection.EXAM_TESTS}>
-                  <div className="rounded-xl border border-brand p-4">
+                  <div className="rounded-xl border p-4">
                     <h3 className="text-lg font-semibold">Готовые тесты из файлов</h3>
                     <p className="mt-1 text-sm text-muted-foreground">
                       Загрузите файлы и сохраните каждый как отдельный готовый тест.
@@ -1310,7 +1310,7 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
         </div>
       )}
       {preview && (
-        <Card className="my-5 gap-4 ring-brand p-5">
+        <Card className="my-5 gap-4 p-5">
           <h2 className="text-lg font-semibold">
             Пробный студент —{" "}
             {previewDone

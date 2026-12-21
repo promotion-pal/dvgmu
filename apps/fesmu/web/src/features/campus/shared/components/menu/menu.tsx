@@ -37,7 +37,7 @@ const CommonPopover: FC<CommonPopoverProps> = ({ items }) => {
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           align="end"
-          className="z-50 min-w-32 rounded-md border border-border bg-card p-1 shadow-md"
+          className="z-50 min-w-32 rounded-md bg-card p-1 shadow-floating"
         >
           {items.map((item, index) => (
             <DropdownMenu.Item

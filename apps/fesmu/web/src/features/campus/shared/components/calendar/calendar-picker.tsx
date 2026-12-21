@@ -108,7 +108,7 @@ export function CalendarPicker({
           );
         })}
       </div>
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t pt-2 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <i className="size-2.5 rounded-sm bg-blue-600" />
           Выбрано
