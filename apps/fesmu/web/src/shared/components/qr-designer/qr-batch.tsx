@@ -177,16 +177,17 @@ export const QrBatchExport: FC<{ items: QrBatchItem[]; fileName?: string }> = ({
           </Field>
 
           <Field label="Общий шаблон">
-            <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-8">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,4.5rem),1fr))] gap-2">
               {QR_PRESETS.map((preset) => (
                 <button
                   key={preset.id}
                   type="button"
                   title={preset.label}
+                  aria-pressed={presetId === preset.id}
                   onClick={() => setPresetId(preset.id)}
                   className={cn(
-                    "flex flex-col items-center gap-0.5 rounded-md border p-1 text-[10px] leading-tight",
-                    presetId === preset.id ? "border-primary ring-2 ring-primary/30" : "hover:bg-muted",
+                    "flex min-w-0 flex-col items-center gap-1 rounded-xl border p-1.5 text-xs leading-tight transition-colors",
+                    presetId === preset.id ? "border-brand bg-action-hover ring-1 ring-brand" : "portal-action-card",
                   )}
                 >
                   {thumbs[preset.id] ? (
@@ -235,7 +236,7 @@ export const QrBatchExport: FC<{ items: QrBatchItem[]; fileName?: string }> = ({
             <Field label="Общая надпись над кодом">
               <Input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
             </Field>
-            <label className="flex items-center gap-2 pb-2 text-xs">
+            <label className="portal-action-row flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 text-sm">
               <Switch checked={cutLines} onCheckedChange={setCutLines} />
               Линии реза
             </label>
@@ -284,6 +285,7 @@ export const QrBatchExport: FC<{ items: QrBatchItem[]; fileName?: string }> = ({
             <tr>
               <th className="w-10 p-2">
                 <Switch
+                  aria-label="Включить все коды"
                   checked={allEnabled}
                   onCheckedChange={(on) =>
                     setRows((r) => Object.fromEntries(items.map((i) => [i.key, { ...(r[i.key] ?? rowOf(i)), enabled: on }])))
@@ -299,26 +301,27 @@ export const QrBatchExport: FC<{ items: QrBatchItem[]; fileName?: string }> = ({
             {items.map((item) => {
               const row = rowOf(item);
               return (
-                <tr key={item.key} className={cn(!row.enabled && "opacity-50")}>
+                <tr key={item.key} className={cn("portal-action-row", !row.enabled && "opacity-50")}>
                   <td className="p-2">
-                    <Switch checked={row.enabled} onCheckedChange={(enabled) => patchRow(item, { enabled })} />
+                    <Switch aria-label={`Включить код «${row.title}»`} checked={row.enabled} onCheckedChange={(enabled) => patchRow(item, { enabled })} />
                   </td>
                   <td className="p-2">
-                    <Input value={row.title} onChange={(e) => patchRow(item, { title: e.target.value })} className="h-8 min-w-48" />
+                    <Input aria-label="Название под кодом" value={row.title} onChange={(e) => patchRow(item, { title: e.target.value })} className="min-w-48" />
                   </td>
                   <td className="p-2">
                     <Input
+                      aria-label="Надпись над кодом"
                       value={row.subtitle}
                       placeholder={subtitle || "без надписи"}
                       onChange={(e) => patchRow(item, { subtitle: e.target.value })}
-                      className="h-8 min-w-48"
+                      className="min-w-48"
                     />
                   </td>
                   <td className="p-2">
                     <select
                       value={row.presetId}
                       onChange={(e) => patchRow(item, { presetId: e.target.value })}
-                      className="h-8 rounded-md border bg-background px-2 text-xs"
+                      aria-label="Шаблон кода" className="min-h-11 rounded-md border border-input bg-background px-2 text-base"
                     >
                       <option value="">Общий</option>
                       {QR_PRESETS.map((p) => (

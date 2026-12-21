@@ -350,7 +350,7 @@ export const AnalyticCategoryReport: FC = () => {
                     <li key={object.id.toString()}>
                       <Link
                         to={withPeriod(`${ROUTE.ANALYTICS.REPORT}/${object.id}`)}
-                        className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm tabular-nums hover:text-brand hover:underline"
+                        className="portal-action-row flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl p-2 text-sm tabular-nums transition-colors hover:text-brand focus-visible:text-brand"
                       >
                         <span className="min-w-0 flex-auto basis-36 wrap-anywhere font-medium">
                           {index + 1}. {analyticShortName(object)}
@@ -401,7 +401,7 @@ export const AnalyticCategoryReport: FC = () => {
                   <Link
                     key={object.id.toString()}
                     to={withPeriod(`${ROUTE.ANALYTICS.REPORT}/${object.id}`)}
-                    className="group flex min-w-0 items-center gap-2.5 rounded-lg border bg-background px-3 py-2 transition-colors hover:border-destructive/40 hover:bg-destructive/5"
+                    className="group flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl border bg-background px-3 py-2 transition-colors hover:border-destructive/40 hover:bg-destructive/10 focus-visible:border-destructive/40 focus-visible:bg-destructive/10"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block wrap-anywhere text-sm font-medium" title={title}>

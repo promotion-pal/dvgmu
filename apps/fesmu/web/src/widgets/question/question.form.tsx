@@ -220,11 +220,11 @@ const RatingQuestion = <T extends FieldValues>({
                     aria-pressed={value === val}
                     onClick={() => onChange(val)}
                     className={`
-                w-12 h-12 rounded-full font-bold transition-all cursor-pointer
+                size-12 rounded-full font-bold transition-colors
                 ${
                   value === val
                     ? "bg-primary text-primary-foreground border-2 border-brand"
-                    : "border border-input text-foreground hover:border-brand"
+                    : "portal-action-card border border-input text-foreground"
                 }
               `}
                   >
@@ -276,11 +276,11 @@ const BooleanQuestion = <T extends FieldValues>({
                 aria-pressed={value === (key === "true")}
                 onClick={() => onChange(key === "true")}
                 className={`
-              flex-[1_1_7rem] py-3 rounded-control font-medium transition-all cursor-pointer
+              flex-[1_1_7rem] rounded-control border px-3 py-3 font-medium transition-colors
               ${
                 value === (key === "true")
-                  ? "bg-primary text-primary-foreground"
-                  : "border border-input text-foreground hover:border-brand"
+                  ? "border-transparent bg-primary text-primary-foreground"
+                  : "portal-action-card border-input text-foreground"
               }
             `}
               >
@@ -556,7 +556,7 @@ const MultiSelectQuestion = <T extends FieldValues>({
                     className={`flex items-center gap-3 rounded-lg border px-3 py-3 text-left transition-colors cursor-pointer ${
                       isSelected
                         ? "border-brand bg-muted"
-                        : "border-input hover:border-brand"
+                        : "portal-action-row border-input hover:border-brand"
                     }`}
                   >
                     <span

@@ -91,18 +91,19 @@ export const QrDesigner: FC<QrDesignerProps> = ({
   const contrast = qrContrast(design);
 
   const presetGrid = (presets: typeof QR_PRESETS) => (
-    <div className="grid grid-cols-4 gap-2">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-2">
       {presets.map((preset) => (
         <button
           key={preset.id}
+          aria-pressed={presetId === preset.id && !design.bgImage}
           type="button"
           onClick={() => {
             setPresetId(preset.id);
             setDesign((d) => ({ ...applyPreset(d, preset, emoji), centerImage: d.centerImage }));
           }}
           className={cn(
-            "flex flex-col items-center gap-1 rounded-lg border p-1.5 text-[11px] transition-colors",
-            presetId === preset.id && !design.bgImage ? "border-primary ring-2 ring-primary/30" : "hover:bg-muted",
+            "flex min-w-0 flex-col items-center gap-1 rounded-xl border p-1.5 text-center text-xs transition-colors",
+            presetId === preset.id && !design.bgImage ? "border-brand bg-action-hover ring-1 ring-brand" : "portal-action-card",
           )}
         >
           {thumbs[preset.id] ? (
@@ -166,13 +167,13 @@ export const QrDesigner: FC<QrDesignerProps> = ({
 
         <Field label="Своя обложка — QR встанет поверх картинки">
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs hover:bg-muted">
+            <label className="portal-action-row inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-input px-4 py-2 text-sm font-medium has-focus-visible:outline-2 has-focus-visible:outline-ring">
               <ImageIcon className="size-3.5" />
               {design.bgImage ? "Заменить обложку" : "Загрузить обложку"}
               <input
                 type="file"
                 accept="image/*"
-                className="hidden"
+                className="sr-only"
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   // Своя обложка вместо мемной сцены — иначе сцена её закроет.
@@ -226,12 +227,12 @@ export const QrDesigner: FC<QrDesignerProps> = ({
           </Field>
           <Field label="…или картинка (логотип)">
             <div className="flex items-center gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs hover:bg-muted">
+              <label className="portal-action-row inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-input px-4 py-2 text-sm font-medium has-focus-visible:outline-2 has-focus-visible:outline-ring">
                 <ImageIcon className="size-3.5" /> Загрузить
                 <input
                   type="file"
                   accept="image/*"
-                  className="hidden"
+                  className="sr-only"
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
                     if (file) patch({ centerImage: await readFile(file) });

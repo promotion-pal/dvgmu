@@ -66,7 +66,7 @@ const FieldStatCard: FC<{
     onClick={onClick}
     className={cn(
       "min-w-0 rounded-xl border p-3 text-left tabular-nums transition-colors",
-      active ? "border-brand bg-muted ring-1 ring-brand" : "border-input hover:bg-muted",
+      active ? "border-brand bg-muted ring-1 ring-brand" : "portal-action-card border-input",
     )}
   >
     <p className="wrap-anywhere text-sm font-medium text-muted-foreground">
@@ -245,7 +245,7 @@ export const AnalyticDetailPage: FC = () => {
                         key={r.id.toString()}
                         type="button"
                         onClick={() => setSelectedRatingId(r.id.toString())}
-                        className="flex flex-col gap-1 p-3 text-left text-sm hover:bg-muted @min-[45rem]/page:flex-row @min-[45rem]/page:items-start @min-[45rem]/page:justify-between @min-[45rem]/page:gap-4"
+                        className="portal-action-row flex min-h-11 flex-col gap-1 p-3 text-left text-sm transition-colors first:rounded-t-lg last:rounded-b-lg @min-[45rem]/page:flex-row @min-[45rem]/page:items-start @min-[45rem]/page:justify-between @min-[45rem]/page:gap-4"
                       >
                         <div className="min-w-0">
                           <p className="font-medium">{respondentName(r)}</p>

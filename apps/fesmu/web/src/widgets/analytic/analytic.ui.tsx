@@ -82,7 +82,7 @@ export const AnalyticComponent: FC = () => {
       >
         <div className="portal-kpis">
           {analyticRes.list.map((item) => (
-            <Card key={item.id.toString()} className="gap-2 p-4 wrap-anywhere">
+            <Card key={item.id.toString()} className="portal-action-card gap-2 p-4 wrap-anywhere transition-colors">
               <div className="flex items-start justify-between gap-2">
                 <p className="min-w-0 text-base font-semibold">{item.name}</p>
                 <CommonPopover label={`Действия · ${item.name}`} items={activeMenu(item)} />

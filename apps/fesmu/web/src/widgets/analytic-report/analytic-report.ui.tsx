@@ -225,7 +225,7 @@ export const AnalyticSummaryCard: FC<{
   const TypeIcon = analyticIcons[entity.type] ?? ChartColumnIcon;
 
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-4 tabular-nums">
+    <div className="portal-action-card flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-4 tabular-nums transition-colors">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-brand">
           <TypeIcon className="size-5" aria-hidden="true" />
