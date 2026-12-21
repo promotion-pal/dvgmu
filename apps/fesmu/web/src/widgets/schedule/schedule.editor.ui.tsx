@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
-import { CopyIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
+import { ChevronDownIcon, CopyIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { SectionButton, SectionNav } from "@/shared/components/section-nav";
 import { CommonFilterChips } from "@/shared/components/filter";
 import { LESSON_TONE_STYLES } from "@/shared/components/schedule";
@@ -80,9 +80,9 @@ const RemoveButton: FC<{ onClick: () => void; title: string }> = ({ onClick, tit
 );
 
 const Chip: FC<{ onRemove: () => void; children: string }> = ({ onRemove, children }) => (
-    <span className="inline-flex items-center gap-1 rounded-full border bg-muted/40 py-0.5 pl-2.5 pr-1 text-xs font-medium">
+    <span className="portal-action-row inline-flex max-w-full items-center gap-1 rounded-full border bg-muted/40 py-0.5 pl-2.5 pr-1 text-xs font-medium wrap-anywhere">
         {children}
-        <button type="button" onClick={onRemove} aria-label={`Убрать ${children}`} className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground">
+        <button type="button" onClick={onRemove} aria-label={`Убрать ${children}`} className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-destructive focus-visible:text-destructive">
             <XIcon className="size-3" />
         </button>
     </span>
@@ -287,7 +287,7 @@ const EntryEditor: FC<EditorProps & { entry: ScheduleEntry; number: number; defa
 
     return (
         <details open={defaultOpen || undefined} className="group rounded-xl border bg-card">
-            <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5">
+            <summary className="portal-action-row flex cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2.5 group-open:rounded-b-none">
                 <span className={cn("h-8 w-1.5 shrink-0 rounded-full", tone.accent)} />
                 <div className="min-w-0 flex-1">
                     <p className="wrap-anywhere text-sm font-medium">
@@ -301,6 +301,7 @@ const EntryEditor: FC<EditorProps & { entry: ScheduleEntry; number: number; defa
                         {entry.dates?.length ? ` · ${entry.dates.length} дат` : ""}
                     </p>
                 </div>
+                <ChevronDownIcon aria-hidden className="size-4 shrink-0 text-brand transition-transform group-open:rotate-180" />
             </summary>
 
             <div className="flex flex-col gap-4 border-t p-3">

@@ -98,7 +98,7 @@ const HallScheduleCalendar: FC<HallScheduleCalendarProps> = ({ weeks, onRemove }
                     </header>
                     <ul className="divide-y">
                         {day.events.map((event) => (
-                            <li key={event.id} className="flex flex-wrap items-start gap-3 p-4 @min-[22rem]:items-center">
+                            <li key={event.id} className={cn("flex flex-wrap items-start gap-3 p-4 @min-[22rem]:items-center", onRemove && event.canCancel && "portal-action-row")}>
                                 <div className="flex w-full flex-wrap gap-x-2 rounded-lg bg-muted px-3 py-2 font-mono text-brand tabular-nums @min-[22rem]:w-24 @min-[22rem]:flex-col">
                                     <time className="font-semibold">{event.timeStart}</time>
                                     <span className="text-xs text-muted-foreground">до {event.timeEnd}</span>
@@ -160,7 +160,7 @@ const HallBookingFields: FC<HallBookingFieldsProps> = ({ hallOptions, withDate =
             {withHall && <RoomPicker options={hallOptions} />}
             {!!room?.equipment?.length && <fieldset className="flex min-w-0 flex-wrap gap-3" key={selected}>
                 <legend className="mb-1 font-medium">Необходимое оснащение</legend>
-                {room.equipment.map(name => <label key={name}><input type="checkbox" value={name} {...register("equipment")} /> {name}</label>)}
+                {room.equipment.map(name => <label key={name} className="portal-action-row flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 py-1"><input type="checkbox" value={name} {...register("equipment")} /> {name}</label>)}
             </fieldset>}
 
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-4">

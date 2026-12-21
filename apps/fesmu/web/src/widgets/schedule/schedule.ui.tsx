@@ -121,7 +121,7 @@ const ScheduleOverview: FC<ScheduleOverviewProps> = ({ timetable, view }) => {
             <SchedulePeriods periods={view.periods} />
 
             <details className="group rounded-xl bg-muted text-sm">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 font-medium text-brand [&::-webkit-details-marker]:hidden">
+                <summary className="portal-action-row flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-4 py-3 font-medium text-brand [&::-webkit-details-marker]:hidden">
                     Экзамены, зачёты и утверждение
                     <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
                 </summary>

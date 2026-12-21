@@ -27,7 +27,7 @@ export function RoomPicker({ options }: { options: ReturnType<typeof buildHallOp
         setValue("timeEnd", "");
     }
     return <div className="grid min-w-0 grid-cols-1 gap-3 text-sm">
-        <details className="rounded-xl bg-muted px-3 open:pb-3"><summary className="cursor-pointer py-3 font-medium text-brand">Подобрать помещение</summary>
+        <details className="rounded-xl bg-muted px-3 open:pb-3"><summary className="portal-action-row -mx-3 cursor-pointer rounded-xl px-3 py-3 font-medium text-brand">Подобрать помещение</summary>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
                 <label>Корпус<select className={select} value={building} onChange={e => { site(e.target.value); choose(""); }}>
                     <option value="">Все</option>{[...new Set(rooms.map(o => o.hall.building).filter(Boolean))].map(s => <option key={s}>{s}</option>)}
@@ -63,7 +63,7 @@ export function LinkRoom({ reload }: { reload: () => Promise<void> }) {
         finally { setBusy(false); }
     }
     return <details className="mb-4 rounded-xl border px-4 text-sm wrap-anywhere open:pb-4">
-        <summary className="cursor-pointer py-3 text-base font-semibold text-brand">Связать календарь с реестром помещений</summary>
+        <summary className="portal-action-row -mx-4 cursor-pointer rounded-xl px-4 py-3 text-base font-semibold text-brand">Связать календарь с реестром помещений</summary>
         <p className="my-2">Выберите существующий зал для сохранения его броней. Новый календарь создавайте только для помещения без календаря. После привязки помещение будет доступно в том числе гостям. Проверяйте соответствие перед сохранением.</p>
         <Button type="button" disabled={busy} onClick={load} variant="outline">Загрузить помещения</Button>
         {!!halls.length && <ul className="my-2">{halls.filter(h => h.roomId).map(h =>

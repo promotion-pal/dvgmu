@@ -41,9 +41,22 @@
         padding-block: .5rem;
     }
 
-    label:has(> :is([data-slot=checkbox], [data-slot=radio-group-item]):enabled) {
+    label:has(> :is([data-slot=checkbox], [data-slot=radio-group-item]):enabled:not(.sr-only)):not(.stage-option) {
         cursor: pointer;
-        &:hover > :is([data-slot=checkbox], [data-slot=radio-group-item]) { border-color: var(--primary); }
+        border-radius: var(--radius-md);
+        &:is(:hover, :has(:focus-visible)) {
+            background-color: var(--action-hover);
+            > :is([data-slot=checkbox], [data-slot=radio-group-item]) { border-color: var(--brand); }
+        }
+    }
+
+    summary {
+        cursor: pointer;
+        border-radius: var(--radius-md);
+        &:is(:hover, :focus-visible) {
+            background-color: var(--action-hover);
+            color: var(--brand);
+        }
     }
 }
 

@@ -408,7 +408,7 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
                 {previewDates.map(date => {
                     const reason = slot.dateBlockers[date];
                     const checked = selectedDates.includes(date) && !blocker;
-                    return <label key={date} className="flex min-h-8 items-start gap-2 rounded-md px-2 py-1.5 has-[:enabled]:cursor-pointer has-[:enabled]:hover:bg-muted">
+                    return <label key={date} className="flex min-h-8 items-start gap-2 rounded-md px-2 py-1.5 has-[:enabled]:cursor-pointer">
                         <Checkbox className="mt-0.5" checked={checked} disabled={busy || !!reason || (!checked && selectedDates.length >= limit)}
                             onCheckedChange={next => toggleDate(date, next === true)} />
                         <span>{placementDateLabel(date)}{reason && ` · ${reason}`}</span></label>;

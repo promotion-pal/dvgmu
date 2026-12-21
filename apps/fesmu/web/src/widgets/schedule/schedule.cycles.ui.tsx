@@ -226,10 +226,10 @@ const CycleMatrix: FC<{ matrix: CycleScheduleView["matrix"] }> = ({ matrix }) =>
             <Table aria-label="Циклы практических занятий по группам">
                 <TableHeader>
                     <TableRow>
-                        <TableHead className="@min-[30rem]/page:sticky left-0 z-10 bg-card">Группы</TableHead>
+                        <TableHead className="@min-[30rem]/page:sticky left-0 z-10 bg-muted">Группы</TableHead>
                         {matrix.columns.map((column) => (
-                            <TableHead key={column.id} className="min-w-32 whitespace-normal align-bottom text-xs leading-tight">
-                                <span className="flex items-start gap-1.5">
+                            <TableHead key={column.id} className="whitespace-normal align-bottom text-xs leading-tight">
+                                <span className="flex min-w-40 items-start gap-1.5">
                                     <span className={cn("mt-1 size-2 shrink-0 rounded-full", LESSON_TONE_STYLES[column.tone].accent)} aria-hidden />
                                     {column.title}
                                 </span>
@@ -239,8 +239,8 @@ const CycleMatrix: FC<{ matrix: CycleScheduleView["matrix"] }> = ({ matrix }) =>
                 </TableHeader>
                 <TableBody>
                     {matrix.rows.map((row) => (
-                        <TableRow key={row.id} className={cn(row.selected && "bg-brand/10")}>
-                            <TableCell className={cn("@min-[30rem]/page:sticky left-0 z-10 bg-card font-medium", row.selected && "text-brand")}>
+                        <TableRow key={row.id} className={row.selected ? "bg-muted" : "bg-card"}>
+                            <TableCell className={cn("@min-[30rem]/page:sticky left-0 z-10 bg-inherit font-medium", row.selected && "text-brand")}>
                                 {row.label}
                             </TableCell>
                             {row.cells.map((cell, index) => (
@@ -286,7 +286,7 @@ const LectureTable: FC<{ rows: CycleScheduleView["lectureRows"] }> = ({ rows }) 
                     {rows.map((row) => (
                         <TableRow key={row.id}>
                             <TableCell className="max-w-64 whitespace-normal font-medium">
-                                <span className="flex items-start gap-2">
+                                <span className="flex min-w-40 items-start gap-2">
                                     <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", LESSON_TONE_STYLES[row.tone].accent)} aria-hidden />
                                     <span>
                                         {row.title}
@@ -294,7 +294,7 @@ const LectureTable: FC<{ rows: CycleScheduleView["lectureRows"] }> = ({ rows }) 
                                     </span>
                                 </span>
                             </TableCell>
-                            <TableCell className="font-mono text-xs">{row.time}</TableCell>
+                            <TableCell className="font-mono text-xs whitespace-nowrap">{row.time}</TableCell>
                             <TableCell className="whitespace-normal text-xs">
                                 {row.dates} <span className="text-muted-foreground">({row.count})</span>
                             </TableCell>
