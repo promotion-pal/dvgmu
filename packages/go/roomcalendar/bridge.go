@@ -16,7 +16,6 @@ import (
 const (
 	Published = "/internal/v1/calendar/published"
 	Bookings  = "/internal/v1/calendar/bookings"
-	Cancel    = "/internal/v1/calendar/displace"
 )
 
 type Slot struct {
@@ -24,12 +23,17 @@ type Slot struct {
 	Start, End int32
 	BookingID  int64
 	Pending    bool
+	Kept       bool
+}
+type Lesson struct {
+	EventID, Room, Date string
+	Start, End          int32
 }
 type Request struct {
 	Rooms    []string
 	From, To string
 	Guard    bool
-	IDs      []int64
+	Lessons  []Lesson
 }
 type Client struct{ URL, Token string }
 

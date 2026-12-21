@@ -306,7 +306,7 @@ func (s *Service) Check(ctx context.Context, id string) ([]*pb.Issue, error) {
 	if err := refreshAttendance(ctx, s.store, groups, events); err != nil {
 		return nil, err
 	}
-	return check(ctx, s.store, events[0], slotScope{includeDrafts: true, reportDisplacement: true})
+	return check(ctx, s.store, events[0], slotScope{includeDrafts: true, reportConflict: true})
 }
 
 func (s *Service) Publish(ctx context.Context, in *rpc.EventPublishRequest) (*rpc.EventPublishResponse, error) {

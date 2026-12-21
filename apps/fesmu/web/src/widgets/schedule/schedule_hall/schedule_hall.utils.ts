@@ -105,7 +105,7 @@ export const buildMonthWeeks = (
             timeStart: event.timeStart,
             timeEnd: event.timeEnd,
             title: event.title,
-            canCancel: event.canCancel,
+            canCancel: event.canCancel && !event.conflicts?.length,
             status: event.status,
             organizer: event.organizer,
             contact: event.contact,

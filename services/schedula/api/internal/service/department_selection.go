@@ -124,8 +124,8 @@ func (s *departmentSchedule) assessSelectionWithReservations(event models.Event,
 					continue
 				}
 				space := max(*event.StartMinute-b.StartMinute-b.DurationMinutes, b.StartMinute-event.EndMinute())
-				if space < 0 && b.PriorityDepartment > 0 && b.PriorityDepartment == event.DepartmentID {
-					warnings = append(warnings, day+" · После публикации занятия бронь будет отменена")
+				if space < 0 && b.PortalReservation {
+					warnings = append(warnings, day+" · Помещение забронировано. Публикация возможна только после освобождения времени ответственным")
 					continue
 				}
 				if space < minBreak {

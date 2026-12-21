@@ -59,6 +59,9 @@ const (
 	// HallServiceHallBookingCreateProcedure is the fully-qualified name of the HallService's
 	// HallBookingCreate RPC.
 	HallServiceHallBookingCreateProcedure = "/contract.service.v1.HallService/HallBookingCreate"
+	// HallServiceHallConflictResolveProcedure is the fully-qualified name of the HallService's
+	// HallConflictResolve RPC.
+	HallServiceHallConflictResolveProcedure = "/contract.service.v1.HallService/HallConflictResolve"
 	// HallServiceHallBookingDeleteProcedure is the fully-qualified name of the HallService's
 	// HallBookingDelete RPC.
 	HallServiceHallBookingDeleteProcedure = "/contract.service.v1.HallService/HallBookingDelete"
@@ -83,6 +86,7 @@ type HallServiceClient interface {
 	// Public view (no login): what is booked and when, without who booked it.
 	HallBookingPublicFetch(context.Context, *connect.Request[v1.HallBookingFetchRequest]) (*connect.Response[v1.HallBookingFetchResponse], error)
 	HallBookingCreate(context.Context, *connect.Request[v1.HallBookingCreateRequest]) (*connect.Response[v1.HallBookingCreateResponse], error)
+	HallConflictResolve(context.Context, *connect.Request[v1.HallConflictResolveRequest]) (*connect.Response[v1.HallBookingStatusUpdateResponse], error)
 	HallBookingDelete(context.Context, *connect.Request[v1.HallBookingDeleteRequest]) (*connect.Response[v1.HallBookingDeleteResponse], error)
 	HallBookingStatusUpdate(context.Context, *connect.Request[v1.HallBookingStatusUpdateRequest]) (*connect.Response[v1.HallBookingStatusUpdateResponse], error)
 	HallBookingMineFetch(context.Context, *connect.Request[v1.HallBookingMineFetchRequest]) (*connect.Response[v1.HallBookingFetchResponse], error)
@@ -153,6 +157,12 @@ func NewHallServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(hallServiceMethods.ByName("HallBookingCreate")),
 			connect.WithClientOptions(opts...),
 		),
+		hallConflictResolve: connect.NewClient[v1.HallConflictResolveRequest, v1.HallBookingStatusUpdateResponse](
+			httpClient,
+			baseURL+HallServiceHallConflictResolveProcedure,
+			connect.WithSchema(hallServiceMethods.ByName("HallConflictResolve")),
+			connect.WithClientOptions(opts...),
+		),
 		hallBookingDelete: connect.NewClient[v1.HallBookingDeleteRequest, v1.HallBookingDeleteResponse](
 			httpClient,
 			baseURL+HallServiceHallBookingDeleteProcedure,
@@ -185,6 +195,7 @@ type hallServiceClient struct {
 	hallBookingFetch        *connect.Client[v1.HallBookingFetchRequest, v1.HallBookingFetchResponse]
 	hallBookingPublicFetch  *connect.Client[v1.HallBookingFetchRequest, v1.HallBookingFetchResponse]
 	hallBookingCreate       *connect.Client[v1.HallBookingCreateRequest, v1.HallBookingCreateResponse]
+	hallConflictResolve     *connect.Client[v1.HallConflictResolveRequest, v1.HallBookingStatusUpdateResponse]
 	hallBookingDelete       *connect.Client[v1.HallBookingDeleteRequest, v1.HallBookingDeleteResponse]
 	hallBookingStatusUpdate *connect.Client[v1.HallBookingStatusUpdateRequest, v1.HallBookingStatusUpdateResponse]
 	hallBookingMineFetch    *connect.Client[v1.HallBookingMineFetchRequest, v1.HallBookingFetchResponse]
@@ -235,6 +246,11 @@ func (c *hallServiceClient) HallBookingCreate(ctx context.Context, req *connect.
 	return c.hallBookingCreate.CallUnary(ctx, req)
 }
 
+// HallConflictResolve calls contract.service.v1.HallService.HallConflictResolve.
+func (c *hallServiceClient) HallConflictResolve(ctx context.Context, req *connect.Request[v1.HallConflictResolveRequest]) (*connect.Response[v1.HallBookingStatusUpdateResponse], error) {
+	return c.hallConflictResolve.CallUnary(ctx, req)
+}
+
 // HallBookingDelete calls contract.service.v1.HallService.HallBookingDelete.
 func (c *hallServiceClient) HallBookingDelete(ctx context.Context, req *connect.Request[v1.HallBookingDeleteRequest]) (*connect.Response[v1.HallBookingDeleteResponse], error) {
 	return c.hallBookingDelete.CallUnary(ctx, req)
@@ -263,6 +279,7 @@ type HallServiceHandler interface {
 	// Public view (no login): what is booked and when, without who booked it.
 	HallBookingPublicFetch(context.Context, *connect.Request[v1.HallBookingFetchRequest]) (*connect.Response[v1.HallBookingFetchResponse], error)
 	HallBookingCreate(context.Context, *connect.Request[v1.HallBookingCreateRequest]) (*connect.Response[v1.HallBookingCreateResponse], error)
+	HallConflictResolve(context.Context, *connect.Request[v1.HallConflictResolveRequest]) (*connect.Response[v1.HallBookingStatusUpdateResponse], error)
 	HallBookingDelete(context.Context, *connect.Request[v1.HallBookingDeleteRequest]) (*connect.Response[v1.HallBookingDeleteResponse], error)
 	HallBookingStatusUpdate(context.Context, *connect.Request[v1.HallBookingStatusUpdateRequest]) (*connect.Response[v1.HallBookingStatusUpdateResponse], error)
 	HallBookingMineFetch(context.Context, *connect.Request[v1.HallBookingMineFetchRequest]) (*connect.Response[v1.HallBookingFetchResponse], error)
@@ -329,6 +346,12 @@ func NewHallServiceHandler(svc HallServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(hallServiceMethods.ByName("HallBookingCreate")),
 		connect.WithHandlerOptions(opts...),
 	)
+	hallServiceHallConflictResolveHandler := connect.NewUnaryHandler(
+		HallServiceHallConflictResolveProcedure,
+		svc.HallConflictResolve,
+		connect.WithSchema(hallServiceMethods.ByName("HallConflictResolve")),
+		connect.WithHandlerOptions(opts...),
+	)
 	hallServiceHallBookingDeleteHandler := connect.NewUnaryHandler(
 		HallServiceHallBookingDeleteProcedure,
 		svc.HallBookingDelete,
@@ -367,6 +390,8 @@ func NewHallServiceHandler(svc HallServiceHandler, opts ...connect.HandlerOption
 			hallServiceHallBookingPublicFetchHandler.ServeHTTP(w, r)
 		case HallServiceHallBookingCreateProcedure:
 			hallServiceHallBookingCreateHandler.ServeHTTP(w, r)
+		case HallServiceHallConflictResolveProcedure:
+			hallServiceHallConflictResolveHandler.ServeHTTP(w, r)
 		case HallServiceHallBookingDeleteProcedure:
 			hallServiceHallBookingDeleteHandler.ServeHTTP(w, r)
 		case HallServiceHallBookingStatusUpdateProcedure:
@@ -416,6 +441,10 @@ func (UnimplementedHallServiceHandler) HallBookingPublicFetch(context.Context, *
 
 func (UnimplementedHallServiceHandler) HallBookingCreate(context.Context, *connect.Request[v1.HallBookingCreateRequest]) (*connect.Response[v1.HallBookingCreateResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.HallService.HallBookingCreate is not implemented"))
+}
+
+func (UnimplementedHallServiceHandler) HallConflictResolve(context.Context, *connect.Request[v1.HallConflictResolveRequest]) (*connect.Response[v1.HallBookingStatusUpdateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.HallService.HallConflictResolve is not implemented"))
 }
 
 func (UnimplementedHallServiceHandler) HallBookingDelete(context.Context, *connect.Request[v1.HallBookingDeleteRequest]) (*connect.Response[v1.HallBookingDeleteResponse], error) {
