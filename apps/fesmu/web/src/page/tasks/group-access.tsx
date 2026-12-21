@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useGroupDirectory, groupAccessUrl, type Target, type Grant } from "./use-group-directory";
 import { UserStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import type { useAccessDirectory } from "./use-access-directory";
 import { UserAccessList } from "./user-access-list";
 
@@ -19,6 +21,7 @@ function inputDate(value?: string | null) {
 export function GroupAccess({ scope, role, directoryState }: {
   scope: string; role: string; directoryState: ReturnType<typeof useAccessDirectory>;
 }) {
+  const groupInputId = useId();
   const [groupId, setGroupId] = useState("");
   const [until, setUntil] = useState("");
   const [reason, setReason] = useState("");
@@ -94,7 +97,7 @@ export function GroupAccess({ scope, role, directoryState }: {
 
   function info(grant: Grant) {
     return (
-      <div className="wrap-anywhere text-xs text-muted-foreground">
+      <div className="wrap-anywhere text-sm text-muted-foreground">
         {grant.reason && <p>{grant.reason}</p>}
         {grant.source === "legacy" && <p>Прежнее назначение без основания</p>}
         {grant.grantedBy && <p>Выдал {person(grant.grantedBy)}{grant.grantedAt && " · " + formatDate(grant.grantedAt)}</p>}
@@ -108,30 +111,39 @@ export function GroupAccess({ scope, role, directoryState }: {
   }
 
   return (
-    <div className="space-y-4">
-      <section className="space-y-2 rounded-lg border p-3 text-sm">
-        <h3 className="font-semibold">Группы MDM</h3>
-        <fieldset disabled={busy} className="grid min-w-0 gap-2">
-          <select aria-label="Группа MDM" className="h-9 w-full rounded-md border bg-background px-2"
-            value={groupId} onChange={event => {
-              const id = event.target.value;
+    <div className="@container/access min-w-0 space-y-4 wrap-anywhere" aria-busy={busy}>
+      <section className="space-y-3 rounded-2xl border bg-card p-4 text-sm">
+        <h3 className="h4">Группы MDM</h3>
+        <fieldset disabled={busy} className="grid min-w-0 gap-3">
+          <div className="grid min-w-0 gap-2">
+            <Label htmlFor={groupInputId}>Группа MDM</Label>
+            <Select value={groupId} disabled={busy} onValueChange={(value) => {
+              const id = value === "none" ? "" : value;
               setGroupId(id);
               const grant = grants.find(g => g.groupId === id);
               setReason(grant?.reason ?? "");
               setUntil(inputDate(grant?.expiresAt));
             }}>
-            <option value="">Выберите группу</option>
-            {[...groups].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-          <label className="grid gap-1">
-            Основание (необязательно)
-            <Input value={reason} maxLength={500} onChange={event => setReason(event.target.value)} />
-          </label>
-          <label className="grid gap-1">
-            До даты (необязательно)
-            <Input type="datetime-local" value={until} onChange={event => setUntil(event.target.value)} />
-          </label>
-          <Button className="w-fit" size="sm" disabled={!groupId} onClick={() => void change({ groupId }, false, reason, until)}>
+              <SelectTrigger id={groupInputId} className="w-full min-w-0 text-left">
+                <SelectValue placeholder="Выберите группу" />
+              </SelectTrigger>
+              <SelectContent className="w-(--radix-select-trigger-width) min-w-0">
+                <SelectItem value="none">Выберите группу</SelectItem>
+                {[...groups].map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid min-w-0 gap-3 @min-[45rem]/access:grid-cols-2">
+            <label className="grid min-w-0 gap-2 font-medium">
+              Основание (необязательно)
+              <Input value={reason} maxLength={500} onChange={event => setReason(event.target.value)} />
+            </label>
+            <label className="grid min-w-0 gap-2 font-medium">
+              До даты (необязательно)
+              <Input type="datetime-local" value={until} onChange={event => setUntil(event.target.value)} />
+            </label>
+          </div>
+          <Button className="w-fit" disabled={!groupId} onClick={() => void change({ groupId }, false, reason, until)}>
             {grants.some(g => g.groupId === groupId) ? "Обновить назначение" : "Выдать группе"}
           </Button>
         </fieldset>
@@ -139,18 +151,18 @@ export function GroupAccess({ scope, role, directoryState }: {
         {grants.map(grant => (
           <div key={grant.groupId} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
             <div className="min-w-0 wrap-anywhere">{groupName(grant.groupId!)}{info(grant)}</div>
-            <Button disabled={busy} variant="outline" size="sm"
+            <Button disabled={busy} variant="outline" size="sm" aria-label={`Отозвать назначение группы «${groupName(grant.groupId!)}»`}
               onClick={() => void change({ groupId: grant.groupId }, true, "", "")}>Отозвать</Button>
           </div>
         ))}
       </section>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <section className="space-y-2 text-sm">
-        <h3 className="font-semibold">Итоговый доступ · {sources.size}</h3>
+        <h3 className="h4">Итоговый доступ · {sources.size}</h3>
         {directoryState.directoryError && <p className="text-destructive">Каталог MDM не загружен. Активность профилей не проверена.</p>}
-        <ul className="max-h-60 divide-y overflow-auto">
+        <ul aria-label="Итоговый доступ" tabIndex={sources.size ? 0 : undefined} className="max-h-60 divide-y overflow-y-auto">
           {[...sources].map(([uuid, names]) => (
-            <li className="wrap-anywhere py-1" key={uuid}>
+            <li className="wrap-anywhere py-2" key={uuid}>
               {person(uuid)}
               <p className="text-muted-foreground">{names.join(" · ")}</p>
             </li>
@@ -158,8 +170,8 @@ export function GroupAccess({ scope, role, directoryState }: {
         </ul>
         {!sources.size && <p className="text-muted-foreground">Действующих назначений нет.</p>}
       </section>
-      <details className="space-y-3 rounded-lg border p-3">
-        <summary className="cursor-pointer text-sm font-medium">Индивидуальные исключения · {exceptions.length}</summary>
+      <details className="space-y-3 rounded-2xl border bg-card px-4 py-1 open:pb-4">
+        <summary className="min-h-11 cursor-pointer py-3 text-lg font-semibold">Индивидуальные исключения · {exceptions.length}</summary>
         <UserAccessList directoryState={directoryState} uuids={[...personal.keys()]}
           initial={uuid => ({ reason: personal.get(uuid)?.reason ?? "", until: inputDate(personal.get(uuid)?.expiresAt) })}
           info={uuid => info(personal.get(uuid)!)}

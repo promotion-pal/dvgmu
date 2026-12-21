@@ -102,7 +102,7 @@ export function UserAccessList({ directoryState, uuids, info, initial, change }:
     <div className="grid min-w-0 gap-4">
       {directory ? (
         <form onSubmit={grant}>
-          <fieldset disabled={pending} className="grid min-w-0 gap-2">
+          <fieldset disabled={pending} className="grid min-w-0 gap-3">
             <div className="grid min-w-0 gap-1.5">
               <label htmlFor={inputId} className="text-sm font-medium">Найти пользователя MDM</label>
               <Popover.Root
@@ -138,53 +138,55 @@ export function UserAccessList({ directoryState, uuids, info, initial, change }:
                     onKeyDown={handleSearchKeys}
                   />
                 </Popover.Anchor>
-                <Popover.Content
-                  role="presentation"
-                  align="start"
-                  sideOffset={4}
-                  collisionBoundary={searchBoundary}
-                  collisionPadding={8}
-                  className="z-50 max-h-[min(14rem,var(--radix-popover-content-available-height,14rem))] w-(--radix-popover-trigger-width) overflow-y-auto overscroll-contain rounded-md border bg-popover text-popover-foreground shadow-md"
-                  onOpenAutoFocus={(event) => event.preventDefault()}
-                  onCloseAutoFocus={(event) => event.preventDefault()}
-                  onInteractOutside={(event) => {
-                    if (event.target instanceof HTMLElement && event.target.id === inputId) event.preventDefault();
-                  }}
-                >
-                  <ul id={listId} role="listbox" aria-label="Пользователи MDM">
-                    {options.map((user, index) => (
-                      <li
-                        key={user.uuid}
-                        id={`${listId}-${user.uuid}`}
-                        role="option"
-                        aria-selected={index === activeIndex}
-                        className="cursor-pointer border-b px-2.5 py-2 text-sm last:border-0 hover:bg-accent hover:text-accent-foreground aria-selected:bg-accent aria-selected:text-accent-foreground"
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => chooseUser(user)}
-                      >
-                        <span className="block wrap-anywhere font-medium">{fullName(user)}</span>
-                        <span className="block wrap-anywhere text-xs text-muted-foreground">{user.email || user.uuid}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  {!options.length && (
-                    <p role="status" className="px-2.5 py-2 text-sm text-muted-foreground">Нет подходящих активных пользователей.</p>
-                  )}
-                  {matches.length > options.length && (
-                    <p className="border-t px-2.5 py-2 text-xs text-muted-foreground">Показаны первые 50 пользователей. Уточните поиск.</p>
-                  )}
-                </Popover.Content>
+                <Popover.Portal container={searchBoundary}>
+                  <Popover.Content
+                    role="presentation"
+                    align="start"
+                    sideOffset={4}
+                    collisionBoundary={searchBoundary}
+                    collisionPadding={8}
+                    className="z-50 max-h-[min(14rem,var(--radix-popover-content-available-height,14rem))] w-(--radix-popover-trigger-width) overflow-y-auto overscroll-contain rounded-xl border bg-popover text-popover-foreground shadow-floating"
+                    onOpenAutoFocus={(event) => event.preventDefault()}
+                    onCloseAutoFocus={(event) => event.preventDefault()}
+                    onInteractOutside={(event) => {
+                      if (event.target instanceof HTMLElement && event.target.id === inputId) event.preventDefault();
+                    }}
+                  >
+                    <ul id={listId} role="listbox" aria-label="Пользователи MDM">
+                      {options.map((user, index) => (
+                        <li
+                          key={user.uuid}
+                          id={`${listId}-${user.uuid}`}
+                          role="option"
+                          aria-selected={index === activeIndex}
+                          className="min-h-11 cursor-pointer border-b px-3 py-2 text-base last:border-0 hover:bg-accent hover:text-accent-foreground aria-selected:bg-accent aria-selected:text-accent-foreground aria-selected:inset-ring-2 aria-selected:inset-ring-brand"
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => chooseUser(user)}
+                        >
+                          <span className="block wrap-anywhere font-medium">{fullName(user)}</span>
+                          <span className="block wrap-anywhere text-sm text-muted-foreground">{user.email || user.uuid}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {!options.length && (
+                      <p role="status" className="px-2.5 py-2 text-sm text-muted-foreground">Нет подходящих активных пользователей.</p>
+                    )}
+                    {matches.length > options.length && (
+                      <p className="border-t px-2.5 py-2 text-sm text-muted-foreground">Показаны первые 50 пользователей. Уточните поиск.</p>
+                    )}
+                  </Popover.Content>
+                </Popover.Portal>
               </Popover.Root>
             </div>
-            <label className="grid gap-1 text-sm">
-              Основание для исключения
+            <label className="grid min-w-0 gap-2 text-sm font-medium">
+              Основание для исключения (обязательно)
               <Input required maxLength={500} value={reason} onChange={event => setReason(event.target.value)} />
             </label>
-            <label className="grid gap-1 text-sm">
+            <label className="grid min-w-0 gap-2 text-sm font-medium">
               До даты (необязательно)
               <Input type="datetime-local" value={until} onChange={event => setUntil(event.target.value)} />
             </label>
-            <Button className="w-fit" type="submit" size="sm" disabled={!selected || !reason.trim()}>
+            <Button className="w-fit" type="submit" disabled={!selected || !reason.trim()}>
               {uuids.includes(selected) ? "Обновить исключение" : "Добавить исключение"}
             </Button>
           </fieldset>
@@ -196,7 +198,7 @@ export function UserAccessList({ directoryState, uuids, info, initial, change }:
         </div>
       ) : <p role="status" className="text-sm text-muted-foreground">Загружаем каталог MDM…</p>}
       <section aria-labelledby={headingId} className="space-y-2 border-t pt-4">
-        <h3 id={headingId} className="text-sm font-semibold">Индивидуальные назначения</h3>
+        <h3 id={headingId} className="h4">Индивидуальные назначения</h3>
         {uuids.length ? (
           <>
             <Input

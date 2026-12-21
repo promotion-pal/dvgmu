@@ -1,12 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { listTaskDirections, listTaskQueues } from "@/features/tasks/api";
+import { CommonControlState } from "@/shared/components/state";
+import { CommonWrapper } from "@/shared/components/wrapper";
 import { Button } from "@/shared/ui/button";
+import { Label } from "@/shared/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { DirectionAccess } from "./direction-access";
 import { QueueViewAccess } from "./queue-view-access";
 
 type Item = { value: string; label: string };
 
 export function TaskAccessAdmin() {
+  const inputId = useId();
   const [options, setOptions] = useState<Item[]>();
   const [selection, setSelection] = useState("");
   const [error, setError] = useState(false);
@@ -24,28 +29,44 @@ export function TaskAccessAdmin() {
     return () => controller.abort();
   }, [revision]);
 
-  if (error) return (
-    <div className="space-y-2">
-      <p role="status" className="text-sm text-muted-foreground">Сервис заявок недоступен или не подключён.</p>
-      <Button variant="outline" onClick={() => { setError(false); setRevision(value => value + 1); }}>Повторить</Button>
-    </div>
-  );
-  if (!options) return <p role="status">Загружаем направления и очереди…</p>;
-  if (!options.length) return <p>Направления и очереди пока не созданы.</p>;
-  const value = selection || options[0].value;
+  const value = selection || options?.[0]?.value;
   return (
-    <section className="min-w-0 space-y-4">
-      <label className="grid gap-1 text-sm font-medium">
-        Направление или очередь заявок
-        <select className="h-10 w-full rounded-md border bg-background px-2" value={value}
-          onChange={event => setSelection(event.target.value)}>
-          {options.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-        </select>
-      </label>
-      <p className="text-sm text-muted-foreground">В направлении назначают роли. Просмотр заявок настраивается отдельно для каждой очереди.</p>
-      {value.startsWith("d")
-        ? <DirectionAccess key={value} directionId={BigInt(value.slice(1))} />
-        : <QueueViewAccess key={value} queueCode={value.slice(1)} />}
-    </section>
+    <CommonWrapper
+      title="Права на заявки"
+      description="В направлении назначают роли. Просмотр заявок настраивается отдельно для каждой очереди."
+    >
+      <CommonControlState
+        isError={error}
+        isLoading={!options}
+        isEmpty={!options?.length}
+        error={
+          <div className="space-y-2" role="alert">
+            <p className="text-sm text-destructive">Сервис заявок недоступен или не подключён.</p>
+            <Button variant="outline" onClick={() => { setError(false); setRevision(value => value + 1); }}>Повторить</Button>
+          </div>
+        }
+        loading="Загружаем направления и очереди…"
+        empty="Направления и очереди пока не созданы."
+      >
+        {value && (
+          <div className="min-w-0 space-y-4">
+            <div className="grid min-w-0 gap-2 rounded-xl bg-muted p-4">
+              <Label htmlFor={inputId}>Направление или очередь заявок</Label>
+              <Select value={value} onValueChange={setSelection}>
+                <SelectTrigger id={inputId} className="w-full min-w-0 bg-background text-left">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="w-(--radix-select-trigger-width) min-w-0">
+                  {options?.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            {value.startsWith("d")
+              ? <DirectionAccess key={value} directionId={BigInt(value.slice(1))} />
+              : <QueueViewAccess key={value} queueCode={value.slice(1)} />}
+          </div>
+        )}
+      </CommonControlState>
+    </CommonWrapper>
   );
 }

@@ -34,8 +34,9 @@ export function PermissionGroupAdmin() {
             description="Создайте наборы разрешений для отдельных разделов и действий. Назначить группу пользователю можно на вкладке «Роли и группы прав»."
             filter={{
                 render: {
-                    count: filtered.length,
-                    children: <CommonSearchInput value={search} onChange={setSearch} placeholder="Группа, функция или код права" />,
+                    count: groups.loading || groups.error ? undefined : filtered.length,
+                    onReset: search ? () => setSearch("") : undefined,
+                    search: <CommonSearchInput value={search} onChange={setSearch} placeholder="Группа, функция или код права" />,
                 },
             }}
             action={
@@ -53,6 +54,7 @@ export function PermissionGroupAdmin() {
                     onDelete={setDeleting}
                     isLoading={groups.loading}
                     isError={groups.error}
+                    filtered={!!query}
                     isEmpty={filtered.length === 0}
                 />
                 <UserPermissionGroupDialog draft={editing} onClose={() => setEditing(null)} onSave={save} />

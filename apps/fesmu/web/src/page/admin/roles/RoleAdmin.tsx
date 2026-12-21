@@ -38,6 +38,19 @@ export function RoleAdmin() {
 
     const query = search.trim().toLowerCase();
 
+    const hasFilters = !!search || roleFilter !== ALL || groupFilter !== ALL;
+    const selectedRole = ROLES.find((role) => String(role) === roleFilter);
+    const filterSummary = [
+        roleFilter === NO_ROLE ? "Без роли" : selectedRole !== undefined ? ROLE_LABEL[selectedRole] : undefined,
+        groupFilter === NO_GROUP ? "Без групп прав" : groupFilter === EXCEPTIONS ? "С личными исключениями"
+            : groups.find((group) => String(group.id) === groupFilter)?.name,
+    ].filter(Boolean).join(" · ");
+    const resetFilters = () => {
+        setSearch("");
+        setRoleFilter(ALL);
+        setGroupFilter(ALL);
+    };
+
     const filteredUsers = useMemo(() => {
         const matchingGroups = new Set(groups.filter((g) => groupSearchText(g).includes(query)).map((g) => g.id));
         const codes = portalPermissions.filter(({ code, label }) => [code, label].some((s) => s.toLowerCase().includes(query)));
@@ -58,7 +71,10 @@ export function RoleAdmin() {
     }, [users.list, query, roleFilter, groupFilter, groups, groupIdsForUser, exceptions.byUser, exceptions.now]);
 
     const usersPage = usePagination(filteredUsers, { resetKey: `${query}|${roleFilter}|${groupFilter}` });
-    const allFoundSelected = filteredUsers.length > 0 && filteredUsers.every((user) => selected.has(user.id));
+    const selectedFound = filteredUsers.filter((user) => selected.has(user.id)).length;
+    const allFoundSelected = filteredUsers.length > 0 && selectedFound === filteredUsers.length;
+    const loading = users.loading || (groupFilter === EXCEPTIONS && exceptions.busy);
+    const error = users.error || (groupFilter === EXCEPTIONS && exceptions.error);
 
     return (
         <CommonWrapper
@@ -66,16 +82,14 @@ export function RoleAdmin() {
             description="Роль определяет тип пользователя, группа прав открывает функции портала. Подразделения и должности сотрудника настраиваются в кадровом разделе. Изменения сохраняются сразу."
             filter={{
                 render: {
-                    count: filteredUsers.length,
+                    count: loading || error ? undefined : filteredUsers.length,
+                    search: <CommonSearchInput value={search} onChange={setSearch} placeholder="ФИО, логин, email, группа или функция" />,
+                    onReset: hasFilters ? resetFilters : undefined,
+                    collapsedSummary: filterSummary,
                     children: (
                         <>
-                            <CommonSearchInput
-                                value={search}
-                                onChange={setSearch}
-                                placeholder="ФИО, логин, email, группа или функция"
-                            />
                             <Select value={roleFilter} onValueChange={setRoleFilter}>
-                                <SelectTrigger className="w-auto max-w-full min-w-48">
+                                <SelectTrigger aria-label="Роль пользователя" className="max-w-full min-w-0 bg-background text-left">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -87,7 +101,7 @@ export function RoleAdmin() {
                                 </SelectContent>
                             </Select>
                             <Select value={groupFilter} onValueChange={setGroupFilter}>
-                                <SelectTrigger className="w-auto max-w-full min-w-48">
+                                <SelectTrigger aria-label="Группа прав или вид доступа" className="max-w-full min-w-0 bg-background text-left">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -113,6 +127,7 @@ export function RoleAdmin() {
                 <BulkBar
                     groups={admin.groups}
                     selectedCount={selected.size}
+                    hiddenCount={selected.size - selectedFound}
                     foundCount={filteredUsers.length}
                     allFoundSelected={allFoundSelected}
                     progress={admin.bulkProgress}
@@ -133,8 +148,9 @@ export function RoleAdmin() {
                     onIssueCode={admin.issueCode}
                     onAccess={(user) => setAccessId(user.id)}
                     exceptionCount={(id) => exceptions.byUser.get(id)?.filter((e) => exceptionActive(e, exceptions.now)).length ?? 0}
-                    isLoading={users.loading || (groupFilter === EXCEPTIONS && exceptions.busy)}
-                    isError={users.error || (groupFilter === EXCEPTIONS && exceptions.error)}
+                    isLoading={loading}
+                    isError={error}
+                    filtered={hasFilters}
                     isEmpty={filteredUsers.length === 0}
                 />
                 <CommonPagination {...usersPage.paginationProps} />

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import type { ComponentProps, FC } from "react";
-import { PencilIcon, Trash2Icon } from "lucide-react";
+import { CheckIcon, PencilIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import type { UserPermissionGroup } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import {
     ACTION_LABEL,
@@ -17,7 +17,6 @@ import {
     sectionToggleAction,
 } from "@/shared/config/permissions";
 import { CommonControlState } from "@/shared/components/state/control-state";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
@@ -35,42 +34,69 @@ interface UserPermissionGroupListProps extends ComponentProps<typeof CommonContr
 }
 const UserPermissionGroupList: FC<UserPermissionGroupListProps> = ({ list, counts, onEdit, onDelete, ...state }) => (
     <CommonControlState {...state}>
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <section className="portal-pair" aria-label="Группы прав">
             {list.map((group) => {
                 const labels = groupLabels(group.permissions);
+                const count = counts.get(group.id) ?? 0;
                 return (
-                    <article key={group.id.toString()} className="flex min-w-0 flex-col gap-3 rounded-xl border p-4 [overflow-wrap:anywhere]">
-                        <div className="flex items-start justify-between gap-2">
-                            <div className="flex min-w-0 flex-col gap-1">
-                                <h3 className="font-medium">{group.name}</h3>
-                                {group.description && <p className="text-sm text-muted-foreground">{group.description}</p>}
-                            </div>
-                            <div className="flex shrink-0 gap-1">
+                    <article key={group.id.toString()} className="flex flex-col gap-4 rounded-2xl border bg-card p-4 wrap-anywhere">
+                        <header className="space-y-1">
+                            <h2 className="h4">{group.name}</h2>
+                            {group.description && <p className="text-sm text-muted-foreground">{group.description}</p>}
+                        </header>
+                        {labels.length ? (
+                            <ul aria-label="Разрешения" className="space-y-2">
+                                {labels.map((label) => (
+                                    <li key={label} className="flex items-start gap-2">
+                                        <CheckIcon aria-hidden="true" className="mt-1 size-4 shrink-0 text-brand" />
+                                        <span>{label}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">Нет прав разделов портала</p>
+                        )}
+                        <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                            <Button asChild size="sm" variant="secondary">
+                                <Link to={`?tab=roles&group=${group.id}`} aria-label={`Участники (${count}) группы «${group.name}»`}>
+                                    <UsersIcon aria-hidden="true" />
+                                    Участники ({count})
+                                </Link>
+                            </Button>
+                            <div className="flex flex-wrap gap-1">
                                 <Button variant="ghost" size="icon" aria-label={`Изменить «${group.name}»`} onClick={() => onEdit(group)}>
-                                    <PencilIcon className="size-4" />
+                                    <PencilIcon aria-hidden="true" />
                                 </Button>
-                                <Button variant="ghost" size="icon" aria-label={`Удалить «${group.name}»`} onClick={() => onDelete(group)}>
-                                    <Trash2Icon className="size-4" />
+                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" aria-label={`Удалить «${group.name}»`} onClick={() => onDelete(group)}>
+                                    <Trash2Icon aria-hidden="true" />
                                 </Button>
                             </div>
-                        </div>
-                        <div className="flex flex-wrap gap-1">
-                            {labels.length === 0 && <span className="text-sm text-muted-foreground">Нет прав разделов портала</span>}
-                            {labels.map((label) => (
-                                <Badge key={label} variant="secondary" className="h-auto max-w-full whitespace-normal py-1">{label}</Badge>
-                            ))}
-                        </div>
-                        <Button asChild size="sm" variant="outline" className="mt-auto self-start">
-                            <Link to={`?tab=roles&group=${group.id}`} aria-label={`Участники группы «${group.name}»`}>
-                                Участники ({counts.get(group.id) ?? 0})
-                            </Link>
-                        </Button>
+                        </footer>
                     </article>
                 );
             })}
         </section>
     </CommonControlState>
 );
+
+type PermissionToggleProps = ComponentProps<typeof Switch> & {
+    title: string;
+    description?: string;
+    code: string;
+};
+
+function PermissionToggle({ title, description, code, ...props }: PermissionToggleProps) {
+    return (
+        <label className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 py-2 wrap-anywhere">
+            <span className="flex min-w-0 flex-[1_1_12rem] flex-col gap-1">
+                <span className={props.checked ? "font-medium" : undefined}>{title}</span>
+                {description && <span className="text-sm text-muted-foreground">{description}</span>}
+                <code className="text-sm text-muted-foreground">{code}</code>
+            </span>
+            <Switch {...props} />
+        </label>
+    );
+}
 
 /** Разделы по группам: переключатель открывает раздел (просмотр), у
  *  открытого — второй переключатель «Изменение». У группы — «всё сразу». */
@@ -80,11 +106,11 @@ const SectionsPicker: FC<{ value: string[]; onChange: (codes: string[]) => void 
             const sections = SECTIONS.filter((s) => s.group === group);
             const opened = sections.filter((s) => sectionIsOpen(value, s.key)).length;
             return (
-                <section key={group} className="rounded-lg border">
-                    <header className="flex items-center justify-between gap-3 border-b bg-muted/40 px-3 py-2">
+                <section key={group} className="rounded-xl border">
+                    <label className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-t-xl bg-muted px-3 py-2">
                         <span className="text-sm font-medium">
                             {group}
-                            <span className="ml-2 text-xs font-normal text-muted-foreground">
+                            <span className="ml-2 text-sm font-normal text-muted-foreground">
                                 {opened} из {sections.length}
                             </span>
                         </span>
@@ -93,57 +119,35 @@ const SectionsPicker: FC<{ value: string[]; onChange: (codes: string[]) => void 
                             checked={opened === sections.length}
                             onCheckedChange={(on) => onChange(toggleSections(value, sections.map((s) => s.key), on))}
                         />
-                    </header>
+                    </label>
                     <ul className="divide-y">
                         {sections.map((section) => {
                             const canFetch = sectionIsOpen(value, section.key);
                             const canPost = value.includes(perm(section.key, PermissionAction.POST));
                             const title = section.short ?? section.label;
-                            if (hasSingleSectionAction(section.key)) {
-                                const action = sectionToggleAction(section.key);
-                                const code = perm(section.key, action);
-                                return (
-                                    <li key={section.key} className="flex flex-wrap items-center gap-3 px-3 py-2.5 [overflow-wrap:anywhere]">
-                                        <Switch
-                                            aria-label={section.label}
-                                            checked={canFetch}
-                                            onCheckedChange={(on) => onChange(toggleSectionAction(value, section.key, action, on))}
-                                        />
-                                        <span className="flex min-w-0 flex-1 flex-col">
-                                            <span className={canFetch ? "text-sm font-medium" : "text-sm"}>{title}</span>
-                                            <span className="text-xs text-muted-foreground">{section.description}</span>
-                                            <code className="text-[11px] text-muted-foreground">Permission: {code}</code>
-                                        </span>
-                                    </li>
-                                );
-                            }
+                            const single = hasSingleSectionAction(section.key);
+                            const action = sectionToggleAction(section.key);
+                            const editTitle = section.postLabel ?? ACTION_LABEL[PermissionAction.POST];
                             return (
-                                <li key={section.key} className="flex flex-wrap items-center gap-3 px-3 py-2.5 [overflow-wrap:anywhere]">
-                                    <Switch
-                                        aria-label={`${section.label}: открыть раздел`}
+                                <li key={section.key} className="px-3">
+                                    <PermissionToggle
+                                        title={title}
+                                        description={section.description}
+                                        code={perm(section.key, action)}
+                                        aria-label={single ? section.label : `${section.label}: открыть раздел`}
                                         checked={canFetch}
-                                        onCheckedChange={(on) =>
-                                            onChange(toggleSectionAction(value, section.key, PermissionAction.FETCH, on))
-                                        }
+                                        onCheckedChange={(on) => onChange(toggleSectionAction(value, section.key, action, on))}
                                     />
-                                    <span className="flex min-w-0 flex-1 flex-col">
-                                        <span className={canFetch ? "text-sm font-medium" : "text-sm"}>{title}</span>
-                                        <span className="text-xs text-muted-foreground">{section.description}</span>
-                                            <code className="text-[11px] text-muted-foreground">Permission: {perm(section.key, PermissionAction.FETCH)}</code>
-                                    </span>
-                                    {canFetch && (
-                                        <label className="flex w-full cursor-pointer flex-wrap items-center gap-2 pl-11 text-xs text-muted-foreground sm:w-auto sm:pl-0">
-                                            {section.postLabel ?? ACTION_LABEL[PermissionAction.POST]}
-                                            <code className="text-[11px]">{perm(section.key, PermissionAction.POST)}</code>
-                                            <Switch
-                                                size="sm"
-                                                aria-label={`${section.label}: ${ACTION_LABEL[PermissionAction.POST]}`}
+                                    {!single && canFetch && (
+                                        <div className="ml-3 border-l-2 border-brand pl-3">
+                                            <PermissionToggle
+                                                title={editTitle}
+                                                code={perm(section.key, PermissionAction.POST)}
+                                                aria-label={`${section.label}: ${editTitle}`}
                                                 checked={canPost}
-                                                onCheckedChange={(on) =>
-                                                    onChange(toggleSectionAction(value, section.key, PermissionAction.POST, on))
-                                                }
+                                                onCheckedChange={(on) => onChange(toggleSectionAction(value, section.key, PermissionAction.POST, on))}
                                             />
-                                        </label>
+                                        </div>
                                     )}
                                 </li>
                             );
@@ -152,17 +156,17 @@ const SectionsPicker: FC<{ value: string[]; onChange: (codes: string[]) => void 
                 </section>
             );
         })}
-        <section className="rounded-lg border">
-            <h4 className="border-b bg-muted/40 px-3 py-2 text-sm font-medium">Дежурства, тестирование и клиника</h4>
+        <section className="rounded-xl border">
+            <h4 className="rounded-t-xl bg-muted px-3 py-2 font-medium">Дежурства, тестирование и клиника</h4>
             {Object.entries(LK_ACTIONS).map(([code, label]) => (
-                <label key={code} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                <label key={code} className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2">
                     {label}
                     <Switch checked={value.includes(code)} onCheckedChange={(on) =>
                         onChange(on ? [...value, code].sort() : value.filter(v => v !== code))} />
                 </label>
             ))}
         </section>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
             Включённый раздел виден в меню; «Изменение» — добавлять, править и удалять в нём.
         </p>
     </div>
@@ -186,11 +190,11 @@ const PurchasePermissionsPicker: FC<{ value: string[]; onChange: (codes: string[
                 const codes = items.map((p) => purchasePerm(p.key));
                 const granted = codes.filter((code) => value.includes(code)).length;
                 return (
-                    <section key={group} className="rounded-lg border">
-                        <header className="flex items-center justify-between gap-3 border-b bg-muted/40 px-3 py-2">
+                    <section key={group} className="rounded-xl border">
+                        <label className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-t-xl bg-muted px-3 py-2">
                             <span className="text-sm font-medium">
                                 {group}
-                                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                                <span className="ml-2 text-sm font-normal text-muted-foreground">
                                     {granted} из {items.length}
                                 </span>
                             </span>
@@ -199,19 +203,21 @@ const PurchasePermissionsPicker: FC<{ value: string[]; onChange: (codes: string[
                                 checked={granted === items.length}
                                 onCheckedChange={(on) => toggle(codes, on)}
                             />
-                        </header>
+                        </label>
                         <ul className="divide-y">
                             {items.map((item) => {
                                 const code = purchasePerm(item.key);
                                 const on = value.includes(code);
                                 return (
-                                    <li key={item.key} className="flex flex-wrap items-center gap-3 px-3 py-2.5 [overflow-wrap:anywhere]">
-                                        <Switch aria-label={item.label} checked={on} onCheckedChange={(next) => toggle([code], next)} />
-                                        <span className="flex min-w-0 flex-1 flex-col">
-                                            <span className={on ? "text-sm font-medium" : "text-sm"}>{item.label}</span>
-                                            <span className="text-xs text-muted-foreground">{item.description}</span>
-                                            <code className="text-[11px] text-muted-foreground">Permission: {code}</code>
-                                        </span>
+                                    <li key={item.key} className="px-3">
+                                        <PermissionToggle
+                                            title={item.label}
+                                            description={item.description}
+                                            code={code}
+                                            aria-label={item.label}
+                                            checked={on}
+                                            onCheckedChange={(next) => toggle([code], next)}
+                                        />
                                     </li>
                                 );
                             })}
@@ -219,7 +225,7 @@ const PurchasePermissionsPicker: FC<{ value: string[]; onChange: (codes: string[
                     </section>
                 );
             })}
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
                 Право даёт действие; отдел берётся из профиля сотрудника, направление проректора — из справочника закупок.
             </p>
         </div>
@@ -233,7 +239,7 @@ interface UserPermissionGroupDialogProps {
 }
 const UserPermissionGroupDialog: FC<UserPermissionGroupDialogProps> = ({ draft, onClose, onSave }) => (
     <Dialog open={draft !== null} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="sm:max-w-2xl">
             {/* key: свежая форма на каждый набор */}
             {draft && <UserPermissionGroupForm key={draft.id.toString()} initial={draft} onClose={onClose} onSave={onSave} />}
         </DialogContent>
@@ -248,10 +254,10 @@ const UserPermissionGroupForm: FC<{ initial: UserPermissionGroupDraft; onClose: 
     const [draft, setDraft] = useState(initial);
     const [saving, setSaving] = useState(false);
 
-
     return (
         <form
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-4 text-base"
+            aria-busy={saving}
             onSubmit={async (event) => {
                 event.preventDefault();
                 if (draft === initial && draft.id !== 0n) {
@@ -263,14 +269,14 @@ const UserPermissionGroupForm: FC<{ initial: UserPermissionGroupDraft; onClose: 
                 setSaving(false);
             }}
         >
-            <DialogHeader>
+            <DialogHeader className="pr-10">
                 <DialogTitle>{initial.id === 0n ? "Новый доступ" : "Доступ"}</DialogTitle>
                 <DialogDescription>
                     Отметьте разделы и действия. Изменения действуют у всех, кому доступ выдан (в течение 15 минут).
                 </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-2">
-                <Label htmlFor="access-group-name">Название</Label>
+                <Label htmlFor="access-group-name">Название (обязательно)</Label>
                 <Input
                     id="access-group-name"
                     required
@@ -291,14 +297,14 @@ const UserPermissionGroupForm: FC<{ initial: UserPermissionGroupDraft; onClose: 
                 />
             </div>
             <div className="flex flex-col gap-3">
-                <Label>Разделы</Label>
+                <h3 className="h4">Разделы</h3>
                 <SectionsPicker
                     value={draft.permissions}
                     onChange={(permissions) => setDraft((d) => ({ ...d, permissions }))}
                 />
             </div>
             <div className="flex flex-col gap-3">
-                <Label>Закупки — действия</Label>
+                <h3 className="h4">Закупки — действия</h3>
                 <PurchasePermissionsPicker
                     value={draft.permissions}
                     onChange={(permissions) => setDraft((d) => ({ ...d, permissions }))}
