@@ -39,7 +39,7 @@ const UserPermissionGroupList: FC<UserPermissionGroupListProps> = ({ list, count
                 const labels = groupLabels(group.permissions);
                 const count = counts.get(group.id) ?? 0;
                 return (
-                    <article key={group.id.toString()} className="flex flex-col gap-4 rounded-2xl border bg-card p-4 wrap-anywhere">
+                    <article key={group.id.toString()} className="portal-action-card flex flex-col gap-4 rounded-2xl border bg-card p-4 wrap-anywhere">
                         <header className="space-y-1">
                             <h2 className="h4">{group.name}</h2>
                             {group.description && <p className="text-sm text-muted-foreground">{group.description}</p>}
@@ -87,7 +87,7 @@ type PermissionToggleProps = ComponentProps<typeof Switch> & {
 
 function PermissionToggle({ title, description, code, ...props }: PermissionToggleProps) {
     return (
-        <label className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 py-2 wrap-anywhere">
+        <label className="portal-action-row flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 wrap-anywhere">
             <span className="flex min-w-0 flex-[1_1_12rem] flex-col gap-1">
                 <span className={props.checked ? "font-medium" : undefined}>{title}</span>
                 {description && <span className="text-sm text-muted-foreground">{description}</span>}
@@ -107,7 +107,7 @@ const SectionsPicker: FC<{ value: string[]; onChange: (codes: string[]) => void 
             const opened = sections.filter((s) => sectionIsOpen(value, s.key)).length;
             return (
                 <section key={group} className="rounded-xl border">
-                    <label className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-t-xl bg-muted px-3 py-2">
+                    <label className="portal-action-row flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-t-xl bg-brand/5 px-3 py-2">
                         <span className="text-sm font-medium">
                             {group}
                             <span className="ml-2 text-sm font-normal text-muted-foreground">
@@ -129,7 +129,7 @@ const SectionsPicker: FC<{ value: string[]; onChange: (codes: string[]) => void 
                             const action = sectionToggleAction(section.key);
                             const editTitle = section.postLabel ?? ACTION_LABEL[PermissionAction.POST];
                             return (
-                                <li key={section.key} className="px-3">
+                                <li key={section.key}>
                                     <PermissionToggle
                                         title={title}
                                         description={section.description}
@@ -139,7 +139,7 @@ const SectionsPicker: FC<{ value: string[]; onChange: (codes: string[]) => void 
                                         onCheckedChange={(on) => onChange(toggleSectionAction(value, section.key, action, on))}
                                     />
                                     {!single && canFetch && (
-                                        <div className="ml-3 border-l-2 border-brand pl-3">
+                                        <div className="ml-6 border-l-2 border-brand">
                                             <PermissionToggle
                                                 title={editTitle}
                                                 code={perm(section.key, PermissionAction.POST)}
@@ -159,7 +159,7 @@ const SectionsPicker: FC<{ value: string[]; onChange: (codes: string[]) => void 
         <section className="rounded-xl border">
             <h4 className="rounded-t-xl bg-muted px-3 py-2 font-medium">Дежурства, тестирование и клиника</h4>
             {Object.entries(LK_ACTIONS).map(([code, label]) => (
-                <label key={code} className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2">
+                <label key={code} className="portal-action-row flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2">
                     {label}
                     <Switch checked={value.includes(code)} onCheckedChange={(on) =>
                         onChange(on ? [...value, code].sort() : value.filter(v => v !== code))} />
@@ -191,7 +191,7 @@ const PurchasePermissionsPicker: FC<{ value: string[]; onChange: (codes: string[
                 const granted = codes.filter((code) => value.includes(code)).length;
                 return (
                     <section key={group} className="rounded-xl border">
-                        <label className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-t-xl bg-muted px-3 py-2">
+                        <label className="portal-action-row flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-t-xl bg-brand/5 px-3 py-2">
                             <span className="text-sm font-medium">
                                 {group}
                                 <span className="ml-2 text-sm font-normal text-muted-foreground">
@@ -209,7 +209,7 @@ const PurchasePermissionsPicker: FC<{ value: string[]; onChange: (codes: string[
                                 const code = purchasePerm(item.key);
                                 const on = value.includes(code);
                                 return (
-                                    <li key={item.key} className="px-3">
+                                    <li key={item.key}>
                                         <PermissionToggle
                                             title={item.label}
                                             description={item.description}

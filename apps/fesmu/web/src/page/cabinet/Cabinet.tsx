@@ -134,7 +134,7 @@ export function StudentCabinet() {
           </CardHeader>
           <CardContent className="portal-pair px-0">
             {catalog.active.map((item) => (
-              <div key={item.type} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
+              <div key={item.type} className="portal-action-card flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border p-4">
                 <div className="flex min-w-0 flex-[1_1_10rem] items-center gap-3">
                   <FileTextIcon className="size-5 shrink-0 text-muted-foreground" />
                   <p className="text-sm font-medium">{item.label}</p>
@@ -164,8 +164,9 @@ export function StudentCabinet() {
             )}
             {mine.orders.list.map((o) => {
               const st = CERTIFICATE_STATUS[o.status];
+              const canConfirm = o.status === CertificateOrderStatus.READY && o.deliveryMethod === "paper";
               return (
-                <div key={o.id.toString()} className="flex flex-col gap-1.5 rounded-lg border border-border p-4">
+                <div key={o.id.toString()} className={`flex flex-col gap-1.5 rounded-2xl border p-4 ${canConfirm ? "portal-action-card" : ""}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-medium text-foreground">
                       Заказ №{o.id.toString()} · {catalog.label(o.type) ?? typeLabel(o.type)} · {o.deliveryMethod === "electronic" ? "Электронная справка" : `Бумажная копия · ${o.copies} экз.`}
@@ -181,7 +182,7 @@ export function StudentCabinet() {
                     {o.deliveryMethod === "electronic" && o.status === CertificateOrderStatus.READY ? "Электронная справка подготовлена." : st.hint}
                     {o.deliveryMethod !== "electronic" && o.status === CertificateOrderStatus.READY && o.faculty && ` Деканат: ${o.faculty}.`}
                   </p>
-                  {o.status === CertificateOrderStatus.READY && o.deliveryMethod === "paper" && (
+                  {canConfirm && (
                     <Button
                       size="sm"
                       disabled={mine.confirming !== undefined}
@@ -246,7 +247,7 @@ export function StudentCabinet() {
                 <fieldset className="flex flex-col gap-2 text-sm">
                   <legend className="mb-2 font-medium">Способ получения</legend>
                   {(["paper", "electronic"] as const).map(method => (
-                    <label key={method} className="flex min-h-11 cursor-pointer items-center gap-2">
+                    <label key={method} className="portal-action-row flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3">
                       <input type="radio" className="size-5 shrink-0 accent-brand" name="delivery" value={method} checked={delivery === method}
                         onChange={() => setDelivery(method)} />
                       {method === "paper" ? "Бумажная копия" : "Электронная справка"}

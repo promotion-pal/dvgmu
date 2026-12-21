@@ -22,7 +22,7 @@ const Code: FC<{ children: ReactNode }> = ({ children }) => (
 
 const Section: FC<{ value: string; title: string; children: ReactNode }> = ({ value, title, children }) => (
     <AccordionItem value={value}>
-        <AccordionTrigger className="py-3">{title}</AccordionTrigger>
+        <AccordionTrigger className="px-4">{title}</AccordionTrigger>
         <AccordionContent className={`${CONTENT} flex flex-col gap-2 text-muted-foreground`}>{children}</AccordionContent>
     </AccordionItem>
 );
@@ -177,15 +177,15 @@ interface DebtorInfoProps {
 }
 
 const DebtorInfo: FC<DebtorInfoProps> = ({ source, kindByInn }) => (
-    <Accordion type="single" collapsible className="mb-4 rounded-xl border px-4 wrap-anywhere">
+    <Accordion type="single" collapsible className="mb-4 rounded-xl border wrap-anywhere">
         <AccordionItem value="info">
-            <AccordionTrigger className="py-3">
+            <AccordionTrigger className="px-4">
                 <span className="flex items-center gap-2">
                     <InfoIcon className="size-4 shrink-0 text-brand" />
                     Справочная информация: источники данных и методика расчёта
                 </span>
             </AccordionTrigger>
-            <AccordionContent className={CONTENT}>
+            <AccordionContent className={`${CONTENT} px-4`}>
                 <Accordion type="multiple" defaultValue={["columns"]} className="border-t border-border">
                     <Section value="columns" title="Описание колонок таблицы (№, Студент / Организация, Договор, К оплате сейчас, Ближайший платёж, Квитанция) и раскрытой строки">
                         <p>

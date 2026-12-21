@@ -227,7 +227,7 @@ const OrderForDialog: FC<OrderForDialogProps> = ({ open, users, loading, onClose
                 </DialogHeader>
 
                 {student ? (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2">
+                    <div className="portal-action-row flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2">
                         <span>{fullName(student)}</span>
                         <Button variant="ghost" size="sm" disabled={sending} onClick={() => setStudent(null)}>Другой</Button>
                     </div>
@@ -249,7 +249,7 @@ const OrderForDialog: FC<OrderForDialogProps> = ({ open, users, loading, onClose
                                 <button
                                     key={u.id.toString()}
                                     type="button"
-                                    className="block min-h-11 w-full rounded-md px-2 py-2 text-left text-sm wrap-anywhere hover:bg-muted"
+                                    className="portal-action-row block min-h-11 w-full rounded-xl px-2 py-2 text-left text-sm wrap-anywhere"
                                     onClick={() => setStudent(u)}
                                 >
                                     {fullName(u)} <span className="text-muted-foreground">{u.email}</span>

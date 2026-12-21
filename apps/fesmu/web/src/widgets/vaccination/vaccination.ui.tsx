@@ -76,7 +76,7 @@ const SlotCard: FC<{ state: Vaccination; slot: VaccinationSlot }> = ({ state, sl
     const share = Math.min(taken / slot.capacity, 1);
 
     return (
-        <Card className={cn("gap-3 p-4", full && "bg-muted/40")}>
+        <Card className={cn("gap-3 p-4", full && "bg-muted/40", !full && !state.past && "portal-action-card")}>
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 text-base font-semibold tabular-nums">
                     <ClockIcon className="size-4 text-muted-foreground" />
@@ -96,7 +96,7 @@ const SlotCard: FC<{ state: Vaccination; slot: VaccinationSlot }> = ({ state, sl
             ) : (
                 <ol className="flex flex-col gap-1 text-sm">
                     {slot.signups.map((signup, index) => (
-                        <li key={signup.id} className="flex items-center gap-2">
+                        <li key={signup.id} className={cn("flex items-center gap-2 rounded-xl", state.editable && "portal-action-row")}>
                             <span className="w-5 shrink-0 text-right tabular-nums text-muted-foreground">{index + 1}.</span>
                             <span className="min-w-0 wrap-anywhere">{signup.fullName}</span>
                             {state.editable && (
@@ -105,7 +105,7 @@ const SlotCard: FC<{ state: Vaccination; slot: VaccinationSlot }> = ({ state, sl
                                     variant="ghost"
                                     size="icon-xs"
                                     onClick={() => state.removeSignup(signup.id, signup.fullName)}
-                                    className="ml-auto shrink-0 text-muted-foreground hover:text-destructive"
+                                    className="ml-auto shrink-0 text-muted-foreground hover:bg-transparent hover:text-destructive"
                                     aria-label={`Удалить запись: ${signup.fullName}`}
                                 >
                                     <XIcon className="size-3.5" />

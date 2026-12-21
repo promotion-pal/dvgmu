@@ -62,7 +62,7 @@ interface DebtorOnlyDebtProps {
     onChange: (checked: boolean) => void;
 }
 const DebtorOnlyDebt: FC<DebtorOnlyDebtProps> = ({ checked, onChange }) => (
-    <label className="flex items-center gap-2 self-end min-h-11 text-sm cursor-pointer select-none">
+    <label className="flex min-h-11 cursor-pointer select-none items-center gap-2 self-end rounded-xl px-2 text-sm hover:bg-background has-focus-visible:bg-background">
         <Checkbox aria-label="Только с суммой к оплате" checked={checked} onCheckedChange={(value) => onChange(value === true)} />
         Только с суммой к оплате
     </label>
@@ -116,20 +116,25 @@ const Amount: FC<{ value: number; className?: string }> = ({ value, className })
 
 /** Column title with a hint on where the value comes from. */
 const DebtorColumnHead: FC<{ column: DebtorColumn; kind: DebtorKindFilter }> = ({ column, kind }) => (
-    <span className={cn("inline-flex items-center gap-1", column.numeric && "flex-row-reverse")}>
-        {column.titleByKind?.[kind] ?? column.title}
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <button type="button" aria-label={`Как получается «${column.title}»`} className="inline-flex size-8 shrink-0 items-center justify-center text-muted-foreground hover:text-brand">
-                    <InfoIcon className="size-3.5" />
-                </button>
-            </TooltipTrigger>
-            <TooltipContent className="flex-col items-start text-left font-normal">
-                <span className="font-medium">{DEBTOR_COLUMN_ORIGIN[column.origin]}</span>
-                <span>{column.rule}</span>
-            </TooltipContent>
-        </Tooltip>
-    </span>
+    <Tooltip>
+        <TooltipTrigger asChild>
+            <button
+                type="button"
+                aria-label={`Как получается «${column.titleByKind?.[kind] ?? column.title}»`}
+                className={cn(
+                    "inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl px-2 py-1 text-left hover:bg-background hover:text-brand focus-visible:bg-background",
+                    column.numeric && "flex-row-reverse text-right",
+                )}
+            >
+                <span>{column.titleByKind?.[kind] ?? column.title}</span>
+                <InfoIcon className="size-4 shrink-0" />
+            </button>
+        </TooltipTrigger>
+        <TooltipContent className="flex-col items-start text-left font-normal">
+            <span className="font-medium">{DEBTOR_COLUMN_ORIGIN[column.origin]}</span>
+            <span>{column.rule}</span>
+        </TooltipContent>
+    </Tooltip>
 );
 
 // Ближайший платёж и квитанция видны в раскрытой строке (график и квитанция), в таблице их нет.
@@ -312,7 +317,7 @@ const DebtorTable: FC<DebtorTableProps> = ({ list, kind, offset, totals, errorMe
                             return (
                                 <Fragment key={key}>
                                     <TableRow
-                                        className="cursor-pointer"
+                                        className="cursor-pointer has-focus-visible:bg-muted/50"
                                         onClick={() => toggle(key)}
                                         aria-expanded={expanded}
                                     >
@@ -330,6 +335,7 @@ const DebtorTable: FC<DebtorTableProps> = ({ list, kind, offset, totals, errorMe
                                                 type="button"
                                                 variant="ghost"
                                                 size="icon-sm"
+                                                className="hover:bg-transparent hover:text-brand"
                                                 aria-expanded={expanded}
                                                 aria-label={`Подробности по договору ${item.contract || item.kontragent}`}
                                                 onClick={(event) => {

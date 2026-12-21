@@ -68,7 +68,7 @@ function KindEditor({ item }: { item: Kind }) {
           </SelectContent>
         </Select>
       </div>
-      <label className="flex min-h-11 cursor-pointer items-center gap-2">
+      <label className="portal-action-row flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2">
         <Checkbox
           aria-label={`В архиве · ${item.label}`}
           checked={draft.archived}
@@ -92,7 +92,7 @@ export function CatalogSettings() {
   if (!admin) return null;
   return (
     <details className="mb-4 min-w-0 rounded-xl border px-4 text-sm wrap-anywhere">
-      <summary className="cursor-pointer py-3 font-semibold hover:text-brand">Виды справок и маршруты</summary>
+      <summary className="portal-action-row -mx-4 min-h-11 cursor-pointer rounded-xl px-4 py-3 font-semibold">Виды справок и маршруты</summary>
       {error && <p role="alert" className="text-destructive">Справочник недоступен</p>}
       {items.map((item) => (
         <KindEditor key={item.type + "-" + item.revision} item={item} />

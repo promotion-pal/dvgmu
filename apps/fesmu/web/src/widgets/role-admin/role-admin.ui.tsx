@@ -35,7 +35,7 @@ const Picker = <T extends string | number>({ options, value, disabled, empty, ti
     <DropdownMenu>
         <DropdownMenuTrigger
             disabled={disabled}
-            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-2 py-2 text-left wrap-anywhere hover:bg-muted disabled:opacity-50"
+            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-2 py-2 text-left wrap-anywhere enabled:hover:bg-action-hover disabled:opacity-50"
         >
             <span className="sr-only">{title}</span>
             <span className="flex min-w-0 flex-col gap-1">

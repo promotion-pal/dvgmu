@@ -55,9 +55,9 @@ export function PortalAccessDialog({ user, groups, users, exceptions, onClose }:
                 {exceptions.busy && <p role="status">Обновляем исключения…</p>}
                 {!exceptions.error && !exceptions.busy && (
                     <>
-                        <details open={!admin} className="rounded-xl bg-muted px-3 py-1">
-                            <summary className="min-h-11 cursor-pointer py-3 text-base font-medium">Итоговые права MDM ({effective.length})</summary>
-                            <ul tabIndex={0} aria-label="Итоговые права MDM" className="max-h-60 divide-y overflow-y-auto">
+                        <details open={!admin} className="rounded-xl border">
+                            <summary className="portal-action-row min-h-11 cursor-pointer rounded-xl px-3 py-3 text-base font-medium">Итоговые права MDM ({effective.length})</summary>
+                            <ul tabIndex={0} aria-label="Итоговые права MDM" className="max-h-60 divide-y overflow-y-auto px-3">
                                 {effective.map(({ code, label, sources }) => (
                                     <li key={code} className="space-y-1 py-2">
                                         <p className="text-base">{label}</p>
@@ -73,7 +73,7 @@ export function PortalAccessDialog({ user, groups, users, exceptions, onClose }:
                             {items.map((item) => {
                                 const author = users.find((person) => person.uuid === item.grantedBy);
                                 return (
-                                    <article key={String(item.id)} className="space-y-2 border-b pb-3 wrap-anywhere">
+                                    <article key={String(item.id)} className="portal-action-row space-y-2 rounded-xl p-3 wrap-anywhere">
                                         <p>{portalPermissions.find((p) => p.code === item.permission)?.label ?? item.permission}</p>
                                         <p className="text-sm text-muted-foreground">
                                             {author ? formatUserFullName(author) : item.grantedBy || "Автор неизвестен"}

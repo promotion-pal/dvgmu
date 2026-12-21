@@ -189,7 +189,7 @@ const DebtorDiagnose: FC = () => {
                                 </Button>
                             </>
                         )}
-                        <label className="mr-auto flex min-h-11 items-center gap-2 text-sm cursor-pointer select-none">
+                        <label className="portal-action-row mr-auto flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm cursor-pointer select-none">
                             <Checkbox checked={withMetadata} onCheckedChange={(v) => setWithMetadata(v === true)} disabled={loading} />
                             Читать метаданные 1С (до 8 минут)
                         </label>
