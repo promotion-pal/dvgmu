@@ -53,8 +53,8 @@ export default function StudentPage() {
             }
             filter={{
                 render: {
-                    count: filteredList.length,
-                    children: (
+                    count: loading || error ? undefined : filteredList.length,
+                    search: (
                         <CommonSearchInput
                             value={search}
                             onChange={setSearch}

@@ -5,6 +5,7 @@ import { EmployeeList, exportEmployeesToWord, useEmployee } from "@/widgets/empl
 import { FileDownIcon, PlusIcon } from "lucide-react";
 import { UserImportButton } from "@/widgets/user-import";
 import { useEffect, useMemo, useState } from "react";
+import { departmentOptionLabel } from "@/shared/config/departments";
 import { DepartmentFilter, matchesDepartment } from "@/shared/components/department";
 import type { DepartmentFilterValue } from "@/shared/components/department";
 
@@ -32,6 +33,7 @@ export default function EmployeePage() {
         });
     }, [list, search, departmentFilter]);
 
+    const filtered = !!search.trim() || departmentFilter !== "all";
     const { pageItems, paginationProps } = usePagination(filteredList, { resetKey: `${search}|${departmentFilter}` });
 
     return (
@@ -55,17 +57,21 @@ export default function EmployeePage() {
             }
             filter={{
                 render: {
-                    count: filteredList.length,
-                    children: (
-                        <>
-                            <CommonSearchInput
-                                value={search}
-                                onChange={setSearch}
-                                placeholder="Поиск по ФИО или email"
-                            />
-                            <DepartmentFilter value={departmentFilter} onChange={setDepartmentFilter} />
-                        </>
+                    count: loading || error ? undefined : filteredList.length,
+                    search: (
+                        <CommonSearchInput
+                            value={search}
+                            onChange={setSearch}
+                            placeholder="Поиск по ФИО или email"
+                        />
                     ),
+                    children: <DepartmentFilter value={departmentFilter} onChange={setDepartmentFilter} />,
+                    collapsedSummary: departmentFilter === "all" ? undefined
+                        : departmentFilter === "none" ? "Без подразделения" : departmentOptionLabel(departmentFilter),
+                    onReset: search !== "" || departmentFilter !== "all" ? () => {
+                        setSearch("");
+                        setDepartmentFilter("all");
+                    } : undefined,
                 },
             }}
         >
@@ -76,7 +82,7 @@ export default function EmployeePage() {
                     activeMenu={activeMenu}
                     isLoading={loading}
                     isError={!!error}
-                    filtered={!!search.trim() || departmentFilter !== "all"}
+                    filtered={filtered}
                     isEmpty={empty || !filteredList.length}
                 />
 

@@ -18,9 +18,10 @@ export interface CommonPopoverItem {
 
 export interface CommonPopoverProps {
     items: CommonPopoverItem[];
+    label?: string;
 }
 
-const CommonPopover: FC<CommonPopoverProps> = ({ items }) => {
+const CommonPopover: FC<CommonPopoverProps> = ({ items, label = "Действия" }) => {
     if (items.length === 0) return null;
 
     return (
@@ -30,7 +31,7 @@ const CommonPopover: FC<CommonPopoverProps> = ({ items }) => {
                     variant="ghost"
                     size="icon"
                     className="shrink-0 text-brand"
-                    aria-label="Действия"
+                    aria-label={label}
                     onClick={(e) => e.stopPropagation()}
                 >
                     <MoreVerticalIcon className="size-4" />

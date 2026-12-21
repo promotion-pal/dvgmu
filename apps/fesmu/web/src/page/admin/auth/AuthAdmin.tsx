@@ -31,8 +31,8 @@ export function AuthAdmin() {
             description="Администрирование: связи MDM ↔ AD (identity)"
             filter={{
                 render: {
-                    count: filteredIdentities.length,
-                    children: (
+                    count: identities.loading || identities.error ? undefined : filteredIdentities.length,
+                    search: (
                         <CommonSearchInput
                             value={search}
                             onChange={setSearch}
