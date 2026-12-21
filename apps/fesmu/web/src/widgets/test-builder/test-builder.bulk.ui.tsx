@@ -20,7 +20,7 @@ const STATUS: Record<BulkItemStatus, { label: string; tone: string }> = {
     ready: { label: "Готов", tone: "text-foreground" },
     unreadable: { label: "Не прочитан", tone: "text-destructive" },
     creating: { label: "Создание…", tone: "text-muted-foreground" },
-    created: { label: "Создан", tone: "text-emerald-700 dark:text-emerald-400" },
+    created: { label: "Создан", tone: "text-success" },
     failed: { label: "Ошибка", tone: "text-destructive" },
 };
 
@@ -45,7 +45,7 @@ const ItemRow: FC<{ item: BulkItem; name?: string; state: BulkImport }> = ({ ite
                 {item.error && <span className="text-destructive">{item.error}</span>}
                 {!item.error && warnings.length > 0 && (
                     <details>
-                        <summary className="flex cursor-pointer items-center gap-1 text-amber-700 dark:text-amber-400">
+                        <summary className="flex cursor-pointer items-center gap-1 text-warning">
                             <TriangleAlertIcon className="size-3.5 shrink-0" />
                             Проверить: {warnings.length}
                         </summary>
@@ -65,7 +65,7 @@ const ItemRow: FC<{ item: BulkItem; name?: string; state: BulkImport }> = ({ ite
             </TableCell>
             <TableCell>
                 {removable && (
-                    <Button type="button" variant="ghost" size="icon" className="size-7" aria-label="Убрать файл" onClick={() => state.removeItem(item.file)}>
+                    <Button type="button" variant="ghost" size="icon-sm" aria-label="Убрать файл" onClick={() => state.removeItem(item.file)}>
                         <XIcon className="size-4" />
                     </Button>
                 )}

@@ -10,17 +10,17 @@ import { Footer } from "./footer";
  * разделов; вход — в личный кабинет. */
 export const PublicLayout = () => (
     <div className="flex min-h-screen w-full flex-col bg-background">
-        <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur">
-            <div className="container mx-auto flex h-16 items-center justify-between gap-4 px-6">
-                <Link to={ROUTE.PUBLIC.MANUALS} className="flex items-center gap-2">
-                    <span className="text-sm font-semibold uppercase tracking-wide text-foreground/60">{appConfig.name}</span>
-                    <span className="font-light text-muted-foreground/30">/</span>
+        <header className="[@media(min-height:48rem)_and_(min-width:64rem)]:sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur">
+            <div className="container mx-auto flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-(--gutter) py-2">
+                <Link to={ROUTE.PUBLIC.MANUALS} className="flex min-h-11 min-w-0 flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{appConfig.name}</span>
+                    <span aria-hidden="true" className="text-muted-foreground">/</span>
                     <span className="flex items-center gap-1.5 text-base font-bold tracking-tight">
                         <BookOpenTextIcon className="size-4" />
                         Методички
                     </span>
                 </Link>
-                <Button variant="outline" size="sm" asChild>
+                <Button variant="outline" asChild>
                     <Link to={ROUTE.HOME}>
                         <LogInIcon />
                         Личный кабинет

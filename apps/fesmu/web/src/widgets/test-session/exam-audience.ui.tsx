@@ -7,7 +7,7 @@ import { connectTransport } from "@/shared/config/api";
 import { Button } from "@/shared/ui/button";
 import type { TestSessionForm } from "./test-session.schema";
 const client = createClient(ExamTestSessionService, connectTransport);
-const selectClass = "w-full rounded-md border bg-background p-2 text-sm";
+const selectClass = "min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base file:text-sm dark:bg-muted";
 export function ExamAudienceFields() {
     const form = useFormContext<TestSessionForm>();
     const a = useWatch({ control: form.control, name: "audience" });

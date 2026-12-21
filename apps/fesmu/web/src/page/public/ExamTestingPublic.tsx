@@ -4,6 +4,7 @@ import { ExamTestSessionService } from "@fesmu/contract/fesmu/exam/service/v1/ex
 import type { ExamPublicTest, ExamPublicStudent } from "@fesmu/contract/fesmu/exam/service/v1/exam_test_session.service_pb";
 import { connectTransport } from "@/shared/config/api";
 import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
 import { Card } from "@/shared/ui/card";
 import { examTestTakeApi, TestTakePanel, useTestTake } from "@/widgets/test-take";
 
@@ -68,9 +69,9 @@ export default function ExamTestingPublicPage() {
     const visible = bySemester.filter((exam) => !subject || exam.subject === subject)
         .sort((a, b) => a.faculty.localeCompare(b.faculty, "ru") || a.semester - b.semester || a.subject.localeCompare(b.subject, "ru") || a.title.localeCompare(b.title, "ru", { numeric: true }));
 
-    return <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8">
+    return <main className="portal-page mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-6 px-(--gutter) py-8 wrap-anywhere">
         <header>
-            <h1 className="text-3xl font-bold">Экзаменационное тестирование</h1>
+            <h1 className="h1">Экзаменационное тестирование</h1>
             {!selected && <p className="mt-2 text-muted-foreground">Введите номер зачётной книжки. Вы увидите только экзамены, назначенные вам. Вход в личный кабинет не требуется.</p>}
         </header>
         {student && <Card className="gap-1 p-4" aria-label="Данные студента">
@@ -79,27 +80,27 @@ export default function ExamTestingPublicPage() {
         </Card>}
         {!recordBook ? <Card className="mx-auto w-full max-w-md p-6">
             <form className="flex flex-col gap-4" onSubmit={e=>{e.preventDefault();if(!/^[0-9]{7}$/.test(input.trim())){setError("Введите 7 цифр номера зачётной книжки");return;}setExams([]);setStudent(undefined);autoOpen.current=true;setError("");setFailed(false);setLoading(true);setRecordBook(input.trim());}}>
-                <label className="flex flex-col gap-2 font-medium">Номер зачётной книжки<input className="rounded-md border bg-background p-3" value={input} onChange={e=>setInput(e.target.value)} inputMode="numeric" autoComplete="off" maxLength={7} placeholder="7 цифр" required /></label>
-                {error&&<p className="text-sm text-destructive" role="alert">{error}</p>}
+                <label className="flex flex-col gap-2 font-medium">Номер зачётной книжки<Input aria-invalid={Boolean(error)} aria-describedby={error ? "record-book-error" : undefined} value={input} onChange={e=>setInput(e.target.value)} inputMode="numeric" autoComplete="off" maxLength={7} placeholder="7 цифр" required /></label>
+                {error&&<p id="record-book-error" className="text-sm text-destructive" role="alert">{error}</p>}
                 <Button type="submit">Показать мои экзамены</Button>
             </form>
         </Card> : selected ? <ExamAttempt key={`${selected}:${recordBook}`} token={selected} recordBook={recordBook} onBack={() => setSelected(undefined)} /> : <>
             <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Номер зачётки: {recordBook}</p><Button variant="outline" onClick={()=>{setRecordBook("");setInput("");setStudent(undefined);autoOpen.current=false;setExams([]);setError("");setFaculty("");setSemester("");setSubject("");}}>Другой студент</Button></div>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="portal-filters portal-kpis items-end rounded-2xl bg-muted p-4">
                 <label className="flex flex-col gap-2 text-sm font-medium">Направление обучения (факультет)
-                    <select className="rounded-md border bg-background p-3" value={faculty} onChange={(e) => { setFaculty(e.target.value); setSemester(""); setSubject(""); }}>
+                    <select className="w-full border border-input" value={faculty} onChange={(e) => { setFaculty(e.target.value); setSemester(""); setSubject(""); }}>
                         <option value="">Все факультеты</option>
                         {sorted(exams.map((exam) => exam.faculty)).map((value) => <option key={value} value={value}>{value || "Без факультета"}</option>)}
                     </select>
                 </label>
                 <label className="flex flex-col gap-2 text-sm font-medium">Семестр
-                    <select className="rounded-md border bg-background p-3" value={semester} onChange={(e) => { setSemester(e.target.value); setSubject(""); }}>
+                    <select className="w-full border border-input" value={semester} onChange={(e) => { setSemester(e.target.value); setSubject(""); }}>
                         <option value="">Все семестры</option>
                         {sorted(byFaculty.map((exam) => String(exam.semester))).map((value) => <option key={value} value={value}>Семестр {value}</option>)}
                     </select>
                 </label>
                 <label className="flex flex-col gap-2 text-sm font-medium">Предмет
-                    <select className="rounded-md border bg-background p-3" value={subject} onChange={(e) => setSubject(e.target.value)}>
+                    <select className="w-full border border-input" value={subject} onChange={(e) => setSubject(e.target.value)}>
                         <option value="">Все предметы</option>
                         {sorted(bySemester.map((exam) => exam.subject)).map((value) => <option key={value} value={value}>{value || "Без предмета"}</option>)}
                     </select>
@@ -108,7 +109,7 @@ export default function ExamTestingPublicPage() {
             {loading ? <p role="status">Загружаем экзамены…</p> : failed ? <Card className="p-6">
                 <p role="alert">{error||"Не удалось проверить назначенные экзамены"}</p>
                 <Button variant="outline" className="self-start" onClick={() => setRefresh((value) => value + 1)}>Повторить</Button>
-            </Card> : visible.length === 0 ? <Card className="p-6"><p>Нет доступных экзаменов по выбранным условиям. Пройденные экзамены в этих сессиях скрыты; результат сообщит преподаватель.</p></Card> : <div className="grid gap-4 sm:grid-cols-2">
+            </Card> : visible.length === 0 ? <Card className="p-6"><p>Нет доступных экзаменов по выбранным условиям. Пройденные экзамены в этих сессиях скрыты; результат сообщит преподаватель.</p></Card> : <div className="portal-pair">
                 {visible.map((exam) => <Card key={exam.testId.toString()} className="flex flex-col p-5">
                     <p className="text-sm text-muted-foreground">{exam.faculty} · семестр {exam.semester}</p>
                     <p className="text-sm font-medium">{exam.subject}</p>

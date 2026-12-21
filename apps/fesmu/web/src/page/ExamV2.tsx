@@ -29,6 +29,7 @@ import { connectTransport } from "@/shared/config/api";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
+import { SectionNav } from "@/shared/components/section-nav";
 import { CommonWrapper } from "@/shared/components/wrapper";
 import { examTestBuilderApi } from "@/widgets/test-builder";
 import {
@@ -56,7 +57,7 @@ const specialties = [
   "Фармация медико-фармацевтического колледжа",
   "Стоматология профилактическая медико-фармацевтического колледжа",
 ];
-const field = "w-full rounded-md border bg-background p-2 text-sm";
+const field = "min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base file:text-sm dark:bg-muted";
 const errorText = (e: unknown) =>
   e instanceof ConnectError
     ? e.rawMessage
@@ -271,12 +272,12 @@ function ReportView({ report }: { report: Report }) {
           </>
         )}
       </div>
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-left text-sm">
+      <div data-slot="table-container" role="region" aria-label="Результаты студентов" tabIndex={0} className="overflow-x-auto rounded-xl border">
+        <table className="w-full min-w-[42rem] text-left text-sm tabular-nums [&_thead]:bg-muted">
           <thead>
             <tr>
               {["", "Группа", "ФИО", "Верно", "Оценка", "Рейтинг"].map((h, i) => (
-                <th key={i} className="p-3">
+                <th key={i} scope="col" className={i > 2 ? "p-3 text-right" : "p-3"}>
                   {h}
                 </th>
               ))}
@@ -297,11 +298,11 @@ function ReportView({ report }: { report: Report }) {
                     }
                   />
                 </td>
-                <td>{s.group}</td>
-                <td>{s.name}</td>
-                <td>{s.percent.toFixed(2)}%</td>
-                <td>{s.grade}</td>
-                <td>{s.rank}</td>
+                <td className="p-3">{s.group}</td>
+                <td className="p-3">{s.name}</td>
+                <td className="p-3 text-right">{s.percent.toFixed(2)}%</td>
+                <td className="p-3 text-right">{s.grade}</td>
+                <td className="p-3 text-right">{s.rank}</td>
               </tr>
             ))}
           </tbody>
@@ -330,7 +331,7 @@ function ReportView({ report }: { report: Report }) {
         </label>
         {summary.map((s) => (
           <div key={s.key}>
-            <div className="flex justify-between text-sm">
+            <div className="flex flex-wrap justify-between gap-2 text-sm">
               <span>
                 {s.key} · {s.count} чел.
               </span>
@@ -340,7 +341,7 @@ function ReportView({ report }: { report: Report }) {
             </div>
             <div className="mt-2 h-5 rounded bg-muted">
               <div
-                className="h-5 rounded bg-violet-600"
+                className="h-5 rounded bg-brand"
                 style={{ width: `${s.average_percent}%` }}
               />
             </div>
@@ -357,8 +358,8 @@ function ReportView({ report }: { report: Report }) {
       </Card>
       {!!report.items?.length && (
         <Card className="gap-4 p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold">Анализ заданий</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">Анализ заданий</h2>
             <Button
               variant="outline"
               onClick={() => {
@@ -371,8 +372,8 @@ function ReportView({ report }: { report: Report }) {
           </div>
           <div id="exam-v2-item-report">
             <p className="mb-3 text-xs">{report.method}</p>
-            <div className="overflow-auto">
-              <table className="w-full text-left text-sm">
+            <div data-slot="table-container" role="region" aria-label="Анализ заданий" tabIndex={0} className="overflow-x-auto rounded-xl border">
+              <table className="w-full min-w-[42rem] text-left text-sm tabular-nums [&_thead]:bg-muted">
                 <thead>
                   <tr>
                     {[
@@ -382,7 +383,7 @@ function ReportView({ report }: { report: Report }) {
                       "Сложность",
                       "Корреляция с итогом без задания",
                     ].map((h) => (
-                      <th key={h} className="p-2">
+                      <th key={h} scope="col" className="p-2 first:min-w-64 not-first:text-right">
                         {h}
                       </th>
                     ))}
@@ -397,13 +398,13 @@ function ReportView({ report }: { report: Report }) {
                           Предъявлений: {item.asked}; пропусков: {item.unanswered}
                         </p>
                         {item.alternatives.map((a, i) => (
-                          <p className={a.flag ? "bg-purple-100 text-purple-950" : ""} key={i}>
+                          <p className={a.flag ? "bg-muted font-semibold text-brand" : ""} key={i}>
                             {a.correct ? "✓ " : ""}
                             {a.text}
                           </p>
                         ))}
                       </td>
-                      <td className="p-2">
+                      <td className="p-2 text-right">
                         <p>—</p>
                         <p>&nbsp;</p>
                         {item.alternatives.map((a, i) => (
@@ -413,17 +414,17 @@ function ReportView({ report }: { report: Report }) {
                         ))}
                       </td>
                       <td
-                        className={`p-2 ${item.discrimination !== null ? (item.discrimination > 0.6 ? "bg-cyan-100 text-cyan-950" : item.discrimination > 0.3 ? "bg-yellow-100 text-yellow-950" : "bg-red-100 text-red-950") : ""}`}
+                        className={`p-2 text-right ${item.discrimination !== null ? (item.discrimination > 0.6 ? "bg-muted font-medium text-success" : item.discrimination > 0.3 ? "bg-muted font-medium text-warning" : "bg-muted font-medium text-destructive") : ""}`}
                       >
                         {item.discrimination?.toFixed(2) ?? "Недостаточно данных"}
                       </td>
                       <td
-                        className={`p-2 ${item.asked && (item.difficulty < 0.05 || item.difficulty > 0.95) ? "bg-red-100 text-red-950" : ""}`}
+                        className={`p-2 text-right ${item.asked && (item.difficulty < 0.05 || item.difficulty > 0.95) ? "bg-muted font-medium text-destructive" : ""}`}
                       >
                         {item.asked ? item.difficulty.toFixed(2) : "—"}
                       </td>
                       <td
-                        className={`p-2 ${item.correlation !== null && item.correlation < 0.3 ? "bg-red-100 text-red-950" : item.correlation !== null && item.correlation < 0.4 ? "bg-yellow-100 text-yellow-950" : ""}`}
+                        className={`p-2 text-right ${item.correlation !== null && item.correlation < 0.3 ? "bg-muted font-medium text-destructive" : item.correlation !== null && item.correlation < 0.4 ? "bg-muted font-medium text-warning" : ""}`}
                       >
                         {item.correlation?.toFixed(2) ?? "Не вычисляется"}
                       </td>
@@ -712,7 +713,7 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
       title={assessmentKind ? "Промежуточное тестирование" : "Экзаменационное тестирование V2"}
       description="Создавайте банки вопросов, загружайте тесты и назначайте экзамены."
     >
-      <div className="mb-5 flex flex-wrap gap-2">
+      <SectionNav label="Разделы тестирования" className="mb-5">
         {[
           ["create", "Создание и импорт"],
           ["banks", "Банки вопросов"],
@@ -721,9 +722,8 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
         ].map(([key, title]) => (
           <Button
             key={key}
-            variant={
-              tab === key || (key === "banks" && tab === "edit-bank") ? "default" : "outline"
-            }
+            aria-pressed={tab === key || (key === "banks" && tab === "edit-bank")}
+            variant={tab === key || (key === "banks" && tab === "edit-bank") ? "default" : "ghost"}
             disabled={busy}
             onClick={() => {
               if (key === "create" && bank?.id) {
@@ -745,9 +745,9 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
             Общая ссылка класса
           </a>
         </Button>
-      </div>
+      </SectionNav>
       {error && (
-        <p role="alert" className="mb-4 rounded-lg border border-red-400 p-4 text-red-600">
+        <p role="alert" className="mb-4 rounded-lg border border-destructive bg-muted p-4 text-destructive">
           {error}
         </p>
       )}
@@ -757,10 +757,11 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
         </p>
       )}
       {tab === "banks" && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="portal-pair">
           {banks.map((b) => (
             <button
-              className={`rounded border p-3 text-left text-sm ${bank?.id === b.id ? "border-violet-500" : ""}`}
+              aria-pressed={bank?.id === b.id}
+              className="rounded-2xl border border-input bg-card p-4 text-left transition-colors hover:bg-muted aria-pressed:border-brand aria-pressed:bg-muted aria-pressed:text-brand"
               key={String(b.id)}
               disabled={busy}
               onClick={() => {
@@ -822,7 +823,7 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
             <Card className="gap-5 p-5">
               <fieldset className="contents" disabled={busy}>
                 <div className="rounded-xl border bg-muted/30 p-4">
-                  <h2 className="font-semibold">
+                  <h2 className="text-lg font-semibold">
                     {bank.id > 0n ? "Редактирование банка" : "Новый банк"}
                   </h2>
                   <p className="mt-1 text-sm">
@@ -847,7 +848,7 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
                     </div>
                   </Can>
                 </div>
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="portal-pair">
                   <label>
                     Специальность
                     <input
@@ -941,7 +942,7 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
                     Показать студенту результат
                   </label>
                 </div>
-                <div className="grid gap-3 md:grid-cols-3">
+                <div className="portal-kpis">
                   {(
                     [
                       ["excellent", "Отлично, от %"],
@@ -962,7 +963,7 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
                     </label>
                   ))}
                 </div>
-                <h2 className="font-semibold">
+                <h2 className="text-lg font-semibold">
                   Случайная сборка:{" "}
                   {bank.sections
                     .filter((s) => !s.readyVariant)
@@ -996,7 +997,7 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
                         key={index}
                         className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
                       >
-                        <label className="flex-1">
+                        <label className="min-w-0 flex-[1_1_15rem]">
                           {section.readyVariant ? "Название готового теста" : "Название раздела"}
                           <input
                             className={field}
@@ -1009,6 +1010,7 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
                           <label>
                             Загрузить вопросы
                             <input
+                              className={field}
                               type="file"
                               multiple
                               accept=".txt,.docx"
@@ -1032,8 +1034,8 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
                     ))}
 
                 <Can section={PermissionSection.EXAM_TESTS}>
-                  <div className="rounded-xl border border-violet-300 p-4">
-                    <h3 className="font-semibold">Готовые тесты из файлов</h3>
+                  <div className="rounded-xl border border-brand p-4">
+                    <h3 className="text-lg font-semibold">Готовые тесты из файлов</h3>
                     <p className="mt-1 text-sm text-muted-foreground">
                       Загрузите файлы и сохраните каждый как отдельный готовый тест.
                     </p>
@@ -1054,7 +1056,7 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
                   </div>
                 </Can>
                 <Can section={PermissionSection.EXAM_TESTS}>
-                  <div className="grid items-end gap-3 rounded-lg border border-dashed p-4 md:grid-cols-[1fr_180px_auto]">
+                  <div className="grid grid-cols-1 items-end gap-3 rounded-lg border border-dashed p-4 @min-[45rem]/page:grid-cols-[minmax(0,1fr)_11rem_auto]">
                     <label className="text-sm">
                       Название нового раздела
                       <input
@@ -1181,14 +1183,14 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
               className="flex flex-row flex-wrap items-center justify-between gap-3 p-4"
             >
               <div>
-                <h2 className="font-semibold">{v.title}</h2>
+                <h2 className="text-lg font-semibold">{v.title}</h2>
                 <p className="text-sm text-muted-foreground">
                   {v.durationMinutes} мин · результат{" "}
                   {v.showResult ? "показывается" : "сообщит преподаватель"}
                 </p>
               </div>
               <Can section={PermissionSection.EXAM_TESTS}>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button
                     disabled={busy}
                     onClick={() =>
@@ -1308,8 +1310,8 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
         </div>
       )}
       {preview && (
-        <Card className="my-5 gap-4 border-violet-400 p-5">
-          <h2 className="font-semibold">
+        <Card className="my-5 gap-4 ring-brand p-5">
+          <h2 className="text-lg font-semibold">
             Пробный студент —{" "}
             {previewDone
               ? `верно ${preview.filter((q, i) => q.answers[picked[i]]?.isCorrect).length} из ${preview.length}`
@@ -1334,7 +1336,7 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
               ))}
             </fieldset>
           ))}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button disabled={previewDone} onClick={() => setPreviewDone(true)}>
               Завершить пробу
             </Button>
@@ -1393,15 +1395,17 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
               </label>
             )}
             {!sessionID && !reportTestID && (
-              <div className="flex gap-3">
+              <div className="portal-pair">
                 <input
                   className={field}
                   value={year}
                   onChange={(e) => setYear(e.target.value)}
+                  aria-label="Учебный год"
                   placeholder="Все учебные годы"
                 />
                 <select
                   className={field}
+                  aria-label="Сессия"
                   value={season}
                   onChange={(e) => setSeason(e.target.value)}
                 >
@@ -1457,7 +1461,7 @@ export function MyExamResultsPage() {
       <div className="flex flex-col gap-3">
         {rows.map((r, i) => (
           <Card className="p-4" key={i}>
-            <h2 className="font-semibold">{r.topic}</h2>
+            <h2 className="text-lg font-semibold">{r.topic}</h2>
             <p>{r.show_result ? `${r.score} из ${r.total}` : "Результат сообщит преподаватель"}</p>
             <p className="text-sm text-muted-foreground">
               {r.finished_at && new Date(r.finished_at).toLocaleString()}

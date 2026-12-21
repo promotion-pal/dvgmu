@@ -30,17 +30,18 @@ interface ReaderShellProps {
 }
 
 const Toc: FC<{ toc: TocEntry[]; activeId?: string; onPick: (id: string) => void }> = ({ toc, activeId, onPick }) => (
-    <nav className="space-y-0.5 text-sm">
+    <nav aria-label="Оглавление" className="space-y-0.5 text-sm">
         {toc.map((e) => (
             <button
                 key={e.id}
                 type="button"
+                aria-current={activeId === e.id ? "location" : undefined}
                 onClick={() => onPick(e.id)}
                 className={cn(
-                    "block w-full truncate rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted",
+                    "block min-h-11 w-full wrap-anywhere rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted",
                     e.level > 1 && "pl-5 text-muted-foreground",
                     e.level > 2 && "pl-8",
-                    activeId === e.id && "bg-muted font-medium text-foreground",
+                    activeId === e.id && "bg-muted font-semibold text-brand",
                 )}
                 title={e.title}
             >
@@ -56,26 +57,26 @@ const Toc: FC<{ toc: TocEntry[]; activeId?: string; onPick: (id: string) => void
 export const ReaderShell: FC<ReaderShellProps> = ({ title, subtitle, backHref, backLabel, toc, activeId, onNavigate, percent, tools, notice, children }) => {
     const [tocOpen, setTocOpen] = useState(false);
     return (
-        <div className="w-full min-w-0">
-            <div className="sticky top-16 z-40 border-b bg-background/95 backdrop-blur">
-                <div className="flex h-12 items-center gap-2 px-3 sm:px-6">
-                    <Button variant="ghost" size="icon-sm" asChild aria-label={backLabel}>
+        <div className="w-full min-w-0 wrap-anywhere">
+            <div className="[@media(min-height:48rem)_and_(min-width:64rem)]:sticky top-16 z-10 border-b bg-background/95 backdrop-blur">
+                <div className="flex min-h-12 flex-wrap items-center gap-2 px-(--gutter) py-1">
+                    <Button variant="ghost" size="icon" asChild aria-label={backLabel}>
                         <Link to={backHref}><ArrowLeftIcon /></Link>
                     </Button>
                     {toc.length > 0 && (
-                        <Button variant="ghost" size="icon-sm" className="lg:hidden" aria-label="Оглавление" onClick={() => setTocOpen(true)}>
+                        <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Оглавление" onClick={() => setTocOpen(true)}>
                             <ListIcon />
                         </Button>
                     )}
-                    <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-semibold">{title}</div>
-                        {subtitle && <div className="truncate text-xs text-muted-foreground">{subtitle}</div>}
+                    <div className="min-w-0 flex-[1_1_12rem]">
+                        <div className="text-sm font-semibold">{title}</div>
+                        {subtitle && <div className="text-xs text-muted-foreground">{subtitle}</div>}
                     </div>
-                    <span className="hidden text-xs tabular-nums text-muted-foreground sm:block">{Math.round(percent)}%</span>
-                    <div className="flex items-center gap-1">{tools}</div>
+                    <span className="text-xs tabular-nums text-muted-foreground">{Math.round(percent)}%</span>
+                    <div className="flex flex-wrap items-center gap-1">{tools}</div>
                 </div>
                 <div className="h-0.5 bg-muted">
-                    <div className="h-full bg-primary transition-[width]" style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
+                    <div className="h-full bg-brand transition-[width]" style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
                 </div>
             </div>
 
@@ -92,7 +93,7 @@ export const ReaderShell: FC<ReaderShellProps> = ({ title, subtitle, backHref, b
             </div>
 
             <Sheet open={tocOpen} onOpenChange={setTocOpen}>
-                <SheetContent side="left" className="w-80 overflow-y-auto p-3">
+                <SheetContent side="left" className="w-80 max-w-full overflow-y-auto p-3">
                     <SheetHeader className="px-2"><SheetTitle>Оглавление</SheetTitle></SheetHeader>
                     <Toc toc={toc} activeId={activeId} onPick={(id) => { setTocOpen(false); onNavigate(id); }} />
                 </SheetContent>

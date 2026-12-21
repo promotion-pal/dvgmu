@@ -23,9 +23,9 @@ const AddBlock: FC<{ onPick: (kind: BlockKind) => void; compact?: boolean }> = (
     <DropdownMenu>
         <DropdownMenuTrigger asChild>
             {compact ? (
-                <button type="button" className="group flex w-full items-center gap-2 py-1 text-xs text-muted-foreground" aria-label="Добавить блок">
+                <button type="button" className="group flex min-h-11 w-full items-center gap-2 py-1 text-xs text-muted-foreground" aria-label="Добавить блок">
                     <span className="h-px flex-1 bg-border opacity-0 transition-opacity group-hover:opacity-100" />
-                    <PlusIcon className="size-4 rounded-full border bg-background opacity-40 transition-opacity group-hover:opacity-100" />
+                    <PlusIcon className="size-6 rounded-full border border-input bg-background text-brand" />
                     <span className="h-px flex-1 bg-border opacity-0 transition-opacity group-hover:opacity-100" />
                 </button>
             ) : (
@@ -53,10 +53,10 @@ const BlockCard: FC<{ block: Block; index: number; total: number; state: ManualE
     const { icon: Icon, label } = BLOCKS[block.kind];
     return (
         <div className="group rounded-xl border bg-card p-3 transition-shadow focus-within:shadow-sm hover:shadow-sm">
-            <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <Icon className="size-3.5" />
                 <span>{label}</span>
-                <div className="ml-auto flex opacity-60 transition-opacity group-hover:opacity-100">
+                <div className="ml-auto flex flex-wrap">
                     <Button variant="ghost" size="icon-xs" aria-label="Выше" disabled={index === 0} onClick={() => state.blockOps.move(block.id, -1)}><ArrowUpIcon /></Button>
                     <Button variant="ghost" size="icon-xs" aria-label="Ниже" disabled={index === total - 1} onClick={() => state.blockOps.move(block.id, 1)}><ArrowDownIcon /></Button>
                     <Button variant="ghost" size="icon-xs" aria-label="Дублировать" onClick={() => state.blockOps.duplicate(block.id)}><CopyIcon /></Button>
@@ -76,12 +76,12 @@ const SectionsPanel: FC<{ state: ManualEditorState }> = ({ state }) => (
                 key={s.id}
                 className={cn("group flex items-center gap-1 rounded-md pr-1 transition-colors hover:bg-muted", state.activeId === s.id && "bg-muted")}
             >
-                <button type="button" onClick={() => state.setActiveId(s.id)} className={cn("min-w-0 flex-1 truncate px-2 py-1.5 text-left text-sm", state.activeId === s.id && "font-medium")}>
+                <button type="button" onClick={() => state.setActiveId(s.id)} className={cn("min-h-11 min-w-0 flex-1 wrap-anywhere px-2 py-1.5 text-left text-sm", state.activeId === s.id && "font-medium")}>
                     <span className="mr-1.5 text-muted-foreground">{i + 1}.</span>{s.title || "Без названия"}
                 </button>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon-xs" className="opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100" aria-label="Действия с темой"><MoreHorizontalIcon /></Button>
+                        <Button variant="ghost" size="icon-xs" className="text-muted-foreground data-[state=open]:text-brand" aria-label="Действия с темой"><MoreHorizontalIcon /></Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem disabled={i === 0} onSelect={() => state.sectionOps.move(s.id, -1)}><ArrowUpIcon />Выше</DropdownMenuItem>
@@ -92,7 +92,7 @@ const SectionsPanel: FC<{ state: ManualEditorState }> = ({ state }) => (
                 </DropdownMenu>
             </div>
         ))}
-        <Button variant="ghost" size="sm" className="w-full justify-start" onClick={state.sectionOps.add}><PlusIcon />Тема</Button>
+        <Button variant="ghost" className="w-full justify-start" onClick={state.sectionOps.add}><PlusIcon />Тема</Button>
     </aside>
 );
 
@@ -113,36 +113,36 @@ export const ManualEditor: FC<{ id: string }> = ({ id }) => {
     const { manual, card, active } = state;
 
     return (
-        <div className="w-full min-w-0">
-            <div className="sticky top-16 z-40 border-b bg-background/95 backdrop-blur">
+        <div className="w-full min-w-0 wrap-anywhere">
+            <div className="[@media(min-height:48rem)_and_(min-width:64rem)]:sticky top-16 z-10 border-b bg-background/95 backdrop-blur">
                 <div className="flex min-h-14 flex-wrap items-center gap-2 px-3 py-2 sm:px-6">
-                    <Button variant="ghost" size="icon-sm" asChild aria-label="К методичкам">
+                    <Button variant="ghost" size="icon" asChild aria-label="К методичкам">
                         <Link to={ROUTE.LIBRARY.MANUALS}><ArrowLeftIcon /></Link>
                     </Button>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-[1_1_13rem]">
                         <div className="flex items-center gap-2">
-                            <span className="truncate font-semibold">{card?.title || "Методичка"}</span>
+                            <h1 className="h1">{card?.title || "Методичка"}</h1>
                             <Button variant="ghost" size="icon-xs" aria-label="Карточка методички" onClick={() => setCardOpen(true)}><PencilIcon /></Button>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                             {card && <span>{[card.discipline, manualMeta(card)].filter(Boolean).join(" · ")}</span>}
                             {manual && <ManualStatusBadge manual={manual} />}
-                            {state.dirty && <span className="text-amber-600">Не сохранено</span>}
+                            {state.dirty && <span className="text-warning">Не сохранено</span>}
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <Button variant="outline" size="sm" asChild>
+                        <Button variant="outline" asChild>
                             <Link to={`${generatePath(ROUTE.LIBRARY.MANUAL, { id })}?draft=1`} onClick={(e) => state.dirty && !window.confirm("Есть несохранённые правки — предпросмотр покажет последний сохранённый черновик. Открыть?") && e.preventDefault()}>
                                 <EyeIcon />Предпросмотр
                             </Link>
                         </Button>
-                        <Button variant="outline" size="sm" disabled={!state.dirty || state.busy} onClick={() => state.save()}><SaveIcon />Сохранить</Button>
-                        <Button size="sm" disabled={state.busy || (manual?.status === "published" && !manual.draftChanged && !state.dirty)} onClick={state.publish}>
+                        <Button variant="outline" disabled={!state.dirty || state.busy} onClick={() => state.save()}><SaveIcon />Сохранить</Button>
+                        <Button disabled={state.busy || (manual?.status === "published" && !manual.draftChanged && !state.dirty)} onClick={state.publish}>
                             <SendIcon />Опубликовать
                         </Button>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon-sm" aria-label="Ещё"><MoreHorizontalIcon /></Button>
+                                <Button variant="ghost" size="icon" aria-label="Ещё"><MoreHorizontalIcon /></Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 <DropdownMenuItem onSelect={() => setCardOpen(true)}><PencilIcon />Карточка методички</DropdownMenuItem>

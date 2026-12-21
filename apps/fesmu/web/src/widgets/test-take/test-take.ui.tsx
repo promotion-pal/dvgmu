@@ -20,7 +20,7 @@ const formatWhen = (date: Date) => date.toLocaleString("ru-RU", { day: "numeric"
 type TestTake = ReturnType<typeof useTestTake>;
 
 // 16px text: smaller makes iOS zoom the page in when the field is focused.
-const FIELD_CLASS = "border rounded-lg p-2.5 w-full bg-background text-base";
+const FIELD_CLASS = "min-h-11 w-full min-w-0 rounded-lg border border-input bg-background p-2.5 text-base dark:bg-muted";
 
 /** "04:59", or "1:04:59" past an hour. */
 const formatRemaining = (ms: number) => {
@@ -54,7 +54,7 @@ const TestTakeIntro: FC<{ take: TestTake }> = ({ take }) => {
                 {info.description && <CardDescription className="whitespace-pre-line">{info.description}</CardDescription>}
             </CardHeader>
             <CardContent className="flex flex-col gap-5">
-                <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3 text-sm">
                     <div className="flex items-center gap-2 rounded-lg border px-3 py-2">
                         <ClockIcon className="size-4 text-muted-foreground" />
                         {info.durationMinutes} мин
@@ -87,7 +87,7 @@ const TestTakeIntro: FC<{ take: TestTake }> = ({ take }) => {
                         </form>
                     </FormProvider>
                 ) : (
-                    <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                    <div className="flex items-center gap-2 rounded-lg border border-warning bg-muted p-3 text-sm text-warning">
                         <LockIcon className="size-4 shrink-0" />
                         {info.opensAt && info.opensAt > new Date()
                             ? `Тест откроется ${formatWhen(info.opensAt)}. Обновите страницу в это время.`
@@ -108,7 +108,7 @@ const Timer: FC<{ ms: number }> = ({ ms }) => (
     <div
         className={cn(
             "flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-lg tabular-nums",
-            ms <= 60_000 ? "border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300" : ms <= 300_000 && "border-amber-300 text-amber-700 dark:text-amber-300",
+            ms <= 60_000 ? "border-destructive bg-muted text-destructive" : ms <= 300_000 && "border-warning bg-muted text-warning",
         )}
         aria-label="Осталось времени"
     >
@@ -131,8 +131,8 @@ const QuestionNav: FC<{ take: TestTake }> = ({ take }) => {
                         type="button"
                         onClick={() => setCurrent(index)}
                         className={cn(
-                            "flex size-9 touch-manipulation items-center justify-center rounded-md border text-sm tabular-nums transition-colors",
-                            answered ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted",
+                            "flex min-h-11 min-w-11 touch-manipulation items-center justify-center rounded-md border text-sm tabular-nums transition-colors",
+                            answered ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background hover:bg-muted",
                             index === current && "ring-2 ring-ring ring-offset-2 ring-offset-background",
                             unsaved.has(question.id) && "border-dashed opacity-70",
                         )}
@@ -169,10 +169,10 @@ const TestTakeQuestions: FC<{ take: TestTake }> = ({ take }) => {
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 select-none [&_*]:[-webkit-user-select:none]" onDragStart={(event) => event.preventDefault()}>
             {/* One row of fixed height on any phone: nothing in it may wrap or
                 appear/disappear, or the whole page jumps on every answer. */}
-            <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 border-b bg-background px-4 py-3 sm:mx-0 sm:rounded-xl sm:border sm:bg-background/95 sm:backdrop-blur">
-                <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{state.topic}</p>
-                    <p className="truncate text-xs text-muted-foreground">
+            <div className="min-[40rem]:sticky top-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-b bg-background px-4 py-3 sm:mx-0 sm:rounded-xl sm:border sm:bg-background/95 sm:backdrop-blur">
+                <div className="min-w-0 flex-[1_1_14rem]">
+                    <p className="font-semibold">{state.topic}</p>
+                    <p className="text-xs text-muted-foreground">
                         отвечено {answered} из {state.questions.length} · {state.fullName}
                     </p>
                 </div>
@@ -223,14 +223,14 @@ const TestTakeQuestions: FC<{ take: TestTake }> = ({ take }) => {
                                     onClick={() => pick(question.id, answer.id)}
                                     className={cn(
                                         "flex touch-manipulation items-start gap-3 rounded-lg border p-3 text-left transition-colors",
-                                        checked ? "border-primary bg-primary/5" : "hover:bg-muted/60",
+                                        checked ? "border-brand bg-muted" : "border-input hover:bg-muted",
                                     )}
                                 >
                                     <span
                                         className={cn(
                                             "mt-0.5 flex size-5 shrink-0 items-center justify-center border-2",
                                             question.multiple ? "rounded" : "rounded-full",
-                                            checked ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40",
+                                            checked ? "border-primary bg-primary text-primary-foreground" : "border-input",
                                         )}
                                         aria-hidden
                                     >
@@ -246,12 +246,12 @@ const TestTakeQuestions: FC<{ take: TestTake }> = ({ take }) => {
 
             {/* On a phone the buttons stay at the bottom of the screen, so they
                 don't move under the finger when the next question is longer. */}
-            <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-2 border-t bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+            <div className="[@media(min-height:36rem)]:sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-2 border-t bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
                 <Button variant="outline" onClick={() => setCurrent(current - 1)} disabled={current === 0}>
                     <ArrowLeftIcon className="size-4" />
                     Назад
                 </Button>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     {!last && (
                         <Button variant="outline" onClick={() => setCurrent(current + 1)}>
                             Далее
@@ -282,7 +282,7 @@ const TestTakeResult: FC<{ take: TestTake }> = ({ take }) => {
     return (
         <Card className="mx-auto w-full max-w-xl text-center">
             <CardHeader className="items-center">
-                <CheckCircle2Icon className="mx-auto size-12 text-emerald-600" />
+                <CheckCircle2Icon className="mx-auto size-12 text-success" />
                 <CardTitle className="text-xl">{expired ? "Время вышло — тест завершён" : "Тест завершён"}</CardTitle>
                 <CardDescription>
                     {state.topic} · {state.fullName}

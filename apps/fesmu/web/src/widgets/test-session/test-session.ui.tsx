@@ -42,7 +42,7 @@ type SessionCreate = ReturnType<typeof useTestSessionCreate>;
 type Sessions = ReturnType<typeof useTestSessions>;
 type SessionResults = ReturnType<typeof useTestSessionResults>;
 
-const FIELD_CLASS = "border rounded-lg p-2 w-full bg-background";
+const FIELD_CLASS = "min-h-11 w-full min-w-0 rounded-lg border border-input bg-background p-2 text-base dark:bg-muted";
 
 const formatDateTime = (date?: Date) =>
     date ? date.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
@@ -69,9 +69,9 @@ const FieldDateTime: FC<{ form: SessionCreate["form"]; name: "opensAt" | "closes
             <label htmlFor={name} className="font-medium">
                 {label}
             </label>
-            <input id={name} type="datetime-local" {...form.register(name)} className={FIELD_CLASS} />
+            <input id={name} type="datetime-local" aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined} {...form.register(name)} className={FIELD_CLASS} />
             <span className="text-xs text-muted-foreground">{hint}</span>
-            {error && <span className="text-sm text-red-500">{error}</span>}
+            {error && <span id={`${name}-error`} role="alert" className="text-sm text-destructive">{error}</span>}
         </div>
     );
 };
@@ -114,7 +114,7 @@ const QuestionPickHint: FC<{ form: SessionCreate["form"]; total: number; mixed: 
     const shuffle = useWatch({ control: form.control, name: "shuffle" });
 
     return (
-        <p className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+        <p className="rounded-lg border border-success bg-muted p-3 text-sm text-success">
             {asked > 0 && asked < total && `Каждый студент получит свои ${asked} случайных вопросов из ${total} — наборы у всех разные. `}
             Вопросы в попытке не повторяются. {shuffle && "Вопросы и варианты ответа перемешиваются. "}
             {mixed
@@ -218,9 +218,9 @@ const TestSessionCreateModal: FC<{ state: SessionCreate; exam?: boolean; examV2?
 
 const OpenBadge: FC<{ session: TestSession }> = ({ session }) =>
     sessionOpen(session) ? (
-        <Badge className="bg-emerald-600 text-white hover:bg-emerald-600">Открыта</Badge>
+        <Badge variant="secondary" className="text-success">Открыта</Badge>
     ) : session.isOpen && sessionNotOpenYet(session) ? (
-        <Badge className="bg-amber-500 text-white hover:bg-amber-500">Ещё не открыта</Badge>
+        <Badge variant="secondary" className="text-warning">Ещё не открыта</Badge>
     ) : (
         <Badge variant="secondary">Закрыта</Badge>
     );
@@ -230,7 +230,7 @@ const sessionWindow = (session: TestSession) =>
     [session.opensAt && `с ${formatDateTime(session.opensAt)}`, session.closesAt && `до ${formatDateTime(session.closesAt)}`].filter(Boolean).join(" ");
 
 const TestSessionFilters: FC<{ state: Sessions }> = ({ state }) => (
-    <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+    <div className="flex min-w-0 max-w-full flex-wrap items-end gap-x-5 gap-y-3">
         <CommonSearchInput value={state.search} onChange={state.setSearch} placeholder="Тема или комментарий" />
         <CommonFilterSelect
             label="Приём ответов"
@@ -252,7 +252,7 @@ const SessionRow: FC<{ session: TestSession; state: Sessions }> = ({ session, st
                 <Link to={sessionResultsPath(session.id, state.exam)} className="min-w-0 font-medium break-words hover:underline">
                     {session.topic}
                 </Link>
-                <Badge variant="outline" className={cn("mt-0.5 shrink-0 text-[10px]", session.mixed && "border-primary/40 text-primary")}>
+                <Badge variant="outline" className={cn("mt-0.5 shrink-0 text-sm", session.mixed && "border-brand text-brand")}>
                     {session.mixed ? "V2" : "V1"}
                 </Badge>
             </div>
@@ -453,7 +453,7 @@ const TestSessionResultsHeader: FC<{ state: SessionResults }> = ({ state }) => {
                     </span>
                 )}
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 @min-[30rem]/page:grid-cols-2 @min-[60rem]/page:grid-cols-4">
                 <Stat label="Попыток" value={state.stats.total} />
                 <Stat label="Завершено" value={state.stats.done} />
                 <Stat label="Проходят сейчас" value={state.stats.running} />
@@ -474,7 +474,7 @@ const ScoreCell: FC<{ attempt: TestAttempt }> = ({ attempt }) => {
             <span
                 className={cn(
                     "text-xs tabular-nums",
-                    value >= 70 ? "text-emerald-700 dark:text-emerald-400" : value >= 50 ? "text-amber-700 dark:text-amber-400" : "text-red-600",
+                    value >= 70 ? "text-success" : value >= 50 ? "text-warning" : "text-destructive",
                 )}
             >
                 {value}%
@@ -493,9 +493,9 @@ const AttemptAnswers: FC<{ attempt: TestAttempt; questions: Map<string, TestSess
                 <li key={answer.questionId} className="flex flex-col gap-1.5">
                     <p className="flex items-start gap-2 font-medium whitespace-pre-line">
                         {answer.isCorrect ? (
-                            <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-label="Верно" />
+                            <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" aria-label="Верно" />
                         ) : (
-                            <XCircleIcon className="mt-0.5 size-4 shrink-0 text-red-600" aria-label="Неверно" />
+                            <XCircleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-label="Неверно" />
                         )}
                         <span>
                             {index + 1}. {question.text}
@@ -510,7 +510,7 @@ const AttemptAnswers: FC<{ attempt: TestAttempt; questions: Map<string, TestSess
                                     key={option.id}
                                     className={cn(
                                         "flex items-start gap-2",
-                                        option.isCorrect ? "text-emerald-700 dark:text-emerald-400" : picked ? "text-red-600" : "text-muted-foreground",
+                                        option.isCorrect ? "text-success" : picked ? "text-destructive" : "text-muted-foreground",
                                     )}
                                 >
                                     {picked ? <CheckCircle2Icon className="mt-0.5 size-3.5 shrink-0" /> : <CircleIcon className="mt-0.5 size-3.5 shrink-0" />}
@@ -562,7 +562,9 @@ const TestSessionResultsTable: FC<{ state: SessionResults }> = ({ state }) => {
                                 <Fragment key={attempt.id}>
                                     <TableRow className="cursor-pointer" onClick={() => setExpanded(open ? undefined : attempt.id)}>
                                         <TableCell>
-                                            {open ? <ChevronDownIcon className="size-4" /> : <ChevronRightIcon className="size-4" />}
+                                            <Button type="button" variant="ghost" size="icon" aria-expanded={open} aria-label={`Ответы — ${attempt.fullName}`}>
+                                                {open ? <ChevronDownIcon /> : <ChevronRightIcon />}
+                                            </Button>
                                         </TableCell>
                                         <TableCell className="font-medium">{attempt.fullName}</TableCell>
                                         <TableCell>{attempt.studentGroup}</TableCell>
@@ -650,7 +652,7 @@ const TestSessionSheetModal: FC<{ sheet: SessionSheet }> = ({ sheet }) => {
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-sm font-medium">
                             Студенты: {sheet.selected.length} из {sheet.onDays.length}
                         </p>
@@ -668,11 +670,11 @@ const TestSessionSheetModal: FC<{ sheet: SessionSheet }> = ({ sheet }) => {
                             sheet.onDays.map((attempt) => (
                                 <label
                                     key={attempt.id}
-                                    className="flex cursor-pointer items-center gap-3 border-b px-3 py-2 text-sm last:border-b-0 hover:bg-muted/50"
+                                    className="flex cursor-pointer flex-wrap items-center gap-3 border-b px-3 py-2 text-sm last:border-b-0 hover:bg-muted/50"
                                 >
                                     <Checkbox checked={!sheet.excluded.has(attempt.id)} onCheckedChange={() => sheet.toggleAttempt(attempt.id)} />
                                     <span className="w-24 shrink-0 text-muted-foreground">{attempt.studentGroup}</span>
-                                    <span className="min-w-0 flex-1 truncate">{attempt.fullName}</span>
+                                    <span className="min-w-0 flex-[1_1_10rem] wrap-anywhere">{attempt.fullName}</span>
                                     <span className="shrink-0 tabular-nums text-muted-foreground">
                                         {attempt.score}/{attempt.total} · {attemptPercent(attempt)}%
                                     </span>

@@ -14,7 +14,7 @@ export default function TestTakePage({ exam = false }: { exam?: boolean }) {
     }, [token]);
 
     return (
-        <section className="w-full min-w-0 px-4 py-6 sm:px-6">
+        <section className="w-full min-w-0 wrap-anywhere px-4 py-6 sm:px-6">
             <TestTakePanel take={take} />
         </section>
     );

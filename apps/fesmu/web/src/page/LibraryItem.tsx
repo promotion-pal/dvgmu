@@ -47,7 +47,7 @@ export default function LibraryItemPage() {
                     title={item.title}
                     subtitle={subtitle}
                     {...back}
-                    tools={<Button variant="ghost" size="icon-sm" aria-label="Скачать" onClick={() => downloadFile(file)}><DownloadIcon /></Button>}
+                    tools={<Button variant="ghost" size="icon" aria-label="Скачать" onClick={() => downloadFile(file)}><DownloadIcon /></Button>}
                 />
             </Suspense>
         );
