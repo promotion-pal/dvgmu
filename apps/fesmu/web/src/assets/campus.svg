@@ -81,7 +81,7 @@
       <path d="M-6 1H6V14H-6Z" fill="currentColor"/>
       <path d="M-7 4H7M-2 0V15M2 0V15" stroke="#1b2236" stroke-width="1.25"/>
     </g>
-    <!-- Five storeys. The upper windows sit above the capitals. -->
+    <!-- The portico and both wings share the five main levels. -->
     <g id="bay">
       <use href="#window" y="159"/>
       <use href="#window" y="181"/>
@@ -91,6 +91,8 @@
     </g>
     <pattern id="wing" width="22" height="276" x="126" patternUnits="userSpaceOnUse">
       <use href="#bay" x="11"/>
+      <!-- Only the wings have a sixth, shorter row below the stone belt. -->
+      <use href="#window" transform="translate(11 266) scale(.85 .55)"/>
       <path d="M0 141H3V151H0ZM0 157H4V175H0ZM0 180H3V262H0Z" fill="var(--stonework, #fff5dc)"/>
       <path d="M22 141H19V151H22ZM22 157H18V175H22ZM22 180H19V262H22Z" fill="var(--stonework, #bda989)"/>
       <g class="lights">
@@ -107,7 +109,10 @@
       <path d="M0 239L116 147L277 208L345 182V276H0Z" fill="var(--leaves, #476e86)"/>
       <path d="M126 149H401V276H126Z" fill="url(#facade)"/>
       <path d="M126 143H399" stroke="var(--trim, #938975)" stroke-width="1.5"/>
-      <path d="M126 140H391V263H126Z" fill="url(#wing)"/>
+      <path d="M126 263H401V276H126Z" fill="var(--steps, #ac8565)"/>
+      <path d="M126 263H401V265H126Z" fill="var(--trim, #fff4dd)"/>
+      <path d="M126 140H391V276H126Z" fill="url(#wing)"/>
+      <use class="lights" href="#lit-window" transform="translate(357 266) scale(.85 .55)" color="#88c9dd"/>
       <path d="M124 150H401V158H124ZM126 175H400V178H126Z" fill="var(--stonework, #ae9272)"/>
       <path d="M124 150H401V154H124Z" fill="url(#cornice)"/>
       <path d="M122 148H401V151H122ZM124 154H401V156H124ZM126 175H400V177H126Z" fill="var(--gold, #fff4da)"/>
@@ -116,11 +121,11 @@
     <g id="grove" fill="var(--ink, #132a52)">
       <use href="#tree" transform="translate(101 279) scale(1.45 1.14)" color="var(--leaves, #395f65)"/>
       <use href="#tree" transform="translate(185 279) scale(.8 .88)" color="var(--crown, #bd7931)"/>
-      <use href="#tree" transform="translate(243 281) scale(.83 .54)" color="var(--foliage, #dfa956)"/>
+      <use href="#tree" transform="translate(228 281) scale(.78 .54)" color="var(--foliage, #dfa956)"/>
       <use href="#tree" transform="translate(18 289) scale(2.2 1.45)" color="var(--foliage, #163657)"/>
       <use href="#tree" transform="translate(138 292) scale(1.22 .9)" color="var(--leaves, #203e4b)"/>
-      <use href="#tree" transform="translate(288 292) scale(.85 .42)" color="var(--crown, #455a4f)"/>
-      <path d="M0 239Q55 206 108 245Q156 213 223 249Q289 215 344 276H0Z"/>
+      <use href="#tree" transform="translate(251 292) scale(.72 .42)" color="var(--crown, #455a4f)"/>
+      <path d="M0 239Q55 206 108 245Q147 213 202 249Q254 219 288 276H0Z"/>
     </g>
     <g id="pillar">
       <path d="M-6 157H6V176H-6Z" fill="var(--uplight, #fff0d0)"/>
