@@ -4,6 +4,7 @@ import type { GetMyTaskResponse } from "@fesmu/contract/tasks/service/task_servi
 import type { ReactNode } from "react";
 import { downloadTaskAttachment, isTaskAttachment } from "@/features/tasks/task-attachments";
 import { TaskResultPdf } from "./task-result-pdf";
+import { dictionaryCard } from "./dictionary-shared";
 import { TaskTime } from "./task-time";
 import { StatusBadge } from "./status-badge";
 import { formatResponseTime, slaStateLabel } from "./task-sla";
@@ -34,8 +35,8 @@ export function TaskDetails({ data: { task, serviceName, statusName, statusColor
   });
 
   return (
-    <section aria-label="Данные заявки" className="space-y-5 rounded-xl border bg-card p-4 text-card-foreground shadow-xs sm:p-5">
-      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <section aria-label="Данные заявки" className={`${dictionaryCard} space-y-5`}>
+      <dl className="portal-kpis">
         <Detail label="Услуга">{serviceName}</Detail>
         {task.roomId && (
           <Detail label="Помещение">{[task.roomName, task.roomLocation].filter(Boolean).join(" · ") || "Название недоступно"}</Detail>
@@ -67,21 +68,21 @@ export function TaskDetails({ data: { task, serviceName, statusName, statusColor
       </dl>
       {(task.result || hasResultPdf) && (
         <div className="space-y-1 border-t pt-4">
-          <h2 className="text-sm font-semibold">Результат</h2>
+          <h2 className="text-lg font-semibold">Результат</h2>
           {task.result && <p className="text-sm whitespace-pre-wrap wrap-anywhere">{task.result}</p>}
           {hasResultPdf && <TaskResultPdf uuid={task.uuid} number={task.number} />}
         </div>
       )}
       {task.description && (
         <div className="space-y-1 border-t pt-4">
-          <h2 className="text-sm font-semibold">Описание</h2>
+          <h2 className="text-lg font-semibold">Описание</h2>
           <p className="text-sm whitespace-pre-wrap wrap-anywhere">{task.description}</p>
         </div>
       )}
       {!!fields?.length && (
         <div className="space-y-3 border-t pt-4">
-          <h2 className="text-sm font-semibold">Дополнительные поля</h2>
-          <dl className="grid gap-4 sm:grid-cols-2">
+          <h2 className="text-lg font-semibold">Дополнительные поля</h2>
+          <dl className="portal-pair">
             {fields.map(({ code, name, text }) => <Detail key={code} label={name}>{text}</Detail>)}
           </dl>
         </div>
@@ -94,7 +95,7 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0 space-y-1 text-sm wrap-anywhere">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="whitespace-pre-wrap">{children || "—"}</dd>
+      <dd className="whitespace-pre-wrap text-base tabular-nums">{children || "—"}</dd>
     </div>
   );
 }

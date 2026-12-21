@@ -6,10 +6,10 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 
-export const dictionaryPage = "w-full max-w-[1400px] min-w-0 px-3.5 py-5 min-[851px]:px-6";
+export const dictionaryPage = "portal-page w-full min-w-0 px-(--gutter) pt-4 pb-8";
 export const selectClass =
-  "h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring";
-export const dictionaryCard = "min-w-0 rounded-xl border bg-card p-4 shadow-xs";
+  "min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-base font-normal text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+export const dictionaryCard = "min-w-0 rounded-2xl border bg-card p-4 text-card-foreground";
 
 export function DictionaryHeading({
   title,
@@ -21,9 +21,9 @@ export function DictionaryHeading({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-[26px] flex flex-wrap items-center justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 className="text-[clamp(1.6rem,3vw,1.875rem)] leading-tight font-semibold tracking-[-0.035em]">
+        <h1 className="h1">
           {title}
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">{description}</p>

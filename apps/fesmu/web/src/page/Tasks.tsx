@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState } from "react";
+import { Search } from "lucide-react";
 import type { Direction } from "@fesmu/contract/tasks/entity/direction_pb";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -19,6 +20,8 @@ import { CommonControlState, CommonError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { CommonFilterSelect } from "@/shared/components/filter";
+import { dictionaryPage, DictionaryHeading } from "./tasks/dictionary-shared";
 
 type CatalogGroup = { direction: Direction; services: Service[] };
 type CatalogState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; groups: CatalogGroup[]; room?: { id: string; name: string } };
@@ -122,17 +125,11 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
   }
 
   return (
-    <div className="w-full max-w-[1400px] min-w-0 px-3.5 pt-[17px] pb-8 min-[851px]:px-6 min-[851px]:pt-[23px] min-[851px]:pb-11">
-      <div className="mb-[26px] flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-[clamp(1.6rem,3vw,1.875rem)] leading-tight font-semibold tracking-[-0.035em]">
-            {quick ? "Подача заявки" : "Заявки"}
-          </h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">
-            {roomId ? "Услуги, доступные в выбранном помещении" : "Выберите университетскую услугу, чтобы подать заявку"}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <div className={dictionaryPage}>
+      <DictionaryHeading
+        title={quick ? "Подача заявки" : "Заявки"}
+        description={roomId ? "Услуги, доступные в выбранном помещении" : "Выберите университетскую услугу, чтобы подать заявку"}
+        action={<div className="flex min-w-0 flex-wrap gap-2">
           <TaskRoomPicker hasRoom={Boolean(roomId)} />
           {roomId && (
             <Button asChild variant="outline">
@@ -140,14 +137,14 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
             </Button>
           )}
           <Button asChild variant="outline"><Link to={ROUTE.MY_TASKS}>Мои заявки</Link></Button>
-        </div>
-      </div>
+        </div>}
+      />
 
       <section
-        className="space-y-[9px] rounded-xl border bg-card p-4 text-card-foreground shadow-xs"
+        className="space-y-4"
         aria-labelledby="tasks-catalog-title"
       >
-        <h2 id="tasks-catalog-title" className="text-lg leading-[1.35] font-semibold">
+        <h2 id="tasks-catalog-title" className="text-xl font-semibold tracking-tight">
           {state.status === "ready" && state.room ? state.room.name : "Каталог услуг"}
         </h2>
         <CommonControlState
@@ -156,54 +153,54 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
           isEmpty={false}
           styleWrapper="min-h-0"
           loading={
-            <p role="status" className="text-xs text-muted-foreground">Загружаем услуги…</p>
+            <p className="text-muted-foreground">Загружаем услуги…</p>
           }
           error={
-            <div role="alert">
-              <CommonError
-                title="Не удалось загрузить услуги"
-                description={state.status === "error" ? state.message : undefined}
-                onRetry={retry}
-              />
-            </div>
+            <CommonError
+              title="Не удалось загрузить услуги"
+              description={state.status === "error" ? state.message : undefined}
+              onRetry={retry}
+            />
           }
         >
           {state.status === "ready" && (
             <div className="grid gap-4">
-              <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
-                <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+              <div className="portal-pair items-end rounded-2xl bg-muted p-4">
+                <label className="grid min-w-0 gap-1 text-sm font-medium text-muted-foreground">
                   Поиск по названию услуги
-                  <Input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+                  <span className="relative">
+                    <Search aria-hidden className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-brand" />
+                    <Input type="search" className="rounded-full bg-background ps-10 pe-4 font-normal text-foreground"
+                      value={search} onChange={(event) => setSearch(event.target.value)} />
+                  </span>
                 </label>
-                <label className="grid min-w-0 gap-1.5 text-sm font-medium">
-                  Направление
-                  <select
-                    className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring"
-                    value={directionId}
-                    onChange={(event) => setDirectionId(event.target.value)}
-                  >
-                    <option value="">Все направления</option>
-                    {groups.map(({ direction }) => (
-                      <option key={String(direction.id)} value={String(direction.id)}>
-                        {direction.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <CommonFilterSelect
+                  label="Направление"
+                  className="[&_button]:h-auto [&_button]:w-full [&_button]:min-w-0"
+                  value={directionId || undefined}
+                  onChange={value => setDirectionId(value ?? "")}
+                  allLabel="Все направления"
+                  options={groups.map(({ direction }) => ({ label: direction.name, value: String(direction.id) }))}
+                />
               </div>
-              <p role="status" className="text-xs text-muted-foreground">
-                {count > 0 ? `Найдено услуг · ${count}` : "Услуги не найдены."}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p role="status" className="text-sm text-muted-foreground">
+                  {count > 0 ? `Найдено услуг · ${count}` : query || directionId ? "Услуги не найдены." : "Нет доступных услуг."}
+                </p>
+                {(search || directionId) && (
+                  <Button variant="ghost" onClick={() => { setSearch(""); setDirectionId(""); }}>Сбросить</Button>
+                )}
+              </div>
               {results.map(({ direction, services }) => (
                 <div key={String(direction.id)}>
-                  <h3 className="wrap-anywhere text-sm font-semibold">{direction.name}</h3>
-                  <ul className="mt-1 grid gap-x-4 min-[851px]:grid-cols-2">
+                  <h3 className="wrap-anywhere text-lg font-semibold tracking-tight">{direction.name}</h3>
+                  <ul className="portal-pair mt-3">
                     {services.map((service) => (
                       <li
                         key={String(service.id)}
-                        className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b px-0.5 py-2.5 text-sm"
+                        className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4"
                       >
-                        <span className="min-w-0 wrap-anywhere font-medium">{service.name}</span>
+                        <span className="min-w-0 flex-[1_1_12rem] wrap-anywhere font-medium">{service.name}</span>
                         <TaskRequestDialog
                           key={applicantId}
                           service={service}

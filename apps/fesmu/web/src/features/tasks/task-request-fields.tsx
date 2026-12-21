@@ -30,9 +30,10 @@ export function TaskRequestField({
       <fieldset className="grid min-w-0 gap-2">
         <legend className="mb-2 text-sm font-medium">{label}</legend>
         {options.map((option, index) => (
-          <label key={option.code} className="flex items-center gap-2 text-sm">
+          <label key={option.code} className="flex min-h-11 items-center gap-2 text-sm">
             <input
               type="checkbox"
+              className="size-5 shrink-0 accent-primary"
               name={name}
               value={option.code}
               defaultChecked={Array.isArray(defaultValue) && defaultValue.includes(option.code)}
@@ -54,6 +55,10 @@ export function TaskRequestField({
       <div className="grid gap-1.5 text-sm">
         <label className="grid min-w-0 gap-1.5 font-medium">
           {label}
+          <span id={`${id}-limits`} className="text-sm font-normal text-muted-foreground">
+            До {maxFiles} файлов по {fileLimit.toLocaleString("ru-RU")} байт, до 5 МБ на заявку.
+            {allowedMimeTypes.length > 0 && ` Допустимые форматы — ${allowedMimeTypes.join(", ")}.`}
+          </span>
           <Input
             name={name}
             type="file"
@@ -64,9 +69,6 @@ export function TaskRequestField({
             aria-describedby={[`${id}-limits`, errorId].filter(Boolean).join(" ")}
           />
         </label>
-        <p id={`${id}-limits`} className="text-xs text-muted-foreground">
-          Максимум файлов: {maxFiles}. До {fileLimit.toLocaleString("ru-RU")} байт на файл, до 5 МБ на заявку.
-        </p>
         {errorMessage}
       </div>
     );
@@ -94,7 +96,7 @@ export function TaskRequestField({
     control = (
       <select
         {...controlProps}
-        className="h-9 w-full rounded-md border border-input bg-background px-2.5 focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-h-11 w-full min-w-0 text-base rounded-md border border-input bg-background px-2.5 focus-visible:ring-2 focus-visible:ring-ring"
       >
         <option value="">Выберите значение</option>
         {type === FormFieldType.BOOLEAN ? (
@@ -135,11 +137,9 @@ export function TaskRequestField({
     <div className="grid min-w-0 gap-1.5">
       <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         {label}
+        {hint && <span id={hintId} className="text-sm font-normal text-muted-foreground">{hint}</span>}
         {control}
       </label>
-      {hint && (
-        <p id={hintId} className="text-xs text-muted-foreground">{hint}</p>
-      )}
       {errorMessage}
     </div>
   );

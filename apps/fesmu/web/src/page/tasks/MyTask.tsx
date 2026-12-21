@@ -7,7 +7,7 @@ import { taskCallOptions, taskClient } from "@/features/tasks/api";
 import { CommonError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
-import { dictionaryCard, selectClass } from "./dictionary-shared";
+import { dictionaryCard, dictionaryPage, selectClass } from "./dictionary-shared";
 import { TaskActionForm } from "./task-action-form";
 import { TaskClarifications } from "./task-clarifications";
 import { TaskDetails } from "./task-details";
@@ -25,7 +25,7 @@ export default function MyTaskPage() {
   const applicantId = useUserProvider((state) => state.user?.uuid);
 
   return (
-    <div className="w-full max-w-[1400px] min-w-0 space-y-5 px-3.5 pt-[17px] pb-8 min-[851px]:px-6 min-[851px]:pt-[23px] min-[851px]:pb-11">
+    <div className={`${dictionaryPage} space-y-5`}>
       <Button asChild variant="outline" size="sm">
         <Link to={{ pathname: ROUTE.MY_TASKS, search }}>К списку заявок</Link>
       </Button>
@@ -56,7 +56,7 @@ function MyTaskContent({ uuid }: { uuid: string }) {
     <>
       <div className="space-y-1">
         <p className="text-sm text-muted-foreground">Заявка № {task.number}</p>
-        <h1 className="wrap-anywhere text-[clamp(1.6rem,3vw,1.875rem)] leading-tight font-semibold tracking-[-0.035em]">
+        <h1 className="wrap-anywhere h1">
           {task.title}
         </h1>
       </div>

@@ -83,7 +83,7 @@ function WorkQueues() {
   return (
     <div className={`${dictionaryPage} space-y-5`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="text-[clamp(1.6rem,3vw,1.875rem)] leading-tight font-semibold tracking-[-0.035em]">
+        <h1 className="h1">
           Рабочие очереди
         </h1>
       </div>
@@ -108,7 +108,7 @@ function WorkQueues() {
         </p>
       )}
       {!uuid && (
-        <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
+        <div className="portal-pair">
           <ActivityFilter value={active} onChange={changeActivity} allLabel="Все очереди" />
           {queues.length > 0 && (
             <label className="grid gap-1.5 text-sm font-medium">

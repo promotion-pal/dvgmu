@@ -225,6 +225,7 @@ const BoardShell: FC<BoardShellProps> = ({
 }) => (
   <CommonWrapper
     title={title}
+    heading="h2"
     action={
       <Button size="sm" variant="outline" onClick={onCreate}>
         <PlusIcon className="size-3.5" />
@@ -234,11 +235,11 @@ const BoardShell: FC<BoardShellProps> = ({
   >
     <div className="mb-4">
       <select
-        value={String(status)}
+        aria-label="Статус заявки" value={String(status)}
         onChange={(e) =>
           onStatusChange(e.target.value === "all" ? "all" : Number(e.target.value))
         }
-        className="rounded-lg border bg-background px-3 py-2 text-sm"
+        className="min-h-11 max-w-full rounded-md border border-input bg-background px-3 py-2 text-base"
       >
         <option value="all">Все статусы</option>
         {extractTicketStatus.map((o) => (
