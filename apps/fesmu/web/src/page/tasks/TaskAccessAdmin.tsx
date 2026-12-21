@@ -50,7 +50,7 @@ export function TaskAccessAdmin() {
       >
         {value && (
           <div className="min-w-0 space-y-4">
-            <div className="grid min-w-0 gap-2 rounded-xl bg-muted p-4">
+            <div className="portal-filters grid min-w-0 gap-2 rounded-2xl bg-muted p-4">
               <Label htmlFor={inputId}>Направление или очередь заявок</Label>
               <Select value={value} onValueChange={setSelection}>
                 <SelectTrigger id={inputId} className="w-full min-w-0 bg-background text-left">

@@ -26,7 +26,7 @@ export default function MyTaskPage() {
 
   return (
     <div className={`${dictionaryPage} space-y-5`}>
-      <Button asChild variant="outline" size="sm">
+      <Button asChild variant="outline">
         <Link to={{ pathname: ROUTE.MY_TASKS, search }}>К списку заявок</Link>
       </Button>
       <MyTaskContent key={JSON.stringify([applicantId, uuid])} uuid={uuid} />
@@ -45,7 +45,7 @@ function MyTaskContent({ uuid }: { uuid: string }) {
     return <p role="status" className="text-sm text-muted-foreground">Загружаем заявку…</p>;
   }
   if (state.status === "missing") {
-    return <h1 className="text-xl font-semibold">Заявка не найдена</h1>;
+    return <h1 className="h1">Заявка не найдена</h1>;
   }
   if (state.status !== "ready" || !state.data.task) {
     return <CommonError title="Не удалось загрузить заявку" onRetry={retry} />;

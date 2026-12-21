@@ -102,7 +102,7 @@ export function DictionaryFields({
   children?: ReactNode;
 }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
       <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         {label}
         <Input name="name" defaultValue={entry?.name} maxLength={150} required />
@@ -236,7 +236,7 @@ export function ActivityFilter({
   allLabel?: string;
 }) {
   return (
-    <label className="grid w-full max-w-xs gap-1.5 text-sm font-medium">
+    <label className="portal-filters grid w-full max-w-xs gap-1 text-sm font-medium text-muted-foreground">
       Состояние
       <select
         className={selectClass}

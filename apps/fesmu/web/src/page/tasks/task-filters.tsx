@@ -71,7 +71,7 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
   return (
     <section
       aria-label={forSlaReport ? "Фильтры аналитики заявок" : "Фильтры заявок"}
-      className="space-y-3 rounded-2xl bg-muted p-4"
+      className="portal-filters space-y-3 rounded-2xl bg-muted p-4"
     >
       <div className={`grid gap-3 @min-[30rem]/page:grid-cols-2 ${forSlaReport || queueCode
         ? "@min-[45rem]/page:grid-cols-3 @min-[56rem]/page:grid-cols-4"
@@ -192,16 +192,16 @@ function DictionaryFilter({ label, all, load, value, onChange }: {
       {error && (
         <div role="alert" className="text-xs text-muted-foreground">
           Справочник недоступен.{" "}
-          <button
+          <Button
             type="button"
-            className="text-primary underline"
+            variant="link"
             onClick={() => {
               setError(false);
               setAttempt((count) => count + 1);
             }}
           >
             Повторить
-          </button>
+          </Button>
         </div>
       )}
     </div>

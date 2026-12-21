@@ -35,7 +35,7 @@ export function NewServiceTransitions({ statuses, drafts, values, saved, onChang
         return (
           <fieldset key={kind} disabled={saved.includes(kind)} className="grid min-w-0 gap-3 rounded-lg border p-3">
             <legend className="px-1 text-sm font-semibold">{title}</legend>
-            <div className="grid items-start gap-3 sm:grid-cols-2">
+            <div className="grid items-start gap-3 @min-[45rem]/page:grid-cols-2">
               <div className="grid min-w-0 gap-1">
                 {manualSource === undefined ? (
                   <div className="grid gap-1.5 text-sm">
@@ -188,7 +188,7 @@ function TransitionFields({ value, fromStatuses, toStatuses, onChange }: {
   const { fromStatusId, toStatusId } = value;
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
         <StatusSelect
           label="Исходный статус"
           statuses={fromStatuses}

@@ -176,7 +176,7 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
                 </label>
                 <CommonFilterSelect
                   label="Направление"
-                  className="[&_button]:h-auto [&_button]:w-full [&_button]:min-w-0"
+                  className="portal-filters [&_button]:h-auto [&_button]:w-full [&_button]:min-w-0"
                   value={directionId || undefined}
                   onChange={value => setDirectionId(value ?? "")}
                   allLabel="Все направления"

@@ -19,8 +19,8 @@ export default function TaskReviewPage() {
 
   return (
     <div className={`${dictionaryPage} space-y-5`}>
-      {uuid && <Button asChild size="sm" variant="outline"><Link to={ROUTE.TASK_REVIEW}>К списку на проверке</Link></Button>}
-      <h1 className="text-2xl font-semibold">{uuid ? "Проверка результата" : "На проверке"}</h1>
+      {uuid && <Button asChild variant="outline"><Link to={ROUTE.TASK_REVIEW}>К списку на проверке</Link></Button>}
+      <h1 className="h1">{uuid ? "Проверка результата" : "На проверке"}</h1>
       {uuid
         ? <TaskResultReview key={JSON.stringify([userUuid, uuid])} uuid={uuid} standalone />
         : <ReviewList key={userUuid} />}
@@ -49,7 +49,7 @@ function ReviewList() {
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">№ {review.number}</p>
                 <Link
-                  className="wrap-anywhere font-semibold text-primary hover:underline"
+                  className="inline-flex min-h-11 items-center wrap-anywhere font-semibold text-brand hover:underline"
                   to={{ pathname: ROUTE.TASK_REVIEW, search: new URLSearchParams({ uuid: review.uuid }).toString() }}
                 >
                   {review.title}

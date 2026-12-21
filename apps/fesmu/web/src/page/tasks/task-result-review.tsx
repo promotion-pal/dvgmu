@@ -56,7 +56,7 @@ export function TaskResultReview({ uuid, standalone = false, resultShown = false
           {!resultShown && <p className="whitespace-pre-wrap wrap-anywhere text-sm">{review.result}</p>}
           <p className="text-sm text-muted-foreground">Срок проверки · <TaskTime value={review.dueAt} /></p>
           {!standalone && open && (
-            <Link className="text-sm text-primary underline" to={{ pathname: ROUTE.TASK_REVIEW, search: new URLSearchParams({ uuid }).toString() }}>
+            <Link className="inline-flex min-h-11 items-center text-brand underline underline-offset-4" to={{ pathname: ROUTE.TASK_REVIEW, search: new URLSearchParams({ uuid }).toString() }}>
               Ссылка на проверку
             </Link>
           )}

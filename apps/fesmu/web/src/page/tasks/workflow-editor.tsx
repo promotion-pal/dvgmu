@@ -21,7 +21,7 @@ import { useAccessDirectory } from "./use-access-directory";
 type Props = { directionId: bigint; serviceId: bigint; queues: Queue[]; statuses: Status[]; fields: FormField[] };
 type Config = { version: bigint; stages: WorkflowStage[] };
 type Transition = WorkflowAction["transition"];
-const grid = "grid min-w-0 gap-3 sm:grid-cols-2";
+const grid = "grid min-w-0 gap-3 @min-[45rem]/page:grid-cols-2";
 const codePattern = "[a-z0-9][a-z0-9_\\-]{0,63}";
 
 export function WorkflowEditor(props: Props) {
@@ -247,7 +247,7 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
                       else delete map[o.code];
                       transition({ case: "fieldTransition", value: { ...t.value, nextStageByValue: map } });
                     }, true))}
-                  <p className="text-muted-foreground sm:col-span-2">Если поле пустое или для ответа нет перехода, действие не выполнится.</p>
+                  <p className="text-muted-foreground @min-[45rem]/page:col-span-2">Если поле пустое или для ответа нет перехода, действие не выполнится.</p>
                 </>}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">

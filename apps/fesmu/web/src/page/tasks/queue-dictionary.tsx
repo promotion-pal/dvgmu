@@ -42,7 +42,7 @@ export function QueueDictionary() {
       <ActivityFilter value={active} onChange={setActive} />
       <DictionaryData key={`${revision}:${active}`} load={load}>
         {(queues) => queues.length ? (
-          <Table>
+          <Table aria-label="Очереди" className="tasks-dictionary-table">
             <TableHeader>
               <TableRow>
                 <TableHead>Название</TableHead>
@@ -54,10 +54,10 @@ export function QueueDictionary() {
             <TableBody>
               {queues.map((queue) => (
                 <TableRow key={queue.code}>
-                  <TableCell className="font-medium whitespace-normal">{queue.name}</TableCell>
-                  <TableCell className="font-mono text-xs">{queue.code}</TableCell>
-                  <TableCell><Badge variant={queue.active ? "secondary" : "outline"}>{queue.active ? "Активна" : "Неактивна"}</Badge></TableCell>
-                  <TableCell>
+                  <TableCell data-label="Название" className="font-semibold">{queue.name}</TableCell>
+                  <TableCell data-label="Код" className="font-mono">{queue.code}</TableCell>
+                  <TableCell data-label="Состояние"><Badge variant={queue.active ? "secondary" : "outline"}>{queue.active ? "Активна" : "Неактивна"}</Badge></TableCell>
+                  <TableCell data-label="Действия">
                     <div className="flex flex-wrap justify-end gap-2">
                       <Button variant="outline" size="sm" onClick={() => setDialog({ kind: "access", queue })}>
                         Доступ к просмотру

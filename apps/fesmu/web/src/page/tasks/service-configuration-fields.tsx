@@ -124,7 +124,7 @@ function FieldEditor({
 
   return (
     <div className={itemClass} role="group" aria-label={`Поле ${index + 1}`}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
         <label className={labelClass}>
           Название поля
           <Input
@@ -191,7 +191,7 @@ function FieldEditor({
         </label>
       )}
       {field.type === FormFieldType.NUMBER && (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
           {([['min', 'Минимум'], ['max', 'Максимум']] as const).map(([bound, label]) => (
             <label key={bound} className={labelClass}>
               {label}
@@ -263,7 +263,7 @@ function AttachmentEditor({
           }}
         />
       </label>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
         <label className={labelClass}>
           Максимум файлов
           <Input
@@ -398,7 +398,7 @@ export function ServiceRouteFields({
         const errorId = `route-queue-error-${route.key}`;
         return (
           <div key={route.key} className={itemClass} role="group" aria-label={`Маршрут ${index + 1}`}>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
               <label className={labelClass}>
                 ID подразделения заявителя
                 <Input

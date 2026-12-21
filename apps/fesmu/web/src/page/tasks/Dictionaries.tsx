@@ -73,14 +73,10 @@ export default function TaskDictionaries() {
           setParams(value === "services" ? {} : { tab: value }, { replace: true })
         }
       >
-        <Tabs.List aria-label="Справочники" className="mb-4 flex flex-wrap gap-2">
+        <Tabs.List aria-label="Справочники" className="mb-4 flex flex-wrap gap-2 border-b pb-2">
           {tabs.map(({ value, label }) => (
-            <Tabs.Trigger
-              key={value}
-              value={value}
-              className="rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-            >
-              {label}
+            <Tabs.Trigger key={value} value={value} asChild>
+              <Button variant={tab === value ? "default" : "ghost"}>{label}</Button>
             </Tabs.Trigger>
           ))}
         </Tabs.List>
@@ -145,30 +141,28 @@ function DictionaryTable({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
-      <Table className="tasks-dictionary-table">
-        <TableHeader>
-          <TableRow>
-            {headings.map((heading) => (
-              <TableHead key={heading} scope="col" className={heading === "Действия" ? "text-right" : undefined}>
-                {heading}
-              </TableHead>
+    <Table aria-label={headings[0]} className="tasks-dictionary-table">
+      <TableHeader>
+        <TableRow>
+          {headings.map((heading) => (
+            <TableHead key={heading} scope="col" className={heading === "Действия" ? "text-right" : undefined}>
+              {heading}
+            </TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map(({ id, cells }) => (
+          <TableRow key={String(id)}>
+            {cells.map((cell, index) => (
+              <TableCell key={headings[index]} data-label={headings[index]}>
+                {cell}
+              </TableCell>
             ))}
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map(({ id, cells }) => (
-            <TableRow key={String(id)}>
-              {cells.map((cell, index) => (
-                <TableCell key={headings[index]} data-label={headings[index]}>
-                  {cell}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -215,7 +209,7 @@ function ServiceList({ directions }: { directions: { id: bigint; name: string }[
 
   return (
     <div className="grid gap-3">
-      <label className="grid w-full max-w-xs gap-1.5 text-sm font-medium">
+      <label className="portal-filters grid w-full max-w-xs gap-1 text-sm font-medium text-muted-foreground">
         Направление
         <select className={selectClass} value={directionId} onChange={({ target }) => setDirectionId(target.value)}>
           <option value="">Все направления</option>
@@ -237,13 +231,13 @@ function ServiceList({ directions }: { directions: { id: bigint; name: string }[
                   variant="secondary"
                   className={
                     service.active
-                      ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
+                      ? "bg-muted text-success"
                       : undefined
                   }
                 >
                   {service.active ? "Активна" : "Отключена"}
                 </Badge>,
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
                   <Button asChild variant="outline" size="icon-sm">
                     <Link aria-label="Изменить услугу" title="Изменить"
                       to={ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(service.id))}>
@@ -450,21 +444,21 @@ function StatusColorField({ initialColor, disabled }: { initialColor: string; di
         <input
           aria-label="Выбрать цвет"
           type="color"
-          className="h-9 w-12 cursor-pointer rounded-md border bg-background p-1"
+          className="h-11 w-12 cursor-pointer rounded-md border border-input bg-background p-1"
           value={/^#[0-9a-f]{6}$/i.test(color) ? color : "#808080"}
           onChange={({ target }) => setColor(target.value.toUpperCase())}
         />
         <input
           aria-label="Код цвета"
           name="color"
-          className="h-9 w-32 rounded-md border bg-background px-2 text-sm"
+          className="min-h-11 w-32 min-w-0 max-w-full rounded-md border border-input bg-background px-2 text-base"
           placeholder="#RRGGBB"
           pattern="#[0-9A-Fa-f]{6}"
           title="Цвет в формате #RRGGBB"
           value={color}
           onChange={({ target }) => setColor(target.value)}
         />
-        <Button type="button" variant="outline" size="sm" disabled={!color} onClick={() => setColor("")}>
+        <Button type="button" variant="outline" disabled={!color} onClick={() => setColor("")}>
           Сбросить цвет
         </Button>
       </div>
@@ -496,7 +490,7 @@ function NamedDictionary({
     <div className="grid gap-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <ActivityFilter value={active} onChange={setActive} />
-        <Button variant="outline" onClick={() => setEditor({})}>
+        <Button onClick={() => setEditor({})}>
           <PlusIcon />
           {addLabel}
         </Button>
@@ -513,7 +507,7 @@ function NamedDictionary({
               cells: [
                 showTerminal ? <StatusBadge name={entry.name} color={entry.color} /> : <span className="font-semibold">{entry.name}</span>,
                 <Badge variant="secondary">{entry.active ? "Активно" : "Отключено"}</Badge>,
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
                   <Button variant="outline" size="icon-sm" aria-label={`Изменить «${entry.name}»`}
                     title="Изменить" onClick={() => setEditor({ entry })}>
                     <PencilIcon />

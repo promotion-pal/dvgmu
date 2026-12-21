@@ -94,7 +94,7 @@ function WorkQueues() {
         <CommonError title="Не удалось загрузить доступные очереди" onRetry={refreshQueues} />
       )}
       {uuid && (
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="outline">
           <Link to={{ pathname: ROUTE.WORK_QUEUES, search: selectedQueue ? query : activityQuery }}>
             {selectedQueue ? "К списку заявок" : "К рабочим очередям"}
           </Link>
@@ -108,10 +108,10 @@ function WorkQueues() {
         </p>
       )}
       {!uuid && (
-        <div className="portal-pair">
+        <div className="portal-pair portal-filters items-end rounded-2xl bg-muted p-4">
           <ActivityFilter value={active} onChange={changeActivity} allLabel="Все очереди" />
           {queues.length > 0 && (
-            <label className="grid gap-1.5 text-sm font-medium">
+            <label className="grid gap-1 text-sm font-medium text-muted-foreground">
               Очередь
               <select
                 className={selectClass}

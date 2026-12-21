@@ -327,7 +327,7 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
               {!service.confidential && intakeAccess === "error" && (
                 <p className="text-sm text-muted-foreground">
                   Не удалось проверить доступ регистратора.{" "}
-                  <button type="button" className="text-primary underline" onClick={retryIntake}>Повторить</button>
+                  <Button type="button" variant="link" onClick={retryIntake}>Повторить</Button>
                 </p>
               )}
               {!waitingForApplicant && (
@@ -340,7 +340,7 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
                   {recipient?.status === "error" && (
                     <p role="alert" className="text-destructive">
                       {recipient.message}{" "}
-                      <button type="button" className="underline" onClick={refreshRecipient}>Проверить ещё раз</button>
+                      <Button type="button" variant="link" onClick={refreshRecipient}>Проверить ещё раз</Button>
                     </p>
                   )}
                 </div>

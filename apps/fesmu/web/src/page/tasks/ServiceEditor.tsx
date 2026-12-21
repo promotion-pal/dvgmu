@@ -68,7 +68,7 @@ export default function TaskServiceEditor() {
 
   return (
     <div className={dictionaryPage}>
-      <div className="mx-auto max-w-[820px]">
+      <div className="mx-auto max-w-[52rem]">
         <Button asChild variant="ghost" className="mb-4">
           <Link to={ROUTE.TASK_DICTIONARIES}>
             <ArrowLeftIcon />К справочникам
@@ -389,7 +389,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
               <h2 id="task-service-defaults" className="text-lg font-semibold">
                 Настройки новой заявки
               </h2>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
                 <DefaultSelect
                   name="initialStatusId"
                   label="Начальный статус"
@@ -423,7 +423,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
             </fieldset>
           )}
           {conflict && (
-            <div className="grid gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4">
+            <div className="grid gap-3 rounded-lg border border-warning bg-muted text-warning p-4">
               <p role="alert" className="text-sm">
                 Настройки услуги уже изменились. Загрузите актуальную версию, чтобы продолжить. При
                 обновлении несохранённые изменения будут сброшены.

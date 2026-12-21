@@ -122,7 +122,7 @@ function RulesEditor({ serviceId, initial, fields, priorities }: Props & { initi
             </select>
           </label>
           {rule.conditions.map((condition, pos) => (
-            <div className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_auto]" key={pos}>
+            <div className="grid items-end gap-2 @min-[45rem]/page:grid-cols-[1fr_1fr_auto]" key={pos}>
               <ConditionFields condition={condition} fields={eligibleFields} onChange={(next) => edit(index, {
                 ...rule, conditions: rule.conditions.map((item, i) => i === pos ? next : item),
               })} />

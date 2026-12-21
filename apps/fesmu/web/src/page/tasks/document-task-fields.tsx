@@ -76,7 +76,7 @@ export function DocumentTaskFields({ fields, serviceNames, serviceIds, forms, ch
       return <fieldset key={id} disabled={!serviceIds} className="grid min-w-0 gap-2 rounded-lg border p-3">
         <legend className="max-w-full px-1 font-medium wrap-anywhere">{name}</legend>
         {form === undefined && <p className="text-xs text-muted-foreground">Загружаем форму…</p>}
-        <div aria-hidden="true" className="hidden gap-3 text-xs text-muted-foreground sm:grid sm:grid-cols-2">
+        <div aria-hidden="true" className="hidden gap-3 text-xs text-muted-foreground @min-[45rem]/page:grid @min-[45rem]/page:grid-cols-2">
           <span>Поле шаблона</span><span>Поле заявки</span>
         </div>
         {bindings.map(({ field, index }) => {
@@ -84,7 +84,7 @@ export function DocumentTaskFields({ fields, serviceNames, serviceIds, forms, ch
           const code = field.taskFields[id] ?? "";
           const missing = code && ![...properties, ...answers].some(item => item.code === code);
           const title = field.label.trim() || field.name;
-          return <label key={field.name} className="grid min-w-0 items-center gap-1.5 sm:grid-cols-2 sm:gap-3">
+          return <label key={field.name} className="grid min-w-0 items-center gap-1.5 @min-[45rem]/page:grid-cols-2 @min-[45rem]/page:gap-3">
             <span className="wrap-anywhere">{title}
               {title !== field.name && <span className="ml-2 font-mono text-xs text-muted-foreground">{field.name}</span>}
             </span>
