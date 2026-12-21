@@ -9,6 +9,7 @@ import { CommonFilterMultiSelect } from "@/shared/components/filter";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
+import { cn } from "@/shared/lib/utils";
 import { fetchRooms, fetchSites, roomClient } from "./facilities.api";
 import { EquipmentForm } from "./equipment-form.ui";
 import { RoomForm } from "./room-form.ui";
@@ -157,8 +158,8 @@ export function RoomDirectory() {
             </select></Field>
         </div>
         {(canViewMap || roomId) && <div className="flex flex-wrap gap-3 text-sm">
-            {canViewMap && <Link className="text-brand underline underline-offset-4" to={`${ROUTE.USER.INFRASTRUCTURE}?view=model`}>Карта помещений · корпус № 1</Link>}
-            {roomId && <Link className="text-brand underline underline-offset-4" to={ROUTE.FACILITIES}>Все помещения</Link>}
+            {canViewMap && <Link className="portal-action-row inline-flex min-h-11 items-center rounded-xl px-2 text-brand underline underline-offset-4" to={`${ROUTE.USER.INFRASTRUCTURE}?view=model`}>Карта помещений · корпус № 1</Link>}
+            {roomId && <Link className="portal-action-row inline-flex min-h-11 items-center rounded-xl px-2 text-brand underline underline-offset-4" to={ROUTE.FACILITIES}>Все помещения</Link>}
         </div>}
         {rows && <p role="status" className="text-sm text-muted-foreground tabular-nums">Помещений {rows.length}
             {teachingRooms.length > 0 && ` · Известных мест ${known.reduce((sum, record) => sum + (record.room?.capacity ?? 0), 0)}`}
@@ -169,7 +170,10 @@ export function RoomDirectory() {
             error={<CommonServiceError hint={error} onRetry={refresh} />} empty={<p>По выбранным фильтрам помещений нет.</p>}>
             <div className="grid gap-3">{rows?.map(record => {
                 const room = record.room!;
-                return <Card className="gap-3 p-4 @min-[45rem]/page:flex-row @min-[45rem]/page:items-start @min-[45rem]/page:justify-between" key={room.id}>
+                return <Card key={room.id} className={cn(
+                    "gap-3 p-4 transition-colors @min-[45rem]/page:flex-row @min-[45rem]/page:items-start @min-[45rem]/page:justify-between",
+                    (canEditRoom || canAssignDepartment) && !busy && "portal-action-card",
+                )}>
                     <RoomDetails room={room} site={siteById.get(room.siteId)} types={roomTypes} />
                     {(canEditRoom || canAssignDepartment) && <div className="flex shrink-0 flex-wrap gap-2">
                         <Button size="sm" variant="outline" disabled={busy} onClick={() => setEditing(record)}>Изменить</Button>

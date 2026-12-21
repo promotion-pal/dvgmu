@@ -152,7 +152,7 @@ export default function InfrastructurePage() {
                         )}
                         {map.error && <CommonServiceError hint={map.error} onRetry={map.retry} />}
                         {map.loading && <p role="status" className="text-sm text-muted-foreground">Загрузка карточек…</p>}
-                        {facility && <Card className="grid gap-3 p-4">
+                        {facility && <Card className="portal-action-card grid gap-3 p-4 transition-colors">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <Link className="text-sm text-brand underline underline-offset-4" to={`${ROUTE.FACILITIES}?room=${encodeURIComponent(facility.id)}`}>Открыть в реестре</Link>
                                 <Button type="button" variant="ghost" size="icon" aria-label="Закрыть карточку" onClick={closeRoom}><XIcon /></Button>
@@ -223,7 +223,7 @@ const RoomPanel: FC<RoomPanelProps> = ({ room, onClose, onEdit }) => {
     const items = inventory.list.filter((item) => item.infrastructureId === room.id);
 
     return (
-        <Card className="h-fit p-4 flex flex-col gap-3">
+        <Card className="portal-action-card flex h-fit flex-col gap-3 p-4 transition-colors">
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-[1_1_10rem]">
                     <p className="font-semibold text-base">{room.title}</p>

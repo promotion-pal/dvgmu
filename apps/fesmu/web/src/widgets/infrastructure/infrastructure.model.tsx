@@ -41,7 +41,7 @@ const COLOR = {
     room: 0xe2e8f0,
     match: 0x0ea5e9,
     selected: 0xf59e0b,
-    hover: 0x38bdf8,
+    hover: 0x1e3a5f,
 };
 
 const planBounds = () => {
@@ -62,6 +62,7 @@ const toShape = (polygon: Point[], cx: number, cy: number) =>
 interface RoomMesh {
     mesh: THREE.Mesh<THREE.ExtrudeGeometry, THREE.MeshStandardMaterial>;
     key: string;
+    tag?: HTMLSpanElement;
     item?: Infrastructure;
     facility?: Room;
     floor: number;
@@ -89,7 +90,6 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
         floorGroups: Map<number, THREE.Group>;
         labels: Map<number, CSS2DObject[]>;
         controls: OrbitControls;
-        hovered?: RoomMesh;
         render: () => void;
     } | undefined>(undefined);
     const onSelectRef = useRef(onSelect);
@@ -159,13 +159,15 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
                 mesh.rotation.x = Math.PI / 2;
                 mesh.position.y = height + 0.2;
                 group.add(mesh);
-                rooms.push({ mesh, key, item, facility, floor: floor.floor, base });
+                const contour: RoomMesh = { mesh, key, item, facility, floor: floor.floor, base };
+                rooms.push(contour);
 
                 if ((item || facility) && room.number) {
                     const xs = room.polygon.map(([x]) => x), ys = room.polygon.map(([, y]) => y);
                     const tag = document.createElement("span");
                     tag.textContent = room.number;
-                    tag.className = "rounded bg-background px-1 text-sm font-medium text-foreground";
+                    tag.className = "rounded bg-background px-1 text-sm font-medium text-foreground data-[hovered]:bg-primary data-[hovered]:text-primary-foreground";
+                    contour.tag = tag;
                     const object = new CSS2DObject(tag);
                     object.position.set((Math.min(...xs) + Math.max(...xs)) / 2 - cx, height + 1, (Math.min(...ys) + Math.max(...ys)) / 2 - cy);
                     object.visible = false;
@@ -231,19 +233,26 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
             return hit ? visible.find((room) => room.mesh === hit.object) : undefined;
         };
 
-        const state = { rooms, floorGroups, labels, controls, hovered: undefined as RoomMesh | undefined, render };
-        sceneRef.current = state;
+        sceneRef.current = { rooms, floorGroups, labels, controls, render };
+
+        // A single room can have several contours on the plan (e.g. 205).
+        let hoveredKey: string | undefined;
+        const setHovered = (key?: string) => {
+            if (hoveredKey === key) return;
+            for (const room of rooms) {
+                if (room.key !== key && room.key !== hoveredKey) continue;
+                const active = room.key === key;
+                room.mesh.material.emissive.setHex(active ? COLOR.hover : 0x000000);
+                room.tag?.toggleAttribute("data-hovered", active);
+            }
+            hoveredKey = key;
+        };
 
         const onMove = (event: PointerEvent) => {
             const room = pick(event);
             const tooltip = tooltipRef.current;
             renderer.domElement.style.cursor = room ? "pointer" : "grab";
-            if (state.hovered !== room) {
-                const previous = state.hovered;
-                state.hovered = room;
-                if (previous) previous.mesh.material.emissive.setHex(0x000000);
-                if (room) room.mesh.material.emissive.setHex(0x1e3a5f);
-            }
+            setHovered(room?.key);
             if (!tooltip) return;
             if (!room?.item && !room?.facility) {
                 tooltip.style.display = "none";
@@ -267,6 +276,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
             onSelectRef.current(room?.item?.id, room?.facility?.id);
         };
         const onLeave = () => {
+            setHovered();
             if (tooltipRef.current) tooltipRef.current.style.display = "none";
         };
 
@@ -274,6 +284,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
         renderer.domElement.addEventListener("pointerdown", onDown);
         renderer.domElement.addEventListener("pointerup", onUp);
         renderer.domElement.addEventListener("pointerleave", onLeave);
+        renderer.domElement.addEventListener("pointercancel", onLeave);
 
         return () => {
             cancelAnimationFrame(frame);
@@ -283,6 +294,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
             renderer.domElement.removeEventListener("pointerdown", onDown);
             renderer.domElement.removeEventListener("pointerup", onUp);
             renderer.domElement.removeEventListener("pointerleave", onLeave);
+            renderer.domElement.removeEventListener("pointercancel", onLeave);
             scene.traverse((object) => {
                 if (object instanceof THREE.Mesh) {
                     object.geometry.dispose();

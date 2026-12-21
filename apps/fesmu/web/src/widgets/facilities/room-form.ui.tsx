@@ -222,8 +222,8 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                     </div>
                     <fieldset className="grid gap-3">
                         <legend className="mb-2 font-medium">Время работы</legend>
-                        <label className="flex items-center gap-2 text-sm">
-                            <input type="checkbox" checked={hasWorkingHours} onChange={event => setHasWorkingHours(event.target.checked)} />Есть время работы
+                        <label aria-disabled={busy} className="portal-action-row flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-medium">
+                            <input className="size-4 shrink-0 accent-primary" type="checkbox" checked={hasWorkingHours} onChange={event => setHasWorkingHours(event.target.checked)} />Есть время работы
                         </label>
                         <fieldset hidden={!hasWorkingHours} disabled={!hasWorkingHours}>
                             <div className="grid grid-cols-1 gap-3 @min-[24rem]:grid-cols-2">
@@ -233,7 +233,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                         </fieldset>
                     </fieldset>
                     <section className="grid gap-2"><h3 className="font-medium">Временное закрытие</h3>
-                        {closures.map(c => <div key={c.key} className="grid gap-2 rounded-md border p-3">
+                        {closures.map(c => <div key={c.key} className="portal-action-card grid gap-2 rounded-xl border p-3">
                             {(["dateFrom", "dateTo", "reason"] as const).map((field, i) => <Field key={field} title={["С даты", "По дату включительно", "Причина"][i]}>
                                 <Input type={field === "reason" ? "text" : "date"} required={field !== "reason"} value={c[field]} min={field === "dateTo" ? c.dateFrom : undefined}
                                     onChange={event => setClosures(rows => rows.map(row => row.key === c.key ? { ...row, [field]: event.target.value } : row))} />

@@ -58,7 +58,7 @@ interface InfrastructureItemProps extends InfrastructureProps {
 }
 const InfrastructureItem: FC<InfrastructureItemProps> = ({ item, activeMenu }) => {
     return (
-        <Card className="gap-3 p-4 wrap-anywhere">
+        <Card className="portal-action-card gap-3 p-4 wrap-anywhere transition-colors">
             <div className="flex items-center justify-between gap-2">
                 <p className="icon-inline min-w-0 gap-2 text-base font-semibold tracking-tight">
                     <Building2Icon className="size-4 shrink-0 text-brand" />
